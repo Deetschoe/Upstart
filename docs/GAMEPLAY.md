@@ -252,12 +252,44 @@ chooses a sprint.
 
 The seat is at car-local `(0.35, -0.10, -0.15)`, and the negative `y` is the point. Measured,
 not assumed: the seated pose stands **1.424 m** from root to crown — not the 1.07 m the offset
-was first sized against — while the glasshouse runs 0.82 m to 1.40 m with the roof panel above
+was first sized against — while the glasshouse runs 0.70 m to 1.40 m with the roof panel above
 it. A root at 0.2 m therefore put the crown at 1.62 m, through the roof, which is exactly what
 it looked like. Mixamo authors `driving` as though the seat surface were the character's root,
 so the root _is_ the seat, and this car's cabin sits lower than a real seat height. Dropping to
-−0.10 m puts the crown at 1.32 m with clearance and the feet 0.1 m under the road, where the
-car's own floor hides them.
+−0.10 m puts the crown at 1.32 m with clearance and the feet below the road, where the ground
+plane hides them.
+
+### The cabin is a room
+
+You can see in, so there has to be something in there. The interior is four additions to the
+shell buffer, all vertex-coloured, so the car is **still three draw calls** — nothing below
+adds a material.
+
+- **A hollow lower body.** What was one box from the nose to the tail is now an engine bay, a
+  boot floor and a **cabin tub** between them, so the cabin is an open space rather than solid
+  bodywork with windows painted on. The tub's top face is `PALETTE.carCabin`, near-black — it
+  is the floor you see through the windscreen.
+- **A liner**, wound **inward**. Reversing a solid's winding turns it inside out: with
+  `side: FrontSide` you see its far walls and the near ones cull away, which lines the cabin
+  for twelve triangles instead of a second geometry drawn with `BackSide`. Without it you were
+  looking through the near window, through the far window, and out at the street. Its walls
+  repeat the glasshouse's tumblehome and screen rake, because a liner with vertical walls sits
+  inside the glass at the belt line and _outside_ it at the roof — a black band across the top
+  of the doors. A test asserts that containment at every height.
+- **A steering wheel**, 52 triangles, placed on measured hand positions: the `driving` pose
+  holds both hands at the same height, which is 9 and 3 o'clock, so their midpoint is the
+  wheel's centre and half their separation is its radius. It is **static** on purpose — the
+  clip is a single looping pose, and a rim rotating inside two motionless fists looks worse
+  than one that does not turn.
+- **An underbody skirt**, `y` 0.01 m to 0.27 m, closing the ground clearance. The tub's floor
+  starts at 0.26 m but the shins run up from the road through 0.34 m, so from any low angle
+  you were looking straight under the sills at a pair of legs. It is inboard of the tyres at
+  0.66 m half-width — anything wider passes through the middle of all four wheels — and still
+  blocks every ray that could reach the legs, because a ray shallow enough to get under the
+  sill has to cross that plane below 0.27 m to do it.
+
+The belt line came **down** to 0.70 m to make room for all of this. The driver's hands measure
+at 0.78 m, so at the old 0.82 m the wheel and both fists were buried inside opaque bodywork.
 
 **The glazing is transparent**, at 45% over `PALETTE.carGlass`, so you can see the driver. It
 is the only transparent material in the game and should stay that way: transparency leaves the
@@ -272,6 +304,15 @@ single solid whose roof is bodywork and whose four windows are not. A car is thr
 on, which is what still hides the far window behind him. The glass does not cast a shadow — the
 depth pass has no notion of alpha, so it would print a solid black cabin on the road under a
 car whose shell already casts one.
+
+**The lean is applied to one node, and the glazing hangs off it too.** Cosmetic weight
+transfer — roll into a corner, pitch under braking — goes on `mesh.tilt`, a group holding the
+shell _and_ the glass. Applied to the shell alone, the car leaned and the windows stayed
+level; and because faces are routed by colour, all four **lamp lenses** are in the glazing
+mesh, so the headlights and tail lights visibly slid out of the bodywork in every corner. The
+wheels stay on the root, below the lean, because they stay on the road. Nothing is applied to
+the root but heading: a lean that fed back into the collision box, the camera target or the
+next integration step is a lean that oscillates.
 
 **`enteringCar` and `exitingCar` are not played yet.** They are walk-up-to-the-door
 animations, not sit-downs, so the pose is wrong even now that the root motion is gone (see

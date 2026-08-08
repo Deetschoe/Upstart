@@ -7,3 +7,14 @@ pnpm-lock.yaml
 # the pipeline, not source we own; reformatting them would destroy provenance fidelity.
 assets/
 pipeline/out/
+
+# Byte-exact copies of what the upstream servers returned, kept so a bake can run with the
+# network off. Their digests are pinned in pipeline/sources.lock.json; reformatting one
+# would break the lock and destroy the provenance record it exists to be.
+pipeline/.cache/
+
+# The committed synthetic cache the test suite bakes from, and its lockfile. Same reason:
+# every byte is pinned by a digest. Prettier reformatted these once and turned nine test
+# files red with "the cached file is truncated or stale", which is the check working — but
+# the tool should not be creating the condition in the first place.
+pipeline/fixtures/

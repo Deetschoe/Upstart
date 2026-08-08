@@ -1,0 +1,362 @@
+import { describe, expect, it } from 'vitest';
+import type { VehicleInput } from './vehicle-math.js';
+import {
+  bodyTilt,
+  createVehicleState,
+  DEFAULT_VEHICLE_TUNING,
+  integrateSpeed,
+  longitudinalForceN,
+  NEUTRAL_INPUT,
+  resolveDriveInput,
+  speedKph,
+  stepVehicle,
+  steerLimitAtSpeed,
+  updateSteerAngle,
+  yawRateRadPerS,
+} from './vehicle-math.js';
+
+const TUNING = DEFAULT_VEHICLE_TUNING;
+
+const FULL_THROTTLE: VehicleInput = { throttle: 1, brake: 0, steer: 0 };
+const FULL_BRAKE: VehicleInput = { throttle: 0, brake: 1, steer: 0 };
+const FULL_REVERSE: VehicleInput = { throttle: -1, brake: 0, steer: 0 };
+
+describe('steerLimitAtSpeed', () => {
+  it('gives full lock at a standstill and the narrow limit past the falloff speed', () => {
+    expect(steerLimitAtSpeed(0, TUNING)).toBe(TUNING.maxSteerRad);
+    expect(steerLimitAtSpeed(TUNING.steerFalloffSpeedMps, TUNING)).toBeCloseTo(
+      TUNING.minSteerRad,
+      12,
+    );
+    expect(steerLimitAtSpeed(TUNING.maxSpeedMps, TUNING)).toBeCloseTo(TUNING.minSteerRad, 12);
+    expect(steerLimitAtSpeed(60, TUNING)).toBeCloseTo(TUNING.minSteerRad, 12);
+  });
+
+  it('is monotonically non-increasing across 0..60 m/s', () => {
+    let previous = steerLimitAtSpeed(0, TUNING);
+    for (let speedMps = 0; speedMps <= 60; speedMps += 0.1) {
+      const limit = steerLimitAtSpeed(speedMps, TUNING);
+      expect(limit).toBeLessThanOrEqual(previous);
+      previous = limit;
+    }
+  });
+
+  it('depends on speed magnitude, not on direction of travel', () => {
+    expect(steerLimitAtSpeed(-20, TUNING)).toBe(steerLimitAtSpeed(20, TUNING));
+  });
+});
+
+describe('updateSteerAngle', () => {
+  it('converges on the commanded angle and stays there', () => {
+    let steerRad = 0;
+    for (let step = 0; step < 200; step += 1) {
+      steerRad = updateSteerAngle(steerRad, 1, 0, TUNING, 1 / 60);
+    }
+    expect(steerRad).toBe(TUNING.maxSteerRad);
+    expect(updateSteerAngle(steerRad, 1, 0, TUNING, 1 / 60)).toBe(TUNING.maxSteerRad);
+  });
+
+  it('never exceeds the speed-dependent limit, even mid-transition', () => {
+    let steerRad = 0;
+    for (let step = 0; step < 600; step += 1) {
+      // Ramp the speed up under held full lock: the limit shrinks under an angle that
+      // was legal a moment ago, which is exactly the case the trailing clamp exists for.
+      const speedMps = Math.min(45, step * 0.1);
+      steerRad = updateSteerAngle(steerRad, -1, speedMps, TUNING, 1 / 60);
+      expect(Math.abs(steerRad)).toBeLessThanOrEqual(steerLimitAtSpeed(speedMps, TUNING) + 1e-12);
+    }
+  });
+
+  it('recentres faster than it turns in', () => {
+    const deltaS = 0.05;
+    const turnIn = Math.abs(updateSteerAngle(0, 1, 0, TUNING, deltaS));
+    const recentre =
+      TUNING.maxSteerRad - updateSteerAngle(TUNING.maxSteerRad, 0, 0, TUNING, deltaS);
+    expect(recentre).toBeGreaterThan(turnIn);
+  });
+
+  it('is symmetric between left and right', () => {
+    expect(updateSteerAngle(0, -1, 10, TUNING, 0.05)).toBe(
+      -updateSteerAngle(0, 1, 10, TUNING, 0.05),
+    );
+  });
+});
+
+describe('resolveDriveInput', () => {
+  it('brakes rather than shifting into reverse while moving forward', () => {
+    expect(resolveDriveInput(-1, 20)).toEqual({ throttle: 0, brake: 1 });
+  });
+
+  it('reverses once the car has actually stopped', () => {
+    expect(resolveDriveInput(-1, 0)).toEqual({ throttle: -1, brake: 0 });
+  });
+
+  it('brakes rather than accelerating while rolling backwards', () => {
+    expect(resolveDriveInput(1, -20)).toEqual({ throttle: 0, brake: 1 });
+  });
+
+  it('drives forward from rest', () => {
+    expect(resolveDriveInput(1, 0)).toEqual({ throttle: 1, brake: 0 });
+  });
+
+  it('clamps an out-of-range axis', () => {
+    expect(resolveDriveInput(5, 0)).toEqual({ throttle: 1, brake: 0 });
+    expect(resolveDriveInput(-5, 20)).toEqual({ throttle: 0, brake: 1 });
+  });
+
+  it('treats a released axis as neither throttle nor brake', () => {
+    expect(resolveDriveInput(0, 20)).toEqual({ throttle: 0, brake: 0 });
+  });
+});
+
+describe('longitudinalForceN', () => {
+  it('lets drag and rolling resistance oppose motion in both directions', () => {
+    const forwards = longitudinalForceN(10, NEUTRAL_INPUT, TUNING);
+    const backwards = longitudinalForceN(-10, NEUTRAL_INPUT, TUNING);
+    expect(forwards).toBeLessThan(0);
+    expect(backwards).toBeGreaterThan(0);
+    expect(backwards).toBe(-forwards);
+  });
+
+  it('is exactly zero on a parked car, so drag cannot push it backwards', () => {
+    expect(longitudinalForceN(0, NEUTRAL_INPUT, TUNING)).toBe(0);
+    // `signum(0)` is 0, so the brake term vanishes at rest too.
+    expect(longitudinalForceN(0, FULL_BRAKE, TUNING)).toBe(0);
+  });
+
+  it('tapers engine output to nothing at the tuned top speed', () => {
+    const coasting = longitudinalForceN(TUNING.maxSpeedMps, NEUTRAL_INPUT, TUNING);
+    const flatOut = longitudinalForceN(TUNING.maxSpeedMps, FULL_THROTTLE, TUNING);
+    // The engine contributes exactly nothing; what is left is pure resistance.
+    expect(flatOut).toBe(coasting);
+    expect(flatOut).toBeLessThan(0);
+    expect(longitudinalForceN(TUNING.maxSpeedMps + 10, FULL_THROTTLE, TUNING)).toBeLessThan(0);
+  });
+
+  it('tapers reverse output at the reverse ceiling', () => {
+    const coasting = longitudinalForceN(-TUNING.maxReverseSpeedMps, NEUTRAL_INPUT, TUNING);
+    expect(longitudinalForceN(-TUNING.maxReverseSpeedMps, FULL_REVERSE, TUNING)).toBe(coasting);
+  });
+
+  it('makes full throttle from rest a positive force', () => {
+    expect(longitudinalForceN(0, FULL_THROTTLE, TUNING)).toBe(TUNING.engineForceN);
+  });
+
+  it('opposes travel with the brake regardless of direction', () => {
+    expect(longitudinalForceN(10, FULL_BRAKE, TUNING)).toBeLessThan(
+      longitudinalForceN(10, NEUTRAL_INPUT, TUNING),
+    );
+    expect(longitudinalForceN(-10, FULL_BRAKE, TUNING)).toBeGreaterThan(
+      longitudinalForceN(-10, NEUTRAL_INPUT, TUNING),
+    );
+  });
+});
+
+describe('integrateSpeed', () => {
+  it('stops braking at exactly zero across an absurd frame hitch', () => {
+    // 0.5 s is roughly a 30-frame hitch. Without the guard the car brakes through zero
+    // and drives away backwards, which is the bug this assertion exists to catch.
+    const deltaS = 0.5;
+    const forceN = longitudinalForceN(5, FULL_BRAKE, TUNING);
+    const next = integrateSpeed(5, forceN, FULL_BRAKE, TUNING, deltaS);
+    expect(next).toBe(0);
+    expect(next).not.toBeLessThan(0);
+  });
+
+  it('stops coasting at exactly zero rather than rolling backwards', () => {
+    // Rolling resistance alone needs an implausibly long step to overshoot from walking
+    // pace; the point is that the guard holds no matter how long the step is.
+    const deltaS = 30;
+    const forceN = longitudinalForceN(0.1, NEUTRAL_INPUT, TUNING);
+    expect(integrateSpeed(0.1, forceN, NEUTRAL_INPUT, TUNING, deltaS)).toBe(0);
+    // And the same going backwards.
+    const reverseForceN = longitudinalForceN(-0.1, NEUTRAL_INPUT, TUNING);
+    expect(integrateSpeed(-0.1, reverseForceN, NEUTRAL_INPUT, TUNING, deltaS)).toBe(0);
+  });
+
+  it('still lets throttle carry the car through zero', () => {
+    // Pulling out of reverse must not stall at zero: that is a driver-commanded crossing.
+    const deltaS = 1;
+    const forceN = longitudinalForceN(-5, FULL_THROTTLE, TUNING);
+    expect(integrateSpeed(-5, forceN, FULL_THROTTLE, TUNING, deltaS)).toBeGreaterThan(0);
+  });
+
+  it('clamps to the tuned speed envelope', () => {
+    expect(integrateSpeed(44, 1e6, FULL_THROTTLE, TUNING, 1)).toBe(TUNING.maxSpeedMps);
+    expect(integrateSpeed(-5, -1e6, FULL_REVERSE, TUNING, 1)).toBe(-TUNING.maxReverseSpeedMps);
+  });
+
+  it('leaves a car already at rest at rest', () => {
+    expect(
+      integrateSpeed(0, longitudinalForceN(0, NEUTRAL_INPUT, TUNING), NEUTRAL_INPUT, TUNING, 1),
+    ).toBe(0);
+  });
+});
+
+describe('yawRateRadPerS', () => {
+  it('is zero without speed or without steer', () => {
+    expect(yawRateRadPerS(0, 0.4, TUNING)).toBe(0);
+    expect(yawRateRadPerS(20, 0, TUNING)).toBe(0);
+    expect(yawRateRadPerS(0, 0, TUNING)).toBe(0);
+  });
+
+  it('turns a positive steer angle into a negative yaw rate, because +z is South', () => {
+    expect(yawRateRadPerS(10, 0.2, TUNING)).toBeLessThan(0);
+    expect(yawRateRadPerS(10, -0.2, TUNING)).toBeGreaterThan(0);
+    // Reversing with the wheels the same way swings the nose the other way.
+    expect(yawRateRadPerS(-10, 0.2, TUNING)).toBeGreaterThan(0);
+  });
+
+  it('matches the bicycle model while under the grip ceiling', () => {
+    const speedMps = 5;
+    const steerRad = 0.2;
+    const expected = -(speedMps * Math.tan(steerRad)) / TUNING.wheelBaseM;
+    expect(Math.abs(speedMps * expected)).toBeLessThan(TUNING.maxLateralAccelMps2);
+    expect(yawRateRadPerS(speedMps, steerRad, TUNING)).toBeCloseTo(expected, 12);
+  });
+
+  it('is clamped by the grip ceiling at speed', () => {
+    const speedMps = 45;
+    const yawRate = yawRateRadPerS(speedMps, TUNING.maxSteerRad, TUNING);
+    expect(Math.abs(speedMps * yawRate)).toBeLessThanOrEqual(TUNING.maxLateralAccelMps2 + 1e-9);
+    // Scaled down, not clipped to zero: the car still turns, it just washes out.
+    expect(yawRate).toBeLessThan(0);
+  });
+
+  it('never demands more lateral grip than the tyres have', () => {
+    for (let speedMps = -45; speedMps <= 45; speedMps += 1) {
+      for (const steerRad of [-0.62, -0.3, -0.05, 0.05, 0.3, 0.62]) {
+        const yawRate = yawRateRadPerS(speedMps, steerRad, TUNING);
+        expect(Math.abs(speedMps * yawRate)).toBeLessThanOrEqual(TUNING.maxLateralAccelMps2 + 1e-9);
+      }
+    }
+  });
+});
+
+describe('bodyTilt', () => {
+  it('clamps roll and pitch in both directions', () => {
+    const hardRight = bodyTilt(1000, 1000, TUNING);
+    expect(hardRight.rollRad).toBe(TUNING.maxBodyRollRad);
+    expect(hardRight.pitchRad).toBe(TUNING.maxBodyPitchRad);
+
+    const hardLeft = bodyTilt(-1000, -1000, TUNING);
+    expect(hardLeft.rollRad).toBe(-TUNING.maxBodyRollRad);
+    expect(hardLeft.pitchRad).toBe(-TUNING.maxBodyPitchRad);
+  });
+
+  it('is linear and unclamped in the ordinary range', () => {
+    const tilt = bodyTilt(2, 3, TUNING);
+    expect(tilt.rollRad).toBeCloseTo(2 * TUNING.bodyRollRadPerMps2, 12);
+    expect(tilt.pitchRad).toBeCloseTo(3 * TUNING.bodyPitchRadPerMps2, 12);
+  });
+
+  it('sits level with no acceleration', () => {
+    expect(bodyTilt(0, 0, TUNING)).toEqual({ rollRad: 0, pitchRad: 0 });
+  });
+});
+
+describe('stepVehicle', () => {
+  it('is deterministic for the same state, input and step', () => {
+    const state = createVehicleState(12, -3, 0.4);
+    const input: VehicleInput = { throttle: 1, brake: 0, steer: 0.5 };
+    expect(stepVehicle(state, input, TUNING, 1 / 60)).toEqual(
+      stepVehicle(state, input, TUNING, 1 / 60),
+    );
+
+    // And over a whole run, not just one step.
+    const runOnce = (): number[] => {
+      let current = createVehicleState();
+      const trace: number[] = [];
+      for (let step = 0; step < 500; step += 1) {
+        current = stepVehicle(current, { throttle: 1, brake: 0, steer: 0.7 }, TUNING, 1 / 120);
+        trace.push(current.x, current.z, current.headingRad, current.speedMps);
+      }
+      return trace;
+    };
+    expect(runOnce()).toEqual(runOnce());
+  });
+
+  it('returns the state untouched for a non-positive step', () => {
+    const state = createVehicleState(5, 6, 0.2);
+    expect(stepVehicle(state, FULL_THROTTLE, TUNING, 0)).toBe(state);
+    expect(stepVehicle(state, FULL_THROTTLE, TUNING, -1 / 60)).toBe(state);
+  });
+
+  it('drives forward along the heading and never exceeds the top speed', () => {
+    // A heading of PI/4 moves the car on both axes at once, so a sign error in either
+    // component of `(sin θ, cos θ)` shows up here.
+    const headingRad = Math.PI / 4;
+    let state = createVehicleState(0, 0, headingRad);
+    let previousSpeed = state.speedMps;
+
+    for (let step = 0; step < 2000; step += 1) {
+      const next = stepVehicle(state, FULL_THROTTLE, TUNING, 1 / 120);
+      expect(next.speedMps).toBeLessThanOrEqual(TUNING.maxSpeedMps);
+      expect(next.speedMps).toBeGreaterThanOrEqual(previousSpeed);
+      expect(next.x).toBeGreaterThan(state.x);
+      expect(next.z).toBeGreaterThan(state.z);
+      // Straight ahead: no steer input means no yaw and no drift off the heading.
+      expect(next.headingRad).toBe(headingRad);
+      previousSpeed = next.speedMps;
+      state = next;
+    }
+
+    expect(state.speedMps).toBeGreaterThan(25);
+    expect(state.speedMps).toBeLessThan(TUNING.maxSpeedMps);
+    expect(state.x).toBeCloseTo(state.z, 6);
+  });
+
+  it('keeps the heading inside (-PI, PI] through many revolutions', () => {
+    let state = createVehicleState();
+    for (let step = 0; step < 5000; step += 1) {
+      state = stepVehicle(state, { throttle: 1, brake: 0, steer: 1 }, TUNING, 1 / 120);
+      expect(state.headingRad).toBeGreaterThan(-Math.PI);
+      expect(state.headingRad).toBeLessThanOrEqual(Math.PI);
+    }
+    // A right-hand lock in a South-facing frame yaws negative, so the car has genuinely
+    // circled rather than sat still.
+    expect(state.speedMps).toBeGreaterThan(0);
+  });
+
+  it('comes to rest under braking and stays there', () => {
+    let state = createVehicleState();
+    for (let step = 0; step < 600; step += 1) {
+      state = stepVehicle(state, FULL_THROTTLE, TUNING, 1 / 120);
+    }
+    expect(state.speedMps).toBeGreaterThan(5);
+
+    for (let step = 0; step < 600; step += 1) {
+      state = stepVehicle(state, FULL_BRAKE, TUNING, 1 / 120);
+      expect(state.speedMps).toBeGreaterThanOrEqual(0);
+    }
+    expect(state.speedMps).toBe(0);
+  });
+
+  it('reports the accelerations it used for the cosmetic tilt', () => {
+    const state = stepVehicle(createVehicleState(), FULL_THROTTLE, TUNING, 1 / 60);
+    expect(state.longitudinalAccelMps2).toBeCloseTo(TUNING.engineForceN / TUNING.massKg, 9);
+    expect(state.lateralAccelMps2).toBe(0);
+  });
+});
+
+describe('createVehicleState', () => {
+  it('starts at rest at the origin by default', () => {
+    expect(createVehicleState()).toEqual({
+      x: 0,
+      z: 0,
+      headingRad: 0,
+      speedMps: 0,
+      steerRad: 0,
+      lateralAccelMps2: 0,
+      longitudinalAccelMps2: 0,
+    });
+  });
+});
+
+describe('speedKph', () => {
+  it('converts m/s to km/h', () => {
+    expect(speedKph(0)).toBe(0);
+    expect(speedKph(10)).toBeCloseTo(36, 9);
+    expect(speedKph(-10)).toBeCloseTo(-36, 9);
+  });
+});

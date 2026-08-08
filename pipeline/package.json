@@ -10,7 +10,11 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "bake:fetch": "node tools/run.mjs fetch",
+    "bake": "node tools/run.mjs bake",
+    "bake:validate": "node tools/run.mjs validate",
+    "bake:serve": "node tools/run.mjs serve"
   },
   "dependencies": {
     "@grandfun/shared": "workspace:*",

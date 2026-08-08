@@ -195,15 +195,20 @@ const VEHICLE_ENTER_REACH_M = 1.6;
  *
  * The `y` is **below the road surface**, which looks like a mistake and is not. Measured,
  * not assumed: the seated `driving` pose stands 1.424 m from root to crown, not the 1.07 m
- * this constant was first sized against, and the glasshouse runs 0.82 m to 1.40 m with the
+ * this constant was first sized against, and the glasshouse runs 0.70 m to 1.40 m with the
  * roof panel above it. A root at 0.2 m therefore put the crown at 1.62 m — through the
  * roof, exactly as it looked on screen.
  *
  * Mixamo authors `driving` as if the seat surface were the character's root, so the root
  * *is* the seat, and this car's cabin is lower than the seat height a real one would use.
- * Dropping to −0.10 m puts the crown at 1.32 m, inside the glasshouse with clearance, and
- * puts the feet 0.1 m under the road — where they are hidden by the car's own floor and
- * seen by nobody.
+ * Dropping to −0.10 m puts the crown at 1.32 m, inside the liner with clearance, and drops
+ * the feet below the road, where the ground plane hides them. The shins still cross the
+ * car's ground clearance, and it is the underbody skirt in car-mesh.ts that covers those —
+ * not the cabin floor, which starts above them at 0.26 m.
+ *
+ * **Moving this constant moves the driver off the steering wheel.** The wheel in
+ * car-mesh.ts is placed on the hand positions this pose produces at this offset, so a
+ * change here needs the same measurement taken again.
  *
  * `+x` is the driver's left (see the note in vehicle.ts), so a left-hand-drive seat is at `+x`.
  */

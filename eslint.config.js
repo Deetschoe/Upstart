@@ -166,6 +166,32 @@ export default tseslint.config(
       globals: { process: 'readonly', console: 'readonly', URL: 'readonly' },
     },
   },
+  {
+    // `tools/` holds measurement harnesses that drive a real browser: they are Node
+    // programs, not browser code, and printing to stdout is their entire output format.
+    // `pipeline/tools/` is the same kind of thing — the bake's entry point, which installs
+    // a resolve hook and prints a report.
+    files: ['tools/**/*.mjs', 'pipeline/tools/**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'module',
+      globals: {
+        AbortController: 'readonly',
+        Buffer: 'readonly',
+        TextDecoder: 'readonly',
+        TextEncoder: 'readonly',
+        URL: 'readonly',
+        WebSocket: 'readonly',
+        clearInterval: 'readonly',
+        clearTimeout: 'readonly',
+        console: 'readonly',
+        fetch: 'readonly',
+        process: 'readonly',
+        setInterval: 'readonly',
+        setTimeout: 'readonly',
+      },
+    },
+  },
 
   prettierConfig,
 );

@@ -1,0 +1,176 @@
+/**
+ * A drivable car: the pure dynamics from vehicle-math.ts, bolted to the geometry from
+ * car-mesh.ts.
+ *
+ * Everything that decides how the car *feels* lives in `vehicle-math.ts`, where it is a
+ * function of numbers and can be tested in Node with no GPU. This file is the adapter, and
+ * it is deliberately dull: step the state, copy it onto a `Group`, spin the wheels. If a
+ * rule about grip or braking ever appears below this line, it is in the wrong file.
+ *
+ * The one thing that is *only* here is cosmetic weight transfer. Body roll and pitch are
+ * applied to `mesh.tilt` — the sprung mass, shell and glazing together — never to the root,
+ * so they cannot leak back into the dynamics: the collision box, the camera target and the
+ * next integration step all read a root whose only rotation is heading. A lean that fed back
+ * into the physics is a lean that oscillates.
+ */
+
+import type { Group } from 'three';
+
+import { damp, wrapAngle } from '../core/math.js';
+import type { MaterialRegistry } from '../render/materials.js';
+import type { SceneBudget } from '../render/scene-budget.js';
+import { createCarMesh, type CarMesh } from './car-mesh.js';
+import {
+  DEFAULT_VEHICLE_TUNING,
+  bodyTilt,
+  createVehicleState,
+  speedKph,
+  stepVehicle,
+  type VehicleInput,
+  type VehicleState,
+  type VehicleTuning,
+} from './vehicle-math.js';
+
+/**
+ * Time constant for the body lean, seconds.
+ *
+ * `bodyTilt` is a function of *this step's* acceleration, which is a step function: enter a
+ * corner and the target roll appears in one frame. Damping it over ~90 ms is long enough to
+ * read as mass shifting and short enough that the lean still arrives with the corner rather
+ * than after it.
+ */
+const TILT_TAU_S = 0.09;
+
+export interface VehicleOptions {
+  readonly tuning?: VehicleTuning;
+  readonly startX?: number;
+  readonly startZ?: number;
+  /** `0` faces `+z` (South), matching {@link VehicleState.headingRad}. */
+  readonly startHeadingRad?: number;
+}
+
+export interface Vehicle {
+  /** The car's transform. The caller adds this to the scene; `createVehicle` does not. */
+  readonly root: Group;
+  readonly state: VehicleState;
+  readonly tuning: VehicleTuning;
+  /** For the overlay, which reports what the player would read off a dashboard. */
+  readonly speedKph: number;
+  update(input: VehicleInput, deltaS: number): void;
+  /** Returns the car to its start pose, at rest, with the lean and the wheels zeroed. */
+  reset(): void;
+  dispose(): void;
+}
+
+/**
+ * Builds a car and declares its two meshes to the scene budget.
+ *
+ * `root` is left unparented on purpose: what the car is attached to — the scene, a tile
+ * group, a replay rig — is the caller's decision, and `SceneBudget` has already accounted
+ * for both meshes wherever they end up (see the note in car-mesh.ts).
+ */
+export function createVehicle(
+  budget: SceneBudget,
+  materials: MaterialRegistry,
+  options: VehicleOptions = {},
+): Vehicle {
+  const tuning = options.tuning ?? DEFAULT_VEHICLE_TUNING;
+  const startX = options.startX ?? 0;
+  const startZ = options.startZ ?? 0;
+  const startHeadingRad = options.startHeadingRad ?? 0;
+
+  const mesh: CarMesh = createCarMesh(budget, materials);
+
+  let state = createVehicleState(startX, startZ, startHeadingRad);
+  let rollRad = 0;
+  let pitchRad = 0;
+  /**
+   * Accumulated wheel rotation, wrapped into `(-PI, PI]` every step.
+   *
+   * Ten minutes of benchmark at 45 m/s is 27 km, which is 79,000 radians on a 0.34 m
+   * tyre — about 12,600 revolutions. Nothing downstream cares which revolution it is, and
+   * feeding an ever-growing argument to the `sin`/`cos` inside `setFromEuler` costs
+   * precision for no reason. Same reasoning as the heading wrap in vehicle-math.ts.
+   */
+  let wheelRollRad = 0;
+
+  const applyPose = (): void => {
+    // y is 0 because Phase 0 has no terrain height and no suspension: the car drives on
+    // the ground plane, and the mesh is authored with its tyres already touching y = 0.
+    mesh.root.position.set(state.x, 0, state.z);
+    mesh.root.rotation.y = state.headingRad;
+    // Pitch is negated; roll is not, and the asymmetry is the frame's doing.
+    //
+    // `bodyTilt` documents positive pitch as nosing up, but a positive rotation about +x
+    // tips the +z nose *down* — hence the minus. Roll needs no minus: `bodyTilt` documents
+    // positive roll as leaning right, and because the car faces South at heading 0, its
+    // local +x points East, which is the driver's *left*. A positive rotation about +z
+    // carries the roof toward -x, and -x is the driver's right. The two inversions cancel.
+    //
+    // The sanity check is that a right turn (steer > 0) gives a negative yaw rate, hence
+    // negative lateral acceleration, hence negative roll — the body leaning *out* of the
+    // corner, which is what a car does and a motorcycle does not.
+    //
+    // Set on `tilt`, which carries the glazing as well as the shell. Setting it on `body`
+    // alone left the lamps and windows behind on every corner — see the note in car-mesh.ts.
+    mesh.tilt.rotation.set(-pitchRad, 0, rollRad);
+    mesh.setWheelPose(state.steerRad, wheelRollRad);
+  };
+
+  applyPose();
+
+  return {
+    root: mesh.root,
+    tuning,
+
+    get state(): VehicleState {
+      return state;
+    },
+
+    get speedKph(): number {
+      return speedKph(state.speedMps);
+    },
+
+    update(input: VehicleInput, deltaS: number): void {
+      // A backgrounded tab resumes with a delta of many seconds, and the frame loop is
+      // expected to clamp it. A zero or negative step is still a no-op rather than a
+      // rewind: `stepVehicle` already refuses it, and the damping below would otherwise
+      // run on a step the dynamics ignored.
+      if (deltaS <= 0) {
+        return;
+      }
+
+      state = stepVehicle(state, input, tuning, deltaS);
+
+      // Rolling without slipping: one wheel revolution per 2πr of travel. Sign follows
+      // from the frame — positive speed is travel toward +z, and a positive rotation about
+      // the wheel's own +x axis carries the top of the tyre that way.
+      wheelRollRad = wrapAngle(wheelRollRad + (state.speedMps / mesh.wheelRadiusM) * deltaS);
+
+      const target = bodyTilt(state.lateralAccelMps2, state.longitudinalAccelMps2, tuning);
+      rollRad = damp(rollRad, target.rollRad, TILT_TAU_S, deltaS);
+      pitchRad = damp(pitchRad, target.pitchRad, TILT_TAU_S, deltaS);
+
+      applyPose();
+    },
+
+    reset(): void {
+      state = createVehicleState(startX, startZ, startHeadingRad);
+      rollRad = 0;
+      pitchRad = 0;
+      wheelRollRad = 0;
+      applyPose();
+    },
+
+    /**
+     * Detaches the car from whatever it was parented to.
+     *
+     * Geometries and materials are not touched here: they belong to the `SceneBudget` and
+     * the material registry that issued them, and both have their own `dispose`. Freeing a
+     * material from here would pull it out from under every other car sharing it.
+     */
+    dispose(): void {
+      mesh.root.removeFromParent();
+    },
+  };
+}

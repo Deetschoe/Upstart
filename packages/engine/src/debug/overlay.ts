@@ -1,5 +1,6 @@
 import { TILE_SIZE_M, tileCoordFromLocal, tileIdFromCoord } from '@grandfun/shared';
 import type { LocalPosition } from '@grandfun/shared';
+import { Vector2 } from 'three';
 import type { WebGLRenderer } from 'three';
 import { BUDGETS, formatAgainstBudget, isOverBudget } from './budgets.js';
 import type { Budget } from './budgets.js';
@@ -28,6 +29,20 @@ export interface SceneDebugStats {
   readonly shadowCasters: number;
   /** Camera position in the local ENU frame, metres. */
   readonly cameraPosition: LocalPosition;
+  /**
+   * Distinct `Material` instances across every declared scene element.
+   *
+   * This is the number ENGINE.md budgets at 20, and it is *not* the same as
+   * `renderer.info.programs.length`. Three.js compiles a program per material *variant* —
+   * the same material used on a skinned mesh and on a static one is two programs, and a
+   * material that has never been rendered is zero. Programs are what the driver pays for;
+   * materials are what we choose. The overlay shows both, because a gap between them
+   * means a variant is being generated that nobody asked for.
+   *
+   * Omitted when the host has no material registry; the row then reads as the program
+   * count alone.
+   */
+  readonly materials?: number;
 }
 
 export interface DebugOverlayOptions {
@@ -85,7 +100,7 @@ const PANEL_STYLE = [
   'border-radius:4px',
   'pointer-events:none',
   'white-space:pre',
-  'min-width:230px',
+  'min-width:300px',
 ].join(';');
 
 const OVER_BUDGET_COLOR = '#d9707a';
@@ -108,6 +123,8 @@ export function createDebugOverlay(options: DebugOverlayOptions): DebugOverlay {
   } = options;
 
   const timer = new FrameTimer();
+  // Reused every refresh: the overlay must not be a source of the garbage it is measuring.
+  const sizeScratch = new Vector2();
   const panel = document.createElement('div');
   panel.setAttribute('style', PANEL_STYLE);
   panel.setAttribute('aria-hidden', 'true');
@@ -136,10 +153,12 @@ export function createDebugOverlay(options: DebugOverlayOptions): DebugOverlay {
   addRow('p95', 'p95', BUDGETS.frameTimeMs);
   addRow('draws', 'draws', BUDGETS.drawCalls);
   addRow('tris', 'tris', BUDGETS.triangles);
-  addRow('programs', 'materials', BUDGETS.materials);
+  addRow('materials', 'materials', BUDGETS.materials);
+  addRow('programs', 'programs', BUDGETS.materials);
   addRow('textures', 'textures', BUDGETS.textures);
   addRow('shadows', 'shadows', BUDGETS.shadowCasters);
   addRow('heap', 'heap', BUDGETS.memoryMb);
+  addRow('res', 'res', null);
   addRow('tiles', 'tiles', null);
   addRow('tile', 'tile', null);
   addRow('pos', 'pos', null);
@@ -184,7 +203,12 @@ export function createDebugOverlay(options: DebugOverlayOptions): DebugOverlay {
     writeBudgeted('p95', timer.percentileMs(0.95), BUDGETS.frameTimeMs);
     writeBudgeted('draws', info.render.calls, BUDGETS.drawCalls);
     writeBudgeted('tris', info.render.triangles, BUDGETS.triangles);
-    writeBudgeted('programs', info.programs?.length ?? 0, BUDGETS.materials);
+
+    const programs = info.programs?.length ?? 0;
+    // Falls back to the program count so the row is never blank; see `SceneDebugStats`
+    // for why the two numbers are not interchangeable.
+    writeBudgeted('materials', scene?.materials ?? programs, BUDGETS.materials);
+    writeBudgeted('programs', programs, BUDGETS.materials);
     writeBudgeted('textures', info.memory.textures, BUDGETS.textures);
     writeBudgeted('shadows', scene?.shadowCasters ?? 0, BUDGETS.shadowCasters);
 
@@ -194,6 +218,19 @@ export function createDebugOverlay(options: DebugOverlayOptions): DebugOverlay {
     } else {
       writeBudgeted('heap', heapMb, BUDGETS.memoryMb);
     }
+
+    // Resolution is stated because a frame time without one is not a measurement. The
+    // same scene at 1440x900 and at 3024x1964 differ by a factor of four in fragments,
+    // and the budget in ENGINE.md is quoted at a specific size.
+    renderer.getSize(sizeScratch);
+    const context = renderer.getContext();
+    const pixelRatio = renderer.getPixelRatio();
+    write(
+      'res',
+      `${sizeScratch.x.toFixed(0)}x${sizeScratch.y.toFixed(0)} @${pixelRatio.toFixed(2)}x` +
+        ` → ${String(context.drawingBufferWidth)}x${String(context.drawingBufferHeight)}`,
+      null,
+    );
 
     if (scene === undefined) {
       write('tiles', 'no streamer', null);

@@ -233,11 +233,20 @@ other change:
 
 **Runtime**
 
-- No scene, no renderer wiring, no camera, no input handling. GrandEngine currently
-  exports package metadata and nothing else. Per `ENGINE.md`, **the first real commit to
-  the engine is the F3 debug overlay** — the instrument comes before the thing it measures.
-- No physics, no collision, no vehicle dynamics.
-- No asset loading, no streaming, no LOD switching.
+- No collision. The vehicle and the character move through geometry, not against it —
+  Phase 0 forbids a physics engine, and nothing yet substitutes for one.
+- No asset streaming and no LOD switching. `packages/engine/src/stream/tile-source.ts`
+  defines the contract GrandCity Pipeline will satisfy, but nothing decodes glTF, so no
+  tile is ever fetched. `tile-residency.ts` does the ring bookkeeping over a _generated_
+  world; the accounting is real, the downloading is not there yet.
+- No imposters for ring 2, no weather, no time of day. Fog is the whole LOD story so far.
+- No multiplayer, no login, no persistence.
+
+Built in Phase 0, and therefore no longer deferred: the renderer wiring, the scene, the
+orbit and chase cameras, keyboard input, the three-bucket scene registry, the capped
+material registry, one directional sun with an optional shadow pass, a hand-rolled arcade
+vehicle, and the F3 overlay with the scripted benchmark behind it. See
+`packages/engine/README.md` and `docs/benchmarks/`.
 
 **Game**
 

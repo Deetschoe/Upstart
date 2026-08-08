@@ -1,0 +1,162 @@
+/**
+ * The material registry — twenty shaders, and a hard stop at twenty-one.
+ *
+ * Each unique material is a shader program, and each program is a pipeline state change
+ * the driver has to honour. ENGINE.md budgets 20 for the whole game, which sounds
+ * generous until a well-meaning change adds "just one more" per prop type.
+ *
+ * Materials are therefore obtained by key, never constructed at a call site. Ask for
+ * `'prop'` twice and you get the same object twice, so the two meshes sort together and
+ * cost one program. Ask for a twenty-first distinct key and construction throws — loudly,
+ * at startup, where it is cheap to notice.
+ *
+ * Every material here is `MeshLambertMaterial` with vertex colours. That is the GTA III
+ * decision from ENGINE.md restated as code: no PBR, no metalness/roughness, no normal
+ * maps, no environment maps. Colour lives in the vertex buffer, which costs no texture
+ * memory, no sampler and no atlas lookup, and it is what lets a whole tile of buildings
+ * merge into one geometry.
+ *
+ * **Exactly one material is transparent**, `car-glass`, and it should stay that way.
+ * Transparency leaves the opaque pass and gets sorted per-object back-to-front, which is
+ * both slower and wrong whenever two transparent objects interpenetrate. It is worth it
+ * here for one reason: an opaque windscreen means the player cannot see the character he
+ * is driving.
+ */
+
+import { Color, MeshLambertMaterial, type Material } from 'three';
+
+/** ENGINE.md's budget. Exported so the overlay and the report quote the same number. */
+export const MAX_UNIQUE_MATERIALS = 20;
+
+/**
+ * The Phase 0 palette.
+ *
+ * Fog colour and sky are matched to a clear San Francisco afternoon rather than to
+ * anything neutral, because the fog *is* the LOD system and it has to look deliberate.
+ */
+export const PALETTE = Object.freeze({
+  sky: 0x9fb8cf,
+  fog: 0xa8bcd0,
+  asphalt: 0x3b3f47,
+  sidewalk: 0x8a8b86,
+  grass: 0x6f7d5a,
+  facadeWarm: 0xc9b8a4,
+  facadeCool: 0xa8b0bb,
+  facadePale: 0xd8d2c6,
+  roof: 0x5a5750,
+  lampPost: 0x4a4f57,
+  lampHead: 0xf2e4c4,
+  carBody: 0xb8443c,
+  carGlass: 0x2a3038,
+  /**
+   * The cabin, and the skirt that closes the car's underside.
+   *
+   * Near-black rather than black. Pure `0x000000` receives no light at all under
+   * `MeshLambertMaterial`, so the interior would read as a hole cut in the car rather than as
+   * a space with a driver in it; at `0x14161a` the ambient term still separates the floor
+   * from the far wall.
+   */
+  carCabin: 0x14161a,
+  /** Interior trim — the steering wheel. Light enough to read against `carCabin`. */
+  carTrim: 0x4a505c,
+  tyre: 0x22242a,
+  landmark: 0x8d7f96,
+});
+
+/** Keys are closed: adding one is a deliberate edit here, not an accident elsewhere. */
+export const MATERIAL_KEYS = Object.freeze([
+  'terrain',
+  'buildings',
+  'props',
+  'landmarks',
+  'car-body',
+  'car-glass',
+  'car-wheel',
+] as const);
+
+export type MaterialKey = (typeof MATERIAL_KEYS)[number];
+
+export interface MaterialRegistry {
+  /** Returns the shared material for `key`, constructing it on first use. */
+  get(key: MaterialKey): Material;
+  /** How many distinct materials have been realised. The budget is 20. */
+  readonly size: number;
+  keys(): readonly MaterialKey[];
+  dispose(): void;
+}
+
+/**
+ * `flatShading` is on for everything.
+ *
+ * It is the look — faceted, readable, no smooth normals pretending a 12-triangle box is
+ * curved — and it also means the geometry never has to carry averaged vertex normals,
+ * which keeps merged buffers smaller.
+ */
+function build(key: MaterialKey): Material {
+  switch (key) {
+    case 'terrain':
+      return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    case 'buildings':
+      return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    case 'props':
+      return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    case 'landmarks':
+      return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    case 'car-body':
+      return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    case 'car-glass':
+      // The one transparent material in the game, and it earns its place: you have to be
+      // able to see the driver. `depthWrite` is off so the glazing never occludes what is
+      // behind it — including the character in the seat, who is opaque and therefore drawn
+      // first. Depth *testing* stays on, so the far window is still correctly hidden behind
+      // him while the near one blends over him.
+      return new MeshLambertMaterial({
+        color: new Color(PALETTE.carGlass),
+        flatShading: true,
+        transparent: true,
+        opacity: 0.45,
+        depthWrite: false,
+      });
+    case 'car-wheel':
+      return new MeshLambertMaterial({ color: new Color(PALETTE.tyre), flatShading: true });
+  }
+}
+
+export function createMaterialRegistry(): MaterialRegistry {
+  const materials = new Map<MaterialKey, Material>();
+
+  return {
+    get(key: MaterialKey): Material {
+      const existing = materials.get(key);
+      if (existing !== undefined) {
+        return existing;
+      }
+      if (materials.size >= MAX_UNIQUE_MATERIALS) {
+        throw new Error(
+          `Material budget exceeded: "${key}" would be number ` +
+            `${String(materials.size + 1)} of ${String(MAX_UNIQUE_MATERIALS)}. ` +
+            `Reuse an existing key or merge two of them — do not raise the budget.`,
+        );
+      }
+      const created = build(key);
+      created.name = key;
+      materials.set(key, created);
+      return created;
+    },
+
+    get size(): number {
+      return materials.size;
+    },
+
+    keys(): readonly MaterialKey[] {
+      return [...materials.keys()];
+    },
+
+    dispose(): void {
+      for (const material of materials.values()) {
+        material.dispose();
+      }
+      materials.clear();
+    },
+  };
+}
