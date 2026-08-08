@@ -56,6 +56,7 @@ export type { FollowCamera, FollowCameraOptions } from './camera/follow-camera.j
 
 export {
   CLIP_ALIASES,
+  DRUNK_CLIPS,
   OPTIONAL_CLIPS,
   REQUIRED_CLIPS,
   canonicalClipName,
@@ -73,7 +74,7 @@ export {
 } from './character/rig.js';
 export type { RigReport } from './character/rig.js';
 
-export { CHARACTER_HEIGHT_M, loadCharacter } from './character/loader.js';
+export { CHARACTER_HEIGHT_M, loadCharacter, loadClipSet } from './character/loader.js';
 export type { LoadCharacterOptions, LoadedCharacter } from './character/loader.js';
 
 export { AUTHORED_SPEED_MPS, createAnimator } from './character/animator.js';
@@ -86,6 +87,15 @@ export {
   createCharacterController,
 } from './character/controller.js';
 export type { CharacterController } from './character/controller.js';
+
+export { INVENTORY_SLOTS, createInventory } from './gameplay/inventory.js';
+export type { Inventory, ItemKind } from './gameplay/inventory.js';
+
+export { PICKUP_RADIUS_M, PUNCH_REACH_M, createTrashField } from './gameplay/trash.js';
+export type { PunchOutcome, TrashField, TrashFieldOptions } from './gameplay/trash.js';
+
+export { createHud } from './hud/hud.js';
+export type { Hud, HudState } from './hud/hud.js';
 
 // ---------------------------------------------------------------------------
 // Phase 0 — the performance spine

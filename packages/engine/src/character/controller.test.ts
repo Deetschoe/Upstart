@@ -124,6 +124,20 @@ describe('character controller', () => {
     expect(controller.grounded).toBe(true);
   });
 
+  it('scales every gait by speedScale, and refuses to be scaled to a standstill', () => {
+    // Being drunk slows the character rather than only slowing the clip, so that the drunk
+    // pack's 0.63 m/s shuffle is not played at triple rate over a full-speed sprint.
+    const controller = createCharacterController(new Object3D());
+    controller.speedScale = 0.5;
+    run(controller, 2, intent({ z: -1, sprint: true }));
+    expect(controller.speedMps).toBeCloseTo(SPRINT_SPEED_MPS * 0.5, 3);
+
+    // A zero scale would strand the player with no visible cause.
+    controller.speedScale = 0;
+    run(controller, 2, intent({ z: -1, sprint: true }));
+    expect(controller.speedMps).toBeGreaterThan(0);
+  });
+
   it('accepts sprint only until stamina runs out, then locks it', () => {
     const controller = createCharacterController(new Object3D());
     run(controller, 7, intent({ z: -1, sprint: true }));

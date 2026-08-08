@@ -5,8 +5,9 @@ code repository's copy; the prose rationale lives in `~/Documents/Games/GrandFun
 and `ENGINE.md`. Where they disagree, they are both wrong and someone needs to reconcile
 them.
 
-Most of this is still the target rather than a description. Locomotion, jumping, punching,
-health and driving exist; trash, food, inventory, chat, drunk and builder mode do not.
+Most of this is a description now rather than a target. Locomotion, jumping, punching,
+health, driving, trash, food, inventory, consuming, the drunk state and the HUD exist; chat
+and builder mode do not.
 
 ---
 
@@ -44,11 +45,14 @@ typing a letter _and_ stepping the character into traffic.
 
 ## Health
 
-- **100 HP**. The HUD bar is not built yet; `runtime.health` is the value it will read.
+- **100 HP**, drawn as the HUD bar top-left, backed by `runtime.health`.
 - Damage plays `ribHit`. Reaching 0 plays `death`.
-- The only damage source that exists is **being run over**: the car, above 4 m/s, overlapping
-  a 1.9 × 4.4 m box, costs 18 HP with a 1.2 s cooldown so one pass is one hit rather than
-  one hit per frame. It is a real trigger rather than a debug key, and it is testable today.
+- **Two damage sources.** Being run over: the car, above 4 m/s, overlapping a 1.9 × 4.4 m
+  box, costs 18 HP with a 1.2 s cooldown so one pass is one hit rather than one hit per
+  frame. And being drunk, which drains continuously — see below.
+- **Continuous damage does not play `ribHit`.** A per-frame reaction restarts the clip every
+  frame and freezes the character in its first pose. `applyDamage(amount, reaction)` takes
+  the flag explicitly for that reason; only discrete hits pass `true`.
 - This is not a combat game. Health exists so the food loop has stakes and so the drunk
   state has a real cost.
 
@@ -65,34 +69,58 @@ decision and not a natural extension.
 | 0 HP                  | `death`      |
 
 The combo is driven by **input cadence, not a state machine the player has to learn** — a
-second `Q` within 1.2 s continues into `punchCombo`; a gap starts a fresh jab. The window is
-sized off the clip: `punch` runs 1.03 s, so anything shorter would make the combo
-unreachable without interrupting the jab you just threw.
+second `Q` inside 1.15 jabs continues into `punchCombo`; a longer gap starts a fresh one.
 
-There is nothing to punch yet — no trash bags, no NPCs — so a punch currently connects with
-nothing. The clips play; the hit test does not exist.
+**Both windows are fractions of the jab's own measured duration**, read from
+`animator.durations`, not seconds on a wall clock. Re-exporting `punch` at a different
+length therefore cannot silently invalidate them.
+
+| Window                       | Meaning                       |
+| ---------------------------- | ----------------------------- |
+| `Q` inside **0.42** of a jab | Ignored. This is the cooldown |
+| `Q` inside **1.15** of a jab | `punchCombo`                  |
+| later                        | a fresh `punch`               |
+
+The cooldown exists because restarting a swing during its wind-up throws the swing away, so
+mashing `Q` produced a character twitching through the first frames of a punch and never
+landing one. 42% of the clip is roughly where the arm is fully cocked; refusing input before
+that point is the difference between mashing and hitting.
 
 ## Trash bags and food
 
 The first thing to do in the city that is not driving, and it works before any economy
-exists.
+exists. Built, in `gameplay/trash.ts`.
 
-- Trash bags spawn as ambient objects around the city.
+- **14 bags** spawn in a ring 8–34 m around the player at start. Angles are evenly spaced
+  with jitter rather than uniform-random on a disc, which clumps and leaves bald patches.
 - **Placeholder is a sphere.** Nothing in the mechanic depends on the art.
-- **2–4 hits** to break, randomised so it does not feel like a metronome.
-- Breaking one spawns **food**, picked up into inventory.
+- **2–4 hits** to break, randomised per bag so it does not feel like a metronome. A bag that
+  survives a hit shrinks 12%, which is the only feedback there is until there is a sound.
+- The hit test is a **reach plus an arc**: 1.9 m, within roughly ±69° of the facing. A punch
+  that lands behind you is a punch you did not aim.
+- **One swing bursts at most one bag** — the nearest qualifying one. Two bags side by side
+  would otherwise both pop off a single input.
+- Breaking one drops a pickup: **60% food, 40% drink**. It sits on the ground and is
+  collected by walking within 1.4 m — and only if there is a free slot, since collecting
+  removes it from the world.
 
 ## Inventory
 
-- **Exactly 5 slots.** Not a grid, no weight, no crafting.
+- **Exactly 5 slots.** Not a grid, no weight, no crafting. `gameplay/inventory.ts`, pure
+  data with no Three.js in it.
 - `1`–`5` selects, `E` consumes.
 - Renders as a strip along the bottom of the HUD.
+- A full inventory **refuses** a pickup rather than dropping the oldest item. Silently
+  discarding something the player walked over is worse than not picking it up.
 
 ## Consuming
 
-**Eating and drinking are the same action for now.** One `consume` verb, one animation
-path. Food restores health. The distinction only matters once drinks make you drunk, and
-splitting the verb before then buys nothing.
+**Eating and drinking are the same action for now.** One `consume` verb. Food restores
+28 HP; a drink restores 10 and adds 0.34 to drunkenness.
+
+**Neither pack ships an eat or a drink clip**, so consuming is currently instant and silent:
+the health bar moves and nothing else does. Mixamo's "Drinking" is the missing asset, and it
+is the one gap in this loop that art rather than code would close.
 
 The loop: low health → find trash → punch it → eat → keep going.
 
@@ -101,21 +129,42 @@ The loop: low health → find trash → punch it → eat → keep going.
 Drinking makes you drunk, and being drunk is **bad for you** — that is the point, not a
 punishment bolted on afterwards.
 
-- The drunk clip set replaces normal locomotion: the walk wanders, turns overshoot, the
-  idle sways.
-- It should cost health over time and make driving genuinely harder, not merely wobbly on
-  screen.
-- **Load the drunk set lazily**, on first drink. Most sessions never touch it and it must
-  not cost anything against the 5 s time-to-first-drive budget.
+- Drunkenness runs 0–1, decays at 0.012/s (roughly 80 s to sober from one drink) and drains
+  **1.4 HP/s at full**, scaled by the level.
+- The drunk clip set replaces the whole locomotion triple — idle, walk, run — at 0.30 and is
+  released at 0.20. Hysteresis, because a single threshold flickers when the value sits on it.
+- The character is **slowed to 0.42× as well**, not just re-clipped. The drunk walk is
+  authored at 0.63 m/s against a sober 1.84; playing it over sober speeds would be a
+  moonwalk. The slowdown doubles as the mechanical cost.
+- **The drunk set loads lazily**, on the first drink, from `/models/clips-drunk.glb`. It is
+  0.9 MB and most sessions never touch it, so it must not cost anything against the 5 s
+  time-to-first-drive budget. Between the sip and the response the gait stays sober rather
+  than falling into a missing clip, and a failed fetch degrades to sober with a warning.
+
+## HUD
+
+`hud/hud.ts`, a DOM overlay — deliberately **separate from the F3 debug overlay**, which is
+a developer tool with a different owner and lifetime. It draws the health bar, the drunk
+meter (hidden at zero), the five-slot strip, and a one-line context prompt.
+
+The prompt line is not decoration. It is the answer to "how do I drive this car" — nothing
+else on screen tells the player that `F` exists.
 
 ---
 
 ## Driving
 
-One car spawns at `(6, 4)` so driving is reachable without a spawn system. `F` enters when
-within 3.5 m and exits on the driver's side. While driving, `W`/`S` are throttle and brake,
-`A`/`D` steer, and `Shift` is the handbrake — Shift because it is the only key already bound
-to _hold_, and a car has no use for a sprint.
+One car spawns at `(6, 4)` so driving is reachable without a spawn system. `F` enters and
+exits on the driver's side. While driving, `W`/`S` are throttle and brake, `A`/`D` steer,
+and `Shift` is the handbrake — Shift because it is the only key already bound to _hold_, and
+a car has no use for a sprint.
+
+**Reach is measured to the car's body, not its centre.** 1.6 m from the nearest point on the
+oriented 1.9 × 4.4 m box, computed in car-local space. The earlier test was 3.5 m from the
+centre of a 4.4 m car, so walking up to the bonnet — the obvious approach — left you 2.2 m
+of bodywork short of a radius that only ever worked from the side. That, plus nothing on
+screen naming the key, is why the car read as undriveable when the drive path itself was
+correct end to end.
 
 The seated character is **posed, not simulated**: the animator is pinned to the `driving`
 clip via `hold()`, because anything that picks a clip from ground speed gets 20 m/s and
@@ -189,9 +238,16 @@ Playback rate is actual speed over **authored** speed, and the authored speeds a
 rather than assumed — see `AUTHORED_SPEED_MPS` in `animator.ts`. The clips animate in place,
 so the number cannot be read off root translation; it comes from stride, `2 * step /
 duration`, where a step is a foot's excursion relative to the hips. This matters more than
-it sounds: `running` was assumed to be 4.2 m/s when it is really 2.80, so at full run speed
-it played at rate 1.0 while the character outran the animation by 1.4 m/s. That gap is the
-foot-slide, and no amount of blending hides it.
+it sounds: `running` was assumed to be 4.2 m/s when it is really 3.09, so at full run speed
+it played at rate 1.0 while the character outran the animation by a metre a second. That gap
+is the foot-slide, and no amount of blending hides it.
+
+The measurement is a committed tool, `character/measure-stride.mjs`, not something done once
+by hand — a wrong constant looks exactly like a right one in review. It samples at the **toe
+base rather than the ankle**, because the foot pivots between heel strike and toe-off and the
+ankle undershoots real stride by 15–20%. Which of the two you pick matters less than picking
+one: rating one clip from the toe and another from the ankle makes two clips disagree about
+the same gait. Every number in `AUTHORED_SPEED_MPS` comes from this tool.
 
 Gait thresholds are **hysteretic** (enter running at 3.1 m/s, leave it at 2.5). A single
 threshold changes state every time speed crosses it, and speed hovers on a threshold
@@ -199,8 +255,14 @@ constantly.
 
 ### Tier 3 — drunk, lazy-loaded
 
-Fourteen clips. Not loaded until the player drinks. `drunk walk backwards` is **excluded**
-along with the other reverse clips, per the no-walk-backwards rule above.
+Fourteen clips in `clips-drunk.glb`, 0.9 MB, not fetched until the player drinks. `drunk
+walk backwards` is **excluded** along with the other reverse clips, per the
+no-walk-backwards rule above.
+
+Four are actually wired: `drunkIdle`, `drunkWalk`, `drunkRunForward`, `drunkTurn` — the
+locomotion triple plus the turn. They are declared in `DRUNK_CLIPS` and merged into a live
+animator through `addClips`, which is why they are in `OPTIONAL_CLIPS` rather than the
+required tier.
 
 ### Rig notes
 

@@ -123,4 +123,51 @@ describe('animator', () => {
   it('requires an idle clip', () => {
     expect(() => createAnimator(rig(), clips(['walking']))).toThrow(/idle/);
   });
+
+  it('reports clip durations so callers can time against the asset', () => {
+    // The punch cooldown in the runtime is a fraction of the jab rather than a hardcoded
+    // number of seconds, so that re-exporting the clip cannot silently invalidate it.
+    const animator = createAnimator(rig(), clips(FULL));
+    expect(animator.durations.get('punch')).toBe(1);
+    expect(animator.durations.get('drunkWalk')).toBeUndefined();
+  });
+
+  it('ignores the drunk flag until the drunk clips have actually loaded', () => {
+    // The set is a separate megabyte fetched on the first drink. Between the sip and the
+    // response, the gait has to stay sober rather than falling into a missing clip.
+    const animator = createAnimator(rig(), clips(FULL));
+    animator.setDrunk(true);
+    animator.update(0.1, 1);
+    expect(animator.current).toBe('loopedInPlaceWalking');
+    expect(animator.drunk).toBe(true);
+  });
+
+  it('swaps the whole locomotion triple once the drunk set arrives', () => {
+    const animator = createAnimator(rig(), clips(FULL));
+    animator.setDrunk(true);
+    animator.addClips(clips(['drunkIdle', 'drunkWalk', 'drunkRunForward']));
+
+    animator.update(0.1, 1);
+    expect(animator.current).toBe('drunkWalk');
+    animator.update(0.1, 5);
+    expect(animator.current).toBe('drunkRunForward');
+    animator.update(0.1, 0);
+    expect(animator.current).toBe('drunkIdle');
+
+    // And sobering up puts every one of them back.
+    animator.setDrunk(false);
+    animator.update(0.1, 1);
+    expect(animator.current).toBe('loopedInPlaceWalking');
+    animator.update(0.1, 0);
+    expect(animator.current).toBe('idle');
+  });
+
+  it('does not re-register a clip it already has', () => {
+    // Two actions built on one clip both drive the same bones, and the result is a twitch
+    // rather than an obvious failure — so the guard is worth an assertion.
+    const animator = createAnimator(rig(), clips(FULL));
+    const first = clip('idle', 3);
+    animator.addClips(new Map([['idle', first]]));
+    expect(animator.durations.get('idle')).toBe(1);
+  });
 });

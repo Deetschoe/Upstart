@@ -45,6 +45,26 @@ export const OPTIONAL_CLIPS = Object.freeze([
   'enteringCar',
   'exitingCar',
   'driving',
+  // The drunk set, shipped in its own `clips-drunk.glb` and merged into the animator on
+  // first drink. Optional because most sessions never load it — see `DRUNK_CLIPS`.
+  'drunkIdle',
+  'drunkWalk',
+  'drunkRunForward',
+  'drunkTurn',
+] as const);
+
+/**
+ * The clips that arrive from `clips-drunk.glb` rather than the character's own GLB.
+ *
+ * They are a separate download on purpose. Fourteen clips is roughly a megabyte, most
+ * sessions never take a drink, and the time-to-first-drive budget is 5 s — so this set is
+ * fetched on the first sip and never before.
+ */
+export const DRUNK_CLIPS = Object.freeze([
+  'drunkIdle',
+  'drunkWalk',
+  'drunkRunForward',
+  'drunkTurn',
 ] as const);
 
 export type RequiredClip = (typeof REQUIRED_CLIPS)[number];

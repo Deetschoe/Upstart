@@ -17,9 +17,12 @@ import {
 import { createFollowCamera, type FollowCamera } from '../camera/follow-camera.js';
 import { createAnimator, type Animator } from '../character/animator.js';
 import { createCharacterController, type CharacterController } from '../character/controller.js';
-import { loadCharacter } from '../character/loader.js';
+import { loadCharacter, loadClipSet } from '../character/loader.js';
 import { createDebugOverlay } from '../debug/overlay.js';
 import type { DebugOverlay, SceneDebugStats } from '../debug/overlay.js';
+import { createInventory, type Inventory, type ItemKind } from '../gameplay/inventory.js';
+import { createTrashField, type TrashField } from '../gameplay/trash.js';
+import { createHud, type Hud } from '../hud/hud.js';
 import { createKeyboard, type Keyboard } from '../input/keyboard.js';
 import { createMaterialRegistry, type MaterialRegistry } from '../render/materials.js';
 import { SceneBudget } from '../render/scene-budget.js';
@@ -43,6 +46,8 @@ export interface RuntimeOptions {
   readonly debugOverlayVisible?: boolean;
   /** Character GLB to load. Defaults to the male reference character. */
   readonly characterUrl?: string;
+  /** Clip-only GLB fetched on the first drink. Defaults to the shared drunk pack. */
+  readonly drunkClipsUrl?: string;
 }
 
 /** Where the player's input is going this frame. */
@@ -57,6 +62,9 @@ export interface Runtime {
   readonly mode: PlayerMode;
   /** 0..100. */
   readonly health: number;
+  /** 0..1. Rises with every drink, falls slowly on its own. */
+  readonly drunkenness: number;
+  readonly inventory: Inventory;
   /** Applies damage and plays the hit reaction. Clamped at 0; no respawn yet. */
   damage(amount: number): void;
   /** Resolves once the character is in the scene. Rejects if the GLB is unusable. */
@@ -69,6 +77,7 @@ export interface Runtime {
 
 const GROUND_EXTENT_M = 16 * TILE_SIZE_M;
 const DEFAULT_CHARACTER_URL = '/models/character-male.glb';
+const DEFAULT_DRUNK_CLIPS_URL = '/models/clips-drunk.glb';
 
 /** Largest frame step the simulation will accept. A backgrounded tab returns a delta of
  * many seconds, which would teleport the character through the world in one step. */
@@ -89,18 +98,58 @@ const JUMP_CLIP_START_S = 0.56;
 const JUMP_CLIP_RATE = 1.8;
 
 /**
- * A second `Q` inside this window continues into the combo instead of restarting a jab.
+ * The two windows that shape `Q`, both expressed against the jab's own measured length.
  *
- * `punch` runs 1.03 s, so a window shorter than that would make the combo unreachable
- * without interrupting the jab you just threw; much longer and a deliberate second jab
- * becomes a combo you did not ask for.
+ * Fractions rather than seconds, because the thing they are really about is the clip: a
+ * hardcoded 0.43 s silently becomes wrong the moment `punch` is re-exported at a different
+ * length, and nothing would fail to say so.
+ *
+ * - **Lockout.** A second `Q` inside the first 42% of the jab is ignored outright. Contact is
+ *   roughly 40% in; before that the character is still winding up, so restarting there throws
+ *   away the swing and mashing produces a character who twitches without ever punching.
+ * - **Combo.** After the lockout and inside 1.15 jabs, a second `Q` continues into
+ *   `punchCombo`. Shorter than one jab and the combo would be unreachable without
+ *   interrupting the punch you just threw; much longer and a deliberate second jab becomes a
+ *   combo you did not ask for.
  */
-const PUNCH_COMBO_WINDOW_S = 1.2;
+const PUNCH_LOCKOUT_FRACTION = 0.42;
+const PUNCH_COMBO_FRACTION = 1.15;
+/** Used only if the character has no `punch` clip to measure. It is a required clip, so this
+ * is a floor rather than a fallback anyone should hit. */
+const PUNCH_FALLBACK_S = 1.03;
 
 const MAX_HEALTH = 100;
+const FOOD_HEALTH = 28;
+/** A drink is worse food. That is the trade: it heals a little and costs you later. */
+const DRINK_HEALTH = 10;
 
-/** Reach for `F`. Generous, because there is no door and no collision to walk into yet. */
-const VEHICLE_ENTER_RADIUS_M = 3.5;
+/**
+ * Drunkenness, 0..1: how much a drink adds, and how fast it wears off.
+ *
+ * Three drinks reach the top. Sobering up from full takes about eighty seconds, which is long
+ * enough that the decision to drink is one you live with rather than one you undo.
+ */
+const DRUNK_PER_DRINK = 0.34;
+const DRUNK_DECAY_PER_S = 0.012;
+/** Hysteresis again: the drunk gait engages higher than it disengages, so hovering on the
+ * threshold does not swap the whole locomotion set several times a second. */
+const DRUNK_ONSET = 0.3;
+const DRUNK_RELEASE = 0.2;
+/** HP per second at full drunkenness, scaled down as it wears off. Being drunk is bad for
+ * you — that is the design, not a punishment bolted on afterwards. */
+const DRUNK_DAMAGE_PER_S = 1.4;
+/** Multiplier on the character's speed while drunk. The drunk clips are authored at roughly
+ * a third of sober pace; see `AUTHORED_SPEED_MPS`. */
+const DRUNK_SPEED_SCALE = 0.42;
+
+/**
+ * Reach for `F`, measured from the car's **body**, not its centre.
+ *
+ * Centre distance is the wrong measure for a 4.4 m long car: the same 3.5 m radius that is
+ * generous at the door is barely past the bumper at the nose, so walking up to the front of
+ * the car and pressing `F` did nothing for no visible reason.
+ */
+const VEHICLE_ENTER_REACH_M = 1.6;
 
 /**
  * Where the driver sits, in car-local metres.
@@ -121,7 +170,12 @@ const CAR_HIT_DAMAGE = 18;
 const CAR_HIT_COOLDOWN_S = 1.2;
 
 export function createRuntime(options: RuntimeOptions): Runtime {
-  const { container, debugOverlayVisible = true, characterUrl = DEFAULT_CHARACTER_URL } = options;
+  const {
+    container,
+    debugOverlayVisible = true,
+    characterUrl = DEFAULT_CHARACTER_URL,
+    drunkClipsUrl = DEFAULT_DRUNK_CLIPS_URL,
+  } = options;
 
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   // Above 2x the pixel-ratio cost is real and the visible gain is not. Retina caps here.
@@ -178,6 +232,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const car: Vehicle = createVehicle(sceneBudget, materials, { startX: 6, startZ: 4 });
   scene.add(car.root);
 
+  // Scattered in a ring so the player is never spawned on top of one, and never has to hunt
+  // for the first one either.
+  const trash: TrashField = createTrashField();
+  scene.add(trash.group);
+
+  const inventory: Inventory = createInventory();
+  const hud: Hud = createHud(container);
+
   let animator: Animator | null = null;
 
   const ready = loadCharacter({ url: characterUrl, label: 'player character' }).then(
@@ -194,16 +256,70 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   let mode: PlayerMode = 'onFoot';
   let health = MAX_HEALTH;
+  let drunkenness = 0;
   let elapsedS = 0;
   let lastPunchAtS = Number.NEGATIVE_INFINITY;
   let lastCarHitAtS = Number.NEGATIVE_INFINITY;
+  /** Set on the first drink and never cleared, so the megabyte is fetched at most once. */
+  let drunkClips: Promise<void> | null = null;
 
-  function damage(amount: number): void {
+  /**
+   * @param reaction Whether to play the hit clip. Off for damage that arrives continuously —
+   * the drunk drain would otherwise restart `ribHit` every frame, which is not a character
+   * being hurt, it is a character having a seizure.
+   */
+  function applyDamage(amount: number, reaction: boolean): void {
     if (amount <= 0 || health <= 0) {
       return;
     }
+    const wasAlive = health > 0;
     health = Math.max(0, health - amount);
-    animator?.play(health === 0 ? 'death' : 'ribHit');
+    if (health === 0 && wasAlive) {
+      animator?.play('death');
+    } else if (reaction) {
+      animator?.play('ribHit');
+    }
+  }
+
+  function heal(amount: number): void {
+    if (health > 0) {
+      health = Math.min(MAX_HEALTH, health + amount);
+    }
+  }
+
+  function consume(kind: ItemKind): void {
+    // No clip plays. Neither pack ships an eat or a drink animation — the closest Mixamo
+    // clips ("Drinking", "Drinking Fountain") were never downloaded — so consuming is
+    // currently instant and silent. This is the one gap in the loop that art would close.
+    if (kind === 'food') {
+      heal(FOOD_HEALTH);
+      return;
+    }
+    heal(DRINK_HEALTH);
+    drunkenness = Math.min(1, drunkenness + DRUNK_PER_DRINK);
+    drunkClips ??= loadClipSet({ url: drunkClipsUrl, label: 'drunk clips' })
+      .then((clips) => {
+        animator?.addClips(clips);
+      })
+      .catch((error: unknown) => {
+        // A failed fetch must not break walking. The gait simply stays sober, which is a
+        // worse game and a working one.
+        console.warn('Drunk clip set failed to load; staying sober.', error);
+      });
+  }
+
+  /** Drunkenness wears off, and costs health while it lasts. */
+  function updateDrunk(deltaS: number): void {
+    if (drunkenness > 0) {
+      drunkenness = Math.max(0, drunkenness - DRUNK_DECAY_PER_S * deltaS);
+      applyDamage(DRUNK_DAMAGE_PER_S * drunkenness * deltaS, false);
+    }
+    const wasDrunk = animator?.drunk ?? false;
+    const drunk = drunkenness >= (wasDrunk ? DRUNK_RELEASE : DRUNK_ONSET);
+    if (drunk !== wasDrunk) {
+      animator?.setDrunk(drunk);
+    }
+    controller.speedScale = drunk ? DRUNK_SPEED_SCALE : 1;
   }
 
   function enterCar(): void {
@@ -224,19 +340,36 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     controller.teleport(car.state.x + offsetX * cos, 0, car.state.z - offsetX * sin);
   }
 
+  /**
+   * The player's position in car-local metres: `+z` toward the nose, `+x` to the driver's
+   * left. Both the hit test and the reach test want this, and neither wants to allocate.
+   */
+  const carLocal = { x: 0, z: 0 };
+  function toCarLocal(): void {
+    const dx = player.position.x - car.state.x;
+    const dz = player.position.z - car.state.z;
+    const sin = Math.sin(-car.state.headingRad);
+    const cos = Math.cos(-car.state.headingRad);
+    carLocal.x = dx * cos - dz * sin;
+    carLocal.z = dx * sin + dz * cos;
+  }
+
   /** True when the car is moving fast enough, and overlapping enough, to hurt. */
   function carIsHittingPlayer(): boolean {
     if (Math.abs(car.state.speedMps) < CAR_HIT_SPEED_MPS) {
       return false;
     }
-    // Into car-local space: rotate the offset by -heading, then compare against the box.
-    const dx = player.position.x - car.state.x;
-    const dz = player.position.z - car.state.z;
-    const sin = Math.sin(-car.state.headingRad);
-    const cos = Math.cos(-car.state.headingRad);
-    const localX = dx * cos - dz * sin;
-    const localZ = dx * sin + dz * cos;
-    return Math.abs(localX) < CAR_HALF_WIDTH_M && Math.abs(localZ) < CAR_HALF_LENGTH_M;
+    toCarLocal();
+    return Math.abs(carLocal.x) < CAR_HALF_WIDTH_M && Math.abs(carLocal.z) < CAR_HALF_LENGTH_M;
+  }
+
+  /** Distance from the player to the nearest point on the car's body, in metres. */
+  function distanceToCarBody(): number {
+    toCarLocal();
+    // Clamp into the box, then measure to the clamped point. Zero anywhere inside it.
+    const outX = Math.max(0, Math.abs(carLocal.x) - CAR_HALF_WIDTH_M);
+    const outZ = Math.max(0, Math.abs(carLocal.z) - CAR_HALF_LENGTH_M);
+    return Math.hypot(outX, outZ);
   }
 
   // Mutated in place each frame and read by the overlay. `LocalPosition` is readonly, and
@@ -305,10 +438,35 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // resistance, which is what brings it to a stop after you step out of a moving one.
       car.update(NEUTRAL_INPUT, deltaS);
 
-      if (intent.edges.vehicle && withinReachOfCar()) {
+      if (intent.edges.vehicle && distanceToCarBody() < VEHICLE_ENTER_REACH_M) {
         enterCar();
       }
     }
+
+    if (mode === 'onFoot') {
+      if (intent.slot !== null) {
+        inventory.select(intent.slot);
+      }
+      if (intent.edges.consume) {
+        const kind = inventory.take();
+        if (kind !== null) {
+          consume(kind);
+        }
+      }
+      // Walking over a pickup collects it. Checked only when there is somewhere to put it,
+      // because `collect` removes what it returns and a full inventory would delete food.
+      if (!inventory.full) {
+        const found = trash.collect(player.position.x, player.position.z);
+        if (found !== null) {
+          inventory.add(found);
+        }
+      }
+      if (carIsHittingPlayer() && elapsedS - lastCarHitAtS > CAR_HIT_COOLDOWN_S) {
+        lastCarHitAtS = elapsedS;
+        applyDamage(CAR_HIT_DAMAGE, true);
+      }
+    }
+    updateDrunk(deltaS);
 
     if (animator !== null) {
       if (mode === 'onFoot') {
@@ -318,19 +476,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           // fall-from-height case that does need it.
           animator.play('jump', { rate: JUMP_CLIP_RATE, startS: JUMP_CLIP_START_S });
         } else if (intent.edges.punch) {
-          // Tap once for a jab, again inside the window to continue into the combo.
-          const combo = elapsedS - lastPunchAtS < PUNCH_COMBO_WINDOW_S;
-          animator.play(combo ? 'punchCombo' : 'punch');
-          lastPunchAtS = elapsedS;
-        }
-
-        if (carIsHittingPlayer() && elapsedS - lastCarHitAtS > CAR_HIT_COOLDOWN_S) {
-          lastCarHitAtS = elapsedS;
-          damage(CAR_HIT_DAMAGE);
+          throwPunch();
         }
       }
       animator.update(deltaS, mode === 'driving' ? 0 : controller.speedMps);
     }
+
+    trash.update(deltaS, elapsedS);
 
     // The camera follows whatever the player is currently driving or standing in.
     focus.copy(player.position);
@@ -343,15 +495,60 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     cameraPosition.y = camera.position.y;
     cameraPosition.z = camera.position.z;
 
+    hud.update({
+      health: health / MAX_HEALTH,
+      drunk: drunkenness,
+      slots: inventory.slots,
+      selected: inventory.selected,
+      prompt: currentPrompt(),
+    });
+
     renderer.render(scene, camera);
     // Sampled after the draw so `renderer.info` describes the frame just submitted.
     overlay.update(timestampMs);
   }
 
-  function withinReachOfCar(): boolean {
-    const dx = player.position.x - car.state.x;
-    const dz = player.position.z - car.state.z;
-    return Math.hypot(dx, dz) < VEHICLE_ENTER_RADIUS_M;
+  /**
+   * Resolves a `Q`, if the previous one has finished enough of its swing to allow it.
+   *
+   * Contact is applied on the input frame rather than on the clip's own contact frame. That
+   * is a simplification worth naming: the bag bursts a fraction of a second before the fist
+   * reaches it. Fixing it needs a per-clip contact time, which is a thing to measure, not a
+   * thing to guess — and nothing else in the game reads hit timing yet.
+   */
+  function throwPunch(): void {
+    const jabS = animator?.durations.get('punch') ?? PUNCH_FALLBACK_S;
+    const sinceS = elapsedS - lastPunchAtS;
+    if (sinceS < jabS * PUNCH_LOCKOUT_FRACTION) {
+      return;
+    }
+    animator?.play(sinceS < jabS * PUNCH_COMBO_FRACTION ? 'punchCombo' : 'punch');
+    lastPunchAtS = elapsedS;
+    trash.punch(player.position.x, player.position.z, controller.headingRad);
+  }
+
+  /**
+   * The one line of text the player gets. Ordered by urgency, and only ever one at a time —
+   * a stack of hints is a stack nobody reads.
+   */
+  function currentPrompt(): string | null {
+    if (health <= 0) {
+      return 'You died. Reload the page to start again.';
+    }
+    if (mode === 'driving') {
+      return 'W / S drive · A / D steer · Shift handbrake · F to get out';
+    }
+    if (distanceToCarBody() < VEHICLE_ENTER_REACH_M) {
+      return 'F to drive';
+    }
+    const selected = inventory.slots[inventory.selected] ?? null;
+    if (selected !== null) {
+      return selected === 'food' ? 'E to eat' : 'E to drink';
+    }
+    if (inventory.count === 0) {
+      return 'Punch a trash bag with Q, then walk over what falls out';
+    }
+    return null;
   }
 
   return {
@@ -361,7 +558,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     overlay,
     keyboard,
     ready,
-    damage,
+    inventory,
+
+    damage(amount: number): void {
+      applyDamage(amount, true);
+    },
 
     get mode(): PlayerMode {
       return mode;
@@ -369,6 +570,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     get health(): number {
       return health;
+    },
+
+    get drunkenness(): number {
+      return drunkenness;
     },
 
     start(): void {
@@ -387,6 +592,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       window.removeEventListener('resize', onResize);
       animator?.dispose();
+      hud.dispose();
+      trash.dispose();
       car.dispose();
       sceneBudget.dispose();
       materials.dispose();

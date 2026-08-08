@@ -154,3 +154,22 @@ export async function loadCharacter(options: LoadCharacterOptions): Promise<Load
 
   return { root, clips: named, rig, heightM, unrecognised };
 }
+
+/**
+ * Loads a GLB for its clips alone, discarding whatever mesh came along for the ride.
+ *
+ * The drunk set is the case this exists for: it is a separate download because most sessions
+ * never take a drink, and it carries no rig of its own worth keeping — the clips bind to the
+ * character already in the scene, by bone name, because every pack is retargeted onto the
+ * same skeleton.
+ *
+ * Deliberately does none of {@link loadCharacter}'s checks. There is no skeleton to assert
+ * on and no height to measure, and a clip-only file that fails those checks is not broken.
+ */
+export async function loadClipSet(
+  options: LoadCharacterOptions,
+): Promise<ReadonlyMap<ClipName, AnimationClip>> {
+  const gltf = await new GLTFLoader().loadAsync(options.url);
+  const { named } = collectClips(gltf.animations);
+  return named;
+}

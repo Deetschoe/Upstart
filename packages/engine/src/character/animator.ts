@@ -21,20 +21,26 @@ import { CLAMPED_CLIPS, ONE_SHOT_CLIPS, type ClipName } from './clips.js';
  * The speed each locomotion clip was authored at, so playback rate can be set to actual
  * speed over authored speed and the feet stay planted instead of skating.
  *
- * These are **measured, not assumed**. The clips animate in place, so the number cannot be
- * read off root translation; it comes from stride — a foot's forward/back excursion
- * relative to the hips is one step, a cycle is two steps, so speed is `2 * step /
- * duration`. Guessing here is expensive and invisible in code review: `running` was
- * previously assumed to be 4.2 m/s when it is really 2.80, so at full run speed the clip
- * played at rate 1.0 while the character outran it by 1.4 m/s. That is the foot-slide.
+ * These are **measured, not assumed**, and every one of them comes from the same tool with
+ * the same method: `measure-stride.mjs`, in this directory. Re-run it after re-exporting a
+ * clip; do not edit a number here by eye.
  *
- * Re-measure with the same method if a clip is re-exported.
+ * Guessing is expensive and invisible in code review, because a wrong constant looks exactly
+ * like a right one: `running` was once assumed to be 4.2 m/s when it is 3.09, so at full run
+ * the clip played at rate 1.0 while the character outran it by a metre a second. That gap is
+ * the foot-slide. Mixing *methods* is the subtler version of the same mistake — rating one
+ * clip from the ankle and another from the toe makes two clips of the same gait disagree.
  */
 export const AUTHORED_SPEED_MPS: Readonly<Partial<Record<ClipName, number>>> = Object.freeze({
-  walking: 1.83,
-  running: 2.8,
-  loopedInPlaceWalking: 1.77,
-  loopedInPlaceRunning: 3.49,
+  walking: 1.84,
+  running: 3.09,
+  loopedInPlaceWalking: 1.9,
+  loopedInPlaceRunning: 3.54,
+  // Drunk locomotion is authored far slower than sober, which is why being drunk also caps
+  // the controller's speed: playing a 0.63 m/s shuffle at a 4.2 m/s run is not a stagger,
+  // it is a moonwalk.
+  drunkWalk: 0.63,
+  drunkRunForward: 1.31,
 });
 
 /**
@@ -84,9 +90,29 @@ export interface Animator {
    * so anything that picks a clip from speed alone gets it exactly wrong.
    */
   hold(name: ClipName | null): boolean;
+  /**
+   * Merges a clip set loaded from a second GLB, binding it to this character's skeleton.
+   *
+   * The drunk set is why this exists: it is a megabyte that most sessions never need, so it
+   * is fetched on the first drink rather than at load. Binding across files works because
+   * every pack is retargeted onto the same `mixamorig` skeleton and the tracks are addressed
+   * by bone name.
+   */
+  addClips(clips: ReadonlyMap<ClipName, AnimationClip>): void;
+  /**
+   * Swaps the locomotion triple for the drunk one. A no-op until {@link addClips} has
+   * supplied the drunk set, so a caller that has not loaded it cannot get a stuck pose.
+   */
+  setDrunk(drunk: boolean): void;
+  readonly drunk: boolean;
   /** The clip currently driving the pose. */
   readonly current: ClipName;
   readonly available: ReadonlySet<ClipName>;
+  /**
+   * Clip lengths in seconds, so callers can time against the asset instead of a constant
+   * that silently goes stale when the clip is re-exported.
+   */
+  readonly durations: ReadonlyMap<ClipName, number>;
   dispose(): void;
 }
 
@@ -96,8 +122,9 @@ export function createAnimator(
 ): Animator {
   const mixer = new AnimationMixer(root);
   const actions = new Map<ClipName, AnimationAction>();
+  const durations = new Map<ClipName, number>();
 
-  for (const [name, clip] of clips) {
+  const register = (name: ClipName, clip: AnimationClip): void => {
     const action = mixer.clipAction(clip);
     if (ONE_SHOT_CLIPS.has(name)) {
       action.setLoop(LoopOnce, 1);
@@ -106,6 +133,11 @@ export function createAnimator(
       action.setLoop(LoopRepeat, Infinity);
     }
     actions.set(name, action);
+    durations.set(name, clip.duration);
+  };
+
+  for (const [name, clip] of clips) {
+    register(name, clip);
   }
 
   const idle = actions.get('idle');
@@ -116,16 +148,40 @@ export function createAnimator(
   /**
    * Which clip actually plays for each gait.
    *
-   * The looped in-place exports are preferred and the plain ones are the fallback, because
-   * the female pack is deliberately half-complete and must degrade rather than fail. This
-   * is resolved once, at construction, so the frame loop never asks the question.
+   * Two fallbacks stack here. The looped in-place exports are preferred over the plain ones
+   * because the female pack is deliberately half-complete and must degrade rather than fail;
+   * and the drunk set overrides both, but only once it has actually been loaded.
+   *
+   * Re-resolved when the clip set or the drunk flag changes, never per frame.
    */
-  const walkClip: ClipName = actions.has('loopedInPlaceWalking')
-    ? 'loopedInPlaceWalking'
-    : 'walking';
-  const runClip: ClipName = actions.has('loopedInPlaceRunning')
-    ? 'loopedInPlaceRunning'
-    : 'running';
+  let gait = { idle: 'idle' as ClipName, walk: 'walking' as ClipName, run: 'running' as ClipName };
+  let drunk = false;
+
+  const pick = (...candidates: readonly ClipName[]): ClipName => {
+    for (const candidate of candidates) {
+      if (actions.has(candidate)) {
+        return candidate;
+      }
+    }
+    // The last candidate is always a required clip, so this is unreachable in practice; it
+    // exists so the return type is not `ClipName | undefined` for every caller downstream.
+    return candidates[candidates.length - 1] ?? 'idle';
+  };
+
+  const resolveGait = (): void => {
+    gait = drunk
+      ? {
+          idle: pick('drunkIdle', 'idle'),
+          walk: pick('drunkWalk', 'loopedInPlaceWalking', 'walking'),
+          run: pick('drunkRunForward', 'loopedInPlaceRunning', 'running'),
+        }
+      : {
+          idle: 'idle',
+          walk: pick('loopedInPlaceWalking', 'walking'),
+          run: pick('loopedInPlaceRunning', 'running'),
+        };
+  };
+  resolveGait();
 
   let locomotion: ClipName = 'idle';
   let oneShot: ClipName | null = null;
@@ -172,12 +228,12 @@ export function createAnimator(
   mixer.addEventListener('finished', onFinished as (event: unknown) => void);
 
   const chooseLocomotion = (speedMps: number): ClipName => {
-    const moving = locomotion !== 'idle';
+    const moving = locomotion !== gait.idle;
     if (speedMps < (moving ? STOP_MOVING_MPS : START_MOVING_MPS)) {
-      return 'idle';
+      return gait.idle;
     }
-    const running = locomotion === runClip;
-    return speedMps >= (running ? STOP_RUNNING_MPS : START_RUNNING_MPS) ? runClip : walkClip;
+    const running = locomotion === gait.run;
+    return speedMps >= (running ? STOP_RUNNING_MPS : START_RUNNING_MPS) ? gait.run : gait.walk;
   };
 
   const rateFor = (name: ClipName, speedMps: number): number => {
@@ -192,6 +248,14 @@ export function createAnimator(
 
     get available(): ReadonlySet<ClipName> {
       return new Set(actions.keys());
+    },
+
+    get durations(): ReadonlyMap<ClipName, number> {
+      return durations;
+    },
+
+    get drunk(): boolean {
+      return drunk;
     },
 
     update(deltaS: number, speedMps: number): void {
@@ -246,6 +310,25 @@ export function createAnimator(
       }
       heldClip = name;
       return true;
+    },
+
+    addClips(extra: ReadonlyMap<ClipName, AnimationClip>): void {
+      for (const [name, clip] of extra) {
+        // First registration wins. Re-registering a live clip would build a second action
+        // on the same track set, and two actions fighting over one bone is a twitch.
+        if (!actions.has(name)) {
+          register(name, clip);
+        }
+      }
+      resolveGait();
+    },
+
+    setDrunk(next: boolean): void {
+      drunk = next;
+      resolveGait();
+      // The change lands on the next `update`, which crossfades to the new gait clip like
+      // any other locomotion change. Nothing is forced here, so switching mid-stride does
+      // not snap the pose.
     },
 
     dispose(): void {

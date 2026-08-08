@@ -69,6 +69,16 @@ export interface CharacterController {
   /** 0..1, for the HUD. */
   readonly stamina: number;
   readonly sprinting: boolean;
+  /**
+   * Multiplier on walk, run and sprint speed. Defaults to 1.
+   *
+   * Being drunk is the case that needs it. The drunk clips are authored at 0.63 m/s walking
+   * against a sober 1.84, so a drunk character running at the sober 4.2 m/s would play a
+   * stagger at triple rate — which reads as comedy, not impairment. Slowing the *character*
+   * rather than only the clip is also the honest reading of "being drunk is bad for you":
+   * it costs you something, instead of being a filter over the same movement.
+   */
+  speedScale: number;
   update(deltaS: number, intent: MoveIntent, cameraYawRad: number): void;
   teleport(x: number, y: number, z: number): void;
 }
@@ -88,6 +98,7 @@ export function createCharacterController(object: Object3D): CharacterController
   let staminaS = STAMINA_MAX_S;
   let sprintLocked = false;
   let sprinting = false;
+  let speedScale = 1;
 
   // Reused every frame. Allocating vectors in the update loop is how a game acquires a
   // sawtooth heap profile and a stutter every few seconds.
@@ -124,6 +135,16 @@ export function createCharacterController(object: Object3D): CharacterController
 
     get sprinting(): boolean {
       return sprinting;
+    },
+
+    get speedScale(): number {
+      return speedScale;
+    },
+
+    set speedScale(next: number) {
+      // A zero or negative scale would leave the character unable to move with no visible
+      // cause, so the floor is a slow shuffle rather than a standstill.
+      speedScale = Math.max(0.1, next);
     },
 
     teleport(x: number, y: number, z: number): void {
@@ -171,7 +192,7 @@ export function createCharacterController(object: Object3D): CharacterController
       const alignment = (Math.cos(headingError) + 1) / 2;
       const cap = TURN_SPEED_FLOOR + (1 - TURN_SPEED_FLOOR) * alignment;
 
-      const full = canSprint ? SPRINT_SPEED_MPS : RUN_SPEED_MPS;
+      const full = (canSprint ? SPRINT_SPEED_MPS : RUN_SPEED_MPS) * speedScale;
       const targetSpeed = wantsMove ? full * cap : 0;
       const rate = wantsMove ? ACCELERATION : DECELERATION;
       speedMps = approach(speedMps, targetSpeed, rate * deltaS);
