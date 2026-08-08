@@ -23,6 +23,12 @@ export const REQUIRED_CLIPS = Object.freeze([
  * than blocking the character from loading at all.
  */
 export const OPTIONAL_CLIPS = Object.freeze([
+  // Mixamo's "In Place" exports. Preferred over `walking`/`running` for the sustained
+  // locomotion loop: same stride, but authored as a seamless cycle at a cadence that
+  // matches the controller's speeds, so the feet slide far less. See `AUTHORED_SPEED_MPS`
+  // in animator.ts for the measured numbers.
+  'loopedInPlaceWalking',
+  'loopedInPlaceRunning',
   'idleToSprint',
   'runToStop',
   'fightingIdle',

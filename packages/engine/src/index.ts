@@ -17,11 +17,18 @@ import { CONTRACT_VERSION } from '@grandfun/shared';
  * single GLB with its whole clip set; a kinematic WASD controller with turn-to-face; and a
  * third-person follow camera under pointer lock.
  *
+ * Phase 0 adds the performance spine: the three-bucket scene registry that every visual
+ * element must declare itself to, a capped material registry, the merged-static /
+ * `InstancedMesh` / `BatchedMesh` world builders, a hand-rolled arcade vehicle with no
+ * physics engine behind it, and a scripted benchmark that produces a report against the
+ * budgets in ENGINE.md. See `packages/engine/README.md`.
+ *
  * ## Not built yet
  *
- * No city — `pipeline/` has no OSM ingest, so the ground is a plane and the only map is
- * the 250 m reference grid. No tile streaming, no LOD switching, no physics, no vehicles,
- * no sun or weather. See docs/ARCHITECTURE.md § Deferred.
+ * No city — `pipeline/` has no OSM ingest, so the ground is generated rather than baked.
+ * `./stream/tile-source.js` defines the loading contract the pipeline will satisfy, but
+ * nothing decodes glTF yet: no LOD switching, no imposters, no physics, no weather.
+ * See docs/ARCHITECTURE.md § Deferred.
  */
 export const PACKAGE_INFO = Object.freeze({
   name: '@grandfun/engine',
@@ -39,7 +46,7 @@ export { createDebugOverlay } from './debug/overlay.js';
 export type { DebugOverlay, DebugOverlayOptions, SceneDebugStats } from './debug/overlay.js';
 
 export { createRuntime } from './runtime/runtime.js';
-export type { Runtime, RuntimeOptions } from './runtime/runtime.js';
+export type { PlayerMode, Runtime, RuntimeOptions } from './runtime/runtime.js';
 
 export { createKeyboard } from './input/keyboard.js';
 export type { InputEdges, Keyboard, MoveIntent } from './input/keyboard.js';
@@ -69,8 +76,8 @@ export type { RigReport } from './character/rig.js';
 export { CHARACTER_HEIGHT_M, loadCharacter } from './character/loader.js';
 export type { LoadCharacterOptions, LoadedCharacter } from './character/loader.js';
 
-export { createAnimator } from './character/animator.js';
-export type { Animator } from './character/animator.js';
+export { AUTHORED_SPEED_MPS, createAnimator } from './character/animator.js';
+export type { Animator, PlayOptions } from './character/animator.js';
 
 export {
   RUN_SPEED_MPS,
@@ -79,3 +86,144 @@ export {
   createCharacterController,
 } from './character/controller.js';
 export type { CharacterController } from './character/controller.js';
+
+// ---------------------------------------------------------------------------
+// Phase 0 — the performance spine
+// ---------------------------------------------------------------------------
+
+export {
+  approachAlpha,
+  clamp,
+  damp,
+  inverseLerpClamped,
+  lerp,
+  moveToward,
+  signum,
+  wrapAngle,
+} from './core/math.js';
+
+export { PHASE0_WORLD_SEED, createRng } from './core/rng.js';
+export type { Rng } from './core/rng.js';
+
+export { GEOMETRY_CATEGORIES, SceneBudget, triangleCount } from './render/scene-budget.js';
+export type {
+  CategorisedElement,
+  CategoryTotals,
+  GeometryCategory,
+  SceneAuditFinding,
+  SceneBudgetTotals,
+} from './render/scene-budget.js';
+
+export {
+  MATERIAL_KEYS,
+  MAX_UNIQUE_MATERIALS,
+  PALETTE,
+  createMaterialRegistry,
+} from './render/materials.js';
+export type { MaterialKey, MaterialRegistry } from './render/materials.js';
+
+export { createManagedRenderer } from './render/renderer.js';
+export type { ManagedRenderer, RendererOptions, RendererResolution } from './render/renderer.js';
+
+export { createSky } from './render/sun.js';
+export type { Sky, SkyOptions } from './render/sun.js';
+
+export { createOrbitCamera } from './camera/orbit-camera.js';
+export type { OrbitCamera, OrbitCameraOptions } from './camera/orbit-camera.js';
+
+export { createChaseCamera } from './camera/chase-camera.js';
+export type { ChaseCamera, ChaseCameraOptions, ChaseTarget } from './camera/chase-camera.js';
+
+export { TERRAIN_ROAD_PERIOD, cellCentreM, createTerrain, isRoadCell } from './world/terrain.js';
+export type { Terrain, TerrainOptions } from './world/terrain.js';
+
+export { createBuildings } from './world/buildings.js';
+export type { Buildings, BuildingsOptions } from './world/buildings.js';
+
+export { createProps, createStreetLampGeometry } from './world/props.js';
+export type { Props, PropsOptions } from './world/props.js';
+
+export { createLandmarks } from './world/landmarks.js';
+export type { Landmarks, LandmarksOptions } from './world/landmarks.js';
+
+export {
+  DEFAULT_VEHICLE_TUNING,
+  NEUTRAL_INPUT,
+  bodyTilt,
+  createVehicleState,
+  integrateSpeed,
+  longitudinalForceN,
+  resolveDriveInput,
+  speedKph,
+  steerLimitAtSpeed,
+  stepVehicle,
+  updateSteerAngle,
+  yawRateRadPerS,
+} from './vehicle/vehicle-math.js';
+export type {
+  BodyTilt,
+  VehicleInput,
+  VehicleState,
+  VehicleTuning,
+} from './vehicle/vehicle-math.js';
+
+export { createCarMesh } from './vehicle/car-mesh.js';
+export type { CarMesh } from './vehicle/car-mesh.js';
+
+export { createDriveInput, driveInputFromAxes } from './vehicle/drive-input.js';
+export type { DriveInput } from './vehicle/drive-input.js';
+
+export { createVehicle } from './vehicle/vehicle.js';
+export type { Vehicle, VehicleOptions } from './vehicle/vehicle.js';
+
+export {
+  fpsFromMs,
+  formatBytes,
+  maxOf,
+  meanOf,
+  median,
+  minOf,
+  percentile,
+  summariseFrames,
+} from './bench/metrics.js';
+export type { FrameSample, FrameSummary, HeapSummary, RangeSummary } from './bench/metrics.js';
+
+export {
+  BENCHMARK_ROUTE,
+  BENCHMARK_ROUTE_DURATION_S,
+  routeAxesAt,
+  routeSegmentAt,
+} from './bench/route.js';
+export type { RouteSegment } from './bench/route.js';
+
+export { buildReport, evaluateBudgets, formatReportText } from './bench/report.js';
+export type { BenchmarkEnvironment, BenchmarkReport, BudgetVerdict } from './bench/report.js';
+
+export { BENCH_GLOBAL_KEY, createBenchmark } from './bench/benchmark.js';
+export type { Benchmark, BenchmarkOptions, BenchmarkPhase } from './bench/benchmark.js';
+
+export {
+  BENCHMARK_CSS_HEIGHT,
+  BENCHMARK_CSS_WIDTH,
+  BENCHMARK_PIXEL_RATIO,
+  PHASE0_SPAWN,
+  createPhase0Runtime,
+} from './bench/phase0-runtime.js';
+export type { Phase0Options, Phase0Runtime } from './bench/phase0-runtime.js';
+
+export {
+  RING_RADII_M,
+  createTileResidency,
+  ringForDistance,
+  tileLoadPriority,
+} from './stream/tile-residency.js';
+export type {
+  TilePriorityInput,
+  TileResidency,
+  TileResidencyCounts,
+  TileResidencyEntry,
+  TileResidencyState,
+} from './stream/tile-residency.js';
+
+export { TileSourceError, createHttpTileSource } from './stream/tile-source.js';
+export type { HttpTileSourceOptions, TileSource } from './stream/tile-source.js';

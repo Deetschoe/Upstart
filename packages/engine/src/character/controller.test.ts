@@ -5,7 +5,13 @@ import type { InputEdges, MoveIntent } from '../input/keyboard.js';
 
 import { SPRINT_SPEED_MPS, createCharacterController } from './controller.js';
 
-const NO_EDGES: InputEdges = { jump: false, punch: false, consume: false, chat: false };
+const NO_EDGES: InputEdges = {
+  jump: false,
+  punch: false,
+  consume: false,
+  chat: false,
+  vehicle: false,
+};
 
 function intent(partial: Partial<MoveIntent> = {}): MoveIntent {
   return { x: 0, z: 0, sprint: false, edges: NO_EDGES, slot: null, ...partial };
@@ -27,32 +33,47 @@ function run(
 }
 
 describe('character controller', () => {
-  it('holds speed through a hard turn at a sprint', () => {
+  it('keeps a sprint alive through a hard turn, at a cost', () => {
     // The reported glitch: turning while sprinting used to stall the character. Lerping a
     // velocity vector's components makes the magnitude dip toward zero as the direction
     // flips, which drops speed through the animator's thresholds mid-stride.
+    //
+    // A turn is not free either — without a cost you zig-zag across the map at top speed.
+    // The contract is a floor, not a constant: never below 70%, and back to full once the
+    // heading has come round.
     const controller = createCharacterController(new Object3D());
     run(controller, 2, intent({ z: -1, sprint: true }));
     expect(controller.speedMps).toBeCloseTo(SPRINT_SPEED_MPS, 3);
 
     let lowest = Number.POSITIVE_INFINITY;
-    run(controller, 1, intent({ x: -1, sprint: true }), () => {
+    // A full reversal, the worst case the cap has to survive.
+    run(controller, 1, intent({ z: 1, sprint: true }), () => {
       lowest = Math.min(lowest, controller.speedMps);
     });
 
-    // A 90 degree turn must not cost speed at all.
-    expect(lowest).toBeCloseTo(SPRINT_SPEED_MPS, 3);
+    expect(lowest).toBeGreaterThan(SPRINT_SPEED_MPS * 0.69);
+    expect(controller.speedMps).toBeCloseTo(SPRINT_SPEED_MPS, 3);
   });
 
-  it('completes a 180 in under a quarter second', () => {
-    // "It slowly goes to the right instead of immediately" — a turn that takes longer than
-    // this reads as the character drifting rather than responding.
-    const controller = createCharacterController(new Object3D());
-    run(controller, 1, intent({ z: -1 }));
-    const before = controller.headingRad;
+  it('turns fast enough to feel responsive and slow enough to see', () => {
+    // Both halves are complaints that were actually made. Too slow reads as the character
+    // drifting rather than responding; too fast reads as a teleport to a new facing, and a
+    // 180 in particular then looks like a glitch to the right rather than a spin.
+    const quarter = createCharacterController(new Object3D());
+    run(quarter, 1, intent({ z: -1 }));
+    const from = quarter.headingRad;
+    run(quarter, 0.2, intent({ x: 1 }));
+    expect(Math.abs(shortest(quarter.headingRad - from))).toBeCloseTo(Math.PI / 2, 2);
 
-    run(controller, 0.25, intent({ z: 1 }));
-    expect(Math.abs(shortest(controller.headingRad - before))).toBeCloseTo(Math.PI, 2);
+    const half = createCharacterController(new Object3D());
+    run(half, 1, intent({ z: -1 }));
+    const start = half.headingRad;
+    // Not yet round at a fifth of a second: the turn is visible rather than instant.
+    run(half, 0.2, intent({ z: 1 }));
+    expect(Math.abs(shortest(half.headingRad - start))).toBeLessThan(Math.PI * 0.75);
+    // Round by four tenths.
+    run(half, 0.2, intent({ z: 1 }));
+    expect(Math.abs(shortest(half.headingRad - start))).toBeCloseTo(Math.PI, 2);
   });
 
   it('turns the short way across the heading seam', () => {

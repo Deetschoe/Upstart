@@ -21,6 +21,7 @@ actions as separate glTF animations.
 
 import argparse
 import os
+import re
 import sys
 
 import bpy
@@ -122,10 +123,25 @@ def normalise_bone_names(armature):
 
 
 def clip_name(path):
-    """`Idle To Sprint.fbx` -> `idleToSprint`. Stable, and legal as an identifier."""
+    """
+    `Idle To Sprint.fbx` -> `idleToSprint`. Stable, and legal as an identifier.
+
+    Words are split on separators *and* on internal capitals, because Mixamo is
+    inconsistent about which it uses: `Rib Hit.fbx` is spaced but
+    `LoopedInPlaceRunning.fbx` is not, and treating the latter as one word yields
+    `loopedinplacerunning`. Splitting both ways makes the two spellings agree.
+    """
     stem = os.path.splitext(os.path.basename(path))[0]
     stem = stem.replace("(2)", "alt")
-    words = [w for w in stem.replace("_", " ").replace("-", " ").split() if w]
+    # Downloads sometimes carry a clock time to break a filename collision
+    # ("LoopedInPlaceRunning 10.11.28 AM.fbx"). It is not part of the clip's identity, and
+    # leaving it in produces a name with dots in it that no runtime constant can match.
+    stem = re.sub(r"\s+\d{1,2}\.\d{2}\.\d{2}\s*[AaPp]\.?[Mm]\.?$", "", stem)
+    words = []
+    for chunk in stem.replace("_", " ").replace("-", " ").split():
+        # Break before each capital that follows a lowercase letter or a digit. Runs of
+        # capitals stay together, so an acronym is not shattered into single letters.
+        words.extend(w for w in re.split(r"(?<=[a-z0-9])(?=[A-Z])", chunk) if w)
     if not words:
         return "clip"
     head = words[0].lower()

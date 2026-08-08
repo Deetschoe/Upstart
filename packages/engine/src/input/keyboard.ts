@@ -12,6 +12,8 @@ export interface InputEdges {
   readonly punch: boolean;
   readonly consume: boolean;
   readonly chat: boolean;
+  /** Enter or leave the nearest vehicle. */
+  readonly vehicle: boolean;
 }
 
 export interface MoveIntent {
@@ -29,7 +31,13 @@ const STILL: MoveIntent = Object.freeze({
   x: 0,
   z: 0,
   sprint: false,
-  edges: Object.freeze({ jump: false, punch: false, consume: false, chat: false }),
+  edges: Object.freeze({
+    jump: false,
+    punch: false,
+    consume: false,
+    chat: false,
+    vehicle: false,
+  }),
   slot: null,
 });
 
@@ -45,6 +53,10 @@ const CODE_RIGHT = 'KeyD';
 const CODE_PUNCH = 'KeyQ';
 const CODE_CONSUME = 'KeyE';
 const CODE_CHAT = 'KeyT';
+/** Enter/exit vehicle. `F` because every other letter near the movement keys is spoken
+ * for: `Q` punches, `E` consumes, `T` chats, and `B`/`Tab` were ruled out for builder
+ * mode. */
+const CODE_VEHICLE = 'KeyF';
 const CODE_JUMP = 'Space';
 const SPRINT_CODES = ['ShiftLeft', 'ShiftRight'];
 const SLOT_CODES = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
@@ -126,6 +138,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
       const jump = pressedThisFrame.has(CODE_JUMP);
       const punch = pressedThisFrame.has(CODE_PUNCH);
       const consume = pressedThisFrame.has(CODE_CONSUME);
+      const vehicle = pressedThisFrame.has(CODE_VEHICLE);
       const slot = readSlot();
       pressedThisFrame.clear();
 
@@ -146,7 +159,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
         x: strafe * scale,
         z: forward * scale,
         sprint: SPRINT_CODES.some((code) => held.has(code)),
-        edges: { jump, punch, consume, chat },
+        edges: { jump, punch, consume, chat, vehicle },
         slot,
       };
     },
@@ -161,4 +174,4 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
   };
 }
 
-export { CODE_CHAT, CODE_CONSUME, CODE_JUMP, CODE_PUNCH };
+export { CODE_CHAT, CODE_CONSUME, CODE_JUMP, CODE_PUNCH, CODE_VEHICLE };

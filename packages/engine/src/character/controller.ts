@@ -19,13 +19,32 @@ export const SPRINT_SPEED_MPS = 6.4;
 const ACCELERATION = 28;
 const DECELERATION = 34;
 
-/** Radians per second. A full 180 takes ~0.2 s — fast enough that a tap reads as an
- * immediate change of direction rather than a drift. */
-const TURN_RATE = 16;
+/**
+ * Radians per second. A 90 takes ~0.17 s and a full 180 ~0.35 s.
+ *
+ * This was 16 for one revision and that was too fast: the turn completed inside four
+ * frames, which does not read as turning at all — it reads as the character teleporting to
+ * a new facing. A 180 in particular has to pick a side (`shortestAngle` resolves an exact
+ * reversal clockwise), and at 16 rad/s that choice looked like a glitch to the right rather
+ * than a spin. Slow enough to see, fast enough not to feel like steering a boat.
+ */
+const TURN_RATE = 9;
 
 /** Below this the character is effectively standing, so heading snaps instead of turning.
  * Arcing out of a standstill looks like indecision; arcing at speed looks like momentum. */
 const SNAP_SPEED_MPS = 0.6;
+
+/**
+ * Speed retained when running exactly backwards from the current heading, blending to full
+ * speed as the heading comes into line.
+ *
+ * Without a cost, a turn is free: you hold full sprint through every direction change and
+ * can zig-zag across the map at top speed, which is both too quick and weightless. With too
+ * much cost you get the bug this replaced, where speed collapsed to near-zero mid-turn and
+ * stalled the character. 0.7 is a cost you can feel that never drops the animator out of
+ * its run band.
+ */
+const TURN_SPEED_FLOOR = 0.7;
 
 const GRAVITY_MPS2 = -22;
 const JUMP_SPEED_MPS = 6.2;
@@ -141,22 +160,32 @@ export function createCharacterController(object: Object3D): CharacterController
         }
       }
 
-      const targetSpeed = wantsMove ? (canSprint ? SPRINT_SPEED_MPS : RUN_SPEED_MPS) : 0;
+      // The mesh faces +z in bind pose, so atan2(x, z) is the yaw that points it along the
+      // desired direction. Computed before the speed cap because the cap depends on it.
+      const targetHeading = wantsMove ? Math.atan2(desired.x, desired.z) : headingRad;
+      const headingError = shortestAngle(headingRad, targetHeading);
+
+      // Turning costs speed, but only some of it. Scaling by cos(error) alone would take a
+      // 180 down to zero and stall the character mid-sprint; lifting the floor to 0.7 keeps
+      // the turn continuous while still making a hard change of direction cost something.
+      const alignment = (Math.cos(headingError) + 1) / 2;
+      const cap = TURN_SPEED_FLOOR + (1 - TURN_SPEED_FLOOR) * alignment;
+
+      const full = canSprint ? SPRINT_SPEED_MPS : RUN_SPEED_MPS;
+      const targetSpeed = wantsMove ? full * cap : 0;
       const rate = wantsMove ? ACCELERATION : DECELERATION;
       speedMps = approach(speedMps, targetSpeed, rate * deltaS);
 
-      // Steer the heading toward the requested direction. Speed is untouched here, so a
-      // turn at a sprint stays a sprint — the character curves around instead of stalling.
+      // Steer the heading toward the requested direction. Speed is capped rather than
+      // zeroed above, so a turn at a sprint stays a sprint — the character curves around
+      // and slows a little instead of stopping dead.
       if (wantsMove) {
-        // The mesh faces +z in bind pose, so atan2(x, z) is the yaw that points it along
-        // the desired direction.
-        const targetHeading = Math.atan2(desired.x, desired.z);
         if (speedMps < SNAP_SPEED_MPS) {
           headingRad = targetHeading;
         } else {
-          const delta = shortestAngle(headingRad, targetHeading);
           const step = TURN_RATE * deltaS;
-          headingRad += Math.abs(delta) <= step ? delta : Math.sign(delta) * step;
+          headingRad +=
+            Math.abs(headingError) <= step ? headingError : Math.sign(headingError) * step;
         }
       }
 
