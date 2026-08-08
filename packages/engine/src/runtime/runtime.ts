@@ -118,6 +118,27 @@ const PUNCH_COMBO_FRACTION = 1.15;
  * is a floor rather than a fallback anyone should hit. */
 const PUNCH_FALLBACK_S = 1.03;
 
+/**
+ * How long a punch pins the facing before the character may start steering again.
+ *
+ * 0.2 s covers the wind-up. Contact is around 40% of a 1.03 s jab, so the fist is committed
+ * to a direction well before it lands; letting WASD swing the whole body during that window
+ * is what made punches read as flailing rather than as aimed. After it expires the character
+ * can still turn, just slowly — enough to track someone who is backing away, not enough to
+ * spin on the spot mid-swing.
+ */
+const PUNCH_FACE_LOCK_S = 0.2;
+
+/**
+ * How long the guard stance outlives the last punch.
+ *
+ * A punch is an event; being in a fight is a state, and the state is the longer of the two.
+ * Without this the character drops his hands the instant the clip ends and has to put them
+ * back up for the next one, which looks like he keeps forgetting he is fighting. Roughly the
+ * combo window plus a beat, so consecutive punches never fall out of stance between them.
+ */
+const FIGHT_STANCE_TAIL_S = 3;
+
 const MAX_HEALTH = 100;
 const FOOD_HEALTH = 28;
 /** A drink is worse food. That is the trade: it heals a little and costs you later. */
@@ -488,6 +509,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     updateDrunk(deltaS);
 
     if (animator !== null) {
+      // Compared before setting, because `setFighting` re-resolves the gait table and there
+      // is no reason to do that sixty times a second to arrive at the same answer.
+      const stance = mode === 'onFoot' && elapsedS - lastPunchAtS < FIGHT_STANCE_TAIL_S;
+      if (stance !== animator.fighting) {
+        animator.setFighting(stance);
+      }
       if (mode === 'onFoot') {
         if (controller.tookOff) {
           // `hardLanding` is deliberately not played on `controller.landed`: this clip
@@ -541,8 +568,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (sinceS < jabS * PUNCH_LOCKOUT_FRACTION) {
       return;
     }
-    animator?.play(sinceS < jabS * PUNCH_COMBO_FRACTION ? 'punchCombo' : 'punch');
+    const clip = sinceS < jabS * PUNCH_COMBO_FRACTION ? 'punchCombo' : 'punch';
+    animator?.play(clip);
     lastPunchAtS = elapsedS;
+    // Committed for exactly as long as the clip that is actually playing — the combo is
+    // twice the jab, and ending the commitment on the jab's length would set the character
+    // free to sprint out of the second half of his own combo.
+    controller.commit(animator?.durations.get(clip) ?? jabS, PUNCH_FACE_LOCK_S);
     trash.punch(player.position.x, player.position.z, controller.headingRad);
   }
 

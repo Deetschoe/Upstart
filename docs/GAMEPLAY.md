@@ -92,6 +92,60 @@ mashing `Q` produced a character twitching through the first frames of a punch a
 landing one. 42% of the clip is roughly where the arm is fully cocked; refusing input before
 that point is the difference between mashing and hitting.
 
+### Commitment
+
+A punch **commits the character**, in the GTA sense: you throw it where you are standing and
+facing, and you cannot jog out of it. `controller.commit(durationS, faceLockS)` is the whole
+mechanism, and the runtime calls it with the duration of the clip that is actually playing —
+the combo is twice the jab, so committing for the jab's length would set the character free
+halfway through his own combo.
+
+| While committed          | Effect                             |
+| ------------------------ | ---------------------------------- |
+| Top speed                | **1.1 m/s**, against a 4.2 m/s run |
+| Sprint                   | Unavailable                        |
+| First **0.2 s** (facing) | Heading **pinned outright**        |
+| After that (facing)      | Steers at 2.8 rad/s instead of 9   |
+| Jump                     | **Still allowed**, deliberately    |
+
+Three things this is not, each of which was the tempting wrong answer:
+
+- **It is not a slowed animation.** The cap is on the character's actual XZ travel; the clip
+  runs at its authored rate throughout. Slowing the clip to sell the weight would just look
+  broken, and the problem was never that the punch looked fast — it was that the body kept
+  moving.
+- **It is not a replacement for `speedScale`.** The cap composes as `min(free, 1.1)`, so a
+  drunk brawler keeps the slower of the two rather than being _sped up_ by throwing a punch.
+- **It is not a freeze.** After the 0.2 s lock the character can still turn, just slowly:
+  enough to track someone backing away, not enough to pirouette through a swing. And jumping
+  is left open on purpose — it is the escape a player reaches for, and removing it reads as
+  the controls having stopped responding rather than as weight.
+
+The 0.2 s lock is sized against the wind-up. Contact is around 40% of a 1.03 s jab, so the
+fist is already committed to a direction before it lands; letting WASD swing the whole body
+during that window is what made punches read as flailing rather than as aimed.
+
+Two details that only show up in the code. Re-committing **extends** rather than replaces, so
+a combo stays committed throughout instead of unlocking between its punches. And the
+snap-to-heading shortcut used at low speed is suppressed while committed — a commitment holds
+the character below the snap threshold, so leaving it in would hand back an instant 180.
+
+### Guard stance
+
+Standing still shortly after a punch plays `fightingIdle` rather than `idle`, via
+`animator.setFighting()`. It mirrors `setDrunk` exactly: a flag that re-resolves the gait
+table, not a clip anyone plays directly.
+
+- **The idle slot only.** No fighting _walk_ exists in either pack, and playing a static
+  guard pose while the character moves would slide it across the ground. Walking out of a
+  fight looks like walking.
+- **3 seconds past the last punch.** A punch is an event; being in a fight is a state, and
+  the state is the longer of the two. Without the tail the character drops his hands the
+  instant the clip ends and has to put them back up for the next punch.
+- **Applied after the drunk branch**, so a drunk brawler still puts his fists up.
+- **Degrades**, like everything else: the female pack has no `fightingIdle`, so it falls back
+  to `idle` instead of freezing.
+
 ## Trash bags and food
 
 The first thing to do in the city that is not driving, and it works before any economy

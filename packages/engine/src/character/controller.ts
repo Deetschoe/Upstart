@@ -46,6 +46,22 @@ const SNAP_SPEED_MPS = 0.6;
  */
 const TURN_SPEED_FLOOR = 0.7;
 
+/**
+ * Top speed while an action has the character committed — a shuffle, not a walk.
+ *
+ * This is a **ceiling on the character's actual travel**, not a slowed animation. Throwing a
+ * punch while jogging away from what you are punching is what made combat feel weightless;
+ * throwing one while the clip plays at half rate would just look broken. So the clip runs at
+ * its authored speed and the body barely moves, which is the whole trick.
+ */
+export const COMMIT_SPEED_MPS = 1.1;
+
+/**
+ * Turn rate while committed, once the facing lock has expired. Roughly a third of normal:
+ * enough to adjust your aim mid-swing, not enough to pirouette through a punch.
+ */
+const COMMIT_TURN_RATE = 2.8;
+
 const GRAVITY_MPS2 = -22;
 const JUMP_SPEED_MPS = 6.2;
 
@@ -79,6 +95,27 @@ export interface CharacterController {
    * it costs you something, instead of being a filter over the same movement.
    */
   speedScale: number;
+  /**
+   * Commits the character to an action it cannot walk out of.
+   *
+   * For `durationS` seconds the character is capped to {@link COMMIT_SPEED_MPS} and cannot
+   * sprint; for the first `faceLockS` of that the heading is **pinned outright**, and after
+   * it the character steers at {@link COMMIT_TURN_RATE} instead of the usual rate.
+   *
+   * The facing lock is what makes a punch land where you aimed it. Without it the character
+   * turns to face the movement keys on the same frame the clip starts, so the swing that
+   * looks like it is going forward is already pointing somewhere else — and a punch you
+   * cannot aim is a punch that reads as random.
+   *
+   * A second call extends the commitment rather than shortening it, and re-pins the facing,
+   * so a combo stays committed throughout instead of unlocking between its punches.
+   *
+   * Jumping is deliberately *not* blocked. It is the one escape a player reaches for, and
+   * taking it away reads as the controls having stopped responding rather than as weight.
+   */
+  commit(durationS: number, faceLockS: number): void;
+  /** Seconds left on the current commitment. Zero when the character is free. */
+  readonly committedS: number;
   update(deltaS: number, intent: MoveIntent, cameraYawRad: number): void;
   teleport(x: number, y: number, z: number): void;
 }
@@ -99,6 +136,8 @@ export function createCharacterController(object: Object3D): CharacterController
   let sprintLocked = false;
   let sprinting = false;
   let speedScale = 1;
+  let commitRemainingS = 0;
+  let faceLockRemainingS = 0;
 
   // Reused every frame. Allocating vectors in the update loop is how a game acquires a
   // sawtooth heap profile and a stutter every few seconds.
@@ -147,15 +186,32 @@ export function createCharacterController(object: Object3D): CharacterController
       speedScale = Math.max(0.1, next);
     },
 
+    get committedS(): number {
+      return commitRemainingS;
+    },
+
+    commit(durationS: number, faceLockS: number): void {
+      commitRemainingS = Math.max(commitRemainingS, durationS);
+      // Clamped to the commitment: a lock outliving it would leave the character free to
+      // run at full speed while still unable to turn, which is the worst of both.
+      faceLockRemainingS = Math.max(0, Math.min(faceLockS, commitRemainingS));
+    },
+
     teleport(x: number, y: number, z: number): void {
       object.position.set(x, y, z);
       speedMps = 0;
       verticalMps = 0;
       grounded = y <= 0;
+      commitRemainingS = 0;
+      faceLockRemainingS = 0;
     },
 
     update(deltaS: number, intent: MoveIntent, cameraYawRad: number): void {
       const wantsMove = intent.x !== 0 || intent.z !== 0;
+
+      commitRemainingS = Math.max(0, commitRemainingS - deltaS);
+      faceLockRemainingS = Math.max(0, faceLockRemainingS - deltaS);
+      const committed = commitRemainingS > 0;
 
       // Camera-relative. Forward is the camera's heading projected onto the ground; the
       // character then turns to face wherever that points, which is why there is no
@@ -164,7 +220,7 @@ export function createCharacterController(object: Object3D): CharacterController
       const cos = Math.cos(cameraYawRad);
       desired.set(intent.x * cos - intent.z * sin, 0, -intent.x * sin - intent.z * cos);
 
-      const canSprint = intent.sprint && wantsMove && !sprintLocked && staminaS > 0;
+      const canSprint = intent.sprint && wantsMove && !sprintLocked && staminaS > 0 && !committed;
       sprinting = canSprint;
 
       if (canSprint) {
@@ -192,7 +248,10 @@ export function createCharacterController(object: Object3D): CharacterController
       const alignment = (Math.cos(headingError) + 1) / 2;
       const cap = TURN_SPEED_FLOOR + (1 - TURN_SPEED_FLOOR) * alignment;
 
-      const full = (canSprint ? SPRINT_SPEED_MPS : RUN_SPEED_MPS) * speedScale;
+      // The commitment is a ceiling rather than a replacement, so it composes with
+      // `speedScale`: a drunk character throwing a punch keeps the slower of the two.
+      const free = (canSprint ? SPRINT_SPEED_MPS : RUN_SPEED_MPS) * speedScale;
+      const full = committed ? Math.min(free, COMMIT_SPEED_MPS) : free;
       const targetSpeed = wantsMove ? full * cap : 0;
       const rate = wantsMove ? ACCELERATION : DECELERATION;
       speedMps = approach(speedMps, targetSpeed, rate * deltaS);
@@ -200,11 +259,14 @@ export function createCharacterController(object: Object3D): CharacterController
       // Steer the heading toward the requested direction. Speed is capped rather than
       // zeroed above, so a turn at a sprint stays a sprint — the character curves around
       // and slows a little instead of stopping dead.
-      if (wantsMove) {
-        if (speedMps < SNAP_SPEED_MPS) {
+      if (wantsMove && faceLockRemainingS <= 0) {
+        // The snap is suppressed while committed. A commitment holds the character near
+        // walking pace, which is under the snap threshold, so leaving it in would hand back
+        // an instant 180 — exactly the thing the commitment exists to prevent.
+        if (speedMps < SNAP_SPEED_MPS && !committed) {
           headingRad = targetHeading;
         } else {
-          const step = TURN_RATE * deltaS;
+          const step = (committed ? COMMIT_TURN_RATE : TURN_RATE) * deltaS;
           headingRad +=
             Math.abs(headingError) <= step ? headingError : Math.sign(headingError) * step;
         }

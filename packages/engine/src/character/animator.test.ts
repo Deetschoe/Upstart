@@ -162,6 +162,39 @@ describe('animator', () => {
     expect(animator.current).toBe('idle');
   });
 
+  it('stands in the guard stance while fighting, and only while standing', () => {
+    // The stance replaces the idle slot alone. There is no fighting *walk* in either pack,
+    // and playing a static guard pose while the character moves would slide it along the
+    // ground — so walking out of a fight looks like walking, as it should.
+    const animator = createAnimator(rig(), clips([...FULL, 'fightingIdle']));
+    animator.setFighting(true);
+    expect(animator.fighting).toBe(true);
+
+    animator.update(0.1, 0);
+    expect(animator.current).toBe('fightingIdle');
+    animator.update(0.1, 1);
+    expect(animator.current).toBe('loopedInPlaceWalking');
+
+    animator.setFighting(false);
+    animator.update(0.1, 0);
+    expect(animator.current).toBe('idle');
+  });
+
+  it('keeps a drunk brawler in the stance, and degrades when there is no stance to take', () => {
+    const drunkFighter = createAnimator(rig(), clips([...FULL, 'fightingIdle']));
+    drunkFighter.setDrunk(true);
+    drunkFighter.addClips(clips(['drunkIdle', 'drunkWalk', 'drunkRunForward']));
+    drunkFighter.setFighting(true);
+    drunkFighter.update(0.1, 0);
+    expect(drunkFighter.current).toBe('fightingIdle');
+
+    // The female pack has no `fightingIdle`. It must fall back rather than freeze.
+    const unarmed = createAnimator(rig(), clips(FULL));
+    unarmed.setFighting(true);
+    unarmed.update(0.1, 0);
+    expect(unarmed.current).toBe('idle');
+  });
+
   it('does not re-register a clip it already has', () => {
     // Two actions built on one clip both drive the same bones, and the result is a twitch
     // rather than an obvious failure — so the guard is worth an assertion.

@@ -105,6 +105,16 @@ export interface Animator {
    */
   setDrunk(drunk: boolean): void;
   readonly drunk: boolean;
+  /**
+   * Puts the character in the guard stance while standing still. A no-op if the pack has no
+   * `fightingIdle`, which is the female case, so it degrades to the ordinary idle.
+   *
+   * Separate from the punch one-shot on purpose: a punch is an event and lasts a second,
+   * whereas "in a fight" outlives it. Without a stance the character throws a punch and then
+   * stands there with his arms down, which reads as the fight already being over.
+   */
+  setFighting(fighting: boolean): void;
+  readonly fighting: boolean;
   /** The clip currently driving the pose. */
   readonly current: ClipName;
   readonly available: ReadonlySet<ClipName>;
@@ -156,6 +166,7 @@ export function createAnimator(
    */
   let gait = { idle: 'idle' as ClipName, walk: 'walking' as ClipName, run: 'running' as ClipName };
   let drunk = false;
+  let fighting = false;
 
   const pick = (...candidates: readonly ClipName[]): ClipName => {
     for (const candidate of candidates) {
@@ -180,6 +191,15 @@ export function createAnimator(
           walk: pick('loopedInPlaceWalking', 'walking'),
           run: pick('loopedInPlaceRunning', 'running'),
         };
+    if (fighting) {
+      // Only the idle slot. A fighting *walk* does not exist in either pack, and inventing
+      // one by playing the guard stance while the character is moving would slide a static
+      // pose across the ground. The stance is what you stand in between punches.
+      //
+      // Applied after the drunk branch, so a drunk brawler still puts his fists up: the
+      // stance is the more specific statement about what the character is doing right now.
+      gait = { ...gait, idle: pick('fightingIdle', gait.idle) };
+    }
   };
   resolveGait();
 
@@ -258,6 +278,10 @@ export function createAnimator(
       return drunk;
     },
 
+    get fighting(): boolean {
+      return fighting;
+    },
+
     update(deltaS: number, speedMps: number): void {
       const next = heldClip ?? chooseLocomotion(speedMps);
       if (oneShot === null) {
@@ -329,6 +353,11 @@ export function createAnimator(
       // The change lands on the next `update`, which crossfades to the new gait clip like
       // any other locomotion change. Nothing is forced here, so switching mid-stride does
       // not snap the pose.
+    },
+
+    setFighting(next: boolean): void {
+      fighting = next;
+      resolveGait();
     },
 
     dispose(): void {

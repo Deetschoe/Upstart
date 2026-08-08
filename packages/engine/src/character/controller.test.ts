@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 import type { InputEdges, MoveIntent } from '../input/keyboard.js';
 
-import { SPRINT_SPEED_MPS, createCharacterController } from './controller.js';
+import {
+  COMMIT_SPEED_MPS,
+  RUN_SPEED_MPS,
+  SPRINT_SPEED_MPS,
+  createCharacterController,
+} from './controller.js';
 
 const NO_EDGES: InputEdges = {
   jump: false,
@@ -153,6 +158,81 @@ describe('character controller', () => {
     run(controller, 4, intent({ z: -1 }));
     run(controller, 0.2, intent({ z: -1, sprint: true }));
     expect(controller.sprinting).toBe(true);
+  });
+
+  it('caps how far a committed character actually travels', () => {
+    // The requirement is about metres, not about playback rate: throwing a punch while
+    // jogging away from what you are punching is what made combat feel weightless. The clip
+    // keeps its authored speed; the *body* barely moves.
+    const controller = createCharacterController(new Object3D());
+    const forward = intent({ z: -1, sprint: true });
+    run(controller, 2, forward);
+    expect(controller.speedMps).toBeCloseTo(SPRINT_SPEED_MPS, 3);
+
+    controller.commit(1, 0.2);
+    const from = controller.object.position.z;
+    // Stopped a little short of the full second, so the assertions describe the commitment
+    // rather than the frame it expires on.
+    run(controller, 0.9, forward);
+
+    expect(controller.sprinting).toBe(false);
+    expect(controller.speedMps).toBeCloseTo(COMMIT_SPEED_MPS, 3);
+    // A free second at a sprint covers 6.4 m. Some of this second is spent decelerating out
+    // of that sprint, which is why the bound is 2 rather than 1.1.
+    expect(Math.abs(controller.object.position.z - from)).toBeLessThan(2);
+
+    // And it ends by itself, without anything having to release it.
+    run(controller, 1, forward);
+    expect(controller.speedMps).toBeCloseTo(SPRINT_SPEED_MPS, 3);
+  });
+
+  it('pins the facing for the lock, then lets it turn slowly', () => {
+    const controller = createCharacterController(new Object3D());
+    run(controller, 1, intent({ z: -1 }));
+    const aimed = controller.headingRad;
+
+    controller.commit(1, 0.2);
+    // A full reversal requested on every frame of the lock, and the punch still lands where
+    // it was aimed. Exactly equal, not approximately: pinned means pinned.
+    run(controller, 0.15, intent({ z: 1 }));
+    expect(controller.headingRad).toBe(aimed);
+
+    // Past the lock it steers again, at roughly a third of the usual rate — enough to track
+    // someone backing away, not enough to spin through the swing. The free rate would have
+    // covered 2.7 rad in this window and finished the reversal outright.
+    run(controller, 0.3, intent({ z: 1 }));
+    const turned = Math.abs(shortest(controller.headingRad - aimed));
+    expect(turned).toBeGreaterThan(0.1);
+    expect(turned).toBeLessThan(1);
+  });
+
+  it('takes the slower of the commitment and speedScale rather than replacing it', () => {
+    // A drunk character throwing a punch must not be *sped up* by the punch. The cap is a
+    // ceiling, so at a scale this low the drunk shuffle is what wins.
+    const controller = createCharacterController(new Object3D());
+    controller.speedScale = 0.2;
+    controller.commit(2, 0);
+    run(controller, 1, intent({ z: -1, sprint: true }));
+    expect(controller.speedMps).toBeCloseTo(RUN_SPEED_MPS * 0.2, 3);
+  });
+
+  it('still lets a committed character jump', () => {
+    // Deliberate: it is the one escape a player reaches for, and taking it away reads as the
+    // controls having stopped responding rather than as weight.
+    const controller = createCharacterController(new Object3D());
+    controller.commit(1, 0.2);
+    controller.update(STEP_S, intent({ edges: { ...NO_EDGES, jump: true } }), 0);
+    expect(controller.grounded).toBe(false);
+  });
+
+  it('extends a commitment rather than shortening it', () => {
+    // The combo re-commits mid-punch. Taking the second call at face value would cut a
+    // two-second combo down to the jab it was chained from.
+    const controller = createCharacterController(new Object3D());
+    controller.commit(2, 0.2);
+    run(controller, 0.5, intent());
+    controller.commit(0.1, 0.2);
+    expect(controller.committedS).toBeGreaterThan(1.4);
   });
 });
 
