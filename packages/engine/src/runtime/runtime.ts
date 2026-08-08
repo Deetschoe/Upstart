@@ -98,6 +98,36 @@ const JUMP_CLIP_START_S = 0.56;
 const JUMP_CLIP_RATE = 1.8;
 
 /**
+ * The same fit for `runningJump`, which is a different clip and needs its own numbers.
+ *
+ * `jump` is a *standing* hop: it crouches, gathers, and lands on the spot. Played out of a
+ * run it reads as the character stopping to jump — the legs stop cycling and the body sinks,
+ * which is the "looks like it's slowing down" complaint. `runningJump` is 0.90 s long, leaves
+ * the ground at 0.153 s and touches down at 0.576 s, so its flight is 0.423 s and the first
+ * 0.153 s is the last stride before the plant.
+ *
+ * **Rate stays at 1.0 on purpose.** The controller's hop is airborne for 0.56 s against the
+ * clip's 0.42 s, so fitting the flight exactly would mean playing at 0.75 — and a clip in
+ * slow motion is the very thing this is meant to fix. At 1.0 the legs cycle at the speed they
+ * were authored for (measured at 3.07 m/s, within 1% of `running`) and the feet plant about
+ * 0.14 s before the character physically lands, which is the cheaper of the two errors.
+ *
+ * Both alternatives are one number here, if this reads wrong on screen: 0.75 fits the flight
+ * to the airtime, and 1.19 matches the run loop's playback rate at full speed.
+ */
+const RUNNING_JUMP_CLIP_START_S = 0.153;
+const RUNNING_JUMP_CLIP_RATE = 1;
+
+/**
+ * Ground speed at which a jump becomes a running jump.
+ *
+ * Sits inside the animator's run band (entered at 3.1 m/s, left at 2.5), so "the character
+ * was running" and "the character gets the running jump" agree. Below it the standing hop is
+ * the right clip: a walking jump is a hop, not a leap.
+ */
+const RUNNING_JUMP_SPEED_MPS = 3;
+
+/**
  * The two windows that shape `Q`, both expressed against the jab's own measured length.
  *
  * Fractions rather than seconds, because the thing they are really about is the clip: a
@@ -517,10 +547,21 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       if (mode === 'onFoot') {
         if (controller.tookOff) {
-          // `hardLanding` is deliberately not played on `controller.landed`: this clip
-          // already contains its own landing. Landing stays on the interface for the
+          // `hardLanding` is deliberately not played on `controller.landed`: both jump clips
+          // already contain their own landing. Landing stays on the interface for the
           // fall-from-height case that does need it.
-          animator.play('jump', { rate: JUMP_CLIP_RATE, startS: JUMP_CLIP_START_S });
+          //
+          // The fallback is a real path, not defensive coding: the female pack has no
+          // `runningJump`, so `play` returns false and the standing hop is what she gets.
+          const leaping =
+            controller.speedMps >= RUNNING_JUMP_SPEED_MPS &&
+            animator.play('runningJump', {
+              rate: RUNNING_JUMP_CLIP_RATE,
+              startS: RUNNING_JUMP_CLIP_START_S,
+            });
+          if (!leaping) {
+            animator.play('jump', { rate: JUMP_CLIP_RATE, startS: JUMP_CLIP_START_S });
+          }
         } else if (intent.edges.punch) {
           throwPunch();
         }

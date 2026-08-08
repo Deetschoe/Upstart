@@ -253,10 +253,9 @@ on, which is what still hides the far window behind him. The glass does not cast
 depth pass has no notion of alpha, so it would print a solid black cabin on the road under a
 car whose shell already casts one.
 
-**`enteringCar` and `exitingCar` are not played yet.** Both carry ~13.3 m of baked root
-translation: they are walk-up-to-the-door animations, not sit-downs, so playing them slides
-the character across the street. Using them needs the translation stripped from the hips
-track in the converter first. Entering and exiting snap for now.
+**`enteringCar` and `exitingCar` are not played yet.** They are walk-up-to-the-door
+animations, not sit-downs, so the pose is wrong even now that the root motion is gone (see
+_Root motion_ below). Entering and exiting snap for now.
 
 ## Modes
 
@@ -286,7 +285,7 @@ than blocking on a missing female-specific one.
 `idle`, `walking`, `running`, `punch`, `punchCombo`, `ribHit`, `death`. Enforced at load:
 a character GLB missing any of these throws rather than rendering a T-pose.
 
-All previously-missing clips have arrived. The male export carries 30 clips, including
+All previously-missing clips have arrived. The male export carries 31 clips, including
 `fightingIdle`, `enteringCar`, `exitingCar`, `driving` and the two in-place loops below.
 
 ### Tier 2 — polish, cheap
@@ -308,6 +307,73 @@ at 0.56 s and peaks at 1.07 s. So it is played from `startS = 0.56` at `rate = 1
 authors a complete action, anticipation included, and starting from zero spends half the
 airtime crouching _on the way up_, which is why the jump used to look like nothing was
 happening. Trimming the anticipation puts the clip's apex on the physical apex.
+
+**Above 3 m/s the jump is `runningJump` instead.** `jump` is a standing hop — it crouches,
+gathers and lands on the spot — so playing it out of a run reads as the character stopping to
+jump. The threshold sits inside the animator's run band (entered at 3.1 m/s, left at 2.5) so
+"was running" and "gets the running jump" agree; the female pack has no such clip, so `play`
+returns false and she gets the standing hop.
+
+Measured the same way: `runningJump` is 0.90 s, leaves the ground at 0.153 s and touches down
+at 0.576 s, so `startS = 0.153` and the flight is 0.42 s. **`rate` stays at 1.0** even though
+the physical airtime is 0.56 s. Fitting the flight exactly would mean 0.75, and a clip in slow
+motion is the thing this replaced; at 1.0 the legs cycle at the speed they were authored for
+(3.07 m/s, within 1% of `running`) and the feet plant ~0.14 s early, which is the cheaper
+error. The two alternatives are one number in `runtime.ts`: 0.75 fits the flight, 1.19 matches
+the run loop's playback rate at full speed.
+
+### Jump momentum
+
+A leap used to be free — speed passed through the air untouched, and ground acceleration
+(28 m/s²) repaid any shortfall in under a twentieth of a second. So the character left at a
+sprint, landed at a sprint, and the return to the run loop was a step change with nothing
+behind it. That is the hitch you can see on landing.
+
+| Phase                     | Behaviour                                        |
+| ------------------------- | ------------------------------------------------ |
+| Takeoff                   | Speed **× 0.72**, charged once on the push frame |
+| Airborne                  | Acceleration **0.4 m/s²** — near nothing         |
+| First **0.35 s** grounded | Acceleration **3.5 m/s²** instead of 28          |
+| Deceleration, throughout  | **Unchanged**                                    |
+
+So a 4.2 m/s run leaves at 3.02, touches down at 3.25, and takes ~0.27 s to come back.
+
+Three things worth naming, because each was got wrong once:
+
+- **Air control was 1.2 m/s² first, and that was too much.** Over 0.56 s of flight it repaid
+  two thirds of the cut before touchdown — the ramp was over before it could be seen. It is
+  not zero because releasing the keys in mid-air should still read as letting off.
+- **Deceleration is deliberately untouched.** The landing ramp slows getting _faster_, not
+  stopping. A character who cannot brake on touchdown slides through whatever he was
+  stopping at.
+- **The cut is sized against the animator's run band.** Landing below 2.5 m/s would flip the
+  gait to a walk clip for a quarter-second and flip it back, which is a worse pop than the
+  one being fixed.
+
+The other half of the landing pop was the blend. Coming out of a one-shot now uses the
+**locomotion** fade (0.18 s) rather than the one-shot fade (0.09 s): entering a one-shot has
+to be quick or a punch feels late, but leaving one is an ordinary locomotion change, and a
+clip's final pose almost never agrees with the phase the run cycle happens to be at.
+
+### Root motion
+
+**Every clip is exported in place.** The converter copies the root bone's location on the
+vertical axis only — `use_x` and `use_y` off on the Copy Location constraint, which works in
+world space, so this needs no reasoning about which bone-local axis happens to point up.
+
+The engine is authoritative for horizontal position: the controller integrates a heading and
+a speed and writes x/z every frame. A clip that _also_ translates therefore does not move the
+character, it moves the mesh away from him, and snaps it back when the clip ends. That is not
+theoretical — before the strip, `runningJump` carried 3.19 m of it, `exitingCar` 1.75 m,
+`fallingToRoll` 2.66 m and `running` 2.92 m. Verified after every rebuild: worst horizontal
+hips drift across all 31 male clips, all 14 female and all 8 drunk is **0.000 m**.
+
+The vertical channel is kept, because nothing in the runtime authors a crouch or a bob — the
+controller's `y` is a ballistic arc and the clip's is the body moving over it.
+
+`AUTHORED_SPEED_MPS` is unaffected by this, and that is a property of the method rather than
+luck: stride is measured relative to the hips, so it never depended on root translation. Every
+number re-measured identically after the strip.
 
 ### In-place loops
 

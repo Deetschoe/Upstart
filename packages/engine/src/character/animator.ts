@@ -53,7 +53,15 @@ const STOP_MOVING_MPS = 0.1;
 const START_RUNNING_MPS = 3.1;
 const STOP_RUNNING_MPS = 2.5;
 
-/** Blend duration. Long enough to hide the pose change, short enough to feel responsive. */
+/**
+ * Blend durations. Long enough to hide the pose change, short enough to feel responsive.
+ *
+ * The two are asymmetric on purpose. *Into* a one-shot has to be quick — a punch that takes a
+ * fifth of a second to appear is a punch that feels late. Coming *out* of one is a locomotion
+ * change like any other and gets the locomotion duration: a one-shot ends on whatever pose its
+ * last frame holds, and a run cycle is at whatever phase it is at, so the two almost never
+ * agree. At 0.09 s that disagreement is the visible hitch on landing from a jump.
+ */
 const LOCOMOTION_FADE_S = 0.18;
 const ONE_SHOT_FADE_S = 0.09;
 
@@ -239,7 +247,7 @@ export function createAnimator(
       const resume = actions.get(locomotion);
       if (resume !== undefined) {
         resume.reset().play();
-        finished.crossFadeTo(resume, ONE_SHOT_FADE_S, false);
+        finished.crossFadeTo(resume, LOCOMOTION_FADE_S, false);
       }
       oneShot = null;
     }

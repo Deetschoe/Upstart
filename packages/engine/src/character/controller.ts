@@ -65,6 +65,35 @@ const COMMIT_TURN_RATE = 2.8;
 const GRAVITY_MPS2 = -22;
 const JUMP_SPEED_MPS = 6.2;
 
+/**
+ * What a jump costs, and how long it takes to get it back.
+ *
+ * A leap used to be free: speed was carried through the air untouched and, because ground
+ * acceleration is 28 m/s², any shortfall was repaid in under a twentieth of a second. So the
+ * character left the ground at a sprint, landed at a sprint, and the transition back into the
+ * run loop was a step-change with no ramp behind it — which is the pop you can see on landing.
+ *
+ * - **Takeoff costs 28% of the speed.** Pushing off sideways-and-up is not free momentum, and
+ *   losing a little is what makes the leap read as effort rather than as a hop that happens to
+ *   move you. It is a cut rather than a cap, so a sprinting leap still lands faster than a
+ *   jogging one.
+ * - **Air control is 0.4 m/s², near nothing.** This started at 1.2 and was wrong: over the
+ *   0.56 s of flight it repaid two thirds of the cut before touchdown, so the ramp the cut
+ *   exists to create was over before it could be seen. It is not zero because releasing the
+ *   keys in mid-air should still read as letting off, just weakly.
+ * - **Landing recovers at 3.5 m/s², bounded at 0.35 s.** A 4.2 m/s run leaves the ground at
+ *   3.02, touches down at 3.25 and takes ~0.27 s to come back — slow enough to watch, short
+ *   enough that it is a recovery and not a penalty. Deceleration is untouched: releasing the
+ *   keys on landing must still stop the character normally.
+ *
+ * The cut is sized to stay inside the animator's run band, which is left at 2.5 m/s. A run
+ * that landed below it would flip to the walk clip for a quarter-second and flip back.
+ */
+const JUMP_SPEED_COST = 0.72;
+const AIR_ACCELERATION = 0.4;
+const LANDING_RECOVERY_S = 0.35;
+const LANDING_ACCELERATION = 3.5;
+
 /** Stamina is spent while sprinting and recovers when not. Sprint is unavailable until
  * it has recovered past this, so it cannot be stutter-tapped for free speed. */
 const STAMINA_MAX_S = 6;
@@ -138,6 +167,7 @@ export function createCharacterController(object: Object3D): CharacterController
   let speedScale = 1;
   let commitRemainingS = 0;
   let faceLockRemainingS = 0;
+  let landingRecoveryS = 0;
 
   // Reused every frame. Allocating vectors in the update loop is how a game acquires a
   // sawtooth heap profile and a stutter every few seconds.
@@ -204,6 +234,7 @@ export function createCharacterController(object: Object3D): CharacterController
       grounded = y <= 0;
       commitRemainingS = 0;
       faceLockRemainingS = 0;
+      landingRecoveryS = 0;
     },
 
     update(deltaS: number, intent: MoveIntent, cameraYawRad: number): void {
@@ -253,7 +284,17 @@ export function createCharacterController(object: Object3D): CharacterController
       const free = (canSprint ? SPRINT_SPEED_MPS : RUN_SPEED_MPS) * speedScale;
       const full = committed ? Math.min(free, COMMIT_SPEED_MPS) : free;
       const targetSpeed = wantsMove ? full * cap : 0;
-      const rate = wantsMove ? ACCELERATION : DECELERATION;
+      // Speeding up and slowing down are different rates, and only speeding up is affected by
+      // the air and by the landing — a character who cannot brake on touchdown is a character
+      // who slides through the wall he was trying to stop at.
+      let rate: number;
+      if (!grounded) {
+        rate = AIR_ACCELERATION;
+      } else if (targetSpeed > speedMps) {
+        rate = landingRecoveryS > 0 ? LANDING_ACCELERATION : ACCELERATION;
+      } else {
+        rate = DECELERATION;
+      }
       speedMps = approach(speedMps, targetSpeed, rate * deltaS);
 
       // Steer the heading toward the requested direction. Speed is capped rather than
@@ -272,10 +313,15 @@ export function createCharacterController(object: Object3D): CharacterController
         }
       }
 
+      landingRecoveryS = Math.max(0, landingRecoveryS - deltaS);
+
       if (grounded && intent.edges.jump) {
         verticalMps = JUMP_SPEED_MPS;
         grounded = false;
         tookOff = true;
+        // Charged once, on the frame of the push. Applying it per-frame while airborne would
+        // make a long fall cost more than a jump, which is backwards.
+        speedMps *= JUMP_SPEED_COST;
       } else {
         tookOff = false;
       }
@@ -295,6 +341,9 @@ export function createCharacterController(object: Object3D): CharacterController
         verticalMps = 0;
         landed = !grounded;
         grounded = true;
+        if (landed) {
+          landingRecoveryS = LANDING_RECOVERY_S;
+        }
       }
 
       facing.y = headingRad;

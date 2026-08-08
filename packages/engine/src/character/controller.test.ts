@@ -160,6 +160,50 @@ describe('character controller', () => {
     expect(controller.sprinting).toBe(true);
   });
 
+  it('charges a jump some speed and gives it back over a visible ramp', () => {
+    // A leap used to be free — speed went through the air untouched, and ground acceleration
+    // repaid any shortfall in under a twentieth of a second, so landing was a step change with
+    // no ramp behind it. That step is the pop you can see when the run loop resumes.
+    const controller = createCharacterController(new Object3D());
+    const forward = intent({ z: -1 });
+    run(controller, 2, forward);
+    expect(controller.speedMps).toBeCloseTo(RUN_SPEED_MPS, 3);
+
+    controller.update(STEP_S, { ...forward, edges: { ...NO_EDGES, jump: true } }, 0);
+    const airborne = controller.speedMps;
+    expect(airborne).toBeLessThan(RUN_SPEED_MPS * 0.8);
+    // And it stays paid for. Air control at the first value tried repaid two thirds of the
+    // cut before touchdown, so the ramp was over before anyone could see it.
+    run(controller, 0.5, forward);
+    expect(controller.grounded).toBe(false);
+    expect(controller.speedMps).toBeLessThan(RUN_SPEED_MPS * 0.8);
+    // Never below the animator's run exit, or the gait flips to a walk and back mid-jump.
+    expect(controller.speedMps).toBeGreaterThan(2.5);
+
+    // The recovery has to be watchable: still short of full a fifth of a second after landing.
+    run(controller, 0.1, forward);
+    expect(controller.grounded).toBe(true);
+    run(controller, 0.15, forward);
+    expect(controller.speedMps).toBeLessThan(RUN_SPEED_MPS);
+    expect(controller.speedMps).toBeGreaterThan(airborne);
+    // And it does finish, rather than leaving the character permanently slower.
+    run(controller, 0.5, forward);
+    expect(controller.speedMps).toBeCloseTo(RUN_SPEED_MPS, 3);
+  });
+
+  it('still brakes at full rate on landing', () => {
+    // The landing ramp slows getting *faster*, not stopping. A character who cannot brake on
+    // touchdown slides through whatever he was trying to stop at.
+    const controller = createCharacterController(new Object3D());
+    run(controller, 2, intent({ z: -1 }));
+    controller.update(STEP_S, { ...intent({ z: -1 }), edges: { ...NO_EDGES, jump: true } }, 0);
+    run(controller, 0.6, intent({ z: -1 }));
+    expect(controller.grounded).toBe(true);
+
+    run(controller, 0.12, intent());
+    expect(controller.speedMps).toBe(0);
+  });
+
   it('caps how far a committed character actually travels', () => {
     // The requirement is about metres, not about playback rate: throwing a punch while
     // jogging away from what you are punching is what made combat feel weightless. The clip

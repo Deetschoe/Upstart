@@ -35,6 +35,9 @@ export const OPTIONAL_CLIPS = Object.freeze([
   'standingIdleToFightIdle',
   'fightIdleToStandingIdle',
   'jump',
+  // The jump taken at speed. `jump` is a standing hop with a crouch in it, and playing it
+  // out of a run reads as the character stopping to jump.
+  'runningJump',
   'jumpingUp',
   'hardLanding',
   'fallingToRoll',
@@ -90,6 +93,7 @@ export const ONE_SHOT_CLIPS: ReadonlySet<ClipName> = Object.freeze(
     'ribHit',
     'death',
     'jump',
+    'runningJump',
     'jumpingUp',
     'hardLanding',
     'fallingToRoll',

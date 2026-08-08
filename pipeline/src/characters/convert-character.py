@@ -162,7 +162,22 @@ def retarget_and_bake(rig, source, name):
     bone where that bone points" regardless of either rest pose, and `visual_keying` bakes
     the resulting world pose back down into local channels. The bone hierarchies are
     identical and the limb lengths match to 0.01 units, so rotations alone reproduce the
-    pose; only the root also needs its location copied, for translation and vertical bob.
+    pose; only the root also needs its location copied, for the vertical bob.
+
+    ## Root motion is stripped, deliberately
+
+    The root's location is copied on the vertical axis only. Blender is Z-up and the
+    constraint works in world space, so `use_x`/`use_y` off is exactly "stay where you are
+    horizontally, follow the bob" — no reasoning about which bone-local axis happens to point
+    up, which is what makes zeroing the baked F-curves afterwards fragile.
+
+    The engine is authoritative for horizontal position: the controller integrates a heading
+    and a speed and writes the character's x/z every frame. A clip that *also* translates
+    therefore does not move the character, it moves the mesh away from him, and then snaps it
+    back when the clip loops or ends. `RunningJump` carried 3.19 m of it and `exitingCar`
+    1.75 m; `enteringCar`'s 13.3 m is why that clip was unusable and stayed unplayed. The
+    vertical channel is kept because nothing in the runtime authors a crouch or a bob — the
+    controller's `y` is a ballistic arc and the clip's is the body moving over it.
     """
     for bone in rig.pose.bones:
         if bone.name not in source.pose.bones:
@@ -174,6 +189,8 @@ def retarget_and_bake(rig, source, name):
             location = bone.constraints.new("COPY_LOCATION")
             location.target = source
             location.subtarget = bone.name
+            location.use_x = False
+            location.use_y = False
 
     start, end = (int(round(v)) for v in source.animation_data.action.frame_range)
     scene = bpy.context.scene
