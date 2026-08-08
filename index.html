@@ -12,7 +12,8 @@
       body {
         margin: 0;
         height: 100%;
-        background: #10141b;
+        overflow: hidden;
+        background: #0f1420;
         color: #d8dee9;
         font:
           14px/1.6 ui-monospace,
@@ -20,36 +21,13 @@
           Menlo,
           monospace;
       }
+      /* The runtime appends its canvas here and sizes it to this element. */
       #app {
-        display: grid;
-        place-items: center;
-        height: 100%;
-        padding: 2rem;
-        box-sizing: border-box;
+        position: fixed;
+        inset: 0;
       }
-      .card {
-        max-width: 44rem;
-      }
-      h1 {
-        font-size: 1.1rem;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        color: #8fbcbb;
-        margin: 0 0 1rem;
-      }
-      table {
-        border-collapse: collapse;
-      }
-      td {
-        padding: 0.15rem 1.5rem 0.15rem 0;
-        vertical-align: top;
-      }
-      td:first-child {
-        color: #6b7686;
-      }
-      p {
-        color: #6b7686;
-        margin: 1.5rem 0 0;
+      #app canvas {
+        display: block;
       }
     </style>
   </head>

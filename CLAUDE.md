@@ -3,8 +3,14 @@
 **GrandFun** is the game: a browser-native San Francisco social life-sim.
 **GrandEngine** is GrandFun's browser runtime layer, built **on top of Three.js**.
 
-Read `docs/ARCHITECTURE.md` before changing anything. The prose plans live in
-`~/Documents/Games/GrandFun/`.
+Read `docs/ARCHITECTURE.md` before changing anything. For anything player-facing — input,
+health, combat, inventory, animation — read `docs/GAMEPLAY.md`; it is the spec, and it is
+in this repository precisely so you do not have to be told about it.
+
+The prose plans and their rationale live in `~/Documents/Games/GrandFun/` (`GAME.md`,
+`ENGINE.md`, `CITY-PIPELINE.md`, `POPULATION.md`, `ROADMAP.md`). They are **not** loaded
+automatically. Read them when you need the reasoning behind a decision; `docs/` here is
+the operative copy.
 
 ---
 

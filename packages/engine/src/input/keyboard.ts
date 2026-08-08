@@ -1,0 +1,164 @@
+/**
+ * Keyboard intent, sampled once per frame.
+ *
+ * The controller never reads DOM events directly. Events arrive whenever the browser
+ * feels like delivering them, which is not the same cadence as the render loop; latching
+ * them here means a tap that begins and ends inside one frame is still seen.
+ */
+
+/** Edge-triggered actions: true for exactly one frame per press. */
+export interface InputEdges {
+  readonly jump: boolean;
+  readonly punch: boolean;
+  readonly consume: boolean;
+  readonly chat: boolean;
+}
+
+export interface MoveIntent {
+  /** Strafe, camera-relative. `+1` is right. */
+  readonly x: number;
+  /** Forward, camera-relative. `+1` is away from the camera. */
+  readonly z: number;
+  readonly sprint: boolean;
+  readonly edges: InputEdges;
+  /** Selected inventory slot, 0-based, or `null` if unchanged this frame. */
+  readonly slot: number | null;
+}
+
+const STILL: MoveIntent = Object.freeze({
+  x: 0,
+  z: 0,
+  sprint: false,
+  edges: Object.freeze({ jump: false, punch: false, consume: false, chat: false }),
+  slot: null,
+});
+
+/**
+ * Codes, not `key`. `event.key` changes with keyboard layout and with modifiers held —
+ * on AZERTY `KeyW` reports "z" — while `code` is the physical key, which is what a
+ * movement binding actually means.
+ */
+const CODE_FORWARD = 'KeyW';
+const CODE_BACK = 'KeyS';
+const CODE_LEFT = 'KeyA';
+const CODE_RIGHT = 'KeyD';
+const CODE_PUNCH = 'KeyQ';
+const CODE_CONSUME = 'KeyE';
+const CODE_CHAT = 'KeyT';
+const CODE_JUMP = 'Space';
+const SPRINT_CODES = ['ShiftLeft', 'ShiftRight'];
+const SLOT_CODES = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
+
+export interface Keyboard {
+  /** Latched intent for this frame. Call once, then act on the result. */
+  sample(): MoveIntent;
+  /**
+   * While captured, movement reads as still and no edge fires except `chat`, which is
+   * how the field is closed again. Chat owning the movement keys is the entire point:
+   * typing "w" must not also walk the player into traffic.
+   */
+  setCaptured(captured: boolean): void;
+  readonly captured: boolean;
+  dispose(): void;
+}
+
+export function createKeyboard(target: Window | HTMLElement = window): Keyboard {
+  const held = new Set<string>();
+  const pressedThisFrame = new Set<string>();
+  let captured = false;
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    // Browser chords (Cmd-R, Ctrl-W) belong to the browser. Swallowing them here is
+    // how a page ends up trapping the player.
+    if (event.metaKey || event.ctrlKey || event.altKey) {
+      return;
+    }
+    if (!event.repeat) {
+      pressedThisFrame.add(event.code);
+    }
+    held.add(event.code);
+    if (event.code === CODE_JUMP) {
+      event.preventDefault(); // Space scrolls the page otherwise.
+    }
+  };
+
+  const onKeyUp = (event: KeyboardEvent): void => {
+    held.delete(event.code);
+  };
+
+  // A tab switch or an alert steals the keyup, leaving a key held forever. Clearing on
+  // blur is the cheap fix for the classic "character walks off on its own" bug.
+  const onBlur = (): void => {
+    held.clear();
+    pressedThisFrame.clear();
+  };
+
+  const node = target as EventTarget;
+  node.addEventListener('keydown', onKeyDown as EventListener);
+  node.addEventListener('keyup', onKeyUp as EventListener);
+  window.addEventListener('blur', onBlur);
+
+  const readSlot = (): number | null => {
+    for (let index = 0; index < SLOT_CODES.length; index += 1) {
+      const code = SLOT_CODES[index];
+      if (code !== undefined && pressedThisFrame.has(code)) {
+        return index;
+      }
+    }
+    return null;
+  };
+
+  return {
+    get captured() {
+      return captured;
+    },
+
+    setCaptured(next: boolean): void {
+      captured = next;
+      if (next) {
+        held.clear();
+      }
+    },
+
+    sample(): MoveIntent {
+      // Read every edge before clearing, or later reads in this same call see nothing.
+      const chat = pressedThisFrame.has(CODE_CHAT);
+      const jump = pressedThisFrame.has(CODE_JUMP);
+      const punch = pressedThisFrame.has(CODE_PUNCH);
+      const consume = pressedThisFrame.has(CODE_CONSUME);
+      const slot = readSlot();
+      pressedThisFrame.clear();
+
+      if (captured) {
+        // `chat` still passes through so the field can be dismissed.
+        return chat ? { ...STILL, edges: { ...STILL.edges, chat: true } } : STILL;
+      }
+
+      const forward = (held.has(CODE_FORWARD) ? 1 : 0) - (held.has(CODE_BACK) ? 1 : 0);
+      const strafe = (held.has(CODE_RIGHT) ? 1 : 0) - (held.has(CODE_LEFT) ? 1 : 0);
+
+      // Normalise the diagonal. Without this, W+D is 1.41x faster than W alone — the
+      // oldest movement bug there is.
+      const magnitude = Math.hypot(strafe, forward);
+      const scale = magnitude > 1 ? 1 / magnitude : 1;
+
+      return {
+        x: strafe * scale,
+        z: forward * scale,
+        sprint: SPRINT_CODES.some((code) => held.has(code)),
+        edges: { jump, punch, consume, chat },
+        slot,
+      };
+    },
+
+    dispose(): void {
+      node.removeEventListener('keydown', onKeyDown as EventListener);
+      node.removeEventListener('keyup', onKeyUp as EventListener);
+      window.removeEventListener('blur', onBlur);
+      held.clear();
+      pressedThisFrame.clear();
+    },
+  };
+}
+
+export { CODE_CHAT, CODE_CONSUME, CODE_JUMP, CODE_PUNCH };

@@ -1,7 +1,9 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    // `vite/client` supplies `import.meta.hot`, which the client shell uses to tear down
+    // the render loop on hot replacement.
+    "types": ["node", "vite/client"]
   },
   "include": [
     "src",
