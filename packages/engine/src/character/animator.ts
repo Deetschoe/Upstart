@@ -25,8 +25,15 @@ import { CLAMPED_CLIPS, ONE_SHOT_CLIPS, type ClipName } from './clips.js';
 export const AUTHORED_WALK_SPEED_MPS = 1.5;
 export const AUTHORED_RUN_SPEED_MPS = 4.2;
 
-/** Below this the character is standing still. Guards against idle/walk flicker. */
-const MOVING_THRESHOLD_MPS = 0.12;
+/**
+ * Hysteresis bands, not single thresholds. A single threshold flickers whenever speed
+ * hovers on it — which it does constantly, because a turn or a slope nudges speed either
+ * side of the line several times a second. Entering a state costs more than staying in it.
+ */
+const START_MOVING_MPS = 0.2;
+const STOP_MOVING_MPS = 0.1;
+const START_RUNNING_MPS = 3.1;
+const STOP_RUNNING_MPS = 2.5;
 
 /** Blend duration. Long enough to hide the pose change, short enough to feel responsive. */
 const LOCOMOTION_FADE_S = 0.18;
@@ -42,8 +49,13 @@ export interface Animator {
   /**
    * Interrupts locomotion until the clip finishes. Returns false if the clip is not in
    * this character's set — the female pack is deliberately incomplete.
+   *
+   * `rate` scales playback. Mixamo authors a one-shot as a complete action including
+   * anticipation and recovery, which can run several times longer than the simulated
+   * event it accompanies; the caller is the only thing that knows how long that event
+   * lasts.
    */
-  play(name: ClipName): boolean;
+  play(name: ClipName, rate?: number): boolean;
   /** The clip currently driving the pose. */
   readonly current: ClipName;
   readonly available: ReadonlySet<ClipName>;
@@ -117,14 +129,12 @@ export function createAnimator(
   mixer.addEventListener('finished', onFinished as (event: unknown) => void);
 
   const chooseLocomotion = (speedMps: number): ClipName => {
-    if (speedMps < MOVING_THRESHOLD_MPS) {
+    const moving = locomotion !== 'idle';
+    if (speedMps < (moving ? STOP_MOVING_MPS : START_MOVING_MPS)) {
       return 'idle';
     }
-    // Midpoint between the two authored speeds. Switching here rather than at the walk
-    // speed means both clips play near their authored rate on either side of the change.
-    return speedMps < (AUTHORED_WALK_SPEED_MPS + AUTHORED_RUN_SPEED_MPS) / 2
-      ? 'walking'
-      : 'running';
+    const running = locomotion === 'running';
+    return speedMps >= (running ? STOP_RUNNING_MPS : START_RUNNING_MPS) ? 'running' : 'walking';
   };
 
   const rateFor = (name: ClipName, speedMps: number): number => {
@@ -148,24 +158,33 @@ export function createAnimator(
 
     update(deltaS: number, speedMps: number): void {
       const next = chooseLocomotion(speedMps);
-      fadeTo(next, LOCOMOTION_FADE_S);
+      if (oneShot === null) {
+        fadeTo(next, LOCOMOTION_FADE_S);
 
-      const action = actions.get(locomotion);
-      if (action !== undefined) {
-        action.setEffectiveTimeScale(rateFor(locomotion, speedMps));
+        const action = actions.get(locomotion);
+        if (action !== undefined) {
+          action.setEffectiveTimeScale(rateFor(locomotion, speedMps));
+        }
+      } else if (next !== locomotion) {
+        // A one-shot owns the pose, so crossfading underneath it would fight the clip
+        // that is actually meant to be visible — the punch would play at partial weight
+        // over a running loop. Record where locomotion should resume and stop the clip
+        // that is no longer it; `onFinished` fades the recorded one back in.
+        actions.get(locomotion)?.stop();
+        locomotion = next;
       }
 
       mixer.update(deltaS);
     },
 
-    play(name: ClipName): boolean {
+    play(name: ClipName, rate = 1): boolean {
       const action = actions.get(name);
       if (action === undefined) {
         return false;
       }
       const previous = actions.get(oneShot ?? locomotion);
       action.reset();
-      action.setEffectiveTimeScale(1);
+      action.setEffectiveTimeScale(rate);
       action.setEffectiveWeight(1);
       action.play();
       if (previous !== undefined && previous !== action) {

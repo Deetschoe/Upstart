@@ -23,6 +23,13 @@ Nothing here is built yet. This is the target.
 | `F3`          | Debug overlay                                              |
 | _(undecided)_ | Toggle builder mode                                        |
 
+Movement steers a **heading plus a speed scalar**, not a velocity vector. Lerping a
+vector's components makes its magnitude dip whenever direction changes, so a hard turn at
+a sprint passes through near-zero speed — the character stalls mid-stride and the animator
+flickers across its walk/run thresholds. Steering a heading keeps speed flat through the
+turn, so a sprint curves instead of stopping. Below 0.6 m/s the heading snaps rather than
+turns: arcing out of a standstill reads as indecision.
+
 **There is no walk-backwards.** Pressing `S` turns the character around and swings the
 camera rather than reversing. This is a deliberate simplification: it removes a clip, and
 turn-to-face already handles every other direction, so backwards is the only case that
@@ -132,6 +139,13 @@ Turn-in-place (`leftTurn`, `rightTurn`, and 90° variants), `jump`, `jumpingUp`,
 
 Strafe clips exist, so a 2D blend space is possible. Prefer turn-to-face for normal
 locomotion anyway; reserve strafing for combat stance, where sidestepping reads correctly.
+
+`jump` is wired to the controller's **takeoff edge**, not to the Space key: pressing Space
+mid-air is refused by the controller, and driving the clip off the key would animate a
+jump that never happened. The clip runs 1.87 s against 0.56 s of airtime — Mixamo authors
+a complete action, anticipation and recovery included — so it plays at 2×. `hardLanding`
+is deliberately **not** fired on touchdown, because `jump` already contains its own
+landing; it is reserved for falls the jump clip does not cover.
 
 ### Tier 3 — drunk, lazy-loaded
 

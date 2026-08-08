@@ -19,8 +19,13 @@ export const SPRINT_SPEED_MPS = 6.4;
 const ACCELERATION = 28;
 const DECELERATION = 34;
 
-/** Radians per second. A full 180 takes ~0.3 s, which matches the turn clips. */
-const TURN_RATE = 11;
+/** Radians per second. A full 180 takes ~0.2 s — fast enough that a tap reads as an
+ * immediate change of direction rather than a drift. */
+const TURN_RATE = 16;
+
+/** Below this the character is effectively standing, so heading snaps instead of turning.
+ * Arcing out of a standstill looks like indecision; arcing at speed looks like momentum. */
+const SNAP_SPEED_MPS = 0.6;
 
 const GRAVITY_MPS2 = -22;
 const JUMP_SPEED_MPS = 6.2;
@@ -35,7 +40,13 @@ export interface CharacterController {
   readonly object: Object3D;
   /** Horizontal ground speed, m/s. Drives animation rate. */
   readonly speedMps: number;
+  /** Ground-plane heading in radians, matching the mesh's yaw. */
+  readonly headingRad: number;
   readonly grounded: boolean;
+  /** True on the frame the character leaves the ground. */
+  readonly tookOff: boolean;
+  /** True on the frame the character lands. */
+  readonly landed: boolean;
   /** 0..1, for the HUD. */
   readonly stamina: number;
   readonly sprinting: boolean;
@@ -44,9 +55,17 @@ export interface CharacterController {
 }
 
 export function createCharacterController(object: Object3D): CharacterController {
-  const velocity = new Vector3();
+  // Heading and speed are tracked separately rather than as a velocity vector. Lerping
+  // the components independently makes the *magnitude* dip whenever direction changes —
+  // a hard turn passes through near-zero speed, which stalls the character mid-sprint and
+  // flickers the animation across its speed thresholds. Steering a heading instead keeps
+  // speed constant through a turn, so a sprint curves rather than stopping.
+  let headingRad = 0;
+  let speedMps = 0;
   let verticalMps = 0;
   let grounded = true;
+  let tookOff = false;
+  let landed = false;
   let staminaS = STAMINA_MAX_S;
   let sprintLocked = false;
   let sprinting = false;
@@ -61,11 +80,23 @@ export function createCharacterController(object: Object3D): CharacterController
     object,
 
     get speedMps(): number {
-      return Math.hypot(velocity.x, velocity.z);
+      return speedMps;
+    },
+
+    get headingRad(): number {
+      return headingRad;
     },
 
     get grounded(): boolean {
       return grounded;
+    },
+
+    get tookOff(): boolean {
+      return tookOff;
+    },
+
+    get landed(): boolean {
+      return landed;
     },
 
     get stamina(): number {
@@ -78,7 +109,7 @@ export function createCharacterController(object: Object3D): CharacterController
 
     teleport(x: number, y: number, z: number): void {
       object.position.set(x, y, z);
-      velocity.set(0, 0, 0);
+      speedMps = 0;
       verticalMps = 0;
       grounded = y <= 0;
     },
@@ -111,42 +142,67 @@ export function createCharacterController(object: Object3D): CharacterController
       }
 
       const targetSpeed = wantsMove ? (canSprint ? SPRINT_SPEED_MPS : RUN_SPEED_MPS) : 0;
-
-      const targetX = desired.x * targetSpeed;
-      const targetZ = desired.z * targetSpeed;
       const rate = wantsMove ? ACCELERATION : DECELERATION;
-      velocity.x = approach(velocity.x, targetX, rate * deltaS);
-      velocity.z = approach(velocity.z, targetZ, rate * deltaS);
+      speedMps = approach(speedMps, targetSpeed, rate * deltaS);
+
+      // Steer the heading toward the requested direction. Speed is untouched here, so a
+      // turn at a sprint stays a sprint — the character curves around instead of stalling.
+      if (wantsMove) {
+        // The mesh faces +z in bind pose, so atan2(x, z) is the yaw that points it along
+        // the desired direction.
+        const targetHeading = Math.atan2(desired.x, desired.z);
+        if (speedMps < SNAP_SPEED_MPS) {
+          headingRad = targetHeading;
+        } else {
+          const delta = shortestAngle(headingRad, targetHeading);
+          const step = TURN_RATE * deltaS;
+          headingRad += Math.abs(delta) <= step ? delta : Math.sign(delta) * step;
+        }
+      }
 
       if (grounded && intent.edges.jump) {
         verticalMps = JUMP_SPEED_MPS;
         grounded = false;
+        tookOff = true;
+      } else {
+        tookOff = false;
       }
       if (!grounded) {
         verticalMps += GRAVITY_MPS2 * deltaS;
       }
 
-      object.position.x += velocity.x * deltaS;
-      object.position.z += velocity.z * deltaS;
+      // Travel along the heading, not along the raw input. This is what makes the turn an
+      // arc rather than a sideways snap.
+      object.position.x += Math.sin(headingRad) * speedMps * deltaS;
+      object.position.z += Math.cos(headingRad) * speedMps * deltaS;
       object.position.y += verticalMps * deltaS;
 
+      landed = false;
       if (object.position.y <= 0) {
         object.position.y = 0;
         verticalMps = 0;
+        landed = !grounded;
         grounded = true;
       }
 
-      // Turn to face travel. Driven by intent rather than by velocity so the character
-      // starts turning on the first frame instead of after it has already drifted.
-      if (wantsMove) {
-        // The mesh faces +z in bind pose; atan2 of the desired heading gives the yaw
-        // that points it there.
-        facing.y = Math.atan2(desired.x, desired.z);
-        targetQuat.setFromEuler(facing);
-        object.quaternion.rotateTowards(targetQuat, TURN_RATE * deltaS);
-      }
+      facing.y = headingRad;
+      targetQuat.setFromEuler(facing);
+      object.quaternion.copy(targetQuat);
     },
   };
+}
+
+/** Signed shortest rotation from `from` to `to`, in (-PI, PI]. Without this a turn past
+ * the ±PI seam spins the long way round. */
+function shortestAngle(from: number, to: number): number {
+  const twoPi = Math.PI * 2;
+  let delta = (to - from) % twoPi;
+  if (delta > Math.PI) {
+    delta -= twoPi;
+  } else if (delta < -Math.PI) {
+    delta += twoPi;
+  }
+  return delta;
 }
 
 function approach(current: number, target: number, maxDelta: number): number {

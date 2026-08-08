@@ -60,6 +60,15 @@ const DEFAULT_CHARACTER_URL = '/models/character-male.glb';
  * many seconds, which would teleport the character through the world in one step. */
 const MAX_STEP_S = 0.1;
 
+/**
+ * The `jump` clip is a complete 1.87 s action — crouch, spring, flight, recovery — while
+ * the controller's hop is airborne for 0.56 s. Played at 1× the character lands and runs
+ * on while still visibly crouching. 2× skips most of the anticipation and puts touchdown
+ * near the clip's own landing frames; the ~0.4 s that overhangs is the recovery, which is
+ * exactly what should be playing just after the character is back on the ground.
+ */
+const JUMP_CLIP_RATE = 2;
+
 export function createRuntime(options: RuntimeOptions): Runtime {
   const { container, debugOverlayVisible = true, characterUrl = DEFAULT_CHARACTER_URL } = options;
 
@@ -165,7 +174,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     controller.update(deltaS, intent, follow.yawRad);
 
     if (animator !== null) {
-      if (intent.edges.punch) {
+      // Driven off the controller's takeoff/landing edges rather than the raw key, so the
+      // clip cannot play when the jump was refused — pressing Space mid-air used to
+      // trigger the animation while the character kept falling.
+      // `hardLanding` is deliberately not played on `controller.landed`: the Mixamo `jump`
+      // clip already contains its own landing, so firing a second one would cut it off.
+      // Landing stays on the interface for the fall-from-height case that does need it.
+      if (controller.tookOff) {
+        animator.play('jump', JUMP_CLIP_RATE);
+      } else if (intent.edges.punch) {
         animator.play('punch');
       }
       animator.update(deltaS, controller.speedMps);

@@ -96,7 +96,12 @@ def reset_scene():
 def import_fbx(path):
     """Imports one FBX and returns the objects it added."""
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.fbx(filepath=path, automatic_bone_orientation=True)
+    # automatic_bone_orientation MUST stay off. It rewrites each bone's rest orientation
+    # using a child-position heuristic, and an action's F-curves are rotations relative to
+    # that rest orientation. Clips are imported as separate armatures and their actions
+    # copied onto the rig, so the two only agree if every file keeps the orientations
+    # Mixamo authored. With it on, the elbows invert and hands cross the body.
+    bpy.ops.import_scene.fbx(filepath=path, automatic_bone_orientation=False)
     return [o for o in bpy.data.objects if o not in before]
 
 
@@ -126,6 +131,62 @@ def clip_name(path):
     head = words[0].lower()
     tail = "".join(w[:1].upper() + w[1:].lower() for w in words[1:])
     return head + tail
+
+
+def retarget_and_bake(rig, source, name):
+    """
+    Bakes `source`'s current action onto `rig`, through world space.
+
+    The rigged body rests in an A-pose and the animation exports rest in a T-pose. An
+    action's F-curves are rotations *relative to the rest pose*, so assigning a T-pose
+    action to an A-pose armature adds the difference between the two into every frame —
+    which reads as the arms being stuck out sideways.
+
+    Constraints sidestep the whole problem: Copy Rotation in world space says "point this
+    bone where that bone points" regardless of either rest pose, and `visual_keying` bakes
+    the resulting world pose back down into local channels. The bone hierarchies are
+    identical and the limb lengths match to 0.01 units, so rotations alone reproduce the
+    pose; only the root also needs its location copied, for translation and vertical bob.
+    """
+    for bone in rig.pose.bones:
+        if bone.name not in source.pose.bones:
+            continue
+        rotation = bone.constraints.new("COPY_ROTATION")
+        rotation.target = source
+        rotation.subtarget = bone.name
+        if bone.parent is None:
+            location = bone.constraints.new("COPY_LOCATION")
+            location.target = source
+            location.subtarget = bone.name
+
+    start, end = (int(round(v)) for v in source.animation_data.action.frame_range)
+    scene = bpy.context.scene
+    scene.frame_start, scene.frame_end = start, end
+
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="POSE")
+    bpy.ops.pose.select_all(action="SELECT")
+    bpy.ops.nla.bake(
+        frame_start=start,
+        frame_end=end,
+        step=1,
+        only_selected=False,
+        visual_keying=True,
+        clear_constraints=True,
+        clear_parents=False,
+        use_current_action=False,
+        bake_types={"POSE"},
+    )
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    baked = rig.animation_data.action
+    baked.name = name
+    baked.use_fake_user = True  # survives the action slot being cleared below
+    # Cleared so the next bake starts from a clean slot rather than layering onto this one.
+    rig.animation_data.action = None
+    return baked
 
 
 def main():
@@ -179,15 +240,17 @@ def main():
             if action is None:
                 skipped.append(f"{entry} (no action)")
             else:
-                action.name = clip_name(entry)
-                action.use_fake_user = True  # survives the armature being deleted
-                kept.append(action.name)
+                normalise_bone_names(source)
+                baked = retarget_and_bake(armature, source, clip_name(entry))
+                kept.append(baked.name)
 
-            # Everything the clip file brought with it is redundant: its armature
-            # duplicates the rig, and clips exported "with skin" carry a whole
-            # second mesh. Only the action is worth keeping.
+            # Everything the clip file brought with it is redundant once the pose is
+            # baked: its armature duplicates the rig, and clips exported "with skin"
+            # carry a whole second mesh.
             for obj in added:
                 bpy.data.objects.remove(obj, do_unlink=True)
+            if action is not None:
+                bpy.data.actions.remove(action)
 
     if not kept:
         sys.exit("No clips imported — nothing to export.")
