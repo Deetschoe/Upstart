@@ -14,6 +14,14 @@ export interface InputEdges {
   readonly chat: boolean;
   /** Enter or leave the nearest vehicle. */
   readonly vehicle: boolean;
+  /**
+   * The `F` binding on its own, without `Space`.
+   *
+   * Creative mode is why this exists. There, `Space` held is "fly up", so a press of it next
+   * to a car must not also seat the player — and the runtime cannot tell the two apart from
+   * `vehicle`, which is the union of both keys. It reads this instead while flight is on.
+   */
+  readonly vehicleAlias: boolean;
 }
 
 export interface MoveIntent {
@@ -29,6 +37,13 @@ export interface MoveIntent {
    * end of one continues into the combo. The two therefore cannot share a signal.
    */
   readonly punchHeld: boolean;
+  /**
+   * `Space` still down, the same distinction `punchHeld` draws against `edges.punch`.
+   *
+   * Creative flight ascends for as long as the key is held, and an edge cannot say that. A
+   * jump is an impulse and reads perfectly as an edge; climbing is a sustained request.
+   */
+  readonly jumpHeld: boolean;
   readonly edges: InputEdges;
   /** Selected inventory slot, 0-based, or `null` if unchanged this frame. */
   readonly slot: number | null;
@@ -39,12 +54,14 @@ const STILL: MoveIntent = Object.freeze({
   z: 0,
   sprint: false,
   punchHeld: false,
+  jumpHeld: false,
   edges: Object.freeze({
     jump: false,
     punch: false,
     consume: false,
     chat: false,
     vehicle: false,
+    vehicleAlias: false,
   }),
   slot: null,
 });
@@ -71,7 +88,8 @@ const CODE_CHAT = 'KeyT';
  * picks — it is the only layer that knows whether a car is in reach, and pushing the
  * decision down here would mean teaching the input module about world geometry.
  */
-const VEHICLE_CODES = ['Space', 'KeyF'];
+const CODE_VEHICLE_ALIAS = 'KeyF';
+const VEHICLE_CODES = ['Space', CODE_VEHICLE_ALIAS];
 const CODE_JUMP = 'Space';
 const SPRINT_CODES = ['ShiftLeft', 'ShiftRight'];
 const SLOT_CODES = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
@@ -154,6 +172,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
       const punch = pressedThisFrame.has(CODE_PUNCH);
       const consume = pressedThisFrame.has(CODE_CONSUME);
       const vehicle = VEHICLE_CODES.some((code) => pressedThisFrame.has(code));
+      const vehicleAlias = pressedThisFrame.has(CODE_VEHICLE_ALIAS);
       const slot = readSlot();
       pressedThisFrame.clear();
 
@@ -175,7 +194,8 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
         z: forward * scale,
         sprint: SPRINT_CODES.some((code) => held.has(code)),
         punchHeld: held.has(CODE_PUNCH),
-        edges: { jump, punch, consume, chat, vehicle },
+        jumpHeld: held.has(CODE_JUMP),
+        edges: { jump, punch, consume, chat, vehicle, vehicleAlias },
         slot,
       };
     },

@@ -1,0 +1,366 @@
+/**
+ * The chat line — a text field the player opens with `T`, and the command surface behind it.
+ *
+ * DOM, like `hud/hud.ts` and for the same reason: a canvas text field would cost draw calls
+ * against a hard budget, and would mean hand-rolling a caret, selection, clipboard and IME
+ * that the browser already ships. It mounts *inside* the HUD's column rather than beside it,
+ * so the log grows upward off the top of the health bar instead of overlapping it.
+ *
+ * ## Why a command line before a gamemode key
+ *
+ * `/gamemode` could have been a keybind. A command line was built first because the second
+ * command is then free: `/tp`, `/time` and `/give` cost a line of code each and no key, and
+ * the keyboard has eight bindings left before it runs out of comfortable ones.
+ *
+ * ## The three key problems, and what solves them
+ *
+ * 1. **Typing must not drive the character.** `keyboard.setCaptured(true)` handles it: while
+ *    captured, movement reads as still and every edge is suppressed. Nothing here re-reads
+ *    the keyboard — there is exactly one window-level key listener in the engine and it is
+ *    in `input/keyboard.ts`.
+ * 2. **The window listener must not see what is typed.** It is not enough to be captured.
+ *    That listener calls `preventDefault()` on `Space` (so the page does not scroll), and
+ *    `preventDefault` cancels the default action from anywhere on the propagation path — so
+ *    with the event allowed to bubble you could not type a space. It also reads `KeyT` as
+ *    "toggle chat", which would eat the first `t` of every message. Hence
+ *    `stopPropagation()` on the field's own keydown: the events never leave the field. This
+ *    is a listener on one input element, not a second global one.
+ * 3. **`T` cannot be the close key while the field has focus.** The brief asks for `T` or
+ *    `Escape` to close, and `Escape` does. `T` cannot, for the reason above: it is a letter,
+ *    and "the" would come out as "he". So `T` closes the field only when the field has
+ *    somehow lost focus without a blur — the recovery path `input/keyboard.ts` describes
+ *    when it lets `chat` through while captured. Losing focus normally closes chat outright,
+ *    which is the belt to that braces: there is no state in which the player is captured,
+ *    not typing, and unable to move.
+ */
+
+import type { Keyboard, MoveIntent } from '../input/keyboard.js';
+
+/** How a printed line reads: what the player said, what the game answered, what went wrong. */
+export type ChatTone = 'say' | 'system' | 'error';
+
+export interface ChatReply {
+  readonly tone: ChatTone;
+  readonly text: string;
+}
+
+export interface ChatCommand {
+  /** Lower-case, without the leading slash. */
+  readonly name: string;
+  /** One line, printed back when the command is called with arguments it cannot use. */
+  readonly usage: string;
+  run(args: readonly string[]): ChatReply;
+}
+
+/** What a submitted line turned out to be. */
+export type ChatEntry =
+  | { readonly kind: 'empty' }
+  | { readonly kind: 'say'; readonly text: string }
+  | { readonly kind: 'command'; readonly name: string; readonly args: readonly string[] };
+
+export interface ChatOptions {
+  /** Where the field mounts. In the runtime this is `hud.chatMount`. */
+  readonly mount: HTMLElement;
+  /**
+   * Only `setCaptured` is used. Narrowed rather than taking the whole keyboard so that the
+   * dependency is legible: chat takes the movement keys away and gives them back, and does
+   * not otherwise read input.
+   */
+  readonly keyboard: Pick<Keyboard, 'setCaptured'>;
+  /** Commands reachable with a leading slash. Defaults to none. */
+  readonly commands?: readonly ChatCommand[];
+}
+
+export interface Chat {
+  readonly open: boolean;
+  /** Called once per frame from the runtime's loop. */
+  update(intent: MoveIntent): void;
+  dispose(): void;
+}
+
+/**
+ * Lines kept on screen. Eight is about what fits above the HUD on a laptop before the log
+ * starts covering the middle of the screen, which is where the game is.
+ */
+const MAX_LOG_LINES = 8;
+
+/**
+ * How long the log lingers after the field closes.
+ *
+ * It cannot vanish with the field: the reply to `/gamemode creative` is printed by the same
+ * submit that closes it, so a log tied to `open` would show the answer for zero frames.
+ */
+const LOG_LINGER_MS = 6000;
+
+/** Long enough for a sentence, short enough that one line cannot paper over the viewport. */
+const MAX_MESSAGE_CHARS = 140;
+
+const TONE_COLOUR: Readonly<Record<ChatTone, string>> = Object.freeze({
+  say: '#e8edf7',
+  system: '#8fbcbb',
+  error: '#e0574f',
+});
+
+/**
+ * Splits a submitted line into what it means.
+ *
+ * Pure, and separate from every DOM concern above, because this is the part with rules in
+ * it — see `character/combat.ts` for the same split.
+ */
+export function parseChatLine(raw: string): ChatEntry {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return { kind: 'empty' };
+  }
+  // `//` is the escape, and it exists because the alternative is a player who can never type
+  // a message beginning with a slash. One leading slash is dropped and the rest is speech.
+  if (trimmed.startsWith('//')) {
+    return { kind: 'say', text: trimmed.slice(1) };
+  }
+  if (!trimmed.startsWith('/')) {
+    return { kind: 'say', text: trimmed };
+  }
+  const words = trimmed.slice(1).split(/\s+/u);
+  const [name = '', ...args] = words;
+  return { kind: 'command', name: name.toLowerCase(), args };
+}
+
+/**
+ * Resolves a submitted line to the lines that should be printed back. Also pure: the whole
+ * command surface can be exercised without a canvas, a GPU or a DOM.
+ *
+ * @returns Empty for a blank line — pressing Enter on nothing should close the field and
+ * leave no trace, not print an empty row.
+ */
+export function runChatLine(raw: string, commands: readonly ChatCommand[]): readonly ChatReply[] {
+  const entry = parseChatLine(raw);
+  if (entry.kind === 'empty') {
+    return [];
+  }
+  if (entry.kind === 'say') {
+    // Echoed locally and nowhere else. There is no network and no player name yet —
+    // `packages/net` is a different owner — so this is one player talking to themselves.
+    return [{ tone: 'say', text: entry.text }];
+  }
+  const command = commands.find((candidate) => candidate.name === entry.name);
+  if (command === undefined) {
+    // Naming the alternatives, because an unknown command is nearly always a spelling
+    // mistake and a bare "unknown command" makes the player guess twice.
+    const known = commands.map((candidate) => `/${candidate.name}`).join(', ');
+    const suffix = known.length === 0 ? '' : ` Known commands: ${known}.`;
+    return [{ tone: 'error', text: `Unknown command: /${entry.name}.${suffix}` }];
+  }
+  return [command.run(entry.args)];
+}
+
+function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  style: string,
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  node.style.cssText = style;
+  return node;
+}
+
+const ROOT_STYLE = [
+  'display:flex',
+  'flex-direction:column',
+  'gap:6px',
+  'align-items:flex-start',
+  'max-width:min(560px,60vw)',
+].join(';');
+
+const LOG_STYLE = [
+  'display:none',
+  'flex-direction:column',
+  'gap:2px',
+  'align-items:flex-start',
+  'max-width:100%',
+].join(';');
+
+const LINE_STYLE = [
+  'padding:3px 9px',
+  'border-radius:5px',
+  'background:rgba(10,14,22,0.62)',
+  'max-width:100%',
+  'overflow-wrap:anywhere',
+].join(';');
+
+/**
+ * `font:inherit` is not decoration: a form control does not inherit the page font, so
+ * without it the field renders in the browser's default and looks like a bug report rather
+ * than part of the game. `pointer-events:auto` re-enables clicks the HUD root turned off,
+ * and `user-select:text` re-enables the selection it disabled.
+ */
+const FIELD_STYLE = [
+  'display:none',
+  'box-sizing:border-box',
+  'width:min(520px,60vw)',
+  'padding:7px 10px',
+  'border:none',
+  'border-radius:6px',
+  'outline:none',
+  'background:rgba(10,14,22,0.84)',
+  'box-shadow:inset 0 0 0 1px rgba(232,237,247,0.28)',
+  'color:#e8edf7',
+  'caret-color:#8fbcbb',
+  'font:inherit',
+  'pointer-events:auto',
+  'user-select:text',
+].join(';');
+
+export function createChat(options: ChatOptions): Chat {
+  const { mount, keyboard, commands = [] } = options;
+
+  const root = element('div', ROOT_STYLE);
+  const log = element('div', LOG_STYLE);
+  const field = element('input', FIELD_STYLE);
+  field.type = 'text';
+  field.maxLength = MAX_MESSAGE_CHARS;
+  field.spellcheck = false;
+  field.autocomplete = 'off';
+  field.setAttribute('aria-label', 'Chat');
+  field.placeholder = 'Say something, or /gamemode creative';
+  root.append(log, field);
+  mount.append(root);
+
+  const lines: HTMLDivElement[] = [];
+  let open = false;
+  let hideHandle: number | null = null;
+
+  const cancelHide = (): void => {
+    if (hideHandle !== null) {
+      window.clearTimeout(hideHandle);
+      hideHandle = null;
+    }
+  };
+
+  const showLog = (): void => {
+    cancelHide();
+    log.style.display = lines.length === 0 ? 'none' : 'flex';
+  };
+
+  const fadeLog = (): void => {
+    cancelHide();
+    hideHandle = window.setTimeout(() => {
+      hideHandle = null;
+      log.style.display = 'none';
+    }, LOG_LINGER_MS);
+  };
+
+  const push = (reply: ChatReply): void => {
+    const node = element('div', `${LINE_STYLE};color:${TONE_COLOUR[reply.tone]}`);
+    node.textContent = reply.text;
+    lines.push(node);
+    log.append(node);
+    while (lines.length > MAX_LOG_LINES) {
+      lines.shift()?.remove();
+    }
+    showLog();
+    if (!open) {
+      fadeLog();
+    }
+  };
+
+  const openField = (): void => {
+    if (open) {
+      return;
+    }
+    open = true;
+    keyboard.setCaptured(true);
+    // The mouse comes back to the player. The follow camera holds pointer lock, and a locked
+    // pointer means every twitch while typing swings the camera — and no way to click into
+    // the field at all. Releasing it also means the next canvas click re-locks and closes
+    // chat, which is the gesture that already means "back to the game".
+    if (document.pointerLockElement !== null) {
+      document.exitPointerLock();
+    }
+    field.value = '';
+    field.style.display = 'block';
+    field.focus();
+    showLog();
+  };
+
+  const closeField = (): void => {
+    if (!open) {
+      return;
+    }
+    // Cleared first, because `blur()` below re-enters through `onBlur` and this flag is what
+    // stops it recursing.
+    open = false;
+    field.value = '';
+    field.style.display = 'none';
+    field.blur();
+    keyboard.setCaptured(false);
+    fadeLog();
+  };
+
+  const submit = (): void => {
+    const raw = field.value;
+    // Closed before the replies are printed, so `push` sees a shut field and starts the
+    // linger timer on the answer it is printing.
+    closeField();
+    for (const reply of runChatLine(raw, commands)) {
+      push(reply);
+    }
+  };
+
+  const onFieldKeyDown = (event: KeyboardEvent): void => {
+    // Point 2 of the header comment. Every key typed into the field dies here.
+    event.stopPropagation();
+    if (event.code === 'Enter' || event.code === 'NumpadEnter') {
+      event.preventDefault();
+      submit();
+      return;
+    }
+    if (event.code === 'Escape') {
+      // Prevented because some browsers revert an input's value on Escape, which would fight
+      // the clear in `closeField` for one frame of visible flicker.
+      event.preventDefault();
+      closeField();
+    }
+  };
+
+  const onFieldBlur = (): void => {
+    // Any loss of focus gives the keys back. The cost is a half-typed message lost to an
+    // alt-tab; the alternative is a player captured, not typing, and unable to move, with
+    // nothing on screen saying why. That trade is not close.
+    closeField();
+  };
+
+  field.addEventListener('keydown', onFieldKeyDown);
+  field.addEventListener('blur', onFieldBlur);
+
+  return {
+    get open(): boolean {
+      return open;
+    },
+
+    update(intent: MoveIntent): void {
+      if (!intent.edges.chat) {
+        return;
+      }
+      if (open) {
+        // Only reachable with the field open and unfocused — see point 3 in the header. With
+        // focus, the `T` never gets past `onFieldKeyDown` and types a `t` like any letter.
+        closeField();
+      } else {
+        openField();
+      }
+    },
+
+    dispose(): void {
+      cancelHide();
+      field.removeEventListener('keydown', onFieldKeyDown);
+      field.removeEventListener('blur', onFieldBlur);
+      if (open) {
+        // Disposing mid-sentence must not leave the keyboard captured. The runtime is going
+        // away, but the keyboard may be disposed after this and would otherwise spend its
+        // last frames reporting a player who cannot move.
+        open = false;
+        keyboard.setCaptured(false);
+      }
+      root.remove();
+    },
+  };
+}

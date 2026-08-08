@@ -21,12 +21,19 @@ import { createCharacterController, type CharacterController } from '../characte
 import { loadCharacter, loadClipSet } from '../character/loader.js';
 import { createDebugOverlay } from '../debug/overlay.js';
 import type { DebugOverlay, SceneDebugStats } from '../debug/overlay.js';
+import {
+  createGameModeState,
+  gameModeCommand,
+  type GameMode,
+  type GameModeState,
+} from '../gameplay/gamemode.js';
 import { createInventory, type Inventory, type ItemKind } from '../gameplay/inventory.js';
 import { createTrashField, type TrashField } from '../gameplay/trash.js';
 import { createHud, type Hud } from '../hud/hud.js';
 import { createKeyboard, type Keyboard, type MoveIntent } from '../input/keyboard.js';
 import { createMaterialRegistry, type MaterialRegistry } from '../render/materials.js';
 import { SceneBudget } from '../render/scene-budget.js';
+import { createChat, type Chat } from '../ui/chat.js';
 import { driveInputFromAxes } from '../vehicle/drive-input.js';
 import { NEUTRAL_INPUT } from '../vehicle/vehicle-math.js';
 import { createVehicle, type Vehicle } from '../vehicle/vehicle.js';
@@ -61,6 +68,8 @@ export interface Runtime {
   readonly overlay: DebugOverlay;
   readonly keyboard: Keyboard;
   readonly mode: PlayerMode;
+  /** Survival or creative. Orthogonal to {@link mode}: you can be driving in creative. */
+  readonly gameMode: GameMode;
   /** 0..100. */
   readonly health: number;
   /** 0..1. Rises with every drink, falls slowly on its own. */
@@ -295,6 +304,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const inventory: Inventory = createInventory();
   const hud: Hud = createHud(container);
 
+  const gamemode: GameModeState = createGameModeState();
+  const chat: Chat = createChat({
+    mount: hud.chatMount,
+    keyboard,
+    commands: [gameModeCommand(gamemode)],
+  });
+
   let animator: Animator | null = null;
 
   const ready = loadCharacter({ url: characterUrl, label: 'player character' }).then(
@@ -324,7 +340,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * being hurt, it is a character having a seizure.
    */
   function applyDamage(amount: number, reaction: boolean): void {
-    if (amount <= 0 || health <= 0) {
+    // Creative is invulnerable at the single choke point every damage source already goes
+    // through — the car, the drunk drain, and `runtime.damage()` — rather than at each of
+    // them, so a source added later cannot forget to ask.
+    if (amount <= 0 || health <= 0 || gamemode.rules.invulnerable) {
       return;
     }
     const wasAlive = health > 0;
@@ -374,7 +393,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (drunk !== wasDrunk) {
       animator?.setDrunk(drunk);
     }
-    controller.speedScale = drunk ? DRUNK_SPEED_SCALE : 1;
+    // The game mode has the last word on the character, and it composes with the drunk scale
+    // rather than replacing it. This is also where `flying` and `unlimitedSprint` are written,
+    // so all three live with the one system that owns them.
+    gamemode.applyTo(controller, drunk ? DRUNK_SPEED_SCALE : 1);
   }
 
   function enterCar(): void {
@@ -466,6 +488,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     elapsedS += deltaS;
 
     const intent = keyboard.sample();
+    chat.update(intent);
 
     if (mode === 'driving') {
       if (intent.edges.vehicle) {
@@ -492,7 +515,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // told apart. Boarding wins, and the jump has to be withdrawn *before* the controller
       // sees it — otherwise the same keypress launches the character and then seats him
       // mid-air, and the jump clip plays inside the car.
-      const boarding = intent.edges.vehicle && distanceToCarBody() < VEHICLE_ENTER_REACH_M;
+      //
+      // In creative there is a third meaning on the same key — `Space` held is "fly up" —
+      // and three is one too many, so boarding falls back to the `F` alias that already
+      // exists. Nothing is lost: you cannot jump when you can fly, and `F` was always here.
+      const board = gamemode.rules.flying ? intent.edges.vehicleAlias : intent.edges.vehicle;
+      const boarding = board && distanceToCarBody() < VEHICLE_ENTER_REACH_M;
       controller.update(
         deltaS,
         boarding ? { ...intent, edges: { ...intent.edges, jump: false } } : intent,
@@ -628,11 +656,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (health <= 0) {
       return 'You died. Reload the page to start again.';
     }
+    if (chat.open) {
+      // The one hint that has to be on screen while chat is open: `Escape` is the way out,
+      // and `T` cannot be, because it is a letter you are trying to type.
+      return 'Enter to send · Escape to close';
+    }
     if (mode === 'driving') {
       return 'W / S drive · A / D steer · Shift handbrake · Space to get out';
     }
     if (distanceToCarBody() < VEHICLE_ENTER_REACH_M) {
-      return 'Space to drive';
+      // `Space` boards in survival; in creative it is flight, and `F` is the fallback.
+      return gamemode.rules.flying ? 'F to drive' : 'Space to drive';
     }
     const selected = inventory.slots[inventory.selected] ?? null;
     if (selected !== null) {
@@ -661,6 +695,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       return mode;
     },
 
+    get gameMode(): GameMode {
+      return gamemode.mode;
+    },
+
     get health(): number {
       return health;
     },
@@ -685,6 +723,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       window.removeEventListener('resize', onResize);
       animator?.dispose();
+      chat.dispose();
       hud.dispose();
       trash.dispose();
       car.dispose();

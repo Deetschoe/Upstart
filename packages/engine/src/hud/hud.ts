@@ -30,6 +30,16 @@ export interface HudState {
 }
 
 export interface Hud {
+  /**
+   * Where the chat block mounts: the top of the bottom-left column, above the prompt line.
+   *
+   * A mount point rather than chat being built here, because chat owns its own lifetime and
+   * has rules in it, and because the HUD should not have to know what a command is. But it
+   * has to be *this* column: the HUD is bottom-anchored and so is chat, and two independently
+   * bottom-anchored overlays sit on top of each other. Sharing the flex column means the log
+   * grows upward off the top of the stack and the layout maths is the browser's problem.
+   */
+  readonly chatMount: HTMLElement;
   update(state: HudState): void;
   dispose(): void;
 }
@@ -105,6 +115,13 @@ export function createHud(container: HTMLElement): Hud {
 
   const root = element('div', ROOT_STYLE);
 
+  // First child, so it is the top of a column that flows upward from the bottom edge.
+  const chatMount = element(
+    'div',
+    'display:flex;flex-direction:column;align-items:flex-start;max-width:100%',
+  );
+  root.append(chatMount);
+
   const prompt = element(
     'div',
     [
@@ -146,6 +163,8 @@ export function createHud(container: HTMLElement): Hud {
   };
 
   return {
+    chatMount,
+
     update(state: HudState): void {
       const healthPercent = Math.round(Math.min(1, Math.max(0, state.health)) * 100);
       healthFill.style.width = `${String(healthPercent)}%`;

@@ -5,6 +5,7 @@ import type { InputEdges, MoveIntent } from '../input/keyboard.js';
 
 import {
   COMMIT_SPEED_MPS,
+  FLIGHT_SPEED_MPS,
   RUN_SPEED_MPS,
   SPRINT_SPEED_MPS,
   createCharacterController,
@@ -16,10 +17,20 @@ const NO_EDGES: InputEdges = {
   consume: false,
   chat: false,
   vehicle: false,
+  vehicleAlias: false,
 };
 
 function intent(partial: Partial<MoveIntent> = {}): MoveIntent {
-  return { x: 0, z: 0, sprint: false, punchHeld: false, edges: NO_EDGES, slot: null, ...partial };
+  return {
+    x: 0,
+    z: 0,
+    sprint: false,
+    punchHeld: false,
+    jumpHeld: false,
+    edges: NO_EDGES,
+    slot: null,
+    ...partial,
+  };
 }
 
 /** 60 Hz. Every assertion below is in wall-clock seconds, not frames. */
@@ -267,6 +278,102 @@ describe('character controller', () => {
     controller.commit(1, 0.2);
     controller.update(STEP_S, intent({ edges: { ...NO_EDGES, jump: true } }), 0);
     expect(controller.grounded).toBe(false);
+  });
+
+  it('climbs, hovers and descends while flying, and never through the floor', () => {
+    const controller = createCharacterController(new Object3D());
+    controller.flying = true;
+
+    // `Space` held, not tapped: an edge cannot express a sustained climb.
+    run(controller, 1, intent({ jumpHeld: true }));
+    expect(controller.object.position.y).toBeCloseTo(FLIGHT_SPEED_MPS, 1);
+    expect(controller.grounded).toBe(false);
+
+    // Nothing held is a hover, not a fall. Gravity is off, so altitude is held rather than
+    // fought for — which is the difference between flying and jumping repeatedly.
+    const held = controller.object.position.y;
+    run(controller, 2, intent());
+    expect(controller.object.position.y).toBeCloseTo(held, 6);
+
+    // `Shift` descends, and the ground still stops the character.
+    run(controller, 4, intent({ sprint: true }));
+    expect(controller.object.position.y).toBe(0);
+    expect(controller.grounded).toBe(true);
+  });
+
+  it('does not report a takeoff for leaving the ground under power', () => {
+    // `tookOff` is what the runtime plays a jump clip off. A character who flew away has not
+    // jumped, and playing the hop at him would drop him back into a crouch he never made.
+    const controller = createCharacterController(new Object3D());
+    controller.flying = true;
+    let takeoffs = 0;
+
+    run(controller, 1, intent({ jumpHeld: true, edges: { ...NO_EDGES, jump: true } }), () => {
+      if (controller.tookOff) {
+        takeoffs += 1;
+      }
+    });
+
+    expect(takeoffs).toBe(0);
+    expect(controller.object.position.y).toBeGreaterThan(1);
+  });
+
+  it('steers at full acceleration in the air while flying', () => {
+    // The air penalty is 0.4 m/s², which exists so a jump cannot be steered like a walk. Left
+    // in, creative would take the better part of a minute to reach its own top speed.
+    const controller = createCharacterController(new Object3D());
+    controller.flying = true;
+    run(controller, 0.5, intent({ jumpHeld: true }));
+
+    run(controller, 0.3, intent({ z: -1, jumpHeld: true }));
+
+    expect(controller.grounded).toBe(false);
+    expect(controller.speedMps).toBeCloseTo(RUN_SPEED_MPS, 3);
+  });
+
+  it('falls when flight is switched off mid-air, without coasting on the climb', () => {
+    // Dropping back to survival has to hand the character to gravity on the same frame.
+    // Carrying the commanded climb rate over would send him further *up* for half a second
+    // after the mode that produced it stopped existing.
+    const controller = createCharacterController(new Object3D());
+    controller.flying = true;
+    run(controller, 1, intent({ jumpHeld: true }));
+    const apex = controller.object.position.y;
+
+    controller.flying = false;
+    run(controller, 0.2, intent({ jumpHeld: true }));
+
+    expect(controller.object.position.y).toBeLessThan(apex);
+  });
+
+  it('sprints for free when told to, and charges for it again when not', () => {
+    const controller = createCharacterController(new Object3D());
+    controller.unlimitedSprint = true;
+
+    // Well past the six seconds that empties the bar in survival.
+    run(controller, 20, intent({ z: -1, sprint: true }));
+    expect(controller.sprinting).toBe(true);
+    expect(controller.stamina).toBe(1);
+    expect(controller.speedMps).toBeCloseTo(SPRINT_SPEED_MPS, 3);
+
+    // And survival gets its cost back immediately, from a full bar rather than from whatever
+    // was left when the mode changed.
+    controller.unlimitedSprint = false;
+    run(controller, 7, intent({ z: -1, sprint: true }));
+    expect(controller.sprinting).toBe(false);
+  });
+
+  it('hands the sprint back on the same frame it is made unlimited', () => {
+    // Switching into creative while exhausted must not leave the player waiting out a 1.5 s
+    // re-arm that the mode is supposed to have removed.
+    const controller = createCharacterController(new Object3D());
+    run(controller, 7, intent({ z: -1, sprint: true }));
+    expect(controller.sprinting).toBe(false);
+
+    controller.unlimitedSprint = true;
+    controller.update(STEP_S, intent({ z: -1, sprint: true }), 0);
+
+    expect(controller.sprinting).toBe(true);
   });
 
   it('extends a commitment rather than shortening it', () => {

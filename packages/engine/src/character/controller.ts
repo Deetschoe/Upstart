@@ -66,6 +66,20 @@ const GRAVITY_MPS2 = -22;
 const JUMP_SPEED_MPS = 6.2;
 
 /**
+ * Vertical speed while flying, m/s. Creative mode only.
+ *
+ * Sized against the city rather than against the character: a storey is about 3 m, so 8 m/s
+ * clears a six-floor building in a little over two seconds. Faster than that and holding
+ * `Space` for even a moment puts the camera above the rooftops with nothing to judge height
+ * against; slower and crossing a block vertically takes longer than driving round it.
+ *
+ * It is a *commanded* rate, not an acceleration. Flight here is a camera you happen to be
+ * standing in — the point is to get somewhere and look at it — and momentum in the vertical
+ * axis only means overshooting the floor you were aiming for.
+ */
+export const FLIGHT_SPEED_MPS = 8;
+
+/**
  * What a jump costs, and how long it takes to get it back.
  *
  * A leap used to be free: speed was carried through the air untouched and, because ground
@@ -125,6 +139,27 @@ export interface CharacterController {
    */
   speedScale: number;
   /**
+   * Gravity off; the vertical axis is driven straight from `jumpHeld` and `sprint`. Defaults
+   * to false, which is survival.
+   *
+   * Flight goes through the controller rather than through the mesh deliberately. The engine
+   * is authoritative for position — the animator is fed a ground speed and writes a pose on
+   * top of whatever the controller decided — so a feature that moved the mesh instead would
+   * be overwritten by the next clip update, and would fight the animator rather than drive it.
+   *
+   * Jumping is disabled while this is on, and nothing is lost: you cannot usefully jump when
+   * you can already fly, and it frees `Space` to mean the one thing flight actually needs.
+   */
+  flying: boolean;
+  /**
+   * Sprinting costs no stamina and the exhaustion lock never arms. Defaults to false.
+   *
+   * A separate flag rather than an infinite `STAMINA_MAX_S`, because the HUD reads
+   * {@link stamina} as a fraction and a bar pinned to full by an enormous denominator is a
+   * bar that quietly stops meaning anything.
+   */
+  unlimitedSprint: boolean;
+  /**
    * Commits the character to an action it cannot walk out of.
    *
    * For `durationS` seconds the character is capped to {@link COMMIT_SPEED_MPS} and cannot
@@ -165,6 +200,8 @@ export function createCharacterController(object: Object3D): CharacterController
   let sprintLocked = false;
   let sprinting = false;
   let speedScale = 1;
+  let flying = false;
+  let unlimitedSprint = false;
   let commitRemainingS = 0;
   let faceLockRemainingS = 0;
   let landingRecoveryS = 0;
@@ -216,6 +253,29 @@ export function createCharacterController(object: Object3D): CharacterController
       speedScale = Math.max(0.1, next);
     },
 
+    get flying(): boolean {
+      return flying;
+    },
+
+    set flying(next: boolean) {
+      if (next === flying) {
+        return;
+      }
+      flying = next;
+      // Leaving flight drops the commanded climb rate rather than carrying it into the fall,
+      // so switching back to survival mid-ascent starts from rest and falls, instead of
+      // coasting upward on a velocity nothing is producing any more.
+      verticalMps = 0;
+    },
+
+    get unlimitedSprint(): boolean {
+      return unlimitedSprint;
+    },
+
+    set unlimitedSprint(next: boolean) {
+      unlimitedSprint = next;
+    },
+
     get committedS(): number {
       return commitRemainingS;
     },
@@ -251,10 +311,24 @@ export function createCharacterController(object: Object3D): CharacterController
       const cos = Math.cos(cameraYawRad);
       desired.set(intent.x * cos - intent.z * sin, 0, -intent.x * sin - intent.z * cos);
 
-      const canSprint = intent.sprint && wantsMove && !sprintLocked && staminaS > 0 && !committed;
+      // `unlimitedSprint` is folded into the *permission* rather than bolted on after it, so
+      // switching into creative while already exhausted hands the sprint back on the same
+      // frame instead of after the 1.5 s re-arm. The mode removes the constraint; it does not
+      // wait it out.
+      const canSprint =
+        intent.sprint &&
+        wantsMove &&
+        !committed &&
+        (unlimitedSprint || (!sprintLocked && staminaS > 0));
       sprinting = canSprint;
 
-      if (canSprint) {
+      if (unlimitedSprint) {
+        // Pinned to the top rather than merely left alone, so the HUD's stamina bar reads
+        // full — and so dropping back to survival starts from a fresh bar rather than from
+        // whatever was left when the mode changed.
+        staminaS = STAMINA_MAX_S;
+        sprintLocked = false;
+      } else if (canSprint) {
         staminaS = Math.max(0, staminaS - deltaS);
         if (staminaS === 0) {
           // Lock until meaningfully recovered, so an exhausted sprint cannot be
@@ -288,7 +362,10 @@ export function createCharacterController(object: Object3D): CharacterController
       // the air and by the landing — a character who cannot brake on touchdown is a character
       // who slides through the wall he was trying to stop at.
       let rate: number;
-      if (!grounded) {
+      if (!grounded && !flying) {
+        // Flight is exempt: the air penalty exists to stop a jump from being steered like a
+        // walk, and applying it to a character who is *meant* to be up there would leave
+        // creative accelerating at 0.4 m/s² — around a minute to reach its own top speed.
         rate = AIR_ACCELERATION;
       } else if (targetSpeed > speedMps) {
         rate = landingRecoveryS > 0 ? LANDING_ACCELERATION : ACCELERATION;
@@ -315,18 +392,36 @@ export function createCharacterController(object: Object3D): CharacterController
 
       landingRecoveryS = Math.max(0, landingRecoveryS - deltaS);
 
-      if (grounded && intent.edges.jump) {
-        verticalMps = JUMP_SPEED_MPS;
-        grounded = false;
-        tookOff = true;
-        // Charged once, on the frame of the push. Applying it per-frame while airborne would
-        // make a long fall cost more than a jump, which is backwards.
-        speedMps *= JUMP_SPEED_COST;
-      } else {
+      if (flying) {
+        // Commanded, not integrated: `Space` up, `Shift` down, nothing means hover. Both at
+        // once cancels, which is the honest reading of "you asked for both".
+        //
+        // `tookOff` stays false throughout. It is the signal the runtime plays a jump clip
+        // off, and a character who leaves the ground by flying has not jumped.
+        verticalMps = ((intent.jumpHeld ? 1 : 0) - (intent.sprint ? 1 : 0)) * FLIGHT_SPEED_MPS;
         tookOff = false;
-      }
-      if (!grounded) {
-        verticalMps += GRAVITY_MPS2 * deltaS;
+        if (verticalMps > 0) {
+          // Leaving the ground under power is still leaving the ground. `grounded` is
+          // otherwise only ever cleared by the jump branch, which flight skips — so without
+          // this the character rises with `grounded` still true, the ground clamp below never
+          // reads as a landing, and switching flight off at altitude leaves him hanging there
+          // because gravity is gated on the same flag.
+          grounded = false;
+        }
+      } else {
+        if (grounded && intent.edges.jump) {
+          verticalMps = JUMP_SPEED_MPS;
+          grounded = false;
+          tookOff = true;
+          // Charged once, on the frame of the push. Applying it per-frame while airborne would
+          // make a long fall cost more than a jump, which is backwards.
+          speedMps *= JUMP_SPEED_COST;
+        } else {
+          tookOff = false;
+        }
+        if (!grounded) {
+          verticalMps += GRAVITY_MPS2 * deltaS;
+        }
       }
 
       // Travel along the heading, not along the raw input. This is what makes the turn an
@@ -341,7 +436,10 @@ export function createCharacterController(object: Object3D): CharacterController
         verticalMps = 0;
         landed = !grounded;
         grounded = true;
-        if (landed) {
+        // Not while flying. The recovery ramp is the cost of a ballistic arc you cannot steer
+        // out of; a controlled descent has no impact to absorb, and charging it anyway drops
+        // creative to 3.5 m/s² of acceleration every time you touch the pavement.
+        if (landed && !flying) {
           landingRecoveryS = LANDING_RECOVERY_S;
         }
       }

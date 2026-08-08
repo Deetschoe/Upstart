@@ -6,8 +6,8 @@ and `ENGINE.md`. Where they disagree, they are both wrong and someone needs to r
 them.
 
 Most of this is a description now rather than a target. Locomotion, jumping, punching,
-health, driving, trash, food, inventory, consuming, the drunk state and the HUD exist; chat
-and builder mode do not.
+health, driving, trash, food, inventory, consuming, the drunk state, the HUD, chat and the
+survival/creative game modes exist; builder mode does not.
 
 ---
 
@@ -20,11 +20,19 @@ and builder mode do not.
 | `Space`       | Jump — or **enter / exit** a car when one is in reach      |
 | `Q`           | **Punch.** Tap to jab; taps queue. Hold to chain the combo |
 | `E`           | **Consume** the selected inventory item                    |
-| `T`           | **Chat.** Opens the public channel input, bottom-left      |
+| `T`           | **Chat.** Opens the input, bottom-left. `Escape` closes it |
 | `F`           | Enter / exit the nearest vehicle. Alias for `Space`        |
 | `1`–`5`       | Select inventory slot                                      |
 | `F3`          | Debug overlay                                              |
 | _(undecided)_ | Toggle builder mode                                        |
+
+In **creative** only, two bindings change meaning — see _Game modes_ below:
+
+| Input   | Action in creative                                        |
+| ------- | --------------------------------------------------------- |
+| `Space` | **Fly up**, held. It no longer jumps and no longer boards |
+| `Shift` | **Fly down**, held. Still sprints on the ground           |
+| `F`     | Enter / exit a car — the only boarding key in this mode   |
 
 **`Space` is overloaded on purpose.** Standing at a car door, "get in" is the only thing the
 key can usefully mean, and the jump you got instead was noise. The keyboard raises both the
@@ -229,6 +237,126 @@ meter (hidden at zero), the five-slot strip, and a one-line context prompt.
 
 The prompt line is not decoration. It is the answer to "how do I drive this car" — nothing
 else on screen tells the player that `F` exists.
+
+## Chat
+
+`T` opens a text field at the bottom-left; `Enter` sends and closes it, `Escape` closes it
+without sending. It is DOM, and it mounts **inside the HUD's column** rather than beside it:
+both are anchored to the bottom-left corner, and two independently bottom-anchored overlays
+sit on top of each other. Sharing the flex column makes the log grow upward off the top of
+the health bar and makes the layout the browser's problem rather than a magic number.
+
+The last **eight** lines stay on screen, and they linger **six seconds** after the field
+closes. They cannot vanish with the field: the reply to a command is printed by the same
+submit that closes it, so a log tied to "is chat open" would show every answer for zero
+frames.
+
+**Typing must not drive the character**, and two separate things are needed for that.
+
+- `keyboard.setCaptured(true)`, which makes movement read as still and suppresses every edge.
+- `stopPropagation()` on the field's own keydown. Capture alone is not enough, because the
+  window listener calls `preventDefault()` on `Space` to stop the page scrolling — and
+  `preventDefault` cancels the default action from anywhere on the propagation path, so with
+  the event allowed to bubble **you could not type a space**. That listener also reads `KeyT`
+  as "toggle chat", which would eat the first `t` of every message.
+
+This is a listener on one input element. There is still exactly **one** window-level key
+listener in the engine, in `input/keyboard.ts`, and it stays that way — it is the thing that
+handles browser chords and the blur-clears-held-keys case correctly.
+
+**`T` does not close the field while you are typing**, and cannot: it is a letter, and "the"
+would come out as "he". `Escape` is the close key. `T` closes chat only in the state where
+the field is open but has lost focus, which is the recovery path `input/keyboard.ts`
+describes when it lets the `chat` edge through while captured. Losing focus at all closes
+chat anyway — the cost is a half-typed message lost to an alt-tab, against a player who is
+captured, not typing, and unable to move. That trade is not close.
+
+Opening chat **releases pointer lock**, because a locked pointer means every twitch while
+typing swings the camera and there is no way to click into the field. The click that re-locks
+it is the same click that closes chat, which is already the gesture for "back to the game".
+
+Anything not starting with `/` is echoed into the log locally. There is no network and no
+player name yet — `packages/net` is a different owner — so for now a message is one player
+talking to themselves. A leading `//` escapes to a literal slash, because otherwise a sentence
+beginning with one silently becomes an unknown-command error.
+
+### Commands
+
+`/gamemode` is the only one, and the command line was built **before** it on purpose: mode
+switching then costs no keybind, and `/tp`, `/time` and `/give` are a line of code each
+afterwards. There are eight comfortable keys left on the keyboard and this spends none of
+them.
+
+An unknown command prints a readable error in red, naming what was typed and listing what
+exists — a typo is the usual cause and a bare "unknown command" makes the player guess twice.
+Parsing and dispatch are pure functions in `ui/chat.ts` (`parseChatLine`, `runChatLine`),
+testable with no DOM, the same split as `character/combat.ts`.
+
+## Game modes
+
+**`/gamemode survival`** and **`/gamemode creative`**. Also `s`/`c` and `0`/`1`, which is
+Minecraft's spelling and therefore the muscle memory anyone typing this already has.
+
+This is a third axis, and it is worth keeping the three apart:
+
+- `GameMode` — survival or creative. What the world is allowed to do to the player.
+- `PlayerMode` — `onFoot` or `driving`. Where the player's input is going right now.
+- Builder mode — in the city, or editing it. See _Modes_ below. Still unbuilt.
+
+They are orthogonal. **You can be driving in creative**, which is why `GameMode` is not
+folded into the `PlayerMode` union.
+
+Creative changes exactly four things, and the table of them is the whole feature:
+
+| Rule           | Survival      | Creative                                |
+| -------------- | ------------- | --------------------------------------- |
+| `speedScale`   | ×1            | **×3** — a sprint is 19.2 m/s, ~69 km/h |
+| Sprint stamina | Drains, locks | **Never drains**, never locks           |
+| Gravity        | −22 m/s²      | **Off.** `Space`/`Shift` fly at 8 m/s   |
+| `damage()`     | Applies       | **Ignored**                             |
+
+**Survival is the identity row**, and that is asserted rather than implied: every value in it
+is the value the character already had before any of this existed, so applying survival on
+every frame is indistinguishable from applying nothing. A test states it literally, because a
+regression in the existing game is a worse outcome than shipping without creative.
+
+Three decisions inside that table are not obvious:
+
+- **3× rather than more.** The animator clamps playback at 1.9×, so past roughly this the
+  legs stop keeping up with the ground and the character skates. It is not _less_ because
+  creative exists to cross the map and look at something, and a mode slower than driving
+  there is not doing its job.
+- **It multiplies `controller.speedScale` rather than adding a second multiplier.**
+  Drunkenness already owns that property. Two independent scales on one speed is how a drunk
+  creative character ends up moving at exactly one of the two rates depending on which system
+  wrote last. Composed, a drunk creative character is still slower than a sober one.
+- **Flight goes through `CharacterController`, not the mesh.** The engine is authoritative
+  for position and the animator writes a pose on top of whatever the controller decided, so
+  moving the mesh would be overwritten every frame — and would fight the animator rather than
+  drive it. Vertical speed is _commanded_, not integrated: flight here is a camera you happen
+  to be standing in, and momentum in the vertical axis only means overshooting the floor you
+  were aiming for.
+
+**`Space` was already double-booked** — jump, and enter/exit a car — and flight would have
+been a third meaning on one key. So in creative `Space` is flight outright: you cannot
+usefully jump when you can fly, and boarding falls back to `F`, which has been an alias since
+driving shipped. The HUD prompt follows, reading "F to drive" in creative. The keyboard raises
+a separate `edges.vehicleAlias` (the `F` key alone) for this, because `edges.vehicle` is the
+union of both keys and the runtime cannot tell them apart from it.
+
+Two smaller consequences, each of which was wrong once:
+
+- **Flight does not raise `tookOff`.** That is the signal the runtime plays a jump clip off,
+  and a character who flew away has not jumped.
+- **Flight is exempt from the air-acceleration penalty and from the landing ramp.** 0.4 m/s²
+  exists so a jump cannot be steered like a walk; left in, creative takes most of a minute to
+  reach its own top speed. The 0.35 s landing ramp is the cost of an arc you could not steer
+  out of, and a controlled descent has no impact to absorb.
+
+Invulnerability is applied at `applyDamage`, the single choke point every source already goes
+through — the car, the drunk drain, `runtime.damage()` — rather than at each of them, so a
+source added later cannot forget to ask. Drunkenness itself is unchanged in creative: you can
+still get drunk, still get the gait, and simply do not die of it.
 
 ---
 

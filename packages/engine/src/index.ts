@@ -48,6 +48,23 @@ export type { DebugOverlay, DebugOverlayOptions, SceneDebugStats } from './debug
 export { createRuntime } from './runtime/runtime.js';
 export type { PlayerMode, Runtime, RuntimeOptions } from './runtime/runtime.js';
 
+export { createChat, parseChatLine, runChatLine } from './ui/chat.js';
+export type { Chat, ChatCommand, ChatEntry, ChatOptions, ChatReply, ChatTone } from './ui/chat.js';
+
+export {
+  CREATIVE_SPEED_SCALE,
+  GAME_MODE_RULES,
+  createGameModeState,
+  gameModeCommand,
+  parseGameMode,
+} from './gameplay/gamemode.js';
+export type {
+  GameMode,
+  GameModeRules,
+  GameModeState,
+  GameModeTarget,
+} from './gameplay/gamemode.js';
+
 export { createKeyboard } from './input/keyboard.js';
 export type { InputEdges, Keyboard, MoveIntent } from './input/keyboard.js';
 
@@ -84,6 +101,7 @@ export { createCombat } from './character/combat.js';
 export type { Combat, CombatStep, SwingClip, SwingDurations } from './character/combat.js';
 
 export {
+  FLIGHT_SPEED_MPS,
   RUN_SPEED_MPS,
   SPRINT_SPEED_MPS,
   WALK_SPEED_MPS,
