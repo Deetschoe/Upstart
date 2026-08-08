@@ -16,6 +16,7 @@ import {
 
 import { createFollowCamera, type FollowCamera } from '../camera/follow-camera.js';
 import { createAnimator, type Animator } from '../character/animator.js';
+import { createCombat, type Combat } from '../character/combat.js';
 import { createCharacterController, type CharacterController } from '../character/controller.js';
 import { loadCharacter, loadClipSet } from '../character/loader.js';
 import { createDebugOverlay } from '../debug/overlay.js';
@@ -23,7 +24,7 @@ import type { DebugOverlay, SceneDebugStats } from '../debug/overlay.js';
 import { createInventory, type Inventory, type ItemKind } from '../gameplay/inventory.js';
 import { createTrashField, type TrashField } from '../gameplay/trash.js';
 import { createHud, type Hud } from '../hud/hud.js';
-import { createKeyboard, type Keyboard } from '../input/keyboard.js';
+import { createKeyboard, type Keyboard, type MoveIntent } from '../input/keyboard.js';
 import { createMaterialRegistry, type MaterialRegistry } from '../render/materials.js';
 import { SceneBudget } from '../render/scene-budget.js';
 import { driveInputFromAxes } from '../vehicle/drive-input.js';
@@ -128,24 +129,11 @@ const RUNNING_JUMP_CLIP_RATE = 1;
 const RUNNING_JUMP_SPEED_MPS = 3;
 
 /**
- * The two windows that shape `Q`, both expressed against the jab's own measured length.
+ * Used only if the character has no `punch` clip to measure. It is a required clip, so this
+ * is a floor rather than a fallback anyone should hit.
  *
- * Fractions rather than seconds, because the thing they are really about is the clip: a
- * hardcoded 0.43 s silently becomes wrong the moment `punch` is re-exported at a different
- * length, and nothing would fail to say so.
- *
- * - **Lockout.** A second `Q` inside the first 42% of the jab is ignored outright. Contact is
- *   roughly 40% in; before that the character is still winding up, so restarting there throws
- *   away the swing and mashing produces a character who twitches without ever punching.
- * - **Combo.** After the lockout and inside 1.15 jabs, a second `Q` continues into
- *   `punchCombo`. Shorter than one jab and the combo would be unreachable without
- *   interrupting the punch you just threw; much longer and a deliberate second jab becomes a
- *   combo you did not ask for.
+ * It doubles as the interval between contacts inside a longer swing — see `updateCombat`.
  */
-const PUNCH_LOCKOUT_FRACTION = 0.42;
-const PUNCH_COMBO_FRACTION = 1.15;
-/** Used only if the character has no `punch` clip to measure. It is a required clip, so this
- * is a floor rather than a fallback anyone should hit. */
 const PUNCH_FALLBACK_S = 1.03;
 
 /**
@@ -164,8 +152,8 @@ const PUNCH_FACE_LOCK_S = 0.2;
  *
  * A punch is an event; being in a fight is a state, and the state is the longer of the two.
  * Without this the character drops his hands the instant the clip ends and has to put them
- * back up for the next one, which looks like he keeps forgetting he is fighting. Roughly the
- * combo window plus a beat, so consecutive punches never fall out of stance between them.
+ * back up for the next one, which looks like he keeps forgetting he is fighting. Longer than
+ * the combo, so a chain of punches never falls out of stance between them.
  */
 const FIGHT_STANCE_TAIL_S = 3;
 
@@ -282,6 +270,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   scene.add(player);
 
   const controller: CharacterController = createCharacterController(player);
+  const combat: Combat = createCombat();
   const keyboard = createKeyboard();
   const follow: FollowCamera = createFollowCamera({ camera, domElement: renderer.domElement });
 
@@ -562,8 +551,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           if (!leaping) {
             animator.play('jump', { rate: JUMP_CLIP_RATE, startS: JUMP_CLIP_START_S });
           }
-        } else if (intent.edges.punch) {
-          throwPunch();
+          // The jump clip has just taken the body over, so there is no swing left to
+          // protect. Holding the state past this point would leave the character unable to
+          // punch for the rest of a swing the player can no longer see.
+          combat.cancel();
+        } else {
+          updateCombat(intent);
         }
       }
       animator.update(deltaS, mode === 'driving' ? 0 : controller.speedMps);
@@ -596,27 +589,30 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   }
 
   /**
-   * Resolves a `Q`, if the previous one has finished enough of its swing to allow it.
+   * Feeds `Q` to the combat machine and acts on what it says. The timing rules live in
+   * `combat.ts`; everything here is the part that touches the world.
    *
-   * Contact is applied on the input frame rather than on the clip's own contact frame. That
-   * is a simplification worth naming: the bag bursts a fraction of a second before the fist
-   * reaches it. Fixing it needs a per-clip contact time, which is a thing to measure, not a
-   * thing to guess — and nothing else in the game reads hit timing yet.
+   * Contact is applied on the frame the swing starts rather than on the clip's own contact
+   * frame. That is a simplification worth naming: the bag bursts a fraction of a second
+   * before the fist reaches it. Fixing it needs a per-clip contact time, which is a thing to
+   * measure, not a thing to guess — and nothing else in the game reads hit timing yet.
    */
-  function throwPunch(): void {
-    const jabS = animator?.durations.get('punch') ?? PUNCH_FALLBACK_S;
-    const sinceS = elapsedS - lastPunchAtS;
-    if (sinceS < jabS * PUNCH_LOCKOUT_FRACTION) {
-      return;
+  function updateCombat(intent: MoveIntent): void {
+    const step = combat.step(elapsedS, intent.edges.punch, intent.punchHeld, {
+      punchS: animator?.durations.get('punch') ?? PUNCH_FALLBACK_S,
+      comboS: animator?.durations.get('punchCombo') ?? null,
+    });
+    if (step.started !== null) {
+      animator?.play(step.started.clip);
+      lastPunchAtS = elapsedS;
+      // Committed for exactly as long as the clip that is actually playing — the combo is
+      // twice the jab, and ending the commitment on the jab's length would set the character
+      // free to sprint out of the second half of his own combo.
+      controller.commit(step.started.durationS, PUNCH_FACE_LOCK_S);
     }
-    const clip = sinceS < jabS * PUNCH_COMBO_FRACTION ? 'punchCombo' : 'punch';
-    animator?.play(clip);
-    lastPunchAtS = elapsedS;
-    // Committed for exactly as long as the clip that is actually playing — the combo is
-    // twice the jab, and ending the commitment on the jab's length would set the character
-    // free to sprint out of the second half of his own combo.
-    controller.commit(animator?.durations.get(clip) ?? jabS, PUNCH_FACE_LOCK_S);
-    trash.punch(player.position.x, player.position.z, controller.headingRad);
+    if (step.contact) {
+      trash.punch(player.position.x, player.position.z, controller.headingRad);
+    }
   }
 
   /**

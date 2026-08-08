@@ -19,7 +19,7 @@ const NO_EDGES: InputEdges = {
 };
 
 function intent(partial: Partial<MoveIntent> = {}): MoveIntent {
-  return { x: 0, z: 0, sprint: false, edges: NO_EDGES, slot: null, ...partial };
+  return { x: 0, z: 0, sprint: false, punchHeld: false, edges: NO_EDGES, slot: null, ...partial };
 }
 
 /** 60 Hz. Every assertion below is in wall-clock seconds, not frames. */

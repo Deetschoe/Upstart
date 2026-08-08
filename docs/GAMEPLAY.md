@@ -18,7 +18,7 @@ and builder mode do not.
 | `W A S D`     | Move. Camera-relative; the character turns to face travel  |
 | `Shift`       | Sprint. Held, not toggled. Drains stamina                  |
 | `Space`       | Jump — or **enter / exit** a car when one is in reach      |
-| `Q`           | **Punch.** Tap once → single punch. Tap repeatedly → combo |
+| `Q`           | **Punch.** Tap to jab; taps queue. Hold to chain the combo |
 | `E`           | **Consume** the selected inventory item                    |
 | `T`           | **Chat.** Opens the public channel input, bottom-left      |
 | `F`           | Enter / exit the nearest vehicle. Alias for `Space`        |
@@ -64,33 +64,53 @@ typing a letter _and_ stepping the character into traffic.
 
 ## Combat
 
-One button, no combos to learn, no blocking, no weapons. Adding any of those is a separate
-decision and not a natural extension.
+One button, no blocking, no weapons. Adding either is a separate decision and not a natural
+extension.
 
-| Input                 | Clip         |
+| Input         | Clip         |
+| ------------- | ------------ |
+| `Q` tapped    | `punch`      |
+| `Q` held      | `punchCombo` |
+| Taking damage | `ribHit`     |
+| 0 HP          | `death`      |
+
+`Q` is resolved by `createCombat` in `character/combat.ts`, which is pure timing — no scene,
+no animator, no controller — and is where the rules below are tested. The runtime feeds it
+the press edge, the held state and the two clip lengths, and acts on what it returns.
+
+**A swing cannot be interrupted.** Not by another press, not by a held key, not by anything
+short of jumping. This is the rule the other two exist to serve: you cannot punch out of a
+punch, any more than you can in GTA. Mashing `Q` used to restart the clip from frame one,
+which is a character who winds up over and over and never actually hits anybody.
+
+**Presses queue.** A press arriving mid-swing is buffered and spends itself the instant that
+swing ends, so tapping repeatedly chains jab into jab with no gap — the player never has to
+time a press against an animation whose end they cannot see. The buffer is **one deep**: it
+remembers that you asked, not how many times, so a panicked mash cannot bank ten seconds of
+punching.
+
+**Holding continues into the combo**, and this is read _only at a swing boundary_. A tap can
+therefore never be mistaken for a hold no matter where the frame lands, and the first press
+always throws a plain jab with zero latency. Hold through the end of that jab and it rolls
+into `punchCombo`, and keeps rolling for as long as `Q` is down. Release and the next swing
+is a jab again.
+
+| At the end of a swing | Next         |
 | --------------------- | ------------ |
-| `Q` tapped once       | `punch`      |
-| `Q` tapped repeatedly | `punchCombo` |
-| Taking damage         | `ribHit`     |
-| 0 HP                  | `death`      |
+| `Q` held              | `punchCombo` |
+| `Q` pressed meanwhile | `punch`      |
+| neither               | nothing      |
 
-The combo is driven by **input cadence, not a state machine the player has to learn** — a
-second `Q` inside 1.15 jabs continues into `punchCombo`; a longer gap starts a fresh one.
+`punchCombo` is a sequence of punches in one clip, so it lands **one hit per jab-length**
+rather than one hit total — otherwise holding would be strictly weaker than tapping, two
+seconds of animation for a single point of damage. The interval is the jab's own measured
+duration from `animator.durations`, not a number on a wall clock, so re-exporting `punch` at
+a different length cannot silently invalidate it. A character exported without `punchCombo`
+(the female pack) falls back to the jab, so holding still throws punches.
 
-**Both windows are fractions of the jab's own measured duration**, read from
-`animator.durations`, not seconds on a wall clock. Re-exporting `punch` at a different
-length therefore cannot silently invalidate them.
-
-| Window                       | Meaning                       |
-| ---------------------------- | ----------------------------- |
-| `Q` inside **0.42** of a jab | Ignored. This is the cooldown |
-| `Q` inside **1.15** of a jab | `punchCombo`                  |
-| later                        | a fresh `punch`               |
-
-The cooldown exists because restarting a swing during its wind-up throws the swing away, so
-mashing `Q` produced a character twitching through the first frames of a punch and never
-landing one. 42% of the clip is roughly where the arm is fully cocked; refusing input before
-that point is the difference between mashing and hitting.
+Taking off **cancels** the swing and the queue. The jump clip has taken the body over by
+then, so there is no swing left on screen to protect, and holding the state would leave the
+character unable to punch through the remainder of something the player can no longer see.
 
 ### Commitment
 

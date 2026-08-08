@@ -22,6 +22,13 @@ export interface MoveIntent {
   /** Forward, camera-relative. `+1` is away from the camera. */
   readonly z: number;
   readonly sprint: boolean;
+  /**
+   * `Q` still down, as opposed to `edges.punch`, which is the press.
+   *
+   * Held and tapped mean different things: a tap throws one punch, and holding through the
+   * end of one continues into the combo. The two therefore cannot share a signal.
+   */
+  readonly punchHeld: boolean;
   readonly edges: InputEdges;
   /** Selected inventory slot, 0-based, or `null` if unchanged this frame. */
   readonly slot: number | null;
@@ -31,6 +38,7 @@ const STILL: MoveIntent = Object.freeze({
   x: 0,
   z: 0,
   sprint: false,
+  punchHeld: false,
   edges: Object.freeze({
     jump: false,
     punch: false,
@@ -166,6 +174,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
         x: strafe * scale,
         z: forward * scale,
         sprint: SPRINT_CODES.some((code) => held.has(code)),
+        punchHeld: held.has(CODE_PUNCH),
         edges: { jump, punch, consume, chat, vehicle },
         slot,
       };

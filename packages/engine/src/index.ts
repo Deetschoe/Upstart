@@ -80,6 +80,9 @@ export type { LoadCharacterOptions, LoadedCharacter } from './character/loader.j
 export { AUTHORED_SPEED_MPS, createAnimator } from './character/animator.js';
 export type { Animator, PlayOptions } from './character/animator.js';
 
+export { createCombat } from './character/combat.js';
+export type { Combat, CombatStep, SwingClip, SwingDurations } from './character/combat.js';
+
 export {
   RUN_SPEED_MPS,
   SPRINT_SPEED_MPS,
