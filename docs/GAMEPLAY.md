@@ -17,14 +17,20 @@ and builder mode do not.
 | ------------- | ---------------------------------------------------------- |
 | `W A S D`     | Move. Camera-relative; the character turns to face travel  |
 | `Shift`       | Sprint. Held, not toggled. Drains stamina                  |
-| `Space`       | Jump                                                       |
+| `Space`       | Jump — or **enter / exit** a car when one is in reach      |
 | `Q`           | **Punch.** Tap once → single punch. Tap repeatedly → combo |
 | `E`           | **Consume** the selected inventory item                    |
 | `T`           | **Chat.** Opens the public channel input, bottom-left      |
-| `F`           | **Enter / exit** the nearest vehicle                       |
+| `F`           | Enter / exit the nearest vehicle. Alias for `Space`        |
 | `1`–`5`       | Select inventory slot                                      |
 | `F3`          | Debug overlay                                              |
 | _(undecided)_ | Toggle builder mode                                        |
+
+**`Space` is overloaded on purpose.** Standing at a car door, "get in" is the only thing the
+key can usefully mean, and the jump you got instead was noise. The keyboard raises both the
+jump and the vehicle edge and lets the runtime pick, because only the runtime knows whether
+a car is in reach — and a `Space` that boards has its jump withdrawn before the controller
+ever sees it, or the same press would launch the character and then seat him mid-air.
 
 Movement steers a **heading plus a speed scalar**, not a velocity vector. Lerping a
 vector's components makes its magnitude dip whenever direction changes, so a hard turn at
@@ -154,7 +160,7 @@ else on screen tells the player that `F` exists.
 
 ## Driving
 
-One car spawns at `(6, 4)` so driving is reachable without a spawn system. `F` enters and
+One car spawns at `(6, 4)` so driving is reachable without a spawn system. `Space` enters and
 exits on the driver's side. While driving, `W`/`S` are throttle and brake, `A`/`D` steer,
 and `Shift` is the handbrake — Shift because it is the only key already bound to _hold_, and
 a car has no use for a sprint.
@@ -168,9 +174,30 @@ correct end to end.
 
 The seated character is **posed, not simulated**: the animator is pinned to the `driving`
 clip via `hold()`, because anything that picks a clip from ground speed gets 20 m/s and
-chooses a sprint. The seat is at car-local `(0.35, 0.2, -0.15)` — the cabin runs 0.82 m to
-1.44 m and the seated pose is 1.07 m from root to crown, so the root has to drop to 0.2 m
-for the head to clear the roof.
+chooses a sprint.
+
+The seat is at car-local `(0.35, -0.10, -0.15)`, and the negative `y` is the point. Measured,
+not assumed: the seated pose stands **1.424 m** from root to crown — not the 1.07 m the offset
+was first sized against — while the glasshouse runs 0.82 m to 1.40 m with the roof panel above
+it. A root at 0.2 m therefore put the crown at 1.62 m, through the roof, which is exactly what
+it looked like. Mixamo authors `driving` as though the seat surface were the character's root,
+so the root _is_ the seat, and this car's cabin sits lower than a real seat height. Dropping to
+−0.10 m puts the crown at 1.32 m with clearance and the feet 0.1 m under the road, where the
+car's own floor hides them.
+
+**The glazing is transparent**, at 45% over `PALETTE.carGlass`, so you can see the driver. It
+is the only transparent material in the game and should stay that way: transparency leaves the
+opaque pass and gets sorted per object, which is both slower and wrong when two transparent
+objects interpenetrate. It buys one thing here, and that thing is the whole point of a chase
+camera pointed at a car.
+
+Mechanically that means the shell is **two meshes, not one** — glass-coloured faces are routed
+into a second buffer as they are emitted, since a material is per-mesh and the glasshouse is a
+single solid whose roof is bodywork and whose four windows are not. A car is three draw calls.
+`depthWrite` is off so the glass never occludes the character behind it; depth _testing_ stays
+on, which is what still hides the far window behind him. The glass does not cast a shadow — the
+depth pass has no notion of alpha, so it would print a solid black cabin on the road under a
+car whose shell already casts one.
 
 **`enteringCar` and `exitingCar` are not played yet.** Both carry ~13.3 m of baked root
 translation: they are walk-up-to-the-door animations, not sit-downs, so playing them slides

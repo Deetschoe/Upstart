@@ -53,10 +53,17 @@ const CODE_RIGHT = 'KeyD';
 const CODE_PUNCH = 'KeyQ';
 const CODE_CONSUME = 'KeyE';
 const CODE_CHAT = 'KeyT';
-/** Enter/exit vehicle. `F` because every other letter near the movement keys is spoken
- * for: `Q` punches, `E` consumes, `T` chats, and `B`/`Tab` were ruled out for builder
- * mode. */
-const CODE_VEHICLE = 'KeyF';
+/**
+ * Enter/exit vehicle. `Space` is the binding; `F` stays as an alias for anyone with the
+ * muscle memory.
+ *
+ * **Space also jumps, and the collision is deliberate.** The two actions are never both
+ * wanted: standing at a car door, "get in" is the only thing Space can usefully mean, and
+ * the jump you get instead is noise. So the keyboard raises *both* edges and the runtime
+ * picks — it is the only layer that knows whether a car is in reach, and pushing the
+ * decision down here would mean teaching the input module about world geometry.
+ */
+const VEHICLE_CODES = ['Space', 'KeyF'];
 const CODE_JUMP = 'Space';
 const SPRINT_CODES = ['ShiftLeft', 'ShiftRight'];
 const SLOT_CODES = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
@@ -138,7 +145,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
       const jump = pressedThisFrame.has(CODE_JUMP);
       const punch = pressedThisFrame.has(CODE_PUNCH);
       const consume = pressedThisFrame.has(CODE_CONSUME);
-      const vehicle = pressedThisFrame.has(CODE_VEHICLE);
+      const vehicle = VEHICLE_CODES.some((code) => pressedThisFrame.has(code));
       const slot = readSlot();
       pressedThisFrame.clear();
 
@@ -174,4 +181,4 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
   };
 }
 
-export { CODE_CHAT, CODE_CONSUME, CODE_JUMP, CODE_PUNCH, CODE_VEHICLE };
+export { CODE_CHAT, CODE_CONSUME, CODE_JUMP, CODE_PUNCH, VEHICLE_CODES };

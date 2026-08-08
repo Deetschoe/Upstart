@@ -154,11 +154,21 @@ const VEHICLE_ENTER_REACH_M = 1.6;
 /**
  * Where the driver sits, in car-local metres.
  *
- * The cabin is 0.82 m to 1.44 m and the seated pose stands 1.07 m from root to crown, so
- * the root has to drop to 0.2 m for the head to clear the roof. `+x` is the driver's left
- * (see the note in vehicle.ts), so a left-hand-drive seat is at `+x`.
+ * The `y` is **below the road surface**, which looks like a mistake and is not. Measured,
+ * not assumed: the seated `driving` pose stands 1.424 m from root to crown, not the 1.07 m
+ * this constant was first sized against, and the glasshouse runs 0.82 m to 1.40 m with the
+ * roof panel above it. A root at 0.2 m therefore put the crown at 1.62 m — through the
+ * roof, exactly as it looked on screen.
+ *
+ * Mixamo authors `driving` as if the seat surface were the character's root, so the root
+ * *is* the seat, and this car's cabin is lower than the seat height a real one would use.
+ * Dropping to −0.10 m puts the crown at 1.32 m, inside the glasshouse with clearance, and
+ * puts the feet 0.1 m under the road — where they are hidden by the car's own floor and
+ * seen by nobody.
+ *
+ * `+x` is the driver's left (see the note in vehicle.ts), so a left-hand-drive seat is at `+x`.
  */
-const SEAT_OFFSET = Object.freeze({ x: 0.35, y: 0.2, z: -0.15 });
+const SEAT_OFFSET = Object.freeze({ x: 0.35, y: -0.1, z: -0.15 });
 
 /** Half-extents of the box that counts as "the car ran into you", in car-local metres. */
 const CAR_HALF_LENGTH_M = 2.2;
@@ -433,12 +443,21 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         player.rotation.set(0, car.state.headingRad, 0);
       }
     } else {
-      controller.update(deltaS, intent, follow.yawRad);
+      // Space raises both the jump and the vehicle edge, and this is where the two are
+      // told apart. Boarding wins, and the jump has to be withdrawn *before* the controller
+      // sees it — otherwise the same keypress launches the character and then seats him
+      // mid-air, and the jump clip plays inside the car.
+      const boarding = intent.edges.vehicle && distanceToCarBody() < VEHICLE_ENTER_REACH_M;
+      controller.update(
+        deltaS,
+        boarding ? { ...intent, edges: { ...intent.edges, jump: false } } : intent,
+        follow.yawRad,
+      );
       // The car keeps rolling with no driver: it is still integrating drag and rolling
       // resistance, which is what brings it to a stop after you step out of a moving one.
       car.update(NEUTRAL_INPUT, deltaS);
 
-      if (intent.edges.vehicle && distanceToCarBody() < VEHICLE_ENTER_REACH_M) {
+      if (boarding) {
         enterCar();
       }
     }
@@ -536,10 +555,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       return 'You died. Reload the page to start again.';
     }
     if (mode === 'driving') {
-      return 'W / S drive · A / D steer · Shift handbrake · F to get out';
+      return 'W / S drive · A / D steer · Shift handbrake · Space to get out';
     }
     if (distanceToCarBody() < VEHICLE_ENTER_REACH_M) {
-      return 'F to drive';
+      return 'Space to drive';
     }
     const selected = inventory.slots[inventory.selected] ?? null;
     if (selected !== null) {
