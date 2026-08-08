@@ -1,0 +1,15 @@
+{
+  "name": "@grandfun/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Versioned cross-package contracts for GrandFun. Types, constants and validators only — no runtime behaviour.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

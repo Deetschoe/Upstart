@@ -1,0 +1,171 @@
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+import prettierConfig from 'eslint-config-prettier';
+
+/**
+ * Lint is where the architecture rules in docs/ARCHITECTURE.md stop being prose.
+ *
+ * Three constraints are machine-enforced here:
+ *   1. Dependency direction — a package may not import "upward".
+ *   2. Three.js containment — only GrandEngine and the editor may import `three`.
+ *   3. No raw lat/lon identifiers in browser runtime code.
+ */
+
+/** Turn a list of forbidden workspace scopes into a `no-restricted-imports` rule. */
+function forbidImports(owner, forbidden) {
+  return {
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: forbidden.map((name) => ({
+          group: [name, `${name}/*`],
+          message: `Dependency direction violation: ${owner} must not import ${name}. See docs/ARCHITECTURE.md.`,
+        })),
+      },
+    ],
+  };
+}
+
+const THREE_ONLY_IN_ENGINE = {
+  'no-restricted-imports': [
+    'error',
+    {
+      patterns: [
+        {
+          group: ['three', 'three/*'],
+          message:
+            'Only @grandfun/engine (GrandEngine) and @grandfun/editor may import three directly. Everything else goes through the GrandEngine surface.',
+        },
+      ],
+    },
+  ],
+};
+
+/** Raw geodetic coordinates must never reach browser runtime code. */
+const NO_RAW_LATLON = {
+  'no-restricted-syntax': [
+    'error',
+    {
+      selector: 'Identifier[name=/^(lat|lon|lng|latitude|longitude)$/]',
+      message:
+        'Runtime code uses the local ENU frame in metres, not lat/lon. Convert in the pipeline and use LocalPosition from @grandfun/shared.',
+    },
+  ],
+};
+
+export default tseslint.config(
+  {
+    ignores: [
+      'dist/**',
+      'node_modules/**',
+      'coverage/**',
+      'packages/*/dist/**',
+      // Third-party source assets and generated pipeline output are not source we own.
+      'assets/**',
+      'pipeline/out/**',
+      'pipeline/.cache/**',
+    ],
+  },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    files: ['**/*.ts'],
+    rules: {
+      // TypeScript resolves globals; the core rule only produces false positives here.
+      'no-undef': 'off',
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
+      ],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+      '@typescript-eslint/no-explicit-any': 'error',
+      eqeqeq: ['error', 'always', { null: 'ignore' }],
+      'no-console': ['warn', { allow: ['warn', 'error'] }],
+    },
+  },
+
+  // ---- Dependency direction -------------------------------------------------
+  {
+    files: ['packages/shared/src/**/*.ts'],
+    rules: forbidImports('@grandfun/shared', [
+      '@grandfun/engine',
+      '@grandfun/game',
+      '@grandfun/net',
+      '@grandfun/editor',
+      '@grandfun/rules',
+      'three',
+    ]),
+  },
+  {
+    files: ['packages/net/src/**/*.ts', 'packages/rules/src/**/*.ts'],
+    rules: forbidImports('this package', [
+      '@grandfun/engine',
+      '@grandfun/game',
+      '@grandfun/editor',
+    ]),
+  },
+  {
+    files: ['packages/engine/src/**/*.ts'],
+    rules: forbidImports('@grandfun/engine', [
+      '@grandfun/game',
+      '@grandfun/editor',
+      '@grandfun/rules',
+    ]),
+  },
+  {
+    files: ['packages/editor/src/**/*.ts'],
+    rules: forbidImports('@grandfun/editor', ['@grandfun/game', '@grandfun/net']),
+  },
+  {
+    files: ['pipeline/src/**/*.ts'],
+    rules: forbidImports('pipeline', [
+      '@grandfun/engine',
+      '@grandfun/game',
+      '@grandfun/editor',
+      '@grandfun/net',
+    ]),
+  },
+  {
+    files: ['server/src/**/*.ts'],
+    rules: forbidImports('server', ['@grandfun/engine', '@grandfun/game', '@grandfun/editor']),
+  },
+
+  // ---- Three.js containment -------------------------------------------------
+  {
+    files: [
+      'packages/game/src/**/*.ts',
+      'packages/net/src/**/*.ts',
+      'packages/rules/src/**/*.ts',
+      'pipeline/src/**/*.ts',
+      'server/src/**/*.ts',
+      'src/**/*.ts',
+    ],
+    rules: THREE_ONLY_IN_ENGINE,
+  },
+
+  // ---- Coordinate rules -----------------------------------------------------
+  {
+    files: [
+      'packages/engine/src/**/*.ts',
+      'packages/game/src/**/*.ts',
+      'packages/editor/src/**/*.ts',
+      'src/**/*.ts',
+    ],
+    rules: NO_RAW_LATLON,
+  },
+
+  // ---- Build tooling --------------------------------------------------------
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: { process: 'readonly', console: 'readonly', URL: 'readonly' },
+    },
+  },
+
+  prettierConfig,
+);

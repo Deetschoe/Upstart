@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+pnpm-lock.yaml
+
+# Third-party source assets and their vendor-authored manifests. These are inputs to
+# the pipeline, not source we own; reformatting them would destroy provenance fidelity.
+assets/
+pipeline/out/

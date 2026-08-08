@@ -1,0 +1,19 @@
+{
+  "name": "@grandfun/pipeline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline San Francisco data bake. Turns public datasets into tiles.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@grandfun/shared": "workspace:*",
+    "@grandfun/rules": "workspace:*"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@grandfun/rules",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Declarative population rule engine for GrandFun. Deferred.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@grandfun/shared": "workspace:*"
+  }
+}
