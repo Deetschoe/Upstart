@@ -46,7 +46,16 @@ export interface GameModeRules {
   /** Multiplier applied *on top of* whatever survival already wanted — see above. */
   readonly speedScale: number;
   readonly unlimitedSprint: boolean;
-  readonly flying: boolean;
+  /**
+   * Whether the player is *allowed* to fly — not whether they currently are.
+   *
+   * The distinction is the whole reason this is named `mayFly`. The first version called it
+   * `flying` and wrote it straight onto the controller every frame, which meant entering
+   * creative put the character permanently in the air and there was no way to walk around
+   * in it. Permission is a standing rule; flight is a thing you are doing, it lives in
+   * `character/flight.ts`, and it is entered by double-tapping jump.
+   */
+  readonly mayFly: boolean;
   /** Whether `damage()` is ignored outright. */
   readonly invulnerable: boolean;
 }
@@ -62,13 +71,13 @@ export const GAME_MODE_RULES: Readonly<Record<GameMode, GameModeRules>> = Object
   survival: Object.freeze({
     speedScale: 1,
     unlimitedSprint: false,
-    flying: false,
+    mayFly: false,
     invulnerable: false,
   }),
   creative: Object.freeze({
     speedScale: CREATIVE_SPEED_SCALE,
     unlimitedSprint: true,
-    flying: true,
+    mayFly: true,
     invulnerable: true,
   }),
 });
@@ -81,7 +90,6 @@ export const GAME_MODE_RULES: Readonly<Record<GameMode, GameModeRules>> = Object
  */
 export interface GameModeTarget {
   speedScale: number;
-  flying: boolean;
   unlimitedSprint: boolean;
 }
 
@@ -121,10 +129,12 @@ export function createGameModeState(initial: GameMode = 'survival'): GameModeSta
       return true;
     },
 
+    // `flying` is deliberately not written here. It is not a property of the mode — see
+    // `mayFly` above — and writing it every frame is exactly what pinned the character in
+    // the air for as long as creative was on. The runtime drives it from `flight.ts`.
     applyTo(target: GameModeTarget, baseSpeedScale: number): void {
       const rules = GAME_MODE_RULES[mode];
       target.speedScale = baseSpeedScale * rules.speedScale;
-      target.flying = rules.flying;
       target.unlimitedSprint = rules.unlimitedSprint;
     },
   };

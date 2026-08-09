@@ -18,6 +18,7 @@ import { createFollowCamera, type FollowCamera } from '../camera/follow-camera.j
 import { createAnimator, type Animator } from '../character/animator.js';
 import { createCombat, type Combat } from '../character/combat.js';
 import { createCharacterController, type CharacterController } from '../character/controller.js';
+import { createFlight, type Flight } from '../character/flight.js';
 import { loadCharacter, loadClipSet } from '../character/loader.js';
 import { createDebugOverlay } from '../debug/overlay.js';
 import type { DebugOverlay, SceneDebugStats } from '../debug/overlay.js';
@@ -285,6 +286,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const controller: CharacterController = createCharacterController(player);
   const combat: Combat = createCombat();
+  const flight: Flight = createFlight();
   const keyboard = createKeyboard();
   const follow: FollowCamera = createFollowCamera({ camera, domElement: renderer.domElement });
 
@@ -394,13 +396,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       animator?.setDrunk(drunk);
     }
     // The game mode has the last word on the character, and it composes with the drunk scale
-    // rather than replacing it. This is also where `flying` and `unlimitedSprint` are written,
-    // so all three live with the one system that owns them.
+    // rather than replacing it. This is also where `unlimitedSprint` is written, so both live
+    // with the one system that owns them. `flying` is not among them: creative grants
+    // permission, and the player takes it — see `character/flight.ts`.
     gamemode.applyTo(controller, drunk ? DRUNK_SPEED_SCALE : 1);
   }
 
   function enterCar(): void {
     mode = 'driving';
+    // A character who boarded mid-flight would keep the pose and the vertical control, and
+    // `hold('driving')` on the next line would be overwritten by the flight clip.
+    flight.cancel();
+    controller.flying = false;
     // `enteringCar` is not played. The clip carries 13.3 m of baked root travel — it is a
     // walk-up-to-the-door animation, not a sit-down — so it would slide the character
     // across the street. Using it needs the translation stripped in the converter first.
@@ -519,8 +526,23 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // In creative there is a third meaning on the same key — `Space` held is "fly up" —
       // and three is one too many, so boarding falls back to the `F` alias that already
       // exists. Nothing is lost: you cannot jump when you can fly, and `F` was always here.
-      const board = gamemode.rules.flying ? intent.edges.vehicleAlias : intent.edges.vehicle;
+      const board = gamemode.rules.mayFly ? intent.edges.vehicleAlias : intent.edges.vehicle;
       const boarding = board && distanceToCarBody() < VEHICLE_ENTER_REACH_M;
+
+      // Double-tap to take off, again to come down. Stepped every frame rather than only on
+      // the edge, because `/gamemode survival` in mid-air has to bring the player back down
+      // whether or not they are touching the key. The board edge is withdrawn for the same
+      // reason the jump edge is below: one keypress, one meaning.
+      const airborne = flight.step(elapsedS, intent.edges.jump && !boarding, gamemode.rules.mayFly);
+      controller.flying = airborne.flying;
+      if (airborne.entered) {
+        // Held rather than played: like `driving`, it is a pose the controller cannot
+        // describe in metres per second, so the gait has nothing to blend toward.
+        animator?.hold('flying');
+      } else if (airborne.exited) {
+        animator?.hold(null);
+      }
+
       controller.update(
         deltaS,
         boarding ? { ...intent, edges: { ...intent.edges, jump: false } } : intent,
@@ -666,7 +688,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     if (distanceToCarBody() < VEHICLE_ENTER_REACH_M) {
       // `Space` boards in survival; in creative it is flight, and `F` is the fallback.
-      return gamemode.rules.flying ? 'F to drive' : 'Space to drive';
+      return gamemode.rules.mayFly ? 'F to drive' : 'Space to drive';
+    }
+    if (flight.flying) {
+      // Above the inventory hints because it is the only one that is live controls rather
+      // than a suggestion, and the player is a hundred metres up holding a key.
+      return 'Space to rise · Shift to descend · double-tap Space to land';
     }
     const selected = inventory.slots[inventory.selected] ?? null;
     if (selected !== null) {
@@ -674,6 +701,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     if (inventory.count === 0) {
       return 'Punch a trash bag with Q, then walk over what falls out';
+    }
+    if (gamemode.rules.mayFly) {
+      // Last, because it is the only hint that never stops being true — it would otherwise
+      // sit on screen for the whole of creative and crowd out everything with a deadline.
+      return 'Double-tap Space to fly';
     }
     return null;
   }

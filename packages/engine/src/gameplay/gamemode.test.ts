@@ -9,9 +9,9 @@ import {
   parseGameMode,
 } from './gamemode.js';
 
-/** Stands in for the controller. The three properties a mode is allowed to write. */
+/** Stands in for the controller. The two properties a mode is allowed to write. */
 function target(): GameModeTarget {
-  return { speedScale: 1, flying: false, unlimitedSprint: false };
+  return { speedScale: 1, unlimitedSprint: false };
 }
 
 describe('game mode rules', () => {
@@ -22,14 +22,13 @@ describe('game mode rules', () => {
     expect(GAME_MODE_RULES.survival).toEqual({
       speedScale: 1,
       unlimitedSprint: false,
-      flying: false,
+      mayFly: false,
       invulnerable: false,
     });
   });
 
   it('applies survival as the identity, whatever drunkenness asked for', () => {
     const character = target();
-    character.flying = true;
     character.unlimitedSprint = true;
     const state = createGameModeState();
 
@@ -37,7 +36,20 @@ describe('game mode rules', () => {
 
     // 0.42 is the drunk scale. Survival passes it through untouched, so being drunk in
     // survival costs the same speed it cost before any of this existed.
-    expect(character).toEqual({ speedScale: 0.42, flying: false, unlimitedSprint: false });
+    expect(character).toEqual({ speedScale: 0.42, unlimitedSprint: false });
+  });
+
+  it('grants permission to fly without putting anyone in the air', () => {
+    // The distinction the whole feature turns on. An earlier version wrote `flying` onto the
+    // character here, which meant entering creative pinned you in the sky with no way to walk
+    // around in it. Flight is entered by double-tapping jump — see `character/flight.ts`.
+    const character = target();
+    const state = createGameModeState('creative');
+
+    state.applyTo(character, 1);
+
+    expect(state.rules.mayFly).toBe(true);
+    expect(character).not.toHaveProperty('flying');
   });
 
   it('multiplies the drunk scale in creative rather than cancelling it', () => {
@@ -49,20 +61,19 @@ describe('game mode rules', () => {
     state.applyTo(character, 0.42);
 
     expect(character.speedScale).toBeCloseTo(0.42 * CREATIVE_SPEED_SCALE, 6);
-    expect(character.flying).toBe(true);
     expect(character.unlimitedSprint).toBe(true);
   });
 
   it('puts everything back on the way out of creative', () => {
     // Applied every frame rather than on change, so switching back has nothing to undo — but
-    // that is only true if survival really does rewrite all three. It does; this says so.
+    // that is only true if survival really does rewrite both. It does; this says so.
     const character = target();
     const state = createGameModeState('creative');
     state.applyTo(character, 1);
     state.set('survival');
     state.applyTo(character, 1);
 
-    expect(character).toEqual({ speedScale: 1, flying: false, unlimitedSprint: false });
+    expect(character).toEqual({ speedScale: 1, unlimitedSprint: false });
   });
 
   it('reports whether the mode actually moved', () => {

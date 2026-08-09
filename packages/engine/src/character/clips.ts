@@ -48,6 +48,10 @@ export const OPTIONAL_CLIPS = Object.freeze([
   'enteringCar',
   'exitingCar',
   'driving',
+  // Creative flight, held for as long as the player stays up. Like `driving` it is a pose
+  // the controller cannot describe in metres per second, so the animator pins it with
+  // `hold()` rather than blending it into the gait.
+  'flying',
   // The drunk set, shipped in its own `clips-drunk.glb` and merged into the animator on
   // first drink. Optional because most sessions never load it — see `DRUNK_CLIPS`.
   'drunkIdle',

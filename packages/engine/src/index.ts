@@ -100,6 +100,9 @@ export type { Animator, PlayOptions } from './character/animator.js';
 export { createCombat } from './character/combat.js';
 export type { Combat, CombatStep, SwingClip, SwingDurations } from './character/combat.js';
 
+export { DOUBLE_TAP_S, createFlight } from './character/flight.js';
+export type { Flight, FlightStep } from './character/flight.js';
+
 export {
   FLIGHT_SPEED_MPS,
   RUN_SPEED_MPS,

@@ -26,13 +26,14 @@ survival/creative game modes exist; builder mode does not.
 | `F3`          | Debug overlay                                              |
 | _(undecided)_ | Toggle builder mode                                        |
 
-In **creative** only, two bindings change meaning — see _Game modes_ below:
+In **creative** only, some bindings gain a second meaning — see _Game modes_ below:
 
-| Input   | Action in creative                                        |
-| ------- | --------------------------------------------------------- |
-| `Space` | **Fly up**, held. It no longer jumps and no longer boards |
-| `Shift` | **Fly down**, held. Still sprints on the ground           |
-| `F`     | Enter / exit a car — the only boarding key in this mode   |
+| Input             | Action in creative                                        |
+| ----------------- | --------------------------------------------------------- |
+| `Space` `Space`   | **Double-tap to take off.** Double-tap again to come down |
+| `Space` in flight | **Rise**, held                                            |
+| `Shift` in flight | **Descend**, held. Still sprints on the ground            |
+| `F`               | Enter / exit a car — the only boarding key in this mode   |
 
 **`Space` is overloaded on purpose.** Standing at a car door, "get in" is the only thing the
 key can usefully mean, and the jump you got instead was noise. The keyboard raises both the
@@ -312,7 +313,7 @@ Creative changes exactly four things, and the table of them is the whole feature
 | -------------- | ------------- | --------------------------------------- |
 | `speedScale`   | ×1            | **×3** — a sprint is 19.2 m/s, ~69 km/h |
 | Sprint stamina | Drains, locks | **Never drains**, never locks           |
-| Gravity        | −22 m/s²      | **Off.** `Space`/`Shift` fly at 8 m/s   |
+| `mayFly`       | No            | **Yes** — permission, not a state       |
 | `damage()`     | Applies       | **Ignored**                             |
 
 **Survival is the identity row**, and that is asserted rather than implied: every value in it
@@ -337,12 +338,42 @@ Three decisions inside that table are not obvious:
   to be standing in, and momentum in the vertical axis only means overshooting the floor you
   were aiming for.
 
-**`Space` was already double-booked** — jump, and enter/exit a car — and flight would have
-been a third meaning on one key. So in creative `Space` is flight outright: you cannot
-usefully jump when you can fly, and boarding falls back to `F`, which has been an alias since
-driving shipped. The HUD prompt follows, reading "F to drive" in creative. The keyboard raises
-a separate `edges.vehicleAlias` (the `F` key alone) for this, because `edges.vehicle` is the
-union of both keys and the runtime cannot tell them apart from it.
+### `mayFly` is permission; flight is a thing you are doing
+
+The first version of this table had a `flying` row and wrote it straight onto the controller
+every frame. Entering creative therefore pinned the character in the air with no way to walk
+around in it, which is not a mode — it is one posture. So the rule is now **`mayFly`**, the
+mode says only whether you are allowed, and the taking off lives in `character/flight.ts`.
+
+**Double-tap `Space` to take off. Double-tap again to land.** 300 ms apart, the ordinary
+double-click threshold, which is what hands already expect; shorter and it fails for anyone
+who does not mash, longer and a rhythm of hops up a staircase starts flying by itself.
+
+**The first tap still jumps.** It would be tidier to swallow it until the gesture resolves and
+it would feel broken — a jump that waits 300 ms to find out whether it was a jump is not a
+jump, and the player takes far more hops than flights. The second tap converts the hop already
+in the air into flight, which is also how it reads on screen: you jump, and then you keep
+going up. Nothing has to suppress the second tap's own jump, because by then the character is
+airborne and the controller already refuses a mid-air jump.
+
+**A completed gesture is spent.** Without that, three taps inside one window read as two
+overlapping pairs and toggle twice, so a mash lands you exactly where it launched you.
+
+**Permission is re-checked every frame, not on the mode change.** `/gamemode survival` while a
+hundred metres up has to bring the player down, and checking on the transition alone leaves
+any future route into survival free to strand someone in the sky. Boarding a car cancels
+flight for the same reason: the seat pose would otherwise lose to the flight clip.
+
+The clip is `Flying.fbx` from the Basic Male Locomotion Pack, and it is **held**, not played
+— `animator.hold('flying')`, the same mechanism as `driving`. Both are poses the controller
+cannot describe in metres per second, so there is nothing for the gait to blend toward.
+
+**`Space` was already double-booked** — jump, and enter/exit a car — and flight is a third
+meaning on one key. In creative, boarding falls back to `F`, which has been an alias since
+driving shipped: `Space` in that mode belongs to jump-and-flight, and you cannot usefully
+board a car in mid-air anyway. The HUD prompt follows, reading "F to drive" in creative. The
+keyboard raises a separate `edges.vehicleAlias` (the `F` key alone) for this, because
+`edges.vehicle` is the union of both keys and the runtime cannot tell them apart from it.
 
 Two smaller consequences, each of which was wrong once:
 
