@@ -23,11 +23,20 @@ import { CONTRACT_VERSION } from '@grandfun/shared';
  * physics engine behind it, and a scripted benchmark that produces a report against the
  * budgets in ENGINE.md. See `packages/engine/README.md`.
  *
+ * Since Phase 0: the city is real. `./stream/` fetches, decodes off the main thread, builds
+ * and evicts baked glTF tiles against the ring policy, and `createRuntime` streams the
+ * nine-tile Mission bake. `./render/solar.js` puts the sun where San Francisco's wall clock
+ * says it is, and `./render/sun.js` drives sky colour, fog and the one shadow caster from
+ * it. `./ui/chat.js` carries `/gamemode`, `/build` and `/time`.
+ *
  * ## Not built yet
  *
- * No city — `pipeline/` has no OSM ingest, so the ground is generated rather than baked.
- * `./stream/tile-source.js` defines the loading contract the pipeline will satisfy, but
- * nothing decodes glTF yet: no LOD switching, no imposters, no physics, no weather.
+ * No collision — `Runtime.groundHeightAt` is a height query, not a solver, so you stand on
+ * the terrain but walk through walls. No imposters for ring 2, no weather, no multiplayer.
+ * The editor is deliberately absent from here: ESLint forbids importing `@grandfun/editor`,
+ * and the seams this package offers instead are {@link Runtime.onBuilderChange},
+ * {@link Runtime.onFrame}, {@link Runtime.setEditorMaterialStats} and
+ * {@link RuntimeOptions.commands}, all wired up by the client shell.
  * See docs/ARCHITECTURE.md § Deferred.
  */
 export const PACKAGE_INFO = Object.freeze({
@@ -162,6 +171,15 @@ export type { ManagedRenderer, RendererOptions, RendererResolution } from './ren
 export { createSky } from './render/sun.js';
 export type { Sky, SkyOptions } from './render/sun.js';
 
+export {
+  equationOfTimeMinutes,
+  hourAngleRad,
+  isNight,
+  solarDeclinationRad,
+  solarPosition,
+} from './render/solar.js';
+export type { SolarPosition } from './render/solar.js';
+
 export { createOrbitCamera } from './camera/orbit-camera.js';
 export type { OrbitCamera, OrbitCameraOptions } from './camera/orbit-camera.js';
 
@@ -261,3 +279,52 @@ export type {
 
 export { TileSourceError, createHttpTileSource } from './stream/tile-source.js';
 export type { HttpTileSourceOptions, TileSource } from './stream/tile-source.js';
+
+export { TILE_BUCKETS, TileDecodeError, decodeTileGeometry } from './stream/tile-decode.js';
+export type {
+  TileBucket,
+  TileColorAttribute,
+  TileGeometryPayload,
+  TileMeshPart,
+} from './stream/tile-decode.js';
+
+export { createTileDecoder } from './stream/tile-decoder.js';
+export type { TileDecodeMode, TileDecoder, TileDecoderOptions } from './stream/tile-decoder.js';
+
+export {
+  INSTANCE_PLACEMENT_FLOATS,
+  TileInstanceError,
+  readInstancePlacements,
+  relativeToOrigin,
+} from './stream/tile-instances.js';
+
+export { STREET_TREE_MODEL_ID, createTileModelLibrary } from './stream/tile-models.js';
+export type { TileModelLibrary } from './stream/tile-models.js';
+
+export { buildTileMeshes } from './stream/tile-mesh.js';
+export type { BuildTileMeshesOptions, TileMeshes, TilePropSet } from './stream/tile-mesh.js';
+
+export { TileSceneError, buildTileScene, tileSceneOrigin } from './stream/tile-scene.js';
+export type { BuildTileSceneOptions, TileScene, TileSceneCost } from './stream/tile-scene.js';
+
+export { createTileLoader, pickLod } from './stream/tile-loader.js';
+export type {
+  ResidentTile,
+  TileLoader,
+  TileLoaderOptions,
+  TileLoaderStats,
+  TileViewpoint,
+} from './stream/tile-loader.js';
+
+export { FLY_INTENT_STILL, createFlyCamera } from './camera/fly-camera.js';
+export type { FlyCamera, FlyCameraOptions, FlyIntent } from './camera/fly-camera.js';
+
+export {
+  builderCommand,
+  clockMinutesToUtcMs,
+  createBuilderState,
+  parseBuilderToggle,
+  parseClockMinutes,
+  timeCommand,
+} from './gameplay/builder.js';
+export type { BuilderListener, BuilderState, TimeCommandOptions } from './gameplay/builder.js';

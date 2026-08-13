@@ -10,6 +10,9 @@
     "packages/*/src",
     "pipeline/src",
     "server/src",
+    // The authoring dev server is imported by `vite.config.ts`, so it is TypeScript and is
+    // typechecked like everything else rather than being an untyped `.mjs` island.
+    "scripts/dev-server.ts",
     "vite.config.ts",
     "vitest.config.ts"
   ]

@@ -3,6 +3,8 @@
  *
  * ENGINE.md budgets **exactly one realtime shadow caster**, and this module is where that
  * budget is spent. There is one {@link DirectionalLight} and there will never be a second.
+ * That is also why there is no moon: night is this same light ramped down and the sky
+ * behind it ramped dark, not a second luminaire quietly doubling the shadow pass.
  *
  * The {@link HemisphereLight} fill is not a second sun and does not compete for that
  * budget. A hemisphere light has no shadow map, so it adds no render pass and no draw
@@ -16,6 +18,18 @@
  * The fog is load-bearing, not atmosphere. ENGINE.md: *the fog IS the LOD system*. Draw
  * distance is chosen by making things unreadable before they are culled, so tuning
  * `fogDensity` is tuning how much geometry has to exist.
+ *
+ * ## Time of day
+ *
+ * The sun follows the real one. {@link createSky} asks `./solar.js` where the sun is over
+ * San Francisco *right now* and ramps direction, colour, intensity, sky and fog off its
+ * altitude; {@link Sky.update} repeats that as cheaply and as allocation-free as it can.
+ * Play at nine in the morning and it is morning in the game.
+ *
+ * Everything the ramps produce is a colour and a scalar. There is no sky dome, no
+ * gradient texture, no tone mapping and no second material — CLAUDE.md § 4 rules those
+ * out, and a background colour plus a matched fog colour is genuinely the right answer
+ * for a flat-shaded city.
  */
 
 import {
@@ -28,7 +42,11 @@ import {
   type WebGLRenderer,
 } from 'three';
 
+import { inverseLerpClamped, lerp } from '../core/math.js';
 import { PALETTE } from './materials.js';
+import { type SolarPosition, isNight as isBelowHorizon, solarPosition } from './solar.js';
+
+const DEG_TO_RAD = Math.PI / 180;
 
 /**
  * Exponential-squared fog reaches ~90% opacity at about 1.7/density metres, so 0.0009
@@ -39,30 +57,78 @@ import { PALETTE } from './materials.js';
 const DEFAULT_FOG_DENSITY = 0.0009;
 
 /**
- * Mid-afternoon San Francisco, roughly 3pm: the sun sits west-south-west and about 42°
- * up. Azimuth is measured clockwise from north, so it is resolved into the ENU frame
- * below rather than written as three magic components.
- */
-const SUN_AZIMUTH_RAD = (250 * Math.PI) / 180;
-const SUN_ELEVATION_RAD = (42 * Math.PI) / 180;
-
-/**
  * A directional light is infinitely far away optically; the position only sets direction
  * and, when shadows are on, where the shadow frustum starts. 900 m puts the near plane
  * clear of the tallest thing on the proving ground.
  */
 const SUN_DISTANCE_M = 900;
 
-/** Warm but not orange — this is afternoon light, not golden hour. */
-const SUN_COLOUR = 0xfff1dc;
+/**
+ * The floor on the *direction's* altitude, independent of where the sun actually is.
+ *
+ * A light below the horizon lights every façade from underneath, which is not what dusk
+ * looks like — real dusk is the sun occluded by the planet, and the intensity ramp below
+ * is what models that. Two degrees rather than zero because a perfectly horizontal light
+ * stretches the orthographic shadow frustum into a ground-length streak with no depth
+ * precision left in it.
+ */
+const SUN_MIN_DIRECTION_RAD = 2 * DEG_TO_RAD;
 
 /**
+ * Peak direct intensity, reached once the sun is well clear of the horizon.
+ *
  * Post-r155 Three.js uses physically-based light units, where the pre-r155 default of 1
  * renders visibly flat. 2.4 direct against 1.1 fill gives a lit-to-shadow ratio of about
  * 3:1, which keeps flat-shaded facets separable without crushing the shadow side.
  */
 const SUN_INTENSITY = 2.4;
+
+/**
+ * The altitude band the direct sun fades across.
+ *
+ * -6° is civil twilight, the point at which direct sunlight contributes nothing a player
+ * can see and the sky is doing all the lighting. 8° is where the last of the horizon
+ * dimming is gone. Below the lower edge the intensity is exactly 0, so a set sun is not
+ * a light that happens to be very dim — it is off.
+ */
+const SUN_DARK_RAD = -6 * DEG_TO_RAD;
+const SUN_FULL_RAD = 8 * DEG_TO_RAD;
+
+/** Fill intensity by day, and the floor it settles to once the sun is down. */
 const FILL_INTENSITY = 1.1;
+/**
+ * Night is not black. 0.35 against a near-black sky colour leaves geometry readable in
+ * silhouette without pretending there is moonlight, and it is the term street lamps will
+ * eventually be added *against* rather than instead of.
+ */
+const FILL_INTENSITY_NIGHT = 0.35;
+const FILL_NIGHT_RAD = -12 * DEG_TO_RAD;
+const FILL_DAY_RAD = 6 * DEG_TO_RAD;
+
+/**
+ * Sun colour stops. Warm-orange on the horizon, where the light has crossed the most
+ * atmosphere and lost the most blue, easing to the same near-white afternoon colour this
+ * module used when the time of day was hardcoded.
+ */
+const COLOUR_SUN_HORIZON = new Color(0xff9a4e);
+const COLOUR_SUN_DAY = new Color(0xfff1dc);
+const SUN_COLOUR_HORIZON_RAD = -2 * DEG_TO_RAD;
+const SUN_COLOUR_DAY_RAD = 18 * DEG_TO_RAD;
+
+/**
+ * Sky colour stops, and the two segments between them.
+ *
+ * `PALETTE.sky` is the clear San Francisco afternoon the whole palette was tuned against,
+ * so it is the day end of the ramp rather than a new colour. The twilight stop is warm
+ * and desaturated rather than a postcard orange: it has to sit behind grey buildings and
+ * *be* the fog, and a saturated one makes the far half of the city look like it is on
+ * fire. -12° is nautical twilight, the point past which the sky stops changing.
+ */
+const COLOUR_SKY_NIGHT = new Color(0x0a0f1c);
+const COLOUR_SKY_TWILIGHT = new Color(0xc2764e);
+const COLOUR_SKY_DAY = new Color(PALETTE.sky);
+const SKY_NIGHT_RAD = -12 * DEG_TO_RAD;
+const SKY_DAY_RAD = 20 * DEG_TO_RAD;
 
 /**
  * Half-extent of the orthographic shadow frustum, in metres. Sized to the Phase 0 proving
@@ -98,6 +164,31 @@ export interface Sky {
   readonly fill: HemisphereLight;
   /** 0 or 1, tracking {@link Sky.setShadowsEnabled}. The budget is 1; it is never 2. */
   readonly shadowCasters: number;
+  /** The sun's altitude above the horizon in radians, as of the last {@link Sky.update}. */
+  readonly altitudeRad: number;
+  /** The sun's azimuth, clockwise from north, in `[0, 2pi)`. */
+  readonly azimuthRad: number;
+  /** True while the sun is below the horizon. This is the street lamps' switch. */
+  readonly isNight: boolean;
+  /** The UTC instant the sky is currently drawn for. */
+  readonly timeMs: number;
+  /** The override in force, or `null` when the sky follows the real clock. */
+  readonly timeOverrideMs: number | null;
+  /**
+   * Recomputes the sun's position and every colour that follows from it.
+   *
+   * `nowMs` is a UTC instant and defaults to `Date.now()`; a time override, if one is
+   * set, wins over both. Safe to call every frame — it allocates nothing, reusing one
+   * scratch position and mutating the `Color`s already attached to the scene.
+   */
+  update(nowMs?: number): void;
+  /**
+   * Freezes the sky at `utcMs`, or hands it back to the real clock with `null`.
+   *
+   * This exists for builder mode and for tests. Nothing in the running game calls it: the
+   * default and the intent is that the game's sky is San Francisco's sky.
+   */
+  setTimeOverride(utcMs: number | null): void;
   /**
    * Turns the sun's shadow map on or off.
    *
@@ -115,20 +206,16 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
   const fogDensity = options?.fogDensity ?? DEFAULT_FOG_DENSITY;
   const renderer = options?.renderer;
 
-  scene.background = new Color(PALETTE.sky);
-  scene.fog = new FogExp2(PALETTE.fog, fogDensity);
+  // Held by reference rather than read back off the scene: `scene.background` is typed as
+  // a union with `Texture`, and narrowing it every frame to mutate it would cost more
+  // than remembering the object this module created.
+  const background = new Color(COLOUR_SKY_DAY);
+  const fog = new FogExp2(PALETTE.fog, fogDensity);
+  scene.background = background;
+  scene.fog = fog;
 
-  const sun = new DirectionalLight(SUN_COLOUR, SUN_INTENSITY);
+  const sun = new DirectionalLight(COLOUR_SUN_DAY, SUN_INTENSITY);
   sun.name = 'sun';
-
-  // Azimuth is clockwise from north; the local frame is +x East and +z SOUTH, so the
-  // northward component of the direction becomes a negative z.
-  const horizontalM = Math.cos(SUN_ELEVATION_RAD) * SUN_DISTANCE_M;
-  sun.position.set(
-    Math.sin(SUN_AZIMUTH_RAD) * horizontalM,
-    Math.sin(SUN_ELEVATION_RAD) * SUN_DISTANCE_M,
-    -Math.cos(SUN_AZIMUTH_RAD) * horizontalM,
-  );
   sun.target.position.set(0, 0, 0);
   sun.castShadow = false;
 
@@ -138,13 +225,71 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
   scene.add(sun);
   scene.add(sun.target);
 
-  // Sky colour above, ground bounce below. Both come from the shared palette so the fill
-  // cannot drift away from the fog it is supposed to sit inside.
-  const fill = new HemisphereLight(PALETTE.sky, PALETTE.asphalt, FILL_INTENSITY);
+  // Sky colour above, ground bounce below. The sky half is driven from the same colour as
+  // the background and the fog, so the fill cannot drift away from the fog it sits inside.
+  const fill = new HemisphereLight(COLOUR_SKY_DAY, PALETTE.asphalt, FILL_INTENSITY);
   fill.name = 'sky-fill';
   scene.add(fill);
 
   let shadowsEnabled = false;
+  let timeOverrideMs: number | null = null;
+  let timeMs = 0;
+
+  /** One scratch result, reused forever. The sun must not be a source of garbage. */
+  const position: SolarPosition = { azimuthRad: 0, altitudeRad: 0 };
+
+  function applyTime(utcMs: number): void {
+    timeMs = utcMs;
+    solarPosition(utcMs, position);
+    const { azimuthRad, altitudeRad } = position;
+
+    // Azimuth is clockwise from north; the local frame is +x East and +z SOUTH, so the
+    // northward component of the direction becomes a negative z.
+    const directionAltitude = Math.max(altitudeRad, SUN_MIN_DIRECTION_RAD);
+    const horizontalM = Math.cos(directionAltitude) * SUN_DISTANCE_M;
+    sun.position.set(
+      Math.sin(azimuthRad) * horizontalM,
+      Math.sin(directionAltitude) * SUN_DISTANCE_M,
+      -Math.cos(azimuthRad) * horizontalM,
+    );
+
+    sun.intensity = SUN_INTENSITY * inverseLerpClamped(SUN_DARK_RAD, SUN_FULL_RAD, altitudeRad);
+    sun.color.lerpColors(
+      COLOUR_SUN_HORIZON,
+      COLOUR_SUN_DAY,
+      inverseLerpClamped(SUN_COLOUR_HORIZON_RAD, SUN_COLOUR_DAY_RAD, altitudeRad),
+    );
+
+    // Two segments meeting at the horizon, because that is where the sky's behaviour
+    // actually changes: below it the colour is draining out, above it the colour is
+    // turning from sunset to daylight. One straight ramp across the whole range would
+    // spend most of the night halfway to orange.
+    if (altitudeRad <= 0) {
+      background.lerpColors(
+        COLOUR_SKY_NIGHT,
+        COLOUR_SKY_TWILIGHT,
+        inverseLerpClamped(SKY_NIGHT_RAD, 0, altitudeRad),
+      );
+    } else {
+      background.lerpColors(
+        COLOUR_SKY_TWILIGHT,
+        COLOUR_SKY_DAY,
+        inverseLerpClamped(0, SKY_DAY_RAD, altitudeRad),
+      );
+    }
+    // Fog and the sky half of the fill are the background, exactly. A tile dissolving
+    // into a fog colour that is not the sky behind it is the single most visible way for
+    // the LOD system to announce itself.
+    fog.color.copy(background);
+    fill.color.copy(background);
+    fill.intensity = lerp(
+      FILL_INTENSITY_NIGHT,
+      FILL_INTENSITY,
+      inverseLerpClamped(FILL_NIGHT_RAD, FILL_DAY_RAD, altitudeRad),
+    );
+  }
+
+  applyTime(Date.now());
 
   return {
     sun,
@@ -152,6 +297,35 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
 
     get shadowCasters(): number {
       return shadowsEnabled ? 1 : 0;
+    },
+
+    get altitudeRad(): number {
+      return position.altitudeRad;
+    },
+
+    get azimuthRad(): number {
+      return position.azimuthRad;
+    },
+
+    get isNight(): boolean {
+      return isBelowHorizon(position.altitudeRad);
+    },
+
+    get timeMs(): number {
+      return timeMs;
+    },
+
+    get timeOverrideMs(): number | null {
+      return timeOverrideMs;
+    },
+
+    update(nowMs?: number): void {
+      applyTime(timeOverrideMs ?? nowMs ?? Date.now());
+    },
+
+    setTimeOverride(utcMs: number | null): void {
+      timeOverrideMs = utcMs;
+      applyTime(utcMs ?? Date.now());
     },
 
     setShadowsEnabled(enabled: boolean): void {
