@@ -512,22 +512,45 @@ puts the camera back and, if the clock was scrubbed, snaps it to San Francisco's
 
 | Input                | Action in builder mode                                          |
 | -------------------- | --------------------------------------------------------------- |
+| Hold right button    | Look. Releasing gives the cursor back                           |
 | `W A S D`            | Fly. `Space` up, `Shift` down, scroll changes speed             |
 | Click                | Select. `Shift` toggles, `Alt` removes; clicking nothing clears |
+| Drag a handle        | Move, yaw or scale the primary selection                        |
+| `C`                  | Cycle the handles: move → yaw → scale                           |
 | Double-click         | Run the selected object's script, if it has one                 |
 | Hold `G` + drag      | Move on the ground plane                                        |
 | Hold `R` + drag      | Yaw                                                             |
-| `X`                  | Toggle grid snap. Works mid-drag                                |
+| `X`                  | Toggle grid snap. Works mid-drag, and on both gizmos            |
 | `Delete`             | Delete the selection                                            |
 | `Ctrl`/`Cmd` + `D`   | Duplicate the selection                                         |
 | `Ctrl`/`Cmd` + `Z`   | Undo. `Shift` to redo                                           |
 | `/save`              | Write this session's edits to `content/deltas/`                 |
 | `/time <hh:mm\|now>` | Scrub the clock. Builder only; reverts on exit                  |
 
-`G` and `R` are modal holds rather than clickable handle meshes, which is the Blender
-convention and, more to the point, costs no extra geometry, draw call or material against
-budgets the editor shares with the game. The bindings are printed in the builder's own hint
-bar, bottom-left, because a modal gizmo with no visible handles is otherwise unguessable.
+#### Look is on the right button, and that is not a preference
+
+Every editor gesture in that table is _absolute_: picking casts a ray through the pointer, a
+box select needs two corners, and a handle has to be grabbed where it is drawn. Pointer lock
+hides the cursor and freezes `clientX`/`clientY` at wherever the lock was taken —
+`movementX`/`movementY` keep arriving, which is all a first-person camera needs, but the
+absolute coordinates stop moving. A fly camera that locks on left-click therefore makes
+every one of those gestures read the same stale pixel for as long as you are in builder
+mode. Holding the right button to look is what every editor viewport does, for this reason,
+and it leaves the left button entirely to the tool.
+
+#### Two gizmos, on purpose
+
+`G` and `R` are modal holds, the Blender convention, and they cost no geometry, draw call or
+material against budgets the editor shares with the game. The visible handles are three's
+`TransformControls`, and they are what `C` cycles. They earn their keep three ways: they are
+guessable without reading the hint bar, they are the only path to **scale**, and the addon
+behind them is downloaded lazily on the first `/build`, so a player who never types it pays
+nothing. Both gizmos commit through the same `move` command, so undo, redo and `/save` do
+not know or care which one you used. Scale rides along in `MoveDelta.transform`, which is a
+whole `LocalTransform` — no schema change was needed to persist it.
+
+Multi-select poses the primary only. A gizmo that moved a whole set needs a shared pivot and
+a rule for what rotating about it does to the rest, which is a larger decision than this.
 
 Only **one realtime shadow caster** exists in builder mode too — the editor adds no lights.
 Imported models draw from a _separate_ material budget so that dropping a dozen FBX props

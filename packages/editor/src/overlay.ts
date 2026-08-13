@@ -34,7 +34,7 @@
  * frame rate — a script that nudges a sign is not editing the city.
  */
 
-import type { Object3D, PerspectiveCamera } from 'three';
+import { Object3D, type PerspectiveCamera } from 'three';
 import type {
   AuthorId,
   LocalTransform,
@@ -115,6 +115,12 @@ import {
   restoreScripts,
 } from './script-binding.js';
 import { publishStackDeltas } from './persist.js';
+import {
+  TRANSFORM_MODES,
+  type TransformGizmo,
+  type TransformMode,
+  createTransformGizmo,
+} from './transform-controls.js';
 import { type RenderEditorScene, createRenderEditorScene } from './render-scene.js';
 import { createModelPalette, type ModelPalette } from './ui/palette.js';
 import { createMaterialInspector, type MaterialInspector } from './ui/inspector.js';
@@ -160,13 +166,36 @@ const TRANSLATE_MODIFIER_CODE = 'KeyG';
 const ROTATE_MODIFIER_CODE = 'KeyR';
 /** Toggles grid snapping, mid-drag included. */
 const SNAP_TOGGLE_CODE = 'KeyX';
+/**
+ * Cycles the handle gizmo through move → yaw → scale.
+ *
+ * Not `S`, which Blender uses and which everyone reaches for first: builder mode flies on
+ * WASD, so `S` is already "back". `G` and `R` are likewise spoken for as the hold-to-drag
+ * modifiers below, and `T`, `E`, `F` and `Q` all mean something to the character runtime.
+ * `C` is free, and "cycle" is what the key actually does.
+ */
+const GIZMO_MODE_CODE = 'KeyC';
+
+/** What the status line calls each mode. "Yaw", not "rotate": there is only the one axis. */
+const TRANSFORM_MODE_LABELS: Readonly<Record<TransformMode, string>> = Object.freeze({
+  translate: 'move',
+  rotate: 'yaw',
+  scale: 'scale',
+});
+
+/** Wraps, and restarts at `translate` for a mode the list does not contain. */
+function nextTransformMode(mode: TransformMode): TransformMode {
+  const index = TRANSFORM_MODES.indexOf(mode);
+  return TRANSFORM_MODES[(index + 1) % TRANSFORM_MODES.length] ?? TRANSFORM_MODES[0];
+}
 
 const TRANSLATE_HANDLE: GizmoHandle = Object.freeze({ kind: 'translate-plane', normal: 'y' });
 const ROTATE_HANDLE: GizmoHandle = Object.freeze({ kind: 'rotate' });
 
 const HINT_LINES: readonly string[] = Object.freeze([
-  'click select · shift add · alt remove · drag a box',
-  'hold G drag: move · hold R drag: yaw · X: grid snap',
+  'right-drag look · WASD fly · click select · shift add · alt remove',
+  'drag the handles · C: move/yaw/scale · X: grid snap',
+  'hold G drag: move · hold R drag: yaw',
   'Del: delete · Ctrl/Cmd+D: duplicate · Ctrl/Cmd+Z: undo',
 ]);
 
@@ -390,6 +419,31 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
   const highlight: SelectionHighlight = createSelectionHighlight();
 
   /**
+   * Where three's `TransformControls` puts its arrows.
+   *
+   * A child of `root` because the helper has to be in the rendered graph to be drawn, and
+   * `root` is the graph. That does put it in front of the picker's raycast — but
+   * `EditorPicker.pickAt` walks the hit list until something *resolves* to a feature, and an
+   * arrow resolves to nothing, so a click through a handle still finds the building behind
+   * it. Named so it is identifiable in the three inspector rather than an anonymous node.
+   */
+  const gizmoRoot = new Object3D();
+  gizmoRoot.name = 'grandfun-editor-gizmo';
+  root.add(gizmoRoot);
+
+  let handles: TransformGizmo | null = null;
+  /** In flight while the addon downloads; see {@link createTransformGizmo}. */
+  let handlesPending: Promise<TransformGizmo> | null = null;
+  /**
+   * Which feature the handles are currently posing.
+   *
+   * Latched rather than re-read from `selection.primary` on commit: a drag can outlive the
+   * selection that started it — a script, an eviction, an undo — and committing the pose to
+   * whatever happens to be selected *now* would move the wrong building.
+   */
+  let handleTarget: SourceFeatureId | null = null;
+
+  /**
    * The authored index in front, the city behind.
    *
    * Walking parents rather than matching the hit object directly, because a pick on an
@@ -517,9 +571,68 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
     // Pure, and cheap: a function from entries to records. Recomputed rather than cached
     // because a tile can evict and reload under a live selection, which changes the answer.
     features.setRecords(inspectSelection(selection.entries, inspectionDeps));
+    syncHandles();
     if (highlight.unsupported > 0) {
       report(`${String(highlight.unsupported)} selected feature(s) cannot be tinted (merged mesh)`);
     }
+  }
+
+  // -------------------------------------------------------------------------
+  // The handle gizmo
+  // -------------------------------------------------------------------------
+
+  /**
+   * Draw the handles on the primary selection, or take them away.
+   *
+   * Multi-select poses the primary only, which is the same thing the hold-G drag does. A
+   * gizmo that moved a whole set would need a shared pivot and a policy for what rotating
+   * about it does to the others, and that is a bigger decision than "the editor should have
+   * a scale handle" — which is the gap this closes.
+   */
+  function syncHandles(): void {
+    if (handles === null) {
+      return;
+    }
+    // `active` is re-read rather than assumed: the addon can land after builder mode has
+    // already been closed again, and the arrows must not appear over the game.
+    const primary = active ? selection.primary : null;
+    if (primary === null) {
+      handleTarget = null;
+      handles.detach();
+      return;
+    }
+    handleTarget = primary.featureId;
+    handles.attach(scene.getTransform(primary.featureId));
+  }
+
+  async function loadHandles(): Promise<TransformGizmo> {
+    const gizmo = await createTransformGizmo({
+      camera,
+      domElement: canvas,
+      overlay: gizmoRoot,
+      snap: { enabled: snapEnabled },
+      // Straight into the scene, no command — the same rule the hold-G drag follows, and for
+      // the same reason: one gesture is one undo entry.
+      onPreview: (transform) => {
+        if (handleTarget !== null) {
+          scene.setTransform(handleTarget, transform);
+        }
+      },
+      onCommit: (result) => {
+        const target = handleTarget;
+        if (target === null || !result.changed) {
+          return;
+        }
+        // The pose is already where `to` says; executing the command is what puts `from` on
+        // the undo stack. `MoveDelta.transform` is a whole `LocalTransform`, so a scale made
+        // here survives `/save` without any change to the delta schema.
+        stack.execute(createMoveCommand({ target, from: result.from, to: result.to }));
+        refreshInspector();
+      },
+    });
+    handles = gizmo;
+    syncHandles();
+    return gizmo;
   }
 
   // -------------------------------------------------------------------------
@@ -776,7 +889,10 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
   }
 
   function onPointerDown(event: PointerEvent): void {
-    if (!active || event.button !== 0) {
+    // A press that landed on a handle belongs to `TransformControls`. Letting it through
+    // would start a second, competing drag on the same object. `hovering` rather than
+    // `dragging` because this side is asked first — see {@link TransformGizmo.hovering}.
+    if (!active || event.button !== 0 || handles?.hovering === true) {
       return;
     }
     const pointer = pointerOf(event);
@@ -819,6 +935,12 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
     }
     const start = pointerDownAt;
     pointerDownAt = null;
+
+    // Releasing a handle is not a click. Without this, every gizmo drag would end by
+    // re-picking whatever is under the pointer and throwing the selection away.
+    if (handles?.dragging === true) {
+      return;
+    }
 
     if (drag !== null && dragTarget !== null) {
       const result = drag.commit();
@@ -891,8 +1013,18 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
       case SNAP_TOGGLE_CODE:
         snapEnabled = !snapEnabled;
         drag?.setSnapEnabled(snapEnabled);
+        handles?.setSnapEnabled(snapEnabled);
         report(`Grid snap ${snapEnabled ? 'on' : 'off'}`);
         return;
+      case GIZMO_MODE_CODE: {
+        if (handles === null) {
+          return;
+        }
+        const mode = nextTransformMode(handles.mode);
+        handles.setMode(mode);
+        report(`Handles: ${TRANSFORM_MODE_LABELS[mode]}`);
+        return;
+      }
       case 'Delete':
       case 'Backspace': {
         event.preventDefault();
@@ -1013,6 +1145,15 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
         if (!catalogueLoaded) {
           void loadCatalogue();
         }
+        // Deferred to the first activation rather than construction: `createTransformGizmo`
+        // downloads three's `TransformControls` addon, and the overlay itself is already
+        // behind a lazy import. `??=` so opening and closing builder mode repeatedly during
+        // that download builds one gizmo.
+        handlesPending ??= loadHandles();
+        void handlesPending.catch((error: unknown) => {
+          handlesPending = null;
+          report(error instanceof Error ? error.message : String(error), 'error');
+        });
         return;
       }
       // Leaving builder mode drops the modifiers, because their key-up lands wherever the
@@ -1021,6 +1162,10 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
       rotateHeld = false;
       drag = null;
       dragTarget = null;
+      // Detached, not merely hidden: the arrows are scene geometry, and a player who typed
+      // `/build` once should not be driving around a set of them.
+      handleTarget = null;
+      handles?.detach();
     },
 
     update(deltaSeconds: number): void {
@@ -1058,6 +1203,8 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
       doc.removeEventListener('keyup', onKeyUp);
 
       scripts.dispose();
+      handles?.dispose();
+      root.remove(gizmoRoot);
       highlight.clear();
       palette.dispose();
       inspector.dispose();

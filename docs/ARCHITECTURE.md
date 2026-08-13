@@ -388,9 +388,19 @@ vehicle, and the F3 overlay with the scripted benchmark behind it. See
 - No baking of authored objects back into a tile. A delta is replayed over the base at load
   time, every time; it is never folded into the glTF.
 
-Built since, and therefore no longer deferred: picking, selection, the transform gizmo, the
+Built since, and therefore no longer deferred: picking, selection, both transform gizmos, the
 undo/redo command stack, the model palette and importer, the per-slot material inspector,
 prompt-authored object scripts and the delta publisher. See §4a.
+
+"Both" is deliberate. `gizmo.ts` is arithmetic — ray/plane intersection, the ENU grid and yaw
+quantisers, the drag session that turns a start pose plus a ray into a `move` command. It
+owns no handle and touches no scene, and it backs the modal `G`/`R` holds and the ground hit
+a palette drop needs before any handle exists. `transform-controls.ts` wraps three's
+`TransformControls` addon: the visible, draggable handles, and the only path to **scale**. It
+is imported lazily inside `createTransformGizmo`, so the addon downloads on the first
+`/build` and never on a cold load. Neither one is a custom renderer and neither duplicates
+the other; both commit through `createMoveCommand`, so the stack and the publisher see one
+kind of edit.
 
 **Tooling**
 

@@ -150,6 +150,16 @@ export interface TransformGizmo {
   readonly snapEnabled: boolean;
   readonly translateStepM: number;
   readonly dragging: boolean;
+  /**
+   * True while the pointer is over a handle, before any button has gone down.
+   *
+   * `dragging` cannot answer this at pointer-*down* time. Listener order decides it: the
+   * overlay registers its canvas handlers when it is built and `TransformControls` registers
+   * its own only once the addon has downloaded, so on the way down the overlay is asked
+   * first and the drag has not started yet. The hover state is already correct by then,
+   * which is what lets the overlay tell "clicked a handle" from "clicked the world".
+   */
+  readonly hovering: boolean;
   /** Show the handles at this pose. Called on every selection change. */
   attach(transform: LocalTransform): void;
   detach(): void;
@@ -244,6 +254,10 @@ export async function createTransformGizmo(
 
     get dragging(): boolean {
       return dragging;
+    },
+
+    get hovering(): boolean {
+      return controls.axis !== null;
     },
 
     attach(transform: LocalTransform): void {

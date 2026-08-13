@@ -20,6 +20,19 @@
  * by a key that is held down right now, and smoothing it only makes the camera feel like it
  * is sliding on ice past the spot you were trying to stop at. Rotation is likewise raw, for
  * the same reason mouse look is raw everywhere else.
+ *
+ * ## Why look is on the right button, and not on click
+ *
+ * This camera exists to serve the editor, and the editor needs a cursor. Pointer lock hides
+ * the cursor and freezes `clientX`/`clientY` at the position they had when the lock was
+ * taken — `movementX`/`movementY` keep arriving, but the absolute coordinates do not move.
+ * Every editor gesture is absolute: `EditorPicker.pickAt` casts a ray through the pointer,
+ * a box select needs two corners, and a gizmo handle has to be grabbed where it is drawn.
+ * Under a lock taken on left-click, all three of those read the same stale pixel forever.
+ *
+ * So look is held on the **right** button, which is what every editor viewport does and for
+ * this exact reason: it leaves the left button entirely to the tool. WASD still flies with
+ * no button held, because flying is how you get to the thing you are about to click on.
  */
 
 import { Vector3, type PerspectiveCamera } from 'three';
@@ -52,6 +65,9 @@ const SPEED_EXPONENT_PER_UNIT = 0.0026;
 const BOOST_MULTIPLIER = 4;
 
 const MOUSE_SENSITIVITY = 0.0024;
+
+/** `PointerEvent.button` for the secondary button. See the header for why look lives there. */
+const RIGHT_BUTTON = 2;
 
 /**
  * Just short of straight up and straight down. At exactly ±PI/2 the look-at basis is
@@ -96,7 +112,7 @@ export interface FlyCamera {
 
 export interface FlyCameraOptions {
   readonly camera: PerspectiveCamera;
-  /** Click target that requests pointer lock. Normally the canvas. */
+  /** Where the right-drag that requests pointer lock is listened for. Normally the canvas. */
   readonly domElement: HTMLElement;
   readonly speedMps?: number;
 }
@@ -112,6 +128,14 @@ export function createFlyCamera(options: FlyCameraOptions): FlyCamera {
   );
   let enabled = false;
   let locked = false;
+  /**
+   * True between right-button down and right-button up.
+   *
+   * Tracked separately from `locked` because `requestPointerLock` resolves asynchronously: a
+   * quick right-click can be released before the browser grants the lock, and without this
+   * the camera would end up locked with no button held and no way out but Escape.
+   */
+  let looking = false;
 
   // Reused every frame. A camera that allocates three vectors per frame is a camera that
   // shows up in the heap-growth budget, which the F3 overlay reports and CI cares about.
@@ -128,13 +152,48 @@ export function createFlyCamera(options: FlyCameraOptions): FlyCamera {
     pitch = Math.min(PITCH_LIMIT_RAD, Math.max(-PITCH_LIMIT_RAD, pitch));
   };
 
+  function exitLook(): void {
+    looking = false;
+    if (document.pointerLockElement === domElement) {
+      document.exitPointerLock();
+    }
+  }
+
   const onPointerLockChange = (): void => {
     locked = document.pointerLockElement === domElement;
+    // The lock arrived after the button came back up. Hand it straight back, or the view
+    // spins on a mouse the user thinks they have let go of.
+    if (locked && !looking) {
+      document.exitPointerLock();
+    }
   };
 
-  const onClick = (): void => {
-    if (enabled && !locked) {
+  const onPointerDown = (event: PointerEvent): void => {
+    if (!enabled || event.button !== RIGHT_BUTTON) {
+      return;
+    }
+    looking = true;
+    if (!locked) {
       void domElement.requestPointerLock();
+    }
+  };
+
+  const onPointerUp = (event: PointerEvent): void => {
+    if (event.button !== RIGHT_BUTTON) {
+      return;
+    }
+    exitLook();
+  };
+
+  /**
+   * Right-drag would otherwise open the browser's menu over the viewport on every look.
+   *
+   * Only while enabled: with the fly camera off this is the game's canvas, and swallowing a
+   * context menu the player asked for is not this module's business.
+   */
+  const onContextMenu = (event: Event): void => {
+    if (enabled) {
+      event.preventDefault();
     }
   };
 
@@ -150,11 +209,15 @@ export function createFlyCamera(options: FlyCameraOptions): FlyCamera {
     );
   };
 
-  domElement.addEventListener('click', onClick);
+  domElement.addEventListener('pointerdown', onPointerDown);
+  domElement.addEventListener('contextmenu', onContextMenu);
   // `passive: false` is required or the browser ignores `preventDefault` on wheel.
   domElement.addEventListener('wheel', onWheel, { passive: false });
   document.addEventListener('mousemove', onMouseMove);
   document.addEventListener('pointerlockchange', onPointerLockChange);
+  // On `document`, not the canvas: a right-drag that ends off the canvas — over the editor's
+  // own dock, say — still has to release the look, or the camera stays locked.
+  document.addEventListener('pointerup', onPointerUp);
 
   return {
     camera,
@@ -180,8 +243,8 @@ export function createFlyCamera(options: FlyCameraOptions): FlyCamera {
         return;
       }
       enabled = next;
-      if (!enabled && document.pointerLockElement === domElement) {
-        document.exitPointerLock();
+      if (!enabled) {
+        exitLook();
       }
     },
 
@@ -230,13 +293,13 @@ export function createFlyCamera(options: FlyCameraOptions): FlyCamera {
     },
 
     dispose(): void {
-      domElement.removeEventListener('click', onClick);
+      domElement.removeEventListener('pointerdown', onPointerDown);
+      domElement.removeEventListener('contextmenu', onContextMenu);
       domElement.removeEventListener('wheel', onWheel);
       document.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('pointerlockchange', onPointerLockChange);
-      if (document.pointerLockElement === domElement) {
-        document.exitPointerLock();
-      }
+      document.removeEventListener('pointerup', onPointerUp);
+      exitLook();
     },
   };
 }
