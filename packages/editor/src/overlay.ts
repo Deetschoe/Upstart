@@ -119,6 +119,13 @@ import { type RenderEditorScene, createRenderEditorScene } from './render-scene.
 import { createModelPalette, type ModelPalette } from './ui/palette.js';
 import { createMaterialInspector, type MaterialInspector } from './ui/inspector.js';
 import { createScriptPanel, type ScriptPanel } from './ui/script-panel.js';
+import {
+  createFeatureInspector,
+  inspectSelection,
+  type FeatureInspectionDeps,
+  type FeatureInspector,
+  type TileProvenanceSource,
+} from './ui/feature-inspector.js';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -227,6 +234,16 @@ export interface BuilderOverlayOptions {
    * Where generated scripts survive a reload. Defaults to `localStorage` when there is
    * one. Script source is local-only and never reaches a delta — see the package doc.
    */
+  /**
+   * Where the "who says so" panel gets its licence records.
+   *
+   * Separate from {@link BuilderOverlayOptions.resolver} because they are different
+   * questions asked of the same object: the resolver answers *which feature is this*, and
+   * this answers *what dataset did the tile it lives in come from, under what licence*.
+   * `TileLoader` happens to answer both, but the overlay should not have to know that, and
+   * a host with no city can supply one and not the other.
+   */
+  readonly provenance?: TileProvenanceSource | null;
   readonly storage?: ScriptStorage | null;
   /** Where a script's `say`, and the overlay's own notices, go. Defaults to the hint bar. */
   readonly say?: (line: string) => void;
@@ -497,6 +514,9 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
     scene.setSelection(selection.featureIds);
     refreshInspector();
     refreshScriptPanel();
+    // Pure, and cheap: a function from entries to records. Recomputed rather than cached
+    // because a tile can evict and reload under a live selection, which changes the answer.
+    features.setRecords(inspectSelection(selection.entries, inspectionDeps));
     if (highlight.unsupported > 0) {
       report(`${String(highlight.unsupported)} selected feature(s) cannot be tinted (merged mesh)`);
     }
@@ -609,7 +629,15 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
     },
   });
 
-  dock.append(palette.element, inspector.element, scriptPanel.element);
+  const inspectionDeps: FeatureInspectionDeps =
+    options.provenance == null ? {} : { provenance: options.provenance };
+
+  const features: FeatureInspector = createFeatureInspector({ mount: dock });
+
+  // Order is deliberate: what you are about to place, what you have selected, what it is
+  // made of, and what it can do. The read-only panel sits between the two editable ones
+  // because it is the one you consult mid-gesture.
+  dock.append(palette.element, features.element, inspector.element, scriptPanel.element);
 
   // -------------------------------------------------------------------------
   // Placing a model
@@ -1033,6 +1061,7 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
       highlight.clear();
       palette.dispose();
       inspector.dispose();
+      features.dispose();
       scriptPanel.dispose();
       scene.dispose();
       for (const prototype of prototypes.values()) {

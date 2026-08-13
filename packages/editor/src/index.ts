@@ -195,6 +195,35 @@ export {
   yawQuaternion,
 } from './gizmo.js';
 
+/**
+ * The *interactive* gizmo, as distinct from `./gizmo.js` above.
+ *
+ * The two are not rivals and neither is redundant. `./gizmo.js` is the arithmetic three
+ * does not do for us — ray/plane intersection for dropping a model where the camera is
+ * looking, snapping, yaw extraction. `./transform-controls.js` wraps three's
+ * `TransformControls` addon: the visible, draggable handles, and the only path to *scale*.
+ *
+ * `createTransformGizmo` is async solely so the addon's `import()` stays lazy, which is
+ * what lets it exist inside an 8 MB budget at all.
+ */
+export type {
+  TransformCommit,
+  TransformGizmo,
+  TransformGizmoOptions,
+  TransformMode,
+  TransformSnapOptions,
+} from './transform-controls.js';
+export {
+  MIN_SCALE,
+  TRANSFORM_MODES,
+  createTransformGizmo,
+  isTransformMode,
+  readObjectTransform,
+  withUsableScale,
+  writeObjectTransform,
+  yawStepRad,
+} from './transform-controls.js';
+
 // ---------------------------------------------------------------------------
 // The model drop folder, and importing from it
 // ---------------------------------------------------------------------------
@@ -469,3 +498,35 @@ export type {
   ScriptPanelView,
 } from './ui/script-panel.js';
 export { SCRIPT_PANEL_TONES, createScriptPanel, scriptPanelView } from './ui/script-panel.js';
+
+/**
+ * "What is this thing I just clicked on, and who says so."
+ *
+ * Read-only, and pure up to the DOM: {@link inspectSelection} is a function from selection
+ * entries to records, which is why a future assistant integration has a surface to read
+ * rather than strings assembled inside a callback.
+ */
+export type {
+  DatasetRecord,
+  FeatureFactSource,
+  FeatureFacts,
+  FeatureInsightSource,
+  FeatureInspectionDeps,
+  FeatureInspector,
+  FeatureInspectorOptions,
+  FeatureRecord,
+  HeightSource,
+  InspectorRow,
+  TileProvenanceSource,
+} from './ui/feature-inspector.js';
+export {
+  HEIGHT_SOURCES,
+  HEIGHT_SOURCE_LABELS,
+  UNKNOWN_VALUE,
+  createFeatureInspector,
+  formatFeatureRecord,
+  inspectFeature,
+  inspectSelection,
+  isHeightSource,
+  summariseSelection,
+} from './ui/feature-inspector.js';

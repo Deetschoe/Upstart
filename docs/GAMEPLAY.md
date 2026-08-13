@@ -299,6 +299,11 @@ so the shell passes the command down through `RuntimeOptions.commands` rather th
 runtime owning it. Built-in names win a collision — a player is entitled to assume
 `/gamemode` is `/gamemode`.
 
+**`/save` does not save everything the builder can change.** Placements, moves, duplicates
+and deletions persist. Opacity and texture reassignment undo perfectly inside a session and
+are **gone on reload**, because the five-op delta schema has no operation that can carry
+them; script prompts are local-only on purpose. See `docs/ARCHITECTURE.md` §4a.
+
 There are eight comfortable keys left on the keyboard and none of this spends one.
 
 An unknown command prints a readable error in red, naming what was typed and listing what

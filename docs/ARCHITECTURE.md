@@ -235,10 +235,45 @@ regenerated — a bake can always be rebuilt from source data, a hand-placed bui
 `content/models/` is gitignored for the same reason `assets/` is: binary, large, and
 nothing in it has an `AssetProvenance` record yet.
 
-**Generated object scripts are local-only and never serialised into a delta.** They live in
-editor state and `localStorage`. `POPULATION.md` locks executable code out of world
-content; the override that allows scripts at all is scoped to this machine, and the
-boundary is the delta. What may cross it is at most an inert prompt string.
+**Local object scripts.** The editor can attach a small prompt-generated script to an
+object: transform, visibility, a per-frame tick, interact and enter callbacks, and a chat
+line. `POPULATION.md` locks executable scripts out of world content; this is a narrow,
+deliberate override, and it holds only because scripts are **local-only**. A script is
+never serialised into an `EditDelta` and never written to `content/deltas/` — it lives in
+this browser's `localStorage`, not a file in the working tree, because a file is one
+`git add .` away from being shared and that would break the invariant the override rests
+on. That is what keeps the delta stream pure data and keeps the re-bake test meaningful:
+re-baking a tile from `generated_base + rules + deltas` reproduces it exactly, with no
+script needed to explain the result. The generation call is proxied by the dev server,
+which holds `ANTHROPIC_API_KEY`; the key never reaches the browser. The compiled-function
+mechanism shadows the globals a generated script reaches for by reflex — it is a footgun
+guard, not a security sandbox, and is dev-only for that reason.
+
+#### Not everything the editor can do can be saved
+
+`EditDelta` is a **closed union of five operations** — `add`, `move`, `delete`, `replace`,
+`setHeight`. So `/save` writes placements, moves, duplicates and deletions, and cannot
+write anything else. Concretely:
+
+| Edit                           | Undo/redo | Survives reload |
+| ------------------------------ | --------- | --------------- |
+| Place, move, duplicate, delete | yes       | **yes**         |
+| Opacity                        | yes       | **no**          |
+| Texture reassignment           | yes       | **no**          |
+| Script prompt                  | yes       | no — by design  |
+
+`createSetPropertyCommand` is therefore `persists: false` and its `toDeltas()` returns
+nothing. That is stated in the code rather than papered over by smuggling a material
+override into a `replace`, which would put data in a field the pipeline and the server
+both read and neither expects.
+
+Closing the first two rows is an **interface change, not an editor change**: a
+`setMaterial` op on the union, an arm in `isEditDelta`, `DELTA_SCHEMA_VERSION` 1 → 2, and
+a persisting command to emit it. `packages/shared` is review-gated precisely so that a
+version every other package decodes does not move because one package found it convenient.
+The editor side is already built and round-trip tested against it —
+`collectMaterialOverrides` / `restoreMaterialOverrides` in `editor-materials.ts` produce
+and replay exactly the payload such an op would carry.
 
 ### Who wires the editor up
 

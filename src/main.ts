@@ -109,6 +109,15 @@ function boot(container: HTMLElement): Disposable {
       // index in front of this, so placing and re-selecting a model still works without
       // a city; only picking baked geometry goes away.
       resolver: runtime.city,
+      // The same object answers both questions, but the overlay is not told that. `city`
+      // is null when no bake is being served, and then the panel honestly reports no
+      // licence rather than an empty one.
+      provenance:
+        runtime.city === null
+          ? null
+          : {
+              dataSourcesFor: (tileId) => runtime.city?.tile(tileId)?.manifest.dataSources ?? [],
+            },
       author: AUTHOR,
     });
     overlay = built;
