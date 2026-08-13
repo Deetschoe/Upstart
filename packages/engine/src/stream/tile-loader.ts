@@ -508,7 +508,19 @@ export function createTileLoader(options: TileLoaderOptions): TileLoader {
 
     featureAt(object: Object3D, batchId: number): SourceFeatureId | null {
       const tile = byObject.get(object);
-      return tile?.scene.features.get(batchId) ?? null;
+      if (tile === undefined) {
+        return null;
+      }
+      // The index is only meaningful against the mesh the map was keyed by. Props are
+      // `InstancedMesh`es that number from zero exactly as the `BatchedMesh` does, and both
+      // reach here as a bare integer, so without this identity check a click on the seventh
+      // tree resolves to the seventh building — and an edit delta would then target it.
+      // Identity, not `instanceof`: pnpm resolves `three` per package, so a class compared
+      // across the engine/editor boundary is not the same class.
+      if (object !== tile.scene.batched) {
+        return null;
+      }
+      return tile.scene.features.get(batchId) ?? null;
     },
 
     tileOf(object: Object3D): ResidentTile | null {

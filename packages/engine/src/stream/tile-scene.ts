@@ -96,6 +96,16 @@ export interface TileScene {
   readonly objects: readonly Object3D[];
   /** `BatchedMesh` instance id → stable upstream id. The editor's picking contract. */
   readonly features: ReadonlyMap<number, SourceFeatureId>;
+  /**
+   * The one mesh {@link TileScene.features} is keyed by, or `null` for a tile with no
+   * buildings.
+   *
+   * Held so a lookup can check *which* object was hit before trusting the index. A tile's
+   * `BatchedMesh` numbers its instances from zero and so does every `InstancedMesh` of
+   * props beside it, and both arrive at `featureAt` as a bare integer — so without this,
+   * clicking the seventh tree returns the seventh building.
+   */
+  readonly batched: Object3D | null;
   readonly cost: TileSceneCost;
   /**
    * Instance sets this build of the runtime has no model for.
@@ -221,6 +231,7 @@ export function buildTileScene(options: BuildTileSceneOptions): TileScene {
     originLocal,
     objects: meshes.objects,
     features: meshes.features,
+    batched: meshes.batched,
     cost: {
       triangles: meshes.triangles,
       drawCalls: meshes.drawCalls,

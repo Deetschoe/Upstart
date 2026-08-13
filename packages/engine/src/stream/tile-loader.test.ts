@@ -13,7 +13,7 @@ import {
   type TileSetEntry,
   type TileSetManifest,
 } from '@grandfun/shared';
-import { BatchedMesh, Scene } from 'three';
+import { BatchedMesh, InstancedMesh, Scene } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createMaterialRegistry } from '../render/materials.js';
 import { SceneBudget } from '../render/scene-budget.js';
@@ -599,6 +599,28 @@ describe('createTileLoader', () => {
     expect(test.loader.featureAt(batched, 99)).toBeNull();
     expect(test.loader.featureAt(new Scene(), 0)).toBeNull();
     expect(test.loader.tileOf(batched)?.tileId).toBe(tile?.tileId);
+  });
+
+  it('refuses to read a prop instance id as a building instance id', async () => {
+    const test = harness();
+    test.loader.update(centreOf({ x: 1, z: 1 }));
+    await drain(test.loader);
+
+    const objects = test.loader.tile(tileIdFromCoord({ x: 1, z: 1 }))?.scene.objects ?? [];
+    const trees = objects.find((object) => object instanceof InstancedMesh);
+    const ground = objects.find((object) => object.type === 'Mesh');
+    expect(trees).toBeDefined();
+    expect(ground).toBeDefined();
+    if (trees === undefined || ground === undefined) {
+      return;
+    }
+
+    // Both meshes number their instances from zero, and both reach `featureAt` as a bare
+    // integer. Answering from the shared map would select the first *building* for a click
+    // on the first tree, and the edit that followed would move the wrong thing.
+    expect(test.loader.featureAt(trees, 0)).toBeNull();
+    expect(test.loader.featureAt(trees, 1)).toBeNull();
+    expect(test.loader.featureAt(ground, 0)).toBeNull();
   });
 
   it('stops resolving hits against a tile it has evicted', async () => {
