@@ -41,13 +41,22 @@ describe('dizzySway', () => {
     expect(peak).toBeGreaterThan(DIZZY_MAX_ROLL_RAD * 0.5);
   });
 
-  it('grows in proportion to drunkenness', () => {
-    // Linear, because roll is now the only term and a tipped horizon is feedback rather than
-    // a handicap. One drink is 0.34 and has to be visible, not a rounding error.
+  it('gives a single drink most of the effect, and still grows past it', () => {
+    // The drunk state does not exist below 0.30, so a linear ramp would hand its commonest
+    // value — one drink, 0.34 — a third of the sway and spend the rest of the scale on levels
+    // that never happen. Half is the floor for "you can see it from the first sip".
     const oneDrink = Math.abs(dizzySway(4, 0.34).rollRad);
     const full = Math.abs(dizzySway(4, 1).rollRad);
-    expect(oneDrink).toBeCloseTo(full * 0.34, 6);
+    expect(oneDrink).toBeGreaterThan(full * 0.5);
+    expect(oneDrink).toBeLessThan(full);
     expect(Math.abs(dizzySway(4, 0.7).rollRad)).toBeGreaterThan(oneDrink);
+  });
+
+  it('is large enough at one drink to be visible on screen', () => {
+    // The regression this exists for: the roll was cut to 4° at full while the ramp was still
+    // linear, which put one drink at 1.4° — an effect the player has to be told is running.
+    const peak = sweep(0.34, 60).reduce((most, sway) => Math.max(most, Math.abs(sway.rollRad)), 0);
+    expect(peak).toBeGreaterThan(0.06); // ~3.4°
   });
 
   it('clamps rather than trusting a caller who over-drinks', () => {
@@ -66,7 +75,10 @@ describe('dizzySway', () => {
     );
     expect(peaks.roll).toBeGreaterThan(0.9);
     expect(peaks.fov).toBeGreaterThan(0.9);
-    expect(DIZZY_MAX_ROLL_RAD).toBeLessThan(0.09);
+    // Large enough to read, short of the ~9° where the horizon starts leaving the screen
+    // edges often enough to be unpleasant across a three-minute bender.
+    expect(DIZZY_MAX_ROLL_RAD).toBeGreaterThan(0.1);
+    expect(DIZZY_MAX_ROLL_RAD).toBeLessThan(0.16);
   });
 
   it('moves smoothly enough that no single frame is a jerk', () => {

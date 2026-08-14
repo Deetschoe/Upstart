@@ -13,22 +13,23 @@ survival/creative game modes and builder mode all exist.
 
 ## Input map
 
-| Input     | Action                                                            |
-| --------- | ----------------------------------------------------------------- |
-| `W A S D` | Move. Camera-relative; the character turns to face travel         |
-| `Shift`   | Sprint on the ground. **Descend** while flying. Held, not toggled |
-| `C`       | **Descend**, held — while flying only. Alias for `Shift`          |
-| `Space`   | Jump — or **enter / exit** a car when one is in reach             |
-| `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo        |
-| `E`       | **Consume** the selected inventory item                           |
-| `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it        |
-| `M`       | **Map.** Top-down, north-up, with you on it — see below           |
-| `F`       | Enter / exit the nearest vehicle. Alias for `Space`               |
-| `1`–`5`   | Select inventory slot                                             |
-| `F3`      | Debug overlay. **Off on load.** Also a switch in the settings     |
-| `F4`      | Settings panel, top-right. Also the gear button — see below       |
-| `/help`   | **Every command, listed.** The only discovery surface there is    |
-| `/build`  | Toggle builder mode. A chat command, never a key — see below      |
+| Input     | Action                                                           |
+| --------- | ---------------------------------------------------------------- |
+| `W A S D` | Move. Camera-relative; the character turns to face travel        |
+| `Shift`   | Sprint on the ground. **Descend** while flying. Held, or latched |
+| `C`       | **Descend**, held — while flying only. Alias for `Shift`         |
+| `Space`   | Jump — or **enter / exit** a car when one is in reach            |
+| `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo       |
+| `E`       | **Consume** the selected inventory item                          |
+| `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it       |
+| `/`       | Chat, with the slash already typed. Straight to a command        |
+| `M`       | **Map.** Top-down, north-up, with you on it — see below          |
+| `F`       | Enter / exit the nearest vehicle. Alias for `Space`              |
+| `1`–`5`   | Select inventory slot                                            |
+| `F3`      | Debug overlay. **Off on load.** Also a switch in the settings    |
+| `F4`      | Settings panel, top-right. Also the gear button — see below      |
+| `/help`   | **Every command, listed.** The only discovery surface there is   |
+| `/build`  | Toggle builder mode. A chat command, never a key — see below     |
 
 In **creative** only, some bindings gain a second meaning — see _Game modes_ below:
 
@@ -389,7 +390,15 @@ is for in the Mission is the block you are standing on and which way the street 
 ## Chat
 
 `T` opens a text field at the bottom-left; `Enter` sends and closes it, `Escape` closes it
-without sending. It is DOM, and it mounts **inside the HUD's column** rather than beside it:
+without sending. **`/` opens it too, with the slash already in the field** — Minecraft's
+binding, and for its reason: commands are most of what anybody types here, and reaching them
+should not cost two keys.
+
+The two are separate edges rather than one, because they do not mean the same thing. `T`
+toggles the field. `/` says "I am about to type a command", so it only ever opens — a player
+who presses it with the field already up wants a slash character, not the field shut under
+them. While chat holds the keys the `/` edge is never raised at all, so a slash inside a
+sentence is just a slash. It is DOM, and it mounts **inside the HUD's column** rather than beside it:
 both are anchored to the bottom-left corner, and two independently bottom-anchored overlays
 sit on top of each other. Sharing the flex column makes the log grow upward off the top of
 the health bar and makes the layout the browser's problem rather than a magic number.
@@ -624,7 +633,7 @@ the clock.
 overlay on purpose: `hud/hud.ts` is the game and is always on, `debug/overlay.ts` is F3
 diagnostics and is meant to be off, and this is the per-person knobs you want while testing.
 It persists nothing across a reload — a setting somebody else has to live with belongs in the
-world, not in a panel.
+world, not in a panel. **The accessibility section is the exception**, and is described below.
 
 **The F3 overlay is off on first load.** It used to start visible, from the phase where it was
 the only evidence the engine was running at all; it is a diagnostic now, and a wall of frame
@@ -635,6 +644,44 @@ reads and writes `DebugOverlay` and repaints on `onVisibleChange`, so the key ke
 and the two can never disagree. `F3` is only a control if you already know it exists, and on
 a laptop it is a chord behind a function-key row; the panel is where it is discoverable and
 the key is where it is fast.
+
+### Accessibility
+
+Three settings, in their own section of the panel under a rule and a heading, because they are
+not more testing knobs: the rest of the panel changes what you are looking at, and these change
+whether the game can be played at all.
+
+| Setting              | Options              | What it does                                 |
+| -------------------- | -------------------- | -------------------------------------------- |
+| **Camera motion**    | Full / Reduced       | Reduced drops the drunk camera sway entirely |
+| **Sprint**           | Hold / Toggle        | Toggle latches `Shift` instead of holding it |
+| **Look sensitivity** | 0.25×–3×, default 1× | Multiplier on mouse look                     |
+
+**Camera motion is the one that matters most.** The drunk camera rolls the horizon, and for a
+player with a vestibular disorder that is not a mechanic, it is the end of the session. Reduced
+motion is not a difficulty setting: drunkenness still slows the character, still costs health
+and still loosens the car. Only the part that moves the viewport is dropped.
+
+**Sprint is `Shift` held for minutes at a time** in a city 6.8 km across, which is the same
+problem operating systems ship sticky keys for. Hold stays the default — it is what the genre
+does, and a toggle surprises a hand that has learnt the other one. The latch drops on a blur,
+on chat taking the keys, and on the setting itself changing: a rule change must never leave the
+player sprinting under a rule that no longer exists. The builder's fly camera reads the raw key
+instead, because descent is a sustained request and a latched one would sink the camera through
+the city until it was pressed again.
+
+**These three persist, in `localStorage`, and the rest of the panel does not.** That looks
+inconsistent and is not: a testing knob that persisted would be a default somebody else
+inherits, while a player who needs reduced motion needs it on the second visit as much as the
+first. Storage is treated as advisory throughout — private browsing throws on write, an
+extension can leave anything at all under the key, and a bad read falls back field by field so
+one corrupt value cannot cost the player the other two.
+
+**`reduceMotion` defaults from `prefers-reduced-motion`.** It is a choice the player already
+made once, for everything they run; asking them to make it again is both rude and unreliable.
+
+The panel's controls carry `aria-pressed` and labels as well as their colours, because the
+colour _is_ the state indicator and a screen reader cannot see it.
 
 ### San Francisco
 

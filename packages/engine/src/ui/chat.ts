@@ -288,7 +288,8 @@ export function createChat(options: ChatOptions): Chat {
     }
   };
 
-  const openField = (): void => {
+  /** @param initial What the field starts with — `'/'` when `/` was the key that opened it. */
+  const openField = (initial = ''): void => {
     if (open) {
       return;
     }
@@ -302,9 +303,12 @@ export function createChat(options: ChatOptions): Chat {
     if (heldLock) {
       document.exitPointerLock();
     }
-    field.value = '';
+    field.value = initial;
     field.style.display = 'block';
     field.focus();
+    // After `focus`, which some browsers use to select the whole value — a `/` that arrives
+    // selected is a `/` the next keystroke replaces.
+    field.setSelectionRange(initial.length, initial.length);
     showLog();
   };
 
@@ -383,6 +387,13 @@ export function createChat(options: ChatOptions): Chat {
     },
 
     update(intent: MoveIntent): void {
+      if (intent.edges.chatCommand) {
+        // Opens with the slash typed, and does nothing at all if the field is already up —
+        // `openField` returns early, and the keyboard never raises this edge while captured,
+        // so a `/` inside a sentence stays a character. See `InputEdges.chatCommand`.
+        openField('/');
+        return;
+      }
       if (!intent.edges.chat) {
         return;
       }

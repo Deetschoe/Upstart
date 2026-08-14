@@ -18,6 +18,7 @@ const SHOULDER_HEIGHT_M = 1.55;
 const MIN_PITCH_RAD = -0.6;
 const MAX_PITCH_RAD = 1.15;
 
+/** Radians of look per pixel of mouse movement, before the player's own multiplier. */
 const MOUSE_SENSITIVITY = 0.0024;
 
 /** Seconds for the arm to close ~63% of the gap. Small enough to feel attached. */
@@ -56,6 +57,13 @@ export interface FollowCamera {
    * the stick off the player, which the drunk gait and the speed scale already do enough of.
    */
   setSway(sway: DizzySway): void;
+  /**
+   * Scales mouse look. `1` is the tuned default; see `ui/accessibility.ts` for why it moves.
+   *
+   * A multiplier on the constant rather than a replacement for it, so the number the camera
+   * was tuned with stays in this file and the setting stays a preference about it.
+   */
+  setLookSensitivity(scale: number): void;
   update(deltaS: number, target: Vector3): void;
   dispose(): void;
 }
@@ -76,6 +84,7 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
   let locked = false;
   let enabled = true;
   let sway: DizzySway = NO_SWAY;
+  let lookScale = 1;
   /**
    * The lens as the caller configured it, so the FOV wobble is an offset from *their* number
    * rather than from a constant this file invented. Read once: nothing else writes `fov`.
@@ -91,8 +100,8 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
     if (!enabled || !locked) {
       return;
     }
-    yaw -= event.movementX * MOUSE_SENSITIVITY;
-    pitch += event.movementY * MOUSE_SENSITIVITY;
+    yaw -= event.movementX * MOUSE_SENSITIVITY * lookScale;
+    pitch += event.movementY * MOUSE_SENSITIVITY * lookScale;
     pitch = Math.min(MAX_PITCH_RAD, Math.max(MIN_PITCH_RAD, pitch));
   };
 
@@ -132,6 +141,12 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
 
     setSway(next: DizzySway): void {
       sway = next;
+    },
+
+    setLookSensitivity(scale: number): void {
+      // Guarded rather than trusted: a zero or a NaN from a corrupt stored setting is a camera
+      // that will not turn at all, which is indistinguishable from a dead mouse.
+      lookScale = Number.isFinite(scale) && scale > 0 ? scale : 1;
     },
 
     setEnabled(next: boolean): void {

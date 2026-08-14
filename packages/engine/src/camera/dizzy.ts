@@ -43,28 +43,31 @@ export const NO_SWAY: DizzySway = Object.freeze({
 });
 
 /**
- * Peak roll at full drunkenness, radians. 0.07 is about 4°.
+ * Peak roll at full drunkenness, radians. 0.13 is about 7.5°.
  *
- * Was 6°, alongside a yaw and a pitch drift, and the three together were too much to play
- * through — which is how a mechanic ends up being avoided rather than used. Roll on its own
- * can be read for minutes at a time, so it carries the whole effect at a smaller number than
- * it had when it was sharing the screen with two others.
+ * This number has now been wrong in both directions, which is worth recording. At 6°, next to
+ * a yaw and a pitch drift, the three together were too much to play through. Cutting the
+ * drift and taking roll to 4° at the same time overshot: the effect became something you had
+ * to be told was running. Roll on its own does not cost the player anything — a tipped horizon
+ * still frames exactly what a level one would — so it can be large, and it has to be, because
+ * it is now the entire effect rather than one term of three.
  */
-export const DIZZY_MAX_ROLL_RAD = 0.07;
+export const DIZZY_MAX_ROLL_RAD = 0.13;
 
 /** Peak field-of-view swing, degrees, either side of the camera's own. */
-export const DIZZY_MAX_FOV_DEG = 2;
+export const DIZZY_MAX_FOV_DEG = 3;
 
 /**
  * How the sway grows with drunkenness.
  *
- * Linear, now that roll is the only term. It was squared when the sway also drifted the aim,
- * to keep a single drink from being an immediate nuisance — but a tipped horizon is not a
- * nuisance, it is the feedback, and squaring it made the first drink invisible. At 0.34 this
- * is 1.4° of roll: clearly there, not in the way.
+ * The square root, which looks like an odd choice until you notice the range this is ever
+ * called on. The drunk state does not exist below 0.30 and one drink is 0.34, so a linear ramp
+ * spends the bottom third of its scale on levels that never occur and hands the state's most
+ * common value — a single drink — a third of the effect. Under a square root that same drink
+ * is 58%: unmistakably there from the first sip, still with somewhere to go for the third.
  */
 function intensity(drunkenness: number): number {
-  return clamp(drunkenness, 0, 1);
+  return Math.sqrt(clamp(drunkenness, 0, 1));
 }
 
 /**

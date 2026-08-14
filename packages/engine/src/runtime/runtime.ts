@@ -68,6 +68,7 @@ import { createTileLoader, type TileLoader } from '../stream/tile-loader.js';
 import { createHttpTileSource } from '../stream/tile-source.js';
 import { createChat, type Chat, type ChatCommand, type ChatReply } from '../ui/chat.js';
 import { createMapPanel, type MapPanel, type MapSource } from '../ui/map.js';
+import { createAccessibilityState, type AccessibilityState } from '../ui/accessibility.js';
 import { createSettingsPanel, type SettingsPanel } from '../ui/settings.js';
 import { resolveCarCollision } from '../vehicle/collision.js';
 import { resolveWalkerCollision, type Blocker } from '../world/blockers.js';
@@ -558,7 +559,28 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const flight: Flight = createFlight();
   const flightBoost: FlightBoost = createFlightBoost();
   const keyboard = createKeyboard();
+  /**
+   * Read from `localStorage` and from the OS's reduced-motion preference before anything is
+   * built, so the first frame already obeys them. A player who needs the sway off must never
+   * see it at all, not see it and then watch it stop.
+   */
+  const accessibility: AccessibilityState = createAccessibilityState();
   const follow: FollowCamera = createFollowCamera({ camera, domElement: renderer.domElement });
+
+  /**
+   * Pushes the two settings that are *held* by something else into the thing that holds them.
+   *
+   * `reduceMotion` is absent because it is read fresh each frame where the sway is decided —
+   * there is nothing to push. These two are state inside the camera and the keyboard, so they
+   * have to be written on boot and again whenever the panel moves.
+   */
+  function applyAccessibility(): void {
+    follow.setLookSensitivity(accessibility.lookSensitivity);
+    keyboard.setSprintToggle(accessibility.sprintMode === 'toggle');
+  }
+
+  applyAccessibility();
+  const unsubscribeAccessibility = accessibility.onChange(applyAccessibility);
   // Both cameras drive the same `PerspectiveCamera`, and exactly one of them is enabled at
   // a time. Sharing the object rather than swapping between two is what makes entering
   // builder mode a continuation of the view you already had instead of a cut.
@@ -1373,7 +1395,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // reach zero after the gait has been handed back, and a player who is visibly sober
     // watching a horizon that still is not reads that as the camera being broken rather than
     // as a hangover. Sober returns `NO_SWAY` by identity, so it costs nothing per frame.
-    follow.setSway(drunk ? dizzySway(elapsedS, drunkenness) : NO_SWAY);
+    const sway = drunk && !accessibility.reduceMotion;
+    follow.setSway(sway ? dizzySway(elapsedS, drunkenness) : NO_SWAY);
   }
 
   function enterCar(): void {
@@ -1482,7 +1505,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // After the overlay, because it switches it. F3 is only a control if you already know it is
   // there, and on a laptop it is a chord behind a function-key row — so the panel is where it
   // is discoverable and the key is where it is fast. Neither owns the state.
-  const settings: SettingsPanel = createSettingsPanel({ container, time: timeOfDay, overlay });
+  const settings: SettingsPanel = createSettingsPanel({
+    container,
+    time: timeOfDay,
+    overlay,
+    accessibility,
+  });
 
   const map: MapPanel = createMapPanel({ mount: container });
 
@@ -1813,7 +1841,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       fly.update(deltaS, {
         x: typed.x,
         z: typed.z,
-        y: (typed.jumpHeld ? 1 : 0) - (typed.sprint ? 1 : 0),
+        y: (typed.jumpHeld ? 1 : 0) - (typed.sprintHeld ? 1 : 0),
         boost: false,
       });
     } else {
@@ -2049,6 +2077,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // triangles still resident have to be freed. `leaveSfPreview` is the one place that
       // does both, and it is a no-op when the preview was never opened.
       leaveSfPreview();
+      unsubscribeAccessibility();
       chat.dispose();
       map.dispose();
       settings.dispose();

@@ -34,6 +34,11 @@
 
 import type { DebugOverlay } from '../debug/overlay.js';
 import {
+  MAX_LOOK_SENSITIVITY,
+  MIN_LOOK_SENSITIVITY,
+  type AccessibilityState,
+} from './accessibility.js';
+import {
   DEFAULT_CLOCK_MINUTES,
   clockMinutesToUtcMs,
   formatClockMinutes,
@@ -50,6 +55,11 @@ export interface SettingsPanelOptions {
    * section is then absent rather than dead.
    */
   readonly overlay?: Pick<DebugOverlay, 'visible' | 'setVisible' | 'onVisibleChange'>;
+  /**
+   * The accessibility settings, when the caller keeps a set. Omitted in a headless embed, and
+   * the section is then absent rather than dead — the same contract `overlay` has.
+   */
+  readonly accessibility?: AccessibilityState;
   /** `KeyboardEvent.code` that toggles the panel. Defaults to `'F4'`. */
   readonly toggleKey?: string;
   /** Injected so a test does not have to move the machine's clock. Defaults to `Date.now`. */
@@ -143,10 +153,41 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** Lights the selected half of a choice pair. Both pairs in the panel read the same way. */
+/**
+ * Lights the selected half of a choice pair. Every pair in the panel reads the same way.
+ *
+ * `aria-pressed` as well as the colours, because the colours are the entire state indicator
+ * and a screen reader cannot see them. Same reason the sliders below carry labels.
+ */
 function paintChoice(node: HTMLButtonElement, on: boolean): void {
   node.style.background = on ? 'rgba(232,237,247,0.9)' : 'rgba(232,237,247,0.08)';
   node.style.color = on ? '#0d1119' : DIM_COLOR;
+  node.setAttribute('aria-pressed', String(on));
+}
+
+/** A titled On/Off-style pair. The panel has four of them and they differ only in wording. */
+function buildChoicePair(
+  panel: HTMLElement,
+  title: string,
+  labels: readonly [string, string],
+): readonly [HTMLButtonElement, HTMLButtonElement] {
+  const heading = element('div', LABEL_STYLE);
+  heading.textContent = title;
+
+  const row = element('div', CHOICE_ROW_STYLE);
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', title);
+
+  const first = element('button', CHOICE_STYLE);
+  first.type = 'button';
+  first.textContent = labels[0];
+  const second = element('button', CHOICE_STYLE);
+  second.type = 'button';
+  second.textContent = labels[1];
+  row.append(first, second);
+
+  panel.append(heading, row);
+  return [first, second];
 }
 
 /** The two halves of the overlay's On/Off pair, kept so `render` can paint them. */
@@ -156,29 +197,68 @@ interface OverlayChoices {
 }
 
 function buildOverlayChoices(panel: HTMLElement): OverlayChoices {
-  const heading = element('div', LABEL_STYLE);
-  heading.textContent = 'Debug overlay';
-
-  const row = element('div', CHOICE_ROW_STYLE);
-  const on = element('button', CHOICE_STYLE);
-  on.type = 'button';
-  on.textContent = 'On';
-  const off = element('button', CHOICE_STYLE);
-  off.type = 'button';
-  off.textContent = 'Off';
-  row.append(on, off);
+  const [on, off] = buildChoicePair(panel, 'Debug overlay', ['On', 'Off']);
 
   // Named rather than hidden: the key is faster than the panel once you know it exists, and
   // the buttons are how you find out it exists.
   const hint = element('div', `${READOUT_STYLE};color:${DIM_COLOR}`);
   hint.textContent = 'F3 does the same';
+  panel.append(hint);
 
-  panel.append(heading, row, hint);
   return { on, off };
 }
 
+/** The accessibility controls, kept so `render` can paint them from the state. */
+interface AccessibilityControls {
+  readonly motionOn: HTMLButtonElement;
+  readonly motionOff: HTMLButtonElement;
+  readonly sprintHold: HTMLButtonElement;
+  readonly sprintToggle: HTMLButtonElement;
+  readonly sensitivity: HTMLInputElement;
+  readonly sensitivityReadout: HTMLElement;
+}
+
+/**
+ * The accessibility section.
+ *
+ * A divider above it and a title on it, because these are not more testing knobs: the rest of
+ * the panel changes what you are looking at, and this changes whether the game can be played
+ * at all. The wording is what the setting *does* rather than what it is named after — "Reduce
+ * motion / Full motion" beats a checkbox called "reduceMotion", which reads as a question
+ * about the implementation.
+ */
+function buildAccessibility(panel: HTMLElement): AccessibilityControls {
+  const rule = element('div', 'height:1px;background:rgba(232,237,247,0.16);margin:2px 0');
+  const title = element('div', `${LABEL_STYLE};color:rgba(232,237,247,0.85)`);
+  title.textContent = 'Accessibility';
+  panel.append(rule, title);
+
+  const [motionOn, motionOff] = buildChoicePair(panel, 'Camera motion', ['Full', 'Reduced']);
+  const motionHint = element('div', `${READOUT_STYLE};color:${DIM_COLOR}`);
+  motionHint.textContent = 'Reduced drops the drunk camera sway';
+  panel.append(motionHint);
+
+  const [sprintHold, sprintToggle] = buildChoicePair(panel, 'Sprint', ['Hold', 'Toggle']);
+
+  const sensitivityHeading = element('label', LABEL_STYLE);
+  sensitivityHeading.textContent = 'Look sensitivity';
+  sensitivityHeading.htmlFor = 'gf-look-sensitivity';
+  const sensitivity = element('input', 'width:100%;cursor:pointer;accent-color:#7bc96f');
+  sensitivity.id = 'gf-look-sensitivity';
+  sensitivity.type = 'range';
+  // In hundredths, because `input[type=range]` reports strings and a step of 0.05 accumulates
+  // the usual float dust into a readout that says "1.0500000000000003".
+  sensitivity.min = String(Math.round(MIN_LOOK_SENSITIVITY * 100));
+  sensitivity.max = String(Math.round(MAX_LOOK_SENSITIVITY * 100));
+  sensitivity.step = '5';
+  const sensitivityReadout = element('div', READOUT_STYLE);
+  panel.append(sensitivityHeading, sensitivity, sensitivityReadout);
+
+  return { motionOn, motionOff, sprintHold, sprintToggle, sensitivity, sensitivityReadout };
+}
+
 export function createSettingsPanel(options: SettingsPanelOptions): SettingsPanel {
-  const { container, time, overlay, toggleKey = 'F4', now = Date.now } = options;
+  const { container, time, overlay, accessibility, toggleKey = 'F4', now = Date.now } = options;
 
   if (getComputedStyle(container).position === 'static') {
     container.style.position = 'relative';
@@ -227,6 +307,7 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
   panel.append(readout);
 
   const overlayChoices = overlay === undefined ? null : buildOverlayChoices(panel);
+  const a11y = accessibility === undefined ? null : buildAccessibility(panel);
 
   container.append(root);
 
@@ -247,6 +328,16 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
     if (overlay !== undefined && overlayChoices !== null) {
       paintChoice(overlayChoices.on, overlay.visible);
       paintChoice(overlayChoices.off, !overlay.visible);
+    }
+
+    if (accessibility !== null && accessibility !== undefined && a11y !== null) {
+      paintChoice(a11y.motionOn, !accessibility.reduceMotion);
+      paintChoice(a11y.motionOff, accessibility.reduceMotion);
+      paintChoice(a11y.sprintHold, accessibility.sprintMode === 'hold');
+      paintChoice(a11y.sprintToggle, accessibility.sprintMode === 'toggle');
+      a11y.sensitivity.value = String(Math.round(accessibility.lookSensitivity * 100));
+      a11y.sensitivityReadout.textContent = `${accessibility.lookSensitivity.toFixed(2)}x`;
+      a11y.sensitivityReadout.style.color = DIM_COLOR;
     }
 
     slider.disabled = !custom;
@@ -311,11 +402,31 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
       overlay.setVisible(false);
     });
   }
+  if (accessibility !== undefined && a11y !== null) {
+    a11y.motionOn.addEventListener('click', () => {
+      accessibility.set({ reduceMotion: false });
+    });
+    a11y.motionOff.addEventListener('click', () => {
+      accessibility.set({ reduceMotion: true });
+    });
+    a11y.sprintHold.addEventListener('click', () => {
+      accessibility.set({ sprintMode: 'hold' });
+    });
+    a11y.sprintToggle.addEventListener('click', () => {
+      accessibility.set({ sprintMode: 'toggle' });
+    });
+    a11y.sensitivity.addEventListener('input', () => {
+      accessibility.set({ lookSensitivity: Number(a11y.sensitivity.value) / 100 });
+    });
+  }
   window.addEventListener('keydown', onKeyDown);
   const unsubscribe = time.onChange(render);
   // Subscribed so F3 pressed with the panel open moves the buttons; the panel keeps no copy
   // of the overlay's state to go stale.
   const unsubscribeOverlay = overlay?.onVisibleChange(render);
+  // Same contract as the overlay's: the panel keeps no copy of the values, so a setting
+  // changed from anywhere else still moves these controls.
+  const unsubscribeAccessibility = accessibility?.onChange(render);
 
   setOpen(false);
   render();
@@ -330,6 +441,7 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
     dispose(): void {
       unsubscribe();
       unsubscribeOverlay?.();
+      unsubscribeAccessibility?.();
       window.removeEventListener('keydown', onKeyDown);
       root.remove();
     },

@@ -1,0 +1,160 @@
+/**
+ * The keyboard's two stateful rules: the sprint latch, and the `/` that opens chat.
+ *
+ * Everything else here is a `Set` lookup, and a test of it would be a test of `Set`. These two
+ * hold state across frames, which is where input bugs actually live — a latch that survives an
+ * alt-tab is the "character walks off on its own" bug wearing a different hat.
+ */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createKeyboard, type Keyboard } from './keyboard.js';
+
+/** Records what was registered, so a test fires the handler the keyboard actually installed. */
+function recorder(): {
+  handlers: Map<string, (event: unknown) => void>;
+  target: HTMLElement;
+} {
+  const handlers = new Map<string, (event: unknown) => void>();
+  return {
+    handlers,
+    target: {
+      addEventListener: (type: string, handler: (event: unknown) => void): void => {
+        handlers.set(type, handler);
+      },
+      removeEventListener: (type: string): void => {
+        handlers.delete(type);
+      },
+      dispatchEvent: (): boolean => true,
+    } as unknown as HTMLElement,
+  };
+}
+
+describe('createKeyboard', () => {
+  let keys: ReturnType<typeof recorder>;
+  let win: ReturnType<typeof recorder>;
+  let keyboard: Keyboard;
+  let preventDefault: ReturnType<typeof vi.fn>;
+
+  function down(code: string, repeat = false): void {
+    preventDefault = vi.fn();
+    keys.handlers.get('keydown')?.({ code, repeat, preventDefault });
+  }
+
+  function up(code: string): void {
+    keys.handlers.get('keyup')?.({ code });
+  }
+
+  beforeEach(() => {
+    keys = recorder();
+    win = recorder();
+    // vitest runs `environment: 'node'`. The keyboard listens for `blur` on `window` whatever
+    // target it was given, so that one has to exist even when the target is not it.
+    vi.stubGlobal('window', win.target);
+    keyboard = createKeyboard(keys.target);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  describe('sprint', () => {
+    it('follows the key while held, by default', () => {
+      down('ShiftLeft');
+      expect(keyboard.sample().sprint).toBe(true);
+      expect(keyboard.sample().sprint).toBe(true);
+
+      up('ShiftLeft');
+      expect(keyboard.sample().sprint).toBe(false);
+    });
+
+    it('latches on a press and stays on after the release, when toggled', () => {
+      keyboard.setSprintToggle(true);
+      down('ShiftLeft');
+      up('ShiftLeft');
+
+      expect(keyboard.sample().sprint).toBe(true);
+      // The point of the setting: the hand comes off the key and the character keeps running.
+      expect(keyboard.sample().sprint).toBe(true);
+
+      down('ShiftLeft');
+      expect(keyboard.sample().sprint).toBe(false);
+    });
+
+    it('reports the raw key either way, for the builder camera', () => {
+      keyboard.setSprintToggle(true);
+      down('ShiftLeft');
+      up('ShiftLeft');
+
+      const intent = keyboard.sample();
+      // Latched sprint must not become a latched *descent*: the fly camera reads `sprintHeld`
+      // precisely so it keeps sinking only while the key is down.
+      expect(intent.sprint).toBe(true);
+      expect(intent.sprintHeld).toBe(false);
+    });
+
+    it('drops the latch on a blur, a capture and a mode change', () => {
+      keyboard.setSprintToggle(true);
+
+      down('ShiftLeft');
+      keyboard.sample();
+      win.handlers.get('blur')?.({});
+      expect(keyboard.sample().sprint).toBe(false);
+
+      down('ShiftLeft');
+      keyboard.sample();
+      keyboard.setCaptured(true);
+      keyboard.setCaptured(false);
+      expect(keyboard.sample().sprint).toBe(false);
+
+      down('ShiftLeft');
+      keyboard.sample();
+      keyboard.setSprintToggle(true);
+      expect(keyboard.sample().sprint).toBe(false);
+    });
+
+    it('does not flip twice on one held key', () => {
+      keyboard.setSprintToggle(true);
+      down('ShiftLeft');
+      // Key repeat is not a press. Without the `event.repeat` guard, holding Shift would
+      // strobe the latch at the OS repeat rate.
+      down('ShiftLeft', true);
+      down('ShiftLeft', true);
+
+      expect(keyboard.sample().sprint).toBe(true);
+    });
+  });
+
+  describe('the chat keys', () => {
+    it('raises a separate edge for `/`, and swallows the browser default', () => {
+      down('Slash');
+      const intent = keyboard.sample();
+
+      expect(intent.edges.chatCommand).toBe(true);
+      expect(intent.edges.chat).toBe(false);
+      // Firefox opens quick-find on `/`, which eats every keystroke after it.
+      expect(preventDefault).toHaveBeenCalled();
+    });
+
+    it('fires for one frame only', () => {
+      down('Slash');
+      keyboard.sample();
+
+      expect(keyboard.sample().edges.chatCommand).toBe(false);
+    });
+
+    it('is silent while chat has the keys, so a typed slash stays a character', () => {
+      keyboard.setCaptured(true);
+      down('Slash');
+
+      expect(keyboard.sample().edges.chatCommand).toBe(false);
+    });
+
+    it('still lets `T` through while captured, which is how the field is closed', () => {
+      keyboard.setCaptured(true);
+      down('KeyT');
+
+      expect(keyboard.sample().edges.chat).toBe(true);
+    });
+  });
+});

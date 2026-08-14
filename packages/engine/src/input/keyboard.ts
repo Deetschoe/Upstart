@@ -12,6 +12,16 @@ export interface InputEdges {
   readonly punch: boolean;
   readonly consume: boolean;
   readonly chat: boolean;
+  /**
+   * `/`: open the chat line with the slash already typed.
+   *
+   * Separate from {@link InputEdges.chat} rather than folded into it, because the two do not
+   * mean the same thing. `T` toggles the field; `/` says "I am about to type a command", and
+   * a player who presses it with the field already open wants a slash character, not the
+   * field closed under them. Minecraft's binding, and for the same reason: the commands are
+   * most of what anybody types, and reaching them should not cost two keys.
+   */
+  readonly chatCommand: boolean;
   /** Enter or leave the nearest vehicle. */
   readonly vehicle: boolean;
   /**
@@ -39,6 +49,15 @@ export interface MoveIntent {
   /** Forward, camera-relative. `+1` is away from the camera. */
   readonly z: number;
   readonly sprint: boolean;
+  /**
+   * `Shift` physically down, whatever {@link Keyboard.setSprintToggle} is set to.
+   *
+   * The builder's fly camera descends on Shift, and descent is a sustained request rather than
+   * a mode — a latch there would leave the camera sinking through the city until it was
+   * pressed again. So the accessibility toggle applies to the character's sprint, which is the
+   * thing it was asked for, and the fly camera reads the raw key.
+   */
+  readonly sprintHeld: boolean;
   /**
    * `Q` still down, as opposed to `edges.punch`, which is the press.
    *
@@ -76,6 +95,7 @@ export const STILL_INTENT: MoveIntent = Object.freeze({
   x: 0,
   z: 0,
   sprint: false,
+  sprintHeld: false,
   punchHeld: false,
   jumpHeld: false,
   descendHeld: false,
@@ -84,6 +104,7 @@ export const STILL_INTENT: MoveIntent = Object.freeze({
     punch: false,
     consume: false,
     chat: false,
+    chatCommand: false,
     vehicle: false,
     vehicleAlias: false,
     forward: false,
@@ -104,6 +125,11 @@ const CODE_RIGHT = 'KeyD';
 const CODE_PUNCH = 'KeyQ';
 const CODE_CONSUME = 'KeyE';
 const CODE_CHAT = 'KeyT';
+/**
+ * The other way into chat. `Slash` is the physical key, so this is `/` on a US layout and
+ * whatever sits in that position elsewhere — the same trade `code` makes everywhere here.
+ */
+const CODE_CHAT_COMMAND = 'Slash';
 const CODE_MAP = 'KeyM';
 /**
  * Enter/exit vehicle. `Space` is the binding; `F` stays as an alias for anyone with the
@@ -132,6 +158,16 @@ export interface Keyboard {
    */
   setCaptured(captured: boolean): void;
   readonly captured: boolean;
+  /**
+   * Switches `Shift` from held to latched, for players who cannot hold a modifier down for
+   * the minutes at a time a city 6.8 km across asks for.
+   *
+   * A boolean rather than the `SprintMode` union `ui/accessibility.ts` owns, so that the
+   * input layer does not acquire a dependency on the settings layer to describe its own
+   * binding. Flipping it drops any latch in force: changing the rule mid-run must not leave
+   * the player sprinting under a rule that no longer exists.
+   */
+  setSprintToggle(toggle: boolean): void;
   dispose(): void;
 }
 
@@ -139,6 +175,9 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
   const held = new Set<string>();
   const pressedThisFrame = new Set<string>();
   let captured = false;
+  let sprintToggle = false;
+  /** Whether latched sprint is currently on. Meaningless while `sprintToggle` is false. */
+  let sprintLatched = false;
 
   const onKeyDown = (event: KeyboardEvent): void => {
     // Browser chords (Cmd-R, Ctrl-W) belong to the browser. Swallowing them here is
@@ -153,6 +192,12 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
     if (event.code === CODE_JUMP) {
       event.preventDefault(); // Space scrolls the page otherwise.
     }
+    if (event.code === CODE_CHAT_COMMAND) {
+      // Firefox opens quick-find on `/`, which steals every following keystroke into a search
+      // box the player cannot see the point of. Chat's own field stops propagation before this
+      // listener ever runs, so a slash *typed into a message* is untouched.
+      event.preventDefault();
+    }
   };
 
   const onKeyUp = (event: KeyboardEvent): void => {
@@ -164,6 +209,9 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
   const onBlur = (): void => {
     held.clear();
     pressedThisFrame.clear();
+    // The latch goes with them. A player who alt-tabs away mid-sprint and comes back to a
+    // character already running has the same bug the `held.clear()` above exists to prevent.
+    sprintLatched = false;
   };
 
   const node = target as EventTarget;
@@ -190,12 +238,22 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
       captured = next;
       if (next) {
         held.clear();
+        // Chat takes the keys; the latch cannot outlive that, or the first frame after the
+        // field closes is a sprint nobody asked for.
+        sprintLatched = false;
       }
+    },
+
+    setSprintToggle(toggle: boolean): void {
+      sprintToggle = toggle;
+      sprintLatched = false;
     },
 
     sample(): MoveIntent {
       // Read every edge before clearing, or later reads in this same call see nothing.
       const chat = pressedThisFrame.has(CODE_CHAT);
+      const chatCommand = pressedThisFrame.has(CODE_CHAT_COMMAND);
+      const sprintPressed = SPRINT_CODES.some((code) => pressedThisFrame.has(code));
       const jump = pressedThisFrame.has(CODE_JUMP);
       const punch = pressedThisFrame.has(CODE_PUNCH);
       const consume = pressedThisFrame.has(CODE_CONSUME);
@@ -221,14 +279,30 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
       const magnitude = Math.hypot(strafe, forward);
       const scale = magnitude > 1 ? 1 / magnitude : 1;
 
+      const sprintHeld = SPRINT_CODES.some((code) => held.has(code));
+      if (sprintToggle && sprintPressed) {
+        sprintLatched = !sprintLatched;
+      }
+
       return {
         x: strafe * scale,
         z: forward * scale,
-        sprint: SPRINT_CODES.some((code) => held.has(code)),
+        sprint: sprintToggle ? sprintLatched : sprintHeld,
+        sprintHeld,
         punchHeld: held.has(CODE_PUNCH),
         jumpHeld: held.has(CODE_JUMP),
         descendHeld: held.has(CODE_DESCEND),
-        edges: { jump, punch, consume, chat, vehicle, vehicleAlias, forward: forwardTap, map },
+        edges: {
+          jump,
+          punch,
+          consume,
+          chat,
+          chatCommand,
+          vehicle,
+          vehicleAlias,
+          forward: forwardTap,
+          map,
+        },
         slot,
       };
     },
@@ -243,4 +317,4 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
   };
 }
 
-export { CODE_CHAT, CODE_CONSUME, CODE_JUMP, CODE_PUNCH, VEHICLE_CODES };
+export { CODE_CHAT, CODE_CHAT_COMMAND, CODE_CONSUME, CODE_JUMP, CODE_PUNCH, VEHICLE_CODES };
