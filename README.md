@@ -38,18 +38,21 @@ where you force daylight if you are building after dark.
 
 `T` opens the chat line, and the commands are where the rest of it lives:
 
-| Command              | What it does                                              |
-| -------------------- | --------------------------------------------------------- |
-| `/gamemode creative` | No damage, and double-tap `Space` to fly                  |
-| `/sf`                | Fly over the whole of San Francisco. `/sf off` comes back |
-| `/tp <x> <z>`        | Move, in local metres. `/tp spawn` goes home              |
-| `/build`             | Detach the camera and edit the city                       |
-| `/time 18:30`        | Scrub the sky. `/time now` hands it back                  |
+| Command              | What it does                                                |
+| -------------------- | ----------------------------------------------------------- |
+| `/help`              | Every command there is, including the ones a host added     |
+| `/gamemode creative` | No damage, and double-tap `Space` to fly                    |
+| `/sf`                | Spawn into the whole of San Francisco. `/sf off` comes back |
+| `/car`               | Park the car in front of you, facing your way               |
+| `/tp <x> <z>`        | Move, in local metres. `/tp spawn` goes home                |
+| `/build`             | Detach the camera and edit the city                         |
+| `/time 18:30`        | Scrub the sky. `/time now` hands it back                    |
 
 `/sf` is the one to try first: it loads an 84 MB terrain export of the real city, correctly
-scaled and placed, and drops you above it with a fly camera. It breaks every performance
-budget in the game on purpose and puts them back when you leave — see
-[_The San Francisco preview_](docs/GAMEPLAY.md).
+scaled and placed, and puts you 250 m above it — already flying, whatever mode you are in, so
+you can pick a neighbourhood, come down and walk around it. `/car` brings the car to you when
+you get there. It breaks every performance budget in the game on purpose and puts them back
+when you leave — see [_San Francisco_](docs/GAMEPLAY.md).
 
 ## Scripts
 

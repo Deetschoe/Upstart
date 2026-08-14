@@ -7,6 +7,7 @@ import {
 } from '@grandfun/shared';
 import {
   BatchedMesh,
+  type Box3,
   GridHelper,
   Group,
   InstancedMesh,
@@ -31,7 +32,9 @@ import { loadCharacter, loadClipSet } from '../character/loader.js';
 import { createDebugOverlay } from '../debug/overlay.js';
 import type { DebugOverlay, EditorMaterialBudget, SceneDebugStats } from '../debug/overlay.js';
 import { builderCommand, createBuilderState, type BuilderState } from '../gameplay/builder.js';
+import { helpCommand } from '../gameplay/help.js';
 import { sfTourCommand, type SfTourStatus } from '../gameplay/sf-tour.js';
+import { summonCarCommand } from '../gameplay/summon-car.js';
 import { createTimeOfDayState, timeCommand, type TimeOfDayState } from '../gameplay/time-of-day.js';
 import { teleportCommand } from '../gameplay/teleport.js';
 import {
@@ -68,16 +71,18 @@ import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
  * grid, and the benchmark harness uses exactly that: a bake it does not control would make
  * its numbers meaningless.
  *
- * Collision is the car's alone, and it is positional rather than physical: `vehicle/
- * collision.ts` pushes the car out of the building footprints this file harvests from
- * resident tiles. The character still has none — `groundHeightAt` puts them on the terrain,
- * which is not the same thing as stopping them at a wall, and they can walk through any of
- * it. A real solver belongs to the system that comes after and does not go in this file.
+ * Collision is positional rather than physical, and both movers share it: `world/blockers.ts`
+ * pushes the car and the character out of the building footprints this file harvests from
+ * resident tiles. Each mover keeps its own cache, because an occupied car is forty metres of
+ * building away from wherever the character was left standing.
  *
  * `/sf` suspends all of that and hangs the whole 6.8 km terrain export in the scene instead —
- * see `world/sf-preview.ts`. It is a viewer, not a second world: while it is up the streamer
- * is frozen, the Mission is hidden, and every budget in `CLAUDE.md` is knowingly broken until
- * `/sf off` puts it back.
+ * see `world/sf-preview.ts`. It is a **second place, not a second world**: the same character,
+ * the same follow camera and the same car, moved into a model. While it is up the streamer is
+ * frozen, the Mission is hidden, the blocker caches stand down (the model has no footprints,
+ * and the two share a coordinate frame), the ground probe casts against the model's meshes,
+ * flight is granted whatever the mode says, and every budget in `CLAUDE.md` is knowingly
+ * broken until `/sf off` puts all of it back.
  */
 
 export interface RuntimeOptions {
@@ -198,47 +203,54 @@ const SF_MODEL_URL = '/san_francisco_california_usa.glb';
 const SF_GEOREF_URL = '/content/georef/san_francisco_california_usa.json';
 
 /**
- * Where the camera is standing when the preview appears, expressed in the model's own size
- * so a re-export cannot leave the view pointing at empty sky.
+ * How high above San Francisco you arrive, in metres.
  *
- * North of the north edge, looking south — yaw `π`, since the fly camera's yaw 0 looks along
- * `−z`. The 32° downward pitch puts the horizon just above the top of frame rather than out
- * of it, so the whole city is in shot however low this sits.
+ * `/sf` used to be an establishing shot: the camera detached, flew three kilometres up, and
+ * the character stayed behind in the Mission. It framed the city beautifully and there was
+ * nothing to *do* in it. Now the character is put into the model and given flight, so the
+ * shot is the one you fly yourself.
  *
- * These were `0.7` and `0.5` — 3.4 km up and 2.4 km back — which framed the city beautifully
- * and put you nowhere near it: from there the nearest building is four kilometres away and
- * the model reads as a tabletop model of San Francisco rather than as San Francisco. At
- * `0.35 ×` depth in height and `0.15 ×` in setback the bottom of frame is a few hundred
- * metres *inside* the north edge, so the establishing shot is a shot of flying over the city
- * — and climbing back out to see all of it is a couple of seconds at the preview's speed.
+ * 250 m is above every roof in the model (Salesforce Tower tops out near 330 m *above sea
+ * level*, which is 250 m over the ground it stands on) and low enough that the city reads as
+ * streets rather than as a map. Descending to the pavement from here is a few seconds.
  */
-const SF_VIEW_HEIGHT_FRACTION = 0.35;
-const SF_VIEW_SETBACK_FRACTION = 0.15;
-const SF_VIEW_PITCH_RAD = -0.55;
-const SF_VIEW_YAW_RAD = Math.PI;
+const SF_ARRIVAL_HEIGHT_M = 250;
 
 /**
- * How long it should take to fly the length of the model, in seconds, at the preview's
- * default speed notch.
+ * How far inside the model's edge an arrival is pulled, in metres.
  *
- * The fly camera's own default is 12 m/s, chosen for placing an object against a facade in a
- * 250 m tile. Over 6.8 km of city that is nine minutes end to end, and the first thing it
- * does is make a camera that is working perfectly look like one that is broken: you hold W,
- * the readout counts up, and the picture does not change. Fifteen seconds end to end is a
- * fly-over; the scroll wheel still owns it from there, and leaving puts the old notch back.
+ * The two worlds share the ENU frame, so `/sf` keeps whatever x/z you were standing at —
+ * teleport around the Mission and then type `/sf` and you arrive over that same corner. The
+ * clamp is for the case where you are not over the model at all: land exactly on the edge and
+ * half the view is the void past it, so 400 m in puts a city block under you either way.
  */
-const SF_CROSSING_TIME_S = 15;
+const SF_EDGE_MARGIN_M = 400;
+
+/**
+ * How far above the model's own ceiling a ground probe starts, in metres.
+ *
+ * Measured from the export's bounds rather than fixed like the bake's 200 m, because the
+ * bake is 8–35 m of Mission and this is a city with Twin Peaks and a 250 m tower in it: a
+ * fixed origin would start the ray inside the thing it is trying to find the top of.
+ */
+const SF_PROBE_CLEARANCE_M = 10;
 
 /**
  * The clip planes the preview needs, and why the game cannot simply use them.
  *
  * The game's 0.1–4000 m frustum is sized for a character on a street. The far corner of this
- * model is 8 km from the entry viewpoint, so at 4000 m half the city is simply not drawn.
- * The near plane rises with it because depth precision is a *ratio*: 0.1–20000 spends almost
+ * model is 8 km from the middle of it, so at 4000 m half the city is simply not drawn. The
+ * near plane rises with it because depth precision is a *ratio*: 0.1–20000 spends almost
  * every depth bit in the first hundred metres and leaves the far half of the city fighting
- * over what is left. Nothing is within 5 m of a camera that is three kilometres up.
+ * over what is left.
+ *
+ * 0.5 m rather than the 5 m this was while `/sf` was a detached fly-over. The follow camera
+ * sits a few metres behind the character's shoulder, and a 5 m near plane cuts the character
+ * you are now controlling in half. Half a metre keeps the body whole and still buys a 40,000
+ * ratio, which puts depth resolution at the far hills in the metres — visible only as
+ * flicker between two distant surfaces that were never coplanar to begin with.
  */
-const SF_CAMERA_NEAR_M = 5;
+const SF_CAMERA_NEAR_M = 0.5;
 const SF_CAMERA_FAR_M = 20000;
 
 /** How often the download reports in: every 20%, so five lines rather than a scrolling log. */
@@ -569,6 +581,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     z: number,
     accepts: ((object: Object3D) => boolean) | null,
   ): number {
+    if (sfPreview !== null) {
+      // The model is one bucket, so `accepts` has nothing to select on: a car parked under
+      // an overpass is standing on the overpass. That is the same trade the character's
+      // probe already makes with rooftops, and there is no second bucket to make it better.
+      return sfHeightAt(x, z);
+    }
     if (city === null) {
       return 0;
     }
@@ -622,7 +640,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return {
       list,
       refresh(x: number, z: number): void {
-        if (city === null) {
+        // The model carries no footprints — blockers come from baked tiles, and the two
+        // worlds share a coordinate frame, so a stale Mission list would put invisible walls
+        // across San Francisco streets a kilometre from any of the buildings they belong to.
+        // The origin is reset with it so that leaving rebuilds rather than trusting distance.
+        if (city === null || sfPreview !== null) {
+          list.length = 0;
+          originX = Number.POSITIVE_INFINITY;
+          originZ = Number.POSITIVE_INFINITY;
           return;
         }
         // Residency is in the condition because a tile can arrive under a stationary mover —
@@ -712,8 +737,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const gamemode: GameModeState = createGameModeState();
   const builder: BuilderState = createBuilderState();
   const timeOfDay: TimeOfDayState = createTimeOfDayState();
-  const settings: SettingsPanel = createSettingsPanel({ container, time: timeOfDay });
-
   // A `Set` rather than an array so an unsubscribe during iteration is safe, which is
   // exactly what the throw-detaches path below does.
   const frameListeners = new Set<(deltaS: number) => void>();
@@ -740,31 +763,97 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let sfCameraNear: number | null = null;
   let sfCameraFar: number | null = null;
   let sfFog: Scene['fog'] = null;
-  /** The fly camera's speed notch before the preview took it, or `null` when it has not. */
-  let sfFlySpeedMps: number | null = null;
-  const sfViewPoint = new Vector3();
+  /** Where the character was standing before `/sf`, so `/sf off` puts them back on it. */
+  const sfReturnPoint = new Vector3();
+
+  /**
+   * The preview's meshes, each with the world-space box it occupies.
+   *
+   * A ground probe in San Francisco is a raycast against 1.6 M triangles, which is why this
+   * list exists: the export is 47 separately-bounded meshes, and a vertical ray through any
+   * one point is inside the footprint of two or three of them. Testing the box in x/z first
+   * costs six comparisons per mesh and drops the triangle work by better than an order of
+   * magnitude, which is what makes a per-frame probe affordable at all here.
+   *
+   * Built once when the model is shown. The root never moves, so the boxes never go stale.
+   */
+  interface SfProbeTarget {
+    readonly mesh: Mesh;
+    readonly box: Box3;
+  }
+  let sfProbeTargets: readonly SfProbeTarget[] = [];
+
+  function collectSfProbeTargets(preview: SfPreview): void {
+    const targets: SfProbeTarget[] = [];
+    // The root carries the georeference — a scale and an offset — and the boxes have to be
+    // in the frame the ray is cast in, not the one the exporter authored in.
+    preview.root.updateMatrixWorld(true);
+    preview.root.traverse((object) => {
+      if (!(object instanceof Mesh)) {
+        return;
+      }
+      const geometry = object.geometry;
+      // The loader leaves this unset until something asks for it. Computing it here also
+      // pays for three's own per-cast culling, which reaches for the same box.
+      geometry.computeBoundingBox();
+      const local = geometry.boundingBox;
+      if (local !== null) {
+        targets.push({ mesh: object, box: local.clone().applyMatrix4(object.matrixWorld) });
+      }
+    });
+    sfProbeTargets = targets;
+  }
+
+  /**
+   * Terrain height under a point in the San Francisco model.
+   *
+   * Falls back to 0 off the edge of the export, which is the bay: sea level is the honest
+   * answer for a character who has flown out past the last mesh.
+   */
+  function sfHeightAt(x: number, z: number): number {
+    if (sfPreview === null) {
+      return 0;
+    }
+    // Above the tallest thing in the model rather than the bake's fixed 200 m, which is under
+    // both Twin Peaks and every downtown tower and would have started the ray inside them.
+    groundRayOrigin.set(x, sfPreview.bounds.maxY + SF_PROBE_CLEARANCE_M, z);
+    groundRay.set(groundRayOrigin, GROUND_RAY_DOWN);
+    groundTargets.length = 0;
+    for (const target of sfProbeTargets) {
+      if (
+        x >= target.box.min.x &&
+        x <= target.box.max.x &&
+        z >= target.box.min.z &&
+        z <= target.box.max.z
+      ) {
+        groundTargets.push(target.mesh);
+      }
+    }
+    const hits = groundRay.intersectObjects(groundTargets, false);
+    return hits[0]?.point.y ?? 0;
+  }
 
   /**
    * Hands the mouse to whichever camera should have it.
    *
    * Exactly one camera owns the mouse. Both listen on the same canvas and pointer lock is a
    * single global claim, so leaving the loser enabled means one camera releasing a lock the
-   * other just took. Two things detach the camera now — `/build` and `/sf` — and this is a
-   * function rather than two call sites because the failure they would otherwise share is
-   * silent: leaving builder mode while the preview is up would re-enable the follow camera
-   * behind an invisible character three kilometres below.
+   * other just took.
+   *
+   * `/build` is the only thing that detaches now. `/sf` used to, and that was the whole
+   * problem with it: the camera flew over San Francisco while the character stood in the
+   * Mission, so there was a city and no way to be in it. The model is a place you are put
+   * into now, over the follow camera, like anywhere else.
    */
   function applyCameraOwner(): void {
-    const detached = builder.active || sfPreview !== null;
-    fly.setEnabled(detached);
-    follow.setEnabled(!detached);
+    fly.setEnabled(builder.active);
+    follow.setEnabled(!builder.active);
   }
 
   builder.onChange((active) => {
-    if (active && sfPreview === null) {
+    if (active) {
       // Seeded from where the follow camera left the view, so the transition is a change of
-      // control rather than a teleport. Skipped over the preview, which has already placed
-      // the camera somewhere `/build` has no better answer for.
+      // control rather than a teleport.
       fly.placeAt(camera.position, follow.yawRad, BUILDER_ENTRY_PITCH_RAD);
     }
     applyCameraOwner();
@@ -791,6 +880,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   function showSfPreview(preview: SfPreview): void {
     sfPreview = preview;
     scene.add(preview.root);
+    // Before the first `sfHeightAt` below, which is what the arrival height is measured from.
+    collectSfProbeTargets(preview);
 
     sfCameraNear = camera.near;
     sfCameraFar = camera.far;
@@ -805,30 +896,39 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     sfFog = scene.fog;
     scene.fog = null;
 
-    // Everything the Mission put on screen. The player and the car are still simulating —
-    // they are simply not in the world being looked at.
-    player.visible = false;
-    car.root.visible = false;
+    // The trash goes. Its bags and its dropped food are at Mission coordinates, and left
+    // visible they would hang in the air over a San Francisco that has no bins in it. The
+    // car stays: it is grounded on whatever terrain is under it every frame, so it simply
+    // parks itself on the model — and `/car` is how you get it to wherever you land.
     trash.group.visible = false;
     ground.visible = false;
     grid.visible = false;
 
+    // You cannot arrive flying while sitting in a car, and stepping out into the Mission
+    // first is harmless: the teleport two lines down is where the character actually goes.
+    if (mode === 'driving') {
+      exitCar();
+    }
+
+    // Both worlds are the same ENU frame, so arriving keeps the block you were standing on
+    // and leaving puts you back on it.
+    sfReturnPoint.copy(player.position);
     const { bounds } = preview;
-    const depth = bounds.maxZ - bounds.minZ;
-    sfViewPoint.set(
-      (bounds.minX + bounds.maxX) / 2,
-      bounds.maxY + depth * SF_VIEW_HEIGHT_FRACTION,
-      bounds.minZ - depth * SF_VIEW_SETBACK_FRACTION,
-    );
-    fly.placeAt(sfViewPoint, SF_VIEW_YAW_RAD, SF_VIEW_PITCH_RAD);
-    // Scaled to the model rather than to a constant, so a re-export at a different size is
-    // flown at the speed *that* one wants. The longest side, not the depth: the city is
-    // wider than it is deep, and the slower of the two axes is the one that has to be
-    // bearable.
-    const span = Math.max(bounds.maxX - bounds.minX, depth);
-    sfFlySpeedMps = fly.speedMps;
-    fly.setSpeed(span / SF_CROSSING_TIME_S);
+    const x = clampToRange(player.position.x, bounds.minX, bounds.maxX, SF_EDGE_MARGIN_M);
+    const z = clampToRange(player.position.z, bounds.minZ, bounds.maxZ, SF_EDGE_MARGIN_M);
+    controller.teleport(x, sfHeightAt(x, z) + SF_ARRIVAL_HEIGHT_M, z);
+    // Granted rather than offered. Survival cannot fly and this is survival, but a character
+    // dropped 250 m over San Francisco with no way to slow down is a character who arrives as
+    // a crater — `mayFly` is widened for as long as the model is up, in the frame loop.
+    flight.start();
     applyCameraOwner();
+  }
+
+  /** `value` pulled inside `[min, max]` by at least `marginM`, for a range wider than two of them. */
+  function clampToRange(value: number, min: number, max: number, marginM: number): number {
+    const low = min + marginM;
+    const high = max - marginM;
+    return low >= high ? (min + max) / 2 : Math.min(high, Math.max(low, value));
   }
 
   function leaveSfPreview(): void {
@@ -837,6 +937,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (sfPreview === null) {
       return;
     }
+    // Dropped before the meshes are freed, so nothing holds a reference to disposed geometry.
+    sfProbeTargets = [];
     sfPreview.dispose();
     sfPreview = null;
 
@@ -850,15 +952,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     scene.fog = sfFog;
     sfFog = null;
 
-    // Back to whatever the notch was before the city took it over. Left at city speed, the
-    // first tap of W in builder mode is 450 metres and the editor is unusable.
-    if (sfFlySpeedMps !== null) {
-      fly.setSpeed(sfFlySpeedMps);
-      sfFlySpeedMps = null;
+    // Back on the block you typed `/sf` from. Without this you would be returned to San
+    // Francisco's coordinates in a bake that only covers nine tiles of the Mission, which is
+    // usually a fall through the placeholder plane into nothing.
+    controller.teleport(sfReturnPoint.x, sfReturnPoint.y, sfReturnPoint.z);
+    // Survival lands the character on the next frame by itself — `mayFly` narrows back and
+    // `flight.step` stops. Creative keeps the flight, which is what creative is for.
+    if (!gamemode.rules.mayFly) {
+      flight.cancel();
+      animator?.hold(null);
     }
 
-    player.visible = true;
-    car.root.visible = true;
     trash.group.visible = true;
     setCityVisible(true);
     // Shown rather than left to the frame loop, which only decides between the placeholder
@@ -910,7 +1014,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           tone: 'system',
           text:
             `San Francisco: ${String(preview.triangles.toLocaleString('en-US'))} triangles, ` +
-            'over every budget in the game. Scroll to change speed, /sf off to come back.',
+            'over every budget in the game. You are flying — Shift to come down, /car for ' +
+            'the car, /sf off to go back to the Mission.',
         });
       })
       .catch((error: unknown) => {
@@ -959,15 +1064,37 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }),
     builderCommand(builder),
     timeCommand({ state: timeOfDay }),
+    summonCarCommand({
+      player: () => ({
+        x: player.position.x,
+        z: player.position.z,
+        // The controller's heading, not the camera's: the car should be where the body is
+        // pointing, which is where it will walk when you let go of the mouse.
+        facingRad: controller.headingRad,
+      }),
+      place: (spot) => {
+        car.park(spot.x, spot.z, spot.headingRad);
+        // Set on the ground immediately rather than waiting for the frame loop, so it is
+        // never drawn for one frame at the height of wherever it was summoned from.
+        car.root.position.y = drivableHeightAt(spot.x, spot.z);
+      },
+    }),
+    // Reads `commands` rather than this array, and the difference is the point: it describes
+    // the list it is *in*, host commands included. An embedder's command is as real to the
+    // player as the engine's, and a help that knows about half of them is worse than none.
+    // The closure is what makes that possible — `commands` does not exist yet on this line,
+    // and by the time anybody types `/help` it does.
+    helpCommand({ commands: () => commands }),
   ];
   const builtInNames = new Set(builtInCommands.map((command) => command.name));
+  const commands: readonly ChatCommand[] = [
+    ...builtInCommands,
+    ...(options.commands ?? []).filter((command) => !builtInNames.has(command.name)),
+  ];
   const chat: Chat = createChat({
     mount: hud.chatMount,
     keyboard,
-    commands: [
-      ...builtInCommands,
-      ...(options.commands ?? []).filter((command) => !builtInNames.has(command.name)),
-    ],
+    commands,
   });
 
   let animator: Animator | null = null;
@@ -1144,6 +1271,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
   });
 
+  // After the overlay, because it switches it. F3 is only a control if you already know it is
+  // there, and on a laptop it is a chord behind a function-key row — so the panel is where it
+  // is discoverable and the key is where it is fast. Neither owns the state.
+  const settings: SettingsPanel = createSettingsPanel({ container, time: timeOfDay, overlay });
+
   function onResize(): void {
     const { clientWidth, clientHeight } = container;
     if (clientWidth === 0 || clientHeight === 0) {
@@ -1170,12 +1302,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const typed = keyboard.sample();
     chat.update(typed);
 
-    // Builder mode and the San Francisco preview both take the keys away from the character
-    // and give them to the camera. The body stays exactly where it was standing — which is
-    // the point of a detached camera — so it is fed the same zero intent a captured keyboard
-    // produces rather than a hand-rolled approximation of one. Everything else in the world
-    // keeps simulating.
-    const detached = builder.active || sfPreview !== null;
+    // Builder mode takes the keys away from the character and gives them to the camera. The
+    // body stays exactly where it was standing — which is the point of a detached camera —
+    // so it is fed the same zero intent a captured keyboard produces rather than a
+    // hand-rolled approximation of one. Everything else in the world keeps simulating.
+    const detached = builder.active;
     const intent = detached ? STILL_INTENT : typed;
 
     // The sky follows the real San Francisco clock unless `/time` or the settings panel has
@@ -1215,14 +1346,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // In creative there is a third meaning on the same key — `Space` held is "fly up" —
       // and three is one too many, so boarding falls back to the `F` alias that already
       // exists. Nothing is lost: you cannot jump when you can fly, and `F` was always here.
-      const board = gamemode.rules.mayFly ? intent.edges.vehicleAlias : intent.edges.vehicle;
+      // San Francisco is 6.8 km of city with no bake under it, and you arrive over the
+      // middle of it. Walking out of that is an hour; falling out of it is instant. So the
+      // model grants flight for as long as it is up, whatever the mode says — which is what
+      // makes `/sf` in survival "fly to where you want to be, then walk around there".
+      const mayFly = gamemode.rules.mayFly || sfPreview !== null;
+      const board = mayFly ? intent.edges.vehicleAlias : intent.edges.vehicle;
       const boarding = board && distanceToCarBody() < VEHICLE_ENTER_REACH_M;
 
       // Double-tap to take off, again to come down. Stepped every frame rather than only on
       // the edge, because `/gamemode survival` in mid-air has to bring the player back down
       // whether or not they are touching the key. The board edge is withdrawn for the same
       // reason the jump edge is below: one keypress, one meaning.
-      const airborne = flight.step(elapsedS, intent.edges.jump && !boarding, gamemode.rules.mayFly);
+      const airborne = flight.step(elapsedS, intent.edges.jump && !boarding, mayFly);
       controller.flying = airborne.flying;
       if (airborne.entered) {
         // Held rather than played: like `driving`, it is a pose the controller cannot
@@ -1335,8 +1471,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     cameraPosition.z = camera.position.z;
 
     if (sfPreview !== null) {
-      // The preview owns the screen, and the streamer is not stepped at all: the fly camera
-      // ranges over 6.8 km of a model whose neighbourhoods were never baked, and feeding it
+      // The model owns the screen, and the streamer is not stepped at all: the character
+      // ranges over 6.8 km of a city whose neighbourhoods were never baked, and feeding it
       // that viewpoint would evict the Mission and then ask the server for four hundred
       // tiles that do not exist. Frozen, the bake stays exactly as the player left it.
       setCityVisible(false);
@@ -1357,28 +1493,32 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         forwardZ: planar === 0 ? -1 : cameraForward.z / planar,
       });
 
-      // The car has no suspension and no terrain of its own, so it is set on the ground
-      // each frame. This is placement, not physics: it will drive through a hillside rather
-      // than up it, which is honest for a vehicle whose whole model is two axes and a drag
-      // term. Collision is a later task and it is the thing that fixes this properly.
-      //
-      // The street only — never a roof. Sharing the character's probe meant that the moment
-      // the car crossed a building's footprint the nearest surface below the probe became
-      // that building's roof, and the car jumped up to meet it, drawn halfway through the
-      // wall on the way.
-      // Before the height probe, so the pose the car is drawn at this frame is the
-      // resolved one. Refreshed here rather than inside `resolvePose` because that hook
-      // runs mid-integration and gathering geometry from under it would make the
-      // dynamics depend on when the streamer happened to finish a tile.
-      carBlockers.refresh(car.state.x, car.state.z);
-      car.root.position.y = drivableHeightAt(car.state.x, car.state.z);
-
       // The placeholder plane is the floor only until there is a real one. Left visible it
       // would sit ten metres under the Mission and show through every gap between tiles.
       const streamed = city.residency.counts().resident > 0;
       ground.visible = !streamed;
       grid.visible = !streamed;
     }
+
+    // The car has no suspension and no terrain of its own, so it is set on the ground each
+    // frame. This is placement, not physics: it will drive through a hillside rather than up
+    // it, which is honest for a vehicle whose whole model is two axes and a drag term.
+    //
+    // The street only — never a roof. Sharing the character's probe meant that the moment the
+    // car crossed a building's footprint the nearest surface below the probe became that
+    // building's roof, and the car jumped up to meet it, drawn halfway through the wall on
+    // the way. In San Francisco there is only one bucket, so this is the model's surface.
+    //
+    // Outside the streamer branch because there are two worlds to be parked in now, and a car
+    // left at its Mission height while the player drives it around San Francisco is a car
+    // driving through the hills at a constant twelve metres.
+    //
+    // Before the height probe, so the pose the car is drawn at this frame is the resolved
+    // one. Refreshed here rather than inside `resolvePose` because that hook runs
+    // mid-integration and gathering geometry from under it would make the dynamics depend on
+    // when the streamer happened to finish a tile.
+    carBlockers.refresh(car.state.x, car.state.z);
+    car.root.position.y = drivableHeightAt(car.state.x, car.state.z);
 
     hud.update({
       health: health / MAX_HEALTH,
@@ -1433,54 +1573,28 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   }
 
   /**
-   * The one line of text the player gets. Ordered by urgency, and only ever one at a time —
-   * a stack of hints is a stack nobody reads.
+   * The one line of text the player gets, and almost always none.
+   *
+   * This used to be a control legend that was on screen from the first frame to the last:
+   * how to punch a bag, how to eat, how to fly, how to drive. It taught the game once and
+   * then never went away, which is the failure mode of a permanent hint — it stops being
+   * read and stays being in the way. `/help` is where the controls live now, because a
+   * player who wants the list can ask for it and a player who does not is not shown it
+   * sixty times a second.
+   *
+   * What is left is state, not instruction: two lines that answer "why can I not do
+   * anything right now", which is the only question the HUD can answer better than the
+   * player can. Both are true for a few seconds at a time and then gone.
    */
   function currentPrompt(): string | null {
     if (health <= 0) {
       return 'You died. Reload the page to start again.';
     }
     if (chat.open) {
-      // The one hint that has to be on screen while chat is open: `Escape` is the way out,
-      // and `T` cannot be, because it is a letter you are trying to type.
+      // The keys are captured, so nothing else on screen works and there is no way out that
+      // the player can guess: `T` opened this and `T` cannot close it, because it is a
+      // letter they are trying to type.
       return 'Enter to send · Escape to close';
-    }
-    if (builder.active) {
-      // Above every gameplay hint, because none of them are true right now: the character
-      // is not holding anything, cannot reach the car, and is not going anywhere.
-      return 'WASD fly · Space up · Shift down · scroll speed · /build to leave';
-    }
-    if (mode === 'driving') {
-      return 'W / S drive · A / D steer · Shift handbrake · Space to get out';
-    }
-    if (distanceToCarBody() < VEHICLE_ENTER_REACH_M) {
-      // `Space` boards in survival; in creative it is flight, and `F` is the fallback.
-      return gamemode.rules.mayFly ? 'F to drive' : 'Space to drive';
-    }
-    if (flight.flying) {
-      // Above the inventory hints because it is the only one that is live controls rather
-      // than a suggestion, and the player is a hundred metres up holding a key.
-      return 'Space to rise · Shift to descend · double-tap Space to land';
-    }
-    // Above the `E to eat` hint, because it outranks it: the player is standing on something
-    // that is refusing to be picked up, and nothing on screen says why. Refusing a pickup
-    // into a full strip is the specified behaviour, but it is silent, and 60% of drops are
-    // food — so the item seen failing to move is usually food, which reads as "food never
-    // goes into my inventory". This line is the whole difference between a rule and a bug.
-    if (inventory.full && trash.pickupAt(player.position.x, player.position.z) !== null) {
-      return 'Inventory full — E to eat something first';
-    }
-    const selected = inventory.slots[inventory.selected] ?? null;
-    if (selected !== null) {
-      return selected === 'food' ? 'E to eat' : 'E to drink';
-    }
-    if (inventory.count === 0) {
-      return 'Punch a trash bag with Q, then walk over what falls out';
-    }
-    if (gamemode.rules.mayFly) {
-      // Last, because it is the only hint that never stops being true — it would otherwise
-      // sit on screen for the whole of creative and crowd out everything with a deadline.
-      return 'Double-tap Space to fly';
     }
     return null;
   }

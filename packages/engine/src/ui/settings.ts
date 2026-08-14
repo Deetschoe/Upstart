@@ -19,10 +19,18 @@
  * panel changes nothing until something in it is touched, and "Real time" is one click away
  * from wherever it was left.
  *
+ * ## Why the F3 overlay is switchable from here too
+ *
+ * Same argument. `F3` is only a control if you already know it exists, and on a laptop it is
+ * a chord behind a function-key row. The panel does not own that state — it reads and writes
+ * the overlay and repaints when the overlay says so, so the key keeps working and the two can
+ * never disagree.
+ *
  * DOM, not a rendered layer — same reasoning as the HUD. The browser has widgets and they
  * cost no draw calls against a budget of 150.
  */
 
+import type { DebugOverlay } from '../debug/overlay.js';
 import {
   clockMinutesToUtcMs,
   formatClockMinutes,
@@ -34,6 +42,11 @@ export interface SettingsPanelOptions {
   /** The element the canvas lives in, shared with the HUD. */
   readonly container: HTMLElement;
   readonly time: TimeOfDayState;
+  /**
+   * The F3 overlay, when there is one. Omitted in a test or a headless embed, and the
+   * section is then absent rather than dead.
+   */
+  readonly overlay?: Pick<DebugOverlay, 'visible' | 'setVisible' | 'onVisibleChange'>;
   /** `KeyboardEvent.code` that toggles the panel. Defaults to `'F4'`. */
   readonly toggleKey?: string;
   /** Injected so a test does not have to move the machine's clock. Defaults to `Date.now`. */
@@ -116,6 +129,11 @@ const CHOICE_STYLE = [
   "font:600 12px/1 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif",
 ].join(';');
 
+/** The line under a control that says what the control did. Tabular so it stops jittering. */
+const READOUT_STYLE = 'font-variant-numeric:tabular-nums;font-size:12px';
+
+const DIM_COLOR = 'rgba(232,237,247,0.6)';
+
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   style: string,
@@ -125,8 +143,42 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/** Lights the selected half of a choice pair. Both pairs in the panel read the same way. */
+function paintChoice(node: HTMLButtonElement, on: boolean): void {
+  node.style.background = on ? 'rgba(232,237,247,0.9)' : 'rgba(232,237,247,0.08)';
+  node.style.color = on ? '#0d1119' : DIM_COLOR;
+}
+
+/** The two halves of the overlay's On/Off pair, kept so `render` can paint them. */
+interface OverlayChoices {
+  readonly on: HTMLButtonElement;
+  readonly off: HTMLButtonElement;
+}
+
+function buildOverlayChoices(panel: HTMLElement): OverlayChoices {
+  const heading = element('div', LABEL_STYLE);
+  heading.textContent = 'Debug overlay';
+
+  const row = element('div', CHOICE_ROW_STYLE);
+  const on = element('button', CHOICE_STYLE);
+  on.type = 'button';
+  on.textContent = 'On';
+  const off = element('button', CHOICE_STYLE);
+  off.type = 'button';
+  off.textContent = 'Off';
+  row.append(on, off);
+
+  // Named rather than hidden: the key is faster than the panel once you know it exists, and
+  // the buttons are how you find out it exists.
+  const hint = element('div', `${READOUT_STYLE};color:${DIM_COLOR}`);
+  hint.textContent = 'F3 does the same';
+
+  panel.append(heading, row, hint);
+  return { on, off };
+}
+
 export function createSettingsPanel(options: SettingsPanelOptions): SettingsPanel {
-  const { container, time, toggleKey = 'F4', now = Date.now } = options;
+  const { container, time, overlay, toggleKey = 'F4', now = Date.now } = options;
 
   if (getComputedStyle(container).position === 'static') {
     container.style.position = 'relative';
@@ -167,8 +219,10 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
   slider.value = String(DEFAULT_SCRUB_MINUTES);
   panel.append(slider);
 
-  const readout = element('div', 'font-variant-numeric:tabular-nums;font-size:12px');
+  const readout = element('div', READOUT_STYLE);
   panel.append(readout);
+
+  const overlayChoices = overlay === undefined ? null : buildOverlayChoices(panel);
 
   container.append(root);
 
@@ -183,12 +237,12 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
     const override = time.overrideMs;
     const custom = override !== null;
 
-    for (const [node, on] of [
-      [realButton, !custom],
-      [customButton, custom],
-    ] as const) {
-      node.style.background = on ? 'rgba(232,237,247,0.9)' : 'rgba(232,237,247,0.08)';
-      node.style.color = on ? '#0d1119' : 'rgba(232,237,247,0.6)';
+    paintChoice(realButton, !custom);
+    paintChoice(customButton, custom);
+
+    if (overlay !== undefined && overlayChoices !== null) {
+      paintChoice(overlayChoices.on, overlay.visible);
+      paintChoice(overlayChoices.off, !overlay.visible);
     }
 
     slider.disabled = !custom;
@@ -200,7 +254,7 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
     readout.textContent = custom
       ? `Frozen at ${formatClockMinutes(Number(slider.value))}`
       : 'Following San Francisco';
-    readout.style.color = custom ? '#d9a441' : 'rgba(232,237,247,0.6)';
+    readout.style.color = custom ? '#d9a441' : DIM_COLOR;
   }
 
   function scrubTo(minutes: number): void {
@@ -243,8 +297,19 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
   realButton.addEventListener('click', onReal);
   customButton.addEventListener('click', onCustom);
   slider.addEventListener('input', onSlider);
+  if (overlay !== undefined && overlayChoices !== null) {
+    overlayChoices.on.addEventListener('click', () => {
+      overlay.setVisible(true);
+    });
+    overlayChoices.off.addEventListener('click', () => {
+      overlay.setVisible(false);
+    });
+  }
   window.addEventListener('keydown', onKeyDown);
   const unsubscribe = time.onChange(render);
+  // Subscribed so F3 pressed with the panel open moves the buttons; the panel keeps no copy
+  // of the overlay's state to go stale.
+  const unsubscribeOverlay = overlay?.onVisibleChange(render);
 
   setOpen(false);
   render();
@@ -258,6 +323,7 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
 
     dispose(): void {
       unsubscribe();
+      unsubscribeOverlay?.();
       window.removeEventListener('keydown', onKeyDown);
       root.remove();
     },

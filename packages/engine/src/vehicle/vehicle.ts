@@ -70,6 +70,15 @@ export interface Vehicle {
   update(input: VehicleInput, deltaS: number): void;
   /** Returns the car to its start pose, at rest, with the lean and the wheels zeroed. */
   reset(): void;
+  /**
+   * Puts the car somewhere else, at rest, as though it had been parked there.
+   *
+   * `reset` with an argument, and separate from it for the same reason `reset` has no
+   * argument: the start pose is where the car belongs and this is where a player has asked
+   * for it. Speed, lean and steer all go to zero — a car that arrives carrying the momentum
+   * it had when it was summoned is a car that drives off without you.
+   */
+  park(x: number, z: number, headingRad: number): void;
   dispose(): void;
 }
 
@@ -186,6 +195,14 @@ export function createVehicle(
 
     reset(): void {
       state = createVehicleState(startX, startZ, startHeadingRad);
+      rollRad = 0;
+      pitchRad = 0;
+      wheelRollRad = 0;
+      applyPose();
+    },
+
+    park(x: number, z: number, headingRad: number): void {
+      state = createVehicleState(x, z, headingRad);
       rollRad = 0;
       pitchRad = 0;
       wheelRollRad = 0;

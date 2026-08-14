@@ -13,19 +13,20 @@ survival/creative game modes and builder mode all exist.
 
 ## Input map
 
-| Input     | Action                                                       |
-| --------- | ------------------------------------------------------------ |
-| `W A S D` | Move. Camera-relative; the character turns to face travel    |
-| `Shift`   | Sprint. Held, not toggled. Drains stamina                    |
-| `Space`   | Jump — or **enter / exit** a car when one is in reach        |
-| `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo   |
-| `E`       | **Consume** the selected inventory item                      |
-| `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it   |
-| `F`       | Enter / exit the nearest vehicle. Alias for `Space`          |
-| `1`–`5`   | Select inventory slot                                        |
-| `F3`      | Debug overlay                                                |
-| `F4`      | Settings panel, top-right. Also the gear button — see below  |
-| `/build`  | Toggle builder mode. A chat command, never a key — see below |
+| Input     | Action                                                         |
+| --------- | -------------------------------------------------------------- |
+| `W A S D` | Move. Camera-relative; the character turns to face travel      |
+| `Shift`   | Sprint. Held, not toggled. Drains stamina                      |
+| `Space`   | Jump — or **enter / exit** a car when one is in reach          |
+| `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo     |
+| `E`       | **Consume** the selected inventory item                        |
+| `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it     |
+| `F`       | Enter / exit the nearest vehicle. Alias for `Space`            |
+| `1`–`5`   | Select inventory slot                                          |
+| `F3`      | Debug overlay. Also a switch in the settings panel             |
+| `F4`      | Settings panel, top-right. Also the gear button — see below    |
+| `/help`   | **Every command, listed.** The only discovery surface there is |
+| `/build`  | Toggle builder mode. A chat command, never a key — see below   |
 
 In **creative** only, some bindings gain a second meaning — see _Game modes_ below:
 
@@ -243,10 +244,25 @@ punishment bolted on afterwards.
 
 `hud/hud.ts`, a DOM overlay — deliberately **separate from the F3 debug overlay**, which is
 a developer tool with a different owner and lifetime. It draws the health bar, the drunk
-meter (hidden at zero), the five-slot strip, and a one-line context prompt.
+meter (hidden at zero), the five-slot strip, and a one-line context prompt that is almost
+always empty.
 
-The prompt line is not decoration. It is the answer to "how do I drive this car" — nothing
-else on screen tells the player that `F` exists.
+**The prompt line used to be a control legend and is not one any more.** It cycled through
+how to punch a bag, how to eat, how to fly and how to board a car — each true, each taught in
+the first thirty seconds, and each still on screen an hour later. That is the failure mode of
+a permanent hint: it stops being read and stays being in the way. `/help` is the discovery
+surface now, because a player who wants the list can ask for it and a player who does not is
+not shown it sixty times a second.
+
+Two lines survive, and both are state rather than instruction — the answer to "why can I not
+do anything right now", which is the one question the HUD can answer better than the player
+can:
+
+- **You died.** The frame loop is still running and nothing responds; without this it reads
+  as a hang.
+- **`Enter` to send · `Escape` to close.** The keys are captured while chat is open, so there
+  is no way out the player can guess: `T` opened it and `T` cannot close it, because it is a
+  letter they are trying to type.
 
 ## Chat
 
@@ -301,8 +317,10 @@ itself four times over.
 | `/gamemode <survival\|creative>` | Switches the ruleset. See _Game modes_                        |
 | `/build`                         | Toggles builder mode and the fly camera. See _Modes_          |
 | `/tp <x> <z>` or `/tp spawn`     | Moves the player, in local metres. See _Coordinates_          |
-| `/sf`, `/tp sf`, `/sf off`       | Flies over the whole city. See _The San Francisco preview_    |
+| `/sf`, `/tp sf`, `/sf off`       | Spawns you into the whole city. See _San Francisco_           |
+| `/car`                           | Parks the car 4 m in front of you, facing your way            |
 | `/time <hh:mm\|now>`             | Scrubs the sky. See _Time of day_                             |
+| `/help`, `/help <command>`       | Lists every command, including the host's                     |
 | `/save`                          | Writes the session's edits to `content/deltas/`. Builder only |
 
 `/save` is the odd one out: the chat line belongs to the engine and the editor does not,
@@ -330,6 +348,23 @@ command itself stays a pure decision about whether entering is allowed.
 `/tp` takes named destinations as well as coordinates, and `sf` is the only one: `/tp sf` and
 `/sf` open the same world. It is not tidy to have two spellings, and it is much better than
 answering "not a position" to the guess everybody makes first.
+
+**`/help` is built from the command objects, not from a list in a file.** It is handed a
+getter rather than an array, because the array it describes contains it — including whatever
+the host passed down through `RuntimeOptions.commands`, which is as real to the player as
+anything the engine registered. A hand-written list would be correct on the day it was
+written and wrong by the second command after it. Every word it prints is a `ChatCommand`'s
+own `usage`, which is also why `usage` is worth writing carefully: it is now read by players
+and not only by whoever mistyped an argument.
+
+**`/car` brings the car to you.** There is one car in the world, it is wherever you last left
+it, and the walk back across the bake is nine hundred metres of nothing happening — and in
+San Francisco it is six kilometres. It arrives 4 m ahead facing the way you are facing: clear
+of the 0.35 m player radius and of the car's own 2.2 m half-length, one step outside the 1.6 m
+boarding reach, and pointed at the road rather than at you. The arithmetic is in
+`gameplay/summon-car.ts` and testable in Node; `Vehicle.park` is the runtime half, and it puts
+the car down at rest — a car that arrives carrying the speed it was summoned with drives off
+without you.
 
 ### Time of day
 
@@ -359,25 +394,57 @@ diagnostics and is meant to be off, and this is the per-person knobs you want wh
 It persists nothing across a reload — a setting somebody else has to live with belongs in the
 world, not in a panel.
 
-### The San Francisco preview
+**The F3 overlay is switchable from here too**, and the panel keeps no copy of that state: it
+reads and writes `DebugOverlay` and repaints on `onVisibleChange`, so the key keeps working
+and the two can never disagree. `F3` is only a control if you already know it exists, and on
+a laptop it is a chord behind a function-key row; the panel is where it is discoverable and
+the key is where it is fast.
 
-`/sf` hides the streamed Mission and hangs the whole 6.8 km × 4.8 km terrain export in the
-scene; `/sf off` puts it back. It is a **viewer, not a second world**, and it is honest about
-that: 1.59 million triangles in one object with no LOD, against a 350,000 budget, plus an
-84 MB download that is fetched by URL and never enters the bundle. The F3 overlay reads
-`renderer.info` and so reports the real cost, in red, for as long as it is up.
+### San Francisco
 
-While it is up the tile streamer is **frozen**, not merely hidden. Flying three kilometres
-over a bake that covers nine tiles would otherwise evict the Mission and then ask the server
-for hundreds of tiles nobody has ever baked.
+`/sf` hides the streamed Mission, hangs the whole 6.8 km × 4.8 km terrain export in the scene,
+and **puts the character into it, flying**. `/sf off` puts everything back, including you, on
+the block you left from. It is honest about the cost: 1.59 million triangles in one object
+with no LOD, against a 350,000 budget, plus an 84 MB download that is fetched by URL and never
+enters the bundle. The F3 overlay reads `renderer.info` and so reports the real number, in
+red, for as long as it is up.
 
-**The fly camera is re-scaled to the model on entry**, to about a fifteen-second crossing —
-450 m/s over this export — and handed its old speed back on `/sf off`. The editor's 12 m/s
-is right for placing an object against a facade in a 250 m tile and is nine minutes end to
-end here, which does not read as a slow camera; it reads as a broken one, because the
-position counts up while the picture does not change. The scroll wheel still owns the notch
-from there, `Shift` is still ×4, and the entry viewpoint sits low enough to be flying over
-the city rather than looking at a model of it.
+**It used to be an establishing shot, and that was the whole problem with it.** The camera
+detached, flew three kilometres up and framed the city beautifully while the character stayed
+behind in the Mission — so there was a San Francisco and no way to be in it. Now it is a place
+you are put into, over the ordinary follow camera, like anywhere else: you arrive 250 m up,
+fly to wherever you actually want to be, come down, and walk around there.
+
+**Flight is granted for as long as the model is up, whatever the game mode says.** Survival
+cannot fly, and survival is where most people type this: 6.8 km of city with no bake under it
+is an hour of walking to cross and an instant to fall out of. `Flight.start` exists for that —
+it puts the character in the air with no gesture and announces `entered` on the next step, so
+the clip starts on the right frame even though the command ran before the model finished
+loading. On `/sf off` the permission narrows back and `flight.step` lands you by itself.
+
+**Both worlds are the same ENU frame**, which is what makes arriving and leaving cheap:
+`/sf` keeps the `x`/`z` you were standing on (clamped 400 m inside the export's edge, so you
+are never dropped over the void beside it) and `/sf off` teleports you back to the exact
+position it saved. The car stays visible and is set on whatever terrain is under it every
+frame, in either world — so `/car` works in San Francisco, which is the point of having it.
+
+Two things are missing there and both are honest rather than accidental. There are **no
+blockers**: footprints come from baked tiles, and applying Mission walls at San Francisco
+coordinates would put invisible walls across empty streets, so the caches stand down and you
+can walk through the model. And the ground probe has **one bucket** — the export does not
+separate street from roof, so a car under an overpass is standing on the overpass.
+
+While it is up the tile streamer is **frozen**, not merely hidden. Ranging six kilometres over
+a bake that covers nine tiles would otherwise evict the Mission and then ask the server for
+hundreds of tiles nobody has ever baked.
+
+**Ground height comes from a raycast against the model**, once per frame for the character and
+once for the car. That is a cast against 1.6 M triangles, which is affordable only because the
+export is 47 separately-bounded meshes: `runtime.ts` builds each one's world-space box when the
+model is shown and tests `x`/`z` against it before handing the mesh to the raycaster, which
+leaves two or three meshes to walk instead of forty-seven. The ray starts from the model's own
+ceiling rather than the bake's fixed 200 m — there is a 250 m tower and a 280 m hill in here,
+and a fixed origin would start inside the thing it is measuring.
 
 The export's horizontal units are Web Mercator metres — 26.5% too long at this latitude —
 and its vertical units are true metres, so the scale is applied to `x` and `z` only. The
@@ -466,9 +533,11 @@ cannot describe in metres per second, so there is nothing for the gait to blend 
 **`Space` was already double-booked** — jump, and enter/exit a car — and flight is a third
 meaning on one key. In creative, boarding falls back to `F`, which has been an alias since
 driving shipped: `Space` in that mode belongs to jump-and-flight, and you cannot usefully
-board a car in mid-air anyway. The HUD prompt follows, reading "F to drive" in creative. The
-keyboard raises a separate `edges.vehicleAlias` (the `F` key alone) for this, because
-`edges.vehicle` is the union of both keys and the runtime cannot tell them apart from it.
+board a car in mid-air anyway. The keyboard raises a separate `edges.vehicleAlias` (the `F`
+key alone) for this, because `edges.vehicle` is the union of both keys and the runtime cannot
+tell them apart from it. **The same swap applies in San Francisco**, which grants flight in
+survival too: whether `Space` or `F` boards is decided by whether you can fly right now, not
+by which mode you are in.
 
 Two smaller consequences, each of which was wrong once:
 

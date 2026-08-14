@@ -339,5 +339,11 @@ export type {
   TimeOfDayState,
 } from './gameplay/time-of-day.js';
 
+export { helpCommand } from './gameplay/help.js';
+export type { HelpCommandOptions } from './gameplay/help.js';
+
+export { SUMMON_DISTANCE_M, summonCarCommand, summonSpot } from './gameplay/summon-car.js';
+export type { SummonCarCommandOptions, SummonSpot } from './gameplay/summon-car.js';
+
 export { createSettingsPanel } from './ui/settings.js';
 export type { SettingsPanel, SettingsPanelOptions } from './ui/settings.js';
