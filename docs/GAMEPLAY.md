@@ -707,15 +707,36 @@ so the root _is_ the seat, and this car's cabin sits lower than a real seat heig
 −0.10 m puts the crown at 1.32 m with clearance and the feet below the road, where the ground
 plane hides them.
 
-**Car-local means car-local, and that offset was being used as a world height.** The driver's
-`y` was set to the seat offset alone, and the driving camera focused on `y = 0` — so both were
-pinned to the frame origin however high the road was. In the Mission that is a metre or so
-underground; in San Francisco, where a street can be eighty metres up, it is the camera under
-the terrain looking at the black underside of the city with a driver inside it. That is the
-"the car spawns under the map" bug, and it had nothing to do with spawning. Both now add the
-offset to the car's own height, which is where the road is. Stepping out lands on
-`groundHeightAt` beside the car rather than at zero, for the same reason, and the follow camera
-clamps to 0.4 m **above its target** rather than 0.4 m above the origin.
+**The car owns its road height, and until it did, the height was thrown away every frame.**
+This is the "the car spawns under the map" bug, and it had nothing to do with spawning. It had
+two halves and only fixing both fixed it.
+
+The first half is that car-local was being used as a world height: the driver's `y` was set to
+the seat offset alone, and the driving camera focused on `y = 0`, so both were pinned to the
+frame origin however high the road was. In the Mission that is a metre or so underground; in
+San Francisco, where a street can be eighty metres up, it is the camera under the terrain
+looking at the black underside of the city with a driver inside it.
+
+The second half is why adding the car's height to them did not help. `applyPose` inside
+`vehicle.ts` wrote `position.set(x, 0, z)` — a hard zero, on the reasoning that there was no
+terrain and no suspension — and it runs on every `update`, `reset` and `park`. The runtime
+probed the street and assigned the result at the **bottom** of the frame, so the next frame's
+`car.update` zeroed it again _before_ the seat pose and the camera focus read it back. The car
+mesh was drawn on the road; everything reading its transform that frame got `0`.
+
+So the height now belongs to the vehicle, as a `groundY` property whose setter writes through
+to the transform, and `applyPose` places the car on it instead of on zero. The runtime probes
+and assigns it **before** `car.update`, not after. One owner, one place it can come from, and
+nothing downstream can read a stale zero. The cost is that the height is sampled where the car
+was rather than where it ends up — a third of a metre of lag at 20 m/s, on a placement that is
+already an approximation.
+
+The probe is `drivableHeightAt`: the merged ground bucket only, never a roof, or clipping a
+wall snaps the car up to roof height and draws it through the building on the way. It runs
+outside the mode branch, because a car left at its Mission height while you drive it around
+San Francisco is a car driving through the hills at a constant twelve metres. Stepping out
+lands on `groundHeightAt` beside the car rather than at zero, and the follow camera clamps to
+0.4 m **above its target** rather than 0.4 m above the origin.
 
 ### The cabin is a room
 

@@ -1103,8 +1103,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       place: (spot) => {
         car.park(spot.x, spot.z, spot.headingRad);
         // Set on the ground immediately rather than waiting for the frame loop, so it is
-        // never drawn for one frame at the height of wherever it was summoned from.
-        car.root.position.y = drivableHeightAt(spot.x, spot.z);
+        // never drawn for one frame at the height of wherever it was summoned from. It goes
+        // through `groundY` rather than onto the transform because `park` has already run its
+        // own `applyPose`, and the next one would put the car back underground.
+        car.groundY = drivableHeightAt(spot.x, spot.z);
       },
     }),
     // Reads `commands` rather than this array, and the difference is the point: it describes
@@ -1441,6 +1443,34 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     sky.update();
 
+    // The car has no suspension and no terrain of its own, so it is set on the ground each
+    // frame. This is placement, not physics: it will drive through a hillside rather than up
+    // it, which is honest for a vehicle whose whole model is two axes and a drag term.
+    //
+    // **Before the car steps, not after.** It used to be at the bottom of the frame, and that
+    // was the "car spawns under the map" bug: the height was written, and then the next
+    // frame's `car.update` reset it to zero before the seat pose and the camera focus read it
+    // back. Both therefore aimed at the frame origin, which on any real street is underground
+    // — a metre in the Mission, eighty in San Francisco. Probing first means everything
+    // downstream this frame reads a car that is on the road. The cost is that the height is
+    // sampled at where the car was rather than where it ends up, which at 20 m/s is a third
+    // of a metre of lag on a surface that is already a placement approximation.
+    //
+    // The street only — never a roof. Sharing the character's probe meant that the moment the
+    // car crossed a building's footprint the nearest surface below the probe became that
+    // building's roof, and the car jumped up to meet it, drawn halfway through the wall on
+    // the way. In San Francisco there is only one bucket, so this is the model's surface.
+    //
+    // Outside the mode branch because there are two worlds to be parked in now, and a car
+    // left at its Mission height while the player drives it around San Francisco is a car
+    // driving through the hills at a constant twelve metres.
+    //
+    // The blockers are refreshed alongside it, and ahead of `resolvePose` rather than behind
+    // it: that hook runs mid-integration, and gathering geometry from inside it would make the
+    // dynamics depend on when the streamer happened to finish a tile.
+    carBlockers.refresh(car.state.x, car.state.z);
+    car.groundY = drivableHeightAt(car.state.x, car.state.z);
+
     if (mode === 'driving') {
       if (intent.edges.vehicle) {
         exitCar();
@@ -1462,7 +1492,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         const cos = Math.cos(car.state.headingRad);
         player.position.set(
           car.state.x + SEAT_OFFSET.x * cos + SEAT_OFFSET.z * sin,
-          car.root.position.y + SEAT_OFFSET.y,
+          car.groundY + SEAT_OFFSET.y,
           car.state.z - SEAT_OFFSET.x * sin + SEAT_OFFSET.z * cos,
         );
         player.rotation.set(0, car.state.headingRad, 0);
@@ -1602,7 +1632,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (mode === 'driving') {
         // The car's own height, for the reason the seat above uses it: a focus pinned to zero
         // aims the camera at the frame origin, which on any real street is underground.
-        focus.set(car.state.x, car.root.position.y, car.state.z);
+        focus.set(car.state.x, car.groundY, car.state.z);
       }
       follow.update(deltaS, focus);
     }
@@ -1640,26 +1670,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       ground.visible = !streamed;
       grid.visible = !streamed;
     }
-
-    // The car has no suspension and no terrain of its own, so it is set on the ground each
-    // frame. This is placement, not physics: it will drive through a hillside rather than up
-    // it, which is honest for a vehicle whose whole model is two axes and a drag term.
-    //
-    // The street only — never a roof. Sharing the character's probe meant that the moment the
-    // car crossed a building's footprint the nearest surface below the probe became that
-    // building's roof, and the car jumped up to meet it, drawn halfway through the wall on
-    // the way. In San Francisco there is only one bucket, so this is the model's surface.
-    //
-    // Outside the streamer branch because there are two worlds to be parked in now, and a car
-    // left at its Mission height while the player drives it around San Francisco is a car
-    // driving through the hills at a constant twelve metres.
-    //
-    // Before the height probe, so the pose the car is drawn at this frame is the resolved
-    // one. Refreshed here rather than inside `resolvePose` because that hook runs
-    // mid-integration and gathering geometry from under it would make the dynamics depend on
-    // when the streamer happened to finish a tile.
-    carBlockers.refresh(car.state.x, car.state.z);
-    car.root.position.y = drivableHeightAt(car.state.x, car.state.z);
 
     // The last pose San Francisco's wall slide is allowed to fall back to. Recorded after
     // everything has moved, so it is a position the resolver has already accepted — seeding

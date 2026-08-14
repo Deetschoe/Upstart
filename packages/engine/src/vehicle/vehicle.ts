@@ -67,6 +67,24 @@ export interface Vehicle {
   readonly tuning: VehicleTuning;
   /** For the overlay, which reports what the player would read off a dashboard. */
   readonly speedKph: number;
+  /**
+   * The height of the road under the car, world metres. The caller owns it.
+   *
+   * The mesh is authored with its tyres on its own origin, so this *is* the car's `y`. It is
+   * set from outside because finding the road is a question about the world — which tiles are
+   * resident, or which heightfield is loaded — and this file has no business knowing that, for
+   * the same reason `resolvePose` is a hook.
+   *
+   * It exists because the alternative did not work. This used to be a hard `0` inside
+   * `applyPose`, with the runtime writing the probed height onto `root.position.y` once a
+   * frame afterwards — and the next `update` silently threw it away again, *before* the
+   * driving pose and the camera focus read it back. So the car was drawn on the road while
+   * the driver and the camera sat at the frame origin: a metre underground in the Mission,
+   * eighty in San Francisco, which is a camera under the terrain looking at the black
+   * underside of the city. Owning the number here means there is one place it can come from
+   * and nothing downstream can be reading a stale zero.
+   */
+  groundY: number;
   update(input: VehicleInput, deltaS: number): void;
   /** Returns the car to its start pose, at rest, with the lean and the wheels zeroed. */
   reset(): void;
@@ -114,11 +132,13 @@ export function createVehicle(
    * precision for no reason. Same reasoning as the heading wrap in vehicle-math.ts.
    */
   let wheelRollRad = 0;
+  /** See {@link Vehicle.groundY}. Zero until a caller probes the world and says otherwise. */
+  let groundY = 0;
 
   const applyPose = (): void => {
-    // y is 0 because Phase 0 has no terrain height and no suspension: the car drives on
-    // the ground plane, and the mesh is authored with its tyres already touching y = 0.
-    mesh.root.position.set(state.x, 0, state.z);
+    // There is still no suspension: the car is *placed* on the road rather than sprung on it,
+    // and the mesh is authored with its tyres already touching its own origin.
+    mesh.root.position.set(state.x, groundY, state.z);
     mesh.root.rotation.y = state.headingRad;
     // Pitch is negated; roll is not, and the asymmetry is the frame's doing.
     //
@@ -150,6 +170,18 @@ export function createVehicle(
 
     get speedKph(): number {
       return speedKph(state.speedMps);
+    },
+
+    get groundY(): number {
+      return groundY;
+    },
+
+    set groundY(next: number) {
+      groundY = next;
+      // Written straight through as well as remembered, so the car is at the right height
+      // whichever side of `update` the caller sets it from. The bug this replaces was
+      // entirely an argument about that order.
+      mesh.root.position.y = next;
     },
 
     update(input: VehicleInput, deltaS: number): void {
