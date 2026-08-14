@@ -159,7 +159,12 @@ export const DEFAULT_VEHICLE_TUNING: VehicleTuning = Object.freeze({
   // 8.4 m/s² — still under the footbrake, and only paid while the car is actually sideways.
   scrubForceN: 9000,
   handbrakeSlipFraction: 0.28,
-  handbrakeYawGain: 1.9,
+  // 2.5, up from the 1.9 this shipped with, because 1.9 was merely *loose* — a 90° corner
+  // on full lock took 1.11 s to come round and the slide arrived after the corner did. At
+  // 2.5 it is 0.88 s and the car exits a shade faster, since less of the turn is spent
+  // scrubbing at full slip. Past about 2.8 the angle saturates inside the first second and
+  // the extra gain buys a spin rather than a corner.
+  handbrakeYawGain: 2.5,
   // Short enough that lifting off snaps the car straight — the reward for catching a slide
   // has to arrive while the player still thinks they caused it.
   slipRecoveryTauS: 0.26,

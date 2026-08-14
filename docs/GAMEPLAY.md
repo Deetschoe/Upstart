@@ -901,8 +901,11 @@ instead. One second of it took the car from 20 m/s to 4.5.
 It is its own channel now, and it takes **grip** away rather than speed. Three things happen
 while it is held:
 
-- **The grip ceiling goes up 1.9×**, so the nose comes round far further than the tyres
-  should allow. Same steering, roughly twice the rotation.
+- **The grip ceiling goes up 2.5×**, so the nose comes round far further than the tyres
+  should allow. Same steering, two and a half times the rotation: a 90° corner on full lock
+  takes 0.88 s, against 1.11 s at the 1.9 this first shipped with and well over two seconds
+  on grip alone. Past about 2.8 the slip angle saturates inside the first second and the
+  extra gain buys a spin rather than a corner.
 - **The direction of travel only follows the nose 28% of the way.** The shortfall accumulates
   as `slipRad`, the angle between where the car points and where it is going, and that angle
   _is_ the drift — the mesh is drawn on the heading and the position integrates along
