@@ -183,6 +183,7 @@ export type { Landmarks, LandmarksOptions } from './world/landmarks.js';
 export {
   DEFAULT_VEHICLE_TUNING,
   NEUTRAL_INPUT,
+  PARKED_INPUT,
   bodyTilt,
   createVehicleState,
   integrateSpeed,

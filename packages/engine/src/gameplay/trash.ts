@@ -101,6 +101,15 @@ export interface TrashField {
   punch(x: number, z: number, headingRad: number): PunchOutcome;
   /** Picks up one item within reach of `(x, z)`, nearest first, or `null`. */
   collect(x: number, z: number): ItemKind | null;
+  /**
+   * What {@link collect} would return, without taking it.
+   *
+   * The HUD needs this and cannot use `collect`, because a full inventory refuses a pickup
+   * (`docs/GAMEPLAY.md` — refusing beats silently discarding) and the refusal is invisible:
+   * the cube just sits there. Since 60% of drops are food, the item a player watches fail
+   * to pick up is usually food, which reads exactly as "food never reaches my inventory".
+   */
+  pickupAt(x: number, z: number): ItemKind | null;
   update(deltaS: number, elapsedS: number): void;
   dispose(): void;
 }
@@ -145,6 +154,25 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
       hitsLeft: MIN_HITS + Math.floor(rng() * (MAX_HITS - MIN_HITS + 1)),
     });
   }
+
+  /** Index of the nearest pickup within reach of `(x, z)`, or `-1`. Shared so that what the
+   * HUD reports and what walking over it collects can never disagree. */
+  const nearestPickupIndex = (x: number, z: number): number => {
+    let index = -1;
+    let nearest = PICKUP_RADIUS_M;
+    for (let candidate = 0; candidate < pickups.length; candidate += 1) {
+      const pickup = pickups[candidate];
+      if (pickup === undefined) {
+        continue;
+      }
+      const distance = Math.hypot(pickup.x - x, pickup.z - z);
+      if (distance <= nearest) {
+        nearest = distance;
+        index = candidate;
+      }
+    }
+    return index;
+  };
 
   const drop = (bag: Bag): ItemKind => {
     // Slightly more food than drink. Drink is the interesting one, but it is also the one
@@ -216,20 +244,13 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
       return { hit: true, broke: true, dropped: drop(target) };
     },
 
+    pickupAt(x: number, z: number): ItemKind | null {
+      const index = nearestPickupIndex(x, z);
+      return index === -1 ? null : (pickups[index]?.kind ?? null);
+    },
+
     collect(x: number, z: number): ItemKind | null {
-      let index = -1;
-      let nearest = PICKUP_RADIUS_M;
-      for (let candidate = 0; candidate < pickups.length; candidate += 1) {
-        const pickup = pickups[candidate];
-        if (pickup === undefined) {
-          continue;
-        }
-        const distance = Math.hypot(pickup.x - x, pickup.z - z);
-        if (distance <= nearest) {
-          nearest = distance;
-          index = candidate;
-        }
-      }
+      const index = nearestPickupIndex(x, z);
       if (index === -1) {
         return null;
       }

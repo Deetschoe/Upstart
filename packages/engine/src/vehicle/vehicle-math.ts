@@ -104,6 +104,23 @@ export interface VehicleInput {
 
 export const NEUTRAL_INPUT: VehicleInput = Object.freeze({ throttle: 0, brake: 0, steer: 0 });
 
+/**
+ * What a car with nobody in it is doing: parked, not coasting.
+ *
+ * Coasting never actually stops. {@link VehicleTuning.rollingResistanceN} is viscous —
+ * newtons per m/s — so a car left to itself decays exponentially with a time constant of
+ * `massKg / rollingResistanceN`, 15.6 s on the default tuning, and is only ever
+ * asymptotically at rest. Stepping out at 0.3 m/s, which reads on screen as stopped, drifts
+ * the car about 4 m over the next 30 s and it never settles.
+ *
+ * A driver who gets out leaves the brake on, and that is the whole fix: the zero-crossing
+ * guard in {@link integrateSpeed} lands a braking car on exactly `0`, and at exactly `0`
+ * every force in {@link longitudinalForceN} vanishes with `signum(0)`, so the car stays
+ * where it was left instead of creeping. Stepping out of a car that is still moving brakes
+ * it to a halt rather than letting it roll, which is also what a handbrake does.
+ */
+export const PARKED_INPUT: VehicleInput = Object.freeze({ throttle: 0, brake: 1, steer: 0 });
+
 export interface VehicleState {
   /** Local-frame position, metres. */
   readonly x: number;

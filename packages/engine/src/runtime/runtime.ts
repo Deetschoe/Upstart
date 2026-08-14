@@ -36,7 +36,7 @@ import { createMaterialRegistry, type MaterialRegistry } from '../render/materia
 import { SceneBudget } from '../render/scene-budget.js';
 import { createChat, type Chat } from '../ui/chat.js';
 import { driveInputFromAxes } from '../vehicle/drive-input.js';
-import { NEUTRAL_INPUT } from '../vehicle/vehicle-math.js';
+import { PARKED_INPUT } from '../vehicle/vehicle-math.js';
 import { createVehicle, type Vehicle } from '../vehicle/vehicle.js';
 
 /**
@@ -548,9 +548,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         boarding ? { ...intent, edges: { ...intent.edges, jump: false } } : intent,
         follow.yawRad,
       );
-      // The car keeps rolling with no driver: it is still integrating drag and rolling
-      // resistance, which is what brings it to a stop after you step out of a moving one.
-      car.update(NEUTRAL_INPUT, deltaS);
+      // A car with nobody in it is parked, not coasting — see `PARKED_INPUT`. Stepping it
+      // with neutral looks the same for a second and then never stops: rolling resistance is
+      // viscous, so the speed you stepped out with decays exponentially and the car creeps
+      // for ever instead of staying where you left it.
+      car.update(PARKED_INPUT, deltaS);
 
       if (boarding) {
         enterCar();
@@ -694,6 +696,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // Above the inventory hints because it is the only one that is live controls rather
       // than a suggestion, and the player is a hundred metres up holding a key.
       return 'Space to rise · Shift to descend · double-tap Space to land';
+    }
+    // Above the `E to eat` hint, because it outranks it: the player is standing on something
+    // that is refusing to be picked up, and nothing on screen says why. Refusing a pickup
+    // into a full strip is the specified behaviour, but it is silent, and 60% of drops are
+    // food — so the item seen failing to move is usually food, which reads as "food never
+    // goes into my inventory". This line is the whole difference between a rule and a bug.
+    if (inventory.full && trash.pickupAt(player.position.x, player.position.z) !== null) {
+      return 'Inventory full — E to eat something first';
     }
     const selected = inventory.slots[inventory.selected] ?? null;
     if (selected !== null) {

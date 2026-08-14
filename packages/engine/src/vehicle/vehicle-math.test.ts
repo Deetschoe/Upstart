@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { VehicleInput } from './vehicle-math.js';
+import type { VehicleInput, VehicleState } from './vehicle-math.js';
 import {
   bodyTilt,
   createVehicleState,
@@ -7,6 +7,7 @@ import {
   integrateSpeed,
   longitudinalForceN,
   NEUTRAL_INPUT,
+  PARKED_INPUT,
   resolveDriveInput,
   speedKph,
   stepVehicle,
@@ -336,6 +337,64 @@ describe('stepVehicle', () => {
     const state = stepVehicle(createVehicleState(), FULL_THROTTLE, TUNING, 1 / 60);
     expect(state.longitudinalAccelMps2).toBeCloseTo(TUNING.engineForceN / TUNING.massKg, 9);
     expect(state.lateralAccelMps2).toBe(0);
+  });
+});
+
+describe('PARKED_INPUT', () => {
+  /** How fast the car is going when the player steps out: 0.3 m/s, about 1 km/h. */
+  const EXIT_SPEED_MPS = 0.3;
+
+  const leftAt = (speedMps: number): VehicleState => ({
+    ...createVehicleState(12, -5, 0.8),
+    speedMps,
+  });
+
+  it('settles a car nobody is driving to exact rest, where coasting never does', () => {
+    // Two seconds is long enough that a player has looked away and short enough that
+    // "it stopped" and "it is still going, slowly" are not the same picture.
+    let parked = leftAt(EXIT_SPEED_MPS);
+    let coasting = leftAt(EXIT_SPEED_MPS);
+    for (let step = 0; step < 120; step += 1) {
+      parked = stepVehicle(parked, PARKED_INPUT, TUNING, 1 / 60);
+      coasting = stepVehicle(coasting, NEUTRAL_INPUT, TUNING, 1 / 60);
+    }
+
+    expect(parked.speedMps).toBe(0);
+    // Rolling resistance is viscous, so the coasting car is only ever asymptotically
+    // stopped: this is the creep the parked input exists to remove, asserted rather than
+    // described so that reverting the fix fails here.
+    expect(coasting.speedMps).toBeGreaterThan(0);
+  });
+
+  it('leaves the car within a few centimetres of where the driver got out', () => {
+    const start = leftAt(EXIT_SPEED_MPS);
+    let state = start;
+    for (let step = 0; step < 120; step += 1) {
+      state = stepVehicle(state, PARKED_INPUT, TUNING, 1 / 60);
+    }
+    // 20 kN of brake against 1400 kg stops 0.3 m/s inside two frames, so the car travels
+    // roughly a centimetre — under the width of a kerbstone, and visually still parked.
+    expect(Math.hypot(state.x - start.x, state.z - start.z)).toBeLessThan(0.02);
+
+    // And it is genuinely at rest, not merely slow: another ten seconds moves it not at
+    // all, bit for bit.
+    const settled = state;
+    for (let step = 0; step < 600; step += 1) {
+      state = stepVehicle(state, PARKED_INPUT, TUNING, 1 / 60);
+    }
+    expect(state.x).toBe(settled.x);
+    expect(state.z).toBe(settled.z);
+    expect(state.headingRad).toBe(settled.headingRad);
+  });
+
+  it('brakes a car abandoned at speed to a halt rather than letting it roll away', () => {
+    let state = leftAt(20);
+    for (let step = 0; step < 300; step += 1) {
+      state = stepVehicle(state, PARKED_INPUT, TUNING, 1 / 60);
+      // The brake may never reverse the car: past zero it stays at zero.
+      expect(state.speedMps).toBeGreaterThanOrEqual(0);
+    }
+    expect(state.speedMps).toBe(0);
   });
 });
 
