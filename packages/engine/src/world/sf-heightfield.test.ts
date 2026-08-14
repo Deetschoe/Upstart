@@ -73,6 +73,54 @@ describe('bakeSfHeightfield', () => {
     }
   });
 
+  it('looks a cell up where the bake wrote it', () => {
+    // The lookup rounded while the bake floored, which put every query half a cell — two
+    // metres — from the cell it was answering about. The collision world was shifted bodily
+    // off the world you could see, which is what dropped a character off a roof edge he was
+    // visibly standing on and then shoved him out of the building he fell into.
+    const stepped = new Group();
+    stepped.add(slab(0, 100, 0, 100, 0));
+    stepped.add(slab(50, 100, 0, 100, 12));
+    const field = bakeSfHeightfield(stepped, 4);
+
+    // 4 m clear of the step in a 4 m grid: one cell of inflation is the most this may cost.
+    expect(field.heightAt(46, 50)).toBe(0);
+    expect(field.heightAt(52, 50)).toBe(12);
+  });
+
+  it('never reads below a surface it can see, anywhere on it', () => {
+    // The cell holds the highest surface *anywhere within it*, so a roof grows by up to a cell
+    // rather than shrinking by one. Shrunk, a character standing near an edge falls through a
+    // roof he is visibly on and ends up inside the building — the failure this is here to end.
+    const platform = new Group();
+    platform.add(slab(0, 100, 0, 100, 0));
+    platform.add(slab(30, 51, 30, 51, 9));
+    const field = bakeSfHeightfield(platform, 4);
+
+    for (let x = 30; x <= 51; x += 0.5) {
+      for (let z = 30; z <= 51; z += 0.5) {
+        expect(field.heightAt(x, z)).toBe(9);
+      }
+    }
+  });
+
+  it('skips a wall, which has nothing to say about the ground', () => {
+    // A vertical triangle is edge-on from above. Rasterising it smears the height of whatever
+    // it reaches up to across the street at its foot, one cell wide, for no gain: the roof
+    // polygon already covers the footprint.
+    const wall = new Group();
+    wall.add(slab(0, 100, 0, 100, 0));
+    const upright = new BufferGeometry();
+    // prettier-ignore
+    upright.setAttribute('position', new BufferAttribute(new Float32Array([
+      50, 0, 20,  50, 40, 20,  50, 40, 80,
+    ]), 3));
+    wall.add(new Mesh(upright));
+    const field = bakeSfHeightfield(wall, 4);
+
+    expect(field.heightAt(50, 50)).toBe(0);
+  });
+
   it('reports what it cost, for the overlay', () => {
     const field = bakeSfHeightfield(city(), 4);
 

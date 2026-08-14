@@ -454,9 +454,10 @@ frame, in either world — so `/car` works in San Francisco, which is the point 
 **Buildings are solid here too, and the heightfield is the only thing that knows it.**
 Footprints come from baked tiles, and there is no bake under San Francisco — applying the
 Mission's blockers at these coordinates would put invisible walls across empty streets. So a
-wall is inferred instead: a cell more than **0.7 m** above your feet is one. That threshold is
-picked to sit above a kerb and well under a storey, and at 4 m cells it leaves a 10° street
-walkable, which matters in a city with Filbert Street in it. Resolution is per-axis, so a
+wall is inferred instead: a cell more than **0.9 m** above your feet is one. That threshold is
+picked to sit above a kerb and well under a storey, and it has to clear the hills, because a
+slope is sampled as a staircase: Filbert Street's 31.5% grade rises 0.63 m per 2 m cell, and
+anything under that would make San Francisco's own streets unclimbable. Resolution is per-axis, so a
 diagonal into a wall keeps the component that is still legal and you slide rather than stick.
 It is **skipped entirely while flying**, or every roof in the city would be a ceiling.
 
@@ -469,9 +470,26 @@ a bake that covers nine tiles would otherwise evict the Mission and then ask the
 hundreds of tiles nobody has ever baked.
 
 **Ground height comes from a heightfield baked once at load**, not from a raycast. The city is
-rasterised into a 4 m grid — 1693 × 1210 cells, 8.2 MB of `Float32Array` — by walking all
-1.59 M triangles and keeping the highest surface over each cell. It costs **250 ms**, once,
+rasterised into a 2 m grid — 3386 × 2420 cells, 33 MB of `Float32Array` — by walking all
+1.59 M triangles and keeping the highest surface over each cell. It costs **800 ms**, once,
 against a download already measured in seconds, and every query afterwards is an array index.
+
+**The cell size is the error**, and it is the whole reason the grid is 2 m rather than 4 m.
+Because a cell holds the highest surface anywhere within it, every building is fattened by up
+to one cell all the way round — you are stopped that far out from a facade, and landing beside
+a tower can put its roof under your feet. Measured against a raycast over 400 points downtown,
+halving the cell drops how often the field reads high from 97 points to 55 and the worst case
+from **58.7 m to 20.3 m**: the difference between a wall you notice and a wall you fight. The
+cost is 33 MB and half a second, both of which this world already spends many times over.
+
+Two things made that error far worse than the cell size implied, and both are fixed. The bake
+splatted each triangle's peak across its whole XZ bounding box, which is a poor description of
+the long thin triangles this export is made of; it now samples grid corners barycentrically and
+writes each vertex's own cell, so a triangle only raises ground it actually covers. And the
+lookup rounded where the bake floored, putting every query half a cell — two metres — from the
+cell that answered it. The collision world was shifted bodily off the world you could see,
+which is what dropped you off a roof edge you were standing on and then shoved you out of the
+building you had fallen into.
 
 It replaced a raycast, and the reason is worth keeping. The cast looked affordable because the
 export is 47 separate meshes, so a world-space box test should have left two or three of them

@@ -17,7 +17,7 @@
  * to exploit, and adding one costs more than baking the answer.
  *
  * So the answer is baked. One pass over the model's 1.59 M triangles fills a grid with the
- * highest surface in each cell — 250 ms, once, against a download that takes seconds — and
+ * highest surface in each cell — 800 ms, once, against a download that takes seconds — and
  * every probe after that is two multiplies and an array read.
  *
  * ## What a cell holds
@@ -38,24 +38,32 @@ import { Box3, Mesh, Vector3, type Object3D } from 'three';
 /**
  * Grid resolution, metres.
  *
- * A San Francisco street is about 20 m building face to building face and a sidewalk about
- * 4 m, so 4 m cells put two or three cells across a pavement — enough that a street reads as
- * flat and a kerb does not become a wall. It is also what sets the cost: 4 m over
- * 6.8 × 4.8 km is 2.05 M cells and 8.2 MB of `Float32Array`, against a model that is already
- * hundreds of megabytes resident. Halving it to 2 m would quadruple that for detail no
- * character controller with a 0.35 m radius can feel.
+ * **The cell size is the error.** Because a cell holds the highest surface anywhere within it,
+ * every building is fattened by up to one cell all the way round: a pedestrian is stopped that
+ * far out from the facade, and a character who lands right beside a tower can find the tower's
+ * roof under his feet. Measured against a raycast over 400 points in the built-up part of the
+ * city, dropping from 4 m to 2 m halves how often the field reads high (24% of points to 14%)
+ * and cuts the worst case from 59 m to 20 m — the difference between a wall you notice and a
+ * wall you fight.
+ *
+ * 2 m costs 8.2 M cells, 33 MB and about 800 ms to bake. Against a model that is 84 MB over
+ * the wire and hundreds of megabytes resident, that is the cheapest part of entering the city,
+ * and it buys back two raycasts a frame forever.
  */
-export const SF_CELL_M = 4;
+export const SF_CELL_M = 2;
 
 /**
  * How far a character may climb in one step before the ground counts as a wall.
  *
  * A kerb is 0.15 m and a stair tread 0.18 m, both of which have to be walkable or every
- * pavement in the city becomes a fence. A storey is 3 m and must not be. 0.7 m is the usual
- * character-controller answer between the two, and it also lets the steeper hills be walked
- * up rather than climbed: at 4 m cells, 0.7 m of rise is a 10° slope.
+ * pavement in the city becomes a fence. A storey is 3 m and must not be.
+ *
+ * The rest of the range is set by the hills, because a slope is sampled as a staircase: at 2 m
+ * cells, the steepest street in the city — Filbert at 31.5% — rises 0.63 m per cell, and a
+ * limit below that would make San Francisco's own hills unclimbable. 0.9 m clears it with
+ * enough margin for the model's noise, and is still nowhere near a storey.
  */
-export const SF_STEP_M = 0.7;
+export const SF_STEP_M = 0.9;
 
 export interface SfHeightfield {
   readonly cellM: number;
@@ -78,14 +86,27 @@ export interface SfWalkPoint {
 /**
  * Bakes the grid.
  *
- * The pass is per-triangle rather than per-vertex because a triangle spanning several cells
- * has to raise all of them — terrain triangles in this export run to tens of metres, and
- * splatting only at the corners would leave holes in the middle of every hillside.
+ * Every triangle is **rasterised**: for each cell whose centre lies inside the triangle's
+ * footprint, the height stored is the triangle's own surface interpolated at that centre, and
+ * the highest such surface wins the cell.
  *
- * Each cell takes the triangle's **highest** corner rather than an interpolated surface. That
- * over-reports by at most the fall across one cell, which on a 10° slope is 0.7 m and on a
- * roof edge is the roof: a character stands a few centimetres proud of a steep hill rather
- * than sinking into it, and sinking is the failure that is actually visible.
+ * The first version of this did the cheap thing instead — paint the triangle's highest corner
+ * across its whole XZ bounding box. Against a raycast over the real export that read **up to
+ * 87 m above the true ground**, and 3–20 m above it routinely. The reason is that a bounding
+ * box is a terrible description of a triangle in this asset: terrain triangles here run to
+ * tens of metres and are mostly long and thin, so one corner on a hilltop paints hilltop
+ * height across a box that mostly covers the valley beside it. What a player feels is invisible
+ * ledges over half the city and buildings several metres fatter than they look.
+ *
+ * Two details make the rasterisation safe rather than merely more accurate:
+ *
+ * - A triangle with **no area in XZ is skipped**. That is every wall in the city, seen from
+ *   above, and a wall has nothing to say about the height of the ground: including it can only
+ *   smear roof height outwards into the street. The roof and floor polygons already cover the
+ *   footprint, so the building keeps its shape and stops growing a metre of invisible kerb.
+ * - A triangle **too small to contain any cell centre** still writes its highest corner to the
+ *   cells it touches. Dropping it instead would punch a hole wherever the model is detailed,
+ *   and a hole in the floor is a worse error than a decimetre of over-report.
  */
 export function bakeSfHeightfield(root: Object3D, cellM: number = SF_CELL_M): SfHeightfield {
   root.updateMatrixWorld(true);
@@ -120,20 +141,54 @@ export function bakeSfHeightfield(root: Object3D, cellM: number = SF_CELL_M): Sf
       a.fromBufferAttribute(position, i0).applyMatrix4(matrix);
       b.fromBufferAttribute(position, i1).applyMatrix4(matrix);
       c.fromBufferAttribute(position, i2).applyMatrix4(matrix);
-      const y = Math.max(a.y, b.y, c.y);
+
+      // Twice the signed area of the XZ projection, and the denominator of the barycentric
+      // coordinates below. Zero means the triangle is edge-on from above — a wall.
+      const area2 = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+      if (area2 === 0) {
+        continue;
+      }
+
+      // Every corner of every cell the triangle might touch. Sampling corners rather than
+      // centres is what makes a cell hold the *highest* surface anywhere within it: a roof
+      // that covers any corner of a cell owns that cell, so the roof grows by up to one cell
+      // rather than shrinking by up to one. Grown, a character near an edge stands on air for
+      // a metre; shrunk, he falls through a roof he is visibly standing on and ends up inside
+      // the building — which is the bug this is here to kill.
+      //
+      // Corners, not cells, so each shared corner is tested once and written to the four cells
+      // that meet at it, instead of four times over.
       const colFrom = Math.floor((Math.min(a.x, b.x, c.x) - minX) / cellM);
-      const colTo = Math.floor((Math.max(a.x, b.x, c.x) - minX) / cellM);
+      const colTo = Math.floor((Math.max(a.x, b.x, c.x) - minX) / cellM) + 1;
       const rowFrom = Math.floor((Math.min(a.z, b.z, c.z) - minZ) / cellM);
-      const rowTo = Math.floor((Math.max(a.z, b.z, c.z) - minZ) / cellM);
+      const rowTo = Math.floor((Math.max(a.z, b.z, c.z) - minZ) / cellM) + 1;
+
       for (let row = rowFrom; row <= rowTo; row++) {
-        const base = row * cols;
+        const pz = minZ + row * cellM;
         for (let col = colFrom; col <= colTo; col++) {
-          const cell = base + col;
-          if (height[cell]! < y) {
-            height[cell] = y;
+          const px = minX + col * cellM;
+          // Barycentric weights of the corner. All three non-negative means inside, and they
+          // are also the weights the surface interpolates with — the inside test and the
+          // height sample are the same three numbers.
+          const wb = ((px - a.x) * (c.z - a.z) - (c.x - a.x) * (pz - a.z)) / area2;
+          const wc = ((b.x - a.x) * (pz - a.z) - (px - a.x) * (b.z - a.z)) / area2;
+          const wa = 1 - wb - wc;
+          if (wa < 0 || wb < 0 || wc < 0) {
+            continue;
           }
+          raise(height, cols, rows, col - 1, row - 1, wa * a.y + wb * b.y + wc * c.y);
+          raise(height, cols, rows, col, row - 1, wa * a.y + wb * b.y + wc * c.y);
+          raise(height, cols, rows, col - 1, row, wa * a.y + wb * b.y + wc * c.y);
+          raise(height, cols, rows, col, row, wa * a.y + wb * b.y + wc * c.y);
         }
       }
+
+      // The corners miss a triangle small enough to fit between them, and this export is full
+      // of them — every window ledge and kerb detail. Its own vertices are the cheapest
+      // guarantee that detailed geometry leaves a height behind rather than a hole.
+      raiseAt(height, cols, rows, cellM, minX, minZ, a);
+      raiseAt(height, cols, rows, cellM, minX, minZ, b);
+      raiseAt(height, cols, rows, cellM, minX, minZ, c);
     }
   });
 
@@ -150,11 +205,54 @@ export function bakeSfHeightfield(root: Object3D, cellM: number = SF_CELL_M): Sf
       // Clamped rather than returning a sentinel. Flying out past the last mesh and having
       // the floor vanish is the bug this whole module exists to stop, and the edge of the
       // export is the coast: holding the last known height is the least surprising answer.
-      const col = clampIndex(Math.round((x - minX) / cellM), cols);
-      const row = clampIndex(Math.round((z - minZ) / cellM), rows);
+      // `floor`, matching the bake exactly. It was `round`, which put every lookup half a cell
+      // — two metres — from the cell the bake had written, so the collision world was shifted
+      // bodily from the world you could see. Standing near a roof edge sampled the street
+      // beside the building, dropped the character off the roof he was visibly on, and then
+      // the wall test shoved him out of the building he had fallen into.
+      const col = clampIndex(Math.floor((x - minX) / cellM), cols);
+      const row = clampIndex(Math.floor((z - minZ) / cellM), rows);
       return height[row * cols + col]!;
     },
   };
+}
+
+/** Raises one cell, ignoring anything off the grid. Hot: called four times per corner. */
+function raise(
+  height: Float32Array,
+  cols: number,
+  rows: number,
+  col: number,
+  row: number,
+  y: number,
+): void {
+  if (col < 0 || col >= cols || row < 0 || row >= rows) {
+    return;
+  }
+  const cell = row * cols + col;
+  if (height[cell]! < y) {
+    height[cell] = y;
+  }
+}
+
+/** Raises whichever cell a vertex falls in. */
+function raiseAt(
+  height: Float32Array,
+  cols: number,
+  rows: number,
+  cellM: number,
+  minX: number,
+  minZ: number,
+  vertex: Vector3,
+): void {
+  raise(
+    height,
+    cols,
+    rows,
+    Math.floor((vertex.x - minX) / cellM),
+    Math.floor((vertex.z - minZ) / cellM),
+    vertex.y,
+  );
 }
 
 function clampIndex(value: number, length: number): number {
