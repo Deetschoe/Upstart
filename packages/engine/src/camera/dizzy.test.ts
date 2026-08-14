@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  DIZZY_MAX_FOV_DEG,
-  DIZZY_MAX_PITCH_RAD,
-  DIZZY_MAX_ROLL_RAD,
-  DIZZY_MAX_YAW_RAD,
-  NO_SWAY,
-  dizzySway,
-} from './dizzy.js';
+import { DIZZY_MAX_FOV_DEG, DIZZY_MAX_ROLL_RAD, NO_SWAY, dizzySway } from './dizzy.js';
 
 /** Samples ten minutes of sway, which is longer than the decay rate allows anyone to stay drunk. */
 function sweep(
@@ -30,10 +23,15 @@ describe('dizzySway', () => {
   it('never exceeds its own stated peaks, over any length of bender', () => {
     for (const sway of sweep(1)) {
       expect(Math.abs(sway.rollRad)).toBeLessThanOrEqual(DIZZY_MAX_ROLL_RAD + 1e-9);
-      expect(Math.abs(sway.yawRad)).toBeLessThanOrEqual(DIZZY_MAX_YAW_RAD + 1e-9);
-      expect(Math.abs(sway.pitchRad)).toBeLessThanOrEqual(DIZZY_MAX_PITCH_RAD + 1e-9);
       expect(Math.abs(sway.fovDeg)).toBeLessThanOrEqual(DIZZY_MAX_FOV_DEG + 1e-9);
     }
+  });
+
+  it('never moves where the camera is aiming', () => {
+    // The bug this replaces: drifting the arm's yaw and pitch fought the mouse for the shot,
+    // and read as a broken camera rather than as a drunk one. Roll and FOV are the whole API,
+    // and this test is here so a future hand does not helpfully add the drift back.
+    expect(Object.keys(dizzySway(4, 1)).sort()).toEqual(['fovDeg', 'rollRad']);
   });
 
   it('actually reaches most of its range rather than sitting near zero', () => {
@@ -43,12 +41,12 @@ describe('dizzySway', () => {
     expect(peak).toBeGreaterThan(DIZZY_MAX_ROLL_RAD * 0.5);
   });
 
-  it('grows with drunkenness, and slower than linearly at the bottom', () => {
-    // One drink is 0.34. The first one is a hint, not a handicap — a tenth of full, not a third.
+  it('grows in proportion to drunkenness', () => {
+    // Linear, because roll is now the only term and a tipped horizon is feedback rather than
+    // a handicap. One drink is 0.34 and has to be visible, not a rounding error.
     const oneDrink = Math.abs(dizzySway(4, 0.34).rollRad);
     const full = Math.abs(dizzySway(4, 1).rollRad);
-    expect(oneDrink).toBeGreaterThan(0);
-    expect(oneDrink).toBeLessThan(full * 0.2);
+    expect(oneDrink).toBeCloseTo(full * 0.34, 6);
     expect(Math.abs(dizzySway(4, 0.7).rollRad)).toBeGreaterThan(oneDrink);
   });
 
@@ -57,17 +55,18 @@ describe('dizzySway', () => {
     expect(dizzySway(4, -1)).toEqual(NO_SWAY);
   });
 
-  it('leans hardest on roll, which is the cue that reads as drunk', () => {
+  it('leans harder on roll than on the lens, which is the cue that reads as drunk', () => {
     const peaks = sweep(1, 60).reduce(
       (most, sway) => ({
-        roll: Math.max(most.roll, Math.abs(sway.rollRad)),
-        yaw: Math.max(most.yaw, Math.abs(sway.yawRad)),
-        pitch: Math.max(most.pitch, Math.abs(sway.pitchRad)),
+        // Compared as fractions of their own peaks: radians and degrees are not one scale.
+        roll: Math.max(most.roll, Math.abs(sway.rollRad) / DIZZY_MAX_ROLL_RAD),
+        fov: Math.max(most.fov, Math.abs(sway.fovDeg) / DIZZY_MAX_FOV_DEG),
       }),
-      { roll: 0, yaw: 0, pitch: 0 },
+      { roll: 0, fov: 0 },
     );
-    expect(peaks.roll).toBeGreaterThan(peaks.yaw);
-    expect(peaks.yaw).toBeGreaterThan(peaks.pitch);
+    expect(peaks.roll).toBeGreaterThan(0.9);
+    expect(peaks.fov).toBeGreaterThan(0.9);
+    expect(DIZZY_MAX_ROLL_RAD).toBeLessThan(0.09);
   });
 
   it('moves smoothly enough that no single frame is a jerk', () => {

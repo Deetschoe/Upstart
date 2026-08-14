@@ -34,7 +34,7 @@ import {
 } from '../audio/motion-sound.js';
 import { IMPACTS, IMPACT_DELAY_S, TRASH_HITS, pickVariant, type SoundName } from '../audio/sfx.js';
 import { createFlyCamera, type FlyCamera } from '../camera/fly-camera.js';
-import { dizzySway } from '../camera/dizzy.js';
+import { NO_SWAY, dizzySway } from '../camera/dizzy.js';
 import { createFollowCamera, type FollowCamera } from '../camera/follow-camera.js';
 import { createAnimator, type Animator } from '../character/animator.js';
 import { createCombat, type Combat } from '../character/combat.js';
@@ -1368,9 +1368,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       car.tuning = drunkTuning(DEFAULT_VEHICLE_TUNING, drunkenness);
     }
 
-    // Sober is `NO_SWAY`, which is a frozen constant rather than four zeroes computed every
-    // frame, and the camera compares before touching the projection matrix.
-    follow.setSway(dizzySway(elapsedS, drunkenness));
+    // Gated on the `drunk` flag, not on the raw level, so the camera is level again at the
+    // exact moment the drunk walk stops. The continuous number takes another forty seconds to
+    // reach zero after the gait has been handed back, and a player who is visibly sober
+    // watching a horizon that still is not reads that as the camera being broken rather than
+    // as a hangover. Sober returns `NO_SWAY` by identity, so it costs nothing per frame.
+    follow.setSway(drunk ? dizzySway(elapsedS, drunkenness) : NO_SWAY);
   }
 
   function enterCar(): void {

@@ -48,12 +48,12 @@ export interface FollowCamera {
    */
   requestLock(): void;
   /**
-   * Adds a wobble to the view without touching where the player is aiming.
+   * Tips the horizon without touching where the player is aiming.
    *
-   * The offsets land on the arm and on the lens; {@link FollowCamera.yawRad} is deliberately
-   * left alone, so the drunk camera tips the horizon but does not steer the character. A
-   * sway that fed back into movement would be the game taking the stick off the player,
-   * which the drunk gait and the speed scale already do enough of.
+   * The roll lands on the view axis and the offset on the lens; neither the spring arm nor
+   * {@link FollowCamera.yawRad} is touched, so the drunk camera never steers the character or
+   * fights the mouse for the shot. A sway that fed back into either would be the game taking
+   * the stick off the player, which the drunk gait and the speed scale already do enough of.
    */
   setSway(sway: DizzySway): void;
   update(deltaS: number, target: Vector3): void;
@@ -139,11 +139,11 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
       if (enabled) {
         return;
       }
-      // The camera object is shared with the builder's fly camera, so the lens and the roll
-      // have to be handed back as they were found. A fly camera inheriting a drunk 6° tilt
-      // is a bug that would look exactly like a broken editor.
+      // The camera object is shared with the builder's fly camera, so the lens has to be
+      // handed back as it was found — a fly camera inheriting a drunk FOV is a bug that would
+      // look exactly like a broken editor. The roll needs no undoing: the fly camera calls
+      // `lookAt` too, which rebuilds the whole rotation on its first frame.
       sway = NO_SWAY;
-      camera.rotation.z = 0;
       if (camera.fov !== baseFovDeg) {
         camera.fov = baseFovDeg;
         camera.updateProjectionMatrix();
@@ -164,16 +164,13 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
       // Spherical offset behind the focus point. `pitch` raises the camera as it
       // increases, so the arm swings up and over rather than sinking into the ground.
       //
-      // The sway is added here rather than to `yaw`/`pitch` themselves, so it drifts the view
-      // without accumulating into the angles the mouse owns — a drunk player who sobers up
-      // finds the camera exactly where they left it, not several degrees around from it.
-      const swayYaw = yaw + sway.yawRad;
-      const swayPitch = pitch + sway.pitchRad;
-      const horizontal = Math.cos(swayPitch) * distance;
+      // The arm is deliberately free of the drunk sway: only the mouse decides where this
+      // camera points. See the note in dizzy.ts on why the drift terms went away.
+      const horizontal = Math.cos(pitch) * distance;
       desired.set(
-        focus.x + Math.sin(swayYaw) * horizontal,
-        focus.y + Math.sin(swayPitch) * distance,
-        focus.z + Math.cos(swayYaw) * horizontal,
+        focus.x + Math.sin(yaw) * horizontal,
+        focus.y + Math.sin(pitch) * distance,
+        focus.z + Math.cos(yaw) * horizontal,
       );
 
       // Never let the camera go under the street. Measured from the target's feet rather than
@@ -192,10 +189,21 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
 
       camera.position.copy(smoothed);
       camera.lookAt(focus);
-      // After `lookAt`, which writes the whole rotation. Three's default `XYZ` Euler order
-      // applies Z innermost, so this is a roll about the camera's own view axis — the horizon
-      // tipping — rather than a yaw of the world.
-      camera.rotation.z = sway.rollRad;
+      // Composed onto what `lookAt` produced, never assigned over it.
+      //
+      // `camera.rotation.z = roll` was the obvious way to write this and it was wrong, badly
+      // enough to look like a broken game while stone cold sober. `lookAt` writes the whole
+      // rotation, and expressing a yaw-then-pitch orientation in Three's default `XYZ` Euler
+      // order puts a non-zero value in `z` whenever *both* are non-zero — that component is
+      // not roll, it is part of how the camera is aimed. Overwriting it therefore tipped the
+      // horizon by an amount that depended on where the player happened to be looking, and
+      // clamping it to zero tipped it even when the sway was zero. `rotateZ` multiplies a
+      // roll about the camera's own view axis onto that quaternion instead, which is the
+      // thing the assignment was pretending to be. Safe to apply every frame because `lookAt`
+      // has just rebuilt the rotation from scratch, so nothing accumulates.
+      if (sway.rollRad !== 0) {
+        camera.rotateZ(sway.rollRad);
+      }
 
       const fov = baseFovDeg + sway.fovDeg;
       // Compared before writing: `updateProjectionMatrix` is not free, and while sober this

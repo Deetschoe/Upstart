@@ -153,6 +153,80 @@ describe('createFollowCamera', () => {
     });
   });
 
+  describe('drunk sway', () => {
+    /**
+     * Where a camera at this position, aimed at this focus, points with no sway at all.
+     *
+     * `baseFovDeg` is captured per test rather than read off `camera`, which by then may
+     * already be carrying the sway this is the control for.
+     */
+    let baseFovDeg = 0;
+
+    beforeEach(() => {
+      baseFovDeg = camera.fov;
+    });
+
+    function plainLookAt(target: Vector3): PerspectiveCamera {
+      const bare = new PerspectiveCamera(baseFovDeg, 1, 0.1, 100);
+      bare.position.copy(camera.position);
+      bare.lookAt(target.x, target.y + 1.55, target.z);
+      return bare;
+    }
+
+    it('aims exactly like a bare lookAt while sober, at any angle', () => {
+      // The regression this exists for. Roll used to be *assigned* to `camera.rotation.z`
+      // after `lookAt`, and in Three's default XYZ Euler order that component is not roll —
+      // it is part of the aim whenever yaw and pitch are both non-zero. So a sober camera
+      // sat visibly tilted, by an amount that changed as the player looked around.
+      clickAndGrant();
+      fire(doc, 'mousemove', { movementX: 300, movementY: 120 });
+      const target = new Vector3(4, 0, -7);
+      follow.update(1, target);
+
+      const bare = plainLookAt(target);
+      expect(camera.quaternion.angleTo(bare.quaternion)).toBeLessThan(1e-6);
+      expect(camera.fov).toBe(bare.fov);
+    });
+
+    it('tips the horizon by exactly the roll it was given, and nothing else', () => {
+      clickAndGrant();
+      fire(doc, 'mousemove', { movementX: 300, movementY: 120 });
+      const target = new Vector3(4, 0, -7);
+      follow.update(1, target);
+      const sober = camera.position.clone();
+
+      follow.setSway({ rollRad: 0.05, fovDeg: 1.5 });
+      follow.update(1, target);
+
+      // The arm does not move: the sway is on the lens and the view axis only, so the shot is
+      // still framed where the mouse framed it.
+      expect(camera.position.distanceTo(sober)).toBeLessThan(1e-6);
+      expect(camera.quaternion.angleTo(plainLookAt(target).quaternion)).toBeCloseTo(0.05, 6);
+      expect(camera.fov).toBeCloseTo(plainLookAt(target).fov + 1.5, 6);
+    });
+
+    it('does not accumulate roll frame over frame', () => {
+      const target = new Vector3(0, 0, 0);
+      follow.setSway({ rollRad: 0.05, fovDeg: 0 });
+      follow.update(1, target);
+      const once = camera.quaternion.clone();
+      for (let i = 0; i < 30; i += 1) {
+        follow.update(1 / 60, target);
+      }
+
+      expect(camera.quaternion.angleTo(once)).toBeLessThan(1e-6);
+    });
+
+    it('hands the lens back when the builder takes the viewport', () => {
+      const fov = camera.fov;
+      follow.setSway({ rollRad: 0.05, fovDeg: 3 });
+      follow.update(1, new Vector3(0, 0, 0));
+      follow.setEnabled(false);
+
+      expect(camera.fov).toBe(fov);
+    });
+  });
+
   it('keeps the arm out of the street', () => {
     // Pitched hard down the spring arm would otherwise swing below the pavement and put the
     // camera inside the terrain, where it renders the inside of the world.

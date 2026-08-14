@@ -279,23 +279,34 @@ punishment bolted on afterwards.
 
 ### The dizzy camera
 
-`camera/dizzy.ts` returns a yaw, pitch, roll and FOV offset for a given time and drunkenness,
-and `follow-camera.ts` applies them. It is a sum of sines at incommensurable rates — 0.75 and
-1.97 Hz on the roll, 1.16 and 0.45 on the yaw — so the wobble never repeats inside a minute
-and never reads as a loop. Peaks are ~6° of roll, 3.4° of yaw, 1.7° of pitch and 3.5° of FOV.
+`camera/dizzy.ts` returns a roll and an FOV offset for a given time and drunkenness, and
+`follow-camera.ts` applies them. It is a sum of sines at incommensurable rates — 0.75 and
+1.97 Hz on the roll, 0.63 on the lens — so the wobble never repeats inside a minute and never
+reads as a loop. Peaks are ~4° of roll and 2° of FOV, scaling linearly with the level.
 
-Three things about it are deliberate:
+Four things about it are deliberate, and three of them are corrections:
 
-- **It scales with the square of drunkenness, not linearly.** One drink is 0.34, and a third
-  of the full wobble on a single sip is motion sickness rather than characterisation. Squared,
-  one drink is a tenth of the effect and the third one is most of it.
-- **It never touches `follow.yawRad`.** The offsets land on the spring arm and on the lens;
-  the heading the controller resolves movement against is untouched, so the horizon tips but
-  the camera does not steer the player. The gait and the 0.42× speed scale already take enough
-  control away — taking the stick as well is the difference between drunk and unplayable.
+- **It tips the horizon. It does not re-aim.** There were yaw and pitch drift terms and they
+  were simply the wrong idea: drifting where the camera points fights the mouse for the shot,
+  so what the player reads is not "I am drunk", it is "the camera is broken". Roll costs them
+  nothing — a tipped horizon still shows exactly what a level one would — which is why it can
+  carry the whole effect on its own, at a smaller number than it needed when it was sharing
+  the screen with two other terms.
+- **The roll is composed onto `lookAt`, not assigned over it.** `camera.rotation.z = roll` is
+  the obvious way to write this and it is a bug. `lookAt` writes the whole rotation, and in
+  Three's default `XYZ` Euler order the `z` component of a yaw-then-pitch orientation is _part
+  of the aim_, not roll. Assigning over it tilted the camera by an amount that depended on
+  where the player was looking — and clamping it to zero tilted it while stone cold sober.
+  `camera.rotateZ` multiplies a roll about the view axis onto that quaternion instead, which
+  is what the assignment was pretending to be. Nothing accumulates: `lookAt` has just rebuilt
+  the rotation from scratch.
+- **It is gated on the drunk flag, not on the raw level.** The gait is handed back at 0.20 but
+  the number takes another forty seconds to reach zero, and a player who is visibly sober
+  watching a horizon that still is not reads it as a fault rather than as a hangover. The
+  camera goes level on the same frame the drunk walk ends.
 - **It is released on `setEnabled(false)`.** The `PerspectiveCamera` is shared with the
-  builder's fly camera, so the roll and the FOV are handed back as they were found. A fly
-  camera that inherited a 6° tilt would look exactly like a broken editor.
+  builder's fly camera, so the FOV is handed back as it was found. The roll needs no undoing —
+  the fly camera calls `lookAt` too, which rebuilds the rotation on its first frame.
 
 ### Drunk driving
 
