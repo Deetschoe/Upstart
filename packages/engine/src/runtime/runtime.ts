@@ -442,9 +442,23 @@ const DRUNK_RELEASE = 0.2;
  * three and a half minutes instead of eighty seconds, and survivable if you eat.
  */
 const DRUNK_DAMAGE_PER_S = 0.48;
-/** Multiplier on the character's speed while drunk. The drunk clips are authored at roughly
- * a third of sober pace; see `AUTHORED_SPEED_MPS`. */
-const DRUNK_SPEED_SCALE = 0.42;
+/**
+ * Multiplier on the character's speed while drunk — read off the clips, not chosen by taste.
+ *
+ * The drunk locomotion is authored at 0.63 m/s walking and 1.31 running. Against a sober top
+ * speed of 4.2 the old 0.42 put the character at 1.76 m/s, which is above *both*: the walk
+ * cycle ran pinned at its 1.9 rate ceiling with the feet sliding half a metre a second to
+ * keep up, and it never reached the run clip at all, because the animator's crossover is
+ * authored for the sober set. It read as a drunk on fast-forward.
+ *
+ * 0.18 puts an unsprinting drunk at 0.76 m/s — the walk cycle at 1.20, a stagger — and a
+ * sprinting one at 1.15, just over the drunk crossover, so `drunkRunForward` finally plays,
+ * at 0.88. Both clips now run near the pace they were animated at.
+ *
+ * It is slow, and that is the point: this is the cost of drinking, and the car is the way
+ * around it.
+ */
+const DRUNK_SPEED_SCALE = 0.18;
 
 /**
  * Reach for `F`, measured from the car's **body**, not its centre.

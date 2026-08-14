@@ -270,9 +270,18 @@ punishment bolted on afterwards.
   the same cost, spread over three and a half minutes instead of eighty seconds.
 - The drunk clip set replaces the whole locomotion triple — idle, walk, run — at 0.30 and is
   released at 0.20. Hysteresis, because a single threshold flickers when the value sits on it.
-- The character is **slowed to 0.42× as well**, not just re-clipped. The drunk walk is
-  authored at 0.63 m/s against a sober 1.84; playing it over sober speeds would be a
-  moonwalk. The slowdown doubles as the mechanical cost.
+- The character is **slowed to 0.18× as well**, not just re-clipped. The drunk walk is
+  authored at 0.63 m/s and the drunk run at 1.31, against a sober free speed of 4.2; playing
+  those clips over sober speeds is a moonwalk. 0.18 puts an unsprinting drunk at 0.76 m/s and
+  a sprinting one at 1.15, so each clip plays within about 20% of the pace it was animated at
+  instead of pinned at the animator's 1.9× rate ceiling with its feet sliding. The slowdown
+  doubles as the mechanical cost, and it is the reason the car is worth walking to.
+- **The gait crossover is its own pair while drunk** — 1.05 m/s entering, 0.85 leaving,
+  against the sober 3.1/2.5. A drunk character never reaches 3.1, so under the sober
+  threshold `drunkRunForward` was simply unreachable: every drunk step, sprinting included,
+  played the 0.63 m/s shuffle. The thresholds are written out rather than derived from the
+  authored speeds, because deriving them would move the sober crossover too, and the sober
+  one is tuned.
 - **The drunk set loads lazily**, on the first drink, from `/models/clips-drunk.glb`. It is
   0.9 MB and most sessions never touch it, so it must not cost anything against the 5 s
   time-to-first-drive budget. Between the sip and the response the gait stays sober rather
@@ -326,6 +335,14 @@ Lowering the ceiling therefore does not make the car loose; it makes every turn 
 wider, which is the opposite of "easier to curve" and feels like a flat tyre rather than like
 a driver who has had three. Raising it 1.4× takes roughly a quarter off the turn radius, which
 is the swervy, over-responsive car the state is supposed to hand you.
+
+**The car also gets slightly quicker — 1.12× engine force and 1.12× top speed — and nothing
+takes that back.** Brakes, drag and mass are left exactly alone. This is not realism; it is
+the shape of the cost. A drunk character walks at 0.76 m/s, which is already the entire price
+of drinking, and making the car slow as well would leave a drunk player with no way to move
+at all for three and a half minutes. Being drunk should change _how_ you get somewhere, not
+whether you can, so the car is the fast, sloppy, dangerous way out of a slow state rather
+than a second helping of the same punishment.
 
 ## HUD
 

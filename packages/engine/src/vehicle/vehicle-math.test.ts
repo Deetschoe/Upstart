@@ -463,14 +463,24 @@ describe('drunkTuning', () => {
     );
   });
 
-  it('leaves speed, brakes and drag exactly alone', () => {
+  it('leaves the brakes, the drag and the mass exactly alone', () => {
     const drunk = drunkTuning(TUNING, 1);
 
-    expect(drunk.maxSpeedMps).toBe(TUNING.maxSpeedMps);
-    expect(drunk.engineForceN).toBe(TUNING.engineForceN);
+    // Speed goes *up*, and these are what stop it being free: the extra pace has to be
+    // something the player deals with, not something the car absorbs for them.
     expect(drunk.brakeForceN).toBe(TUNING.brakeForceN);
     expect(drunk.dragCoefficient).toBe(TUNING.dragCoefficient);
     expect(drunk.massKg).toBe(TUNING.massKg);
+  });
+
+  it('gives the car a little more engine, because the driver can barely walk', () => {
+    const drunk = drunkTuning(TUNING, 1);
+
+    expect(drunk.engineForceN).toBeGreaterThan(TUNING.engineForceN);
+    expect(drunk.maxSpeedMps).toBeGreaterThan(TUNING.maxSpeedMps);
+    // Quicker, not a different class of car. Past about a fifth, drink-driving becomes the
+    // fastest way to cross the city, which is not a statement to make by accident.
+    expect(drunk.maxSpeedMps).toBeLessThan(TUNING.maxSpeedMps * 1.2);
   });
 
   it('scales continuously, so no threshold snaps the steering', () => {

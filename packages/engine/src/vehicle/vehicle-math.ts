@@ -175,7 +175,8 @@ export const DEFAULT_VEHICLE_TUNING: VehicleTuning = Object.freeze({
 /**
  * The same car, driven by somebody who should not be driving.
  *
- * Four changes, all in one direction: **more steering, held for longer, on more grip.** The
+ * Six changes. Four of them run one way — **more steering, held for longer, on more grip** —
+ * and the other two put a little more engine under it. The
  * car curves where a sober one runs wide, and — the part that makes it drunk rather than just
  * better — it will not stop curving. The wheels turn in faster than they come back, so
  * releasing the key leaves the car still carving for a moment, and every correction you make
@@ -189,8 +190,11 @@ export const DEFAULT_VEHICLE_TUNING: VehicleTuning = Object.freeze({
  * it reads as a flat tyre. The steer limits still matter at low speed, where the ceiling is
  * slack, and that is where the extra lock is felt.
  *
- * Nothing here touches speed, brakes or drag. Making a drunk car slower would be a second
- * `DRUNK_SPEED_SCALE`, and the character already carries that one.
+ * **The car gets slightly faster, and nothing takes that back.** A drunk character walks at
+ * 0.76 m/s, which is the whole cost of drinking; making the car slower too would leave a
+ * drunk player with no way to move at all. It goes the other way instead — a little more
+ * engine, a little more top end — so the car is what you reach for when you cannot walk.
+ * The brakes and the drag are untouched, so the extra speed is speed you have to deal with.
  */
 
 /** Multiplier on both steer limits at full drunkenness. Felt below the grip ceiling. */
@@ -204,6 +208,16 @@ export const DRUNK_STEER_RETURN_SCALE = 0.62;
  * speed worth taking one at. 1.4 is roughly a quarter off the turn radius.
  */
 export const DRUNK_GRIP_GAIN = 1.4;
+/**
+ * Multipliers on the engine and the top end. Small on purpose.
+ *
+ * 12% is a change you feel in the first hundred metres and cannot really point at, which is
+ * the right size for this: the drunk car should be the *quick* option, not a different class
+ * of car. Anything larger and drink-driving becomes the optimal way to get anywhere, which
+ * is a design statement this game does not want to make by accident.
+ */
+export const DRUNK_ENGINE_GAIN = 1.12;
+export const DRUNK_TOP_SPEED_GAIN = 1.12;
 
 /**
  * @param drunkenness `0`–`1`. At exactly `0` the tuning is returned unchanged, by identity —
@@ -223,6 +237,8 @@ export function drunkTuning(tuning: VehicleTuning, drunkenness: number): Vehicle
     steerReturnRateRadPerS:
       tuning.steerReturnRateRadPerS * lerp(1, DRUNK_STEER_RETURN_SCALE, level),
     maxLateralAccelMps2: tuning.maxLateralAccelMps2 * lerp(1, DRUNK_GRIP_GAIN, level),
+    engineForceN: tuning.engineForceN * lerp(1, DRUNK_ENGINE_GAIN, level),
+    maxSpeedMps: tuning.maxSpeedMps * lerp(1, DRUNK_TOP_SPEED_GAIN, level),
   });
 }
 
