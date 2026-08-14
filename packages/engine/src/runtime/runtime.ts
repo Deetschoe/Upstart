@@ -7,7 +7,7 @@ import {
 } from '@grandfun/shared';
 import {
   BatchedMesh,
-  type Box3,
+  Fog,
   GridHelper,
   Group,
   InstancedMesh,
@@ -59,6 +59,7 @@ import { resolveWalkerCollision, type Blocker } from '../world/blockers.js';
 import { driveInputFromAxes } from '../vehicle/drive-input.js';
 import { PARKED_INPUT } from '../vehicle/vehicle-math.js';
 import { createVehicle, type Vehicle } from '../vehicle/vehicle.js';
+import { resolveSfWalk } from '../world/sf-heightfield.js';
 import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
 
 /**
@@ -227,31 +228,37 @@ const SF_ARRIVAL_HEIGHT_M = 250;
 const SF_EDGE_MARGIN_M = 400;
 
 /**
- * How far above the model's own ceiling a ground probe starts, in metres.
- *
- * Measured from the export's bounds rather than fixed like the bake's 200 m, because the
- * bake is 8–35 m of Mission and this is a city with Twin Peaks and a 250 m tower in it: a
- * fixed origin would start the ray inside the thing it is trying to find the top of.
- */
-const SF_PROBE_CLEARANCE_M = 10;
-
-/**
  * The clip planes the preview needs, and why the game cannot simply use them.
  *
- * The game's 0.1–4000 m frustum is sized for a character on a street. The far corner of this
- * model is 8 km from the middle of it, so at 4000 m half the city is simply not drawn. The
- * near plane rises with it because depth precision is a *ratio*: 0.1–20000 spends almost
- * every depth bit in the first hundred metres and leaves the far half of the city fighting
- * over what is left.
+ * The game's 0.1–4000 m frustum is sized for a character on a street.
  *
- * 0.5 m rather than the 5 m this was while `/sf` was a detached fly-over. The follow camera
- * sits a few metres behind the character's shoulder, and a 5 m near plane cuts the character
- * you are now controlling in half. Half a metre keeps the body whole and still buys a 40,000
- * ratio, which puts depth resolution at the far hills in the metres — visible only as
- * flicker between two distant surfaces that were never coplanar to begin with.
+ * 0.5 m near, rather than the 5 m this was while `/sf` was a detached fly-over: the follow
+ * camera sits a few metres behind the character's shoulder, and a 5 m near plane cuts the
+ * character you are now controlling in half.
+ *
+ * 3,600 m far — the render distance. The model is 6.8 km on its long side, so this is a
+ * little over half of it, which is as much city as is worth paying for: from a street the
+ * far half is behind hills, and from the air it is a grey smear that still costs a full
+ * pass over its triangles. It also buys back the depth precision the old 20,000 m plane
+ * spent, since precision is a *ratio* — 0.5–3,600 is a 7,200 range against 40,000, so the
+ * z-fighting between distant coplanar surfaces goes away with it.
  */
 const SF_CAMERA_NEAR_M = 0.5;
-const SF_CAMERA_FAR_M = 20000;
+const SF_CAMERA_FAR_M = 3600;
+
+/**
+ * Where the haze starts and ends, in metres, and what colour it is.
+ *
+ * A far plane with nothing to soften it is a wall: buildings wink out of existence at exactly
+ * 3,600 m in a hard arc that follows you around. The fog hides the cut by fading the last
+ * fifth of the range into the sky colour, which is also what San Francisco genuinely looks
+ * like from a hill. Linear rather than exponential because the near end has to be *clear* —
+ * exponential fog with a far enough falloff to hide 3.6 km already tints the street you are
+ * standing on.
+ */
+const SF_FOG_NEAR_M = 2800;
+const SF_FOG_FAR_M = 3500;
+const SF_FOG_COLOR = 0xa8b4c4;
 
 /** How often the download reports in: every 20%, so five lines rather than a scrolling log. */
 const SF_PROGRESS_STEPS = 5;
@@ -557,6 +564,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let sfPreview: SfPreview | null = null;
 
   /**
+   * Where the character stood at the end of the last frame, for San Francisco's wall slide.
+   *
+   * The heightfield resolver needs somewhere known-good to fall back to, and the pose it is
+   * handed is the *proposed* one. The city's blocker resolver does not need this because it
+   * pushes out of a footprint it can measure; a grid cell only knows it is too tall.
+   *
+   * Declared beside `sfPreview` for the same reason it is: the spawn teleport runs while this
+   * function is still executing, and a `let` further down would be in its dead zone.
+   */
+  const sfWalkFrom = { x: 0, z: 0 };
+
+  /**
    * Whether a tile object is something a car can be standing on.
    *
    * Tiles come in three buckets — see `stream/tile-mesh.ts`. Ground, roads and kerbs are
@@ -732,6 +751,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // the frame loop because the controller is the only thing that reads it, and refreshing it
   // from the pose it is about to resolve keeps the two from drifting by a frame.
   controller.resolveWalls = (pose, feetY) => {
+    if (sfPreview !== null) {
+      // San Francisco has no baked footprints — the blockers come from tiles and there is no
+      // tile under this. The grid is the only thing that knows a wall is there, and it knows
+      // because the ground in front of you is three metres higher than the ground you are on.
+      //
+      // Skipped while flying, so a roof is something you land on rather than something that
+      // stops you at its eaves. This is the same allowance `Blocker.maxY` makes in the city.
+      if (controller.flying) {
+        return pose;
+      }
+      return resolveSfWalk(sfPreview.heightfield, sfWalkFrom, pose, feetY, PLAYER_RADIUS_M);
+    }
     playerBlockers.refresh(pose.x, pose.z);
     return resolveWalkerCollision(pose, feetY, PLAYER_RADIUS_M, playerBlockers.list);
   };
@@ -774,70 +805,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const sfReturnPoint = new Vector3();
 
   /**
-   * The preview's meshes, each with the world-space box it occupies.
-   *
-   * A ground probe in San Francisco is a raycast against 1.6 M triangles, which is why this
-   * list exists: the export is 47 separately-bounded meshes, and a vertical ray through any
-   * one point is inside the footprint of two or three of them. Testing the box in x/z first
-   * costs six comparisons per mesh and drops the triangle work by better than an order of
-   * magnitude, which is what makes a per-frame probe affordable at all here.
-   *
-   * Built once when the model is shown. The root never moves, so the boxes never go stale.
-   */
-  interface SfProbeTarget {
-    readonly mesh: Mesh;
-    readonly box: Box3;
-  }
-  let sfProbeTargets: readonly SfProbeTarget[] = [];
-
-  function collectSfProbeTargets(preview: SfPreview): void {
-    const targets: SfProbeTarget[] = [];
-    // The root carries the georeference — a scale and an offset — and the boxes have to be
-    // in the frame the ray is cast in, not the one the exporter authored in.
-    preview.root.updateMatrixWorld(true);
-    preview.root.traverse((object) => {
-      if (!(object instanceof Mesh)) {
-        return;
-      }
-      const geometry = object.geometry;
-      // The loader leaves this unset until something asks for it. Computing it here also
-      // pays for three's own per-cast culling, which reaches for the same box.
-      geometry.computeBoundingBox();
-      const local = geometry.boundingBox;
-      if (local !== null) {
-        targets.push({ mesh: object, box: local.clone().applyMatrix4(object.matrixWorld) });
-      }
-    });
-    sfProbeTargets = targets;
-  }
-
-  /**
    * Terrain height under a point in the San Francisco model.
    *
-   * Falls back to 0 off the edge of the export, which is the bay: sea level is the honest
-   * answer for a character who has flown out past the last mesh.
+   * A grid read. This was a downward raycast, and it was the single worst thing in the game:
+   * the export's 47 meshes are split by material rather than by place, so each one spans most
+   * of the city, a world-space box prefilter rejects almost none of them, and every probe cost
+   * 58–92 ms against 1.59 M triangles. The runtime takes two a frame — the character and the
+   * car — so `/sf` ran at about five frames a second, and a descent at five frames a second
+   * is what "falling through the floor" looked like. See `world/sf-heightfield.ts`.
    */
   function sfHeightAt(x: number, z: number): number {
-    if (sfPreview === null) {
-      return 0;
-    }
-    // Above the tallest thing in the model rather than the bake's fixed 200 m, which is under
-    // both Twin Peaks and every downtown tower and would have started the ray inside them.
-    groundRayOrigin.set(x, sfPreview.bounds.maxY + SF_PROBE_CLEARANCE_M, z);
-    groundRay.set(groundRayOrigin, GROUND_RAY_DOWN);
-    groundTargets.length = 0;
-    for (const target of sfProbeTargets) {
-      if (
-        x >= target.box.min.x &&
-        x <= target.box.max.x &&
-        z >= target.box.min.z &&
-        z <= target.box.max.z
-      ) {
-        groundTargets.push(target.mesh);
-      }
-    }
-    const hits = groundRay.intersectObjects(groundTargets, false);
-    return hits[0]?.point.y ?? 0;
+    return sfPreview === null ? 0 : sfPreview.heightfield.heightAt(x, z);
   }
 
   /**
@@ -887,8 +865,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   function showSfPreview(preview: SfPreview): void {
     sfPreview = preview;
     scene.add(preview.root);
-    // Before the first `sfHeightAt` below, which is what the arrival height is measured from.
-    collectSfProbeTargets(preview);
 
     sfCameraNear = camera.near;
     sfCameraFar = camera.far;
@@ -896,12 +872,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     camera.far = SF_CAMERA_FAR_M;
     camera.updateProjectionMatrix();
 
-    // The fog is the LOD system for a 750 m bake and it is 90% opaque at 1.9 km, so over a
-    // 6.8 km model it is not atmosphere, it is a wall. Detached rather than re-tuned: `sky`
-    // owns the fog and keeps updating this exact object's colour, so leaving hands back the
-    // one the sky has been maintaining all along.
+    // The city's own fog is the LOD system for a 750 m bake and it is 90% opaque at 1.9 km,
+    // so over a 6.8 km model it is not atmosphere, it is a wall. Swapped rather than re-tuned:
+    // `sky` owns that object and keeps updating its colour, so leaving hands back the one the
+    // sky has been maintaining all along, untouched.
+    //
+    // What replaces it is the render distance made visible. Something has to stand where the
+    // far plane cuts, or the last fifth of the city pops in and out along an arc that follows
+    // the camera.
     sfFog = scene.fog;
-    scene.fog = null;
+    scene.fog = new Fog(SF_FOG_COLOR, SF_FOG_NEAR_M, SF_FOG_FAR_M);
 
     // The trash goes. Its bags and its dropped food are at Mission coordinates, and left
     // visible they would hang in the air over a San Francisco that has no bins in it. The
@@ -944,8 +924,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (sfPreview === null) {
       return;
     }
-    // Dropped before the meshes are freed, so nothing holds a reference to disposed geometry.
-    sfProbeTargets = [];
     sfPreview.dispose();
     sfPreview = null;
 
@@ -956,6 +934,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       sfCameraNear = null;
       sfCameraFar = null;
     }
+    // The preview's own fog is a plain value object with nothing to free; dropping the
+    // reference is the whole of its cleanup.
     scene.fog = sfFog;
     sfFog = null;
 
@@ -1526,6 +1506,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // when the streamer happened to finish a tile.
     carBlockers.refresh(car.state.x, car.state.z);
     car.root.position.y = drivableHeightAt(car.state.x, car.state.z);
+
+    // The last pose San Francisco's wall slide is allowed to fall back to. Recorded after
+    // everything has moved, so it is a position the resolver has already accepted — seeding
+    // it from a proposed pose would let one frame inside a wall become the safe place the
+    // next frame retreats to, and the character would walk into the building a step at a time.
+    sfWalkFrom.x = player.position.x;
+    sfWalkFrom.z = player.position.z;
 
     hud.update({
       health: health / MAX_HEALTH,

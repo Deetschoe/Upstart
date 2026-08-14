@@ -5,6 +5,7 @@ import type { InputEdges, MoveIntent } from '../input/keyboard.js';
 
 import {
   COMMIT_SPEED_MPS,
+  FLIGHT_BOOST,
   FLIGHT_SPEED_MPS,
   RUN_SPEED_MPS,
   SPRINT_SPEED_MPS,
@@ -27,6 +28,7 @@ function intent(partial: Partial<MoveIntent> = {}): MoveIntent {
     sprint: false,
     punchHeld: false,
     jumpHeld: false,
+    descendHeld: false,
     edges: NO_EDGES,
     slot: null,
     ...partial,
@@ -295,10 +297,46 @@ describe('character controller', () => {
     run(controller, 2, intent());
     expect(controller.object.position.y).toBeCloseTo(held, 6);
 
-    // `Shift` descends, and the ground still stops the character.
-    run(controller, 4, intent({ sprint: true }));
+    // `C` descends, and the ground still stops the character.
+    run(controller, 4, intent({ descendHeld: true }));
     expect(controller.object.position.y).toBe(0);
     expect(controller.grounded).toBe(true);
+  });
+
+  it('boosts flight by 5x on Shift, in both axes', () => {
+    // The reason `C` took descent over from `Shift`: one key cannot mean "faster" and "down"
+    // at once, and covering 6.8 km of San Francisco is the whole point of the boost.
+    const climb = createCharacterController(new Object3D());
+    climb.flying = true;
+    run(climb, 1, intent({ jumpHeld: true, sprint: true }));
+
+    expect(climb.object.position.y).toBeCloseTo(FLIGHT_SPEED_MPS * FLIGHT_BOOST, 1);
+
+    const cruise = createCharacterController(new Object3D());
+    cruise.flying = true;
+    run(cruise, 3, intent({ z: 1, sprint: true }));
+
+    expect(cruise.speedMps).toBeCloseTo(SPRINT_SPEED_MPS * FLIGHT_BOOST, 1);
+  });
+
+  it('does not boost a sprint on the ground', () => {
+    // Five times running speed is 32 m/s. That is a car, and it is not what Shift means down
+    // here — the boost is a travel speed for a city you are flying over.
+    const controller = createCharacterController(new Object3D());
+    run(controller, 3, intent({ z: 1, sprint: true }));
+
+    expect(controller.speedMps).toBeCloseTo(SPRINT_SPEED_MPS, 1);
+  });
+
+  it('does not spend stamina on a boost', () => {
+    // Stamina is the cost of running. Hanging in the air is not running, and a boost that
+    // ran out over the bay would strand you there.
+    const controller = createCharacterController(new Object3D());
+    controller.flying = true;
+    run(controller, 8, intent({ z: 1, sprint: true }));
+
+    expect(controller.sprinting).toBe(true);
+    expect(controller.speedMps).toBeCloseTo(SPRINT_SPEED_MPS * FLIGHT_BOOST, 1);
   });
 
   it('does not report a takeoff for leaving the ground under power', () => {

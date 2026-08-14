@@ -36,6 +36,9 @@ over what falls out, `1`–`5` to select and `E` to eat it. Walk up to the car a
 `Space` (or `F`) to drive. `F3` is the debug overlay, `F4` the settings panel — which is
 where you force daylight if you are building after dark.
 
+Once you are flying, `Space` rises, `C` drops and `Shift` is a 5× boost in every direction —
+you want it, the city is 6.8 km across.
+
 `T` opens the chat line, and the commands are where the rest of it lives:
 
 | Command              | What it does                                                |
@@ -50,9 +53,11 @@ where you force daylight if you are building after dark.
 
 `/sf` is the one to try first: it loads an 84 MB terrain export of the real city, correctly
 scaled and placed, and puts you 250 m above it — already flying, whatever mode you are in, so
-you can pick a neighbourhood, come down and walk around it. `/car` brings the car to you when
-you get there. It breaks every performance budget in the game on purpose and puts them back
-when you leave — see [_San Francisco_](docs/GAMEPLAY.md).
+you can pick a neighbourhood, come down and walk around it. The buildings are solid when you
+get there — the city has no baked footprints, so walls are read off a heightfield baked from
+the model itself at load. `/car` brings the car to you when you arrive. It breaks every
+performance budget in the game on purpose and puts them back when you leave — see
+[_San Francisco_](docs/GAMEPLAY.md).
 
 ## Scripts
 

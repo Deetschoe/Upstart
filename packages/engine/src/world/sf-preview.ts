@@ -41,6 +41,8 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+import { bakeSfHeightfield, type SfHeightfield } from './sf-heightfield.js';
+
 /**
  * What `scripts/fit-sf-georef.mjs` writes, reduced to the part the runtime applies.
  *
@@ -70,6 +72,12 @@ export interface SfPreview {
   readonly root: Object3D;
   readonly bounds: SfPreviewBounds;
   readonly triangles: number;
+  /**
+   * The ground, sampled in O(1) — and the only thing in this model that knows where a wall
+   * is. Baked here rather than by the runtime because it is a property of the asset, and
+   * because the pass that builds it wants the geometry before anything else has touched it.
+   */
+  readonly heightfield: SfHeightfield;
   /** Removes it from the scene and frees every buffer it owns. */
   dispose(): void;
 }
@@ -302,6 +310,11 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
     throw new SfPreviewError('Model parsed but contains no geometry');
   }
 
+  // After `restyle`, which does not touch geometry, and before anything is drawn. A quarter
+  // of a second against a download measured in seconds, and it is what makes the ground
+  // free to sample for the rest of the session.
+  const heightfield = bakeSfHeightfield(root);
+
   return {
     root,
     bounds: {
@@ -311,6 +324,7 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
       maxZ: box.max.z,
       maxY: box.max.y,
     },
+    heightfield,
     triangles: triangleCountOf(root),
     dispose(): void {
       root.removeFromParent();

@@ -17,6 +17,7 @@ survival/creative game modes and builder mode all exist.
 | --------- | -------------------------------------------------------------- |
 | `W A S D` | Move. Camera-relative; the character turns to face travel      |
 | `Shift`   | Sprint. Held, not toggled. Drains stamina                      |
+| `C`       | **Descend**, held — while flying only. Nothing on the ground   |
 | `Space`   | Jump — or **enter / exit** a car when one is in reach          |
 | `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo     |
 | `E`       | **Consume** the selected inventory item                        |
@@ -34,8 +35,17 @@ In **creative** only, some bindings gain a second meaning — see _Game modes_ b
 | ----------------- | --------------------------------------------------------- |
 | `Space` `Space`   | **Double-tap to take off.** Double-tap again to come down |
 | `Space` in flight | **Rise**, held                                            |
-| `Shift` in flight | **Descend**, held. Still sprints on the ground            |
+| `Shift` in flight | **5× boost**, held. Every axis at once. No stamina cost   |
+| `C` in flight     | **Descend**, held                                         |
 | `F`               | Enter / exit a car — the only boarding key in this mode   |
+
+**Shift boosts flight rather than lowering it, and descent moved to `C`.** San Francisco is
+6.8 km on its long side; at the 6.5 m/s flight speed that is seventeen minutes of holding `W`
+to cross it once, which is not exploring a city, it is commuting. 5× makes the same crossing
+three and a half minutes and matches the sprint gesture the hands already know. Descent
+needed a key that was free and near `WASD`, and `Ctrl` is not free — `onKeyDown` deliberately
+bails out of every `Ctrl`/`Cmd` chord so that Ctrl-W still closes the tab. The boost spends no
+stamina, because a stamina bar that empties mid-air over the Bay drops you into it.
 
 **`Space` is overloaded on purpose.** Standing at a car door, "get in" is the only thing the
 key can usefully mean, and the jump you got instead was noise. The keyboard raises both the
@@ -428,23 +438,50 @@ are never dropped over the void beside it) and `/sf off` teleports you back to t
 position it saved. The car stays visible and is set on whatever terrain is under it every
 frame, in either world — so `/car` works in San Francisco, which is the point of having it.
 
-Two things are missing there and both are honest rather than accidental. There are **no
-blockers**: footprints come from baked tiles, and applying Mission walls at San Francisco
-coordinates would put invisible walls across empty streets, so the caches stand down and you
-can walk through the model. And the ground probe has **one bucket** — the export does not
-separate street from roof, so a car under an overpass is standing on the overpass.
+**Buildings are solid here too, and the heightfield is the only thing that knows it.**
+Footprints come from baked tiles, and there is no bake under San Francisco — applying the
+Mission's blockers at these coordinates would put invisible walls across empty streets. So a
+wall is inferred instead: a cell more than **0.7 m** above your feet is one. That threshold is
+picked to sit above a kerb and well under a storey, and at 4 m cells it leaves a 10° street
+walkable, which matters in a city with Filbert Street in it. Resolution is per-axis, so a
+diagonal into a wall keeps the component that is still legal and you slide rather than stick.
+It is **skipped entirely while flying**, or every roof in the city would be a ceiling.
+
+One thing is still missing and it is honest rather than accidental: the ground has **one
+bucket** — the export does not separate street from roof, so a car under an overpass is
+standing on the overpass.
 
 While it is up the tile streamer is **frozen**, not merely hidden. Ranging six kilometres over
 a bake that covers nine tiles would otherwise evict the Mission and then ask the server for
 hundreds of tiles nobody has ever baked.
 
-**Ground height comes from a raycast against the model**, once per frame for the character and
-once for the car. That is a cast against 1.6 M triangles, which is affordable only because the
-export is 47 separately-bounded meshes: `runtime.ts` builds each one's world-space box when the
-model is shown and tests `x`/`z` against it before handing the mesh to the raycaster, which
-leaves two or three meshes to walk instead of forty-seven. The ray starts from the model's own
-ceiling rather than the bake's fixed 200 m — there is a 250 m tower and a 280 m hill in here,
-and a fixed origin would start inside the thing it is measuring.
+**Ground height comes from a heightfield baked once at load**, not from a raycast. The city is
+rasterised into a 4 m grid — 1693 × 1210 cells, 8.2 MB of `Float32Array` — by walking all
+1.59 M triangles and keeping the highest surface over each cell. It costs **250 ms**, once,
+against a download already measured in seconds, and every query afterwards is an array index.
+
+It replaced a raycast, and the reason is worth keeping. The cast looked affordable because the
+export is 47 separate meshes, so a world-space box test should have left two or three of them
+to walk. Measured, it left **29 to 41**: this export is split by _material_, not by place, and
+every mesh spans 58–99% of the city, so their boxes all overlap and the prefilter rejects
+almost nothing. Two probes a frame at 58–92 ms each ran `/sf` at five frames a second — which
+is also what "falling through the floor" was. Nothing was missing under the character (a
+12 × 12 grid over the whole model returns a surface at 144 of 144 points); he was descending
+at five frames a second, and 200 ms of gravity per step goes straight through a kerb.
+
+A cell no triangle reached — 0.1% of them, where a triangle lands inside one cell — is filled
+from its neighbours rather than left at negative infinity, because an unfilled cell is a pit.
+Off the edge of the grid the query holds the edge value instead of dropping, so flying past
+the coastline does not remove the floor.
+
+**The far plane is 3.6 km while the model is up**, with linear fog from 2.8 to 3.5 km to close
+the cut instead of showing it. A little over half the city's long side: enough that standing on
+Twin Peaks still gives you downtown, short enough to stop paying for geometry behind the far
+hills. Be clear about what that buys, though — it cuts **fill rate, not draw calls**. Because
+every mesh spans most of the city, frustum culling cannot reject any of them, so all 47 draw
+calls and all 1.59 M triangles are still submitted every frame no matter where you look.
+Culling geometry properly needs the model spatially re-chunked, which is pipeline work, not a
+camera setting: `docs/SF-TERRAIN-IMPORT.md`.
 
 The export's horizontal units are Web Mercator metres — 26.5% too long at this latitude —
 and its vertical units are true metres, so the scale is applied to `x` and `z` only. The

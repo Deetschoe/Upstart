@@ -44,6 +44,17 @@ export interface MoveIntent {
    * jump is an impulse and reads perfectly as an edge; climbing is a sustained request.
    */
   readonly jumpHeld: boolean;
+  /**
+   * `C` still down: descend, while flying.
+   *
+   * Descent used to be `Shift`, which is also sprint. That worked while flight was a slow
+   * hover and stopped working the moment `Shift` became the 5x boost that makes 6.8 km of
+   * city crossable — one key cannot mean both "faster" and "down" when the whole point of
+   * going faster is to cover ground. `C` is free, it is under the same hand as `WASD`, and
+   * `Ctrl` is not an option: browser chords belong to the browser, and `onKeyDown` bails on
+   * them before they ever reach this.
+   */
+  readonly descendHeld: boolean;
   readonly edges: InputEdges;
   /** Selected inventory slot, 0-based, or `null` if unchanged this frame. */
   readonly slot: number | null;
@@ -60,6 +71,7 @@ export const STILL_INTENT: MoveIntent = Object.freeze({
   sprint: false,
   punchHeld: false,
   jumpHeld: false,
+  descendHeld: false,
   edges: Object.freeze({
     jump: false,
     punch: false,
@@ -97,6 +109,7 @@ const CODE_VEHICLE_ALIAS = 'KeyF';
 const VEHICLE_CODES = ['Space', CODE_VEHICLE_ALIAS];
 const CODE_JUMP = 'Space';
 const SPRINT_CODES = ['ShiftLeft', 'ShiftRight'];
+const CODE_DESCEND = 'KeyC';
 const SLOT_CODES = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
 
 export interface Keyboard {
@@ -202,6 +215,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
         sprint: SPRINT_CODES.some((code) => held.has(code)),
         punchHeld: held.has(CODE_PUNCH),
         jumpHeld: held.has(CODE_JUMP),
+        descendHeld: held.has(CODE_DESCEND),
         edges: { jump, punch, consume, chat, vehicle, vehicleAlias },
         slot,
       };

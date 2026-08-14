@@ -86,6 +86,24 @@ const JUMP_SPEED_MPS = 6.2;
 export const FLIGHT_SPEED_MPS = 8;
 
 /**
+ * What `Shift` multiplies flight by.
+ *
+ * San Francisco is 6.8 km on its long side. At the 6.5 m/s sprint that is seventeen minutes
+ * corner to corner, which is not travel, it is waiting — and it is the thing that made `/sf`
+ * feel like a map rather than a place. 5x puts the crossing at three and a half minutes and
+ * a neighbourhood at twenty seconds, which is about what a fast-travel screen would have
+ * cost anyway.
+ *
+ * It scales the vertical too. Boosting forward while climbing at the unboosted 8 m/s means
+ * flying into a hill you cannot out-climb, and Twin Peaks is 280 m of exactly that.
+ *
+ * Only while flying. On the ground `Shift` is the sprint it has always been: five times
+ * running speed is 32 m/s, which is a car, and stamina exists precisely so that running is
+ * not free.
+ */
+export const FLIGHT_BOOST = 5;
+
+/**
  * What a jump costs, and how long it takes to get it back.
  *
  * A leap used to be free: speed was carried through the air untouched and, because ground
@@ -371,11 +389,14 @@ export function createCharacterController(object: Object3D): CharacterController
       // switching into creative while already exhausted hands the sprint back on the same
       // frame instead of after the 1.5 s re-arm. The mode removes the constraint; it does not
       // wait it out.
+      //
+      // Flight is exempt for the same reason creative is: nothing about hanging in the air
+      // is tiring, and a boost that runs out halfway across the bay would strand you over it.
       const canSprint =
         intent.sprint &&
         wantsMove &&
         !committed &&
-        (unlimitedSprint || (!sprintLocked && staminaS > 0));
+        (unlimitedSprint || flying || (!sprintLocked && staminaS > 0));
       sprinting = canSprint;
 
       if (unlimitedSprint) {
@@ -411,7 +432,9 @@ export function createCharacterController(object: Object3D): CharacterController
 
       // The commitment is a ceiling rather than a replacement, so it composes with
       // `speedScale`: a drunk character throwing a punch keeps the slower of the two.
-      const free = (canSprint ? SPRINT_SPEED_MPS : RUN_SPEED_MPS) * speedScale;
+      // `Shift` in the air is not a sprint, it is a travel speed — see {@link FLIGHT_BOOST}.
+      const boost = flying && canSprint ? FLIGHT_BOOST : 1;
+      const free = (canSprint ? SPRINT_SPEED_MPS : RUN_SPEED_MPS) * speedScale * boost;
       const full = committed ? Math.min(free, COMMIT_SPEED_MPS) : free;
       const targetSpeed = wantsMove ? full * cap : 0;
       // Speeding up and slowing down are different rates, and only speeding up is affected by
@@ -449,12 +472,15 @@ export function createCharacterController(object: Object3D): CharacterController
       landingRecoveryS = Math.max(0, landingRecoveryS - deltaS);
 
       if (flying) {
-        // Commanded, not integrated: `Space` up, `Shift` down, nothing means hover. Both at
+        // Commanded, not integrated: `Space` up, `C` down, nothing means hover. Both at
         // once cancels, which is the honest reading of "you asked for both".
         //
         // `tookOff` stays false throughout. It is the signal the runtime plays a jump clip
         // off, and a character who leaves the ground by flying has not jumped.
-        verticalMps = ((intent.jumpHeld ? 1 : 0) - (intent.sprint ? 1 : 0)) * FLIGHT_SPEED_MPS;
+        verticalMps =
+          ((intent.jumpHeld ? 1 : 0) - (intent.descendHeld ? 1 : 0)) *
+          FLIGHT_SPEED_MPS *
+          (intent.sprint ? FLIGHT_BOOST : 1);
         tookOff = false;
         if (verticalMps > 0) {
           // Leaving the ground under power is still leaving the ground. `grounded` is
