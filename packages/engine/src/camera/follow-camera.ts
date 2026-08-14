@@ -27,6 +27,15 @@ export interface FollowCamera {
   readonly yawRad: number;
   /** True while the pointer is locked and mouse look is active. */
   readonly locked: boolean;
+  /**
+   * Hands the viewport to another camera, or takes it back.
+   *
+   * The canvas is shared and pointer lock is global, so two cameras that both claim it end
+   * up fighting over one mouse. While disabled this camera neither requests a lock nor
+   * consumes mouse movement, and releases any lock it is already holding — the builder's
+   * fly camera does the same, and between them exactly one camera owns the mouse.
+   */
+  setEnabled(enabled: boolean): void;
   update(deltaS: number, target: Vector3): void;
   dispose(): void;
 }
@@ -45,6 +54,7 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
   let yaw = 0;
   let pitch = 0.25;
   let locked = false;
+  let enabled = true;
 
   const focus = new Vector3();
   const desired = new Vector3();
@@ -52,7 +62,7 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
   let initialised = false;
 
   const onMouseMove = (event: MouseEvent): void => {
-    if (!locked) {
+    if (!enabled || !locked) {
       return;
     }
     yaw -= event.movementX * MOUSE_SENSITIVITY;
@@ -61,13 +71,17 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
   };
 
   const onPointerLockChange = (): void => {
-    locked = document.pointerLockElement === domElement;
+    locked = enabled && document.pointerLockElement === domElement;
   };
 
   const onClick = (): void => {
-    if (!locked) {
-      void domElement.requestPointerLock();
+    // In builder mode a click selects a feature, and the editor listens on the same canvas
+    // without stopping propagation. Grabbing the pointer here would hide the cursor the
+    // builder is aiming with and turn its picking coordinates into movement deltas.
+    if (!enabled || locked) {
+      return;
     }
+    void domElement.requestPointerLock();
   };
 
   domElement.addEventListener('click', onClick);
@@ -83,6 +97,21 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
 
     get locked(): boolean {
       return locked;
+    },
+
+    setEnabled(next: boolean): void {
+      enabled = next;
+      if (enabled) {
+        return;
+      }
+      // Cleared here rather than left to the `pointerlockchange` that `exitPointerLock`
+      // will raise. That event is asynchronous, so until it lands this camera would still
+      // report itself as holding a lock it has just given up — and waiting on an event to
+      // correct your own state is the exact shape of the bug this guard exists to prevent.
+      locked = false;
+      if (document.pointerLockElement === domElement) {
+        document.exitPointerLock();
+      }
     },
 
     update(deltaS: number, target: Vector3): void {

@@ -160,6 +160,14 @@ export function createFlyCamera(options: FlyCameraOptions): FlyCamera {
   }
 
   const onPointerLockChange = (): void => {
+    // `pointerlockchange` is a document event and the canvas is shared, so this fires for
+    // *any* camera's lock — including the follow camera's, which takes one on a plain click
+    // while the player is on foot. Without this guard the release below runs against a lock
+    // this camera never asked for, and mouse look dies the instant the browser grants it.
+    if (!enabled) {
+      locked = false;
+      return;
+    }
     locked = document.pointerLockElement === domElement;
     // The lock arrived after the button came back up. Hand it straight back, or the view
     // spins on a mouse the user thinks they have let go of.

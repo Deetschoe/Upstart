@@ -534,6 +534,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       fly.placeAt(camera.position, follow.yawRad, BUILDER_ENTRY_PITCH_RAD);
     }
     fly.setEnabled(active);
+    // Exactly one camera owns the mouse. Both listen on the same canvas and pointer lock is
+    // a single global claim, so leaving the loser enabled means one camera releasing a lock
+    // the other just took.
+    follow.setEnabled(!active);
   });
 
   const builtInCommands: readonly ChatCommand[] = [

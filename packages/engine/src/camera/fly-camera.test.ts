@@ -187,6 +187,19 @@ describe('createFlyCamera', () => {
       expect(requestPointerLock).not.toHaveBeenCalled();
     });
 
+    it('leaves the follow camera’s lock alone while disabled', () => {
+      // On foot, a plain click gives the follow camera the lock. `pointerlockchange` is a
+      // document event and the canvas is shared, so this camera hears about a grant it never
+      // asked for — and once released it as fast as the browser could hand it over, because
+      // no right button was down. Mouse look died the instant it was granted.
+      lockElement = domElement;
+      fire(doc, 'pointerlockchange');
+
+      expect(exitPointerLock).not.toHaveBeenCalled();
+      expect(lockElement).toBe(domElement);
+      expect(fly.locked).toBe(false);
+    });
+
     it('hands back a lock that arrives after the button is already up', () => {
       fly.setEnabled(true);
       fire(element, 'pointerdown', RIGHT);
