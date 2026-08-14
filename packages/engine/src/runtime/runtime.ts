@@ -6,8 +6,10 @@ import {
   type TileCoord,
 } from '@grandfun/shared';
 import {
+  BatchedMesh,
   GridHelper,
   Group,
+  InstancedMesh,
   Mesh,
   MeshLambertMaterial,
   type Object3D,
@@ -34,6 +36,7 @@ import {
   timeCommand,
   type BuilderState,
 } from '../gameplay/builder.js';
+import { teleportCommand } from '../gameplay/teleport.js';
 import {
   createGameModeState,
   gameModeCommand,
@@ -463,7 +466,43 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * That is the honest answer while a tile is still streaming: the flat floor is what is
    * under the character's feet at that moment.
    */
+  /**
+   * Whether a tile object is something a car can be standing on.
+   *
+   * Tiles come in three buckets — see `stream/tile-mesh.ts`. Ground, roads and kerbs are
+   * merged into one plain `Mesh`; every building is an instance of a `BatchedMesh`; props
+   * are an `InstancedMesh`. Only the first is a driving surface, and identifying it by what
+   * it is *not* follows the bucket rule rather than a name that a re-bake could change.
+   */
+  function isDrivableSurface(object: Object3D): boolean {
+    return !(object instanceof BatchedMesh) && !(object instanceof InstancedMesh);
+  }
+
   function groundHeightAt(x: number, z: number): number {
+    return probeHeightAt(x, z, null);
+  }
+
+  /**
+   * Street height under a point, ignoring anything a car cannot be parked on.
+   *
+   * The character's probe deliberately counts a rooftop — walk onto a roof and you are on
+   * it. A car is placed on the same probe every frame but has no collision to stop it
+   * entering a building footprint in the first place, so counting roofs meant that crossing
+   * a wall snapped the car up to roof height and drew it through the building. Restricting
+   * the cast to the merged ground bucket keeps the car on the street it is actually on.
+   *
+   * This is placement, not physics. It stops the car climbing buildings; it does not stop it
+   * driving through them, which needs collision the engine does not have yet.
+   */
+  function drivableHeightAt(x: number, z: number): number {
+    return probeHeightAt(x, z, isDrivableSurface);
+  }
+
+  function probeHeightAt(
+    x: number,
+    z: number,
+    accepts: ((object: Object3D) => boolean) | null,
+  ): number {
     if (city === null) {
       return 0;
     }
@@ -474,7 +513,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     groundRayOrigin.set(x, SPAWN_PROBE_HEIGHT_M, z);
     groundRay.set(groundRayOrigin, GROUND_RAY_DOWN);
     groundTargets.length = 0;
-    groundTargets.push(...tile.scene.objects);
+    for (const object of tile.scene.objects) {
+      if (accepts === null || accepts(object)) {
+        groundTargets.push(object);
+      }
+    }
     // `false`: tile buckets are flat meshes with no children, and a recursive cast would
     // walk every `BatchedMesh` instance for no additional hit.
     const hits = groundRay.intersectObjects(groundTargets, false);
@@ -542,6 +585,21 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const builtInCommands: readonly ChatCommand[] = [
     gameModeCommand(gamemode),
+    teleportCommand({
+      spawnX,
+      spawnZ,
+      target: {
+        position: () => ({ x: player.position.x, z: player.position.z }),
+        moveTo: (x, z) => {
+          // Placed on the ground rather than at the height it was standing at: teleporting
+          // across the Mission's 30 m of relief otherwise either buries the character in a
+          // hillside or drops it from the sky.
+          controller.teleport(x, groundHeightAt(x, z), z);
+        },
+        built: (x, z) =>
+          city !== null && city.tile(tileIdFromCoord(tileCoordFromLocal({ x, y: 0, z }))) !== null,
+      },
+    }),
     builderCommand(builder),
     timeCommand({ state: builder }),
   ];
@@ -938,7 +996,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // each frame. This is placement, not physics: it will drive through a hillside rather
       // than up it, which is honest for a vehicle whose whole model is two axes and a drag
       // term. Collision is a later task and it is the thing that fixes this properly.
-      car.root.position.y = groundHeightAt(car.state.x, car.state.z);
+      //
+      // The street only — never a roof. Sharing the character's probe meant that the moment
+      // the car crossed a building's footprint the nearest surface below the probe became
+      // that building's roof, and the car jumped up to meet it, drawn halfway through the
+      // wall on the way.
+      car.root.position.y = drivableHeightAt(car.state.x, car.state.z);
 
       // The placeholder plane is the floor only until there is a real one. Left visible it
       // would sit ten metres under the Mission and show through every gap between tiles.
