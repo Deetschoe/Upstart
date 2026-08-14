@@ -130,6 +130,14 @@ time a press against an animation whose end they cannot see. The buffer is **one
 remembers that you asked, not how many times, so a panicked mash cannot bank ten seconds of
 punching.
 
+**And presses expire**, after `PRESS_MEMORY_S` — 0.45 s, a little under half a jab. A buffer
+with no expiry is not an input buffer, it is a queue of debts: double-tap `Q`, roll into the
+two-second combo, and the character throws a _third_ swing on his own at the end of it, from a
+press the player made two seconds ago and had long since forgotten. That is the one thing in
+the fighting that reads as the game acting by itself. 0.45 s is short enough to kill it and
+long enough that anyone mashing above roughly two presses a second always has a live press
+waiting at the boundary — mashing is recent by definition, so the chaining above is untouched.
+
 **Holding continues into the combo**, and this is read _only at a swing boundary_. A tap can
 therefore never be mistaken for a hold no matter where the frame lands, and the first press
 always throws a plain jab with zero latency. Hold through the end of that jab and it rolls
@@ -386,6 +394,7 @@ itself four times over.
 | `/tp <x> <z>` or `/tp spawn`     | Moves the player, in local metres. See _Coordinates_          |
 | `/sf`, `/tp sf`, `/sf off`       | Spawns you into the whole city. See _San Francisco_           |
 | `/car`                           | Parks the car 4 m in front of you, facing your way            |
+| `/trash`, `/food`, `/drink`      | Drops one, 2 m in front of you. See _Spawning things_         |
 | `/time <hh:mm\|now>`             | Scrubs the sky. See _Time of day_                             |
 | `/help`, `/help <command>`       | Lists every command, including the host's                     |
 | `/save`                          | Writes the session's edits to `content/deltas/`. Builder only |
@@ -432,6 +441,97 @@ boarding reach, and pointed at the road rather than at you. The arithmetic is in
 `gameplay/summon-car.ts` and testable in Node; `Vehicle.park` is the runtime half, and it puts
 the car down at rest — a car that arrives carrying the speed it was summoned with drives off
 without you.
+
+### Spawning things
+
+**`/trash`, `/food` and `/drink`** put one of a thing on the ground 2 m ahead. Same shape as
+`/car` — `gameplay/spawn-item.ts` decides where, the runtime owns the scene — and they exist
+for the same reason: the trash field is scattered **once**, around the spawn, and everything
+the loop needs comes out of it. Walk four blocks, or type `/sf` and stand in North Beach, and
+there is nothing left to punch and nothing left to eat. A spawned bag takes the same 2–4 hits
+as any other and bursts into the same 60/40 food-or-drink; a spawned pickup is the same cube
+that a burst leaves behind. Nothing about them is a special case downstream.
+
+2 m rather than `/car`'s 4: a car has to arrive **clear** of you, an item has to arrive where
+you can **use** it. `PICKUP_RADIUS_M` is 1.4 and `PLAYER_RADIUS_M` is 0.35, so two metres is
+outside your own body and inside a single step — and inside `PUNCH_REACH_M` (1.9) the moment
+you lean into it, which is what makes `/trash` a thing to hit rather than a thing to walk to.
+
+The height comes from the **character's** probe, not the car's: a bag dropped on a rooftop
+belongs on the rooftop you are standing on, which is exactly the case `drivableHeightAt`
+exists to refuse for a car.
+
+**The field itself is scattered around the player now, and settles onto the street.** It used
+to be built with no options at all, which centred it on the frame origin — City Hall — at a
+height of zero, while the player spawns in the Mission where the streets run 9 to 15 m up. The
+bags were a kilometre and a half away _and_ inside the tarmac, so from the spawn point the
+game had no trash in it. It is now centred on the spawn, and `TrashField.settle` re-seats every
+bag and pickup on the real ground the first frame there is a tile to probe — construction
+happens before a single tile has streamed in, so zero is the only honest answer it can give at
+the time.
+
+## Sound
+
+Web Audio, one context, no positional model. `audio/mixer.ts` is the only file that touches
+`AudioContext`; everything that can be decided rather than scheduled lives in `audio/sfx.ts`,
+`audio/motion-sound.ts` and `audio/handbrake-sound.ts`, which are pure and tested in Node —
+the same split `character/combat.ts` and the runtime already use.
+
+**Silence is always an acceptable outcome.** A failed fetch, a codec the browser will not
+decode, a context it refuses to resume: every one ends in a sound that does not play, never in
+a throw. Audio is the one subsystem where degrading beats reporting, because the game
+underneath it is untouched. Nothing is heard before a user gesture either — browsers start a
+context suspended — so it resumes on the first pointer or key event, which is the same gesture
+that takes pointer lock.
+
+**Not positional.** No `PannerNode`, no distance model, no listener pose. Everything currently
+playing is either the player's own body or the car they are sitting in, and both are at the ear
+by definition. When something in the world needs to sound like it is over _there_, that is a
+change to `mixer.ts` rather than a second mixer.
+
+| Event                 | Sound                                         |
+| --------------------- | --------------------------------------------- |
+| Punch lands           | one of three impacts, 0.3 s after the key     |
+| Punch lands on a bag  | one of two bag hits, layered under the impact |
+| Bag bursts            | `trashbagbreaks`                              |
+| Eat / drink           | `eat` / `drink`                               |
+| Walking               | `walking`, looped, resampled by speed         |
+| Entering the car      | `car-enter`, and the engine starts idling     |
+| Driving               | `cardriving`, looped, resampled by speed      |
+| Handbrake             | `carhandbreak`, once per press                |
+| Leaving the car       | `cargetout`                                   |
+| `/trash /food /drink` | `placeitem`                                   |
+
+**Impacts are 0.3 s late on purpose.** The swing plays from frame one and the fist lands about
+a third of the way in. The bag still bursts on the frame the swing starts — that simplification
+is unchanged — but a _sound_ on that frame is a punch connecting before the arm moves, and the
+ear notices what the eye forgives. So the audio is moved to meet the fist rather than the
+mechanic being moved to meet the audio. It is scheduled on the audio clock, not a timer, so a
+frame that runs long cannot slide it back off.
+
+**Variants never repeat back to back.** With three impacts, plain random repeats about a third
+of the time, and a repeat is the one outcome that sounds _less_ varied than a single sample —
+it draws attention to the fact that there is a sample at all. `pickVariant` excludes the last
+pick, and the memory persists for the session, so the first punch of a fight does not repeat
+the last punch of the previous one.
+
+**Walking and driving are one clip resampled.** Playback rate moves pitch and cadence together,
+which is the point and also the limit: the ear reads pitch as size, so a footstep loop sped up
+much past 1.25 stops sounding like a bigger stride and starts sounding like a smaller person.
+The gait hinges at a run — rate is exactly 1 at `RUN_SPEED_MPS`, 0.85 at a walk, 1.25 at a
+sprint — so shift-to-sprint is a slight lift rather than a chipmunk. The engine spans 0.72 to
+1.5 over the car's own `maxSpeedMps`, on a square-root curve so most of the rise is in pulling
+away, where you can hear it, rather than stacked at speeds you rarely reach. Its level rises
+from an idle 0.55 to full by a third of top speed. Rate changes glide (`setTargetAtTime`);
+stepping a rate on a running buffer clicks.
+
+**The handbrake is a one-shot that can be held**, and it is the only sound with a state machine
+of its own. Press it and it plays as recorded. Keep holding and it cannot loop — a tyre howl on
+a loop is a siren — so after 0.9 s it winds down over 0.8 s, dropping to 0.55× rate as it fades
+to nothing. Then it stays ended: the key is still down, and a sound that restarted itself under
+a held finger is the loop it was written to avoid. Only a release and a fresh press starts it
+again. Stepping out of the car mid-skid cancels it, so the next drive does not begin already
+spent.
 
 ### Time of day
 

@@ -56,6 +56,17 @@ interface Bag {
   readonly mesh: Mesh;
   readonly x: number;
   readonly z: number;
+  /**
+   * Height of the street under it, world metres.
+   *
+   * Carried rather than assumed, because a bag put down by `/trash` is on whatever the player
+   * is standing on and the Mission's streets run 9 to 15 m above the frame origin. It is also
+   * what a pickup inherits when the bag bursts — food that dropped to `y = 0` would fall
+   * through the road it was standing on.
+   *
+   * Mutable because {@link TrashField.settle} rewrites it once there is a street to probe.
+   */
+  groundY: number;
   hitsLeft: number;
 }
 
@@ -64,6 +75,8 @@ interface Pickup {
   readonly kind: ItemKind;
   readonly x: number;
   readonly z: number;
+  /** Where it floats, before the bob. See {@link Bag.groundY}. */
+  baseY: number;
   /** Offset into the bob cycle, so a cluster of pickups does not pulse in unison. */
   readonly phase: number;
 }
@@ -73,6 +86,22 @@ export interface TrashFieldOptions {
   /** Bags are scattered between the inner and outer radius, centred on the origin. */
   readonly innerRadiusM?: number;
   readonly outerRadiusM?: number;
+  /**
+   * Where the ring is centred, in local ENU metres. Defaults to the origin.
+   *
+   * The origin is City Hall, and the player spawns on a tile in the Mission — so a field
+   * centred on the default is a kilometre from anyone who could punch it. The runtime passes
+   * the spawn.
+   */
+  readonly centreX?: number;
+  readonly centreZ?: number;
+  /**
+   * Height of the street the ring is scattered on. Defaults to `0`.
+   *
+   * Usually wrong at construction and corrected by {@link TrashField.settle}: the field is
+   * built before the first tile has streamed in, so there is nothing to probe against yet.
+   */
+  readonly groundY?: number;
   /** Injectable for tests. Defaults to `Math.random`. */
   readonly rng?: () => number;
 }
@@ -99,6 +128,25 @@ export interface TrashField {
    * explosion rather than a hit.
    */
   punch(x: number, z: number, headingRad: number): PunchOutcome;
+  /**
+   * Puts one more bag down, standing on `groundY`.
+   *
+   * `/trash` is what calls this, and it is a testing tool with a real use: the field is
+   * scattered once, around the spawn, and a player who has walked half a kilometre or typed
+   * `/sf` has nothing left to punch. It takes the same number of hits as any other bag.
+   */
+  spawnBag(x: number, z: number, groundY: number): void;
+  /** Puts a loose pickup on the ground, as though a bag had just burst there. */
+  spawnPickup(kind: ItemKind, x: number, z: number, groundY: number): void;
+  /**
+   * Re-seats every bag and pickup on the ground `heightAt` reports.
+   *
+   * The field is built during construction, which is before a single tile has arrived, so its
+   * only honest answer for the street height is zero — and zero is eleven metres under the
+   * Mission. The bags were there the whole time; they were inside the road. The runtime calls
+   * this once the streamer has something to probe.
+   */
+  settle(heightAt: (x: number, z: number) => number): void;
   /** Picks up one item within reach of `(x, z)`, nearest first, or `null`. */
   collect(x: number, z: number): ItemKind | null;
   /**
@@ -115,7 +163,15 @@ export interface TrashField {
 }
 
 export function createTrashField(options: TrashFieldOptions = {}): TrashField {
-  const { count = 14, innerRadiusM = 8, outerRadiusM = 34, rng = Math.random } = options;
+  const {
+    count = 14,
+    innerRadiusM = 8,
+    outerRadiusM = 34,
+    centreX = 0,
+    centreZ = 0,
+    groundY = 0,
+    rng = Math.random,
+  } = options;
 
   const group = new Group();
   group.name = 'trash';
@@ -132,16 +188,9 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
   const bags: Bag[] = [];
   const pickups: Pickup[] = [];
 
-  for (let index = 0; index < count; index += 1) {
-    // Even angular spacing with a jitter, rather than pure random: uniform random on a disc
-    // clumps, and a clump of trash bags looks like a bug rather than like litter.
-    const angle = ((index + rng()) / count) * Math.PI * 2;
-    const radius = innerRadiusM + rng() * (outerRadiusM - innerRadiusM);
-    const x = Math.sin(angle) * radius;
-    const z = Math.cos(angle) * radius;
-
+  const addBag = (x: number, z: number, groundY: number): void => {
     const mesh = new Mesh(bagGeometry, bagMaterial);
-    mesh.position.set(x, BAG_RADIUS_M, z);
+    mesh.position.set(x, groundY + BAG_RADIUS_M, z);
     mesh.castShadow = false;
     mesh.receiveShadow = false;
     group.add(mesh);
@@ -150,9 +199,30 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
       mesh,
       x,
       z,
+      groundY,
       // Randomised so breaking one does not feel like a metronome.
       hitsLeft: MIN_HITS + Math.floor(rng() * (MAX_HITS - MIN_HITS + 1)),
     });
+  };
+
+  const addPickup = (kind: ItemKind, x: number, z: number, groundY: number): void => {
+    const baseY = groundY + PICKUP_HEIGHT_M;
+    const mesh = new Mesh(pickupGeometry, materialFor[kind]);
+    mesh.position.set(x, baseY, z);
+    group.add(mesh);
+    pickups.push({ mesh, kind, x, z, baseY, phase: rng() * Math.PI * 2 });
+  };
+
+  for (let index = 0; index < count; index += 1) {
+    // Even angular spacing with a jitter, rather than pure random: uniform random on a disc
+    // clumps, and a clump of trash bags looks like a bug rather than like litter.
+    const angle = ((index + rng()) / count) * Math.PI * 2;
+    const radius = innerRadiusM + rng() * (outerRadiusM - innerRadiusM);
+    // Ground height is zero here and not a probe, because there is no ground yet: the field is
+    // built before the first tile has finished streaming, so a probe would answer zero anyway
+    // and pretend it had asked. `groundY` is the option the runtime has for a scatter that
+    // knows where the street is.
+    addBag(centreX + Math.sin(angle) * radius, centreZ + Math.cos(angle) * radius, groundY);
   }
 
   /** Index of the nearest pickup within reach of `(x, z)`, or `-1`. Shared so that what the
@@ -178,10 +248,7 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
     // Slightly more food than drink. Drink is the interesting one, but it is also the one
     // that hurts you, so it should not be the thing you mostly find.
     const kind: ItemKind = rng() < 0.6 ? 'food' : 'drink';
-    const mesh = new Mesh(pickupGeometry, materialFor[kind]);
-    mesh.position.set(bag.x, PICKUP_HEIGHT_M, bag.z);
-    group.add(mesh);
-    pickups.push({ mesh, kind, x: bag.x, z: bag.z, phase: rng() * Math.PI * 2 });
+    addPickup(kind, bag.x, bag.z, bag.groundY);
     return kind;
   };
 
@@ -244,6 +311,27 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
       return { hit: true, broke: true, dropped: drop(target) };
     },
 
+    spawnBag(x: number, z: number, y: number): void {
+      addBag(x, z, y);
+    },
+
+    spawnPickup(kind: ItemKind, x: number, z: number, y: number): void {
+      addPickup(kind, x, z, y);
+    },
+
+    settle(heightAt: (x: number, z: number) => number): void {
+      for (const bag of bags) {
+        bag.groundY = heightAt(bag.x, bag.z);
+        bag.mesh.position.y = bag.groundY + BAG_RADIUS_M;
+      }
+      for (const pickup of pickups) {
+        pickup.baseY = heightAt(pickup.x, pickup.z) + PICKUP_HEIGHT_M;
+        // Written straight away rather than left to the next `update`, which would otherwise
+        // draw one frame of a pickup at the old height.
+        pickup.mesh.position.y = pickup.baseY;
+      }
+    },
+
     pickupAt(x: number, z: number): ItemKind | null {
       const index = nearestPickupIndex(x, z);
       return index === -1 ? null : (pickups[index]?.kind ?? null);
@@ -266,7 +354,7 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
       for (const pickup of pickups) {
         pickup.mesh.rotation.y += PICKUP_SPIN_RAD_S * deltaS;
         pickup.mesh.position.y =
-          PICKUP_HEIGHT_M + Math.sin(elapsedS * PICKUP_BOB_RAD_S + pickup.phase) * PICKUP_BOB_M;
+          pickup.baseY + Math.sin(elapsedS * PICKUP_BOB_RAD_S + pickup.phase) * PICKUP_BOB_M;
       }
     },
 

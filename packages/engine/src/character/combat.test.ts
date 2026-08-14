@@ -69,12 +69,32 @@ describe('createCombat', () => {
 
   it('queues a press thrown mid-swing and spends it the moment the swing ends', () => {
     const combat = createCombat();
-    // One press to start the jab, one halfway through it. The second is not lost and is not
-    // honoured early: it fires at 1.03 s, when the first swing is over.
-    const trace = run(combat, 1.6, taps(0, 0.5));
+    // One press to start the jab, one late into it. The second is not lost and is not honoured
+    // early: it fires at 1.03 s, when the first swing is over. "Late" matters — see the
+    // expiry test below.
+    const trace = run(combat, 1.6, taps(0, 0.75));
 
     expect(trace.started).toEqual(['punch', 'punch']);
     expect(trace.contacts).toBe(2);
+  });
+
+  it('forgets a press the player made a swing ago', () => {
+    const combat = createCombat();
+    // Two taps inside the first fifth of a second — the double-tap that started this. The
+    // second one is a second old by the time the jab ends, and a punch thrown then is a punch
+    // nobody asked for any more: the player has moved on and the character swings on his own.
+    const trace = run(combat, 2.5, taps(0, 0.2));
+
+    expect(trace.started).toEqual(['punch']);
+  });
+
+  it('drops a press made at the start of a combo rather than swinging after it', () => {
+    const combat = createCombat();
+    // Held to 1.4 s, so the jab rolls into the 2.23 s combo at 1.03 s; tapped again at 1.2 s,
+    // early in that combo. The combo runs to 3.26 s, which is two full seconds after the tap.
+    const trace = run(combat, 4.5, (elapsedS) => elapsedS < 1.4 || taps(1.2)(elapsedS));
+
+    expect(trace.started).toEqual(['punch', 'punchCombo']);
   });
 
   it('remembers that you asked, not how many times', () => {
@@ -89,7 +109,9 @@ describe('createCombat', () => {
 
   it('chains jab into jab with no gap when the taps keep coming', () => {
     const combat = createCombat();
-    const trace = run(combat, 4.2, taps(0, 0.5, 1.5, 2.5));
+    // Each tap lands inside the last half-second of the swing it is buffered against, which is
+    // what mashing looks like: a player who keeps pressing always has a live press waiting.
+    const trace = run(combat, 4.2, taps(0, 0.75, 1.8, 2.8));
 
     expect(trace.started).toEqual(['punch', 'punch', 'punch', 'punch']);
     expect(trace.contacts).toBe(4);

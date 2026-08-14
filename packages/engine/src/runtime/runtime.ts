@@ -22,6 +22,17 @@ import {
   WebGLRenderer,
 } from 'three';
 
+import { createHandbrakeSound, type HandbrakeSound } from '../audio/handbrake-sound.js';
+import { createMixer, type Mixer, type Sound } from '../audio/mixer.js';
+import {
+  ENGINE_IDLE_RATE,
+  FOOTSTEP_FADE_IN_S,
+  FOOTSTEP_FADE_OUT_S,
+  engineGain,
+  engineRate,
+  footstepMix,
+} from '../audio/motion-sound.js';
+import { IMPACTS, IMPACT_DELAY_S, TRASH_HITS, pickVariant, type SoundName } from '../audio/sfx.js';
 import { createFlyCamera, type FlyCamera } from '../camera/fly-camera.js';
 import { createFollowCamera, type FollowCamera } from '../camera/follow-camera.js';
 import { createAnimator, type Animator } from '../character/animator.js';
@@ -45,6 +56,7 @@ import {
   type GameModeState,
 } from '../gameplay/gamemode.js';
 import { createInventory, type Inventory, type ItemKind } from '../gameplay/inventory.js';
+import { spawnItemCommands, type SpawnKind } from '../gameplay/spawn-item.js';
 import { createTrashField, type TrashField } from '../gameplay/trash.js';
 import { createHud, type Hud } from '../hud/hud.js';
 import { createKeyboard, STILL_INTENT, type Keyboard, type MoveIntent } from '../input/keyboard.js';
@@ -526,6 +538,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const controller: CharacterController = createCharacterController(player);
   const combat: Combat = createCombat();
+  // Built here rather than lazily on the first sound, because the fetches want to be in flight
+  // during the character load rather than starting the first time you throw a punch. It makes
+  // no sound of its own until a gesture resumes the context — see `audio/mixer.ts`.
+  const mixer: Mixer = createMixer();
+  const handbrakeSound: HandbrakeSound = createHandbrakeSound();
   const flight: Flight = createFlight();
   const flightBoost: FlightBoost = createFlightBoost();
   const keyboard = createKeyboard();
@@ -812,9 +829,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   controller.teleport(spawnX, groundHeightAt(spawnX, spawnZ), spawnZ);
 
   // Scattered in a ring so the player is never spawned on top of one, and never has to hunt
-  // for the first one either.
-  const trash: TrashField = createTrashField();
+  // for the first one either — around the *player*, which it was not. The default centre is the
+  // frame origin, which is City Hall: the bags were a kilometre and a half from the Mission
+  // spawn, at a height of zero, which in the Mission is eleven metres under the road. They were
+  // in the wrong neighbourhood and inside the tarmac, and the effect from the spawn point was a
+  // game with no trash in it at all.
+  //
+  // The height is still wrong on this line and is meant to be: not one tile has streamed in
+  // yet, so `groundHeightAt` can only report the placeholder plane. `trash.settle` below fixes
+  // it once there is a street to probe.
+  const trash: TrashField = createTrashField({ centreX: spawnX, centreZ: spawnZ });
   scene.add(trash.group);
+  /** Cleared by the first frame that has a street under it. See {@link TrashField.settle}. */
+  let trashSettled = false;
 
   const inventory: Inventory = createInventory();
   const hud: Hud = createHud(container);
@@ -1109,6 +1136,25 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         car.groundY = drivableHeightAt(spot.x, spot.z);
       },
     }),
+    ...spawnItemCommands({
+      player: () => ({
+        x: player.position.x,
+        z: player.position.z,
+        facingRad: controller.headingRad,
+      }),
+      spawn: (kind: SpawnKind, spot) => {
+        // The character's probe, not the car's: a bag dropped on a rooftop belongs on the
+        // rooftop you are standing on, which is exactly the case `drivableHeightAt` exists to
+        // refuse for a car.
+        const groundY = groundHeightAt(spot.x, spot.z);
+        if (kind === 'trash') {
+          trash.spawnBag(spot.x, spot.z, groundY);
+        } else {
+          trash.spawnPickup(kind, spot.x, spot.z, groundY);
+        }
+        mixer.play('placeItem');
+      },
+    }),
     // Reads `commands` rather than this array, and the difference is the point: it describes
     // the list it is *in*, host commands included. An embedder's command is as real to the
     // player as the engine's, and a help that knows about half of them is worse than none.
@@ -1165,6 +1211,74 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let drunkClips: Promise<void> | null = null;
 
   /**
+   * The three sounds that are states rather than events, and the two variant memories.
+   *
+   * A loop handle is `null` when that state is not current — walking while stopped, the engine
+   * while on foot — so "is it running" and "the thing to talk to" are one question. The `last`
+   * fields are what {@link pickVariant} avoids repeating; they persist for the session, so the
+   * first punch of a fight does not repeat the last punch of the previous one.
+   */
+  let footsteps: Sound | null = null;
+  let engine: Sound | null = null;
+  let handbrake: Sound | null = null;
+  let lastImpact: SoundName | null = null;
+  let lastTrashHit: SoundName | null = null;
+
+  /** Plays one of a set, remembering the pick so the next one differs. */
+  function playVariant(
+    variants: readonly SoundName[],
+    last: SoundName | null,
+    delayS: number,
+  ): SoundName | null {
+    const pick = pickVariant(variants, last, Math.random());
+    if (pick !== null) {
+      mixer.play(pick, delayS > 0 ? { delayS } : {});
+    }
+    return pick;
+  }
+
+  /** Starts, stops and paces the walking loop from how fast the character is actually moving. */
+  function updateFootstepSound(): void {
+    // Driving is not walking, and neither is being dead. Both leave `speedMps` at whatever it
+    // last was, so the mix has to be gated on the mode rather than only on the number.
+    const moving = mode === 'onFoot' && health > 0;
+    const mix = footstepMix(moving ? controller.speedMps : 0, controller.grounded);
+    if (!mix.playing) {
+      footsteps?.stop(FOOTSTEP_FADE_OUT_S);
+      footsteps = null;
+      return;
+    }
+    footsteps ??= mixer.loop('walking', { fadeInS: FOOTSTEP_FADE_IN_S, rate: mix.rate });
+    // Glided rather than stepped: the rate moves with the gait every frame, and a discontinuity
+    // on a running buffer is audible as a click even when the change itself is tiny.
+    footsteps.setRate(mix.rate);
+  }
+
+  /**
+   * Runs the handbrake's one-shot-that-can-be-held. The timing is `audio/handbrake-sound.ts`;
+   * this is the half that owns the node.
+   *
+   * `play` rather than `loop`, which is the whole design: the clip ends on its own, and the
+   * wind-down is a rate and a gain applied to it while it does. Nothing here restarts it.
+   */
+  function updateHandbrakeSound(deltaS: number, held: boolean): void {
+    const step = handbrakeSound.step(deltaS, held);
+    if (step.started) {
+      handbrake = mixer.play('carHandbrake');
+      return;
+    }
+    if (step.stopped) {
+      handbrake?.stop(step.fadeS);
+      handbrake = null;
+      return;
+    }
+    if (step.sounding && handbrake !== null) {
+      handbrake.setRate(step.rate);
+      handbrake.setGain(step.gain, 0.05);
+    }
+  }
+
+  /**
    * @param reaction Whether to play the hit clip. Off for damage that arrives continuously —
    * the drunk drain would otherwise restart `ribHit` every frame, which is not a character
    * being hurt, it is a character having a seizure.
@@ -1193,8 +1307,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   function consume(kind: ItemKind): void {
     // No clip plays. Neither pack ships an eat or a drink animation — the closest Mixamo
-    // clips ("Drinking", "Drinking Fountain") were never downloaded — so consuming is
-    // currently instant and silent. This is the one gap in the loop that art would close.
+    // clips ("Drinking", "Drinking Fountain") were never downloaded — so consuming is still
+    // instant. It is no longer silent, and the sound is currently carrying the whole beat.
+    mixer.play(kind === 'food' ? 'eat' : 'drink');
     if (kind === 'food') {
       heal(FOOD_HEALTH);
       return;
@@ -1232,6 +1347,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   function enterCar(): void {
     mode = 'driving';
+    mixer.play('carEnter');
+    // The engine starts with the door, not with the throttle: an idling car you are sitting in
+    // is the sound that tells you the mode changed. `engineGain` keeps it under everything else
+    // until you actually pull away.
+    engine ??= mixer.loop('carDriving', {
+      rate: ENGINE_IDLE_RATE,
+      gain: engineGain(0),
+      fadeInS: 0.2,
+    });
+    // Walking cannot survive into a seat. `updateFootstepSound` would catch this on the next
+    // frame anyway; stopping here is what keeps the two sounds from overlapping across it.
+    footsteps?.stop(FOOTSTEP_FADE_OUT_S);
+    footsteps = null;
     // A character who boarded mid-flight would keep the pose and the vertical control, and
     // `hold('driving')` on the next line would be overwritten by the flight clip.
     flight.cancel();
@@ -1244,6 +1372,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   function exitCar(): void {
     mode = 'onFoot';
+    mixer.play('carExit');
+    engine?.stop(0.25);
+    engine = null;
+    // Stepping out mid-skid leaves the handbrake howling in a car nobody is in, and leaves the
+    // press armed so the next drive would start already spent.
+    handbrake?.stop(0.1);
+    handbrake = null;
+    handbrakeSound.cancel();
     animator?.hold(null);
     // Step out on the driver's side, clear of the shell, and hand control back level.
     const sin = Math.sin(car.state.headingRad);
@@ -1481,6 +1617,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           driveInputFromAxes(intent.z, intent.x, intent.sprint, car.state.speedMps),
           deltaS,
         );
+        // Pitch and level both rise with speed, from the same number the physics just wrote.
+        // There is no gearbox and no rev model: this is one clip resampled, which is honest
+        // for a car whose whole dynamics are two axes and a drag term.
+        engine?.setRate(engineRate(car.state.speedMps));
+        engine?.setGain(engineGain(car.state.speedMps), 0.1);
+        updateHandbrakeSound(deltaS, intent.sprint);
         // Ride in the seat. The character is posed, not simulated, while driving.
         //
         // The `y` is the car's, plus the seat offset. `SEAT_OFFSET` is car-local — it is
@@ -1613,6 +1755,23 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       animator.update(deltaS, mode === 'driving' ? 0 : controller.speedMps);
     }
 
+    // After the controller has moved, so the loop is paced by the speed on screen this frame
+    // rather than the previous one's.
+    updateFootstepSound();
+
+    // The bags were placed before a single tile existed, so they are standing at zero. This is
+    // the first frame that can tell them where the ground actually is.
+    //
+    // A non-zero probe is the test for "a tile is resident", because `probeHeightAt` returns
+    // zero for a tile it does not have — and it is the right test even when it never passes:
+    // with streaming off the ground *is* the placeholder plane at zero, so the bags are already
+    // where they belong. `sfPreview` is excluded because these are the Mission's bags and San
+    // Francisco's heightfield would re-seat them onto a hillside six kilometres away.
+    if (!trashSettled && sfPreview === null && groundHeightAt(spawnX, spawnZ) !== 0) {
+      trashSettled = true;
+      trash.settle(groundHeightAt);
+    }
+
     trash.update(deltaS, elapsedS);
 
     if (detached) {
@@ -1742,7 +1901,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       controller.commit(step.started.durationS, PUNCH_FACE_LOCK_S);
     }
     if (step.contact) {
-      trash.punch(player.position.x, player.position.z, controller.headingRad);
+      const outcome = trash.punch(player.position.x, player.position.z, controller.headingRad);
+      // Scheduled on the audio clock rather than on a timer, so a frame that runs long cannot
+      // slide the impact off the fist. See `IMPACT_DELAY_S` for why it is late at all.
+      lastImpact = playVariant(IMPACTS, lastImpact, IMPACT_DELAY_S);
+      if (outcome.hit) {
+        // Layered under the impact rather than replacing it: the fist still lands on something
+        // whatever that something is, and the bag is what the something sounds like.
+        lastTrashHit = playVariant(TRASH_HITS, lastTrashHit, IMPACT_DELAY_S);
+      }
+      if (outcome.broke) {
+        mixer.play('trashBreak', { delayS: IMPACT_DELAY_S });
+      }
     }
   }
 
@@ -1853,6 +2023,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       settings.dispose();
       hud.dispose();
       trash.dispose();
+      // Closes the `AudioContext`, which is a process-level resource: a page that mounts the
+      // runtime twice without this leaks one per mount, and browsers cap them.
+      mixer.dispose();
       car.dispose();
       // Before the budget: the loader evicts through it, and a disposed budget would leave
       // every resident tile's geometry on the GPU with nothing left holding a handle to it.

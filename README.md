@@ -51,6 +51,7 @@ across.
 | `/gamemode creative` | No damage, and double-tap `Space` to fly                    |
 | `/sf`                | Spawn into the whole of San Francisco. `/sf off` comes back |
 | `/car`               | Park the car in front of you, facing your way               |
+| `/trash`             | Drop a bag to punch. `/food` and `/drink` drop those        |
 | `/tp <x> <z>`        | Move, in local metres. `/tp spawn` goes home                |
 | `/build`             | Detach the camera and edit the city                         |
 | `/time 18:30`        | Scrub the sky. `/time now` hands it back                    |

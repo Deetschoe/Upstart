@@ -159,6 +159,81 @@ describe('trash field', () => {
   });
 });
 
+describe('placement in a world with terrain', () => {
+  it('scatters around the player rather than around the frame origin', () => {
+    // The bug this closes: the default centre is (0, 0), which is City Hall, and the player
+    // spawns in the Mission. Every bag was a kilometre and a half from anybody.
+    const field = createTrashField({ count: 12, centreX: -300, centreZ: 900, groundY: 11 });
+
+    for (const bag of field.group.children) {
+      expect(Math.hypot(bag.position.x + 300, bag.position.z - 900)).toBeLessThanOrEqual(34);
+      expect(bag.position.y).toBeGreaterThan(11);
+    }
+  });
+
+  it('re-seats everything once there is a street to probe', () => {
+    // Built at zero, as the runtime builds it — before a tile has streamed in.
+    const field = oneBag(placingThenRolling(0));
+    const from = 4 - PUNCH_REACH_M * 0.5;
+    const bag = field.group.children[0];
+    expect(bag?.position.y).toBeLessThan(1);
+
+    field.settle(() => 11.5);
+    expect(bag?.position.y).toBeGreaterThan(11.5);
+
+    // And the pickup the bag drops after settling inherits the height it was standing at,
+    // rather than falling back through the road it burst on.
+    while (field.bagsRemaining > 0) {
+      field.punch(0, from, 0);
+    }
+    const pickup = field.group.children[0];
+    expect(pickup?.position.y).toBeGreaterThan(11.5);
+  });
+
+  it('keeps a settled pickup at its own height while it bobs', () => {
+    const field = oneBag(placingThenRolling(0));
+    while (field.bagsRemaining > 0) {
+      field.punch(0, 4 - PUNCH_REACH_M * 0.5, 0);
+    }
+    field.settle(() => 80);
+
+    // A quarter of a second of bob must not drag it back toward zero, which is what a
+    // hard-coded base height did: the pickup snapped to knee height above the origin.
+    for (let step = 0; step < 15; step += 1) {
+      field.update(1 / 60, step / 60);
+    }
+    expect(field.group.children[0]?.position.y).toBeGreaterThan(79);
+  });
+
+  it('spawns a bag on demand that behaves like any other', () => {
+    const field = createTrashField({ count: 0 });
+    expect(field.bagsRemaining).toBe(0);
+
+    field.spawnBag(0, 4, 20);
+    expect(field.bagsRemaining).toBe(1);
+    expect(field.group.children[0]?.position.y).toBeGreaterThan(20);
+
+    // Punchable, and it bursts into something collectable — the whole reason `/trash` exists.
+    const from = 4 - PUNCH_REACH_M * 0.5;
+    let broke = false;
+    for (let swing = 0; swing < 10 && !broke; swing += 1) {
+      broke = field.punch(0, from, 0).broke;
+    }
+    expect(broke).toBe(true);
+    expect(field.pickupsOnGround).toBe(1);
+  });
+
+  it('spawns a loose pickup that can be walked over', () => {
+    const field = createTrashField({ count: 0 });
+
+    field.spawnPickup('drink', 0, 4, 20);
+
+    expect(field.pickupsOnGround).toBe(1);
+    expect(field.pickupAt(0, 4)).toBe('drink');
+    expect(field.collect(0, 4)).toBe('drink');
+  });
+});
+
 describe('pickupAt', () => {
   /** Bursts the single bag due north at 4 m, leaving its pickup at exactly (0, 4). */
   function burstOneBag(dropRoll: number): TrashField {
