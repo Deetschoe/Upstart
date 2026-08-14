@@ -544,6 +544,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * under the character's feet at that moment.
    */
   /**
+   * The whole city, when a player has asked for it. `null` the rest of the time, which is
+   * every frame of an ordinary session — see `world/sf-preview.ts` for why it can never be
+   * anything else.
+   *
+   * Declared up here, well above the rest of the `sf*` state it belongs with, because the
+   * height probe below reads it and the spawn teleport calls that probe while this function
+   * is still running. A `let` further down the body is in its temporal dead zone at that
+   * point, and the whole runtime dies before the first frame with nothing on screen. The
+   * compiler cannot see it: the read is inside a function, so it is legal until it is run.
+   */
+  let sfPreview: SfPreview | null = null;
+
+  /**
    * Whether a tile object is something a car can be standing on.
    *
    * Tiles come in three buckets — see `stream/tile-mesh.ts`. Ground, roads and kerbs are
@@ -751,12 +764,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   const BUILDER_ENTRY_PITCH_RAD = -0.25;
 
-  /**
-   * The whole city, when a player has asked for it. `null` the rest of the time, which is
-   * every frame of an ordinary session — see `world/sf-preview.ts` for why it can never be
-   * anything else.
-   */
-  let sfPreview: SfPreview | null = null;
   /** The download in flight, and the handle `/sf off` cancels it with. */
   let sfLoad: AbortController | null = null;
   /** The frustum and the fog the preview borrowed, held so leaving gives them back exactly. */
