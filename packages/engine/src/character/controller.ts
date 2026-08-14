@@ -86,7 +86,7 @@ const JUMP_SPEED_MPS = 6.2;
 export const FLIGHT_SPEED_MPS = 8;
 
 /**
- * What `Shift` multiplies flight by.
+ * What {@link CharacterController.boosting} multiplies flight by.
  *
  * San Francisco is 6.8 km on its long side. At the 6.5 m/s sprint that is seventeen minutes
  * corner to corner, which is not travel, it is waiting — and it is the thing that made `/sf`
@@ -97,7 +97,7 @@ export const FLIGHT_SPEED_MPS = 8;
  * It scales the vertical too. Boosting forward while climbing at the unboosted 8 m/s means
  * flying into a hill you cannot out-climb, and Twin Peaks is 280 m of exactly that.
  *
- * Only while flying. On the ground `Shift` is the sprint it has always been: five times
+ * Only while flying. On the ground the sprint is the sprint it has always been: five times
  * running speed is 32 m/s, which is a car, and stamina exists precisely so that running is
  * not free.
  */
@@ -175,6 +175,16 @@ export interface CharacterController {
    * you can already fly, and it frees `Space` to mean the one thing flight actually needs.
    */
   flying: boolean;
+  /**
+   * Travel speed while flying: {@link FLIGHT_BOOST} times as fast, in every axis. Defaults
+   * to false, and means nothing on the ground.
+   *
+   * Set from outside rather than read off `intent.sprint`, because it is a *latched* state
+   * with a gesture behind it — double-tap `W`, hold `W` to keep it — and that gesture needs
+   * a clock this file does not have. `character/flight-boost.ts` owns it, the same split
+   * `flight.ts` already uses for the double-tap that got the character up here.
+   */
+  boosting: boolean;
   /**
    * Sprinting costs no stamina and the exhaustion lock never arms. Defaults to false.
    *
@@ -254,6 +264,7 @@ export function createCharacterController(object: Object3D): CharacterController
   let sprinting = false;
   let speedScale = 1;
   let flying = false;
+  let boosting = false;
   let unlimitedSprint = false;
   /** Flat floor at the frame origin until the runtime hands over a real terrain query. */
   let groundHeightAt: (x: number, z: number) => number = () => 0;
@@ -326,6 +337,14 @@ export function createCharacterController(object: Object3D): CharacterController
       verticalMps = 0;
     },
 
+    get boosting(): boolean {
+      return boosting;
+    },
+
+    set boosting(next: boolean) {
+      boosting = next;
+    },
+
     get unlimitedSprint(): boolean {
       return unlimitedSprint;
     },
@@ -390,14 +409,19 @@ export function createCharacterController(object: Object3D): CharacterController
       // frame instead of after the 1.5 s re-arm. The mode removes the constraint; it does not
       // wait it out.
       //
-      // Flight is exempt for the same reason creative is: nothing about hanging in the air
-      // is tiring, and a boost that runs out halfway across the bay would strand you over it.
+      // Flight is excluded outright: in the air `Shift` is descent, not sprint, and the fast
+      // state is the latch — see {@link boosting}. Leaving it in would mean coming down and
+      // speeding up on the same key, and would spend stamina on hanging in the air.
       const canSprint =
+        !flying &&
         intent.sprint &&
         wantsMove &&
         !committed &&
-        (unlimitedSprint || flying || (!sprintLocked && staminaS > 0));
+        (unlimitedSprint || (!sprintLocked && staminaS > 0));
       sprinting = canSprint;
+      // Nothing about flight is tiring, so the boost costs no stamina and never locks out —
+      // one that ran out halfway across the bay would strand you over it.
+      const boosted = flying && boosting;
 
       if (unlimitedSprint) {
         // Pinned to the top rather than merely left alone, so the HUD's stamina bar reads
@@ -432,9 +456,9 @@ export function createCharacterController(object: Object3D): CharacterController
 
       // The commitment is a ceiling rather than a replacement, so it composes with
       // `speedScale`: a drunk character throwing a punch keeps the slower of the two.
-      // `Shift` in the air is not a sprint, it is a travel speed — see {@link FLIGHT_BOOST}.
-      const boost = flying && canSprint ? FLIGHT_BOOST : 1;
-      const free = (canSprint ? SPRINT_SPEED_MPS : RUN_SPEED_MPS) * speedScale * boost;
+      // A boost in the air is not a sprint, it is a travel speed — see {@link FLIGHT_BOOST}.
+      const boost = boosted ? FLIGHT_BOOST : 1;
+      const free = (canSprint || boosted ? SPRINT_SPEED_MPS : RUN_SPEED_MPS) * speedScale * boost;
       const full = committed ? Math.min(free, COMMIT_SPEED_MPS) : free;
       const targetSpeed = wantsMove ? full * cap : 0;
       // Speeding up and slowing down are different rates, and only speeding up is affected by
@@ -472,15 +496,17 @@ export function createCharacterController(object: Object3D): CharacterController
       landingRecoveryS = Math.max(0, landingRecoveryS - deltaS);
 
       if (flying) {
-        // Commanded, not integrated: `Space` up, `C` down, nothing means hover. Both at
+        // Commanded, not integrated: `Space` up, `Shift` down, nothing means hover. Both at
         // once cancels, which is the honest reading of "you asked for both".
+        //
+        // `Shift` and `C` both descend. `Shift` is the binding a player arrives with and `C`
+        // is the one this had before it; keeping the old one costs a boolean and saves the
+        // hands that already learned it.
         //
         // `tookOff` stays false throughout. It is the signal the runtime plays a jump clip
         // off, and a character who leaves the ground by flying has not jumped.
-        verticalMps =
-          ((intent.jumpHeld ? 1 : 0) - (intent.descendHeld ? 1 : 0)) *
-          FLIGHT_SPEED_MPS *
-          (intent.sprint ? FLIGHT_BOOST : 1);
+        const descending = intent.descendHeld || intent.sprint;
+        verticalMps = ((intent.jumpHeld ? 1 : 0) - (descending ? 1 : 0)) * FLIGHT_SPEED_MPS * boost;
         tookOff = false;
         if (verticalMps > 0) {
           // Leaving the ground under power is still leaving the ground. `grounded` is

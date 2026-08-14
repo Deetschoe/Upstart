@@ -36,6 +36,15 @@ export interface FollowCamera {
    * fly camera does the same, and between them exactly one camera owns the mouse.
    */
   setEnabled(enabled: boolean): void;
+  /**
+   * Takes the mouse back, as a click on the canvas would.
+   *
+   * Pointer lock needs a user gesture, so this is only ever going to work when it is called
+   * from inside one — closing the chat line with `Enter` or `Escape` is the case it exists
+   * for. It no-ops when this camera is not the one driving, and a refused grant is not an
+   * error: the player clicks, exactly as they did before.
+   */
+  requestLock(): void;
   update(deltaS: number, target: Vector3): void;
   dispose(): void;
 }
@@ -74,17 +83,20 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
     locked = enabled && document.pointerLockElement === domElement;
   };
 
-  const onClick = (): void => {
+  const requestLock = (): void => {
     // In builder mode a click selects a feature, and the editor listens on the same canvas
     // without stopping propagation. Grabbing the pointer here would hide the cursor the
     // builder is aiming with and turn its picking coordinates into movement deltas.
     if (!enabled || locked) {
       return;
     }
-    void domElement.requestPointerLock();
+    // Swallowed rather than reported. A browser refuses this for reasons that are not faults
+    // — no user gesture behind it, or the lock was released too recently — and an unhandled
+    // rejection in the console is worse than the player clicking once.
+    void Promise.resolve(domElement.requestPointerLock()).catch(() => undefined);
   };
 
-  domElement.addEventListener('click', onClick);
+  domElement.addEventListener('click', requestLock);
   document.addEventListener('mousemove', onMouseMove);
   document.addEventListener('pointerlockchange', onPointerLockChange);
 
@@ -98,6 +110,8 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
     get locked(): boolean {
       return locked;
     },
+
+    requestLock,
 
     setEnabled(next: boolean): void {
       enabled = next;
@@ -126,8 +140,10 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
         focus.z + Math.cos(yaw) * horizontal,
       );
 
-      // Never let the camera go under the street.
-      desired.y = Math.max(desired.y, 0.4);
+      // Never let the camera go under the street. Measured from the target's feet rather than
+      // from the frame origin: zero is the placeholder plane's height and nothing else's, and
+      // a fixed floor stops meaning anything on a street that is eighty metres up.
+      desired.y = Math.max(desired.y, target.y + 0.4);
 
       if (!initialised) {
         smoothed.copy(desired);
@@ -143,7 +159,7 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
     },
 
     dispose(): void {
-      domElement.removeEventListener('click', onClick);
+      domElement.removeEventListener('click', requestLock);
       document.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('pointerlockchange', onPointerLockChange);
       if (document.pointerLockElement === domElement) {

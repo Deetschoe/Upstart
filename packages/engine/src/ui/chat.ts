@@ -69,6 +69,20 @@ export interface ChatOptions {
   readonly keyboard: Pick<Keyboard, 'setCaptured'>;
   /** Commands reachable with a leading slash. Defaults to none. */
   readonly commands?: readonly ChatCommand[];
+  /**
+   * Gives the mouse back to the camera when the field is closed on purpose.
+   *
+   * Opening chat releases the pointer lock, and for years of this game's life nothing took it
+   * back: you finished typing, and the camera stayed dead until you remembered to click the
+   * canvas. That is a full stop in the middle of playing, and it is worse for being invisible
+   * — nothing on screen says the game is waiting for a click.
+   *
+   * Only `Enter` and `Escape` call it, and only if chat is what released the lock in the first
+   * place. Both are keystrokes, which is what a browser wants behind a lock request; a blur is
+   * not, and re-grabbing on one would mean clicking the settings panel and losing the cursor
+   * to the game on the way there.
+   */
+  readonly relock?: () => void;
 }
 
 export interface Chat {
@@ -220,7 +234,7 @@ const FIELD_STYLE = [
 ].join(';');
 
 export function createChat(options: ChatOptions): Chat {
-  const { mount, keyboard, commands = [] } = options;
+  const { mount, keyboard, commands = [], relock } = options;
 
   const root = element('div', ROOT_STYLE);
   const log = element('div', LOG_STYLE);
@@ -237,6 +251,8 @@ export function createChat(options: ChatOptions): Chat {
   const lines: HTMLDivElement[] = [];
   let open = false;
   let hideHandle: number | null = null;
+  /** Whether opening the field is what released the pointer lock, and so owes it back. */
+  let heldLock = false;
 
   const cancelHide = (): void => {
     if (hideHandle !== null) {
@@ -282,7 +298,8 @@ export function createChat(options: ChatOptions): Chat {
     // pointer means every twitch while typing swings the camera — and no way to click into
     // the field at all. Releasing it also means the next canvas click re-locks and closes
     // chat, which is the gesture that already means "back to the game".
-    if (document.pointerLockElement !== null) {
+    heldLock = document.pointerLockElement !== null;
+    if (heldLock) {
       document.exitPointerLock();
     }
     field.value = '';
@@ -298,6 +315,7 @@ export function createChat(options: ChatOptions): Chat {
     // Cleared first, because `blur()` below re-enters through `onBlur` and this flag is what
     // stops it recursing.
     open = false;
+    heldLock = false;
     field.value = '';
     field.style.display = 'none';
     field.blur();
@@ -305,11 +323,25 @@ export function createChat(options: ChatOptions): Chat {
     fadeLog();
   };
 
+  /**
+   * Closes the field from a keystroke, and hands the mouse back on the way out.
+   *
+   * Called from the field's own `keydown`, which is the user gesture the lock request needs;
+   * from anywhere else the browser refuses and the player is back to clicking.
+   */
+  const dismiss = (): void => {
+    const owed = heldLock;
+    closeField();
+    if (owed) {
+      relock?.();
+    }
+  };
+
   const submit = (): void => {
     const raw = field.value;
     // Closed before the replies are printed, so `push` sees a shut field and starts the
     // linger timer on the answer it is printing.
-    closeField();
+    dismiss();
     for (const reply of runChatLine(raw, commands)) {
       push(reply);
     }
@@ -327,7 +359,7 @@ export function createChat(options: ChatOptions): Chat {
       // Prevented because some browsers revert an input's value on Escape, which would fight
       // the clear in `closeField` for one frame of visible flicker.
       event.preventDefault();
-      closeField();
+      dismiss();
     }
   };
 

@@ -22,6 +22,15 @@ export interface InputEdges {
    * `vehicle`, which is the union of both keys. It reads this instead while flight is on.
    */
   readonly vehicleAlias: boolean;
+  /**
+   * The `W` press, as opposed to the `z` axis, which is the hold.
+   *
+   * Two of them in a row is "go fast" while flying — see `character/flight-boost.ts`. The
+   * gesture needs the press and the latch needs the hold, so both have to be reported.
+   */
+  readonly forward: boolean;
+  /** `M`: show or hide the map. */
+  readonly map: boolean;
 }
 
 export interface MoveIntent {
@@ -47,12 +56,10 @@ export interface MoveIntent {
   /**
    * `C` still down: descend, while flying.
    *
-   * Descent used to be `Shift`, which is also sprint. That worked while flight was a slow
-   * hover and stopped working the moment `Shift` became the 5x boost that makes 6.8 km of
-   * city crossable — one key cannot mean both "faster" and "down" when the whole point of
-   * going faster is to cover ground. `C` is free, it is under the same hand as `WASD`, and
-   * `Ctrl` is not an option: browser chords belong to the browser, and `onKeyDown` bails on
-   * them before they ever reach this.
+   * `Shift` descends too, and the controller is where the two are joined — this reports keys,
+   * not meanings, and `Shift` still has to be the sprint on the ground. Flight took the boost
+   * off it and gave it to a double-tap of `W`, which is where Minecraft's creative mode puts
+   * the same two verbs and therefore where a player's hands already look for them.
    */
   readonly descendHeld: boolean;
   readonly edges: InputEdges;
@@ -79,6 +86,8 @@ export const STILL_INTENT: MoveIntent = Object.freeze({
     chat: false,
     vehicle: false,
     vehicleAlias: false,
+    forward: false,
+    map: false,
   }),
   slot: null,
 });
@@ -95,6 +104,7 @@ const CODE_RIGHT = 'KeyD';
 const CODE_PUNCH = 'KeyQ';
 const CODE_CONSUME = 'KeyE';
 const CODE_CHAT = 'KeyT';
+const CODE_MAP = 'KeyM';
 /**
  * Enter/exit vehicle. `Space` is the binding; `F` stays as an alias for anyone with the
  * muscle memory.
@@ -191,6 +201,8 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
       const consume = pressedThisFrame.has(CODE_CONSUME);
       const vehicle = VEHICLE_CODES.some((code) => pressedThisFrame.has(code));
       const vehicleAlias = pressedThisFrame.has(CODE_VEHICLE_ALIAS);
+      const forwardTap = pressedThisFrame.has(CODE_FORWARD);
+      const map = pressedThisFrame.has(CODE_MAP);
       const slot = readSlot();
       pressedThisFrame.clear();
 
@@ -216,7 +228,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
         punchHeld: held.has(CODE_PUNCH),
         jumpHeld: held.has(CODE_JUMP),
         descendHeld: held.has(CODE_DESCEND),
-        edges: { jump, punch, consume, chat, vehicle, vehicleAlias },
+        edges: { jump, punch, consume, chat, vehicle, vehicleAlias, forward: forwardTap, map },
         slot,
       };
     },

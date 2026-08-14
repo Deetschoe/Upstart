@@ -19,6 +19,8 @@ const NO_EDGES: InputEdges = {
   chat: false,
   vehicle: false,
   vehicleAlias: false,
+  forward: false,
+  map: false,
 };
 
 function intent(partial: Partial<MoveIntent> = {}): MoveIntent {
@@ -303,20 +305,50 @@ describe('character controller', () => {
     expect(controller.grounded).toBe(true);
   });
 
-  it('boosts flight by 5x on Shift, in both axes', () => {
-    // The reason `C` took descent over from `Shift`: one key cannot mean "faster" and "down"
-    // at once, and covering 6.8 km of San Francisco is the whole point of the boost.
+  it('boosts flight by 5x while the latch is engaged, in both axes', () => {
+    // The vertical is boosted with the horizontal because Twin Peaks is 280 m of hill you
+    // would otherwise fly into at 32 m/s while climbing at 8.
     const climb = createCharacterController(new Object3D());
     climb.flying = true;
-    run(climb, 1, intent({ jumpHeld: true, sprint: true }));
+    climb.boosting = true;
+    run(climb, 1, intent({ jumpHeld: true }));
 
     expect(climb.object.position.y).toBeCloseTo(FLIGHT_SPEED_MPS * FLIGHT_BOOST, 1);
 
     const cruise = createCharacterController(new Object3D());
     cruise.flying = true;
-    run(cruise, 3, intent({ z: 1, sprint: true }));
+    cruise.boosting = true;
+    run(cruise, 3, intent({ z: 1 }));
 
     expect(cruise.speedMps).toBeCloseTo(SPRINT_SPEED_MPS * FLIGHT_BOOST, 1);
+  });
+
+  it('descends on Shift while flying, and sprints on it on the ground', () => {
+    // One key, two states, and the states never overlap: you cannot sprint in the air and
+    // there is nothing to descend to on the ground. This is where Minecraft puts it, which
+    // is the whole argument for it — the boost moved to a double-tap of `W` to make room.
+    const airborne = createCharacterController(new Object3D());
+    airborne.flying = true;
+    airborne.teleport(0, 40, 0);
+    run(airborne, 1, intent({ sprint: true }));
+
+    expect(airborne.object.position.y).toBeCloseTo(40 - FLIGHT_SPEED_MPS, 1);
+
+    const grounded = createCharacterController(new Object3D());
+    run(grounded, 3, intent({ z: 1, sprint: true }));
+
+    expect(grounded.sprinting).toBe(true);
+    expect(grounded.object.position.y).toBe(0);
+  });
+
+  it('ignores the latch on the ground', () => {
+    // The runtime drops it on landing, but the controller does not depend on that: `boosting`
+    // is a flight speed, and 32 m/s on foot is a car.
+    const controller = createCharacterController(new Object3D());
+    controller.boosting = true;
+    run(controller, 3, intent({ z: 1 }));
+
+    expect(controller.speedMps).toBeCloseTo(RUN_SPEED_MPS, 1);
   });
 
   it('does not boost a sprint on the ground', () => {
@@ -330,12 +362,14 @@ describe('character controller', () => {
 
   it('does not spend stamina on a boost', () => {
     // Stamina is the cost of running. Hanging in the air is not running, and a boost that
-    // ran out over the bay would strand you there.
+    // ran out over the bay would strand you there — eight seconds is longer than the six the
+    // bar holds on the ground.
     const controller = createCharacterController(new Object3D());
     controller.flying = true;
-    run(controller, 8, intent({ z: 1, sprint: true }));
+    controller.boosting = true;
+    run(controller, 8, intent({ z: 1 }));
 
-    expect(controller.sprinting).toBe(true);
+    expect(controller.stamina).toBe(1);
     expect(controller.speedMps).toBeCloseTo(SPRINT_SPEED_MPS * FLIGHT_BOOST, 1);
   });
 

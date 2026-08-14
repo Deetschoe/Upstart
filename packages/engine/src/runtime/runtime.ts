@@ -27,6 +27,7 @@ import { createFollowCamera, type FollowCamera } from '../camera/follow-camera.j
 import { createAnimator, type Animator } from '../character/animator.js';
 import { createCombat, type Combat } from '../character/combat.js';
 import { createCharacterController, type CharacterController } from '../character/controller.js';
+import { createFlightBoost, type FlightBoost } from '../character/flight-boost.js';
 import { createFlight, type Flight } from '../character/flight.js';
 import { loadCharacter, loadClipSet } from '../character/loader.js';
 import { createDebugOverlay } from '../debug/overlay.js';
@@ -53,6 +54,7 @@ import { createSky, type Sky } from '../render/sun.js';
 import { createTileLoader, type TileLoader } from '../stream/tile-loader.js';
 import { createHttpTileSource } from '../stream/tile-source.js';
 import { createChat, type Chat, type ChatCommand, type ChatReply } from '../ui/chat.js';
+import { createMapPanel, type MapPanel, type MapSource } from '../ui/map.js';
 import { createSettingsPanel, type SettingsPanel } from '../ui/settings.js';
 import { resolveCarCollision } from '../vehicle/collision.js';
 import { resolveWalkerCollision, type Blocker } from '../world/blockers.js';
@@ -268,6 +270,38 @@ const SF_FOG_COLOR = 0xa8b4c4;
 
 /** How often the download reports in: every 20%, so five lines rather than a scrolling log. */
 const SF_PROGRESS_STEPS = 5;
+
+/**
+ * The height that reads as the top of the map's colour ramp in San Francisco.
+ *
+ * Not the tallest thing in the model, which is a 326 m tower: ramping to that would squash
+ * every hill in the city into the bottom fifth of the scale so that two skyscrapers could be
+ * told apart. 120 m is a little under the highest ground — Buena Vista is 167 m — so the hills
+ * use most of the ramp and downtown saturates white, which is a landmark rather than a loss.
+ */
+const SF_MAP_RAMP_M = 120;
+
+/**
+ * The graticule drawn over San Francisco, in metres.
+ *
+ * The model has no tile lattice to show, so this is a ruler: at 360 px across a 6.8 km city
+ * a block is under three pixels, and without something of known size on the picture there is
+ * no way to judge how far away anything is. 500 m is about five blocks.
+ */
+const SF_MAP_GRID_M = 500;
+
+/**
+ * The map window over the streamed city, in metres, and its ramp.
+ *
+ * The bake is nine tiles — 750 m square — so the whole world would fit on screen. It is
+ * windowed anyway, because what a player wants from `M` in the Mission is the block they are
+ * standing on and which way the street runs, and 600 m shows that at a legible scale while
+ * still holding more than the streamer keeps resident. The ramp is 40 m because these
+ * buildings are 3–30 m and a ramp sized for San Francisco's hills would draw every one of
+ * them the same shade of blue.
+ */
+const CITY_MAP_WINDOW_M = 600;
+const CITY_MAP_RAMP_M = 40;
 
 /**
  * Where the player starts when there is a city: the middle of the nine-tile Mission bake.
@@ -493,6 +527,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const controller: CharacterController = createCharacterController(player);
   const combat: Combat = createCombat();
   const flight: Flight = createFlight();
+  const flightBoost: FlightBoost = createFlightBoost();
   const keyboard = createKeyboard();
   const follow: FollowCamera = createFollowCamera({ camera, domElement: renderer.domElement });
   // Both cameras drive the same `PerspectiveCamera`, and exactly one of them is enabled at
@@ -1088,6 +1123,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     mount: hud.chatMount,
     keyboard,
     commands,
+    // Only the follow camera. The builder's fly camera holds the mouse for picking as much as
+    // for looking, and taking it back the moment a command is submitted would hide the cursor
+    // the builder is aiming with — there, clicking back in is the gesture, and it is correct.
+    relock: (): void => {
+      follow.requestLock();
+    },
   });
 
   let animator: Animator | null = null;
@@ -1206,7 +1247,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const sin = Math.sin(car.state.headingRad);
     const cos = Math.cos(car.state.headingRad);
     const offsetX = 1.6;
-    controller.teleport(car.state.x + offsetX * cos, 0, car.state.z - offsetX * sin);
+    const x = car.state.x + offsetX * cos;
+    const z = car.state.z - offsetX * sin;
+    // On the pavement beside the car, not at `y = 0`. Zero is the placeholder plane's height
+    // and nothing else's: the Mission's streets are 9 to 15 m up and San Francisco's run past
+    // 80, so stepping out used to drop the character through the world and leave him under it.
+    controller.teleport(x, groundHeightAt(x, z), z);
   }
 
   /**
@@ -1269,6 +1315,91 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // is discoverable and the key is where it is fast. Neither owns the state.
   const settings: SettingsPanel = createSettingsPanel({ container, time: timeOfDay, overlay });
 
+  const map: MapPanel = createMapPanel({ mount: container });
+
+  /**
+   * Every footprint the streamer currently holds.
+   *
+   * A generator rather than a gathered array: this runs at most twice a second while the map
+   * is open, and it is read straight into rectangles — materialising a few thousand blockers
+   * into a new array first would allocate for nothing. It is deliberately *not*
+   * `playerBlockers`, which is a radius-limited cache built for collision: a map that only
+   * showed the buildings you could bump into would be a map of a circle.
+   */
+  function* cityBlockers(): Iterable<Blocker> {
+    if (city === null) {
+      return;
+    }
+    for (const tile of city.tiles()) {
+      yield* tile.scene.blockers;
+    }
+  }
+
+  /**
+   * The default spawn's map. One object for the life of the runtime — what it draws changes as
+   * tiles arrive, but the source describing it never does.
+   */
+  const cityMapSource: MapSource = Object.freeze({
+    key: 'city',
+    label: 'Mission · default spawn',
+    rampM: CITY_MAP_RAMP_M,
+    bounds: null,
+    followM: CITY_MAP_WINDOW_M,
+    heightAt: null,
+    boxes: cityBlockers,
+    gridM: TILE_SIZE_M,
+  });
+
+  /**
+   * San Francisco's map, or `null` when the model is not loaded.
+   *
+   * Cached rather than rebuilt per frame because its `key` is what tells the panel the picture
+   * underneath it has changed: a fresh object every frame would redraw 130,000 heightfield
+   * samples sixty times a second to produce the same image.
+   */
+  let sfMapSource: MapSource | null = null;
+
+  function currentMapSource(): MapSource | null {
+    if (sfPreview === null) {
+      sfMapSource = null;
+      return cityMapSource;
+    }
+    sfMapSource ??= Object.freeze({
+      key: 'sf',
+      label: 'San Francisco',
+      rampM: SF_MAP_RAMP_M,
+      bounds: sfPreview.bounds,
+      followM: 0,
+      heightAt: sfHeightAt,
+      boxes: null,
+      gridM: SF_MAP_GRID_M,
+    });
+    return sfMapSource;
+  }
+
+  // Mutated in place each frame, for the reason `cameraPosition` above is.
+  const mapFrame: {
+    source: MapSource | null;
+    playerX: number;
+    playerY: number;
+    playerZ: number;
+    playerHeadingRad: number;
+    carX: number;
+    carZ: number;
+    carHeadingRad: number;
+    carVisible: boolean;
+  } = {
+    source: null,
+    playerX: 0,
+    playerY: 0,
+    playerZ: 0,
+    playerHeadingRad: 0,
+    carX: 0,
+    carZ: 0,
+    carHeadingRad: 0,
+    carVisible: false,
+  };
+
   function onResize(): void {
     const { clientWidth, clientHeight } = container;
     if (clientWidth === 0 || clientHeight === 0) {
@@ -1321,11 +1452,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           deltaS,
         );
         // Ride in the seat. The character is posed, not simulated, while driving.
+        //
+        // The `y` is the car's, plus the seat offset. `SEAT_OFFSET` is car-local — it is
+        // measured from the road surface the car is standing on — and using it as a world
+        // height put the driver at 10 cm below the frame origin however high the road was.
+        // In the Mission that is a metre or so underground and in San Francisco it is eighty,
+        // which is the camera looking up at the underside of the city with a driver in it.
         const sin = Math.sin(car.state.headingRad);
         const cos = Math.cos(car.state.headingRad);
         player.position.set(
           car.state.x + SEAT_OFFSET.x * cos + SEAT_OFFSET.z * sin,
-          SEAT_OFFSET.y,
+          car.root.position.y + SEAT_OFFSET.y,
           car.state.z - SEAT_OFFSET.x * sin + SEAT_OFFSET.z * cos,
         );
         player.rotation.set(0, car.state.headingRad, 0);
@@ -1353,6 +1490,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // reason the jump edge is below: one keypress, one meaning.
       const airborne = flight.step(elapsedS, intent.edges.jump && !boarding, mayFly);
       controller.flying = airborne.flying;
+      // Double-tap `W` to go fast, hold `W` to stay fast. Stepped from the same clock and on
+      // the same frame as the flight it belongs to, so a takeoff can never begin already
+      // boosted and a landing cannot leave the latch armed.
+      controller.boosting = flightBoost.step(
+        elapsedS,
+        intent.edges.forward,
+        intent.z > 0,
+        airborne.flying,
+      );
       if (airborne.entered) {
         // Held rather than played: like `driving`, it is a pose the controller cannot
         // describe in metres per second, so the gait has nothing to blend toward.
@@ -1454,7 +1600,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // The camera follows whatever the player is currently driving or standing in.
       focus.copy(player.position);
       if (mode === 'driving') {
-        focus.set(car.state.x, 0, car.state.z);
+        // The car's own height, for the reason the seat above uses it: a focus pinned to zero
+        // aims the camera at the frame origin, which on any real street is underground.
+        focus.set(car.state.x, car.root.position.y, car.state.z);
       }
       follow.update(deltaS, focus);
     }
@@ -1519,6 +1667,22 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // next frame retreats to, and the character would walk into the building a step at a time.
     sfWalkFrom.x = player.position.x;
     sfWalkFrom.z = player.position.z;
+
+    // Fed `typed` rather than `intent`, like chat: the map is a thing you look at, not a thing
+    // the character does, so it opens in builder mode too. A captured keyboard still zeroes it,
+    // which is what stops the `m` in a chat message opening a map over what you are typing.
+    mapFrame.source = currentMapSource();
+    mapFrame.playerX = player.position.x;
+    mapFrame.playerY = player.position.y;
+    mapFrame.playerZ = player.position.z;
+    mapFrame.playerHeadingRad = mode === 'driving' ? car.state.headingRad : controller.headingRad;
+    mapFrame.carX = car.state.x;
+    mapFrame.carZ = car.state.z;
+    mapFrame.carHeadingRad = car.state.headingRad;
+    // Not while driving: the player marker is already the car, and two markers on one pixel
+    // read as one smudge rather than as information.
+    mapFrame.carVisible = mode !== 'driving';
+    map.update(typed, mapFrame);
 
     hud.update({
       health: health / MAX_HEALTH,
@@ -1675,6 +1839,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // does both, and it is a no-op when the preview was never opened.
       leaveSfPreview();
       chat.dispose();
+      map.dispose();
       settings.dispose();
       hud.dispose();
       trash.dispose();

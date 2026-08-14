@@ -13,39 +13,51 @@ survival/creative game modes and builder mode all exist.
 
 ## Input map
 
-| Input     | Action                                                         |
-| --------- | -------------------------------------------------------------- |
-| `W A S D` | Move. Camera-relative; the character turns to face travel      |
-| `Shift`   | Sprint. Held, not toggled. Drains stamina                      |
-| `C`       | **Descend**, held — while flying only. Nothing on the ground   |
-| `Space`   | Jump — or **enter / exit** a car when one is in reach          |
-| `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo     |
-| `E`       | **Consume** the selected inventory item                        |
-| `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it     |
-| `F`       | Enter / exit the nearest vehicle. Alias for `Space`            |
-| `1`–`5`   | Select inventory slot                                          |
-| `F3`      | Debug overlay. **Off on load.** Also a switch in the settings  |
-| `F4`      | Settings panel, top-right. Also the gear button — see below    |
-| `/help`   | **Every command, listed.** The only discovery surface there is |
-| `/build`  | Toggle builder mode. A chat command, never a key — see below   |
+| Input     | Action                                                            |
+| --------- | ----------------------------------------------------------------- |
+| `W A S D` | Move. Camera-relative; the character turns to face travel         |
+| `Shift`   | Sprint on the ground. **Descend** while flying. Held, not toggled |
+| `C`       | **Descend**, held — while flying only. Alias for `Shift`          |
+| `Space`   | Jump — or **enter / exit** a car when one is in reach             |
+| `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo        |
+| `E`       | **Consume** the selected inventory item                           |
+| `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it        |
+| `M`       | **Map.** Top-down, north-up, with you on it — see below           |
+| `F`       | Enter / exit the nearest vehicle. Alias for `Space`               |
+| `1`–`5`   | Select inventory slot                                             |
+| `F3`      | Debug overlay. **Off on load.** Also a switch in the settings     |
+| `F4`      | Settings panel, top-right. Also the gear button — see below       |
+| `/help`   | **Every command, listed.** The only discovery surface there is    |
+| `/build`  | Toggle builder mode. A chat command, never a key — see below      |
 
 In **creative** only, some bindings gain a second meaning — see _Game modes_ below:
 
-| Input             | Action in creative                                        |
-| ----------------- | --------------------------------------------------------- |
-| `Space` `Space`   | **Double-tap to take off.** Double-tap again to come down |
-| `Space` in flight | **Rise**, held                                            |
-| `Shift` in flight | **5× boost**, held. Every axis at once. No stamina cost   |
-| `C` in flight     | **Descend**, held                                         |
-| `F`               | Enter / exit a car — the only boarding key in this mode   |
+| Input             | Action in creative                                              |
+| ----------------- | --------------------------------------------------------------- |
+| `Space` `Space`   | **Double-tap to take off.** Double-tap again to come down       |
+| `Space` in flight | **Rise**, held                                                  |
+| `Shift` in flight | **Descend**, held                                               |
+| `W` `W` in flight | **5× boost.** Latches; holding `W` keeps it, releasing drops it |
+| `C` in flight     | **Descend**, held. The old binding, kept as an alias            |
+| `F`               | Enter / exit a car — the only boarding key in this mode         |
 
-**Shift boosts flight rather than lowering it, and descent moved to `C`.** San Francisco is
-6.8 km on its long side; at the 6.5 m/s flight speed that is seventeen minutes of holding `W`
-to cross it once, which is not exploring a city, it is commuting. 5× makes the same crossing
-three and a half minutes and matches the sprint gesture the hands already know. Descent
-needed a key that was free and near `WASD`, and `Ctrl` is not free — `onKeyDown` deliberately
-bails out of every `Ctrl`/`Cmd` chord so that Ctrl-W still closes the tab. The boost spends no
-stamina, because a stamina bar that empties mid-air over the Bay drops you into it.
+**The 5× boost is a double-tap latch on `W`, and `Shift` descends.** San Francisco is 6.8 km
+on its long side; at the 6.5 m/s flight speed that is seventeen minutes of holding `W` to cross
+it once, which is not exploring a city, it is commuting. 5× makes the same crossing three and a
+half minutes.
+
+It was `Shift` held, and holding a modifier for three and a half minutes is the problem with
+that: it is a key every player already has under a finger for something else, and it left
+descent on `C`, which nobody finds. Both verbs now sit where Minecraft's creative mode puts
+them — the flight scheme the largest number of people have already learned — and a gesture
+nobody has to be told about beats a better one nobody discovers. `C` still descends, so
+existing muscle memory keeps working.
+
+**Releasing `W` drops the latch**, which is the whole reason it can be a latch at all: a fast
+state that survived a stop would leave you crawling forward at 32 m/s the next time you nudged
+the stick, in a city where a block is 100 m. Landing drops it too, so a takeoff never begins
+already boosted. The boost spends no stamina, because a stamina bar that empties mid-air over
+the Bay drops you into it.
 
 **`Space` is overloaded on purpose.** Standing at a car door, "get in" is the only thing the
 key can usefully mean, and the jump you got instead was noise. The keyboard raises both the
@@ -274,6 +286,42 @@ can:
   is no way out the player can guess: `T` opened it and `T` cannot close it, because it is a
   letter they are trying to type.
 
+## The map
+
+`M` opens a top-down view of the world you are in, with you on it. It works in both worlds —
+the default spawn and San Francisco — and in builder mode, because it is a thing you look at
+rather than a thing the character does. A captured keyboard still suppresses it, so the `m` in
+a chat message does not open a map over what you are typing.
+
+**It is a 2D canvas, not a second camera.** The obvious implementation points an orthographic
+camera down and renders the scene again. That doubles the frame's draw calls against a budget
+of 150 for the whole frame — 47 meshes and 1.59 M triangles in San Francisco alone — to show
+something that does not need to be 3D. A canvas costs one composited layer and no draw calls,
+and the numbers are already in memory: the heightfield the character walks on _is_ a bitmap of
+heights, and the tiled city's blockers are already rectangles. Drawing from the same data
+collision reads means the map cannot disagree with the world about where a building is.
+
+**North-up, always.** `+z` is South in the ENU frame and screen-down is South, so world `+z`
+is screen-down and `+x` is screen-right with no flip anywhere — the frame was already in map
+order. The player is a triangle at their heading; a car, when you are not in it, is a
+rectangle at its own. Under the picture is `x`, `z` and elevation in metres, which is what
+makes this useful for testing rather than only for orientation.
+
+**Two layers at two rates.** Terrain is on the lower canvas and markers on the upper one.
+Sampling 130,000 pixels of heightfield costs about a millisecond, and doing that sixty times a
+second to move a triangle three pixels would spend a sixteenth of the frame budget redrawing
+an unchanged picture. So a fixed-extent heightfield world is drawn **once**; a world that
+streams its footprints, or a window that follows the player, is rebuilt at most **twice a
+second**. Markers redraw every frame, and cannot drift out of register because they project
+through the same view the terrain was drawn with.
+
+The two worlds are drawn differently because they are stored differently. San Francisco is the
+whole 6.8 km model at once, shaded by height with a 500 m graticule over it for scale — a
+block is under three pixels there, and without something of known size on the picture there is
+no judging distance. The default spawn is a **600 m window** around the player showing the
+tile lattice and every resident building footprint: the bake is only nine tiles, but what `M`
+is for in the Mission is the block you are standing on and which way the street runs.
+
 ## Chat
 
 `T` opens a text field at the bottom-left; `Enter` sends and closes it, `Escape` closes it
@@ -308,8 +356,17 @@ chat anyway — the cost is a half-typed message lost to an alt-tab, against a p
 captured, not typing, and unable to move. That trade is not close.
 
 Opening chat **releases pointer lock**, because a locked pointer means every twitch while
-typing swings the camera and there is no way to click into the field. The click that re-locks
-it is the same click that closes chat, which is already the gesture for "back to the game".
+typing swings the camera and there is no way to click into the field.
+
+**`Enter` and `Escape` give the mouse back.** For a long time nothing did: you finished
+typing, and the camera stayed dead until you remembered to click the canvas. That is a full
+stop in the middle of playing, and it is worse for being invisible — nothing on screen says
+the game is waiting for a click. Only those two keys re-lock, and only if chat is what
+released the lock in the first place. Both are keystrokes, which is what a browser demands
+behind a pointer-lock request; a blur is not a gesture, and re-grabbing on one would mean
+losing the cursor to the game on the way to the settings panel. The `T`-while-unfocused
+recovery path does not re-lock either — it runs from the frame loop, where there is no
+gesture to spend, so the browser would refuse and the player would be back to clicking.
 
 Anything not starting with `/` is echoed into the log locally. There is no network and no
 player name yet — `packages/net` is a different owner — so for now a message is one player
@@ -649,6 +706,16 @@ it looked like. Mixamo authors `driving` as though the seat surface were the cha
 so the root _is_ the seat, and this car's cabin sits lower than a real seat height. Dropping to
 −0.10 m puts the crown at 1.32 m with clearance and the feet below the road, where the ground
 plane hides them.
+
+**Car-local means car-local, and that offset was being used as a world height.** The driver's
+`y` was set to the seat offset alone, and the driving camera focused on `y = 0` — so both were
+pinned to the frame origin however high the road was. In the Mission that is a metre or so
+underground; in San Francisco, where a street can be eighty metres up, it is the camera under
+the terrain looking at the black underside of the city with a driver inside it. That is the
+"the car spawns under the map" bug, and it had nothing to do with spawning. Both now add the
+offset to the car's own height, which is where the road is. Stepping out lands on
+`groundHeightAt` beside the car rather than at zero, for the same reason, and the follow camera
+clamps to 0.4 m **above its target** rather than 0.4 m above the origin.
 
 ### The cabin is a room
 

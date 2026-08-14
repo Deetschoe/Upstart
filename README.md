@@ -33,13 +33,15 @@ Without git-lfs everything still runs; only `/sf` fails, and it says why.
 
 `WASD` to move, `Shift` to sprint, `Space` to jump. `Q` punches — hit a trash bag, walk
 over what falls out, `1`–`5` to select and `E` to eat it. Walk up to the car and press
-`Space` (or `F`) to drive. `F3` turns on the debug overlay, `F4` opens the settings panel.
+`Space` (or `F`) to drive. `M` opens a top-down map with you on it. `F3` turns on the debug
+overlay, `F4` opens the settings panel.
 
 The sky starts in daylight so a first load is never a dark city. `Live time` in that panel
 hands it to San Francisco's real clock, and the slider freezes it wherever you like.
 
-Once you are flying, `Space` rises, `C` drops and `Shift` is a 5× boost in every direction —
-you want it, the city is 6.8 km across.
+Once you are flying, `Space` rises and `Shift` drops. **Double-tap `W` for a 5× boost** — it
+latches, so holding `W` keeps it and letting go drops it. You want it: the city is 6.8 km
+across.
 
 `T` opens the chat line, and the commands are where the rest of it lives:
 
