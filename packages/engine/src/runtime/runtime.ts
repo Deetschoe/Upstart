@@ -51,7 +51,8 @@ import { createTileLoader, type TileLoader } from '../stream/tile-loader.js';
 import { createHttpTileSource } from '../stream/tile-source.js';
 import { createChat, type Chat, type ChatCommand, type ChatReply } from '../ui/chat.js';
 import { createSettingsPanel, type SettingsPanel } from '../ui/settings.js';
-import { resolveCarCollision, type Blocker } from '../vehicle/collision.js';
+import { resolveCarCollision } from '../vehicle/collision.js';
+import { resolveWalkerCollision, type Blocker } from '../world/blockers.js';
 import { driveInputFromAxes } from '../vehicle/drive-input.js';
 import { PARKED_INPUT } from '../vehicle/vehicle-math.js';
 import { createVehicle, type Vehicle } from '../vehicle/vehicle.js';
@@ -574,53 +575,81 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   }
 
   /**
-   * Building footprints near the car, refreshed as it drives.
+   * Building footprints near a mover, refreshed as it travels.
    *
    * Gathered from resident tiles rather than from a physics world, because the tiles *are*
    * the world here and they stream: a blocker set built once at startup would be a set of
    * boxes for a neighbourhood that has since been evicted.
    *
-   * The radius and the refresh distance are a pair. Every footprint within
-   * `CAR_BLOCKER_RADIUS_M` is kept, and the list is rebuilt once the car has travelled
-   * `CAR_BLOCKER_REFRESH_M` from where it was gathered — so the stalest possible list still
-   * covers 20 m around the car, against a 2.2 m half-length and a half-metre step. The
-   * margin is what makes it safe to do this work every few seconds instead of every frame.
+   * `radiusM` and `refreshM` are a pair. Every footprint within `radiusM` is kept, and the
+   * list is rebuilt once the mover has travelled `refreshM` from where it was gathered — so
+   * the stalest possible list still covers `radiusM - refreshM` around it. That margin is
+   * what makes it safe to do this work every few seconds instead of every frame.
+   *
+   * There is one cache per mover rather than one shared list, because the car and the player
+   * are rarely in the same place: an occupied car is 40 m of building away from wherever the
+   * character was left standing, and a shared list would be wrong for one of them.
    */
-  const CAR_BLOCKER_RADIUS_M = 40;
-  const CAR_BLOCKER_REFRESH_M = 20;
-  const carBlockers: Blocker[] = [];
-  let blockerOriginX = Number.POSITIVE_INFINITY;
-  let blockerOriginZ = Number.POSITIVE_INFINITY;
-  let blockerResidentCount = -1;
-
-  function refreshCarBlockers(): void {
-    if (city === null) {
-      return;
-    }
-    // Residency is in the condition because a tile can arrive under a stationary car —
-    // distance alone would leave it driving through a block that has just streamed in.
-    const resident = city.stats().resident;
-    const moved = Math.hypot(car.state.x - blockerOriginX, car.state.z - blockerOriginZ);
-    if (moved < CAR_BLOCKER_REFRESH_M && resident === blockerResidentCount) {
-      return;
-    }
-    blockerOriginX = car.state.x;
-    blockerOriginZ = car.state.z;
-    blockerResidentCount = resident;
-
-    carBlockers.length = 0;
-    for (const tile of city.tiles()) {
-      for (const blocker of tile.scene.blockers) {
-        // Nearest point of the footprint to the car, so a long building counts by its wall
-        // rather than by whichever corner the box happens to start at.
-        const dx = Math.max(blocker.minX - blockerOriginX, 0, blockerOriginX - blocker.maxX);
-        const dz = Math.max(blocker.minZ - blockerOriginZ, 0, blockerOriginZ - blocker.maxZ);
-        if (dx * dx + dz * dz <= CAR_BLOCKER_RADIUS_M * CAR_BLOCKER_RADIUS_M) {
-          carBlockers.push(blocker);
-        }
-      }
-    }
+  interface BlockerCache {
+    readonly list: readonly Blocker[];
+    refresh(x: number, z: number): void;
   }
+
+  function createBlockerCache(radiusM: number, refreshM: number): BlockerCache {
+    const list: Blocker[] = [];
+    let originX = Number.POSITIVE_INFINITY;
+    let originZ = Number.POSITIVE_INFINITY;
+    let residentCount = -1;
+
+    return {
+      list,
+      refresh(x: number, z: number): void {
+        if (city === null) {
+          return;
+        }
+        // Residency is in the condition because a tile can arrive under a stationary mover —
+        // distance alone would leave it standing inside a block that has just streamed in.
+        // `residency.counts()` rather than `stats()`: both are O(1), but this is on the
+        // walking path now and `stats()` allocates a second object per frame to get here.
+        const resident = city.residency.counts().resident;
+        if (Math.hypot(x - originX, z - originZ) < refreshM && resident === residentCount) {
+          return;
+        }
+        originX = x;
+        originZ = z;
+        residentCount = resident;
+
+        list.length = 0;
+        for (const tile of city.tiles()) {
+          for (const blocker of tile.scene.blockers) {
+            // Nearest point of the footprint to the mover, so a long building counts by its
+            // wall rather than by whichever corner the box happens to start at.
+            const dx = Math.max(blocker.minX - originX, 0, originX - blocker.maxX);
+            const dz = Math.max(blocker.minZ - originZ, 0, originZ - blocker.maxZ);
+            if (dx * dx + dz * dz <= radiusM * radiusM) {
+              list.push(blocker);
+            }
+          }
+        }
+      },
+    };
+  }
+
+  // 40 m against a 2.2 m half-length and a half-metre step at 20 m/s.
+  const carBlockers = createBlockerCache(40, 20);
+  // Tighter, because a character is a third of a metre wide and covers 4.2 m/s — a 12 m
+  // margin is over two seconds of running, and the shorter radius keeps the rebuild cheap
+  // enough to sit on the walking path as well as the driving one.
+  const playerBlockers = createBlockerCache(24, 12);
+
+  /**
+   * How wide the character is, for the purpose of not being inside a wall.
+   *
+   * Narrower than the visible shoulders on purpose. A disc sized to the widest part of a
+   * body cannot fit through a doorway its own model walks through, and being stopped a
+   * shoulder's width short of a wall reads as sticky far more than clipping it does.
+   */
+  const PLAYER_RADIUS_M = 0.35;
 
   const car: Vehicle = createVehicle(sceneBudget, materials, {
     startX: spawnX + 6,
@@ -629,7 +658,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       resolveCarCollision(
         posture,
         { halfWidthM: CAR_HALF_WIDTH_M, halfLengthM: CAR_HALF_LENGTH_M },
-        carBlockers,
+        carBlockers.list,
       ),
   });
   // The glazing is transparent and `depthWrite: false`; casting from it would stamp a solid
@@ -643,6 +672,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   // The character now walks on terrain rather than on an assumed plane at zero.
   controller.groundHeightAt = groundHeightAt;
+  // ...and around buildings rather than up them. The cache is refreshed here rather than in
+  // the frame loop because the controller is the only thing that reads it, and refreshing it
+  // from the pose it is about to resolve keeps the two from drifting by a frame.
+  controller.resolveWalls = (pose, feetY) => {
+    playerBlockers.refresh(pose.x, pose.z);
+    return resolveWalkerCollision(pose, feetY, PLAYER_RADIUS_M, playerBlockers.list);
+  };
   // Placed before the first frame so the streamer's very first `update` is already centred
   // on the Mission and ring 0 loads under the player rather than around the origin.
   controller.teleport(spawnX, groundHeightAt(spawnX, spawnZ), spawnZ);
@@ -1300,7 +1336,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // resolved one. Refreshed here rather than inside `resolvePose` because that hook
       // runs mid-integration and gathering geometry from under it would make the
       // dynamics depend on when the streamer happened to finish a tile.
-      refreshCarBlockers();
+      carBlockers.refresh(car.state.x, car.state.z);
       car.root.position.y = drivableHeightAt(car.state.x, car.state.z);
 
       // The placeholder plane is the floor only until there is a real one. Left visible it

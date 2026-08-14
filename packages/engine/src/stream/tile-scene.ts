@@ -46,7 +46,7 @@ import {
 import type { Object3D } from 'three';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
-import type { Blocker } from '../vehicle/collision.js';
+import type { Blocker } from '../world/blockers.js';
 import type { TileGeometryPayload } from './tile-decode.js';
 import { readInstancePlacements, relativeToOrigin } from './tile-instances.js';
 import { buildTileMeshes, type TilePropSet } from './tile-mesh.js';

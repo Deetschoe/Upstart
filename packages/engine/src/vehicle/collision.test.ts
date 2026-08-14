@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { resolveCarCollision, type Blocker, type CarExtents, type CarPose } from './collision.js';
 
+/** Roof height. The car never reads it — it cannot leave the ground — but it is part of
+ * a `Blocker`, and a fixture that omitted it would only prove the type was optional. */
+const ROOF_M = 20;
+
 /** The runtime's car, so these tests fail if the shell is ever resized out from under them. */
 const CAR: CarExtents = { halfWidthM: 0.95, halfLengthM: 2.2 };
 
 /** A 20 m building with its south face at z = 0, sitting astride the origin in x. */
-const BUILDING: Blocker = { minX: -10, maxX: 10, minZ: 0, maxZ: 20 };
+const BUILDING: Blocker = { minX: -10, maxX: 10, minZ: 0, maxZ: 20, maxY: ROOF_M };
 
 function pose(overrides: Partial<CarPose> = {}): CarPose {
   // Heading 0 faces +z (South), so a car at negative z is driving at the building's face.
@@ -48,7 +52,7 @@ describe('resolveCarCollision', () => {
   it('costs a sideswipe almost nothing, so a narrow street stays driveable', () => {
     // Driving South along the building's east face: the push is East, the travel is South,
     // and the two are perpendicular.
-    const alongside: Blocker = { minX: 0, maxX: 20, minZ: -50, maxZ: 50 };
+    const alongside: Blocker = { minX: 0, maxX: 20, minZ: -50, maxZ: 50, maxY: ROOF_M };
     const result = resolveCarCollision({ x: 0.5, z: 0, headingRad: 0, speedMps: 10 }, CAR, [
       alongside,
     ]);
@@ -67,8 +71,8 @@ describe('resolveCarCollision', () => {
 
   it('resolves an inside corner without leaving the car in the other wall', () => {
     // An L: the car is tucked into the notch where the two arms meet.
-    const north: Blocker = { minX: -20, maxX: 20, minZ: 0, maxZ: 20 };
-    const east: Blocker = { minX: 0, maxX: 20, minZ: -20, maxZ: 20 };
+    const north: Blocker = { minX: -20, maxX: 20, minZ: 0, maxZ: 20, maxY: ROOF_M };
+    const east: Blocker = { minX: 0, maxX: 20, minZ: -20, maxZ: 20, maxY: ROOF_M };
     const result = resolveCarCollision({ x: -0.2, z: -0.2, headingRad: 0, speedMps: 6 }, CAR, [
       north,
       east,
@@ -92,7 +96,7 @@ describe('resolveCarCollision', () => {
   it('reverses out of a wall it backed into', () => {
     // Backing North into a building that is South of the car: heading still faces South,
     // speed is negative, so the impact is just as square as driving forwards.
-    const behind: Blocker = { minX: -10, maxX: 10, minZ: -20, maxZ: 0 };
+    const behind: Blocker = { minX: -10, maxX: 10, minZ: -20, maxZ: 0, maxY: ROOF_M };
     const result = resolveCarCollision({ x: 0, z: 0.5, headingRad: 0, speedMps: -8 }, CAR, [
       behind,
     ]);

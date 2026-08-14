@@ -389,6 +389,10 @@ describe('collision blockers', () => {
       maxX: ORIGIN.x + 1,
       minZ: ORIGIN.z,
       maxZ: ORIGIN.z + 1,
+      // The unit triangle is flat, so the roof is the tile's own elevation. Rebased the
+      // same way as the footprint, for the same reason: a roof at y = 0 is a roof nobody
+      // can be standing on, and it would let a walker straight through the wall below it.
+      maxY: ORIGIN.y,
     });
   });
 

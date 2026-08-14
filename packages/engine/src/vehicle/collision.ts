@@ -12,22 +12,19 @@
  * the sweep. At the car's top speed of ~30 m/s a 16 ms step is half a metre, well under the
  * thinnest wall in the bake, so a discrete test does not tunnel. It would at 300 m/s, and
  * the fix then is a swept test, not a smaller timestep.
+ *
+ * The closest-point test itself is not here. It is shared with the character, who is pushed
+ * out of the same boxes by the same arithmetic — see `world/blockers.ts`.
  */
 
-/**
- * A footprint the car cannot enter, in local ENU metres.
- *
- * Deliberately 2D. Buildings in this bake are footprints extruded from the ground up, so
- * the footprint is the whole obstacle and carrying a height range would be four bytes of
- * ceremony per building. A bake that ever emits an overhang — an archway, a bridge deck —
- * breaks that assumption, and that is the moment to add `minY`/`maxY`, not before.
- */
-export interface Blocker {
-  readonly minX: number;
-  readonly maxX: number;
-  readonly minZ: number;
-  readonly maxZ: number;
-}
+import {
+  BLOCKER_EPSILON,
+  BLOCKER_RESOLVE_PASSES,
+  pushOutOfBox,
+  type Blocker,
+} from '../world/blockers.js';
+
+export type { Blocker } from '../world/blockers.js';
 
 /** The part of {@link import('./vehicle-math.js').VehicleState} collision may change. */
 export interface CarPose {
@@ -57,69 +54,6 @@ export interface CarExtents {
  * cost more and catch nothing: the gap is already closed at three.
  */
 const PROBE_COUNT = 3;
-
-/**
- * Passes over the blocker set per step.
- *
- * One pass resolves a flat wall. A second is needed at an inside corner, where being pushed
- * out of the north face can leave the car inside the east one. A third has never changed an
- * outcome in the bake's geometry — buildings are convex boxes and the car cannot reach a
- * corner tighter than 90° — so this stops at two rather than iterating to a fixed point and
- * paying for the check every frame.
- */
-const RESOLVE_PASSES = 2;
-
-/** Below this, a push direction is numerically meaningless rather than merely small. */
-const EPSILON = 1e-9;
-
-interface Push {
-  readonly x: number;
-  readonly z: number;
-}
-
-/**
- * The shortest move that puts a disc outside a box, or `null` if it is already outside.
- *
- * The usual closest-point test, with the degenerate case spelled out: once the disc's
- * *centre* is inside the box there is no "away from the surface" direction to normalise,
- * because the closest point is the centre itself. Leaving by the nearest face is the only
- * answer that does not depend on undefined arithmetic, and it is also the right one — it is
- * the direction the car came in from, for any entry shallower than half the building.
- */
-function pushOutOfBox(x: number, z: number, radius: number, blocker: Blocker): Push | null {
-  const nearestX = Math.min(Math.max(x, blocker.minX), blocker.maxX);
-  const nearestZ = Math.min(Math.max(z, blocker.minZ), blocker.maxZ);
-  const dx = x - nearestX;
-  const dz = z - nearestZ;
-  const distanceSq = dx * dx + dz * dz;
-
-  if (distanceSq > radius * radius) {
-    return null;
-  }
-
-  if (distanceSq > EPSILON) {
-    const distance = Math.sqrt(distanceSq);
-    const depth = radius - distance;
-    return { x: (dx / distance) * depth, z: (dz / distance) * depth };
-  }
-
-  const toMinX = x - blocker.minX + radius;
-  const toMaxX = blocker.maxX - x + radius;
-  const toMinZ = z - blocker.minZ + radius;
-  const toMaxZ = blocker.maxZ - z + radius;
-  const shortest = Math.min(toMinX, toMaxX, toMinZ, toMaxZ);
-
-  if (shortest === toMinX) {
-    return { x: -toMinX, z: 0 };
-  }
-  if (shortest === toMaxX) {
-    return { x: toMaxX, z: 0 };
-  }
-  if (shortest === toMinZ) {
-    return { x: 0, z: -toMinZ };
-  }
-  return { x: 0, z: toMaxZ };
-}
 
 /**
  * Pushes the car out of everything it is overlapping and bleeds off the speed it hit with.
@@ -155,7 +89,7 @@ export function resolveCarCollision(
   let pushX = 0;
   let pushZ = 0;
 
-  for (let pass = 0; pass < RESOLVE_PASSES; pass += 1) {
+  for (let pass = 0; pass < BLOCKER_RESOLVE_PASSES; pass += 1) {
     let touched = false;
     for (let probe = 0; probe < PROBE_COUNT; probe += 1) {
       const along = -reach + spacing * probe;
@@ -179,7 +113,7 @@ export function resolveCarCollision(
   }
 
   const pushLength = Math.hypot(pushX, pushZ);
-  if (pushLength < EPSILON) {
+  if (pushLength < BLOCKER_EPSILON) {
     return pose;
   }
 

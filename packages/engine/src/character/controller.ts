@@ -3,12 +3,18 @@
  *
  * Kinematic, not physical: the character is moved directly rather than by integrating
  * forces. A life-sim wants a character that stops when you stop, and a rigidbody wants to
- * slide, tip and jitter. There is no world collision yet — the ground plane is y = 0.
+ * slide, tip and jitter.
+ *
+ * The world enters through two hooks — {@link CharacterController.groundHeightAt} and
+ * {@link CharacterController.resolveWalls} — and nothing else. This file is handed a bare
+ * `Object3D` and never learns that tiles, streaming or Three.js scenes exist, which is what
+ * keeps it testable in Node.
  */
 
 import { Euler, type Object3D, Quaternion, Vector3 } from 'three';
 
 import type { MoveIntent } from '../input/keyboard.js';
+import type { WalkerPose } from '../world/blockers.js';
 
 export const WALK_SPEED_MPS = 1.5;
 export const RUN_SPEED_MPS = 4.2;
@@ -193,6 +199,22 @@ export interface CharacterController {
    * expensive; the runtime's implementation raycasts one tile's ground mesh and caches.
    */
   groundHeightAt: (x: number, z: number) => number;
+  /**
+   * Pushes the character out of any wall the step ended inside. Defaults to a clear world.
+   *
+   * This exists because {@link groundHeightAt} counts a rooftop, and it has to: walk onto a
+   * roof and you are standing on it. But without a wall test, walking *into* a building
+   * samples the roof as the floor and snaps the character 20 metres up the side of it —
+   * which reads as an invisible barrier you end up standing on top of, past the visible edge.
+   *
+   * Called once per frame, after the move and before the floor sample, so the ground under
+   * the character is the ground where the walls have left them rather than where they aimed.
+   * `feetY` is passed so the resolver can let a flyer over a roof through; the controller
+   * itself has no idea how tall anything is.
+   *
+   * The pose handed in is reused between frames — a resolver must not retain it.
+   */
+  resolveWalls: (pose: WalkerPose, feetY: number) => WalkerPose;
   update(deltaS: number, intent: MoveIntent, cameraYawRad: number): void;
   teleport(x: number, y: number, z: number): void;
 }
@@ -217,6 +239,8 @@ export function createCharacterController(object: Object3D): CharacterController
   let unlimitedSprint = false;
   /** Flat floor at the frame origin until the runtime hands over a real terrain query. */
   let groundHeightAt: (x: number, z: number) => number = () => 0;
+  /** An empty world until the runtime hands over the footprints around the player. */
+  let resolveWalls: (pose: WalkerPose, feetY: number) => WalkerPose = (pose) => pose;
   let commitRemainingS = 0;
   let faceLockRemainingS = 0;
   let landingRecoveryS = 0;
@@ -224,6 +248,7 @@ export function createCharacterController(object: Object3D): CharacterController
   // Reused every frame. Allocating vectors in the update loop is how a game acquires a
   // sawtooth heap profile and a stutter every few seconds.
   const desired = new Vector3();
+  const walkerPose = { x: 0, z: 0 };
   const facing = new Euler(0, 0, 0, 'YXZ');
   const targetQuat = new Quaternion();
 
@@ -297,6 +322,14 @@ export function createCharacterController(object: Object3D): CharacterController
 
     set groundHeightAt(next: (x: number, z: number) => number) {
       groundHeightAt = next;
+    },
+
+    get resolveWalls(): (pose: WalkerPose, feetY: number) => WalkerPose {
+      return resolveWalls;
+    },
+
+    set resolveWalls(next: (pose: WalkerPose, feetY: number) => WalkerPose) {
+      resolveWalls = next;
     },
 
     get committedS(): number {
@@ -452,6 +485,15 @@ export function createCharacterController(object: Object3D): CharacterController
       object.position.x += Math.sin(headingRad) * speedMps * deltaS;
       object.position.z += Math.cos(headingRad) * speedMps * deltaS;
       object.position.y += verticalMps * deltaS;
+
+      // Walls before the floor. Resolving horizontally first means the height sampled below
+      // is the height of whatever the character has been pushed onto, so clipping a corner
+      // reads as sliding along a wall instead of stepping up onto its roof.
+      walkerPose.x = object.position.x;
+      walkerPose.z = object.position.z;
+      const resolved = resolveWalls(walkerPose, object.position.y);
+      object.position.x = resolved.x;
+      object.position.z = resolved.z;
 
       landed = false;
       // Sampled after the move, so the floor is the one under where the character now is

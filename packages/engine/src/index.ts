@@ -31,8 +31,10 @@ import { CONTRACT_VERSION } from '@grandfun/shared';
  *
  * ## Not built yet
  *
- * No collision — `Runtime.groundHeightAt` is a height query, not a solver, so you stand on
- * the terrain but walk through walls. No imposters for ring 2, no weather, no multiplayer.
+ * No physics engine. `./world/blockers.js` pushes the car and the character out of building
+ * footprints and `Runtime.groundHeightAt` puts them on the terrain, but there is no solver
+ * behind either — nothing else in the world collides with anything. No imposters for ring 2,
+ * no weather, no multiplayer.
  * The editor is deliberately absent from here: ESLint forbids importing `@grandfun/editor`,
  * and the seams this package offers instead are {@link Runtime.onBuilderChange},
  * {@link Runtime.onFrame}, {@link Runtime.setEditorMaterialStats} and

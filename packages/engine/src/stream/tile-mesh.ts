@@ -37,7 +37,7 @@ import {
 } from 'three';
 import type { MaterialRegistry } from '../render/materials.js';
 import { triangleCount, type SceneBudget } from '../render/scene-budget.js';
-import type { Blocker } from '../vehicle/collision.js';
+import type { Blocker } from '../world/blockers.js';
 import type { TileColorAttribute, TileGeometryPayload, TileMeshPart } from './tile-decode.js';
 
 const UP_AXIS = new Vector3(0, 1, 0);
@@ -348,6 +348,10 @@ export function buildTileMeshes(options: BuildTileMeshesOptions): TileMeshes {
           maxX: originLocal.x + box.max.x,
           minZ: originLocal.z + box.min.z,
           maxZ: originLocal.z + box.max.z,
+          // The roof, so a flying player can land on it instead of being shoved off — see
+          // `Blocker.maxY`. Free here and unrecoverable later, for the same reason as the
+          // footprint itself.
+          maxY: originLocal.y + box.max.y,
         });
       }
       // `addGeometry` copies into the batch's own buffers, so the staging geometry is

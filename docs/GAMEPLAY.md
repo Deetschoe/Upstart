@@ -57,6 +57,14 @@ would need special handling.
 **While chat is open, movement keys go to the text field only.** The classic bug is `W`
 typing a letter _and_ stepping the character into traffic.
 
+**Buildings are solid, and only buildings.** Walk into a wall and you slide along it; the
+push is horizontal and it happens before the ground under your feet is sampled. That order
+is the whole fix: the ground query counts a rooftop — walk onto a roof and you are standing
+on it — so a step into a footprint used to find the roof twenty metres up and snap you onto
+it, which read as an invisible barrier at the edge of a building you were somehow standing
+on top of. A blocker is ignored once your feet are at or above its roof, so flying over the
+city is unobstructed and a landing sticks. Props, trees, trash and the car are all passable.
+
 ---
 
 ## Health

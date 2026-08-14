@@ -333,12 +333,11 @@ other change:
 
 **Runtime**
 
-- No collision. The vehicle and the character move through geometry, not against it —
-  Phase 0 forbids a physics engine, and nothing yet substitutes for one. What exists
-  instead is a _height_ query: `Runtime`'s `groundHeightAt` raycasts the resident tile's
-  ground mesh so the player stands on the Mission's real terrain rather than at `y = 0`,
-  which the DEM puts ten metres underground. That is placement, not collision. You can
-  still walk through a wall.
+- No physics engine, and no general collision. Buildings are the one exception:
+  `world/blockers.ts` pushes the car and the character out of the axis-aligned footprints
+  the tile builder emits alongside the geometry. Nothing else in the world collides —
+  props, trash, trees and the car itself are all passable, and there is no solver, no
+  contact manifold and no restitution behind the part that does work.
 - No imposters for ring 2, and no weather. Fog and the ring policy are the whole LOD story.
 - No multiplayer, no login, no server-side persistence. Editor deltas are written into the
   working copy by dev middleware and committed by hand; that is authoring, not persistence.
@@ -351,6 +350,11 @@ Built since Phase 0, and therefore no longer deferred:
   is live. `Runtime` streams the nine-tile Mission bake and spawns on `sf_m001_p006`.
 - **Time of day.** `render/solar.ts` computes the sun from San Francisco's real wall clock;
   `render/sun.ts` drives sky colour, fog and the one shadow caster from it.
+- **Building collision.** `stream/tile-mesh.ts` emits one footprint per building and
+  `world/blockers.ts` pushes movers out of them. `Runtime`'s `groundHeightAt` remains a
+  _height_ query — it raycasts the resident tile so the player stands on the Mission's real
+  terrain rather than at `y = 0`, which the DEM puts ten metres underground — and it counts
+  a rooftop on purpose, which is exactly why the wall test has to run before it.
 
 Built in Phase 0, and therefore no longer deferred: the renderer wiring, the scene, the
 orbit and chase cameras, keyboard input, the three-bucket scene registry, the capped
