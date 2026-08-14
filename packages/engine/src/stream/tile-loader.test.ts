@@ -690,3 +690,55 @@ describe('createTileLoader', () => {
     expect(test.loader.stats()).toMatchObject({ resident: 0, pending: 0 });
   });
 });
+
+describe('a source that fails before it returns a promise', () => {
+  /**
+   * `TileSource.loadIndex` is typed as returning a promise, which is not the same as
+   * promising to return one. The HTTP implementation resolves its URI before it opens a
+   * request, so a base it cannot resolve throws on the way in. A `.catch()` attached to
+   * the *result* is never reached by a throw that happens computing the result, so the
+   * error walked out of `update` — which the runtime calls once per frame, inside the
+   * render loop. One bad setting turned the whole game into a blank canvas.
+   */
+  it('routes a synchronous throw to onTileError instead of out of update', async () => {
+    const scene = new Scene();
+    const budget = new SceneBudget(scene);
+    const materials = createMaterialRegistry();
+    const errors: unknown[] = [];
+    const boom = new Error('resolved a uri it could not resolve');
+
+    const source: TileSource = {
+      loadIndex(): Promise<TileSetManifest> {
+        throw boom;
+      },
+      entry: () => Promise.resolve(null),
+      loadManifest: () => Promise.reject(boom),
+      fetchGeometry: () => Promise.reject(boom),
+      fetchInstances: () => Promise.reject(boom),
+      abortAll: () => undefined,
+    };
+
+    const loader = createTileLoader({
+      source,
+      budget,
+      materials,
+      decoder: createStubDecoder(),
+      onTileError: (_tileId, error) => {
+        errors.push(error);
+      },
+    });
+
+    // The assertion is the absence of a throw. A frame must survive a broken bake.
+    expect(() => {
+      loader.update(centreOf({ x: 1, z: 1 }));
+    }).not.toThrow();
+    // The report is one microtask behind the frame that caused it, which is the whole
+    // point: it is delivered to the handler rather than to the caller's stack.
+    await flush();
+    expect(errors).toEqual([boom]);
+
+    loader.dispose();
+    budget.dispose();
+    materials.dispose();
+  });
+});
