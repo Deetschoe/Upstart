@@ -1672,8 +1672,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       } else {
         // Shift is the handbrake here rather than sprint: it is the only key already
         // bound to "hold", and a car has no use for a sprint.
+        //
+        // `sprintHeld`, not `sprint` — the accessibility setting can latch the on-foot
+        // sprint, and a latched handbrake is a car that keeps drifting after the key is
+        // released. Sticky keys exist for a sustained request; a handbrake is a momentary
+        // one, and the two must not share a latch.
         car.update(
-          driveInputFromAxes(intent.z, intent.x, intent.sprint, car.state.speedMps),
+          driveInputFromAxes(intent.z, intent.x, intent.sprintHeld, car.state.speedMps),
           deltaS,
         );
         // Pitch and level both rise with speed, from the same number the physics just wrote.
@@ -1681,7 +1686,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // for a car whose whole dynamics are two axes and a drag term.
         engine?.setRate(engineRate(car.state.speedMps));
         engine?.setGain(engineGain(car.state.speedMps), 0.1);
-        updateHandbrakeSound(deltaS, intent.sprint);
+        updateHandbrakeSound(deltaS, intent.sprintHeld);
         // Ride in the seat. The character is posed, not simulated, while driving.
         //
         // The `y` is the car's, plus the seat offset. `SEAT_OFFSET` is car-local — it is

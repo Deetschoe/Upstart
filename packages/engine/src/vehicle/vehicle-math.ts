@@ -19,9 +19,28 @@
  * Because `+z` is South rather than North, the ground plane reads clockwise, and a
  * *positive* steer angle — the driver turning right — produces a *negative* yaw rate.
  * That single minus sign lives in {@link yawRateRadPerS} and nowhere else.
+ *
+ * ## The car does not always go where it is pointing
+ *
+ * A bicycle model has one direction — the heading is the course, and velocity is a scalar
+ * along it. That is still true of every gripping frame here, and it is why the model is
+ * cheap. The handbrake breaks it on purpose: {@link VehicleState.slipRad} is the angle
+ * between the two, position integrates along `headingRad + slipRad`, and the mesh is drawn
+ * on `headingRad` alone — so a car with slip is visibly sideways, which is the point.
+ *
+ * At `slipRad === 0` every expression below collapses back to the bicycle model exactly, so
+ * the sober, gripping car drives the line it always did.
  */
 
-import { clamp, inverseLerpClamped, lerp, moveToward, signum, wrapAngle } from '../core/math.js';
+import {
+  clamp,
+  damp,
+  inverseLerpClamped,
+  lerp,
+  moveToward,
+  signum,
+  wrapAngle,
+} from '../core/math.js';
 
 export interface VehicleTuning {
   readonly massKg: number;
@@ -62,6 +81,49 @@ export interface VehicleTuning {
   readonly bodyPitchRadPerMps2: number;
   readonly maxBodyRollRad: number;
   readonly maxBodyPitchRad: number;
+  /**
+   * Retardation from the handbrake alone, newtons — deliberately a fraction of
+   * {@link VehicleTuning.brakeForceN}.
+   *
+   * The handbrake used to *be* `brakeForceN`, and that is the whole reason this number
+   * exists. A rear-wheel brake that outdecelerates the footbrake is not a handbrake, it is a
+   * second footbrake on a worse key, and it turned every corner into a stop. Most of the
+   * speed a drift costs should come from {@link VehicleTuning.scrubForceN} — from the tyres
+   * being dragged sideways — because that is the part the player is steering.
+   */
+  readonly handbrakeForceN: number;
+  /**
+   * Speed scrubbed off by sliding, newtons at 90° of slip and scaled by `sin` below it.
+   *
+   * This is what makes a drift cost something without a brake being involved: a car pointed
+   * 40° away from where it is travelling is dragging its tyres across the road, and the
+   * energy comes out of its speed. It also self-limits the slide, since a bigger angle costs
+   * more speed and a slower car generates less yaw.
+   */
+  readonly scrubForceN: number;
+  /**
+   * Fraction of the yaw rate the *velocity* follows while the handbrake is fully applied.
+   *
+   * `1` is the gripping car: the direction of travel tracks the nose exactly, which is the
+   * kinematic bicycle model and every frame this car has ever driven until now. Below `1`
+   * the nose rotates faster than the velocity does, and the difference is the slip angle —
+   * the car is sideways. `0` would be a car on ice that rotates without ever changing course.
+   */
+  readonly handbrakeSlipFraction: number;
+  /** Multiplier on the grip ceiling while the handbrake is applied — the rear end coming round. */
+  readonly handbrakeYawGain: number;
+  /** Seconds for the tyres to pull the slip angle back to zero once they are gripping again. */
+  readonly slipRecoveryTauS: number;
+  /** Seconds for the same, while the handbrake is held. Long: the slide has to *hold*. */
+  readonly slipHoldTauS: number;
+  /**
+   * Slip angle past which the car is spinning rather than drifting, radians.
+   *
+   * Arcade, not simulation: a real car at 55° of slip is already a passenger, and the whole
+   * point of this control is that the player keeps it. The cap is what makes the slide
+   * catchable rather than terminal.
+   */
+  readonly maxSlipRad: number;
 }
 
 /**
@@ -90,6 +152,19 @@ export const DEFAULT_VEHICLE_TUNING: VehicleTuning = Object.freeze({
   bodyPitchRadPerMps2: 0.011,
   maxBodyRollRad: 0.13,
   maxBodyPitchRad: 0.075,
+  // 4.5 kN against the footbrake's 20 kN: 3.2 m/s² of retardation, about a fifth. Enough
+  // that stabbing it settles the nose into a corner, nowhere near enough to stop with.
+  handbrakeForceN: 4500,
+  // At the 0.95 rad cap this is 7.3 kN, and with the handbrake force alone it comes to
+  // 8.4 m/s² — still under the footbrake, and only paid while the car is actually sideways.
+  scrubForceN: 9000,
+  handbrakeSlipFraction: 0.28,
+  handbrakeYawGain: 1.9,
+  // Short enough that lifting off snaps the car straight — the reward for catching a slide
+  // has to arrive while the player still thinks they caused it.
+  slipRecoveryTauS: 0.26,
+  slipHoldTauS: 1.6,
+  maxSlipRad: 0.95,
 });
 
 /**
@@ -154,9 +229,22 @@ export interface VehicleInput {
   readonly brake: number;
   /** `-1` full left, `+1` full right. Matches "D is right". */
   readonly steer: number;
+  /**
+   * `0`–`1`. Breaks the rear tyres loose; see {@link slipAngleRad}.
+   *
+   * Its own channel rather than a synonym for `brake: 1`, which is what it used to be. The
+   * two do genuinely different things now — the footbrake takes speed away, the handbrake
+   * takes *grip* away — and they compose: braking into a slide is a real thing to do.
+   */
+  readonly handbrake: number;
 }
 
-export const NEUTRAL_INPUT: VehicleInput = Object.freeze({ throttle: 0, brake: 0, steer: 0 });
+export const NEUTRAL_INPUT: VehicleInput = Object.freeze({
+  throttle: 0,
+  brake: 0,
+  steer: 0,
+  handbrake: 0,
+});
 
 /**
  * What a car with nobody in it is doing: parked, not coasting.
@@ -171,9 +259,17 @@ export const NEUTRAL_INPUT: VehicleInput = Object.freeze({ throttle: 0, brake: 0
  * guard in {@link integrateSpeed} lands a braking car on exactly `0`, and at exactly `0`
  * every force in {@link longitudinalForceN} vanishes with `signum(0)`, so the car stays
  * where it was left instead of creeping. Stepping out of a car that is still moving brakes
- * it to a halt rather than letting it roll, which is also what a handbrake does.
+ * it to a halt rather than letting it roll.
+ *
+ * The footbrake, not `handbrake: 1` — a parked car is a car that is not moving, and the
+ * handbrake channel now takes grip away rather than speed.
  */
-export const PARKED_INPUT: VehicleInput = Object.freeze({ throttle: 0, brake: 1, steer: 0 });
+export const PARKED_INPUT: VehicleInput = Object.freeze({
+  throttle: 0,
+  brake: 1,
+  steer: 0,
+  handbrake: 0,
+});
 
 export interface VehicleState {
   /** Local-frame position, metres. */
@@ -185,6 +281,16 @@ export interface VehicleState {
   readonly speedMps: number;
   /** Current front-wheel angle, positive right. */
   readonly steerRad: number;
+  /**
+   * Angle from the heading to the direction of travel — how sideways the car is.
+   *
+   * `0` is a car going where it is pointing, which is every car in this game until the
+   * handbrake is pulled. Positive is a right-hand slide — the nose has swung further right
+   * than the velocity has, so the car is travelling to the left of where it aims. The mesh
+   * is drawn on {@link VehicleState.headingRad}, so this angle *is* the drift you see, and
+   * position integrates along `headingRad + slipRad`.
+   */
+  readonly slipRad: number;
   /** Signed lateral acceleration this step, for body roll and for the report. */
   readonly lateralAccelMps2: number;
   /** Signed longitudinal acceleration this step, for body pitch. */
@@ -198,6 +304,7 @@ export function createVehicleState(x = 0, z = 0, headingRad = 0): VehicleState {
     headingRad,
     speedMps: 0,
     steerRad: 0,
+    slipRad: 0,
     lateralAccelMps2: 0,
     longitudinalAccelMps2: 0,
   });
@@ -267,14 +374,20 @@ export function resolveDriveInput(
  * Engine output tapers to zero as the car approaches its tuned top speed. Letting drag
  * alone set the top speed is more "physical" but means every tuning change to drag
  * silently retunes the top speed too.
+ *
+ * @param slipRad The car's current slip angle, for the scrub term. Zero — a car going where
+ * it is pointing — costs nothing, which is why the parameter has a default and every
+ * non-drifting caller can ignore it.
  */
 export function longitudinalForceN(
   speedMps: number,
   input: VehicleInput,
   tuning: VehicleTuning,
+  slipRad = 0,
 ): number {
   const throttle = clamp(input.throttle, -1, 1);
   const brake = clamp(input.brake, 0, 1);
+  const handbrake = clamp(input.handbrake, 0, 1);
   let force = 0;
 
   if (throttle > 0) {
@@ -288,6 +401,15 @@ export function longitudinalForceN(
   const direction = signum(speedMps);
   if (brake > 0) {
     force -= direction * tuning.brakeForceN * brake;
+  }
+  if (handbrake > 0) {
+    force -= direction * tuning.handbrakeForceN * handbrake;
+  }
+  // Tyre scrub. `sin` and not the angle itself: it is the sideways *component* of the
+  // velocity that is being dragged across the road, and it also means a car a few degrees
+  // out of line — which is most of a tidy corner — pays almost nothing for it.
+  if (slipRad !== 0) {
+    force -= direction * tuning.scrubForceN * Math.abs(Math.sin(slipRad));
   }
 
   // Drag and rolling resistance always oppose motion, and neither may reverse a
@@ -327,17 +449,59 @@ export function integrateSpeed(
  * `ω = v·tan(δ)/L`, negated for the South-facing `+z` axis. Past the grip ceiling the
  * rate is scaled down rather than clipped hard, which reads as the front tyres washing
  * out — forgiving, and the arcade behaviour ENGINE.md asks for.
+ *
+ * @param gripScale Multiplier on the ceiling, for the handbrake. Raising it lets the nose
+ * come round faster than the tyres should allow, which is the entire point of pulling one.
  */
-export function yawRateRadPerS(speedMps: number, steerRad: number, tuning: VehicleTuning): number {
+export function yawRateRadPerS(
+  speedMps: number,
+  steerRad: number,
+  tuning: VehicleTuning,
+  gripScale = 1,
+): number {
   if (speedMps === 0 || steerRad === 0) {
     return 0;
   }
   const kinematic = -(speedMps * Math.tan(steerRad)) / tuning.wheelBaseM;
+  const ceiling = tuning.maxLateralAccelMps2 * gripScale;
   const demandedLateralAccel = Math.abs(speedMps * kinematic);
-  if (demandedLateralAccel <= tuning.maxLateralAccelMps2) {
+  if (demandedLateralAccel <= ceiling) {
     return kinematic;
   }
-  return kinematic * (tuning.maxLateralAccelMps2 / demandedLateralAccel);
+  return kinematic * (ceiling / demandedLateralAccel);
+}
+
+/**
+ * Advances the slip angle — the drift — by one step.
+ *
+ * Two terms, and they pull opposite ways.
+ *
+ * **Slip is generated** by the velocity refusing to follow the nose. The heading turns at
+ * `yawRate`; while the handbrake is applied the *course* only turns at `yawRate × slip
+ * fraction`, and the shortfall accumulates as angle. This is why the handbrake alone does
+ * nothing: no yaw, no slip. You have to be turning for there to be anything to break loose.
+ *
+ * **Slip is recovered** by the tyres, as an exponential decay toward zero with a time
+ * constant that is short when they are gripping and long while the handbrake is held. That
+ * single number is what the whole control feels like: at `slipHoldTauS` the slide sustains
+ * while you steer it, and the moment you let go `slipRecoveryTauS` snaps the car straight.
+ *
+ * Capped at {@link VehicleTuning.maxSlipRad}, which is the difference between a drift and a
+ * spin. Uncapped, a full-lock handbrake turn winds the angle past 90° and the car drives
+ * away backwards — technically what the maths says, and not a thing anyone wants to play.
+ */
+export function updateSlipAngle(
+  slipRad: number,
+  yawRatePerS: number,
+  handbrake: number,
+  tuning: VehicleTuning,
+  deltaS: number,
+): number {
+  const applied = clamp(handbrake, 0, 1);
+  const followFraction = lerp(1, tuning.handbrakeSlipFraction, applied);
+  const generated = slipRad - yawRatePerS * (1 - followFraction) * deltaS;
+  const tauS = lerp(tuning.slipRecoveryTauS, tuning.slipHoldTauS, applied);
+  return clamp(damp(generated, 0, tauS, deltaS), -tuning.maxSlipRad, tuning.maxSlipRad);
 }
 
 export interface BodyTilt {
@@ -389,25 +553,34 @@ export function stepVehicle(
     return state;
   }
 
+  const handbrake = clamp(input.handbrake, 0, 1);
   const steerRad = updateSteerAngle(state.steerRad, input.steer, state.speedMps, tuning, deltaS);
-  const forceN = longitudinalForceN(state.speedMps, input, tuning);
+  // The scrub is charged against the slip the car came into the step with. Solving for the
+  // two together would be a fixed point, and at 16 ms the difference is under a millinewton.
+  const forceN = longitudinalForceN(state.speedMps, input, tuning, state.slipRad);
   const speedMps = integrateSpeed(state.speedMps, forceN, input, tuning, deltaS);
 
   const longitudinalAccelMps2 = (speedMps - state.speedMps) / deltaS;
-  const yawRate = yawRateRadPerS(speedMps, steerRad, tuning);
+  const gripScale = lerp(1, tuning.handbrakeYawGain, handbrake);
+  const yawRate = yawRateRadPerS(speedMps, steerRad, tuning, gripScale);
   const lateralAccelMps2 = speedMps * yawRate;
+  const slipRad = updateSlipAngle(state.slipRad, yawRate, handbrake, tuning, deltaS);
 
   // Integrating position at the midpoint heading rather than the start heading keeps a
-  // constant-radius turn an actual circle instead of an outward spiral.
+  // constant-radius turn an actual circle instead of an outward spiral. The slip angle is
+  // averaged over the step for the same reason, and added to the heading because the car
+  // travels along its *course* — which is the whole of what a drift is.
   const midHeading = state.headingRad + yawRate * deltaS * 0.5;
+  const midCourse = midHeading + (state.slipRad + slipRad) * 0.5;
   const travelM = speedMps * deltaS;
 
   return {
-    x: state.x + Math.sin(midHeading) * travelM,
-    z: state.z + Math.cos(midHeading) * travelM,
+    x: state.x + Math.sin(midCourse) * travelM,
+    z: state.z + Math.cos(midCourse) * travelM,
     headingRad: wrapAngle(state.headingRad + yawRate * deltaS),
     speedMps,
     steerRad,
+    slipRad,
     lateralAccelMps2,
     longitudinalAccelMps2,
   };

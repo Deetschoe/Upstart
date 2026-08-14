@@ -888,7 +888,41 @@ still get drunk, still get the gait, and simply do not die of it.
 One car spawns at `(6, 4)` so driving is reachable without a spawn system. `Space` enters and
 exits on the driver's side. While driving, `W`/`S` are throttle and brake, `A`/`D` steer,
 and `Shift` is the handbrake — Shift because it is the only key already bound to _hold_, and
-a car has no use for a sprint.
+a car has no use for a sprint. It reads the raw key, never the latched sprint from
+accessibility: a handbrake is a momentary request, and a latched one is a car that keeps
+drifting after your hand comes off.
+
+### The handbrake drifts
+
+The handbrake used to be `brake: 1`. That is 20 kN against the footbrake's 20 kN — the same
+force, on a worse key — so the control you pull to get the back end out stopped the car dead
+instead. One second of it took the car from 20 m/s to 4.5.
+
+It is its own channel now, and it takes **grip** away rather than speed. Three things happen
+while it is held:
+
+- **The grip ceiling goes up 1.9×**, so the nose comes round far further than the tyres
+  should allow. Same steering, roughly twice the rotation.
+- **The direction of travel only follows the nose 28% of the way.** The shortfall accumulates
+  as `slipRad`, the angle between where the car points and where it is going, and that angle
+  _is_ the drift — the mesh is drawn on the heading and the position integrates along
+  `heading + slip`.
+- **Speed is scrubbed off by the slide**, not by a brake: `scrubForceN × |sin(slip)|`, so a
+  car a few degrees out of line pays almost nothing and a car fully sideways pays a lot. It
+  self-limits, since a slower car generates less yaw.
+
+The handbrake **does not touch the throttle**, so power-through-the-slide works, and it does
+nothing at all in a straight line — no yaw means nothing for the rear tyres to lose grip
+against, which is also why it cannot spin a car that is not turning.
+
+Slip is capped at 0.95 rad (54°), which is the line between a drift and a spin. Released, it
+decays with a 0.26 s time constant — the car snaps straight while the input still feels
+recent, because catching a slide has to feel like catching it. Held, the constant is 1.6 s,
+which is what makes a slide something you steer rather than something that happens to you.
+
+At `slipRad === 0` every expression in `vehicle-math.ts` collapses back to the bicycle model
+exactly, so a car that never pulls the handbrake drives the line it always drove. There is a
+test that asserts precisely that, because this changed how every car integrates position.
 
 **Reach is measured to the car's body, not its centre.** 1.6 m from the nearest point on the
 oriented 1.9 × 4.4 m box, computed in car-local space. The earlier test was 3.5 m from the

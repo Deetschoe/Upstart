@@ -11,7 +11,7 @@ function build(): Vehicle {
 }
 
 /** Full throttle, wheels straight — the cheapest way to make `update` do something. */
-const DRIVE = Object.freeze({ throttle: 1, brake: 0, steer: 0 });
+const DRIVE = Object.freeze({ throttle: 1, brake: 0, steer: 0, handbrake: 0 });
 
 /**
  * The road height is the caller's, and every one of these is the "car spawns under the map"

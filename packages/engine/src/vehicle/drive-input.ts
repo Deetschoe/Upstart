@@ -11,8 +11,9 @@
  *
  * `sample()` cannot resolve throttle against brake, because the split depends on how fast
  * the car is already going and the keyboard does not know that. So `sample()` returns the
- * *axes*: `throttle` carries the raw forward axis and `brake` carries the handbrake. The
- * frame loop finishes the job where the speed is in scope:
+ * *axes*: `throttle` carries the raw forward axis, and `brake` is left at zero because
+ * nothing here can yet tell a brake from a downshift into reverse. The frame loop finishes
+ * the job where the speed is in scope:
  *
  * ```ts
  * const axes = driveInput.sample();
@@ -51,8 +52,8 @@ const CODES_SCROLL = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'
 export interface DriveInput {
   /**
    * This frame's axes, packed as a {@link VehicleInput}: `throttle` is the raw forward
-   * axis (`-1`…`+1`), `brake` is the handbrake, `steer` is `+1` for right. Pass it through
-   * {@link driveInputFromAxes} with the car's speed before stepping the dynamics.
+   * axis (`-1`…`+1`), `steer` is `+1` for right, `handbrake` is already final. Pass it
+   * through {@link driveInputFromAxes} with the car's speed before stepping the dynamics.
    */
   sample(): VehicleInput;
   readonly handbrake: boolean;
@@ -65,10 +66,11 @@ export interface DriveInput {
  * `resolveDriveInput` owns the interesting half: pulling back brakes while the car is
  * moving forward and only becomes reverse once it has actually stopped.
  *
- * The handbrake is simply full brake. It is not blended with the throttle, because
- * `brakeForceN` (20 kN) beats `engineForceN` (12 kN) in vehicle-math.ts, so holding W and
- * Space together already resolves the way a player expects — the car stops — without a
- * second rule here to say so.
+ * **The handbrake passes straight through, and does not touch the throttle.** It used to be
+ * `brake: 1` — 20 kN, more retardation than the footbrake — so the key that is supposed to
+ * rotate the car stopped it dead instead. It is its own channel in `vehicle-math.ts` now,
+ * and holding it with the throttle down is not a contradiction to be resolved here: power
+ * through a slide is how you hold one.
  */
 export function driveInputFromAxes(
   forwardAxis: number,
@@ -79,8 +81,9 @@ export function driveInputFromAxes(
   const drive = resolveDriveInput(forwardAxis, speedMps);
   return {
     throttle: drive.throttle,
-    brake: handbrake ? 1 : drive.brake,
+    brake: drive.brake,
     steer: clamp(steerAxis, -1, 1),
+    handbrake: handbrake ? 1 : 0,
   };
 }
 
@@ -132,7 +135,7 @@ export function createDriveInput(target: Window | HTMLElement = window): DriveIn
       if (forward === 0 && steer === 0 && !handbrake) {
         return NEUTRAL_INPUT;
       }
-      return { throttle: forward, brake: handbrake ? 1 : 0, steer };
+      return { throttle: forward, brake: 0, steer, handbrake: handbrake ? 1 : 0 };
     },
 
     dispose(): void {
