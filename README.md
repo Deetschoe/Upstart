@@ -33,8 +33,10 @@ Without git-lfs everything still runs; only `/sf` fails, and it says why.
 
 `WASD` to move, `Shift` to sprint, `Space` to jump. `Q` punches — hit a trash bag, walk
 over what falls out, `1`–`5` to select and `E` to eat it. Walk up to the car and press
-`Space` (or `F`) to drive. `F3` is the debug overlay, `F4` the settings panel — which is
-where you force daylight if you are building after dark.
+`Space` (or `F`) to drive. `F3` turns on the debug overlay, `F4` opens the settings panel.
+
+The sky starts in daylight so a first load is never a dark city. `Live time` in that panel
+hands it to San Francisco's real clock, and the slider freezes it wherever you like.
 
 Once you are flying, `Space` rises, `C` drops and `Shift` is a 5× boost in every direction —
 you want it, the city is 6.8 km across.

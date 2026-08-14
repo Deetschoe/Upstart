@@ -15,9 +15,11 @@
  * that shows its own state removes that failure instead of guarding against it, so the lock
  * is gone and the panel is reachable whenever you are.
  *
- * The default is unchanged and stays unchanged: **real San Francisco time**. Opening the
- * panel changes nothing until something in it is touched, and "Real time" is one click away
- * from wherever it was left.
+ * **The game starts in daylight and "Live time" is the opt-in.** The panel is what makes that
+ * safe: a frozen sky used to be an invisible state, so freezing it by default would have been
+ * indefensible — but the control that undid it is now on screen with the state written next to
+ * it, and that is the whole argument for which way round the default goes. Opening the panel
+ * still changes nothing until something in it is touched.
  *
  * ## Why the F3 overlay is switchable from here too
  *
@@ -32,6 +34,7 @@
 
 import type { DebugOverlay } from '../debug/overlay.js';
 import {
+  DEFAULT_CLOCK_MINUTES,
   clockMinutesToUtcMs,
   formatClockMinutes,
   utcMsToClockMinutes,
@@ -58,9 +61,6 @@ export interface SettingsPanel {
   setOpen(open: boolean): void;
   dispose(): void;
 }
-
-/** Noon. Where the slider starts when someone asks for a custom time without naming one. */
-const DEFAULT_SCRUB_MINUTES = 12 * 60;
 
 const MINUTES_PER_DAY = 1440;
 
@@ -202,13 +202,15 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
   panel.append(heading);
 
   const choices = element('div', CHOICE_ROW_STYLE);
-  const realButton = element('button', CHOICE_STYLE);
-  realButton.type = 'button';
-  realButton.textContent = 'Real time';
-  const customButton = element('button', CHOICE_STYLE);
-  customButton.type = 'button';
-  customButton.textContent = 'Custom';
-  choices.append(realButton, customButton);
+  const liveButton = element('button', CHOICE_STYLE);
+  liveButton.type = 'button';
+  // "Live time", not "Real time": it is now the thing you switch on, and the label has to say
+  // what switching it on does rather than describe a default that is no longer the default.
+  liveButton.textContent = 'Live time';
+  const fixedButton = element('button', CHOICE_STYLE);
+  fixedButton.type = 'button';
+  fixedButton.textContent = 'Fixed';
+  choices.append(liveButton, fixedButton);
   panel.append(choices);
 
   const slider = element('input', 'width:100%;cursor:pointer;accent-color:#7bc96f');
@@ -216,7 +218,9 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
   slider.min = '0';
   slider.max = String(MINUTES_PER_DAY - 1);
   slider.step = '5';
-  slider.value = String(DEFAULT_SCRUB_MINUTES);
+  // Where the slider sits before `render` reads the state, and where "Fixed" lands if it is
+  // ever clicked without one — the same daylight the game boots in, not a second opinion.
+  slider.value = String(DEFAULT_CLOCK_MINUTES);
   panel.append(slider);
 
   const readout = element('div', READOUT_STYLE);
@@ -237,8 +241,8 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
     const override = time.overrideMs;
     const custom = override !== null;
 
-    paintChoice(realButton, !custom);
-    paintChoice(customButton, custom);
+    paintChoice(liveButton, !custom);
+    paintChoice(fixedButton, custom);
 
     if (overlay !== undefined && overlayChoices !== null) {
       paintChoice(overlayChoices.on, overlay.visible);
@@ -252,21 +256,23 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
     }
 
     readout.textContent = custom
-      ? `Frozen at ${formatClockMinutes(Number(slider.value))}`
+      ? `Fixed at ${formatClockMinutes(Number(slider.value))}`
       : 'Following San Francisco';
-    readout.style.color = custom ? '#d9a441' : DIM_COLOR;
+    // Both states are dim now. The amber this used to paint a fixed sky in meant "something
+    // unusual is in force" — it cannot mean that about the state the game boots in.
+    readout.style.color = DIM_COLOR;
   }
 
   function scrubTo(minutes: number): void {
     time.set(clockMinutesToUtcMs(minutes, now()));
   }
 
-  const onReal = (): void => {
+  const onLive = (): void => {
     time.set(null);
   };
-  const onCustom = (): void => {
-    // Picking up whatever the slider is showing means the first click on "Custom" lands on
-    // noon rather than on midnight, which is the one time of day nobody is trying to reach.
+  const onFixed = (): void => {
+    // Picking up whatever the slider is showing means coming back from "Live time" lands where
+    // you left it — or on daylight — rather than on midnight, which nobody is trying to reach.
     scrubTo(Number(slider.value));
   };
   const onSlider = (): void => {
@@ -294,8 +300,8 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
   }
 
   button.addEventListener('click', onButton);
-  realButton.addEventListener('click', onReal);
-  customButton.addEventListener('click', onCustom);
+  liveButton.addEventListener('click', onLive);
+  fixedButton.addEventListener('click', onFixed);
   slider.addEventListener('input', onSlider);
   if (overlay !== undefined && overlayChoices !== null) {
     overlayChoices.on.addEventListener('click', () => {

@@ -89,7 +89,13 @@ import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
 export interface RuntimeOptions {
   /** Element the canvas is appended to. */
   readonly container: HTMLElement;
-  /** Whether the debug overlay starts visible. Defaults to `true`. */
+  /**
+   * Whether the debug overlay starts visible. Defaults to `false`.
+   *
+   * It used to default on, from the phase where the overlay was the only evidence the engine
+   * was working at all. It is a diagnostic now, and a wall of frame counters is not what a
+   * first load should be — `F3` and the settings panel both switch it on in one gesture.
+   */
   readonly debugOverlayVisible?: boolean;
   /** Character GLB to load. Defaults to the male reference character. */
   readonly characterUrl?: string;
@@ -426,7 +432,7 @@ const CAR_HIT_COOLDOWN_S = 1.2;
 export function createRuntime(options: RuntimeOptions): Runtime {
   const {
     container,
-    debugOverlayVisible = true,
+    debugOverlayVisible = false,
     characterUrl = DEFAULT_CHARACTER_URL,
     drunkClipsUrl = DEFAULT_DRUNK_CLIPS_URL,
     cityBaseUri = DEFAULT_CITY_BASE_URI,

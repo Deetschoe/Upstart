@@ -1,10 +1,14 @@
 /**
  * Who decides what time it is in the sky.
  *
- * The default is not negotiable and is the whole point of the feature: the sky follows San
- * Francisco's real clock, so playing at nine in the morning is morning in the game. An
- * override is an *authoring* need — you are lighting a building, not playing — and it exists
- * because the alternative is being unable to see what you are building after sunset.
+ * **The default is daylight, and the real clock is the option.** That is the reverse of how
+ * this shipped, and the reversal is deliberate. Following San Francisco's clock is the more
+ * interesting behaviour and it is still one click away — but it means half of everyone who
+ * opens the game gets a dark city, and a dark city is not a good first impression of a game
+ * whose whole look is flat readable colour. Someone loading GrandFun at eleven at night should
+ * see the thing that was built, not the thing at night. The clock is a preference, so it lives
+ * where preferences live, and the initial value is a decision this module takes rather than a
+ * consequence of when the tab happened to be opened.
  *
  * ## Why this is no longer part of builder mode
  *
@@ -37,8 +41,22 @@ export interface TimeOfDayState {
   onChange(listener: TimeOfDayListener): () => void;
 }
 
-export function createTimeOfDayState(): TimeOfDayState {
-  let overrideMs: number | null = null;
+/**
+ * Early afternoon — the sky the game starts in.
+ *
+ * Not noon. A sun at the zenith puts every shadow directly under the thing that casts it,
+ * which with exactly one realtime shadow caster means the character loses the contact shadow
+ * that tells you where their feet are. An hour past gives a sun that is unambiguously
+ * midday-bright and still throws the shadow somewhere you can see it.
+ */
+export const DEFAULT_CLOCK_MINUTES = 13 * 60;
+
+/**
+ * @param nowMs The clock the daylight default is dated against, injected for tests. The
+ *   override is an instant, and it has to be an instant *today* or the sun is a day stale.
+ */
+export function createTimeOfDayState(nowMs: number = Date.now()): TimeOfDayState {
+  let overrideMs: number | null = clockMinutesToUtcMs(DEFAULT_CLOCK_MINUTES, nowMs);
   const listeners = new Set<TimeOfDayListener>();
 
   return {

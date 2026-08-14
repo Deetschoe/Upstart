@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  DEFAULT_CLOCK_MINUTES,
   clockMinutesToUtcMs,
   createTimeOfDayState,
   formatClockMinutes,
@@ -9,9 +10,26 @@ import {
   utcMsToClockMinutes,
 } from './time-of-day.js';
 
+const MS_PER_DAY = 86_400_000;
+
 describe('createTimeOfDayState', () => {
-  it('starts on the real San Francisco clock, and that is the whole default', () => {
-    expect(createTimeOfDayState().overrideMs).toBeNull();
+  it('starts in daylight, whatever time the tab was opened at', () => {
+    // Deliberately loaded at 3am: the default must not be a consequence of when you load, or
+    // half of everyone who opens the game gets a dark city.
+    const threeAm = clockMinutesToUtcMs(3 * 60, Date.now());
+
+    expect(createTimeOfDayState(threeAm).overrideMs).toBe(
+      clockMinutesToUtcMs(DEFAULT_CLOCK_MINUTES, threeAm),
+    );
+  });
+
+  it('dates the daylight default today, not at the epoch', () => {
+    // The override is an instant, not a time of day. Dated wrong, the sun is dated with it.
+    const nowMs = Date.now();
+    const override = createTimeOfDayState(nowMs).overrideMs;
+
+    expect(override).toBeGreaterThan(nowMs - MS_PER_DAY);
+    expect(override).toBeLessThan(nowMs + MS_PER_DAY);
   });
 
   it('reports whether the override actually changed', () => {
@@ -29,9 +47,10 @@ describe('createTimeOfDayState', () => {
   });
 
   it('refuses a non-finite instant, which would render as a black world', () => {
-    const state = createTimeOfDayState();
+    const nowMs = Date.now();
+    const state = createTimeOfDayState(nowMs);
     expect(state.set(Number.NaN)).toBe(false);
-    expect(state.overrideMs).toBeNull();
+    expect(state.overrideMs).toBe(clockMinutesToUtcMs(DEFAULT_CLOCK_MINUTES, nowMs));
   });
 
   it('notifies listeners on a real change and not on a no-op', () => {
@@ -146,9 +165,9 @@ describe('timeCommand', () => {
     const state = createTimeOfDayState();
     const command = timeCommand({ state, now: () => NOON });
 
-    expect(command.run([]).text).toContain('real clock');
-    command.run(['18:30']);
     expect(command.run([]).text).toContain('frozen');
+    command.run(['now']);
+    expect(command.run([]).text).toContain('real clock');
   });
 
   it('rejects a non-time without clearing an override already in force', () => {

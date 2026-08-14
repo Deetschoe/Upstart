@@ -24,7 +24,7 @@ survival/creative game modes and builder mode all exist.
 | `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it     |
 | `F`       | Enter / exit the nearest vehicle. Alias for `Space`            |
 | `1`–`5`   | Select inventory slot                                          |
-| `F3`      | Debug overlay. Also a switch in the settings panel             |
+| `F3`      | Debug overlay. **Off on load.** Also a switch in the settings  |
 | `F4`      | Settings panel, top-right. Also the gear button — see below    |
 | `/help`   | **Every command, listed.** The only discovery surface there is |
 | `/build`  | Toggle builder mode. A chat command, never a key — see below   |
@@ -378,11 +378,20 @@ without you.
 
 ### Time of day
 
-**The sky follows San Francisco's real clock, and that is still the default.** Nothing that
-follows changes what a player sees on first load.
+**The game starts at 13:00, and following San Francisco's real clock is the opt-in.** That is
+the reverse of how this shipped, and the reversal is deliberate. The live clock is the more
+interesting behaviour, but as a default it means roughly half of everyone who opens the game
+gets a dark city — and a dark city is a bad first impression of a game whose entire look is
+flat, readable colour. Someone loading GrandFun at eleven at night should see the thing that
+was built. `Live time` in the settings panel hands the sky back, and `/time now` still does.
 
-An override — `/time 18:30`, or the settings panel — is an authoring need. You are lighting a
-building, not playing, and after sunset you otherwise cannot see the thing you are building.
+13:00 rather than noon: a sun at the zenith drops every shadow straight down, and with exactly
+one realtime shadow caster budgeted that costs the character the contact shadow that says
+where their feet are. An hour past is still unambiguously midday and still throws a shadow you
+can see.
+
+Scrubbing to a specific time — `/time 18:30`, or the slider — remains an authoring need. You
+are lighting a building, not playing, and after sunset you otherwise cannot see it.
 
 The override **used to be locked to builder mode and dropped on exit**, which `ENGINE.md`
 records as "real SF clock always; scrub only in builder mode". That lock is gone. The risk it
@@ -404,7 +413,11 @@ diagnostics and is meant to be off, and this is the per-person knobs you want wh
 It persists nothing across a reload — a setting somebody else has to live with belongs in the
 world, not in a panel.
 
-**The F3 overlay is switchable from here too**, and the panel keeps no copy of that state: it
+**The F3 overlay is off on first load.** It used to start visible, from the phase where it was
+the only evidence the engine was running at all; it is a diagnostic now, and a wall of frame
+counters is not what a first load should be.
+
+**It is switchable from here too**, and the panel keeps no copy of that state: it
 reads and writes `DebugOverlay` and repaints on `onVisibleChange`, so the key keeps working
 and the two can never disagree. `F3` is only a control if you already know it exists, and on
 a laptop it is a chord behind a function-key row; the panel is where it is discoverable and
