@@ -60,8 +60,10 @@ import { createInventory, type Inventory, type ItemKind } from '../gameplay/inve
 import { spawnItemCommands, type SpawnKind } from '../gameplay/spawn-item.js';
 import { createTrashField, type TrashField } from '../gameplay/trash.js';
 import { createHud, type Hud } from '../hud/hud.js';
+import { createInventoryScreen, type InventoryScreen } from '../hud/inventory-screen.js';
 import { createKeyboard, STILL_INTENT, type Keyboard, type MoveIntent } from '../input/keyboard.js';
 import { createMaterialRegistry, PALETTE, type MaterialRegistry } from '../render/materials.js';
+import { createPreviewPass, type PreviewPass } from '../render/preview-pass.js';
 import { SceneBudget } from '../render/scene-budget.js';
 import { createSky, type Sky } from '../render/sun.js';
 import { createTileLoader, type TileLoader } from '../stream/tile-loader.js';
@@ -72,6 +74,12 @@ import { createAccessibilityState, type AccessibilityState } from '../ui/accessi
 import { createSettingsPanel, type SettingsPanel } from '../ui/settings.js';
 import { resolveCarCollision } from '../vehicle/collision.js';
 import { resolveWalkerCollision, type Blocker } from '../world/blockers.js';
+import {
+  BUILDING_KINDS,
+  MAX_PLACED_BUILDINGS,
+  createPlacedBuildings,
+  type PlacedBuildingField,
+} from '../world/placed-buildings.js';
 import { driveInputFromAxes } from '../vehicle/drive-input.js';
 import { DEFAULT_VEHICLE_TUNING, PARKED_INPUT, drunkTuning } from '../vehicle/vehicle-math.js';
 import { createVehicle, type Vehicle } from '../vehicle/vehicle.js';
@@ -461,13 +469,36 @@ const DRUNK_DAMAGE_PER_S = 0.48;
 const DRUNK_SPEED_SCALE = 0.18;
 
 /**
- * Reach for `F`, measured from the car's **body**, not its centre.
+ * Reach for the boarding key, measured from the car's **body**, not its centre.
  *
  * Centre distance is the wrong measure for a 4.4 m long car: the same 3.5 m radius that is
  * generous at the door is barely past the bumper at the nose, so walking up to the front of
- * the car and pressing `F` did nothing for no visible reason.
+ * the car and pressing the key did nothing for no visible reason.
  */
 const VEHICLE_ENTER_REACH_M = 1.6;
+
+/**
+ * How far in front of the player a new building lands, beyond its own half-footprint.
+ *
+ * Measured from the edge rather than from the centre so a spire and a shed both appear the
+ * same distance away, instead of the tower arriving with its wall inside the player's chest.
+ */
+const BUILD_CLEARANCE_M = 2.5;
+
+/**
+ * How far an adjustment will look for something to adjust.
+ *
+ * Generous, because the building you just placed is the one you want to turn, and after the
+ * clearance above plus a 16 m block that centre is already 10 m away. Nothing here is
+ * destructive without an undo — `X` removes, and stepping back is how you aim at a different
+ * one — so a reach that occasionally grabs a neighbour is cheaper than one that grabs nothing.
+ */
+const BUILD_ADJUST_REACH_M = 40;
+
+/** A twelfth of a turn per press: eight taps to face a building down the cross street. */
+const BUILD_ROTATE_STEP_RAD = Math.PI / 12;
+/** Twenty per cent per press, against the 0.4–4 clamp `placed-buildings.ts` enforces. */
+const BUILD_SCALE_STEP = 0.2;
 
 /**
  * Where the driver sits, in car-local metres.
@@ -749,6 +780,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   }
 
   /**
+   * Buildings the player has put down, which exist in both worlds and in neither bake.
+   *
+   * On the `'buildings'` material and in one `BatchedMesh`, so a street the player has filled
+   * in costs one draw call and no new material — see `world/placed-buildings.ts`. Declared
+   * above the blocker caches because they read its revision counter.
+   */
+  const placed: PlacedBuildingField = createPlacedBuildings(materials.get('buildings'));
+  scene.add(placed.mesh);
+
+  /**
    * Building footprints near a mover, refreshed as it travels.
    *
    * Gathered from resident tiles rather than from a physics world, because the tiles *are*
@@ -774,43 +815,57 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     let originX = Number.POSITIVE_INFINITY;
     let originZ = Number.POSITIVE_INFINITY;
     let residentCount = -1;
+    let placedRevision = -1;
+
+    /** Keeps `blocker` if any part of it is within `radiusM` of the origin. */
+    const consider = (blocker: Blocker): void => {
+      // Nearest point of the footprint to the mover, so a long building counts by its
+      // wall rather than by whichever corner the box happens to start at.
+      const dx = Math.max(blocker.minX - originX, 0, originX - blocker.maxX);
+      const dz = Math.max(blocker.minZ - originZ, 0, originZ - blocker.maxZ);
+      if (dx * dx + dz * dz <= radiusM * radiusM) {
+        list.push(blocker);
+      }
+    };
 
     return {
       list,
       refresh(x: number, z: number): void {
-        // The model carries no footprints — blockers come from baked tiles, and the two
+        // The model carries no footprints — the baked blockers come from tiles, and the two
         // worlds share a coordinate frame, so a stale Mission list would put invisible walls
         // across San Francisco streets a kilometre from any of the buildings they belong to.
-        // The origin is reset with it so that leaving rebuilds rather than trusting distance.
-        if (city === null || sfPreview !== null) {
-          list.length = 0;
-          originX = Number.POSITIVE_INFINITY;
-          originZ = Number.POSITIVE_INFINITY;
-          return;
-        }
+        // `-1` rather than an early return, because the player's *own* buildings travel with
+        // them into the preview and are the one thing here that is real in both places.
+        const baked = sfPreview === null ? city : null;
         // Residency is in the condition because a tile can arrive under a stationary mover —
         // distance alone would leave it standing inside a block that has just streamed in.
         // `residency.counts()` rather than `stats()`: both are O(1), but this is on the
         // walking path now and `stats()` allocates a second object per frame to get here.
-        const resident = city.residency.counts().resident;
-        if (Math.hypot(x - originX, z - originZ) < refreshM && resident === residentCount) {
+        const resident = baked === null ? -1 : baked.residency.counts().resident;
+        if (
+          Math.hypot(x - originX, z - originZ) < refreshM &&
+          resident === residentCount &&
+          // For exactly the same reason residency is here: a building the player drops at
+          // their own feet has to become solid this frame, and they have not moved a metre.
+          placed.revision === placedRevision
+        ) {
           return;
         }
         originX = x;
         originZ = z;
         residentCount = resident;
+        placedRevision = placed.revision;
 
         list.length = 0;
-        for (const tile of city.tiles()) {
-          for (const blocker of tile.scene.blockers) {
-            // Nearest point of the footprint to the mover, so a long building counts by its
-            // wall rather than by whichever corner the box happens to start at.
-            const dx = Math.max(blocker.minX - originX, 0, originX - blocker.maxX);
-            const dz = Math.max(blocker.minZ - originZ, 0, originZ - blocker.maxZ);
-            if (dx * dx + dz * dz <= radiusM * radiusM) {
-              list.push(blocker);
+        if (baked !== null) {
+          for (const tile of baked.tiles()) {
+            for (const blocker of tile.scene.blockers) {
+              consider(blocker);
             }
           }
+        }
+        for (const blocker of placed.blockers) {
+          consider(blocker);
         }
       },
     };
@@ -867,7 +922,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (controller.flying) {
         return pose;
       }
-      return resolveSfWalk(sfPreview.heightfield, sfWalkFrom, pose, feetY, PLAYER_RADIUS_M);
+      // Then the player's own buildings on top of the grid, because those *are* footprints
+      // and the heightfield has never heard of them. The cache holds nothing else here, so
+      // this is a handful of boxes rather than a neighbourhood.
+      const walked = resolveSfWalk(sfPreview.heightfield, sfWalkFrom, pose, feetY, PLAYER_RADIUS_M);
+      playerBlockers.refresh(walked.x, walked.z);
+      return resolveWalkerCollision(walked, feetY, PLAYER_RADIUS_M, playerBlockers.list);
     }
     playerBlockers.refresh(pose.x, pose.z);
     return resolveWalkerCollision(pose, feetY, PLAYER_RADIUS_M, playerBlockers.list);
@@ -893,6 +953,54 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const inventory: Inventory = createInventory();
   const hud: Hud = createHud(container);
+  const inventoryScreen: InventoryScreen = createInventoryScreen(
+    container,
+    (from, to) => {
+      inventory.swap(from, to);
+    },
+    (index) => {
+      inventory.select(index);
+    },
+  );
+  /**
+   * The character portrait, drawn into the hole in the middle of that panel.
+   *
+   * The clear colour is the panel's own, a shade darker: the portrait is a window cut through
+   * the overlay to the canvas beneath it, so it has to paint its own background or the street
+   * the player is standing in shows through the model.
+   */
+  const previewPass: PreviewPass = createPreviewPass(renderer, 0x0f1218);
+  /** The loaded rig, for the portrait. `null` until the GLB arrives — the screen still opens. */
+  let characterRoot: Object3D | null = null;
+  /**
+   * The five slots the HUD strip draws, rebuilt in place each frame.
+   *
+   * In place because this runs sixty times a second against a "heap growth ~0 MB/min" budget,
+   * and `slice` would hand the collector a fresh array every frame for a list of five.
+   */
+  const quickView: (ItemKind | null)[] = [];
+
+  /**
+   * Arrow keys, `Enter` and `Escape`, which the game itself has no use for.
+   *
+   * Its own listener rather than more edges on the keyboard, following `ui/settings.ts`: the
+   * one window listener in `input/keyboard.ts` samples *gameplay* intent, and menu navigation
+   * is not that. `E` stays on the keyboard's edge so the toggle is sampled with everything
+   * else and cannot fire twice in a frame.
+   */
+  const onInventoryKey = (event: KeyboardEvent): void => {
+    if (!inventoryScreen.open || event.metaKey || event.ctrlKey || event.altKey) {
+      return;
+    }
+    if (inventoryScreen.handleKey(event.code)) {
+      // Stops the arrows scrolling the page. It does *not* try to hide the key from the
+      // gameplay keyboard — that listener is on the same window and would need
+      // `stopImmediatePropagation` — and it does not need to: the frame loop feeds the
+      // character `STILL_INTENT` for as long as this screen is open.
+      event.preventDefault();
+    }
+  };
+  window.addEventListener('keydown', onInventoryKey);
 
   const gamemode: GameModeState = createGameModeState();
   const builder: BuilderState = createBuilderState();
@@ -1240,6 +1348,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         }
       });
       player.add(character.root);
+      characterRoot = character.root;
       animator = createAnimator(character.root, character.clips);
       if (character.unrecognised.length > 0) {
         console.warn(
@@ -1257,6 +1366,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let elapsedS = 0;
   let lastPunchAtS = Number.NEGATIVE_INFINITY;
   let lastCarHitAtS = Number.NEGATIVE_INFINITY;
+  /** Which entry of `BUILDING_KINDS` the build key places. Stepped by `[` and `]`. */
+  let buildingChoice = 0;
   /** Set on the first drink and never cleared, so the megabyte is fetched at most once. */
   let drunkClips: Promise<void> | null = null;
 
@@ -1355,7 +1466,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
   }
 
-  function consume(kind: ItemKind): void {
+  // Narrower than `ItemKind` on purpose: a building is carried in the same slots and is not
+  // food, and the `else` branch below would otherwise quietly pour one down the player.
+  function consume(kind: Exclude<ItemKind, 'building'>): void {
     // No clip plays. Neither pack ships an eat or a drink animation — the closest Mixamo
     // clips ("Drinking", "Drinking Fountain") were never downloaded — so consuming is still
     // instant. It is no longer silent, and the sound is currently carrying the whole beat.
@@ -1637,12 +1750,23 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const typed = keyboard.sample();
     chat.update(typed);
 
+    // Read off `typed`, like chat and the map: the bag is a thing you open, not a thing the
+    // character does, so it opens while driving and in builder mode too. A captured keyboard
+    // has already zeroed this, which is what stops the `e` in a chat message opening it.
+    if (typed.edges.inventory) {
+      inventoryScreen.setOpen(!inventoryScreen.open);
+    }
+
     // Builder mode takes the keys away from the character and gives them to the camera. The
     // body stays exactly where it was standing — which is the point of a detached camera —
     // so it is fed the same zero intent a captured keyboard produces rather than a
     // hand-rolled approximation of one. Everything else in the world keeps simulating.
+    //
+    // The inventory screen suppresses the same way and for the same reason: the arrow keys
+    // belong to the cursor while it is open, and `W` held when it opened must not leave the
+    // character walking into traffic behind the panel.
     const detached = builder.active;
-    const intent = detached ? STILL_INTENT : typed;
+    const intent = detached || inventoryScreen.open ? STILL_INTENT : typed;
 
     // The sky follows the real San Francisco clock unless `/time` or the settings panel has
     // scrubbed it. `timeOfDay` owns what was asked for; `sky` owns the override that actually
@@ -1778,11 +1902,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         inventory.select(intent.slot);
       }
       if (intent.edges.consume) {
-        const kind = inventory.take();
-        if (kind !== null) {
+        // `held` before `take`, which is what `held` is for: a building is not edible, and
+        // taking first would mean putting it back into whichever slot happened to be free
+        // rather than into the one it was already in.
+        const kind = inventory.held;
+        if (kind !== null && kind !== 'building') {
+          inventory.take();
           consume(kind);
         }
       }
+      updateBuilding(intent);
       // Walking over a pickup collects it. Checked only when there is somewhere to put it,
       // because `collect` removes what it returns and a full inventory would delete food.
       if (!inventory.full) {
@@ -1931,13 +2060,27 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     mapFrame.carVisible = mode !== 'driving';
     map.update(typed, mapFrame);
 
+    // The strip draws the quick bar and nothing else. Twenty boxes along the bottom of the
+    // screen would be the inventory rather than a hint of it, and the five drawn here are
+    // exactly the five `F` can reach — see `gameplay/inventory.ts` for that invariant.
+    quickView.length = inventory.quickSlots;
+    for (let index = 0; index < inventory.quickSlots; index += 1) {
+      quickView[index] = inventory.slots[index] ?? null;
+    }
     hud.update({
       health: health / MAX_HEALTH,
       drunk: drunkenness,
-      slots: inventory.slots,
+      slots: quickView,
       selected: inventory.selected,
       prompt: currentPrompt(),
     });
+    if (inventoryScreen.open) {
+      inventoryScreen.update({
+        slots: inventory.slots,
+        selected: inventory.selected,
+        quickSlots: inventory.quickSlots,
+      });
+    }
 
     for (const listener of frameListeners) {
       try {
@@ -1952,6 +2095,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
 
     renderer.render(scene, camera);
+    // After the world, into a scissored rectangle of the same canvas, and only while the
+    // screen is open. The rig is borrowed from `player` and given straight back inside the
+    // call — see `render/preview-pass.ts` for why that is cheaper than a second character.
+    const previewRect = inventoryScreen.previewRect;
+    if (previewRect !== null && characterRoot !== null) {
+      previewPass.render(characterRoot, previewRect, elapsedS);
+    }
     // Sampled after the draw so `renderer.info` describes the frame just submitted.
     overlay.update(timestampMs);
   }
@@ -1995,6 +2145,72 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   }
 
   /**
+   * Building: place with `B`, choose with `[` and `]`, then turn, resize or remove.
+   *
+   * **Creative places for free; survival spends an item.** That is the whole difference
+   * between the two here, and it is the difference Minecraft draws with the same word. A
+   * creative player is arranging a city and should never be counting boxes; a survival player
+   * has to find a `building` pickup first, which is what makes the slot in their bag mean
+   * something. `gamemode.rules` is not consulted for anything else — the rules object grants
+   * speed, flight and invulnerability, and adding a `mayBuild` to it would be inventing a
+   * fourth rule for one call site.
+   *
+   * Adjustments are aimed at *the nearest building*, not at a selection. There is no cursor
+   * in this game and adding one would mean a raycast, a highlight and a mode; walking up to
+   * the thing you want to change is the interaction the rest of the game already uses for
+   * bags, cars and pickups.
+   */
+  function updateBuilding(intent: MoveIntent): void {
+    if (intent.edges.buildPrevious !== intent.edges.buildNext) {
+      const step = intent.edges.buildNext ? 1 : -1;
+      buildingChoice = (buildingChoice + step + BUILDING_KINDS.length) % BUILDING_KINDS.length;
+    }
+    const kind = BUILDING_KINDS[buildingChoice];
+
+    if (intent.edges.build && kind !== undefined) {
+      const creative = gamemode.mode === 'creative';
+      if (creative || inventory.held === 'building') {
+        // In front of the player and facing them back, so a placed building reads as put
+        // *there* rather than dropped underfoot, and its front is the side you are looking at.
+        const heading = controller.headingRad;
+        const away = Math.max(kind.widthM, kind.depthM) / 2 + PLAYER_RADIUS_M + BUILD_CLEARANCE_M;
+        const x = player.position.x + Math.sin(heading) * away;
+        const z = player.position.z + Math.cos(heading) * away;
+        if (placed.place(kind.id, x, groundHeightAt(x, z), z, heading) !== null && !creative) {
+          inventory.take();
+        }
+      }
+    }
+
+    const resizing = intent.edges.buildBigger !== intent.edges.buildSmaller;
+    if (!intent.edges.buildRotate && !resizing && !intent.edges.buildRemove) {
+      // `nearest` is a scan over every placed building, and this runs on the walking path.
+      // Nothing below it does anything without one of these keys, so the scan waits for one.
+      return;
+    }
+    const target = placed.nearest(player.position.x, player.position.z, BUILD_ADJUST_REACH_M);
+    if (target === -1) {
+      return;
+    }
+    if (intent.edges.buildRotate) {
+      placed.adjust(target, { yawRad: BUILD_ROTATE_STEP_RAD });
+    }
+    if (resizing) {
+      placed.adjust(target, {
+        scale: intent.edges.buildBigger ? BUILD_SCALE_STEP : -BUILD_SCALE_STEP,
+      });
+    }
+    if (intent.edges.buildRemove) {
+      placed.remove(target);
+      // Given back in survival, where it cost something. Not in creative, where it did not —
+      // and where a bag slowly filling with the buildings you deleted would be a bug.
+      if (gamemode.mode !== 'creative') {
+        inventory.add('building');
+      }
+    }
+  }
+
+  /**
    * The one line of text the player gets, and almost always none.
    *
    * This used to be a control legend that was on screen from the first frame to the last:
@@ -2017,6 +2233,23 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // the player can guess: `T` opened this and `T` cannot close it, because it is a
       // letter they are trying to type.
       return 'Enter to send · Escape to close';
+    }
+    if (inventoryScreen.open) {
+      return 'Arrows move · Enter swaps into the bar · E closes';
+    }
+    // The one standing hint in the game, and it earns the exception the same way the prompt
+    // line's docblock asks: seven keys are not discoverable, and a player who has chosen to
+    // hold a building has already said they want to place it. It disappears with the item.
+    if (mode === 'onFoot' && (gamemode.mode === 'creative' || inventory.held === 'building')) {
+      if (placed.items.length >= MAX_PLACED_BUILDINGS) {
+        // The batch is a fixed allocation and `place` returns null past it. Without this, `B`
+        // stops working and looks broken rather than full — which is the same discoverability
+        // failure the prompt line exists to prevent.
+        return `Building limit reached — ${String(MAX_PLACED_BUILDINGS)} placed. X removes the nearest.`;
+      }
+      const kind = BUILDING_KINDS[buildingChoice];
+      const label = kind === undefined ? 'building' : kind.label;
+      return `B places ${label} · [ ] change · R turns · − = resize · X removes`;
     }
     return null;
   }
@@ -2090,6 +2323,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         frameHandle = null;
       }
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('keydown', onInventoryKey);
       frameListeners.clear();
       animator?.dispose();
       // Both halves: an 84 MB download still running has to be cancelled, and 1.59 million
@@ -2100,6 +2334,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       chat.dispose();
       map.dispose();
       settings.dispose();
+      inventoryScreen.dispose();
+      previewPass.dispose();
+      placed.dispose();
       hud.dispose();
       trash.dispose();
       // Closes the `AudioContext`, which is a process-level resource: a page that mounts the

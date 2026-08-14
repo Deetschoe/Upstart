@@ -1,7 +1,7 @@
 import { Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import type { InputEdges, MoveIntent } from '../input/keyboard.js';
+import { STILL_INTENT, type InputEdges, type MoveIntent } from '../input/keyboard.js';
 
 import {
   COMMIT_SPEED_MPS,
@@ -12,17 +12,10 @@ import {
   createCharacterController,
 } from './controller.js';
 
-const NO_EDGES: InputEdges = {
-  jump: false,
-  punch: false,
-  consume: false,
-  chat: false,
-  chatCommand: false,
-  vehicle: false,
-  vehicleAlias: false,
-  forward: false,
-  map: false,
-};
+// Borrowed rather than spelled out. Every new edge used to break this file for no reason
+// other than that it listed them all, and "nothing is pressed" is exactly what `STILL_INTENT`
+// already means.
+const NO_EDGES: InputEdges = STILL_INTENT.edges;
 
 function intent(partial: Partial<MoveIntent> = {}): MoveIntent {
   return {

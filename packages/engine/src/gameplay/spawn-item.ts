@@ -52,14 +52,22 @@ const SPECS: readonly Spec[] = Object.freeze([
   {
     name: 'food',
     kind: 'food',
-    usage: 'Usage: /food — drops food in front of you. Walk over it, then `E` to eat.',
+    usage: 'Usage: /food — drops food in front of you. Walk over it, then `F` to eat.',
     done: 'Food dropped in front of you. Walk over it to pick it up.',
   },
   {
     name: 'drink',
     kind: 'drink',
-    usage: 'Usage: /drink — drops a drink in front of you. Walk over it, then `E`.',
+    usage: 'Usage: /drink — drops a drink in front of you. Walk over it, then `F`.',
     done: 'Drink dropped in front of you. Walk over it to pick it up.',
+  },
+  {
+    name: 'building',
+    kind: 'building',
+    // The only way a survival player gets one. Creative places without spending anything, so
+    // there the command is a convenience rather than the supply line.
+    usage: 'Usage: /building — drops a building you can carry. Walk over it, then `B` to place.',
+    done: 'Building dropped in front of you. Walk over it to pick it up.',
   },
 ]);
 

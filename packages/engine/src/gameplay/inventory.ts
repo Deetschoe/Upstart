@@ -1,44 +1,89 @@
 /**
- * The player's five carried items.
+ * The player's twenty carried items, of which five are reachable without opening anything.
  *
- * Five slots, no grid, no weight, no stacking and no crafting. That is a design constraint
- * from `docs/GAMEPLAY.md` rather than an unfinished version of a bigger system: the loop is
- * "punch trash, eat what falls out", and anything more would need a reason to exist.
+ * No weight, no stacking and no crafting — those remain design constraints from
+ * `docs/GAMEPLAY.md` rather than unfinished work. What changed is only the count: five was
+ * enough when the whole catalogue was food and drink, and is not enough now that buildings
+ * are carried the same way.
+ *
+ * **The first {@link QUICK_SLOTS} are special, and everything else is storage.** `1`–`5`
+ * select a quick slot, the HUD strip draws exactly those five, and `take` can only ever
+ * empty one of them. The other fifteen are reached by opening the screen on `E` and swapping
+ * something into the quick bar. This is the one rule that keeps the HUD honest: what is drawn
+ * along the bottom of the screen is precisely what the player can use, so there is no state
+ * where `F` consumes something invisible.
  *
  * Pure data — no Three.js, no DOM — so the rules can be asserted in Node.
  */
 
 /**
- * What a broken trash bag drops.
+ * What a broken trash bag drops, plus what a builder places.
  *
- * Eating and drinking are one verb for now (`E`), because the only thing that distinguishes
- * them is what happens afterwards: food restores health, drink restores less of it and makes
- * you drunk.
+ * Eating and drinking are one verb (`F`), because the only thing that distinguishes them is
+ * what happens afterwards: food restores health, drink restores less of it and makes you
+ * drunk. A `building` is not consumed at all — it is placed, and the runtime is what knows
+ * the difference.
  */
-export type ItemKind = 'food' | 'drink';
+export type ItemKind = 'food' | 'drink' | 'building';
 
-export const INVENTORY_SLOTS = 5;
+/** Every slot the player owns, quick bar included. */
+export const INVENTORY_SLOTS = 20;
+
+/**
+ * The slots the number keys reach, and the only ones {@link Inventory.take} will empty.
+ *
+ * Five rather than nine because five is what the HUD strip already draws and what the digit
+ * row has been teaching since the first build. Growing the bar and the storage in the same
+ * change would have moved a binding the player already owns for no gain.
+ */
+export const QUICK_SLOTS = 5;
 
 export interface Inventory {
-  /** One entry per slot, `null` where empty. Index is the `1`–`5` key minus one. */
+  /**
+   * One entry per slot, `null` where empty. Indices below {@link QUICK_SLOTS} are the
+   * `1`–`5` keys minus one; the rest are storage, visible only on the inventory screen.
+   */
   readonly slots: readonly (ItemKind | null)[];
+  /** Always a quick slot: `0 <= selected < QUICK_SLOTS`. */
   readonly selected: number;
+  /** How many of {@link Inventory.slots} the number keys and the HUD strip reach. */
+  readonly quickSlots: number;
   readonly count: number;
   readonly full: boolean;
+  /** What is in the selected quick slot right now, without removing it. */
+  readonly held: ItemKind | null;
   /** Fills the lowest empty slot. False when there is nowhere to put it. */
   add(kind: ItemKind): boolean;
   /** Out-of-range indices are ignored rather than throwing: this is driven by a keyboard. */
   select(index: number): void;
-  /** Empties the selected slot and returns what was in it, or `null` if it was empty. */
+  /** Empties the selected quick slot and returns what was in it, or `null` if it was empty. */
   take(): ItemKind | null;
+  /**
+   * Exchanges the contents of two slots, in either direction, empties included.
+   *
+   * This is the whole interaction on the inventory screen: clicking a storage slot swaps it
+   * with the selected quick slot. Out-of-range indices are ignored for the same reason
+   * {@link Inventory.select} ignores them — the caller is a UI, not a proof.
+   */
+  swap(a: number, b: number): void;
 }
 
-export function createInventory(size: number = INVENTORY_SLOTS): Inventory {
+export function createInventory(
+  size: number = INVENTORY_SLOTS,
+  quickSlots: number = QUICK_SLOTS,
+): Inventory {
   const slots: (ItemKind | null)[] = Array.from({ length: size }, () => null);
+  // A bag smaller than the quick bar is a caller's mistake, not a state to defend against
+  // downstream: clamping here keeps `selected` inside `slots` for every possible argument.
+  const quick = Math.max(1, Math.min(quickSlots, size));
   let selected = 0;
+
+  const inRange = (index: number): boolean =>
+    Number.isInteger(index) && index >= 0 && index < slots.length;
 
   return {
     slots,
+    quickSlots: quick,
 
     get selected(): number {
       return selected;
@@ -52,6 +97,10 @@ export function createInventory(size: number = INVENTORY_SLOTS): Inventory {
       return slots.every((slot) => slot !== null);
     },
 
+    get held(): ItemKind | null {
+      return slots[selected] ?? null;
+    },
+
     add(kind: ItemKind): boolean {
       const index = slots.indexOf(null);
       if (index === -1) {
@@ -62,7 +111,9 @@ export function createInventory(size: number = INVENTORY_SLOTS): Inventory {
     },
 
     select(index: number): void {
-      if (Number.isInteger(index) && index >= 0 && index < slots.length) {
+      // Bounded by the quick bar rather than by `slots.length`: selecting storage directly
+      // would let `take` empty a slot the HUD never drew.
+      if (Number.isInteger(index) && index >= 0 && index < quick) {
         selected = index;
       }
     },
@@ -71,6 +122,15 @@ export function createInventory(size: number = INVENTORY_SLOTS): Inventory {
       const kind = slots[selected] ?? null;
       slots[selected] = null;
       return kind;
+    },
+
+    swap(a: number, b: number): void {
+      if (!inRange(a) || !inRange(b) || a === b) {
+        return;
+      }
+      const first = slots[a] ?? null;
+      slots[a] = slots[b] ?? null;
+      slots[b] = first;
     },
   };
 }

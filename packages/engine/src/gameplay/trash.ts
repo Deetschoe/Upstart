@@ -183,6 +183,9 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
   const materialFor: Readonly<Record<ItemKind, Material>> = Object.freeze({
     food: new MeshLambertMaterial({ color: 0x7bc96f, emissive: 0x1d3a1a }),
     drink: new MeshLambertMaterial({ color: 0xd9a441, emissive: 0x3a2a0d }),
+    // Never dropped by a bag — bags hold food and drink. It is here because `spawnPickup`
+    // takes any `ItemKind`, and `/spawn building` is how a survival player gets one to place.
+    building: new MeshLambertMaterial({ color: 0x8fa9c4, emissive: 0x1b2430 }),
   });
 
   const bags: Bag[] = [];

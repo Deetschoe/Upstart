@@ -11,6 +11,15 @@ export interface InputEdges {
   readonly jump: boolean;
   readonly punch: boolean;
   readonly consume: boolean;
+  /**
+   * `E`: open or close the inventory screen.
+   *
+   * Unlike every other edge here it survives a captured keyboard being irrelevant — the screen
+   * is not a gameplay verb, it is a piece of UI, and the runtime opens it in every mode
+   * including while driving. What it must *not* do is fire while chat has the keys, which is
+   * the ordinary capture path below.
+   */
+  readonly inventory: boolean;
   readonly chat: boolean;
   /**
    * `/`: open the chat line with the slash already typed.
@@ -41,6 +50,24 @@ export interface InputEdges {
   readonly forward: boolean;
   /** `M`: show or hide the map. */
   readonly map: boolean;
+  /**
+   * `B`: put the selected building on the ground ahead of the player.
+   *
+   * Named `build` rather than `place` to match the verb the player already has for it, and
+   * deliberately *not* the same thing as `/build`, which detaches the camera for the editor.
+   * That one has no keybind at all — see `gameplay/builder.ts` — so nothing is being taken.
+   */
+  readonly build: boolean;
+  /** `[` and `]`: step back and forward through the building catalogue. */
+  readonly buildPrevious: boolean;
+  readonly buildNext: boolean;
+  /** `R`: turn the nearest placed building a notch. */
+  readonly buildRotate: boolean;
+  /** `-` and `=`: shrink and grow the nearest placed building. */
+  readonly buildSmaller: boolean;
+  readonly buildBigger: boolean;
+  /** `X`: take the nearest placed building away again. */
+  readonly buildRemove: boolean;
 }
 
 export interface MoveIntent {
@@ -103,12 +130,20 @@ export const STILL_INTENT: MoveIntent = Object.freeze({
     jump: false,
     punch: false,
     consume: false,
+    inventory: false,
     chat: false,
     chatCommand: false,
     vehicle: false,
     vehicleAlias: false,
     forward: false,
     map: false,
+    build: false,
+    buildPrevious: false,
+    buildNext: false,
+    buildRotate: false,
+    buildSmaller: false,
+    buildBigger: false,
+    buildRemove: false,
   }),
   slot: null,
 });
@@ -123,7 +158,23 @@ const CODE_BACK = 'KeyS';
 const CODE_LEFT = 'KeyA';
 const CODE_RIGHT = 'KeyD';
 const CODE_PUNCH = 'KeyQ';
-const CODE_CONSUME = 'KeyE';
+/**
+ * Eat or drink. This was `E` until `E` became the inventory screen.
+ *
+ * `F` is the key every other game in this idiom uses for "interact with the thing in front of
+ * me", so it is where a hand already reaches — but it was the vehicle alias here, and that had
+ * to move to `V` to make room. Consuming is the far more frequent verb of the two: the loop is
+ * punch trash, eat what falls out, and boarding a car happens once a minute at most.
+ */
+const CODE_CONSUME = 'KeyF';
+/**
+ * Open or close the inventory screen.
+ *
+ * `E` gives up consuming to do this, which is the trade Minecraft made and for the same
+ * reason: once the inventory is a screen rather than a five-slot strip, opening it is the
+ * action a player performs most, and it wants the key their hand is already resting near.
+ */
+const CODE_INVENTORY = 'KeyE';
 const CODE_CHAT = 'KeyT';
 /**
  * The other way into chat. `Slash` is the physical key, so this is `/` on a US layout and
@@ -132,21 +183,41 @@ const CODE_CHAT = 'KeyT';
 const CODE_CHAT_COMMAND = 'Slash';
 const CODE_MAP = 'KeyM';
 /**
- * Enter/exit vehicle. `Space` is the binding; `F` stays as an alias for anyone with the
- * muscle memory.
+ * Enter/exit vehicle. `Space` is the binding; `V` is the alias.
  *
  * **Space also jumps, and the collision is deliberate.** The two actions are never both
  * wanted: standing at a car door, "get in" is the only thing Space can usefully mean, and
  * the jump you get instead is noise. So the keyboard raises *both* edges and the runtime
  * picks — it is the only layer that knows whether a car is in reach, and pushing the
  * decision down here would mean teaching the input module about world geometry.
+ *
+ * **The alias was `F` and moving it was not cosmetic.** Wherever flight is on — creative mode,
+ * or anywhere the `/sf` city is loaded — `Space` is "fly up", so the alias is the *only* key
+ * that boards a car. Handing `F` to consuming without rehoming this would have left a flying
+ * player with no way into a vehicle at all. `V` is mnemonic and was unbound in both packages.
  */
-const CODE_VEHICLE_ALIAS = 'KeyF';
+const CODE_VEHICLE_ALIAS = 'KeyV';
 const VEHICLE_CODES = ['Space', CODE_VEHICLE_ALIAS];
 const CODE_JUMP = 'Space';
 const SPRINT_CODES = ['ShiftLeft', 'ShiftRight'];
 const CODE_DESCEND = 'KeyC';
 const SLOT_CODES = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
+/**
+ * Building, which is seven keys because placing a box is only half of it.
+ *
+ * They sit in one cluster a left hand can reach without leaving `WASD`: `B` places, the
+ * bracket pair either side of `P` picks what gets placed, and `R`/`X` sit under the fingers
+ * that are already there. `-` and `=` are the resize pair every editor in the world uses, and
+ * they are read as `Minus`/`Equal` physical codes like everything else here, so a layout that
+ * puts them elsewhere still gets the keys next to backspace.
+ */
+const CODE_BUILD = 'KeyB';
+const CODE_BUILD_PREVIOUS = 'BracketLeft';
+const CODE_BUILD_NEXT = 'BracketRight';
+const CODE_BUILD_ROTATE = 'KeyR';
+const CODE_BUILD_SMALLER = 'Minus';
+const CODE_BUILD_BIGGER = 'Equal';
+const CODE_BUILD_REMOVE = 'KeyX';
 
 export interface Keyboard {
   /** Latched intent for this frame. Call once, then act on the result. */
@@ -257,10 +328,18 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
       const jump = pressedThisFrame.has(CODE_JUMP);
       const punch = pressedThisFrame.has(CODE_PUNCH);
       const consume = pressedThisFrame.has(CODE_CONSUME);
+      const inventoryToggle = pressedThisFrame.has(CODE_INVENTORY);
       const vehicle = VEHICLE_CODES.some((code) => pressedThisFrame.has(code));
       const vehicleAlias = pressedThisFrame.has(CODE_VEHICLE_ALIAS);
       const forwardTap = pressedThisFrame.has(CODE_FORWARD);
       const map = pressedThisFrame.has(CODE_MAP);
+      const build = pressedThisFrame.has(CODE_BUILD);
+      const buildPrevious = pressedThisFrame.has(CODE_BUILD_PREVIOUS);
+      const buildNext = pressedThisFrame.has(CODE_BUILD_NEXT);
+      const buildRotate = pressedThisFrame.has(CODE_BUILD_ROTATE);
+      const buildSmaller = pressedThisFrame.has(CODE_BUILD_SMALLER);
+      const buildBigger = pressedThisFrame.has(CODE_BUILD_BIGGER);
+      const buildRemove = pressedThisFrame.has(CODE_BUILD_REMOVE);
       const slot = readSlot();
       pressedThisFrame.clear();
 
@@ -296,12 +375,20 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
           jump,
           punch,
           consume,
+          inventory: inventoryToggle,
           chat,
           chatCommand,
           vehicle,
           vehicleAlias,
           forward: forwardTap,
           map,
+          build,
+          buildPrevious,
+          buildNext,
+          buildRotate,
+          buildSmaller,
+          buildBigger,
+          buildRemove,
         },
         slot,
       };
@@ -317,4 +404,12 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
   };
 }
 
-export { CODE_CHAT, CODE_CHAT_COMMAND, CODE_CONSUME, CODE_JUMP, CODE_PUNCH, VEHICLE_CODES };
+export {
+  CODE_CHAT,
+  CODE_CHAT_COMMAND,
+  CODE_CONSUME,
+  CODE_INVENTORY,
+  CODE_JUMP,
+  CODE_PUNCH,
+  VEHICLE_CODES,
+};

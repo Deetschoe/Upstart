@@ -173,6 +173,11 @@ const SNAP_TOGGLE_CODE = 'KeyX';
  * WASD, so `S` is already "back". `G` and `R` are likewise spoken for as the hold-to-drag
  * modifiers below, and `T`, `E`, `F` and `Q` all mean something to the character runtime.
  * `C` is free, and "cycle" is what the key actually does.
+ *
+ * `R` and `X` above are also the runtime's turn-and-remove pair for placed buildings, and the
+ * overlap is safe rather than lucky: builder mode feeds the character a still intent, so no
+ * gameplay edge fires while this overlay has the camera. They are the same two verbs either
+ * way, which is the reason not to move them apart.
  */
 const GIZMO_MODE_CODE = 'KeyC';
 

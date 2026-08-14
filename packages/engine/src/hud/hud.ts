@@ -11,7 +11,7 @@
  *
  * ## Why the prompt line exists
  *
- * A car you can drive is worthless if nothing tells you `F` opens it. The first version of
+ * A car you can drive is worthless if nothing tells you `V` opens it. The first version of
  * driving shipped with no prompt, and the result was a car that looked broken because there
  * was no way to discover the binding. Every contextual verb goes here.
  */
@@ -47,11 +47,13 @@ export interface Hud {
 const ITEM_LABEL: Readonly<Record<ItemKind, string>> = Object.freeze({
   food: 'Food',
   drink: 'Drink',
+  building: 'Build',
 });
 
 const ITEM_COLOUR: Readonly<Record<ItemKind, string>> = Object.freeze({
   food: '#7bc96f',
   drink: '#d9a441',
+  building: '#8fa9c4',
 });
 
 /** Below this the health bar turns red. Purely cosmetic; no mechanic reads it. */

@@ -6,8 +6,8 @@ and `ENGINE.md`. Where they disagree, they are both wrong and someone needs to r
 them.
 
 Most of this is a description now rather than a target. Locomotion, jumping, punching,
-health, driving, trash, food, inventory, consuming, the drunk state, the HUD, chat and the
-survival/creative game modes and builder mode all exist.
+health, driving, trash, food, inventory, consuming, building, the drunk state, the HUD, chat
+and the survival/creative game modes and builder mode all exist.
 
 ---
 
@@ -20,12 +20,18 @@ survival/creative game modes and builder mode all exist.
 | `C`       | **Descend**, held — while flying only. Alias for `Shift`         |
 | `Space`   | Jump — or **enter / exit** a car when one is in reach            |
 | `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo       |
-| `E`       | **Consume** the selected inventory item                          |
+| `F`       | **Consume** the selected inventory item                          |
+| `E`       | **Inventory.** Twenty slots and your own character — see below   |
 | `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it       |
 | `/`       | Chat, with the slash already typed. Straight to a command        |
 | `M`       | **Map.** Top-down, north-up, with you on it — see below          |
-| `F`       | Enter / exit the nearest vehicle. Alias for `Space`              |
-| `1`–`5`   | Select inventory slot                                            |
+| `V`       | Enter / exit the nearest vehicle. Alias for `Space`              |
+| `B`       | **Place a building** in front of you — see _Building_ below      |
+| `[` `]`   | Previous / next building in the catalogue                        |
+| `R`       | Turn the nearest placed building a twelfth of a turn             |
+| `-` `=`   | Shrink / grow the nearest placed building                        |
+| `X`       | Remove the nearest placed building                               |
+| `1`–`5`   | Select a quick slot — the five the strip draws                   |
 | `F3`      | Debug overlay. **Off on load.** Also a switch in the settings    |
 | `F4`      | Settings panel, top-right. Also the gear button — see below      |
 | `/help`   | **Every command, listed.** The only discovery surface there is   |
@@ -33,14 +39,15 @@ survival/creative game modes and builder mode all exist.
 
 In **creative** only, some bindings gain a second meaning — see _Game modes_ below:
 
-| Input             | Action in creative                                              |
-| ----------------- | --------------------------------------------------------------- |
-| `Space` `Space`   | **Double-tap to take off.** Double-tap again to come down       |
-| `Space` in flight | **Rise**, held                                                  |
-| `Shift` in flight | **Descend**, held                                               |
-| `W` `W` in flight | **5× boost.** Latches; holding `W` keeps it, releasing drops it |
-| `C` in flight     | **Descend**, held. The old binding, kept as an alias            |
-| `F`               | Enter / exit a car — the only boarding key in this mode         |
+| Input             | Action in creative                                                 |
+| ----------------- | ------------------------------------------------------------------ |
+| `Space` `Space`   | **Double-tap to take off.** Double-tap again to come down          |
+| `Space` in flight | **Rise**, held                                                     |
+| `Shift` in flight | **Descend**, held                                                  |
+| `W` `W` in flight | **5× boost.** Latches; holding `W` keeps it, releasing drops it    |
+| `C` in flight     | **Descend**, held. The old binding, kept as an alias               |
+| `V`               | Enter / exit a car — the only boarding key in this mode            |
+| `B`               | Places a building **without spending one.** Survival must hold one |
 
 **The 5× boost is a double-tap latch on `W`, and `Shift` descends.** San Francisco is 6.8 km
 on its long side; at the 6.5 m/s flight speed that is seventeen minutes of holding `W` to cross
@@ -236,17 +243,83 @@ exists. Built, in `gameplay/trash.ts`.
 
 ## Inventory
 
-- **Exactly 5 slots.** Not a grid, no weight, no crafting. `gameplay/inventory.ts`, pure
-  data with no Three.js in it.
-- `1`–`5` selects, `E` consumes.
-- Renders as a strip along the bottom of the HUD.
+- **Twenty slots, of which the first five are the quick bar.** Still no weight, no stacking
+  and no crafting — those are design constraints, not unfinished work. `gameplay/inventory.ts`,
+  pure data with no Three.js in it.
+- `1`–`5` selects a **quick slot**, `F` consumes what is in it, `E` opens the screen.
+- **`select` is bounded by the quick bar, not by the slot count, and that is the invariant
+  the HUD rests on.** The strip along the bottom draws exactly the five slots `F` can reach,
+  so there is no state in which the player consumes something they were never shown. Storage
+  is reached by opening the screen and pressing `Enter` to swap a slot into the selected quick
+  slot — an exchange in both directions, empties included.
+- It grew from five to twenty because the catalogue grew. Five was enough when everything
+  carried was food or drink; buildings are carried the same way and are chosen from, not
+  eaten. The quick bar stayed at five so no binding a player already owns moved.
 - A full inventory **refuses** a pickup rather than dropping the oldest item. Silently
   discarding something the player walked over is worse than not picking it up.
 
+## The inventory screen
+
+`E`, in **every** mode — on foot, driving, creative, survival, builder mode. It is a piece of
+UI rather than a gameplay verb, so nothing about the world decides whether it opens. The one
+thing it does not do is fire while chat has the keyboard, which is the ordinary capture path.
+
+- **Keyboard, not mouse.** The HUD root is `pointer-events: none` and the follow camera holds
+  pointer lock. Clicking a slot would mean releasing the lock on open and re-acquiring it on
+  close, and Chrome throttles a re-request that follows an exit too closely — which the player
+  experiences as a camera that will not turn for a second after they close their bag. Arrows
+  move, `Enter` swaps, `1`–`5` pick the destination quick slot, `E` or `Escape` closes.
+- **The character turns above the slots, live.** Not a portrait, not a render-to-texture: a
+  second render of _one object_ into a scissored rectangle of the same canvas, in a private
+  two-light scene, only while the screen is open — `render/preview-pass.ts`. The rig is
+  reparented in and back out inside the call rather than cloned, so it is the body the player
+  is actually wearing, in the pose it is actually in, including drunk and including seated.
+  The light casts no shadow, so the one-realtime-shadow-caster budget is untouched.
+- **The character keeps still while it is open.** The frame loop feeds `STILL_INTENT` for the
+  same reason builder mode does: `W` held when the screen opened must not leave the character
+  walking into traffic behind the panel.
+
+## Building
+
+**Creative places for free; survival spends a `building` item.** That is the whole difference
+between the two modes here, and it is deliberately the same difference Minecraft draws with
+the same word — a creative player arranging a street should never be counting boxes, and a
+survival player has to find one first, which is what makes the slot in their bag mean
+something. `/building` drops one in front of you.
+
+- **A catalogue of six stylised shapes** — shed, house, store, block, tower, spire — not
+  arbitrary models. `content/models/` ships empty, and the editor's drop-folder objects are
+  dev-only and walk-through, so this is its own system: `world/placed-buildings.ts`.
+- `B` places the selected kind in front of you, facing you, on the ground that is actually
+  there. `[` and `]` step through the catalogue. `R` turns the nearest one, `-` and `=` resize
+  it between 0.4× and 4×, `X` removes it — refunding the item in survival, and not in creative,
+  where a bag slowly filling with deleted buildings would be a bug.
+- **Adjustments aim at the nearest building within 40 m, not at a selection.** There is no
+  cursor in this game, and adding one would mean a raycast, a highlight and a mode. Walking up
+  to the thing you want to change is the interaction bags, cars and pickups already use.
+- **One `BatchedMesh` on the existing `buildings` material**, capped at 128. A street the
+  player has filled in costs **one draw call and no new material**, against budgets of 150 and 20. 128 individually-meshed boxes would have spent most of the frame's draw calls on them.
+- **They are solid, in both worlds.** Each placed building contributes a rotated-footprint AABB
+  to the same blocker caches the baked city feeds — including inside `/sf`, where the
+  heightfield is otherwise the only thing that stops you and has never heard of them. The
+  caches refresh on distance travelled, on resident tile count, and now on a revision counter,
+  because a building dropped at a stationary player's feet has to become solid on that frame
+  and distance cannot see it.
+- **They are not deltas.** Nothing here is persisted or shared yet; this is placement in a
+  running session. Writing them into the delta stream is an interface change to
+  `packages/shared` and would need the schema bump and the review that go with it.
+
 ## Consuming
 
-**Eating and drinking are the same action for now.** One `consume` verb. Food restores
-28 HP; a drink restores 10 and adds 0.34 to drunkenness.
+**Eating and drinking are the same action for now.** One `consume` verb, on `F`. Food restores
+28 HP; a drink restores 10 and adds 0.34 to drunkenness. A `building` in the selected slot is
+not consumed and not lost — `F` simply does nothing with it.
+
+**It moved off `E` when `E` became the inventory screen.** `F` is where every other game in
+this idiom puts "interact with the thing in front of me", so it is where a hand already
+reaches — but it was the vehicle alias here, and that had to move to `V` to make room.
+Consuming is far the more frequent of the two: the loop is punch trash, eat what falls out,
+and boarding a car happens once a minute at most.
 
 **Neither pack ships an eat or a drink clip**, so consuming is currently instant: the health
 bar moves, a sound plays, and the body does not. Mixamo's "Drinking" is the missing asset,
@@ -348,8 +421,8 @@ than a second helping of the same punishment.
 
 `hud/hud.ts`, a DOM overlay — deliberately **separate from the F3 debug overlay**, which is
 a developer tool with a different owner and lifetime. It draws the health bar, the drunk
-meter (hidden at zero), the five-slot strip, and a one-line context prompt that is almost
-always empty.
+meter (hidden at zero), the five-slot quick-bar strip — the quick bar only, never all twenty;
+see _Inventory_ — and a one-line context prompt that is almost always empty.
 
 **The prompt line used to be a control legend and is not one any more.** It cycled through
 how to punch a bag, how to eat, how to fly and how to board a car — each true, each taught in
@@ -358,15 +431,21 @@ a permanent hint: it stops being read and stays being in the way. `/help` is the
 surface now, because a player who wants the list can ask for it and a player who does not is
 not shown it sixty times a second.
 
-Two lines survive, and both are state rather than instruction — the answer to "why can I not
-do anything right now", which is the one question the HUD can answer better than the player
-can:
+Four lines survive. Three are state rather than instruction — the answer to "why can I not do
+anything right now", which is the one question the HUD can answer better than the player can:
 
 - **You died.** The frame loop is still running and nothing responds; without this it reads
   as a hang.
 - **`Enter` to send · `Escape` to close.** The keys are captured while chat is open, so there
   is no way out the player can guess: `T` opened it and `T` cannot close it, because it is a
   letter they are trying to type.
+- **Arrows move · `Enter` swaps into the bar · `E` closes.** The same case: the inventory
+  screen suppresses the character, and the keys it wants are not the keys the game uses.
+
+The fourth is the exception, and it earns it. **The building line** — `B places Shed · [ ]
+change · R turns · − = resize · X removes` — is seven bindings that nothing else could teach,
+and it is shown only to a player who is already in creative or already holding a building.
+It disappears when they stop, which is the property the old permanent legend lacked.
 
 ## The map
 
@@ -876,13 +955,18 @@ The clip is `Flying.fbx` from the Basic Male Locomotion Pack, and it is **held**
 cannot describe in metres per second, so there is nothing for the gait to blend toward.
 
 **`Space` was already double-booked** — jump, and enter/exit a car — and flight is a third
-meaning on one key. In creative, boarding falls back to `F`, which has been an alias since
+meaning on one key. In creative, boarding falls back to `V`, the alias that has existed since
 driving shipped: `Space` in that mode belongs to jump-and-flight, and you cannot usefully
-board a car in mid-air anyway. The keyboard raises a separate `edges.vehicleAlias` (the `F`
+board a car in mid-air anyway. The keyboard raises a separate `edges.vehicleAlias` (the alias
 key alone) for this, because `edges.vehicle` is the union of both keys and the runtime cannot
 tell them apart from it. **The same swap applies in San Francisco**, which grants flight in
-survival too: whether `Space` or `F` boards is decided by whether you can fly right now, not
+survival too: whether `Space` or `V` boards is decided by whether you can fly right now, not
 by which mode you are in.
+
+**The alias was `F` until consuming took it, and moving it was not cosmetic.** Wherever flight
+is on, the alias is the _only_ key that boards a car — so handing `F` to `consume` without
+rehoming this would have left a flying player with no way into a vehicle at all. `V` is
+mnemonic and was unbound in both `packages/engine` and `packages/editor`.
 
 Two smaller consequences, each of which was wrong once:
 

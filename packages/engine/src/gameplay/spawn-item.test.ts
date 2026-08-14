@@ -21,10 +21,10 @@ function harness(player = { x: 0, z: 0, facingRad: 0 }) {
 }
 
 describe('spawnItemCommands', () => {
-  it('registers exactly the three the player types', () => {
+  it('registers exactly the four the player types', () => {
     const { commands } = harness();
 
-    expect(commands.map((command) => command.name)).toEqual(['trash', 'food', 'drink']);
+    expect(commands.map((command) => command.name)).toEqual(['trash', 'food', 'drink', 'building']);
   });
 
   it('places the kind the command is named after', () => {
