@@ -86,6 +86,35 @@ describe('inventory', () => {
     expect(inventory.count).toBe(1);
   });
 
+  it('exchanges a slot with something outside the bag, in both directions', () => {
+    const inventory = createInventory();
+    inventory.add('drink');
+
+    // Onto the crafting grid: the slot empties and the caller receives the drink.
+    expect(inventory.exchange(0, null)).toBe('drink');
+    expect(inventory.slots[0]).toBeNull();
+    expect(inventory.count).toBe(0);
+
+    // And back, which is the same call with the arguments the other way round.
+    expect(inventory.exchange(0, 'drink')).toBeNull();
+    expect(inventory.held).toBe('drink');
+
+    // A genuine swap: what was in the slot comes out as what goes in goes in.
+    expect(inventory.exchange(0, 'food')).toBe('drink');
+    expect(inventory.slots[0]).toBe('food');
+    expect(inventory.count).toBe(1);
+  });
+
+  it('hands back a refused exchange rather than eating the item', () => {
+    const inventory = createInventory();
+    // The caller stores the return value into the cell the item came from, so returning the
+    // input is what makes an out-of-range index a no-op instead of a deletion.
+    expect(inventory.exchange(INVENTORY_SLOTS, 'food')).toBe('food');
+    expect(inventory.exchange(-1, 'food')).toBe('food');
+    expect(inventory.exchange(1.5, 'food')).toBe('food');
+    expect(inventory.count).toBe(0);
+  });
+
   it('reports what is held without removing it', () => {
     const inventory = createInventory();
     expect(inventory.held).toBeNull();

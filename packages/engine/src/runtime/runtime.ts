@@ -57,6 +57,7 @@ import {
   type GameMode,
   type GameModeState,
 } from '../gameplay/gamemode.js';
+import { CRAFT_SLOTS, matchRecipe, type Recipe } from '../gameplay/crafting.js';
 import { createInventory, type Inventory, type ItemKind } from '../gameplay/inventory.js';
 import { spawnItemCommands, type SpawnKind } from '../gameplay/spawn-item.js';
 import { createTrashField, type TrashField } from '../gameplay/trash.js';
@@ -82,7 +83,13 @@ import {
   type PlacedBuildingField,
 } from '../world/placed-buildings.js';
 import { driveInputFromAxes } from '../vehicle/drive-input.js';
-import { chargedTuning, updateThrottleCharge } from '../vehicle/throttle-charge.js';
+import {
+  BOOST_REARM_S,
+  FULL_BOOST,
+  boostedTuning,
+  updateBoost,
+  type BoostMeter,
+} from '../vehicle/boost-meter.js';
 import { DEFAULT_VEHICLE_TUNING, PARKED_INPUT, drunkTuning } from '../vehicle/vehicle-math.js';
 import { createVehicle, type Vehicle } from '../vehicle/vehicle.js';
 import { resolveSfWalk } from '../world/sf-heightfield.js';
@@ -963,25 +970,69 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const inventory: Inventory = createInventory();
   const hud: Hud = createHud(container);
-  const inventoryScreen: InventoryScreen = createInventoryScreen(
-    container,
-    (from, to) => {
+  /**
+   * The crafting grid, which is neither the bag nor the world.
+   *
+   * It lives here rather than inside `Inventory` because an item on the grid is out of the
+   * bag: it does not count against capacity, `F` cannot consume it, and the HUD never draws
+   * it. Emptied back into the bag on close, so there is no way to leave the game with four
+   * drinks stranded in a panel.
+   */
+  const craft: (ItemKind | null)[] = Array.from({ length: CRAFT_SLOTS }, () => null);
+  /** Recomputed only when the grid changes — `matchRecipe` allocates, and `update` is hot. */
+  let craftResult: Recipe | null = null;
+
+  /** Puts the grid back in the bag, as far as it fits. Called whenever the screen closes. */
+  const clearCraft = (): void => {
+    for (let index = 0; index < craft.length; index += 1) {
+      const kind = craft[index] ?? null;
+      // Items only fail to return if the bag filled while the screen was open, which it cannot
+      // do — nothing collects while it is open. Kept in the cell if it ever does, rather than
+      // deleted, so the worst case is an item the player has to make room for.
+      if (kind !== null && inventory.add(kind)) {
+        craft[index] = null;
+      }
+    }
+    craftResult = matchRecipe(craft);
+  };
+
+  const inventoryScreen: InventoryScreen = createInventoryScreen(container, {
+    onSwap: (from, to) => {
       inventory.swap(from, to);
     },
-    (index) => {
+    onSelect: (index) => {
       inventory.select(index);
     },
-  );
+    onCraftSwap: (craftIndex, slot) => {
+      const outgoing = craft[craftIndex] ?? null;
+      craft[craftIndex] = inventory.exchange(slot, outgoing);
+      craftResult = matchRecipe(craft);
+    },
+    onCraftTake: () => {
+      // A recipe consumes the whole grid by construction — `matchRecipe` only matches when the
+      // grid holds exactly its inputs — so taking the output empties every cell.
+      if (craftResult === null || !inventory.add(craftResult.output)) {
+        return;
+      }
+      craft.fill(null);
+      craftResult = null;
+    },
+  });
   /**
-   * The character portrait, drawn into the hole in the middle of that panel.
+   * The character portrait, drawn into the hole in the panel.
    *
-   * The clear colour is the panel's own, a shade darker: the portrait is a window cut through
-   * the overlay to the canvas beneath it, so it has to paint its own background or the street
-   * the player is standing in shows through the model.
+   * It has to paint its own background — the hole really is a hole, so without a clear the
+   * street the player is standing in shows through the model. Dark, against a panel that is
+   * now light grey: the window has to read as a recess, and a pale clear colour would make the
+   * portrait a pale rectangle with a pale character in it. This is also the number that used to
+   * be indistinguishable from the panel behind it, back when the panel was near-black — the
+   * portrait was invisible twice over.
    */
-  const previewPass: PreviewPass = createPreviewPass(renderer, 0x0f1218);
+  const previewPass: PreviewPass = createPreviewPass(renderer, 0x1b2029);
   /** The loaded rig, for the portrait. `null` until the GLB arrives — the screen still opens. */
   let characterRoot: Object3D | null = null;
+  /** Last frame's screen state, so a close can be detected however it was triggered. */
+  let screenWasOpen = false;
   /**
    * The five slots the HUD strip draws, rebuilt in place each frame.
    *
@@ -1371,16 +1422,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let mode: PlayerMode = 'onFoot';
   let health = MAX_HEALTH;
   let drunkenness = 0;
-  /** The drunkenness and the charge the car's current tuning was built for. See `retuneCar`. */
+  /** The drunkenness and the boost state the car's current tuning was built for. See `retuneCar`. */
   let carTunedAt = 0;
-  let carTunedCharge = 0;
+  let carTunedBoost = false;
   /**
-   * How long `Space` has been held, as a 0–1 ramp. See `vehicle/throttle-charge.ts`.
+   * Twenty seconds of boost, spent by holding `Space`. See `vehicle/boost-meter.ts`.
    *
-   * Runtime state rather than vehicle state: the car does not carry it between drivers, and a
-   * car standing at the kerb has no throttle to have been holding.
+   * Runtime state rather than vehicle state: it belongs to the driver, not to the car, and it
+   * refills while they are out of it.
    */
-  let throttleCharge = 0;
+  let boost: BoostMeter = FULL_BOOST;
   /**
    * Smoothed "how hard is the character running", for the drunk camera.
    *
@@ -1552,29 +1603,25 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   /**
    * Rebuilds the car's tuning from the two things that bend it: how drunk the driver is, and
-   * how long they have been on the accelerator.
+   * whether the boost is firing.
    *
-   * Both are continuous, and both are quantised to a percent before they are allowed to
-   * allocate. Drunkenness is on the continuous number rather than on the `drunk` flag because
-   * the gait can snap between two clip sets but a car whose steering lock jumped 45% the
-   * moment a threshold was crossed reads as the suspension breaking. The charge is quantised
-   * for the heap: it moves every frame the throttle is down, and rebuilding a frozen tuning
-   * sixty times a second for twenty-five seconds is a kilobyte a run against a ~0 MB/min
-   * budget. A percent of a 25 s ramp is a quarter of a second, which no driver can feel.
+   * Boost is a boolean, so it rebuilds twice a run. Drunkenness is continuous and is quantised
+   * to a percent before it is allowed to allocate — and it is read as the continuous number
+   * rather than as the `drunk` flag because the gait can snap between two clip sets, but a car
+   * whose steering lock jumped 45% the moment a threshold was crossed reads as the suspension
+   * breaking. A percent of the drunk range is far below what a driver can feel, and it keeps a
+   * frozen tuning off the heap sixty times a second against a ~0 MB/min budget.
    */
   function retuneCar(): void {
-    if (
-      Math.abs(drunkenness - carTunedAt) <= 0.01 &&
-      Math.abs(throttleCharge - carTunedCharge) <= 0.01
-    ) {
+    if (Math.abs(drunkenness - carTunedAt) <= 0.01 && boost.active === carTunedBoost) {
       return;
     }
     carTunedAt = drunkenness;
-    carTunedCharge = throttleCharge;
-    // Charge on the outside: drinking multiplies the car it is applied to, and the accelerator
+    carTunedBoost = boost.active;
+    // Boost on the outside: drinking multiplies the car it is applied to, and the boost
     // multiplies whatever car you are actually driving. Composed the other way the drunk gains
     // would silently scale the boost as well.
-    car.tuning = chargedTuning(drunkTuning(DEFAULT_VEHICLE_TUNING, drunkenness), throttleCharge);
+    car.tuning = boostedTuning(drunkTuning(DEFAULT_VEHICLE_TUNING, drunkenness), boost.active);
   }
 
   function enterCar(): void {
@@ -1807,6 +1854,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (typed.edges.inventory) {
       inventoryScreen.setOpen(!inventoryScreen.open);
     }
+    // The screen can also close on `Escape`, from inside its own listener, so the grid is
+    // emptied on the *edge* rather than in the toggle above — there is no other single place
+    // both routes pass through.
+    if (screenWasOpen && !inventoryScreen.open) {
+      clearCraft();
+    }
+    screenWasOpen = inventoryScreen.open;
 
     // Builder mode takes the keys away from the character and gives them to the camera. The
     // body stays exactly where it was standing — which is the point of a detached camera —
@@ -1873,16 +1927,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // `jumpHeld` is the raw key. There is nothing to jump over in a car, and the edge on
         // the same key is simply not read in this branch.
         const forwardAxis = intent.jumpHeld ? 1 : intent.z;
-        // The ramp is charged against the *held* key, not against the resolved throttle: at
-        // the top of the ramp the engine taper has thinned the throttle almost to nothing, and
-        // charging on the output would mean the boost stopped building exactly when the player
-        // was leaning on it hardest.
-        throttleCharge = updateThrottleCharge(
-          throttleCharge,
-          forwardAxis > 0,
-          forwardAxis < 0,
-          deltaS,
-        );
+        // Boost is the held key itself, not the resolved throttle. The engine taper thins the
+        // throttle almost to nothing near the top end, which is exactly where a player leaning
+        // on `Space` expects the boost to still be firing — reading the output would switch it
+        // off at the moment it is being asked for hardest. Braking does not cancel it either:
+        // what stops the boost is letting go of the key or running the meter out.
+        boost = updateBoost(boost, intent.jumpHeld, deltaS);
         retuneCar();
 
         // Shift is the handbrake here rather than sprint: it is the only key already
@@ -1961,10 +2011,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // viscous, so the speed you stepped out with decays exponentially and the car creeps
       // for ever instead of staying where you left it.
       car.update(PARKED_INPUT, deltaS);
-      // Nobody is holding the accelerator of a car they are standing next to. Bled on the same
-      // six-second curve a corner costs rather than dumped, so hopping out to punch a bin and
-      // getting straight back in is not treated more harshly than lifting off for a junction.
-      throttleCharge = updateThrottleCharge(throttleCharge, false, false, deltaS);
+      // The meter belongs to the driver, not to the car, so it goes on refilling while they
+      // are out of it. Walking somewhere is not a reason to be punished for having boosted to
+      // get there.
+      boost = updateBoost(boost, false, deltaS);
       retuneCar();
 
       if (boarding) {
@@ -2154,6 +2204,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         slots: inventory.slots,
         selected: inventory.selected,
         quickSlots: inventory.quickSlots,
+        craft,
+        craftResult: craftResult?.output ?? null,
       });
     }
 
@@ -2313,15 +2365,21 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       return 'Arrows move · Enter swaps into the bar · E closes';
     }
     if (mode === 'driving') {
-      // The boost is shown because a twenty-five-second ramp is otherwise invisible: the car
-      // gets faster with no gauge, no gear and no engine note that could carry it, and a
-      // player who cannot see it building has no reason to believe holding the key does
-      // anything. Rounded to a percent, which moves about four times a second — fast enough
-      // to read as filling, slow enough not to flicker.
-      const boost = Math.round(throttleCharge * 100);
-      return boost === 0
-        ? 'Space accelerates · Shift is the handbrake · F to get out'
-        : `Space accelerates — boost ${String(boost)}% · Shift is the handbrake · F to get out`;
+      // The meter is a number the player is spending and there is no gauge, no gear and no
+      // engine note that could carry it, so the prompt line is the gauge. In seconds rather
+      // than a percentage: seconds are what it is measured in and what the decision is made
+      // in — "enough to get to the top of the hill" is a thought a percentage cannot hold.
+      // Rounded up while it drains, so it only reads zero when it is actually spent.
+      if (boost.recharging) {
+        // Against the re-arm level rather than the full meter, because that is the number the
+        // player is waiting on: 100% here means the key works again, not that it is full.
+        const ready = Math.round((boost.remainingS / BOOST_REARM_S) * 100);
+        return `Boost recharging — ${String(ready)}% · Shift is the handbrake · F to get out`;
+      }
+      const left = Math.ceil(boost.remainingS);
+      return boost.active
+        ? `Boosting — ${String(left)} s left · Shift is the handbrake · F to get out`
+        : `Hold Space to boost — ${String(left)} s · Shift is the handbrake · F to get out`;
     }
     // `F` means two things and the player is never told which, because they never have to
     // choose: within reach of the car it boards, and this line is how they find that out.

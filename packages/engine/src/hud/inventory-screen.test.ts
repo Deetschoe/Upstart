@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { SCREEN_COLUMNS, moveCursor } from './inventory-screen.js';
+import { QUICK_SLOTS } from '../gameplay/inventory.js';
+import {
+  CRAFT_RESULT_CURSOR,
+  SCREEN_COLUMNS,
+  moveCraftCursor,
+  moveCursor,
+  slotForVisual,
+  visualForSlot,
+} from './inventory-screen.js';
 
 /** The shipping shape: twenty slots in rows of five. */
 const TOTAL = 20;
@@ -47,5 +55,75 @@ describe('inventory screen navigation', () => {
   it('survives a degenerate grid rather than dividing by zero', () => {
     expect(moveCursor(3, 'ArrowDown', 0, SCREEN_COLUMNS)).toBe(0);
     expect(moveCursor(3, 'ArrowDown', TOTAL, 0)).toBe(0);
+  });
+});
+
+describe('screen order', () => {
+  it('draws storage first and the quick bar last, under the gap', () => {
+    // Fifteen storage slots fill the first three rows, so the bottom row is slots 0-4 — the
+    // ones the number keys reach, in the same place the HUD strip draws them.
+    expect(slotForVisual(0, TOTAL, QUICK_SLOTS)).toBe(5);
+    expect(slotForVisual(14, TOTAL, QUICK_SLOTS)).toBe(19);
+    expect(slotForVisual(15, TOTAL, QUICK_SLOTS)).toBe(0);
+    expect(slotForVisual(19, TOTAL, QUICK_SLOTS)).toBe(4);
+  });
+
+  it('is a bijection, so no slot is drawn twice and none is unreachable', () => {
+    const drawn = new Set<number>();
+    for (let visual = 0; visual < TOTAL; visual += 1) {
+      const slot = slotForVisual(visual, TOTAL, QUICK_SLOTS);
+      expect(visualForSlot(slot, TOTAL, QUICK_SLOTS)).toBe(visual);
+      drawn.add(slot);
+    }
+    expect(drawn.size).toBe(TOTAL);
+  });
+
+  it('folds an out-of-range position to the first cell rather than off the end', () => {
+    expect(slotForVisual(-1, TOTAL, QUICK_SLOTS)).toBe(0);
+    expect(slotForVisual(TOTAL, TOTAL, QUICK_SLOTS)).toBe(0);
+    expect(visualForSlot(-1, TOTAL, QUICK_SLOTS)).toBe(0);
+    expect(visualForSlot(TOTAL, TOTAL, QUICK_SLOTS)).toBe(0);
+  });
+
+  it('degenerates safely when the bag is all quick bar', () => {
+    // `createInventory` clamps the quick bar to the bag size, so a five-slot bag really can be
+    // five quick slots and nothing else. There is then no storage row and the order is direct.
+    expect(slotForVisual(2, 5, 5)).toBe(2);
+    expect(visualForSlot(2, 5, 5)).toBe(2);
+  });
+});
+
+describe('crafting navigation', () => {
+  it('moves around the 2×2 the way it is drawn', () => {
+    expect(moveCraftCursor(0, 'ArrowRight')).toBe(1);
+    expect(moveCraftCursor(0, 'ArrowDown')).toBe(2);
+    expect(moveCraftCursor(3, 'ArrowUp')).toBe(1);
+    expect(moveCraftCursor(2, 'ArrowRight')).toBe(3);
+    expect(moveCraftCursor(2, 'ArrowLeft')).toBe(3);
+  });
+
+  it('reaches the output from the right-hand column, which is where the arrow points', () => {
+    expect(moveCraftCursor(1, 'ArrowRight')).toBe(CRAFT_RESULT_CURSOR);
+    expect(moveCraftCursor(3, 'ArrowRight')).toBe(CRAFT_RESULT_CURSOR);
+    // And back into the grid, rather than stranding the cursor on a cell it cannot leave.
+    expect(moveCraftCursor(CRAFT_RESULT_CURSOR, 'ArrowLeft')).toBe(1);
+    expect(moveCraftCursor(CRAFT_RESULT_CURSOR, 'ArrowDown')).toBe(3);
+  });
+
+  it('never leaves the five cells, whatever it is handed', () => {
+    for (const code of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
+      for (let cursor = 0; cursor <= CRAFT_RESULT_CURSOR; cursor += 1) {
+        const next = moveCraftCursor(cursor, code);
+        expect(next).toBeGreaterThanOrEqual(0);
+        expect(next).toBeLessThanOrEqual(CRAFT_RESULT_CURSOR);
+      }
+    }
+    expect(moveCraftCursor(99, 'ArrowLeft')).toBe(1);
+    expect(moveCraftCursor(-3, 'ArrowRight')).toBe(1);
+  });
+
+  it('leaves the cursor alone for a key it does not handle', () => {
+    expect(moveCraftCursor(2, 'Enter')).toBe(2);
+    expect(moveCraftCursor(2, 'Tab')).toBe(2);
   });
 });

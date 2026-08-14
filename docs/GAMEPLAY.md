@@ -18,10 +18,10 @@ and the survival/creative game modes and builder mode all exist.
 | `W A S D` | Move. Camera-relative; the character turns to face travel               |
 | `Shift`   | Sprint — dizzier while drunk. **Descend** flying, **handbrake** driving |
 | `C`       | **Descend**, held — while flying only. Alias for `Shift`                |
-| `Space`   | Jump. **Accelerate** while driving — held, it builds for 25 s           |
+| `Space`   | Jump. Driving: accelerate, and **boost** while the meter lasts          |
 | `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo              |
 | `F`       | **Consume** the selected item — or **get in / out** of a car            |
-| `E`       | **Inventory.** Twenty slots and your own character — see below          |
+| `E`       | **Inventory.** Twenty slots, crafting, and your own character           |
 | `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it              |
 | `/`       | Chat, with the slash already typed. Straight to a command               |
 | `M`       | **Map.** Top-down, north-up, with you on it — see below                 |
@@ -248,9 +248,9 @@ exists. Built, in `gameplay/trash.ts`.
 
 ## Inventory
 
-- **Twenty slots, of which the first five are the quick bar.** Still no weight, no stacking
-  and no crafting — those are design constraints, not unfinished work. `gameplay/inventory.ts`,
-  pure data with no Three.js in it.
+- **Twenty slots, of which the first five are the quick bar.** Still no weight and no
+  stacking — those are design constraints, not unfinished work. `gameplay/inventory.ts`, pure
+  data with no Three.js in it.
 - `1`–`5` selects a **quick slot**, `F` consumes what is in it, `E` opens the screen.
 - **`select` is bounded by the quick bar, not by the slot count, and that is the invariant
   the HUD rests on.** The strip along the bottom draws exactly the five slots `F` can reach,
@@ -273,16 +273,68 @@ thing it does not do is fire while chat has the keyboard, which is the ordinary 
   pointer lock. Clicking a slot would mean releasing the lock on open and re-acquiring it on
   close, and Chrome throttles a re-request that follows an exit too closely — which the player
   experiences as a camera that will not turn for a second after they close their bag. Arrows
-  move, `Enter` swaps, `1`–`5` pick the destination quick slot, `E` or `Escape` closes.
+  move, `Enter` swaps, `Tab` crosses to the crafting grid, `1`–`5` pick the destination quick
+  slot, `E` or `Escape` closes.
+- **Storage on top, the quick bar underneath, past a gap.** Fifteen slots in three rows of
+  five, then the five the number keys reach — the same order the HUD strip draws them in
+  along the bottom of the screen. The slots themselves are numbered the other way round
+  (`0`–`4` _are_ the quick bar), and `slotForVisual` is where the two orders are reconciled.
+  The heading counts what is carried, so "how much can I hold" is answered in words as well
+  as in boxes.
+- **Grey panel, bevelled boxes, no full-screen dim.** The panel used to be a dark translucent
+  sheet with slots outlined at 6% white, and against a bright street it read as one black
+  rectangle with nothing in it. Two-tone insets — light top-left, dark bottom-right raised;
+  reversed sunken — survive being drawn at 40 px in a way a hairline ring does not. The dim
+  went because it cannot exist without covering the portrait: see below.
 - **The character turns above the slots, live.** Not a portrait, not a render-to-texture: a
   second render of _one object_ into a scissored rectangle of the same canvas, in a private
   two-light scene, only while the screen is open — `render/preview-pass.ts`. The rig is
   reparented in and back out inside the call rather than cloned, so it is the body the player
   is actually wearing, in the pose it is actually in, including drunk and including seated.
   The light casts no shadow, so the one-realtime-shadow-caster budget is untouched.
+- **Nothing in the panel paints across the portrait, and that is a rule rather than a
+  detail.** The character is drawn by the canvas _underneath_ the overlay, so the portrait cell
+  is only a hole if every ancestor between it and the canvas is transparent. It was not: the
+  cell was `background: transparent` inside a panel at `rgba(18,21,27,0.92)` inside a root at
+  `rgba(8,10,14,0.55)`, and those two veils let **3.6%** of the render through onto a
+  near-black base. The character was rendering perfectly and arriving as an almost-black
+  rectangle. The background now belongs to the _blocks_ — crafting, bag, hint — which sit
+  beside and below the window, never behind it. The full-screen dim is the price, and the
+  reason there is not one.
 - **The character keeps still while it is open.** The frame loop feeds `STILL_INTENT` for the
   same reason builder mode does: `W` held when the screen opened must not leave the character
   walking into traffic behind the panel.
+
+### Crafting
+
+A 2×2 grid beside the portrait, an arrow, and an output cell. `gameplay/crafting.ts` — pure
+data, so every rule below is a Node assertion rather than a thing you have to play to check.
+
+| Recipe        | Makes        |
+| ------------- | ------------ |
+| Four `drink`s | One building |
+
+- **It exists to close a loop, not because inventories have crafting.** In survival a
+  `building` has exactly two sources: the `/building` command and the refund for removing one
+  you placed. So a survival player who wants to build has to type a chat command, which is not
+  a game loop — it is a cheat code with better manners. Trash is everywhere and punching it
+  drops food and drink. Four empties into a building makes the loop close: punch bags, collect
+  cans, build something with them.
+- **Drink rather than food**, because food is what keeps you alive. A recipe that ate it would
+  make the health economy pay for the building economy.
+- **Shapeless, deliberately.** Position is a real mechanic when there are dozens of recipes and
+  the arrangement is the puzzle. There are three item kinds. A recipe is a multiset: what is in
+  the grid, in any order, in any cells — and it must be _exactly_ that, so three drinks make
+  nothing and three drinks plus a sandwich make nothing.
+- `Tab` crosses between the bag and the grid. `Enter` on a grid cell exchanges it with the
+  **selected quick slot**, the same verb storage uses. `Enter` on the output takes the result
+  and spends the grid — a decision, not an automatic thing, because a grid that emptied itself
+  the moment a recipe matched would craft what you were halfway through arranging.
+- **The grid is not the bag.** An item on it is out of the bag: it does not count against
+  capacity, `F` cannot consume it, and the HUD never draws it. `Inventory.exchange` is the one
+  call that crosses the boundary, and it hands back what it refuses so a bad index loses
+  nothing. Closing the screen empties the grid back into the bag, so there is no way to leave
+  four drinks stranded in a panel.
 
 ## Building
 
@@ -461,8 +513,9 @@ anything right now", which is the one question the HUD can answer better than th
 - **`Enter` to send · `Escape` to close.** The keys are captured while chat is open, so there
   is no way out the player can guess: `T` opened it and `T` cannot close it, because it is a
   letter they are trying to type.
-- **Arrows move · `Enter` swaps into the bar · `E` closes.** The same case: the inventory
-  screen suppresses the character, and the keys it wants are not the keys the game uses.
+- **Arrows move · `Enter` swaps into the bar · `Tab` to crafting · `E` closes.** The same
+  case: the inventory screen suppresses the character, and the keys it wants are not the keys
+  the game uses.
 
 The other three are instructions, and each earns it by being scoped to the moment it applies.
 **The building line** — `B places Shed · [ ] change · R turns · − = resize · X removes` — is
@@ -470,9 +523,9 @@ seven bindings that nothing else could teach, and it is shown only to a player w
 in creative or already holding a building. **`F to get in`** appears only inside boarding reach
 of a car, which is also exactly the state in which `F` stops meaning "eat" — so the line that
 teaches the binding is the same line that warns the key has changed hands. **The driving line**
-carries the boost percentage, because a twenty-five-second ramp with no gauge, no gear and no
-engine note is otherwise invisible, and a player who cannot see it building has no reason to
-believe holding the key does anything. All three disappear when they stop applying, which is
+carries the seconds left in the boost meter, because a spendable resource with no gauge, no
+gear and no engine note is otherwise invisible — and a meter the player cannot see is one they
+will empty on a straight they did not care about and then find missing on one they did. All three disappear when they stop applying, which is
 the property the old permanent legend lacked.
 
 ## The map
@@ -1010,17 +1063,32 @@ still get drunk, still get the gait, and simply do not die of it.
 
 One car spawns at `(6, 4)` so driving is reachable without a spawn system. **`F` gets in when
 you are within `VEHICLE_ENTER_REACH_M` of the body, and `F` gets out.** While driving,
-`Space` or `W` accelerate, `S` brakes, `A`/`D` steer, and `Shift` is the handbrake — Shift
-because `Space` took the throttle, and a car has no use for a sprint. It reads the raw key,
+`W` accelerates, `S` brakes, `A`/`D` steer, and `Shift` is the handbrake — Shift because
+`Space` took the throttle, and a car has no use for a sprint. **`Space` accelerates too, and
+spends the boost meter while it is held**: one gesture, "go as fast as this thing goes", with
+`W` as the version that costs nothing. It reads the raw key,
 never the latched sprint from accessibility: a handbrake is a momentary request, and a latched
 one is a car that keeps drifting after your hand comes off.
 
-### The accelerator builds
+### The boost meter
 
-**Holding `Space` makes the car faster over 25 seconds**, up to 1.8× engine force and 1.8× top
-speed at the top of the ramp. `vehicle/throttle-charge.ts` owns the whole rule and the runtime
-shows the percentage in the prompt line.
+**Twenty seconds of boost, spent by holding `Space`**, worth 1.8× engine force and 1.8× top
+speed while it lasts. `vehicle/boost-meter.ts` owns the whole rule and the prompt line is the
+gauge, in seconds.
 
+- **It is spent, not accumulated.** The first version charged while you drove — hold the
+  throttle for twenty-five seconds and the car simply became faster — and that is not a
+  decision: the fastest car was the one you got by doing nothing in particular, and it arrived
+  whether or not the straight in front of you deserved it. A meter is full when you get in,
+  empties only while you are using it, and using it on the wrong straight means not having it
+  on the right one.
+- **It refills at half the rate it drains** — forty seconds from empty to full — and it refills
+  on foot too, because a meter that only recovered while driving would punish getting out.
+- **An emptied meter will not re-engage until 4 s are back.** Without that floor it fires again
+  on the next frame with a hundredth of a second in it, and a held key gives a boost that
+  stutters on and off at the frame rate — the acceleration and the engine note both flickering.
+  While it is locked out the prompt says so, measured against the re-arm level rather than the
+  full meter: 100% there means the key works again, not that it is full.
 - **It moves the tuning, not the speed.** `longitudinalForceN` tapers the engine to nothing as
   the car nears `maxSpeedMps`, so adding force near the top does nearly nothing, and writing a
   speed directly would skip drag, the grip ceiling and the zero-crossing guard at once. Raising
@@ -1029,23 +1097,20 @@ shows the percentage in the prompt line.
 - **The gains are sized against drag, not against the number they multiply.** Quadratic drag
   sets the real top speed long before the nominal ceiling does: solving
   `engineForce·(1 − v/vmax) = 3.2v² + 90v` puts the stock car at ~27 m/s (61 mph) against a
-  nominal 45, and the fully-charged one at ~44 m/s (98 mph). Anything below about 1.5× vanished
-  into the drag term and felt like nothing at all for twenty-five seconds of holding a key.
-  Both gains move together — top end alone is a car that takes a minute to use it, engine alone
-  is a car that stops improving after four seconds.
-- **It charges off the held key, not the resolved throttle.** The engine taper thins the
-  throttle to near zero exactly where the charge should still be building, so reading the
-  throttle would stop the boost precisely when the player is leaning hardest on it.
-- **Lifting bleeds it over 6 s; braking dumps it outright.** Lifting for a corner is driving,
-  and a rule that dumped the charge for it would mean the fast car is only available on a
-  straight you entered slowly. Standing on the brakes is not a car that has been pinned at full
-  throttle for twenty seconds, and letting the charge survive a stop would make it a resource to
-  hoard between corners instead of a reward for commitment.
-- **Zero is snapped, and the tuning is quantised.** `updateThrottleCharge` returns exact `0`
-  below `1e-6`, and the runtime rebuilds the tuning only when the charge has moved a percent.
-  `chargedTuning` returns its input by identity at zero, so a float residue left after the bleed
-  would otherwise allocate a frozen tuning every frame for the rest of the session — the exact
-  shape of leak the ~0 MB/min budget exists to catch.
+  nominal 45, and the boosted one at ~44 m/s (98 mph). Anything below about 1.5× vanished into
+  the drag term and felt like nothing at all. Both gains move together — top end alone is a
+  boost that takes most of the meter to show up, engine alone is one that stops mattering four
+  seconds in.
+- **It boosts off the held key, not the resolved throttle.** The engine taper thins the throttle
+  to near zero at exactly the speeds a player leaning on `Space` expects the boost to still be
+  firing, so reading the output would switch it off when it is being asked for hardest. Braking
+  does not cancel it either: what ends a boost is letting go, or running out.
+- **Full is snapped, and `active` implies fuel.** A refill made of sixtieths lands a nanosecond
+  short of full and never clamps, so `updateBoost` snaps within `1e-6` and returns its input by
+  identity when nothing changed — otherwise a visibly full meter would allocate a frozen object
+  every frame for the rest of the session, which is the shape of leak the ~0 MB/min budget
+  exists to catch. The frame that drains the last sliver reports `active: false` rather than
+  claiming to boost on an empty meter.
 
 ### The handbrake drifts
 

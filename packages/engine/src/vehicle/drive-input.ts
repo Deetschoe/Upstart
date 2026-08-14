@@ -41,9 +41,9 @@ import { NEUTRAL_INPUT, resolveDriveInput, type VehicleInput } from './vehicle-m
  * your finger, so it has to be the code.
  */
 /**
- * `Space` accelerates, alongside `W`. It is the accelerator the player is told about — see
- * `throttle-charge.ts`, which turns holding it into something that builds — and `W` stays
- * bound because a hand already on the movement keys should not have to move.
+ * `Space` accelerates, alongside `W`. In the runtime it is also the boost key — see
+ * `boost-meter.ts`, which spends a twenty-second meter for as long as it is held — so the two
+ * are one gesture: `Space` is "go", `W` is "go without spending anything".
  */
 const CODES_FORWARD = ['KeyW', 'ArrowUp', 'Space'];
 const CODES_BACK = ['KeyS', 'ArrowDown'];

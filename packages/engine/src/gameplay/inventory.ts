@@ -1,10 +1,13 @@
 /**
  * The player's twenty carried items, of which five are reachable without opening anything.
  *
- * No weight, no stacking and no crafting — those remain design constraints from
- * `docs/GAMEPLAY.md` rather than unfinished work. What changed is only the count: five was
- * enough when the whole catalogue was food and drink, and is not enough now that buildings
- * are carried the same way.
+ * No weight and no stacking — those remain design constraints from `docs/GAMEPLAY.md` rather
+ * than unfinished work. What changed is only the count: five was enough when the whole
+ * catalogue was food and drink, and is not enough now that buildings are carried the same way.
+ *
+ * Crafting is a separate module (`gameplay/crafting.ts`) and stays that way. A recipe is a
+ * rule about *kinds*; a bag is a rule about *slots*. The only thing the bag lends it is
+ * {@link Inventory.exchange}, which moves one item across the boundary.
  *
  * **The first {@link QUICK_SLOTS} are special, and everything else is storage.** `1`–`5`
  * select a quick slot, the HUD strip draws exactly those five, and `take` can only ever
@@ -66,6 +69,17 @@ export interface Inventory {
    * {@link Inventory.select} ignores them — the caller is a UI, not a proof.
    */
   swap(a: number, b: number): void;
+  /**
+   * Puts `kind` in a slot and returns what was there — a swap with something that is not a
+   * slot at all.
+   *
+   * This exists for the crafting grid, which holds items while they are neither in the bag nor
+   * in the world. {@link Inventory.swap} cannot express that exchange because both of its
+   * arguments are indices into this bag. An out-of-range index changes nothing and hands
+   * `kind` straight back — the caller stores the return value, so a refused exchange puts the
+   * item back where it came from instead of deleting it.
+   */
+  exchange(index: number, kind: ItemKind | null): ItemKind | null;
 }
 
 export function createInventory(
@@ -131,6 +145,15 @@ export function createInventory(
       const first = slots[a] ?? null;
       slots[a] = slots[b] ?? null;
       slots[b] = first;
+    },
+
+    exchange(index: number, kind: ItemKind | null): ItemKind | null {
+      if (!inRange(index)) {
+        return kind;
+      }
+      const previous = slots[index] ?? null;
+      slots[index] = kind;
+      return previous;
     },
   };
 }
