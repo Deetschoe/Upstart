@@ -320,12 +320,22 @@ export type {
 export { FLY_INTENT_STILL, createFlyCamera } from './camera/fly-camera.js';
 export type { FlyCamera, FlyCameraOptions, FlyIntent } from './camera/fly-camera.js';
 
+export { builderCommand, createBuilderState, parseBuilderToggle } from './gameplay/builder.js';
+export type { BuilderListener, BuilderState } from './gameplay/builder.js';
+
 export {
-  builderCommand,
   clockMinutesToUtcMs,
-  createBuilderState,
-  parseBuilderToggle,
+  createTimeOfDayState,
+  formatClockMinutes,
   parseClockMinutes,
   timeCommand,
-} from './gameplay/builder.js';
-export type { BuilderListener, BuilderState, TimeCommandOptions } from './gameplay/builder.js';
+  utcMsToClockMinutes,
+} from './gameplay/time-of-day.js';
+export type {
+  TimeCommandOptions,
+  TimeOfDayListener,
+  TimeOfDayState,
+} from './gameplay/time-of-day.js';
+
+export { createSettingsPanel } from './ui/settings.js';
+export type { SettingsPanel, SettingsPanelOptions } from './ui/settings.js';

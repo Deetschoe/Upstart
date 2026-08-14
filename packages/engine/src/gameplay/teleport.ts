@@ -36,6 +36,15 @@ export interface TeleportOptions {
   readonly target: TeleportTarget;
   readonly spawnX: number;
   readonly spawnZ: number;
+  /**
+   * Destinations that are not positions, by the word a player types for them.
+   *
+   * `sf` is the one that exists. It is a whole separate world rather than a coordinate, so
+   * `/tp` cannot implement it and `/sf` owns it — but `/tp sf` is what people actually type,
+   * and a command that answers "not a position" to the obvious guess is a command that looks
+   * broken. Forwarding costs one map lookup and removes the entire failure.
+   */
+  readonly places?: ReadonlyMap<string, () => ChatReply>;
 }
 
 /** Metres, formatted the way the F3 overlay formats them, so the two can be compared. */
@@ -60,8 +69,12 @@ function parseMetres(word: string): number | null {
 }
 
 export function teleportCommand(options: TeleportOptions): ChatCommand {
-  const { target, spawnX, spawnZ } = options;
-  const usage = 'Usage: /tp <x> <z> — local metres, +x east +z south. Or /tp spawn.';
+  const { target, spawnX, spawnZ, places } = options;
+  const named = places ?? new Map<string, () => ChatReply>();
+  const usage =
+    named.size === 0
+      ? 'Usage: /tp <x> <z> — local metres, +x east +z south. Or /tp spawn.'
+      : `Usage: /tp <x> <z> — local metres, +x east +z south. Or /tp ${['spawn', ...named.keys()].join(', /tp ')}.`;
 
   const arrive = (x: number, z: number): ChatReply => {
     target.moveTo(x, z);
@@ -89,6 +102,11 @@ export function teleportCommand(options: TeleportOptions): ChatCommand {
 
       if (first.toLowerCase() === 'spawn') {
         return arrive(spawnX, spawnZ);
+      }
+
+      const place = named.get(first.toLowerCase());
+      if (place !== undefined) {
+        return place();
       }
 
       if (second === undefined) {

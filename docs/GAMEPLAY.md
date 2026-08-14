@@ -24,6 +24,7 @@ survival/creative game modes and builder mode all exist.
 | `F`       | Enter / exit the nearest vehicle. Alias for `Space`          |
 | `1`–`5`   | Select inventory slot                                        |
 | `F3`      | Debug overlay                                                |
+| `F4`      | Settings panel, top-right. Also the gear button — see below  |
 | `/build`  | Toggle builder mode. A chat command, never a key — see below |
 
 In **creative** only, some bindings gain a second meaning — see _Game modes_ below:
@@ -292,8 +293,8 @@ itself four times over.
 | `/gamemode <survival\|creative>` | Switches the ruleset. See _Game modes_                        |
 | `/build`                         | Toggles builder mode and the fly camera. See _Modes_          |
 | `/tp <x> <z>` or `/tp spawn`     | Moves the player, in local metres. See _Coordinates_          |
-| `/sf` and `/sf off`              | Flies over the whole city. See _The San Francisco preview_    |
-| `/time <hh:mm\|now>`             | Scrubs the sky. Builder only; refused elsewhere               |
+| `/sf`, `/tp sf`, `/sf off`       | Flies over the whole city. See _The San Francisco preview_    |
+| `/time <hh:mm\|now>`             | Scrubs the sky. See _Time of day_                             |
 | `/save`                          | Writes the session's edits to `content/deltas/`. Builder only |
 
 `/save` is the odd one out: the chat line belongs to the engine and the editor does not,
@@ -317,6 +318,38 @@ testable with no DOM, the same split as `character/combat.ts`.
 that finishes inside the frame it was called in. `/sf` does not, so `Chat.print` exists: the
 runtime prints the download's progress, its size and its failures into the same log, and the
 command itself stays a pure decision about whether entering is allowed.
+
+`/tp` takes named destinations as well as coordinates, and `sf` is the only one: `/tp sf` and
+`/sf` open the same world. It is not tidy to have two spellings, and it is much better than
+answering "not a position" to the guess everybody makes first.
+
+### Time of day
+
+**The sky follows San Francisco's real clock, and that is still the default.** Nothing that
+follows changes what a player sees on first load.
+
+An override — `/time 18:30`, or the settings panel — is an authoring need. You are lighting a
+building, not playing, and after sunset you otherwise cannot see the thing you are building.
+
+The override **used to be locked to builder mode and dropped on exit**, which `ENGINE.md`
+records as "real SF clock always; scrub only in builder mode". That lock is gone. The risk it
+guarded against was real but indirect: a frozen sky was _invisible_, so a player who typed
+`/time` once had no way to discover why the sun had stopped, and the only evidence was a
+sunset that never came. A settings panel that shows the override, with the control that
+clears it beside it, removes that failure rather than fencing it off — and the fence made the
+panel useless in exactly the case it was built for, which is testing the game at 2am.
+
+So: `gameplay/time-of-day.ts` owns the override, `ui/settings.ts` and `/time` are two faces of
+it, and `render/sun.ts` still owns the sun that draws. Leaving builder mode no longer touches
+the clock.
+
+### The settings panel
+
+`ui/settings.ts`, top-right, closed on load, opened with the gear or `F4`. It is a **third**
+overlay on purpose: `hud/hud.ts` is the game and is always on, `debug/overlay.ts` is F3
+diagnostics and is meant to be off, and this is the per-person knobs you want while testing.
+It persists nothing across a reload — a setting somebody else has to live with belongs in the
+world, not in a panel.
 
 ### The San Francisco preview
 
@@ -536,24 +569,23 @@ detaches the camera is a key someone hits by accident. Typing seven characters i
 deliberate act, and it costs nothing in a mode you enter once and stay in for an hour.
 
 Entering detaches a fly camera and leaves the character standing where they were; leaving
-puts the camera back and, if the clock was scrubbed, snaps it to San Francisco's real time.
+puts the camera back. The sky is not part of the mode — see _Time of day_.
 
-| Input                | Action in builder mode                                          |
-| -------------------- | --------------------------------------------------------------- |
-| Hold right button    | Look. Releasing gives the cursor back                           |
-| `W A S D`            | Fly. `Space` up, `Shift` down, scroll changes speed             |
-| Click                | Select. `Shift` toggles, `Alt` removes; clicking nothing clears |
-| Drag a handle        | Move, yaw or scale the primary selection                        |
-| `C`                  | Cycle the handles: move → yaw → scale                           |
-| Double-click         | Run the selected object's script, if it has one                 |
-| Hold `G` + drag      | Move on the ground plane                                        |
-| Hold `R` + drag      | Yaw                                                             |
-| `X`                  | Toggle grid snap. Works mid-drag, and on both gizmos            |
-| `Delete`             | Delete the selection                                            |
-| `Ctrl`/`Cmd` + `D`   | Duplicate the selection                                         |
-| `Ctrl`/`Cmd` + `Z`   | Undo. `Shift` to redo                                           |
-| `/save`              | Write this session's edits to `content/deltas/`                 |
-| `/time <hh:mm\|now>` | Scrub the clock. Builder only; reverts on exit                  |
+| Input              | Action in builder mode                                          |
+| ------------------ | --------------------------------------------------------------- |
+| Hold right button  | Look. Releasing gives the cursor back                           |
+| `W A S D`          | Fly. `Space` up, `Shift` down, scroll changes speed             |
+| Click              | Select. `Shift` toggles, `Alt` removes; clicking nothing clears |
+| Drag a handle      | Move, yaw or scale the primary selection                        |
+| `C`                | Cycle the handles: move → yaw → scale                           |
+| Double-click       | Run the selected object's script, if it has one                 |
+| Hold `G` + drag    | Move on the ground plane                                        |
+| Hold `R` + drag    | Yaw                                                             |
+| `X`                | Toggle grid snap. Works mid-drag, and on both gizmos            |
+| `Delete`           | Delete the selection                                            |
+| `Ctrl`/`Cmd` + `D` | Duplicate the selection                                         |
+| `Ctrl`/`Cmd` + `Z` | Undo. `Shift` to redo                                           |
+| `/save`            | Write this session's edits to `content/deltas/`                 |
 
 #### Look is on the right button, and that is not a preference
 

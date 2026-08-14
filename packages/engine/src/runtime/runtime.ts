@@ -30,13 +30,9 @@ import { createFlight, type Flight } from '../character/flight.js';
 import { loadCharacter, loadClipSet } from '../character/loader.js';
 import { createDebugOverlay } from '../debug/overlay.js';
 import type { DebugOverlay, EditorMaterialBudget, SceneDebugStats } from '../debug/overlay.js';
-import {
-  builderCommand,
-  createBuilderState,
-  timeCommand,
-  type BuilderState,
-} from '../gameplay/builder.js';
+import { builderCommand, createBuilderState, type BuilderState } from '../gameplay/builder.js';
 import { sfTourCommand, type SfTourStatus } from '../gameplay/sf-tour.js';
+import { createTimeOfDayState, timeCommand, type TimeOfDayState } from '../gameplay/time-of-day.js';
 import { teleportCommand } from '../gameplay/teleport.js';
 import {
   createGameModeState,
@@ -53,7 +49,8 @@ import { SceneBudget } from '../render/scene-budget.js';
 import { createSky, type Sky } from '../render/sun.js';
 import { createTileLoader, type TileLoader } from '../stream/tile-loader.js';
 import { createHttpTileSource } from '../stream/tile-source.js';
-import { createChat, type Chat, type ChatCommand } from '../ui/chat.js';
+import { createChat, type Chat, type ChatCommand, type ChatReply } from '../ui/chat.js';
+import { createSettingsPanel, type SettingsPanel } from '../ui/settings.js';
 import { resolveCarCollision, type Blocker } from '../vehicle/collision.js';
 import { driveInputFromAxes } from '../vehicle/drive-input.js';
 import { PARKED_INPUT } from '../vehicle/vehicle-math.js';
@@ -660,6 +657,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const gamemode: GameModeState = createGameModeState();
   const builder: BuilderState = createBuilderState();
+  const timeOfDay: TimeOfDayState = createTimeOfDayState();
+  const settings: SettingsPanel = createSettingsPanel({ container, time: timeOfDay });
 
   // A `Set` rather than an array so an unsubscribe during iteration is safe, which is
   // exactly what the throw-detaches path below does.
@@ -856,21 +855,26 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       });
   }
 
+  const sfTour = sfTourCommand({
+    status: (): SfTourStatus => {
+      if (sfPreview !== null) {
+        return 'on';
+      }
+      return sfLoad === null ? 'off' : 'loading';
+    },
+    enter: enterSfPreview,
+    leave: leaveSfPreview,
+  });
+
   const builtInCommands: readonly ChatCommand[] = [
     gameModeCommand(gamemode),
-    sfTourCommand({
-      status: (): SfTourStatus => {
-        if (sfPreview !== null) {
-          return 'on';
-        }
-        return sfLoad === null ? 'off' : 'loading';
-      },
-      enter: enterSfPreview,
-      leave: leaveSfPreview,
-    }),
+    sfTour,
     teleportCommand({
       spawnX,
       spawnZ,
+      // `/tp sf` is the guess everyone makes before finding `/sf`, and it used to answer
+      // "not a position". Both spellings now open the same world.
+      places: new Map([['sf', (): ChatReply => sfTour.run([])]]),
       target: {
         position: () => ({ x: player.position.x, z: player.position.z }),
         moveTo: (x, z) => {
@@ -884,7 +888,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       },
     }),
     builderCommand(builder),
-    timeCommand({ state: builder }),
+    timeCommand({ state: timeOfDay }),
   ];
   const builtInNames = new Set(builtInCommands.map((command) => command.name));
   const chat: Chat = createChat({
@@ -1104,12 +1108,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const detached = builder.active || sfPreview !== null;
     const intent = detached ? STILL_INTENT : typed;
 
-    // The sky follows the real San Francisco clock unless builder mode has scrubbed it.
-    // `builder` owns the scrub because it owns the rule that only a builder may scrub;
-    // `sky` owns the override that actually draws. Synced on change so `applyTime` runs
-    // once a frame rather than twice.
-    if (builder.timeOverrideMs !== sky.timeOverrideMs) {
-      sky.setTimeOverride(builder.timeOverrideMs);
+    // The sky follows the real San Francisco clock unless `/time` or the settings panel has
+    // scrubbed it. `timeOfDay` owns what was asked for; `sky` owns the override that actually
+    // draws. Synced on change so `applyTime` runs once a frame rather than twice.
+    if (timeOfDay.overrideMs !== sky.timeOverrideMs) {
+      sky.setTimeOverride(timeOfDay.overrideMs);
     }
     sky.update();
 
@@ -1488,6 +1491,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // does both, and it is a no-op when the preview was never opened.
       leaveSfPreview();
       chat.dispose();
+      settings.dispose();
       hud.dispose();
       trash.dispose();
       car.dispose();

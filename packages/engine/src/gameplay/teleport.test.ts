@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
+import type { ChatReply } from '../ui/chat.js';
 import { teleportCommand, type TeleportTarget } from './teleport.js';
 
 const SPAWN_X = -125;
 const SPAWN_Z = 1625;
 
 /** Records where the command sent the player, and what it was told is built there. */
-function harness(builtAt: (x: number, z: number) => boolean = () => true) {
+function harness(
+  builtAt: (x: number, z: number) => boolean = () => true,
+  places?: ReadonlyMap<string, () => ChatReply>,
+) {
   const moves: { x: number; z: number }[] = [];
   let x = SPAWN_X;
   let z = SPAWN_Z;
@@ -19,7 +23,15 @@ function harness(builtAt: (x: number, z: number) => boolean = () => true) {
     },
     built: builtAt,
   };
-  return { moves, command: teleportCommand({ target, spawnX: SPAWN_X, spawnZ: SPAWN_Z }) };
+  return {
+    moves,
+    command: teleportCommand({
+      target,
+      spawnX: SPAWN_X,
+      spawnZ: SPAWN_Z,
+      ...(places === undefined ? {} : { places }),
+    }),
+  };
 }
 
 describe('teleportCommand', () => {
@@ -51,6 +63,53 @@ describe('teleportCommand', () => {
     command.run(['spawn']);
 
     expect(moves[1]).toEqual({ x: SPAWN_X, z: SPAWN_Z });
+  });
+
+  describe('named destinations', () => {
+    /** `/tp sf` is what people type for a world that only `/sf` can open. */
+    function withSf() {
+      const entered: string[] = [];
+      const places = new Map<string, () => ChatReply>([
+        [
+          'sf',
+          (): ChatReply => {
+            entered.push('sf');
+            return { tone: 'system', text: 'Loading San Francisco…' };
+          },
+        ],
+      ]);
+      return { entered, ...harness(() => true, places) };
+    }
+
+    it('forwards the word instead of reading it as a coordinate', () => {
+      const { command, entered, moves } = withSf();
+      const reply = command.run(['sf']);
+
+      expect(entered).toEqual(['sf']);
+      expect(moves).toEqual([]);
+      expect(reply.tone).toBe('system');
+    });
+
+    it('is case-insensitive, like every other word this command takes', () => {
+      const { command, entered } = withSf();
+      command.run(['SF']);
+
+      expect(entered).toEqual(['sf']);
+    });
+
+    it('lists itself in the usage, so it can be found without being told', () => {
+      const { command } = withSf();
+
+      expect(command.run([]).text).toContain('/tp sf');
+    });
+
+    it('still rejects a word with no destination behind it', () => {
+      const { command, entered } = withSf();
+      const reply = command.run(['oakland']);
+
+      expect(entered).toEqual([]);
+      expect(reply.tone).toBe('error');
+    });
   });
 
   it('says where you are when asked for nothing', () => {

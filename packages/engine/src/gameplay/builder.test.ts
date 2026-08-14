@@ -1,13 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  builderCommand,
-  clockMinutesToUtcMs,
-  createBuilderState,
-  parseBuilderToggle,
-  parseClockMinutes,
-  timeCommand,
-} from './builder.js';
+import { builderCommand, createBuilderState, parseBuilderToggle } from './builder.js';
 
 describe('createBuilderState', () => {
   it('starts off, because the game is a game before it is an editor', () => {
@@ -41,32 +34,6 @@ describe('createBuilderState', () => {
     state.set(true);
 
     expect(listener).not.toHaveBeenCalled();
-  });
-});
-
-describe('the time override', () => {
-  it('refuses to be set outside builder mode, so a player cannot freeze the sky', () => {
-    const state = createBuilderState();
-    expect(state.setTimeOverride(1_000)).toBe(false);
-    expect(state.timeOverrideMs).toBeNull();
-  });
-
-  it('drops on leaving builder mode', () => {
-    const state = createBuilderState();
-    state.set(true);
-    state.setTimeOverride(1_000);
-    expect(state.timeOverrideMs).toBe(1_000);
-
-    state.set(false);
-    expect(state.timeOverrideMs).toBeNull();
-  });
-
-  it('survives inside a session until it is cleared', () => {
-    const state = createBuilderState();
-    state.set(true);
-    state.setTimeOverride(1_000);
-    state.setTimeOverride(null);
-    expect(state.timeOverrideMs).toBeNull();
   });
 });
 
@@ -115,102 +82,5 @@ describe('builderCommand', () => {
 
     expect(reply.tone).toBe('error');
     expect(state.active).toBe(false);
-  });
-});
-
-describe('parseClockMinutes', () => {
-  it('reads 24-hour times', () => {
-    expect(parseClockMinutes('18:30')).toBe(18 * 60 + 30);
-    expect(parseClockMinutes('0:00')).toBe(0);
-    expect(parseClockMinutes('23:59')).toBe(23 * 60 + 59);
-  });
-
-  it('reads a bare hour', () => {
-    expect(parseClockMinutes('7')).toBe(7 * 60);
-  });
-
-  it('reads 12-hour times, including the midnight and noon special cases', () => {
-    expect(parseClockMinutes('6pm')).toBe(18 * 60);
-    expect(parseClockMinutes('6:45 PM')).toBe(18 * 60 + 45);
-    expect(parseClockMinutes('12am')).toBe(0);
-    expect(parseClockMinutes('12pm')).toBe(12 * 60);
-  });
-
-  it('rejects impossible clock readings rather than wrapping them', () => {
-    expect(parseClockMinutes('25:00')).toBeNull();
-    expect(parseClockMinutes('12:60')).toBeNull();
-    expect(parseClockMinutes('13pm')).toBeNull();
-    expect(parseClockMinutes('golden hour')).toBeNull();
-    expect(parseClockMinutes('')).toBeNull();
-  });
-});
-
-describe('clockMinutesToUtcMs', () => {
-  it('lands on the requested local wall-clock time today', () => {
-    const nowMs = new Date(2026, 7, 12, 3, 17).getTime();
-    const result = new Date(clockMinutesToUtcMs(18 * 60 + 30, nowMs));
-
-    expect(result.getHours()).toBe(18);
-    expect(result.getMinutes()).toBe(30);
-    expect(result.getDate()).toBe(12);
-  });
-
-  it('wraps rather than running into tomorrow', () => {
-    const nowMs = new Date(2026, 7, 12, 3, 17).getTime();
-    expect(clockMinutesToUtcMs(1440, nowMs)).toBe(clockMinutesToUtcMs(0, nowMs));
-  });
-});
-
-describe('timeCommand', () => {
-  const NOON = new Date(2026, 7, 12, 12, 0).getTime();
-
-  it('refuses outside builder mode and names the command that fixes it', () => {
-    const state = createBuilderState();
-    const reply = timeCommand({ state, now: () => NOON }).run(['18:30']);
-
-    expect(reply.tone).toBe('error');
-    expect(reply.text).toContain('/build');
-    expect(state.timeOverrideMs).toBeNull();
-  });
-
-  it('freezes the sky at a parsed time', () => {
-    const state = createBuilderState();
-    state.set(true);
-    const reply = timeCommand({ state, now: () => NOON }).run(['18:30']);
-
-    expect(reply.tone).toBe('system');
-    expect(state.timeOverrideMs).not.toBeNull();
-    expect(new Date(state.timeOverrideMs ?? 0).getHours()).toBe(18);
-  });
-
-  it('hands the sky back with "now"', () => {
-    const state = createBuilderState();
-    state.set(true);
-    const command = timeCommand({ state, now: () => NOON });
-    command.run(['18:30']);
-    command.run(['now']);
-
-    expect(state.timeOverrideMs).toBeNull();
-  });
-
-  it('reports the current state when called bare', () => {
-    const state = createBuilderState();
-    state.set(true);
-    const command = timeCommand({ state, now: () => NOON });
-
-    expect(command.run([]).text).toContain('real clock');
-    command.run(['18:30']);
-    expect(command.run([]).text).toContain('frozen');
-  });
-
-  it('rejects a non-time without clearing an override already in force', () => {
-    const state = createBuilderState();
-    state.set(true);
-    const command = timeCommand({ state, now: () => NOON });
-    command.run(['18:30']);
-    const before = state.timeOverrideMs;
-
-    expect(command.run(['later']).tone).toBe('error');
-    expect(state.timeOverrideMs).toBe(before);
   });
 });
