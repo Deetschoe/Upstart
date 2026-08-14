@@ -31,16 +31,15 @@ export interface InputEdges {
    * most of what anybody types, and reaching them should not cost two keys.
    */
   readonly chatCommand: boolean;
-  /** Enter or leave the nearest vehicle. */
-  readonly vehicle: boolean;
   /**
-   * The `F` binding on its own, without `Space`.
+   * Enter or leave the nearest vehicle.
    *
-   * Creative mode is why this exists. There, `Space` held is "fly up", so a press of it next
-   * to a car must not also seat the player — and the runtime cannot tell the two apart from
-   * `vehicle`, which is the union of both keys. It reads this instead while flight is on.
+   * The same physical key as {@link InputEdges.consume}, and the two edges rise together on
+   * every press. `F` is one verb — "use the thing in front of me" — and which thing that is
+   * depends on whether a car is within reach, which is world geometry and therefore not
+   * something this module can know. The runtime picks; boarding wins.
    */
-  readonly vehicleAlias: boolean;
+  readonly vehicle: boolean;
   /**
    * The `W` press, as opposed to the `z` axis, which is the hold.
    *
@@ -134,7 +133,6 @@ export const STILL_INTENT: MoveIntent = Object.freeze({
     chat: false,
     chatCommand: false,
     vehicle: false,
-    vehicleAlias: false,
     forward: false,
     map: false,
     build: false,
@@ -159,12 +157,14 @@ const CODE_LEFT = 'KeyA';
 const CODE_RIGHT = 'KeyD';
 const CODE_PUNCH = 'KeyQ';
 /**
- * Eat or drink. This was `E` until `E` became the inventory screen.
+ * Eat, drink, **and** get in and out of the car. This was `E` until `E` became the inventory
+ * screen, and it took boarding off `Space` on the way past.
  *
- * `F` is the key every other game in this idiom uses for "interact with the thing in front of
- * me", so it is where a hand already reaches — but it was the vehicle alias here, and that had
- * to move to `V` to make room. Consuming is the far more frequent verb of the two: the loop is
- * punch trash, eat what falls out, and boarding a car happens once a minute at most.
+ * `F` is the key every game in this idiom uses for "interact with the thing in front of me",
+ * and that is exactly one verb rather than two that happen to share a key. Standing at a car
+ * door there is nothing else `F` could usefully mean, and away from one there is no car to get
+ * into — so the runtime resolves it by reach and the player never has to know there was a
+ * decision. {@link InputEdges.vehicle} rises on the same press for that reason.
  */
 const CODE_CONSUME = 'KeyF';
 /**
@@ -183,21 +183,17 @@ const CODE_CHAT = 'KeyT';
 const CODE_CHAT_COMMAND = 'Slash';
 const CODE_MAP = 'KeyM';
 /**
- * Enter/exit vehicle. `Space` is the binding; `V` is the alias.
+ * Enter/exit vehicle — the same key as {@link CODE_CONSUME}, deliberately.
  *
- * **Space also jumps, and the collision is deliberate.** The two actions are never both
- * wanted: standing at a car door, "get in" is the only thing Space can usefully mean, and
- * the jump you get instead is noise. So the keyboard raises *both* edges and the runtime
- * picks — it is the only layer that knows whether a car is in reach, and pushing the
- * decision down here would mean teaching the input module about world geometry.
+ * **`Space` used to board and no longer does, and that removed two problems at once.** It was
+ * three meanings on one key: jump, board, and "fly up" wherever flight is on. The second is
+ * gone from here entirely, and `Space` is now the accelerator once you are in the seat, which
+ * is the one thing it could not be while it was also the way out of the car.
  *
- * **The alias was `F` and moving it was not cosmetic.** Wherever flight is on — creative mode,
- * or anywhere the `/sf` city is loaded — `Space` is "fly up", so the alias is the *only* key
- * that boards a car. Handing `F` to consuming without rehoming this would have left a flying
- * player with no way into a vehicle at all. `V` is mnemonic and was unbound in both packages.
+ * An array of one, kept as an array because the runtime reads it as "the boarding keys" and a
+ * second binding is a plausible thing to want back.
  */
-const CODE_VEHICLE_ALIAS = 'KeyV';
-const VEHICLE_CODES = ['Space', CODE_VEHICLE_ALIAS];
+const VEHICLE_CODES = [CODE_CONSUME];
 const CODE_JUMP = 'Space';
 const SPRINT_CODES = ['ShiftLeft', 'ShiftRight'];
 const CODE_DESCEND = 'KeyC';
@@ -330,7 +326,6 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
       const consume = pressedThisFrame.has(CODE_CONSUME);
       const inventoryToggle = pressedThisFrame.has(CODE_INVENTORY);
       const vehicle = VEHICLE_CODES.some((code) => pressedThisFrame.has(code));
-      const vehicleAlias = pressedThisFrame.has(CODE_VEHICLE_ALIAS);
       const forwardTap = pressedThisFrame.has(CODE_FORWARD);
       const map = pressedThisFrame.has(CODE_MAP);
       const build = pressedThisFrame.has(CODE_BUILD);
@@ -379,7 +374,6 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
           chat,
           chatCommand,
           vehicle,
-          vehicleAlias,
           forward: forwardTap,
           map,
           build,

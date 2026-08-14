@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { DIZZY_MAX_FOV_DEG, DIZZY_MAX_ROLL_RAD, NO_SWAY, dizzySway } from './dizzy.js';
+import {
+  DIZZY_MAX_FOV_DEG,
+  DIZZY_MAX_ROLL_RAD,
+  DIZZY_SPRINT_FOV_GAIN,
+  DIZZY_SPRINT_ROLL_GAIN,
+  NO_SWAY,
+  dizzySway,
+} from './dizzy.js';
 
 /** Samples ten minutes of sway, which is longer than the decay rate allows anyone to stay drunk. */
 function sweep(
@@ -25,6 +32,38 @@ describe('dizzySway', () => {
       expect(Math.abs(sway.rollRad)).toBeLessThanOrEqual(DIZZY_MAX_ROLL_RAD + 1e-9);
       expect(Math.abs(sway.fovDeg)).toBeLessThanOrEqual(DIZZY_MAX_FOV_DEG + 1e-9);
     }
+  });
+
+  it('leaves a sober sprint perfectly level', () => {
+    // Exertion amplifies drunkenness; it does not cause it. A player who has never had a drink
+    // must be able to run across the whole city without the horizon moving once.
+    expect(dizzySway(12.3, 0, 1)).toEqual(NO_SWAY);
+  });
+
+  it('makes running while drunk exactly as much worse as it says it does', () => {
+    const walking = dizzySway(7.5, 1, 0);
+    const running = dizzySway(7.5, 1, 1);
+
+    expect(running.rollRad).toBeCloseTo(walking.rollRad * DIZZY_SPRINT_ROLL_GAIN, 9);
+    expect(running.fovDeg).toBeCloseTo(walking.fovDeg * DIZZY_SPRINT_FOV_GAIN, 9);
+  });
+
+  it('scales smoothly between the two, so easing into a run eases into the sway', () => {
+    // The runtime passes a damped value rather than a boolean precisely so this ramp is used.
+    // If it were a step at any point inside the range, the horizon would snap mid-ease.
+    // Magnitude, not the signed value: the sway is mid-swing at this instant and the sign it
+    // happens to carry says nothing about how big it is.
+    const at = (effort: number): number => Math.abs(dizzySway(7.5, 1, effort).rollRad);
+    const half = at(0.5);
+
+    expect(half).toBeGreaterThan(at(0));
+    expect(half).toBeLessThan(at(1));
+    expect(half).toBeCloseTo((at(0) + at(1)) / 2, 9);
+  });
+
+  it('clamps an exertion outside the range rather than trusting it', () => {
+    expect(dizzySway(7.5, 1, 4).rollRad).toBeCloseTo(dizzySway(7.5, 1, 1).rollRad, 9);
+    expect(dizzySway(7.5, 1, -2).rollRad).toBeCloseTo(dizzySway(7.5, 1, 0).rollRad, 9);
   });
 
   it('never moves where the camera is aiming', () => {

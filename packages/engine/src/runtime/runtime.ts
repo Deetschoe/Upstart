@@ -42,6 +42,7 @@ import { createCharacterController, type CharacterController } from '../characte
 import { createFlightBoost, type FlightBoost } from '../character/flight-boost.js';
 import { createFlight, type Flight } from '../character/flight.js';
 import { loadCharacter, loadClipSet } from '../character/loader.js';
+import { damp } from '../core/math.js';
 import { createDebugOverlay } from '../debug/overlay.js';
 import type { DebugOverlay, EditorMaterialBudget, SceneDebugStats } from '../debug/overlay.js';
 import { builderCommand, createBuilderState, type BuilderState } from '../gameplay/builder.js';
@@ -81,6 +82,7 @@ import {
   type PlacedBuildingField,
 } from '../world/placed-buildings.js';
 import { driveInputFromAxes } from '../vehicle/drive-input.js';
+import { chargedTuning, updateThrottleCharge } from '../vehicle/throttle-charge.js';
 import { DEFAULT_VEHICLE_TUNING, PARKED_INPUT, drunkTuning } from '../vehicle/vehicle-math.js';
 import { createVehicle, type Vehicle } from '../vehicle/vehicle.js';
 import { resolveSfWalk } from '../world/sf-heightfield.js';
@@ -459,14 +461,22 @@ const DRUNK_DAMAGE_PER_S = 0.48;
  * keep up, and it never reached the run clip at all, because the animator's crossover is
  * authored for the sober set. It read as a drunk on fast-forward.
  *
- * 0.18 puts an unsprinting drunk at 0.76 m/s — the walk cycle at 1.20, a stagger — and a
- * sprinting one at 1.15, just over the drunk crossover, so `drunkRunForward` finally plays,
- * at 0.88. Both clips now run near the pace they were animated at.
+ * 0.23 puts an unsprinting drunk at 0.97 m/s — the walk cycle at 1.53, a hurried stagger —
+ * and a sprinting one at 1.47, comfortably past the drunk crossover, so `drunkRunForward`
+ * plays at 1.12. Both clips run near the pace they were animated at.
  *
- * It is slow, and that is the point: this is the cost of drinking, and the car is the way
- * around it.
+ * **The band this can live in is narrow, and it is set by the animator rather than by taste.**
+ * `START_DRUNK_RUNNING_MPS` is 1.05, and the unsprinting speed is `RUN_SPEED_MPS × scale`, so
+ * anything at or above 0.25 makes a drunk *walk* cross into the run clip and the stagger is
+ * gone entirely. From below, `SPRINT_SPEED_MPS × scale` has to clear that same 1.05 or the
+ * sprint never reaches the run clip, which puts the floor at 0.164. 0.23 sits high in the
+ * usable band: it is the 28% the drunk walk was asked to gain, and there is no more room
+ * above it that does not cost the animation.
+ *
+ * It is still slow, and that is still the point: this is the cost of drinking, and the car is
+ * the way around it.
  */
-const DRUNK_SPEED_SCALE = 0.18;
+const DRUNK_SPEED_SCALE = 0.23;
 
 /**
  * Reach for the boarding key, measured from the car's **body**, not its centre.
@@ -1361,8 +1371,24 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let mode: PlayerMode = 'onFoot';
   let health = MAX_HEALTH;
   let drunkenness = 0;
-  /** The drunkenness the car's current tuning was built for. See `updateDrunk`. */
+  /** The drunkenness and the charge the car's current tuning was built for. See `retuneCar`. */
   let carTunedAt = 0;
+  let carTunedCharge = 0;
+  /**
+   * How long `Space` has been held, as a 0–1 ramp. See `vehicle/throttle-charge.ts`.
+   *
+   * Runtime state rather than vehicle state: the car does not carry it between drivers, and a
+   * car standing at the kerb has no throttle to have been holding.
+   */
+  let throttleCharge = 0;
+  /**
+   * Smoothed "how hard is the character running", for the drunk camera.
+   *
+   * Smoothed rather than read straight off `sprinting`, because the sway is an amplitude and
+   * `sprinting` is a boolean: switching it directly steps the roll by three quarters of its
+   * range in one frame, which is the horizon *snapping* rather than the character speeding up.
+   */
+  let exertion = 0;
   let elapsedS = 0;
   let lastPunchAtS = Number.NEGATIVE_INFINITY;
   let lastCarHitAtS = Number.NEGATIVE_INFINITY;
@@ -1507,15 +1533,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // permission, and the player takes it — see `character/flight.ts`.
     gamemode.applyTo(controller, drunk ? DRUNK_SPEED_SCALE : 1);
 
-    // The car handles differently drunk, and it is retuned on the continuous number rather
-    // than on the `drunk` flag above: the gait has to snap between two clip sets, but a car
-    // whose steering lock jumped 45% the moment a threshold was crossed would read as the
-    // suspension breaking. Recomputed only when the level has actually moved a percent, so a
-    // sober frame — and most drunk ones — allocate nothing.
-    if (Math.abs(drunkenness - carTunedAt) > 0.01) {
-      carTunedAt = drunkenness;
-      car.tuning = drunkTuning(DEFAULT_VEHICLE_TUNING, drunkenness);
-    }
+    retuneCar();
+
+    // Running is worse than walking, and this is the number that says so. It follows the
+    // controller's own `sprinting` — the *granted* sprint, not the key, so a player holding
+    // Shift with no stamina left gets no extra sway for it — and eases across a quarter of a
+    // second, which is about how long the character takes to reach the run clip anyway.
+    exertion = damp(exertion, controller.sprinting && mode === 'onFoot' ? 1 : 0, 0.25, deltaS);
 
     // Gated on the `drunk` flag, not on the raw level, so the camera is level again at the
     // exact moment the drunk walk stops. The continuous number takes another forty seconds to
@@ -1523,7 +1547,34 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // watching a horizon that still is not reads that as the camera being broken rather than
     // as a hangover. Sober returns `NO_SWAY` by identity, so it costs nothing per frame.
     const sway = drunk && !accessibility.reduceMotion;
-    follow.setSway(sway ? dizzySway(elapsedS, drunkenness) : NO_SWAY);
+    follow.setSway(sway ? dizzySway(elapsedS, drunkenness, exertion) : NO_SWAY);
+  }
+
+  /**
+   * Rebuilds the car's tuning from the two things that bend it: how drunk the driver is, and
+   * how long they have been on the accelerator.
+   *
+   * Both are continuous, and both are quantised to a percent before they are allowed to
+   * allocate. Drunkenness is on the continuous number rather than on the `drunk` flag because
+   * the gait can snap between two clip sets but a car whose steering lock jumped 45% the
+   * moment a threshold was crossed reads as the suspension breaking. The charge is quantised
+   * for the heap: it moves every frame the throttle is down, and rebuilding a frozen tuning
+   * sixty times a second for twenty-five seconds is a kilobyte a run against a ~0 MB/min
+   * budget. A percent of a 25 s ramp is a quarter of a second, which no driver can feel.
+   */
+  function retuneCar(): void {
+    if (
+      Math.abs(drunkenness - carTunedAt) <= 0.01 &&
+      Math.abs(throttleCharge - carTunedCharge) <= 0.01
+    ) {
+      return;
+    }
+    carTunedAt = drunkenness;
+    carTunedCharge = throttleCharge;
+    // Charge on the outside: drinking multiplies the car it is applied to, and the accelerator
+    // multiplies whatever car you are actually driving. Composed the other way the drunk gains
+    // would silently scale the boost as well.
+    car.tuning = chargedTuning(drunkTuning(DEFAULT_VEHICLE_TUNING, drunkenness), throttleCharge);
   }
 
   function enterCar(): void {
@@ -1804,10 +1855,36 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     carBlockers.refresh(car.state.x, car.state.z);
     car.groundY = drivableHeightAt(car.state.x, car.state.z);
 
+    // `F` eats, boards and leaves, and one press must do exactly one of them. Boarding is
+    // self-limiting — `enterCar` moves the mode out of `onFoot`, and the consume block below
+    // never runs — but *leaving* moves it the other way, so without this the press that got
+    // the player out of the car would also eat whatever they were holding as they landed.
+    let vehicleEdgeSpent = false;
+
     if (mode === 'driving') {
       if (intent.edges.vehicle) {
         exitCar();
+        vehicleEdgeSpent = true;
       } else {
+        // `Space` is the accelerator, and `W` still is too. Taking the maximum rather than
+        // summing them: they are the same request on two keys, and a player resting on both
+        // must not get more throttle than the axis has to give.
+        //
+        // `jumpHeld` is the raw key. There is nothing to jump over in a car, and the edge on
+        // the same key is simply not read in this branch.
+        const forwardAxis = intent.jumpHeld ? 1 : intent.z;
+        // The ramp is charged against the *held* key, not against the resolved throttle: at
+        // the top of the ramp the engine taper has thinned the throttle almost to nothing, and
+        // charging on the output would mean the boost stopped building exactly when the player
+        // was leaning on it hardest.
+        throttleCharge = updateThrottleCharge(
+          throttleCharge,
+          forwardAxis > 0,
+          forwardAxis < 0,
+          deltaS,
+        );
+        retuneCar();
+
         // Shift is the handbrake here rather than sprint: it is the only key already
         // bound to "hold", and a car has no use for a sprint.
         //
@@ -1816,7 +1893,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // released. Sticky keys exist for a sustained request; a handbrake is a momentary
         // one, and the two must not share a latch.
         car.update(
-          driveInputFromAxes(intent.z, intent.x, intent.sprintHeld, car.state.speedMps),
+          driveInputFromAxes(forwardAxis, intent.x, intent.sprintHeld, car.state.speedMps),
           deltaS,
         );
         // Pitch and level both rise with speed, from the same number the physics just wrote.
@@ -1842,27 +1919,24 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         player.rotation.set(0, car.state.headingRad, 0);
       }
     } else {
-      // Space raises both the jump and the vehicle edge, and this is where the two are
-      // told apart. Boarding wins, and the jump has to be withdrawn *before* the controller
-      // sees it — otherwise the same keypress launches the character and then seats him
-      // mid-air, and the jump clip plays inside the car.
+      // Boarding is `F` and nothing else, which is what makes this three lines instead of the
+      // fifteen it used to be. `Space` boarded until the accelerator wanted it, and it was
+      // never a good fit: it already meant jump, and in creative it also meant "fly up", so
+      // the runtime had to tell three meanings apart from one key and withdraw the losers
+      // before the controller saw them. `F` collides with nothing that can happen at a car
+      // door, so the only question left is whether one is in reach.
       //
-      // In creative there is a third meaning on the same key — `Space` held is "fly up" —
-      // and three is one too many, so boarding falls back to the `F` alias that already
-      // exists. Nothing is lost: you cannot jump when you can fly, and `F` was always here.
-      // San Francisco is 6.8 km of city with no bake under it, and you arrive over the
-      // middle of it. Walking out of that is an hour; falling out of it is instant. So the
-      // model grants flight for as long as it is up, whatever the mode says — which is what
-      // makes `/sf` in survival "fly to where you want to be, then walk around there".
+      // San Francisco is 6.8 km of city with no bake under it, and you arrive over the middle
+      // of it. Walking out of that is an hour; falling out of it is instant. So the model
+      // grants flight for as long as it is up, whatever the mode says — which is what makes
+      // `/sf` in survival "fly to where you want to be, then walk around there".
       const mayFly = gamemode.rules.mayFly || sfPreview !== null;
-      const board = mayFly ? intent.edges.vehicleAlias : intent.edges.vehicle;
-      const boarding = board && distanceToCarBody() < VEHICLE_ENTER_REACH_M;
+      const boarding = intent.edges.vehicle && distanceToCarBody() < VEHICLE_ENTER_REACH_M;
 
       // Double-tap to take off, again to come down. Stepped every frame rather than only on
       // the edge, because `/gamemode survival` in mid-air has to bring the player back down
-      // whether or not they are touching the key. The board edge is withdrawn for the same
-      // reason the jump edge is below: one keypress, one meaning.
-      const airborne = flight.step(elapsedS, intent.edges.jump && !boarding, mayFly);
+      // whether or not they are touching the key.
+      const airborne = flight.step(elapsedS, intent.edges.jump, mayFly);
       controller.flying = airborne.flying;
       // Double-tap `W` to go fast, hold `W` to stay fast. Stepped from the same clock and on
       // the same frame as the flight it belongs to, so a takeoff can never begin already
@@ -1881,16 +1955,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         animator?.hold(null);
       }
 
-      controller.update(
-        deltaS,
-        boarding ? { ...intent, edges: { ...intent.edges, jump: false } } : intent,
-        follow.yawRad,
-      );
+      controller.update(deltaS, intent, follow.yawRad);
       // A car with nobody in it is parked, not coasting — see `PARKED_INPUT`. Stepping it
       // with neutral looks the same for a second and then never stops: rolling resistance is
       // viscous, so the speed you stepped out with decays exponentially and the car creeps
       // for ever instead of staying where you left it.
       car.update(PARKED_INPUT, deltaS);
+      // Nobody is holding the accelerator of a car they are standing next to. Bled on the same
+      // six-second curve a corner costs rather than dumped, so hopping out to punch a bin and
+      // getting straight back in is not treated more harshly than lifting off for a junction.
+      throttleCharge = updateThrottleCharge(throttleCharge, false, false, deltaS);
+      retuneCar();
 
       if (boarding) {
         enterCar();
@@ -1901,7 +1976,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (intent.slot !== null) {
         inventory.select(intent.slot);
       }
-      if (intent.edges.consume) {
+      if (intent.edges.consume && !vehicleEdgeSpent) {
         // `held` before `take`, which is what `held` is for: a building is not edible, and
         // taking first would mean putting it back into whichever slot happened to be free
         // rather than into the one it was already in.
@@ -2236,6 +2311,23 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     if (inventoryScreen.open) {
       return 'Arrows move · Enter swaps into the bar · E closes';
+    }
+    if (mode === 'driving') {
+      // The boost is shown because a twenty-five-second ramp is otherwise invisible: the car
+      // gets faster with no gauge, no gear and no engine note that could carry it, and a
+      // player who cannot see it building has no reason to believe holding the key does
+      // anything. Rounded to a percent, which moves about four times a second — fast enough
+      // to read as filling, slow enough not to flicker.
+      const boost = Math.round(throttleCharge * 100);
+      return boost === 0
+        ? 'Space accelerates · Shift is the handbrake · F to get out'
+        : `Space accelerates — boost ${String(boost)}% · Shift is the handbrake · F to get out`;
+    }
+    // `F` means two things and the player is never told which, because they never have to
+    // choose: within reach of the car it boards, and this line is how they find that out.
+    // Boarding wins over eating, so the prompt has to win over the building hint below it.
+    if (distanceToCarBody() < VEHICLE_ENTER_REACH_M) {
+      return 'F to get in';
     }
     // The one standing hint in the game, and it earns the exception the same way the prompt
     // line's docblock asks: seven keys are not discoverable, and a player who has chosen to

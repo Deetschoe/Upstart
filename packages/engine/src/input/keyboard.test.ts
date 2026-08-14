@@ -157,4 +157,37 @@ describe('createKeyboard', () => {
       expect(keyboard.sample().edges.chat).toBe(true);
     });
   });
+
+  describe('vehicle', () => {
+    it('rises together with consume, because `F` is one key with two meanings', () => {
+      // The runtime decides which: a car within reach wins, otherwise the held item is used.
+      // If these ever came apart, one of the two verbs would silently stop being reachable.
+      down('KeyF');
+      const intent = keyboard.sample();
+
+      expect(intent.edges.vehicle).toBe(true);
+      expect(intent.edges.consume).toBe(true);
+    });
+
+    it('does not rise for `Space`, which is the accelerator now', () => {
+      // The regression this exists for: `Space` used to board the car, so a player who jumped
+      // next to one got in instead. Jump still has to work — it is the same key.
+      down('Space');
+      const intent = keyboard.sample();
+
+      expect(intent.edges.vehicle).toBe(false);
+      expect(intent.edges.jump).toBe(true);
+    });
+
+    it('fires for one frame only, so holding `F` does not board and leave repeatedly', () => {
+      down('KeyF');
+      keyboard.sample();
+
+      expect(keyboard.sample().edges.vehicle).toBe(false);
+
+      up('KeyF');
+      down('KeyF');
+      expect(keyboard.sample().edges.vehicle).toBe(true);
+    });
+  });
 });

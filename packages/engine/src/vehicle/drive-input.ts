@@ -40,11 +40,22 @@ import { NEUTRAL_INPUT, resolveDriveInput, type VehicleInput } from './vehicle-m
  * any layout it changes when a modifier is held — a driving binding means the key under
  * your finger, so it has to be the code.
  */
-const CODES_FORWARD = ['KeyW', 'ArrowUp'];
+/**
+ * `Space` accelerates, alongside `W`. It is the accelerator the player is told about — see
+ * `throttle-charge.ts`, which turns holding it into something that builds — and `W` stays
+ * bound because a hand already on the movement keys should not have to move.
+ */
+const CODES_FORWARD = ['KeyW', 'ArrowUp', 'Space'];
 const CODES_BACK = ['KeyS', 'ArrowDown'];
 const CODES_LEFT = ['KeyA', 'ArrowLeft'];
 const CODES_RIGHT = ['KeyD', 'ArrowRight'];
-const CODE_HANDBRAKE = 'Space';
+/**
+ * `Shift`, because `Space` took the throttle.
+ *
+ * It is the only other key already bound to a *hold*, and a car has no use for a sprint, so
+ * nothing is displaced. Both sides, since a handbrake is reached for without looking.
+ */
+const CODES_HANDBRAKE = ['ShiftLeft', 'ShiftRight'];
 
 /** The only keys the page would otherwise act on itself: all of these scroll it. */
 const CODES_SCROLL = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -124,14 +135,14 @@ export function createDriveInput(target: Window | HTMLElement = window): DriveIn
 
   return {
     get handbrake(): boolean {
-      return held.has(CODE_HANDBRAKE);
+      return anyHeld(held, CODES_HANDBRAKE);
     },
 
     sample(): VehicleInput {
       const forward = (anyHeld(held, CODES_FORWARD) ? 1 : 0) - (anyHeld(held, CODES_BACK) ? 1 : 0);
       // +1 is right, matching `VehicleInput.steer` and the sign of `steerRad`.
       const steer = (anyHeld(held, CODES_RIGHT) ? 1 : 0) - (anyHeld(held, CODES_LEFT) ? 1 : 0);
-      const handbrake = held.has(CODE_HANDBRAKE);
+      const handbrake = anyHeld(held, CODES_HANDBRAKE);
       if (forward === 0 && steer === 0 && !handbrake) {
         return NEUTRAL_INPUT;
       }

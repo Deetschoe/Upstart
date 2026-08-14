@@ -11,7 +11,7 @@
  *
  * ## Why the prompt line exists
  *
- * A car you can drive is worthless if nothing tells you `V` opens it. The first version of
+ * A car you can drive is worthless if nothing tells you `F` opens it. The first version of
  * driving shipped with no prompt, and the result was a car that looked broken because there
  * was no way to discover the binding. Every contextual verb goes here.
  */

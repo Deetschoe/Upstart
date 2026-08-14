@@ -13,29 +13,28 @@ and the survival/creative game modes and builder mode all exist.
 
 ## Input map
 
-| Input     | Action                                                           |
-| --------- | ---------------------------------------------------------------- |
-| `W A S D` | Move. Camera-relative; the character turns to face travel        |
-| `Shift`   | Sprint on the ground. **Descend** while flying. Held, or latched |
-| `C`       | **Descend**, held — while flying only. Alias for `Shift`         |
-| `Space`   | Jump — or **enter / exit** a car when one is in reach            |
-| `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo       |
-| `F`       | **Consume** the selected inventory item                          |
-| `E`       | **Inventory.** Twenty slots and your own character — see below   |
-| `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it       |
-| `/`       | Chat, with the slash already typed. Straight to a command        |
-| `M`       | **Map.** Top-down, north-up, with you on it — see below          |
-| `V`       | Enter / exit the nearest vehicle. Alias for `Space`              |
-| `B`       | **Place a building** in front of you — see _Building_ below      |
-| `[` `]`   | Previous / next building in the catalogue                        |
-| `R`       | Turn the nearest placed building a twelfth of a turn             |
-| `-` `=`   | Shrink / grow the nearest placed building                        |
-| `X`       | Remove the nearest placed building                               |
-| `1`–`5`   | Select a quick slot — the five the strip draws                   |
-| `F3`      | Debug overlay. **Off on load.** Also a switch in the settings    |
-| `F4`      | Settings panel, top-right. Also the gear button — see below      |
-| `/help`   | **Every command, listed.** The only discovery surface there is   |
-| `/build`  | Toggle builder mode. A chat command, never a key — see below     |
+| Input     | Action                                                                  |
+| --------- | ----------------------------------------------------------------------- |
+| `W A S D` | Move. Camera-relative; the character turns to face travel               |
+| `Shift`   | Sprint — dizzier while drunk. **Descend** flying, **handbrake** driving |
+| `C`       | **Descend**, held — while flying only. Alias for `Shift`                |
+| `Space`   | Jump. **Accelerate** while driving — held, it builds for 25 s           |
+| `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo              |
+| `F`       | **Consume** the selected item — or **get in / out** of a car            |
+| `E`       | **Inventory.** Twenty slots and your own character — see below          |
+| `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it              |
+| `/`       | Chat, with the slash already typed. Straight to a command               |
+| `M`       | **Map.** Top-down, north-up, with you on it — see below                 |
+| `B`       | **Place a building** in front of you — see _Building_ below             |
+| `[` `]`   | Previous / next building in the catalogue                               |
+| `R`       | Turn the nearest placed building a twelfth of a turn                    |
+| `-` `=`   | Shrink / grow the nearest placed building                               |
+| `X`       | Remove the nearest placed building                                      |
+| `1`–`5`   | Select a quick slot — the five the strip draws                          |
+| `F3`      | Debug overlay. **Off on load.** Also a switch in the settings           |
+| `F4`      | Settings panel, top-right. Also the gear button — see below             |
+| `/help`   | **Every command, listed.** The only discovery surface there is          |
+| `/build`  | Toggle builder mode. A chat command, never a key — see below            |
 
 In **creative** only, some bindings gain a second meaning — see _Game modes_ below:
 
@@ -46,7 +45,6 @@ In **creative** only, some bindings gain a second meaning — see _Game modes_ b
 | `Shift` in flight | **Descend**, held                                                  |
 | `W` `W` in flight | **5× boost.** Latches; holding `W` keeps it, releasing drops it    |
 | `C` in flight     | **Descend**, held. The old binding, kept as an alias               |
-| `V`               | Enter / exit a car — the only boarding key in this mode            |
 | `B`               | Places a building **without spending one.** Survival must hold one |
 
 **The 5× boost is a double-tap latch on `W`, and `Shift` descends.** San Francisco is 6.8 km
@@ -67,11 +65,18 @@ the stick, in a city where a block is 100 m. Landing drops it too, so a takeoff 
 already boosted. The boost spends no stamina, because a stamina bar that empties mid-air over
 the Bay drops you into it.
 
-**`Space` is overloaded on purpose.** Standing at a car door, "get in" is the only thing the
-key can usefully mean, and the jump you got instead was noise. The keyboard raises both the
-jump and the vehicle edge and lets the runtime pick, because only the runtime knows whether
-a car is in reach — and a `Space` that boards has its jump withdrawn before the controller
-ever sees it, or the same press would launch the character and then seat him mid-air.
+**`F` is the contextual key, and `Space` is not.** `Space` used to board a car when one was in
+reach, which cost it the jump next to every parked car and — once driving arrived — left one
+key meaning jump, rise, and board depending on three unrelated pieces of state. `Space` is now
+the accelerator and nothing else, and boarding moved onto `F`, next to the car, which is where
+the rest of the genre puts it.
+
+`F` therefore has two meanings, and the keyboard does not choose between them: it raises
+`edges.consume` and `edges.vehicle` from the same press and lets the runtime pick, because only
+the runtime knows whether a car is within `VEHICLE_ENTER_REACH_M`. Boarding wins when it is.
+While driving, `F` gets out, and the edge is **spent** — a flag stops the same press from also
+eating the item you were holding on the frame you land back on foot. `V` was an alias for
+boarding and is now unbound; it existed only because `Space` could not be trusted to board.
 
 Movement steers a **heading plus a speed scalar**, not a velocity vector. Lerping a
 vector's components makes its magnitude dip whenever direction changes, so a hard turn at
@@ -317,9 +322,10 @@ not consumed and not lost — `F` simply does nothing with it.
 
 **It moved off `E` when `E` became the inventory screen.** `F` is where every other game in
 this idiom puts "interact with the thing in front of me", so it is where a hand already
-reaches — but it was the vehicle alias here, and that had to move to `V` to make room.
+reaches — and it now carries boarding as well, resolved by reach rather than by a second key.
 Consuming is far the more frequent of the two: the loop is punch trash, eat what falls out,
-and boarding a car happens once a minute at most.
+and boarding a car happens once a minute at most, so the car only takes the key when it is
+close enough that "get in" is obviously what you meant.
 
 **Neither pack ships an eat or a drink clip**, so consuming is currently instant: the health
 bar moves, a sound plays, and the body does not. Mixamo's "Drinking" is the missing asset,
@@ -343,12 +349,18 @@ punishment bolted on afterwards.
   the same cost, spread over three and a half minutes instead of eighty seconds.
 - The drunk clip set replaces the whole locomotion triple — idle, walk, run — at 0.30 and is
   released at 0.20. Hysteresis, because a single threshold flickers when the value sits on it.
-- The character is **slowed to 0.18× as well**, not just re-clipped. The drunk walk is
+- The character is **slowed to 0.23× as well**, not just re-clipped. The drunk walk is
   authored at 0.63 m/s and the drunk run at 1.31, against a sober free speed of 4.2; playing
-  those clips over sober speeds is a moonwalk. 0.18 puts an unsprinting drunk at 0.76 m/s and
-  a sprinting one at 1.15, so each clip plays within about 20% of the pace it was animated at
-  instead of pinned at the animator's 1.9× rate ceiling with its feet sliding. The slowdown
-  doubles as the mechanical cost, and it is the reason the car is worth walking to.
+  those clips over sober speeds is a moonwalk. 0.23 puts an unsprinting drunk at 0.97 m/s and
+  a sprinting one at 1.47, so each clip plays somewhere the animator can reach without pinning
+  at its 1.9× rate ceiling and sliding its feet. The slowdown doubles as the mechanical cost,
+  and it is the reason the car is worth walking to.
+- **0.23 is the top of a band, not a taste call.** The scale has to stay under 0.25 or the
+  unsprinting drunk crosses `START_DRUNK_RUNNING_MPS` at 1.05 m/s and simply walks in the run
+  clip — the stagger, which is the whole read, would only ever appear standing still. It has
+  to stay over 0.164 or the sprint never reaches that crossover and `drunkRunForward` is
+  unreachable again. 0.23 is as fast as a drunk gets while both clips still play: 28% quicker
+  than the 0.18 it replaces, which was slow enough to read as the game having hung.
 - **The gait crossover is its own pair while drunk** — 1.05 m/s entering, 0.85 leaving,
   against the sober 3.1/2.5. A drunk character never reaches 3.1, so under the sober
   threshold `drunkRunForward` was simply unreachable: every drunk step, sprinting included,
@@ -365,9 +377,19 @@ punishment bolted on afterwards.
 `camera/dizzy.ts` returns a roll and an FOV offset for a given time and drunkenness, and
 `follow-camera.ts` applies them. It is a sum of sines at incommensurable rates — 0.75 and
 1.97 Hz on the roll, 0.63 on the lens — so the wobble never repeats inside a minute and never
-reads as a loop. Peaks are ~4° of roll and 2° of FOV, scaling linearly with the level.
+reads as a loop. Peaks are ~7.5° of roll and 3° of FOV at full, on a square-root ramp so that
+one drink — 0.34 — already carries most of the effect rather than a third of it.
 
-Four things about it are deliberate, and three of them are corrections:
+Five things about it are deliberate, and three of them are corrections:
+
+- **Running while drunk makes it worse, by amplitude and only by amplitude.** `dizzySway` takes
+  a third argument, `0`–`1` exertion, and multiplies roll by 1.75 and FOV by 2 at the top of it.
+  Speeding the sway up instead is the obvious version and it cannot be done: the sway is a
+  function of absolute time so that it never restarts, so changing a frequency changes the phase
+  and the horizon jumps on the frame `Shift` goes down. The runtime damps the exertion input
+  towards the sprint flag over ~0.25 s rather than passing the boolean, so easing into a run
+  eases into the sway. Sober is still exactly `NO_SWAY` at any exertion — running does not make
+  you drunk.
 
 - **It tips the horizon. It does not re-aim.** There were yaw and pitch drift terms and they
   were simply the wrong idea: drifting where the camera points fights the mouse for the shot,
@@ -431,7 +453,7 @@ a permanent hint: it stops being read and stays being in the way. `/help` is the
 surface now, because a player who wants the list can ask for it and a player who does not is
 not shown it sixty times a second.
 
-Four lines survive. Three are state rather than instruction — the answer to "why can I not do
+Six lines survive. Three are state rather than instruction — the answer to "why can I not do
 anything right now", which is the one question the HUD can answer better than the player can:
 
 - **You died.** The frame loop is still running and nothing responds; without this it reads
@@ -442,10 +464,16 @@ anything right now", which is the one question the HUD can answer better than th
 - **Arrows move · `Enter` swaps into the bar · `E` closes.** The same case: the inventory
   screen suppresses the character, and the keys it wants are not the keys the game uses.
 
-The fourth is the exception, and it earns it. **The building line** — `B places Shed · [ ]
-change · R turns · − = resize · X removes` — is seven bindings that nothing else could teach,
-and it is shown only to a player who is already in creative or already holding a building.
-It disappears when they stop, which is the property the old permanent legend lacked.
+The other three are instructions, and each earns it by being scoped to the moment it applies.
+**The building line** — `B places Shed · [ ] change · R turns · − = resize · X removes` — is
+seven bindings that nothing else could teach, and it is shown only to a player who is already
+in creative or already holding a building. **`F to get in`** appears only inside boarding reach
+of a car, which is also exactly the state in which `F` stops meaning "eat" — so the line that
+teaches the binding is the same line that warns the key has changed hands. **The driving line**
+carries the boost percentage, because a twenty-five-second ramp with no gauge, no gear and no
+engine note is otherwise invisible, and a player who cannot see it building has no reason to
+believe holding the key does anything. All three disappear when they stop applying, which is
+the property the old permanent legend lacked.
 
 ## The map
 
@@ -753,10 +781,12 @@ whether the game can be played at all.
 | **Sprint**           | Hold / Toggle        | Toggle latches `Shift` instead of holding it |
 | **Look sensitivity** | 0.25×–3×, default 1× | Multiplier on mouse look                     |
 
-**Camera motion is the one that matters most.** The drunk camera rolls the horizon, and for a
-player with a vestibular disorder that is not a mechanic, it is the end of the session. Reduced
-motion is not a difficulty setting: drunkenness still slows the character, still costs health
-and still loosens the car. Only the part that moves the viewport is dropped.
+**Camera motion is the one that matters most.** The drunk camera rolls the horizon — harder
+still if you sprint while drunk — and for a player with a vestibular disorder that is not a
+mechanic, it is the end of the session. Reduced motion is not a difficulty setting: drunkenness
+still slows the character, still costs health and still loosens the car, and sprinting while
+drunk is still faster. Only the part that moves the viewport is dropped, exertion term
+included — the runtime never calls `dizzySway` at all under reduced motion.
 
 **Sprint is `Shift` held for minutes at a time** in a city 6.8 km across, which is the same
 problem operating systems ship sticky keys for. Hold stays the default — it is what the genre
@@ -954,19 +984,11 @@ The clip is `Flying.fbx` from the Basic Male Locomotion Pack, and it is **held**
 — `animator.hold('flying')`, the same mechanism as `driving`. Both are poses the controller
 cannot describe in metres per second, so there is nothing for the gait to blend toward.
 
-**`Space` was already double-booked** — jump, and enter/exit a car — and flight is a third
-meaning on one key. In creative, boarding falls back to `V`, the alias that has existed since
-driving shipped: `Space` in that mode belongs to jump-and-flight, and you cannot usefully
-board a car in mid-air anyway. The keyboard raises a separate `edges.vehicleAlias` (the alias
-key alone) for this, because `edges.vehicle` is the union of both keys and the runtime cannot
-tell them apart from it. **The same swap applies in San Francisco**, which grants flight in
-survival too: whether `Space` or `V` boards is decided by whether you can fly right now, not
-by which mode you are in.
-
-**The alias was `F` until consuming took it, and moving it was not cosmetic.** Wherever flight
-is on, the alias is the _only_ key that boards a car — so handing `F` to `consume` without
-rehoming this would have left a flying player with no way into a vehicle at all. `V` is
-mnemonic and was unbound in both `packages/engine` and `packages/editor`.
+**`Space` no longer boards, which is what made flight simple.** It was jump, and enter/exit a
+car, and then rise — three meanings resolved from unrelated state, and the mode-dependent
+fallback to a `V` alias existed only to untangle them. Boarding is `F` in every mode now, so
+none of that is needed: `Space` in the air means rise, on the ground means jump, in a car means
+accelerate, and `V` is unbound. `edges.vehicleAlias` is gone with it.
 
 Two smaller consequences, each of which was wrong once:
 
@@ -986,12 +1008,44 @@ still get drunk, still get the gait, and simply do not die of it.
 
 ## Driving
 
-One car spawns at `(6, 4)` so driving is reachable without a spawn system. `Space` enters and
-exits on the driver's side. While driving, `W`/`S` are throttle and brake, `A`/`D` steer,
-and `Shift` is the handbrake — Shift because it is the only key already bound to _hold_, and
-a car has no use for a sprint. It reads the raw key, never the latched sprint from
-accessibility: a handbrake is a momentary request, and a latched one is a car that keeps
-drifting after your hand comes off.
+One car spawns at `(6, 4)` so driving is reachable without a spawn system. **`F` gets in when
+you are within `VEHICLE_ENTER_REACH_M` of the body, and `F` gets out.** While driving,
+`Space` or `W` accelerate, `S` brakes, `A`/`D` steer, and `Shift` is the handbrake — Shift
+because `Space` took the throttle, and a car has no use for a sprint. It reads the raw key,
+never the latched sprint from accessibility: a handbrake is a momentary request, and a latched
+one is a car that keeps drifting after your hand comes off.
+
+### The accelerator builds
+
+**Holding `Space` makes the car faster over 25 seconds**, up to 1.8× engine force and 1.8× top
+speed at the top of the ramp. `vehicle/throttle-charge.ts` owns the whole rule and the runtime
+shows the percentage in the prompt line.
+
+- **It moves the tuning, not the speed.** `longitudinalForceN` tapers the engine to nothing as
+  the car nears `maxSpeedMps`, so adding force near the top does nearly nothing, and writing a
+  speed directly would skip drag, the grip ceiling and the zero-crossing guard at once. Raising
+  the ceiling the taper measures against is the change that reads as more car, and every other
+  rule in `vehicle-math.ts` keeps working untouched.
+- **The gains are sized against drag, not against the number they multiply.** Quadratic drag
+  sets the real top speed long before the nominal ceiling does: solving
+  `engineForce·(1 − v/vmax) = 3.2v² + 90v` puts the stock car at ~27 m/s (61 mph) against a
+  nominal 45, and the fully-charged one at ~44 m/s (98 mph). Anything below about 1.5× vanished
+  into the drag term and felt like nothing at all for twenty-five seconds of holding a key.
+  Both gains move together — top end alone is a car that takes a minute to use it, engine alone
+  is a car that stops improving after four seconds.
+- **It charges off the held key, not the resolved throttle.** The engine taper thins the
+  throttle to near zero exactly where the charge should still be building, so reading the
+  throttle would stop the boost precisely when the player is leaning hardest on it.
+- **Lifting bleeds it over 6 s; braking dumps it outright.** Lifting for a corner is driving,
+  and a rule that dumped the charge for it would mean the fast car is only available on a
+  straight you entered slowly. Standing on the brakes is not a car that has been pinned at full
+  throttle for twenty seconds, and letting the charge survive a stop would make it a resource to
+  hoard between corners instead of a reward for commitment.
+- **Zero is snapped, and the tuning is quantised.** `updateThrottleCharge` returns exact `0`
+  below `1e-6`, and the runtime rebuilds the tuning only when the charge has moved a percent.
+  `chargedTuning` returns its input by identity at zero, so a float residue left after the bleed
+  would otherwise allocate a frozen tuning every frame for the rest of the session — the exact
+  shape of leak the ~0 MB/min budget exists to catch.
 
 ### The handbrake drifts
 

@@ -58,6 +58,23 @@ export const DIZZY_MAX_ROLL_RAD = 0.13;
 export const DIZZY_MAX_FOV_DEG = 3;
 
 /**
+ * What running while drunk multiplies the sway by.
+ *
+ * Amplitude only, and that is the whole design of this parameter. The obvious way to make a
+ * sprint feel worse is to speed the sway up, and it cannot be done here: the sway is a
+ * function of absolute time so that it never restarts, which means changing a frequency
+ * changes the *phase* too, and the horizon would jump the instant the player touched Shift.
+ * Scaling the amplitude of the same waveform is continuous by construction.
+ *
+ * FOV is pushed harder than roll — 2× against 1.75× — because it is the term that reads as
+ * nausea rather than as a tilt, and a sprint is where the player has asked for nausea. At full
+ * drunkenness and full exertion that is 13° of roll and ±6° of FOV, which is close to
+ * unplayable and is meant to be: it is the cost of choosing to run in that state.
+ */
+export const DIZZY_SPRINT_ROLL_GAIN = 1.75;
+export const DIZZY_SPRINT_FOV_GAIN = 2;
+
+/**
  * How the sway grows with drunkenness.
  *
  * The square root, which looks like an odd choice until you notice the range this is ever
@@ -77,12 +94,20 @@ function intensity(drunkenness: number): number {
  * how long you have been drunk, so it does not restart from level on every drink.
  * @param drunkenness `0`–`1`. Pass `0` for a sober player: the caller decides when the state
  * is over, and this returns {@link NO_SWAY} by identity at zero so that costs nothing.
+ * @param exertion `0`–`1`, how hard the character is running. Multiplies the sway by up to
+ * {@link DIZZY_SPRINT_ROLL_GAIN}. It scales what is already there rather than adding anything
+ * of its own, so a **sober** sprint is still perfectly level however hard it is run — this
+ * amplifies drunkenness, it does not cause it. Pass it smoothed: a step from 0 to 1 is a step
+ * in the amplitude, and the point of every other decision in this file is that nothing jumps.
  */
-export function dizzySway(elapsedS: number, drunkenness: number): DizzySway {
+export function dizzySway(elapsedS: number, drunkenness: number, exertion = 0): DizzySway {
   const scale = intensity(drunkenness);
   if (scale === 0) {
     return NO_SWAY;
   }
+  const effort = clamp(exertion, 0, 1);
+  const rollGain = 1 + (DIZZY_SPRINT_ROLL_GAIN - 1) * effort;
+  const fovGain = 1 + (DIZZY_SPRINT_FOV_GAIN - 1) * effort;
 
   // Periods of roughly 8.4 s, 3.2 s and 10 s. Slow: this is a body swaying, and anything above
   // about 0.5 Hz stops reading as balance and starts reading as a vibration.
@@ -90,7 +115,7 @@ export function dizzySway(elapsedS: number, drunkenness: number): DizzySway {
   const fov = Math.sin(elapsedS * 0.63 + 1.7);
 
   return {
-    rollRad: roll * DIZZY_MAX_ROLL_RAD * scale,
-    fovDeg: fov * DIZZY_MAX_FOV_DEG * scale,
+    rollRad: roll * DIZZY_MAX_ROLL_RAD * scale * rollGain,
+    fovDeg: fov * DIZZY_MAX_FOV_DEG * scale * fovGain,
   };
 }
