@@ -43,6 +43,31 @@ export interface SceneDebugStats {
    * count alone.
    */
   readonly materials?: number;
+  /**
+   * The editor's material budget, which is **not** the city's twenty keys.
+   *
+   * Imported art is allowed its own ceiling precisely so that a model somebody dropped in
+   * `content/models/` cannot spend the budget the whole city has to fit inside. Two
+   * budgets need two rows, or the separation is invisible at exactly the moment it
+   * matters. Omitted when no editor is loaded, which is every session that never typed
+   * `/build`.
+   */
+  readonly editorMaterials?: EditorMaterialBudget;
+}
+
+/**
+ * Structurally satisfied by `EditorMaterialStats` from `@grandfun/editor`.
+ *
+ * Restated rather than imported: ESLint forbids `packages/engine` from importing the
+ * editor, and this is the shape the shell hands back across that line.
+ */
+export interface EditorMaterialBudget {
+  readonly materials: number;
+  readonly maxMaterials: number;
+  readonly textures: number;
+  readonly maxTextures: number;
+  readonly textureBytes: number;
+  readonly maxTextureBytes: number;
 }
 
 export interface DebugOverlayOptions {
@@ -157,6 +182,7 @@ export function createDebugOverlay(options: DebugOverlayOptions): DebugOverlay {
   addRow('programs', 'programs', BUDGETS.materials);
   addRow('textures', 'textures', BUDGETS.textures);
   addRow('shadows', 'shadows', BUDGETS.shadowCasters);
+  addRow('edit-mat', 'edit-mat', null);
   addRow('heap', 'heap', BUDGETS.memoryMb);
   addRow('res', 'res', null);
   addRow('tiles', 'tiles', null);
@@ -194,6 +220,30 @@ export function createDebugOverlay(options: DebugOverlayOptions): DebugOverlay {
     setVisible(!shown);
   }
 
+  /**
+   * One line for three separate ceilings, because the editor's budget is only interesting
+   * as a whole: a build is refused when it crosses any of them, and which one it crossed
+   * is what tells the artist whether to merge materials or shrink a texture.
+   */
+  function writeEditorMaterials(stats: EditorMaterialBudget | undefined): void {
+    if (stats === undefined) {
+      write('edit-mat', 'no editor', null);
+      return;
+    }
+    const megabytes = (bytes: number): string => (bytes / (1024 * 1024)).toFixed(1);
+    const over =
+      stats.materials > stats.maxMaterials ||
+      stats.textures > stats.maxTextures ||
+      stats.textureBytes > stats.maxTextureBytes;
+    write(
+      'edit-mat',
+      `${String(stats.materials)}/${String(stats.maxMaterials)} mat · ` +
+        `${String(stats.textures)}/${String(stats.maxTextures)} tex · ` +
+        `${megabytes(stats.textureBytes)}/${megabytes(stats.maxTextureBytes)} MB`,
+      over,
+    );
+  }
+
   function refresh(): void {
     const info = renderer.info;
     const scene = sceneStats?.();
@@ -211,6 +261,7 @@ export function createDebugOverlay(options: DebugOverlayOptions): DebugOverlay {
     writeBudgeted('programs', programs, BUDGETS.materials);
     writeBudgeted('textures', info.memory.textures, BUDGETS.textures);
     writeBudgeted('shadows', scene?.shadowCasters ?? 0, BUDGETS.shadowCasters);
+    writeEditorMaterials(scene?.editorMaterials);
 
     const heapMb = readHeapMb();
     if (heapMb === null) {

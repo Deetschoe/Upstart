@@ -49,7 +49,12 @@ export interface MoveIntent {
   readonly slot: number | null;
 }
 
-const STILL: MoveIntent = Object.freeze({
+/**
+ * Exported so a caller can suppress the character without inventing its own zero intent.
+ * The runtime does this in builder mode: the body stays standing while the camera flies,
+ * and "standing" has to mean exactly what a captured keyboard means, not something close.
+ */
+export const STILL_INTENT: MoveIntent = Object.freeze({
   x: 0,
   z: 0,
   sprint: false,
@@ -178,7 +183,9 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
 
       if (captured) {
         // `chat` still passes through so the field can be dismissed.
-        return chat ? { ...STILL, edges: { ...STILL.edges, chat: true } } : STILL;
+        return chat
+          ? { ...STILL_INTENT, edges: { ...STILL_INTENT.edges, chat: true } }
+          : STILL_INTENT;
       }
 
       const forward = (held.has(CODE_FORWARD) ? 1 : 0) - (held.has(CODE_BACK) ? 1 : 0);

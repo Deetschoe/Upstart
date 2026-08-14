@@ -1,0 +1,225 @@
+/**
+ * The fly camera's movement is pure arithmetic once the listeners are stubbed, which is the
+ * part worth testing: the axis conventions. Every bug this camera is likely to have is a
+ * sign error that only shows up as "strafing drifts upward when you look down".
+ */
+
+import { PerspectiveCamera, Vector3 } from 'three';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createFlyCamera, FLY_INTENT_STILL, type FlyCamera } from './fly-camera.js';
+
+/**
+ * Records what was registered, so a test can fire the handler the camera actually installed
+ * rather than a name it hopes matches. A typo in an event name is otherwise a silent pass.
+ */
+interface Listeners {
+  readonly handlers: Map<string, (event: unknown) => void>;
+  readonly target: { addEventListener: unknown; removeEventListener: unknown };
+}
+
+function recorder(): Listeners {
+  const handlers = new Map<string, (event: unknown) => void>();
+  return {
+    handlers,
+    target: {
+      addEventListener: (type: string, handler: (event: unknown) => void): void => {
+        handlers.set(type, handler);
+      },
+      removeEventListener: (type: string): void => {
+        handlers.delete(type);
+      },
+    },
+  };
+}
+
+describe('createFlyCamera', () => {
+  let camera: PerspectiveCamera;
+  let fly: FlyCamera;
+  let element: Listeners;
+  let doc: Listeners;
+  let requestPointerLock: ReturnType<typeof vi.fn>;
+  let exitPointerLock: ReturnType<typeof vi.fn>;
+  let domElement: HTMLElement;
+  /** The stub's `document.pointerLockElement`, which the real one is read-only. */
+  let lockElement: HTMLElement | null;
+
+  /** Drives a listener the camera registered, or fails loudly if it registered none. */
+  function fire(on: Listeners, type: string, event: unknown = {}): void {
+    const handler = on.handlers.get(type);
+    if (handler === undefined) {
+      throw new Error(`No listener registered for "${type}".`);
+    }
+    handler(event);
+  }
+
+  beforeEach(() => {
+    element = recorder();
+    doc = recorder();
+    lockElement = null;
+    requestPointerLock = vi.fn();
+    exitPointerLock = vi.fn(() => {
+      lockElement = null;
+    });
+    domElement = { ...element.target, requestPointerLock } as unknown as HTMLElement;
+
+    // vitest runs `environment: 'node'`, so `document` has to be supplied. Only the members
+    // the camera touches are needed. `pointerLockElement` is a getter over a test-local
+    // variable: the browser grants and revokes the lock, and several of these tests are
+    // about what the camera does when it does.
+    vi.stubGlobal('document', {
+      ...doc.target,
+      get pointerLockElement(): HTMLElement | null {
+        return lockElement;
+      },
+      exitPointerLock,
+    });
+    camera = new PerspectiveCamera(60, 1, 0.1, 4000);
+    fly = createFlyCamera({ camera, domElement });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('does not move while disabled, so it cannot fight the follow camera', () => {
+    fly.update(1, { x: 0, z: 1, y: 0, boost: false });
+    expect(camera.position.toArray()).toEqual([0, 0, 0]);
+  });
+
+  it('flies along -z at yaw 0, matching the follow camera heading convention', () => {
+    fly.setEnabled(true);
+    fly.placeAt(new Vector3(0, 0, 0), 0, 0);
+    fly.update(1, { x: 0, z: 1, y: 0, boost: false });
+
+    // One second at the default 12 m/s.
+    expect(camera.position.x).toBeCloseTo(0, 6);
+    expect(camera.position.y).toBeCloseTo(0, 6);
+    expect(camera.position.z).toBeCloseTo(-12, 6);
+  });
+
+  it('keeps strafe horizontal when pitched down — the sign error this file exists to catch', () => {
+    fly.setEnabled(true);
+    fly.placeAt(new Vector3(0, 100, 0), 0, -1.2);
+    fly.update(1, { x: 1, z: 0, y: 0, boost: false });
+
+    // Looking steeply down must not make "strafe right" descend. At yaw 0 the camera looks
+    // along -z, so its right hand points along +x.
+    expect(camera.position.y).toBeCloseTo(100, 6);
+    expect(camera.position.x).toBeCloseTo(12, 6);
+  });
+
+  it('treats vertical as world up regardless of where the camera is looking', () => {
+    fly.setEnabled(true);
+    fly.placeAt(new Vector3(0, 50, 0), 2.3, -1.4);
+    fly.update(1, { x: 0, z: 0, y: 1, boost: false });
+
+    expect(camera.position.x).toBeCloseTo(0, 6);
+    expect(camera.position.z).toBeCloseTo(0, 6);
+    expect(camera.position.y).toBeCloseTo(62, 6);
+  });
+
+  it('does not let a diagonal outrun a straight line', () => {
+    fly.setEnabled(true);
+    fly.placeAt(new Vector3(0, 0, 0), 0, 0);
+    fly.update(1, { x: 1, z: 1, y: 1, boost: false });
+
+    expect(camera.position.length()).toBeCloseTo(12, 6);
+  });
+
+  it('multiplies speed by the boost without latching it', () => {
+    fly.setEnabled(true);
+    fly.placeAt(new Vector3(0, 0, 0), 0, 0);
+    fly.update(1, { x: 0, z: 1, y: 0, boost: true });
+    expect(camera.position.z).toBeCloseTo(-48, 6);
+
+    fly.update(1, { x: 0, z: 1, y: 0, boost: false });
+    expect(camera.position.z).toBeCloseTo(-60, 6);
+  });
+
+  it('holds still for the still intent', () => {
+    fly.setEnabled(true);
+    fly.placeAt(new Vector3(3, 4, 5), 1, 0.2);
+    fly.update(1, FLY_INTENT_STILL);
+
+    expect(camera.position.toArray()).toEqual([3, 4, 5]);
+  });
+
+  it('clamps pitch short of the pole where the look-at basis degenerates', () => {
+    fly.setEnabled(true);
+    fly.placeAt(new Vector3(0, 0, 0), 0, Math.PI);
+    fly.update(1, { x: 0, z: 1, y: 0, boost: false });
+
+    // Straight up would put the whole 12 m into +y; the clamp must keep some forward.
+    expect(camera.position.y).toBeLessThan(12);
+    expect(camera.position.y).toBeGreaterThan(11.9);
+  });
+
+  // The editor needs an absolute cursor for picking, box select and gizmo handles, and a
+  // lock taken on left-click freezes `clientX`/`clientY` for as long as it is held. These
+  // tests pin look to the right button so the left one stays the tool's.
+  describe('mouse look', () => {
+    /** `PointerEvent.button`: 0 primary, 2 secondary. */
+    const LEFT = { button: 0 };
+    const RIGHT = { button: 2 };
+
+    it('leaves the left button alone, so a click can select instead of locking', () => {
+      fly.setEnabled(true);
+      fire(element, 'pointerdown', LEFT);
+      expect(requestPointerLock).not.toHaveBeenCalled();
+    });
+
+    it('takes the lock on a right-press and gives it back on release', () => {
+      fly.setEnabled(true);
+      fire(element, 'pointerdown', RIGHT);
+      expect(requestPointerLock).toHaveBeenCalledTimes(1);
+
+      lockElement = domElement;
+      fire(doc, 'pointerlockchange');
+      expect(fly.locked).toBe(true);
+
+      fire(doc, 'pointerup', RIGHT);
+      expect(exitPointerLock).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores a right-press while disabled, so the game never loses its cursor', () => {
+      fire(element, 'pointerdown', RIGHT);
+      expect(requestPointerLock).not.toHaveBeenCalled();
+    });
+
+    it('hands back a lock that arrives after the button is already up', () => {
+      fly.setEnabled(true);
+      fire(element, 'pointerdown', RIGHT);
+      fire(doc, 'pointerup', RIGHT);
+
+      // `requestPointerLock` resolves asynchronously: this is the grant landing late.
+      lockElement = domElement;
+      fire(doc, 'pointerlockchange');
+
+      // Once, and from the late grant: the release itself had no lock to give back yet.
+      // Without this the view would spin on a mouse the user has let go of, with no way out
+      // but Escape.
+      expect(exitPointerLock).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not rotate before the lock is granted', () => {
+      fly.setEnabled(true);
+      fly.placeAt(new Vector3(0, 0, 0), 0, 0);
+      fire(element, 'pointerdown', RIGHT);
+      fire(doc, 'mousemove', { movementX: 400, movementY: 0 });
+
+      fly.update(1, { x: 0, z: 1, y: 0, boost: false });
+      expect(camera.position.z).toBeCloseTo(-12, 6);
+    });
+
+    it('releases the look when builder mode closes', () => {
+      fly.setEnabled(true);
+      fire(element, 'pointerdown', RIGHT);
+      lockElement = domElement;
+      fire(doc, 'pointerlockchange');
+
+      fly.setEnabled(false);
+      expect(exitPointerLock).toHaveBeenCalledTimes(1);
+    });
+  });
+});

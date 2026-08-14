@@ -198,6 +198,106 @@ particular cloud vendor.
 
 ---
 
+## 4a. The authoring loop
+
+Editing the city needs four things a browser tab cannot do for itself: read a bake that is
+gitignored, write edits back into the working copy, list a folder of dropped models, and
+reach an LLM with a key that must never be handed to the client. All four are dev-only
+Vite middleware in `scripts/dev-server.ts`, mounted with `apply: 'serve'` so **none of it
+exists in a production build**.
+
+| Route                  | Method      | Purpose                                                     |
+| ---------------------- | ----------- | ----------------------------------------------------------- |
+| `/bake/…`              | `GET`       | Serves `pipeline/out/…`. Read-only; anything else is `405`. |
+| `/api/deltas/<tileId>` | `GET`/`PUT` | Reads and writes `content/deltas/<tileId>.json`.            |
+| `/api/models`          | `GET`       | Lists the `content/models/` drop folder.                    |
+| `/content/models/…`    | `GET`       | Serves a dropped model or texture.                          |
+| `/api/script`          | `POST`      | Proxies one prompt to the Anthropic Messages API.           |
+
+Three rules hold this together:
+
+- **The API key never reaches the browser.** `ANTHROPIC_API_KEY` is read from the shell
+  the dev server was started in. It is deliberately not a `VITE_`-prefixed variable,
+  because that would inline it into the bundle. A missing key is a `503` with that
+  instruction in the body, and upstream errors are passed through with their real status —
+  a bad key, a bad model name and an exhausted balance have three different fixes and
+  flattening them to "request failed" costs an hour each time.
+- **There is no upload endpoint.** Dropping a file into `content/models/` _is_ the
+  workflow. An upload form would be an unauthenticated write path for arbitrary binaries
+  on a server whose whole security model is "it is bound to localhost".
+- **Every path is resolved and confined.** `resolveWithin` rejects anything that escapes
+  its root, so `../../.ssh/id_rsa` is a `400` rather than a file.
+
+### What is written, and what is not
+
+`content/deltas/` is committed. It is the one artefact in the repository that cannot be
+regenerated — a bake can always be rebuilt from source data, a hand-placed building cannot.
+`content/models/` is gitignored for the same reason `assets/` is: binary, large, and
+nothing in it has an `AssetProvenance` record yet.
+
+**Local object scripts.** The editor can attach a small prompt-generated script to an
+object: transform, visibility, a per-frame tick, interact and enter callbacks, and a chat
+line. `POPULATION.md` locks executable scripts out of world content; this is a narrow,
+deliberate override, and it holds only because scripts are **local-only**. A script is
+never serialised into an `EditDelta` and never written to `content/deltas/` — it lives in
+this browser's `localStorage`, not a file in the working tree, because a file is one
+`git add .` away from being shared and that would break the invariant the override rests
+on. That is what keeps the delta stream pure data and keeps the re-bake test meaningful:
+re-baking a tile from `generated_base + rules + deltas` reproduces it exactly, with no
+script needed to explain the result. The generation call is proxied by the dev server,
+which holds `ANTHROPIC_API_KEY`; the key never reaches the browser. The compiled-function
+mechanism shadows the globals a generated script reaches for by reflex — it is a footgun
+guard, not a security sandbox, and is dev-only for that reason.
+
+#### Not everything the editor can do can be saved
+
+`EditDelta` is a **closed union of five operations** — `add`, `move`, `delete`, `replace`,
+`setHeight`. So `/save` writes placements, moves, duplicates and deletions, and cannot
+write anything else. Concretely:
+
+| Edit                           | Undo/redo | Survives reload |
+| ------------------------------ | --------- | --------------- |
+| Place, move, duplicate, delete | yes       | **yes**         |
+| Opacity                        | yes       | **no**          |
+| Texture reassignment           | yes       | **no**          |
+| Script prompt                  | yes       | no — by design  |
+
+`createSetPropertyCommand` is therefore `persists: false` and its `toDeltas()` returns
+nothing. That is stated in the code rather than papered over by smuggling a material
+override into a `replace`, which would put data in a field the pipeline and the server
+both read and neither expects.
+
+Closing the first two rows is an **interface change, not an editor change**: a
+`setMaterial` op on the union, an arm in `isEditDelta`, `DELTA_SCHEMA_VERSION` 1 → 2, and
+a persisting command to emit it. `packages/shared` is review-gated precisely so that a
+version every other package decodes does not move because one package found it convenient.
+The editor side is already built and round-trip tested against it —
+`collectMaterialOverrides` / `restoreMaterialOverrides` in `editor-materials.ts` produce
+and replay exactly the payload such an op would carry.
+
+### Who wires the editor up
+
+Nobody in `packages/`. §2's dependency direction forbids `packages/engine` from importing
+`@grandfun/editor`, and the reason is a budget one: a player who never types `/build` must
+not download an editor, and `packages/editor` pulls in three's FBX, OBJ and MTL loaders.
+
+So the engine publishes seams and the **client shell** (`src/main.ts`) is the only module
+that knows about both halves:
+
+| Seam                             | What the shell does with it                                      |
+| -------------------------------- | ---------------------------------------------------------------- |
+| `Runtime.onBuilderChange`        | `await import('@grandfun/editor')` on the first `/build`         |
+| `Runtime.onFrame`                | Ticks the overlay before the draw, so a drag lands on that frame |
+| `Runtime.setEditorMaterialStats` | Puts imported art's budget on the F3 overlay, in its own row     |
+| `RuntimeOptions.commands`        | Hands `/save` down, since the chat line is the engine's          |
+
+The dynamic import is load-bearing, not stylistic: it is what keeps the editor out of every
+chunk the cold load fetches. Imported models get a **separate** material budget
+(`MAX_EDITOR_MATERIALS`) rather than spending the city's 20 — hence the second F3 row and
+not a bigger first one.
+
+---
+
 ## 5. Contract versioning
 
 `packages/shared/src/version.ts` carries one package-level version and four independent
@@ -234,13 +334,23 @@ other change:
 **Runtime**
 
 - No collision. The vehicle and the character move through geometry, not against it —
-  Phase 0 forbids a physics engine, and nothing yet substitutes for one.
-- No asset streaming and no LOD switching. `packages/engine/src/stream/tile-source.ts`
-  defines the contract GrandCity Pipeline will satisfy, but nothing decodes glTF, so no
-  tile is ever fetched. `tile-residency.ts` does the ring bookkeeping over a _generated_
-  world; the accounting is real, the downloading is not there yet.
-- No imposters for ring 2, no weather, no time of day. Fog is the whole LOD story so far.
-- No multiplayer, no login, no persistence.
+  Phase 0 forbids a physics engine, and nothing yet substitutes for one. What exists
+  instead is a _height_ query: `Runtime`'s `groundHeightAt` raycasts the resident tile's
+  ground mesh so the player stands on the Mission's real terrain rather than at `y = 0`,
+  which the DEM puts ten metres underground. That is placement, not collision. You can
+  still walk through a wall.
+- No imposters for ring 2, and no weather. Fog and the ring policy are the whole LOD story.
+- No multiplayer, no login, no server-side persistence. Editor deltas are written into the
+  working copy by dev middleware and committed by hand; that is authoring, not persistence.
+
+Built since Phase 0, and therefore no longer deferred:
+
+- **Tile streaming.** `stream/tile-decode.ts` → `tile-mesh.ts` → `tile-scene.ts` →
+  `tile-loader.ts` fetch, decode (off the main thread, via `tile-decode-worker.ts`), build
+  and evict real baked glTF against the ring policy in `tile-residency.ts`. LOD switching
+  is live. `Runtime` streams the nine-tile Mission bake and spawns on `sf_m001_p006`.
+- **Time of day.** `render/solar.ts` computes the sun from San Francisco's real wall clock;
+  `render/sun.ts` drives sky colour, fog and the one shadow caster from it.
 
 Built in Phase 0, and therefore no longer deferred: the renderer wiring, the scene, the
 orbit and chase cameras, keyboard input, the three-bucket scene registry, the capped
@@ -254,8 +364,12 @@ vehicle, and the F3 overlay with the scripted benchmark behind it. See
 
 **City**
 
-- No city generation. `pipeline/` is a scaffold: no OSM ingest, no DataSF ingest, no
-  geometry baking, no texture atlasing. `packages/rules` contains no rules.
+- `packages/rules` contains no rules, so nothing populates a block that the source data
+  does not already describe.
+- No texture atlasing. Tiles ship vertex colour only, which is what the flat look wants
+  and what keeps a tile inside its 400 KB payload.
+- Coverage is nine tiles of the Mission, not 49 square miles. `pipeline/` bakes what it is
+  pointed at; pointing it at the rest of the city is a running cost, not a missing feature.
 
 **Network and server**
 
@@ -266,8 +380,27 @@ vehicle, and the F3 overlay with the scripted benchmark behind it. See
 
 **Editor**
 
-- No editor UI, no picking, no gizmos, no delta authoring. `packages/editor` is a
-  scaffold; the delta _schema_ it will emit is already fixed in `packages/shared`.
+- No multi-user editing, no conflict resolution, no review flow. The delta log is
+  append-only and attributed, which is what makes those buildable later; nothing merges two
+  authors' logs today.
+- No terrain editing, no road or parcel authoring. The editor places, moves, retextures and
+  deletes _objects_; the shape of the city itself comes from the bake.
+- No baking of authored objects back into a tile. A delta is replayed over the base at load
+  time, every time; it is never folded into the glTF.
+
+Built since, and therefore no longer deferred: picking, selection, both transform gizmos, the
+undo/redo command stack, the model palette and importer, the per-slot material inspector,
+prompt-authored object scripts and the delta publisher. See §4a.
+
+"Both" is deliberate. `gizmo.ts` is arithmetic — ray/plane intersection, the ENU grid and yaw
+quantisers, the drag session that turns a start pose plus a ray into a `move` command. It
+owns no handle and touches no scene, and it backs the modal `G`/`R` holds and the ground hit
+a palette drop needs before any handle exists. `transform-controls.ts` wraps three's
+`TransformControls` addon: the visible, draggable handles, and the only path to **scale**. It
+is imported lazily inside `createTransformGizmo`, so the addon downloads on the first
+`/build` and never on a cold load. Neither one is a custom renderer and neither duplicates
+the other; both commit through `createMoveCommand`, so the stack and the publisher see one
+kind of edit.
 
 **Tooling**
 
@@ -281,14 +414,29 @@ vehicle, and the F3 overlay with the scripted benchmark behind it. See
 
 1. **`packages/game` has no owner.** Every other package has one. Game systems are the
    largest surface in `GAME.md` and currently nobody's job.
-2. **TypeScript is pinned to 6.x.** TypeScript 7.0 is current and typechecks this
+2. **The bake drops per-feature height provenance, and the editor needs it.** _(For the
+   owner of `pipeline/`.)_ `pipeline/src/model/buildings.ts` computes `heightM` and
+   `heightSource` (`'datasf-lidar' | 'osm-height' | 'osm-levels' | 'default-storeys'`), but
+   `pipeline/src/bake/tile.ts` writes only `extras.grandfunFeatureId` and
+   `extras.grandfunBucket`, so both are lost at bake time. The editor's feature inspector
+   can therefore show a building's id and its tile's licence, but reports its height as
+   unknown — and an author correcting a height wants most to know whether they are
+   overriding LiDAR or a three-storey guess.
+
+   The fix is additive (two more `extras` keys) but it is **not** a change the editor may
+   make: `pipeline/` is owned by Codex #1, and `featureIdEncoding: 'gltf-node-extras'`
+   makes the extras payload part of the tile contract, so it needs a `TILE_SCHEMA_VERSION`
+   decision alongside it. Licence is unaffected — it is per-tile in
+   `TileManifest.dataSources` and already reaches the editor.
+
+3. **TypeScript is pinned to 6.x.** TypeScript 7.0 is current and typechecks this
    repository cleanly, but `typescript-eslint` (8.66.0, latest) refuses to load under it;
    TS 7 support is tracked at `typescript-eslint#10940`. Unpin when that lands.
-3. **Instance-set binary layout is fixed at one variant** (`f32-xyz-yaw-scale`, 20-byte
+4. **Instance-set binary layout is fixed at one variant** (`f32-xyz-yaw-scale`, 20-byte
    stride). If trees and parked cars need per-instance colour or variant indices, that is
    a second layout and a `TILE_SCHEMA_VERSION` bump.
-4. **`InstanceId` is a `number` with a cap of 30 players.** Instance _discovery_ — how a
+5. **`InstanceId` is a `number` with a cap of 30 players.** Instance _discovery_ — how a
    client learns which instance to join — is unspecified and belongs to `server/`.
-5. **Tile vertical bounds are per-tile (`minY`/`maxY`)**, which is right for streaming but
+6. **Tile vertical bounds are per-tile (`minY`/`maxY`)**, which is right for streaming but
    means the pipeline must compute them before the manifest is written. Twin Peaks and the
    Marina will differ by a hundred metres.

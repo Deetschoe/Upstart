@@ -180,6 +180,19 @@ export interface CharacterController {
   commit(durationS: number, faceLockS: number): void;
   /** Seconds left on the current commitment. Zero when the character is free. */
   readonly committedS: number;
+  /**
+   * Terrain height under a point, in local ENU metres. Defaults to a flat floor at `y = 0`.
+   *
+   * The baked city is at its true elevation — the Mission's pavement is 9 to 15 metres up —
+   * so a controller with `y = 0` hardwired as the floor puts the character underground the
+   * moment a real tile streams in. This is the hook that fixes that, and it is a *hook*
+   * rather than a scene raycast inside this file because the controller must stay
+   * Three.js-scene-agnostic: it is fed a bare `Object3D` and knows nothing about tiles.
+   *
+   * It is called at most twice a frame, so a query that walks the whole scene graph is too
+   * expensive; the runtime's implementation raycasts one tile's ground mesh and caches.
+   */
+  groundHeightAt: (x: number, z: number) => number;
   update(deltaS: number, intent: MoveIntent, cameraYawRad: number): void;
   teleport(x: number, y: number, z: number): void;
 }
@@ -202,6 +215,8 @@ export function createCharacterController(object: Object3D): CharacterController
   let speedScale = 1;
   let flying = false;
   let unlimitedSprint = false;
+  /** Flat floor at the frame origin until the runtime hands over a real terrain query. */
+  let groundHeightAt: (x: number, z: number) => number = () => 0;
   let commitRemainingS = 0;
   let faceLockRemainingS = 0;
   let landingRecoveryS = 0;
@@ -274,6 +289,14 @@ export function createCharacterController(object: Object3D): CharacterController
 
     set unlimitedSprint(next: boolean) {
       unlimitedSprint = next;
+    },
+
+    get groundHeightAt(): (x: number, z: number) => number {
+      return groundHeightAt;
+    },
+
+    set groundHeightAt(next: (x: number, z: number) => number) {
+      groundHeightAt = next;
     },
 
     get committedS(): number {
@@ -431,8 +454,12 @@ export function createCharacterController(object: Object3D): CharacterController
       object.position.y += verticalMps * deltaS;
 
       landed = false;
-      if (object.position.y <= 0) {
-        object.position.y = 0;
+      // Sampled after the move, so the floor is the one under where the character now is
+      // rather than where it was — walking up a hill has to raise the floor on the same
+      // frame the step lands, or every step up reads as a fall through the pavement.
+      const floorY = groundHeightAt(object.position.x, object.position.z);
+      if (object.position.y <= floorY) {
+        object.position.y = floorY;
         verticalMps = 0;
         landed = !grounded;
         grounded = true;

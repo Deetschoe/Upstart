@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@grandfun/editor':
+        specifier: workspace:*
+        version: link:packages/editor
       '@grandfun/engine':
         specifier: workspace:*
         version: link:packages/engine
@@ -54,6 +57,13 @@ importers:
       '@grandfun/shared':
         specifier: workspace:*
         version: link:../shared
+      three:
+        specifier: ^0.185.1
+        version: 0.185.1
+    devDependencies:
+      '@types/three':
+        specifier: ^0.185.4
+        version: 0.185.4
 
   packages/engine:
     dependencies:

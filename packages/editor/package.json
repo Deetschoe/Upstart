@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "In-browser city editor for GrandFun. Deferred.",
+  "description": "In-browser city editor for GrandFun: picking, gizmos, model import and delta authoring. Loaded lazily on /build.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -14,6 +14,10 @@
   },
   "dependencies": {
     "@grandfun/shared": "workspace:*",
-    "@grandfun/engine": "workspace:*"
+    "@grandfun/engine": "workspace:*",
+    "three": "^0.185.1"
+  },
+  "devDependencies": {
+    "@types/three": "^0.185.4"
   }
 }

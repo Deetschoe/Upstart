@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite';
 
+import { grandfunDevServer } from './scripts/dev-server.js';
+
 /**
  * The GrandFun client shell.
  *
@@ -7,8 +9,13 @@ import { defineConfig } from 'vite';
  * so that `pnpm build` from the root is the production build CI measures against the
  * 8 MB initial-payload budget. Packages under `packages/` are libraries; they are
  * consumed from TypeScript source and bundled here.
+ *
+ * `grandfunDevServer` adds the authoring middlewares — serving the bake, and writing
+ * edits back into `content/`. Every one of them is `apply: 'serve'`, so none of it is
+ * present in a production build.
  */
 export default defineConfig({
+  plugins: [...grandfunDevServer()],
   build: {
     outDir: 'dist',
     target: 'es2022',

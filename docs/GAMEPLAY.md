@@ -7,24 +7,24 @@ them.
 
 Most of this is a description now rather than a target. Locomotion, jumping, punching,
 health, driving, trash, food, inventory, consuming, the drunk state, the HUD, chat and the
-survival/creative game modes exist; builder mode does not.
+survival/creative game modes and builder mode all exist.
 
 ---
 
 ## Input map
 
-| Input         | Action                                                     |
-| ------------- | ---------------------------------------------------------- |
-| `W A S D`     | Move. Camera-relative; the character turns to face travel  |
-| `Shift`       | Sprint. Held, not toggled. Drains stamina                  |
-| `Space`       | Jump — or **enter / exit** a car when one is in reach      |
-| `Q`           | **Punch.** Tap to jab; taps queue. Hold to chain the combo |
-| `E`           | **Consume** the selected inventory item                    |
-| `T`           | **Chat.** Opens the input, bottom-left. `Escape` closes it |
-| `F`           | Enter / exit the nearest vehicle. Alias for `Space`        |
-| `1`–`5`       | Select inventory slot                                      |
-| `F3`          | Debug overlay                                              |
-| _(undecided)_ | Toggle builder mode                                        |
+| Input     | Action                                                       |
+| --------- | ------------------------------------------------------------ |
+| `W A S D` | Move. Camera-relative; the character turns to face travel    |
+| `Shift`   | Sprint. Held, not toggled. Drains stamina                    |
+| `Space`   | Jump — or **enter / exit** a car when one is in reach        |
+| `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo   |
+| `E`       | **Consume** the selected inventory item                      |
+| `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it   |
+| `F`       | Enter / exit the nearest vehicle. Alias for `Space`          |
+| `1`–`5`   | Select inventory slot                                        |
+| `F3`      | Debug overlay                                                |
+| `/build`  | Toggle builder mode. A chat command, never a key — see below |
 
 In **creative** only, some bindings gain a second meaning — see _Game modes_ below:
 
@@ -283,10 +283,28 @@ beginning with one silently becomes an unknown-command error.
 
 ### Commands
 
-`/gamemode` is the only one, and the command line was built **before** it on purpose: mode
-switching then costs no keybind, and `/tp`, `/time` and `/give` are a line of code each
-afterwards. There are eight comfortable keys left on the keyboard and this spends none of
-them.
+The command line was built **before** its first command on purpose: mode switching then
+costs no keybind, and each command after it is a line of code. That has already paid for
+itself four times over.
+
+| Command                          | What it does                                                  |
+| -------------------------------- | ------------------------------------------------------------- |
+| `/gamemode <survival\|creative>` | Switches the ruleset. See _Game modes_                        |
+| `/build`                         | Toggles builder mode and the fly camera. See _Modes_          |
+| `/time <hh:mm\|now>`             | Scrubs the sky. Builder only; refused elsewhere               |
+| `/save`                          | Writes the session's edits to `content/deltas/`. Builder only |
+
+`/save` is the odd one out: the chat line belongs to the engine and the editor does not,
+so the shell passes the command down through `RuntimeOptions.commands` rather than the
+runtime owning it. Built-in names win a collision — a player is entitled to assume
+`/gamemode` is `/gamemode`.
+
+**`/save` does not save everything the builder can change.** Placements, moves, duplicates
+and deletions persist. Opacity and texture reassignment undo perfectly inside a session and
+are **gone on reload**, because the five-op delta schema has no operation that can carry
+them; script prompts are local-only on purpose. See `docs/ARCHITECTURE.md` §4a.
+
+There are eight comfortable keys left on the keyboard and none of this spends one.
 
 An unknown command prints a readable error in red, naming what was typed and listing what
 exists — a typo is the usual cause and a bare "unknown command" makes the player guess twice.
@@ -302,7 +320,7 @@ This is a third axis, and it is worth keeping the three apart:
 
 - `GameMode` — survival or creative. What the world is allowed to do to the player.
 - `PlayerMode` — `onFoot` or `driving`. Where the player's input is going right now.
-- Builder mode — in the city, or editing it. See _Modes_ below. Still unbuilt.
+- Builder mode — in the city, or editing it. Toggled with `/build`. See _Modes_ below.
 
 They are orthogonal. **You can be driving in creative**, which is why `GameMode` is not
 folded into the `PlayerMode` union.
@@ -484,8 +502,59 @@ application or URL. `ROADMAP.md` puts editor mode before the game deliberately: 
 fastest loop is standing on a corner, switching to builder, fixing the corner, switching
 back.
 
-The toggle key is undecided. `B` is too close to typing reflexes; `Tab` is spoken for by
-the browser.
+**`/build` is a chat command, not a keybind.** `B` is too close to typing reflexes and
+`Tab` is spoken for by the browser, but the real argument is that a key that silently
+detaches the camera is a key someone hits by accident. Typing seven characters is a
+deliberate act, and it costs nothing in a mode you enter once and stay in for an hour.
+
+Entering detaches a fly camera and leaves the character standing where they were; leaving
+puts the camera back and, if the clock was scrubbed, snaps it to San Francisco's real time.
+
+| Input                | Action in builder mode                                          |
+| -------------------- | --------------------------------------------------------------- |
+| Hold right button    | Look. Releasing gives the cursor back                           |
+| `W A S D`            | Fly. `Space` up, `Shift` down, scroll changes speed             |
+| Click                | Select. `Shift` toggles, `Alt` removes; clicking nothing clears |
+| Drag a handle        | Move, yaw or scale the primary selection                        |
+| `C`                  | Cycle the handles: move → yaw → scale                           |
+| Double-click         | Run the selected object's script, if it has one                 |
+| Hold `G` + drag      | Move on the ground plane                                        |
+| Hold `R` + drag      | Yaw                                                             |
+| `X`                  | Toggle grid snap. Works mid-drag, and on both gizmos            |
+| `Delete`             | Delete the selection                                            |
+| `Ctrl`/`Cmd` + `D`   | Duplicate the selection                                         |
+| `Ctrl`/`Cmd` + `Z`   | Undo. `Shift` to redo                                           |
+| `/save`              | Write this session's edits to `content/deltas/`                 |
+| `/time <hh:mm\|now>` | Scrub the clock. Builder only; reverts on exit                  |
+
+#### Look is on the right button, and that is not a preference
+
+Every editor gesture in that table is _absolute_: picking casts a ray through the pointer, a
+box select needs two corners, and a handle has to be grabbed where it is drawn. Pointer lock
+hides the cursor and freezes `clientX`/`clientY` at wherever the lock was taken —
+`movementX`/`movementY` keep arriving, which is all a first-person camera needs, but the
+absolute coordinates stop moving. A fly camera that locks on left-click therefore makes
+every one of those gestures read the same stale pixel for as long as you are in builder
+mode. Holding the right button to look is what every editor viewport does, for this reason,
+and it leaves the left button entirely to the tool.
+
+#### Two gizmos, on purpose
+
+`G` and `R` are modal holds, the Blender convention, and they cost no geometry, draw call or
+material against budgets the editor shares with the game. The visible handles are three's
+`TransformControls`, and they are what `C` cycles. They earn their keep three ways: they are
+guessable without reading the hint bar, they are the only path to **scale**, and the addon
+behind them is downloaded lazily on the first `/build`, so a player who never types it pays
+nothing. Both gizmos commit through the same `move` command, so undo, redo and `/save` do
+not know or care which one you used. Scale rides along in `MoveDelta.transform`, which is a
+whole `LocalTransform` — no schema change was needed to persist it.
+
+Multi-select poses the primary only. A gizmo that moved a whole set needs a shared pivot and
+a rule for what rotating about it does to the rest, which is a larger decision than this.
+
+Only **one realtime shadow caster** exists in builder mode too — the editor adds no lights.
+Imported models draw from a _separate_ material budget so that dropping a dozen FBX props
+into the drop folder cannot push the city past its 20.
 
 ---
 

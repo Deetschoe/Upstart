@@ -2,7 +2,7 @@
   "name": "grandfun",
   "version": "0.1.0",
   "private": true,
-  "description": "GrandFun — a browser-native San Francisco social life-sim. Repository root and client shell.",
+  "description": "GrandFun \u2014 a browser-native San Francisco social life-sim. Repository root and client shell.",
   "type": "module",
   "packageManager": "pnpm@11.20.0",
   "engines": {
@@ -22,6 +22,7 @@
     "clean": "rm -rf dist node_modules/.vite packages/*/dist"
   },
   "dependencies": {
+    "@grandfun/editor": "workspace:*",
     "@grandfun/engine": "workspace:*",
     "@grandfun/game": "workspace:*",
     "@grandfun/shared": "workspace:*"
