@@ -247,9 +247,9 @@ exists. Built, in `gameplay/trash.ts`.
 **Eating and drinking are the same action for now.** One `consume` verb. Food restores
 28 HP; a drink restores 10 and adds 0.34 to drunkenness.
 
-**Neither pack ships an eat or a drink clip**, so consuming is currently instant and silent:
-the health bar moves and nothing else does. Mixamo's "Drinking" is the missing asset, and it
-is the one gap in this loop that art rather than code would close.
+**Neither pack ships an eat or a drink clip**, so consuming is currently instant: the health
+bar moves, a sound plays, and the body does not. Mixamo's "Drinking" is the missing asset,
+and it is the one gap in this loop that art rather than code would close.
 
 The loop: low health → find trash → punch it → eat → keep going.
 
@@ -258,8 +258,15 @@ The loop: low health → find trash → punch it → eat → keep going.
 Drinking makes you drunk, and being drunk is **bad for you** — that is the point, not a
 punishment bolted on afterwards.
 
-- Drunkenness runs 0–1, decays at 0.012/s (roughly 80 s to sober from one drink) and drains
-  **1.4 HP/s at full**, scaled by the level.
+- Drunkenness runs 0–1, decays at 0.0048/s (roughly 70 s to sober from one drink, 208 s from
+  full) and drains **0.48 HP/s at full**, scaled by the level.
+- **The decay and the drain were retuned together, and had to be.** The state used to clear
+  at 0.012/s, which is a drink that is over before you have walked anywhere with it — the
+  gait, the camera and the car all cost more to build than they were on screen for. Slowing
+  the decay by 2.5× without touching the drain would have taken a full bender from ~58 HP to
+  ~140: a third drink would kill you outright, which is not a longer effect, it is a shorter
+  life. The drain came down by roughly the same factor, so the whole bill is still ~50 HP —
+  the same cost, spread over three and a half minutes instead of eighty seconds.
 - The drunk clip set replaces the whole locomotion triple — idle, walk, run — at 0.30 and is
   released at 0.20. Hysteresis, because a single threshold flickers when the value sits on it.
 - The character is **slowed to 0.42× as well**, not just re-clipped. The drunk walk is
@@ -269,6 +276,44 @@ punishment bolted on afterwards.
   0.9 MB and most sessions never touch it, so it must not cost anything against the 5 s
   time-to-first-drive budget. Between the sip and the response the gait stays sober rather
   than falling into a missing clip, and a failed fetch degrades to sober with a warning.
+
+### The dizzy camera
+
+`camera/dizzy.ts` returns a yaw, pitch, roll and FOV offset for a given time and drunkenness,
+and `follow-camera.ts` applies them. It is a sum of sines at incommensurable rates — 0.75 and
+1.97 Hz on the roll, 1.16 and 0.45 on the yaw — so the wobble never repeats inside a minute
+and never reads as a loop. Peaks are ~6° of roll, 3.4° of yaw, 1.7° of pitch and 3.5° of FOV.
+
+Three things about it are deliberate:
+
+- **It scales with the square of drunkenness, not linearly.** One drink is 0.34, and a third
+  of the full wobble on a single sip is motion sickness rather than characterisation. Squared,
+  one drink is a tenth of the effect and the third one is most of it.
+- **It never touches `follow.yawRad`.** The offsets land on the spring arm and on the lens;
+  the heading the controller resolves movement against is untouched, so the horizon tips but
+  the camera does not steer the player. The gait and the 0.42× speed scale already take enough
+  control away — taking the stick as well is the difference between drunk and unplayable.
+- **It is released on `setEnabled(false)`.** The `PerspectiveCamera` is shared with the
+  builder's fly camera, so the roll and the FOV are handed back as they were found. A fly
+  camera that inherited a 6° tilt would look exactly like a broken editor.
+
+### Drunk driving
+
+Getting into a car does not sober you up. `drunkTuning` in `vehicle-math.ts` returns a
+`VehicleTuning` interpolated toward drunk numbers by the current level, and the runtime swaps
+it onto the car whenever drunkenness has moved more than 1% — the tuning is read fresh every
+step and held across none, so swapping it mid-corner is safe.
+
+The car gets **more** lock (1.45×), turns into it faster (1.3×) and lets go of it more slowly
+(0.62×): heavy, over-eager, sloppy about coming back to centre.
+
+**The grip ceiling goes up, not down, and the instinct that it should go down is wrong.**
+`maxLateralAccelMps2` is 13, and at 18 m/s the bicycle model asks for about 43 — so every
+corner above walking pace is _entirely_ grip-limited, and the steer angle sets nothing at all.
+Lowering the ceiling therefore does not make the car loose; it makes every turn strictly
+wider, which is the opposite of "easier to curve" and feels like a flat tyre rather than like
+a driver who has had three. Raising it 1.4× takes roughly a quarter off the turn radius, which
+is the swervy, over-responsive car the state is supposed to hand you.
 
 ## HUD
 

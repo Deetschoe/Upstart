@@ -4,6 +4,7 @@ import {
   bodyTilt,
   createVehicleState,
   DEFAULT_VEHICLE_TUNING,
+  drunkTuning,
   integrateSpeed,
   longitudinalForceN,
   NEUTRAL_INPUT,
@@ -409,6 +410,81 @@ describe('createVehicleState', () => {
       lateralAccelMps2: 0,
       longitudinalAccelMps2: 0,
     });
+  });
+});
+
+describe('drunkTuning', () => {
+  it('is the same car, by identity, when sober', () => {
+    // Identity rather than equality: this runs in the frame loop and the heap budget is
+    // ~0 MB/min, so a sober frame must not allocate a fresh tuning sixty times a second.
+    expect(drunkTuning(TUNING, 0)).toBe(TUNING);
+    expect(drunkTuning(TUNING, -1)).toBe(TUNING);
+  });
+
+  it('gives the car more lock, and more of it at speed', () => {
+    const drunk = drunkTuning(TUNING, 1);
+
+    expect(drunk.maxSteerRad).toBeGreaterThan(TUNING.maxSteerRad);
+    // At 34 m/s a sober car has narrowed all the way to `minSteerRad`; a drunk one has not.
+    expect(steerLimitAtSpeed(40, drunk)).toBeGreaterThan(steerLimitAtSpeed(40, TUNING));
+  });
+
+  it('turns in faster and lets go slower, which is what makes it swim', () => {
+    const drunk = drunkTuning(TUNING, 1);
+
+    expect(drunk.steerRateRadPerS).toBeGreaterThan(TUNING.steerRateRadPerS);
+    expect(drunk.steerReturnRateRadPerS).toBeLessThan(TUNING.steerReturnRateRadPerS);
+    // The pairing is the mechanic: sober, releasing recentres faster than turning in. Drunk,
+    // it is the other way round — the car keeps carving after you have stopped asking.
+    expect(TUNING.steerReturnRateRadPerS).toBeGreaterThan(TUNING.steerRateRadPerS);
+    expect(drunk.steerReturnRateRadPerS).toBeLessThan(drunk.steerRateRadPerS);
+  });
+
+  it('raises the grip ceiling, which is the only thing that tightens a fast corner', () => {
+    // Backwards on purpose, and the reason is in `yawRateRadPerS`: at 18 m/s the bicycle
+    // model asks for 43 m/s² of lateral acceleration against a ceiling of 13, so every
+    // corner above walking pace is grip-limited and the steer angle sets nothing. Taking
+    // grip away would make the drunk car plough straight on.
+    expect(drunkTuning(TUNING, 1).maxLateralAccelMps2).toBeGreaterThan(TUNING.maxLateralAccelMps2);
+    // Magnitude, because a right turn is a *negative* yaw rate here.
+    expect(Math.abs(yawRateRadPerS(18, 0.35, drunkTuning(TUNING, 1)))).toBeGreaterThan(
+      Math.abs(yawRateRadPerS(18, 0.35, TUNING)),
+    );
+  });
+
+  it('leaves speed, brakes and drag exactly alone', () => {
+    const drunk = drunkTuning(TUNING, 1);
+
+    expect(drunk.maxSpeedMps).toBe(TUNING.maxSpeedMps);
+    expect(drunk.engineForceN).toBe(TUNING.engineForceN);
+    expect(drunk.brakeForceN).toBe(TUNING.brakeForceN);
+    expect(drunk.dragCoefficient).toBe(TUNING.dragCoefficient);
+    expect(drunk.massKg).toBe(TUNING.massKg);
+  });
+
+  it('scales continuously, so no threshold snaps the steering', () => {
+    const half = drunkTuning(TUNING, 0.5);
+
+    expect(half.maxSteerRad).toBeGreaterThan(TUNING.maxSteerRad);
+    expect(half.maxSteerRad).toBeLessThan(drunkTuning(TUNING, 1).maxSteerRad);
+    // A drink over the top is still the top, not a car with 1.6 rad of lock.
+    expect(drunkTuning(TUNING, 4)).toEqual(drunkTuning(TUNING, 1));
+  });
+
+  it('actually turns tighter over a step, not just on paper', () => {
+    // The end-to-end check: same input, same speed, one drunk car and one sober one.
+    let sober: VehicleState = { ...createVehicleState(), speedMps: 18 };
+    let drunk: VehicleState = { ...createVehicleState(), speedMps: 18 };
+    const turning: VehicleInput = { throttle: 0.4, brake: 0, steer: 1 };
+    const tipsy = drunkTuning(TUNING, 1);
+
+    for (let step = 0; step < 90; step += 1) {
+      sober = stepVehicle(sober, turning, TUNING, 1 / 60);
+      drunk = stepVehicle(drunk, turning, tipsy, 1 / 60);
+    }
+
+    // A right turn is a negative yaw rate — see the sign note at the top of vehicle-math.ts.
+    expect(drunk.headingRad).toBeLessThan(sober.headingRad);
   });
 });
 

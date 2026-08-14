@@ -64,7 +64,15 @@ export interface Vehicle {
   /** The car's transform. The caller adds this to the scene; `createVehicle` does not. */
   readonly root: Group;
   readonly state: VehicleState;
-  readonly tuning: VehicleTuning;
+  /**
+   * How the car handles. Settable, for the same reason {@link Vehicle.groundY} is: the answer
+   * depends on something outside this file — currently how drunk the driver is — and a car
+   * that could only be tuned at construction would need a second car to express that.
+   *
+   * Swapped rather than mutated, so a caller who kept a reference to the old tuning still has
+   * the numbers it had. `stepVehicle` reads it fresh every step and holds nothing across one.
+   */
+  tuning: VehicleTuning;
   /** For the overlay, which reports what the player would read off a dashboard. */
   readonly speedKph: number;
   /**
@@ -112,7 +120,7 @@ export function createVehicle(
   materials: MaterialRegistry,
   options: VehicleOptions = {},
 ): Vehicle {
-  const tuning = options.tuning ?? DEFAULT_VEHICLE_TUNING;
+  let tuning = options.tuning ?? DEFAULT_VEHICLE_TUNING;
   const startX = options.startX ?? 0;
   const startZ = options.startZ ?? 0;
   const startHeadingRad = options.startHeadingRad ?? 0;
@@ -162,7 +170,14 @@ export function createVehicle(
 
   return {
     root: mesh.root,
-    tuning,
+
+    get tuning(): VehicleTuning {
+      return tuning;
+    },
+
+    set tuning(next: VehicleTuning) {
+      tuning = next;
+    },
 
     get state(): VehicleState {
       return state;

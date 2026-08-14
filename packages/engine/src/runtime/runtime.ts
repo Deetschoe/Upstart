@@ -34,6 +34,7 @@ import {
 } from '../audio/motion-sound.js';
 import { IMPACTS, IMPACT_DELAY_S, TRASH_HITS, pickVariant, type SoundName } from '../audio/sfx.js';
 import { createFlyCamera, type FlyCamera } from '../camera/fly-camera.js';
+import { dizzySway } from '../camera/dizzy.js';
 import { createFollowCamera, type FollowCamera } from '../camera/follow-camera.js';
 import { createAnimator, type Animator } from '../character/animator.js';
 import { createCombat, type Combat } from '../character/combat.js';
@@ -71,7 +72,7 @@ import { createSettingsPanel, type SettingsPanel } from '../ui/settings.js';
 import { resolveCarCollision } from '../vehicle/collision.js';
 import { resolveWalkerCollision, type Blocker } from '../world/blockers.js';
 import { driveInputFromAxes } from '../vehicle/drive-input.js';
-import { PARKED_INPUT } from '../vehicle/vehicle-math.js';
+import { DEFAULT_VEHICLE_TUNING, PARKED_INPUT, drunkTuning } from '../vehicle/vehicle-math.js';
 import { createVehicle, type Vehicle } from '../vehicle/vehicle.js';
 import { resolveSfWalk } from '../world/sf-heightfield.js';
 import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
@@ -417,18 +418,29 @@ const DRINK_HEALTH = 10;
 /**
  * Drunkenness, 0..1: how much a drink adds, and how fast it wears off.
  *
- * Three drinks reach the top. Sobering up from full takes about eighty seconds, which is long
- * enough that the decision to drink is one you live with rather than one you undo.
+ * Three drinks reach the top. Sobering up from full takes **three and a half minutes**, up from
+ * eighty seconds: at the old rate a drink was over before the drunk clip set had finished
+ * downloading, and the state read as a stumble rather than as a decision. Long enough now that
+ * you make travel plans around it — the drunk car is a different car, and the camera is a
+ * problem you have to drive through.
  */
 const DRUNK_PER_DRINK = 0.34;
-const DRUNK_DECAY_PER_S = 0.012;
+const DRUNK_DECAY_PER_S = 0.0048;
 /** Hysteresis again: the drunk gait engages higher than it disengages, so hovering on the
  * threshold does not swap the whole locomotion set several times a second. */
 const DRUNK_ONSET = 0.3;
 const DRUNK_RELEASE = 0.2;
-/** HP per second at full drunkenness, scaled down as it wears off. Being drunk is bad for
- * you — that is the design, not a punishment bolted on afterwards. */
-const DRUNK_DAMAGE_PER_S = 1.4;
+/**
+ * HP per second at full drunkenness, scaled down as it wears off. Being drunk is bad for you —
+ * that is the design, not a punishment bolted on afterwards.
+ *
+ * Cut with the decay rate, not left alone. The cost of a bender is the *integral*: at 1.4 HP/s
+ * over the old eighty-second decay it was about 58 HP, most of a health bar. Tripling the
+ * duration at that rate would have made a third drink fatal on its own, which turns "live with
+ * it" into "do not touch it". 0.48 over the new curve is 50 HP — the same bill, spread over
+ * three and a half minutes instead of eighty seconds, and survivable if you eat.
+ */
+const DRUNK_DAMAGE_PER_S = 0.48;
 /** Multiplier on the character's speed while drunk. The drunk clips are authored at roughly
  * a third of sober pace; see `AUTHORED_SPEED_MPS`. */
 const DRUNK_SPEED_SCALE = 0.42;
@@ -1204,6 +1216,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let mode: PlayerMode = 'onFoot';
   let health = MAX_HEALTH;
   let drunkenness = 0;
+  /** The drunkenness the car's current tuning was built for. See `updateDrunk`. */
+  let carTunedAt = 0;
   let elapsedS = 0;
   let lastPunchAtS = Number.NEGATIVE_INFINITY;
   let lastCarHitAtS = Number.NEGATIVE_INFINITY;
@@ -1343,6 +1357,20 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // with the one system that owns them. `flying` is not among them: creative grants
     // permission, and the player takes it — see `character/flight.ts`.
     gamemode.applyTo(controller, drunk ? DRUNK_SPEED_SCALE : 1);
+
+    // The car handles differently drunk, and it is retuned on the continuous number rather
+    // than on the `drunk` flag above: the gait has to snap between two clip sets, but a car
+    // whose steering lock jumped 45% the moment a threshold was crossed would read as the
+    // suspension breaking. Recomputed only when the level has actually moved a percent, so a
+    // sober frame — and most drunk ones — allocate nothing.
+    if (Math.abs(drunkenness - carTunedAt) > 0.01) {
+      carTunedAt = drunkenness;
+      car.tuning = drunkTuning(DEFAULT_VEHICLE_TUNING, drunkenness);
+    }
+
+    // Sober is `NO_SWAY`, which is a frozen constant rather than four zeroes computed every
+    // frame, and the camera compares before touching the projection matrix.
+    follow.setSway(dizzySway(elapsedS, drunkenness));
   }
 
   function enterCar(): void {

@@ -92,6 +92,60 @@ export const DEFAULT_VEHICLE_TUNING: VehicleTuning = Object.freeze({
   maxBodyPitchRad: 0.075,
 });
 
+/**
+ * The same car, driven by somebody who should not be driving.
+ *
+ * Four changes, all in one direction: **more steering, held for longer, on more grip.** The
+ * car curves where a sober one runs wide, and — the part that makes it drunk rather than just
+ * better — it will not stop curving. The wheels turn in faster than they come back, so
+ * releasing the key leaves the car still carving for a moment, and every correction you make
+ * to that overshoots too. Easy to start a turn, hard to end one.
+ *
+ * **The grip ceiling goes up, not down**, and that is worth stating because the instinct is
+ * exactly backwards. `maxLateralAccelMps2` is 13, and at 18 m/s the bicycle model is already
+ * asking for 43 — so above about walking pace *every* corner is grip-limited and the steer
+ * angle sets nothing at all. Taking grip away would have made the drunk car understeer into
+ * the scenery, which is the opposite of what was asked for and does not read as drunk anyway;
+ * it reads as a flat tyre. The steer limits still matter at low speed, where the ceiling is
+ * slack, and that is where the extra lock is felt.
+ *
+ * Nothing here touches speed, brakes or drag. Making a drunk car slower would be a second
+ * `DRUNK_SPEED_SCALE`, and the character already carries that one.
+ */
+
+/** Multiplier on both steer limits at full drunkenness. Felt below the grip ceiling. */
+export const DRUNK_STEER_GAIN = 1.45;
+/** Multiplier on how fast the wheels turn in. */
+export const DRUNK_STEER_RATE_GAIN = 1.3;
+/** Multiplier on how fast they return to centre. Below 1: the car keeps turning. */
+export const DRUNK_STEER_RETURN_SCALE = 0.62;
+/**
+ * Multiplier on the grip ceiling — the number that actually sets how tight a corner is at any
+ * speed worth taking one at. 1.4 is roughly a quarter off the turn radius.
+ */
+export const DRUNK_GRIP_GAIN = 1.4;
+
+/**
+ * @param drunkenness `0`–`1`. At exactly `0` the tuning is returned unchanged, by identity —
+ * a sober frame allocates nothing, which matters because this is called from the frame loop
+ * and the heap budget is ~0 MB/min.
+ */
+export function drunkTuning(tuning: VehicleTuning, drunkenness: number): VehicleTuning {
+  const level = clamp(drunkenness, 0, 1);
+  if (level === 0) {
+    return tuning;
+  }
+  return Object.freeze({
+    ...tuning,
+    maxSteerRad: tuning.maxSteerRad * lerp(1, DRUNK_STEER_GAIN, level),
+    minSteerRad: tuning.minSteerRad * lerp(1, DRUNK_STEER_GAIN, level),
+    steerRateRadPerS: tuning.steerRateRadPerS * lerp(1, DRUNK_STEER_RATE_GAIN, level),
+    steerReturnRateRadPerS:
+      tuning.steerReturnRateRadPerS * lerp(1, DRUNK_STEER_RETURN_SCALE, level),
+    maxLateralAccelMps2: tuning.maxLateralAccelMps2 * lerp(1, DRUNK_GRIP_GAIN, level),
+  });
+}
+
 /** Driver intent for one step. */
 export interface VehicleInput {
   /** `-1` full reverse, `+1` full throttle. */
