@@ -8,24 +8,49 @@ This repository is code only. The plans and prose live in `~/Documents/Games/Gra
 
 ## Status
 
-Scaffold. Contracts and toolchain only — there is no scene, renderer, physics, network,
-city generation or game logic yet, and that is deliberate. See
-[`docs/ARCHITECTURE.md` §6](docs/ARCHITECTURE.md) for what is deferred and why.
+Playable, and small. Nine tiles of the Mission stream in around a character who walks,
+runs, jumps, punches, eats, drinks, gets drunk and drives one car. There is no network yet
+and no economy — `packages/net` and `server/` are still contracts.
 
-What does exist is `packages/shared`: the versioned, tested contracts every other package
-will build against — coordinates, stable feature IDs, the tile manifest, the edit-delta
-schema, the network snapshot layout, and asset provenance.
+The bake, the character and the animations are **committed**, so a fresh clone runs without
+a pipeline run or a network fetch. See [`docs/GAMEPLAY.md`](docs/GAMEPLAY.md) for what is
+actually implemented and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for how it fits
+together.
 
 ## Getting started
 
-Requires Node ≥ 22.12 and pnpm 11.
+Requires Node ≥ 22.12, pnpm 11, and [git-lfs](https://git-lfs.com).
 
 ```sh
+git lfs install && git lfs pull   # once — the 84 MB terrain export is stored in LFS
 pnpm install
-pnpm dev          # client shell on http://localhost:5173
+pnpm dev                          # client shell on http://localhost:5173
 ```
 
-## Commands
+Without git-lfs everything still runs; only `/sf` fails, and it says why.
+
+### First run
+
+`WASD` to move, `Shift` to sprint, `Space` to jump. `Q` punches — hit a trash bag, walk
+over what falls out, `1`–`5` to select and `E` to eat it. Walk up to the car and press
+`Space` (or `F`) to drive. `F3` is the debug overlay.
+
+`T` opens the chat line, and the commands are where the rest of it lives:
+
+| Command              | What it does                                                  |
+| -------------------- | ------------------------------------------------------------- |
+| `/gamemode creative` | No damage, and double-tap `Space` to fly                      |
+| `/sf`                | Fly over the whole of San Francisco. `/sf off` comes back     |
+| `/tp <x> <z>`        | Move, in local metres. `/tp spawn` goes home                  |
+| `/build`             | Detach the camera and edit the city                           |
+| `/time 18:30`        | Scrub the sky. Builder only — otherwise it is San Francisco's |
+
+`/sf` is the one to try first: it loads an 84 MB terrain export of the real city, correctly
+scaled and placed, and drops you above it with a fly camera. It breaks every performance
+budget in the game on purpose and puts them back when you leave — see
+[_The San Francisco preview_](docs/GAMEPLAY.md).
+
+## Scripts
 
 | Command             | What it does                                       |
 | ------------------- | -------------------------------------------------- |
