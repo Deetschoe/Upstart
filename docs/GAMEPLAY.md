@@ -291,6 +291,8 @@ itself four times over.
 | -------------------------------- | ------------------------------------------------------------- |
 | `/gamemode <survival\|creative>` | Switches the ruleset. See _Game modes_                        |
 | `/build`                         | Toggles builder mode and the fly camera. See _Modes_          |
+| `/tp <x> <z>` or `/tp spawn`     | Moves the player, in local metres. See _Coordinates_          |
+| `/sf` and `/sf off`              | Flies over the whole city. See _The San Francisco preview_    |
 | `/time <hh:mm\|now>`             | Scrubs the sky. Builder only; refused elsewhere               |
 | `/save`                          | Writes the session's edits to `content/deltas/`. Builder only |
 
@@ -310,6 +312,32 @@ An unknown command prints a readable error in red, naming what was typed and lis
 exists — a typo is the usual cause and a bare "unknown command" makes the player guess twice.
 Parsing and dispatch are pure functions in `ui/chat.ts` (`parseChatLine`, `runChatLine`),
 testable with no DOM, the same split as `character/combat.ts`.
+
+`ChatCommand.run` is **synchronous and answers in one line**, which is right for everything
+that finishes inside the frame it was called in. `/sf` does not, so `Chat.print` exists: the
+runtime prints the download's progress, its size and its failures into the same log, and the
+command itself stays a pure decision about whether entering is allowed.
+
+### The San Francisco preview
+
+`/sf` hides the streamed Mission and hangs the whole 6.8 km × 4.8 km terrain export in the
+scene; `/sf off` puts it back. It is a **viewer, not a second world**, and it is honest about
+that: 1.59 million triangles in one object with no LOD, against a 350,000 budget, plus an
+84 MB download that is fetched by URL and never enters the bundle. The F3 overlay reads
+`renderer.info` and so reports the real cost, in red, for as long as it is up.
+
+While it is up the tile streamer is **frozen**, not merely hidden. Flying three kilometres
+over a bake that covers nine tiles would otherwise evict the Mission and then ask the server
+for hundreds of tiles nobody has ever baked.
+
+The export's horizontal units are Web Mercator metres — 26.5% too long at this latitude —
+and its vertical units are true metres, so the scale is applied to `x` and `z` only. The
+calibration is fitted offline by `scripts/fit-sf-georef.mjs`, stored in `content/georef/`,
+and reaches the browser as three numbers: no geodetic coordinate appears in runtime code.
+See `docs/SF-TERRAIN-IMPORT.md` for the measurement behind it.
+
+The asset is stored in git-lfs. A clone made without `git lfs install` gets a text pointer
+under the same name, and `/sf` says so rather than reporting a broken glTF.
 
 ## Game modes
 

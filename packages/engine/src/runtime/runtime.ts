@@ -36,6 +36,7 @@ import {
   timeCommand,
   type BuilderState,
 } from '../gameplay/builder.js';
+import { sfTourCommand, type SfTourStatus } from '../gameplay/sf-tour.js';
 import { teleportCommand } from '../gameplay/teleport.js';
 import {
   createGameModeState,
@@ -53,9 +54,11 @@ import { createSky, type Sky } from '../render/sun.js';
 import { createTileLoader, type TileLoader } from '../stream/tile-loader.js';
 import { createHttpTileSource } from '../stream/tile-source.js';
 import { createChat, type Chat, type ChatCommand } from '../ui/chat.js';
+import { resolveCarCollision, type Blocker } from '../vehicle/collision.js';
 import { driveInputFromAxes } from '../vehicle/drive-input.js';
 import { PARKED_INPUT } from '../vehicle/vehicle-math.js';
 import { createVehicle, type Vehicle } from '../vehicle/vehicle.js';
+import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
 
 /**
  * The playable runtime: a frame loop, the streamed Mission bake, a player character and one
@@ -67,9 +70,16 @@ import { createVehicle, type Vehicle } from '../vehicle/vehicle.js';
  * grid, and the benchmark harness uses exactly that: a bake it does not control would make
  * its numbers meaningless.
  *
- * There is still no collision — `groundHeightAt` places the character on the terrain, which
- * is not the same thing as stopping them at a wall. Physics belongs to the system that
- * comes after and does not go in this file.
+ * Collision is the car's alone, and it is positional rather than physical: `vehicle/
+ * collision.ts` pushes the car out of the building footprints this file harvests from
+ * resident tiles. The character still has none — `groundHeightAt` puts them on the terrain,
+ * which is not the same thing as stopping them at a wall, and they can walk through any of
+ * it. A real solver belongs to the system that comes after and does not go in this file.
+ *
+ * `/sf` suspends all of that and hangs the whole 6.8 km terrain export in the scene instead —
+ * see `world/sf-preview.ts`. It is a viewer, not a second world: while it is up the streamer
+ * is frozen, the Mission is hidden, and every budget in `CLAUDE.md` is knowingly broken until
+ * `/sf off` puts it back.
  */
 
 export interface RuntimeOptions {
@@ -178,6 +188,45 @@ const GROUND_EXTENT_M = 16 * TILE_SIZE_M;
 const DEFAULT_CHARACTER_URL = '/models/character-male.glb';
 const DEFAULT_DRUNK_CLIPS_URL = '/models/clips-drunk.glb';
 const DEFAULT_CITY_BASE_URI = '/bake/';
+
+/**
+ * The whole-city preview `/sf` shows, and the calibration that puts it in the right place.
+ *
+ * Both are served as files rather than imported. Importing the GLB would put 84 MB through
+ * the bundler and into `dist/`, which fails `pnpm check:budget` at 8 MB — see
+ * `world/sf-preview.ts`. Nothing fetches either until a player types the command.
+ */
+const SF_MODEL_URL = '/san_francisco_california_usa.glb';
+const SF_GEOREF_URL = '/content/georef/san_francisco_california_usa.json';
+
+/**
+ * Where the camera is standing when the preview appears, expressed in the model's own size
+ * so a re-export cannot leave the view pointing at empty sky.
+ *
+ * North of the north edge, looking south — yaw `π`, since the fly camera's yaw 0 looks along
+ * `−z`. At `0.7 ×` the model's depth in height and `0.5 ×` it in setback, a 60° vertical FOV
+ * takes in the whole 4.8 km at once, and the 32° downward pitch puts the horizon just above
+ * the top of frame rather than out of it.
+ */
+const SF_VIEW_HEIGHT_FRACTION = 0.7;
+const SF_VIEW_SETBACK_FRACTION = 0.5;
+const SF_VIEW_PITCH_RAD = -0.55;
+const SF_VIEW_YAW_RAD = Math.PI;
+
+/**
+ * The clip planes the preview needs, and why the game cannot simply use them.
+ *
+ * The game's 0.1–4000 m frustum is sized for a character on a street. The far corner of this
+ * model is 8 km from the entry viewpoint, so at 4000 m half the city is simply not drawn.
+ * The near plane rises with it because depth precision is a *ratio*: 0.1–20000 spends almost
+ * every depth bit in the first hundred metres and leaves the far half of the city fighting
+ * over what is left. Nothing is within 5 m of a camera that is three kilometres up.
+ */
+const SF_CAMERA_NEAR_M = 5;
+const SF_CAMERA_FAR_M = 20000;
+
+/** How often the download reports in: every 20%, so five lines rather than a scrolling log. */
+const SF_PROGRESS_STEPS = 5;
 
 /**
  * Where the player starts when there is a city: the middle of the nine-tile Mission bake.
@@ -486,13 +535,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * Street height under a point, ignoring anything a car cannot be parked on.
    *
    * The character's probe deliberately counts a rooftop — walk onto a roof and you are on
-   * it. A car is placed on the same probe every frame but has no collision to stop it
-   * entering a building footprint in the first place, so counting roofs meant that crossing
-   * a wall snapped the car up to roof height and drew it through the building. Restricting
-   * the cast to the merged ground bucket keeps the car on the street it is actually on.
+   * it. A car is placed on this probe every frame, and counting roofs meant that clipping a
+   * wall snapped the car up to roof height and drew it through the building on the way.
+   * Restricting the cast to the merged ground bucket keeps it on the street it is on.
    *
-   * This is placement, not physics. It stops the car climbing buildings; it does not stop it
-   * driving through them, which needs collision the engine does not have yet.
+   * Collision (below) is what stops the car reaching a footprint at all. This probe is still
+   * the ground-bucket one, because the two failure modes are independent: resolution runs
+   * once per step and a car spawned or teleported inside a building has to fall out of it
+   * rather than ride its roof while it does.
    */
   function drivableHeightAt(x: number, z: number): number {
     return probeHeightAt(x, z, isDrivableSurface);
@@ -526,9 +576,64 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return hits[0]?.point.y ?? 0;
   }
 
+  /**
+   * Building footprints near the car, refreshed as it drives.
+   *
+   * Gathered from resident tiles rather than from a physics world, because the tiles *are*
+   * the world here and they stream: a blocker set built once at startup would be a set of
+   * boxes for a neighbourhood that has since been evicted.
+   *
+   * The radius and the refresh distance are a pair. Every footprint within
+   * `CAR_BLOCKER_RADIUS_M` is kept, and the list is rebuilt once the car has travelled
+   * `CAR_BLOCKER_REFRESH_M` from where it was gathered — so the stalest possible list still
+   * covers 20 m around the car, against a 2.2 m half-length and a half-metre step. The
+   * margin is what makes it safe to do this work every few seconds instead of every frame.
+   */
+  const CAR_BLOCKER_RADIUS_M = 40;
+  const CAR_BLOCKER_REFRESH_M = 20;
+  const carBlockers: Blocker[] = [];
+  let blockerOriginX = Number.POSITIVE_INFINITY;
+  let blockerOriginZ = Number.POSITIVE_INFINITY;
+  let blockerResidentCount = -1;
+
+  function refreshCarBlockers(): void {
+    if (city === null) {
+      return;
+    }
+    // Residency is in the condition because a tile can arrive under a stationary car —
+    // distance alone would leave it driving through a block that has just streamed in.
+    const resident = city.stats().resident;
+    const moved = Math.hypot(car.state.x - blockerOriginX, car.state.z - blockerOriginZ);
+    if (moved < CAR_BLOCKER_REFRESH_M && resident === blockerResidentCount) {
+      return;
+    }
+    blockerOriginX = car.state.x;
+    blockerOriginZ = car.state.z;
+    blockerResidentCount = resident;
+
+    carBlockers.length = 0;
+    for (const tile of city.tiles()) {
+      for (const blocker of tile.scene.blockers) {
+        // Nearest point of the footprint to the car, so a long building counts by its wall
+        // rather than by whichever corner the box happens to start at.
+        const dx = Math.max(blocker.minX - blockerOriginX, 0, blockerOriginX - blocker.maxX);
+        const dz = Math.max(blocker.minZ - blockerOriginZ, 0, blockerOriginZ - blocker.maxZ);
+        if (dx * dx + dz * dz <= CAR_BLOCKER_RADIUS_M * CAR_BLOCKER_RADIUS_M) {
+          carBlockers.push(blocker);
+        }
+      }
+    }
+  }
+
   const car: Vehicle = createVehicle(sceneBudget, materials, {
     startX: spawnX + 6,
     startZ: spawnZ + 4,
+    resolvePose: (posture) =>
+      resolveCarCollision(
+        posture,
+        { halfWidthM: CAR_HALF_WIDTH_M, halfLengthM: CAR_HALF_LENGTH_M },
+        carBlockers,
+      ),
   });
   // The glazing is transparent and `depthWrite: false`; casting from it would stamp a solid
   // windscreen-shaped hole into the depth-only shadow pass, which does not know it is glass.
@@ -570,21 +675,199 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   const BUILDER_ENTRY_PITCH_RAD = -0.25;
 
+  /**
+   * The whole city, when a player has asked for it. `null` the rest of the time, which is
+   * every frame of an ordinary session — see `world/sf-preview.ts` for why it can never be
+   * anything else.
+   */
+  let sfPreview: SfPreview | null = null;
+  /** The download in flight, and the handle `/sf off` cancels it with. */
+  let sfLoad: AbortController | null = null;
+  /** The frustum and the fog the preview borrowed, held so leaving gives them back exactly. */
+  let sfCameraNear: number | null = null;
+  let sfCameraFar: number | null = null;
+  let sfFog: Scene['fog'] = null;
+  const sfViewPoint = new Vector3();
+
+  /**
+   * Hands the mouse to whichever camera should have it.
+   *
+   * Exactly one camera owns the mouse. Both listen on the same canvas and pointer lock is a
+   * single global claim, so leaving the loser enabled means one camera releasing a lock the
+   * other just took. Two things detach the camera now — `/build` and `/sf` — and this is a
+   * function rather than two call sites because the failure they would otherwise share is
+   * silent: leaving builder mode while the preview is up would re-enable the follow camera
+   * behind an invisible character three kilometres below.
+   */
+  function applyCameraOwner(): void {
+    const detached = builder.active || sfPreview !== null;
+    fly.setEnabled(detached);
+    follow.setEnabled(!detached);
+  }
+
   builder.onChange((active) => {
-    if (active) {
+    if (active && sfPreview === null) {
       // Seeded from where the follow camera left the view, so the transition is a change of
-      // control rather than a teleport.
+      // control rather than a teleport. Skipped over the preview, which has already placed
+      // the camera somewhere `/build` has no better answer for.
       fly.placeAt(camera.position, follow.yawRad, BUILDER_ENTRY_PITCH_RAD);
     }
-    fly.setEnabled(active);
-    // Exactly one camera owns the mouse. Both listen on the same canvas and pointer lock is
-    // a single global claim, so leaving the loser enabled means one camera releasing a lock
-    // the other just took.
-    follow.setEnabled(!active);
+    applyCameraOwner();
   });
+
+  /**
+   * Shows or hides the streamed city.
+   *
+   * Called every frame while the preview is up rather than once on entry, because a tile
+   * whose fetch was already in flight parents itself into the scene afterwards — and arrives
+   * visible, inside the model, at the wrong scale.
+   */
+  function setCityVisible(visible: boolean): void {
+    if (city === null) {
+      return;
+    }
+    for (const tile of city.tiles()) {
+      for (const object of tile.scene.objects) {
+        object.visible = visible;
+      }
+    }
+  }
+
+  function showSfPreview(preview: SfPreview): void {
+    sfPreview = preview;
+    scene.add(preview.root);
+
+    sfCameraNear = camera.near;
+    sfCameraFar = camera.far;
+    camera.near = SF_CAMERA_NEAR_M;
+    camera.far = SF_CAMERA_FAR_M;
+    camera.updateProjectionMatrix();
+
+    // The fog is the LOD system for a 750 m bake and it is 90% opaque at 1.9 km, so over a
+    // 6.8 km model it is not atmosphere, it is a wall. Detached rather than re-tuned: `sky`
+    // owns the fog and keeps updating this exact object's colour, so leaving hands back the
+    // one the sky has been maintaining all along.
+    sfFog = scene.fog;
+    scene.fog = null;
+
+    // Everything the Mission put on screen. The player and the car are still simulating —
+    // they are simply not in the world being looked at.
+    player.visible = false;
+    car.root.visible = false;
+    trash.group.visible = false;
+    ground.visible = false;
+    grid.visible = false;
+
+    const { bounds } = preview;
+    const depth = bounds.maxZ - bounds.minZ;
+    sfViewPoint.set(
+      (bounds.minX + bounds.maxX) / 2,
+      bounds.maxY + depth * SF_VIEW_HEIGHT_FRACTION,
+      bounds.minZ - depth * SF_VIEW_SETBACK_FRACTION,
+    );
+    fly.placeAt(sfViewPoint, SF_VIEW_YAW_RAD, SF_VIEW_PITCH_RAD);
+    applyCameraOwner();
+  }
+
+  function leaveSfPreview(): void {
+    sfLoad?.abort();
+    sfLoad = null;
+    if (sfPreview === null) {
+      return;
+    }
+    sfPreview.dispose();
+    sfPreview = null;
+
+    if (sfCameraNear !== null && sfCameraFar !== null) {
+      camera.near = sfCameraNear;
+      camera.far = sfCameraFar;
+      camera.updateProjectionMatrix();
+      sfCameraNear = null;
+      sfCameraFar = null;
+    }
+    scene.fog = sfFog;
+    sfFog = null;
+
+    player.visible = true;
+    car.root.visible = true;
+    trash.group.visible = true;
+    setCityVisible(true);
+    // Shown rather than left to the frame loop, which only decides between the placeholder
+    // plane and a streamed city when there *is* a streamer: with `cityBaseUri: null` nothing
+    // would ever turn the reference grid back on, and leaving the preview would drop the
+    // player into empty space.
+    ground.visible = true;
+    grid.visible = true;
+    applyCameraOwner();
+  }
+
+  function enterSfPreview(): void {
+    if (sfLoad !== null || sfPreview !== null) {
+      return;
+    }
+    const load = new AbortController();
+    sfLoad = load;
+    let announced = -1;
+
+    void loadSfPreview({
+      modelUrl: SF_MODEL_URL,
+      georefUrl: SF_GEOREF_URL,
+      signal: load.signal,
+      onProgress: (fraction) => {
+        if (fraction === null) {
+          return;
+        }
+        const step = Math.floor(fraction * SF_PROGRESS_STEPS);
+        if (step <= announced) {
+          return;
+        }
+        announced = step;
+        chat.print({
+          tone: 'system',
+          text: `San Francisco: ${String(Math.round(fraction * 100))}%`,
+        });
+      },
+    })
+      .then((preview) => {
+        if (load.signal.aborted) {
+          // Cancelled while the last chunk was parsing. Freeing it here is the whole reason
+          // the abort path cannot simply forget about the promise.
+          preview.dispose();
+          return;
+        }
+        sfLoad = null;
+        showSfPreview(preview);
+        chat.print({
+          tone: 'system',
+          text:
+            `San Francisco: ${String(preview.triangles.toLocaleString('en-US'))} triangles, ` +
+            'over every budget in the game. Scroll to change speed, /sf off to come back.',
+        });
+      })
+      .catch((error: unknown) => {
+        if (load.signal.aborted) {
+          return;
+        }
+        sfLoad = null;
+        chat.print({
+          tone: 'error',
+          text: error instanceof Error ? error.message : String(error),
+        });
+      });
+  }
 
   const builtInCommands: readonly ChatCommand[] = [
     gameModeCommand(gamemode),
+    sfTourCommand({
+      status: (): SfTourStatus => {
+        if (sfPreview !== null) {
+          return 'on';
+        }
+        return sfLoad === null ? 'off' : 'loading';
+      },
+      enter: enterSfPreview,
+      leave: leaveSfPreview,
+    }),
     teleportCommand({
       spawnX,
       spawnZ,
@@ -813,12 +1096,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const typed = keyboard.sample();
     chat.update(typed);
 
-    // Builder mode takes the keys away from the character and gives them to the camera. The
-    // body stays exactly where it was standing — which is the point of a detached camera —
-    // so it is fed the same zero intent a captured keyboard produces rather than a
-    // hand-rolled approximation of one. Everything else in the world keeps simulating.
-    const building = builder.active;
-    const intent = building ? STILL_INTENT : typed;
+    // Builder mode and the San Francisco preview both take the keys away from the character
+    // and give them to the camera. The body stays exactly where it was standing — which is
+    // the point of a detached camera — so it is fed the same zero intent a captured keyboard
+    // produces rather than a hand-rolled approximation of one. Everything else in the world
+    // keeps simulating.
+    const detached = builder.active || sfPreview !== null;
+    const intent = detached ? STILL_INTENT : typed;
 
     // The sky follows the real San Francisco clock unless builder mode has scrubbed it.
     // `builder` owns the scrub because it owns the rule that only a builder may scrub;
@@ -953,7 +1237,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     trash.update(deltaS, elapsedS);
 
-    if (building) {
+    if (detached) {
       // Space rises and Shift descends, the same two keys creative flight already uses, so
       // there is nothing new to learn. There is no boost key: the scroll wheel covers the
       // whole 0.5–400 m/s range on its own, and a fourth meaning for Shift is worse than
@@ -977,7 +1261,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     cameraPosition.y = camera.position.y;
     cameraPosition.z = camera.position.z;
 
-    if (city !== null) {
+    if (sfPreview !== null) {
+      // The preview owns the screen, and the streamer is not stepped at all: the fly camera
+      // ranges over 6.8 km of a model whose neighbourhoods were never baked, and feeding it
+      // that viewpoint would evict the Mission and then ask the server for four hundred
+      // tiles that do not exist. Frozen, the bake stays exactly as the player left it.
+      setCityVisible(false);
+      ground.visible = false;
+      grid.visible = false;
+    } else if (city !== null) {
       // Driven from the camera rather than the player: in builder mode there is no player
       // to stream around, and even on foot the camera is what decides what you can see —
       // which is the only thing residency is trying to keep ahead of.
@@ -1001,6 +1293,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // the car crossed a building's footprint the nearest surface below the probe became
       // that building's roof, and the car jumped up to meet it, drawn halfway through the
       // wall on the way.
+      // Before the height probe, so the pose the car is drawn at this frame is the
+      // resolved one. Refreshed here rather than inside `resolvePose` because that hook
+      // runs mid-integration and gathering geometry from under it would make the
+      // dynamics depend on when the streamer happened to finish a tile.
+      refreshCarBlockers();
       car.root.position.y = drivableHeightAt(car.state.x, car.state.z);
 
       // The placeholder plane is the floor only until there is a real one. Left visible it
@@ -1186,6 +1483,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       window.removeEventListener('resize', onResize);
       frameListeners.clear();
       animator?.dispose();
+      // Both halves: an 84 MB download still running has to be cancelled, and 1.59 million
+      // triangles still resident have to be freed. `leaveSfPreview` is the one place that
+      // does both, and it is a no-op when the preview was never opened.
+      leaveSfPreview();
       chat.dispose();
       hud.dispose();
       trash.dispose();

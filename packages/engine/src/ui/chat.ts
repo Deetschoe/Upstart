@@ -73,6 +73,16 @@ export interface ChatOptions {
 
 export interface Chat {
   readonly open: boolean;
+  /**
+   * Prints a line nobody typed.
+   *
+   * {@link ChatCommand.run} is synchronous and answers in one line, which is right for every
+   * command that finishes inside the frame it was called in. `/sf` does not: it starts an
+   * 84 MB download and has nothing to report for several seconds. Its progress and its
+   * failures arrive here instead, which is also the only place they *can* arrive — a
+   * command that printed by itself would need a second log to print into.
+   */
+  print(reply: ChatReply): void;
   /** Called once per frame from the runtime's loop. */
   update(intent: MoveIntent): void;
   dispose(): void;
@@ -334,6 +344,10 @@ export function createChat(options: ChatOptions): Chat {
   return {
     get open(): boolean {
       return open;
+    },
+
+    print(reply: ChatReply): void {
+      push(reply);
     },
 
     update(intent: MoveIntent): void {

@@ -1,9 +1,16 @@
 # SF terrain import — implementation plan
 
-**Status:** proposed, not started.
+**Status:** the calibration (§2) is **built and stored**; the tiling pipeline (§3 onward) is
+still proposed. What exists today is a **viewer**: `/sf` loads the export whole, correctly
+placed, and lets you fly over it — `packages/engine/src/world/sf-preview.ts`, and the fit in
+`scripts/fit-sf-georef.mjs` writing `content/georef/san_francisco_california_usa.json`.
+Nothing streams from this asset, and the game's world is still the baked Mission.
 **Owner:** `pipeline/` and `packages/rules` are Codex #1's. `packages/shared` changes here are
-review-gated. Nothing in this document may be built by whoever owns `packages/engine` alone.
-**Input:** `san_francisco_california_usa.glb`, 84 MB, currently untracked at the repo root.
+review-gated. Nothing in this document may be built by whoever owns `packages/engine` alone —
+the two pieces above were built inside `packages/engine` and `scripts/`, which is exactly why
+they stop at a viewer and do not touch the bake.
+**Input:** `san_francisco_california_usa.glb`, 84 MB, at the repo root and **tracked in
+git-lfs** — see `.gitattributes`.
 
 This exists because the engine owner is boundary-blocked on all of it. Every measurement below
 was taken from the file itself; none of it is inferred from the filename or from the source
@@ -142,6 +149,31 @@ different bbox, or a re-download will not share them. So:
 in-game coordinates match the real location; a constant fitted by eye to ±130 m does not
 survive the next asset, and the failure mode is a city that is silently 130 m from where it
 claims to be.
+
+### 2.4 What was built, and the one deliberate departure
+
+`scripts/fit-sf-georef.mjs` reads the GLB's own JSON chunk, derives the scene bounds from the
+accessor min/max, and least-squares fits **one shared horizontal scale plus a per-axis
+offset** over a 9 × 9 grid of §2.1's exact reprojection. `--write` stores the result — source
+CRS, landmarks, accuracy, the transform, the residual, and both bounding boxes — at
+`content/georef/san_francisco_california_usa.json`. It reproduces §2.2's measurements
+independently: 8561.8 × 6115.5 units, scale 1/1.2655, engine bounds x −3032..3734,
+z −2957..1875.
+
+The departure is that the runtime applies a **similarity transform** rather than §2.1's exact
+per-vertex reprojection. Mercator→ENU is not linear, so this is an approximation — and it is
+worth naming its size: **9.2 m worst case** across the whole bbox, against the ±130 m the
+landmark fit is already uncertain by. It buys the thing that makes the viewer possible at
+all: no geodesy in the browser, no per-vertex pass over 2.86 million vertices, and three
+numbers crossing the package boundary instead of a coordinate system.
+
+**The tiling pipeline should still use §2.1 per-vertex.** It runs offline, it is exact, and
+9.2 m of skew baked into 540 tiles is not the same trade as 9.2 m in a thing you fly over.
+
+Two tests hold this together: `scripts/fit-sf-georef.test.ts` checks the script's duplicated
+geodesy against `@grandfun/shared`'s to 1e-6 m — plain Node cannot import this repo's
+TypeScript, so the duplication is real and only acceptable while it is checked — and that the
+stored artefact's three blocks still agree with each other.
 
 ---
 

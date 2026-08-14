@@ -18,3 +18,8 @@ pipeline/.cache/
 # files red with "the cached file is truncated or stale", which is the check working — but
 # the tool should not be creating the condition in the first place.
 pipeline/fixtures/
+
+# Written by `node scripts/fit-sf-georef.mjs --write`, not by hand. Prettier and
+# `JSON.stringify(_, null, 2)` disagree about short arrays, so formatting this file makes
+# every re-fit fail `pnpm lint` until someone reformats the output of a tool.
+content/georef/

@@ -20,6 +20,7 @@ import { damp, wrapAngle } from '../core/math.js';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 import { createCarMesh, type CarMesh } from './car-mesh.js';
+import type { CarPose } from './collision.js';
 import {
   DEFAULT_VEHICLE_TUNING,
   bodyTilt,
@@ -47,6 +48,16 @@ export interface VehicleOptions {
   readonly startZ?: number;
   /** `0` faces `+z` (South), matching {@link VehicleState.headingRad}. */
   readonly startHeadingRad?: number;
+  /**
+   * Called with the freshly integrated pose, returning where the car may actually be.
+   *
+   * This is the seam collision goes through, and it is a hook rather than a call into
+   * `collision.ts` because the obstacles are a property of the *world* — which tiles are
+   * resident, right now — and this file has no business knowing about tile streaming. The
+   * dynamics stay pure either way: `stepVehicle` computes where the car would go, and the
+   * correction is applied to its output, never fed back into its rules.
+   */
+  readonly resolvePose?: (pose: CarPose) => CarPose;
 }
 
 export interface Vehicle {
@@ -78,6 +89,7 @@ export function createVehicle(
   const startX = options.startX ?? 0;
   const startZ = options.startZ ?? 0;
   const startHeadingRad = options.startHeadingRad ?? 0;
+  const resolvePose = options.resolvePose;
 
   const mesh: CarMesh = createCarMesh(budget, materials);
 
@@ -141,6 +153,24 @@ export function createVehicle(
       }
 
       state = stepVehicle(state, input, tuning, deltaS);
+
+      if (resolvePose !== undefined) {
+        const resolved = resolvePose(state);
+        // Identity means the step was clear, which is nearly every step. Comparing the
+        // object rather than its fields keeps the common case free.
+        if (resolved !== (state as CarPose)) {
+          // Only the three fields collision owns are taken. Steer angle and both
+          // accelerations still describe what the driver asked for and what the dynamics
+          // did with it, and a resolver that could rewrite them would be able to fake a
+          // corner the car never took — the body lean reads those.
+          state = {
+            ...state,
+            x: resolved.x,
+            z: resolved.z,
+            speedMps: resolved.speedMps,
+          };
+        }
+      }
 
       // Rolling without slipping: one wheel revolution per 2πr of travel. Sign follows
       // from the frame — positive speed is travel toward +z, and a positive rotation about

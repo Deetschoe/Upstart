@@ -368,3 +368,42 @@ describe('TileMeshes.dispose', () => {
     expect(() => test.build(payloadOf([part()], []))).not.toThrow();
   });
 });
+
+describe('collision blockers', () => {
+  it('emits one world-space footprint per building', () => {
+    const test = harness();
+    const meshes = test.build(payloadOf([part()], [part(), part()]));
+
+    expect(meshes.blockers).toHaveLength(2);
+  });
+
+  it('rebases footprints onto the tile origin', () => {
+    // The unit triangle spans x 0..1 and z 0..1 in tile-local space. A blocker still
+    // sitting at the origin is the failure this catches, and it is a silent one: the car
+    // collides correctly with a building 500 m west of where it is drawn.
+    const test = harness();
+    const [blocker] = test.build(payloadOf([], [part()])).blockers;
+
+    expect(blocker).toEqual({
+      minX: ORIGIN.x,
+      maxX: ORIGIN.x + 1,
+      minZ: ORIGIN.z,
+      maxZ: ORIGIN.z + 1,
+    });
+  });
+
+  it('does not treat ground, roads or props as obstacles', () => {
+    // Bucket 1 is the surface you drive on and bucket 2 is street furniture. A blocker
+    // from either would be an invisible wall across the road.
+    const test = harness();
+    const meshes = test.build(payloadOf([part(), part()], []), [
+      {
+        modelId: modelId('streettree'),
+        geometry: createStreetTreeGeometry(),
+        placements: [{ position: { x: 0, y: 0, z: 0 }, yawRad: 0, scale: 1 }],
+      },
+    ]);
+
+    expect(meshes.blockers).toEqual([]);
+  });
+});
