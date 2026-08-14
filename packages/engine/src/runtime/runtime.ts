@@ -202,14 +202,32 @@ const SF_GEOREF_URL = '/content/georef/san_francisco_california_usa.json';
  * so a re-export cannot leave the view pointing at empty sky.
  *
  * North of the north edge, looking south — yaw `π`, since the fly camera's yaw 0 looks along
- * `−z`. At `0.7 ×` the model's depth in height and `0.5 ×` it in setback, a 60° vertical FOV
- * takes in the whole 4.8 km at once, and the 32° downward pitch puts the horizon just above
- * the top of frame rather than out of it.
+ * `−z`. The 32° downward pitch puts the horizon just above the top of frame rather than out
+ * of it, so the whole city is in shot however low this sits.
+ *
+ * These were `0.7` and `0.5` — 3.4 km up and 2.4 km back — which framed the city beautifully
+ * and put you nowhere near it: from there the nearest building is four kilometres away and
+ * the model reads as a tabletop model of San Francisco rather than as San Francisco. At
+ * `0.35 ×` depth in height and `0.15 ×` in setback the bottom of frame is a few hundred
+ * metres *inside* the north edge, so the establishing shot is a shot of flying over the city
+ * — and climbing back out to see all of it is a couple of seconds at the preview's speed.
  */
-const SF_VIEW_HEIGHT_FRACTION = 0.7;
-const SF_VIEW_SETBACK_FRACTION = 0.5;
+const SF_VIEW_HEIGHT_FRACTION = 0.35;
+const SF_VIEW_SETBACK_FRACTION = 0.15;
 const SF_VIEW_PITCH_RAD = -0.55;
 const SF_VIEW_YAW_RAD = Math.PI;
+
+/**
+ * How long it should take to fly the length of the model, in seconds, at the preview's
+ * default speed notch.
+ *
+ * The fly camera's own default is 12 m/s, chosen for placing an object against a facade in a
+ * 250 m tile. Over 6.8 km of city that is nine minutes end to end, and the first thing it
+ * does is make a camera that is working perfectly look like one that is broken: you hold W,
+ * the readout counts up, and the picture does not change. Fifteen seconds end to end is a
+ * fly-over; the scroll wheel still owns it from there, and leaving puts the old notch back.
+ */
+const SF_CROSSING_TIME_S = 15;
 
 /**
  * The clip planes the preview needs, and why the game cannot simply use them.
@@ -722,6 +740,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let sfCameraNear: number | null = null;
   let sfCameraFar: number | null = null;
   let sfFog: Scene['fog'] = null;
+  /** The fly camera's speed notch before the preview took it, or `null` when it has not. */
+  let sfFlySpeedMps: number | null = null;
   const sfViewPoint = new Vector3();
 
   /**
@@ -801,6 +821,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       bounds.minZ - depth * SF_VIEW_SETBACK_FRACTION,
     );
     fly.placeAt(sfViewPoint, SF_VIEW_YAW_RAD, SF_VIEW_PITCH_RAD);
+    // Scaled to the model rather than to a constant, so a re-export at a different size is
+    // flown at the speed *that* one wants. The longest side, not the depth: the city is
+    // wider than it is deep, and the slower of the two axes is the one that has to be
+    // bearable.
+    const span = Math.max(bounds.maxX - bounds.minX, depth);
+    sfFlySpeedMps = fly.speedMps;
+    fly.setSpeed(span / SF_CROSSING_TIME_S);
     applyCameraOwner();
   }
 
@@ -822,6 +849,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     scene.fog = sfFog;
     sfFog = null;
+
+    // Back to whatever the notch was before the city took it over. Left at city speed, the
+    // first tap of W in builder mode is 450 metres and the editor is unusable.
+    if (sfFlySpeedMps !== null) {
+      fly.setSpeed(sfFlySpeedMps);
+      sfFlySpeedMps = null;
+    }
 
     player.visible = true;
     car.root.visible = true;

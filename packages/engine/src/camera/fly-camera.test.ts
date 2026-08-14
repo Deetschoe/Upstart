@@ -137,6 +137,34 @@ describe('createFlyCamera', () => {
     expect(camera.position.z).toBeCloseTo(-60, 6);
   });
 
+  it('flies at a speed set by the world, not only by the wheel', () => {
+    fly.setEnabled(true);
+    fly.placeAt(new Vector3(0, 0, 0), 0, 0);
+
+    expect(fly.setSpeed(450)).toBe(450);
+    fly.update(1, { x: 0, z: 1, y: 0, boost: false });
+
+    expect(camera.position.z).toBeCloseTo(-450, 6);
+  });
+
+  it('clamps a set speed into the range the wheel uses, and reports what took', () => {
+    // The return value is how a caller puts the old notch back afterwards, so a clamped
+    // request that silently reported itself would restore a speed the camera never had.
+    expect(fly.setSpeed(1e9)).toBe(1200);
+    expect(fly.setSpeed(-4)).toBe(0.5);
+  });
+
+  it('refuses a NaN speed instead of propagating it into every position', () => {
+    // A bounds calculation over an empty model produces one of these, and a NaN position is
+    // a camera that renders nothing at all and gives no clue why.
+    fly.setEnabled(true);
+    fly.placeAt(new Vector3(0, 0, 0), 0, 0);
+    fly.setSpeed(Number.NaN);
+    fly.update(1, { x: 0, z: 1, y: 0, boost: false });
+
+    expect(camera.position.z).toBeCloseTo(-0.5, 6);
+  });
+
   it('holds still for the still intent', () => {
     fly.setEnabled(true);
     fly.placeAt(new Vector3(3, 4, 5), 1, 0.2);

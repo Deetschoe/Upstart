@@ -46,13 +46,16 @@ import { Vector3, type PerspectiveCamera } from 'three';
 const DEFAULT_SPEED_MPS = 12;
 
 /**
- * 0.5 m/s lets you creep along a facade to line an object up by eye; 400 m/s crosses the
- * whole 1.5 km ring-1 radius in under four seconds. Outside that range the control stops
- * being useful in both directions — below it nothing appears to happen, above it every
- * keypress is a teleport.
+ * 0.5 m/s lets you creep along a facade to line an object up by eye. Below it nothing
+ * appears to happen at all.
+ *
+ * The ceiling was 400 m/s when the largest thing this camera flew over was the 1.5 km ring-1
+ * radius. `/sf` puts it over a 6.8 km model, and 400 m/s crosses that in seventeen seconds of
+ * holding a key — which is the same complaint as being too slow, just further along. 1200 m/s
+ * crosses it in six. Anything faster is a teleport with a key held down.
  */
 const MIN_SPEED_MPS = 0.5;
-const MAX_SPEED_MPS = 400;
+const MAX_SPEED_MPS = 1200;
 
 /**
  * Multiplicative, like the orbit camera's dolly and for the same reason: a fixed step is
@@ -94,6 +97,15 @@ export interface FlyCamera {
   readonly enabled: boolean;
   /** Metres per second at the current notch, before any boost. */
   readonly speedMps: number;
+  /**
+   * Sets the notch, clamped to the same range the wheel is. Returns the value that took.
+   *
+   * The scroll wheel is the player's control and this is the world's: 12 m/s is right for a
+   * 250 m tile and useless over a 6.8 km model, and a caller who knows how big the thing on
+   * screen is should not have to make the player discover that by holding W for a minute.
+   * The return value is what lets a caller put the old speed back afterwards.
+   */
+  setSpeed(mps: number): number;
   /** True while the pointer is locked and mouse look is live. */
   readonly locked: boolean;
   /** Ground-plane heading, for anything that wants to place objects facing the camera. */
@@ -235,6 +247,13 @@ export function createFlyCamera(options: FlyCameraOptions): FlyCamera {
     },
 
     get speedMps(): number {
+      return speed;
+    },
+
+    setSpeed(mps: number): number {
+      // `Math.max` first, so a NaN — a bounds calculation over an empty model, say — lands on
+      // the minimum rather than propagating into every position the camera produces.
+      speed = Math.min(MAX_SPEED_MPS, Math.max(MIN_SPEED_MPS, mps) || MIN_SPEED_MPS);
       return speed;
     },
 

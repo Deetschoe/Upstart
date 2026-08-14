@@ -371,6 +371,14 @@ While it is up the tile streamer is **frozen**, not merely hidden. Flying three 
 over a bake that covers nine tiles would otherwise evict the Mission and then ask the server
 for hundreds of tiles nobody has ever baked.
 
+**The fly camera is re-scaled to the model on entry**, to about a fifteen-second crossing —
+450 m/s over this export — and handed its old speed back on `/sf off`. The editor's 12 m/s
+is right for placing an object against a facade in a 250 m tile and is nine minutes end to
+end here, which does not read as a slow camera; it reads as a broken one, because the
+position counts up while the picture does not change. The scroll wheel still owns the notch
+from there, `Shift` is still ×4, and the entry viewpoint sits low enough to be flying over
+the city rather than looking at a model of it.
+
 The export's horizontal units are Web Mercator metres — 26.5% too long at this latitude —
 and its vertical units are true metres, so the scale is applied to `x` and `z` only. The
 calibration is fitted offline by `scripts/fit-sf-georef.mjs`, stored in `content/georef/`,
