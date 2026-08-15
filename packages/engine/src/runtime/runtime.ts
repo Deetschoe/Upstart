@@ -566,6 +566,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // `renderer.shadowMap.enabled` is deliberately not written here. `createSky` owns both
   // halves of the shadow switch — see `SkyOptions.renderer` — and two authors is how a
   // shadow toggle ends up silently inert.
+  // A drag has to start somewhere, and a drag that starts on a selectable element selects
+  // text — every one of them the pointer crosses, all the way across the HUD and the editor's
+  // panels, in browser blue. That is what a box select over the city looks like without this,
+  // and what a right-drag to look looks like too. Selection is anchored at the origin of the
+  // gesture, so refusing it here is enough for anything that begins on the canvas. The
+  // WebKit prefix is not decoration: Safari only unprefixed this property recently, and
+  // "browser-first" in CLAUDE.md means the browser people actually have.
+  renderer.domElement.style.userSelect = 'none';
+  renderer.domElement.style.setProperty('-webkit-user-select', 'none');
   container.append(renderer.domElement);
 
   const scene = new Scene();

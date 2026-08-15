@@ -93,6 +93,8 @@ export function builderCommand(state: BuilderState): ChatCommand {
   return {
     name: 'build',
     usage,
+    summary: 'Turn builder mode on or off.',
+    group: 'build',
     run(args: readonly string[]): ChatReply {
       const [word] = args;
       const next = parseBuilderToggle(word, state.active);

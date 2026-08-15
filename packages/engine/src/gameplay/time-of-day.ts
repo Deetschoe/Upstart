@@ -174,6 +174,8 @@ export function timeCommand(options: TimeCommandOptions): ChatCommand {
   return {
     name: 'time',
     usage,
+    summary: 'Set the sky to a time, or /time now to follow the clock.',
+    group: 'world',
     run(args: readonly string[]): ChatReply {
       const [word] = args;
       if (word === undefined) {

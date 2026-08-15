@@ -76,6 +76,8 @@ export function summonCarCommand(options: SummonCarCommandOptions): ChatCommand 
   return {
     name: 'car',
     usage: USAGE,
+    summary: 'Park the car in front of you.',
+    group: 'travel',
     run(args: readonly string[]): ChatReply {
       const [first] = args;
       if (first !== undefined) {

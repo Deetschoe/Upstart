@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveCarCollision, type Blocker, type CarExtents, type CarPose } from './collision.js';
+import {
+  bounceFraction,
+  resolveCarCollision,
+  type Blocker,
+  type CarExtents,
+  type CarPose,
+} from './collision.js';
 
 /** Roof height. The car never reads it — it cannot leave the ground — but it is part of
  * a `Blocker`, and a fixture that omitted it would only prove the type was optional. */
@@ -43,8 +49,34 @@ describe('resolveCarCollision', () => {
     expect(gap(result)).toBeGreaterThan(0);
   });
 
-  it('stops a head-on impact dead', () => {
+  it('throws a head-on impact back off the wall', () => {
     const result = resolveCarCollision(pose({ z: 1 }), CAR, [BUILDING]);
+
+    // Reversed, and only a fraction of what went in — a crash, not a trampoline.
+    expect(result.speedMps).toBeLessThan(0);
+    expect(Math.abs(result.speedMps)).toBeLessThan(1);
+  });
+
+  it('bounces harder the faster the car was going', () => {
+    const slow = resolveCarCollision(pose({ z: 1, speedMps: 12 }), CAR, [BUILDING]);
+    const fast = resolveCarCollision(pose({ z: 1, speedMps: 45 }), CAR, [BUILDING]);
+
+    expect(Math.abs(fast.speedMps)).toBeGreaterThan(4 * Math.abs(slow.speedMps));
+  });
+
+  it('caps the rebound above the game speed the curve is scaled to', () => {
+    // Drunk driving raises the top speed past 45. The bounce holds rather than growing
+    // without bound, so an off-tuning car cannot be flung across the block.
+    const full = resolveCarCollision(pose({ z: 1, speedMps: 45 }), CAR, [BUILDING]);
+    const beyond = resolveCarCollision(pose({ z: 1, speedMps: 60 }), CAR, [BUILDING]);
+
+    expect(Math.abs(beyond.speedMps) / 60).toBeCloseTo(Math.abs(full.speedMps) / 45, 6);
+  });
+
+  it('stops a parking-speed nudge dead instead of buzzing against the wall', () => {
+    // A car held on the throttle re-collides every frame. Any rebound down here is a car
+    // that vibrates against the building at 60 Hz, so below the floor it simply stops.
+    const result = resolveCarCollision(pose({ z: 1, speedMps: 3 }), CAR, [BUILDING]);
 
     expect(result.speedMps).toBeCloseTo(0, 6);
   });
@@ -101,7 +133,9 @@ describe('resolveCarCollision', () => {
       behind,
     ]);
 
-    expect(result.speedMps).toBeCloseTo(0, 6);
+    // Rebounding from a reverse impact means driving forwards again: the sign flips.
+    expect(result.speedMps).toBeGreaterThan(0);
+    expect(result.speedMps).toBeLessThan(1);
     expect(result.z).toBeGreaterThan(0.5);
   });
 
@@ -120,5 +154,37 @@ describe('resolveCarCollision', () => {
       expect(gap(result)).toBeGreaterThanOrEqual(0);
       expect(Number.isFinite(result.z)).toBe(true);
     }
+  });
+});
+
+describe('bounceFraction', () => {
+  it('returns nothing at or below the parking floor', () => {
+    expect(bounceFraction(0)).toBe(0);
+    expect(bounceFraction(5)).toBe(0);
+  });
+
+  it('refuses a NaN closing speed rather than passing it on', () => {
+    // A degenerate blocker can produce one, and a NaN speed reaches the camera and
+    // black-screens the game a frame later.
+    expect(bounceFraction(Number.NaN)).toBe(0);
+  });
+
+  it('rises monotonically from the floor to full speed', () => {
+    let previous = 0;
+    for (let speed = 5; speed <= 45; speed += 1) {
+      const bounce = bounceFraction(speed);
+      expect(bounce).toBeGreaterThanOrEqual(previous);
+      previous = bounce;
+    }
+    expect(previous).toBeCloseTo(0.28, 6);
+  });
+
+  it('keeps street-speed bumps closer to a nudge than to a crash', () => {
+    // The point of squaring the ramp: half the speed range should not buy half the drama.
+    expect(bounceFraction(25)).toBeLessThan(bounceFraction(45) / 2);
+  });
+
+  it('stops growing past the speed the curve is scaled to', () => {
+    expect(bounceFraction(200)).toBe(bounceFraction(45));
   });
 });

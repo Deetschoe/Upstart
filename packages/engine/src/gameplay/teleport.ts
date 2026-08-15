@@ -92,6 +92,8 @@ export function teleportCommand(options: TeleportOptions): ChatCommand {
   return {
     name: 'tp',
     usage,
+    summary: 'Jump to a position, or back to spawn.',
+    group: 'travel',
     run(args: readonly string[]): ChatReply {
       const [first, second] = args;
 

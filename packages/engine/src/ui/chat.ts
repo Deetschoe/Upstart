@@ -44,11 +44,40 @@ export interface ChatReply {
   readonly text: string;
 }
 
+/**
+ * Which heading a command files under in `/help`.
+ *
+ * A player looking for a command knows what they are trying to *do* — get somewhere, put
+ * something down — and not which module it was written in. One flat alphabetical list makes
+ * them read all of it to find out whether the thing they want exists at all.
+ *
+ * Optional, and the default is the last group, so a command that omits it is still listed.
+ * A command missing from `/help` is a command the player will never find; a command under a
+ * slightly wrong heading is one they find a second later.
+ */
+export type ChatCommandGroup = 'travel' | 'world' | 'build' | 'items' | 'chat';
+
 export interface ChatCommand {
   /** Lower-case, without the leading slash. */
   readonly name: string;
-  /** One line, printed back when the command is called with arguments it cannot use. */
+  /**
+   * One line, printed back when the command is called with arguments it cannot use, and by
+   * `/help <name>`. This is the long form: it may spell out argument grammar and what the
+   * command leaves behind, because it is only read by someone who asked about this command.
+   */
   readonly usage: string;
+  /**
+   * One short clause for the `/help` index — what the command does, no arguments, no keys.
+   *
+   * Separate from {@link usage} because the two are read in opposite situations. An index is
+   * scanned, so every entry must fit a line and say only what distinguishes it from its
+   * neighbours; an error message is read closely by someone who already got it wrong. Folding
+   * them together gave an index that explained which key eats food, which is not what anyone
+   * scanning a list of commands is looking for.
+   */
+  readonly summary?: string;
+  /** Defaults to the last group in `/help`. */
+  readonly group?: ChatCommandGroup;
   run(args: readonly string[]): ChatReply;
 }
 
@@ -202,12 +231,23 @@ const LOG_STYLE = [
   'max-width:100%',
 ].join(';');
 
+/**
+ * `pre-wrap` rather than the default: a reply may be more than one line.
+ *
+ * It was one line per reply for as long as `/help` printed one, and `/help` printed one
+ * because a `\n` assigned through `textContent` collapses to a space without this. That is a
+ * rendering limit masquerading as a design constraint, and it produced a help screen that ran
+ * every command in the game together into a single wrapped paragraph. `pre-wrap` keeps the
+ * newlines and the leading spaces while still wrapping anything too wide for the log, so a
+ * one-line reply renders exactly as it did before.
+ */
 const LINE_STYLE = [
   'padding:3px 9px',
   'border-radius:5px',
   'background:rgba(10,14,22,0.62)',
   'max-width:100%',
   'overflow-wrap:anywhere',
+  'white-space:pre-wrap',
 ].join(';');
 
 /**

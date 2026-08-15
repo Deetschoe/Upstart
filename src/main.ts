@@ -86,6 +86,8 @@ function boot(container: HTMLElement): Disposable {
       {
         name: 'save',
         usage: '/save — write this session’s edits to content/deltas/',
+        summary: 'Write this session’s edits to disk.',
+        group: 'build',
         run: (): ChatReply => {
           if (overlay === null) {
             return { tone: 'error', text: 'Nothing to save — use /build first.' };

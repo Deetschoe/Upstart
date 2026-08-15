@@ -52,6 +52,8 @@ export function sfTourCommand(host: SfTourHost): ChatCommand {
   return {
     name: 'sf',
     usage: USAGE,
+    summary: 'Fly over the scanned city. /sf off comes back.',
+    group: 'travel',
     run(args: readonly string[]): ChatReply {
       const [first] = args;
       const status = host.status();

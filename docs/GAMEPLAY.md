@@ -541,6 +541,16 @@ gear and no engine note is otherwise invisible — and a meter the player cannot
 will empty on a straight they did not care about and then find missing on one they did. All three disappear when they stop applying, which is
 the property the old permanent legend lacked.
 
+**No drag ever selects text.** A right-drag to look, a box select over the city, dragging an
+item across the inventory — every one of them used to paint the HUD and the editor's panels
+in browser blue, because a drag that starts on a selectable element selects every selectable
+element the pointer crosses. A selection is anchored at the _origin_ of the gesture, so
+refusing it at the three places a drag can start is enough: the canvas, the inventory screen's
+root, and the builder dock. The chat field and the editor's text inputs opt back in — the one
+place a selection is the point is a field you are typing in. `-webkit-user-select` is written
+alongside the unprefixed property because Safari only unprefixed it recently, and
+"browser-first" means the browsers people actually have.
+
 ## The map
 
 `M` opens a top-down view of the world you are in, with you on it. It works in both worlds —
@@ -684,9 +694,32 @@ answering "not a position" to the guess everybody makes first.
 getter rather than an array, because the array it describes contains it — including whatever
 the host passed down through `RuntimeOptions.commands`, which is as real to the player as
 anything the engine registered. A hand-written list would be correct on the day it was
-written and wrong by the second command after it. Every word it prints is a `ChatCommand`'s
-own `usage`, which is also why `usage` is worth writing carefully: it is now read by players
-and not only by whoever mistyped an argument.
+written and wrong by the second command after it.
+
+**It prints one command per line, under headings.** _Getting around_, _The world_,
+_Building_, _Items_, _Chat_ — grouped by what the player is trying to do, because that is the
+question someone opening `/help` actually has. Alphabetical order answers "what is this
+command called", which you only ask once you know it exists; inside a group the order is
+alphabetical, so a group stays scannable. An empty heading is never printed, and a command
+naming no group is listed under the last one rather than dropped — unlisted means
+undiscoverable. It opens with two lines saying what the chat line _is_: that plain text is
+speech, that `/` makes a line a command, and that `//` escapes a leading slash. None of that
+is on screen anywhere else.
+
+Alignment is deliberately not attempted. The HUD font is proportional, so padding names out to
+a column produces a ragged edge that looks broken rather than tabular.
+
+This costs each command a **`summary`** as well as a `usage`, and the split is the point. The
+index is _scanned_, so an entry must fit a line and say only what tells it apart from its
+neighbours. `usage` is _read_, by someone who already got an argument wrong or typed
+`/help <command>` — that is where argument grammar goes. Folded together, as they were, the
+index explained which key eats food, four separate times, to a player who has known that since
+their first pickup.
+
+For a long time `/help` was a single wrapped paragraph with `·` between entries, and the
+stated reason was that `\n` collapses to a space when assigned through `textContent`. That was
+a rendering limit wearing a design decision's clothes; it is fixed where it lived, with
+`white-space: pre-wrap` on a chat line.
 
 **`/car` brings the car to you.** There is one car in the world, it is wherever you last left
 it, and the walk back across the bake is nine hundred metres of nothing happening — and in
@@ -1159,6 +1192,35 @@ which is what makes a slide something you steer rather than something that happe
 At `slipRad === 0` every expression in `vehicle-math.ts` collapses back to the bicycle model
 exactly, so a car that never pulls the handbrake drives the line it always drove. There is a
 test that asserts precisely that, because this changed how every car integrates position.
+
+### Walls hit back
+
+**A building stops the car and throws part of the impact back at it.** Only the part of the
+speed aimed _into_ the wall counts: head-on it is all of it, along a face it is none, and a
+sideswipe still costs almost nothing and slides — a narrow street has to stay driveable.
+
+The rebound is a fraction of what went in, and it scales with how hard you hit: **nothing
+below 5 m/s, 5% just above it, 28% at 45 m/s**, squared in between. Three numbers, and each
+one is a decision:
+
+- **The 5 m/s floor is stability, not feel.** A car held against a wall on the throttle
+  re-collides every frame, and any rebound at all down there is a car buzzing against a
+  building at 60 Hz. Below the floor a wall behaves exactly as it always did: touch it, stop.
+- **28% at 45 m/s** throws the car back at about 12 m/s — just past the 10 m/s it can manage
+  in reverse under its own power, so the worst crash in the game is also the fastest you will
+  ever travel backwards. It is unmistakably an impact and it is not a trampoline.
+- **Squared, not linear**, so ordinary 15–20 m/s street bumps stay bumps. A linear ramp spends
+  most of its range in the middle, which is where nearly every collision actually happens.
+
+Above 45 m/s the curve holds rather than growing. 45 is the game's flat out; drunk driving
+raises a car's own top speed, and a rebound that tracked the tuning would make the same crash
+feel different for a reason the player cannot see.
+
+Before this there was no restitution at all and a wall was glue: hit a building at 160 kph and
+the car stopped dead, touching it, with nothing on screen saying anything had happened. Speed
+is the only channel this model has to report an impact with, so it reports it there. Heading
+is never touched — collision cannot turn the car, or it could fake a corner the body lean
+would then animate.
 
 **Reach is measured to the car's body, not its centre.** 1.6 m from the nearest point on the
 oriented 1.9 × 4.4 m box, computed in car-local space. The earlier test was 3.5 m from the

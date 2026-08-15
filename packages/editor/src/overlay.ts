@@ -228,6 +228,15 @@ const DOCK_CLASS = 'gf-builder';
  * type — is theirs and survives.
  */
 const DOCK_CSS = `
+.${DOCK_CLASS}, .${DOCK_CLASS}__hints {
+  /* Every gesture here is a drag — sliders, the palette, a handle — and a drag that begins
+     on selectable text selects it, so the panel fills with browser blue behind the control
+     being used. Inputs opt back in below. The prefix is for Safari. */
+  -webkit-user-select: none; user-select: none;
+}
+.${DOCK_CLASS} input[type="text"], .${DOCK_CLASS} input[type="search"], .${DOCK_CLASS} textarea {
+  -webkit-user-select: text; user-select: text;
+}
 .${DOCK_CLASS} {
   position: fixed; top: 8px; right: 8px; bottom: 8px; width: 312px; z-index: 2147483646;
   display: flex; flex-direction: column; gap: 8px; overflow-y: auto;

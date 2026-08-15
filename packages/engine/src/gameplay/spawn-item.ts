@@ -39,6 +39,14 @@ interface Spec {
   readonly name: string;
   readonly kind: SpawnKind;
   readonly usage: string;
+  /**
+   * The `/help` index entry. Says what appears and nothing else.
+   *
+   * These used to end in which key eats the thing, which put a keyboard tutorial in the middle
+   * of a list of commands — four times over, for a key the player has known since the first
+   * pickup. What belongs in an index is what distinguishes `/food` from `/drink`.
+   */
+  readonly summary: string;
   readonly done: string;
 }
 
@@ -46,19 +54,22 @@ const SPECS: readonly Spec[] = Object.freeze([
   {
     name: 'trash',
     kind: 'trash',
-    usage: 'Usage: /trash — drops a trash bag in front of you. Punch it until it bursts.',
+    usage: 'Usage: /trash — drops a trash bag in front of you. It bursts when punched.',
+    summary: 'Drop a trash bag.',
     done: 'Trash bag dropped in front of you.',
   },
   {
     name: 'food',
     kind: 'food',
-    usage: 'Usage: /food — drops food in front of you. Walk over it, then `F` to eat.',
+    usage: 'Usage: /food — drops food in front of you to walk over and pick up.',
+    summary: 'Drop something to eat.',
     done: 'Food dropped in front of you. Walk over it to pick it up.',
   },
   {
     name: 'drink',
     kind: 'drink',
-    usage: 'Usage: /drink — drops a drink in front of you. Walk over it, then `F`.',
+    usage: 'Usage: /drink — drops a drink in front of you to walk over and pick up.',
+    summary: 'Drop something to drink.',
     done: 'Drink dropped in front of you. Walk over it to pick it up.',
   },
   {
@@ -66,7 +77,8 @@ const SPECS: readonly Spec[] = Object.freeze([
     kind: 'building',
     // The only way a survival player gets one. Creative places without spending anything, so
     // there the command is a convenience rather than the supply line.
-    usage: 'Usage: /building — drops a building you can carry. Walk over it, then `B` to place.',
+    usage: 'Usage: /building — drops a building you can pick up, carry and place.',
+    summary: 'Drop a building you can carry and place.',
     done: 'Building dropped in front of you. Walk over it to pick it up.',
   },
 ]);
@@ -77,6 +89,8 @@ export function spawnItemCommands(options: SpawnItemCommandOptions): readonly Ch
   return SPECS.map((spec) => ({
     name: spec.name,
     usage: spec.usage,
+    summary: spec.summary,
+    group: 'items' as const,
     run(args: readonly string[]): ChatReply {
       const [first] = args;
       if (first !== undefined) {

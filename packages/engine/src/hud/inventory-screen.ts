@@ -307,6 +307,11 @@ const ROOT_STYLE = [
   // cursor the player is aiming at a slot with.
   'pointer-events:auto',
   'cursor:default',
+  // Dragging an item between slots is a drag across labelled text, and without this the
+  // browser reads it as "select from here to there" and paints the panel blue behind the
+  // item. The prefix is for Safari, which unprefixed this property only recently.
+  'user-select:none',
+  '-webkit-user-select:none',
   // No background. See the docblock: anything painted here is painted across the portrait.
   'background:transparent',
   'font:13px/1.4 system-ui,sans-serif',
