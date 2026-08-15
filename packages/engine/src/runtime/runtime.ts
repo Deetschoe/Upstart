@@ -982,13 +982,25 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** Recomputed only when the grid changes — `matchRecipe` allocates, and `update` is hot. */
   let craftResult: Recipe | null = null;
 
-  /** Puts the grid back in the bag, as far as it fits. Called whenever the screen closes. */
+  /**
+   * The item on the cursor: out of its slot, not yet in another one.
+   *
+   * The hand is what makes one rule cover clicking, dragging and `Enter` — take what is there,
+   * or exchange with what you are holding. It is emptied back into the bag when the screen
+   * closes, for the same reason the grid is.
+   */
+  let carried: ItemKind | null = null;
+
+  /** Puts the hand and the grid back in the bag, as far as they fit. Called on close. */
   const clearCraft = (): void => {
+    // Items only fail to return if the bag filled while the screen was open, which it cannot
+    // do — nothing collects while it is open. Kept where it is if it ever does, rather than
+    // deleted, so the worst case is an item the player has to make room for.
+    if (carried !== null && inventory.add(carried)) {
+      carried = null;
+    }
     for (let index = 0; index < craft.length; index += 1) {
       const kind = craft[index] ?? null;
-      // Items only fail to return if the bag filled while the screen was open, which it cannot
-      // do — nothing collects while it is open. Kept in the cell if it ever does, rather than
-      // deleted, so the worst case is an item the player has to make room for.
       if (kind !== null && inventory.add(kind)) {
         craft[index] = null;
       }
@@ -997,25 +1009,31 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   };
 
   const inventoryScreen: InventoryScreen = createInventoryScreen(container, {
-    onSwap: (from, to) => {
-      inventory.swap(from, to);
+    onActivate: (region, index) => {
+      if (region === 'bag') {
+        carried = inventory.exchange(index, carried);
+        return;
+      }
+      if (region === 'craft') {
+        const cell = craft[index] ?? null;
+        craft[index] = carried;
+        carried = cell;
+        craftResult = matchRecipe(craft);
+        return;
+      }
+      // The output yields to an empty hand only. Exchanging with it would mean deciding what
+      // happens to the item that came off the cursor, and there is no cell for it to go to.
+      // A recipe consumes the whole grid by construction — `matchRecipe` matches only when the
+      // grid holds exactly its inputs — so taking the result empties every cell.
+      if (carried !== null || craftResult === null) {
+        return;
+      }
+      carried = craftResult.output;
+      craft.fill(null);
+      craftResult = null;
     },
     onSelect: (index) => {
       inventory.select(index);
-    },
-    onCraftSwap: (craftIndex, slot) => {
-      const outgoing = craft[craftIndex] ?? null;
-      craft[craftIndex] = inventory.exchange(slot, outgoing);
-      craftResult = matchRecipe(craft);
-    },
-    onCraftTake: () => {
-      // A recipe consumes the whole grid by construction — `matchRecipe` only matches when the
-      // grid holds exactly its inputs — so taking the output empties every cell.
-      if (craftResult === null || !inventory.add(craftResult.output)) {
-        return;
-      }
-      craft.fill(null);
-      craftResult = null;
     },
   });
   /**
@@ -1854,13 +1872,25 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (typed.edges.inventory) {
       inventoryScreen.setOpen(!inventoryScreen.open);
     }
-    // The screen can also close on `Escape`, from inside its own listener, so the grid is
-    // emptied on the *edge* rather than in the toggle above — there is no other single place
-    // both routes pass through.
-    if (screenWasOpen && !inventoryScreen.open) {
-      clearCraft();
+    // The screen can also close on `Escape`, from inside its own listener, so both the grid and
+    // the mouse are handed back on the *edge* rather than in the toggle above — there is no
+    // other single place both routes pass through.
+    if (inventoryScreen.open !== screenWasOpen) {
+      screenWasOpen = inventoryScreen.open;
+      if (inventoryScreen.open) {
+        // The mouse comes back to the player, exactly as chat does it: a locked pointer has no
+        // position to click a slot with. Unconditional — this is a no-op when nothing is
+        // locked, and in builder mode the fly camera's own lock has to go too.
+        document.exitPointerLock();
+      } else {
+        clearCraft();
+        // Asked for, not assumed: the browser refuses a lock with no gesture behind it or one
+        // released moments ago, `requestLock` swallows that, and the click on the world the
+        // camera already answers is the fallback. `follow.requestLock` no-ops in builder mode,
+        // where clicking back in is the correct gesture anyway.
+        follow.requestLock();
+      }
     }
-    screenWasOpen = inventoryScreen.open;
 
     // Builder mode takes the keys away from the character and gives them to the camera. The
     // body stays exactly where it was standing — which is the point of a detached camera —
@@ -2206,6 +2236,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         quickSlots: inventory.quickSlots,
         craft,
         craftResult: craftResult?.output ?? null,
+        carried,
       });
     }
 

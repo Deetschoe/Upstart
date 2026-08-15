@@ -255,8 +255,8 @@ exists. Built, in `gameplay/trash.ts`.
 - **`select` is bounded by the quick bar, not by the slot count, and that is the invariant
   the HUD rests on.** The strip along the bottom draws exactly the five slots `F` can reach,
   so there is no state in which the player consumes something they were never shown. Storage
-  is reached by opening the screen and pressing `Enter` to swap a slot into the selected quick
-  slot — an exchange in both directions, empties included.
+  is reached by opening the screen and moving an item down into the bar — dragged, clicked, or
+  picked up and put down with `Enter`.
 - It grew from five to twenty because the catalogue grew. Five was enough when everything
   carried was food or drink; buildings are carried the same way and are chosen from, not
   eaten. The quick bar stayed at five so no binding a player already owns moved.
@@ -269,12 +269,22 @@ exists. Built, in `gameplay/trash.ts`.
 UI rather than a gameplay verb, so nothing about the world decides whether it opens. The one
 thing it does not do is fire while chat has the keyboard, which is the ordinary capture path.
 
-- **Keyboard, not mouse.** The HUD root is `pointer-events: none` and the follow camera holds
-  pointer lock. Clicking a slot would mean releasing the lock on open and re-acquiring it on
-  close, and Chrome throttles a re-request that follows an exit too closely — which the player
-  experiences as a camera that will not turn for a second after they close their bag. Arrows
-  move, `Enter` swaps, `Tab` crosses to the crafting grid, `1`–`5` pick the destination quick
-  slot, `E` or `Escape` closes.
+- **Click and drag, or the keyboard — the same one rule.** Clicking a slot takes what is in it
+  onto the cursor; clicking another puts it down, exchanging if that one is occupied. Dragging
+  is those two halves without letting go in between: a press picks up, a release over a
+  _different_ cell puts down, a release over the same one leaves the item on the cursor.
+  `Enter` is a click on whichever cell the keyboard cursor is on, arrows move it, `Tab` crosses
+  to the crafting grid, `1`–`5` choose the quick slot the HUD highlights, `E` or `Escape`
+  closes.
+- **The mouse costs pointer lock, and that is the trade.** The follow camera holds the lock,
+  and a locked pointer has no position to click a slot with — so opening the screen releases
+  it, exactly as chat does. Closing asks for it back and swallows a refusal: a browser will
+  decline a lock with no user gesture behind it, or one released moments ago, and the fallback
+  is the click on the world the camera already answers. The panel swallows every click inside
+  it, so clicking a slot can never re-lock the camera underneath.
+- **The hand is state, and it is emptied on close.** An item on the cursor is out of its slot
+  and in nothing else. Closing the screen puts it back in the bag along with the crafting grid,
+  so there is no way to leave the panel holding something invisible.
 - **Storage on top, the quick bar underneath, past a gap.** Fifteen slots in three rows of
   five, then the five the number keys reach — the same order the HUD strip draws them in
   along the bottom of the screen. The slots themselves are numbered the other way round
@@ -326,10 +336,12 @@ data, so every rule below is a Node assertion rather than a thing you have to pl
   the arrangement is the puzzle. There are three item kinds. A recipe is a multiset: what is in
   the grid, in any order, in any cells — and it must be _exactly_ that, so three drinks make
   nothing and three drinks plus a sandwich make nothing.
-- `Tab` crosses between the bag and the grid. `Enter` on a grid cell exchanges it with the
-  **selected quick slot**, the same verb storage uses. `Enter` on the output takes the result
-  and spends the grid — a decision, not an automatic thing, because a grid that emptied itself
-  the moment a recipe matched would craft what you were halfway through arranging.
+- Drag items into the grid, or `Tab` across and use `Enter` — a craft cell is a cell like any
+  other. The **output** is the one exception: it yields to an empty cursor only, and taking it
+  spends the whole grid. A decision, not an automatic thing, because a grid that emptied itself
+  the moment a recipe matched would craft what you were halfway through arranging — and
+  exchanging _into_ the output would need somewhere to put what came off the cursor, which
+  there is not.
 - **The grid is not the bag.** An item on it is out of the bag: it does not count against
   capacity, `F` cannot consume it, and the HUD never draws it. `Inventory.exchange` is the one
   call that crosses the boundary, and it hands back what it refuses so a bad index loses
@@ -513,9 +525,10 @@ anything right now", which is the one question the HUD can answer better than th
 - **`Enter` to send · `Escape` to close.** The keys are captured while chat is open, so there
   is no way out the player can guess: `T` opened it and `T` cannot close it, because it is a
   letter they are trying to type.
-- **Arrows move · `Enter` swaps into the bar · `Tab` to crafting · `E` closes.** The same
-  case: the inventory screen suppresses the character, and the keys it wants are not the keys
-  the game uses.
+- **Click or drag to move items · `Enter` picks up and puts down · `Tab` to crafting · `E`
+  closes** — replaced, while something is on the cursor, by what that something is. The same
+  case as chat: the screen suppresses the character, and the keys it wants are not the keys the
+  game uses.
 
 The other three are instructions, and each earns it by being scoped to the moment it applies.
 **The building line** — `B places Shed · [ ] change · R turns · − = resize · X removes` — is

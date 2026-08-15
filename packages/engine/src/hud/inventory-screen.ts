@@ -21,13 +21,23 @@
  * cannot exist without covering the portrait too; the blocks are opaque enough to read as a
  * mode on their own.
  *
- * ## Why this is not a mouse UI
+ * ## The mouse, and what it costs
  *
- * The HUD root is `pointer-events: none` and the follow camera holds pointer lock. Clicking a
- * slot would mean releasing the lock on open and re-acquiring it on close, and Chrome throttles
- * a re-request that follows an exit too closely — which shows up as a camera that will not
- * turn for a second after the player closes their bag. Arrow keys and `Enter` cost the player
- * nothing they do not already have their hand on, and cost the camera nothing at all.
+ * Click a slot to pick the item up onto the cursor; click another to put it down. Drag works
+ * out of the same two rules — a press picks up, a release over a *different* cell puts down —
+ * so click-click and click-drag-release are the same gesture with different timing, which is
+ * how the game the player is comparing this to behaves.
+ *
+ * That requires pointer lock to be released while the screen is open, which is not free: the
+ * follow camera owns the lock, and re-acquiring it is a request the browser can refuse — no
+ * user gesture behind it, or the previous lock was released too recently. The runtime asks for
+ * it back on close and swallows the refusal; the fallback is the click on the world that the
+ * camera already treats as "back to the game". The panel swallows its own clicks, so clicking
+ * a slot cannot re-lock the camera underneath it.
+ *
+ * The keyboard still does everything the mouse does — `Enter` is a click — because the screen
+ * opens on a key and losing the hand you already have on the keyboard to reach for the mouse
+ * is worse than either alone.
  *
  * ## Why the navigation is a set of pure functions
  *
@@ -160,6 +170,12 @@ export function visualForSlot(slot: number, total: number, quickSlots: number): 
   return slot < quick ? storage + slot : slot - quick;
 }
 
+/**
+ * Which pile a cell belongs to. `'bag'` indexes {@link InventoryScreenState.slots}, `'craft'`
+ * indexes the grid, and `'result'` is the single output cell, whose index is always `0`.
+ */
+export type CellRegion = 'bag' | 'craft' | 'result';
+
 export interface InventoryScreenState {
   readonly slots: readonly (ItemKind | null)[];
   readonly selected: number;
@@ -168,17 +184,23 @@ export interface InventoryScreenState {
   readonly craft: readonly (ItemKind | null)[];
   /** What the grid currently makes, or `null`. */
   readonly craftResult: ItemKind | null;
+  /** What is on the cursor — picked up out of a cell and not yet put down. */
+  readonly carried: ItemKind | null;
 }
 
 export interface InventoryScreenHandlers {
-  /** Exchange two inventory slots — the cursor's and the selected quick slot's. */
-  readonly onSwap: (from: number, to: number) => void;
-  /** Choose which quick slot `Enter` exchanges with. */
+  /**
+   * A cell was clicked, or `Enter` was pressed on it.
+   *
+   * One handler for every cell in the panel, because the rule is one rule: an empty hand takes
+   * what is in the cell, a full hand exchanges with it. Two handlers — "pick" and "place" —
+   * would need the caller to know which one applied, which is the thing the caller is being
+   * asked. The output cell is the single exception, and it is the callee's to enforce: it
+   * yields to an empty hand only, and spends the grid when it does.
+   */
+  readonly onActivate: (region: CellRegion, index: number) => void;
+  /** Choose the quick slot the HUD highlights and `F` consumes from. */
   readonly onSelect: (index: number) => void;
-  /** Exchange a crafting cell with an inventory slot, in either direction, empties included. */
-  readonly onCraftSwap: (craftIndex: number, slot: number) => void;
-  /** Take the crafted item, spending the grid. A no-op when nothing matches. */
-  readonly onCraftTake: () => void;
 }
 
 export interface InventoryScreen {
@@ -245,7 +267,11 @@ const ROOT_STYLE = [
   'display:none',
   'align-items:center',
   'justify-content:center',
-  'pointer-events:none',
+  // Interactive, and covering the whole viewport on purpose: a click that reached the canvas
+  // would be a click the follow camera answers by re-taking pointer lock, which would hide the
+  // cursor the player is aiming at a slot with.
+  'pointer-events:auto',
+  'cursor:default',
   // No background. See the docblock: anything painted here is painted across the portrait.
   'background:transparent',
   'font:13px/1.4 system-ui,sans-serif',
@@ -416,10 +442,21 @@ export function createInventoryScreen(
   bagBlock.append(bagLabel, grid, quickRow);
 
   const hint = element('div', BLOCK_STYLE + ';' + HINT_STYLE);
-  hint.textContent = 'Arrows move · Enter swaps with the quick slot · Tab to crafting · E closes';
+
+  /**
+   * The item on the cursor, drawn where the cursor is.
+   *
+   * `position:fixed` and `pointer-events:none`: it follows the mouse across the whole viewport,
+   * and it must never be what a click lands on — a chip that swallowed the mouseup would make
+   * an item impossible to put down.
+   */
+  const chip = element(
+    'div',
+    CELL_STYLE + ';position:fixed;display:none;pointer-events:none;z-index:2;opacity:0.92',
+  );
 
   panel.append(topRow, bagBlock, hint);
-  root.append(panel);
+  root.append(panel, chip);
   container.append(root);
 
   const cells: HTMLDivElement[] = [];
@@ -431,6 +468,9 @@ export function createInventoryScreen(
   let slotCount = 0;
   let selected = 0;
   let quickSlots = QUICK_SLOTS;
+  /** What the pool was last laid out for, so the steady state does no DOM work at all. */
+  let mappedCount = -1;
+  let mappedQuick = -1;
 
   /**
    * Grows the cell pool to the slot count, splitting it across the two rows.
@@ -440,22 +480,115 @@ export function createInventoryScreen(
    * `gameplay/inventory.ts` is built on, drawn rather than explained.
    */
   const ensureCells = (count: number, quick: number): void => {
+    if (count === mappedCount && quick === mappedQuick) {
+      return;
+    }
+    mappedCount = count;
+    mappedQuick = quick;
     const storage = Math.max(0, count - quick);
     while (cells.length < count) {
-      const cell = element('div', CELL_STYLE);
-      cells.push(cell);
+      cells.push(element('div', CELL_STYLE));
     }
     while (cells.length > count) {
       cells.pop()?.remove();
     }
     for (let index = 0; index < cells.length; index += 1) {
       const cell = cells[index];
+      if (cell === undefined) {
+        continue;
+      }
+      // The address a click reports, written here rather than in `update` because it changes
+      // only when the layout does — and `update` runs sixty times a second.
+      cell.dataset['cell'] = `bag:${String(slotForVisual(index, count, quick))}`;
       const parent = index < storage ? grid : quickRow;
-      if (cell !== undefined && cell.parentElement !== parent) {
+      if (cell.parentElement !== parent) {
         parent.append(cell);
       }
     }
   };
+
+  for (let index = 0; index < craftCells.length; index += 1) {
+    const cell = craftCells[index];
+    if (cell !== undefined) {
+      cell.dataset['cell'] = `craft:${String(index)}`;
+    }
+  }
+  resultCell.dataset['cell'] = 'result:0';
+
+  /** The cell under a mouse event, or `null` if the click landed on the panel itself. */
+  const cellUnder = (event: MouseEvent): { region: CellRegion; index: number } | null => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) {
+      return null;
+    }
+    const address = target.closest<HTMLElement>('[data-cell]')?.dataset['cell'];
+    if (address === undefined) {
+      return null;
+    }
+    const [name, raw] = address.split(':');
+    const index = Number.parseInt(raw ?? '', 10);
+    if (!Number.isInteger(index)) {
+      return null;
+    }
+    return name === 'bag' || name === 'craft' || name === 'result' ? { region: name, index } : null;
+  };
+
+  /** Where the press started, so a release somewhere else can be told from a click. */
+  let pressed: string | null = null;
+
+  const onMouseDown = (event: MouseEvent): void => {
+    // Every click inside the panel is the panel's, whether or not it hit a cell. Letting one
+    // through re-locks the camera under an open screen.
+    event.preventDefault();
+    event.stopPropagation();
+    const hit = cellUnder(event);
+    pressed = hit === null ? null : `${hit.region}:${String(hit.index)}`;
+    if (hit !== null) {
+      handlers.onActivate(hit.region, hit.index);
+      // The keyboard cursor follows the mouse, so a player who starts with one and finishes
+      // with the other does not find the highlight somewhere they were not looking.
+      if (hit.region === 'bag') {
+        region = 'bag';
+        cursor = visualForSlot(hit.index, slotCount, quickSlots);
+      } else {
+        region = 'craft';
+        craftCursor = hit.region === 'result' ? CRAFT_RESULT_CURSOR : hit.index;
+      }
+    }
+  };
+
+  const onMouseUp = (event: MouseEvent): void => {
+    event.preventDefault();
+    event.stopPropagation();
+    const hit = cellUnder(event);
+    const from = pressed;
+    pressed = null;
+    // Releasing on the cell the press started on leaves the item on the cursor — that is a
+    // click, and click-to-carry is the half of the gesture drag would otherwise swallow.
+    //
+    // `from === null` is a press that began on the panel rather than on a cell. Drifting onto
+    // a slot before letting go is not a drop: nothing was picked up to drop.
+    if (hit === null || from === null || `${hit.region}:${String(hit.index)}` === from) {
+      return;
+    }
+    handlers.onActivate(hit.region, hit.index);
+  };
+
+  const onMouseMove = (event: MouseEvent): void => {
+    // Offset down and right of the pointer rather than centred on it, so the cursor arrow is
+    // never sitting on top of the thing it is carrying.
+    chip.style.left = `${String(event.clientX + 12)}px`;
+    chip.style.top = `${String(event.clientY + 12)}px`;
+  };
+
+  root.addEventListener('mousedown', onMouseDown);
+  root.addEventListener('mouseup', onMouseUp);
+  root.addEventListener('mousemove', onMouseMove);
+  // A right-click inside the panel is a context menu over the game otherwise.
+  const onContextMenu = (event: MouseEvent): void => {
+    event.preventDefault();
+  };
+  root.addEventListener('contextmenu', onContextMenu);
 
   return {
     element: root,
@@ -483,6 +616,8 @@ export function createInventoryScreen(
     setOpen(next: boolean): void {
       open = next;
       root.style.display = next ? 'flex' : 'none';
+      // A press that was in progress when the screen closed has no release to match.
+      pressed = null;
       if (next) {
         // Opens on the slot the player is holding, which is the one they were just looking at
         // along the bottom of the screen.
@@ -504,18 +639,16 @@ export function createInventoryScreen(
         return true;
       }
       if (code === 'Enter') {
+        // Exactly a click, on whichever cell the cursor is on. One rule for both hands.
         if (region === 'craft') {
           if (craftCursor === CRAFT_RESULT_CURSOR) {
-            handlers.onCraftTake();
+            handlers.onActivate('result', 0);
           } else {
-            handlers.onCraftSwap(craftCursor, selected);
+            handlers.onActivate('craft', craftCursor);
           }
           return true;
         }
-        // Swapping with the *selected quick slot* rather than with slot zero: the player
-        // picked which of the five they want this in by pressing 1-5, and honouring that is
-        // what makes the bar arrangeable rather than merely fillable.
-        handlers.onSwap(slotForVisual(cursor, slotCount, quickSlots), selected);
+        handlers.onActivate('bag', slotForVisual(cursor, slotCount, quickSlots));
         return true;
       }
       if (code.startsWith('Arrow')) {
@@ -553,10 +686,26 @@ export function createInventoryScreen(
 
       // The count is the answer to "how much can I carry", asked and answered without the
       // player having to count boxes.
-      const carried = state.slots.reduce<number>((total, slot) => total + (slot ? 1 : 0), 0);
-      const heading = `Inventory — ${String(carried)} / ${String(slotCount)}`;
+      const filled = state.slots.reduce<number>((total, slot) => total + (slot ? 1 : 0), 0);
+      const heading = `Inventory — ${String(filled)} / ${String(slotCount)}`;
       if (bagLabel.textContent !== heading) {
         bagLabel.textContent = heading;
+      }
+
+      // The hand is drawn twice: on the cursor, and in words. The chip is invisible to a
+      // player who has not touched the mouse, and the line is the only thing that tells them
+      // why the slot they just pressed `Enter` on went empty.
+      const line =
+        state.carried === null
+          ? 'Click or drag to move items · Enter picks up and puts down · Tab to crafting · E closes'
+          : `Holding ${ITEM_LABEL[state.carried]} — click a slot to put it down`;
+      if (hint.textContent !== line) {
+        hint.textContent = line;
+      }
+      paintCell(chip, state.carried, 'plain');
+      const chipDisplay = state.carried === null ? 'none' : 'flex';
+      if (chip.style.display !== chipDisplay) {
+        chip.style.display = chipDisplay;
       }
 
       for (let visual = 0; visual < cells.length; visual += 1) {
@@ -589,6 +738,10 @@ export function createInventoryScreen(
     },
 
     dispose(): void {
+      root.removeEventListener('mousedown', onMouseDown);
+      root.removeEventListener('mouseup', onMouseUp);
+      root.removeEventListener('mousemove', onMouseMove);
+      root.removeEventListener('contextmenu', onContextMenu);
       root.remove();
     },
   };
