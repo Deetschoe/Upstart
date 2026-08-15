@@ -474,8 +474,9 @@ Five things about it are deliberate, and three of them are corrections:
   watching a horizon that still is not reads it as a fault rather than as a hangover. The
   camera goes level on the same frame the drunk walk ends.
 - **It is released on `setEnabled(false)`.** The `PerspectiveCamera` is shared with the
-  builder's fly camera, so the FOV is handed back as it was found. The roll needs no undoing —
-  the fly camera calls `lookAt` too, which rebuilds the rotation on its first frame.
+  builder's overhead camera, so the FOV is handed back as it was found. The roll needs no
+  undoing — the overhead camera calls `lookAt` too, which rebuilds the rotation on its first
+  frame.
 
 ### Drunk driving
 
@@ -655,7 +656,7 @@ itself four times over.
 | Command                          | What it does                                                  |
 | -------------------------------- | ------------------------------------------------------------- |
 | `/gamemode <survival\|creative>` | Switches the ruleset. See _Game modes_                        |
-| `/build`                         | Toggles builder mode and the fly camera. See _Modes_          |
+| `/build`                         | Toggles builder mode and its overhead camera. See _Modes_     |
 | `/tp <x> <z>` or `/tp spawn`     | Moves the player, in local metres. See _Coordinates_          |
 | `/sf`, `/tp sf`, `/sf off`       | Spawns you into the whole city. See _San Francisco_           |
 | `/car`                           | Parks the car 4 m in front of you, facing your way            |
@@ -891,9 +892,9 @@ included — the runtime never calls `dizzySway` at all under reduced motion.
 problem operating systems ship sticky keys for. Hold stays the default — it is what the genre
 does, and a toggle surprises a hand that has learnt the other one. The latch drops on a blur,
 on chat taking the keys, and on the setting itself changing: a rule change must never leave the
-player sprinting under a rule that no longer exists. The builder's fly camera reads the raw key
-instead, because descent is a sustained request and a latched one would sink the camera through
-the city until it was pressed again.
+player sprinting under a rule that no longer exists. The car's handbrake reads the raw key
+instead, because a handbrake is a sustained request and a latched one would hold the car in a
+drift until it was pressed again.
 
 **These three persist, in `localStorage`, and the rest of the panel does not.** That looks
 inconsistent and is not: a testing knob that persisted would be a default somebody else
@@ -1344,31 +1345,19 @@ back.
 detaches the camera is a key someone hits by accident. Typing seven characters is a
 deliberate act, and it costs nothing in a mode you enter once and stay in for an hour.
 
-Entering detaches a fly camera and leaves the character standing where they were; leaving
-puts the camera back. The sky is not part of the mode — see _Time of day_.
+Entering lifts an **overhead camera** above where the character was standing and leaves the
+body there; leaving puts the camera back on their shoulder. The sky is not part of the mode
+— see _Time of day_.
 
-Builder mode has **two states, and `Escape` is the whole of the switch**: _looking_, where
-the camera owns the mouse, and _cursor_, where the editor does. `/build` starts in looking,
-because a player who has just detached the camera wants to fly it. Nothing means two things
-at once, which is the point — see below.
+Builder mode has **one state**. The cursor is on screen for the whole of it, every editor
+gesture is live for the whole of it, and there is no key that switches between two halves of
+the mode. That is the entire input surface:
 
-**Looking** — the mouse turns the view with no button held. The crosshair is the pointer.
-
-| Input     | Action while looking                            |
-| --------- | ----------------------------------------------- |
-| Mouse     | Turn the view                                   |
-| `W A S D` | Fly. `Space` up, `Shift` down, scroll for speed |
-| Click     | Select whatever the crosshair is on             |
-| `Escape`  | Free the mouse — go to _cursor_                 |
-
-**Cursor** — the arrow is back and every editor gesture is live. The flight keys are not:
-`W A S D`, `Space` and `Shift` do nothing to the camera here, which is what lets `Shift`
-mean add-to-selection without also meaning descend.
-
-| Input             | Action with the cursor                                          |
+| Input             | Action                                                          |
 | ----------------- | --------------------------------------------------------------- |
-| `Escape`          | Fly again — go to _looking_                                     |
-| Hold right button | Look, held. Releasing gives the cursor straight back            |
+| `W A S D`         | Slide the view across the map                                   |
+| Scroll            | Zoom, 6 m to 4 km                                               |
+| Drag right button | Turn and tilt around the point you are looking at               |
 | Click             | Select. `Shift` toggles, `Alt` removes; clicking nothing clears |
 | Drag              | Box select                                                      |
 | Drag a handle     | Move, yaw or scale the primary selection                        |
@@ -1377,47 +1366,62 @@ mean add-to-selection without also meaning descend.
 | Hold `G` + drag   | Move on the ground plane                                        |
 | Hold `R` + drag   | Yaw                                                             |
 | `X`               | Toggle grid snap. Works mid-drag, and on both gizmos            |
+| `Delete`          | Delete the selection                                            |
+| `Ctrl`/`Cmd`+`D`  | Duplicate the selection                                         |
+| `Ctrl`/`Cmd`+`Z`  | Undo. `Shift` to redo                                           |
+| `E`               | Open the bag. Suspends the camera until closed                  |
+| `/save`           | Write this session's edits to `content/deltas/`                 |
 
-Neither state has a monopoly on the rest. These work in both, because they need no pointer:
+The camera looks _down at a point on the ground_ and orbits it: `WASD` moves that point,
+zoom is a distance from it, and the two orbit angles are about it. It opens at 70 m and a
+54° tilt, keeping the heading the follow camera had, so entering builder mode reads as
+rising off the character's shoulder rather than cutting to a compass point.
 
-| Input              | Action                                          |
-| ------------------ | ----------------------------------------------- |
-| `Delete`           | Delete the selection                            |
-| `Ctrl`/`Cmd` + `D` | Duplicate the selection                         |
-| `Ctrl`/`Cmd` + `Z` | Undo. `Shift` to redo                           |
-| `E`                | Open the bag. Suspends both states until closed |
-| `/save`            | Write this session's edits to `content/deltas/` |
+**Pan speed is derived from the zoom distance** — 0.8 × distance per second, floored at
+5 m/s — which is why there is no speed control and no boost key. A 60° lens at distance `d`
+shows about `1.15 × d` of ground, so the view crosses roughly two-thirds of a frame per
+second whether you are nudging a shed at 10 m or crossing the city at 3 km. The fly camera
+needed a scroll-wheel speed notch _and_ a boost key precisely because it did not have this,
+and both were things the player had to discover before the camera was usable at all.
 
-#### Why a mode, and why the right button survives inside it
+#### Why this is an overhead camera, and why it takes no pointer lock
 
-Every editor gesture in the cursor table is _absolute_: picking casts a ray through the
-pointer, a box select needs two corners, and a handle has to be grabbed where it is drawn.
-Pointer lock hides the cursor and freezes `clientX`/`clientY` at wherever the lock was taken
-— `movementX`/`movementY` keep arriving, which is all a first-person camera needs, but the
-absolute coordinates stop moving. A fly camera that locks on left-click therefore makes
-every one of those gestures read the same stale pixel.
+**This section used to describe a first-person fly camera with two states and `Escape`
+between them.** That design is gone. It was wrong twice, and the second reason is the one
+that broke the game.
 
-**This used to say the answer was to put look on the right button and leave it there.** It
-was right about the constraint and wrong about the default. Entering builder mode with the
-mouse doing nothing does not read as "hold a button to look" — it reads as a camera that
-cannot turn, which is what it was reported as. And the overlap it was meant to avoid arrived
-anyway by the other door: with the flight keys always live, `Shift` was descend and
-add-to-selection simultaneously, and `C` was documented as descend while the hint bar
-called it the gizmo cycle.
+The first is that it was the wrong view. Building is an overhead activity — placing things
+on a plan, judging a street's width, lining up a row of facades — and a first-person camera
+puts you _in_ the street at eye height, which is the view you already have on foot. Every
+act of building began with flying up and pitching down to approximate this camera by hand.
 
-So look is a **mode** that starts on, and the flight keys are gated on it. Both problems
-close with the same rule. The right button is kept as the _held_ shortcut, because inside
-cursor state it is still the only way to turn and see the other side of the thing you are
-dragging without giving up the drag — and releasing it there hands the cursor straight back.
-Releasing it while the mode is on changes nothing, since the mode is the reason the lock is
-there.
+The second is pointer lock. Mouse look needs it; every editor gesture is incompatible with
+it. Picking casts a ray through the pointer, a box select needs two corners, and a handle
+has to be grabbed where it is drawn — all absolute. Under a lock the cursor is hidden and
+`clientX`/`clientY` freeze at whatever pixel the lock was taken on; `movementX`/`movementY`
+keep arriving, which is all a first-person camera needs, but the absolute coordinates stop
+moving. So the two had to take turns, and builder mode grew a mode switch with flight keys
+gated on it. Then a browser refused a lock request — which browsers do, freely, when one was
+released moments earlier, and `/build` is typed in chat, which releases one — and the camera
+was left in a state where `WASD` did nothing and nothing on screen said why.
 
-The browser enforces half of this: it drops pointer lock on `Escape` whatever the camera
-thinks, so the camera agrees with the player rather than fighting them. A refused lock —
-no user gesture behind it, or one released moments ago — drops the mode too, so the flight
-keys never run against a cursor that is still on screen. While looking, clicks pick at the
-canvas centre and `Shift`/`Alt` are ignored as selection modifiers, for the same reason the
-gestures are absolute: under a lock they are not modifiers, they are flight.
+A camera that never asks for the lock cannot have that bug. There is no mode, so there is
+nothing to be in the wrong one of; the editor owns the left button permanently, and the
+right button orbits by reading plain pointer deltas, captured so a drag that wanders off the
+canvas keeps turning. It also settles the key overlap the old design fought: `Space`,
+`Shift` and `C` mean nothing to this camera, so `Shift` is add-to-selection and `C` is the
+gizmo cycle, full stop.
+
+The tilt is clamped to just short of straight down. At exactly 90° the look-at basis is
+degenerate — forward becomes parallel to world up, roll is undefined, and the view snaps
+through a half turn — and every camera in this engine guards that same pole. The focus's
+height follows the terrain under it, damped over 0.18 s, so panning across San Francisco's
+hills neither buries the camera in one nor leaves it hanging over a valley.
+
+**This overturns two written decisions, deliberately.** `ENGINE.md` specifies the editor
+camera as "free-look, WASD + scroll speed, no gravity", and this document previously
+specified the right-button-hold look and then the `Escape` mode. All three described the
+same first-person camera, and it is the camera that was reported broken.
 
 #### Two gizmos, on purpose
 

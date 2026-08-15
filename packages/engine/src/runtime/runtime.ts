@@ -33,7 +33,7 @@ import {
   footstepMix,
 } from '../audio/motion-sound.js';
 import { IMPACTS, IMPACT_DELAY_S, TRASH_HITS, pickVariant, type SoundName } from '../audio/sfx.js';
-import { createFlyCamera, type FlyCamera } from '../camera/fly-camera.js';
+import { createGodCamera, type GodCamera } from '../camera/god-camera.js';
 import { NO_SWAY, dizzySway } from '../camera/dizzy.js';
 import { createFollowCamera, type FollowCamera } from '../camera/follow-camera.js';
 import { createAnimator, type Animator } from '../character/animator.js';
@@ -653,9 +653,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   applyAccessibility();
   const unsubscribeAccessibility = accessibility.onChange(applyAccessibility);
   // Both cameras drive the same `PerspectiveCamera`, and exactly one of them is enabled at
-  // a time. Sharing the object rather than swapping between two is what makes entering
-  // builder mode a continuation of the view you already had instead of a cut.
-  const fly: FlyCamera = createFlyCamera({ camera, domElement: renderer.domElement });
+  // a time. Sharing the object rather than swapping between two is what keeps entering
+  // builder mode from disturbing anything else that reads the camera.
+  //
+  // `groundHeightAt` is a hoisted function declaration further down this file, wrapped rather
+  // than passed so the reference is resolved when the camera samples it — by which point the
+  // terrain, the city and any `/sf` preview have all had their say about what the ground is.
+  const god: GodCamera = createGodCamera({
+    camera,
+    domElement: renderer.domElement,
+    groundHeightAt: (x, z) => groundHeightAt(x, z),
+  });
 
   // One car, parked a few metres away, so driving is reachable without a spawn system.
   // The budget and the registry are constructed here because this file owns the scene;
@@ -1060,8 +1068,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let characterRoot: Object3D | null = null;
   /** Last frame's screen state, so a close can be detected however it was triggered. */
   let screenWasOpen = false;
-  /** Whether the builder camera was looking when the bag opened, so closing it restores that. */
-  let builderWasLooking = false;
   /**
    * The five slots the HUD strip draws, rebuilt in place each frame.
    *
@@ -1099,16 +1105,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // exactly what the throw-detaches path below does.
   const frameListeners = new Set<(deltaS: number) => void>();
 
-  /**
-   * The pitch the fly camera inherits when it takes over.
-   *
-   * The follow camera exposes its yaw but not its pitch, and copying the exact angle is not
-   * what is wanted anyway: a third-person camera looks slightly down at a character, and a
-   * builder wants to look slightly down at the ground they are about to place something on.
-   * 0.25 rad is about 14° — enough to see the pavement without the horizon leaving frame.
-   */
-  const BUILDER_ENTRY_PITCH_RAD = -0.25;
-
   /** The download in flight, and the handle `/sf off` cancels it with. */
   let sfLoad: AbortController | null = null;
   /** The frustum and the fog the preview borrowed, held so leaving gives them back exactly. */
@@ -1145,47 +1141,26 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * into now, over the follow camera, like anywhere else.
    */
   function applyCameraOwner(): void {
-    fly.setEnabled(builder.active);
+    god.setEnabled(builder.active);
     follow.setEnabled(!builder.active);
   }
 
   builder.onChange((active) => {
     if (active) {
-      // Seeded from where the follow camera left the view, so the transition is a change of
-      // control rather than a teleport.
-      fly.placeAt(camera.position, follow.yawRad, BUILDER_ENTRY_PITCH_RAD);
+      // Looking down at where the character is standing, keeping the heading the follow camera
+      // had. Not at the follow camera's *position*: an overhead camera dropped at eye height
+      // is looking at a wall, and the first thing the player would have to do is fly out of
+      // the building they were standing next to. The place you were is the place you want to
+      // build, so that is the point it rises above.
+      god.focusOn(
+        player.position.x,
+        groundHeightAt(player.position.x, player.position.z),
+        player.position.z,
+        follow.yawRad,
+      );
     }
     applyCameraOwner();
-    // Looking, immediately. `/build` used to leave the mouse doing nothing until the player
-    // discovered they had to hold the right button, which reads exactly like a camera that
-    // cannot turn. `Escape` is how you get the cursor back for the editor's own gestures —
-    // see `camera/fly-camera.ts`, which owns both halves of that.
-    fly.setLook(active);
   });
-
-  /**
-   * `Escape` in builder mode: the mouse, back and forth.
-   *
-   * Its own listener for the reason {@link onInventoryKey} has one — the gameplay keyboard
-   * samples verbs, and this is neither. It fires *after* the browser has already dropped the
-   * lock on the same keypress, which is why the camera reports intent rather than the lock:
-   * `looking` is still true here on the way out, so the first press releases and the second
-   * takes it back rather than both pressing the same direction.
-   *
-   * Anything that owns `Escape` for itself wins. Chat closes on it, the inventory screen
-   * closes on it, and a player pressing it to shut a panel does not also want the mouse
-   * yanked out from under the panel they were using.
-   */
-  const onBuilderKey = (event: KeyboardEvent): void => {
-    if (event.code !== 'Escape' || !builder.active) {
-      return;
-    }
-    if (keyboard.captured || inventoryScreen.open) {
-      return;
-    }
-    fly.setLook(!fly.looking);
-  };
-  window.addEventListener('keydown', onBuilderKey);
 
   /**
    * Shows or hides the streamed city.
@@ -1446,9 +1421,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     mount: hud.chatMount,
     keyboard,
     commands,
-    // Only the follow camera. The builder's fly camera holds the mouse for picking as much as
-    // for looking, and taking it back the moment a command is submitted would hide the cursor
-    // the builder is aiming with — there, clicking back in is the gesture, and it is correct.
+    // Only the follow camera, and `requestLock` is a no-op while it is disabled. That is what
+    // keeps `/build` typed in chat from ending with a hidden cursor: builder mode wants the
+    // arrow on screen, because every editor gesture is a place on the canvas.
     relock: (): void => {
       follow.requestLock();
     },
@@ -1920,22 +1895,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (inventoryScreen.open) {
         // The mouse comes back to the player, exactly as chat does it: a locked pointer has no
         // position to click a slot with. Unconditional — this is a no-op when nothing is
-        // locked, and in builder mode the fly camera's own lock has to go too.
-        builderWasLooking = fly.looking;
-        fly.setLook(false);
+        // locked, which is every frame of builder mode: that camera never takes one.
         document.exitPointerLock();
       } else {
         clearCraft();
         // Asked for, not assumed: the browser refuses a lock with no gesture behind it or one
-        // released moments ago, and both `requestLock` and `setLook` swallow that — the click
-        // on the world the camera already answers is the fallback.
+        // released moments ago, and `requestLock` swallows that — the click on the world the
+        // camera already answers is the fallback.
         //
-        // Builder mode restores what it had rather than a default: a player who pressed
-        // `Escape` for the cursor, opened the bag, and closed it again wants the cursor still
-        // there, over the gizmo they were dragging.
-        if (builder.active) {
-          fly.setLook(builderWasLooking);
-        } else {
+        // Builder mode asks for nothing. The cursor is what that mode runs on, and taking it
+        // away to close a bag is the bug this camera exists to make impossible.
+        if (!builder.active) {
           follow.requestLock();
         }
       }
@@ -2186,22 +2156,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     trash.update(deltaS, elapsedS);
 
     if (detached) {
-      // Space rises and Shift descends, the same two keys creative flight already uses, so
-      // there is nothing new to learn. There is no boost key: the scroll wheel covers the
-      // whole 0.5–400 m/s range on its own, and a fourth meaning for Shift is worse than
-      // no shortcut at all.
+      // `WASD` slides the map, and that is the whole keyboard this camera has. Height is the
+      // wheel, heading is a right-drag, and neither is a key — which means `Space`, `Shift`
+      // and `C` are free for the editor and can never mean two things at once. That double
+      // meaning is what the previous camera spent a mode switch trying to manage.
       //
-      // Only while the camera is looking, which is what stops `Shift` meaning two things at
-      // once: with the cursor out, `Shift` belongs to the editor as add-to-selection and the
-      // camera must not also read it as descend. Same for the inventory screen — the fly
-      // camera gets the zero the character gets, or `W` held when the bag opened leaves the
-      // camera drifting across the city behind the panel.
-      const flying = fly.looking && !inventoryScreen.open;
-      fly.update(deltaS, {
-        x: flying ? typed.x : 0,
-        z: flying ? typed.z : 0,
-        y: flying ? (typed.jumpHeld ? 1 : 0) - (typed.sprintHeld ? 1 : 0) : 0,
-        boost: false,
+      // Zeroed while the bag is open, or `W` held when it opened leaves the camera sliding
+      // across the city behind the panel. The keyboard is already reporting still to the
+      // character for the same reason; this is the camera's half of it.
+      const panning = !inventoryScreen.open;
+      god.update(deltaS, {
+        x: panning ? typed.x : 0,
+        z: panning ? typed.z : 0,
       });
     } else {
       // The camera follows whatever the player is currently driving or standing in.
@@ -2452,18 +2418,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       return 'Arrows move · Enter swaps into the bar · E closes';
     }
     if (builder.active) {
-      // Builder mode has two mouse states and no way to see which one it is in — the cursor
-      // being hidden is the only tell, and a hidden cursor looks the same as a lost one. This
-      // line is the state readout the docblock above asks for, and it answers the two
-      // questions a player actually has: why the mouse does nothing, and how to change that.
-      //
-      // Deliberately not a control legend: the editor's own hint bar carries the tool keys,
-      // and repeating them here would put the same list on screen twice. It also comes first,
-      // ahead of the on-foot building hint — `B`, `R` and `X` belong to the character down on
-      // the pavement, and in builder mode `R` and `X` are the editor's.
-      return fly.looking
-        ? 'Flying — WASD moves · Space up · Shift down · scroll for speed · Escape frees the mouse'
-        : 'Cursor free — click and drag to edit · Escape to fly again';
+      // One line, because there is now only one state to be in. It carries the three camera
+      // gestures and nothing else: the editor's own hint bar carries the tool keys, and
+      // repeating them here would put the same list on screen twice. It comes ahead of the
+      // on-foot building hint because `B`, `R` and `X` belong to the character down on the
+      // pavement, and up here `R` and `X` are the editor's.
+      return 'Overhead view — WASD moves · scroll zooms · right-drag turns · /build off to return';
     }
     if (mode === 'driving') {
       // The meter is a number the player is spending and there is no gauge, no gear and no
@@ -2575,7 +2535,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onInventoryKey);
-      window.removeEventListener('keydown', onBuilderKey);
       frameListeners.clear();
       animator?.dispose();
       // Both halves: an 84 MB download still running has to be cancelled, and 1.59 million
@@ -2601,7 +2560,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       sceneBudget.dispose();
       materials.dispose();
       sky.dispose();
-      fly.dispose();
+      god.dispose();
       follow.dispose();
       keyboard.dispose();
       overlay.dispose();

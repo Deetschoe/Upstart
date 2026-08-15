@@ -33,10 +33,10 @@ export interface FollowCamera {
   /**
    * Hands the viewport to another camera, or takes it back.
    *
-   * The canvas is shared and pointer lock is global, so two cameras that both claim it end
-   * up fighting over one mouse. While disabled this camera neither requests a lock nor
-   * consumes mouse movement, and releases any lock it is already holding — the builder's
-   * fly camera does the same, and between them exactly one camera owns the mouse.
+   * The canvas is shared, so two cameras that both read the mouse end up fighting over it.
+   * While disabled this camera neither requests a lock nor consumes mouse movement, and
+   * releases any lock it is already holding — which is also what frees the cursor for the
+   * builder, whose overhead camera never takes a lock at all.
    */
   setEnabled(enabled: boolean): void;
   /**
@@ -154,10 +154,10 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
       if (enabled) {
         return;
       }
-      // The camera object is shared with the builder's fly camera, so the lens has to be
-      // handed back as it was found — a fly camera inheriting a drunk FOV is a bug that would
-      // look exactly like a broken editor. The roll needs no undoing: the fly camera calls
-      // `lookAt` too, which rebuilds the whole rotation on its first frame.
+      // The camera object is shared with the builder's overhead camera, so the lens has to be
+      // handed back as it was found — an editor camera inheriting a drunk FOV is a bug that
+      // would look exactly like a broken editor. The roll needs no undoing: the overhead
+      // camera calls `lookAt` too, which rebuilds the whole rotation on its first frame.
       sway = NO_SWAY;
       if (camera.fov !== baseFovDeg) {
         camera.fov = baseFovDeg;

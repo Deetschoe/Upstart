@@ -81,14 +81,14 @@ describe('createKeyboard', () => {
       expect(keyboard.sample().sprint).toBe(false);
     });
 
-    it('reports the raw key either way, for the builder camera', () => {
+    it('reports the raw key either way, for the handbrake', () => {
       keyboard.setSprintToggle(true);
       down('ShiftLeft');
       up('ShiftLeft');
 
       const intent = keyboard.sample();
-      // Latched sprint must not become a latched *descent*: the fly camera reads `sprintHeld`
-      // precisely so it keeps sinking only while the key is down.
+      // Latched sprint must not become a latched *handbrake*: driving reads `sprintHeld`
+      // precisely so the car keeps sliding only while the key is down.
       expect(intent.sprint).toBe(true);
       expect(intent.sprintHeld).toBe(false);
     });

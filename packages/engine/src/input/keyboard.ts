@@ -78,10 +78,10 @@ export interface MoveIntent {
   /**
    * `Shift` physically down, whatever {@link Keyboard.setSprintToggle} is set to.
    *
-   * The builder's fly camera descends on Shift, and descent is a sustained request rather than
-   * a mode — a latch there would leave the camera sinking through the city until it was
-   * pressed again. So the accessibility toggle applies to the character's sprint, which is the
-   * thing it was asked for, and the fly camera reads the raw key.
+   * The car's handbrake is on Shift, and a handbrake is a sustained request rather than a mode
+   * — a latch there would leave the car locked in a drift until it was pressed again. So the
+   * accessibility toggle applies to the character's sprint, which is the thing it was asked
+   * for, and driving reads the raw key.
    */
   readonly sprintHeld: boolean;
   /**
@@ -114,8 +114,9 @@ export interface MoveIntent {
 
 /**
  * Exported so a caller can suppress the character without inventing its own zero intent.
- * The runtime does this in builder mode: the body stays standing while the camera flies,
- * and "standing" has to mean exactly what a captured keyboard means, not something close.
+ * The runtime does this in builder mode: the body stays standing while `WASD` pans the
+ * overhead camera, and "standing" has to mean exactly what a captured keyboard means, not
+ * something close.
  */
 export const STILL_INTENT: MoveIntent = Object.freeze({
   x: 0,

@@ -319,8 +319,8 @@ export type {
   TileViewpoint,
 } from './stream/tile-loader.js';
 
-export { FLY_INTENT_STILL, createFlyCamera } from './camera/fly-camera.js';
-export type { FlyCamera, FlyCameraOptions, FlyIntent } from './camera/fly-camera.js';
+export { GOD_INTENT_STILL, createGodCamera } from './camera/god-camera.js';
+export type { GodCamera, GodCameraOptions, GodIntent } from './camera/god-camera.js';
 
 export { builderCommand, createBuilderState, parseBuilderToggle } from './gameplay/builder.js';
 export type { BuilderListener, BuilderState } from './gameplay/builder.js';
