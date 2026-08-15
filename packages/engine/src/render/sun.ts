@@ -26,10 +26,26 @@
  * altitude; {@link Sky.update} repeats that as cheaply and as allocation-free as it can.
  * Play at nine in the morning and it is morning in the game.
  *
- * Everything the ramps produce is a colour and a scalar. There is no sky dome, no
- * gradient texture, no tone mapping and no second material — CLAUDE.md § 4 rules those
- * out, and a background colour plus a matched fog colour is genuinely the right answer
- * for a flat-shaded city.
+ * ## What is actually drawn up there
+ *
+ * This module used to say a flat background colour was the whole sky, and that a dome was
+ * ruled out. The colour ramps were right; the conclusion was too strong. What CLAUDE.md § 4
+ * rules out is *physical realism* — PBR, normal maps, environment maps, 4K textures — and a
+ * sky dome whose colour lives in its vertex buffer is none of those. It costs one draw call,
+ * one unlit material and no texture memory at all.
+ *
+ * So there is a visible sky now, in four pieces, and this module is the only producer of the
+ * {@link SkyState} all of them read:
+ *
+ * - `sky-dome.ts` — the horizon-to-zenith gradient, with the sun's glow baked into its
+ *   vertices. That glow is why there is still no additive halo quad: `car-glass` remains the
+ *   only transparent material in the game.
+ * - `celestial.ts` — the sun disc, placed along the real solar direction, and the stars.
+ * - `clouds.ts` — instanced geometry at altitude, drifting on a wind, lit by the sun below.
+ *
+ * All three are optional. Omit {@link SkyOptions.materials} and this module is exactly what
+ * it was — a background colour and a matched fog — which is what the bench and the unit tests
+ * still want, and what a headless renderer can drive with no scene to draw into.
  */
 
 import {
@@ -39,11 +55,16 @@ import {
   HemisphereLight,
   PCFSoftShadowMap,
   type Scene,
+  type Vector3,
   type WebGLRenderer,
 } from 'three';
 
 import { inverseLerpClamped, lerp } from '../core/math.js';
-import { PALETTE } from './materials.js';
+import { createCelestial, type Celestial } from './celestial.js';
+import { createClouds, type Clouds } from './clouds.js';
+import { PALETTE, type MaterialRegistry } from './materials.js';
+import { createSkyDome, type SkyDome } from './sky-dome.js';
+import type { SkyState } from './sky-state.js';
 import { type SolarPosition, isNight as isBelowHorizon, solarPosition } from './solar.js';
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -157,6 +178,19 @@ export interface SkyOptions {
    * written. Omit it only where there is no renderer to drive, such as a unit test.
    */
   readonly renderer?: WebGLRenderer;
+  /**
+   * Supplying the registry turns on the *drawn* sky: dome, sun disc, stars, clouds.
+   *
+   * Optional rather than required, and optional in a way that matters. Those four are the
+   * only part of this module that needs a scene to put geometry into and a frame delta to
+   * advance; the light, the fog and the colour ramps need neither. The bench harness and
+   * every test in `sun.test.ts` drive the lighting with no registry, and they get the same
+   * flat background this module has always produced — which keeps the sky's *cost* an
+   * opt-in line item rather than something baked into every measurement.
+   */
+  readonly materials?: MaterialRegistry;
+  /** Clouds, on by default once {@link SkyOptions.materials} is supplied. */
+  readonly clouds?: boolean;
 }
 
 export interface Sky {
@@ -164,6 +198,15 @@ export interface Sky {
   readonly fill: HemisphereLight;
   /** 0 or 1, tracking {@link Sky.setShadowsEnabled}. The budget is 1; it is never 2. */
   readonly shadowCasters: number;
+  /**
+   * What the drawn sky costs, against ENGINE.md's 150 draw calls and 350,000 triangles.
+   *
+   * Zero when no registry was supplied. Reported rather than assumed because the sky is the
+   * one thing on screen that is always in frame — a sky that quietly cost 30 draw calls
+   * would eat a fifth of the budget from the first frame, everywhere, forever.
+   */
+  readonly skyDrawCalls: number;
+  readonly skyTriangles: number;
   /** The sun's altitude above the horizon in radians, as of the last {@link Sky.update}. */
   readonly altitudeRad: number;
   /** The sun's azimuth, clockwise from north, in `[0, 2pi)`. */
@@ -182,6 +225,16 @@ export interface Sky {
    * scratch position and mutating the `Color`s already attached to the scene.
    */
   update(nowMs?: number): void;
+  /**
+   * Advances the drawn sky — dome, disc, stars, clouds — to the state {@link Sky.update} just
+   * computed. A no-op when no registry was supplied.
+   *
+   * Separate from `update` for two reasons. It needs two things the colour ramps do not: the
+   * frame's delta, because clouds drift, and the camera's position, because the dome and the
+   * disc are pinned to it. And a caller with no scene to draw into — the bench, every test in
+   * `sun.test.ts` — can drive the lighting without it. Call it after `update`, once per frame.
+   */
+  draw(deltaS: number, cameraPosition: Vector3): void;
   /**
    * Freezes the sky at `utcMs`, or hands it back to the real clock with `null`.
    *
@@ -238,6 +291,35 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
   /** One scratch result, reused forever. The sun must not be a source of garbage. */
   const position: SolarPosition = { azimuthRad: 0, altitudeRad: 0 };
 
+  /**
+   * The one {@link SkyState}, mutated in place for the life of the sky.
+   *
+   * `horizon` and `sunColour` are the *same objects* the ramps below already write — the
+   * background colour and the light's own colour — not copies of them. That is what makes it
+   * impossible for the dome to be drawing last frame's sunset: there is nothing to copy and
+   * therefore nothing to forget to copy.
+   */
+  const state: { -readonly [K in keyof SkyState]: SkyState[K] } = {
+    altitudeRad: 0,
+    azimuthRad: 0,
+    horizon: background,
+    sunColour: sun.color,
+    daylight: 0,
+  };
+
+  const materials = options?.materials;
+  const dome: SkyDome | null = materials === undefined ? null : createSkyDome({ materials });
+  const celestial: Celestial | null =
+    materials === undefined ? null : createCelestial({ materials });
+  const clouds: Clouds | null =
+    materials === undefined || options?.clouds === false ? null : createClouds({ materials });
+
+  for (const piece of [dome, celestial, clouds]) {
+    if (piece !== null) {
+      scene.add(piece.object);
+    }
+  }
+
   function applyTime(utcMs: number): void {
     timeMs = utcMs;
     solarPosition(utcMs, position);
@@ -253,7 +335,8 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
       -Math.cos(azimuthRad) * horizontalM,
     );
 
-    sun.intensity = SUN_INTENSITY * inverseLerpClamped(SUN_DARK_RAD, SUN_FULL_RAD, altitudeRad);
+    const daylight = inverseLerpClamped(SUN_DARK_RAD, SUN_FULL_RAD, altitudeRad);
+    sun.intensity = SUN_INTENSITY * daylight;
     sun.color.lerpColors(
       COLOUR_SUN_HORIZON,
       COLOUR_SUN_DAY,
@@ -287,6 +370,12 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
       FILL_INTENSITY,
       inverseLerpClamped(FILL_NIGHT_RAD, FILL_DAY_RAD, altitudeRad),
     );
+
+    // Published last, after every colour above has been written, so nothing downstream can
+    // read a half-updated sky. `horizon` and `sunColour` are aliases and need no assignment.
+    state.altitudeRad = altitudeRad;
+    state.azimuthRad = azimuthRad;
+    state.daylight = daylight;
   }
 
   applyTime(Date.now());
@@ -297,6 +386,14 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
 
     get shadowCasters(): number {
       return shadowsEnabled ? 1 : 0;
+    },
+
+    get skyDrawCalls(): number {
+      return (dome?.drawCalls ?? 0) + (celestial?.drawCalls ?? 0) + (clouds?.drawCalls ?? 0);
+    },
+
+    get skyTriangles(): number {
+      return (dome?.triangles ?? 0) + (celestial?.triangles ?? 0) + (clouds?.triangles ?? 0);
     },
 
     get altitudeRad(): number {
@@ -321,6 +418,12 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
 
     update(nowMs?: number): void {
       applyTime(timeOverrideMs ?? nowMs ?? Date.now());
+    },
+
+    draw(deltaS: number, cameraPosition: Vector3): void {
+      dome?.update(state, deltaS, cameraPosition);
+      celestial?.update(state, deltaS, cameraPosition);
+      clouds?.update(state, deltaS, cameraPosition);
     },
 
     setTimeOverride(utcMs: number | null): void {
@@ -371,6 +474,14 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
     },
 
     dispose(): void {
+      for (const piece of [dome, celestial, clouds]) {
+        if (piece !== null) {
+          scene.remove(piece.object);
+          // Each disposes its own geometry only; the materials belong to the registry, which
+          // outlives the sky and is disposed once by whoever created it.
+          piece.dispose();
+        }
+      }
       scene.remove(sun.target);
       scene.remove(sun);
       scene.remove(fill);

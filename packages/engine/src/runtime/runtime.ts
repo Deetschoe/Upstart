@@ -607,12 +607,21 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   grid.position.y = 0.05;
   scene.add(grid);
 
+  // The registry every material in the game comes out of, built before the sky because the
+  // sky is now the first thing that asks it for one. It is a hard cap of twenty; see
+  // `render/materials.ts`.
+  const materials: MaterialRegistry = createMaterialRegistry();
+
   // The sky, the sun, the fill and the fog, all from one module — and the sun is San
   // Francisco's real one, positioned from the wall clock. This replaces the fixed
   // directional light and flat ambient this file used to carry: those were a second,
   // divergent lighting setup living alongside `createSky`, which the bench already used,
   // and two of them is one too many.
-  const sky: Sky = createSky(scene, { renderer });
+  //
+  // Handing it the registry is what turns on the *drawn* sky — dome, sun disc, stars,
+  // clouds. The bench omits it and keeps the flat background, so the sky's frame cost stays
+  // a line item that can be measured with it and without it.
+  const sky: Sky = createSky(scene, { renderer, materials });
   // There is now a city to fit the shadow frustum to, which is what this was waiting for.
   // The budget is one realtime shadow caster and `Sky` is the only thing that spends it.
   sky.setShadowsEnabled(true);
@@ -666,10 +675,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   });
 
   // One car, parked a few metres away, so driving is reachable without a spawn system.
-  // The budget and the registry are constructed here because this file owns the scene;
-  // `createVehicle` deliberately leaves its root unparented for the caller to place.
+  // The budget is constructed here because this file owns the scene; `createVehicle`
+  // deliberately leaves its root unparented for the caller to place.
   const sceneBudget = new SceneBudget(scene);
-  const materials: MaterialRegistry = createMaterialRegistry();
 
   // The city. `null` when streaming is switched off, which is a supported configuration
   // rather than a failure — the bench harness runs that way on purpose.
@@ -2273,6 +2281,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         console.error('[grandfun] frame listener threw and was detached:', error);
       }
     }
+
+    // Last thing before the draw, because the dome, the disc and the stars are pinned to the
+    // camera and both cameras have now had their say about where it is. A frame late here is
+    // a visible seam: the sky would swing behind a fast car rather than staying put.
+    sky.draw(deltaS, camera.position);
 
     renderer.render(scene, camera);
     // After the world, into a scissored rectangle of the same canvas, and only while the

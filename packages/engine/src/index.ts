@@ -173,6 +173,17 @@ export type { ManagedRenderer, RendererOptions, RendererResolution } from './ren
 export { createSky } from './render/sun.js';
 export type { Sky, SkyOptions } from './render/sun.js';
 
+// The drawn sky. `createSky` builds all three itself once it is given a material registry;
+// they are exported for the bench, which measures them one at a time.
+export { sunDirection } from './render/sky-state.js';
+export type { SkyState } from './render/sky-state.js';
+export { createSkyDome } from './render/sky-dome.js';
+export type { SkyDome, SkyDomeOptions } from './render/sky-dome.js';
+export { createCelestial } from './render/celestial.js';
+export type { Celestial, CelestialOptions } from './render/celestial.js';
+export { createClouds } from './render/clouds.js';
+export type { Clouds, CloudsOptions } from './render/clouds.js';
+
 export {
   equationOfTimeMinutes,
   hourAngleRad,

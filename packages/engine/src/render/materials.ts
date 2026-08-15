@@ -23,7 +23,14 @@
  * is driving.
  */
 
-import { Color, MeshLambertMaterial, type Material } from 'three';
+import {
+  BackSide,
+  Color,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  PointsMaterial,
+  type Material,
+} from 'three';
 
 /** ENGINE.md's budget. Exported so the overlay and the report quote the same number. */
 export const MAX_UNIQUE_MATERIALS = 20;
@@ -72,6 +79,10 @@ export const MATERIAL_KEYS = Object.freeze([
   'car-body',
   'car-glass',
   'car-wheel',
+  'sky-dome',
+  'sun-disc',
+  'stars',
+  'clouds',
 ] as const);
 
 export type MaterialKey = (typeof MATERIAL_KEYS)[number];
@@ -119,6 +130,52 @@ function build(key: MaterialKey): Material {
       });
     case 'car-wheel':
       return new MeshLambertMaterial({ color: new Color(PALETTE.tyre), flatShading: true });
+
+    // The sky's four. All of them are unlit — `MeshBasicMaterial`, not Lambert — because the
+    // sky is not a thing the sun shines *on*; its colour is computed from where the sun is and
+    // written into the vertex buffer. Lighting it as well would double-count the sun and go
+    // grey at dusk. None of them is transparent, which is deliberate: `car-glass` is still the
+    // only transparent material in the game, and the sun's glow is a gradient painted into the
+    // dome's vertices rather than an additive quad blended over it.
+    case 'sky-dome':
+      // `BackSide` because the camera is inside the dome. Depth is off entirely rather than
+      // just depth-write: paired with a very negative `renderOrder` this makes the dome a
+      // background pass — it draws first, fills every pixel, and everything else lands on top
+      // regardless of the far plane. A dome sized to fit inside the frustum instead would have
+      // to be re-sized whenever the camera's far plane moved, and `/sf` moves it.
+      return new MeshBasicMaterial({
+        vertexColors: true,
+        side: BackSide,
+        fog: false,
+        depthWrite: false,
+        depthTest: false,
+      });
+    case 'sun-disc':
+      // Drawn between the dome and the world on the same no-depth rule. The disc is opaque and
+      // small; its halo is the dome's business.
+      return new MeshBasicMaterial({
+        vertexColors: true,
+        fog: false,
+        depthWrite: false,
+        depthTest: false,
+      });
+    case 'stars':
+      // `sizeAttenuation: false` keeps a star a fixed pixel size, which is what a star is —
+      // attenuated points would grow as the god camera zooms out to 4 km. They fade at dawn by
+      // lerping toward the sky colour rather than by going transparent, so the material stays
+      // opaque and the star field never needs sorting.
+      return new PointsMaterial({
+        vertexColors: true,
+        sizeAttenuation: false,
+        fog: false,
+        depthWrite: false,
+        depthTest: false,
+      });
+    case 'clouds':
+      // The one lit member. Clouds are real geometry at a real altitude, so they take the sun
+      // like everything else — that is what makes them go gold at sunset for free. Fog is off
+      // because they sit above it, and a cloud dissolved into the fog colour is just haze.
+      return new MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false });
   }
 }
 
