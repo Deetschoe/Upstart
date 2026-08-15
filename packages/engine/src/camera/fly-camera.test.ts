@@ -183,9 +183,11 @@ describe('createFlyCamera', () => {
     expect(camera.position.y).toBeGreaterThan(11.9);
   });
 
-  // The editor needs an absolute cursor for picking, box select and gizmo handles, and a
-  // lock taken on left-click freezes `clientX`/`clientY` for as long as it is held. These
-  // tests pin look to the right button so the left one stays the tool's.
+  // Two ways to be looking, because two jobs share this camera: a mode that holds the lock so
+  // the view turns on a bare mouse, and the right button as the held shortcut for when the
+  // editor has the cursor. The editor needs an absolute cursor for picking, box select and
+  // gizmo handles, and a lock freezes `clientX`/`clientY` for as long as it is held — so the
+  // left button is never a way in. These tests pin both routes and the traffic between them.
   describe('mouse look', () => {
     /** `PointerEvent.button`: 0 primary, 2 secondary. */
     const LEFT = { button: 0 };
@@ -261,6 +263,93 @@ describe('createFlyCamera', () => {
 
       fly.setEnabled(false);
       expect(exitPointerLock).toHaveBeenCalledTimes(1);
+    });
+
+    it('turns the view on a bare mouse once the mode is on', () => {
+      // The reported bug, in one test: `/build` used to leave the mouse doing nothing until
+      // the player guessed at the right button, which reads as a camera that cannot turn.
+      fly.setEnabled(true);
+      fly.setLook(true);
+      expect(requestPointerLock).toHaveBeenCalledTimes(1);
+      expect(fly.looking).toBe(true);
+
+      lockElement = domElement;
+      fire(doc, 'pointerlockchange');
+      fire(doc, 'mousemove', { movementX: 400, movementY: 0 });
+
+      expect(fly.yawRad).toBeCloseTo(-400 * 0.0024, 6);
+      expect(exitPointerLock).not.toHaveBeenCalled();
+    });
+
+    it('reports the intent before the grant lands, so the flight keys do not stutter', () => {
+      // The runtime gates `WASD` on `looking`. Waiting for `pointerlockchange` would leave the
+      // camera unflyable for the frame or two the browser takes to answer.
+      fly.setEnabled(true);
+      fly.setLook(true);
+      expect(fly.locked).toBe(false);
+      expect(fly.looking).toBe(true);
+    });
+
+    it('keeps the mode when the right button is released inside it', () => {
+      // The button is a second way to ask for the same lock. Letting go of it must not hand
+      // back a lock the mode is the reason for.
+      fly.setEnabled(true);
+      fly.setLook(true);
+      lockElement = domElement;
+      fire(doc, 'pointerlockchange');
+
+      fire(element, 'pointerdown', RIGHT);
+      fire(doc, 'pointerup', RIGHT);
+
+      expect(exitPointerLock).not.toHaveBeenCalled();
+      expect(fly.looking).toBe(true);
+    });
+
+    it('gives the mode up when the browser drops the lock on Escape', () => {
+      // The browser releases on Escape whatever this camera thinks. Reporting a look it no
+      // longer has would leave the runtime flying on keys the editor now wants.
+      fly.setEnabled(true);
+      fly.setLook(true);
+      lockElement = domElement;
+      fire(doc, 'pointerlockchange');
+
+      lockElement = null;
+      fire(doc, 'pointerlockchange');
+
+      expect(fly.looking).toBe(false);
+      expect(fly.locked).toBe(false);
+    });
+
+    it('hands the cursor back on setLook(false), which is the other half of Escape', () => {
+      fly.setEnabled(true);
+      fly.setLook(true);
+      lockElement = domElement;
+      fire(doc, 'pointerlockchange');
+
+      fly.setLook(false);
+      expect(exitPointerLock).toHaveBeenCalledTimes(1);
+      expect(fly.looking).toBe(false);
+    });
+
+    it('ignores setLook while disabled, so the game never loses its cursor', () => {
+      fly.setLook(true);
+      expect(requestPointerLock).not.toHaveBeenCalled();
+      expect(fly.looking).toBe(false);
+    });
+
+    it('drops the mode when the browser refuses the lock', async () => {
+      // A refusal that left the mode believing it had the mouse would fly on `WASD` with the
+      // cursor still on screen — `Shift` meaning descend and add-to-selection at once, which
+      // is the overlap this design exists to remove.
+      const refusal = Promise.reject(new Error('refused'));
+      requestPointerLock.mockReturnValueOnce(refusal);
+      fly.setEnabled(true);
+      fly.setLook(true);
+
+      // Twice: the camera's own `.catch` is one microtask, and this one is queued behind it.
+      await refusal.catch(() => undefined);
+      await Promise.resolve();
+      expect(fly.looking).toBe(false);
     });
   });
 });

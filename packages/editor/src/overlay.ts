@@ -197,8 +197,23 @@ function nextTransformMode(mode: TransformMode): TransformMode {
 const TRANSLATE_HANDLE: GizmoHandle = Object.freeze({ kind: 'translate-plane', normal: 'y' });
 const ROTATE_HANDLE: GizmoHandle = Object.freeze({ kind: 'rotate' });
 
-const HINT_LINES: readonly string[] = Object.freeze([
-  'right-drag look · WASD fly · click select · shift add · alt remove',
+/**
+ * Two hint bars, because builder mode has two mouse states and they share almost no keys.
+ *
+ * One combined list is what was here before, and it read as a contradiction: `Shift` was
+ * documented as add-to-selection on the same line that said `WASD` flies, and while the
+ * camera has the mouse `Shift` is descend. Showing only the half that is live means every
+ * line on screen is true at the moment it is read.
+ */
+const LOOK_HINT_LINES: readonly string[] = Object.freeze([
+  'Escape frees the mouse',
+  'WASD fly · Space up · Shift down · scroll: speed',
+  'click: select what the crosshair is on',
+]);
+
+const CURSOR_HINT_LINES: readonly string[] = Object.freeze([
+  'Escape to fly again',
+  'click select · shift add · alt remove · drag a box',
   'drag the handles · C: move/yaw/scale · X: grid snap',
   'hold G drag: move · hold R drag: yaw',
   'Del: delete · Ctrl/Cmd+D: duplicate · Ctrl/Cmd+Z: undo',
@@ -229,6 +244,12 @@ const DOCK_CSS = `
   font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; pointer-events: none;
 }
 .${DOCK_CLASS}__hints[hidden] { display: none; }
+.${DOCK_CLASS}__crosshair {
+  position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px;
+  border-radius: 50%; background: rgba(236, 239, 244, 0.85);
+  box-shadow: 0 0 0 1px rgba(10, 14, 20, 0.65); z-index: 2147483646; pointer-events: none;
+}
+.${DOCK_CLASS}__crosshair[hidden] { display: none; }
 .${DOCK_CLASS}__status { color: #a3be8c; }
 .${DOCK_CLASS}__status[data-tone="error"] { color: #d9707a; }
 `;
@@ -367,11 +388,22 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
   hints.className = `${DOCK_CLASS}__hints`;
   hints.hidden = true;
   const hintText = doc.createElement('div');
-  hintText.textContent = HINT_LINES.join('\n');
+  hintText.textContent = CURSOR_HINT_LINES.join('\n');
   const statusLine = doc.createElement('div');
   statusLine.className = `${DOCK_CLASS}__status`;
   hints.append(hintText, statusLine);
-  mount.append(style, dock, hints);
+  /**
+   * Where a click lands while the camera has the mouse.
+   *
+   * Centred on the viewport rather than measured off the canvas, which is the same
+   * assumption {@link placementPoint} already makes: GrandFun's canvas fills the window, and
+   * a dot that re-measured a rect every frame would cost a layout for a pixel that never
+   * moves.
+   */
+  const crosshair = doc.createElement('div');
+  crosshair.className = `${DOCK_CLASS}__crosshair`;
+  crosshair.hidden = true;
+  mount.append(style, dock, hints, crosshair);
 
   function report(line: string, tone: 'ok' | 'error' = 'ok'): void {
     statusLine.textContent = line;
@@ -559,7 +591,12 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
       return entry;
     });
 
-    const modifiers = { shift: event.shiftKey, alt: event.altKey };
+    // Not while looking. `Shift` is the camera's descend key there, and a player holding it
+    // to drop to street level and clicking a building would silently add to a selection they
+    // meant to replace. With the cursor out, `Shift` belongs to the editor and nothing else.
+    const modifiers = looking()
+      ? { shift: false, alt: false }
+      : { shift: event.shiftKey, alt: event.altKey };
     const selectionMode =
       mode === 'click' ? clickSelectionMode(modifiers) : boxSelectionMode(modifiers);
     if (!selection.apply(entries, selectionMode)) {
@@ -600,7 +637,12 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
     }
     // `active` is re-read rather than assumed: the addon can land after builder mode has
     // already been closed again, and the arrows must not appear over the game.
-    const primary = active ? selection.primary : null;
+    //
+    // And not while looking, which is not cosmetic: `TransformControls` runs its own hover
+    // raycast off the same frozen client coordinates `pointerOf` refuses to trust, so a set
+    // of arrows left attached under a locked pointer reports a stale hover and eats the
+    // click meant for the building behind it. Detaching is how the handles stop listening.
+    const primary = active && !looking() ? selection.primary : null;
     if (primary === null) {
       handleTarget = null;
       handles.detach();
@@ -766,7 +808,25 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
     return { width: rect.width, height: rect.height };
   }
 
+  /**
+   * Whether the fly camera currently owns the mouse.
+   *
+   * Asked of the document rather than passed in, because the browser is the authority: it
+   * drops the lock on `Escape` and refuses to take one without a gesture, and an editor that
+   * believed a flag instead would pick at a cursor that is not on screen.
+   */
+  function looking(): boolean {
+    return doc.pointerLockElement === canvas;
+  }
+
   function pointerOf(event: MouseEvent): PointerPosition {
+    // Pointer lock freezes `clientX`/`clientY` wherever the cursor stood when the lock was
+    // taken, so while looking they are not a position at all — they are a fossil. The
+    // crosshair is where the player is actually aiming, and it is the middle of the canvas.
+    if (looking()) {
+      const size = viewport();
+      return { x: size.width / 2, y: size.height / 2 };
+    }
     const rect = canvas.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
@@ -888,6 +948,10 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
   let catalogueLoaded = false;
 
   function heldHandle(): GizmoHandle | null {
+    // Nothing to drag with while looking: every pointer position is the crosshair, so a
+    // hold-G drag would rebuild the same ray every frame and move the object nowhere. The
+    // press falls through to a click-select instead, which is what aiming at a thing means.
+    if (looking()) return null;
     if (rotateHeld) return ROTATE_HANDLE;
     if (translateHeld) return TRANSLATE_HANDLE;
     return null;
@@ -1008,21 +1072,31 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
       afterSelectionChange();
       return;
     }
+    // The handle keys belong to the cursor. While the camera has the mouse there are no
+    // arrows on screen and no pointer to drag one with, so they do nothing — and `C` in
+    // particular has to stay silent, because it is the character's descend key everywhere
+    // else in the game and answering a flight input with "Handles: scale" is exactly the
+    // overlap this pass exists to remove. Delete, duplicate and undo below are not in that
+    // set: they act on the selection, which needs no pointer at all.
+    const cursorMode = !looking();
     switch (event.code) {
       case TRANSLATE_MODIFIER_CODE:
-        translateHeld = true;
+        translateHeld = cursorMode;
         return;
       case ROTATE_MODIFIER_CODE:
-        rotateHeld = true;
+        rotateHeld = cursorMode;
         return;
       case SNAP_TOGGLE_CODE:
+        if (!cursorMode) {
+          return;
+        }
         snapEnabled = !snapEnabled;
         drag?.setSnapEnabled(snapEnabled);
         handles?.setSnapEnabled(snapEnabled);
         report(`Grid snap ${snapEnabled ? 'on' : 'off'}`);
         return;
       case GIZMO_MODE_CODE: {
-        if (handles === null) {
+        if (!cursorMode || handles === null) {
           return;
         }
         const mode = nextTransformMode(handles.mode);
@@ -1098,12 +1172,39 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
     }
   }
 
+  /**
+   * The whole overlay follows the mouse rather than owning it.
+   *
+   * The fly camera takes and releases the lock — `Escape` in the runtime is what moves
+   * between the two — and this is where the editor notices: which hints are true, whether
+   * there is a crosshair to aim with, and whether the handles are attached. Dropping the
+   * held modifiers on the way into look mode matters for the same reason `setActive` drops
+   * them: a `G` released while the camera has the pointer still arrives here, but a `G`
+   * held *into* a flight is a drag the player has already abandoned.
+   */
+  function onLockChange(): void {
+    if (!active) {
+      return;
+    }
+    const look = looking();
+    crosshair.hidden = !look;
+    hintText.textContent = (look ? LOOK_HINT_LINES : CURSOR_HINT_LINES).join('\n');
+    if (look) {
+      translateHeld = false;
+      rotateHeld = false;
+      drag = null;
+      dragTarget = null;
+    }
+    syncHandles();
+  }
+
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('dblclick', onDoubleClick);
   doc.addEventListener('keydown', onKeyDown);
   doc.addEventListener('keyup', onKeyUp);
+  doc.addEventListener('pointerlockchange', onLockChange);
 
   if (storage !== null) {
     const restored = restoreScripts(scripts, storage);
@@ -1147,6 +1248,9 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
       dock.hidden = !next;
       hints.hidden = !next;
       if (next) {
+        // The runtime takes the lock in the same turn `/build` opens this, so the state has
+        // to be read rather than assumed to be either one.
+        onLockChange();
         if (!catalogueLoaded) {
           void loadCatalogue();
         }
@@ -1161,6 +1265,7 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
         });
         return;
       }
+      crosshair.hidden = true;
       // Leaving builder mode drops the modifiers, because their key-up lands wherever the
       // player's focus went and this side would never hear it.
       translateHeld = false;
@@ -1206,6 +1311,7 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
       canvas.removeEventListener('dblclick', onDoubleClick);
       doc.removeEventListener('keydown', onKeyDown);
       doc.removeEventListener('keyup', onKeyUp);
+      doc.removeEventListener('pointerlockchange', onLockChange);
 
       scripts.dispose();
       handles?.dispose();
@@ -1224,6 +1330,7 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
 
       dock.remove();
       hints.remove();
+      crosshair.remove();
       style.remove();
     },
   };

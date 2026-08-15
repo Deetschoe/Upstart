@@ -108,7 +108,10 @@ export function builderCommand(state: BuilderState): ChatCommand {
       return next
         ? {
             tone: 'system',
-            text: 'Builder mode on. WASD flies, Space up, Shift down, scroll changes speed, /time scrubs the sky.',
+            // `Escape` comes first because it is the one thing that is not guessable: the
+            // camera has the mouse from this moment, and a player who does not know how to
+            // get the cursor back cannot reach a single editor gesture.
+            text: 'Builder mode on. Escape frees the mouse and Escape flies again. WASD flies, Space up, Shift down, scroll changes speed, /time scrubs the sky.',
           }
         : { tone: 'system', text: 'Builder mode off. Back in your body.' };
     },

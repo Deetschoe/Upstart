@@ -1051,6 +1051,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let characterRoot: Object3D | null = null;
   /** Last frame's screen state, so a close can be detected however it was triggered. */
   let screenWasOpen = false;
+  /** Whether the builder camera was looking when the bag opened, so closing it restores that. */
+  let builderWasLooking = false;
   /**
    * The five slots the HUD strip draws, rebuilt in place each frame.
    *
@@ -1145,7 +1147,36 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       fly.placeAt(camera.position, follow.yawRad, BUILDER_ENTRY_PITCH_RAD);
     }
     applyCameraOwner();
+    // Looking, immediately. `/build` used to leave the mouse doing nothing until the player
+    // discovered they had to hold the right button, which reads exactly like a camera that
+    // cannot turn. `Escape` is how you get the cursor back for the editor's own gestures —
+    // see `camera/fly-camera.ts`, which owns both halves of that.
+    fly.setLook(active);
   });
+
+  /**
+   * `Escape` in builder mode: the mouse, back and forth.
+   *
+   * Its own listener for the reason {@link onInventoryKey} has one — the gameplay keyboard
+   * samples verbs, and this is neither. It fires *after* the browser has already dropped the
+   * lock on the same keypress, which is why the camera reports intent rather than the lock:
+   * `looking` is still true here on the way out, so the first press releases and the second
+   * takes it back rather than both pressing the same direction.
+   *
+   * Anything that owns `Escape` for itself wins. Chat closes on it, the inventory screen
+   * closes on it, and a player pressing it to shut a panel does not also want the mouse
+   * yanked out from under the panel they were using.
+   */
+  const onBuilderKey = (event: KeyboardEvent): void => {
+    if (event.code !== 'Escape' || !builder.active) {
+      return;
+    }
+    if (keyboard.captured || inventoryScreen.open) {
+      return;
+    }
+    fly.setLook(!fly.looking);
+  };
+  window.addEventListener('keydown', onBuilderKey);
 
   /**
    * Shows or hides the streamed city.
@@ -1881,14 +1912,23 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // The mouse comes back to the player, exactly as chat does it: a locked pointer has no
         // position to click a slot with. Unconditional — this is a no-op when nothing is
         // locked, and in builder mode the fly camera's own lock has to go too.
+        builderWasLooking = fly.looking;
+        fly.setLook(false);
         document.exitPointerLock();
       } else {
         clearCraft();
         // Asked for, not assumed: the browser refuses a lock with no gesture behind it or one
-        // released moments ago, `requestLock` swallows that, and the click on the world the
-        // camera already answers is the fallback. `follow.requestLock` no-ops in builder mode,
-        // where clicking back in is the correct gesture anyway.
-        follow.requestLock();
+        // released moments ago, and both `requestLock` and `setLook` swallow that — the click
+        // on the world the camera already answers is the fallback.
+        //
+        // Builder mode restores what it had rather than a default: a player who pressed
+        // `Escape` for the cursor, opened the bag, and closed it again wants the cursor still
+        // there, over the gizmo they were dragging.
+        if (builder.active) {
+          fly.setLook(builderWasLooking);
+        } else {
+          follow.requestLock();
+        }
       }
     }
 
@@ -2141,10 +2181,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // there is nothing new to learn. There is no boost key: the scroll wheel covers the
       // whole 0.5–400 m/s range on its own, and a fourth meaning for Shift is worse than
       // no shortcut at all.
+      //
+      // Only while the camera is looking, which is what stops `Shift` meaning two things at
+      // once: with the cursor out, `Shift` belongs to the editor as add-to-selection and the
+      // camera must not also read it as descend. Same for the inventory screen — the fly
+      // camera gets the zero the character gets, or `W` held when the bag opened leaves the
+      // camera drifting across the city behind the panel.
+      const flying = fly.looking && !inventoryScreen.open;
       fly.update(deltaS, {
-        x: typed.x,
-        z: typed.z,
-        y: (typed.jumpHeld ? 1 : 0) - (typed.sprintHeld ? 1 : 0),
+        x: flying ? typed.x : 0,
+        z: flying ? typed.z : 0,
+        y: flying ? (typed.jumpHeld ? 1 : 0) - (typed.sprintHeld ? 1 : 0) : 0,
         boost: false,
       });
     } else {
@@ -2395,6 +2442,20 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (inventoryScreen.open) {
       return 'Arrows move · Enter swaps into the bar · E closes';
     }
+    if (builder.active) {
+      // Builder mode has two mouse states and no way to see which one it is in — the cursor
+      // being hidden is the only tell, and a hidden cursor looks the same as a lost one. This
+      // line is the state readout the docblock above asks for, and it answers the two
+      // questions a player actually has: why the mouse does nothing, and how to change that.
+      //
+      // Deliberately not a control legend: the editor's own hint bar carries the tool keys,
+      // and repeating them here would put the same list on screen twice. It also comes first,
+      // ahead of the on-foot building hint — `B`, `R` and `X` belong to the character down on
+      // the pavement, and in builder mode `R` and `X` are the editor's.
+      return fly.looking
+        ? 'Flying — WASD moves · Space up · Shift down · scroll for speed · Escape frees the mouse'
+        : 'Cursor free — click and drag to edit · Escape to fly again';
+    }
     if (mode === 'driving') {
       // The meter is a number the player is spending and there is no gauge, no gear and no
       // engine note that could carry it, so the prompt line is the gauge. In seconds rather
@@ -2505,6 +2566,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onInventoryKey);
+      window.removeEventListener('keydown', onBuilderKey);
       frameListeners.clear();
       animator?.dispose();
       // Both halves: an 84 MB download still running has to be cancelled, and 1.59 million

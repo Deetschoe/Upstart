@@ -21,18 +21,29 @@
  * is sliding on ice past the spot you were trying to stop at. Rotation is likewise raw, for
  * the same reason mouse look is raw everywhere else.
  *
- * ## Why look is on the right button, and not on click
+ * ## Look is a mode, and the right button is the shortcut into it
  *
- * This camera exists to serve the editor, and the editor needs a cursor. Pointer lock hides
- * the cursor and freezes `clientX`/`clientY` at the position they had when the lock was
- * taken — `movementX`/`movementY` keep arriving, but the absolute coordinates do not move.
- * Every editor gesture is absolute: `EditorPicker.pickAt` casts a ray through the pointer,
- * a box select needs two corners, and a gizmo handle has to be grabbed where it is drawn.
- * Under a lock taken on left-click, all three of those read the same stale pixel forever.
+ * There are two ways to be looking, and they exist because two different jobs share this
+ * camera.
  *
- * So look is held on the **right** button, which is what every editor viewport does and for
- * this exact reason: it leaves the left button entirely to the tool. WASD still flies with
- * no button held, because flying is how you get to the thing you are about to click on.
+ * **{@link FlyCamera.setLook} is the mode.** It takes pointer lock and keeps it, so the mouse
+ * turns the view with no button held — which is what flying a camera around a city is, and
+ * what every other camera in this game does. Builder mode turns it on the moment it starts,
+ * because a player who has just detached the camera wants to look around with it, and being
+ * told to hold a mouse button first is the reason they think the view is broken.
+ *
+ * **The right button is the same thing, held.** It exists for when the mode is *off*, which is
+ * when the editor has the cursor: pointer lock hides the cursor and freezes `clientX`/
+ * `clientY` at the position they had when the lock was taken — `movementX`/`movementY` keep
+ * arriving, but the absolute coordinates do not move. Every editor gesture is absolute:
+ * `EditorPicker.pickAt` casts a ray through the pointer, a box select needs two corners, and
+ * a gizmo handle has to be grabbed where it is drawn. All three read the same stale pixel
+ * under a lock. So with the cursor out, a right-drag is how you turn to see the other side of
+ * the thing you are dragging, and the left button stays entirely the tool's.
+ *
+ * Escape is what moves between them, and the browser enforces half of it: it drops the lock on
+ * Escape whatever this camera thinks, so the mode has to give itself up when that happens
+ * rather than report a look it no longer has.
  */
 
 import { Vector3, type PerspectiveCamera } from 'three';
@@ -108,6 +119,21 @@ export interface FlyCamera {
   setSpeed(mps: number): number;
   /** True while the pointer is locked and mouse look is live. */
   readonly locked: boolean;
+  /**
+   * True while the camera is being *looked with*: the mode is on, or the right button is down.
+   *
+   * Intent rather than the lock itself, so it does not blink off for the frame or two the
+   * browser takes to grant one. The runtime gates the flight keys on this — see `setLook`.
+   */
+  readonly looking: boolean;
+  /**
+   * Turn continuous mouse look on or off. This is the thing `Escape` toggles.
+   *
+   * Requesting it can be refused — the browser wants a user gesture behind a lock and dislikes
+   * one taken moments after the last was released — and the refusal is swallowed. Pressing
+   * `Escape` again is a gesture, so the way out of a refusal is the same key that got here.
+   */
+  setLook(look: boolean): void;
   /** Ground-plane heading, for anything that wants to place objects facing the camera. */
   readonly yawRad: number;
   /**
@@ -147,7 +173,12 @@ export function createFlyCamera(options: FlyCameraOptions): FlyCamera {
    * quick right-click can be released before the browser grants the lock, and without this
    * the camera would end up locked with no button held and no way out but Escape.
    */
-  let looking = false;
+  let held = false;
+  /** Continuous look, asked for by {@link FlyCamera.setLook} and given back on Escape. */
+  let sticky = false;
+
+  /** Whether a lock is currently wanted at all, by either route. */
+  const wantsLook = (): boolean => sticky || held;
 
   // Reused every frame. A camera that allocates three vectors per frame is a camera that
   // shows up in the heap-growth budget, which the F3 overlay reports and CI cares about.
@@ -164,8 +195,35 @@ export function createFlyCamera(options: FlyCameraOptions): FlyCamera {
     pitch = Math.min(PITCH_LIMIT_RAD, Math.max(-PITCH_LIMIT_RAD, pitch));
   };
 
+  /**
+   * Ask for the lock, and give the mode up if the answer is no.
+   *
+   * A browser refuses this for reasons that are not faults — no user gesture behind it, or the
+   * last lock was released a moment ago — and an unhandled rejection in the console is worse
+   * than the player pressing the key again. `follow-camera.ts` swallows it the same way.
+   *
+   * What this one also does is drop `sticky`, because the runtime gates the flight keys on
+   * {@link FlyCamera.looking}: a mode that believed it had the mouse after a refusal would fly
+   * on `WASD` with the cursor still on screen, and `Shift` would mean descend and
+   * add-to-selection at the same time. That is the exact double meaning this design removes.
+   * Only the mode is cleared — a held right button asks again by itself on the next press.
+   */
+  function requestLook(): void {
+    if (!enabled || locked) {
+      return;
+    }
+    void Promise.resolve(domElement.requestPointerLock()).catch(() => {
+      sticky = false;
+    });
+  }
+
   function exitLook(): void {
-    looking = false;
+    held = false;
+    sticky = false;
+    // Cleared here rather than waiting for `pointerlockchange`, for the reason the follow
+    // camera gives: that event is asynchronous, and until it lands this camera would report
+    // itself as holding a lock it has already given up.
+    locked = false;
     if (document.pointerLockElement === domElement) {
       document.exitPointerLock();
     }
@@ -183,8 +241,15 @@ export function createFlyCamera(options: FlyCameraOptions): FlyCamera {
     locked = document.pointerLockElement === domElement;
     // The lock arrived after the button came back up. Hand it straight back, or the view
     // spins on a mouse the user thinks they have let go of.
-    if (locked && !looking) {
+    if (locked && !wantsLook()) {
       document.exitPointerLock();
+      return;
+    }
+    // The lock went away while the mode still wanted it, which is Escape: the browser drops
+    // the lock on that key whatever anyone here thinks, and the player means "give me the
+    // cursor back". Agreeing with them is what makes Escape a toggle rather than a fight.
+    if (!locked) {
+      sticky = false;
     }
   };
 
@@ -192,17 +257,24 @@ export function createFlyCamera(options: FlyCameraOptions): FlyCamera {
     if (!enabled || event.button !== RIGHT_BUTTON) {
       return;
     }
-    looking = true;
-    if (!locked) {
-      void domElement.requestPointerLock();
-    }
+    held = true;
+    requestLook();
   };
 
   const onPointerUp = (event: PointerEvent): void => {
     if (event.button !== RIGHT_BUTTON) {
       return;
     }
-    exitLook();
+    held = false;
+    // Only the button's own claim is released. Letting go of the right button while the look
+    // *mode* is on would otherwise hand back a lock nobody asked to lose — the mode is the
+    // reason the lock is there, and the button was only ever a second way to ask for it.
+    if (!sticky) {
+      locked = false;
+      if (document.pointerLockElement === domElement) {
+        document.exitPointerLock();
+      }
+    }
   };
 
   /**
@@ -259,6 +331,28 @@ export function createFlyCamera(options: FlyCameraOptions): FlyCamera {
 
     get locked(): boolean {
       return locked;
+    },
+
+    get looking(): boolean {
+      return enabled && wantsLook();
+    },
+
+    setLook(look: boolean): void {
+      if (!enabled) {
+        return;
+      }
+      if (look) {
+        sticky = true;
+        requestLook();
+        return;
+      }
+      sticky = false;
+      if (!held) {
+        locked = false;
+        if (document.pointerLockElement === domElement) {
+          document.exitPointerLock();
+        }
+      }
     },
 
     get yawRad(): number {

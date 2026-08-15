@@ -17,7 +17,7 @@ and the survival/creative game modes and builder mode all exist.
 | --------- | ----------------------------------------------------------------------- |
 | `W A S D` | Move. Camera-relative; the character turns to face travel               |
 | `Shift`   | Sprint — dizzier while drunk. **Descend** flying, **handbrake** driving |
-| `C`       | **Descend**, held — while flying only. Alias for `Shift`                |
+| `C`       | **Descend**, held — character flight only. Alias for `Shift`            |
 | `Space`   | Jump. Driving: accelerate, and **boost** while the meter lasts          |
 | `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo              |
 | `F`       | **Consume** the selected item — or **get in / out** of a car            |
@@ -1285,32 +1285,77 @@ deliberate act, and it costs nothing in a mode you enter once and stay in for an
 Entering detaches a fly camera and leaves the character standing where they were; leaving
 puts the camera back. The sky is not part of the mode — see _Time of day_.
 
-| Input              | Action in builder mode                                          |
-| ------------------ | --------------------------------------------------------------- |
-| Hold right button  | Look. Releasing gives the cursor back                           |
-| `W A S D`          | Fly. `Space` up, `Shift` down, scroll changes speed             |
-| Click              | Select. `Shift` toggles, `Alt` removes; clicking nothing clears |
-| Drag a handle      | Move, yaw or scale the primary selection                        |
-| `C`                | Cycle the handles: move → yaw → scale                           |
-| Double-click       | Run the selected object's script, if it has one                 |
-| Hold `G` + drag    | Move on the ground plane                                        |
-| Hold `R` + drag    | Yaw                                                             |
-| `X`                | Toggle grid snap. Works mid-drag, and on both gizmos            |
-| `Delete`           | Delete the selection                                            |
-| `Ctrl`/`Cmd` + `D` | Duplicate the selection                                         |
-| `Ctrl`/`Cmd` + `Z` | Undo. `Shift` to redo                                           |
-| `/save`            | Write this session's edits to `content/deltas/`                 |
+Builder mode has **two states, and `Escape` is the whole of the switch**: _looking_, where
+the camera owns the mouse, and _cursor_, where the editor does. `/build` starts in looking,
+because a player who has just detached the camera wants to fly it. Nothing means two things
+at once, which is the point — see below.
 
-#### Look is on the right button, and that is not a preference
+**Looking** — the mouse turns the view with no button held. The crosshair is the pointer.
 
-Every editor gesture in that table is _absolute_: picking casts a ray through the pointer, a
-box select needs two corners, and a handle has to be grabbed where it is drawn. Pointer lock
-hides the cursor and freezes `clientX`/`clientY` at wherever the lock was taken —
-`movementX`/`movementY` keep arriving, which is all a first-person camera needs, but the
+| Input     | Action while looking                            |
+| --------- | ----------------------------------------------- |
+| Mouse     | Turn the view                                   |
+| `W A S D` | Fly. `Space` up, `Shift` down, scroll for speed |
+| Click     | Select whatever the crosshair is on             |
+| `Escape`  | Free the mouse — go to _cursor_                 |
+
+**Cursor** — the arrow is back and every editor gesture is live. The flight keys are not:
+`W A S D`, `Space` and `Shift` do nothing to the camera here, which is what lets `Shift`
+mean add-to-selection without also meaning descend.
+
+| Input             | Action with the cursor                                          |
+| ----------------- | --------------------------------------------------------------- |
+| `Escape`          | Fly again — go to _looking_                                     |
+| Hold right button | Look, held. Releasing gives the cursor straight back            |
+| Click             | Select. `Shift` toggles, `Alt` removes; clicking nothing clears |
+| Drag              | Box select                                                      |
+| Drag a handle     | Move, yaw or scale the primary selection                        |
+| `C`               | Cycle the handles: move → yaw → scale                           |
+| Double-click      | Run the selected object's script, if it has one                 |
+| Hold `G` + drag   | Move on the ground plane                                        |
+| Hold `R` + drag   | Yaw                                                             |
+| `X`               | Toggle grid snap. Works mid-drag, and on both gizmos            |
+
+Neither state has a monopoly on the rest. These work in both, because they need no pointer:
+
+| Input              | Action                                          |
+| ------------------ | ----------------------------------------------- |
+| `Delete`           | Delete the selection                            |
+| `Ctrl`/`Cmd` + `D` | Duplicate the selection                         |
+| `Ctrl`/`Cmd` + `Z` | Undo. `Shift` to redo                           |
+| `E`                | Open the bag. Suspends both states until closed |
+| `/save`            | Write this session's edits to `content/deltas/` |
+
+#### Why a mode, and why the right button survives inside it
+
+Every editor gesture in the cursor table is _absolute_: picking casts a ray through the
+pointer, a box select needs two corners, and a handle has to be grabbed where it is drawn.
+Pointer lock hides the cursor and freezes `clientX`/`clientY` at wherever the lock was taken
+— `movementX`/`movementY` keep arriving, which is all a first-person camera needs, but the
 absolute coordinates stop moving. A fly camera that locks on left-click therefore makes
-every one of those gestures read the same stale pixel for as long as you are in builder
-mode. Holding the right button to look is what every editor viewport does, for this reason,
-and it leaves the left button entirely to the tool.
+every one of those gestures read the same stale pixel.
+
+**This used to say the answer was to put look on the right button and leave it there.** It
+was right about the constraint and wrong about the default. Entering builder mode with the
+mouse doing nothing does not read as "hold a button to look" — it reads as a camera that
+cannot turn, which is what it was reported as. And the overlap it was meant to avoid arrived
+anyway by the other door: with the flight keys always live, `Shift` was descend and
+add-to-selection simultaneously, and `C` was documented as descend while the hint bar
+called it the gizmo cycle.
+
+So look is a **mode** that starts on, and the flight keys are gated on it. Both problems
+close with the same rule. The right button is kept as the _held_ shortcut, because inside
+cursor state it is still the only way to turn and see the other side of the thing you are
+dragging without giving up the drag — and releasing it there hands the cursor straight back.
+Releasing it while the mode is on changes nothing, since the mode is the reason the lock is
+there.
+
+The browser enforces half of this: it drops pointer lock on `Escape` whatever the camera
+thinks, so the camera agrees with the player rather than fighting them. A refused lock —
+no user gesture behind it, or one released moments ago — drops the mode too, so the flight
+keys never run against a cursor that is still on screen. While looking, clicks pick at the
+canvas centre and `Shift`/`Alt` are ignored as selection modifiers, for the same reason the
+gestures are absolute: under a lock they are not modifiers, they are flight.
 
 #### Two gizmos, on purpose
 
