@@ -245,6 +245,41 @@ const ITEM_COLOUR: Readonly<Record<ItemKind, string>> = Object.freeze({
 /** Cell geometry, in CSS pixels. Everything else in the panel is laid out from these. */
 const CELL_PX = 40;
 const CELL_GAP_PX = 4;
+/** Padding inside a raised block, and the gap between the panel's parts. */
+const BLOCK_PAD_PX = 10;
+const ROW_GAP_PX = 6;
+
+/**
+ * The panel's width, measured in cells rather than in text.
+ *
+ * Fixed on purpose. A centred column sizes itself to its widest child and re-centres whenever
+ * that child changes, and the hint line changes every time an item leaves or enters the hand —
+ * so picking something up made the whole panel jump a few pixels narrower under the cursor,
+ * mid-click. The width is the top row and nothing else: the portrait, the gap, and the
+ * crafting block around its own grid, arrow and output.
+ */
+const PANEL_W_PX =
+  // Portrait: four cells across.
+  CELL_PX * 4 +
+  CELL_GAP_PX * 3 +
+  ROW_GAP_PX +
+  // Crafting block: its padding, the 2×2, the arrow, the output.
+  BLOCK_PAD_PX * 2 +
+  (CELL_PX * 2 + CELL_GAP_PX) +
+  ROW_GAP_PX +
+  CELL_PX +
+  ROW_GAP_PX +
+  CELL_PX;
+
+/**
+ * The hint strip's height, in lines.
+ *
+ * Two, because the long line wraps to two at this width and the `Holding …` line does not, and
+ * a strip that grows a line taller when you put an item down moves everything above it. The
+ * box is the taller of the two always; the text is centred inside it.
+ */
+const HINT_LINE_PX = 14;
+const HINT_LINES = 2;
 
 /**
  * The panel's greys, and the bevel.
@@ -282,14 +317,18 @@ const PANEL_STYLE = [
   'display:flex',
   'flex-direction:column',
   'align-items:stretch',
-  'gap:6px',
+  `gap:${String(ROW_GAP_PX)}px`,
+  // Measured, not derived from the widest child. See PANEL_W_PX.
+  `width:${String(PANEL_W_PX)}px`,
+  'box-sizing:border-box',
   // Transparent for the same reason the root is. The blocks below carry the background.
   'background:transparent',
 ].join(';');
 
 /** A raised grey block: the crafting box, the bag box, the hint strip. */
 const BLOCK_STYLE = [
-  'padding:10px',
+  `padding:${String(BLOCK_PAD_PX)}px`,
+  'box-sizing:border-box',
   'background:' + PANEL_GREY,
   `box-shadow:inset 3px 3px 0 #ffffff,inset -3px -3px 0 ${SHADE},0 10px 30px rgba(0,0,0,0.45)`,
 ].join(';');
@@ -307,6 +346,9 @@ const PREVIEW_STYLE = [
   // the whole panel keeps one grid: four cells across, five down.
   `width:${String(CELL_PX * 4 + CELL_GAP_PX * 3)}px`,
   `height:${String(CELL_PX * 5 + CELL_GAP_PX * 4)}px`,
+  // Never squeezed: the portrait is a scissored render at these exact pixels, so a flex line
+  // that shrank it by one pixel would put the render out of register with its own window.
+  'flex-shrink:0',
   'background:transparent',
   `box-shadow:inset 3px 3px 0 ${DEEP_SHADE},inset -3px -3px 0 #ffffff`,
 ].join(';');
@@ -345,7 +387,18 @@ const LABEL_STYLE = [
   'margin-bottom:6px',
 ].join(';');
 
-const HINT_STYLE = ['font-size:11px', 'color:' + SHADE, 'text-align:center'].join(';');
+const HINT_STYLE = [
+  'font-size:11px',
+  `line-height:${String(HINT_LINE_PX)}px`,
+  // A fixed box, with the text centred in it. See HINT_LINES.
+  `height:${String(HINT_LINES * HINT_LINE_PX + BLOCK_PAD_PX * 2)}px`,
+  'display:flex',
+  'align-items:center',
+  'justify-content:center',
+  'overflow:hidden',
+  'color:' + SHADE,
+  'text-align:center',
+].join(';');
 
 const ARROW_STYLE = [
   'display:flex',
@@ -404,17 +457,20 @@ export function createInventoryScreen(
   const panel = element('div', PANEL_STYLE);
 
   // Top row: the portrait window, then the crafting block beside it.
-  const topRow = element('div', 'display:flex;gap:6px;align-items:stretch');
+  const topRow = element('div', `display:flex;gap:${String(ROW_GAP_PX)}px;align-items:stretch`);
   const preview = element('div', PREVIEW_STYLE);
   // Centred vertically, because the block is as tall as the portrait beside it and a 2×2 grid
   // pinned to the top of that would read as an afterthought rather than a pair.
   const craftBlock = element(
     'div',
-    BLOCK_STYLE + ';display:flex;flex-direction:column;justify-content:center',
+    // `flex-shrink:0` for the same reason the portrait has it: the panel is exactly as wide as
+    // this block plus the portrait, and a sub-pixel rounding that shrank it would come out of
+    // the cells rather than out of the padding.
+    BLOCK_STYLE + ';display:flex;flex-direction:column;justify-content:center;flex-shrink:0',
   );
   const craftLabel = element('div', LABEL_STYLE);
   craftLabel.textContent = 'Crafting';
-  const craftRow = element('div', 'display:flex;gap:6px;align-items:center');
+  const craftRow = element('div', `display:flex;gap:${String(ROW_GAP_PX)}px;align-items:center`);
   const craftGrid = element('div', CRAFT_GRID_STYLE);
   const craftCells: HTMLDivElement[] = [];
   for (let index = 0; index < CRAFT_SLOTS; index += 1) {
