@@ -7,7 +7,7 @@
  * and a fly-over of scanned San Francisco, so a painted cloud layer would be caught out
  * twice over — from above, where a dome has no top to look down on, and from below, where a
  * cloud that never shifts against the buildings underneath it reads as wallpaper. So this is
- * geometry: forty-nine puffs at ~420 m, parallaxing against the city like anything else.
+ * geometry: forty-nine puffs at ~780 m, parallaxing against the city like anything else.
  *
  * It is still one draw call. One `InstancedMesh`, one geometry, forty-nine transforms —
  * bucket 2 of ENGINE.md's three-bucket rule, same as the street lamps.
@@ -69,38 +69,40 @@ import type { SkyState } from './sky-state.js';
 
 /**
  * Forty-nine, because the field is laid out on a 7x7 lattice and a partly filled lattice
- * leaves a bald patch. At 60 triangles a puff this is 2,940 triangles for the whole sky —
- * under 1% of ENGINE.md's 350,000, which is the right share for something that is never the
- * subject of a shot.
+ * leaves a bald patch. At 288 triangles a puff this is 14,112 triangles for the whole sky —
+ * 4% of ENGINE.md's 350,000. That is a large share for something that is never the subject of
+ * a shot, and it is deliberate: the sky is the one thing that is always in frame, and the
+ * triangles are what stop the puffs reading as faceted objects.
  */
 export const DEFAULT_CLOUD_COUNT = 49;
 
 /**
  * Cloud base, in metres above the ENU origin.
  *
- * Salesforce Tower's spire is 326 m, so anything lower puts clouds through the skyline.
- * Real fair-weather cumulus over San Francisco sits nearer 700 m, but at that height the
- * layer stops being something the fly-over camera can climb through in a reasonable time,
- * and the parallax against the city — the entire reason these are geometry — flattens out.
- * 420 m clears the tallest thing in the city by about a hundred metres and keeps the layer
- * within reach.
+ * 780 m, which is where real fair-weather cumulus sits over San Francisco. This started at
+ * 420 — chosen to keep the layer climbable and its parallax against the city strong — and
+ * that was too low by eye: Salesforce Tower's spire is 326 m, so the puffs sat barely a
+ * building's height above the skyline and read as objects hovering over the city rather than
+ * as weather. Height is most of what separates a cloud from a thing in the sky. The parallax
+ * is still there at 780 m; there is just less of it, which is correct.
  */
-export const DEFAULT_CLOUD_ALTITUDE_M = 420;
+export const DEFAULT_CLOUD_ALTITUDE_M = 780;
 
 /**
  * How far the individual puffs stray above and below that base, peak to peak.
  *
  * A layer at one exact altitude is a ceiling, and from the builder camera looking down it
- * reads as a flat sheet of cut-outs. 70 m of scatter is enough that the puffs occlude each
- * other from a low viewpoint without the layer losing its horizon.
+ * reads as a flat sheet of cut-outs. 150 m of scatter — up from 70, in proportion to the
+ * higher base — is enough that the puffs occlude each other from a low viewpoint and that
+ * the deck has a visible thickness when the fly-over camera comes through it.
  */
-const ALTITUDE_SCATTER_M = 70;
+const ALTITUDE_SCATTER_M = 150;
 
 /**
  * The width of the wrapping torus, and therefore twice the distance at which a puff jumps.
  *
  * Chosen from what the jump costs rather than from what the sky needs: at 3 km a 250 m puff
- * at 420 m altitude is under 5° wide and under 8° above the horizon, sitting in the band
+ * at 780 m altitude is under 9° wide and under 15° above the horizon, sitting in the band
  * where the dome's haze is already taking everything. Halving this to make the field denser
  * would bring the jump to 1.5 km, where it is plainly visible. Making it denser by adding
  * clouds costs triangles instead, which is the cheaper currency here.
@@ -125,15 +127,27 @@ export const CLOUD_WIND = Object.freeze({
   south: Math.sin((20 * Math.PI) / 180),
 });
 
-/** Puff footprint. Wide enough to be a cloud at 420 m; narrow enough to leave sky between. */
-const CLOUD_WIDTH_MIN_M = 150;
-const CLOUD_WIDTH_MAX_M = 340;
-/** Depth as a fraction of width: a cumulus is a slab, not a ball, and it faces the wind. */
-const CLOUD_DEPTH_MIN_FRACTION = 0.55;
-const CLOUD_DEPTH_MAX_FRACTION = 0.9;
-/** Thickness. A cumulus is roughly a third as tall as it is wide; these bracket that. */
-const CLOUD_HEIGHT_MIN_M = 45;
-const CLOUD_HEIGHT_MAX_M = 95;
+/** Puff footprint. Wide enough to be a cloud at 780 m; narrow enough to leave sky between. */
+const CLOUD_WIDTH_MIN_M = 200;
+const CLOUD_WIDTH_MAX_M = 470;
+/** Depth as a fraction of width: a cumulus is deeper than it is tall, and it faces the wind. */
+const CLOUD_DEPTH_MIN_FRACTION = 0.62;
+const CLOUD_DEPTH_MAX_FRACTION = 0.95;
+/**
+ * Thickness, as a fraction of this puff's own width.
+ *
+ * Height used to be drawn in absolute metres — 45-95 m against a 150-340 m width, an aspect
+ * ratio near 3.5:1, which is a disc. Together with the old bipyramid blob that is precisely
+ * the silhouette of a flying saucer, and it is what the puffs actually looked like.
+ *
+ * A fraction rather than a range in metres, and that is the part that matters: two independent
+ * ranges eventually roll the widest puff against the flattest height and produce one saucer in
+ * a sky of cumulus, which is worse than a sky of saucers because it is the one you notice.
+ * Tied to width, every puff lands between 1.4:1 and 2.2:1 — a fair-weather cumulus — and no
+ * roll of the dice can flatten one.
+ */
+const CLOUD_HEIGHT_MIN_FRACTION = 0.45;
+const CLOUD_HEIGHT_MAX_FRACTION = 0.72;
 
 /**
  * How far a puff may stray from its lattice cell's centre, as a fraction of the cell.
@@ -186,10 +200,7 @@ const COLOUR_TINT_NIGHT = 0x7d8aa4;
  */
 const SUN_TINT_STRENGTH = 0.45;
 
-/**
- * Sides on a blob's equator. Six is where a ring stops reading as a flat plate and starts
- * reading as a lump, and it costs 12 triangles a blob where eight sides would cost 16.
- */
+/** Sides on a blob's rings. Six, so the profile is where the roundness comes from. */
 const BLOB_SIDES = 6;
 
 /**
@@ -199,6 +210,28 @@ const BLOB_SIDES = 6;
  * the bulge is just above the base and the mass tapers up from there.
  */
 const BLOB_EQUATOR_FRACTION = 0.55;
+
+/**
+ * The blob's profile, bottom to top: three rings between two apexes.
+ *
+ * This is the fix for the flying saucers. A blob used to be a *bipyramid* — one ring with a
+ * point above it and a point below — and a hexagonal bipyramid squashed flat is a saucer with
+ * a rim, which is what everyone has ever drawn a UFO as. Three rings turn the same silhouette
+ * into a lump: the widest point is halfway up rather than on a hard rim, the shoulders round
+ * over instead of running straight to an apex, and the underside domes rather than spikes.
+ *
+ * Heights are fractions of the blob's total rise, radii are fractions of its own radius. Six
+ * triangles per side per blob — 288 for a whole puff, against 60 before. That is 14,112
+ * triangles for the layer, 4% of ENGINE.md's 350,000, spent on the one thing on screen that
+ * is always in frame and was reading as a spacecraft.
+ */
+const BLOB_PROFILE: readonly { readonly height: number; readonly radius: number }[] = Object.freeze(
+  [
+    Object.freeze({ height: 0.24, radius: 0.8 }),
+    Object.freeze({ height: 0.52, radius: 1 }),
+    Object.freeze({ height: 0.79, radius: 0.66 }),
+  ],
+);
 
 /** The seed the cloud field is built from. Changing it rearranges the entire sky. */
 const CLOUD_SEED = 0x636c_6f75;
@@ -215,22 +248,29 @@ interface Blob {
 }
 
 /**
- * One puff, as five overlapping faceted blobs.
+ * One puff, as eight overlapping faceted blobs.
  *
  * Authored by eye against a cumulus silhouette: a broad main mass, two shoulders of unequal
- * size, a crown perched proud of the middle, and a small lump behind to give the thing depth
- * from the builder camera looking down. The asymmetry is the point — a symmetrical cloud
- * announces the instancing the moment two of them are side by side.
+ * size, a lump behind to give the thing depth from the builder camera looking down, and — new
+ * with the shape fix — three blobs *stacked on top* rather than beside. Cauliflower, not a
+ * ring of bumps. A cumulus builds vertically, and a cloud whose blobs all sit at the same
+ * level has a flat top however round each one of them is.
  *
- * Every blob's base sits at its `lift`, which means the whole cloud has a flat underside.
- * That is what a cumulus has, and it is what the player mostly sees.
+ * The asymmetry is the point: a symmetrical cloud announces the instancing the moment two of
+ * them are side by side.
+ *
+ * The lower five sit at `lift = 0`, so the puff keeps the flat-ish underside a cumulus has and
+ * the player mostly sees. The crowns ride above it.
  */
 const CLOUD_BLOBS: readonly Blob[] = Object.freeze([
-  Object.freeze({ x: 0.0, z: 0.0, radius: 0.3, rise: 1.2, lift: 0.0 }),
-  Object.freeze({ x: -0.28, z: 0.09, radius: 0.21, rise: 1.0, lift: 0.0 }),
-  Object.freeze({ x: 0.29, z: -0.07, radius: 0.19, rise: 1.0, lift: 0.0 }),
-  Object.freeze({ x: 0.09, z: 0.13, radius: 0.21, rise: 1.3, lift: 0.18 }),
-  Object.freeze({ x: -0.14, z: -0.17, radius: 0.16, rise: 0.95, lift: 0.0 }),
+  Object.freeze({ x: 0.0, z: 0.0, radius: 0.3, rise: 1.15, lift: 0.0 }),
+  Object.freeze({ x: -0.3, z: 0.08, radius: 0.22, rise: 1.0, lift: 0.0 }),
+  Object.freeze({ x: 0.31, z: -0.06, radius: 0.2, rise: 1.05, lift: 0.0 }),
+  Object.freeze({ x: 0.09, z: 0.15, radius: 0.22, rise: 1.25, lift: 0.0 }),
+  Object.freeze({ x: -0.13, z: -0.18, radius: 0.17, rise: 0.95, lift: 0.0 }),
+  Object.freeze({ x: -0.05, z: 0.02, radius: 0.24, rise: 1.45, lift: 0.3 }),
+  Object.freeze({ x: 0.18, z: 0.1, radius: 0.15, rise: 1.1, lift: 0.24 }),
+  Object.freeze({ x: -0.22, z: -0.07, radius: 0.13, rise: 1.2, lift: 0.22 }),
 ]);
 
 export interface CloudsOptions {
@@ -326,10 +366,11 @@ interface BuiltCloud {
 }
 
 // Reused across every triangle of the build. The geometry is built once, but the same three
-// corners are written 360 times and there is no reason to allocate 1,080 vectors to do it.
+// corners are written 288 times and there is no reason to allocate 864 vectors to do it.
 const cornerA = new Vector3();
 const cornerB = new Vector3();
 const cornerC = new Vector3();
+const faceColour = new Color();
 
 /**
  * Builds the puff, roughly normalised into a box one unit wide and one unit tall, centred on
@@ -374,41 +415,83 @@ function createCloudGeometry(): BuiltCloud {
   // is already at y = 0 and only the top needs bringing to 1.
   const verticalScale = 1 / yMax;
 
+  /**
+   * The vertical gradient, base to top, as one colour per face.
+   *
+   * The exponent is what keeps it from reading as a paint job. A straight lerp spends the
+   * whole lower half of every blob visibly grey, and since the crowns start at 0.3 the puff
+   * ends up with a dirty middle; at 0.55 the buffer is already three-quarters of the way to
+   * white by mid-height, so only the true undersides are shaded.
+   */
+  function paint(y: number): Color {
+    return faceColour.lerpColors(baseColour, topColour, Math.pow(clamp(y, 0, 1), 0.55));
+  }
+
   CLOUD_BLOBS.forEach((blob, index) => {
     const centreX = (blob.x - xCentre) * horizontalScale;
     const centreZ = (blob.z - zCentre) * horizontalScale;
     const radius = blob.radius * horizontalScale;
     const bottomY = blob.lift * verticalScale;
-    const equatorY = (blob.lift + blob.radius * BLOB_EQUATOR_FRACTION) * verticalScale;
     const topY = (blob.lift + blob.radius * (BLOB_EQUATOR_FRACTION + blob.rise)) * verticalScale;
+    const rise = topY - bottomY;
 
     // Each blob's ring starts at a different angle. Sharing a phase would line the facets
-    // up across all five and give the puff a single flat side, which is the one silhouette
+    // up across all eight and give the puff a single flat side, which is the one silhouette
     // a chunky low-poly cloud must not have. The divisor is coprime with BLOB_SIDES so no
-    // two of the five land on the same offset.
+    // two of the eight land on the same offset.
     const phase = (index * Math.PI) / 7;
 
-    for (let side = 0; side < BLOB_SIDES; side += 1) {
-      const angle0 = phase + (side / BLOB_SIDES) * Math.PI * 2;
-      const angle1 = phase + ((side + 1) / BLOB_SIDES) * Math.PI * 2;
-      const x0 = centreX + Math.cos(angle0) * radius;
-      const z0 = centreZ + Math.sin(angle0) * radius;
-      const x1 = centreX + Math.cos(angle1) * radius;
-      const z1 = centreZ + Math.sin(angle1) * radius;
+    // The corner of ring `ring` at side `side`, written into `target`. Hoisted out of the
+    // side loop so a band can ask for four corners without four copies of the arithmetic.
+    function ringCorner(target: Vector3, ring: number, side: number): Vector3 {
+      const stop = BLOB_PROFILE[ring];
+      const angle = phase + (side / BLOB_SIDES) * Math.PI * 2;
+      if (stop === undefined) {
+        // Not a ring: the caller wants an apex. Rings are indexed from 0, so -1 is the
+        // bottom and BLOB_PROFILE.length is the top, and both are on the blob's axis.
+        return target.set(centreX, ring < 0 ? bottomY : topY, centreZ);
+      }
+      return target.set(
+        centreX + Math.cos(angle) * stop.radius * radius,
+        bottomY + stop.height * rise,
+        centreZ + Math.sin(angle) * stop.radius * radius,
+      );
+    }
 
-      // `ring(i) -> ring(i+1)` runs clockwise seen from above, so the upper cap takes them
-      // in reverse to face outward and the lower cap takes them as given.
+    const top = BLOB_PROFILE.length;
+    for (let side = 0; side < BLOB_SIDES; side += 1) {
+      // `ring(i) -> ring(i+1)` runs clockwise seen from above, so a face that points upward
+      // or outward takes them in reverse and the downward-facing bottom cap takes them as
+      // given. Everything here follows from that one convention.
+      for (let ring = 0; ring < top - 1; ring += 1) {
+        const lowerY = bottomY + (BLOB_PROFILE[ring]?.height ?? 0) * rise;
+        const upperY = bottomY + (BLOB_PROFILE[ring + 1]?.height ?? 1) * rise;
+        const bandY = (lowerY + upperY) / 2;
+        builder.triangle(
+          ringCorner(cornerA, ring, side + 1),
+          ringCorner(cornerB, ring, side),
+          ringCorner(cornerC, ring + 1, side),
+          paint(bandY),
+        );
+        builder.triangle(
+          ringCorner(cornerA, ring, side + 1),
+          ringCorner(cornerB, ring + 1, side),
+          ringCorner(cornerC, ring + 1, side + 1),
+          paint(bandY),
+        );
+      }
+
       builder.triangle(
-        cornerA.set(x1, equatorY, z1),
-        cornerB.set(x0, equatorY, z0),
-        cornerC.set(centreX, topY, centreZ),
-        topColour,
+        ringCorner(cornerA, top - 1, side + 1),
+        ringCorner(cornerB, top - 1, side),
+        ringCorner(cornerC, top, side),
+        paint(topY),
       );
       builder.triangle(
-        cornerA.set(x0, equatorY, z0),
-        cornerB.set(x1, equatorY, z1),
-        cornerC.set(centreX, bottomY, centreZ),
-        baseColour,
+        ringCorner(cornerA, 0, side),
+        ringCorner(cornerB, 0, side + 1),
+        ringCorner(cornerC, -1, side),
+        paint(bottomY),
       );
     }
   });
@@ -435,8 +518,8 @@ export function createClouds(options: CloudsOptions): Clouds {
   const mesh = new InstancedMesh(geometry, options.materials.get('clouds'), count);
   mesh.name = 'clouds';
   // ENGINE.md budgets exactly one realtime shadow caster and it is spent on the city.
-  // Clouds sit 420 m up and 3 km out; the sun's 1,400 m orthographic frustum does not
-  // reach them, so casting would cost a depth pass over 2,940 triangles for nothing.
+  // Clouds sit 780 m up and 3 km out; the sun's 1,400 m orthographic frustum does not
+  // reach them, so casting would cost a depth pass over 14,112 triangles for nothing.
   mesh.castShadow = false;
   mesh.receiveShadow = false;
 
@@ -478,7 +561,7 @@ export function createClouds(options: CloudsOptions): Clouds {
 
     const widthM = rng.range(CLOUD_WIDTH_MIN_M, CLOUD_WIDTH_MAX_M);
     const depthM = widthM * rng.range(CLOUD_DEPTH_MIN_FRACTION, CLOUD_DEPTH_MAX_FRACTION);
-    const heightM = rng.range(CLOUD_HEIGHT_MIN_M, CLOUD_HEIGHT_MAX_M);
+    const heightM = widthM * rng.range(CLOUD_HEIGHT_MIN_FRACTION, CLOUD_HEIGHT_MAX_FRACTION);
     scaling.set(widthM / unitSpan.x, heightM / unitSpan.y, depthM / unitSpan.z);
     // Free yaw, not a quarter turn. The puff is asymmetric, so an arbitrary heading is what
     // stops five hundred metres of sky reading as one shape stamped over and over.
@@ -506,7 +589,7 @@ export function createClouds(options: CloudsOptions): Clouds {
     Math.hypot(CLOUD_FIELD_SPAN_M / 2, CLOUD_FIELD_SPAN_M / 2) +
       CLOUD_WIDTH_MAX_M / 2 +
       ALTITUDE_SCATTER_M / 2 +
-      CLOUD_HEIGHT_MAX_M,
+      CLOUD_WIDTH_MAX_M * CLOUD_HEIGHT_MAX_FRACTION,
   );
 
   // Wind travelled so far, folded into one span. Unbounded accumulation would cost float

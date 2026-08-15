@@ -16,11 +16,14 @@
  * memory, no sampler and no atlas lookup, and it is what lets a whole tile of buildings
  * merge into one geometry.
  *
- * **Exactly one material is transparent**, `car-glass`, and it should stay that way.
- * Transparency leaves the opaque pass and gets sorted per-object back-to-front, which is
- * both slower and wrong whenever two transparent objects interpenetrate. It is worth it
- * here for one reason: an opaque windscreen means the player cannot see the character he
- * is driving.
+ * **Exactly two materials are transparent**, `car-glass` and `clouds`, and adding a third
+ * needs an argument this good. Transparency leaves the opaque pass and gets sorted
+ * per-object back-to-front, which is both slower and wrong whenever two transparent objects
+ * interpenetrate. Each of these earns it, and each dodges the sorting problem a different
+ * way: an opaque windscreen means the player cannot see the character he is driving, and the
+ * glazing is one small object per car; an opaque cloud is a solid with a hard edge rather
+ * than vapour, and the whole cloud layer is a single instanced object with nothing to sort
+ * against.
  */
 
 import {
@@ -175,7 +178,27 @@ function build(key: MaterialKey): Material {
       // The one lit member. Clouds are real geometry at a real altitude, so they take the sun
       // like everything else — that is what makes them go gold at sunset for free. Fog is off
       // because they sit above it, and a cloud dissolved into the fog colour is just haze.
-      return new MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false });
+      //
+      // And the second transparent material in the game. It shipped opaque, on the reasoning
+      // above, and an opaque low-poly cloud is a *solid* — it has a hard silhouette against
+      // the sky and it reads as an object rather than as vapour. Blending is what buys the
+      // soft edge. `depthWrite` is off so the eight blobs inside a puff accumulate through
+      // each other instead of the nearest one masking the rest: the overlaps come out denser
+      // and the rim comes out thin, which is the whole shape of a cloud.
+      //
+      // The sorting objection that kept it opaque is real but does not bite here. The layer is
+      // one `InstancedMesh`, so there is nothing to sort *between* — Three.js orders the
+      // transparent pass per object, and there is one object, drawn after the opaque world and
+      // before nothing. Within it the blending is order-independent in practice because every
+      // fragment is very nearly the same white.
+      return new MeshLambertMaterial({
+        vertexColors: true,
+        flatShading: true,
+        fog: false,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+      });
   }
 }
 

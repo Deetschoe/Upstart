@@ -108,24 +108,30 @@ describe('createClouds', () => {
 
     expect(clouds.drawCalls).toBe(1);
     expect(mesh.count).toBe(DEFAULT_CLOUD_COUNT);
-    // Sixty triangles a puff: five blobs of a twelve-triangle hexagonal bipyramid.
-    expect(clouds.triangles).toBe(60 * DEFAULT_CLOUD_COUNT);
-    // The sky's whole share is 6,000 of the 350,000 in ENGINE.md.
-    expect(clouds.triangles).toBeLessThanOrEqual(6000);
+    // 288 triangles a puff: eight blobs of a thirty-six-triangle three-ring lump.
+    expect(clouds.triangles).toBe(288 * DEFAULT_CLOUD_COUNT);
+    // The sky's whole share is 15,000 of the 350,000 in ENGINE.md — under 5%, and the ceiling
+    // on how much the fluff is allowed to cost before the count has to come down instead.
+    expect(clouds.triangles).toBeLessThanOrEqual(15_000);
     expect(DEFAULT_CLOUD_COUNT).toBeLessThanOrEqual(60);
 
     clouds.dispose();
   });
 
-  it('takes the shared clouds material, opaque and lit', () => {
+  it('takes the shared clouds material, blended and lit', () => {
     const materials = createMaterialRegistry();
     const clouds = createClouds({ materials });
     const material = soleMaterial(instancedMesh(clouds.object));
 
     expect(material).toBe(materials.get('clouds'));
-    // `car-glass` is the only transparent material in the game and stays that way: a
-    // blended cloud would need back-to-front sorting against forty-eight of its siblings.
-    expect(material.transparent).toBe(false);
+    // Blended, which is what buys the soft edge — an opaque low-poly cloud is a solid with a
+    // hard silhouette. The sorting objection does not bite: the whole layer is one
+    // `InstancedMesh`, so there is nothing for Three.js to order it against.
+    expect(material.transparent).toBe(true);
+    expect(material.opacity).toBeLessThan(1);
+    // Off, so the eight blobs inside a puff accumulate through each other rather than the
+    // nearest one masking the rest. That accumulation is the density gradient.
+    expect(material.depthWrite).toBe(false);
 
     clouds.dispose();
     materials.dispose();
@@ -164,7 +170,7 @@ describe('createClouds', () => {
       minZ = Math.min(minZ, seen.z);
       maxZ = Math.max(maxZ, seen.z);
       // The scatter is peak to peak, so no puff strays more than half of it from the base.
-      expect(Math.abs(seen.y - DEFAULT_CLOUD_ALTITUDE_M)).toBeLessThanOrEqual(35);
+      expect(Math.abs(seen.y - DEFAULT_CLOUD_ALTITUDE_M)).toBeLessThanOrEqual(75);
     }
 
     // A 7x7 lattice covers the field to within a cell of each edge.
@@ -179,8 +185,8 @@ describe('createClouds', () => {
     const mesh = instancedMesh(clouds.object);
     const geometry = mesh.geometry;
 
-    // Five blobs of a twelve-triangle hexagonal bipyramid, non-indexed.
-    expect(geometry.getAttribute('position').count).toBe(180);
+    // Eight blobs of a thirty-six-triangle three-ring lump, non-indexed.
+    expect(geometry.getAttribute('position').count).toBe(864);
     expect(geometry.getIndex()).toBeNull();
 
     // Flat underside on `y = 0`, which is what a cumulus has and what the player sees most
@@ -194,18 +200,46 @@ describe('createClouds', () => {
     // Wider than it is deep: a cumulus is a slab, not a ball.
     expect(box.max.x - box.min.x).toBeGreaterThan(box.max.z - box.min.z);
 
-    // Faceted, not smoothed: every normal is a unit face normal, and the caps split evenly
-    // between the sunlit top and the shaded base.
+    // Faceted, not smoothed: every normal is a unit face normal.
+    const positions = geometry.getAttribute('position');
     const normals = geometry.getAttribute('normal');
-    let upward = 0;
     for (let vertex = 0; vertex < normals.count; vertex += 1) {
       const normal = new Vector3(normals.getX(vertex), normals.getY(vertex), normals.getZ(vertex));
       expect(normal.length()).toBeCloseTo(1, 5);
-      if (normal.y > 0) {
-        upward += 1;
-      }
     }
-    expect(upward).toBe(normals.count / 2);
+
+    // The anti-saucer assertion, and the reason it is about heights rather than about the
+    // silhouette: a blob's roundness is entirely a question of how many levels its profile
+    // has. A bipyramid has three — bottom apex, one hard equator, top apex — and eight of
+    // them share at most 24 distinct heights. Anything above that is a blob with shoulders.
+    const heights = new Set<number>();
+    for (let vertex = 0; vertex < positions.count; vertex += 1) {
+      heights.add(Math.round(positions.getY(vertex) * 1e6));
+    }
+    expect(heights.size).toBeGreaterThan(24);
+
+    // Every blob is wound outward, checked by signed volume: sum `(a x b) . c / 6` over a
+    // closed surface and you get its volume, positive only if the faces face out. Measured
+    // per blob rather than over the whole puff — the blobs overlap, so a puff-wide total
+    // could stay positive while one blob was inside out.
+    //
+    // A single inverted band would be nearly invisible on an opaque cloud and glaring on a
+    // blended one, where the exposed backface is a facet lit from inside the cloud.
+    const facesPerBlob = positions.count / 3 / 8;
+    const a = new Vector3();
+    const b = new Vector3();
+    const c = new Vector3();
+    for (let blob = 0; blob < 8; blob += 1) {
+      let volume = 0;
+      for (let face = 0; face < facesPerBlob; face += 1) {
+        const first = (blob * facesPerBlob + face) * 3;
+        a.fromBufferAttribute(positions, first);
+        b.fromBufferAttribute(positions, first + 1);
+        c.fromBufferAttribute(positions, first + 2);
+        volume += a.cross(b).dot(c) / 6;
+      }
+      expect(volume).toBeGreaterThan(0);
+    }
 
     // The instance scale carries the geometry's real extent divided out, so a puff really
     // is the number of metres the constants ask for rather than 3% short of it.
@@ -217,13 +251,17 @@ describe('createClouds', () => {
       const widthM = scale.x * size.x;
       const heightM = scale.y * size.y;
       const depthM = scale.z * size.z;
-      expect(widthM).toBeGreaterThanOrEqual(150);
-      expect(widthM).toBeLessThanOrEqual(340);
-      expect(heightM).toBeGreaterThanOrEqual(45);
-      expect(heightM).toBeLessThanOrEqual(95);
-      // Depth is a fraction of this puff's own width, never of the widest possible one.
-      expect(depthM / widthM).toBeGreaterThanOrEqual(0.55);
-      expect(depthM / widthM).toBeLessThanOrEqual(0.9);
+      expect(widthM).toBeGreaterThanOrEqual(200);
+      expect(widthM).toBeLessThanOrEqual(470);
+      // Depth and height are both fractions of this puff's own width, never of the widest
+      // possible one — which is what stops a wide roll and a flat roll ever meeting.
+      expect(depthM / widthM).toBeGreaterThanOrEqual(0.62);
+      expect(depthM / widthM).toBeLessThanOrEqual(0.95);
+      expect(heightM / widthM).toBeGreaterThanOrEqual(0.45);
+      expect(heightM / widthM).toBeLessThanOrEqual(0.72);
+      // The saucer guard. 3:1 is where a cumulus stops being a cumulus; the ranges above put
+      // every puff between 1.4:1 and 2.2:1, and this fails the moment either one drifts.
+      expect(widthM / heightM).toBeLessThan(3);
     }
 
     clouds.dispose();
@@ -237,7 +275,7 @@ describe('createClouds', () => {
     const seen = new Vector3();
     for (let index = 0; index < 12; index += 1) {
       localPosition(clouds, index, seen);
-      expect(Math.abs(seen.y - 900)).toBeLessThanOrEqual(35);
+      expect(Math.abs(seen.y - 900)).toBeLessThanOrEqual(75);
     }
 
     clouds.dispose();

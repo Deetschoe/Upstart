@@ -355,8 +355,9 @@ Built since Phase 0, and therefore no longer deferred:
   real wall clock; `render/sun.ts` drives sky colour, fog and the one shadow caster from it,
   and publishes the one `SkyState` that `render/sky-dome.ts` (gradient + baked sun glow),
   `render/celestial.ts` (sun disc + stars) and `render/clouds.ts` (drifting instanced
-  geometry) all read. Four draw calls and 4,404 triangles, measured, against budgets of 150
-  and 350,000. All three are opt-in: `createSky` draws none of them unless it is handed the
+  geometry) all read. Four draw calls and 15,576 triangles, measured, against budgets of 150
+  and 350,000 — 14,112 of those triangles are the clouds, which is what it costs for a puff
+  to read as vapour rather than as a faceted object. All three are opt-in: `createSky` draws none of them unless it is handed the
   material registry, which is how the bench still measures a world with no sky in it.
 - **Building collision.** `stream/tile-mesh.ts` emits one footprint per building and
   `world/blockers.ts` pushes movers out of them. `Runtime`'s `groundHeightAt` remains a
