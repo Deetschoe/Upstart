@@ -154,6 +154,15 @@ describe('animator', () => {
     animator.update(0.1, 0);
     expect(animator.current).toBe('drunkIdle');
 
+    // The crossover has to be the drunk one, not the sober 3.1 m/s. A drunk character is
+    // capped at 1.15 m/s, so against the sober threshold `drunkRunForward` was unreachable
+    // — every drunk step, sprinting included, played the 0.63 m/s shuffle at its rate
+    // ceiling with the feet sliding to keep up.
+    animator.update(0.1, 1.15);
+    expect(animator.current).toBe('drunkRunForward');
+    animator.update(0.1, 0.76);
+    expect(animator.current).toBe('drunkWalk');
+
     // And sobering up puts every one of them back.
     animator.setDrunk(false);
     animator.update(0.1, 1);

@@ -141,7 +141,7 @@ export interface TransformGizmoOptions {
   readonly onCommit: (result: TransformCommit) => void;
   /** Every frame of a drag. For drawing the preview; the scene write is the caller's. */
   readonly onPreview?: (transform: LocalTransform) => void;
-  /** True while a handle is held, so the fly camera can stop reading the mouse. */
+  /** True while a handle is held, so a caller can stand its own pointer handling down. */
   readonly onDraggingChanged?: (dragging: boolean) => void;
 }
 

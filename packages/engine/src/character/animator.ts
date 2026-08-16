@@ -54,6 +54,25 @@ const START_RUNNING_MPS = 3.1;
 const STOP_RUNNING_MPS = 2.5;
 
 /**
+ * The same crossover for the drunk set, which is authored at a completely different pace.
+ *
+ * `drunkWalk` is 0.63 m/s and `drunkRunForward` is 1.31; a drunk character is capped well
+ * under 2 m/s, so against the sober 3.1 the run clip was simply **unreachable** — every
+ * drunk step, including a sprint, played the 0.63 m/s shuffle, pinned at {@link MAX_RATE}
+ * and sliding its feet across the road to keep up. These numbers straddle the two authored
+ * speeds instead, so each drunk clip plays near the pace it was animated at.
+ *
+ * The band straddles the two speeds a drunk character actually travels at rather than the
+ * two the clips were authored at: 0.76 m/s unsprinting and 1.15 sprinting, so the crossover
+ * belongs at about 0.95. Sprinting drunk is a run; everything else is a stagger.
+ *
+ * Kept as their own pair rather than derived from `AUTHORED_SPEED_MPS`, because deriving
+ * them would move the sober crossover too, and the sober one is tuned and correct.
+ */
+const START_DRUNK_RUNNING_MPS = 1.05;
+const STOP_DRUNK_RUNNING_MPS = 0.85;
+
+/**
  * Blend durations. Long enough to hide the pose change, short enough to feel responsive.
  *
  * The two are asymmetric on purpose. *Into* a one-shot has to be quick — a punch that takes a
@@ -261,7 +280,9 @@ export function createAnimator(
       return gait.idle;
     }
     const running = locomotion === gait.run;
-    return speedMps >= (running ? STOP_RUNNING_MPS : START_RUNNING_MPS) ? gait.run : gait.walk;
+    const start = drunk ? START_DRUNK_RUNNING_MPS : START_RUNNING_MPS;
+    const stop = drunk ? STOP_DRUNK_RUNNING_MPS : STOP_RUNNING_MPS;
+    return speedMps >= (running ? stop : start) ? gait.run : gait.walk;
   };
 
   const rateFor = (name: ClipName, speedMps: number): number => {

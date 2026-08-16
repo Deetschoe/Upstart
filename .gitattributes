@@ -1,0 +1,8 @@
+# The raw San Francisco terrain export: 84 MB, which is above GitHub's 50 MB warning
+# threshold though still under its 100 MB hard block. It is a *source* asset — the game
+# streams the baked tiles under `pipeline/out/`, never this — so it changes rarely, but each
+# revision of it would otherwise cost another 84 MB of permanent history.
+#
+# Anyone cloning needs `git lfs install` once; without it this file arrives as a small text
+# pointer and the terrain import tooling will not find a glTF where it expects one.
+san_francisco_california_usa.glb filter=lfs diff=lfs merge=lfs -text

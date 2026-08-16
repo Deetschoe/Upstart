@@ -3,12 +3,18 @@
  *
  * Kinematic, not physical: the character is moved directly rather than by integrating
  * forces. A life-sim wants a character that stops when you stop, and a rigidbody wants to
- * slide, tip and jitter. There is no world collision yet — the ground plane is y = 0.
+ * slide, tip and jitter.
+ *
+ * The world enters through two hooks — {@link CharacterController.groundHeightAt} and
+ * {@link CharacterController.resolveWalls} — and nothing else. This file is handed a bare
+ * `Object3D` and never learns that tiles, streaming or Three.js scenes exist, which is what
+ * keeps it testable in Node.
  */
 
 import { Euler, type Object3D, Quaternion, Vector3 } from 'three';
 
 import type { MoveIntent } from '../input/keyboard.js';
+import type { WalkerPose } from '../world/blockers.js';
 
 export const WALK_SPEED_MPS = 1.5;
 export const RUN_SPEED_MPS = 4.2;
@@ -78,6 +84,24 @@ const JUMP_SPEED_MPS = 6.2;
  * axis only means overshooting the floor you were aiming for.
  */
 export const FLIGHT_SPEED_MPS = 8;
+
+/**
+ * What {@link CharacterController.boosting} multiplies flight by.
+ *
+ * San Francisco is 6.8 km on its long side. At the 6.5 m/s sprint that is seventeen minutes
+ * corner to corner, which is not travel, it is waiting — and it is the thing that made `/sf`
+ * feel like a map rather than a place. 5x puts the crossing at three and a half minutes and
+ * a neighbourhood at twenty seconds, which is about what a fast-travel screen would have
+ * cost anyway.
+ *
+ * It scales the vertical too. Boosting forward while climbing at the unboosted 8 m/s means
+ * flying into a hill you cannot out-climb, and Twin Peaks is 280 m of exactly that.
+ *
+ * Only while flying. On the ground the sprint is the sprint it has always been: five times
+ * running speed is 32 m/s, which is a car, and stamina exists precisely so that running is
+ * not free.
+ */
+export const FLIGHT_BOOST = 5;
 
 /**
  * What a jump costs, and how long it takes to get it back.
@@ -152,6 +176,16 @@ export interface CharacterController {
    */
   flying: boolean;
   /**
+   * Travel speed while flying: {@link FLIGHT_BOOST} times as fast, in every axis. Defaults
+   * to false, and means nothing on the ground.
+   *
+   * Set from outside rather than read off `intent.sprint`, because it is a *latched* state
+   * with a gesture behind it — double-tap `W`, hold `W` to keep it — and that gesture needs
+   * a clock this file does not have. `character/flight-boost.ts` owns it, the same split
+   * `flight.ts` already uses for the double-tap that got the character up here.
+   */
+  boosting: boolean;
+  /**
    * Sprinting costs no stamina and the exhaustion lock never arms. Defaults to false.
    *
    * A separate flag rather than an infinite `STAMINA_MAX_S`, because the HUD reads
@@ -193,6 +227,22 @@ export interface CharacterController {
    * expensive; the runtime's implementation raycasts one tile's ground mesh and caches.
    */
   groundHeightAt: (x: number, z: number) => number;
+  /**
+   * Pushes the character out of any wall the step ended inside. Defaults to a clear world.
+   *
+   * This exists because {@link groundHeightAt} counts a rooftop, and it has to: walk onto a
+   * roof and you are standing on it. But without a wall test, walking *into* a building
+   * samples the roof as the floor and snaps the character 20 metres up the side of it —
+   * which reads as an invisible barrier you end up standing on top of, past the visible edge.
+   *
+   * Called once per frame, after the move and before the floor sample, so the ground under
+   * the character is the ground where the walls have left them rather than where they aimed.
+   * `feetY` is passed so the resolver can let a flyer over a roof through; the controller
+   * itself has no idea how tall anything is.
+   *
+   * The pose handed in is reused between frames — a resolver must not retain it.
+   */
+  resolveWalls: (pose: WalkerPose, feetY: number) => WalkerPose;
   update(deltaS: number, intent: MoveIntent, cameraYawRad: number): void;
   teleport(x: number, y: number, z: number): void;
 }
@@ -214,9 +264,12 @@ export function createCharacterController(object: Object3D): CharacterController
   let sprinting = false;
   let speedScale = 1;
   let flying = false;
+  let boosting = false;
   let unlimitedSprint = false;
   /** Flat floor at the frame origin until the runtime hands over a real terrain query. */
   let groundHeightAt: (x: number, z: number) => number = () => 0;
+  /** An empty world until the runtime hands over the footprints around the player. */
+  let resolveWalls: (pose: WalkerPose, feetY: number) => WalkerPose = (pose) => pose;
   let commitRemainingS = 0;
   let faceLockRemainingS = 0;
   let landingRecoveryS = 0;
@@ -224,6 +277,7 @@ export function createCharacterController(object: Object3D): CharacterController
   // Reused every frame. Allocating vectors in the update loop is how a game acquires a
   // sawtooth heap profile and a stutter every few seconds.
   const desired = new Vector3();
+  const walkerPose = { x: 0, z: 0 };
   const facing = new Euler(0, 0, 0, 'YXZ');
   const targetQuat = new Quaternion();
 
@@ -283,6 +337,14 @@ export function createCharacterController(object: Object3D): CharacterController
       verticalMps = 0;
     },
 
+    get boosting(): boolean {
+      return boosting;
+    },
+
+    set boosting(next: boolean) {
+      boosting = next;
+    },
+
     get unlimitedSprint(): boolean {
       return unlimitedSprint;
     },
@@ -297,6 +359,14 @@ export function createCharacterController(object: Object3D): CharacterController
 
     set groundHeightAt(next: (x: number, z: number) => number) {
       groundHeightAt = next;
+    },
+
+    get resolveWalls(): (pose: WalkerPose, feetY: number) => WalkerPose {
+      return resolveWalls;
+    },
+
+    set resolveWalls(next: (pose: WalkerPose, feetY: number) => WalkerPose) {
+      resolveWalls = next;
     },
 
     get committedS(): number {
@@ -338,12 +408,20 @@ export function createCharacterController(object: Object3D): CharacterController
       // switching into creative while already exhausted hands the sprint back on the same
       // frame instead of after the 1.5 s re-arm. The mode removes the constraint; it does not
       // wait it out.
+      //
+      // Flight is excluded outright: in the air `Shift` is descent, not sprint, and the fast
+      // state is the latch — see {@link boosting}. Leaving it in would mean coming down and
+      // speeding up on the same key, and would spend stamina on hanging in the air.
       const canSprint =
+        !flying &&
         intent.sprint &&
         wantsMove &&
         !committed &&
         (unlimitedSprint || (!sprintLocked && staminaS > 0));
       sprinting = canSprint;
+      // Nothing about flight is tiring, so the boost costs no stamina and never locks out —
+      // one that ran out halfway across the bay would strand you over it.
+      const boosted = flying && boosting;
 
       if (unlimitedSprint) {
         // Pinned to the top rather than merely left alone, so the HUD's stamina bar reads
@@ -378,7 +456,9 @@ export function createCharacterController(object: Object3D): CharacterController
 
       // The commitment is a ceiling rather than a replacement, so it composes with
       // `speedScale`: a drunk character throwing a punch keeps the slower of the two.
-      const free = (canSprint ? SPRINT_SPEED_MPS : RUN_SPEED_MPS) * speedScale;
+      // A boost in the air is not a sprint, it is a travel speed — see {@link FLIGHT_BOOST}.
+      const boost = boosted ? FLIGHT_BOOST : 1;
+      const free = (canSprint || boosted ? SPRINT_SPEED_MPS : RUN_SPEED_MPS) * speedScale * boost;
       const full = committed ? Math.min(free, COMMIT_SPEED_MPS) : free;
       const targetSpeed = wantsMove ? full * cap : 0;
       // Speeding up and slowing down are different rates, and only speeding up is affected by
@@ -419,9 +499,14 @@ export function createCharacterController(object: Object3D): CharacterController
         // Commanded, not integrated: `Space` up, `Shift` down, nothing means hover. Both at
         // once cancels, which is the honest reading of "you asked for both".
         //
+        // `Shift` and `C` both descend. `Shift` is the binding a player arrives with and `C`
+        // is the one this had before it; keeping the old one costs a boolean and saves the
+        // hands that already learned it.
+        //
         // `tookOff` stays false throughout. It is the signal the runtime plays a jump clip
         // off, and a character who leaves the ground by flying has not jumped.
-        verticalMps = ((intent.jumpHeld ? 1 : 0) - (intent.sprint ? 1 : 0)) * FLIGHT_SPEED_MPS;
+        const descending = intent.descendHeld || intent.sprint;
+        verticalMps = ((intent.jumpHeld ? 1 : 0) - (descending ? 1 : 0)) * FLIGHT_SPEED_MPS * boost;
         tookOff = false;
         if (verticalMps > 0) {
           // Leaving the ground under power is still leaving the ground. `grounded` is
@@ -452,6 +537,15 @@ export function createCharacterController(object: Object3D): CharacterController
       object.position.x += Math.sin(headingRad) * speedMps * deltaS;
       object.position.z += Math.cos(headingRad) * speedMps * deltaS;
       object.position.y += verticalMps * deltaS;
+
+      // Walls before the floor. Resolving horizontally first means the height sampled below
+      // is the height of whatever the character has been pushed onto, so clipping a corner
+      // reads as sliding along a wall instead of stepping up onto its roof.
+      walkerPose.x = object.position.x;
+      walkerPose.z = object.position.z;
+      const resolved = resolveWalls(walkerPose, object.position.y);
+      object.position.x = resolved.x;
+      object.position.z = resolved.z;
 
       landed = false;
       // Sampled after the move, so the floor is the one under where the character now is

@@ -1,0 +1,42 @@
+{
+  "asset": "san_francisco_california_usa.glb",
+  "attribution": {
+    "author": "jack.simmons",
+    "licence": "CC-BY-4.0",
+    "source": "Sketchfab",
+    "generator": "Sketchfab-16.29.0"
+  },
+  "source": {
+    "horizontalCrs": "EPSG:3857",
+    "verticalCrs": "true metres, ellipsoid height",
+    "mercatorOriginX": -13627035.5,
+    "mercatorOriginY": 4548870.3,
+    "landmarks": ["Palace of Fine Arts rotunda", "Randall Museum, Corona Heights"],
+    "landmarkAccuracyM": 130
+  },
+  "transform": {
+    "horizontalScale": 0.7901985237203235,
+    "offsetX": 489.34501119073946,
+    "offsetY": -0.03263396310734379,
+    "offsetZ": -453.2260088773706
+  },
+  "fit": {
+    "samples": 81,
+    "residualM": 9.19739570156947,
+    "note": "Worst-case error of the uniform-scale approximation across the bbox. Dominated by the +/-130 m landmark accuracy above, not by this."
+  },
+  "modelBounds": {
+    "minX": -4455.899314465387,
+    "minY": -80.13569205328179,
+    "minZ": -3168.610308001076,
+    "maxX": 4105.947173849927,
+    "maxY": 339.6564646274633,
+    "maxZ": 2946.9218221868014
+  },
+  "engineBounds": {
+    "minX": -3031.7000489462107,
+    "maxX": 3733.8584064405864,
+    "minZ": -2957.0571965048207,
+    "maxZ": 1875.4272645338456
+  }
+}

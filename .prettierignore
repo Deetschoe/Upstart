@@ -19,5 +19,10 @@ pipeline/.cache/
 # the tool should not be creating the condition in the first place.
 pipeline/fixtures/
 
-# `pnpm build:server` output — bundled, generated, not source we own. Same as dist/.
-dist-server/
+# Written by `node scripts/fit-sf-georef.mjs --write`, not by hand. Prettier and
+# `JSON.stringify(_, null, 2)` disagree about short arrays, so formatting this file makes
+# every re-fit fail `pnpm lint` until someone reformats the output of a tool.
+content/georef/
+
+# Generated bundles, not source.
+dist-server/**

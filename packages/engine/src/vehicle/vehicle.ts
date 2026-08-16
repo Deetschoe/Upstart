@@ -20,6 +20,7 @@ import { damp, wrapAngle } from '../core/math.js';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 import { createCarMesh, type CarMesh } from './car-mesh.js';
+import type { CarPose } from './collision.js';
 import {
   DEFAULT_VEHICLE_TUNING,
   bodyTilt,
@@ -47,18 +48,63 @@ export interface VehicleOptions {
   readonly startZ?: number;
   /** `0` faces `+z` (South), matching {@link VehicleState.headingRad}. */
   readonly startHeadingRad?: number;
+  /**
+   * Called with the freshly integrated pose, returning where the car may actually be.
+   *
+   * This is the seam collision goes through, and it is a hook rather than a call into
+   * `collision.ts` because the obstacles are a property of the *world* — which tiles are
+   * resident, right now — and this file has no business knowing about tile streaming. The
+   * dynamics stay pure either way: `stepVehicle` computes where the car would go, and the
+   * correction is applied to its output, never fed back into its rules.
+   */
+  readonly resolvePose?: (pose: CarPose) => CarPose;
 }
 
 export interface Vehicle {
   /** The car's transform. The caller adds this to the scene; `createVehicle` does not. */
   readonly root: Group;
   readonly state: VehicleState;
-  readonly tuning: VehicleTuning;
+  /**
+   * How the car handles. Settable, for the same reason {@link Vehicle.groundY} is: the answer
+   * depends on something outside this file — currently how drunk the driver is — and a car
+   * that could only be tuned at construction would need a second car to express that.
+   *
+   * Swapped rather than mutated, so a caller who kept a reference to the old tuning still has
+   * the numbers it had. `stepVehicle` reads it fresh every step and holds nothing across one.
+   */
+  tuning: VehicleTuning;
   /** For the overlay, which reports what the player would read off a dashboard. */
   readonly speedKph: number;
+  /**
+   * The height of the road under the car, world metres. The caller owns it.
+   *
+   * The mesh is authored with its tyres on its own origin, so this *is* the car's `y`. It is
+   * set from outside because finding the road is a question about the world — which tiles are
+   * resident, or which heightfield is loaded — and this file has no business knowing that, for
+   * the same reason `resolvePose` is a hook.
+   *
+   * It exists because the alternative did not work. This used to be a hard `0` inside
+   * `applyPose`, with the runtime writing the probed height onto `root.position.y` once a
+   * frame afterwards — and the next `update` silently threw it away again, *before* the
+   * driving pose and the camera focus read it back. So the car was drawn on the road while
+   * the driver and the camera sat at the frame origin: a metre underground in the Mission,
+   * eighty in San Francisco, which is a camera under the terrain looking at the black
+   * underside of the city. Owning the number here means there is one place it can come from
+   * and nothing downstream can be reading a stale zero.
+   */
+  groundY: number;
   update(input: VehicleInput, deltaS: number): void;
   /** Returns the car to its start pose, at rest, with the lean and the wheels zeroed. */
   reset(): void;
+  /**
+   * Puts the car somewhere else, at rest, as though it had been parked there.
+   *
+   * `reset` with an argument, and separate from it for the same reason `reset` has no
+   * argument: the start pose is where the car belongs and this is where a player has asked
+   * for it. Speed, lean and steer all go to zero — a car that arrives carrying the momentum
+   * it had when it was summoned is a car that drives off without you.
+   */
+  park(x: number, z: number, headingRad: number): void;
   dispose(): void;
 }
 
@@ -74,10 +120,11 @@ export function createVehicle(
   materials: MaterialRegistry,
   options: VehicleOptions = {},
 ): Vehicle {
-  const tuning = options.tuning ?? DEFAULT_VEHICLE_TUNING;
+  let tuning = options.tuning ?? DEFAULT_VEHICLE_TUNING;
   const startX = options.startX ?? 0;
   const startZ = options.startZ ?? 0;
   const startHeadingRad = options.startHeadingRad ?? 0;
+  const resolvePose = options.resolvePose;
 
   const mesh: CarMesh = createCarMesh(budget, materials);
 
@@ -93,11 +140,13 @@ export function createVehicle(
    * precision for no reason. Same reasoning as the heading wrap in vehicle-math.ts.
    */
   let wheelRollRad = 0;
+  /** See {@link Vehicle.groundY}. Zero until a caller probes the world and says otherwise. */
+  let groundY = 0;
 
   const applyPose = (): void => {
-    // y is 0 because Phase 0 has no terrain height and no suspension: the car drives on
-    // the ground plane, and the mesh is authored with its tyres already touching y = 0.
-    mesh.root.position.set(state.x, 0, state.z);
+    // There is still no suspension: the car is *placed* on the road rather than sprung on it,
+    // and the mesh is authored with its tyres already touching its own origin.
+    mesh.root.position.set(state.x, groundY, state.z);
     mesh.root.rotation.y = state.headingRad;
     // Pitch is negated; roll is not, and the asymmetry is the frame's doing.
     //
@@ -121,7 +170,14 @@ export function createVehicle(
 
   return {
     root: mesh.root,
-    tuning,
+
+    get tuning(): VehicleTuning {
+      return tuning;
+    },
+
+    set tuning(next: VehicleTuning) {
+      tuning = next;
+    },
 
     get state(): VehicleState {
       return state;
@@ -129,6 +185,18 @@ export function createVehicle(
 
     get speedKph(): number {
       return speedKph(state.speedMps);
+    },
+
+    get groundY(): number {
+      return groundY;
+    },
+
+    set groundY(next: number) {
+      groundY = next;
+      // Written straight through as well as remembered, so the car is at the right height
+      // whichever side of `update` the caller sets it from. The bug this replaces was
+      // entirely an argument about that order.
+      mesh.root.position.y = next;
     },
 
     update(input: VehicleInput, deltaS: number): void {
@@ -141,6 +209,24 @@ export function createVehicle(
       }
 
       state = stepVehicle(state, input, tuning, deltaS);
+
+      if (resolvePose !== undefined) {
+        const resolved = resolvePose(state);
+        // Identity means the step was clear, which is nearly every step. Comparing the
+        // object rather than its fields keeps the common case free.
+        if (resolved !== (state as CarPose)) {
+          // Only the three fields collision owns are taken. Steer angle and both
+          // accelerations still describe what the driver asked for and what the dynamics
+          // did with it, and a resolver that could rewrite them would be able to fake a
+          // corner the car never took — the body lean reads those.
+          state = {
+            ...state,
+            x: resolved.x,
+            z: resolved.z,
+            speedMps: resolved.speedMps,
+          };
+        }
+      }
 
       // Rolling without slipping: one wheel revolution per 2πr of travel. Sign follows
       // from the frame — positive speed is travel toward +z, and a positive rotation about
@@ -156,6 +242,14 @@ export function createVehicle(
 
     reset(): void {
       state = createVehicleState(startX, startZ, startHeadingRad);
+      rollRad = 0;
+      pitchRad = 0;
+      wheelRollRad = 0;
+      applyPose();
+    },
+
+    park(x: number, z: number, headingRad: number): void {
+      state = createVehicleState(x, z, headingRad);
       rollRad = 0;
       pitchRad = 0;
       wheelRollRad = 0;

@@ -8,8 +8,8 @@
     "ellipsoidHeightM": 0
   },
   "tileSizeM": 250,
-  "bakeRevision": 1654986153,
-  "bakedAt": "2026-08-16T17:13:46.463Z",
+  "bakeRevision": 107261721,
+  "bakedAt": "2026-08-08T19:07:47.754Z",
   "baseUri": "./",
   "tiles": [
     {
@@ -23,7 +23,7 @@
         0,
         1
       ],
-      "byteLength": 457772
+      "byteLength": 457767
     },
     {
       "tileId": "sf_m002_p006",
@@ -36,7 +36,7 @@
         0,
         1
       ],
-      "byteLength": 484940
+      "byteLength": 484939
     },
     {
       "tileId": "sf_m002_p007",
@@ -49,7 +49,7 @@
         0,
         1
       ],
-      "byteLength": 583805
+      "byteLength": 583796
     },
     {
       "tileId": "sf_m001_p005",
@@ -62,7 +62,7 @@
         0,
         1
       ],
-      "byteLength": 297516
+      "byteLength": 297515
     },
     {
       "tileId": "sf_m001_p006",
@@ -75,7 +75,7 @@
         0,
         1
       ],
-      "byteLength": 426572
+      "byteLength": 426567
     },
     {
       "tileId": "sf_m001_p007",
@@ -88,7 +88,7 @@
         0,
         1
       ],
-      "byteLength": 513660
+      "byteLength": 513655
     },
     {
       "tileId": "sf_p000_p005",
@@ -101,7 +101,7 @@
         0,
         1
       ],
-      "byteLength": 507063
+      "byteLength": 507062
     },
     {
       "tileId": "sf_p000_p006",
@@ -114,7 +114,7 @@
         0,
         1
       ],
-      "byteLength": 311060
+      "byteLength": 311059
     },
     {
       "tileId": "sf_p000_p007",
@@ -127,7 +127,7 @@
         0,
         1
       ],
-      "byteLength": 397962
+      "byteLength": 397961
     }
   ]
 }

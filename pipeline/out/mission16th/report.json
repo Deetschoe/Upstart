@@ -1,0 +1,569 @@
+{
+  "generator": "grandfun-pipeline 0.1.0",
+  "area": "mission16th",
+  "bakeRevision": 107261721,
+  "bakedAt": "2026-08-08T19:07:47.754Z",
+  "sources": [
+    {
+      "id": "osm-overpass",
+      "title": "OpenStreetMap — Mission District streets, buildings and street furniture",
+      "datasetVersion": "attic 2026-08-01T00:00:00Z, 2267 ways, 5 nodes",
+      "retrievedAt": "2026-08-08T19:07:43.881Z",
+      "licence": "ODbL-1.0",
+      "byteLength": 1096376,
+      "sha256": "b6fa548cd2b8f24dc6c9bf294f41e2ffebf43b10e5f4c4fb69603cd2befcf89f"
+    },
+    {
+      "id": "datasf-buildings",
+      "title": "DataSF — Building Footprints (ynuv-fyni)",
+      "datasetVersion": "1569 footprints, data_as_of 2023-09-11, median height 9.36 m",
+      "retrievedAt": "2026-08-08T19:07:44.994Z",
+      "licence": "public-domain",
+      "byteLength": 3130394,
+      "sha256": "79ce7859e7b721f85ea46ea2db0637b191069eaac96105ef6ed523ab8821ff74"
+    },
+    {
+      "id": "datasf-neighborhoods",
+      "title": "DataSF — Analysis Neighborhoods (ajp5-b2md)",
+      "datasetVersion": "1 boundaries: Mission",
+      "retrievedAt": "2026-08-08T19:07:45.181Z",
+      "licence": "public-domain",
+      "byteLength": 14062,
+      "sha256": "ce3916f429afc0288432c7db68201171c3f9249394d8ead9e7a3a6c39e9d6989"
+    },
+    {
+      "id": "datasf-street-trees",
+      "title": "DataSF — Street Tree List (tkzw-k3nq)",
+      "datasetVersion": "2656 rows, 2652 of plant type Tree, 161 species, median dbh 7.0 in",
+      "retrievedAt": "2026-08-08T19:07:45.439Z",
+      "licence": "public-domain",
+      "byteLength": 393223,
+      "sha256": "405b0c5ee26ceaeda277343abb8fd5fe72893c5d1c34242dd194dbfeaef63caf"
+    },
+    {
+      "id": "usgs-3dep",
+      "title": "USGS 3D Elevation Program — bare-earth DEM",
+      "datasetVersion": "455×455 float32, 2.00 m/px, elevation 4.44–36.38 m NAVD88",
+      "retrievedAt": "2026-08-08T19:07:47.754Z",
+      "licence": "public-domain",
+      "byteLength": 1049530,
+      "sha256": "884ddfaea2d92e8c74c96ec1fd9a8d639d4dae5fc3be05e0794cd4c6f687a20b"
+    }
+  ],
+  "scene": {
+    "osmWays": 2267,
+    "roadWays": 517,
+    "roadWaysUnclassified": 21,
+    "roadCentrelineLengthM": 39220,
+    "buildingsAccepted": 1015,
+    "buildingsWithSurveyedHeight": 995,
+    "heightSourceCounts": {
+      "datasf-lidar": 964,
+      "osm-height": 30,
+      "osm-levels": 1,
+      "default-storeys": 20
+    },
+    "demNodes": 33489,
+    "demDespikedNodes": 16,
+    "demMinHeightM": 4.47,
+    "demMaxHeightM": 34.29,
+    "propPlacements": 1825
+  },
+  "totals": {
+    "tiles": 9,
+    "buildings": 1014,
+    "roadLengthM": 30384.7,
+    "terrainTriangles": 5760,
+    "roadTriangles": 13782,
+    "buildingTriangles": 40381,
+    "ring0Triangles": 47473,
+    "ring1Triangles": 12450,
+    "props": 1825,
+    "geometryBytes": 3906296,
+    "instanceBytes": 36440,
+    "manifestBytes": 37585,
+    "outputBytes": 3993484
+  },
+  "perTile": {
+    "maxRing0Triangles": 6917,
+    "maxRing1Triangles": 1921,
+    "meanRing0Triangles": 5275,
+    "meanRing1Triangles": 1383,
+    "maxDrawCalls": 2,
+    "maxByteLength": 583796,
+    "meanByteLength": 442258
+  },
+  "residencyProjection": {
+    "ring0Tiles": 28,
+    "ring1Tiles": 85,
+    "worstCaseTriangles": 356961,
+    "meanCaseTriangles": 265277,
+    "staticCityAllowance": 280000,
+    "amortisedDrawCalls": 143,
+    "perTilePerModelDrawCalls": 197
+  },
+  "budgets": [
+    {
+      "subject": "worst tile, ring 0 triangles",
+      "measured": 6917,
+      "limit": 5500,
+      "unit": "triangles",
+      "passed": false
+    },
+    {
+      "subject": "worst tile, ring 1 triangles",
+      "measured": 1921,
+      "limit": 1400,
+      "unit": "triangles",
+      "passed": false
+    },
+    {
+      "subject": "worst tile, draw calls",
+      "measured": 2,
+      "limit": 2,
+      "unit": "calls",
+      "passed": true
+    },
+    {
+      "subject": "worst tile, materials",
+      "measured": 1,
+      "limit": 2,
+      "unit": "materials",
+      "passed": true
+    },
+    {
+      "subject": "worst tile, payload",
+      "measured": 583796,
+      "limit": 409600,
+      "unit": "bytes",
+      "passed": false
+    },
+    {
+      "subject": "projected resident triangles (worst case)",
+      "measured": 356961,
+      "limit": 280000,
+      "unit": "triangles",
+      "passed": false
+    },
+    {
+      "subject": "projected resident draw calls (amortised instancing)",
+      "measured": 143,
+      "limit": 150,
+      "unit": "calls",
+      "passed": true
+    },
+    {
+      "subject": "projected resident draw calls (per-tile instancing)",
+      "measured": 197,
+      "limit": 150,
+      "unit": "calls",
+      "passed": false
+    }
+  ],
+  "violations": [
+    {
+      "tileId": "sf_m002_p005",
+      "subject": "ring 0 triangles",
+      "measured": 5620,
+      "limit": 5500,
+      "unit": "triangles"
+    },
+    {
+      "tileId": "sf_m002_p005",
+      "subject": "payload",
+      "measured": 457767,
+      "limit": 409600,
+      "unit": "bytes"
+    },
+    {
+      "tileId": "sf_m002_p006",
+      "subject": "ring 0 triangles",
+      "measured": 5719,
+      "limit": 5500,
+      "unit": "triangles"
+    },
+    {
+      "tileId": "sf_m002_p006",
+      "subject": "ring 1 triangles",
+      "measured": 1481,
+      "limit": 1400,
+      "unit": "triangles"
+    },
+    {
+      "tileId": "sf_m002_p006",
+      "subject": "payload",
+      "measured": 484939,
+      "limit": 409600,
+      "unit": "bytes"
+    },
+    {
+      "tileId": "sf_m002_p007",
+      "subject": "ring 0 triangles",
+      "measured": 6917,
+      "limit": 5500,
+      "unit": "triangles"
+    },
+    {
+      "tileId": "sf_m002_p007",
+      "subject": "ring 1 triangles",
+      "measured": 1921,
+      "limit": 1400,
+      "unit": "triangles"
+    },
+    {
+      "tileId": "sf_m002_p007",
+      "subject": "payload",
+      "measured": 583796,
+      "limit": 409600,
+      "unit": "bytes"
+    },
+    {
+      "tileId": "sf_m001_p006",
+      "subject": "payload",
+      "measured": 426567,
+      "limit": 409600,
+      "unit": "bytes"
+    },
+    {
+      "tileId": "sf_m001_p007",
+      "subject": "ring 0 triangles",
+      "measured": 6237,
+      "limit": 5500,
+      "unit": "triangles"
+    },
+    {
+      "tileId": "sf_m001_p007",
+      "subject": "ring 1 triangles",
+      "measured": 1514,
+      "limit": 1400,
+      "unit": "triangles"
+    },
+    {
+      "tileId": "sf_m001_p007",
+      "subject": "payload",
+      "measured": 513655,
+      "limit": 409600,
+      "unit": "bytes"
+    },
+    {
+      "tileId": "sf_p000_p005",
+      "subject": "ring 0 triangles",
+      "measured": 5856,
+      "limit": 5500,
+      "unit": "triangles"
+    },
+    {
+      "tileId": "sf_p000_p005",
+      "subject": "ring 1 triangles",
+      "measured": 1632,
+      "limit": 1400,
+      "unit": "triangles"
+    },
+    {
+      "tileId": "sf_p000_p005",
+      "subject": "payload",
+      "measured": 507062,
+      "limit": 409600,
+      "unit": "bytes"
+    }
+  ],
+  "tiles": [
+    {
+      "tileId": "sf_m002_p005",
+      "neighborhood": "Mission",
+      "buildings": 108,
+      "ring1Buildings": 87,
+      "roadRuns": 56,
+      "roadLengthM": 3348.9,
+      "props": 203,
+      "rings": [
+        {
+          "ring": 0,
+          "triangles": 5620,
+          "drawCalls": 2,
+          "materials": 1,
+          "byteLength": 373660,
+          "terrainTriangles": 512,
+          "roadTriangles": 1530,
+          "buildingTriangles": 3578
+        },
+        {
+          "ring": 1,
+          "triangles": 1384,
+          "drawCalls": 1,
+          "materials": 1,
+          "byteLength": 75956,
+          "terrainTriangles": 128,
+          "roadTriangles": 146,
+          "buildingTriangles": 1110
+        }
+      ],
+      "manifestByteLength": 4091,
+      "totalByteLength": 457767
+    },
+    {
+      "tileId": "sf_m002_p006",
+      "neighborhood": "Mission",
+      "buildings": 133,
+      "ring1Buildings": 99,
+      "roadRuns": 40,
+      "roadLengthM": 2614.2,
+      "props": 219,
+      "rings": [
+        {
+          "ring": 0,
+          "triangles": 5719,
+          "drawCalls": 2,
+          "materials": 1,
+          "byteLength": 395272,
+          "terrainTriangles": 512,
+          "roadTriangles": 1166,
+          "buildingTriangles": 4041
+        },
+        {
+          "ring": 1,
+          "triangles": 1481,
+          "drawCalls": 1,
+          "materials": 1,
+          "byteLength": 81196,
+          "terrainTriangles": 128,
+          "roadTriangles": 102,
+          "buildingTriangles": 1251
+        }
+      ],
+      "manifestByteLength": 4091,
+      "totalByteLength": 484939
+    },
+    {
+      "tileId": "sf_m002_p007",
+      "neighborhood": "Mission",
+      "buildings": 150,
+      "ring1Buildings": 129,
+      "roadRuns": 54,
+      "roadLengthM": 3355.6,
+      "props": 206,
+      "rings": [
+        {
+          "ring": 0,
+          "triangles": 6917,
+          "drawCalls": 2,
+          "materials": 1,
+          "byteLength": 470636,
+          "terrainTriangles": 512,
+          "roadTriangles": 1512,
+          "buildingTriangles": 4893
+        },
+        {
+          "ring": 1,
+          "triangles": 1921,
+          "drawCalls": 1,
+          "materials": 1,
+          "byteLength": 104948,
+          "terrainTriangles": 128,
+          "roadTriangles": 140,
+          "buildingTriangles": 1653
+        }
+      ],
+      "manifestByteLength": 4092,
+      "totalByteLength": 583796
+    },
+    {
+      "tileId": "sf_m001_p005",
+      "neighborhood": "Mission",
+      "buildings": 64,
+      "ring1Buildings": 58,
+      "roadRuns": 47,
+      "roadLengthM": 3397.6,
+      "props": 237,
+      "rings": [
+        {
+          "ring": 0,
+          "triangles": 3599,
+          "drawCalls": 2,
+          "materials": 1,
+          "byteLength": 236544,
+          "terrainTriangles": 512,
+          "roadTriangles": 1286,
+          "buildingTriangles": 1801
+        },
+        {
+          "ring": 1,
+          "triangles": 943,
+          "drawCalls": 1,
+          "materials": 1,
+          "byteLength": 52144,
+          "terrainTriangles": 128,
+          "roadTriangles": 94,
+          "buildingTriangles": 721
+        }
+      ],
+      "manifestByteLength": 4087,
+      "totalByteLength": 297515
+    },
+    {
+      "tileId": "sf_m001_p006",
+      "neighborhood": "Mission",
+      "buildings": 108,
+      "ring1Buildings": 89,
+      "roadRuns": 92,
+      "roadLengthM": 3874.9,
+      "props": 234,
+      "rings": [
+        {
+          "ring": 0,
+          "triangles": 5077,
+          "drawCalls": 2,
+          "materials": 1,
+          "byteLength": 344492,
+          "terrainTriangles": 512,
+          "roadTriangles": 1560,
+          "buildingTriangles": 3005
+        },
+        {
+          "ring": 1,
+          "triangles": 1335,
+          "drawCalls": 1,
+          "materials": 1,
+          "byteLength": 73308,
+          "terrainTriangles": 128,
+          "roadTriangles": 116,
+          "buildingTriangles": 1091
+        }
+      ],
+      "manifestByteLength": 4087,
+      "totalByteLength": 426567
+    },
+    {
+      "tileId": "sf_m001_p007",
+      "neighborhood": "Mission",
+      "buildings": 130,
+      "ring1Buildings": 98,
+      "roadRuns": 97,
+      "roadLengthM": 4295,
+      "props": 268,
+      "rings": [
+        {
+          "ring": 0,
+          "triangles": 6237,
+          "drawCalls": 2,
+          "materials": 1,
+          "byteLength": 421236,
+          "terrainTriangles": 512,
+          "roadTriangles": 1840,
+          "buildingTriangles": 3885
+        },
+        {
+          "ring": 1,
+          "triangles": 1514,
+          "drawCalls": 1,
+          "materials": 1,
+          "byteLength": 82972,
+          "terrainTriangles": 128,
+          "roadTriangles": 160,
+          "buildingTriangles": 1226
+        }
+      ],
+      "manifestByteLength": 4087,
+      "totalByteLength": 513655
+    },
+    {
+      "tileId": "sf_p000_p005",
+      "neighborhood": "Mission",
+      "buildings": 145,
+      "ring1Buildings": 112,
+      "roadRuns": 49,
+      "roadLengthM": 3072.4,
+      "props": 183,
+      "rings": [
+        {
+          "ring": 0,
+          "triangles": 5856,
+          "drawCalls": 2,
+          "materials": 1,
+          "byteLength": 409972,
+          "terrainTriangles": 512,
+          "roadTriangles": 1284,
+          "buildingTriangles": 4060
+        },
+        {
+          "ring": 1,
+          "triangles": 1632,
+          "drawCalls": 1,
+          "materials": 1,
+          "byteLength": 89348,
+          "terrainTriangles": 128,
+          "roadTriangles": 108,
+          "buildingTriangles": 1396
+        }
+      ],
+      "manifestByteLength": 4082,
+      "totalByteLength": 507062
+    },
+    {
+      "tileId": "sf_p000_p006",
+      "neighborhood": "Mission",
+      "buildings": 70,
+      "ring1Buildings": 59,
+      "roadRuns": 94,
+      "roadLengthM": 3496,
+      "props": 118,
+      "rings": [
+        {
+          "ring": 0,
+          "triangles": 3797,
+          "drawCalls": 2,
+          "materials": 1,
+          "byteLength": 250996,
+          "terrainTriangles": 512,
+          "roadTriangles": 1390,
+          "buildingTriangles": 1895
+        },
+        {
+          "ring": 1,
+          "triangles": 965,
+          "drawCalls": 1,
+          "materials": 1,
+          "byteLength": 53332,
+          "terrainTriangles": 128,
+          "roadTriangles": 106,
+          "buildingTriangles": 731
+        }
+      ],
+      "manifestByteLength": 4391,
+      "totalByteLength": 311059
+    },
+    {
+      "tileId": "sf_p000_p007",
+      "neighborhood": "Mission",
+      "buildings": 106,
+      "ring1Buildings": 87,
+      "roadRuns": 66,
+      "roadLengthM": 2930,
+      "props": 157,
+      "rings": [
+        {
+          "ring": 0,
+          "triangles": 4651,
+          "drawCalls": 2,
+          "materials": 1,
+          "byteLength": 320212,
+          "terrainTriangles": 512,
+          "roadTriangles": 1160,
+          "buildingTriangles": 2979
+        },
+        {
+          "ring": 1,
+          "triangles": 1275,
+          "drawCalls": 1,
+          "materials": 1,
+          "byteLength": 70072,
+          "terrainTriangles": 128,
+          "roadTriangles": 82,
+          "buildingTriangles": 1065
+        }
+      ],
+      "manifestByteLength": 4577,
+      "totalByteLength": 397961
+    }
+  ]
+}

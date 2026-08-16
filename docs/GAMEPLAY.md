@@ -6,40 +6,77 @@ and `ENGINE.md`. Where they disagree, they are both wrong and someone needs to r
 them.
 
 Most of this is a description now rather than a target. Locomotion, jumping, punching,
-health, driving, trash, food, inventory, consuming, the drunk state, the HUD, chat and the
-survival/creative game modes and builder mode all exist.
+health, driving, trash, food, inventory, consuming, building, the drunk state, the HUD, chat
+and the survival/creative game modes and builder mode all exist.
 
 ---
 
 ## Input map
 
-| Input     | Action                                                       |
-| --------- | ------------------------------------------------------------ |
-| `W A S D` | Move. Camera-relative; the character turns to face travel    |
-| `Shift`   | Sprint. Held, not toggled. Drains stamina                    |
-| `Space`   | Jump — or **enter / exit** a car when one is in reach        |
-| `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo   |
-| `E`       | **Consume** the selected inventory item                      |
-| `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it   |
-| `F`       | Enter / exit the nearest vehicle. Alias for `Space`          |
-| `1`–`5`   | Select inventory slot                                        |
-| `F3`      | Debug overlay                                                |
-| `/build`  | Toggle builder mode. A chat command, never a key — see below |
+| Input     | Action                                                                  |
+| --------- | ----------------------------------------------------------------------- |
+| `W A S D` | Move. Camera-relative; the character turns to face travel               |
+| `Shift`   | Sprint — dizzier while drunk. **Descend** flying, **handbrake** driving |
+| `C`       | **Descend**, held — character flight only. Alias for `Shift`            |
+| `Space`   | Jump. Driving: accelerate, and **boost** while the meter lasts          |
+| `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo              |
+| `F`       | **Consume** the selected item — or **get in / out** of a car            |
+| `E`       | **Inventory.** Twenty slots, crafting, and your own character           |
+| `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it              |
+| `/`       | Chat, with the slash already typed. Straight to a command               |
+| `M`       | **Map.** Top-down, north-up, with you on it — see below                 |
+| `B`       | **Place a building** in front of you — see _Building_ below             |
+| `[` `]`   | Previous / next building in the catalogue                               |
+| `R`       | Turn the nearest placed building a twelfth of a turn                    |
+| `-` `=`   | Shrink / grow the nearest placed building                               |
+| `X`       | Remove the nearest placed building                                      |
+| `1`–`5`   | Select a quick slot — the five the strip draws                          |
+| `F3`      | Debug overlay. **Off on load.** Also a switch in the settings           |
+| `F4`      | Settings panel, top-right. Also the gear button — see below             |
+| `/help`   | **Every command, listed.** The only discovery surface there is          |
+| `/build`  | Toggle builder mode. A chat command, never a key — see below            |
 
 In **creative** only, some bindings gain a second meaning — see _Game modes_ below:
 
-| Input             | Action in creative                                        |
-| ----------------- | --------------------------------------------------------- |
-| `Space` `Space`   | **Double-tap to take off.** Double-tap again to come down |
-| `Space` in flight | **Rise**, held                                            |
-| `Shift` in flight | **Descend**, held. Still sprints on the ground            |
-| `F`               | Enter / exit a car — the only boarding key in this mode   |
+| Input             | Action in creative                                                 |
+| ----------------- | ------------------------------------------------------------------ |
+| `Space` `Space`   | **Double-tap to take off.** Double-tap again to come down          |
+| `Space` in flight | **Rise**, held                                                     |
+| `Shift` in flight | **Descend**, held                                                  |
+| `W` `W` in flight | **5× boost.** Latches; holding `W` keeps it, releasing drops it    |
+| `C` in flight     | **Descend**, held. The old binding, kept as an alias               |
+| `B`               | Places a building **without spending one.** Survival must hold one |
 
-**`Space` is overloaded on purpose.** Standing at a car door, "get in" is the only thing the
-key can usefully mean, and the jump you got instead was noise. The keyboard raises both the
-jump and the vehicle edge and lets the runtime pick, because only the runtime knows whether
-a car is in reach — and a `Space` that boards has its jump withdrawn before the controller
-ever sees it, or the same press would launch the character and then seat him mid-air.
+**The 5× boost is a double-tap latch on `W`, and `Shift` descends.** San Francisco is 6.8 km
+on its long side; at the 6.5 m/s flight speed that is seventeen minutes of holding `W` to cross
+it once, which is not exploring a city, it is commuting. 5× makes the same crossing three and a
+half minutes.
+
+It was `Shift` held, and holding a modifier for three and a half minutes is the problem with
+that: it is a key every player already has under a finger for something else, and it left
+descent on `C`, which nobody finds. Both verbs now sit where Minecraft's creative mode puts
+them — the flight scheme the largest number of people have already learned — and a gesture
+nobody has to be told about beats a better one nobody discovers. `C` still descends, so
+existing muscle memory keeps working.
+
+**Releasing `W` drops the latch**, which is the whole reason it can be a latch at all: a fast
+state that survived a stop would leave you crawling forward at 32 m/s the next time you nudged
+the stick, in a city where a block is 100 m. Landing drops it too, so a takeoff never begins
+already boosted. The boost spends no stamina, because a stamina bar that empties mid-air over
+the Bay drops you into it.
+
+**`F` is the contextual key, and `Space` is not.** `Space` used to board a car when one was in
+reach, which cost it the jump next to every parked car and — once driving arrived — left one
+key meaning jump, rise, and board depending on three unrelated pieces of state. `Space` is now
+the accelerator and nothing else, and boarding moved onto `F`, next to the car, which is where
+the rest of the genre puts it.
+
+`F` therefore has two meanings, and the keyboard does not choose between them: it raises
+`edges.consume` and `edges.vehicle` from the same press and lets the runtime pick, because only
+the runtime knows whether a car is within `VEHICLE_ENTER_REACH_M`. Boarding wins when it is.
+While driving, `F` gets out, and the edge is **spent** — a flag stops the same press from also
+eating the item you were holding on the frame you land back on foot. `V` was an alias for
+boarding and is now unbound; it existed only because `Space` could not be trusted to board.
 
 Movement steers a **heading plus a speed scalar**, not a velocity vector. Lerping a
 vector's components makes its magnitude dip whenever direction changes, so a hard turn at
@@ -55,6 +92,14 @@ would need special handling.
 
 **While chat is open, movement keys go to the text field only.** The classic bug is `W`
 typing a letter _and_ stepping the character into traffic.
+
+**Buildings are solid, and only buildings.** Walk into a wall and you slide along it; the
+push is horizontal and it happens before the ground under your feet is sampled. That order
+is the whole fix: the ground query counts a rooftop — walk onto a roof and you are standing
+on it — so a step into a footprint used to find the roof twenty metres up and snap you onto
+it, which read as an invisible barrier at the edge of a building you were somehow standing
+on top of. A blocker is ignored once your feet are at or above its roof, so flying over the
+city is unobstructed and a landing sticks. Props, trees, trash and the car are all passable.
 
 ---
 
@@ -97,6 +142,14 @@ swing ends, so tapping repeatedly chains jab into jab with no gap — the player
 time a press against an animation whose end they cannot see. The buffer is **one deep**: it
 remembers that you asked, not how many times, so a panicked mash cannot bank ten seconds of
 punching.
+
+**And presses expire**, after `PRESS_MEMORY_S` — 0.45 s, a little under half a jab. A buffer
+with no expiry is not an input buffer, it is a queue of debts: double-tap `Q`, roll into the
+two-second combo, and the character throws a _third_ swing on his own at the end of it, from a
+press the player made two seconds ago and had long since forgotten. That is the one thing in
+the fighting that reads as the game acting by itself. 0.45 s is short enough to kill it and
+long enough that anyone mashing above roughly two presses a second always has a live press
+waiting at the boundary — mashing is recent by definition, so the chaining above is untouched.
 
 **Holding continues into the combo**, and this is read _only at a swing boundary_. A tap can
 therefore never be mistaken for a hold no matter where the frame lands, and the first press
@@ -195,21 +248,152 @@ exists. Built, in `gameplay/trash.ts`.
 
 ## Inventory
 
-- **Exactly 5 slots.** Not a grid, no weight, no crafting. `gameplay/inventory.ts`, pure
+- **Twenty slots, of which the first five are the quick bar.** Still no weight and no
+  stacking — those are design constraints, not unfinished work. `gameplay/inventory.ts`, pure
   data with no Three.js in it.
-- `1`–`5` selects, `E` consumes.
-- Renders as a strip along the bottom of the HUD.
+- `1`–`5` selects a **quick slot**, `F` consumes what is in it, `E` opens the screen.
+- **`select` is bounded by the quick bar, not by the slot count, and that is the invariant
+  the HUD rests on.** The strip along the bottom draws exactly the five slots `F` can reach,
+  so there is no state in which the player consumes something they were never shown. Storage
+  is reached by opening the screen and moving an item down into the bar — dragged, clicked, or
+  picked up and put down with `Enter`.
+- It grew from five to twenty because the catalogue grew. Five was enough when everything
+  carried was food or drink; buildings are carried the same way and are chosen from, not
+  eaten. The quick bar stayed at five so no binding a player already owns moved.
 - A full inventory **refuses** a pickup rather than dropping the oldest item. Silently
   discarding something the player walked over is worse than not picking it up.
 
+## The inventory screen
+
+`E`, in **every** mode — on foot, driving, creative, survival, builder mode. It is a piece of
+UI rather than a gameplay verb, so nothing about the world decides whether it opens. The one
+thing it does not do is fire while chat has the keyboard, which is the ordinary capture path.
+
+- **Click and drag, or the keyboard — the same one rule.** Clicking a slot takes what is in it
+  onto the cursor; clicking another puts it down, exchanging if that one is occupied. Dragging
+  is those two halves without letting go in between: a press picks up, a release over a
+  _different_ cell puts down, a release over the same one leaves the item on the cursor.
+  `Enter` is a click on whichever cell the keyboard cursor is on, arrows move it, `Tab` crosses
+  to the crafting grid, `1`–`5` choose the quick slot the HUD highlights, `E` or `Escape`
+  closes.
+- **The mouse costs pointer lock, and that is the trade.** The follow camera holds the lock,
+  and a locked pointer has no position to click a slot with — so opening the screen releases
+  it, exactly as chat does. Closing asks for it back and swallows a refusal: a browser will
+  decline a lock with no user gesture behind it, or one released moments ago, and the fallback
+  is the click on the world the camera already answers. The panel swallows every click inside
+  it, so clicking a slot can never re-lock the camera underneath.
+- **The hand is state, and it is emptied on close.** An item on the cursor is out of its slot
+  and in nothing else. Closing the screen puts it back in the bag along with the crafting grid,
+  so there is no way to leave the panel holding something invisible.
+- **Storage on top, the quick bar underneath, past a gap.** Fifteen slots in three rows of
+  five, then the five the number keys reach — the same order the HUD strip draws them in
+  along the bottom of the screen. The slots themselves are numbered the other way round
+  (`0`–`4` _are_ the quick bar), and `slotForVisual` is where the two orders are reconciled.
+  The heading counts what is carried, so "how much can I hold" is answered in words as well
+  as in boxes.
+- **Grey panel, bevelled boxes, no full-screen dim.** The panel used to be a dark translucent
+  sheet with slots outlined at 6% white, and against a bright street it read as one black
+  rectangle with nothing in it. Two-tone insets — light top-left, dark bottom-right raised;
+  reversed sunken — survive being drawn at 40 px in a way a hairline ring does not. The dim
+  went because it cannot exist without covering the portrait: see below.
+- **The character turns above the slots, live.** Not a portrait, not a render-to-texture: a
+  second render of _one object_ into a scissored rectangle of the same canvas, in a private
+  two-light scene, only while the screen is open — `render/preview-pass.ts`. The rig is
+  reparented in and back out inside the call rather than cloned, so it is the body the player
+  is actually wearing, in the pose it is actually in, including drunk and including seated.
+  The light casts no shadow, so the one-realtime-shadow-caster budget is untouched.
+- **Nothing in the panel paints across the portrait, and that is a rule rather than a
+  detail.** The character is drawn by the canvas _underneath_ the overlay, so the portrait cell
+  is only a hole if every ancestor between it and the canvas is transparent. It was not: the
+  cell was `background: transparent` inside a panel at `rgba(18,21,27,0.92)` inside a root at
+  `rgba(8,10,14,0.55)`, and those two veils let **3.6%** of the render through onto a
+  near-black base. The character was rendering perfectly and arriving as an almost-black
+  rectangle. The background now belongs to the _blocks_ — crafting, bag, hint — which sit
+  beside and below the window, never behind it. The full-screen dim is the price, and the
+  reason there is not one.
+- **The character keeps still while it is open.** The frame loop feeds `STILL_INTENT` for the
+  same reason builder mode does: `W` held when the screen opened must not leave the character
+  walking into traffic behind the panel.
+
+### Crafting
+
+A 2×2 grid beside the portrait, an arrow, and an output cell. `gameplay/crafting.ts` — pure
+data, so every rule below is a Node assertion rather than a thing you have to play to check.
+
+| Recipe        | Makes        |
+| ------------- | ------------ |
+| Four `drink`s | One building |
+
+- **It exists to close a loop, not because inventories have crafting.** In survival a
+  `building` has exactly two sources: the `/building` command and the refund for removing one
+  you placed. So a survival player who wants to build has to type a chat command, which is not
+  a game loop — it is a cheat code with better manners. Trash is everywhere and punching it
+  drops food and drink. Four empties into a building makes the loop close: punch bags, collect
+  cans, build something with them.
+- **Drink rather than food**, because food is what keeps you alive. A recipe that ate it would
+  make the health economy pay for the building economy.
+- **Shapeless, deliberately.** Position is a real mechanic when there are dozens of recipes and
+  the arrangement is the puzzle. There are three item kinds. A recipe is a multiset: what is in
+  the grid, in any order, in any cells — and it must be _exactly_ that, so three drinks make
+  nothing and three drinks plus a sandwich make nothing.
+- Drag items into the grid, or `Tab` across and use `Enter` — a craft cell is a cell like any
+  other. The **output** is the one exception: it yields to an empty cursor only, and taking it
+  spends the whole grid. A decision, not an automatic thing, because a grid that emptied itself
+  the moment a recipe matched would craft what you were halfway through arranging — and
+  exchanging _into_ the output would need somewhere to put what came off the cursor, which
+  there is not.
+- **The grid is not the bag.** An item on it is out of the bag: it does not count against
+  capacity, `F` cannot consume it, and the HUD never draws it. `Inventory.exchange` is the one
+  call that crosses the boundary, and it hands back what it refuses so a bad index loses
+  nothing. Closing the screen empties the grid back into the bag, so there is no way to leave
+  four drinks stranded in a panel.
+
+## Building
+
+**Creative places for free; survival spends a `building` item.** That is the whole difference
+between the two modes here, and it is deliberately the same difference Minecraft draws with
+the same word — a creative player arranging a street should never be counting boxes, and a
+survival player has to find one first, which is what makes the slot in their bag mean
+something. `/building` drops one in front of you.
+
+- **A catalogue of six stylised shapes** — shed, house, store, block, tower, spire — not
+  arbitrary models. `content/models/` ships empty, and the editor's drop-folder objects are
+  dev-only and walk-through, so this is its own system: `world/placed-buildings.ts`.
+- `B` places the selected kind in front of you, facing you, on the ground that is actually
+  there. `[` and `]` step through the catalogue. `R` turns the nearest one, `-` and `=` resize
+  it between 0.4× and 4×, `X` removes it — refunding the item in survival, and not in creative,
+  where a bag slowly filling with deleted buildings would be a bug.
+- **Adjustments aim at the nearest building within 40 m, not at a selection.** There is no
+  cursor in this game, and adding one would mean a raycast, a highlight and a mode. Walking up
+  to the thing you want to change is the interaction bags, cars and pickups already use.
+- **One `BatchedMesh` on the existing `buildings` material**, capped at 128. A street the
+  player has filled in costs **one draw call and no new material**, against budgets of 150 and 20. 128 individually-meshed boxes would have spent most of the frame's draw calls on them.
+- **They are solid, in both worlds.** Each placed building contributes a rotated-footprint AABB
+  to the same blocker caches the baked city feeds — including inside `/sf`, where the
+  heightfield is otherwise the only thing that stops you and has never heard of them. The
+  caches refresh on distance travelled, on resident tile count, and now on a revision counter,
+  because a building dropped at a stationary player's feet has to become solid on that frame
+  and distance cannot see it.
+- **They are not deltas.** Nothing here is persisted or shared yet; this is placement in a
+  running session. Writing them into the delta stream is an interface change to
+  `packages/shared` and would need the schema bump and the review that go with it.
+
 ## Consuming
 
-**Eating and drinking are the same action for now.** One `consume` verb. Food restores
-28 HP; a drink restores 10 and adds 0.34 to drunkenness.
+**Eating and drinking are the same action for now.** One `consume` verb, on `F`. Food restores
+28 HP; a drink restores 10 and adds 0.34 to drunkenness. A `building` in the selected slot is
+not consumed and not lost — `F` simply does nothing with it.
 
-**Neither pack ships an eat or a drink clip**, so consuming is currently instant and silent:
-the health bar moves and nothing else does. Mixamo's "Drinking" is the missing asset, and it
-is the one gap in this loop that art rather than code would close.
+**It moved off `E` when `E` became the inventory screen.** `F` is where every other game in
+this idiom puts "interact with the thing in front of me", so it is where a hand already
+reaches — and it now carries boarding as well, resolved by reach rather than by a second key.
+Consuming is far the more frequent of the two: the loop is punch trash, eat what falls out,
+and boarding a car happens once a minute at most, so the car only takes the key when it is
+close enough that "get in" is obviously what you meant.
+
+**Neither pack ships an eat or a drink clip**, so consuming is currently instant: the health
+bar moves, a sound plays, and the body does not. Mixamo's "Drinking" is the missing asset,
+and it is the one gap in this loop that art rather than code would close.
 
 The loop: low health → find trash → punch it → eat → keep going.
 
@@ -218,31 +402,204 @@ The loop: low health → find trash → punch it → eat → keep going.
 Drinking makes you drunk, and being drunk is **bad for you** — that is the point, not a
 punishment bolted on afterwards.
 
-- Drunkenness runs 0–1, decays at 0.012/s (roughly 80 s to sober from one drink) and drains
-  **1.4 HP/s at full**, scaled by the level.
+- Drunkenness runs 0–1, decays at 0.0048/s (roughly 70 s to sober from one drink, 208 s from
+  full) and drains **0.48 HP/s at full**, scaled by the level.
+- **The decay and the drain were retuned together, and had to be.** The state used to clear
+  at 0.012/s, which is a drink that is over before you have walked anywhere with it — the
+  gait, the camera and the car all cost more to build than they were on screen for. Slowing
+  the decay by 2.5× without touching the drain would have taken a full bender from ~58 HP to
+  ~140: a third drink would kill you outright, which is not a longer effect, it is a shorter
+  life. The drain came down by roughly the same factor, so the whole bill is still ~50 HP —
+  the same cost, spread over three and a half minutes instead of eighty seconds.
 - The drunk clip set replaces the whole locomotion triple — idle, walk, run — at 0.30 and is
   released at 0.20. Hysteresis, because a single threshold flickers when the value sits on it.
-- The character is **slowed to 0.42× as well**, not just re-clipped. The drunk walk is
-  authored at 0.63 m/s against a sober 1.84; playing it over sober speeds would be a
-  moonwalk. The slowdown doubles as the mechanical cost.
+- The character is **slowed to 0.23× as well**, not just re-clipped. The drunk walk is
+  authored at 0.63 m/s and the drunk run at 1.31, against a sober free speed of 4.2; playing
+  those clips over sober speeds is a moonwalk. 0.23 puts an unsprinting drunk at 0.97 m/s and
+  a sprinting one at 1.47, so each clip plays somewhere the animator can reach without pinning
+  at its 1.9× rate ceiling and sliding its feet. The slowdown doubles as the mechanical cost,
+  and it is the reason the car is worth walking to.
+- **0.23 is the top of a band, not a taste call.** The scale has to stay under 0.25 or the
+  unsprinting drunk crosses `START_DRUNK_RUNNING_MPS` at 1.05 m/s and simply walks in the run
+  clip — the stagger, which is the whole read, would only ever appear standing still. It has
+  to stay over 0.164 or the sprint never reaches that crossover and `drunkRunForward` is
+  unreachable again. 0.23 is as fast as a drunk gets while both clips still play: 28% quicker
+  than the 0.18 it replaces, which was slow enough to read as the game having hung.
+- **The gait crossover is its own pair while drunk** — 1.05 m/s entering, 0.85 leaving,
+  against the sober 3.1/2.5. A drunk character never reaches 3.1, so under the sober
+  threshold `drunkRunForward` was simply unreachable: every drunk step, sprinting included,
+  played the 0.63 m/s shuffle. The thresholds are written out rather than derived from the
+  authored speeds, because deriving them would move the sober crossover too, and the sober
+  one is tuned.
 - **The drunk set loads lazily**, on the first drink, from `/models/clips-drunk.glb`. It is
   0.9 MB and most sessions never touch it, so it must not cost anything against the 5 s
   time-to-first-drive budget. Between the sip and the response the gait stays sober rather
   than falling into a missing clip, and a failed fetch degrades to sober with a warning.
 
+### The dizzy camera
+
+`camera/dizzy.ts` returns a roll and an FOV offset for a given time and drunkenness, and
+`follow-camera.ts` applies them. It is a sum of sines at incommensurable rates — 0.75 and
+1.97 Hz on the roll, 0.63 on the lens — so the wobble never repeats inside a minute and never
+reads as a loop. Peaks are ~7.5° of roll and 3° of FOV at full, on a square-root ramp so that
+one drink — 0.34 — already carries most of the effect rather than a third of it.
+
+Five things about it are deliberate, and three of them are corrections:
+
+- **Running while drunk makes it worse, by amplitude and only by amplitude.** `dizzySway` takes
+  a third argument, `0`–`1` exertion, and multiplies roll by 1.75 and FOV by 2 at the top of it.
+  Speeding the sway up instead is the obvious version and it cannot be done: the sway is a
+  function of absolute time so that it never restarts, so changing a frequency changes the phase
+  and the horizon jumps on the frame `Shift` goes down. The runtime damps the exertion input
+  towards the sprint flag over ~0.25 s rather than passing the boolean, so easing into a run
+  eases into the sway. Sober is still exactly `NO_SWAY` at any exertion — running does not make
+  you drunk.
+
+- **It tips the horizon. It does not re-aim.** There were yaw and pitch drift terms and they
+  were simply the wrong idea: drifting where the camera points fights the mouse for the shot,
+  so what the player reads is not "I am drunk", it is "the camera is broken". Roll costs them
+  nothing — a tipped horizon still shows exactly what a level one would — which is why it can
+  carry the whole effect on its own, at a smaller number than it needed when it was sharing
+  the screen with two other terms.
+- **The roll is composed onto `lookAt`, not assigned over it.** `camera.rotation.z = roll` is
+  the obvious way to write this and it is a bug. `lookAt` writes the whole rotation, and in
+  Three's default `XYZ` Euler order the `z` component of a yaw-then-pitch orientation is _part
+  of the aim_, not roll. Assigning over it tilted the camera by an amount that depended on
+  where the player was looking — and clamping it to zero tilted it while stone cold sober.
+  `camera.rotateZ` multiplies a roll about the view axis onto that quaternion instead, which
+  is what the assignment was pretending to be. Nothing accumulates: `lookAt` has just rebuilt
+  the rotation from scratch.
+- **It is gated on the drunk flag, not on the raw level.** The gait is handed back at 0.20 but
+  the number takes another forty seconds to reach zero, and a player who is visibly sober
+  watching a horizon that still is not reads it as a fault rather than as a hangover. The
+  camera goes level on the same frame the drunk walk ends.
+- **It is released on `setEnabled(false)`.** The `PerspectiveCamera` is shared with the
+  builder's overhead camera, so the FOV is handed back as it was found. The roll needs no
+  undoing — the overhead camera calls `lookAt` too, which rebuilds the rotation on its first
+  frame.
+
+### Drunk driving
+
+Getting into a car does not sober you up. `drunkTuning` in `vehicle-math.ts` returns a
+`VehicleTuning` interpolated toward drunk numbers by the current level, and the runtime swaps
+it onto the car whenever drunkenness has moved more than 1% — the tuning is read fresh every
+step and held across none, so swapping it mid-corner is safe.
+
+The car gets **more** lock (1.45×), turns into it faster (1.3×) and lets go of it more slowly
+(0.62×): heavy, over-eager, sloppy about coming back to centre.
+
+**The grip ceiling goes up, not down, and the instinct that it should go down is wrong.**
+`maxLateralAccelMps2` is 13, and at 18 m/s the bicycle model asks for about 43 — so every
+corner above walking pace is _entirely_ grip-limited, and the steer angle sets nothing at all.
+Lowering the ceiling therefore does not make the car loose; it makes every turn strictly
+wider, which is the opposite of "easier to curve" and feels like a flat tyre rather than like
+a driver who has had three. Raising it 1.4× takes roughly a quarter off the turn radius, which
+is the swervy, over-responsive car the state is supposed to hand you.
+
+**The car also gets slightly quicker — 1.12× engine force and 1.12× top speed — and nothing
+takes that back.** Brakes, drag and mass are left exactly alone. This is not realism; it is
+the shape of the cost. A drunk character walks at 0.76 m/s, which is already the entire price
+of drinking, and making the car slow as well would leave a drunk player with no way to move
+at all for three and a half minutes. Being drunk should change _how_ you get somewhere, not
+whether you can, so the car is the fast, sloppy, dangerous way out of a slow state rather
+than a second helping of the same punishment.
+
 ## HUD
 
 `hud/hud.ts`, a DOM overlay — deliberately **separate from the F3 debug overlay**, which is
 a developer tool with a different owner and lifetime. It draws the health bar, the drunk
-meter (hidden at zero), the five-slot strip, and a one-line context prompt.
+meter (hidden at zero), the five-slot quick-bar strip — the quick bar only, never all twenty;
+see _Inventory_ — and a one-line context prompt that is almost always empty.
 
-The prompt line is not decoration. It is the answer to "how do I drive this car" — nothing
-else on screen tells the player that `F` exists.
+**The prompt line used to be a control legend and is not one any more.** It cycled through
+how to punch a bag, how to eat, how to fly and how to board a car — each true, each taught in
+the first thirty seconds, and each still on screen an hour later. That is the failure mode of
+a permanent hint: it stops being read and stays being in the way. `/help` is the discovery
+surface now, because a player who wants the list can ask for it and a player who does not is
+not shown it sixty times a second.
+
+Six lines survive. Three are state rather than instruction — the answer to "why can I not do
+anything right now", which is the one question the HUD can answer better than the player can:
+
+- **You died.** The frame loop is still running and nothing responds; without this it reads
+  as a hang.
+- **`Enter` to send · `Escape` to close.** The keys are captured while chat is open, so there
+  is no way out the player can guess: `T` opened it and `T` cannot close it, because it is a
+  letter they are trying to type.
+- **Click or drag to move items · `Enter` picks up and puts down · `Tab` to crafting · `E`
+  closes** — replaced, while something is on the cursor, by what that something is. The same
+  case as chat: the screen suppresses the character, and the keys it wants are not the keys the
+  game uses.
+
+The other three are instructions, and each earns it by being scoped to the moment it applies.
+**The building line** — `B places Shed · [ ] change · R turns · − = resize · X removes` — is
+seven bindings that nothing else could teach, and it is shown only to a player who is already
+in creative or already holding a building. **`F to get in`** appears only inside boarding reach
+of a car, which is also exactly the state in which `F` stops meaning "eat" — so the line that
+teaches the binding is the same line that warns the key has changed hands. **The driving line**
+carries the seconds left in the boost meter, because a spendable resource with no gauge, no
+gear and no engine note is otherwise invisible — and a meter the player cannot see is one they
+will empty on a straight they did not care about and then find missing on one they did. All three disappear when they stop applying, which is
+the property the old permanent legend lacked.
+
+**No drag ever selects text.** A right-drag to look, a box select over the city, dragging an
+item across the inventory — every one of them used to paint the HUD and the editor's panels
+in browser blue, because a drag that starts on a selectable element selects every selectable
+element the pointer crosses. A selection is anchored at the _origin_ of the gesture, so
+refusing it at the three places a drag can start is enough: the canvas, the inventory screen's
+root, and the builder dock. The chat field and the editor's text inputs opt back in — the one
+place a selection is the point is a field you are typing in. `-webkit-user-select` is written
+alongside the unprefixed property because Safari only unprefixed it recently, and
+"browser-first" means the browsers people actually have.
+
+## The map
+
+`M` opens a top-down view of the world you are in, with you on it. It works in both worlds —
+the default spawn and San Francisco — and in builder mode, because it is a thing you look at
+rather than a thing the character does. A captured keyboard still suppresses it, so the `m` in
+a chat message does not open a map over what you are typing.
+
+**It is a 2D canvas, not a second camera.** The obvious implementation points an orthographic
+camera down and renders the scene again. That doubles the frame's draw calls against a budget
+of 150 for the whole frame — 47 meshes and 1.59 M triangles in San Francisco alone — to show
+something that does not need to be 3D. A canvas costs one composited layer and no draw calls,
+and the numbers are already in memory: the heightfield the character walks on _is_ a bitmap of
+heights, and the tiled city's blockers are already rectangles. Drawing from the same data
+collision reads means the map cannot disagree with the world about where a building is.
+
+**North-up, always.** `+z` is South in the ENU frame and screen-down is South, so world `+z`
+is screen-down and `+x` is screen-right with no flip anywhere — the frame was already in map
+order. The player is a triangle at their heading; a car, when you are not in it, is a
+rectangle at its own. Under the picture is `x`, `z` and elevation in metres, which is what
+makes this useful for testing rather than only for orientation.
+
+**Two layers at two rates.** Terrain is on the lower canvas and markers on the upper one.
+Sampling 130,000 pixels of heightfield costs about a millisecond, and doing that sixty times a
+second to move a triangle three pixels would spend a sixteenth of the frame budget redrawing
+an unchanged picture. So a fixed-extent heightfield world is drawn **once**; a world that
+streams its footprints, or a window that follows the player, is rebuilt at most **twice a
+second**. Markers redraw every frame, and cannot drift out of register because they project
+through the same view the terrain was drawn with.
+
+The two worlds are drawn differently because they are stored differently. San Francisco is the
+whole 6.8 km model at once, shaded by height with a 500 m graticule over it for scale — a
+block is under three pixels there, and without something of known size on the picture there is
+no judging distance. The default spawn is a **600 m window** around the player showing the
+tile lattice and every resident building footprint: the bake is only nine tiles, but what `M`
+is for in the Mission is the block you are standing on and which way the street runs.
 
 ## Chat
 
 `T` opens a text field at the bottom-left; `Enter` sends and closes it, `Escape` closes it
-without sending. It is DOM, and it mounts **inside the HUD's column** rather than beside it:
+without sending. **`/` opens it too, with the slash already in the field** — Minecraft's
+binding, and for its reason: commands are most of what anybody types here, and reaching them
+should not cost two keys.
+
+The two are separate edges rather than one, because they do not mean the same thing. `T`
+toggles the field. `/` says "I am about to type a command", so it only ever opens — a player
+who presses it with the field already up wants a slash character, not the field shut under
+them. While chat holds the keys the `/` edge is never raised at all, so a slash inside a
+sentence is just a slash. It is DOM, and it mounts **inside the HUD's column** rather than beside it:
 both are anchored to the bottom-left corner, and two independently bottom-anchored overlays
 sit on top of each other. Sharing the flex column makes the log grow upward off the top of
 the health bar and makes the layout the browser's problem rather than a magic number.
@@ -273,8 +630,17 @@ chat anyway — the cost is a half-typed message lost to an alt-tab, against a p
 captured, not typing, and unable to move. That trade is not close.
 
 Opening chat **releases pointer lock**, because a locked pointer means every twitch while
-typing swings the camera and there is no way to click into the field. The click that re-locks
-it is the same click that closes chat, which is already the gesture for "back to the game".
+typing swings the camera and there is no way to click into the field.
+
+**`Enter` and `Escape` give the mouse back.** For a long time nothing did: you finished
+typing, and the camera stayed dead until you remembered to click the canvas. That is a full
+stop in the middle of playing, and it is worse for being invisible — nothing on screen says
+the game is waiting for a click. Only those two keys re-lock, and only if chat is what
+released the lock in the first place. Both are keystrokes, which is what a browser demands
+behind a pointer-lock request; a blur is not a gesture, and re-grabbing on one would mean
+losing the cursor to the game on the way to the settings panel. The `T`-while-unfocused
+recovery path does not re-lock either — it runs from the frame loop, where there is no
+gesture to spend, so the browser would refuse and the player would be back to clicking.
 
 Anything not starting with `/` is echoed into the log locally. There is no network and no
 player name yet — `packages/net` is a different owner — so for now a message is one player
@@ -290,8 +656,13 @@ itself four times over.
 | Command                          | What it does                                                  |
 | -------------------------------- | ------------------------------------------------------------- |
 | `/gamemode <survival\|creative>` | Switches the ruleset. See _Game modes_                        |
-| `/build`                         | Toggles builder mode and the fly camera. See _Modes_          |
-| `/time <hh:mm\|now>`             | Scrubs the sky. Builder only; refused elsewhere               |
+| `/build`                         | Toggles builder mode and its overhead camera. See _Modes_     |
+| `/tp <x> <z>` or `/tp spawn`     | Moves the player, in local metres. See _Coordinates_          |
+| `/sf`, `/tp sf`, `/sf off`       | Spawns you into the whole city. See _San Francisco_           |
+| `/car`                           | Parks the car 4 m in front of you, facing your way            |
+| `/trash`, `/food`, `/drink`      | Drops one, 2 m in front of you. See _Spawning things_         |
+| `/time <hh:mm\|now>`             | Scrubs the sky. See _Time of day_                             |
+| `/help`, `/help <command>`       | Lists every command, including the host's                     |
 | `/save`                          | Writes the session's edits to `content/deltas/`. Builder only |
 
 `/save` is the odd one out: the chat line belongs to the engine and the editor does not,
@@ -310,6 +681,333 @@ An unknown command prints a readable error in red, naming what was typed and lis
 exists — a typo is the usual cause and a bare "unknown command" makes the player guess twice.
 Parsing and dispatch are pure functions in `ui/chat.ts` (`parseChatLine`, `runChatLine`),
 testable with no DOM, the same split as `character/combat.ts`.
+
+`ChatCommand.run` is **synchronous and answers in one line**, which is right for everything
+that finishes inside the frame it was called in. `/sf` does not, so `Chat.print` exists: the
+runtime prints the download's progress, its size and its failures into the same log, and the
+command itself stays a pure decision about whether entering is allowed.
+
+`/tp` takes named destinations as well as coordinates, and `sf` is the only one: `/tp sf` and
+`/sf` open the same world. It is not tidy to have two spellings, and it is much better than
+answering "not a position" to the guess everybody makes first.
+
+**`/help` is built from the command objects, not from a list in a file.** It is handed a
+getter rather than an array, because the array it describes contains it — including whatever
+the host passed down through `RuntimeOptions.commands`, which is as real to the player as
+anything the engine registered. A hand-written list would be correct on the day it was
+written and wrong by the second command after it.
+
+**It prints one command per line, under headings.** _Getting around_, _The world_,
+_Building_, _Items_, _Chat_ — grouped by what the player is trying to do, because that is the
+question someone opening `/help` actually has. Alphabetical order answers "what is this
+command called", which you only ask once you know it exists; inside a group the order is
+alphabetical, so a group stays scannable. An empty heading is never printed, and a command
+naming no group is listed under the last one rather than dropped — unlisted means
+undiscoverable. It opens with two lines saying what the chat line _is_: that plain text is
+speech, that `/` makes a line a command, and that `//` escapes a leading slash. None of that
+is on screen anywhere else.
+
+Alignment is deliberately not attempted. The HUD font is proportional, so padding names out to
+a column produces a ragged edge that looks broken rather than tabular.
+
+This costs each command a **`summary`** as well as a `usage`, and the split is the point. The
+index is _scanned_, so an entry must fit a line and say only what tells it apart from its
+neighbours. `usage` is _read_, by someone who already got an argument wrong or typed
+`/help <command>` — that is where argument grammar goes. Folded together, as they were, the
+index explained which key eats food, four separate times, to a player who has known that since
+their first pickup.
+
+For a long time `/help` was a single wrapped paragraph with `·` between entries, and the
+stated reason was that `\n` collapses to a space when assigned through `textContent`. That was
+a rendering limit wearing a design decision's clothes; it is fixed where it lived, with
+`white-space: pre-wrap` on a chat line.
+
+**`/car` brings the car to you.** There is one car in the world, it is wherever you last left
+it, and the walk back across the bake is nine hundred metres of nothing happening — and in
+San Francisco it is six kilometres. It arrives 4 m ahead facing the way you are facing: clear
+of the 0.35 m player radius and of the car's own 2.2 m half-length, one step outside the 1.6 m
+boarding reach, and pointed at the road rather than at you. The arithmetic is in
+`gameplay/summon-car.ts` and testable in Node; `Vehicle.park` is the runtime half, and it puts
+the car down at rest — a car that arrives carrying the speed it was summoned with drives off
+without you.
+
+### Spawning things
+
+**`/trash`, `/food` and `/drink`** put one of a thing on the ground 2 m ahead. Same shape as
+`/car` — `gameplay/spawn-item.ts` decides where, the runtime owns the scene — and they exist
+for the same reason: the trash field is scattered **once**, around the spawn, and everything
+the loop needs comes out of it. Walk four blocks, or type `/sf` and stand in North Beach, and
+there is nothing left to punch and nothing left to eat. A spawned bag takes the same 2–4 hits
+as any other and bursts into the same 60/40 food-or-drink; a spawned pickup is the same cube
+that a burst leaves behind. Nothing about them is a special case downstream.
+
+2 m rather than `/car`'s 4: a car has to arrive **clear** of you, an item has to arrive where
+you can **use** it. `PICKUP_RADIUS_M` is 1.4 and `PLAYER_RADIUS_M` is 0.35, so two metres is
+outside your own body and inside a single step — and inside `PUNCH_REACH_M` (1.9) the moment
+you lean into it, which is what makes `/trash` a thing to hit rather than a thing to walk to.
+
+The height comes from the **character's** probe, not the car's: a bag dropped on a rooftop
+belongs on the rooftop you are standing on, which is exactly the case `drivableHeightAt`
+exists to refuse for a car.
+
+**The field itself is scattered around the player now, and settles onto the street.** It used
+to be built with no options at all, which centred it on the frame origin — City Hall — at a
+height of zero, while the player spawns in the Mission where the streets run 9 to 15 m up. The
+bags were a kilometre and a half away _and_ inside the tarmac, so from the spawn point the
+game had no trash in it. It is now centred on the spawn, and `TrashField.settle` re-seats every
+bag and pickup on the real ground the first frame there is a tile to probe — construction
+happens before a single tile has streamed in, so zero is the only honest answer it can give at
+the time.
+
+## Sound
+
+Web Audio, one context, no positional model. `audio/mixer.ts` is the only file that touches
+`AudioContext`; everything that can be decided rather than scheduled lives in `audio/sfx.ts`,
+`audio/motion-sound.ts` and `audio/handbrake-sound.ts`, which are pure and tested in Node —
+the same split `character/combat.ts` and the runtime already use.
+
+**Silence is always an acceptable outcome.** A failed fetch, a codec the browser will not
+decode, a context it refuses to resume: every one ends in a sound that does not play, never in
+a throw. Audio is the one subsystem where degrading beats reporting, because the game
+underneath it is untouched. Nothing is heard before a user gesture either — browsers start a
+context suspended — so it resumes on the first pointer or key event, which is the same gesture
+that takes pointer lock.
+
+**Not positional.** No `PannerNode`, no distance model, no listener pose. Everything currently
+playing is either the player's own body or the car they are sitting in, and both are at the ear
+by definition. When something in the world needs to sound like it is over _there_, that is a
+change to `mixer.ts` rather than a second mixer.
+
+| Event                 | Sound                                         |
+| --------------------- | --------------------------------------------- |
+| Punch lands           | one of three impacts, 0.3 s after the key     |
+| Punch lands on a bag  | one of two bag hits, layered under the impact |
+| Bag bursts            | `trashbagbreaks`                              |
+| Eat / drink           | `eat` / `drink`                               |
+| Walking               | `walking`, looped, resampled by speed         |
+| Entering the car      | `car-enter`, and the engine starts idling     |
+| Driving               | `cardriving`, looped, resampled by speed      |
+| Handbrake             | `carhandbreak`, once per press                |
+| Leaving the car       | `cargetout`                                   |
+| `/trash /food /drink` | `placeitem`                                   |
+
+**Impacts are 0.3 s late on purpose.** The swing plays from frame one and the fist lands about
+a third of the way in. The bag still bursts on the frame the swing starts — that simplification
+is unchanged — but a _sound_ on that frame is a punch connecting before the arm moves, and the
+ear notices what the eye forgives. So the audio is moved to meet the fist rather than the
+mechanic being moved to meet the audio. It is scheduled on the audio clock, not a timer, so a
+frame that runs long cannot slide it back off.
+
+**Variants never repeat back to back.** With three impacts, plain random repeats about a third
+of the time, and a repeat is the one outcome that sounds _less_ varied than a single sample —
+it draws attention to the fact that there is a sample at all. `pickVariant` excludes the last
+pick, and the memory persists for the session, so the first punch of a fight does not repeat
+the last punch of the previous one.
+
+**Walking and driving are one clip resampled.** Playback rate moves pitch and cadence together,
+which is the point and also the limit: the ear reads pitch as size, so a footstep loop sped up
+much past 1.25 stops sounding like a bigger stride and starts sounding like a smaller person.
+The gait hinges at a run — rate is exactly 1 at `RUN_SPEED_MPS`, 0.85 at a walk, 1.25 at a
+sprint — so shift-to-sprint is a slight lift rather than a chipmunk. The engine spans 0.72 to
+1.5 over the car's own `maxSpeedMps`, on a square-root curve so most of the rise is in pulling
+away, where you can hear it, rather than stacked at speeds you rarely reach. Its level rises
+from an idle 0.55 to full by a third of top speed. Rate changes glide (`setTargetAtTime`);
+stepping a rate on a running buffer clicks.
+
+**The handbrake is a one-shot that can be held**, and it is the only sound with a state machine
+of its own. Press it and it plays as recorded. Keep holding and it cannot loop — a tyre howl on
+a loop is a siren — so after 0.9 s it winds down over 0.8 s, dropping to 0.55× rate as it fades
+to nothing. Then it stays ended: the key is still down, and a sound that restarted itself under
+a held finger is the loop it was written to avoid. Only a release and a fresh press starts it
+again. Stepping out of the car mid-skid cancels it, so the next drive does not begin already
+spent.
+
+### Time of day
+
+**The game starts at 13:00, and following San Francisco's real clock is the opt-in.** That is
+the reverse of how this shipped, and the reversal is deliberate. The live clock is the more
+interesting behaviour, but as a default it means roughly half of everyone who opens the game
+gets a dark city — and a dark city is a bad first impression of a game whose entire look is
+flat, readable colour. Someone loading GrandFun at eleven at night should see the thing that
+was built. `Live time` in the settings panel hands the sky back, and `/time now` still does.
+
+13:00 rather than noon: a sun at the zenith drops every shadow straight down, and with exactly
+one realtime shadow caster budgeted that costs the character the contact shadow that says
+where their feet are. An hour past is still unambiguously midday and still throws a shadow you
+can see.
+
+Scrubbing to a specific time — `/time 18:30`, or the slider — remains an authoring need. You
+are lighting a building, not playing, and after sunset you otherwise cannot see it.
+
+The override **used to be locked to builder mode and dropped on exit**, which `ENGINE.md`
+records as "real SF clock always; scrub only in builder mode". That lock is gone. The risk it
+guarded against was real but indirect: a frozen sky was _invisible_, so a player who typed
+`/time` once had no way to discover why the sun had stopped, and the only evidence was a
+sunset that never came. A settings panel that shows the override, with the control that
+clears it beside it, removes that failure rather than fencing it off — and the fence made the
+panel useless in exactly the case it was built for, which is testing the game at 2am.
+
+So: `gameplay/time-of-day.ts` owns the override, `ui/settings.ts` and `/time` are two faces of
+it, and `render/sun.ts` still owns the sun that draws. Leaving builder mode no longer touches
+the clock.
+
+### The settings panel
+
+`ui/settings.ts`, top-right, closed on load, opened with the gear or `F4`. It is a **third**
+overlay on purpose: `hud/hud.ts` is the game and is always on, `debug/overlay.ts` is F3
+diagnostics and is meant to be off, and this is the per-person knobs you want while testing.
+It persists nothing across a reload — a setting somebody else has to live with belongs in the
+world, not in a panel. **The accessibility section is the exception**, and is described below.
+
+**The F3 overlay is off on first load.** It used to start visible, from the phase where it was
+the only evidence the engine was running at all; it is a diagnostic now, and a wall of frame
+counters is not what a first load should be.
+
+**It is switchable from here too**, and the panel keeps no copy of that state: it
+reads and writes `DebugOverlay` and repaints on `onVisibleChange`, so the key keeps working
+and the two can never disagree. `F3` is only a control if you already know it exists, and on
+a laptop it is a chord behind a function-key row; the panel is where it is discoverable and
+the key is where it is fast.
+
+### Accessibility
+
+Three settings, in their own section of the panel under a rule and a heading, because they are
+not more testing knobs: the rest of the panel changes what you are looking at, and these change
+whether the game can be played at all.
+
+| Setting              | Options              | What it does                                 |
+| -------------------- | -------------------- | -------------------------------------------- |
+| **Camera motion**    | Full / Reduced       | Reduced drops the drunk camera sway entirely |
+| **Sprint**           | Hold / Toggle        | Toggle latches `Shift` instead of holding it |
+| **Look sensitivity** | 0.25×–3×, default 1× | Multiplier on mouse look                     |
+
+**Camera motion is the one that matters most.** The drunk camera rolls the horizon — harder
+still if you sprint while drunk — and for a player with a vestibular disorder that is not a
+mechanic, it is the end of the session. Reduced motion is not a difficulty setting: drunkenness
+still slows the character, still costs health and still loosens the car, and sprinting while
+drunk is still faster. Only the part that moves the viewport is dropped, exertion term
+included — the runtime never calls `dizzySway` at all under reduced motion.
+
+**Sprint is `Shift` held for minutes at a time** in a city 6.8 km across, which is the same
+problem operating systems ship sticky keys for. Hold stays the default — it is what the genre
+does, and a toggle surprises a hand that has learnt the other one. The latch drops on a blur,
+on chat taking the keys, and on the setting itself changing: a rule change must never leave the
+player sprinting under a rule that no longer exists. The car's handbrake reads the raw key
+instead, because a handbrake is a sustained request and a latched one would hold the car in a
+drift until it was pressed again.
+
+**These three persist, in `localStorage`, and the rest of the panel does not.** That looks
+inconsistent and is not: a testing knob that persisted would be a default somebody else
+inherits, while a player who needs reduced motion needs it on the second visit as much as the
+first. Storage is treated as advisory throughout — private browsing throws on write, an
+extension can leave anything at all under the key, and a bad read falls back field by field so
+one corrupt value cannot cost the player the other two.
+
+**`reduceMotion` defaults from `prefers-reduced-motion`.** It is a choice the player already
+made once, for everything they run; asking them to make it again is both rude and unreliable.
+
+The panel's controls carry `aria-pressed` and labels as well as their colours, because the
+colour _is_ the state indicator and a screen reader cannot see it.
+
+### San Francisco
+
+`/sf` hides the streamed Mission, hangs the whole 6.8 km × 4.8 km terrain export in the scene,
+and **puts the character into it, flying**. `/sf off` puts everything back, including you, on
+the block you left from. It is honest about the cost: 1.59 million triangles in one object
+with no LOD, against a 350,000 budget, plus an 84 MB download that is fetched by URL and never
+enters the bundle. The F3 overlay reads `renderer.info` and so reports the real number, in
+red, for as long as it is up.
+
+**It used to be an establishing shot, and that was the whole problem with it.** The camera
+detached, flew three kilometres up and framed the city beautifully while the character stayed
+behind in the Mission — so there was a San Francisco and no way to be in it. Now it is a place
+you are put into, over the ordinary follow camera, like anywhere else: you arrive 250 m up,
+fly to wherever you actually want to be, come down, and walk around there.
+
+**Flight is granted for as long as the model is up, whatever the game mode says.** Survival
+cannot fly, and survival is where most people type this: 6.8 km of city with no bake under it
+is an hour of walking to cross and an instant to fall out of. `Flight.start` exists for that —
+it puts the character in the air with no gesture and announces `entered` on the next step, so
+the clip starts on the right frame even though the command ran before the model finished
+loading. On `/sf off` the permission narrows back and `flight.step` lands you by itself.
+
+**Both worlds are the same ENU frame**, which is what makes arriving and leaving cheap:
+`/sf` keeps the `x`/`z` you were standing on (clamped 400 m inside the export's edge, so you
+are never dropped over the void beside it) and `/sf off` teleports you back to the exact
+position it saved. The car stays visible and is set on whatever terrain is under it every
+frame, in either world — so `/car` works in San Francisco, which is the point of having it.
+
+**Buildings are solid here too, and the heightfield is the only thing that knows it.**
+Footprints come from baked tiles, and there is no bake under San Francisco — applying the
+Mission's blockers at these coordinates would put invisible walls across empty streets. So a
+wall is inferred instead: a cell more than **0.9 m** above your feet is one. That threshold is
+picked to sit above a kerb and well under a storey, and it has to clear the hills, because a
+slope is sampled as a staircase: Filbert Street's 31.5% grade rises 0.63 m per 2 m cell, and
+anything under that would make San Francisco's own streets unclimbable. Resolution is per-axis, so a
+diagonal into a wall keeps the component that is still legal and you slide rather than stick.
+It is **skipped entirely while flying**, or every roof in the city would be a ceiling.
+
+One thing is still missing and it is honest rather than accidental: the ground has **one
+bucket** — the export does not separate street from roof, so a car under an overpass is
+standing on the overpass.
+
+While it is up the tile streamer is **frozen**, not merely hidden. Ranging six kilometres over
+a bake that covers nine tiles would otherwise evict the Mission and then ask the server for
+hundreds of tiles nobody has ever baked.
+
+**Ground height comes from a heightfield baked once at load**, not from a raycast. The city is
+rasterised into a 2 m grid — 3386 × 2420 cells, 33 MB of `Float32Array` — by walking all
+1.59 M triangles and keeping the highest surface over each cell. It costs **800 ms**, once,
+against a download already measured in seconds, and every query afterwards is an array index.
+
+**The cell size is the error**, and it is the whole reason the grid is 2 m rather than 4 m.
+Because a cell holds the highest surface anywhere within it, every building is fattened by up
+to one cell all the way round — you are stopped that far out from a facade, and landing beside
+a tower can put its roof under your feet. Measured against a raycast over 400 points downtown,
+halving the cell drops how often the field reads high from 97 points to 55 and the worst case
+from **58.7 m to 20.3 m**: the difference between a wall you notice and a wall you fight. The
+cost is 33 MB and half a second, both of which this world already spends many times over.
+
+Two things made that error far worse than the cell size implied, and both are fixed. The bake
+splatted each triangle's peak across its whole XZ bounding box, which is a poor description of
+the long thin triangles this export is made of; it now samples grid corners barycentrically and
+writes each vertex's own cell, so a triangle only raises ground it actually covers. And the
+lookup rounded where the bake floored, putting every query half a cell — two metres — from the
+cell that answered it. The collision world was shifted bodily off the world you could see,
+which is what dropped you off a roof edge you were standing on and then shoved you out of the
+building you had fallen into.
+
+It replaced a raycast, and the reason is worth keeping. The cast looked affordable because the
+export is 47 separate meshes, so a world-space box test should have left two or three of them
+to walk. Measured, it left **29 to 41**: this export is split by _material_, not by place, and
+every mesh spans 58–99% of the city, so their boxes all overlap and the prefilter rejects
+almost nothing. Two probes a frame at 58–92 ms each ran `/sf` at five frames a second — which
+is also what "falling through the floor" was. Nothing was missing under the character (a
+12 × 12 grid over the whole model returns a surface at 144 of 144 points); he was descending
+at five frames a second, and 200 ms of gravity per step goes straight through a kerb.
+
+A cell no triangle reached — 0.1% of them, where a triangle lands inside one cell — is filled
+from its neighbours rather than left at negative infinity, because an unfilled cell is a pit.
+Off the edge of the grid the query holds the edge value instead of dropping, so flying past
+the coastline does not remove the floor.
+
+**The far plane is 3.6 km while the model is up**, with linear fog from 2.8 to 3.5 km to close
+the cut instead of showing it. A little over half the city's long side: enough that standing on
+Twin Peaks still gives you downtown, short enough to stop paying for geometry behind the far
+hills. Be clear about what that buys, though — it cuts **fill rate, not draw calls**. Because
+every mesh spans most of the city, frustum culling cannot reject any of them, so all 47 draw
+calls and all 1.59 M triangles are still submitted every frame no matter where you look.
+Culling geometry properly needs the model spatially re-chunked, which is pipeline work, not a
+camera setting: `docs/SF-TERRAIN-IMPORT.md`.
+
+The export's horizontal units are Web Mercator metres — 26.5% too long at this latitude —
+and its vertical units are true metres, so the scale is applied to `x` and `z` only. The
+calibration is fitted offline by `scripts/fit-sf-georef.mjs`, stored in `content/georef/`,
+and reaches the browser as three numbers: no geodetic coordinate appears in runtime code.
+See `docs/SF-TERRAIN-IMPORT.md` for the measurement behind it.
+
+The asset is stored in git-lfs. A clone made without `git lfs install` gets a text pointer
+under the same name, and `/sf` says so rather than reporting a broken glTF.
 
 ## Game modes
 
@@ -386,12 +1084,11 @@ The clip is `Flying.fbx` from the Basic Male Locomotion Pack, and it is **held**
 — `animator.hold('flying')`, the same mechanism as `driving`. Both are poses the controller
 cannot describe in metres per second, so there is nothing for the gait to blend toward.
 
-**`Space` was already double-booked** — jump, and enter/exit a car — and flight is a third
-meaning on one key. In creative, boarding falls back to `F`, which has been an alias since
-driving shipped: `Space` in that mode belongs to jump-and-flight, and you cannot usefully
-board a car in mid-air anyway. The HUD prompt follows, reading "F to drive" in creative. The
-keyboard raises a separate `edges.vehicleAlias` (the `F` key alone) for this, because
-`edges.vehicle` is the union of both keys and the runtime cannot tell them apart from it.
+**`Space` no longer boards, which is what made flight simple.** It was jump, and enter/exit a
+car, and then rise — three meanings resolved from unrelated state, and the mode-dependent
+fallback to a `V` alias existed only to untangle them. Boarding is `F` in every mode now, so
+none of that is needed: `Space` in the air means rise, on the ground means jump, in a car means
+accelerate, and `V` is unbound. `edges.vehicleAlias` is gone with it.
 
 Two smaller consequences, each of which was wrong once:
 
@@ -411,10 +1108,120 @@ still get drunk, still get the gait, and simply do not die of it.
 
 ## Driving
 
-One car spawns at `(6, 4)` so driving is reachable without a spawn system. `Space` enters and
-exits on the driver's side. While driving, `W`/`S` are throttle and brake, `A`/`D` steer,
-and `Shift` is the handbrake — Shift because it is the only key already bound to _hold_, and
-a car has no use for a sprint.
+One car spawns at `(6, 4)` so driving is reachable without a spawn system. **`F` gets in when
+you are within `VEHICLE_ENTER_REACH_M` of the body, and `F` gets out.** While driving,
+`W` accelerates, `S` brakes, `A`/`D` steer, and `Shift` is the handbrake — Shift because
+`Space` took the throttle, and a car has no use for a sprint. **`Space` accelerates too, and
+spends the boost meter while it is held**: one gesture, "go as fast as this thing goes", with
+`W` as the version that costs nothing. It reads the raw key,
+never the latched sprint from accessibility: a handbrake is a momentary request, and a latched
+one is a car that keeps drifting after your hand comes off.
+
+### The boost meter
+
+**Twenty seconds of boost, spent by holding `Space`**, worth 1.8× engine force and 1.8× top
+speed while it lasts. `vehicle/boost-meter.ts` owns the whole rule and the prompt line is the
+gauge, in seconds.
+
+- **It is spent, not accumulated.** The first version charged while you drove — hold the
+  throttle for twenty-five seconds and the car simply became faster — and that is not a
+  decision: the fastest car was the one you got by doing nothing in particular, and it arrived
+  whether or not the straight in front of you deserved it. A meter is full when you get in,
+  empties only while you are using it, and using it on the wrong straight means not having it
+  on the right one.
+- **It refills at half the rate it drains** — forty seconds from empty to full — and it refills
+  on foot too, because a meter that only recovered while driving would punish getting out.
+- **An emptied meter will not re-engage until 4 s are back.** Without that floor it fires again
+  on the next frame with a hundredth of a second in it, and a held key gives a boost that
+  stutters on and off at the frame rate — the acceleration and the engine note both flickering.
+  While it is locked out the prompt says so, measured against the re-arm level rather than the
+  full meter: 100% there means the key works again, not that it is full.
+- **It moves the tuning, not the speed.** `longitudinalForceN` tapers the engine to nothing as
+  the car nears `maxSpeedMps`, so adding force near the top does nearly nothing, and writing a
+  speed directly would skip drag, the grip ceiling and the zero-crossing guard at once. Raising
+  the ceiling the taper measures against is the change that reads as more car, and every other
+  rule in `vehicle-math.ts` keeps working untouched.
+- **The gains are sized against drag, not against the number they multiply.** Quadratic drag
+  sets the real top speed long before the nominal ceiling does: solving
+  `engineForce·(1 − v/vmax) = 3.2v² + 90v` puts the stock car at ~27 m/s (61 mph) against a
+  nominal 45, and the boosted one at ~44 m/s (98 mph). Anything below about 1.5× vanished into
+  the drag term and felt like nothing at all. Both gains move together — top end alone is a
+  boost that takes most of the meter to show up, engine alone is one that stops mattering four
+  seconds in.
+- **It boosts off the held key, not the resolved throttle.** The engine taper thins the throttle
+  to near zero at exactly the speeds a player leaning on `Space` expects the boost to still be
+  firing, so reading the output would switch it off when it is being asked for hardest. Braking
+  does not cancel it either: what ends a boost is letting go, or running out.
+- **Full is snapped, and `active` implies fuel.** A refill made of sixtieths lands a nanosecond
+  short of full and never clamps, so `updateBoost` snaps within `1e-6` and returns its input by
+  identity when nothing changed — otherwise a visibly full meter would allocate a frozen object
+  every frame for the rest of the session, which is the shape of leak the ~0 MB/min budget
+  exists to catch. The frame that drains the last sliver reports `active: false` rather than
+  claiming to boost on an empty meter.
+
+### The handbrake drifts
+
+The handbrake used to be `brake: 1`. That is 20 kN against the footbrake's 20 kN — the same
+force, on a worse key — so the control you pull to get the back end out stopped the car dead
+instead. One second of it took the car from 20 m/s to 4.5.
+
+It is its own channel now, and it takes **grip** away rather than speed. Three things happen
+while it is held:
+
+- **The grip ceiling goes up 2.5×**, so the nose comes round far further than the tyres
+  should allow. Same steering, two and a half times the rotation: a 90° corner on full lock
+  takes 0.88 s, against 1.11 s at the 1.9 this first shipped with and well over two seconds
+  on grip alone. Past about 2.8 the slip angle saturates inside the first second and the
+  extra gain buys a spin rather than a corner.
+- **The direction of travel only follows the nose 28% of the way.** The shortfall accumulates
+  as `slipRad`, the angle between where the car points and where it is going, and that angle
+  _is_ the drift — the mesh is drawn on the heading and the position integrates along
+  `heading + slip`.
+- **Speed is scrubbed off by the slide**, not by a brake: `scrubForceN × |sin(slip)|`, so a
+  car a few degrees out of line pays almost nothing and a car fully sideways pays a lot. It
+  self-limits, since a slower car generates less yaw.
+
+The handbrake **does not touch the throttle**, so power-through-the-slide works, and it does
+nothing at all in a straight line — no yaw means nothing for the rear tyres to lose grip
+against, which is also why it cannot spin a car that is not turning.
+
+Slip is capped at 0.95 rad (54°), which is the line between a drift and a spin. Released, it
+decays with a 0.26 s time constant — the car snaps straight while the input still feels
+recent, because catching a slide has to feel like catching it. Held, the constant is 1.6 s,
+which is what makes a slide something you steer rather than something that happens to you.
+
+At `slipRad === 0` every expression in `vehicle-math.ts` collapses back to the bicycle model
+exactly, so a car that never pulls the handbrake drives the line it always drove. There is a
+test that asserts precisely that, because this changed how every car integrates position.
+
+### Walls hit back
+
+**A building stops the car and throws part of the impact back at it.** Only the part of the
+speed aimed _into_ the wall counts: head-on it is all of it, along a face it is none, and a
+sideswipe still costs almost nothing and slides — a narrow street has to stay driveable.
+
+The rebound is a fraction of what went in, and it scales with how hard you hit: **nothing
+below 5 m/s, 5% just above it, 28% at 45 m/s**, squared in between. Three numbers, and each
+one is a decision:
+
+- **The 5 m/s floor is stability, not feel.** A car held against a wall on the throttle
+  re-collides every frame, and any rebound at all down there is a car buzzing against a
+  building at 60 Hz. Below the floor a wall behaves exactly as it always did: touch it, stop.
+- **28% at 45 m/s** throws the car back at about 12 m/s — just past the 10 m/s it can manage
+  in reverse under its own power, so the worst crash in the game is also the fastest you will
+  ever travel backwards. It is unmistakably an impact and it is not a trampoline.
+- **Squared, not linear**, so ordinary 15–20 m/s street bumps stay bumps. A linear ramp spends
+  most of its range in the middle, which is where nearly every collision actually happens.
+
+Above 45 m/s the curve holds rather than growing. 45 is the game's flat out; drunk driving
+raises a car's own top speed, and a rebound that tracked the tuning would make the same crash
+feel different for a reason the player cannot see.
+
+Before this there was no restitution at all and a wall was glue: hit a building at 160 kph and
+the car stopped dead, touching it, with nothing on screen saying anything had happened. Speed
+is the only channel this model has to report an impact with, so it reports it there. Heading
+is never touched — collision cannot turn the car, or it could fake a corner the body lean
+would then animate.
 
 **Reach is measured to the car's body, not its centre.** 1.6 m from the nearest point on the
 oriented 1.9 × 4.4 m box, computed in car-local space. The earlier test was 3.5 m from the
@@ -435,6 +1242,37 @@ it looked like. Mixamo authors `driving` as though the seat surface were the cha
 so the root _is_ the seat, and this car's cabin sits lower than a real seat height. Dropping to
 −0.10 m puts the crown at 1.32 m with clearance and the feet below the road, where the ground
 plane hides them.
+
+**The car owns its road height, and until it did, the height was thrown away every frame.**
+This is the "the car spawns under the map" bug, and it had nothing to do with spawning. It had
+two halves and only fixing both fixed it.
+
+The first half is that car-local was being used as a world height: the driver's `y` was set to
+the seat offset alone, and the driving camera focused on `y = 0`, so both were pinned to the
+frame origin however high the road was. In the Mission that is a metre or so underground; in
+San Francisco, where a street can be eighty metres up, it is the camera under the terrain
+looking at the black underside of the city with a driver inside it.
+
+The second half is why adding the car's height to them did not help. `applyPose` inside
+`vehicle.ts` wrote `position.set(x, 0, z)` — a hard zero, on the reasoning that there was no
+terrain and no suspension — and it runs on every `update`, `reset` and `park`. The runtime
+probed the street and assigned the result at the **bottom** of the frame, so the next frame's
+`car.update` zeroed it again _before_ the seat pose and the camera focus read it back. The car
+mesh was drawn on the road; everything reading its transform that frame got `0`.
+
+So the height now belongs to the vehicle, as a `groundY` property whose setter writes through
+to the transform, and `applyPose` places the car on it instead of on zero. The runtime probes
+and assigns it **before** `car.update`, not after. One owner, one place it can come from, and
+nothing downstream can read a stale zero. The cost is that the height is sampled where the car
+was rather than where it ends up — a third of a metre of lag at 20 m/s, on a placement that is
+already an approximation.
+
+The probe is `drivableHeightAt`: the merged ground bucket only, never a roof, or clipping a
+wall snaps the car up to roof height and draws it through the building on the way. It runs
+outside the mode branch, because a car left at its Mission height while you drive it around
+San Francisco is a car driving through the hills at a constant twelve metres. Stepping out
+lands on `groundHeightAt` beside the car rather than at zero, and the follow camera clamps to
+0.4 m **above its target** rather than 0.4 m above the origin.
 
 ### The cabin is a room
 
@@ -507,36 +1345,83 @@ back.
 detaches the camera is a key someone hits by accident. Typing seven characters is a
 deliberate act, and it costs nothing in a mode you enter once and stay in for an hour.
 
-Entering detaches a fly camera and leaves the character standing where they were; leaving
-puts the camera back and, if the clock was scrubbed, snaps it to San Francisco's real time.
+Entering lifts an **overhead camera** above where the character was standing and leaves the
+body there; leaving puts the camera back on their shoulder. The sky is not part of the mode
+— see _Time of day_.
 
-| Input                | Action in builder mode                                          |
-| -------------------- | --------------------------------------------------------------- |
-| Hold right button    | Look. Releasing gives the cursor back                           |
-| `W A S D`            | Fly. `Space` up, `Shift` down, scroll changes speed             |
-| Click                | Select. `Shift` toggles, `Alt` removes; clicking nothing clears |
-| Drag a handle        | Move, yaw or scale the primary selection                        |
-| `C`                  | Cycle the handles: move → yaw → scale                           |
-| Double-click         | Run the selected object's script, if it has one                 |
-| Hold `G` + drag      | Move on the ground plane                                        |
-| Hold `R` + drag      | Yaw                                                             |
-| `X`                  | Toggle grid snap. Works mid-drag, and on both gizmos            |
-| `Delete`             | Delete the selection                                            |
-| `Ctrl`/`Cmd` + `D`   | Duplicate the selection                                         |
-| `Ctrl`/`Cmd` + `Z`   | Undo. `Shift` to redo                                           |
-| `/save`              | Write this session's edits to `content/deltas/`                 |
-| `/time <hh:mm\|now>` | Scrub the clock. Builder only; reverts on exit                  |
+Builder mode has **one state**. The cursor is on screen for the whole of it, every editor
+gesture is live for the whole of it, and there is no key that switches between two halves of
+the mode. That is the entire input surface:
 
-#### Look is on the right button, and that is not a preference
+| Input             | Action                                                          |
+| ----------------- | --------------------------------------------------------------- |
+| `W A S D`         | Slide the view across the map                                   |
+| Scroll            | Zoom, 6 m to 4 km                                               |
+| Drag right button | Turn and tilt around the point you are looking at               |
+| Click             | Select. `Shift` toggles, `Alt` removes; clicking nothing clears |
+| Drag              | Box select                                                      |
+| Drag a handle     | Move, yaw or scale the primary selection                        |
+| `C`               | Cycle the handles: move → yaw → scale                           |
+| Double-click      | Run the selected object's script, if it has one                 |
+| Hold `G` + drag   | Move on the ground plane                                        |
+| Hold `R` + drag   | Yaw                                                             |
+| `X`               | Toggle grid snap. Works mid-drag, and on both gizmos            |
+| `Delete`          | Delete the selection                                            |
+| `Ctrl`/`Cmd`+`D`  | Duplicate the selection                                         |
+| `Ctrl`/`Cmd`+`Z`  | Undo. `Shift` to redo                                           |
+| `E`               | Open the bag. Suspends the camera until closed                  |
+| `/save`           | Write this session's edits to `content/deltas/`                 |
 
-Every editor gesture in that table is _absolute_: picking casts a ray through the pointer, a
-box select needs two corners, and a handle has to be grabbed where it is drawn. Pointer lock
-hides the cursor and freezes `clientX`/`clientY` at wherever the lock was taken —
-`movementX`/`movementY` keep arriving, which is all a first-person camera needs, but the
-absolute coordinates stop moving. A fly camera that locks on left-click therefore makes
-every one of those gestures read the same stale pixel for as long as you are in builder
-mode. Holding the right button to look is what every editor viewport does, for this reason,
-and it leaves the left button entirely to the tool.
+The camera looks _down at a point on the ground_ and orbits it: `WASD` moves that point,
+zoom is a distance from it, and the two orbit angles are about it. It opens at 70 m and a
+54° tilt, keeping the heading the follow camera had, so entering builder mode reads as
+rising off the character's shoulder rather than cutting to a compass point.
+
+**Pan speed is derived from the zoom distance** — 0.8 × distance per second, floored at
+5 m/s — which is why there is no speed control and no boost key. A 60° lens at distance `d`
+shows about `1.15 × d` of ground, so the view crosses roughly two-thirds of a frame per
+second whether you are nudging a shed at 10 m or crossing the city at 3 km. The fly camera
+needed a scroll-wheel speed notch _and_ a boost key precisely because it did not have this,
+and both were things the player had to discover before the camera was usable at all.
+
+#### Why this is an overhead camera, and why it takes no pointer lock
+
+**This section used to describe a first-person fly camera with two states and `Escape`
+between them.** That design is gone. It was wrong twice, and the second reason is the one
+that broke the game.
+
+The first is that it was the wrong view. Building is an overhead activity — placing things
+on a plan, judging a street's width, lining up a row of facades — and a first-person camera
+puts you _in_ the street at eye height, which is the view you already have on foot. Every
+act of building began with flying up and pitching down to approximate this camera by hand.
+
+The second is pointer lock. Mouse look needs it; every editor gesture is incompatible with
+it. Picking casts a ray through the pointer, a box select needs two corners, and a handle
+has to be grabbed where it is drawn — all absolute. Under a lock the cursor is hidden and
+`clientX`/`clientY` freeze at whatever pixel the lock was taken on; `movementX`/`movementY`
+keep arriving, which is all a first-person camera needs, but the absolute coordinates stop
+moving. So the two had to take turns, and builder mode grew a mode switch with flight keys
+gated on it. Then a browser refused a lock request — which browsers do, freely, when one was
+released moments earlier, and `/build` is typed in chat, which releases one — and the camera
+was left in a state where `WASD` did nothing and nothing on screen said why.
+
+A camera that never asks for the lock cannot have that bug. There is no mode, so there is
+nothing to be in the wrong one of; the editor owns the left button permanently, and the
+right button orbits by reading plain pointer deltas, captured so a drag that wanders off the
+canvas keeps turning. It also settles the key overlap the old design fought: `Space`,
+`Shift` and `C` mean nothing to this camera, so `Shift` is add-to-selection and `C` is the
+gizmo cycle, full stop.
+
+The tilt is clamped to just short of straight down. At exactly 90° the look-at basis is
+degenerate — forward becomes parallel to world up, roll is undefined, and the view snaps
+through a half turn — and every camera in this engine guards that same pole. The focus's
+height follows the terrain under it, damped over 0.18 s, so panning across San Francisco's
+hills neither buries the camera in one nor leaves it hanging over a valley.
+
+**This overturns two written decisions, deliberately.** `ENGINE.md` specifies the editor
+camera as "free-look, WASD + scroll speed, no gravity", and this document previously
+specified the right-button-hold look and then the `Escape` mode. All three described the
+same first-person camera, and it is the camera that was reported broken.
 
 #### Two gizmos, on purpose
 

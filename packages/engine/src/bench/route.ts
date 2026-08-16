@@ -67,9 +67,10 @@ export interface RouteSegment {
   /**
    * Whether the handbrake is held.
    *
-   * `VehicleInput` has no handbrake channel yet, so this is a route-level intent the
-   * harness translates. It lives in the contract now so that adding a handbrake to the
-   * vehicle later does not invalidate every recorded run by forcing a new route.
+   * A route-level intent the harness translates into `VehicleInput.handbrake`. It was
+   * declared here before the vehicle had a handbrake channel at all, precisely so that
+   * adding one later would not invalidate every recorded run by forcing a new route — and
+   * that is exactly how it played out: the channel arrived, the route did not move.
    */
   readonly handbrake: boolean;
   /**

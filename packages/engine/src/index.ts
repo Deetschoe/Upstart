@@ -31,8 +31,10 @@ import { CONTRACT_VERSION } from '@grandfun/shared';
  *
  * ## Not built yet
  *
- * No collision — `Runtime.groundHeightAt` is a height query, not a solver, so you stand on
- * the terrain but walk through walls. No imposters for ring 2, no weather, no multiplayer.
+ * No physics engine. `./world/blockers.js` pushes the car and the character out of building
+ * footprints and `Runtime.groundHeightAt` puts them on the terrain, but there is no solver
+ * behind either — nothing else in the world collides with anything. No imposters for ring 2,
+ * no weather, no multiplayer.
  * The editor is deliberately absent from here: ESLint forbids importing `@grandfun/editor`,
  * and the seams this package offers instead are {@link Runtime.onBuilderChange},
  * {@link Runtime.onFrame}, {@link Runtime.setEditorMaterialStats} and
@@ -184,6 +186,17 @@ export type { ManagedRenderer, RendererOptions, RendererResolution } from './ren
 export { createSky } from './render/sun.js';
 export type { Sky, SkyOptions } from './render/sun.js';
 
+// The drawn sky. `createSky` builds all three itself once it is given a material registry;
+// they are exported for the bench, which measures them one at a time.
+export { sunDirection } from './render/sky-state.js';
+export type { SkyState } from './render/sky-state.js';
+export { createSkyDome } from './render/sky-dome.js';
+export type { SkyDome, SkyDomeOptions } from './render/sky-dome.js';
+export { createCelestial } from './render/celestial.js';
+export type { Celestial, CelestialOptions } from './render/celestial.js';
+export { createClouds } from './render/clouds.js';
+export type { Clouds, CloudsOptions } from './render/clouds.js';
+
 export {
   equationOfTimeMinutes,
   hourAngleRad,
@@ -214,6 +227,7 @@ export type { Landmarks, LandmarksOptions } from './world/landmarks.js';
 export {
   DEFAULT_VEHICLE_TUNING,
   NEUTRAL_INPUT,
+  PARKED_INPUT,
   bodyTilt,
   createVehicleState,
   integrateSpeed,
@@ -329,15 +343,31 @@ export type {
   TileViewpoint,
 } from './stream/tile-loader.js';
 
-export { FLY_INTENT_STILL, createFlyCamera } from './camera/fly-camera.js';
-export type { FlyCamera, FlyCameraOptions, FlyIntent } from './camera/fly-camera.js';
+export { GOD_INTENT_STILL, createGodCamera } from './camera/god-camera.js';
+export type { GodCamera, GodCameraOptions, GodIntent } from './camera/god-camera.js';
+
+export { builderCommand, createBuilderState, parseBuilderToggle } from './gameplay/builder.js';
+export type { BuilderListener, BuilderState } from './gameplay/builder.js';
 
 export {
-  builderCommand,
   clockMinutesToUtcMs,
-  createBuilderState,
-  parseBuilderToggle,
+  createTimeOfDayState,
+  formatClockMinutes,
   parseClockMinutes,
   timeCommand,
-} from './gameplay/builder.js';
-export type { BuilderListener, BuilderState, TimeCommandOptions } from './gameplay/builder.js';
+  utcMsToClockMinutes,
+} from './gameplay/time-of-day.js';
+export type {
+  TimeCommandOptions,
+  TimeOfDayListener,
+  TimeOfDayState,
+} from './gameplay/time-of-day.js';
+
+export { helpCommand } from './gameplay/help.js';
+export type { HelpCommandOptions } from './gameplay/help.js';
+
+export { SUMMON_DISTANCE_M, summonCarCommand, summonSpot } from './gameplay/summon-car.js';
+export type { SummonCarCommandOptions, SummonSpot } from './gameplay/summon-car.js';
+
+export { createSettingsPanel } from './ui/settings.js';
+export type { SettingsPanel, SettingsPanelOptions } from './ui/settings.js';

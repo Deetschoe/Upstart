@@ -167,7 +167,15 @@ export default tseslint.config(
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
-      globals: { process: 'readonly', console: 'readonly', URL: 'readonly' },
+      // `TextDecoder` is here for the same reason as `URL`: it is a Node built-in global,
+      // and the list is the ones this repository's build tooling actually reaches for.
+      // `fit-sf-georef.mjs` reads a GLB's JSON chunk, which arrives as UTF-8 bytes.
+      globals: {
+        process: 'readonly',
+        console: 'readonly',
+        URL: 'readonly',
+        TextDecoder: 'readonly',
+      },
     },
   },
   {

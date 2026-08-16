@@ -21,15 +21,15 @@
     "maxY": 27.841
   },
   "neighborhood": "Mission",
-  "bakeRevision": 1654986153,
-  "bakedAt": "2026-08-16T17:13:46.463Z",
+  "bakeRevision": 107261721,
+  "bakedAt": "2026-08-08T19:07:47.754Z",
   "lods": [
     {
       "ring": 0,
       "geometry": {
         "uri": "tiles/sf_p000_p006/lod0.glb",
         "byteLength": 250996,
-        "sha256": "0fe0ec025ed5de9924befadef92b6e9d5510ac51dc661c1a5f77a27076438542",
+        "sha256": "69f9a53afe5f535ad1f207bdae0bf1d54c450224e12e05e172ffdfcd55aee020",
         "format": "glb",
         "compression": "none",
         "triangleCount": 3797,
@@ -44,7 +44,7 @@
       "geometry": {
         "uri": "tiles/sf_p000_p006/lod1.glb",
         "byteLength": 53332,
-        "sha256": "c4f631bf9ae609cd0a80f6254b668f83a93eb963e76695ba1d5a2dac7e501b56",
+        "sha256": "c5f143a2f009eb914b2181f693ef88be62ec4be843468425bbc07b0c9928fdde",
         "format": "glb",
         "compression": "none",
         "triangleCount": 965,
@@ -91,7 +91,7 @@
     "drawCallEstimate": 2,
     "materialCount": 1,
     "textureByteLength": 0,
-    "totalByteLength": 311060
+    "totalByteLength": 311059
   },
   "dataSources": [
     {
@@ -102,7 +102,7 @@
       "attribution": "City and County of San Francisco (DataSF)",
       "rightsDeclared": true,
       "submittedBy": "grandcity-pipeline",
-      "submittedAt": "2026-08-16T17:13:45.768Z",
+      "submittedAt": "2026-08-08T19:07:45.181Z",
       "optimization": null
     },
     {
@@ -113,7 +113,7 @@
       "attribution": "City and County of San Francisco (DataSF)",
       "rightsDeclared": true,
       "submittedBy": "grandcity-pipeline",
-      "submittedAt": "2026-08-16T17:13:45.421Z",
+      "submittedAt": "2026-08-08T19:07:44.994Z",
       "optimization": null
     },
     {
@@ -124,7 +124,7 @@
       "attribution": "City and County of San Francisco (DataSF)",
       "rightsDeclared": true,
       "submittedBy": "grandcity-pipeline",
-      "submittedAt": "2026-08-16T17:13:46.067Z",
+      "submittedAt": "2026-08-08T19:07:45.439Z",
       "optimization": null
     },
     {
@@ -135,7 +135,7 @@
       "attribution": "© OpenStreetMap contributors",
       "rightsDeclared": true,
       "submittedBy": "grandcity-pipeline",
-      "submittedAt": "2026-08-16T17:13:44.143Z",
+      "submittedAt": "2026-08-08T19:07:43.881Z",
       "optimization": null
     },
     {
@@ -146,7 +146,7 @@
       "attribution": "U.S. Geological Survey, 3D Elevation Program",
       "rightsDeclared": true,
       "submittedBy": "grandcity-pipeline",
-      "submittedAt": "2026-08-16T17:13:46.463Z",
+      "submittedAt": "2026-08-08T19:07:47.754Z",
       "optimization": null
     }
   ]

@@ -48,6 +48,15 @@ export interface Flight {
    * @param mayFly Whether the current game mode permits it. Losing permission lands you.
    */
   step(elapsedS: number, jumpPressed: boolean, mayFly: boolean): FlightStep;
+  /**
+   * Puts the character in the air without a gesture, for a world that is entered mid-flight
+   * — `/sf` drops you 250 m over San Francisco and there is nothing under you to jump off.
+   *
+   * The next `step` reports `entered`, exactly as a double-tap would. Without that latch the
+   * caller has to start the flying clip itself, and the one place it would matter is the one
+   * where it is easy to miss: the character model finishes loading after the command runs.
+   */
+  start(): void;
   /** Forces the character down and forgets any half-finished gesture. */
   cancel(): void;
   readonly flying: boolean;
@@ -63,10 +72,13 @@ export function createFlight(): Flight {
    * very first frame cannot pair with the initial value and take off on its own.
    */
   let lastTapS = Number.NEGATIVE_INFINITY;
+  /** A `start()` whose `entered` has not been reported yet. */
+  let announcing = false;
 
   function stop(): FlightStep {
     const wasFlying = flying;
     flying = false;
+    announcing = false;
     lastTapS = Number.NEGATIVE_INFINITY;
     return wasFlying ? { flying: false, entered: false, exited: true } : LEVEL;
   }
@@ -76,8 +88,19 @@ export function createFlight(): Flight {
       return flying;
     },
 
+    start(): void {
+      // Idempotent: two calls are one flight, and the second must not re-announce an entry
+      // the caller has already started a clip for.
+      if (!flying) {
+        flying = true;
+        announcing = true;
+      }
+      lastTapS = Number.NEGATIVE_INFINITY;
+    },
+
     cancel(): void {
       flying = false;
+      announcing = false;
       lastTapS = Number.NEGATIVE_INFINITY;
     },
 
@@ -86,6 +109,12 @@ export function createFlight(): Flight {
       // left hovering in survival by any route — a command, a respawn, a future mode.
       if (!mayFly) {
         return stop();
+      }
+      if (announcing) {
+        // Reported before the tap is read, so the frame a granted flight begins is the frame
+        // its clip starts — the same contract the double-tap has.
+        announcing = false;
+        return { flying: true, entered: true, exited: false };
       }
       if (!jumpPressed) {
         return flying ? AIRBORNE : LEVEL;

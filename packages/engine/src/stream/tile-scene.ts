@@ -46,6 +46,7 @@ import {
 import type { Object3D } from 'three';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
+import type { Blocker } from '../world/blockers.js';
 import type { TileGeometryPayload } from './tile-decode.js';
 import { readInstancePlacements, relativeToOrigin } from './tile-instances.js';
 import { buildTileMeshes, type TilePropSet } from './tile-mesh.js';
@@ -106,6 +107,8 @@ export interface TileScene {
    * clicking the seventh tree returns the seventh building.
    */
   readonly batched: Object3D | null;
+  /** This tile's building footprints in world metres — see {@link TileMeshes.blockers}. */
+  readonly blockers: readonly Blocker[];
   readonly cost: TileSceneCost;
   /**
    * Instance sets this build of the runtime has no model for.
@@ -232,6 +235,7 @@ export function buildTileScene(options: BuildTileSceneOptions): TileScene {
     objects: meshes.objects,
     features: meshes.features,
     batched: meshes.batched,
+    blockers: meshes.blockers,
     cost: {
       triangles: meshes.triangles,
       drawCalls: meshes.drawCalls,

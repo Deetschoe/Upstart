@@ -164,6 +164,8 @@ export function gameModeCommand(state: GameModeState): ChatCommand {
   return {
     name: 'gamemode',
     usage,
+    summary: 'Switch between survival and creative.',
+    group: 'world',
     run(args: readonly string[]) {
       const [word] = args;
       if (word === undefined) {

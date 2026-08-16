@@ -95,6 +95,15 @@ export interface DebugOverlay {
   update(timestampMs: number): void;
   setVisible(visible: boolean): void;
   toggle(): void;
+  /**
+   * Fires whenever the panel is shown or hidden, however it happened — key, API or both.
+   *
+   * Exists so a control elsewhere (the settings panel) can show the overlay's real state
+   * rather than a copy of it that F3 silently invalidates.
+   *
+   * @returns An unsubscribe function.
+   */
+  onVisibleChange(listener: (visible: boolean) => void): () => void;
   /** Removes the panel and unbinds the key handler. */
   dispose(): void;
 }
@@ -206,9 +215,24 @@ export function createDebugOverlay(options: DebugOverlayOptions): DebugOverlay {
   let shown = initiallyVisible;
   let lastRefreshMs = 0;
 
-  function setVisible(next: boolean): void {
+  // A `Set` rather than an array so an unsubscribe from inside a listener is safe.
+  const visibleListeners = new Set<(visible: boolean) => void>();
+
+  function applyVisible(next: boolean): void {
     shown = next;
     panel.style.display = next ? 'block' : 'none';
+  }
+
+  function setVisible(next: boolean): void {
+    // Silent on a no-op, because subscribers repaint on this: a control that redraws every
+    // time somebody restates the value it already has is a control that fights the cursor.
+    if (next === shown) {
+      return;
+    }
+    applyVisible(next);
+    for (const listener of visibleListeners) {
+      listener(shown);
+    }
   }
 
   function onKeyDown(event: KeyboardEvent): void {
@@ -316,7 +340,9 @@ export function createDebugOverlay(options: DebugOverlayOptions): DebugOverlay {
   }
 
   mount.append(panel);
-  setVisible(initiallyVisible);
+  // `applyVisible`, not `setVisible`: the initial paint has to happen even though `shown`
+  // already holds this value, and nobody can have subscribed yet.
+  applyVisible(initiallyVisible);
   window.addEventListener('keydown', onKeyDown);
   document.addEventListener('visibilitychange', onVisibilityChange);
 
@@ -328,6 +354,12 @@ export function createDebugOverlay(options: DebugOverlayOptions): DebugOverlay {
     setVisible,
     toggle(): void {
       setVisible(!shown);
+    },
+    onVisibleChange(listener: (visible: boolean) => void): () => void {
+      visibleListeners.add(listener);
+      return () => {
+        visibleListeners.delete(listener);
+      };
     },
     dispose(): void {
       window.removeEventListener('keydown', onKeyDown);
