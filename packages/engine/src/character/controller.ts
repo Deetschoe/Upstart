@@ -142,6 +142,12 @@ export interface CharacterController {
   readonly object: Object3D;
   /** Horizontal ground speed, m/s. Drives animation rate. */
   readonly speedMps: number;
+  /**
+   * Vertical velocity, m/s, negative while falling. With {@link speedMps} and
+   * {@link headingRad} this is the controller's whole velocity vector — the honest source
+   * for the network snapshot, with no divide-by-delta hazard a frame difference carries.
+   */
+  readonly verticalMps: number;
   /** Ground-plane heading in radians, matching the mesh's yaw. */
   readonly headingRad: number;
   readonly grounded: boolean;
@@ -286,6 +292,10 @@ export function createCharacterController(object: Object3D): CharacterController
 
     get speedMps(): number {
       return speedMps;
+    },
+
+    get verticalMps(): number {
+      return verticalMps;
     },
 
     get headingRad(): number {

@@ -1,3 +1,4 @@
+import type { LocalPlayerSnapshot } from '@grandfun/net';
 import {
   TILE_SIZE_M,
   tileCoordFromLocal,
@@ -5,6 +6,7 @@ import {
   tileOriginLocal,
   type TileCoord,
 } from '@grandfun/shared';
+import type { PlayerMovementState, VehicleId } from '@grandfun/shared';
 import {
   BatchedMesh,
   Fog,
@@ -192,6 +194,20 @@ export interface Runtime {
    * is fetched for a solo session.
    */
   readonly remotePlayers: RemotePlayers;
+  /**
+   * Where the local player is and what they are doing, in the wire's own shape.
+   *
+   * `null` until the character has loaded — before that there is nothing worth
+   * broadcasting. The returned object is **reused between calls** (this runs every frame
+   * against a ~0 MB/min heap budget): read it or copy it, never retain it.
+   *
+   * Velocity is the controller's real velocity — heading, ground speed and vertical rate —
+   * not a frame difference, so a jump shows its arc on the wire with no divide-by-delta
+   * hazard. While driving it is the car's course and speed, and `state` is `driving`;
+   * `passenger` arrives when shared cars do. `vehicleId` stays `null` until the car is a
+   * shared object with an id that means the same thing in another tab.
+   */
+  localSnapshot(): LocalPlayerSnapshot | null;
   /** 0..100. */
   readonly health: number;
   /** 0..1. Rises with every drink, falls slowly on its own. */
@@ -2500,6 +2516,27 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return null;
   }
 
+  /**
+   * One object for the life of the runtime, rewritten by every {@link Runtime.localSnapshot}
+   * call. The accessor runs every frame on the multiplayer send path, and a fresh snapshot
+   * object sixty times a second is exactly what the ~0 MB/min heap budget exists to catch.
+   * `LocalPlayerSnapshot`'s fields are readonly at the boundary; a mutable object satisfies
+   * it structurally, which is the same trade `cameraPosition` above already makes.
+   */
+  const localSnapshotScratch: {
+    position: { x: number; y: number; z: number };
+    rotation: { x: number; y: number; z: number; w: number };
+    velocity: { x: number; y: number; z: number };
+    state: PlayerMovementState;
+    vehicleId: VehicleId | null;
+  } = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    velocity: { x: 0, y: 0, z: 0 },
+    state: 'walking',
+    vehicleId: null,
+  };
+
   return {
     renderer,
     scene,
@@ -2508,6 +2545,39 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     keyboard,
     ready,
     inventory,
+
+    localSnapshot(): LocalPlayerSnapshot | null {
+      // No character yet means nothing worth broadcasting — and nothing to read a pose from.
+      if (animator === null) {
+        return null;
+      }
+      const out = localSnapshotScratch;
+      out.position.x = player.position.x;
+      out.position.y = player.position.y;
+      out.position.z = player.position.z;
+      out.rotation.x = player.quaternion.x;
+      out.rotation.y = player.quaternion.y;
+      out.rotation.z = player.quaternion.z;
+      out.rotation.w = player.quaternion.w;
+      if (mode === 'driving') {
+        // The car's real velocity: position integrates along `headingRad + slipRad` (see
+        // vehicle-math.ts), so a drift broadcasts the direction the car actually travels,
+        // not the way its nose points.
+        const course = car.state.headingRad + car.state.slipRad;
+        out.velocity.x = Math.sin(course) * car.state.speedMps;
+        out.velocity.y = 0;
+        out.velocity.z = Math.cos(course) * car.state.speedMps;
+        out.state = 'driving';
+      } else {
+        out.velocity.x = Math.sin(controller.headingRad) * controller.speedMps;
+        out.velocity.y = controller.verticalMps;
+        out.velocity.z = Math.cos(controller.headingRad) * controller.speedMps;
+        out.state = 'walking';
+      }
+      // The car is not shared yet, so there is no id that means anything in another tab.
+      out.vehicleId = null;
+      return out;
+    },
 
     damage(amount: number): void {
       applyDamage(amount, true);

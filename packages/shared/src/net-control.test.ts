@@ -5,6 +5,8 @@ import {
   isErrorMessage,
   isJoinMessage,
   isLeaveMessage,
+  isPingMessage,
+  isPongMessage,
   isRosterMessage,
   sanitisePlayerName,
 } from './net-control.js';
@@ -234,5 +236,38 @@ describe('isErrorMessage', () => {
   it('rejects a non-record', () => {
     expect(isErrorMessage(null)).toBe(false);
     expect(isErrorMessage('error')).toBe(false);
+  });
+});
+
+describe('isPingMessage', () => {
+  const ping = { type: 'ping', sentAtMs: 1234.5 };
+
+  it('accepts a ping, including a fractional performance.now() clock', () => {
+    expect(isPingMessage(ping)).toBe(true);
+    expect(isPingMessage({ type: 'ping', sentAtMs: 0 })).toBe(true);
+  });
+
+  it('rejects a wrong-typed or missing field', () => {
+    expect(isPingMessage({ type: 'ping', sentAtMs: 'now' })).toBe(false);
+    expect(isPingMessage({ type: 'ping', sentAtMs: Number.NaN })).toBe(false);
+    expect(isPingMessage({ type: 'pong', sentAtMs: 1 })).toBe(false);
+    expect(isPingMessage({ type: 'ping' })).toBe(false);
+    expect(isPingMessage(null)).toBe(false);
+  });
+});
+
+describe('isPongMessage', () => {
+  const pong = { type: 'pong', sentAtMs: 1234.5, serverTimeMs: 1_700_000_000_000 };
+
+  it('accepts a pong', () => {
+    expect(isPongMessage(pong)).toBe(true);
+  });
+
+  it('rejects a wrong-typed or missing field', () => {
+    expect(isPongMessage({ ...pong, serverTimeMs: -1 })).toBe(false);
+    expect(isPongMessage({ ...pong, serverTimeMs: 1.5 })).toBe(false);
+    expect(isPongMessage({ ...pong, sentAtMs: 'then' })).toBe(false);
+    expect(isPongMessage({ type: 'pong', sentAtMs: 1 })).toBe(false);
+    expect(isPongMessage(null)).toBe(false);
   });
 });

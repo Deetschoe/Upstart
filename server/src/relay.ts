@@ -25,14 +25,24 @@ import { decodeSnapshot, encodeInstanceFrame } from '@grandfun/net';
 import type { PlayerId, PlayerTransformSnapshot } from '@grandfun/shared';
 import {
   DEFAULT_INSTANCE_ID,
+  NET_EVENT_RATE_LIMIT_PER_S,
   NET_INSTANCE_CAP,
   NET_SCHEMA_VERSION,
   NET_SNAPSHOT_BYTE_LENGTH,
   NET_SNAPSHOT_RATE_HZ,
+  isClientEventMessage,
   isJoinMessage,
+  isPingMessage,
   sanitisePlayerName,
 } from '@grandfun/shared';
-import type { AckMessage, ErrorMessage, LeaveMessage, RosterMessage } from '@grandfun/shared';
+import type {
+  AckMessage,
+  ErrorMessage,
+  GameEventEnvelope,
+  LeaveMessage,
+  PongMessage,
+  RosterMessage,
+} from '@grandfun/shared';
 import type { RawData } from 'ws';
 
 import type { Gate } from './gate.js';
@@ -82,12 +92,38 @@ interface Member {
   snapshot: PlayerTransformSnapshot | null;
   tokens: number;
   windowStartedAtMs: number;
+  /** The event sub-limit's bucket — see {@link NET_EVENT_RATE_LIMIT_PER_S}. */
+  eventTokens: number;
+  eventWindowStartedAtMs: number;
 }
 
 export interface Relay {
   /** Live member count, including sockets that have connected but not yet joined. */
   readonly size: () => number;
   readonly close: () => Promise<void>;
+}
+
+export interface RelayOptions {
+  /**
+   * Override for the ws ping cadence. Exists for the heartbeat tests, which cannot spend
+   * 30 real seconds proving a zombie is reaped; production always takes the default.
+   */
+  readonly heartbeatIntervalMs?: number;
+  /**
+   * Override for the per-member event sub-limit. Exists for the ordering test, which
+   * fires 50 events in a burst on purpose; production always takes the default.
+   */
+  readonly eventRateLimitPerS?: number;
+}
+
+/** Routes a parsed control message by its `type` tag; the real guard runs in the handler. */
+function isRecordWithType(value: unknown, type: string): value is Record<string, unknown> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    (value as Record<string, unknown>)['type'] === type
+  );
 }
 
 function asBytes(data: RawData): Buffer {
@@ -102,9 +138,21 @@ function asBytes(data: RawData): Buffer {
  * One process serves the client, the bake and the socket from one origin, which is what makes
  * TLS and CORS someone else's problem entirely.
  */
-export function createRelay(server: Server, gate: Gate | null = null): Relay {
+export function createRelay(
+  server: Server,
+  gate: Gate | null = null,
+  options: RelayOptions = {},
+): Relay {
+  const heartbeatIntervalMs = options.heartbeatIntervalMs ?? HEARTBEAT_INTERVAL_MS;
+  const eventRateLimitPerS = options.eventRateLimitPerS ?? NET_EVENT_RATE_LIMIT_PER_S;
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_PAYLOAD_BYTES });
   const members = new Map<PlayerId, Member>();
+  /**
+   * The event channel's order, owned here and nowhere else. Instance-wide and strictly
+   * increasing in arrival order, so every client sees every event in the same sequence —
+   * and a late joiner can cheaply tell how stale its knowledge is.
+   */
+  let nextEventSeq = 1;
 
   const send = (member: Member, message: object): void => {
     if (member.socket.readyState === WebSocket.OPEN) member.socket.send(JSON.stringify(message));
@@ -182,6 +230,41 @@ export function createRelay(server: Server, gate: Gate | null = null): Relay {
     return member.tokens >= 0;
   };
 
+  /**
+   * The event sub-limit, so a chatty client cannot starve its own snapshots. Unlike the
+   * message limit above this never closes: exceeding it drops the event, because events
+   * are gameplay and a close over an enthusiastic brawl is worse than a lost punch.
+   */
+  const withinEventRateLimit = (member: Member): boolean => {
+    const now = Date.now();
+    if (now - member.eventWindowStartedAtMs >= RATE_WINDOW_MS) {
+      member.eventTokens = eventRateLimitPerS;
+      member.eventWindowStartedAtMs = now;
+    }
+    member.eventTokens -= 1;
+    return member.eventTokens >= 0;
+  };
+
+  const handleEvent = (member: Member, value: unknown): void => {
+    // Only joined members may speak on the event channel — an anonymous socket has no
+    // identity to stamp — and a malformed event is dropped, never a reason for a close.
+    if (member.name === null || !isClientEventMessage(value)) return;
+    if (!withinEventRateLimit(member)) return;
+    const envelope: GameEventEnvelope = {
+      type: 'event',
+      seq: nextEventSeq,
+      // The identity rule, again: stamped from the socket, never trusted from the payload.
+      // A client that smuggles a `senderId` into its message finds it ignored, because
+      // this envelope is built field by field rather than spread from the input.
+      senderId: member.playerId,
+      event: value.event,
+    };
+    nextEventSeq += 1;
+    // Broadcast in arrival order, sender included: applying your own event on the echo is
+    // the default consistency model, stated in `net-events.ts`.
+    broadcast(envelope);
+  };
+
   sockets.on('connection', (socket: WebSocket) => {
     if (members.size >= NET_INSTANCE_CAP) {
       const error: ErrorMessage = {
@@ -205,8 +288,11 @@ export function createRelay(server: Server, gate: Gate | null = null): Relay {
       snapshot: null,
       tokens: MAX_MESSAGES_PER_SECOND,
       windowStartedAtMs: Date.now(),
+      eventTokens: eventRateLimitPerS,
+      eventWindowStartedAtMs: Date.now(),
     };
     members.set(playerId, member);
+    const connectedAtMs = Date.now();
 
     // Liveness. A tab that vanishes without a close frame — sleep, a dropped network, a
     // killed proxy hop — otherwise stays in the roster forever as a frozen ghost, because
@@ -225,7 +311,7 @@ export function createRelay(server: Server, gate: Gate | null = null): Relay {
       }
       alive = false;
       socket.ping();
-    }, HEARTBEAT_INTERVAL_MS);
+    }, heartbeatIntervalMs);
 
     socket.on('message', (data: RawData, isBinary: boolean) => {
       if (!withinRateLimit(member)) {
@@ -243,12 +329,32 @@ export function createRelay(server: Server, gate: Gate | null = null): Relay {
         // Malformed JSON from an anonymous socket is not worth a close, let alone a log line.
         return;
       }
+      if (isPingMessage(parsed)) {
+        // The clock-sync echo: the client's own timestamp back verbatim, plus this clock.
+        // Distinct from the protocol-level heartbeat above — one keeps proxies and peers
+        // honest, the other measures time.
+        const pong: PongMessage = {
+          type: 'pong',
+          sentAtMs: parsed.sentAtMs,
+          serverTimeMs: Date.now(),
+        };
+        send(member, pong);
+        return;
+      }
+      if (isRecordWithType(parsed, 'event')) {
+        handleEvent(member, parsed);
+        return;
+      }
       handleJoin(member, parsed);
     });
 
-    socket.on('close', () => {
+    socket.on('close', (code: number) => {
       clearInterval(heartbeat);
       members.delete(playerId);
+      // The Step-5 diagnostic for the live disconnect reports: code and connection age per
+      // socket, so a proxy idle timeout shows up as 1006 at a suspiciously round age.
+      const ageS = ((Date.now() - connectedAtMs) / 1000).toFixed(1);
+      console.warn(`[relay] player ${String(playerId)} closed: code=${String(code)} ageS=${ageS}`);
       if (member.name === null) return;
       const leave: LeaveMessage = { type: 'leave', playerId };
       broadcast(leave);

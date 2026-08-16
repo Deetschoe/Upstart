@@ -22,7 +22,13 @@
  * integer: a stale tab after a deploy must get past the guard in order to be told it is stale.
  */
 
-import { isArrayOf, isNonEmptyString, isNonNegativeInteger, isRecord } from './internal/guards.js';
+import {
+  isArrayOf,
+  isFiniteNumber,
+  isNonEmptyString,
+  isNonNegativeInteger,
+  isRecord,
+} from './internal/guards.js';
 import type { InstanceId, PlayerId } from './net.js';
 
 // ---------------------------------------------------------------------------
@@ -145,6 +151,41 @@ export function isLeaveMessage(value: unknown): value is LeaveMessage {
   if (!isRecord(value)) return false;
   const playerId = value['playerId'];
   return value['type'] === 'leave' && isNonNegativeInteger(playerId) && playerId <= 0xffff;
+}
+
+/**
+ * C → S, every few seconds, to measure the client/relay clock offset from round trips.
+ *
+ * Distinct from the WebSocket protocol-level ping the relay sends for liveness: that one
+ * keeps proxies and peers honest, this one measures time. Conflating them would couple
+ * liveness policy to sampling rate. `sentAtMs` is the client's own clock and is only ever
+ * echoed back — the relay never interprets it, so it may be a `performance.now()` float.
+ */
+export interface PingMessage {
+  readonly type: 'ping';
+  readonly sentAtMs: number;
+}
+
+export function isPingMessage(value: unknown): value is PingMessage {
+  if (!isRecord(value)) return false;
+  return value['type'] === 'ping' && isFiniteNumber(value['sentAtMs']);
+}
+
+/** S → C, answering a `ping`. `sentAtMs` is echoed verbatim so the client can match pairs. */
+export interface PongMessage {
+  readonly type: 'pong';
+  readonly sentAtMs: number;
+  /** Relay clock at the moment of the echo, epoch milliseconds. */
+  readonly serverTimeMs: number;
+}
+
+export function isPongMessage(value: unknown): value is PongMessage {
+  if (!isRecord(value)) return false;
+  return (
+    value['type'] === 'pong' &&
+    isFiniteNumber(value['sentAtMs']) &&
+    isNonNegativeInteger(value['serverTimeMs'])
+  );
 }
 
 /** S → C, immediately before a close. `reason` is shown to the player, so it is prose, not a code. */

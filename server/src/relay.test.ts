@@ -285,6 +285,21 @@ it('rejects a name that is empty once the invisible characters are stripped', as
   expect(code).toBe(RELAY_CLOSE_BAD_NAME);
 });
 
+it('answers a clock ping with a pong carrying the same sentAtMs', async () => {
+  const instance = await start();
+  const { client } = await joinRelay(instance, 'Ada');
+
+  const sentAtMs = 12345.678;
+  const pong = nextControl(client, 'pong');
+  client.socket.send(JSON.stringify({ type: 'ping', sentAtMs }));
+
+  const answer = await pong;
+  // Echoed verbatim — the client matches pairs by it — plus the relay's own clock.
+  expect(answer['sentAtMs']).toBe(sentAtMs);
+  expect(typeof answer['serverTimeMs']).toBe('number');
+  expect(Math.abs(Number(answer['serverTimeMs']) - Date.now())).toBeLessThan(TIMEOUT_MS);
+});
+
 it('answers /healthz and serves the bake, and never serves a file outside it', async () => {
   const bakeDir = await mkdtemp(join(tmpdir(), 'grandfun-bake-'));
   tempDirs.push(bakeDir);

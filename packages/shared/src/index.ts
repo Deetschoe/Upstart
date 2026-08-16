@@ -174,6 +174,8 @@ export type {
   ErrorMessage,
   JoinMessage,
   LeaveMessage,
+  PingMessage,
+  PongMessage,
   RosterEntry,
   RosterMessage,
 } from './net-control.js';
@@ -183,10 +185,20 @@ export {
   isErrorMessage,
   isJoinMessage,
   isLeaveMessage,
+  isPingMessage,
+  isPongMessage,
   isRosterEntry,
   isRosterMessage,
   sanitisePlayerName,
 } from './net-control.js';
+
+export type { ClientEventMessage, GameEvent, GameEventEnvelope } from './net-events.js';
+export {
+  NET_EVENT_RATE_LIMIT_PER_S,
+  isClientEventMessage,
+  isGameEvent,
+  isGameEventEnvelope,
+} from './net-events.js';
 
 export type { AssetLicence, AssetOptimizationRecord, AssetProvenance } from './provenance.js';
 export {
