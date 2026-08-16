@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "GrandFun",
+  "version": "../package.json",
+  "identifier": "fun.grandfun.desktop",
+  "build": {
+    "frontendDist": "http://paqbwmgjb3mdqa4cvj6wj1w8.5.78.111.174.sslip.io"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "GrandFun",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 960,
+        "minHeight": 600,
+        "maximized": true,
+        "fullscreen": false,
+        "resizable": true,
+        "decorations": true,
+        "center": true,
+        "focus": true,
+        "dragDropEnabled": false,
+        "zoomHotkeysEnabled": false,
+        "backgroundColor": "#0f1420"
+      }
+    ],
+    "security": {
+      "csp": null,
+      "capabilities": []
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg"],
+    "category": "Game",
+    "shortDescription": "GrandFun",
+    "longDescription": "A native window onto the live GrandFun deployment.",
+    "icon": ["icons/icon.icns"]
+  }
+}

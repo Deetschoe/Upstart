@@ -15,17 +15,18 @@ that repository is code.
 
 ## 1. Packages and ownership
 
-| Package               | Owner          | Owns                                                                                           |
-| --------------------- | -------------- | ---------------------------------------------------------------------------------------------- |
-| `packages/shared`     | **Shared**     | Cross-package contracts: coordinates, IDs, tile manifest, deltas, net snapshot, provenance     |
-| `packages/engine`     | Claude Code    | GrandEngine: the Three.js-based runtime — scene graph, streaming, camera, input, debug overlay |
-| `packages/game`       | **Unassigned** | Game systems: player state, driving, activities, progression, NPC behaviour                    |
-| `packages/net`        | Codex #2       | Wire encoding/decoding, client transport, interpolation                                        |
-| `packages/editor`     | Claude Code    | In-browser city editor; produces edit deltas                                                   |
-| `packages/rules`      | Codex #1       | Deterministic rule layer applied on top of generated geometry                                  |
-| `pipeline/`           | Codex #1       | Offline OSM/DataSF → tile baking                                                               |
-| `server/`             | Codex #2       | Economy API, position relay, weather poll, geocoding                                           |
-| `src/` + `index.html` | Shared         | The client shell — the single Vite entry point that CI builds and measures                     |
+| Package               | Owner          | Owns                                                                                                                                                |
+| --------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/shared`     | **Shared**     | Cross-package contracts: coordinates, IDs, tile manifest, deltas, net snapshot, provenance                                                          |
+| `packages/engine`     | Claude Code    | GrandEngine: the Three.js-based runtime — scene graph, streaming, camera, input, debug overlay                                                      |
+| `packages/game`       | **Unassigned** | Game systems: player state, driving, activities, progression, NPC behaviour                                                                         |
+| `packages/net`        | Codex #2       | Wire encoding/decoding, client transport, interpolation                                                                                             |
+| `packages/editor`     | Claude Code    | In-browser city editor; produces edit deltas                                                                                                        |
+| `packages/rules`      | Codex #1       | Deterministic rule layer applied on top of generated geometry                                                                                       |
+| `pipeline/`           | Codex #1       | Offline OSM/DataSF → tile baking                                                                                                                    |
+| `server/`             | Codex #2       | Economy API, position relay, weather poll, geocoding                                                                                                |
+| `src/` + `index.html` | Shared         | The client shell — the single Vite entry point that CI builds and measures                                                                          |
+| `desktop/`            | Claude Code    | Tauri wrapper: a native window onto the deployed site. Rust and config only — no TypeScript, no `@grandfun/*` import, nothing in the browser bundle |
 
 `packages/shared` is owned by nobody and changed by everybody, which is exactly why it is
 the one package with a version number, a full test suite, and a review requirement.

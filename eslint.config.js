@@ -64,6 +64,10 @@ export default tseslint.config(
       'node_modules/**',
       'coverage/**',
       'packages/*/dist/**',
+      // The Tauri desktop wrapper is Rust, TOML and JSON. It contains no TypeScript by design;
+      // this ignore is insurance against a stray `.js` appearing there and being linted with
+      // the browser architecture rules, which do not apply to a native shell.
+      'desktop/**',
       // Third-party source assets and generated pipeline output are not source we own.
       'assets/**',
       'pipeline/out/**',
