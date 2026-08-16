@@ -1,0 +1,27 @@
+# The build context is copied into the daemon before anything runs, so everything listed
+# here is bytes not sent. The bake is deliberately NOT excluded — it is the city, it is only
+# 3.9 MB, and the image has no other way to obtain one.
+
+node_modules
+**/node_modules
+dist
+dist-server
+.git
+.github
+
+# Regenerable, and enormous compared to everything else in the repo.
+pipeline/.cache
+
+# Raw source art. `Animations/` is the FBX input to the character converter and `assets/`
+# is the unprocessed pack; the runtime reads neither. public/models/*.glb is the output and
+# IS needed, so it is not excluded.
+Animations
+assets
+
+# Scratch space, notes and planning. None of it runs.
+Thomas
+goals
+docs
+coverage
+*.tsbuildinfo
+.DS_Store

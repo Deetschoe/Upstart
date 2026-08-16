@@ -19,7 +19,9 @@
     "check:budget": "node scripts/check-bundle-budget.mjs",
     "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm check:budget",
     "dev": "vite",
-    "clean": "rm -rf dist node_modules/.vite packages/*/dist"
+    "clean": "rm -rf dist node_modules/.vite packages/*/dist",
+    "build:server": "vite build --ssr server/src/main.ts --outDir dist-server",
+    "dev:relay": "CLIENT_DIR=dist BAKE_DIR=pipeline/out/mission16th/bake PORT=3001 node dist-server/main.js"
   },
   "dependencies": {
     "@grandfun/editor": "workspace:*",

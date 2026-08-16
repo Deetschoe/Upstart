@@ -1,0 +1,73 @@
+# GrandFun — one image: the built client, the baked city, and the presence relay.
+#
+# One service rather than two, because the client and the relay must share an origin. A
+# second host would mean CORS on every tile fetch and an explicit ws:// URL that has to be
+# configured per deployment; sharing an origin means `DEFAULT_CITY_BASE_URI` ('/bake/') and a
+# same-host `/ws` both keep working with no configuration at all.
+
+# ---------------------------------------------------------------------------
+# Stage 1 — build
+# ---------------------------------------------------------------------------
+FROM node:24-slim AS build
+WORKDIR /app
+
+RUN corepack enable
+
+# Manifests first so the install layer caches against dependency changes rather than source
+# changes. Every workspace package.json is needed or pnpm cannot resolve the workspace graph.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/shared/package.json ./packages/shared/
+COPY packages/engine/package.json ./packages/engine/
+COPY packages/editor/package.json ./packages/editor/
+COPY packages/game/package.json ./packages/game/
+COPY packages/net/package.json ./packages/net/
+COPY packages/rules/package.json ./packages/rules/
+COPY pipeline/package.json ./pipeline/
+COPY server/package.json ./server/
+
+RUN pnpm install --frozen-lockfile
+
+COPY . .
+
+# The browser bundle CI measures against the 8 MB budget.
+RUN pnpm build
+
+# The relay, bundled rather than run from source. `node --experimental-strip-types` cannot
+# load this repo: house style puts a `.js` extension on every relative import and Node never
+# rewrites those to `.ts`, so it resolves `./http.js` and finds nothing. Vite is already in
+# the toolchain, so bundling costs no new dependency.
+RUN pnpm exec vite build --ssr server/src/main.ts --outDir dist-server
+
+# ---------------------------------------------------------------------------
+# Stage 2 — runtime
+# ---------------------------------------------------------------------------
+FROM node:24-slim AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+
+# `ws` is the only runtime dependency; Vite externalises it from the SSR bundle. Installed
+# directly rather than via pnpm so no lockfile, workspace graph or store reaches this layer.
+RUN npm install --omit=dev --no-package-lock ws@8
+
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/dist-server ./dist-server
+
+# The city ships inside the image. It is 3.9 MB and it is why `pipeline/out/mission16th/bake`
+# is the one exception to the pipeline/out gitignore: a build that re-bakes depends on the
+# Overpass API and a USGS endpoint that both fail often enough to break deploys. Mount a
+# volume over /app/bake and set BAKE_DIR to it when the city outgrows this.
+COPY --from=build /app/pipeline/out/mission16th/bake ./bake
+
+ENV PORT=3000
+ENV CLIENT_DIR=/app/dist
+ENV BAKE_DIR=/app/bake
+
+EXPOSE 3000
+
+# Coolify health-checks this over HTTP; the relay answers it from the same http.Server that
+# serves the client, so a healthy check means the whole process is up, not just a sidecar.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+USER node
+CMD ["node", "dist-server/main.js"]
