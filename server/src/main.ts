@@ -9,6 +9,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { createGate } from './gate.js';
 import { createHttpServer } from './http.js';
 import { RELAY_PATH, createRelay } from './relay.js';
 
@@ -34,8 +35,13 @@ const port = Number(process.env['PORT'] ?? DEFAULT_PORT);
 const clientDir = directoryFromEnv('CLIENT_DIR');
 const bakeDir = directoryFromEnv('BAKE_DIR');
 
-const server = createHttpServer({ clientDir, bakeDir });
-createRelay(server);
+// Unset means an open site. Failing closed here would mean one forgotten variable silently
+// locks everyone out of a build that was meant to be public.
+const gate = createGate(process.env['SITE_PASSWORD']);
+if (gate !== null) console.warn('SITE_PASSWORD is set. The site and the relay are gated.');
+
+const server = createHttpServer({ clientDir, bakeDir, gate });
+createRelay(server, gate);
 
 server.listen(port, () => {
   process.stdout.write(`GrandFun relay listening on http://localhost:${port} (ws ${RELAY_PATH})\n`);

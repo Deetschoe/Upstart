@@ -34,6 +34,8 @@ import {
 } from '@grandfun/shared';
 import type { AckMessage, ErrorMessage, LeaveMessage, RosterMessage } from '@grandfun/shared';
 import type { RawData } from 'ws';
+
+import type { Gate } from './gate.js';
 import { WebSocket, WebSocketServer } from 'ws';
 
 /** The only path this relay answers. Everything else on the port is HTTP. */
@@ -93,7 +95,7 @@ function asBytes(data: RawData): Buffer {
  * One process serves the client, the bake and the socket from one origin, which is what makes
  * TLS and CORS someone else's problem entirely.
  */
-export function createRelay(server: Server): Relay {
+export function createRelay(server: Server, gate: Gate | null = null): Relay {
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_PAYLOAD_BYTES });
   const members = new Map<PlayerId, Member>();
 
@@ -233,6 +235,14 @@ export function createRelay(server: Server): Relay {
   server.on('upgrade', (request, socket, head) => {
     const pathname = new URL(request.url ?? '/', 'http://relay.invalid').pathname;
     if (pathname !== RELAY_PATH) {
+      socket.destroy();
+      return;
+    }
+    // The gate has to cover the socket or it is decorative: a password that only guards the
+    // page still leaves the relay joinable by anyone who knows the path. Answered by hand
+    // rather than through the HTTP handler, because an upgrade is not a request/response.
+    if (gate !== null && !gate.allows(request)) {
+      socket.write('HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm="GrandFun"\r\n\r\n');
       socket.destroy();
       return;
     }

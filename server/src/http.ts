@@ -16,6 +16,8 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { createServer } from 'node:http';
+
+import type { Gate } from './gate.js';
 import { join, normalize, resolve, sep } from 'node:path';
 
 const HEALTH_PATH = '/healthz';
@@ -56,6 +58,11 @@ export interface HttpServerOptions {
   readonly clientDir: string | null;
   /** The baked city, or null when no volume is mounted. */
   readonly bakeDir: string | null;
+  /**
+   * Shared-password gate. Omitted or null means an open site, which is the correct default:
+   * a game meant to be public must not be locked out by a variable nobody set.
+   */
+  readonly gate?: Gate | null;
 }
 
 function extensionOf(path: string): string {
@@ -130,6 +137,15 @@ async function handle(
   res: ServerResponse,
   options: HttpServerOptions,
 ): Promise<void> {
+  // Before anything else, including the method check: an unauthenticated caller learns
+  // nothing about what this server does, not even which verbs it accepts.
+  const gate = options.gate ?? null;
+  if (gate !== null && !gate.allows(req)) {
+    gate.challenge(req, res);
+    return;
+  }
+  gate?.issue(req, res);
+
   const method = req.method ?? 'GET';
   if (method !== 'GET' && method !== 'HEAD') {
     sendText(res, 405, 'Method not allowed.');
