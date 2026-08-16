@@ -57,6 +57,10 @@ export default tseslint.config(
   {
     ignores: [
       'dist/**',
+      // `pnpm build:server` output. Same reason as `dist/`: bundled, generated, and not
+      // source we own — without this, running the documented build before `pnpm verify`
+      // fails lint on Vite's own SSR preamble.
+      'dist-server/**',
       'node_modules/**',
       'coverage/**',
       'packages/*/dist/**',

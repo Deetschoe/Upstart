@@ -18,3 +18,6 @@ pipeline/.cache/
 # files red with "the cached file is truncated or stale", which is the check working — but
 # the tool should not be creating the condition in the first place.
 pipeline/fixtures/
+
+# `pnpm build:server` output — bundled, generated, not source we own. Same as dist/.
+dist-server/

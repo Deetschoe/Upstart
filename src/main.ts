@@ -1,6 +1,8 @@
 import { createPhase0Runtime, createRuntime, type ChatReply } from '@grandfun/engine';
 import type { BuilderOverlay } from '@grandfun/editor';
 
+import { askPlayerName, startMultiplayer } from './multiplayer.js';
+
 /**
  * The GrandFun client shell.
  *
@@ -37,6 +39,15 @@ import type { BuilderOverlay } from '@grandfun/editor';
  * The one non-obvious consequence: `/save` has to be handed *down* into the runtime as a
  * chat command, because the chat line belongs to the engine and its body belongs to the
  * editor.
+ *
+ * ## And why the relay is wired up here too
+ *
+ * The same rule, one boundary over. `packages/engine` may not open a socket and
+ * `packages/net` may not know what an avatar is, so the shell owns the join: it asks for a
+ * name, connects, and feeds `runtime.remotePlayers` from `RelayClient`. `./multiplayer.js`
+ * holds the body of that, and the game starts whether or not the socket ever opens — a
+ * relay that is down is a single-player session with a line of text in the corner, never a
+ * black screen.
  */
 
 const mount = document.querySelector<HTMLElement>('#app');
@@ -62,7 +73,8 @@ const AUTHOR = 'deetschoe';
 
 // `container` is taken as a parameter rather than closed over: narrowing a
 // module-scope `const` to non-null does not survive into a function body.
-function boot(container: HTMLElement): Disposable {
+// `playerName` is null for the scenes that have no business joining an instance.
+function boot(container: HTMLElement, playerName: string | null): Disposable {
   if (params.get('scene') === 'phase0') {
     return createPhase0Runtime({
       container,
@@ -147,11 +159,16 @@ function boot(container: HTMLElement): Disposable {
       });
   });
 
+  // Started after the runtime exists and before the first frame: the socket needs somewhere
+  // to put the avatars, and the world must not wait on the socket to draw.
+  const multiplayer = playerName === null ? null : startMultiplayer(runtime, playerName);
+
   return {
     start(): void {
       runtime.start();
     },
     dispose(): void {
+      multiplayer?.dispose();
       detachFrame?.();
       overlay?.dispose();
       runtime.dispose();
@@ -159,7 +176,11 @@ function boot(container: HTMLElement): Disposable {
   };
 }
 
-const runtime = boot(mount);
+// Top-level await, because the name is answered by a human and the world is built with it.
+// Phase 0 is a measurement rig — it has no player to name and no instance to join.
+const playerName = params.get('scene') === 'phase0' ? null : await askPlayerName();
+
+const runtime = boot(mount, playerName);
 runtime.start();
 
 // Vite replaces the module on edit; without this the old render loop keeps running and
