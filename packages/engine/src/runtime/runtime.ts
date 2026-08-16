@@ -419,7 +419,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     cityBaseUri === null
       ? null
       : createTileLoader({
-          source: createHttpTileSource({ baseUri: cityBaseUri }),
+          // Resolved against the page, because `createHttpTileSource` documents `baseUri`
+          // as the one absolute URI in the system and enforces it. The default is written
+          // as the path `/bake/` so that it reads as a route rather than a host, and a
+          // path is exactly what `new URL(x, base)` will not accept as a base.
+          source: createHttpTileSource({ baseUri: new URL(cityBaseUri, location.href).href }),
           budget: sceneBudget,
           materials,
           // A tile that will not load is a hole in the city, not a reason to stop the game,
