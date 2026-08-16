@@ -169,6 +169,25 @@ export {
   isPlayerTransformSnapshot,
 } from './net.js';
 
+export type {
+  AckMessage,
+  ErrorMessage,
+  JoinMessage,
+  LeaveMessage,
+  RosterEntry,
+  RosterMessage,
+} from './net-control.js';
+export {
+  NET_MAX_NAME_LENGTH,
+  isAckMessage,
+  isErrorMessage,
+  isJoinMessage,
+  isLeaveMessage,
+  isRosterEntry,
+  isRosterMessage,
+  sanitisePlayerName,
+} from './net-control.js';
+
 export type { AssetLicence, AssetOptimizationRecord, AssetProvenance } from './provenance.js';
 export {
   ASSET_LICENCES,
