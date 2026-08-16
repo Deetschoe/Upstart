@@ -52,3 +52,6 @@ content/models/*
 
 # Thomas scratch space -- never committed.
 Thomas/
+
+# Bundled relay, built by `pnpm build:server` for the container image.
+dist-server/
