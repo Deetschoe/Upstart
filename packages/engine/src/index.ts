@@ -53,7 +53,7 @@ export type { Budget } from './debug/budgets.js';
 
 export { FrameTimer } from './debug/frame-timer.js';
 
-export { createDebugOverlay } from './debug/overlay.js';
+export { PING_AMBER_MS, PING_RED_MS, createDebugOverlay, formatPing } from './debug/overlay.js';
 export type { DebugOverlay, DebugOverlayOptions, SceneDebugStats } from './debug/overlay.js';
 
 export { createRuntime } from './runtime/runtime.js';
@@ -89,8 +89,16 @@ export type {
   VehicleSeats,
 } from './net/remote-vehicles.js';
 
-export { createChat, parseChatLine, runChatLine } from './ui/chat.js';
-export type { Chat, ChatCommand, ChatEntry, ChatOptions, ChatReply, ChatTone } from './ui/chat.js';
+export { createChat, dispatchChatLine, parseChatLine, runChatLine } from './ui/chat.js';
+export type {
+  Chat,
+  ChatCommand,
+  ChatEntry,
+  ChatOptions,
+  ChatReply,
+  ChatTone,
+  SayHandler,
+} from './ui/chat.js';
 
 export {
   CREATIVE_SPEED_SCALE,

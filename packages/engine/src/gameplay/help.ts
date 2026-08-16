@@ -62,11 +62,12 @@ const DEFAULT_GROUP: ChatCommandGroup = 'chat';
  * What the chat line is, for a player who has just found out it exists.
  *
  * Three sentences, and each one is a thing that is not guessable: that plain text is speech
- * rather than an error, that `/` is what makes a line a command, and that `//` is the escape
- * for saying something that starts with a slash. None of it is on screen anywhere else.
+ * heard by everyone in the instance (since Part 06 of the multiplayer-gameplay goal), that
+ * `/` is what makes a line a command, and that `//` is the escape for saying something that
+ * starts with a slash. None of it is on screen anywhere else.
  */
 const PREAMBLE = [
-  'Chat — type a message, Enter says it, Escape closes.',
+  'Chat — type a message, Enter says it to everyone here, Escape closes.',
   'A line starting with / is a command. Use // to say something that starts with a slash.',
 ].join('\n');
 

@@ -41,13 +41,17 @@ import type { RelayClient } from '@grandfun/net';
 import {
   PVP_MAX_HP,
   SELF_DAMAGE_MAX_HP,
+  isChatEvent,
+  isChatRefusedEvent,
   isDamageEvent,
   isDeathEvent,
   isHitRefusedEvent,
   isRespawnEvent,
   isSwingEvent,
+  spawnPointFor,
 } from '@grandfun/shared';
 import type {
+  ChatEvent,
   GameModeEvent,
   GameModeEventMode,
   HitEvent,
@@ -210,6 +214,13 @@ export interface Multiplayer {
 /** How the notice line is meant to read: a quiet status, or a problem being handled. */
 type NoticeTone = 'info' | 'error';
 
+/** One clickable affordance on the notice line — "Try now" on the full-instance
+ * countdown, "Rejoin" (a reload) on the AFK close. */
+interface NoticeAction {
+  readonly label: string;
+  readonly run: () => void;
+}
+
 /** One name tag: the positioned root, the name line, and the health bar under it. */
 interface RemoteTag {
   readonly root: HTMLDivElement;
@@ -222,7 +233,7 @@ interface RemoteTag {
  * the relay is not there. */
 function createNetUi(runtime: Runtime): {
   setRoster(players: readonly RosterEntry[], self: PlayerId): void;
-  notice(text: string, tone?: NoticeTone): void;
+  notice(text: string, tone?: NoticeTone, action?: NoticeAction): void;
   updateTags(): void;
   /** A damage or death fact: the server's number, and this player just saw combat. */
   combatHealth(playerId: PlayerId, hp: number): void;
@@ -357,16 +368,41 @@ function createNetUi(runtime: Runtime): {
       }
     },
 
-    notice(text: string, tone: NoticeTone = 'info'): void {
+    notice(text: string, tone: NoticeTone = 'info', action?: NoticeAction): void {
       // Empty clears it: reconnecting successfully must take the warning down, not leave a
       // stale "disconnected" over a working session. The error tone is visually distinct
       // from the quiet "Playing solo" case — a disconnect is a problem being handled, and
-      // it should not read like a shrug.
-      noticeLine.textContent = text;
+      // it should not read like a shrug. The text is a text node, never markup: the relay's
+      // error prose is trusted, but the rule is the rule.
+      noticeLine.replaceChildren();
       noticeLine.style.display = text === '' ? 'none' : 'block';
       noticeLine.style.opacity = tone === 'error' ? '1' : '0.7';
       noticeLine.style.background =
         tone === 'error' ? 'rgba(122,32,32,0.75)' : 'rgba(15,20,32,0.55)';
+      if (text === '') return;
+      noticeLine.append(document.createTextNode(text));
+      if (action !== undefined) {
+        // `pointer-events:auto` re-enables the click the overlay root turned off for
+        // everything else; the rest of the UI stays click-through.
+        const button = element(
+          'button',
+          [
+            'margin-left:8px',
+            'padding:2px 8px',
+            'border:1px solid rgba(232,237,247,0.4)',
+            'border-radius:4px',
+            'background:rgba(232,237,247,0.12)',
+            'color:inherit',
+            'font:inherit',
+            'cursor:pointer',
+            'pointer-events:auto',
+          ].join(';'),
+        );
+        button.type = 'button';
+        button.textContent = action.label;
+        button.addEventListener('click', action.run);
+        noticeLine.append(button);
+      }
     },
 
     updateTags(): void {
@@ -461,6 +497,15 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
   let detachSwing: (() => void) | null = null;
   let detachHit: (() => void) | null = null;
   let detachSelfDamage: (() => void) | null = null;
+  /** The live client, for the F3 ping row. `null` reads as `—`. */
+  let activeClient: RelayClient | null = null;
+  runtime.setPingSource(() => activeClient?.rttMs ?? null);
+  /**
+   * Whether the character has been moved to its spawn-ring slot. Once, on the session's
+   * first successful join: a reconnect mid-game must never yank the player back to
+   * spawn, and offline players stay at the default spawn, unchanged.
+   */
+  let spawnSpread = false;
 
   const sendLocal = (connected: RelayClient, nowMs: number): void => {
     // The engine answers "where is the player and what are they doing" through one
@@ -478,14 +523,62 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
     onClient(connected: RelayClient): void {
       ui.notice('');
       ui.setRoster(connected.roster, connected.playerId);
+      activeClient = connected;
       // Trash bags, drops and pickups become shared facts the moment the socket is up —
       // and so do cars: seats arbitrated by the relay, transforms by their drivers.
       wireWorldSync(runtime, connected);
       wireVehicleSync(runtime, connected);
 
+      // Spawn spreading: the ack delivered our playerId, so the shared ring slot is now
+      // known — the same `spawnPointFor` the server's respawns use, so client and server
+      // agree with zero wire bytes. The move rides the `/tp`-style respawn teleport
+      // (ground-probed), before the first snapshot is sent, and only on the session's
+      // first join — see `spawnSpread`.
+      if (!spawnSpread) {
+        spawnSpread = true;
+        const slot = spawnPointFor(connected.playerId);
+        runtime.applyNetRespawn(runtime.spawnPoint.x + slot.x, runtime.spawnPoint.z + slot.z);
+      }
+
+      // Plain chat travels: say lines go out as `chat` events and print on the relay's
+      // echo — sender included — so everyone sees every line in the instance's one order.
+      // Cleared on every drop; offline chat falls back to the local echo it always had.
+      runtime.setChatDelivery((text) => {
+        const line: ChatEvent = { kind: 'chat', text };
+        connected.sendEvent(line);
+        return true;
+      });
+
+      /**
+       * The join/leave toasts, from roster diffs — the chat log is the toast surface.
+       * `null` until the first roster lands: that one describes the room being walked
+       * into (and the walker), which is not news. A reconnect tears these listeners down
+       * with the dead client and re-seeds here, so a healed relay never announces the
+       * whole room as arrivals.
+       */
+      let previousRoster: Map<PlayerId, string> | null =
+        connected.roster.length > 0
+          ? new Map(connected.roster.map((entry) => [entry.playerId, entry.name]))
+          : null;
       connected.onRoster((players) => {
         runtime.remotePlayers.setRoster(players);
         ui.setRoster(players, connected.playerId);
+        const next = new Map(players.map((entry) => [entry.playerId, entry.name]));
+        if (previousRoster === null) {
+          previousRoster = next;
+          return;
+        }
+        for (const [playerId, playerName] of next) {
+          if (playerId !== connected.playerId && !previousRoster.has(playerId)) {
+            runtime.announce(`${playerName} joined`);
+          }
+        }
+        for (const [playerId, playerName] of previousRoster) {
+          if (playerId !== connected.playerId && !next.has(playerId)) {
+            runtime.announce(`${playerName} left`);
+          }
+        }
+        previousRoster = next;
       });
       connected.onLeave((playerId) => {
         runtime.remotePlayers.remove(playerId);
@@ -518,6 +611,20 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
       // when they arrive, whoever they name — the server's number is the number.
       connected.onEvent((envelope) => {
         const { event } = envelope;
+        if (isChatEvent(event)) {
+          // `name: text`, both halves server-bounded, printed with `textContent` like
+          // every chat line — the name resolved from the relay's roster by the stamped
+          // senderId, never from anything the payload could claim.
+          const names = new Map(connected.roster.map((entry) => [entry.playerId, entry.name]));
+          runtime.announce(`${names.get(envelope.senderId) ?? 'Someone'}: ${event.text}`, 'say');
+          return;
+        }
+        if (isChatRefusedEvent(event)) {
+          // Sent to us alone: our line was dropped by the chat rate limit. Chat is the
+          // one place silence reads as a bug, so the drop is said out loud.
+          runtime.announce('Slow down — three messages every five seconds is the cap.', 'error');
+          return;
+        }
         if (isSwingEvent(event)) {
           if (envelope.senderId !== connected.playerId) {
             runtime.remotePlayers.playSwing(envelope.senderId, event.clip);
@@ -616,7 +723,7 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
       });
     },
 
-    onDown(text: string, retrying: boolean): void {
+    onDown(text: string, retrying: boolean, code: number | null): void {
       // Everyone despawns now rather than freezing mid-street: the engine fades each
       // avatar out on its starved buffer instead of pinning a ghost of a dead session.
       detachFrame?.();
@@ -628,10 +735,27 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
       detachSelfDamage?.();
       detachSelfDamage = null;
       ui.resetCombat();
+      activeClient = null;
+      // Chat drops back to the local echo; a message typed mid-outage is not lost, it is
+      // just talking to yourself again, exactly as offline always was.
+      runtime.setChatDelivery(null);
       // Back to the offline car; a passenger steps out rather than riding a dead stream.
       runtime.vehicles.detach();
       runtime.remotePlayers.setRoster([]);
-      ui.notice(retrying ? text : `Playing solo — ${text}`, retrying ? 'error' : 'info');
+      if (retrying) {
+        // "Try now" collapses the countdown — the affordance the full-instance banner
+        // exists for, and harmless on any other retryable wait.
+        ui.notice(text, 'error', { label: 'Try now', run: () => connection.retryNow() });
+      } else if (code === 4008) {
+        // The AFK close never auto-retries — reconnecting an absent player defeats the
+        // timeout — so the rejoin is a button, and the button is a reload.
+        ui.notice(`Playing solo — ${text}`, 'info', {
+          label: 'Rejoin',
+          run: () => location.reload(),
+        });
+      } else {
+        ui.notice(`Playing solo — ${text}`, 'info');
+      }
     },
   });
 
@@ -642,6 +766,8 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
       detachSwing?.();
       detachHit?.();
       detachSelfDamage?.();
+      runtime.setChatDelivery(null);
+      runtime.setPingSource(null);
       ui.dispose();
     },
   };

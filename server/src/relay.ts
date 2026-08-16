@@ -14,6 +14,9 @@
  *      `sanitisePlayerName` bounds it — normal form, no invisible characters, a length — and
  *      the sanitised string is what the roster and the `ack` carry. It is deliberately not
  *      escaped here; escaping is the renderer's job, at the DOM, with `textContent`.
+ *   3. **Chat text.** The same trust boundary at message length: `sanitiseChatText` bounds
+ *      every line, the broadcast event is rebuilt around the bounded string, and a
+ *      chat-specific rate limit answers its drops — see `handleChat`.
  *
  * Binary frames are snapshots, text frames are JSON control messages. WebSocket already
  * distinguishes the two, so there is no envelope byte and no discriminator field.
@@ -25,19 +28,25 @@ import { decodeSnapshot, encodeInstanceFrame } from '@grandfun/net';
 import type { PlayerId, PlayerTransformSnapshot } from '@grandfun/shared';
 import {
   DEFAULT_INSTANCE_ID,
+  NET_CHAT_RATE_LIMIT,
+  NET_CHAT_RATE_WINDOW_MS,
   NET_EVENT_RATE_LIMIT_PER_S,
   NET_INSTANCE_CAP,
   NET_SCHEMA_VERSION,
   NET_SNAPSHOT_BYTE_LENGTH,
   NET_SNAPSHOT_RATE_HZ,
   WORLD_SENDER_ID,
+  isChatEvent,
   isClientEventMessage,
   isJoinMessage,
   isPingMessage,
+  sanitiseChatText,
   sanitisePlayerName,
 } from '@grandfun/shared';
 import type {
   AckMessage,
+  ChatEvent,
+  ChatRefusedEvent,
   ErrorMessage,
   GameEvent,
   GameEventEnvelope,
@@ -64,15 +73,28 @@ export const RELAY_PATH = '/ws';
 export const RELAY_CLOSE_SCHEMA_MISMATCH = 4001;
 export const RELAY_CLOSE_BAD_NAME = 4002;
 export const RELAY_CLOSE_INSTANCE_FULL = 4003;
+export const RELAY_CLOSE_AFK = 4008;
 export const RELAY_CLOSE_RATE_LIMIT = 4029;
 
 /**
- * The largest legal client message is one 30-byte snapshot or a short JSON join, so a
- * kilobyte is already ten times generous. `ws` closes anything larger before it is buffered,
- * which is the point: an unbounded frame is a memory bill an anonymous socket must not be
- * able to run up.
+ * The largest legal client message used to be a short join, and a kilobyte covered it ten
+ * times over. A chat line moved the ceiling: {@link
+ * import('@grandfun/shared').NET_MAX_CHAT_LENGTH} code points can be four UTF-8 bytes
+ * each, so a maximal legal message is ~1,070 bytes with its JSON envelope — 2 KB keeps the
+ * point (an unbounded frame is a memory bill an anonymous socket must not be able to run
+ * up) without `ws` closing a socket over a paragraph of emoji.
  */
-const MAX_PAYLOAD_BYTES = 1024;
+const MAX_PAYLOAD_BYTES = 2048;
+
+/**
+ * A member whose position has moved less than {@link AFK_MOVE_THRESHOLD_M} in this long is
+ * closed with {@link RELAY_CLOSE_AFK}. Position, not message flow, is the signal: the
+ * client sends 15 Hz forever, so socket liveness proves nothing about the human. Ten
+ * minutes is long enough to eat lunch mid-brawl and short enough that an abandoned tab
+ * does not hold a seat in a 30-cap instance all afternoon.
+ */
+const AFK_TIMEOUT_MS = 10 * 60_000;
+const AFK_MOVE_THRESHOLD_M = 2;
 
 /**
  * A client that is behaving sends 15 snapshots a second plus one join. 60 is four times that,
@@ -100,6 +122,13 @@ interface Member {
   /** The event sub-limit's bucket — see {@link NET_EVENT_RATE_LIMIT_PER_S}. */
   eventTokens: number;
   eventWindowStartedAtMs: number;
+  /** The chat sub-limit's bucket — see {@link NET_CHAT_RATE_LIMIT}. */
+  chatTokens: number;
+  chatWindowStartedAtMs: number;
+  /** The AFK reference: where this member last *was*, moved on any step past the 2 m
+   * threshold. `null` until the first snapshot; the join itself starts the clock. */
+  afkReference: { x: number; y: number; z: number } | null;
+  afkSinceMs: number;
 }
 
 export interface Relay {
@@ -138,6 +167,11 @@ export interface RelayOptions {
    * constant.
    */
   readonly vehicleDespawnGraceMs?: number;
+  /**
+   * Override for the AFK timeout. Exists for the relay tests, which cannot spend ten real
+   * minutes watching a statue; production always takes {@link AFK_TIMEOUT_MS}.
+   */
+  readonly afkTimeoutMs?: number;
 }
 
 /** Routes a parsed control message by its `type` tag; the real guard runs in the handler. */
@@ -169,6 +203,7 @@ export function createRelay(
 ): Relay {
   const heartbeatIntervalMs = options.heartbeatIntervalMs ?? HEARTBEAT_INTERVAL_MS;
   const eventRateLimitPerS = options.eventRateLimitPerS ?? NET_EVENT_RATE_LIMIT_PER_S;
+  const afkTimeoutMs = options.afkTimeoutMs ?? AFK_TIMEOUT_MS;
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_PAYLOAD_BYTES });
   const members = new Map<PlayerId, Member>();
   /**
@@ -300,6 +335,18 @@ export function createRelay(
     const snapshot = decodeSnapshot(view, 0, Date.now());
     // The stamp. Never a comparison: the id bound to this socket wins, whatever arrived.
     member.snapshot = { ...snapshot, playerId: member.playerId };
+    // The AFK reference moves only on a real step: identical 15 Hz snapshots from an
+    // abandoned tab never reset the clock, a 3 m stroll every few minutes always does.
+    const { position } = snapshot;
+    const reference = member.afkReference;
+    const movedM =
+      reference === null
+        ? Number.POSITIVE_INFINITY
+        : Math.hypot(position.x - reference.x, position.y - reference.y, position.z - reference.z);
+    if (movedM > AFK_MOVE_THRESHOLD_M) {
+      member.afkReference = { x: position.x, y: position.y, z: position.z };
+      member.afkSinceMs = Date.now();
+    }
   };
 
   const withinRateLimit = (member: Member): boolean => {
@@ -327,11 +374,54 @@ export function createRelay(
     return member.eventTokens >= 0;
   };
 
+  /** The chat sub-sub-limit: 3 lines per 5 s. Like the event limit it never closes, but
+   * unlike it the drop is *answered* — see {@link handleChat} for why silence is worse. */
+  const withinChatRateLimit = (member: Member): boolean => {
+    const now = Date.now();
+    if (now - member.chatWindowStartedAtMs >= NET_CHAT_RATE_WINDOW_MS) {
+      member.chatTokens = NET_CHAT_RATE_LIMIT;
+      member.chatWindowStartedAtMs = now;
+    }
+    member.chatTokens -= 1;
+    return member.chatTokens >= 0;
+  };
+
+  /**
+   * Chat is the one event whose payload is arbitrary attacker-controlled text bound for
+   * everyone's log, so it is never blind-relayed: the text is re-bounded here with
+   * `sanitiseChatText` — the name rule at chat's length — and the broadcast event is
+   * **rebuilt** around the sanitised string, exactly as the envelope is rebuilt around the
+   * socket's id. Over the chat rate the message is dropped and the sender alone gets a
+   * `chat_refused`: a lost punch is a lost punch, but an eaten chat line reads as a bug.
+   */
+  const handleChat = (member: Member, event: ChatEvent): void => {
+    const text = sanitiseChatText(event.text);
+    if (text === null) return;
+    if (!withinChatRateLimit(member)) {
+      const refused: ChatRefusedEvent = { kind: 'chat_refused' };
+      send(member, stampFact(refused));
+      return;
+    }
+    const bounded: ChatEvent = { kind: 'chat', text };
+    const envelope: GameEventEnvelope = {
+      type: 'event',
+      seq: nextEventSeq,
+      senderId: member.playerId,
+      event: bounded,
+    };
+    nextEventSeq += 1;
+    broadcast(envelope);
+  };
+
   const handleEvent = (member: Member, value: unknown): void => {
     // Only joined members may speak on the event channel — an anonymous socket has no
     // identity to stamp — and a malformed event is dropped, never a reason for a close.
     if (member.name === null || !isClientEventMessage(value)) return;
     if (!withinEventRateLimit(member)) return;
+    if (isChatEvent(value.event)) {
+      handleChat(member, value.event);
+      return;
+    }
     // World-object kinds are arbitrated, never blind-relayed: the arbiter consumes them
     // and broadcasts its own facts — a forged server fact dies in there too.
     if (world.handleEvent(member.playerId, member.snapshot?.position ?? null, value.event)) {
@@ -387,6 +477,10 @@ export function createRelay(
       windowStartedAtMs: Date.now(),
       eventTokens: eventRateLimitPerS,
       eventWindowStartedAtMs: Date.now(),
+      chatTokens: NET_CHAT_RATE_LIMIT,
+      chatWindowStartedAtMs: Date.now(),
+      afkReference: null,
+      afkSinceMs: Date.now(),
     };
     members.set(playerId, member);
     const connectedAtMs = Date.now();
@@ -489,6 +583,13 @@ export function createRelay(
     world.sweep();
     combat.sweep();
     vehicles.sweep();
+    // The AFK sweep: two number compares per member per tick. Anonymous sockets are
+    // included — a connection that never joins still holds one of the 30 seats.
+    const nowMs = Date.now();
+    for (const member of members.values()) {
+      if (nowMs - member.afkSinceMs < afkTimeoutMs) continue;
+      reject(member, RELAY_CLOSE_AFK, 'Disconnected for inactivity — reload to rejoin.');
+    }
     const players = [...members.values()].flatMap((member) =>
       member.snapshot === null ? [] : [member.snapshot],
     );

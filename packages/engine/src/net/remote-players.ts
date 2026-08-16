@@ -82,6 +82,18 @@ import type { ChatCommand } from '../ui/chat.js';
 export const MAX_VISIBLE_REMOTE_PLAYERS = 8;
 
 /**
+ * Selection hysteresis at the nearest-8 boundary: a challenger must be at least 15%
+ * *closer* than the incumbent it would displace, or the incumbent keeps the seat.
+ *
+ * Without it, two players orbiting the cap boundary swap avatars every frame — each swap
+ * is a `release`/`acquire` pair, an animator reset and a name-tag rebuild, and on the F3
+ * panel it reads as `draws` oscillating by an avatar's five calls. Compared in squared
+ * distance, like the sort, so the constant is the ratio squared.
+ */
+const HYSTERESIS_DISTANCE_RATIO = 0.85;
+const HYSTERESIS_DISTANCE_SQ = HYSTERESIS_DISTANCE_RATIO * HYSTERESIS_DISTANCE_RATIO;
+
+/**
  * Largest step the animator will be advanced by, in seconds.
  *
  * Same reason as `runtime.ts`'s `MAX_STEP_S`: a backgrounded tab resumes with a delta of
@@ -312,6 +324,9 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     distanceSq: number;
     transform: InterpolatedTransform;
   }[] = [];
+  /** Scratch for the over-cap selection below — reused for the same no-garbage reason. */
+  const seated: typeof candidates = [];
+  const challengers: typeof candidates = [];
 
   function beginLoad(): void {
     if (loading !== null) {
@@ -660,7 +675,48 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       }
       candidates.sort((a, b) => a.distanceSq - b.distanceSq);
       if (candidates.length > MAX_VISIBLE_REMOTE_PLAYERS) {
-        candidates.length = MAX_VISIBLE_REMOTE_PLAYERS;
+        // The boundary, with hysteresis: players already holding an avatar keep it unless
+        // a challenger beats the farthest of them by the 15% margin. Both lists inherit
+        // the sort, so the nearest unseated challengers fill any free seats first, and
+        // once the nearest remaining challenger cannot displace, none of the rest can.
+        seated.length = 0;
+        challengers.length = 0;
+        for (const candidate of candidates) {
+          (byPlayer.has(candidate.playerId) ? seated : challengers).push(candidate);
+        }
+        let next = 0;
+        while (seated.length < MAX_VISIBLE_REMOTE_PLAYERS && next < challengers.length) {
+          const filler = challengers[next];
+          if (filler !== undefined) seated.push(filler);
+          next += 1;
+        }
+        while (next < challengers.length) {
+          let worst = 0;
+          for (let index = 1; index < seated.length; index += 1) {
+            const held = seated[index];
+            const farthest = seated[worst];
+            if (
+              held !== undefined &&
+              farthest !== undefined &&
+              held.distanceSq > farthest.distanceSq
+            ) {
+              worst = index;
+            }
+          }
+          const challenger = challengers[next];
+          const incumbent = seated[worst];
+          if (
+            challenger === undefined ||
+            incumbent === undefined ||
+            challenger.distanceSq >= incumbent.distanceSq * HYSTERESIS_DISTANCE_SQ
+          ) {
+            break;
+          }
+          seated[worst] = challenger;
+          next += 1;
+        }
+        candidates.length = 0;
+        candidates.push(...seated);
       }
 
       const visible = new Set(candidates.map((candidate) => candidate.playerId));

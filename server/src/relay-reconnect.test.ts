@@ -11,7 +11,12 @@ import type { Server } from 'node:http';
 import type { RelayClient } from '@grandfun/net';
 import { afterEach, expect, it } from 'vitest';
 
-import { closeNotice, isRetryableClose, openRelayConnection } from '../../src/relay-connection.js';
+import {
+  closeNotice,
+  instanceFullNotice,
+  isRetryableClose,
+  openRelayConnection,
+} from '../../src/relay-connection.js';
 import type { RelayConnection } from '../../src/relay-connection.js';
 import { createHttpServer } from './http.js';
 import type { Relay } from './relay.js';
@@ -111,4 +116,39 @@ it('prefers the relay prose and falls back to honest per-code sentences', () => 
   );
   expect(closeNotice('', 4001)).toContain('reload');
   expect(closeNotice('', 1006)).toBe('Connection lost.');
+});
+
+it('never retries the AFK close, and puts the seat count on the full-instance door', () => {
+  // Auto-reconnecting an AFK player would defeat the timeout's whole point: the seat was
+  // reclaimed *because* nobody was there to click anything.
+  expect(isRetryableClose(4008)).toBe(false);
+  expect(closeNotice('', 4008)).toContain('inactivity');
+  expect(closeNotice('', 4003)).toBe(instanceFullNotice());
+  expect(instanceFullNotice()).toContain('30/30');
+});
+
+it('collapses a pending retry into an attempt now when asked', async () => {
+  const port = await startOn(0);
+  const url = `ws://127.0.0.1:${String(port)}/ws`;
+
+  const seenClients: RelayClient[] = [];
+  const downNotices: string[] = [];
+  const connection = openRelayConnection({
+    url,
+    name: 'Ada',
+    onClient: (client) => seenClients.push(client),
+    onDown: (text) => downNotices.push(text),
+  });
+  connections.push(connection);
+  await waitUntil(() => seenClients.length === 1, 'the first connect');
+
+  // Kill the relay, let the loop notice and start a countdown, then bring the relay
+  // back and jump the queue: the rejoin must not wait out the scheduled delay.
+  await stopAll();
+  await waitUntil(() => downNotices.length > 0, 'the drop to be noticed');
+  await startOn(port);
+  connection.retryNow();
+  // Generous only against a slow relay boot; the retry itself is immediate.
+  await waitUntil(() => seenClients.length === 2, 'the manual rejoin', 8000);
+  expect(seenClients[1]?.name).toBe('Ada');
 });

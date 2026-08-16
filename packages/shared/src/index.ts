@@ -196,6 +196,8 @@ export {
 } from './net-control.js';
 
 export type {
+  ChatEvent,
+  ChatRefusedEvent,
   ClientEventMessage,
   GameEvent,
   GameEventEnvelope,
@@ -203,12 +205,18 @@ export type {
   SwingEventClip,
 } from './net-events.js';
 export {
+  NET_CHAT_RATE_LIMIT,
+  NET_CHAT_RATE_WINDOW_MS,
   NET_EVENT_RATE_LIMIT_PER_S,
+  NET_MAX_CHAT_LENGTH,
   SWING_CLIPS,
+  isChatEvent,
+  isChatRefusedEvent,
   isClientEventMessage,
   isGameEvent,
   isGameEventEnvelope,
   isSwingEvent,
+  sanitiseChatText,
 } from './net-events.js';
 
 export type {

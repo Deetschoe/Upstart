@@ -173,12 +173,18 @@ export default tseslint.config(
       sourceType: 'module',
       // `TextDecoder` is here for the same reason as `URL`: it is a Node built-in global,
       // and the list is the ones this repository's build tooling actually reaches for.
-      // `fit-sf-georef.mjs` reads a GLB's JSON chunk, which arrives as UTF-8 bytes.
+      // `fit-sf-georef.mjs` reads a GLB's JSON chunk, which arrives as UTF-8 bytes;
+      // `net-bots.mjs` drives the relay over Node's global `WebSocket` on timers.
       globals: {
         process: 'readonly',
         console: 'readonly',
         URL: 'readonly',
         TextDecoder: 'readonly',
+        Buffer: 'readonly',
+        WebSocket: 'readonly',
+        setInterval: 'readonly',
+        clearInterval: 'readonly',
+        setTimeout: 'readonly',
       },
     },
   },

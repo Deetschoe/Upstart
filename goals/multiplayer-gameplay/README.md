@@ -67,18 +67,21 @@ Baseline from the previous goal, per client downstream at a full 30-player insta
 what it adds. Steady state means nobody is doing anything; worst case is everybody doing the
 new thing at once.
 
-| Part | New traffic                                              | Rides on                        | Steady, per client | Worst case, per client              | Schema bump |
-| ---- | -------------------------------------------------------- | ------------------------------- | ------------------ | ----------------------------------- | ----------- |
-| 01   | ws ping/pong, clock `ping` every 5 s                     | protocol + text                 | ~25 B/s            | ~25 B/s                             | no          |
-| 02   | `state` byte becomes a bitfield; punch/emote events      | snapshot (reused byte) + events | +0 B/s             | ~1.8 KB/s (30 players all brawling) | **yes → 2** |
-| 03   | vehicle spawn/enter/exit/seat events                     | events                          | ~0                 | ~0.3 KB/s (everyone boarding)       | no          |
-| 04   | hit → damage/death/respawn events                        | events                          | ~0                 | ~2.1 KB/s (30-player brawl)         | no          |
-| 05   | object hit/burst/pickup events; `world` catch-up on join | events + control                | ~0                 | ~2 KB once per join                 | no          |
-| 06   | chat, toasts (roster-derived), F3 ping                   | events + control                | human-rate         | ~0.5 KB/s                           | no          |
+| Part | New traffic                                              | Rides on                        | Steady, per client      | Worst case, per client                               | Schema bump |
+| ---- | -------------------------------------------------------- | ------------------------------- | ----------------------- | ---------------------------------------------------- | ----------- |
+| 01   | ws ping/pong, clock `ping` every 5 s                     | protocol + text                 | ~25 B/s _(measured)_    | ~25 B/s _(measured)_                                 | no          |
+| 02   | `state` byte becomes a bitfield; punch/emote events      | snapshot (reused byte) + events | +0 B/s _(measured)_     | ~2.2 KB/s _(measured — corrected up from ~1.8)_      | **yes → 2** |
+| 03   | vehicle spawn/enter/exit/seat events                     | events                          | ~0 _(measured)_         | ~0.3 KB/s _(estimate; boarding storms not scripted)_ | no          |
+| 04   | hit → damage/death/respawn events                        | events                          | ~0 _(measured)_         | ~2.1 KB/s _(estimate; bots swing, never connect)_    | no          |
+| 05   | object hit/burst/pickup events; `world` catch-up on join | events + control                | ~0 _(measured)_         | ~2 KB once per join _(measured)_                     | no          |
+| 06   | chat, toasts (roster-derived), F3 ping                   | events + control                | human-rate _(measured)_ | ~0.5 KB/s _(measured under)_                         | no          |
 
-**Total steady state: ≈ 13.68 KB/s per client (+0.2%). Absolute worst case: ≈ 18 KB/s.**
-Server egress at full instance stays under 4.5 Mbit/s worst case, under 1 Mbit/s at the real
-target of ten players.
+**Total steady state: ≈ 13.68 KB/s per client (+0.2%) — measured 13.5 kB/s at the full 30,
+2026-08-16 (Part 06 Step 8). Absolute worst case: ≈ 18 KB/s.** Server egress at full
+instance stays under 4.5 Mbit/s worst case (measured 3.2 Mbit/s steady at cap), under
+1 Mbit/s at the real target of ten players. The Part 02 worst case measured ~74 B per
+swing event on the wire — ~2.2 KB/s at 30 players swinging once a second, a little over
+the original ~1.8 estimate and still noise next to the snapshot stream.
 
 The one `NET_SCHEMA_VERSION` bump (1 → 2) happens in Part 02, once, and carries every
 snapshot-layout change any part needs — Part 02 Step 1 audits Parts 03–05 for wire needs

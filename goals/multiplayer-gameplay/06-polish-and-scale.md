@@ -176,6 +176,45 @@ wrong; `pnpm verify` passes; and any budget the numbers breach has a named owner
 follow-up line here rather than a shrug — the F3-overlay-first doctrine, closing the loop
 it opened.
 
+#### Measured, 2026-08-16
+
+Setup: production build (`pnpm build` + `pnpm build:server`), one-process relay on
+`:3001` serving `dist/` and the Mission bake; `scripts/net-bots.mjs` for load; the real
+client in system Chrome (headless=new, ANGLE-on-Metal — Apple GPU, not SwiftShader) at
+1600×913, driven over CDP the way `tools/bench-runner.mjs` does. F3 table read off the
+live panel, last sample after ≥ 10 s at each count.
+
+| Bots         | frame (median) | fps | draws | tris   | heap  | ping |
+| ------------ | -------------- | --- | ----- | ------ | ----- | ---- |
+| 0            | 16.7 ms        | 60  | 29    | 49,834 | 19 MB | 1 ms |
+| 8            | 16.7 ms        | 60  | 46    | 51,736 | 29 MB | 1 ms |
+| 16           | 16.7 ms        | 60  | 48    | 52,074 | 23 MB | 1 ms |
+| 29           | 16.7 ms        | 60  | 60    | 56,175 | 32 MB | 1 ms |
+| 29, brawling | 16.7 ms        | 60  | 60    | 56,175 | 28 MB | 1 ms |
+
+Frame time is vsync-pinned at every count — the avatar cap is doing its job; draws top
+out at 60 of 150 (the 8-avatar pool at 5 calls each, frustum-culled, over the 29-draw
+baseline) and stay flat while bots orbit the boundary. Triangles at cap are +6,341 over
+the empty-instance baseline, against a +8,304 worst-case prediction.
+
+Server egress, per socket, measured at the bots' own receive counters
+(`net-bots.mjs --stats`): **12.7 KiB/s** at 29 clients steady, **13.2 KiB/s** at the full
+30 (≈ 13.5 kB/s decimal — the ledger's 13.68 kB/s estimate, confirmed), **13.8 KiB/s**
+at 29 with ~15 swings/s of brawl (+1.1 KiB/s). Whole-instance egress at cap ≈ 400 kB/s
+≈ 3.2 Mbit/s, inside the ledger's 4.5 Mbit/s worst-case claim. The 31st connection was
+refused with `4003` and the full-instance prose while 30 bots held the seats.
+
+Heap over 10 minutes idle-at-cap (29 bots, one real tab, 128 five-second samples): a GC
+sawtooth between 20 and 46 MB, first-minute mean 26 MB, last-minute mean 31 MB — no
+monotonic growth, **~0 MB/min** within GC noise, budget held. The run ended with a bonus
+Step 6 confirmation under production config: the idle measuring tab was closed `4008` at
+the 10-minute mark while all 29 moving bots kept their seats, and the ping row read `—`
+after the drop.
+
+`pnpm verify` passes end to end; `pnpm check:budget` reads **6.78 MB of 8.00 MB (84.7%)**
+after the chat/toast/ping/spawn code shipped — the event channel additions were free at
+the gate. No budget breached; no follow-up owed.
+
 **Notes:** The city was already over its triangle budget before multiplayer existed
 (`goals/multiplayer/README.md` Step 9); the pass/fail here is _delta from that baseline_,
 same as it was for avatars.

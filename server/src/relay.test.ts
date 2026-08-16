@@ -19,8 +19,9 @@ import { afterEach, expect, it } from 'vitest';
 
 import type { HttpServerOptions } from './http.js';
 import { createHttpServer } from './http.js';
-import type { Relay } from './relay.js';
+import type { Relay, RelayOptions } from './relay.js';
 import {
+  RELAY_CLOSE_AFK,
   RELAY_CLOSE_BAD_NAME,
   RELAY_CLOSE_INSTANCE_FULL,
   RELAY_CLOSE_RATE_LIMIT,
@@ -65,9 +66,10 @@ afterEach(async () => {
 
 async function start(
   options: HttpServerOptions = { clientDir: null, bakeDir: null },
+  relayOptions: RelayOptions = {},
 ): Promise<Instance> {
   const server = createHttpServer(options);
-  const relay = createRelay(server);
+  const relay = createRelay(server, null, relayOptions);
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', () => done()));
   running.push({ server, relay });
 
@@ -303,6 +305,37 @@ it('answers a clock ping with a pong carrying the same sentAtMs', async () => {
   expect(answer['sentAtMs']).toBe(sentAtMs);
   expect(typeof answer['serverTimeMs']).toBe('number');
   expect(Math.abs(Number(answer['serverTimeMs']) - Date.now())).toBeLessThan(TIMEOUT_MS);
+});
+
+it('(g) closes a statue for inactivity with 4008 and spares a slow drifter', async () => {
+  // The timeout is ten minutes in production; the override is the arbiter-clock pattern
+  // every other duration in RelayOptions already uses.
+  const instance = await start(undefined, { afkTimeoutMs: 300 });
+  const a = await joinRelay(instance, 'Statue');
+  const b = await joinRelay(instance, 'Drifter');
+
+  const leave = nextControl(b.client, 'leave');
+
+  // The statue: a perfectly live socket streaming identical snapshots — the exact case
+  // that proves position, not message flow, is the AFK signal. The drifter: 3 m steps,
+  // each past the 2 m threshold, so its reference keeps moving and it must survive.
+  let driftX = 0;
+  const feeder = setInterval(() => {
+    if (a.client.socket.readyState === WebSocket.OPEN) {
+      a.client.socket.send(clientSnapshot(a.playerId, 5));
+    }
+    driftX += 3;
+    b.client.socket.send(clientSnapshot(b.playerId, driftX));
+  }, 50);
+  try {
+    const { code } = await withTimeout(a.client.closed, 'the AFK close');
+    expect(code).toBe(RELAY_CLOSE_AFK);
+    // And the seat is actually freed: the statue leaves the roster, not just the socket.
+    expect((await leave)['playerId']).toBe(a.playerId);
+  } finally {
+    clearInterval(feeder);
+  }
+  expect(b.client.socket.readyState).toBe(WebSocket.OPEN);
 });
 
 it('answers /healthz and serves the bake, and never serves a file outside it', async () => {

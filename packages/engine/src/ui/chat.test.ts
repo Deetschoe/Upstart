@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type ChatCommand, parseChatLine, runChatLine } from './chat.js';
+import { type ChatCommand, dispatchChatLine, parseChatLine, runChatLine } from './chat.js';
 
 /** Two commands, so "did you mean" has something to list and lookup has something to miss. */
 const echo: ChatCommand = {
@@ -83,5 +83,46 @@ describe('runChatLine', () => {
     // "Known commands: ." was the first version of this and it read as a bug.
     const [reply] = runChatLine('/anything', []);
     expect(reply?.text).toBe('Unknown command: /anything.');
+  });
+});
+
+describe('dispatchChatLine', () => {
+  it('hands a say line to the handler and suppresses the local echo when it is taken', () => {
+    const sent: string[] = [];
+    const replies = dispatchChatLine('hello there', COMMANDS, (text) => {
+      sent.push(text);
+      return true;
+    });
+    // The relay's own echo prints it back, name attached — a local echo too would double it.
+    expect(replies).toEqual([]);
+    expect(sent).toEqual(['hello there']);
+  });
+
+  it('routes the // escape as speech, slash included', () => {
+    const sent: string[] = [];
+    dispatchChatLine('//slash opinions', COMMANDS, (text) => {
+      sent.push(text);
+      return true;
+    });
+    expect(sent).toEqual(['/slash opinions']);
+  });
+
+  it('falls back to the local echo when the handler declines, or is absent', () => {
+    expect(dispatchChatLine('hello', COMMANDS, () => false)).toEqual([
+      { tone: 'say', text: 'hello' },
+    ]);
+    expect(dispatchChatLine('hello', COMMANDS, null)).toEqual([{ tone: 'say', text: 'hello' }]);
+  });
+
+  it('never offers a command or a blank to the handler', () => {
+    const sent: string[] = [];
+    const take = (text: string): boolean => {
+      sent.push(text);
+      return true;
+    };
+    // A `/tp` typed mid-session must never travel; it is not speech.
+    expect(dispatchChatLine('/echo a', COMMANDS, take)).toEqual([{ tone: 'system', text: 'a' }]);
+    expect(dispatchChatLine('   ', COMMANDS, take)).toEqual([]);
+    expect(sent).toEqual([]);
   });
 });

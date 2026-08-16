@@ -114,8 +114,22 @@ export interface ChatOptions {
   readonly relock?: () => void;
 }
 
+/**
+ * Takes a say line for delivery elsewhere — the shell's socket, in practice. Returns
+ * whether it was taken: `true` suppresses the local echo (the relay's own echo will print
+ * it back, name attached, in the instance's order), `false` falls back to the offline
+ * behaviour of echoing locally. Commands never reach a handler; they are not speech.
+ */
+export type SayHandler = (text: string) => boolean;
+
 export interface Chat {
   readonly open: boolean;
+  /**
+   * Installs (or, with `null`, removes) the {@link SayHandler}. A setter rather than a
+   * construction option because the network comes and goes across one chat's lifetime:
+   * the shell installs it on every (re)join and clears it when the connection drops.
+   */
+  setSayHandler(handler: SayHandler | null): void;
   /**
    * Prints a line nobody typed.
    *
@@ -206,6 +220,24 @@ export function runChatLine(raw: string, commands: readonly ChatCommand[]): read
   return [command.run(entry.args)];
 }
 
+/**
+ * {@link runChatLine}, with the network offered first: a say line goes to the handler,
+ * and only an untaken one (offline, or no handler installed) falls back to the local
+ * echo. Commands and blanks are untouched — a `/tp` typed mid-session must never travel.
+ * Pure like its two halves, so the routing rule is testable without a DOM.
+ */
+export function dispatchChatLine(
+  raw: string,
+  commands: readonly ChatCommand[],
+  sayHandler: SayHandler | null,
+): readonly ChatReply[] {
+  const entry = parseChatLine(raw);
+  if (entry.kind === 'say' && sayHandler !== null && sayHandler(entry.text)) {
+    return [];
+  }
+  return runChatLine(raw, commands);
+}
+
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   style: string,
@@ -293,6 +325,8 @@ export function createChat(options: ChatOptions): Chat {
   let hideHandle: number | null = null;
   /** Whether opening the field is what released the pointer lock, and so owes it back. */
   let heldLock = false;
+  /** Where say lines go while the shell has a socket. See {@link Chat.setSayHandler}. */
+  let sayHandler: SayHandler | null = null;
 
   const cancelHide = (): void => {
     if (hideHandle !== null) {
@@ -386,7 +420,7 @@ export function createChat(options: ChatOptions): Chat {
     // Closed before the replies are printed, so `push` sees a shut field and starts the
     // linger timer on the answer it is printing.
     dismiss();
-    for (const reply of runChatLine(raw, commands)) {
+    for (const reply of dispatchChatLine(raw, commands, sayHandler)) {
       push(reply);
     }
   };
@@ -420,6 +454,10 @@ export function createChat(options: ChatOptions): Chat {
   return {
     get open(): boolean {
       return open;
+    },
+
+    setSayHandler(handler: SayHandler | null): void {
+      sayHandler = handler;
     },
 
     print(reply: ChatReply): void {

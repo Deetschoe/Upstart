@@ -295,6 +295,39 @@ describe('createRemotePlayers', () => {
     pool.dispose();
   });
 
+  it('holds the nearest-8 boundary under oscillation and yields to a 15% winner', async () => {
+    const { pool } = harness();
+    const count = MAX_VISIBLE_REMOTE_PLAYERS + 1;
+    // Players 0..7 stand 2..9 m east; player 8 starts just outside the cap at 10 m.
+    const feed = (atMs: number, ninthX: number): void => {
+      for (let index = 0; index < count - 1; index += 1) {
+        pool.push(snapshot(index, atMs, index + 2, 0));
+      }
+      pool.push(snapshot(count - 1, atMs, ninthX, 0));
+      pool.update(atMs, { x: 0, y: 0, z: 0 });
+    };
+    feed(1000, 10);
+    await settle();
+    feed(1010, 10);
+    const drawn = (): number[] => [...pool.positions().keys()].sort((a, b) => a - b);
+    expect(drawn()).toStrictEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+
+    // Player 8 orbits the boundary: alternately just inside and just outside the seated
+    // player 7 at 9 m, never by 15%. Without hysteresis this swaps avatars every frame.
+    for (let frame = 0; frame < 12; frame += 1) {
+      feed(1020 + frame * 16, frame % 2 === 0 ? 8.7 : 9.3);
+      expect(drawn()).toStrictEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    }
+
+    // A real approach beats the margin — 5 m against the farthest incumbent's 9 m — and
+    // the seat changes hands. Two frames at the new spot, because the pool draws the
+    // *interpolated* position and the buffer renders 100 ms in the past.
+    feed(1300, 5);
+    feed(1400, 5);
+    expect(drawn()).toStrictEqual([0, 1, 2, 3, 4, 5, 6, 8]);
+    pool.dispose();
+  });
+
   it('drops a player the roster no longer lists', async () => {
     const { pool } = harness();
     pool.push(snapshot(1, 1000, 0, 0));

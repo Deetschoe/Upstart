@@ -81,7 +81,13 @@ import { SceneBudget } from '../render/scene-budget.js';
 import { createSky, type Sky } from '../render/sun.js';
 import { createTileLoader, type TileLoader } from '../stream/tile-loader.js';
 import { createHttpTileSource } from '../stream/tile-source.js';
-import { createChat, type Chat, type ChatCommand, type ChatReply } from '../ui/chat.js';
+import {
+  createChat,
+  type Chat,
+  type ChatCommand,
+  type ChatReply,
+  type ChatTone,
+} from '../ui/chat.js';
 import { createMapPanel, type MapPanel, type MapSource } from '../ui/map.js';
 import { createAccessibilityState, type AccessibilityState } from '../ui/accessibility.js';
 import { createSettingsPanel, type SettingsPanel } from '../ui/settings.js';
@@ -302,8 +308,35 @@ export interface Runtime {
    * keeps your bag, by decision, not omission.
    */
   applyNetRespawn(x: number, z: number): void;
-  /** Print a system line into the chat log — the kill feed's surface. `textContent` only. */
-  announce(text: string): void;
+  /**
+   * Print a line nobody typed into the chat log — the kill feed's, the toasts' and
+   * inbound chat's one surface. `textContent` only. `system` is the default; the shell
+   * passes `say` for another player's chat line and `error` for a targeted refusal.
+   */
+  announce(text: string, tone?: ChatTone): void;
+  /**
+   * Install (or, with `null`, remove) the network delivery for chat's say lines — see
+   * {@link Chat.setSayHandler}. The shell owns the socket, so it installs this on every
+   * (re)join and clears it on every drop; while absent, plain chat echoes locally exactly
+   * as it always has offline. Commands never reach the handler.
+   */
+  setChatDelivery(handler: ((text: string) => boolean) | null): void;
+  /**
+   * Feed the F3 overlay the relay round-trip time, or `null` to drop back to `—`.
+   *
+   * The engine/net seam for the ping row, agreed once: the shell reads
+   * `RelayClient.rttMs` and the overlay only colours it. A setter for the same reason as
+   * {@link setEditorMaterialStats} — the connection outlives no runtime and exists later
+   * than the overlay.
+   */
+  setPingSource(source: (() => number | null) | null): void;
+  /**
+   * The instance spawn, in local metres — the centre of the city's spawn tile, `{x: 0,
+   * z: 0}` when no city is streaming. Exposed so the shell can offset the character to
+   * its `spawnPointFor` ring slot after the relay's ack, without restating the spawn
+   * tile a third time (the relay's combat arbiter is the second).
+   */
+  readonly spawnPoint: { readonly x: number; readonly z: number };
   /** 0..100. */
   readonly health: number;
   /** 0..1. Rises with every drink, falls slowly on its own. */
@@ -2147,6 +2180,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const cameraPosition = { x: 0, y: 0, z: 0 };
 
   let editorMaterialStats: (() => EditorMaterialBudget) | null = null;
+  /** The shell's `RelayClient.rttMs`, when connected — see {@link Runtime.setPingSource}. */
+  let pingSource: (() => number | null) | null = null;
 
   const overlay = createDebugOverlay({
     renderer,
@@ -2159,6 +2194,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         tilesPending: counts?.pending ?? 0,
         shadowCasters: sky.shadowCasters,
         cameraPosition,
+        pingMs: pingSource?.() ?? null,
         ...(editor === null ? {} : { editorMaterials: editor }),
       };
     },
@@ -3127,9 +3163,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       animator?.release();
     },
 
-    announce(text: string): void {
-      chat.print({ tone: 'system', text });
+    announce(text: string, tone: ChatTone = 'system'): void {
+      chat.print({ tone, text });
     },
+
+    setChatDelivery(handler: ((text: string) => boolean) | null): void {
+      chat.setSayHandler(handler);
+    },
+
+    setPingSource(source: (() => number | null) | null): void {
+      pingSource = source;
+    },
+
+    spawnPoint: { x: spawnX, z: spawnZ },
 
     setEditorMaterialStats(source: (() => EditorMaterialBudget) | null): void {
       editorMaterialStats = source;

@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isChatEvent,
+  isChatRefusedEvent,
   isClientEventMessage,
   isGameEvent,
   isGameEventEnvelope,
   isSwingEvent,
+  NET_CHAT_RATE_LIMIT,
+  NET_CHAT_RATE_WINDOW_MS,
   NET_EVENT_RATE_LIMIT_PER_S,
+  NET_MAX_CHAT_LENGTH,
+  sanitiseChatText,
 } from './net-events.js';
 
 describe('isGameEvent', () => {
@@ -70,6 +76,56 @@ describe('isGameEventEnvelope', () => {
   it('rejects an invalid inner event', () => {
     expect(isGameEventEnvelope({ ...valid, event: {} })).toBe(false);
   });
+});
+
+describe('sanitiseChatText', () => {
+  it('bounds without escaping: markup survives as literal text', () => {
+    // The renderer's `textContent` is what defuses this, not the sanitiser — the same
+    // decision, and the same test, as `sanitisePlayerName`.
+    expect(sanitiseChatText('<img src=x onerror=alert(1)>')).toBe('<img src=x onerror=alert(1)>');
+  });
+
+  it('normalises, strips the invisible category and collapses whitespace', () => {
+    expect(sanitiseChatText('  hello‮world  ')).toBe('helloworld');
+    // Newlines and tabs are category Cc, deleted with the rest of the invisibles —
+    // exactly as names do it — and any surviving space run collapses to one.
+    expect(sanitiseChatText('one\n\ttwo   three')).toBe('onetwo three');
+    // NFC before inspection, so a decomposed é is one code point when counted.
+    expect(sanitiseChatText('café')).toBe('café');
+  });
+
+  it('rejects empty, non-string and over-length input rather than truncating', () => {
+    expect(sanitiseChatText('')).toBeNull();
+    expect(sanitiseChatText('​​')).toBeNull();
+    expect(sanitiseChatText(42)).toBeNull();
+    expect(sanitiseChatText('x'.repeat(NET_MAX_CHAT_LENGTH))).toHaveLength(NET_MAX_CHAT_LENGTH);
+    // 300 code points — the spec's own over-length case. Rejected, not cut mid-sentence.
+    expect(sanitiseChatText('x'.repeat(300))).toBeNull();
+    // Counted in code points, not UTF-16 units: 200 emoji are 400 units and still legal.
+    expect(sanitiseChatText('🦀'.repeat(200))).toBe('🦀'.repeat(200));
+  });
+});
+
+describe('chat event guards', () => {
+  it('accepts a chat line and refuses the shapeless', () => {
+    expect(isChatEvent({ kind: 'chat', text: 'hi' })).toBe(true);
+    expect(isChatEvent({ kind: 'chat', text: '' })).toBe(false);
+    expect(isChatEvent({ kind: 'chat' })).toBe(false);
+    expect(isChatEvent({ kind: 'swing', text: 'hi' })).toBe(false);
+    expect(isChatEvent(null)).toBe(false);
+  });
+
+  it('recognises the targeted refusal', () => {
+    expect(isChatRefusedEvent({ kind: 'chat_refused' })).toBe(true);
+    expect(isChatRefusedEvent({ kind: 'chat' })).toBe(false);
+  });
+});
+
+it('keeps the chat sub-limit under the event sub-limit', () => {
+  // 3 per 5 s must fit inside 10 per 1 s, or the targeted "slow down" could never fire.
+  expect(NET_CHAT_RATE_LIMIT / (NET_CHAT_RATE_WINDOW_MS / 1000)).toBeLessThan(
+    NET_EVENT_RATE_LIMIT_PER_S,
+  );
 });
 
 it('keeps the event sub-limit under the message rate limit', () => {

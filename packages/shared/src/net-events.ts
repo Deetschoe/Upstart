@@ -26,6 +26,83 @@ import { isNonEmptyString, isNonNegativeInteger, isOneOf, isRecord } from './int
 import type { PlayerId } from './net.js';
 
 /**
+ * Code points a chat line may carry, counted the way {@link sanitiseChatText} counts them.
+ *
+ * 256 is a couple of sentences — the shell's own input stops at 140, so this bound only
+ * ever bites a client that skipped the field, which is exactly the client it exists for.
+ */
+export const NET_MAX_CHAT_LENGTH = 256;
+
+/**
+ * The chat-specific rate limit: {@link NET_CHAT_RATE_LIMIT} messages per
+ * {@link NET_CHAT_RATE_WINDOW_MS}. A sub-limit of the event sub-limit, because chat is the
+ * one event a hostile client can fill with arbitrary text bound for everyone's log —
+ * three lines in five seconds is a conversation, thirty is a hose. Exceeding it drops the
+ * message and answers the sender with a targeted {@link ChatRefusedEvent}: chat is the one
+ * place silence reads as a bug.
+ */
+export const NET_CHAT_RATE_LIMIT = 3;
+export const NET_CHAT_RATE_WINDOW_MS = 5000;
+
+/** Same categories {@link sanitisePlayerName} deletes, restated because that constant is
+ * file-local there: control, format, surrogate, private-use and unassigned. */
+const CHAT_CONTROL_OR_FORMAT = /\p{C}/gu;
+const CHAT_WHITESPACE_RUN = /\s+/gu;
+
+/**
+ * Bound an attacker-controlled chat line, or reject it — `sanitisePlayerName`'s shape at
+ * chat's length. NFC first, the whole `\p{C}` category deleted, whitespace runs collapsed,
+ * empty and over-{@link NET_MAX_CHAT_LENGTH} rejected (rejected, not truncated: a message
+ * cut mid-sentence misquotes its author).
+ *
+ * **Sanitising is not escaping**, exactly as for names: `<img src=x onerror=alert(1)>`
+ * comes out as that literal string on purpose, and the renderer's `textContent` is what
+ * keeps it text. Do not add HTML escaping here.
+ */
+export function sanitiseChatText(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const text = raw
+    .normalize('NFC')
+    .replace(CHAT_CONTROL_OR_FORMAT, '')
+    .replace(CHAT_WHITESPACE_RUN, ' ')
+    .trim();
+  if (text.length === 0) return null;
+  if ([...text].length > NET_MAX_CHAT_LENGTH) return null;
+  return text;
+}
+
+/**
+ * One chat line. C → S it carries what the player typed; S → C the relay has already run
+ * {@link sanitiseChatText} over it and rebuilt the event, so the broadcast text is bounded
+ * whatever arrived. Rendered as `name: text` with the name resolved from the roster by the
+ * envelope's `senderId` — never from the payload, which does not carry one.
+ */
+export interface ChatEvent extends GameEvent {
+  readonly kind: 'chat';
+  readonly text: string;
+}
+
+export function isChatEvent(value: unknown): value is ChatEvent {
+  if (!isRecord(value)) return false;
+  return value['kind'] === 'chat' && isNonEmptyString(value['text']);
+}
+
+/**
+ * S → C, to the throttled sender alone: the message was dropped by the chat rate limit.
+ * Targeted rather than broadcast for the same reason `vehicle_deny` is — a refusal is not
+ * a fact the room needs — and it exists at all because a silently eaten chat line reads as
+ * a bug, not as a limit.
+ */
+export interface ChatRefusedEvent extends GameEvent {
+  readonly kind: 'chat_refused';
+}
+
+export function isChatRefusedEvent(value: unknown): value is ChatRefusedEvent {
+  if (!isRecord(value)) return false;
+  return value['kind'] === 'chat_refused';
+}
+
+/**
  * How many events one member may send per second before the relay starts dropping them.
  *
  * A sub-limit of the 60/s message cap, so a chatty client cannot starve its own
