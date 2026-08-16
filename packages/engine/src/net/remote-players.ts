@@ -179,6 +179,22 @@ export interface RemotePlayers {
    * a punch you cannot see thrown is not worth an avatar you were not drawing.
    */
   playSwing(playerId: PlayerId, clip: SwingClip): void;
+  /**
+   * Play a combat reaction on a remote avatar, from a server `damage` or `death` fact —
+   * the same one-shot path swings ride. `death` clamps and holds, so the avatar stays
+   * down until {@link respawnAt} releases it. A player with no visible avatar is silently
+   * ignored, exactly as {@link playSwing}: past the pool cap the bar and the kill feed
+   * carry the story, not a body nobody was drawing.
+   */
+  playReaction(playerId: PlayerId, clip: 'ribHit' | 'death'): void;
+  /**
+   * Stand a dead avatar up at its respawn spot, from a server `respawn` fact: the held
+   * death pose is released and the interpolation buffer snapped via forget-and-repush, so
+   * nobody watches a corpse slide across the Mission to its spawn point. Height is kept
+   * from the last snapshot — the fact's `y` is advisory and the player's own next
+   * snapshot corrects it within a tick.
+   */
+  respawnAt(playerId: PlayerId, x: number, z: number): void;
   /** Interpolate, animate and cull. `nowMs` is the relay clock. */
   update(nowMs: number, cameraPosition: LocalPosition): void;
   /** Where each *visible* avatar is, for the shell's name tags. Reused between frames. */
@@ -453,8 +469,9 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       avatar.animator.hold(null);
       avatar.held = null;
     }
-    // A recycled avatar must not hand its predecessor's stance or stagger to the next
-    // occupant; the occupant's own snapshots re-apply theirs on the first update.
+    // A recycled avatar must not hand its predecessor's stance, stagger — or held death
+    // pose — to the next occupant; their own snapshots re-apply theirs on the first update.
+    avatar.animator.release();
     if (avatar.animator.fighting) {
       avatar.animator.setFighting(false);
     }
@@ -555,6 +572,27 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       // `lastNowMs` is the relay clock the update loop runs on; an avatar exists, so at
       // least one update has run and the clock is set.
       avatar.lastSwingAtMs = lastNowMs;
+    },
+
+    playReaction(playerId: PlayerId, clip: 'ribHit' | 'death'): void {
+      byPlayer.get(playerId)?.animator.play(clip);
+    },
+
+    respawnAt(playerId: PlayerId, x: number, z: number): void {
+      byPlayer.get(playerId)?.animator.release();
+      const snapshot = latest.get(playerId);
+      buffer.forget(playerId);
+      if (snapshot === undefined) {
+        return;
+      }
+      // The repush: one fabricated snapshot at the spawn spot, on the same relay clock the
+      // buffer runs on, so the avatar stands *there* now instead of lerping from the corpse.
+      push({
+        ...snapshot,
+        position: { x, y: snapshot.position.y, z },
+        velocity: { x: 0, y: 0, z: 0 },
+        serverTimeMs: lastNowMs ?? Date.now(),
+      });
     },
 
     positions(): ReadonlyMap<PlayerId, LocalPosition> {

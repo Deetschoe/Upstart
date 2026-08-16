@@ -6,7 +6,7 @@ import {
   tileOriginLocal,
   type TileCoord,
 } from '@grandfun/shared';
-import type { PlayerMovementState, VehicleId } from '@grandfun/shared';
+import type { PlayerId, PlayerMovementState, VehicleId } from '@grandfun/shared';
 import {
   BatchedMesh,
   Fog,
@@ -61,6 +61,7 @@ import {
 } from '../gameplay/gamemode.js';
 import { CRAFT_SLOTS, matchRecipe, type Recipe } from '../gameplay/crafting.js';
 import { createInventory, type Inventory, type ItemKind } from '../gameplay/inventory.js';
+import { nearestInArc } from '../gameplay/melee.js';
 import { spawnItemCommands, type SpawnKind } from '../gameplay/spawn-item.js';
 import { createTrashField, type TrashField } from '../gameplay/trash.js';
 import { createHud, type Hud } from '../hud/hud.js';
@@ -217,12 +218,52 @@ export interface Runtime {
    * @returns An unsubscribe function.
    */
   onSwing(listener: (clip: SwingClip) => void): () => void;
+  /**
+   * Fires when a contact frame lands on a *remote player* — the nearest qualifying target
+   * under the shared reach-and-arc rule, beating any bag standing further away. The shell
+   * forwards these as `hit` claims on the event channel; the engine changes nothing
+   * locally, because health is the server's number and the reaction arrives as its fact.
+   * Never fires in creative: "damage(): ignored" cuts both ways.
+   *
+   * @returns An unsubscribe function.
+   */
+  onPlayerHit(listener: (targetId: PlayerId) => void): () => void;
+  /**
+   * Fires with every HP the local player's *own mechanics* cost it — the drunk drain, a
+   * car hit — so the shell can tell the server-tracked scoreboard what it cannot see.
+   * Never fires for damage applied from a server fact; that would echo the server's own
+   * bookkeeping back at it.
+   *
+   * @returns An unsubscribe function.
+   */
+  onSelfDamage(listener: (amount: number) => void): () => void;
+  /**
+   * Reconcile local health to the server's number from a `damage` fact. The reaction
+   * (`ribHit`, and `death` at zero) plays through the existing path when `react` is true;
+   * the shell passes false for the echo of self-reported damage, which the body already
+   * felt once. The server's number wins in both directions — drift between local drains
+   * and server bookkeeping must not accumulate — except that a bare damage fact never
+   * resurrects: only {@link applyNetRespawn} does that.
+   */
+  applyNetDamage(hp: number, react: boolean): void;
+  /** A server `death` fact naming the local player: force health to 0 through the
+   * existing path — the death clip, "You died", and the input lock all hang off it. */
+  applyNetDeath(): void;
+  /**
+   * A server `respawn` fact naming the local player: teleport there (ground-probed, like
+   * `/tp`), restore full health, stand up and resume input. Inventory untouched — dying
+   * keeps your bag, by decision, not omission.
+   */
+  applyNetRespawn(x: number, z: number): void;
+  /** Print a system line into the chat log — the kill feed's surface. `textContent` only. */
+  announce(text: string): void;
   /** 0..100. */
   readonly health: number;
   /** 0..1. Rises with every drink, falls slowly on its own. */
   readonly drunkenness: number;
   readonly inventory: Inventory;
-  /** Applies damage and plays the hit reaction. Clamped at 0; no respawn yet. */
+  /** Applies damage and plays the hit reaction. Clamped at 0; a solo death still ends in
+   * a reload — only a server `respawn` fact revives, via {@link applyNetRespawn}. */
   damage(amount: number): void;
   /**
    * Notified when `/build` toggles the camera between playing and editing.
@@ -1149,6 +1190,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // exactly what the throw-detaches path below does.
   const frameListeners = new Set<(deltaS: number) => void>();
   const swingListeners = new Set<(clip: SwingClip) => void>();
+  const playerHitListeners = new Set<(targetId: PlayerId) => void>();
+  const selfDamageListeners = new Set<(amount: number) => void>();
 
   /** The download in flight, and the handle `/sf off` cancels it with. */
   let sfLoad: AbortController | null = null;
@@ -1609,6 +1652,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * the drunk drain would otherwise restart `ribHit` every frame, which is not a character
    * being hurt, it is a character having a seizure.
    */
+  /** True while a server fact is being applied, so {@link applyDamage} does not report it
+   * back to the server as self-damage — an echo loop with a scoreboard at the end. */
+  let applyingNetFact = false;
+  /** True between a server `death` and its `respawn`, so the death prompt promises the
+   * respawn that is actually coming instead of telling the player to reload past it. */
+  let netRespawnPending = false;
+
   function applyDamage(amount: number, reaction: boolean): void {
     // Creative is invulnerable at the single choke point every damage source already goes
     // through — the car, the drunk drain, and `runtime.damage()` — rather than at each of
@@ -1616,12 +1666,35 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (amount <= 0 || health <= 0 || gamemode.rules.invulnerable) {
       return;
     }
-    const wasAlive = health > 0;
+    const before = health;
     health = Math.max(0, health - amount);
-    if (health === 0 && wasAlive) {
+    // Local damage the server cannot see is reported so the server-tracked scoreboard and
+    // the HUD stay one number. The listeners see the *deducted* HP, clamp included.
+    if (!applyingNetFact && health < before) {
+      for (const listener of selfDamageListeners) {
+        listener(before - health);
+      }
+    }
+    if (health === 0) {
       animator?.play('death');
+      // The death clip has the body now; a queued or mid-flight swing has nothing left to
+      // protect, exactly as the jump's takeover reasons.
+      combat.cancel();
     } else if (reaction) {
       animator?.play('ribHit');
+    }
+  }
+
+  /** The server's number wins, both directions — except a damage fact never resurrects. */
+  function reconcileHealth(hp: number, react: boolean): void {
+    if (hp < health) {
+      applyingNetFact = true;
+      applyDamage(health - hp, react);
+      applyingNetFact = false;
+      return;
+    }
+    if (health > 0 && hp > health) {
+      health = Math.min(MAX_HEALTH, hp);
     }
   }
 
@@ -1975,7 +2048,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // belong to the cursor while it is open, and `W` held when it opened must not leave the
     // character walking into traffic behind the panel.
     const detached = builder.active;
-    const intent = detached || inventoryScreen.open ? STILL_INTENT : typed;
+    // Dead is the third suppressor: "You died" with a character still answering WASD is a
+    // corpse that moonwalks, and multiplayer respawn needs the lock to be real — input
+    // resumes exactly when `applyNetRespawn` restores health, with no second flag to clear.
+    const intent = detached || inventoryScreen.open || health <= 0 ? STILL_INTENT : typed;
 
     // The sky follows the real San Francisco clock unless `/time` or the settings panel has
     // scrubbed it. `timeOfDay` owns what was asked for; `sky` owns the override that actually
@@ -2380,10 +2456,39 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       controller.commit(step.started.durationS, PUNCH_FACE_LOCK_S);
     }
     if (step.contact) {
-      const outcome = trash.punch(player.position.x, player.position.z, controller.headingRad);
       // Scheduled on the audio clock rather than on a timer, so a frame that runs long cannot
       // slide the impact off the fist. See `IMPACT_DELAY_S` for why it is late at all.
       lastImpact = playVariant(IMPACTS, lastImpact, IMPACT_DELAY_S);
+
+      // One swing, one victim: visible remote players and bags compete under the same
+      // reach-and-arc rule, nearest wins. Only *drawn* players qualify — you cannot aim at
+      // what is not on screen — and creative throws no PvP punches: GAMEPLAY.md's
+      // "damage(): ignored" row cuts both ways, or the mode is a griefing kit.
+      const victim =
+        gamemode.mode === 'creative'
+          ? null
+          : nearestInArc(
+              { x: player.position.x, z: player.position.z },
+              controller.headingRad,
+              remotePlayers.positions(),
+            );
+      const bagDistanceM = trash.nearestBagDistanceM(
+        player.position.x,
+        player.position.z,
+        controller.headingRad,
+      );
+      if (victim !== null && (bagDistanceM === null || victim.distanceM < bagDistanceM)) {
+        // A claim, not a verdict: nothing changes locally — the damage arrives as the
+        // server's fact, or not at all. The impact layer plays exactly as on a bag hit,
+        // because the fist really did land on something this frame.
+        lastTrashHit = playVariant(TRASH_HITS, lastTrashHit, IMPACT_DELAY_S);
+        for (const listener of playerHitListeners) {
+          listener(victim.target);
+        }
+        return;
+      }
+
+      const outcome = trash.punch(player.position.x, player.position.z, controller.headingRad);
       if (outcome.hit) {
         // Layered under the impact rather than replacing it: the fist still lands on something
         // whatever that something is, and the bag is what the something sounds like.
@@ -2477,7 +2582,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   function currentPrompt(): string | null {
     if (health <= 0) {
-      return 'You died. Reload the page to start again.';
+      // Two deaths, two truths: a server-sequenced death ends in a respawn the server has
+      // already scheduled, and telling that player to reload would have them skip it.
+      return netRespawnPending
+        ? 'Knocked out — respawning in a moment.'
+        : 'You died. Reload the page to start again.';
     }
     if (chat.open) {
       // The keys are captured, so nothing else on screen works and there is no way out that
@@ -2632,6 +2741,45 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       };
     },
 
+    onPlayerHit(listener: (targetId: PlayerId) => void): () => void {
+      playerHitListeners.add(listener);
+      return () => {
+        playerHitListeners.delete(listener);
+      };
+    },
+
+    onSelfDamage(listener: (amount: number) => void): () => void {
+      selfDamageListeners.add(listener);
+      return () => {
+        selfDamageListeners.delete(listener);
+      };
+    },
+
+    applyNetDamage(hp: number, react: boolean): void {
+      reconcileHealth(hp, react);
+    },
+
+    applyNetDeath(): void {
+      // Zero through the existing path: the death clip, the death prompt and the input
+      // lock all already hang off health reaching 0.
+      netRespawnPending = true;
+      reconcileHealth(0, true);
+    },
+
+    applyNetRespawn(x: number, z: number): void {
+      netRespawnPending = false;
+      health = MAX_HEALTH;
+      // Ground-probed like `/tp`: the fact's `y` is advisory and the Mission has 30 m of
+      // relief to bury a character in.
+      controller.teleport(x, groundHeightAt(x, z), z);
+      // Stand up: `death` clamps and holds, and this is the moment it stops being right.
+      animator?.release();
+    },
+
+    announce(text: string): void {
+      chat.print({ tone: 'system', text });
+    },
+
     setEditorMaterialStats(source: (() => EditorMaterialBudget) | null): void {
       editorMaterialStats = source;
     },
@@ -2681,6 +2829,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       window.removeEventListener('keydown', onInventoryKey);
       frameListeners.clear();
       swingListeners.clear();
+      playerHitListeners.clear();
+      selfDamageListeners.clear();
       remotePlayers.dispose();
       animator?.dispose();
       // Both halves: an 84 MB download still running has to be cancelled, and 1.59 million

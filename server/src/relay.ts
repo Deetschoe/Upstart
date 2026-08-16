@@ -39,6 +39,7 @@ import {
 import type {
   AckMessage,
   ErrorMessage,
+  GameEvent,
   GameEventEnvelope,
   LeaveMessage,
   PongMessage,
@@ -48,6 +49,7 @@ import type { RawData } from 'ws';
 
 import type { Gate } from './gate.js';
 import { WebSocket, WebSocketServer } from 'ws';
+import { createCombatArbiter } from './combat.js';
 import { createWorldArbiter } from './world.js';
 
 /** The only path this relay answers. Everything else on the port is HTTP. */
@@ -121,6 +123,14 @@ export interface RelayOptions {
    * counts and drop kinds; production always takes the default.
    */
   readonly worldRng?: () => number;
+  /**
+   * Overrides for the combat arbiter's three clocks — hit cooldown, respawn delay,
+   * respawn grace. Exist for the combat tests, which cannot spend five real seconds per
+   * death; production always takes the `@grandfun/shared` constants.
+   */
+  readonly hitCooldownMs?: number;
+  readonly respawnDelayMs?: number;
+  readonly respawnGraceMs?: number;
 }
 
 /** Routes a parsed control message by its `type` tag; the real guard runs in the handler. */
@@ -184,22 +194,41 @@ export function createRelay(
     }
   };
 
+  /** Stamp a relay-authored fact: the reserved sender id, and the next `seq` — whether it
+   * is about to be broadcast or sent to exactly one member, order is order. */
+  const stampFact = (event: GameEvent): GameEventEnvelope => {
+    const envelope: GameEventEnvelope = {
+      type: 'event',
+      seq: nextEventSeq,
+      senderId: WORLD_SENDER_ID,
+      event,
+    };
+    nextEventSeq += 1;
+    return envelope;
+  };
+
   // The world arbiter (`world.ts`): shared trash, exclusive pickups, late-join catch-up.
   // Its facts ride the same `seq` stream as player events, stamped with the reserved
   // WORLD_SENDER_ID so the relay never speaks in a player's name.
   const world = createWorldArbiter({
-    broadcast: (event) => {
-      const envelope: GameEventEnvelope = {
-        type: 'event',
-        seq: nextEventSeq,
-        senderId: WORLD_SENDER_ID,
-        event,
-      };
-      nextEventSeq += 1;
-      broadcast(envelope);
-    },
+    broadcast: (event) => broadcast(stampFact(event)),
     currentSeq: () => nextEventSeq - 1,
     ...(options.worldRng === undefined ? {} : { rng: options.worldRng }),
+  });
+
+  // The combat arbiter (`combat.ts`): the health scoreboard, death and respawn. Same
+  // pattern, same stamp; its one targeted message (the creative refusal) goes to a single
+  // socket through the same envelope.
+  const combat = createCombatArbiter({
+    broadcast: (event) => broadcast(stampFact(event)),
+    sendTo: (playerId, event) => {
+      const member = members.get(playerId);
+      if (member !== undefined && member.name !== null) send(member, stampFact(event));
+    },
+    positionOf: (playerId) => members.get(playerId)?.snapshot?.position ?? null,
+    ...(options.hitCooldownMs === undefined ? {} : { hitCooldownMs: options.hitCooldownMs }),
+    ...(options.respawnDelayMs === undefined ? {} : { respawnDelayMs: options.respawnDelayMs }),
+    ...(options.respawnGraceMs === undefined ? {} : { respawnGraceMs: options.respawnGraceMs }),
   });
 
   const handleJoin = (member: Member, value: unknown): void => {
@@ -233,9 +262,11 @@ export function createRelay(
     };
     send(member, ack);
     broadcast(rosterMessage());
-    // The catch-up: every live world object, in the same synchronous block as the ack, so
-    // no event can slot in between them on the socket. The first join seeds the field.
+    // The catch-ups: every live world object and every member's HP, in the same
+    // synchronous block as the ack, so no event can slot in between them on the socket.
+    // The first join seeds the field; every join registers on the scoreboard.
     send(member, world.onJoin());
+    send(member, combat.onJoin(member.playerId));
   };
 
   const handleSnapshot = (member: Member, bytes: Buffer): void => {
@@ -281,6 +312,11 @@ export function createRelay(
     // World-object kinds are arbitrated, never blind-relayed: the arbiter consumes them
     // and broadcasts its own facts — a forged server fact dies in there too.
     if (world.handleEvent(member.playerId, member.snapshot?.position ?? null, value.event)) {
+      return;
+    }
+    // Combat kinds are arbitrated the same way — hit claims bounds-checked, forged
+    // damage/death/respawn facts consumed and dropped.
+    if (combat.handleEvent(member.playerId, value.event)) {
       return;
     }
     const envelope: GameEventEnvelope = {
@@ -384,6 +420,7 @@ export function createRelay(
     socket.on('close', (code: number) => {
       clearInterval(heartbeat);
       members.delete(playerId);
+      combat.onLeave(playerId);
       // The Step-5 diagnostic for the live disconnect reports: code and connection age per
       // socket, so a proxy idle timeout shows up as 1006 at a suspiciously round age.
       const ageS = ((Date.now() - connectedAtMs) / 1000).toFixed(1);
@@ -416,8 +453,9 @@ export function createRelay(
   });
 
   const tick = setInterval(() => {
-    // The expiry sweep rides the existing tick — a bounded world needs no second timer.
+    // The expiry and respawn sweeps ride the existing tick — no second timer for either.
     world.sweep();
+    combat.sweep();
     const players = [...members.values()].flatMap((member) =>
       member.snapshot === null ? [] : [member.snapshot],
     );

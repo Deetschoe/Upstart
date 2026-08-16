@@ -66,8 +66,8 @@ const SEED_OUTER_RADIUS_M = 34;
  * the lint rule against `server` importing `engine` is right — and drift is loudly
  * visible: the bags scatter around the wrong corner of the Mission.
  */
-const SPAWN_TILE_X = -1;
-const SPAWN_TILE_Z = 6;
+export const SPAWN_TILE_X = -1;
+export const SPAWN_TILE_Z = 6;
 
 /** Same band as the client's offline bags — `trash.ts`'s MIN_HITS..MAX_HITS. */
 const MIN_HITS = 2;

@@ -35,18 +35,11 @@ import { scatterTrashRing } from '@grandfun/shared';
 import type { WorldObjectKind } from '@grandfun/shared';
 
 import type { ItemKind } from './inventory.js';
+import { PUNCH_REACH_M, nearestInArc } from './melee.js';
 
-/** How close the player has to be for a punch to connect. */
-export const PUNCH_REACH_M = 1.9;
-
-/**
- * How far off dead-ahead a punch still lands, as a cosine.
- *
- * 0.35 is a little over a 69° half-angle — a 138° arc in front of the player. Generous,
- * because the character turns to face travel and there is no lock-on: requiring a tight
- * cone would mean lining up on a sphere, which is not the game.
- */
-const PUNCH_ARC_COS = 0.35;
+// Re-exported where it always lived; the rule itself moved to `melee.ts` when remote
+// players became punchable, so bags and people can never drift onto different reach.
+export { PUNCH_REACH_M };
 
 /** Walk-over radius for a dropped item. Forgiving; there is no pickup prompt. */
 export const PICKUP_RADIUS_M = 1.4;
@@ -176,6 +169,12 @@ export interface TrashField {
    * explosion rather than a hit.
    */
   punch(x: number, z: number, headingRad: number): PunchOutcome;
+  /**
+   * Distance to the bag {@link punch} would hit from here, or `null` for a miss — without
+   * hitting it. The runtime asks before every contact so a remote player standing closer
+   * than the nearest bag takes the swing instead: one swing, one victim, nearest wins.
+   */
+  nearestBagDistanceM(x: number, z: number, headingRad: number): number | null;
   /**
    * Puts one more bag down, standing on `groundY`.
    *
@@ -382,37 +381,14 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
     },
 
     punch(x: number, z: number, headingRad: number): PunchOutcome {
-      // The mesh faces +z, so heading maps to a direction the same way the controller
-      // builds it: (sin, cos).
-      const forwardX = Math.sin(headingRad);
-      const forwardZ = Math.cos(headingRad);
-
-      let target: Bag | null = null;
-      let targetIndex = -1;
-      let nearest = PUNCH_REACH_M;
-
-      for (let index = 0; index < bags.length; index += 1) {
-        const bag = bags[index];
-        if (bag === undefined) {
-          continue;
-        }
-        const dx = bag.x - x;
-        const dz = bag.z - z;
-        const distance = Math.hypot(dx, dz);
-        if (distance > nearest) {
-          continue;
-        }
-        // A bag the player is standing inside has no meaningful direction to it, so the arc
-        // test is skipped rather than being decided by floating-point noise.
-        if (distance > 1e-3 && (dx * forwardX + dz * forwardZ) / distance < PUNCH_ARC_COS) {
-          continue;
-        }
-        nearest = distance;
-        target = bag;
-        targetIndex = index;
+      // The shared reach-and-arc rule, nearest bag wins — see `melee.ts`.
+      const found = nearestInArc({ x, z }, headingRad, bags.entries());
+      if (found === null) {
+        return MISSED;
       }
-
-      if (target === null) {
+      const targetIndex = found.target;
+      const target = bags[targetIndex];
+      if (target === undefined) {
         return MISSED;
       }
 
@@ -433,6 +409,10 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
 
       removeBagAt(targetIndex);
       return { hit: true, broke: true, dropped: drop(target) };
+    },
+
+    nearestBagDistanceM(x: number, z: number, headingRad: number): number | null {
+      return nearestInArc({ x, z }, headingRad, bags.entries())?.distanceM ?? null;
     },
 
     spawnBag(x: number, z: number, y: number): void {

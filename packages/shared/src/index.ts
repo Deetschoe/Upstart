@@ -241,6 +241,41 @@ export {
   scatterTrashRing,
 } from './world-events.js';
 
+export type {
+  CombatMessage,
+  DamageEvent,
+  DeathEvent,
+  GameModeEvent,
+  GameModeEventMode,
+  HitEvent,
+  HitRefusedEvent,
+  PlayerHpState,
+  RespawnEvent,
+  SelfDamageEvent,
+} from './combat-events.js';
+export {
+  COMBAT_EVENT_KINDS,
+  GAME_MODE_EVENT_MODES,
+  PVP_HIT_COOLDOWN_S,
+  PVP_MAX_HP,
+  PVP_PUNCH_DAMAGE,
+  PVP_RANGE_M,
+  RESPAWN_DELAY_S,
+  RESPAWN_GRACE_S,
+  SELF_DAMAGE_MAX_HP,
+  SPAWN_RING_RADIUS_M,
+  isCombatMessage,
+  isDamageEvent,
+  isDeathEvent,
+  isGameModeEvent,
+  isHitEvent,
+  isHitRefusedEvent,
+  isPlayerHpState,
+  isRespawnEvent,
+  isSelfDamageEvent,
+  spawnPointFor,
+} from './combat-events.js';
+
 export type { AssetLicence, AssetOptimizationRecord, AssetProvenance } from './provenance.js';
 export {
   ASSET_LICENCES,

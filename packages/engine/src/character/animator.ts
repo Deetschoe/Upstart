@@ -110,6 +110,15 @@ export interface Animator {
    */
   play(name: ClipName, options?: PlayOptions): boolean;
   /**
+   * Ends the current one-shot early and hands the pose back to locomotion.
+   *
+   * Exists for exactly one caller's reason: `death` clamps and holds — `onFinished`
+   * refuses to stand the corpse up — and a multiplayer respawn is the moment that stops
+   * being a corpse. A no-op when nothing is playing, so calling it on every respawn is
+   * safe whether or not the death clip ever ran.
+   */
+  release(): void;
+  /**
    * Pins the locomotion layer to a looping clip, ignoring speed until cleared with `null`.
    *
    * For states the controller cannot describe in metres per second. Sitting in a moving car
@@ -355,6 +364,20 @@ export function createAnimator(
       }
       oneShot = name;
       return true;
+    },
+
+    release(): void {
+      if (oneShot === null) {
+        return;
+      }
+      // The same hand-back `onFinished` performs for a clip that ended on its own.
+      const finished = actions.get(oneShot);
+      const resume = actions.get(locomotion);
+      if (resume !== undefined) {
+        resume.reset().play();
+        finished?.crossFadeTo(resume, LOCOMOTION_FADE_S, false);
+      }
+      oneShot = null;
     },
 
     hold(name: ClipName | null): boolean {

@@ -107,9 +107,10 @@ city is unobstructed and a landing sticks. Props, trees, trash and the car are a
 
 - **100 HP**, drawn as the HUD bar top-left, backed by `runtime.health`.
 - Damage plays `ribHit`. Reaching 0 plays `death`.
-- **Two damage sources.** Being run over: the car, above 4 m/s, overlapping a 1.9 × 4.4 m
+- **Three damage sources.** Being run over: the car, above 4 m/s, overlapping a 1.9 × 4.4 m
   box, costs 18 HP with a 1.2 s cooldown so one pass is one hit rather than one hit per
-  frame. And being drunk, which drains continuously — see below.
+  frame. Being drunk, which drains continuously — see below. And, connected, another
+  player's punch — see PvP under Combat.
 - **Continuous damage does not play `ribHit`.** A per-frame reaction restarts the clip every
   frame and freezes the character in its first pose. `applyDamage(amount, reaction)` takes
   the flag explicitly for that reason; only discrete hits pass `true`.
@@ -131,6 +132,21 @@ extension.
 `Q` is resolved by `createCombat` in `character/combat.ts`, which is pure timing — no scene,
 no animator, no controller — and is where the rules below are tested. The runtime feeds it
 the press edge, the held state and the two clip lengths, and acts on what it returns.
+
+**PvP, connected.** The same punch aimed at people: on each contact frame, visible remote
+players and trash bags compete under one reach-and-arc rule (`gameplay/melee.ts` — 1.9 m,
+±69°), nearest wins, one swing hits one thing. A player hit is a _claim_ on the event
+channel; the relay bounds-checks it (≤ 6 m between the two last snapshots, ≥ 0.9 s between
+an attacker's accepted hits, both parties alive, neither creative) and answers with facts:
+`damage` at **10 HP per punch** — ten jabs to kill a still target, against the car's 18 —
+`death`, and, 5 s later, `respawn` at a per-player slot on a 5 m ring around the spawn,
+with a 3 s grace window the validator enforces. Health is **server-tracked** (the client
+reports self-damage the server cannot see — drain, car — and reconciles to the server's
+number); death locks input and the death prompt promises the respawn; dying keeps your
+inventory. Creative neither takes nor deals PvP damage — the `damage(): ignored` row, both
+ways — and a punch refused for that reason is the one rejection the attacker is told about
+("They're in creative", once). Remote health bars are DOM under the name tags, shown only
+while hurt or within 5 s of combat; kills print one chat line, "A knocked out B".
 
 **A swing cannot be interrupted.** Not by another press, not by a held key, not by anything
 short of jumping. This is the rule the other two exist to serve: you cannot punch out of a

@@ -34,6 +34,7 @@ import {
   NET_SNAPSHOT_BYTE_LENGTH,
   NET_SNAPSHOT_RATE_HZ,
   isAckMessage,
+  isCombatMessage,
   isErrorMessage,
   isGameEventEnvelope,
   isLeaveMessage,
@@ -43,6 +44,7 @@ import {
 } from '@grandfun/shared';
 import type {
   ClientEventMessage,
+  CombatMessage,
   GameEvent,
   GameEventEnvelope,
   InstanceId,
@@ -95,6 +97,8 @@ export type SnapshotListener = (snapshot: PlayerTransformSnapshot) => void;
 export type GameEventListener = (envelope: GameEventEnvelope) => void;
 /** The world catch-up the relay sends right after the `ack`. */
 export type WorldListener = (message: WorldMessage) => void;
+/** The combat catch-up — every member's HP — sent in the same block as the `ack`. */
+export type CombatListener = (message: CombatMessage) => void;
 
 export interface RelayClient {
   /** Assigned by the relay and stamped onto everything we send. Stable for the connection. */
@@ -151,6 +155,11 @@ export interface RelayClient {
    * snapshot, and the latest snapshot is the only one worth having.
    */
   onWorld(listener: WorldListener): void;
+  /**
+   * Fires with the relay's combat catch-up — see {@link onWorld} for the replay rule,
+   * which applies identically: the newest message is kept and handed to a late listener.
+   */
+  onCombat(listener: CombatListener): void;
   close(): void;
 }
 
@@ -186,8 +195,10 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
   const snapshotListeners: SnapshotListener[] = [];
   const eventListeners: GameEventListener[] = [];
   const worldListeners: WorldListener[] = [];
-  /** The newest catch-up, for listeners that subscribe after it arrived. */
+  const combatListeners: CombatListener[] = [];
+  /** The newest catch-ups, for listeners that subscribe after they arrived. */
   let lastWorld: WorldMessage | null = null;
+  let lastCombat: CombatMessage | null = null;
 
   // One buffer for the life of the connection: `send` is synchronous and copies, so there is
   // no reason to allocate 15 of these a second.
@@ -286,6 +297,10 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
       worldListeners.push(listener);
       if (lastWorld !== null) listener(lastWorld);
     },
+    onCombat: (listener) => {
+      combatListeners.push(listener);
+      if (lastCombat !== null) listener(lastCombat);
+    },
     close: () => {
       closedByCaller = true;
       socket.close();
@@ -376,6 +391,12 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
       if (isWorldMessage(parsed)) {
         lastWorld = parsed;
         for (const listener of worldListeners) listener(parsed);
+        return;
+      }
+
+      if (isCombatMessage(parsed)) {
+        lastCombat = parsed;
+        for (const listener of combatListeners) listener(parsed);
         return;
       }
 

@@ -152,6 +152,9 @@ export type {
   TrashRemotePort,
 } from './gameplay/trash.js';
 
+export { PUNCH_ARC_COS, nearestInArc, withinPunchArc } from './gameplay/melee.js';
+export type { MeleeSpot, MeleeTarget } from './gameplay/melee.js';
+
 export { WORLD_PICKUP_REQUEST_RATE_PER_S, createWorldSync } from './gameplay/world-sync.js';
 export type { WorldEventSource, WorldSyncOptions } from './gameplay/world-sync.js';
 

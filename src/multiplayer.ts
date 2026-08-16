@@ -38,9 +38,26 @@
 
 import type { Runtime } from '@grandfun/engine';
 import type { RelayClient } from '@grandfun/net';
-import { isSwingEvent } from '@grandfun/shared';
-import type { PlayerId, RosterEntry, SwingEvent } from '@grandfun/shared';
+import {
+  PVP_MAX_HP,
+  SELF_DAMAGE_MAX_HP,
+  isDamageEvent,
+  isDeathEvent,
+  isHitRefusedEvent,
+  isRespawnEvent,
+  isSwingEvent,
+} from '@grandfun/shared';
+import type {
+  GameModeEvent,
+  GameModeEventMode,
+  HitEvent,
+  PlayerId,
+  RosterEntry,
+  SelfDamageEvent,
+  SwingEvent,
+} from '@grandfun/shared';
 
+import { healthBarColour, healthBarFill, healthBarVisible, killFeedLine } from './combat-ui.js';
 import { openRelayConnection } from './relay-connection.js';
 import { wireWorldSync } from './world-sync.js';
 
@@ -192,11 +209,29 @@ export interface Multiplayer {
 /** How the notice line is meant to read: a quiet status, or a problem being handled. */
 type NoticeTone = 'info' | 'error';
 
-/** The corner UI: a roster, the name tags, and one line for when the relay is not there. */
+/** One name tag: the positioned root, the name line, and the health bar under it. */
+interface RemoteTag {
+  readonly root: HTMLDivElement;
+  readonly name: HTMLDivElement;
+  readonly bar: HTMLDivElement;
+  readonly fill: HTMLDivElement;
+}
+
+/** The corner UI: a roster, the name tags with their health bars, and one line for when
+ * the relay is not there. */
 function createNetUi(runtime: Runtime): {
   setRoster(players: readonly RosterEntry[], self: PlayerId): void;
   notice(text: string, tone?: NoticeTone): void;
   updateTags(): void;
+  /** A damage or death fact: the server's number, and this player just saw combat. */
+  combatHealth(playerId: PlayerId, hp: number): void;
+  /** A catch-up or respawn: the number without the 5 s "just fought" flash. */
+  combatSeed(playerId: PlayerId, hp: number): void;
+  /** The attacker's half of the flash — dealing damage shows your bar too. */
+  combatActivity(playerId: PlayerId): void;
+  /** Ids are reused; the next owner of this id must not inherit a stale bar. */
+  forgetCombat(playerId: PlayerId): void;
+  resetCombat(): void;
   dispose(): void;
 } {
   const root = element(
@@ -243,23 +278,26 @@ function createNetUi(runtime: Runtime): {
   root.append(rosterPanel, noticeLine);
   document.body.append(root);
 
-  const tags = new Map<PlayerId, HTMLDivElement>();
+  const tags = new Map<PlayerId, RemoteTag>();
+  /** Server HP and last combat moment per player, off `damage`/`death`/`respawn` facts
+   * and the join catch-up. No entry means never fought and never reported: no bar. */
+  const combat = new Map<PlayerId, { hp: number; lastCombatAtMs: number }>();
   // One `Vector3`, borrowed from the camera so this file needs no `three` import, reused
   // every frame for every tag. Projection is destructive to it and nothing reads it after.
   const projected = runtime.camera.position.clone();
 
-  function tagFor(playerId: PlayerId, name: string): HTMLDivElement {
+  function tagFor(playerId: PlayerId, name: string): RemoteTag {
     const existing = tags.get(playerId);
     if (existing !== undefined) {
       // `textContent`, never a markup-parsing sink: the name is attacker-controlled text
       // that the relay bounded but deliberately did not escape.
-      if (existing.textContent !== name) {
-        existing.textContent = name;
-        existing.setAttribute('data-remote-name', name);
+      if (existing.name.textContent !== name) {
+        existing.name.textContent = name;
+        existing.root.setAttribute('data-remote-name', name);
       }
       return existing;
     }
-    const tag = element(
+    const tagRoot = element(
       'div',
       [
         'position:absolute',
@@ -269,13 +307,42 @@ function createNetUi(runtime: Runtime): {
         'padding:2px 6px',
         'border-radius:4px',
         'background:rgba(15,20,32,0.5)',
+        'text-align:center',
       ].join(';'),
     );
-    tag.textContent = name;
-    tag.setAttribute('data-remote-name', name);
-    root.append(tag);
+    const nameLine = element('div', 'white-space:nowrap');
+    nameLine.textContent = name;
+    // The health bar: styled elements only, no markup strings — a 40 × 4 px track with a
+    // width-percentage fill. DOM for the same reason the name is: a sprite bar is a
+    // material and a draw call per player against budgets of 20 and 150; a div is neither.
+    const bar = element(
+      'div',
+      [
+        'width:40px',
+        'height:4px',
+        'margin:2px auto 0',
+        'border-radius:2px',
+        'background:rgba(15,20,32,0.8)',
+        'display:none',
+        'overflow:hidden',
+      ].join(';'),
+    );
+    const fill = element('div', ['height:100%', 'width:100%', 'background:#5ec27a'].join(';'));
+    bar.append(fill);
+    tagRoot.append(nameLine, bar);
+    tagRoot.setAttribute('data-remote-name', name);
+    root.append(tagRoot);
+    const tag: RemoteTag = { root: tagRoot, name: nameLine, bar, fill };
     tags.set(playerId, tag);
     return tag;
+  }
+
+  function combatEntry(playerId: PlayerId): { hp: number; lastCombatAtMs: number } {
+    const existing = combat.get(playerId);
+    if (existing !== undefined) return existing;
+    const fresh = { hp: PVP_MAX_HP, lastCombatAtMs: Number.NEGATIVE_INFINITY };
+    combat.set(playerId, fresh);
+    return fresh;
   }
 
   return {
@@ -306,12 +373,13 @@ function createNetUi(runtime: Runtime): {
       const names = runtime.remotePlayers.names();
       for (const [playerId, tag] of tags) {
         if (!positions.has(playerId)) {
-          tag.remove();
+          tag.root.remove();
           tags.delete(playerId);
         }
       }
       if (positions.size === 0) return;
 
+      const nowMs = Date.now();
       const canvas = runtime.renderer.domElement;
       const rect = canvas.getBoundingClientRect();
       for (const [playerId, position] of positions) {
@@ -326,16 +394,48 @@ function createNetUi(runtime: Runtime): {
           projected.y < -1 ||
           projected.y > 1;
         if (offScreen) {
-          tag.style.display = 'none';
+          tag.root.style.display = 'none';
           continue;
         }
-        tag.style.display = 'block';
+        tag.root.style.display = 'block';
+        // The bar earns its pixels only while hurt or freshly fought — see `combat-ui.ts`.
+        // Players tracked in `combat` but not drawn cost nothing here: no tag, no lookup.
+        const state = combat.get(playerId);
+        const showBar =
+          state !== undefined && healthBarVisible(state.hp, state.lastCombatAtMs, nowMs);
+        tag.bar.style.display = showBar ? 'block' : 'none';
+        if (showBar && state !== undefined) {
+          tag.fill.style.width = `${String(healthBarFill(state.hp) * 100)}%`;
+          tag.fill.style.background = healthBarColour(state.hp);
+        }
         const x = rect.left + (projected.x * 0.5 + 0.5) * rect.width;
         const y = rect.top + (0.5 - projected.y * 0.5) * rect.height;
         // Translate to the point first, then back off by half the tag's own width and all
         // of its height, so the label sits centred just above the head at any text length.
-        tag.style.transform = `translate(${String(Math.round(x))}px, ${String(Math.round(y))}px) translate(-50%, -100%)`;
+        tag.root.style.transform = `translate(${String(Math.round(x))}px, ${String(Math.round(y))}px) translate(-50%, -100%)`;
       }
+    },
+
+    combatHealth(playerId: PlayerId, hp: number): void {
+      const entry = combatEntry(playerId);
+      entry.hp = hp;
+      entry.lastCombatAtMs = Date.now();
+    },
+
+    combatSeed(playerId: PlayerId, hp: number): void {
+      combatEntry(playerId).hp = hp;
+    },
+
+    combatActivity(playerId: PlayerId): void {
+      combatEntry(playerId).lastCombatAtMs = Date.now();
+    },
+
+    forgetCombat(playerId: PlayerId): void {
+      combat.delete(playerId);
+    },
+
+    resetCombat(): void {
+      combat.clear();
     },
 
     dispose(): void {
@@ -358,6 +458,8 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
   const ui = createNetUi(runtime);
   let detachFrame: (() => void) | null = null;
   let detachSwing: (() => void) | null = null;
+  let detachHit: (() => void) | null = null;
+  let detachSelfDamage: (() => void) | null = null;
 
   const sendLocal = (connected: RelayClient, nowMs: number): void => {
     // The engine answers "where is the player and what are they doing" through one
@@ -384,6 +486,19 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
       });
       connected.onLeave((playerId) => {
         runtime.remotePlayers.remove(playerId);
+        // Ids are reused; the next occupant must not inherit a stale bar.
+        ui.forgetCombat(playerId);
+      });
+
+      // The combat catch-up: everyone's server HP at join, so a late joiner never renders
+      // a confident full bar over a player at ten. Replayed by the client if we subscribe
+      // after it arrived, exactly like the world catch-up.
+      ui.resetCombat();
+      connected.onCombat((message) => {
+        ui.resetCombat();
+        for (const player of message.players) {
+          if (player.playerId !== connected.playerId) ui.combatSeed(player.playerId, player.hp);
+        }
       });
 
       // The wire's snapshots go straight into the engine's buffer — velocity and state
@@ -394,13 +509,63 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
       });
 
       // Swings ride the event channel — a punch is a discrete fact the snapshot cannot
-      // reconstruct. Our own echo is skipped: the local animator already played the swing
-      // when the combat machine started it, and replaying it on the echo would restart the
-      // wind-up ~100 ms in.
+      // reconstruct. Our own swing echo is skipped: the local animator already played it
+      // when the combat machine started it, and replaying it on the echo would restart
+      // the wind-up ~100 ms in. Combat *facts* are the opposite: server-authored, applied
+      // when they arrive, whoever they name — the server's number is the number.
       connected.onEvent((envelope) => {
-        if (envelope.senderId === connected.playerId) return;
-        if (isSwingEvent(envelope.event)) {
-          runtime.remotePlayers.playSwing(envelope.senderId, envelope.event.clip);
+        const { event } = envelope;
+        if (isSwingEvent(event)) {
+          if (envelope.senderId !== connected.playerId) {
+            runtime.remotePlayers.playSwing(envelope.senderId, event.clip);
+          }
+          return;
+        }
+        if (isDamageEvent(event)) {
+          ui.combatHealth(event.targetId, event.hp);
+          ui.combatActivity(event.attackerId);
+          if (event.targetId === connected.playerId) {
+            // Reconcile to the server's hp. The echo of self-reported damage carries no
+            // new reaction — the body already felt that one once, locally.
+            runtime.applyNetDamage(event.hp, event.attackerId !== connected.playerId);
+          } else if (event.attackerId !== event.targetId) {
+            // A remote player's self-damage (their drunk drain) played no reaction on
+            // their own screen either; only a real hit staggers the avatar.
+            runtime.remotePlayers.playReaction(event.targetId, 'ribHit');
+          }
+          return;
+        }
+        if (isDeathEvent(event)) {
+          ui.combatHealth(event.targetId, 0);
+          if (event.targetId === connected.playerId) {
+            runtime.applyNetDeath();
+          } else {
+            runtime.remotePlayers.playReaction(event.targetId, 'death');
+          }
+          // The kill feed: one chat line, names from the relay-sanitised roster only,
+          // printed via `textContent` — attributed even when the attacker is undrawn.
+          const names = new Map(connected.roster.map((entry) => [entry.playerId, entry.name]));
+          runtime.announce(
+            killFeedLine(
+              names.get(event.attackerId) ?? 'Someone',
+              names.get(event.targetId) ?? 'Someone',
+              event.attackerId === event.targetId,
+            ),
+          );
+          return;
+        }
+        if (isRespawnEvent(event)) {
+          ui.combatSeed(event.playerId, PVP_MAX_HP);
+          if (event.playerId === connected.playerId) {
+            runtime.applyNetRespawn(event.x, event.z);
+          } else {
+            runtime.remotePlayers.respawnAt(event.playerId, event.x, event.z);
+          }
+          return;
+        }
+        if (isHitRefusedEvent(event)) {
+          // Sent to us alone, once per target, when a punch met a creative player.
+          runtime.announce("They're in creative.");
         }
       });
       detachSwing?.();
@@ -408,9 +573,42 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
         const event: SwingEvent = { kind: 'swing', clip };
         connected.sendEvent(event);
       });
+      // The hit claim: a contact frame landed on a remote player. The engine changed
+      // nothing locally; the damage comes back as the server's fact, or not at all.
+      detachHit?.();
+      detachHit = runtime.onPlayerHit((targetId) => {
+        const event: HitEvent = { kind: 'hit', targetId };
+        connected.sendEvent(event);
+      });
+
+      // Self-damage the server cannot see, batched: the drunk drain arrives in per-frame
+      // fractions, and an event per frame would starve the 10/s budget. Whole HP at a
+      // time is invisible on a 100-point bar and costs at most one event a second in
+      // practice. Seeded with any deficit taken before this connection existed, so the
+      // scoreboard and the HUD start on one number.
+      let pendingSelfDamage = Math.max(0, PVP_MAX_HP - runtime.health);
+      detachSelfDamage?.();
+      detachSelfDamage = runtime.onSelfDamage((amount) => {
+        pendingSelfDamage += amount;
+      });
+      // The reported mode: sent on join and re-sent whenever `/gamemode` moves it — one
+      // enum compare per frame, no new engine surface.
+      let sentMode: GameModeEventMode | null = null;
 
       detachFrame = runtime.onFrame(() => {
         sendLocal(connected, performance.now());
+        const mode = runtime.gameMode;
+        if (mode !== sentMode) {
+          sentMode = mode;
+          const event: GameModeEvent = { kind: 'gamemode', mode };
+          connected.sendEvent(event);
+        }
+        if (pendingSelfDamage >= 1) {
+          const amount = Math.min(pendingSelfDamage, SELF_DAMAGE_MAX_HP);
+          pendingSelfDamage -= amount;
+          const event: SelfDamageEvent = { kind: 'self_damage', amount };
+          connected.sendEvent(event);
+        }
         ui.updateTags();
       });
     },
@@ -422,6 +620,11 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
       detachFrame = null;
       detachSwing?.();
       detachSwing = null;
+      detachHit?.();
+      detachHit = null;
+      detachSelfDamage?.();
+      detachSelfDamage = null;
+      ui.resetCombat();
       runtime.remotePlayers.setRoster([]);
       ui.notice(retrying ? text : `Playing solo — ${text}`, retrying ? 'error' : 'info');
     },
@@ -432,6 +635,8 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
       connection.dispose();
       detachFrame?.();
       detachSwing?.();
+      detachHit?.();
+      detachSelfDamage?.();
       ui.dispose();
     },
   };
