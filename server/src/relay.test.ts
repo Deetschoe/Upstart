@@ -179,6 +179,8 @@ function clientSnapshot(playerId: number, positionX: number): ArrayBuffer {
     rotation: { x: 0, y: 0, z: 0, w: 1 },
     velocity: { x: 0, y: 0, z: 0 },
     state: 'walking',
+    drunk: false,
+    airborne: false,
     vehicleId: null,
     serverTimeMs: Date.now(),
   });
@@ -249,7 +251,10 @@ it('(e) closes a join from a client on the wrong schema version', async () => {
   const instance = await start();
   const client = await connect(instance);
 
-  client.socket.send(JSON.stringify({ type: 'join', name: 'Stale', schemaVersion: 999 }));
+  // Version 1 is the previously deployed schema — a real stale tab, post the Part 02
+  // state-bitfield bump — so the "reload" rejection is tested against the version that
+  // actually exists in the wild, not just an arbitrary wrong number.
+  client.socket.send(JSON.stringify({ type: 'join', name: 'Stale', schemaVersion: 1 }));
 
   const reason = await nextControl(client, 'error');
   expect(String(reason['reason'])).toContain('out of date');

@@ -36,6 +36,12 @@ case. Update `packages/net/src/codec.ts` to use the helpers, and populate the fl
 `Runtime.localSnapshot()` (drunk: the same flag that drives `animator.setDrunk`; airborne:
 the controller's grounded state, true also while flying).
 
+> **Audit outcome (recorded at implementation):** confirmed. Part 03 rides the existing
+> `vehicleId` uint8 and the `driving`/`passenger` codes already in bits 0–1; Parts 04 and 05
+> are pure events (hit/damage/death/respawn, object hit/burst/pickup) plus a `world`
+> catch-up on the control path. No other part claims a snapshot bit, so bits 4–7 are
+> reserved-zero and this bump (1 → 2) is the goal's only one.
+
 **Done when:** `packages/net/src/codec.test.ts` round-trips all 3 × 2 × 2 state
 combinations plus a reserved-bits-set byte decoding to `null`;
 `packages/shared/src/net.test.ts` (or the guard tests' existing home) asserts the helpers
@@ -145,6 +151,13 @@ clip on B's own body and on B's avatar in tab A, and sending a forged emote even
 `death` is rejected by the guard in a `net-events` test — clip names from the network are an
 allowlist, not a passthrough to the animator.
 
+> **Inventory outcome (recorded at implementation):** none shipped; skipped. The clip
+> vocabulary (`packages/engine/src/character/clips.ts`) carries locomotion, jumps, combat,
+> car and drunk clips only — no wave, bow or any in-place social one-shot — and an emote is
+> not worth a new asset against the 8 MB budget. The allowlist principle still landed with
+> the swing event: `isSwingEvent` rejects any clip outside `punch`/`punchCombo`, with a
+> `net-events` test proving a forged `death` is refused.
+
 **Notes:** The allowlist is the security-relevant detail: `animator.play` can play `death`,
 and a network-driven animator without an allowlist lets any client puppet fake deaths.
 
@@ -177,3 +190,28 @@ and the overlay is where that claim is checked rather than asserted.
 | `packages/engine/src/net/remote-players.test.ts` (extended) | Node    | setDrunk/hold from flags, playSwing fallback |
 | `server/src/relay.test.ts` (updated)                        | Node    | version-2 handshake, old client → 4001       |
 | two-tab soak (Step 6)                                       | Browser | every visible claim, budget unchanged        |
+
+---
+
+## Step 6 checklist — two-tab animation soak
+
+Seed `localStorage['grandfun.playerName']` in both tabs on `localhost:5173` against a local
+relay. B acts, A observes; then swap roles. Mark each line when observed.
+
+- [ ] **Gait:** B sprints a loop — A shows idle → walk → run transitions matching B's
+      speed, feet not skating.
+- [ ] **Airborne:** B jumps — A shows the gait held through the arc (at most a brief
+      flying flash near the apex); B enters creative (`/gamemode creative`, double-tap
+      Space) and flies — A shows the held flying pose while airborne, locomotion on landing.
+- [ ] **Stagger:** B drinks twice (`/drink`, walk over, `F`, twice) — A shows B's avatar in
+      the drunk shuffle within one snapshot of B's own gait flipping.
+- [ ] **Swings:** B taps `Q` thrice — A shows jab-after-jab with no wind-up restarts; B
+      holds `Q` — A shows the combo; B stands still just after — A shows the guard idle
+      for ~3 s.
+- [ ] **Seated:** B boards the car (`F`) and laps the block — A sees a seated figure
+      gliding at car height and heading, no walk cycle, no feet at street level; B exits —
+      locomotion within one snapshot. (The car itself is invisible to A until Part 03.)
+- [ ] **Emote:** skipped — no social clip shipped (Step 5).
+- [ ] **Budget:** F3 in the observing tab — draws/tris unchanged from Part 01's baseline
+      within noise; this part adds zero geometry, zero materials, zero draw calls.
+- [ ] Roles swapped, all of the above observed in the other direction.

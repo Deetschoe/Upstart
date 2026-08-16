@@ -14,12 +14,13 @@
  *
  * ## Versioning
  *
- * {@link import('./version.js').NET_SCHEMA_VERSION} stays **1**: these are additive text
- * messages on the control path, and no existing field changes meaning. The batched bump
- * to 2 belongs to the animation-sync part, per `goals/multiplayer-gameplay/README.md`.
+ * Events are additive text messages and never bump {@link
+ * import('./version.js').NET_SCHEMA_VERSION} on their own. The version is 2 because the
+ * animation-sync part repacked the snapshot's `state` byte — the goal's one batched bump,
+ * per `goals/multiplayer-gameplay/README.md`.
  */
 
-import { isNonEmptyString, isNonNegativeInteger, isRecord } from './internal/guards.js';
+import { isNonEmptyString, isNonNegativeInteger, isOneOf, isRecord } from './internal/guards.js';
 import type { PlayerId } from './net.js';
 
 /**
@@ -45,6 +46,30 @@ export interface GameEvent {
 export function isGameEvent(value: unknown): value is GameEvent {
   if (!isRecord(value)) return false;
   return isNonEmptyString(value['kind']);
+}
+
+/**
+ * The clips a swing event may name. An **allowlist**, not a passthrough: the animator can
+ * also play `death`, and a network-driven animator without an allowlist lets any client
+ * puppet fake deaths on other people's screens.
+ */
+export const SWING_CLIPS = ['punch', 'punchCombo'] as const;
+export type SwingEventClip = (typeof SWING_CLIPS)[number];
+
+/**
+ * One swing thrown by the sender — emitted per swing *start*, never per contact, so the
+ * sustained rate cannot exceed roughly one per second per player (a swing boundary cannot
+ * come faster than the jab clip allows). The receiver plays the clip and infers the
+ * combo's repeated contacts from it, exactly as the local animator does.
+ */
+export interface SwingEvent extends GameEvent {
+  readonly kind: 'swing';
+  readonly clip: SwingEventClip;
+}
+
+export function isSwingEvent(value: unknown): value is SwingEvent {
+  if (!isRecord(value)) return false;
+  return value['kind'] === 'swing' && isOneOf(value['clip'], SWING_CLIPS);
 }
 
 /**

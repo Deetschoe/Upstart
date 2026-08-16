@@ -22,8 +22,15 @@ export const TILE_SCHEMA_VERSION = 1;
 /** {@link import('./delta.js').TileDeltaDocument}. */
 export const DELTA_SCHEMA_VERSION = 1;
 
-/** {@link import('./net.js').PlayerTransformSnapshot}. */
-export const NET_SCHEMA_VERSION = 1;
+/**
+ * {@link import('./net.js').PlayerTransformSnapshot}.
+ *
+ * 2: the `state` byte became a bitfield — movement state in bits 0–1, `drunk` bit 2,
+ * `airborne` bit 3 — which changed the field's meaning and is the one batched bump for the
+ * whole `goals/multiplayer-gameplay` goal (Parts 03–05 were audited and need no other
+ * layout change). A version-1 client is closed with the "reload" handshake rejection.
+ */
+export const NET_SCHEMA_VERSION = 2;
 
 /** {@link import('./provenance.js').AssetProvenance}. */
 export const PROVENANCE_SCHEMA_VERSION = 1;

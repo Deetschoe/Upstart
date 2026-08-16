@@ -39,7 +39,7 @@ import { createGodCamera, type GodCamera } from '../camera/god-camera.js';
 import { NO_SWAY, dizzySway } from '../camera/dizzy.js';
 import { createFollowCamera, type FollowCamera } from '../camera/follow-camera.js';
 import { createAnimator, type Animator } from '../character/animator.js';
-import { createCombat, type Combat } from '../character/combat.js';
+import { createCombat, type Combat, type SwingClip } from '../character/combat.js';
 import { createCharacterController, type CharacterController } from '../character/controller.js';
 import { createFlightBoost, type FlightBoost } from '../character/flight-boost.js';
 import { createFlight, type Flight } from '../character/flight.js';
@@ -208,6 +208,15 @@ export interface Runtime {
    * shared object with an id that means the same thing in another tab.
    */
   localSnapshot(): LocalPlayerSnapshot | null;
+  /**
+   * Fires once per swing the local player *starts* — never per contact or per keypress —
+   * with the clip the animator is actually playing. The shell forwards these on the event
+   * channel; the engine has no socket to put them on itself, the same split as
+   * {@link onBuilderChange}.
+   *
+   * @returns An unsubscribe function.
+   */
+  onSwing(listener: (clip: SwingClip) => void): () => void;
   /** 0..100. */
   readonly health: number;
   /** 0..1. Rises with every drink, falls slowly on its own. */
@@ -1139,6 +1148,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // A `Set` rather than an array so an unsubscribe during iteration is safe, which is
   // exactly what the throw-detaches path below does.
   const frameListeners = new Set<(deltaS: number) => void>();
+  const swingListeners = new Set<(clip: SwingClip) => void>();
 
   /** The download in flight, and the handle `/sf off` cancels it with. */
   let sfLoad: AbortController | null = null;
@@ -1383,7 +1393,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   // The same GLB the local player uses, and the same one-download rule: nothing is fetched
   // until a snapshot for somebody else arrives.
-  const remotePlayers: RemotePlayers = createRemotePlayers({ scene, materials, characterUrl });
+  const remotePlayers: RemotePlayers = createRemotePlayers({
+    scene,
+    materials,
+    characterUrl,
+    drunkClipsUrl,
+  });
 
   const builtInCommands: readonly ChatCommand[] = [
     gameModeCommand(gamemode),
@@ -2354,6 +2369,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (step.started !== null) {
       animator?.play(step.started.clip);
       lastPunchAtS = elapsedS;
+      // One event per swing start — the combo's repeated contacts are the receiver's to
+      // infer from the clip, exactly as the local animator infers them below.
+      for (const listener of swingListeners) {
+        listener(step.started.clip);
+      }
       // Committed for exactly as long as the clip that is actually playing — the combo is
       // twice the jab, and ending the commitment on the jab's length would set the character
       // free to sprint out of the second half of his own combo.
@@ -2528,12 +2548,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     rotation: { x: number; y: number; z: number; w: number };
     velocity: { x: number; y: number; z: number };
     state: PlayerMovementState;
+    drunk: boolean;
+    airborne: boolean;
     vehicleId: VehicleId | null;
   } = {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
     velocity: { x: 0, y: 0, z: 0 },
     state: 'walking',
+    drunk: false,
+    airborne: false,
     vehicleId: null,
   };
 
@@ -2568,12 +2592,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         out.velocity.y = 0;
         out.velocity.z = Math.cos(course) * car.state.speedMps;
         out.state = 'driving';
+        out.airborne = false;
       } else {
         out.velocity.x = Math.sin(controller.headingRad) * controller.speedMps;
         out.velocity.y = controller.verticalMps;
         out.velocity.z = Math.cos(controller.headingRad) * controller.speedMps;
         out.state = 'walking';
+        // Not grounded, flying included: creative flight must read as airborne even while
+        // hovering, where the controller has not yet cleared `grounded`.
+        out.airborne = controller.flying || !controller.grounded;
       }
+      // The same flag that drives the local `setDrunk` — the gait swap, not the raw level,
+      // so the remote stagger flips at the exact moment the local one does.
+      out.drunk = animator.drunk;
       // The car is not shared yet, so there is no id that means anything in another tab.
       out.vehicleId = null;
       return out;
@@ -2591,6 +2622,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       frameListeners.add(listener);
       return () => {
         frameListeners.delete(listener);
+      };
+    },
+
+    onSwing(listener: (clip: SwingClip) => void): () => void {
+      swingListeners.add(listener);
+      return () => {
+        swingListeners.delete(listener);
       };
     },
 
@@ -2642,6 +2680,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onInventoryKey);
       frameListeners.clear();
+      swingListeners.clear();
       remotePlayers.dispose();
       animator?.dispose();
       // Both halves: an 84 MB download still running has to be cancelled, and 1.59 million

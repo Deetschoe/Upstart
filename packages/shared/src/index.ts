@@ -147,10 +147,13 @@ export type {
   NetWireType,
   PlayerId,
   PlayerMovementState,
+  PlayerStateFields,
   PlayerTransformSnapshot,
   VehicleId,
 } from './net.js';
 export {
+  decodePlayerStateByte,
+  encodePlayerStateByte,
   DEFAULT_INSTANCE_ID,
   NET_INSTANCE_CAP,
   NET_INTERPOLATION_DELAY_MS,
@@ -192,13 +195,51 @@ export {
   sanitisePlayerName,
 } from './net-control.js';
 
-export type { ClientEventMessage, GameEvent, GameEventEnvelope } from './net-events.js';
+export type {
+  ClientEventMessage,
+  GameEvent,
+  GameEventEnvelope,
+  SwingEvent,
+  SwingEventClip,
+} from './net-events.js';
 export {
   NET_EVENT_RATE_LIMIT_PER_S,
+  SWING_CLIPS,
   isClientEventMessage,
   isGameEvent,
   isGameEventEnvelope,
+  isSwingEvent,
 } from './net-events.js';
+
+export type {
+  ObjectBurstEvent,
+  ObjectHitEvent,
+  ObjectRemovedEvent,
+  ObjectShrinkEvent,
+  ObjectSpawnEvent,
+  ObjectSpawnRequest,
+  PickupRequestEvent,
+  RingSpot,
+  ScatterRingOptions,
+  WorldMessage,
+  WorldObjectKind,
+  WorldObjectState,
+} from './world-events.js';
+export {
+  WORLD_EVENT_KINDS,
+  WORLD_OBJECT_KINDS,
+  WORLD_SENDER_ID,
+  isObjectBurstEvent,
+  isObjectHitEvent,
+  isObjectRemovedEvent,
+  isObjectShrinkEvent,
+  isObjectSpawnEvent,
+  isObjectSpawnRequest,
+  isPickupRequestEvent,
+  isWorldMessage,
+  isWorldObjectState,
+  scatterTrashRing,
+} from './world-events.js';
 
 export type { AssetLicence, AssetOptimizationRecord, AssetProvenance } from './provenance.js';
 export {

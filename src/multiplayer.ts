@@ -38,9 +38,11 @@
 
 import type { Runtime } from '@grandfun/engine';
 import type { RelayClient } from '@grandfun/net';
-import type { PlayerId, RosterEntry } from '@grandfun/shared';
+import { isSwingEvent } from '@grandfun/shared';
+import type { PlayerId, RosterEntry, SwingEvent } from '@grandfun/shared';
 
 import { openRelayConnection } from './relay-connection.js';
+import { wireWorldSync } from './world-sync.js';
 
 /**
  * Where the typed name is remembered.
@@ -355,6 +357,7 @@ function createNetUi(runtime: Runtime): {
 export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
   const ui = createNetUi(runtime);
   let detachFrame: (() => void) | null = null;
+  let detachSwing: (() => void) | null = null;
 
   const sendLocal = (connected: RelayClient, nowMs: number): void => {
     // The engine answers "where is the player and what are they doing" through one
@@ -372,6 +375,8 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
     onClient(connected: RelayClient): void {
       ui.notice('');
       ui.setRoster(connected.roster, connected.playerId);
+      // Trash bags, drops and pickups become shared facts the moment the socket is up.
+      wireWorldSync(runtime, connected);
 
       connected.onRoster((players) => {
         runtime.remotePlayers.setRoster(players);
@@ -388,6 +393,22 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
         runtime.remotePlayers.push(snapshot);
       });
 
+      // Swings ride the event channel — a punch is a discrete fact the snapshot cannot
+      // reconstruct. Our own echo is skipped: the local animator already played the swing
+      // when the combat machine started it, and replaying it on the echo would restart the
+      // wind-up ~100 ms in.
+      connected.onEvent((envelope) => {
+        if (envelope.senderId === connected.playerId) return;
+        if (isSwingEvent(envelope.event)) {
+          runtime.remotePlayers.playSwing(envelope.senderId, envelope.event.clip);
+        }
+      });
+      detachSwing?.();
+      detachSwing = runtime.onSwing((clip) => {
+        const event: SwingEvent = { kind: 'swing', clip };
+        connected.sendEvent(event);
+      });
+
       detachFrame = runtime.onFrame(() => {
         sendLocal(connected, performance.now());
         ui.updateTags();
@@ -399,6 +420,8 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
       // avatar out on its starved buffer instead of pinning a ghost of a dead session.
       detachFrame?.();
       detachFrame = null;
+      detachSwing?.();
+      detachSwing = null;
       runtime.remotePlayers.setRoster([]);
       ui.notice(retrying ? text : `Playing solo — ${text}`, retrying ? 'error' : 'info');
     },
@@ -408,6 +431,7 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
     dispose(): void {
       connection.dispose();
       detachFrame?.();
+      detachSwing?.();
       ui.dispose();
     },
   };

@@ -9,8 +9,10 @@ import {
   NET_INSTANCE_CAP,
   NET_SCHEMA_VERSION,
   NET_SNAPSHOT_BYTE_LENGTH,
+  NET_SNAPSHOT_OFFSETS,
   NET_SNAPSHOT_RATE_HZ,
   PLAYER_MOVEMENT_STATES,
+  decodePlayerStateByte,
   isPlayerTransformSnapshot,
 } from '@grandfun/shared';
 import {
@@ -52,6 +54,8 @@ function makeSnapshot(overrides: Partial<PlayerTransformSnapshot> = {}): PlayerT
     rotation: { x: 0, y: 0, z: 0, w: 1 },
     velocity: { x: 0, y: 0, z: 0 },
     state: 'walking',
+    drunk: false,
+    airborne: false,
     vehicleId: null,
     serverTimeMs: SERVER_TIME_MS,
     ...overrides,
@@ -149,6 +153,36 @@ describe('the per-player codec', () => {
     for (const state of PLAYER_MOVEMENT_STATES) {
       expect(roundTripOne(makeSnapshot({ state })).state).toBe(state);
     }
+  });
+
+  it('round-trips every movement × drunk × airborne combination in the one state byte', () => {
+    // The +0 B/s claim in the wire ledger: the flags fit the byte that already exists.
+    expect(NET_SNAPSHOT_BYTE_LENGTH).toBe(30);
+    for (const state of PLAYER_MOVEMENT_STATES) {
+      for (const drunk of [false, true]) {
+        for (const airborne of [false, true]) {
+          const output = roundTripOne(makeSnapshot({ state, drunk, airborne }));
+          expect(output.state).toBe(state);
+          expect(output.drunk).toBe(drunk);
+          expect(output.airborne).toBe(airborne);
+        }
+      }
+    }
+  });
+
+  it('reads a reserved-bits-set state byte as the harmless sober walker, per the null decode', () => {
+    // The helper is the strict half: any reserved bit decodes to null.
+    expect(decodePlayerStateByte(0b0001_0110)).toBeNull();
+
+    // The frame decoder degrades rather than fails: a hostile byte costs the flags, never
+    // the player's position.
+    const view = new DataView(new ArrayBuffer(NET_SNAPSHOT_BYTE_LENGTH));
+    encodeSnapshot(view, 0, makeSnapshot({ state: 'driving', drunk: true, airborne: true }));
+    view.setUint8(NET_SNAPSHOT_OFFSETS['state'] ?? 28, 0b1111_1111);
+    const decoded = decodeSnapshot(view, 0, SERVER_TIME_MS);
+    expect(decoded.state).toBe('walking');
+    expect(decoded.drunk).toBe(false);
+    expect(decoded.airborne).toBe(false);
   });
 
   it('distinguishes no vehicle from the highest real vehicle id', () => {

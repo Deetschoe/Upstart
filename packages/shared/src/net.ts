@@ -21,7 +21,14 @@
 
 import type { LocalPosition, LocalVelocity, Quaternion } from './coords.js';
 import { isQuaternion, isVec3 } from './coords.js';
-import { isInteger, isNonNegativeInteger, isNullOr, isOneOf, isRecord } from './internal/guards.js';
+import {
+  isBoolean,
+  isInteger,
+  isNonNegativeInteger,
+  isNullOr,
+  isOneOf,
+  isRecord,
+} from './internal/guards.js';
 import { NET_SCHEMA_VERSION } from './version.js';
 
 // ---------------------------------------------------------------------------
@@ -135,8 +142,10 @@ export const NET_SNAPSHOT_OFFSETS: Readonly<Record<string, number>> = Object.fre
 );
 
 /**
- * The uint8 written to the `state` field. Explicit rather than derived from array order,
- * because reordering {@link PLAYER_MOVEMENT_STATES} must not silently change the wire.
+ * The movement codes in the low two bits of the `state` byte. Explicit rather than derived
+ * from array order, because reordering {@link PLAYER_MOVEMENT_STATES} must not silently
+ * change the wire. These are the schema-1 values unchanged, so the low bits of a version-2
+ * byte happen to read correctly as a version-1 state.
  */
 export const PLAYER_MOVEMENT_STATE_CODES: Readonly<Record<PlayerMovementState, number>> =
   Object.freeze({
@@ -144,6 +153,59 @@ export const PLAYER_MOVEMENT_STATE_CODES: Readonly<Record<PlayerMovementState, n
     driving: 1,
     passenger: 2,
   });
+
+/**
+ * The `state` byte, schema 2: a bitfield instead of a bare enum, because the snapshot has
+ * no spare bytes and the old encoding spent 8 bits on three values.
+ *
+ *     bits 0–1  movement state ({@link PLAYER_MOVEMENT_STATE_CODES}; code 3 is invalid)
+ *     bit  2    drunk
+ *     bit  3    airborne
+ *     bits 4–7  reserved, must be zero (Parts 03–05 of goals/multiplayer-gameplay were
+ *               audited and claim none of them; a non-zero reserved bit is a corrupt or
+ *               future frame and is rejected rather than half-read)
+ */
+const STATE_BYTE_MOVEMENT_MASK = 0b0000_0011;
+const STATE_BYTE_DRUNK = 0b0000_0100;
+const STATE_BYTE_AIRBORNE = 0b0000_1000;
+
+/** Reverse of {@link PLAYER_MOVEMENT_STATE_CODES}, so the codes stay stated once. */
+const MOVEMENT_STATE_BY_CODE: Readonly<Record<number, PlayerMovementState>> = Object.freeze(
+  PLAYER_MOVEMENT_STATES.reduce<Record<number, PlayerMovementState>>((map, state) => {
+    map[PLAYER_MOVEMENT_STATE_CODES[state]] = state;
+    return map;
+  }, {}),
+);
+
+/** What the `state` byte carries, decoded. A subset of {@link PlayerTransformSnapshot}. */
+export interface PlayerStateFields {
+  readonly state: PlayerMovementState;
+  readonly drunk: boolean;
+  readonly airborne: boolean;
+}
+
+export function encodePlayerStateByte(fields: PlayerStateFields): number {
+  return (
+    PLAYER_MOVEMENT_STATE_CODES[fields.state] |
+    (fields.drunk ? STATE_BYTE_DRUNK : 0) |
+    (fields.airborne ? STATE_BYTE_AIRBORNE : 0)
+  );
+}
+
+/** `null` for a reserved bit set, the invalid movement code 3, or a non-byte. */
+export function decodePlayerStateByte(byte: number): PlayerStateFields | null {
+  if (!Number.isInteger(byte) || byte < 0 || byte > 0xff) return null;
+  if ((byte & ~(STATE_BYTE_MOVEMENT_MASK | STATE_BYTE_DRUNK | STATE_BYTE_AIRBORNE)) !== 0) {
+    return null;
+  }
+  const state = MOVEMENT_STATE_BY_CODE[byte & STATE_BYTE_MOVEMENT_MASK];
+  if (state === undefined) return null;
+  return {
+    state,
+    drunk: (byte & STATE_BYTE_DRUNK) !== 0,
+    airborne: (byte & STATE_BYTE_AIRBORNE) !== 0,
+  };
+}
 
 /** Sentinel written to `vehicleId` when the player is not in a vehicle. */
 export const NET_NO_VEHICLE = 255;
@@ -165,6 +227,10 @@ export interface PlayerTransformSnapshot {
   readonly rotation: Quaternion;
   readonly velocity: LocalVelocity;
   readonly state: PlayerMovementState;
+  /** The gait table swap — the same flag that drives the local animator's `setDrunk`. */
+  readonly drunk: boolean;
+  /** Not grounded, flying included. Continuous, so a late joiner converges on it. */
+  readonly airborne: boolean;
   readonly vehicleId: VehicleId | null;
   /** Relay clock, epoch milliseconds. Drives the interpolation buffer. */
   readonly serverTimeMs: number;
@@ -182,6 +248,8 @@ export function isPlayerTransformSnapshot(value: unknown): value is PlayerTransf
     isQuaternion(value['rotation']) &&
     isVec3(value['velocity']) &&
     isOneOf(value['state'], PLAYER_MOVEMENT_STATES) &&
+    isBoolean(value['drunk']) &&
+    isBoolean(value['airborne']) &&
     isNullOr(vehicleId, (item): item is number => isInteger(item) && item >= 0 && item < 255) &&
     isNonNegativeInteger(value['serverTimeMs'])
   );

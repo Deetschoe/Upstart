@@ -139,8 +139,21 @@ export type { CharacterController } from './character/controller.js';
 export { INVENTORY_SLOTS, createInventory } from './gameplay/inventory.js';
 export type { Inventory, ItemKind } from './gameplay/inventory.js';
 
-export { PICKUP_RADIUS_M, PUNCH_REACH_M, createTrashField } from './gameplay/trash.js';
-export type { PunchOutcome, TrashField, TrashFieldOptions } from './gameplay/trash.js';
+export {
+  PICKUP_RADIUS_M,
+  PUNCH_REACH_M,
+  activeTrashField,
+  createTrashField,
+} from './gameplay/trash.js';
+export type {
+  PunchOutcome,
+  TrashField,
+  TrashFieldOptions,
+  TrashRemotePort,
+} from './gameplay/trash.js';
+
+export { WORLD_PICKUP_REQUEST_RATE_PER_S, createWorldSync } from './gameplay/world-sync.js';
+export type { WorldEventSource, WorldSyncOptions } from './gameplay/world-sync.js';
 
 export { createHud } from './hud/hud.js';
 export type { Hud, HudState } from './hud/hud.js';

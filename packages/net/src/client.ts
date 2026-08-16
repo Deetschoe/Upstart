@@ -39,6 +39,7 @@ import {
   isLeaveMessage,
   isPongMessage,
   isRosterMessage,
+  isWorldMessage,
 } from '@grandfun/shared';
 import type {
   ClientEventMessage,
@@ -50,6 +51,7 @@ import type {
   PlayerId,
   PlayerTransformSnapshot,
   RosterEntry,
+  WorldMessage,
 } from '@grandfun/shared';
 
 import { CLOCK_SYNC_PING_INTERVAL_MS, createClockSync } from './clock-sync.js';
@@ -57,11 +59,20 @@ import { decodeInstanceFrame, encodeSnapshot } from './codec.js';
 import { createInterpolationBuffer } from './interpolation.js';
 import type { InterpolatedTransform } from './interpolation.js';
 
-/** One frame of local player state. Everything the wire carries that the caller owns. */
+/**
+ * One frame of local player state. Everything the wire carries that the caller owns.
+ *
+ * `drunk` and `airborne` default to `false` when omitted — the documented-default rule
+ * from `version.ts`, so a caller predating the state bitfield broadcasts sober and
+ * grounded rather than failing to compile.
+ */
 export type LocalPlayerSnapshot = Pick<
   PlayerTransformSnapshot,
   'position' | 'rotation' | 'velocity' | 'state' | 'vehicleId'
->;
+> & {
+  readonly drunk?: boolean;
+  readonly airborne?: boolean;
+};
 
 /** One remote avatar, ready to draw. `fade` of 0 means do not draw it at all. */
 export interface RemotePlayerTransform extends InterpolatedTransform {
@@ -82,6 +93,8 @@ export type RelayErrorListener = (reason: string, code: number) => void;
 export type SnapshotListener = (snapshot: PlayerTransformSnapshot) => void;
 /** A server-sequenced event. Delivered in `seq` order, own echoes included. */
 export type GameEventListener = (envelope: GameEventEnvelope) => void;
+/** The world catch-up the relay sends right after the `ack`. */
+export type WorldListener = (message: WorldMessage) => void;
 
 export interface RelayClient {
   /** Assigned by the relay and stamped onto everything we send. Stable for the connection. */
@@ -130,6 +143,14 @@ export interface RelayClient {
    * make that impossible, and "should" is not a consistency model.
    */
   onEvent(listener: GameEventListener): void;
+  /**
+   * Fires with the relay's world catch-up. It arrives on the heels of the `ack` — often
+   * before the caller has had a turn of the event loop to subscribe — so the newest
+   * message is kept and replayed to a listener that registers after the fact. That
+   * removes an ordering footgun rather than papering over one: the catch-up is a
+   * snapshot, and the latest snapshot is the only one worth having.
+   */
+  onWorld(listener: WorldListener): void;
   close(): void;
 }
 
@@ -164,6 +185,9 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
   const errorListeners: RelayErrorListener[] = [];
   const snapshotListeners: SnapshotListener[] = [];
   const eventListeners: GameEventListener[] = [];
+  const worldListeners: WorldListener[] = [];
+  /** The newest catch-up, for listeners that subscribe after it arrived. */
+  let lastWorld: WorldMessage | null = null;
 
   // One buffer for the life of the connection: `send` is synchronous and copies, so there is
   // no reason to allocate 15 of these a second.
@@ -194,6 +218,8 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
     if (socket.readyState !== WebSocket.OPEN) return;
     encodeSnapshot(outgoing, 0, {
       ...snapshot,
+      drunk: snapshot.drunk ?? false,
+      airborne: snapshot.airborne ?? false,
       schemaVersion: NET_SCHEMA_VERSION,
       // The relay overwrites both of these — it stamps the socket's id and the tick's time —
       // so they are written to satisfy the type, not to be believed. Overriding them after
@@ -256,6 +282,10 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
       socket.send(JSON.stringify(message));
     },
     onEvent: (listener) => void eventListeners.push(listener),
+    onWorld: (listener) => {
+      worldListeners.push(listener);
+      if (lastWorld !== null) listener(lastWorld);
+    },
     close: () => {
       closedByCaller = true;
       socket.close();
@@ -340,6 +370,12 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
         if (parsed.seq <= lastEventSeq) return;
         lastEventSeq = parsed.seq;
         for (const listener of eventListeners) listener(parsed);
+        return;
+      }
+
+      if (isWorldMessage(parsed)) {
+        lastWorld = parsed;
+        for (const listener of worldListeners) listener(parsed);
         return;
       }
 

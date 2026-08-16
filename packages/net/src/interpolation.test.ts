@@ -36,6 +36,8 @@ function snapshot(
     rotation,
     velocity,
     state: 'walking',
+    drunk: false,
+    airborne: false,
     vehicleId: null,
     serverTimeMs,
   };

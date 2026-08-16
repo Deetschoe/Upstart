@@ -3,6 +3,7 @@ import {
   isClientEventMessage,
   isGameEvent,
   isGameEventEnvelope,
+  isSwingEvent,
   NET_EVENT_RATE_LIMIT_PER_S,
 } from './net-events.js';
 
@@ -19,6 +20,24 @@ describe('isGameEvent', () => {
     expect(isGameEvent(null)).toBe(false);
     expect(isGameEvent('punch')).toBe(false);
     expect(isGameEvent([{ kind: 'punch' }])).toBe(false);
+  });
+});
+
+describe('isSwingEvent', () => {
+  it('accepts both allowlisted clips', () => {
+    expect(isSwingEvent({ kind: 'swing', clip: 'punch' })).toBe(true);
+    expect(isSwingEvent({ kind: 'swing', clip: 'punchCombo' })).toBe(true);
+  });
+
+  it('is an allowlist, not a passthrough to the animator', () => {
+    // `death` is a clip the animator can play; a forged event naming it must be refused,
+    // or any client can puppet fake deaths on other people's screens.
+    expect(isSwingEvent({ kind: 'swing', clip: 'death' })).toBe(false);
+    expect(isSwingEvent({ kind: 'swing', clip: 'ribHit' })).toBe(false);
+    expect(isSwingEvent({ kind: 'swing' })).toBe(false);
+    expect(isSwingEvent({ kind: 'swing', clip: 7 })).toBe(false);
+    expect(isSwingEvent({ kind: 'punch', clip: 'punch' })).toBe(false);
+    expect(isSwingEvent(null)).toBe(false);
   });
 });
 

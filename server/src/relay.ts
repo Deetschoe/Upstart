@@ -30,6 +30,7 @@ import {
   NET_SCHEMA_VERSION,
   NET_SNAPSHOT_BYTE_LENGTH,
   NET_SNAPSHOT_RATE_HZ,
+  WORLD_SENDER_ID,
   isClientEventMessage,
   isJoinMessage,
   isPingMessage,
@@ -47,6 +48,7 @@ import type { RawData } from 'ws';
 
 import type { Gate } from './gate.js';
 import { WebSocket, WebSocketServer } from 'ws';
+import { createWorldArbiter } from './world.js';
 
 /** The only path this relay answers. Everything else on the port is HTTP. */
 export const RELAY_PATH = '/ws';
@@ -114,6 +116,11 @@ export interface RelayOptions {
    * fires 50 events in a burst on purpose; production always takes the default.
    */
   readonly eventRateLimitPerS?: number;
+  /**
+   * Override for the world arbiter's dice. Exists for the world tests, which script hit
+   * counts and drop kinds; production always takes the default.
+   */
+  readonly worldRng?: () => number;
 }
 
 /** Routes a parsed control message by its `type` tag; the real guard runs in the handler. */
@@ -177,6 +184,24 @@ export function createRelay(
     }
   };
 
+  // The world arbiter (`world.ts`): shared trash, exclusive pickups, late-join catch-up.
+  // Its facts ride the same `seq` stream as player events, stamped with the reserved
+  // WORLD_SENDER_ID so the relay never speaks in a player's name.
+  const world = createWorldArbiter({
+    broadcast: (event) => {
+      const envelope: GameEventEnvelope = {
+        type: 'event',
+        seq: nextEventSeq,
+        senderId: WORLD_SENDER_ID,
+        event,
+      };
+      nextEventSeq += 1;
+      broadcast(envelope);
+    },
+    currentSeq: () => nextEventSeq - 1,
+    ...(options.worldRng === undefined ? {} : { rng: options.worldRng }),
+  });
+
   const handleJoin = (member: Member, value: unknown): void => {
     if (!isJoinMessage(value) || member.name !== null) return;
 
@@ -208,6 +233,9 @@ export function createRelay(
     };
     send(member, ack);
     broadcast(rosterMessage());
+    // The catch-up: every live world object, in the same synchronous block as the ack, so
+    // no event can slot in between them on the socket. The first join seeds the field.
+    send(member, world.onJoin());
   };
 
   const handleSnapshot = (member: Member, bytes: Buffer): void => {
@@ -250,6 +278,11 @@ export function createRelay(
     // identity to stamp — and a malformed event is dropped, never a reason for a close.
     if (member.name === null || !isClientEventMessage(value)) return;
     if (!withinEventRateLimit(member)) return;
+    // World-object kinds are arbitrated, never blind-relayed: the arbiter consumes them
+    // and broadcasts its own facts — a forged server fact dies in there too.
+    if (world.handleEvent(member.playerId, member.snapshot?.position ?? null, value.event)) {
+      return;
+    }
     const envelope: GameEventEnvelope = {
       type: 'event',
       seq: nextEventSeq,
@@ -383,6 +416,8 @@ export function createRelay(
   });
 
   const tick = setInterval(() => {
+    // The expiry sweep rides the existing tick — a bounded world needs no second timer.
+    world.sweep();
     const players = [...members.values()].flatMap((member) =>
       member.snapshot === null ? [] : [member.snapshot],
     );
