@@ -55,3 +55,7 @@ Thomas/
 
 # Bundled relay, built by `pnpm build:server` for the container image.
 dist-server/
+
+# The bake negation above re-exposed these siblings; they are regenerable reports.
+pipeline/out/mission16th/report.json
+pipeline/out/mission16th/report.md
