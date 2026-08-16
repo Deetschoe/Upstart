@@ -57,6 +57,19 @@ export type { DebugOverlay, DebugOverlayOptions, SceneDebugStats } from './debug
 export { createRuntime } from './runtime/runtime.js';
 export type { PlayerMode, Runtime, RuntimeOptions } from './runtime/runtime.js';
 
+export {
+  MAX_VISIBLE_REMOTE_PLAYERS,
+  createRemotePlayers,
+  remoteAvatarCost,
+  remotesCommand,
+} from './net/remote-players.js';
+export type {
+  RemoteAvatarCost,
+  RemotePlayers,
+  RemotePlayersOptions,
+  RosterEntry,
+} from './net/remote-players.js';
+
 export { createChat, parseChatLine, runChatLine } from './ui/chat.js';
 export type { Chat, ChatCommand, ChatEntry, ChatOptions, ChatReply, ChatTone } from './ui/chat.js';
 

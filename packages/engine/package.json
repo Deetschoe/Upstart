@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@grandfun/net": "workspace:*",
     "@grandfun/shared": "workspace:*",
     "three": "^0.185.1"
   },

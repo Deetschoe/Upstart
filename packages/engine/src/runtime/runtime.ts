@@ -44,6 +44,7 @@ import { createInventory, type Inventory, type ItemKind } from '../gameplay/inve
 import { createTrashField, type TrashField } from '../gameplay/trash.js';
 import { createHud, type Hud } from '../hud/hud.js';
 import { createKeyboard, STILL_INTENT, type Keyboard, type MoveIntent } from '../input/keyboard.js';
+import { createRemotePlayers, remotesCommand, type RemotePlayers } from '../net/remote-players.js';
 import { createMaterialRegistry, PALETTE, type MaterialRegistry } from '../render/materials.js';
 import { SceneBudget } from '../render/scene-budget.js';
 import { createSky, type Sky } from '../render/sun.js';
@@ -125,6 +126,16 @@ export interface Runtime {
    * can turn a raycast hit into the stable id an edit delta names.
    */
   readonly city: TileLoader | null;
+  /**
+   * Other players' avatars.
+   *
+   * Ticked from the frame loop with `Date.now()`, which is the clock relay snapshots are
+   * stamped on. The shell owns the socket — `packages/engine` has no business opening one —
+   * and feeds this `push`, `setRoster` and `remove`; {@link RemotePlayers.positions} is what
+   * it hangs name tags off. Idle and free until the first snapshot arrives: no character GLB
+   * is fetched for a solo session.
+   */
+  readonly remotePlayers: RemotePlayers;
   /** 0..100. */
   readonly health: number;
   /** 0..1. Rises with every drink, falls slowly on its own. */
@@ -536,10 +547,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     fly.setEnabled(active);
   });
 
+  // The same GLB the local player uses, and the same one-download rule: nothing is fetched
+  // until a snapshot for somebody else arrives.
+  const remotePlayers: RemotePlayers = createRemotePlayers({ scene, materials, characterUrl });
+
   const builtInCommands: readonly ChatCommand[] = [
     gameModeCommand(gamemode),
     builderCommand(builder),
     timeCommand({ state: builder }),
+    remotesCommand(remotePlayers),
   ];
   const builtInNames = new Set(builtInCommands.map((command) => command.name));
   const chat: Chat = createChat({
@@ -913,6 +929,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     cameraPosition.y = camera.position.y;
     cameraPosition.z = camera.position.z;
 
+    // After the camera has moved, because the visible set is chosen by distance from it, and
+    // before the draw so an avatar is posed on the frame its snapshot was interpolated for.
+    // `Date.now()` rather than `timestampMs`: snapshots carry the relay's epoch clock, and
+    // `performance.now()` is an unrelated origin.
+    remotePlayers.update(Date.now(), cameraPosition);
+
     if (city !== null) {
       // Driven from the camera rather than the player: in builder mode there is no player
       // to stream around, and even on foot the camera is what decides what you can see —
@@ -1083,6 +1105,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
 
     city,
+    remotePlayers,
 
     get health(): number {
       return health;
@@ -1108,6 +1131,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       window.removeEventListener('resize', onResize);
       frameListeners.clear();
+      remotePlayers.dispose();
       animator?.dispose();
       chat.dispose();
       hud.dispose();
