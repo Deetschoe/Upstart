@@ -12,6 +12,22 @@ coverage/
 pipeline/.cache/
 pipeline/out/
 
+# The one exception: the Mission bake that the deployed server serves.
+#
+# "Regenerable" is true and, for deployment, beside the point. Regenerating it needs the
+# Overpass API — which answered HTTP 504 on five consecutive attempts the last time this was
+# run — and a USGS elevation endpoint that c55a687's own message describes as returning 500
+# "often enough to matter". A container build that re-bakes is a build that fails on someone
+# else's outage, and the build context has no other way to obtain a city.
+#
+# 3.9 MB across 38 files. The upgrade path when the bake outgrows git is a Coolify persistent
+# volume or object storage, which is a one-field change to TileSetManifest.baseUri — the
+# contract has exactly one absolute URI for this reason.
+!pipeline/out/
+!pipeline/out/mission16th/
+!pipeline/out/mission16th/bake/
+!pipeline/out/mission16th/bake/**
+
 # Raw source assets — binary, large, and painful to remove from history once in.
 # Untracked for now pending a decision on git-lfs vs. a separate asset store. Every
 # asset here still needs an AssetProvenance record before it reaches a tile manifest.

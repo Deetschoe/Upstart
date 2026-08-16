@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "contractVersion": "0.1.0",
+  "name": "mission16th",
+  "origin": {
+    "latitudeDeg": 37.7793,
+    "longitudeDeg": -122.4193,
+    "ellipsoidHeightM": 0
+  },
+  "tileSizeM": 250,
+  "bakeRevision": 1654986153,
+  "bakedAt": "2026-08-16T17:13:46.463Z",
+  "baseUri": "./",
+  "tiles": [
+    {
+      "tileId": "sf_m002_p005",
+      "coord": {
+        "x": -2,
+        "z": 5
+      },
+      "manifestUri": "tiles/sf_m002_p005/manifest.json",
+      "lodRings": [
+        0,
+        1
+      ],
+      "byteLength": 457772
+    },
+    {
+      "tileId": "sf_m002_p006",
+      "coord": {
+        "x": -2,
+        "z": 6
+      },
+      "manifestUri": "tiles/sf_m002_p006/manifest.json",
+      "lodRings": [
+        0,
+        1
+      ],
+      "byteLength": 484940
+    },
+    {
+      "tileId": "sf_m002_p007",
+      "coord": {
+        "x": -2,
+        "z": 7
+      },
+      "manifestUri": "tiles/sf_m002_p007/manifest.json",
+      "lodRings": [
+        0,
+        1
+      ],
+      "byteLength": 583805
+    },
+    {
+      "tileId": "sf_m001_p005",
+      "coord": {
+        "x": -1,
+        "z": 5
+      },
+      "manifestUri": "tiles/sf_m001_p005/manifest.json",
+      "lodRings": [
+        0,
+        1
+      ],
+      "byteLength": 297516
+    },
+    {
+      "tileId": "sf_m001_p006",
+      "coord": {
+        "x": -1,
+        "z": 6
+      },
+      "manifestUri": "tiles/sf_m001_p006/manifest.json",
+      "lodRings": [
+        0,
+        1
+      ],
+      "byteLength": 426572
+    },
+    {
+      "tileId": "sf_m001_p007",
+      "coord": {
+        "x": -1,
+        "z": 7
+      },
+      "manifestUri": "tiles/sf_m001_p007/manifest.json",
+      "lodRings": [
+        0,
+        1
+      ],
+      "byteLength": 513660
+    },
+    {
+      "tileId": "sf_p000_p005",
+      "coord": {
+        "x": 0,
+        "z": 5
+      },
+      "manifestUri": "tiles/sf_p000_p005/manifest.json",
+      "lodRings": [
+        0,
+        1
+      ],
+      "byteLength": 507063
+    },
+    {
+      "tileId": "sf_p000_p006",
+      "coord": {
+        "x": 0,
+        "z": 6
+      },
+      "manifestUri": "tiles/sf_p000_p006/manifest.json",
+      "lodRings": [
+        0,
+        1
+      ],
+      "byteLength": 311060
+    },
+    {
+      "tileId": "sf_p000_p007",
+      "coord": {
+        "x": 0,
+        "z": 7
+      },
+      "manifestUri": "tiles/sf_p000_p007/manifest.json",
+      "lodRings": [
+        0,
+        1
+      ],
+      "byteLength": 397962
+    }
+  ]
+}

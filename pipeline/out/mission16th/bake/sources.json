@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "generator": "grandfun-pipeline 0.1.0",
+  "area": "mission16th",
+  "bakeRevision": 1654986153,
+  "bakedAt": "2026-08-16T17:13:46.463Z",
+  "fetchFootprint": {
+    "minX": -580,
+    "maxX": 330,
+    "minZ": 1170,
+    "maxZ": 2080
+  },
+  "fetchBounds": {
+    "minLatitudeDeg": 37.7605597,
+    "maxLatitudeDeg": 37.7687587,
+    "minLongitudeDeg": -122.4258829,
+    "maxLongitudeDeg": -122.4155546
+  },
+  "localOrigin": {
+    "latitudeDeg": 37.7793,
+    "longitudeDeg": -122.4193,
+    "ellipsoidHeightM": 0
+  },
+  "sources": [
+    {
+      "id": "osm-overpass",
+      "fileName": "osm-overpass.json",
+      "title": "OpenStreetMap — Mission District streets, buildings and street furniture",
+      "sourceUrl": "https://www.openstreetmap.org/copyright",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "mediaType": "application/json",
+      "notes": "Open Database Licence 1.0. Attribution is required wherever the derived geometry is displayed, and the derived database must be offered under ODbL if distributed. Used here for the street network, for stable way ids on buildings, and for mapped street furniture. Pinned to the Overpass attic snapshot at 2026-08-01T00:00:00Z. Fetched as three separate bounded queries and merged locally — a single union of all three exhausts the public instance's 2 GB limit and returns HTTP 200 with an empty result. The cached copy is canonicalised at fetch time: elements deduplicated and sorted by (type, id), coordinates rounded to 7 decimals, and the server-generated header dropped. Every verbatim request is recorded in sources.lock.json so the raw responses can be re-obtained.",
+      "requests": [
+        {
+          "url": "https://overpass-api.de/api/interpreter",
+          "method": "POST",
+          "fingerprint": "a6563e039c0ecf15a4cda1b0571f92376b585f0844dedabc19aca015550f634c"
+        },
+        {
+          "url": "https://overpass-api.de/api/interpreter",
+          "method": "POST",
+          "fingerprint": "b1cbca3c0344a035a93b23e352ba8e07a4d3b6dc2c8f2a3af14d153543304fec"
+        },
+        {
+          "url": "https://overpass-api.de/api/interpreter",
+          "method": "POST",
+          "fingerprint": "8959c9a9f314138d20bd51326c304a21b231a80814ef9d6d6fb29acdcc9e0869"
+        }
+      ],
+      "byteLength": 1096376,
+      "sha256": "b6fa548cd2b8f24dc6c9bf294f41e2ffebf43b10e5f4c4fb69603cd2befcf89f",
+      "retrievedAt": "2026-08-16T17:13:44.143Z",
+      "datasetVersion": "attic 2026-08-01T00:00:00Z, 2267 ways, 5 nodes"
+    },
+    {
+      "id": "datasf-buildings",
+      "fileName": "datasf-buildings.geojson",
+      "title": "DataSF — Building Footprints (ynuv-fyni)",
+      "sourceUrl": "https://data.sfgov.org/Housing-and-Buildings/Building-Footprints/ynuv-fyni",
+      "licence": "public-domain",
+      "attribution": "City and County of San Francisco (DataSF)",
+      "mediaType": "application/geo+json",
+      "notes": "San Francisco open data, published without restriction. Carries the LiDAR-derived height fields hgt_median_m, gnd_min_m, median_1st_m and peak_1st_m in metres, plus the persistent identifier sf16_bldgid. This is the authoritative height source for the bake; OpenStreetMap height tags are used only where a footprint has no DataSF match. Roofs are flat — no LiDAR roof reconstruction is attempted.",
+      "requests": [
+        {
+          "url": "https://data.sfgov.org/resource/ynuv-fyni.geojson?%24limit=20000&%24order=sf16_bldgid&%24where=intersects%28shape%2C%27POLYGON%28%28-122.4258829+37.7605597%2C+-122.4155546+37.7605597%2C+-122.4155546+37.7687587%2C+-122.4258829+37.7687587%2C+-122.4258829+37.7605597%29%29%27%29",
+          "method": "GET",
+          "fingerprint": "0e69105b873caa2397b2b3bf0fe5da03bdef177e56e14105408064ed11752b43"
+        }
+      ],
+      "byteLength": 3130394,
+      "sha256": "b07b019d90a8042e6b35f79d7774ec8458601b9c77b1911feb2af7e4427faab7",
+      "retrievedAt": "2026-08-16T17:13:45.421Z",
+      "datasetVersion": "1569 footprints, data_as_of 2023-09-11, median height 9.36 m"
+    },
+    {
+      "id": "datasf-neighborhoods",
+      "fileName": "datasf-neighborhoods.geojson",
+      "title": "DataSF — Analysis Neighborhoods (ajp5-b2md)",
+      "sourceUrl": "https://data.sfgov.org/Geographic-Locations-and-Boundaries/Analysis-Neighborhoods/ajp5-b2md",
+      "licence": "public-domain",
+      "attribution": "City and County of San Francisco (DataSF)",
+      "mediaType": "application/geo+json",
+      "notes": "San Francisco open data. Supplies TileManifest.neighborhood. Fetched rather than hard-coded so the field is sourced like everything else — writing \"Mission\" by hand is a guess the moment the tile block moves one street east.",
+      "requests": [
+        {
+          "url": "https://data.sfgov.org/resource/ajp5-b2md.geojson?%24limit=200&%24order=nhood&%24where=intersects%28the_geom%2C%27POLYGON%28%28-122.4258829+37.7605597%2C+-122.4155546+37.7605597%2C+-122.4155546+37.7687587%2C+-122.4258829+37.7687587%2C+-122.4258829+37.7605597%29%29%27%29",
+          "method": "GET",
+          "fingerprint": "80f3a368581c6c9dd2711767a6c7d64edbb5c971efc34685ec239a0e39b3028d"
+        }
+      ],
+      "byteLength": 14062,
+      "sha256": "ce3916f429afc0288432c7db68201171c3f9249394d8ead9e7a3a6c39e9d6989",
+      "retrievedAt": "2026-08-16T17:13:45.768Z",
+      "datasetVersion": "1 boundaries: Mission"
+    },
+    {
+      "id": "datasf-street-trees",
+      "fileName": "datasf-street-trees.json",
+      "title": "DataSF — Street Tree List (tkzw-k3nq)",
+      "sourceUrl": "https://data.sfgov.org/City-Infrastructure/Street-Tree-List/tkzw-k3nq",
+      "licence": "public-domain",
+      "attribution": "City and County of San Francisco (DataSF)",
+      "mediaType": "application/json",
+      "notes": "San Francisco open data, published without restriction. The maintained inventory of street trees, with the persistent identifier treeid and trunk diameter dbh in inches. This is the bake's InstancedMesh population and replaces OpenStreetMap's natural=tree, which cannot be fetched at an attic date without exhausting the public Overpass instance's memory limit, and which covers a small fraction of the same trees. Tabular rather than GeoJSON: the dataset has no geospatial column, so it is fetched with a latitude/longitude box predicate and canonicalised locally.",
+      "requests": [
+        {
+          "url": "https://data.sfgov.org/resource/tkzw-k3nq.json?%24limit=20000&%24order=treeid&%24select=treeid%2Cplanttype%2Cqspecies%2Cdbh%2Clatitude%2Clongitude&%24where=latitude+between+37.7605597+and+37.7687587+and+longitude+between+-122.4258829+and+-122.4155546",
+          "method": "GET",
+          "fingerprint": "dbebddc024c1d840ab28ed3f03a28a810890eb2b798eb618bfa4b37033867df3"
+        }
+      ],
+      "byteLength": 393223,
+      "sha256": "405b0c5ee26ceaeda277343abb8fd5fe72893c5d1c34242dd194dbfeaef63caf",
+      "retrievedAt": "2026-08-16T17:13:46.067Z",
+      "datasetVersion": "2656 rows, 2652 of plant type Tree, 161 species, median dbh 7.0 in"
+    },
+    {
+      "id": "usgs-3dep",
+      "fileName": "usgs-3dep.tif",
+      "title": "USGS 3D Elevation Program — bare-earth DEM",
+      "sourceUrl": "https://www.usgs.gov/3d-elevation-program",
+      "licence": "public-domain",
+      "attribution": "U.S. Geological Survey, 3D Elevation Program",
+      "mediaType": "image/tiff",
+      "notes": "US federal government work, public domain. Bare-earth elevation in metres above the NAVD88 vertical datum, resampled bilinearly to 2 m per pixel. The local frame treats NAVD88 metres as its +y axis, so y = 0 is mean sea level rather than the WGS84 ellipsoid — see the vertical-datum note in pipeline/README.md.",
+      "requests": [
+        {
+          "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-122.4258829%2C37.7605597%2C-122.4155546%2C37.7687587&bboxSR=4326&imageSR=4326&size=455%2C455&format=tiff&pixelType=F32&noData=-999999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+          "method": "GET",
+          "fingerprint": "ed0d5bcfa780c9f7df341cd896d6091f8784b2684bc39e7025144c514f92dbc3"
+        }
+      ],
+      "byteLength": 1049530,
+      "sha256": "884ddfaea2d92e8c74c96ec1fd9a8d639d4dae5fc3be05e0794cd4c6f687a20b",
+      "retrievedAt": "2026-08-16T17:13:46.463Z",
+      "datasetVersion": "455×455 float32, 2.00 m/px, elevation 4.44–36.38 m NAVD88"
+    }
+  ],
+  "provenance": [
+    {
+      "schemaVersion": 1,
+      "title": "DataSF — Analysis Neighborhoods (ajp5-b2md)",
+      "sourceUrl": "https://data.sfgov.org/Geographic-Locations-and-Boundaries/Analysis-Neighborhoods/ajp5-b2md",
+      "licence": "public-domain",
+      "attribution": "City and County of San Francisco (DataSF)",
+      "rightsDeclared": true,
+      "submittedBy": "grandcity-pipeline",
+      "submittedAt": "2026-08-16T17:13:45.768Z",
+      "optimization": null
+    },
+    {
+      "schemaVersion": 1,
+      "title": "DataSF — Building Footprints (ynuv-fyni)",
+      "sourceUrl": "https://data.sfgov.org/Housing-and-Buildings/Building-Footprints/ynuv-fyni",
+      "licence": "public-domain",
+      "attribution": "City and County of San Francisco (DataSF)",
+      "rightsDeclared": true,
+      "submittedBy": "grandcity-pipeline",
+      "submittedAt": "2026-08-16T17:13:45.421Z",
+      "optimization": null
+    },
+    {
+      "schemaVersion": 1,
+      "title": "DataSF — Street Tree List (tkzw-k3nq)",
+      "sourceUrl": "https://data.sfgov.org/City-Infrastructure/Street-Tree-List/tkzw-k3nq",
+      "licence": "public-domain",
+      "attribution": "City and County of San Francisco (DataSF)",
+      "rightsDeclared": true,
+      "submittedBy": "grandcity-pipeline",
+      "submittedAt": "2026-08-16T17:13:46.067Z",
+      "optimization": null
+    },
+    {
+      "schemaVersion": 1,
+      "title": "OpenStreetMap — Mission District streets, buildings and street furniture",
+      "sourceUrl": "https://www.openstreetmap.org/copyright",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "rightsDeclared": true,
+      "submittedBy": "grandcity-pipeline",
+      "submittedAt": "2026-08-16T17:13:44.143Z",
+      "optimization": null
+    },
+    {
+      "schemaVersion": 1,
+      "title": "USGS 3D Elevation Program — bare-earth DEM",
+      "sourceUrl": "https://www.usgs.gov/3d-elevation-program",
+      "licence": "public-domain",
+      "attribution": "U.S. Geological Survey, 3D Elevation Program",
+      "rightsDeclared": true,
+      "submittedBy": "grandcity-pipeline",
+      "submittedAt": "2026-08-16T17:13:46.463Z",
+      "optimization": null
+    }
+  ]
+}

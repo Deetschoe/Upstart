@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "contractVersion": "0.1.0",
+  "tileId": "sf_p000_p006",
+  "coord": {
+    "x": 0,
+    "z": 6
+  },
+  "tileSizeM": 250,
+  "originLocal": {
+    "x": 0,
+    "y": 0,
+    "z": 1500
+  },
+  "bounds": {
+    "minX": -13.153,
+    "maxX": 260.895,
+    "minZ": 1495.993,
+    "maxZ": 1756.279,
+    "minY": 5.392,
+    "maxY": 27.841
+  },
+  "neighborhood": "Mission",
+  "bakeRevision": 1654986153,
+  "bakedAt": "2026-08-16T17:13:46.463Z",
+  "lods": [
+    {
+      "ring": 0,
+      "geometry": {
+        "uri": "tiles/sf_p000_p006/lod0.glb",
+        "byteLength": 250996,
+        "sha256": "0fe0ec025ed5de9924befadef92b6e9d5510ac51dc661c1a5f77a27076438542",
+        "format": "glb",
+        "compression": "none",
+        "triangleCount": 3797,
+        "drawCallEstimate": 2,
+        "materialCount": 1
+      },
+      "hasCollision": true,
+      "hasProps": true
+    },
+    {
+      "ring": 1,
+      "geometry": {
+        "uri": "tiles/sf_p000_p006/lod1.glb",
+        "byteLength": 53332,
+        "sha256": "c4f631bf9ae609cd0a80f6254b668f83a93eb963e76695ba1d5a2dac7e501b56",
+        "format": "glb",
+        "compression": "none",
+        "triangleCount": 965,
+        "drawCallEstimate": 1,
+        "materialCount": 1
+      },
+      "hasCollision": false,
+      "hasProps": false
+    }
+  ],
+  "atlas": null,
+  "instanceSets": [
+    {
+      "kind": "inline",
+      "modelId": "mdl_streetlamp",
+      "count": 1,
+      "placements": [
+        {
+          "position": {
+            "x": 8.3089,
+            "y": 9.1608,
+            "z": 1504.4878
+          },
+          "yawRad": 2.57087,
+          "scale": 0.948
+        }
+      ]
+    },
+    {
+      "kind": "binary",
+      "modelId": "mdl_streettree",
+      "count": 117,
+      "layout": "f32-xyz-yaw-scale",
+      "asset": {
+        "uri": "tiles/sf_p000_p006/props-mdl_streettree.bin",
+        "byteLength": 2340,
+        "sha256": "74dbd7aae238a3c03b2195a33bdb6aa3354860392d15425cd85e4feb3e40094d"
+      }
+    }
+  ],
+  "featureIdEncoding": "gltf-node-extras",
+  "budget": {
+    "triangleCount": 3797,
+    "drawCallEstimate": 2,
+    "materialCount": 1,
+    "textureByteLength": 0,
+    "totalByteLength": 311060
+  },
+  "dataSources": [
+    {
+      "schemaVersion": 1,
+      "title": "DataSF — Analysis Neighborhoods (ajp5-b2md)",
+      "sourceUrl": "https://data.sfgov.org/Geographic-Locations-and-Boundaries/Analysis-Neighborhoods/ajp5-b2md",
+      "licence": "public-domain",
+      "attribution": "City and County of San Francisco (DataSF)",
+      "rightsDeclared": true,
+      "submittedBy": "grandcity-pipeline",
+      "submittedAt": "2026-08-16T17:13:45.768Z",
+      "optimization": null
+    },
+    {
+      "schemaVersion": 1,
+      "title": "DataSF — Building Footprints (ynuv-fyni)",
+      "sourceUrl": "https://data.sfgov.org/Housing-and-Buildings/Building-Footprints/ynuv-fyni",
+      "licence": "public-domain",
+      "attribution": "City and County of San Francisco (DataSF)",
+      "rightsDeclared": true,
+      "submittedBy": "grandcity-pipeline",
+      "submittedAt": "2026-08-16T17:13:45.421Z",
+      "optimization": null
+    },
+    {
+      "schemaVersion": 1,
+      "title": "DataSF — Street Tree List (tkzw-k3nq)",
+      "sourceUrl": "https://data.sfgov.org/City-Infrastructure/Street-Tree-List/tkzw-k3nq",
+      "licence": "public-domain",
+      "attribution": "City and County of San Francisco (DataSF)",
+      "rightsDeclared": true,
+      "submittedBy": "grandcity-pipeline",
+      "submittedAt": "2026-08-16T17:13:46.067Z",
+      "optimization": null
+    },
+    {
+      "schemaVersion": 1,
+      "title": "OpenStreetMap — Mission District streets, buildings and street furniture",
+      "sourceUrl": "https://www.openstreetmap.org/copyright",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "rightsDeclared": true,
+      "submittedBy": "grandcity-pipeline",
+      "submittedAt": "2026-08-16T17:13:44.143Z",
+      "optimization": null
+    },
+    {
+      "schemaVersion": 1,
+      "title": "USGS 3D Elevation Program — bare-earth DEM",
+      "sourceUrl": "https://www.usgs.gov/3d-elevation-program",
+      "licence": "public-domain",
+      "attribution": "U.S. Geological Survey, 3D Elevation Program",
+      "rightsDeclared": true,
+      "submittedBy": "grandcity-pipeline",
+      "submittedAt": "2026-08-16T17:13:46.463Z",
+      "optimization": null
+    }
+  ]
+}
