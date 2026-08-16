@@ -1,0 +1,306 @@
+/**
+ * The browser half of the relay protocol.
+ *
+ * A native `WebSocket`, no dependency, no framework. WebSocket already distinguishes TEXT
+ * from BINARY, so the branch on `typeof event.data === 'string'` is the whole protocol
+ * demultiplexer: text is a JSON control message, binary is an instance frame.
+ *
+ * Three decisions worth stating, because each of them is a place the obvious thing is wrong:
+ *
+ * - **The caller drives the send cadence.** {@link RelayClient.maybeSend} rate-limits
+ *   internally and is meant to be called from the frame loop the engine already runs. A
+ *   `setInterval` inside this file would be a second clock to keep, a second thing to leak on
+ *   teardown, and it would keep ticking in a backgrounded tab where the frame loop correctly
+ *   stops. {@link RelayClient.send} is the unconditional escape hatch for a caller with its
+ *   own schedule.
+ * - **Our own echo is dropped.** The relay fans our snapshot back to us; feeding it into the
+ *   interpolation buffer would render the local character 100+ ms behind its own input. The
+ *   local character is driven by local input, always.
+ * - **A closed socket is an error, not a retry.** Reconnection is explicitly out of scope, so
+ *   a drop surfaces through {@link RelayClient.onError} and stays dropped. Silent retries
+ *   hide a schema mismatch or a full instance behind a spinner.
+ *
+ * Every inbound control message is checked with the guard from `@grandfun/shared` before it is
+ * used. The relay is ours, but this is still a network boundary, and a guard costs nothing.
+ */
+
+import {
+  NET_SCHEMA_VERSION,
+  NET_SNAPSHOT_BYTE_LENGTH,
+  NET_SNAPSHOT_RATE_HZ,
+  isAckMessage,
+  isErrorMessage,
+  isLeaveMessage,
+  isRosterMessage,
+} from '@grandfun/shared';
+import type {
+  InstanceId,
+  JoinMessage,
+  PlayerId,
+  PlayerTransformSnapshot,
+  RosterEntry,
+} from '@grandfun/shared';
+
+import { decodeInstanceFrame, encodeSnapshot } from './codec.js';
+import { createInterpolationBuffer } from './interpolation.js';
+import type { InterpolatedTransform } from './interpolation.js';
+
+/** One frame of local player state. Everything the wire carries that the caller owns. */
+export type LocalPlayerSnapshot = Pick<
+  PlayerTransformSnapshot,
+  'position' | 'rotation' | 'velocity' | 'state' | 'vehicleId'
+>;
+
+/** One remote avatar, ready to draw. `fade` of 0 means do not draw it at all. */
+export interface RemotePlayerTransform extends InterpolatedTransform {
+  readonly playerId: PlayerId;
+  /** The sanitised roster name. Render it with `textContent`, never `innerHTML`. */
+  readonly name: string;
+}
+
+export type RosterListener = (players: readonly RosterEntry[]) => void;
+export type LeaveListener = (playerId: PlayerId) => void;
+/** `reason` is prose meant for the player; `code` is the WebSocket close code. */
+export type RelayErrorListener = (reason: string, code: number) => void;
+
+export interface RelayClient {
+  /** Assigned by the relay and stamped onto everything we send. Stable for the connection. */
+  readonly playerId: PlayerId;
+  readonly instanceId: InstanceId;
+  /** The *sanitised* name, echoed by the relay — what everyone else sees, not what we typed. */
+  readonly name: string;
+  /** The current roster, ours included. Replaced wholesale on every join and leave. */
+  readonly roster: readonly RosterEntry[];
+  /** Encode and send one 30-byte snapshot now, ignoring the rate limit. */
+  send(snapshot: LocalPlayerSnapshot): void;
+  /**
+   * Send at most {@link NET_SNAPSHOT_RATE_HZ} times a second. Call it every frame with the
+   * same `performance.now()` the frame loop already has; returns whether it sent.
+   */
+  maybeSend(snapshot: LocalPlayerSnapshot, nowMs: number): boolean;
+  /**
+   * Every remote player we have data for, interpolated to `nowMs` — a local
+   * `performance.now()` reading, converted to the relay's clock internally. Never includes us.
+   */
+  sample(nowMs: number): readonly RemotePlayerTransform[];
+  onRoster(listener: RosterListener): void;
+  onLeave(listener: LeaveListener): void;
+  /** Fires on a relay `error` message and on any close we did not ask for. */
+  onError(listener: RelayErrorListener): void;
+  close(): void;
+}
+
+export interface RelayConnectOptions {
+  /** `wss://host/ws` in production; the relay answers `/ws` and nothing else. */
+  readonly url: string;
+  readonly name: string;
+  /**
+   * The instance we expect to land in. The alpha ships exactly one, so this is not on the
+   * wire — it is checked against the `ack` and a mismatch fails the handshake rather than
+   * quietly putting the player in someone else's city.
+   */
+  readonly instanceId?: InstanceId;
+}
+
+const SEND_INTERVAL_MS = 1000 / NET_SNAPSHOT_RATE_HZ;
+
+/**
+ * Open a socket, join, and resolve once the relay has acked with our id.
+ *
+ * The promise is the handshake: it resolves with a client whose `playerId` is already
+ * resolved, or rejects if the relay refuses us — a schema mismatch, a rejected name, a full
+ * instance or a socket that never opened. Callers never poll for an id.
+ */
+export function connectRelay(options: RelayConnectOptions): Promise<RelayClient> {
+  const socket = new WebSocket(options.url);
+  socket.binaryType = 'arraybuffer';
+
+  const buffer = createInterpolationBuffer();
+  const rosterListeners: RosterListener[] = [];
+  const leaveListeners: LeaveListener[] = [];
+  const errorListeners: RelayErrorListener[] = [];
+
+  // One buffer for the life of the connection: `send` is synchronous and copies, so there is
+  // no reason to allocate 15 of these a second.
+  const outgoing = new DataView(new ArrayBuffer(NET_SNAPSHOT_BYTE_LENGTH));
+
+  let localPlayerId: PlayerId | null = null;
+  let instanceId: InstanceId = 0;
+  let sanitisedName = options.name;
+  let roster: readonly RosterEntry[] = [];
+  /**
+   * `serverTimeMs - performance.now()`, sampled once when the `ack` lands. Adding it to a
+   * local reading gives the relay's clock, which is the only clock the snapshots carry.
+   *
+   * The relay stamped that timestamp before the ack travelled, so the offset is short by the
+   * one-way latency and `sample()` therefore renders a fraction of a millisecond further in
+   * the past than `NET_INTERPOLATION_DELAY_MS`. That is the safe direction to be wrong in —
+   * more interpolation, never extrapolation — and on any link this game is playable over it
+   * is smaller than one 15 Hz tick. Drift between the two clocks over a session is not
+   * corrected: the buffer holds one second of samples, so a slow drift moves the render point
+   * inside a window that is already 100 ms wide.
+   */
+  let serverClockOffsetMs = 0;
+  let nextSendAtMs = Number.NEGATIVE_INFINITY;
+  let closedByCaller = false;
+  /** The relay sends `error` immediately before closing, so the close reports the real cause. */
+  let pendingErrorReason: string | null = null;
+
+  const send = (snapshot: LocalPlayerSnapshot): void => {
+    if (socket.readyState !== WebSocket.OPEN) return;
+    encodeSnapshot(outgoing, 0, {
+      ...snapshot,
+      schemaVersion: NET_SCHEMA_VERSION,
+      // The relay overwrites both of these — it stamps the socket's id and the tick's time —
+      // so they are written to satisfy the type, not to be believed. Overriding them after
+      // the spread means a caller who hands us a whole `PlayerTransformSnapshot` cannot
+      // accidentally claim someone else's id either.
+      playerId: localPlayerId ?? 0,
+      serverTimeMs: 0,
+    });
+    socket.send(outgoing.buffer);
+  };
+
+  const client: RelayClient = {
+    get playerId(): PlayerId {
+      return localPlayerId ?? 0;
+    },
+    get instanceId(): InstanceId {
+      return instanceId;
+    },
+    get name(): string {
+      return sanitisedName;
+    },
+    get roster(): readonly RosterEntry[] {
+      return roster;
+    },
+    send,
+    maybeSend: (snapshot, nowMs) => {
+      if (nowMs < nextSendAtMs) return false;
+      send(snapshot);
+      // Advance by a whole interval from the *scheduled* time, not from now, so a 60 Hz caller
+      // averages exactly 15 Hz instead of drifting to 12. A tab that stalled resyncs rather
+      // than firing a catch-up burst into the relay's rate limiter.
+      nextSendAtMs += SEND_INTERVAL_MS;
+      if (nextSendAtMs < nowMs) nextSendAtMs = nowMs + SEND_INTERVAL_MS;
+      return true;
+    },
+    sample: (nowMs) => {
+      const serverNowMs = nowMs + serverClockOffsetMs;
+      const remotes: RemotePlayerTransform[] = [];
+      for (const entry of roster) {
+        if (entry.playerId === localPlayerId) continue;
+        const transform = buffer.sample(entry.playerId, serverNowMs);
+        if (transform === null) continue;
+        remotes.push({ playerId: entry.playerId, name: entry.name, ...transform });
+      }
+      return remotes;
+    },
+    onRoster: (listener) => void rosterListeners.push(listener),
+    onLeave: (listener) => void leaveListeners.push(listener),
+    onError: (listener) => void errorListeners.push(listener),
+    close: () => {
+      closedByCaller = true;
+      socket.close();
+    },
+  };
+
+  const reportError = (reason: string, code: number): void => {
+    for (const listener of errorListeners) listener(reason, code);
+  };
+
+  const handleFrame = (frame: ArrayBuffer): void => {
+    // Frames start arriving the moment the socket opens, before we know which player we are.
+    if (localPlayerId === null) return;
+    const instance = decodeInstanceFrame(frame);
+    // Truncated, oversized or garbage bytes. Dropping the frame costs one tick of smoothness.
+    if (instance === null) return;
+    for (const player of instance.players) {
+      if (player.playerId === localPlayerId) continue;
+      buffer.push(player);
+    }
+  };
+
+  return new Promise<RelayClient>((resolve, reject) => {
+    let settled = false;
+
+    const handleControl = (raw: string): void => {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        // Malformed JSON on a socket we do not control is not worth tearing the game down for.
+        return;
+      }
+
+      if (isAckMessage(parsed)) {
+        // A second ack cannot happen — the relay ignores a repeat join — and re-resolving an
+        // identity mid-session would silently orphan every buffered remote.
+        if (localPlayerId !== null) return;
+        if (options.instanceId !== undefined && parsed.instanceId !== options.instanceId) {
+          reject(
+            new Error(`Joined instance ${parsed.instanceId}, expected ${options.instanceId}.`),
+          );
+          settled = true;
+          closedByCaller = true;
+          socket.close();
+          return;
+        }
+        serverClockOffsetMs = parsed.serverTimeMs - performance.now();
+        instanceId = parsed.instanceId;
+        sanitisedName = parsed.name;
+        localPlayerId = parsed.playerId;
+        settled = true;
+        resolve(client);
+        return;
+      }
+
+      if (isRosterMessage(parsed)) {
+        roster = parsed.players;
+        for (const listener of rosterListeners) listener(roster);
+        return;
+      }
+
+      if (isLeaveMessage(parsed)) {
+        // Ids are reused. Without this, the next occupant of the id gets slerped in from the
+        // previous player's last pose — an avatar sliding across the Mission on arrival.
+        buffer.forget(parsed.playerId);
+        for (const listener of leaveListeners) listener(parsed.playerId);
+        return;
+      }
+
+      // The relay sends `error` immediately before closing, so the close event is where this
+      // reaches the caller — with the close code attached, which is the half that says
+      // whether to tell the player to reload, to wait, or to pick another name.
+      if (isErrorMessage(parsed)) pendingErrorReason = parsed.reason;
+    };
+
+    socket.addEventListener('message', (event: MessageEvent<unknown>) => {
+      if (typeof event.data === 'string') {
+        handleControl(event.data);
+        return;
+      }
+      if (event.data instanceof ArrayBuffer) handleFrame(event.data);
+    });
+
+    socket.addEventListener('open', () => {
+      const join: JoinMessage = {
+        type: 'join',
+        name: options.name,
+        schemaVersion: NET_SCHEMA_VERSION,
+      };
+      socket.send(JSON.stringify(join));
+    });
+
+    socket.addEventListener('close', (event: CloseEvent) => {
+      const reason = pendingErrorReason ?? event.reason;
+      if (!settled) {
+        settled = true;
+        reject(new Error(reason.length > 0 ? reason : 'The relay closed the connection.'));
+        return;
+      }
+      if (closedByCaller) return;
+      reportError(reason.length > 0 ? reason : 'The connection to the relay was lost.', event.code);
+    });
+  });
+}

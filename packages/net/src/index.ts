@@ -17,10 +17,9 @@ import { CONTRACT_VERSION } from '@grandfun/shared';
  *
  * Instance id is a parameter from day one even though the alpha ships exactly one instance.
  *
- * ## Not built yet
- *
- * No socket client. `connectRelay` is the remaining piece; the relay it will talk to lives
- * in `server/`.
+ * `connectRelay` is the one part of this package that touches the environment — a native
+ * `WebSocket` and `performance.now()`, both of which Node has too, which is how two clients
+ * are tested headlessly against a real relay from `server/`.
  */
 export const PACKAGE_INFO = Object.freeze({
   name: '@grandfun/net',
@@ -42,3 +41,14 @@ export {
   slerpQuaternion,
 } from './interpolation.js';
 export type { InterpolatedTransform, InterpolationBuffer } from './interpolation.js';
+
+export { connectRelay } from './client.js';
+export type {
+  LeaveListener,
+  LocalPlayerSnapshot,
+  RelayClient,
+  RelayConnectOptions,
+  RelayErrorListener,
+  RemotePlayerTransform,
+  RosterListener,
+} from './client.js';
