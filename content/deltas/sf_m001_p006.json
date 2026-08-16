@@ -1,0 +1,3247 @@
+{
+  "schemaVersion": 1,
+  "contractVersion": "0.1.0",
+  "tileId": "sf_m001_p006",
+  "deltas": [
+    {
+      "deltaId": "sm-001",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000001,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/001",
+      "modelId": "mdl_blocksftrashcan",
+      "transform": {
+        "position": {
+          "x": -236.44,
+          "y": 0,
+          "z": 1597.5
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-002",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000002,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/002",
+      "modelId": "mdl_blocksftrashcan",
+      "transform": {
+        "position": {
+          "x": -222.68,
+          "y": 0,
+          "z": 1596.45
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-005",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000005,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/005",
+      "modelId": "mdl_blocksftrashcan",
+      "transform": {
+        "position": {
+          "x": -229.83,
+          "y": 0,
+          "z": 1684.7
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-006",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000006,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/006",
+      "modelId": "mdl_blocksftrashcan",
+      "transform": {
+        "position": {
+          "x": -216.07,
+          "y": 0,
+          "z": 1683.66
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-007",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000007,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/007",
+      "modelId": "mdl_blockbikerack",
+      "transform": {
+        "position": {
+          "x": -215.7,
+          "y": 0,
+          "z": 1696.21
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-008",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000008,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/008",
+      "modelId": "mdl_blockcitybike",
+      "transform": {
+        "position": {
+          "x": -215.35,
+          "y": 0,
+          "z": 1696.18
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.12748796515858815,
+          "z": 0,
+          "w": 0.9918401175288901
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-009",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000009,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/009",
+      "modelId": "mdl_blockbikerack",
+      "transform": {
+        "position": {
+          "x": -236.15,
+          "y": 0,
+          "z": 1610.68
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-010",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000010,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/010",
+      "modelId": "mdl_blockcitybike",
+      "transform": {
+        "position": {
+          "x": -235.8,
+          "y": 0,
+          "z": 1610.65
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.06778384842246774,
+          "z": 0,
+          "w": 0.9977000300155553
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-011",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000011,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/011",
+      "modelId": "mdl_blockbikerack",
+      "transform": {
+        "position": {
+          "x": -221.21,
+          "y": 0,
+          "z": 1608.96
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-012",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000012,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/012",
+      "modelId": "mdl_blockcitybike",
+      "transform": {
+        "position": {
+          "x": -220.86,
+          "y": 0,
+          "z": 1608.93
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.007835783029798505,
+          "z": 0,
+          "w": 0.9999692997809032
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-013",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000013,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/013",
+      "modelId": "mdl_blockbikerack",
+      "transform": {
+        "position": {
+          "x": -214.49,
+          "y": 0,
+          "z": 1697.81
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-014",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000014,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/014",
+      "modelId": "mdl_blockcitybike",
+      "transform": {
+        "position": {
+          "x": -214.14,
+          "y": 0,
+          "z": 1697.78
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.052140482720147784,
+          "z": 0,
+          "w": 0.998639759904296
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-015",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000015,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/015",
+      "modelId": "mdl_blockbikerack",
+      "transform": {
+        "position": {
+          "x": -213.89,
+          "y": 0,
+          "z": 1705.78
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-016",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000016,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/016",
+      "modelId": "mdl_blockcitybike",
+      "transform": {
+        "position": {
+          "x": -213.54,
+          "y": 0,
+          "z": 1705.76
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.08772296246487904,
+          "z": 0,
+          "w": 0.9961449100690046
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-017",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000017,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/017",
+      "modelId": "mdl_blockstreetlamp",
+      "transform": {
+        "position": {
+          "x": -222.53,
+          "y": 0,
+          "z": 1598.45
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-018",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000018,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/018",
+      "modelId": "mdl_blockstreetlamp",
+      "transform": {
+        "position": {
+          "x": -234.17,
+          "y": 0,
+          "z": 1627.41
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-019",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000019,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/019",
+      "modelId": "mdl_blockstreetlamp",
+      "transform": {
+        "position": {
+          "x": -218.29,
+          "y": 0,
+          "z": 1654.29
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-020",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000020,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/020",
+      "modelId": "mdl_blockstreetlamp",
+      "transform": {
+        "position": {
+          "x": -229.94,
+          "y": 0,
+          "z": 1683.25
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-021",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000021,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/021",
+      "modelId": "mdl_blockstreetlamp",
+      "transform": {
+        "position": {
+          "x": -214.06,
+          "y": 0,
+          "z": 1710.13
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-022",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000022,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/022",
+      "modelId": "mdl_blockstreetlamp",
+      "transform": {
+        "position": {
+          "x": -225.7,
+          "y": 0,
+          "z": 1739.09
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-023",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000023,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/023",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -235.83,
+          "y": 0,
+          "z": 1605.47
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-024",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000024,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/024",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -235.23,
+          "y": 0,
+          "z": 1613.45
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-025",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000025,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/025",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -234.62,
+          "y": 0,
+          "z": 1621.43
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-026",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000026,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/026",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -234.02,
+          "y": 0,
+          "z": 1629.41
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-027",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000027,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/027",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -233.41,
+          "y": 0,
+          "z": 1637.38
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-028",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000028,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/028",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -232.81,
+          "y": 0,
+          "z": 1645.36
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-029",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000029,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/029",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -232.21,
+          "y": 0,
+          "z": 1653.34
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-030",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000030,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/030",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -231.6,
+          "y": 0,
+          "z": 1661.31
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-031",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000031,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/031",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -231,
+          "y": 0,
+          "z": 1669.29
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-032",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000032,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/032",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -230.39,
+          "y": 0,
+          "z": 1677.27
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-033",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000033,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/033",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -229.79,
+          "y": 0,
+          "z": 1685.24
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-034",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000034,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/034",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -229.18,
+          "y": 0,
+          "z": 1693.22
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-035",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000035,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/035",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -228.58,
+          "y": 0,
+          "z": 1701.2
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-036",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000036,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/036",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -227.97,
+          "y": 0,
+          "z": 1709.18
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-037",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000037,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/037",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -227.37,
+          "y": 0,
+          "z": 1717.15
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-038",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000038,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/038",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -226.76,
+          "y": 0,
+          "z": 1725.13
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-039",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000039,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/039",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -226.16,
+          "y": 0,
+          "z": 1733.11
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-040",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000040,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/040",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -225.55,
+          "y": 0,
+          "z": 1741.08
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-041",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000041,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/041",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -222.07,
+          "y": 0,
+          "z": 1604.43
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-042",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000042,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/042",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -221.47,
+          "y": 0,
+          "z": 1612.41
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-043",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000043,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/043",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -220.86,
+          "y": 0,
+          "z": 1620.38
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-044",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000044,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/044",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -220.26,
+          "y": 0,
+          "z": 1628.36
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-045",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000045,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/045",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -219.65,
+          "y": 0,
+          "z": 1636.34
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-046",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000046,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/046",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -219.05,
+          "y": 0,
+          "z": 1644.32
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-047",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000047,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/047",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -218.44,
+          "y": 0,
+          "z": 1652.29
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-048",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000048,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/048",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -217.24,
+          "y": 0,
+          "z": 1668.25
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-049",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000049,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/049",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -216.63,
+          "y": 0,
+          "z": 1676.22
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-050",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000050,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/050",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -216.03,
+          "y": 0,
+          "z": 1684.2
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-051",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000051,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/051",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -215.42,
+          "y": 0,
+          "z": 1692.18
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-052",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000052,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/052",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -213.61,
+          "y": 0,
+          "z": 1716.11
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-053",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000053,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/053",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -213,
+          "y": 0,
+          "z": 1724.09
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-054",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000054,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/054",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -212.4,
+          "y": 0,
+          "z": 1732.06
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-055",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000055,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/055",
+      "modelId": "mdl_blockparkingmeter",
+      "transform": {
+        "position": {
+          "x": -211.79,
+          "y": 0,
+          "z": 1740.04
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-056",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000056,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/056",
+      "modelId": "mdl_blockfirehydrant",
+      "transform": {
+        "position": {
+          "x": -222.98,
+          "y": 0,
+          "z": 1592.46
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6798530986884243,
+          "z": 0,
+          "w": 0.7333483239250961
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-058",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000058,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/058",
+      "modelId": "mdl_blocknewspaperbox",
+      "transform": {
+        "position": {
+          "x": -236.63,
+          "y": 0,
+          "z": 1601.52
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-059",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000059,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/059",
+      "modelId": "mdl_blocknewspaperbox",
+      "transform": {
+        "position": {
+          "x": -236.55,
+          "y": 0,
+          "z": 1602.62
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-060",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000060,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/060",
+      "modelId": "mdl_blocknewspaperbox",
+      "transform": {
+        "position": {
+          "x": -236.47,
+          "y": 0,
+          "z": 1603.72
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-061",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000061,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/061",
+      "modelId": "mdl_blockutilitybox",
+      "transform": {
+        "position": {
+          "x": -238.59,
+          "y": 0,
+          "z": 1591.64
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.7333483239250961,
+          "z": 0,
+          "w": 0.6798530986884243
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "sm-063",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000063,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/063",
+      "modelId": "mdl_blockparklet",
+      "transform": {
+        "position": {
+          "x": -219.54,
+          "y": 0,
+          "z": 1660.35
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 2.5,
+          "y": 1,
+          "z": 1.2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-064",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000064,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/064",
+      "modelId": "mdl_blockparklet",
+      "transform": {
+        "position": {
+          "x": -215.98,
+          "y": 0,
+          "z": 1707.22
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 2.5,
+          "y": 1,
+          "z": 1.2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-065",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000065,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/065",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -235.22,
+          "y": 0,
+          "z": 1588.38
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.45,
+          "y": 1,
+          "z": 2.6
+        }
+      }
+    },
+    {
+      "deltaId": "sm-066",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000066,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/066",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -233.98,
+          "y": 0,
+          "z": 1588.28
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.45,
+          "y": 1,
+          "z": 2.6
+        }
+      }
+    },
+    {
+      "deltaId": "sm-067",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000067,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/067",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -232.73,
+          "y": 0,
+          "z": 1588.19
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.45,
+          "y": 1,
+          "z": 2.6
+        }
+      }
+    },
+    {
+      "deltaId": "sm-068",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000068,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/068",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -231.49,
+          "y": 0,
+          "z": 1588.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.45,
+          "y": 1,
+          "z": 2.6
+        }
+      }
+    },
+    {
+      "deltaId": "sm-069",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000069,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/069",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -228.99,
+          "y": 0,
+          "z": 1587.91
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.45,
+          "y": 1,
+          "z": 2.6
+        }
+      }
+    },
+    {
+      "deltaId": "sm-070",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000070,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/070",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -227.75,
+          "y": 0,
+          "z": 1587.81
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.45,
+          "y": 1,
+          "z": 2.6
+        }
+      }
+    },
+    {
+      "deltaId": "sm-071",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000071,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/071",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -226.5,
+          "y": 0,
+          "z": 1587.72
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.45,
+          "y": 1,
+          "z": 2.6
+        }
+      }
+    },
+    {
+      "deltaId": "sm-072",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000072,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/072",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -225.25,
+          "y": 0,
+          "z": 1587.62
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.45,
+          "y": 1,
+          "z": 2.6
+        }
+      }
+    },
+    {
+      "deltaId": "sm-081",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000081,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/081",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -229.56,
+          "y": 0,
+          "z": 1596.97
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-082",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000082,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/082",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -229.1,
+          "y": 0,
+          "z": 1602.96
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-083",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000083,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/083",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -228.65,
+          "y": 0,
+          "z": 1608.94
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-084",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000084,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/084",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -228.2,
+          "y": 0,
+          "z": 1614.92
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-085",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000085,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/085",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -227.74,
+          "y": 0,
+          "z": 1620.91
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-086",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000086,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/086",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -227.29,
+          "y": 0,
+          "z": 1626.89
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-087",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000087,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/087",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -226.84,
+          "y": 0,
+          "z": 1632.87
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-088",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000088,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/088",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -226.38,
+          "y": 0,
+          "z": 1638.85
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-089",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000089,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/089",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -225.93,
+          "y": 0,
+          "z": 1644.84
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-090",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000090,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/090",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -225.48,
+          "y": 0,
+          "z": 1650.82
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-091",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000091,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/091",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -225.02,
+          "y": 0,
+          "z": 1656.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-092",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000092,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/092",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -224.57,
+          "y": 0,
+          "z": 1662.79
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-093",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000093,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/093",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -224.12,
+          "y": 0,
+          "z": 1668.77
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-094",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000094,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/094",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -223.66,
+          "y": 0,
+          "z": 1674.75
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-095",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000095,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/095",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -223.21,
+          "y": 0,
+          "z": 1680.73
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-096",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000096,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/096",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -222.75,
+          "y": 0,
+          "z": 1686.72
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-097",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000097,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/097",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -222.3,
+          "y": 0,
+          "z": 1692.7
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-098",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000098,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/098",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -221.85,
+          "y": 0,
+          "z": 1698.68
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-099",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000099,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/099",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -221.39,
+          "y": 0,
+          "z": 1704.67
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-100",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000100,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/100",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -220.94,
+          "y": 0,
+          "z": 1710.65
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-101",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000101,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/101",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -220.49,
+          "y": 0,
+          "z": 1716.63
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-102",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000102,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/102",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -220.03,
+          "y": 0,
+          "z": 1722.61
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-103",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000103,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/103",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -219.58,
+          "y": 0,
+          "z": 1728.6
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-104",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000104,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/104",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -219.13,
+          "y": 0,
+          "z": 1734.58
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-105",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000105,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/105",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -218.67,
+          "y": 0,
+          "z": 1740.56
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-106",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000106,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/106",
+      "modelId": "mdl_blockpaintwhite",
+      "transform": {
+        "position": {
+          "x": -218.22,
+          "y": 0,
+          "z": 1746.55
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 0.12,
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "deltaId": "sm-108",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000108,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/108",
+      "modelId": "mdl_blockpaintgreen",
+      "transform": {
+        "position": {
+          "x": -228.02,
+          "y": 0,
+          "z": 1675.5
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 1.5,
+          "y": 1,
+          "z": 156.8243725550731
+        }
+      }
+    },
+    {
+      "deltaId": "sm-109",
+      "op": "add",
+      "author": "claude",
+      "ts": 1755300000109,
+      "baseBakeRevision": 1,
+      "featureId": "grandfun:stonemill/109",
+      "modelId": "mdl_blockpaintgreen",
+      "transform": {
+        "position": {
+          "x": -219.24,
+          "y": 0,
+          "z": 1674.83
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.03782683652595237,
+          "z": 0,
+          "w": 0.9992843091124962
+        },
+        "scale": {
+          "x": 1.5,
+          "y": 1,
+          "z": 156.8243725550731
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260359369",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000000,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260359369",
+      "modelId": "mdl_fac260359369",
+      "transform": {
+        "position": {
+          "x": -196.3,
+          "y": 12.3,
+          "z": 1696.3
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6797918570589524,
+          "z": 0,
+          "w": 0.7334050934349589
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260359365",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000001,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260359365",
+      "modelId": "mdl_fac260359365",
+      "transform": {
+        "position": {
+          "x": -200.5,
+          "y": 12.8,
+          "z": 1680.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6797918570589524,
+          "z": 0,
+          "w": 0.7334050934349589
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260359378",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000002,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260359378",
+      "modelId": "mdl_fac260359378",
+      "transform": {
+        "position": {
+          "x": -193.6,
+          "y": 12.3,
+          "z": 1717.6
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6797918570589524,
+          "z": 0,
+          "w": 0.7334050934349589
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260359377",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000003,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260359377",
+      "modelId": "mdl_fac260359377",
+      "transform": {
+        "position": {
+          "x": -193.8,
+          "y": 13,
+          "z": 1732.3
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6797918570589524,
+          "z": 0,
+          "w": 0.7334050934349589
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260359393",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000100,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260359393",
+      "modelId": "mdl_fac260359393",
+      "transform": {
+        "position": {
+          "x": -204.4,
+          "y": 13.4,
+          "z": 1618.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6797918570589524,
+          "z": 0,
+          "w": 0.7334050934349589
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260359361",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000101,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260359361",
+      "modelId": "mdl_fac260359361",
+      "transform": {
+        "position": {
+          "x": -189.4,
+          "y": 13.2,
+          "z": 1621.7
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6797918570589524,
+          "z": 0,
+          "w": 0.7334050934349589
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260359371",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000102,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260359371",
+      "modelId": "mdl_fac260359371",
+      "transform": {
+        "position": {
+          "x": -202.6,
+          "y": 13.5,
+          "z": 1634.2
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6797918570589524,
+          "z": 0,
+          "w": 0.7334050934349589
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260359376",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000103,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260359376",
+      "modelId": "mdl_fac260359376",
+      "transform": {
+        "position": {
+          "x": -203.7,
+          "y": 13.4,
+          "z": 1641.5
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6797918570589524,
+          "z": 0,
+          "w": 0.7334050934349589
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260359387",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000104,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260359387",
+      "modelId": "mdl_fac260359387",
+      "transform": {
+        "position": {
+          "x": -202.1,
+          "y": 13.3,
+          "z": 1648.2
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6797918570589524,
+          "z": 0,
+          "w": 0.7334050934349589
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260359363",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000105,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260359363",
+      "modelId": "mdl_fac260359363",
+      "transform": {
+        "position": {
+          "x": -202.2,
+          "y": 13.3,
+          "z": 1655.4
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6797918570589524,
+          "z": 0,
+          "w": 0.7334050934349589
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260359373",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000106,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260359373",
+      "modelId": "mdl_fac260359373",
+      "transform": {
+        "position": {
+          "x": -201.6,
+          "y": 12.9,
+          "z": 1663.4
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6797918570589524,
+          "z": 0,
+          "w": 0.7334050934349589
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260359372",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000107,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260359372",
+      "modelId": "mdl_fac260359372",
+      "transform": {
+        "position": {
+          "x": -183.2,
+          "y": 12.6,
+          "z": 1666.3
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6797918570589524,
+          "z": 0,
+          "w": 0.7334050934349589
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260359395",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000108,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260359395",
+      "modelId": "mdl_fac260359395",
+      "transform": {
+        "position": {
+          "x": -200.2,
+          "y": 12.7,
+          "z": 1672.3
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6797918570589524,
+          "z": 0,
+          "w": 0.7334050934349589
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260359391",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000109,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260359391",
+      "modelId": "mdl_fac260359391",
+      "transform": {
+        "position": {
+          "x": -183.3,
+          "y": 12.6,
+          "z": 1677
+        },
+        "rotation": {
+          "x": 0,
+          "y": -0.6797918570589524,
+          "z": 0,
+          "w": 0.7334050934349589
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260361488",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000111,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260361488",
+      "modelId": "mdl_fac260361488",
+      "transform": {
+        "position": {
+          "x": -249.5,
+          "y": 14,
+          "z": 1642.3
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.733405093434959,
+          "z": 0,
+          "w": 0.6797918570589524
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260361507",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000112,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260361507",
+      "modelId": "mdl_fac260361507",
+      "transform": {
+        "position": {
+          "x": -249.9,
+          "y": 14,
+          "z": 1651.2
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.733405093434959,
+          "z": 0,
+          "w": 0.6797918570589524
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260361512",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000113,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260361512",
+      "modelId": "mdl_fac260361512",
+      "transform": {
+        "position": {
+          "x": -249,
+          "y": 14.1,
+          "z": 1660.7
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.733405093434959,
+          "z": 0,
+          "w": 0.6797918570589524
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260361497",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000114,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260361497",
+      "modelId": "mdl_fac260361497",
+      "transform": {
+        "position": {
+          "x": -246.4,
+          "y": 14.1,
+          "z": 1667.9
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.733405093434959,
+          "z": 0,
+          "w": 0.6797918570589524
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260361501",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000115,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260361501",
+      "modelId": "mdl_fac260361501",
+      "transform": {
+        "position": {
+          "x": -246.7,
+          "y": 14.1,
+          "z": 1674.7
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.733405093434959,
+          "z": 0,
+          "w": 0.6797918570589524
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260361491",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000116,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260361491",
+      "modelId": "mdl_fac260361491",
+      "transform": {
+        "position": {
+          "x": -247.3,
+          "y": 14.1,
+          "z": 1682.3
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.733405093434959,
+          "z": 0,
+          "w": 0.6797918570589524
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260361502",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000117,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260361502",
+      "modelId": "mdl_fac260361502",
+      "transform": {
+        "position": {
+          "x": -242.7,
+          "y": 14.1,
+          "z": 1694.6
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.733405093434959,
+          "z": 0,
+          "w": 0.6797918570589524
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260361504",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000118,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260361504",
+      "modelId": "mdl_fac260361504",
+      "transform": {
+        "position": {
+          "x": -245.5,
+          "y": 14,
+          "z": 1713.3
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.733405093434959,
+          "z": 0,
+          "w": 0.6797918570589524
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260361509",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000119,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260361509",
+      "modelId": "mdl_fac260361509",
+      "transform": {
+        "position": {
+          "x": -242,
+          "y": 14,
+          "z": 1726.5
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.733405093434959,
+          "z": 0,
+          "w": 0.6797918570589524
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "deltaId": "fc-260361499",
+      "op": "replace",
+      "author": "claude",
+      "ts": 1755310000120,
+      "baseBakeRevision": 1,
+      "target": "osm:way/260361499",
+      "modelId": "mdl_fac260361499",
+      "transform": {
+        "position": {
+          "x": -243.3,
+          "y": 14,
+          "z": 1740.5
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0.733405093434959,
+          "z": 0,
+          "w": 0.6797918570589524
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ]
+}

@@ -718,3 +718,45 @@ required tier.
   ±0.35 m, because a unit mistake is always off by 100× or 2× and never by a little.
 - Source FBX is **not rigged** in `Malebasemodel.fbx` / `Femalebasemodel.fbx`. The rigged,
   skinned bodies are the `untitled.fbx` in each pack.
+
+## The Stonemill block (Valencia St, 16th → 17th)
+
+The first authored city block (docs/GOAL-VALENCIA-STONEMILL.md). Its furniture comes in
+through the delta read path (`stream/delta-layer.ts`) and two of its nouns are
+interactive, via `gameplay/street-props.ts`. Hit rules are the trash-bag rules: 1.9 m
+reach, ±69° arc, nearest target wins; the punch contact that already feeds
+`trash.punch` feeds `streetProps.punch` in the same frame.
+
+### City trash cans
+
+A fixed steel can cannot be destroyed, so unlike trash bags the reward is the yield: a
+punch shakes loose food (about half the time), a drink (about a third), or nothing,
+straight into the inventory when there is room — there is no ground pickup. Each can
+then re-arms after 12 seconds. The roll is a hash of the can's feature id and the
+second of the punch, so it cannot be farmed by punch spamming: the same can in the same
+second always answers the same.
+
+### Bike jacking
+
+Every rack on the block holds a locked bike (`mdl_blockcitybike` instances). Two
+punches break the lock: the instanced bike disappears and a rideable bike stands in its
+place. A jacked bike stays jacked across tile reloads — the street-props layer re-hides
+the instance whenever the delta layer re-applies.
+
+Only one rideable bike exists at a time; jacking a second replaces the first. Boarding
+is the vehicle key (`Space`, `F` in creative) within 1.8 m, resolved after the car —
+the car is bigger and wins a tie. Riding poses the character on the saddle and holds
+the `driving` clip; `Space` hops off 0.8 m to the side.
+
+The bike reuses `stepVehicle` — the maths was already a bicycle model — with
+`BIKE_TUNING`: 95 kg, 9.5 m/s top speed, high drag (a rider is a sail), and a
+**negative** `bodyRollRadPerMps2`, because a bike leans into a corner while a car's
+sprung mass rolls out of it. There is no reverse worth the name (0.25 kN, 1.2 m/s):
+that is walking the bike backwards.
+
+### The Stonemill chime
+
+Stepping within 6 m of Stonemill Matcha's doorway rings a two-note bell
+(`gameplay/ambience.ts`, E6 then G#6, WebAudio oscillators, no assets). It re-arms on
+leaving the radius. This is deliberately the game's first and only sound: an audio
+system is a separate decision, and this one chime is the argument for it.

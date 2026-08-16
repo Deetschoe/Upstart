@@ -1,0 +1,4380 @@
+{
+  "source": "pipeline/.cache/mission16th (pinned Overpass attic 2026-08-01 + DataSF)",
+  "attribution": "© OpenStreetMap contributors (ODbL-1.0); DataSF (public domain)",
+  "bbox": {
+    "south": 37.7632,
+    "west": -122.4229,
+    "north": 37.7655,
+    "east": -122.4208
+  },
+  "elements": [
+    {
+      "id": "osm:way/256436209",
+      "tags": {
+        "addr:housenumber": "473;475",
+        "addr:street": "Valencia Street",
+        "building": "retail",
+        "height": "12"
+      },
+      "local": {
+        "x": -208.82,
+        "z": 1543.29
+      }
+    },
+    {
+      "id": "osm:way/256436213",
+      "tags": {
+        "addr:housenumber": "3060;3068",
+        "addr:street": "16th Street",
+        "amenity": "bank",
+        "building": "yes",
+        "check_date": "2026-05-02",
+        "height": "14",
+        "name": "Mission National Bank",
+        "phone": "+1-415-826-3627",
+        "website": "https://mnbsf.com/"
+      },
+      "local": {
+        "x": -163.19,
+        "z": 1561.33
+      }
+    },
+    {
+      "id": "osm:way/260359357",
+      "tags": {
+        "addr:housenumber": "8",
+        "addr:street": "Rondel Place",
+        "building": "yes",
+        "height": "5"
+      },
+      "local": {
+        "x": -176.31,
+        "z": 1639.79
+      }
+    },
+    {
+      "id": "osm:way/260359358",
+      "tags": {
+        "addr:housenumber": "3055;3057;3059;3061",
+        "addr:street": "16th Street",
+        "building": "yes",
+        "height": "12"
+      },
+      "local": {
+        "x": -140.17,
+        "z": 1613.26
+      }
+    },
+    {
+      "id": "osm:way/260359359",
+      "tags": {
+        "addr:housenumber": "56",
+        "addr:street": "Rondel Place",
+        "building": "yes",
+        "height": "9"
+      },
+      "local": {
+        "x": -176.55,
+        "z": 1683.79
+      }
+    },
+    {
+      "id": "osm:way/260359360",
+      "tags": {
+        "addr:housenumber": "59",
+        "addr:street": "Rondel Place",
+        "building": "yes",
+        "height": "8"
+      },
+      "local": {
+        "x": -148.47,
+        "z": 1688.63
+      }
+    },
+    {
+      "id": "osm:way/260359361",
+      "tags": {
+        "addr:housenumber": "3085;3087",
+        "addr:street": "16th Street",
+        "building": "yes",
+        "height": "5"
+      },
+      "local": {
+        "x": -189.81,
+        "z": 1628.49
+      }
+    },
+    {
+      "id": "osm:way/260359362",
+      "tags": {
+        "building": "yes",
+        "height": "15"
+      },
+      "local": {
+        "x": -132.3,
+        "z": 1621.14
+      }
+    },
+    {
+      "id": "osm:way/260359363",
+      "tags": {
+        "addr:housenumber": "529;531;533",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "8"
+      },
+      "local": {
+        "x": -204.69,
+        "z": 1656.06
+      }
+    },
+    {
+      "id": "osm:way/260359364",
+      "tags": {
+        "addr:housenumber": "61;63",
+        "addr:street": "Rondel Place",
+        "building": "yes",
+        "height": "12"
+      },
+      "local": {
+        "x": -153.91,
+        "z": 1695.55
+      }
+    },
+    {
+      "id": "osm:way/260359365",
+      "tags": {
+        "addr:housenumber": "545;549",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "8"
+      },
+      "local": {
+        "x": -202.61,
+        "z": 1681.58
+      }
+    },
+    {
+      "id": "osm:way/260359366",
+      "tags": {
+        "addr:housenumber": "3073",
+        "addr:street": "16th Street",
+        "building": "yes",
+        "height": "6"
+      },
+      "local": {
+        "x": -164.08,
+        "z": 1613.98
+      }
+    },
+    {
+      "id": "osm:way/260359367",
+      "tags": {
+        "addr:housenumber": "72",
+        "addr:street": "Rondel Place",
+        "building": "yes",
+        "height": "6"
+      },
+      "local": {
+        "x": -171.65,
+        "z": 1722.22
+      }
+    },
+    {
+      "id": "osm:way/260359368",
+      "tags": {
+        "building": "yes",
+        "height": "12"
+      },
+      "local": {
+        "x": -153.75,
+        "z": 1719.53
+      }
+    },
+    {
+      "id": "osm:way/260359369",
+      "tags": {
+        "addr:housenumber": "553;555;557;559;561;563",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "12",
+        "name": "Curtis Hotel"
+      },
+      "local": {
+        "x": -197.48,
+        "z": 1696.15
+      }
+    },
+    {
+      "id": "osm:way/260359370",
+      "tags": {
+        "addr:housenumber": "3388",
+        "building": "yes",
+        "height": "15"
+      },
+      "local": {
+        "x": -149.52,
+        "z": 1745.49
+      }
+    },
+    {
+      "id": "osm:way/260359371",
+      "tags": {
+        "addr:housenumber": "515",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "7"
+      },
+      "local": {
+        "x": -199.91,
+        "z": 1634.44
+      }
+    },
+    {
+      "id": "osm:way/260359372",
+      "tags": {
+        "addr:housenumber": "40",
+        "addr:street": "Rondel Place",
+        "building": "yes",
+        "height": "6"
+      },
+      "local": {
+        "x": -183.69,
+        "z": 1664.26
+      }
+    },
+    {
+      "id": "osm:way/260359373",
+      "tags": {
+        "addr:housenumber": "535;537;539",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "11"
+      },
+      "local": {
+        "x": -203.54,
+        "z": 1662.8
+      }
+    },
+    {
+      "id": "osm:way/260359375",
+      "tags": {
+        "addr:housenumber": "3067;3071",
+        "addr:street": "16th Street",
+        "building": "yes",
+        "height": "6"
+      },
+      "local": {
+        "x": -158.98,
+        "z": 1618.1
+      }
+    },
+    {
+      "id": "osm:way/260359376",
+      "tags": {
+        "addr:housenumber": "519;521",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "11"
+      },
+      "local": {
+        "x": -208.47,
+        "z": 1642.14
+      }
+    },
+    {
+      "id": "osm:way/260359377",
+      "tags": {
+        "addr:housenumber": "577;579;581",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "11"
+      },
+      "local": {
+        "x": -198.18,
+        "z": 1733.6
+      }
+    },
+    {
+      "id": "osm:way/260359378",
+      "tags": {
+        "addr:housenumber": "567;569;571;573;575",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "12"
+      },
+      "local": {
+        "x": -189.16,
+        "z": 1718.45
+      }
+    },
+    {
+      "id": "osm:way/260359379",
+      "tags": {
+        "addr:housenumber": "71;73",
+        "addr:street": "Rondel Place",
+        "building": "yes",
+        "height": "10"
+      },
+      "local": {
+        "x": -149.15,
+        "z": 1708.46
+      }
+    },
+    {
+      "id": "osm:way/260359380",
+      "tags": {
+        "addr:housenumber": "10",
+        "addr:street": "Rondel Place",
+        "building": "yes",
+        "height": "7"
+      },
+      "local": {
+        "x": -180.64,
+        "z": 1648.8
+      }
+    },
+    {
+      "id": "osm:way/260359381",
+      "tags": {
+        "addr:housenumber": "53",
+        "addr:street": "Rondel Place",
+        "building": "yes",
+        "height": "9"
+      },
+      "local": {
+        "x": -152.92,
+        "z": 1682.12
+      }
+    },
+    {
+      "id": "osm:way/260359383",
+      "tags": {
+        "addr:housenumber": "64",
+        "addr:street": "Rondel Place",
+        "building": "yes",
+        "height": "5"
+      },
+      "local": {
+        "x": -174.46,
+        "z": 1704.5
+      }
+    },
+    {
+      "id": "osm:way/260359384",
+      "tags": {
+        "addr:housenumber": "3079;3081;3083",
+        "addr:street": "16th Street",
+        "building": "yes",
+        "height": "5"
+      },
+      "local": {
+        "x": -181,
+        "z": 1630
+      }
+    },
+    {
+      "id": "osm:way/260359385",
+      "tags": {
+        "addr:housenumber": "32;34",
+        "addr:street": "Rondel Place",
+        "building": "yes",
+        "height": "7"
+      },
+      "local": {
+        "x": -177.25,
+        "z": 1655.54
+      }
+    },
+    {
+      "id": "osm:way/260359386",
+      "tags": {
+        "addr:housenumber": "3065;3069",
+        "addr:street": "16th Street",
+        "building": "yes",
+        "height": "11"
+      },
+      "local": {
+        "x": -150.52,
+        "z": 1619.71
+      }
+    },
+    {
+      "id": "osm:way/260359387",
+      "tags": {
+        "addr:housenumber": "523;525;527",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "check_date": "2026-01-23",
+        "height": "8"
+      },
+      "local": {
+        "x": -202.87,
+        "z": 1649.13
+      }
+    },
+    {
+      "id": "osm:way/260359388",
+      "tags": {
+        "addr:housenumber": "58",
+        "addr:street": "Rondel Place",
+        "building": "yes",
+        "height": "10"
+      },
+      "local": {
+        "x": -174.83,
+        "z": 1693.94
+      }
+    },
+    {
+      "id": "osm:way/260359389",
+      "tags": {
+        "addr:housenumber": "593;599",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "12"
+      },
+      "local": {
+        "x": -183.02,
+        "z": 1747.53
+      }
+    },
+    {
+      "id": "osm:way/260359390",
+      "tags": {
+        "addr:housenumber": "67;69",
+        "addr:street": "Rondel Place",
+        "building": "yes",
+        "height": "6"
+      },
+      "local": {
+        "x": -148.61,
+        "z": 1702.16
+      }
+    },
+    {
+      "id": "osm:way/260359391",
+      "tags": {
+        "building": "yes",
+        "height": "10"
+      },
+      "local": {
+        "x": -185.88,
+        "z": 1676.68
+      }
+    },
+    {
+      "id": "osm:way/260359393",
+      "tags": {
+        "building": "yes",
+        "height": "9"
+      },
+      "local": {
+        "x": -204.45,
+        "z": 1621.46
+      }
+    },
+    {
+      "id": "osm:way/260359394",
+      "tags": {
+        "building": "yes",
+        "height": "7"
+      },
+      "local": {
+        "x": -174.2,
+        "z": 1675.59
+      }
+    },
+    {
+      "id": "osm:way/260359395",
+      "tags": {
+        "addr:housenumber": "541",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "6"
+      },
+      "local": {
+        "x": -198.57,
+        "z": 1673.13
+      }
+    },
+    {
+      "id": "osm:way/260359396",
+      "tags": {
+        "addr:housenumber": "66",
+        "addr:street": "Rondel Place",
+        "building": "yes",
+        "height": "6"
+      },
+      "local": {
+        "x": -171.5,
+        "z": 1713.73
+      }
+    },
+    {
+      "id": "osm:way/260359397",
+      "tags": {
+        "addr:housenumber": "48",
+        "addr:street": "Hoff Street",
+        "building": "yes",
+        "height": "6"
+      },
+      "local": {
+        "x": -135.5,
+        "z": 1682.57
+      }
+    },
+    {
+      "id": "osm:way/260361486",
+      "tags": {
+        "addr:city": "San Francisco",
+        "addr:housenumber": "500, 504, 508, 510",
+        "addr:postcode": "94110",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "building:levels": "3",
+        "height": "12"
+      },
+      "local": {
+        "x": -258.49,
+        "z": 1619.63
+      }
+    },
+    {
+      "id": "osm:way/260361488",
+      "tags": {
+        "addr:city": "San Francisco",
+        "addr:housenumber": "518, 522",
+        "addr:postcode": "94110",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "building:levels": "3",
+        "height": "11"
+      },
+      "local": {
+        "x": -252.44,
+        "z": 1640.22
+      }
+    },
+    {
+      "id": "osm:way/260361491",
+      "tags": {
+        "addr:housenumber": "544;546",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "12"
+      },
+      "local": {
+        "x": -252.44,
+        "z": 1681.6
+      }
+    },
+    {
+      "id": "osm:way/260361493",
+      "tags": {
+        "addr:housenumber": "3133;3135;3137;3139",
+        "addr:street": "16th Street",
+        "building": "yes",
+        "height": "11"
+      },
+      "local": {
+        "x": -296.16,
+        "z": 1629.19
+      }
+    },
+    {
+      "id": "osm:way/260361494",
+      "tags": {
+        "addr:housenumber": "165;167;169;171",
+        "addr:street": "Albion Street",
+        "building": "yes",
+        "height": "12"
+      },
+      "local": {
+        "x": -280.07,
+        "z": 1719.23
+      }
+    },
+    {
+      "id": "osm:way/260361495",
+      "tags": {
+        "addr:housenumber": "131",
+        "addr:street": "Albion Street",
+        "building": "yes",
+        "height": "12"
+      },
+      "local": {
+        "x": -289.27,
+        "z": 1658.76
+      }
+    },
+    {
+      "id": "osm:way/260361496",
+      "tags": {
+        "building": "apartments",
+        "height": "11"
+      },
+      "local": {
+        "x": -250.91,
+        "z": 1756.71
+      }
+    },
+    {
+      "id": "osm:way/260361497",
+      "tags": {
+        "addr:housenumber": "538",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "11"
+      },
+      "local": {
+        "x": -244.31,
+        "z": 1666.68
+      }
+    },
+    {
+      "id": "osm:way/260361498",
+      "tags": {
+        "building": "yes",
+        "height": "7"
+      },
+      "local": {
+        "x": -284.14,
+        "z": 1756.73
+      }
+    },
+    {
+      "id": "osm:way/260361499",
+      "tags": {
+        "addr:housenumber": "580;582;584",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "6"
+      },
+      "local": {
+        "x": -246.81,
+        "z": 1737.18
+      }
+    },
+    {
+      "id": "osm:way/260361500",
+      "tags": {
+        "building": "yes",
+        "height": "10"
+      },
+      "local": {
+        "x": -281.37,
+        "z": 1728.07
+      }
+    },
+    {
+      "id": "osm:way/260361501",
+      "tags": {
+        "addr:housenumber": "540;542",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "12"
+      },
+      "local": {
+        "x": -250.68,
+        "z": 1673.34
+      }
+    },
+    {
+      "id": "osm:way/260361502",
+      "tags": {
+        "addr:housenumber": "550",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "6"
+      },
+      "local": {
+        "x": -243.15,
+        "z": 1694.26
+      }
+    },
+    {
+      "id": "osm:way/260361503",
+      "tags": {
+        "building": "yes",
+        "height": "8"
+      },
+      "local": {
+        "x": -270.44,
+        "z": 1650.4
+      }
+    },
+    {
+      "id": "osm:way/260361504",
+      "tags": {
+        "addr:housenumber": "560",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "6"
+      },
+      "local": {
+        "x": -248.69,
+        "z": 1711.69
+      }
+    },
+    {
+      "id": "osm:way/260361505",
+      "tags": {
+        "addr:housenumber": "117;119",
+        "addr:street": "Albion Street",
+        "building": "yes",
+        "height": "9"
+      },
+      "local": {
+        "x": -297.01,
+        "z": 1640.97
+      }
+    },
+    {
+      "id": "osm:way/260361506",
+      "tags": {
+        "addr:housenumber": "151;153",
+        "addr:street": "Albion Street",
+        "building": "yes",
+        "height": "10"
+      },
+      "local": {
+        "x": -280.66,
+        "z": 1698.43
+      }
+    },
+    {
+      "id": "osm:way/260361507",
+      "tags": {
+        "addr:housenumber": "524;528",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "19"
+      },
+      "local": {
+        "x": -251.44,
+        "z": 1648.94
+      }
+    },
+    {
+      "id": "osm:way/260361508",
+      "tags": {
+        "addr:housenumber": "157;159;161;163",
+        "addr:street": "Albion Street",
+        "building": "yes",
+        "height": "12"
+      },
+      "local": {
+        "x": -284.7,
+        "z": 1708.64
+      }
+    },
+    {
+      "id": "osm:way/260361509",
+      "tags": {
+        "addr:housenumber": "572;574;576",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "11"
+      },
+      "local": {
+        "x": -237.83,
+        "z": 1725.44
+      }
+    },
+    {
+      "id": "osm:way/260361510",
+      "tags": {
+        "building": "yes",
+        "height": "12"
+      },
+      "local": {
+        "x": -290.82,
+        "z": 1648.73
+      }
+    },
+    {
+      "id": "osm:way/260361511",
+      "tags": {
+        "addr:housenumber": "3117;3121;3125",
+        "addr:street": "16th Street",
+        "building": "yes",
+        "height": "6"
+      },
+      "local": {
+        "x": -277.65,
+        "z": 1632.27
+      }
+    },
+    {
+      "id": "osm:way/260361512",
+      "tags": {
+        "addr:housenumber": "530;532;534",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "8"
+      },
+      "local": {
+        "x": -255.77,
+        "z": 1659.26
+      }
+    },
+    {
+      "id": "osm:way/260361514",
+      "tags": {
+        "addr:housenumber": "3129;3131",
+        "addr:street": "16th Street",
+        "building": "yes"
+      },
+      "local": {
+        "x": -287.89,
+        "z": 1622.81
+      }
+    },
+    {
+      "id": "osm:way/260361515",
+      "tags": {
+        "addr:housenumber": "135;137;139",
+        "addr:street": "Albion Street",
+        "building": "yes",
+        "height": "13"
+      },
+      "local": {
+        "x": -282.61,
+        "z": 1668.99
+      }
+    },
+    {
+      "id": "osm:way/260361516",
+      "tags": {
+        "addr:housenumber": "141;143",
+        "addr:street": "Albion Street",
+        "building": "yes",
+        "height": "10"
+      },
+      "local": {
+        "x": -280.85,
+        "z": 1678.46
+      }
+    },
+    {
+      "id": "osm:way/260362521",
+      "tags": {
+        "building": "yes",
+        "height": "8"
+      },
+      "local": {
+        "x": -265.74,
+        "z": 1728.43
+      }
+    },
+    {
+      "id": "osm:way/260958614",
+      "tags": {
+        "addr:housenumber": "474;480",
+        "addr:street": "Valencia Street",
+        "building": "yes",
+        "height": "8"
+      },
+      "local": {
+        "x": -264.13,
+        "z": 1552.28
+      }
+    },
+    {
+      "id": "osm:way/260958615",
+      "tags": {
+        "addr:housenumber": "3100;3106;3108;3110;3112;3114;3116",
+        "addr:street": "16th Street",
+        "building": "yes",
+        "height": "12"
+      },
+      "local": {
+        "x": -259.43,
+        "z": 1563.5
+      }
+    },
+    {
+      "id": "osm:way/260958631",
+      "tags": {
+        "addr:housenumber": "3118;3120",
+        "addr:street": "16th Street",
+        "building": "yes"
+      },
+      "local": {
+        "x": -279.63,
+        "z": 1579.1
+      }
+    },
+    {
+      "id": "osm:way/260958634",
+      "tags": {
+        "addr:housenumber": "3122;3124;3126;3128",
+        "addr:street": "16th Street",
+        "building": "yes",
+        "height": "5"
+      },
+      "local": {
+        "x": -292.67,
+        "z": 1568.73
+      }
+    },
+    {
+      "id": "osm:way/260958637",
+      "tags": {
+        "addr:housenumber": "3140;3150",
+        "addr:street": "16th Street",
+        "building": "yes",
+        "height": "10"
+      },
+      "local": {
+        "x": -314.92,
+        "z": 1573.33
+      }
+    },
+    {
+      "id": "osm:way/260980954",
+      "tags": {
+        "addr:housenumber": "176",
+        "addr:street": "Julian Avenue",
+        "building": "yes",
+        "height": "12"
+      },
+      "local": {
+        "x": -166.03,
+        "z": 1534.47
+      }
+    },
+    {
+      "id": "osm:way/1411605721",
+      "tags": {
+        "addr:housenumber": "145;147;149",
+        "addr:street": "Albion Street",
+        "building": "yes",
+        "height": "4"
+      },
+      "local": {
+        "x": -285.23,
+        "z": 1686.78
+      }
+    },
+    {
+      "id": "osm:way/1411605722",
+      "tags": {
+        "building": "yes"
+      },
+      "local": {
+        "x": -266.83,
+        "z": 1705.47
+      }
+    },
+    {
+      "id": "osm:node/302448211",
+      "tags": {
+        "addr:housenumber": "3121",
+        "addr:street": "16th Street",
+        "amenity": "pub",
+        "check_date": "2023-11-08",
+        "name": "Dalva"
+      },
+      "local": {
+        "x": -278.64,
+        "z": 1612.62
+      }
+    },
+    {
+      "id": "osm:node/418513660",
+      "tags": {
+        "addr:housenumber": "521",
+        "addr:street": "Valencia Street",
+        "amenity": "cafe",
+        "check_date": "2026-05-10",
+        "level": "0",
+        "name": "Muddy Waters",
+        "opening_hours": "Mo-Su 07:00-14:00",
+        "wheelchair": "yes"
+      },
+      "local": {
+        "x": -209.81,
+        "z": 1642.65
+      }
+    },
+    {
+      "id": "osm:node/418513730",
+      "tags": {
+        "addr:housenumber": "3071",
+        "addr:street": "16th Street",
+        "amenity": "restaurant",
+        "check_date": "2026-05-02",
+        "check_date:opening_hours": "2025-04-29",
+        "cuisine": "mexican",
+        "internet_access": "no",
+        "level": "0",
+        "name": "Pancho Villa",
+        "opening_hours": "Mo-Su 10:00-22:00",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "payment:debit_cards": "yes",
+        "phone": "+1-415-864-8840",
+        "website": "https://sfpanchovilla.com/"
+      },
+      "local": {
+        "x": -156.56,
+        "z": 1602.57
+      }
+    },
+    {
+      "id": "osm:node/418514113",
+      "tags": {
+        "addr:housenumber": "598",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "check_date": "2026-05-10",
+        "check_date:opening_hours": "2025-07-01",
+        "level": "0",
+        "name": "El Toro",
+        "opening_hours": "Mo-Sa 11:00-20:00; Su off",
+        "wheelchair": "limited"
+      },
+      "local": {
+        "x": -229.92,
+        "z": 1760.72
+      }
+    },
+    {
+      "id": "osm:node/497304203",
+      "tags": {
+        "addr:city": "San Francisco",
+        "addr:housenumber": "3100",
+        "addr:postcode": "94103",
+        "addr:state": "CA",
+        "addr:street": "16th Street",
+        "name": "Foodhall",
+        "opening_hours": "Mo-Su 09:00-21:00",
+        "shop": "convenience"
+      },
+      "local": {
+        "x": -244.08,
+        "z": 1580.71
+      }
+    },
+    {
+      "id": "osm:node/497304213",
+      "tags": {
+        "addr:city": "San Francisco",
+        "addr:housenumber": "546",
+        "addr:state": "CA",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "check_date": "2023-11-15",
+        "cuisine": "mexican",
+        "level": "0",
+        "name": "Puerto Allegre",
+        "wheelchair": "yes"
+      },
+      "local": {
+        "x": -236.21,
+        "z": 1681.11
+      }
+    },
+    {
+      "id": "osm:node/528511748",
+      "tags": {
+        "addr:housenumber": "3141",
+        "addr:street": "16th Street",
+        "amenity": "pub",
+        "check_date": "2023-11-08",
+        "name": "Delirium"
+      },
+      "local": {
+        "x": -302.08,
+        "z": 1613.38
+      }
+    },
+    {
+      "id": "osm:node/903709629",
+      "tags": {
+        "addr:housenumber": "3109",
+        "addr:postcode": "94103",
+        "addr:street": "16th Street",
+        "amenity": "fast_food",
+        "check_date": "2023-03-10",
+        "cuisine": "mediterranean",
+        "name": "Truly Mediteranean",
+        "website": "https://www.trulyeats.com/"
+      },
+      "local": {
+        "x": -256.71,
+        "z": 1610.17
+      }
+    },
+    {
+      "id": "osm:node/998994829",
+      "tags": {
+        "addr:housenumber": "3122",
+        "addr:street": "16th Street",
+        "amenity": "restaurant",
+        "check_date": "2023-11-08",
+        "diet:vegan": "no",
+        "diet:vegetarian": "yes",
+        "name": "Pork Store Cafe Valencia",
+        "opening_hours": "Mo-Su 08:00-16:00",
+        "website": "http://porkstorecafe.com"
+      },
+      "local": {
+        "x": -287.74,
+        "z": 1585.96
+      }
+    },
+    {
+      "id": "osm:node/999083604",
+      "tags": {
+        "addr:housenumber": "3108",
+        "addr:street": "16th Street",
+        "amenity": "restaurant",
+        "cuisine": "sandwich",
+        "name": "Giordano Bros.",
+        "name:en": "Rudi’s Sports Bar and Restaurant",
+        "opening_hours": "Mo-Fr 16:00-23:00; Sa-Su 10:00-23:00",
+        "website": "https://www.giordanobros.com/mission/"
+      },
+      "local": {
+        "x": -266.1,
+        "z": 1589.29
+      }
+    },
+    {
+      "id": "osm:node/1424879520",
+      "tags": {
+        "addr:housenumber": "541",
+        "addr:street": "Valencia Street",
+        "check_date": "2026-02-07",
+        "contact:instagram": "therapystores",
+        "level": "0",
+        "name": "Therapy Stores",
+        "opening_hours": "Mo-Sa 12:00-20:00; Su 11:00-19:00",
+        "shop": "gift",
+        "website": "https://therapystores.com",
+        "wheelchair": "yes"
+      },
+      "local": {
+        "x": -207.55,
+        "z": 1679.66
+      }
+    },
+    {
+      "id": "osm:node/2026996083",
+      "tags": {
+        "addr:housenumber": "530",
+        "addr:postcode": "94110",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "check_date": "2026-01-23",
+        "cuisine": "thai",
+        "name": "Raw Sugar Factory",
+        "wikidata": "Q7729375"
+      },
+      "local": {
+        "x": -237.28,
+        "z": 1655.39
+      }
+    },
+    {
+      "id": "osm:node/2198198539",
+      "tags": {
+        "addr:city": "San Francisco",
+        "addr:housenumber": "577",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "check_date": "2024-12-29",
+        "cuisine": "vietnamese",
+        "diet:vegetarian": "yes",
+        "level": "0",
+        "name": "Thanh Tam II",
+        "opening_hours": "Mo-Sa 11:00-21:00; Su 11:00-21:00"
+      },
+      "local": {
+        "x": -203.43,
+        "z": 1729.52
+      }
+    },
+    {
+      "id": "osm:node/2337474422",
+      "tags": {
+        "addr:city": "San Francisco",
+        "addr:housenumber": "509",
+        "addr:postcode": "94110",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "cuisine": "salvadoran",
+        "name": "Panchita's Pupuseria To-Go"
+      },
+      "local": {
+        "x": -213,
+        "z": 1620.22
+      }
+    },
+    {
+      "id": "osm:node/2338837668",
+      "tags": {
+        "addr:city": "San Francisco",
+        "addr:housenumber": "502",
+        "addr:street": "Valencia Street",
+        "brand": "ACE Cash Express",
+        "brand:wikidata": "Q24260962",
+        "check_date": "2026-05-10",
+        "level": "0",
+        "name": "ACE Cash Express",
+        "opening_hours": "Mo-Fr 09:00-19:00; Sa 09:00-17:00; Su off",
+        "shop": "money_lender",
+        "wheelchair": "limited"
+      },
+      "local": {
+        "x": -242.42,
+        "z": 1610.94
+      }
+    },
+    {
+      "id": "osm:node/3190914162",
+      "tags": {
+        "addr:city": "San Francisco",
+        "addr:housenumber": "581",
+        "addr:postcode": "94110",
+        "addr:state": "CA",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "cuisine": "mexican",
+        "name": "Little Chihuahua",
+        "opening_hours": "Mo-Th 11:00-22:00; Fr 11:00-23:00; Sa 10:00-23:00; Su 10:00-22:00",
+        "phone": "+1-415-355-9144",
+        "website": "https://www.thelittlechihuahua.com/location/mission"
+      },
+      "local": {
+        "x": -185.71,
+        "z": 1731.88
+      }
+    },
+    {
+      "id": "osm:node/3666754521",
+      "tags": {
+        "addr:city": "San Francisco",
+        "addr:housenumber": "3120",
+        "addr:postcode": "94103",
+        "addr:state": "CA",
+        "addr:street": "16th Street",
+        "amenity": "restaurant",
+        "cuisine": "spanish;tapas",
+        "delivery": "no",
+        "diet:vegetarian": "yes",
+        "name": "Picaro",
+        "opening_hours": "11:30-22:00",
+        "smoking": "no",
+        "takeaway": "yes",
+        "website": "https://picarocafe.com/"
+      },
+      "local": {
+        "x": -281.54,
+        "z": 1585.81
+      }
+    },
+    {
+      "id": "osm:node/4010355532",
+      "tags": {
+        "amenity": "cafe",
+        "name": "Stanza"
+      },
+      "local": {
+        "x": -296.81,
+        "z": 1585.96
+      }
+    },
+    {
+      "id": "osm:node/4322169615",
+      "tags": {
+        "addr:housenumber": "506",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "check_date": "2026-05-10",
+        "cuisine": "vietnamese",
+        "level": "0",
+        "name": "Sunflower",
+        "opening_hours": "Mo-Fr off",
+        "wheelchair": "yes"
+      },
+      "local": {
+        "x": -241.74,
+        "z": 1615
+      }
+    },
+    {
+      "id": "osm:node/4427293489",
+      "tags": {
+        "bench": "yes",
+        "bin": "yes",
+        "highway": "bus_stop",
+        "lit": "yes",
+        "name": "16th Street & Valencia Street",
+        "network": "Muni",
+        "network:wikidata": "Q1140138",
+        "operator": "San Francisco Municipal Transportation Agency",
+        "operator:short": "SFMTA",
+        "operator:wikidata": "Q7414072",
+        "public_transport": "platform",
+        "ref": "13300",
+        "shelter": "yes",
+        "tactile_paving": "no",
+        "trolleybus": "yes"
+      },
+      "local": {
+        "x": -211.6,
+        "z": 1584.57
+      }
+    },
+    {
+      "id": "osm:node/4533347391",
+      "tags": {
+        "addr:housenumber": "541",
+        "addr:street": "Valencia Street",
+        "check_date": "2026-05-17",
+        "level": "0",
+        "name": "After Life Collective",
+        "opening_hours": "Mo-We 12:00-19:00; Th-Sa 11:00-20:00; Su 11:00-18:00",
+        "second_hand": "only",
+        "shop": "clothes",
+        "website": "https://afterlifeboutique.com/"
+      },
+      "local": {
+        "x": -209.18,
+        "z": 1672.65
+      }
+    },
+    {
+      "id": "osm:node/4818955821",
+      "tags": {
+        "addr:housenumber": "515",
+        "addr:postcode": "94110",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "check_date": "2026-05-10",
+        "cuisine": "mexican",
+        "diet:non-vegetarian": "yes",
+        "diet:vegan": "yes",
+        "diet:vegetarian": "yes",
+        "level": "0",
+        "name": "Taqueria La Cumbre",
+        "name:en": "Taqueria La Cumbre",
+        "opening_hours": "Mo-Th 11:00-21:00; Fr-Sa 11:00-01:00; Su 11:00-21:00",
+        "phone": "+1-415-863-8205",
+        "website": "https://www.tlctaco.com/",
+        "wheelchair": "yes"
+      },
+      "local": {
+        "x": -212.7,
+        "z": 1634.57
+      }
+    },
+    {
+      "id": "osm:node/5087270301",
+      "tags": {
+        "addr:city": "San Francisco",
+        "addr:housenumber": "3106",
+        "addr:postcode": "94103",
+        "addr:state": "CA",
+        "addr:street": "16th Street",
+        "amenity": "ice_cream",
+        "check_date": "2023-03-10",
+        "delivery": "yes",
+        "name": "Cream",
+        "outdoor_seating": "no"
+      },
+      "local": {
+        "x": -256.38,
+        "z": 1583.16
+      }
+    },
+    {
+      "id": "osm:node/6376963371",
+      "tags": {
+        "bench": "yes",
+        "bin": "no",
+        "highway": "bus_stop",
+        "lit": "yes",
+        "name": "16th Street & Valencia Street",
+        "network": "Muni",
+        "network:wikidata": "Q1140138",
+        "operator": "San Francisco Municipal Transportation Agency",
+        "operator:short": "SFMTA",
+        "operator:wikidata": "Q7414072",
+        "public_transport": "platform",
+        "shelter": "yes",
+        "tactile_paving": "no",
+        "trolleybus": "yes"
+      },
+      "local": {
+        "x": -255.45,
+        "z": 1606.5
+      }
+    },
+    {
+      "id": "osm:node/6496135010",
+      "tags": {
+        "amenity": "restaurant",
+        "name": "West of Pecos"
+      },
+      "local": {
+        "x": -235.2,
+        "z": 1704.16
+      }
+    },
+    {
+      "id": "osm:node/6780339985",
+      "tags": {
+        "addr:housenumber": "557",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "check_date": "2026-01-26",
+        "check_date:opening_hours": "2026-01-26",
+        "level": "0",
+        "name": "Barberio",
+        "opening_hours": "Mo-Sa 17:30-21:00"
+      },
+      "local": {
+        "x": -206.85,
+        "z": 1692.14
+      }
+    },
+    {
+      "id": "osm:node/8809623097",
+      "tags": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "stands",
+        "capacity": "10",
+        "covered": "no"
+      },
+      "local": {
+        "x": -215.7,
+        "z": 1696.21
+      }
+    },
+    {
+      "id": "osm:node/8809623099",
+      "tags": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "stands",
+        "capacity": "8",
+        "check_date:capacity": "2025-07-01",
+        "covered": "no"
+      },
+      "local": {
+        "x": -236.15,
+        "z": 1610.68
+      }
+    },
+    {
+      "id": "osm:node/8809623101",
+      "tags": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "stands",
+        "capacity": "10",
+        "covered": "no"
+      },
+      "local": {
+        "x": -221.21,
+        "z": 1608.96
+      }
+    },
+    {
+      "id": "osm:node/9067183497",
+      "tags": {
+        "addr:housenumber": "3128",
+        "addr:street": "16th Street",
+        "amenity": "restaurant",
+        "cuisine": "ramen",
+        "name": "Ushio Ramen",
+        "opening_hours": "Mo-Su 17:30-21:30"
+      },
+      "local": {
+        "x": -300.79,
+        "z": 1586.15
+      }
+    },
+    {
+      "id": "osm:node/9351770517",
+      "tags": {
+        "addr:housenumber": "3111",
+        "addr:street": "16th Street",
+        "amenity": "restaurant",
+        "check_date": "2023-03-10",
+        "cuisine": "hawaiian;barbecue;vietnamese",
+        "drink:beer": "yes",
+        "drink:coffee": "yes",
+        "name": "Sunflower Hawaiian Barbecue",
+        "phone": "+1 415 6265022",
+        "takeaway": "yes",
+        "wheelchair": "yes"
+      },
+      "local": {
+        "x": -265.08,
+        "z": 1611.76
+      }
+    },
+    {
+      "id": "osm:node/9719734494",
+      "tags": {
+        "addr:city": "San Francisco",
+        "addr:housenumber": "508",
+        "addr:postcode": "94110",
+        "addr:state": "CA",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "check_date": "2026-05-10",
+        "cuisine": "nepalese;indian",
+        "name": "Himalayan Hub"
+      },
+      "local": {
+        "x": -240.99,
+        "z": 1619.66
+      }
+    },
+    {
+      "id": "osm:node/9790719931",
+      "tags": {
+        "addr:city": "San Francisco",
+        "addr:housenumber": "3092",
+        "addr:postcode": "94103",
+        "addr:state": "CA",
+        "addr:street": "16th Street",
+        "amenity": "cafe",
+        "cuisine": "breakfast;bakery;coffee_shop",
+        "name": "Manny's",
+        "opening_hours": "Tu-Fr 11:00-21:00; Sa-Su 10:00-16:00",
+        "outdoor_seating": "no",
+        "website": "https://welcometomannys.com/"
+      },
+      "local": {
+        "x": -212.83,
+        "z": 1580.7
+      }
+    },
+    {
+      "id": "osm:node/10555829843",
+      "tags": {
+        "addr:city": "San Francisco",
+        "addr:housenumber": "3079",
+        "addr:postcode": "94103",
+        "addr:state": "CA",
+        "addr:street": "16th Street",
+        "amenity": "bar",
+        "check_date": "2024-09-07",
+        "email": "info@mothersf.com",
+        "lgbtq": "primary",
+        "lgbtq:women": "primary",
+        "name": "Mother",
+        "opening_hours": "Mo-We 16:00-24:00; Th-Fr 16:00-02:00; Sa 14:00-02:00; Su 14:00-24:00; PH closed",
+        "website": "https://www.mothersf.com/"
+      },
+      "local": {
+        "x": -179.2,
+        "z": 1607.56
+      }
+    },
+    {
+      "id": "osm:node/10555829844",
+      "tags": {
+        "addr:housenumber": "3083",
+        "addr:street": "16th Street",
+        "amenity": "fast_food",
+        "check_date": "2024-03-08",
+        "cuisine": "indian;pizza",
+        "drive_through": "no",
+        "name": "Alhamra",
+        "opening_hours": "11:00-23:00",
+        "outdoor_seating": "no",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "phone": "+1 415-621-3935",
+        "wheelchair": "yes"
+      },
+      "local": {
+        "x": -185.04,
+        "z": 1608
+      }
+    },
+    {
+      "id": "osm:node/10555829845",
+      "tags": {
+        "addr:housenumber": "3087",
+        "addr:street": "16th Street",
+        "amenity": "cafe",
+        "check_date": "2023-01-14",
+        "name": "El Cafe Tazo"
+      },
+      "local": {
+        "x": -190.99,
+        "z": 1606.76
+      }
+    },
+    {
+      "id": "osm:node/10555829846",
+      "tags": {
+        "addr:housenumber": "3089",
+        "addr:street": "16th Street",
+        "amenity": "bar",
+        "check_date": "2023-01-14",
+        "name": "Skylark"
+      },
+      "local": {
+        "x": -198.92,
+        "z": 1607.35
+      }
+    },
+    {
+      "id": "osm:node/10555829847",
+      "tags": {
+        "addr:housenumber": "3091",
+        "addr:street": "16th Street",
+        "amenity": "fast_food",
+        "check_date": "2025-07-01",
+        "cuisine": "salvadoran",
+        "diet:vegan": "yes",
+        "diet:vegetarian": "yes",
+        "drive_through": "no",
+        "name": "Panchitas",
+        "opening_hours": "Mo-Th,Su 09:00-23:00, Fr,Sa 09:00-26:30",
+        "outdoor_seating": "yes",
+        "phone": "+1-415-431-4232",
+        "takeaway": "yes",
+        "website": "https://www.panchitaspupuseria.com/"
+      },
+      "local": {
+        "x": -205.46,
+        "z": 1607.89
+      }
+    },
+    {
+      "id": "osm:node/10555829848",
+      "tags": {
+        "addr:housenumber": "501",
+        "addr:street": "Valencia Street",
+        "check_date": "2026-05-17",
+        "drive_through": "no",
+        "name": "K&H Liquors",
+        "shop": "alcohol"
+      },
+      "local": {
+        "x": -214.25,
+        "z": 1608.1
+      }
+    },
+    {
+      "id": "osm:node/10713155097",
+      "tags": {
+        "addr:housenumber": "569",
+        "addr:street": "Valencia Street",
+        "check_date": "2024-12-29",
+        "clothes": "jeans;women;men",
+        "level": "0",
+        "name": "Self Edge",
+        "opening_hours": "Mo-Sa 12:00-19:00; Su 12:00-17:00",
+        "payment:mastercard": "yes",
+        "payment:visa": "yes",
+        "phone": "+1 415-558-0658",
+        "shop": "clothes",
+        "website": "https://www.selfedge.com/",
+        "wheelchair": "yes"
+      },
+      "local": {
+        "x": -205.3,
+        "z": 1714.17
+      }
+    },
+    {
+      "id": "osm:node/10792702014",
+      "tags": {
+        "natural": "tree"
+      },
+      "local": {
+        "x": -260.38,
+        "z": 1785.82
+      }
+    },
+    {
+      "id": "osm:node/10792702015",
+      "tags": {
+        "natural": "tree"
+      },
+      "local": {
+        "x": -266.62,
+        "z": 1786.28
+      }
+    },
+    {
+      "id": "osm:node/10792702016",
+      "tags": {
+        "natural": "tree"
+      },
+      "local": {
+        "x": -276.67,
+        "z": 1786.89
+      }
+    },
+    {
+      "id": "osm:node/11916519969",
+      "tags": {
+        "addr:housenumber": "539",
+        "addr:postcode": "94110",
+        "addr:street": "Valencia Street",
+        "check_date": "2026-05-09",
+        "name": "Sextant Coffee Roasters",
+        "opening_hours": "Mo-Fr 08:00-17:00; Sa 09:00-18:00; Su 09:00-17:00",
+        "shop": "coffee",
+        "website": "https://sextantcoffee.com"
+      },
+      "local": {
+        "x": -209.86,
+        "z": 1666.07
+      }
+    },
+    {
+      "id": "osm:node/12461978654",
+      "tags": {
+        "addr:housenumber": "581",
+        "addr:street": "Valencia Street",
+        "amenity": "fast_food",
+        "check_date": "2026-05-10",
+        "check_date:opening_hours": "2025-07-01",
+        "cuisine": "burger",
+        "drive_through": "no",
+        "level": "0",
+        "name": "Jake’s Steaks",
+        "opening_hours": "Mo-Su 11:00-21:00",
+        "wheelchair": "yes"
+      },
+      "local": {
+        "x": -203.69,
+        "z": 1735.86
+      }
+    },
+    {
+      "id": "osm:node/12761648701",
+      "tags": {
+        "addr:housenumber": "550",
+        "addr:postcode": "94110",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "check_date": "2026-05-10",
+        "cuisine": "indian",
+        "level": "0",
+        "name": "Apna Chulha",
+        "opening_hours": "Mo-Su 11:00-23:00",
+        "phone": "+1-415-400-4774",
+        "website": "https://www.apnachulhasf.com/",
+        "wheelchair": "yes"
+      },
+      "local": {
+        "x": -234.61,
+        "z": 1693.63
+      }
+    },
+    {
+      "id": "osm:node/12872349012",
+      "tags": {
+        "addr:housenumber": "498",
+        "addr:street": "Valencia Street",
+        "name": "Trader Sam's",
+        "shop": "yes"
+      },
+      "local": {
+        "x": -247.4,
+        "z": 1561.19
+      }
+    },
+    {
+      "id": "osm:node/13030734579",
+      "tags": {
+        "addr:city": "San Francisco",
+        "addr:housenumber": "527",
+        "addr:postcode": "94110",
+        "addr:state": "CA",
+        "addr:street": "Valencia Street",
+        "amenity": "bar",
+        "check_date": "2026-05-10",
+        "level": "0",
+        "min_age": "21",
+        "name": "Casanova Lounge",
+        "opening_hours": "Mo-Su 17:00-02:00",
+        "wheelchair": "yes"
+      },
+      "local": {
+        "x": -209.58,
+        "z": 1655.35
+      }
+    },
+    {
+      "id": "osm:node/13062606921",
+      "tags": {
+        "addr:housenumber": "590",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "check_date": "2025-08-10",
+        "cuisine": "chinese",
+        "diet:vegetarian": "yes",
+        "name": "Bao",
+        "opening_hours": "11:30-14:30,17:30-21:30",
+        "phone": "+1-415-658-7453",
+        "website": "https://www.baovalencia.com/"
+      },
+      "local": {
+        "x": -231.79,
+        "z": 1751.99
+      }
+    },
+    {
+      "id": "osm:node/13480221713",
+      "tags": {
+        "addr:housenumber": "525",
+        "addr:postcode": "94110",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "check_date": "2026-05-10",
+        "cuisine": "japanese;curry",
+        "name": "Curry Hyuga",
+        "website": "https://curryhyuga.com/"
+      },
+      "local": {
+        "x": -210.31,
+        "z": 1647.69
+      }
+    },
+    {
+      "id": "osm:node/13816468428",
+      "tags": {
+        "amenity": "bar",
+        "check_date": "2026-05-10",
+        "level": "0",
+        "name": "Blondies Bar",
+        "wheelchair": "yes"
+      },
+      "local": {
+        "x": -236.57,
+        "z": 1674.19
+      }
+    },
+    {
+      "id": "osm:node/13816468429",
+      "tags": {
+        "addr:housenumber": "538",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "check_date": "2026-05-10",
+        "cuisine": "japanese",
+        "diet:non-vegetarian": "yes",
+        "diet:seafood": "yes",
+        "diet:vegetarian": "yes",
+        "level": "0",
+        "name": "Kiku Sushi & Vegetarian",
+        "opening_hours": "Mo off; Tu-Th 11:30-14:30,17:00-21:00; Fr 11:30-14:30,17:00-21:30; Sa 12:00-15:00,17:00-21:30; Su 17:00-21:30",
+        "phone": "+1-415-400-4171",
+        "wheelchair": "yes"
+      },
+      "local": {
+        "x": -237.06,
+        "z": 1667.94
+      }
+    },
+    {
+      "id": "osm:node/13816468430",
+      "tags": {
+        "addr:housenumber": "524",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "check_date": "2026-05-10",
+        "cuisine": "peruvian",
+        "level": "0",
+        "name": "Limón",
+        "wheelchair": "yes"
+      },
+      "local": {
+        "x": -238.7,
+        "z": 1648.91
+      }
+    },
+    {
+      "id": "osm:node/13841164650",
+      "tags": {
+        "addr:housenumber": "513",
+        "addr:street": "Valencia Street",
+        "addr:unit": "2",
+        "name": "Cyclops Tattoo",
+        "phone": "+1 415-621-2657",
+        "shop": "tattoo",
+        "website": "https://cyclopstattoo.com/"
+      },
+      "local": {
+        "x": -210.51,
+        "z": 1626.35
+      }
+    },
+    {
+      "id": "osm:node/13841164652",
+      "tags": {
+        "addr:housenumber": "535",
+        "addr:street": "Valencia Street",
+        "amenity": "restaurant",
+        "cuisine": "pizza",
+        "name": "Yummy Pizza",
+        "phone": "+1 415-500-4244",
+        "website": "https://www.yummypizzatwo.com/"
+      },
+      "local": {
+        "x": -210.25,
+        "z": 1661.37
+      }
+    },
+    {
+      "id": "osm:node/13841164655",
+      "tags": {
+        "addr:housenumber": "561",
+        "addr:street": "Valencia Street",
+        "amenity": "cafe",
+        "cuisine": "tea",
+        "name": "Stonemill Matcha",
+        "opening_hours": "Mo-Fr 10:00-16:00; Sa-Su 09:00-19:00",
+        "outdoor_seating": "yes",
+        "phone": "+1 415-796-3876",
+        "website": "https://www.stonemillmatcha-us.com/"
+      },
+      "local": {
+        "x": -206.21,
+        "z": 1701.19
+      }
+    },
+    {
+      "id": "osm:node/13841164656",
+      "tags": {
+        "addr:housenumber": "573",
+        "addr:street": "Valencia Street",
+        "name": "De Angelis",
+        "opening_hours": "Tu-Fr 12:00-17:00; Sa 12:00-18:00",
+        "phone": "+1 415-861-9800",
+        "shop": "furniture"
+      },
+      "local": {
+        "x": -204.96,
+        "z": 1721.31
+      }
+    },
+    {
+      "id": "datasf:tree/22958",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -246.37,
+        "z": 1539.44
+      }
+    },
+    {
+      "id": "datasf:tree/22960",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 8
+      },
+      "local": {
+        "x": -242.37,
+        "z": 1541
+      }
+    },
+    {
+      "id": "datasf:tree/22962",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 3
+      },
+      "local": {
+        "x": -224.01,
+        "z": 1547.42
+      }
+    },
+    {
+      "id": "datasf:tree/22963",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 3
+      },
+      "local": {
+        "x": -221.09,
+        "z": 1585.46
+      }
+    },
+    {
+      "id": "datasf:tree/22964",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 3
+      },
+      "local": {
+        "x": -221.09,
+        "z": 1585.46
+      }
+    },
+    {
+      "id": "datasf:tree/22965",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 15
+      },
+      "local": {
+        "x": -234.12,
+        "z": 1639.75
+      }
+    },
+    {
+      "id": "datasf:tree/22966",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 3
+      },
+      "local": {
+        "x": -213.39,
+        "z": 1668.22
+      }
+    },
+    {
+      "id": "datasf:tree/22967",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 3
+      },
+      "local": {
+        "x": -212.22,
+        "z": 1681.34
+      }
+    },
+    {
+      "id": "datasf:tree/22968",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 3
+      },
+      "local": {
+        "x": -228.06,
+        "z": 1725.96
+      }
+    },
+    {
+      "id": "datasf:tree/22970",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 3
+      },
+      "local": {
+        "x": -225.45,
+        "z": 1757.35
+      }
+    },
+    {
+      "id": "datasf:tree/22971",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 8
+      },
+      "local": {
+        "x": -225.86,
+        "z": 1752.27
+      }
+    },
+    {
+      "id": "datasf:tree/35315",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Arbutus 'Marina' :: Hybrid Strawberry Tree",
+        "dbh": null
+      },
+      "local": {
+        "x": -302.01,
+        "z": 1644.18
+      }
+    },
+    {
+      "id": "datasf:tree/36690",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Arbutus 'Marina' :: Hybrid Strawberry Tree",
+        "dbh": null
+      },
+      "local": {
+        "x": -310.2,
+        "z": 1745.52
+      }
+    },
+    {
+      "id": "datasf:tree/36724",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Acacia baileyana :: Bailey's Acacia",
+        "dbh": null
+      },
+      "local": {
+        "x": -156.5,
+        "z": 1676.91
+      }
+    },
+    {
+      "id": "datasf:tree/36725",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Acacia baileyana :: Bailey's Acacia",
+        "dbh": null
+      },
+      "local": {
+        "x": -156.1,
+        "z": 1682.16
+      }
+    },
+    {
+      "id": "datasf:tree/44048",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Prunus x yedoensis :: Yoshino Cherry",
+        "dbh": null
+      },
+      "local": {
+        "x": -193.47,
+        "z": 1766.43
+      }
+    },
+    {
+      "id": "datasf:tree/44049",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Prunus x yedoensis :: Yoshino Cherry",
+        "dbh": null
+      },
+      "local": {
+        "x": -193.47,
+        "z": 1766.43
+      }
+    },
+    {
+      "id": "datasf:tree/44050",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Prunus x yedoensis :: Yoshino Cherry",
+        "dbh": null
+      },
+      "local": {
+        "x": -193.47,
+        "z": 1766.43
+      }
+    },
+    {
+      "id": "datasf:tree/49703",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 3
+      },
+      "local": {
+        "x": -206.25,
+        "z": 1776.57
+      }
+    },
+    {
+      "id": "datasf:tree/49704",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 3
+      },
+      "local": {
+        "x": -206.25,
+        "z": 1776.57
+      }
+    },
+    {
+      "id": "datasf:tree/49705",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 3
+      },
+      "local": {
+        "x": -206.25,
+        "z": 1776.57
+      }
+    },
+    {
+      "id": "datasf:tree/49706",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 3
+      },
+      "local": {
+        "x": -206.25,
+        "z": 1776.57
+      }
+    },
+    {
+      "id": "datasf:tree/49707",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 3
+      },
+      "local": {
+        "x": -206.25,
+        "z": 1776.57
+      }
+    },
+    {
+      "id": "datasf:tree/49708",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 3
+      },
+      "local": {
+        "x": -206.25,
+        "z": 1776.57
+      }
+    },
+    {
+      "id": "datasf:tree/50754",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": null
+      },
+      "local": {
+        "x": -184.14,
+        "z": 1600.97
+      }
+    },
+    {
+      "id": "datasf:tree/52181",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tristaniopsis laurina 'Elegant' :: Small-leaf Tristania 'Elegant'",
+        "dbh": null
+      },
+      "local": {
+        "x": -299.57,
+        "z": 1676.26
+      }
+    },
+    {
+      "id": "datasf:tree/55586",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": null
+      },
+      "local": {
+        "x": -268.99,
+        "z": 1591.53
+      }
+    },
+    {
+      "id": "datasf:tree/57295",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": null
+      },
+      "local": {
+        "x": -156.95,
+        "z": 1598.91
+      }
+    },
+    {
+      "id": "datasf:tree/57296",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": null
+      },
+      "local": {
+        "x": -166.29,
+        "z": 1599.62
+      }
+    },
+    {
+      "id": "datasf:tree/57297",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": null
+      },
+      "local": {
+        "x": -182.43,
+        "z": 1600.85
+      }
+    },
+    {
+      "id": "datasf:tree/57298",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus nitida :: Laurel Fig",
+        "dbh": 20
+      },
+      "local": {
+        "x": -273.21,
+        "z": 1591.86
+      }
+    },
+    {
+      "id": "datasf:tree/57299",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": null
+      },
+      "local": {
+        "x": -277.42,
+        "z": 1592.18
+      }
+    },
+    {
+      "id": "datasf:tree/57308",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus laurel ::",
+        "dbh": null
+      },
+      "local": {
+        "x": -252.01,
+        "z": 1624.54
+      }
+    },
+    {
+      "id": "datasf:tree/57428",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": null
+      },
+      "local": {
+        "x": -142.58,
+        "z": 1581.91
+      }
+    },
+    {
+      "id": "datasf:tree/59277",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": null
+      },
+      "local": {
+        "x": -141.38,
+        "z": 1597.72
+      }
+    },
+    {
+      "id": "datasf:tree/59494",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus microcarpa :: Chinese Banyan",
+        "dbh": 14
+      },
+      "local": {
+        "x": -272,
+        "z": 1607.66
+      }
+    },
+    {
+      "id": "datasf:tree/59495",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus microcarpa nitida 'Green Gem' :: Indian Laurel Fig Tree 'Green Gem'",
+        "dbh": null
+      },
+      "local": {
+        "x": -293.08,
+        "z": 1609.26
+      }
+    },
+    {
+      "id": "datasf:tree/59496",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": 14
+      },
+      "local": {
+        "x": -297.3,
+        "z": 1609.58
+      }
+    },
+    {
+      "id": "datasf:tree/59508",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": null
+      },
+      "local": {
+        "x": -136.75,
+        "z": 1542.3
+      }
+    },
+    {
+      "id": "datasf:tree/59509",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": null
+      },
+      "local": {
+        "x": -136.22,
+        "z": 1549.21
+      }
+    },
+    {
+      "id": "datasf:tree/59944",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -206.15,
+        "z": 1672.46
+      }
+    },
+    {
+      "id": "datasf:tree/60111",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": null
+      },
+      "local": {
+        "x": -239.23,
+        "z": 1552.38
+      }
+    },
+    {
+      "id": "datasf:tree/60112",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -215.76,
+        "z": 1546.04
+      }
+    },
+    {
+      "id": "datasf:tree/60113",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -242.01,
+        "z": 1641.08
+      }
+    },
+    {
+      "id": "datasf:tree/60114",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 3
+      },
+      "local": {
+        "x": -185.66,
+        "z": 1747.61
+      }
+    },
+    {
+      "id": "datasf:tree/65089",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": null
+      },
+      "local": {
+        "x": -214.3,
+        "z": 1587.37
+      }
+    },
+    {
+      "id": "datasf:tree/95217",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus nitida :: Laurel Fig",
+        "dbh": 18
+      },
+      "local": {
+        "x": -303.88,
+        "z": 1666.76
+      }
+    },
+    {
+      "id": "datasf:tree/95218",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": null
+      },
+      "local": {
+        "x": -299.75,
+        "z": 1719.73
+      }
+    },
+    {
+      "id": "datasf:tree/95219",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": 16
+      },
+      "local": {
+        "x": -299.75,
+        "z": 1719.73
+      }
+    },
+    {
+      "id": "datasf:tree/95790",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tristaniopsis laurina :: Swamp Myrtle",
+        "dbh": null
+      },
+      "local": {
+        "x": -279.49,
+        "z": 1682.91
+      }
+    },
+    {
+      "id": "datasf:tree/99043",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -215.76,
+        "z": 1546.04
+      }
+    },
+    {
+      "id": "datasf:tree/99054",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 5
+      },
+      "local": {
+        "x": -251.98,
+        "z": 1624.48
+      }
+    },
+    {
+      "id": "datasf:tree/99055",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -251.98,
+        "z": 1624.48
+      }
+    },
+    {
+      "id": "datasf:tree/99056",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -241.3,
+        "z": 1650.46
+      }
+    },
+    {
+      "id": "datasf:tree/99057",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -248.61,
+        "z": 1668.91
+      }
+    },
+    {
+      "id": "datasf:tree/99058",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -248.1,
+        "z": 1675.6
+      }
+    },
+    {
+      "id": "datasf:tree/99059",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -248.1,
+        "z": 1675.6
+      }
+    },
+    {
+      "id": "datasf:tree/99060",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -238.95,
+        "z": 1681.24
+      }
+    },
+    {
+      "id": "datasf:tree/99061",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 6
+      },
+      "local": {
+        "x": -237.98,
+        "z": 1694.08
+      }
+    },
+    {
+      "id": "datasf:tree/99062",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -237.98,
+        "z": 1694.08
+      }
+    },
+    {
+      "id": "datasf:tree/99063",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -233.21,
+        "z": 1712.52
+      }
+    },
+    {
+      "id": "datasf:tree/99064",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 6
+      },
+      "local": {
+        "x": -233.21,
+        "z": 1712.52
+      }
+    },
+    {
+      "id": "datasf:tree/99065",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -233.21,
+        "z": 1712.52
+      }
+    },
+    {
+      "id": "datasf:tree/99066",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -234.55,
+        "z": 1739.18
+      }
+    },
+    {
+      "id": "datasf:tree/99067",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -234.55,
+        "z": 1739.18
+      }
+    },
+    {
+      "id": "datasf:tree/99068",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -234.55,
+        "z": 1739.18
+      }
+    },
+    {
+      "id": "datasf:tree/99069",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 3
+      },
+      "local": {
+        "x": -185.66,
+        "z": 1747.61
+      }
+    },
+    {
+      "id": "datasf:tree/99070",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -198.17,
+        "z": 1733.16
+      }
+    },
+    {
+      "id": "datasf:tree/99071",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -202.61,
+        "z": 1719.01
+      }
+    },
+    {
+      "id": "datasf:tree/99072",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -202.61,
+        "z": 1719.01
+      }
+    },
+    {
+      "id": "datasf:tree/99073",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -202.61,
+        "z": 1719.01
+      }
+    },
+    {
+      "id": "datasf:tree/99074",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -194.26,
+        "z": 1697.06
+      }
+    },
+    {
+      "id": "datasf:tree/99075",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -194.26,
+        "z": 1697.06
+      }
+    },
+    {
+      "id": "datasf:tree/99076",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -194.26,
+        "z": 1697.06
+      }
+    },
+    {
+      "id": "datasf:tree/99077",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -207.39,
+        "z": 1656.04
+      }
+    },
+    {
+      "id": "datasf:tree/99078",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -207.98,
+        "z": 1648.36
+      }
+    },
+    {
+      "id": "datasf:tree/99079",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -201.11,
+        "z": 1642.17
+      }
+    },
+    {
+      "id": "datasf:tree/99080",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica 'Columbia' :: Columbia Hybrid Plane Tree",
+        "dbh": 3
+      },
+      "local": {
+        "x": -209.02,
+        "z": 1634.68
+      }
+    },
+    {
+      "id": "datasf:tree/99081",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 3
+      },
+      "local": {
+        "x": -202.87,
+        "z": 1618.95
+      }
+    },
+    {
+      "id": "datasf:tree/99082",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 3
+      },
+      "local": {
+        "x": -202.87,
+        "z": 1618.95
+      }
+    },
+    {
+      "id": "datasf:tree/102877",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": null
+      },
+      "local": {
+        "x": -190.06,
+        "z": 1597.35
+      }
+    },
+    {
+      "id": "datasf:tree/102889",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tree(s) ::",
+        "dbh": null
+      },
+      "local": {
+        "x": -214.57,
+        "z": 1591.76
+      }
+    },
+    {
+      "id": "datasf:tree/104501",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Callistemon viminalis :: Weeping Bottlebrush",
+        "dbh": 13
+      },
+      "local": {
+        "x": -277.72,
+        "z": 1708.61
+      }
+    },
+    {
+      "id": "datasf:tree/104503",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Callistemon viminalis :: Weeping Bottlebrush",
+        "dbh": 13
+      },
+      "local": {
+        "x": -277.72,
+        "z": 1708.61
+      }
+    },
+    {
+      "id": "datasf:tree/104504",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Callistemon viminalis :: Weeping Bottlebrush",
+        "dbh": 13
+      },
+      "local": {
+        "x": -277.72,
+        "z": 1708.61
+      }
+    },
+    {
+      "id": "datasf:tree/104505",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Callistemon viminalis :: Weeping Bottlebrush",
+        "dbh": 5
+      },
+      "local": {
+        "x": -277.72,
+        "z": 1708.61
+      }
+    },
+    {
+      "id": "datasf:tree/112270",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 18
+      },
+      "local": {
+        "x": -157.21,
+        "z": 1771.99
+      }
+    },
+    {
+      "id": "datasf:tree/112271",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": null
+      },
+      "local": {
+        "x": -157.21,
+        "z": 1771.99
+      }
+    },
+    {
+      "id": "datasf:tree/112272",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": null
+      },
+      "local": {
+        "x": -157.21,
+        "z": 1771.99
+      }
+    },
+    {
+      "id": "datasf:tree/112275",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Metrosideros excelsa :: New Zealand Xmas Tree",
+        "dbh": 11
+      },
+      "local": {
+        "x": -257.06,
+        "z": 1779.22
+      }
+    },
+    {
+      "id": "datasf:tree/112276",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Metrosideros excelsa :: New Zealand Xmas Tree",
+        "dbh": null
+      },
+      "local": {
+        "x": -257.06,
+        "z": 1779.22
+      }
+    },
+    {
+      "id": "datasf:tree/220784",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Callistemon citrinus :: Lemon Bottlebrush",
+        "dbh": 12
+      },
+      "local": {
+        "x": -298.82,
+        "z": 1713.61
+      }
+    },
+    {
+      "id": "datasf:tree/220785",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Callistemon citrinus :: Lemon Bottlebrush",
+        "dbh": 7
+      },
+      "local": {
+        "x": -298.82,
+        "z": 1707.85
+      }
+    },
+    {
+      "id": "datasf:tree/222062",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Arbutus 'Marina' :: Hybrid Strawberry Tree",
+        "dbh": 14
+      },
+      "local": {
+        "x": -306.39,
+        "z": 1742.3
+      }
+    },
+    {
+      "id": "datasf:tree/222063",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Arbutus 'Marina' :: Hybrid Strawberry Tree",
+        "dbh": 1
+      },
+      "local": {
+        "x": -298.09,
+        "z": 1723.01
+      }
+    },
+    {
+      "id": "datasf:tree/222064",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Arbutus 'Marina' :: Hybrid Strawberry Tree",
+        "dbh": 4
+      },
+      "local": {
+        "x": -298.41,
+        "z": 1718.48
+      }
+    },
+    {
+      "id": "datasf:tree/222065",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Arbutus 'Marina' :: Hybrid Strawberry Tree",
+        "dbh": 12
+      },
+      "local": {
+        "x": -315.67,
+        "z": 1656.79
+      }
+    },
+    {
+      "id": "datasf:tree/222500",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Callistemon viminalis :: Weeping Bottlebrush",
+        "dbh": 12
+      },
+      "local": {
+        "x": -310.46,
+        "z": 1709.23
+      }
+    },
+    {
+      "id": "datasf:tree/222501",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Callistemon viminalis :: Weeping Bottlebrush",
+        "dbh": 6
+      },
+      "local": {
+        "x": -312.55,
+        "z": 1679.15
+      }
+    },
+    {
+      "id": "datasf:tree/222747",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Cedrela fissilis :: Argentine cedar",
+        "dbh": 1
+      },
+      "local": {
+        "x": -304.19,
+        "z": 1660.44
+      }
+    },
+    {
+      "id": "datasf:tree/222894",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ceratonia siliqua :: Carob",
+        "dbh": 14
+      },
+      "local": {
+        "x": -187.64,
+        "z": 1584.06
+      }
+    },
+    {
+      "id": "datasf:tree/222895",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ceratonia siliqua :: Carob",
+        "dbh": 10
+      },
+      "local": {
+        "x": -194.82,
+        "z": 1585.23
+      }
+    },
+    {
+      "id": "datasf:tree/224355",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus microcarpa nitida 'Green Gem' :: Indian Laurel Fig Tree 'Green Gem'",
+        "dbh": 23
+      },
+      "local": {
+        "x": -280.19,
+        "z": 1592.14
+      }
+    },
+    {
+      "id": "datasf:tree/224356",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus microcarpa nitida 'Green Gem' :: Indian Laurel Fig Tree 'Green Gem'",
+        "dbh": 20
+      },
+      "local": {
+        "x": -289.12,
+        "z": 1592.14
+      }
+    },
+    {
+      "id": "datasf:tree/224590",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus microcarpa :: Chinese Banyan",
+        "dbh": 14
+      },
+      "local": {
+        "x": -264.72,
+        "z": 1608.09
+      }
+    },
+    {
+      "id": "datasf:tree/224591",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus microcarpa :: Chinese Banyan",
+        "dbh": 14
+      },
+      "local": {
+        "x": -277.32,
+        "z": 1609.08
+      }
+    },
+    {
+      "id": "datasf:tree/224592",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus microcarpa :: Chinese Banyan",
+        "dbh": 13
+      },
+      "local": {
+        "x": -282.47,
+        "z": 1609.31
+      }
+    },
+    {
+      "id": "datasf:tree/224593",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus microcarpa :: Chinese Banyan",
+        "dbh": 13
+      },
+      "local": {
+        "x": -286.7,
+        "z": 1609.77
+      }
+    },
+    {
+      "id": "datasf:tree/224594",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus microcarpa :: Chinese Banyan",
+        "dbh": 14
+      },
+      "local": {
+        "x": -293.63,
+        "z": 1610.38
+      }
+    },
+    {
+      "id": "datasf:tree/224595",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus microcarpa :: Chinese Banyan",
+        "dbh": 14
+      },
+      "local": {
+        "x": -299,
+        "z": 1610.69
+      }
+    },
+    {
+      "id": "datasf:tree/224848",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus microcarpa nitida 'Green Gem' :: Indian Laurel Fig Tree 'Green Gem'",
+        "dbh": 1
+      },
+      "local": {
+        "x": -190.75,
+        "z": 1602.43
+      }
+    },
+    {
+      "id": "datasf:tree/225141",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Syagrus romanzoffianum :: Queen Palm",
+        "dbh": 6
+      },
+      "local": {
+        "x": -297.36,
+        "z": 1691.88
+      }
+    },
+    {
+      "id": "datasf:tree/225142",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Syagrus romanzoffianum :: Queen Palm",
+        "dbh": 6
+      },
+      "local": {
+        "x": -297.68,
+        "z": 1690.11
+      }
+    },
+    {
+      "id": "datasf:tree/225143",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Syagrus romanzoffianum :: Queen Palm",
+        "dbh": 6
+      },
+      "local": {
+        "x": -297.51,
+        "z": 1688.49
+      }
+    },
+    {
+      "id": "datasf:tree/225144",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Syagrus romanzoffianum :: Queen Palm",
+        "dbh": 2
+      },
+      "local": {
+        "x": -297.43,
+        "z": 1687.1
+      }
+    },
+    {
+      "id": "datasf:tree/226563",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus microcarpa nitida 'Green Gem' :: Indian Laurel Fig Tree 'Green Gem'",
+        "dbh": 16
+      },
+      "local": {
+        "x": -309.81,
+        "z": 1713.61
+      }
+    },
+    {
+      "id": "datasf:tree/226564",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Ficus microcarpa nitida 'Green Gem' :: Indian Laurel Fig Tree 'Green Gem'",
+        "dbh": 16
+      },
+      "local": {
+        "x": -297.19,
+        "z": 1733.79
+      }
+    },
+    {
+      "id": "datasf:tree/226565",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Laurus x 'Saratoga' :: Hybrid Laurel",
+        "dbh": 18
+      },
+      "local": {
+        "x": -303.06,
+        "z": 1670.08
+      }
+    },
+    {
+      "id": "datasf:tree/228026",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 5
+      },
+      "local": {
+        "x": -206.99,
+        "z": 1754.38
+      }
+    },
+    {
+      "id": "datasf:tree/228027",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 5
+      },
+      "local": {
+        "x": -207.53,
+        "z": 1743.52
+      }
+    },
+    {
+      "id": "datasf:tree/228569",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 5
+      },
+      "local": {
+        "x": -234.8,
+        "z": 1624.81
+      }
+    },
+    {
+      "id": "datasf:tree/228570",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 8
+      },
+      "local": {
+        "x": -218.01,
+        "z": 1615.9
+      }
+    },
+    {
+      "id": "datasf:tree/228571",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 4
+      },
+      "local": {
+        "x": -203.04,
+        "z": 1618.96
+      }
+    },
+    {
+      "id": "datasf:tree/228864",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 7
+      },
+      "local": {
+        "x": -240.62,
+        "z": 1554.53
+      }
+    },
+    {
+      "id": "datasf:tree/228865",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 6
+      },
+      "local": {
+        "x": -239.3,
+        "z": 1559.77
+      }
+    },
+    {
+      "id": "datasf:tree/228866",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 5
+      },
+      "local": {
+        "x": -238.95,
+        "z": 1566.14
+      }
+    },
+    {
+      "id": "datasf:tree/228973",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 9
+      },
+      "local": {
+        "x": -241.6,
+        "z": 1786.29
+      }
+    },
+    {
+      "id": "datasf:tree/228974",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 10
+      },
+      "local": {
+        "x": -233.06,
+        "z": 1785.25
+      }
+    },
+    {
+      "id": "datasf:tree/229025",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 6
+      },
+      "local": {
+        "x": -221.79,
+        "z": 1555.9
+      }
+    },
+    {
+      "id": "datasf:tree/229026",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 6
+      },
+      "local": {
+        "x": -221.79,
+        "z": 1562.05
+      }
+    },
+    {
+      "id": "datasf:tree/229027",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Lophostemon confertus :: Brisbane Box",
+        "dbh": 5
+      },
+      "local": {
+        "x": -220.89,
+        "z": 1571.31
+      }
+    },
+    {
+      "id": "datasf:tree/229743",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Jacaranda mimosifolia :: Jacaranda",
+        "dbh": 6
+      },
+      "local": {
+        "x": -315.51,
+        "z": 1649.74
+      }
+    },
+    {
+      "id": "datasf:tree/231221",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Metrosideros excelsa :: New Zealand Xmas Tree",
+        "dbh": 11
+      },
+      "local": {
+        "x": -239.13,
+        "z": 1770.84
+      }
+    },
+    {
+      "id": "datasf:tree/231222",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Metrosideros excelsa :: New Zealand Xmas Tree",
+        "dbh": 10
+      },
+      "local": {
+        "x": -246.09,
+        "z": 1771.63
+      }
+    },
+    {
+      "id": "datasf:tree/231985",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Melaleuca linariifolia :: Flaxleaf Paperbark",
+        "dbh": 24
+      },
+      "local": {
+        "x": -310.46,
+        "z": 1705.74
+      }
+    },
+    {
+      "id": "datasf:tree/231987",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Melaleuca linariifolia :: Flaxleaf Paperbark",
+        "dbh": 27
+      },
+      "local": {
+        "x": -307.86,
+        "z": 1731.93
+      }
+    },
+    {
+      "id": "datasf:tree/231988",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Melaleuca linariifolia :: Flaxleaf Paperbark",
+        "dbh": 21
+      },
+      "local": {
+        "x": -306.96,
+        "z": 1756.49
+      }
+    },
+    {
+      "id": "datasf:tree/231989",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Melaleuca linariifolia :: Flaxleaf Paperbark",
+        "dbh": 16
+      },
+      "local": {
+        "x": -305.33,
+        "z": 1626.55
+      }
+    },
+    {
+      "id": "datasf:tree/231990",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Melaleuca linariifolia :: Flaxleaf Paperbark",
+        "dbh": 15
+      },
+      "local": {
+        "x": -306.06,
+        "z": 1620.55
+      }
+    },
+    {
+      "id": "datasf:tree/231992",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Melaleuca linariifolia :: Flaxleaf Paperbark",
+        "dbh": 20
+      },
+      "local": {
+        "x": -316.16,
+        "z": 1637.41
+      }
+    },
+    {
+      "id": "datasf:tree/231993",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Melaleuca linariifolia :: Flaxleaf Paperbark",
+        "dbh": 28
+      },
+      "local": {
+        "x": -312.37,
+        "z": 1684.41
+      }
+    },
+    {
+      "id": "datasf:tree/233257",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Melaleuca styphelliodes :: Paperbark Tree",
+        "dbh": 18
+      },
+      "local": {
+        "x": -306.64,
+        "z": 1764.19
+      }
+    },
+    {
+      "id": "datasf:tree/233258",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Melaleuca styphelliodes :: Paperbark Tree",
+        "dbh": 14
+      },
+      "local": {
+        "x": -294.59,
+        "z": 1768.09
+      }
+    },
+    {
+      "id": "datasf:tree/233259",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Melaleuca styphelliodes :: Paperbark Tree",
+        "dbh": 13
+      },
+      "local": {
+        "x": -295.15,
+        "z": 1757.39
+      }
+    },
+    {
+      "id": "datasf:tree/233260",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Melaleuca styphelliodes :: Paperbark Tree",
+        "dbh": 18
+      },
+      "local": {
+        "x": -296.38,
+        "z": 1743.2
+      }
+    },
+    {
+      "id": "datasf:tree/233261",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Melaleuca styphelliodes :: Paperbark Tree",
+        "dbh": 18
+      },
+      "local": {
+        "x": -297.84,
+        "z": 1727.55
+      }
+    },
+    {
+      "id": "datasf:tree/233262",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Melaleuca styphelliodes :: Paperbark Tree",
+        "dbh": 18
+      },
+      "local": {
+        "x": -313.31,
+        "z": 1668.3
+      }
+    },
+    {
+      "id": "datasf:tree/233263",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Melaleuca styphelliodes :: Paperbark Tree",
+        "dbh": 18
+      },
+      "local": {
+        "x": -312.2,
+        "z": 1673.52
+      }
+    },
+    {
+      "id": "datasf:tree/233959",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Pittosporum eugenioides :: Tarata",
+        "dbh": 13
+      },
+      "local": {
+        "x": -305,
+        "z": 1631.58
+      }
+    },
+    {
+      "id": "datasf:tree/234418",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Phoenix roebelenii :: Pigmy Date Palm",
+        "dbh": 3
+      },
+      "local": {
+        "x": -300.37,
+        "z": 1687.26
+      }
+    },
+    {
+      "id": "datasf:tree/234550",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 3
+      },
+      "local": {
+        "x": -242.98,
+        "z": 1535.51
+      }
+    },
+    {
+      "id": "datasf:tree/234551",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 8
+      },
+      "local": {
+        "x": -240.7,
+        "z": 1547.29
+      }
+    },
+    {
+      "id": "datasf:tree/234841",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Podocarpus gracilor :: Fern Pine",
+        "dbh": 1
+      },
+      "local": {
+        "x": -298.66,
+        "z": 1680.22
+      }
+    },
+    {
+      "id": "datasf:tree/234842",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Podocarpus gracilor :: Fern Pine",
+        "dbh": 1
+      },
+      "local": {
+        "x": -298.82,
+        "z": 1679.07
+      }
+    },
+    {
+      "id": "datasf:tree/234843",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Podocarpus gracilor :: Fern Pine",
+        "dbh": 1
+      },
+      "local": {
+        "x": -298.98,
+        "z": 1678.11
+      }
+    },
+    {
+      "id": "datasf:tree/235457",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 6
+      },
+      "local": {
+        "x": -223.35,
+        "z": 1541.37
+      }
+    },
+    {
+      "id": "datasf:tree/235458",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 6
+      },
+      "local": {
+        "x": -222.46,
+        "z": 1548.07
+      }
+    },
+    {
+      "id": "datasf:tree/235613",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 7
+      },
+      "local": {
+        "x": -208.34,
+        "z": 1736.41
+      }
+    },
+    {
+      "id": "datasf:tree/235614",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 7
+      },
+      "local": {
+        "x": -199.44,
+        "z": 1719.81
+      }
+    },
+    {
+      "id": "datasf:tree/235615",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 6
+      },
+      "local": {
+        "x": -199.44,
+        "z": 1719.81
+      }
+    },
+    {
+      "id": "datasf:tree/235616",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 6
+      },
+      "local": {
+        "x": -210.05,
+        "z": 1714.49
+      }
+    },
+    {
+      "id": "datasf:tree/235617",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 5
+      },
+      "local": {
+        "x": -211.05,
+        "z": 1707.22
+      }
+    },
+    {
+      "id": "datasf:tree/235618",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 6
+      },
+      "local": {
+        "x": -211.23,
+        "z": 1702.82
+      }
+    },
+    {
+      "id": "datasf:tree/235619",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 5
+      },
+      "local": {
+        "x": -211.31,
+        "z": 1697.51
+      }
+    },
+    {
+      "id": "datasf:tree/235620",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 7
+      },
+      "local": {
+        "x": -212.94,
+        "z": 1674.25
+      }
+    },
+    {
+      "id": "datasf:tree/235643",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 4
+      },
+      "local": {
+        "x": -155.22,
+        "z": 1779.06
+      }
+    },
+    {
+      "id": "datasf:tree/235644",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 5
+      },
+      "local": {
+        "x": -159.57,
+        "z": 1779.09
+      }
+    },
+    {
+      "id": "datasf:tree/236228",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 6
+      },
+      "local": {
+        "x": -226.96,
+        "z": 1746.24
+      }
+    },
+    {
+      "id": "datasf:tree/236229",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 8
+      },
+      "local": {
+        "x": -228.06,
+        "z": 1739.67
+      }
+    },
+    {
+      "id": "datasf:tree/236230",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 7
+      },
+      "local": {
+        "x": -228.47,
+        "z": 1734.18
+      }
+    },
+    {
+      "id": "datasf:tree/236231",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 8
+      },
+      "local": {
+        "x": -227.65,
+        "z": 1717.6
+      }
+    },
+    {
+      "id": "datasf:tree/236232",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 8
+      },
+      "local": {
+        "x": -228.47,
+        "z": 1710.61
+      }
+    },
+    {
+      "id": "datasf:tree/236233",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 7
+      },
+      "local": {
+        "x": -228.61,
+        "z": 1704.44
+      }
+    },
+    {
+      "id": "datasf:tree/236234",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 7
+      },
+      "local": {
+        "x": -229.57,
+        "z": 1698.13
+      }
+    },
+    {
+      "id": "datasf:tree/236235",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 7
+      },
+      "local": {
+        "x": -230.13,
+        "z": 1690.73
+      }
+    },
+    {
+      "id": "datasf:tree/236236",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 7
+      },
+      "local": {
+        "x": -231.23,
+        "z": 1684.57
+      }
+    },
+    {
+      "id": "datasf:tree/236237",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 8
+      },
+      "local": {
+        "x": -231.09,
+        "z": 1675.38
+      }
+    },
+    {
+      "id": "datasf:tree/236238",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 6
+      },
+      "local": {
+        "x": -231.5,
+        "z": 1671.82
+      }
+    },
+    {
+      "id": "datasf:tree/236239",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 7
+      },
+      "local": {
+        "x": -232.74,
+        "z": 1663.33
+      }
+    },
+    {
+      "id": "datasf:tree/236240",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 5
+      },
+      "local": {
+        "x": -232.6,
+        "z": 1655.23
+      }
+    },
+    {
+      "id": "datasf:tree/236241",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 3
+      },
+      "local": {
+        "x": -232.74,
+        "z": 1647.84
+      }
+    },
+    {
+      "id": "datasf:tree/236242",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 4
+      },
+      "local": {
+        "x": -234.39,
+        "z": 1631.8
+      }
+    },
+    {
+      "id": "datasf:tree/236243",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 3
+      },
+      "local": {
+        "x": -235.35,
+        "z": 1617.14
+      }
+    },
+    {
+      "id": "datasf:tree/236244",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 6
+      },
+      "local": {
+        "x": -214.43,
+        "z": 1633.72
+      }
+    },
+    {
+      "id": "datasf:tree/236245",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 7
+      },
+      "local": {
+        "x": -214.16,
+        "z": 1642.9
+      }
+    },
+    {
+      "id": "datasf:tree/236246",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 6
+      },
+      "local": {
+        "x": -214.02,
+        "z": 1649.07
+      }
+    },
+    {
+      "id": "datasf:tree/236247",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus racemosa :: California Sycamore",
+        "dbh": 5
+      },
+      "local": {
+        "x": -213.47,
+        "z": 1657.02
+      }
+    },
+    {
+      "id": "datasf:tree/237053",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Prunus serrulata 'Kwanzan' :: Kwanzan Flowering Cherry",
+        "dbh": 4
+      },
+      "local": {
+        "x": -303.54,
+        "z": 1649.74
+      }
+    },
+    {
+      "id": "datasf:tree/238124",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Prunus serrulata 'Kwanzan' :: Kwanzan Flowering Cherry",
+        "dbh": 10
+      },
+      "local": {
+        "x": -144.15,
+        "z": 1762.9
+      }
+    },
+    {
+      "id": "datasf:tree/238125",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Prunus serrulata 'Kwanzan' :: Kwanzan Flowering Cherry",
+        "dbh": 12
+      },
+      "local": {
+        "x": -150.03,
+        "z": 1762.55
+      }
+    },
+    {
+      "id": "datasf:tree/238126",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 3
+      },
+      "local": {
+        "x": -163.5,
+        "z": 1764.27
+      }
+    },
+    {
+      "id": "datasf:tree/238788",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 14
+      },
+      "local": {
+        "x": -178.54,
+        "z": 1766.34
+      }
+    },
+    {
+      "id": "datasf:tree/238789",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 13
+      },
+      "local": {
+        "x": -187.87,
+        "z": 1766.85
+      }
+    },
+    {
+      "id": "datasf:tree/238790",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 14
+      },
+      "local": {
+        "x": -194.95,
+        "z": 1767.37
+      }
+    },
+    {
+      "id": "datasf:tree/238791",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 7
+      },
+      "local": {
+        "x": -193.91,
+        "z": 1781.65
+      }
+    },
+    {
+      "id": "datasf:tree/238792",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 6
+      },
+      "local": {
+        "x": -188.91,
+        "z": 1780.97
+      }
+    },
+    {
+      "id": "datasf:tree/238793",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 6
+      },
+      "local": {
+        "x": -182.17,
+        "z": 1779.25
+      }
+    },
+    {
+      "id": "datasf:tree/238794",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Platanus x hispanica :: Sycamore: London Plane",
+        "dbh": 5
+      },
+      "local": {
+        "x": -174.74,
+        "z": 1779.76
+      }
+    },
+    {
+      "id": "datasf:tree/240855",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Syagrus romanzoffianum :: Queen Palm",
+        "dbh": 3
+      },
+      "local": {
+        "x": -297.11,
+        "z": 1693.91
+      }
+    },
+    {
+      "id": "datasf:tree/241653",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tristaniopsis laurina :: Swamp Myrtle",
+        "dbh": 3
+      },
+      "local": {
+        "x": -300.37,
+        "z": 1690.02
+      }
+    },
+    {
+      "id": "datasf:tree/241654",
+      "tags": {
+        "source": "datasf-street-trees",
+        "species": "Tristaniopsis laurina :: Swamp Myrtle",
+        "dbh": 6
+      },
+      "local": {
+        "x": -301.58,
+        "z": 1677.94
+      }
+    }
+  ]
+}

@@ -300,6 +300,20 @@ export {
 
 export { STREET_TREE_MODEL_ID, createTileModelLibrary } from './stream/tile-models.js';
 export type { TileModelLibrary } from './stream/tile-models.js';
+export { createContentModels } from './stream/content-models.js';
+export type { ContentModels, ContentModelsOptions } from './stream/content-models.js';
+export { createDeltaLayer, foldDeltas } from './stream/delta-layer.js';
+export type { DeltaLayer, DeltaLayerOptions, PlacedFeature } from './stream/delta-layer.js';
+export {
+  createStreetProps,
+  LOCKED_BIKE_MODEL_ID,
+  TRASH_CAN_MODEL_ID,
+} from './gameplay/street-props.js';
+export type { StreetProps, StreetPunchOutcome } from './gameplay/street-props.js';
+export { createDoorChime } from './gameplay/ambience.js';
+export type { Chime } from './gameplay/ambience.js';
+export { BIKE_TUNING, createBike } from './vehicle/bike.js';
+export type { Bike } from './vehicle/bike.js';
 
 export { buildTileMeshes } from './stream/tile-mesh.js';
 export type { BuildTileMeshesOptions, TileMeshes, TilePropSet } from './stream/tile-mesh.js';

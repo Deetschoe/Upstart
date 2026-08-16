@@ -1,4 +1,5 @@
 import {
+  modelId,
   TILE_SIZE_M,
   tileCoordFromLocal,
   tileIdFromCoord,
@@ -47,6 +48,11 @@ import { createKeyboard, STILL_INTENT, type Keyboard, type MoveIntent } from '..
 import { createMaterialRegistry, PALETTE, type MaterialRegistry } from '../render/materials.js';
 import { SceneBudget } from '../render/scene-budget.js';
 import { createSky, type Sky } from '../render/sun.js';
+import { createDoorChime, type Chime } from '../gameplay/ambience.js';
+import { createStreetProps, type StreetProps } from '../gameplay/street-props.js';
+import { createBike, type Bike } from '../vehicle/bike.js';
+import { createContentModels, type ContentModels } from '../stream/content-models.js';
+import { createDeltaLayer, type DeltaLayer } from '../stream/delta-layer.js';
 import { createTileLoader, type TileLoader } from '../stream/tile-loader.js';
 import { createHttpTileSource } from '../stream/tile-source.js';
 import { createChat, type Chat, type ChatCommand } from '../ui/chat.js';
@@ -97,6 +103,11 @@ export interface RuntimeOptions {
    * entitled to assume work.
    */
   readonly commands?: readonly ChatCommand[];
+  /**
+   * Overrides the spawn point (local ENU metres). The default is the centre of the
+   * spawn tile; the parity/interaction harness spawns on the Stonemill sidewalk.
+   */
+  readonly spawnAt?: { readonly x: number; readonly z: number };
 }
 
 /** Where the player's input is going this frame. */
@@ -132,6 +143,14 @@ export interface Runtime {
   readonly inventory: Inventory;
   /** Applies damage and plays the hit reaction. Clamped at 0; no respawn yet. */
   damage(amount: number): void;
+  /**
+   * Terrain height under a point, from the covering resident tile; `0` while it streams.
+   * Published for tooling (the parity harness poses its camera at eye height) — gameplay
+   * code inside the runtime keeps calling the internal function directly.
+   */
+  groundHeightAt(x: number, z: number): number;
+  /** The delta read path, or `null` when streaming is off. Tooling and tests read it. */
+  readonly deltas: DeltaLayer | null;
   /**
    * Notified when `/build` toggles the camera between playing and editing.
    *
@@ -430,10 +449,52 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           },
         });
 
+  // The delta read path: saved edits (props, facade replacements) applied over the bake.
+  // Both are dev-server routes today; a production bake would ship the same folders as
+  // static files, so the URIs are the contract rather than the server behind them.
+  const contentModels: ContentModels | null =
+    city === null ? null : createContentModels({ baseUri: '/content/models/block/', materials });
+  const facadeModels: ContentModels | null =
+    city === null
+      ? null
+      : createContentModels({
+          baseUri: '/content/models/block-facades/',
+          materials,
+          materialKey: 'facades',
+        });
+  const facadeModelsB: ContentModels | null =
+    city === null
+      ? null
+      : createContentModels({
+          baseUri: '/content/models/block-facades-b/',
+          materials,
+          materialKey: 'facades-b',
+        });
+  const deltaLayer: DeltaLayer | null =
+    city === null || contentModels === null || facadeModels === null || facadeModelsB === null
+      ? null
+      : createDeltaLayer({
+          deltasUri: '/api/deltas/',
+          libraries: [contentModels, facadeModels, facadeModelsB],
+          budget: sceneBudget,
+          materials,
+        });
+
+  // Punchable block furniture and the jackable bikes, fed by the delta layer.
+  const streetProps: StreetProps | null =
+    deltaLayer === null ? null : createStreetProps(deltaLayer);
+  // Stonemill Matcha's doorway, on the 561 Valencia frontage (see docs/stonemill-block).
+  const chime: Chime = createDoorChime({ x: -211.2, z: 1700.8 });
+  /** The one rideable bike. Jacking another replaces it — nobody rides two. */
+  let bike: Bike | null = null;
+  let riding: 'car' | 'bike' = 'car';
+  const BIKE_ENTER_REACH_M = 1.8;
+  const BIKE_SEAT_Y_M = 0.62;
+
   const spawnOrigin = tileOriginLocal(CITY_SPAWN_TILE);
   // The middle of the centre tile, so every direction out of the spawn has a block in it.
-  const spawnX = city === null ? 0 : spawnOrigin.x + TILE_SIZE_M / 2;
-  const spawnZ = city === null ? 0 : spawnOrigin.z + TILE_SIZE_M / 2;
+  const spawnX = options.spawnAt?.x ?? (city === null ? 0 : spawnOrigin.x + TILE_SIZE_M / 2);
+  const spawnZ = options.spawnAt?.z ?? (city === null ? 0 : spawnOrigin.z + TILE_SIZE_M / 2);
 
   const groundRay = new Raycaster();
   const groundRayOrigin = new Vector3();
@@ -656,14 +717,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     animator?.hold('driving');
   }
 
-  function exitCar(): void {
+  function exitVehicle(): void {
     mode = 'onFoot';
     animator?.hold(null);
-    // Step out on the driver's side, clear of the shell, and hand control back level.
-    const sin = Math.sin(car.state.headingRad);
-    const cos = Math.cos(car.state.headingRad);
-    const offsetX = 1.6;
-    controller.teleport(car.state.x + offsetX * cos, 0, car.state.z - offsetX * sin);
+    // Step out to the side, clear of the shell, and hand control back level.
+    const ride = riding === 'bike' && bike !== null ? bike : car;
+    const sin = Math.sin(ride.state.headingRad);
+    const cos = Math.cos(ride.state.headingRad);
+    const offsetX = riding === 'bike' ? 0.8 : 1.6;
+    controller.teleport(ride.state.x + offsetX * cos, 0, ride.state.z - offsetX * sin);
   }
 
   /**
@@ -765,7 +827,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     if (mode === 'driving') {
       if (intent.edges.vehicle) {
-        exitCar();
+        exitVehicle();
+      } else if (riding === 'bike' && bike !== null) {
+        bike.update(
+          driveInputFromAxes(intent.z, intent.x, intent.sprint, bike.state.speedMps),
+          deltaS,
+        );
+        // Straddle the saddle: posed like the car seat, but centred and higher.
+        player.position.set(bike.state.x, bike.root.position.y + BIKE_SEAT_Y_M, bike.state.z);
+        player.rotation.set(0, bike.state.headingRad, 0);
       } else {
         // Shift is the handbrake here rather than sprint: it is the only key already
         // bound to "hold", and a car has no use for a sprint.
@@ -773,12 +843,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           driveInputFromAxes(intent.z, intent.x, intent.sprint, car.state.speedMps),
           deltaS,
         );
-        // Ride in the seat. The character is posed, not simulated, while driving.
+        // Ride in the seat. The character is posed, not simulated, while driving. The
+        // seat rides relative to the car's ground-snapped root, not at absolute height —
+        // at absolute `SEAT_OFFSET.y` the driver sat 27 m under the Mission's terrain.
         const sin = Math.sin(car.state.headingRad);
         const cos = Math.cos(car.state.headingRad);
         player.position.set(
           car.state.x + SEAT_OFFSET.x * cos + SEAT_OFFSET.z * sin,
-          SEAT_OFFSET.y,
+          car.root.position.y + SEAT_OFFSET.y,
           car.state.z - SEAT_OFFSET.x * sin + SEAT_OFFSET.z * cos,
         );
         player.rotation.set(0, car.state.headingRad, 0);
@@ -793,7 +865,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // and three is one too many, so boarding falls back to the `F` alias that already
       // exists. Nothing is lost: you cannot jump when you can fly, and `F` was always here.
       const board = gamemode.rules.mayFly ? intent.edges.vehicleAlias : intent.edges.vehicle;
-      const boarding = board && distanceToCarBody() < VEHICLE_ENTER_REACH_M;
+      const bikeInReach =
+        bike !== null &&
+        Math.hypot(bike.state.x - player.position.x, bike.state.z - player.position.z) <
+          BIKE_ENTER_REACH_M;
+      // The car wins a tie: it is bigger, and its reach test is to the body, not centre.
+      const boardTarget: 'car' | 'bike' | null = board
+        ? distanceToCarBody() < VEHICLE_ENTER_REACH_M
+          ? 'car'
+          : bikeInReach
+            ? 'bike'
+            : null
+        : null;
+      const boarding = boardTarget !== null;
 
       // Double-tap to take off, again to come down. Stepped every frame rather than only on
       // the edge, because `/gamemode survival` in mid-air has to bring the player back down
@@ -817,8 +901,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // The car keeps rolling with no driver: it is still integrating drag and rolling
       // resistance, which is what brings it to a stop after you step out of a moving one.
       car.update(NEUTRAL_INPUT, deltaS);
+      bike?.update(NEUTRAL_INPUT, deltaS);
 
-      if (boarding) {
+      if (boardTarget !== null) {
+        riding = boardTarget;
         enterCar();
       }
     }
@@ -845,6 +931,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         lastCarHitAtS = elapsedS;
         applyDamage(CAR_HIT_DAMAGE, true);
       }
+      chime.update(player.position.x, player.position.z);
     }
     updateDrunk(deltaS);
 
@@ -900,7 +987,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // The camera follows whatever the player is currently driving or standing in.
       focus.copy(player.position);
       if (mode === 'driving') {
-        focus.set(car.state.x, 0, car.state.z);
+        // Focus at the vehicle's ground-snapped height, not zero: on streamed terrain
+        // (the Mission sits ~17 m up) a y=0 focus put the camera under the street.
+        const ride = riding === 'bike' && bike !== null ? bike : car;
+        focus.set(ride.state.x, ride.root.position.y + 1, ride.state.z);
       }
       follow.update(deltaS, focus);
     }
@@ -929,12 +1019,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // than up it, which is honest for a vehicle whose whole model is two axes and a drag
       // term. Collision is a later task and it is the thing that fixes this properly.
       car.root.position.y = groundHeightAt(car.state.x, car.state.z);
+      if (bike !== null) {
+        bike.root.position.y = groundHeightAt(bike.state.x, bike.state.z);
+      }
 
       // The placeholder plane is the floor only until there is a real one. Left visible it
       // would sit ten metres under the Mission and show through every gap between tiles.
       const streamed = city.residency.counts().resident > 0;
       ground.visible = !streamed;
       grid.visible = !streamed;
+
+      deltaLayer?.update(city.tiles());
     }
 
     hud.update({
@@ -986,7 +1081,38 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     if (step.contact) {
       trash.punch(player.position.x, player.position.z, controller.headingRad);
+      const street = streetProps?.punch(
+        player.position.x,
+        player.position.z,
+        controller.headingRad,
+        elapsedS,
+      );
+      if (street !== undefined) {
+        if (street.dropped !== null && !inventory.full) {
+          inventory.add(street.dropped);
+        }
+        if (street.jacked !== null) {
+          spawnBike(street.jacked.x, street.jacked.z, street.jacked.yawRad);
+        }
+      }
     }
+  }
+
+  /** Stands the rideable bike up where a lock just broke. A new jack replaces the old bike. */
+  function spawnBike(x: number, z: number, yawRad: number): void {
+    const geometry = contentModels?.geometry(modelId('blockcitybike')) ?? null;
+    if (geometry === null) {
+      return;
+    }
+    bike?.dispose();
+    const created = createBike(sceneBudget, materials.get('props-atlas'), geometry, {
+      startX: x,
+      startZ: z,
+      startHeadingRad: yawRad,
+    });
+    created.root.position.y = groundHeightAt(x, z);
+    scene.add(created.root);
+    bike = created;
   }
 
   /**
@@ -1008,11 +1134,26 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       return 'WASD fly · Space up · Shift down · scroll speed · /build to leave';
     }
     if (mode === 'driving') {
+      if (riding === 'bike') {
+        return 'W / S pedal · A / D steer · Space to hop off';
+      }
       return 'W / S drive · A / D steer · Shift handbrake · Space to get out';
     }
     if (distanceToCarBody() < VEHICLE_ENTER_REACH_M) {
       // `Space` boards in survival; in creative it is flight, and `F` is the fallback.
       return gamemode.rules.mayFly ? 'F to drive' : 'Space to drive';
+    }
+    if (
+      bike !== null &&
+      Math.hypot(bike.state.x - player.position.x, bike.state.z - player.position.z) <
+        BIKE_ENTER_REACH_M
+    ) {
+      return gamemode.rules.mayFly ? 'F to ride the bike' : 'Space to ride the bike';
+    }
+    if (
+      (streetProps?.nearestLockedBike(player.position.x, player.position.z, 2.5) ?? null) !== null
+    ) {
+      return 'Punch the lock with Q to take the bike';
     }
     if (flight.flying) {
       // Above the inventory hints because it is the only one that is live controls rather
@@ -1045,6 +1186,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     damage(amount: number): void {
       applyDamage(amount, true);
+    },
+
+    groundHeightAt(x: number, z: number): number {
+      return groundHeightAt(x, z);
+    },
+
+    get deltas(): DeltaLayer | null {
+      return deltaLayer;
     },
 
     onBuilderChange(listener: (active: boolean) => void): () => void {
@@ -1111,6 +1260,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       car.dispose();
       // Before the budget: the loader evicts through it, and a disposed budget would leave
       // every resident tile's geometry on the GPU with nothing left holding a handle to it.
+      bike?.dispose();
+      chime.dispose();
+      deltaLayer?.dispose();
+      contentModels?.dispose();
+      facadeModels?.dispose();
+      facadeModelsB?.dispose();
       city?.dispose();
       sceneBudget.dispose();
       materials.dispose();

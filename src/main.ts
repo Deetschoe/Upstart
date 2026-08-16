@@ -80,8 +80,17 @@ function boot(container: HTMLElement): Disposable {
   let pending: Promise<BuilderOverlay> | null = null;
   let detachFrame: (() => void) | null = null;
 
+  // `?spawn=x,z` (local ENU metres) starts the session somewhere specific — the parity
+  // and interaction harnesses spawn on the Stonemill sidewalk instead of walking there.
+  const spawnParam = (params.get('spawn') ?? '').split(',').map(Number);
+  const spawnAt =
+    spawnParam.length === 2 && spawnParam.every(Number.isFinite)
+      ? { x: spawnParam[0] ?? 0, z: spawnParam[1] ?? 0 }
+      : undefined;
+
   const runtime = createRuntime({
     container,
+    ...(spawnAt !== undefined ? { spawnAt } : {}),
     commands: [
       {
         name: 'save',
@@ -146,6 +155,12 @@ function boot(container: HTMLElement): Disposable {
         console.error('The builder failed to load.', error);
       });
   });
+
+  if (import.meta.env.DEV) {
+    // The parity harness (scripts/parity/capture.mjs) drives the camera and reads the
+    // renderer stats through this. Dev-only: production bundles expose nothing.
+    (globalThis as { __grandfun?: unknown }).__grandfun = runtime;
+  }
 
   return {
     start(): void {

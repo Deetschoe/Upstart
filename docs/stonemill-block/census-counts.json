@@ -1,0 +1,18 @@
+{
+  "deltaCounts": {
+    "sf-trash-can": 6,
+    "bike-rack": 5,
+    "city-bike": 5,
+    "street-lamp": 6,
+    "parking-meter": 33,
+    "fire-hydrant": 2,
+    "newspaper-box": 3,
+    "utility-box": 2,
+    "parklet": 2,
+    "crosswalk-bar": 16,
+    "centre-dash": 27,
+    "bike-lane": 2
+  },
+  "bakedTrees": 37,
+  "tiles": ["sf_m001_p006", "sf_m001_p007"]
+}

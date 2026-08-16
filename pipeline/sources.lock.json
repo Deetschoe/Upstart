@@ -34,9 +34,9 @@
           "fingerprint": "8959c9a9f314138d20bd51326c304a21b231a80814ef9d6d6fb29acdcc9e0869"
         }
       ],
-      "byteLength": 1096376,
-      "sha256": "b6fa548cd2b8f24dc6c9bf294f41e2ffebf43b10e5f4c4fb69603cd2befcf89f",
-      "retrievedAt": "2026-08-08T19:07:43.881Z",
+      "byteLength": 1096601,
+      "sha256": "035796fcbbaeb7c63bbf42389c4abfb02d9f2ba548a18f0afea569c4b35a2f25",
+      "retrievedAt": "2026-08-16T19:49:16.991Z",
       "datasetVersion": "attic 2026-08-01T00:00:00Z, 2267 ways, 5 nodes"
     },
     {
@@ -56,8 +56,8 @@
         }
       ],
       "byteLength": 3130394,
-      "sha256": "79ce7859e7b721f85ea46ea2db0637b191069eaac96105ef6ed523ab8821ff74",
-      "retrievedAt": "2026-08-08T19:07:44.994Z",
+      "sha256": "2799c06d1290823cc1702ebd660b14d6c391e249ee012c4ce3b021a288340d9e",
+      "retrievedAt": "2026-08-16T19:49:17.956Z",
       "datasetVersion": "1569 footprints, data_as_of 2023-09-11, median height 9.36 m"
     },
     {
@@ -78,7 +78,7 @@
       ],
       "byteLength": 14062,
       "sha256": "ce3916f429afc0288432c7db68201171c3f9249394d8ead9e7a3a6c39e9d6989",
-      "retrievedAt": "2026-08-08T19:07:45.181Z",
+      "retrievedAt": "2026-08-16T19:49:18.206Z",
       "datasetVersion": "1 boundaries: Mission"
     },
     {
@@ -99,7 +99,7 @@
       ],
       "byteLength": 393223,
       "sha256": "405b0c5ee26ceaeda277343abb8fd5fe72893c5d1c34242dd194dbfeaef63caf",
-      "retrievedAt": "2026-08-08T19:07:45.439Z",
+      "retrievedAt": "2026-08-16T19:49:18.471Z",
       "datasetVersion": "2656 rows, 2652 of plant type Tree, 161 species, median dbh 7.0 in"
     },
     {
@@ -120,7 +120,7 @@
       ],
       "byteLength": 1049530,
       "sha256": "884ddfaea2d92e8c74c96ec1fd9a8d639d4dae5fc3be05e0794cd4c6f687a20b",
-      "retrievedAt": "2026-08-08T19:07:47.754Z",
+      "retrievedAt": "2026-08-16T19:49:18.723Z",
       "datasetVersion": "455×455 float32, 2.00 m/px, elevation 4.44–36.38 m NAVD88"
     }
   ]

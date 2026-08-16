@@ -108,7 +108,13 @@ export class TileSourceError extends Error {
 }
 
 function normaliseBaseUri(baseUri: string): string {
-  return baseUri.endsWith('/') ? baseUri : `${baseUri}/`;
+  const withSlash = baseUri.endsWith('/') ? baseUri : `${baseUri}/`;
+  // `new URL('a.json', '/bake/')` throws: a relative base is not a base. In a browser the
+  // page's own origin is the only sensible anchor for one, so a relative `baseUri` (the
+  // default `/bake/` included) is made absolute here, once. An absolute input round-trips
+  // unchanged, and outside a browser (tests, tooling) callers already pass absolute URIs.
+  const href = (globalThis as { location?: { href?: string } }).location?.href;
+  return href === undefined ? withSlash : new URL(withSlash, href).toString();
 }
 
 /**

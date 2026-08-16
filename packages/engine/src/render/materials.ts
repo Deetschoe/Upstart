@@ -72,6 +72,14 @@ export const MATERIAL_KEYS = Object.freeze([
   'car-body',
   'car-glass',
   'car-wheel',
+  // The two textured exceptions to the vertex-colour rule, both budgeted deliberately:
+  // every delta-placed street prop shares ONE 1K atlas ('props-atlas'), and every
+  // replaced building facade shares ONE more ('facades'). Their maps are assigned by
+  // `stream/content-models.ts` once the atlas downloads; until then they render their
+  // base colour, which reads as an unpainted prop rather than an error.
+  'props-atlas',
+  'facades',
+  'facades-b',
 ] as const);
 
 export type MaterialKey = (typeof MATERIAL_KEYS)[number];
@@ -119,6 +127,12 @@ function build(key: MaterialKey): Material {
       });
     case 'car-wheel':
       return new MeshLambertMaterial({ color: new Color(PALETTE.tyre), flatShading: true });
+    case 'props-atlas':
+    case 'facades':
+    case 'facades-b':
+      // Colour comes from the atlas texture, not the vertex buffer; flat shading keeps
+      // these sorting and lighting like everything else around them.
+      return new MeshLambertMaterial({ flatShading: true });
   }
 }
 

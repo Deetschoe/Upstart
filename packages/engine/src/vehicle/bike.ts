@@ -1,0 +1,114 @@
+/**
+ * The rideable bicycle: the same bicycle-model maths as the car (`stepVehicle` already
+ * integrates wheelbase and steer geometry), with tuning that weighs 95 kg instead of
+ * 1400, and a mesh that is one InstancedMesh-shaped prop geometry on a lean group.
+ *
+ * A bike exists only after a lock is punched (`gameplay/street-props.ts`), so unlike the
+ * car it is constructed at jack time from the content library's city-bike geometry and
+ * disposed when the runtime goes down.
+ *
+ * The one deliberate sign flip: a car's body rolls *out* of a corner (sprung mass), a
+ * bike leans *into* it, so `bodyRollRadPerMps2` is negative.
+ */
+
+import { Group, Mesh, type BufferGeometry, type Material } from 'three';
+import type { SceneBudget } from '../render/scene-budget.js';
+import {
+  createVehicleState,
+  NEUTRAL_INPUT,
+  stepVehicle,
+  type VehicleInput,
+  type VehicleState,
+  type VehicleTuning,
+} from './vehicle-math.js';
+
+export const BIKE_TUNING: VehicleTuning = Object.freeze({
+  massKg: 95,
+  engineForceN: 900,
+  brakeForceN: 1600,
+  reverseForceN: 250,
+  maxSpeedMps: 9.5,
+  maxReverseSpeedMps: 1.2,
+  dragCoefficient: 5.5,
+  rollingResistanceN: 25,
+  wheelBaseM: 1.05,
+  maxSteerRad: 0.8,
+  minSteerRad: 0.25,
+  steerFalloffSpeedMps: 7,
+  steerRateRadPerS: 3.5,
+  steerReturnRateRadPerS: 5,
+  maxLateralAccelMps2: 7,
+  bodyRollRadPerMps2: -0.045,
+  bodyPitchRadPerMps2: 0.01,
+  maxBodyRollRad: 0.35,
+  maxBodyPitchRad: 0.06,
+});
+
+/** How fast the cosmetic lean settles. Snappier than the car: a bike is not sprung. */
+const LEAN_TAU_S = 0.06;
+
+export interface Bike {
+  readonly root: Group;
+  readonly state: VehicleState;
+  update(input: VehicleInput, deltaS: number): void;
+  dispose(): void;
+}
+
+export interface BikeOptions {
+  readonly startX: number;
+  readonly startZ: number;
+  readonly startHeadingRad: number;
+}
+
+export function createBike(
+  budget: SceneBudget,
+  material: Material,
+  geometry: BufferGeometry,
+  options: BikeOptions,
+): Bike {
+  const root = new Group();
+  const lean = new Group();
+  const mesh = new Mesh(geometry, material);
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+
+  let state = createVehicleState(options.startX, options.startZ, options.startHeadingRad);
+  let leanRad = 0;
+
+  const id = `bike:${String(options.startX.toFixed(1))},${String(options.startZ.toFixed(1))}`;
+  budget.addMergedStatic(id, mesh, 'jacked bicycle, one mesh');
+  // The budget parents the mesh into the scene; re-home it under the lean group so the
+  // whole assembly moves as one transform.
+  lean.add(mesh);
+  root.add(lean);
+
+  return {
+    root,
+    get state(): VehicleState {
+      return state;
+    },
+    update(input: VehicleInput, deltaS: number): void {
+      state = stepVehicle(state, input, BIKE_TUNING, deltaS);
+      root.position.x = state.x;
+      root.position.z = state.z;
+      root.rotation.set(0, state.headingRad, 0);
+      const target = Math.max(
+        -BIKE_TUNING.maxBodyRollRad,
+        Math.min(
+          BIKE_TUNING.maxBodyRollRad,
+          state.lateralAccelMps2 * BIKE_TUNING.bodyRollRadPerMps2,
+        ),
+      );
+      const blend = 1 - Math.exp(-deltaS / LEAN_TAU_S);
+      leanRad += (target - leanRad) * blend;
+      lean.rotation.set(0, 0, leanRad);
+    },
+    dispose(): void {
+      budget.remove(id);
+      // Geometry belongs to the content library; only the transforms are ours.
+      root.clear();
+    },
+  };
+}
+
+export { NEUTRAL_INPUT as BIKE_NEUTRAL_INPUT };

@@ -161,9 +161,19 @@ export default tseslint.config(
   {
     files: ['scripts/**/*.mjs'],
     languageOptions: {
-      ecmaVersion: 2022,
+      // Same Node surface as `tools/`: the Meshy asset pipeline and the parity harness
+      // in scripts/ are Node programs that fetch, buffer and sleep like the bake does.
+      ecmaVersion: 2023,
       sourceType: 'module',
-      globals: { process: 'readonly', console: 'readonly', URL: 'readonly' },
+      globals: {
+        Buffer: 'readonly',
+        URL: 'readonly',
+        clearTimeout: 'readonly',
+        console: 'readonly',
+        fetch: 'readonly',
+        process: 'readonly',
+        setTimeout: 'readonly',
+      },
     },
   },
   {
