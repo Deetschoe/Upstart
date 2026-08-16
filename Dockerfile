@@ -45,9 +45,19 @@ FROM node:24-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 
+# curl is here for the orchestrator, not for us. Coolify runs its own healthcheck inside the
+# container with curl or wget and node:24-slim has neither, so without this it probes a
+# perfectly healthy relay, gets "command not found", and rolls the deploy back.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends curl \
+  && rm -rf /var/lib/apt/lists/*
+
 # `ws` is the only runtime dependency; Vite externalises it from the SSR bundle. Installed
 # directly rather than via pnpm so no lockfile, workspace graph or store reaches this layer.
-RUN npm install --omit=dev --no-package-lock ws@8
+# The manifest is then marked as ESM: the SSR bundle is ES module syntax in a .js file, and
+# without this Node reparses it as CommonJS first and warns on every boot.
+RUN npm install --omit=dev --no-package-lock ws@8 \
+  && node -e "const f='package.json',p=require('./'+f);p.type='module';require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
 
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/dist-server ./dist-server
@@ -67,7 +77,7 @@ EXPOSE 3000
 # Coolify health-checks this over HTTP; the relay answers it from the same http.Server that
 # serves the client, so a healthy check means the whole process is up, not just a sidecar.
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  CMD curl -fsS "http://127.0.0.1:${PORT}/healthz" || exit 1
 
 USER node
 CMD ["node", "dist-server/main.js"]
