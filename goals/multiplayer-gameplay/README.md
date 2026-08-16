@@ -13,14 +13,14 @@ under ten, one instance, no database. None of that is relitigated here.
 
 The plan is six parts, ordered by dependency:
 
-| Part                                     | Delivers                                                        |
-| ---------------------------------------- | --------------------------------------------------------------- |
-| [01-foundations](./01-foundations.md)    | `onSnapshot`, `Runtime.localSnapshot()`, reconnect, heartbeat, the event channel |
-| [02-animation-sync](./02-animation-sync.md) | Remote punches, drunk stagger, seated poses, real gait          |
-| [03-vehicles](./03-vehicles.md)          | Shared cars: seats, driver authority, passengers, disconnects   |
-| [04-combat](./04-combat.md)              | PvP: hits, health bars, death, respawn, kill feed               |
-| [05-world-state](./05-world-state.md)    | Shared trash, exclusive pickups, late-joiner catch-up           |
-| [06-polish-and-scale](./06-polish-and-scale.md) | Chat, toasts, ping, spawn spreading, AFK, measured re-check     |
+| Part                                            | Delivers                                                                         |
+| ----------------------------------------------- | -------------------------------------------------------------------------------- |
+| [01-foundations](./01-foundations.md)           | `onSnapshot`, `Runtime.localSnapshot()`, reconnect, heartbeat, the event channel |
+| [02-animation-sync](./02-animation-sync.md)     | Remote punches, drunk stagger, seated poses, real gait                           |
+| [03-vehicles](./03-vehicles.md)                 | Shared cars: seats, driver authority, passengers, disconnects                    |
+| [04-combat](./04-combat.md)                     | PvP: hits, health bars, death, respawn, kill feed                                |
+| [05-world-state](./05-world-state.md)           | Shared trash, exclusive pickups, late-joiner catch-up                            |
+| [06-polish-and-scale](./06-polish-and-scale.md) | Chat, toasts, ping, spawn spreading, AFK, measured re-check                      |
 
 ---
 
@@ -29,22 +29,22 @@ The plan is six parts, ordered by dependency:
 This is the key design decision of the whole goal, so it is stated once, here, and every
 part conforms to it. The doctrine from `packages/shared/src/net.ts` — "no lag compensation,
 no reconciliation and no anti-cheat" on movement — is about movement, where there is nothing
-to win. Gameplay adds things there *is* something to win, and each gets the cheapest
+to win. Gameplay adds things there _is_ something to win, and each gets the cheapest
 authority that closes the actual hole:
 
-| Domain                          | Authority                                   | Why                                                                                                     |
-| ------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Movement, animation state       | **Client** (frozen doctrine)                | Nothing to win by teleporting; a cheater is a curiosity.                                                |
-| Identity, names                 | **Server** (built)                          | The `playerId` stamp and `sanitisePlayerName` already exist in `server/src/relay.ts`.                   |
-| Punch hits                      | **Attacker, server bounds-checked**         | The attacker's client is the only machine that saw the swing against interpolated targets. The server refuses hits that are physically absurd — out of range, faster than the jab clip allows, against the dead — which caps what a hostile client can do without simulating combat twice. |
-| Health, death, respawn          | **Server**                                  | Health is the one number worth lying about. The relay keeps 100 HP per member, applies validated damage, and sequences death and respawn, so no client can refuse to die. |
-| Pickups, world objects          | **Server-arbitrated**                       | Exclusivity needs a tiebreaker: two players grabbing one sandwich is a race only one machine can settle. First valid request wins; the server's event order is the truth. |
-| Car seats, vehicle lifecycle    | **Server-arbitrated**; transform **driver** | Two people cannot both be the driver, so seats are granted. Once seated, the driver's own client-authoritative snapshot *is* the car's transform — the movement doctrine, extended to the vehicle. |
-| Chat text                       | **Server-sanitised, server-sequenced**      | Same trust boundary as names: attacker-controlled text bound for other players' DOM.                    |
-| Money, progression              | Server over HTTP — **out of scope**         | `server/src/index.ts` header; still deferred, still not needed to play together.                        |
+| Domain                       | Authority                                   | Why                                                                                                                                                                                                                                                                                        |
+| ---------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Movement, animation state    | **Client** (frozen doctrine)                | Nothing to win by teleporting; a cheater is a curiosity.                                                                                                                                                                                                                                   |
+| Identity, names              | **Server** (built)                          | The `playerId` stamp and `sanitisePlayerName` already exist in `server/src/relay.ts`.                                                                                                                                                                                                      |
+| Punch hits                   | **Attacker, server bounds-checked**         | The attacker's client is the only machine that saw the swing against interpolated targets. The server refuses hits that are physically absurd — out of range, faster than the jab clip allows, against the dead — which caps what a hostile client can do without simulating combat twice. |
+| Health, death, respawn       | **Server**                                  | Health is the one number worth lying about. The relay keeps 100 HP per member, applies validated damage, and sequences death and respawn, so no client can refuse to die.                                                                                                                  |
+| Pickups, world objects       | **Server-arbitrated**                       | Exclusivity needs a tiebreaker: two players grabbing one sandwich is a race only one machine can settle. First valid request wins; the server's event order is the truth.                                                                                                                  |
+| Car seats, vehicle lifecycle | **Server-arbitrated**; transform **driver** | Two people cannot both be the driver, so seats are granted. Once seated, the driver's own client-authoritative snapshot _is_ the car's transform — the movement doctrine, extended to the vehicle.                                                                                         |
+| Chat text                    | **Server-sanitised, server-sequenced**      | Same trust boundary as names: attacker-controlled text bound for other players' DOM.                                                                                                                                                                                                       |
+| Money, progression           | Server over HTTP — **out of scope**         | `server/src/index.ts` header; still deferred, still not needed to play together.                                                                                                                                                                                                           |
 
 This is consistent, not contradictory: the server never simulates the world, it only
-*arbitrates* the handful of interactions where two clients can disagree about something that
+_arbitrates_ the handful of interactions where two clients can disagree about something that
 matters. It stays a relay with a small scoreboard, not a game server.
 
 ## Two channels, one socket
@@ -67,14 +67,14 @@ Baseline from the previous goal, per client downstream at a full 30-player insta
 what it adds. Steady state means nobody is doing anything; worst case is everybody doing the
 new thing at once.
 
-| Part | New traffic                              | Rides on            | Steady, per client | Worst case, per client        | Schema bump |
-| ---- | ---------------------------------------- | ------------------- | ------------------ | ----------------------------- | ----------- |
-| 01   | ws ping/pong, clock `ping` every 5 s     | protocol + text     | ~25 B/s            | ~25 B/s                       | no          |
-| 02   | `state` byte becomes a bitfield; punch/emote events | snapshot (reused byte) + events | +0 B/s | ~1.8 KB/s (30 players all brawling) | **yes → 2** |
-| 03   | vehicle spawn/enter/exit/seat events     | events              | ~0                 | ~0.3 KB/s (everyone boarding) | no          |
-| 04   | hit → damage/death/respawn events        | events              | ~0                 | ~2.1 KB/s (30-player brawl)   | no          |
-| 05   | object hit/burst/pickup events; `world` catch-up on join | events + control | ~0    | ~2 KB once per join           | no          |
-| 06   | chat, toasts (roster-derived), F3 ping   | events + control    | human-rate         | ~0.5 KB/s                     | no          |
+| Part | New traffic                                              | Rides on                        | Steady, per client | Worst case, per client              | Schema bump |
+| ---- | -------------------------------------------------------- | ------------------------------- | ------------------ | ----------------------------------- | ----------- |
+| 01   | ws ping/pong, clock `ping` every 5 s                     | protocol + text                 | ~25 B/s            | ~25 B/s                             | no          |
+| 02   | `state` byte becomes a bitfield; punch/emote events      | snapshot (reused byte) + events | +0 B/s             | ~1.8 KB/s (30 players all brawling) | **yes → 2** |
+| 03   | vehicle spawn/enter/exit/seat events                     | events                          | ~0                 | ~0.3 KB/s (everyone boarding)       | no          |
+| 04   | hit → damage/death/respawn events                        | events                          | ~0                 | ~2.1 KB/s (30-player brawl)         | no          |
+| 05   | object hit/burst/pickup events; `world` catch-up on join | events + control                | ~0                 | ~2 KB once per join                 | no          |
+| 06   | chat, toasts (roster-derived), F3 ping                   | events + control                | human-rate         | ~0.5 KB/s                           | no          |
 
 **Total steady state: ≈ 13.68 KB/s per client (+0.2%). Absolute worst case: ≈ 18 KB/s.**
 Server egress at full instance stays under 4.5 Mbit/s worst case, under 1 Mbit/s at the real
@@ -119,7 +119,7 @@ the ownership table describes, every time.
    "reload" path, and by deploying server and client in one image — but a half-deployed
    moment exists and must be short.
 2. **Killing the double interpolation (01, Steps 1–2).** The shell's re-interpolation is
-   wrong but *stable*. Replacing it moves remote avatars 100 ms closer to live; a bug here
+   wrong but _stable_. Replacing it moves remote avatars 100 ms closer to live; a bug here
    makes every avatar jitter, which is worse than the latency it fixes. The two-clock
    discipline (relay clock in, relay clock through) is where the bug will hide.
 3. **Driver disconnect mid-ride (03, Step 6).** A passenger attached to a car whose
