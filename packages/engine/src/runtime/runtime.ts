@@ -3,6 +3,7 @@ import {
   tileCoordFromLocal,
   tileIdFromCoord,
   tileOriginLocal,
+  type AvatarAppearance,
   type TileCoord,
 } from '@grandfun/shared';
 import {
@@ -37,6 +38,12 @@ import { createGodCamera, type GodCamera } from '../camera/god-camera.js';
 import { NO_SWAY, dizzySway } from '../camera/dizzy.js';
 import { createFollowCamera, type FollowCamera } from '../camera/follow-camera.js';
 import { createAnimator, type Animator } from '../character/animator.js';
+import {
+  AVATAR_CHARACTER_URLS,
+  applyAppearance,
+  collectMaterialSlots,
+  isUntinted,
+} from '../character/appearance.js';
 import { createCombat, type Combat } from '../character/combat.js';
 import { createCharacterController, type CharacterController } from '../character/controller.js';
 import { createFlightBoost, type FlightBoost } from '../character/flight-boost.js';
@@ -133,6 +140,12 @@ export interface RuntimeOptions {
   readonly debugOverlayVisible?: boolean;
   /** Character GLB to load. Defaults to the male reference character. */
   readonly characterUrl?: string;
+  /**
+   * The player's chosen look, from the character-select screen. Resolves which GLB loads
+   * (unless {@link characterUrl} overrides it) and recolours the loaded materials. This
+   * is the same appearance the join message carries, so what you see is what they see.
+   */
+  readonly appearance?: AvatarAppearance;
   /** Clip-only GLB fetched on the first drink. Defaults to the shared drunk pack. */
   readonly drunkClipsUrl?: string;
   /**
@@ -565,7 +578,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const {
     container,
     debugOverlayVisible = false,
-    characterUrl = DEFAULT_CHARACTER_URL,
+    appearance,
+    characterUrl = appearance === undefined
+      ? DEFAULT_CHARACTER_URL
+      : AVATAR_CHARACTER_URLS[appearance.avatarId],
     drunkClipsUrl = DEFAULT_DRUNK_CLIPS_URL,
     cityBaseUri = DEFAULT_CITY_BASE_URI,
   } = options;
@@ -1465,6 +1481,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           node.castShadow = true;
         }
       });
+      if (appearance !== undefined && !isUntinted(appearance)) {
+        // The replaced materials are this load's own — nothing else references them —
+        // so they are disposed the same way `flattenMaterials`' rejects are.
+        const replaced = collectMaterialSlots(character.root);
+        applyAppearance(character.root, appearance);
+        for (const material of replaced) {
+          material.dispose();
+        }
+      }
       player.add(character.root);
       characterRoot = character.root;
       animator = createAnimator(character.root, character.clips);

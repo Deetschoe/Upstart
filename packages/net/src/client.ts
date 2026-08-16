@@ -50,11 +50,7 @@ import type {
 } from '@grandfun/shared';
 
 import { decodeInstanceFrame, encodeSnapshot } from './codec.js';
-import {
-  decodeExpressionFrame,
-  encodeExpressionFrame,
-  expressionChanged,
-} from './expression.js';
+import { decodeExpressionFrame, encodeExpressionFrame, expressionChanged } from './expression.js';
 import { createInterpolationBuffer } from './interpolation.js';
 import type { InterpolatedTransform } from './interpolation.js';
 

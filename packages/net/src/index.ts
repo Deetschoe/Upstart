@@ -42,11 +42,7 @@ export {
 } from './interpolation.js';
 export type { InterpolatedTransform, InterpolationBuffer } from './interpolation.js';
 
-export {
-  decodeExpressionFrame,
-  encodeExpressionFrame,
-  expressionChanged,
-} from './expression.js';
+export { decodeExpressionFrame, encodeExpressionFrame, expressionChanged } from './expression.js';
 
 export { connectRelay } from './client.js';
 export type {

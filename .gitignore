@@ -14,6 +14,10 @@ pipeline/.cache/
 
 # What used to be here, and why it is not any more.
 #
+# Vendored MediaPipe model + WASM (re-fetchable; see content/face/README.md).
+content/face/*.task
+content/face/wasm/
+
 # `pipeline/out/`, `assets/`, `Animations/`, `public/models/` and `content/models/` were all
 # untracked as "large, regenerable, binary". That was the right call for a solo repo and the
 # wrong one the moment a second person had to run this: a fresh clone produced a client with

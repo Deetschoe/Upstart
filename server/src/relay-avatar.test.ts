@@ -18,11 +18,7 @@ import { afterEach, expect, it } from 'vitest';
 
 import { createHttpServer } from './http.js';
 import type { Relay } from './relay.js';
-import {
-  RELAY_CLOSE_BAD_APPEARANCE,
-  RELAY_CLOSE_FORGED_SIGNAL,
-  createRelay,
-} from './relay.js';
+import { RELAY_CLOSE_BAD_APPEARANCE, RELAY_CLOSE_FORGED_SIGNAL, createRelay } from './relay.js';
 
 const TIMEOUT_MS = 3000;
 
@@ -87,7 +83,11 @@ function connect(instance: Instance): Promise<Client> {
   );
 }
 
-function nextMessage<T>(client: Client, select: (data: unknown) => T | null, what: string): Promise<T> {
+function nextMessage<T>(
+  client: Client,
+  select: (data: unknown) => T | null,
+  what: string,
+): Promise<T> {
   return withTimeout(
     new Promise<T>((done) => {
       const onMessage = (event: MessageEvent): void => {

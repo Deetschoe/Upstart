@@ -6,11 +6,7 @@ import {
   NET_EXPRESSION_CHANNELS,
   NEUTRAL_EXPRESSION,
 } from '@grandfun/shared';
-import {
-  decodeExpressionFrame,
-  encodeExpressionFrame,
-  expressionChanged,
-} from './expression.js';
+import { decodeExpressionFrame, encodeExpressionFrame, expressionChanged } from './expression.js';
 
 function values(overrides: Partial<ExpressionValues>): ExpressionValues {
   return { ...NEUTRAL_EXPRESSION, ...overrides };

@@ -34,25 +34,34 @@
  *    the engine's own buffer. See {@link pumpRemotes}.
  */
 
-import type { Runtime } from '@grandfun/engine';
+import {
+  createMediaPanel,
+  createVoiceChat,
+  createIdleFace,
+  smoothExpression,
+} from '@grandfun/engine';
+import type { FaceTracker, PlayerIdentity, Runtime, VoiceChat } from '@grandfun/engine';
 import { connectRelay } from '@grandfun/net';
 import type { RelayClient } from '@grandfun/net';
-import { NET_SCHEMA_VERSION } from '@grandfun/shared';
-import type { LocalVelocity, PlayerId, RosterEntry } from '@grandfun/shared';
-
-/**
- * Where the typed name is remembered.
- *
- * The exact string matters beyond convenience: the browser test seeds this key to skip the
- * overlay, so renaming it silently breaks a test that will still appear to pass locally.
- */
-const NAME_STORAGE_KEY = 'grandfun.playerName';
-
-/** The relay's own cap, so the field cannot offer a name the relay will reject. */
-const MAX_NAME_LENGTH = 32;
+import { NET_SCHEMA_VERSION, NEUTRAL_EXPRESSION } from '@grandfun/shared';
+import type { ExpressionValues, LocalVelocity, PlayerId, RosterEntry } from '@grandfun/shared';
 
 /** Where a name tag hangs relative to the avatar's origin, in metres — head height. */
 const HEAD_HEIGHT_M = 1.9;
+
+/** An emotion channel past this drives the tag's emoji. Half-hearted feelings stay private. */
+const EMOTION_BADGE_THRESHOLD = 0.5;
+
+/** Incoming voice level past this shows the speaking indicator on the tag. */
+const SPEAKING_THRESHOLD = 0.12;
+
+/** The emoji a dominant emotion pins next to the name — the face the rig cannot make. */
+const EMOTION_BADGES: readonly (readonly [keyof ExpressionValues, string])[] = [
+  ['happy', '😊'],
+  ['angry', '😠'],
+  ['sad', '😢'],
+  ['surprised', '😮'],
+];
 
 /** Anything in a scene graph. Spelled through `Runtime` because `src/` may not import three. */
 type SceneObject = Runtime['scene']['children'][number];
@@ -82,108 +91,13 @@ function relayUrl(): string {
   return `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`;
 }
 
-function readStoredName(): string | null {
-  try {
-    const stored = localStorage.getItem(NAME_STORAGE_KEY)?.trim() ?? '';
-    return stored.length > 0 ? stored : null;
-  } catch {
-    // Safari in private mode throws on `localStorage`. A player who cannot be remembered
-    // types their name again; they do not get a blank screen.
-    return null;
-  }
-}
-
-function writeStoredName(name: string): void {
-  try {
-    localStorage.setItem(NAME_STORAGE_KEY, name);
-  } catch {
-    // Same as above, and just as unimportant.
-  }
-}
-
 /**
- * Resolve with the name to join as, showing an overlay only if there is nothing stored.
- *
- * Auto-joining on a stored name is what lets the browser test seed `localStorage` and skip
- * the typing, and it is also the right behaviour for the second visit: nobody wants to
- * retype their name every time they open the tab.
+ * A build-time STUN override, so moving to a self-hosted `coturn` is a config change
+ * (goal 03 Step 7). Null falls through to the engine's default public STUN server.
  */
-export function askPlayerName(): Promise<string> {
-  const stored = readStoredName();
-  if (stored !== null) return Promise.resolve(stored);
-
-  return new Promise<string>((resolve) => {
-    const backdrop = element(
-      'div',
-      [
-        'position:fixed',
-        'inset:0',
-        'z-index:20',
-        'display:grid',
-        'place-items:center',
-        'background:#0f1420',
-        "font:500 14px/1.5 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif",
-        'color:#e8edf7',
-      ].join(';'),
-    );
-
-    // A <form> rather than a keydown listener: Enter-to-submit is a browser behaviour and
-    // reimplementing it would only be a worse version of it.
-    const form = element(
-      'form',
-      ['display:flex', 'flex-direction:column', 'gap:12px', 'width:280px'].join(';'),
-    );
-
-    const label = element('label', 'opacity:0.75');
-    label.textContent = 'Your name';
-    label.htmlFor = 'grandfun-name';
-
-    const input = element(
-      'input',
-      [
-        'padding:10px 12px',
-        'border-radius:6px',
-        'border:1px solid rgba(232,237,247,0.25)',
-        'background:rgba(255,255,255,0.06)',
-        'color:inherit',
-        'font:inherit',
-      ].join(';'),
-    );
-    input.id = 'grandfun-name';
-    input.maxLength = MAX_NAME_LENGTH;
-    input.autocomplete = 'off';
-
-    const button = element(
-      'button',
-      [
-        'padding:10px 12px',
-        'border-radius:6px',
-        'border:0',
-        'background:#5ec27a',
-        'color:#0f1420',
-        'font:inherit',
-        'font-weight:600',
-        'cursor:pointer',
-      ].join(';'),
-    );
-    button.type = 'submit';
-    button.textContent = 'Join';
-
-    form.append(label, input, button);
-    backdrop.append(form);
-    document.body.append(backdrop);
-    input.focus();
-
-    form.addEventListener('submit', (event: SubmitEvent) => {
-      event.preventDefault();
-      const name = input.value.trim();
-      // An empty name is one the relay would close the socket over, so it never leaves here.
-      if (name.length === 0) return;
-      writeStoredName(name);
-      backdrop.remove();
-      resolve(name);
-    });
-  });
+function stunUrl(): string | null {
+  const configured: unknown = import.meta.env['VITE_STUN_URL'];
+  return typeof configured === 'string' && configured.length > 0 ? configured : null;
 }
 
 export interface Multiplayer {
@@ -221,7 +135,10 @@ function findLocalPlayer(scene: Runtime['scene']): SceneObject | null {
 function createNetUi(runtime: Runtime): {
   setRoster(players: readonly RosterEntry[], self: PlayerId): void;
   notice(text: string): void;
-  updateTags(): void;
+  updateTags(
+    expressions: ReadonlyMap<PlayerId, ExpressionValues>,
+    speakingLevels: ReadonlyMap<PlayerId, number>,
+  ): void;
   dispose(): void;
 } {
   const root = element(
@@ -319,7 +236,10 @@ function createNetUi(runtime: Runtime): {
       noticeLine.style.display = 'block';
     },
 
-    updateTags(): void {
+    updateTags(
+      expressions: ReadonlyMap<PlayerId, ExpressionValues>,
+      speakingLevels: ReadonlyMap<PlayerId, number>,
+    ): void {
       const positions = runtime.remotePlayers.positions();
       const names = runtime.remotePlayers.names();
       for (const [playerId, tag] of tags) {
@@ -333,7 +253,22 @@ function createNetUi(runtime: Runtime): {
       const canvas = runtime.renderer.domElement;
       const rect = canvas.getBoundingClientRect();
       for (const [playerId, position] of positions) {
-        const tag = tagFor(playerId, names.get(playerId) ?? '');
+        // The label composes the name with the two faces the rig cannot make: a dominant
+        // remote emotion as an emoji, and a speaking indicator from that peer's incoming
+        // audio level. Plain text through `textContent`, like everything on this path.
+        const name = names.get(playerId) ?? '';
+        const expression = expressions.get(playerId);
+        let badge = '';
+        if (expression !== undefined) {
+          for (const [channel, emoji] of EMOTION_BADGES) {
+            if (expression[channel] > EMOTION_BADGE_THRESHOLD) {
+              badge = `${emoji} `;
+              break;
+            }
+          }
+        }
+        const speaking = (speakingLevels.get(playerId) ?? 0) > SPEAKING_THRESHOLD ? ' 🔊' : '';
+        const tag = tagFor(playerId, `${badge}${name}${speaking}`);
         projected.set(position.x, position.y + HEAD_HEIGHT_M, position.z).project(runtime.camera);
         // `z > 1` is behind the near plane, where the perspective divide has already flipped
         // x and y — drawing it would put a name on the opposite side of the screen.
@@ -367,8 +302,11 @@ function createNetUi(runtime: Runtime): {
  * Join the relay and keep the world and the socket in step, for as long as both last.
  *
  * Returns immediately: the connection is in flight and the game is already playable.
+ * Also owns the face-and-voice wiring, because everything it needs — the consent panel,
+ * the tracker, the peer mesh and the socket — meets here and nowhere else.
  */
-export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
+export function startMultiplayer(runtime: Runtime, identity: PlayerIdentity): Multiplayer {
+  const { name, appearance } = identity;
   const ui = createNetUi(runtime);
   let client: RelayClient | null = null;
   let detachFrame: (() => void) | null = null;
@@ -379,6 +317,47 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
   let lastY = 0;
   let lastZ = 0;
   let hasLast = false;
+
+  // --- face and voice state --------------------------------------------------
+
+  const panel = createMediaPanel(runtime.renderer.domElement.parentElement ?? document.body);
+  const idleFace = createIdleFace();
+  let tracker: FaceTracker | null = null;
+  let voice: VoiceChat | null = null;
+  let micStream: MediaStream | null = null;
+  let transmitWanted = false;
+  /** The local face as rendered and sent: smoothed toward the tracker at render rate. */
+  let localFace = NEUTRAL_EXPRESSION;
+  /** Latest remote expression per player, for the tag badges. */
+  const remoteExpressions = new Map<PlayerId, ExpressionValues>();
+
+  panel.onCamera((created) => {
+    tracker = created;
+  });
+  panel.onTransmit((on) => {
+    transmitWanted = on;
+    voice?.setTransmitting(on);
+  });
+  panel.onMicrophone((stream) => {
+    micStream = stream;
+    voice?.dispose();
+    voice = null;
+    maybeStartVoice();
+  });
+
+  function maybeStartVoice(): void {
+    const connected = client;
+    if (voice !== null || micStream === null || connected === null || disposed) return;
+    voice = createVoiceChat({
+      localPlayerId: connected.playerId,
+      camera: runtime.camera,
+      stream: micStream,
+      sendSignal: (type, to, payload) => connected.sendVoiceSignal(type, to, payload),
+      avatarRoot: (playerId) => runtime.remotePlayers.avatarRoot(playerId),
+      ...(stunUrl() === null ? {} : { stunUrl: stunUrl() ?? '' }),
+    });
+    voice.setTransmitting(transmitWanted);
+  }
 
   void runtime.ready
     .then(() => {
@@ -467,7 +446,40 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
     }
   };
 
-  connectRelay({ url: relayUrl(), name })
+  /**
+   * The face, every frame: smooth toward the tracker (or the idle face), turn the local
+   * character's head, and put it on the wire when the camera is actually on. The idle
+   * face never transmits — a declined camera must cost zero bytes as well as zero prompts.
+   */
+  const pumpFace = (deltaS: number, nowMs: number): void => {
+    const target = tracker?.target ?? idleFace.sample(nowMs);
+    localFace = smoothExpression(localFace, target, deltaS);
+    const head =
+      localPlayer !== null ? (localPlayer.getObjectByName('mixamorig:Head') ?? null) : null;
+    if (head !== null) {
+      // After the animator has written the bone this frame, so nothing accumulates.
+      head.rotateY(localFace.lookX * 0.5);
+      head.rotateX(-localFace.lookY * 0.3);
+    }
+    if (tracker !== null) {
+      client?.maybeSendExpression(localFace, nowMs);
+    }
+  };
+
+  /** Drive the proximity mesh from the same interpolated positions the renderer uses. */
+  const pumpVoice = (connected: RelayClient, nowMs: number): void => {
+    if (voice === null || localPlayer === null) return;
+    const { position } = localPlayer;
+    voice.update(
+      { x: position.x, y: position.y, z: position.z },
+      connected.sample(nowMs).map((remote) => ({
+        playerId: remote.playerId,
+        position: remote.position,
+      })),
+    );
+  };
+
+  connectRelay({ url: relayUrl(), name, appearance })
     .then((connected) => {
       if (disposed) {
         connected.close();
@@ -475,6 +487,7 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
       }
       client = connected;
       ui.setRoster(connected.roster, connected.playerId);
+      maybeStartVoice();
 
       connected.onRoster((players) => {
         runtime.remotePlayers.setRoster(players);
@@ -482,6 +495,14 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
       });
       connected.onLeave((playerId) => {
         runtime.remotePlayers.remove(playerId);
+        remoteExpressions.delete(playerId);
+      });
+      connected.onExpression((frame) => {
+        remoteExpressions.set(frame.playerId, frame.values);
+        runtime.remotePlayers.setExpression(frame.playerId, frame.values);
+      });
+      connected.onVoiceSignal((message) => {
+        voice?.handleSignal(message);
       });
       connected.onError((reason) => {
         // Never throws: the client calls this from a socket event, and an exception there
@@ -493,21 +514,32 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
         const nowMs = performance.now();
         sendLocal(connected, deltaS, nowMs);
         pumpRemotes(connected, nowMs);
-        ui.updateTags();
+        pumpFace(deltaS, nowMs);
+        pumpVoice(connected, nowMs);
+        ui.updateTags(remoteExpressions, voice?.levels() ?? EMPTY_LEVELS);
       });
     })
     .catch((error: unknown) => {
       // Single player is the fallback, not an error state. The world is already running.
       const reason = error instanceof Error ? error.message : 'the relay is unreachable';
       ui.notice(`Playing solo — ${reason}`);
+      // The face still runs: a solo session with the camera on is the whole of goal 02
+      // Steps 1–7, and it must not depend on a relay being up.
+      detachFrame = runtime.onFrame((deltaS) => {
+        pumpFace(deltaS, performance.now());
+      });
     });
 
   return {
     dispose(): void {
       disposed = true;
       detachFrame?.();
+      voice?.dispose();
+      panel.dispose();
       client?.close();
       ui.dispose();
     },
   };
 }
+
+const EMPTY_LEVELS: ReadonlyMap<PlayerId, number> = new Map();

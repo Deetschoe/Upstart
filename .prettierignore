@@ -26,3 +26,6 @@ content/georef/
 
 # Generated bundles, not source.
 dist-server/**
+
+# Vendored MediaPipe runtime — Google build output, not ours to format.
+content/face/

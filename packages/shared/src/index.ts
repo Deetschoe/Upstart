@@ -198,11 +198,7 @@ export {
   isTint,
 } from './avatar.js';
 
-export type {
-  ExpressionChannel,
-  ExpressionFrame,
-  ExpressionValues,
-} from './net-expression.js';
+export type { ExpressionChannel, ExpressionFrame, ExpressionValues } from './net-expression.js';
 export {
   NET_EXPRESSION_BYTE_LENGTH,
   NET_EXPRESSION_CHANGE_THRESHOLD,
