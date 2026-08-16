@@ -23,6 +23,8 @@ import {
   isRecord,
 } from './internal/guards.js';
 import type { PlayerId } from './net.js';
+import { isVehicleStateEntry } from './vehicle-events.js';
+import type { VehicleStateEntry } from './vehicle-events.js';
 
 /** Everything the server will arbitrate. `building` is deliberately absent: placed
  * buildings are session-local per `docs/GAMEPLAY.md`, and sharing them is a delta-schema
@@ -196,14 +198,14 @@ export function isWorldObjectState(value: unknown): value is WorldObjectState {
  * S → C control message: the whole live world, once, at join. `seq` is the event sequence
  * the snapshot was taken at, so a client can ignore any event at or below it — though the
  * relay sends this in the same synchronous block as the `ack`, so nothing stale can
- * follow it on an ordered socket. `vehicles` is Part 03's seam in the same message, empty
- * from day one, so one catch-up covers the whole world when shared cars land.
+ * follow it on an ordered socket. `vehicles` is the Part 03 seam this message shipped
+ * with, now carrying every shared car and its occupied seats — see `vehicle-events.ts`.
  */
 export interface WorldMessage {
   readonly type: 'world';
   readonly seq: number;
   readonly objects: readonly WorldObjectState[];
-  readonly vehicles: readonly unknown[];
+  readonly vehicles: readonly VehicleStateEntry[];
 }
 
 export function isWorldMessage(value: unknown): value is WorldMessage {
@@ -212,7 +214,7 @@ export function isWorldMessage(value: unknown): value is WorldMessage {
     value['type'] === 'world' &&
     isNonNegativeInteger(value['seq']) &&
     isArrayOf(value['objects'], isWorldObjectState) &&
-    Array.isArray(value['vehicles'])
+    isArrayOf(value['vehicles'], isVehicleStateEntry)
   );
 }
 

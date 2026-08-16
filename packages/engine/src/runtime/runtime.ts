@@ -6,7 +6,13 @@ import {
   tileOriginLocal,
   type TileCoord,
 } from '@grandfun/shared';
-import type { PlayerId, PlayerMovementState, VehicleId } from '@grandfun/shared';
+import type {
+  PlayerId,
+  PlayerMovementState,
+  VehicleId,
+  VehicleSeat,
+  VehicleStateEntry,
+} from '@grandfun/shared';
 import {
   BatchedMesh,
   Fog,
@@ -68,6 +74,7 @@ import { createHud, type Hud } from '../hud/hud.js';
 import { createInventoryScreen, type InventoryScreen } from '../hud/inventory-screen.js';
 import { createKeyboard, STILL_INTENT, type Keyboard, type MoveIntent } from '../input/keyboard.js';
 import { createRemotePlayers, remotesCommand, type RemotePlayers } from '../net/remote-players.js';
+import { createRemoteVehicles, type RemoteVehicles } from '../net/remote-vehicles.js';
 import { createMaterialRegistry, PALETTE, type MaterialRegistry } from '../render/materials.js';
 import { createPreviewPass, type PreviewPass } from '../render/preview-pass.js';
 import { SceneBudget } from '../render/scene-budget.js';
@@ -95,7 +102,7 @@ import {
   type BoostMeter,
 } from '../vehicle/boost-meter.js';
 import { DEFAULT_VEHICLE_TUNING, PARKED_INPUT, drunkTuning } from '../vehicle/vehicle-math.js';
-import { createVehicle, type Vehicle } from '../vehicle/vehicle.js';
+import { DRIVER_SEAT_OFFSET, createVehicle, type Vehicle } from '../vehicle/vehicle.js';
 import { resolveSfWalk } from '../world/sf-heightfield.js';
 import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
 
@@ -159,8 +166,42 @@ export interface RuntimeOptions {
   readonly commands?: readonly ChatCommand[];
 }
 
-/** Where the player's input is going this frame. */
-export type PlayerMode = 'onFoot' | 'driving';
+/** Where the player's input is going this frame. `passenger` is a seat in a shared car
+ * someone else drives: input is ignored except `F`, and the ride is the driver's stream. */
+export type PlayerMode = 'onFoot' | 'driving' | 'passenger';
+
+/**
+ * The wire half of shared vehicles, installed by the shell per connection — the engine
+ * has no socket to speak on, the same split as every other net seam here. Everything the
+ * runtime sends is an *intent*; nothing boards until the server's fact echoes back.
+ */
+export interface VehicleNetPort {
+  /** Our relay-assigned id, for recognising our own seat grants among the facts. */
+  readonly playerId: PlayerId;
+  /** Propose a spawn (or a re-park of our owned car) at this pose. `y` advisory. */
+  spawn(x: number, y: number, z: number, headingRad: number): void;
+  /** Ask for a seat. Answered by a `vehicle_seat` fact or a targeted deny. */
+  enter(vehicleId: VehicleId, seat: VehicleSeat): void;
+  /** State that we stepped out. Leaving needs no arbitration; we exit immediately. */
+  unseat(vehicleId: VehicleId): void;
+}
+
+/**
+ * Shared cars, as the shell drives them: the `apply*` methods are the server's facts —
+ * our own echoes included, which is when the local player actually boards — and
+ * {@link SharedVehicles.attach} installs the port intents leave through. While no port
+ * is attached the game is offline and the one local car behaves exactly as it always has.
+ */
+export interface SharedVehicles {
+  attach(port: VehicleNetPort): void;
+  /** Connection gone: revert to the offline car, stepping out of any remote-driven seat. */
+  detach(): void;
+  applySpawn(vehicleId: VehicleId, x: number, y: number, z: number, headingRad: number): void;
+  applySeat(vehicleId: VehicleId, seat: VehicleSeat, playerId: PlayerId): void;
+  applyUnseat(vehicleId: VehicleId, playerId: PlayerId): void;
+  applyDespawn(vehicleId: VehicleId): void;
+  applyCatchUp(entries: readonly VehicleStateEntry[]): void;
+}
 
 export interface Runtime {
   readonly renderer: WebGLRenderer;
@@ -195,6 +236,12 @@ export interface Runtime {
    * is fetched for a solo session.
    */
   readonly remotePlayers: RemotePlayers;
+  /**
+   * Shared cars: the seat table's client half and the boarding/exit flow. The shell owns
+   * the socket and wires it through {@link SharedVehicles.attach}; offline this is inert
+   * and the pre-parked local car behaves as it always has.
+   */
+  readonly vehicles: SharedVehicles;
   /**
    * Where the local player is and what they are doing, in the wire's own shape.
    *
@@ -595,28 +642,11 @@ const BUILD_ROTATE_STEP_RAD = Math.PI / 12;
 const BUILD_SCALE_STEP = 0.2;
 
 /**
- * Where the driver sits, in car-local metres.
- *
- * The `y` is **below the road surface**, which looks like a mistake and is not. Measured,
- * not assumed: the seated `driving` pose stands 1.424 m from root to crown, not the 1.07 m
- * this constant was first sized against, and the glasshouse runs 0.70 m to 1.40 m with the
- * roof panel above it. A root at 0.2 m therefore put the crown at 1.62 m — through the
- * roof, exactly as it looked on screen.
- *
- * Mixamo authors `driving` as if the seat surface were the character's root, so the root
- * *is* the seat, and this car's cabin is lower than the seat height a real one would use.
- * Dropping to −0.10 m puts the crown at 1.32 m, inside the liner with clearance, and drops
- * the feet below the road, where the ground plane hides them. The shins still cross the
- * car's ground clearance, and it is the underbody skirt in car-mesh.ts that covers those —
- * not the cabin floor, which starts above them at 0.26 m.
- *
- * **Moving this constant moves the driver off the steering wheel.** The wheel in
- * car-mesh.ts is placed on the hand positions this pose produces at this offset, so a
- * change here needs the same measurement taken again.
- *
- * `+x` is the driver's left (see the note in vehicle.ts), so a left-hand-drive seat is at `+x`.
+ * Where the driver sits, in car-local metres. Moved to `vehicle/vehicle.ts` and imported,
+ * because the remote assembly derives a car's pose from its driver's wire transform with
+ * the same numbers — restating them here is how fists stop lining up with glass.
  */
-const SEAT_OFFSET = Object.freeze({ x: 0.35, y: -0.1, z: -0.15 });
+const SEAT_OFFSET = DRIVER_SEAT_OFFSET;
 
 /** Half-extents of the box that counts as "the car ran into you", in car-local metres. */
 const CAR_HALF_LENGTH_M = 2.2;
@@ -1025,6 +1055,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   });
   scene.add(car.root);
 
+  // The shared cars everyone agrees on: meshes for every vehicle the relay knows, posed
+  // from their drivers' snapshot streams. Same geometry, same registry materials — eight
+  // cars add zero new materials and 3 draw calls each. Offline it simply stays empty.
+  const remoteVehicles: RemoteVehicles = createRemoteVehicles({
+    budget: sceneBudget,
+    materials,
+    parent: scene,
+    groundHeightAt: (x, z) => drivableHeightAt(x, z),
+  });
+
   // The character now walks on terrain rather than on an assumed plane at zero.
   controller.groundHeightAt = groundHeightAt;
   // ...and around buildings rather than up them. The cache is refreshed here rather than in
@@ -1299,8 +1339,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     // You cannot arrive flying while sitting in a car, and stepping out into the Mission
     // first is harmless: the teleport two lines down is where the character actually goes.
+    // A shared seat is handed back properly — the room must not see us seated in a car
+    // while we fly over San Francisco.
     if (mode === 'driving') {
       exitCar();
+      releaseSharedDrive();
+    } else if (mode === 'passenger') {
+      exitPassenger(true);
     }
 
     // Both worlds are the same ENU frame, so arriving keeps the block you were standing on
@@ -1435,12 +1480,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   });
 
   // The same GLB the local player uses, and the same one-download rule: nothing is fetched
-  // until a snapshot for somebody else arrives.
+  // until a snapshot for somebody else arrives. `seats` is the rigid assembly: a remote
+  // driver's stream moves the shared car, and remote passengers are drawn on it.
   const remotePlayers: RemotePlayers = createRemotePlayers({
     scene,
     materials,
     characterUrl,
     drunkClipsUrl,
+    seats: remoteVehicles,
   });
 
   const builtInCommands: readonly ChatCommand[] = [
@@ -1476,6 +1523,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         facingRad: controller.headingRad,
       }),
       place: (spot) => {
+        // Connected, the car is a shared object: `/car` proposes the pose and everyone —
+        // the summoner included — parks it on the server's spawn echo, under the id the
+        // server assigned. Offline, today's local park, unchanged.
+        if (vehicleNet !== null) {
+          vehicleNet.spawn(spot.x, drivableHeightAt(spot.x, spot.z), spot.z, spot.headingRad);
+          return;
+        }
         car.park(spot.x, spot.z, spot.headingRad);
         // Set on the ground immediately rather than waiting for the frame loop, so it is
         // never drawn for one frame at the height of wherever it was summoned from. It goes
@@ -1551,6 +1605,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   );
 
   let mode: PlayerMode = 'onFoot';
+  /** The wire, when connected. `null` is the offline game, exactly as it always was. */
+  let vehicleNet: VehicleNetPort | null = null;
+  /** The shared vehicle the local player drives. The local drivable `car` is its body on
+   * this screen; the pooled mesh for the id is hidden so there is never a ghost twin. */
+  let sharedDriveId: VehicleId | null = null;
+  /** The shared vehicle the local player rides in as a passenger. */
+  let sharedPassengerId: VehicleId | null = null;
   let health = MAX_HEALTH;
   let drunkenness = 0;
   /** The drunkenness and the boost state the car's current tuning was built for. See `retuneCar`. */
@@ -1834,36 +1895,251 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   }
 
   /**
+   * Board a shared car as its driver — always on the server's `vehicle_seat` echo, never
+   * on the keypress. The drivable local car is parked exactly where the shared mesh
+   * stands and becomes the vehicle's body on this screen; the mesh hides so the id never
+   * has a ghost twin. On a promotion (driver vanished mid-ride) this runs while seated
+   * as a passenger: the pose it adopts is the last interpolated one, and `park` zeroes
+   * the velocity — a car inheriting phantom speed drives off by itself.
+   */
+  function becomeDriver(vehicleId: VehicleId): void {
+    if (sharedDriveId === vehicleId) {
+      return;
+    }
+    const pose = remoteVehicles.poseOf(vehicleId);
+    if (pose !== null) {
+      car.park(pose.x, pose.z, pose.headingRad);
+      // Through `groundY`, after `park`, for the reason the summon path does it: `park`
+      // has already run its own `applyPose` at the previous height.
+      car.groundY = pose.y;
+    }
+    remoteVehicles.setHidden(vehicleId, true);
+    car.root.visible = true;
+    sharedDriveId = vehicleId;
+    sharedPassengerId = null;
+    if (mode !== 'driving') {
+      enterCar();
+    }
+  }
+
+  /**
+   * Step out of a shared car's driver seat: tell the room, and hand the id's body back
+   * to the pooled mesh at the exact pose the drivable car stopped at, so nothing jumps.
+   */
+  function releaseSharedDrive(): void {
+    if (sharedDriveId === null) {
+      return;
+    }
+    const vehicleId = sharedDriveId;
+    sharedDriveId = null;
+    vehicleNet?.unseat(vehicleId);
+    remoteVehicles.setHidden(vehicleId, false);
+    remoteVehicles.upsert(vehicleId, car.state.x, car.groundY, car.state.z, car.state.headingRad);
+    // Online the drivable car has no identity of its own between grants; it waits hidden.
+    if (vehicleNet !== null) {
+      car.root.visible = false;
+    }
+  }
+
+  /** Pin the local body to the passenger seat of the car it rides in. */
+  function seatLocalPassenger(): void {
+    if (sharedPassengerId === null) {
+      return;
+    }
+    const seat = remoteVehicles.seatWorld(sharedPassengerId, 'passenger');
+    if (seat === null) {
+      return;
+    }
+    player.position.set(seat.x, seat.y, seat.z);
+    player.rotation.set(0, seat.yawRad, 0);
+  }
+
+  /** Board as a passenger, on the grant echo: the mirror of {@link enterCar} minus the
+   * engine loop — the driver owns the drivetrain, we own the door sound and the pose. */
+  function enterPassenger(vehicleId: VehicleId): void {
+    sharedPassengerId = vehicleId;
+    mode = 'passenger';
+    mixer.play('carEnter');
+    footsteps?.stop(FOOTSTEP_FADE_OUT_S);
+    footsteps = null;
+    flight.cancel();
+    controller.flying = false;
+    animator?.hold('driving');
+    seatLocalPassenger();
+  }
+
+  /**
+   * Step out of the passenger seat onto the street beside the car. `notify` is false when
+   * the exit was not the player's choice — a dropped connection — where there is nobody
+   * left to tell.
+   */
+  function exitPassenger(notify: boolean): void {
+    const vehicleId = sharedPassengerId;
+    sharedPassengerId = null;
+    mode = 'onFoot';
+    mixer.play('carExit');
+    animator?.hold(null);
+    if (notify && vehicleId !== null) {
+      vehicleNet?.unseat(vehicleId);
+    }
+    const pose = vehicleId === null ? null : remoteVehicles.poseOf(vehicleId);
+    const heading = pose?.headingRad ?? 0;
+    const sin = Math.sin(heading);
+    const cos = Math.cos(heading);
+    // The passenger door is the -x side — the mirror of the driver's exit.
+    const offsetX = -1.6;
+    const x = (pose?.x ?? player.position.x) + offsetX * cos;
+    const z = (pose?.z ?? player.position.z) - offsetX * sin;
+    controller.teleport(x, groundHeightAt(x, z), z);
+  }
+
+  /**
    * The player's position in car-local metres: `+z` toward the nose, `+x` to the driver's
    * left. Both the hit test and the reach test want this, and neither wants to allocate.
+   * Takes a pose rather than reading `car.state`, because shared cars have the same body
+   * and the boarding key measures against every one of them.
    */
   const carLocal = { x: 0, z: 0 };
-  function toCarLocal(): void {
-    const dx = player.position.x - car.state.x;
-    const dz = player.position.z - car.state.z;
-    const sin = Math.sin(-car.state.headingRad);
-    const cos = Math.cos(-car.state.headingRad);
+  function toCarLocal(carX: number, carZ: number, headingRad: number): void {
+    const dx = player.position.x - carX;
+    const dz = player.position.z - carZ;
+    const sin = Math.sin(-headingRad);
+    const cos = Math.cos(-headingRad);
     carLocal.x = dx * cos - dz * sin;
     carLocal.z = dx * sin + dz * cos;
   }
 
   /** True when the car is moving fast enough, and overlapping enough, to hurt. */
   function carIsHittingPlayer(): boolean {
-    if (Math.abs(car.state.speedMps) < CAR_HIT_SPEED_MPS) {
+    // A hidden car is the online drivable rig waiting for a seat grant — not a body in
+    // the street, and not something that can run anyone over.
+    if (!car.root.visible || Math.abs(car.state.speedMps) < CAR_HIT_SPEED_MPS) {
       return false;
     }
-    toCarLocal();
+    toCarLocal(car.state.x, car.state.z, car.state.headingRad);
     return Math.abs(carLocal.x) < CAR_HALF_WIDTH_M && Math.abs(carLocal.z) < CAR_HALF_LENGTH_M;
   }
 
-  /** Distance from the player to the nearest point on the car's body, in metres. */
-  function distanceToCarBody(): number {
-    toCarLocal();
+  /** Distance from the player to the nearest point on a car body at this pose, metres. */
+  function bodyDistanceAt(carX: number, carZ: number, headingRad: number): number {
+    toCarLocal(carX, carZ, headingRad);
     // Clamp into the box, then measure to the clamped point. Zero anywhere inside it.
     const outX = Math.max(0, Math.abs(carLocal.x) - CAR_HALF_WIDTH_M);
     const outZ = Math.max(0, Math.abs(carLocal.z) - CAR_HALF_LENGTH_M);
     return Math.hypot(outX, outZ);
   }
+
+  /** Distance from the player to the nearest point on the local car's body, in metres. */
+  function distanceToCarBody(): number {
+    return bodyDistanceAt(car.state.x, car.state.z, car.state.headingRad);
+  }
+
+  /** Reused by the reach scan, which runs on the prompt path every frame. */
+  const nearestVehicleScratch: { vehicleId: VehicleId; distanceM: number } = {
+    vehicleId: 0,
+    distanceM: Number.POSITIVE_INFINITY,
+  };
+
+  /** The nearest shared car by body distance, or `null` when the world has none. */
+  function nearestSharedVehicle(): { vehicleId: VehicleId; distanceM: number } | null {
+    nearestVehicleScratch.distanceM = Number.POSITIVE_INFINITY;
+    let found = false;
+    for (const vehicleId of remoteVehicles.ids()) {
+      const pose = remoteVehicles.poseOf(vehicleId);
+      if (pose === null) {
+        continue;
+      }
+      const distanceM = bodyDistanceAt(pose.x, pose.z, pose.headingRad);
+      if (distanceM < nearestVehicleScratch.distanceM) {
+        nearestVehicleScratch.vehicleId = vehicleId;
+        nearestVehicleScratch.distanceM = distanceM;
+        found = true;
+      }
+    }
+    return found ? nearestVehicleScratch : null;
+  }
+
+  /**
+   * The client half of the shared-vehicle contract. Facts arrive here from the shell —
+   * our own echoes included, which is when the local player actually boards: the grant,
+   * not the keypress, is the moment two racing clients cannot both win.
+   */
+  const sharedVehicles: SharedVehicles = {
+    attach(port: VehicleNetPort): void {
+      vehicleNet = port;
+      sharedDriveId = null;
+      sharedPassengerId = null;
+      // Cars are shared objects while connected. The pre-parked offline car stands down
+      // — vehicle 1, seeded server-side at the same kerb, takes its place — and the
+      // drivable rig waits hidden for a driver-seat grant. Connecting mid-drive steps
+      // out first: the car under us was never shared and has no id anyone else can see.
+      if (mode === 'driving') {
+        exitCar();
+      } else if (mode === 'passenger') {
+        exitPassenger(false);
+      }
+      car.root.visible = false;
+    },
+
+    detach(): void {
+      vehicleNet = null;
+      // A passenger's ride just lost its stream along with the connection: step out
+      // where the car is — never sealed into a frozen shell.
+      if (mode === 'passenger') {
+        exitPassenger(false);
+      }
+      // A driver keeps driving: the drivable local car *is* the body under them, and it
+      // works offline exactly as it always did.
+      sharedDriveId = null;
+      sharedPassengerId = null;
+      remoteVehicles.clear();
+      car.root.visible = true;
+    },
+
+    applySpawn(vehicleId, x, y, z, headingRad): void {
+      if (vehicleId === sharedDriveId) {
+        // Our own `/car` re-park echoed back while we sit in the driver's seat: the
+        // drivable rig is this id's body, so it is the thing that moves.
+        car.park(x, z, headingRad);
+        car.groundY = drivableHeightAt(x, z);
+        return;
+      }
+      remoteVehicles.upsert(vehicleId, x, y, z, headingRad);
+    },
+
+    applySeat(vehicleId, seat, playerId): void {
+      remoteVehicles.setSeat(vehicleId, seat, playerId);
+      if (vehicleNet === null || playerId !== vehicleNet.playerId) {
+        return;
+      }
+      if (seat === 'driver') {
+        becomeDriver(vehicleId);
+      } else if (sharedPassengerId !== vehicleId) {
+        enterPassenger(vehicleId);
+      }
+    },
+
+    applyUnseat(vehicleId, playerId): void {
+      remoteVehicles.clearSeat(vehicleId, playerId);
+    },
+
+    applyDespawn(vehicleId): void {
+      // The server never despawns an occupied car; refusing to forget the one we sit in
+      // keeps a malformed or reordered fact from deleting the ground under the player.
+      if (vehicleId === sharedDriveId || vehicleId === sharedPassengerId) {
+        return;
+      }
+      remoteVehicles.remove(vehicleId);
+    },
+
+    applyCatchUp(entries): void {
+      remoteVehicles.applyCatchUp(entries);
+      // A replayed catch-up must not resurrect a mesh under the car we are driving.
+      if (sharedDriveId !== null) {
+        remoteVehicles.setHidden(sharedDriveId, true);
+      }
+    },
+  };
 
   // Mutated in place each frame and read by the overlay. `LocalPosition` is readonly, and
   // a mutable object satisfies it structurally, so the contract still holds at the
@@ -2098,6 +2374,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (mode === 'driving') {
       if (intent.edges.vehicle) {
         exitCar();
+        // A shared car is handed back to the room: unseat on the wire, mesh takes over.
+        releaseSharedDrive();
         vehicleEdgeSpent = true;
       } else {
         // `Space` is the accelerator, and `W` still is too. Taking the maximum rather than
@@ -2148,6 +2426,21 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         );
         player.rotation.set(0, car.state.headingRad, 0);
       }
+    } else if (mode === 'passenger') {
+      // A passenger's input is the exit key and nothing else — the car is the driver's.
+      if (intent.edges.vehicle) {
+        exitPassenger(true);
+        vehicleEdgeSpent = true;
+      } else {
+        // Seated on last frame's car pose for the camera and the snapshot; re-snapped
+        // to this frame's pose after the remote update below, so the drawn frame is
+        // rigid. The ride itself trails the driver's truth by the interpolation delay —
+        // ~100 ms, 2 m at 20 m/s — which is the accepted physics of watching a stream.
+        seatLocalPassenger();
+        // The boost meter belongs to the driver-to-be and refills in any seat.
+        boost = updateBoost(boost, false, deltaS);
+        retuneCar();
+      }
     } else {
       // Boarding is `F` and nothing else, which is what makes this three lines instead of the
       // fifteen it used to be. `Space` boarded until the accelerator wanted it, and it was
@@ -2161,7 +2454,22 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // grants flight for as long as it is up, whatever the mode says — which is what makes
       // `/sf` in survival "fly to where you want to be, then walk around there".
       const mayFly = gamemode.rules.mayFly || sfPreview !== null;
-      const boarding = intent.edges.vehicle && distanceToCarBody() < VEHICLE_ENTER_REACH_M;
+      // Offline, boarding is immediate, as it always was. Online, every car is a shared
+      // object and the same key sends a seat *request* instead — driver seat if empty,
+      // else passenger — and boards only on the server's grant echo. The press is spent
+      // either way and re-pressable; the character is never frozen waiting on an RTT.
+      const boarding =
+        vehicleNet === null && intent.edges.vehicle && distanceToCarBody() < VEHICLE_ENTER_REACH_M;
+      if (vehicleNet !== null && intent.edges.vehicle) {
+        const near = nearestSharedVehicle();
+        if (near !== null && near.distanceM < VEHICLE_ENTER_REACH_M) {
+          const seats = remoteVehicles.seatsOf(near.vehicleId);
+          const seat: VehicleSeat =
+            seats === null || seats.driverId === null ? 'driver' : 'passenger';
+          vehicleNet.enter(near.vehicleId, seat);
+          vehicleEdgeSpent = true;
+        }
+      }
 
       // Double-tap to take off, again to come down. Stepped every frame rather than only on
       // the edge, because `/gamemode survival` in mid-air has to bring the player back down
@@ -2264,7 +2572,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           updateCombat(intent);
         }
       }
-      animator.update(deltaS, mode === 'driving' ? 0 : controller.speedMps);
+      // Seated modes report zero: a passenger at 20 m/s is sitting still, and the
+      // controller's number is stale while it is not being stepped.
+      animator.update(deltaS, mode === 'onFoot' ? controller.speedMps : 0);
     }
 
     // After the controller has moved, so the loop is paced by the speed on screen this frame
@@ -2307,6 +2617,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // The car's own height, for the reason the seat above uses it: a focus pinned to zero
         // aims the camera at the frame origin, which on any real street is underground.
         focus.set(car.state.x, car.groundY, car.state.z);
+      } else if (mode === 'passenger' && sharedPassengerId !== null) {
+        // The car, not the dead input: the ride is the thing on screen.
+        const ridePose = remoteVehicles.poseOf(sharedPassengerId);
+        if (ridePose !== null) {
+          focus.set(ridePose.x, ridePose.y, ridePose.z);
+        }
       }
       follow.update(deltaS, focus);
     }
@@ -2319,7 +2635,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // before the draw so an avatar is posed on the frame its snapshot was interpolated for.
     // `Date.now()` rather than `timestampMs`: snapshots carry the relay's epoch clock, and
     // `performance.now()` is an unrelated origin.
+    // Parked-car housekeeping first, then the avatars: `remotePlayers.update` samples
+    // each remote driver's stream once and publishes the car poses through the seat
+    // anchors, so drivers, cars and remote passengers all move off the same sample.
+    remoteVehicles.update(Date.now());
     remotePlayers.update(Date.now(), cameraPosition);
+    // The local passenger re-snaps to the pose the car was just drawn at, so on screen
+    // the body and the shell are one rigid unit — the earlier seat was last frame's, and
+    // it only fed the camera.
+    if (mode === 'passenger') {
+      seatLocalPassenger();
+    }
 
     if (sfPreview !== null) {
       // The model owns the screen, and the streamer is not stepped at all: the character
@@ -2370,8 +2696,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     mapFrame.carZ = car.state.z;
     mapFrame.carHeadingRad = car.state.headingRad;
     // Not while driving: the player marker is already the car, and two markers on one pixel
-    // read as one smudge rather than as information.
-    mapFrame.carVisible = mode !== 'driving';
+    // read as one smudge rather than as information. Nor while the drivable rig is hidden
+    // — online, unbound, it is nowhere at all.
+    mapFrame.carVisible = mode !== 'driving' && car.root.visible;
     map.update(typed, mapFrame);
 
     // The strip draws the quick bar and nothing else. Twenty boxes along the bottom of the
@@ -2622,11 +2949,23 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         ? `Boosting — ${String(left)} s left · Shift is the handbrake · F to get out`
         : `Hold Space to boost — ${String(left)} s · Shift is the handbrake · F to get out`;
     }
+    if (mode === 'passenger') {
+      // No wheel, no boost, no keys: the one control a passenger has is the door.
+      return 'Riding along · F to get out';
+    }
     // `F` means two things and the player is never told which, because they never have to
-    // choose: within reach of the car it boards, and this line is how they find that out.
+    // choose: within reach of a car it boards, and this line is how they find that out.
     // Boarding wins over eating, so the prompt has to win over the building hint below it.
-    if (distanceToCarBody() < VEHICLE_ENTER_REACH_M) {
-      return 'F to get in';
+    // Online the reach is measured against the shared cars; offline against the local one.
+    if (vehicleNet === null) {
+      if (distanceToCarBody() < VEHICLE_ENTER_REACH_M) {
+        return 'F to get in';
+      }
+    } else {
+      const near = nearestSharedVehicle();
+      if (near !== null && near.distanceM < VEHICLE_ENTER_REACH_M) {
+        return 'F to get in';
+      }
     }
     // The one standing hint in the game, and it earns the exception the same way the prompt
     // line's docblock asks: seven keys are not discoverable, and a player who has chosen to
@@ -2702,6 +3041,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         out.velocity.z = Math.cos(course) * car.state.speedMps;
         out.state = 'driving';
         out.airborne = false;
+        // The byte finally means something: while this is set, our seated transform *is*
+        // the shared car's position stream — the driver-authoritative doctrine, at zero
+        // additional steady-state bytes. Null offline, where no id crosses a tab.
+        out.vehicleId = sharedDriveId;
+      } else if (mode === 'passenger') {
+        // The seated world transform; receivers parent us to the car this id names, so
+        // the velocity is noise nobody integrates.
+        out.velocity.x = 0;
+        out.velocity.y = 0;
+        out.velocity.z = 0;
+        out.state = 'passenger';
+        out.airborne = false;
+        out.vehicleId = sharedPassengerId;
       } else {
         out.velocity.x = Math.sin(controller.headingRad) * controller.speedMps;
         out.velocity.y = controller.verticalMps;
@@ -2710,12 +3062,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // Not grounded, flying included: creative flight must read as airborne even while
         // hovering, where the controller has not yet cleared `grounded`.
         out.airborne = controller.flying || !controller.grounded;
+        out.vehicleId = null;
       }
       // The same flag that drives the local `setDrunk` — the gait swap, not the raw level,
       // so the remote stagger flips at the exact moment the local one does.
       out.drunk = animator.drunk;
-      // The car is not shared yet, so there is no id that means anything in another tab.
-      out.vehicleId = null;
       return out;
     },
 
@@ -2802,6 +3153,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     city,
     remotePlayers,
+    vehicles: sharedVehicles,
 
     get health(): number {
       return health;
@@ -2850,6 +3202,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // runtime twice without this leaks one per mount, and browsers cap them.
       mixer.dispose();
       car.dispose();
+      remoteVehicles.dispose();
       // Before the budget: the loader evicts through it, and a disposed budget would leave
       // every resident tile's geometry on the GPU with nothing left holding a handle to it.
       city?.dispose();

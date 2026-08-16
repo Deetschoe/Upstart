@@ -32,6 +32,7 @@ import {
   remotesCommand,
   type RemotePlayers,
 } from './remote-players.js';
+import type { RemoteSeatAnchors, SeatWorldPose } from './remote-vehicles.js';
 
 /**
  * A rig with the shape of the real GLB and none of its bytes.
@@ -108,7 +109,9 @@ function snapshot(
   x: number,
   z: number,
   speedMps = 0,
-  flags: Partial<Pick<PlayerTransformSnapshot, 'state' | 'drunk' | 'airborne'>> = {},
+  flags: Partial<
+    Pick<PlayerTransformSnapshot, 'state' | 'drunk' | 'airborne' | 'vehicleId' | 'rotation'>
+  > = {},
 ): PlayerTransformSnapshot {
   return {
     schemaVersion: NET_SCHEMA_VERSION,
@@ -134,7 +137,10 @@ function fixtureDrunkClips(): ReadonlyMap<ClipName, AnimationClip> {
   ]);
 }
 
-function harness(loadDrunkClips?: () => Promise<ReadonlyMap<ClipName, AnimationClip>>): {
+function harness(
+  loadDrunkClips?: () => Promise<ReadonlyMap<ClipName, AnimationClip>>,
+  seats?: RemoteSeatAnchors,
+): {
   scene: Scene;
   pool: RemotePlayers;
 } {
@@ -146,6 +152,7 @@ function harness(loadDrunkClips?: () => Promise<ReadonlyMap<ClipName, AnimationC
     drunkClipsUrl: 'never-fetched-drunk.glb',
     load: () => Promise.resolve(fixtureCharacter()),
     ...(loadDrunkClips === undefined ? {} : { loadDrunkClips }),
+    ...(seats === undefined ? {} : { seats }),
   });
   return { scene, pool };
 }
@@ -633,6 +640,96 @@ describe('remotesCommand', () => {
     command.run(['0']);
     pool.update(1032, { x: 0, y: 2, z: 0 });
     expect(pool.positions().size).toBe(0);
+    pool.dispose();
+  });
+});
+
+describe('seat anchoring (shared vehicles)', () => {
+  /** A hand-rolled vehicle assembly: records driver publishes, answers seat queries. */
+  function fakeAnchors(): {
+    driveCalls: Array<{ vehicleId: number; x: number; y: number; z: number; yawRad: number }>;
+    setSeat(next: SeatWorldPose | null): void;
+    anchors: RemoteSeatAnchors;
+  } {
+    const driveCalls: Array<{
+      vehicleId: number;
+      x: number;
+      y: number;
+      z: number;
+      yawRad: number;
+    }> = [];
+    let seat: SeatWorldPose | null = null;
+    return {
+      driveCalls,
+      setSeat(next: SeatWorldPose | null): void {
+        seat = next;
+      },
+      anchors: {
+        driveFromSeat: (vehicleId, x, y, z, yawRad) => {
+          driveCalls.push({ vehicleId, x, y, z, yawRad });
+        },
+        seatWorld: () => seat,
+      },
+    };
+  }
+
+  /** Steady snapshots for player 1 until the buffer is interpolating, not extrapolating. */
+  async function stream(pool: RemotePlayers, flags: Parameters<typeof snapshot>[5]): Promise<void> {
+    let serverMs = 1000;
+    pool.push(snapshot(1, serverMs, 10, 20, 0, flags));
+    await settle();
+    for (let step = 0; step < 5; step += 1) {
+      serverMs += 100;
+      pool.push(snapshot(1, serverMs, 10, 20, 0, flags));
+      pool.update(serverMs - 100, { x: 0, y: 0, z: 0 });
+    }
+  }
+
+  it("publishes a remote driver's interpolated seat pose, yaw included, to the car", async () => {
+    const fake = fakeAnchors();
+    const { pool } = harness(undefined, fake.anchors);
+    const yawRad = Math.PI / 2;
+    await stream(pool, {
+      state: 'driving',
+      vehicleId: 3,
+      rotation: { x: 0, y: Math.sin(yawRad / 2), z: 0, w: Math.cos(yawRad / 2) },
+    });
+
+    const last = fake.driveCalls.at(-1);
+    expect(last?.vehicleId).toBe(3);
+    expect(last?.x).toBeCloseTo(10, 6);
+    expect(last?.z).toBeCloseTo(20, 6);
+    // The yaw the assembly subtracts the seat offset along — recovered from the wire
+    // quaternion, which a seated sender authors as pure yaw.
+    expect(last?.yawRad).toBeCloseTo(yawRad, 6);
+    pool.dispose();
+  });
+
+  it('anchors a remote passenger to the car seat, not to its own stream', async () => {
+    const fake = fakeAnchors();
+    fake.setSeat({ x: 50, y: 2, z: -7, headingRad: 1, yawRad: 1 });
+    const { pool } = harness(undefined, fake.anchors);
+    await stream(pool, { state: 'passenger', vehicleId: 3 });
+
+    // The wire says (10, 20); the car says (50, -7). The car wins — one stream, one
+    // rigid assembly — and the name-tag position tracks the seat with it.
+    const drawn = pool.positions().get(1);
+    expect(drawn?.x).toBe(50);
+    expect(drawn?.y).toBe(2);
+    expect(drawn?.z).toBe(-7);
+    // No driver publish from a passenger: the car is somebody else's to move.
+    expect(fake.driveCalls).toHaveLength(0);
+    pool.dispose();
+  });
+
+  it('falls back to the wire transform while the named car is unknown', async () => {
+    const fake = fakeAnchors();
+    const { pool } = harness(undefined, fake.anchors);
+    await stream(pool, { state: 'passenger', vehicleId: 3 });
+
+    const drawn = pool.positions().get(1);
+    expect(drawn?.x).toBeCloseTo(10, 6);
+    expect(drawn?.z).toBeCloseTo(20, 6);
     pool.dispose();
   });
 });

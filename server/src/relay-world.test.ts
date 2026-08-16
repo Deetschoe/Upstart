@@ -177,7 +177,11 @@ describe('seeding and the catch-up (Steps 2 and 5)', () => {
     await waitUntil(() => worldForA.message !== null, "A's world catch-up");
     const message = worldForA.message;
     expect(message?.objects).toHaveLength(WORLD_SEED_BAGS);
-    expect(message?.vehicles).toEqual([]);
+    // The Part 03 seam carries vehicles now: the world car, seeded once, unoccupied.
+    // Its own arbitration lives in relay-vehicles.test.ts; here it only proves the seam.
+    expect(message?.vehicles).toHaveLength(1);
+    expect(message?.vehicles[0]?.vehicleId).toBe(1);
+    expect(message?.vehicles[0]?.driverId).toBeNull();
     // No events have been sequenced yet, so nothing can be staler than this snapshot.
     expect(message?.seq).toBe(0);
 

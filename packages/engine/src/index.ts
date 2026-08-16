@@ -57,7 +57,13 @@ export { createDebugOverlay } from './debug/overlay.js';
 export type { DebugOverlay, DebugOverlayOptions, SceneDebugStats } from './debug/overlay.js';
 
 export { createRuntime } from './runtime/runtime.js';
-export type { PlayerMode, Runtime, RuntimeOptions } from './runtime/runtime.js';
+export type {
+  PlayerMode,
+  Runtime,
+  RuntimeOptions,
+  SharedVehicles,
+  VehicleNetPort,
+} from './runtime/runtime.js';
 
 export {
   MAX_VISIBLE_REMOTE_PLAYERS,
@@ -71,6 +77,17 @@ export type {
   RemotePlayersOptions,
   RosterEntry,
 } from './net/remote-players.js';
+
+export { createRemoteVehicles, remoteCarCost } from './net/remote-vehicles.js';
+export type {
+  RemoteCarCost,
+  RemoteSeatAnchors,
+  RemoteVehiclePose,
+  RemoteVehicles,
+  RemoteVehiclesOptions,
+  SeatWorldPose,
+  VehicleSeats,
+} from './net/remote-vehicles.js';
 
 export { createChat, parseChatLine, runChatLine } from './ui/chat.js';
 export type { Chat, ChatCommand, ChatEntry, ChatOptions, ChatReply, ChatTone } from './ui/chat.js';
@@ -268,7 +285,7 @@ export type { CarMesh } from './vehicle/car-mesh.js';
 export { createDriveInput, driveInputFromAxes } from './vehicle/drive-input.js';
 export type { DriveInput } from './vehicle/drive-input.js';
 
-export { createVehicle } from './vehicle/vehicle.js';
+export { DRIVER_SEAT_OFFSET, PASSENGER_SEAT_OFFSET, createVehicle } from './vehicle/vehicle.js';
 export type { Vehicle, VehicleOptions } from './vehicle/vehicle.js';
 
 export {

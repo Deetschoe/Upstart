@@ -50,6 +50,7 @@ import type { RawData } from 'ws';
 import type { Gate } from './gate.js';
 import { WebSocket, WebSocketServer } from 'ws';
 import { createCombatArbiter } from './combat.js';
+import { createVehicleArbiter } from './vehicles.js';
 import { createWorldArbiter } from './world.js';
 
 /** The only path this relay answers. Everything else on the port is HTTP. */
@@ -131,6 +132,12 @@ export interface RelayOptions {
   readonly hitCooldownMs?: number;
   readonly respawnDelayMs?: number;
   readonly respawnGraceMs?: number;
+  /**
+   * Override for the vehicle arbiter's orphan grace. Exists for the despawn tests, which
+   * cannot spend a real minute watching a parked car; production takes the shared
+   * constant.
+   */
+  readonly vehicleDespawnGraceMs?: number;
 }
 
 /** Routes a parsed control message by its `type` tag; the real guard runs in the handler. */
@@ -231,6 +238,21 @@ export function createRelay(
     ...(options.respawnGraceMs === undefined ? {} : { respawnGraceMs: options.respawnGraceMs }),
   });
 
+  // The vehicle arbiter (`vehicles.ts`): the seat table, spawn ids, and the driver-death
+  // handoff. Same pattern, same stamp; the car's transform never passes through here —
+  // it is the driver's own snapshot stream, which is the movement doctrine.
+  const vehicles = createVehicleArbiter({
+    broadcast: (event) => broadcast(stampFact(event)),
+    sendTo: (playerId, event) => {
+      const member = members.get(playerId);
+      if (member !== undefined && member.name !== null) send(member, stampFact(event));
+    },
+    snapshotOf: (playerId) => members.get(playerId)?.snapshot ?? null,
+    ...(options.vehicleDespawnGraceMs === undefined
+      ? {}
+      : { despawnGraceMs: options.vehicleDespawnGraceMs }),
+  });
+
   const handleJoin = (member: Member, value: unknown): void => {
     if (!isJoinMessage(value) || member.name !== null) return;
 
@@ -262,10 +284,11 @@ export function createRelay(
     };
     send(member, ack);
     broadcast(rosterMessage());
-    // The catch-ups: every live world object and every member's HP, in the same
-    // synchronous block as the ack, so no event can slot in between them on the socket.
-    // The first join seeds the field; every join registers on the scoreboard.
-    send(member, world.onJoin());
+    // The catch-ups: every live world object, every shared car with its seats, and every
+    // member's HP, in the same synchronous block as the ack, so no event can slot in
+    // between them on the socket. The first join seeds the trash field and vehicle 1;
+    // every join registers on the scoreboard.
+    send(member, { ...world.onJoin(), vehicles: vehicles.onJoin() });
     send(member, combat.onJoin(member.playerId));
   };
 
@@ -317,6 +340,11 @@ export function createRelay(
     // Combat kinds are arbitrated the same way — hit claims bounds-checked, forged
     // damage/death/respawn facts consumed and dropped.
     if (combat.handleEvent(member.playerId, value.event)) {
+      return;
+    }
+    // Vehicle kinds too: seats granted first-come, spawn ids server-assigned, forged
+    // grants and despawns consumed and dropped.
+    if (vehicles.handleEvent(member.playerId, value.event)) {
       return;
     }
     const envelope: GameEventEnvelope = {
@@ -419,6 +447,10 @@ export function createRelay(
 
     socket.on('close', (code: number) => {
       clearInterval(heartbeat);
+      // Vehicles first, while the member's last snapshot is still in the map: the seat
+      // table captures a dead driver's final pose from it, and the promotion facts it
+      // broadcasts skip this socket anyway — it is no longer OPEN.
+      vehicles.onLeave(playerId);
       members.delete(playerId);
       combat.onLeave(playerId);
       // The Step-5 diagnostic for the live disconnect reports: code and connection age per
@@ -453,9 +485,10 @@ export function createRelay(
   });
 
   const tick = setInterval(() => {
-    // The expiry and respawn sweeps ride the existing tick — no second timer for either.
+    // The expiry, respawn and orphan sweeps ride the existing tick — no second timer.
     world.sweep();
     combat.sweep();
+    vehicles.sweep();
     const players = [...members.values()].flatMap((member) =>
       member.snapshot === null ? [] : [member.snapshot],
     );

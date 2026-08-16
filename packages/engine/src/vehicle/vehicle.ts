@@ -42,6 +42,36 @@ import {
  */
 const TILT_TAU_S = 0.09;
 
+/**
+ * Where the driver sits, in car-local metres.
+ *
+ * The `y` is **below the road surface**, which looks like a mistake and is not. Measured,
+ * not assumed: the seated `driving` pose stands 1.424 m from root to crown, and the
+ * glasshouse runs 0.70 m to 1.40 m with the roof panel above it. Mixamo authors `driving`
+ * as if the seat surface were the character's root, so the root *is* the seat, and this
+ * car's cabin is lower than the seat height a real one would use. −0.10 m puts the crown
+ * at 1.32 m, inside the liner with clearance, and drops the feet below the road, where
+ * the ground plane hides them — the underbody skirt in car-mesh.ts covers the shins.
+ *
+ * **Moving this constant moves the driver off the steering wheel.** The wheel in
+ * car-mesh.ts is placed on the hand positions this pose produces at this offset, so a
+ * change here needs the same measurement taken again.
+ *
+ * `+x` is the driver's left (see the frame note below), so a left-hand-drive seat is at
+ * `+x`. Exported from here rather than restated by consumers because three places now do
+ * this arithmetic — the local seat, the remote assembly deriving a car from its driver's
+ * wire transform, and the passenger's ride — and they must agree to the millimetre or the
+ * fist misses the glass.
+ */
+export const DRIVER_SEAT_OFFSET = Object.freeze({ x: 0.35, y: -0.1, z: -0.15 });
+
+/** The passenger seat: the driver's, mirrored across the centreline. */
+export const PASSENGER_SEAT_OFFSET = Object.freeze({
+  x: -DRIVER_SEAT_OFFSET.x,
+  y: DRIVER_SEAT_OFFSET.y,
+  z: DRIVER_SEAT_OFFSET.z,
+});
+
 export interface VehicleOptions {
   readonly tuning?: VehicleTuning;
   readonly startX?: number;

@@ -59,6 +59,7 @@ import type {
 
 import { healthBarColour, healthBarFill, healthBarVisible, killFeedLine } from './combat-ui.js';
 import { openRelayConnection } from './relay-connection.js';
+import { wireVehicleSync } from './vehicle-sync.js';
 import { wireWorldSync } from './world-sync.js';
 
 /**
@@ -477,8 +478,10 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
     onClient(connected: RelayClient): void {
       ui.notice('');
       ui.setRoster(connected.roster, connected.playerId);
-      // Trash bags, drops and pickups become shared facts the moment the socket is up.
+      // Trash bags, drops and pickups become shared facts the moment the socket is up —
+      // and so do cars: seats arbitrated by the relay, transforms by their drivers.
       wireWorldSync(runtime, connected);
+      wireVehicleSync(runtime, connected);
 
       connected.onRoster((players) => {
         runtime.remotePlayers.setRoster(players);
@@ -625,6 +628,8 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
       detachSelfDamage?.();
       detachSelfDamage = null;
       ui.resetCombat();
+      // Back to the offline car; a passenger steps out rather than riding a dead stream.
+      runtime.vehicles.detach();
       runtime.remotePlayers.setRoster([]);
       ui.notice(retrying ? text : `Playing solo — ${text}`, retrying ? 'error' : 'info');
     },

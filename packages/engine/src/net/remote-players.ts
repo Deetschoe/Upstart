@@ -52,6 +52,7 @@ import type { SwingClip } from '../character/combat.js';
 import { loadCharacter, loadClipSet, type LoadedCharacter } from '../character/loader.js';
 import { MAX_UNIQUE_MATERIALS, type MaterialRegistry } from '../render/materials.js';
 import { triangleCount } from '../render/scene-budget.js';
+import type { RemoteSeatAnchors } from './remote-vehicles.js';
 import type { ChatCommand } from '../ui/chat.js';
 
 /**
@@ -158,6 +159,14 @@ export interface RemotePlayersOptions {
   readonly load?: () => Promise<LoadedCharacter>;
   /** Same override, for the drunk clip set. */
   readonly loadDrunkClips?: () => Promise<ReadonlyMap<ClipName, AnimationClip>>;
+  /**
+   * The shared-vehicle assembly, when the runtime has one. A remote **driver's** wire
+   * transform is published through it — the car's pose is that transform minus the seat
+   * offset, so car and driver move as one rigid unit off one interpolated stream — and a
+   * remote **passenger** is placed *from* the car it names, never from its own stream:
+   * two streams interpolating independently is the swimming this exists to prevent.
+   */
+  readonly seats?: RemoteSeatAnchors;
 }
 
 export interface RemotePlayers {
@@ -244,6 +253,10 @@ interface Avatar {
   readonly root: Object3D;
   readonly animator: Animator;
   readonly meshes: readonly Mesh[];
+  /** Where this avatar was drawn this frame — the wire transform, or the seat it is
+   * anchored to. Owned by the avatar and reused, so `positions()` never aliases a
+   * scratch object across players. */
+  readonly drawn: { x: number; y: number; z: number };
   /** What each mesh draws with when nothing is fading. Shared with every other avatar. */
   readonly shared: readonly (Material | Material[])[];
   /** Per-avatar clones, alive only while this avatar is mid-dissolve. */
@@ -377,6 +390,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       root,
       animator,
       meshes,
+      drawn: { x: 0, y: 0, z: 0 },
       shared: meshes.map((mesh) => mesh.material),
       fading: null,
       playerId: null,
@@ -656,33 +670,68 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         }
       }
 
-      for (const { playerId, transform } of candidates) {
+      const place = (playerId: PlayerId, transform: InterpolatedTransform): void => {
         const snapshot = latest.get(playerId);
         if (snapshot === undefined) {
-          continue;
+          return;
         }
         const avatar = byPlayer.get(playerId) ?? acquire(playerId, source);
         if (avatar === null) {
-          continue;
+          return;
         }
 
         const { position, rotation } = transform;
+
+        // The wire transform of a seated player is authored by the sender as their in-car
+        // pose — `localSnapshot` reports the seat, not the street. A **driver's** seat
+        // pose is also the car's: it is published to the vehicle assembly, which moves
+        // the car mesh to this exact sample, so body, wheels and driver are one rigid
+        // unit off one interpolated stream. A **passenger** is the one avatar not drawn
+        // from its own stream: it is anchored to the car it names, because the car is
+        // already the driver's stream and a second interpolation would swim against it.
+        let drawnX = position.x;
+        let drawnY = position.y;
+        let drawnZ = position.z;
+        let anchored = false;
+        const anchors = options.seats;
+        if (anchors !== undefined && snapshot.vehicleId !== null) {
+          if (snapshot.state === 'driving') {
+            // Pure yaw by construction: a seated sender writes rotation.set(0, θ, 0),
+            // and a slerp between two pure-yaw quaternions stays on that axis.
+            const yawRad = 2 * Math.atan2(rotation.y, rotation.w);
+            anchors.driveFromSeat(snapshot.vehicleId, position.x, position.y, position.z, yawRad);
+          } else if (snapshot.state === 'passenger') {
+            const seat = anchors.seatWorld(snapshot.vehicleId, 'passenger');
+            if (seat !== null) {
+              drawnX = seat.x;
+              drawnY = seat.y;
+              drawnZ = seat.z;
+              avatar.root.quaternion.set(
+                0,
+                Math.sin(seat.yawRad / 2),
+                0,
+                Math.cos(seat.yawRad / 2),
+              );
+              anchored = true;
+            }
+          }
+        }
+
         // Ground speed off the *interpolated* path rather than off the wire's velocity, so
         // the gait matches the motion actually on screen — including during extrapolation,
         // where the avatar keeps moving after the packets stop.
         const speedMps =
           avatar.hasLast && deltaS > 0
-            ? Math.hypot(position.x - avatar.lastX, position.z - avatar.lastZ) / deltaS
+            ? Math.hypot(drawnX - avatar.lastX, drawnZ - avatar.lastZ) / deltaS
             : 0;
-        avatar.lastX = position.x;
-        avatar.lastZ = position.z;
+        avatar.lastX = drawnX;
+        avatar.lastZ = drawnZ;
         avatar.hasLast = true;
 
-        // The wire transform of a seated player is authored by the sender as their in-car
-        // pose — `localSnapshot` reports the seat, not the street — so it renders as-is,
-        // trusting the sender's seat math, on foot and in a car alike.
-        avatar.root.position.set(position.x, position.y, position.z);
-        avatar.root.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
+        avatar.root.position.set(drawnX, drawnY, drawnZ);
+        if (!anchored) {
+          avatar.root.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
+        }
 
         // The stagger. `setDrunk` re-resolves the whole gait table, so the drunk idle,
         // shuffle and run thresholds all come along; until the (lazily shared) drunk clip
@@ -732,8 +781,29 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         const shown = applyFade(avatar, transform.fade);
         avatar.root.visible = shown;
         if (shown) {
-          visiblePositions.set(playerId, position);
+          avatar.drawn.x = drawnX;
+          avatar.drawn.y = drawnY;
+          avatar.drawn.z = drawnZ;
+          // The drawn spot, seat included — a passenger's name tag tracks the moving
+          // car, not a street position an interpolation delay behind it.
+          visiblePositions.set(playerId, avatar.drawn);
         }
+      };
+
+      // Drivers before passengers, whatever the distance sort said: a driver's sample is
+      // what moves the car, and a passenger placed first would ride last frame's car —
+      // a third of a metre of swim at speed, indistinguishable from the two-stream bug.
+      const isAnchoredPassenger = (playerId: PlayerId): boolean => {
+        const snapshot = latest.get(playerId);
+        return (
+          snapshot !== undefined && snapshot.state === 'passenger' && snapshot.vehicleId !== null
+        );
+      };
+      for (const { playerId, transform } of candidates) {
+        if (!isAnchoredPassenger(playerId)) place(playerId, transform);
+      }
+      for (const { playerId, transform } of candidates) {
+        if (isAnchoredPassenger(playerId)) place(playerId, transform);
       }
     },
 

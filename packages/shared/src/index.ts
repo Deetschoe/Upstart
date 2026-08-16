@@ -276,6 +276,34 @@ export {
   spawnPointFor,
 } from './combat-events.js';
 
+export type {
+  VehicleDenyEvent,
+  VehicleDespawnEvent,
+  VehicleEnterRequest,
+  VehicleSeat,
+  VehicleSeatEvent,
+  VehicleSpawnEvent,
+  VehicleSpawnRequest,
+  VehicleStateEntry,
+  VehicleUnseatEvent,
+  VehicleUnseatRequest,
+} from './vehicle-events.js';
+export {
+  MAX_SHARED_VEHICLES,
+  VEHICLE_DESPAWN_GRACE_S,
+  VEHICLE_EVENT_KINDS,
+  VEHICLE_SEATS,
+  isVehicleDenyEvent,
+  isVehicleDespawnEvent,
+  isVehicleEnterRequest,
+  isVehicleSeatEvent,
+  isVehicleSpawnEvent,
+  isVehicleSpawnRequest,
+  isVehicleStateEntry,
+  isVehicleUnseatEvent,
+  isVehicleUnseatRequest,
+} from './vehicle-events.js';
+
 export type { AssetLicence, AssetOptimizationRecord, AssetProvenance } from './provenance.js';
 export {
   ASSET_LICENCES,

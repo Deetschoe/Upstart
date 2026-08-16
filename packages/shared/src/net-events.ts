@@ -10,7 +10,9 @@
  *
  * The consistency model is echo-based: the relay broadcasts every accepted event to every
  * joined member, **sender included**, and the sender applies its own event when the echo
- * arrives. Parts that need local prediction (combat) must say so explicitly.
+ * arrives. Parts that need local prediction (combat) must say so explicitly. The one
+ * deliberate variation: `vehicle_deny` (see `vehicle-events.ts`) is sent to the requester
+ * alone rather than broadcast — a refusal is not a fact the room needs.
  *
  * ## Versioning
  *
