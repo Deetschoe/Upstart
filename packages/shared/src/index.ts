@@ -188,6 +188,43 @@ export {
   sanitisePlayerName,
 } from './net-control.js';
 
+export type { AvatarAppearance, AvatarId } from './avatar.js';
+export {
+  AVATAR_IDS,
+  AVATAR_TINT_SLOTS,
+  DEFAULT_AVATAR_APPEARANCE,
+  isAvatarAppearance,
+  isAvatarId,
+  isTint,
+} from './avatar.js';
+
+export type {
+  ExpressionChannel,
+  ExpressionFrame,
+  ExpressionValues,
+} from './net-expression.js';
+export {
+  NET_EXPRESSION_BYTE_LENGTH,
+  NET_EXPRESSION_CHANGE_THRESHOLD,
+  NET_EXPRESSION_CHANNELS,
+  NET_EXPRESSION_FRAME_TYPE,
+  NET_EXPRESSION_KEEPALIVE_MS,
+  NET_EXPRESSION_LAYOUT,
+  NET_EXPRESSION_RATE_HZ,
+  NEUTRAL_EXPRESSION,
+} from './net-expression.js';
+
+export type { VoiceSignalMessage, VoiceSignalType } from './net-voice.js';
+export {
+  NET_VOICE_MAX_PAYLOAD_BYTES,
+  VOICE_CONNECT_RADIUS_M,
+  VOICE_DISCONNECT_RADIUS_M,
+  VOICE_MAX_BITRATE_BPS,
+  VOICE_MAX_PEERS,
+  VOICE_SIGNAL_TYPES,
+  isVoiceSignalMessage,
+} from './net-voice.js';
+
 export type { AssetLicence, AssetOptimizationRecord, AssetProvenance } from './provenance.js';
 export {
   ASSET_LICENCES,

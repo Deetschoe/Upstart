@@ -21,15 +21,18 @@
 
 import type { Server } from 'node:http';
 
-import { decodeSnapshot, encodeInstanceFrame } from '@grandfun/net';
-import type { PlayerId, PlayerTransformSnapshot } from '@grandfun/shared';
+import { decodeExpressionFrame, decodeSnapshot, encodeInstanceFrame } from '@grandfun/net';
+import type { AvatarAppearance, PlayerId, PlayerTransformSnapshot } from '@grandfun/shared';
 import {
   DEFAULT_INSTANCE_ID,
+  NET_EXPRESSION_BYTE_LENGTH,
   NET_INSTANCE_CAP,
   NET_SCHEMA_VERSION,
   NET_SNAPSHOT_BYTE_LENGTH,
   NET_SNAPSHOT_RATE_HZ,
+  isAvatarAppearance,
   isJoinMessage,
+  isVoiceSignalMessage,
   sanitisePlayerName,
 } from '@grandfun/shared';
 import type { AckMessage, ErrorMessage, LeaveMessage, RosterMessage } from '@grandfun/shared';
@@ -49,15 +52,20 @@ export const RELAY_PATH = '/ws';
 export const RELAY_CLOSE_SCHEMA_MISMATCH = 4001;
 export const RELAY_CLOSE_BAD_NAME = 4002;
 export const RELAY_CLOSE_INSTANCE_FULL = 4003;
+/** A join carrying an appearance that fails `isAvatarAppearance` — a broken or hostile client. */
+export const RELAY_CLOSE_BAD_APPEARANCE = 4004;
+/** A voice signal whose `from` is not the sender's own id — the impersonation attempt. */
+export const RELAY_CLOSE_FORGED_SIGNAL = 4005;
 export const RELAY_CLOSE_RATE_LIMIT = 4029;
 
 /**
- * The largest legal client message is one 30-byte snapshot or a short JSON join, so a
- * kilobyte is already ten times generous. `ws` closes anything larger before it is buffered,
- * which is the point: an unbounded frame is a memory bill an anonymous socket must not be
- * able to run up.
+ * The largest legal client message is a voice signalling envelope — an SDP offer runs
+ * 2–4 KB, capped at `NET_VOICE_MAX_PAYLOAD_BYTES` (8 KB) plus the JSON around it. 16 KB
+ * bounds that with room to spare; `ws` closes anything larger before it is buffered,
+ * which is the point: an unbounded frame is a memory bill an anonymous socket must not
+ * be able to run up. Binary frames are still length-checked to exactly 30 or 11 bytes.
  */
-const MAX_PAYLOAD_BYTES = 1024;
+const MAX_PAYLOAD_BYTES = 16384;
 
 /**
  * A client that is behaving sends 15 snapshots a second plus one join. 60 is four times that,
@@ -71,6 +79,8 @@ interface Member {
   readonly playerId: PlayerId;
   /** Null until a valid `join` arrives; a member without a name is not on the roster. */
   name: string | null;
+  /** Validated on join. Null for a client that predates the field; renderers default it. */
+  appearance: AvatarAppearance | null;
   /** The last snapshot this socket sent, already stamped with `playerId`. */
   snapshot: PlayerTransformSnapshot | null;
   tokens: number;
@@ -112,7 +122,15 @@ export function createRelay(server: Server, gate: Gate | null = null): Relay {
   const rosterMessage = (): RosterMessage => ({
     type: 'roster',
     players: [...members.values()].flatMap((member) =>
-      member.name === null ? [] : [{ playerId: member.playerId, name: member.name }],
+      member.name === null
+        ? []
+        : [
+            {
+              playerId: member.playerId,
+              name: member.name,
+              ...(member.appearance === null ? {} : { appearance: member.appearance }),
+            },
+          ],
     ),
   });
 
@@ -123,6 +141,21 @@ export function createRelay(server: Server, gate: Gate | null = null): Relay {
   };
 
   const handleJoin = (member: Member, value: unknown): void => {
+    // A join whose appearance is present but malformed is a distinct failure from "not a
+    // join at all": it is dropped with a reason rather than the field being dropped, per
+    // the goal's trust-boundary rule — the guard below would otherwise silently ignore it
+    // and leave the client hanging with no idea why.
+    if (
+      typeof value === 'object' &&
+      value !== null &&
+      !Array.isArray(value) &&
+      (value as Record<string, unknown>)['type'] === 'join' &&
+      (value as Record<string, unknown>)['appearance'] !== undefined &&
+      !isAvatarAppearance((value as Record<string, unknown>)['appearance'])
+    ) {
+      reject(member, RELAY_CLOSE_BAD_APPEARANCE, 'That appearance is not valid.');
+      return;
+    }
     if (!isJoinMessage(value) || member.name !== null) return;
 
     // A stale tab after a deploy is the common case here, so it has to get past the guard in
@@ -143,6 +176,7 @@ export function createRelay(server: Server, gate: Gate | null = null): Relay {
     }
 
     member.name = name;
+    member.appearance = value.appearance ?? null;
     const ack: AckMessage = {
       type: 'ack',
       playerId: member.playerId,
@@ -157,12 +191,56 @@ export function createRelay(server: Server, gate: Gate | null = null): Relay {
 
   const handleSnapshot = (member: Member, bytes: Buffer): void => {
     if (member.name === null) return;
+
+    // The second binary frame type: an 11-byte expression frame, forwarded to everyone
+    // else in the instance the moment it arrives. It is already change-gated and rate-
+    // capped at the sender, so immediate fan-out costs less than batching it on a tick.
+    if (bytes.byteLength === NET_EXPRESSION_BYTE_LENGTH) {
+      // A fresh ArrayBuffer rather than a slice of the pooled one: `Buffer.buffer` may be
+      // a SharedArrayBuffer-backed pool, and the codec's contract is a plain ArrayBuffer.
+      const copy = new ArrayBuffer(bytes.byteLength);
+      new Uint8Array(copy).set(bytes);
+      if (decodeExpressionFrame(copy) === null) return;
+      // The stamp, same rule as snapshots: the id bound to this socket wins.
+      new DataView(copy).setUint16(1, member.playerId, true);
+      for (const other of members.values()) {
+        if (other === member || other.name === null) continue;
+        if (other.socket.readyState === WebSocket.OPEN) other.socket.send(copy);
+      }
+      return;
+    }
+
     if (bytes.byteLength !== NET_SNAPSHOT_BYTE_LENGTH) return;
 
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const snapshot = decodeSnapshot(view, 0, Date.now());
     // The stamp. Never a comparison: the id bound to this socket wins, whatever arrived.
     member.snapshot = { ...snapshot, playerId: member.playerId };
+  };
+
+  /**
+   * Voice signalling: forward to the addressed player, and nothing else. The payload is
+   * never parsed — the relay has no reason to understand SDP, and not understanding it is
+   * what keeps it unable to listen (net-voice.ts).
+   */
+  const handleVoiceSignal = (member: Member, value: unknown): boolean => {
+    if (!isVoiceSignalMessage(value)) return false;
+    if (member.name === null) return true;
+    if (value.from !== member.playerId) {
+      // A forged `from` is the impersonation attack on this channel. Logged, then closed:
+      // a client that lies about its identity does not get to keep the socket.
+      console.warn(
+        `[relay] player ${String(member.playerId)} sent a voice signal claiming to be ${String(value.from)}; closing.`,
+      );
+      reject(member, RELAY_CLOSE_FORGED_SIGNAL, 'Voice signal sender mismatch.');
+      return true;
+    }
+    const target = members.get(value.to);
+    // Addressed to nobody (or to someone mid-handshake): dropped, not an error — the peer
+    // may simply have left between the sender's roster and now.
+    if (target === undefined || target.name === null) return true;
+    send(target, value);
+    return true;
   };
 
   const withinRateLimit = (member: Member): boolean => {
@@ -195,6 +273,7 @@ export function createRelay(server: Server, gate: Gate | null = null): Relay {
       socket,
       playerId,
       name: null,
+      appearance: null,
       snapshot: null,
       tokens: MAX_MESSAGES_PER_SECOND,
       windowStartedAtMs: Date.now(),
@@ -217,6 +296,7 @@ export function createRelay(server: Server, gate: Gate | null = null): Relay {
         // Malformed JSON from an anonymous socket is not worth a close, let alone a log line.
         return;
       }
+      if (handleVoiceSignal(member, parsed)) return;
       handleJoin(member, parsed);
     });
 

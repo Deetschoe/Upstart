@@ -29,7 +29,9 @@ export const PACKAGE_INFO = Object.freeze({
 export { createHttpServer } from './http.js';
 export type { HttpServerOptions } from './http.js';
 export {
+  RELAY_CLOSE_BAD_APPEARANCE,
   RELAY_CLOSE_BAD_NAME,
+  RELAY_CLOSE_FORGED_SIGNAL,
   RELAY_CLOSE_INSTANCE_FULL,
   RELAY_CLOSE_RATE_LIMIT,
   RELAY_CLOSE_SCHEMA_MISMATCH,
