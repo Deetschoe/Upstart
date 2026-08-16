@@ -66,6 +66,13 @@ const MAX_PAYLOAD_BYTES = 1024;
 const MAX_MESSAGES_PER_SECOND = 60;
 const RATE_WINDOW_MS = 1000;
 
+/**
+ * 15 s between pings, two misses to die: a dead peer is reaped within ~30 s, and the ping
+ * doubles as traffic on the proxy path so an idle-timeout upstream never sees an idle
+ * connection. Browsers answer pings in the network stack; no client code is involved.
+ */
+const HEARTBEAT_INTERVAL_MS = 15_000;
+
 interface Member {
   readonly socket: WebSocket;
   readonly playerId: PlayerId;
@@ -201,6 +208,25 @@ export function createRelay(server: Server, gate: Gate | null = null): Relay {
     };
     members.set(playerId, member);
 
+    // Liveness. A tab that vanishes without a close frame — sleep, a dropped network, a
+    // killed proxy hop — otherwise stays in the roster forever as a frozen ghost, because
+    // TCP only reports a dead peer when someone writes into it and waits. The ws-level ping
+    // is that write: a peer that misses two in a row is terminated, which fires the normal
+    // 'close' path and cleans the roster. Observed before this existed: two zombie members
+    // sat in the live roster through a 90-second soak.
+    let alive = true;
+    socket.on('pong', () => {
+      alive = true;
+    });
+    const heartbeat = setInterval(() => {
+      if (!alive) {
+        socket.terminate();
+        return;
+      }
+      alive = false;
+      socket.ping();
+    }, HEARTBEAT_INTERVAL_MS);
+
     socket.on('message', (data: RawData, isBinary: boolean) => {
       if (!withinRateLimit(member)) {
         reject(member, RELAY_CLOSE_RATE_LIMIT, 'Too many messages. Slow down.');
@@ -221,6 +247,7 @@ export function createRelay(server: Server, gate: Gate | null = null): Relay {
     });
 
     socket.on('close', () => {
+      clearInterval(heartbeat);
       members.delete(playerId);
       if (member.name === null) return;
       const leave: LeaveMessage = { type: 'leave', playerId };

@@ -315,8 +315,10 @@ function createNetUi(runtime: Runtime): {
     },
 
     notice(text: string): void {
+      // Empty clears it: reconnecting successfully must take the warning down, not leave a
+      // stale "disconnected" over a working session.
       noticeLine.textContent = text;
-      noticeLine.style.display = 'block';
+      noticeLine.style.display = text === '' ? 'none' : 'block';
     },
 
     updateTags(): void {
@@ -467,44 +469,89 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
     }
   };
 
-  connectRelay({ url: relayUrl(), name })
-    .then((connected) => {
-      if (disposed) {
-        connected.close();
-        return;
-      }
-      client = connected;
-      ui.setRoster(connected.roster, connected.playerId);
+  /**
+   * Connect, and keep connecting. A home connection drops for reasons no one will ever
+   * diagnose — a lid closed, a network switched, a phone locked — and a player who comes
+   * back to "Multiplayer disconnected" and a dead end blames the game, correctly. So an
+   * unexpected drop schedules another attempt with a doubling delay, forever; "forever" is
+   * cheap because a failed attempt is one closed socket every half-minute at worst.
+   *
+   * What this deliberately does not retry: a handshake the relay itself refused. A schema
+   * mismatch needs a reload, a rejected name needs a different name, a full instance needs
+   * patience — retrying any of those hammers the relay to re-learn the same answer. Those
+   * arrive as clean rejections during connect and land in the catch with retry disabled.
+   */
+  const RETRY_BASE_MS = 2000;
+  const RETRY_MAX_MS = 30_000;
+  let retryDelayMs = RETRY_BASE_MS;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-      connected.onRoster((players) => {
-        runtime.remotePlayers.setRoster(players);
-        ui.setRoster(players, connected.playerId);
-      });
-      connected.onLeave((playerId) => {
-        runtime.remotePlayers.remove(playerId);
-      });
-      connected.onError((reason) => {
-        // Never throws: the client calls this from a socket event, and an exception there
-        // would take the frame loop's tab down with it.
-        ui.notice(`Multiplayer disconnected — ${reason}`);
-      });
+  const scheduleRetry = (): void => {
+    if (disposed || retryTimer !== null) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      connect();
+    }, retryDelayMs);
+    retryDelayMs = Math.min(retryDelayMs * 2, RETRY_MAX_MS);
+  };
 
-      detachFrame = runtime.onFrame((deltaS) => {
-        const nowMs = performance.now();
-        sendLocal(connected, deltaS, nowMs);
-        pumpRemotes(connected, nowMs);
-        ui.updateTags();
+  const connect = (): void => {
+    connectRelay({ url: relayUrl(), name })
+      .then((connected) => {
+        if (disposed) {
+          connected.close();
+          return;
+        }
+        client = connected;
+        retryDelayMs = RETRY_BASE_MS;
+        ui.notice('');
+        ui.setRoster(connected.roster, connected.playerId);
+
+        connected.onRoster((players) => {
+          runtime.remotePlayers.setRoster(players);
+          ui.setRoster(players, connected.playerId);
+        });
+        connected.onLeave((playerId) => {
+          runtime.remotePlayers.remove(playerId);
+        });
+        connected.onError((reason) => {
+          // Never throws: the client calls this from a socket event, and an exception there
+          // would take the frame loop's tab down with it.
+          ui.notice(`Multiplayer disconnected — ${reason}. Reconnecting…`);
+          detachFrame?.();
+          detachFrame = null;
+          client = null;
+          // Everyone despawns now rather than freezing mid-street for the whole retry.
+          runtime.remotePlayers.setRoster([]);
+          scheduleRetry();
+        });
+
+        detachFrame = runtime.onFrame((deltaS) => {
+          const nowMs = performance.now();
+          sendLocal(connected, deltaS, nowMs);
+          pumpRemotes(connected, nowMs);
+          ui.updateTags();
+        });
+      })
+      .catch((error: unknown) => {
+        // A handshake rejection is an answer, not an outage — retrying would only re-ask.
+        // Only a relay we never reached is worth trying again.
+        const reason = error instanceof Error ? error.message : 'the relay is unreachable';
+        const refused = /out of date|name|full/i.test(reason);
+        if (refused) {
+          ui.notice(`Playing solo — ${reason}`);
+          return;
+        }
+        ui.notice(`Playing solo — ${reason}. Retrying…`);
+        scheduleRetry();
       });
-    })
-    .catch((error: unknown) => {
-      // Single player is the fallback, not an error state. The world is already running.
-      const reason = error instanceof Error ? error.message : 'the relay is unreachable';
-      ui.notice(`Playing solo — ${reason}`);
-    });
+  };
+  connect();
 
   return {
     dispose(): void {
       disposed = true;
+      if (retryTimer !== null) clearTimeout(retryTimer);
       detachFrame?.();
       client?.close();
       ui.dispose();
