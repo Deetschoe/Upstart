@@ -49,8 +49,12 @@ const IDENTITY_STORAGE_KEY = 'grandfun.identity';
 /** The multiplayer overlay's old key, kept as a name prefill so nobody retypes theirs. */
 const LEGACY_NAME_KEY = 'grandfun.playerName';
 
-/** What each tint slot paints on the shipped characters, in traversal order. */
-const SLOT_LABELS: readonly string[] = Object.freeze(['Shoes', 'Outfit', 'Skin', 'Hair', 'Trim']);
+/**
+ * What each tint slot paints on the shipped characters, in traversal order — established
+ * by painting each slot and looking, because the exporter's material names
+ * (`Material_2.002`) name nothing.
+ */
+const SLOT_LABELS: readonly string[] = Object.freeze(['Shirt', 'Shoes', 'Hair', 'Pants', 'Skin']);
 
 const PREVIEW_WIDTH = 380;
 const PREVIEW_HEIGHT = 480;
