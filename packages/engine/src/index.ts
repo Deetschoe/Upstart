@@ -31,8 +31,10 @@ import { CONTRACT_VERSION } from '@grandfun/shared';
  *
  * ## Not built yet
  *
- * No collision — `Runtime.groundHeightAt` is a height query, not a solver, so you stand on
- * the terrain but walk through walls. No imposters for ring 2, no weather, no multiplayer.
+ * No physics engine. `./world/blockers.js` pushes the car and the character out of building
+ * footprints and `Runtime.groundHeightAt` puts them on the terrain, but there is no solver
+ * behind either — nothing else in the world collides with anything. No imposters for ring 2,
+ * no weather, no multiplayer.
  * The editor is deliberately absent from here: ESLint forbids importing `@grandfun/editor`,
  * and the seams this package offers instead are {@link Runtime.onBuilderChange},
  * {@link Runtime.onFrame}, {@link Runtime.setEditorMaterialStats} and
@@ -51,14 +53,52 @@ export type { Budget } from './debug/budgets.js';
 
 export { FrameTimer } from './debug/frame-timer.js';
 
-export { createDebugOverlay } from './debug/overlay.js';
+export { PING_AMBER_MS, PING_RED_MS, createDebugOverlay, formatPing } from './debug/overlay.js';
 export type { DebugOverlay, DebugOverlayOptions, SceneDebugStats } from './debug/overlay.js';
 
 export { createRuntime } from './runtime/runtime.js';
-export type { PlayerMode, Runtime, RuntimeOptions } from './runtime/runtime.js';
+export type {
+  PlayerMode,
+  Runtime,
+  RuntimeOptions,
+  SharedVehicles,
+  VehicleNetPort,
+} from './runtime/runtime.js';
 
-export { createChat, parseChatLine, runChatLine } from './ui/chat.js';
-export type { Chat, ChatCommand, ChatEntry, ChatOptions, ChatReply, ChatTone } from './ui/chat.js';
+export {
+  MAX_VISIBLE_REMOTE_PLAYERS,
+  createRemotePlayers,
+  remoteAvatarCost,
+  remotesCommand,
+} from './net/remote-players.js';
+export type {
+  RemoteAvatarCost,
+  RemotePlayers,
+  RemotePlayersOptions,
+  RosterEntry,
+} from './net/remote-players.js';
+
+export { createRemoteVehicles, remoteCarCost } from './net/remote-vehicles.js';
+export type {
+  RemoteCarCost,
+  RemoteSeatAnchors,
+  RemoteVehiclePose,
+  RemoteVehicles,
+  RemoteVehiclesOptions,
+  SeatWorldPose,
+  VehicleSeats,
+} from './net/remote-vehicles.js';
+
+export { createChat, dispatchChatLine, parseChatLine, runChatLine } from './ui/chat.js';
+export type {
+  Chat,
+  ChatCommand,
+  ChatEntry,
+  ChatOptions,
+  ChatReply,
+  ChatTone,
+  SayHandler,
+} from './ui/chat.js';
 
 export {
   CREATIVE_SPEED_SCALE,
@@ -103,6 +143,35 @@ export type { RigReport } from './character/rig.js';
 export { CHARACTER_HEIGHT_M, loadCharacter, loadClipSet } from './character/loader.js';
 export type { LoadCharacterOptions, LoadedCharacter } from './character/loader.js';
 
+export {
+  AVATAR_CHARACTER_URLS,
+  AVATAR_DISPLAY_NAMES,
+  applyAppearance,
+  appearanceKey,
+  collectMaterialSlots,
+  isUntinted,
+} from './character/appearance.js';
+
+export { readStoredIdentity, showCharacterSelect } from './ui/character-select.js';
+export type { PlayerIdentity } from './ui/character-select.js';
+
+export { createMediaPanel } from './ui/media-consent.js';
+export type { MediaPanel } from './ui/media-consent.js';
+
+export {
+  EXPRESSION_TUNING,
+  createFaceTracker,
+  createIdleFace,
+  mapBlendshapes,
+  smoothExpression,
+} from './face/index.js';
+export type { BlendshapeScores, FaceTracker, FaceTrackerStats } from './face/index.js';
+
+export { desiredPeers } from './voice/mesh.js';
+export type { PeerCandidate } from './voice/mesh.js';
+export { createVoiceChat } from './voice/voice-chat.js';
+export type { VoiceChat, VoiceChatOptions, VoiceChatStats } from './voice/voice-chat.js';
+
 export { AUTHORED_SPEED_MPS, createAnimator } from './character/animator.js';
 export type { Animator, PlayOptions } from './character/animator.js';
 
@@ -124,8 +193,24 @@ export type { CharacterController } from './character/controller.js';
 export { INVENTORY_SLOTS, createInventory } from './gameplay/inventory.js';
 export type { Inventory, ItemKind } from './gameplay/inventory.js';
 
-export { PICKUP_RADIUS_M, PUNCH_REACH_M, createTrashField } from './gameplay/trash.js';
-export type { PunchOutcome, TrashField, TrashFieldOptions } from './gameplay/trash.js';
+export {
+  PICKUP_RADIUS_M,
+  PUNCH_REACH_M,
+  activeTrashField,
+  createTrashField,
+} from './gameplay/trash.js';
+export type {
+  PunchOutcome,
+  TrashField,
+  TrashFieldOptions,
+  TrashRemotePort,
+} from './gameplay/trash.js';
+
+export { PUNCH_ARC_COS, nearestInArc, withinPunchArc } from './gameplay/melee.js';
+export type { MeleeSpot, MeleeTarget } from './gameplay/melee.js';
+
+export { WORLD_PICKUP_REQUEST_RATE_PER_S, createWorldSync } from './gameplay/world-sync.js';
+export type { WorldEventSource, WorldSyncOptions } from './gameplay/world-sync.js';
 
 export { createHud } from './hud/hud.js';
 export type { Hud, HudState } from './hud/hud.js';
@@ -171,6 +256,17 @@ export type { ManagedRenderer, RendererOptions, RendererResolution } from './ren
 export { createSky } from './render/sun.js';
 export type { Sky, SkyOptions } from './render/sun.js';
 
+// The drawn sky. `createSky` builds all three itself once it is given a material registry;
+// they are exported for the bench, which measures them one at a time.
+export { sunDirection } from './render/sky-state.js';
+export type { SkyState } from './render/sky-state.js';
+export { createSkyDome } from './render/sky-dome.js';
+export type { SkyDome, SkyDomeOptions } from './render/sky-dome.js';
+export { createCelestial } from './render/celestial.js';
+export type { Celestial, CelestialOptions } from './render/celestial.js';
+export { createClouds } from './render/clouds.js';
+export type { Clouds, CloudsOptions } from './render/clouds.js';
+
 export {
   equationOfTimeMinutes,
   hourAngleRad,
@@ -201,6 +297,7 @@ export type { Landmarks, LandmarksOptions } from './world/landmarks.js';
 export {
   DEFAULT_VEHICLE_TUNING,
   NEUTRAL_INPUT,
+  PARKED_INPUT,
   bodyTilt,
   createVehicleState,
   integrateSpeed,
@@ -225,7 +322,7 @@ export type { CarMesh } from './vehicle/car-mesh.js';
 export { createDriveInput, driveInputFromAxes } from './vehicle/drive-input.js';
 export type { DriveInput } from './vehicle/drive-input.js';
 
-export { createVehicle } from './vehicle/vehicle.js';
+export { DRIVER_SEAT_OFFSET, PASSENGER_SEAT_OFFSET, createVehicle } from './vehicle/vehicle.js';
 export type { Vehicle, VehicleOptions } from './vehicle/vehicle.js';
 
 export {
@@ -330,15 +427,31 @@ export type {
   TileViewpoint,
 } from './stream/tile-loader.js';
 
-export { FLY_INTENT_STILL, createFlyCamera } from './camera/fly-camera.js';
-export type { FlyCamera, FlyCameraOptions, FlyIntent } from './camera/fly-camera.js';
+export { GOD_INTENT_STILL, createGodCamera } from './camera/god-camera.js';
+export type { GodCamera, GodCameraOptions, GodIntent } from './camera/god-camera.js';
+
+export { builderCommand, createBuilderState, parseBuilderToggle } from './gameplay/builder.js';
+export type { BuilderListener, BuilderState } from './gameplay/builder.js';
 
 export {
-  builderCommand,
   clockMinutesToUtcMs,
-  createBuilderState,
-  parseBuilderToggle,
+  createTimeOfDayState,
+  formatClockMinutes,
   parseClockMinutes,
   timeCommand,
-} from './gameplay/builder.js';
-export type { BuilderListener, BuilderState, TimeCommandOptions } from './gameplay/builder.js';
+  utcMsToClockMinutes,
+} from './gameplay/time-of-day.js';
+export type {
+  TimeCommandOptions,
+  TimeOfDayListener,
+  TimeOfDayState,
+} from './gameplay/time-of-day.js';
+
+export { helpCommand } from './gameplay/help.js';
+export type { HelpCommandOptions } from './gameplay/help.js';
+
+export { SUMMON_DISTANCE_M, summonCarCommand, summonSpot } from './gameplay/summon-car.js';
+export type { SummonCarCommandOptions, SummonSpot } from './gameplay/summon-car.js';
+
+export { createSettingsPanel } from './ui/settings.js';
+export type { SettingsPanel, SettingsPanelOptions } from './ui/settings.js';

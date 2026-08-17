@@ -145,8 +145,8 @@ const GROUND_ANCHOR: Vec3 = Object.freeze({ x: 0, y: 0, z: 0 });
 /**
  * How far in front of the camera a model lands when the view centre hits nothing.
  *
- * 12 m is a little past the fly camera's near work distance: on screen at any pitch, and
- * not inside the camera at any of them.
+ * 12 m is a little past the overhead camera's closest zoom: on screen at any tilt, and not
+ * inside the camera at any of them.
  */
 const FALLBACK_PLACEMENT_DISTANCE_M = 12;
 
@@ -169,10 +169,16 @@ const SNAP_TOGGLE_CODE = 'KeyX';
 /**
  * Cycles the handle gizmo through move → yaw → scale.
  *
- * Not `S`, which Blender uses and which everyone reaches for first: builder mode flies on
- * WASD, so `S` is already "back". `G` and `R` are likewise spoken for as the hold-to-drag
- * modifiers below, and `T`, `E`, `F` and `Q` all mean something to the character runtime.
- * `C` is free, and "cycle" is what the key actually does.
+ * Not `S`, which Blender uses and which everyone reaches for first: builder mode pans the
+ * camera on WASD, so `S` is already "back". `G` and `R` are likewise spoken for as the
+ * hold-to-drag modifiers below, and `T`, `E`, `F` and `Q` all mean something to the character
+ * runtime. `C` is free — it was the flight descend key until the overhead camera took flight
+ * away — and "cycle" is what the key actually does.
+ *
+ * `R` and `X` above are also the runtime's turn-and-remove pair for placed buildings, and the
+ * overlap is safe rather than lucky: builder mode feeds the character a still intent, so no
+ * gameplay edge fires while this overlay has the camera. They are the same two verbs either
+ * way, which is the reason not to move them apart.
  */
 const GIZMO_MODE_CODE = 'KeyC';
 
@@ -192,8 +198,20 @@ function nextTransformMode(mode: TransformMode): TransformMode {
 const TRANSLATE_HANDLE: GizmoHandle = Object.freeze({ kind: 'translate-plane', normal: 'y' });
 const ROTATE_HANDLE: GizmoHandle = Object.freeze({ kind: 'rotate' });
 
+/**
+ * One hint bar, because builder mode has one state.
+ *
+ * There were two, for as long as the camera took pointer lock to look with: the mouse
+ * belonged either to the camera or to the editor, and a single list that named both sets of
+ * keys read as a contradiction — `Shift` documented as add-to-selection on the same line as
+ * `Shift` descends. The overhead camera never takes the lock, so the cursor is the editor's
+ * for the whole of builder mode and every line here is true whenever it is read.
+ *
+ * The camera's own three gestures are on the HUD's prompt line rather than here, so this bar
+ * is only ever the tools.
+ */
 const HINT_LINES: readonly string[] = Object.freeze([
-  'right-drag look · WASD fly · click select · shift add · alt remove',
+  'click select · shift add · alt remove · drag a box',
   'drag the handles · C: move/yaw/scale · X: grid snap',
   'hold G drag: move · hold R drag: yaw',
   'Del: delete · Ctrl/Cmd+D: duplicate · Ctrl/Cmd+Z: undo',
@@ -208,6 +226,15 @@ const DOCK_CLASS = 'gf-builder';
  * type — is theirs and survives.
  */
 const DOCK_CSS = `
+.${DOCK_CLASS}, .${DOCK_CLASS}__hints {
+  /* Every gesture here is a drag — sliders, the palette, a handle — and a drag that begins
+     on selectable text selects it, so the panel fills with browser blue behind the control
+     being used. Inputs opt back in below. The prefix is for Safari. */
+  -webkit-user-select: none; user-select: none;
+}
+.${DOCK_CLASS} input[type="text"], .${DOCK_CLASS} input[type="search"], .${DOCK_CLASS} textarea {
+  -webkit-user-select: text; user-select: text;
+}
 .${DOCK_CLASS} {
   position: fixed; top: 8px; right: 8px; bottom: 8px; width: 312px; z-index: 2147483646;
   display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
@@ -1003,6 +1030,11 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
       afterSelectionChange();
       return;
     }
+    // These used to be gated on whether the camera had the mouse, because `C` also meant
+    // descend and `G`/`X` sat next to flight keys. The overhead camera moves on WASD, turns on
+    // the right button and zooms on the wheel, so it claims no key the editor wants and the
+    // gate is gone with it — a keystroke here means the same thing for the whole of builder
+    // mode, which is the overlap this pass exists to remove.
     switch (event.code) {
       case TRANSLATE_MODIFIER_CODE:
         translateHeld = true;

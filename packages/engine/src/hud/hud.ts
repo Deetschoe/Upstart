@@ -47,11 +47,13 @@ export interface Hud {
 const ITEM_LABEL: Readonly<Record<ItemKind, string>> = Object.freeze({
   food: 'Food',
   drink: 'Drink',
+  building: 'Build',
 });
 
 const ITEM_COLOUR: Readonly<Record<ItemKind, string>> = Object.freeze({
   food: '#7bc96f',
   drink: '#d9a441',
+  building: '#8fa9c4',
 });
 
 /** Below this the health bar turns red. Purely cosmetic; no mechanic reads it. */

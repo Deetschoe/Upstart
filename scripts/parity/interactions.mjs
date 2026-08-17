@@ -29,6 +29,10 @@ const browser = await puppeteer.launch({
   args: ['--window-size=1280,760', '--hide-scrollbars'],
 });
 const page = await browser.newPage();
+// Skip the first-run character screen: a stored name auto-joins with the default look.
+await page.evaluateOnNewDocument(() => {
+  globalThis.localStorage.setItem('grandfun.playerName', 'parity');
+});
 await page.setViewport({ width: 1280, height: 720 });
 await page.goto(URL, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction('globalThis.__grandfun !== undefined', { timeout: 20000 });
@@ -86,7 +90,7 @@ await check('a rideable bike stands there', async () =>
   (await state()).prompt.includes('ride the bike'),
 );
 
-await page.keyboard.press('Space');
+await page.keyboard.press('KeyF');
 await sleep(500);
 await shot('3-mounted.png');
 
@@ -106,7 +110,7 @@ await check(
 );
 
 // Hop off, and confirm the chime rang at least once while walking the doorway radius.
-await page.keyboard.press('Space');
+await page.keyboard.press('KeyF');
 await sleep(400);
 await check('dismounted: back on foot', async () => (await state()).mode === 'onFoot');
 await shot('5-dismounted.png');

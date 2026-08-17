@@ -8,6 +8,10 @@ const browser = await puppeteer.launch({
   args: ['--window-size=1280,760'],
 });
 const page = await browser.newPage();
+// Skip the first-run character screen: a stored name auto-joins with the default look.
+await page.evaluateOnNewDocument(() => {
+  globalThis.localStorage.setItem('grandfun.playerName', 'parity');
+});
 await page.setViewport({ width: 1280, height: 720 });
 await page.goto('http://localhost:5174/?time=13:30', { waitUntil: 'domcontentloaded' });
 await page.waitForFunction('globalThis.__grandfun !== undefined', { timeout: 20000 });

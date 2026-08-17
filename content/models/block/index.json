@@ -1,0 +1,125 @@
+{
+  "atlas": "atlas.webp",
+  "models": [
+    {
+      "name": "bike-rack",
+      "file": "bike-rack.glb",
+      "modelId": "mdl_blockbikerack",
+      "heightM": 0.85,
+      "atlasCell": {
+        "col": 0,
+        "row": 0
+      }
+    },
+    {
+      "name": "city-bike",
+      "file": "city-bike.glb",
+      "modelId": "mdl_blockcitybike",
+      "heightM": 1.05,
+      "atlasCell": {
+        "col": 1,
+        "row": 0
+      }
+    },
+    {
+      "name": "fire-hydrant",
+      "file": "fire-hydrant.glb",
+      "modelId": "mdl_blockfirehydrant",
+      "heightM": 0.75,
+      "atlasCell": {
+        "col": 2,
+        "row": 0
+      }
+    },
+    {
+      "name": "newspaper-box",
+      "file": "newspaper-box.glb",
+      "modelId": "mdl_blocknewspaperbox",
+      "heightM": 1.15,
+      "atlasCell": {
+        "col": 3,
+        "row": 0
+      }
+    },
+    {
+      "name": "parking-meter",
+      "file": "parking-meter.glb",
+      "modelId": "mdl_blockparkingmeter",
+      "heightM": 1.5,
+      "atlasCell": {
+        "col": 0,
+        "row": 1
+      }
+    },
+    {
+      "name": "parklet",
+      "file": "parklet.glb",
+      "modelId": "mdl_blockparklet",
+      "heightM": 1,
+      "atlasCell": {
+        "col": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "sf-trash-can",
+      "file": "sf-trash-can.glb",
+      "modelId": "mdl_blocksftrashcan",
+      "heightM": 1.1,
+      "atlasCell": {
+        "col": 2,
+        "row": 1
+      }
+    },
+    {
+      "name": "street-lamp",
+      "file": "street-lamp.glb",
+      "modelId": "mdl_blockstreetlamp",
+      "heightM": 7.5,
+      "atlasCell": {
+        "col": 3,
+        "row": 1
+      }
+    },
+    {
+      "name": "street-tree",
+      "file": "street-tree.glb",
+      "modelId": "mdl_blockstreettree",
+      "heightM": 8,
+      "atlasCell": {
+        "col": 0,
+        "row": 2
+      }
+    },
+    {
+      "name": "utility-box",
+      "file": "utility-box.glb",
+      "modelId": "mdl_blockutilitybox",
+      "heightM": 1.4,
+      "atlasCell": {
+        "col": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "paint-white",
+      "file": "paint-white.glb",
+      "modelId": "mdl_blockpaintwhite",
+      "heightM": 0.03,
+      "atlasCell": {
+        "col": 2,
+        "row": 2
+      }
+    },
+    {
+      "name": "paint-green",
+      "file": "paint-green.glb",
+      "modelId": "mdl_blockpaintgreen",
+      "heightM": 0.03,
+      "atlasCell": {
+        "col": 3,
+        "row": 2
+      }
+    }
+  ]
+}

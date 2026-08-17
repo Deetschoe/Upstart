@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "contractVersion": "0.1.0",
+  "tileId": "sf_m001_p006",
+  "coord": {
+    "x": -1,
+    "z": 6
+  },
+  "tileSizeM": 250,
+  "originLocal": {
+    "x": -250,
+    "y": 0,
+    "z": 1500
+  },
+  "bounds": {
+    "minX": -263.406,
+    "maxX": 14.262,
+    "minZ": 1490.67,
+    "maxZ": 1762.329,
+    "minY": 8.597,
+    "maxY": 33.747
+  },
+  "neighborhood": "Mission",
+  "bakeRevision": 107261721,
+  "bakedAt": "2026-08-08T19:07:47.754Z",
+  "lods": [
+    {
+      "ring": 0,
+      "geometry": {
+        "uri": "tiles/sf_m001_p006/lod0.glb",
+        "byteLength": 344492,
+        "sha256": "3a07f0ef2a555922a0bb90adca811c3a8906326672bc8a9a2b0b71d20236543b",
+        "format": "glb",
+        "compression": "none",
+        "triangleCount": 5077,
+        "drawCallEstimate": 2,
+        "materialCount": 1
+      },
+      "hasCollision": true,
+      "hasProps": true
+    },
+    {
+      "ring": 1,
+      "geometry": {
+        "uri": "tiles/sf_m001_p006/lod1.glb",
+        "byteLength": 73308,
+        "sha256": "b1a19179d488087e3be0573e1509776177b1cbbe09e2f43495d1278c9067cacc",
+        "format": "glb",
+        "compression": "none",
+        "triangleCount": 1335,
+        "drawCallEstimate": 1,
+        "materialCount": 1
+      },
+      "hasCollision": false,
+      "hasProps": false
+    }
+  ],
+  "atlas": null,
+  "instanceSets": [
+    {
+      "kind": "binary",
+      "modelId": "mdl_streettree",
+      "count": 234,
+      "layout": "f32-xyz-yaw-scale",
+      "asset": {
+        "uri": "tiles/sf_m001_p006/props-mdl_streettree.bin",
+        "byteLength": 4680,
+        "sha256": "6674a70768580b893b19217d331df0b32c3e1b9df376ecb7e07f30868af71dda"
+      }
+    }
+  ],
+  "featureIdEncoding": "gltf-node-extras",
+  "budget": {
+    "triangleCount": 5077,
+    "drawCallEstimate": 2,
+    "materialCount": 1,
+    "textureByteLength": 0,
+    "totalByteLength": 426567
+  },
+  "dataSources": [
+    {
+      "schemaVersion": 1,
+      "title": "DataSF — Analysis Neighborhoods (ajp5-b2md)",
+      "sourceUrl": "https://data.sfgov.org/Geographic-Locations-and-Boundaries/Analysis-Neighborhoods/ajp5-b2md",
+      "licence": "public-domain",
+      "attribution": "City and County of San Francisco (DataSF)",
+      "rightsDeclared": true,
+      "submittedBy": "grandcity-pipeline",
+      "submittedAt": "2026-08-08T19:07:45.181Z",
+      "optimization": null
+    },
+    {
+      "schemaVersion": 1,
+      "title": "DataSF — Building Footprints (ynuv-fyni)",
+      "sourceUrl": "https://data.sfgov.org/Housing-and-Buildings/Building-Footprints/ynuv-fyni",
+      "licence": "public-domain",
+      "attribution": "City and County of San Francisco (DataSF)",
+      "rightsDeclared": true,
+      "submittedBy": "grandcity-pipeline",
+      "submittedAt": "2026-08-08T19:07:44.994Z",
+      "optimization": null
+    },
+    {
+      "schemaVersion": 1,
+      "title": "DataSF — Street Tree List (tkzw-k3nq)",
+      "sourceUrl": "https://data.sfgov.org/City-Infrastructure/Street-Tree-List/tkzw-k3nq",
+      "licence": "public-domain",
+      "attribution": "City and County of San Francisco (DataSF)",
+      "rightsDeclared": true,
+      "submittedBy": "grandcity-pipeline",
+      "submittedAt": "2026-08-08T19:07:45.439Z",
+      "optimization": null
+    },
+    {
+      "schemaVersion": 1,
+      "title": "OpenStreetMap — Mission District streets, buildings and street furniture",
+      "sourceUrl": "https://www.openstreetmap.org/copyright",
+      "licence": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "rightsDeclared": true,
+      "submittedBy": "grandcity-pipeline",
+      "submittedAt": "2026-08-08T19:07:43.881Z",
+      "optimization": null
+    },
+    {
+      "schemaVersion": 1,
+      "title": "USGS 3D Elevation Program — bare-earth DEM",
+      "sourceUrl": "https://www.usgs.gov/3d-elevation-program",
+      "licence": "public-domain",
+      "attribution": "U.S. Geological Survey, 3D Elevation Program",
+      "rightsDeclared": true,
+      "submittedBy": "grandcity-pipeline",
+      "submittedAt": "2026-08-08T19:07:47.754Z",
+      "optimization": null
+    }
+  ]
+}

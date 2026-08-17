@@ -44,11 +44,40 @@ export interface ChatReply {
   readonly text: string;
 }
 
+/**
+ * Which heading a command files under in `/help`.
+ *
+ * A player looking for a command knows what they are trying to *do* — get somewhere, put
+ * something down — and not which module it was written in. One flat alphabetical list makes
+ * them read all of it to find out whether the thing they want exists at all.
+ *
+ * Optional, and the default is the last group, so a command that omits it is still listed.
+ * A command missing from `/help` is a command the player will never find; a command under a
+ * slightly wrong heading is one they find a second later.
+ */
+export type ChatCommandGroup = 'travel' | 'world' | 'build' | 'items' | 'chat';
+
 export interface ChatCommand {
   /** Lower-case, without the leading slash. */
   readonly name: string;
-  /** One line, printed back when the command is called with arguments it cannot use. */
+  /**
+   * One line, printed back when the command is called with arguments it cannot use, and by
+   * `/help <name>`. This is the long form: it may spell out argument grammar and what the
+   * command leaves behind, because it is only read by someone who asked about this command.
+   */
   readonly usage: string;
+  /**
+   * One short clause for the `/help` index — what the command does, no arguments, no keys.
+   *
+   * Separate from {@link usage} because the two are read in opposite situations. An index is
+   * scanned, so every entry must fit a line and say only what distinguishes it from its
+   * neighbours; an error message is read closely by someone who already got it wrong. Folding
+   * them together gave an index that explained which key eats food, which is not what anyone
+   * scanning a list of commands is looking for.
+   */
+  readonly summary?: string;
+  /** Defaults to the last group in `/help`. */
+  readonly group?: ChatCommandGroup;
   run(args: readonly string[]): ChatReply;
 }
 
@@ -69,10 +98,48 @@ export interface ChatOptions {
   readonly keyboard: Pick<Keyboard, 'setCaptured'>;
   /** Commands reachable with a leading slash. Defaults to none. */
   readonly commands?: readonly ChatCommand[];
+  /**
+   * Gives the mouse back to the camera when the field is closed on purpose.
+   *
+   * Opening chat releases the pointer lock, and for years of this game's life nothing took it
+   * back: you finished typing, and the camera stayed dead until you remembered to click the
+   * canvas. That is a full stop in the middle of playing, and it is worse for being invisible
+   * — nothing on screen says the game is waiting for a click.
+   *
+   * Only `Enter` and `Escape` call it, and only if chat is what released the lock in the first
+   * place. Both are keystrokes, which is what a browser wants behind a lock request; a blur is
+   * not, and re-grabbing on one would mean clicking the settings panel and losing the cursor
+   * to the game on the way there.
+   */
+  readonly relock?: () => void;
 }
+
+/**
+ * Takes a say line for delivery elsewhere — the shell's socket, in practice. Returns
+ * whether it was taken: `true` suppresses the local echo (the relay's own echo will print
+ * it back, name attached, in the instance's order), `false` falls back to the offline
+ * behaviour of echoing locally. Commands never reach a handler; they are not speech.
+ */
+export type SayHandler = (text: string) => boolean;
 
 export interface Chat {
   readonly open: boolean;
+  /**
+   * Installs (or, with `null`, removes) the {@link SayHandler}. A setter rather than a
+   * construction option because the network comes and goes across one chat's lifetime:
+   * the shell installs it on every (re)join and clears it when the connection drops.
+   */
+  setSayHandler(handler: SayHandler | null): void;
+  /**
+   * Prints a line nobody typed.
+   *
+   * {@link ChatCommand.run} is synchronous and answers in one line, which is right for every
+   * command that finishes inside the frame it was called in. `/sf` does not: it starts an
+   * 84 MB download and has nothing to report for several seconds. Its progress and its
+   * failures arrive here instead, which is also the only place they *can* arrive — a
+   * command that printed by itself would need a second log to print into.
+   */
+  print(reply: ChatReply): void;
   /** Called once per frame from the runtime's loop. */
   update(intent: MoveIntent): void;
   dispose(): void;
@@ -153,6 +220,24 @@ export function runChatLine(raw: string, commands: readonly ChatCommand[]): read
   return [command.run(entry.args)];
 }
 
+/**
+ * {@link runChatLine}, with the network offered first: a say line goes to the handler,
+ * and only an untaken one (offline, or no handler installed) falls back to the local
+ * echo. Commands and blanks are untouched — a `/tp` typed mid-session must never travel.
+ * Pure like its two halves, so the routing rule is testable without a DOM.
+ */
+export function dispatchChatLine(
+  raw: string,
+  commands: readonly ChatCommand[],
+  sayHandler: SayHandler | null,
+): readonly ChatReply[] {
+  const entry = parseChatLine(raw);
+  if (entry.kind === 'say' && sayHandler !== null && sayHandler(entry.text)) {
+    return [];
+  }
+  return runChatLine(raw, commands);
+}
+
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   style: string,
@@ -178,12 +263,23 @@ const LOG_STYLE = [
   'max-width:100%',
 ].join(';');
 
+/**
+ * `pre-wrap` rather than the default: a reply may be more than one line.
+ *
+ * It was one line per reply for as long as `/help` printed one, and `/help` printed one
+ * because a `\n` assigned through `textContent` collapses to a space without this. That is a
+ * rendering limit masquerading as a design constraint, and it produced a help screen that ran
+ * every command in the game together into a single wrapped paragraph. `pre-wrap` keeps the
+ * newlines and the leading spaces while still wrapping anything too wide for the log, so a
+ * one-line reply renders exactly as it did before.
+ */
 const LINE_STYLE = [
   'padding:3px 9px',
   'border-radius:5px',
   'background:rgba(10,14,22,0.62)',
   'max-width:100%',
   'overflow-wrap:anywhere',
+  'white-space:pre-wrap',
 ].join(';');
 
 /**
@@ -210,7 +306,7 @@ const FIELD_STYLE = [
 ].join(';');
 
 export function createChat(options: ChatOptions): Chat {
-  const { mount, keyboard, commands = [] } = options;
+  const { mount, keyboard, commands = [], relock } = options;
 
   const root = element('div', ROOT_STYLE);
   const log = element('div', LOG_STYLE);
@@ -227,6 +323,10 @@ export function createChat(options: ChatOptions): Chat {
   const lines: HTMLDivElement[] = [];
   let open = false;
   let hideHandle: number | null = null;
+  /** Whether opening the field is what released the pointer lock, and so owes it back. */
+  let heldLock = false;
+  /** Where say lines go while the shell has a socket. See {@link Chat.setSayHandler}. */
+  let sayHandler: SayHandler | null = null;
 
   const cancelHide = (): void => {
     if (hideHandle !== null) {
@@ -262,7 +362,8 @@ export function createChat(options: ChatOptions): Chat {
     }
   };
 
-  const openField = (): void => {
+  /** @param initial What the field starts with — `'/'` when `/` was the key that opened it. */
+  const openField = (initial = ''): void => {
     if (open) {
       return;
     }
@@ -272,12 +373,16 @@ export function createChat(options: ChatOptions): Chat {
     // pointer means every twitch while typing swings the camera — and no way to click into
     // the field at all. Releasing it also means the next canvas click re-locks and closes
     // chat, which is the gesture that already means "back to the game".
-    if (document.pointerLockElement !== null) {
+    heldLock = document.pointerLockElement !== null;
+    if (heldLock) {
       document.exitPointerLock();
     }
-    field.value = '';
+    field.value = initial;
     field.style.display = 'block';
     field.focus();
+    // After `focus`, which some browsers use to select the whole value — a `/` that arrives
+    // selected is a `/` the next keystroke replaces.
+    field.setSelectionRange(initial.length, initial.length);
     showLog();
   };
 
@@ -288,6 +393,7 @@ export function createChat(options: ChatOptions): Chat {
     // Cleared first, because `blur()` below re-enters through `onBlur` and this flag is what
     // stops it recursing.
     open = false;
+    heldLock = false;
     field.value = '';
     field.style.display = 'none';
     field.blur();
@@ -295,12 +401,26 @@ export function createChat(options: ChatOptions): Chat {
     fadeLog();
   };
 
+  /**
+   * Closes the field from a keystroke, and hands the mouse back on the way out.
+   *
+   * Called from the field's own `keydown`, which is the user gesture the lock request needs;
+   * from anywhere else the browser refuses and the player is back to clicking.
+   */
+  const dismiss = (): void => {
+    const owed = heldLock;
+    closeField();
+    if (owed) {
+      relock?.();
+    }
+  };
+
   const submit = (): void => {
     const raw = field.value;
     // Closed before the replies are printed, so `push` sees a shut field and starts the
     // linger timer on the answer it is printing.
-    closeField();
-    for (const reply of runChatLine(raw, commands)) {
+    dismiss();
+    for (const reply of dispatchChatLine(raw, commands, sayHandler)) {
       push(reply);
     }
   };
@@ -317,7 +437,7 @@ export function createChat(options: ChatOptions): Chat {
       // Prevented because some browsers revert an input's value on Escape, which would fight
       // the clear in `closeField` for one frame of visible flicker.
       event.preventDefault();
-      closeField();
+      dismiss();
     }
   };
 
@@ -336,7 +456,22 @@ export function createChat(options: ChatOptions): Chat {
       return open;
     },
 
+    setSayHandler(handler: SayHandler | null): void {
+      sayHandler = handler;
+    },
+
+    print(reply: ChatReply): void {
+      push(reply);
+    },
+
     update(intent: MoveIntent): void {
+      if (intent.edges.chatCommand) {
+        // Opens with the slash typed, and does nothing at all if the field is already up —
+        // `openField` returns early, and the keyboard never raises this edge while captured,
+        // so a `/` inside a sentence stays a character. See `InputEdges.chatCommand`.
+        openField('/');
+        return;
+      }
       if (!intent.edges.chat) {
         return;
       }

@@ -40,6 +40,12 @@ export const ASSET_LICENCES = [
   'CC-BY-4.0',
   'CC-BY-SA-4.0',
   'ODbL-1.0',
+  // Added 2026-08-16 for downloaded ML models (the MediaPipe face landmarker,
+  // content/face/). Apache-2.0 permits commercial use and modification and requires the
+  // notice be preserved — which is what `attribution` carries. An *interface change*,
+  // reviewed like any other: no schema bump, because the field's meaning is unchanged
+  // and validators only widen.
+  'Apache-2.0',
   'public-domain',
   'original-work',
 ] as const;

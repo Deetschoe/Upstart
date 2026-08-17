@@ -1,32 +1,31 @@
 import { Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import type { InputEdges, MoveIntent } from '../input/keyboard.js';
+import { STILL_INTENT, type InputEdges, type MoveIntent } from '../input/keyboard.js';
 
 import {
   COMMIT_SPEED_MPS,
+  FLIGHT_BOOST,
   FLIGHT_SPEED_MPS,
   RUN_SPEED_MPS,
   SPRINT_SPEED_MPS,
   createCharacterController,
 } from './controller.js';
 
-const NO_EDGES: InputEdges = {
-  jump: false,
-  punch: false,
-  consume: false,
-  chat: false,
-  vehicle: false,
-  vehicleAlias: false,
-};
+// Borrowed rather than spelled out. Every new edge used to break this file for no reason
+// other than that it listed them all, and "nothing is pressed" is exactly what `STILL_INTENT`
+// already means.
+const NO_EDGES: InputEdges = STILL_INTENT.edges;
 
 function intent(partial: Partial<MoveIntent> = {}): MoveIntent {
   return {
     x: 0,
     z: 0,
     sprint: false,
+    sprintHeld: false,
     punchHeld: false,
     jumpHeld: false,
+    descendHeld: false,
     edges: NO_EDGES,
     slot: null,
     ...partial,
@@ -295,10 +294,78 @@ describe('character controller', () => {
     run(controller, 2, intent());
     expect(controller.object.position.y).toBeCloseTo(held, 6);
 
-    // `Shift` descends, and the ground still stops the character.
-    run(controller, 4, intent({ sprint: true }));
+    // `C` descends, and the ground still stops the character.
+    run(controller, 4, intent({ descendHeld: true }));
     expect(controller.object.position.y).toBe(0);
     expect(controller.grounded).toBe(true);
+  });
+
+  it('boosts flight by 5x while the latch is engaged, in both axes', () => {
+    // The vertical is boosted with the horizontal because Twin Peaks is 280 m of hill you
+    // would otherwise fly into at 32 m/s while climbing at 8.
+    const climb = createCharacterController(new Object3D());
+    climb.flying = true;
+    climb.boosting = true;
+    run(climb, 1, intent({ jumpHeld: true }));
+
+    expect(climb.object.position.y).toBeCloseTo(FLIGHT_SPEED_MPS * FLIGHT_BOOST, 1);
+
+    const cruise = createCharacterController(new Object3D());
+    cruise.flying = true;
+    cruise.boosting = true;
+    run(cruise, 3, intent({ z: 1 }));
+
+    expect(cruise.speedMps).toBeCloseTo(SPRINT_SPEED_MPS * FLIGHT_BOOST, 1);
+  });
+
+  it('descends on Shift while flying, and sprints on it on the ground', () => {
+    // One key, two states, and the states never overlap: you cannot sprint in the air and
+    // there is nothing to descend to on the ground. This is where Minecraft puts it, which
+    // is the whole argument for it — the boost moved to a double-tap of `W` to make room.
+    const airborne = createCharacterController(new Object3D());
+    airborne.flying = true;
+    airborne.teleport(0, 40, 0);
+    run(airborne, 1, intent({ sprint: true }));
+
+    expect(airborne.object.position.y).toBeCloseTo(40 - FLIGHT_SPEED_MPS, 1);
+
+    const grounded = createCharacterController(new Object3D());
+    run(grounded, 3, intent({ z: 1, sprint: true }));
+
+    expect(grounded.sprinting).toBe(true);
+    expect(grounded.object.position.y).toBe(0);
+  });
+
+  it('ignores the latch on the ground', () => {
+    // The runtime drops it on landing, but the controller does not depend on that: `boosting`
+    // is a flight speed, and 32 m/s on foot is a car.
+    const controller = createCharacterController(new Object3D());
+    controller.boosting = true;
+    run(controller, 3, intent({ z: 1 }));
+
+    expect(controller.speedMps).toBeCloseTo(RUN_SPEED_MPS, 1);
+  });
+
+  it('does not boost a sprint on the ground', () => {
+    // Five times running speed is 32 m/s. That is a car, and it is not what Shift means down
+    // here — the boost is a travel speed for a city you are flying over.
+    const controller = createCharacterController(new Object3D());
+    run(controller, 3, intent({ z: 1, sprint: true }));
+
+    expect(controller.speedMps).toBeCloseTo(SPRINT_SPEED_MPS, 1);
+  });
+
+  it('does not spend stamina on a boost', () => {
+    // Stamina is the cost of running. Hanging in the air is not running, and a boost that
+    // ran out over the bay would strand you there — eight seconds is longer than the six the
+    // bar holds on the ground.
+    const controller = createCharacterController(new Object3D());
+    controller.flying = true;
+    controller.boosting = true;
+    run(controller, 8, intent({ z: 1 }));
+
+    expect(controller.stamina).toBe(1);
+    expect(controller.speedMps).toBeCloseTo(SPRINT_SPEED_MPS * FLIGHT_BOOST, 1);
   });
 
   it('does not report a takeoff for leaving the ground under power', () => {

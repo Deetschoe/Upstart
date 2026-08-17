@@ -100,6 +100,10 @@ const browser = await puppeteer.launch({
   args: ['--window-size=1280,760', '--hide-scrollbars', '--force-device-scale-factor=1'],
 });
 const page = await browser.newPage();
+// Skip the first-run character screen: a stored name auto-joins with the default look.
+await page.evaluateOnNewDocument(() => {
+  globalThis.localStorage.setItem('grandfun.playerName', 'parity');
+});
 await page.setViewport({ width: 1280, height: 720 });
 page.on('console', (msg) => {
   if (msg.type() === 'error') console.log('[page]', msg.text());

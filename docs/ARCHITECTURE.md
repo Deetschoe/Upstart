@@ -15,17 +15,18 @@ that repository is code.
 
 ## 1. Packages and ownership
 
-| Package               | Owner          | Owns                                                                                           |
-| --------------------- | -------------- | ---------------------------------------------------------------------------------------------- |
-| `packages/shared`     | **Shared**     | Cross-package contracts: coordinates, IDs, tile manifest, deltas, net snapshot, provenance     |
-| `packages/engine`     | Claude Code    | GrandEngine: the Three.js-based runtime — scene graph, streaming, camera, input, debug overlay |
-| `packages/game`       | **Unassigned** | Game systems: player state, driving, activities, progression, NPC behaviour                    |
-| `packages/net`        | Codex #2       | Wire encoding/decoding, client transport, interpolation                                        |
-| `packages/editor`     | Claude Code    | In-browser city editor; produces edit deltas                                                   |
-| `packages/rules`      | Codex #1       | Deterministic rule layer applied on top of generated geometry                                  |
-| `pipeline/`           | Codex #1       | Offline OSM/DataSF → tile baking                                                               |
-| `server/`             | Codex #2       | Economy API, position relay, weather poll, geocoding                                           |
-| `src/` + `index.html` | Shared         | The client shell — the single Vite entry point that CI builds and measures                     |
+| Package               | Owner          | Owns                                                                                                                                                |
+| --------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/shared`     | **Shared**     | Cross-package contracts: coordinates, IDs, tile manifest, deltas, net snapshot, provenance                                                          |
+| `packages/engine`     | Claude Code    | GrandEngine: the Three.js-based runtime — scene graph, streaming, camera, input, debug overlay                                                      |
+| `packages/game`       | **Unassigned** | Game systems: player state, driving, activities, progression, NPC behaviour                                                                         |
+| `packages/net`        | Codex #2       | Wire encoding/decoding, client transport, interpolation                                                                                             |
+| `packages/editor`     | Claude Code    | In-browser city editor; produces edit deltas                                                                                                        |
+| `packages/rules`      | Codex #1       | Deterministic rule layer applied on top of generated geometry                                                                                       |
+| `pipeline/`           | Codex #1       | Offline OSM/DataSF → tile baking                                                                                                                    |
+| `server/`             | Codex #2       | Economy API, position relay, weather poll, geocoding                                                                                                |
+| `src/` + `index.html` | Shared         | The client shell — the single Vite entry point that CI builds and measures                                                                          |
+| `desktop/`            | Claude Code    | Tauri wrapper: a native window onto the deployed site. Rust and config only — no TypeScript, no `@grandfun/*` import, nothing in the browser bundle |
 
 `packages/shared` is owned by nobody and changed by everybody, which is exactly why it is
 the one package with a version number, a full test suite, and a review requirement.
@@ -333,13 +334,15 @@ other change:
 
 **Runtime**
 
-- No collision. The vehicle and the character move through geometry, not against it —
-  Phase 0 forbids a physics engine, and nothing yet substitutes for one. What exists
-  instead is a _height_ query: `Runtime`'s `groundHeightAt` raycasts the resident tile's
-  ground mesh so the player stands on the Mission's real terrain rather than at `y = 0`,
-  which the DEM puts ten metres underground. That is placement, not collision. You can
-  still walk through a wall.
-- No imposters for ring 2, and no weather. Fog and the ring policy are the whole LOD story.
+- No physics engine, and no general collision. Buildings are the one exception:
+  `world/blockers.ts` pushes the car and the character out of the axis-aligned footprints
+  the tile builder emits alongside the geometry. Nothing else in the world collides —
+  props, trash, trees and the car itself are all passable, and there is no solver, no
+  contact manifold and no restitution behind the part that does work.
+- No imposters for ring 2. Fog and the ring policy are the whole LOD story.
+- No weather. The clouds drift and take the sun's colour, and that is all they do: there is
+  no rain, no wind that anything else feels, no overcast state and no forecast. A cloud is
+  scenery at altitude, not a system.
 - No multiplayer, no login, no server-side persistence. Editor deltas are written into the
   working copy by dev middleware and committed by hand; that is authoring, not persistence.
 
@@ -349,8 +352,19 @@ Built since Phase 0, and therefore no longer deferred:
   `tile-loader.ts` fetch, decode (off the main thread, via `tile-decode-worker.ts`), build
   and evict real baked glTF against the ring policy in `tile-residency.ts`. LOD switching
   is live. `Runtime` streams the nine-tile Mission bake and spawns on `sf_m001_p006`.
-- **Time of day.** `render/solar.ts` computes the sun from San Francisco's real wall clock;
-  `render/sun.ts` drives sky colour, fog and the one shadow caster from it.
+- **Time of day, and a drawn sky.** `render/solar.ts` computes the sun from San Francisco's
+  real wall clock; `render/sun.ts` drives sky colour, fog and the one shadow caster from it,
+  and publishes the one `SkyState` that `render/sky-dome.ts` (gradient + baked sun glow),
+  `render/celestial.ts` (sun disc + stars) and `render/clouds.ts` (drifting instanced
+  geometry) all read. Four draw calls and 15,576 triangles, measured, against budgets of 150
+  and 350,000 — 14,112 of those triangles are the clouds, which is what it costs for a puff
+  to read as vapour rather than as a faceted object. All three are opt-in: `createSky` draws none of them unless it is handed the
+  material registry, which is how the bench still measures a world with no sky in it.
+- **Building collision.** `stream/tile-mesh.ts` emits one footprint per building and
+  `world/blockers.ts` pushes movers out of them. `Runtime`'s `groundHeightAt` remains a
+  _height_ query — it raycasts the resident tile so the player stands on the Mission's real
+  terrain rather than at `y = 0`, which the DEM puts ten metres underground — and it counts
+  a rooftop on purpose, which is exactly why the wall test has to run before it.
 
 Built in Phase 0, and therefore no longer deferred: the renderer wiring, the scene, the
 orbit and chase cameras, keyboard input, the three-bucket scene registry, the capped

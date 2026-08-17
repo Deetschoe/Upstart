@@ -107,14 +107,26 @@ export class TileSourceError extends Error {
   }
 }
 
+/**
+ * Adds the trailing slash, and rejects a base this source cannot resolve against.
+ *
+ * The check is here, at construction, because the alternative is where it actually bit:
+ * `new URL(path, '/bake/')` throws `TypeError: Invalid base URL` from inside `resolve`,
+ * which runs once per frame from the streamer's `update`, which runs inside the render
+ * loop. A root-relative base therefore surfaced as a dead canvas and a stack trace with
+ * no mention of the setting that caused it. Failing in `createHttpTileSource` names the
+ * option, names the value, and happens once.
+ */
 function normaliseBaseUri(baseUri: string): string {
   const withSlash = baseUri.endsWith('/') ? baseUri : `${baseUri}/`;
-  // `new URL('a.json', '/bake/')` throws: a relative base is not a base. In a browser the
-  // page's own origin is the only sensible anchor for one, so a relative `baseUri` (the
-  // default `/bake/` included) is made absolute here, once. An absolute input round-trips
-  // unchanged, and outside a browser (tests, tooling) callers already pass absolute URIs.
-  const href = (globalThis as { location?: { href?: string } }).location?.href;
-  return href === undefined ? withSlash : new URL(withSlash, href).toString();
+  if (!URL.canParse(withSlash)) {
+    throw new TileSourceError(
+      'baseUri must be absolute — a path like "/bake/" cannot be a URL base. ' +
+        'Resolve it against the document first, e.g. new URL(path, location.href).href',
+      baseUri,
+    );
+  }
+  return withSlash;
 }
 
 /**

@@ -153,6 +153,71 @@ describe('flight', () => {
     expect(flight.step(0, true, true).entered).toBe(false);
   });
 
+  // `/sf` puts the character 250 m over a city with nothing under them to jump off, so
+  // flight has to be grantable without a gesture. These are the ways that can go wrong.
+  describe('start', () => {
+    it('is airborne immediately, and announces it on the next step', () => {
+      const flight = createFlight();
+      flight.start();
+
+      expect(flight.flying).toBe(true);
+      const step = flight.step(1, false, true);
+      expect(step.flying).toBe(true);
+      expect(step.entered).toBe(true);
+    });
+
+    it('announces once, not on every frame it is left in the air', () => {
+      const flight = createFlight();
+      flight.start();
+      flight.step(1, false, true);
+
+      expect(flight.step(1.02, false, true).entered).toBe(false);
+    });
+
+    it('does not re-announce a flight it is already in', () => {
+      // Two `/sf` in a row, or a mode change that re-grants: the clip is already playing and
+      // restarting it from frame zero is a visible hitch for no reason.
+      const flight = createFlight();
+      flight.start();
+      flight.step(1, false, true);
+      flight.start();
+
+      expect(flight.step(1.02, false, true).entered).toBe(false);
+    });
+
+    it('lands on a double-tap like any other flight', () => {
+      const flight = createFlight();
+      flight.start();
+      flight.step(1, false, true);
+      flight.step(1.02, true, true);
+
+      expect(flight.step(1.04, true, true).exited).toBe(true);
+      expect(flight.flying).toBe(false);
+    });
+
+    it('is revoked the moment the mode stops permitting it', () => {
+      // Leaving `/sf` in survival. The character must come down rather than hover over the
+      // Mission, and it must report the exit so the clip is released.
+      const flight = createFlight();
+      flight.start();
+
+      const step = flight.step(1, false, false);
+      expect(step.flying).toBe(false);
+      expect(step.exited).toBe(true);
+    });
+
+    it('drops a pending announcement when cancelled before it is read', () => {
+      // Boarding a car on the frame flight was granted. Without this the seated character
+      // would be told it had just taken off.
+      const flight = createFlight();
+      flight.start();
+      flight.cancel();
+
+      expect(flight.step(1, false, true).entered).toBe(false);
+      expect(flight.flying).toBe(false);
+    });
+  });
+
   it('pairs either side of the threshold, not exactly on it', () => {
     // The exact boundary is deliberately not asserted. `1 + 0.3 - 1` is 0.30000000000000004
     // in binary floating point, so "exactly 300 ms" is not a state this machine can be put

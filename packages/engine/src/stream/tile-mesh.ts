@@ -37,6 +37,7 @@ import {
 } from 'three';
 import type { MaterialRegistry } from '../render/materials.js';
 import { triangleCount, type SceneBudget } from '../render/scene-budget.js';
+import type { Blocker } from '../world/blockers.js';
 import type { TileColorAttribute, TileGeometryPayload, TileMeshPart } from './tile-decode.js';
 
 const UP_AXIS = new Vector3(0, 1, 0);
@@ -73,6 +74,15 @@ export interface TileMeshes {
    * `intersection.batchId`; this map turns it into the id an edit delta can target.
    */
   readonly features: ReadonlyMap<number, SourceFeatureId>;
+  /**
+   * One world-space footprint per building, for anything that has to not drive into them.
+   *
+   * Only bucket 3 contributes. Ground and roads are the surface you move *on* and props are
+   * street furniture a car is expected to flatten, so neither belongs here — this is the
+   * same three-bucket split the rest of the file turns on, read for collision instead of
+   * for draw calls.
+   */
+  readonly blockers: readonly Blocker[];
   readonly triangles: number;
   readonly drawCalls: number;
   /** Removes every element from the budget and releases the geometry this tile owns. */
@@ -271,6 +281,8 @@ export function buildTileMeshes(options: BuildTileMeshesOptions): TileMeshes {
   const features = new Map<number, SourceFeatureId>();
   const instanced: InstancedMesh[] = [];
 
+  const blockers: Blocker[] = [];
+
   let merged: Mesh | null = null;
   let batched: BatchedMesh | null = null;
   let triangles = 0;
@@ -323,6 +335,24 @@ export function buildTileMeshes(options: BuildTileMeshesOptions): TileMeshes {
       const instanceId = mesh.addInstance(geometryId);
       if (part.featureId !== null) {
         features.set(instanceId, part.featureId);
+      }
+      // Harvested here because this is the only place the per-building box exists: it is
+      // computed for `BatchedMesh`'s own culling and then thrown away with the staging
+      // geometry two lines down. Rebuilding it later would mean reading vertices back out
+      // of the batch's shared buffer. Rebased to world metres now so a consumer never has
+      // to know which tile a footprint came from.
+      const box = geometry.boundingBox;
+      if (box !== null) {
+        blockers.push({
+          minX: originLocal.x + box.min.x,
+          maxX: originLocal.x + box.max.x,
+          minZ: originLocal.z + box.min.z,
+          maxZ: originLocal.z + box.max.z,
+          // The roof, so a flying player can land on it instead of being shoved off — see
+          // `Blocker.maxY`. Free here and unrecoverable later, for the same reason as the
+          // footprint itself.
+          maxY: originLocal.y + box.max.y,
+        });
       }
       // `addGeometry` copies into the batch's own buffers, so the staging geometry is
       // dead the moment it returns. Keeping it would double a tile's vertex memory.
@@ -401,6 +431,7 @@ export function buildTileMeshes(options: BuildTileMeshesOptions): TileMeshes {
     batched,
     instanced,
     features,
+    blockers,
     triangles,
     drawCalls,
     dispose(): void {

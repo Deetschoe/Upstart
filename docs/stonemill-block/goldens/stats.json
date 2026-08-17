@@ -66,11 +66,11 @@
     }
   ],
   "renderer": {
-    "drawCalls": 40,
-    "triangles": 86058,
-    "programs": 10,
-    "textures": 25,
-    "geometries": 67,
+    "drawCalls": 42,
+    "triangles": 101610,
+    "programs": 15,
+    "textures": 26,
+    "geometries": 70,
     "city": {
       "mode": "worker",
       "resident": 9,
@@ -78,8 +78,8 @@
       "failed": 0,
       "triangles": 76625,
       "drawCalls": 27,
-      "lastDecodeMs": 3.4000000059604645,
-      "meanDecodeMs": 6.466666668653488,
+      "lastDecodeMs": 2,
+      "meanDecodeMs": 12.999999996688631,
       "decodedTiles": 9
     }
   }

@@ -1,0 +1,135 @@
+{
+  "atlas": "atlas.webp",
+  "models": [
+    {
+      "name": "osmway260359373",
+      "file": "osmway260359373.glb",
+      "modelId": "mdl_fac260359373",
+      "heightM": 11,
+      "atlasCell": {
+        "col": 0,
+        "row": 0
+      }
+    },
+    {
+      "name": "osmway260361512",
+      "file": "osmway260361512.glb",
+      "modelId": "mdl_fac260361512",
+      "heightM": 8.3,
+      "atlasCell": {
+        "col": 1,
+        "row": 0
+      }
+    },
+    {
+      "name": "osmway260361499",
+      "file": "osmway260361499.glb",
+      "modelId": "mdl_fac260361499",
+      "heightM": 6.8,
+      "atlasCell": {
+        "col": 2,
+        "row": 0
+      }
+    },
+    {
+      "name": "osmway260359363",
+      "file": "osmway260359363.glb",
+      "modelId": "mdl_fac260359363",
+      "heightM": 8.6,
+      "atlasCell": {
+        "col": 3,
+        "row": 0
+      }
+    },
+    {
+      "name": "osmway260359387",
+      "file": "osmway260359387.glb",
+      "modelId": "mdl_fac260359387",
+      "heightM": 8.8,
+      "atlasCell": {
+        "col": 0,
+        "row": 1
+      }
+    },
+    {
+      "name": "osmway260361507",
+      "file": "osmway260361507.glb",
+      "modelId": "mdl_fac260361507",
+      "heightM": 19.6,
+      "atlasCell": {
+        "col": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "osmway260359389",
+      "file": "osmway260359389.glb",
+      "modelId": "mdl_fac260359389",
+      "heightM": 12.3,
+      "atlasCell": {
+        "col": 2,
+        "row": 1
+      }
+    },
+    {
+      "name": "osmway260359376",
+      "file": "osmway260359376.glb",
+      "modelId": "mdl_fac260359376",
+      "heightM": 11.5,
+      "atlasCell": {
+        "col": 3,
+        "row": 1
+      }
+    },
+    {
+      "name": "osmway260361488",
+      "file": "osmway260361488.glb",
+      "modelId": "mdl_fac260361488",
+      "heightM": 11.2,
+      "atlasCell": {
+        "col": 0,
+        "row": 2
+      }
+    },
+    {
+      "name": "osmway260361496",
+      "file": "osmway260361496.glb",
+      "modelId": "mdl_fac260361496",
+      "heightM": 11.8,
+      "atlasCell": {
+        "col": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "osmway260359371",
+      "file": "osmway260359371.glb",
+      "modelId": "mdl_fac260359371",
+      "heightM": 7.9,
+      "atlasCell": {
+        "col": 2,
+        "row": 2
+      }
+    },
+    {
+      "name": "osmway260359361",
+      "file": "osmway260359361.glb",
+      "modelId": "mdl_fac260359361",
+      "heightM": 5.8,
+      "atlasCell": {
+        "col": 3,
+        "row": 2
+      }
+    },
+    {
+      "name": "osmway260359393",
+      "file": "osmway260359393.glb",
+      "modelId": "mdl_fac260359393",
+      "heightM": 9.8,
+      "atlasCell": {
+        "col": 0,
+        "row": 3
+      }
+    }
+  ]
+}

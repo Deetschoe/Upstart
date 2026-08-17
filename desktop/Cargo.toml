@@ -1,0 +1,39 @@
+[package]
+name = "grandfun-desktop"
+version = "0.1.0"
+description = "GrandFun desktop wrapper"
+edition = "2021"
+rust-version = "1.77.2"
+publish = false
+
+# Standalone crate. It is deliberately not a member of any Cargo workspace, and there is no
+# Rust anywhere else in this repository for it to join.
+[workspace]
+
+# No `[lib]` target. The generated Tauri template splits `main.rs` and `lib.rs` so the same
+# code can be built for iOS and Android; this wrapper is macOS-only, so the split would be a
+# second file that exists for a platform nobody is targeting.
+
+[build-dependencies]
+tauri-build = { version = "2", default-features = false , features = [] }
+
+[dependencies]
+# `wry` is the webview itself, so it is not optional. `compression` is left off on purpose:
+# it only compresses assets embedded in the binary, and a wrapper around a live site embeds
+# none. `tray-icon`, `protocol-asset`, `devtools` and the rest of the default set are off for
+# the same reason — a window pointed at a URL needs none of them.
+tauri = { version = "2", default-features = false, features = ["wry"] }
+# Already in tauri's tree, so it costs no extra compilation. Used for exactly one thing:
+# turning a password into a JS string literal that cannot break out of its quotes.
+serde_json = "1"
+
+# Release profile tuned for a binary whose whole job is to open one window. `opt-level = "z"`
+# over "s" because nothing here is hot: the Rust side runs once at startup and then the
+# webview owns every frame, so size is the only axis worth trading for.
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+incremental = false

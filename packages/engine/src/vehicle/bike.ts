@@ -42,6 +42,17 @@ export const BIKE_TUNING: VehicleTuning = Object.freeze({
   bodyPitchRadPerMps2: 0.01,
   maxBodyRollRad: 0.35,
   maxBodyPitchRad: 0.06,
+  // A bike has no handbrake worth modelling: skidding the rear wheel is just braking
+  // harder, so the drift machinery is tuned to do almost nothing. The forces are small
+  // against the 95 kg mass, the slip cap is a wobble rather than a slide, and recovery
+  // is immediate — a bicycle does not hold a drift.
+  handbrakeForceN: 250,
+  scrubForceN: 400,
+  handbrakeSlipFraction: 0.1,
+  handbrakeYawGain: 0.6,
+  slipRecoveryTauS: 0.12,
+  slipHoldTauS: 0.3,
+  maxSlipRad: 0.2,
 });
 
 /** How fast the cosmetic lean settles. Snappier than the car: a bike is not sprung. */

@@ -13,7 +13,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@grandfun/net": "workspace:*",
     "@grandfun/shared": "workspace:*",
+    "@mediapipe/tasks-vision": "^1.0.1",
     "three": "^0.185.1"
   },
   "devDependencies": {

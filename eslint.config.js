@@ -57,11 +57,21 @@ export default tseslint.config(
   {
     ignores: [
       'dist/**',
+      // `pnpm build:server` output. Same reason as `dist/`: bundled, generated, and not
+      // source we own — without this, running the documented build before `pnpm verify`
+      // fails lint on Vite's own SSR preamble.
+      'dist-server/**',
       'node_modules/**',
       'coverage/**',
       'packages/*/dist/**',
+      // The Tauri desktop wrapper is Rust, TOML and JSON. It contains no TypeScript by design;
+      // this ignore is insurance against a stray `.js` appearing there and being linted with
+      // the browser architecture rules, which do not apply to a native shell.
+      'desktop/**',
       // Third-party source assets and generated pipeline output are not source we own.
       'assets/**',
+      // Vendored MediaPipe runtime (content/face/README.md). Google's build output.
+      'content/face/**',
       'pipeline/out/**',
       'pipeline/.cache/**',
     ],
@@ -165,13 +175,21 @@ export default tseslint.config(
       // in scripts/ are Node programs that fetch, buffer and sleep like the bake does.
       ecmaVersion: 2023,
       sourceType: 'module',
+      // The union of what this repository's build tooling actually reaches for: the
+      // Meshy asset pipeline and parity harness fetch/buffer/sleep, `fit-sf-georef.mjs`
+      // decodes a GLB's UTF-8 JSON chunk, `net-bots.mjs` drives the relay over Node's
+      // global `WebSocket` on timers.
       globals: {
         Buffer: 'readonly',
+        TextDecoder: 'readonly',
         URL: 'readonly',
+        WebSocket: 'readonly',
+        clearInterval: 'readonly',
         clearTimeout: 'readonly',
         console: 'readonly',
         fetch: 'readonly',
         process: 'readonly',
+        setInterval: 'readonly',
         setTimeout: 'readonly',
       },
     },

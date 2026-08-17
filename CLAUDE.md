@@ -98,6 +98,7 @@ it measures.
 | `packages/net`    | Codex #2                 |
 | `server/`         | Codex #2                 |
 | `packages/game`   | **unassigned**           |
+| `desktop/`        | Claude Code              |
 | `packages/shared` | shared — review required |
 
 If your work needs something from another package, that is an **interface change**:

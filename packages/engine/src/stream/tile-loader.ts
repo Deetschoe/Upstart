@@ -237,8 +237,13 @@ export function createTileLoader(options: TileLoaderOptions): TileLoader {
     if (indexLoad !== null) {
       return indexLoad;
     }
-    indexLoad = source
-      .loadIndex()
+    // `Promise.try`, spelled out: `TileSource.loadIndex` returns a promise, but nothing
+    // stops an implementation from throwing on the way to building one — the reference
+    // implementation resolves its URI before it opens a request, and a bad base threw
+    // there. A synchronous throw skips the `.catch` below entirely and escapes into the
+    // caller, which is the render loop. The whole point of `onTileError` is that a city
+    // that will not load is a hole in the world, not a dead frame.
+    indexLoad = (async () => source.loadIndex())()
       .then((index) => {
         indexTiles = index.tiles.map((entry) => ({
           tileId: entry.tileId,

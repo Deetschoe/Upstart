@@ -13,13 +13,29 @@ import { CONTRACT_VERSION } from '@grandfun/shared';
  * and address geocoding — which discards the address string immediately, snaps to the
  * nearest intersection, and never exposes a player's home to another player.
  *
- * ## Not built yet
+ * ## Built so far
  *
- * This package is a scaffold. No HTTP, no WebSocket, no database, no auth.
- * Deferred to Phases 5-6.
+ * The presence half: the `ws` relay, and the static host that serves the built client and
+ * the baked city from the same origin so there is no CORS and no second host. No database,
+ * no auth, no economy — those are still deferred, and none of them are needed to walk
+ * around together.
  */
 export const PACKAGE_INFO = Object.freeze({
   name: '@grandfun/server',
-  role: 'Economy API and relay — deferred',
+  role: 'Presence relay and static host — economy deferred',
   contractVersion: CONTRACT_VERSION,
 });
+
+export { createHttpServer } from './http.js';
+export type { HttpServerOptions } from './http.js';
+export {
+  RELAY_CLOSE_BAD_APPEARANCE,
+  RELAY_CLOSE_BAD_NAME,
+  RELAY_CLOSE_FORGED_SIGNAL,
+  RELAY_CLOSE_INSTANCE_FULL,
+  RELAY_CLOSE_RATE_LIMIT,
+  RELAY_CLOSE_SCHEMA_MISMATCH,
+  RELAY_PATH,
+  createRelay,
+} from './relay.js';
+export type { Relay } from './relay.js';

@@ -13,8 +13,12 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@grandfun/shared": "workspace:*",
     "@grandfun/net": "workspace:*",
-    "@grandfun/rules": "workspace:*"
+    "@grandfun/rules": "workspace:*",
+    "@grandfun/shared": "workspace:*",
+    "ws": "^8.21.3"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.1"
   }
 }

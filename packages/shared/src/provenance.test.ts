@@ -76,3 +76,16 @@ describe('optimisation records', () => {
     ).toBe(false);
   });
 });
+
+describe('committed provenance records', () => {
+  it('content/face/model.provenance.json is a valid AssetProvenance', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const { fileURLToPath } = await import('node:url');
+    const { dirname, join } = await import('node:path');
+    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+    const raw: unknown = JSON.parse(
+      await readFile(join(repoRoot, 'content', 'face', 'model.provenance.json'), 'utf8'),
+    );
+    expect(isAssetProvenance(raw)).toBe(true);
+  });
+});

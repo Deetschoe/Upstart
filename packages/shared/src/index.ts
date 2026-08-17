@@ -147,10 +147,13 @@ export type {
   NetWireType,
   PlayerId,
   PlayerMovementState,
+  PlayerStateFields,
   PlayerTransformSnapshot,
   VehicleId,
 } from './net.js';
 export {
+  decodePlayerStateByte,
+  encodePlayerStateByte,
   DEFAULT_INSTANCE_ID,
   NET_INSTANCE_CAP,
   NET_INTERPOLATION_DELAY_MS,
@@ -168,6 +171,179 @@ export {
   PLAYER_MOVEMENT_STATE_CODES,
   isPlayerTransformSnapshot,
 } from './net.js';
+
+export type {
+  AckMessage,
+  ErrorMessage,
+  JoinMessage,
+  LeaveMessage,
+  PingMessage,
+  PongMessage,
+  RosterEntry,
+  RosterMessage,
+} from './net-control.js';
+export {
+  NET_MAX_NAME_LENGTH,
+  isAckMessage,
+  isErrorMessage,
+  isJoinMessage,
+  isLeaveMessage,
+  isPingMessage,
+  isPongMessage,
+  isRosterEntry,
+  isRosterMessage,
+  sanitisePlayerName,
+} from './net-control.js';
+
+export type { AvatarAppearance, AvatarId } from './avatar.js';
+export {
+  AVATAR_IDS,
+  AVATAR_TINT_SLOTS,
+  DEFAULT_AVATAR_APPEARANCE,
+  isAvatarAppearance,
+  isAvatarId,
+  isTint,
+} from './avatar.js';
+
+export type { ExpressionChannel, ExpressionFrame, ExpressionValues } from './net-expression.js';
+export {
+  NET_EXPRESSION_BYTE_LENGTH,
+  NET_EXPRESSION_CHANGE_THRESHOLD,
+  NET_EXPRESSION_CHANNELS,
+  NET_EXPRESSION_FRAME_TYPE,
+  NET_EXPRESSION_KEEPALIVE_MS,
+  NET_EXPRESSION_LAYOUT,
+  NET_EXPRESSION_RATE_HZ,
+  NEUTRAL_EXPRESSION,
+} from './net-expression.js';
+
+export type { VoiceSignalMessage, VoiceSignalType } from './net-voice.js';
+export {
+  NET_VOICE_MAX_PAYLOAD_BYTES,
+  VOICE_CONNECT_RADIUS_M,
+  VOICE_DISCONNECT_RADIUS_M,
+  VOICE_MAX_BITRATE_BPS,
+  VOICE_MAX_PEERS,
+  VOICE_SIGNAL_TYPES,
+  isVoiceSignalMessage,
+} from './net-voice.js';
+
+export type {
+  ChatEvent,
+  ChatRefusedEvent,
+  ClientEventMessage,
+  GameEvent,
+  GameEventEnvelope,
+  SwingEvent,
+  SwingEventClip,
+} from './net-events.js';
+export {
+  NET_CHAT_RATE_LIMIT,
+  NET_CHAT_RATE_WINDOW_MS,
+  NET_EVENT_RATE_LIMIT_PER_S,
+  NET_MAX_CHAT_LENGTH,
+  SWING_CLIPS,
+  isChatEvent,
+  isChatRefusedEvent,
+  isClientEventMessage,
+  isGameEvent,
+  isGameEventEnvelope,
+  isSwingEvent,
+  sanitiseChatText,
+} from './net-events.js';
+
+export type {
+  ObjectBurstEvent,
+  ObjectHitEvent,
+  ObjectRemovedEvent,
+  ObjectShrinkEvent,
+  ObjectSpawnEvent,
+  ObjectSpawnRequest,
+  PickupRequestEvent,
+  RingSpot,
+  ScatterRingOptions,
+  WorldMessage,
+  WorldObjectKind,
+  WorldObjectState,
+} from './world-events.js';
+export {
+  WORLD_EVENT_KINDS,
+  WORLD_OBJECT_KINDS,
+  WORLD_SENDER_ID,
+  isObjectBurstEvent,
+  isObjectHitEvent,
+  isObjectRemovedEvent,
+  isObjectShrinkEvent,
+  isObjectSpawnEvent,
+  isObjectSpawnRequest,
+  isPickupRequestEvent,
+  isWorldMessage,
+  isWorldObjectState,
+  scatterTrashRing,
+} from './world-events.js';
+
+export type {
+  CombatMessage,
+  DamageEvent,
+  DeathEvent,
+  GameModeEvent,
+  GameModeEventMode,
+  HitEvent,
+  HitRefusedEvent,
+  PlayerHpState,
+  RespawnEvent,
+  SelfDamageEvent,
+} from './combat-events.js';
+export {
+  COMBAT_EVENT_KINDS,
+  GAME_MODE_EVENT_MODES,
+  PVP_HIT_COOLDOWN_S,
+  PVP_MAX_HP,
+  PVP_PUNCH_DAMAGE,
+  PVP_RANGE_M,
+  RESPAWN_DELAY_S,
+  RESPAWN_GRACE_S,
+  SELF_DAMAGE_MAX_HP,
+  SPAWN_RING_RADIUS_M,
+  isCombatMessage,
+  isDamageEvent,
+  isDeathEvent,
+  isGameModeEvent,
+  isHitEvent,
+  isHitRefusedEvent,
+  isPlayerHpState,
+  isRespawnEvent,
+  isSelfDamageEvent,
+  spawnPointFor,
+} from './combat-events.js';
+
+export type {
+  VehicleDenyEvent,
+  VehicleDespawnEvent,
+  VehicleEnterRequest,
+  VehicleSeat,
+  VehicleSeatEvent,
+  VehicleSpawnEvent,
+  VehicleSpawnRequest,
+  VehicleStateEntry,
+  VehicleUnseatEvent,
+  VehicleUnseatRequest,
+} from './vehicle-events.js';
+export {
+  MAX_SHARED_VEHICLES,
+  VEHICLE_DESPAWN_GRACE_S,
+  VEHICLE_EVENT_KINDS,
+  VEHICLE_SEATS,
+  isVehicleDenyEvent,
+  isVehicleDespawnEvent,
+  isVehicleEnterRequest,
+  isVehicleSeatEvent,
+  isVehicleSpawnEvent,
+  isVehicleSpawnRequest,
+  isVehicleStateEntry,
+  isVehicleUnseatEvent,
+  isVehicleUnseatRequest,
+} from './vehicle-events.js';
 
 export type { AssetLicence, AssetOptimizationRecord, AssetProvenance } from './provenance.js';
 export {

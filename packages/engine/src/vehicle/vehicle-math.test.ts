@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { VehicleInput } from './vehicle-math.js';
+import type { VehicleInput, VehicleState } from './vehicle-math.js';
 import {
   bodyTilt,
   createVehicleState,
   DEFAULT_VEHICLE_TUNING,
+  drunkTuning,
   integrateSpeed,
   longitudinalForceN,
   NEUTRAL_INPUT,
+  PARKED_INPUT,
   resolveDriveInput,
   speedKph,
   stepVehicle,
@@ -17,9 +19,9 @@ import {
 
 const TUNING = DEFAULT_VEHICLE_TUNING;
 
-const FULL_THROTTLE: VehicleInput = { throttle: 1, brake: 0, steer: 0 };
-const FULL_BRAKE: VehicleInput = { throttle: 0, brake: 1, steer: 0 };
-const FULL_REVERSE: VehicleInput = { throttle: -1, brake: 0, steer: 0 };
+const FULL_THROTTLE: VehicleInput = { throttle: 1, brake: 0, steer: 0, handbrake: 0 };
+const FULL_BRAKE: VehicleInput = { throttle: 0, brake: 1, steer: 0, handbrake: 0 };
+const FULL_REVERSE: VehicleInput = { throttle: -1, brake: 0, steer: 0, handbrake: 0 };
 
 describe('steerLimitAtSpeed', () => {
   it('gives full lock at a standstill and the narrow limit past the falloff speed', () => {
@@ -258,7 +260,7 @@ describe('bodyTilt', () => {
 describe('stepVehicle', () => {
   it('is deterministic for the same state, input and step', () => {
     const state = createVehicleState(12, -3, 0.4);
-    const input: VehicleInput = { throttle: 1, brake: 0, steer: 0.5 };
+    const input: VehicleInput = { throttle: 1, brake: 0, steer: 0.5, handbrake: 0 };
     expect(stepVehicle(state, input, TUNING, 1 / 60)).toEqual(
       stepVehicle(state, input, TUNING, 1 / 60),
     );
@@ -268,7 +270,12 @@ describe('stepVehicle', () => {
       let current = createVehicleState();
       const trace: number[] = [];
       for (let step = 0; step < 500; step += 1) {
-        current = stepVehicle(current, { throttle: 1, brake: 0, steer: 0.7 }, TUNING, 1 / 120);
+        current = stepVehicle(
+          current,
+          { throttle: 1, brake: 0, steer: 0.7, handbrake: 0 },
+          TUNING,
+          1 / 120,
+        );
         trace.push(current.x, current.z, current.headingRad, current.speedMps);
       }
       return trace;
@@ -309,7 +316,12 @@ describe('stepVehicle', () => {
   it('keeps the heading inside (-PI, PI] through many revolutions', () => {
     let state = createVehicleState();
     for (let step = 0; step < 5000; step += 1) {
-      state = stepVehicle(state, { throttle: 1, brake: 0, steer: 1 }, TUNING, 1 / 120);
+      state = stepVehicle(
+        state,
+        { throttle: 1, brake: 0, steer: 1, handbrake: 0 },
+        TUNING,
+        1 / 120,
+      );
       expect(state.headingRad).toBeGreaterThan(-Math.PI);
       expect(state.headingRad).toBeLessThanOrEqual(Math.PI);
     }
@@ -339,6 +351,64 @@ describe('stepVehicle', () => {
   });
 });
 
+describe('PARKED_INPUT', () => {
+  /** How fast the car is going when the player steps out: 0.3 m/s, about 1 km/h. */
+  const EXIT_SPEED_MPS = 0.3;
+
+  const leftAt = (speedMps: number): VehicleState => ({
+    ...createVehicleState(12, -5, 0.8),
+    speedMps,
+  });
+
+  it('settles a car nobody is driving to exact rest, where coasting never does', () => {
+    // Two seconds is long enough that a player has looked away and short enough that
+    // "it stopped" and "it is still going, slowly" are not the same picture.
+    let parked = leftAt(EXIT_SPEED_MPS);
+    let coasting = leftAt(EXIT_SPEED_MPS);
+    for (let step = 0; step < 120; step += 1) {
+      parked = stepVehicle(parked, PARKED_INPUT, TUNING, 1 / 60);
+      coasting = stepVehicle(coasting, NEUTRAL_INPUT, TUNING, 1 / 60);
+    }
+
+    expect(parked.speedMps).toBe(0);
+    // Rolling resistance is viscous, so the coasting car is only ever asymptotically
+    // stopped: this is the creep the parked input exists to remove, asserted rather than
+    // described so that reverting the fix fails here.
+    expect(coasting.speedMps).toBeGreaterThan(0);
+  });
+
+  it('leaves the car within a few centimetres of where the driver got out', () => {
+    const start = leftAt(EXIT_SPEED_MPS);
+    let state = start;
+    for (let step = 0; step < 120; step += 1) {
+      state = stepVehicle(state, PARKED_INPUT, TUNING, 1 / 60);
+    }
+    // 20 kN of brake against 1400 kg stops 0.3 m/s inside two frames, so the car travels
+    // roughly a centimetre — under the width of a kerbstone, and visually still parked.
+    expect(Math.hypot(state.x - start.x, state.z - start.z)).toBeLessThan(0.02);
+
+    // And it is genuinely at rest, not merely slow: another ten seconds moves it not at
+    // all, bit for bit.
+    const settled = state;
+    for (let step = 0; step < 600; step += 1) {
+      state = stepVehicle(state, PARKED_INPUT, TUNING, 1 / 60);
+    }
+    expect(state.x).toBe(settled.x);
+    expect(state.z).toBe(settled.z);
+    expect(state.headingRad).toBe(settled.headingRad);
+  });
+
+  it('brakes a car abandoned at speed to a halt rather than letting it roll away', () => {
+    let state = leftAt(20);
+    for (let step = 0; step < 300; step += 1) {
+      state = stepVehicle(state, PARKED_INPUT, TUNING, 1 / 60);
+      // The brake may never reverse the car: past zero it stays at zero.
+      expect(state.speedMps).toBeGreaterThanOrEqual(0);
+    }
+    expect(state.speedMps).toBe(0);
+  });
+});
+
 describe('createVehicleState', () => {
   it('starts at rest at the origin by default', () => {
     expect(createVehicleState()).toEqual({
@@ -347,9 +417,191 @@ describe('createVehicleState', () => {
       headingRad: 0,
       speedMps: 0,
       steerRad: 0,
+      slipRad: 0,
       lateralAccelMps2: 0,
       longitudinalAccelMps2: 0,
     });
+  });
+});
+
+describe('drunkTuning', () => {
+  it('is the same car, by identity, when sober', () => {
+    // Identity rather than equality: this runs in the frame loop and the heap budget is
+    // ~0 MB/min, so a sober frame must not allocate a fresh tuning sixty times a second.
+    expect(drunkTuning(TUNING, 0)).toBe(TUNING);
+    expect(drunkTuning(TUNING, -1)).toBe(TUNING);
+  });
+
+  it('gives the car more lock, and more of it at speed', () => {
+    const drunk = drunkTuning(TUNING, 1);
+
+    expect(drunk.maxSteerRad).toBeGreaterThan(TUNING.maxSteerRad);
+    // At 34 m/s a sober car has narrowed all the way to `minSteerRad`; a drunk one has not.
+    expect(steerLimitAtSpeed(40, drunk)).toBeGreaterThan(steerLimitAtSpeed(40, TUNING));
+  });
+
+  it('turns in faster and lets go slower, which is what makes it swim', () => {
+    const drunk = drunkTuning(TUNING, 1);
+
+    expect(drunk.steerRateRadPerS).toBeGreaterThan(TUNING.steerRateRadPerS);
+    expect(drunk.steerReturnRateRadPerS).toBeLessThan(TUNING.steerReturnRateRadPerS);
+    // The pairing is the mechanic: sober, releasing recentres faster than turning in. Drunk,
+    // it is the other way round — the car keeps carving after you have stopped asking.
+    expect(TUNING.steerReturnRateRadPerS).toBeGreaterThan(TUNING.steerRateRadPerS);
+    expect(drunk.steerReturnRateRadPerS).toBeLessThan(drunk.steerRateRadPerS);
+  });
+
+  it('raises the grip ceiling, which is the only thing that tightens a fast corner', () => {
+    // Backwards on purpose, and the reason is in `yawRateRadPerS`: at 18 m/s the bicycle
+    // model asks for 43 m/s² of lateral acceleration against a ceiling of 13, so every
+    // corner above walking pace is grip-limited and the steer angle sets nothing. Taking
+    // grip away would make the drunk car plough straight on.
+    expect(drunkTuning(TUNING, 1).maxLateralAccelMps2).toBeGreaterThan(TUNING.maxLateralAccelMps2);
+    // Magnitude, because a right turn is a *negative* yaw rate here.
+    expect(Math.abs(yawRateRadPerS(18, 0.35, drunkTuning(TUNING, 1)))).toBeGreaterThan(
+      Math.abs(yawRateRadPerS(18, 0.35, TUNING)),
+    );
+  });
+
+  it('leaves the brakes, the drag and the mass exactly alone', () => {
+    const drunk = drunkTuning(TUNING, 1);
+
+    // Speed goes *up*, and these are what stop it being free: the extra pace has to be
+    // something the player deals with, not something the car absorbs for them.
+    expect(drunk.brakeForceN).toBe(TUNING.brakeForceN);
+    expect(drunk.dragCoefficient).toBe(TUNING.dragCoefficient);
+    expect(drunk.massKg).toBe(TUNING.massKg);
+  });
+
+  it('gives the car a little more engine, because the driver can barely walk', () => {
+    const drunk = drunkTuning(TUNING, 1);
+
+    expect(drunk.engineForceN).toBeGreaterThan(TUNING.engineForceN);
+    expect(drunk.maxSpeedMps).toBeGreaterThan(TUNING.maxSpeedMps);
+    // Quicker, not a different class of car. Past about a fifth, drink-driving becomes the
+    // fastest way to cross the city, which is not a statement to make by accident.
+    expect(drunk.maxSpeedMps).toBeLessThan(TUNING.maxSpeedMps * 1.2);
+  });
+
+  it('scales continuously, so no threshold snaps the steering', () => {
+    const half = drunkTuning(TUNING, 0.5);
+
+    expect(half.maxSteerRad).toBeGreaterThan(TUNING.maxSteerRad);
+    expect(half.maxSteerRad).toBeLessThan(drunkTuning(TUNING, 1).maxSteerRad);
+    // A drink over the top is still the top, not a car with 1.6 rad of lock.
+    expect(drunkTuning(TUNING, 4)).toEqual(drunkTuning(TUNING, 1));
+  });
+
+  it('actually turns tighter over a step, not just on paper', () => {
+    // The end-to-end check: same input, same speed, one drunk car and one sober one.
+    let sober: VehicleState = { ...createVehicleState(), speedMps: 18 };
+    let drunk: VehicleState = { ...createVehicleState(), speedMps: 18 };
+    const turning: VehicleInput = { throttle: 0.4, brake: 0, steer: 1, handbrake: 0 };
+    const tipsy = drunkTuning(TUNING, 1);
+
+    for (let step = 0; step < 90; step += 1) {
+      sober = stepVehicle(sober, turning, TUNING, 1 / 60);
+      drunk = stepVehicle(drunk, turning, tipsy, 1 / 60);
+    }
+
+    // A right turn is a negative yaw rate — see the sign note at the top of vehicle-math.ts.
+    expect(drunk.headingRad).toBeLessThan(sober.headingRad);
+  });
+});
+
+describe('the handbrake', () => {
+  const DRIFTING: VehicleInput = { throttle: 0.35, brake: 0, steer: 1, handbrake: 1 };
+  const GRIPPING: VehicleInput = { ...DRIFTING, handbrake: 0 };
+
+  /** Drives one input from 20 m/s — a speed you would actually take a corner at. */
+  function corner(
+    input: VehicleInput,
+    seconds: number,
+    from: VehicleState | null = null,
+  ): VehicleState {
+    let state: VehicleState = from ?? { ...createVehicleState(), speedMps: 20 };
+    for (let step = 0; step < Math.round(seconds * 120); step += 1) {
+      state = stepVehicle(state, input, TUNING, 1 / 120);
+    }
+    return state;
+  }
+
+  it('slides the car sideways rather than stopping it', () => {
+    const drifting = corner(DRIFTING, 1);
+
+    // The whole feature in one assertion: the car is pointing a long way from where it is
+    // going. Before this existed, `handbrake` meant `brake: 1` and one second of it took
+    // the car from 20 m/s to 4.5 — a hard stop, in a corner, from the key you pull to get
+    // the back end out.
+    expect(Math.abs(drifting.slipRad)).toBeGreaterThan(0.5);
+    expect(drifting.speedMps).toBeGreaterThan(12);
+  });
+
+  it('costs less speed than the footbrake, by a wide margin', () => {
+    const held = corner({ throttle: 0, brake: 0, steer: 0, handbrake: 1 }, 1);
+    const braked = corner(FULL_BRAKE, 1);
+
+    expect(held.speedMps).toBeGreaterThan(braked.speedMps * 2);
+  });
+
+  it('does nothing at all in a straight line but slow the car a little', () => {
+    // No yaw, no slip: there is nothing for the rear tyres to lose grip *against*. This is
+    // also why it is safe to hold — it cannot spin a car that is not turning.
+    const straight = corner({ throttle: 0, brake: 0, steer: 0, handbrake: 1 }, 1.5);
+
+    expect(straight.slipRad).toBe(0);
+    expect(straight.headingRad).toBe(0);
+  });
+
+  it('turns the car much further than grip alone would, for the same steering', () => {
+    const drifting = corner(DRIFTING, 1);
+    const gripping = corner(GRIPPING, 1);
+
+    // A right turn is a negative yaw rate — see the sign note at the top of vehicle-math.ts.
+    expect(drifting.headingRad).toBeLessThan(gripping.headingRad * 1.5);
+    expect(gripping.slipRad).toBe(0);
+  });
+
+  it('points the nose right of the course in a right-hand slide', () => {
+    const drifting = corner(DRIFTING, 1);
+
+    // Sign discipline, because the alternative is a car that drifts the wrong way and looks
+    // almost right. Right turn: heading goes negative, and the course lags behind it.
+    expect(drifting.headingRad).toBeLessThan(0);
+    expect(drifting.slipRad).toBeGreaterThan(0);
+    expect(drifting.headingRad + drifting.slipRad).toBeGreaterThan(drifting.headingRad);
+  });
+
+  it('caps the slide short of a spin', () => {
+    const held = corner(DRIFTING, 6);
+
+    expect(Math.abs(held.slipRad)).toBeLessThanOrEqual(TUNING.maxSlipRad);
+  });
+
+  it('lets go when the player does', () => {
+    const drifting = corner(DRIFTING, 1);
+    const caught = corner({ throttle: 0.35, brake: 0, steer: 0, handbrake: 0 }, 0.6, drifting);
+
+    // Under a tenth of what it was, in six tenths of a second. Catching a slide has to feel
+    // like catching it, which means the car is straight while the input still feels recent.
+    expect(Math.abs(caught.slipRad)).toBeLessThan(Math.abs(drifting.slipRad) * 0.1);
+  });
+
+  it('leaves a car that never pulls it driving exactly the line it always drove', () => {
+    // The regression that matters most: this changed how *every* car integrates position,
+    // and the gripping car must come out bit-for-bit where the bicycle model put it.
+    let state: VehicleState = { ...createVehicleState(), speedMps: 20 };
+    for (let step = 0; step < 240; step += 1) {
+      state = stepVehicle(state, GRIPPING, TUNING, 1 / 120);
+      expect(state.slipRad).toBe(0);
+    }
+    expect(Math.hypot(state.x, state.z)).toBeGreaterThan(0);
+  });
+
+  it('is a fraction of the footbrake in the tuning itself', () => {
+    expect(TUNING.handbrakeForceN).toBeLessThan(TUNING.brakeForceN / 3);
+    // Held slides last; released ones do not.
+    expect(TUNING.slipHoldTauS).toBeGreaterThan(TUNING.slipRecoveryTauS * 4);
   });
 });
 
