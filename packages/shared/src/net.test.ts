@@ -7,7 +7,10 @@ import {
   NET_SNAPSHOT_LAYOUT,
   NET_SNAPSHOT_OFFSETS,
   NET_SNAPSHOT_RATE_HZ,
+  PLAYER_MOVEMENT_STATES,
   PLAYER_MOVEMENT_STATE_CODES,
+  decodePlayerStateByte,
+  encodePlayerStateByte,
   isPlayerTransformSnapshot,
 } from './net.js';
 import { NET_SCHEMA_VERSION } from './version.js';
@@ -19,6 +22,8 @@ const snapshot: PlayerTransformSnapshot = {
   rotation: IDENTITY_QUATERNION,
   velocity: { x: 8.1, y: 0, z: -0.4 },
   state: 'driving',
+  drunk: false,
+  airborne: false,
   vehicleId: 3,
   serverTimeMs: 1_786_000_000_000,
 };
@@ -51,6 +56,42 @@ describe('the wire layout', () => {
   });
 });
 
+describe('the state byte bitfield', () => {
+  it('is inverse across every movement × drunk × airborne combination', () => {
+    for (const state of PLAYER_MOVEMENT_STATES) {
+      for (const drunk of [false, true]) {
+        for (const airborne of [false, true]) {
+          const fields = { state, drunk, airborne };
+          const byte = encodePlayerStateByte(fields);
+          expect(byte).toBeGreaterThanOrEqual(0);
+          expect(byte).toBeLessThanOrEqual(0b1111);
+          expect(decodePlayerStateByte(byte)).toEqual(fields);
+        }
+      }
+    }
+  });
+
+  it('keeps the low bits wire-compatible with the schema-1 codes', () => {
+    for (const state of PLAYER_MOVEMENT_STATES) {
+      expect(encodePlayerStateByte({ state, drunk: true, airborne: true }) & 0b0011).toBe(
+        PLAYER_MOVEMENT_STATE_CODES[state],
+      );
+    }
+  });
+
+  it('rejects every reserved bit, the invalid movement code and non-bytes', () => {
+    for (const bit of [0b0001_0000, 0b0010_0000, 0b0100_0000, 0b1000_0000]) {
+      expect(decodePlayerStateByte(bit)).toBeNull();
+      expect(decodePlayerStateByte(bit | 0b0110)).toBeNull();
+    }
+    // Movement code 3 names no state.
+    expect(decodePlayerStateByte(0b0011)).toBeNull();
+    expect(decodePlayerStateByte(-1)).toBeNull();
+    expect(decodePlayerStateByte(256)).toBeNull();
+    expect(decodePlayerStateByte(1.5)).toBeNull();
+  });
+});
+
 describe('player transform snapshots', () => {
   it('accepts a well-formed snapshot', () => {
     expect(isPlayerTransformSnapshot(snapshot)).toBe(true);
@@ -73,9 +114,13 @@ describe('player transform snapshots', () => {
     // 255 is the no-vehicle sentinel and is not a valid vehicle id.
     expect(isPlayerTransformSnapshot({ ...snapshot, vehicleId: 255 })).toBe(false);
     expect(isPlayerTransformSnapshot({ ...snapshot, state: 'flying' })).toBe(false);
+    expect(isPlayerTransformSnapshot({ ...snapshot, drunk: 1 })).toBe(false);
+    expect(isPlayerTransformSnapshot({ ...snapshot, airborne: 'yes' })).toBe(false);
     expect(isPlayerTransformSnapshot({ ...snapshot, rotation: { x: 1, y: 1, z: 1, w: 1 } })).toBe(
       false,
     );
-    expect(isPlayerTransformSnapshot({ ...snapshot, schemaVersion: 2 })).toBe(false);
+    // Schema 1 predates the state bitfield; its snapshots are rejected, not misread.
+    expect(isPlayerTransformSnapshot({ ...snapshot, schemaVersion: 1 })).toBe(false);
+    expect(isPlayerTransformSnapshot({ ...snapshot, schemaVersion: 3 })).toBe(false);
   });
 });

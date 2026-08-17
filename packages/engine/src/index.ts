@@ -53,11 +53,17 @@ export type { Budget } from './debug/budgets.js';
 
 export { FrameTimer } from './debug/frame-timer.js';
 
-export { createDebugOverlay } from './debug/overlay.js';
+export { PING_AMBER_MS, PING_RED_MS, createDebugOverlay, formatPing } from './debug/overlay.js';
 export type { DebugOverlay, DebugOverlayOptions, SceneDebugStats } from './debug/overlay.js';
 
 export { createRuntime } from './runtime/runtime.js';
-export type { PlayerMode, Runtime, RuntimeOptions } from './runtime/runtime.js';
+export type {
+  PlayerMode,
+  Runtime,
+  RuntimeOptions,
+  SharedVehicles,
+  VehicleNetPort,
+} from './runtime/runtime.js';
 
 export {
   MAX_VISIBLE_REMOTE_PLAYERS,
@@ -72,8 +78,27 @@ export type {
   RosterEntry,
 } from './net/remote-players.js';
 
-export { createChat, parseChatLine, runChatLine } from './ui/chat.js';
-export type { Chat, ChatCommand, ChatEntry, ChatOptions, ChatReply, ChatTone } from './ui/chat.js';
+export { createRemoteVehicles, remoteCarCost } from './net/remote-vehicles.js';
+export type {
+  RemoteCarCost,
+  RemoteSeatAnchors,
+  RemoteVehiclePose,
+  RemoteVehicles,
+  RemoteVehiclesOptions,
+  SeatWorldPose,
+  VehicleSeats,
+} from './net/remote-vehicles.js';
+
+export { createChat, dispatchChatLine, parseChatLine, runChatLine } from './ui/chat.js';
+export type {
+  Chat,
+  ChatCommand,
+  ChatEntry,
+  ChatOptions,
+  ChatReply,
+  ChatTone,
+  SayHandler,
+} from './ui/chat.js';
 
 export {
   CREATIVE_SPEED_SCALE,
@@ -168,8 +193,24 @@ export type { CharacterController } from './character/controller.js';
 export { INVENTORY_SLOTS, createInventory } from './gameplay/inventory.js';
 export type { Inventory, ItemKind } from './gameplay/inventory.js';
 
-export { PICKUP_RADIUS_M, PUNCH_REACH_M, createTrashField } from './gameplay/trash.js';
-export type { PunchOutcome, TrashField, TrashFieldOptions } from './gameplay/trash.js';
+export {
+  PICKUP_RADIUS_M,
+  PUNCH_REACH_M,
+  activeTrashField,
+  createTrashField,
+} from './gameplay/trash.js';
+export type {
+  PunchOutcome,
+  TrashField,
+  TrashFieldOptions,
+  TrashRemotePort,
+} from './gameplay/trash.js';
+
+export { PUNCH_ARC_COS, nearestInArc, withinPunchArc } from './gameplay/melee.js';
+export type { MeleeSpot, MeleeTarget } from './gameplay/melee.js';
+
+export { WORLD_PICKUP_REQUEST_RATE_PER_S, createWorldSync } from './gameplay/world-sync.js';
+export type { WorldEventSource, WorldSyncOptions } from './gameplay/world-sync.js';
 
 export { createHud } from './hud/hud.js';
 export type { Hud, HudState } from './hud/hud.js';
@@ -281,7 +322,7 @@ export type { CarMesh } from './vehicle/car-mesh.js';
 export { createDriveInput, driveInputFromAxes } from './vehicle/drive-input.js';
 export type { DriveInput } from './vehicle/drive-input.js';
 
-export { createVehicle } from './vehicle/vehicle.js';
+export { DRIVER_SEAT_OFFSET, PASSENGER_SEAT_OFFSET, createVehicle } from './vehicle/vehicle.js';
 export type { Vehicle, VehicleOptions } from './vehicle/vehicle.js';
 
 export {

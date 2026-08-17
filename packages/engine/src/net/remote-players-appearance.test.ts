@@ -80,6 +80,8 @@ function snapshot(playerId: PlayerId, serverTimeMs: number, x: number): PlayerTr
     velocity: { x: 0, y: 0, z: 0 },
     state: 'walking',
     vehicleId: null,
+    drunk: false,
+    airborne: false,
     serverTimeMs,
   };
 }
@@ -91,6 +93,7 @@ function harness(): { scene: Scene; pool: RemotePlayers; loadedBases: AvatarId[]
     scene,
     materials: createMaterialRegistry(),
     characterUrl: 'never-fetched.glb',
+    drunkClipsUrl: 'never-fetched-drunk.glb',
     load: (avatarId) => {
       loadedBases.push(avatarId);
       return Promise.resolve(fixtureCharacter());

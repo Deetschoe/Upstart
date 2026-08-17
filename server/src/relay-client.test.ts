@@ -153,6 +153,65 @@ it('samples a remote walker within 5 cm of where it was 150 ms ago', async () =>
   expect(a.sample(performance.now()).some((remote) => remote.playerId === a.playerId)).toBe(false);
 });
 
+it('hands decoded snapshots to onSnapshot with velocity and state intact, never the echo', async () => {
+  const instance = await start();
+  const a = await join(instance, 'Ada');
+  const b = await join(instance, 'Bob');
+
+  const seenByB: Array<{ playerId: number; vx: number; vy: number; state: string }> = [];
+  b.onSnapshot((snapshot) => {
+    seenByB.push({
+      playerId: snapshot.playerId,
+      vx: snapshot.velocity.x,
+      vy: snapshot.velocity.y,
+      state: snapshot.state,
+    });
+  });
+
+  // A drives east at 2 m/s; B walks — so the relay is fanning both back to both, and B's
+  // own echo has every chance to leak through if the local-id filter is missing.
+  const driving = setInterval(() => {
+    const nowMs = performance.now();
+    a.maybeSend(
+      {
+        position: { x: 10, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        velocity: { x: 2, y: 0, z: 0 },
+        state: 'driving',
+        vehicleId: null,
+      },
+      nowMs,
+    );
+    b.maybeSend(
+      {
+        position: { x: -10, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        velocity: { x: 0, y: 0, z: 0 },
+        state: 'walking',
+        vehicleId: null,
+      },
+      nowMs,
+    );
+  }, 16);
+  driving.unref();
+  stopWalking.push(() => clearInterval(driving));
+
+  await waitUntil(
+    () => seenByB.filter((seen) => seen.playerId === a.playerId).length >= 2,
+    "B's onSnapshot listener to see A's snapshots",
+  );
+
+  const fromA = seenByB.filter((seen) => seen.playerId === a.playerId);
+  for (const seen of fromA) {
+    // The two fields the old sample()-based path lost. 0.5 mm/s covers the int16
+    // millimetre quantisation on the wire with nothing to spare for a real defect.
+    expect(Math.abs(seen.vx - 2)).toBeLessThanOrEqual(0.0005);
+    expect(seen.state).toBe('driving');
+  }
+  // The local echo never fires the listener — B is rendered from local input, always.
+  expect(seenByB.some((seen) => seen.playerId === b.playerId)).toBe(false);
+});
+
 it("puts the other player's sanitised name on the roster", async () => {
   const instance = await start();
   const a = await join(instance, '  Ada   Lovelace  ');

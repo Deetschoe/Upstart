@@ -147,10 +147,13 @@ export type {
   NetWireType,
   PlayerId,
   PlayerMovementState,
+  PlayerStateFields,
   PlayerTransformSnapshot,
   VehicleId,
 } from './net.js';
 export {
+  decodePlayerStateByte,
+  encodePlayerStateByte,
   DEFAULT_INSTANCE_ID,
   NET_INSTANCE_CAP,
   NET_INTERPOLATION_DELAY_MS,
@@ -174,6 +177,8 @@ export type {
   ErrorMessage,
   JoinMessage,
   LeaveMessage,
+  PingMessage,
+  PongMessage,
   RosterEntry,
   RosterMessage,
 } from './net-control.js';
@@ -183,6 +188,8 @@ export {
   isErrorMessage,
   isJoinMessage,
   isLeaveMessage,
+  isPingMessage,
+  isPongMessage,
   isRosterEntry,
   isRosterMessage,
   sanitisePlayerName,
@@ -220,6 +227,123 @@ export {
   VOICE_SIGNAL_TYPES,
   isVoiceSignalMessage,
 } from './net-voice.js';
+
+export type {
+  ChatEvent,
+  ChatRefusedEvent,
+  ClientEventMessage,
+  GameEvent,
+  GameEventEnvelope,
+  SwingEvent,
+  SwingEventClip,
+} from './net-events.js';
+export {
+  NET_CHAT_RATE_LIMIT,
+  NET_CHAT_RATE_WINDOW_MS,
+  NET_EVENT_RATE_LIMIT_PER_S,
+  NET_MAX_CHAT_LENGTH,
+  SWING_CLIPS,
+  isChatEvent,
+  isChatRefusedEvent,
+  isClientEventMessage,
+  isGameEvent,
+  isGameEventEnvelope,
+  isSwingEvent,
+  sanitiseChatText,
+} from './net-events.js';
+
+export type {
+  ObjectBurstEvent,
+  ObjectHitEvent,
+  ObjectRemovedEvent,
+  ObjectShrinkEvent,
+  ObjectSpawnEvent,
+  ObjectSpawnRequest,
+  PickupRequestEvent,
+  RingSpot,
+  ScatterRingOptions,
+  WorldMessage,
+  WorldObjectKind,
+  WorldObjectState,
+} from './world-events.js';
+export {
+  WORLD_EVENT_KINDS,
+  WORLD_OBJECT_KINDS,
+  WORLD_SENDER_ID,
+  isObjectBurstEvent,
+  isObjectHitEvent,
+  isObjectRemovedEvent,
+  isObjectShrinkEvent,
+  isObjectSpawnEvent,
+  isObjectSpawnRequest,
+  isPickupRequestEvent,
+  isWorldMessage,
+  isWorldObjectState,
+  scatterTrashRing,
+} from './world-events.js';
+
+export type {
+  CombatMessage,
+  DamageEvent,
+  DeathEvent,
+  GameModeEvent,
+  GameModeEventMode,
+  HitEvent,
+  HitRefusedEvent,
+  PlayerHpState,
+  RespawnEvent,
+  SelfDamageEvent,
+} from './combat-events.js';
+export {
+  COMBAT_EVENT_KINDS,
+  GAME_MODE_EVENT_MODES,
+  PVP_HIT_COOLDOWN_S,
+  PVP_MAX_HP,
+  PVP_PUNCH_DAMAGE,
+  PVP_RANGE_M,
+  RESPAWN_DELAY_S,
+  RESPAWN_GRACE_S,
+  SELF_DAMAGE_MAX_HP,
+  SPAWN_RING_RADIUS_M,
+  isCombatMessage,
+  isDamageEvent,
+  isDeathEvent,
+  isGameModeEvent,
+  isHitEvent,
+  isHitRefusedEvent,
+  isPlayerHpState,
+  isRespawnEvent,
+  isSelfDamageEvent,
+  spawnPointFor,
+} from './combat-events.js';
+
+export type {
+  VehicleDenyEvent,
+  VehicleDespawnEvent,
+  VehicleEnterRequest,
+  VehicleSeat,
+  VehicleSeatEvent,
+  VehicleSpawnEvent,
+  VehicleSpawnRequest,
+  VehicleStateEntry,
+  VehicleUnseatEvent,
+  VehicleUnseatRequest,
+} from './vehicle-events.js';
+export {
+  MAX_SHARED_VEHICLES,
+  VEHICLE_DESPAWN_GRACE_S,
+  VEHICLE_EVENT_KINDS,
+  VEHICLE_SEATS,
+  isVehicleDenyEvent,
+  isVehicleDespawnEvent,
+  isVehicleEnterRequest,
+  isVehicleSeatEvent,
+  isVehicleSpawnEvent,
+  isVehicleSpawnRequest,
+  isVehicleStateEntry,
+  isVehicleUnseatEvent,
+  isVehicleUnseatRequest,
+} from './vehicle-events.js';
 
 export type { AssetLicence, AssetOptimizationRecord, AssetProvenance } from './provenance.js';
 export {

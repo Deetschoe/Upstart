@@ -32,6 +32,7 @@ import {
   remotesCommand,
   type RemotePlayers,
 } from './remote-players.js';
+import type { RemoteSeatAnchors, SeatWorldPose } from './remote-vehicles.js';
 
 /**
  * A rig with the shape of the real GLB and none of its bytes.
@@ -87,6 +88,10 @@ function fixtureCharacter(): LoadedCharacter {
     ['walking', new AnimationClip('walking', 1, [])],
     ['running', new AnimationClip('running', 1, [])],
     ['driving', new AnimationClip('driving', 1, [])],
+    ['flying', new AnimationClip('flying', 1, [])],
+    ['punch', new AnimationClip('punch', 1, [])],
+    // No `punchCombo`, deliberately: the female pack ships without one, and the fallback
+    // combo → jab is part of what the swing tests assert.
   ]);
 
   return {
@@ -104,6 +109,9 @@ function snapshot(
   x: number,
   z: number,
   speedMps = 0,
+  flags: Partial<
+    Pick<PlayerTransformSnapshot, 'state' | 'drunk' | 'airborne' | 'vehicleId' | 'rotation'>
+  > = {},
 ): PlayerTransformSnapshot {
   return {
     schemaVersion: NET_SCHEMA_VERSION,
@@ -112,18 +120,39 @@ function snapshot(
     rotation: { x: 0, y: 0, z: 0, w: 1 },
     velocity: { x: speedMps, y: 0, z: 0 },
     state: 'walking',
+    drunk: false,
+    airborne: false,
     vehicleId: null,
     serverTimeMs,
+    ...flags,
   };
 }
 
-function harness(): { scene: Scene; pool: RemotePlayers } {
+/** The clip-only drunk pack, as the loader would hand it over. */
+function fixtureDrunkClips(): ReadonlyMap<ClipName, AnimationClip> {
+  return new Map<ClipName, AnimationClip>([
+    ['drunkIdle', new AnimationClip('drunkIdle', 1, [])],
+    ['drunkWalk', new AnimationClip('drunkWalk', 1, [])],
+    ['drunkRunForward', new AnimationClip('drunkRunForward', 1, [])],
+  ]);
+}
+
+function harness(
+  loadDrunkClips?: () => Promise<ReadonlyMap<ClipName, AnimationClip>>,
+  seats?: RemoteSeatAnchors,
+): {
+  scene: Scene;
+  pool: RemotePlayers;
+} {
   const scene = new Scene();
   const pool = createRemotePlayers({
     scene,
     materials: createMaterialRegistry(),
     characterUrl: 'never-fetched.glb',
+    drunkClipsUrl: 'never-fetched-drunk.glb',
     load: () => Promise.resolve(fixtureCharacter()),
+    ...(loadDrunkClips === undefined ? {} : { loadDrunkClips }),
+    ...(seats === undefined ? {} : { seats }),
   });
   return { scene, pool };
 }
@@ -266,6 +295,39 @@ describe('createRemotePlayers', () => {
     pool.dispose();
   });
 
+  it('holds the nearest-8 boundary under oscillation and yields to a 15% winner', async () => {
+    const { pool } = harness();
+    const count = MAX_VISIBLE_REMOTE_PLAYERS + 1;
+    // Players 0..7 stand 2..9 m east; player 8 starts just outside the cap at 10 m.
+    const feed = (atMs: number, ninthX: number): void => {
+      for (let index = 0; index < count - 1; index += 1) {
+        pool.push(snapshot(index, atMs, index + 2, 0));
+      }
+      pool.push(snapshot(count - 1, atMs, ninthX, 0));
+      pool.update(atMs, { x: 0, y: 0, z: 0 });
+    };
+    feed(1000, 10);
+    await settle();
+    feed(1010, 10);
+    const drawn = (): number[] => [...pool.positions().keys()].sort((a, b) => a - b);
+    expect(drawn()).toStrictEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+
+    // Player 8 orbits the boundary: alternately just inside and just outside the seated
+    // player 7 at 9 m, never by 15%. Without hysteresis this swaps avatars every frame.
+    for (let frame = 0; frame < 12; frame += 1) {
+      feed(1020 + frame * 16, frame % 2 === 0 ? 8.7 : 9.3);
+      expect(drawn()).toStrictEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    }
+
+    // A real approach beats the margin — 5 m against the farthest incumbent's 9 m — and
+    // the seat changes hands. Two frames at the new spot, because the pool draws the
+    // *interpolated* position and the buffer renders 100 ms in the past.
+    feed(1300, 5);
+    feed(1400, 5);
+    expect(drawn()).toStrictEqual([0, 1, 2, 3, 4, 5, 6, 8]);
+    pool.dispose();
+  });
+
   it('drops a player the roster no longer lists', async () => {
     const { pool } = harness();
     pool.push(snapshot(1, 1000, 0, 0));
@@ -298,6 +360,45 @@ describe('createRemotePlayers', () => {
   });
 });
 
+/**
+ * The pool exposes no animator — it has no reason to — so the clip driving a pose is read
+ * off the mixer by capturing the actions it builds. That keeps the seam in the tests
+ * rather than widening the public API for one assertion.
+ */
+function captureActions(): { actions: AnimationAction[]; restore: () => void } {
+  const actions: AnimationAction[] = [];
+  const original = AnimationMixer.prototype.clipAction;
+  const spy = vi.spyOn(AnimationMixer.prototype, 'clipAction').mockImplementation(function (
+    this: AnimationMixer,
+    ...args: Parameters<AnimationMixer['clipAction']>
+  ): ReturnType<AnimationMixer['clipAction']> {
+    const action = original.apply(this, args);
+    if (action !== null) {
+      actions.push(action);
+    }
+    return action;
+  });
+  return {
+    actions,
+    restore: () => {
+      spy.mockRestore();
+    },
+  };
+}
+
+/**
+ * `getEffectiveWeight()` is 1 on an action that was never played — the mixer only reads
+ * it for actions it is running — so the playing ones are what get compared.
+ */
+function dominantClip(actions: readonly AnimationAction[]): string {
+  const weight = (action: AnimationAction): number =>
+    action.isRunning() ? action.getEffectiveWeight() : -1;
+  const dominant = actions.reduce((best, action) =>
+    weight(action) > weight(best) ? action : best,
+  );
+  return dominant.getClip().name;
+}
+
 describe('gait selection', () => {
   /**
    * The thresholds are `animator.ts`'s and are deliberately not restated here.
@@ -306,32 +407,6 @@ describe('gait selection', () => {
    * asserts the wiring reaches it at the speeds the local hysteresis bands are built
    * around: start moving at 0.2 m/s, start running at 3.1, stop running at 2.5.
    *
-   * The pool exposes no animator — it has no reason to — so the clip is read off the mixer
-   * by capturing the actions it builds. That keeps the seam in the test rather than
-   * widening the public API for one assertion.
-   */
-  function captureActions(): { actions: AnimationAction[]; restore: () => void } {
-    const actions: AnimationAction[] = [];
-    const original = AnimationMixer.prototype.clipAction;
-    const spy = vi.spyOn(AnimationMixer.prototype, 'clipAction').mockImplementation(function (
-      this: AnimationMixer,
-      ...args: Parameters<AnimationMixer['clipAction']>
-    ): ReturnType<AnimationMixer['clipAction']> {
-      const action = original.apply(this, args);
-      if (action !== null) {
-        actions.push(action);
-      }
-      return action;
-    });
-    return {
-      actions,
-      restore: () => {
-        spy.mockRestore();
-      },
-    };
-  }
-
-  /**
    * Advances one remote player through each speed in turn and returns the clip it settles
    * on. Eight 100 ms steps per speed: the buffer renders 200 ms behind what has been pushed
    * and the locomotion crossfade takes 180 ms, so the last few steps are steady state.
@@ -354,14 +429,7 @@ describe('gait selection', () => {
         }
       }
 
-      // `getEffectiveWeight()` is 1 on an action that was never played — the mixer only
-      // reads it for actions it is running — so the playing ones are what get compared.
-      const weight = (action: AnimationAction): number =>
-        action.isRunning() ? action.getEffectiveWeight() : -1;
-      const dominant = captured.actions.reduce((best, action) =>
-        weight(action) > weight(best) ? action : best,
-      );
-      const clip = dominant.getClip().name;
+      const clip = dominantClip(captured.actions);
       pool.dispose();
       return clip;
     } finally {
@@ -387,6 +455,142 @@ describe('gait selection', () => {
 
   it('drops back to a walk below the stop-running threshold', async () => {
     expect(await clipAfter([3.5, 1.5])).toBe('walking');
+  });
+});
+
+describe('remote state flags and swings', () => {
+  /**
+   * Drives one remote player (id 1) through `seconds` of snapshots at 15-ish Hz — well,
+   * 10 Hz; the exact rate is not under test — with the given flags, returning the driver
+   * for further pushes. Mirrors `clipAfter`'s pacing: the buffer renders ~200 ms behind
+   * and the crossfade takes 180 ms, so a second of steady pushes is steady state.
+   */
+  function driver(pool: RemotePlayers): {
+    advance(
+      seconds: number,
+      speedMps: number,
+      flags?: Partial<Pick<PlayerTransformSnapshot, 'state' | 'drunk' | 'airborne'>>,
+    ): void;
+  } {
+    let serverMs = 1000;
+    let x = 0;
+    return {
+      advance(seconds, speedMps, flags = {}) {
+        const steps = Math.round(seconds * 10);
+        for (let step = 0; step < steps; step += 1) {
+          serverMs += 100;
+          x += speedMps * 0.1;
+          pool.push(snapshot(1, serverMs, x, 0, speedMps, flags));
+          pool.update(serverMs - 100, { x: 0, y: 0, z: 0 });
+        }
+      },
+    };
+  }
+
+  it('staggers a drunk remote and fetches the drunk clip set exactly once', async () => {
+    const captured = captureActions();
+    try {
+      const loadDrunkClips = vi.fn(() => Promise.resolve(fixtureDrunkClips()));
+      const { pool } = harness(loadDrunkClips);
+      const drive = driver(pool);
+
+      pool.push(snapshot(1, 1000, 0, 0));
+      await settle();
+
+      // Sober walk first, then the wire flips the flag mid-session.
+      drive.advance(1, 0.6);
+      expect(dominantClip(captured.actions)).toBe('walking');
+
+      drive.advance(0.2, 0.6, { drunk: true });
+      await settle(); // The lazily fetched clip set arrives.
+      drive.advance(1, 0.6, { drunk: true });
+      // 0.6 m/s is a walk in both tables; drunk resolves it to the shuffle.
+      expect(dominantClip(captured.actions)).toBe('drunkWalk');
+      expect(loadDrunkClips).toHaveBeenCalledTimes(1);
+
+      // Sobering up on the wire restores the sober gait.
+      drive.advance(1, 0.6, { drunk: false });
+      expect(dominantClip(captured.actions)).toBe('walking');
+      pool.dispose();
+    } finally {
+      captured.restore();
+    }
+  });
+
+  it('holds the flying pose only after airborne persists, and releases it on landing', async () => {
+    const captured = captureActions();
+    try {
+      const { pool } = harness();
+      const drive = driver(pool);
+      pool.push(snapshot(1, 1000, 0, 0));
+      await settle();
+
+      drive.advance(1, 1.5);
+      expect(dominantClip(captured.actions)).toBe('walking');
+
+      // 0.2 s airborne is a jump arc: under the 0.4 s debounce, the gait stays.
+      drive.advance(0.2, 1.5, { airborne: true });
+      expect(dominantClip(captured.actions)).toBe('walking');
+
+      // Sustained flight crosses the debounce and pins the pose.
+      drive.advance(1, 1.5, { airborne: true });
+      expect(dominantClip(captured.actions)).toBe('flying');
+
+      // Landing releases the hold and speed drives the gait again.
+      drive.advance(1, 1.5, { airborne: false });
+      expect(dominantClip(captured.actions)).toBe('walking');
+      pool.dispose();
+    } finally {
+      captured.restore();
+    }
+  });
+
+  it('plays a remote swing, falling back combo → jab when the rig has no punchCombo', async () => {
+    const captured = captureActions();
+    try {
+      const { pool } = harness();
+      const drive = driver(pool);
+      pool.push(snapshot(1, 1000, 0, 0));
+      await settle();
+      drive.advance(0.5, 0);
+
+      // The fixture, like the female pack, ships no `punchCombo`.
+      pool.playSwing(1, 'punchCombo');
+      drive.advance(0.1, 0);
+      expect(dominantClip(captured.actions)).toBe('punch');
+
+      // A swing for a player nobody is drawing is silently ignored.
+      expect(() => {
+        pool.playSwing(999, 'punch');
+      }).not.toThrow();
+      pool.dispose();
+    } finally {
+      captured.restore();
+    }
+  });
+
+  it('keeps a seated remote in the driving pose regardless of ground speed', async () => {
+    const captured = captureActions();
+    try {
+      const { pool } = harness();
+      const drive = driver(pool);
+      pool.push(snapshot(1, 1000, 0, 0));
+      await settle();
+
+      // 8 m/s would be a run on foot; seated it must stay the held driving pose.
+      drive.advance(1, 8, { state: 'driving' });
+      expect(dominantClip(captured.actions)).toBe('driving');
+
+      drive.advance(1, 8, { state: 'passenger' });
+      expect(dominantClip(captured.actions)).toBe('driving');
+
+      // Stepping out returns to speed-driven locomotion.
+      drive.advance(1, 3.5, { state: 'walking' });
+      expect(dominantClip(captured.actions)).toBe('running');
+      pool.dispose();
+    } finally {
+      captured.restore();
+    }
   });
 });
 
@@ -469,6 +673,96 @@ describe('remotesCommand', () => {
     command.run(['0']);
     pool.update(1032, { x: 0, y: 2, z: 0 });
     expect(pool.positions().size).toBe(0);
+    pool.dispose();
+  });
+});
+
+describe('seat anchoring (shared vehicles)', () => {
+  /** A hand-rolled vehicle assembly: records driver publishes, answers seat queries. */
+  function fakeAnchors(): {
+    driveCalls: Array<{ vehicleId: number; x: number; y: number; z: number; yawRad: number }>;
+    setSeat(next: SeatWorldPose | null): void;
+    anchors: RemoteSeatAnchors;
+  } {
+    const driveCalls: Array<{
+      vehicleId: number;
+      x: number;
+      y: number;
+      z: number;
+      yawRad: number;
+    }> = [];
+    let seat: SeatWorldPose | null = null;
+    return {
+      driveCalls,
+      setSeat(next: SeatWorldPose | null): void {
+        seat = next;
+      },
+      anchors: {
+        driveFromSeat: (vehicleId, x, y, z, yawRad) => {
+          driveCalls.push({ vehicleId, x, y, z, yawRad });
+        },
+        seatWorld: () => seat,
+      },
+    };
+  }
+
+  /** Steady snapshots for player 1 until the buffer is interpolating, not extrapolating. */
+  async function stream(pool: RemotePlayers, flags: Parameters<typeof snapshot>[5]): Promise<void> {
+    let serverMs = 1000;
+    pool.push(snapshot(1, serverMs, 10, 20, 0, flags));
+    await settle();
+    for (let step = 0; step < 5; step += 1) {
+      serverMs += 100;
+      pool.push(snapshot(1, serverMs, 10, 20, 0, flags));
+      pool.update(serverMs - 100, { x: 0, y: 0, z: 0 });
+    }
+  }
+
+  it("publishes a remote driver's interpolated seat pose, yaw included, to the car", async () => {
+    const fake = fakeAnchors();
+    const { pool } = harness(undefined, fake.anchors);
+    const yawRad = Math.PI / 2;
+    await stream(pool, {
+      state: 'driving',
+      vehicleId: 3,
+      rotation: { x: 0, y: Math.sin(yawRad / 2), z: 0, w: Math.cos(yawRad / 2) },
+    });
+
+    const last = fake.driveCalls.at(-1);
+    expect(last?.vehicleId).toBe(3);
+    expect(last?.x).toBeCloseTo(10, 6);
+    expect(last?.z).toBeCloseTo(20, 6);
+    // The yaw the assembly subtracts the seat offset along — recovered from the wire
+    // quaternion, which a seated sender authors as pure yaw.
+    expect(last?.yawRad).toBeCloseTo(yawRad, 6);
+    pool.dispose();
+  });
+
+  it('anchors a remote passenger to the car seat, not to its own stream', async () => {
+    const fake = fakeAnchors();
+    fake.setSeat({ x: 50, y: 2, z: -7, headingRad: 1, yawRad: 1 });
+    const { pool } = harness(undefined, fake.anchors);
+    await stream(pool, { state: 'passenger', vehicleId: 3 });
+
+    // The wire says (10, 20); the car says (50, -7). The car wins — one stream, one
+    // rigid assembly — and the name-tag position tracks the seat with it.
+    const drawn = pool.positions().get(1);
+    expect(drawn?.x).toBe(50);
+    expect(drawn?.y).toBe(2);
+    expect(drawn?.z).toBe(-7);
+    // No driver publish from a passenger: the car is somebody else's to move.
+    expect(fake.driveCalls).toHaveLength(0);
+    pool.dispose();
+  });
+
+  it('falls back to the wire transform while the named car is unknown', async () => {
+    const fake = fakeAnchors();
+    const { pool } = harness(undefined, fake.anchors);
+    await stream(pool, { state: 'passenger', vehicleId: 3 });
+
+    const drawn = pool.positions().get(1);
+    expect(drawn?.x).toBeCloseTo(10, 6);
+    expect(drawn?.z).toBeCloseTo(20, 6);
     pool.dispose();
   });
 });

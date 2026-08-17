@@ -40,3 +40,10 @@ Thomas/
 # The bundled relay, built by `pnpm build:server` for the container image. Same reasoning as
 # dist/: it is generated output, and lint tried to parse the minified bundle as source.
 dist-server/
+
+# The Tauri wrapper's Rust build output and its own npm install. `desktop/target/` is several
+# hundred megabytes after one release build, which is why this ignore lands before the first
+# `cargo build` rather than after it. Everything else under `desktop/` — the config, the Rust,
+# the icon — is source and is tracked.
+desktop/target/
+desktop/gen/

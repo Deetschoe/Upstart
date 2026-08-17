@@ -114,6 +114,24 @@ describe('animator', () => {
     expect(animator.current).toBe('idle');
   });
 
+  it('stands a clamped death back up on release, and only on release', () => {
+    const animator = createAnimator(rig(), clips([...FULL, 'death']));
+    expect(animator.play('death')).toBe(true);
+    // The clip finished long ago; `death` clamps and holds — no one stands up on their own.
+    animator.update(2, 0);
+    expect(animator.current).toBe('death');
+
+    // The respawn: release hands the pose back to locomotion.
+    animator.release();
+    animator.update(0.2, 0);
+    expect(animator.current).toBe('idle');
+
+    // A second release with nothing playing is a no-op, not a fault.
+    animator.release();
+    animator.update(0.2, 0);
+    expect(animator.current).toBe('idle');
+  });
+
   it('refuses to hold or play a clip the character does not have', () => {
     const animator = createAnimator(rig(), clips(['idle', 'walking', 'running']));
     expect(animator.hold('driving')).toBe(false);

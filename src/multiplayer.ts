@@ -8,10 +8,12 @@
  *
  * ## Three decisions worth stating
  *
- * - **The socket never blocks the world.** `connectRelay` is started after the runtime is
+ * - **The socket never blocks the world.** The connection is opened after the runtime is
  *   already rendering, and every failure path ends in a line of text in the corner. A relay
  *   that is down, refusing the schema or refusing the name leaves a single-player game
- *   running, which is the only acceptable outcome for a presence feature.
+ *   running, which is the only acceptable outcome for a presence feature. The reconnect
+ *   policy itself — which close codes retry, at what backoff — lives in
+ *   `relay-connection.ts`, where a headless test can reach it.
  * - **Name tags are DOM, not sprites.** A `Sprite` with a canvas texture is a texture, a
  *   material and a draw call per player against budgets of 20 and 150; a `<div>` is none of
  *   those, and the browser already renders text better than a 256-pixel canvas will. The
@@ -22,51 +24,56 @@
  * - **The relay's roster is the only source of names.** {@link RemotePlayers.names} is fed
  *   from it, so a tag can only ever print a string the relay sanitised.
  *
- * ## The two seams that are not clean, and why
+ * ## One buffer, one clock
  *
- * 1. `Runtime` exposes no local player transform. The character `Group` is a module-local
- *    in `runtime.ts`, so {@link findLocalPlayer} recovers it from the public scene graph.
- *    That is a workaround for a missing accessor, not a design — see the comment on the
- *    function.
- * 2. `RelayClient.sample()` returns *interpolated* transforms while `RemotePlayers.push()`
- *    wants *raw* snapshots, and the client exposes no hook onto the snapshots it decodes.
- *    So the sampled transform is re-wrapped as a snapshot and interpolated a second time by
- *    the engine's own buffer. See {@link pumpRemotes}.
+ * Remote snapshots flow `RelayClient.onSnapshot` → `runtime.remotePlayers.push`, wire
+ * velocity and state intact, and are interpolated exactly once — by the engine's buffer,
+ * on the relay clock the snapshots carry. The runtime drives `remotePlayers.update` with
+ * `Date.now()`, which is that clock to within client/relay skew; against a same-origin
+ * relay that skew is well inside the 100 ms interpolation window, so the pushed snapshots
+ * are deliberately *not* corrected by `client.clockOffsetMs`. If a remote deploy ever
+ * shows visible stutter here, the fix is to add that offset to each pushed snapshot's
+ * `serverTimeMs` — never a second interpolation buffer in this file.
  */
 
-import {
-  createMediaPanel,
-  createVoiceChat,
-  createIdleFace,
-  smoothExpression,
-} from '@grandfun/engine';
-import type { FaceTracker, PlayerIdentity, Runtime, VoiceChat } from '@grandfun/engine';
-import { connectRelay } from '@grandfun/net';
+import { createMediaPanel, createVoiceChat } from '@grandfun/engine';
+import type { PlayerIdentity, Runtime, VoiceChat } from '@grandfun/engine';
 import type { RelayClient } from '@grandfun/net';
-import { NET_SCHEMA_VERSION, NEUTRAL_EXPRESSION } from '@grandfun/shared';
-import type { ExpressionValues, LocalVelocity, PlayerId, RosterEntry } from '@grandfun/shared';
+import {
+  PVP_MAX_HP,
+  SELF_DAMAGE_MAX_HP,
+  isChatEvent,
+  isChatRefusedEvent,
+  isDamageEvent,
+  isDeathEvent,
+  isHitRefusedEvent,
+  isRespawnEvent,
+  isSwingEvent,
+  spawnPointFor,
+} from '@grandfun/shared';
+import type {
+  ChatEvent,
+  GameModeEvent,
+  GameModeEventMode,
+  HitEvent,
+  PlayerId,
+  RosterEntry,
+  SelfDamageEvent,
+  SwingEvent,
+} from '@grandfun/shared';
+
+import { healthBarColour, healthBarFill, healthBarVisible, killFeedLine } from './combat-ui.js';
+import { openRelayConnection } from './relay-connection.js';
+import { wireVehicleSync } from './vehicle-sync.js';
+import { wireWorldSync } from './world-sync.js';
 
 /** Where a name tag hangs relative to the avatar's origin, in metres — head height. */
 const HEAD_HEIGHT_M = 1.9;
 
-/** An emotion channel past this drives the tag's emoji. Half-hearted feelings stay private. */
-const EMOTION_BADGE_THRESHOLD = 0.5;
-
 /** Incoming voice level past this shows the speaking indicator on the tag. */
 const SPEAKING_THRESHOLD = 0.12;
 
-/** The emoji a dominant emotion pins next to the name — the face the rig cannot make. */
-const EMOTION_BADGES: readonly (readonly [keyof ExpressionValues, string])[] = [
-  ['happy', '😊'],
-  ['angry', '😠'],
-  ['sad', '😢'],
-  ['surprised', '😮'],
-];
-
-/** Anything in a scene graph. Spelled through `Runtime` because `src/` may not import three. */
-type SceneObject = Runtime['scene']['children'][number];
-
-const ZERO_VELOCITY: LocalVelocity = Object.freeze({ x: 0, y: 0, z: 0 });
+const NO_SPEAKING_LEVELS: ReadonlyMap<PlayerId, number> = new Map();
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -91,54 +98,43 @@ function relayUrl(): string {
   return `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`;
 }
 
-/**
- * A build-time STUN override, so moving to a self-hosted `coturn` is a config change
- * (goal 03 Step 7). Null falls through to the engine's default public STUN server.
- */
-function stunUrl(): string | null {
-  const configured: unknown = import.meta.env['VITE_STUN_URL'];
-  return typeof configured === 'string' && configured.length > 0 ? configured : null;
-}
-
 export interface Multiplayer {
   dispose(): void;
 }
 
-/**
- * The local character's `Group`, recovered from the scene graph.
- *
- * **This is a workaround.** `Runtime` publishes `scene`, `camera` and `remotePlayers` but
- * nothing that answers "where is the player" — `const player = new Group()` is a local in
- * `runtime.ts`. One `readonly player: Object3D` on the interface (or, better, a
- * `localSnapshot(): LocalPlayerSnapshot`) would delete this function, and `packages/engine`
- * is not this task's to edit.
- *
- * The local character is the only skinned mesh in the scene until a *remote* avatar loads,
- * which cannot happen before the first remote snapshot has been pushed — so this is called
- * once, off `runtime.ready`, and never again. `isSkinnedMesh` is three's own public brand
- * flag, read through `in` because `src/` may not import three to say `instanceof`.
- */
-function findLocalPlayer(scene: Runtime['scene']): SceneObject | null {
-  let found: SceneObject | null = null;
-  scene.traverse((node) => {
-    if (found !== null || !('isSkinnedMesh' in node)) return;
-    let cursor: SceneObject = node;
-    while (cursor.parent !== null && cursor.parent !== scene) {
-      cursor = cursor.parent;
-    }
-    found = cursor;
-  });
-  return found;
+/** How the notice line is meant to read: a quiet status, or a problem being handled. */
+type NoticeTone = 'info' | 'error';
+
+/** One clickable affordance on the notice line — "Try now" on the full-instance
+ * countdown, "Rejoin" (a reload) on the AFK close. */
+interface NoticeAction {
+  readonly label: string;
+  readonly run: () => void;
 }
 
-/** The corner UI: a roster, the name tags, and one line for when the relay is not there. */
+/** One name tag: the positioned root, the name line, and the health bar under it. */
+interface RemoteTag {
+  readonly root: HTMLDivElement;
+  readonly name: HTMLDivElement;
+  readonly bar: HTMLDivElement;
+  readonly fill: HTMLDivElement;
+}
+
+/** The corner UI: a roster, the name tags with their health bars, and one line for when
+ * the relay is not there. */
 function createNetUi(runtime: Runtime): {
   setRoster(players: readonly RosterEntry[], self: PlayerId): void;
-  notice(text: string): void;
-  updateTags(
-    expressions: ReadonlyMap<PlayerId, ExpressionValues>,
-    speakingLevels: ReadonlyMap<PlayerId, number>,
-  ): void;
+  notice(text: string, tone?: NoticeTone, action?: NoticeAction): void;
+  updateTags(speakingLevels?: ReadonlyMap<PlayerId, number>): void;
+  /** A damage or death fact: the server's number, and this player just saw combat. */
+  combatHealth(playerId: PlayerId, hp: number): void;
+  /** A catch-up or respawn: the number without the 5 s "just fought" flash. */
+  combatSeed(playerId: PlayerId, hp: number): void;
+  /** The attacker's half of the flash — dealing damage shows your bar too. */
+  combatActivity(playerId: PlayerId): void;
+  /** Ids are reused; the next owner of this id must not inherit a stale bar. */
+  forgetCombat(playerId: PlayerId): void;
+  resetCombat(): void;
   dispose(): void;
 } {
   const root = element(
@@ -185,23 +181,26 @@ function createNetUi(runtime: Runtime): {
   root.append(rosterPanel, noticeLine);
   document.body.append(root);
 
-  const tags = new Map<PlayerId, HTMLDivElement>();
+  const tags = new Map<PlayerId, RemoteTag>();
+  /** Server HP and last combat moment per player, off `damage`/`death`/`respawn` facts
+   * and the join catch-up. No entry means never fought and never reported: no bar. */
+  const combat = new Map<PlayerId, { hp: number; lastCombatAtMs: number }>();
   // One `Vector3`, borrowed from the camera so this file needs no `three` import, reused
   // every frame for every tag. Projection is destructive to it and nothing reads it after.
   const projected = runtime.camera.position.clone();
 
-  function tagFor(playerId: PlayerId, name: string): HTMLDivElement {
+  function tagFor(playerId: PlayerId, name: string): RemoteTag {
     const existing = tags.get(playerId);
     if (existing !== undefined) {
       // `textContent`, never a markup-parsing sink: the name is attacker-controlled text
       // that the relay bounded but deliberately did not escape.
-      if (existing.textContent !== name) {
-        existing.textContent = name;
-        existing.setAttribute('data-remote-name', name);
+      if (existing.name.textContent !== name) {
+        existing.name.textContent = name;
+        existing.root.setAttribute('data-remote-name', name);
       }
       return existing;
     }
-    const tag = element(
+    const tagRoot = element(
       'div',
       [
         'position:absolute',
@@ -211,13 +210,42 @@ function createNetUi(runtime: Runtime): {
         'padding:2px 6px',
         'border-radius:4px',
         'background:rgba(15,20,32,0.5)',
+        'text-align:center',
       ].join(';'),
     );
-    tag.textContent = name;
-    tag.setAttribute('data-remote-name', name);
-    root.append(tag);
+    const nameLine = element('div', 'white-space:nowrap');
+    nameLine.textContent = name;
+    // The health bar: styled elements only, no markup strings — a 40 × 4 px track with a
+    // width-percentage fill. DOM for the same reason the name is: a sprite bar is a
+    // material and a draw call per player against budgets of 20 and 150; a div is neither.
+    const bar = element(
+      'div',
+      [
+        'width:40px',
+        'height:4px',
+        'margin:2px auto 0',
+        'border-radius:2px',
+        'background:rgba(15,20,32,0.8)',
+        'display:none',
+        'overflow:hidden',
+      ].join(';'),
+    );
+    const fill = element('div', ['height:100%', 'width:100%', 'background:#5ec27a'].join(';'));
+    bar.append(fill);
+    tagRoot.append(nameLine, bar);
+    tagRoot.setAttribute('data-remote-name', name);
+    root.append(tagRoot);
+    const tag: RemoteTag = { root: tagRoot, name: nameLine, bar, fill };
     tags.set(playerId, tag);
     return tag;
+  }
+
+  function combatEntry(playerId: PlayerId): { hp: number; lastCombatAtMs: number } {
+    const existing = combat.get(playerId);
+    if (existing !== undefined) return existing;
+    const fresh = { hp: PVP_MAX_HP, lastCombatAtMs: Number.NEGATIVE_INFINITY };
+    combat.set(playerId, fresh);
+    return fresh;
   }
 
   return {
@@ -231,44 +259,63 @@ function createNetUi(runtime: Runtime): {
       }
     },
 
-    notice(text: string): void {
-      noticeLine.textContent = text;
-      noticeLine.style.display = 'block';
+    notice(text: string, tone: NoticeTone = 'info', action?: NoticeAction): void {
+      // Empty clears it: reconnecting successfully must take the warning down, not leave a
+      // stale "disconnected" over a working session. The error tone is visually distinct
+      // from the quiet "Playing solo" case — a disconnect is a problem being handled, and
+      // it should not read like a shrug. The text is a text node, never markup: the relay's
+      // error prose is trusted, but the rule is the rule.
+      noticeLine.replaceChildren();
+      noticeLine.style.display = text === '' ? 'none' : 'block';
+      noticeLine.style.opacity = tone === 'error' ? '1' : '0.7';
+      noticeLine.style.background =
+        tone === 'error' ? 'rgba(122,32,32,0.75)' : 'rgba(15,20,32,0.55)';
+      if (text === '') return;
+      noticeLine.append(document.createTextNode(text));
+      if (action !== undefined) {
+        // `pointer-events:auto` re-enables the click the overlay root turned off for
+        // everything else; the rest of the UI stays click-through.
+        const button = element(
+          'button',
+          [
+            'margin-left:8px',
+            'padding:2px 8px',
+            'border:1px solid rgba(232,237,247,0.4)',
+            'border-radius:4px',
+            'background:rgba(232,237,247,0.12)',
+            'color:inherit',
+            'font:inherit',
+            'cursor:pointer',
+            'pointer-events:auto',
+          ].join(';'),
+        );
+        button.type = 'button';
+        button.textContent = action.label;
+        button.addEventListener('click', action.run);
+        noticeLine.append(button);
+      }
     },
 
-    updateTags(
-      expressions: ReadonlyMap<PlayerId, ExpressionValues>,
-      speakingLevels: ReadonlyMap<PlayerId, number>,
-    ): void {
+    updateTags(speakingLevels: ReadonlyMap<PlayerId, number> = NO_SPEAKING_LEVELS): void {
       const positions = runtime.remotePlayers.positions();
       const names = runtime.remotePlayers.names();
       for (const [playerId, tag] of tags) {
         if (!positions.has(playerId)) {
-          tag.remove();
+          tag.root.remove();
           tags.delete(playerId);
         }
       }
       if (positions.size === 0) return;
 
+      const nowMs = Date.now();
       const canvas = runtime.renderer.domElement;
       const rect = canvas.getBoundingClientRect();
       for (const [playerId, position] of positions) {
-        // The label composes the name with the two faces the rig cannot make: a dominant
-        // remote emotion as an emoji, and a speaking indicator from that peer's incoming
-        // audio level. Plain text through `textContent`, like everything on this path.
-        const name = names.get(playerId) ?? '';
-        const expression = expressions.get(playerId);
-        let badge = '';
-        if (expression !== undefined) {
-          for (const [channel, emoji] of EMOTION_BADGES) {
-            if (expression[channel] > EMOTION_BADGE_THRESHOLD) {
-              badge = `${emoji} `;
-              break;
-            }
-          }
-        }
+        // The speaking indicator rides the name text — plain characters through
+        // `textContent`, like the name itself. The level comes from an analyser on the
+        // *incoming* peer stream, so it can only light for audio actually being heard.
         const speaking = (speakingLevels.get(playerId) ?? 0) > SPEAKING_THRESHOLD ? ' 🔊' : '';
-        const tag = tagFor(playerId, `${badge}${name}${speaking}`);
+        const tag = tagFor(playerId, `${names.get(playerId) ?? ''}${speaking}`);
         projected.set(position.x, position.y + HEAD_HEIGHT_M, position.z).project(runtime.camera);
         // `z > 1` is behind the near plane, where the perspective divide has already flipped
         // x and y — drawing it would put a name on the opposite side of the screen.
@@ -279,16 +326,48 @@ function createNetUi(runtime: Runtime): {
           projected.y < -1 ||
           projected.y > 1;
         if (offScreen) {
-          tag.style.display = 'none';
+          tag.root.style.display = 'none';
           continue;
         }
-        tag.style.display = 'block';
+        tag.root.style.display = 'block';
+        // The bar earns its pixels only while hurt or freshly fought — see `combat-ui.ts`.
+        // Players tracked in `combat` but not drawn cost nothing here: no tag, no lookup.
+        const state = combat.get(playerId);
+        const showBar =
+          state !== undefined && healthBarVisible(state.hp, state.lastCombatAtMs, nowMs);
+        tag.bar.style.display = showBar ? 'block' : 'none';
+        if (showBar && state !== undefined) {
+          tag.fill.style.width = `${String(healthBarFill(state.hp) * 100)}%`;
+          tag.fill.style.background = healthBarColour(state.hp);
+        }
         const x = rect.left + (projected.x * 0.5 + 0.5) * rect.width;
         const y = rect.top + (0.5 - projected.y * 0.5) * rect.height;
         // Translate to the point first, then back off by half the tag's own width and all
         // of its height, so the label sits centred just above the head at any text length.
-        tag.style.transform = `translate(${String(Math.round(x))}px, ${String(Math.round(y))}px) translate(-50%, -100%)`;
+        tag.root.style.transform = `translate(${String(Math.round(x))}px, ${String(Math.round(y))}px) translate(-50%, -100%)`;
       }
+    },
+
+    combatHealth(playerId: PlayerId, hp: number): void {
+      const entry = combatEntry(playerId);
+      entry.hp = hp;
+      entry.lastCombatAtMs = Date.now();
+    },
+
+    combatSeed(playerId: PlayerId, hp: number): void {
+      combatEntry(playerId).hp = hp;
+    },
+
+    combatActivity(playerId: PlayerId): void {
+      combatEntry(playerId).lastCombatAtMs = Date.now();
+    },
+
+    forgetCombat(playerId: PlayerId): void {
+      combat.delete(playerId);
+    },
+
+    resetCombat(): void {
+      combat.clear();
     },
 
     dispose(): void {
@@ -302,244 +381,355 @@ function createNetUi(runtime: Runtime): {
  * Join the relay and keep the world and the socket in step, for as long as both last.
  *
  * Returns immediately: the connection is in flight and the game is already playable.
- * Also owns the face-and-voice wiring, because everything it needs — the consent panel,
- * the tracker, the peer mesh and the socket — meets here and nowhere else.
+ * A dropped connection heals itself — `relay-connection.ts` owns the backoff and the
+ * never-retry list — and every wiring below is re-done fresh on each successful (re)join,
+ * because the relay reuses player ids and nothing from a dead session may leak into the
+ * next one.
  */
 export function startMultiplayer(runtime: Runtime, identity: PlayerIdentity): Multiplayer {
   const { name, appearance } = identity;
   const ui = createNetUi(runtime);
-  let client: RelayClient | null = null;
   let detachFrame: (() => void) | null = null;
-  let disposed = false;
+  let detachSwing: (() => void) | null = null;
+  let detachHit: (() => void) | null = null;
+  let detachSelfDamage: (() => void) | null = null;
+  /** The live client, for the F3 ping row. `null` reads as `—`. */
+  let activeClient: RelayClient | null = null;
+  runtime.setPingSource(() => activeClient?.rttMs ?? null);
 
-  let localPlayer: SceneObject | null = null;
-  let lastX = 0;
-  let lastY = 0;
-  let lastZ = 0;
-  let hasLast = false;
-
-  // --- face and voice state --------------------------------------------------
-
+  // --- voice ---------------------------------------------------------------
+  // The consent panel owns the microphone; this wiring owns one VoiceChat per relay
+  // session, rebuilt on every (re)join because the playerId may differ between sessions
+  // and the mesh's glare tiebreak hangs off it.
   const panel = createMediaPanel(runtime.renderer.domElement.parentElement ?? document.body);
-  const idleFace = createIdleFace();
-  let tracker: FaceTracker | null = null;
   let voice: VoiceChat | null = null;
   let micStream: MediaStream | null = null;
   let transmitWanted = false;
-  /** The local face as rendered and sent: smoothed toward the tracker at render rate. */
-  let localFace = NEUTRAL_EXPRESSION;
-  /** Latest remote expression per player, for the tag badges. */
-  const remoteExpressions = new Map<PlayerId, ExpressionValues>();
 
-  panel.onCamera((created) => {
-    tracker = created;
-  });
-  panel.onTransmit((on) => {
-    transmitWanted = on;
-    voice?.setTransmitting(on);
-  });
-  panel.onMicrophone((stream) => {
-    micStream = stream;
+  function stunUrl(): string | null {
+    const configured: unknown = import.meta.env['VITE_STUN_URL'];
+    return typeof configured === 'string' && configured.length > 0 ? configured : null;
+  }
+
+  function rebuildVoice(): void {
     voice?.dispose();
     voice = null;
-    maybeStartVoice();
-  });
-
-  function maybeStartVoice(): void {
-    const connected = client;
-    if (voice !== null || micStream === null || connected === null || disposed) return;
+    const connected = activeClient;
+    if (micStream === null || connected === null) return;
+    const stun = stunUrl();
     voice = createVoiceChat({
       localPlayerId: connected.playerId,
       camera: runtime.camera,
       stream: micStream,
       sendSignal: (type, to, payload) => connected.sendVoiceSignal(type, to, payload),
       avatarRoot: (playerId) => runtime.remotePlayers.avatarRoot(playerId),
-      ...(stunUrl() === null ? {} : { stunUrl: stunUrl() ?? '' }),
+      ...(stun === null ? {} : { stunUrl: stun }),
     });
     voice.setTransmitting(transmitWanted);
   }
 
-  void runtime.ready
-    .then(() => {
-      localPlayer = findLocalPlayer(runtime.scene);
-      if (localPlayer === null) {
-        ui.notice('Multiplayer: no local character to broadcast.');
-      }
-    })
-    .catch(() => {
-      // The runtime already reports a failed character load; a second notice would only
-      // cover the first.
-    });
-
-  const sendLocal = (connected: RelayClient, deltaS: number, nowMs: number): void => {
-    const player = localPlayer;
-    if (player === null) return;
-    const { position, quaternion } = player;
-    // Differentiated rather than read: the controller's velocity is not on `Runtime`
-    // either. It is only used to extrapolate through packet loss, and the difference over
-    // one 16 ms frame is the honest answer for that.
-    const velocity =
-      hasLast && deltaS > 0
-        ? {
-            x: (position.x - lastX) / deltaS,
-            y: (position.y - lastY) / deltaS,
-            z: (position.z - lastZ) / deltaS,
-          }
-        : ZERO_VELOCITY;
-    lastX = position.x;
-    lastY = position.y;
-    lastZ = position.z;
-    hasLast = true;
-
-    connected.maybeSend(
-      {
-        position: { x: position.x, y: position.y, z: position.z },
-        rotation: { x: quaternion.x, y: quaternion.y, z: quaternion.z, w: quaternion.w },
-        velocity,
-        // `Runtime.mode` is the one piece of player state the interface does publish.
-        // `passenger` is unreachable — there is one seat.
-        state: runtime.mode === 'driving' ? 'driving' : 'walking',
-        // The car is not shared (goals/multiplayer README, "Out of scope"), so there is no
-        // id that would mean the same thing in another tab.
-        vehicleId: null,
-      },
-      nowMs,
-    );
-  };
-
-  /**
-   * Hand the relay's remote players to the engine's avatar pool.
-   *
-   * `sample()` returns interpolated transforms and `push()` takes raw snapshots, and the
-   * client exposes no hook onto the snapshots it decodes — so the two buffers end up in
-   * series. Consequences, both accepted rather than hidden:
-   *
-   * - Remote avatars render `NET_INTERPOLATION_DELAY_MS` *twice*, ~200 ms behind live. At
-   *   15 Hz with no reconciliation that is a smoothness cost, not a correctness one.
-   * - `velocity` and `state` do not survive `sample()`, so this pushes zero velocity and
-   *   `walking`. The engine derives gait from the interpolated path rather than from the
-   *   wire's velocity, so walk/run still tracks speed; only the seated pose is lost.
-   *
-   * A `onSnapshot(cb)` on `RelayClient` would collapse this to one buffer and restore both
-   * fields. That is a `packages/net` change and is reported rather than made.
-   *
-   * `serverTimeMs` is stamped on `Date.now()` because that is the clock `runtime.ts` drives
-   * `remotePlayers.update` with — correcting the snapshot, exactly as `remote-players.ts`
-   * asks, rather than trying to shift a clock owned by the frame loop. Samples stop being
-   * pushed once `fade` hits 0, which lets the engine's buffer starve and dissolve the
-   * avatar on its own schedule instead of pinning it in the street forever.
-   */
-  const pumpRemotes = (connected: RelayClient, nowMs: number): void => {
-    const serverTimeMs = Date.now();
-    for (const remote of connected.sample(nowMs)) {
-      if (remote.fade <= 0) continue;
-      runtime.remotePlayers.push({
-        schemaVersion: NET_SCHEMA_VERSION,
-        playerId: remote.playerId,
-        position: remote.position,
-        rotation: remote.rotation,
-        velocity: ZERO_VELOCITY,
-        state: 'walking',
-        vehicleId: null,
-        serverTimeMs,
-      });
-    }
-  };
-
-  /**
-   * The face, every frame: smooth toward the tracker (or the idle face), turn the local
-   * character's head, and put it on the wire when the camera is actually on. The idle
-   * face never transmits — a declined camera must cost zero bytes as well as zero prompts.
-   */
-  const pumpFace = (deltaS: number, nowMs: number): void => {
-    const target = tracker?.target ?? idleFace.sample(nowMs);
-    localFace = smoothExpression(localFace, target, deltaS);
-    const head =
-      localPlayer !== null ? (localPlayer.getObjectByName('mixamorig:Head') ?? null) : null;
-    if (head !== null) {
-      // After the animator has written the bone this frame, so nothing accumulates.
-      head.rotateY(localFace.lookX * 0.5);
-      head.rotateX(-localFace.lookY * 0.3);
-    }
-    if (tracker !== null) {
-      client?.maybeSendExpression(localFace, nowMs);
-    }
-  };
+  panel.onMicrophone((stream) => {
+    micStream = stream;
+    rebuildVoice();
+  });
+  panel.onTransmit((on) => {
+    transmitWanted = on;
+    voice?.setTransmitting(on);
+  });
 
   /** Drive the proximity mesh from the same interpolated positions the renderer uses. */
   const pumpVoice = (connected: RelayClient, nowMs: number): void => {
-    if (voice === null || localPlayer === null) return;
-    const { position } = localPlayer;
+    if (voice === null) return;
+    const self = runtime.localSnapshot();
+    if (self === null) return;
     voice.update(
-      { x: position.x, y: position.y, z: position.z },
+      self.position,
       connected.sample(nowMs).map((remote) => ({
         playerId: remote.playerId,
         position: remote.position,
       })),
     );
   };
+  /**
+   * Whether the character has been moved to its spawn-ring slot. Once, on the session's
+   * first successful join: a reconnect mid-game must never yank the player back to
+   * spawn, and offline players stay at the default spawn, unchanged.
+   */
+  let spawnSpread = false;
 
-  connectRelay({ url: relayUrl(), name, appearance })
-    .then((connected) => {
-      if (disposed) {
-        connected.close();
-        return;
-      }
-      client = connected;
+  const sendLocal = (connected: RelayClient, nowMs: number): void => {
+    // The engine answers "where is the player and what are they doing" through one
+    // accessor: position, rotation, the controller's real velocity and the mode's state,
+    // already in the wire's shape. Null until the character has loaded.
+    const snapshot = runtime.localSnapshot();
+    if (snapshot === null) return;
+    connected.maybeSend(snapshot, nowMs);
+  };
+
+  const connection = openRelayConnection({
+    url: relayUrl(),
+    name,
+    ...(appearance === undefined ? {} : { appearance }),
+
+    onClient(connected: RelayClient): void {
+      ui.notice('');
       ui.setRoster(connected.roster, connected.playerId);
-      maybeStartVoice();
-
-      connected.onRoster((players) => {
-        runtime.remotePlayers.setRoster(players);
-        ui.setRoster(players, connected.playerId);
-      });
-      connected.onLeave((playerId) => {
-        runtime.remotePlayers.remove(playerId);
-        remoteExpressions.delete(playerId);
-      });
-      connected.onExpression((frame) => {
-        remoteExpressions.set(frame.playerId, frame.values);
-        runtime.remotePlayers.setExpression(frame.playerId, frame.values);
-      });
+      activeClient = connected;
+      rebuildVoice();
       connected.onVoiceSignal((message) => {
         voice?.handleSignal(message);
       });
-      connected.onError((reason) => {
-        // Never throws: the client calls this from a socket event, and an exception there
-        // would take the frame loop's tab down with it.
-        ui.notice(`Multiplayer disconnected — ${reason}`);
+      // Trash bags, drops and pickups become shared facts the moment the socket is up —
+      // and so do cars: seats arbitrated by the relay, transforms by their drivers.
+      wireWorldSync(runtime, connected);
+      wireVehicleSync(runtime, connected);
+
+      // Spawn spreading: the ack delivered our playerId, so the shared ring slot is now
+      // known — the same `spawnPointFor` the server's respawns use, so client and server
+      // agree with zero wire bytes. The move rides the `/tp`-style respawn teleport
+      // (ground-probed), before the first snapshot is sent, and only on the session's
+      // first join — see `spawnSpread`.
+      if (!spawnSpread) {
+        spawnSpread = true;
+        const slot = spawnPointFor(connected.playerId);
+        runtime.applyNetRespawn(runtime.spawnPoint.x + slot.x, runtime.spawnPoint.z + slot.z);
+      }
+
+      // Plain chat travels: say lines go out as `chat` events and print on the relay's
+      // echo — sender included — so everyone sees every line in the instance's one order.
+      // Cleared on every drop; offline chat falls back to the local echo it always had.
+      runtime.setChatDelivery((text) => {
+        const line: ChatEvent = { kind: 'chat', text };
+        connected.sendEvent(line);
+        return true;
       });
 
-      detachFrame = runtime.onFrame((deltaS) => {
-        const nowMs = performance.now();
-        sendLocal(connected, deltaS, nowMs);
-        pumpRemotes(connected, nowMs);
-        pumpFace(deltaS, nowMs);
-        pumpVoice(connected, nowMs);
-        ui.updateTags(remoteExpressions, voice?.levels() ?? EMPTY_LEVELS);
+      /**
+       * The join/leave toasts, from roster diffs — the chat log is the toast surface.
+       * `null` until the first roster lands: that one describes the room being walked
+       * into (and the walker), which is not news. A reconnect tears these listeners down
+       * with the dead client and re-seeds here, so a healed relay never announces the
+       * whole room as arrivals.
+       */
+      let previousRoster: Map<PlayerId, string> | null =
+        connected.roster.length > 0
+          ? new Map(connected.roster.map((entry) => [entry.playerId, entry.name]))
+          : null;
+      connected.onRoster((players) => {
+        runtime.remotePlayers.setRoster(players);
+        ui.setRoster(players, connected.playerId);
+        const next = new Map(players.map((entry) => [entry.playerId, entry.name]));
+        if (previousRoster === null) {
+          previousRoster = next;
+          return;
+        }
+        for (const [playerId, playerName] of next) {
+          if (playerId !== connected.playerId && !previousRoster.has(playerId)) {
+            runtime.announce(`${playerName} joined`);
+          }
+        }
+        for (const [playerId, playerName] of previousRoster) {
+          if (playerId !== connected.playerId && !next.has(playerId)) {
+            runtime.announce(`${playerName} left`);
+          }
+        }
+        previousRoster = next;
       });
-    })
-    .catch((error: unknown) => {
-      // Single player is the fallback, not an error state. The world is already running.
-      const reason = error instanceof Error ? error.message : 'the relay is unreachable';
-      ui.notice(`Playing solo — ${reason}`);
-      // The face still runs: a solo session with the camera on is the whole of goal 02
-      // Steps 1–7, and it must not depend on a relay being up.
-      detachFrame = runtime.onFrame((deltaS) => {
-        pumpFace(deltaS, performance.now());
+      connected.onLeave((playerId) => {
+        runtime.remotePlayers.remove(playerId);
+        // Ids are reused; the next occupant must not inherit a stale bar.
+        ui.forgetCombat(playerId);
       });
-    });
+
+      // The combat catch-up: everyone's server HP at join, so a late joiner never renders
+      // a confident full bar over a player at ten. Replayed by the client if we subscribe
+      // after it arrived, exactly like the world catch-up.
+      ui.resetCombat();
+      connected.onCombat((message) => {
+        ui.resetCombat();
+        for (const player of message.players) {
+          if (player.playerId !== connected.playerId) ui.combatSeed(player.playerId, player.hp);
+        }
+      });
+
+      // The wire's snapshots go straight into the engine's buffer — velocity and state
+      // intact, relay-clock timestamps intact — and are interpolated exactly once, there.
+      // See the module docblock for why `clockOffsetMs` is not applied.
+      connected.onSnapshot((snapshot) => {
+        runtime.remotePlayers.push(snapshot);
+      });
+
+      // Swings ride the event channel — a punch is a discrete fact the snapshot cannot
+      // reconstruct. Our own swing echo is skipped: the local animator already played it
+      // when the combat machine started it, and replaying it on the echo would restart
+      // the wind-up ~100 ms in. Combat *facts* are the opposite: server-authored, applied
+      // when they arrive, whoever they name — the server's number is the number.
+      connected.onEvent((envelope) => {
+        const { event } = envelope;
+        if (isChatEvent(event)) {
+          // `name: text`, both halves server-bounded, printed with `textContent` like
+          // every chat line — the name resolved from the relay's roster by the stamped
+          // senderId, never from anything the payload could claim.
+          const names = new Map(connected.roster.map((entry) => [entry.playerId, entry.name]));
+          runtime.announce(`${names.get(envelope.senderId) ?? 'Someone'}: ${event.text}`, 'say');
+          return;
+        }
+        if (isChatRefusedEvent(event)) {
+          // Sent to us alone: our line was dropped by the chat rate limit. Chat is the
+          // one place silence reads as a bug, so the drop is said out loud.
+          runtime.announce('Slow down — three messages every five seconds is the cap.', 'error');
+          return;
+        }
+        if (isSwingEvent(event)) {
+          if (envelope.senderId !== connected.playerId) {
+            runtime.remotePlayers.playSwing(envelope.senderId, event.clip);
+          }
+          return;
+        }
+        if (isDamageEvent(event)) {
+          ui.combatHealth(event.targetId, event.hp);
+          ui.combatActivity(event.attackerId);
+          if (event.targetId === connected.playerId) {
+            // Reconcile to the server's hp. The echo of self-reported damage carries no
+            // new reaction — the body already felt that one once, locally.
+            runtime.applyNetDamage(event.hp, event.attackerId !== connected.playerId);
+          } else if (event.attackerId !== event.targetId) {
+            // A remote player's self-damage (their drunk drain) played no reaction on
+            // their own screen either; only a real hit staggers the avatar.
+            runtime.remotePlayers.playReaction(event.targetId, 'ribHit');
+          }
+          return;
+        }
+        if (isDeathEvent(event)) {
+          ui.combatHealth(event.targetId, 0);
+          if (event.targetId === connected.playerId) {
+            runtime.applyNetDeath();
+          } else {
+            runtime.remotePlayers.playReaction(event.targetId, 'death');
+          }
+          // The kill feed: one chat line, names from the relay-sanitised roster only,
+          // printed via `textContent` — attributed even when the attacker is undrawn.
+          const names = new Map(connected.roster.map((entry) => [entry.playerId, entry.name]));
+          runtime.announce(
+            killFeedLine(
+              names.get(event.attackerId) ?? 'Someone',
+              names.get(event.targetId) ?? 'Someone',
+              event.attackerId === event.targetId,
+            ),
+          );
+          return;
+        }
+        if (isRespawnEvent(event)) {
+          ui.combatSeed(event.playerId, PVP_MAX_HP);
+          if (event.playerId === connected.playerId) {
+            runtime.applyNetRespawn(event.x, event.z);
+          } else {
+            runtime.remotePlayers.respawnAt(event.playerId, event.x, event.z);
+          }
+          return;
+        }
+        if (isHitRefusedEvent(event)) {
+          // Sent to us alone, once per target, when a punch met a creative player.
+          runtime.announce("They're in creative.");
+        }
+      });
+      detachSwing?.();
+      detachSwing = runtime.onSwing((clip) => {
+        const event: SwingEvent = { kind: 'swing', clip };
+        connected.sendEvent(event);
+      });
+      // The hit claim: a contact frame landed on a remote player. The engine changed
+      // nothing locally; the damage comes back as the server's fact, or not at all.
+      detachHit?.();
+      detachHit = runtime.onPlayerHit((targetId) => {
+        const event: HitEvent = { kind: 'hit', targetId };
+        connected.sendEvent(event);
+      });
+
+      // Self-damage the server cannot see, batched: the drunk drain arrives in per-frame
+      // fractions, and an event per frame would starve the 10/s budget. Whole HP at a
+      // time is invisible on a 100-point bar and costs at most one event a second in
+      // practice. Seeded with any deficit taken before this connection existed, so the
+      // scoreboard and the HUD start on one number.
+      let pendingSelfDamage = Math.max(0, PVP_MAX_HP - runtime.health);
+      detachSelfDamage?.();
+      detachSelfDamage = runtime.onSelfDamage((amount) => {
+        pendingSelfDamage += amount;
+      });
+      // The reported mode: sent on join and re-sent whenever `/gamemode` moves it — one
+      // enum compare per frame, no new engine surface.
+      let sentMode: GameModeEventMode | null = null;
+
+      detachFrame = runtime.onFrame(() => {
+        const frameNowMs = performance.now();
+        sendLocal(connected, frameNowMs);
+        pumpVoice(connected, frameNowMs);
+        const mode = runtime.gameMode;
+        if (mode !== sentMode) {
+          sentMode = mode;
+          const event: GameModeEvent = { kind: 'gamemode', mode };
+          connected.sendEvent(event);
+        }
+        if (pendingSelfDamage >= 1) {
+          const amount = Math.min(pendingSelfDamage, SELF_DAMAGE_MAX_HP);
+          pendingSelfDamage -= amount;
+          const event: SelfDamageEvent = { kind: 'self_damage', amount };
+          connected.sendEvent(event);
+        }
+        ui.updateTags(voice?.levels());
+      });
+    },
+
+    onDown(text: string, retrying: boolean, code: number | null): void {
+      // Everyone despawns now rather than freezing mid-street: the engine fades each
+      // avatar out on its starved buffer instead of pinning a ghost of a dead session.
+      detachFrame?.();
+      detachFrame = null;
+      detachSwing?.();
+      detachSwing = null;
+      detachHit?.();
+      detachHit = null;
+      detachSelfDamage?.();
+      detachSelfDamage = null;
+      ui.resetCombat();
+      activeClient = null;
+      voice?.dispose();
+      voice = null;
+      // Chat drops back to the local echo; a message typed mid-outage is not lost, it is
+      // just talking to yourself again, exactly as offline always was.
+      runtime.setChatDelivery(null);
+      // Back to the offline car; a passenger steps out rather than riding a dead stream.
+      runtime.vehicles.detach();
+      runtime.remotePlayers.setRoster([]);
+      if (retrying) {
+        // "Try now" collapses the countdown — the affordance the full-instance banner
+        // exists for, and harmless on any other retryable wait.
+        ui.notice(text, 'error', { label: 'Try now', run: () => connection.retryNow() });
+      } else if (code === 4008) {
+        // The AFK close never auto-retries — reconnecting an absent player defeats the
+        // timeout — so the rejoin is a button, and the button is a reload.
+        ui.notice(`Playing solo — ${text}`, 'info', {
+          label: 'Rejoin',
+          run: () => location.reload(),
+        });
+      } else {
+        ui.notice(`Playing solo — ${text}`, 'info');
+      }
+    },
+  });
 
   return {
     dispose(): void {
-      disposed = true;
-      detachFrame?.();
+      connection.dispose();
       voice?.dispose();
       panel.dispose();
-      client?.close();
+      detachFrame?.();
+      detachSwing?.();
+      detachHit?.();
+      detachSelfDamage?.();
+      runtime.setChatDelivery(null);
+      runtime.setPingSource(null);
       ui.dispose();
     },
   };
 }
-
-const EMPTY_LEVELS: ReadonlyMap<PlayerId, number> = new Map();

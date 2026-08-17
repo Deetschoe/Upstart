@@ -27,6 +27,15 @@ import type { FaceTracker } from '../face/face-tracker.js';
 
 const STORAGE_KEY = 'grandfun.media';
 
+/**
+ * Face tracking is built, tested and wired — and switched off, deliberately, until the
+ * avatars can actually wear a face (the shipped rigs carry no facial morph targets; see
+ * goals/avatars/01's decision record). Flipping this to `true` restores the camera
+ * toggle, the `B` key and the CAM pill; nothing else needs to change. While it is
+ * `false`, the panel is voice-only and no MediaPipe byte is ever fetched.
+ */
+export const FACE_TRACKING_ENABLED = false;
+
 /** Named getUserMedia failures, each with its own fix. Anything else gets the fallback. */
 const CAMERA_ERRORS: Readonly<Record<string, string>> = Object.freeze({
   NotAllowedError:
@@ -249,8 +258,11 @@ export function createMediaPanel(container: HTMLElement): MediaPanel {
   const microphone = toggleRow('Microphone — talk to nearby players', preferences.microphone);
   const micNote = paragraph(
     'Your voice goes directly to nearby players, encrypted between browsers — not through ' +
-      'our server. Hold V to talk. With the camera on but the microphone off, your avatar ' +
-      'keeps an expressive face and a still mouth.',
+      'our server. Hold V to talk.' +
+      (FACE_TRACKING_ENABLED
+        ? ' With the camera on but the microphone off, your avatar keeps an expressive ' +
+          'face and a still mouth.'
+        : ''),
   );
   const openMic = toggleRow('Open mic (transmit without holding V)', preferences.openMic);
 
@@ -271,6 +283,10 @@ export function createMediaPanel(container: HTMLElement): MediaPanel {
   notNow.textContent = 'Not now';
   notNow.addEventListener('click', () => (panel.style.display = 'none'));
 
+  if (!FACE_TRACKING_ENABLED) {
+    camera.row.style.display = 'none';
+    cameraNote.style.display = 'none';
+  }
   panel.append(title, camera.row, cameraNote, microphone.row, micNote, openMic.row, notNow);
 
   const secure = window.isSecureContext;
@@ -309,6 +325,7 @@ export function createMediaPanel(container: HTMLElement): MediaPanel {
   };
 
   const startCamera = (): void => {
+    if (!FACE_TRACKING_ENABLED) return;
     if (tracker !== null || acquiringCamera) return;
     acquiringCamera = true;
     createFaceTracker()
@@ -390,7 +407,7 @@ export function createMediaPanel(container: HTMLElement): MediaPanel {
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (isTyping(event.target) || event.repeat) return;
-    if (event.code === 'KeyB') {
+    if (event.code === 'KeyB' && FACE_TRACKING_ENABLED) {
       // Toggle, honestly: off is a hard stop (the light goes out); on re-acquires and
       // may re-prompt, which the panel says up front.
       if (tracker !== null) {

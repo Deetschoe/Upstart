@@ -7,7 +7,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WebGLRenderer } from 'three';
 
-import { createDebugOverlay, type DebugOverlay } from './overlay.js';
+import {
+  PING_AMBER_MS,
+  PING_RED_MS,
+  createDebugOverlay,
+  formatPing,
+  type DebugOverlay,
+} from './overlay.js';
 
 /** Enough of an element for the overlay to build its rows into. */
 function stubElement(): HTMLElement {
@@ -141,5 +147,25 @@ describe('createDebugOverlay', () => {
     overlay.setVisible(true);
 
     expect(other).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('formatPing', () => {
+  it('reads — when there is no connection to measure', () => {
+    expect(formatPing(null).text).toBe('—');
+    expect(formatPing(undefined).text).toBe('—');
+  });
+
+  it('bands green below 100 ms, amber to 250 ms, red past the extrapolation ceiling', () => {
+    const green = formatPing(PING_AMBER_MS - 1);
+    const amber = formatPing(PING_AMBER_MS);
+    const red = formatPing(PING_RED_MS);
+    expect(green.text).toBe(`${String(PING_AMBER_MS - 1)} ms`);
+    // Three distinct colours, in severity order — the exact hexes are the panel's business.
+    expect(new Set([green.colour, amber.colour, red.colour]).size).toBe(3);
+    expect(formatPing(PING_RED_MS + 100).colour).toBe(red.colour);
+    expect(formatPing(PING_AMBER_MS + 50).colour).toBe(amber.colour);
+    expect(formatPing(7.4).text).toBe('7 ms');
+    expect(formatPing(7.4).colour).toBe(green.colour);
   });
 });

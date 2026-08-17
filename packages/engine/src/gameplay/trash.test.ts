@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { createInventory, type ItemKind } from './inventory.js';
-import { PICKUP_RADIUS_M, PUNCH_REACH_M, createTrashField, type TrashField } from './trash.js';
+import {
+  PICKUP_RADIUS_M,
+  PUNCH_REACH_M,
+  activeTrashField,
+  createTrashField,
+  type TrashField,
+  type TrashRemotePort,
+} from './trash.js';
 
 /**
  * A fixed sequence standing in for `Math.random`, so bag placement, hit counts and drops are
@@ -280,5 +287,159 @@ describe('pickupAt', () => {
     // player cannot take — which is the bug this whole prompt exists to remove.
     expect(outside.collect(0, justOutside)).toBeNull();
     expect(outside.pickupsOnGround).toBe(1);
+  });
+});
+
+describe('server-arbitrated mode', () => {
+  interface PortLog {
+    readonly hits: number[];
+    readonly pickups: number[];
+    readonly spawns: { kind: string; x: number; y: number; z: number }[];
+    readonly port: TrashRemotePort;
+  }
+
+  function loggingPort(): PortLog {
+    const hits: number[] = [];
+    const pickups: number[] = [];
+    const spawns: { kind: string; x: number; y: number; z: number }[] = [];
+    return {
+      hits,
+      pickups,
+      spawns,
+      port: {
+        hit: (objectId) => hits.push(objectId),
+        pickup: (objectId) => pickups.push(objectId),
+        spawn: (kind, x, y, z) => spawns.push({ kind, x, y, z }),
+      },
+    };
+  }
+
+  it('clears the self-scattered field on attach, keeping local building pickups', () => {
+    const field = createTrashField({ count: 5 });
+    field.spawnPickup('building', 1, 1, 0);
+    field.spawnPickup('food', 2, 2, 0);
+    expect(field.bagsRemaining).toBe(5);
+    expect(field.pickupsOnGround).toBe(2);
+
+    field.attachRemote(loggingPort().port);
+
+    expect(field.bagsRemaining).toBe(0);
+    expect(field.pickupsOnGround).toBe(1);
+    expect(field.pickupAt(1, 1)).toBe('building');
+  });
+
+  it('materialises remote objects once, shrunken bags at their shrunken size', () => {
+    const field = createTrashField({ count: 0 });
+    field.attachRemote(loggingPort().port);
+
+    field.remoteSpawn(1, 'trash', 0, 4, 0);
+    field.remoteSpawn(2, 'trash', 3, 0, 3, 2);
+    field.remoteSpawn(3, 'food', 0, 0, 4);
+    // The catch-up replay: already-known ids apply once.
+    field.remoteSpawn(1, 'trash', 0, 4, 0);
+    field.remoteSpawn(3, 'food', 0, 0, 4);
+
+    expect(field.bagsRemaining).toBe(2);
+    expect(field.pickupsOnGround).toBe(1);
+    const intact = field.group.children[0];
+    const shrunken = field.group.children[1];
+    expect(intact?.scale.x).toBe(1);
+    expect(shrunken?.scale.x).toBeCloseTo(0.88 ** 2, 6);
+  });
+
+  it('seats a remote spawn on the settled street, treating the wire height as advisory', () => {
+    const field = createTrashField({ count: 0 });
+    field.attachRemote(loggingPort().port);
+    field.settle(() => 11.5);
+
+    // Seeded bags arrive at y 0, which would be inside the road.
+    field.remoteSpawn(1, 'trash', 0, 0, 4);
+    expect(field.group.children[0]?.position.y).toBeGreaterThan(11.5);
+  });
+
+  it('routes a punch on a shared bag to the port and changes nothing locally', () => {
+    const field = createTrashField({ count: 0 });
+    const log = loggingPort();
+    field.attachRemote(log.port);
+    field.remoteSpawn(7, 'trash', 0, 0, 4);
+
+    const from = 4 - PUNCH_REACH_M * 0.5;
+    const outcome = field.punch(0, from, 0);
+
+    // The fist landed — the impact sound belongs to this frame — but the shrink is the
+    // server's to grant, so the bag is untouched until the echo.
+    expect(outcome).toEqual({ hit: true, broke: false, dropped: null });
+    expect(log.hits).toEqual([7]);
+    expect(field.bagsRemaining).toBe(1);
+    expect(field.group.children[0]?.scale.x).toBe(1);
+
+    // Out of reach still misses without asking the server anything.
+    expect(field.punch(0, -10, 0).hit).toBe(false);
+    expect(log.hits).toEqual([7]);
+  });
+
+  it('applies the echo: shrink steps the scale, burst removes without a local drop', () => {
+    const field = createTrashField({ count: 0 });
+    field.attachRemote(loggingPort().port);
+    field.remoteSpawn(7, 'trash', 0, 0, 4);
+
+    field.remoteShrink(7);
+    expect(field.group.children[0]?.scale.x).toBeCloseTo(0.88, 6);
+
+    field.remoteBurst(7);
+    expect(field.bagsRemaining).toBe(0);
+    // The drop is the server's own spawn, never a local roll.
+    expect(field.pickupsOnGround).toBe(0);
+  });
+
+  it('asks for a shared pickup instead of taking it, and hands it over on the grant', () => {
+    const field = createTrashField({ count: 0 });
+    const log = loggingPort();
+    field.attachRemote(log.port);
+    field.remoteSpawn(9, 'drink', 0, 0, 4);
+
+    expect(field.collect(0, 4)).toBeNull();
+    expect(log.pickups).toEqual([9]);
+    expect(field.pickupsOnGround).toBe(1);
+
+    // The grant: `object_removed` names a taker; whoever it names banks the return value.
+    expect(field.remoteRemove(9)).toBe('drink');
+    expect(field.pickupsOnGround).toBe(0);
+    expect(field.remoteRemove(9)).toBeNull();
+  });
+
+  it('removes an expired bag through remoteRemove without yielding anything to bank', () => {
+    const field = createTrashField({ count: 0 });
+    field.attachRemote(loggingPort().port);
+    field.remoteSpawn(3, 'trash', 0, 0, 4);
+
+    expect(field.remoteRemove(3)).toBeNull();
+    expect(field.bagsRemaining).toBe(0);
+  });
+
+  it('sends spawn commands to the server, except buildings, which stay local', () => {
+    const field = createTrashField({ count: 0 });
+    const log = loggingPort();
+    field.attachRemote(log.port);
+
+    field.spawnBag(1, 2, 10);
+    field.spawnPickup('food', 3, 4, 11);
+    field.spawnPickup('building', 5, 6, 12);
+
+    expect(log.spawns).toEqual([
+      { kind: 'trash', x: 1, y: 10, z: 2 },
+      { kind: 'food', x: 3, y: 11, z: 4 },
+    ]);
+    // Nothing shared materialised locally — the echo does that — but the building did.
+    expect(field.bagsRemaining).toBe(0);
+    expect(field.pickupsOnGround).toBe(1);
+    expect(field.pickupAt(5, 6)).toBe('building');
+  });
+
+  it('registers the live field for the shell, and unregisters it on dispose', () => {
+    const field = createTrashField({ count: 0 });
+    expect(activeTrashField()).toBe(field);
+    field.dispose();
+    expect(activeTrashField()).toBeNull();
   });
 });

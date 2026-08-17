@@ -44,6 +44,15 @@ export interface SceneDebugStats {
    */
   readonly materials?: number;
   /**
+   * Round-trip time to the relay in milliseconds, or `null` when not connected.
+   *
+   * Measured by `packages/net`'s clock-sync pings (Part 01) and handed across the
+   * engine/net seam as this one number — the overlay only colours it, against
+   * {@link PING_AMBER_MS} and {@link PING_RED_MS}. Omitted when the host has no
+   * multiplayer at all; the row then reads `—`, same as disconnected.
+   */
+  readonly pingMs?: number | null;
+  /**
    * The editor's material budget, which is **not** the city's twenty keys.
    *
    * Imported art is allowed its own ceiling precisely so that a model somebody dropped in
@@ -140,6 +149,34 @@ const PANEL_STYLE = [
 const OVER_BUDGET_COLOR = '#d9707a';
 const WITHIN_BUDGET_COLOR = '#a3be8c';
 const NEUTRAL_COLOR = '#7d8899';
+const WARN_COLOR = '#ebcb8b';
+
+/**
+ * The ping row's two thresholds. 100 ms is where interpolation stops hiding the network —
+ * it is the buffer's whole delay — and 250 ms is `NET_MAX_EXTRAPOLATION_MS`, the ceiling
+ * past which remote avatars are visibly guessing and then fading. Restated as plain
+ * numbers rather than imported: the second is a coincidence of values today, and the
+ * overlay colouring must not silently move if the net contract retunes its buffer.
+ */
+export const PING_AMBER_MS = 100;
+export const PING_RED_MS = 250;
+
+/** The ping row, as text and colour. Pure, so the banding is testable without a DOM. */
+export function formatPing(pingMs: number | null | undefined): {
+  readonly text: string;
+  readonly colour: string;
+} {
+  if (pingMs === null || pingMs === undefined) {
+    return { text: '—', colour: NEUTRAL_COLOR };
+  }
+  const colour =
+    pingMs >= PING_RED_MS
+      ? OVER_BUDGET_COLOR
+      : pingMs >= PING_AMBER_MS
+        ? WARN_COLOR
+        : WITHIN_BUDGET_COLOR;
+  return { text: `${pingMs.toFixed(0)} ms`, colour };
+}
 
 interface Row {
   readonly value: HTMLSpanElement;
@@ -193,6 +230,7 @@ export function createDebugOverlay(options: DebugOverlayOptions): DebugOverlay {
   addRow('shadows', 'shadows', BUDGETS.shadowCasters);
   addRow('edit-mat', 'edit-mat', null);
   addRow('heap', 'heap', BUDGETS.memoryMb);
+  addRow('ping', 'ping', null);
   addRow('res', 'res', null);
   addRow('tiles', 'tiles', null);
   addRow('tile', 'tile', null);
@@ -292,6 +330,15 @@ export function createDebugOverlay(options: DebugOverlayOptions): DebugOverlay {
       write('heap', 'n/a (Chrome only)', null);
     } else {
       writeBudgeted('heap', heapMb, BUDGETS.memoryMb);
+    }
+
+    // "Is it the network" answered with a number, banded rather than budgeted: there is
+    // no ping the player controls, only ping the player should know about.
+    const ping = formatPing(scene?.pingMs);
+    const pingRow = rows.get('ping');
+    if (pingRow !== undefined) {
+      pingRow.value.textContent = ping.text;
+      pingRow.value.setAttribute('style', `color:${ping.colour}`);
     }
 
     // Resolution is stated because a frame time without one is not a measurement. The

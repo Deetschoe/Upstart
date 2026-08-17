@@ -43,7 +43,14 @@ import type {
   PlayerId,
   PlayerTransformSnapshot,
 } from '@grandfun/shared';
-import { Mesh, SkinnedMesh, type Material, type Object3D, type Scene } from 'three';
+import {
+  Mesh,
+  SkinnedMesh,
+  type AnimationClip,
+  type Material,
+  type Object3D,
+  type Scene,
+} from 'three';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 import { createAnimator, type Animator } from '../character/animator.js';
@@ -53,10 +60,13 @@ import {
   collectMaterialSlots,
   isUntinted,
 } from '../character/appearance.js';
-import { loadCharacter, type LoadedCharacter } from '../character/loader.js';
+import type { ClipName } from '../character/clips.js';
+import type { SwingClip } from '../character/combat.js';
+import { loadCharacter, loadClipSet, type LoadedCharacter } from '../character/loader.js';
 import { smoothExpression } from '../face/expression-map.js';
 import { MAX_UNIQUE_MATERIALS, type MaterialRegistry } from '../render/materials.js';
 import { triangleCount } from '../render/scene-budget.js';
+import type { RemoteSeatAnchors } from './remote-vehicles.js';
 import type { ChatCommand } from '../ui/chat.js';
 
 /**
@@ -86,12 +96,41 @@ import type { ChatCommand } from '../ui/chat.js';
 export const MAX_VISIBLE_REMOTE_PLAYERS = 8;
 
 /**
+ * Selection hysteresis at the nearest-8 boundary: a challenger must be at least 15%
+ * *closer* than the incumbent it would displace, or the incumbent keeps the seat.
+ *
+ * Without it, two players orbiting the cap boundary swap avatars every frame — each swap
+ * is a `release`/`acquire` pair, an animator reset and a name-tag rebuild, and on the F3
+ * panel it reads as `draws` oscillating by an avatar's five calls. Compared in squared
+ * distance, like the sort, so the constant is the ratio squared.
+ */
+const HYSTERESIS_DISTANCE_RATIO = 0.85;
+const HYSTERESIS_DISTANCE_SQ = HYSTERESIS_DISTANCE_RATIO * HYSTERESIS_DISTANCE_RATIO;
+
+/**
  * Largest step the animator will be advanced by, in seconds.
  *
  * Same reason as `runtime.ts`'s `MAX_STEP_S`: a backgrounded tab resumes with a delta of
  * many seconds, and feeding that to a mixer plays a run cycle forty times in one frame.
  */
 const MAX_STEP_S = 0.1;
+
+/**
+ * How long a remote player must stay airborne before the held `flying` pose kicks in, ms.
+ *
+ * A jump's whole arc is ~0.56 s, so 0.4 s lets an ordinary hop keep its gait (with a brief
+ * flash of the pose near the apex, which reads fine) while sustained creative flight — or a
+ * long fall — visibly stops running in mid-air. Client-side only; the wire carries the raw
+ * airborne bit.
+ */
+const REMOTE_AIRBORNE_HOLD_MS = 400;
+
+/**
+ * How long a remote brawler holds the guard stance after their last swing, ms. The same
+ * 3 s tail the runtime's `FIGHT_STANCE_TAIL_S` gives the local player, restated because
+ * the runtime imports this module and cannot be imported back.
+ */
+const REMOTE_FIGHT_STANCE_TAIL_MS = 3000;
 
 /** Debug player ids start here, well clear of the relay's, which are allocated from 0. */
 const SYNTHETIC_ID_BASE = 0xff00;
@@ -138,8 +177,24 @@ export interface RemotePlayersOptions {
   readonly materials: MaterialRegistry;
   /** Fallback character GLB, for a roster entry with no appearance. */
   readonly characterUrl: string;
+  /**
+   * Clip-only drunk GLB, fetched once, on the first *drunk* remote player — the same lazy
+   * rule the local player's first drink follows, applied to the pool: one fetch ever,
+   * merged into every avatar's animator, shared exactly as the base GLB is.
+   */
+  readonly drunkClipsUrl: string;
   /** Overridable so the tests can supply a rig without a GLB, a fetch or a GPU. */
   readonly load?: (avatarId: AvatarId) => Promise<LoadedCharacter>;
+  /** Same override, for the drunk clip set. */
+  readonly loadDrunkClips?: () => Promise<ReadonlyMap<ClipName, AnimationClip>>;
+  /**
+   * The shared-vehicle assembly, when the runtime has one. A remote **driver's** wire
+   * transform is published through it — the car's pose is that transform minus the seat
+   * offset, so car and driver move as one rigid unit off one interpolated stream — and a
+   * remote **passenger** is placed *from* the car it names, never from its own stream:
+   * two streams interpolating independently is the swimming this exists to prevent.
+   */
+  readonly seats?: RemoteSeatAnchors;
 }
 
 export interface RemotePlayers {
@@ -154,6 +209,29 @@ export interface RemotePlayers {
   setRoster(entries: readonly RosterEntry[]): void;
   /** Drop a player and everything drawing them. Called on `leave`. */
   remove(playerId: PlayerId): void;
+  /**
+   * Play one swing on a remote avatar, from a `swing` event. Falls back combo → jab when
+   * the rig has no `punchCombo`, exactly as the local combat machine does, and arms the
+   * same 3 s guard-stance tail. A player with no visible avatar is silently ignored —
+   * a punch you cannot see thrown is not worth an avatar you were not drawing.
+   */
+  playSwing(playerId: PlayerId, clip: SwingClip): void;
+  /**
+   * Play a combat reaction on a remote avatar, from a server `damage` or `death` fact —
+   * the same one-shot path swings ride. `death` clamps and holds, so the avatar stays
+   * down until {@link respawnAt} releases it. A player with no visible avatar is silently
+   * ignored, exactly as {@link playSwing}: past the pool cap the bar and the kill feed
+   * carry the story, not a body nobody was drawing.
+   */
+  playReaction(playerId: PlayerId, clip: 'ribHit' | 'death'): void;
+  /**
+   * Stand a dead avatar up at its respawn spot, from a server `respawn` fact: the held
+   * death pose is released and the interpolation buffer snapped via forget-and-repush, so
+   * nobody watches a corpse slide across the Mission to its spawn point. Height is kept
+   * from the last snapshot — the fact's `y` is advisory and the player's own next
+   * snapshot corrects it within a tick.
+   */
+  respawnAt(playerId: PlayerId, x: number, z: number): void;
   /** Interpolate, animate and cull. `nowMs` is the relay clock. */
   update(nowMs: number, cameraPosition: LocalPosition): void;
   /** Where each *visible* avatar is, for the shell's name tags. Reused between frames. */
@@ -215,6 +293,10 @@ interface Avatar {
   readonly root: Object3D;
   readonly animator: Animator;
   readonly meshes: readonly Mesh[];
+  /** Where this avatar was drawn this frame — the wire transform, or the seat it is
+   * anchored to. Owned by the avatar and reused, so `positions()` never aliases a
+   * scratch object across players. */
+  readonly drawn: { x: number; y: number; z: number };
   /** The base materials, shared with every other clone of this base. */
   readonly shared: readonly (Material | Material[])[];
   /** The head bone, for the expression head-pose. Null if the rig lacks one. */
@@ -234,7 +316,12 @@ interface Avatar {
   lastX: number;
   lastZ: number;
   hasLast: boolean;
-  held: boolean;
+  /** The clip the locomotion layer is pinned to, or `null` when speed drives the gait. */
+  held: ClipName | null;
+  /** When the current airborne stretch began, relay clock, or `null` on the ground. */
+  airborneSinceMs: number | null;
+  /** When the last remote swing played, relay clock. Drives the guard-stance tail. */
+  lastSwingAtMs: number | null;
   /** Smoothed expression state, approached toward `expressionTarget` each frame. */
   expression: ExpressionValues | null;
 }
@@ -254,7 +341,7 @@ function materialsOf(source: Material | Material[]): Material[] {
 }
 
 export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayers {
-  const { scene, materials, characterUrl } = options;
+  const { scene, materials, characterUrl, drunkClipsUrl } = options;
   const load =
     options.load ??
     ((avatarId: AvatarId) =>
@@ -262,6 +349,9 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         url: AVATAR_CHARACTER_URLS[avatarId] ?? characterUrl,
         label: `remote player (${avatarId})`,
       }));
+  const loadDrunk =
+    options.loadDrunkClips ??
+    (() => loadClipSet({ url: drunkClipsUrl, label: 'remote drunk clips' }));
 
   const buffer = createInterpolationBuffer();
   /** Latest snapshot per tracked player. Kept for `state`, which the wire carries and the
@@ -284,6 +374,9 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
   /** One loaded GLB per base the roster actually wears. Two entries at most. */
   const sources = new Map<AvatarId, LoadedCharacter>();
   const loading = new Map<AvatarId, Promise<void>>();
+  /** The drunk clip set once fetched, merged into every avatar present and future. */
+  let drunkClips: ReadonlyMap<ClipName, AnimationClip> | null = null;
+  let drunkLoading: Promise<void> | null = null;
   let disposed = false;
   let lastNowMs: number | null = null;
   let synthetic = 0;
@@ -294,6 +387,9 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     distanceSq: number;
     transform: InterpolatedTransform;
   }[] = [];
+  /** Scratch for the over-cap selection below — reused for the same no-garbage reason. */
+  const seated: typeof candidates = [];
+  const challengers: typeof candidates = [];
 
   function beginLoad(avatarId: AvatarId): void {
     if (loading.has(avatarId)) {
@@ -397,6 +493,28 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     }
   }
 
+  /** One fetch, ever — the first drunk snapshot triggers it, and every avatar shares it. */
+  function beginDrunkLoad(): void {
+    if (drunkLoading !== null) {
+      return;
+    }
+    drunkLoading = loadDrunk()
+      .then((clips) => {
+        if (disposed) {
+          return;
+        }
+        drunkClips = clips;
+        for (const avatar of pool) {
+          avatar.animator.addClips(clips);
+        }
+      })
+      .catch((error: unknown) => {
+        // Without the set, `setDrunk` degrades to the sober gait — impaired-looking is
+        // better than invisible, and better than a session that stops.
+        console.warn('[grandfun] remote drunk clips failed to load:', error);
+      });
+  }
+
   function disposeCharacter(loaded: LoadedCharacter): void {
     loaded.root.traverse((node) => {
       if (!(node instanceof Mesh)) {
@@ -425,11 +543,17 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     root.visible = false;
     scene.add(root);
     const shared = meshes.map((mesh) => mesh.material);
+    const animator = createAnimator(root, source.clips);
+    // A pool that already fetched the drunk set hands it to late-created avatars too.
+    if (drunkClips !== null) {
+      animator.addClips(drunkClips);
+    }
     return {
       avatarId,
       root,
-      animator: createAnimator(root, source.clips),
+      animator,
       meshes,
+      drawn: { x: 0, y: 0, z: 0 },
       shared,
       head: root.getObjectByName('mixamorig:Head') ?? null,
       resting: shared,
@@ -439,7 +563,9 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       lastX: 0,
       lastZ: 0,
       hasLast: false,
-      held: false,
+      held: null,
+      airborneSinceMs: null,
+      lastSwingAtMs: null,
       expression: null,
     };
   }
@@ -528,9 +654,20 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     avatar.hasLast = false;
     avatar.expression = null;
     avatar.root.visible = false;
-    if (avatar.held) {
+    avatar.airborneSinceMs = null;
+    avatar.lastSwingAtMs = null;
+    if (avatar.held !== null) {
       avatar.animator.hold(null);
-      avatar.held = false;
+      avatar.held = null;
+    }
+    // A recycled avatar must not hand its predecessor's stance, stagger — or held death
+    // pose — to the next occupant; their own snapshots re-apply theirs on the first update.
+    avatar.animator.release();
+    if (avatar.animator.fighting) {
+      avatar.animator.setFighting(false);
+    }
+    if (avatar.animator.drunk) {
+      avatar.animator.setDrunk(false);
     }
   }
 
@@ -606,6 +743,8 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         rotation: { x: 0, y: Math.sin(yawRad / 2), z: 0, w: Math.cos(yawRad / 2) },
         velocity: { x: vx, y: 0, z: vz },
         state: 'walking',
+        drunk: false,
+        airborne: false,
         vehicleId: null,
         serverTimeMs: nowMs,
       });
@@ -639,6 +778,42 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     },
 
     remove: drop,
+
+    playSwing(playerId: PlayerId, clip: SwingClip): void {
+      const avatar = byPlayer.get(playerId);
+      if (avatar === undefined) {
+        return;
+      }
+      // The combo falls back to the jab rather than to silence, exactly as
+      // `createCombat.begin` does for packs exported without a `punchCombo`.
+      const resolved: SwingClip =
+        clip === 'punchCombo' && !avatar.animator.available.has('punchCombo') ? 'punch' : clip;
+      avatar.animator.play(resolved);
+      // `lastNowMs` is the relay clock the update loop runs on; an avatar exists, so at
+      // least one update has run and the clock is set.
+      avatar.lastSwingAtMs = lastNowMs;
+    },
+
+    playReaction(playerId: PlayerId, clip: 'ribHit' | 'death'): void {
+      byPlayer.get(playerId)?.animator.play(clip);
+    },
+
+    respawnAt(playerId: PlayerId, x: number, z: number): void {
+      byPlayer.get(playerId)?.animator.release();
+      const snapshot = latest.get(playerId);
+      buffer.forget(playerId);
+      if (snapshot === undefined) {
+        return;
+      }
+      // The repush: one fabricated snapshot at the spawn spot, on the same relay clock the
+      // buffer runs on, so the avatar stands *there* now instead of lerping from the corpse.
+      push({
+        ...snapshot,
+        position: { x, y: snapshot.position.y, z },
+        velocity: { x: 0, y: 0, z: 0 },
+        serverTimeMs: lastNowMs ?? Date.now(),
+      });
+    },
 
     positions(): ReadonlyMap<PlayerId, LocalPosition> {
       return visiblePositions;
@@ -698,7 +873,48 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       }
       candidates.sort((a, b) => a.distanceSq - b.distanceSq);
       if (candidates.length > MAX_VISIBLE_REMOTE_PLAYERS) {
-        candidates.length = MAX_VISIBLE_REMOTE_PLAYERS;
+        // The boundary, with hysteresis: players already holding an avatar keep it unless
+        // a challenger beats the farthest of them by the 15% margin. Both lists inherit
+        // the sort, so the nearest unseated challengers fill any free seats first, and
+        // once the nearest remaining challenger cannot displace, none of the rest can.
+        seated.length = 0;
+        challengers.length = 0;
+        for (const candidate of candidates) {
+          (byPlayer.has(candidate.playerId) ? seated : challengers).push(candidate);
+        }
+        let next = 0;
+        while (seated.length < MAX_VISIBLE_REMOTE_PLAYERS && next < challengers.length) {
+          const filler = challengers[next];
+          if (filler !== undefined) seated.push(filler);
+          next += 1;
+        }
+        while (next < challengers.length) {
+          let worst = 0;
+          for (let index = 1; index < seated.length; index += 1) {
+            const held = seated[index];
+            const farthest = seated[worst];
+            if (
+              held !== undefined &&
+              farthest !== undefined &&
+              held.distanceSq > farthest.distanceSq
+            ) {
+              worst = index;
+            }
+          }
+          const challenger = challengers[next];
+          const incumbent = seated[worst];
+          if (
+            challenger === undefined ||
+            incumbent === undefined ||
+            challenger.distanceSq >= incumbent.distanceSq * HYSTERESIS_DISTANCE_SQ
+          ) {
+            break;
+          }
+          seated[worst] = challenger;
+          next += 1;
+        }
+        candidates.length = 0;
+        candidates.push(...seated);
       }
 
       const visible = new Set(candidates.map((candidate) => candidate.playerId));
@@ -708,10 +924,10 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         }
       }
 
-      for (const { playerId, transform } of candidates) {
+      const place = (playerId: PlayerId, transform: InterpolatedTransform): void => {
         const snapshot = latest.get(playerId);
         if (snapshot === undefined) {
-          continue;
+          return;
         }
         const appearance = appearanceOf(playerId);
         let avatar = byPlayer.get(playerId) ?? null;
@@ -723,7 +939,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         }
         avatar ??= acquire(playerId, appearance);
         if (avatar === null) {
-          continue;
+          return;
         }
         const wornKey = isUntinted(appearance) ? null : appearanceKey(appearance);
         if (avatar.tintKey !== wornKey) {
@@ -732,31 +948,102 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         }
 
         const { position, rotation } = transform;
+
+        // The wire transform of a seated player is authored by the sender as their in-car
+        // pose — `localSnapshot` reports the seat, not the street. A **driver's** seat
+        // pose is also the car's: it is published to the vehicle assembly, which moves
+        // the car mesh to this exact sample, so body, wheels and driver are one rigid
+        // unit off one interpolated stream. A **passenger** is the one avatar not drawn
+        // from its own stream: it is anchored to the car it names, because the car is
+        // already the driver's stream and a second interpolation would swim against it.
+        let drawnX = position.x;
+        let drawnY = position.y;
+        let drawnZ = position.z;
+        let anchored = false;
+        const anchors = options.seats;
+        if (anchors !== undefined && snapshot.vehicleId !== null) {
+          if (snapshot.state === 'driving') {
+            // Pure yaw by construction: a seated sender writes rotation.set(0, θ, 0),
+            // and a slerp between two pure-yaw quaternions stays on that axis.
+            const yawRad = 2 * Math.atan2(rotation.y, rotation.w);
+            anchors.driveFromSeat(snapshot.vehicleId, position.x, position.y, position.z, yawRad);
+          } else if (snapshot.state === 'passenger') {
+            const seat = anchors.seatWorld(snapshot.vehicleId, 'passenger');
+            if (seat !== null) {
+              drawnX = seat.x;
+              drawnY = seat.y;
+              drawnZ = seat.z;
+              avatar.root.quaternion.set(
+                0,
+                Math.sin(seat.yawRad / 2),
+                0,
+                Math.cos(seat.yawRad / 2),
+              );
+              anchored = true;
+            }
+          }
+        }
+
         // Ground speed off the *interpolated* path rather than off the wire's velocity, so
         // the gait matches the motion actually on screen — including during extrapolation,
         // where the avatar keeps moving after the packets stop.
         const speedMps =
           avatar.hasLast && deltaS > 0
-            ? Math.hypot(position.x - avatar.lastX, position.z - avatar.lastZ) / deltaS
+            ? Math.hypot(drawnX - avatar.lastX, drawnZ - avatar.lastZ) / deltaS
             : 0;
-        avatar.lastX = position.x;
-        avatar.lastZ = position.z;
+        avatar.lastX = drawnX;
+        avatar.lastZ = drawnZ;
         avatar.hasLast = true;
 
-        avatar.root.position.set(position.x, position.y, position.z);
-        avatar.root.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
+        avatar.root.position.set(drawnX, drawnY, drawnZ);
+        if (!anchored) {
+          avatar.root.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
+        }
 
-        // `driving` and `passenger` are poses the wire's ground speed cannot describe — a
-        // passenger at 20 m/s is sitting still — so they pin the clip, exactly as the local
-        // runtime does when the player boards the car.
-        const held = snapshot.state !== 'walking';
+        // The stagger. `setDrunk` re-resolves the whole gait table, so the drunk idle,
+        // shuffle and run thresholds all come along; until the (lazily shared) drunk clip
+        // set arrives it degrades to the sober clips rather than sticking.
+        if (snapshot.drunk && drunkClips === null) {
+          beginDrunkLoad();
+        }
+        if (snapshot.drunk !== avatar.animator.drunk) {
+          avatar.animator.setDrunk(snapshot.drunk);
+        }
+
+        // The guard stance between remote punches, on the same 3 s tail as the local one.
+        const fighting =
+          avatar.lastSwingAtMs !== null &&
+          nowMs - avatar.lastSwingAtMs < REMOTE_FIGHT_STANCE_TAIL_MS;
+        if (fighting !== avatar.animator.fighting) {
+          avatar.animator.setFighting(fighting);
+        }
+
+        // `driving`, `passenger` and sustained flight are poses the wire's ground speed
+        // cannot describe — a passenger at 20 m/s is sitting still — so they pin the clip,
+        // exactly as the local runtime does. Airborne is debounced so a jump arc keeps its
+        // gait instead of flashing the superman pose.
+        const seated = snapshot.state !== 'walking';
+        if (seated || !snapshot.airborne) {
+          avatar.airborneSinceMs = null;
+        } else if (avatar.airborneSinceMs === null) {
+          avatar.airborneSinceMs = nowMs;
+        }
+        const soaring =
+          avatar.airborneSinceMs !== null &&
+          nowMs - avatar.airborneSinceMs >= REMOTE_AIRBORNE_HOLD_MS;
+        // The pack has no separate passenger clip; the same seated pose is right for both.
+        const held: ClipName | null = seated ? 'driving' : soaring ? 'flying' : null;
         if (held !== avatar.held) {
-          avatar.animator.hold(held ? 'driving' : null);
-          avatar.held = held;
+          // A rig without the clip (the female pack has no `flying`) refuses the hold, and
+          // the right degradation is speed-driven gait, not whatever was pinned before.
+          avatar.held = held !== null && avatar.animator.hold(held) ? held : null;
+          if (avatar.held === null) {
+            avatar.animator.hold(null);
+          }
         }
         // The same `createAnimator` the local player runs on, so the walk/run thresholds are
         // one implementation rather than two that can drift apart.
-        avatar.animator.update(deltaS, held ? 0 : speedMps);
+        avatar.animator.update(deltaS, avatar.held !== null ? 0 : speedMps);
 
         // The expression head-pose, after the animator so the offset survives the mixer's
         // write. Multiplied fresh each frame — the mixer resets the bone, so nothing
@@ -772,8 +1059,29 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         const shown = applyFade(avatar, transform.fade);
         avatar.root.visible = shown;
         if (shown) {
-          visiblePositions.set(playerId, position);
+          avatar.drawn.x = drawnX;
+          avatar.drawn.y = drawnY;
+          avatar.drawn.z = drawnZ;
+          // The drawn spot, seat included — a passenger's name tag tracks the moving
+          // car, not a street position an interpolation delay behind it.
+          visiblePositions.set(playerId, avatar.drawn);
         }
+      };
+
+      // Drivers before passengers, whatever the distance sort said: a driver's sample is
+      // what moves the car, and a passenger placed first would ride last frame's car —
+      // a third of a metre of swim at speed, indistinguishable from the two-stream bug.
+      const isAnchoredPassenger = (playerId: PlayerId): boolean => {
+        const snapshot = latest.get(playerId);
+        return (
+          snapshot !== undefined && snapshot.state === 'passenger' && snapshot.vehicleId !== null
+        );
+      };
+      for (const { playerId, transform } of candidates) {
+        if (!isAnchoredPassenger(playerId)) place(playerId, transform);
+      }
+      for (const { playerId, transform } of candidates) {
+        if (isAnchoredPassenger(playerId)) place(playerId, transform);
       }
     },
 

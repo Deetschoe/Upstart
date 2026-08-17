@@ -23,7 +23,7 @@ import type {
   InstanceSnapshot,
   NetFieldSpec,
   NetWireType,
-  PlayerMovementState,
+  PlayerStateFields,
   PlayerTransformSnapshot,
 } from '@grandfun/shared';
 import {
@@ -33,8 +33,8 @@ import {
   NET_SNAPSHOT_BYTE_LENGTH,
   NET_SNAPSHOT_LAYOUT,
   NET_SNAPSHOT_OFFSETS,
-  PLAYER_MOVEMENT_STATES,
-  PLAYER_MOVEMENT_STATE_CODES,
+  decodePlayerStateByte,
+  encodePlayerStateByte,
 } from '@grandfun/shared';
 
 /** `float64 serverTimeMs` + `uint8 instanceId` + `uint8 playerCount`. */
@@ -65,13 +65,16 @@ const PLACED_FIELDS: readonly PlacedField[] = Object.freeze(
   NET_SNAPSHOT_LAYOUT.map((field) => ({ ...field, offset: NET_SNAPSHOT_OFFSETS[field.name] ?? 0 })),
 );
 
-/** Reverse of `PLAYER_MOVEMENT_STATE_CODES`, so the wire codes stay stated in one place. */
-const STATE_BY_CODE: Readonly<Record<number, PlayerMovementState>> = Object.freeze(
-  PLAYER_MOVEMENT_STATES.reduce<Record<number, PlayerMovementState>>((map, state) => {
-    map[PLAYER_MOVEMENT_STATE_CODES[state]] = state;
-    return map;
-  }, {}),
-);
+/**
+ * What an undecodable `state` byte reads as. Reserved bits set or the movement code 3 can
+ * only come from a corrupt or hostile frame, and a sober walker on the ground is the
+ * harmless reading: the avatar animates on foot instead of the decode failing.
+ */
+const HARMLESS_STATE: PlayerStateFields = Object.freeze({
+  state: 'walking',
+  drunk: false,
+  airborne: false,
+});
 
 function writeField(view: DataView, offset: number, type: NetWireType, value: number): void {
   const [min, max] = WIRE_RANGES[type];
@@ -131,7 +134,8 @@ function fieldValue(name: string, snapshot: PlayerTransformSnapshot): number {
     case 'velocityZ':
       return snapshot.velocity.z;
     case 'state':
-      return PLAYER_MOVEMENT_STATE_CODES[snapshot.state];
+      // The whole bitfield — movement in bits 0–1, drunk bit 2, airborne bit 3.
+      return encodePlayerStateByte(snapshot);
     case 'vehicleId':
       return snapshot.vehicleId ?? NET_NO_VEHICLE;
     default:
@@ -170,9 +174,7 @@ export function decodeSnapshot(
   }
   const at = (name: string): number => values[name] ?? 0;
 
-  // An unrecognised state code can only come from a corrupt or hostile frame. Walking is
-  // the harmless reading: the avatar animates on foot instead of the decode failing.
-  const state = STATE_BY_CODE[at('state')] ?? 'walking';
+  const stateFields = decodePlayerStateByte(at('state')) ?? HARMLESS_STATE;
   const vehicleCode = at('vehicleId');
 
   return {
@@ -186,7 +188,9 @@ export function decodeSnapshot(
       w: at('rotationW'),
     },
     velocity: { x: at('velocityX'), y: at('velocityY'), z: at('velocityZ') },
-    state,
+    state: stateFields.state,
+    drunk: stateFields.drunk,
+    airborne: stateFields.airborne,
     vehicleId: vehicleCode === NET_NO_VEHICLE ? null : vehicleCode,
     serverTimeMs,
   };
