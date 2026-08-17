@@ -36,7 +36,8 @@
  * `serverTimeMs` — never a second interpolation buffer in this file.
  */
 
-import type { Runtime } from '@grandfun/engine';
+import { createMediaPanel, createVoiceChat } from '@grandfun/engine';
+import type { PlayerIdentity, Runtime, VoiceChat } from '@grandfun/engine';
 import type { RelayClient } from '@grandfun/net';
 import {
   PVP_MAX_HP,
@@ -66,19 +67,13 @@ import { openRelayConnection } from './relay-connection.js';
 import { wireVehicleSync } from './vehicle-sync.js';
 import { wireWorldSync } from './world-sync.js';
 
-/**
- * Where the typed name is remembered.
- *
- * The exact string matters beyond convenience: the browser test seeds this key to skip the
- * overlay, so renaming it silently breaks a test that will still appear to pass locally.
- */
-const NAME_STORAGE_KEY = 'grandfun.playerName';
-
-/** The relay's own cap, so the field cannot offer a name the relay will reject. */
-const MAX_NAME_LENGTH = 32;
-
 /** Where a name tag hangs relative to the avatar's origin, in metres — head height. */
 const HEAD_HEIGHT_M = 1.9;
+
+/** Incoming voice level past this shows the speaking indicator on the tag. */
+const SPEAKING_THRESHOLD = 0.12;
+
+const NO_SPEAKING_LEVELS: ReadonlyMap<PlayerId, number> = new Map();
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -101,110 +96,6 @@ function relayUrl(): string {
   const configured: unknown = import.meta.env['VITE_RELAY_URL'];
   if (typeof configured === 'string' && configured.length > 0) return configured;
   return `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`;
-}
-
-function readStoredName(): string | null {
-  try {
-    const stored = localStorage.getItem(NAME_STORAGE_KEY)?.trim() ?? '';
-    return stored.length > 0 ? stored : null;
-  } catch {
-    // Safari in private mode throws on `localStorage`. A player who cannot be remembered
-    // types their name again; they do not get a blank screen.
-    return null;
-  }
-}
-
-function writeStoredName(name: string): void {
-  try {
-    localStorage.setItem(NAME_STORAGE_KEY, name);
-  } catch {
-    // Same as above, and just as unimportant.
-  }
-}
-
-/**
- * Resolve with the name to join as, showing an overlay only if there is nothing stored.
- *
- * Auto-joining on a stored name is what lets the browser test seed `localStorage` and skip
- * the typing, and it is also the right behaviour for the second visit: nobody wants to
- * retype their name every time they open the tab.
- */
-export function askPlayerName(): Promise<string> {
-  const stored = readStoredName();
-  if (stored !== null) return Promise.resolve(stored);
-
-  return new Promise<string>((resolve) => {
-    const backdrop = element(
-      'div',
-      [
-        'position:fixed',
-        'inset:0',
-        'z-index:20',
-        'display:grid',
-        'place-items:center',
-        'background:#0f1420',
-        "font:500 14px/1.5 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif",
-        'color:#e8edf7',
-      ].join(';'),
-    );
-
-    // A <form> rather than a keydown listener: Enter-to-submit is a browser behaviour and
-    // reimplementing it would only be a worse version of it.
-    const form = element(
-      'form',
-      ['display:flex', 'flex-direction:column', 'gap:12px', 'width:280px'].join(';'),
-    );
-
-    const label = element('label', 'opacity:0.75');
-    label.textContent = 'Your name';
-    label.htmlFor = 'grandfun-name';
-
-    const input = element(
-      'input',
-      [
-        'padding:10px 12px',
-        'border-radius:6px',
-        'border:1px solid rgba(232,237,247,0.25)',
-        'background:rgba(255,255,255,0.06)',
-        'color:inherit',
-        'font:inherit',
-      ].join(';'),
-    );
-    input.id = 'grandfun-name';
-    input.maxLength = MAX_NAME_LENGTH;
-    input.autocomplete = 'off';
-
-    const button = element(
-      'button',
-      [
-        'padding:10px 12px',
-        'border-radius:6px',
-        'border:0',
-        'background:#5ec27a',
-        'color:#0f1420',
-        'font:inherit',
-        'font-weight:600',
-        'cursor:pointer',
-      ].join(';'),
-    );
-    button.type = 'submit';
-    button.textContent = 'Join';
-
-    form.append(label, input, button);
-    backdrop.append(form);
-    document.body.append(backdrop);
-    input.focus();
-
-    form.addEventListener('submit', (event: SubmitEvent) => {
-      event.preventDefault();
-      const name = input.value.trim();
-      // An empty name is one the relay would close the socket over, so it never leaves here.
-      if (name.length === 0) return;
-      writeStoredName(name);
-      backdrop.remove();
-      resolve(name);
-    });
-  });
 }
 
 export interface Multiplayer {
@@ -234,7 +125,7 @@ interface RemoteTag {
 function createNetUi(runtime: Runtime): {
   setRoster(players: readonly RosterEntry[], self: PlayerId): void;
   notice(text: string, tone?: NoticeTone, action?: NoticeAction): void;
-  updateTags(): void;
+  updateTags(speakingLevels?: ReadonlyMap<PlayerId, number>): void;
   /** A damage or death fact: the server's number, and this player just saw combat. */
   combatHealth(playerId: PlayerId, hp: number): void;
   /** A catch-up or respawn: the number without the 5 s "just fought" flash. */
@@ -405,7 +296,7 @@ function createNetUi(runtime: Runtime): {
       }
     },
 
-    updateTags(): void {
+    updateTags(speakingLevels: ReadonlyMap<PlayerId, number> = NO_SPEAKING_LEVELS): void {
       const positions = runtime.remotePlayers.positions();
       const names = runtime.remotePlayers.names();
       for (const [playerId, tag] of tags) {
@@ -420,7 +311,11 @@ function createNetUi(runtime: Runtime): {
       const canvas = runtime.renderer.domElement;
       const rect = canvas.getBoundingClientRect();
       for (const [playerId, position] of positions) {
-        const tag = tagFor(playerId, names.get(playerId) ?? '');
+        // The speaking indicator rides the name text — plain characters through
+        // `textContent`, like the name itself. The level comes from an analyser on the
+        // *incoming* peer stream, so it can only light for audio actually being heard.
+        const speaking = (speakingLevels.get(playerId) ?? 0) > SPEAKING_THRESHOLD ? ' 🔊' : '';
+        const tag = tagFor(playerId, `${names.get(playerId) ?? ''}${speaking}`);
         projected.set(position.x, position.y + HEAD_HEIGHT_M, position.z).project(runtime.camera);
         // `z > 1` is behind the near plane, where the perspective divide has already flipped
         // x and y — drawing it would put a name on the opposite side of the screen.
@@ -491,7 +386,8 @@ function createNetUi(runtime: Runtime): {
  * because the relay reuses player ids and nothing from a dead session may leak into the
  * next one.
  */
-export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
+export function startMultiplayer(runtime: Runtime, identity: PlayerIdentity): Multiplayer {
+  const { name, appearance } = identity;
   const ui = createNetUi(runtime);
   let detachFrame: (() => void) | null = null;
   let detachSwing: (() => void) | null = null;
@@ -500,6 +396,60 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
   /** The live client, for the F3 ping row. `null` reads as `—`. */
   let activeClient: RelayClient | null = null;
   runtime.setPingSource(() => activeClient?.rttMs ?? null);
+
+  // --- voice ---------------------------------------------------------------
+  // The consent panel owns the microphone; this wiring owns one VoiceChat per relay
+  // session, rebuilt on every (re)join because the playerId may differ between sessions
+  // and the mesh's glare tiebreak hangs off it.
+  const panel = createMediaPanel(runtime.renderer.domElement.parentElement ?? document.body);
+  let voice: VoiceChat | null = null;
+  let micStream: MediaStream | null = null;
+  let transmitWanted = false;
+
+  function stunUrl(): string | null {
+    const configured: unknown = import.meta.env['VITE_STUN_URL'];
+    return typeof configured === 'string' && configured.length > 0 ? configured : null;
+  }
+
+  function rebuildVoice(): void {
+    voice?.dispose();
+    voice = null;
+    const connected = activeClient;
+    if (micStream === null || connected === null) return;
+    const stun = stunUrl();
+    voice = createVoiceChat({
+      localPlayerId: connected.playerId,
+      camera: runtime.camera,
+      stream: micStream,
+      sendSignal: (type, to, payload) => connected.sendVoiceSignal(type, to, payload),
+      avatarRoot: (playerId) => runtime.remotePlayers.avatarRoot(playerId),
+      ...(stun === null ? {} : { stunUrl: stun }),
+    });
+    voice.setTransmitting(transmitWanted);
+  }
+
+  panel.onMicrophone((stream) => {
+    micStream = stream;
+    rebuildVoice();
+  });
+  panel.onTransmit((on) => {
+    transmitWanted = on;
+    voice?.setTransmitting(on);
+  });
+
+  /** Drive the proximity mesh from the same interpolated positions the renderer uses. */
+  const pumpVoice = (connected: RelayClient, nowMs: number): void => {
+    if (voice === null) return;
+    const self = runtime.localSnapshot();
+    if (self === null) return;
+    voice.update(
+      self.position,
+      connected.sample(nowMs).map((remote) => ({
+        playerId: remote.playerId,
+        position: remote.position,
+      })),
+    );
+  };
   /**
    * Whether the character has been moved to its spawn-ring slot. Once, on the session's
    * first successful join: a reconnect mid-game must never yank the player back to
@@ -519,11 +469,16 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
   const connection = openRelayConnection({
     url: relayUrl(),
     name,
+    ...(appearance === undefined ? {} : { appearance }),
 
     onClient(connected: RelayClient): void {
       ui.notice('');
       ui.setRoster(connected.roster, connected.playerId);
       activeClient = connected;
+      rebuildVoice();
+      connected.onVoiceSignal((message) => {
+        voice?.handleSignal(message);
+      });
       // Trash bags, drops and pickups become shared facts the moment the socket is up —
       // and so do cars: seats arbitrated by the relay, transforms by their drivers.
       wireWorldSync(runtime, connected);
@@ -706,7 +661,9 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
       let sentMode: GameModeEventMode | null = null;
 
       detachFrame = runtime.onFrame(() => {
-        sendLocal(connected, performance.now());
+        const frameNowMs = performance.now();
+        sendLocal(connected, frameNowMs);
+        pumpVoice(connected, frameNowMs);
         const mode = runtime.gameMode;
         if (mode !== sentMode) {
           sentMode = mode;
@@ -719,7 +676,7 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
           const event: SelfDamageEvent = { kind: 'self_damage', amount };
           connected.sendEvent(event);
         }
-        ui.updateTags();
+        ui.updateTags(voice?.levels());
       });
     },
 
@@ -736,6 +693,8 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
       detachSelfDamage = null;
       ui.resetCombat();
       activeClient = null;
+      voice?.dispose();
+      voice = null;
       // Chat drops back to the local echo; a message typed mid-outage is not lost, it is
       // just talking to yourself again, exactly as offline always was.
       runtime.setChatDelivery(null);
@@ -762,6 +721,8 @@ export function startMultiplayer(runtime: Runtime, name: string): Multiplayer {
   return {
     dispose(): void {
       connection.dispose();
+      voice?.dispose();
+      panel.dispose();
       detachFrame?.();
       detachSwing?.();
       detachHit?.();

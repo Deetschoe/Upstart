@@ -48,7 +48,16 @@ const BAKE_DIR = join(REPO_ROOT, 'pipeline', 'out', 'mission16th', 'bake');
 const DELTAS_DIR = join(REPO_ROOT, 'content', 'deltas');
 const MODELS_DIR = join(REPO_ROOT, 'content', 'models');
 
+/**
+ * The MediaPipe face model and WASM runtime, vendored (gitignored) into `content/face/` —
+ * outside `dist/` for the same reason baked tiles live outside it: they are fetched only
+ * after the camera opt-in, so they are not part of the initial download the 8 MB gate
+ * measures. `content/face/README.md` records versions and upstream URLs.
+ */
+const FACE_DIR = join(REPO_ROOT, 'content', 'face');
+
 const BAKE_ROUTE = '/bake/';
+const FACE_ROUTE = '/face/';
 const DELTAS_ROUTE = '/api/deltas/';
 /** The catalogue of what is in the drop folder. */
 const MODELS_INDEX_ROUTE = '/api/models';
@@ -82,6 +91,11 @@ const CONTENT_TYPES = new Map<string, string>([
   ['.jpg', 'image/jpeg'],
   ['.jpeg', 'image/jpeg'],
   ['.webp', 'image/webp'],
+  // MediaPipe's runtime, served from /face/. `.wasm` must be exact or streaming
+  // compilation refuses it; `.task` is an opaque model bundle.
+  ['.wasm', 'application/wasm'],
+  ['.task', 'application/octet-stream'],
+  ['.js', 'text/javascript; charset=utf-8'],
 ]);
 
 /** What counts as an importable model rather than one of its attachments. */
@@ -238,6 +252,61 @@ function serveBake(): Plugin {
             sendJson(res, 404, {
               error: `Not found in the bake: ${pathPart}`,
               hint: `Expected ${BAKE_DIR}. Run \`pnpm --filter @grandfun/pipeline bake\` if that directory does not exist.`,
+            });
+          },
+        );
+      });
+    },
+  };
+}
+
+/** The `/bake/` handler's shape, copied exactly rather than inventing a second one. */
+function serveFace(): Plugin {
+  return {
+    name: 'grandfun:serve-face',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = req.url ?? '';
+        if (!url.startsWith(FACE_ROUTE)) {
+          next();
+          return;
+        }
+        if (req.method !== 'GET' && req.method !== 'HEAD') {
+          sendJson(res, 405, { error: 'The face assets are read-only.' });
+          return;
+        }
+
+        const pathPart = url.slice(FACE_ROUTE.length).split('?')[0] ?? '';
+        const filePath = resolveWithin(FACE_DIR, pathPart);
+        if (filePath === null) {
+          sendJson(res, 400, { error: 'Bad path.' });
+          return;
+        }
+
+        void stat(filePath).then(
+          (fileStat) => {
+            if (!fileStat.isFile()) {
+              sendJson(res, 404, { error: 'Not a file.' });
+              return;
+            }
+            res.statusCode = 200;
+            res.setHeader(
+              'content-type',
+              CONTENT_TYPES.get(extensionOf(filePath)) ?? 'application/octet-stream',
+            );
+            res.setHeader('content-length', fileStat.size);
+            res.setHeader('cache-control', 'no-store');
+            if (req.method === 'HEAD') {
+              res.end();
+              return;
+            }
+            createReadStream(filePath).pipe(res);
+          },
+          () => {
+            sendJson(res, 404, {
+              error: `Not found: ${pathPart}`,
+              hint: `Expected ${FACE_DIR}. See content/face/README.md for how to vendor the MediaPipe assets.`,
             });
           },
         );
@@ -648,12 +717,13 @@ function proxyScriptPrompts(): Plugin {
 }
 
 export function grandfunDevServer(): readonly Plugin[] {
-  return [serveBake(), persistDeltas(), serveModels(), proxyScriptPrompts()];
+  return [serveBake(), serveFace(), persistDeltas(), serveModels(), proxyScriptPrompts()];
 }
 
 /** The URLs the browser half of the editor talks to. Kept beside the routes that serve them. */
 export const DEV_SERVER_ROUTES = Object.freeze({
   bake: BAKE_ROUTE,
+  face: FACE_ROUTE,
   deltas: DELTAS_ROUTE,
   modelsIndex: MODELS_INDEX_ROUTE,
   models: MODELS_ROUTE,
@@ -662,6 +732,7 @@ export const DEV_SERVER_ROUTES = Object.freeze({
 
 export const DEV_SERVER_PATHS = Object.freeze({
   bakeDir: BAKE_DIR,
+  faceDir: FACE_DIR,
   deltasDir: DELTAS_DIR,
   modelsDir: MODELS_DIR,
 });

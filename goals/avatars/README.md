@@ -6,11 +6,11 @@ the other players hear you, from where you are standing.
 
 Three goals, in this folder:
 
-| Goal                                            | What it delivers                                    | State       |
-| ----------------------------------------------- | --------------------------------------------------- | ----------- |
-| [01-character-select](./01-character-select.md) | Name entry, a picker, and a VRM avatar in the world | Not started |
-| [02-face-tracking](./02-face-tracking.md)       | Webcam → expression, locally, opt-in, on the wire   | Not started |
-| [03-voice-chat](./03-voice-chat.md)             | Proximity WebRTC voice between players              | Not started |
+| Goal                                            | What it delivers                                    | State                                                                                                                         |
+| ----------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| [01-character-select](./01-character-select.md) | Name entry, a picker, and a VRM avatar in the world | Built — on the two shipped GLB bases with a tint customiser; the VRM half waits on Step 2's licence clearances (see PR notes) |
+| [02-face-tracking](./02-face-tracking.md)       | Webcam → expression, locally, opt-in, on the wire   | Built — head-pose + tag badge rendering, since the GLB rigs carry no facial morphs                                            |
+| [03-voice-chat](./03-voice-chat.md)             | Proximity WebRTC voice between players              | Built — Steps 7 (ICE measurement) and 10 (mesh ceiling) still need real players on real networks                              |
 
 ---
 

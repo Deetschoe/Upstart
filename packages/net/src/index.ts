@@ -42,6 +42,8 @@ export {
 } from './interpolation.js';
 export type { InterpolatedTransform, InterpolationBuffer } from './interpolation.js';
 
+export { decodeExpressionFrame, encodeExpressionFrame, expressionChanged } from './expression.js';
+
 export {
   CLOCK_SYNC_PING_INTERVAL_MS,
   CLOCK_SYNC_SLEW_MS_PER_S,
@@ -52,6 +54,7 @@ export type { ClockSync, ClockSyncSample } from './clock-sync.js';
 
 export { connectRelay } from './client.js';
 export type {
+  ExpressionListener,
   GameEventListener,
   LeaveListener,
   LocalPlayerSnapshot,
@@ -61,4 +64,5 @@ export type {
   RemotePlayerTransform,
   RosterListener,
   SnapshotListener,
+  VoiceSignalListener,
 } from './client.js';

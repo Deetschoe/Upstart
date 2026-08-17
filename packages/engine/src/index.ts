@@ -143,6 +143,35 @@ export type { RigReport } from './character/rig.js';
 export { CHARACTER_HEIGHT_M, loadCharacter, loadClipSet } from './character/loader.js';
 export type { LoadCharacterOptions, LoadedCharacter } from './character/loader.js';
 
+export {
+  AVATAR_CHARACTER_URLS,
+  AVATAR_DISPLAY_NAMES,
+  applyAppearance,
+  appearanceKey,
+  collectMaterialSlots,
+  isUntinted,
+} from './character/appearance.js';
+
+export { readStoredIdentity, showCharacterSelect } from './ui/character-select.js';
+export type { PlayerIdentity } from './ui/character-select.js';
+
+export { createMediaPanel } from './ui/media-consent.js';
+export type { MediaPanel } from './ui/media-consent.js';
+
+export {
+  EXPRESSION_TUNING,
+  createFaceTracker,
+  createIdleFace,
+  mapBlendshapes,
+  smoothExpression,
+} from './face/index.js';
+export type { BlendshapeScores, FaceTracker, FaceTrackerStats } from './face/index.js';
+
+export { desiredPeers } from './voice/mesh.js';
+export type { PeerCandidate } from './voice/mesh.js';
+export { createVoiceChat } from './voice/voice-chat.js';
+export type { VoiceChat, VoiceChatOptions, VoiceChatStats } from './voice/voice-chat.js';
+
 export { AUTHORED_SPEED_MPS, createAnimator } from './character/animator.js';
 export type { Animator, PlayOptions } from './character/animator.js';
 

@@ -24,22 +24,25 @@
 
 import type { Server } from 'node:http';
 
-import { decodeSnapshot, encodeInstanceFrame } from '@grandfun/net';
-import type { PlayerId, PlayerTransformSnapshot } from '@grandfun/shared';
+import { decodeExpressionFrame, decodeSnapshot, encodeInstanceFrame } from '@grandfun/net';
+import type { AvatarAppearance, PlayerId, PlayerTransformSnapshot } from '@grandfun/shared';
 import {
   DEFAULT_INSTANCE_ID,
   NET_CHAT_RATE_LIMIT,
   NET_CHAT_RATE_WINDOW_MS,
   NET_EVENT_RATE_LIMIT_PER_S,
+  NET_EXPRESSION_BYTE_LENGTH,
   NET_INSTANCE_CAP,
   NET_SCHEMA_VERSION,
   NET_SNAPSHOT_BYTE_LENGTH,
   NET_SNAPSHOT_RATE_HZ,
   WORLD_SENDER_ID,
+  isAvatarAppearance,
   isChatEvent,
   isClientEventMessage,
   isJoinMessage,
   isPingMessage,
+  isVoiceSignalMessage,
   sanitiseChatText,
   sanitisePlayerName,
 } from '@grandfun/shared';
@@ -73,18 +76,22 @@ export const RELAY_PATH = '/ws';
 export const RELAY_CLOSE_SCHEMA_MISMATCH = 4001;
 export const RELAY_CLOSE_BAD_NAME = 4002;
 export const RELAY_CLOSE_INSTANCE_FULL = 4003;
+/** A join carrying an appearance that fails `isAvatarAppearance` — a broken or hostile client. */
+export const RELAY_CLOSE_BAD_APPEARANCE = 4004;
+/** A voice signal whose `from` is not the sender's own id — the impersonation attempt. */
+export const RELAY_CLOSE_FORGED_SIGNAL = 4005;
 export const RELAY_CLOSE_AFK = 4008;
 export const RELAY_CLOSE_RATE_LIMIT = 4029;
 
 /**
- * The largest legal client message used to be a short join, and a kilobyte covered it ten
- * times over. A chat line moved the ceiling: {@link
- * import('@grandfun/shared').NET_MAX_CHAT_LENGTH} code points can be four UTF-8 bytes
- * each, so a maximal legal message is ~1,070 bytes with its JSON envelope — 2 KB keeps the
- * point (an unbounded frame is a memory bill an anonymous socket must not be able to run
- * up) without `ws` closing a socket over a paragraph of emoji.
+ * The largest legal client message is a voice signalling envelope — an SDP offer runs
+ * 2–4 KB, capped at `NET_VOICE_MAX_PAYLOAD_BYTES` (8 KB) plus the JSON around it. 16 KB
+ * bounds that with room to spare; `ws` closes anything larger before it is buffered,
+ * which is the point: an unbounded frame is a memory bill an anonymous socket must not
+ * be able to run up. Binary frames are still length-checked to exactly 30 or 11 bytes,
+ * and chat/event envelopes are further bounded by their own validators.
  */
-const MAX_PAYLOAD_BYTES = 2048;
+const MAX_PAYLOAD_BYTES = 16384;
 
 /**
  * A member whose position has moved less than {@link AFK_MOVE_THRESHOLD_M} in this long is
@@ -115,6 +122,8 @@ interface Member {
   readonly playerId: PlayerId;
   /** Null until a valid `join` arrives; a member without a name is not on the roster. */
   name: string | null;
+  /** Validated on join. Null for a client that predates the field; renderers default it. */
+  appearance: AvatarAppearance | null;
   /** The last snapshot this socket sent, already stamped with `playerId`. */
   snapshot: PlayerTransformSnapshot | null;
   tokens: number;
@@ -226,7 +235,15 @@ export function createRelay(
   const rosterMessage = (): RosterMessage => ({
     type: 'roster',
     players: [...members.values()].flatMap((member) =>
-      member.name === null ? [] : [{ playerId: member.playerId, name: member.name }],
+      member.name === null
+        ? []
+        : [
+            {
+              playerId: member.playerId,
+              name: member.name,
+              ...(member.appearance === null ? {} : { appearance: member.appearance }),
+            },
+          ],
     ),
   });
 
@@ -289,6 +306,21 @@ export function createRelay(
   });
 
   const handleJoin = (member: Member, value: unknown): void => {
+    // A join whose appearance is present but malformed is a distinct failure from "not a
+    // join at all": it is dropped with a reason rather than the field being dropped, per
+    // the goal's trust-boundary rule — the guard below would otherwise silently ignore it
+    // and leave the client hanging with no idea why.
+    if (
+      typeof value === 'object' &&
+      value !== null &&
+      !Array.isArray(value) &&
+      (value as Record<string, unknown>)['type'] === 'join' &&
+      (value as Record<string, unknown>)['appearance'] !== undefined &&
+      !isAvatarAppearance((value as Record<string, unknown>)['appearance'])
+    ) {
+      reject(member, RELAY_CLOSE_BAD_APPEARANCE, 'That appearance is not valid.');
+      return;
+    }
     if (!isJoinMessage(value) || member.name !== null) return;
 
     // A stale tab after a deploy is the common case here, so it has to get past the guard in
@@ -309,6 +341,7 @@ export function createRelay(
     }
 
     member.name = name;
+    member.appearance = value.appearance ?? null;
     const ack: AckMessage = {
       type: 'ack',
       playerId: member.playerId,
@@ -329,6 +362,25 @@ export function createRelay(
 
   const handleSnapshot = (member: Member, bytes: Buffer): void => {
     if (member.name === null) return;
+
+    // The second binary frame type: an 11-byte expression frame, forwarded to everyone
+    // else in the instance the moment it arrives. It is already change-gated and rate-
+    // capped at the sender, so immediate fan-out costs less than batching it on a tick.
+    if (bytes.byteLength === NET_EXPRESSION_BYTE_LENGTH) {
+      // A fresh ArrayBuffer rather than a slice of the pooled one: `Buffer.buffer` may be
+      // a SharedArrayBuffer-backed pool, and the codec's contract is a plain ArrayBuffer.
+      const copy = new ArrayBuffer(bytes.byteLength);
+      new Uint8Array(copy).set(bytes);
+      if (decodeExpressionFrame(copy) === null) return;
+      // The stamp, same rule as snapshots: the id bound to this socket wins.
+      new DataView(copy).setUint16(1, member.playerId, true);
+      for (const other of members.values()) {
+        if (other === member || other.name === null) continue;
+        if (other.socket.readyState === WebSocket.OPEN) other.socket.send(copy);
+      }
+      return;
+    }
+
     if (bytes.byteLength !== NET_SNAPSHOT_BYTE_LENGTH) return;
 
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -347,6 +399,31 @@ export function createRelay(
       member.afkReference = { x: position.x, y: position.y, z: position.z };
       member.afkSinceMs = Date.now();
     }
+  };
+
+  /**
+   * Voice signalling: forward to the addressed player, and nothing else. The payload is
+   * never parsed — the relay has no reason to understand SDP, and not understanding it is
+   * what keeps it unable to listen (net-voice.ts).
+   */
+  const handleVoiceSignal = (member: Member, value: unknown): boolean => {
+    if (!isVoiceSignalMessage(value)) return false;
+    if (member.name === null) return true;
+    if (value.from !== member.playerId) {
+      // A forged `from` is the impersonation attack on this channel. Logged, then closed:
+      // a client that lies about its identity does not get to keep the socket.
+      console.warn(
+        `[relay] player ${String(member.playerId)} sent a voice signal claiming to be ${String(value.from)}; closing.`,
+      );
+      reject(member, RELAY_CLOSE_FORGED_SIGNAL, 'Voice signal sender mismatch.');
+      return true;
+    }
+    const target = members.get(value.to);
+    // Addressed to nobody (or to someone mid-handshake): dropped, not an error — the peer
+    // may simply have left between the sender's roster and now.
+    if (target === undefined || target.name === null) return true;
+    send(target, value);
+    return true;
   };
 
   const withinRateLimit = (member: Member): boolean => {
@@ -472,6 +549,7 @@ export function createRelay(
       socket,
       playerId,
       name: null,
+      appearance: null,
       snapshot: null,
       tokens: MAX_MESSAGES_PER_SECOND,
       windowStartedAtMs: Date.now(),
@@ -520,6 +598,7 @@ export function createRelay(
         // Malformed JSON from an anonymous socket is not worth a close, let alone a log line.
         return;
       }
+      if (handleVoiceSignal(member, parsed)) return;
       if (isPingMessage(parsed)) {
         // The clock-sync echo: the client's own timestamp back verbatim, plus this clock.
         // Distinct from the protocol-level heartbeat above — one keeps proxies and peers

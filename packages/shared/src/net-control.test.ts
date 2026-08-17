@@ -239,6 +239,37 @@ describe('isErrorMessage', () => {
   });
 });
 
+describe('appearance on the control channel', () => {
+  const join = { type: 'join', name: 'Ada', schemaVersion: NET_SCHEMA_VERSION };
+  const appearance = { avatarId: 'female', tints: ['#ff0044', null, null, null, null] };
+
+  it('accepts a join without an appearance, for a client that predates the field', () => {
+    expect(isJoinMessage(join)).toBe(true);
+  });
+
+  it('accepts a join carrying a valid appearance', () => {
+    expect(isJoinMessage({ ...join, appearance })).toBe(true);
+  });
+
+  it('rejects a join carrying a malformed appearance', () => {
+    expect(isJoinMessage({ ...join, appearance: { avatarId: 'goblin', tints: [] } })).toBe(false);
+    expect(isJoinMessage({ ...join, appearance: 'male' })).toBe(false);
+  });
+
+  it('accepts a roster entry with and without an appearance', () => {
+    const players = [
+      { playerId: 1, name: 'Ada' },
+      { playerId: 2, name: 'Grace', appearance },
+    ];
+    expect(isRosterMessage({ type: 'roster', players })).toBe(true);
+  });
+
+  it('rejects a roster entry with a malformed appearance', () => {
+    const players = [{ playerId: 1, name: 'Ada', appearance: { avatarId: 'x', tints: [] } }];
+    expect(isRosterMessage({ type: 'roster', players })).toBe(false);
+  });
+});
+
 describe('isPingMessage', () => {
   const ping = { type: 'ping', sentAtMs: 1234.5 };
 

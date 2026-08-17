@@ -70,6 +70,8 @@ export default tseslint.config(
       'desktop/**',
       // Third-party source assets and generated pipeline output are not source we own.
       'assets/**',
+      // Vendored MediaPipe runtime (content/face/README.md). Google's build output.
+      'content/face/**',
       'pipeline/out/**',
       'pipeline/.cache/**',
     ],

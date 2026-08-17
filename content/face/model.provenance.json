@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "MediaPipe Face Landmarker (with blendshapes), float16 v1",
+  "sourceUrl": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+  "licence": "Apache-2.0",
+  "attribution": "Google LLC — MediaPipe Face Landmarker, Apache License 2.0",
+  "rightsDeclared": true,
+  "submittedBy": "deetschoe",
+  "submittedAt": "2026-08-16T18:00:00Z",
+  "optimization": null
+}

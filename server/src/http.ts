@@ -22,6 +22,7 @@ import { join, normalize, resolve, sep } from 'node:path';
 
 const HEALTH_PATH = '/healthz';
 const BAKE_ROUTE = '/bake/';
+const FACE_ROUTE = '/face/';
 
 /**
  * Tile assets are content-addressed and their digests are verified by `TileSource`, so a
@@ -58,6 +59,12 @@ export interface HttpServerOptions {
   readonly clientDir: string | null;
   /** The baked city, or null when no volume is mounted. */
   readonly bakeDir: string | null;
+  /**
+   * The MediaPipe face model and WASM runtime, or null when face tracking is not
+   * provisioned. Same volume story as the bake: fetched only after the camera opt-in,
+   * so deliberately not part of the image or the 8 MB client payload.
+   */
+  readonly faceDir?: string | null;
   /**
    * Shared-password gate. Omitted or null means an open site, which is the correct default:
    * a game meant to be public must not be locked out by a variable nobody set.
@@ -169,6 +176,25 @@ async function handle(
       sendText(res, 400, 'Bad path.');
       return;
     }
+    if (!(await sendFile(res, filePath, IMMUTABLE_CACHE, headOnly))) {
+      sendText(res, 404, 'Not found.');
+    }
+    return;
+  }
+
+  if (pathname.startsWith(FACE_ROUTE)) {
+    const faceDir = options.faceDir ?? null;
+    if (faceDir === null) {
+      sendText(res, 404, 'No face assets are mounted.');
+      return;
+    }
+    const filePath = resolveWithin(faceDir, pathname.slice(FACE_ROUTE.length));
+    if (filePath === null) {
+      sendText(res, 400, 'Bad path.');
+      return;
+    }
+    // The model and WASM are pinned versions recorded in content/face/README.md, so a
+    // long cache is safe the same way the digest-addressed bake's is.
     if (!(await sendFile(res, filePath, IMMUTABLE_CACHE, headOnly))) {
       sendText(res, 404, 'Not found.');
     }

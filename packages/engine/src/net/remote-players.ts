@@ -34,8 +34,15 @@
 
 import { createInterpolationBuffer } from '@grandfun/net';
 import type { InterpolatedTransform } from '@grandfun/net';
-import { NET_SCHEMA_VERSION } from '@grandfun/shared';
-import type { LocalPosition, PlayerId, PlayerTransformSnapshot } from '@grandfun/shared';
+import { DEFAULT_AVATAR_APPEARANCE, NET_SCHEMA_VERSION } from '@grandfun/shared';
+import type {
+  AvatarAppearance,
+  AvatarId,
+  ExpressionValues,
+  LocalPosition,
+  PlayerId,
+  PlayerTransformSnapshot,
+} from '@grandfun/shared';
 import {
   Mesh,
   SkinnedMesh,
@@ -47,9 +54,16 @@ import {
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 import { createAnimator, type Animator } from '../character/animator.js';
+import {
+  AVATAR_CHARACTER_URLS,
+  appearanceKey,
+  collectMaterialSlots,
+  isUntinted,
+} from '../character/appearance.js';
 import type { ClipName } from '../character/clips.js';
 import type { SwingClip } from '../character/combat.js';
 import { loadCharacter, loadClipSet, type LoadedCharacter } from '../character/loader.js';
+import { smoothExpression } from '../face/expression-map.js';
 import { MAX_UNIQUE_MATERIALS, type MaterialRegistry } from '../render/materials.js';
 import { triangleCount } from '../render/scene-budget.js';
 import type { RemoteSeatAnchors } from './remote-vehicles.js';
@@ -147,6 +161,8 @@ const SYNTHETIC_CAMERA_DROP_M = 4;
 export interface RosterEntry {
   readonly playerId: PlayerId;
   readonly name: string;
+  /** From the relay's roster; absent for a client that predates the field. */
+  readonly appearance?: AvatarAppearance;
 }
 
 export interface RemotePlayersOptions {
@@ -159,7 +175,7 @@ export interface RemotePlayersOptions {
    * is still unspent before it clones anything. See {@link RemotePlayers.update}.
    */
   readonly materials: MaterialRegistry;
-  /** Character GLB, fetched once, on the first remote player. */
+  /** Fallback character GLB, for a roster entry with no appearance. */
   readonly characterUrl: string;
   /**
    * Clip-only drunk GLB, fetched once, on the first *drunk* remote player — the same lazy
@@ -168,7 +184,7 @@ export interface RemotePlayersOptions {
    */
   readonly drunkClipsUrl: string;
   /** Overridable so the tests can supply a rig without a GLB, a fetch or a GPU. */
-  readonly load?: () => Promise<LoadedCharacter>;
+  readonly load?: (avatarId: AvatarId) => Promise<LoadedCharacter>;
   /** Same override, for the drunk clip set. */
   readonly loadDrunkClips?: () => Promise<ReadonlyMap<ClipName, AnimationClip>>;
   /**
@@ -223,6 +239,17 @@ export interface RemotePlayers {
   /** Names from the last {@link setRoster}, so a name tag has something to print. */
   names(): ReadonlyMap<PlayerId, string>;
   /**
+   * The scene node drawing a player, or null while they are not visible. What the voice
+   * layer hangs a `PositionalAudio` off, so a voice comes from where its owner stands.
+   */
+  avatarRoot(playerId: PlayerId): Object3D | null;
+  /**
+   * Feed a decoded remote expression frame in. Smoothed at render rate and applied as a
+   * head-pose on that player's avatar — the shipped characters carry no facial morph
+   * targets, so the head is the part of a face this rig can actually move.
+   */
+  setExpression(playerId: PlayerId, values: ExpressionValues): void;
+  /**
    * Spawn `count` synthetic remotes on scripted circles around the camera, or 0 for none.
    *
    * The measurement harness for Step 9 of `goals/multiplayer/README.md`: it drives the real
@@ -262,6 +289,7 @@ export function remoteAvatarCost(root: Object3D): RemoteAvatarCost {
 }
 
 interface Avatar {
+  readonly avatarId: AvatarId;
   readonly root: Object3D;
   readonly animator: Animator;
   readonly meshes: readonly Mesh[];
@@ -269,8 +297,18 @@ interface Avatar {
    * anchored to. Owned by the avatar and reused, so `positions()` never aliases a
    * scratch object across players. */
   readonly drawn: { x: number; y: number; z: number };
-  /** What each mesh draws with when nothing is fading. Shared with every other avatar. */
+  /** The base materials, shared with every other clone of this base. */
   readonly shared: readonly (Material | Material[])[];
+  /** The head bone, for the expression head-pose. Null if the rig lacks one. */
+  readonly head: Object3D | null;
+  /**
+   * What each mesh draws with when nothing is fading — the tinted set when this player
+   * has one, otherwise {@link shared}. The dissolve restores to this, not to `shared`,
+   * or a fade would wash a custom paint job off.
+   */
+  resting: readonly (Material | Material[])[];
+  /** The tint-cache key this avatar is currently wearing, for ref-counting. */
+  tintKey: string | null;
   /** Per-avatar clones, alive only while this avatar is mid-dissolve. */
   fading: Material[] | null;
   playerId: PlayerId | null;
@@ -284,7 +322,19 @@ interface Avatar {
   airborneSinceMs: number | null;
   /** When the last remote swing played, relay clock. Drives the guard-stance tail. */
   lastSwingAtMs: number | null;
+  /** Smoothed expression state, approached toward `expressionTarget` each frame. */
+  expression: ExpressionValues | null;
 }
+
+/** One cached tinted material set, shared by every player wearing the same appearance. */
+interface TintSet {
+  readonly bySource: ReadonlyMap<Material, Material>;
+  refs: number;
+}
+
+/** How far the head turns at full look deflection, in radians. ~30° yaw, ~17° pitch. */
+const HEAD_YAW_RAD = 0.5;
+const HEAD_PITCH_RAD = 0.3;
 
 function materialsOf(source: Material | Material[]): Material[] {
   return Array.isArray(source) ? source : [source];
@@ -292,7 +342,13 @@ function materialsOf(source: Material | Material[]): Material[] {
 
 export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayers {
   const { scene, materials, characterUrl, drunkClipsUrl } = options;
-  const load = options.load ?? (() => loadCharacter({ url: characterUrl, label: 'remote player' }));
+  const load =
+    options.load ??
+    ((avatarId: AvatarId) =>
+      loadCharacter({
+        url: AVATAR_CHARACTER_URLS[avatarId] ?? characterUrl,
+        label: `remote player (${avatarId})`,
+      }));
   const loadDrunk =
     options.loadDrunkClips ??
     (() => loadClipSet({ url: drunkClipsUrl, label: 'remote drunk clips' }));
@@ -302,15 +358,22 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
    * interpolation buffer does not return. */
   const latest = new Map<PlayerId, PlayerTransformSnapshot>();
   const roster = new Map<PlayerId, string>();
+  const appearances = new Map<PlayerId, AvatarAppearance>();
   const visiblePositions = new Map<PlayerId, LocalPosition>();
+  /** Latest wire expression per player, approached by the avatar's smoothed state. */
+  const expressionTargets = new Map<PlayerId, ExpressionValues>();
 
   const pool: Avatar[] = [];
   const byPlayer = new Map<PlayerId, Avatar>();
   /** Clones made for the dissolve. Counted so the material budget stays honest. */
   let fadingMaterialCount = 0;
+  /** Tinted sets by appearance key, shared between players wearing the same colours. */
+  const tintSets = new Map<string, TintSet>();
+  let tintedMaterialCount = 0;
 
-  let character: LoadedCharacter | null = null;
-  let loading: Promise<void> | null = null;
+  /** One loaded GLB per base the roster actually wears. Two entries at most. */
+  const sources = new Map<AvatarId, LoadedCharacter>();
+  const loading = new Map<AvatarId, Promise<void>>();
   /** The drunk clip set once fetched, merged into every avatar present and future. */
   let drunkClips: ReadonlyMap<ClipName, AnimationClip> | null = null;
   let drunkLoading: Promise<void> | null = null;
@@ -328,23 +391,106 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
   const seated: typeof candidates = [];
   const challengers: typeof candidates = [];
 
-  function beginLoad(): void {
-    if (loading !== null) {
+  function beginLoad(avatarId: AvatarId): void {
+    if (loading.has(avatarId)) {
       return;
     }
-    loading = load()
-      .then((loaded) => {
-        // A `dispose()` that landed while the GLB was in flight owns the result now.
-        if (disposed) {
-          disposeCharacter(loaded);
-          return;
-        }
-        character = loaded;
-      })
-      .catch((error: unknown) => {
-        // No character is a session with invisible neighbours, not a session that stops.
-        console.warn('[grandfun] remote player character failed to load:', error);
+    loading.set(
+      avatarId,
+      load(avatarId)
+        .then((loaded) => {
+          // A `dispose()` that landed while the GLB was in flight owns the result now.
+          if (disposed) {
+            disposeCharacter(loaded);
+            return;
+          }
+          sources.set(avatarId, loaded);
+        })
+        .catch((error: unknown) => {
+          // No character is a session with invisible neighbours, not a session that stops.
+          console.warn('[grandfun] remote player character failed to load:', error);
+        }),
+    );
+  }
+
+  function appearanceOf(playerId: PlayerId): AvatarAppearance {
+    return appearances.get(playerId) ?? DEFAULT_AVATAR_APPEARANCE;
+  }
+
+  /**
+   * The tinted material set for an appearance, cached so two players in the same colours
+   * share one set. Returns null when the 20-material budget cannot afford a new set —
+   * then the player wears the base colours, which is a worse look and a better citizen.
+   */
+  function acquireTintSet(source: LoadedCharacter, appearance: AvatarAppearance): TintSet | null {
+    const key = appearanceKey(appearance);
+    const existing = tintSets.get(key);
+    if (existing !== undefined) {
+      existing.refs += 1;
+      return existing;
+    }
+    const slots = collectMaterialSlots(source.root);
+    if (
+      materials.size + fadingMaterialCount + tintedMaterialCount + slots.length >
+      MAX_UNIQUE_MATERIALS
+    ) {
+      return null;
+    }
+    // `applyAppearance` clones and recolours in place, so it runs against a throwaway
+    // mapping: clone per slot here instead, keyed by the shared source material.
+    const bySource = new Map<Material, Material>();
+    slots.forEach((material, index) => {
+      const clone = material.clone();
+      const tint = appearance.tints[index] ?? null;
+      if (tint !== null && 'color' in clone) {
+        (clone as unknown as { color: { set(value: string): void } }).color.set(tint);
+      }
+      bySource.set(material, clone);
+    });
+    const created: TintSet = { bySource, refs: 1 };
+    tintSets.set(key, created);
+    tintedMaterialCount += bySource.size;
+    return created;
+  }
+
+  function releaseTintSet(key: string): void {
+    const set = tintSets.get(key);
+    if (set === undefined) return;
+    set.refs -= 1;
+    if (set.refs > 0) return;
+    for (const material of set.bySource.values()) material.dispose();
+    tintedMaterialCount -= set.bySource.size;
+    tintSets.delete(key);
+  }
+
+  /** Dress an avatar in a player's colours, or back in the base set for no tints. */
+  function dress(avatar: Avatar, source: LoadedCharacter, appearance: AvatarAppearance): void {
+    const key = isUntinted(appearance) ? null : appearanceKey(appearance);
+    if (key === avatar.tintKey) return;
+    if (avatar.tintKey !== null) releaseTintSet(avatar.tintKey);
+    avatar.tintKey = null;
+    avatar.resting = avatar.shared;
+
+    if (key !== null) {
+      const set = acquireTintSet(source, appearance);
+      if (set !== null) {
+        avatar.tintKey = key;
+        avatar.resting = avatar.meshes.map((mesh, index) => {
+          const base = avatar.shared[index];
+          if (base === undefined) return mesh.material;
+          return Array.isArray(base)
+            ? base.map((material) => set.bySource.get(material) ?? material)
+            : (set.bySource.get(base) ?? base);
+        });
+      }
+    }
+    // Mid-dissolve the fade clones own the meshes; `stopFading` restores `resting` later.
+    if (avatar.fading === null) {
+      avatar.meshes.forEach((mesh, index) => {
+        const dressMaterial = avatar.resting[index];
+        if (dressMaterial !== undefined) mesh.material = dressMaterial;
       });
+    }
   }
 
   /** One fetch, ever — the first drunk snapshot triggers it, and every avatar shares it. */
@@ -381,7 +527,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     });
   }
 
-  function createAvatar(source: LoadedCharacter): Avatar {
+  function createAvatar(avatarId: AvatarId, source: LoadedCharacter): Avatar {
     // Independent skeletons, shared geometry and shared materials — which is the whole
     // reason this is `SkeletonUtils.clone` and not `Object3D.clone`.
     const root = cloneSkeleton(source.root);
@@ -396,17 +542,22 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     });
     root.visible = false;
     scene.add(root);
+    const shared = meshes.map((mesh) => mesh.material);
     const animator = createAnimator(root, source.clips);
     // A pool that already fetched the drunk set hands it to late-created avatars too.
     if (drunkClips !== null) {
       animator.addClips(drunkClips);
     }
     return {
+      avatarId,
       root,
       animator,
       meshes,
       drawn: { x: 0, y: 0, z: 0 },
-      shared: meshes.map((mesh) => mesh.material),
+      shared,
+      head: root.getObjectByName('mixamorig:Head') ?? null,
+      resting: shared,
+      tintKey: null,
       fading: null,
       playerId: null,
       lastX: 0,
@@ -415,10 +566,11 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       held: null,
       airborneSinceMs: null,
       lastSwingAtMs: null,
+      expression: null,
     };
   }
 
-  /** Puts the avatar back on the materials every other avatar is using. */
+  /** Puts the avatar back on its resting materials — tinted if dressed, shared if not. */
   function stopFading(avatar: Avatar): void {
     if (avatar.fading === null) {
       return;
@@ -429,7 +581,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     fadingMaterialCount -= avatar.fading.length;
     avatar.fading = null;
     avatar.meshes.forEach((mesh, index) => {
-      const original = avatar.shared[index];
+      const original = avatar.resting[index];
       if (original !== undefined) {
         mesh.material = original;
       }
@@ -489,8 +641,18 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       byPlayer.delete(avatar.playerId);
     }
     stopFading(avatar);
+    if (avatar.tintKey !== null) {
+      releaseTintSet(avatar.tintKey);
+      avatar.tintKey = null;
+      avatar.resting = avatar.shared;
+      avatar.meshes.forEach((mesh, index) => {
+        const base = avatar.shared[index];
+        if (base !== undefined) mesh.material = base;
+      });
+    }
     avatar.playerId = null;
     avatar.hasLast = false;
+    avatar.expression = null;
     avatar.root.visible = false;
     avatar.airborneSinceMs = null;
     avatar.lastSwingAtMs = null;
@@ -509,24 +671,52 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     }
   }
 
-  function acquire(playerId: PlayerId, source: LoadedCharacter): Avatar | null {
-    const free = pool.find((avatar) => avatar.playerId === null);
-    const avatar = free ?? (pool.length < MAX_VISIBLE_REMOTE_PLAYERS ? createAvatar(source) : null);
-    if (avatar === null) {
+  /** Fully destroys a pooled clone — for repurposing a slot onto a different base body. */
+  function destroy(avatar: Avatar): void {
+    release(avatar);
+    avatar.animator.dispose();
+    avatar.root.traverse((node) => {
+      if (node instanceof SkinnedMesh) {
+        node.skeleton.dispose();
+      }
+    });
+    scene.remove(avatar.root);
+    const index = pool.indexOf(avatar);
+    if (index >= 0) pool.splice(index, 1);
+  }
+
+  function acquire(playerId: PlayerId, appearance: AvatarAppearance): Avatar | null {
+    const source = sources.get(appearance.avatarId);
+    if (source === undefined) {
+      beginLoad(appearance.avatarId);
       return null;
     }
+    // A free clone of the right base is reused; a free clone of the wrong base makes way.
+    // The pool cap counts bodies, whatever they are wearing.
+    let free = pool.find(
+      (avatar) => avatar.playerId === null && avatar.avatarId === appearance.avatarId,
+    );
     if (free === undefined) {
-      pool.push(avatar);
+      const wrongBase = pool.find((avatar) => avatar.playerId === null);
+      if (pool.length >= MAX_VISIBLE_REMOTE_PLAYERS) {
+        if (wrongBase === undefined) return null;
+        destroy(wrongBase);
+      }
+      free = createAvatar(appearance.avatarId, source);
+      pool.push(free);
     }
-    avatar.playerId = playerId;
-    byPlayer.set(playerId, avatar);
-    return avatar;
+    free.playerId = playerId;
+    byPlayer.set(playerId, free);
+    dress(free, source, appearance);
+    return free;
   }
 
   function drop(playerId: PlayerId): void {
     buffer.forget(playerId);
     latest.delete(playerId);
     roster.delete(playerId);
+    appearances.delete(playerId);
+    expressionTargets.delete(playerId);
     const avatar = byPlayer.get(playerId);
     if (avatar !== undefined) {
       release(avatar);
@@ -564,9 +754,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
   function push(snapshot: PlayerTransformSnapshot): void {
     latest.set(snapshot.playerId, snapshot);
     buffer.push(snapshot);
-    if (character === null) {
-      beginLoad();
-    }
+    beginLoad(appearanceOf(snapshot.playerId).avatarId);
   }
 
   return {
@@ -577,6 +765,9 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       roster.clear();
       for (const entry of entries) {
         roster.set(entry.playerId, entry.name);
+        if (entry.appearance !== undefined) {
+          appearances.set(entry.playerId, entry.appearance);
+        }
       }
       for (const playerId of [...latest.keys()]) {
         // Synthetic remotes are ours, not the relay's, and no roster describes them.
@@ -632,6 +823,14 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       return roster;
     },
 
+    avatarRoot(playerId: PlayerId): Object3D | null {
+      return byPlayer.get(playerId)?.root ?? null;
+    },
+
+    setExpression(playerId: PlayerId, values: ExpressionValues): void {
+      expressionTargets.set(playerId, values);
+    },
+
     setSynthetic(count: number): void {
       const next = Math.max(0, Math.min(Math.floor(count), MAX_VISIBLE_REMOTE_PLAYERS));
       for (let index = next; index < synthetic; index += 1) {
@@ -654,8 +853,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       }
 
       visiblePositions.clear();
-      const source = character;
-      if (source === null) {
+      if (sources.size === 0) {
         return;
       }
 
@@ -731,9 +929,22 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         if (snapshot === undefined) {
           return;
         }
-        const avatar = byPlayer.get(playerId) ?? acquire(playerId, source);
+        const appearance = appearanceOf(playerId);
+        let avatar = byPlayer.get(playerId) ?? null;
+        // A roster update can change what a tracked player wears; the wrong base body is
+        // released and re-acquired, a wrong tint set is just re-dressed.
+        if (avatar !== null && avatar.avatarId !== appearance.avatarId) {
+          release(avatar);
+          avatar = null;
+        }
+        avatar ??= acquire(playerId, appearance);
         if (avatar === null) {
           return;
+        }
+        const wornKey = isUntinted(appearance) ? null : appearanceKey(appearance);
+        if (avatar.tintKey !== wornKey) {
+          const wornSource = sources.get(appearance.avatarId);
+          if (wornSource !== undefined) dress(avatar, wornSource, appearance);
         }
 
         const { position, rotation } = transform;
@@ -834,6 +1045,17 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         // one implementation rather than two that can drift apart.
         avatar.animator.update(deltaS, avatar.held !== null ? 0 : speedMps);
 
+        // The expression head-pose, after the animator so the offset survives the mixer's
+        // write. Multiplied fresh each frame — the mixer resets the bone, so nothing
+        // accumulates. Beyond the label distance the wire stops feeding this anyway.
+        const target = expressionTargets.get(playerId);
+        if (target !== undefined && avatar.head !== null) {
+          avatar.expression = smoothExpression(avatar.expression ?? target, target, deltaS);
+          const { lookX, lookY } = avatar.expression;
+          avatar.head.rotateY(lookX * HEAD_YAW_RAD);
+          avatar.head.rotateX(-lookY * HEAD_PITCH_RAD);
+        }
+
         const shown = applyFade(avatar, transform.fade);
         avatar.root.visible = shown;
         if (shown) {
@@ -881,13 +1103,21 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       byPlayer.clear();
       latest.clear();
       roster.clear();
+      appearances.clear();
+      expressionTargets.clear();
       visiblePositions.clear();
-      // The clones borrowed geometry and materials from this one, so it is the only thing
-      // holding GPU resources and disposing it releases every avatar's at once.
-      if (character !== null) {
-        disposeCharacter(character);
-        character = null;
+      for (const set of tintSets.values()) {
+        for (const material of set.bySource.values()) material.dispose();
       }
+      tintSets.clear();
+      tintedMaterialCount = 0;
+      // The clones borrowed geometry and materials from these, so they are the only things
+      // holding GPU resources and disposing them releases every avatar's at once.
+      for (const loaded of sources.values()) {
+        disposeCharacter(loaded);
+      }
+      sources.clear();
+      loading.clear();
     },
   };
 }

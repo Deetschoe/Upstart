@@ -30,6 +30,8 @@
  */
 
 import {
+  NET_EXPRESSION_KEEPALIVE_MS,
+  NET_EXPRESSION_RATE_HZ,
   NET_SCHEMA_VERSION,
   NET_SNAPSHOT_BYTE_LENGTH,
   NET_SNAPSHOT_RATE_HZ,
@@ -40,11 +42,15 @@ import {
   isLeaveMessage,
   isPongMessage,
   isRosterMessage,
+  isVoiceSignalMessage,
   isWorldMessage,
 } from '@grandfun/shared';
 import type {
+  AvatarAppearance,
   ClientEventMessage,
   CombatMessage,
+  ExpressionFrame,
+  ExpressionValues,
   GameEvent,
   GameEventEnvelope,
   InstanceId,
@@ -53,11 +59,14 @@ import type {
   PlayerId,
   PlayerTransformSnapshot,
   RosterEntry,
+  VoiceSignalMessage,
+  VoiceSignalType,
   WorldMessage,
 } from '@grandfun/shared';
 
 import { CLOCK_SYNC_PING_INTERVAL_MS, createClockSync } from './clock-sync.js';
 import { decodeInstanceFrame, encodeSnapshot } from './codec.js';
+import { decodeExpressionFrame, encodeExpressionFrame, expressionChanged } from './expression.js';
 import { createInterpolationBuffer } from './interpolation.js';
 import type { InterpolatedTransform } from './interpolation.js';
 
@@ -87,6 +96,8 @@ export type RosterListener = (players: readonly RosterEntry[]) => void;
 export type LeaveListener = (playerId: PlayerId) => void;
 /** `reason` is prose meant for the player; `code` is the WebSocket close code. */
 export type RelayErrorListener = (reason: string, code: number) => void;
+export type ExpressionListener = (frame: ExpressionFrame) => void;
+export type VoiceSignalListener = (message: VoiceSignalMessage) => void;
 /**
  * A decoded remote snapshot, velocity and state intact. Timestamps are the **relay's**
  * clock: a listener keeping its own buffer must interpolate against a relay-clock
@@ -129,8 +140,24 @@ export interface RelayClient {
    * `performance.now()` reading, converted to the relay's clock internally. Never includes us.
    */
   sample(nowMs: number): readonly RemotePlayerTransform[];
+  /**
+   * Send one expression frame if it is due: change-gated against the last send, capped at
+   * {@link NET_EXPRESSION_RATE_HZ}, with a 1 Hz keepalive so a new arrival is not looking
+   * at a blank face. Call it every frame, like {@link maybeSend}; returns whether it sent.
+   */
+  maybeSendExpression(values: ExpressionValues, nowMs: number): boolean;
+  /**
+   * Send a voice signalling message to one other player. `from` is stamped with our own
+   * id — the relay verifies it against the socket, so there is no value in letting a
+   * caller supply it.
+   */
+  sendVoiceSignal(type: VoiceSignalType, to: PlayerId, payload: string): void;
   onRoster(listener: RosterListener): void;
   onLeave(listener: LeaveListener): void;
+  /** Remote expression frames, already decoded. Never fires for our own id. */
+  onExpression(listener: ExpressionListener): void;
+  /** Voice offers, answers and ICE candidates addressed to us. */
+  onVoiceSignal(listener: VoiceSignalListener): void;
   /** Fires on a relay `error` message and on any close we did not ask for. */
   onError(listener: RelayErrorListener): void;
   /**
@@ -167,6 +194,8 @@ export interface RelayConnectOptions {
   /** `wss://host/ws` in production; the relay answers `/ws` and nothing else. */
   readonly url: string;
   readonly name: string;
+  /** Sent once in `join` and echoed to everyone in the roster. Omitted → relay default. */
+  readonly appearance?: AvatarAppearance;
   /**
    * The instance we expect to land in. The alpha ships exactly one, so this is not on the
    * wire — it is checked against the `ack` and a mismatch fails the handshake rather than
@@ -176,6 +205,7 @@ export interface RelayConnectOptions {
 }
 
 const SEND_INTERVAL_MS = 1000 / NET_SNAPSHOT_RATE_HZ;
+const EXPRESSION_SEND_INTERVAL_MS = 1000 / NET_EXPRESSION_RATE_HZ;
 
 /**
  * Open a socket, join, and resolve once the relay has acked with our id.
@@ -192,6 +222,8 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
   const rosterListeners: RosterListener[] = [];
   const leaveListeners: LeaveListener[] = [];
   const errorListeners: RelayErrorListener[] = [];
+  const expressionListeners: ExpressionListener[] = [];
+  const voiceListeners: VoiceSignalListener[] = [];
   const snapshotListeners: SnapshotListener[] = [];
   const eventListeners: GameEventListener[] = [];
   const worldListeners: WorldListener[] = [];
@@ -218,6 +250,9 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
   /** Highest event `seq` delivered, for the defensive ordering guarantee of `onEvent`. */
   let lastEventSeq = 0;
   let nextSendAtMs = Number.NEGATIVE_INFINITY;
+  /** The last expression actually sent, for the change gate, and when it went out. */
+  let lastExpression: ExpressionValues | null = null;
+  let lastExpressionSentAtMs = Number.NEGATIVE_INFINITY;
   let closedByCaller = false;
   /** For the close diagnostic: how long the connection lived, in local clock terms. */
   let openedAtMs: number | null = null;
@@ -283,8 +318,26 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
       }
       return remotes;
     },
+    maybeSendExpression: (values, nowMs) => {
+      if (socket.readyState !== WebSocket.OPEN || localPlayerId === null) return false;
+      const rateDue = nowMs - lastExpressionSentAtMs >= EXPRESSION_SEND_INTERVAL_MS;
+      if (!rateDue) return false;
+      const keepaliveDue = nowMs - lastExpressionSentAtMs >= NET_EXPRESSION_KEEPALIVE_MS;
+      if (!keepaliveDue && !expressionChanged(lastExpression, values)) return false;
+      socket.send(encodeExpressionFrame(localPlayerId, values));
+      lastExpression = { ...values };
+      lastExpressionSentAtMs = nowMs;
+      return true;
+    },
+    sendVoiceSignal: (type, to, payload) => {
+      if (socket.readyState !== WebSocket.OPEN || localPlayerId === null) return;
+      const message: VoiceSignalMessage = { type, from: localPlayerId, to, payload };
+      socket.send(JSON.stringify(message));
+    },
     onRoster: (listener) => void rosterListeners.push(listener),
     onLeave: (listener) => void leaveListeners.push(listener),
+    onExpression: (listener) => void expressionListeners.push(listener),
+    onVoiceSignal: (listener) => void voiceListeners.push(listener),
     onError: (listener) => void errorListeners.push(listener),
     onSnapshot: (listener) => void snapshotListeners.push(listener),
     sendEvent: (event) => {
@@ -314,6 +367,16 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
   const handleFrame = (frame: ArrayBuffer): void => {
     // Frames start arriving the moment the socket opens, before we know which player we are.
     if (localPlayerId === null) return;
+
+    // The second frame type, discriminated by its length and leading type byte — a legal
+    // instance frame is 10 + 30n bytes and can never be 11 (net-expression.ts).
+    const expression = decodeExpressionFrame(frame);
+    if (expression !== null) {
+      if (expression.playerId === localPlayerId) return;
+      for (const listener of expressionListeners) listener(expression);
+      return;
+    }
+
     const instance = decodeInstanceFrame(frame);
     // Truncated, oversized or garbage bytes. Dropping the frame costs one tick of smoothness.
     if (instance === null) return;
@@ -414,6 +477,14 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
         return;
       }
 
+      if (isVoiceSignalMessage(parsed)) {
+        // The relay only forwards signals addressed to us with a verified `from`, but this
+        // is still a network boundary: a signal claiming to be from ourselves is dropped.
+        if (parsed.from === localPlayerId) return;
+        for (const listener of voiceListeners) listener(parsed);
+        return;
+      }
+
       // The relay sends `error` immediately before closing, so the close event is where this
       // reaches the caller — with the close code attached, which is the half that says
       // whether to tell the player to reload, to wait, or to pick another name.
@@ -434,6 +505,7 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
         type: 'join',
         name: options.name,
         schemaVersion: NET_SCHEMA_VERSION,
+        ...(options.appearance === undefined ? {} : { appearance: options.appearance }),
       };
       socket.send(JSON.stringify(join));
     });

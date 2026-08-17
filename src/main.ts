@@ -1,7 +1,14 @@
-import { createPhase0Runtime, createRuntime, type ChatReply } from '@grandfun/engine';
+import {
+  createPhase0Runtime,
+  createRuntime,
+  readStoredIdentity,
+  showCharacterSelect,
+  type ChatReply,
+  type PlayerIdentity,
+} from '@grandfun/engine';
 import type { BuilderOverlay } from '@grandfun/editor';
 
-import { askPlayerName, startMultiplayer } from './multiplayer.js';
+import { startMultiplayer } from './multiplayer.js';
 
 /**
  * The GrandFun client shell.
@@ -73,8 +80,8 @@ const AUTHOR = 'deetschoe';
 
 // `container` is taken as a parameter rather than closed over: narrowing a
 // module-scope `const` to non-null does not survive into a function body.
-// `playerName` is null for the scenes that have no business joining an instance.
-function boot(container: HTMLElement, playerName: string | null): Disposable {
+// `identity` is null for the scenes that have no business joining an instance.
+function boot(container: HTMLElement, identity: PlayerIdentity | null): Disposable {
   if (params.get('scene') === 'phase0') {
     return createPhase0Runtime({
       container,
@@ -94,6 +101,7 @@ function boot(container: HTMLElement, playerName: string | null): Disposable {
 
   const runtime = createRuntime({
     container,
+    ...(identity === null ? {} : { appearance: identity.appearance }),
     commands: [
       {
         name: 'save',
@@ -163,7 +171,7 @@ function boot(container: HTMLElement, playerName: string | null): Disposable {
 
   // Started after the runtime exists and before the first frame: the socket needs somewhere
   // to put the avatars, and the world must not wait on the socket to draw.
-  const multiplayer = playerName === null ? null : startMultiplayer(runtime, playerName);
+  const multiplayer = identity === null ? null : startMultiplayer(runtime, identity);
 
   return {
     start(): void {
@@ -178,11 +186,19 @@ function boot(container: HTMLElement, playerName: string | null): Disposable {
   };
 }
 
-// Top-level await, because the name is answered by a human and the world is built with it.
-// Phase 0 is a measurement rig — it has no player to name and no instance to join.
-const playerName = params.get('scene') === 'phase0' ? null : await askPlayerName();
+// Top-level await, because the identity is answered by a human and the world is built
+// with it. Phase 0 is a measurement rig — it has no player to name and no instance to
+// join. A stored identity skips the screen (the second visit, and what a browser test
+// seeds); `?select=1` forces it back up to change character.
+async function resolveIdentity(): Promise<PlayerIdentity | null> {
+  if (params.get('scene') === 'phase0') return null;
+  const stored = readStoredIdentity();
+  if (stored !== null && params.get('select') !== '1') return stored;
+  return showCharacterSelect(stored);
+}
+const identity = await resolveIdentity();
 
-const runtime = boot(mount, playerName);
+const runtime = boot(mount, identity);
 runtime.start();
 
 // Vite replaces the module on edit; without this the old render loop keeps running and

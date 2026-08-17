@@ -21,6 +21,7 @@
 import { connectRelay } from '@grandfun/net';
 import type { RelayClient } from '@grandfun/net';
 import { NET_INSTANCE_CAP } from '@grandfun/shared';
+import type { AvatarAppearance } from '@grandfun/shared';
 
 /** Close codes worth another attempt. Everything else is an answer, not an outage. */
 const RETRYABLE_CLOSE_CODES: readonly number[] = Object.freeze([1001, 1006, 1011, 4003]);
@@ -75,6 +76,8 @@ const FULL_REFUSAL = /instance is full/i;
 export interface RelayConnectionOptions {
   readonly url: string;
   readonly name: string;
+  /** Sent once per join and echoed to everyone in the roster. Omitted → relay default. */
+  readonly appearance?: AvatarAppearance;
   /**
    * Called with each successfully connected client — on first connect and after every
    * rejoin. The `playerId` may differ between calls (ids are reused), so wire every
@@ -147,7 +150,11 @@ export function openRelayConnection(options: RelayConnectionOptions): RelayConne
   };
 
   const connect = (): void => {
-    connectRelay({ url: options.url, name: options.name })
+    connectRelay({
+      url: options.url,
+      name: options.name,
+      ...(options.appearance === undefined ? {} : { appearance: options.appearance }),
+    })
       .then((connected) => {
         if (disposed) {
           connected.close();

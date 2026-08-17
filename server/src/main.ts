@@ -34,13 +34,14 @@ function directoryFromEnv(name: string): string | null {
 const port = Number(process.env['PORT'] ?? DEFAULT_PORT);
 const clientDir = directoryFromEnv('CLIENT_DIR');
 const bakeDir = directoryFromEnv('BAKE_DIR');
+const faceDir = directoryFromEnv('FACE_DIR');
 
 // Unset means an open site. Failing closed here would mean one forgotten variable silently
 // locks everyone out of a build that was meant to be public.
 const gate = createGate(process.env['SITE_PASSWORD']);
 if (gate !== null) console.warn('SITE_PASSWORD is set. The site and the relay are gated.');
 
-const server = createHttpServer({ clientDir, bakeDir, gate });
+const server = createHttpServer({ clientDir, bakeDir, faceDir, gate });
 createRelay(server, gate);
 
 server.listen(port, () => {

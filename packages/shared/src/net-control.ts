@@ -22,6 +22,8 @@
  * integer: a stale tab after a deploy must get past the guard in order to be told it is stale.
  */
 
+import { isAvatarAppearance } from './avatar.js';
+import type { AvatarAppearance } from './avatar.js';
 import {
   isArrayOf,
   isFiniteNumber,
@@ -80,11 +82,21 @@ export function sanitisePlayerName(raw: unknown): string | null {
 // Messages
 // ---------------------------------------------------------------------------
 
-/** C → S, once, before any snapshot is accepted. */
+/**
+ * C → S, once, before any snapshot is accepted.
+ *
+ * `appearance` is optional with a documented default ({@link DEFAULT_AVATAR_APPEARANCE}
+ * on the relay), so its addition needs no `NET_SCHEMA_VERSION` bump under the rules in
+ * `version.ts`. A *present but invalid* appearance is a distinct case: the relay closes
+ * the connection rather than silently dressing the player in the default, because a
+ * malformed appearance is either a broken client or an attack, and both deserve to hear
+ * about it (goal 01 Step 10: "drop the connection rather than the field").
+ */
 export interface JoinMessage {
   readonly type: 'join';
   readonly name: string;
   readonly schemaVersion: number;
+  readonly appearance?: AvatarAppearance;
 }
 
 export function isJoinMessage(value: unknown): value is JoinMessage {
@@ -92,7 +104,8 @@ export function isJoinMessage(value: unknown): value is JoinMessage {
   return (
     value['type'] === 'join' &&
     isNonEmptyString(value['name']) &&
-    isNonNegativeInteger(value['schemaVersion'])
+    isNonNegativeInteger(value['schemaVersion']) &&
+    (value['appearance'] === undefined || isAvatarAppearance(value['appearance']))
   );
 }
 
@@ -118,16 +131,26 @@ export function isAckMessage(value: unknown): value is AckMessage {
   );
 }
 
-/** One line of the roster. */
+/**
+ * One line of the roster. `appearance` is the relay-validated appearance from that
+ * player's `join`; absent for a client that predates the field, in which case the
+ * renderer uses {@link DEFAULT_AVATAR_APPEARANCE}.
+ */
 export interface RosterEntry {
   readonly playerId: PlayerId;
   readonly name: string;
+  readonly appearance?: AvatarAppearance;
 }
 
 export function isRosterEntry(value: unknown): value is RosterEntry {
   if (!isRecord(value)) return false;
   const playerId = value['playerId'];
-  return isNonNegativeInteger(playerId) && playerId <= 0xffff && isNonEmptyString(value['name']);
+  return (
+    isNonNegativeInteger(playerId) &&
+    playerId <= 0xffff &&
+    isNonEmptyString(value['name']) &&
+    (value['appearance'] === undefined || isAvatarAppearance(value['appearance']))
+  );
 }
 
 /** S → C, on join and on every subsequent join or leave. The whole list, never a diff. */
