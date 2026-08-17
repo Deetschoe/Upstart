@@ -108,6 +108,12 @@ export interface RuntimeOptions {
    * spawn tile; the parity/interaction harness spawns on the Stonemill sidewalk.
    */
   readonly spawnAt?: { readonly x: number; readonly z: number };
+  /**
+   * Freezes the sky at this UTC instant from the first frame (the parity harness and
+   * the `?time=` URL knob). `/time` in builder mode still wins once used, and leaving
+   * builder mode reverts to the real clock, as it always has.
+   */
+  readonly skyTimeOverrideMs?: number;
 }
 
 /** Where the player's input is going this frame. */
@@ -409,6 +415,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // divergent lighting setup living alongside `createSky`, which the bench already used,
   // and two of them is one too many.
   const sky: Sky = createSky(scene, { renderer });
+  if (options.skyTimeOverrideMs !== undefined) {
+    sky.setTimeOverride(options.skyTimeOverrideMs);
+  }
+  // Seeds the edge detector below so a boot override survives until the builder scrubs.
+  let lastBuilderTimeMs: number | null = null;
   // There is now a city to fit the shadow frustum to, which is what this was waiting for.
   // The budget is one realtime shadow caster and `Sky` is the only thing that spends it.
   sky.setShadowsEnabled(true);
@@ -470,12 +481,24 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           materials,
           materialKey: 'facades-b',
         });
+  const facadeModelsC: ContentModels | null =
+    city === null
+      ? null
+      : createContentModels({
+          baseUri: '/content/models/block-facades-c/',
+          materials,
+          materialKey: 'facades-c',
+        });
   const deltaLayer: DeltaLayer | null =
-    city === null || contentModels === null || facadeModels === null || facadeModelsB === null
+    city === null ||
+    contentModels === null ||
+    facadeModels === null ||
+    facadeModelsB === null ||
+    facadeModelsC === null
       ? null
       : createDeltaLayer({
           deltasUri: '/api/deltas/',
-          libraries: [contentModels, facadeModels, facadeModelsB],
+          libraries: [contentModels, facadeModels, facadeModelsB, facadeModelsC],
           budget: sceneBudget,
           materials,
         });
@@ -816,12 +839,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const building = builder.active;
     const intent = building ? STILL_INTENT : typed;
 
-    // The sky follows the real San Francisco clock unless builder mode has scrubbed it.
-    // `builder` owns the scrub because it owns the rule that only a builder may scrub;
-    // `sky` owns the override that actually draws. Synced on change so `applyTime` runs
-    // once a frame rather than twice.
-    if (builder.timeOverrideMs !== sky.timeOverrideMs) {
-      sky.setTimeOverride(builder.timeOverrideMs);
+    // The sky follows the real San Francisco clock unless builder mode has scrubbed it,
+    // or the session started with a `skyTimeOverrideMs`. Synced on the builder's *edge*
+    // rather than compared against the sky every frame: a continuous compare would
+    // clobber the boot override with the builder's null before the first `/time`.
+    if (builder.timeOverrideMs !== lastBuilderTimeMs) {
+      lastBuilderTimeMs = builder.timeOverrideMs;
+      sky.setTimeOverride(lastBuilderTimeMs);
     }
     sky.update();
 
@@ -1266,6 +1290,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       contentModels?.dispose();
       facadeModels?.dispose();
       facadeModelsB?.dispose();
+      facadeModelsC?.dispose();
       city?.dispose();
       sceneBudget.dispose();
       materials.dispose();

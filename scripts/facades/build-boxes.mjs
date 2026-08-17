@@ -7,10 +7,10 @@
  * it). UV layout, one [0,1] sheet per building — the retexture paints it, the atlas step
  * later folds it into a cell:
  *
- *   front  u 0..1    v 0.00..0.62   (street face: storefront + upper floors)
- *   back   u 0..1    v 0.62..0.80
- *   sides  u 0..0.5 / 0.5..1  v 0.80..0.92
- *   roof   u 0..1    v 0.92..1.00
+ *   front  u 0..1    v 0.00..0.80   (street face gets 80% of the cell: it is the game)
+ *   back   u 0..1    v 0.80..0.88
+ *   sides  u 0..0.5 / 0.5..1  v 0.88..0.96
+ *   roof   u 0..1    v 0.96..1.00
  *
  * Output: content/models/facade-src/<sanitised-id>.glb + docs/stonemill-block/facade-briefs.json
  */

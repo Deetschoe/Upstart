@@ -104,7 +104,7 @@ await page.setViewport({ width: 1280, height: 720 });
 page.on('console', (msg) => {
   if (msg.type() === 'error') console.log('[page]', msg.text());
 });
-await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+await page.goto(BASE + '?time=13:30', { waitUntil: 'domcontentloaded' });
 
 await page.waitForFunction('globalThis.__grandfun !== undefined', { timeout: 20000 });
 

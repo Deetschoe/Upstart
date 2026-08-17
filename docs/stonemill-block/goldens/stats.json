@@ -69,7 +69,7 @@
     "drawCalls": 40,
     "triangles": 86058,
     "programs": 10,
-    "textures": 24,
+    "textures": 25,
     "geometries": 67,
     "city": {
       "mode": "worker",
@@ -78,8 +78,8 @@
       "failed": 0,
       "triangles": 76625,
       "drawCalls": 27,
-      "lastDecodeMs": 2,
-      "meanDecodeMs": 7.755555560191472,
+      "lastDecodeMs": 3.4000000059604645,
+      "meanDecodeMs": 6.466666668653488,
       "decodedTiles": 9
     }
   }

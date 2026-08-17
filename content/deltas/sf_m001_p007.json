@@ -358,15 +358,15 @@
       "deltaId": "fc-260359389",
       "op": "replace",
       "author": "claude",
-      "ts": 1755310000110,
+      "ts": 1755310000020,
       "baseBakeRevision": 1,
       "target": "osm:way/260359389",
       "modelId": "mdl_fac260359389",
       "transform": {
         "position": {
-          "x": -187.3,
-          "y": 12.9,
-          "z": 1750.1
+          "x": -206.4,
+          "y": 0,
+          "z": 1751.6
         },
         "rotation": {
           "x": 0,
@@ -385,15 +385,15 @@
       "deltaId": "fc-260361496",
       "op": "replace",
       "author": "claude",
-      "ts": 1755310000121,
+      "ts": 1755310000023,
       "baseBakeRevision": 1,
       "target": "osm:way/260361496",
       "modelId": "mdl_fac260361496",
       "transform": {
         "position": {
-          "x": -241.7,
-          "y": 13.9,
-          "z": 1759.1
+          "x": -226.3,
+          "y": 0,
+          "z": 1757.9
         },
         "rotation": {
           "x": 0,

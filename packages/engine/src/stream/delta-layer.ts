@@ -38,6 +38,7 @@ import {
 import {
   BatchedMesh,
   InstancedMesh,
+  Mesh,
   Matrix4,
   Quaternion,
   Raycaster,
@@ -209,6 +210,16 @@ export function createDeltaLayer(options: DeltaLayerOptions): DeltaLayer {
     raycaster.set(new Vector3(x, SNAP_FROM_M, z), DOWN);
     let best: number | null = null;
     for (const object of tile.scene.objects) {
+      // Terrain only: the merged ground/roads mesh. Casting against the instanced props
+      // once stood a whole facade on top of a street tree's canopy, and the batched
+      // buildings would answer with their roofs.
+      if (
+        !(object instanceof Mesh) ||
+        object instanceof BatchedMesh ||
+        object instanceof InstancedMesh
+      ) {
+        continue;
+      }
       object.updateWorldMatrix(true, false);
       const hits = raycaster.intersectObject(object, false);
       const hit = hits[0];

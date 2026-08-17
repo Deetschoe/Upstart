@@ -81,6 +81,9 @@ for (let slot = 0; slot < names.length; slot += 1) {
       }
     }
   }
+  // Convention: a prop's long/forward axis is +Z (the engine's heading convention).
+  // These Meshy models came out long-in-X; rotating here keeps every delta yaw simple.
+  const ROTATE_TO_Z = new Set(['city-bike', 'bike-rack', 'parklet']);
   const heightM = HEIGHTS_M[name];
   if (!heightM) throw new Error(`no HEIGHTS_M row for ${name}`);
   const scale = heightM / (maxY - minY);
@@ -89,10 +92,22 @@ for (let slot = 0; slot < names.length; slot += 1) {
 
   for (const prim of prims) {
     const pos = prim.getAttribute('POSITION');
+    const normal = prim.getAttribute('NORMAL');
+    const rotate = ROTATE_TO_Z.has(name);
     const el = [0, 0, 0];
     for (let i = 0; i < pos.getCount(); i += 1) {
       pos.getElement(i, el);
-      pos.setElement(i, [(el[0] - cx) * scale, (el[1] - minY) * scale, (el[2] - cz) * scale]);
+      let x = (el[0] - cx) * scale;
+      const y = (el[1] - minY) * scale;
+      let z = (el[2] - cz) * scale;
+      if (rotate) [x, z] = [z, -x];
+      pos.setElement(i, [x, y, z]);
+    }
+    if (rotate && normal) {
+      for (let i = 0; i < normal.getCount(); i += 1) {
+        normal.getElement(i, el);
+        normal.setElement(i, [el[2], el[1], -el[0]]);
+      }
     }
     const uv = prim.getAttribute('TEXCOORD_0');
     if (uv) {

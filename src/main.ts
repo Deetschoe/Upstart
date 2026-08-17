@@ -88,9 +88,20 @@ function boot(container: HTMLElement): Disposable {
       ? { x: spawnParam[0] ?? 0, z: spawnParam[1] ?? 0 }
       : undefined;
 
+  // `?time=hh:mm` freezes the sky at that local (San Francisco) time — the parity
+  // harness captures in stable light, and anyone can sightsee at noon during a real dusk.
+  const timeParam = /^(\d{1,2}):(\d{2})$/.exec(params.get('time') ?? '');
+  let skyTimeOverrideMs: number | undefined;
+  if (timeParam !== null) {
+    const frozen = new Date();
+    frozen.setHours(Number(timeParam[1]), Number(timeParam[2]), 0, 0);
+    skyTimeOverrideMs = frozen.getTime();
+  }
+
   const runtime = createRuntime({
     container,
     ...(spawnAt !== undefined ? { spawnAt } : {}),
+    ...(skyTimeOverrideMs !== undefined ? { skyTimeOverrideMs } : {}),
     commands: [
       {
         name: 'save',

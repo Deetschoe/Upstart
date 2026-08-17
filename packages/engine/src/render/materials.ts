@@ -80,6 +80,7 @@ export const MATERIAL_KEYS = Object.freeze([
   'props-atlas',
   'facades',
   'facades-b',
+  'facades-c',
 ] as const);
 
 export type MaterialKey = (typeof MATERIAL_KEYS)[number];
@@ -130,6 +131,7 @@ function build(key: MaterialKey): Material {
     case 'props-atlas':
     case 'facades':
     case 'facades-b':
+    case 'facades-c':
       // Colour comes from the atlas texture, not the vertex buffer; flat shading keeps
       // these sorting and lighting like everything else around them.
       return new MeshLambertMaterial({ flatShading: true });

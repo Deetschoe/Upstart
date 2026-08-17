@@ -218,7 +218,7 @@ for (const [t, side] of [
 // stretch), scaled to a 2.2 x 5.5 m platform.
 for (const t of parkletTs) {
   const p = at(t, PARKLET);
-  add('parklet', p.x, p.z, streetYaw, { x: 2.5, y: 1, z: 1.2 }, 'parklet');
+  add('parklet', p.x, p.z, streetYaw, { x: 1.2, y: 1, z: 2.5 }, 'parklet');
 }
 
 // Crosswalks: continental bars across Valencia at both intersections. Bars are the unit
