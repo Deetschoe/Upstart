@@ -1428,6 +1428,24 @@ canvas keeps turning. It also settles the key overlap the old design fought: `Sp
 `Shift` and `C` mean nothing to this camera, so `Shift` is add-to-selection and `C` is the
 gizmo cycle, full stop.
 
+Never asking turned out to be necessary but not sufficient, because chat asks on the follow
+camera's behalf. Opening the field releases the lock, and submitting a line hands it back —
+and it did that _before_ running the command. `/build` is a command, so for the instant
+between those two steps the follow camera was still the enabled one, which made the request
+real rather than the no-op it is once that camera is disabled. `requestPointerLock` resolves
+asynchronously, so the grant landed _inside_ builder mode, after `setEnabled(false)` had
+already looked for a lock that was not yet held and found nothing to release. Builder mode
+then ran holding the one thing it is designed never to hold, and a browser refuses
+`setPointerCapture` while a lock is live — so the first right-drag threw, and the overhead
+camera turned nothing. The lock is now handed back _after_ the command has run, by which
+point the camera it belongs to is gone and the request is the no-op it was always meant to
+be. Two smaller changes back that up. A refused capture no longer throws — the old call left
+`orbitPointer` set and the camera believing a drag was live — though that is hygiene rather
+than a rescue, because while a lock is held the absolute coordinates are frozen anyway and the
+orbit would read zero with or without the exception. And a lock that does land while builder
+mode is up is now released the moment it arrives, so the invariant holds whichever path asked
+for it.
+
 The tilt is clamped to just short of straight down. At exactly 90° the look-at basis is
 degenerate — forward becomes parallel to world up, roll is undefined, and the view snaps
 through a half turn — and every camera in this engine guards that same pole. The focus's

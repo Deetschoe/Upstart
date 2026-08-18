@@ -223,7 +223,20 @@ export function createGodCamera(options: GodCameraOptions): GodCamera {
     lastY = event.clientY;
     // Captured so a drag that wanders off the canvas — over the editor's dock, off the window
     // edge — keeps turning the view instead of stopping halfway through the gesture.
-    domElement.setPointerCapture(event.pointerId);
+    //
+    // Guarded because a browser is allowed to refuse: Chromium throws `InvalidStateError` from
+    // `setPointerCapture` for as long as anything holds a pointer lock. A refused *capture*
+    // must not cost the *orbit*. The throw lands two lines after `orbitPointer` was set, so an
+    // unguarded call leaves the camera believing a drag is live while every later `pointermove`
+    // turns nothing — a right-drag that does exactly nothing, which is the bug this replaced.
+    // Capture only buys the tail of a drag that leaves the canvas, so going without it costs
+    // that and nothing more. Swallowed rather than reported for the reason `follow-camera.ts`
+    // swallows a refused lock: a browser saying no here is not a fault.
+    try {
+      domElement.setPointerCapture(event.pointerId);
+    } catch {
+      // The orbit above is already live; there is nothing to undo and nothing to tell anyone.
+    }
   };
 
   const onPointerMove = (event: PointerEvent): void => {

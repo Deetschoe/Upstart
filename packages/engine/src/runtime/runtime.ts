@@ -1400,6 +1400,28 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     follow.setEnabled(!builder.active);
   }
 
+  /**
+   * Builder mode holds no pointer lock. Enforced here rather than assumed.
+   *
+   * `applyCameraOwner` disables the follow camera, and that camera exits any lock it is
+   * holding — but only one it is *holding*. `requestPointerLock` resolves asynchronously, so a
+   * request made a moment earlier is still in flight when the swap happens,
+   * `document.pointerLockElement` is still null, and the exit finds nothing to release. The
+   * grant then lands inside builder mode, where the cursor *is* the interface: under a lock it
+   * is hidden and `clientX`/`clientY` freeze at the pixel the lock was taken on, so every
+   * orbit delta and every pick coordinate reads zero.
+   *
+   * Chat's submit ordering closes the path that caused this. This closes the invariant, so no
+   * later path can reopen it. Worth both: the fault is a race, so it is intermittent, and an
+   * intermittently dead camera is not a thing to leave resting on one call site's ordering.
+   */
+  const onPointerLockChange = (): void => {
+    if (builder.active && document.pointerLockElement === renderer.domElement) {
+      document.exitPointerLock();
+    }
+  };
+  document.addEventListener('pointerlockchange', onPointerLockChange);
+
   builder.onChange((active) => {
     if (active) {
       // Looking down at where the character is standing, keeping the heading the follow camera
@@ -3431,6 +3453,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onInventoryKey);
+      document.removeEventListener('pointerlockchange', onPointerLockChange);
       frameListeners.clear();
       swingListeners.clear();
       playerHitListeners.clear();

@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type ChatCommand, dispatchChatLine, parseChatLine, runChatLine } from './chat.js';
+import { STILL_INTENT } from '../input/keyboard.js';
+import {
+  type ChatCommand,
+  createChat,
+  dispatchChatLine,
+  parseChatLine,
+  runChatLine,
+} from './chat.js';
 
 /** Two commands, so "did you mean" has something to list and lookup has something to miss. */
 const echo: ChatCommand = {
@@ -124,5 +131,133 @@ describe('dispatchChatLine', () => {
     expect(dispatchChatLine('/echo a', COMMANDS, take)).toEqual([{ tone: 'system', text: 'a' }]);
     expect(dispatchChatLine('   ', COMMANDS, take)).toEqual([]);
     expect(sent).toEqual([]);
+  });
+});
+
+/**
+ * The slice of the DOM `createChat` actually touches.
+ *
+ * Enumerated by hand rather than proxied. vitest runs `environment: 'node'`, so something has
+ * to stand in for the document — but a stub that answers everything would hide the day chat
+ * starts reaching for something new, which is exactly when a test like this should fail.
+ */
+interface FakeNode {
+  readonly handlers: Map<string, (event: unknown) => void>;
+  readonly children: FakeNode[];
+  readonly style: { cssText: string; display: string };
+  value: string;
+  textContent: string;
+  append: (...nodes: FakeNode[]) => void;
+  remove: () => void;
+  focus: () => void;
+  blur: () => void;
+  setSelectionRange: (start: number, end: number) => void;
+  setAttribute: (name: string, value: string) => void;
+  addEventListener: (type: string, handler: (event: unknown) => void) => void;
+  removeEventListener: (type: string) => void;
+}
+
+function fakeNode(): FakeNode {
+  const node: FakeNode = {
+    handlers: new Map<string, (event: unknown) => void>(),
+    children: [],
+    style: { cssText: '', display: '' },
+    value: '',
+    textContent: '',
+    append: (...nodes: FakeNode[]): void => {
+      node.children.push(...nodes);
+    },
+    remove: (): void => undefined,
+    focus: (): void => undefined,
+    blur: (): void => undefined,
+    setSelectionRange: (): void => undefined,
+    setAttribute: (): void => undefined,
+    addEventListener: (type: string, handler: (event: unknown) => void): void => {
+      node.handlers.set(type, handler);
+    },
+    removeEventListener: (type: string): void => {
+      node.handlers.delete(type);
+    },
+  };
+  return node;
+}
+
+describe('createChat', () => {
+  let created: FakeNode[];
+  let mount: FakeNode;
+
+  beforeEach(() => {
+    created = [];
+    mount = fakeNode();
+    vi.stubGlobal('document', {
+      createElement: (): FakeNode => {
+        const node = fakeNode();
+        created.push(node);
+        return node;
+      },
+      // Non-null, so chat records that opening the field is what released the lock and that
+      // it therefore owes one back on the way out. That debt is what the ordering test needs.
+      pointerLockElement: mount,
+      exitPointerLock: (): void => undefined,
+    });
+    vi.stubGlobal('window', {
+      setTimeout: (): number => 0,
+      clearTimeout: (): void => undefined,
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('hands the pointer lock back only after the submitted command has run', () => {
+    // `/build` swaps the follow camera for the overhead one, and `relock` is the no-op the
+    // runtime describes only once the follow camera is disabled. Relocking first asks for a
+    // lock that camera still answers for, and `requestPointerLock` resolves asynchronously —
+    // so the grant lands inside builder mode, which is designed never to hold one. A browser
+    // refuses `setPointerCapture` while a lock is live, and that was a dead right-drag on the
+    // overhead camera: the exact bug this ordering exists to prevent.
+    const order: string[] = [];
+    const build: ChatCommand = {
+      name: 'build',
+      usage: 'Usage: /build',
+      run: () => {
+        order.push('command');
+        return { tone: 'system', text: 'Builder mode on.' };
+      },
+    };
+
+    const chat = createChat({
+      mount: mount as unknown as HTMLElement,
+      keyboard: { setCaptured: (): void => undefined },
+      commands: [build],
+      relock: (): void => {
+        order.push('relock');
+      },
+    });
+
+    // Root, then log, then the input — the order `createChat` builds them in.
+    const field = created[2];
+    if (field === undefined) {
+      throw new Error('createChat did not build an input field');
+    }
+
+    chat.update({ ...STILL_INTENT, edges: { ...STILL_INTENT.edges, chatCommand: true } });
+    expect(chat.open).toBe(true);
+
+    field.value = '/build';
+    const keydown = field.handlers.get('keydown');
+    if (keydown === undefined) {
+      throw new Error('the field registered no keydown listener');
+    }
+    keydown({
+      code: 'Enter',
+      preventDefault: (): void => undefined,
+      stopPropagation: (): void => undefined,
+    });
+
+    expect(order).toEqual(['command', 'relock']);
+    expect(chat.open).toBe(false);
+    chat.dispose();
   });
 });

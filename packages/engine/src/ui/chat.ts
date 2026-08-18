@@ -419,9 +419,23 @@ export function createChat(options: ChatOptions): Chat {
     const raw = field.value;
     // Closed before the replies are printed, so `push` sees a shut field and starts the
     // linger timer on the answer it is printing.
-    dismiss();
+    //
+    // Closing and relocking are split — which is why this is not `dismiss()` — because the
+    // lock has to be handed back *after* the command has run. A command can change which
+    // camera owns the mouse, and `/build` is the one that does. `relock` is only the no-op the
+    // runtime describes once the follow camera is disabled; run first, it asks for a lock that
+    // camera still answers for. `requestPointerLock` resolves asynchronously, so that grant
+    // lands after builder mode is already up, by which point `setEnabled(false)` has looked
+    // for a lock that was not yet held and found nothing to release. Builder mode then runs
+    // holding a pointer lock it is designed never to hold, and a browser refuses
+    // `setPointerCapture` while one is live — a dead right-drag on the overhead camera.
+    const owed = heldLock;
+    closeField();
     for (const reply of dispatchChatLine(raw, commands, sayHandler)) {
       push(reply);
+    }
+    if (owed) {
+      relock?.();
     }
   };
 

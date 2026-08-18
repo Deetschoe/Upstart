@@ -190,6 +190,27 @@ describe('createGodCamera', () => {
     expect(god.distanceM).toBe(70);
   });
 
+  it('still orbits when the browser refuses the pointer capture', () => {
+    // Chromium throws `InvalidStateError` from `setPointerCapture` for as long as anything
+    // holds a pointer lock, and builder mode could be entered still holding one. The throw
+    // landed two lines after `orbitPointer` was set, so the camera believed a drag was live
+    // while every `pointermove` turned nothing — a right-drag that did exactly nothing.
+    god.setEnabled(true);
+    setPointerCapture.mockImplementation(() => {
+      throw new Error('InvalidStateError');
+    });
+
+    fire('pointerdown', { button: 2, pointerId: 4, clientX: 0, clientY: 0 });
+    expect(god.orbiting).toBe(true);
+
+    fire('pointermove', { pointerId: 4, clientX: 100, clientY: 0 });
+    expect(god.yawRad).toBeCloseTo(-0.58, 6);
+
+    // And the gesture still ends, though there is no capture left to hand back.
+    fire('pointerup', { pointerId: 4 });
+    expect(god.orbiting).toBe(false);
+  });
+
   it('orbits on a right-drag and ignores the left button, which belongs to the editor', () => {
     god.setEnabled(true);
     fire('pointerdown', { button: 0, pointerId: 7, clientX: 0, clientY: 0 });
