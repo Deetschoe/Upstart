@@ -88,9 +88,9 @@ export const ACT_4: readonly Scene[] = Object.freeze<Scene[]>([
     follows: true,
     lines: [
       'Dolores. You are buying the noodles with the red price on them. I know what that means, I raised four people.',
-      'There is a plate for you on Wednesdays. It is $60 less for food. Do not thank me, I hate it.',
+      'There is $60 under your door. It is for food with a black price on it. Do not thank me, I hate it.',
     ],
-    effects: { dollars: 60, dollarsFor: 'Wednesdays, from Dolores' },
+    effects: { dollars: 60, dollarsFor: 'Under the door, from Dolores' },
   },
   {
     id: 'without-evenings',

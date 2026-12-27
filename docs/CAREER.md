@@ -18,8 +18,8 @@ uses. The Mission story stays as it was, under the name Neighborhood story.
 | Company data                      | `pipeline/src/companies/` to `content/companies/`             | shared                                         |
 
 The rules are pure: no clock, no storage but the one handed in, no randomness but a seed in the
-save. They answer with plain data and the engine draws it. In Free Roam there is no director: the
-same companies are there to visit and to ask about, and nobody hires.
+save. They answer with plain data and the engine draws it. Free Roam runs the same rules with
+`freeWork`: see _Work in Free Roam_.
 
 ## A day
 
@@ -33,16 +33,48 @@ the game.
 
 One data file, `packages/game/src/career/ladder.ts`.
 
-| Level             | Pay a shift | Opens with                         |
-| ----------------- | ----------- | ---------------------------------- |
-| 1 Errands and ops | $90         | nothing                            |
-| 2 Support         | $130        | 3 good shifts                      |
-| 3 Junior builder  | $190        | builder 2 and an interview         |
-| 4 Senior builder  | $320        | builder 4 and somebody who vouches |
-| 5 Lead            | $500        | reputation and a finished project  |
+| Level             | Pay a shift | Opens with                           |
+| ----------------- | ----------- | ------------------------------------ |
+| 1 Errands and ops | $90         | nothing                              |
+| 2 Support         | $130        | 3 good shifts                        |
+| 2 Small fixes     | $130        | 3 good shifts                        |
+| 3 Junior builder  | $190        | builder 2 and an interview           |
+| 4 Senior builder  | $320        | builder 4 and somebody who vouches   |
+| 5 Lead            | $500        | reputation 30 and a finished project |
 
-Skills are builder, people and operations. Reputation is kept per person and per company. A lock
+Small fixes is reading changes before anybody calls the player a builder. Without it, nobody could
+get builder to 2. It draws on the easiest of the junior reviews. Skills are builder, people and operations. Reputation is kept per person and per company. A lock
 always says what is missing.
+
+## Three kinds of work
+
+Reading changes (10 shifts), the support queue (11) and courier rounds (11). None repeats until all of
+its kind have been done. A drop is a real door within 900 m of the employer.
+
+## Story
+
+- **Act 1.** Arrival and the first weeks, different for each of the three first employers, up to the
+  first rent.
+- **Act 2.** One evening with two promises in it, Walt's card for Tenor Grid, and Gus, who asks for
+  company at the airport on the day of Priya's deadline. Both answers cost something, and Gus, Priya
+  and the office remember which it was.
+- **Act 3.** Quitting or keeping the job, and who comes along.
+- **Act 4.** Giving up the space, the pay or the evenings, and a scene for each of the endings. In
+  the last one the player hands a visitor badge to somebody else on their first day.
+
+## The player's own company
+
+Opens with $3,000 saved and a cofounder met; $2,000 of it goes into the company. The player picks a
+problem somebody really told them about, a cofounder and a space. Each week takes two of build, talk
+to customers, sell, hire, raise and rest. Cash, product, customers and morale are counted, and it
+ends profitable, acquired, small and happy, or shut down, which leads back to work with every skill
+and friend kept.
+
+## Work in Free Roam
+
+The same companies, jobs and locks, without days, rent, a home or a story. Errands are open to
+anyone and pay $90; good shifts open the better paid work and the locked buildings. Pay goes into the
+wallet Free Roam already has. It is saved under `grandfun.freework`, apart from the career.
 
 ## Invented companies
 
@@ -65,6 +97,31 @@ and its work are invented." No logos, founders, employees or suggestion of endor
 `withdrawn: true` takes a company off the map; a save that names it moves that job to an invented
 company and says so once.
 
+## Data sources and terms
+
+`node pipeline/tools/run.mjs companies fetch|build|check` makes `content/companies/companies.json`, and
+`candidates.json` with every company considered, its rank and why it is in or out. Then
+`node scripts/places/place-companies.mjs` puts the doors on the drawn walls. A match is a candidate
+until something confirms it:
+
+- **verified**: the company's own page, or another official one, names the address.
+- **likely**: registered there under the same name, in a fitting line of business.
+- **unverified**: the name matches and nothing more.
+- `sharedAddress`: 100 or more businesses are registered there, so it may be a mailbox.
+
+| Source                                            | Used for              | Terms                                             |
+| ------------------------------------------------- | --------------------- | ------------------------------------------------- |
+| DataSF Registered Business Locations, `g8m3-pdis` | addresses             | PDDL, as is. Owners' names are never requested    |
+| DataSF addresses `3mea-di5p`, parcels `acdm-wktn` | where a building is   | PDDL                                              |
+| DataSF land use `c5ge-t6pj`                       | parks and empty land  | CC0                                               |
+| `yc-oss.github.io/api`                            | names, size, activity | **No licence of its own.** See below              |
+| A company's own page                              | confirming an address | Read once. The link and the day are kept, no text |
+
+**Before a commercial release:** Y Combinator's terms forbid scraping and commercial copying, and the
+public copy of its list gives no licence. Only bare facts are used here (name, city, size band,
+active, hiring), and every description is our own words. The owner should still get permission or
+replace that source.
+
 ## Where things are
 
 Positions are local metres on the city model as it is drawn. That model is a mercator export, so the
@@ -86,3 +143,8 @@ memory and says so once. Later versions step forward one at a time in `save.ts`.
 
 - Career is played on the city map, not in the Mission. The owner asked for that.
 - Company data is served from `content/companies/` and is no part of `dist/`.
+- Free Roam opens at the first payday, for good. Whoever has any older save has it already.
+- The career has its own money. Shops and taxis take from it; the Free Roam wallet is not touched.
+- Working at a café table pays nothing in a career. The job is at the desk that hired the player.
+- Nobody flies in a career: a round would be over in seconds.
+- Four invented companies were renamed because real ones had their first names. The ids stayed.

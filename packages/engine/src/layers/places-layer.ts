@@ -12,7 +12,8 @@ import { Color, Mesh, type Light } from 'three';
 import type { ItemKind } from '../gameplay/inventory.js';
 import { createDoorFade } from '../places/door-fade.js';
 import { swing } from '../places/door-leaf.js';
-import { beside, DOORS, fromDoor, type Door } from '../places/doors.js';
+import { DOORS, fromDoor, type Door } from '../places/doors.js';
+import { freeSpot } from '../places/free-spot.js';
 import { createLaptopPanel } from '../places/laptop-panel.js';
 import { canUseLaptop } from '../places/laptop-rule.js';
 import type { PlacePanel } from '../places/panel.js';
@@ -25,7 +26,7 @@ import { createStreetFronts } from '../places/street-fronts.js';
 import { createWardrobe } from '../places/wardrobe.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { Room, WorldFrame, WorldHost, WorldLayer, WorldPose } from '../runtime/world-layer.js';
-import { pushOut, type Blocker } from '../world/blockers.js';
+import type { Blocker } from '../world/blockers.js';
 
 /** Under everything, including the deepest tile skirt, and out of reach of the city's shadows. */
 const ROOM_Y = -120;
@@ -47,12 +48,8 @@ const FACING_RAD = 0.9;
 const WALKING_MPS = 0.5;
 /** Where somebody who came in stands: past the line that would take him out again. */
 const INSIDE_M = 0.95;
-const OUTSIDE_M = 1.35;
 /** Out of a chair: this far from it. */
 const STOOD_UP_M = 0.12;
-/** Half a car, and half of somebody getting out of its way. */
-const CAR = Object.freeze({ halfWide: 1.35, halfLong: 2.7 });
-const BODY_M = 0.3;
 const NOTHING: readonly Blocker[] = Object.freeze([]);
 
 interface Prepared {
@@ -270,40 +267,11 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       ? through(frame, door.headingRad + Math.PI)
       : { headingRad: door.headingRad, lookRad: door.headingRad };
     const along = walking ? Math.min(0.4, Math.max(-0.4, origin.x - frame.player.x)) : 0;
-    host.movePlayer({ ...freeSpot(door, along, frame), ...facing });
+    host.movePlayer({
+      ...freeSpot(door, along, frame.car, host, fronts.collectBlockers),
+      ...facing,
+    });
     host.emit({ kind: 'leave', place: door.id });
-  }
-
-  /** In front of the door, or beside whatever has been parked there in the meantime. */
-  function freeSpot(door: Door, along: number, frame: WorldFrame): { x: number; z: number } {
-    const solid: Blocker[] = [];
-    host.moversNear?.(door.x, door.z, 8, solid);
-    fronts.collectBlockers(door.x, door.z, 8, solid);
-    const streetY = host.streetAt(door.stand.x, door.stand.z);
-    const car = frame.car;
-    for (const [side, out] of [
-      [along, OUTSIDE_M],
-      [0.9, OUTSIDE_M],
-      [-0.9, OUTSIDE_M],
-      [0, 2.1],
-      [2.4, 1.5],
-      [-3, 1.5],
-      [3.6, 1.5],
-      [-4.2, 1.5],
-    ] as const) {
-      const spot = beside(door, side, out);
-      if (Math.abs(host.streetAt(spot.x, spot.z) - streetY) > 0.6) continue;
-      if (solid.some((box) => pushOut(spot.x, spot.z, BODY_M, box) !== null)) continue;
-      if (car !== null) {
-        const [sin, cos] = [Math.sin(car.headingRad), Math.cos(car.headingRad)];
-        const [dx, dz] = [spot.x - car.x, spot.z - car.z];
-        const wide = Math.abs(dx * cos - dz * sin);
-        const long = Math.abs(dx * sin + dz * cos);
-        if (wide < CAR.halfWide && long < CAR.halfLong) continue;
-      }
-      return spot;
-    }
-    return beside(door, along, OUTSIDE_M);
   }
 
   /** Takes the room away without moving anybody. It is kept, unseen, in case he comes back. */

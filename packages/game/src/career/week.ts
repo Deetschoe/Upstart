@@ -9,6 +9,9 @@ import { HIGHEST_REPUTATION, LOWEST_REPUTATION } from './reputation.js';
 import { withMessage, withMoney, withNotice, type CareerState } from './state.js';
 import type { World } from './world.js';
 
+/** Money that was the player's before. Nobody made it. */
+export const GIVEN_BACK = 'Given back';
+
 /** What the house thinks of a week that was paid, and of one that was not. */
 const PAID_HOME = 1;
 const SHORT_HOME = -2;
@@ -36,7 +39,7 @@ export function sleepOn(state: CareerState, world: World, founder: FounderStage)
 
 function earnedSince(state: CareerState, day: number): number {
   return state.ledger
-    .filter((line) => line.day >= day && line.dollars > 0)
+    .filter((line) => line.day >= day && line.dollars > 0 && line.text !== GIVEN_BACK)
     .reduce((sum, { dollars }) => sum + dollars, 0);
 }
 

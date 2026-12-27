@@ -57,6 +57,12 @@ export function nextPin(
   return order[(at + 1) % Math.max(1, order.length)] ?? null;
 }
 
+/** Create held asks for the phone. Where there is none, however long it is pressed is the map. */
+export function phoneAsMap(intent: MoveIntent): MoveIntent {
+  if (!intent.edges.phone) return intent;
+  return { ...intent, edges: { ...intent.edges, phone: false, map: true } };
+}
+
 /** What the player's body hears while the map is up: walking, but none of the map's buttons. */
 export function besideTheMap(intent: MoveIntent): MoveIntent {
   return {

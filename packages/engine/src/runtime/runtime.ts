@@ -151,7 +151,7 @@ import {
 } from '../ui/chat.js';
 import { createTravelCover } from '../ui/travel-cover.js';
 import { createMapPanel, type MapPanel, type MapSource } from '../ui/map.js';
-import { besideTheMap, type MapPin } from '../ui/map-pins.js';
+import { besideTheMap, phoneAsMap, type MapPin } from '../ui/map-pins.js';
 import { PLACE_PINS } from '../places/place-pins.js';
 import { createWaypoint } from '../world/waypoint.js';
 import { createAccessibilityState, type AccessibilityState } from '../ui/accessibility.js';
@@ -4192,7 +4192,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     elapsedS += deltaS;
     updateLookBack(keys.lookBackHeld || padLookBack);
-    const merged = mergeIntents(keys, pad.intent);
+    const merged = mergeIntents(keys, hasPhone ? pad.intent : phoneAsMap(pad.intent));
     const typed = held || pauseMenu.open || layersBusy() ? STILL_INTENT : merged;
     chat.update(typed);
 

@@ -33,6 +33,9 @@ export interface Office extends CareerRoom {
   readonly seats: readonly Spot[];
 }
 
+/** Floor behind the elevator wall of a glass office, for the camera to look across. */
+const BEHIND_ELEVATOR_M = 5;
+
 /** The same number for the same company, on every machine and for good. */
 export function seedOf(id: string): number {
   let hash = 2166136261;
@@ -344,10 +347,13 @@ export function buildOffice(company: CompanyRecord, origin: Origin, night: boole
 
   const floor = { hex: choose(look.floors) };
   if (look.glass) {
-    // The kit's own run on under the walls, where behind glass there is a street.
-    const { width, depth, height } = size;
-    b.tiledFloor(0, height, depth / 2, width, depth, 1, { hex: look.ceiling }, 'down');
-    b.tiledFloor(0, 0, depth / 2, width, depth, 0.5, floor);
+    // The kit's own run on under all the walls, where behind glass there is a street. These do so
+    // only behind the elevator: the camera stands there when somebody steps out of it.
+    const { width, height } = size;
+    const deep = size.depth + BEHIND_ELEVATOR_M;
+    const middle = (size.depth - BEHIND_ELEVATOR_M) / 2;
+    b.tiledFloor(0, height, middle, width, deep, 1, { hex: look.ceiling }, 'down');
+    b.tiledFloor(0, 0, middle, width, deep, 0.5, floor);
   } else {
     kit.ceiling(look.ceiling);
     kit.floor(1, floor);

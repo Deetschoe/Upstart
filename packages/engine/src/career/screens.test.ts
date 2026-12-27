@@ -133,8 +133,15 @@ describe('the career on the screen', () => {
   let revision: number;
   let screens: CareerScreens;
   let shown: string[];
+  let covered: boolean;
 
-  const frame = (over: { x?: number; mode?: 'onFoot' | 'driving'; alive?: boolean; s?: number }) =>
+  const frame = (over: {
+    x?: number;
+    mode?: 'onFoot' | 'driving';
+    alive?: boolean;
+    s?: number;
+    speed?: number;
+  }) =>
     ({
       deltaS: over.s ?? 0.5,
       held: false,
@@ -146,7 +153,7 @@ describe('the career on the screen', () => {
         y: 0,
         z: 0,
         headingRad: 0,
-        speedMps: 0,
+        speedMps: over.speed ?? 0,
         alive: over.alive ?? true,
         mode: over.mode ?? 'onFoot',
         flying: false,
@@ -165,6 +172,7 @@ describe('the career on the screen', () => {
     container = new FakeElement('div');
     told = [];
     shown = [];
+    covered = false;
     page = null;
     revision = 0;
     pages = [
@@ -247,6 +255,7 @@ describe('the career on the screen', () => {
       } as unknown as WorldHost,
       director,
       locate: (target) => (target.kind === 'spot' ? target : null),
+      isCovered: () => covered,
       onTarget: (target) => shown.push(target.kind),
     });
     screens.update(frame({}));
@@ -289,6 +298,19 @@ describe('the career on the screen', () => {
     expect(screens.busy).toBe(false);
     screens.openPhone();
     expect(text()).toContain('Nothing yet.');
+  });
+
+  it('turns the pages with the keyboard, by step and by number', () => {
+    screens.openPhone();
+    const key = (code: string) => pad().onKey?.({ code, repeat: false } as KeyboardEvent);
+    expect(key('KeyE')).toBe(true);
+    expect(text()).toContain('Nothing yet.');
+    expect(key('KeyQ')).toBe(true);
+    expect(text()).not.toContain('Nothing yet.');
+    expect(key('Digit2')).toBe(true);
+    expect(text()).toContain('Nothing yet.');
+    expect(key('Digit7')).toBe(false);
+    expect(key('Enter')).toBe(false);
   });
 
   it('is put away with its own button', () => {
@@ -334,6 +356,24 @@ describe('the career on the screen', () => {
     screens.closePhone();
     for (let i = 0; i < 400; i += 1) screens.update(frame({}));
     expect(told).toEqual(['begin round-1', 'finish round-1 false 0']);
+  });
+
+  it('keeps a round waiting while an elevator has the screen', () => {
+    screens.play(ROUND);
+    covered = true;
+    for (let i = 0; i < 400; i += 1) screens.update(frame({}));
+    expect(told).toEqual(['begin round-1']);
+  });
+
+  it('does not put the result over the windscreen of a moving car', () => {
+    screens.play(ROUND);
+    for (let i = 0; i < 400; i += 1) screens.update(frame({ mode: 'driving', speed: 12 }));
+    expect(text()).toContain('Pull over');
+    expect(screens.busy).toBe(false);
+    screens.update(frame({ mode: 'driving' }));
+    screens.update(frame({ mode: 'driving' }));
+    expect(screens.busy).toBe(true);
+    expect(text()).toContain('unfinished');
   });
 
   it('answers a customer, who answers back', () => {

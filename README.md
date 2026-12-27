@@ -9,8 +9,10 @@ controller; keyboard works too.
 | ![The main menu](docs/screenshots/menu.jpg)                  | ![Putting a picture on a shirt](docs/screenshots/creator.jpg)    |
 | ![Driving downhill in Free Roam](docs/screenshots/drive.jpg) | ![The party at the end of the story](docs/screenshots/party.jpg) |
 
-- **Story Mode:** a story in 13 chapters that starts in the Mission
-- **Free Roam:** the whole city, no missions. Drive, fly, explore
+- **Career:** arrive with $240, get hired in real companies' (made-up) offices, pay rent, start a company
+- **Neighborhood story:** a story in 13 chapters that starts in the Mission
+- **Free Roam:** the whole city, no missions. Drive, fly, explore, and work your way up at 180
+  companies. New players open it with their first pay in Career
 
 ## Run it
 

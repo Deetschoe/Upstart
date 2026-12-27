@@ -157,7 +157,10 @@ function companyGoal(state: CareerState): Goal | null {
 }
 
 function storyGoal({ state, world, scenes }: PhoneContext): Goal | null {
-  for (const scene of openScenes(state, scenes)) {
+  const open = openScenes(state, scenes);
+  // The last scenes go ahead of what was left lying: they only open once, at the very end.
+  const isLast = (scene: Scene): boolean => scene.when.stage === 'over';
+  for (const scene of [...open.filter(isLast), ...open.filter((other) => !isLast(other))]) {
     const target = sceneTarget(world, scene);
     if (scene.goal !== undefined && target) return { goal: scene.goal, target };
   }

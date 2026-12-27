@@ -20,7 +20,7 @@ import type { CareerPerson } from '@grandfun/engine';
 import { nudged, type Nudge } from './business.js';
 import { DAY_SPENT, slotOf } from './calendar.js';
 import { CAST, isPersonaKey, type Persona, type PersonaKey } from './cast.js';
-import type { RoleId } from './ladder.js';
+import { ROLES, type RoleId } from './ladder.js';
 import { isMet, money, type Need } from './needs.js';
 import { changed, LOWEST_REPUTATION, HIGHEST_REPUTATION } from './reputation.js';
 import { learned, skillChanges, SKILLS, type Skill } from './skills.js';
@@ -199,7 +199,11 @@ export function applyEffects(state: CareerState, world: World, effects: Effects)
   if (clear) next = { ...next, flags: next.flags.filter((flag) => !clear.includes(flag)) };
   if (hire) {
     const company = world.company(hire.companyId) ?? world.standIn(hire.role);
-    if (company) next = { ...next, jobs: { ...next.jobs, [company.id]: hire.role } };
+    const now = company && next.jobs[company.id];
+    // An offer made to a beginner does not take anything away from somebody who got there alone.
+    if (company && (!now || ROLES[now].level < ROLES[hire.role].level)) {
+      next = { ...next, jobs: { ...next.jobs, [company.id]: hire.role } };
+    }
   }
   if (leave !== undefined) {
     const { [leave]: _, ...jobs } = next.jobs;

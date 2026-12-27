@@ -16,6 +16,8 @@ export const FIRST_PARCEL = 'first-parcel';
 export const FIRST_TICKET = 'first-ticket';
 export const FIRST_HALF = 'first-half';
 
+/** The first rent was not all there. */
+export const RENT_SHORT = 'rent-short';
 export const KEPT_BADGE = 'kept-badge';
 export const HELPED_DESMOND = 'helped-desmond';
 export const HELPED_COLIN = 'helped-colin';

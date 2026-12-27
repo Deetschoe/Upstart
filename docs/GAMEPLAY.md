@@ -14,9 +14,11 @@ all exist.
 
 ## Menus
 
-The game opens on a main menu with two ways to play: **Story Mode** (or **Continue Story Mode**,
-with its chapter) and **Free Roam**. The line under each says what it is and stays on screen, unlike
-those of the other entries. Below them are Start the story over, shown only
+The game opens on a main menu with three ways to play: **Career** (or **Continue career**, with its
+day), **Free Roam** and **Neighborhood story**, which is the Mission story with its own save and its
+chapter. The line under each says what it is and stays on screen, unlike those of the other entries.
+Free Roam opens at the first payday of a career, and its line says so until then. Anybody who had
+played before the career existed keeps it (`src/free-roam-lock.ts`). Below them are Start the story over, shown only
 when there is something to lose and asking first, then Settings, Your character and Controls.
 The loading screen says what is happening and how far along it is. Cancel returns to the menu, and
 a failure says why and offers another try.
@@ -42,7 +44,7 @@ page, which is the one way to be sure nothing of the last world is left.
 In the character picker, Cross or R1 on a colour takes the next one and L1 the previous one. A
 controller player with no name is given a random one, which can be changed.
 
-Only the Mission is multiplayer. Story Mode and Free Roam never open the relay.
+Only the Mission is multiplayer. The career, the story and Free Roam never open the relay.
 
 ---
 
@@ -63,6 +65,7 @@ Only the Mission is multiplayer. Story Mode and Free Roam never open the relay.
 | `/`       | Chat, with the slash already typed. Straight to a command                                              |
 | `Z`       | **Look behind you**, held. On foot, flying, driving, and in a Waymore — see below                      |
 | `M`       | **Map.** Top-down, north-up, with you and the cafés on it — see below                                  |
+| `P`       | **Phone**, in a career and in Free Roam — see _Career and work in the city_                            |
 | `B`       | **Place a building** in front of you — see _Building_ below                                            |
 | `[` `]`   | Previous / next building in the catalogue                                                              |
 | `R`       | Turn the nearest placed building a twelfth of a turn                                                   |
@@ -101,7 +104,7 @@ pad in use, and go back to keys at the next key press.
 | R3, tapped          | Remove a building                  | Remove a building          | —                           |
 | R3, held            | Look behind you                    | Look behind you            | Look behind you             |
 | Options             | Pause menu                         | Pause menu                 | Pause menu                  |
-| Create, or touchpad | Map                                | Map                        | Map                         |
+| Create, or touchpad | Map. Create held: the **phone**    | Map                        | Map. Create held: the phone |
 
 The PS button also opens the inventory in browsers that report it.
 
@@ -1673,7 +1676,26 @@ per-vertex `lamp` weight that `render/city-shader.ts` adds as emission. They cas
 animations, not sit-downs, so the pose is wrong even now that the root motion is gone (see
 _Root motion_ below). Entering and exiting snap for now.
 
-## Story Mode
+## Career and work in the city
+
+`docs/CAREER.md` is the spec: the calendar, the ladder, rent, the story, the company at the end and
+where the companies on the map come from. What the player does with it:
+
+- **A door with a company behind it** leads to a lobby with a directory. The elevator goes to every
+  floor that is open to the player, and says of the others what is missing.
+- **The person at the front** says what the company does, who it is for and whether it is hiring,
+  and is who to ask for work. The player's own desk is where a shift begins.
+- **Three kinds of work.** Reading changes on the laptop, a support queue against its customers'
+  patience, and rounds with a parcel to real doors in the city, on foot or driving.
+- **The phone** (`P`, or Create held for a moment) has Messages, Jobs, Map, Bank and Calendar. `Q` and
+  `E`, the numbers, or L1 and R1 change the app. Create tapped is still the map.
+- **Free Roam has the same work** without days, rent or a story: pay goes into the ordinary wallet,
+  and good shifts open better paid work and more buildings.
+- Nobody flies during a career.
+
+## Neighborhood story
+
+Called Story Mode until the career came.
 
 You have just quit your job. You have a laptop, no money and a cousin, and a table to work at costs
 one latte. Thirteen chapters later the company you started is worth a hundred million dollars, and you

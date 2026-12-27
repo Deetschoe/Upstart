@@ -35,6 +35,7 @@ const STYLE = `
 .gfp .gfc-do[aria-disabled=true]{background:#1f2635;color:#aab5c8;cursor:default}
 .gfc-do small{display:block;font-size:13px;font-weight:500}
 .gfc-tabs{display:flex;padding:6px 8px 10px;background:#151b29;box-shadow:inset 0 1px 0 rgba(232,237,247,.1)}
+.gfc-keys{justify-content:center;padding:0 12px 10px;background:#151b29}
 .gfp .gfc-tab{position:relative;flex:1;min-width:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;background:none;color:#aab5c8;font-size:11.5px;font-weight:600}
 .gfp .gfc-tab:hover{color:#fff}
 .gfp .gfc-tab[aria-selected=true]{color:#fff;background:#263046}

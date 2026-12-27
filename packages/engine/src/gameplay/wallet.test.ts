@@ -61,4 +61,13 @@ describe('the wallet', () => {
     wallet.topUp(0, true);
     expect(wallet.dollars).toBe(0);
   });
+
+  it('counts what was given back, so that nobody takes it for earnings', () => {
+    const wallet = createWallet(memory({ [WALLET_KEY]: '30' }));
+    wallet.spend(20);
+    wallet.refund(20);
+    wallet.refund(-5);
+    wallet.earn(5);
+    expect([wallet.dollars, wallet.refunded]).toEqual([35, 20]);
+  });
 });

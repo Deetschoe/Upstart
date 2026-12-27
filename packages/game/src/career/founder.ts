@@ -32,6 +32,7 @@ import {
   weekCosts,
   weekIncome,
   weeksLeft,
+  LAST_WEEK,
   writeBusiness,
   type Around,
   type Business,
@@ -352,7 +353,20 @@ function numbersOf({ cash, product, customers, morale }: Business): string {
 const countOf = (customers: number): string =>
   customers === 1 ? 'one customer' : `${customers === 0 ? 'no' : customers} customers`;
 
+/** The last weeks are said out loud: a company that never pays for itself does not go on for good. */
+const LAST_CALL_WEEKS = 4;
+
+function lastCall({ steady, weeks }: Business): string | null {
+  const left = LAST_WEEK - weeks;
+  if (steady > 0 || left > LAST_CALL_WEEKS || left < 1) return null;
+  return left === 1
+    ? 'This is the last week you both agreed on. It has to pay for itself.'
+    : `You both agreed: if it does not pay for itself within ${left} weeks, that is that.`;
+}
+
 function runwayOf(business: Business, around: Around): string {
+  const call = lastCall(business);
+  if (call !== null) return call;
   const left = weeksLeft(business, around);
   if (left === null) return 'It pays for itself just now.';
   if (left === 0) return 'As things are, there is no money for the end of the week.';
@@ -688,7 +702,9 @@ export const FOUNDER: FounderStage = Object.freeze<FounderStage>({
           ? []
           : business.morale <= 1 && business.cash > 0
             ? ['On Friday nobody came in. Nobody had agreed on it.']
-            : ['The account said no before you did.'];
+            : business.cash > 0
+              ? [`${business.weeks} weeks, and the last one did not pay for itself either.`]
+              : ['The account said no before you did.'];
       return ended(withBusiness(next, founded, business), business.ended, [
         ...lines.slice(-1),
         ...why,

@@ -149,7 +149,26 @@ export function parseCareer(text: string, steps: SaveSteps = STEPS): CareerState
 
 export interface Loaded {
   readonly state: CareerState | null;
-  readonly found: 'none' | 'career' | 'broken' | 'blocked';
+  /** `stuck` is one that could be neither read nor moved, and must not be written over. */
+  readonly found: 'none' | 'career' | 'broken' | 'stuck' | 'blocked';
+}
+
+/** One key each, so that a second one does not cost the first. */
+const BROKEN_KEYS: readonly string[] = Object.freeze([
+  BROKEN_CAREER_KEY,
+  `${BROKEN_CAREER_KEY}.2`,
+  `${BROKEN_CAREER_KEY}.3`,
+]);
+
+function putAside(storage: CareerStorage, text: string): boolean {
+  const key = BROKEN_KEYS.find((one) => (storage.getItem(one) ?? text) === text);
+  if (key === undefined) return false;
+  try {
+    storage.setItem(key, text);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Looks for a career. One that cannot be read is moved out of the way, not thrown away. */
@@ -160,8 +179,7 @@ export function loadCareer(storage: CareerStorage | null): Loaded {
     if (text === null) return { state: null, found: 'none' };
     const state = parseCareer(text);
     if (state) return { state, found: 'career' };
-    storage.setItem(BROKEN_CAREER_KEY, text);
-    return { state: null, found: 'broken' };
+    return { state: null, found: putAside(storage, text) ? 'broken' : 'stuck' };
   } catch {
     return { state: null, found: 'blocked' };
   }

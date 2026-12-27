@@ -63,13 +63,20 @@ const FRONT_DESK: readonly Persona[] = Object.freeze([
   atTheDesk('office12', 'Pete'),
 ]);
 
+const FRONT_KEY = 'front-';
+
 /** Whoever decides about the player at this company, and the name their opinion is kept under. */
 export function frontOf(company: CompanyRecord): Persona & { readonly key: string } {
   const known = OFFICE_CAST[company.id]?.front;
   if (known) return { ...CAST[known], key: known };
   const index = Math.floor(roll(0, 'front', company.id) * FRONT_DESK.length);
   const person = FRONT_DESK[index] ?? CAST.walt;
-  return { ...person, key: `front-${company.id}` };
+  return { ...person, key: `${FRONT_KEY}${company.id}` };
+}
+
+/** Whether an opinion kept under this name is that of somebody at a front desk. */
+export function isAtFront(key: string): boolean {
+  return key.startsWith(FRONT_KEY) || Object.values(OFFICE_CAST).some(({ front }) => front === key);
 }
 
 export function isPersonaKey(key: string): key is PersonaKey {

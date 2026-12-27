@@ -7,7 +7,8 @@
  */
 
 import { formatDistance } from '../hud/objective.js';
-import { el, openPanel, type PlacePanel } from '../places/panel.js';
+import { el, keyHint, openPanel, type PlacePanel } from '../places/panel.js';
+import type { MenuPad } from '../ui/menu-pad.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { CareerDirector, CareerTarget, PhoneApp, PhonePage, PhoneRow } from './contract.js';
 import { actionButton } from './page-panel.js';
@@ -65,15 +66,36 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
   let revision = NaN;
   /** Everything that can hold the focus, so it can be given back after a redraw. */
   const stops = new Map<string, HTMLElement>();
+  const keys = el('div', 'gfp-keys gfc-keys');
+
+  function relabel({ device, labels }: MenuPad): void {
+    const onPad = device === 'pad';
+    keys.replaceChildren(
+      keyHint(onPad ? `${labels.leftShoulder} ${labels.rightShoulder}` : 'Q E', 'Next app'),
+      keyHint(onPad ? labels.east : 'P', 'Put away'),
+    );
+  }
 
   const frame = openPanel(host, 'Phone', 'gfc gfc-side', {
     onBack: onClose,
+    onDeviceChange: relabel,
     onSection: (step) => {
       const at = pages.findIndex((page) => page.app === app);
       const next = pages[(at + step + pages.length) % pages.length];
       if (next !== undefined) turnTo(next.app, '');
     },
     onKey: (event) => {
+      // Q and E are the shoulder buttons of a keyboard, and the tabs are counted from the left.
+      const step = event.code === 'KeyQ' ? -1 : event.code === 'KeyE' ? 1 : 0;
+      const at = pages.findIndex((page) => page.app === app);
+      const asked =
+        step === 0
+          ? pages[/^Digit[1-9]$/.test(event.code) ? Number(event.code.slice(5)) - 1 : -1]
+          : pages[(at + step + pages.length) % pages.length];
+      if (asked !== undefined) {
+        turnTo(asked.app, '');
+        return true;
+      }
       if (event.code !== PHONE_KEY) return false;
       // Still down from opening it, a held key repeats.
       if (!event.repeat) onClose();
@@ -99,8 +121,9 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
   tabs.setAttribute('role', 'tablist');
   tabs.setAttribute('aria-label', 'Apps');
   const phone = el('div', 'gfc-phone');
-  phone.append(top, rows, tabs);
+  phone.append(top, rows, tabs, keys);
   frame.root.append(phone);
+  relabel(frame.pad);
 
   /** A tab keeps the focus when it was used. The shoulder buttons go straight to the rows. */
   function turnTo(next: PhoneApp, focus = `tab:${next}`): void {

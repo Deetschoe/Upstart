@@ -4,6 +4,7 @@ import type { CompanyBuilding, CompanyRecord } from '@grandfun/shared';
 
 import { el, keyHint, openPanel, type PlacePanel } from '../places/panel.js';
 import type { WorldHost } from '../runtime/world-layer.js';
+import type { MenuPad } from '../ui/menu-pad.js';
 import type { CareerDoor } from './contract.js';
 import { REAL_COMPANY_NOTE } from './office-signs.js';
 
@@ -80,7 +81,9 @@ export function createElevatorPanel(options: {
   foot.append(status, keys);
   box.append(head, list, foot);
 
+  /** The first floor that opens, and if none does the first with a reason worth reading. */
   let first: HTMLButtonElement | null = null;
+  let elsewhere: HTMLButtonElement | null = null;
   for (const stop of stops) {
     const button = el('button', 'gfp-ware');
     button.type = 'button';
@@ -101,7 +104,8 @@ export function createElevatorPanel(options: {
     // Not `aria-disabled`, which the menu keys step over: a reason nobody can get to is not one.
     // That it is locked is in the words on the button.
     if (refused !== null) words.style.opacity = '0.7';
-    else first ??= button;
+    else if (stop.company !== null) first ??= button;
+    if (stop.state === 'Locked') elsewhere ??= button;
     button.addEventListener('click', () => {
       if (refused === null) {
         onGo(stop.company);
@@ -115,22 +119,24 @@ export function createElevatorPanel(options: {
     list.append(button);
   }
 
+  function relabel({ device, labels }: MenuPad): void {
+    const onPad = device === 'pad';
+    keys.replaceChildren(
+      keyHint(onPad ? labels.south : 'Enter', 'Go'),
+      keyHint(onPad ? labels.east : 'Esc', 'Stay here'),
+    );
+  }
   const frame = openPanel(host, `Elevator, ${building.name}`, 'gfp-shop', {
     onBack: onClose,
-    onDeviceChange: (pad) => {
-      const onPad = pad.device === 'pad';
-      keys.replaceChildren(
-        keyHint(onPad ? pad.labels.south : 'Enter', 'Go'),
-        keyHint(onPad ? pad.labels.east : 'Esc', 'Stay here'),
-      );
-    },
+    onDeviceChange: relabel,
   });
   frame.root.append(box);
+  relabel(frame.pad);
   frame.root.addEventListener('click', (event) => {
     if (event.target === frame.root) onClose();
   });
   frame.pad.focus();
-  first?.focus();
+  (first ?? elsewhere)?.focus();
   return {
     update(): void {
       // Nothing in it moves.

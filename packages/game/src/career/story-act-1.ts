@@ -1,6 +1,6 @@
 /** Act 1, Visitor: three possible first employers, three different first weeks, one rent. */
 
-import { FIRST_HALF, FIRST_PARCEL, FIRST_TICKET, HEARD, KEPT_BADGE } from './flags.js';
+import { FIRST_HALF, FIRST_PARCEL, FIRST_TICKET, HEARD, KEPT_BADGE, RENT_SHORT } from './flags.js';
 import type { Scene } from './scenes.js';
 
 const FIRST_WEEKS_END = 14;
@@ -303,7 +303,7 @@ export const ACT_1: readonly Scene[] = Object.freeze<Scene[]>([
     id: 'rent-paid',
     who: 'dolores',
     where: { at: 'phone' },
-    when: { fromDay: 8, untilDay: 10, shifts: 1, owes: false },
+    when: { fromDay: 8, untilDay: 10, shifts: 1, owes: false, without: [RENT_SHORT] },
     lines: [
       'You paid on Sunday, all of it, without a speech. The man before you did a speech.',
       'There is a garage under the house. I mention it. I do not know why I mention it.',
@@ -315,6 +315,7 @@ export const ACT_1: readonly Scene[] = Object.freeze<Scene[]>([
     where: { at: 'phone' },
     when: { fromDay: 8, untilDay: 10, shifts: 1, owes: true },
     lines: ['It is on the fridge now. Do not take it personally. The fridge has everybody on it.'],
+    effects: { flags: [RENT_SHORT] },
   },
   {
     id: 'gus-letter',

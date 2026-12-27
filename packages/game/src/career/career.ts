@@ -19,6 +19,7 @@ import { careerCard } from './card.js';
 import { CAST, frontOf, isPersonaKey, OFFICE_CAST, type PersonaKey } from './cast.js';
 import { pick, roll } from './chance.js';
 import { BED_FACTS, moveUpDollars, betterBed, payDebt } from './economy.js';
+import { COLIN_CAME } from './flags.js';
 import { FOUNDER, type FounderStage } from './founder.js';
 import { deskTalk, doorOf, openingsFor, wantsInterview } from './hiring.js';
 import { newlyOpen, noWorkAt, settleShift, shiftAt, type WorkBook } from './jobs.js';
@@ -55,6 +56,7 @@ import {
 } from './scenes.js';
 import { learned, PRACTICE_POINTS, skillChanges } from './skills.js';
 import {
+  hasFlag,
   newCareer,
   spendSlot,
   withMessage,
@@ -63,7 +65,7 @@ import {
   type CareerState,
 } from './state.js';
 import { STORY } from './story.js';
-import { sleepOn, sleepPromptOf } from './week.js';
+import { GIVEN_BACK, sleepOn, sleepPromptOf } from './week.js';
 import { courierShifts, reviewShifts, supportShifts } from './work/index.js';
 import { createWorld, DISCLAIMER, type World } from './world.js';
 
@@ -82,9 +84,13 @@ export interface CareerOptions {
    * without days, rent, a story or a company to start.
    */
   readonly freeWork?: boolean;
+  /** Writes nothing until {@link Career.keep}: a load can still be cancelled, or fail. */
+  readonly held?: boolean;
 }
 
 export interface Career extends CareerDirector {
+  /** The player is in. Whatever was held back is written, and everything after it. */
+  keep(): void;
   /** For the menu. */
   summary(): CareerSummary;
   /** Everything from the first morning, with other luck. The old career is gone. */
@@ -152,7 +158,7 @@ const PRACTICE: readonly string[] = Object.freeze([
 ]);
 
 export function createCareer(options: CareerOptions): Career {
-  const { catalogue, seed = 1, work: book = WORK, freeWork = false } = options;
+  const { catalogue, seed = 1, work: book = WORK, freeWork = false, held = false } = options;
   const { scenes: story = freeWork ? [] : STORY } = options;
   const { founder = freeWork ? NO_FOUNDER : FOUNDER } = options;
   const storage = freeWork && options.storage ? freeWorkStorage(options.storage) : options.storage;
@@ -168,7 +174,19 @@ export function createCareer(options: CareerOptions): Career {
   let memoryOnly: 'no' | 'say' | 'told' = freeWork ? 'told' : 'no';
 
   const loaded = loadCareer(storage);
+  let isHeld = held;
+  // One that could be neither read nor moved is still there, and is not written over.
+  const isStuck = loaded.found === 'stuck';
   let state = loaded.state ?? newCareer(Math.trunc(seed), freeWork);
+  if (isStuck) {
+    state = withNotice(state, {
+      title: 'Nothing is being saved',
+      lines: [
+        'The saved game could not be read, and there was no room to put it aside.',
+        'It was left alone. This one lasts until the tab closes.',
+      ],
+    });
+  }
   if (loaded.found === 'broken') {
     state = withNotice(state, {
       title: 'A new start',
@@ -185,8 +203,13 @@ export function createCareer(options: CareerOptions): Career {
   function commit(next: CareerState): void {
     state = deliverMessages(next, world, scenes);
     revision += 1;
-    if (!writeCareer(storage, state) && memoryOnly === 'no') memoryOnly = 'say';
+    write();
     for (const listener of listeners) listener();
+  }
+
+  function write(): void {
+    if (isHeld || isStuck) return;
+    if (!writeCareer(storage, state) && memoryOnly === 'no') memoryOnly = 'say';
   }
 
   const context = (): PhoneContext => ({ state, world, book, scenes, founder });
@@ -248,7 +271,9 @@ export function createCareer(options: CareerOptions): Career {
     }
     const desk = OFFICE_CAST[company.id]?.desk;
     const line = desk && pick(CHAT[desk] ?? [], state.seed, 'chat', desk, state.day, state.slot);
-    if (desk && line !== undefined && !people.some(({ id }) => id === CAST[desk].id)) {
+    // Not at his old desk once he works for the player.
+    const hasLeft = desk === 'colin' && hasFlag(state, COLIN_CAME);
+    if (desk && !hasLeft && line !== undefined && !people.some(({ id }) => id === CAST[desk].id)) {
       people.push({
         ...CAST[desk],
         place: 'desk',
@@ -476,8 +501,8 @@ export function createCareer(options: CareerOptions): Career {
       commit(withInvites(before, after, world));
       return feedback;
     },
-    moved(dollars, text) {
-      const next = withMoney(state, dollars, text);
+    moved(dollars, text, isRefund = false) {
+      const next = withMoney(state, dollars, isRefund ? GIVEN_BACK : text);
       if (next !== state) commit(next);
     },
     bed: () => BED_FACTS[state.bed].looks,
@@ -499,6 +524,10 @@ export function createCareer(options: CareerOptions): Career {
     },
     sleepPrompt: () => sleepPromptOf(state),
     summary: () => summaryOf(state),
+    keep() {
+      isHeld = false;
+      write();
+    },
     startOver() {
       lately = null;
       playing = null;

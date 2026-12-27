@@ -25,7 +25,7 @@ import { ROLE_IDS, ROLES } from './ladder.js';
 import { money } from './needs.js';
 import { personOf, replyBlocked, replyLabel, type Scene } from './scenes.js';
 import { isFreeWork, waits, type CareerState, type Message } from './state.js';
-import { DISCLAIMER, type World } from './world.js';
+import { DISCLAIMER, sentence, type World } from './world.js';
 
 /** Ids of what can be pressed. `career.ts` does what they say. */
 export const PRACTISE = 'practise';
@@ -178,10 +178,10 @@ export function advertised(state: CareerState, world: World): readonly Opening[]
 function openingRow({ company: where, role, missing, interview }: Opening): PhoneRow {
   const front = frontOf(where).name;
   const text = interview
-    ? `${where.line} There is an interview first. Ask ${front} at the front desk.`
+    ? `${sentence(where.line)} There is an interview first. Ask ${front} at the front desk.`
     : missing.length > 0
       ? missing.join(' ')
-      : `${where.line} Ask ${front} at the front desk.`;
+      : `${sentence(where.line)} Ask ${front} at the front desk.`;
   return row({
     id: `opening-${where.id}-${role}`,
     title: `${ROLES[role].title}, ${where.name}`,
@@ -244,7 +244,7 @@ function mapPage({ state, world }: PhoneContext): PhonePage {
         return row({
           id: `place-${where.id}`,
           title: where.name,
-          text: withDisclaimer(door.open ? where.line : door.missing.join(' '), where),
+          text: withDisclaimer(door.open ? sentence(where.line) : door.missing.join(' '), where),
           meta: door.open ? (Object.hasOwn(state.jobs, where.id) ? 'work' : null) : 'locked',
           target: company(where.id),
         });

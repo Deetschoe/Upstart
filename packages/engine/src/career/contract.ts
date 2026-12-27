@@ -220,8 +220,9 @@ export interface CareerDirector {
   /**
    * Money that changed hands where the career does not look: a coffee, a fare, a tow. It is the
    * same money, so the bank has to hear of it.
+   * A refund is no income.
    */
-  moved(dollars: number, text: string): void;
+  moved(dollars: number, text: string, isRefund?: boolean): void;
   /** Which bed the rent has paid for. Left out, it is the plain one. */
   bed?(): 'good' | 'plain' | 'bad';
 }

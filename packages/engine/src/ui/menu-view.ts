@@ -497,7 +497,11 @@ export function createMenuShell(options: MenuShellOptions): MenuShell {
       const line = menuElement('span', 'gfm-line', item.description);
       button.toggleAttribute('data-describe', item.describe === true);
       // Not `disabled`, which would take it out of reach of whoever wants to know why.
-      if (item.isLocked === true) button.setAttribute('aria-disabled', 'true');
+      if (item.isLocked === true) {
+        button.setAttribute('aria-disabled', 'true');
+        // The pad stops here too, for the same reason.
+        button.dataset['locked'] = '';
+      }
       // Most lines are on screen only for the item in hand, but a screen reader gets them always.
       name.id = `gfm-name-${item.id}`;
       line.id = `gfm-line-${item.id}`;

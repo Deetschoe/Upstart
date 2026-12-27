@@ -38,6 +38,7 @@ import { createSupportPanel } from './support-panel.js';
 
 /** Further out than the reach on foot, so that whoever drives past is told to stop. */
 const KERB_M = 14;
+const STILL_MPS = 1;
 
 export interface TargetPlace {
   /** As the courier's list has it: "Old Salt Robotics". */
@@ -51,6 +52,8 @@ export interface CareerScreensOptions {
   readonly director: CareerDirector;
   /** Where a target's street door is, or `null` while that is not known. Cheap: every frame. */
   readonly locate: (target: CareerTarget) => TargetPlace | null;
+  /** Whether something else has the screen: an elevator's buttons, or the dark between rooms. */
+  readonly isCovered?: () => boolean;
   /** "Show me" on the phone. Left out, the phone does not offer it. */
   readonly onTarget?: (target: CareerTarget) => void;
 }
@@ -90,7 +93,7 @@ interface Round {
 }
 
 export function createCareerScreens(options: CareerScreensOptions): CareerScreens {
-  const { host, director, locate, onTarget } = options;
+  const { host, director, locate, onTarget, isCovered = () => false } = options;
   const { inventory } = host;
   const card = createCareerCard(host.container);
   let frameNow: WorldFrame | null = null;
@@ -168,8 +171,11 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
     const { run, hud, parcel, end } = round;
     // Nobody is late for a door the game has not found yet.
     const isLost = run.carried.every((drop) => placeOf(drop) === null);
-    if (!frame.held && panel === null && !isLost) run.step(frame.deltaS);
+    const isClear = panel === null && !isCovered();
+    if (!frame.held && isClear && !isLost) run.step(frame.deltaS);
     parcel.update(frame, run.carried.length / Math.max(1, run.parcels.length), isIndoors());
+    // A page over the windscreen at speed would end more than the shift.
+    const isStill = isOnFoot() || Math.abs(frame.player.speedMps) < STILL_MPS;
     const isStuck = !isOnFoot() && dropHere(KERB_M) !== null;
     const out = frame.ride?.kind === 'bike' ? 'Get off first' : 'Get out first';
     hud.update(
@@ -179,10 +185,14 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
         const distanceM = distanceTo(drop.target);
         return place === null || distanceM === null ? null : { name: place.name, distanceM };
       },
-      isStuck ? `${out}, then hand it over at the door.` : '',
+      run.result !== null && !isStill
+        ? 'Time is up. Pull over.'
+        : isStuck
+          ? `${out}, then hand it over at the door.`
+          : '',
     );
     // The result waits for whatever is on the screen, so that it is not lost behind it.
-    if (run.result !== null && panel === null) end(run.result);
+    if (run.result !== null && isClear && isStill) end(run.result);
   }
 
   return {

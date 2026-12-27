@@ -18,7 +18,7 @@ const bestAt = ({ answers }: SupportTicket): number =>
 describe('the shifts there are', () => {
   it('has enough of each kind, at the levels that kind is for', () => {
     for (const [shifts, least, most] of [
-      [reviewShifts, 3, 5],
+      [reviewShifts, 2, 5],
       [supportShifts, 2, 4],
       [courierShifts, 1, 2],
     ] as const) {

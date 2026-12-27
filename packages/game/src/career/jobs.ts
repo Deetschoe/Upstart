@@ -102,13 +102,16 @@ export function noWorkAt(state: CareerState, company: CompanyRecord): string | n
     : `None of these desks is yours. Ask ${frontOf(company).name} at the front.`;
 }
 
+/** So many different shifts there are at every level before one comes round again. */
+const DIFFERENT_SHIFTS = 5;
+
 /**
- * New before old, and as close to the player's level as there is. Once everything has been done
- * the longest ago comes round again.
+ * New before old, and as close to the player's level as there is. Harder ones are for whoever gets
+ * that far, and only come early where there would be fewer than five to go round.
  */
 function nextTemplate(
   state: CareerState,
-  templates: readonly WorkTemplate[],
+  all: readonly WorkTemplate[],
   kind: WorkKind,
   roleLevel: number,
 ): WorkTemplate | null {
@@ -116,8 +119,11 @@ function nextTemplate(
     5,
     Math.max(roleLevel, 1 + Math.floor(state.kinds[kind] / SHIFTS_A_LEVEL)),
   );
+  let hardest = level;
+  const within = (): readonly WorkTemplate[] => all.filter((one) => one.level <= hardest);
+  while (hardest < 5 && within().length < DIFFERENT_SHIFTS) hardest += 1;
+  const templates = within();
   const reach = (template: WorkTemplate): number =>
-    // Above the player's level is only for when nothing else is left that would be new.
     template.level > level ? 10 + template.level - level : level - template.level;
   const [first, ...rest] = templates;
   if (!first) return null;
@@ -300,7 +306,9 @@ function whatCameOfIt(
           ]);
     }
     case 'support': {
-      const from = pick(job.tickets, state.seed, 'ticket', job.shiftId)?.from ?? 'Somebody';
+      // Some sign with the hour or the weather as well: "Theo, 3:41 pm".
+      const sender = pick(job.tickets, state.seed, 'ticket', job.shiftId)?.from;
+      const from = sender?.split(',')[0] ?? 'Somebody';
       const count = job.tickets.length;
       const hasLost = detail.includes('gave up');
       if (!finished) return `${count} people wrote in, and somebody else has the queue now.`;

@@ -219,6 +219,7 @@ async function loadGame(
   if (mode === 'career' && choice.startOver) {
     work?.startOver();
   }
+  work?.keep();
   if (mode === 'story') {
     game.runtime.beginStory(choice.startOver);
   }

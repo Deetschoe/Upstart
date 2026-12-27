@@ -35,6 +35,10 @@ type WalletStorage = Pick<Storage, 'getItem' | 'setItem'>;
 export interface Wallet {
   readonly dollars: number;
   earn(amount: number): void;
+  /** Money that was the player's before: a fare for a ride that did not happen. */
+  refund(amount: number): void;
+  /** All that was given back since the game began, so that nobody takes it for earnings. */
+  readonly refunded: number;
   /** False, and nothing taken, when there is not enough. */
   spend(amount: number): boolean;
   /** Brings it up to this much, or to exactly this much. */
@@ -69,6 +73,7 @@ export function createWallet(storage: WalletStorage | null = browserStorage()): 
     return startsWith;
   }
 
+  let refunded = 0;
   const listeners = new Set<(dollars: number) => void>();
 
   function change(by: number): void {
@@ -92,6 +97,14 @@ export function createWallet(storage: WalletStorage | null = browserStorage()): 
     },
     earn(amount): void {
       if (amount > 0) change(Math.round(amount));
+    },
+    refund(amount): void {
+      if (amount <= 0) return;
+      refunded += Math.round(amount);
+      change(Math.round(amount));
+    },
+    get refunded(): number {
+      return refunded;
     },
     spend(amount): boolean {
       const cost = Math.round(amount);

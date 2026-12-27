@@ -22,6 +22,8 @@ export interface CityWork {
   /** A career begins every visit outside the player's own door. */
   readonly startsAt?: { readonly x: number; readonly z: number };
   startOver(): void;
+  /** The player is in: from here on it is saved. */
+  keep(): void;
 }
 
 async function fetchCompanies(signal: AbortSignal): Promise<CompanyCatalogue> {
@@ -52,13 +54,14 @@ export async function openCityWork(
       cause: error,
     });
   }
-  // Or a cancelled load would have written the first morning of a career nobody began.
   signal.throwIfAborted();
   const director = createCareer({
     storage: defaultStoryStorage(),
     catalogue,
     seed: Math.floor(Math.random() * 2 ** 31),
     freeWork: mode === 'free',
+    // Or a load cancelled from here on would leave the first morning of a career nobody began.
+    held: true,
   });
   return {
     layer: createCareerLayer({
@@ -69,6 +72,9 @@ export async function openCityWork(
     ...(mode === 'career' ? { startsAt: { x: CAREER_HOME.x, z: CAREER_HOME.z } } : {}),
     startOver: () => {
       director.startOver();
+    },
+    keep: () => {
+      director.keep();
     },
   };
 }

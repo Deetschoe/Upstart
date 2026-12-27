@@ -9,8 +9,9 @@ import type { DaySlot } from '@grandfun/engine';
 
 import { isAtStage, isRenting, endingOf, type Ending, type Stage } from './business.js';
 import { slotOf, weekdayOf, type Weekday } from './calendar.js';
+import { isAtFront } from './cast.js';
 import { COFOUNDER, INTERVIEWED, PROJECT, PROJECT_SHIFTS } from './ladder.js';
-import { reputationIn, standingWith, VOUCHES_AT } from './reputation.js';
+import { HIGHEST_REPUTATION, reputationIn, standingWith, VOUCHES_AT } from './reputation.js';
 import { levelOf, SKILLS, skillName, type Skill } from './skills.js';
 import { hasFlag, type CareerState } from './state.js';
 
@@ -105,6 +106,11 @@ export function missing(state: CareerState, need: Need, nameOf: NameOf): readonl
     const known = reputationIn(state.companies);
     if (known < need.reputation) {
       words.push(`Needs reputation ${need.reputation} around town. You have ${known}.`);
+      if (Object.values(state.companies).some((standing) => standing >= HIGHEST_REPUTATION)) {
+        words.push(
+          `One company counts for ${HIGHEST_REPUTATION} at most. Work somewhere else too.`,
+        );
+      }
     }
   }
   for (const [standing, wanted] of [
@@ -182,8 +188,9 @@ export function hasProject(state: CareerState): boolean {
 
 /** Whoever is nearest to vouching, and how far that is in shifts. */
 function vouchWords(state: CareerState, nameOf: NameOf): string {
+  // Only whoever sees the player work. No shift changes what the neighbors think.
   const [closest] = Object.entries(state.people)
-    .filter(([, standing]) => standing > 0)
+    .filter(([key, standing]) => standing > 0 && isAtFront(key))
     .sort(([, a], [, b]) => b - a);
   if (!closest) return 'Needs somebody who vouches for you. Nobody knows you yet.';
   const [key, standing] = closest;

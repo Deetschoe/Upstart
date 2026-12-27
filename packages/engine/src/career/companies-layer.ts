@@ -16,7 +16,8 @@ import {
 
 import { createDoorFade } from '../places/door-fade.js';
 import { DOOR_W } from '../places/door-leaf.js';
-import { beside, DOORS, fromDoor } from '../places/doors.js';
+import { DOORS, fromDoor } from '../places/doors.js';
+import { freeSpot } from '../places/free-spot.js';
 import type { PlacePanel } from '../places/panel.js';
 import { armInRoom } from '../places/room-camera.js';
 import type { Spot } from '../places/room-kit.js';
@@ -56,7 +57,6 @@ const WALKING_MPS = 0.5;
 const THROUGH_IN_M = 0.62;
 const THROUGH_OUT_M = 1.15;
 const INSIDE_M = 0.95;
-const OUTSIDE_M = 1.35;
 /** The next chair is closer than it looks: somebody at his own desk means the desk. */
 const DESK_FIRST = 0.6;
 /** Who comes out looks along the pavement: looking straight out puts the camera in the doorway. */
@@ -389,7 +389,10 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
         ? through(frame, foot.headingRad + Math.PI)
         : { headingRad: foot.headingRad + ALONG_RAD, lookRad: foot.headingRad + ALONG_RAD };
       clear();
-      host.movePlayer({ ...beside(foot, along, OUTSIDE_M), ...facing });
+      host.movePlayer({
+        ...freeSpot(foot, along, frame.car, host, doors.collectBlockers),
+        ...facing,
+      });
       stage();
     });
   }

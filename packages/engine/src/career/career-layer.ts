@@ -73,6 +73,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
     let shown: CareerTarget | null = null;
     /** What the bank and the wallet both held when they last agreed. */
     let agreed = 0;
+    let refunded = wallet.refunded;
     let frameNow: WorldFrame | null = null;
 
     const locate = (target: CareerTarget): TargetPlace | null => {
@@ -90,6 +91,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       host,
       director,
       locate,
+      isCovered: () => companies.busy === true,
       onTarget: (target) => {
         shown = target;
         const place = locate(target);
@@ -130,19 +132,24 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
     }
 
     function shareMoney(): void {
-      const moved = wallet.dollars - agreed;
+      const back = wallet.refunded - refunded;
+      if (back !== 0) director.moved(back, 'Given back', true);
+      refunded = wallet.refunded;
+      const moved = wallet.dollars - agreed - back;
       if (moved !== 0) director.moved(moved, moved < 0 ? 'Spent in the city' : 'Made in the city');
-      if (director.dollars === agreed && moved === 0) return;
+      if (director.dollars === agreed && moved === 0 && back === 0) return;
       agreed = director.dollars;
       wallet.topUp(agreed, true);
     }
 
     function goalNow(): LayerGoal | null {
       if (frameNow?.world !== 'city') return null;
-      if (screens.working && screens.target !== null) return locate(screens.target);
+      // What the player asked to be shown last, then the next door of a round.
       const asked = shown === null ? null : locate(shown);
       if (asked !== null) return asked;
-      return isCareer && screens.target !== null ? locate(screens.target) : null;
+      return (isCareer || screens.working) && screens.target !== null
+        ? locate(screens.target)
+        : null;
     }
 
     return {

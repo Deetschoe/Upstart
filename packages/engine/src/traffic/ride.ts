@@ -225,7 +225,7 @@ export function createRide({ host, streets, onArrive }: RideOptions): Ride {
         if (trip !== now) return;
         if (isThere) onArrive(fare);
         else {
-          host.wallet.earn(fare.dollars);
+          host.wallet.refund(fare.dollars);
           host.note('The ride was cancelled. Your fare is back in your wallet.');
           besideKerb(car);
         }
@@ -333,7 +333,7 @@ export function createRide({ host, streets, onArrive }: RideOptions): Ride {
       if (!frame.player.alive && now.phase !== 'away') {
         // Nobody left to deliver. The car keeps the seat and gives back the fare.
         now.car.hurried = false;
-        host.wallet.earn(now.fare.dollars);
+        host.wallet.refund(now.fare.dollars);
         finish();
         return;
       }

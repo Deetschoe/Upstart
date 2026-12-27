@@ -8,13 +8,15 @@
 import type { CareerDoor } from '@grandfun/engine';
 import type { CompanyRecord } from '@grandfun/shared';
 
+import { endingOf, nudged } from './business.js';
 import { weekdayOf, weekOf } from './calendar.js';
 import { frontOf } from './cast.js';
 import { pick, roll, shuffled } from './chance.js';
+import { KEPT_JOB, QUIT } from './flags.js';
 import { closedFor, doorNeeds, INTERVIEWED, ROLES, rolesAt, type RoleId } from './ladder.js';
 import { isMet, missing, money, type NameOf } from './needs.js';
 import { hasFlag, isFreeWork, spendSlot, withFlag, type CareerState } from './state.js';
-import type { World } from './world.js';
+import { sentence, type World } from './world.js';
 
 export interface DeskReply {
   readonly say: string;
@@ -206,6 +208,19 @@ const QUESTIONS: readonly Question[] = Object.freeze([
 ]);
 const QUESTIONS_ASKED = 2;
 
+/** What a job costs a company whose founder had said there would be no job. */
+const BACK_MORALE = -12;
+
+function backAtWork(state: CareerState): CareerState {
+  const { founded } = state;
+  if (!founded || !hasFlag(state, QUIT) || endingOf(founded) !== null) return state;
+  return {
+    ...state,
+    founded: nudged(founded, { morale: BACK_MORALE }).founded,
+    flags: [...state.flags.filter((flag) => flag !== QUIT), KEPT_JOB],
+  };
+}
+
 const same = (state: CareerState): CareerState => state;
 
 /** What whoever is at the front desk has to say to this player just now. */
@@ -215,7 +230,7 @@ export function deskTalk(state: CareerState, company: CompanyRecord, nameOf: Nam
 
   const welcome = WELCOMES[company.id] ?? {
     ...(pick(PLAIN, 0, 'plain', company.id) ?? { hired: [], works: [] }),
-    first: [`Hello. This is ${company.name}.`, company.line],
+    first: [`Hello. This is ${company.name}.`, sentence(company.line)],
   };
   const current = state.jobs[company.id];
   const greeting = current
@@ -236,7 +251,8 @@ export function deskTalk(state: CareerState, company: CompanyRecord, nameOf: Nam
   const best = above.filter((id) => isMet(state, ROLES[id].needs)).at(-1);
   const forInterview = above.find((id) => wantsInterview(state, id, nameOf));
   // Being asked in is worth more than a job somebody could have had yesterday.
-  if (forInterview) return interviewOffer(state, company, forInterview, greeting);
+  const isStepUp = !best || (forInterview && ROLES[forInterview].level > ROLES[best].level);
+  if (forInterview && isStepUp) return interviewOffer(state, company, forInterview, greeting);
   if (best) {
     const { payDollars } = ROLES[best];
     return {
@@ -246,7 +262,7 @@ export function deskTalk(state: CareerState, company: CompanyRecord, nameOf: Nam
         {
           say: current ? "I'd like that." : "I'll take it.",
           answer: welcome.hired,
-          then: (before) => ({ ...before, jobs: { ...before.jobs, [company.id]: best } }),
+          then: (before) => backAtWork({ ...before, jobs: { ...before.jobs, [company.id]: best } }),
         },
         { say: 'Not today.', answer: ['All right. It will still be here.'], then: same },
       ],

@@ -8,6 +8,7 @@ import {
   boxAround,
   nameHeight,
   nextPin,
+  phoneAsMap,
   pointedAt,
   type MapPin,
 } from './map-pins.js';
@@ -31,6 +32,12 @@ describe('map pins', () => {
   it('means the one nearest the middle, and nothing when none is near', () => {
     expect(pointedAt(PINS, { x: 380, z: 0 }, 0.5)?.id).toBe('middle');
     expect(pointedAt(PINS, { x: 250, z: 0 }, 0.5)).toBeNull();
+  });
+
+  it('opens for the phone button where there is no phone', () => {
+    expect(phoneAsMap(STILL_INTENT)).toBe(STILL_INTENT);
+    const asked = { ...STILL_INTENT, edges: { ...STILL_INTENT.edges, phone: true } };
+    expect(phoneAsMap(asked).edges).toMatchObject({ phone: false, map: true });
   });
 
   it('keeps the feet and takes the buttons', () => {

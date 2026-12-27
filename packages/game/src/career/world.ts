@@ -8,6 +8,9 @@ import { FIRST_EMPLOYER, rolesAt, type RoleId } from './ladder.js';
 /** Said on every row that offers work at a real company. The words are fixed in docs/CAREER.md. */
 export const DISCLAIMER = 'The company is real. This office, its people and its work are invented.';
 
+/** What a company does is written without a full stop, for signs. In running text it needs one. */
+export const sentence = (line: string): string => (/[.!?]$/.test(line) ? line : `${line}.`);
+
 export interface World {
   /** Everybody on the map, invented companies first. Nobody withdrawn is in here. */
   readonly companies: readonly CompanyRecord[];
