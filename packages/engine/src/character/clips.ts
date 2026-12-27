@@ -4,6 +4,10 @@
  * Names here are the converter's output (see `pipeline/src/characters/convert-character.py`),
  * which derives them from the Mixamo filenames. Anything the runtime references goes in
  * this file so a renamed source file breaks the build rather than silently playing nothing.
+ *
+ * It also decides what is downloaded: `scripts/optimise-characters.mjs` leaves every clip that
+ * has no name here out of the shipped files. To play another of the exported ones, add its name
+ * and run that script again.
  */
 
 /** Present in every character export. Loading fails without these. */
@@ -29,24 +33,13 @@ export const OPTIONAL_CLIPS = Object.freeze([
   // in animator.ts for the measured numbers.
   'loopedInPlaceWalking',
   'loopedInPlaceRunning',
-  'idleToSprint',
-  'runToStop',
   'fightingIdle',
-  'standingIdleToFightIdle',
-  'fightIdleToStandingIdle',
   'jump',
   // The jump taken at speed. `jump` is a standing hop with a crouch in it, and playing it
   // out of a run reads as the character stopping to jump.
   'runningJump',
-  'jumpingUp',
-  'hardLanding',
-  'fallingToRoll',
-  'leftTurn',
-  'rightTurn',
   'leftStrafeWalking',
   'rightStrafeWalking',
-  'enteringCar',
-  'exitingCar',
   'driving',
   // Creative flight, held for as long as the player stays up. Like `driving` it is a pose
   // the controller cannot describe in metres per second, so the animator pins it with
@@ -57,22 +50,16 @@ export const OPTIONAL_CLIPS = Object.freeze([
   'drunkIdle',
   'drunkWalk',
   'drunkRunForward',
-  'drunkTurn',
 ] as const);
 
 /**
  * The clips that arrive from `clips-drunk.glb` rather than the character's own GLB.
  *
- * They are a separate download on purpose. Fourteen clips is roughly a megabyte, most
- * sessions never take a drink, and the time-to-first-drive budget is 5 s — so this set is
- * fetched on the first sip and never before.
+ * They are a separate download on purpose. Most sessions never take a drink, and
+ * the time-to-first-drive budget is 5 s — so this set is fetched on the first sip and never
+ * before.
  */
-export const DRUNK_CLIPS = Object.freeze([
-  'drunkIdle',
-  'drunkWalk',
-  'drunkRunForward',
-  'drunkTurn',
-] as const);
+export const DRUNK_CLIPS = Object.freeze(['drunkIdle', 'drunkWalk', 'drunkRunForward'] as const);
 
 export type RequiredClip = (typeof REQUIRED_CLIPS)[number];
 export type OptionalClip = (typeof OPTIONAL_CLIPS)[number];
@@ -91,19 +78,7 @@ export const CLIP_ALIASES: Readonly<Record<string, ClipName>> = Object.freeze({
 
 /** Clips that play once and hand control back, rather than looping. */
 export const ONE_SHOT_CLIPS: ReadonlySet<ClipName> = Object.freeze(
-  new Set<ClipName>([
-    'punch',
-    'punchCombo',
-    'ribHit',
-    'death',
-    'jump',
-    'runningJump',
-    'jumpingUp',
-    'hardLanding',
-    'fallingToRoll',
-    'enteringCar',
-    'exitingCar',
-  ]),
+  new Set<ClipName>(['punch', 'punchCombo', 'ribHit', 'death', 'jump', 'runningJump']),
 );
 
 /**

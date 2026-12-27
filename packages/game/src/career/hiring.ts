@@ -1,0 +1,408 @@
+/**
+ * The talk at the front desk: who is this, is there work, and what is still missing for more.
+ *
+ * Nothing here changes the career by being said. Each reply carries what it leads to, and the
+ * director applies the one that was picked.
+ */
+
+import type { CareerDoor } from '@grandfun/engine';
+import type { CompanyRecord } from '@grandfun/shared';
+
+import { weekdayOf, weekOf } from './calendar.js';
+import { frontOf } from './cast.js';
+import { pick, roll, shuffled } from './chance.js';
+import { closedFor, doorNeeds, INTERVIEWED, ROLES, rolesAt, type RoleId } from './ladder.js';
+import { isMet, missing, money, type NameOf } from './needs.js';
+import { hasFlag, isFreeWork, spendSlot, withFlag, type CareerState } from './state.js';
+import type { World } from './world.js';
+
+export interface DeskReply {
+  readonly say: string;
+  readonly answer: readonly string[];
+  readonly then: (state: CareerState) => CareerState;
+}
+export interface DeskTalk {
+  /** Different whenever something different is being said. */
+  readonly id: string;
+  readonly says: readonly string[];
+  readonly replies: readonly DeskReply[];
+}
+
+interface Welcome {
+  /** To somebody who has never been here. */
+  readonly first: readonly string[];
+  /** Said when the job is taken. */
+  readonly hired: readonly string[];
+  /** To somebody who works here. */
+  readonly works: readonly string[];
+}
+
+/** The invented companies, who may be as odd as they like. */
+const WELCOMES: Readonly<Record<string, Welcome>> = Object.freeze({
+  'parcel-theory': {
+    first: [
+      "You've got a laptop and a visitor badge. Those are both things I've had to deliver.",
+      'Mara. If it fits in a van, somebody else does it. We do the rest.',
+    ],
+    hired: [
+      'Good. The desk with the lamp and the green mat is yours. The lamp stays on. Nobody knows how to turn it off.',
+      "Today's round is already on it. Walk or drive, I don't mind, as long as it gets there.",
+    ],
+    works: [
+      'A harp came in. Not for you. I just wanted somebody to know.',
+      'Mind the canoe.',
+      "Everything on that shelf is late or early. Nothing's ever been on time long enough to shelve.",
+    ],
+  },
+  'second-ticket': {
+    first: [
+      'Forty Unread. We answer the mail for companies that would rather not.',
+      'June. I have read the word "urgent" forty times today and it is not even lunch.',
+    ],
+    hired: [
+      'Take the headset without the bite marks.',
+      'People are mostly nice if you answer the question they asked. Start there.',
+    ],
+    works: [
+      'Somebody wrote in to say they fixed it themselves. I printed it out.',
+      'If they write in capitals, their keyboard is broken or their day is. Same answer.',
+      'The queue is short. Nobody say it out loud.',
+    ],
+  },
+  halfstack: {
+    first: [
+      'Friday Leftovers. People start things. Then they call us.',
+      'Priya. We have eleven to-do apps in here and not one of them has ever been to-done.',
+    ],
+    hired: [
+      'Read before you change anything. Then read it again and change less.',
+      'The desk with the lamp on. The chair goes down on its own. You get used to it.',
+    ],
+    works: [
+      'I found a comment that says "sorry". Eight years old. No code under it.',
+      'Somebody started this one on a boat. You can tell where the weather changed.',
+      'It builds. I would not stand near it.',
+    ],
+  },
+  'tenor-grid': {
+    first: [
+      'Tenor Grid. We tell the power grid what tomorrow looks like. It rarely thanks us.',
+      'Walt. You may sign in with that pen. It is the one that works.',
+    ],
+    hired: [
+      'Your badge does the elevator, your floor and, for some reason, the kitchen on six.',
+      'When the lights are on, that is us. Nobody calls about that.',
+    ],
+    works: [
+      'It will be windy on Thursday. We have known since Sunday.',
+      'Everybody put the kettle on at once yesterday. We saw it from here.',
+      'Quiet day. In this business that is a review.',
+    ],
+  },
+  'old-salt-robotics': {
+    first: [
+      'Old Salt. We build robots that clean boats. The boats have not complained.',
+      "Kiko. Don't lean on that one. It thinks everything's a hull.",
+    ],
+    hired: [
+      "Boots are by the door. They're all left boots. We're working on it.",
+      'If it beeps twice, step back. If it beeps three times, you stepped the wrong way.',
+    ],
+    works: [
+      'Number four did a whole ferry last night. Wrong ferry. Very clean, though.',
+      'Salt gets into everything. That is the job and also the business plan.',
+      "She's charging. Give her a minute.",
+    ],
+  },
+  'slow-lantern': {
+    first: [
+      'Politely Busy. We make a calendar that says no.',
+      "Theo. You don't have an appointment. That's fine. Neither does anybody, that's the product.",
+    ],
+    hired: [
+      'You start now, or a little after now. We are not strict about now.',
+      'Lunch is an hour. It has been known to defend itself.',
+    ],
+    works: [
+      'The calendar turned down its own launch party. We were very proud.',
+      "I had a meeting at ten. It's gone. I don't ask.",
+      'Somebody wants a version that says maybe. We told them no.',
+    ],
+  },
+});
+
+/** Everybody else. Friendly, short, and nothing that could be taken for a fact about anybody. */
+const PLAIN: readonly Omit<Welcome, 'first'>[] = Object.freeze([
+  {
+    hired: ['Good to have you. Your desk is through there, with the lamp on. The work is on it.'],
+    works: ['Morning, or whatever it is by now. Your desk is free.', 'You know the way.'],
+  },
+  {
+    hired: ['That was quick. The desk with the lamp on is yours. It was a plant once, the lamp.'],
+    works: ['There is coffee. It was good an hour ago.', 'The lamp is doing well. Thank you.'],
+  },
+  {
+    hired: ["Then you're with us. The desk with the good lamp is yours."],
+    works: ['The good lamp is still yours.', 'Quiet so far. Go ahead.'],
+  },
+]);
+
+const OFFERS: Readonly<Record<RoleId, string>> = Object.freeze({
+  errands: 'We need somebody for errands. Things have to get from here to there.',
+  support: 'We need somebody who reads a message to the end before answering it.',
+  trial: 'There is a pile of small changes, and somebody has to read them before they go out.',
+  junior: 'We could use a junior builder. You read what comes in and decide what goes out.',
+  senior: 'We want a senior builder. The changes are bigger, and so is what they can break.',
+  lead: 'We need somebody to lead. It is the same work, and it is your name on it.',
+});
+
+/** One of the answers shows how somebody works. The other one shows that they would like the job. */
+interface Question {
+  readonly asks: string;
+  readonly well: { readonly say: string; readonly answer: string };
+  readonly poorly: { readonly say: string; readonly answer: string };
+}
+const QUESTIONS: readonly Question[] = Object.freeze([
+  {
+    asks: 'A change looks right, and you do not understand it. What do you do?',
+    well: { say: 'I ask whoever wrote it.', answer: 'Good. They usually find it themselves then.' },
+    poorly: {
+      say: 'It looks right, so it goes in.',
+      answer: 'It did look right. They always do.',
+    },
+  },
+  {
+    asks: 'It is Friday, five to six, and somebody wants to ship. What do you say?',
+    well: { say: 'Monday.', answer: 'One word. I have been in meetings about that word.' },
+    poorly: {
+      say: 'If they are quick.',
+      answer: 'They are always quick. It is Saturday that takes long.',
+    },
+  },
+  {
+    asks: 'Tell me about something you broke.',
+    well: {
+      say: 'I deleted the wrong folder. Now I count to three first.',
+      answer: 'Three is a good number. I use five.',
+    },
+    poorly: { say: "I don't really break things.", answer: 'Not yet. All right.' },
+  },
+  {
+    asks: 'You have two hours, and it needs a day. What now?',
+    well: {
+      say: 'I say so in the first ten minutes.',
+      answer: 'That is the most useful ten minutes of the day.',
+    },
+    poorly: {
+      say: 'I type faster.',
+      answer: 'I can hear that keyboard from here, and it frightens me.',
+    },
+  },
+  {
+    asks: 'What do you do with a warning nobody has looked at for a year?',
+    well: { say: 'Look at it.', answer: 'You would be the first. I mean that kindly.' },
+    poorly: { say: 'It has been fine for a year.', answer: 'So had the roof.' },
+  },
+]);
+const QUESTIONS_ASKED = 2;
+
+const same = (state: CareerState): CareerState => state;
+
+/** What whoever is at the front desk has to say to this player just now. */
+export function deskTalk(state: CareerState, company: CompanyRecord, nameOf: NameOf): DeskTalk {
+  const { interview } = state;
+  if (interview?.companyId === company.id) return questionTalk(state, company);
+
+  const welcome = WELCOMES[company.id] ?? {
+    ...(pick(PLAIN, 0, 'plain', company.id) ?? { hired: [], works: [] }),
+    first: [`Hello. This is ${company.name}.`, company.line],
+  };
+  const current = state.jobs[company.id];
+  const greeting = current
+    ? [pick(welcome.works, state.seed, 'hello', company.id, state.day, state.slot) ?? 'Hello.']
+    : Object.hasOwn(state.people, frontOf(company).key)
+      ? ['You again. Good.']
+      : welcome.first;
+  const roles = rolesAt(company);
+  if (roles.length === 0) {
+    return {
+      id: `desk:${company.id}:full`,
+      says: [...greeting, 'We are not looking for anybody at the moment. Have a look around.'],
+      replies: [],
+    };
+  }
+  const now = current ? ROLES[current].level : 0;
+  const above = roles.filter((id) => ROLES[id].level > now);
+  const best = above.filter((id) => isMet(state, ROLES[id].needs)).at(-1);
+  const forInterview = above.find((id) => wantsInterview(state, id, nameOf));
+  // Being asked in is worth more than a job somebody could have had yesterday.
+  if (forInterview) return interviewOffer(state, company, forInterview, greeting);
+  if (best) {
+    const { payDollars } = ROLES[best];
+    return {
+      id: `desk:${company.id}:${best}`,
+      says: [...greeting, OFFERS[best], `${money(payDollars)} a shift, paid the same day.`],
+      replies: [
+        {
+          say: current ? "I'd like that." : "I'll take it.",
+          answer: welcome.hired,
+          then: (before) => ({ ...before, jobs: { ...before.jobs, [company.id]: best } }),
+        },
+        { say: 'Not today.', answer: ['All right. It will still be here.'], then: same },
+      ],
+    };
+  }
+  const [locked] = above;
+  return {
+    id: `desk:${company.id}:${locked ?? 'top'}:${now}`,
+    says: locked
+      ? [
+          ...greeting,
+          `We are also looking for ${ROLES[locked].forWhat}.`,
+          ...missing(state, ROLES[locked].needs, nameOf),
+        ]
+      : greeting,
+    replies: [],
+  };
+}
+
+export interface Opening {
+  readonly company: CompanyRecord;
+  readonly role: RoleId;
+  /** What is still missing, ready to read. Empty when they would say yes today. */
+  readonly missing: readonly string[];
+  /** All there but the interview, and this is a place that gives one. */
+  readonly interview: boolean;
+}
+
+/** The best-paid job the player has now, or `null`. */
+export function bestJob(
+  state: CareerState,
+): { readonly companyId: string; readonly role: RoleId } | null {
+  const [best] = Object.entries(state.jobs).sort(([, a], [, b]) => ROLES[b].level - ROLES[a].level);
+  return best ? { companyId: best[0], role: best[1] } : null;
+}
+
+/**
+ * Who hires for a role, invented companies first and the rest in this week's order. Somewhere
+ * the player already does that or better is left out, and so is a door that would not open.
+ */
+export function openingsFor(state: CareerState, world: World, role: RoleId): readonly Opening[] {
+  const lacks = missing(state, ROLES[role].needs, world.nameOf);
+  const interview = wantsInterview(state, role, world.nameOf);
+  const week = weekOf(state.day);
+  return (
+    world.companies
+      .filter((company) => {
+        const current = state.jobs[company.id];
+        return (
+          rolesAt(company).includes(role) &&
+          (current === undefined || ROLES[current].level < ROLES[role].level) &&
+          doorOf(state, company, world.nameOf).open
+        );
+      })
+      // By name and not by place in the list, so one going away does not reshuffle the others.
+      .map((company) => ({
+        company,
+        at: company.kind === 'invented' ? -1 : roll(state.seed, 'week', week, company.id),
+      }))
+      .sort((a, b) => a.at - b.at)
+      .map(({ company }) => ({ company, role, missing: lacks, interview }))
+  );
+}
+
+/** Whether a company's door opens for this player. Whoever works there has a key. */
+export function doorOf(state: CareerState, company: CompanyRecord, nameOf: NameOf): CareerDoor {
+  const words = Object.hasOwn(state.jobs, company.id)
+    ? []
+    : missing(state, doorNeeds(company), nameOf);
+  return { open: words.length === 0, missing: words };
+}
+
+/** Everything there but the interview. */
+export function wantsInterview(state: CareerState, role: RoleId, nameOf: NameOf): boolean {
+  const { needs } = ROLES[role];
+  return (
+    (needs.flags ?? []).includes(INTERVIEWED) &&
+    !hasFlag(state, INTERVIEWED) &&
+    missing(withFlag(state, INTERVIEWED), needs, nameOf).length === 0
+  );
+}
+
+function interviewOffer(
+  state: CareerState,
+  company: CompanyRecord,
+  role: RoleId,
+  greeting: readonly string[],
+): DeskTalk {
+  const id = `desk:${company.id}:interview`;
+  const says = [...greeting, OFFERS[role], 'There is an interview. Two questions, no whiteboard.'];
+  const { slot } = state;
+  const closed = closedFor(
+    company,
+    weekdayOf(state.day),
+    slot === 0 || slot === 1 || slot === 2 ? slot : 3,
+  );
+  if (closed !== null) {
+    return {
+      id: `${id}:closed`,
+      says: [...says, 'Come by in office hours for that.'],
+      replies: [],
+    };
+  }
+  const part = (['morning', 'afternoon', 'evening'] as const)[slot] ?? 'evening';
+  return {
+    id,
+    says,
+    replies: [
+      {
+        say: isFreeWork(state) ? 'I have time now.' : `I have time now. (takes the ${part})`,
+        answer: ['Sit down. The good chair is the other one, but this one is fine.'],
+        then: (before) =>
+          spendSlot({ ...before, interview: { companyId: company.id, role, asked: 0, well: 0 } }),
+      },
+      { say: 'Another day.', answer: ['Take your time. The questions keep.'], then: same },
+    ],
+  };
+}
+
+function questionTalk(state: CareerState, company: CompanyRecord): DeskTalk {
+  const { interview } = state;
+  const asked = interview?.asked ?? 0;
+  const well = interview?.well ?? 0;
+  const role = interview?.role ?? 'junior';
+  // A second try on another day gets other questions.
+  const questions = shuffled(QUESTIONS, state.seed, 'questions', company.id, state.day);
+  const question = questions[asked] ?? questions[0];
+  if (!question) return { id: `ask:${company.id}`, says: ['That was all.'], replies: [] };
+  const last = asked + 1 >= QUESTIONS_ASKED;
+
+  const reply = (option: Question['well'], isGood: boolean): DeskReply => {
+    const total = well + (isGood ? 1 : 0);
+    // One good answer in two is enough. Everybody has a sentence they would like back.
+    const passed = total > 0;
+    const verdict = passed
+      ? [`That was all. ${money(ROLES[role].payDollars)} a shift, and your desk is ready.`]
+      : ["That was all. Not this time. Sleep on it and ask me again, I'm at this desk every day."];
+    return {
+      say: option.say,
+      answer: last ? [option.answer, ...verdict] : [option.answer, 'One more.'],
+      then: (before) => {
+        if (!last) {
+          return {
+            ...before,
+            interview: { companyId: company.id, role, asked: asked + 1, well: total },
+          };
+        }
+        const after = { ...before, interview: null };
+        return passed
+          ? withFlag({ ...after, jobs: { ...after.jobs, [company.id]: role } }, INTERVIEWED)
+          : after;
+      },
+    };
+  };
+  const good = reply(question.well, true);
+  const poor = reply(question.poorly, false);
+  const swapped = shuffled([good, poor], state.seed, 'order', company.id, state.day, asked);
+  return { id: `ask:${company.id}:${asked}`, says: [question.asks], replies: swapped };
+}

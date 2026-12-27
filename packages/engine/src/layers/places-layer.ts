@@ -492,6 +492,11 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
 
   /** Opens it, or says what is missing. */
   function tryLaptop(): void {
+    // A career is paid for by its jobs. Work without end at a table would make them pointless.
+    if (host.isCareer === true) {
+      host.note('Nobody has left you any work here. The jobs are on your phone');
+      return;
+    }
     const answer = canUseLaptop({
       seatedIndoors: inside !== null && sitting !== null,
       latteBoughtThisVisit: inside?.latteBought === true,

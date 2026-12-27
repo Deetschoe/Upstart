@@ -87,6 +87,12 @@ export interface RoomPlan {
   furnish(kit: RoomKit): void;
 }
 
+/** What the kit itself needs to know, for rooms that sell nothing and have no page of art. */
+export type RoomShell = Pick<
+  RoomPlan,
+  'size' | 'ambient' | 'lamps' | 'staff' | 'guests' | 'front'
+> & { readonly id: string };
+
 export const WARM: readonly [number, number, number] = Object.freeze([1, 0.86, 0.64]);
 export const WHITE: readonly [number, number, number] = Object.freeze([1, 0.99, 0.95]);
 
@@ -173,7 +179,7 @@ export class RoomKit {
   private readonly tops: Top[] = [];
 
   constructor(
-    readonly plan: RoomPlan,
+    readonly plan: RoomShell,
     /** Where the room's origin is in the city, for the blockers. The mesh is moved there. */
     private readonly origin: { readonly x: number; readonly y: number; readonly z: number },
     readonly night: boolean,

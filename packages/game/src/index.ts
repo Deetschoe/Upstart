@@ -3,21 +3,28 @@ import { CONTRACT_VERSION } from '@grandfun/shared';
 /**
  * Game rules, UI and progression.
  *
- * This package owns what the player does and what it costs them: the spawn path, the
- * in-game assistant, the economy loop, transit, rent and the tone. It consumes
- * GrandEngine through that package's public surface and **never reaches for Three.js
- * directly** — lint enforces this. If the game needs something from the renderer, the
- * answer is a new GrandEngine interface, not an import.
+ * This package owns what the player does and what it costs them. It consumes GrandEngine
+ * through that package's public surface and **never reaches for Three.js directly** — lint
+ * enforces this. If the game needs something from the renderer, the answer is a new GrandEngine
+ * interface, not an import.
  *
- * Money, ownership and progression are server-authoritative. Nothing here computes a
- * balance the player could be charged against.
+ * ## What is here
  *
- * ## Not built yet
+ * The career, in `career/`: days, money, jobs, skills, reputation, the story, the phone and the
+ * save. All of it is pure. It has no clock, no randomness but a seed in the save, and no storage
+ * but the one handed in, and it answers the engine's `CareerDirector` with plain data. From the
+ * engine it takes types and nothing that runs. `docs/CAREER.md` is the design.
  *
- * This package is a scaffold. No spawn, no economy, no assistant, no transit.
+ * It is one player's own save in their own browser. Money, ownership and progression that
+ * others can see are server-authoritative, and none of that is computed here.
  */
 export const PACKAGE_INFO = Object.freeze({
   name: '@grandfun/game',
   role: 'Game rules, UI and progression',
   contractVersion: CONTRACT_VERSION,
 });
+
+export { createCareer } from './career/career.js';
+export type { Career, CareerOptions } from './career/career.js';
+export { CAREER_SAVE_KEY, hasAnyCareer, loadCareerSummary } from './career/save.js';
+export type { CareerStorage, CareerSummary } from './career/save.js';

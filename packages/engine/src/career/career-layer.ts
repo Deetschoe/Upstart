@@ -1,0 +1,190 @@
+/**
+ * Work in the city, as one layer: the buildings with companies in them, and the phone, the card
+ * and the shifts that go with them.
+ *
+ * The two halves were made apart and meet here, along with two things that neither can do alone:
+ *
+ * - **One purse.** The career counts money in its own save, and shops and taxis take it from the
+ *   wallet. Whichever moved since the last frame, the other follows.
+ * - **One goal.** What the courier carries, what "show me" on the phone asked for, or what the
+ *   card says, in that order.
+ */
+
+import type { CompanyCatalogue } from '@grandfun/shared';
+
+import { beside } from '../places/doors.js';
+import type { LayerGoal, WorldFrame, WorldLayerFactory } from '../runtime/world-layer.js';
+import type { MapPin } from '../ui/map-pins.js';
+import { createCompaniesLayer } from './companies-layer.js';
+import type { CareerDirector, CareerTarget } from './contract.js';
+import { CAREER_HOME } from './home.js';
+import { createCareerScreens, type TargetPlace } from './screens.js';
+
+/** In front of a door: near enough to see the sign, far enough not to stand in it. */
+const IN_FRONT_M = 1.35;
+/** Whoever was shown the way to a door can see it from here. */
+const ARRIVED_M = 9;
+
+export interface CareerLayerOptions {
+  readonly catalogue: () => Promise<CompanyCatalogue>;
+  readonly director: CareerDirector;
+  /**
+   * `career`: a room to sleep in, the goal lit in the street, and the career's own money.
+   * `free`: work and nothing else. The player's own wallet, and a light only for a parcel or for
+   * what they asked the phone to show.
+   */
+  readonly kind: 'career' | 'free';
+}
+
+const HOME_PIN: MapPin = Object.freeze({
+  id: 'career-home',
+  name: 'Your room',
+  kind: 'company',
+  ...beside(CAREER_HOME, 0, IN_FRONT_M),
+});
+
+/** One pin a door, named after who is behind it. */
+export function companyPins(catalogue: CompanyCatalogue): readonly MapPin[] {
+  return catalogue.buildings.flatMap(({ id, name, door }) => {
+    const there = catalogue.companies.filter((one) => one.buildingId === id && !one.withdrawn);
+    const [first] = there;
+    if (!first) return [];
+    const isMinor = there.every(({ tier, kind }) => tier === 'standard' && kind === 'real');
+    return [
+      Object.freeze({
+        id: `building ${id}`,
+        name: there.length === 1 ? first.name : name,
+        kind: 'company' as const,
+        isMinor,
+        ...beside(door, 0, IN_FRONT_M),
+      }),
+    ];
+  });
+}
+
+export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactory {
+  const { director, kind } = options;
+  const isCareer = kind === 'career';
+
+  return (host) => {
+    const { wallet } = host;
+    const doors = new Map<string, TargetPlace>();
+    let pins: readonly MapPin[] = isCareer ? [HOME_PIN] : [];
+    let shown: CareerTarget | null = null;
+    /** What the bank and the wallet both held when they last agreed. */
+    let agreed = 0;
+    let frameNow: WorldFrame | null = null;
+
+    const locate = (target: CareerTarget): TargetPlace | null => {
+      switch (target.kind) {
+        case 'home':
+          return HOME_PIN;
+        case 'spot':
+          return target;
+        case 'company':
+          return doors.get(target.companyId) ?? null;
+      }
+    };
+
+    const screens = createCareerScreens({
+      host,
+      director,
+      locate,
+      onTarget: (target) => {
+        shown = target;
+        const place = locate(target);
+        if (place !== null) host.note(`${place.name} is marked. Follow the light.`);
+      },
+    });
+    const companies = createCompaniesLayer({
+      director,
+      home: isCareer,
+      catalogue: async () => {
+        const catalogue = await options.catalogue();
+        for (const { id, name, buildingId, withdrawn } of catalogue.companies) {
+          const building = catalogue.buildings.find((one) => one.id === buildingId);
+          if (withdrawn || !building) continue;
+          doors.set(id, { name, ...beside(building.door, 0, IN_FRONT_M) });
+        }
+        pins = Object.freeze([...(isCareer ? [HOME_PIN] : []), ...companyPins(catalogue)]);
+        return catalogue;
+      },
+      onWork: (job) => {
+        screens.play(job);
+      },
+      isWorking: () => screens.working,
+      // Ahead of the night, or a shift from yesterday would be paid tomorrow.
+      beforeSleep: () => {
+        screens.stop();
+      },
+    })(host);
+
+    if (isCareer) wallet.use('career');
+    settle(isCareer ? 'bank' : 'wallet');
+
+    /** At the start one of the two is right. */
+    function settle(right: 'bank' | 'wallet'): void {
+      if (right === 'wallet') director.moved(wallet.dollars - director.dollars, 'Your own money');
+      wallet.topUp(director.dollars, true);
+      agreed = director.dollars;
+    }
+
+    function shareMoney(): void {
+      const moved = wallet.dollars - agreed;
+      if (moved !== 0) director.moved(moved, moved < 0 ? 'Spent in the city' : 'Made in the city');
+      if (director.dollars === agreed && moved === 0) return;
+      agreed = director.dollars;
+      wallet.topUp(agreed, true);
+    }
+
+    function goalNow(): LayerGoal | null {
+      if (frameNow?.world !== 'city') return null;
+      if (screens.working && screens.target !== null) return locate(screens.target);
+      const asked = shown === null ? null : locate(shown);
+      if (asked !== null) return asked;
+      return isCareer && screens.target !== null ? locate(screens.target) : null;
+    }
+
+    return {
+      ...companies,
+      id: 'career',
+
+      update(frame): void {
+        frameNow = frame;
+        companies.update(frame);
+        const asked = shown === null ? null : locate(shown);
+        const { x, z } = frame.player;
+        if (asked !== null && Math.hypot(asked.x - x, asked.z - z) < ARRIVED_M) shown = null;
+        screens.update(frame);
+        // Not over an elevator's buttons, in the middle of a door, or behind a menu.
+        if (!frame.held && frame.player.alive && companies.busy !== true) screens.showPage();
+        shareMoney();
+      },
+      prompt: () => screens.prompt() ?? companies.prompt?.() ?? null,
+      interact: () => screens.interact() || companies.interact?.() === true,
+      openPhone: () => companies.busy !== true && screens.openPhone(),
+
+      get room() {
+        return companies.room ?? null;
+      },
+      get busy() {
+        return screens.busy || companies.busy === true;
+      },
+      get goal() {
+        return goalNow();
+      },
+      get pins() {
+        return pins;
+      },
+
+      vacate(): void {
+        screens.closePhone();
+        companies.vacate?.();
+      },
+      dispose(): void {
+        screens.dispose();
+        companies.dispose();
+      },
+    };
+  };
+}

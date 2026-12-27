@@ -14,7 +14,10 @@
     "bake:fetch": "node tools/run.mjs fetch",
     "bake": "node tools/run.mjs bake",
     "bake:validate": "node tools/run.mjs validate",
-    "bake:serve": "node tools/run.mjs serve"
+    "bake:serve": "node tools/run.mjs serve",
+    "companies:fetch": "node tools/run.mjs companies fetch",
+    "companies": "node tools/run.mjs companies build",
+    "companies:check": "node tools/run.mjs companies check"
   },
   "dependencies": {
     "@grandfun/shared": "workspace:*",

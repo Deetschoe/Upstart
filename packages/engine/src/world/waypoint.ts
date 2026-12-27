@@ -20,6 +20,8 @@ export interface WaypointFrame {
   readonly z: number;
   readonly groundY: (x: number, z: number) => number;
   readonly camera: PerspectiveCamera;
+  /** Where to point while the player has picked nothing: the career's next step. */
+  readonly otherwise?: { readonly x: number; readonly z: number } | null;
   /** Under a roof, behind a menu, or while the story is pointing somewhere itself. */
   readonly quiet: boolean;
 }
@@ -56,27 +58,28 @@ export function createWaypoint(budget: SceneBudget, container: HTMLElement): Way
     toggle(pin): void {
       at = at?.id === pin.id ? null : pin;
     },
-    update({ pins, x, z, groundY, camera, quiet }): void {
+    update({ pins, x, z, groundY, camera, quiet, otherwise = null }): void {
       if (at !== null) {
         const { id } = at;
         const arrived = Math.hypot(at.x - x, at.z - z) < ARRIVED_M;
         if (arrived || !pins.some((pin) => pin.id === id)) at = null;
       }
-      if (at === null || quiet) {
+      const goal = at ?? otherwise;
+      if (goal === null || quiet) {
         beam.update(null, 0, camera);
         root.style.display = 'none';
         return;
       }
-      const y = groundY(at.x, at.z);
-      beam.update(at, y, camera);
+      const y = groundY(goal.x, goal.z);
+      beam.update(goal, y, camera);
       const { clientWidth, clientHeight } = container;
-      const hint = edgeHint(camera, { x: at.x, y: y + 2, z: at.z }, clientWidth, clientHeight);
+      const hint = edgeHint(camera, { x: goal.x, y: y + 2, z: goal.z }, clientWidth, clientHeight);
       root.style.display = hint === null ? 'none' : 'flex';
       if (hint === null) return;
       root.style.transform = `translate(${hint.x.toFixed(0)}px,${hint.y.toFixed(0)}px)`;
       const arrow = root.querySelector('svg');
       if (arrow !== null) arrow.style.transform = `rotate(${hint.angleRad.toFixed(2)}rad)`;
-      const text = formatAway(Math.hypot(at.x - x, at.z - z));
+      const text = formatAway(Math.hypot(goal.x - x, goal.z - z));
       if (away.textContent !== text) away.textContent = text;
     },
     dispose(): void {

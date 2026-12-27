@@ -19,13 +19,16 @@ export const CAN_DOLLARS = 2;
 /** The story is about having none, so it has a pocket of its own and leaves the other alone. */
 export const STORY_WALLET_KEY = 'grandfun.story.wallet';
 
-export type Purse = 'own' | 'story';
+export type Purse = 'own' | 'story' | 'career';
 
-const PURSES: Readonly<Record<Purse, { readonly key: string; readonly startsWith: number }>> =
-  Object.freeze({
-    own: { key: WALLET_KEY, startsWith: STARTING_DOLLARS },
-    story: { key: STORY_WALLET_KEY, startsWith: 0 },
-  });
+const PURSES: Readonly<
+  Record<Purse, { readonly key: string | null; readonly startsWith: number }>
+> = Object.freeze({
+  own: { key: WALLET_KEY, startsWith: STARTING_DOLLARS },
+  story: { key: STORY_WALLET_KEY, startsWith: 0 },
+  // Kept in the career's own save, with the days and debts it belongs to. Never twice.
+  career: { key: null, startsWith: 0 },
+});
 
 type WalletStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -58,7 +61,7 @@ export function createWallet(storage: WalletStorage | null = browserStorage()): 
   function read(): number {
     const { key, startsWith } = PURSES[purse];
     try {
-      const saved = Number(storage?.getItem(key) ?? Number.NaN);
+      const saved = Number((key === null ? null : storage?.getItem(key)) ?? Number.NaN);
       if (Number.isSafeInteger(saved) && saved >= 0) return saved;
     } catch {
       // As above: unreadable is the same as new.
@@ -70,8 +73,9 @@ export function createWallet(storage: WalletStorage | null = browserStorage()): 
 
   function change(by: number): void {
     dollars += by;
+    const { key } = PURSES[purse];
     try {
-      storage?.setItem(PURSES[purse].key, String(dollars));
+      if (key !== null) storage?.setItem(key, String(dollars));
     } catch {
       // Full or blocked. The balance on screen is still right.
     }

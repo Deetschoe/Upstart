@@ -49,6 +49,8 @@ export interface InputEdges {
   readonly forward: boolean;
   /** `M`: show or hide the map. */
   readonly map: boolean;
+  /** `P`, or the pad's Create button held: the career's phone. */
+  readonly phone: boolean;
   /**
    * `B`: put the selected building on the ground ahead of the player.
    *
@@ -155,6 +157,7 @@ export const STILL_INTENT: MoveIntent = Object.freeze({
     vehicle: false,
     forward: false,
     map: false,
+    phone: false,
     build: false,
     buildPrevious: false,
     buildNext: false,
@@ -214,6 +217,7 @@ const CODE_CHAT = 'KeyT';
  */
 const CODE_CHAT_COMMAND = 'Slash';
 const CODE_MAP = 'KeyM';
+const CODE_PHONE = 'KeyP';
 /**
  * Enter/exit vehicle — the same key as {@link CODE_CONSUME}, deliberately.
  *
@@ -391,6 +395,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
       const vehicle = VEHICLE_CODES.some((code) => pressedThisFrame.has(code));
       const forwardTap = pressedThisFrame.has(CODE_FORWARD);
       const map = pressedThisFrame.has(CODE_MAP);
+      const phone = pressedThisFrame.has(CODE_PHONE);
       const build = pressedThisFrame.has(CODE_BUILD);
       const buildPrevious = pressedThisFrame.has(CODE_BUILD_PREVIOUS);
       const buildNext = pressedThisFrame.has(CODE_BUILD_NEXT);
@@ -444,6 +449,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
           vehicle,
           forward: forwardTap,
           map,
+          phone,
           build,
           buildPrevious,
           buildNext,

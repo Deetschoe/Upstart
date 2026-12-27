@@ -1,0 +1,200 @@
+/** The card at the top left: one thing to do next, and one thing worth knowing. */
+
+import type { CareerCard, CareerTarget } from '@grandfun/engine';
+
+import { DAY_SPENT, nextRentDay, slotOf, whenOf } from './calendar.js';
+import { frontOf } from './cast.js';
+import { weekDollars } from './economy.js';
+import { canFound, hoursBlocked } from './founder.js';
+import { bestJob } from './hiring.js';
+import { noWorkAt, shiftAt } from './jobs.js';
+import { ROLES } from './ladder.js';
+import { missing, money } from './needs.js';
+import { advertised, practiceBlocked, type PhoneContext } from './phone.js';
+import { endingOf, isAtStage } from './business.js';
+import { openScenes, type Scene } from './scenes.js';
+import { isFreeWork, type CareerState } from './state.js';
+import { rentNote } from './week.js';
+import type { World } from './world.js';
+
+interface Goal {
+  readonly goal: string;
+  readonly target: CareerTarget | null;
+}
+
+const RENT_IS_CLOSE_DAYS = 2;
+
+/** `lately` is what just changed, and is worth more than any other note while it is fresh. */
+export function careerCard(context: PhoneContext, lately: string | null): CareerCard | null {
+  const { state } = context;
+  if (isFreeWork(state)) return freeWorkCard(context, lately);
+  return {
+    when: whenOf(state.day, state.slot),
+    dollars: state.dollars,
+    note: lately ?? noteFor(context),
+    ...goalFor(context),
+  };
+}
+
+/** Nothing at all until the player has been inside somewhere. Free Roam is not about work. */
+function freeWorkCard(context: PhoneContext, lately: string | null): CareerCard | null {
+  const { state, world } = context;
+  const best = bestJob(state);
+  if (!best && state.visited.length === 0) return null;
+  const been = advertised(state, world).find(
+    ({ company, missing: words }) => words.length === 0 && state.visited.includes(company.id),
+  );
+  const first: Goal = been
+    ? {
+        goal: `Ask ${frontOf(been.company).name} at ${been.company.name} about work.`,
+        target: at(been.company.id),
+      }
+    : { goal: 'Ask for work at a front desk. Errands are open to anybody.', target: null };
+  return {
+    when: best ? ROLES[best.role].title : 'No job yet',
+    dollars: state.dollars,
+    note: lately ?? nextLock(context),
+    ...(interviewGoal(context) ?? (best ? workGoal(context) : null) ?? first),
+  };
+}
+
+const at = (companyId: string): CareerTarget => ({ kind: 'company', companyId });
+const HOME: CareerTarget = Object.freeze({ kind: 'home' });
+
+function goalFor(context: PhoneContext): Goal {
+  const { state } = context;
+  const interview = interviewGoal(context);
+  if (interview) return interview;
+  if (state.slot >= DAY_SPENT) return { goal: 'Go home and sleep.', target: HOME };
+  if (Object.keys(state.jobs).length === 0) {
+    // With a company of one's own, not having a job is not the first thing to solve.
+    const own = state.founded && (storyGoal(context) ?? companyGoal(state));
+    return own ?? firstJob(context);
+  }
+  // One shift, some money and a bed is a whole first day. More is up to the player.
+  if (state.day === 1 && state.shifts > 0) {
+    return { goal: 'Go home and sleep, or stay for another shift.', target: HOME };
+  }
+  const story = storyGoal(context);
+  if (story) return story;
+  if (canFound(state)) {
+    return { goal: 'Start your company. It is on your phone, under Jobs.', target: null };
+  }
+  const work = workGoal(context);
+  if (work) return work;
+  return practiceBlocked(state) === null
+    ? { goal: 'No work now. Practise on your laptop, or go home and sleep.', target: HOME }
+    : { goal: 'No work now. Go home and sleep.', target: HOME };
+}
+
+function interviewGoal({ state, world }: PhoneContext): Goal | null {
+  const company = state.interview && world.company(state.interview.companyId);
+  return company
+    ? { goal: `${frontOf(company).name} is waiting for an answer.`, target: at(company.id) }
+    : null;
+}
+
+/** Something better that is open now, or a shift where the player works already. */
+function workGoal(context: PhoneContext): Goal | null {
+  const { state, world, book } = context;
+  const best = bestJob(state);
+  const step = advertised(state, world).find(
+    ({ company, role, missing: words, interview }) =>
+      (words.length === 0 || interview) &&
+      ROLES[role].level > (best ? ROLES[best.role].level : 0) &&
+      noHoursReason(context, company.id) === null,
+  );
+  if (step) {
+    const { title, payDollars } = ROLES[step.role];
+    return {
+      goal: `Ask ${frontOf(step.company).name} at ${step.company.name} about work: ${title}, ${money(payDollars)} a shift.`,
+      target: at(step.company.id),
+    };
+  }
+  const [work] = Object.entries(state.jobs)
+    .sort(([, a], [, b]) => ROLES[b].payDollars - ROLES[a].payDollars)
+    .flatMap(([id]) => {
+      const company = world.company(id);
+      const shift = company && shiftAt(state, world, book, company);
+      return company && shift ? [{ company, shift }] : [];
+    });
+  return work
+    ? { goal: `Work a shift at ${work.company.name}.`, target: at(work.company.id) }
+    : null;
+}
+
+/** Closed, whoever asks. Having no desk there yet does not count. */
+function noHoursReason({ state, world }: PhoneContext, companyId: string): string | null {
+  const company = world.company(companyId);
+  if (!company) return 'It is not there.';
+  return noWorkAt({ ...state, jobs: { [companyId]: 'errands' } }, company);
+}
+
+function firstJob({ state, world }: PhoneContext): Goal {
+  // Later on this is somebody who lost a job, and there may be better than where they began.
+  const [opening] = advertised(state, world).filter(({ missing: words }) => words.length === 0);
+  const company = state.shifts === 0 ? world.firstEmployer : (opening?.company ?? null);
+  if (!company) return { goal: 'Walk around and ask for work.', target: null };
+  return {
+    goal: `Walk into ${company.name} and ask ${frontOf(company).name} for work.`,
+    target: at(company.id),
+  };
+}
+
+/** For somebody whose company is all they do, or did. `null` when it is time to look for a job. */
+function companyGoal(state: CareerState): Goal | null {
+  const { founded } = state;
+  if (!founded) return null;
+  if (isAtStage(founded, 'running')) {
+    return hoursBlocked(state) === null
+      ? { goal: `Work on ${founded.name}. It is on your phone, under Company.`, target: null }
+      : { goal: `Enough of ${founded.name} for one week. Go home and sleep.`, target: HOME };
+  }
+  const ending = endingOf(founded);
+  return ending === null || ending === 'shut'
+    ? null
+    : { goal: 'Nothing has to be done today.', target: null };
+}
+
+function storyGoal({ state, world, scenes }: PhoneContext): Goal | null {
+  for (const scene of openScenes(state, scenes)) {
+    const target = sceneTarget(world, scene);
+    if (scene.goal !== undefined && target) return { goal: scene.goal, target };
+  }
+  return null;
+}
+
+function sceneTarget(world: World, { id, where, who }: Scene): CareerTarget | null {
+  switch (where.at) {
+    case 'company':
+    case 'door': {
+      const company = world.company(where.companyId) ?? world.standIn();
+      return company && at(company.id);
+    }
+    case 'spot':
+      return { kind: 'spot', id, name: world.nameOf(who), x: where.x, z: where.z };
+    case 'phone':
+    case 'page':
+      return null;
+  }
+}
+
+function noteFor(context: PhoneContext): string | null {
+  const { state } = context;
+  const rentIn = nextRentDay(state.day) - state.day;
+  if (state.shifts === 0) return rentNote(state);
+  if (rentIn <= RENT_IS_CLOSE_DAYS && state.dollars < weekDollars(state.bed)) {
+    return rentNote(state);
+  }
+  return nextLock(context) ?? (slotOf(state.slot) === 'evening' ? rentNote(state) : null);
+}
+
+/** The next kind of job that is still locked, and what it is waiting for. */
+function nextLock({ state, world }: PhoneContext): string | null {
+  const next = advertised(state, world).find(
+    (opening) => opening.missing.length > 0 && !opening.interview,
+  );
+  if (!next) return null;
+  const { title, needs } = ROLES[next.role];
+  return `Next, ${title}: ${missing(state, needs, world.nameOf)[0] ?? ''}`.trimEnd();
+}

@@ -6,6 +6,7 @@
  * {@link DiffRun.step} is told it has.
  */
 
+import type { ReviewJob, WorkResult } from '../career/contract.js';
 import { SHARED_CARDS, type DiffCard, type Project } from './diff-cards.js';
 
 /** Tests green enough that shipping is a decision and not a dare. */
@@ -35,6 +36,17 @@ export interface Ruling {
   readonly number: number;
 }
 
+/** What a sitting needs to know about the work. A project has it, and so has a career's shift. */
+export type DiffWork = Pick<Project, 'payDollars' | 'batteryS' | 'cardS' | 'cards'>;
+
+/** How the cards were judged. What nobody answered in time was judged wrong. */
+export interface DiffTally {
+  readonly good: number;
+  readonly taken: number;
+  readonly bad: number;
+  readonly caught: number;
+}
+
 export type RunEnd = 'shipped' | 'flat';
 
 export interface RunResult {
@@ -46,7 +58,7 @@ export interface RunResult {
 }
 
 export interface DiffRun {
-  readonly project: Project;
+  readonly project: DiffWork;
   /** 0 to 100: how many tests are green. */
   readonly progress: number;
   /** 0 to 1. */
@@ -61,6 +73,7 @@ export interface DiffRun {
   /** How much of the card's time is left, 0 to 1. */
   readonly patience: number;
   readonly ruling: Ruling | null;
+  readonly tally: DiffTally;
   readonly canShip: boolean;
   readonly result: RunResult | null;
   step(deltaS: number): void;
@@ -86,7 +99,11 @@ export function payFor(
 const ALIKE_MOST = 3;
 
 /** Every card once before any comes back, and never a long run of one kind. */
-function createDeck(project: Project, random: () => number): () => DiffCard {
+function createDeck(
+  project: DiffWork,
+  random: () => number,
+  everybodys: readonly DiffCard[],
+): () => DiffCard {
   let pile: DiffCard[] = [];
   let last: DiffCard | null = null;
   let alike = 0;
@@ -97,7 +114,7 @@ function createDeck(project: Project, random: () => number): () => DiffCard {
       .map(({ card }) => card);
   const deal = (): DiffCard[] => {
     // The project's own jokes come first, being why it was picked, with everybody's in between.
-    const [own, shared] = [shuffled(project.cards), shuffled(SHARED_CARDS)];
+    const [own, shared] = [shuffled(project.cards), shuffled(everybodys)];
     return [
       ...own.flatMap((card, i) => [card, ...shared.slice(i, i + 1)]),
       ...shared.slice(own.length),
@@ -116,10 +133,11 @@ function createDeck(project: Project, random: () => number): () => DiffCard {
 }
 
 export function createDiffRun(
-  project: Project,
-  options: { readonly random?: () => number } = {},
+  project: DiffWork,
+  options: { readonly random?: () => number; readonly shared?: readonly DiffCard[] } = {},
 ): DiffRun {
-  const draw = createDeck(project, options.random ?? Math.random);
+  const draw = createDeck(project, options.random ?? Math.random, options.shared ?? SHARED_CARDS);
+  const tally = { good: 0, taken: 0, bad: 0, caught: 0 };
   const run = {
     progress: 0,
     leftS: project.batteryS,
@@ -146,6 +164,9 @@ export function createDiffRun(
 
   const rule = (verdict: Verdict): void => {
     run.ruling = { verdict, card: run.card, number: (run.ruling?.number ?? 0) + 1 };
+    tally[run.card.good ? 'good' : 'bad'] += 1;
+    if (verdict === 'took-good') tally.taken += 1;
+    if (verdict === 'caught') tally.caught += 1;
     run.card = run.next;
     run.next = draw();
     run.waitedS = 0;
@@ -205,6 +226,7 @@ export function createDiffRun(
     get ruling() {
       return run.ruling;
     },
+    tally,
     get canShip() {
       return run.result === null && run.progress >= SHIP_AT;
     },
@@ -269,4 +291,46 @@ export function createDiffRun(
       return true;
     },
   };
+}
+
+/** Enough of both kinds that a shift can be dealt from its own cards and never be guessed. */
+const OWN_CARDS = 3;
+/** Judging well is most of a review. The rest is how much of the work got through. */
+const JUDGEMENT = 0.6;
+/** Nothing was shipped, but what was caught stays caught. */
+const FLAT_SCORE = 0.6;
+
+/**
+ * The same sitting, for a shift in the career. It deals only the company's own cards, unless
+ * there are too few of them to go round.
+ */
+export function createReviewRun(
+  job: ReviewJob,
+  options: { readonly random?: () => number } = {},
+): DiffRun {
+  const bad = job.cards.filter(({ good }) => !good).length;
+  const enough = Math.min(bad, job.cards.length - bad) >= OWN_CARDS;
+  return createDiffRun(job, { ...options, ...(enough ? { shared: [] } : {}) });
+}
+
+/** What the career is told. A run without a result was walked out of. */
+export function reviewResult(
+  shiftId: string,
+  run: Pick<DiffRun, 'tally' | 'progress' | 'result'>,
+): WorkResult {
+  const { good, taken, bad, caught } = run.tally;
+  const seen = good + bad;
+  const judged = seen === 0 ? 0 : (taken + caught) / seen;
+  const share = run.result?.end === 'shipped' ? 1 : FLAT_SCORE;
+  const score = (judged * JUDGEMENT + (run.progress / 100) * (1 - JUDGEMENT)) * share;
+  const found =
+    bad === 0
+      ? `took ${String(taken)} of ${String(good)} good changes`
+      : `caught ${String(caught)} of ${String(bad)} bad changes`;
+  return Object.freeze({
+    shiftId,
+    finished: run.result !== null,
+    score: run.result === null && seen === 0 ? 0 : Math.min(1, score),
+    detail: run.result?.end === 'flat' ? `${found}, and the battery died` : found,
+  });
 }

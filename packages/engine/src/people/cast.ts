@@ -1,12 +1,18 @@
 /** Everybody with a name, in one list. */
 
+import { CAREER } from './cast-career.js';
 import type { PersonId } from './cast-ids.js';
 import { COUNTERS } from './cast-counters.js';
 import { NEIGHBOURS } from './cast-neighbours.js';
 import { SCENE } from './cast-scene.js';
 import type { Person } from './person.js';
 
-export const CAST: readonly Person[] = Object.freeze([...NEIGHBOURS, ...SCENE, ...COUNTERS]);
+export const CAST: readonly Person[] = Object.freeze([
+  ...NEIGHBOURS,
+  ...SCENE,
+  ...COUNTERS,
+  ...CAREER,
+]);
 
 const BY_ID: ReadonlyMap<PersonId, Person> = new Map(CAST.map((person) => [person.id, person]));
 

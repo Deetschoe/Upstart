@@ -811,7 +811,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     };
     const id = [...navigator.getGamepads()].find((pad) => pad?.mapping === 'standard')?.id ?? '';
     const pin = (next: string, choose: string): HTMLElement[] => [
-      ...(shown === null || shown.pins.length === 0 ? [] : [hint(next, 'Next café or shop')]),
+      ...(shown === null || shown.pins.length === 0 ? [] : [hint(next, 'Next place')]),
       ...(picked === null
         ? []
         : [hint(choose, shown?.waypoint?.id === picked.id ? 'Clear marker' : 'Mark the way')]),

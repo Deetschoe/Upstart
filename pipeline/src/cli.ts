@@ -21,6 +21,7 @@ import { BAKE_DIR, OUT_DIR } from './core/paths.js';
 import { detail, formatBytes, formatCount, heading, info } from './core/log.js';
 import { runBake } from './bake/bake.js';
 import { writeReport } from './bake/report.js';
+import { buildCompanies, checkCompanies, fetchCompanies } from './companies/command.js';
 import { fetchSources } from './sources/fetch.js';
 import { startStaticServer } from './host/static-server.js';
 import { runLoadTest } from './validate/loadtest.js';
@@ -34,6 +35,9 @@ grandcity pipeline — offline bake for the Mission 16th/Valencia test area
         [--allow-over-budget]            report budget overruns instead of failing
   validate [dir]                         check a bake directory, then load it over HTTP
   serve [--port <n>] [dir]               serve a bake directory for a browser or the engine
+  companies fetch [--relock]             download the pinned companies feed and business register
+  companies build                        match, hang the doors, write content/companies
+  companies check                        read every page that vouches for an address again
 
 Defaults: dir is ${BAKE_DIR}, port is 8787.
 `.trimStart();
@@ -220,6 +224,24 @@ async function commandServe(argv: readonly string[]): Promise<void> {
   });
 }
 
+async function commandCompanies(argv: readonly string[]): Promise<void> {
+  const args = parseArgs(argv, { relock: 'boolean' });
+  const [step] = args.positional;
+  switch (step) {
+    case 'fetch':
+      await fetchCompanies(args.flags.get('relock') === true);
+      return;
+    case 'build':
+      buildCompanies();
+      return;
+    case 'check':
+      await checkCompanies();
+      return;
+    default:
+      throw new UsageError(`companies needs fetch, build or check\n\n${USAGE}`);
+  }
+}
+
 export async function main(argv: readonly string[]): Promise<void> {
   const verb = argv[0];
   const rest = argv.slice(1);
@@ -236,6 +258,9 @@ export async function main(argv: readonly string[]): Promise<void> {
       return;
     case 'serve':
       await commandServe(rest);
+      return;
+    case 'companies':
+      await commandCompanies(rest);
       return;
     case undefined:
     case '--help':

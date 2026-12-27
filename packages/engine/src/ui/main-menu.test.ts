@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MODE_NAMES, loadFigures, modeEntries } from './main-menu.js';
+import { MODE_NAMES, loadFigures, modeEntries, type MenuProgress } from './main-menu.js';
 
 describe('loadFigures', () => {
   it('shows megabytes and a percentage when both are known', () => {
@@ -26,25 +26,48 @@ describe('loadFigures', () => {
   });
 });
 
+const NEW: MenuProgress = { career: null, story: null, isFreeRoamOpen: false };
+
 describe('modeEntries', () => {
-  it('offers the story and the city, and no third thing', () => {
-    expect(modeEntries(null).map(({ label }) => label)).toEqual(['Story Mode', 'Free Roam']);
+  it('offers the career first, then the old story and the city', () => {
+    expect(modeEntries(NEW).map(({ label }) => label)).toEqual([
+      'Career',
+      'Neighborhood story',
+      'Free Roam',
+    ]);
     expect(MODE_NAMES.free).toBe('Free Roam');
   });
 
   it('says what makes each one different, short enough for one line', () => {
-    const [story, free] = modeEntries(null);
+    const open = modeEntries({ ...NEW, isFreeRoamOpen: true });
+    const [career, story, free] = open;
+    expect(career?.description).toMatch(/\$240/);
     expect(story?.description).toBe('A story in 13 chapters. It starts in the Mission');
     expect(free?.description).toMatch(/whole city and no missions/);
-    for (const { description } of modeEntries(null)) {
+    for (const { description } of [...open, ...modeEntries(NEW)]) {
       expect(description.length).toBeLessThan(56);
     }
   });
 
-  it('shows the chapter that would be continued', () => {
-    const [story] = modeEntries({ chapter: 'Works on my machine', number: 3 });
+  it('locks only Free Roam, and says how to open it', () => {
+    const [career, story, free] = modeEntries(NEW);
+    expect([career?.isLocked, story?.isLocked, free?.isLocked]).toEqual([false, false, true]);
+    expect(free?.description).toMatch(/first pay in Career/);
+    expect(modeEntries({ ...NEW, isFreeRoamOpen: true })[2]?.isLocked).toBe(false);
+  });
+
+  it('shows where the career and the story would go on', () => {
+    const [career, story] = modeEntries({
+      career: { when: 'Wednesday 13 January, afternoon', standing: 'Junior builder, $1,412' },
+      story: { chapter: 'Works on my machine', number: 3 },
+      isFreeRoamOpen: true,
+    });
+    expect(career).toMatchObject({
+      label: 'Continue career',
+      description: 'Wednesday 13 January, afternoon. Junior builder, $1,412',
+    });
     expect(story).toMatchObject({
-      label: 'Continue Story Mode',
+      label: 'Continue neighborhood story',
       description: 'Chapter 3 of 13: Works on my machine',
     });
   });

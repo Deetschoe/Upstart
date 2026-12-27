@@ -134,7 +134,7 @@ export interface WorkResult {
 export interface WorkFeedback {
   readonly paidDollars: number;
   readonly says: string;
-  /** "Builder 1 → 2", "Parcel Theory trusts you more". */
+  /** "Builder 1 → 2", "Piano By Noon trusts you more". */
   readonly changes: readonly string[];
 }
 
@@ -188,7 +188,10 @@ export interface OfficeState {
 export interface CareerDirector {
   /** Goes up whenever anything below may answer differently. Cheap: asked every frame. */
   readonly revision: number;
-  card(): CareerCard;
+  /** What is in the bank. The same money as the wallet's. */
+  readonly dollars: number;
+  /** `null` while there is nothing worth a card: nobody in Free Roam has asked for work yet. */
+  card(): CareerCard | null;
   /** Whether a street door, or an office up the elevator, opens for this player. */
   door(companyId: string): CareerDoor;
   office(companyId: string): OfficeState;
@@ -214,10 +217,27 @@ export interface CareerDirector {
   sleep(): void;
   /** What sleeping now would mean, for the prompt: "to end Monday". */
   sleepPrompt(): string;
+  /**
+   * Money that changed hands where the career does not look: a coffee, a fare, a tow. It is the
+   * same money, so the bank has to hear of it.
+   */
+  moved(dollars: number, text: string): void;
+  /** Which bed the rent has paid for. Left out, it is the plain one. */
+  bed?(): 'good' | 'plain' | 'bad';
 }
 
-/** What the layer is given. Without a director it is Free Roam: anybody may visit, nobody hires. */
+/** What the layer is given. Without a director anybody may visit and nobody hires. */
 export interface CompaniesOptions {
   readonly catalogue: () => Promise<CompanyCatalogue>;
   readonly director: CareerDirector | null;
+  /** Whether the player has a room to sleep in. In Free Roam there is work but there are no days. */
+  readonly home?: boolean;
+  /** The player sat down at a desk where a shift was waiting. */
+  readonly onWork?: (job: WorkJob) => void;
+  /** A shift is on already, so the desk has nothing more to offer. */
+  readonly isWorking?: () => boolean;
+  /** The player goes to bed, before {@link CareerDirector.sleep} is told. */
+  readonly beforeSleep?: () => void;
+  /** The player went to bed, after {@link CareerDirector.sleep} was told. */
+  readonly onSleep?: () => void;
 }

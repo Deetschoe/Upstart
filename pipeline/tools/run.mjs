@@ -18,6 +18,7 @@
  *   node pipeline/tools/run.mjs bake [--base-uri <uri>] [--allow-over-budget]
  *   node pipeline/tools/run.mjs validate [dir]
  *   node pipeline/tools/run.mjs serve [--port 8787] [dir]
+ *   node pipeline/tools/run.mjs companies fetch [--relock] | build | check
  */
 
 import { existsSync } from 'node:fs';

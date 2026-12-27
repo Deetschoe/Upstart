@@ -1,0 +1,385 @@
+/**
+ * The phone's pages. Every row is something that is so: an hour that exists, a job somebody
+ * would give, money that moved. Nothing is there to look busy.
+ */
+
+import type { CareerTarget, PhoneAction, PhonePage, PhoneRow } from '@grandfun/engine';
+import type { CompanyRecord } from '@grandfun/shared';
+
+import {
+  DAYS_A_WEEK,
+  DAY_SPENT,
+  dateOf,
+  nextRentDay,
+  shortDateOf,
+  weekdayOf,
+  weekOf,
+  whenOf,
+} from './calendar.js';
+import { frontOf } from './cast.js';
+import { BED_FACTS, betterBed, moveUpDollars, weekDollars } from './economy.js';
+import type { FounderStage } from './founder.js';
+import { bestJob, doorOf, openingsFor, type Opening } from './hiring.js';
+import { noWorkAt, shiftAt, type WorkBook } from './jobs.js';
+import { ROLE_IDS, ROLES } from './ladder.js';
+import { money } from './needs.js';
+import { personOf, replyBlocked, replyLabel, type Scene } from './scenes.js';
+import { isFreeWork, waits, type CareerState, type Message } from './state.js';
+import { DISCLAIMER, type World } from './world.js';
+
+/** Ids of what can be pressed. `career.ts` does what they say. */
+export const PRACTISE = 'practise';
+export const PAY_SOME = 'pay-some';
+export const PAY_ALL = 'pay-all';
+export const MOVE_UP = 'move-up';
+export const ANSWER = 'answer:';
+
+/** One press of the smaller button. */
+export const PAY_SOME_DOLLARS = 50;
+
+const OPENINGS_A_ROLE = 3;
+const PLACES_ON_MAP = 20;
+const LINES_IN_BANK = 14;
+const DAYS_AHEAD = 6;
+
+export interface PhoneContext {
+  readonly state: CareerState;
+  readonly world: World;
+  readonly book: WorkBook;
+  readonly scenes: readonly Scene[];
+  readonly founder: FounderStage;
+}
+
+const company = (id: string): CareerTarget => ({ kind: 'company', companyId: id });
+
+function row(fields: Pick<PhoneRow, 'id' | 'title' | 'text'> & Partial<PhoneRow>): PhoneRow {
+  return { meta: null, unread: false, target: null, actions: [], ...fields };
+}
+
+export function phonePages(context: PhoneContext): readonly PhonePage[] {
+  const { state, world, founder } = context;
+  // No days, no rent and no home: there would be nothing true to put on the other pages.
+  if (isFreeWork(state)) return [jobsPage(context), messagesPage(context), mapPage(context)];
+  const own = founder.page(state, world);
+  return [
+    messagesPage(context),
+    jobsPage(context),
+    mapPage(context),
+    bankPage(state),
+    calendarPage(context),
+    ...(own ? [own] : []),
+  ];
+}
+
+function messagesPage({ state, world, scenes }: PhoneContext): PhonePage {
+  const rows = [...state.messages].reverse().map((message) =>
+    row({
+      id: message.id,
+      title: message.from,
+      text: message.text + answerTo(message, scenes),
+      meta: isFreeWork(state) ? null : shortDateOf(message.day),
+      unread: !message.read || waits(message),
+      target: targetOf(world, message.to),
+      actions: actionsOf(state, message, scenes),
+    }),
+  );
+  const unread = rows.filter((one) => one.unread).length;
+  return {
+    app: 'messages',
+    title: 'Messages',
+    summary: unread === 0 ? 'All read' : `${unread} new`,
+    empty: 'Nobody has this number yet.',
+    unread,
+    rows,
+  };
+}
+
+function targetOf(world: World, to: string | null): CareerTarget | null {
+  if (to === 'home') return { kind: 'home' };
+  return to !== null && world.company(to) ? company(to) : null;
+}
+
+const sceneOf = ({ scene }: Message, scenes: readonly Scene[]): Scene | undefined =>
+  scenes.find(({ id }) => id === scene);
+
+function answerTo(message: Message, scenes: readonly Scene[]): string {
+  const { answer } = message;
+  const reply = answer === null ? undefined : sceneOf(message, scenes)?.replies?.[answer];
+  return reply ? `\nYou: ${reply.say}\n${reply.answer.join(' ')}`.trimEnd() : '';
+}
+
+function actionsOf(
+  state: CareerState,
+  message: Message,
+  scenes: readonly Scene[],
+): readonly PhoneAction[] {
+  const scene = waits(message) ? sceneOf(message, scenes) : undefined;
+  return (scene?.replies ?? []).map((reply, index) => ({
+    id: `${ANSWER}${message.scene}:${index}`,
+    label: replyLabel(state, reply),
+    blocked: replyBlocked(state, reply),
+  }));
+}
+
+function jobsPage(context: PhoneContext): PhonePage {
+  const { state, world, founder } = context;
+  const start = founder.offer(state, world);
+  const mine = Object.entries(state.jobs).flatMap(([id, role]) => {
+    const where = world.company(id);
+    if (!where) return [];
+    const shift = shiftAt(state, world, context.book, where);
+    const text = shift ? `On your desk: ${shift.title}.` : (noWorkAt(state, where) ?? '');
+    return [
+      row({
+        id: `job-${id}`,
+        title: `${ROLES[role].title}, ${where.name}`,
+        text: withDisclaimer(text, where),
+        meta: money(ROLES[role].payDollars),
+        target: company(id),
+      }),
+    ];
+  });
+  const rows = [
+    ...(start ? [start] : []),
+    ...mine,
+    ...advertised(state, world).map((opening) => openingRow(opening)),
+    // Without days it would be skill for nothing, as fast as somebody can press a button.
+    ...(isFreeWork(state) ? [] : [practiceRow(state)]),
+  ];
+  const best = bestJob(state);
+  return {
+    app: 'jobs',
+    title: 'Jobs',
+    summary: best ? `Best so far: ${ROLES[best.role].title}` : 'Looking for work',
+    empty: 'Nothing today.',
+    unread: 0,
+    rows,
+  };
+}
+
+/** The jobs worth reading about: what is open and pays as well as now, and the next one that is not. */
+export function advertised(state: CareerState, world: World): readonly Opening[] {
+  const best = bestJob(state);
+  const level = best ? ROLES[best.role].level : 1;
+  const open: Opening[] = [];
+  let locked: Opening | undefined;
+  for (const role of ROLE_IDS) {
+    if (ROLES[role].level < level) continue;
+    const openings = openingsFor(state, world, role);
+    if (openings.some((one) => one.missing.length === 0 || one.interview)) {
+      open.unshift(...openings.slice(0, OPENINGS_A_ROLE));
+    } else {
+      locked ??= openings[0];
+    }
+  }
+  return locked ? [...open, locked] : open;
+}
+
+function openingRow({ company: where, role, missing, interview }: Opening): PhoneRow {
+  const front = frontOf(where).name;
+  const text = interview
+    ? `${where.line} There is an interview first. Ask ${front} at the front desk.`
+    : missing.length > 0
+      ? missing.join(' ')
+      : `${where.line} Ask ${front} at the front desk.`;
+  return row({
+    id: `opening-${where.id}-${role}`,
+    title: `${ROLES[role].title}, ${where.name}`,
+    text: withDisclaimer(text, where),
+    meta: money(ROLES[role].payDollars),
+    target: company(where.id),
+  });
+}
+
+function withDisclaimer(text: string, { kind }: CompanyRecord): string {
+  return kind === 'real' ? `${text} ${DISCLAIMER}` : text;
+}
+
+function practiceRow(state: CareerState): PhoneRow {
+  return row({
+    id: PRACTISE,
+    title: 'Practise on your laptop',
+    text: 'A small program that nobody asked for. No pay, a little builder.',
+    actions: [{ id: PRACTISE, label: 'Practise', blocked: practiceBlocked(state) }],
+  });
+}
+
+export function practiceBlocked(state: CareerState): string | null {
+  if (state.slot >= DAY_SPENT) return 'The day is used up. Sleep first.';
+  if (BED_FACTS[state.bed].practice === 0) return 'Not on the couch. It needs a table.';
+  return null;
+}
+
+function mapPage({ state, world }: PhoneContext): PhonePage {
+  const listed = world.companies
+    .filter(
+      ({ id, kind, tier }) =>
+        kind === 'invented' ||
+        tier !== 'standard' ||
+        Object.hasOwn(state.jobs, id) ||
+        state.visited.includes(id),
+    )
+    .map((where) => ({ where, first: placeOrder(state, where) }))
+    .sort((a, b) => a.first - b.first)
+    .slice(0, PLACES_ON_MAP);
+  return {
+    app: 'map',
+    title: 'Map',
+    summary: `${listed.filter(({ where }) => doorOf(state, where, world.nameOf).open).length} open to you`,
+    empty: 'Nothing on it.',
+    unread: 0,
+    rows: [
+      ...(isFreeWork(state)
+        ? []
+        : [
+            row({
+              id: 'place-home',
+              title: 'Home',
+              text: BED_FACTS[state.bed].line,
+              target: { kind: 'home' },
+            }),
+          ]),
+      ...listed.map(({ where }) => {
+        const door = doorOf(state, where, world.nameOf);
+        return row({
+          id: `place-${where.id}`,
+          title: where.name,
+          text: withDisclaimer(door.open ? where.line : door.missing.join(' '), where),
+          meta: door.open ? (Object.hasOwn(state.jobs, where.id) ? 'work' : null) : 'locked',
+          target: company(where.id),
+        });
+      }),
+    ],
+  };
+}
+
+/** Work first, then where the player has been, then the rest as it comes. */
+function placeOrder(state: CareerState, { id, kind }: CompanyRecord): number {
+  if (Object.hasOwn(state.jobs, id)) return 0;
+  if (state.visited.includes(id)) return 1;
+  return kind === 'invented' ? 2 : 3;
+}
+
+function bankPage(state: CareerState): PhonePage {
+  const bed = BED_FACTS[state.bed];
+  const rows = [
+    row({
+      id: 'bank-week',
+      title: 'Rent and food',
+      text: `${money(bed.rentDollars)} for ${bed.name}, ${money(weekDollars(state.bed) - bed.rentDollars)} for food. Due when you go to bed on Sunday.`,
+      meta: money(-weekDollars(state.bed)),
+    }),
+  ];
+  if (state.owed > 0) {
+    const broke = state.dollars === 0 ? 'There is nothing in the account.' : null;
+    rows.push(
+      row({
+        id: 'bank-owed',
+        title: 'What you owe',
+        text: 'A quarter of every pay goes towards it. More is welcome.',
+        meta: money(-state.owed),
+        actions: [
+          {
+            id: PAY_SOME,
+            label: `Pay ${money(Math.min(PAY_SOME_DOLLARS, state.owed))}`,
+            blocked: broke,
+          },
+          {
+            id: PAY_ALL,
+            label: 'Pay all of it',
+            blocked:
+              state.dollars < state.owed
+                ? `You have ${money(state.dollars)} of ${money(state.owed)}.`
+                : null,
+          },
+        ],
+      }),
+    );
+  }
+  const next = betterBed(state.bed);
+  if (next) {
+    rows.push(
+      row({
+        id: 'bank-bed',
+        title: `Move to ${BED_FACTS[next].name}`,
+        text: `${BED_FACTS[next].line} ${money(BED_FACTS[next].rentDollars)} a week, the difference up front.`,
+        meta: money(-moveUpDollars(state.bed)),
+        actions: [{ id: MOVE_UP, label: 'Move', blocked: moveBlocked(state) }],
+      }),
+    );
+  }
+  return {
+    app: 'bank',
+    title: 'Bank',
+    summary:
+      state.owed > 0
+        ? `${money(state.dollars)}, and ${money(state.owed)} owed`
+        : money(state.dollars),
+    empty: 'Nothing has moved yet.',
+    unread: 0,
+    rows: [
+      ...rows,
+      ...state.ledger
+        .map((line, index) =>
+          row({
+            id: `ledger-${index}`,
+            title: line.text,
+            text: dateOf(line.day),
+            meta: line.dollars > 0 ? `+${money(line.dollars)}` : money(line.dollars),
+          }),
+        )
+        .reverse()
+        .slice(0, LINES_IN_BANK),
+    ],
+  };
+}
+
+export function moveBlocked(state: CareerState): string | null {
+  if (state.owed > 0) return `First what you owe: ${money(state.owed)}.`;
+  const cost = moveUpDollars(state.bed);
+  return state.dollars < cost ? `Costs ${money(cost)}. You have ${money(state.dollars)}.` : null;
+}
+
+function calendarPage({ state, scenes }: PhoneContext): PhonePage {
+  const rentDay = nextRentDay(state.day);
+  const appointments = Object.entries(state.coming).flatMap(([id, day]) => {
+    const scene = scenes.find((one) => one.id === id);
+    return scene?.goal !== undefined && day > state.day
+      ? [{ day, text: `${personOf(scene).name} is expecting you.` }]
+      : [];
+  });
+  const days = Array.from({ length: DAYS_AHEAD + 1 }, (_, index) => state.day + index);
+  return {
+    app: 'calendar',
+    title: 'Calendar',
+    summary: whenOf(state.day, state.slot),
+    empty: 'Nothing planned.',
+    unread: 0,
+    rows: days.map((day) => {
+      const things = [
+        ...(day === state.day ? [slotsLeft(state.slot)] : []),
+        ...appointments.filter((one) => one.day === day).map(({ text }) => text),
+        ...(day === rentDay || day === rentDay + DAYS_A_WEEK
+          ? [`Rent and food, ${money(weekDollars(state.bed))}.`]
+          : []),
+      ];
+      const weekend = weekdayOf(day) === 'Saturday' || weekdayOf(day) === 'Sunday';
+      return row({
+        id: `day-${day}`,
+        title: dateOf(day),
+        text: things.join(' ') || (weekend ? 'Most offices are closed.' : 'Nothing planned.'),
+        meta: day === state.day ? 'today' : `week ${weekOf(day)}`,
+      });
+    }),
+  };
+}
+
+function slotsLeft(slot: number): string {
+  const left = DAY_SPENT - slot;
+  if (left === 0) return 'All used up. Time to sleep.';
+  return left === 1
+    ? 'The evening is left.'
+    : left === 2
+      ? 'Two parts of the day left.'
+      : 'All of the day is left.';
+}

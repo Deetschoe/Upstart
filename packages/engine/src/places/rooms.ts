@@ -6,7 +6,7 @@ import type { Blocker } from '../world/blockers.js';
 import { loadCafePlan } from './cafe-registry.js';
 import { buildLeaf, buildPavement } from './door-leaf.js';
 import type { PlaceId } from './doors.js';
-import type { Built } from './place-builder.js';
+import type { Built, PlaceBuilder } from './place-builder.js';
 import { FLOOR_MARGIN_M, RoomKit, type Hung, type RoomPlan, type Seat } from './room-kit.js';
 
 /** `null` for a place nobody has built. Nothing about a room is downloaded before this. */
@@ -40,8 +40,20 @@ export function buildRoom(
   const kit = new RoomKit(plan, origin, night, page);
   plan.furnish(kit);
   const { b } = kit;
+  addShell(b, plan.size.depth / 2);
+  return {
+    built: b.finish(),
+    leaf: buildLeaf(plan.front.door, { region: 'open' }),
+    pavement: buildPavement(night),
+    blockers: kit.blockers,
+    hung: kit.hung,
+    seats: kit.freeSeats(),
+  };
+}
+
+/** @param middle How far into the room its middle is. */
+export function addShell(b: PlaceBuilder, middle: number): void {
   const far = SHELL_M;
-  const middle = plan.size.depth / 2;
   const dusk = { hex: 0x15161d, glow: 1 };
   b.at(0, -far / 2, middle, 0, () => {
     for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
@@ -58,18 +70,10 @@ export function buildRoom(
       dusk,
     );
   });
-  return {
-    built: b.finish(),
-    leaf: buildLeaf(plan.front.door, { region: 'open' }),
-    pavement: buildPavement(night),
-    blockers: kit.blockers,
-    hung: kit.hung,
-    seats: kit.freeSeats(),
-  };
 }
 
 /** Whether a point, in room coordinates, is on the floor. */
-export function onFloor(plan: RoomPlan, x: number, z: number): boolean {
+export function onFloor(plan: Pick<RoomPlan, 'size'>, x: number, z: number): boolean {
   const { width, depth } = plan.size;
   return (
     Math.abs(x) <= width / 2 + FLOOR_MARGIN_M && z >= -FLOOR_MARGIN_M && z <= depth + FLOOR_MARGIN_M

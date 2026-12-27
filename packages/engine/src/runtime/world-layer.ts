@@ -24,6 +24,7 @@ import type { Tone } from '../people/greeting.js';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 import type { LoanedRide } from '../vehicle/loaned.js';
+import type { MapPin } from '../ui/map-pins.js';
 import type { Blocker } from '../world/blockers.js';
 
 /** `mission` is the detailed bake; `city` is the San Francisco model and the land south of it. */
@@ -102,6 +103,11 @@ export interface StagedPerson {
   readonly seated?: boolean;
   /** Behind a counter: once they have said what they had to say, the button is the counter's. */
   readonly serves?: boolean;
+  /** Who they are this time, over their bubble, in place of what the cast calls them. */
+  readonly name?: string;
+  readonly role?: string;
+  /** They were heard out. An index into `replies`, or `null` when nothing was picked. */
+  onHeard?(choice: number | null): void;
 }
 
 /** A room the player is inside. While there is one, the world outside stops being solid. */
@@ -172,6 +178,8 @@ export interface WorldHost {
   travel(to: Destination): Promise<boolean>;
   /** Free roam: the whole city is home, so the Mission needs a way back to it. */
   readonly isFreeRoam?: boolean;
+  /** A career: money comes from its own jobs, so nobody is paid for work without end elsewhere. */
+  readonly isCareer?: boolean;
   /** Button names while a controller is in hand, `null` for a keyboard. */
   padLabels(): PadLabels | null;
   /** Holds the player in a chair, or lets go. False when the character cannot yet. */
@@ -205,6 +213,12 @@ export interface FocusTarget {
   readonly greeted: boolean;
   /** There is a bubble over their head, where a marker would cover the words. */
   readonly speaking: boolean;
+}
+
+export interface LayerGoal {
+  readonly name: string;
+  readonly x: number;
+  readonly z: number;
 }
 
 export interface WorldLayer {
@@ -250,6 +264,12 @@ export interface WorldLayer {
     readonly minZ: number;
     readonly maxZ: number;
   } | null;
+  /** The phone button. True when this layer has a phone and it is out now. */
+  openPhone?(): boolean;
+  /** Where the player is being sent, for the light in the street and the map. */
+  readonly goal?: LayerGoal | null;
+  /** Doors of this layer's for the map. The same array until they change. City only. */
+  readonly pins?: readonly MapPin[];
   /** Where travelling to a destination puts the player down, or `null` if not this layer's. */
   arrival?(to: Destination): WorldPose | null;
   /**
@@ -261,6 +281,8 @@ export interface WorldLayer {
 }
 
 export type WorldLayerFactory = (host: WorldHost) => WorldLayer;
+
+const NO_PINS: readonly MapPin[] = Object.freeze([]);
 
 /** All the layers, asked as one. First to answer wins, in the order they were given. */
 export interface LayerStack {
@@ -280,6 +302,9 @@ export interface LayerStack {
   readonly isSittingDown: boolean;
   roads(): readonly RoadLine[];
   landBounds(): NonNullable<WorldLayer['landBounds']> | null;
+  openPhone(): boolean;
+  readonly goal: LayerGoal | null;
+  readonly pins: readonly MapPin[];
   arrival(to: Destination): WorldPose | null;
   vacate(): void;
   dispose(): void;
@@ -346,6 +371,13 @@ export function createLayerStack(
     },
     roads: () => layers.flatMap((layer) => layer.roads?.() ?? []),
     landBounds: () => first((layer) => layer.landBounds),
+    openPhone: () => first((layer) => (layer.openPhone?.() === true ? true : null)) ?? false,
+    get goal() {
+      return first((layer) => layer.goal);
+    },
+    get pins() {
+      return first((layer) => layer.pins) ?? NO_PINS;
+    },
     arrival: (to) => first((layer) => layer.arrival?.(to)),
     vacate(): void {
       for (const layer of layers) {

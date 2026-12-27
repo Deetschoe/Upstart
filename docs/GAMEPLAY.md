@@ -609,8 +609,8 @@ punishment bolted on afterwards.
   played the 0.63 m/s shuffle. The thresholds are written out rather than derived from the
   authored speeds, because deriving them would move the sober crossover too, and the sober
   one is tuned.
-- **The drunk set loads lazily**, on the first drink, from `/models/clips-drunk.glb`. It is
-  0.9 MB and most sessions never touch it, so it must not cost anything against the 5 s
+- **The drunk set loads lazily**, on the first drink, from `/models/clips-drunk.glb`. Most
+  sessions never touch it, so it must not cost anything against the 5 s
   time-to-first-drive budget. Between the sip and the response the gait stays sober rather
   than falling into a missing clip, and a failed fetch degrades to sober with a warning.
 
@@ -1669,7 +1669,7 @@ next integration step is a lean that oscillates.
 **A driven car has its lamps on after dark; a parked one is dark.** They are faces in the shell with a
 per-vertex `lamp` weight that `render/city-shader.ts` adds as emission. They cast no light.
 
-**`enteringCar` and `exitingCar` are not played yet.** They are walk-up-to-the-door
+**`enteringCar` and `exitingCar` are not played yet**, so they are not shipped. They are walk-up-to-the-door
 animations, not sit-downs, so the pose is wrong even now that the root motion is gone (see
 _Root motion_ below). Entering and exiting snap for now.
 
@@ -2045,13 +2045,44 @@ the male file (`clipsToBorrow`) after the start and keeps her own walk and run.
 `idle`, `walking`, `running`, `punch`, `punchCombo`, `ribHit`, `death`. Enforced at load:
 a character GLB missing any of these throws rather than rendering a T-pose.
 
-All previously-missing clips have arrived. The male export carries 31 clips, including
-`fightingIdle`, `enteringCar`, `exitingCar`, `driving` and the two in-place loops below.
+All previously-missing clips have arrived. The male export carries 31 clips. The game downloads
+the 16 that have a name in `character/clips.ts`; see _What is shipped_ below.
+
+### What is shipped
+
+| File                   | Exported    | Shipped   | Clips    | Furthest vertex |
+| ---------------------- | ----------- | --------- | -------- | --------------- |
+| `character-male.glb`   | 2,516,524 B | 363,968 B | 31 to 16 | 0.29 mm         |
+| `character-female.glb` | 1,098,684 B | 247,208 B | 14 to 10 | 0.36 mm         |
+| `clips-drunk.glb`      | 854,948 B   | 93,872 B  | 8 to 3   | 0.24 mm         |
+
+`scripts/optimise-characters.mjs` makes the shipped files from what the converter exports. Blender
+writes a key for every bone on every frame, moving or not, so nearly all of an export is keys
+that say what the ones around them already said. The script drops those, the clips nothing plays,
+the tracks of bones that move no skin and the texture coordinates (there are no textures), and
+writes rotations in 16 bits. Joints, bone names, clip names and clip lengths do not change, and no
+decoder is needed.
+
+It then poses the skin with both files, on every frame and halfway between, and **writes nothing if
+a vertex is more than 0.5 mm from where it was**. The last column is that measurement.
+
+```sh
+node scripts/optimise-characters.mjs                  # from the exports, which git keeps (84b7372)
+node scripts/optimise-characters.mjs --from <folder>  # from files the converter just wrote
+node scripts/optimise-characters.mjs --check          # is public/models what the script writes?
+```
+
+After converting again, let the converter write to another folder and pass that as `--from`. The
+script refuses a file it has made itself, because errors would add up.
+
+**To play a clip that is not shipped**, add its name to `OPTIONAL_CLIPS` and run the script. The type
+of a clip name comes from that list, so asking for one that is not in the files does not compile.
 
 ### Tier 2 — polish, cheap
 
-Turn-in-place (`leftTurn`, `rightTurn`, and 90° variants), `jump`, `jumpingUp`,
-`hardLanding`, `fallingToRoll`, strafe walk left/right.
+`jump`, `runningJump` and strafe walk left/right. Exported but not shipped, because nothing plays
+them: turn-in-place (`leftTurn`, `rightTurn`, and 90° variants), `jumpingUp`, `hardLanding`,
+`fallingToRoll`.
 
 Strafe clips exist, so a 2D blend space is possible. Prefer turn-to-face for normal
 locomotion anyway; reserve strafing for combat stance, where sidestepping reads correctly.
@@ -2162,12 +2193,12 @@ constantly.
 
 ### Tier 3 — drunk, lazy-loaded
 
-Fourteen clips in `clips-drunk.glb`, 0.9 MB, not fetched until the player drinks. `drunk
+Three clips in `clips-drunk.glb`, not fetched until the player drinks. `drunk
 walk backwards` is **excluded** along with the other reverse clips, per the
 no-walk-backwards rule above.
 
-Four are actually wired: `drunkIdle`, `drunkWalk`, `drunkRunForward`, `drunkTurn` — the
-locomotion triple plus the turn. They are declared in `DRUNK_CLIPS` and merged into a live
+They are `drunkIdle`, `drunkWalk` and `drunkRunForward`, the locomotion triple. The export has
+five more, turns and idle variations, which nothing plays. The three are declared in `DRUNK_CLIPS` and merged into a live
 animator through `addClips`, which is why they are in `OPTIONAL_CLIPS` rather than the
 required tier.
 

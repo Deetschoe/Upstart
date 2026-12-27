@@ -22,6 +22,7 @@ import {
 } from '@grandfun/engine';
 import type { BuilderOverlay } from '@grandfun/editor';
 
+import type { CityWork } from './career.js';
 import type { Multiplayer } from './multiplayer.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -58,11 +59,13 @@ export interface BootOptions {
   /** Whether a menu is still on top, so the game must not listen yet. */
   readonly held: boolean;
   readonly onQuit: () => void;
+  /** The rules of working in the city, for the two modes that have it. */
+  readonly work?: CityWork;
 }
 
 /** Builds the world and everything that hangs off it. */
 export function bootGame(options: BootOptions): Game {
-  const { container, identity, pictures, session, held, onQuit } = options;
+  const { container, identity, pictures, session, held, onQuit, work } = options;
   let overlay: BuilderOverlay | null = null;
   // The in-flight import, kept so that toggling `/build` twice in the second it takes to
   // fetch the chunk builds one overlay rather than two.
@@ -105,6 +108,8 @@ export function bootGame(options: BootOptions): Game {
     appearance: identity.appearance,
     ...worn,
     session,
+    ...(work === undefined ? {} : { extraLayers: [work.layer] }),
+    ...(work?.startsAt === undefined ? {} : { cityStart: work.startsAt }),
     held,
     onQuit,
     commands: [

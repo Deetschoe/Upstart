@@ -6,12 +6,20 @@
  * not something to do against a clock.
  */
 
+import type { ReviewJob, WorkResult } from '../career/contract.js';
 import { browserPads } from '../input/gamepad.js';
 import type { StoryCompany } from '../gameplay/story.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { MenuPad } from '../ui/menu-pad.js';
 import { PROJECTS, type DiffCard, type Project, type ProjectId } from './diff-cards.js';
-import { createDiffRun, SHIP_AT, type DiffRun, type Verdict } from './diff-run.js';
+import {
+  createDiffRun,
+  createReviewRun,
+  reviewResult,
+  SHIP_AT,
+  type DiffRun,
+  type Verdict,
+} from './diff-run.js';
 import { el, keyHint, openPanel, type PlacePanel } from './panel.js';
 
 export interface LaptopPanelOptions {
@@ -26,7 +34,22 @@ export interface LaptopPanelOptions {
   /** What the story wants done, and the company it is done for. Neither in Free Roam. */
   readonly job?: ProjectId;
   readonly company?: StoryCompany;
+  /**
+   * A shift at a company, in place of a job of the player's own. It starts at once, pays nothing
+   * by itself and tells the story nothing: `done` is told once how it went, and closes the panel.
+   */
+  readonly review?: {
+    readonly job: ReviewJob;
+    readonly done: (result: WorkResult, shipped: boolean) => void;
+  };
   readonly onClose: () => void;
+}
+
+/** A job of his own, or a shift: whatever the screen is headed with, and the cards to play. */
+interface Sitting {
+  readonly heading: string;
+  start(): DiffRun;
+  over(run: DiffRun, result: NonNullable<DiffRun['result']>): void;
 }
 
 const SQUARE = 2;
@@ -37,6 +60,8 @@ const TEST_CELLS = 50;
 const LOW = 0.25;
 /** So the thumb that opened the laptop, or picked the project, is not also the first answer. */
 const SETTLE_S = 0.35;
+/** Leaving a shift takes a second press within this. */
+const LEAVE_S = 4;
 
 const VERDICTS: Readonly<
   Record<Verdict, { readonly text: string; readonly tone: 'good' | 'bad' }>
@@ -67,6 +92,10 @@ function drawCard(card: DiffCard): HTMLElement {
   }
   return node;
 }
+
+/** "A man on a roof" is a name on its own line, and "for a man on a roof" is a sentence. */
+const midSentence = (client: string): string =>
+  client.replace(/^(A|An|The) /, (article) => article.toLowerCase());
 
 export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
   const { host } = options;
@@ -102,11 +131,26 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
   let relabel: (pad: MenuPad) => void = () => undefined;
   /** What the four decisions do on the page that is up. */
   let act: { yes(): void; no(): void; ship(): void; sip(): void } | null = null;
+  /** Says something where the verdicts go. */
+  let tell: (title: string, text: string) => void = () => undefined;
+  let leavingS = 0;
+
+  const back = (): void => {
+    const { review } = options;
+    if (review === undefined) options.onClose();
+    else if (run === null || run.result !== null) return;
+    else if (leavingS > 0) {
+      act = null;
+      stepRun = null;
+      review.done(reviewResult(review.job.shiftId, run), false);
+    } else {
+      leavingS = LEAVE_S;
+      tell('Leave in the middle?', 'It counts as unfinished. Press again to leave.');
+    }
+  };
 
   const frame = openPanel(host, 'Laptop', 'gfp-laptop', {
-    onBack: () => {
-      options.onClose();
-    },
+    onBack: back,
     onSection: () => act?.sip(),
     onDeviceChange: (pad) => {
       relabel(pad);
@@ -204,7 +248,16 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
       );
       button.append(heading, el('span', '', project.pitch), pay);
       button.addEventListener('click', () => {
-        startRun(project);
+        startRun({
+          heading:
+            project.id === 'own'
+              ? ownName()
+              : `${project.name}, for ${midSentence(project.client)}`,
+          start: () => createDiffRun(project),
+          over: (_, result) => {
+            showResult(project, result);
+          },
+        });
       });
       pick.append(button);
     }
@@ -223,12 +276,12 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
     frame.pad.focus(pick.querySelector('button'));
   };
 
-  function startRun(project: Project): void {
+  function startRun(sitting: Sitting): void {
     const { coffee } = options;
-    const game = createDiffRun(project);
+    const game = sitting.start();
     run = game;
     settleS = SETTLE_S;
-    name.textContent = project.id === 'own' ? ownName() : `${project.name}, for ${project.client}`;
+    name.textContent = sitting.heading;
     battery.style.visibility = 'visible';
 
     const work = el('div', 'gfp-work');
@@ -258,6 +311,10 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
     if (coffee.count() > 0) {
       said.append(el('span', '', 'The coffee in your bag is next to the laptop. Careful.'));
     }
+    tell = (title, text): void => {
+      delete said.dataset['tone'];
+      said.replaceChildren(el('b', '', title), el('span', '', text));
+    };
     const does = el('div', 'gfp-does');
     const button = (kind: string, run_: () => void): HTMLButtonElement => {
       const node = el('button', 'gfp-do');
@@ -394,7 +451,7 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
       if (frame.pad.device !== 'mouse' && document.activeElement !== accept) {
         accept.focus({ preventScroll: true });
       }
-      if (game.result !== null) showResult(project, game.result);
+      if (game.result !== null) sitting.over(game, game.result);
     };
     frame.pad.focus(accept);
     stepRun(0);
@@ -463,10 +520,35 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
     }, 500);
   }
 
-  showPick();
+  /** The end of a shift. How it went is said by whoever asked for it, on a page of their own. */
+  function endReview(run_: DiffRun, { job, done }: NonNullable<typeof options.review>): void {
+    stepRun = null;
+    act = null;
+    const shipped = run_.result?.end === 'shipped';
+    if (shipped) {
+      if (!mixer.cue('shipped')) mixer.doorChime();
+    } else if (!mixer.cue('laptopWrong', { rate: 0.8 })) mixer.play('trashHit1', { gain: 0.6 });
+    haptics.play('menuConfirm');
+    done(reviewResult(job.shiftId, run_), shipped);
+  }
+
+  const { review } = options;
+  if (review === undefined) showPick();
+  else {
+    // What it pays is settled afterwards, so there is no till on this screen.
+    money.hidden = true;
+    startRun({
+      heading: `${review.job.title}, for ${midSentence(review.job.client)}`,
+      start: () => createReviewRun(review.job),
+      over: (played) => {
+        endReview(played, review);
+      },
+    });
+  }
 
   return {
     update(deltaS): void {
+      leavingS = Math.max(0, leavingS - deltaS);
       readPad();
       if (run !== null) stepRun?.(deltaS);
     },

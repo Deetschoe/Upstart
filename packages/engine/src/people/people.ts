@@ -356,7 +356,8 @@ export function createPeople(host: WorldHost): WorldLayer {
 
   const converse = (with_: Candidate, person: Person): void => {
     const { walker } = with_;
-    const says = walker?.staged?.says;
+    const staged = walker?.staged;
+    const says = staged?.says;
     talking = { ...with_ };
     // What they were about to answer is overtaken by the conversation.
     if (answering?.who === walker) answering = null;
@@ -370,13 +371,19 @@ export function createPeople(host: WorldHost): WorldLayer {
       drunk: drunkenness > LOOKS_DRUNK,
       night: CITY_UNIFORMS.night.value > 0.5,
       says,
-      replies: walker?.staged?.replies,
+      replies: staged?.replies,
       random,
     });
     // Somebody dancing at the party has no walker, and is heard from where they stand.
     const mouthAt = walker ?? { x: with_.x, z: with_.z };
     mixer.cue('talkOpen');
-    panel.start(person, talk, {
+    // Whoever staged them may have given them another name for it.
+    const speaker = {
+      ...person,
+      name: staged?.name ?? person.name,
+      role: staged?.role ?? person.role,
+    };
+    panel.start(speaker, talk, {
       onLine(cross, text, pace) {
         voices.say(mouthAt, person.id, text, { pace });
         if (walker !== null) crowd?.setExpression(walker, cross ? 'angry' : 'happy', 4);
@@ -398,6 +405,7 @@ export function createPeople(host: WorldHost): WorldLayer {
           who: person.id,
           ...(talk.chosen === null ? {} : { choice: talk.chosen }),
         });
+        staged?.onHeard?.(talk.chosen);
       },
     });
   };
@@ -562,8 +570,9 @@ export function createPeople(host: WorldHost): WorldLayer {
 
     prompt() {
       if (target === null) return null;
-      const { person } = target;
-      return person === null ? 'to say hello' : `to talk to ${person.name}`;
+      const { person, walker } = target;
+      if (person === null) return 'to say hello';
+      return `to talk to ${walker?.staged?.name ?? person.name}`;
     },
 
     interact() {
@@ -596,7 +605,7 @@ export function createPeople(host: WorldHost): WorldLayer {
       focused = pickFocus(focusView, focusable(), focused);
       if (focused === null) return null;
       crowd?.bodyOf(focused)?.headAt(overHead);
-      focusTarget.name = focused.person?.name ?? null;
+      focusTarget.name = focused.staged?.name ?? focused.person?.name ?? null;
       focusTarget.x = focused.x;
       focusTarget.y = overHead.y;
       focusTarget.z = focused.z;

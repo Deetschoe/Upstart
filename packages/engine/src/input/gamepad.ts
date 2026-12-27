@@ -121,6 +121,12 @@ export const STICK_TAP_MS = 250;
 /** What R3 amounts to this frame. It takes a clock, so {@link createGamepad} decides. */
 export type StickClick = 'none' | 'tap' | 'hold';
 
+/** Create held this long is the phone. Let go sooner, it is the map. */
+export const CREATE_TAP_MS = 350;
+
+/** Each for a single frame: the tap when it is let go, the hold when it has been long enough. */
+export type CreatePress = 'none' | 'tap' | 'hold';
+
 /** Past the end of the standard seventeen: the touchpad click, or an Xbox Series share button. */
 const TOUCHPAD = 17;
 
@@ -303,6 +309,7 @@ function freshDirection(state: PadState, previous: PadState): MenuDirection | nu
  * @param menuStep The cursor step due this frame. {@link createGamepad} passes one that repeats
  * while the direction is held, which takes a clock and so cannot be decided here.
  * @param click What R3 amounts to, for the same reason. Without a clock it is nothing yet.
+ * @param create What Create amounts to. Without a clock every press of it is a tap.
  */
 export function mapPad(
   state: PadState,
@@ -311,6 +318,7 @@ export function mapPad(
   sprintLatched: boolean,
   menuStep: MenuDirection | null = freshDirection(state, previous),
   click: StickClick = 'none',
+  create: CreatePress = isHeld(state, CREATE) && !isHeld(previous, CREATE) ? 'tap' : 'none',
 ): PadFrame {
   const value = (index: number): number => state.buttons[index] ?? 0;
   const down = (index: number): boolean => isHeld(state, index);
@@ -323,6 +331,7 @@ export function mapPad(
   const active =
     // The frame a tap is let go has nothing down, and is the frame the tap happens on.
     next ||
+    create !== 'none' ||
     left.x !== 0 ||
     left.y !== 0 ||
     right.x !== 0 ||
@@ -339,7 +348,8 @@ export function mapPad(
   const lookY = lookCurve(right.y);
   const pause = pressed(OPTIONS);
   const inventory = pressed(NORTH) || pressed(HOME);
-  const map = pressed(CREATE) || pressed(TOUCHPAD);
+  const map = create === 'tap' || pressed(TOUCHPAD);
+  const phone = create === 'hold';
   const shoulderStep = (pressed(RIGHT_SHOULDER) ? 1 : 0) - (pressed(LEFT_SHOULDER) ? 1 : 0);
 
   if (context === 'menu') {
@@ -379,6 +389,7 @@ export function mapPad(
           vehicle: pressed(EAST),
           inventory,
           map,
+          phone,
         },
       },
       lookX,
@@ -416,6 +427,7 @@ export function mapPad(
         vehicle: !flying && pressed(EAST),
         inventory,
         map,
+        phone,
         // A flick of the stick is the `W` tap; two of them are the flight boost.
         forward: z >= PRESS_THRESHOLD && zBefore < PRESS_THRESHOLD,
         build: pressed(DPAD_UP),
@@ -561,6 +573,8 @@ export function createGamepad(
   let repeatAtMs = 0;
   /** When R3 went down, or `null` while it is up or belongs to a context that has ended. */
   let clickedAtMs: number | null = null;
+  /** The same for Create, and `null` once a hold has been told. */
+  let createAtMs: number | null = null;
 
   /** R3 is two buttons, told apart by how long it is down. */
   function readClick(state: PadState, before: PadState): StickClick {
@@ -579,9 +593,26 @@ export function createGamepad(
     return isLong ? 'none' : 'tap';
   }
 
+  /** Create is two buttons as well, except in a menu, where it is the map on the press. */
+  function readCreate(state: PadState, before: PadState, context: PadContext): CreatePress {
+    const isDown = isHeld(state, CREATE);
+    const isFresh = isDown && !isHeld(before, CREATE);
+    if (context === 'menu') return isFresh ? 'tap' : 'none';
+    if (isFresh) createAtMs = now();
+    if (createAtMs === null) return 'none';
+    if (!isDown) {
+      createAtMs = null;
+      return 'tap';
+    }
+    if (now() - createAtMs < CREATE_TAP_MS) return 'none';
+    createAtMs = null;
+    return 'hold';
+  }
+
   function park(): void {
     // Going stale reads as being let go, and must not count as a tap.
     clickedAtMs = null;
+    createAtMs = null;
     current?.buttons.forEach((button, index) => {
       if (travel(button, index) >= LET_GO_THRESHOLD) {
         stale.add(index);
@@ -707,7 +738,15 @@ export function createGamepad(
         sprintLatched = !sprintLatched;
       }
       const menuStep = context === 'menu' ? stepMenu(state) : null;
-      return mapPad(state, before, context, sprintLatched, menuStep, readClick(state, before));
+      return mapPad(
+        state,
+        before,
+        context,
+        sprintLatched,
+        menuStep,
+        readClick(state, before),
+        readCreate(state, before, context),
+      );
     },
 
     rumble(strong: number, weak: number, durationMs: number, delayS = 0): void {

@@ -22,11 +22,15 @@ import {
   warmSfPreview,
   type LoadProgress,
   type MenuChoice,
+  type MenuProgress,
   type PictureStore,
   type PlayerIdentity,
   type SessionMode,
   type StoryProgress,
 } from '@grandfun/engine';
+import { loadCareerSummary } from '@grandfun/game';
+
+import { isFreeRoamOpen, noteFirstVisit } from './free-roam-lock.js';
 
 import type { Disposable, Game } from './game.js';
 import { createSojoSession } from './sojo.js';
@@ -49,7 +53,7 @@ if (import.meta.env['VITE_SOUNDS'] === 'public') CUE_BANK.publishedOnly();
  * | URL                          | What runs                                          |
  * |------------------------------|----------------------------------------------------|
  * | `/`                          | The main menu, then the mode chosen there          |
- * | `/?mode=mission`             | Straight into a mode: `mission`, `story` or `free` |
+ * | `/?mode=mission`             | Straight into a mode: also `career`, `story`, `free` |
  * | `/?spawn=x,z`, `/?time=hh:mm` | Straight into the Mission, for the harnesses      |
  * | `/?scene=phase0`             | Phase 0 proving ground, free drive                 |
  * | `/?scene=phase0&bench=1`     | Phase 0 benchmark: scripted route, pinned 1440x900 |
@@ -101,7 +105,9 @@ const HARNESS_PARAMS = ['scene', 'spawn', 'select', 'time', 'bench', 'props', 's
 
 const modeParam = params.get('mode');
 const requestedMode: SessionMode | null =
-  modeParam === 'mission' || modeParam === 'story' || modeParam === 'free' ? modeParam : null;
+  modeParam === 'career' || modeParam === 'mission' || modeParam === 'story' || modeParam === 'free'
+    ? modeParam
+    : null;
 
 // `container` is taken as a parameter rather than closed over: narrowing a
 // module-scope `const` to non-null does not survive into a function body.
@@ -153,6 +159,23 @@ function storyProgress(): StoryProgress | null {
     : { chapter: chapter.title, number: save.chapter + 1 };
 }
 
+/** What the menu needs to know. Read again every time its list is shown. */
+function menuProgress(): MenuProgress {
+  const storage = defaultStoryStorage();
+  const career = loadCareerSummary(storage);
+  return {
+    career:
+      career === null
+        ? null
+        : {
+            when: career.when,
+            standing: `${career.role}, $${career.dollars.toLocaleString('en-US')}`,
+          },
+    story: storyProgress(),
+    isFreeRoamOpen: isFreeRoamOpen(storage, career?.hasBeenPaid === true),
+  };
+}
+
 /** Builds the chosen game under the menu, and takes it down again if the player cancels. */
 async function loadGame(
   container: HTMLElement,
@@ -162,23 +185,29 @@ async function loadGame(
   report: (progress: LoadProgress) => void,
   signal: AbortSignal,
 ): Promise<Game> {
-  if (choice.mode === 'free') {
+  const { mode } = choice;
+  const isInCity = mode === 'career' || mode === 'free';
+  if (isInCity) {
     warmSfPreview(signal);
   }
-  const { bootGame } = await import('./game.js');
+  const [{ bootGame }, work] = await Promise.all([
+    import('./game.js'),
+    isInCity ? import('./career.js').then(({ openCityWork }) => openCityWork(mode, signal)) : null,
+  ]);
   signal.throwIfAborted();
   const game = bootGame({
     container,
     identity,
     pictures,
-    session: choice.mode,
+    session: mode,
+    ...(work === null ? {} : { work }),
     held: true,
     onQuit: quitToMenu,
   });
   try {
     game.start();
     await game.runtime.whenPlayable(report, signal);
-    if (choice.mode === 'free' && !signal.aborted) {
+    if (isInCity && !signal.aborted) {
       await game.runtime.enterFreeRoam(report, signal);
     }
     signal.throwIfAborted();
@@ -186,7 +215,11 @@ async function loadGame(
     game.dispose();
     throw error;
   }
-  if (choice.mode === 'story') {
+  // Only now: a load that failed or was cancelled has cost nobody their career.
+  if (mode === 'career' && choice.startOver) {
+    work?.startOver();
+  }
+  if (mode === 'story') {
     game.runtime.beginStory(choice.startOver);
   }
   return game;
@@ -223,7 +256,7 @@ async function playFromMenu(
 
   const menu = showMainMenu({
     stage: stage.element,
-    story: storyProgress,
+    progress: menuProgress,
     ...(requestedMode === null ? {} : { startWith: { mode: requestedMode, startOver: false } }),
     load: async (choice, report, signal) => {
       // One renderer at a time: the world needs the graphics card more than the picture does.
@@ -288,6 +321,8 @@ async function open(container: HTMLElement): Promise<Disposable> {
     return rig;
   }
   const direct = requestedMode === null && HARNESS_PARAMS.some((name) => params.has(name));
+  // Before anything else is saved, or a new player's own name would count as an old save.
+  noteFirstVisit(defaultStoryStorage());
   const sojo = await createSojoSession();
   const pictures = await openPictureStore();
   let game: Game;

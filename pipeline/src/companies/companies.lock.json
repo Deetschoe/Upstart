@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "area": "san-francisco-companies",
+  "fetchFootprint": {
+    "minX": 0,
+    "maxX": 0,
+    "minZ": 0,
+    "maxZ": 0
+  },
+  "sources": [
+    {
+      "id": "yc-companies",
+      "fileName": "yc-companies.json",
+      "title": "yc-oss/api, all companies",
+      "sourceUrl": "https://github.com/yc-oss/api",
+      "licence": "None stated. Unofficial copy of the public Y Combinator directory.",
+      "attribution": "yc-oss/api, from the Y Combinator company directory",
+      "mediaType": "application/json",
+      "notes": "Only name, place, headcount, status and whether it is hiring are read. Descriptions and logos are not used.",
+      "requests": [
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "method": "GET",
+          "fingerprint": "ed15c65350fb3bef01666b3779b4615e609f1326eeee0fda3cd15d513d2373a7"
+        }
+      ],
+      "byteLength": 11033330,
+      "sha256": "bead49aab1c8c8a1099dd24c1e36160d0efc0ac74fad7d59894be63901b92882",
+      "retrievedAt": "2026-12-27T06:29:39Z",
+      "datasetVersion": "Sun, 27 Dec 2026 03:32:43 GMT"
+    },
+    {
+      "id": "sf-business-locations",
+      "fileName": "sf-business-locations.json",
+      "title": "Registered Business Locations - San Francisco",
+      "sourceUrl": "https://data.sf.gov/d/g8m3-pdis",
+      "licence": "Open Data Commons Public Domain Dedication and License (PDDL)",
+      "attribution": "City and County of San Francisco, DataSF",
+      "mediaType": "application/json",
+      "notes": "Open locations only, a page at a time. The owner is never asked for.",
+      "requests": [
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=ttxid%2Cdba_name%2Cfull_business_address%2Ccity%2Clocation_start_date%2Cself_reported_naics_code%2Clocation&%24where=dba_end_date+is+null+and+location_end_date+is+null+and+administratively_closed+is+null+and+location+is+not+null+and+upper%28city%29+%3D+%27SAN+FRANCISCO%27&%24order=ttxid&%24limit=50000&%24offset=0",
+          "method": "GET",
+          "fingerprint": "fcfc070dc83a645de1cf7644561d67015067c6c5fc88598f1bacc9cb51b76fed"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=ttxid%2Cdba_name%2Cfull_business_address%2Ccity%2Clocation_start_date%2Cself_reported_naics_code%2Clocation&%24where=dba_end_date+is+null+and+location_end_date+is+null+and+administratively_closed+is+null+and+location+is+not+null+and+upper%28city%29+%3D+%27SAN+FRANCISCO%27&%24order=ttxid&%24limit=50000&%24offset=50000",
+          "method": "GET",
+          "fingerprint": "e078b2ff9a94d314475414fe5fe6b95b988723ba04fdd2bdf6d21e2d477e116e"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=ttxid%2Cdba_name%2Cfull_business_address%2Ccity%2Clocation_start_date%2Cself_reported_naics_code%2Clocation&%24where=dba_end_date+is+null+and+location_end_date+is+null+and+administratively_closed+is+null+and+location+is+not+null+and+upper%28city%29+%3D+%27SAN+FRANCISCO%27&%24order=ttxid&%24limit=50000&%24offset=100000",
+          "method": "GET",
+          "fingerprint": "395a10136e87defec2e0f403f966d217c1550c8ae34606f4f53f9d0cd32c172d"
+        }
+      ],
+      "byteLength": 27252718,
+      "sha256": "686ae15b210fdfbc8a33d9751644960768f8d1d1dbfd1bcb3c8271a95b1d85a1",
+      "retrievedAt": "2026-12-27T06:30:01Z",
+      "datasetVersion": "Sat, 26 Dec 2026 12:20:17 GMT"
+    }
+  ]
+}

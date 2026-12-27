@@ -50,6 +50,8 @@ font:500 14px/1.45 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;t
 .gfm-line{font-size:13px;line-height:18px;opacity:0}
 .gfm-item[data-describe] .gfm-name{transform:none}
 .gfm-item[data-describe] .gfm-line{opacity:.78}
+.gfm-item[aria-disabled=true]{cursor:default}
+.gfm-item[aria-disabled=true] .gfm-name{opacity:.6}
 .gfm-item[data-selected]{background:#e8edf7;color:#0d1119}
 .gfm-item[data-selected] .gfm-name{transform:none}
 .gfm-item[data-selected] .gfm-line{opacity:.78}
@@ -135,6 +137,8 @@ export interface MenuItem {
   readonly minor?: boolean;
   /** Keeps the line on screen, for entries that have to be told apart before one is chosen. */
   readonly describe?: boolean;
+  /** Can be stood on and read, but not chosen yet. The line says what opens it. */
+  readonly isLocked?: boolean;
   /** Asked before `run`, for anything that cannot be taken back. */
   readonly confirm?: { readonly title: string; readonly body: string; readonly accept: string };
 }
@@ -481,6 +485,7 @@ export function createMenuShell(options: MenuShellOptions): MenuShell {
     let focus: HTMLButtonElement | undefined;
     items.forEach((item, index) => {
       const button = menuButton('', 'gfm-item', () => {
+        if (item.isLocked === true) return;
         lastItem = item.id;
         if (item.confirm === undefined) {
           item.run();
@@ -491,6 +496,8 @@ export function createMenuShell(options: MenuShellOptions): MenuShell {
       const name = menuElement('span', 'gfm-name', item.label);
       const line = menuElement('span', 'gfm-line', item.description);
       button.toggleAttribute('data-describe', item.describe === true);
+      // Not `disabled`, which would take it out of reach of whoever wants to know why.
+      if (item.isLocked === true) button.setAttribute('aria-disabled', 'true');
       // Most lines are on screen only for the item in hand, but a screen reader gets them always.
       name.id = `gfm-name-${item.id}`;
       line.id = `gfm-line-${item.id}`;

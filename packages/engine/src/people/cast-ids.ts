@@ -41,6 +41,27 @@ export const PERSON_IDS = Object.freeze([
   'vinylSeller',
   'robotaxiHater',
   'plantDealer',
+  // In the offices. A director says who they are today.
+  'mara',
+  'desmond',
+  'priyaK',
+  'theo',
+  'ines',
+  'walt',
+  'kiko',
+  'june',
+  'office1',
+  'office2',
+  'office3',
+  'office4',
+  'office5',
+  'office6',
+  'office7',
+  'office8',
+  'office9',
+  'office10',
+  'office11',
+  'office12',
 ] as const);
 
 export type PersonId = (typeof PERSON_IDS)[number];

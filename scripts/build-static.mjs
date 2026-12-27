@@ -24,8 +24,11 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUTPUT = join(ROOT, 'deploy', '.vercel', 'output');
 const STATIC = join(OUTPUT, 'static');
-/** What `scripts/optimise-sf.mjs` writes. The 88 MB original it is made from stays at home. */
-const SF_FILES = ['city.bin', 'ground.bin'];
+/** The city, and the script that writes each part. The 88 MB original stays at home. */
+const SF_FILES = {
+  'city.bin': 'optimise-sf.mjs',
+  'ground.bin': 'optimise-sf.mjs',
+};
 /** A git-lfs pointer is about 130 bytes; the real files are megabytes. */
 const LFS_POINTER_MAX_BYTES = 1024;
 
@@ -40,12 +43,13 @@ const FOLDERS = [
   ['content/models/block-facades-b', 'content/models/block-facades-b'],
   ['content/models/block-facades-c', 'content/models/block-facades-c'],
   ['content/sounds', 'content/sounds'],
+  ['content/companies', 'content/companies'],
 ];
 
-for (const file of SF_FILES) {
+for (const [file, script] of Object.entries(SF_FILES)) {
   const found = await stat(join(ROOT, 'content', 'sf', file)).catch(() => null);
   if (found === null) {
-    throw new Error(`content/sf/${file} is missing. Run: node scripts/optimise-sf.mjs`);
+    throw new Error(`content/sf/${file} is missing. Run: node scripts/${script}`);
   }
   if (found.size <= LFS_POINTER_MAX_BYTES) {
     throw new Error(`content/sf/${file} is a git-lfs pointer. Run: git lfs pull`);
@@ -69,6 +73,9 @@ for (const [cue, { takes }] of hasAllSounds ? [] : Object.entries(recipe.cues)) 
     withheld.add(join(ROOT, 'content/sounds', `${kebab}-${index + 1}.mp3`));
   });
 }
+const withheldSounds = withheld.size;
+/** Who was considered for the map and why not. The game never asks for it. */
+withheld.add(join(ROOT, 'content/companies', 'candidates.json'));
 /**
  * Finder leaves `.DS_Store` in the asset folders, which names files that are not published, and
  * the notes beside the assets are for whoever works on them.
@@ -112,6 +119,11 @@ await writeFile(
     'Mission, the streets of the city, and the traffic lanes and signals derived from them.',
     'https://www.openstreetmap.org/copyright',
     '',
+    'Company addresses: Registered Business Locations, DataSF, City and County of San Francisco,',
+    'Open Data Commons PDDL, and the pages named in content/companies/companies.json. The offices,',
+    'the people in them and their work are made up. No company here has endorsed the game.',
+    'https://data.sfgov.org/d/g8m3-pdis',
+    '',
     "The player's voice: synthetic speech made with Kokoro-82M by hexgrad, Apache License 2.0.",
     'https://huggingface.co/hexgrad/Kokoro-82M',
     'The model was trained in part on Koniwa (CC BY 3.0) and SIWIS (CC BY 4.0).',
@@ -148,5 +160,5 @@ console.log(`Static deployment written to ${OUTPUT}`);
 console.log(
   hasAllSounds
     ? 'With every sound, those from kits and loose folders included.'
-    : `Left out ${withheld.size} sounds from kits and loose folders. To include them: pnpm build:static:all-sounds`,
+    : `Left out ${withheldSounds} sounds from kits and loose folders. To include them: pnpm build:static:all-sounds`,
 );

@@ -254,9 +254,13 @@ import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
  * broken until `/sf off` puts all of it back.
  */
 
+const NO_MAP_PINS: readonly MapPin[] = Object.freeze([]);
+
 export interface RuntimeOptions {
   /** What lives in the city. Left out, everything does. A benchmark passes none. */
   readonly layers?: readonly WorldLayerFactory[];
+  /** What the shell adds to those, asked after them: a career, with rules the engine has not. */
+  readonly extraLayers?: readonly WorldLayerFactory[];
   /** Story chapters finished on earlier visits. */
   readonly chaptersDone?: number;
   /** Element the canvas is appended to. */
@@ -314,6 +318,8 @@ export interface RuntimeOptions {
    * nothing by itself — see {@link Runtime.beginStory} and {@link Runtime.enterFreeRoam}.
    */
   readonly session?: SessionMode;
+  /** Where a visit to the city begins, on the nearest street. Defaults to the usual start. */
+  readonly cityStart?: { readonly x: number; readonly z: number };
   /** Starts with every input ignored, while a menu is still on top. See {@link Runtime.setHeld}. */
   readonly held?: boolean;
   /** "Quit to main menu". Defaults to loading the page again, which is the surest clean slate. */
@@ -1026,6 +1032,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const flight: Flight = createFlight();
   const flightBoost: FlightBoost = createFlightBoost();
   const session: SessionMode = options.session ?? 'mission';
+  /** The two that are played in the whole city rather than on the Mission block. */
+  const isCitySession = session === 'free' || session === 'career';
+  const cityStart = options.cityStart ?? SF_START;
+  /** Work, and the phone it comes in on, is something the shell adds to a session in the city. */
+  const hasPhone = isCitySession && options.extraLayers !== undefined;
   const keyboard = createKeyboard();
   const gamepad = createGamepad();
   const gamepadSettings = createControllerSettings({ mixer });
@@ -1958,7 +1969,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const x = clampToRange(player.position.x, bounds.minX, bounds.maxX, SF_EDGE_MARGIN_M);
     const z = clampToRange(player.position.z, bounds.minZ, bounds.maxZ, SF_EDGE_MARGIN_M);
     if (street) {
-      arriveInSf(SF_START.x, SF_START.z);
+      arriveInSf(cityStart.x, cityStart.z);
       return;
     }
     controller.teleport(x, sfHeightAt(x, z) + SF_ARRIVAL_HEIGHT_M, z);
@@ -2223,7 +2234,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         console.warn('San Francisco did not load:', error);
       }
       throw new Error(
-        'The full city could not be loaded here. Story Mode does not need it to start.',
+        'The full city could not be loaded here. Neighborhood story does not need it to start.',
         {
           cause: error,
         },
@@ -3403,6 +3414,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         },
       );
     }
+    if (hasPhone && health > 0) {
+      entries.push({
+        id: 'phone',
+        label: 'Phone',
+        description: 'Messages, jobs and the bank',
+        run: () => {
+          layers?.openPhone();
+        },
+      });
+    }
     if (vehicleNet === null && health > 0) {
       // From a shop it would be parked in the building overhead, where nobody could reach it.
       const inRoom = (layers?.room ?? null) !== null;
@@ -3421,11 +3442,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           },
         });
       }
-      if (session === 'free' && sfPreview === null) {
+      if (isCitySession && sfPreview === null) {
         entries.push({
           id: 'city',
           label: 'Back to the whole city',
-          description: 'Out of the Mission, to where free roam begins',
+          description: 'Out of the Mission, to where you began',
           run: () => {
             void travel('city');
           },
@@ -3582,7 +3603,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       if (to === 'city') {
         // Put down in a street already, if the city was only just loaded.
-        if (!wasInMission) arriveInSf(SF_START.x, SF_START.z);
+        if (!wasInMission) arriveInSf(cityStart.x, cityStart.z);
         return true;
       }
       const pose = layers?.arrival(to) ?? (to === 'mission' ? MISSION_START : null);
@@ -3593,7 +3614,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       animator?.hold(null);
       placePlayer(pose);
       bringCar(pose);
-      if (to === 'mission' && session === 'free') {
+      if (to === 'mission' && isCitySession) {
         hud.note(
           'The shops are open here. A Waymore or the pause menu takes you back to the city.',
           6000,
@@ -3674,7 +3695,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     staged: () => stage.all(),
     travel,
-    isFreeRoam: session === 'free',
+    isFreeRoam: isCitySession,
+    isCareer: session === 'career',
     lend,
     get mayLend(): boolean {
       return mayLend();
@@ -3688,7 +3710,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     isPlayerTalking: () => playerVoice.talking,
   };
-  layers = createLayerStack(layerHost, options.layers ?? WORLD_LAYERS);
+  layers = createLayerStack(layerHost, [
+    ...(options.layers ?? WORLD_LAYERS),
+    ...(options.extraLayers ?? []),
+  ]);
   const focusControl: FocusControl = createFocusControl({
     container,
     camera,
@@ -4010,6 +4035,22 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   }
 
   /** A conversation, a shop counter or a laptop has the controls, or the world is changing. */
+  /** One array until something in it changes: the map compares it by identity. */
+  let pinsShown: readonly MapPin[] = [];
+  let pinsFrom: readonly MapPin[] | null = null;
+  let pinsWorld: 'mission' | 'city' | null = null;
+  function pinsNow(): readonly MapPin[] {
+    const world = sfPreview === null ? 'mission' : 'city';
+    const added = layers?.pins ?? NO_MAP_PINS;
+    if (added !== pinsFrom || world !== pinsWorld) {
+      pinsFrom = added;
+      pinsWorld = world;
+      // What a layer adds stands in the city. The Mission block has its own streets.
+      pinsShown = world === 'mission' ? PLACE_PINS.mission : [...PLACE_PINS.city, ...added];
+    }
+    return pinsShown;
+  }
+
   function layersBusy(): boolean {
     return travelling || (layers?.busy ?? false);
   }
@@ -4201,6 +4242,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // Dead is the third suppressor: "You died" with a character still answering WASD is a
     // corpse that moonwalks, and multiplayer respawn needs the lock to be real — input
     // resumes exactly when `applyNetRespawn` restores health, with no second flag to clear.
+    if (
+      hasPhone &&
+      typed.edges.phone &&
+      health > 0 &&
+      !detached &&
+      !inventoryScreen.open &&
+      !map.open &&
+      !chat.open
+    ) {
+      layers?.openPhone();
+    }
     const intent =
       detached || inventoryScreen.open || health <= 0
         ? STILL_INTENT
@@ -4401,7 +4453,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // grants flight for as long as it is up, whatever the mode says — which is what makes
       // `/sf` in survival "fly to where you want to be, then walk around there".
       const indoors = (layers?.room ?? null) !== null;
-      const mayFly = !indoors && (gamemode.rules.mayFly || sfPreview !== null);
+      // A courier who can fly has no round to drive, so a career stays on the ground.
+      const mayFly =
+        !indoors && (gamemode.rules.mayFly || (sfPreview !== null && session !== 'career'));
       // Somebody close enough to talk to is what the button is for, car or no car.
       if (intent.edges.vehicle && !controller.flying && layers?.interact() === true) {
         vehicleEdgeSpent = true;
@@ -4826,8 +4880,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     mapFrame.carVisible =
       (mode !== 'driving' || riding === 'bike' || loan !== null) && car.root.visible;
     const mapWasOpen = map.open;
-    mapFrame.goal = storyGoal;
-    mapFrame.pins = PLACE_PINS[sfPreview === null ? 'mission' : 'city'];
+    mapFrame.goal = storyGoal ?? layers?.goal ?? null;
+    mapFrame.pins = pinsNow();
     mapFrame.waypoint = waypoint.at;
     map.update(
       health > 0 ? typed : { ...typed, edges: { ...typed.edges, map: map.open } },
@@ -4839,6 +4893,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       z: player.position.z,
       groundY: groundHeightAt,
       camera,
+      otherwise: layers?.goal ?? null,
       quiet: storyGoal !== null || (layers?.room ?? null) !== null || held || builder.active,
     });
     if (map.open !== mapWasOpen) {
@@ -5460,9 +5515,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       gamepad.release();
       if (!held && sfPreview !== null) {
         hud.note(
-          padInUse
-            ? `${gamepad.labels.south} twice to fly, then ${gamepad.labels.leftTrigger} to come down · flick the stick twice to go fast`
-            : 'Space twice to fly · Shift down to land · W twice to go fast',
+          session === 'career'
+            ? `${padInUse ? `Hold ${gamepad.labels.create}` : 'P'} for your phone`
+            : padInUse
+              ? `${gamepad.labels.south} twice to fly, then ${gamepad.labels.leftTrigger} to come down · flick the stick twice to go fast`
+              : 'Space twice to fly · Shift down to land · W twice to go fast',
           FLIGHT_HINT_MS,
         );
       }

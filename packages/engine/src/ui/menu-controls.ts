@@ -45,6 +45,7 @@ export const CONTROL_SECTIONS: readonly ControlSection[] = Object.freeze([
       row('Inventory', '{north}', '{E}'),
       row('Change what you hold', '{leftShoulder} {rightShoulder}', '{1} to {5}'),
       row('Map', '{share} or {touchpad}', '{M}'),
+      row('Phone, in a career or Free Roam', 'Hold {share}', '{P}'),
       row('On the map: next café, then mark the way', '{dpadUp}, {south}', '{N}, {Enter}'),
       row('Pause', '{options}', '{Esc}'),
       row('Chat', '', '{T}'),

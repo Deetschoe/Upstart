@@ -19,16 +19,17 @@ import {
 } from './menu-view.js';
 
 /**
- * The Mission block, the story played on it, or the whole of San Francisco.
+ * A working life in the city, the Mission block, the story played on it, or the whole of San
+ * Francisco with nothing to do in it.
  *
- * The menu offers the last two. `mission` is still a mode: `?mode=mission` and multiplayer
+ * The menu offers all but the second. `mission` is still a mode: `?mode=mission` and multiplayer
  * links go straight there.
  */
-export type GameMode = 'mission' | 'story' | 'free';
+export type GameMode = 'career' | 'mission' | 'story' | 'free';
 
 export interface MenuChoice {
   readonly mode: GameMode;
-  /** The story from its beginning, forgetting where the player had got to. */
+  /** The career or the story from its beginning, forgetting where the player had got to. */
   readonly startOver: boolean;
 }
 
@@ -37,6 +38,22 @@ export interface StoryProgress {
   readonly chapter: string;
   /** The same chapter counted from 1. */
   readonly number: number;
+}
+
+/** Where a career stands, in the words the menu shows. */
+export interface CareerProgress {
+  /** "Tuesday 12 January, afternoon". */
+  readonly when: string;
+  /** "Support, $412". */
+  readonly standing: string;
+}
+
+/** What the player has done so far, as far as the list depends on it. */
+export interface MenuProgress {
+  readonly career: CareerProgress | null;
+  readonly story: StoryProgress | null;
+  /** Free Roam is earned with the first pay in a career. */
+  readonly isFreeRoamOpen: boolean;
 }
 
 /** How a load is going. Everything but the label is optional, and nothing is made up. */
@@ -52,9 +69,9 @@ export interface LoadProgress {
 export interface MainMenuOptions {
   /** Defaults to `document.body`. */
   readonly container?: HTMLElement;
-  /** Where the story stands, or `null` before it has been started. Read on every showing. */
-  readonly story?: () => StoryProgress | null;
-  /** The entry to stand on. Defaults to the story. */
+  /** What has been played. Read on every showing. Left out, nothing has and all is open. */
+  readonly progress?: () => MenuProgress;
+  /** The entry to stand on. Defaults to the career. */
   readonly initial?: GameMode;
   /** Goes straight to loading this. Cancelling still leads to the menu. */
   readonly startWith?: MenuChoice;
@@ -91,24 +108,38 @@ export interface MainMenu {
 
 /** What each mode is called wherever it is named. */
 export const MODE_NAMES: Readonly<Record<GameMode, string>> = Object.freeze({
+  career: 'Career',
   mission: 'The Mission',
-  story: 'Story Mode',
+  story: 'Neighborhood story',
   free: 'Free Roam',
 });
 
 /** An entry that starts a mode, as the player reads it. */
 export interface ModeEntry {
-  readonly id: 'story' | 'free';
+  readonly id: 'career' | 'story' | 'free';
   readonly label: string;
   readonly description: string;
+  /** Shown, and says how to open it, but does not start. */
+  readonly isLocked: boolean;
 }
 
-/** The two ways to play. Each line says what the other one is not. */
-export function modeEntries(story: StoryProgress | null): readonly ModeEntry[] {
+/** The ways to play. Each line says what the others are not. */
+export function modeEntries(progress: MenuProgress): readonly ModeEntry[] {
+  const { career, story, isFreeRoamOpen } = progress;
   return [
     {
+      id: 'career',
+      isLocked: false,
+      label: career === null ? MODE_NAMES.career : `Continue ${MODE_NAMES.career.toLowerCase()}`,
+      description:
+        career === null
+          ? 'Arrive with $240. Get hired, pay rent, start a company'
+          : `${career.when}. ${career.standing}`,
+    },
+    {
       id: 'story',
-      label: story === null ? MODE_NAMES.story : `Continue ${MODE_NAMES.story}`,
+      isLocked: false,
+      label: story === null ? MODE_NAMES.story : `Continue ${MODE_NAMES.story.toLowerCase()}`,
       description:
         story === null
           ? `A story in ${String(CHAPTERS.length)} chapters. It starts in the Mission`
@@ -116,11 +147,20 @@ export function modeEntries(story: StoryProgress | null): readonly ModeEntry[] {
     },
     {
       id: 'free',
+      isLocked: !isFreeRoamOpen,
       label: MODE_NAMES.free,
-      description: 'The whole city and no missions. Drive, fly, explore',
+      description: isFreeRoamOpen
+        ? 'The whole city and no missions. Drive, fly, take jobs'
+        : 'Locked. Opens with your first pay in Career',
     },
   ];
 }
+
+const NOTHING_PLAYED: MenuProgress = Object.freeze({
+  career: null,
+  story: null,
+  isFreeRoamOpen: true,
+});
 
 const MEGABYTE = 1_000_000;
 
@@ -190,17 +230,33 @@ export function showMainMenu(options: MainMenuOptions): MainMenu {
   let attempt: AbortController | null = null;
 
   const items = (): MenuItem[] => {
-    const story = options.story?.() ?? null;
+    const progress = options.progress?.() ?? NOTHING_PLAYED;
+    const { career, story } = progress;
     const go =
       (mode: GameMode, startOver = false) =>
       (): void => {
         startLoading({ mode, startOver });
       };
-    const list: MenuItem[] = modeEntries(story).map((entry) => ({
+    const list: MenuItem[] = modeEntries(progress).map(({ isLocked, ...entry }) => ({
       ...entry,
       describe: true,
+      isLocked,
       run: go(entry.id),
     }));
+    if (career !== null) {
+      list.push({
+        id: 'careerOver',
+        label: 'Start the career over',
+        description: 'Back to the first Monday, with $240',
+        minor: true,
+        confirm: {
+          title: 'Start the career over?',
+          body: `You are at ${career.when}: ${career.standing}. Starting over loses that.`,
+          accept: 'Start over',
+        },
+        run: go('career', true),
+      });
+    }
     if (story !== null) {
       list.push({
         id: 'startOver',
@@ -262,6 +318,10 @@ export function showMainMenu(options: MainMenuOptions): MainMenu {
     shell.showHome('character');
   };
 
+  /** The entry a load was started from. */
+  const homeEntry = ({ mode, startOver }: MenuChoice): string =>
+    !startOver ? mode : mode === 'career' ? 'careerOver' : 'startOver';
+
   const showFailure = (choice: MenuChoice, error: unknown): void => {
     const node = menuElement('div', 'gfm-page gfm-load');
     const actions = menuElement('div', 'gfm-actions');
@@ -307,7 +367,7 @@ export function showMainMenu(options: MainMenuOptions): MainMenu {
     const cancel = (): void => {
       attempt = null;
       mine.abort();
-      shell.showHome(choice.startOver ? 'startOver' : choice.mode);
+      shell.showHome(homeEntry(choice));
     };
     const cancelButton = menuButton('Cancel', 'gfm-button', cancel);
     cancelButton.dataset['menuBack'] = '';
@@ -375,7 +435,7 @@ export function showMainMenu(options: MainMenuOptions): MainMenu {
     ...(options.reduceMotion === undefined ? {} : { reduceMotion: options.reduceMotion }),
   });
   if (options.startWith === undefined) {
-    shell.showHome(options.initial ?? 'story');
+    shell.showHome(options.initial ?? 'career');
   } else {
     startLoading(options.startWith);
   }

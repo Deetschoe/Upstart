@@ -1,0 +1,3495 @@
+{
+  "companies": [
+    {
+      "id": "salesforce",
+      "yc": null,
+      "name": "Salesforce",
+      "size": "1000+",
+      "address": "415 Mission Street",
+      "evidence": "https://www.salesforce.com/company/locations/",
+      "checked": "2026-12-27",
+      "tier": "landmark",
+      "industry": "Business software",
+      "line": "Software for keeping track of customers",
+      "audience": "companies with more customers than one person can remember"
+    },
+    {
+      "id": "openai",
+      "yc": null,
+      "name": "OpenAI",
+      "size": "1000+",
+      "address": "1455 3rd Street",
+      "evidence": "https://openai.com/policies/privacy-policy/",
+      "checked": "2026-12-27",
+      "tier": "landmark",
+      "industry": "Artificial intelligence",
+      "line": "Trains large AI models and makes ChatGPT",
+      "audience": "anybody with a question, and the developers who build on it"
+    },
+    {
+      "id": "anthropic",
+      "yc": null,
+      "name": "Anthropic",
+      "size": "1000+",
+      "address": "500 Howard Street",
+      "evidence": "https://search.sunbiz.org/Inquiry/CorporationSearch/GetDocument?aggregateId=forp-f24000001568-aa469358-d133-43d9-9fc6-3c7c00c42c1d&formatType=PDF&transactionId=f24000001568-13ff0ad5-fa59-41bd-a9ef-b503e2332fe6",
+      "checked": "2026-12-27",
+      "tier": "landmark",
+      "industry": "Artificial intelligence",
+      "line": "Trains large AI models and makes Claude",
+      "audience": "people and companies who work with text and code"
+    },
+    {
+      "id": "databricks",
+      "yc": null,
+      "name": "Databricks",
+      "size": "1000+",
+      "address": "1 Sansome Street",
+      "evidence": "https://www.databricks.com/company/contact/office-locations",
+      "checked": "2026-12-27",
+      "tier": "landmark",
+      "industry": "Data",
+      "line": "A place to store company data and run analysis and AI on it",
+      "audience": "data teams at large companies"
+    },
+    {
+      "id": "figma",
+      "yc": null,
+      "name": "Figma",
+      "size": "1000+",
+      "address": "760 Market Street",
+      "evidence": "https://www.figma.com/legal/privacy/",
+      "checked": "2026-12-27",
+      "tier": "landmark",
+      "industry": "Design tools",
+      "line": "Design software that several people can draw in at once",
+      "audience": "designers and the people waiting for the design"
+    },
+    {
+      "id": "notion",
+      "yc": null,
+      "name": "Notion",
+      "size": "1000+",
+      "address": "685 Market Street",
+      "evidence": "https://www.notion.com/help/privacy",
+      "checked": "2026-12-27",
+      "tier": "landmark",
+      "industry": "Productivity",
+      "line": "Notes, documents and small databases in one app",
+      "audience": "teams that write things down"
+    },
+    {
+      "id": "github",
+      "yc": null,
+      "name": "GitHub",
+      "size": "1000+",
+      "address": "88 Colin P Kelly Jr Street",
+      "evidence": "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
+      "checked": "2026-12-27",
+      "tier": "landmark",
+      "industry": "Developer tools",
+      "line": "Keeps code and the history of every change to it",
+      "audience": "people who write software together"
+    },
+    {
+      "id": "cloudflare",
+      "yc": null,
+      "name": "Cloudflare",
+      "size": "1000+",
+      "address": "101 Townsend Street",
+      "evidence": "https://www.cloudflare.com/privacypolicy/",
+      "checked": "2026-12-27",
+      "tier": "landmark",
+      "industry": "Internet infrastructure",
+      "line": "A network that makes websites faster and shields them from attacks",
+      "audience": "anybody who runs a website"
+    },
+    {
+      "id": "levi-strauss",
+      "yc": null,
+      "name": "Levi Strauss & Co.",
+      "size": "1000+",
+      "address": "1155 Battery Street",
+      "evidence": "https://www.levi.com/US/en_US/legal/privacy-policy",
+      "checked": "2026-12-27",
+      "tier": "landmark",
+      "industry": "Clothing",
+      "line": "Makes jeans, and has since the 1870s",
+      "audience": "people with legs"
+    },
+    {
+      "id": "docusign",
+      "yc": null,
+      "name": "Docusign",
+      "size": "1000+",
+      "address": "221 Main Street",
+      "evidence": "https://www.docusign.com/privacy",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Business software",
+      "line": "Contracts that are signed on a screen",
+      "audience": "people who would otherwise need a printer"
+    },
+    {
+      "id": "okta",
+      "yc": null,
+      "name": "Okta",
+      "size": "1000+",
+      "address": "100 1st Street",
+      "evidence": "https://www.okta.com/contact/",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Security",
+      "line": "One login for everything at work",
+      "audience": "companies whose staff use many different apps"
+    },
+    {
+      "id": "asana",
+      "yc": null,
+      "name": "Asana",
+      "size": "1000+",
+      "address": "633 Folsom Street",
+      "evidence": "https://asana.com/terms",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Productivity",
+      "line": "Keeps track of who does what by when",
+      "audience": "teams with more tasks than memory"
+    },
+    {
+      "id": "autodesk",
+      "yc": null,
+      "name": "Autodesk",
+      "size": "1000+",
+      "address": "1 Market Street",
+      "evidence": "https://www.autodesk.com/company/legal-notices-trademarks/privacy-statement",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Design tools",
+      "line": "Drawing and modelling software for buildings, machines and films",
+      "audience": "architects, engineers and animators"
+    },
+    {
+      "id": "zendesk",
+      "yc": null,
+      "name": "Zendesk",
+      "size": "1000+",
+      "address": "181 Fremont Street",
+      "evidence": "https://www.zendesk.com/contact/",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Customer support",
+      "line": "Software for answering customers",
+      "audience": "support teams"
+    },
+    {
+      "id": "strava",
+      "yc": null,
+      "name": "Strava",
+      "size": "201-1000",
+      "address": "181 Fremont Street",
+      "evidence": "https://www.strava.com/legal/privacy",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Fitness",
+      "line": "Records runs and rides and shows them to friends",
+      "audience": "people who run, ride and compare"
+    },
+    {
+      "id": "intercom",
+      "yc": null,
+      "name": "Fin",
+      "size": "1000+",
+      "address": "55 2nd Street",
+      "evidence": "https://www.intercom.com/legal/privacy",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Customer support",
+      "line": "Customer service software with an AI agent that answers first",
+      "audience": "online businesses with a chat button"
+    },
+    {
+      "id": "samsara",
+      "yc": null,
+      "name": "Samsara",
+      "size": "1000+",
+      "address": "1 De Haro Street",
+      "evidence": "https://www.samsara.com/company/contact",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Logistics",
+      "line": "Sensors and cameras for trucks and equipment",
+      "audience": "companies that run fleets"
+    },
+    {
+      "id": "discord",
+      "yc": null,
+      "name": "Discord",
+      "size": "201-1000",
+      "address": "444 De Haro Street",
+      "evidence": "https://discord.com/company-information",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Social",
+      "line": "Voice, video and text chat in rooms people set up themselves",
+      "audience": "groups of friends and people who play together"
+    },
+    {
+      "id": "planet",
+      "yc": null,
+      "name": "Planet",
+      "size": "201-1000",
+      "address": "645 Harrison Street",
+      "evidence": "https://www.planet.com/contact/",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Space",
+      "line": "Photographs the Earth from small satellites",
+      "audience": "people who watch farms, forests and coastlines"
+    },
+    {
+      "id": "thumbtack",
+      "yc": null,
+      "name": "Thumbtack",
+      "size": "201-1000",
+      "address": "415 Natoma Street",
+      "evidence": "https://www.thumbtack.com/terms",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Home services",
+      "line": "Finds local people to fix, clean and move things",
+      "audience": "homeowners with a list"
+    },
+    {
+      "id": "unity",
+      "yc": null,
+      "name": "Unity",
+      "size": "1000+",
+      "address": "116 New Montgomery Street",
+      "evidence": "https://unity.com/legal",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Games",
+      "line": "An engine for making games and 3D scenes",
+      "audience": "people who make games"
+    },
+    {
+      "id": "fastly",
+      "yc": null,
+      "name": "Fastly",
+      "size": "1000+",
+      "address": "475 Brannan Street",
+      "evidence": "https://www.fastly.com/contact-us",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Internet infrastructure",
+      "line": "Servers around the world that keep websites close to their readers",
+      "audience": "websites with many visitors"
+    },
+    {
+      "id": "patreon",
+      "yc": null,
+      "name": "Patreon",
+      "size": "201-1000",
+      "address": "600 Townsend Street",
+      "evidence": "https://www.patreon.com/policy/legal",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Creators",
+      "line": "Memberships that fans pay to the people they follow",
+      "audience": "artists, podcasters and writers"
+    },
+    {
+      "id": "wikimedia",
+      "yc": null,
+      "name": "Wikimedia Foundation",
+      "size": "201-1000",
+      "address": "1 Sansome Street",
+      "evidence": "https://wikimediafoundation.org/contact/",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Nonprofit",
+      "line": "Runs the servers and software behind Wikipedia",
+      "audience": "anybody who looks something up"
+    },
+    {
+      "id": "ripple",
+      "yc": null,
+      "name": "Ripple",
+      "size": "201-1000",
+      "address": "600 Battery Street",
+      "evidence": "https://ripple.com/legal/privacy-policy/",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Payments",
+      "line": "Moves money across borders on a blockchain",
+      "audience": "banks and payment companies"
+    },
+    {
+      "id": "sentry",
+      "yc": null,
+      "name": "Sentry",
+      "size": "201-1000",
+      "address": "45 Fremont Street",
+      "evidence": "https://sentry.io/privacy/",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Developer tools",
+      "line": "Tells developers when their software breaks, and where",
+      "audience": "teams with software already in use"
+    },
+    {
+      "id": "pinterest",
+      "yc": null,
+      "name": "Pinterest",
+      "size": "1000+",
+      "address": "651 Brannan Street",
+      "evidence": "https://policy.pinterest.com/en/privacy-policy",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Social",
+      "line": "Boards of pictures people save for later",
+      "audience": "people planning a kitchen, a wedding or dinner"
+    },
+    {
+      "id": "gap",
+      "yc": null,
+      "name": "Gap Inc.",
+      "size": "1000+",
+      "address": "2 Folsom Street",
+      "evidence": "https://www.gapinc.com/en-us/contact-us",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Clothing",
+      "line": "Runs four clothing brands and their shops",
+      "audience": "people who need a shirt"
+    },
+    {
+      "id": "airbnb",
+      "yc": "airbnb",
+      "name": null,
+      "size": null,
+      "address": "888 Brannan Street",
+      "evidence": "https://www.airbnb.com/help/article/2908",
+      "checked": "2026-12-27",
+      "tier": "landmark",
+      "industry": "Travel",
+      "line": "Lets people rent out homes and rooms to travellers",
+      "audience": "people going somewhere, and people with a spare room"
+    },
+    {
+      "id": "doordash",
+      "yc": "doordash",
+      "name": null,
+      "size": null,
+      "address": "303 2nd Street",
+      "evidence": "https://help.doordash.com/en-us/legal/article/cx-terms-and-conditions",
+      "checked": "2026-12-27",
+      "tier": "landmark",
+      "industry": "Delivery",
+      "line": "Brings food and groceries from local shops to the door",
+      "audience": "people who are hungry and staying in"
+    },
+    {
+      "id": "zapier",
+      "yc": "zapier",
+      "name": null,
+      "size": null,
+      "address": "548 Market Street",
+      "evidence": "https://zapier.com/",
+      "checked": "2026-12-27",
+      "postal": true,
+      "tier": "featured",
+      "industry": "Automation",
+      "line": "Connects apps so that one can set off another",
+      "audience": "people who copy things between two tabs"
+    },
+    {
+      "id": "webflow",
+      "yc": "webflow",
+      "name": null,
+      "size": null,
+      "address": "398 11th Street",
+      "evidence": "https://webflow.com/",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Design tools",
+      "line": "Builds websites on a screen instead of in code",
+      "audience": "designers and marketing teams"
+    },
+    {
+      "id": "amplitude",
+      "yc": "amplitude",
+      "name": null,
+      "size": null,
+      "address": "201 3rd Street",
+      "evidence": "https://amplitude.com/",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Analytics",
+      "line": "Shows what people do inside an app",
+      "audience": "product teams"
+    },
+    {
+      "id": "scale-ai",
+      "yc": "scale-ai",
+      "name": null,
+      "size": null,
+      "address": "650 Townsend Street",
+      "evidence": "https://scale.com/legal/privacy",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Artificial intelligence",
+      "line": "Prepares and checks the data AI models learn from",
+      "audience": "companies that train models"
+    },
+    {
+      "id": "flexport",
+      "yc": "flexport",
+      "name": null,
+      "size": null,
+      "address": "100 California Street",
+      "evidence": "https://www.flexport.com/careers/",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Logistics",
+      "line": "Books and follows freight across the world",
+      "audience": "companies that import and export"
+    },
+    {
+      "id": "human-interest",
+      "yc": "human-interest",
+      "name": null,
+      "size": null,
+      "address": "655 Montgomery Street",
+      "evidence": "https://humaninterest.com/",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Finance",
+      "line": "Retirement plans that small companies can set up",
+      "audience": "small companies and their staff"
+    },
+    {
+      "id": "checkr",
+      "yc": "checkr",
+      "name": null,
+      "size": null,
+      "address": "1 Montgomery Street",
+      "evidence": "https://checkr.com/legal/privacy-policy",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Hiring",
+      "line": "Runs background checks on job applicants",
+      "audience": "companies that hire"
+    },
+    {
+      "id": "vanta",
+      "yc": "vanta",
+      "name": null,
+      "size": null,
+      "address": "655 Montgomery Street",
+      "evidence": "https://www.vanta.com/legal/terms",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Security",
+      "line": "Collects the proof a security audit asks for",
+      "audience": "companies with an audit coming"
+    },
+    {
+      "id": "ironclad",
+      "yc": "ironclad",
+      "name": null,
+      "size": null,
+      "address": "650 California Street",
+      "evidence": "https://legal.ironcladapp.com/privacy-policy",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Legal",
+      "line": "Writes, routes and stores contracts",
+      "audience": "legal teams"
+    },
+    {
+      "id": "benchling",
+      "yc": "benchling",
+      "name": null,
+      "size": null,
+      "address": "680 Folsom Street",
+      "evidence": "https://www.benchling.com/",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Biotech software",
+      "line": "Lab notebooks and sample records for biology",
+      "audience": "scientists in biotech"
+    },
+    {
+      "id": "zip",
+      "yc": "zip",
+      "name": null,
+      "size": null,
+      "address": "680 Folsom Street",
+      "evidence": "https://zip.com/contact",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Business software",
+      "line": "One place to ask for something to be bought",
+      "audience": "companies where buying needs approval"
+    },
+    {
+      "id": "pagerduty",
+      "yc": "pagerduty",
+      "name": null,
+      "size": null,
+      "address": "600 Townsend Street",
+      "evidence": "https://www.pagerduty.com/privacy-policy/",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Infrastructure",
+      "line": "Wakes the right person when a system fails",
+      "audience": "teams that are on call"
+    },
+    {
+      "id": "instacart",
+      "yc": "instacart",
+      "name": null,
+      "size": null,
+      "address": "50 Beale Street",
+      "evidence": "https://www.instacart.com/p/health_privacy_policy",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Delivery",
+      "line": "Grocery orders, picked in the shop and delivered",
+      "audience": "people who would rather not queue"
+    },
+    {
+      "id": "retool",
+      "yc": "retool",
+      "name": null,
+      "size": null,
+      "address": "1550 Bryant Street",
+      "evidence": "https://retool.com/",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Developer tools",
+      "line": "Builds internal tools out of ready-made parts",
+      "audience": "engineers with a list of requests"
+    },
+    {
+      "id": "scribd",
+      "yc": "scribd",
+      "name": null,
+      "size": null,
+      "address": "460 Bryant Street",
+      "evidence": "https://support.scribd.com/hc/en-us/articles/210129326-Global-Terms-of-Use",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Publishing",
+      "line": "A subscription library of documents, books and audio",
+      "audience": "people who read a lot"
+    },
+    {
+      "id": "deepgram",
+      "yc": "deepgram",
+      "name": null,
+      "size": null,
+      "address": "505 Howard Street",
+      "evidence": "https://deepgram.com/",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Artificial intelligence",
+      "line": "Turns speech into text, and text into speech",
+      "audience": "developers of voice software"
+    },
+    {
+      "id": "gitlab",
+      "yc": "gitlab",
+      "name": "GitLab",
+      "size": null,
+      "address": "268 Bush Street",
+      "evidence": "https://about.gitlab.com/",
+      "checked": "2026-12-27",
+      "postal": true,
+      "tier": "featured",
+      "industry": "Developer tools",
+      "line": "Stores code, tests it and ships it from one place",
+      "audience": "software teams"
+    },
+    {
+      "id": "canary-technologies",
+      "yc": "canary-technologies",
+      "name": null,
+      "size": null,
+      "address": "275 Sacramento Street",
+      "evidence": "https://www.canarytechnologies.com/privacy",
+      "checked": "2026-12-27",
+      "tier": "featured",
+      "industry": "Hospitality",
+      "line": "Check-in, messages and payments for hotels",
+      "audience": "hotels and their front desks"
+    },
+    {
+      "id": "mintlify",
+      "yc": "mintlify",
+      "name": null,
+      "size": null,
+      "address": "1 Post Street",
+      "evidence": "https://www.mintlify.com/legal/terms",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Developer tools",
+      "line": "Turns product documentation into a website people can search",
+      "audience": "companies with something to explain"
+    },
+    {
+      "id": "speak",
+      "yc": "speak",
+      "name": null,
+      "size": null,
+      "address": "360 Spear Street",
+      "evidence": "https://www.speak.com/terms",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Education",
+      "line": "An AI tutor that practises speaking with you",
+      "audience": "people learning a language"
+    },
+    {
+      "id": "rescale",
+      "yc": "rescale",
+      "name": null,
+      "size": null,
+      "address": "981 Mission Street",
+      "evidence": "https://rescale.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Engineering software",
+      "line": "Runs engineering simulations on rented computers",
+      "audience": "engineers who design cars, planes and chips"
+    },
+    {
+      "id": "padlet",
+      "yc": "padlet",
+      "name": null,
+      "size": null,
+      "address": "981 Mission Street",
+      "evidence": "https://legal.padlet.com/privacy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Education",
+      "line": "A shared wall for notes, pictures and links",
+      "audience": "teachers and their classes"
+    },
+    {
+      "id": "tempo",
+      "yc": "tempo",
+      "name": null,
+      "size": null,
+      "address": "346 9th Street",
+      "evidence": "https://tempo.fit/contact",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Fitness",
+      "line": "Home strength training with a camera that counts",
+      "audience": "people who train in the living room"
+    },
+    {
+      "id": "osmind",
+      "yc": "osmind",
+      "name": null,
+      "size": null,
+      "address": "1857 Market Street",
+      "evidence": "https://www.osmind.org/contact",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Health software",
+      "line": "Patient records made for mental health clinics",
+      "audience": "psychiatry practices"
+    },
+    {
+      "id": "heap",
+      "yc": "heap",
+      "name": null,
+      "size": null,
+      "address": "225 Bush Street",
+      "evidence": "https://www.heap.io/terms",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Analytics",
+      "line": "Records what visitors click so it can be looked up later",
+      "audience": "product teams"
+    },
+    {
+      "id": "latent",
+      "yc": "latent",
+      "name": "Latent",
+      "size": null,
+      "address": "703 Market Street",
+      "evidence": "https://www.latenthealth.com/terms-of-service",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Health software",
+      "line": "Prepares the paperwork a prescription needs for approval",
+      "audience": "hospital pharmacies"
+    },
+    {
+      "id": "middesk",
+      "yc": "middesk",
+      "name": null,
+      "size": null,
+      "address": "85 2nd Street",
+      "evidence": "https://www.middesk.com/policies/terms-and-conditions",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Business data",
+      "line": "Checks that a business is what it says it is",
+      "audience": "banks and lenders"
+    },
+    {
+      "id": "ashby",
+      "yc": "ashby",
+      "name": null,
+      "size": null,
+      "address": "49 Geary Street",
+      "evidence": "https://www.ashbyhq.com/resources/terms",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Hiring",
+      "line": "Schedules interviews and keeps track of applicants",
+      "audience": "recruiting teams"
+    },
+    {
+      "id": "classdojo",
+      "yc": "classdojo",
+      "name": "ClassDojo",
+      "size": null,
+      "address": "735 Tehama Street",
+      "evidence": "https://www.classdojo.com/terms/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Education",
+      "line": "Messages and photos between teachers and families",
+      "audience": "primary schools"
+    },
+    {
+      "id": "vouch",
+      "yc": "vouch",
+      "name": null,
+      "size": null,
+      "address": "250 Montgomery Street",
+      "evidence": "https://www.vouch.us/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Insurance",
+      "line": "Finds business insurance for technology companies",
+      "audience": "startups with a contract that requires it"
+    },
+    {
+      "id": "cambly",
+      "yc": "cambly",
+      "name": null,
+      "size": null,
+      "address": "425 Market Street",
+      "evidence": "https://www.cambly.com/legal/user_agreement",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Education",
+      "line": "English lessons with a tutor on video",
+      "audience": "people practising English"
+    },
+    {
+      "id": "focal-systems",
+      "yc": "focal-systems",
+      "name": null,
+      "size": null,
+      "address": "98 Battery Street",
+      "evidence": "https://focal.systems/contact/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Retail software",
+      "line": "Shelf cameras that notice when something has run out",
+      "audience": "supermarkets"
+    },
+    {
+      "id": "snappr",
+      "yc": "snappr",
+      "name": null,
+      "size": null,
+      "address": "50 California Street",
+      "evidence": "https://www.snappr.com/terms",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Photography",
+      "line": "Books photographers and edits the pictures",
+      "audience": "companies that need photographs"
+    },
+    {
+      "id": "salient",
+      "yc": "salient",
+      "name": null,
+      "size": null,
+      "address": "1700 Montgomery Street",
+      "evidence": "https://www.trysalient.com/privacy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Finance",
+      "line": "AI agents that make and take calls about loans",
+      "audience": "lenders"
+    },
+    {
+      "id": "infisical",
+      "yc": "infisical",
+      "name": null,
+      "size": null,
+      "address": "235 2nd Street",
+      "evidence": "https://infisical.com/about",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Security",
+      "line": "Stores the passwords that programs use",
+      "audience": "software teams"
+    },
+    {
+      "id": "pump",
+      "yc": "pump-co",
+      "name": "Pump",
+      "size": null,
+      "address": "1455 Market Street",
+      "evidence": "https://www.pump.co/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Infrastructure",
+      "line": "Group buying for cloud computing",
+      "audience": "startups with a cloud bill"
+    },
+    {
+      "id": "bretton-ai",
+      "yc": "bretton-ai",
+      "name": "Bretton AI",
+      "size": null,
+      "address": "612 Howard Street",
+      "evidence": "https://www.bretton.com/legal/privacy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Finance",
+      "line": "AI agents for the compliance checks banks have to do",
+      "audience": "banks and fintech companies"
+    },
+    {
+      "id": "trellis-ai",
+      "yc": "trellis-ai",
+      "name": "Trellis",
+      "size": null,
+      "address": "582 Market Street",
+      "evidence": "https://runtrellis.com/privacy-policy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Health software",
+      "line": "Handles the forms between a doctor and a medicine",
+      "audience": "clinics and drug makers"
+    },
+    {
+      "id": "fours",
+      "yc": "fours",
+      "name": null,
+      "size": null,
+      "address": "637 Howard Street",
+      "evidence": "https://www.fours.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Sales software",
+      "line": "Manages sales made through partners and cloud marketplaces",
+      "audience": "software companies with partners"
+    },
+    {
+      "id": "zeal",
+      "yc": "zeal",
+      "name": null,
+      "size": null,
+      "address": "80 Langton Street",
+      "evidence": "https://www.zeal.com/legal?tab=licenses",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Payroll",
+      "line": "Payroll that other software can build in",
+      "audience": "platforms that pay workers"
+    },
+    {
+      "id": "agentcollect",
+      "yc": "agentcollect",
+      "name": "AgentCollect",
+      "size": null,
+      "address": "490 Post Street",
+      "evidence": "https://www.agentcollect.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Finance",
+      "line": "Follows up on unpaid invoices",
+      "audience": "companies that are owed money"
+    },
+    {
+      "id": "upwave",
+      "yc": "upwave",
+      "name": null,
+      "size": null,
+      "address": "1160 Battery Street",
+      "evidence": "https://www.upwave.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Marketing",
+      "line": "Measures whether an advertisement was noticed",
+      "audience": "brand marketers"
+    },
+    {
+      "id": "vooma",
+      "yc": "vooma",
+      "name": null,
+      "size": null,
+      "address": "330 Townsend Street",
+      "evidence": "https://www.vooma.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Logistics",
+      "line": "Reads freight emails and enters the orders",
+      "audience": "freight brokers"
+    },
+    {
+      "id": "overview",
+      "yc": "overview",
+      "name": "Overview",
+      "size": null,
+      "address": "1700 Montgomery Street",
+      "evidence": "https://www.overview.ai/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Manufacturing",
+      "line": "Cameras that inspect parts on a production line",
+      "audience": "factories"
+    },
+    {
+      "id": "curtsy",
+      "yc": "curtsy",
+      "name": null,
+      "size": null,
+      "address": "2255 Van Ness Avenue",
+      "evidence": "https://curtsyapp.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Clothing",
+      "line": "An app for reselling clothes",
+      "audience": "people with a full wardrobe"
+    },
+    {
+      "id": "bodyport",
+      "yc": "bodyport",
+      "name": null,
+      "size": null,
+      "address": "120 2nd Street",
+      "evidence": "https://www.bodyport.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Health devices",
+      "line": "A scale that also measures heart health",
+      "audience": "patients with heart conditions"
+    },
+    {
+      "id": "agilemd",
+      "yc": "agilemd",
+      "name": "AgileMD",
+      "size": null,
+      "address": "301 Howard Street",
+      "evidence": "https://www.agilemd.com/about/terms-and-conditions-for-organizations",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Health software",
+      "line": "Puts treatment guidelines where hospital staff can see them",
+      "audience": "doctors and nurses"
+    },
+    {
+      "id": "ubicloud",
+      "yc": "ubicloud",
+      "name": null,
+      "size": null,
+      "address": "450 Townsend Street",
+      "evidence": "https://www.ubicloud.com/about-ubicloud",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Infrastructure",
+      "line": "Open source cloud computing",
+      "audience": "developers who want a second option"
+    },
+    {
+      "id": "momentic",
+      "yc": "momentic",
+      "name": null,
+      "size": null,
+      "address": "177 Townsend Street",
+      "evidence": "https://momentic.ai/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Developer tools",
+      "line": "Tests an app the way a person would click through it",
+      "audience": "software teams"
+    },
+    {
+      "id": "nebia",
+      "yc": "nebia",
+      "name": null,
+      "size": null,
+      "address": "375 Alabama Street",
+      "evidence": "https://www.brondell.com/about-us/privacy-policy/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Home goods",
+      "line": "Shower heads that use less water",
+      "audience": "people who like a long shower"
+    },
+    {
+      "id": "calltree",
+      "yc": "calltree",
+      "name": null,
+      "size": null,
+      "address": "221 Kearny Street",
+      "evidence": "https://calltree.ai/privacy.html",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Customer support",
+      "line": "AI agents that answer the phone",
+      "audience": "call centres"
+    },
+    {
+      "id": "variance",
+      "yc": "variance",
+      "name": null,
+      "size": null,
+      "address": "570 Pacific Avenue",
+      "evidence": "https://www.variance.com/privacy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Security",
+      "line": "AI agents that review reports of fraud",
+      "audience": "fraud and risk teams"
+    },
+    {
+      "id": "farcast",
+      "yc": "farcast",
+      "name": null,
+      "size": null,
+      "address": "580 Market Street",
+      "evidence": "https://www.farcast.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Space",
+      "line": "Builds terminals that talk to satellites",
+      "audience": "places with no cable"
+    },
+    {
+      "id": "athenahq",
+      "yc": "athenahq",
+      "name": "AthenaHQ",
+      "size": null,
+      "address": "225 Bush Street",
+      "evidence": "https://athenahq.ai/privacy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Marketing",
+      "line": "Shows how a brand turns up in AI answers",
+      "audience": "marketing teams"
+    },
+    {
+      "id": "archil",
+      "yc": "archil",
+      "name": null,
+      "size": null,
+      "address": "445 Bush Street",
+      "evidence": "https://archil.com/legal/privacy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Infrastructure",
+      "line": "A file system that sits on cloud storage",
+      "audience": "teams with a lot of data"
+    },
+    {
+      "id": "eloquent-ai",
+      "yc": "eloquent-ai",
+      "name": "Eloquent AI",
+      "size": null,
+      "address": "456 Montgomery Street",
+      "evidence": "https://eloquentai.co/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Finance",
+      "line": "AI agents for customer service in finance",
+      "audience": "banks and insurers"
+    },
+    {
+      "id": "hammr",
+      "yc": "hammr",
+      "name": null,
+      "size": null,
+      "address": "2 Embarcadero Center",
+      "evidence": "https://www.hammr.com/terms",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Construction",
+      "line": "Payroll and hours for building crews",
+      "audience": "contractors"
+    },
+    {
+      "id": "atmo",
+      "yc": "atmo",
+      "name": null,
+      "size": null,
+      "address": "1266 Harrison Street",
+      "evidence": "https://www.atmo.ai/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Weather",
+      "line": "Weather forecasts made with AI",
+      "audience": "people whose work depends on the weather"
+    },
+    {
+      "id": "magnetic",
+      "yc": "magnetic",
+      "name": null,
+      "size": null,
+      "address": "444 8th Street",
+      "evidence": "https://www.magnetictax.com/contact",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Accounting",
+      "line": "Prepares tax returns for an accountant to check",
+      "audience": "accounting firms"
+    },
+    {
+      "id": "dashworks",
+      "yc": "dashworks",
+      "name": null,
+      "size": null,
+      "address": "300 Brannan Street",
+      "evidence": "https://www.dashworks.ai/legal/privacy-policy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Productivity",
+      "line": "Searches all of a company's apps at once",
+      "audience": "people who know it was written down somewhere"
+    },
+    {
+      "id": "woz",
+      "yc": "woz",
+      "name": "Woz",
+      "size": null,
+      "address": "300 Brannan Street",
+      "evidence": "https://www.wozcode.com/privacy-policy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Developer tools",
+      "line": "A plugin that lowers the cost of AI coding",
+      "audience": "developers who use coding agents"
+    },
+    {
+      "id": "fazeshift",
+      "yc": "fazeshift",
+      "name": null,
+      "size": null,
+      "address": "642 Harrison Street",
+      "evidence": "https://www.fazeshift.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Accounting",
+      "line": "Sends invoices and matches the payments",
+      "audience": "finance teams"
+    },
+    {
+      "id": "ohm",
+      "yc": "ohm-2",
+      "name": "Ohm",
+      "size": null,
+      "address": "22 Battery Street",
+      "evidence": "https://www.ohm.ai/privacy-policy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Hardware",
+      "line": "Analyses test data for battery and hardware teams",
+      "audience": "hardware engineers"
+    },
+    {
+      "id": "dataleap",
+      "yc": "dataleap",
+      "name": null,
+      "size": null,
+      "address": "2 Marina Boulevard",
+      "evidence": "https://dataleap.ai/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Business software",
+      "line": "Builds AI agents for routine company work",
+      "audience": "operations teams"
+    },
+    {
+      "id": "luthor",
+      "yc": "luthor",
+      "name": null,
+      "size": null,
+      "address": "660 York Street",
+      "evidence": "https://www.luthor.ai/privacy-policy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Compliance",
+      "line": "Checks marketing texts against financial rules",
+      "audience": "financial advisers"
+    },
+    {
+      "id": "solidroad",
+      "yc": "solidroad",
+      "name": null,
+      "size": null,
+      "address": "55 Francisco Street",
+      "evidence": "https://www.solidroad.com/legal/terms-of-service",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Customer support",
+      "line": "Trains support staff and reviews their conversations",
+      "audience": "support teams"
+    },
+    {
+      "id": "origami-robotics",
+      "yc": "origami-robotics",
+      "name": null,
+      "size": null,
+      "address": "450 Bryant Street",
+      "evidence": "https://www.origami-robotics.com/careers",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Robotics",
+      "line": "Robot hands, and the software to use them",
+      "audience": "robotics teams"
+    },
+    {
+      "id": "sculpta",
+      "yc": "sculpta",
+      "name": null,
+      "size": null,
+      "address": "135 Mississippi Street",
+      "evidence": "https://sculpta.bio/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Makes biological data for training AI models",
+      "audience": "drug researchers"
+    },
+    {
+      "id": "frigade",
+      "yc": "frigade",
+      "name": null,
+      "size": null,
+      "address": "945 Market Street",
+      "evidence": "https://frigade.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Developer tools",
+      "line": "A helper inside an app that shows people around",
+      "audience": "software companies with new users"
+    },
+    {
+      "id": "lemonlime",
+      "yc": "lemonlime",
+      "name": "LemonLime",
+      "size": null,
+      "address": "209 9th Street",
+      "evidence": "https://lemonlime.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Marketing",
+      "line": "Builds and runs online shops for small businesses",
+      "audience": "shop owners without a marketing team"
+    },
+    {
+      "id": "durate",
+      "yc": "durate",
+      "name": null,
+      "size": null,
+      "address": "1 Sutter Street",
+      "evidence": "https://www.durate.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Health software",
+      "line": "Makes the shift plan for doctors",
+      "audience": "hospital departments"
+    },
+    {
+      "id": "goodcover",
+      "yc": "goodcover",
+      "name": null,
+      "size": null,
+      "address": "465 California Street",
+      "evidence": "https://www.goodcover.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Insurance",
+      "line": "Renters insurance that pays back what is left over",
+      "audience": "people who rent"
+    },
+    {
+      "id": "avora",
+      "yc": "avora",
+      "name": null,
+      "size": null,
+      "address": "576 Sacramento Street",
+      "evidence": "https://getavora.ai/terms",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Health software",
+      "line": "Listens to dental appointments and writes the notes",
+      "audience": "groups of dental practices"
+    },
+    {
+      "id": "yoneda-labs",
+      "yc": "yoneda-labs",
+      "name": "Yoneda Labs",
+      "size": null,
+      "address": "953 Indiana Street",
+      "evidence": "https://www.yonedalabs.com/privacy-policy/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Chemistry",
+      "line": "AI that plans chemical reactions",
+      "audience": "chemists who make medicines"
+    },
+    {
+      "id": "1849-bio",
+      "yc": "1849-bio",
+      "name": "1849 Bio",
+      "size": null,
+      "address": "953 Indiana Street",
+      "evidence": "https://1849.bio/privacy-policy/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Microbes that help get metal out of ore",
+      "audience": "mining companies"
+    },
+    {
+      "id": "alixia",
+      "yc": "alixia",
+      "name": null,
+      "size": null,
+      "address": "953 Indiana Street",
+      "evidence": "https://www.alixia.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Researches medicines that act on what surrounds a tumour",
+      "audience": "cancer researchers"
+    },
+    {
+      "id": "corvera",
+      "yc": "corvera",
+      "name": null,
+      "size": null,
+      "address": "535 Mission Street",
+      "evidence": "https://corvera.ai/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Sales software",
+      "line": "An AI sales agent for packaged goods",
+      "audience": "food and household brands"
+    },
+    {
+      "id": "octavewealth",
+      "yc": "octavewealth",
+      "name": "Octave Wealth",
+      "size": null,
+      "address": "14 Mint Plaza",
+      "evidence": "https://octavewealth.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Finance",
+      "line": "Retirement plans for company staff",
+      "audience": "companies that offer a 401(k)"
+    },
+    {
+      "id": "datoric",
+      "yc": "datoric",
+      "name": null,
+      "size": null,
+      "address": "1395 22nd Street",
+      "evidence": "https://www.datoric.com/terms",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Robotics",
+      "line": "Records training data for robots",
+      "audience": "teams that train robots"
+    },
+    {
+      "id": "traceforce",
+      "yc": "traceforce",
+      "name": null,
+      "size": null,
+      "address": "166 Geary Street",
+      "evidence": "https://www.traceforce.ai/contact-us",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Security",
+      "line": "Watches what AI agents do on company computers",
+      "audience": "security teams"
+    },
+    {
+      "id": "truevault",
+      "yc": "truevault",
+      "name": "TrueVault",
+      "size": "11-50",
+      "address": "201 Mission Street",
+      "evidence": "https://www.truevault.com/legal/dpa",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Privacy",
+      "line": "Helps small companies follow privacy law",
+      "audience": "online shops and small companies"
+    },
+    {
+      "id": "synder",
+      "yc": "synder",
+      "name": null,
+      "size": "51-200",
+      "address": "1390 Market Street",
+      "evidence": "https://synder.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Accounting",
+      "line": "Copies online sales into the books",
+      "audience": "online sellers and their bookkeepers"
+    },
+    {
+      "id": "rootly",
+      "yc": "rootly",
+      "name": null,
+      "size": null,
+      "address": "1390 Market Street",
+      "evidence": "https://rootly.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Infrastructure",
+      "line": "Organises who does what when a system is down",
+      "audience": "engineers on call"
+    },
+    {
+      "id": "poll-everywhere",
+      "yc": "poll-everywhere",
+      "name": null,
+      "size": null,
+      "address": "548 Market Street",
+      "evidence": "https://www.polleverywhere.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Education",
+      "line": "Live polls for lectures and meetings",
+      "audience": "speakers who want an answer"
+    },
+    {
+      "id": "tesorio",
+      "yc": "tesorio",
+      "name": null,
+      "size": null,
+      "address": "548 Market Street",
+      "evidence": "https://www.tesorio.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Accounting",
+      "line": "Forecasts when invoices will be paid",
+      "audience": "finance teams"
+    },
+    {
+      "id": "povio",
+      "yc": "povio",
+      "name": null,
+      "size": null,
+      "address": "1390 Market Street",
+      "evidence": "https://povio.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Software services",
+      "line": "Designs and builds software for other companies",
+      "audience": "startups that need more hands"
+    },
+    {
+      "id": "lively",
+      "yc": "lively-inc",
+      "name": "Lively",
+      "size": null,
+      "address": "77 Geary Street",
+      "evidence": "https://livelyme.com/terms-and-conditions",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Benefits",
+      "line": "Health savings accounts",
+      "audience": "employers and their staff"
+    },
+    {
+      "id": "furtherai",
+      "yc": "furtherai",
+      "name": "FurtherAI",
+      "size": null,
+      "address": "180 Montgomery Street",
+      "evidence": "https://www.furtherai.com/privacy-policy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Insurance",
+      "line": "Reads insurance submissions and fills in the forms",
+      "audience": "insurers and brokers"
+    },
+    {
+      "id": "replicate",
+      "yc": "replicate",
+      "name": null,
+      "size": null,
+      "address": "101 Townsend Street",
+      "evidence": "https://replicate.com/terms",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Artificial intelligence",
+      "line": "Runs AI models behind a simple interface",
+      "audience": "developers"
+    },
+    {
+      "id": "probably-genetic",
+      "yc": "probably-genetic",
+      "name": null,
+      "size": null,
+      "address": "665 3rd Street",
+      "evidence": "https://www.probablygenetic.com/legal/terms-of-service",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Health",
+      "line": "Helps people with rare diseases find a genetic test",
+      "audience": "patients without a diagnosis"
+    },
+    {
+      "id": "fleetworks",
+      "yc": "fleetworks",
+      "name": "FleetWorks",
+      "size": null,
+      "address": "260 Townsend Street",
+      "evidence": "https://www.fleetworks.ai/tos",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Logistics",
+      "line": "Matches trucks with loads by phone and email",
+      "audience": "freight brokers and carriers"
+    },
+    {
+      "id": "eventual",
+      "yc": "eventual",
+      "name": null,
+      "size": null,
+      "address": "1550 Bryant Street",
+      "evidence": "https://www.eventual.ai/terms-of-use",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Data",
+      "line": "A data engine for pictures, sound and text",
+      "audience": "AI teams with large collections"
+    },
+    {
+      "id": "enhanced-radar",
+      "yc": "enhanced-radar",
+      "name": "Enhanced Radar",
+      "size": null,
+      "address": "1025 Battery Street",
+      "evidence": "https://enhancedradar.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Aviation",
+      "line": "Software that understands aviation radio",
+      "audience": "airports and pilots"
+    },
+    {
+      "id": "dots",
+      "yc": "dots-2",
+      "name": "Dots",
+      "size": null,
+      "address": "1501 Mariposa Street",
+      "evidence": "https://usedots.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Payments",
+      "line": "Pays out to many people at once",
+      "audience": "marketplaces and gig platforms"
+    },
+    {
+      "id": "ctgt",
+      "yc": "ctgt",
+      "name": "CTGT",
+      "size": null,
+      "address": "550 California Street",
+      "evidence": "https://www.ctgt.ai/privacy-policy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Artificial intelligence",
+      "line": "Studies why AI models answer as they do",
+      "audience": "companies with rules to follow"
+    },
+    {
+      "id": "industrial-next",
+      "yc": "industrial-next",
+      "name": "Industrial Next",
+      "size": null,
+      "address": "428 3rd Street",
+      "evidence": "https://industrialnext.ai/contact",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Robotics",
+      "line": "AI for robots that assemble things",
+      "audience": "factories"
+    },
+    {
+      "id": "cotool",
+      "yc": "cotool",
+      "name": null,
+      "size": null,
+      "address": "149 Maiden Lane",
+      "evidence": "https://www.cotool.ai/privacy-policy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Security",
+      "line": "AI agents that look into security alerts",
+      "audience": "security teams"
+    },
+    {
+      "id": "inspectmind-ai",
+      "yc": "inspectmind-ai",
+      "name": "InspectMind",
+      "size": null,
+      "address": "535 Mission Street",
+      "evidence": "https://www.inspectmind.ai/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Construction",
+      "line": "Finds mistakes in building plans before they are built",
+      "audience": "architects and contractors"
+    },
+    {
+      "id": "guide-labs",
+      "yc": "guide-labs",
+      "name": "Guide Labs",
+      "size": null,
+      "address": "77 Geary Street",
+      "evidence": "https://guidelabs.ai/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Artificial intelligence",
+      "line": "AI models that can show where an answer came from",
+      "audience": "people who have to check the answer"
+    },
+    {
+      "id": "osmosis",
+      "yc": "osmosis",
+      "name": null,
+      "size": null,
+      "address": "143 2nd Street",
+      "evidence": "https://osmosis.ai/legal/cookie-policy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Artificial intelligence",
+      "line": "Fine-tunes models for one particular task",
+      "audience": "companies with an unusual task"
+    },
+    {
+      "id": "provenmetal",
+      "yc": "provenmetal",
+      "name": "ProvenMetal",
+      "size": null,
+      "address": "1230 Howard Street",
+      "evidence": "https://provenmetal.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Manufacturing",
+      "line": "Makes electronics in small runs",
+      "audience": "hardware companies"
+    },
+    {
+      "id": "asakana",
+      "yc": "asakana",
+      "name": null,
+      "size": null,
+      "address": "989 Market Street",
+      "evidence": "https://www.asakana.co/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Logistics",
+      "line": "Takes over the order entry at food distributors",
+      "audience": "food distributors"
+    },
+    {
+      "id": "freestyle-mail",
+      "yc": "freestyle-ai",
+      "name": "Freestyle",
+      "size": null,
+      "address": "1395 22nd Street",
+      "evidence": "https://freestyle.ai/terms",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Productivity",
+      "line": "An assistant for Gmail",
+      "audience": "people with too much email"
+    },
+    {
+      "id": "emergent",
+      "yc": "emergent",
+      "name": null,
+      "size": "201-1000",
+      "address": "255 California Street",
+      "evidence": "https://emergent.sh/about-us",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Developer tools",
+      "line": "Builds an app from a description",
+      "audience": "people with an idea and no developer"
+    },
+    {
+      "id": "sherpa",
+      "yc": "sherpa",
+      "name": null,
+      "size": null,
+      "address": "369 Pine Street",
+      "evidence": "https://www.withsherpa.ai/legal/terms",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Marketing",
+      "line": "Websites that AI agents can update",
+      "audience": "marketing teams"
+    },
+    {
+      "id": "sift",
+      "yc": "sift",
+      "name": null,
+      "size": "201-1000",
+      "address": "77 Geary Street",
+      "evidence": "https://sift.com/",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Security",
+      "line": "Spots fraud in online payments and accounts",
+      "audience": "online shops and marketplaces"
+    },
+    {
+      "id": "canary",
+      "yc": "canary",
+      "name": "Canary",
+      "size": null,
+      "address": "450 Townsend Street",
+      "evidence": "https://canary.fly/terms",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Developer tools",
+      "line": "Tests code changes before customers do",
+      "audience": "software teams"
+    },
+    {
+      "id": "velvet",
+      "yc": "velvet",
+      "name": "Velvet",
+      "size": null,
+      "address": "650 California Street",
+      "evidence": "https://velvetlab.ai/terms",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Artificial intelligence",
+      "line": "Voices for AI that sound like conversation",
+      "audience": "developers of voice software"
+    },
+    {
+      "id": "weave",
+      "yc": "weave-3",
+      "name": "Weave",
+      "size": null,
+      "address": "717 California Street",
+      "evidence": "https://weaveos.com/privacy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Developer tools",
+      "line": "Measures how engineering teams use AI",
+      "audience": "engineering managers"
+    },
+    {
+      "id": "probo",
+      "yc": "probo",
+      "name": null,
+      "size": null,
+      "address": "490 Post Street",
+      "evidence": "https://www.probo.com/privacy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Compliance",
+      "line": "Does the paperwork for security certificates",
+      "audience": "small software companies"
+    },
+    {
+      "id": "clara",
+      "yc": "clara-2",
+      "name": "Clara",
+      "size": null,
+      "address": "50 California Street",
+      "evidence": "https://askclara.com/terms-of-use",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Health",
+      "line": "Primary care with an AI doctor on call",
+      "audience": "people with a question for a doctor"
+    },
+    {
+      "id": "helium",
+      "yc": "helium",
+      "name": "Helium",
+      "size": null,
+      "address": "490 Post Street",
+      "evidence": "https://tryhelium.com/support-pages/privacy-policy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Developer tools",
+      "line": "Tries out changes to an app and keeps what works",
+      "audience": "companies with a mobile app"
+    },
+    {
+      "id": "brex",
+      "yc": "brex",
+      "name": null,
+      "size": null,
+      "address": "270 Brannan Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Finance",
+      "line": "Company cards and expense reports",
+      "audience": "companies with expenses"
+    },
+    {
+      "id": "modern-treasury",
+      "yc": "modern-treasury",
+      "name": null,
+      "size": null,
+      "address": "77 Geary Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Payments",
+      "line": "Moves and reconciles company payments",
+      "audience": "finance and product teams"
+    },
+    {
+      "id": "pave",
+      "yc": "pave-2",
+      "name": "Pave",
+      "size": null,
+      "address": "595 Market Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Human resources",
+      "line": "Compares pay between companies",
+      "audience": "people who set salaries"
+    },
+    {
+      "id": "posthog",
+      "yc": "posthog",
+      "name": "PostHog",
+      "size": null,
+      "address": "2360 3rd Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Analytics",
+      "line": "Open source tools that show how a product is used",
+      "audience": "engineers who build products"
+    },
+    {
+      "id": "substack",
+      "yc": "substack",
+      "name": null,
+      "size": null,
+      "address": "465 California Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Publishing",
+      "line": "Newsletters that readers can pay for",
+      "audience": "writers"
+    },
+    {
+      "id": "hightouch",
+      "yc": "hightouch",
+      "name": null,
+      "size": null,
+      "address": "315 Montgomery Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Marketing",
+      "line": "Sends company data to the marketing tools",
+      "audience": "marketing teams"
+    },
+    {
+      "id": "airbyte",
+      "yc": "airbyte",
+      "name": null,
+      "size": null,
+      "address": "100 California Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Data",
+      "line": "Open source connections between data sources",
+      "audience": "data engineers"
+    },
+    {
+      "id": "treasury-prime",
+      "yc": "treasury-prime",
+      "name": null,
+      "size": null,
+      "address": "450 Mission Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Finance",
+      "line": "Links banks with software companies",
+      "audience": "banks and fintech companies"
+    },
+    {
+      "id": "angle-health",
+      "yc": "angle-health",
+      "name": null,
+      "size": null,
+      "address": "655 Montgomery Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Insurance",
+      "line": "Health insurance for company staff",
+      "audience": "small and mid-sized employers"
+    },
+    {
+      "id": "fathom",
+      "yc": "fathom",
+      "name": "Fathom",
+      "size": null,
+      "address": "51 Federal Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Productivity",
+      "line": "Records meetings and writes the summary",
+      "audience": "people who were in another meeting"
+    },
+    {
+      "id": "svix",
+      "yc": "svix",
+      "name": null,
+      "size": null,
+      "address": "333 Bryant Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Developer tools",
+      "line": "Delivers webhooks, and tries again",
+      "audience": "software companies with an API"
+    },
+    {
+      "id": "instawork",
+      "yc": "instawork",
+      "name": null,
+      "size": null,
+      "address": "55 Hawthorne Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Hiring",
+      "line": "Fills hourly shifts",
+      "audience": "warehouses, venues and hotels"
+    },
+    {
+      "id": "atob",
+      "yc": "atob",
+      "name": "AtoB",
+      "size": null,
+      "address": "2 Harrison Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Payments",
+      "line": "Fuel cards and payments for trucking",
+      "audience": "trucking companies"
+    },
+    {
+      "id": "lugg",
+      "yc": "lugg",
+      "name": null,
+      "size": null,
+      "address": "487 Bryant Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Moving",
+      "line": "Movers and a truck, booked from a phone",
+      "audience": "people who bought a couch"
+    },
+    {
+      "id": "gusto",
+      "yc": "gusto",
+      "name": null,
+      "size": null,
+      "address": "525 20th Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "featured",
+      "industry": "Payroll",
+      "line": "Payroll, benefits and hiring for small companies",
+      "audience": "small businesses"
+    },
+    {
+      "id": "magic",
+      "yc": "magic",
+      "name": null,
+      "size": null,
+      "address": "1000 Sansome Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Business services",
+      "line": "Remote assistants, matched to a company",
+      "audience": "busy people"
+    },
+    {
+      "id": "imgix",
+      "yc": "imgix",
+      "name": null,
+      "size": null,
+      "address": "535 Mission Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Infrastructure",
+      "line": "Resizes and serves pictures for websites",
+      "audience": "websites with many pictures"
+    },
+    {
+      "id": "snapdocs",
+      "yc": "snapdocs",
+      "name": null,
+      "size": null,
+      "address": "100 Montgomery Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Real estate",
+      "line": "Digital paperwork for closing a mortgage",
+      "audience": "lenders and title companies"
+    },
+    {
+      "id": "fountain",
+      "yc": "fountain",
+      "name": null,
+      "size": null,
+      "address": "625 Market Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Hiring",
+      "line": "Hiring software for hourly work",
+      "audience": "companies that hire by the hundred"
+    },
+    {
+      "id": "picnicai",
+      "yc": "picnicai",
+      "name": "PicnicAI",
+      "size": null,
+      "address": "850 Folsom Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Health",
+      "line": "Helps patients find their way through treatment",
+      "audience": "patients and clinical researchers"
+    },
+    {
+      "id": "multiply-labs",
+      "yc": "multiply-labs",
+      "name": null,
+      "size": null,
+      "address": "1040 Mariposa Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Robotics",
+      "line": "Robots that make cell therapies",
+      "audience": "drug manufacturers"
+    },
+    {
+      "id": "bunkerhill-health",
+      "yc": "bunkerhill-health",
+      "name": "Bunkerhill Health",
+      "size": null,
+      "address": "144 2nd Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Health software",
+      "line": "AI that reads scans and records for hospitals",
+      "audience": "hospitals"
+    },
+    {
+      "id": "handle",
+      "yc": "handle",
+      "name": null,
+      "size": null,
+      "address": "981 Mission Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Construction",
+      "line": "Sorts out payments and liens for building suppliers",
+      "audience": "building material suppliers"
+    },
+    {
+      "id": "shef",
+      "yc": "shef",
+      "name": null,
+      "size": null,
+      "address": "165 Jessie Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Food",
+      "line": "Home-cooked food from local cooks",
+      "audience": "people who miss a particular dish"
+    },
+    {
+      "id": "courier",
+      "yc": "courier",
+      "name": null,
+      "size": null,
+      "address": "140 2nd Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Developer tools",
+      "line": "Sends an app's notifications by whichever channel works",
+      "audience": "software teams"
+    },
+    {
+      "id": "short-story",
+      "yc": "short-story",
+      "name": null,
+      "size": null,
+      "address": "27 Maiden Lane",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Clothing",
+      "line": "Clothing boxes in petite sizes",
+      "audience": "women up to five foot four"
+    },
+    {
+      "id": "rosebud-ai",
+      "yc": "rosebud-ai",
+      "name": "Rosebud AI",
+      "size": null,
+      "address": "101 Clay Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Games",
+      "line": "Makes small games from a description",
+      "audience": "people who want to make a game"
+    },
+    {
+      "id": "general-proximity",
+      "yc": "general-proximity",
+      "name": null,
+      "size": null,
+      "address": "135 Mississippi Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Researches medicines that bring two proteins together",
+      "audience": "drug researchers"
+    },
+    {
+      "id": "algen",
+      "yc": "algen-biotechnologies",
+      "name": "Algen Biotechnologies",
+      "size": null,
+      "address": "665 3rd Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Uses gene editing to look for new medicines",
+      "audience": "drug researchers"
+    },
+    {
+      "id": "moichor",
+      "yc": "moichor",
+      "name": null,
+      "size": null,
+      "address": "555 De Haro Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Diagnostics",
+      "line": "Lab tests for animals, read by AI",
+      "audience": "vets"
+    },
+    {
+      "id": "agave",
+      "yc": "agave",
+      "name": null,
+      "size": null,
+      "address": "101 New Montgomery Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Construction",
+      "line": "Connects the software building firms already use",
+      "audience": "contractors"
+    },
+    {
+      "id": "sieve",
+      "yc": "sieve",
+      "name": null,
+      "size": null,
+      "address": "230 California Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Data",
+      "line": "Prepares video and audio for training AI",
+      "audience": "AI labs"
+    },
+    {
+      "id": "rosebud-biosciences",
+      "yc": "rosebud-biosciences",
+      "name": null,
+      "size": null,
+      "address": "953 Indiana Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Grows small organ models to test medicines",
+      "audience": "drug researchers"
+    },
+    {
+      "id": "medplum",
+      "yc": "medplum",
+      "name": null,
+      "size": null,
+      "address": "98 Battery Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Health software",
+      "line": "Open source building blocks for patient records",
+      "audience": "developers in healthcare"
+    },
+    {
+      "id": "two-dots",
+      "yc": "two-dots",
+      "name": "Two Dots",
+      "size": null,
+      "address": "555 Mission Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Finance",
+      "line": "Checks income and documents on applications",
+      "audience": "landlords and lenders"
+    },
+    {
+      "id": "hedgehog",
+      "yc": "hedgehog-2",
+      "name": "Hedgehog",
+      "size": null,
+      "address": "499 Carolina Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Farming",
+      "line": "Robotic farms for mushrooms",
+      "audience": "people who eat mushrooms"
+    },
+    {
+      "id": "polymath-robotics",
+      "yc": "polymath-robotics",
+      "name": null,
+      "size": null,
+      "address": "375 Alabama Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Robotics",
+      "line": "Software that drives industrial vehicles",
+      "audience": "makers of tractors and yard trucks"
+    },
+    {
+      "id": "hockeystack",
+      "yc": "hockeystack",
+      "name": "HockeyStack",
+      "size": null,
+      "address": "210 King Street",
+      "evidence": "https://www.hockeystack.com/legal/privacy-policy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Sales software",
+      "line": "Shows which marketing led to which sale",
+      "audience": "marketing and sales teams"
+    },
+    {
+      "id": "nectar",
+      "yc": "nectar",
+      "name": null,
+      "size": null,
+      "address": "865 Market Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Energy",
+      "line": "Keeps track of energy bills across many buildings",
+      "audience": "facility managers"
+    },
+    {
+      "id": "hyperbound",
+      "yc": "hyperbound",
+      "name": null,
+      "size": null,
+      "address": "512 2nd Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Sales software",
+      "line": "Practice calls with an AI customer",
+      "audience": "sales teams"
+    },
+    {
+      "id": "bronco-ai",
+      "yc": "bronco-ai",
+      "name": "Bronco AI",
+      "size": null,
+      "address": "96 Jessie Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Hardware",
+      "line": "AI that checks chip designs",
+      "audience": "chip designers"
+    },
+    {
+      "id": "safetykit",
+      "yc": "safetykit",
+      "name": "SafetyKit",
+      "size": null,
+      "address": "2727 Mariposa Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Compliance",
+      "line": "AI agents that review listings and accounts",
+      "audience": "marketplaces and payment companies"
+    },
+    {
+      "id": "happyrobot",
+      "yc": "happyrobot",
+      "name": "HappyRobot",
+      "size": null,
+      "address": "2325 3rd Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Logistics",
+      "line": "AI agents that make phone calls about freight",
+      "audience": "freight companies"
+    },
+    {
+      "id": "gumloop",
+      "yc": "gumloop",
+      "name": null,
+      "size": null,
+      "address": "550 Montgomery Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Automation",
+      "line": "Builds AI automations by dragging boxes",
+      "audience": "office teams without a developer"
+    },
+    {
+      "id": "reducto",
+      "yc": "reducto",
+      "name": null,
+      "size": null,
+      "address": "77 Geary Street",
+      "evidence": "https://reducto.ai/terms",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Data",
+      "line": "Turns documents into data a program can read",
+      "audience": "companies with a lot of PDFs"
+    },
+    {
+      "id": "alex",
+      "yc": "alex-com",
+      "name": "Alex",
+      "size": null,
+      "address": "576 Folsom Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Hiring",
+      "line": "An AI recruiter that holds first interviews",
+      "audience": "recruiting teams"
+    },
+    {
+      "id": "central",
+      "yc": "central",
+      "name": null,
+      "size": null,
+      "address": "149 New Montgomery Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Payroll",
+      "line": "Runs payroll and state registrations",
+      "audience": "startups with staff in several states"
+    },
+    {
+      "id": "codeant-ai",
+      "yc": "codeant-ai",
+      "name": "CodeAnt AI",
+      "size": null,
+      "address": "355 Bryant Street",
+      "evidence": "https://codeant.ai/privacy-policy",
+      "checked": "2026-12-27",
+      "tier": "standard",
+      "industry": "Developer tools",
+      "line": "Reviews code and looks for security problems",
+      "audience": "software teams"
+    },
+    {
+      "id": "artos",
+      "yc": "artos",
+      "name": null,
+      "size": null,
+      "address": "185 Berry Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Biotech software",
+      "line": "Drafts regulatory documents for medicines",
+      "audience": "life science companies"
+    },
+    {
+      "id": "penciled",
+      "yc": "penciled",
+      "name": null,
+      "size": null,
+      "address": "880 Harrison Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Health software",
+      "line": "An AI front desk for physical therapy",
+      "audience": "physical therapy clinics"
+    },
+    {
+      "id": "reform",
+      "yc": "reform",
+      "name": null,
+      "size": null,
+      "address": "965 Mission Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Logistics",
+      "line": "AI agents for paperwork in logistics",
+      "audience": "logistics companies"
+    },
+    {
+      "id": "unsloth-ai",
+      "yc": "unsloth-ai",
+      "name": "Unsloth AI",
+      "size": null,
+      "address": "505 Montgomery Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Artificial intelligence",
+      "line": "Open source tools for fine-tuning AI models",
+      "audience": "people who train models at home and at work"
+    },
+    {
+      "id": "d-model",
+      "yc": "d_model",
+      "name": "d_model",
+      "size": null,
+      "address": "201 3rd Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Artificial intelligence",
+      "line": "Researches what goes on inside AI models",
+      "audience": "AI researchers"
+    },
+    {
+      "id": "autumn-labs",
+      "yc": "autumn-labs",
+      "name": "Autumn Labs",
+      "size": null,
+      "address": "350 Townsend Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Robotics",
+      "line": "Monitors industrial robots",
+      "audience": "factories with robots"
+    },
+    {
+      "id": "david-ai",
+      "yc": "david-ai",
+      "name": "David AI",
+      "size": null,
+      "address": "101 Montgomery Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Data",
+      "line": "Records speech and sound for training AI",
+      "audience": "teams that build audio models"
+    },
+    {
+      "id": "pharos",
+      "yc": "pharos",
+      "name": null,
+      "size": null,
+      "address": "1885 Mission Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Health software",
+      "line": "Finds avoidable harm in hospital records",
+      "audience": "hospital quality teams"
+    },
+    {
+      "id": "anglera",
+      "yc": "anglera",
+      "name": null,
+      "size": null,
+      "address": "39 Tehama Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Retail software",
+      "line": "Fills in missing product details",
+      "audience": "online shops"
+    },
+    {
+      "id": "archilabs",
+      "yc": "archilabs",
+      "name": "ArchiLabs",
+      "size": null,
+      "address": "128 King Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Construction",
+      "line": "AI for designing data centres",
+      "audience": "architects and engineers"
+    },
+    {
+      "id": "steinmetz",
+      "yc": "steinmetz",
+      "name": null,
+      "size": null,
+      "address": "2565 3rd Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Hardware",
+      "line": "Power electronics for vehicles and machines",
+      "audience": "makers of electric machines"
+    },
+    {
+      "id": "contrario",
+      "yc": "contrario",
+      "name": null,
+      "size": null,
+      "address": "333 Kearny Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Hiring",
+      "line": "Matches companies with recruiters",
+      "audience": "companies that hire"
+    },
+    {
+      "id": "salespatriot",
+      "yc": "salespatriot",
+      "name": "SalesPatriot",
+      "size": null,
+      "address": "315 Montgomery Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Logistics",
+      "line": "Software for quotes and purchasing in supply chains",
+      "audience": "distributors"
+    },
+    {
+      "id": "afterquery",
+      "yc": "afterquery",
+      "name": "AfterQuery",
+      "size": null,
+      "address": "101 2nd Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Data",
+      "line": "Puts together data for training AI models",
+      "audience": "AI labs"
+    },
+    {
+      "id": "halluminate",
+      "yc": "halluminate",
+      "name": null,
+      "size": null,
+      "address": "610 22nd Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Artificial intelligence",
+      "line": "Practice environments for AI agents",
+      "audience": "AI labs"
+    },
+    {
+      "id": "janet-ai",
+      "yc": "tryjanet",
+      "name": "Janet AI",
+      "size": null,
+      "address": "351 California Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Sales software",
+      "line": "Lists which visitors are likely to buy",
+      "audience": "sales teams"
+    },
+    {
+      "id": "one-robot",
+      "yc": "one-robot",
+      "name": "One Robot",
+      "size": null,
+      "address": "1663 Mission Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Robotics",
+      "line": "Simulated worlds for testing robots",
+      "audience": "robotics teams"
+    },
+    {
+      "id": "ossus",
+      "yc": "ossus",
+      "name": null,
+      "size": null,
+      "address": "989 Market Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Education",
+      "line": "Catalogue software for libraries",
+      "audience": "librarians"
+    },
+    {
+      "id": "primitive",
+      "yc": "primitive",
+      "name": null,
+      "size": null,
+      "address": "639 Howard Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Infrastructure",
+      "line": "Lets AI agents send and receive messages",
+      "audience": "developers of AI agents"
+    },
+    {
+      "id": "tolmo",
+      "yc": "tolmo",
+      "name": null,
+      "size": null,
+      "address": "28 2nd Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Security",
+      "line": "AI that looks for security holes in cloud systems",
+      "audience": "software teams"
+    },
+    {
+      "id": "evident-machines",
+      "yc": "evident-machines",
+      "name": null,
+      "size": null,
+      "address": "505 Montgomery Street",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Hardware",
+      "line": "Automated labs for electrical engineering",
+      "audience": "electrical engineers"
+    },
+    {
+      "id": "quilt-data",
+      "yc": "quilt-data",
+      "name": "Quilt Data",
+      "size": null,
+      "address": "595 Pacific Avenue",
+      "evidence": null,
+      "checked": null,
+      "tier": "standard",
+      "industry": "Data",
+      "line": "Version control for scientific data",
+      "audience": "life science teams"
+    }
+  ],
+  "invented": [
+    {
+      "id": "parcel-theory",
+      "name": "Piano By Noon",
+      "line": "Same-day delivery for things that do not fit in a van",
+      "audience": "people with a piano and a deadline",
+      "industry": "Delivery",
+      "size": "11-50",
+      "template": "startup-floor",
+      "street": "Folsom Street",
+      "near": "1123 Folsom Street"
+    },
+    {
+      "id": "second-ticket",
+      "name": "Forty Unread",
+      "line": "Customer support for companies that have none",
+      "audience": "companies that stopped answering",
+      "industry": "Customer support",
+      "size": "1-10",
+      "template": "shared-desk",
+      "street": "Mission Street",
+      "near": "1750 Mission Street"
+    },
+    {
+      "id": "halfstack",
+      "name": "Friday Leftovers",
+      "line": "Finishes software other people started",
+      "audience": "companies whose last developer left on a Friday",
+      "industry": "Developer tools",
+      "size": "11-50",
+      "template": "loft",
+      "street": "Columbus Avenue",
+      "near": "535 Columbus Avenue"
+    },
+    {
+      "id": "tenor-grid",
+      "name": "Tenor Grid",
+      "line": "Forecasts for the power grid",
+      "audience": "power companies and whoever watches the dials",
+      "industry": "Energy",
+      "size": "51-200",
+      "template": "tower",
+      "street": "Pine Street",
+      "near": "333 Pine Street"
+    },
+    {
+      "id": "old-salt-robotics",
+      "name": "Old Salt Robotics",
+      "line": "Robots that clean boats",
+      "audience": "harbours, ferries and one very dirty yacht",
+      "industry": "Robotics",
+      "size": "11-50",
+      "template": "lab",
+      "street": "3rd Street",
+      "near": "2051 3rd Street"
+    },
+    {
+      "id": "slow-lantern",
+      "name": "Politely Busy",
+      "line": "A calendar that says no",
+      "audience": "people who said yes too often",
+      "industry": "Productivity",
+      "size": "1-10",
+      "template": "shared-desk",
+      "street": "16th Street",
+      "near": "2300 16th Street"
+    }
+  ],
+  "leftOut": [
+    {
+      "yc": "cruise",
+      "name": null,
+      "reason": "No longer trading under this name"
+    },
+    {
+      "yc": "machine-zone",
+      "name": null,
+      "reason": "Bought, and no longer under this name"
+    },
+    {
+      "yc": "stripe",
+      "name": null,
+      "reason": "Its own site names an office in South San Francisco"
+    },
+    {
+      "yc": "embark-trucks",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "go1",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "dropbox",
+      "name": null,
+      "reason": "Its own site and the registry name different addresses, and the older office is reported as sublet"
+    },
+    {
+      "yc": "influxdata",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "bitmovin",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "openinvest",
+      "name": null,
+      "reason": "Bought, and no longer under this name"
+    },
+    {
+      "yc": "plangrid",
+      "name": null,
+      "reason": "Bought, and no longer under this name"
+    },
+    {
+      "yc": "freshpaint",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "memfault",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "ready",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "spire-health",
+      "name": null,
+      "reason": "Bought, and no longer under this name"
+    },
+    {
+      "yc": "compose",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "taxgpt",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "legalist",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "pachyderm",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "wefunder",
+      "name": null,
+      "reason": "Its site refused to be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "realm",
+      "name": null,
+      "reason": "Bought, and no longer under this name"
+    },
+    {
+      "yc": "hipmunk",
+      "name": null,
+      "reason": "No longer trading"
+    },
+    {
+      "yc": "plane",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "crowdai",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "shasqi",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "pocket",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "theorem",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "zitara-technologies-inc",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "openlayer",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "modern-fertility",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "metriport",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "uplane",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "mastra",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "invert",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "hud",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "conduit-ai",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "truva",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "sigopt",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "numen",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "canix",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "zbiotics",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "revl",
+      "name": null,
+      "reason": "No longer trading under this name"
+    },
+    {
+      "yc": "waterplan",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "copia",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "litellm",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "product-hunt",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "kinside",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "conduit",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "deepnight",
+      "name": null,
+      "reason": "Not chosen for the game"
+    },
+    {
+      "yc": "lapel",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "token-transit",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "dover",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "sixtyfour",
+      "name": null,
+      "reason": "Not chosen for the game"
+    },
+    {
+      "yc": "blaze",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "substrate",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "phonic",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "cloudthread",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "dodo",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "roe",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "matter",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "rinse",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "onetext",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "fig",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "satsuma",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "bristle",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "dedalus-labs",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "fundersclub",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "andy-ai",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "render",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "entvin",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "trellistech",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "sorcerer",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "nara",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "normal",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "riskcube",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "yourchoice-therapeutics",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "andi",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "landed",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "autocomputer",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "focal",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "fluently",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "baseframe",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "sponge",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "hedge",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "linklane",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "coil-inc",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": "flowscope",
+      "name": null,
+      "reason": "Its own site names another address than the registry does"
+    },
+    {
+      "yc": "level",
+      "name": null,
+      "reason": "Its site could not be read, and the registration alone was not enough"
+    },
+    {
+      "yc": null,
+      "name": "Uber",
+      "reason": "Its site refused to be read"
+    },
+    {
+      "yc": null,
+      "name": "Coinbase",
+      "reason": "No address on a page that could be read"
+    },
+    {
+      "yc": null,
+      "name": "Lyft",
+      "reason": "No address on a page that could be read"
+    },
+    {
+      "yc": null,
+      "name": "Reddit",
+      "reason": "Its own pages gave no street address that could be confirmed"
+    },
+    {
+      "yc": null,
+      "name": "Yelp",
+      "reason": "The page that names an address is from 2020"
+    },
+    {
+      "yc": null,
+      "name": "Cursor",
+      "reason": "Its own pages give only a mailbox"
+    },
+    {
+      "yc": null,
+      "name": "Perplexity",
+      "reason": "No address on a page that could be read"
+    },
+    {
+      "yc": null,
+      "name": "LinkedIn",
+      "reason": "No San Francisco street address on its own pages"
+    },
+    {
+      "yc": null,
+      "name": "Nextdoor",
+      "reason": "No address on a page that could be read"
+    },
+    {
+      "yc": null,
+      "name": "Chime",
+      "reason": "No address on a page that could be read"
+    },
+    {
+      "yc": null,
+      "name": "Twilio",
+      "reason": "Its own pages name two different addresses"
+    },
+    {
+      "yc": null,
+      "name": "Linear",
+      "reason": "Its own pages give only a mailbox"
+    },
+    {
+      "yc": null,
+      "name": "Airtable",
+      "reason": "Part of another company now"
+    },
+    {
+      "yc": "daily",
+      "name": null,
+      "reason": "Part of another company now"
+    },
+    {
+      "yc": "aluna",
+      "name": null,
+      "reason": "Its site did not answer when it was checked"
+    },
+    {
+      "yc": "supertokens",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "decisional-ai",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "healthspark",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "beacons",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "accord",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "levro",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "integuru",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "rewbi",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "pinnacle",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "mica-ai",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "roundabout-technologies",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "flowtel",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "bindwell",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "theorem-2",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "pax-historia",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "prized",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "neomatter",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "vorelios",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": "tumult",
+      "name": null,
+      "reason": "Its address is not clearly an office"
+    }
+  ],
+  "buildings": [
+    {
+      "address": "415 Mission Street",
+      "name": "Salesforce Tower",
+      "floors": 61,
+      "lookFrom": null,
+      "reachM": 70
+    },
+    {
+      "address": "181 Fremont Street",
+      "name": "181 Fremont",
+      "floors": 56,
+      "lookFrom": null,
+      "reachM": null
+    },
+    {
+      "address": "1 Market Street",
+      "name": "One Market Plaza",
+      "floors": null,
+      "lookFrom": null,
+      "reachM": null
+    },
+    {
+      "address": "555 California Street",
+      "name": "555 California",
+      "floors": 52,
+      "lookFrom": null,
+      "reachM": null
+    },
+    {
+      "address": "2 Embarcadero Center",
+      "name": "Two Embarcadero Center",
+      "floors": 30,
+      "lookFrom": "201 Sacramento Street",
+      "reachM": null
+    },
+    {
+      "address": "1155 Battery Street",
+      "name": "Levi's Plaza",
+      "floors": null,
+      "lookFrom": null,
+      "reachM": 120
+    },
+    {
+      "address": "2 Harrison Street",
+      "name": "2 Harrison Street",
+      "floors": null,
+      "lookFrom": null,
+      "reachM": 70
+    },
+    {
+      "address": "555 De Haro Street",
+      "name": "555 De Haro Street",
+      "floors": null,
+      "lookFrom": null,
+      "reachM": 70
+    }
+  ]
+}

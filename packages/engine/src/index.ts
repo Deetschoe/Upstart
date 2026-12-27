@@ -493,10 +493,12 @@ export type { SummonCarCommandOptions, SummonSpot } from './gameplay/summon-car.
 export { showMainMenu } from './ui/main-menu.js';
 export type {
   GameMode as SessionMode,
+  CareerProgress,
   LoadProgress,
   MainMenu,
   MainMenuOptions,
   MenuChoice,
+  MenuProgress,
   StoryProgress,
 } from './ui/main-menu.js';
 export { standardMenuSettings } from './ui/menu-view.js';
@@ -521,3 +523,33 @@ export { createTileSurfaceProbe } from './gameplay/trash-site.js';
 
 export { createSettingsPanel } from './ui/settings.js';
 export type { SettingsPanel, SettingsPanelOptions } from './ui/settings.js';
+
+export { createCareerLayer } from './career/career-layer.js';
+export type { WorldLayerFactory } from './runtime/world-layer.js';
+export { CAREER_HOME } from './career/home.js';
+export type { CareerLayerOptions } from './career/career-layer.js';
+export type {
+  CareerCard,
+  CareerDirector,
+  CareerDoor,
+  CareerPage,
+  CareerPerson,
+  CareerTarget,
+  CompaniesOptions,
+  CourierDrop,
+  CourierJob,
+  DaySlot,
+  OfficeState,
+  PhoneAction,
+  PhoneApp,
+  PhonePage,
+  PhoneRow,
+  ReviewCard,
+  ReviewJob,
+  SupportJob,
+  SupportTicket,
+  WorkFeedback,
+  WorkJob,
+  WorkKind,
+  WorkResult,
+} from './career/contract.js';

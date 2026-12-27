@@ -7,15 +7,15 @@ uses. The Mission story stays as it was, under the name Neighborhood story.
 
 ## How it fits together
 
-| Part | Where | Knows about |
-|---|---|---|
-| Contracts for companies | `packages/shared/src/company.ts` | nothing |
-| Rules, jobs, story, save | `packages/game/src/career/` | shared, and the types in the engine's contract |
-| What the engine asks of the rules | `packages/engine/src/career/contract.ts` | nothing of the rules |
-| Doors, lobby, elevator, offices | `packages/engine/src/career/companies-layer.ts` and beside it | the contract |
-| Phone, work panels, pages | `packages/engine/src/career/` | the contract |
-| The introduction | `src/career.ts` | both sides |
-| Company data | `pipeline/src/companies/` to `content/companies/` | shared |
+| Part                              | Where                                                         | Knows about                                    |
+| --------------------------------- | ------------------------------------------------------------- | ---------------------------------------------- |
+| Contracts for companies           | `packages/shared/src/company.ts`                              | nothing                                        |
+| Rules, jobs, story, save          | `packages/game/src/career/`                                   | shared, and the types in the engine's contract |
+| What the engine asks of the rules | `packages/engine/src/career/contract.ts`                      | nothing of the rules                           |
+| Doors, lobby, elevator, offices   | `packages/engine/src/career/companies-layer.ts` and beside it | the contract                                   |
+| Phone, work panels, pages         | `packages/engine/src/career/`                                 | the contract                                   |
+| The introduction                  | `src/career.ts`                                               | both sides                                     |
+| Company data                      | `pipeline/src/companies/` to `content/companies/`             | shared                                         |
 
 The rules are pure: no clock, no storage but the one handed in, no randomness but a seed in the
 save. They answer with plain data and the engine draws it. In Free Roam there is no director: the
@@ -33,13 +33,13 @@ the game.
 
 One data file, `packages/game/src/career/ladder.ts`.
 
-| Level | Pay a shift | Opens with |
-|---|---|---|
-| 1 Errands and ops | $90 | nothing |
-| 2 Support | $130 | 3 good shifts |
-| 3 Junior builder | $190 | builder 2 and an interview |
-| 4 Senior builder | $320 | builder 4 and somebody who vouches |
-| 5 Lead | $500 | reputation and a finished project |
+| Level             | Pay a shift | Opens with                         |
+| ----------------- | ----------- | ---------------------------------- |
+| 1 Errands and ops | $90         | nothing                            |
+| 2 Support         | $130        | 3 good shifts                      |
+| 3 Junior builder  | $190        | builder 2 and an interview         |
+| 4 Senior builder  | $320        | builder 4 and somebody who vouches |
+| 5 Lead            | $500        | reputation and a finished project  |
 
 Skills are builder, people and operations. Reputation is kept per person and per company. A lock
 always says what is missing.
@@ -48,14 +48,14 @@ always says what is missing.
 
 Everything that goes wrong in the story goes wrong at one of these. The ids are fixed.
 
-| Id | Name | What it is | Template |
-|---|---|---|---|
-| `parcel-theory` | Parcel Theory | Same-day delivery for things that do not fit in a van | `startup-floor` |
-| `second-ticket` | Second Ticket | Customer support for companies that have none | `shared-desk` |
-| `halfstack` | Halfstack | Finishes software other people started | `loft` |
-| `tenor-grid` | Tenor Grid | Forecasts for the power grid | `tower` |
-| `old-salt-robotics` | Old Salt Robotics | Robots that clean boats | `lab` |
-| `slow-lantern` | Slow Lantern | A calendar that says no | `shared-desk` |
+| Id                  | Name              | What it is                                            | Template        |
+| ------------------- | ----------------- | ----------------------------------------------------- | --------------- |
+| `parcel-theory`     | Piano By Noon     | Same-day delivery for things that do not fit in a van | `startup-floor` |
+| `second-ticket`     | Forty Unread      | Customer support for companies that have none         | `shared-desk`   |
+| `halfstack`         | Friday Leftovers  | Finishes software other people started                | `loft`          |
+| `tenor-grid`        | Tenor Grid        | Forecasts for the power grid                          | `tower`         |
+| `old-salt-robotics` | Old Salt Robotics | Robots that clean boats                               | `lab`           |
+| `slow-lantern`      | Politely Busy     | A calendar that says no                               | `shared-desk`   |
 
 ## Real companies
 

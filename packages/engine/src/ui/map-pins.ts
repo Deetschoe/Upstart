@@ -12,7 +12,9 @@ import type { MapView } from './map.js';
 export interface MapPin {
   readonly id: string;
   readonly name: string;
-  readonly kind: 'cafe' | 'shop';
+  readonly kind: 'cafe' | 'shop' | 'company';
+  /** One of very many: a dot without a name until the map is close enough to tell them apart. */
+  readonly isMinor?: boolean;
   readonly x: number;
   readonly z: number;
 }
@@ -25,6 +27,7 @@ const NAMES_TO_M = 1800;
 const INK = 'rgba(10,14,22,0.85)';
 const CAFE_COLOUR = '#7a4a2b';
 const SHOP_COLOUR = '#3f5f8a';
+const COMPANY_COLOUR = '#4b3f8f';
 export const WAYPOINT_COLOUR = '#4fe0d0';
 
 /** The pin nearest the middle, if there is one near it. */
@@ -101,16 +104,19 @@ export function paintPins(
     ctx.translate(px, py);
     const size = (isPicked ? 1.35 : 1) * ratio;
     ctx.scale(size, size);
-    sign(ctx, pin.kind, isGoal, isPicked);
+    const isDot = pin.isMinor === true && spanM > NAMES_TO_M && !isGoal && !isPicked;
+    if (isDot) dot(ctx);
+    else sign(ctx, pin.kind, isGoal, isPicked);
     ctx.restore();
-    shown.push({ pin, px, py });
+    if (!isDot) shown.push({ pin, px, py });
   }
   // Signs first, so that no name is under one, and the names that matter most get their place.
   const taken = shown.map(({ px, py }) => boxAround(px, py, 20 * ratio, 20 * ratio));
-  const rank = ({ id }: MapPin): number => (id === picked?.id ? 0 : id === waypoint?.id ? 1 : 2);
+  const rank = ({ id, isMinor }: MapPin): number =>
+    id === picked?.id ? 0 : id === waypoint?.id ? 1 : isMinor ? 3 : 2;
   for (const { pin, px, py } of shown.sort((a, b) => rank(a.pin) - rank(b.pin))) {
     const isPicked = pin.id === picked?.id;
-    if (rank(pin) === 2 && spanM > NAMES_TO_M) continue;
+    if (rank(pin) >= 2 && spanM > NAMES_TO_M) continue;
     ctx.font = `650 ${String(Math.round((isPicked ? 14 : 12) * ratio))}px ui-sans-serif,system-ui,sans-serif`;
     const away = (isPicked ? 22 : 18) * ratio;
     const width = ctx.measureText(pin.name).width + 4 * ratio;
@@ -155,6 +161,22 @@ export function nameHeight(
   return null;
 }
 
+function dot(ctx: CanvasRenderingContext2D): void {
+  ctx.beginPath();
+  ctx.arc(0, 0, 3, 0, Math.PI * 2);
+  ctx.fillStyle = COMPANY_COLOUR;
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+}
+
+const COLOURS: Readonly<Record<MapPin['kind'], string>> = Object.freeze({
+  cafe: CAFE_COLOUR,
+  shop: SHOP_COLOUR,
+  company: COMPANY_COLOUR,
+});
+
 function sign(
   ctx: CanvasRenderingContext2D,
   kind: MapPin['kind'],
@@ -173,7 +195,7 @@ function sign(
   }
   ctx.beginPath();
   ctx.roundRect(-8, -8, 16, 16, 4);
-  ctx.fillStyle = kind === 'cafe' ? CAFE_COLOUR : SHOP_COLOUR;
+  ctx.fillStyle = COLOURS[kind];
   ctx.fill();
   ctx.lineWidth = isPicked ? 2 : 1.2;
   ctx.strokeStyle = '#ffffff';
@@ -191,6 +213,18 @@ function sign(
     ctx.fill();
     ctx.beginPath();
     ctx.arc(2.8, -0.4, 2, -Math.PI / 2, Math.PI / 2);
+  } else if (kind === 'company') {
+    // An office block: two rows of windows and a door.
+    ctx.rect(-4, -5, 8, 10);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.fillStyle = COMPANY_COLOUR;
+    for (const x of [-2.4, 0.8]) {
+      for (const y of [-3.4, -0.6]) ctx.rect(x, y, 1.6, 1.6);
+    }
+    ctx.rect(-1, 2.4, 2, 2.6);
+    ctx.fill();
+    return;
   } else {
     ctx.rect(-4, -2.4, 8, 6.2);
     ctx.fill();
