@@ -583,17 +583,12 @@ The loop: low health → find trash → punch it → eat → keep going.
 Drinking makes you drunk, and being drunk is **bad for you** — that is the point, not a
 punishment bolted on afterwards.
 
-- Drunkenness runs 0–1, decays at 0.0048/s (roughly 70 s to sober from one drink, 208 s from
-  full) and drains **0.48 HP/s at full**, scaled by the level.
-- **The decay and the drain were retuned together, and had to be.** The state used to clear
-  at 0.012/s, which is a drink that is over before you have walked anywhere with it — the
-  gait, the camera and the car all cost more to build than they were on screen for. Slowing
-  the decay by 2.5× without touching the drain would have taken a full bender from ~58 HP to
-  ~140: a third drink would kill you outright, which is not a longer effect, it is a shorter
-  life. The drain came down by roughly the same factor, so the whole bill is still ~50 HP —
-  the same cost, spread over three and a half minutes instead of eighty seconds.
-- The drunk clip set replaces the whole locomotion triple — idle, walk, run — at 0.30 and is
-  released at 0.20. Hysteresis, because a single threshold flickers when the value sits on it.
+- Drunkenness runs 0–1 and a drink adds 0.34. More drinks make it **stronger, never longer**: it
+  falls to zero 20 to 30 seconds after the last one, drawn anew for each drink. Coffee halves both.
+  The rules are in `gameplay/drunk.ts`.
+- It drains **1.4 HP/s at full**, scaled by the level: about 6 HP for one drink and 18 for three.
+- The drunk clip set replaces the whole locomotion triple — idle, walk, run — for exactly as long as
+  the level is above zero. The walk, the camera, the car and what people say all end together.
 - The character is **slowed to 0.23× as well**, not just re-clipped. The drunk walk is
   authored at 0.63 m/s and the drunk run at 1.31, against a sober free speed of 4.2; playing
   those clips over sober speeds is a moonwalk. 0.23 puts an unsprinting drunk at 0.97 m/s and

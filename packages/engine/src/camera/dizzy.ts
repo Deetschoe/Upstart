@@ -11,7 +11,7 @@
  * on every machine. It is C-infinity smooth, so there is no frame where the camera jerks. And
  * the incommensurate periods mean the pattern does not visibly loop the way a single sine or
  * a short noise table does — the shortest exact repeat is several minutes, which is longer
- * than any bender the decay rate allows.
+ * than any bender `gameplay/drunk.ts` allows.
  *
  * **It rolls and it breathes. It does not re-aim.** There were yaw and pitch terms here and
  * they were the wrong idea: drifting where the camera points fights the mouse for control of

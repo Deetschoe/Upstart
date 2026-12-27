@@ -15,8 +15,8 @@
  *
  * ## Why there is no hysteresis here
  *
- * Every other threshold in the engine has some — gait at 3.1/2.5 m/s, drunkenness at
- * 0.3/0.2 — because a player can sit on top of a continuous value and flicker across it.
+ * Other thresholds in the engine have some — gait at 3.1/2.5 m/s — because a player can sit on
+ * top of a continuous value and flicker across it.
  * This one is a typed command. There is nothing to sit on top of, and a mode that resisted
  * being changed back would be a bug rather than damping.
  */

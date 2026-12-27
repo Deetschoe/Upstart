@@ -93,6 +93,7 @@ import {
   type Inventory,
   type ItemKind,
 } from '../gameplay/inventory.js';
+import { createDrunkenness } from '../gameplay/drunk.js';
 import { headingToTarget, nearestInArc } from '../gameplay/melee.js';
 import { spawnItemCommands, type SpawnKind } from '../gameplay/spawn-item.js';
 import { createTrashField, type TrashField } from '../gameplay/trash.js';
@@ -777,32 +778,6 @@ const FOOD_HEALTH = 28;
 /** A drink is worse food. That is the trade: it heals a little and costs you later. */
 const DRINK_HEALTH = 10;
 
-/**
- * Drunkenness, 0..1: how much a drink adds, and how fast it wears off.
- *
- * Three drinks reach the top. Sobering up from full takes **three and a half minutes**, up from
- * eighty seconds: at the old rate a drink was over before the drunk clip set had finished
- * downloading, and the state read as a stumble rather than as a decision. Long enough now that
- * you make travel plans around it — the drunk car is a different car, and the camera is a
- * problem you have to drive through.
- */
-const DRUNK_PER_DRINK = 0.34;
-const DRUNK_DECAY_PER_S = 0.0048;
-/** Hysteresis again: the drunk gait engages higher than it disengages, so hovering on the
- * threshold does not swap the whole locomotion set several times a second. */
-const DRUNK_ONSET = 0.3;
-const DRUNK_RELEASE = 0.2;
-/**
- * HP per second at full drunkenness, scaled down as it wears off. Being drunk is bad for you —
- * that is the design, not a punishment bolted on afterwards.
- *
- * Cut with the decay rate, not left alone. The cost of a bender is the *integral*: at 1.4 HP/s
- * over the old eighty-second decay it was about 58 HP, most of a health bar. Tripling the
- * duration at that rate would have made a third drink fatal on its own, which turns "live with
- * it" into "do not touch it". 0.48 over the new curve is 50 HP — the same bill, spread over
- * three and a half minutes instead of eighty seconds, and survivable if you eat.
- */
-const DRUNK_DAMAGE_PER_S = 0.48;
 /**
  * Multiplier on the character's speed while drunk — read off the clips, not chosen by taste.
  *
@@ -2479,7 +2454,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** The shared vehicle the local player rides in as a passenger. */
   let sharedPassengerId: VehicleId | null = null;
   let health = MAX_HEALTH;
-  let drunkenness = 0;
+  const drunkenness = createDrunkenness(Math.random);
   /** The drunkenness and the boost state the car's current tuning was built for. See `retuneCar`. */
   let carTunedAt = 0;
   let carTunedBoost = false;
@@ -2612,7 +2587,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     health = MAX_HEALTH;
     // Or the drain that killed them carries straight on through the new life.
-    drunkenness = 0;
+    drunkenness.sober();
     haptics.play('respawn');
     layers?.vacate();
     if (sfPreview !== null) {
@@ -2695,12 +2670,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     );
     if (kind === 'coffee') {
       // Not a cure, whatever anybody says, but it helps.
-      drunkenness *= 0.5;
+      drunkenness.coffee();
     }
     if (kind !== 'drink') {
       return;
     }
-    drunkenness = Math.min(1, drunkenness + DRUNK_PER_DRINK);
+    drunkenness.drink();
     drunkClips ??= loadClipSet({ url: drunkClipsUrl, label: 'drunk clips' })
       .then((clips) => {
         animator?.addClips(clips);
@@ -2714,12 +2689,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   /** Drunkenness wears off, and costs health while it lasts. */
   function updateDrunk(deltaS: number): void {
-    if (drunkenness > 0) {
-      drunkenness = Math.max(0, drunkenness - DRUNK_DECAY_PER_S * deltaS);
-      applyDamage(DRUNK_DAMAGE_PER_S * drunkenness * deltaS, false);
+    if (drunkenness.level > 0) {
+      applyDamage(drunkenness.update(deltaS), false);
     }
     const wasDrunk = animator?.drunk ?? false;
-    const drunk = drunkenness >= (wasDrunk ? DRUNK_RELEASE : DRUNK_ONSET);
+    const drunk = drunkenness.level > 0;
     if (drunk !== wasDrunk) {
       animator?.setDrunk(drunk);
     }
@@ -2737,13 +2711,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // second, which is about how long the character takes to reach the run clip anyway.
     exertion = damp(exertion, controller.sprinting && mode === 'onFoot' ? 1 : 0, 0.25, deltaS);
 
-    // Gated on the `drunk` flag, not on the raw level, so the camera is level again at the
-    // exact moment the drunk walk stops. The continuous number takes another forty seconds to
-    // reach zero after the gait has been handed back, and a player who is visibly sober
-    // watching a horizon that still is not reads that as the camera being broken rather than
-    // as a hangover. Sober returns `NO_SWAY` by identity, so it costs nothing per frame.
+    // The walk, the camera and the car all stop at the same moment, when the level reaches zero.
+    // A sober-looking player watching a horizon that still tips reads it as a broken camera.
+    // Sober returns `NO_SWAY` by identity, so it costs nothing per frame.
     const sway = drunk && !accessibility.reduceMotion;
-    follow.setSway(sway ? dizzySway(elapsedS, drunkenness, exertion) : NO_SWAY);
+    follow.setSway(sway ? dizzySway(elapsedS, drunkenness.level, exertion) : NO_SWAY);
   }
 
   /**
@@ -2760,19 +2732,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   function retuneCar(): void {
     const factory = loan?.ride.tuning ?? DEFAULT_VEHICLE_TUNING;
     if (
-      Math.abs(drunkenness - carTunedAt) <= 0.01 &&
+      Math.abs(drunkenness.level - carTunedAt) <= 0.01 &&
       boost.active === carTunedBoost &&
       factory === carTunedFrom
     ) {
       return;
     }
     carTunedFrom = factory;
-    carTunedAt = drunkenness;
+    carTunedAt = drunkenness.level;
     carTunedBoost = boost.active;
     // Boost on the outside: drinking multiplies the car it is applied to, and the boost
     // multiplies whatever car you are actually driving. Composed the other way the drunk gains
     // would silently scale the boost as well.
-    drivenCar().tuning = boostedTuning(drunkTuning(factory, drunkenness), boost.active);
+    drivenCar().tuning = boostedTuning(drunkTuning(factory, drunkenness.level), boost.active);
   }
 
   function enterCar(): void {
@@ -3784,6 +3756,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     layerPlayer.alive = health > 0;
     layerPlayer.mode = mode;
     layerPlayer.flying = controller.flying;
+    layerPlayer.drunk = drunkenness.level > 0;
     if (mode === 'driving') {
       const cycled = drivenBike();
       const ridden = (cycled ?? drivenCar()).state;
@@ -3848,7 +3821,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       travel: mode === 'driving' ? riding : mode === 'passenger' ? 'passenger' : 'foot',
       borrowed: mode === 'driving' && loan !== null,
       alive: health > 0,
-      drunk: drunkenness,
+      drunk: drunkenness.level,
       bag,
       bagOpen: inventoryScreen.open,
       // Their own two, wherever they stand, also while they ride something they took.
@@ -3908,7 +3881,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
             animator?.release();
           }
           health = MAX_HEALTH;
-          drunkenness = 0;
+          drunkenness.sober();
           break;
         case 'purse':
           wallet.topUp(command.dollars, command.exact);
@@ -4927,7 +4900,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     hud.update({
       health: health / MAX_HEALTH,
-      drunk: drunkenness,
+      drunk: drunkenness.level,
       slots: quickView,
       selected: inventory.selected,
       prompt: currentPrompt(),
@@ -5016,7 +4989,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     hapticSources.wheelspin =
       mode === 'driving' && !cycling ? vehicle.wheelspinMps / WHEELSPIN_FULL_MPS : 0;
     hapticSources.health = health / MAX_HEALTH;
-    hapticSources.drunkenness = drunkenness;
+    hapticSources.drunkenness = drunkenness.level;
     haptics.update(hapticSources, padInUse);
   }
 
@@ -5713,7 +5686,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
 
     get drunkenness(): number {
-      return drunkenness;
+      return drunkenness.level;
     },
 
     start(): void {

@@ -57,6 +57,7 @@ export interface WorldFrame {
     readonly alive: boolean;
     readonly mode: 'onFoot' | 'driving' | 'passenger';
     readonly flying: boolean;
+    readonly drunk?: boolean;
   };
   /** What the player is driving, or `null` on foot. */
   readonly ride: {

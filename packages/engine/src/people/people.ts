@@ -47,11 +47,6 @@ const AFTER_TALK_S = 0.8;
 const STOPPED_S = 2.2;
 const NEAR_CAR_M = 3.2;
 
-/** As `gameplay/drunk.ts` counts it, near enough for somebody watching from across a pavement. */
-const DRUNK_PER_DRINK = 0.34;
-const SOBER_PER_S = 0.0048;
-const LOOKS_DRUNK = 0.3;
-
 const STAFF_GREET_M = 3.6;
 const WAVE_M = 6.5;
 const REMARK_M = 4.5;
@@ -94,7 +89,7 @@ export function createPeople(host: WorldHost): WorldLayer {
   let crowd: Crowd | null = null;
   let kit: Kit | null = null;
   let disposed = false;
-  let drunkenness = 0;
+  let isDrunk = false;
   let afterTalkS = 0;
   let remarkS = 6;
   let waveS = 3;
@@ -368,7 +363,7 @@ export function createPeople(host: WorldHost): WorldLayer {
       life.startTalk(walker);
     }
     const talk = startTalk(person, memory.of(person.id), {
-      drunk: drunkenness > LOOKS_DRUNK,
+      drunk: isDrunk,
       night: CITY_UNIFORMS.night.value > 0.5,
       says,
       replies: staged?.replies,
@@ -446,10 +441,10 @@ export function createPeople(host: WorldHost): WorldLayer {
         memory.save();
         return;
       }
-      if (remarkS <= 0 && apart < REMARK_M && (drunkenness > LOOKS_DRUNK || night)) {
+      if (remarkS <= 0 && apart < REMARK_M && (isDrunk || night)) {
         who.greetCoolS = 90;
         remarkS = 14 + random() * 14;
-        say(who, any(drunkenness > LOOKS_DRUNK ? who.voice.drunk : who.voice.night));
+        say(who, any(isDrunk ? who.voice.drunk : who.voice.night));
         return;
       }
       if (waveS > 0 || person === null) continue;
@@ -475,7 +470,7 @@ export function createPeople(host: WorldHost): WorldLayer {
       wasAlive = player.alive;
       hitPlayerS -= deltaS;
       afterTalkS -= deltaS;
-      drunkenness = Math.max(0, drunkenness - SOBER_PER_S * deltaS);
+      isDrunk = player.drunk === true;
 
       const guests = partyGoers();
       if (guests.length !== partySize) {
@@ -633,13 +628,6 @@ export function createPeople(host: WorldHost): WorldLayer {
         isBusyWithPlayer(who);
       if (who.person?.serves !== true && !busy) hold(who, afterS + 0.5);
       return true;
-    },
-
-    useItem(kind) {
-      if (kind === 'drink') drunkenness = Math.min(1, drunkenness + DRUNK_PER_DRINK);
-      else if (kind === 'food') drunkenness *= 0.5;
-      // Watched, never taken: the runtime is the one that eats it.
-      return false;
     },
 
     punch(x, z, headingRad) {
