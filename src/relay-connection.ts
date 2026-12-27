@@ -18,10 +18,10 @@
  * reasons nobody ever diagnoses.
  */
 
-import { connectRelay } from '@grandfun/net';
-import type { RelayClient } from '@grandfun/net';
-import { NET_INSTANCE_CAP } from '@grandfun/shared';
-import type { AvatarAppearance } from '@grandfun/shared';
+import { connectRelay } from '@upstart/net';
+import type { RelayClient } from '@upstart/net';
+import { NET_INSTANCE_CAP } from '@upstart/shared';
+import type { AvatarAppearance } from '@upstart/shared';
 
 /** Close codes worth another attempt. Everything else is an answer, not an outage. */
 const RETRYABLE_CLOSE_CODES: readonly number[] = Object.freeze([1001, 1006, 1011, 4003]);

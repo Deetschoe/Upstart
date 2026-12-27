@@ -6,7 +6,7 @@
  * to round.
  */
 
-export const WALLET_KEY = 'grandfun.wallet';
+export const WALLET_KEY = 'upstart.wallet';
 
 /** Enough for a coffee, a ride and a ticket, so nobody has to work before they can play. */
 export const STARTING_DOLLARS = 240;
@@ -17,7 +17,7 @@ export const LATTE_DOLLARS = 6;
 export const CAN_DOLLARS = 2;
 
 /** The story is about having none, so it has a pocket of its own and leaves the other alone. */
-export const STORY_WALLET_KEY = 'grandfun.story.wallet';
+export const STORY_WALLET_KEY = 'upstart.story.wallet';
 
 export type Purse = 'own' | 'story' | 'career';
 

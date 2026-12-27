@@ -3,7 +3,7 @@
  *
  * A file that arrives from someone's exporter is a budget breach walking in the door. A
  * single `MeshStandardMaterial` with a 4K normal map costs more frame time than a whole
- * block of the flat, vertex-coloured geometry the rest of GrandFun is made of, and it will
+ * block of the flat, vertex-coloured geometry the rest of Upstart is made of, and it will
  * look worse standing next to it. So nothing imported is ever inserted as authored:
  * everything is converted down to `MeshLambertMaterial` on arrival, every map the look
  * does not use is stripped, and the cost is measured and handed back so the caller can
@@ -11,7 +11,7 @@
  *
  * ## Why the loaders are lazily imported
  *
- * `FBXLoader` alone is larger than several of GrandFun's own modules, and a player who
+ * `FBXLoader` alone is larger than several of Upstart's own modules, and a player who
  * never opens builder mode must not download it. Every loader is therefore behind a
  * dynamic `import()` keyed off the file extension, so the initial bundle carries none of
  * them and Vite emits each as its own chunk. The 8 MB initial-download budget currently
@@ -27,8 +27,8 @@
  * two numbers measure different things and averaging them into one would hide both.
  */
 
-import type { Vec3 } from '@grandfun/shared';
-import { triangleCount } from '@grandfun/engine';
+import type { Vec3 } from '@upstart/shared';
+import { triangleCount } from '@upstart/engine';
 import {
   BackSide,
   Box3,
@@ -343,7 +343,7 @@ export function createImportedMaterialLedger(
 // ---------------------------------------------------------------------------
 
 /**
- * The subset of a material GrandFun's look actually uses.
+ * The subset of a material Upstart's look actually uses.
  *
  * Everything not on this list — normal, roughness, metalness, AO, environment,
  * displacement, clearcoat, sheen, transmission — is dropped rather than approximated.
@@ -410,7 +410,7 @@ function buildFlatMaterial(spec: FlatMaterialSpec, name: string): MeshLambertMat
     color: new Color(spec.colourHex),
     // The look, and the reason imported geometry never needs averaged normals: a merged
     // buffer that carries none is smaller, and the facets are what make it read as
-    // GrandFun rather than as a stray asset-store download.
+    // Upstart rather than as a stray asset-store download.
     flatShading: true,
     vertexColors: spec.vertexColors,
     transparent: spec.transparent,
@@ -578,7 +578,7 @@ export interface NormaliseResult {
 }
 
 /**
- * Convert a freshly loaded graph into something GrandFun can draw, in place.
+ * Convert a freshly loaded graph into something Upstart can draw, in place.
  *
  * Exported separately from {@link createModelImporter} because it is the half worth
  * testing: it takes a scene graph and returns a report, so a hand-built `Group` of
@@ -759,7 +759,7 @@ function checkTexture(
   const ceiling = String(EDITOR_IMPORT_BUDGET.maxTextureSizePx);
   if (policy.resize !== null && policy.resize(texture, EDITOR_IMPORT_BUDGET.maxTextureSizePx)) {
     warnings.push(
-      `Downscaled ${label} to ${ceiling} px — GrandFun does not ship textures above 1K.`,
+      `Downscaled ${label} to ${ceiling} px — Upstart does not ship textures above 1K.`,
     );
     return texture;
   }

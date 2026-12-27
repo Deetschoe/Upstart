@@ -11,7 +11,7 @@
  * exactly like a broken teleport: a flat plane and nothing on it.
  */
 
-import { tileCoordFromLocal, tileIdFromCoord } from '@grandfun/shared';
+import { tileCoordFromLocal, tileIdFromCoord } from '@upstart/shared';
 
 import type { ChatCommand, ChatReply } from '../ui/chat.js';
 

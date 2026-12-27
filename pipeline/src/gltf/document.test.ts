@@ -1,11 +1,11 @@
-import { osmFeatureId } from '@grandfun/shared';
+import { osmFeatureId } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 import { MeshBuilder } from '../mesh/mesh.js';
 import { OutputError } from '../core/errors.js';
 import { buildTileGlb, decodeGltfJson } from './document.js';
 import { unpackGlb } from './glb.js';
 import type { GltfNodeSpec } from './document.js';
-import type { LocalPosition } from '@grandfun/shared';
+import type { LocalPosition } from '@upstart/shared';
 import type { MeshData } from '../mesh/mesh.js';
 import type { Rgb } from '../config/palette.js';
 

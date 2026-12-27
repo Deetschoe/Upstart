@@ -254,7 +254,7 @@ describe('tile set manifests', () => {
     tileSizeM: TILE_SIZE_M,
     bakeRevision: 1,
     bakedAt: '2026-08-08T00:00:00Z',
-    baseUri: 'https://cdn.example.org/grandfun/bake-001/',
+    baseUri: 'https://cdn.example.org/upstart/bake-001/',
     tiles: [
       {
         tileId: 'sf_p012_m003',

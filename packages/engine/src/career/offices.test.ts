@@ -1,4 +1,4 @@
-import { isCompanyCatalogue, OFFICE_TEMPLATES, type CompanyRecord } from '@grandfun/shared';
+import { isCompanyCatalogue, OFFICE_TEMPLATES, type CompanyRecord } from '@upstart/shared';
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 

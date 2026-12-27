@@ -54,7 +54,7 @@ try {
           : new Real(url, protocols);
       };
     },
-    { 'grandfun.playerName': 'parity', ...kept },
+    { 'upstart.playerName': 'parity', ...kept },
   );
   const enter = async () => {
     const query = MODE === 'menu' ? '' : `?mode=${MODE}&time=${TIME}`;
@@ -63,7 +63,7 @@ try {
       await sleep(4000);
       return;
     }
-    await page.waitForFunction('globalThis.__grandfun !== undefined', { timeout: 60000 });
+    await page.waitForFunction('globalThis.__upstart !== undefined', { timeout: 60000 });
     await page.waitForFunction(() => globalThis.document.querySelector('.gfm-load') === null, {
       timeout: 120000,
       polling: 500,
@@ -78,7 +78,7 @@ try {
       await page.keyboard.up(step.key);
       await sleep(step.waitMs ?? 700);
     } else if (step.go !== undefined) {
-      await page.evaluate(([x, z]) => globalThis.__grandfun.applyNetRespawn(x, z), step.go);
+      await page.evaluate(([x, z]) => globalThis.__upstart.applyNetRespawn(x, z), step.go);
       await sleep(step.waitMs ?? 3000);
     } else if (step.say !== undefined) {
       // The chat line, for `/tp x z`: `go` lands on the nearest street, which is not a doorstep.
@@ -92,7 +92,7 @@ try {
       await sleep(step.waitMs ?? 2500);
     } else if (step.walk !== undefined) {
       // Metres east and south of here, with the camera looking south, as it does indoors.
-      const at = () => page.evaluate(() => ({ ...globalThis.__grandfun.localSnapshot().position }));
+      const at = () => page.evaluate(() => ({ ...globalThis.__upstart.localSnapshot().position }));
       const from = await at();
       const goal = { x: from.x + step.walk[0], z: from.z + step.walk[1] };
       for (const [axis, more, less] of [
@@ -129,7 +129,7 @@ try {
       const path = join(outDir, `${step.shot}.jpg`);
       await page.screenshot({ path, type: 'jpeg', quality: 80 });
       const info = await page.evaluate(() => {
-        const runtime = globalThis.__grandfun;
+        const runtime = globalThis.__upstart;
         if (runtime === undefined) return null;
         const { render } = runtime.renderer.info;
         const { x, y, z } = runtime.localSnapshot()?.position ?? { x: 0, y: 0, z: 0 };

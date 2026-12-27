@@ -26,9 +26,9 @@
  * Hall to the Mission that is an error of roughly `32 × 1600 / 6371000 ≈ 8 mm`.
  */
 
-import { geodeticToLocal, localToGeodetic } from '@grandfun/shared';
+import { geodeticToLocal, localToGeodetic } from '@upstart/shared';
 import { SourceDataError } from '../core/errors.js';
-import type { TileFootprint } from '@grandfun/shared';
+import type { TileFootprint } from '@upstart/shared';
 import type { GeoRaster } from './geotiff.js';
 
 /**

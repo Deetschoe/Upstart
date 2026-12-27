@@ -10,21 +10,21 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage();
 // Skip the first-run character screen: a stored name auto-joins with the default look.
 await page.evaluateOnNewDocument(() => {
-  globalThis.localStorage.setItem('grandfun.playerName', 'parity');
+  globalThis.localStorage.setItem('upstart.playerName', 'parity');
 });
 await page.setViewport({ width: 1280, height: 720 });
 await page.goto('http://localhost:5174/?time=13:30', { waitUntil: 'domcontentloaded' });
-await page.waitForFunction('globalThis.__grandfun !== undefined', { timeout: 20000 });
+await page.waitForFunction('globalThis.__upstart !== undefined', { timeout: 20000 });
 await page.waitForFunction(
   () =>
-    globalThis.__grandfun.city?.stats().resident >= 6 &&
-    globalThis.__grandfun.city.stats().pending === 0,
+    globalThis.__upstart.city?.stats().resident >= 6 &&
+    globalThis.__upstart.city.stats().pending === 0,
   { timeout: 60000, polling: 500 },
 );
 await sleep(2500);
 await page.evaluate(
   (px, pz, ph, ppitch) => {
-    const rt = globalThis.__grandfun;
+    const rt = globalThis.__upstart;
     const y = rt.groundHeightAt(px, pz) + 1.65;
     rt.onFrame(() => {
       rt.camera.position.set(px, y, pz);

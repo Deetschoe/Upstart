@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Headless benchmark runner for GrandEngine.
+ * Headless benchmark runner for UpstartEngine.
  *
  * ENGINE.md's budgets are acceptance criteria, so CI has to be able to run the bench
  * scene and read the numbers back without a human watching a tab. This does that with
@@ -8,7 +8,7 @@
  * the Chrome DevTools Protocol is just JSON over a WebSocket — so puppeteer/playwright/ws
  * would only add install weight and a browser download we already have on the machine.
  *
- * The contract with the page: the bench scene sets `window.__GRANDFUN_BENCH__` to a report
+ * The contract with the page: the bench scene sets `window.__UPSTART_BENCH__` to a report
  * object once it has finished measuring. We poll for it, print it, and use its `passed`
  * flag as our exit status.
  *
@@ -58,7 +58,7 @@ const POLL_INTERVAL_MS = 1000;
  * with no CDP-side serialisation of getters, cycles or class instances in between.
  */
 const REPORT_EXPRESSION =
-  'window.__GRANDFUN_BENCH__ ? JSON.stringify(window.__GRANDFUN_BENCH__) : null';
+  'window.__UPSTART_BENCH__ ? JSON.stringify(window.__UPSTART_BENCH__) : null';
 
 /**
  * Reads the real GPU string. Headless Chrome silently falls back to SwiftShader/SwANGLE
@@ -564,7 +564,7 @@ async function waitForReport(client, deadlineMs) {
 
   throw new InfraError(
     `Timed out after ${Math.round((Date.now() - startedAt) / 1000)}s waiting for ` +
-      'window.__GRANDFUN_BENCH__. The page never published a report.',
+      'window.__UPSTART_BENCH__. The page never published a report.',
   );
 }
 
@@ -604,7 +604,7 @@ function printRange(label, range) {
  */
 function printReport(report) {
   console.log('');
-  console.log('=== GrandEngine benchmark ===');
+  console.log('=== UpstartEngine benchmark ===');
 
   const known = new Set(['summary', 'checks', 'budgets', 'failures', 'samples', 'passed']);
   for (const [key, value] of Object.entries(report)) {
@@ -711,7 +711,7 @@ console.error(`url:     ${options.url}`);
 
 // mkdtemp, not a fixed path: a throwaway profile guarantees no extensions, no cached
 // GPU blocklist decisions and no leftover state from a previous run skewing the timings.
-const profileDir = await bootstrap(() => mkdtemp(join(tmpdir(), 'grandfun-bench-')));
+const profileDir = await bootstrap(() => mkdtemp(join(tmpdir(), 'upstart-bench-')));
 let chrome = null;
 let cleanedUp = false;
 
@@ -787,11 +787,11 @@ try {
     report = JSON.parse(rawJson);
   } catch (error) {
     throw new InfraError(
-      `window.__GRANDFUN_BENCH__ was not valid JSON: ${error instanceof Error ? error.message : error}`,
+      `window.__UPSTART_BENCH__ was not valid JSON: ${error instanceof Error ? error.message : error}`,
     );
   }
   if (!isRecord(report)) {
-    throw new InfraError('window.__GRANDFUN_BENCH__ was not an object.');
+    throw new InfraError('window.__UPSTART_BENCH__ was not an object.');
   }
 
   if (options.outPath) {

@@ -73,7 +73,7 @@ describe('createQualityGovernor', () => {
 
 describe('createPictureQuality', () => {
   it('remembers a choice and ignores rubbish', () => {
-    const stored = new Map<string, string>([['grandfun.picture', 'banana']]);
+    const stored = new Map<string, string>([['upstart.picture', 'banana']]);
     const storage = {
       getItem: (key: string) => stored.get(key) ?? null,
       setItem: (key: string, value: string) => void stored.set(key, value),

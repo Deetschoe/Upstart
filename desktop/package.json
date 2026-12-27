@@ -1,8 +1,8 @@
 {
-  "name": "grandfun-desktop",
+  "name": "upstart-desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "Tauri v2 wrapper that opens the live GrandFun deployment in a native macOS window. Deliberately outside the pnpm workspace: it ships no JavaScript and `pnpm install` must never try to resolve it.",
+  "description": "Tauri v2 wrapper that opens the live Upstart deployment in a native macOS window. Deliberately outside the pnpm workspace: it ships no JavaScript and `pnpm install` must never try to resolve it.",
   "scripts": {
     "dev": "tauri dev",
     "build": "tauri build"

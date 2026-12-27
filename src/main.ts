@@ -27,10 +27,11 @@ import {
   type PlayerIdentity,
   type SessionMode,
   type StoryProgress,
-} from '@grandfun/engine';
-import { loadCareerSummary } from '@grandfun/game';
+} from '@upstart/engine';
+import { loadCareerSummary } from '@upstart/game';
 
 import { isFreeRoamOpen, noteFirstVisit } from './free-roam-lock.js';
+import { bringOldSaves, browserStorage } from './old-saves.js';
 
 import type { Disposable, Game } from './game.js';
 import { createSojoSession } from './sojo.js';
@@ -40,11 +41,11 @@ import type { SojoSession } from './sojo.js';
 if (import.meta.env['VITE_SOUNDS'] === 'public') CUE_BANK.publishedOnly();
 
 /**
- * The GrandFun client shell.
+ * The Upstart client shell.
  *
  * It finds the mount point, picks a scene from the query string, starts it and gets out
  * of the way. Everything visible — the frame loop, the world, the F3 overlay — belongs to
- * GrandEngine. The shell exists so that `pnpm build` produces a real production bundle
+ * UpstartEngine. The shell exists so that `pnpm build` produces a real production bundle
  * from the real workspace graph, which is what makes the 8 MB budget gate in CI
  * meaningful.
  *
@@ -65,12 +66,12 @@ if (import.meta.env['VITE_SOUNDS'] === 'public') CUE_BANK.publishedOnly();
  * ## Why the editor is wired up by the shell, in `./game.ts`
  *
  * The shell is the only module allowed to know about both halves. ESLint forbids
- * `packages/engine` from importing `@grandfun/editor`, and correctly so — the game must
+ * `packages/engine` from importing `@upstart/editor`, and correctly so — the game must
  * not carry the editor's weight for a player who never types `/build`. The engine
  * therefore publishes three seams and nothing more: {@link Runtime.onBuilderChange} to
  * say *when*, {@link Runtime.onFrame} to say *how often*, and
  * {@link Runtime.setEditorMaterialStats} to put imported art's budget on the F3 overlay
- * beside the city's. The `import('@grandfun/editor')` there is dynamic so that the whole
+ * beside the city's. The `import('@upstart/editor')` there is dynamic so that the whole
  * editor — three's FBX and OBJ loaders included — is a separate chunk that is fetched on
  * the first `/build` and never on a cold load.
  *
@@ -352,6 +353,9 @@ async function open(container: HTMLElement): Promise<Disposable> {
   });
   return game;
 }
+
+// Ahead of everything that reads a save or a setting.
+bringOldSaves(browserStorage());
 
 const opened = open(mount);
 

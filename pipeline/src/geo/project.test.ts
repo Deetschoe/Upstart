@@ -1,4 +1,4 @@
-import { SF_LOCAL_ORIGIN, localToGeodetic } from '@grandfun/shared';
+import { SF_LOCAL_ORIGIN, localToGeodetic } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 import { projectLatLon, projectPosition, projectPositions } from './project.js';
 import type { GeoPosition } from './geojson.js';

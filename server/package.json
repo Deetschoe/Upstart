@@ -1,9 +1,9 @@
 {
-  "name": "@grandfun/server",
+  "name": "@upstart/server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "REST economy API and WebSocket relay for GrandFun. Deferred.",
+  "description": "REST economy API and WebSocket relay for Upstart. Deferred.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -13,9 +13,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@grandfun/net": "workspace:*",
-    "@grandfun/rules": "workspace:*",
-    "@grandfun/shared": "workspace:*",
+    "@upstart/net": "workspace:*",
+    "@upstart/rules": "workspace:*",
+    "@upstart/shared": "workspace:*",
     "ws": "^8.21.3"
   },
   "devDependencies": {

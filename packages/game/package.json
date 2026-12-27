@@ -1,9 +1,9 @@
 {
-  "name": "@grandfun/game",
+  "name": "@upstart/game",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "GrandFun game rules, UI and progression. Consumes GrandEngine; owns no rendering.",
+  "description": "Upstart game rules, UI and progression. Consumes UpstartEngine; owns no rendering.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@grandfun/shared": "workspace:*",
-    "@grandfun/engine": "workspace:*"
+    "@upstart/shared": "workspace:*",
+    "@upstart/engine": "workspace:*"
   }
 }

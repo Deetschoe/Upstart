@@ -1,10 +1,10 @@
 {
-  "name": "@grandfun/engine",
+  "name": "@upstart/engine",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "sideEffects": false,
-  "description": "GrandEngine — GrandFun’s browser runtime layer, built on top of Three.js.",
+  "description": "UpstartEngine — Upstart’s browser runtime layer, built on top of Three.js.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -14,8 +14,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@grandfun/net": "workspace:*",
-    "@grandfun/shared": "workspace:*",
+    "@upstart/net": "workspace:*",
+    "@upstart/shared": "workspace:*",
     "@mediapipe/tasks-vision": "^1.0.1",
     "three": "^0.185.1"
   },

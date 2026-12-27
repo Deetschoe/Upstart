@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sourceFeatureId } from '@grandfun/shared';
+import { sourceFeatureId } from '@upstart/shared';
 import { SCRIPT_PANEL_TONES, scriptPanelView, type ScriptPanelState } from './script-panel.js';
 
 const SIGN = sourceFeatureId('osm', 'way/1');

@@ -36,9 +36,9 @@
  * `serverTimeMs` — never a second interpolation buffer in this file.
  */
 
-import { createMediaPanel, createVoiceChat } from '@grandfun/engine';
-import type { PlayerIdentity, Runtime, VoiceChat } from '@grandfun/engine';
-import type { RelayClient } from '@grandfun/net';
+import { createMediaPanel, createVoiceChat } from '@upstart/engine';
+import type { PlayerIdentity, Runtime, VoiceChat } from '@upstart/engine';
+import type { RelayClient } from '@upstart/net';
 import {
   PVP_MAX_HP,
   SELF_DAMAGE_MAX_HP,
@@ -50,7 +50,7 @@ import {
   isRespawnEvent,
   isSwingEvent,
   spawnPointFor,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import type {
   ChatEvent,
   GameModeEvent,
@@ -60,7 +60,7 @@ import type {
   RosterEntry,
   SelfDamageEvent,
   SwingEvent,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 import { healthBarColour, healthBarFill, healthBarVisible, killFeedLine } from './combat-ui.js';
 import { openRelayConnection } from './relay-connection.js';

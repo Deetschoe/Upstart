@@ -1,4 +1,4 @@
-import { localToGeodetic, osmFeatureId } from '@grandfun/shared';
+import { localToGeodetic, osmFeatureId } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 import {
   REFERENCE_TREE_DBH_IN,

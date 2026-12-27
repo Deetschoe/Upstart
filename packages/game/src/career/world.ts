@@ -1,6 +1,6 @@
 /** The companies as the rules look at them: who is there, who hires, and what is close by. */
 
-import type { CompanyBuilding, CompanyCatalogue, CompanyRecord } from '@grandfun/shared';
+import type { CompanyBuilding, CompanyCatalogue, CompanyRecord } from '@upstart/shared';
 
 import { CAST, frontOf, isPersonaKey } from './cast.js';
 import { FIRST_EMPLOYER, rolesAt, type RoleId } from './ladder.js';

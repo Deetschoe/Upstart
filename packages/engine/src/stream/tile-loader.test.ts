@@ -12,7 +12,7 @@ import {
   type TileManifest,
   type TileSetEntry,
   type TileSetManifest,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import { BatchedMesh, InstancedMesh, Scene } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createMaterialRegistry } from '../render/materials.js';

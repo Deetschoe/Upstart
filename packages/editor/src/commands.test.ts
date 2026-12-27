@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { LocalTransform } from '@grandfun/shared';
-import { IDENTITY_QUATERNION, isEditDelta, modelId, sourceFeatureId } from '@grandfun/shared';
+import type { LocalTransform } from '@upstart/shared';
+import { IDENTITY_QUATERNION, isEditDelta, modelId, sourceFeatureId } from '@upstart/shared';
 import {
   createAddCommand,
   createCompositeCommand,

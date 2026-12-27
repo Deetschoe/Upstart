@@ -5,7 +5,7 @@
  * this shipped, and the reversal is deliberate. Following San Francisco's clock is the more
  * interesting behaviour and it is still one click away — but it means half of everyone who
  * opens the game gets a dark city, and a dark city is not a good first impression of a game
- * whose whole look is flat readable colour. Someone loading GrandFun at eleven at night should
+ * whose whole look is flat readable colour. Someone loading Upstart at eleven at night should
  * see the thing that was built, not the thing at night. The clock is a preference, so it lives
  * where preferences live, and the initial value is a decision this module takes rather than a
  * consequence of when the tab happened to be opened.

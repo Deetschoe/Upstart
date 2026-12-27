@@ -113,7 +113,7 @@ Y_3857 = Y0 - mz          // model +z is South, Mercator +Y is North
 enu = geodeticToLocal({ latitudeDeg: lat, longitudeDeg: lon, ellipsoidHeightM: my })
 ```
 
-`geodeticToLocal` is already in `@grandfun/shared` and is exact ECEF→ENU, so it fixes the
+`geodeticToLocal` is already in `@upstart/shared` and is exact ECEF→ENU, so it fixes the
 26.5% by construction — there is no correction factor to hand-apply. Pass `my` straight
 through as the ellipsoid height; it is already true metres. **This runs in the pipeline
 only.** No lat/lon may reach a browser package; ESLint enforces that.
@@ -171,7 +171,7 @@ numbers crossing the package boundary instead of a coordinate system.
 9.2 m of skew baked into 540 tiles is not the same trade as 9.2 m in a thing you fly over.
 
 Two tests hold this together: `scripts/fit-sf-georef.test.ts` checks the script's duplicated
-geodesy against `@grandfun/shared`'s to 1e-6 m — plain Node cannot import this repo's
+geodesy against `@upstart/shared`'s to 1e-6 m — plain Node cannot import this repo's
 TypeScript, so the duplication is real and only acceptable while it is checked — and that the
 stored artefact's three blocks still agree with each other.
 

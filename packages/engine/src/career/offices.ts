@@ -1,6 +1,6 @@
 /** A company's floor: one of five kinds of office, made its own by its record and its id. */
 
-import type { CompanyRecord } from '@grandfun/shared';
+import type { CompanyRecord } from '@upstart/shared';
 
 import { addLaptop, type RoomKit, type Spot } from '../places/room-kit.js';
 import { addShell } from '../places/rooms.js';

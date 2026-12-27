@@ -20,7 +20,7 @@
  * integrity failure in the largest dataset surfaces before the DEM is resampled.
  */
 
-import type { AssetProvenance, SourceFeatureId } from '@grandfun/shared';
+import type { AssetProvenance, SourceFeatureId } from '@upstart/shared';
 import { RING1, ROAD_SIMPLIFY_TOLERANCE_M } from '../config/budgets.js';
 import { AOI, isInsideAoi } from '../config/aoi.js';
 import { SourceIntegrityError } from '../core/errors.js';

@@ -10,7 +10,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isTileDeltaDocument, type AddDelta } from '@grandfun/shared';
+import { isTileDeltaDocument, type AddDelta } from '@upstart/shared';
 
 const ROOT = join(__dirname, '..');
 const CENSUS_COUNTS = join(ROOT, 'docs', 'stonemill-block', 'census-counts.json');

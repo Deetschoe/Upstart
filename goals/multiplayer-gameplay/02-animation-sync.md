@@ -195,7 +195,7 @@ and the overlay is where that claim is checked rather than asserted.
 
 ## Step 6 checklist — two-tab animation soak
 
-Seed `localStorage['grandfun.playerName']` in both tabs on `localhost:5173` against a local
+Seed `localStorage['upstart.playerName']` in both tabs on `localhost:5173` against a local
 relay. B acts, A observes; then swap roles. Mark each line when observed.
 
 - [ ] **Gait:** B sprints a loop — A shows idle → walk → run transitions matching B's

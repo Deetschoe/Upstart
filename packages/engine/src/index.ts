@@ -1,10 +1,10 @@
-import { CONTRACT_VERSION } from '@grandfun/shared';
+import { CONTRACT_VERSION } from '@upstart/shared';
 
 /**
- * **GrandEngine** — GrandFun's browser runtime layer, built on top of Three.js.
+ * **UpstartEngine** — Upstart's browser runtime layer, built on top of Three.js.
  *
- * GrandEngine is *not* a renderer. Three.js owns the WebGL context, the render loop
- * primitives, materials, geometry and the scene graph. GrandEngine is the layer above
+ * UpstartEngine is *not* a renderer. Three.js owns the WebGL context, the render loop
+ * primitives, materials, geometry and the scene graph. UpstartEngine is the layer above
  * that: tile streaming, LOD rings, the instancing and merging strategy, the city
  * imposter, the hand-rolled character and vehicle controllers, sun and weather, and the
  * debug overlay that keeps the whole thing inside its performance budget.
@@ -35,15 +35,15 @@ import { CONTRACT_VERSION } from '@grandfun/shared';
  * footprints and `Runtime.groundHeightAt` puts them on the terrain, but there is no solver
  * behind either — nothing else in the world collides with anything. No imposters for ring 2,
  * no weather, no multiplayer.
- * The editor is deliberately absent from here: ESLint forbids importing `@grandfun/editor`,
+ * The editor is deliberately absent from here: ESLint forbids importing `@upstart/editor`,
  * and the seams this package offers instead are {@link Runtime.onBuilderChange},
  * {@link Runtime.onFrame}, {@link Runtime.setEditorMaterialStats} and
  * {@link RuntimeOptions.commands}, all wired up by the client shell.
  * See docs/ARCHITECTURE.md § Deferred.
  */
 export const PACKAGE_INFO = Object.freeze({
-  name: '@grandfun/engine',
-  role: 'GrandEngine — the browser runtime layer over Three.js',
+  name: '@upstart/engine',
+  role: 'UpstartEngine — the browser runtime layer over Three.js',
   contractVersion: CONTRACT_VERSION,
 });
 

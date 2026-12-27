@@ -26,7 +26,7 @@ export interface Memory {
   save(): void;
 }
 
-const STORAGE_KEY = 'grandfun.people';
+const STORAGE_KEY = 'upstart.people';
 
 function strings(value: unknown): string[] {
   return Array.isArray(value)

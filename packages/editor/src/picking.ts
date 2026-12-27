@@ -24,7 +24,7 @@
  * through a tree and you select the tree, because the tree is what is in front.
  */
 
-import type { SourceFeatureId, TileId, Vec3 } from '@grandfun/shared';
+import type { SourceFeatureId, TileId, Vec3 } from '@upstart/shared';
 import {
   Box3,
   Matrix4,
@@ -56,7 +56,7 @@ export interface PickedTile {
 }
 
 /**
- * Structurally satisfied by `TileLoader` from `@grandfun/engine`.
+ * Structurally satisfied by `TileLoader` from `@upstart/engine`.
  *
  * `featureAt`'s second argument is the instance the ray hit — a `BatchedMesh` batch id or
  * an `InstancedMesh` instance id — and {@link NO_INSTANCE_INDEX} for an object that has no

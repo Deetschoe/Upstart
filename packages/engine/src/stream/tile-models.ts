@@ -6,7 +6,7 @@
  * tree in one tile — and 1,825 across this bake — is exactly the case instancing exists to
  * avoid. So the runtime supplies the geometry once and the tile supplies the transforms.
  *
- * The library is injectable. GrandFun will eventually load prop models from a content
+ * The library is injectable. Upstart will eventually load prop models from a content
  * folder, and the editor's model palette will want to add to it at runtime; both are other
  * people's tasks. What lives here is the default the streamer falls back on, so a bake
  * with props renders correctly the first time it is pointed at, rather than rendering as a
@@ -24,7 +24,7 @@
  * different sizes give a tree a silhouette that changes as you walk round it.
  */
 
-import { modelId as makeModelId, type ModelId } from '@grandfun/shared';
+import { modelId as makeModelId, type ModelId } from '@upstart/shared';
 import {
   BufferGeometry,
   Color,

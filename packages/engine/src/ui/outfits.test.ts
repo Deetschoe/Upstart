@@ -101,7 +101,7 @@ describe('outfits as a file', () => {
     const addPixels = (): Promise<string> => Promise.resolve(PICTURE);
     for (const text of ['not json', '[]', '{"format":"other"}']) {
       await expect(importOutfits(new Blob([text]), { addPixels }, 6)).rejects.toThrow(
-        'does not hold any GrandFun outfits',
+        'does not hold any Upstart outfits',
       );
     }
   });

@@ -12,7 +12,7 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs';
-import { isTileManifest, type TileManifest } from '@grandfun/shared';
+import { isTileManifest, type TileManifest } from '@upstart/shared';
 import { Raycaster, Scene, Vector3, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createMaterialRegistry } from '../render/materials.js';

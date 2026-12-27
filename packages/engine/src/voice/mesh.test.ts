@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VOICE_MAX_PEERS } from '@grandfun/shared';
+import { VOICE_MAX_PEERS } from '@upstart/shared';
 import { desiredPeers } from './mesh.js';
 
 const HERE = { x: 0, y: 0, z: 0 };

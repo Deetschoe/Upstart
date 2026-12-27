@@ -29,7 +29,7 @@
 import { Color, type Object3D } from 'three';
 import type { PickSource } from './picking.js';
 import type { SelectionEntry } from './selection.js';
-import type { SourceFeatureId } from '@grandfun/shared';
+import type { SourceFeatureId } from '@upstart/shared';
 
 /** An RGB multiplier, not a colour: it is multiplied into whatever the mesh already is. */
 export interface TintFactor {
@@ -43,7 +43,7 @@ export interface TintFactor {
  *
  * Over 1 because the instance colour multiplies the surface, and a factor at or below 1 can
  * only darken — a selected dark facade would read as "in shadow" rather than "selected".
- * Warm because GrandFun's palette is matte and unsaturated, so nothing in the baked city
+ * Warm because Upstart's palette is matte and unsaturated, so nothing in the baked city
  * competes with it, and because the one realtime shadow caster is the sun: a cool tint gets
  * confused with the shaded side of a block.
  */

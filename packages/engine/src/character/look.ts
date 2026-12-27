@@ -2,11 +2,11 @@
  * What a player looks like beyond the shared appearance contract: face, hair, clothes and
  * the picture on the shirt.
  *
- * Kept in the engine and saved in this browser only. `AvatarAppearance` in `@grandfun/shared`
+ * Kept in the engine and saved in this browser only. `AvatarAppearance` in `@upstart/shared`
  * is what goes over the relay, and pictures a player pasted must not leave the machine.
  */
 
-import type { AvatarAppearance, AvatarId } from '@grandfun/shared';
+import type { AvatarAppearance, AvatarId } from '@upstart/shared';
 
 /** Millimetre-free 0..1 sliders: 0.5 is the authored middle, so a missing value is neutral. */
 export type LookSlider = number;

@@ -3,7 +3,7 @@ import { GROUND_COLOUR, shadeColour, shadeFor } from '../config/palette.js';
 import { MeshBuilder } from './mesh.js';
 import { buildTerrain, facetedHeightfield } from './terrain.js';
 import type { Heightfield } from '../dem/heightfield.js';
-import type { TileFootprint } from '@grandfun/shared';
+import type { TileFootprint } from '@upstart/shared';
 
 /** One 250 m tile whose corners are exact multiples of the tile size, as real ones are. */
 const TILE: TileFootprint = { minX: 0, maxX: 250, minZ: 0, maxZ: 250 };

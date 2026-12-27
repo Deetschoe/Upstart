@@ -360,7 +360,7 @@ export function formatReportText(report: BenchmarkReport): string {
   const lines: string[] = [];
   const failures = report.verdicts.filter((entry) => !entry.passed).length;
 
-  lines.push(`GrandFun benchmark - ${report.label}`);
+  lines.push(`Upstart benchmark - ${report.label}`);
   lines.push('='.repeat(REPORT_WIDTH));
   lines.push(
     `VERDICT: ${report.passed ? 'PASS' : 'FAIL'}   ` +

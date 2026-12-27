@@ -5,8 +5,8 @@
  * picture on the shirt, stays here.
  */
 
-import type { AvatarAppearance, AvatarId } from '@grandfun/shared';
-import { isAvatarAppearance, sanitisePlayerName } from '@grandfun/shared';
+import type { AvatarAppearance, AvatarId } from '@upstart/shared';
+import { isAvatarAppearance, sanitisePlayerName } from '@upstart/shared';
 
 import {
   appearanceFromLook,
@@ -16,9 +16,9 @@ import {
 } from '../character/look.js';
 import { asPicture } from './text-print.js';
 
-const IDENTITY_STORAGE_KEY = 'grandfun.identity';
+const IDENTITY_STORAGE_KEY = 'upstart.identity';
 /** The multiplayer overlay's old key, kept as a name prefill so nobody retypes theirs. */
-const LEGACY_NAME_KEY = 'grandfun.playerName';
+const LEGACY_NAME_KEY = 'upstart.playerName';
 
 /** Two short lists rather than one long one: 256 names for the price of 32 words. */
 const NAME_FIRST: readonly string[] = Object.freeze(

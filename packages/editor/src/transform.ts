@@ -11,8 +11,8 @@
  * through it, undo would restore the wrong pose.
  */
 
-import type { LocalTransform, Quaternion, Vec3 } from '@grandfun/shared';
-import { IDENTITY_QUATERNION } from '@grandfun/shared';
+import type { LocalTransform, Quaternion, Vec3 } from '@upstart/shared';
+import { IDENTITY_QUATERNION } from '@upstart/shared';
 
 /**
  * Below this the quaternion carries no usable direction and renormalising would amplify

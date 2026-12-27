@@ -1,5 +1,5 @@
 /**
- * The GrandFun local coordinate frame.
+ * The Upstart local coordinate frame.
  *
  * ## The rule
  *
@@ -134,8 +134,8 @@ export function isLocalTransform(value: unknown): value is LocalTransform {
  * degrees passed into a function expecting metres is the single most expensive silent
  * bug this coordinate system can produce.
  *
- * **This type must not appear in `@grandfun/engine`, `@grandfun/game`,
- * `@grandfun/editor` or `@grandfun/net`.**
+ * **This type must not appear in `@upstart/engine`, `@upstart/game`,
+ * `@upstart/editor` or `@upstart/net`.**
  */
 export interface GeodeticCoordinate {
   readonly latitudeDeg: number;

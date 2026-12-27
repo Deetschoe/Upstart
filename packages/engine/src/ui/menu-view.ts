@@ -20,7 +20,7 @@ import { createMenuPad, type MenuDevice, type MenuFeedback, type MenuPad } from 
 /** Above the game, its panels and the character picker. Below the debug overlay. */
 const MENU_Z = 40;
 
-const STYLE_ID = 'grandfun-menu-style';
+const STYLE_ID = 'upstart-menu-style';
 
 const STYLE = `
 .gfm{position:fixed;inset:0;z-index:${String(MENU_Z)};overflow:hidden;color:#e8edf7;user-select:none;-webkit-user-select:none;

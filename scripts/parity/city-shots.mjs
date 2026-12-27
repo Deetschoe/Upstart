@@ -32,7 +32,7 @@ const browser = await puppeteer.launch({
 try {
   const page = await browser.newPage();
   await page.evaluateOnNewDocument(() => {
-    globalThis.localStorage.setItem('grandfun.playerName', 'parity');
+    globalThis.localStorage.setItem('upstart.playerName', 'parity');
   });
   await page.setViewport({ width: 1280, height: 720 });
   page.on('console', (msg) => {
@@ -42,13 +42,13 @@ try {
   /** Opens the game and waits until the city stands in it. */
   const enter = async () => {
     await page.goto(`${BASE}?mode=${MODE}&time=${TIME}`, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction('globalThis.__grandfun !== undefined', { timeout: 60000 });
+    await page.waitForFunction('globalThis.__upstart !== undefined', { timeout: 60000 });
     // The city is there when its squares are: `sf-COL_ROW`, as `scripts/optimise-sf.mjs` names them.
     // Without one there is nothing to photograph, so running out of time here is a failure.
     await page.waitForFunction(
       () => {
         let squares = 0;
-        globalThis.__grandfun.scene.traverse(({ name }) => {
+        globalThis.__upstart.scene.traverse(({ name }) => {
           if (/^sf-+\d+_-?\d+$/.test(name)) squares += 1;
         });
         return squares > 0;
@@ -57,7 +57,7 @@ try {
     );
     await sleep(6000);
     await page.evaluate(() => {
-      const rt = globalThis.__grandfun;
+      const rt = globalThis.__upstart;
       globalThis.__pose = null;
       const aim = () => {
         const p = globalThis.__pose;
@@ -77,7 +77,7 @@ try {
   };
   const shoot = async (pose) => {
     const stats = await page.evaluate((p) => {
-      const rt = globalThis.__grandfun;
+      const rt = globalThis.__upstart;
       rt.applyNetRespawn(p.x, p.z);
       const y = rt.groundHeightAt(p.x, p.z) + p.eyeM;
       const rad = Math.PI / 180;
@@ -94,7 +94,7 @@ try {
     await page.screenshot({ path: join(outDir, `${pose.name}.jpg`), type: 'jpeg', quality: 80 });
     const info = await page.evaluate(() => {
       if (globalThis.__pose === undefined) throw new Error('The page was reloaded.');
-      const rt = globalThis.__grandfun;
+      const rt = globalThis.__upstart;
       const { render } = rt.renderer.info;
       const materials = new Set();
       rt.scene.traverseVisible(({ material }) => {

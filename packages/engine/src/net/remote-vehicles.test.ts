@@ -1,4 +1,4 @@
-import { MAX_SHARED_VEHICLES } from '@grandfun/shared';
+import { MAX_SHARED_VEHICLES } from '@upstart/shared';
 import { Scene } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 

@@ -27,7 +27,7 @@ function memoryStorage(seed: Record<string, string> = {}): Storage {
   };
 }
 
-const KEY = 'grandfun.accessibility';
+const KEY = 'upstart.accessibility';
 
 describe('createAccessibilityState', () => {
   it('starts on the defaults with nothing stored', () => {

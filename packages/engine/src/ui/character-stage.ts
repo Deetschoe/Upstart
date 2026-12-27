@@ -26,7 +26,7 @@ import {
   type Object3D,
 } from 'three';
 
-import type { AvatarId } from '@grandfun/shared';
+import type { AvatarId } from '@upstart/shared';
 
 import { createAnimator, type Animator } from '../character/animator.js';
 import { AVATAR_CHARACTER_URLS } from '../character/appearance.js';

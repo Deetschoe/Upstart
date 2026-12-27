@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { SourceFeatureId } from '@grandfun/shared';
+import type { SourceFeatureId } from '@upstart/shared';
 import type { PlacedFeature } from '../stream/delta-layer.js';
 import {
   createStreetProps,

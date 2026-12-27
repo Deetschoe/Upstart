@@ -1,4 +1,4 @@
-import type { SupportTicket } from '@grandfun/engine';
+import type { SupportTicket } from '@upstart/engine';
 import { describe, expect, it } from 'vitest';
 
 import { courierShifts, reviewShifts, supportShifts } from './index.js';

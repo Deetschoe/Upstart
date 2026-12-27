@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { LocalTransform, Quaternion } from '@grandfun/shared';
-import { IDENTITY_QUATERNION, sourceFeatureId } from '@grandfun/shared';
+import type { LocalTransform, Quaternion } from '@upstart/shared';
+import { IDENTITY_QUATERNION, sourceFeatureId } from '@upstart/shared';
 import { createMoveCommand } from './commands.js';
 import {
   DEFAULT_SCALE_STEP,

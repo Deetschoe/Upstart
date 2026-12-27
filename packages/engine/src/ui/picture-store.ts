@@ -34,7 +34,9 @@ const MAX_WRITTEN = 64;
 const PICTURE_PREFIX = 'pic-';
 const PICTURE_ID = /^pic-[0-9a-f]{16}$/;
 
-const DATABASE = 'grandfun-pictures';
+const DATABASE = 'upstart-pictures';
+/** Its name while the game was called GrandFun. Read once, never written to. */
+const OLD_DATABASE = 'grandfun-pictures';
 const TABLE = 'pictures';
 /** A database another tab is holding open must not hold up the game. */
 const OPEN_PATIENCE_MS = 1500;
@@ -416,12 +418,53 @@ function committed(transaction: IDBTransaction): Promise<void> {
   });
 }
 
-async function databaseShelf(): Promise<PictureShelf> {
+/** The database if it is there already, or `null` without leaving an empty one behind. */
+async function openExisting(name: string): Promise<IDBDatabase | null> {
+  const opening = indexedDB.open(name, 1);
+  let isMissing = false;
+  opening.onupgradeneeded = () => {
+    isMissing = true;
+    opening.transaction?.abort();
+  };
+  try {
+    return await answered(opening);
+  } catch (error: unknown) {
+    if (isMissing) return null;
+    throw error;
+  }
+}
+
+/** Every picture saved under the old name, as pairs of id and pixels. */
+async function oldPictures(): Promise<readonly (readonly [IDBValidKey, unknown])[]> {
+  const database = await openExisting(OLD_DATABASE);
+  if (database === null) return [];
+  try {
+    const store = database.transaction(TABLE, 'readonly').objectStore(TABLE);
+    const [ids, pictures] = await Promise.all([
+      answered(store.getAllKeys()),
+      answered<unknown[]>(store.getAll()),
+    ]);
+    return ids.map((id, index) => [id, pictures[index]] as const);
+  } finally {
+    database.close();
+  }
+}
+
+async function openDatabase(): Promise<IDBDatabase> {
+  const existing = await openExisting(DATABASE);
+  if (existing !== null) return existing;
+  const old = await oldPictures();
   const opening = indexedDB.open(DATABASE, 1);
   opening.onupgradeneeded = () => {
-    opening.result.createObjectStore(TABLE);
+    // In the one step that creates it, so there is never a new database without the old pictures.
+    const store = opening.result.createObjectStore(TABLE);
+    for (const [id, picture] of old) store.put(picture, id);
   };
-  const database = await answered(opening);
+  return answered(opening);
+}
+
+async function databaseShelf(): Promise<PictureShelf> {
+  const database = await openDatabase();
   // Lets another tab with a newer version of the game go ahead.
   database.onversionchange = () => {
     database.close();

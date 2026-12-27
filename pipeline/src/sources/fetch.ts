@@ -84,7 +84,7 @@ async function downloadPart(
         headers: {
           // A contactable user agent is not a courtesy here, it is required: Overpass
           // answers an anonymous client with HTTP 406 before it looks at the query.
-          'user-agent': 'GrandFun-GrandCity-Pipeline/0.1 (+https://github.com/grandfun)',
+          'user-agent': 'Upstart-City-Pipeline/0.1 (+https://github.com/grandfun)',
           ...(request.contentType === null ? {} : { 'content-type': request.contentType }),
         },
         ...(request.body === null ? {} : { body: request.body }),

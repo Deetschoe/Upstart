@@ -1,9 +1,9 @@
 {
-  "name": "@grandfun/editor",
+  "name": "@upstart/editor",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "In-browser city editor for GrandFun: picking, gizmos, model import and delta authoring. Loaded lazily on /build.",
+  "description": "In-browser city editor for Upstart: picking, gizmos, model import and delta authoring. Loaded lazily on /build.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -13,8 +13,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@grandfun/shared": "workspace:*",
-    "@grandfun/engine": "workspace:*",
+    "@upstart/shared": "workspace:*",
+    "@upstart/engine": "workspace:*",
     "three": "^0.185.1"
   },
   "devDependencies": {

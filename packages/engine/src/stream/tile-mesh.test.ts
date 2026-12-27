@@ -1,4 +1,4 @@
-import { modelId, type InstancePlacement, type SourceFeatureId } from '@grandfun/shared';
+import { modelId, type InstancePlacement, type SourceFeatureId } from '@upstart/shared';
 import { BatchedMesh, InstancedMesh, Matrix4, Mesh, Scene, Vector3 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createMaterialRegistry } from '../render/materials.js';

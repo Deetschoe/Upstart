@@ -22,12 +22,12 @@ describe('the lock on Free Roam', () => {
   it('does not take a name made on this visit for an old save', () => {
     const storage = memory();
     noteFirstVisit(storage);
-    storage.setItem('grandfun.identity', '{}');
+    storage.setItem('upstart.identity', '{}');
     noteFirstVisit(storage);
     expect(isFreeRoamOpen(storage, false)).toBe(false);
   });
 
-  it.each(['grandfun.identity', 'grandfun.wallet', 'grandfun.story'])(
+  it.each(['upstart.identity', 'upstart.wallet', 'upstart.story'])(
     'leaves it open for whoever had %s already',
     (key) => {
       const storage = memory({ [key]: '1' });

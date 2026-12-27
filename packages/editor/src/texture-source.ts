@@ -34,7 +34,7 @@
  * The image models default to photography: asked for "a Victorian bay window" they return a
  * photograph of a house, in perspective, with sky and pavement and a parked car in it. None
  * of that can be a wall texture. This preamble states the four things that actually matter —
- * flat-on, edge to edge, no lighting baked in, GrandFun's stylised palette — and it is a
+ * flat-on, edge to edge, no lighting baked in, Upstart's stylised palette — and it is a
  * constant rather than a suggestion in the panel's placeholder because getting it wrong
  * costs a round trip and a few cents every time.
  *

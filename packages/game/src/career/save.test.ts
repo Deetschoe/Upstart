@@ -1,4 +1,4 @@
-import { CAREER_SCHEMA_VERSION } from '@grandfun/shared';
+import { CAREER_SCHEMA_VERSION } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 
 import { createCareer } from './career.js';

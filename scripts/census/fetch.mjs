@@ -101,7 +101,7 @@ const res = await fetch('https://overpass-api.de/api/interpreter', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/x-www-form-urlencoded',
-    'User-Agent': 'grandfun-census/0.1 (stonemill block authoring)',
+    'User-Agent': 'upstart-census/0.1 (stonemill block authoring)',
   },
   body: 'data=' + encodeURIComponent(NODE_QUERY.replaceAll('out tags;\nout skel qt;', 'out;')),
 });

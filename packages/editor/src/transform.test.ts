@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IDENTITY_QUATERNION, isLocalTransform } from '@grandfun/shared';
+import { IDENTITY_QUATERNION, isLocalTransform } from '@upstart/shared';
 import {
   normaliseOptionalTransform,
   normaliseQuaternion,

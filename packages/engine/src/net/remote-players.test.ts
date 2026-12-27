@@ -3,7 +3,7 @@ import {
   NET_SCHEMA_VERSION,
   type PlayerId,
   type PlayerTransformSnapshot,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   AnimationClip,
   AnimationMixer,

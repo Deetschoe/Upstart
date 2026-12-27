@@ -11,8 +11,8 @@
  * once; the bake reads the cache and would fail if the network came back.
  */
 
-import { PROVENANCE_SCHEMA_VERSION } from '@grandfun/shared';
-import type { AssetLicence, AssetProvenance, AuthorId } from '@grandfun/shared';
+import { PROVENANCE_SCHEMA_VERSION } from '@upstart/shared';
+import type { AssetLicence, AssetProvenance, AuthorId } from '@upstart/shared';
 import { SourceDataError } from '../core/errors.js';
 import { decodeSourceJson } from '../core/json.js';
 import { median } from '../core/num.js';

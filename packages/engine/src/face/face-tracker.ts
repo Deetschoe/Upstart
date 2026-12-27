@@ -16,8 +16,8 @@
  * that fail if it stops being true.
  */
 
-import type { ExpressionValues } from '@grandfun/shared';
-import { NEUTRAL_EXPRESSION } from '@grandfun/shared';
+import type { ExpressionValues } from '@upstart/shared';
+import { NEUTRAL_EXPRESSION } from '@upstart/shared';
 
 import { mapBlendshapes } from './expression-map.js';
 

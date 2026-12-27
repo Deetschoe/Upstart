@@ -32,8 +32,8 @@
  * editor before its first save — has `publishedCount === 0` and undoes freely.
  */
 
-import type { EditDelta } from '@grandfun/shared';
-import { sortDeltas } from '@grandfun/shared';
+import type { EditDelta } from '@upstart/shared';
+import { sortDeltas } from '@upstart/shared';
 import type { Command } from './command.js';
 import type { EditorScene } from './scene.js';
 import type { EditSession } from './session.js';

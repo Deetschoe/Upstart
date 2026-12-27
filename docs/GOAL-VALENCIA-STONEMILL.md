@@ -3,7 +3,7 @@
 **One sentence:** Stand on the sidewalk outside Stonemill Matcha (561 Valencia St), do a
 full 360° turn, and believe you are there — every building, trash can, bike rack, tree,
 lamp, and road marking present and recognizable — rendered GTA-stylized, inside every
-GrandFun performance budget, with all bespoke 3D content generated through the Meshy AI
+Upstart performance budget, with all bespoke 3D content generated through the Meshy AI
 API on a $20 credit budget.
 
 This goal is the template for how every future SF block gets authored. The pipeline,

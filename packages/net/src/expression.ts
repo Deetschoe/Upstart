@@ -5,16 +5,16 @@
  * `NET_SNAPSHOT_LAYOUT`: no offset written down twice, little-endian, never JSON. The
  * frame is 11 bytes — a length the snapshot path can never produce — plus a leading type
  * byte so it stays self-describing if a future frame type shares the length. The full
- * framing decision is documented in `@grandfun/shared/src/net-expression.ts`.
+ * framing decision is documented in `@upstart/shared/src/net-expression.ts`.
  */
 
-import type { ExpressionFrame, ExpressionValues } from '@grandfun/shared';
+import type { ExpressionFrame, ExpressionValues } from '@upstart/shared';
 import {
   NET_EXPRESSION_BYTE_LENGTH,
   NET_EXPRESSION_CHANGE_THRESHOLD,
   NET_EXPRESSION_CHANNELS,
   NET_EXPRESSION_FRAME_TYPE,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 /** After the type byte and the uint16 player id. Derived offsets, same as the layout. */
 const CHANNELS_OFFSET = 3;

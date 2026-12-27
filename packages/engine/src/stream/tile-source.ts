@@ -1,5 +1,5 @@
 /**
- * The tile-loading API — the seam between GrandEngine and GrandCity Pipeline.
+ * The tile-loading API — the seam between UpstartEngine and Upstart City Pipeline.
  *
  * Phase 0 does not stream a city, and nothing in this file decodes glTF or touches the
  * scene graph. What it does is pin down the contract, because the pipeline is about to
@@ -19,7 +19,7 @@
  *   split from the geometry.
  *
  * - **Validation happens at the boundary, once.** Everything crossing into the runtime
- *   goes through the `is*` guards in `@grandfun/shared`. A malformed manifest fails here
+ *   goes through the `is*` guards in `@upstart/shared`. A malformed manifest fails here
  *   with a URI and a reason, not three frames later as an undefined property inside a
  *   BufferGeometry constructor.
  *
@@ -38,7 +38,7 @@ import {
   type TileManifest,
   type TileSetEntry,
   type TileSetManifest,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 /**
  * Everything the runtime is allowed to ask of a bake.

@@ -1,8 +1,8 @@
 import { Box3, Matrix4, Quaternion as ThreeQuaternion, Vector3 } from 'three';
 import type { Object3D } from 'three';
 
-import { IDENTITY_TRANSFORM } from '@grandfun/shared';
-import type { LocalTransform, ModelId, SourceFeatureId } from '@grandfun/shared';
+import { IDENTITY_TRANSFORM } from '@upstart/shared';
+import type { LocalTransform, ModelId, SourceFeatureId } from '@upstart/shared';
 
 import type { EditorMaterialRegistry } from './editor-materials.js';
 import { applySlotSpec } from './editor-materials.js';
@@ -360,12 +360,12 @@ export function createRenderEditorScene(options: RenderEditorSceneOptions): Rend
     }
     const subtree = subtreeOf(featureId);
     if (subtree === null) {
-      diagnose(`[grandfun] no scene object for ${featureId}; ${key} was not applied`);
+      diagnose(`[upstart] no scene object for ${featureId}; ${key} was not applied`);
       return true;
     }
     const slot = resolveMaterialSlot(subtree, ref.slotId);
     if (slot === null) {
-      diagnose(`[grandfun] ${ref.slotId} names nothing under ${featureId}`);
+      diagnose(`[upstart] ${ref.slotId} names nothing under ${featureId}`);
       return true;
     }
 
@@ -398,7 +398,7 @@ export function createRenderEditorScene(options: RenderEditorSceneOptions): Rend
         applySlotSpec(subtree, ref.slotId, { opacity, map: texture }, materials);
       })
       .catch((error: unknown) => {
-        diagnose(`[grandfun] texture ${value} would not load: ${String(error)}`);
+        diagnose(`[upstart] texture ${value} would not load: ${String(error)}`);
       });
     return true;
   }
@@ -410,7 +410,7 @@ export function createRenderEditorScene(options: RenderEditorSceneOptions): Rend
     }
     const object = instantiate(modelId);
     if (object === null) {
-      diagnose(`[grandfun] ${modelId} is not loaded; ${featureId} was not inserted`);
+      diagnose(`[upstart] ${modelId} is not loaded; ${featureId} was not inserted`);
       return;
     }
     object.name = featureId;
@@ -427,7 +427,7 @@ export function createRenderEditorScene(options: RenderEditorSceneOptions): Rend
     }
     const handle = baked.get(featureId);
     if (handle === undefined || !setBakedVisible(handle, !hidden)) {
-      diagnose(`[grandfun] ${featureId} cannot be hidden from here`);
+      diagnose(`[upstart] ${featureId} cannot be hidden from here`);
     }
   }
 
@@ -485,7 +485,7 @@ export function createRenderEditorScene(options: RenderEditorSceneOptions): Rend
       }
       const handle = baked.get(featureId);
       if (handle === undefined || !writeWorld(handle, composeWorld(transform))) {
-        diagnose(`[grandfun] ${featureId} cannot be moved from here`);
+        diagnose(`[upstart] ${featureId} cannot be moved from here`);
       }
     },
 
@@ -526,7 +526,7 @@ export function createRenderEditorScene(options: RenderEditorSceneOptions): Rend
       if (object !== undefined) {
         const authoredHeight = authoredGeometryHeightM(object);
         if (authoredHeight === null) {
-          diagnose(`[grandfun] ${featureId} has no measurable height`);
+          diagnose(`[upstart] ${featureId} has no measurable height`);
           return;
         }
         object.scale.setY(heightM === null ? 1 : heightM / authoredHeight);
@@ -536,12 +536,12 @@ export function createRenderEditorScene(options: RenderEditorSceneOptions): Rend
       const handle = baked.get(featureId);
       const world = handle === undefined ? null : readWorld(handle);
       if (handle === undefined || world === null) {
-        diagnose(`[grandfun] ${featureId} has no height this editor can set`);
+        diagnose(`[upstart] ${featureId} has no height this editor can set`);
         return;
       }
       const geometryHeight = batchGeometryHeightM(handle);
       if (geometryHeight === null) {
-        diagnose(`[grandfun] ${featureId} did not report a height to scale against`);
+        diagnose(`[upstart] ${featureId} did not report a height to scale against`);
         return;
       }
       const current = decomposeToTransform(world);

@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { EditDelta, LocalTransform } from '@grandfun/shared';
+import type { EditDelta, LocalTransform } from '@upstart/shared';
 import { foldDeltas } from './delta-layer.js';
 
 const IDENTITY: LocalTransform = {

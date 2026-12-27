@@ -18,8 +18,8 @@
  * instance and covers a small fraction of the same trees anyway.
  */
 
-import { modelId, sourceFeatureId, tileCoordFromLocal, tileIdFromCoord } from '@grandfun/shared';
-import type { ModelId, SourceFeatureId, TileId } from '@grandfun/shared';
+import { modelId, sourceFeatureId, tileCoordFromLocal, tileIdFromCoord } from '@upstart/shared';
+import type { ModelId, SourceFeatureId, TileId } from '@upstart/shared';
 import { clamp, fnv1a32, roundTo } from '../core/num.js';
 import { projectLatLon, projectPosition } from '../geo/project.js';
 import { numericField, textField } from '../geo/soda.js';

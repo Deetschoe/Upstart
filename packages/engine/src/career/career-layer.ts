@@ -10,7 +10,7 @@
  *   card says, in that order.
  */
 
-import type { CompanyCatalogue } from '@grandfun/shared';
+import type { CompanyCatalogue } from '@upstart/shared';
 
 import { beside } from '../places/doors.js';
 import type { LayerGoal, WorldFrame, WorldLayerFactory } from '../runtime/world-layer.js';

@@ -1,4 +1,4 @@
-import type { CompanyBuilding, CompanyCatalogue, CompanyRecord } from '@grandfun/shared';
+import type { CompanyBuilding, CompanyCatalogue, CompanyRecord } from '@upstart/shared';
 import { BufferGeometry, Material, PerspectiveCamera, Scene, type Mesh } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 

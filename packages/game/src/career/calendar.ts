@@ -5,7 +5,7 @@
  * time it is outside: the date is worked out from the day's number, the same way every time.
  */
 
-import type { DaySlot } from '@grandfun/engine';
+import type { DaySlot } from '@upstart/engine';
 
 export const DAY_SLOTS: readonly DaySlot[] = Object.freeze(['morning', 'afternoon', 'evening']);
 /** What `slot` counts up to. Three means that all of the day has been used. */

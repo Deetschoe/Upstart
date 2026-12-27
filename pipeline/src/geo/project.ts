@@ -16,7 +16,7 @@
  * confusing bug to find later.
  */
 
-import { geodeticToLocal } from '@grandfun/shared';
+import { geodeticToLocal } from '@upstart/shared';
 import { roundTo } from '../core/num.js';
 import type { GeoPosition } from './geojson.js';
 import type { Point2 } from './polygon.js';

@@ -27,7 +27,7 @@
  * a placement — because that is the only moment the scene can resolve the id to a subtree.
  */
 
-import type { SourceFeatureId } from '@grandfun/shared';
+import type { SourceFeatureId } from '@upstart/shared';
 import type {
   EditorMaterialRegistry,
   MaterialOverride,
@@ -50,7 +50,7 @@ export interface MaterialStorage {
 }
 
 /** Versioned so a future shape change is detected rather than silently mis-parsed. */
-export const MATERIAL_STORAGE_KEY = 'grandfun.editor.materials.v1';
+export const MATERIAL_STORAGE_KEY = 'upstart.editor.materials.v1';
 
 const MATERIAL_STORAGE_VERSION = 1;
 
@@ -219,7 +219,7 @@ export function createMaterialOverrideStore(
       savePersistedMaterials(storage, entries());
     } catch (error) {
       diagnose(
-        `[grandfun] material overrides not saved locally: ${error instanceof Error ? error.message : String(error)}`,
+        `[upstart] material overrides not saved locally: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
@@ -255,7 +255,7 @@ export function createMaterialOverrideStore(
       const result = await restoreMaterialOverrides(subtree, overrides, registry);
       if (result.failedTextures.length > 0) {
         diagnose(
-          `[grandfun] ${String(result.failedTextures.length)} texture(s) for ${featureId} would not load`,
+          `[upstart] ${String(result.failedTextures.length)} texture(s) for ${featureId} would not load`,
         );
       }
       return result;

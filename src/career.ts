@@ -11,9 +11,9 @@ import {
   createCareerLayer,
   defaultStoryStorage,
   type WorldLayerFactory,
-} from '@grandfun/engine';
-import { createCareer } from '@grandfun/game';
-import { isCompanyCatalogue, type CompanyCatalogue } from '@grandfun/shared';
+} from '@upstart/engine';
+import { createCareer } from '@upstart/game';
+import { isCompanyCatalogue, type CompanyCatalogue } from '@upstart/shared';
 
 const COMPANIES_URL = '/content/companies/companies.json';
 

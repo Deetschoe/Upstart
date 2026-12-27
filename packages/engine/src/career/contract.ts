@@ -1,13 +1,13 @@
 /**
  * What a career looks like from the engine's side.
  *
- * The rules live in `@grandfun/game`, which the engine must not import. So the engine says here
+ * The rules live in `@upstart/game`, which the engine must not import. So the engine says here
  * what it needs to be told and what it will report, the game implements it, and `src/career.ts`
  * introduces the two. Everything handed over is plain data that can be drawn as it stands: no
  * layer or panel decides who gets hired, what anything pays or whether a door is locked.
  */
 
-import type { CompanyCatalogue } from '@grandfun/shared';
+import type { CompanyCatalogue } from '@upstart/shared';
 
 import type { PersonId } from '../people/cast-ids.js';
 

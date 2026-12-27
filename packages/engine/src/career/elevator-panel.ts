@@ -1,6 +1,6 @@
 /** The buttons in the elevator: who is on which floor, and what is missing to be let out there. */
 
-import type { CompanyBuilding, CompanyRecord } from '@grandfun/shared';
+import type { CompanyBuilding, CompanyRecord } from '@upstart/shared';
 
 import { el, keyHint, openPanel, type PlacePanel } from '../places/panel.js';
 import type { WorldHost } from '../runtime/world-layer.js';

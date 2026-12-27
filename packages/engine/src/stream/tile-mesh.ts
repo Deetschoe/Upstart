@@ -23,7 +23,7 @@
  * `relativeToOrigin` in `./tile-instances.js` reconciles the two.
  */
 
-import { type InstancePlacement, type LocalPosition, type SourceFeatureId } from '@grandfun/shared';
+import { type InstancePlacement, type LocalPosition, type SourceFeatureId } from '@upstart/shared';
 import {
   BatchedMesh,
   BufferAttribute,

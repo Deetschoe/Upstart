@@ -366,7 +366,7 @@ export function createSfFurnitureLayer(
     const file = await load(abort.signal);
     // A city without its furniture is still a city: a server may answer with a page instead.
     if (file === null || !isSfFurniture(file)) {
-      console.warn('[grandfun] No street furniture: run node scripts/sf-furniture.mjs');
+      console.warn('[upstart] No street furniture: run node scripts/sf-furniture.mjs');
       return;
     }
     const decoded = await decodeFurniture(file);
@@ -384,7 +384,7 @@ export function createSfFurnitureLayer(
       if (!isAsked) {
         isAsked = true;
         fetchFurniture().catch((error: unknown) => {
-          if (!abort.signal.aborted) console.error('[grandfun] The street furniture:', error);
+          if (!abort.signal.aborted) console.error('[upstart] The street furniture:', error);
         });
       }
       if (furniture === null) return;

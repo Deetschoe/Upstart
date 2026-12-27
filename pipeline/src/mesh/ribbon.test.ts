@@ -5,7 +5,7 @@ import { KERB_LIFT_M, RIBBON_STEP_M, ROAD_LIFT_M, buildRibbon } from './ribbon.j
 import { facetedHeightfield } from './terrain.js';
 import type { Heightfield } from '../dem/heightfield.js';
 import type { Point2 } from '../geo/polygon.js';
-import type { TileFootprint } from '@grandfun/shared';
+import type { TileFootprint } from '@upstart/shared';
 
 const TILE: TileFootprint = { minX: 0, maxX: 250, minZ: -125, maxZ: 125 };
 

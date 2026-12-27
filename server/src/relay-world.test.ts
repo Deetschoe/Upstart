@@ -11,8 +11,8 @@
 
 import type { Server } from 'node:http';
 
-import { connectRelay } from '@grandfun/net';
-import type { RelayClient } from '@grandfun/net';
+import { connectRelay } from '@upstart/net';
+import type { RelayClient } from '@upstart/net';
 import {
   TILE_SIZE_M,
   WORLD_SENDER_ID,
@@ -22,7 +22,7 @@ import {
   isObjectSpawnEvent,
   scatterTrashRing,
   tileOriginLocal,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import type {
   GameEvent,
   GameEventEnvelope,
@@ -33,7 +33,7 @@ import type {
   PickupRequestEvent,
   WorldMessage,
   WorldObjectState,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createHttpServer } from './http.js';

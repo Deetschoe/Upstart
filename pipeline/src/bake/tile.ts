@@ -46,7 +46,7 @@ import {
   tileFootprint,
   tileIdFromCoord,
   tileOriginLocal,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import type {
   ModelId,
   TileBounds,
@@ -56,7 +56,7 @@ import type {
   TileLodEntry,
   TileManifest,
   TileSetEntry,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   RING1,
   TERRAIN_CELLS,

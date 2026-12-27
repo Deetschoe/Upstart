@@ -26,7 +26,7 @@
  * - **Free drive** (`?scene=phase0`) — WASD, orbit camera on `C`, for looking at it.
  * - **Benchmark** (`?scene=phase0&bench=1`) — the scripted route from `./route.js` drives,
  *   the canvas is pinned to 1440x900 so the number means something, and the report lands
- *   on `window.__GRANDFUN_BENCH__` for `tools/bench-runner.mjs` to collect.
+ *   on `window.__UPSTART_BENCH__` for `tools/bench-runner.mjs` to collect.
  */
 
 import { Scene, Vector3 } from 'three';
@@ -50,7 +50,7 @@ import { createBenchmark } from './benchmark.js';
 import type { BenchmarkReport } from './report.js';
 import { formatReportText } from './report.js';
 import { BENCHMARK_ROUTE_DURATION_S, routeAxesAt, routeSegmentAt } from './route.js';
-import { TILE_SIZE_M, tileIdFromCoord } from '@grandfun/shared';
+import { TILE_SIZE_M, tileIdFromCoord } from '@upstart/shared';
 
 /** The size the budget in ENGINE.md is quoted at. Benchmark mode renders exactly this. */
 export const BENCHMARK_CSS_WIDTH = 1440;
@@ -218,7 +218,7 @@ export function createPhase0Runtime(options: Phase0Options): Phase0Runtime {
    *
    * A human who runs the benchmark by hand should see the result without being expected
    * to open devtools and know the name of a global. The headless runner reads
-   * `window.__GRANDFUN_BENCH__` and never looks at this panel.
+   * `window.__UPSTART_BENCH__` and never looks at this panel.
    */
   const reportPanel = document.createElement('pre');
   reportPanel.setAttribute('style', REPORT_STYLE);
@@ -284,7 +284,7 @@ export function createPhase0Runtime(options: Phase0Options): Phase0Runtime {
   const audit = budget.audit();
   if (audit.length > 0) {
     console.warn(
-      'GrandEngine scene audit: undeclared renderables found (every element must be ' +
+      'UpstartEngine scene audit: undeclared renderables found (every element must be ' +
         'merged static, InstancedMesh or BatchedMesh):',
       audit,
     );

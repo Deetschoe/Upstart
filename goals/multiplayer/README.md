@@ -165,11 +165,11 @@ answer. This must be resolved before any container image is built, and it is Ste
 
 ### Also found while verifying
 
-- **`@grandfun/net` is not a dependency of anything that ships.** Root `package.json` depends
-  on `@grandfun/editor`, `@grandfun/engine`, `@grandfun/game`, `@grandfun/shared` — no `net`.
+- **`@upstart/net` is not a dependency of anything that ships.** Root `package.json` depends
+  on `@upstart/editor`, `@upstart/engine`, `@upstart/game`, `@upstart/shared` — no `net`.
   `packages/engine/package.json` depends on `shared` and `three` only. Both need the
   dependency added or the imports will not resolve.
-- **The engine _is_ allowed to import `@grandfun/net`.** `eslint.config.js:110` forbids engine
+- **The engine _is_ allowed to import `@upstart/net`.** `eslint.config.js:110` forbids engine
   from importing `game`, `editor` and `rules` — `net` is deliberately absent from that list, so
   remote-avatar rendering can consume decoded snapshots directly. `packages/editor` is
   forbidden from importing `net`, which is also correct.
@@ -238,7 +238,7 @@ velocity case decodes to ±32.767 m/s (clamped) rather than a sign-flipped value
 `NET_SNAPSHOT_BYTE_LENGTH`.
 
 **Notes:** `packages/net` is under Three.js containment (`eslint.config.js:135`) and must
-import nothing but `@grandfun/shared`. Rotation tolerance is 1/32767 ≈ 3.05e-5; leave a little
+import nothing but `@upstart/shared`. Rotation tolerance is 1/32767 ≈ 3.05e-5; leave a little
 slack for the round-trip.
 
 ---
@@ -319,7 +319,7 @@ library reaches the browser bundle.
 **Outcome:** A `ws` server that assigns ids, stamps them, and fans a 15 Hz frame out to every
 socket in the instance.
 
-**Do:** `pnpm --filter @grandfun/server add ws @types/ws`. Write `server/src/relay.ts` and
+**Do:** `pnpm --filter @upstart/server add ws @types/ws`. Write `server/src/relay.ts` and
 `server/src/main.ts`. On connection: check the connection count against `NET_INSTANCE_CAP` and
 close the 31st with code `4003` and a reason; assign the lowest free `PlayerId`; wait for a
 text `join`. On `join`: check `schemaVersion` against `NET_SCHEMA_VERSION` (mismatch → `error`
@@ -340,7 +340,7 @@ throwaway Node script using the global `WebSocket` connects, sends `join`, and p
 containing a `playerId` and the sanitised name.
 
 **Notes:** `server/` is Codex #2's package per the ownership table. It may import
-`@grandfun/net` and `@grandfun/shared` and is forbidden `engine`/`game`/`editor`
+`@upstart/net` and `@upstart/shared` and is forbidden `engine`/`game`/`editor`
 (`eslint.config.js:132`) — the codec being in `net` is what makes that legal.
 
 ---
@@ -379,7 +379,7 @@ returning `{ playerId, send(snapshot), sample(nowMs), roster, onRoster, onLeave,
 Native `WebSocket` with `binaryType = 'arraybuffer'`; branch on `typeof event.data === 'string'`
 for the control channel. Feed decoded frames into the Step 3 buffer, excluding the local
 player's own id. Track clock skew from `ack.serverTimeMs` so `sample()` takes a local
-`performance.now()`-based time. Add `@grandfun/net` to the root `package.json` dependencies.
+`performance.now()`-based time. Add `@upstart/net` to the root `package.json` dependencies.
 Write `packages/net/src/client.test.ts` that boots the relay from Step 5 and connects two
 clients.
 
@@ -403,7 +403,7 @@ per remote player with `SkeletonUtils.clone` so skeletons are independent while 
 material are shared. Drive the clip from decoded `state` plus interpolated speed, reusing the
 same gait thresholds the local controller uses; apply the `fade` from Step 3 to material
 opacity. Cap the pool at a constant `MAX_VISIBLE_REMOTE_PLAYERS`, sorting by distance from the
-camera and hiding the rest. Add `@grandfun/net` to `packages/engine/package.json`. Expose
+camera and hiding the rest. Add `@upstart/net` to `packages/engine/package.json`. Expose
 `Runtime.remotePlayers` and update it from the existing frame loop in `runtime.ts`.
 
 **Done when:** with the relay running and two tabs open, an avatar visibly walks in tab A
@@ -526,12 +526,12 @@ install it directly), `ENV PORT=3000 CLIENT_DIR=/app/dist BAKE_DIR=/data/bake`, 
 `CMD ["node", "dist-server/main.js"]`. Add a `.dockerignore` covering `node_modules`,
 `pipeline/out`, `pipeline/.cache`, `Animations`, `assets`, `Thomas`.
 
-**Done when:** `docker build -t grandfun .` succeeds, `docker run -p 3000:3000 -v
-$PWD/pipeline/out/mission16th/bake:/data/bake grandfun` serves the game on
+**Done when:** `docker build -t upstart .` succeeds, `docker run -p 3000:3000 -v
+$PWD/pipeline/out/mission16th/bake:/data/bake upstart` serves the game on
 `localhost:3000`, and two browser tabs against that single container see each other's avatars.
 
 **Notes:** Try `node server/src/main.ts` first — Node 24 strips types natively and would save
-the bundling stage entirely. It will likely fail on the `@grandfun/shared` import, because type
+the bundling stage entirely. It will likely fail on the `@upstart/shared` import, because type
 stripping is disabled for anything resolved under `node_modules` and pnpm workspace links live
 there. Spend two minutes finding out; if it works, delete the SSR stage.
 

@@ -3,7 +3,7 @@
  * hands back the next, so what is saved is always whole.
  */
 
-import type { WorkKind } from '@grandfun/engine';
+import type { WorkKind } from '@upstart/engine';
 
 import { DAY_SPENT, weekdayOf, type Weekday } from './calendar.js';
 import { STARTING_CASH, type Bed } from './economy.js';

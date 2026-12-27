@@ -40,12 +40,12 @@ const browser = await puppeteer.launch({
 });
 const page = await browser.newPage();
 await page.evaluateOnNewDocument(() => {
-  globalThis.localStorage.setItem('grandfun.playerName', 'verifier');
+  globalThis.localStorage.setItem('upstart.playerName', 'verifier');
 });
 await page.setViewport({ width: 1280, height: 720 });
 await page.goto(`${BASE}/?spawn=-213.6,1701.6&time=13:30`, { waitUntil: 'domcontentloaded' });
 try {
-  await page.waitForFunction('globalThis.__grandfun !== undefined', { timeout: 30000 });
+  await page.waitForFunction('globalThis.__upstart !== undefined', { timeout: 30000 });
   ok('runtime booted', true);
 } catch {
   // Production strips the dev hook; fall back to waiting for the canvas.

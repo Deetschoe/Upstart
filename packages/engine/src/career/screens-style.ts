@@ -1,6 +1,6 @@
 /** How the career's screens look. They sit on the frame every panel over the game shares. */
 
-const STYLE_ID = 'grandfun-career-style';
+const STYLE_ID = 'upstart-career-style';
 
 const STYLE = `
 .gfc{align-items:center;justify-content:center}

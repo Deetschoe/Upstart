@@ -14,7 +14,7 @@ export interface PictureQuality {
   onChange(listener: () => void): () => void;
 }
 
-const STORAGE_KEY = 'grandfun.picture';
+const STORAGE_KEY = 'upstart.picture';
 
 export function isPictureQualityMode(value: unknown): value is PictureQualityMode {
   return value === 'auto' || value === 'sharp' || value === 'fast';

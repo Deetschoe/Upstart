@@ -129,7 +129,7 @@ describe('voice settings', () => {
     createVoiceSettings(storage).set({ voice: 'bright', captions: true });
     expect(createVoiceSettings(storage)).toMatchObject({ voice: 'bright', captions: true });
     for (const junk of ['{', '7', '{"voice":"nobody","captions":3}']) {
-      kept.set('grandfun.voice', junk);
+      kept.set('upstart.voice', junk);
       expect(createVoiceSettings(storage)).toMatchObject({ voice: 'mellow', captions: false });
     }
   });

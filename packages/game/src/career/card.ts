@@ -1,6 +1,6 @@
 /** The card at the top left: one thing to do next, and one thing worth knowing. */
 
-import type { CareerCard, CareerTarget } from '@grandfun/engine';
+import type { CareerCard, CareerTarget } from '@upstart/engine';
 
 import { DAY_SPENT, nextRentDay, slotOf, whenOf } from './calendar.js';
 import { frontOf } from './cast.js';

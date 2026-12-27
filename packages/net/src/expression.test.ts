@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { ExpressionValues } from '@grandfun/shared';
+import type { ExpressionValues } from '@upstart/shared';
 import {
   NET_EXPRESSION_BYTE_LENGTH,
   NET_EXPRESSION_CHANGE_THRESHOLD,
   NET_EXPRESSION_CHANNELS,
   NEUTRAL_EXPRESSION,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import { decodeExpressionFrame, encodeExpressionFrame, expressionChanged } from './expression.js';
 
 function values(overrides: Partial<ExpressionValues>): ExpressionValues {

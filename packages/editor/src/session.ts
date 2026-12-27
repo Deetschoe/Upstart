@@ -22,8 +22,8 @@
  * an unpadded `10` and `9` do not.
  */
 
-import type { AuthorId, SourceFeatureId } from '@grandfun/shared';
-import { isAuthorId, sourceFeatureId } from '@grandfun/shared';
+import type { AuthorId, SourceFeatureId } from '@upstart/shared';
+import { isAuthorId, sourceFeatureId } from '@upstart/shared';
 
 /** 8 digits is 100 million edits in one session — far past any plausible sitting. */
 const SEQUENCE_DIGITS = 8;

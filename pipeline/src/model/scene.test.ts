@@ -13,7 +13,7 @@ import type { Scene } from './scene.js';
 const FIXTURE = { cacheDir: FIXTURE_CACHE_DIR, lockPath: FIXTURE_LOCK_PATH } as const;
 const scene: Scene = buildScene(FIXTURE);
 
-const scratch = mkdtempSync(join(tmpdir(), 'grandfun-scene-'));
+const scratch = mkdtempSync(join(tmpdir(), 'upstart-scene-'));
 afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
 });

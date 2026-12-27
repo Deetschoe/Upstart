@@ -2,7 +2,7 @@
  * The binary snapshot codec.
  *
  * Every read and write is derived from `NET_SNAPSHOT_LAYOUT`, as the contract comment in
- * `@grandfun/shared/src/net.ts` requires — no offset and no stride is written down twice.
+ * `@upstart/shared/src/net.ts` requires — no offset and no stride is written down twice.
  * Little-endian on every `DataView` call, no padding, never JSON.
  *
  * ## Clamping, not wrapping
@@ -25,7 +25,7 @@ import type {
   NetWireType,
   PlayerStateFields,
   PlayerTransformSnapshot,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   NET_INSTANCE_CAP,
   NET_NO_VEHICLE,
@@ -35,7 +35,7 @@ import {
   NET_SNAPSHOT_OFFSETS,
   decodePlayerStateByte,
   encodePlayerStateByte,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 /** `float64 serverTimeMs` + `uint8 instanceId` + `uint8 playerCount`. */
 export const NET_FRAME_HEADER_BYTES = 10;

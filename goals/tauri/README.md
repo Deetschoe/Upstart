@@ -1,6 +1,6 @@
-# Goal — GrandFun as a desktop app (Tauri)
+# Goal — Upstart as a desktop app (Tauri)
 
-Ship GrandFun as a double-clickable macOS application that opens maximised, shows no browser
+Ship Upstart as a double-clickable macOS application that opens maximised, shows no browser
 chrome, and drops the player straight onto 16th and Mission — while remaining **exactly the
 same client**. There is one Vite build in this repository and there will still be one when
 this is done: the desktop app is a native window wrapped around `dist/`, plus the baked city
@@ -86,7 +86,7 @@ Why not the alternatives:
 
 The Tauri crate lives at `desktop/` because `src/` in this repository already means "the
 client shell", and a sibling `src-tauri/` reads like a second one. It contains Rust, TOML and
-JSON only — **no TypeScript, and no import of any `@grandfun/*` package**, so CLAUDE.md rule
+JSON only — **no TypeScript, and no import of any `@upstart/*` package**, so CLAUDE.md rule
 #2's "Node lives in `pipeline/`, `server/`, `scripts/`" is untouched (Rust is not Node, and
 the one new Node file goes in `scripts/` where Node is allowed). The ownership table in
 CLAUDE.md and `docs/ARCHITECTURE.md` §1 has no row for it, which makes adding one Step 1 —
@@ -153,7 +153,7 @@ lands inside an agreed boundary rather than creating one.
 **Do:** Add a `desktop/` row to the package table in `CLAUDE.md` (§6, "Do not edit a package
 you do not own") and to `docs/ARCHITECTURE.md` §1, owner **Claude Code**, described as
 "Tauri desktop wrapper — Rust and config only; contains no TypeScript and imports no
-`@grandfun/*` package". In `docs/ARCHITECTURE.md` §4a, add one sentence stating that a
+`@upstart/*` package". In `docs/ARCHITECTURE.md` §4a, add one sentence stating that a
 packaged desktop build has none of the dev middleware, so `/save`, the model palette and
 `/api/script` are dev-and-`tauri dev`-only. Set the `tauri` row in `goals/README.md` to
 "In progress".
@@ -210,8 +210,8 @@ is refused. Do **not** add `desktop/` to `pnpm-workspace.yaml`; it is not a JS p
 `http://localhost:5173`, with the authoring middleware and the city working exactly as in a
 browser tab.
 
-**Do:** Run `pnpm exec tauri init` from the repo root and answer: app name `GrandFun`, window
-title `GrandFun`, app directory `desktop` (not the default `src-tauri`), frontend dev URL
+**Do:** Run `pnpm exec tauri init` from the repo root and answer: app name `Upstart`, window
+title `Upstart`, app directory `desktop` (not the default `src-tauri`), frontend dev URL
 `http://localhost:5173`, frontend dist `../dist` (Step 9 repoints this), dev command
 `pnpm dev`, build command `pnpm build`.
 
@@ -221,9 +221,9 @@ Then edit `desktop/tauri.conf.json` down to this shape — paths in it are relat
 ```json
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "GrandFun",
+  "productName": "Upstart",
   "version": "../package.json",
-  "identifier": "fun.grandfun.desktop",
+  "identifier": "fun.upstart.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:5173",
@@ -231,7 +231,7 @@ Then edit `desktop/tauri.conf.json` down to this shape — paths in it are relat
     "frontendDist": "./stage"
   },
   "app": {
-    "windows": [{ "title": "GrandFun" }],
+    "windows": [{ "title": "Upstart" }],
     "security": { "csp": null }
   },
   "bundle": { "active": true, "targets": ["app", "dmg"] }
@@ -240,7 +240,7 @@ Then edit `desktop/tauri.conf.json` down to this shape — paths in it are relat
 
 Run `pnpm desktop`.
 
-**Done when:** a native window titled "GrandFun" appears with no address bar and no tab strip;
+**Done when:** a native window titled "Upstart" appears with no address bar and no tab strip;
 the character is standing on Mission terrain (not a flat grey plane); pressing `F3` (or
 `fn`+`F3`) shows the overlay with a non-zero **tiles resident** count; and
 `pnpm exec tauri build --help` exits 0, proving the CLI discovered `desktop/tauri.conf.json`
@@ -299,7 +299,7 @@ looks like a game window rather than a browser one.
 "windows": [
   {
     "label": "main",
-    "title": "GrandFun",
+    "title": "Upstart",
     "width": 1440,
     "height": 900,
     "minWidth": 960,
@@ -429,7 +429,7 @@ lines):
 
 - Resolve `dist/` and `pipeline/out/mission16th/bake/` from `import.meta.url`.
 - **Exit non-zero with a real message if either is missing** — "no bake at
-  `pipeline/out/mission16th/bake` — run `pnpm --filter @grandfun/pipeline bake` first" beats a
+  `pipeline/out/mission16th/bake` — run `pnpm --filter @upstart/pipeline bake` first" beats a
   silently cityless app.
 - `rm -rf desktop/stage`, then `fs.cp(dist, stage, { recursive: true })` and
   `fs.cp(bake, join(stage, 'bake'), { recursive: true })`.
@@ -475,8 +475,8 @@ server, no terminal and no internet.
 
 ```sh
 pnpm desktop:build
-ls -la desktop/target/release/bundle/macos/GrandFun.app
-du -sh desktop/target/release/bundle/macos/GrandFun.app
+ls -la desktop/target/release/bundle/macos/Upstart.app
+du -sh desktop/target/release/bundle/macos/Upstart.app
 ```
 
 Quit every terminal running `pnpm dev`, turn on macOS Airplane Mode / disable Wi-Fi, then
@@ -511,11 +511,11 @@ window.location.search = '?scene=phase0&bench=1';
 ```
 
 The Phase 0 runtime pins the canvas to 1440×900 at DPR 1 and runs a deterministic 30 s route
-after a 3 s warm-up, then publishes the report on `window.__GRANDFUN_BENCH__`. After it
+after a 3 s warm-up, then publishes the report on `window.__UPSTART_BENCH__`. After it
 finishes:
 
 ```js
-copy(JSON.stringify(window.__GRANDFUN_BENCH__, null, 2));
+copy(JSON.stringify(window.__UPSTART_BENCH__, null, 2));
 ```
 
 Also, separately, play the _default_ scene for two minutes with `F3` open and watch memory and
@@ -552,16 +552,16 @@ rather than a debug harness.
 **Do:** Produce a 1024×1024 PNG source icon and run:
 
 ```sh
-pnpm exec tauri icon path/to/grandfun-1024.png
+pnpm exec tauri icon path/to/upstart-1024.png
 ```
 
 This writes `desktop/icons/` (`.icns`, `.ico`, and the PNG set) and wires them into the
 config's `bundle.icon` array. Commit `desktop/icons/` — it is small and it is source. Confirm
-`productName` is `GrandFun` so the Dock label and the macOS application menu both read
-"GrandFun" rather than the crate name.
+`productName` is `Upstart` so the Dock label and the macOS application menu both read
+"Upstart" rather than the crate name.
 
 **Done when:** after `pnpm desktop:build`, the built `.app` shows a non-placeholder icon in
-Finder and in the Dock, and the macOS menu bar's application menu reads "GrandFun".
+Finder and in the Dock, and the macOS menu bar's application menu reads "Upstart".
 
 **Notes:** A real icon is a design task, not this plan's. A flat single-colour placeholder
 that obeys CLAUDE.md's stylised-colour aesthetic is a perfectly good interim answer; a default

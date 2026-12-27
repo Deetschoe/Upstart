@@ -26,7 +26,7 @@ afterEach(() => {
 
 describe('a stored identity', () => {
   it('saved before the creator still skips the screen and keeps its colours', () => {
-    storage({ 'grandfun.identity': JSON.stringify({ name: 'Sam', appearance: OLD }) });
+    storage({ 'upstart.identity': JSON.stringify({ name: 'Sam', appearance: OLD }) });
     const identity = readStoredIdentity();
     expect(identity).toEqual({ name: 'Sam', appearance: OLD });
     expect(figureOf(identity)).toMatchObject({
@@ -48,7 +48,7 @@ describe('a stored identity', () => {
 
   it('with a damaged look is repaired rather than thrown away', () => {
     storage({
-      'grandfun.identity': JSON.stringify({
+      'upstart.identity': JSON.stringify({
         name: 'Sam',
         appearance: OLD,
         look: { hair: 'tentacles', prints: 'none' },
@@ -63,7 +63,7 @@ describe('a stored identity', () => {
   it('gets the backpack everybody has, unless it was taken off since they came in', () => {
     const bare = { ...DEFAULT_LOOK, extra: 'none' } as const;
     storage({
-      'grandfun.identity': JSON.stringify({ name: 'Sam', appearance: OLD, look: bare }),
+      'upstart.identity': JSON.stringify({ name: 'Sam', appearance: OLD, look: bare }),
     });
     const returning = readStoredIdentity();
     expect(returning?.look?.extra).toBe('backpack');
@@ -74,7 +74,7 @@ describe('a stored identity', () => {
 
   it('keeps whatever else an old save carried', () => {
     storage({
-      'grandfun.identity': JSON.stringify({
+      'upstart.identity': JSON.stringify({
         name: 'Sam',
         appearance: OLD,
         look: { ...DEFAULT_LOOK, extra: 'tote' },
@@ -84,9 +84,9 @@ describe('a stored identity', () => {
   });
 
   it('from the oldest overlay is a name and nothing else', () => {
-    storage({ 'grandfun.playerName': 'Sam', 'grandfun.identity': 'oops' });
+    storage({ 'upstart.playerName': 'Sam', 'upstart.identity': 'oops' });
     expect(readStoredIdentity()).toBeNull();
-    storage({ 'grandfun.playerName': 'Sam' });
+    storage({ 'upstart.playerName': 'Sam' });
     expect(readStoredIdentity()?.name).toBe('Sam');
   });
 });

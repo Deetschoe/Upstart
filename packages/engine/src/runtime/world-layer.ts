@@ -335,7 +335,7 @@ export function createLayerStack(
         } catch (error) {
           // One broken shop must not stop the city, and it would only throw again next frame.
           failed.add(layer);
-          console.error(`[grandfun] ${layer.id} stopped:`, error);
+          console.error(`[upstart] ${layer.id} stopped:`, error);
         }
       }
     },

@@ -1,7 +1,7 @@
 /** Whole careers through the buttons a player has. */
 
-import type { PhoneApp, PhonePage, WorkResult } from '@grandfun/engine';
-import { CAREER_SCHEMA_VERSION } from '@grandfun/shared';
+import type { PhoneApp, PhonePage, WorkResult } from '@upstart/engine';
+import { CAREER_SCHEMA_VERSION } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 
 import { createCareer, type Career } from './career.js';

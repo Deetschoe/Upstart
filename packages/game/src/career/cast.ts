@@ -6,8 +6,8 @@
  * the same desk every day and in every career.
  */
 
-import type { CareerPerson } from '@grandfun/engine';
-import type { CompanyRecord } from '@grandfun/shared';
+import type { CareerPerson } from '@upstart/engine';
+import type { CompanyRecord } from '@upstart/shared';
 
 import { roll } from './chance.js';
 

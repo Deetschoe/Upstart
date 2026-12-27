@@ -26,7 +26,7 @@ import type {
   PlayerId,
   RespawnEvent,
   CombatMessage,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   COMBAT_EVENT_KINDS,
   PVP_HIT_COOLDOWN_S,
@@ -41,7 +41,7 @@ import {
   isSelfDamageEvent,
   spawnPointFor,
   tileOriginLocal,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 import { SPAWN_TILE_X, SPAWN_TILE_Z } from './world.js';
 

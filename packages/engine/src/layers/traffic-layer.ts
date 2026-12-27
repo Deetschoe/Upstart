@@ -262,7 +262,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
           : await import('../traffic/lanes-city.js');
       if (!isDisposed && world === next) map = { world: next, streets: decodeStreets(LANES) };
     } catch (error) {
-      console.warn('[grandfun] no traffic today:', error);
+      console.warn('[upstart] no traffic today:', error);
     }
   }
 

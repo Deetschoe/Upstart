@@ -4,7 +4,7 @@ import {
   localToGeodetic,
   tileIdFromCoord,
   tileFootprint,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 import {
   AOI,

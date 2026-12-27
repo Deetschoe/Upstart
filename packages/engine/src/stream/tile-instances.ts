@@ -23,7 +23,7 @@ import {
   type InstancePlacement,
   type LocalPosition,
   type TileInstanceSet,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 /** Thrown when an instance buffer disagrees with the manifest that described it. */
 export class TileInstanceError extends Error {

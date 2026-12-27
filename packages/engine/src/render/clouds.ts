@@ -3,7 +3,7 @@
  *
  * Everything else in the sky is painted onto a dome that is optically at infinity, which is
  * correct for a gradient, a sun disc and a star field: none of them has a position you can
- * ever get closer to. Clouds do. GrandFun has a builder camera that zooms from 6 m to 4 km
+ * ever get closer to. Clouds do. Upstart has a builder camera that zooms from 6 m to 4 km
  * and a fly-over of scanned San Francisco, so a painted cloud layer would be caught out
  * twice over — from above, where a dome has no top to look down on, and from below, where a
  * cloud that never shifts against the buildings underneath it reads as wallpaper. So this is

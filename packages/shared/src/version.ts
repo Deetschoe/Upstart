@@ -39,7 +39,7 @@ export const PROVENANCE_SCHEMA_VERSION = 1;
 export const COMPANY_SCHEMA_VERSION = 1;
 
 /**
- * The career save, `grandfun.career` in the browser's storage.
+ * The career save, `upstart.career` in the browser's storage.
  *
  * A bump needs a step in `packages/game/src/career/save.ts` that reads the version before it:
  * somebody's career is not thrown away because a field was renamed.

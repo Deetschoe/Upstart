@@ -12,8 +12,8 @@ import type {
   CareerPerson,
   PhoneAction,
   PhoneRow,
-} from '@grandfun/engine';
-import type { CompanyCatalogue } from '@grandfun/shared';
+} from '@upstart/engine';
+import type { CompanyCatalogue } from '@upstart/shared';
 
 import type { Business, FocusId } from './business.js';
 import { DAY_SPENT } from './calendar.js';

@@ -102,7 +102,7 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage();
 // Skip the first-run character screen: a stored name auto-joins with the default look.
 await page.evaluateOnNewDocument(() => {
-  globalThis.localStorage.setItem('grandfun.playerName', 'parity');
+  globalThis.localStorage.setItem('upstart.playerName', 'parity');
 });
 await page.setViewport({ width: 1280, height: 720 });
 page.on('console', (msg) => {
@@ -110,14 +110,14 @@ page.on('console', (msg) => {
 });
 await page.goto(BASE + '?time=13:30', { waitUntil: 'domcontentloaded' });
 
-await page.waitForFunction('globalThis.__grandfun !== undefined', { timeout: 20000 });
+await page.waitForFunction('globalThis.__upstart !== undefined', { timeout: 20000 });
 
 // Wait until streaming settles AND the delta layer has fully applied: the feature count
 // must be substantial (the block places ~135) and stable across two polls, otherwise a
 // golden can freeze the street mid-load, without its facades.
 await page.waitForFunction(
   () => {
-    const rt = globalThis.__grandfun;
+    const rt = globalThis.__upstart;
     if (rt.city === null || rt.city.stats().resident < 6 || rt.city.stats().pending !== 0) {
       return false;
     }
@@ -132,7 +132,7 @@ await sleep(2000);
 
 // Camera override: frame listeners run after the follow camera and before the draw.
 await page.evaluate(() => {
-  const rt = globalThis.__grandfun;
+  const rt = globalThis.__upstart;
   globalThis.__pose = null;
   rt.onFrame(() => {
     const p = globalThis.__pose;
@@ -146,7 +146,7 @@ const stats = { poses: [], renderer: null };
 for (const heading of HEADINGS) {
   const pose = await page.evaluate(
     (stand, eye, h) => {
-      const rt = globalThis.__grandfun;
+      const rt = globalThis.__upstart;
       const y = rt.groundHeightAt(stand.x, stand.z) + eye;
       // Compass heading h° clockwise from North (-z): camera yaw = -h (see capture.mjs).
       globalThis.__pose = { x: stand.x, y, z: stand.z, yaw: (-h * Math.PI) / 180, pitch: 0 };
@@ -164,7 +164,7 @@ for (const heading of HEADINGS) {
 }
 
 stats.renderer = await page.evaluate(() => {
-  const rt = globalThis.__grandfun;
+  const rt = globalThis.__upstart;
   const info = rt.renderer.info;
   return {
     drawCalls: info.render.calls,

@@ -1,5 +1,5 @@
 /**
- * The GrandFun authoring dev server.
+ * The Upstart authoring dev server.
  *
  * This is a Vite plugin, which makes it Node code, which is why it lives in `scripts/` —
  * ARCHITECTURE.md confines Node to `pipeline/`, `server/` and `scripts/`, and this is
@@ -237,7 +237,7 @@ function describeDeltaDocumentProblem(document: unknown, expectedTileId: string)
 
 function serveBake(): Plugin {
   return {
-    name: 'grandfun:serve-bake',
+    name: 'upstart:serve-bake',
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
@@ -282,7 +282,7 @@ function serveBake(): Plugin {
             // file is missing — so say the thing that is actually actionable.
             sendJson(res, 404, {
               error: `Not found in the bake: ${pathPart}`,
-              hint: `Expected ${BAKE_DIR}. Run \`pnpm --filter @grandfun/pipeline bake\` if that directory does not exist.`,
+              hint: `Expected ${BAKE_DIR}. Run \`pnpm --filter @upstart/pipeline bake\` if that directory does not exist.`,
             });
           },
         );
@@ -294,7 +294,7 @@ function serveBake(): Plugin {
 /** The `/bake/` handler's shape, copied exactly rather than inventing a second one. */
 function serveFace(): Plugin {
   return {
-    name: 'grandfun:serve-face',
+    name: 'upstart:serve-face',
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
@@ -348,7 +348,7 @@ function serveFace(): Plugin {
 
 function persistDeltas(): Plugin {
   return {
-    name: 'grandfun:persist-deltas',
+    name: 'upstart:persist-deltas',
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
@@ -553,7 +553,7 @@ function listDropFolder(files: readonly WalkedFile[], truncated: boolean): DropF
  */
 function serveModels(): Plugin {
   return {
-    name: 'grandfun:serve-models',
+    name: 'upstart:serve-models',
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
@@ -630,7 +630,7 @@ const MAX_SCRIPT_BODY_BYTES = 32 * 1024;
 /**
  * Sonnet by default: script generation here is a paragraph of prose in and forty lines of
  * JavaScript out, which is squarely in its range, and the editor is interactive enough that
- * latency is part of the feel. Override with `GRANDFUN_SCRIPT_MODEL` for a harder prompt.
+ * latency is part of the feel. Override with `UPSTART_SCRIPT_MODEL` for a harder prompt.
  */
 const DEFAULT_SCRIPT_MODEL = 'claude-sonnet-5';
 const ANTHROPIC_MESSAGES_URL = 'https://api.anthropic.com/v1/messages';
@@ -663,7 +663,7 @@ const MAX_SCRIPT_TOKENS = 8192;
  */
 function proxyScriptPrompts(): Plugin {
   return {
-    name: 'grandfun:proxy-script-prompts',
+    name: 'upstart:proxy-script-prompts',
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
@@ -719,7 +719,7 @@ function proxyScriptPrompts(): Plugin {
                 'anthropic-version': ANTHROPIC_VERSION,
               },
               body: JSON.stringify({
-                model: model ?? process.env['GRANDFUN_SCRIPT_MODEL'] ?? DEFAULT_SCRIPT_MODEL,
+                model: model ?? process.env['UPSTART_SCRIPT_MODEL'] ?? DEFAULT_SCRIPT_MODEL,
                 max_tokens: MAX_SCRIPT_TOKENS,
                 ...(system === undefined ? {} : { system }),
                 messages: [{ role: 'user', content: body['prompt'] }],
@@ -781,7 +781,7 @@ const OPENAI_IMAGE_EDITS_URL = 'https://api.openai.com/v1/images/edits';
 
 /**
  * `gpt-image-1.5` is the current default for both endpoints and the one that follows a
- * reference photograph closely enough to be worth the round trip. `GRANDFUN_TEXTURE_MODEL`
+ * reference photograph closely enough to be worth the round trip. `UPSTART_TEXTURE_MODEL`
  * overrides it — an organisation that has not completed OpenAI's verification for the GPT
  * image models will need `dall-e-2`, which the edits endpoint also accepts.
  */
@@ -801,7 +801,7 @@ const TEXTURE_SIZE = '1024x1024';
  *
  * This is a one-shot authoring call — a human presses Generate, waits, and then looks at the
  * result on a wall for the rest of the project. `low` is visibly mushy at 1024 px and the
- * saving is a few cents per building. `GRANDFUN_TEXTURE_QUALITY` moves it either way.
+ * saving is a few cents per building. `UPSTART_TEXTURE_QUALITY` moves it either way.
  */
 const DEFAULT_TEXTURE_QUALITY = 'medium';
 
@@ -950,7 +950,7 @@ export function firstImageBase64(body: unknown): string | null {
  */
 function generateTextures(): Plugin {
   return {
-    name: 'grandfun:generate-textures',
+    name: 'upstart:generate-textures',
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
@@ -998,8 +998,8 @@ function generateTextures(): Plugin {
           const model =
             typeof body['model'] === 'string' && body['model'].length > 0
               ? body['model']
-              : (process.env['GRANDFUN_TEXTURE_MODEL'] ?? DEFAULT_TEXTURE_MODEL);
-          const quality = process.env['GRANDFUN_TEXTURE_QUALITY'] ?? DEFAULT_TEXTURE_QUALITY;
+              : (process.env['UPSTART_TEXTURE_MODEL'] ?? DEFAULT_TEXTURE_MODEL);
+          const quality = process.env['UPSTART_TEXTURE_QUALITY'] ?? DEFAULT_TEXTURE_QUALITY;
 
           let reference: ParsedReference | null = null;
           if (typeof rawReference === 'string' && rawReference.length > 0) {
@@ -1114,7 +1114,7 @@ function generateTextures(): Plugin {
   };
 }
 
-export function grandfunDevServer(): readonly Plugin[] {
+export function upstartDevServer(): readonly Plugin[] {
   return [
     serveBake(),
     serveFace(),

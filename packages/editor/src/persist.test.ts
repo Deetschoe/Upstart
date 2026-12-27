@@ -5,7 +5,7 @@ import type {
   SourceFeatureId,
   TileDeltaDocument,
   TileId,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   CONTRACT_VERSION,
   DELTA_SCHEMA_VERSION,
@@ -13,7 +13,7 @@ import {
   isTileDeltaDocument,
   modelId,
   sourceFeatureId,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   DeltaPersistenceError,
   DeltaTileResolutionError,
@@ -509,7 +509,7 @@ describe('loadAndApplyTileDeltas', () => {
  * package this browser test cannot invoke. What it does exercise for real is everything
  * downstream of the bake: the commands, the projection, the merge, the document on the
  * server, the reload, and `applyDeltaLog`. An end-to-end run against a genuine
- * `pnpm --filter @grandfun/pipeline bake` still belongs in the pipeline's own suite.
+ * `pnpm --filter @upstart/pipeline bake` still belongs in the pipeline's own suite.
  */
 describe('the re-bake gate', () => {
   /** The bake this session was authored against, per the roadmap task. */

@@ -11,20 +11,20 @@
  * where a car *is* is its driver's snapshot stream, and both of those live elsewhere.
  */
 
-import type { Runtime } from '@grandfun/engine';
-import type { RelayClient } from '@grandfun/net';
+import type { Runtime } from '@upstart/engine';
+import type { RelayClient } from '@upstart/net';
 import {
   isVehicleDenyEvent,
   isVehicleDespawnEvent,
   isVehicleSeatEvent,
   isVehicleSpawnEvent,
   isVehicleUnseatEvent,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import type {
   VehicleEnterRequest,
   VehicleSpawnRequest,
   VehicleUnseatRequest,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 export function wireVehicleSync(runtime: Runtime, client: RelayClient): void {
   const vehicles = runtime.vehicles;

@@ -15,7 +15,7 @@ import {
   type CompanySize,
   type CompanyTier,
   type OfficeTemplate,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 import { SHARED_FROM } from './match.js';
 import type { Shortlist, ShortlistCompany } from './shortlist.js';

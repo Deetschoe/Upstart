@@ -3,7 +3,7 @@
 import type { WorldHost } from '../runtime/world-layer.js';
 import { createMenuPad, type MenuPad, type MenuPadOptions } from '../ui/menu-pad.js';
 
-const STYLE_ID = 'grandfun-places-style';
+const STYLE_ID = 'upstart-places-style';
 
 const STYLE = `
 .gfp{position:absolute;inset:0;z-index:45;display:flex;color:#e8edf7;font:500 14px/1.45 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;user-select:none;-webkit-user-select:none;padding:24px}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { LocalTransform } from '@grandfun/shared';
-import { IDENTITY_QUATERNION, modelId, sourceFeatureId } from '@grandfun/shared';
+import type { LocalTransform } from '@upstart/shared';
+import { IDENTITY_QUATERNION, modelId, sourceFeatureId } from '@upstart/shared';
 import { createEditorSceneModel } from './scene.js';
 
 const LAMP = modelId('lamppost');

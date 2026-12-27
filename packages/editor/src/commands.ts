@@ -23,8 +23,8 @@ import type {
   ReplaceDelta,
   SetHeightDelta,
   SourceFeatureId,
-} from '@grandfun/shared';
-import { isModelId, isSourceFeatureId } from '@grandfun/shared';
+} from '@upstart/shared';
+import { isModelId, isSourceFeatureId } from '@upstart/shared';
 import type { Command } from './command.js';
 import type { EditablePropertyValue, EditorScene } from './scene.js';
 import type { EditSession } from './session.js';

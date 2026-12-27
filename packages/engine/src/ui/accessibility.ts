@@ -2,7 +2,7 @@
  * Accessibility settings: the handful of things that decide whether the game is playable at
  * all, rather than how it looks.
  *
- * Three of them, and each one exists because some part of GrandFun is otherwise a barrier
+ * Three of them, and each one exists because some part of Upstart is otherwise a barrier
  * rather than a difficulty. The drunk camera rolls the horizon, which for a player with a
  * vestibular disorder is not a mechanic, it is the end of the session. Mouse look is tuned
  * for a hand that can make a small precise sweep. Sprint is `Shift` held down for as long as
@@ -70,7 +70,7 @@ export interface AccessibilityState extends AccessibilityValues {
 export const MIN_LOOK_SENSITIVITY = 0.25;
 export const MAX_LOOK_SENSITIVITY = 3;
 
-const STORAGE_KEY = 'grandfun.accessibility';
+const STORAGE_KEY = 'upstart.accessibility';
 
 /**
  * Reads the OS preference, defaulting to "no" where the question cannot be asked.

@@ -22,7 +22,7 @@
  *
  * ## Vanilla DOM
  *
- * GrandFun ships no CSS framework and no UI library — 8 MB of initial download does not
+ * Upstart ships no CSS framework and no UI library — 8 MB of initial download does not
  * have room for one. Styles are a single scoped `<style>` element and every class is
  * prefixed, so the panel cannot collide with the game's own DOM or with the F3 overlay.
  *
@@ -31,7 +31,7 @@
  * no licence to add one.
  */
 
-import type { LocalTransform } from '@grandfun/shared';
+import type { LocalTransform } from '@upstart/shared';
 import type { MaterialSlot, MaterialSlotId } from '../material-slots.js';
 
 // ---------------------------------------------------------------------------
@@ -223,7 +223,7 @@ export interface TextureGenerationIntent {
 /**
  * Yaw in degrees, from a Y-up quaternion.
  *
- * Only yaw is shown. GrandFun's coordinate frame is Y-up with `+z` south, props stand on
+ * Only yaw is shown. Upstart's coordinate frame is Y-up with `+z` south, props stand on
  * the ground, and a three-angle Euler read-out invites somebody to type gimbal-locked
  * numbers into a field. Pitch and roll are the gizmo's job, not a label's.
  */

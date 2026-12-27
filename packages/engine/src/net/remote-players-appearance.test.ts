@@ -6,8 +6,8 @@
  * the accounting — not the vertices.
  */
 
-import { NET_SCHEMA_VERSION, NEUTRAL_EXPRESSION } from '@grandfun/shared';
-import type { AvatarId, PlayerId, PlayerTransformSnapshot } from '@grandfun/shared';
+import { NET_SCHEMA_VERSION, NEUTRAL_EXPRESSION } from '@upstart/shared';
+import type { AvatarId, PlayerId, PlayerTransformSnapshot } from '@upstart/shared';
 import {
   AnimationClip,
   Bone,

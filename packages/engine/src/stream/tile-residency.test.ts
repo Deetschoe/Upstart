@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { tileIdFromCoord } from '@grandfun/shared';
-import type { TileCoord } from '@grandfun/shared';
+import { tileIdFromCoord } from '@upstart/shared';
+import type { TileCoord } from '@upstart/shared';
 import {
   RING_RADII_M,
   createTileResidency,

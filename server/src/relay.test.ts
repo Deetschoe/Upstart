@@ -12,9 +12,9 @@ import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { decodeInstanceFrame, encodeSnapshot } from '@grandfun/net';
-import type { InstanceSnapshot } from '@grandfun/shared';
-import { NET_INSTANCE_CAP, NET_SCHEMA_VERSION, NET_SNAPSHOT_BYTE_LENGTH } from '@grandfun/shared';
+import { decodeInstanceFrame, encodeSnapshot } from '@upstart/net';
+import type { InstanceSnapshot } from '@upstart/shared';
+import { NET_INSTANCE_CAP, NET_SCHEMA_VERSION, NET_SNAPSHOT_BYTE_LENGTH } from '@upstart/shared';
 import { afterEach, expect, it } from 'vitest';
 
 import type { HttpServerOptions } from './http.js';
@@ -339,7 +339,7 @@ it('(g) closes a statue for inactivity with 4008 and spares a slow drifter', asy
 });
 
 it('answers /healthz and serves the bake, and never serves a file outside it', async () => {
-  const bakeDir = await mkdtemp(join(tmpdir(), 'grandfun-bake-'));
+  const bakeDir = await mkdtemp(join(tmpdir(), 'upstart-bake-'));
   tempDirs.push(bakeDir);
   await writeFile(join(bakeDir, 'tileset.json'), '{"tiles":[]}', 'utf8');
   const instance = await start({ clientDir: null, bakeDir });

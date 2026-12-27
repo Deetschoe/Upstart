@@ -34,7 +34,7 @@ import {
   type SourceFeatureId,
   type TileDeltaDocument,
   type TileId,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   BatchedMesh,
   InstancedMesh,

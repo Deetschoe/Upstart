@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION } from '@grandfun/shared';
+import { CONTRACT_VERSION } from '@upstart/shared';
 
 /**
  * The in-browser city editor.
@@ -7,7 +7,7 @@ import { CONTRACT_VERSION } from '@grandfun/shared';
  * community contributes. Its acceptance criterion is the re-bake test: edit twenty
  * buildings, regenerate the base from scratch, and confirm all twenty edits re-apply.
  * That is only possible because edits are stored as `EditDelta`s against stable
- * `SourceFeatureId`s — see `@grandfun/shared/delta`.
+ * `SourceFeatureId`s — see `@upstart/shared/delta`.
  *
  * ## The one rule
  *
@@ -58,7 +58,7 @@ import { CONTRACT_VERSION } from '@grandfun/shared';
  * object scripts were allowed at all — see `docs/ARCHITECTURE.md § The authoring loop`.
  */
 export const PACKAGE_INFO = Object.freeze({
-  name: '@grandfun/editor',
+  name: '@upstart/editor',
   role: 'City editor — command stack, picking, gizmo, model import, materials, scripts',
   contractVersion: CONTRACT_VERSION,
 });

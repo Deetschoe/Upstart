@@ -74,7 +74,7 @@ and friend kept.
 
 The same companies, jobs and locks, without days, rent, a home or a story. Errands are open to
 anyone and pay $90; good shifts open the better paid work and the locked buildings. Pay goes into the
-wallet Free Roam already has. It is saved under `grandfun.freework`, apart from the career.
+wallet Free Roam already has. It is saved under `upstart.freework`, apart from the career.
 
 ## Invented companies
 
@@ -134,9 +134,9 @@ on their own buildings, within about 20 m.
 
 ## Save
 
-`grandfun.career` in local storage, separate from the wallet, the story and the memory of people.
+`upstart.career` in local storage, separate from the wallet, the story and the memory of people.
 `{ version, seed, day, slot, dollars, ... }`, with every field checked when it is read. A corrupt
-save is set aside under `grandfun.career.broken` (three of them, then it is left where it is and nothing
+save is set aside under `upstart.career.broken` (three of them, then it is left where it is and nothing
 is saved) and a new career begins; blocked storage plays on in
 memory and says so once. Later versions step forward one at a time in `save.ts`.
 

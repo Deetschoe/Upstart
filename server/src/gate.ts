@@ -26,7 +26,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
  * server — which is exactly how the first deploy of this image died, via a missing curl.
  */
 
-const COOKIE_NAME = 'grandfun_gate';
+const COOKIE_NAME = 'upstart_gate';
 
 /** How long a browser keeps the pass. Long enough that a play session never re-prompts. */
 const COOKIE_MAX_AGE_S = 60 * 60 * 24 * 30;
@@ -108,7 +108,7 @@ export function createGate(password: string | undefined): Gate | null {
     },
     challenge(_req, res) {
       res.writeHead(401, {
-        'www-authenticate': 'Basic realm="GrandFun", charset="UTF-8"',
+        'www-authenticate': 'Basic realm="Upstart", charset="UTF-8"',
         'content-type': 'text/plain; charset=utf-8',
         'cache-control': 'no-store',
       });

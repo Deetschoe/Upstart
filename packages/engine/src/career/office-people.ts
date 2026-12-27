@@ -1,6 +1,6 @@
 /** Who is in an office, where, and what they can be asked. */
 
-import type { CompanyRecord } from '@grandfun/shared';
+import type { CompanyRecord } from '@upstart/shared';
 
 import type { PersonId } from '../people/cast-ids.js';
 import type { Spot } from '../places/room-kit.js';

@@ -4,7 +4,7 @@
  * A tint slot addresses the n-th unique material encountered in traversal order — the
  * order is fixed by the exporter and identical across the two shipped characters, which
  * is what makes a five-slot tint array a stable contract (see `AVATAR_TINT_SLOTS` in
- * `@grandfun/shared`). Tinting **clones** before it colours: the loaded materials are
+ * `@upstart/shared`). Tinting **clones** before it colours: the loaded materials are
  * shared by every `SkeletonUtils.clone` of the character, and writing a colour onto a
  * shared material would repaint every player wearing that base at once.
  */
@@ -12,7 +12,7 @@
 import { Color, Mesh } from 'three';
 import type { Material, MeshLambertMaterial, Object3D } from 'three';
 
-import type { AvatarAppearance, AvatarId } from '@grandfun/shared';
+import type { AvatarAppearance, AvatarId } from '@upstart/shared';
 
 /**
  * The id → asset mapping. Relative to the origin, same as `DEFAULT_CHARACTER_URL` in

@@ -31,7 +31,7 @@
  * exists to line edits up with the tiles, and the tiles are laid out in ENU metres.
  */
 
-import type { LocalTransform } from '@grandfun/shared';
+import type { LocalTransform } from '@upstart/shared';
 import { Object3D, type Camera } from 'three';
 import {
   DEFAULT_SCALE_STEP,
@@ -185,7 +185,7 @@ export async function createTransformGizmo(
   // so the proxy is parented rather than kept loose. It draws nothing: an empty `Object3D`
   // costs no draw call and cannot be raycast.
   const proxy = new Object3D();
-  proxy.name = 'grandfun-transform-proxy';
+  proxy.name = 'upstart-transform-proxy';
   const helper = controls.getHelper();
   options.overlay.add(proxy);
   options.overlay.add(helper);

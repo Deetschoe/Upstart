@@ -41,7 +41,7 @@ import {
   type Quaternion,
   type SourceFeatureId,
   type Vec3,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 // ---------------------------------------------------------------------------
 // The script API — deliberately tiny
@@ -381,7 +381,7 @@ export interface ScriptStorage {
 }
 
 /** Versioned so a future shape change can be detected rather than silently mis-parsed. */
-export const SCRIPT_STORAGE_KEY = 'grandfun.editor.scripts.v1';
+export const SCRIPT_STORAGE_KEY = 'upstart.editor.scripts.v1';
 
 const SCRIPT_STORAGE_VERSION = 1;
 

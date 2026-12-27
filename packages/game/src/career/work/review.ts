@@ -7,7 +7,7 @@
  * at ten to five whether it can wait.
  */
 
-import type { ReviewCard } from '@grandfun/engine';
+import type { ReviewCard } from '@upstart/engine';
 
 import type { ReviewTemplate } from './types.js';
 

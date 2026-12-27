@@ -76,7 +76,7 @@ name-mapping pass over `AnimationClip` tracks. Revisit if Step 7 measures badly.
 time with the current single GLB character in the Mission bake, so every later measurement
 has something to be compared against.
 
-**Do:** Run `pnpm --filter @grandfun/pipeline bake` if `pipeline/out/` is absent, then
+**Do:** Run `pnpm --filter @upstart/pipeline bake` if `pipeline/out/` is absent, then
 `pnpm dev`, load `/`, walk to the middle of the bake, press F3 and record the `draws`,
 `tris`, `materials`, `programs`, `textures`, `frame` and `p95` rows. Cross-check against
 `pipeline/out/mission16th/report.md`, which already reports **197 projected resident draw

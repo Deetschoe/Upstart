@@ -25,7 +25,7 @@
 import { createFaceTracker } from '../face/face-tracker.js';
 import type { FaceTracker } from '../face/face-tracker.js';
 
-const STORAGE_KEY = 'grandfun.media';
+const STORAGE_KEY = 'upstart.media';
 
 /**
  * Face tracking is built, tested and wired — and switched off, deliberately, until the

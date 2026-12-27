@@ -1,6 +1,6 @@
 /** What the player is good at. Points are kept, levels are shown. */
 
-import type { WorkKind } from '@grandfun/engine';
+import type { WorkKind } from '@upstart/engine';
 
 export const SKILLS = Object.freeze(['builder', 'people', 'operations'] as const);
 export type Skill = (typeof SKILLS)[number];

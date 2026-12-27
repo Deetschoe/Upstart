@@ -1,6 +1,6 @@
-# GrandFun desktop
+# Upstart desktop
 
-A macOS window onto the **live** GrandFun deployment. It opens maximised, has no address bar,
+A macOS window onto the **live** Upstart deployment. It opens maximised, has no address bar,
 and drops straight into whatever the server is serving right now.
 
 It is a wrapper and nothing else. It embeds no HTML, no JavaScript and no bake — so the game
@@ -36,11 +36,11 @@ npm run build   # tauri build — release .app and .dmg
 The release artefacts land at:
 
 ```
-desktop/target/release/bundle/macos/GrandFun.app
-desktop/target/release/bundle/dmg/GrandFun_0.1.0_aarch64.dmg
+desktop/target/release/bundle/macos/Upstart.app
+desktop/target/release/bundle/dmg/Upstart_0.1.0_aarch64.dmg
 ```
 
-`open desktop/target/release/bundle/macos/GrandFun.app` runs it. Gatekeeper lets a locally
+`open desktop/target/release/bundle/macos/Upstart.app` runs it. Gatekeeper lets a locally
 built unsigned app open directly; one that has been _downloaded_ needs a right-click → **Open**
 the first time. See "Not done" below.
 
@@ -51,22 +51,22 @@ not draw the Basic auth prompt** — with no navigation delegate, a `401` simply
 gate's own page, "This build is not public yet.", and there is nowhere to type. So the wrapper
 sets the gate cookie itself, from a password you configure once.
 
-Create `~/.grandfun.env`:
+Create `~/.upstart.env`:
 
 ```sh
-cat > ~/.grandfun.env <<'EOF'
-GRANDFUN_PASSWORD=the-shared-password
+cat > ~/.upstart.env <<'EOF'
+UPSTART_PASSWORD=the-shared-password
 EOF
-chmod 600 ~/.grandfun.env
+chmod 600 ~/.upstart.env
 ```
 
-Then launch. The first page load sets `grandfun_gate` and reloads once; every load after that
+Then launch. The first page load sets `upstart_gate` and reloads once; every load after that
 is already authenticated, and so is the relay's WebSocket upgrade at `/ws` — which is the
 reason `gate.ts` accepts a cookie at all, since a page cannot put an `Authorization` header on
 a WebSocket.
 
 **No password is stored in this repository, and none is compiled into the binary.** Leave
-`GRANDFUN_PASSWORD` unset and the wrapper injects no cookie code at all; if the deployment is
+`UPSTART_PASSWORD` unset and the wrapper injects no cookie code at all; if the deployment is
 ungated that is the correct configuration, and if it is gated you will see the gate's page.
 
 If the password is wrong, the app reloads exactly once and then stays on the rejection page —
@@ -77,23 +77,23 @@ the cookie is its own guard, so there is no reload loop.
 The default URL is `build.frontendDist` in `tauri.conf.json`. It is the only place the URL is
 written down; there is no constant in the Rust.
 
-To override it without recompiling, either put it in `~/.grandfun.env`:
+To override it without recompiling, either put it in `~/.upstart.env`:
 
 ```
-GRANDFUN_URL=http://localhost:5173
+UPSTART_URL=http://localhost:5173
 ```
 
 or set the environment variable, which wins over the file:
 
 ```sh
-GRANDFUN_URL=http://localhost:5173 \
-  desktop/target/release/bundle/macos/GrandFun.app/Contents/MacOS/grandfun-desktop
+UPSTART_URL=http://localhost:5173 \
+  desktop/target/release/bundle/macos/Upstart.app/Contents/MacOS/upstart-desktop
 ```
 
 The env var only reaches the app when it is launched from a shell — a double-clicked `.app`
 inherits nothing from your login shell. That is what the dotfile is for.
 
-`GRANDFUN_URL=http://localhost:5173` against `pnpm dev` gives you the full authoring loop —
+`UPSTART_URL=http://localhost:5173` against `pnpm dev` gives you the full authoring loop —
 `/save`, the model palette, `/api/script` — in the desktop window.
 
 ## What it does to the page, and what it deliberately does not

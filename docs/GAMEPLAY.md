@@ -1,7 +1,7 @@
-# GrandFun — gameplay spec
+# Upstart — gameplay spec
 
 The mechanics an agent needs in order to implement anything player-facing. This is the
-code repository's copy; the prose rationale lives in `~/Documents/Games/GrandFun/GAME.md`
+code repository's copy; the prose rationale lives in `~/Documents/Games/Upstart/GAME.md`
 and `ENGINE.md`. Where they disagree, they are both wrong and someone needs to reconcile
 them.
 
@@ -676,7 +676,7 @@ is the swervy, over-responsive car the state is supposed to hand you.
 takes that back.** Brakes, drag and mass are left exactly alone. This is not realism; it is
 the shape of the cost. A drunk character walks at 0.76 m/s, which is already the entire price
 of drinking, and making the car slow as well would leave a drunk player with no way to move
-at all for three and a half minutes. Being drunk should change _how_ you get somewhere, not
+at all for half a minute. Being drunk should change _how_ you get somewhere, not
 whether you can, so the car is the fast, sloppy, dangerous way out of a slow state rather
 than a second helping of the same punishment.
 
@@ -1073,7 +1073,7 @@ vowel. Pitch, speed, size of head, roughness and nerves come from who is speakin
 sounds like themselves. A question goes up at the end, an exclamation is louder, and the length follows
 the text. `audio/voices.ts` plays at most three at once, the nearest, fading out by 30 m. They go
 through the mixer, so mute, volume and the controller's speaker apply, and Settings has a "Voices of
-others" level of its own, kept under `grandfun.voices`. Cars never talk.
+others" level of its own, kept under `upstart.voices`. Cars never talk.
 
 ### Time of day
 
@@ -1081,7 +1081,7 @@ others" level of its own, kept under `grandfun.voices`. Cars never talk.
 the reverse of how this shipped, and the reversal is deliberate. The live clock is the more
 interesting behaviour, but as a default it means roughly half of everyone who opens the game
 gets a dark city — and a dark city is a bad first impression of a game whose entire look is
-flat, readable colour. Someone loading GrandFun at eleven at night should see the thing that
+flat, readable colour. Someone loading Upstart at eleven at night should see the thing that
 was built. `Live time` in the settings panel hands the sky back, and `/time now` still does.
 
 13:00 rather than noon: a sun at the zenith drops every shadow straight down, and with exactly
@@ -1727,7 +1727,7 @@ conversation panel. After half a minute it adds one line of help. An amber colum
 an arrow at the screen edge points to it when it is out of view. What the company is worth is shown on
 the card between chapters and on the laptop.
 
-**Money.** The story has its own wallet, `grandfun.story.wallet`, and it starts at $0. Free Roam's is
+**Money.** The story has its own wallet, `upstart.story.wallet`, and it starts at $0. Free Roam's is
 not touched. When a step needs a purchase you cannot afford, the objective becomes "Earn", and the
 same three ways are open again, so spending it all is never the end. Chapters pay.
 
@@ -1739,7 +1739,7 @@ your hands are full. A step that waits for somebody moves on by itself
 after two to four minutes beside them, with the usual answer if there was a decision in it. The pause
 menu can restart the step or skip the chapter.
 
-**Saves** are in `localStorage` under `grandfun.story`: the chapter's name, best times, choices and
+**Saves** are in `localStorage` under `upstart.story`: the chapter's name, best times, choices and
 endings seen. Older saves move to the chapter nearest in the new story with the usual choices filled
 in, and a finished one starts again from the beginning, with its best times gone. Story mode is
 offline only.
@@ -1778,7 +1778,7 @@ in the city, appearing out of sight and forgotten once they are far behind.
 - **They speak gibberish.** Everybody but the player says cheerful nonsense syllables, made in
   `audio/gibberish.ts`; see _Sound_. The text appears in time with it, and skipping a line stops it.
 - **They remember** how often you have talked, what you told them, and whether you hit them.
-  `localStorage`, `grandfun.people`.
+  `localStorage`, `upstart.people`.
 - **They react.** They jump out of the way of your car or bike, fall over when hit, get up
   again and hold it against you. Punched, most of them fight back (see Fist fights). Nobody dies.
 - They walk on the Mission's own pavements (`people/mission-walks.ts`), wait at kerbs and stop to talk
@@ -1790,15 +1790,15 @@ the airport ask for particular people through `host.stage`.
 
 ## Money and shops
 
-You start with **$240**, kept in `localStorage` under `grandfun.wallet`. Story mode has its own wallet
+You start with **$240**, kept in `localStorage` under `upstart.wallet`. Story mode has its own wallet
 and starts with nothing. The laptop earns money, and the corner store pays $2 for a can; shops, rides
 and tickets spend it.
 
-| Shop          | Where                     | Sells                                            |
-| ------------- | ------------------------- | ------------------------------------------------ |
-| Cold Start    | 16th and Valencia, corner | Coffee and food. Seats where the laptop opens    |
-| Runway Market | Across Valencia from it   | Food, drinks and building kits                   |
-| Down Round    | 16th, near the lane       | Clothes. What you own stays, `grandfun.wardrobe` |
+| Shop          | Where                     | Sells                                           |
+| ------------- | ------------------------- | ----------------------------------------------- |
+| Cold Start    | 16th and Valencia, corner | Coffee and food. Seats where the laptop opens   |
+| Runway Market | Across Valencia from it   | Food, drinks and building kits                  |
+| Down Round    | 16th, near the lane       | Clothes. What you own stays, `upstart.wardrobe` |
 
 There are more cafés, in the Mission and in the free roam city, each with its own room, people and menu.
 All of them sell the same **$6 latte**.

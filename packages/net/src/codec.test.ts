@@ -3,7 +3,7 @@ import type {
   InstanceSnapshot,
   PlayerMovementState,
   PlayerTransformSnapshot,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   DEFAULT_INSTANCE_ID,
   NET_INSTANCE_CAP,
@@ -14,7 +14,7 @@ import {
   PLAYER_MOVEMENT_STATES,
   decodePlayerStateByte,
   isPlayerTransformSnapshot,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   NET_FRAME_HEADER_BYTES,
   decodeInstanceFrame,

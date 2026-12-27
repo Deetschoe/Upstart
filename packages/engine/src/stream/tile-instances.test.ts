@@ -6,7 +6,7 @@ import {
   type AssetRef,
   type InstancePlacement,
   type TileInstanceSet,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   INSTANCE_PLACEMENT_FLOATS,
   TileInstanceError,

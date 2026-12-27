@@ -114,7 +114,7 @@ describe('memory', () => {
     memory.of('lupe');
     memory.of('gus').met = 1;
     memory.save();
-    expect(Object.keys(JSON.parse(disk.getItem('grandfun.people') ?? '').people)).toEqual(['gus']);
+    expect(Object.keys(JSON.parse(disk.getItem('upstart.people') ?? '').people)).toEqual(['gus']);
   });
 
   it('shrugs off nonsense and a disk that will not be written', () => {

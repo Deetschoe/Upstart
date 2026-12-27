@@ -1,5 +1,5 @@
 {
-  "name": "@grandfun/pipeline",
+  "name": "@upstart/pipeline",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -20,7 +20,7 @@
     "companies:check": "node tools/run.mjs companies check"
   },
   "dependencies": {
-    "@grandfun/shared": "workspace:*",
-    "@grandfun/rules": "workspace:*"
+    "@upstart/shared": "workspace:*",
+    "@upstart/rules": "workspace:*"
   }
 }

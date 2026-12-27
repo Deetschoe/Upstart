@@ -1,8 +1,8 @@
-import { SF_LOCAL_ORIGIN, localToGeodetic } from '@grandfun/shared';
+import { SF_LOCAL_ORIGIN, localToGeodetic } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 import { SourceDataError } from '../core/errors.js';
 import { LATTICE_CELL_M, buildHeightfield } from './heightfield.js';
-import type { TileFootprint } from '@grandfun/shared';
+import type { TileFootprint } from '@upstart/shared';
 import type { GeoRaster } from './geotiff.js';
 
 const SOURCE = 'usgs-3dep';

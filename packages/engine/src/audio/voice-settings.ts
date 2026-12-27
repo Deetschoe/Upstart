@@ -25,7 +25,7 @@ export const VOICE_CHOICES: readonly { readonly value: VoiceChoice; readonly lab
     { value: 'off', label: 'Off' },
   ]);
 
-const STORAGE_KEY = 'grandfun.voice';
+const STORAGE_KEY = 'upstart.voice';
 const DEFAULTS: VoiceValues = Object.freeze({ voice: 'mellow', captions: false });
 
 export function voiceChoice(value: unknown): VoiceChoice | null {

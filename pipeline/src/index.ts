@@ -26,10 +26,10 @@
  * `config/aoi.ts`; the pipeline is not a full-city bake and does not pretend to be.
  */
 
-import { CONTRACT_VERSION } from '@grandfun/shared';
+import { CONTRACT_VERSION } from '@upstart/shared';
 
 export const PACKAGE_INFO = Object.freeze({
-  name: '@grandfun/pipeline',
+  name: '@upstart/pipeline',
   role: 'Offline city bake',
   contractVersion: CONTRACT_VERSION,
 });

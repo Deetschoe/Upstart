@@ -8,16 +8,16 @@
 
 type LockStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
-export const FREE_ROAM_KEY = 'grandfun.freeroam';
+export const FREE_ROAM_KEY = 'upstart.freeroam';
 
 /** Everything an older version could have left: a name, money, a story, a wardrobe. */
 const OLD_KEYS = [
-  'grandfun.identity',
-  'grandfun.playerName',
-  'grandfun.wallet',
-  'grandfun.story',
-  'grandfun.story.wallet',
-  'grandfun.wardrobe',
+  'upstart.identity',
+  'upstart.playerName',
+  'upstart.wallet',
+  'upstart.story',
+  'upstart.story.wallet',
+  'upstart.wardrobe',
 ] as const;
 
 export function noteFirstVisit(storage: LockStorage | null): void {

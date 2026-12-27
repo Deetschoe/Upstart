@@ -1,10 +1,10 @@
 /**
- * The GrandEngine loading test, performed without importing GrandEngine.
+ * The UpstartEngine loading test, performed without importing UpstartEngine.
  *
  * `packages/engine` is finished and verified and is not this pipeline's to touch, so the
  * bake cannot be proven by calling `createHttpTileSource`. What it can do — and what this
  * module does — is perform the *same fetch sequence over the same wire* and check the same
- * invariants, using only `@grandfun/shared`, which both sides already depend on.
+ * invariants, using only `@upstart/shared`, which both sides already depend on.
  *
  * The sequence, in the order the runtime performs it:
  *
@@ -25,9 +25,9 @@
 import { BAKE_DIR } from '../core/paths.js';
 import { OutputError } from '../core/errors.js';
 import { sha256Hex } from '../core/hash.js';
-import { isTileManifest, isTileSetManifest } from '@grandfun/shared';
+import { isTileManifest, isTileSetManifest } from '@upstart/shared';
 import { startStaticServer } from '../host/static-server.js';
-import type { AssetRef, TileManifest, TileSetManifest } from '@grandfun/shared';
+import type { AssetRef, TileManifest, TileSetManifest } from '@upstart/shared';
 
 export interface LoadTestProblem {
   readonly locator: string;

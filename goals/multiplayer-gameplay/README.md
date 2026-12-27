@@ -146,7 +146,7 @@ Tests are the point, and they come in exactly two shapes, both already establish
   gets a test that fails when the rule is commented out — the Step 6 discipline from the
   previous goal, applied to every new rule.
 - **Scripted multi-tab browser checks** for every visual claim: two or three tabs on
-  `localhost:5173` against a local relay, `localStorage['grandfun.playerName']` seeded to
+  `localhost:5173` against a local relay, `localStorage['upstart.playerName']` seeded to
   skip the name overlay, a written script of actions and expected observations. Each part
   ends with one, and each names its expected on-screen outcomes so "it works" never appears.
 

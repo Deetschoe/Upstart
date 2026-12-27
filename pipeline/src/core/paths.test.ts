@@ -15,7 +15,7 @@ import {
   writeFileEnsured,
 } from './paths.js';
 
-const scratch = mkdtempSync(join(tmpdir(), 'grandfun-paths-'));
+const scratch = mkdtempSync(join(tmpdir(), 'upstart-paths-'));
 afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
 });

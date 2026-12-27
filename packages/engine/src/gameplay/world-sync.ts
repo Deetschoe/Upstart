@@ -20,13 +20,13 @@ import type {
   PickupRequestEvent,
   PlayerId,
   WorldMessage,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   isObjectBurstEvent,
   isObjectRemovedEvent,
   isObjectShrinkEvent,
   isObjectSpawnEvent,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 import type { Inventory } from './inventory.js';
 import type { TrashField } from './trash.js';

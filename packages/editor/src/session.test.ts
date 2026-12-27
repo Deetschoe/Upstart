@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSourceFeatureId } from '@grandfun/shared';
+import { isSourceFeatureId } from '@upstart/shared';
 import { createEditSession, randomSessionId } from './session.js';
 
 function session(clock?: () => number) {
@@ -28,7 +28,7 @@ describe('createEditSession', () => {
     expect([...ids].sort()).toEqual(ids);
   });
 
-  it('mints well-formed grandfun feature ids', () => {
+  it('mints well-formed upstart feature ids', () => {
     const id = session().nextFeatureId();
     expect(isSourceFeatureId(id)).toBe(true);
     expect(id.startsWith('grandfun:')).toBe(true);

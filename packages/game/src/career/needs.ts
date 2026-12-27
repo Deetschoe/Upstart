@@ -5,7 +5,7 @@
  * to say, so there is no lock that cannot explain itself.
  */
 
-import type { DaySlot } from '@grandfun/engine';
+import type { DaySlot } from '@upstart/engine';
 
 import { isAtStage, isRenting, endingOf, type Ending, type Stage } from './business.js';
 import { slotOf, weekdayOf, type Weekday } from './calendar.js';

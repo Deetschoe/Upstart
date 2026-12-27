@@ -1,4 +1,4 @@
-# GrandFun — one image: the built client, the baked city, and the presence relay.
+# Upstart — one image: the built client, the baked city, and the presence relay.
 #
 # One service rather than two, because the client and the relay must share an origin. A
 # second host would mean CORS on every tile fetch and an explicit ws:// URL that has to be

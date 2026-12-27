@@ -17,7 +17,7 @@
  * struck, where and which way, and the prop rocks if the source can tilt an instance.
  */
 
-import type { SourceFeatureId } from '@grandfun/shared';
+import type { SourceFeatureId } from '@upstart/shared';
 import type { PlacedFeature } from '../stream/delta-layer.js';
 import type { MeleeSpot } from './melee.js';
 import { PUNCH_REACH_M } from './trash.js';

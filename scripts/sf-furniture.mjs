@@ -91,7 +91,7 @@ const vite = await createServer({
   configFile: false,
   appType: 'custom',
   logLevel: 'error',
-  cacheDir: join(tmpdir(), 'grandfun-sf-furniture'),
+  cacheDir: join(tmpdir(), 'upstart-sf-furniture'),
   optimizeDeps: { noDiscovery: true },
   server: { middlewareMode: true, hmr: false, ws: false },
 });

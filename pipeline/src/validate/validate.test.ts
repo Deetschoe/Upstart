@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { sourceFeatureId } from '@grandfun/shared';
+import { sourceFeatureId } from '@upstart/shared';
 import { afterAll, describe, expect, it } from 'vitest';
 import { TILE_TRIANGLE_BUDGET } from '../config/budgets.js';
 import { OutputError } from '../core/errors.js';
@@ -13,7 +13,7 @@ import type { Bake } from '../bake/bake.js';
 import type { Building } from '../model/buildings.js';
 import type { Scene } from '../model/scene.js';
 
-const scratch = mkdtempSync(join(tmpdir(), 'grandfun-validate-'));
+const scratch = mkdtempSync(join(tmpdir(), 'upstart-validate-'));
 afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
 });

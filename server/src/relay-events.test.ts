@@ -7,10 +7,10 @@
 
 import type { Server } from 'node:http';
 
-import { connectRelay } from '@grandfun/net';
-import type { RelayClient } from '@grandfun/net';
-import { NET_SCHEMA_VERSION } from '@grandfun/shared';
-import type { GameEventEnvelope } from '@grandfun/shared';
+import { connectRelay } from '@upstart/net';
+import type { RelayClient } from '@upstart/net';
+import { NET_SCHEMA_VERSION } from '@upstart/shared';
+import type { GameEventEnvelope } from '@upstart/shared';
 import { afterEach, expect, it } from 'vitest';
 
 import { createHttpServer } from './http.js';

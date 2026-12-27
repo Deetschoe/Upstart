@@ -1,8 +1,8 @@
 {
-  "name": "grandfun",
+  "name": "upstart",
   "version": "0.1.0",
   "private": true,
-  "description": "GrandFun — a browser-native San Francisco social life-sim. Repository root and client shell.",
+  "description": "Upstart — a browser-native San Francisco social life-sim. Repository root and client shell.",
   "type": "module",
   "packageManager": "pnpm@11.20.0",
   "engines": {
@@ -26,11 +26,11 @@
     "dev:relay": "CLIENT_DIR=dist BAKE_DIR=pipeline/out/mission16th/bake PORT=3001 node dist-server/main.js"
   },
   "dependencies": {
-    "@grandfun/editor": "workspace:*",
-    "@grandfun/engine": "workspace:*",
-    "@grandfun/game": "workspace:*",
-    "@grandfun/net": "workspace:*",
-    "@grandfun/shared": "workspace:*",
+    "@upstart/editor": "workspace:*",
+    "@upstart/engine": "workspace:*",
+    "@upstart/game": "workspace:*",
+    "@upstart/net": "workspace:*",
+    "@upstart/shared": "workspace:*",
     "@sojogg/sdk": "0.1.11"
   },
   "devDependencies": {

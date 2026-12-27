@@ -1,4 +1,4 @@
-import { PROVENANCE_SCHEMA_VERSION } from '@grandfun/shared';
+import { PROVENANCE_SCHEMA_VERSION } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 import { AOI } from '../config/aoi.js';
 import { SourceDataError } from '../core/errors.js';

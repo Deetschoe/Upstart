@@ -6,14 +6,14 @@ import {
   NET_SCHEMA_VERSION,
   NET_SNAPSHOT_RATE_HZ,
   ZERO_VEC3,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import type {
   LocalPosition,
   LocalVelocity,
   PlayerId,
   PlayerTransformSnapshot,
   Quaternion,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   NET_SAMPLE_RETENTION_MS,
   createInterpolationBuffer,

@@ -24,8 +24,8 @@
 
 import type { Server } from 'node:http';
 
-import { decodeExpressionFrame, decodeSnapshot, encodeInstanceFrame } from '@grandfun/net';
-import type { AvatarAppearance, PlayerId, PlayerTransformSnapshot } from '@grandfun/shared';
+import { decodeExpressionFrame, decodeSnapshot, encodeInstanceFrame } from '@upstart/net';
+import type { AvatarAppearance, PlayerId, PlayerTransformSnapshot } from '@upstart/shared';
 import {
   DEFAULT_INSTANCE_ID,
   NET_CHAT_RATE_LIMIT,
@@ -45,7 +45,7 @@ import {
   isVoiceSignalMessage,
   sanitiseChatText,
   sanitisePlayerName,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import type {
   AckMessage,
   ChatEvent,
@@ -56,7 +56,7 @@ import type {
   LeaveMessage,
   PongMessage,
   RosterMessage,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import type { RawData } from 'ws';
 
 import type { Gate } from './gate.js';
@@ -165,7 +165,7 @@ export interface RelayOptions {
   /**
    * Overrides for the combat arbiter's three clocks — hit cooldown, respawn delay,
    * respawn grace. Exist for the combat tests, which cannot spend five real seconds per
-   * death; production always takes the `@grandfun/shared` constants.
+   * death; production always takes the `@upstart/shared` constants.
    */
   readonly hitCooldownMs?: number;
   readonly respawnDelayMs?: number;
@@ -650,7 +650,7 @@ export function createRelay(
     // page still leaves the relay joinable by anyone who knows the path. Answered by hand
     // rather than through the HTTP handler, because an upgrade is not a request/response.
     if (gate !== null && !gate.allows(request)) {
-      socket.write('HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm="GrandFun"\r\n\r\n');
+      socket.write('HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm="Upstart"\r\n\r\n');
       socket.destroy();
       return;
     }

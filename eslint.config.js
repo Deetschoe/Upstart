@@ -7,7 +7,7 @@ import prettierConfig from 'eslint-config-prettier';
  *
  * Three constraints are machine-enforced here:
  *   1. Dependency direction — a package may not import "upward".
- *   2. Three.js containment — only GrandEngine and the editor may import `three`.
+ *   2. Three.js containment — only UpstartEngine and the editor may import `three`.
  *   3. No raw lat/lon identifiers in browser runtime code.
  */
 
@@ -34,7 +34,7 @@ const THREE_ONLY_IN_ENGINE = {
         {
           group: ['three', 'three/*'],
           message:
-            'Only @grandfun/engine (GrandEngine) and @grandfun/editor may import three directly. Everything else goes through the GrandEngine surface.',
+            'Only @upstart/engine (UpstartEngine) and @upstart/editor may import three directly. Everything else goes through the UpstartEngine surface.',
         },
       ],
     },
@@ -48,7 +48,7 @@ const NO_RAW_LATLON = {
     {
       selector: 'Identifier[name=/^(lat|lon|lng|latitude|longitude)$/]',
       message:
-        'Runtime code uses the local ENU frame in metres, not lat/lon. Convert in the pipeline and use LocalPosition from @grandfun/shared.',
+        'Runtime code uses the local ENU frame in metres, not lat/lon. Convert in the pipeline and use LocalPosition from @upstart/shared.',
     },
   ],
 };
@@ -102,47 +102,39 @@ export default tseslint.config(
   // ---- Dependency direction -------------------------------------------------
   {
     files: ['packages/shared/src/**/*.ts'],
-    rules: forbidImports('@grandfun/shared', [
-      '@grandfun/engine',
-      '@grandfun/game',
-      '@grandfun/net',
-      '@grandfun/editor',
-      '@grandfun/rules',
+    rules: forbidImports('@upstart/shared', [
+      '@upstart/engine',
+      '@upstart/game',
+      '@upstart/net',
+      '@upstart/editor',
+      '@upstart/rules',
       'three',
     ]),
   },
   {
     files: ['packages/net/src/**/*.ts', 'packages/rules/src/**/*.ts'],
-    rules: forbidImports('this package', [
-      '@grandfun/engine',
-      '@grandfun/game',
-      '@grandfun/editor',
-    ]),
+    rules: forbidImports('this package', ['@upstart/engine', '@upstart/game', '@upstart/editor']),
   },
   {
     files: ['packages/engine/src/**/*.ts'],
-    rules: forbidImports('@grandfun/engine', [
-      '@grandfun/game',
-      '@grandfun/editor',
-      '@grandfun/rules',
-    ]),
+    rules: forbidImports('@upstart/engine', ['@upstart/game', '@upstart/editor', '@upstart/rules']),
   },
   {
     files: ['packages/editor/src/**/*.ts'],
-    rules: forbidImports('@grandfun/editor', ['@grandfun/game', '@grandfun/net']),
+    rules: forbidImports('@upstart/editor', ['@upstart/game', '@upstart/net']),
   },
   {
     files: ['pipeline/src/**/*.ts'],
     rules: forbidImports('pipeline', [
-      '@grandfun/engine',
-      '@grandfun/game',
-      '@grandfun/editor',
-      '@grandfun/net',
+      '@upstart/engine',
+      '@upstart/game',
+      '@upstart/editor',
+      '@upstart/net',
     ]),
   },
   {
     files: ['server/src/**/*.ts'],
-    rules: forbidImports('server', ['@grandfun/engine', '@grandfun/game', '@grandfun/editor']),
+    rules: forbidImports('server', ['@upstart/engine', '@upstart/game', '@upstart/editor']),
   },
 
   // ---- Three.js containment -------------------------------------------------

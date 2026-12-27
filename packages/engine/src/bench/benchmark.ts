@@ -16,7 +16,7 @@
  *   the source of the heap growth the benchmark is checking for, so the frame loop writes
  *   into typed arrays and only materialises `FrameSample` objects at the end.
  *
- * The finished report is published on `window.__GRANDFUN_BENCH__` as plain JSON. That is
+ * The finished report is published on `window.__UPSTART_BENCH__` as plain JSON. That is
  * how `tools/bench-runner.mjs` reads it out of headless Chrome — polling a global is
  * cruder than a callback and it survives the page having no idea anyone is watching.
  */
@@ -28,7 +28,7 @@ import type { BenchmarkEnvironment, BenchmarkReport } from './report.js';
 import { buildReport } from './report.js';
 
 /** The global the headless runner polls. Named in `tools/bench-runner.mjs`. */
-export const BENCH_GLOBAL_KEY = '__GRANDFUN_BENCH__';
+export const BENCH_GLOBAL_KEY = '__UPSTART_BENCH__';
 
 export interface BenchmarkOptions {
   readonly renderer: WebGLRenderer;

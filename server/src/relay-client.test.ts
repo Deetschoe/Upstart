@@ -2,8 +2,8 @@
  * Two real clients against a real relay, with no browser in the loop.
  *
  * This is Step 7's done-when, and it lives in `server/` rather than in `packages/net`
- * deliberately: `server/` already depends on `@grandfun/net`, while `packages/net` depends on
- * nothing but `@grandfun/shared` and is not allowed to reach sideways into a Node package to
+ * deliberately: `server/` already depends on `@upstart/net`, while `packages/net` depends on
+ * nothing but `@upstart/shared` and is not allowed to reach sideways into a Node package to
  * boot a server. The goal document offers exactly this inversion, and it is the direction the
  * dependency graph already runs.
  *
@@ -13,8 +13,8 @@
 
 import type { Server } from 'node:http';
 
-import { connectRelay } from '@grandfun/net';
-import type { RelayClient } from '@grandfun/net';
+import { connectRelay } from '@upstart/net';
+import type { RelayClient } from '@upstart/net';
 import { afterEach, expect, it } from 'vitest';
 
 import { createHttpServer } from './http.js';

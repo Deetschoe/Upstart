@@ -36,7 +36,7 @@ export interface ControllerSettingsOptions {
   readonly storage?: Storage | null;
 }
 
-const STORAGE_KEY = 'grandfun.controller';
+const STORAGE_KEY = 'upstart.controller';
 
 function defaultStorage(): Storage | null {
   try {

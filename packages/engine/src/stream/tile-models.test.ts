@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { modelId } from '@grandfun/shared';
+import { modelId } from '@upstart/shared';
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import {
   STREET_TREE_MODEL_ID,

@@ -11,8 +11,8 @@
  * is a bet with no upside.
  */
 
-import { osmFeatureId } from '@grandfun/shared';
-import type { SourceFeatureId } from '@grandfun/shared';
+import { osmFeatureId } from '@upstart/shared';
+import type { SourceFeatureId } from '@upstart/shared';
 import { SourceDataError } from '../core/errors.js';
 import { decodeSourceJson } from '../core/json.js';
 import type { GeoPosition } from './geojson.js';

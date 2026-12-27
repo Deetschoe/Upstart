@@ -110,7 +110,7 @@ describe('freeTexturePath', () => {
   let directory = '';
 
   beforeAll(async () => {
-    directory = await mkdtemp(join(tmpdir(), 'grandfun-textures-'));
+    directory = await mkdtemp(join(tmpdir(), 'upstart-textures-'));
   });
 
   afterAll(async () => {
@@ -146,33 +146,33 @@ describe('loadRootEnv', () => {
   let directory = '';
 
   beforeAll(async () => {
-    directory = await mkdtemp(join(tmpdir(), 'grandfun-env-'));
+    directory = await mkdtemp(join(tmpdir(), 'upstart-env-'));
   });
 
   afterAll(async () => {
     await rm(directory, { recursive: true, force: true });
-    delete process.env['GRANDFUN_ENV_TEST'];
-    delete process.env['GRANDFUN_ENV_TEST_SHELL'];
+    delete process.env['UPSTART_ENV_TEST'];
+    delete process.env['UPSTART_ENV_TEST_SHELL'];
   });
 
   it('reads a repo-root .env into process.env', async () => {
     const path = join(directory, 'loaded.env');
-    await writeFile(path, 'GRANDFUN_ENV_TEST=from-file\n');
+    await writeFile(path, 'UPSTART_ENV_TEST=from-file\n');
 
     expect(loadRootEnv(path)).toBe(true);
-    expect(process.env['GRANDFUN_ENV_TEST']).toBe('from-file');
+    expect(process.env['UPSTART_ENV_TEST']).toBe('from-file');
   });
 
   it('lets the shell win over the file', async () => {
     // `OPENAI_API_KEY=… pnpm dev` has to beat a stale line in .env, or debugging a key
     // becomes "which of these two places is it reading".
-    process.env['GRANDFUN_ENV_TEST_SHELL'] = 'from-shell';
+    process.env['UPSTART_ENV_TEST_SHELL'] = 'from-shell';
     const path = join(directory, 'shell.env');
-    await writeFile(path, 'GRANDFUN_ENV_TEST_SHELL=from-file\n');
+    await writeFile(path, 'UPSTART_ENV_TEST_SHELL=from-file\n');
 
     loadRootEnv(path);
 
-    expect(process.env['GRANDFUN_ENV_TEST_SHELL']).toBe('from-shell');
+    expect(process.env['UPSTART_ENV_TEST_SHELL']).toBe('from-shell');
   });
 
   it('treats a missing file as "no file", not as an error', () => {

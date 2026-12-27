@@ -68,7 +68,7 @@ export const NET_EXPRESSION_FRAME_TYPE = 0xe0;
 
 /**
  * The canonical expression frame layout, little-endian, no padding — the same derived
- * style as `NET_SNAPSHOT_LAYOUT`, and the codec in `@grandfun/net` must read this array
+ * style as `NET_SNAPSHOT_LAYOUT`, and the codec in `@upstart/net` must read this array
  * rather than hard-coding offsets.
  */
 export const NET_EXPRESSION_LAYOUT: readonly NetFieldSpec[] = Object.freeze([

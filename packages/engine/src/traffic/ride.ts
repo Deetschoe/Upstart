@@ -22,7 +22,7 @@ const TRIP_S = 14;
 const FAR_TRIP_S = 8;
 /** The world fills in round the player, so the player is brought along. */
 const FOLLOW_S = 0.7;
-const STYLE_ID = 'grandfun-ride-style';
+const STYLE_ID = 'upstart-ride-style';
 const STYLE = `
 .gfr-cover{position:absolute;inset:0;z-index:30;background:#10141b;opacity:0;pointer-events:none;transition:opacity ${String(FADE_S)}s}
 .gfr-cover[data-on]{opacity:1}

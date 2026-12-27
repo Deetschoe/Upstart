@@ -5,8 +5,8 @@
  * director applies the one that was picked.
  */
 
-import type { CareerDoor } from '@grandfun/engine';
-import type { CompanyRecord } from '@grandfun/shared';
+import type { CareerDoor } from '@upstart/engine';
+import type { CompanyRecord } from '@upstart/shared';
 
 import { endingOf, nudged } from './business.js';
 import { weekdayOf, weekOf } from './calendar.js';

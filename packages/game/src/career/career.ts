@@ -12,8 +12,8 @@ import type {
   CareerPerson,
   OfficeState,
   WorkJob,
-} from '@grandfun/engine';
-import type { CompanyCatalogue, CompanyRecord } from '@grandfun/shared';
+} from '@upstart/engine';
+import type { CompanyCatalogue, CompanyRecord } from '@upstart/shared';
 
 import { careerCard } from './card.js';
 import { CAST, frontOf, isPersonaKey, OFFICE_CAST, type PersonaKey } from './cast.js';

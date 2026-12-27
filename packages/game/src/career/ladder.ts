@@ -4,8 +4,8 @@
  * `sim.test.ts`, which plays it six hundred times.
  */
 
-import type { WorkKind } from '@grandfun/engine';
-import type { CompanyRecord, OfficeTemplate } from '@grandfun/shared';
+import type { WorkKind } from '@upstart/engine';
+import type { CompanyRecord, OfficeTemplate } from '@upstart/shared';
 
 import type { Weekday } from './calendar.js';
 import type { Need } from './needs.js';

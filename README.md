@@ -1,4 +1,4 @@
-# GrandFun
+# Upstart
 
 A third-person San Francisco you play in the browser. Make a character, put your own picture
 on their shirt, then drive, ride, punch bins and throw a block party. Best with a DualSense

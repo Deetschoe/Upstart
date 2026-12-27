@@ -25,7 +25,7 @@
  * {@link tilePayloadTransferables} lists the buffers that may be moved rather than cloned.
  */
 
-import { isSourceFeatureId, type SourceFeatureId } from '@grandfun/shared';
+import { isSourceFeatureId, type SourceFeatureId } from '@upstart/shared';
 import {
   BufferAttribute,
   Matrix4,
@@ -299,7 +299,7 @@ export async function decodeTileGeometry(bytes: ArrayBuffer): Promise<TileGeomet
   });
 
   // The `GLTFLoader` result is discarded here — everything worth keeping has been lifted
-  // into plain arrays. Its materials are `MeshStandardMaterial`, which GrandFun does not
+  // into plain arrays. Its materials are `MeshStandardMaterial`, which Upstart does not
   // ship (no PBR, CLAUDE.md §4); the runtime material comes from the capped registry.
   gltf.scene.traverse((node) => {
     if (!(node instanceof Mesh)) {

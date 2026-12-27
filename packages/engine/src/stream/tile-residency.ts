@@ -2,8 +2,8 @@
  * Tile residency: what the streamer has, what it is still waiting on, and what it should
  * fetch next.
  *
- * This is the runtime half of the tile contract in `@grandfun/shared`, and it is the API
- * the GrandCity Pipeline is told to target. It deliberately contains **no fetcher, no
+ * This is the runtime half of the tile contract in `@upstart/shared`, and it is the API
+ * the Upstart City Pipeline is told to target. It deliberately contains **no fetcher, no
  * glTF decoder and no worker**: Phase 0 does not stream a city. What it does contain is
  * the bookkeeping the F3 overlay reads ("tiles resident" is one of the five numbers the
  * overlay is required to show) and the pure priority function that decides load order.
@@ -12,13 +12,13 @@
  * the part that is easy to get wrong and impossible to eyeball at 60 fps, so it lives in
  * a function that Node can test without a GPU, a network or a clock.
  *
- * Grid maths, ids and LOD ring definitions all come from `@grandfun/shared`. Nothing here
+ * Grid maths, ids and LOD ring definitions all come from `@upstart/shared`. Nothing here
  * redefines them — a second, subtly different notion of "which tile is this" is exactly
  * the bug the shared contract exists to prevent.
  */
 
-import { TILE_SIZE_M, tileCoordFromId, tileOriginLocal } from '@grandfun/shared';
-import type { TileCoord, TileId, TileLodRing } from '@grandfun/shared';
+import { TILE_SIZE_M, tileCoordFromId, tileOriginLocal } from '@upstart/shared';
+import type { TileCoord, TileId, TileLodRing } from '@upstart/shared';
 import { clamp } from '../core/math.js';
 
 // ---------------------------------------------------------------------------

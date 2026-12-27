@@ -4,7 +4,7 @@
  * when the player goes somewhere else, because only one lobby or office is ever on show.
  */
 
-import type { CompanyRecord } from '@grandfun/shared';
+import type { CompanyRecord } from '@upstart/shared';
 import {
   BufferAttribute,
   BufferGeometry,

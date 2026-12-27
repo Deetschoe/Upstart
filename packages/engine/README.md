@@ -1,9 +1,9 @@
-# @grandfun/engine — GrandEngine
+# @upstart/engine — UpstartEngine
 
-The browser runtime layer for GrandFun, built **on top of Three.js**.
+The browser runtime layer for Upstart, built **on top of Three.js**.
 
-GrandEngine is not a renderer and will never become one. Three.js owns the WebGL context,
-materials, geometry, the scene graph and the draw loop. GrandEngine owns everything above
+UpstartEngine is not a renderer and will never become one. Three.js owns the WebGL context,
+materials, geometry, the scene graph and the draw loop. UpstartEngine owns everything above
 that: how geometry is grouped so it stays inside a draw-call budget, how tiles become
 resident, how the camera and the vehicle move, and the instrument that proves the whole
 thing still fits in a frame.
@@ -56,7 +56,7 @@ node tools/bench-runner.mjs --url 'http://127.0.0.1:4821/?scene=phase0&bench=1'
 > makes it impossible.
 
 The runner launches Chrome with remote debugging, drives the benchmark URL, polls
-`window.__GRANDFUN_BENCH__` until the report appears, prints it, and exits **0** if every
+`window.__UPSTART_BENCH__` until the report appears, prints it, and exits **0** if every
 budget passed and **1** if any failed. An exit code of **2** means the measurement never
 happened — no Chrome, a timeout, a page crash — which is deliberately not the same thing
 as a failure.
@@ -225,7 +225,7 @@ its limit: 98.5% of 350,000, essentially all of it the 10,000 lamps.
 ```
 src/
   bench/
-    benchmark.ts       Timed controller: warm-up, sampling, publishes window.__GRANDFUN_BENCH__
+    benchmark.ts       Timed controller: warm-up, sampling, publishes window.__UPSTART_BENCH__
     metrics.ts         Pure statistics — percentiles, frame summaries, heap growth
     report.ts          Budget verdicts and the plain-text report table
     route.ts           The deterministic 30 s benchmark route
@@ -248,7 +248,7 @@ src/
     sun.ts             One directional sun, hemisphere fill, fog-as-LOD
   stream/
     tile-residency.ts  Residency bookkeeping + the pure load-priority function
-    tile-source.ts     The tile-loading contract GrandCity Pipeline targets
+    tile-source.ts     The tile-loading contract Upstart City Pipeline targets
   vehicle/
     vehicle-math.ts    Pure arcade dynamics; fully unit-tested
     car-mesh.ts        Merged-static body + 4-instance wheels

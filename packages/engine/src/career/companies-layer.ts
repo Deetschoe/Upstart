@@ -4,7 +4,7 @@
  * nothing of it is left when the player is outside again.
  */
 
-import type { CompanyBuilding, CompanyCatalogue, CompanyRecord } from '@grandfun/shared';
+import type { CompanyBuilding, CompanyCatalogue, CompanyRecord } from '@upstart/shared';
 import {
   Color,
   Mesh,
@@ -185,7 +185,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
         if (!isGone) open(catalogue);
       })
       .catch((error: unknown) => {
-        console.warn('[grandfun] The city has no companies in it.', error);
+        console.warn('[upstart] The city has no companies in it.', error);
       });
   }
 

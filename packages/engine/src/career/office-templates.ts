@@ -1,6 +1,6 @@
 /** The five kinds of office, as numbers and colours. What is in a company's own comes on top. */
 
-import type { OfficeTemplate } from '@grandfun/shared';
+import type { OfficeTemplate } from '@upstart/shared';
 
 import { WARM, WHITE, type Lamp } from '../places/room-kit.js';
 

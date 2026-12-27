@@ -54,7 +54,7 @@ import { OutputError } from '../core/errors.js';
 import { toFloat32 } from '../core/num.js';
 import { packGlb, padTo4 } from './glb.js';
 import type { MeshBounds, MeshData } from '../mesh/mesh.js';
-import type { LocalPosition, SourceFeatureId } from '@grandfun/shared';
+import type { LocalPosition, SourceFeatureId } from '@upstart/shared';
 
 /** Which runtime bucket a node belongs to. There is no fourth option. */
 export type RenderBucket = 'merged' | 'batched';

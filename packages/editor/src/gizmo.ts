@@ -31,7 +31,7 @@
  * the grid it was supposedly snapped to.
  */
 
-import type { LocalTransform, Quaternion, Vec3 } from '@grandfun/shared';
+import type { LocalTransform, Quaternion, Vec3 } from '@upstart/shared';
 import { freezeVec3, normaliseTransform, transformsEqual } from './transform.js';
 
 // ---------------------------------------------------------------------------

@@ -19,7 +19,7 @@
 import { GROUND_COLOUR, shadeColour, shadeFor } from '../config/palette.js';
 import { type MeshBuilder } from './mesh.js';
 import type { Heightfield } from '../dem/heightfield.js';
-import type { TileFootprint } from '@grandfun/shared';
+import type { TileFootprint } from '@upstart/shared';
 
 export interface TerrainResult {
   readonly triangleCount: number;

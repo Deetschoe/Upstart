@@ -38,8 +38,8 @@ import {
   TILE_SCHEMA_VERSION,
   TILE_SIZE_M,
   isTileSetManifest,
-} from '@grandfun/shared';
-import type { TileSetEntry, TileSetManifest } from '@grandfun/shared';
+} from '@upstart/shared';
+import type { TileSetEntry, TileSetManifest } from '@upstart/shared';
 import { AOI } from '../config/aoi.js';
 import { BudgetError, OutputError, UsageError } from '../core/errors.js';
 import { BAKE_DIR, writeFileEnsured } from '../core/paths.js';
@@ -57,6 +57,7 @@ import type { Scene, SceneOptions } from '../model/scene.js';
  * output bytes, and a bake whose digests changed because a dependency bump touched an
  * unrelated version field would be indistinguishable from one whose geometry changed.
  */
+// The name from before Upstart, kept so a new bake still matches the shipped one byte for byte.
 export const BAKE_GENERATOR = 'grandfun-pipeline 0.1.0';
 
 /** Default value of `TileSetManifest.baseUri`. Relative, and legal per `isBaseUri`. */

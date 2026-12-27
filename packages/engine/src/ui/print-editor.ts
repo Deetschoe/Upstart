@@ -63,7 +63,7 @@ const AREA_NAMES: Readonly<Record<PrintArea, string>> = Object.freeze({
 });
 
 /** Dragging a sticker off its tray says which one with this. */
-export const STICKER_DRAG_TYPE = 'application/x-grandfun-sticker';
+export const STICKER_DRAG_TYPE = 'application/x-upstart-sticker';
 
 // The flat view is measured in its own widths, down as well as across.
 /** How much of the width can be printed on; the rest is shirt around it. */

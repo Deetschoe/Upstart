@@ -42,7 +42,7 @@ import {
   type TileLodEntry,
   type TileLodRing,
   type TileManifest,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import type { Object3D } from 'three';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';

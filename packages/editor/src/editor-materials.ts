@@ -1,7 +1,7 @@
 /**
  * A material budget for the editor, deliberately outside the game's twenty.
  *
- * `createMaterialRegistry` in GrandEngine is capped at 20 keys and throws at 21, because
+ * `createMaterialRegistry` in UpstartEngine is capped at 20 keys and throws at 21, because
  * 20 shader programs is what ENGINE.md budgets for the *shipped* game. Editing is not
  * shipping: dropping an imported FBX in, cloning a slot to 60% opacity and reassigning a
  * texture all mint materials that exist only while somebody has the editor open, and none
@@ -29,7 +29,7 @@
  * flat because the cache is capped, not because it is eagerly emptied.
  */
 
-import { MAX_UNIQUE_MATERIALS } from '@grandfun/engine';
+import { MAX_UNIQUE_MATERIALS } from '@upstart/engine';
 import type { Material, Object3D, Texture } from 'three';
 import { SRGBColorSpace, TextureLoader } from 'three';
 import type { MaterialSlotId } from './material-slots.js';
@@ -66,7 +66,7 @@ export const MAX_EDITOR_MATERIALS = 64;
 /**
  * Editor-owned textures.
  *
- * `BUDGETS.textures` in GrandEngine is 64 for the whole frame. Half of that is the most
+ * `BUDGETS.textures` in UpstartEngine is 64 for the whole frame. Half of that is the most
  * the editor may claim while still leaving the city its own atlases.
  */
 export const MAX_EDITOR_TEXTURES = 32;
@@ -230,7 +230,7 @@ function specKey(base: Material, spec: EditorMaterialSpec): string {
  * Bytes a texture occupies on the GPU.
  *
  * RGBA8 is assumed because that is what an uncompressed PNG or JPEG decodes to, and
- * GrandFun ships no compressed-texture path for editor uploads. Mipmaps add a third.
+ * Upstart ships no compressed-texture path for editor uploads. Mipmaps add a third.
  */
 function textureBytesOf(texture: Texture): number {
   const size = textureSizePx(texture);
@@ -469,7 +469,7 @@ export function createEditorMaterialRegistry(
           texture.dispose();
           throw new EditorTextureRejectedError(
             url,
-            `"${url}" is ${String(size.width)}x${String(size.height)}; GrandFun's ceiling is ` +
+            `"${url}" is ${String(size.width)}x${String(size.height)}; Upstart's ceiling is ` +
               `${String(MAX_EDITOR_TEXTURE_SIZE_PX)} px. Resize it before dropping it in — the ` +
               `flat look does not read any better at 4K and the memory budget does not have it.`,
           );

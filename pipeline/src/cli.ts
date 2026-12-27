@@ -28,7 +28,7 @@ import { runLoadTest } from './validate/loadtest.js';
 import { validateBake } from './validate/validate.js';
 
 const USAGE = `
-grandcity pipeline — offline bake for the Mission 16th/Valencia test area
+upstart city pipeline — offline bake for the Mission 16th/Valencia test area
 
   fetch [--relock]                       download the pinned sources into pipeline/.cache
   bake  [--base-uri <uri>]               bake every tile, write the report

@@ -26,8 +26,8 @@
  * one realtime caster and the local car is it.
  */
 
-import type { PlayerId, VehicleId, VehicleSeat, VehicleStateEntry } from '@grandfun/shared';
-import { MAX_SHARED_VEHICLES } from '@grandfun/shared';
+import type { PlayerId, VehicleId, VehicleSeat, VehicleStateEntry } from '@upstart/shared';
+import { MAX_SHARED_VEHICLES } from '@upstart/shared';
 import { Mesh, type Object3D } from 'three';
 
 import { wrapAngle } from '../core/math.js';
@@ -199,7 +199,7 @@ export function createRemoteVehicles(options: RemoteVehiclesOptions): RemoteVehi
       if (mesh === null) {
         // The server caps the world at MAX_SHARED_VEHICLES, so this is a defence, not
         // a path: a ninth id means the two ends disagree, which is worth a line.
-        console.warn(`[grandfun] shared vehicle ${String(vehicleId)} exceeds the mesh pool.`);
+        console.warn(`[upstart] shared vehicle ${String(vehicleId)} exceeds the mesh pool.`);
         return;
       }
       record = {

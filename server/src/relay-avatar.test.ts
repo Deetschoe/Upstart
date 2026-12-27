@@ -8,12 +8,12 @@
 
 import type { Server } from 'node:http';
 
-import { decodeExpressionFrame, encodeExpressionFrame } from '@grandfun/net';
+import { decodeExpressionFrame, encodeExpressionFrame } from '@upstart/net';
 import {
   NET_EXPRESSION_BYTE_LENGTH,
   NET_SCHEMA_VERSION,
   NEUTRAL_EXPRESSION,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import { afterEach, expect, it } from 'vitest';
 
 import { createHttpServer } from './http.js';

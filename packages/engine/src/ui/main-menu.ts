@@ -422,11 +422,11 @@ export function showMainMenu(options: MainMenuOptions): MainMenu {
 
   const shell = createMenuShell({
     container: options.container ?? document.body,
-    label: 'GrandFun main menu',
+    label: 'Upstart main menu',
     variant: 'main',
     backdrop: peopled(createSkyline(options.nowMs ?? Date.now()), options.stage),
     home: () => ({
-      heading: 'GrandFun',
+      heading: 'Upstart',
       subheading: 'A fun map of San Francisco',
       items: items(),
     }),

@@ -401,7 +401,7 @@ const vite = await createServer({
   configFile: false,
   appType: 'custom',
   logLevel: 'error',
-  cacheDir: join(tmpdir(), 'grandfun-place-cafes'),
+  cacheDir: join(tmpdir(), 'upstart-place-cafes'),
   optimizeDeps: { noDiscovery: true },
   server: { middlewareMode: true, hmr: false, ws: false },
 });

@@ -24,7 +24,7 @@
  *
  * ## Why the geodesy is duplicated here
  *
- * `geodeticToLocal` in `@grandfun/shared` is the canonical conversion, and this file
+ * `geodeticToLocal` in `@upstart/shared` is the canonical conversion, and this file
  * reimplements it. That is a deliberate, checked duplication, not an oversight: the shared
  * package is TypeScript whose relative imports carry `.js` extensions, which plain Node
  * cannot resolve, and there is no TS runner in this repo's toolchain. So

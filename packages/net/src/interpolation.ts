@@ -20,13 +20,8 @@
  *   reckoning walk it through the Mission at 2 m/s forever.
  */
 
-import { NET_INTERPOLATION_DELAY_MS, NET_MAX_EXTRAPOLATION_MS } from '@grandfun/shared';
-import type {
-  LocalPosition,
-  PlayerId,
-  PlayerTransformSnapshot,
-  Quaternion,
-} from '@grandfun/shared';
+import { NET_INTERPOLATION_DELAY_MS, NET_MAX_EXTRAPOLATION_MS } from '@upstart/shared';
+import type { LocalPosition, PlayerId, PlayerTransformSnapshot, Quaternion } from '@upstart/shared';
 
 // ---------------------------------------------------------------------------
 // Tuning

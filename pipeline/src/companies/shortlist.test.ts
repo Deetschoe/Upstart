@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { isCompanyCatalogue } from '@grandfun/shared';
+import { isCompanyCatalogue } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 
 import { assemble, templateOf, type Placed } from './assemble.js';

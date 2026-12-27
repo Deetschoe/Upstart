@@ -1,4 +1,4 @@
-import { isAssetRef } from '@grandfun/shared';
+import { isAssetRef } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 import { requestFingerprint, sha256Hex } from './hash.js';
 

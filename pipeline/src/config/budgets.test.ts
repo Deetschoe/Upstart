@@ -1,4 +1,4 @@
-import { TILE_SIZE_M } from '@grandfun/shared';
+import { TILE_SIZE_M } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 import {
   BUILDING_HEIGHT,

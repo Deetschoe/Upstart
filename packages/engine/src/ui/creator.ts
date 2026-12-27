@@ -9,7 +9,7 @@
  * Pictures are read, shrunk and stored in this browser and go nowhere else.
  */
 
-import { AVATAR_IDS, type AvatarId } from '@grandfun/shared';
+import { AVATAR_IDS, type AvatarId } from '@upstart/shared';
 
 import { AVATAR_DISPLAY_NAMES } from '../character/appearance.js';
 import type { PrintSpot } from '../character/clothes-layout.js';
@@ -551,7 +551,7 @@ export function showCreator(
       void exportOutfits(outfits, pictures).then((file) => {
         const link = menuElement('a');
         link.href = URL.createObjectURL(file);
-        link.download = 'grandfun-outfits.json';
+        link.download = 'upstart-outfits.json';
         link.click();
         setTimeout(() => {
           URL.revokeObjectURL(link.href);
@@ -777,16 +777,16 @@ export function showCreator(
 
   const nameRow = menuElement('div', 'gfc-name');
   const nameLabel = menuElement('label', '', 'Your name');
-  nameLabel.htmlFor = 'grandfun-name';
+  nameLabel.htmlFor = 'upstart-name';
   const nameInput = menuElement('input', 'gfc-field');
-  nameInput.id = 'grandfun-name';
+  nameInput.id = 'upstart-name';
   nameInput.type = 'text';
   nameInput.maxLength = 32;
   nameInput.autocomplete = 'off';
   nameInput.spellcheck = false;
   nameInput.value = prefill?.name ?? '';
   const nameReason = menuElement('div', 'gfc-reason');
-  nameReason.id = 'grandfun-name-reason';
+  nameReason.id = 'upstart-name-reason';
   nameReason.setAttribute('role', 'status');
   nameInput.setAttribute('aria-describedby', nameReason.id);
   const useRandomName = (): void => {
@@ -839,7 +839,7 @@ export function showCreator(
   tabRow.setAttribute('role', 'tablist');
   tabRow.setAttribute('aria-label', 'What to change');
   const panel = menuElement('div', 'gfc-page');
-  panel.id = 'grandfun-creator-page';
+  panel.id = 'upstart-creator-page';
   panel.dataset['menuScroll'] = '';
   panel.setAttribute('role', 'tabpanel');
   let tab: TabId = 'presets';
@@ -847,7 +847,7 @@ export function showCreator(
     const button = menuButton(TAB_NAMES[id], 'gfc-tab', () => {
       openTab(id);
     });
-    button.id = `grandfun-tab-${id}`;
+    button.id = `upstart-tab-${id}`;
     button.setAttribute('role', 'tab');
     button.setAttribute('aria-controls', panel.id);
     return button;
@@ -867,7 +867,7 @@ export function showCreator(
       button.setAttribute('aria-selected', String(on));
       button.tabIndex = on ? 0 : -1;
     });
-    panel.setAttribute('aria-labelledby', `grandfun-tab-${id}`);
+    panel.setAttribute('aria-labelledby', `upstart-tab-${id}`);
     page = PAGES[id]();
     panel.replaceChildren(page.node);
     panel.scrollTop = 0;
@@ -941,7 +941,7 @@ export function showCreator(
     box.setAttribute('role', 'alertdialog');
     box.setAttribute('aria-modal', 'true');
     const title = menuElement('h2', '', 'Keep your changes?');
-    title.id = 'grandfun-keep';
+    title.id = 'upstart-keep';
     box.setAttribute('aria-labelledby', title.id);
     const row = menuElement('div', 'gfc-row');
     const close = (): void => {

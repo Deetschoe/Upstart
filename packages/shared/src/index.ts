@@ -1,8 +1,8 @@
 /**
- * `@grandfun/shared` — the cross-package contracts for GrandFun.
+ * `@upstart/shared` — the cross-package contracts for Upstart.
  *
  * This package holds schemas, types, constants and validators. It has **no runtime
- * behaviour, no dependencies and no imports from any other GrandFun package**, which is
+ * behaviour, no dependencies and no imports from any other Upstart package**, which is
  * what makes it safe for the engine, the game, the pipeline, the editor and the server
  * to all depend on it.
  *

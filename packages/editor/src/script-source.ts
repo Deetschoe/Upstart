@@ -24,7 +24,7 @@ import { SCRIPT_API_REFERENCE } from './script-binding.js';
  * asks for bare code: an ES module, a fenced block, or a paragraph of explanation all cost
  * a round trip to strip or a failed compile.
  */
-export const SCRIPT_SYSTEM_PROMPT = `You write short behaviour scripts for objects in GrandFun, a browser city sim.
+export const SCRIPT_SYSTEM_PROMPT = `You write short behaviour scripts for objects in Upstart, a browser city sim.
 
 Your output is the BODY of a function. It runs once, immediately, with a single variable
 in scope called \`api\`:

@@ -39,8 +39,8 @@ import {
   tileFootprint,
   tileIdFromCoord,
   tileOriginLocal,
-} from '@grandfun/shared';
-import type { TileManifest, TileSetManifest } from '@grandfun/shared';
+} from '@upstart/shared';
+import type { TileManifest, TileSetManifest } from '@upstart/shared';
 import {
   TILE_BYTE_BUDGET,
   TILE_DRAW_CALL_BUDGET,

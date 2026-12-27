@@ -6,7 +6,7 @@
  * same ticket reads the same wherever it turns up, and must not name the company it turns up at.
  */
 
-import type { ReviewCard, SupportTicket, WorkKind } from '@grandfun/engine';
+import type { ReviewCard, SupportTicket, WorkKind } from '@upstart/engine';
 
 export type WorkLevel = 1 | 2 | 3 | 4 | 5;
 

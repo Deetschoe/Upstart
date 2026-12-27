@@ -45,5 +45,5 @@ const server = createHttpServer({ clientDir, bakeDir, faceDir, gate });
 createRelay(server, gate);
 
 server.listen(port, () => {
-  process.stdout.write(`GrandFun relay listening on http://localhost:${port} (ws ${RELAY_PATH})\n`);
+  process.stdout.write(`Upstart relay listening on http://localhost:${port} (ws ${RELAY_PATH})\n`);
 });

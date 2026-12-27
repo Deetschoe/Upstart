@@ -1,4 +1,4 @@
-import { localToGeodetic } from '@grandfun/shared';
+import { localToGeodetic } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 import { SourceDataError } from '../core/errors.js';
 import { buildNeighborhoodIndex } from './neighborhoods.js';

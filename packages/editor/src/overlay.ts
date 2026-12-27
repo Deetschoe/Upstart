@@ -14,7 +14,7 @@
  * ESLint allows `import 'three'` in `packages/engine` and `packages/editor` and nowhere
  * else. The glue below reads `Object3D` parents and constructs a `PerspectiveCamera`-shaped
  * picker, so it has to live on this side of that line. What the shell keeps is the part
- * that needs neither: a lazy `import('@grandfun/editor')` on the first `/build`, which is
+ * that needs neither: a lazy `import('@upstart/editor')` on the first `/build`, which is
  * also what keeps the editor out of the download of a player who never types it.
  *
  * ## The resolver is composed, not borrowed
@@ -42,8 +42,8 @@ import type {
   SourceFeatureId,
   TileId,
   Vec3,
-} from '@grandfun/shared';
-import { TILE_SIZE_M, tileCoordFromLocal, tileIdFromCoord } from '@grandfun/shared';
+} from '@upstart/shared';
+import { TILE_SIZE_M, tileCoordFromLocal, tileIdFromCoord } from '@upstart/shared';
 
 import type { Command } from './command.js';
 import {
@@ -508,7 +508,7 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
    * it. Named so it is identifiable in the three inspector rather than an anonymous node.
    */
   const gizmoRoot = new Object3D();
-  gizmoRoot.name = 'grandfun-editor-gizmo';
+  gizmoRoot.name = 'upstart-editor-gizmo';
   root.add(gizmoRoot);
 
   let handles: TransformGizmo | null = null;

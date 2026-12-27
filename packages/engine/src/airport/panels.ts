@@ -13,7 +13,7 @@ import {
   type Fare,
 } from './journey.js';
 
-const STYLE_ID = 'grandfun-airport-style';
+const STYLE_ID = 'upstart-airport-style';
 
 const STYLE = `
 .gfa{position:absolute;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:20px;color:#e8edf7;background:rgba(8,11,18,.34);font:500 14px/1.45 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;user-select:none;-webkit-user-select:none}

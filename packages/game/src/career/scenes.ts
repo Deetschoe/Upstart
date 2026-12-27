@@ -15,7 +15,7 @@
  *   - Whoever listens to somebody with replies and walks away has not heard them out.
  */
 
-import type { CareerPerson } from '@grandfun/engine';
+import type { CareerPerson } from '@upstart/engine';
 
 import { nudged, type Nudge } from './business.js';
 import { DAY_SPENT, slotOf } from './calendar.js';

@@ -14,7 +14,7 @@
  * `script-binding.ts`: a script body stays on this machine.
  */
 
-import type { SourceFeatureId } from '@grandfun/shared';
+import type { SourceFeatureId } from '@upstart/shared';
 import type { ScriptStatus } from '../script-binding.js';
 
 // ---------------------------------------------------------------------------

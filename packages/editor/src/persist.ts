@@ -52,7 +52,7 @@
  * edit twenty buildings, re-bake from scratch, and find twenty edits still there.
  */
 
-import type { EditDelta, SourceFeatureId, TileDeltaDocument, TileId } from '@grandfun/shared';
+import type { EditDelta, SourceFeatureId, TileDeltaDocument, TileId } from '@upstart/shared';
 import {
   CONTRACT_VERSION,
   DELTA_SCHEMA_VERSION,
@@ -64,7 +64,7 @@ import {
   sortDeltas,
   tileCoordFromLocal,
   tileIdFromCoord,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import type { EditorScene } from './scene.js';
 import type { CommandStack } from './stack.js';
 

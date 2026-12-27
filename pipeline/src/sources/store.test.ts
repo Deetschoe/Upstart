@@ -10,7 +10,7 @@ import type { SourceLock } from './lock.js';
 
 const LOCK: SourceLock = readSourceLock(FIXTURE_LOCK_PATH);
 
-const scratch = mkdtempSync(join(tmpdir(), 'grandfun-store-'));
+const scratch = mkdtempSync(join(tmpdir(), 'upstart-store-'));
 afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
 });

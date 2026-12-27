@@ -1,12 +1,12 @@
 /** A small made-up city for the tests and the simulation: the invented companies and a few others. */
 
-import { COMPANY_SCHEMA_VERSION } from '@grandfun/shared';
+import { COMPANY_SCHEMA_VERSION } from '@upstart/shared';
 import type {
   CompanyBuilding,
   CompanyCatalogue,
   CompanyRecord,
   OfficeTemplate,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 import type { CareerStorage } from './save.js';
 

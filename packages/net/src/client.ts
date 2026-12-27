@@ -25,7 +25,7 @@
  *   code, and the shell decides whether that code is worth retrying. A schema mismatch or a
  *   rejected name still rejects the connect promise outright, never hides behind a spinner.
  *
- * Every inbound control message is checked with the guard from `@grandfun/shared` before it is
+ * Every inbound control message is checked with the guard from `@upstart/shared` before it is
  * used. The relay is ours, but this is still a network boundary, and a guard costs nothing.
  */
 
@@ -44,7 +44,7 @@ import {
   isRosterMessage,
   isVoiceSignalMessage,
   isWorldMessage,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import type {
   AvatarAppearance,
   ClientEventMessage,
@@ -62,7 +62,7 @@ import type {
   VoiceSignalMessage,
   VoiceSignalType,
   WorldMessage,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 import { CLOCK_SYNC_PING_INTERVAL_MS, createClockSync } from './clock-sync.js';
 import { decodeInstanceFrame, encodeSnapshot } from './codec.js';
@@ -522,7 +522,7 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
         // round age is the signature of a proxy idle timeout.
         const ageS = openedAtMs === null ? 0 : (performance.now() - openedAtMs) / 1000;
         console.warn(
-          `[grandfun/net] socket closed: code=${String(event.code)} wasClean=${String(
+          `[upstart/net] socket closed: code=${String(event.code)} wasClean=${String(
             event.wasClean,
           )} ageS=${ageS.toFixed(1)} reason=${JSON.stringify(reason)}`,
         );

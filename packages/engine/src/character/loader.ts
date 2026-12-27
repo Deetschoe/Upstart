@@ -56,7 +56,7 @@ function measureHeight(root: Object3D): number {
 
 /**
  * glTF always imports as `MeshStandardMaterial` — a full metalness/roughness PBR model.
- * GrandFun's look is flat stylised colour and PBR is explicitly out (CLAUDE.md §4), so
+ * Upstart's look is flat stylised colour and PBR is explicitly out (CLAUDE.md §4), so
  * base colour and skinning are kept and the rest is dropped. Lambert shades from the one
  * budgeted light at a fraction of the cost and, next to unlit streets, looks better.
  *

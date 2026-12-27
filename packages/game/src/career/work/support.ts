@@ -8,7 +8,7 @@
  * Some shifts are one story told in order, so the tickets are to be asked in the order they have.
  */
 
-import type { SupportTicket } from '@grandfun/engine';
+import type { SupportTicket } from '@upstart/engine';
 
 import type { SupportTemplate } from './types.js';
 

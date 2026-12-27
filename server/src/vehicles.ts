@@ -25,7 +25,7 @@ import type {
   VehicleSpawnEvent,
   VehicleStateEntry,
   VehicleUnseatEvent,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   MAX_SHARED_VEHICLES,
   TILE_SIZE_M,
@@ -35,7 +35,7 @@ import {
   isVehicleSpawnRequest,
   isVehicleUnseatRequest,
   tileOriginLocal,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 import { SPAWN_TILE_X, SPAWN_TILE_Z } from './world.js';
 

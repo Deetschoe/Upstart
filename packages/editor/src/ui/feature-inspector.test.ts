@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { AssetProvenance, SourceFeatureId } from '@grandfun/shared';
+import type { AssetProvenance, SourceFeatureId } from '@upstart/shared';
 import {
   IDENTITY_QUATERNION,
   PROVENANCE_SCHEMA_VERSION,
   modelId,
   sourceFeatureId,
   tileIdFromCoord,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import { Object3D } from 'three';
 import type { EditorObjectState } from '../scene.js';
 import type { SelectionEntry } from '../selection.js';

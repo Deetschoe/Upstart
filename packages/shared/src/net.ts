@@ -3,7 +3,7 @@
  *
  * This file describes **what** a snapshot contains and **how many bytes it occupies on
  * the wire**. It contains no encoder and no transport — those belong to
- * `@grandfun/net`, which is deferred. Freezing the shape and the layout here means the
+ * `@upstart/net`, which is deferred. Freezing the shape and the layout here means the
  * client and the relay cannot disagree about the format while the implementation is
  * still unwritten.
  *
@@ -102,7 +102,7 @@ export interface NetFieldSpec {
 /**
  * The canonical per-player snapshot layout, little-endian, no padding.
  *
- * `@grandfun/net` must derive its `DataView` reads and writes from this array rather
+ * `@upstart/net` must derive its `DataView` reads and writes from this array rather
  * than hard-coding offsets, so that the encoder, the decoder and this document cannot
  * drift apart. Never JSON on this path.
  */
@@ -218,7 +218,7 @@ export const NET_NO_VEHICLE = 255;
  * One player's presence, decoded into local-frame metres.
  *
  * This is the shape the engine and the game consume. Quantisation exists only on the
- * wire; nothing above `@grandfun/net` ever sees a fixed-point integer.
+ * wire; nothing above `@upstart/net` ever sees a fixed-point integer.
  */
 export interface PlayerTransformSnapshot {
   readonly schemaVersion: typeof NET_SCHEMA_VERSION;

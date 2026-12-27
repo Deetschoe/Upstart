@@ -1,6 +1,6 @@
 /** The creator's stylesheet: the main menu's colours and type, laid out as a workbench. */
 
-const STYLE_ID = 'grandfun-creator-style';
+const STYLE_ID = 'upstart-creator-style';
 
 /** Over the main menu, which is still there behind it. */
 const CREATOR_Z = 41;

@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION } from '@grandfun/shared';
+import { CONTRACT_VERSION } from '@upstart/shared';
 
 /**
  * The server: authoritative economy, position relay, and the boring necessary jobs.
@@ -21,7 +21,7 @@ import { CONTRACT_VERSION } from '@grandfun/shared';
  * around together.
  */
 export const PACKAGE_INFO = Object.freeze({
-  name: '@grandfun/server',
+  name: '@upstart/server',
   role: 'Presence relay and static host — economy deferred',
   contractVersion: CONTRACT_VERSION,
 });

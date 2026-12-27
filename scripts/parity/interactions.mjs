@@ -31,14 +31,14 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage();
 // Skip the first-run character screen: a stored name auto-joins with the default look.
 await page.evaluateOnNewDocument(() => {
-  globalThis.localStorage.setItem('grandfun.playerName', 'parity');
+  globalThis.localStorage.setItem('upstart.playerName', 'parity');
 });
 await page.setViewport({ width: 1280, height: 720 });
 await page.goto(URL, { waitUntil: 'domcontentloaded' });
-await page.waitForFunction('globalThis.__grandfun !== undefined', { timeout: 20000 });
+await page.waitForFunction('globalThis.__upstart !== undefined', { timeout: 20000 });
 await page.waitForFunction(
   () => {
-    const rt = globalThis.__grandfun;
+    const rt = globalThis.__upstart;
     return (
       rt.city !== null &&
       rt.city.stats().resident >= 6 &&
@@ -62,7 +62,7 @@ async function check(name, fn) {
 const shot = (name) => page.screenshot({ path: join(OUT, name) });
 const state = () =>
   page.evaluate(() => {
-    const rt = globalThis.__grandfun;
+    const rt = globalThis.__upstart;
     const prompt = globalThis.document.querySelector('#app')?.textContent ?? '';
     return { mode: rt.mode, x: rt.camera.position.x, z: rt.camera.position.z, prompt };
   });

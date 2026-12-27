@@ -6,7 +6,7 @@
  * Read back, each is checked for its size and its length: pixels can hold nothing worse.
  */
 
-import { AVATAR_IDS } from '@grandfun/shared';
+import { AVATAR_IDS } from '@upstart/shared';
 
 import { parseCharacterLook } from '../character/look.js';
 import { picturesIn, withPictures, type Figure } from './player-identity.js';
@@ -21,8 +21,8 @@ import {
 } from './picture-store.js';
 
 export const MAX_OUTFITS = 6;
-const STORAGE_KEY = 'grandfun.outfits';
-const FILE_FORMAT = 'grandfun-outfits';
+const STORAGE_KEY = 'upstart.outfits';
+const FILE_FORMAT = 'upstart-outfits';
 /** The length of the largest picture once written as base64, four letters for three bytes. */
 const MAX_PIXEL_TEXT = Math.ceil((MAX_PICTURE_PX * MAX_PICTURE_PX * 4) / 3) * 4;
 /** Six outfits with every picture the store may hold, at its largest, fit in this. */
@@ -176,7 +176,7 @@ export async function importOutfits(
     // Said below: not being JSON is one more way of not being ours.
   }
   if (!isRecord(raw) || raw['format'] !== FILE_FORMAT) {
-    throw new PictureError('That file does not hold any GrandFun outfits.');
+    throw new PictureError('That file does not hold any Upstart outfits.');
   }
   const all = parseOutfits(raw['outfits']);
   if (all.length === 0) {

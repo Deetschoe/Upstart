@@ -22,7 +22,7 @@
  * for objects the editor itself created and can therefore genuinely remove.
  */
 
-import type { LocalTransform, ModelId, SourceFeatureId } from '@grandfun/shared';
+import type { LocalTransform, ModelId, SourceFeatureId } from '@upstart/shared';
 
 /**
  * Deliberately narrow. Anything richer would have to be serialised to survive a reload,

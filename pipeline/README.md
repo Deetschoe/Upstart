@@ -1,19 +1,19 @@
-# @grandfun/pipeline
+# @upstart/pipeline
 
 The offline bake for the **Mission 16th/Valencia test area** — a 3 × 3 block of 250 m tiles,
 750 m square, centred on the 16th and Valencia junction node. Source data is fetched from a
 910 m box: an 80 m pad on every side, because a building centred just inside the edge still
 needs its far wall. It turns five public datasets into a directory of static files that
-GrandEngine can stream over plain HTTP.
+UpstartEngine can stream over plain HTTP.
 
 It is not a city bake. It is one neighbourhood, baked properly, so that the seam between the
 pipeline and the runtime is exercised end to end before the area grows.
 
 ```
-pnpm --filter @grandfun/pipeline bake:fetch     # download and pin the sources (network)
-pnpm --filter @grandfun/pipeline bake           # bake tiles from the pinned cache (offline)
-pnpm --filter @grandfun/pipeline bake:validate  # check the output, then load it over HTTP
-pnpm --filter @grandfun/pipeline bake:serve     # serve pipeline/out/mission16th/bake
+pnpm --filter @upstart/pipeline bake:fetch     # download and pin the sources (network)
+pnpm --filter @upstart/pipeline bake           # bake tiles from the pinned cache (offline)
+pnpm --filter @upstart/pipeline bake:validate  # check the output, then load it over HTTP
+pnpm --filter @upstart/pipeline bake:serve     # serve pipeline/out/mission16th/bake
 ```
 
 `bake:fetch` is the only command that touches the network, and it never runs as part of a
@@ -124,8 +124,8 @@ src/host/       the static file server used by the load test and by bake:serve
 src/core/       errors, hashing, paths, logging, JSON, rounding
 ```
 
-`pipeline/` is Node-only. It may import `@grandfun/shared` and `@grandfun/rules`. It must
-**never** import `three` or `@grandfun/engine` — decoding bytes back into buckets is the
+`pipeline/` is Node-only. It may import `@upstart/shared` and `@upstart/rules`. It must
+**never** import `three` or `@upstart/engine` — decoding bytes back into buckets is the
 engine's job, and a pipeline that imported the decoder to test itself would be testing a
 round trip through its own assumptions rather than the contract.
 

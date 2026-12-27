@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sourceFeatureId, tileIdFromCoord } from '@grandfun/shared';
+import { sourceFeatureId, tileIdFromCoord } from '@upstart/shared';
 import { Color, Object3D } from 'three';
 import { SELECTION_TINT, createSelectionHighlight } from './highlight.js';
 import type { PickSource } from './picking.js';

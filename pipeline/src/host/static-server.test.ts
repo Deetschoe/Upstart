@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startStaticServer } from './static-server.js';
 import type { StaticServer } from './static-server.js';
 
-const root = mkdtempSync(join(tmpdir(), 'grandfun-host-'));
+const root = mkdtempSync(join(tmpdir(), 'upstart-host-'));
 mkdirSync(join(root, 'tiles', 'sf_m001_p006'), { recursive: true });
 
 const GLB = new Uint8Array([0x67, 0x6c, 0x54, 0x46, 2, 0, 0, 0, 12, 0, 0, 0]);
@@ -15,7 +15,7 @@ writeFileSync(join(root, 'report.md'), '# report\n');
 writeFileSync(join(root, 'secret.txt'), 'not part of the bake');
 
 // A file the request path can only reach by climbing out of the served root.
-const outside = mkdtempSync(join(tmpdir(), 'grandfun-outside-'));
+const outside = mkdtempSync(join(tmpdir(), 'upstart-outside-'));
 writeFileSync(join(outside, 'passwd'), 'root:x:0:0');
 
 let server: StaticServer;
@@ -71,7 +71,7 @@ describe('startStaticServer', () => {
 
   it('is readable from a browser build served from another origin', async () => {
     // The bake is public static data with no credentials. Without this header a browser
-    // GrandEngine on localhost:5173 could not read a bake on localhost:8080.
+    // UpstartEngine on localhost:5173 could not read a bake on localhost:8080.
     const response = await fetch(new URL('tileset.json', server.url));
     expect(response.headers.get('access-control-allow-origin')).toBe('*');
     // And no caching, so editing a bake and reloading shows the edit rather than yesterday.

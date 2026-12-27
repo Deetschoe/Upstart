@@ -21,7 +21,7 @@ import type {
   PlayerId,
   WorldMessage,
   WorldObjectKind,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   TILE_SIZE_M,
   isObjectHitEvent,
@@ -30,7 +30,7 @@ import {
   scatterTrashRing,
   tileOriginLocal,
   WORLD_EVENT_KINDS,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 /**
  * The registry cap. A bounded world is what keeps the relay's memory flat against the

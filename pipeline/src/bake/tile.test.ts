@@ -6,7 +6,7 @@ import {
   isTileSetEntry,
   sourceFeatureId,
   tileFootprint,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 import {
   TILE_BYTE_BUDGET,
@@ -18,7 +18,7 @@ import { sha256Hex } from '../core/hash.js';
 import { buildScene } from '../model/scene.js';
 import { FIXTURE_CACHE_DIR, FIXTURE_LOCK_PATH } from '../test-support/fixtures.js';
 import { INLINE_INSTANCE_LIMIT, bakeTile } from './tile.js';
-import type { TileCoord } from '@grandfun/shared';
+import type { TileCoord } from '@upstart/shared';
 import type { PropPlacement } from '../model/props.js';
 import type { Scene } from '../model/scene.js';
 import type { BakedTile } from './tile.js';

@@ -16,8 +16,8 @@
 
 import type { Server } from 'node:http';
 
-import { connectRelay, encodeSnapshot } from '@grandfun/net';
-import type { RelayClient } from '@grandfun/net';
+import { connectRelay, encodeSnapshot } from '@upstart/net';
+import type { RelayClient } from '@upstart/net';
 import {
   NET_SCHEMA_VERSION,
   NET_SNAPSHOT_BYTE_LENGTH,
@@ -28,7 +28,7 @@ import {
   isVehicleSpawnEvent,
   isVehicleUnseatEvent,
   tileOriginLocal,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import type {
   GameEvent,
   GameEventEnvelope,
@@ -40,7 +40,7 @@ import type {
   VehicleSpawnRequest,
   VehicleUnseatRequest,
   WorldMessage,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import { WebSocket as RawSocket } from 'ws';
 import { afterEach, describe, expect, it } from 'vitest';
 

@@ -8,10 +8,10 @@
 
 import type { Server } from 'node:http';
 
-import { connectRelay } from '@grandfun/net';
-import type { RelayClient } from '@grandfun/net';
-import { NET_CHAT_RATE_LIMIT, isChatEvent, isChatRefusedEvent } from '@grandfun/shared';
-import type { ChatEvent, GameEventEnvelope } from '@grandfun/shared';
+import { connectRelay } from '@upstart/net';
+import type { RelayClient } from '@upstart/net';
+import { NET_CHAT_RATE_LIMIT, isChatEvent, isChatRefusedEvent } from '@upstart/shared';
+import type { ChatEvent, GameEventEnvelope } from '@upstart/shared';
 import { afterEach, expect, it } from 'vitest';
 
 import { createHttpServer } from './http.js';

@@ -19,8 +19,8 @@ import {
   type PlayerIdentity,
   type Runtime,
   type SessionMode,
-} from '@grandfun/engine';
-import type { BuilderOverlay } from '@grandfun/editor';
+} from '@upstart/engine';
+import type { BuilderOverlay } from '@upstart/editor';
 
 import type { CityWork } from './career.js';
 import type { Multiplayer } from './multiplayer.js';
@@ -132,7 +132,7 @@ export function bootGame(options: BootOptions): Game {
   });
 
   const load = async (): Promise<BuilderOverlay> => {
-    const { createBuilderOverlay } = await import('@grandfun/editor');
+    const { createBuilderOverlay } = await import('@upstart/editor');
     const built = createBuilderOverlay({
       canvas: runtime.renderer.domElement,
       camera: runtime.camera,
@@ -182,7 +182,7 @@ export function bootGame(options: BootOptions): Game {
   if (import.meta.env.DEV) {
     // The parity harness (scripts/parity/capture.mjs) drives the camera and reads the
     // renderer stats through this. Dev-only: production bundles expose nothing.
-    (globalThis as { __grandfun?: unknown }).__grandfun = runtime;
+    (globalThis as { __upstart?: unknown }).__upstart = runtime;
   }
 
   // Started after the runtime exists and before the first frame: the socket needs somewhere

@@ -1,4 +1,4 @@
-//! GrandFun as a macOS window.
+//! Upstart as a macOS window.
 //!
 //! This is a *thin wrapper around the live deployment*, not a packaged copy of the game. It
 //! embeds no HTML, no JavaScript and no bake: it opens one window on a URL and gets out of the
@@ -15,10 +15,10 @@ use tauri::{utils::config::FrontendDist, Url, WebviewUrl, WebviewWindowBuilder};
 /// A double-clicked `.app` inherits none of a login shell's environment, so an env var alone
 /// would only ever work when the app is launched from a terminal — which is the one case that
 /// does not need a desktop app. The dotfile is what makes "set it once and forget it" true.
-const SETTINGS_FILE: &str = ".grandfun.env";
+const SETTINGS_FILE: &str = ".upstart.env";
 
 /// Name of the cookie `server/src/gate.ts` accepts in place of HTTP Basic credentials.
-const GATE_COOKIE: &str = "grandfun_gate";
+const GATE_COOKIE: &str = "upstart_gate";
 
 fn settings_file() -> String {
     env::var("HOME")
@@ -28,7 +28,7 @@ fn settings_file() -> String {
         .unwrap_or_default()
 }
 
-/// The environment wins over the file, so a one-off `GRANDFUN_URL=… open …` can point the app at
+/// The environment wins over the file, so a one-off `UPSTART_URL=… open …` can point the app at
 /// a staging deploy without editing anything.
 fn setting(file: &str, name: &str) -> Option<String> {
     if let Ok(value) = env::var(name) {
@@ -107,7 +107,7 @@ fn main() {
 
             // The default lives in `tauri.conf.json`'s `build.frontendDist`, so there is exactly
             // one URL written down in this repository and it is not in a Rust constant.
-            let url: Url = match setting(&file, "GRANDFUN_URL") {
+            let url: Url = match setting(&file, "UPSTART_URL") {
                 Some(configured) => configured.parse()?,
                 None => match &app.config().build.frontend_dist {
                     Some(FrontendDist::Url(url)) => url.clone(),
@@ -131,7 +131,7 @@ fn main() {
 
             WebviewWindowBuilder::from_config(app, &window)?
                 .initialization_script(initialization_script(
-                    setting(&file, "GRANDFUN_PASSWORD").as_deref(),
+                    setting(&file, "UPSTART_PASSWORD").as_deref(),
                 ))
                 .on_navigation(move |target| target.host_str() == Some(origin.as_str()))
                 .build()?;
@@ -139,5 +139,5 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("GrandFun failed to start");
+        .expect("Upstart failed to start");
 }

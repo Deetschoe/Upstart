@@ -9,7 +9,7 @@ import { FIXTURE_CACHE_DIR, FIXTURE_LOCK_PATH } from '../test-support/fixtures.j
 import { bakeScene } from '../bake/bake.js';
 import { assertBakeLoads, runLoadTest } from './loadtest.js';
 
-const scratch = mkdtempSync(join(tmpdir(), 'grandfun-loadtest-'));
+const scratch = mkdtempSync(join(tmpdir(), 'upstart-loadtest-'));
 afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
 });

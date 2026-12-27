@@ -9,7 +9,7 @@ import {
   type TileLodEntry,
   type TileLodRing,
   type TileManifest,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import { Scene } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createMaterialRegistry } from '../render/materials.js';

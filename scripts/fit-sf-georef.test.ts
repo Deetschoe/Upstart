@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { geodeticToLocal, SF_LOCAL_ORIGIN } from '@grandfun/shared';
+import { geodeticToLocal, SF_LOCAL_ORIGIN } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 
 import { geodeticToEngineLocal } from './fit-sf-georef.mjs';
@@ -26,7 +26,7 @@ const LON_RANGE = [-122.46, -122.37] as const;
 const TOLERANCE_M = 1e-6;
 
 describe('fit-sf-georef geodesy', () => {
-  it('agrees with @grandfun/shared across the whole bbox', () => {
+  it('agrees with @upstart/shared across the whole bbox', () => {
     let worst = 0;
     for (let i = 0; i <= 8; i += 1) {
       for (let j = 0; j <= 8; j += 1) {

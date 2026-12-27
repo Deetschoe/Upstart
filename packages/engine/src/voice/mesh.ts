@@ -13,12 +13,12 @@
  * {@link VOICE_MAX_PEERS}, nearest first; a closer ninth peer evicts the farthest.
  */
 
-import type { LocalPosition, PlayerId } from '@grandfun/shared';
+import type { LocalPosition, PlayerId } from '@upstart/shared';
 import {
   VOICE_CONNECT_RADIUS_M,
   VOICE_DISCONNECT_RADIUS_M,
   VOICE_MAX_PEERS,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 export interface PeerCandidate {
   readonly playerId: PlayerId;

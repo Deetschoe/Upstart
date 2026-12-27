@@ -34,7 +34,7 @@ export async function withCity(use) {
     configFile: false,
     appType: 'custom',
     logLevel: 'error',
-    cacheDir: join(tmpdir(), 'grandfun-sf-city'),
+    cacheDir: join(tmpdir(), 'upstart-sf-city'),
     optimizeDeps: { noDiscovery: true },
     server: { middlewareMode: true, hmr: false, ws: false },
   });

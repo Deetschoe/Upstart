@@ -9,7 +9,7 @@
 
 import { CHOICE_VALUES, withChoice, type ChoiceKey, type Choices } from './company.js';
 
-export const STORY_SAVE_KEY = 'grandfun.story';
+export const STORY_SAVE_KEY = 'upstart.story';
 
 /**
  * Version 3 is the story of the company, with its decisions. Version 2 named the chapters of the

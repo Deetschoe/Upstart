@@ -1,8 +1,8 @@
 {
   "$schema": "./node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "GrandFun",
+  "productName": "Upstart",
   "version": "../package.json",
-  "identifier": "fun.grandfun.desktop",
+  "identifier": "fun.upstart.desktop",
   "build": {
     "frontendDist": "http://paqbwmgjb3mdqa4cvj6wj1w8.5.78.111.174.sslip.io"
   },
@@ -12,7 +12,7 @@
       {
         "label": "main",
         "create": false,
-        "title": "GrandFun",
+        "title": "Upstart",
         "width": 1440,
         "height": 900,
         "minWidth": 960,
@@ -37,8 +37,8 @@
     "active": true,
     "targets": ["app", "dmg"],
     "category": "Game",
-    "shortDescription": "GrandFun",
-    "longDescription": "A native window onto the live GrandFun deployment.",
+    "shortDescription": "Upstart",
+    "longDescription": "A native window onto the live Upstart deployment.",
     "icon": ["icons/icon.icns"]
   }
 }

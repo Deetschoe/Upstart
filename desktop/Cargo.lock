@@ -1075,7 +1075,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "grandfun-desktop"
+name = "upstart-desktop"
 version = "0.1.0"
 dependencies = [
  "serde_json",

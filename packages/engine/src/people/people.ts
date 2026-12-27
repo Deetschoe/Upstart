@@ -257,7 +257,7 @@ export function createPeople(host: WorldHost): WorldLayer {
     })
     .catch((error: unknown) => {
       // An empty street is a duller game and still a game.
-      console.warn('[grandfun] the people failed to load:', error);
+      console.warn('[upstart] the people failed to load:', error);
     });
   let undress = (): void => undefined;
 

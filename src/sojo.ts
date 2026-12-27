@@ -1,7 +1,7 @@
 /**
  * Sojo, the game's sign-in.
  *
- * Sojo is the only account system GrandFun has, and this module is the only place that
+ * Sojo is the only account system Upstart has, and this module is the only place that
  * knows it. The engine sees a {@link SignInProvider} — a handle and a `signIn()` — and the
  * relay will see a game token. Nothing here is secret: the SDK mounts Sojo's own frame on
  * `id.sojo.gg` and every credentialed call happens inside it, which is exactly why the
@@ -30,7 +30,7 @@
 import { init } from '@sojogg/sdk/client';
 import type { SojoClient, SojoMe } from '@sojogg/sdk/client';
 
-import type { SignInProvider, SignedInPlayer } from '@grandfun/engine';
+import type { SignInProvider, SignedInPlayer } from '@upstart/engine';
 
 /**
  * How long the world waits to hear who is signed in. The SDK's own limit is eight seconds,
@@ -39,13 +39,16 @@ import type { SignInProvider, SignedInPlayer } from '@grandfun/engine';
  */
 const SOJO_PATIENCE_MS = 1500;
 
-/** The game id Sojo registered: the token audience, and the `<game>.` prefix on events. */
+/**
+ * The game id Sojo registered: the token audience, and the `<game>.` prefix on events. It is
+ * the name from before Upstart, and sign-in stops working if it differs from Sojo's own.
+ */
 export const SOJO_GAME = 'grandfun';
 
 export interface SojoSession {
   /** The engine-facing half: what the picker draws and the click it runs. */
   readonly provider: SignInProvider;
-  /** Sojo's stable id for this player in GrandFun, or null as a guest. */
+  /** Sojo's stable id for this player in Upstart, or null as a guest. */
   readonly sub: string | null;
   /** A fresh game token for the relay, or null as a guest. */
   token(): Promise<string | null>;

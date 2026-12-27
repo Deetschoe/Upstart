@@ -8,7 +8,7 @@
 
 import type { Server } from 'node:http';
 
-import type { RelayClient } from '@grandfun/net';
+import type { RelayClient } from '@upstart/net';
 import { afterEach, expect, it } from 'vitest';
 
 import {

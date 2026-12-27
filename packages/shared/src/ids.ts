@@ -31,6 +31,8 @@
 import { isNonEmptyString } from './internal/guards.js';
 
 /** Data sources that can assign a stable feature identity. */
+// `grandfun` is what the game was called before Upstart. It is in every edit ever made, and
+// those are never rewritten.
 export const SOURCE_NAMESPACES = ['osm', 'datasf', 'usgs', 'sfmta', 'bart', 'grandfun'] as const;
 
 export type SourceNamespace = (typeof SOURCE_NAMESPACES)[number];

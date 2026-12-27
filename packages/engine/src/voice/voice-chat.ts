@@ -25,13 +25,8 @@
 import { AudioAnalyser, AudioListener, PositionalAudio } from 'three';
 import type { Camera, Object3D } from 'three';
 
-import type {
-  LocalPosition,
-  PlayerId,
-  VoiceSignalMessage,
-  VoiceSignalType,
-} from '@grandfun/shared';
-import { VOICE_MAX_BITRATE_BPS } from '@grandfun/shared';
+import type { LocalPosition, PlayerId, VoiceSignalMessage, VoiceSignalType } from '@upstart/shared';
+import { VOICE_MAX_BITRATE_BPS } from '@upstart/shared';
 
 import { desiredPeers } from './mesh.js';
 import type { PeerCandidate } from './mesh.js';

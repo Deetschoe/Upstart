@@ -310,7 +310,7 @@ export function createParty(options: PartyOptions): Party {
       .catch((error: unknown) => {
         // The lights are up and the chapter can still be finished. A party with no guests is
         // what this used to be.
-        console.warn('[grandfun] party guests failed to load:', error);
+        console.warn('[upstart] party guests failed to load:', error);
       });
   }
 

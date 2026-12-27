@@ -1,5 +1,5 @@
-import type { WorkJob, WorkKind } from '@grandfun/engine';
-import type { CompanyRecord } from '@grandfun/shared';
+import type { WorkJob, WorkKind } from '@upstart/engine';
+import type { CompanyRecord } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 
 import { payFor } from './economy.js';

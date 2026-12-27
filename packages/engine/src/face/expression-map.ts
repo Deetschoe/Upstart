@@ -8,8 +8,8 @@
  * throw.
  */
 
-import type { ExpressionValues } from '@grandfun/shared';
-import { NET_EXPRESSION_CHANNELS } from '@grandfun/shared';
+import type { ExpressionValues } from '@upstart/shared';
+import { NET_EXPRESSION_CHANNELS } from '@upstart/shared';
 
 /**
  * The mapping constants, in one frozen object so a tuning pass edits numbers and not

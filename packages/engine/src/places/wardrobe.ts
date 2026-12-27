@@ -10,7 +10,7 @@ import { parseCharacterLook, type CharacterLook } from '../character/look.js';
 import { figureOf, readStoredIdentity, writeStoredIdentity } from '../ui/player-identity.js';
 import { GARMENTS, isWorn, type Garment } from './catalogue.js';
 
-export const WARDROBE_KEY = 'grandfun.wardrobe';
+export const WARDROBE_KEY = 'upstart.wardrobe';
 
 type WardrobeStorage = Pick<Storage, 'getItem' | 'setItem'>;
 

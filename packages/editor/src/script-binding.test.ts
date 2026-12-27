@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { IDENTITY_QUATERNION, sourceFeatureId, type SourceFeatureId } from '@grandfun/shared';
+import { IDENTITY_QUATERNION, sourceFeatureId, type SourceFeatureId } from '@upstart/shared';
 import {
   MAX_CONSECUTIVE_BUDGET_OVERRUNS,
   MAX_CONSECUTIVE_SCRIPT_ERRORS,

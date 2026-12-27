@@ -1,4 +1,4 @@
-import { osmFeatureId } from '@grandfun/shared';
+import { osmFeatureId } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 import { SIDEWALK_COLOUR } from '../config/palette.js';
 import { KERB_COLOUR, classifyRoad, compareRoadDrawOrder, totalWidthM } from './roads.js';

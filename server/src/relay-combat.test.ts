@@ -8,8 +8,8 @@
 
 import type { Server } from 'node:http';
 
-import { connectRelay } from '@grandfun/net';
-import type { LocalPlayerSnapshot, RelayClient } from '@grandfun/net';
+import { connectRelay } from '@upstart/net';
+import type { LocalPlayerSnapshot, RelayClient } from '@upstart/net';
 import {
   PVP_MAX_HP,
   PVP_PUNCH_DAMAGE,
@@ -22,7 +22,7 @@ import {
   isRespawnEvent,
   spawnPointFor,
   tileOriginLocal,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import type {
   CombatMessage,
   DamageEvent,
@@ -33,7 +33,7 @@ import type {
   HitRefusedEvent,
   RespawnEvent,
   SelfDamageEvent,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import { afterEach, expect, it } from 'vitest';
 
 import { createHttpServer } from './http.js';

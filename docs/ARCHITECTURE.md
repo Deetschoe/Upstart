@@ -1,6 +1,6 @@
-# GrandFun — Architecture
+# Upstart — Architecture
 
-GrandFun is a browser-native San Francisco social life-sim. GrandEngine is GrandFun's
+Upstart is a browser-native San Francisco social life-sim. UpstartEngine is Upstart's
 browser runtime layer, built **on top of Three.js**.
 
 This document describes the repository as it exists: package ownership, which package may
@@ -8,25 +8,25 @@ depend on which, the coordinate rules every package obeys, how a tile's final co
 composed, and what is deliberately not built yet.
 
 The prose plans (`README.md`, `ENGINE.md`, `CITY-PIPELINE.md`, `GAME.md`, `ROADMAP.md`)
-live in `~/Documents/Games/GrandFun/`. Nothing in this repository is a plan; nothing in
+live in `~/Documents/Games/Upstart/`. Nothing in this repository is a plan; nothing in
 that repository is code.
 
 ---
 
 ## 1. Packages and ownership
 
-| Package               | Owner          | Owns                                                                                                                                                |
-| --------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/shared`     | **Shared**     | Cross-package contracts: coordinates, IDs, tile manifest, deltas, net snapshot, provenance                                                          |
-| `packages/engine`     | Claude Code    | GrandEngine: the Three.js-based runtime — scene graph, streaming, camera, input, debug overlay                                                      |
-| `packages/game`       | **Unassigned** | Game systems: player state, driving, activities, progression, NPC behaviour                                                                         |
-| `packages/net`        | Codex #2       | Wire encoding/decoding, client transport, interpolation                                                                                             |
-| `packages/editor`     | Claude Code    | In-browser city editor; produces edit deltas                                                                                                        |
-| `packages/rules`      | Codex #1       | Deterministic rule layer applied on top of generated geometry                                                                                       |
-| `pipeline/`           | Codex #1       | Offline OSM/DataSF → tile baking                                                                                                                    |
-| `server/`             | Codex #2       | Economy API, position relay, weather poll, geocoding                                                                                                |
-| `src/` + `index.html` | Shared         | The client shell — the single Vite entry point that CI builds and measures                                                                          |
-| `desktop/`            | Claude Code    | Tauri wrapper: a native window onto the deployed site. Rust and config only — no TypeScript, no `@grandfun/*` import, nothing in the browser bundle |
+| Package               | Owner          | Owns                                                                                                                                               |
+| --------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/shared`     | **Shared**     | Cross-package contracts: coordinates, IDs, tile manifest, deltas, net snapshot, provenance                                                         |
+| `packages/engine`     | Claude Code    | UpstartEngine: the Three.js-based runtime — scene graph, streaming, camera, input, debug overlay                                                   |
+| `packages/game`       | **Unassigned** | Game systems: player state, driving, activities, progression, NPC behaviour                                                                        |
+| `packages/net`        | Codex #2       | Wire encoding/decoding, client transport, interpolation                                                                                            |
+| `packages/editor`     | Claude Code    | In-browser city editor; produces edit deltas                                                                                                       |
+| `packages/rules`      | Codex #1       | Deterministic rule layer applied on top of generated geometry                                                                                      |
+| `pipeline/`           | Codex #1       | Offline OSM/DataSF → tile baking                                                                                                                   |
+| `server/`             | Codex #2       | Economy API, position relay, weather poll, geocoding                                                                                               |
+| `src/` + `index.html` | Shared         | The client shell — the single Vite entry point that CI builds and measures                                                                         |
+| `desktop/`            | Claude Code    | Tauri wrapper: a native window onto the deployed site. Rust and config only — no TypeScript, no `@upstart/*` import, nothing in the browser bundle |
 
 `packages/shared` is owned by nobody and changed by everybody, which is exactly why it is
 the one package with a version number, a full test suite, and a review requirement.
@@ -51,7 +51,7 @@ Dependencies point one way. There are no cycles, and the direction is enforced b
 
 ```
                     ┌───────────────────┐
-                    │ @grandfun/shared  │   contracts only; imports nothing
+                    │ @upstart/shared  │   contracts only; imports nothing
                     └───────────────────┘
                               ▲
         ┌──────────┬──────────┼──────────┬──────────┬──────────┐
@@ -66,19 +66,19 @@ Dependencies point one way. There are no cycles, and the direction is enforced b
         └────────────────────────────────► game, editor, client shell
                               │
                     ┌─────────┴─────────┐
-                    │  @grandfun/game   │
+                    │  @upstart/game   │
                     └───────────────────┘
 ```
 
 Concretely:
 
-- **`shared` imports nothing.** Not another `@grandfun/*` package, not Three.js. It is
+- **`shared` imports nothing.** Not another `@upstart/*` package, not Three.js. It is
   types, constants, pure functions and validators. This is what makes it safe for the
   pipeline (Node) and the client (browser) to share it.
 - **`engine` depends on `shared` and Three.js.** It may not import `game`, `editor` or
   `rules` — the engine does not know what a game is.
 - **`game` depends on `shared` and `engine`.** It expresses gameplay in terms of the
-  GrandEngine surface.
+  UpstartEngine surface.
 - **`net` and `rules` depend on `shared` only.** Both are consumed by Node and by the
   browser, so neither may reach into the runtime.
 - **`editor` depends on `shared` and `engine`.** It emits deltas; it never talks to the
@@ -90,11 +90,11 @@ Concretely:
 ### Three.js containment
 
 **Only `packages/engine` and `packages/editor` may `import 'three'`.** Everything else
-reaches rendering through the GrandEngine surface. This is enforced by lint.
+reaches rendering through the UpstartEngine surface. This is enforced by lint.
 
 The point is not purity. It is that when the frame budget is blown, there is exactly one
-package to look in — and that GrandFun never accidentally grows a second, competing
-renderer. **GrandEngine is a layer on top of Three.js. It is not a custom WebGL renderer,
+package to look in — and that Upstart never accidentally grows a second, competing
+renderer. **UpstartEngine is a layer on top of Three.js. It is not a custom WebGL renderer,
 and one must not be written.**
 
 ### Starting a session
@@ -225,7 +225,7 @@ only Free Roam and the airport download them.
 
 ## 3. Coordinate rules
 
-GrandFun renders in a **local ENU tangent plane, in metres**, with its origin at San
+Upstart renders in a **local ENU tangent plane, in metres**, with its origin at San
 Francisco City Hall:
 
 ```
@@ -421,7 +421,7 @@ both read and neither expects.
 
 **Locally** means `material-storage.ts`: the same narrow, local-only escape hatch script
 bodies take. A feature's whole override set — `{ slotId, opacity, mapUrl }` per slot — is
-kept in this browser's `localStorage` under `grandfun.editor.materials.v1` and replayed the
+kept in this browser's `localStorage` under `upstart.editor.materials.v1` and replayed the
 moment the scene can resolve the feature again, which for a baked building is the moment it
 is next picked. Nothing in that module constructs, imports or references `EditDelta`. It
 buys back the thing the missing op costs — a generated facade surviving F5 on the machine
@@ -440,7 +440,7 @@ and replay exactly the payload such an op would carry.
 ### Who wires the editor up
 
 Nobody in `packages/`. §2's dependency direction forbids `packages/engine` from importing
-`@grandfun/editor`, and the reason is a budget one: a player who never types `/build` must
+`@upstart/editor`, and the reason is a budget one: a player who never types `/build` must
 not download an editor, and `packages/editor` pulls in three's FBX, OBJ and MTL loaders.
 
 So the engine publishes seams and the **client shell** (`src/game.ts`) is the only module
@@ -448,7 +448,7 @@ that knows about both halves:
 
 | Seam                             | What the shell does with it                                      |
 | -------------------------------- | ---------------------------------------------------------------- |
-| `Runtime.onBuilderChange`        | `await import('@grandfun/editor')` on the first `/build`         |
+| `Runtime.onBuilderChange`        | `await import('@upstart/editor')` on the first `/build`          |
 | `Runtime.onFrame`                | Ticks the overlay before the draw, so a drag lands on that frame |
 | `Runtime.setEditorMaterialStats` | Puts imported art's budget on the F3 overlay, in its own row     |
 | `RuntimeOptions.commands`        | Hands `/save` down, since the chat line is the engine's          |
@@ -638,7 +638,7 @@ kind of edit.
 
 ## 7. Sign-in: Sojo, and nothing else
 
-GrandFun has exactly one account system and does not own it. **Sojo** (sojo.gg) is the
+Upstart has exactly one account system and does not own it. **Sojo** (sojo.gg) is the
 game's sign-in: a player proves an X account once in Sojo's own frame, and the game gets a
 short-lived, audience-bound token and a pairwise id. Decided 2026-10-26; the rules it binds
 us to are at https://sojo.gg/agents.txt and they are not optional — breaking them suspends
@@ -684,6 +684,6 @@ the browser and merely asserted to everyone else. Closing that is an interface c
    verified `sub` the relay echoes.
 3. `server/`: `verifySojoToken(token, { aud: 'grandfun', allowTest: SOJO_ENV === 'dev' })`
    on join; the roster carries the verified handle; `sendSojoEvents` with the server key for
-   `grandfun.verified` and anything that counts (rounds, money, recruits).
+   `upstart.verified` and anything that counts (rounds, money, recruits).
 
 Until step 3 lands, nothing that costs or grants anything may trust a handle.

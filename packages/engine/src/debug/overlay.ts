@@ -1,5 +1,5 @@
-import { TILE_SIZE_M, tileCoordFromLocal, tileIdFromCoord } from '@grandfun/shared';
-import type { LocalPosition } from '@grandfun/shared';
+import { TILE_SIZE_M, tileCoordFromLocal, tileIdFromCoord } from '@upstart/shared';
+import type { LocalPosition } from '@upstart/shared';
 import { Vector2 } from 'three';
 import type { WebGLRenderer } from 'three';
 import { BUDGETS, formatAgainstBudget, isOverBudget } from './budgets.js';
@@ -7,7 +7,7 @@ import type { Budget } from './budgets.js';
 import { FrameTimer } from './frame-timer.js';
 
 /**
- * The F3 debug overlay — the first thing GrandEngine ships.
+ * The F3 debug overlay — the first thing UpstartEngine ships.
  *
  * ENGINE.md sets nine hard budgets and calls them acceptance criteria. A budget nobody
  * can see is a budget nobody holds, so the instrument comes before the thing it measures:
@@ -19,7 +19,7 @@ import { FrameTimer } from './frame-timer.js';
  * property read per frame and one DOM write per 200 ms.
  */
 
-/** Counts GrandEngine knows and Three.js does not. Supplied by the runtime host. */
+/** Counts UpstartEngine knows and Three.js does not. Supplied by the runtime host. */
 export interface SceneDebugStats {
   /** Tiles with geometry resident in memory. */
   readonly tilesResident: number;
@@ -65,7 +65,7 @@ export interface SceneDebugStats {
 }
 
 /**
- * Structurally satisfied by `EditorMaterialStats` from `@grandfun/editor`.
+ * Structurally satisfied by `EditorMaterialStats` from `@upstart/editor`.
  *
  * Restated rather than imported: ESLint forbids `packages/engine` from importing the
  * editor, and this is the shape the shell hands back across that line.
@@ -201,7 +201,7 @@ export function createDebugOverlay(options: DebugOverlayOptions): DebugOverlay {
   panel.setAttribute('aria-hidden', 'true');
 
   const title = document.createElement('div');
-  title.textContent = `GrandEngine · ${toggleKey} to hide`;
+  title.textContent = `UpstartEngine · ${toggleKey} to hide`;
   title.setAttribute('style', `color:${NEUTRAL_COLOR};margin-bottom:6px`);
   panel.append(title);
 

@@ -8,19 +8,19 @@ importers:
 
   .:
     dependencies:
-      '@grandfun/editor':
+      '@upstart/editor':
         specifier: workspace:*
         version: link:packages/editor
-      '@grandfun/engine':
+      '@upstart/engine':
         specifier: workspace:*
         version: link:packages/engine
-      '@grandfun/game':
+      '@upstart/game':
         specifier: workspace:*
         version: link:packages/game
-      '@grandfun/net':
+      '@upstart/net':
         specifier: workspace:*
         version: link:packages/net
-      '@grandfun/shared':
+      '@upstart/shared':
         specifier: workspace:*
         version: link:packages/shared
       '@sojogg/sdk':
@@ -75,10 +75,10 @@ importers:
 
   packages/editor:
     dependencies:
-      '@grandfun/engine':
+      '@upstart/engine':
         specifier: workspace:*
         version: link:../engine
-      '@grandfun/shared':
+      '@upstart/shared':
         specifier: workspace:*
         version: link:../shared
       three:
@@ -91,10 +91,10 @@ importers:
 
   packages/engine:
     dependencies:
-      '@grandfun/net':
+      '@upstart/net':
         specifier: workspace:*
         version: link:../net
-      '@grandfun/shared':
+      '@upstart/shared':
         specifier: workspace:*
         version: link:../shared
       '@mediapipe/tasks-vision':
@@ -110,22 +110,22 @@ importers:
 
   packages/game:
     dependencies:
-      '@grandfun/engine':
+      '@upstart/engine':
         specifier: workspace:*
         version: link:../engine
-      '@grandfun/shared':
+      '@upstart/shared':
         specifier: workspace:*
         version: link:../shared
 
   packages/net:
     dependencies:
-      '@grandfun/shared':
+      '@upstart/shared':
         specifier: workspace:*
         version: link:../shared
 
   packages/rules:
     dependencies:
-      '@grandfun/shared':
+      '@upstart/shared':
         specifier: workspace:*
         version: link:../shared
 
@@ -133,22 +133,22 @@ importers:
 
   pipeline:
     dependencies:
-      '@grandfun/rules':
+      '@upstart/rules':
         specifier: workspace:*
         version: link:../packages/rules
-      '@grandfun/shared':
+      '@upstart/shared':
         specifier: workspace:*
         version: link:../packages/shared
 
   server:
     dependencies:
-      '@grandfun/net':
+      '@upstart/net':
         specifier: workspace:*
         version: link:../packages/net
-      '@grandfun/rules':
+      '@upstart/rules':
         specifier: workspace:*
         version: link:../packages/rules
-      '@grandfun/shared':
+      '@upstart/shared':
         specifier: workspace:*
         version: link:../packages/shared
       ws:

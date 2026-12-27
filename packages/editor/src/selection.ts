@@ -21,7 +21,7 @@
  * presses Ctrl+Z, something is consumed, and nothing visibly happens.
  */
 
-import type { LocalTransform, ModelId, SourceFeatureId, TileId, Vec3 } from '@grandfun/shared';
+import type { LocalTransform, ModelId, SourceFeatureId, TileId, Vec3 } from '@upstart/shared';
 import type { Object3D } from 'three';
 import type { Command } from './command.js';
 import {

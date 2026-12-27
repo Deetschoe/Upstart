@@ -16,7 +16,7 @@ import {
   type CompanySource,
   type CompanyTier,
   type OfficeTemplate,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 
 import { SourceDataError } from '../core/errors.js';
 import { addressId, addressKey } from './address.js';

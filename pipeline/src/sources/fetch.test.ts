@@ -23,7 +23,7 @@ const { isSourceLock, readSourceLock } = await import('./lock.js');
 const { SOURCES, sourceById } = await import('./registry.js');
 const { fetchSources } = await import('./fetch.js');
 
-const scratch = mkdtempSync(join(tmpdir(), 'grandfun-fetch-'));
+const scratch = mkdtempSync(join(tmpdir(), 'upstart-fetch-'));
 afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
 });
@@ -181,7 +181,7 @@ describe('fetchSources', () => {
     await fetchSources({ relock: false, cacheDir, lockPath });
     expect(calls).toHaveLength(7);
     for (const call of calls) {
-      expect(call.userAgent).toMatch(/^GrandFun-GrandCity-Pipeline\//);
+      expect(call.userAgent).toMatch(/^Upstart-City-Pipeline\//);
       expect(call.userAgent).toContain('+https://');
       if (call.method === 'POST')
         expect(call.contentType).toBe('application/x-www-form-urlencoded');

@@ -5,7 +5,7 @@
  */
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { isTileManifest, type TileManifest } from '@grandfun/shared';
+import { isTileManifest, type TileManifest } from '@upstart/shared';
 import { Scene } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createMaterialRegistry } from '../render/materials.js';

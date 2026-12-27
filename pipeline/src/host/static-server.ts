@@ -8,7 +8,7 @@
  * So the pipeline ships the smallest possible object store: GET, HEAD, 404, correct
  * `Content-Type`, correct `Content-Length`, and CORS open so a browser can use it.
  *
- * It exists for two callers. `pnpm bake:serve` points a browser (or GrandEngine's dev
+ * It exists for two callers. `pnpm bake:serve` points a browser (or UpstartEngine's dev
  * build) at the bake without anyone installing a web server; `validate/loadtest.ts` drives
  * it from Node and asserts the runtime's fetch sequence actually works end to end.
  *

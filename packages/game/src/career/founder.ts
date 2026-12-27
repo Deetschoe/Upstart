@@ -10,7 +10,7 @@
  * the week goes into. The week happens on Sunday night, after rent.
  */
 
-import type { CareerPage, PhoneAction, PhonePage, PhoneRow } from '@grandfun/engine';
+import type { CareerPage, PhoneAction, PhonePage, PhoneRow } from '@upstart/engine';
 
 import {
   canStaySmall,

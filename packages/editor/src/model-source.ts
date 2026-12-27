@@ -19,8 +19,8 @@
  * without a server.
  */
 
-import type { ModelId } from '@grandfun/shared';
-import { isModelId } from '@grandfun/shared';
+import type { ModelId } from '@upstart/shared';
+import { isModelId } from '@upstart/shared';
 
 /**
  * The dev server's routes. Restated from `scripts/dev-server.ts`'s `DEV_SERVER_ROUTES`
@@ -182,7 +182,7 @@ export function modelFileUrl(
 // Model identity
 // ---------------------------------------------------------------------------
 
-/** `mdl_[a-z0-9]{4,32}` — see `isModelId` in `@grandfun/shared`. */
+/** `mdl_[a-z0-9]{4,32}` — see `isModelId` in `@upstart/shared`. */
 const MODEL_ID_MAX_SLUG = 32;
 const MODEL_ID_MIN_SLUG = 4;
 /** Long enough that two paths in one folder do not collide; short enough to leave room. */
@@ -228,7 +228,7 @@ export function dropFolderModelId(path: string): ModelId {
   const candidate = `mdl_${body}`;
   if (!isModelId(candidate)) {
     // Unreachable by construction; thrown rather than coerced so a future change to
-    // `MODEL_ID_PATTERN` in `@grandfun/shared` surfaces here instead of minting a delta
+    // `MODEL_ID_PATTERN` in `@upstart/shared` surfaces here instead of minting a delta
     // that its own validator rejects.
     throw new RangeError(`Could not derive a ModelId from ${JSON.stringify(path)}.`);
   }

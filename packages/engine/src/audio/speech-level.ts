@@ -1,6 +1,6 @@
 /** How loud the people of the city talk, next to everything else. Kept between visits. */
 
-const KEY = 'grandfun.voices';
+const KEY = 'upstart.voices';
 
 type LevelStorage = Pick<Storage, 'getItem' | 'setItem'>;
 

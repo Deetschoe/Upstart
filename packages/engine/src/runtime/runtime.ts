@@ -1,18 +1,18 @@
-import type { LocalPlayerSnapshot } from '@grandfun/net';
+import type { LocalPlayerSnapshot } from '@upstart/net';
 import {
   modelId,
   TILE_SIZE_M,
   tileCoordFromLocal,
   tileIdFromCoord,
   type AvatarAppearance,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import type {
   PlayerId,
   PlayerMovementState,
   VehicleId,
   VehicleSeat,
   VehicleStateEntry,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   Fog,
   GridHelper,
@@ -302,7 +302,7 @@ export interface RuntimeOptions {
    *
    * The seam `/save` comes in through. It is here rather than in the runtime because the
    * command's body belongs to the editor, and `packages/engine` may not import
-   * `@grandfun/editor` — the same rule, and the same reason, as {@link Runtime.onBuilderChange}.
+   * `@upstart/editor` — the same rule, and the same reason, as {@link Runtime.onBuilderChange}.
    * A name that collides with a built-in loses; the built-ins are the ones a player is
    * entitled to assume work.
    */
@@ -515,7 +515,7 @@ export interface Runtime {
    * Notified when `/build` toggles the camera between playing and editing.
    *
    * The editor cannot be wired in from here — ESLint forbids `packages/engine` from
-   * importing `@grandfun/editor`, and correctly so: the game must not carry the editor's
+   * importing `@upstart/editor`, and correctly so: the game must not carry the editor's
    * weight for a player who never types `/build`. So the shell owns the wiring and this
    * is the signal it hangs it on.
    *
@@ -1103,7 +1103,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           // so this reports and continues. It is `warn` rather than `error` because the
           // common cause is the honest one: no bake on this machine yet.
           onTileError: (tileId, error) => {
-            console.warn(`[grandfun] tile ${tileId ?? '(index)'} failed to load:`, error);
+            console.warn(`[upstart] tile ${tileId ?? '(index)'} failed to load:`, error);
           },
         });
 
@@ -3594,7 +3594,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       return true;
     } catch (error) {
-      console.warn('[grandfun] could not travel:', error);
+      console.warn('[upstart] could not travel:', error);
       hud.note('Could not get there. Check the connection and try again.');
       return false;
     } finally {
@@ -4934,7 +4934,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // object scripts; one that throws will throw again next frame, and sixty console
         // errors a second is how a small bug becomes an unusable page.
         frameListeners.delete(listener);
-        console.error('[grandfun] frame listener threw and was detached:', error);
+        console.error('[upstart] frame listener threw and was detached:', error);
       }
     }
 

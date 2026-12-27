@@ -4,7 +4,7 @@
  * A name in the register that is the same as a company's name makes a candidate, not a fact.
  */
 
-import type { AddressConfidence, CompanySize } from '@grandfun/shared';
+import type { AddressConfidence, CompanySize } from '@upstart/shared';
 
 import { normaliseName } from './names.js';
 import type { Registration, RegistrationIndex } from './registrations.js';

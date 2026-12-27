@@ -1,13 +1,13 @@
-# GrandFun — agent instructions
+# Upstart — agent instructions
 
-**GrandFun** is the game: a browser-native San Francisco social life-sim.
-**GrandEngine** is GrandFun's browser runtime layer, built **on top of Three.js**.
+**Upstart** is the game: a browser-native San Francisco social life-sim.
+**UpstartEngine** is Upstart's browser runtime layer, built **on top of Three.js**.
 
 Read `docs/ARCHITECTURE.md` before changing anything. For anything player-facing — input,
 health, combat, inventory, animation — read `docs/GAMEPLAY.md`; it is the spec, and it is
 in this repository precisely so you do not have to be told about it.
 
-The prose plans and their rationale live in `~/Documents/Games/GrandFun/` (`GAME.md`,
+The prose plans and their rationale live in `~/Documents/Games/Upstart/` (`GAME.md`,
 `ENGINE.md`, `CITY-PIPELINE.md`, `POPULATION.md`, `ROADMAP.md`). They are **not** loaded
 automatically. Read them when you need the reasoning behind a decision; `docs/` here is
 the operative copy.
@@ -19,10 +19,10 @@ the operative copy.
 These are not preferences. A change that violates one of them is wrong even if it works,
 and most of them are enforced by `pnpm lint` or `pnpm check:budget` rather than by trust.
 
-### 1. GrandEngine is built on Three.js. Do not write a custom renderer.
+### 1. UpstartEngine is built on Three.js. Do not write a custom renderer.
 
 Three.js owns low-level rendering: WebGL contexts, shader compilation, draw-call
-submission, the render loop's GPU side. GrandEngine is the layer above it — scene
+submission, the render loop's GPU side. UpstartEngine is the layer above it — scene
 composition, tile streaming, LOD policy, camera, input, budgets, the debug overlay.
 
 Do not write a custom WebGL renderer, a custom shader pipeline, or a second abstraction
@@ -33,7 +33,7 @@ a targeted `three` API used from inside `packages/engine`, not a parallel render
 
 ### 2. Browser-first.
 
-GrandFun runs in a browser tab, with no install, no launcher, and no download screen. A
+Upstart runs in a browser tab, with no install, no launcher, and no download screen. A
 change that only works in Node, only works in Chrome, or only works after a build step the
 player cannot see, is not done.
 
@@ -53,7 +53,7 @@ Node code exists only in `pipeline/`, `server/` and `scripts/`. Those must never
 
 ### 4. No PBR, no normal maps, no 4K textures. By default and on purpose.
 
-GrandFun's look is flat, readable, stylised colour — not physical realism. Default to
+Upstart's look is flat, readable, stylised colour — not physical realism. Default to
 unlit or cheaply-lit materials, vertex colour or small palette atlases, and **exactly one
 realtime shadow caster**.
 
@@ -115,7 +115,7 @@ Runtime code uses a **local ENU frame in metres**, origin at SF City Hall. `+x` 
 `+y` Up, `+z` South.
 
 **Raw lat/lon must never appear in runtime rendering code.** Conversion happens once, in
-the pipeline, via `geodeticToLocal` from `@grandfun/shared`. ESLint bans the identifiers
+the pipeline, via `geodeticToLocal` from `@upstart/shared`. ESLint bans the identifiers
 `lat`, `lon`, `lng`, `latitude` and `longitude` in browser packages.
 
 ## Content composition
@@ -154,7 +154,7 @@ Run `pnpm verify` before saying you are done. CI runs exactly these steps.
 
 ## Terminology
 
-- **GrandFun** — the game.
-- **GrandEngine** — GrandFun's browser runtime layer, on top of Three.js.
+- **Upstart** — the game.
+- **UpstartEngine** — Upstart's browser runtime layer, on top of Three.js.
 - "Ultracode" is a workflow, not a thing in this codebase. It is never a class, package,
   brand, module, or identifier in source.

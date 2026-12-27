@@ -5,8 +5,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { GameEvent, GameEventEnvelope, WorldMessage } from '@grandfun/shared';
-import { WORLD_SENDER_ID } from '@grandfun/shared';
+import type { GameEvent, GameEventEnvelope, WorldMessage } from '@upstart/shared';
+import { WORLD_SENDER_ID } from '@upstart/shared';
 
 import { createInventory } from './inventory.js';
 import type { Inventory } from './inventory.js';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { LocalTransform, SourceFeatureId } from '@grandfun/shared';
-import { IDENTITY_QUATERNION, modelId, sourceFeatureId, tileIdFromCoord } from '@grandfun/shared';
+import type { LocalTransform, SourceFeatureId } from '@upstart/shared';
+import { IDENTITY_QUATERNION, modelId, sourceFeatureId, tileIdFromCoord } from '@upstart/shared';
 import { Object3D } from 'three';
 import { createEditorSceneModel } from './scene.js';
 import {

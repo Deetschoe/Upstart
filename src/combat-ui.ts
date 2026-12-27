@@ -4,7 +4,7 @@
  * the DOM half over there only positions elements and assigns `textContent`.
  */
 
-import { PVP_MAX_HP } from '@grandfun/shared';
+import { PVP_MAX_HP } from '@upstart/shared';
 
 /** How long after dealing or taking damage a bar stays visible at full health, ms. */
 export const HEALTH_BAR_LINGER_MS = 5000;

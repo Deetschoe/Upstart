@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { SF_LOCAL_ORIGIN, TILE_SIZE_M, isTileSetManifest, tileIdFromCoord } from '@grandfun/shared';
+import { SF_LOCAL_ORIGIN, TILE_SIZE_M, isTileSetManifest, tileIdFromCoord } from '@upstart/shared';
 import { afterAll, describe, expect, it } from 'vitest';
 import { AOI } from '../config/aoi.js';
 import { UsageError } from '../core/errors.js';
@@ -23,7 +23,7 @@ const FIXTURE = { cacheDir: FIXTURE_CACHE_DIR, lockPath: FIXTURE_LOCK_PATH } as 
 const scene: Scene = buildScene(FIXTURE);
 const bake: Bake = bakeScene(scene);
 
-const scratch = mkdtempSync(join(tmpdir(), 'grandfun-bake-'));
+const scratch = mkdtempSync(join(tmpdir(), 'upstart-bake-'));
 afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
 });

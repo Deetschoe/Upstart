@@ -37,7 +37,7 @@ const DAYS_PER_JULIAN_CENTURY = 36525;
 
 /**
  * The observer: San Francisco City Hall, which is also the origin of the local ENU frame
- * (`SF_LOCAL_ORIGIN` in `@grandfun/shared`). Source degrees are **37.7793 N,
+ * (`SF_LOCAL_ORIGIN` in `@upstart/shared`). Source degrees are **37.7793 N,
  * -122.4193 E**, converted to radians here, once, at module load.
  *
  * They are named with the astronomical symbols phi (geodetic north angle) and lambda

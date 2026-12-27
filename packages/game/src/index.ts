@@ -1,11 +1,11 @@
-import { CONTRACT_VERSION } from '@grandfun/shared';
+import { CONTRACT_VERSION } from '@upstart/shared';
 
 /**
  * Game rules, UI and progression.
  *
- * This package owns what the player does and what it costs them. It consumes GrandEngine
+ * This package owns what the player does and what it costs them. It consumes UpstartEngine
  * through that package's public surface and **never reaches for Three.js directly** — lint
- * enforces this. If the game needs something from the renderer, the answer is a new GrandEngine
+ * enforces this. If the game needs something from the renderer, the answer is a new UpstartEngine
  * interface, not an import.
  *
  * ## What is here
@@ -19,7 +19,7 @@ import { CONTRACT_VERSION } from '@grandfun/shared';
  * others can see are server-authoritative, and none of that is computed here.
  */
 export const PACKAGE_INFO = Object.freeze({
-  name: '@grandfun/game',
+  name: '@upstart/game',
   role: 'Game rules, UI and progression',
   contractVersion: CONTRACT_VERSION,
 });

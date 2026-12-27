@@ -3,8 +3,8 @@
  * would give, money that moved. Nothing is there to look busy.
  */
 
-import type { CareerTarget, PhoneAction, PhonePage, PhoneRow } from '@grandfun/engine';
-import type { CompanyRecord } from '@grandfun/shared';
+import type { CareerTarget, PhoneAction, PhonePage, PhoneRow } from '@upstart/engine';
+import type { CompanyRecord } from '@upstart/shared';
 
 import {
   DAYS_A_WEEK,

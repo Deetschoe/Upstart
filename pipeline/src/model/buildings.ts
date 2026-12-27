@@ -34,8 +34,8 @@ import {
   sourceFeatureId,
   tileCoordFromLocal,
   tileIdFromCoord,
-} from '@grandfun/shared';
-import type { SourceFeatureId, TileId } from '@grandfun/shared';
+} from '@upstart/shared';
+import type { SourceFeatureId, TileId } from '@upstart/shared';
 import { BUILDING_HEIGHT, FOOTPRINT_SIMPLIFY } from '../config/budgets.js';
 import { clamp } from '../core/num.js';
 import { projectPositions } from '../geo/project.js';

@@ -6,8 +6,8 @@
  * first, so the first shifts of each kind are all different, as many as there are templates.
  */
 
-import type { CourierDrop, WorkFeedback, WorkJob, WorkKind, WorkResult } from '@grandfun/engine';
-import type { CompanyRecord } from '@grandfun/shared';
+import type { CourierDrop, WorkFeedback, WorkJob, WorkKind, WorkResult } from '@upstart/engine';
+import type { CompanyRecord } from '@upstart/shared';
 
 import { weekdayOf } from './calendar.js';
 import { frontOf } from './cast.js';

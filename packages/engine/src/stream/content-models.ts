@@ -13,7 +13,7 @@
  * the props ship later, which is the same posture `tile-models.ts` takes.
  */
 
-import { isModelId, type ModelId } from '@grandfun/shared';
+import { isModelId, type ModelId } from '@upstart/shared';
 import {
   CanvasTexture,
   Mesh,

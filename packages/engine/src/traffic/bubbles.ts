@@ -7,7 +7,7 @@ import type { Car } from './driving.js';
 const MOST = 3;
 const WITHIN_M = 32;
 const STACK_PX = 62;
-const STYLE_ID = 'grandfun-traffic-style';
+const STYLE_ID = 'upstart-traffic-style';
 const STYLE = `
 .gft-bubbles{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
 .gft-say{position:absolute;left:0;top:0;max-width:230px;padding:7px 12px;border-radius:14px;background:rgba(250,251,252,.96);color:#14181f;

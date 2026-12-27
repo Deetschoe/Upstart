@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NET_EXPRESSION_CHANNELS, NEUTRAL_EXPRESSION } from '@grandfun/shared';
+import { NET_EXPRESSION_CHANNELS, NEUTRAL_EXPRESSION } from '@upstart/shared';
 import { mapBlendshapes, smoothExpression } from './expression-map.js';
 
 const scores = (entries: Record<string, number>): ReadonlyMap<string, number> =>

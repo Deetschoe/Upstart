@@ -1,6 +1,6 @@
 /** The ground floor of every building with companies in it. Invented, and the same for all. */
 
-import type { CompanyBuilding } from '@grandfun/shared';
+import type { CompanyBuilding } from '@upstart/shared';
 
 import { addLaptop, WARM, type Spot } from '../places/room-kit.js';
 import { addShell } from '../places/rooms.js';

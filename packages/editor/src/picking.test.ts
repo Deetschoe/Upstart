@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { SourceFeatureId, TileId } from '@grandfun/shared';
-import { sourceFeatureId, tileIdFromCoord } from '@grandfun/shared';
+import type { SourceFeatureId, TileId } from '@upstart/shared';
+import { sourceFeatureId, tileIdFromCoord } from '@upstart/shared';
 import {
   BatchedMesh,
   BoxGeometry,

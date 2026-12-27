@@ -29,7 +29,7 @@ export const SOURCE_LOCK_PATH = join(PIPELINE_ROOT, 'sources.lock.json');
 export const OUT_DIR = join(PIPELINE_ROOT, 'out', 'mission16th');
 
 /**
- * The bake root: the directory a static host serves, and the only thing GrandEngine ever
+ * The bake root: the directory a static host serves, and the only thing UpstartEngine ever
  * sees. `tileset.json` lives here; nothing above it is part of the contract.
  */
 export const BAKE_DIR = join(OUT_DIR, 'bake');

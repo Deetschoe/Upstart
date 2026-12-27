@@ -8,8 +8,8 @@
  * is exercised by hand in the browser.
  */
 
-import { IDENTITY_QUATERNION } from '@grandfun/shared';
-import type { LocalTransform } from '@grandfun/shared';
+import { IDENTITY_QUATERNION } from '@upstart/shared';
+import type { LocalTransform } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 import type { MaterialSlot } from '../material-slots.js';
 import type { MaterialSlotRow } from './inspector.js';

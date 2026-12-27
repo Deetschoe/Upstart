@@ -1,7 +1,7 @@
 /**
  * Zero-dependency validation primitives.
  *
- * These exist instead of a schema library because @grandfun/shared is imported by the
+ * These exist instead of a schema library because @upstart/shared is imported by the
  * browser runtime, where every kilobyte is charged against the 8 MB initial-payload
  * budget. They are internal: consumers use the exported `isX` guards on each contract.
  */

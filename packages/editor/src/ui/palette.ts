@@ -9,7 +9,7 @@
  *
  * ## Vanilla DOM, on purpose
  *
- * GrandFun ships no framework and no CSS file. The initial download budget is 8 MB and
+ * Upstart ships no framework and no CSS file. The initial download budget is 8 MB and
  * the city has to fit in it; a UI library for one list panel would be the most expensive
  * list panel in the project. Styles live in a scoped `<style>` inside the panel's own
  * element, prefixed so nothing here can reach anything else on the page.

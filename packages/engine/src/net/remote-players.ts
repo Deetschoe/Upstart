@@ -3,7 +3,7 @@
  *
  * The socket hands us decoded {@link PlayerTransformSnapshot}s at 15 Hz; this turns them
  * into animated characters at 60. Everything hard about that already exists somewhere else
- * and is reused rather than rebuilt: `@grandfun/net`'s interpolation buffer does the
+ * and is reused rather than rebuilt: `@upstart/net`'s interpolation buffer does the
  * lerp/slerp and the fade, `character/loader.ts` loads the GLB, and `character/animator.ts`
  * picks the clip. In particular the gait thresholds are **not** restated here — a remote
  * player runs through the same `createAnimator` the local player does, so "at what speed
@@ -32,9 +32,9 @@
  * pushes rather than the clock it passes, so both halves stay on one timeline.
  */
 
-import { createInterpolationBuffer } from '@grandfun/net';
-import type { InterpolatedTransform } from '@grandfun/net';
-import { DEFAULT_AVATAR_APPEARANCE, NET_SCHEMA_VERSION } from '@grandfun/shared';
+import { createInterpolationBuffer } from '@upstart/net';
+import type { InterpolatedTransform } from '@upstart/net';
+import { DEFAULT_AVATAR_APPEARANCE, NET_SCHEMA_VERSION } from '@upstart/shared';
 import type {
   AvatarAppearance,
   AvatarId,
@@ -42,7 +42,7 @@ import type {
   LocalPosition,
   PlayerId,
   PlayerTransformSnapshot,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import {
   Mesh,
   SkinnedMesh,
@@ -440,7 +440,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         })
         .catch((error: unknown) => {
           // No character is a session with invisible neighbours, not a session that stops.
-          console.warn('[grandfun] remote player character failed to load:', error);
+          console.warn('[upstart] remote player character failed to load:', error);
         }),
     );
   }
@@ -552,7 +552,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       .catch((error: unknown) => {
         // Without the set, `setDrunk` degrades to the sober gait — impaired-looking is
         // better than invisible, and better than a session that stops.
-        console.warn('[grandfun] remote drunk clips failed to load:', error);
+        console.warn('[upstart] remote drunk clips failed to load:', error);
       });
   }
 

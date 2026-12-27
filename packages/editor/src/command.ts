@@ -13,7 +13,7 @@
  * 1. `apply` / `revert` — what happens to the scene, now, locally. Cheap, exact, and able
  *    to undo things the delta schema cannot express (un-hiding a deleted generated
  *    building, clearing a local opacity override).
- * 2. `toDeltas` — what gets written down. Only the five ops in `@grandfun/shared/delta`
+ * 2. `toDeltas` — what gets written down. Only the five ops in `@upstart/shared/delta`
  *    exist here; a command with nothing to say returns `[]` and sets `persists: false`.
  * 3. `inverse` — the *forward* command that cancels this one. This is what "undo a
  *    published edit" means under an append-only log: not the removal of a delta, but a new
@@ -24,7 +24,7 @@
  * `revert` is not `inverse().apply()`. They differ in exactly the cases that matter.
  */
 
-import type { EditDelta, SourceFeatureId } from '@grandfun/shared';
+import type { EditDelta, SourceFeatureId } from '@upstart/shared';
 import type { EditorScene } from './scene.js';
 import type { EditSession } from './session.js';
 

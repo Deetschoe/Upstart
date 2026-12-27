@@ -12,13 +12,8 @@
  * symptom is a strip of missing buildings nobody can explain.
  */
 
-import {
-  TILE_SIZE_M,
-  geodeticToLocal,
-  localToGeodetic,
-  tileCoordFromLocal,
-} from '@grandfun/shared';
-import type { TileCoord, TileFootprint } from '@grandfun/shared';
+import { TILE_SIZE_M, geodeticToLocal, localToGeodetic, tileCoordFromLocal } from '@upstart/shared';
+import type { TileCoord, TileFootprint } from '@upstart/shared';
 import { roundTo } from '../core/num.js';
 
 /**

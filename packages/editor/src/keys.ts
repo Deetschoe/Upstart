@@ -61,7 +61,7 @@ export const EDITOR_SHORTCUT_LABELS: Readonly<Record<EditorShortcut, string>> = 
  * moves with the layout, and on AZERTY the undo key would stop being the undo key.
  *
  * Ctrl *or* Cmd, not one per platform. Detecting the platform to reject the other
- * modifier buys nothing — no GrandFun binding uses `Ctrl+Z` for anything else — and gets
+ * modifier buys nothing — no Upstart binding uses `Ctrl+Z` for anything else — and gets
  * it wrong for anyone on an external keyboard.
  */
 export function matchEditorShortcut(event: EditorKeyEvent): EditorShortcut | null {

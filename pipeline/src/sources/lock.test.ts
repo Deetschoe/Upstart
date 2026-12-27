@@ -14,7 +14,7 @@ import {
 } from './lock.js';
 import type { LockedSource, SourceLock } from './lock.js';
 
-const scratch = mkdtempSync(join(tmpdir(), 'grandfun-lock-'));
+const scratch = mkdtempSync(join(tmpdir(), 'upstart-lock-'));
 afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
 });

@@ -1,12 +1,12 @@
 /**
- * A career between visits: `grandfun.career` in the storage that was handed in.
+ * A career between visits: `upstart.career` in the storage that was handed in.
  *
  * Nothing in a save is believed. Every field is checked, and a save with one bad field is not a
  * career any more, because money, days and debts only make sense together. It is set aside whole
  * and a new one begins. An older version steps forward one version at a time.
  */
 
-import { CAREER_SCHEMA_VERSION } from '@grandfun/shared';
+import { CAREER_SCHEMA_VERSION } from '@upstart/shared';
 
 import { DAY_SPENT, whenOf } from './calendar.js';
 import { BEDS } from './economy.js';
@@ -15,10 +15,10 @@ import { ROLE_IDS, ROLES, type RoleId } from './ladder.js';
 import { SKILLS } from './skills.js';
 import type { CareerState } from './state.js';
 
-export const CAREER_SAVE_KEY = 'grandfun.career';
-export const BROKEN_CAREER_KEY = 'grandfun.career.broken';
+export const CAREER_SAVE_KEY = 'upstart.career';
+export const BROKEN_CAREER_KEY = 'upstart.career.broken';
 /** What the player has worked their way up to in Free Roam. Not a career, and never mixed with one. */
-export const FREE_WORK_SAVE_KEY = 'grandfun.freework';
+export const FREE_WORK_SAVE_KEY = 'upstart.freework';
 
 export type CareerStorage = Pick<Storage, 'getItem' | 'setItem'>;
 

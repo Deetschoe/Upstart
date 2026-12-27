@@ -38,7 +38,7 @@ import type {
   ModelId,
   SourceFeatureId,
   TileId,
-} from '@grandfun/shared';
+} from '@upstart/shared';
 import type { EditorObjectState } from '../scene.js';
 import type { SelectionEntry } from '../selection.js';
 

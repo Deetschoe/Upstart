@@ -25,8 +25,8 @@
 
 import type { Group } from 'three';
 
-import { scatterTrashRing } from '@grandfun/shared';
-import type { WorldObjectKind } from '@grandfun/shared';
+import { scatterTrashRing } from '@upstart/shared';
+import type { WorldObjectKind } from '@upstart/shared';
 
 import { createRng } from '../core/rng.js';
 import type { ItemKind } from './inventory.js';

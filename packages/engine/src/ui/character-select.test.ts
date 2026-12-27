@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { sanitisePlayerName } from '@grandfun/shared';
+import { sanitisePlayerName } from '@upstart/shared';
 
 import { handleDisplayName, randomPlayerName } from './character-select.js';
 

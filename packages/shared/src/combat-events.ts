@@ -79,7 +79,7 @@ export const COMBAT_EVENT_KINDS = Object.freeze([
 ] as const);
 
 /** The modes a client may report. Mirrors the engine's `GameMode`, restated here because
- * `@grandfun/shared` imports nothing. */
+ * `@upstart/shared` imports nothing. */
 export const GAME_MODE_EVENT_MODES = Object.freeze(['survival', 'creative'] as const);
 export type GameModeEventMode = (typeof GAME_MODE_EVENT_MODES)[number];
 

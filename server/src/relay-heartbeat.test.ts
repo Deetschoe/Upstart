@@ -14,7 +14,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { Server } from 'node:http';
 import { createConnection, type Socket } from 'node:net';
 
-import { NET_SCHEMA_VERSION } from '@grandfun/shared';
+import { NET_SCHEMA_VERSION } from '@upstart/shared';
 import { afterEach, expect, it } from 'vitest';
 
 import { createHttpServer } from './http.js';

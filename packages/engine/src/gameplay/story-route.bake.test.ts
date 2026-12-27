@@ -10,7 +10,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { isTileManifest } from '@grandfun/shared';
+import { isTileManifest } from '@upstart/shared';
 import { describe, expect, it } from 'vitest';
 import type { Blocker } from '../world/blockers.js';
 import { PLACE_SITES } from './place-sites.js';

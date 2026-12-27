@@ -41,7 +41,7 @@ that and whose state is `'driving'` — the two fields the old path lost — and
 listener never fires for B's own `playerId`.
 
 **Notes:** `packages/net` remains under Three.js containment and imports nothing but
-`@grandfun/shared`. Do not remove `sample()`; deprecating a working API mid-goal is churn,
+`@upstart/shared`. Do not remove `sample()`; deprecating a working API mid-goal is churn,
 not progress.
 
 ---
@@ -84,7 +84,7 @@ accessor, and `findLocalPlayer()` is deleted.
 character has loaded). Populate it from what the runtime already owns: the character group's
 position and quaternion, the **controller's real velocity** (not a frame-difference), and
 `state` from the mode (`driving` when driving; `passenger` arrives in Part 03). Export the
-`LocalPlayerSnapshot` type need from `@grandfun/net` — the engine is allowed that import. In
+`LocalPlayerSnapshot` type need from `@upstart/net` — the engine is allowed that import. In
 `src/multiplayer.ts`, replace `findLocalPlayer`, the differentiation block and `sendLocal`'s
 hand-rolled reads with `runtime.localSnapshot()`.
 

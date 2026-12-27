@@ -1,9 +1,9 @@
 {
-  "name": "@grandfun/shared",
+  "name": "@upstart/shared",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Versioned cross-package contracts for GrandFun. Types, constants and validators only — no runtime behaviour.",
+  "description": "Versioned cross-package contracts for Upstart. Types, constants and validators only — no runtime behaviour.",
   "exports": {
     ".": "./src/index.ts"
   },

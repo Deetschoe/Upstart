@@ -24,7 +24,7 @@ const run: BakeRun = { scene, bake, bakeDir: '/nowhere/bake', bytesWritten: 0 };
 const report = buildReport(run);
 const markdown = renderReportMarkdown(report);
 
-const scratch = mkdtempSync(join(tmpdir(), 'grandfun-report-'));
+const scratch = mkdtempSync(join(tmpdir(), 'upstart-report-'));
 afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
 });
