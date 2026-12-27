@@ -16,7 +16,31 @@ export {
   DELTA_SCHEMA_VERSION,
   NET_SCHEMA_VERSION,
   PROVENANCE_SCHEMA_VERSION,
+  COMPANY_SCHEMA_VERSION,
+  CAREER_SCHEMA_VERSION,
 } from './version.js';
+
+export type {
+  AddressConfidence,
+  CompanyBuilding,
+  CompanyCatalogue,
+  CompanyKind,
+  CompanyRecord,
+  CompanySize,
+  CompanySource,
+  CompanyTier,
+  OfficeTemplate,
+} from './company.js';
+export {
+  ADDRESS_CONFIDENCES,
+  COMPANY_KINDS,
+  COMPANY_SIZES,
+  COMPANY_TIERS,
+  OFFICE_TEMPLATES,
+  isCompanyBuilding,
+  isCompanyCatalogue,
+  isCompanyRecord,
+} from './company.js';
 
 export type {
   GeodeticCoordinate,
