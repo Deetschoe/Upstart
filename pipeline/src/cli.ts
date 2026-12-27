@@ -35,7 +35,7 @@ grandcity pipeline — offline bake for the Mission 16th/Valencia test area
         [--allow-over-budget]            report budget overruns instead of failing
   validate [dir]                         check a bake directory, then load it over HTTP
   serve [--port <n>] [dir]               serve a bake directory for a browser or the engine
-  companies fetch [--relock]             download the pinned companies feed and business register
+  companies fetch [--relock]             download the companies feed, the register and the city plots
   companies build                        match, hang the doors, write content/companies
   companies check                        read every page that vouches for an address again
 

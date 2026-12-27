@@ -156,12 +156,13 @@ tile streamer is frozen while the city is up.
 ### City data
 
 The game does not load `san_francisco_california_usa.glb`. `scripts/optimise-sf.mjs` turns it into
-two files in `content/sf/`, which belong in the repository:
+two files in `content/sf/`, and `scripts/sf-furniture.mjs` adds a third. They belong in the repository:
 
-| File         | Size    | Holds                                                              |
-| ------------ | ------- | ------------------------------------------------------------------ |
-| `city.bin`   | 18.8 MB | The city in 500 m squares, each with one simpler copy for far away |
-| `ground.bin` | 2.6 MB  | Heights every 2 m, and which of those cells are road               |
+| File            | Size    | Holds                                                                        |
+| --------------- | ------- | ---------------------------------------------------------------------------- |
+| `city.bin`      | 23.8 MB | The city in 500 m squares, each at three levels of detail, and the landmarks |
+| `ground.bin`    | 2.5 MB  | Heights every 2 m, and what each of those cells is                           |
+| `furniture.bin` | 0.2 MB  | Where the trees, lamps, benches, bins and shelters stand                     |
 
 **The streets have one plan.** The model has no usable ones, so they come from
 `content/osm/san-francisco-ways.txt`: OpenStreetMap's streets and paths in a compact form, 1.0 MB, which
@@ -171,9 +172,24 @@ where each street runs, how wide it is between the houses and where its kerbs tu
 city and to the one that makes the traffic lanes. `world/sf-land.ts` first levels the land downtown,
 where the survey under the model had measured roofs, and lowers the towers with it.
 
-Run it again after changing `sf-ways.ts`, `sf-streets.ts`, `sf-land.ts`, `sf-tidy.ts`, `sf-roads.ts`, `sf-surface.ts`,
-`sf-heightfield.ts` or `sf-chunks.ts` in `packages/engine/src/world/`, the street file, or the fit in
-`content/georef/`, and then `scripts/traffic/bake-lanes.mjs`. The same inputs give the same bytes,
+**The land has a plan too.** `content/osm/san-francisco-land.txt`, which `node scripts/sf-land-use.mjs`
+fetches again, says what is park, square, car park, pier, beach or sea. `world/sf-cut.ts` cuts the
+ground along those lines, so no square of it is left empty. In `ground.bin` surface kinds 20 to 29 are
+kinds of ground and 10 to 19 are landmarks. Whoever asks for flat ground has to accept the first.
+
+**The landmarks are built in code** by `world/sf-landmarks.ts`: Salesforce Tower, the Transamerica
+Pyramid, 555 California Street, 181 Fremont, the Ferry Building, Coit Tower, Oracle Park and St Mary's
+Cathedral. The ones in the model are taken out. They are meshes named `Landmark:<n>`, each with a
+simpler copy that stays up when its square has gone to the distant level.
+
+**Trees and street furniture** are planned by `world/sf-furniture-plan.ts` and drawn by
+`world/sf-furniture-layer.ts` as instances near the camera.
+
+Run `optimise-sf.mjs` again after changing any of the files its header lists, the street or land file, or the fit in
+`content/georef/`. After it, in this order: `scripts/traffic/bake-lanes.mjs`,
+`scripts/places/place-cafes.mjs`, `node pipeline/tools/run.mjs companies build`,
+`scripts/places/place-companies.mjs` and `scripts/sf-furniture.mjs`. Trees come last, because they keep
+clear of every door. The same inputs give the same bytes,
 and `--check` says whether the files on disk are what the code would write. `render/sf-shader.ts`
 runs in the game and needs no new files.
 
@@ -188,10 +204,17 @@ one for the world on screen is loaded. `traffic/lanes-city.test.ts` holds the la
 itself: at least 99.5% of their length on drawn tar for the whole width of a car, none of it in a
 house, and every junction reachable. It fails when one script is run without the other.
 
+### Companies
+
+`content/companies/companies.json` holds the companies and the doors of their buildings, and is only
+downloaded by a career or Free Roam. `career/career-layer.ts` in the engine puts the doors, lobbies,
+offices, phone and work on the map, and asks a `CareerDirector` for every rule. `src/career.ts` hands it
+the one from `packages/game`. See `docs/CAREER.md`.
+
 ### The static build
 
 `pnpm build:static` writes a site to `deploy/.vercel/output` that needs no server: the client, the
-Mission bake, `content/models`, `content/sf`, the calibration, an edit file for every tile and
+Mission bake, `content/models`, `content/sf`, `content/companies`, the calibration, an edit file for every tile and
 `credits.txt`. Of the sounds it takes only those `scripts/sound-pack/recipe.json` marks `library`, and
 the game plays those in place of the rest (`audio/public-sounds.ts`); `pnpm build:static:all-sounds`
 takes them all. It has no authoring endpoints and no relay. `node scripts/check-bundle-budget.mjs`

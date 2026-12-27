@@ -43,12 +43,12 @@ One data file, `packages/game/src/career/ladder.ts`.
 | 5 Lead            | $500        | reputation 30 and a finished project |
 
 Small fixes is reading changes before anybody calls the player a builder. Without it, nobody could
-get builder to 2. It draws on the easiest of the junior reviews. Skills are builder, people and operations. Reputation is kept per person and per company. A lock
+get builder to 2. Skills are builder, people and operations. Reputation is kept per person and per company. A lock
 always says what is missing.
 
 ## Three kinds of work
 
-Reading changes (10 shifts), the support queue (11) and courier rounds (11). None repeats until all of
+Reading changes (13 shifts), the support queue (11) and courier rounds (11). None repeats until all of
 its kind have been done. A drop is a real door within 900 m of the employer.
 
 ## Story
@@ -136,7 +136,8 @@ on their own buildings, within about 20 m.
 
 `grandfun.career` in local storage, separate from the wallet, the story and the memory of people.
 `{ version, seed, day, slot, dollars, ... }`, with every field checked when it is read. A corrupt
-save is set aside under `grandfun.career.broken` and a new career begins; blocked storage plays on in
+save is set aside under `grandfun.career.broken` (three of them, then it is left where it is and nothing
+is saved) and a new career begins; blocked storage plays on in
 memory and says so once. Later versions step forward one at a time in `save.ts`.
 
 ## Decisions
@@ -148,3 +149,16 @@ memory and says so once. Later versions step forward one at a time in `save.ts`.
 - Working at a café table pays nothing in a career. The job is at the desk that hired the player.
 - Nobody flies in a career: a round would be over in seconds.
 - Four invented companies were renamed because real ones had their first names. The ids stayed.
+- Piano By Noon is on Pacific Avenue, 440 m from the player's bed, so that the first walk is short.
+
+## Sixty days, two hundred players of each kind
+
+From `sim.ts`. Three numbers are the 5th, 50th and 95th player in a hundred.
+
+| Player   | Money after 60 days       | Weeks missed | Can start a company on day |
+| -------- | ------------------------- | ------------ | -------------------------- |
+| Careful  | $29,651 / 32,131 / 33,092 | 0 / 0 / 0    | 18 / 18 / 18               |
+| Average  | $11,492 / 15,852 / 20,874 | 0 / 0 / 0    | 18 / 21 / 26               |
+| Careless | $408 / 759 / 1,071        | 1 / 2 / 4    | not within 60 days         |
+
+98% of the careless miss a week and nearly all of those pay it back.
