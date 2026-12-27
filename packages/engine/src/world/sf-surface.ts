@@ -24,7 +24,7 @@ const ROOFS: readonly Color[] = Object.freeze(
 );
 const ROAD = Object.freeze(new Color(0x55575d));
 const PAVEMENT = Object.freeze(new Color(0xc9c5b8));
-const LAND = Object.freeze(new Color(0xb7b2a2));
+export const LAND = Object.freeze(new Color(0xb7b2a2));
 
 /** Above this a face is a roof. The model has nothing between upright and level. */
 const LEVEL = 0.7;
@@ -41,11 +41,15 @@ function centimetres(metres: number): number {
 /**
  * Writes `color`, `surface` (kind and seed) and, for buildings, `facade`: centimetres along the
  * wall, the wall's length, down from its top, and its height above the higher end of its foot.
+ * Land that `sf-cut.ts` has cut into lawns and squares has all three already and is left alone.
  *
  * @param horizontalScale What the model's `x` and `y` are multiplied by to be metres. Its `z`,
  *   which is up until the node transforms are applied, already is.
  */
 export function paintLayer(name: string, geometry: BufferGeometry, horizontalScale = 1): void {
+  if (geometry.hasAttribute('surface')) {
+    return;
+  }
   const position = geometry.getAttribute('position');
   const colors = new Uint8Array(position.count * 3);
   const surface = new Uint8Array(position.count * 4);

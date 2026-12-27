@@ -8,11 +8,11 @@
  * on screen and never in a hurry, and it used to be laid out, painted and measured here, in the
  * player's browser, every time. `scripts/optimise-sf.mjs` now does all of it once and writes
  *
- *   content/sf/city.bin     500 m squares, each with a simpler copy for the distance
+ *   content/sf/city.bin     500 m squares, each with two simpler copies for the distance
  *   content/sf/ground.bin   how high the ground is and where the roads are
  *
- * which come to 20 MB and need only unpacking. What is behind the camera is not drawn, and what
- * is more than {@link FAR_M} away is drawn from the copy.
+ * which come to 24 MB and need only unpacking. What is behind the camera is not drawn, and what
+ * is further off than {@link AWAY_M} is drawn from a copy.
  *
  * If either is missing, or was made for another calibration than the one in `content/georef/`,
  * the original is fetched and prepared on the spot by `sf-source.ts`: slow, but always right.
@@ -37,19 +37,20 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { withSfDetail } from '../render/sf-shader.js';
 import { CitySquare } from './sf-facing.js';
-import { CITY_URL, GROUND_URL, WAYS_URL, fetchBytes } from './sf-files.js';
+import { CITY_URL, GROUND_URL, LAND_USE_URL, WAYS_URL, fetchBytes } from './sf-files.js';
 import { decodeSfGround, isSfGround } from './sf-ground.js';
 import type { SfHeightfield } from './sf-heightfield.js';
 
 /**
- * How far off the middle of a square is when its simpler copy takes over, engine metres. The
- * nearest house in it is then 430 m away and what the copy leaves out is about two pixels wide.
+ * How far off the middle of a square is when each of its copies takes over, engine metres: the
+ * true one, then those of `SF_LODS`. The nearest house in it is then 430 m away, or 1150 m, and
+ * what the copy leaves out is about two pixels wide.
  */
-const FAR_M = 780;
+const AWAY_M: readonly number[] = Object.freeze([0, 780, 1500]);
 /** How much closer it must come before the true one is back, so that pacing does not flicker. */
 const FAR_SLACK = 0.06;
-/** How the name of a square's true mesh ends. See `scripts/optimise-sf.mjs`. */
-const TRUE_LEVEL = '-0';
+/** Which copy a mesh is, which its name ends in. See `scripts/optimise-sf.mjs`. */
+const levelOf = (name: string): number => Number(/-(\d+)$/.exec(name)?.[1] ?? 0);
 
 /**
  * What `scripts/fit-sf-georef.mjs` writes, reduced to the part the runtime applies.
@@ -260,7 +261,7 @@ function inSquares(file: Object3D): Object3D {
             mesh.geometry.deleteAttribute(`_${name}`);
           }
         }
-        lod.addLevel(mesh, mesh.name.endsWith(TRUE_LEVEL) ? 0 : FAR_M, FAR_SLACK);
+        lod.addLevel(mesh, AWAY_M[levelOf(mesh.name)] ?? 0, FAR_SLACK);
       }
     }
     root.add(lod);
@@ -271,22 +272,25 @@ function inSquares(file: Object3D): Object3D {
 /** The original, prepared here and now. See `sf-source.ts`. */
 async function loadOriginal(georef: SfGeoref, options: LoadSfPreviewOptions): Promise<City> {
   const { modelUrl, onProgress, signal } = options;
-  const [bytes, ways, { prepareSfSource }] = await Promise.all([
+  const [bytes, ways, landUse, { prepareSfSource }] = await Promise.all([
     fetchBytes(modelUrl, signal, (received, total) => {
       onProgress?.(total === null ? null : Math.min(1, received / total));
     }),
     fetchBytes(WAYS_URL, signal, () => undefined),
+    fetchBytes(LAND_USE_URL, signal, () => undefined),
     import('./sf-source.js'),
   ]);
-  if (bytes === null || ways === null) {
+  if (bytes === null || ways === null || landUse === null) {
     throw new SfPreviewError(
-      `No city at ${CITY_URL} and no model at ${modelUrl}, or no streets at ${WAYS_URL}. ` +
+      `No city at ${CITY_URL} and no model at ${modelUrl}, or no map at ${WAYS_URL} ` +
+        `and ${LAND_USE_URL}. ` +
         'Run: node scripts/optimise-sf.mjs. The original model is only served by the dev ' +
         'server; a production build does not carry it.',
     );
   }
   assertBinaryGltf(bytes, modelUrl);
-  return prepareSfSource(bytes, new TextDecoder().decode(ways), georef);
+  const text = new TextDecoder();
+  return prepareSfSource(bytes, text.decode(ways), text.decode(landUse), georef);
 }
 
 function disposeOf(root: Object3D): void {

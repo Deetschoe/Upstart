@@ -107,6 +107,18 @@ describe('settleLand', () => {
     expect(heightOf(hill, DUNE, DUNE)).toBe(120);
   });
 
+  it('takes the roof of a tower that stands alone out of a hill, under two points of it', () => {
+    const pair = (col: number, row: number): number =>
+      row === DUNE && (col === DUNE || col === DUNE + 1) ? 120 - (col - DUNE) * 15 : 40 + col * 2;
+    const hill = land(pair);
+    const alone = tower(DUNE * STEP_M, DUNE * STEP_M, 60, () => 120);
+    expect(settleLand(hill, [alone])).toBe(2);
+    expect(heightOf(hill, DUNE, DUNE)).toBeLessThan(60);
+    expect(heightOf(hill, DUNE + 1, DUNE)).toBeLessThan(60);
+    // What is beside them was right, and nothing there has moved.
+    expect(heightOf(hill, DUNE - 1, DUNE)).toBe(52);
+  });
+
   it('leaves an even slope alone, towers or not', () => {
     expect(
       settleLand(

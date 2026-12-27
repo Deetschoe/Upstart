@@ -16,6 +16,8 @@ export const MODEL = join(ROOT, 'san_francisco_california_usa.glb');
 const GEOREF = join(ROOT, 'content/georef/san_francisco_california_usa.json');
 /** Written by `sf-ways.mjs`. */
 const WAYS = join(ROOT, 'content/osm/san-francisco-ways.txt');
+/** Written by `sf-land-use.mjs`. */
+const LAND_USE = join(ROOT, 'content/osm/san-francisco-land.txt');
 /** A git-lfs pointer is about 130 bytes; the real model is tens of megabytes. */
 const LFS_POINTER_MAX_BYTES = 1024;
 
@@ -44,6 +46,7 @@ export async function withCity(use) {
     const source = await prepareSfSource(
       file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength),
       await readFile(WAYS, 'utf8'),
+      await readFile(LAND_USE, 'utf8'),
       transform,
     );
     return await use({ source, transform, load });

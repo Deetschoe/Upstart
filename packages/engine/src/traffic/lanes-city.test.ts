@@ -55,7 +55,7 @@ async function drawnCity(): Promise<(x: number, z: number) => number> {
     const index = node.geometry.getIndex()!;
     for (let at = 0; at < index.count; at += 3) {
       const kind = surface.getX(index.getX(at));
-      if (kind === SF_SURFACE.ground) continue;
+      if (kind === SF_SURFACE.ground || kind >= SF_SURFACE.grass) continue;
       corners.forEach((corner, k) => {
         corner.fromBufferAttribute(position, index.getX(at + k)).applyMatrix4(node.matrixWorld);
         corner.x = (corner.x - MIN_X) / CELL_M - 0.5;

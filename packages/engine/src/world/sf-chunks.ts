@@ -11,6 +11,7 @@
 import { BufferAttribute, BufferGeometry, Mesh, Vector3, type Object3D } from 'three';
 
 import { simplifyHouses } from './sf-houses.js';
+import { SF_LANDMARK_PREFIX } from './sf-landmarks.js';
 import { paintLayer } from './sf-surface.js';
 
 /** The side of a square. Two or three blocks, so a street view holds a few dozen of them. */
@@ -31,7 +32,9 @@ export const SF_GRID_M = 1 / 32;
  * what is left is boxes. San Francisco's houses also stand shoulder to shoulder, and from down
  * the street nobody sees into the gap between two of them, so a wall is dropped when another
  * faces it across less than `gapM` and reaches to within `shortM` of its top. The streets lose
- * the stations that lay on a line with the rest, and are lifted by what that may bury. `stepM` is
+ * the stations that lay on a line with the rest, and are lifted by what that may bury. The land
+ * loses points in the same way, except along the edge of a square, where the next one may be at
+ * another level and would show the sky through the seam. `stepM` is
  * what a corner is rounded to, and `facadeCm` what the measurements along its walls are: windows
  * have blurred into the paint long before the copy is used.
  */
@@ -42,9 +45,22 @@ export const SF_LODS: readonly SfLod[] = Object.freeze([
     gapM: 3,
     shortM: 1.2,
     roadErrorM: 0.4,
-    liftM: 0.5,
+    landErrorM: 0.4,
+    liftM: 0.8,
     stepM: 0.25,
     facadeCm: 50,
+  },
+  // Every house of the city on the horizon is in view from a hill, and is a few pixels there.
+  {
+    errorM: 5,
+    leastAreaM2: 90,
+    gapM: 9,
+    shortM: 3,
+    roadErrorM: 1.2,
+    landErrorM: 1.2,
+    liftM: 2.4,
+    stepM: 0.5,
+    facadeCm: 100,
   },
 ]);
 
@@ -53,6 +69,7 @@ interface SfLod extends SfGap {
   /** A shed with less roof than this is left out altogether. */
   readonly leastAreaM2: number;
   readonly roadErrorM: number;
+  readonly landErrorM: number;
   readonly liftM: number;
   readonly stepM: number;
   readonly facadeCm: number;
@@ -94,6 +111,8 @@ export type Simplify = (
   indices: Uint32Array,
   positions: Float32Array,
   errorM: number,
+  /** Leaves the points on the edge of the mesh where they are. */
+  keepEdge: boolean,
 ) => Uint32Array;
 
 /** One layer of the model in engine metres, with whatever attributes the painting gave it. */
@@ -107,57 +126,68 @@ interface Layer {
   readonly indices: Uint32Array;
   /** Where the engine puts the model's own zero. */
   readonly origin: Vector3;
+  /** The land and every landmark come twice: as they are, and as they look from far away. */
+  readonly only: 'near' | 'far' | null;
 }
 
 function layersOf(root: Object3D): Layer[] {
   const layers: Layer[] = [];
-  const at = new Vector3();
   root.updateMatrixWorld(true);
   root.traverse((node) => {
     if (!(node instanceof Mesh)) {
       return;
     }
-    const geometry = node.geometry as BufferGeometry;
-    const position = geometry.getAttribute('position');
-    const scale = new Vector3().setFromMatrixScale(node.matrixWorld);
-    const positions = new Float64Array(position.count * 3);
-    const local = new Float32Array(position.count * 3);
-    for (let vertex = 0; vertex < position.count; vertex++) {
-      at.fromBufferAttribute(position, vertex);
-      local.set([at.x * scale.x, at.y * scale.x, at.z], vertex * 3);
-      at.applyMatrix4(node.matrixWorld).toArray(positions, vertex * 3);
+    const far: unknown = node.userData['far'];
+    const hasFar = far instanceof BufferGeometry;
+    layers.push(layerOf(node, node.geometry as BufferGeometry, hasFar ? 'near' : null));
+    if (hasFar) {
+      layers.push(layerOf(node, far, 'far'));
     }
-    const attributes = new Map<string, SfAttribute>();
-    for (const [name, attribute] of Object.entries(geometry.attributes)) {
-      if (name === 'position' || !(attribute instanceof BufferAttribute)) {
-        continue;
-      }
-      attributes.set(
-        name,
-        name === 'normal'
-          ? packNormals(attribute, node)
-          : {
-              size: attribute.itemSize,
-              normalized: attribute.normalized,
-              array: attribute.array as Numbers,
-            },
-      );
-    }
-    const index = geometry.getIndex();
-    layers.push({
-      origin: new Vector3().setFromMatrixPosition(node.matrixWorld),
-      name: node.name,
-      building: /building/i.test(node.name),
-      positions,
-      local,
-      attributes,
-      indices:
-        index === null
-          ? Uint32Array.from({ length: position.count }, (_, corner) => corner)
-          : Uint32Array.from(index.array),
-    });
   });
   return layers;
+}
+
+function layerOf(node: Mesh, geometry: BufferGeometry, only: Layer['only']): Layer {
+  const at = new Vector3();
+  const position = geometry.getAttribute('position');
+  const scale = new Vector3().setFromMatrixScale(node.matrixWorld);
+  const positions = new Float64Array(position.count * 3);
+  const local = new Float32Array(position.count * 3);
+  for (let vertex = 0; vertex < position.count; vertex++) {
+    at.fromBufferAttribute(position, vertex);
+    local.set([at.x * scale.x, at.y * scale.x, at.z], vertex * 3);
+    at.applyMatrix4(node.matrixWorld).toArray(positions, vertex * 3);
+  }
+  const attributes = new Map<string, SfAttribute>();
+  for (const [name, attribute] of Object.entries(geometry.attributes)) {
+    if (name === 'position' || !(attribute instanceof BufferAttribute)) {
+      continue;
+    }
+    attributes.set(
+      name,
+      name === 'normal'
+        ? packNormals(attribute, node)
+        : {
+            size: attribute.itemSize,
+            normalized: attribute.normalized,
+            array: attribute.array as Numbers,
+          },
+    );
+  }
+  const index = geometry.getIndex();
+  return {
+    origin: new Vector3().setFromMatrixPosition(node.matrixWorld),
+    name: node.name,
+    building: /building/i.test(node.name),
+    positions,
+    local,
+    attributes,
+    indices:
+      index === null
+        ? Uint32Array.from({ length: position.count }, (_, corner) => corner)
+        : Uint32Array.from(index.array),
+    only,
+  };
 }
 
 /** Turned the way the node turns them, in eighths of a degree or so, which flat colour hides. */
@@ -348,6 +378,10 @@ function sortIntoSquares(layer: Layer, into: Map<string, Map<Layer, number[]>>):
       const [x, z, count] = sums.get(island(indices[triangle]!)) ?? [0, 0, 1];
       return squareOf(x / count, z / count);
     };
+  } else if (layer.name.startsWith(SF_LANDMARK_PREFIX)) {
+    // Whole, or half a tower would turn into its copy before the other half.
+    const home = squareOf(layer.origin.x, layer.origin.z);
+    place = () => home;
   } else {
     place = (triangle) => {
       let x = 0;
@@ -393,12 +427,12 @@ class PartBuilder {
     }
   }
 
-  add(layer: Layer, triangles: ArrayLike<number>, liftM = 0): void {
+  add(layer: Layer, triangles: ArrayLike<number>, liftM = 0, stepM = this.stepM): void {
     const known = new Map<number, number>();
     for (let i = 0; i < triangles.length; i += 3) {
       const ids = [0, 1, 2].map((corner) => {
         const vertex = triangles[i + corner]!;
-        const id = known.get(vertex) ?? this.place(layer, vertex, liftM);
+        const id = known.get(vertex) ?? this.place(layer, vertex, liftM, stepM);
         known.set(vertex, id);
         return id;
       }) as [number, number, number];
@@ -410,11 +444,11 @@ class PartBuilder {
     }
   }
 
-  private place(layer: Layer, vertex: number, liftM: number): number {
-    const steps = Math.round(this.stepM / SF_GRID_M);
+  private place(layer: Layer, vertex: number, liftM: number, stepM: number): number {
+    const steps = Math.round(stepM / SF_GRID_M);
     const row = [0, 1, 2].map((axis) => {
       const at = layer.positions[vertex * 3 + axis]! + (axis === 1 ? liftM : 0);
-      return Math.round((at - this.centre[axis]!) / this.stepM) * steps;
+      return Math.round((at - this.centre[axis]!) / stepM) * steps;
     });
     if (row.some((value) => Math.abs(value) > 32_767)) {
       throw new Error('A square of the city is too big for its grid.');
@@ -500,20 +534,30 @@ function simplerHouses(layer: Layer, indices: readonly number[], lod: SfLod): La
   return { ...layer, positions, local, attributes, indices: Uint32Array.from(prisms.indices) };
 }
 
-/** The stations of a street that lay on a line with the rest, left out. */
-function fewerStations(
+/** The points that lay on a line or a plane with the rest, left out. */
+function fewerPoints(
   layer: Layer,
   indices: readonly number[],
   errorM: number,
   simplify: Simplify,
+  keepEdge: boolean,
 ): Uint32Array {
-  const slots = new Map<number, number>();
+  const slots = new Map<string, number>();
   const used: number[] = [];
+  // A point that every triangle has for itself, for its shading, belongs to no edge that could be
+  // folded up. What must stay apart is the grass and the pavement on either side of a kerb.
+  const painted = ['surface', 'color'].flatMap((name) => layer.attributes.get(name) ?? []);
   const compact = Uint32Array.from(indices, (vertex) => {
-    let slot = slots.get(vertex);
+    const key = [
+      ...layer.positions.subarray(vertex * 3, vertex * 3 + 3),
+      ...painted.flatMap(({ array, size }) => [
+        ...array.subarray(vertex * size, (vertex + 1) * size),
+      ]),
+    ].join();
+    let slot = slots.get(key);
     if (slot === undefined) {
       slot = used.length;
-      slots.set(vertex, slot);
+      slots.set(key, slot);
       used.push(vertex);
     }
     return slot;
@@ -522,7 +566,7 @@ function fewerStations(
   used.forEach((vertex, slot) => {
     points.set(layer.local.subarray(vertex * 3, vertex * 3 + 3), slot * 3);
   });
-  return simplify(compact, points, errorM).map((slot) => used[slot]!);
+  return simplify(compact, points, errorM, keepEdge).map((slot) => used[slot]!);
 }
 
 function withoutFacing(layer: Layer, gap: SfGap): Uint32Array {
@@ -560,7 +604,9 @@ export function cutSfChunks(root: Object3D, simplify: Simplify): SfChunk[] {
 
     const exact = new PartBuilder(centre, square.keys());
     for (const [layer, indices] of square) {
-      exact.add(layer, indices);
+      if (layer.only !== 'far') {
+        exact.add(layer, indices);
+      }
     }
     const levels = [exact.build()];
     for (const lod of SF_LODS) {
@@ -570,9 +616,13 @@ export function cutSfChunks(root: Object3D, simplify: Simplify): SfChunk[] {
           const copy = simplerHouses(layer, indices, lod);
           part.add(copy, withoutFacing(copy, lod));
         } else if (/^ways.*(highway|footway)/i.test(layer.name)) {
-          part.add(layer, fewerStations(layer, indices, lod.roadErrorM, simplify), lod.liftM);
-        } else {
-          part.add(layer, indices);
+          part.add(layer, fewerPoints(layer, indices, lod.roadErrorM, simplify, false), lod.liftM);
+        } else if (/topo/i.test(layer.name) && layer.only !== 'near') {
+          // To the same grid as the true one, or the sky shows between a near square and a far one.
+          const land = fewerPoints(layer, indices, lod.landErrorM, simplify, true);
+          part.add(layer, land, 0, SF_GRID_M);
+        } else if (layer.only !== 'near') {
+          part.add(layer, indices, 0, SF_GRID_M);
         }
       }
       levels.push(part.build());

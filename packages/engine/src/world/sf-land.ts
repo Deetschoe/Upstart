@@ -7,8 +7,15 @@
  * to walk, and holes below the sea beside those. Everywhere else the land is smooth and true, San
  * Francisco's own hills included, so only points that stand in a crowd of towers are changed:
  * nothing there may be higher than what is round it leads up to.
+ *
+ * A tower that stands alone does it too, on a hill where the rest of the land is right: the block of
+ * St Mary's Cathedral climbed 37 m from one street to the next. There only the one or two points
+ * that jut out of everything beside them are brought down.
+ *
+ * And it lifts the low land by the Bay clear of the water. The survey has the height of the sea at
+ * points that are a block inland, which stood as ponds in the streets of Mission Bay.
  */
-import type { BufferAttribute, BufferGeometry, InterleavedBufferAttribute } from 'three';
+import type { BufferGeometry } from 'three';
 
 /** The land is the top of a slab, and its top is far above the slab's floor. */
 const SLAB_M = 40;
@@ -22,6 +29,10 @@ const RISE_M = 0.5;
 const FILL_RANK = 2;
 const FILL_PASSES = 4;
 const LEVEL_PASSES = 400;
+/** No hill of the city stands this far above the ground on every side of it a block away. */
+const SPIKE_M = 15;
+/** One roof can be under two points of the survey, and then each hides the other. */
+const SPIKE_PASSES = 2;
 /** Smaller moves than this are none. */
 const MOVED_M = 0.01;
 const BESIDE = [
@@ -35,10 +46,8 @@ const BESIDE = [
   [1, 1],
 ] as const;
 
-type Positions = BufferAttribute | InterleavedBufferAttribute;
-
 /** A height at every point of an even grid, and how to read between them. */
-interface Survey {
+export interface Survey {
   readonly cols: number;
   readonly rows: number;
   readonly minX: number;
@@ -53,19 +62,25 @@ interface Survey {
  *
  * The land has to face up already: see `turnOver`. Does nothing to land that is not an even grid.
  *
+ * @param floorM No point is left lower than this. For a land that has its water cut out of it
+ *   afterwards, see `sf-cut.ts`; without that the sea would be lifted too.
  * @returns How many points of the survey were moved.
  */
-export function settleLand(terrain: BufferGeometry, buildings: readonly BufferGeometry[]): number {
+export function settleLand(
+  terrain: BufferGeometry,
+  buildings: readonly BufferGeometry[],
+  floorM = -Infinity,
+): number {
   const land = terrain.getAttribute('position');
-  terrain.computeBoundingBox();
-  const topFrom = terrain.boundingBox!.min.z + SLAB_M;
-  const old = surveyOf(land, topFrom);
+  const topFrom = topOf(terrain);
+  const old = surveyOf(terrain);
   if (old === null) {
     return 0;
   }
   const blocks = buildings.flatMap(blocksOf);
-  const isDowntown = downtownOf(old, blocks);
-  const settled = settle(old, isDowntown);
+  const hasTower = towersOf(old, blocks);
+  const isDowntown = downtownOf(old, hasTower);
+  const settled = settle(old, isDowntown, hasTower, floorM);
   const moved = settled.heights.filter(
     (height, at) => Math.abs(height - old.heights[at]!) > MOVED_M,
   );
@@ -79,7 +94,10 @@ export function settleLand(terrain: BufferGeometry, buildings: readonly BufferGe
     }
   }
   terrain.computeBoundingBox();
-  relight(terrain, settled, isDowntown, topFrom);
+  const isNew = isDowntown.map(
+    (downtown, at) => downtown || Math.abs(settled.heights[at]! - old.heights[at]!) > MOVED_M,
+  );
+  relight(terrain, settled, isNew, topFrom);
 
   for (const { building, from, to, top } of blocks) {
     const position = building.getAttribute('position');
@@ -108,7 +126,16 @@ export function settleLand(terrain: BufferGeometry, buildings: readonly BufferGe
   return moved.length;
 }
 
-function surveyOf(land: Positions, topFrom: number): Survey | null {
+/** Higher than this a corner is on the top of the slab. */
+export function topOf(terrain: BufferGeometry): number {
+  terrain.computeBoundingBox();
+  return terrain.boundingBox!.min.z + SLAB_M;
+}
+
+/** The heights of the land, or null if they are not on an even grid. */
+export function surveyOf(terrain: BufferGeometry): Survey | null {
+  const land = terrain.getAttribute('position');
+  const topFrom = topOf(terrain);
   const tops: number[] = [];
   let [minX, maxX, minY, maxY] = [Infinity, -Infinity, Infinity, -Infinity];
   for (let vertex = 0; vertex < land.count; vertex += 1) {
@@ -149,14 +176,18 @@ function linesOf(values: readonly number[]): number {
 }
 
 /** The nearest point of the grid. */
-function pointOf({ cols, rows, minX, minY, stepX, stepY }: Survey, x: number, y: number): number {
+export function pointOf(
+  { cols, rows, minX, minY, stepX, stepY }: Survey,
+  x: number,
+  y: number,
+): number {
   const col = Math.min(cols - 1, Math.max(0, Math.round((x - minX) / stepX)));
   const row = Math.min(rows - 1, Math.max(0, Math.round((y - minY) / stepY)));
   return row * cols + col;
 }
 
 /** Every square of the land is two triangles, parted from its south west corner to its north east. */
-function heightAt(survey: Survey, x: number, y: number): number {
+export function heightAt(survey: Survey, x: number, y: number): number {
   const { cols, rows, minX, minY, stepX, stepY, heights } = survey;
   const across = Math.min(cols - 1, Math.max(0, (x - minX) / stepX));
   const up = Math.min(rows - 1, Math.max(0, (y - minY) / stepY));
@@ -185,14 +216,19 @@ function besides({ cols, rows }: Survey, at: number): readonly number[] {
   );
 }
 
-/** The points in a crowd of towers, and the ones next to those. */
-function downtownOf(survey: Survey, blocks: readonly Block[]): readonly boolean[] {
+/** One for every point of the survey that is the nearest to a tower. */
+function towersOf(survey: Survey, blocks: readonly Block[]): Uint8Array {
   const hasTower = new Uint8Array(survey.heights.length);
   for (const { minX, maxX, minY, maxY, foot, top } of blocks) {
     if (top - foot > TOWER_M) {
       hasTower[pointOf(survey, (minX + maxX) / 2, (minY + maxY) / 2)] = 1;
     }
   }
+  return hasTower;
+}
+
+/** The points in a crowd of towers, and the ones next to those. */
+function downtownOf(survey: Survey, hasTower: Uint8Array): readonly boolean[] {
   const points = Array.from(hasTower);
   const isCrowded = points.map(
     (tower, at) =>
@@ -203,8 +239,23 @@ function downtownOf(survey: Survey, blocks: readonly Block[]): readonly boolean[
   );
 }
 
-function settle(old: Survey, isDowntown: readonly boolean[]): Survey {
+function settle(
+  old: Survey,
+  isDowntown: readonly boolean[],
+  hasTower: Uint8Array,
+  floorM: number,
+): Survey {
   const heights = old.heights.slice();
+  for (let pass = 0; pass < SPIKE_PASSES; pass += 1) {
+    heights.forEach((height, at) => {
+      const beside = besides(old, at);
+      const known = beside.map((other) => heights[other]!).sort((a, b) => b - a);
+      const isByTower = hasTower[at] === 1 || beside.some((other) => hasTower[other] === 1);
+      if (isByTower && isDowntown[at] !== true && height - known[1]! > SPIKE_M) {
+        heights[at] = known[known.length >> 1]!;
+      }
+    });
+  }
   const points = [...heights.keys()]
     .filter((at) => isDowntown[at])
     .map((at) => ({ at, beside: besides(old, at) }));
@@ -220,14 +271,14 @@ function settle(old: Survey, isDowntown: readonly boolean[]): Survey {
       heights[at] = Math.min(heights[at]!, mean + RISE_M);
     }
   }
-  return { ...old, heights };
+  return { ...old, heights: heights.map((height) => Math.max(height, floorM)) };
 }
 
-/** New normals downtown, and on the points beside it, whose neighbours moved. */
+/** New normals where the land moved, and on the points beside that. */
 function relight(
   terrain: BufferGeometry,
   settled: Survey,
-  isDowntown: readonly boolean[],
+  isNew: readonly boolean[],
   topFrom: number,
 ): void {
   const position = terrain.getAttribute('position');
@@ -239,7 +290,7 @@ function relight(
     const at = pointOf(settled, x, y);
     if (
       position.getZ(vertex) > topFrom &&
-      (isDowntown[at] === true || besides(settled, at).some((other) => isDowntown[other]))
+      (isNew[at] === true || besides(settled, at).some((other) => isNew[other]))
     ) {
       const east =
         (heightAt(settled, x - stepX, y) - heightAt(settled, x + stepX, y)) / (2 * stepX);

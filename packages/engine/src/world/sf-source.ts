@@ -12,10 +12,14 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { SLIP_ROAD } from '../traffic/streets.js';
 import { bakeSfHeightfield, bakeSfRoads, type SfHeightfield } from './sf-heightfield.js';
-import { settleLand } from './sf-land.js';
+import { FAR_SLACK, LAND_FLOOR_M, cutLand, sinkWalls } from './sf-cut.js';
+import { mapLand } from './sf-land-map.js';
+import { readLandUse, type LandShape } from './sf-land-use.js';
+import { settleLand, surveyOf } from './sf-land.js';
+import { raiseLandmarks } from './sf-landmarks.js';
 import { layRoads, turnOver } from './sf-roads.js';
 import { clearStations } from './sf-stations.js';
-import type { StreetPlan } from './sf-streets.js';
+import type { MapPoint, StreetPlan } from './sf-streets.js';
 import { paintLayer } from './sf-surface.js';
 import { tidyHouses } from './sf-tidy.js';
 import { readWays, type Way } from './sf-ways.js';
@@ -50,18 +54,52 @@ function slipRoad({ offsetX, offsetZ }: SfPlacement): Way {
   };
 }
 
+/** Beside the middle of a bridge, metres. Its approaches begin on the bank, which is as near. */
+const BRIDGE_REACH_M = 20;
+
 /**
- * Turns the land right way out, and swaps the standing bars the model has for streets for ribbons
- * on the ground. See `layRoads`.
+ * The sea, less what a bridge crosses from one shore to another. One that goes out over the Bay
+ * ends where the map does, in the water, and nobody can drive on it.
+ */
+export function openWater(
+  ways: readonly Way[],
+  isSea: (x: number, y: number) => boolean,
+): (x: number, y: number) => boolean {
+  const isByLand = ({ x, y }: MapPoint): boolean =>
+    [0, 1, 2, 3, 4, 5, 6, 7].some((eighth) => {
+      const angle = (eighth * Math.PI) / 4;
+      return !isSea(x + Math.cos(angle) * BRIDGE_REACH_M, y + Math.sin(angle) * BRIDGE_REACH_M);
+    });
+  const bridges = ways.filter(
+    ({ kind, level, points }) =>
+      kind !== 'path' && level > 0 && isByLand(points[0]!) && isByLand(points.at(-1)!),
+  );
+  const isUnderBridge = (x: number, y: number): boolean =>
+    bridges.some(({ points }) =>
+      points.slice(1).some((to, index) => {
+        const from = points[index]!;
+        const [east, north] = [to.x - from.x, to.y - from.y];
+        const along = ((x - from.x) * east + (y - from.y) * north) / (east ** 2 + north ** 2 || 1);
+        const share = Math.min(1, Math.max(0, along));
+        return Math.hypot(x - from.x - east * share, y - from.y - north * share) < BRIDGE_REACH_M;
+      }),
+    );
+  return (x, y) => isSea(x, y) && !isUnderBridge(x, y);
+}
+
+/**
+ * Turns the land right way out, swaps the standing bars the model has for streets for ribbons on
+ * the ground, and cuts the ground into what it is. See `layRoads` and `cutLand`.
  */
 function flattenStreets(
   root: Object3D,
   ways: readonly Way[],
+  shapes: readonly LandShape[],
   horizontalScale: number,
 ): StreetPlan | null {
   const bars: Mesh<BufferGeometry>[] = [];
   const buildings: BufferGeometry[] = [];
-  const terrain: BufferGeometry[] = [];
+  const terrain: Mesh<BufferGeometry>[] = [];
   const shores: Mesh<BufferGeometry>[] = [];
   root.traverse((node) => {
     if (!(node instanceof Mesh)) {
@@ -72,7 +110,7 @@ function flattenStreets(
     } else if (/building/i.test(node.name)) {
       buildings.push(node.geometry);
     } else if (/topo/i.test(node.name)) {
-      terrain.push(node.geometry);
+      terrain.push(node);
     } else if (/natural/i.test(node.name)) {
       shores.push(node);
     }
@@ -83,16 +121,30 @@ function flattenStreets(
     shore.geometry.dispose();
     shore.removeFromParent();
   }
-  terrain.forEach(turnOver);
-  const [land] = terrain;
+  terrain.forEach(({ geometry }) => turnOver(geometry));
+  const [ground] = terrain;
   const [roads, paths, ...spare] = bars;
-  if (land === undefined || roads === undefined || paths === undefined) {
+  if (ground === undefined || roads === undefined || paths === undefined) {
     return null;
   }
   clearStations(buildings, ways, horizontalScale);
   tidyHouses(buildings, horizontalScale);
-  settleLand(land, buildings);
-  const ribbons = layRoads(ways, land, buildings, horizontalScale);
+  const land = ground.geometry;
+  settleLand(land, buildings, LAND_FLOOR_M);
+  const survey = surveyOf(land);
+  if (survey === null) {
+    throw new Error('The land of the model is not an even grid any more, and cannot be cut.');
+  }
+  const map = mapLand(survey, shapes, horizontalScale);
+  const ribbons = layRoads(ways, land, buildings, horizontalScale, openWater(ways, map.isSea));
+  for (const { points, halfM, pavementM } of ribbons.plan.streets) {
+    map.bridge(points, halfM + pavementM);
+  }
+  sinkWalls(buildings, map, horizontalScale);
+  ground.geometry = cutLand(land, survey, map, horizontalScale);
+  // Beside the true one, as a landmark's is. `sf-chunks.ts` takes it from there.
+  ground.userData['far'] = cutLand(land, survey, map, horizontalScale, FAR_SLACK);
+  land.dispose();
   for (const bar of bars) {
     bar.geometry.dispose();
   }
@@ -109,10 +161,12 @@ function flattenStreets(
  * Parses, places, relays the streets, paints, and measures the ground. Materials are the caller's.
  *
  * @param ways What is in `content/osm/`, see `sf-ways.ts`.
+ * @param landUse The other file there, see `sf-land-use.ts`.
  */
 export async function prepareSfSource(
   bytes: ArrayBuffer,
   ways: string,
+  landUse: string,
   placement: SfPlacement,
 ): Promise<SfSource> {
   const gltf = await new GLTFLoader().parseAsync(bytes, '');
@@ -123,7 +177,7 @@ export async function prepareSfSource(
 
   const { horizontalScale } = placement;
   const lines = [...readWays(ways, horizontalScale), slipRoad(placement)];
-  const plan = flattenStreets(root, lines, horizontalScale);
+  const plan = flattenStreets(root, lines, readLandUse(landUse, horizontalScale), horizontalScale);
   const spent = new Set<Material>();
   root.traverse((node) => {
     if (node instanceof Mesh) {
@@ -140,6 +194,7 @@ export async function prepareSfSource(
     material.dispose();
   }
 
+  raiseLandmarks(root);
   const heightfield = bakeSfHeightfield(root);
   return { root, heightfield, isRoad: bakeSfRoads(root, heightfield), plan };
 }

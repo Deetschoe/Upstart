@@ -11,8 +11,12 @@
 /** What `scripts/optimise-sf.mjs` made: the city to draw, and the ground and streets to use. */
 export const CITY_URL = '/content/sf/city.bin';
 export const GROUND_URL = '/content/sf/ground.bin';
+/** What `scripts/sf-furniture.mjs` planted: see `sf-furniture.ts`. */
+export const FURNITURE_URL = '/content/sf/furniture.bin';
 /** What `sf-ways.ts` reads. Only fetched when the browser has to build the city itself. */
 export const WAYS_URL = '/content/osm/san-francisco-ways.txt';
+/** What `sf-land-use.ts` reads, at the same time. */
+export const LAND_USE_URL = '/content/osm/san-francisco-land.txt';
 
 type Progress = (received: number, total: number | null) => void;
 

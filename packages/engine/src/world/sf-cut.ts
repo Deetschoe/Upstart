@@ -1,0 +1,612 @@
+/**
+ * Cuts the San Francisco model's land into lawns, squares, car parks, piers and the Bay.
+ *
+ * The land is squares of a survey about eighty metres wide, each two flat triangles. Every square
+ * with more than one thing in it is taken apart along the lines between them and laid down again in
+ * the same two planes, so the hills stay exactly as they were and nothing lies over anything else.
+ * What is water goes down to the height of the sea, with a quay wall round it.
+ *
+ * Each piece carries what it is, and on a pitch or a car park where in it each corner lies.
+ * `render/sf-ground-shader.ts` draws the rest from that.
+ */
+import { BufferAttribute, BufferGeometry, Color, ShapeUtils, Vector2, Vector3 } from 'three';
+
+import { FRAME_SPARE_M } from '../render/sf-ground-shader.js';
+import { SF_SURFACE } from '../render/sf-shader.js';
+import type { LandKind } from './sf-land-use.js';
+import type { LandMap, Region } from './sf-land-map.js';
+import { heightAt, pointOf, topOf, type Survey } from './sf-land.js';
+import type { MapPoint } from './sf-streets.js';
+import { LAND } from './sf-surface.js';
+
+/**
+ * The lowest any land is. A quay this high over the sea floor can still be climbed, by way of the
+ * step `sf-sea.ts` puts at its foot.
+ */
+export const LAND_FLOOR_M = 0.6;
+/** Where the foot of a quay is, which has to be under the water at every distance. */
+const QUAY_FOOT_M = -0.5;
+/** Of a cell. A line drawn on squares is a stair, and this takes the steps out of it. */
+const SLACK = 1.05;
+/** The same for the copy that is seen from a few streets away, where two metres are a pixel. */
+export const FAR_SLACK = 3.5;
+/** A square that is bent by less than this is flat. */
+const BENT_M = 0.02;
+const CM = 100;
+const MAX_CM = 65_535;
+
+const KIND: Readonly<Record<LandKind, readonly [kind: number, hex: number]>> = Object.freeze({
+  grass: [SF_SURFACE.grass, 0x7c8a4e],
+  wood: [SF_SURFACE.wood, 0x6d7446],
+  sand: [SF_SURFACE.sand, 0xd2c19a],
+  dirt: [SF_SURFACE.dirt, 0x9c8a6e],
+  paving: [SF_SURFACE.paving, 0xb9b2a6],
+  parking: [SF_SURFACE.parking, 0x6a6a6c],
+  play: [SF_SURFACE.play, 0xa8674e],
+  pitch: [SF_SURFACE.pitch, 0x74904c],
+  water: [SF_SURFACE.ground, 0x4f6f80],
+  pond: [SF_SURFACE.pond, 0x4f6f80],
+  pier: [SF_SURFACE.pier, 0x9d9484],
+});
+
+interface Paint {
+  readonly kind: number;
+  readonly seed: number;
+  readonly color: Color;
+}
+
+const PLAIN: Paint = Object.freeze({ kind: SF_SURFACE.ground, seed: 0, color: LAND });
+
+/** Gathers the pieces. Corners that are the same are shared later, when the city is cut up. */
+class Sheet {
+  private readonly positions: number[] = [];
+  private readonly normals: number[] = [];
+  private readonly colors: number[] = [];
+  private readonly surface: number[] = [];
+  private readonly facade: number[] = [];
+
+  constructor(private readonly horizontalScale: number) {}
+
+  corner(x: number, y: number, z: number, normal: Vector3, paint: Paint, { frame }: Region): void {
+    this.positions.push(x, y, z);
+    this.normals.push(normal.x, normal.y, normal.z);
+    this.colors.push(
+      Math.round(paint.color.r * 255),
+      Math.round(paint.color.g * 255),
+      Math.round(paint.color.b * 255),
+    );
+    this.surface.push(paint.kind, paint.seed, 0, 0);
+    if (frame === null) {
+      this.facade.push(0, 0, 0, 0);
+      return;
+    }
+    const awayX = x * this.horizontalScale - frame.x;
+    const awayY = y * this.horizontalScale - frame.y;
+    this.facade.push(
+      centimetres(awayX * frame.ux + awayY * frame.uy + FRAME_SPARE_M),
+      centimetres(awayY * frame.ux - awayX * frame.uy + FRAME_SPARE_M),
+      halfMetres(frame.longM) * 256 + halfMetres(frame.wideM),
+      0,
+    );
+  }
+
+  build(): BufferGeometry {
+    const geometry = new BufferGeometry();
+    const count = this.positions.length / 3;
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array(this.positions), 3));
+    geometry.setAttribute('normal', new BufferAttribute(new Float32Array(this.normals), 3));
+    geometry.setAttribute('color', new BufferAttribute(new Uint8Array(this.colors), 3, true));
+    geometry.setAttribute('surface', new BufferAttribute(new Uint8Array(this.surface), 4));
+    geometry.setAttribute('facade', new BufferAttribute(new Uint16Array(this.facade), 4));
+    geometry.setIndex(
+      new BufferAttribute(
+        Uint32Array.from({ length: count }, (_, at) => at),
+        1,
+      ),
+    );
+    return geometry;
+  }
+}
+
+function centimetres(metres: number): number {
+  return Math.min(MAX_CM, Math.max(0, Math.round(metres * CM)));
+}
+
+function halfMetres(metres: number): number {
+  return Math.min(255, Math.round(metres * 2));
+}
+
+/**
+ * The land again, in pieces and painted. Leaves the geometry it was given as it was.
+ *
+ * @param horizontalScale What `x` and `y` are multiplied by to be metres. `z` already is.
+ * @param slack How many cells a line may move for the sake of a corner less.
+ */
+export function cutLand(
+  terrain: BufferGeometry,
+  survey: Survey,
+  map: LandMap,
+  horizontalScale: number,
+  slack = SLACK,
+): BufferGeometry {
+  const sheet = new Sheet(horizontalScale);
+  const paints = map.regions.map(({ kind, detail }, label): Paint => {
+    if (kind === null) {
+      return PLAIN;
+    }
+    const [code, hex] = KIND[kind];
+    return {
+      kind: code,
+      seed: kind === 'pitch' ? detail : kind === 'parking' ? (label * 37) % 256 : 0,
+      color: new Color(hex),
+    };
+  });
+  const isWet = (label: number): boolean => map.regions[label]?.kind === 'water';
+
+  const position = terrain.getAttribute('position');
+  const normal = terrain.getAttribute('normal');
+  const index = terrain.getIndex()!;
+  const topFrom = topOf(terrain);
+  const lights: Vector3[] = [];
+  const leaning = new Vector3();
+  for (let i = 0; i + 2 < index.count; i += 3) {
+    const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+    const isTop = corners.map((vertex) => position.getZ(vertex) > topFrom);
+    for (const [at, vertex] of corners.entries()) {
+      if (isTop[at] === true) {
+        const point = pointOf(survey, position.getX(vertex), position.getY(vertex));
+        leaning.fromBufferAttribute(normal, vertex);
+        if ((lights[point]?.z ?? 0) < leaning.z) {
+          lights[point] = leaning.clone();
+        }
+      }
+    }
+    // The sides of the slab and its floor, which are all that is left of the old land.
+    if (!isTop.every((top) => top)) {
+      for (const vertex of corners) {
+        leaning.fromBufferAttribute(normal, vertex);
+        const at = [position.getX(vertex), position.getY(vertex), position.getZ(vertex)] as const;
+        sheet.corner(...at, leaning, PLAIN, map.regions[0]!);
+      }
+    }
+  }
+
+  const flat = new Vector3(0, 0, 1);
+  for (let row = 0; row < survey.rows - 1; row += 1) {
+    for (let col = 0; col < survey.cols - 1; col += 1) {
+      const place = ({ x, y }: MapPoint): MapPoint => ({
+        x: survey.minX + (col + x / map.perCol) * survey.stepX,
+        y: survey.minY + (row + y / map.perRow) * survey.stepY,
+      });
+      const at = row * survey.cols + col;
+      const [sw, se, nw, ne] = [at, at + 1, at + survey.cols, at + survey.cols + 1] as const;
+      const lightAt = ({ x, y }: MapPoint): Vector3 => {
+        const [east, north] = [x / map.perCol, y / map.perRow];
+        const [side, first, last] = east > north ? [se, 1 - east, north] : [nw, 1 - north, east];
+        return new Vector3()
+          .addScaledVector(lights[sw] ?? flat, first)
+          .addScaledVector(lights[side] ?? flat, 1 - first - last)
+          .addScaledVector(lights[ne] ?? flat, last)
+          .normalize();
+      };
+      const { heights } = survey;
+      const isBent = Math.abs(heights[sw]! + heights[ne]! - heights[se]! - heights[nw]!) > BENT_M;
+      const split = <T extends readonly MapPoint[]>(
+        outline: T,
+      ): readonly (readonly MapPoint[])[] =>
+        isBent ? [side(outline, map, 1), side(outline, map, -1)] : [outline];
+
+      const { pieces, quays } = takeApart(squareOf(map, col, row), isWet, slack);
+      for (const { label, triangles } of pieces) {
+        const wet = isWet(label);
+        for (const triangle of triangles) {
+          for (const outline of wet ? [triangle] : split(triangle)) {
+            for (let i = 2; i < outline.length; i += 1) {
+              for (const point of [outline[0]!, outline[i - 1]!, outline[i]!]) {
+                const { x, y } = place(point);
+                sheet.corner(
+                  x,
+                  y,
+                  wet ? 0 : heightAt(survey, x, y),
+                  wet ? flat : lightAt(point),
+                  paints[label]!,
+                  map.regions[label]!,
+                );
+              }
+            }
+          }
+        }
+      }
+      for (const [from, to] of quays) {
+        const ends = [place(from), place(to)] as const;
+        const run = Math.hypot(ends[1].x - ends[0].x, ends[1].y - ends[0].y);
+        // The land is on the left, so the wall looks to the right.
+        const out = new Vector3((ends[1].y - ends[0].y) / run, (ends[0].x - ends[1].x) / run, 0);
+        for (const [a, b] of bends(from, to, map, isBent)) {
+          const [near, far] = [place(a), place(b)];
+          const wall = [
+            [near, QUAY_FOOT_M],
+            [far, QUAY_FOOT_M],
+            [far, heightAt(survey, far.x, far.y)],
+            [near, heightAt(survey, near.x, near.y)],
+          ] as const;
+          for (const corner of [0, 1, 2, 0, 2, 3] as const) {
+            const [{ x, y }, z] = wall[corner];
+            sheet.corner(x, y, z, out, PLAIN, map.regions[0]!);
+          }
+        }
+      }
+    }
+  }
+  return sheet.build();
+}
+
+/** How far a point is on the south east side of the line a square is folded along. */
+function foldOf({ x, y }: MapPoint, { perCol, perRow }: LandMap): number {
+  return x / perCol - y / perRow;
+}
+
+function crossing(a: MapPoint, b: MapPoint, map: LandMap): MapPoint {
+  const share = foldOf(a, map) / (foldOf(a, map) - foldOf(b, map));
+  return { x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share };
+}
+
+/** What of a convex outline is on one side of the fold. */
+function side(outline: readonly MapPoint[], map: LandMap, sign: number): readonly MapPoint[] {
+  const kept: MapPoint[] = [];
+  outline.forEach((point, i) => {
+    const next = outline[(i + 1) % outline.length]!;
+    const here = foldOf(point, map) * sign;
+    const there = foldOf(next, map) * sign;
+    if (here >= 0) {
+      kept.push(point);
+    }
+    if (here * there < 0) {
+      kept.push(crossing(point, next, map));
+    }
+  });
+  // Touching the fold is not being on both sides of it.
+  return kept.some((point) => foldOf(point, map) * sign > 1e-9) ? kept : [];
+}
+
+function bends(
+  from: MapPoint,
+  to: MapPoint,
+  map: LandMap,
+  isBent: boolean,
+): readonly (readonly [MapPoint, MapPoint])[] {
+  if (!isBent || foldOf(from, map) * foldOf(to, map) >= 0) {
+    return [[from, to]];
+  }
+  const middle = crossing(from, to, map);
+  return [
+    [from, middle],
+    [middle, to],
+  ];
+}
+
+/** One square of the survey, in cells. Also answers for the cells just outside of it. */
+export interface Square {
+  readonly cols: number;
+  readonly rows: number;
+  /** What a cell is, or -1 off the map. */
+  at(col: number, row: number): number;
+}
+
+function squareOf(map: LandMap, square: number, line: number): Square {
+  const { perCol, perRow, width, height, cells } = map;
+  return {
+    cols: perCol,
+    rows: perRow,
+    at(col, row) {
+      const x = square * perCol + col;
+      const y = line * perRow + row;
+      return x < 0 || x >= width || y < 0 || y >= height ? -1 : cells[y * width + x]!;
+    },
+  };
+}
+
+type Triangle = readonly [MapPoint, MapPoint, MapPoint];
+
+export interface Pieces {
+  readonly pieces: readonly { readonly label: number; readonly triangles: readonly Triangle[] }[];
+  /** The edges with water on their right and land on their left. */
+  readonly quays: readonly (readonly [MapPoint, MapPoint])[];
+}
+
+/** East, north, west, south: where the next corner is, and the cells on either hand. */
+const WAYS = [
+  { x: 1, y: 0, leftX: 0, leftY: 0, rightX: 0, rightY: -1 },
+  { x: 0, y: 1, leftX: -1, leftY: 0, rightX: 0, rightY: 0 },
+  { x: -1, y: 0, leftX: -1, leftY: -1, rightX: -1, rightY: 0 },
+  { x: 0, y: -1, leftX: 0, leftY: -1, rightX: -1, rightY: -1 },
+] as const;
+
+interface Loop {
+  readonly label: number;
+  /** Every corner it passes, and the simplified line. */
+  readonly raw: readonly MapPoint[];
+  readonly line: readonly MapPoint[];
+  readonly area: number;
+  /** The middle of a cell just inside. */
+  readonly inside: MapPoint;
+}
+
+/**
+ * Turns the cells of a square into triangles, a set for each region.
+ *
+ * Follows the line round each region with the region on its left. Where three meet, or something
+ * meets the edge of the square, is a fixed point; between those a line is simplified from the same
+ * end whichever region asks, so that two neighbours share every corner. Changes along the edge of
+ * the square on the other side of it are fixed points as well, for the same reason.
+ */
+export function takeApart(
+  square: Square,
+  isWet: (label: number) => boolean,
+  slack = SLACK,
+): Pieces {
+  const { cols, rows } = square;
+  const inside = (col: number, row: number): number =>
+    col < 0 || col >= cols || row < 0 || row >= rows ? -1 : square.at(col, row);
+  const leftOf = (x: number, y: number, way: number): number => {
+    const { leftX, leftY, rightX, rightY } = WAYS[way]!;
+    const left = inside(x + leftX, y + leftY);
+    return left === inside(x + rightX, y + rightY) ? -1 : left;
+  };
+  const isFixed = (x: number, y: number): boolean => {
+    const onSide = x === 0 || x === cols;
+    const onEnd = y === 0 || y === rows;
+    if (onSide && onEnd) {
+      return true;
+    }
+    if (onSide) {
+      const out = x === 0 ? -1 : cols;
+      const own = x === 0 ? 0 : cols - 1;
+      return (
+        square.at(out, y) !== square.at(out, y - 1) || square.at(own, y) !== square.at(own, y - 1)
+      );
+    }
+    if (onEnd) {
+      const out = y === 0 ? -1 : rows;
+      const own = y === 0 ? 0 : rows - 1;
+      return (
+        square.at(x, out) !== square.at(x - 1, out) || square.at(x, own) !== square.at(x - 1, own)
+      );
+    }
+    const [sw, se, nw, ne] = [
+      square.at(x - 1, y - 1),
+      square.at(x, y - 1),
+      square.at(x - 1, y),
+      square.at(x, y),
+    ];
+    const lines = [sw !== se, se !== ne, ne !== nw, nw !== sw];
+    return lines.filter((line) => line).length > 2;
+  };
+
+  const loops: Loop[] = [];
+  const quays: (readonly [MapPoint, MapPoint])[] = [];
+  const used = new Uint8Array((cols + 1) * (rows + 1) * 4);
+  for (let startY = 0; startY <= rows; startY += 1) {
+    for (let startX = 0; startX <= cols; startX += 1) {
+      for (let startWay = 0; startWay < 4; startWay += 1) {
+        const label = leftOf(startX, startY, startWay);
+        if (label < 0 || used[(startY * (cols + 1) + startX) * 4 + startWay] === 1) {
+          continue;
+        }
+        const raw: MapPoint[] = [];
+        const rights: number[] = [];
+        let [x, y, way] = [startX, startY, startWay];
+        do {
+          const { x: dx, y: dy, rightX, rightY } = WAYS[way]!;
+          used[(y * (cols + 1) + x) * 4 + way] = 1;
+          raw.push({ x, y });
+          rights.push(square.at(x + rightX, y + rightY));
+          x += dx;
+          y += dy;
+          // Left first: two cells that only touch at a corner are two patches.
+          way = [way + 1, way, way + 3]
+            .map((to) => to % 4)
+            .find((to) => leftOf(x, y, to) === label)!;
+        } while (x !== startX || y !== startY || way !== startWay);
+
+        const line = simplified(raw, isFixed, slack);
+        if (!isWet(label)) {
+          line.forEach((from, i) => {
+            const to = line[(i + 1) % line.length]!;
+            if (isWet(rights[from.at]!)) {
+              quays.push([from, to]);
+            }
+          });
+        }
+        const first = WAYS[startWay]!;
+        loops.push({
+          label,
+          raw,
+          line,
+          area: areaOf(raw),
+          inside: { x: startX + first.leftX + 0.5, y: startY + first.leftY + 0.5 },
+        });
+      }
+    }
+  }
+
+  const pieces = loops
+    .filter(({ area }) => area > 0)
+    .map((outer) => ({ outer, holes: [] as Loop[] }));
+  for (const hole of loops) {
+    if (hole.area < 0) {
+      const around = pieces
+        .filter(({ outer }) => outer.label === hole.label && isInside(hole.inside, outer.raw))
+        .sort((a, b) => a.outer.area - b.outer.area);
+      around[0]?.holes.push(hole);
+    }
+  }
+  return {
+    pieces: pieces.map(({ outer, holes }) => ({
+      label: outer.label,
+      triangles: trianglesOf(
+        outer.line,
+        holes.map(({ line }) => line),
+      ),
+    })),
+    quays,
+  };
+}
+
+/** A corner that stayed, and which of the raw ones it was. */
+interface Kept extends MapPoint {
+  readonly at: number;
+}
+
+function simplified(
+  raw: readonly MapPoint[],
+  isFixed: (x: number, y: number) => boolean,
+  slack: number,
+): readonly Kept[] {
+  const points = raw.map((point, at): Kept => ({ ...point, at }));
+  let fixed = points.filter(({ x, y }) => isFixed(x, y));
+  if (fixed.length < 2) {
+    // An island: from its lowest corner, or the one that is fixed, to the one farthest from it.
+    const from = fixed[0] ?? points.reduce((best, point) => (isBefore(point, best) ? point : best));
+    const away = ({ x, y }: MapPoint): number => (x - from.x) ** 2 + (y - from.y) ** 2;
+    const to = points.reduce((best, point) =>
+      away(point) > away(best) || (away(point) === away(best) && isBefore(point, best))
+        ? point
+        : best,
+    );
+    fixed = [from, to].sort((a, b) => a.at - b.at);
+  }
+  return fixed.flatMap((from, i) => {
+    const to = fixed[(i + 1) % fixed.length]!;
+    const arc: Kept[] = [];
+    for (let at = from.at; ; at = (at + 1) % points.length) {
+      arc.push(points[at]!);
+      if (at === to.at && arc.length > 1) {
+        break;
+      }
+    }
+    // Always from the same end, or the region on the other side would keep other corners.
+    const isTurned = isBefore(to, from);
+    const kept = plainer(isTurned ? [...arc].reverse() : arc, slack);
+    return (isTurned ? [...kept].reverse() : kept).slice(0, -1);
+  });
+}
+
+function isBefore(a: MapPoint, b: MapPoint): boolean {
+  return a.y < b.y || (a.y === b.y && a.x < b.x);
+}
+
+function plainer(line: readonly Kept[], slack: number): readonly Kept[] {
+  const first = line[0]!;
+  const last = line[line.length - 1]!;
+  const length = Math.hypot(last.x - first.x, last.y - first.y);
+  let worst = 0;
+  let at = 0;
+  line.forEach((point, i) => {
+    const away =
+      length === 0
+        ? Math.hypot(point.x - first.x, point.y - first.y)
+        : Math.abs(turnOf(first, last, point)) / length;
+    if (away > worst) {
+      worst = away;
+      at = i;
+    }
+  });
+  return worst <= slack
+    ? [first, last]
+    : [...plainer(line.slice(0, at + 1), slack).slice(0, -1), ...plainer(line.slice(at), slack)];
+}
+
+/** Twice the area, and positive if they run anticlockwise. */
+function turnOf(a: MapPoint, b: MapPoint, c: MapPoint): number {
+  return (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+}
+
+function areaOf(ring: readonly MapPoint[]): number {
+  return ring.reduce((sum, { x, y }, i) => {
+    const next = ring[(i + 1) % ring.length]!;
+    return sum + (x * next.y - next.x * y) / 2;
+  }, 0);
+}
+
+function isInside({ x, y }: MapPoint, ring: readonly MapPoint[]): boolean {
+  let odd = false;
+  ring.forEach((from, i) => {
+    const to = ring[(i + 1) % ring.length]!;
+    if (
+      from.y > y !== to.y > y &&
+      x < from.x + ((to.x - from.x) * (y - from.y)) / (to.y - from.y)
+    ) {
+      odd = !odd;
+    }
+  });
+  return odd;
+}
+
+function trianglesOf(
+  outer: readonly MapPoint[],
+  holes: readonly (readonly MapPoint[])[],
+): readonly Triangle[] {
+  if (outer.length < 3) {
+    return [];
+  }
+  const rings = [outer, ...holes.filter((hole) => hole.length > 2)];
+  const [contour, ...inner] = rings.map((ring) => ring.map(({ x, y }) => new Vector2(x, y)));
+  const points = rings.flat();
+  return ShapeUtils.triangulateShape(contour!, inner).flatMap((corners) => {
+    const [a, b, c] = corners.map((corner) => points[corner]!) as [MapPoint, MapPoint, MapPoint];
+    const area = turnOf(a, b, c);
+    return area === 0 ? [] : withCorners(area > 0 ? [a, b, c] : [a, c, b], points);
+  });
+}
+
+/**
+ * Cuts a triangle at every corner that lies on one of its edges.
+ *
+ * The triangulation leaves out what is on a straight line, but the piece across that line may have
+ * a corner there, and after rounding a point of light shows between the two.
+ */
+function withCorners(triangle: Triangle, points: readonly MapPoint[]): readonly Triangle[] {
+  for (const [from, to, other] of [
+    triangle,
+    [triangle[1], triangle[2], triangle[0]],
+    [triangle[2], triangle[0], triangle[1]],
+  ] as const) {
+    const run = (to.x - from.x) ** 2 + (to.y - from.y) ** 2;
+    const between = points.find((point) => {
+      const along = (point.x - from.x) * (to.x - from.x) + (point.y - from.y) * (to.y - from.y);
+      return along > 1e-6 && along < run - 1e-6 && turnOf(from, to, point) === 0;
+    });
+    if (between !== undefined) {
+      return [
+        ...withCorners([from, between, other], points),
+        ...withCorners([between, to, other], points),
+      ];
+    }
+  }
+  return [triangle];
+}
+
+/** Lets down into the water the foot of every wall that stands in it. */
+export function sinkWalls(
+  buildings: readonly BufferGeometry[],
+  map: LandMap,
+  horizontalScale: number,
+): void {
+  for (const building of buildings) {
+    const position = building.getAttribute('position');
+    const index = building.getIndex();
+    for (let i = 0; index !== null && i + 2 < index.count; i += 3) {
+      const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+      const top = Math.max(...corners.map((vertex) => position.getZ(vertex)));
+      for (const vertex of corners) {
+        const z = position.getZ(vertex);
+        const isFoot = z < top - 0.01 && z > QUAY_FOOT_M;
+        const [x, y] = [position.getX(vertex), position.getY(vertex)];
+        if (isFoot && map.isSea(x * horizontalScale, y * horizontalScale)) {
+          position.setZ(vertex, QUAY_FOOT_M);
+        }
+      }
+    }
+  }
+}

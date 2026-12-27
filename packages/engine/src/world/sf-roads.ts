@@ -132,18 +132,22 @@ interface Corner extends MapPoint {
  * Builds the ribbons, in the same space as the geometry passed in, whose `z` is up.
  *
  * @param horizontalScale What `x` and `y` are multiplied by to be metres. `z` already is.
+ * @param isSea Where the water is, in metres, for a land whose heights no longer say.
  */
 export function layRoads(
   ways: readonly Way[],
   terrain: BufferGeometry,
   buildings: readonly BufferGeometry[],
   horizontalScale: number,
+  isSea?: (x: number, y: number) => boolean,
 ): SfRibbons {
   const ground = groundOf(terrain);
   const clearanceM = clearanceOf(buildings, terrain, horizontalScale);
   const normal = new Vector3();
-  const isWet = (x: number, y: number): boolean =>
-    Math.abs(ground.at(x / horizontalScale, y / horizontalScale, normal)) < SEA_M;
+  const isWet =
+    isSea ??
+    ((x: number, y: number): boolean =>
+      Math.abs(ground.at(x / horizontalScale, y / horizontalScale, normal)) < SEA_M);
   const plan = planStreets(ways, (x, y) =>
     isWet(x, y) && COMPASS.every(([east, north]) => isWet(x + east * CREEK_M, y + north * CREEK_M))
       ? 0

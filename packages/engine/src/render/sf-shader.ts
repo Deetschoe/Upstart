@@ -14,9 +14,44 @@ import type { Material, WebGLProgramParametersWithUniforms } from 'three';
 
 import { SF_SHEET_Y } from '../world/sf-sea.js';
 import { CITY_FRAGMENT_HEAD, CITY_UNIFORMS } from './city-shader.js';
+import { SF_GROUND_GLSL, SF_GROUND_SURFACE } from './sf-ground-shader.js';
 
 /** What a face of the model is. The first three are `cityWall`'s own numbers. */
-export const SF_SURFACE = Object.freeze({ home: 2, shop: 3, roof: 4, road: 5, ground: 9 });
+export const SF_SURFACE = Object.freeze({
+  home: 2,
+  shop: 3,
+  roof: 4,
+  road: 5,
+  /** Land the map has nothing to say of. */
+  ground: 9,
+  ...SF_GROUND_SURFACE,
+});
+
+/**
+ * What a face of a landmark is, see `world/sf-landmarks.ts`. Above every other kind, so that one
+ * comparison tells the few walls that are drawn here from the city's.
+ */
+export const SF_LANDMARK_SURFACE = Object.freeze({
+  /** Stone, concrete or painted steel, in upright panels if it has a pitch. */
+  plain: 10,
+  /** Glass two storeys tall with the hall behind it. */
+  lobby: 11,
+  /** Salesforce: glass behind sunshades, a screen at the top. */
+  finned: 12,
+  /** Transamerica: rows of small windows in white panels, louvres at the top. */
+  precast: 13,
+  /** 555 California. */
+  granite: 14,
+  /** 181 Fremont. */
+  folded: 15,
+  /** Arches in stone, a pitch apart. */
+  arcade: 16,
+  /** Coit. */
+  fluted: 17,
+  clock: 18,
+  /** Rows of seats going up from a field, with stairs between the blocks. */
+  seats: 19,
+});
 
 const VERTEX_HEAD = /* glsl */ `
 attribute vec4 facade;
@@ -32,7 +67,10 @@ const VERTEX_BODY = /* glsl */ `
 // Centimetres: along the wall, its length, down from its top, and its height off the pavement.
 vSurfaceA = vec4(facade.x, facade.w - facade.z, facade.y, facade.w) * 0.01;
 vSurfaceB = vec4(surface.x, surface.y / 255.0, 0.0, 0.0);
-if (surface.x > 4.5 && facade.w > 5.0) {
+if (surface.x > 9.5) {
+  // Decimetres between openings.
+  vSurfaceB.z = surface.z * 0.1;
+} else if (surface.x > 4.5 && facade.w > 5.0) {
   // A street or a pavement, as world/sf-roads.ts lays them: across from the middle, the distance to
   // the junction at either end, and the kerb, with what the kerb does at those ends above it.
   float flags = floor(facade.w / 1024.0);
@@ -110,6 +148,301 @@ float sfPools() {
 }
 `;
 
+/** The landmarks. `u` and `v` are metres along the wall and up it from the pavement. */
+const LANDMARK_GLSL = /* glsl */ `
+// What glass gives back of the sky, more of it the higher it stands over the street.
+vec3 sfSky(float v) {
+#ifdef USE_FOG
+  return fogColor * (0.5 + 0.5 * clamp(v / 150.0, 0.0, 1.0)) * (1.0 - cityNight);
+#else
+  return vec3(0.0);
+#endif
+}
+
+// Which windows are lit, and how many are once they are too small to tell apart.
+float sfLit(vec2 cell, vec2 size, float seed, float share) {
+  float on = step(1.0 - share, cityHash(floor(cell) + seed * 97.0));
+  return mix(on, share, smoothstep(0.4, 0.9, max(size.x, size.y)));
+}
+
+// A bar that stands off the wall hides the more of it the steeper it is looked at. It starts at
+// every multiple of the period and reaches the way the sight goes.
+float sfProud(float x, float period, float wide, float deep, float slope, float w) {
+  float on = min(wide + deep * abs(slope), 0.8 * period);
+  return stripes(x + 0.5 * period - 0.5 * on * sign(slope), period, on, w);
+}
+
+// Tall panes on thin steel, a rail over the doors, and a warm hall with a back wall.
+void sfLobby(inout vec3 colour, inout vec3 glow, float u, float v, float run, float top, vec2 w) {
+  float pane = run / max(1.0, floor(run / 3.0 + 0.5));
+  float down = top - v;
+  float frame = max(stripes(u + 0.5 * pane, pane, 0.14, w.x), stripes(down + 0.7, 3.1, 0.1, w.y));
+  frame = max(frame, band(down, -1.0, 0.9, w.y));
+  vec2 s = clamp(citySight(u), -4.0, 4.0);
+  vec2 back = vec2(u, v) + s * 7.0;
+  float soft = max(0.15, fwidth(back.x));
+  vec3 hall = mix(vec3(0.3, 0.24, 0.17), vec3(0.17, 0.15, 0.13), step(back.y, 0.0));
+  hall *= 0.7 + 0.5 * stripes(back.x, 2.6, 1.7, soft) * step(0.0, back.y);
+  hall = mix(hall, vec3(0.5, 0.45, 0.36), step(top - 0.6, back.y));
+  float lamps = step(top - 0.6, back.y) * stripes(back.x, 2.0, 0.5, soft);
+  vec3 steel = colour * (0.85 + 0.15 * cityNoise(vec2(u, v) * 0.4));
+  colour = mix(hall * 0.4, steel, frame);
+  glow = (sfSky(20.0) * 0.16 + hall * vec3(1.0, 0.84, 0.6) * (0.12 + 0.75 * cityNight) + 0.35 * lamps) * (1.0 - frame);
+}
+
+// Salesforce Tower. A pale sunshade at every floor and a thinner rail between, uprights every two
+// metres, and blue glass a forearm behind them. Seen from the street the shades close up over the
+// glass, which is why the building is silver from below and blue from across the water.
+void sfFinned(inout vec3 colour, inout vec3 glow, float u, float v, float run, float top, float seed, vec2 w) {
+  float side = run * 0.25;
+  float bay = side / 26.0;
+  const float storey = 4.3;
+  vec2 s = clamp(citySight(u), -4.0, 4.0);
+  float crown = top * 0.895;
+  float up = max(s.y, 0.0);
+  float shade = sfProud(v, storey, 0.34, 0.6, s.y, w.y);
+  float rail = sfProud(v - storey * 0.3, storey, 0.12, 0.22, s.y, w.y);
+  float fin = sfProud(u, bay, 0.17, 0.3, s.x, w.x);
+  float cover = 1.0 - (1.0 - shade) * (1.0 - rail) * (1.0 - fin);
+  vec2 cell = vec2(u / bay, v / storey);
+  vec2 size = w / vec2(bay, storey);
+  float fade = 1.0 - smoothstep(0.3, 0.9, max(size.x, size.y));
+  float pick = cityHash(floor(cell) + seed * 31.0);
+  // Blinds down here and there, and a cloud or two on the glass.
+  float blind = step(0.8, pick) * step(fract(cell.y), 0.98) * fade;
+  vec3 glass = mix(vec3(0.045, 0.1, 0.16), vec3(0.26, 0.28, 0.29), 0.5 * blind);
+  float cloud = 0.75 + 0.5 * cityNoise(vec2(u * 0.05, v * 0.022 + seed));
+  vec3 metal = colour * (1.0 - 0.3 * smoothstep(0.0, 2.0, up) * max(shade, rail));
+  float lit = sfLit(vec2(u / (bay * 2.0), v / storey), w / vec2(bay * 2.0, storey), seed, 0.27);
+  vec3 lamps = vec3(1.0, 0.8, 0.55) * lit * (0.3 + 0.4 * pick * fade) * cityNight;
+  vec3 seen = sfSky(v) * vec3(0.62, 0.82, 1.0) * 0.34 * cloud + lamps;
+  if (v > crown - 0.5) {
+    // The screen: perforated panels on a frame, and the evening through the holes in them.
+    float on = smoothstep(crown - 0.5, crown + 0.5, v);
+    float panel = max(stripes(u + 0.5 * bay, bay * 2.0, 0.55, w.x), stripes(v, storey * 0.5, 0.5, w.y));
+    float mesh_ = max(panel, 0.24);
+    cover = mix(cover, mesh_, on);
+    metal = mix(metal, colour * (0.88 + 0.12 * panel), on);
+    glass = mix(glass, vec3(0.2, 0.22, 0.24), on);
+    vec3 show = mix(vec3(0.3, 0.42, 1.0), vec3(1.0, 0.42, 0.62), 0.5 + 0.5 * sin(u * 6.2831 / run * 2.0 + v * 0.09));
+    seen = mix(seen, sfSky(200.0) * 0.6 + show * cityNight * 0.8, on);
+  }
+  // Nine floors of slot up the middle of each side, with the steel of the crown behind it.
+  float slot = abs(fract(u / side + 0.5) - 0.5) * side;
+  float tall = step(top * 0.86, v);
+  float open = band(slot, 0.0, 1.15, w.x) * tall;
+  float brace = stripes(slot * 1.4 + v, 4.3, 0.5, w.x + w.y);
+  cover = mix(cover, brace * 0.8, open);
+  cover = max(cover, band(slot, 1.15, 1.6, w.x) * tall);
+  seen = mix(seen, sfSky(100.0) * 0.12, open);
+  colour = mix(glass, metal, cover);
+  glow = seen * (1.0 - cover);
+}
+
+// The Pyramid. Windows in rows, whose ends step in as the sides do, and never closer to the corner
+// than a panel. Over the last of them it is louvres, and at the very tip a lamp.
+void sfPrecast(inout vec3 colour, inout vec3 glow, float u, float v, float run, float top, float seed, vec2 w) {
+  const float storey = 4.05;
+  const float bay = 2.9;
+  float x = u - 0.5 * run;
+  float edge = 0.5 * run * (1.0 - v / top) - abs(x);
+  float crown = top * 0.775;
+  vec2 cell = vec2(x / bay, (v - 10.0) / storey);
+  vec2 p = (fract(cell) - 0.5) * vec2(bay, storey);
+  vec2 size = w / vec2(bay, storey);
+  float fade = 1.0 - smoothstep(0.35, 0.9, max(size.x, size.y));
+  float room = smoothstep(1.2, 1.7, edge) * step(10.5, v) * step(v, crown - 1.0);
+  float pane = mix(0.29, box(p, vec2(-0.85, -1.0), vec2(0.85, 1.0), w), fade) * room;
+  // The reveal is deep enough to put the top of every window in shadow.
+  float reveal = box(p, vec2(-0.85, 0.62), vec2(0.85, 1.0), w) * fade * room;
+  float pick = cityHash(floor(cell) + seed * 31.0);
+  float joint = max(stripes(v - 10.0, storey, 0.07, w.y), stripes(x, bay, 0.06, w.x)) * room;
+  vec3 stone = colour * (0.93 + 0.1 * cityNoise(vec2(u * 0.3, v * 0.05))) * (1.0 - 0.22 * joint);
+  float slats = step(crown, v) * stripes(v, 0.9, 0.34, w.y);
+  stone = mix(stone, stone * vec3(0.62, 0.65, 0.68), slats);
+  vec3 glass = vec3(0.075, 0.085, 0.095) * (1.0 - 0.5 * reveal);
+  colour = mix(stone, glass, pane);
+  float lit = sfLit(cell * vec2(0.34, 1.0), size, seed, 0.38);
+  glow = pane * (sfSky(v) * 0.12 * (0.7 + 0.6 * pick) + vec3(1.0, 0.8, 0.54) * lit * 0.6 * cityNight);
+  glow += vec3(1.0, 0.86, 0.66) * smoothstep(top - 5.0, top - 1.0, v) * 1.4 * cityNight;
+}
+
+// 555 California. Bronze glass between brown granite, and twice on the way up a floor of machines
+// behind tall slots.
+void sfGranite(inout vec3 colour, inout vec3 glow, float u, float v, float run, float top, float seed, vec2 w) {
+  const float storey = 3.95;
+  vec2 cell = vec2(floor(u / 1.6), (v - 9.0) / storey);
+  float y = fract(cell.y) * storey;
+  float size = max(w.x / 1.6, w.y / storey);
+  float fade = 1.0 - smoothstep(0.35, 0.9, size);
+  float level = floor(cell.y);
+  float plant = max(1.0 - step(0.5, abs(level - 20.0)), 1.0 - step(0.5, abs(level - 42.0)));
+  float edge = min(u, run - u);
+  float open = mix(0.9, band(edge, 0.24, 1e3, w.x), fade);
+  float pane = mix(0.52, band(y, 1.35, 3.6, w.y), fade) * open;
+  pane = mix(pane, stripes(u, 1.05, 0.5, w.x) * band(y, 0.2, storey - 0.2, w.y), plant);
+  float bars = stripes(u, 1.6, 0.07, w.x) * fade;
+  float pick = cityHash(vec2(cell.x, level) + seed * 31.0);
+  vec3 stone = colour * (0.9 + 0.2 * cityNoise(vec2(u * 0.7, v * 0.3)));
+  stone *= 1.0 - 0.3 * fade * band(y, 1.2, 1.35, w.y);
+  colour = mix(stone, mix(vec3(0.045, 0.036, 0.03), vec3(0.12, 0.085, 0.06), bars), pane);
+  float lit = sfLit(vec2(u / 3.2 + floor(run), cell.y), vec2(w.x / 3.2, w.y / storey), seed, 0.36) * (1.0 - plant);
+  glow = pane * (sfSky(v) * vec3(1.0, 0.86, 0.74) * 0.1 * (0.6 + 0.8 * pick) + vec3(1.0, 0.74, 0.44) * lit * 0.6 * cityNight);
+}
+
+// 181 Fremont. Blue-green glass in tall panes, and two floors left open where the frame crosses.
+void sfFolded(inout vec3 colour, inout vec3 glow, float u, float v, float seed, vec2 w) {
+  const float storey = 4.1;
+  const float bay = 1.52;
+  vec2 cell = vec2(u / bay, v / storey);
+  float fade = 1.0 - smoothstep(0.35, 0.9, max(w.x / bay, w.y / storey));
+  float pick = cityHash(floor(cell) + seed * 31.0);
+  float lines = max(stripes(u, bay, 0.07, w.x), stripes(v, storey, 0.34, w.y));
+  float belt = max(band(v, 78.5, 85.5, w.y), band(v, 147.5, 156.5, w.y));
+  vec3 glass = colour * (0.6 + 0.25 * (pick - 0.5) * fade);
+  glass = mix(glass, vec3(0.028, 0.032, 0.036), belt);
+  lines = mix(lines, stripes(u + v, 6.0, 0.7, w.x + w.y) * 0.8, belt);
+  float cloud = 0.7 + 0.6 * cityNoise(vec2(u * 0.06, v * 0.03 + seed));
+  float lit = sfLit(cell * vec2(0.5, 1.0), w / vec2(bay * 2.0, storey), seed, 0.28);
+  colour = mix(glass, vec3(0.44, 0.48, 0.49), lines);
+  glow = (sfSky(v) * vec3(0.55, 0.85, 0.92) * 0.32 * cloud + vec3(1.0, 0.82, 0.58) * lit * (0.35 + 0.4 * pick * fade) * cityNight) * (1.0 - lines) * (1.0 - belt);
+}
+
+// Arches on piers with a cornice over them. In the long hall there is a row of windows above.
+void sfArcade(inout vec3 colour, inout vec3 glow, float u, float v, float run, float top, float pitch, float seed, vec2 w) {
+  float bay = run / max(1.0, floor(run / pitch + 0.5));
+  float x = abs(fract(u / bay) - 0.5) * bay;
+  // A gallery up the tower measures from its own cornice and not from the street.
+  float hall = step(3.5, pitch);
+  float high = mix(top - 1.4, 8.6, hall);
+  float half_ = bay * 0.34;
+  float spring = high - half_;
+  float soft = max(w.x, w.y);
+  float reach = v > spring ? length(vec2(x, v - spring)) : x;
+  float arch = band(reach, -1.0, half_, soft) * step(mix(top - 7.6, -20.0, hall), v);
+  float rim = band(reach, half_, half_ + 0.35, soft) * step(spring, v);
+  float upper = hall * box(vec2(x, v), vec2(-1.0, 10.1), vec2(bay * 0.27, 12.0), w);
+  float bars = max(stripes(u, bay * 0.17, 0.09, w.x), stripes(v, 1.5, 0.09, w.y)) * hall;
+  vec3 stone = colour * (0.9 + 0.2 * cityNoise(vec2(u * 0.35, v * 0.2)));
+  stone *= 1.0 - 0.16 * max(stripes(v, 0.8, 0.05, w.y), rim);
+  stone *= 1.0 - 0.4 * max(band(v, top - 1.15, top - 0.95, w.y), hall * band(v, 9.1, 9.3, w.y));
+  float hole = max(arch, upper);
+  colour = mix(stone, mix(vec3(0.07, 0.075, 0.075), stone * 0.45, bars), hole);
+  float pick = sfLit(vec2(u / bay, v / 9.5), w / vec2(bay, 9.5), seed, 0.6);
+  glow = hole * (1.0 - bars) * (sfSky(v) * 0.1 + vec3(1.0, 0.74, 0.42) * cityNight * (0.25 + 0.5 * pick));
+}
+
+// Coit Tower, floodlit at night as it always has been.
+void sfFluted(inout vec3 colour, inout vec3 glow, float u, float v, float run, float top, vec2 w) {
+  float flute = run / 24.0;
+  float round_ = mix(1.0, 0.72 + 0.28 * sin(fract(u / flute) * 3.14159), 1.0 - smoothstep(0.3, 0.8, w.x / flute));
+  float x = abs(fract(u / flute) - 0.5) * flute;
+  float soft = max(w.x, w.y);
+  float spring = top - 3.4;
+  float reach = v > spring ? length(vec2(x, v - spring)) : x;
+  float hole = band(reach, -1.0, 0.46, soft) * step(top - 7.8, v);
+  float eyes = box(vec2(x, v), vec2(-1.0, top - 10.4), vec2(0.3, top - 9.4), w);
+  vec3 stone = colour * round_ * (0.88 + 0.2 * cityNoise(vec2(u * 0.6, v * 0.08)));
+  stone *= 1.0 - 0.1 * stripes(v, 1.9, 0.06, w.y);
+  colour = mix(stone, vec3(0.05), max(hole, eyes));
+  glow = colour * vec3(1.0, 0.88, 0.7) * cityNight * (0.25 + 0.45 * smoothstep(0.0, top, v));
+}
+
+// A clock on each side of the tower, at ten past ten, which is when a clock is asked to pose.
+void sfClock(inout vec3 colour, inout vec3 glow, float u, float v, float run, float top, vec2 w) {
+  vec2 p = vec2(u - 0.5 * run, v - (top - 0.5 * run));
+  float soft = max(w.x, w.y);
+  float r = length(p);
+  float face = band(r, -1.0, 3.35, soft);
+  float rim = band(r, 3.35, 3.8, soft);
+  float hour = abs(fract(atan(p.y, p.x) / 6.2831 * 12.0 + 0.5) - 0.5) / 12.0 * 6.2831 * r;
+  float ink = band(hour, 0.0, 0.13, soft) * band(r, 2.45, 3.05, soft);
+  vec2 long_ = vec2(0.866, 0.5);
+  vec2 short_ = vec2(-0.82, 0.572);
+  ink = max(ink, band(abs(p.x * long_.y - p.y * long_.x), 0.0, 0.11, soft) * band(dot(p, long_), -0.5, 2.7, soft));
+  ink = max(ink, band(abs(p.x * short_.y - p.y * short_.x), 0.0, 0.16, soft) * band(dot(p, short_), -0.4, 1.8, soft));
+  vec3 stone = colour * (0.9 + 0.2 * cityNoise(vec2(u, v) * 0.4)) * (1.0 - 0.14 * stripes(v, 0.8, 0.05, w.y));
+  colour = mix(mix(stone, stone * 0.5, rim), mix(vec3(0.78, 0.76, 0.68), vec3(0.03), ink), face);
+  glow = vec3(1.0, 0.88, 0.62) * face * (1.0 - ink) * 0.9 * cityNight;
+}
+
+// Rows of folding seats half a metre above each other, blocks of them parted by concrete stairs, and
+// a seat here and there that somebody left a coat on. run is one bay of the stand.
+void sfSeats(inout vec3 colour, inout vec3 glow, float u, float v, float run, float seed, vec2 w) {
+  float block = run / max(1.0, floor(run / 9.0 + 0.5));
+  float row = v / 0.5;
+  vec2 size = w / vec2(0.55, 0.5);
+  float fade = 1.0 - smoothstep(0.3, 0.9, max(size.x, size.y));
+  float stairs = stripes(u + 0.5 * block, block, 1.3, w.x);
+  float step_ = stripes(v, 0.5, 0.15, w.y);
+  float pick = cityHash(floor(vec2(u / 0.55, row)) + seed * 31.0);
+  vec3 seat = colour * (1.0 + 0.35 * (pick - 0.5) * fade) * (0.86 + 0.28 * cityNoise(vec2(u, v) * 0.35));
+  vec3 poured = vec3(0.46, 0.44, 0.4);
+  colour = mix(mix(seat, poured * 0.7, step_), poured, stairs);
+  glow = colour * vec3(1.0, 0.95, 0.85) * cityNight * 0.12;
+}
+
+void sfLandmark(inout vec3 colour, inout vec3 glow) {
+  float kind = vSurfaceB.x;
+  float seed = vSurfaceB.y;
+  float u = vSurfaceA.x;
+  float v = vSurfaceA.y;
+  float run = max(vSurfaceA.z, 0.01);
+  float top = vSurfaceA.w;
+  vec2 w = max(vec2(fwidth(u), fwidth(v)), vec2(1e-4));
+  vec3 bare = colour;
+  if (kind < 10.5) {
+    float pitch = vSurfaceB.z;
+    colour *= 0.92 + 0.14 * cityNoise(vec2(u * 0.3 + seed * 9.0, v * 0.09));
+    if (pitch > 0.0) {
+      // A slit of window up the middle of every panel.
+      float slit = band(abs(fract(u / pitch) - 0.5) * pitch, 0.0, pitch * 0.13, w.x) * stripes(v + 1.0, 4.2, 2.6, w.y);
+      colour = mix(colour, vec3(0.06, 0.065, 0.07), slit);
+    }
+  } else if (kind < 11.5) {
+    sfLobby(colour, glow, u, v, run, top, w);
+  } else if (kind < 12.5) {
+    sfFinned(colour, glow, u, v, run, top, seed, w);
+  } else if (kind < 13.5) {
+    sfPrecast(colour, glow, u, v, run, top, seed, w);
+  } else if (kind < 14.5) {
+    sfGranite(colour, glow, u, v, run, top, seed, w);
+  } else if (kind < 15.5) {
+    sfFolded(colour, glow, u, v, seed, w);
+  } else if (kind < 16.5) {
+    sfArcade(colour, glow, u, v, run, top, vSurfaceB.z, seed, w);
+  } else if (kind < 17.5) {
+    sfFluted(colour, glow, u, v, run, top, w);
+  } else if (kind < 18.5) {
+    sfClock(colour, glow, u, v, run, top, w);
+  } else {
+    sfSeats(colour, glow, u, v, run, seed, w);
+  }
+  // Pale walls this tall take the blue of the sky as well as the warmth of the street.
+  glow += bare * sfSky(v) * 0.12;
+  // Night: what the sky and the streets leave on a wall that has no lamp of its own.
+  glow += bare * cityNight * (NIGHT_AIR * 0.45 + LAMP_COLOUR * 0.16 * (1.0 - smoothstep(0.0, 11.0, v)));
+  colour *= 1.0 - 0.74 * cityNight;
+}
+`;
+
+/**
+ * three's own fog, less of it on the upper floors of a landmark. The haze over the airport land
+ * comes down to a couple of kilometres (`airport/peninsula.ts`), and in it the tallest thing in the
+ * city was a ghost paler than the sky. Real haze lies low, and the towers stand out of it.
+ */
+const FRAGMENT_FOG = /* glsl */ `
+#ifdef USE_FOG
+  float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
+  if (vSurfaceB.x > 9.5 && vSurfaceB.x < 19.5) {
+    // Gone all the same before the camera stops drawing.
+    float late = max(smoothstep(3050.0, 3550.0, vFogDepth), 0.25 * fogFactor);
+    fogFactor = mix(fogFactor, late, smoothstep(40.0, 280.0, vSurfaceA.y));
+  }
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+#endif
+`;
+
 const FRAGMENT_COLOUR = /* glsl */ `
 #include <color_fragment>
 vec3 cityGlow = vec3(0.0);
@@ -120,7 +453,13 @@ vec3 cityGlow = vec3(0.0);
   vec2 at = vCityPosition.xz;
   float px = max(length(fwidth(at)) * 0.7, 1e-4);
   float near = 1.0 - smoothstep(0.1, 0.5, px);
-  if (vSurfaceB.x < 3.5) {
+  if (vSurfaceB.x > 19.5) {
+    sfGround(diffuseColor.rgb, at, px);
+    cityGlow = diffuseColor.rgb * (lamp * 0.04 + NIGHT_AIR * 0.6 * cityNight);
+    diffuseColor.rgb *= 1.0 - 0.6 * cityNight;
+  } else if (vSurfaceB.x > 9.5) {
+    sfLandmark(diffuseColor.rgb, cityGlow);
+  } else if (vSurfaceB.x < 3.5) {
     cityDistrict = sfDistrict(vSurfaceA.z, vSurfaceA.w, vSurfaceB.y);
     cityWall(diffuseColor.rgb, cityGlow);
     // From across the city a wall of windows is under a pixel each, and their average alone makes
@@ -148,9 +487,8 @@ vec3 cityGlow = vec3(0.0);
   } else if (abs(vCityPosition.y - SF_SHEET_Y * 0.5) < 0.022) {
     // The dead flat sheet the export has where the Bay is, see world/sf-sea.ts. The near copy of
     // a square stores it at -0.031 and the far one at 0.
+    // It takes the light as it comes, by night too, as the sea it runs into beyond the model does.
     diffuseColor.rgb = SF_WATER;
-    cityGlow = SF_WATER * NIGHT_AIR * 0.6 * cityNight;
-    diffuseColor.rgb *= 1.0 - 0.6 * cityNight;
   } else {
     // Concrete in slabs, squared to the blocks, with a broad mottle that lasts into the distance.
     vec2 slab = mat2(0.997, -0.078, 0.078, 0.997) * at;
@@ -170,7 +508,7 @@ vec3 cityGlow = vec3(0.0);
       // Back yards, where people live: grass, bare earth or gravel, lot by lot between the
       // concrete. Which it is changes slowly from lot to lot, so lawns lie together in groups;
       // picked for each lot alone they are a chequerboard.
-      if (distance(at, vec2(1650.0, -1200.0)) > 1100.0 && distance(at, vec2(1150.0, 200.0)) > 950.0) {
+      if (sfHasYards(at)) {
         vec2 lot = (slab + 0.5 * (cityNoise(at * 0.45) - 0.5)) / vec2(7.6, 11.0);
         vec2 cell = floor(lot);
         float yard = cityNoise(cell * 0.29 + 7.3) + 0.16 * (cityHash(cell + 0.5) - 0.5);
@@ -189,9 +527,13 @@ vec3 cityGlow = vec3(0.0);
           diffuseColor.rgb = mix(diffuseColor.rgb, turf, on);
         }
         near *= 1.0 - on;
+      } else {
+        sfLots(diffuseColor.rgb, at, px);
+        near = 0.0;
       }
       diffuseColor.rgb *= 1.0 + (cityNoise(at * 1.9) - 0.5) * 0.12 * near;
       diffuseColor.rgb *= 1.0 - 0.12 * near * max(stripes(slab.x, 3.0, 0.04, w.x), stripes(slab.y, 3.0, 0.04, w.y));
+      sfSouth(diffuseColor.rgb, at, px);
     }
     cityGlow = diffuseColor.rgb * (lamp * 0.04 + NIGHT_AIR * 0.6 * cityNight);
     diffuseColor.rgb *= 1.0 - 0.6 * cityNight;
@@ -210,13 +552,14 @@ export function withSfDetail<T extends Material>(material: T): T {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <fog_pars_fragment>',
-        `#include <fog_pars_fragment>${CITY_FRAGMENT_HEAD}${FRAGMENT_HEAD}`,
+        `#include <fog_pars_fragment>${CITY_FRAGMENT_HEAD}${FRAGMENT_HEAD}${SF_GROUND_GLSL}${LANDMARK_GLSL}`,
       )
       .replace('#include <color_fragment>', FRAGMENT_COLOUR)
       .replace(
         '#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>\ntotalEmissiveRadiance += cityGlow;',
-      );
+      )
+      .replace('#include <fog_fragment>', FRAGMENT_FOG);
   };
   material.customProgramCacheKey = (): string => 'sf-detail';
   return material;

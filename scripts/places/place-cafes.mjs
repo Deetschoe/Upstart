@@ -115,7 +115,12 @@ async function readCity(engine, wanted) {
     .readBinary(file);
   const { SF_SURFACE } = engine.shader;
   const kinds = { [SF_SURFACE.home]: 'home', [SF_SURFACE.shop]: 'shop', [SF_SURFACE.roof]: 'roof' };
-  const flat = [SF_SURFACE.road, SF_SURFACE.ground];
+  const flat = [
+    SF_SURFACE.road,
+    SF_SURFACE.ground,
+    // Grass, wood, paving and the other kinds of open land, in the order they are numbered.
+    ...Array.from({ length: 10 }, (_, i) => SF_SURFACE.grass + i),
+  ];
   const triangles = new Triangles();
   const ground = new Triangles();
   for (const node of document.getRoot().listNodes()) {

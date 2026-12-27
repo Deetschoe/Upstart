@@ -1,0 +1,219 @@
+/**
+ * What the ground of the San Francisco model is made of, between the streets and the houses.
+ *
+ * `world/sf-cut.ts` cuts the land into lawns, squares, car parks, pitches and piers after the map
+ * and writes on each what it is. This draws them, and what the map has no word for: the lots
+ * downtown and south of Market, which are tar and concrete, where the rest of the city has yards.
+ *
+ * A page of functions for `sf-shader.ts`, to come after `street-shader.ts` and the helpers it
+ * needs. The rules there hold here too: no loop, no derivative taken inside, and whatever is
+ * smaller than a pixel fades out by `px`, the size of one on the ground in metres.
+ */
+
+/**
+ * What a piece of land is, in the `surface` of its corners. Over every other number in use there,
+ * so that one comparison finds them.
+ */
+export const SF_GROUND_SURFACE = Object.freeze({
+  grass: 20,
+  wood: 21,
+  paving: 22,
+  parking: 23,
+  pitch: 24,
+  pier: 25,
+  sand: 26,
+  play: 27,
+  dirt: 28,
+  pond: 29,
+});
+
+/** What there is room for round a pitch in the numbers of its corners. See `sf-cut.ts`. */
+export const FRAME_SPARE_M = 10;
+
+export const SF_GROUND_GLSL = /* glsl */ `
+// Where there are gardens behind the houses. Not downtown, not among the sheds south of Market, and
+// not along the Bay, where the land was railway until it was laboratories.
+bool sfHasYards(vec2 at) {
+  return distance(at, vec2(1650.0, -1200.0)) > 1100.0 && distance(at, vec2(1150.0, 200.0)) > 950.0
+    && distance(at, vec2(20.0, -60.0)) > 420.0 && at.x < 2250.0;
+}
+
+// The lots without a garden: tar in some, concrete in the rest, squared to the streets round them,
+// which south of Market run at half a right angle to the others.
+void sfLots(inout vec3 colour, vec2 at, float px) {
+  float beyond = at.x + at.y;
+  bool slant = beyond > 410.0 && beyond < 2700.0 && at.x - at.y > 150.0;
+  vec2 p = (slant ? mat2(0.7071, -0.7071, 0.7071, 0.7071) : mat2(0.997, -0.078, 0.078, 0.997)) * at;
+  vec2 size = vec2(26.0, 19.0);
+  vec2 cell = floor(p / size);
+  vec2 q = p - cell * size;
+  // Mostly the same as its neighbours: picked for each alone they are a chequerboard.
+  float pick = cityNoise(cell * 0.23 + 2.0) + 0.22 * (cityHash(cell + 17.0) - 0.5);
+  vec3 tar = cityAsphalt(at, px) * (1.35 + 0.3 * cityHash(cell + 3.0));
+  vec3 slabs = cityConcrete(vec3(0.27, 0.262, 0.243), q, at, vec2(px), 3.0, px);
+  vec3 lot = pick < 0.52 ? tar : slabs * (0.92 + 0.14 * cityHash(cell + 9.0));
+  // A kerb between two lots, which is all that is left of a fence from above.
+  float edge = 1.0 - box(q, vec2(0.12), size - 0.12, vec2(px));
+  lot = mix(lot, vec3(0.3, 0.29, 0.27), 0.6 * edge);
+  // Each lot is a pixel across from the other side of the Bay.
+  colour = mix(lot, vec3(0.19, 0.188, 0.183), smoothstep(4.0, 14.0, px));
+}
+
+// The last streets before the peninsula, whose land is one long meadow: see airport/peninsula.ts.
+void sfSouth(inout vec3 colour, vec2 at, float px) {
+  float on = smoothstep(1690.0, 1868.0, at.y + 70.0 * (cityNoise(at * 0.021) - 0.5));
+  if (on <= 0.0) return;
+  vec3 turf = vec3(0.2, 0.22, 0.1);
+  cityTurf(turf, at, px);
+  colour = mix(colour, turf, on);
+}
+
+// A line painted round a box, from its middle.
+float sfRound(vec2 p, vec2 half_, float wide, float px) {
+  vec2 w = vec2(px);
+  return box(p, -half_ - wide, half_ + wide, w) - box(p, -half_, half_, w);
+}
+
+float sfRing(vec2 p, float r, float wide, float px) {
+  return band(abs(length(p) - r), 0.0, wide, px);
+}
+
+vec3 sfTennis(vec2 p, vec2 size, vec2 at, float px) {
+  // A row of courts side by side is one pitch on the map.
+  if (size.x > 44.0 && size.y > 26.0) {
+    float each = size.x / floor(size.x / 16.0);
+    p = vec2(p.y, mod(p.x + 0.5 * size.x, each) - 0.5 * each);
+  } else if (size.y > 28.0) {
+    float each = size.y / floor(size.y / 16.0);
+    p.y = mod(p.y + 0.5 * size.y, each) - 0.5 * each;
+  }
+  vec2 w = vec2(px);
+  vec3 c = mix(vec3(0.07, 0.17, 0.1), vec3(0.06, 0.13, 0.25), box(p, vec2(-11.89, -5.49), vec2(11.89, 5.49), w));
+  float line = sfRound(p, vec2(11.86, 5.46), 0.06, px);
+  line = max(line, sfRound(p, vec2(11.86, 4.1), 0.05, px));
+  line = max(line, sfRound(p, vec2(6.4, 4.1), 0.05, px));
+  line = max(line, box(p, vec2(-6.4, -0.03), vec2(6.4, 0.03), w));
+  c *= 0.86 + 0.24 * cityNoise(at * 0.4);
+  c = mix(c, vec3(0.7), line);
+  // The net, from above.
+  return mix(c, vec3(0.05), 0.8 * box(p, vec2(-0.07, -6.4), vec2(0.07, 6.4), w));
+}
+
+vec3 sfHoops(vec2 p, vec2 size, vec2 at, float px) {
+  vec2 half_ = min(vec2(14.0, 7.5), 0.5 * size - 0.6);
+  vec2 w = vec2(px);
+  vec3 c = cityAsphalt(at, px) * 1.7;
+  float in_ = box(p, -half_, half_, w);
+  c = mix(c, vec3(0.1, 0.17, 0.2) * (0.86 + 0.24 * cityNoise(at * 0.5)), in_);
+  vec2 end = vec2(half_.x - abs(p.x), p.y);
+  float key = box(end, vec2(0.0, -2.45), vec2(5.8, 2.45), w);
+  c = mix(c, vec3(0.36, 0.12, 0.07), key);
+  float line = sfRound(p, half_, 0.05, px);
+  line = max(line, in_ * band(p.x, -0.03, 0.03, px));
+  line = max(line, sfRing(p, 1.8, 0.03, px));
+  line = max(line, in_ * sfRing(end - vec2(1.6, 0.0), min(6.7, half_.y - 0.4), 0.03, px));
+  line = max(line, sfRound(end - vec2(2.9, 0.0), vec2(2.9, 2.45), 0.05, px));
+  return mix(c, vec3(0.68), line);
+}
+
+// Home is where the two straight sides of the field meet, and the bases are 27 metres apart.
+vec3 sfDiamond(vec2 p, vec3 turf, vec2 at, float px) {
+  vec2 q = p - 5.0;
+  vec3 clay = vec3(0.34, 0.19, 0.105) * (0.84 + 0.3 * cityNoise(at * 0.7));
+  float reach = length(q - vec2(13.0));
+  float skin = band(reach, -1.0, 29.0, px) * step(-3.0, min(q.x, q.y));
+  float lawn = box(q, vec2(2.0), vec2(25.0), vec2(px)) * (1.0 - band(length(q - 13.7), -1.0, 2.7, px));
+  vec3 c = mix(turf, clay, max(skin * (1.0 - lawn), band(length(q), -1.0, 4.0, px)));
+  float line = max(band(q.x, -0.05, 0.05, px) * step(0.0, q.y), band(q.y, -0.05, 0.05, px) * step(0.0, q.x));
+  vec2 base = abs(q - 27.4 * floor(q / 27.4 + 0.5));
+  float bag = box(base, vec2(-1.0), vec2(0.2), vec2(px)) * step(max(q.x, q.y), 30.0);
+  return mix(c, vec3(0.72), max(line, bag));
+}
+
+vec3 sfField(vec2 p, vec2 size, vec3 turf, float px) {
+  vec2 half_ = 0.5 * size - vec2(2.5, 2.0);
+  vec2 w = vec2(px);
+  float line = sfRound(p, half_, 0.06, px);
+  float in_ = box(p, -half_, half_, w);
+  line = max(line, in_ * band(p.x, -0.06, 0.06, px));
+  float small = min(1.0, half_.y / 32.0);
+  line = max(line, in_ * sfRing(p, 9.15 * small, 0.06, px));
+  vec2 end = vec2(half_.x - abs(p.x), p.y);
+  line = max(line, sfRound(end - vec2(8.25 * small, 0.0), vec2(8.25, 20.15) * small, 0.06, px) * in_);
+  line = max(line, sfRound(end - vec2(2.75 * small, 0.0), vec2(2.75, 9.15) * small, 0.06, px) * in_);
+  return mix(turf, vec3(0.7), line);
+}
+
+// The pieces the land is cut into. 'colour' comes in as the mean of the kind.
+void sfGround(inout vec3 colour, vec2 at, float px) {
+  float kind = vSurfaceB.x;
+  float near = 1.0 - smoothstep(0.03, 0.25, px);
+  // On a pitch or a car park: metres along and across the box round it, and how big that is.
+  float packed_ = floor(-vSurfaceA.y * 100.0 + 0.5);
+  vec2 size = vec2(floor(packed_ / 256.0), mod(packed_, 256.0)) * 0.5;
+  vec2 p = vec2(vSurfaceA.x, vSurfaceA.z) - ${FRAME_SPARE_M.toFixed(1)};
+  vec2 slab = mat2(0.997, -0.078, 0.078, 0.997) * at;
+  if (kind < 20.5) {
+    cityTurf(colour, at, px);
+  } else if (kind < 21.5) {
+    // Under trees: last year's leaves, and earth where nothing grows.
+    cityTurf(colour, at, px);
+    float litter = smoothstep(0.42, 0.7, cityNoise(at * 0.27 + 3.0) + 0.3 * near * (cityNoise(at * 3.1) - 0.5));
+    colour = mix(colour, vec3(0.17, 0.12, 0.07) * (0.8 + 0.4 * cityNoise(at * 5.0)), 0.7 * litter);
+  } else if (kind < 22.5) {
+    vec3 stone = cityConcrete(colour, slab, at, vec2(px), 1.2, px);
+    float brick = max(stripes(slab.x, 9.6, 1.2, px), stripes(slab.y, 9.6, 1.2, px));
+    vec3 clay = vec3(0.32, 0.17, 0.12) * (0.85 + 0.3 * cityNoise(at * 2.0));
+    clay *= 1.0 - 0.25 * near * max(stripes(slab.x, 0.2, 0.02, px), stripes(slab.y, 0.1, 0.02, px));
+    colour = mix(stone, clay, 0.75 * brick);
+  } else if (kind < 23.5) {
+    colour = cityAsphalt(at, px) * 1.12;
+    if (packed_ > 0.5 && size.y > 8.0) {
+      // Two rows nose to nose, then the way between them, and again.
+      float module_ = size.y < 15.0 ? size.y : size.y / floor(size.y / 15.0);
+      float q = mod(p.y, module_);
+      float deep = min(q, size.y < 15.0 ? 99.0 : module_ - q);
+      float bay = band(deep, 0.25, 5.0, px);
+      float ends = band(p.x, 1.5, size.x - 1.5, px);
+      float line = max(bay * stripes(p.x, 2.6, 0.1, px), band(deep, 0.1, 0.22, px)) * ends;
+      colour = mix(colour, CITY_PAINT, 0.8 * line);
+    }
+  } else if (kind < 24.5) {
+    float sport = floor(vSurfaceB.y * 255.0 + 0.5);
+    vec3 turf = colour;
+    cityTurf(turf, at, px);
+    turf *= 0.94 + 0.14 * stripes(p.x, 11.0, 5.5, px);
+    if (packed_ < 0.5) {
+      colour = turf;
+    } else if (sport < 1.5) {
+      colour = sfTennis(p - 0.5 * size, size, at, px);
+    } else if (sport < 2.5) {
+      colour = sfHoops(p - 0.5 * size, size, at, px);
+    } else if (sport < 3.5) {
+      colour = sfDiamond(p, turf, at, px);
+    } else {
+      colour = sfField(p - 0.5 * size, size, turf, px);
+    }
+  } else if (kind < 25.5) {
+    // Planks, bleached, on beams six metres apart.
+    float plank = floor(slab.y / 0.28);
+    colour *= 0.84 + 0.3 * cityNoise(at * 0.12);
+    colour *= 1.0 + 0.3 * near * (cityHash(vec2(plank, floor(slab.x / 6.0))) - 0.5);
+    colour *= 1.0 - 0.4 * max(near * stripes(slab.y, 0.28, 0.025, px), 0.4 * stripes(slab.x, 6.0, 0.06, px));
+  } else if (kind < 26.5) {
+    colour *= 0.86 + 0.26 * cityNoise(at * 0.09) + 0.14 * near * (cityNoise(at * 6.0) - 0.5);
+  } else if (kind < 27.5) {
+    // Rubber, poured in two colours with a soft line between.
+    float pool = cityNoise(at * 0.11 + 5.0);
+    colour = mix(colour, vec3(0.1, 0.22, 0.27), smoothstep(-px, px, (pool - 0.5) * 9.0));
+    colour *= 0.94 + 0.2 * near * (cityHash(floor(at * 40.0)) - 0.5);
+  } else if (kind < 28.5) {
+    float wet = cityNoise(at * 0.17);
+    colour *= 0.74 + 0.46 * wet + 0.3 * near * (cityNoise(at * 7.0) - 0.5);
+    float tracks = stripes(slab.y + 3.0 * cityNoise(at * 0.05), 7.0, 0.5, px);
+    colour *= 1.0 - 0.2 * tracks * smoothstep(0.4, 0.6, wet);
+  } else {
+    colour = SF_WATER * (0.9 + 0.25 * cityNoise(at * 0.2));
+  }
+}
+`;

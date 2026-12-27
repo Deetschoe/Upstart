@@ -1,0 +1,411 @@
+/**
+ * Trees, street lamps, benches, bins, bus shelters and planters in the San Francisco model.
+ *
+ * `scripts/sf-furniture.mjs` has worked out where each of them stands; this fetches that once the
+ * player is in the city and draws the few thousand round them. It costs six draw calls: the two
+ * sorts of tree up close, each again for its shadow, one for every tree further off, and one for
+ * all that is not a tree. What is drawn is chosen again when the camera has moved or turned enough
+ * for it to matter, and not every frame.
+ *
+ * The Mission has furniture of its own, out of the bake. There this draws nothing and is not solid.
+ */
+
+import {
+  BatchedMesh,
+  Color,
+  DynamicDrawUsage,
+  Frustum,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
+  Quaternion,
+  Vector3,
+  type BufferGeometry,
+} from 'three';
+
+import { triangleCount } from '../render/scene-budget.js';
+import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
+import type { Blocker } from './blockers.js';
+import { fetchBytes, FURNITURE_URL } from './sf-files.js';
+import {
+  createPicker,
+  kindOf,
+  MOST_FAR_TREES,
+  MOST_FITTINGS,
+  MOST_NEAR_TREES,
+} from './sf-furniture-pick.js';
+import {
+  bench,
+  broadTree,
+  busShelter,
+  cypressTree,
+  distantTree,
+  litterBin,
+  planter,
+  streetLamp,
+} from './sf-furniture-shapes.js';
+import {
+  chanceAt,
+  decodeFurniture,
+  isSfFurniture,
+  SF_FURNITURE,
+  slotOf,
+  type SfFurniture,
+} from './sf-furniture.js';
+
+/** The camera has to do one of these before anything is chosen again. */
+const MOVED_M = 4;
+const TURNED_RAD = 0.07;
+/** What is chosen reaches this much past the edge of the picture, for the turning in between. */
+const SPARE = 0.12;
+
+/** How many times 7 m each tree grows to, at the least and at the most. */
+const GROWN: readonly (readonly [number, number])[] = [
+  [0.78, 1.12],
+  [1.05, 1.75],
+  [1.25, 2.3],
+];
+/** What a tree far away is painted, by kind. */
+const DISTANT_COLOURS: readonly number[] = [0x5f7440, 0x5c713c, 0x394f33];
+
+/**
+ * What cannot be walked through, by kind: how far along from the middle its posts are, how thick
+ * one is, how far behind the middle they stand and how high. A row of small boxes, because a box
+ * lies along the axes and a bench along its street.
+ */
+interface Solid {
+  readonly along: readonly number[];
+  readonly halfM: number;
+  readonly outM: number;
+  readonly highM: number;
+}
+const SOLID: Readonly<Record<number, Solid>> = Object.freeze({
+  [SF_FURNITURE.lamp]: { along: [0], halfM: 0.11, outM: 0, highM: 6.6 },
+  [SF_FURNITURE.bench]: { along: [-0.6, 0, 0.6], halfM: 0.25, outM: -0.05, highM: 0.85 },
+  [SF_FURNITURE.bin]: { along: [0], halfM: 0.28, outM: 0, highM: 1.05 },
+  [SF_FURNITURE.shelter]: {
+    along: [-1.8, -1.2, -0.6, 0, 0.6, 1.2, 1.8],
+    halfM: 0.3,
+    outM: -0.5,
+    highM: 2.5,
+  },
+  [SF_FURNITURE.planter]: { along: [-0.4, 0.4], halfM: 0.42, outM: 0, highM: 1.1 },
+});
+/** The furthest a part of anything reaches from the middle of it. */
+const WIDEST_M = 2.5;
+
+export type FurnitureLoader = (signal: AbortSignal) => Promise<ArrayBuffer | null>;
+
+const download: FurnitureLoader = (signal) => fetchBytes(FURNITURE_URL, signal, () => undefined);
+
+function sizeOf(kind: number, x: number, z: number): number {
+  const [least, most] = GROWN[kind] ?? [1, 1];
+  return least + (most - least) * chanceAt(x, z, 2);
+}
+
+/** Everything that is drawn. Made when the file has come, and gone with the layer. */
+interface Stand {
+  /** Chooses again if the camera has moved, and clears lamps out of the view. */
+  update(frame: WorldFrame): void;
+  hide(): void;
+  dispose(): void;
+}
+
+function createStand(host: WorldHost, furniture: SfFurniture): Stand {
+  const { x, y, z, headingRad } = furniture;
+  const picker = createPicker(furniture);
+  const foliage = host.materials.get('props');
+
+  const trees = (id: string, shape: BufferGeometry, most: number, note: string): InstancedMesh => {
+    const mesh = new InstancedMesh(shape, foliage, most);
+    mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    // Chosen by what can be seen already, and three would only measure it once.
+    mesh.frustumCulled = false;
+    host.budget.addInstanced(id, mesh, note);
+    mesh.count = 0;
+    mesh.visible = false;
+    return mesh;
+  };
+  const broad = trees('sf-trees', broadTree(), MOST_NEAR_TREES, 'Trees near the player');
+  const cypresses = trees('sf-cypresses', cypressTree(), MOST_NEAR_TREES, 'Cypresses near by');
+  broad.castShadow = true;
+  cypresses.castShadow = true;
+  const distant = trees('sf-far-trees', distantTree(), MOST_FAR_TREES, 'Every tree further off');
+  const colours = new InstancedBufferAttribute(new Float32Array(MOST_FAR_TREES * 3), 3);
+  colours.setUsage(DynamicDrawUsage);
+  distant.instanceColor = colours;
+  const paint = DISTANT_COLOURS.map((hex) => new Color(hex));
+
+  const shapes = [streetLamp(), bench(), litterBin(), busShelter(), planter()];
+  const corners = shapes.reduce((sum, shape) => sum + shape.getAttribute('position').count, 0);
+  // The cars' material, because it is the one whose lamps come on at night.
+  const fittings = new BatchedMesh(MOST_FITTINGS, corners, 0, host.materials.get('car-body'));
+  const shapeIds = shapes.map((shape) => fittings.addGeometry(shape));
+  const slots = Array.from({ length: MOST_FITTINGS }, () => fittings.addInstance(shapeIds[0]!));
+  // White, and said so: the traffic is a batch on this material too, with a colour for each car, and
+  // a batch that has none of its own is drawn in those.
+  const white = new Color(0xffffff);
+  for (const slot of slots) {
+    fittings.setColorAt(slot, white);
+    fittings.setVisibleAt(slot, false);
+  }
+  fittings.frustumCulled = false;
+  fittings.perObjectFrustumCulled = false;
+  fittings.sortObjects = false;
+  fittings.visible = false;
+  fittings.receiveShadow = true;
+  // At the most a few of those in reach are shelters. Counted as if all of them were lamps.
+  host.budget.addBatched(
+    'sf-fittings',
+    fittings,
+    { triangles: triangleCount(shapes[0]!) * MOST_FITTINGS, instances: MOST_FITTINGS },
+    'Lamps, benches, bins, shelters and planters',
+  );
+  for (const shape of shapes) shape.dispose();
+
+  const matrix = new Matrix4();
+  const at = new Vector3();
+  const turn = new Quaternion();
+  const size = new Vector3();
+  const up = new Vector3(0, 1, 0);
+  const frustum = new Frustum();
+  const view = new Matrix4();
+  const eye = new Vector3(Infinity, 0, 0);
+  const facing = new Quaternion();
+  let lens = 0;
+  let shown: readonly number[] = [];
+  let hidden = new Set<number>();
+
+  const placed = (index: number, scale: number): Matrix4 =>
+    matrix.compose(
+      at.set(x[index]!, y[index]!, z[index]!),
+      turn.setFromAxisAngle(up, headingRad[index]!),
+      size.setScalar(scale),
+    );
+
+  function send(mesh: InstancedMesh, count: number): void {
+    mesh.count = count;
+    mesh.visible = count > 0;
+    mesh.instanceMatrix.clearUpdateRanges();
+    mesh.instanceMatrix.addUpdateRange(0, count * 16);
+    mesh.instanceMatrix.needsUpdate = count > 0;
+  }
+
+  function isInView(px: number, py: number, pz: number, slackM: number): boolean {
+    at.set(px, py, pz);
+    const spareM = slackM + at.distanceTo(eye) * SPARE;
+    // The sides, the top and the bottom. The far plane is further off than anything reaches.
+    for (let side = 0; side < 4; side += 1) {
+      if (frustum.planes[side]!.distanceToPoint(at) < -spareM) return false;
+    }
+    return true;
+  }
+
+  function choose(): void {
+    const picked = picker.pick(eye, isInView);
+    let broadCount = 0;
+    let cypressCount = 0;
+    for (const index of picked.near) {
+      const kind = kindOf(furniture, index);
+      placed(index, sizeOf(kind, x[index]!, z[index]!));
+      if (kind === SF_FURNITURE.cypress) cypresses.setMatrixAt(cypressCount++, matrix);
+      else broad.setMatrixAt(broadCount++, matrix);
+    }
+    send(broad, broadCount);
+    send(cypresses, cypressCount);
+
+    picked.far.forEach((index, i) => {
+      const kind = kindOf(furniture, index);
+      placed(index, sizeOf(kind, x[index]!, z[index]!) * picked.farSize[i]!);
+      distant.setMatrixAt(i, matrix);
+      const { r, g, b } = paint[kind]!;
+      colours.setXYZ(i, r, g, b);
+    });
+    send(distant, picked.far.length);
+    colours.clearUpdateRanges();
+    colours.addUpdateRange(0, picked.far.length * 3);
+    colours.needsUpdate = picked.far.length > 0;
+
+    slots.forEach((slot, i) => {
+      const index = picked.fittings[i];
+      fittings.setVisibleAt(slot, index !== undefined);
+      if (index === undefined) return;
+      fittings.setGeometryIdAt(slot, shapeIds[kindOf(furniture, index) - SF_FURNITURE.lamp]!);
+      fittings.setMatrixAt(slot, placed(index, 1));
+    });
+    fittings.visible = picked.fittings.length > 0;
+    shown = picked.fittings;
+    hidden = new Set();
+  }
+
+  /**
+   * Whatever stands between the camera and the player is left out. Trees have this from their
+   * material; what is batched has no root for the shader to judge it by.
+   */
+  function clearView({ camera, player }: WorldFrame): void {
+    const dx = player.x - camera.position.x;
+    const dz = player.z - camera.position.z;
+    const long = dx * dx + dz * dz;
+    // From further off than this it is not the player's own camera, and nothing is in its way.
+    if (long > 400) return;
+    shown.forEach((index, i) => {
+      const kind = kindOf(furniture, index);
+      const px = x[index]! - camera.position.x;
+      const pz = z[index]! - camera.position.z;
+      const t = Math.min(0.95, Math.max(0, (px * dx + pz * dz) / Math.max(long, 0.01)));
+      const wideM = kind === SF_FURNITURE.shelter ? 2.1 : 0.45;
+      const isInWay = Math.hypot(px - dx * t, pz - dz * t) < wideM;
+      if (isInWay === hidden.has(index)) return;
+      fittings.setVisibleAt(slots[i]!, !isInWay);
+      if (isInWay) hidden.add(index);
+      else hidden.delete(index);
+    });
+  }
+
+  return {
+    update(frame): void {
+      const { camera } = frame;
+      camera.updateMatrixWorld();
+      const zoom = camera.projectionMatrix.elements[0]!;
+      if (
+        eye.distanceTo(camera.position) > MOVED_M ||
+        facing.angleTo(camera.quaternion) > TURNED_RAD ||
+        Math.abs(zoom - lens) > 0.03 * lens
+      ) {
+        eye.copy(camera.position);
+        facing.copy(camera.quaternion);
+        lens = zoom;
+        view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        frustum.setFromProjectionMatrix(view);
+        choose();
+      }
+      clearView(frame);
+    },
+    hide(): void {
+      for (const mesh of [broad, cypresses, distant, fittings]) mesh.visible = false;
+      eye.set(Infinity, 0, 0);
+    },
+    dispose(): void {
+      for (const id of ['sf-trees', 'sf-cypresses', 'sf-far-trees', 'sf-fittings']) {
+        host.budget.remove(id);
+      }
+      for (const mesh of [broad, cypresses, distant]) {
+        mesh.geometry.dispose();
+        mesh.dispose();
+      }
+      fittings.dispose();
+    },
+  };
+}
+
+/** Adds what is solid of everything within `radiusM`. */
+export function collectSolid(
+  furniture: SfFurniture,
+  atX: number,
+  atZ: number,
+  radiusM: number,
+  out: Blocker[],
+): void {
+  const { squareM, minX, minZ, cols, rows, first, x, y, z, headingRad } = furniture;
+  const reachM = radiusM + WIDEST_M;
+  const toCol = Math.min(cols - 1, Math.floor((atX + reachM - minX) / squareM));
+  const toRow = Math.min(rows - 1, Math.floor((atZ + reachM - minZ) / squareM));
+  for (let kind = 0; kind <= SF_FURNITURE.planter; kind += 1) {
+    for (
+      let row = Math.max(0, Math.floor((atZ - reachM - minZ) / squareM));
+      row <= toRow;
+      row += 1
+    ) {
+      for (
+        let col = Math.max(0, Math.floor((atX - reachM - minX) / squareM));
+        col <= toCol;
+        col += 1
+      ) {
+        const slot = slotOf(furniture, kind, col, row);
+        for (let i = first[slot]!; i < first[slot + 1]!; i += 1) {
+          if (Math.hypot(x[i]! - atX, z[i]! - atZ) > reachM) continue;
+          const solid = SOLID[kind] ?? {
+            along: [0],
+            halfM: 0.17 * sizeOf(kind, x[i]!, z[i]!),
+            outM: 0,
+            highM: 3 * sizeOf(kind, x[i]!, z[i]!),
+          };
+          const [sin, cos] = [Math.sin(headingRad[i]!), Math.cos(headingRad[i]!)];
+          for (const along of solid.along) {
+            const px = x[i]! + cos * along + sin * solid.outM;
+            const pz = z[i]! - sin * along + cos * solid.outM;
+            out.push({
+              minX: px - solid.halfM,
+              maxX: px + solid.halfM,
+              minZ: pz - solid.halfM,
+              maxZ: pz + solid.halfM,
+              maxY: y[i]! + solid.highM,
+            });
+          }
+        }
+      }
+    }
+  }
+}
+
+/** Asked every frame, and what is asked for hardly moves. */
+const ASKED_AGAIN_M = 3;
+
+export function createSfFurnitureLayer(
+  host: WorldHost,
+  load: FurnitureLoader = download,
+): WorldLayer {
+  const abort = new AbortController();
+  let furniture: SfFurniture | null = null;
+  let stand: Stand | null = null;
+  let isAsked = false;
+  let inCity = false;
+  const solid = { x: Infinity, z: Infinity, radiusM: 0, list: [] as Blocker[] };
+
+  async function fetchFurniture(): Promise<void> {
+    const file = await load(abort.signal);
+    // A city without its furniture is still a city: a server may answer with a page instead.
+    if (file === null || !isSfFurniture(file)) {
+      console.warn('[grandfun] No street furniture: run node scripts/sf-furniture.mjs');
+      return;
+    }
+    const decoded = await decodeFurniture(file);
+    if (!abort.signal.aborted) furniture = decoded;
+  }
+
+  return {
+    id: 'sf-furniture',
+    update(frame): void {
+      inCity = frame.world === 'city';
+      if (!inCity) {
+        stand?.hide();
+        return;
+      }
+      if (!isAsked) {
+        isAsked = true;
+        fetchFurniture().catch((error: unknown) => {
+          if (!abort.signal.aborted) console.error('[grandfun] The street furniture:', error);
+        });
+      }
+      if (furniture === null) return;
+      stand ??= createStand(host, furniture);
+      stand.update(frame);
+    },
+    collectBlockers(x, z, radiusM, out): void {
+      if (!inCity || furniture === null) return;
+      if (Math.hypot(x - solid.x, z - solid.z) > ASKED_AGAIN_M || radiusM !== solid.radiusM) {
+        Object.assign(solid, { x, z, radiusM });
+        solid.list.length = 0;
+        collectSolid(furniture, x, z, radiusM + ASKED_AGAIN_M, solid.list);
+      }
+      for (const blocker of solid.list) out.push(blocker);
+    },
+    dispose(): void {
+      abort.abort();
+      stand?.dispose();
+      stand = null;
+      furniture = null;
+      inCity = false;
+    },
+  };
+}

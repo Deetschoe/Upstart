@@ -28,6 +28,7 @@ const STATIC = join(OUTPUT, 'static');
 const SF_FILES = {
   'city.bin': 'optimise-sf.mjs',
   'ground.bin': 'optimise-sf.mjs',
+  'furniture.bin': 'sf-furniture.mjs',
 };
 /** A git-lfs pointer is about 130 bytes; the real files are megabytes. */
 const LFS_POINTER_MAX_BYTES = 1024;
@@ -112,11 +113,12 @@ await writeFile(
     'San Francisco, California, USA, by jack.simmons, licensed under CC-BY-4.0.',
     'https://sketchfab.com/3d-models/san-francisco-california-usa-839862baded24af68e43ba8ea4b18c7d',
     'https://creativecommons.org/licenses/by/4.0/',
-    'Changes: rescaled, recoloured, the streets relaid as flat ribbons, cut into squares with',
-    'simpler copies for the distance, rounded to a 3 cm grid and compressed.',
+    'Changes: rescaled, recoloured, the streets relaid as flat ribbons, the land cut into parks,',
+    'squares, piers and sea, landmarks rebuilt, cut into squares with simpler copies for the',
+    'distance, rounded to a 3 cm grid and compressed.',
     '',
     'Map data (c) OpenStreetMap contributors, available under the Open Database Licence: the baked',
-    'Mission, the streets of the city, and the traffic lanes and signals derived from them.',
+    'Mission, the streets and the land of the city, and the traffic lanes and signals derived from them.',
     'https://www.openstreetmap.org/copyright',
     '',
     'Company addresses: Registered Business Locations, DataSF, City and County of San Francisco,',

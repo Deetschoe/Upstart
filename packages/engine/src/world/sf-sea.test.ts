@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { resolveSfDrive } from './sf-arrival.js';
-import type { SfHeightfield } from './sf-heightfield.js';
+import { resolveSfWalk, type SfHeightfield } from './sf-heightfield.js';
 import { SF_SEA_FLOOR_Y, SF_SHEET_Y, withSfSea } from './sf-sea.js';
 
 /** A cliff in the west, a quay, and the flat sheet from x = 60 on. A pier runs out at z = 50. */
@@ -28,6 +28,23 @@ describe('the sea round San Francisco', () => {
     expect(land.heightAt(-30, 20)).toBe(40);
     expect(sea.heightAt(-30, 20)).toBeLessThan(0);
     expect(sea.isSea?.(-30, 20)).toBe(true);
+  });
+
+  it('lets a wader out over a low shore, and not up a high quay', () => {
+    const wade = (field: SfHeightfield): number => {
+      let at = { x: 70, z: 20 };
+      for (let step = 0; step < 200; step += 1) {
+        const to = { x: at.x - 0.1, z: at.z };
+        at = resolveSfWalk(field, at, to, field.heightAt(at.x, at.z), 0.35);
+      }
+      return at.x;
+    };
+    const quayOf = (heightM: number): SfHeightfield =>
+      withSfSea({ ...land, heightAt: (x) => (x < 60 ? heightM : SF_SHEET_Y) }, () => false);
+    expect(sea.heightAt(61, 20)).toBeGreaterThan(SF_SEA_FLOOR_Y);
+    expect(sea.isSea?.(61, 20)).toBe(true);
+    expect(wade(quayOf(0.6))).toBeLessThan(55);
+    expect(wade(quayOf(2))).toBeGreaterThan(60);
   });
 
   it('stops a car at the shore and lets one that is in there out', () => {

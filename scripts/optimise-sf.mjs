@@ -3,20 +3,23 @@
  * Makes the San Francisco the game downloads out of the one that was bought.
  *
  * `san_francisco_california_usa.glb` stays as it was delivered and stays the source of truth.
- * This reads it, relays the streets along the lines OpenStreetMap has for them and paints the walls
- * with the engine's own code, cuts the result into 500 m squares with a simpler copy of each,
- * measures the ground, and writes:
+ * This reads it, relays the streets along the lines OpenStreetMap has for them, cuts the land into
+ * parks, squares, car parks, piers and sea along its lines too, paints the walls and puts up the
+ * landmarks, all with the engine's own code. Then it cuts the result into 500 m squares with a
+ * simpler copy of each, measures the ground, and writes:
  *
  *   content/sf/city.bin     the squares: a GLB, quantised, meshopt-compressed and gzipped. Not
  *                           called `.gz`, which some servers unpack on the way and some do not
  *   content/sf/ground.bin   heights every 2 m, and which of them are road
  *
  * Run it again after changing anything that decides what the city looks like: `sf-roads.ts`,
- * `sf-streets.ts`, `sf-surface.ts`, `sf-heightfield.ts`, `sf-chunks.ts`, the streets in
- * `content/osm/` or the fit in `content/georef/`. If it moved a street, run
- * `scripts/traffic/bake-lanes.mjs` as well, or cars will drive where it was. The result depends on
- * nothing else, so the same inputs give the same bytes, and `--check` says whether the files on
- * disk are what the code would write.
+ * `sf-streets.ts`, `sf-land.ts`, `sf-land-map.ts`, `sf-cut.ts`, `sf-landmarks.ts`,
+ * `sf-surface.ts`, `sf-heightfield.ts`, `sf-chunks.ts`, the streets and the land in `content/osm/`
+ * or the fit in `content/georef/`. If it moved a street, run `scripts/traffic/bake-lanes.mjs` as
+ * well, or cars will drive where it was, and if it moved a wall, `scripts/places/place-cafes.mjs`.
+ * After either, `scripts/sf-furniture.mjs`, or trees will stand in doorways.
+ * The result depends on nothing else, so the same inputs give the same bytes, and `--check` says
+ * whether the files on disk are what the code would write.
  *
  *   node scripts/optimise-sf.mjs [--check]
  *
@@ -40,16 +43,24 @@ const OUTPUT = join(ROOT, 'content/sf');
 const CREDIT =
   'San Francisco, California, USA, by jack.simmons, CC-BY-4.0. ' +
   'Changes: rescaled, recoloured, streets relaid as flat ribbons, land under the towers levelled, ' +
-  'bars along the shore removed, split, simplified, compressed. ' +
-  'Street lines (c) OpenStreetMap contributors, ODbL.';
+  'bars along the shore removed, land cut into parks, squares, piers and sea, landmarks added, ' +
+  'split, simplified, compressed. ' +
+  'Street and land use lines (c) OpenStreetMap contributors, ODbL.';
 
 const started = performance.now();
 const say = (line) => console.log(`${((performance.now() - started) / 1000).toFixed(1)}s ${line}`);
 
 await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 
-const simplify = (indices, positions, errorM) =>
-  MeshoptSimplifier.simplify(indices, positions, 3, 0, errorM, ['ErrorAbsolute'])[0];
+const simplify = (indices, positions, errorM, keepEdge) =>
+  MeshoptSimplifier.simplify(
+    indices,
+    positions,
+    3,
+    0,
+    errorM,
+    keepEdge ? ['ErrorAbsolute', 'LockBorder'] : ['ErrorAbsolute'],
+  )[0];
 
 const TYPES = {
   1: Accessor.Type.SCALAR,
