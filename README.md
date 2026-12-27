@@ -7,15 +7,14 @@ controller; keyboard works too.
 |                                                              |                                                                  |
 | ------------------------------------------------------------ | ---------------------------------------------------------------- |
 | ![The main menu](docs/screenshots/menu.jpg)                  | ![Putting a picture on a shirt](docs/screenshots/creator.jpg)    |
-| ![Driving downhill in free roam](docs/screenshots/drive.jpg) | ![The party at the end of the story](docs/screenshots/party.jpg) |
+| ![Driving downhill in Free Roam](docs/screenshots/drive.jpg) | ![The party at the end of the story](docs/screenshots/party.jpg) |
 
-- **Mission:** the streets around 16th and Valencia
-- **Story:** eight short chapters
-- **Free roam:** the whole city
+- **Story Mode:** a story in 13 chapters that starts in the Mission
+- **Free Roam:** the whole city, no missions. Drive, fly, explore
 
 ## Run it
 
-Needs Node 22.12+, pnpm 11 and [git-lfs](https://git-lfs.com) (free roam's city model uses it).
+Needs Node 22.12+, pnpm 11 and [git-lfs](https://git-lfs.com) (Free Roam's city model uses it).
 
 ```sh
 git lfs install && git lfs pull

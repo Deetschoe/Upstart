@@ -1,0 +1,77 @@
+/** Fetching a room's plan, and turning it into meshes, a floor and somewhere to sit. */
+
+import type { BufferGeometry } from 'three';
+
+import type { Blocker } from '../world/blockers.js';
+import { loadCafePlan } from './cafe-registry.js';
+import { buildLeaf, buildPavement } from './door-leaf.js';
+import type { PlaceId } from './doors.js';
+import type { Built } from './place-builder.js';
+import { FLOOR_MARGIN_M, RoomKit, type Hung, type RoomPlan, type Seat } from './room-kit.js';
+
+/** `null` for a place nobody has built. Nothing about a room is downloaded before this. */
+export async function loadPlan(id: PlaceId): Promise<RoomPlan | null> {
+  if (id === 'corner-store') return (await import('./corner-store.js')).CORNER_STORE;
+  if (id === 'clothes-shop') return (await import('./clothes-shop.js')).CLOTHES_SHOP;
+  return loadCafePlan(id);
+}
+
+export interface BuiltRoom {
+  /** In room coordinates. Put the meshes at the origin it was built for. */
+  readonly built: Built;
+  /** The front door from inside, hinged at its own origin. */
+  readonly leaf: BufferGeometry;
+  /** What is outside it, in room coordinates. */
+  readonly pavement: BufferGeometry;
+  readonly blockers: readonly Blocker[];
+  readonly hung: readonly Hung[];
+  readonly seats: readonly Seat[];
+}
+
+/** Outside every room, so a gap between two walls is dusk and not the underside of the city. */
+const SHELL_M = 24;
+
+export function buildRoom(
+  plan: RoomPlan,
+  origin: { readonly x: number; readonly y: number; readonly z: number },
+  night: boolean,
+  page = 0,
+): BuiltRoom {
+  const kit = new RoomKit(plan, origin, night, page);
+  plan.furnish(kit);
+  const { b } = kit;
+  const far = SHELL_M;
+  const middle = plan.size.depth / 2;
+  const dusk = { hex: 0x15161d, glow: 1 };
+  b.at(0, -far / 2, middle, 0, () => {
+    for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      b.at(0, 0, 0, yaw, () => {
+        b.panel(0, 0, -far, far * 2, far * 2, dusk);
+      });
+    }
+    b.quad([-far, 0, far], [far, 0, far], [far, 0, -far], [-far, 0, -far], dusk);
+    b.quad(
+      [-far, far * 2, -far],
+      [far, far * 2, -far],
+      [far, far * 2, far],
+      [-far, far * 2, far],
+      dusk,
+    );
+  });
+  return {
+    built: b.finish(),
+    leaf: buildLeaf(plan.front.door, { region: 'open' }),
+    pavement: buildPavement(night),
+    blockers: kit.blockers,
+    hung: kit.hung,
+    seats: kit.freeSeats(),
+  };
+}
+
+/** Whether a point, in room coordinates, is on the floor. */
+export function onFloor(plan: RoomPlan, x: number, z: number): boolean {
+  const { width, depth } = plan.size;
+  return (
+    Math.abs(x) <= width / 2 + FLOOR_MARGIN_M && z >= -FLOOR_MARGIN_M && z <= depth + FLOOR_MARGIN_M
+  );
+}

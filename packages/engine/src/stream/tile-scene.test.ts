@@ -244,8 +244,8 @@ describe('buildTileScene', () => {
     });
 
     expect(built.cost.props).toBe(2);
-    // 16 triangles a tree, on top of the merged part's one.
-    expect(built.cost.triangles).toBe(1 + 16 * 2);
+    // 54 triangles a tree, on top of the merged part's one.
+    expect(built.cost.triangles).toBe(1 + 54 * 2);
     expect(built.missingModels).toEqual([]);
   });
 

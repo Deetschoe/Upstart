@@ -62,7 +62,10 @@ import {
 } from '../character/appearance.js';
 import type { ClipName } from '../character/clips.js';
 import type { SwingClip } from '../character/combat.js';
+import { createCrowdPaint } from '../character/crowd-paint.js';
+import { dressCharacter, type DressedCharacter, type Expression } from '../character/dresser.js';
 import { loadCharacter, loadClipSet, type LoadedCharacter } from '../character/loader.js';
+import { lookFromAppearance, strangerLook, type CharacterLook } from '../character/look.js';
 import { smoothExpression } from '../face/expression-map.js';
 import { MAX_UNIQUE_MATERIALS, type MaterialRegistry } from '../render/materials.js';
 import { triangleCount } from '../render/scene-budget.js';
@@ -72,11 +75,10 @@ import type { ChatCommand } from '../ui/chat.js';
 /**
  * How many remote avatars may be on screen at once. The rest are hidden, nearest first.
  *
- * **Measured, not chosen.** `public/models/character-male.glb` is one skinned mesh split
- * across five primitives — five materials, no textures — totalling 1,038 triangles. Three.js
- * draws one primitive per call, so one avatar is **5 draw calls and 1,038 triangles**, and
- * `remote-players.test.ts` asserts both against the geometry so a re-export cannot move them
- * silently.
+ * **Measured, not chosen.** The GLB's own body is five primitives and 1,038 triangles, which
+ * `remote-players.test.ts` asserts. It is only drawn when the model has no full skeleton to
+ * dress. A dressed avatar (`character/dresser.ts`, `crowd`) is one mesh:
+ * **1 draw call and about 2,340 triangles**, 2,880 for the heaviest of 300 strangers.
  *
  * The budgets are 150 draw calls and 350,000 triangles. The resident Mission bake is
  * 18 draw calls and 47,473 triangles across its nine ring-0 tiles (read out of
@@ -84,14 +86,15 @@ import type { ChatCommand } from '../ui/chat.js';
  * grid and the local player are together under 15 more. Call the baseline 35 draw calls and
  * 50,000 triangles, which leaves **115 draw calls** and **300,000 triangles**.
  *
- *     draw calls:  8 x 5     =    40  of 115 free  (35%)
- *     triangles:   8 x 1,038 = 8,304  of 300,000   (2.8%)
+ *     draw calls:  8 x 1     =      8  of 115 free  (7%)
+ *     triangles:   8 x 2,880 = 23,040  of 300,000   (7.7%)
+ *     materials:   2 for all of them, one solid and one for whoever is fading
  *
- * Draw calls are the binding constraint and 8 spends about a third of what is left, which
- * keeps room for the city to grow — the honest reason not to go to the 23 the arithmetic
- * would allow. 8 is also the whole instance minus yourself at this goal's stated target of
- * "under ten" players, so in practice nothing is ever hidden. `NET_INSTANCE_CAP` is 30, and
- * the other 21 are culled by distance.
+ * The faces share one texture (`character/crowd-paint.ts`), which has 8 cells: raising this
+ * past that needs a bigger grid there, or the ninth avatar brings a material of its own. 8 is
+ * also the whole instance minus yourself at this goal's stated target of "under ten" players,
+ * so in practice nothing is ever hidden.
+ * `NET_INSTANCE_CAP` is 30, and the other 21 are culled by distance.
  */
 export const MAX_VISIBLE_REMOTE_PLAYERS = 8;
 
@@ -279,7 +282,8 @@ export function remoteAvatarCost(root: Object3D): RemoteAvatarCost {
   let triangles = 0;
   let drawCalls = 0;
   root.traverse((node) => {
-    if (!(node instanceof Mesh)) {
+    // A dressed avatar keeps the GLB's own mesh, hidden, and hidden costs nothing.
+    if (!(node instanceof Mesh) || !node.visible) {
       return;
     }
     triangles += triangleCount(node.geometry);
@@ -299,6 +303,10 @@ interface Avatar {
   readonly drawn: { x: number; y: number; z: number };
   /** The base materials, shared with every other clone of this base. */
   readonly shared: readonly (Material | Material[])[];
+  /** Its face, hair and clothes. Null for a rig the dresser does not know, which is tinted. */
+  readonly dressed: DressedCharacter | null;
+  /** Down, and staying down until the server says otherwise. */
+  dead: boolean;
   /** The head bone, for the expression head-pose. Null if the rig lacks one. */
   readonly head: Object3D | null;
   /**
@@ -336,6 +344,28 @@ interface TintSet {
 const HEAD_YAW_RAD = 0.5;
 const HEAD_PITCH_RAD = 0.3;
 
+/** Above this a tracked expression is meant, and below it a face is just being a face. */
+const EXPRESSION_ONSET = 0.45;
+/** Re-armed every frame it holds, so this is only how long it takes to let go. */
+const TRACKED_FACE_S = 0.25;
+const SWING_FACE_S = 0.6;
+const HURT_FACE_S = 0.8;
+
+/** The drawn face nearest to a tracked one. */
+function trackedExpression(values: ExpressionValues): Expression | null {
+  if (values.happy > EXPRESSION_ONSET) return 'happy';
+  if (values.angry > EXPRESSION_ONSET) return 'angry';
+  if (values.surprised > EXPRESSION_ONSET) return 'talking';
+  return null;
+}
+
+/** Their own four colours, on a face and a wardrobe that follow from who they are. */
+function remoteLook(playerId: PlayerId, appearance: AvatarAppearance): CharacterLook {
+  return lookFromAppearance(appearance, strangerLook(playerId));
+}
+
+const NO_PICTURES = (): null => null;
+
 function materialsOf(source: Material | Material[]): Material[] {
   return Array.isArray(source) ? source : [source];
 }
@@ -370,6 +400,8 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
   /** Tinted sets by appearance key, shared between players wearing the same colours. */
   const tintSets = new Map<string, TintSet>();
   let tintedMaterialCount = 0;
+  /** The dressed avatars' faces. Each pooled body keeps its cell until it is destroyed. */
+  const paint = createCrowdPaint();
 
   /** One loaded GLB per base the roster actually wears. Two entries at most. */
   const sources = new Map<AvatarId, LoadedCharacter>();
@@ -431,7 +463,11 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     }
     const slots = collectMaterialSlots(source.root);
     if (
-      materials.size + fadingMaterialCount + tintedMaterialCount + slots.length >
+      materials.size +
+        paint.materialCount +
+        fadingMaterialCount +
+        tintedMaterialCount +
+        slots.length >
       MAX_UNIQUE_MATERIALS
     ) {
       return null;
@@ -466,6 +502,11 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
   /** Dress an avatar in a player's colours, or back in the base set for no tints. */
   function dress(avatar: Avatar, source: LoadedCharacter, appearance: AvatarAppearance): void {
     const key = isUntinted(appearance) ? null : appearanceKey(appearance);
+    if (avatar.dressed !== null) {
+      avatar.tintKey = key;
+      if (avatar.playerId !== null) avatar.dressed.apply(remoteLook(avatar.playerId, appearance));
+      return;
+    }
     if (key === avatar.tintKey) return;
     if (avatar.tintKey !== null) releaseTintSet(avatar.tintKey);
     avatar.tintKey = null;
@@ -527,7 +568,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     });
   }
 
-  function createAvatar(avatarId: AvatarId, source: LoadedCharacter): Avatar {
+  function createAvatar(avatarId: AvatarId, source: LoadedCharacter, look: CharacterLook): Avatar {
     // Independent skeletons, shared geometry and shared materials — which is the whole
     // reason this is `SkeletonUtils.clone` and not `Object3D.clone`.
     const root = cloneSkeleton(source.root);
@@ -543,6 +584,8 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     root.visible = false;
     scene.add(root);
     const shared = meshes.map((mesh) => mesh.material);
+    const worn = dressCharacter({ root }, look, NO_PICTURES, { crowd: true, paint });
+    const dressed = worn.triangles > 0 ? worn : null;
     const animator = createAnimator(root, source.clips);
     // A pool that already fetched the drunk set hands it to late-created avatars too.
     if (drunkClips !== null) {
@@ -555,6 +598,8 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       meshes,
       drawn: { x: 0, y: 0, z: 0 },
       shared,
+      dressed,
+      dead: false,
       head: root.getObjectByName('mixamorig:Head') ?? null,
       resting: shared,
       tintKey: null,
@@ -599,6 +644,11 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
    * a hard cut is a worse dissolve and a better citizen than a shared material nobody owns.
    */
   function applyFade(avatar: Avatar, fade: number): boolean {
+    if (avatar.dressed !== null) {
+      // Carried by its own geometry, so there is nobody else to fade by mistake.
+      avatar.dressed.setOpacity(Math.min(1, Math.max(0, fade)));
+      return fade > 0;
+    }
     if (fade >= 1) {
       stopFading(avatar);
       return true;
@@ -613,7 +663,10 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         (total, mesh) => total + materialsOf(mesh.material).length,
         0,
       );
-      if (materials.size + fadingMaterialCount + needed > MAX_UNIQUE_MATERIALS) {
+      if (
+        materials.size + paint.materialCount + fadingMaterialCount + needed >
+        MAX_UNIQUE_MATERIALS
+      ) {
         return false;
       }
       const clones: Material[] = [];
@@ -651,6 +704,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       });
     }
     avatar.playerId = null;
+    avatar.dead = false;
     avatar.hasLast = false;
     avatar.expression = null;
     avatar.root.visible = false;
@@ -675,6 +729,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
   function destroy(avatar: Avatar): void {
     release(avatar);
     avatar.animator.dispose();
+    avatar.dressed?.dispose();
     avatar.root.traverse((node) => {
       if (node instanceof SkinnedMesh) {
         node.skeleton.dispose();
@@ -702,7 +757,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         if (wrongBase === undefined) return null;
         destroy(wrongBase);
       }
-      free = createAvatar(appearance.avatarId, source);
+      free = createAvatar(appearance.avatarId, source, remoteLook(playerId, appearance));
       pool.push(free);
     }
     free.playerId = playerId;
@@ -789,17 +844,28 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       const resolved: SwingClip =
         clip === 'punchCombo' && !avatar.animator.available.has('punchCombo') ? 'punch' : clip;
       avatar.animator.play(resolved);
+      avatar.dressed?.setExpression('angry', SWING_FACE_S);
       // `lastNowMs` is the relay clock the update loop runs on; an avatar exists, so at
       // least one update has run and the clock is set.
       avatar.lastSwingAtMs = lastNowMs;
     },
 
     playReaction(playerId: PlayerId, clip: 'ribHit' | 'death'): void {
-      byPlayer.get(playerId)?.animator.play(clip);
+      const avatar = byPlayer.get(playerId);
+      if (avatar === undefined) {
+        return;
+      }
+      avatar.animator.play(clip);
+      if (clip === 'death') avatar.dead = true;
+      else avatar.dressed?.setExpression('hurt', HURT_FACE_S);
     },
 
     respawnAt(playerId: PlayerId, x: number, z: number): void {
-      byPlayer.get(playerId)?.animator.release();
+      const avatar = byPlayer.get(playerId);
+      if (avatar !== undefined) {
+        avatar.animator.release();
+        avatar.dead = false;
+      }
       const snapshot = latest.get(playerId);
       buffer.forget(playerId);
       if (snapshot === undefined) {
@@ -1049,8 +1115,20 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         // write. Multiplied fresh each frame — the mixer resets the bone, so nothing
         // accumulates. Beyond the label distance the wire stops feeding this anyway.
         const target = expressionTargets.get(playerId);
-        if (target !== undefined && avatar.head !== null) {
+        if (target !== undefined) {
           avatar.expression = smoothExpression(avatar.expression ?? target, target, deltaS);
+        }
+        if (avatar.dressed !== null) {
+          const { dressed, expression } = avatar;
+          dressed.setExpression(avatar.dead ? 'dead' : snapshot.drunk ? 'drunk' : 'neutral');
+          const tracked = expression === null ? null : trackedExpression(expression);
+          if (tracked !== null) dressed.setExpression(tracked, TRACKED_FACE_S);
+          dressed.update(
+            deltaS,
+            (expression?.lookX ?? 0) * HEAD_YAW_RAD,
+            -(expression?.lookY ?? 0) * HEAD_PITCH_RAD,
+          );
+        } else if (avatar.expression !== null && avatar.head !== null) {
           const { lookX, lookY } = avatar.expression;
           avatar.head.rotateY(lookX * HEAD_YAW_RAD);
           avatar.head.rotateX(-lookY * HEAD_PITCH_RAD);
@@ -1090,6 +1168,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       for (const avatar of pool) {
         stopFading(avatar);
         avatar.animator.dispose();
+        avatar.dressed?.dispose();
         // The one thing a clone owns outright: `SkeletonUtils.clone` rebuilds the skeleton
         // with its own bones, and a `Skeleton` holds a bone texture on the GPU.
         avatar.root.traverse((node) => {
@@ -1099,6 +1178,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         });
         scene.remove(avatar.root);
       }
+      paint.dispose();
       pool.length = 0;
       byPlayer.clear();
       latest.clear();

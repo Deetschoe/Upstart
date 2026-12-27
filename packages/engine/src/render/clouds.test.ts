@@ -118,7 +118,7 @@ describe('createClouds', () => {
     clouds.dispose();
   });
 
-  it('takes the shared clouds material, blended and lit', () => {
+  it('takes the shared clouds material, blended and unlit', () => {
     const materials = createMaterialRegistry();
     const clouds = createClouds({ materials });
     const material = soleMaterial(instancedMesh(clouds.object));
@@ -418,6 +418,25 @@ describe('Clouds.update — the sun', () => {
     expect(night).toBeLessThan(day * 0.5);
     // Not off, either: the layer still has to read as cloud against a `0x0a0f1c` sky.
     expect(night).toBeGreaterThan(0);
+
+    clouds.dispose();
+  });
+
+  it('stays white by day, with only a gentle cool underside', () => {
+    const clouds = newClouds();
+    clouds.update(skyState(1), 1 / 60, new Vector3());
+    const colour = instancedMesh(clouds.object).geometry.getAttribute('color');
+
+    let white = 0;
+    for (let vertex = 0; vertex < colour.count; vertex += 1) {
+      const red = colour.getX(vertex);
+      const blue = colour.getZ(vertex);
+      // Linear light: 0.6 is a pale grey on screen. Below it a facet reads as rock.
+      expect(red).toBeGreaterThan(0.6);
+      expect(blue).toBeGreaterThanOrEqual(red - 1e-6);
+      white += red > 0.95 ? 1 : 0;
+    }
+    expect(white / colour.count).toBeGreaterThanOrEqual(0.5);
 
     clouds.dispose();
   });

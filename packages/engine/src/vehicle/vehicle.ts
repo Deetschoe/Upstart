@@ -23,6 +23,7 @@ import { createCarMesh, type CarMesh } from './car-mesh.js';
 import type { CarPose } from './collision.js';
 import {
   DEFAULT_VEHICLE_TUNING,
+  WHEELSPIN_FULL_MPS,
   bodyTilt,
   createVehicleState,
   speedKph,
@@ -41,6 +42,8 @@ import {
  * than after it.
  */
 const TILT_TAU_S = 0.09;
+/** The shell's tremble at full wheelspin, about two centimetres at the bumpers. */
+const SHAKE_RAD = 0.006;
 
 /**
  * Where the driver sits, in car-local metres.
@@ -72,7 +75,15 @@ export const PASSENGER_SEAT_OFFSET = Object.freeze({
   z: DRIVER_SEAT_OFFSET.z,
 });
 
+/** What a vehicle needs of whatever is drawn for it. */
+export type VehicleBody = Pick<
+  CarMesh,
+  'root' | 'tilt' | 'wheelRadiusM' | 'setWheelPose' | 'setLamps'
+>;
+
 export interface VehicleOptions {
+  /** Drawn by somebody else. Left out, it is the player's own car. */
+  readonly body?: VehicleBody;
   readonly tuning?: VehicleTuning;
   readonly startX?: number;
   readonly startZ?: number;
@@ -123,6 +134,12 @@ export interface Vehicle {
    * and nothing downstream can be reading a stale zero.
    */
   groundY: number;
+  /**
+   * How the road lies under the car: nose up and left side up are positive. Like the height, it
+   * is the caller's to find out. The whole car takes it, wheels and all, and the lean and dive
+   * of the body go on top.
+   */
+  slope(pitchRad: number, rollRad: number): void;
   update(input: VehicleInput, deltaS: number): void;
   /** Returns the car to its start pose, at rest, with the lean and the wheels zeroed. */
   reset(): void;
@@ -135,6 +152,8 @@ export interface Vehicle {
    * it had when it was summoned is a car that drives off without you.
    */
   park(x: number, z: number, headingRad: number): void;
+  /** Head and tail lamps, which only glow after dark. On while somebody is driving. */
+  setLamps(on: boolean): void;
   dispose(): void;
 }
 
@@ -156,7 +175,7 @@ export function createVehicle(
   const startHeadingRad = options.startHeadingRad ?? 0;
   const resolvePose = options.resolvePose;
 
-  const mesh: CarMesh = createCarMesh(budget, materials);
+  const mesh: VehicleBody = options.body ?? createCarMesh(budget, materials);
 
   let state = createVehicleState(startX, startZ, startHeadingRad);
   let rollRad = 0;
@@ -170,8 +189,14 @@ export function createVehicle(
    * precision for no reason. Same reasoning as the heading wrap in vehicle-math.ts.
    */
   let wheelRollRad = 0;
+  /** The same for the driven pair, which part company with the front pair in a burnout. */
+  let drivenRollRad = 0;
+  let shakeS = 0;
   /** See {@link Vehicle.groundY}. Zero until a caller probes the world and says otherwise. */
   let groundY = 0;
+
+  // Which way it points first, then how the hill lies that way.
+  mesh.root.rotation.order = 'YXZ';
 
   const applyPose = (): void => {
     // There is still no suspension: the car is *placed* on the road rather than sprung on it,
@@ -192,14 +217,20 @@ export function createVehicle(
     //
     // Set on `tilt`, which carries the glazing as well as the shell. Setting it on `body`
     // alone left the lamps and windows behind on every corner — see the note in car-mesh.ts.
-    mesh.tilt.rotation.set(-pitchRad, 0, rollRad);
-    mesh.setWheelPose(state.steerRad, wheelRollRad);
+    const shake = SHAKE_RAD * (state.wheelspinMps / WHEELSPIN_FULL_MPS);
+    mesh.tilt.rotation.set(
+      -pitchRad + shake * Math.sin(shakeS * 71),
+      0,
+      rollRad + shake * Math.sin(shakeS * 53),
+    );
+    mesh.setWheelPose(state.steerRad, wheelRollRad, drivenRollRad);
   };
 
   applyPose();
 
   return {
     root: mesh.root,
+    setLamps: mesh.setLamps,
 
     get tuning(): VehicleTuning {
       return tuning;
@@ -229,6 +260,11 @@ export function createVehicle(
       mesh.root.position.y = next;
     },
 
+    slope(slopePitchRad: number, slopeRollRad: number): void {
+      mesh.root.rotation.x = -slopePitchRad;
+      mesh.root.rotation.z = slopeRollRad;
+    },
+
     update(input: VehicleInput, deltaS: number): void {
       // A backgrounded tab resumes with a delta of many seconds, and the frame loop is
       // expected to clamp it. A zero or negative step is still a no-op rather than a
@@ -245,7 +281,7 @@ export function createVehicle(
         // Identity means the step was clear, which is nearly every step. Comparing the
         // object rather than its fields keeps the common case free.
         if (resolved !== (state as CarPose)) {
-          // Only the three fields collision owns are taken. Steer angle and both
+          // Only the fields collision owns are taken. Steer angle and both
           // accelerations still describe what the driver asked for and what the dynamics
           // did with it, and a resolver that could rewrite them would be able to fake a
           // corner the car never took — the body lean reads those.
@@ -253,6 +289,7 @@ export function createVehicle(
             ...state,
             x: resolved.x,
             z: resolved.z,
+            headingRad: resolved.headingRad,
             speedMps: resolved.speedMps,
           };
         }
@@ -261,7 +298,12 @@ export function createVehicle(
       // Rolling without slipping: one wheel revolution per 2πr of travel. Sign follows
       // from the frame — positive speed is travel toward +z, and a positive rotation about
       // the wheel's own +x axis carries the top of the tyre that way.
-      wheelRollRad = wrapAngle(wheelRollRad + (state.speedMps / mesh.wheelRadiusM) * deltaS);
+      const turned = (state.speedMps / mesh.wheelRadiusM) * deltaS;
+      wheelRollRad = wrapAngle(wheelRollRad + turned);
+      drivenRollRad = wrapAngle(
+        drivenRollRad + turned + (state.wheelspinMps / mesh.wheelRadiusM) * deltaS,
+      );
+      shakeS = (shakeS + deltaS) % 100;
 
       const target = bodyTilt(state.lateralAccelMps2, state.longitudinalAccelMps2, tuning);
       rollRad = damp(rollRad, target.rollRad, TILT_TAU_S, deltaS);
@@ -275,6 +317,7 @@ export function createVehicle(
       rollRad = 0;
       pitchRad = 0;
       wheelRollRad = 0;
+      drivenRollRad = 0;
       applyPose();
     },
 
@@ -283,6 +326,7 @@ export function createVehicle(
       rollRad = 0;
       pitchRad = 0;
       wheelRollRad = 0;
+      drivenRollRad = 0;
       applyPose();
     },
 

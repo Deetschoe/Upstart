@@ -1,0 +1,83 @@
+/**
+ * How far the camera's arm may reach indoors.
+ *
+ * The walls stop it: past them there is only the floor's apron, the dark, and the backs of
+ * whatever hangs there. The front one lets it out while the player stands before the door and
+ * looks into the room, because coming in from the street would otherwise begin at the back of his
+ * own neck. It closes as he turns to look along the windows, and as he walks aside.
+ */
+
+import type { RoomSize } from './room-kit.js';
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** Off the wall, past the shelves on it: seen from among them they have no backs. */
+const OFF_WALL_M = 0.5;
+/** Under the ceiling, which has no top: from above it the floor is an island in the dark. */
+const UNDER_CEILING_M = 0.25;
+/** From a lampshade, close to which it is all there is to see. */
+const OFF_SHADE_M = 0.8;
+/** How squarely the arm has to point out of the front wall: shut below, wide open above. */
+const SHUT = 0.72;
+const OPEN = 0.93;
+/** How far to the side of the door he may be: wide open within the first, shut past the second. */
+const BEFORE_M = 0.75;
+const ASIDE_M = 1.6;
+
+/** The share of the way from one point to another, `0`–`1`, that is clear of the walls. */
+export function armInRoom(size: RoomSize, origin: Point, from: Point, to: Point): number {
+  const reach = (start: number, end: number, low: number, high: number): number => {
+    if (end > high) return Math.max(0, (high - start) / (end - start));
+    if (end < low) return Math.max(0, (start - low) / (start - end));
+    return 1;
+  };
+  const half = size.width / 2 - OFF_WALL_M;
+  const [x0, z0] = [from.x - origin.x, from.z - origin.z];
+  const [x1, z1] = [to.x - origin.x, to.z - origin.z];
+  const sides = reach(x0, x1, -half, half);
+  const back = reach(z0, z1, Number.NEGATIVE_INFINITY, size.depth - OFF_WALL_M);
+  const front = reach(z0, z1, OFF_WALL_M, Number.POSITIVE_INFINITY);
+  const under = reach(
+    from.y - origin.y,
+    to.y - origin.y,
+    Number.NEGATIVE_INFINITY,
+    size.height - UNDER_CEILING_M,
+  );
+  const long = Math.hypot(x1 - x0, z1 - z0);
+  const out = long === 0 ? 1 : (z0 - z1) / long;
+  const share = (value: number): number => Math.min(1, Math.max(0, value));
+  const ajar =
+    share((out - SHUT) / (OPEN - SHUT)) * share((ASIDE_M - Math.abs(x0)) / (ASIDE_M - BEFORE_M));
+  return Math.min(sides, back, under, front + (1 - front) * ajar);
+}
+
+/** The share of the way that is clear of lampshades. For somebody in a chair, who keeps still. */
+export function armUnderLamps(
+  hung: readonly Point[],
+  origin: Point,
+  from: Point,
+  to: Point,
+): number {
+  const [dx, dy, dz] = [to.x - from.x, to.y - from.y, to.z - from.z];
+  const long = Math.hypot(dx, dy, dz);
+  if (long === 0) return 1;
+  let clear = 1;
+  for (const lamp of hung) {
+    const [x, y, z] = [
+      origin.x + lamp.x - from.x,
+      origin.y + lamp.y - from.y,
+      origin.z + lamp.z - from.z,
+    ];
+    const along = (x * dx + y * dy + z * dz) / long;
+    const asideSq = x * x + y * y + z * z - along * along;
+    // Beside the arm, behind his head, or right over it.
+    if (asideSq >= OFF_SHADE_M ** 2 || along <= 0) continue;
+    const enter = (along - Math.sqrt(OFF_SHADE_M ** 2 - asideSq)) / long;
+    if (enter > 0.2 && enter < clear) clear = enter;
+  }
+  return clear;
+}

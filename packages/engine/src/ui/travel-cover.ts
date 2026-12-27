@@ -1,0 +1,53 @@
+/** The picture over the world while it is swapped for another part of itself. */
+
+export interface TravelCover {
+  show(label: string): void;
+  /** 0..1, or `null` when the size of the download is not known. */
+  progress(fraction: number | null): void;
+  hide(): void;
+  dispose(): void;
+}
+
+const FADE_MS = 250;
+
+export function createTravelCover(mount: HTMLElement): TravelCover {
+  const root = document.createElement('div');
+  root.setAttribute('role', 'status');
+  root.style.cssText =
+    'position:absolute;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;' +
+    'justify-content:center;gap:14px;background:#10141b;color:#f2f4f7;opacity:0;' +
+    `transition:opacity ${String(FADE_MS)}ms;font:500 20px system-ui,sans-serif`;
+  const label = document.createElement('div');
+  const track = document.createElement('div');
+  track.style.cssText = 'width:220px;height:4px;border-radius:2px;background:#ffffff26';
+  const bar = document.createElement('div');
+  bar.style.cssText = 'height:100%;width:0;border-radius:2px;background:#f2f4f7';
+  track.append(bar);
+  root.append(label, track);
+  mount.append(root);
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  return {
+    show(text): void {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      label.textContent = text;
+      bar.style.width = '0';
+      root.style.display = 'flex';
+      root.style.opacity = '1';
+    },
+    progress(fraction): void {
+      bar.style.width = `${String(Math.round((fraction ?? 0) * 100))}%`;
+    },
+    hide(): void {
+      root.style.opacity = '0';
+      timer = setTimeout(() => {
+        root.style.display = 'none';
+      }, FADE_MS);
+    },
+    dispose(): void {
+      if (timer !== null) clearTimeout(timer);
+      root.remove();
+    },
+  };
+}

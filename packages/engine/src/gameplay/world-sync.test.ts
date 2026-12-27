@@ -84,7 +84,7 @@ describe('world sync', () => {
 
     expect(state.field.bagsRemaining).toBe(1);
     expect(state.field.pickupsOnGround).toBe(1);
-    expect(state.field.group.children[0]?.scale.x).toBeCloseTo(0.88 ** 2, 6);
+    expect(state.field.carts[0]?.damage).toBe(2);
   });
 
   it('turns a punch into an object_hit and applies the shrink only on the echo', () => {
@@ -94,10 +94,10 @@ describe('world sync', () => {
     const from = 4 - PUNCH_REACH_M * 0.5;
     expect(state.field.punch(0, from, 0)).toEqual({ hit: true, broke: false, dropped: null });
     expect(state.sent).toEqual([{ kind: 'object_hit', objectId: 1 }]);
-    expect(state.field.group.children[0]?.scale.x).toBe(1);
+    expect(state.field.carts[0]?.damage).toBe(0);
 
     state.fact({ kind: 'object_shrink', objectId: 1 } as GameEvent);
-    expect(state.field.group.children[0]?.scale.x).toBeCloseTo(0.88, 6);
+    expect(state.field.carts[0]?.damage).toBe(1);
 
     state.fact({ kind: 'object_burst', objectId: 1 } as GameEvent);
     state.fact(spawnFact(2, 'food'));

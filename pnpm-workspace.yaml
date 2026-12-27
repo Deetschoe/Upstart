@@ -2,3 +2,5 @@ packages:
   - 'packages/*'
   - 'pipeline'
   - 'server'
+minimumReleaseAgeExclude:
+  - '@sojogg/sdk@0.1.11'

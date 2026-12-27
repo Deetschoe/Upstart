@@ -1,14 +1,39 @@
 import {
-  createPhase0Runtime,
-  createRuntime,
+  browserPads,
+  CHAPTERS,
+  CUE_BANK,
+  createAccessibilityState,
+  createCharacterStage,
+  createControllerSettings,
+  createMenuHaptics,
+  defaultStoryStorage,
+  figureOf,
+  handleDisplayName,
+  loadStorySave,
+  openPictureStore,
+  picturesIn,
   readStoredIdentity,
-  showCharacterSelect,
-  type ChatReply,
+  showMainMenu,
+  skylineLight,
+  createVoiceSettings,
+  standardMenuSettings,
+  voiceLineUrl,
+  voiceMenuRows,
+  warmSfPreview,
+  type LoadProgress,
+  type MenuChoice,
+  type PictureStore,
   type PlayerIdentity,
+  type SessionMode,
+  type StoryProgress,
 } from '@grandfun/engine';
-import type { BuilderOverlay } from '@grandfun/editor';
 
-import { startMultiplayer } from './multiplayer.js';
+import type { Disposable, Game } from './game.js';
+import { createSojoSession } from './sojo.js';
+import type { SojoSession } from './sojo.js';
+
+// `pnpm build:static` publishes only the recordings that may be. See `audio/public-sounds.ts`.
+if (import.meta.env['VITE_SOUNDS'] === 'public') CUE_BANK.publishedOnly();
 
 /**
  * The GrandFun client shell.
@@ -23,7 +48,9 @@ import { startMultiplayer } from './multiplayer.js';
  *
  * | URL                          | What runs                                          |
  * |------------------------------|----------------------------------------------------|
- * | `/`                          | Character runtime: WASD, follow camera, F3 overlay |
+ * | `/`                          | The main menu, then the mode chosen there          |
+ * | `/?mode=mission`             | Straight into a mode: `mission`, `story` or `free` |
+ * | `/?spawn=x,z`, `/?time=hh:mm` | Straight into the Mission, for the harnesses      |
  * | `/?scene=phase0`             | Phase 0 proving ground, free drive                 |
  * | `/?scene=phase0&bench=1`     | Phase 0 benchmark: scripted route, pinned 1440x900 |
  *
@@ -31,7 +58,7 @@ import { startMultiplayer } from './multiplayer.js';
  * a measurement rig that greets everyone who opens the page will eventually be mistaken
  * for the game.
  *
- * ## Why the editor is wired up here, of all places
+ * ## Why the editor is wired up by the shell, in `./game.ts`
  *
  * The shell is the only module allowed to know about both halves. ESLint forbids
  * `packages/engine` from importing `@grandfun/editor`, and correctly so — the game must
@@ -39,7 +66,7 @@ import { startMultiplayer } from './multiplayer.js';
  * therefore publishes three seams and nothing more: {@link Runtime.onBuilderChange} to
  * say *when*, {@link Runtime.onFrame} to say *how often*, and
  * {@link Runtime.setEditorMaterialStats} to put imported art's budget on the F3 overlay
- * beside the city's. The `import('@grandfun/editor')` below is dynamic so that the whole
+ * beside the city's. The `import('@grandfun/editor')` there is dynamic so that the whole
  * editor — three's FBX and OBJ loaders included — is a separate chunk that is fetched on
  * the first `/build` and never on a cold load.
  *
@@ -47,7 +74,7 @@ import { startMultiplayer } from './multiplayer.js';
  * chat command, because the chat line belongs to the engine and its body belongs to the
  * editor.
  *
- * ## And why the relay is wired up here too
+ * ## And why the relay is wired up there too
  *
  * The same rule, one boundary over. `packages/engine` may not open a socket and
  * `packages/net` may not know what an avatar is, so the shell owns the join: it asks for a
@@ -64,173 +91,240 @@ if (mount === null) {
 
 const params = new URLSearchParams(window.location.search);
 
-interface Disposable {
-  start(): void;
-  dispose(): void;
-}
-
 /**
- * Who the deltas this session writes are attributed to.
+ * The URLs that promise a world rather than a menu.
  *
- * Hard-coded because there is no sign-in yet and an unattributed delta is worse than a
- * wrong one: the delta log is append-only, so an author written today cannot be corrected
- * later without rewriting history, which `CLAUDE.md` forbids outright.
+ * Every one of them is used by a script that starts measuring or driving as soon as the page is
+ * up, and a menu in front of it would be a script that hangs.
  */
-const AUTHOR = 'deetschoe';
+const HARNESS_PARAMS = ['scene', 'spawn', 'select', 'time', 'bench', 'props', 'shadows'] as const;
+
+const modeParam = params.get('mode');
+const requestedMode: SessionMode | null =
+  modeParam === 'mission' || modeParam === 'story' || modeParam === 'free' ? modeParam : null;
 
 // `container` is taken as a parameter rather than closed over: narrowing a
 // module-scope `const` to non-null does not survive into a function body.
-// `identity` is null for the scenes that have no business joining an instance.
-function boot(container: HTMLElement, identity: PlayerIdentity | null): Disposable {
-  if (params.get('scene') === 'phase0') {
-    return createPhase0Runtime({
-      container,
-      benchmark: params.get('bench') === '1',
-      // `?props=` exists so a failing budget can be bisected without a rebuild: halve the
-      // count, re-measure, and the difference names the cause.
-      propCount: Number.parseInt(params.get('props') ?? '', 10) || 10_000,
-      shadows: params.get('shadows') === '1',
-    });
-  }
-
-  let overlay: BuilderOverlay | null = null;
-  // The in-flight import, kept so that toggling `/build` twice in the second it takes to
-  // fetch the chunk builds one overlay rather than two.
-  let pending: Promise<BuilderOverlay> | null = null;
-  let detachFrame: (() => void) | null = null;
-
-  // `?spawn=x,z` (local ENU metres) starts the session somewhere specific — the parity
-  // and interaction harnesses spawn on the Stonemill sidewalk instead of walking there.
-  const spawnParam = (params.get('spawn') ?? '').split(',').map(Number);
-  const spawnAt =
-    spawnParam.length === 2 && spawnParam.every(Number.isFinite)
-      ? { x: spawnParam[0] ?? 0, z: spawnParam[1] ?? 0 }
-      : undefined;
-
-  // `?time=hh:mm` freezes the sky at that local (San Francisco) time — the parity
-  // harness captures in stable light, and anyone can sightsee at noon during a real dusk.
-  const timeParam = /^(\d{1,2}):(\d{2})$/.exec(params.get('time') ?? '');
-  let skyTimeOverrideMs: number | undefined;
-  if (timeParam !== null) {
-    const frozen = new Date();
-    frozen.setHours(Number(timeParam[1]), Number(timeParam[2]), 0, 0);
-    skyTimeOverrideMs = frozen.getTime();
-  }
-
-  const runtime = createRuntime({
+async function bootPhase0(container: HTMLElement): Promise<Disposable> {
+  const { createPhase0Runtime } = await import('./phase0.js');
+  return createPhase0Runtime({
     container,
-    ...(spawnAt !== undefined ? { spawnAt } : {}),
-    ...(skyTimeOverrideMs !== undefined ? { skyTimeOverrideMs } : {}),
-    ...(identity === null ? {} : { appearance: identity.appearance }),
-    commands: [
-      {
-        name: 'save',
-        usage: '/save — write this session’s edits to content/deltas/',
-        summary: 'Write this session’s edits to disk.',
-        group: 'build',
-        run: (): ChatReply => {
-          if (overlay === null) {
-            return { tone: 'error', text: 'Nothing to save — use /build first.' };
-          }
-          // Fire and forget: `run` is synchronous, and the overlay prints the outcome to
-          // its own hint bar, which is on screen precisely when there is anything to save.
-          void overlay.save();
-          return { tone: 'system', text: 'Saving…' };
-        },
-      },
-    ],
+    benchmark: params.get('bench') === '1',
+    // `?props=` exists so a failing budget can be bisected without a rebuild: halve the
+    // count, re-measure, and the difference names the cause.
+    propCount: Number.parseInt(params.get('props') ?? '', 10) || 10_000,
+    shadows: params.get('shadows') === '1',
   });
-
-  const load = async (): Promise<BuilderOverlay> => {
-    const { createBuilderOverlay } = await import('@grandfun/editor');
-    const built = createBuilderOverlay({
-      canvas: runtime.renderer.domElement,
-      camera: runtime.camera,
-      root: runtime.scene,
-      // Null when the bake is not being served. The overlay composes its own authored
-      // index in front of this, so placing and re-selecting a model still works without
-      // a city; only picking baked geometry goes away.
-      resolver: runtime.city,
-      // The same object answers both questions, but the overlay is not told that. `city`
-      // is null when no bake is being served, and then the panel honestly reports no
-      // licence rather than an empty one.
-      provenance:
-        runtime.city === null
-          ? null
-          : {
-              dataSourcesFor: (tileId) => runtime.city?.tile(tileId)?.manifest.dataSources ?? [],
-            },
-      author: AUTHOR,
-    });
-    overlay = built;
-    detachFrame = runtime.onFrame((deltaS) => {
-      built.update(deltaS);
-    });
-    runtime.setEditorMaterialStats(() => built.materials.stats());
-    return built;
-  };
-
-  runtime.onBuilderChange((active) => {
-    if (!active) {
-      overlay?.setActive(false);
-      return;
-    }
-    pending ??= load();
-    void pending
-      .then((built) => {
-        // `runtime.building` is re-read rather than trusting `active`: the chunk may take a
-        // second to arrive, and `/build` twice in that second must not leave the panels up
-        // over a camera that has already gone back to the player.
-        built.setActive(runtime.building);
-      })
-      .catch((error: unknown) => {
-        pending = null;
-        console.error('The builder failed to load.', error);
-      });
-  });
-
-  if (import.meta.env.DEV) {
-    // The parity harness (scripts/parity/capture.mjs) drives the camera and reads the
-    // renderer stats through this. Dev-only: production bundles expose nothing.
-    (globalThis as { __grandfun?: unknown }).__grandfun = runtime;
-  }
-
-  // Started after the runtime exists and before the first frame: the socket needs somewhere
-  // to put the avatars, and the world must not wait on the socket to draw.
-  const multiplayer = identity === null ? null : startMultiplayer(runtime, identity);
-
-  return {
-    start(): void {
-      runtime.start();
-    },
-    dispose(): void {
-      multiplayer?.dispose();
-      detachFrame?.();
-      overlay?.dispose();
-      runtime.dispose();
-    },
-  };
 }
 
-// Top-level await, because the identity is answered by a human and the world is built
-// with it. Phase 0 is a measurement rig — it has no player to name and no instance to
-// join. A stored identity skips the screen (the second visit, and what a browser test
+// Asked before anything else, because the identity is answered by a human and the world is built
+// with it. A stored identity skips the screen (the second visit, and what a browser test
 // seeds); `?select=1` forces it back up to change character.
-async function resolveIdentity(): Promise<PlayerIdentity | null> {
-  if (params.get('scene') === 'phase0') return null;
+//
+// Sojo is asked first. A signed-in player wears their handle whatever the stored identity
+// says, and a stored handle whose sign-in has since lapsed is not kept: the `@` is a
+// proof, and a proof that expired goes back through the screen.
+async function resolveIdentity(sojo: SojoSession, pictures: PictureStore): Promise<PlayerIdentity> {
   const stored = readStoredIdentity();
-  if (stored !== null && params.get('select') !== '1') return stored;
-  return showCharacterSelect(stored);
+  const signedIn = sojo.provider.current;
+  const handle = signedIn === null ? null : handleDisplayName(signedIn);
+  if (stored !== null && params.get('select') !== '1') {
+    if (handle !== null) return { ...stored, name: handle };
+    if (!stored.name.startsWith('@')) return stored;
+  }
+  const { showCharacterSelect } = await import('./creator.js');
+  return showCharacterSelect(stored, { signIn: sojo.provider, pictures });
 }
-const identity = await resolveIdentity();
 
-const runtime = boot(mount, identity);
-runtime.start();
+/** Loads the page again without its query, which is the one clean slate that cannot leak. */
+function quitToMenu(): void {
+  window.location.assign(window.location.pathname);
+}
+
+/** Where the story stands, for the menu's "Continue". `null` before there is anything to lose. */
+function storyProgress(): StoryProgress | null {
+  const save = loadStorySave(
+    defaultStoryStorage(),
+    CHAPTERS.map(({ id }) => id),
+  );
+  const chapter = CHAPTERS[save.chapter];
+  return save.chapter === 0 || chapter === undefined
+    ? null
+    : { chapter: chapter.title, number: save.chapter + 1 };
+}
+
+/** Builds the chosen game under the menu, and takes it down again if the player cancels. */
+async function loadGame(
+  container: HTMLElement,
+  identity: PlayerIdentity,
+  pictures: PictureStore,
+  choice: MenuChoice,
+  report: (progress: LoadProgress) => void,
+  signal: AbortSignal,
+): Promise<Game> {
+  if (choice.mode === 'free') {
+    warmSfPreview(signal);
+  }
+  const { bootGame } = await import('./game.js');
+  signal.throwIfAborted();
+  const game = bootGame({
+    container,
+    identity,
+    pictures,
+    session: choice.mode,
+    held: true,
+    onQuit: quitToMenu,
+  });
+  try {
+    game.start();
+    await game.runtime.whenPlayable(report, signal);
+    if (choice.mode === 'free' && !signal.aborted) {
+      await game.runtime.enterFreeRoam(report, signal);
+    }
+    signal.throwIfAborted();
+  } catch (error) {
+    game.dispose();
+    throw error;
+  }
+  if (choice.mode === 'story') {
+    game.runtime.beginStory(choice.startOver);
+  }
+  return game;
+}
+
+/** The main menu, from its first frame to the first frame of play. */
+async function playFromMenu(
+  container: HTMLElement,
+  sojo: SojoSession,
+  pictures: PictureStore,
+): Promise<Game> {
+  let identity = await resolveIdentity(sojo, pictures);
+  await pictures.load(picturesIn(figureOf(identity).look));
+  let game: Game | null = null;
+
+  // The same saved settings the runtime reads when it is built. There is no mixer yet for the
+  // speaker choice to act on, so it is only remembered.
+  const accessibility = createAccessibilityState();
+  const voices = createVoiceSettings();
+  let hearing: HTMLAudioElement | null = null;
+  const controller = createControllerSettings({ mixer: { setController: async () => true } });
+  const haptics = createMenuHaptics(() => controller.vibration);
+  // `?mode=` never shows the list, so nothing has been pressed yet to tell.
+  let padInHand = browserPads().some((pad) => pad !== null);
+
+  const stage = createCharacterStage({
+    pictures: pictures.source,
+    mood: skylineLight(Date.now()),
+    reduceMotion: accessibility.reduceMotion,
+  });
+  stage.show(figureOf(identity));
+  // The menu is up, so the world's code may come. A failure is reported by the load that needs it.
+  void import('./game.js').catch(() => undefined);
+
+  const menu = showMainMenu({
+    stage: stage.element,
+    story: storyProgress,
+    ...(requestedMode === null ? {} : { startWith: { mode: requestedMode, startOver: false } }),
+    load: async (choice, report, signal) => {
+      // One renderer at a time: the world needs the graphics card more than the picture does.
+      stage.setRunning(false);
+      try {
+        game = await loadGame(container, identity, pictures, choice, report, signal);
+      } catch (error) {
+        stage.setRunning(true);
+        throw error;
+      }
+    },
+    changeCharacter: async () => {
+      const { showCharacterSelect } = await import('./creator.js');
+      identity = await showCharacterSelect(identity, {
+        signIn: sojo.provider,
+        pictures,
+        stage,
+        cancellable: true,
+        submitLabel: 'Save',
+        onFeedback: haptics.feedback,
+      });
+    },
+    settings: standardMenuSettings({
+      accessibility,
+      controller,
+      onVibrationChange: haptics.sample,
+      extra: voiceMenuRows(voices, () => {
+        // No world yet and so no mixer: the page can play one small file by itself.
+        hearing?.pause();
+        if (voices.voice === 'off') return;
+        hearing = new Audio(voiceLineUrl(voices.voice, 'hello', 0));
+        void hearing.play().catch(() => undefined);
+      }),
+    }),
+    onFeedback: (kind, device) => {
+      padInHand = device === 'pad';
+      haptics.feedback(kind, device);
+    },
+    reduceMotion: accessibility.reduceMotion,
+  });
+  await menu.chosen;
+  menu.dispose();
+  // After the menu's own fade, or the character blinks out before the street does.
+  setTimeout(() => {
+    stage.dispose();
+  }, 500);
+  haptics.dispose();
+  controller.dispose();
+  // Assigned inside `load`, which has settled or `chosen` would not have.
+  const loaded = game as Game | null;
+  if (loaded === null) {
+    throw new Error('The menu closed without a game.');
+  }
+  loaded.play(padInHand);
+  return loaded;
+}
+
+async function open(container: HTMLElement): Promise<Disposable> {
+  if (params.get('scene') === 'phase0') {
+    const rig = await bootPhase0(container);
+    rig.start();
+    return rig;
+  }
+  const direct = requestedMode === null && HARNESS_PARAMS.some((name) => params.has(name));
+  const sojo = await createSojoSession();
+  const pictures = await openPictureStore();
+  let game: Game;
+  if (direct) {
+    const identity = await resolveIdentity(sojo, pictures);
+    await pictures.load(picturesIn(figureOf(identity).look));
+    const { bootGame } = await import('./game.js');
+    game = bootGame({
+      container,
+      identity,
+      pictures,
+      session: 'mission',
+      held: false,
+      onQuit: quitToMenu,
+    });
+    game.start();
+  } else {
+    game = await playFromMenu(container, sojo, pictures);
+  }
+  sojo.track('play_start');
+  // Sojo's pill sits over the health bar and wants a pointer, so it is up only while the game
+  // is paused. A controller never locks the pointer, which is why the lock is not the test.
+  sojo.showUi(false);
+  game.runtime.onPauseChange((paused) => {
+    sojo.showUi(paused);
+  });
+  return game;
+}
+
+const opened = open(mount);
 
 // Vite replaces the module on edit; without this the old render loop keeps running and
 // the frame budget quietly doubles every time you save a file.
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
-    runtime.dispose();
+    void opened.then((game) => {
+      game.dispose();
+    });
   });
 }

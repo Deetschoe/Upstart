@@ -8,7 +8,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createKeyboard, type Keyboard } from './keyboard.js';
+import { createKeyboard, onAChair, type Keyboard } from './keyboard.js';
 
 /** Records what was registered, so a test fires the handler the keyboard actually installed. */
 function recorder(): {
@@ -56,6 +56,39 @@ describe('createKeyboard', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('focuses while the right button is down over the picture, and not over a panel', () => {
+    class Canvas {}
+    vi.stubGlobal('HTMLCanvasElement', Canvas);
+    const press = (button: number, target: unknown): void => {
+      keys.handlers.get('mousedown')?.({ button, target });
+    };
+    press(2, {});
+    press(0, new Canvas());
+    expect(keyboard.sample().focusHeld).toBe(false);
+    press(2, new Canvas());
+    expect(keyboard.sample().focusHeld).toBe(true);
+    keys.handlers.get('mouseup')?.({ button: 2 });
+    expect(keyboard.sample().focusHeld).toBe(false);
+  });
+
+  it("keeps the browser's own menu off the picture, which would swallow the release", () => {
+    class Canvas {}
+    vi.stubGlobal('HTMLCanvasElement', Canvas);
+    const preventDefault = vi.fn();
+    keys.handlers.get('contextmenu')?.({ target: {}, preventDefault });
+    expect(preventDefault).not.toHaveBeenCalled();
+    keys.handlers.get('contextmenu')?.({ target: new Canvas(), preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+  });
+
+  it('says hello on G and something else on H, once a press', () => {
+    down('KeyG');
+    expect(keyboard.sample().edges).toMatchObject({ greet: true, tease: false });
+    expect(keyboard.sample().edges.greet).toBe(false);
+    down('KeyH');
+    expect(keyboard.sample().edges).toMatchObject({ greet: false, tease: true });
   });
 
   describe('sprint', () => {
@@ -189,5 +222,47 @@ describe('createKeyboard', () => {
       down('KeyF');
       expect(keyboard.sample().edges.vehicle).toBe(true);
     });
+  });
+
+  describe('both pedals', () => {
+    it('is brake and throttle together, on either throttle key', () => {
+      down('KeyS');
+      expect(keyboard.sample().bothPedals).toBe(0);
+      down('KeyW');
+      expect(keyboard.sample().bothPedals).toBe(1);
+      up('KeyW');
+      down('Space');
+      expect(keyboard.sample().bothPedals).toBe(1);
+      up('KeyS');
+      expect(keyboard.sample().bothPedals).toBe(0);
+    });
+  });
+
+  describe('looking behind', () => {
+    it('lasts as long as `Z` is down and leaves the driving keys alone', () => {
+      down('KeyW');
+      down('KeyZ');
+      expect(keyboard.sample()).toMatchObject({ lookBackHeld: true, x: 0, z: 1 });
+      expect(keyboard.sample().lookBackHeld).toBe(true);
+      up('KeyZ');
+      expect(keyboard.sample()).toMatchObject({ lookBackHeld: false, z: 1 });
+    });
+
+    it('ends when chat takes the keys', () => {
+      down('KeyZ');
+      keyboard.setCaptured(true);
+      expect(keyboard.sample().lookBackHeld).toBe(false);
+      keyboard.setCaptured(false);
+      expect(keyboard.sample().lookBackHeld).toBe(false);
+    });
+  });
+
+  it('neither jumps nor punches from a chair, and still gets up', () => {
+    down('Space');
+    down('KeyQ');
+    down('KeyW');
+    const seated = onAChair(keyboard.sample());
+    expect(seated).toMatchObject({ jumpHeld: false, punchHeld: false, z: 1 });
+    expect(seated.edges).toMatchObject({ jump: false, punch: false });
   });
 });

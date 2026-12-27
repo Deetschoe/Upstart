@@ -165,6 +165,58 @@ export function diffMaterialSlotRows(
 }
 
 // ---------------------------------------------------------------------------
+// Pure: the texture generator's own view model
+// ---------------------------------------------------------------------------
+
+/** The `value` a target picker uses for "every material on this object". */
+export const ALL_SLOTS_TARGET = '';
+
+export interface TextureTargetOption {
+  /** The slot id, or {@link ALL_SLOTS_TARGET}. */
+  readonly value: string;
+  readonly label: string;
+}
+
+/**
+ * What the "apply to" picker offers.
+ *
+ * "Every material" comes first and is the default, because a facade model that arrives with
+ * six slots almost always wants one texture across all of them — the slots are the
+ * exporter's idea of the mesh, not the builder's idea of the building. Naming a single slot
+ * is the escape hatch for the case where they differ.
+ */
+export function textureTargetOptions(
+  rows: readonly MaterialSlotRow[],
+): readonly TextureTargetOption[] {
+  const options: TextureTargetOption[] = [
+    { value: ALL_SLOTS_TARGET, label: `every material (${String(rows.length)})` },
+  ];
+  for (const row of rows) {
+    options.push({ value: row.slotId, label: row.title });
+  }
+  return Object.freeze(options.map((option) => Object.freeze(option)));
+}
+
+/**
+ * The first few words of the description, as the filename the texture is written under.
+ *
+ * The server slugs whatever it is given, so this only has to be the *interesting* part.
+ * Sending the whole paragraph would produce a name slugged from "a" and "the".
+ */
+export function defaultTextureName(description: string): string {
+  return description.trim().split(/\s+/).slice(0, 6).join(' ');
+}
+
+/** What the panel emits when Generate is pressed. The glue does the rest. */
+export interface TextureGenerationIntent {
+  readonly description: string;
+  /** `null` for a purely written description. */
+  readonly reference: File | null;
+  /** `null` means every slot on the selected object. */
+  readonly slotId: MaterialSlotId | null;
+}
+
+// ---------------------------------------------------------------------------
 // Pure: the transform read-out
 // ---------------------------------------------------------------------------
 
@@ -228,6 +280,16 @@ export interface MaterialInspectorHandlers {
   readonly onOpacityCommit: (slotId: MaterialSlotId, from: number, to: number) => void;
   /** A texture picked from the drop folder, or `null` for "clear the map". */
   readonly onTextureSelected: (slotId: MaterialSlotId, url: string | null) => void;
+  /**
+   * The user asked for a texture to be drawn for the selection.
+   *
+   * Optional, and the whole generator section is absent without it — the panel is
+   * constructible by a host that has no dev server behind it, and a Generate button that
+   * can only ever fail is worse than no button. The glue posts the request, writes the
+   * result through the command stack, and reports back through
+   * {@link MaterialInspector.setGenerationStatus}.
+   */
+  readonly onGenerateTexture?: (intent: TextureGenerationIntent) => void;
 }
 
 export interface MaterialInspectorOptions {
@@ -255,6 +317,10 @@ export interface MaterialInspector {
    */
   syncSlots(slots: readonly MaterialSlot[]): void;
   setTextureUrls(urls: readonly string[]): void;
+  /** Disable the generator's controls while a request is in flight, and say so. */
+  setGenerationBusy(busy: boolean): void;
+  /** The generator's own status line. `''` clears it. */
+  setGenerationStatus(line: string, tone?: 'ok' | 'error'): void;
   setVisible(visible: boolean): void;
   dispose(): void;
 }
@@ -282,7 +348,90 @@ flex:0 0 auto}
 .${CSS_PREFIX}__pct{width:34px;text-align:right;flex:0 0 auto}
 .${CSS_PREFIX} select{width:100%;margin-top:4px;background:#161b22;color:#d8dee9;
 border:1px solid rgba(143,188,187,0.3);border-radius:3px;font:inherit;padding:2px}
+.${CSS_PREFIX}__gen{border-top:1px solid rgba(143,188,187,0.18);
+border-bottom:1px solid rgba(143,188,187,0.18);padding:8px 0;margin-bottom:2px}
+.${CSS_PREFIX}__genhead{color:#a3be8c;margin-bottom:4px}
+.${CSS_PREFIX}__gen textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:44px;
+background:#161b22;color:#d8dee9;border:1px solid rgba(143,188,187,0.3);border-radius:3px;
+font:inherit;padding:3px}
+.${CSS_PREFIX}__genfile{display:flex;align-items:center;gap:6px;margin-top:4px}
+.${CSS_PREFIX}__genfile input{flex:1 1 auto;min-width:0;font:inherit;color:#7d8899}
+.${CSS_PREFIX}__genrun{width:100%;margin-top:6px;background:#2e3b30;color:#d8dee9;
+border:1px solid rgba(163,190,140,0.5);border-radius:3px;font:inherit;padding:3px;cursor:pointer}
+.${CSS_PREFIX}__genrun:hover:enabled{background:#3a4a3c}
+.${CSS_PREFIX}__genrun:disabled{opacity:0.45;cursor:default}
+.${CSS_PREFIX}__genstatus{margin-top:4px;color:#7d8899;overflow-wrap:anywhere}
+.${CSS_PREFIX}__genstatus[data-tone="error"]{color:#d9707a}
 `;
+
+interface GeneratorElements {
+  readonly root: HTMLElement;
+  readonly description: HTMLTextAreaElement;
+  readonly file: HTMLInputElement;
+  readonly fileName: HTMLElement;
+  readonly clear: HTMLButtonElement;
+  readonly target: HTMLSelectElement;
+  readonly run: HTMLButtonElement;
+  readonly status: HTMLElement;
+}
+
+/**
+ * The generator block's DOM, with no listeners on it.
+ *
+ * Built out here rather than inline so the panel's constructor stays readable, and returned
+ * as bare elements so the wiring lives beside the state it reads — `busy` and `hasTarget`
+ * are the panel's, not this function's.
+ */
+function buildGenerator(doc: Document): GeneratorElements {
+  const root = doc.createElement('div');
+  root.className = `${CSS_PREFIX}__gen`;
+
+  const head = doc.createElement('div');
+  head.className = `${CSS_PREFIX}__genhead`;
+  head.textContent = 'generate texture';
+
+  const description = doc.createElement('textarea');
+  description.rows = 2;
+  description.placeholder = 'red brick Mission storefront, tall sash windows…';
+
+  const fileLine = doc.createElement('div');
+  fileLine.className = `${CSS_PREFIX}__genfile`;
+  const file = doc.createElement('input');
+  file.type = 'file';
+  file.accept = 'image/png,image/jpeg,image/webp';
+  file.style.display = 'none';
+  const pick = doc.createElement('button');
+  pick.type = 'button';
+  pick.className = `${CSS_PREFIX}__genrun`;
+  pick.style.marginTop = '0';
+  pick.textContent = 'reference…';
+  pick.addEventListener('click', () => {
+    file.click();
+  });
+  const fileName = doc.createElement('span');
+  fileName.textContent = 'no reference';
+  const clear = doc.createElement('button');
+  clear.type = 'button';
+  clear.className = `${CSS_PREFIX}__genrun`;
+  clear.style.marginTop = '0';
+  clear.style.width = 'auto';
+  clear.textContent = 'x';
+  fileLine.append(pick, fileName, clear, file);
+
+  const target = doc.createElement('select');
+
+  const run = doc.createElement('button');
+  run.type = 'button';
+  run.className = `${CSS_PREFIX}__genrun`;
+  run.textContent = 'select a building first';
+  run.disabled = true;
+
+  const status = doc.createElement('div');
+  status.className = `${CSS_PREFIX}__genstatus`;
+
+  root.append(head, description, fileLine, target, run, status);
+  return { root, description, file, fileName, clear, target, run, status };
+}
 
 interface RowElements {
   readonly root: HTMLElement;
@@ -314,6 +463,32 @@ export function createMaterialInspector(options: MaterialInspectorOptions): Mate
   heading.className = `${CSS_PREFIX}__title`;
   panel.append(heading);
 
+  // The generator sits above the transform read-out and the slot rows because it is the
+  // thing you came here to do once a building is selected; the rows below it are what you
+  // reach for afterwards, to fix one slot the generated map did not suit.
+  const generate = options.handlers.onGenerateTexture;
+  const gen = generate === undefined ? null : buildGenerator(doc);
+  if (gen !== null) {
+    panel.append(gen.root);
+    gen.description.addEventListener('input', () => {
+      settleGenerateButton();
+    });
+    gen.run.addEventListener('click', () => {
+      const intent = readGeneratorIntent();
+      if (intent !== null) {
+        generate?.(intent);
+      }
+    });
+    gen.clear.addEventListener('click', () => {
+      gen.file.value = '';
+      gen.fileName.textContent = 'no reference';
+    });
+    gen.file.addEventListener('change', () => {
+      const picked = gen.file.files?.[0];
+      gen.fileName.textContent = picked === undefined ? 'no reference' : picked.name;
+    });
+  }
+
   const transformBlock = doc.createElement('div');
   transformBlock.className = `${CSS_PREFIX}__transform`;
   panel.append(transformBlock);
@@ -324,6 +499,68 @@ export function createMaterialInspector(options: MaterialInspectorOptions): Mate
   const rows = new Map<MaterialSlotId, RowElements>();
   let rowModels: readonly MaterialSlotRow[] = [];
   let shown = options.visible ?? true;
+  /** True while a generation request is in flight; the controls are inert meanwhile. */
+  let busy = false;
+  /** Whether anything is selected. Without a selection there is nothing to texture. */
+  let hasTarget = false;
+
+  /**
+   * The panel's state as an intent, or `null` when there is nothing to ask for.
+   *
+   * Returning `null` rather than emitting an empty request is deliberate: the button is
+   * already disabled in both of these cases, so reaching here means something raced, and the
+   * right answer is silence rather than a round trip that will be refused.
+   */
+  function readGeneratorIntent(): TextureGenerationIntent | null {
+    if (gen === null || !hasTarget) {
+      return null;
+    }
+    const description = gen.description.value.trim();
+    if (description.length === 0) {
+      return null;
+    }
+    const target = gen.target.value;
+    return Object.freeze({
+      description,
+      reference: gen.file.files?.[0] ?? null,
+      slotId: target === ALL_SLOTS_TARGET ? null : target,
+    });
+  }
+
+  /** Repopulate the "apply to" picker and settle whether Generate can be pressed. */
+  function syncGenerator(models: readonly MaterialSlotRow[]): void {
+    if (gen === null) {
+      return;
+    }
+    const previous = gen.target.value;
+    gen.target.replaceChildren();
+    for (const option of textureTargetOptions(models)) {
+      const element = doc.createElement('option');
+      element.value = option.value;
+      element.textContent = option.label;
+      gen.target.append(element);
+    }
+    // Held across a reselect where the slot still exists — re-texturing the same slot on
+    // building after building is a real workflow, and resetting the picker every click
+    // would make it a two-step one.
+    gen.target.value = models.some((model) => model.slotId === previous)
+      ? previous
+      : ALL_SLOTS_TARGET;
+    settleGenerateButton();
+  }
+
+  function settleGenerateButton(): void {
+    if (gen === null) {
+      return;
+    }
+    const ready = hasTarget && !busy && gen.description.value.trim().length > 0;
+    gen.run.disabled = !ready;
+    gen.run.textContent = busy
+      ? 'drawing…'
+      : hasTarget
+        ? 'Generate texture'
+        : 'select a building first';
+  }
 
   function fillPicker(picker: HTMLSelectElement, selected: string): void {
     picker.replaceChildren();
@@ -452,6 +689,7 @@ export function createMaterialInspector(options: MaterialInspectorOptions): Mate
       rowHost.append(elements.root);
     }
     rowModels = models;
+    syncGenerator(models);
   }
 
   function paintTransform(transform: LocalTransform | null): void {
@@ -485,6 +723,7 @@ export function createMaterialInspector(options: MaterialInspectorOptions): Mate
     },
 
     setTarget(target: InspectorTarget | null): void {
+      hasTarget = target !== null;
       if (target === null) {
         heading.textContent = 'nothing selected';
         heading.className = `${CSS_PREFIX}__title ${CSS_PREFIX}__empty`;
@@ -524,6 +763,25 @@ export function createMaterialInspector(options: MaterialInspectorOptions): Mate
         }
       }
       rowModels = models;
+    },
+
+    setGenerationBusy(next: boolean): void {
+      busy = next;
+      if (gen !== null) {
+        gen.description.disabled = next;
+        gen.target.disabled = next;
+        gen.file.disabled = next;
+        gen.clear.disabled = next;
+      }
+      settleGenerateButton();
+    },
+
+    setGenerationStatus(line: string, tone: 'ok' | 'error' = 'ok'): void {
+      if (gen === null) {
+        return;
+      }
+      gen.status.textContent = line;
+      gen.status.dataset['tone'] = tone;
     },
 
     setTextureUrls(urls: readonly string[]): void {

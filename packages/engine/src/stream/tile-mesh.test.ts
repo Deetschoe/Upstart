@@ -266,8 +266,8 @@ describe('buildTileMeshes', () => {
     ]);
 
     expect(meshes.drawCalls).toBe(1);
-    // Sixteen triangles a tree — the number `tile-models.ts` justifies.
-    expect(meshes.triangles).toBe(16 * 50);
+    // Fifty-four triangles a tree — the number `tile-models.ts` justifies.
+    expect(meshes.triangles).toBe(54 * 50);
   });
 
   it('skips an instance set with no placements rather than declaring an empty mesh', () => {

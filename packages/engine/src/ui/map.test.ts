@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  clampToEdge,
   mapHeightColour,
   mapScreenX,
   mapScreenY,
@@ -48,6 +49,12 @@ describe('mapViewFor', () => {
 
     expect(mapWorldX(view, mapScreenX(view, 137))).toBeCloseTo(137);
     expect(mapWorldZ(view, mapScreenY(view, -21))).toBeCloseTo(-21);
+  });
+
+  it('keeps a goal that is off the map on its edge', () => {
+    expect(clampToEdge(200, 400, 12)).toBe(200);
+    expect(clampToEdge(-5000, 400, 12)).toBe(12);
+    expect(clampToEdge(5000, 400, 12)).toBe(388);
   });
 
   it('survives a world with no extent', () => {

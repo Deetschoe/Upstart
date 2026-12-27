@@ -75,6 +75,8 @@ export interface SfHeightfield {
   heightAt(x: number, z: number): number;
   /** What the grid cost to hold, for the debug overlay's memory line. */
   readonly bytes: number;
+  /** Water, for a field that knows of any. See `world/sf-sea.ts`. */
+  isSea?(x: number, z: number): boolean;
 }
 
 /** A point in the XZ plane. Deliberately not `Vector3`: nothing here has a height. */
@@ -217,6 +219,99 @@ export function bakeSfHeightfield(root: Object3D, cellM: number = SF_CELL_M): Sf
   };
 }
 
+/** Close enough to the baked surface to *be* it, rather than a road buried under a lawn. */
+const ROAD_FLUSH_M = 0.4;
+
+/**
+ * Which cells have a road for their surface.
+ *
+ * The heights alone cannot say. The terrain under this model is a seventy-metre grid and the
+ * roads were draped over something finer, so a street often stands a metre proud of the land
+ * beside it, and an empty lot looks more like a street than the street does. Somebody put down
+ * in that lot has a kerb they cannot climb on every side of them.
+ */
+export function bakeSfRoads(
+  root: Object3D,
+  field: SfHeightfield,
+): (x: number, z: number) => boolean {
+  const { cellM, minX, minZ, cols, rows } = field;
+  const road = new Uint8Array(cols * rows);
+  // A cell holds the highest corner it has, which on a steep street is a good half metre above
+  // its middle: the tar is held against it corner for corner, or no hill has a road on it.
+  const top = new Float32Array(cols * rows).fill(Number.NEGATIVE_INFINITY);
+  const a = new Vector3();
+  const b = new Vector3();
+  const c = new Vector3();
+  root.traverse((node) => {
+    if (!(node instanceof Mesh) || !/highway/i.test(node.name)) {
+      return;
+    }
+    const position = node.geometry.getAttribute('position');
+    const index = node.geometry.getIndex();
+    const count = index === null ? position.count : index.count;
+    for (let i = 0; i + 2 < count; i += 3) {
+      a.fromBufferAttribute(position, index === null ? i : index.getX(i));
+      b.fromBufferAttribute(position, index === null ? i + 1 : index.getX(i + 1));
+      c.fromBufferAttribute(position, index === null ? i + 2 : index.getX(i + 2));
+      a.applyMatrix4(node.matrixWorld);
+      b.applyMatrix4(node.matrixWorld);
+      c.applyMatrix4(node.matrixWorld);
+      const area2 = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+      if (area2 === 0) {
+        continue;
+      }
+      const colTo = Math.ceil((Math.max(a.x, b.x, c.x) - minX) / cellM);
+      const rowTo = Math.ceil((Math.max(a.z, b.z, c.z) - minZ) / cellM);
+      for (let row = Math.floor((Math.min(a.z, b.z, c.z) - minZ) / cellM); row < rowTo; row++) {
+        for (let col = Math.floor((Math.min(a.x, b.x, c.x) - minX) / cellM); col < colTo; col++) {
+          const px = minX + (col + 0.5) * cellM;
+          const pz = minZ + (row + 0.5) * cellM;
+          const wb = ((px - a.x) * (c.z - a.z) - (c.x - a.x) * (pz - a.z)) / area2;
+          const wc = ((b.x - a.x) * (pz - a.z) - (px - a.x) * (b.z - a.z)) / area2;
+          const wa = 1 - wb - wc;
+          if (wa < 0 || wb < 0 || wc < 0) {
+            continue;
+          }
+          road[row * cols + col] = 1;
+        }
+      }
+      for (let row = Math.floor((Math.min(a.z, b.z, c.z) - minZ) / cellM); row <= rowTo; row++) {
+        for (let col = Math.floor((Math.min(a.x, b.x, c.x) - minX) / cellM); col <= colTo; col++) {
+          const px = minX + col * cellM;
+          const pz = minZ + row * cellM;
+          const wb = ((px - a.x) * (c.z - a.z) - (c.x - a.x) * (pz - a.z)) / area2;
+          const wc = ((b.x - a.x) * (pz - a.z) - (px - a.x) * (b.z - a.z)) / area2;
+          const wa = 1 - wb - wc;
+          if (wa < 0 || wb < 0 || wc < 0) {
+            continue;
+          }
+          const y = wa * a.y + wb * b.y + wc * c.y;
+          raise(top, cols, rows, col - 1, row - 1, y);
+          raise(top, cols, rows, col, row - 1, y);
+          raise(top, cols, rows, col - 1, row, y);
+          raise(top, cols, rows, col, row, y);
+        }
+      }
+      raiseAt(top, cols, rows, cellM, minX, minZ, a);
+      raiseAt(top, cols, rows, cellM, minX, minZ, b);
+      raiseAt(top, cols, rows, cellM, minX, minZ, c);
+    }
+  });
+  for (let cell = 0; cell < road.length; cell++) {
+    if (road[cell] === 1) {
+      const col = cell % cols;
+      const x = minX + (col + 0.5) * cellM;
+      const z = minZ + ((cell - col) / cols + 0.5) * cellM;
+      road[cell] = field.heightAt(x, z) - top[cell]! < ROAD_FLUSH_M ? 1 : 0;
+    }
+  }
+  return (x, z) => {
+    const col = Math.floor((x - minX) / cellM);
+    const row = Math.floor((z - minZ) / cellM);
+    return col >= 0 && col < cols && row >= 0 && row < rows && road[row * cols + col] === 1;
+  };
+}
+
 /** Raises one cell, ignoring anything off the grid. Hot: called four times per corner. */
 function raise(
   height: Float32Array,
@@ -328,6 +423,10 @@ function fillGaps(height: Float32Array, cols: number, rows: number): void {
  * `feetY` rather than the height at `from`: a character standing on a roof has to be able to
  * walk across it, and one who has just been dropped into a courtyard has to be able to walk
  * out of it along the floor they are actually on.
+ *
+ * Somebody whose shoulder is already in a wall, however that came about, may go anywhere their
+ * middle can: no step out of a wall is long enough to clear it in one frame, and refusing them
+ * all is a player stuck for good.
  */
 export function resolveSfWalk(
   field: SfHeightfield,
@@ -338,6 +437,9 @@ export function resolveSfWalk(
   stepM: number = SF_STEP_M,
 ): SfWalkPoint {
   if (blocked(field, to.x, to.z, feetY, radiusM, stepM)) {
+    if (blocked(field, from.x, from.z, feetY, radiusM, stepM)) {
+      return radiusM === 0 ? to : resolveSfWalk(field, from, to, feetY, 0, stepM);
+    }
     const alongX = !blocked(field, to.x, from.z, feetY, radiusM, stepM);
     const alongZ = !blocked(field, from.x, to.z, feetY, radiusM, stepM);
     if (alongX) {

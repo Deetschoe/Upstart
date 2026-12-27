@@ -17,23 +17,38 @@ function watchDispose(geometry: BufferGeometry): () => boolean {
 }
 
 describe('createStreetTreeGeometry', () => {
-  it('is sixteen triangles', () => {
-    // Not a stylistic choice: ring 0 is ~28 tiles at ~200 trees each, so every triangle
-    // spent on one tree costs ~5,600 across the resident disc against a 350,000 budget.
+  it('is fifty-four triangles', () => {
+    // Not a stylistic choice: the bake stands 1,822 trees and most can be in one view, so
+    // every triangle spent on one tree costs about that many against a 350,000 budget.
     // A change that pushes this number up needs to have done that arithmetic.
     const geometry = createStreetTreeGeometry();
 
-    expect(geometry.getAttribute('position').count).toBe(48);
+    expect(geometry.getAttribute('position').count).toBe(162);
     expect(geometry.getIndex()).toBeNull();
   });
 
   it('carries the attributes a vertex-coloured Lambert material needs', () => {
     const geometry = createStreetTreeGeometry();
 
-    expect(geometry.getAttribute('normal').count).toBe(48);
-    expect(geometry.getAttribute('color').count).toBe(48);
+    expect(geometry.getAttribute('normal').count).toBe(162);
+    expect(geometry.getAttribute('color').count).toBe(162);
     // No uv, and there had better not be: tile geometry has no textures at all.
     expect(geometry.getAttribute('uv')).toBeUndefined();
+  });
+
+  it('sways at the crown and not at the pavement', () => {
+    const geometry = createStreetTreeGeometry();
+    const position = geometry.getAttribute('position');
+    const sway = geometry.getAttribute('sway');
+
+    for (let vertex = 0; vertex < position.count; vertex += 1) {
+      expect(sway.getX(vertex)).toBeLessThanOrEqual(1);
+      if (position.getY(vertex) === 0) {
+        // Below zero: it stands still, and still dissolves in front of the camera.
+        expect(sway.getX(vertex)).toBe(-1);
+      }
+    }
+    expect(Math.max(...(sway.array as Float32Array))).toBeGreaterThan(0.8);
   });
 
   it('stands on the pavement with +y up', () => {

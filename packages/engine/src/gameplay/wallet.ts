@@ -1,0 +1,114 @@
+/**
+ * Money, in whole dollars, kept between visits.
+ *
+ * One pocket for the whole city: the laptop fills it, and the café, the shops, a robotaxi and
+ * the airline empty it. The rest of the game only ever sees whole dollars, so nothing here has
+ * to round.
+ */
+
+export const WALLET_KEY = 'grandfun.wallet';
+
+/** Enough for a coffee, a ride and a ticket, so nobody has to work before they can play. */
+export const STARTING_DOLLARS = 240;
+
+/** What an afternoon at a café table costs, whichever café. */
+export const LATTE_DOLLARS = 6;
+/** What the corner store pays for a can brought back. */
+export const CAN_DOLLARS = 2;
+
+/** The story is about having none, so it has a pocket of its own and leaves the other alone. */
+export const STORY_WALLET_KEY = 'grandfun.story.wallet';
+
+export type Purse = 'own' | 'story';
+
+const PURSES: Readonly<Record<Purse, { readonly key: string; readonly startsWith: number }>> =
+  Object.freeze({
+    own: { key: WALLET_KEY, startsWith: STARTING_DOLLARS },
+    story: { key: STORY_WALLET_KEY, startsWith: 0 },
+  });
+
+type WalletStorage = Pick<Storage, 'getItem' | 'setItem'>;
+
+export interface Wallet {
+  readonly dollars: number;
+  earn(amount: number): void;
+  /** False, and nothing taken, when there is not enough. */
+  spend(amount: number): boolean;
+  /** Brings it up to this much, or to exactly this much. */
+  topUp(dollars: number, exact?: boolean): void;
+  /** Swaps pockets. Everybody who holds the wallet goes on holding it. */
+  use(purse: Purse): void;
+  /** Called after every change. Returns the way to stop listening. */
+  watch(listener: (dollars: number) => void): () => void;
+}
+
+function browserStorage(): WalletStorage | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    // Blocked storage throws on the property itself. The money then lasts one visit.
+    return null;
+  }
+}
+
+export function createWallet(storage: WalletStorage | null = browserStorage()): Wallet {
+  let purse: Purse = 'own';
+  let dollars = read();
+
+  function read(): number {
+    const { key, startsWith } = PURSES[purse];
+    try {
+      const saved = Number(storage?.getItem(key) ?? Number.NaN);
+      if (Number.isSafeInteger(saved) && saved >= 0) return saved;
+    } catch {
+      // As above: unreadable is the same as new.
+    }
+    return startsWith;
+  }
+
+  const listeners = new Set<(dollars: number) => void>();
+
+  function change(by: number): void {
+    dollars += by;
+    try {
+      storage?.setItem(PURSES[purse].key, String(dollars));
+    } catch {
+      // Full or blocked. The balance on screen is still right.
+    }
+    tell();
+  }
+
+  function tell(): void {
+    for (const listener of listeners) listener(dollars);
+  }
+
+  return {
+    get dollars(): number {
+      return dollars;
+    },
+    earn(amount): void {
+      if (amount > 0) change(Math.round(amount));
+    },
+    spend(amount): boolean {
+      const cost = Math.round(amount);
+      if (cost < 0 || cost > dollars) return false;
+      if (cost > 0) change(-cost);
+      return true;
+    },
+    topUp(wanted, exact = false): void {
+      if (exact ? dollars !== wanted : dollars < wanted) change(wanted - dollars);
+    },
+    use(next): void {
+      if (next === purse) return;
+      purse = next;
+      dollars = read();
+      tell();
+    },
+    watch(listener): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}

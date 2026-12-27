@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+
+import { resolveSfDrive } from './sf-arrival.js';
+import type { SfHeightfield } from './sf-heightfield.js';
+import { SF_SEA_FLOOR_Y, SF_SHEET_Y, withSfSea } from './sf-sea.js';
+
+/** A cliff in the west, a quay, and the flat sheet from x = 60 on. A pier runs out at z = 50. */
+const land: SfHeightfield = {
+  cellM: 2,
+  minX: 0,
+  minZ: 0,
+  cols: 50,
+  rows: 50,
+  bytes: 0,
+  heightAt: (x) => (x < 20 ? 40 : x < 60 ? 0.4 : SF_SHEET_Y),
+};
+const sea = withSfSea(land, (x, z) => x >= 60 && Math.abs(z - 50) < 4);
+
+describe('the sea round San Francisco', () => {
+  it('is waist deep where the model has a flat sheet, and leaves the land and the roads alone', () => {
+    expect(sea.heightAt(80, 20)).toBe(SF_SEA_FLOOR_Y);
+    expect(sea.heightAt(40, 20)).toBe(0.4);
+    expect(sea.heightAt(80, 50)).toBe(SF_SHEET_Y);
+    expect(sea.isSea?.(80, 50)).toBe(false);
+  });
+
+  it('is under you past the edge, rather than the height of the cliff you left', () => {
+    expect(land.heightAt(-30, 20)).toBe(40);
+    expect(sea.heightAt(-30, 20)).toBeLessThan(0);
+    expect(sea.isSea?.(-30, 20)).toBe(true);
+  });
+
+  it('stops a car at the shore and lets one that is in there out', () => {
+    const drive = (fromX: number, toX: number): number =>
+      resolveSfDrive(
+        sea,
+        { x: fromX, z: 20 },
+        { x: toX, z: 20, headingRad: Math.PI / 2, speedMps: 10 },
+        2,
+      ).x;
+    expect(drive(57, 58.5)).toBe(57);
+    expect(drive(40, 41)).toBe(41);
+    expect(drive(70, 69)).toBe(69);
+  });
+
+  it.each([
+    ['the sea', sea, 60],
+    ['a house', { ...land, heightAt: (x: number) => (x < 60 ? 0.4 : 12) }, 60],
+  ] as const)('keeps a car out of %s that turns into it at speed', (_, field, edge) => {
+    let at = { x: 40, z: 20, headingRad: 0, speedMps: 20 };
+    for (let step = 0; step < 400; step++) {
+      // Round and round on full lock, drifting towards the edge, with the throttle held down.
+      const headingRad = Math.PI / 2 + Math.sin(step / 25) * 1.4;
+      const wanted = {
+        x: at.x + Math.sin(headingRad) * 0.33,
+        z: 20 + ((at.z - 20 + Math.cos(headingRad) * 0.33) % 20),
+        headingRad,
+        speedMps: 20,
+      };
+      at = resolveSfDrive(field, at, wanted, 2.1);
+      expect(at.x).toBeLessThan(edge);
+    }
+    // And it can still back away.
+    const back = { x: at.x - 0.3, z: at.z, headingRad: Math.PI / 2, speedMps: -5 };
+    expect(resolveSfDrive(field, at, back, 2.1).x).toBeLessThan(at.x);
+  });
+});

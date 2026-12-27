@@ -43,6 +43,11 @@ import { CONTRACT_VERSION } from '@grandfun/shared';
  *   city's materials. {@link createMaterialInspector} edits one slot's opacity and base map.
  * - **Scripts** — {@link createScriptSourceClient} posts a prompt to the dev-server proxy
  *   and gets JavaScript back; {@link createScriptRegistry} compiles and runs it.
+ * - **Textures** — {@link createTextureSourceClient} posts a description, and an optional
+ *   reference photograph, to the same kind of proxy and gets back the URL of an image the
+ *   dev server wrote into `content/models/generated/`. Unlike a script, the *result* is a
+ *   file in the repository; what is local-only is the assignment, which rides on
+ *   `createSetPropertyCommand` and therefore never becomes a delta.
  * - **Persistence** — {@link publishStackDeltas} groups the stack's deltas by tile and
  *   appends them to `content/deltas/<tileId>.json` through the dev server.
  *
@@ -373,6 +378,53 @@ export {
   stripCodeFence,
 } from './script-source.js';
 
+// ---------------------------------------------------------------------------
+// Prompt-generated textures — the image lands in the drop folder, not in a delta
+// ---------------------------------------------------------------------------
+
+export type {
+  GeneratedTexture,
+  ReferenceBlob,
+  TextureFetch,
+  TextureGenerationErrorKind,
+  TextureGenerationRequest,
+  TextureSourceClient,
+  TextureSourceClientOptions,
+} from './texture-source.js';
+export {
+  MAX_TEXTURE_REFERENCE_BYTES,
+  TEXTURE_ENDPOINT,
+  TEXTURE_GENERATION_ERROR_KINDS,
+  TEXTURE_REFERENCE_INSTRUCTION,
+  TEXTURE_REFERENCE_TYPES,
+  TEXTURE_STYLE_PREAMBLE,
+  TextureGenerationError,
+  base64FromBytes,
+  buildTexturePrompt,
+  createTextureSourceClient,
+  describeReferenceProblem,
+  isSupportedReferenceType,
+  parseGeneratedTexture,
+  referenceDataUrl,
+  textureErrorForStatus,
+} from './texture-source.js';
+
+// Local-only material memory — the skin survives a reload, the delta log never sees it.
+export type {
+  MaterialOverrideStore,
+  MaterialOverrideStoreOptions,
+  MaterialStorage,
+  PersistedMaterials,
+} from './material-storage.js';
+export {
+  MATERIAL_STORAGE_KEY,
+  createMaterialOverrideStore,
+  isMaterialOverride,
+  isPersistedMaterials,
+  loadPersistedMaterials,
+  savePersistedMaterials,
+} from './material-storage.js';
+
 export type {
   CompiledScript,
   PersistedScript,
@@ -472,10 +524,14 @@ export type {
   MaterialInspectorHandlers,
   MaterialInspectorOptions,
   MaterialSlotRow,
+  TextureGenerationIntent,
+  TextureTargetOption,
 } from './ui/inspector.js';
 export {
+  ALL_SLOTS_TARGET,
   OPACITY_SLIDER_MAX,
   createMaterialInspector,
+  defaultTextureName,
   diffMaterialSlotRows,
   formatOpacityPercent,
   formatTransformReadout,
@@ -483,6 +539,7 @@ export {
   opacityFromSlider,
   sliderFromOpacity,
   textureOptionLabel,
+  textureTargetOptions,
   toMaterialSlotRow,
   toMaterialSlotRows,
   yawDegreesOf,

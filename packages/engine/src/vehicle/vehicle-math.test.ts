@@ -14,6 +14,7 @@ import {
   stepVehicle,
   steerLimitAtSpeed,
   updateSteerAngle,
+  WHEELSPIN_FULL_MPS,
   yawRateRadPerS,
 } from './vehicle-math.js';
 
@@ -417,6 +418,7 @@ describe('createVehicleState', () => {
       headingRad: 0,
       speedMps: 0,
       steerRad: 0,
+      wheelspinMps: 0,
       slipRad: 0,
       lateralAccelMps2: 0,
       longitudinalAccelMps2: 0,
@@ -610,5 +612,62 @@ describe('speedKph', () => {
     expect(speedKph(0)).toBe(0);
     expect(speedKph(10)).toBeCloseTo(36, 9);
     expect(speedKph(-10)).toBeCloseTo(-36, 9);
+  });
+});
+
+describe('both pedals', () => {
+  const both = (steer = 0): VehicleInput => ({
+    throttle: 0,
+    brake: 0,
+    steer,
+    handbrake: 0,
+    burnout: 1,
+  });
+  const go: VehicleInput = { throttle: 1, brake: 0, steer: 0, handbrake: 0 };
+  const run = (from: VehicleState, input: VehicleInput, seconds: number): VehicleState => {
+    let state = from;
+    for (let i = 0; i < seconds * 60; i += 1) state = stepVehicle(state, input, TUNING, 1 / 60);
+    return state;
+  };
+
+  it('spins the tyres and keeps the car where it is', () => {
+    const state = run(createVehicleState(3, 4, 0.7), both(), 5);
+    expect(state).toMatchObject({ x: 3, z: 4, headingRad: 0.7, speedMps: 0 });
+    expect(state.wheelspinMps).toBe(WHEELSPIN_FULL_MPS);
+  });
+
+  it('swings the tail round the front wheels when steered, to the side steered to', () => {
+    const half = TUNING.wheelBaseM / 2;
+    const nose = ({ x, z, headingRad }: VehicleState): [number, number] => [
+      x + Math.sin(headingRad) * half,
+      z + Math.cos(headingRad) * half,
+    ];
+    const from = createVehicleState();
+    const right = run(from, both(1), 1.5);
+    const left = run(from, both(-1), 1.5);
+    expect(right.headingRad).toBeLessThan(-0.8);
+    expect(left.headingRad).toBeCloseTo(-right.headingRad);
+    expect(nose(right)[0]).toBeCloseTo(nose(from)[0]);
+    expect(nose(right)[1]).toBeCloseTo(nose(from)[1]);
+  });
+
+  it('launches harder off spinning tyres than from cold', () => {
+    const cold = run(createVehicleState(), go, 1);
+    const hot = run(run(createVehicleState(), both(), 2), go, 1);
+    expect(hot.speedMps).toBeGreaterThan(cold.speedMps + 0.5);
+    expect(run(hot, go, 1).wheelspinMps).toBe(0);
+  });
+
+  it('slides at speed, holds the slide, and is caught by steering against it', () => {
+    const moving = { ...createVehicleState(), speedMps: 14 };
+    const sliding = run(moving, both(0.6), 1.2);
+    expect(Math.abs(sliding.slipRad)).toBeGreaterThan(0.4);
+    expect(sliding.speedMps).toBeGreaterThan(8);
+    const caught = run(sliding, both(-0.6), 0.8);
+    expect(Math.abs(caught.slipRad)).toBeLessThan(Math.abs(sliding.slipRad) * 0.7);
+    // Nothing like the brake alone, which stops it.
+    const braked = run(moving, { throttle: 0, brake: 1, steer: 0.6, handbrake: 0 }, 1.2);
+    expect(braked.speedMps).toBeLessThan(4);
+    expect(braked.slipRad).toBe(0);
   });
 });

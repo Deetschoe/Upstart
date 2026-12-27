@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+
+import { armInRoom, armUnderLamps } from './room-camera.js';
+
+const SIZE = { width: 8, depth: 10, height: 3.5 };
+const ORIGIN = { x: 100, y: -120, z: 50 };
+const at = (x: number, z: number): { x: number; y: number; z: number } => ({
+  x: ORIGIN.x + x,
+  y: ORIGIN.y + 1.5,
+  z: ORIGIN.z + z,
+});
+const arm = (from: [number, number], to: [number, number]): number =>
+  armInRoom(SIZE, ORIGIN, at(...from), at(...to));
+
+describe('the camera indoors', () => {
+  it('has its whole arm in the middle of the room', () => {
+    expect(arm([0, 5], [0, 1])).toBe(1);
+  });
+
+  it('stops at the side walls and the back one', () => {
+    expect(arm([2.8, 5], [6.8, 5])).toBeCloseTo(0.175);
+    expect(arm([-2.8, 5], [-6.8, 5])).toBeCloseTo(0.175);
+    expect(arm([0, 8.8], [0, 12.8])).toBeCloseTo(0.175);
+  });
+
+  it('hangs out of the front for somebody looking in, and not along the windows', () => {
+    expect(arm([0, 1], [0, -3])).toBe(1);
+    expect(arm([0, 1], [-3.2, -1.4])).toBeCloseTo(0.5 / 2.4);
+  });
+
+  it('stays under the ceiling for somebody looking steeply down', () => {
+    const over = { x: ORIGIN.x, y: ORIGIN.y + 5.5, z: ORIGIN.z + 3 };
+    expect(armInRoom(SIZE, ORIGIN, at(0, 5), over)).toBeCloseTo(1.75 / 4);
+  });
+
+  it('stays in for somebody who is not at the door', () => {
+    expect(arm([2.4, 2], [2.4, -2])).toBeCloseTo(0.375);
+  });
+
+  it('turns from one to the other without a jump', () => {
+    let last = arm([0, 1], [0, -3]);
+    for (let turn = 0.01; turn < 1.5; turn += 0.01) {
+      const next = arm([0, 1], [Math.sin(turn) * 4, 1 - Math.cos(turn) * 4]);
+      expect(Math.abs(next - last)).toBeLessThan(0.08);
+      last = next;
+    }
+  });
+
+  it('never answers less than nothing for somebody inside a wall', () => {
+    expect(arm([4.2, 5], [8, 5])).toBe(0);
+  });
+
+  it('stops short of a lampshade, and takes no notice of one beside it or overhead', () => {
+    const under = (x: number, z: number): number =>
+      armUnderLamps([{ x, y: 1.5, z }], ORIGIN, at(0, 8), at(0, 4));
+    expect(under(0, 5)).toBeCloseTo(2.2 / 4);
+    expect(under(1, 5)).toBe(1);
+    expect(under(0, 8.2)).toBe(1);
+    expect(under(0, 7.6)).toBe(1);
+  });
+});

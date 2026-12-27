@@ -21,6 +21,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { canonicalClipName, REQUIRED_CLIPS, type ClipName } from './clips.js';
 import { assertRig, type RigReport } from './rig.js';
+import { liftSeatedFeet } from './seated-pose.js';
 
 /** Standing height the converter normalises every character to. */
 export const CHARACTER_HEIGHT_M = 1.8;
@@ -107,6 +108,7 @@ function collectClips(clips: readonly AnimationClip[]): {
     }
     // First wins. An alias must not displace the real clip when both are exported.
     if (!named.has(canonical)) {
+      if (canonical === 'driving') liftSeatedFeet(clip);
       named.set(canonical, clip);
     }
   }
@@ -172,4 +174,18 @@ export async function loadClipSet(
   const gltf = await new GLTFLoader().loadAsync(options.url);
   const { named } = collectClips(gltf.animations);
   return named;
+}
+
+/** Kept even when the other body has a smoother one, so that she walks and runs like herself. */
+const OWN_GAIT: ReadonlySet<ClipName> = new Set(['loopedInPlaceWalking', 'loopedInPlaceRunning']);
+
+/**
+ * What one body can do that another cannot. Val's file has no clip for sitting, flying or
+ * standing guard; both bodies have the same skeleton, so Marco's fit her.
+ */
+export function clipsToBorrow(
+  own: ReadonlyMap<ClipName, AnimationClip>,
+  other: ReadonlyMap<ClipName, AnimationClip>,
+): ReadonlyMap<ClipName, AnimationClip> {
+  return new Map([...other].filter(([name]) => !own.has(name) && !OWN_GAIT.has(name)));
 }

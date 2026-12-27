@@ -16,16 +16,28 @@ metres, rotated Y-up, and re-origined to the base centre. Every free asset pack 
 different units and a different idea of which way is up, so a model that arrives 100×
 too large reads as a bug in the editor rather than a property of the file.
 
-## This folder is not tracked
+## What is tracked here, and what is not
 
-The contents are gitignored, for the same reason `assets/` is: binary, large, and painful
-to remove from history once committed. Only this README is tracked.
+The packaged runtime folders — `block/`, `block-facades*/`, `facade-src/`, `meshy/` and
+`generated/` — **are** committed: they are what the game serves, and a fresh clone that
+renders an empty city is worse than the git objects. The raw download folders
+`meshy-raw/` and `facade-raw/` are gitignored, because they are ~70 MB and re-fetchable
+from the task ids in `scripts/meshy/ledger.jsonl`.
 
-That also means **nothing here has an `AssetProvenance` record**, and the licence gate
-described in `CITY-PIPELINE.md` does not run on it. This is the private, local half of the
+**Nothing here has an `AssetProvenance` record**, tracked or not, so the licence gate
+described in `CITY-PIPELINE.md` does not run on it. This is still the local half of the
 editor. Anything that is ever going to be published, shared, or baked into a tile needs to
 go through the real intake path first — licence declaration, optimisation, budget assertion
 and a thumbnail — and that path does not exist yet.
+
+## `generated/`
+
+Where `/api/texture` writes the images it draws for a building — see §4a of
+`docs/ARCHITECTURE.md`. They are 1024×1024 webp base-colour maps and nothing else, they are
+named from the prompt by the server rather than by the caller, and they show up in every
+material slot's texture picker like any other dropped file. An authored texture is source,
+so they are committed; the _assignment_ of one to a building is not, and lives in
+`localStorage` (`material-storage.ts`).
 
 ## Budget
 

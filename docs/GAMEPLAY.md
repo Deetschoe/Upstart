@@ -6,35 +6,136 @@ and `ENGINE.md`. Where they disagree, they are both wrong and someone needs to r
 them.
 
 Most of this is a description now rather than a target. Locomotion, jumping, punching,
-health, driving, trash, food, inventory, consuming, building, the drunk state, the HUD, chat
-and the survival/creative game modes and builder mode all exist.
+health, driving, trash, food, inventory, consuming, building, the drunk state, the HUD, chat,
+the survival/creative game modes, builder mode, people, shops, the laptop, traffic and the airport
+all exist.
+
+---
+
+## Menus
+
+The game opens on a main menu with two ways to play: **Story Mode** (or **Continue Story Mode**,
+with its chapter) and **Free Roam**. The line under each says what it is and stays on screen, unlike
+those of the other entries. Below them are Start the story over, shown only
+when there is something to lose and asking first, then Settings, Your character and Controls.
+The loading screen says what is happening and how far along it is. Cancel returns to the menu, and
+a failure says why and offers another try.
+
+`?mode=mission`, `?mode=story` and `?mode=free` go straight in. So do the test addresses
+(`?scene=`, `?spawn=`, `?time=`, `?bench` and the rest), which never stop at the menu.
+`?mode=mission` is the Mission without the story. The menu does not offer it, because the story
+starts there; links to it, multiplayer ones included, still work.
+
+`Options` or `Escape` opens the **pause menu**: Resume, whatever the mode adds (such as **Bring the
+car here**), Controls, Settings, Quit to main menu. Alone, everything stops: the simulation, the sounds and the
+vibration. Online the world carries on and only your input is held still. Quitting reloads the
+page, which is the one way to be sure nothing of the last world is left.
+
+|                | Controller          | Keyboard           |
+| -------------- | ------------------- | ------------------ |
+| Move           | D-pad or left stick | Arrow keys or Tab  |
+| Choose         | Cross               | Enter              |
+| Back           | Circle              | Escape             |
+| Change section | L1 / R1             | Page Up, Page Down |
+| Close pause    | Options or Circle   | Escape             |
+
+In the character picker, Cross or R1 on a colour takes the next one and L1 the previous one. A
+controller player with no name is given a random one, which can be changed.
+
+Only the Mission is multiplayer. Story Mode and Free Roam never open the relay.
 
 ---
 
 ## Input map
 
-| Input     | Action                                                                  |
-| --------- | ----------------------------------------------------------------------- |
-| `W A S D` | Move. Camera-relative; the character turns to face travel               |
-| `Shift`   | Sprint — dizzier while drunk. **Descend** flying, **handbrake** driving |
-| `C`       | **Descend**, held — character flight only. Alias for `Shift`            |
-| `Space`   | Jump. Driving: accelerate, and **boost** while the meter lasts          |
-| `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo              |
-| `F`       | **Consume** the selected item — or **get in / out** of a car            |
-| `E`       | **Inventory.** Twenty slots, crafting, and your own character           |
-| `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it              |
-| `/`       | Chat, with the slash already typed. Straight to a command               |
-| `M`       | **Map.** Top-down, north-up, with you on it — see below                 |
-| `B`       | **Place a building** in front of you — see _Building_ below             |
-| `[` `]`   | Previous / next building in the catalogue                               |
-| `R`       | Turn the nearest placed building a twelfth of a turn                    |
-| `-` `=`   | Shrink / grow the nearest placed building                               |
-| `X`       | Remove the nearest placed building                                      |
-| `1`–`5`   | Select a quick slot — the five the strip draws                          |
-| `F3`      | Debug overlay. **Off on load.** Also a switch in the settings           |
-| `F4`      | Settings panel, top-right. Also the gear button — see below             |
-| `/help`   | **Every command, listed.** The only discovery surface there is          |
-| `/build`  | Toggle builder mode. A chat command, never a key — see below            |
+| Input     | Action                                                                                                 |
+| --------- | ------------------------------------------------------------------------------------------------------ |
+| `W A S D` | Move. Camera-relative; the character turns to face travel                                              |
+| `Shift`   | Sprint — dizzier while drunk. **Descend** flying, **handbrake** driving                                |
+| `C`       | **Descend**, held — character flight only. Alias for `Shift`                                           |
+| `Space`   | Jump. Driving: accelerate, and **boost** while the meter lasts                                         |
+| `W` + `S` | Driving: **burnout** at a standstill, **drift** while moving. `Space` with `S` does the same           |
+| `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo                                             |
+| `F`       | **Do what the prompt says**: talk, enter, buy, ride, get in / out. Otherwise **use** the selected item |
+| `G` / `H` | **Say hello** / something cheeky to whoever is ahead. Hold the right mouse button to pick them first   |
+| `E`       | **Inventory.** Twenty slots, crafting, and your own character                                          |
+| `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it                                             |
+| `/`       | Chat, with the slash already typed. Straight to a command                                              |
+| `Z`       | **Look behind you**, held. On foot, flying, driving, and in a Waymore — see below                      |
+| `M`       | **Map.** Top-down, north-up, with you and the cafés on it — see below                                  |
+| `B`       | **Place a building** in front of you — see _Building_ below                                            |
+| `[` `]`   | Previous / next building in the catalogue                                                              |
+| `R`       | Turn the nearest placed building a twelfth of a turn                                                   |
+| `-` `=`   | Shrink / grow the nearest placed building                                                              |
+| `X`       | Remove the nearest placed building                                                                     |
+| `1`–`5`   | Select a quick slot — the five the strip draws                                                         |
+| `F3`      | Debug overlay. **Off on load.** Also a switch in the settings                                          |
+| `F4`      | Settings panel, top-right. Also the gear button — see below                                            |
+| `Escape`  | Closes what is open. With the pointer free: the **pause menu**                                         |
+| `/help`   | **Every command, listed.** The only discovery surface there is                                         |
+| `/build`  | Toggle builder mode. A chat command, never a key — see below                                           |
+
+### Controller
+
+A PlayStation or Xbox controller works as soon as a button on it is pressed, alongside the
+keyboard. `input/gamepad.ts` turns it into the same `MoveIntent` the keys produce, so no rule
+below knows which one was used. It needs the browser's _standard_ mapping; a pad without one is
+ignored rather than guessed at. Names are PlayStation's; prompts use whichever is printed on the
+pad in use, and go back to keys at the next key press.
+
+| Button              | On foot                            | Flying                     | Driving                     |
+| ------------------- | ---------------------------------- | -------------------------- | --------------------------- |
+| Left stick          | Move. A part push is a slower walk | Move. Flick twice to boost | Steer                       |
+| Right stick         | Camera                             | Camera                     | Camera; recentres at rest   |
+| Cross               | Jump. Creative: twice to fly       | Rise                       | **Boost**, held             |
+| Square              | Use what is held                   | Use what is held           | Handbrake                   |
+| Triangle            | Inventory                          | Inventory                  | Inventory                   |
+| Circle              | Talk, enter, buy, ride or get in   | Descend                    | Get out                     |
+| R2                  | Punch. Hold for the combo          | Rise                       | Accelerate, analogue        |
+| L2                  | **Focus** on somebody, held        | Descend                    | Brake and reverse, analogue |
+| R2 and L2 together  | —                                  | —                          | **Burnout**, or **drift**   |
+| L3                  | Sprint until the stick is released | —                          | —                           |
+| L1, R1              | Previous / next quick slot         | Previous / next quick slot | R1 is the **handbrake**     |
+| D-pad left / right  | Previous / next building           | Previous / next building   | —                           |
+| D-pad up / down     | Place / turn a building            | Place / turn a building    | —                           |
+| R3, tapped          | Remove a building                  | Remove a building          | —                           |
+| R3, held            | Look behind you                    | Look behind you            | Look behind you             |
+| Options             | Pause menu                         | Pause menu                 | Pause menu                  |
+| Create, or touchpad | Map                                | Map                        | Map                         |
+
+The PS button also opens the inventory in browsers that report it.
+
+### Looking behind
+
+Hold R3 or `Z` and the camera shows what is behind, facing backwards. Let go and the view from
+before is back, both on the next frame: it is a cut, so nothing swings and reduced motion has
+nothing to change. Only the picture turns. Walking and steering stay relative to the view from
+before, the mouse and right stick are ignored until it ends, and traffic and people ahead are kept.
+
+- R3 is two buttons (`STICK_TAP_MS`, 250 ms). Let go sooner it is a tap, which happens on release;
+  held longer it looks behind and is never also a tap. `Z` has no wait.
+- In a vehicle it faces straight back from the vehicle. With a wall at the bumper the camera goes
+  over the roof instead of into the car. In a Waymore it is the view out of the back.
+- Pause, the bag, chat, any panel, builder mode, dying and losing the window end it, and it stays
+  ended until the button is pressed again (`camera/look-back.ts`).
+
+**Holding L2 on foot changes two buttons.** Cross says hello and Square something cheeky; nothing
+is jumped over or eaten while it is held. See _Talking to people_. It was the held sprint, which
+is now L3 alone on foot. Inside rooms, where there is nobody to focus on, L2 still sprints.
+
+In menus the D-pad or left stick moves and repeats while held, Cross confirms, Circle backs out
+and L1 / R1 switch sections. Triangle also closes the inventory and Options the pause menu. A
+button held while the context changes does nothing until it is let go and pressed again, so the
+Cross that closes a menu is not also a jump. In a chair the jump and punch buttons do nothing, and
+while the player is down the bag and the map stay shut, so Cross only gets them up. The one exception is the pedals: R2 or L2 held through
+a menu drives again as soon as it closes.
+
+**The controller vibrates** through `input/haptics.ts`, which mixes every effect in software
+because a pad plays only one at a time. Impacts, pickups, food, doors, buildings and menu moves
+are one-shots; the engine, boost, tyre slip, road, flight wind, low health and drink last as long
+as they do. Ordinary walking is silent. It stops at once in a menu, in a hidden tab, or when the
+player goes back to the keyboard. Settings has Off, Light and Full. A browser without vibration
+support plays the same game without it.
 
 In **creative** only, some bindings gain a second meaning — see _Game modes_ below:
 
@@ -93,13 +194,23 @@ would need special handling.
 **While chat is open, movement keys go to the text field only.** The classic bug is `W`
 typing a letter _and_ stepping the character into traffic.
 
-**Buildings are solid, and only buildings.** Walk into a wall and you slide along it; the
+**Buildings are solid.** Walk into a wall and you slide along it; the
 push is horizontal and it happens before the ground under your feet is sampled. That order
 is the whole fix: the ground query counts a rooftop — walk onto a roof and you are standing
 on it — so a step into a footprint used to find the roof twenty metres up and snap you onto
 it, which read as an invisible barrier at the edge of a building you were somehow standing
 on top of. A blocker is ignored once your feet are at or above its roof, so flying over the
-city is unobstructed and a landing sticks. Props, trees, trash and the car are all passable.
+city is unobstructed and a landing sticks. People and traffic are solid too. Street furniture, trees
+and trash are passable.
+
+**The wall you hit is the wall you see.** Mission streets run about 4.5° off the axes, so a
+bounding box stood up to two metres off some fronts and inside others. Baked buildings carry the
+outline of what is drawn (`world/footprint.ts`) and `world/blockers.ts` pushes against that; a
+placed building has no outline and keeps its box.
+
+**The Mission starts, and starts again after a death, at `MISSION_START`** in `world/spawn.ts`: a
+measured spot on open pavement. The relay's own respawn point is inside a building, so
+`streetSpot` moves it to the same pavement.
 
 ---
 
@@ -107,15 +218,17 @@ city is unobstructed and a landing sticks. Props, trees, trash and the car are a
 
 - **100 HP**, drawn as the HUD bar top-left, backed by `runtime.health`.
 - Damage plays `ribHit`. Reaching 0 plays `death`.
-- **Three damage sources.** Being run over: the car, above 4 m/s, overlapping a 1.9 × 4.4 m
+- **Offline, jump respawns you** at the spawn point with full health, 1.5 s after dying. Online
+  the server sequences it.
+- **Four damage sources.** Somebody you hit, hitting back — see Fist fights. Being run over: the car, above 4 m/s, overlapping a 1.9 × 4.4 m
   box, costs 18 HP with a 1.2 s cooldown so one pass is one hit rather than one hit per
   frame. Being drunk, which drains continuously — see below. And, connected, another
   player's punch — see PvP under Combat.
 - **Continuous damage does not play `ribHit`.** A per-frame reaction restarts the clip every
   frame and freezes the character in its first pose. `applyDamage(amount, reaction)` takes
   the flag explicitly for that reason; only discrete hits pass `true`.
-- This is not a combat game. Health exists so the food loop has stakes and so the drunk
-  state has a real cost.
+- Health exists so that the food loop has stakes, being drunk has a real cost, and a fight can be
+  lost.
 
 ## Combat
 
@@ -134,7 +247,7 @@ no animator, no controller — and is where the rules below are tested. The runt
 the press edge, the held state and the two clip lengths, and acts on what it returns.
 
 **PvP, connected.** The same punch aimed at people: on each contact frame, visible remote
-players and trash bags compete under one reach-and-arc rule (`gameplay/melee.ts` — 1.9 m,
+players and trash carts compete under one reach-and-arc rule (`gameplay/melee.ts` — 1.9 m,
 ±69°), nearest wins, one swing hits one thing. A player hit is a _claim_ on the event
 channel; the relay bounds-checks it (≤ 6 m between the two last snapshots, ≥ 0.9 s between
 an attacker's accepted hits, both parties alive, neither creative) and answers with facts:
@@ -147,6 +260,11 @@ inventory. Creative neither takes nor deals PvP damage — the `damage(): ignore
 ways — and a punch refused for that reason is the one rejection the attacker is told about
 ("They're in creative", once). Remote health bars are DOM under the name tags, shown only
 while hurt or within 5 s of combat; kills print one chat line, "A knocked out B".
+
+**A swing turns the body to what it can reach.** The nearest bin, city can, locked bike or player
+in reach is faced as the swing starts: in any direction standing still, within 90° while moving.
+On a stick, small turns move the character, so facing something exactly was a fight of its own.
+What is in front wins over something slightly nearer behind (`headingToTarget`).
 
 **A swing cannot be interrupted.** Not by another press, not by a held key, not by anything
 short of jumping. This is the rule the other two exist to serve: you cannot punch out of a
@@ -244,30 +362,69 @@ table, not a clip anyone plays directly.
 - **Degrades**, like everything else: the female pack has no `fightingIdle`, so it falls back
   to `idle` instead of freezing.
 
+### Fist fights
+
+People on the street fight back, in the Mission and in Free Roam. The rules are `people/fight.ts`,
+`street-life.ts` decides what else is going on, and `body.ts` draws it from `doing` and `bout`.
+
+| Rule                 | Value                                                               |
+| -------------------- | ------------------------------------------------------------------- |
+| Punches to knock out | 3, 4 or 5, fixed per person                                         |
+| Comes after you      | After the first or second punch. About a quarter run away instead   |
+| Their swing          | 0.5 s drawn back, lands at 0.6 s. A step back and it misses         |
+| Their punch          | 6–9 HP                                                              |
+| Attackers            | Three at most, one swing at a time. The others wait 2.2 m away      |
+| Friends              | Who they were talking to often joins in, somebody near sometimes    |
+| Speed                | 4.3–4.8 m/s, a fifth less after 7 s. You run at 4.2 and sprint 6.4  |
+| Give up              | 34 m away, 16 s without getting near, or 40 s without a blow landed |
+| Give up at once      | You drive, fly, go indoors or die                                   |
+| Knocked out          | On the floor for 9–13 s under a ring of stars, then off, and wary   |
+
+- **Your blow lands 0.3 s after the button**, when the fist gets there. A hit early in their wind-up
+  stops the swing; a late one does not, so hammering the button wins against one and costs some health.
+- **Round corners** they follow the way you went (a trail of points), not a straight line through the
+  building. They do not climb onto roofs.
+- **Whoever is needed is protected** (`isProtected`): people a story step or a shop has placed,
+  shopkeepers, and everybody in a room. They flinch and complain, and stay where they are.
+- While you are in a conversation, attackers stand off.
+- Hitting somebody with a car counts, once you get out near them. `ejectDriver` in
+  `people/presence.ts` puts a driver on the street with the same grievance, and `provoke` gives one to
+  anybody already there.
+
 ## Trash bags and food
 
-The first thing to do in the city that is not driving, and it works before any economy
-exists. Built, in `gameplay/trash.ts`.
+The first thing to do in the city that is not driving, and it works before any economy exists.
+Built, in `gameplay/trash.ts`, with the drawing in `trash-visuals.ts`, the shapes in
+`trash-geometry.ts` and the choice of spot in `trash-site.ts`.
 
-- **14 bags** spawn in a ring 8–34 m around the player at start. Angles are evenly spaced
-  with jitter rather than uniform-random on a disc, which clumps and leaves bald patches.
-- **Placeholder is a sphere.** Nothing in the mechanic depends on the art.
-- **2–4 hits** to break, randomised per bag so it does not feel like a metronome. A bag that
-  survives a hit shrinks 12%, which is the only feedback there is until there is a sound.
-- The hit test is a **reach plus an arc**: 1.9 m, within roughly ±69° of the facing. A punch
-  that lands behind you is a punch you did not aim.
-- **One swing bursts at most one bag** — the nearest qualifying one. Two bags side by side
-  would otherwise both pop off a single input.
-- Breaking one drops a pickup: **60% food, 40% drink**. It sits on the ground and is
-  collected by walking within 1.4 m — and only if there is a free slot, since collecting
+- **14 wheeled carts** in a ring 8–34 m around the player: black landfill, blue recycling and
+  green compost, some with a tied bag beside them. They stand on the pavement, and never on
+  the road, on a roof or in a yard. Where the surface is unknown, as in San
+  Francisco, they stand at the foot of a wall you can walk to. None is put within 2.8 m of a story door or of
+  where the story stands somebody (`STORY_POSTS`).
+- **Everything is built in code** with vertex colours, in two batches: two draw calls and two
+  materials for the whole field.
+- **2–4 hits** to break, randomised per cart so it does not feel like a metronome. A struck cart
+  rocks away from the fist, its lid flaps and the dents add up. The last hit throws the lid and
+  some scraps, and the empty cart lies there for 14 s before it fades.
+- The hit test is a **reach plus an arc**: 1.9 m, within roughly ±69° of the facing.
+- **One swing hits at most one cart** — the nearest qualifying one.
+- Breaking one drops a pickup: **60% food, 40% drink**, a burrito or a can over a coloured ring.
+  It is collected by walking within 1.4 m — and only if there is a free slot, since collecting
   removes it from the world.
+- **Carts come back.** Offline, 45 s after bursting, at least 18 m away and never in the half of
+  the street the camera is looking at. Carts left more than 120 m behind move up to the player. In a shared room the server
+  decides both.
+- `TrashField.onImpact` reports every hit, burst and landing with its direction, which is what
+  sound and vibration are driven by.
 
 ## Inventory
 
 - **Twenty slots, of which the first five are the quick bar.** Still no weight and no
   stacking — those are design constraints, not unfinished work. `gameplay/inventory.ts`, pure
   data with no Three.js in it.
-- `1`–`5` selects a **quick slot**, `F` consumes what is in it, `E` opens the screen.
+- `1`–`5` selects a **quick slot**, `F` consumes what is in it, `E` opens the screen. On a
+  controller L1 / R1 step through the slots, Square consumes and Triangle opens the screen.
 - **`select` is bounded by the quick bar, not by the slot count, and that is the invariant
   the HUD rests on.** The strip along the bottom draws exactly the five slots `F` can reach,
   so there is no state in which the player consumes something they were never shown. Storage
@@ -375,13 +532,18 @@ something. `/building` drops one in front of you.
 - **A catalogue of six stylised shapes** — shed, house, store, block, tower, spire — not
   arbitrary models. `content/models/` ships empty, and the editor's drop-folder objects are
   dev-only and walk-through, so this is its own system: `world/placed-buildings.ts`.
-- `B` places the selected kind in front of you, facing you, on the ground that is actually
-  there. `[` and `]` step through the catalogue. `R` turns the nearest one, `-` and `=` resize
-  it between 0.4× and 4×, `X` removes it — refunding the item in survival, and not in creative,
+- `B` places the selected kind in front of the camera, facing you, and turns you to look at it, on
+  the ground that is actually there. `[` and `]` step through the catalogue. `R` turns the nearest one, `-` and `=` resize
+  it between 0.4× and 4×, `X` removes it — refunding the item in survival (with a full bag it stays up), and not in creative,
   where a bag slowly filling with deleted buildings would be a bug.
+- **Survival refuses a spot that another placed building stands in.** Walls may touch. Creative does not.
 - **Adjustments aim at the nearest building within 40 m, not at a selection.** There is no
   cursor in this game, and adding one would mean a raycast, a highlight and a mode. Walking up
   to the thing you want to change is the interaction bags, cars and pickups already use.
+- **The shed and the house are small San Francisco houses** — bay window, steps, cornice, painted
+  trim, windows that light after dark — in five paint schemes picked from where they stand, so
+  nothing new is saved or sent. The larger kinds get windows and shopfronts from the city shader.
+  Shapes are in `world/house-geometry.ts` and stay inside the footprint that blocks you.
 - **One `BatchedMesh` on the existing `buildings` material**, capped at 128. A street the
   player has filled in costs **one draw call and no new material**, against budgets of 150 and 20. 128 individually-meshed boxes would have spent most of the frame's draw calls on them.
 - **They are solid, in both worlds.** Each placed building contributes a rotated-footprint AABB
@@ -586,7 +748,8 @@ collision reads means the map cannot disagree with the world about where a build
 **North-up, always.** `+z` is South in the ENU frame and screen-down is South, so world `+z`
 is screen-down and `+x` is screen-right with no flip anywhere — the frame was already in map
 order. The player is a triangle at their heading; a car, when you are not in it, is a
-rectangle at its own. Under the picture is `x`, `z` and elevation in metres, which is what
+rectangle at its own. In story mode an amber dot in a ring is where the story wants you, kept on
+the edge of the picture when the place is off it. Under the picture is `x`, `z` and elevation in metres, which is what
 makes this useful for testing rather than only for orientation.
 
 **Two layers at two rates.** Terrain is on the lower canvas and markers on the upper one.
@@ -603,6 +766,12 @@ block is under three pixels there, and without something of known size on the pi
 no judging distance. The default spawn is a **600 m window** around the player showing the
 tile lattice and every resident building footprint: the bake is only nine tiles, but what `M`
 is for in the Mission is the block you are standing on and which way the street runs.
+
+**Cafés and shops are pins on it.** D-pad up (`N`) goes to the next one, nearest to you first, and
+Cross (`Enter`) marks the way to whichever is in the middle, or clears it. The marker is a teal beam in
+the street and an arrow with the distance at the edge of the screen (`world/waypoint.ts`). It goes away
+at the door, and while the story is showing you somewhere itself. With the map up you can still walk,
+but the buttons it uses do not also jump or build.
 
 ## Chat
 
@@ -751,18 +920,16 @@ without you.
 
 **`/trash`, `/food` and `/drink`** put one of a thing on the ground 2 m ahead. Same shape as
 `/car` — `gameplay/spawn-item.ts` decides where, the runtime owns the scene — and they exist
-for the same reason: the trash field is scattered **once**, around the spawn, and everything
-the loop needs comes out of it. Walk four blocks, or type `/sf` and stand in North Beach, and
-there is nothing left to punch and nothing left to eat. A spawned bag takes the same 2–4 hits
-as any other and bursts into the same 60/40 food-or-drink; a spawned pickup is the same cube
-that a burst leaves behind. Nothing about them is a special case downstream.
+for the same reason: the street refills slowly and out of sight, and sometimes you want one now. A spawned cart takes the same 2–4 hits
+as any other and bursts into the same 60/40 food-or-drink; a spawned pickup is the same thing
+that a burst leaves behind. A spawned cart stays exactly where you put it and does not come back once broken. Nothing about them is a special case downstream.
 
 2 m rather than `/car`'s 4: a car has to arrive **clear** of you, an item has to arrive where
 you can **use** it. `PICKUP_RADIUS_M` is 1.4 and `PLAYER_RADIUS_M` is 0.35, so two metres is
 outside your own body and inside a single step — and inside `PUNCH_REACH_M` (1.9) the moment
 you lean into it, which is what makes `/trash` a thing to hit rather than a thing to walk to.
 
-The height comes from the **character's** probe, not the car's: a bag dropped on a rooftop
+The height comes from the **character's** probe, not the car's: a cart dropped on a rooftop
 belongs on the rooftop you are standing on, which is exactly the case `drivableHeightAt`
 exists to refuse for a car.
 
@@ -775,10 +942,33 @@ bag and pickup on the real ground the first frame there is a tile to probe — c
 happens before a single tile has streamed in, so zero is the only honest answer it can give at
 the time.
 
+## Talking to people
+
+Hold L2 (or the right mouse button) and the camera leans towards the nearest person ahead, within
+9 m and 60° either side, with nothing solid between. A white chevron marks them and the prompt
+says what the buttons do. Whoever is picked stays picked until they are 11 m off, the player
+looks away, or a wall has been between the two for 0.7 s. `G` and `H` do it in one press. Only on foot in the street: vehicles, builder mode,
+menus and rooms keep their own L2. With reduced motion the camera stays where it is.
+
+The player says something out loud, and the other person answers in nonsense once the player has
+finished: `people/greeting.ts`
+picks a wave, nod, laugh, blank look or offence from their mood, how annoyed they are and whether
+they were hit. Cheek annoys, and wears thin quickly; a hello calms somebody slightly annoyed. It
+is forgotten in a minute or two. Somebody fighting the player or running away only yells back: a
+greeting neither ends a fight nor stops anybody fleeing. Starting a conversation cuts the
+player's line short.
+
+`audio/player-voice.ts` speaks on other occasions as well: bumping into somebody, a near miss,
+being hit, a won fight, a lost one (killed by a blow, not by a car), taking a vehicle, a crash, coffee, money coming in, a hard landing. Each has a cooldown,
+nothing said unasked comes within 3.5 s of the last line, and no line comes twice running.
+Anything else can use `Runtime.playPlayerLine(situation)`; `VOICE_LINES` lists the situations.
+Four voices and _Off_ are in the settings of the main and pause menus, with captions for the
+player's own lines, off by default. Where the files come from is in `content/voice/README.md`.
+
 ## Sound
 
-Web Audio, one context, no positional model. `audio/mixer.ts` is the only file that touches
-`AudioContext`; everything that can be decided rather than scheduled lives in `audio/sfx.ts`,
+Web Audio, one context. `audio/mixer.ts` owns the `AudioContext` and `audio/cue-player.ts` plays
+into it (menus have a small one of their own, `audio/ui-sound.ts`); everything that can be decided rather than scheduled lives in `audio/sfx.ts`,
 `audio/motion-sound.ts` and `audio/handbrake-sound.ts`, which are pure and tested in Node —
 the same split `character/combat.ts` and the runtime already use.
 
@@ -789,10 +979,51 @@ underneath it is untouched. Nothing is heard before a user gesture either — br
 context suspended — so it resumes on the first pointer or key event, which is the same gesture
 that takes pointer lock.
 
-**Not positional.** No `PannerNode`, no distance model, no listener pose. Everything currently
-playing is either the player's own body or the car they are sitting in, and both are at the ear
-by definition. When something in the world needs to sound like it is over _there_, that is a
-change to `mixer.ts` rather than a second mixer.
+**A DualSense can play it.** Settings → Controller → Sound effects sends the mix to the
+computer, to the speaker in the controller, or to both, and remembers which. It needs a **USB
+cable** — over Bluetooth the pad has no audio — and Chrome, Edge or another Chromium browser,
+which asks for the controller and then for the microphone. The microphone is never recorded:
+browsers hide the names of speakers until one is allowed. Unplugging falls back to the computer
+and plugging back in returns, and any refusal is a line of text in the panel, never silence.
+Voice chat does not follow; only the game's own sounds do.
+
+**Two sets of sounds.** The dozen in the table below came first and ship with the first load, except
+the engine loop (`content/sounds/early/car-driving.mp3`), fetched when the first car is near. The
+other 283 are **cues**: `audio/cues.ts` names 124 of them, each with how many takes it has, how
+loud, how far it carries and, in words, what sets it off. That file is the list to read. A take is
+an mp3 in `content/sounds/`. Playing one is `mixer.cue('punch', { at: { x, z } })`, and
+`mixer.cueLoop('burnout')` hands back something to turn up, down and off. `cue` answers whether it
+played, so a caller can fall back on the older sound: `if (!mixer.cue('x')) mixer.play('y')`.
+
+**None of it is in the first load.** `layers/sound-layer.ts` asks for the groups two seconds after
+the first frame, the airport's only near the airport, and the loops only while heard. Until a group
+arrives the older and synthesised sounds play.
+
+**Repeats are kept apart.** The same take never comes twice running, pitch and level wander a few
+per cent (tuned things such as chimes do not), every cue has a shortest gap, and at most 24 play at
+once, the oldest giving way.
+
+**Distance is a level and a pan**, not a `PannerNode`: a cue given a place fades to nothing at its
+range and leans to the side it is on. A cue without a place is at the ear, which is where the
+player's own body and car are.
+
+**What is underfoot** is `audio/surfaces.ts`: road, pavement, grass in the parks, sand and shallows
+on the south shore, gravel on a low roof, metal on a high one, wood or tile indoors.
+**What is around** is `audio/surroundings.ts`: loops mixed by place, height and hour, and one-shots
+now and then (a bird, a skateboard, the cable car's bell, a foghorn).
+
+**Where they come from.** `scripts/sound-pack/recipe.json` says which recording, which part of it
+and how loud; `python3 -I scripts/sound-pack/build.py <effects folder> <packs folder>` trims, fades,
+levels and encodes them, without tags or original names. The recordings themselves are not in the
+repository. `audio/cues.test.ts` fails if a cue has no file, a file no cue, or a cue nothing that
+plays it.
+
+**A public copy has fewer.** `pnpm build:static` leaves out the recordings the recipe marks `kit` or
+`loose`. `audio/public-sounds.ts` lists them and what is heard instead: another take, or a similar
+cue. Background loops have no stand-in there and are silent.
+
+**What people on foot say** is nonsense made on the spot (`audio/gibberish.ts`), on a level of its
+own under the master one, also positional by level and pan only.
 
 | Event                 | Sound                                         |
 | --------------------- | --------------------------------------------- |
@@ -802,7 +1033,7 @@ change to `mixer.ts` rather than a second mixer.
 | Eat / drink           | `eat` / `drink`                               |
 | Walking               | `walking`, looped, resampled by speed         |
 | Entering the car      | `car-enter`, and the engine starts idling     |
-| Driving               | `cardriving`, looped, resampled by speed      |
+| Driving               | `car-driving`, looped, resampled by speed     |
 | Handbrake             | `carhandbreak`, once per press                |
 | Leaving the car       | `cargetout`                                   |
 | `/trash /food /drink` | `placeitem`                                   |
@@ -838,6 +1069,14 @@ a held finger is the loop it was written to avoid. Only a release and a fresh pr
 again. Stepping out of the car mid-skid cancels it, so the next drive does not begin already
 spent.
 
+**People talk gibberish.** Nothing is recorded or downloaded: `audio/gibberish.ts` turns a line into
+syllables and renders them as a small voice, a buzz through three resonances that glide from vowel to
+vowel. Pitch, speed, size of head, roughness and nerves come from who is speaking, so a person always
+sounds like themselves. A question goes up at the end, an exclamation is louder, and the length follows
+the text. `audio/voices.ts` plays at most three at once, the nearest, fading out by 30 m. They go
+through the mixer, so mute, volume and the controller's speaker apply, and Settings has a "Voices of
+others" level of its own, kept under `grandfun.voices`. Cars never talk.
+
 ### Time of day
 
 **The game starts at 13:00, and following San Francisco's real clock is the opt-in.** That is
@@ -851,6 +1090,22 @@ was built. `Live time` in the settings panel hands the sky back, and `/time now`
 one realtime shadow caster budgeted that costs the character the contact shadow that says
 where their feet are. An hour past is still unambiguously midday and still throws a shadow you
 can see.
+
+**Night is lit by the city, not by lights.** Windows, shopfronts, porches, car lamps and an even
+street-lamp wash on roads and pavements are all emission in the shared shaders, scaled by one
+`night` uniform the sky writes. Fronts and roofs darken with height, so the street is the bright
+part. People, trees and cars get their share from one shadowless `street` hemisphere light in
+`render/sun.ts`, which stays on at about half by day so that faces and walls in shade keep their colour. There is still one sun and one shadow caster.
+
+Up to eight placed street lamps also throw a pool of light on the pavement, road and walls around
+them. It is worked out in the same shaders from the lamps' positions, so it costs no draw call and
+no light. About one main-street shop in six is shut after dark; those around the spawn never are.
+
+A tree between the camera and whoever it follows is taken out whole, trunk and all, on foot and in
+a car. It fades over about half a metre of movement and comes back as soon as the line is clear. Lamp posts and
+parking meters go the same way, over the width of the car when driving. Those beyond it stay.
+
+A session starts with the car at a kerb (`world/parking.ts`), or a step away where none is listed.
 
 Scrubbing to a specific time — `/time 18:30`, or the slider — remains an authoring need. You
 are lighting a building, not playing, and after sunset you otherwise cannot see it.
@@ -872,7 +1127,9 @@ the clock.
 `ui/settings.ts`, top-right, closed on load, opened with the gear or `F4`. It is a **third**
 overlay on purpose: `hud/hud.ts` is the game and is always on, `debug/overlay.ts` is F3
 diagnostics and is meant to be off, and this is the per-person knobs you want while testing.
-It persists nothing across a reload — a setting somebody else has to live with belongs in the
+The pause and main menus show the player's half of it: camera, picture, vibration and sound, with other people's voices in the pause menu's.
+**Picture** is Automatic, Sharp or Fast; Automatic lowers the resolution a little when the game runs
+slow, and the choice is remembered. The panel itself persists nothing across a reload — a setting somebody else has to live with belongs in the
 world, not in a panel. **The accessibility section is the exception**, and is described below.
 
 **The F3 overlay is off on first load.** It used to start visible, from the phase where it was
@@ -929,10 +1186,19 @@ colour _is_ the state indicator and a screen reader cannot see it.
 
 `/sf` hides the streamed Mission, hangs the whole 6.8 km × 4.8 km terrain export in the scene,
 and **puts the character into it, flying**. `/sf off` puts everything back, including you, on
-the block you left from. It is honest about the cost: 1.59 million triangles in one object
-with no LOD, against a 350,000 budget, plus an 84 MB download that is fetched by URL and never
-enters the bundle. The F3 overlay reads `renderer.info` and so reports the real number, in
-red, for as long as it is up.
+the block you left from. It is a 21 MB download, asked for only when somebody goes there: the city in
+500 m squares, each with a simpler copy that is drawn past 780 m, and the ground as a table of
+heights. `scripts/optimise-sf.mjs` makes both files (see _City data_ in `ARCHITECTURE.md`). High
+views over downtown are still above the 350,000 triangle budget, and F3 says so in red.
+
+**Free Roam (`?mode=free`) is the same model, begun on foot at `SF_START`** in
+`world/sf-arrival.ts`. That script changes the model on the way, and leaves the original alone: the
+terrain, which is wound inside out, is turned over, and levelled downtown where it had roofs in it;
+the bars that stood for streets, nearly three metres tall, and for the shore, ten, are thrown away;
+streets are laid on the ground instead along OpenStreetMap's lines (`world/sf-roads.ts`), by the same
+plan the traffic drives by; houses standing inside others, needles and walls with no roof are dropped
+(`world/sf-tidy.ts`); and walls are measured so that `render/sf-shader.ts` can draw windows and floors
+on them.
 
 **It used to be an establishing shot, and that was the whole problem with it.** The camera
 detached, flew three kilometres up and framed the city beautifully while the character stayed
@@ -971,10 +1237,14 @@ While it is up the tile streamer is **frozen**, not merely hidden. Ranging six k
 a bake that covers nine tiles would otherwise evict the Mission and then ask the server for
 hundreds of tiles nobody has ever baked.
 
-**Ground height comes from a heightfield baked once at load**, not from a raycast. The city is
-rasterised into a 2 m grid — 3386 × 2420 cells, 33 MB of `Float32Array` — by walking all
-1.59 M triangles and keeping the highest surface over each cell. It costs **800 ms**, once,
-against a download already measured in seconds, and every query afterwards is an array index.
+**Ground height comes from a heightfield**, not from a raycast. The city is rasterised into a 2 m
+grid, 3386 × 2420 cells, by walking every triangle and keeping the highest surface over each cell.
+`scripts/optimise-sf.mjs` does that ahead of time and the game downloads the answer (`ground.bin`);
+every query is an array index.
+
+The grid decides what blocks you and which floor you are on. What feet, wheels, pedestrians and bins
+then stand on is the triangle drawn nearest to that height (`feetHeightAt`, `wheelHeightAt`), because on
+a hill the highest point of a 2 m cell is up to 40 cm above the pavement in it.
 
 **The cell size is the error**, and it is the whole reason the grid is 2 m rather than 4 m.
 Because a cell holds the highest surface anywhere within it, every building is fattened by up
@@ -1010,11 +1280,9 @@ the coastline does not remove the floor.
 **The far plane is 3.6 km while the model is up**, with linear fog from 2.8 to 3.5 km to close
 the cut instead of showing it. A little over half the city's long side: enough that standing on
 Twin Peaks still gives you downtown, short enough to stop paying for geometry behind the far
-hills. Be clear about what that buys, though — it cuts **fill rate, not draw calls**. Because
-every mesh spans most of the city, frustum culling cannot reject any of them, so all 47 draw
-calls and all 1.59 M triangles are still submitted every frame no matter where you look.
-Culling geometry properly needs the model spatially re-chunked, which is pipeline work, not a
-camera setting: `docs/SF-TERRAIN-IMPORT.md`.
+hills. The squares are what makes it save anything: one that is behind the camera or past the far
+plane is not drawn. The original is split by material, with every mesh spanning most of the city, so
+nothing in it could ever be skipped.
 
 The export's horizontal units are Web Mercator metres — 26.5% too long at this latitude —
 and its vertical units are true metres, so the scale is applied to `x` and `z` only. The
@@ -1022,8 +1290,34 @@ calibration is fitted offline by `scripts/fit-sf-georef.mjs`, stored in `content
 and reaches the browser as three numbers: no geodetic coordinate appears in runtime code.
 See `docs/SF-TERRAIN-IMPORT.md` for the measurement behind it.
 
-The asset is stored in git-lfs. A clone made without `git lfs install` gets a text pointer
-under the same name, and `/sf` says so rather than reporting a broken glTF.
+The original is stored in git-lfs and is only needed to run the script, or when the files in
+`content/sf/` are missing. A clone made without `git lfs install` gets a text pointer under the same
+name, and `/sf` says so rather than reporting a broken glTF.
+
+### Free Roam
+
+**Free Roam** on the main menu is this same model without the command, and without a Mission
+to go back to. You arrive **on foot, on the pavement**, with the car at the kerb, and one short hint
+says how to fly and how to land. `world/sf-arrival.ts` finds the spot: a level patch of road with
+open ground round it, near the middle of the city, where `bakeSfRoads` has marked the grid cells
+under the export's road surfaces. Respawning uses the same search from where you died.
+
+Flight lands when you descend onto the ground. Carts, pickups, the car, the map and vibration all
+work as in the Mission. Vehicles stop at walls by the same height rule a walker does, and so does
+low flight. The pause menu adds **Bring the car here**, which parks it in the road at the nearest
+kerb, and **Go to the nearest street**. Nothing the player reads there mentions a command.
+
+The export has no water, only a flat sheet where the Bay is. `world/sf-sea.ts` makes the sheet, and
+everything past the edge of the model, waist-deep sea. You can wade or fly; vehicles stop at the
+shore. There is no swimming.
+
+The static build ships the city files, so Free Roam works there as well. If they cannot be fetched
+the loading screen says Free Roam is unavailable and offers the way back.
+
+**The city has people and traffic too**, on its own streets, and a Waymore goes from here to the
+Mission or to the airport. Cafés are spread over it, three of them near where you start: `M` and D-pad
+up (`N`) goes from one to the next. The two other shops are only in the Mission. From there **Back to
+the whole city** in the pause menu, or a Waymore, returns you; from the airport, a Waymore or BART.
 
 ## Game modes
 
@@ -1210,6 +1504,22 @@ At `slipRad === 0` every expression in `vehicle-math.ts` collapses back to the b
 exactly, so a car that never pulls the handbrake drives the line it always drove. There is a
 test that asserts precisely that, because this changed how every car integrates position.
 
+### Both pedals: a burnout, or a drift
+
+R2 with L2, or `W` with `S`, is a third thing and not a sum of the two (`stepBurnout` in
+`vehicle/vehicle-math.ts`). L2 or `S` alone still brakes and then reverses.
+
+- **Standing still, the front brakes hold the car** and the driven tyres spin, with smoke, a squeal, the
+  engine held near the top, a shake of the picture and of the pad. It does not creep, on a hill
+  either. Steering swings the back round the front, slowly: a doughnut. Let go of L2 and it launches.
+- **Moving, it is a power slide.** The back steps out as far as you steer, and steering the other way
+  catches it. It loses a little speed all the while; braking alone loses all of it, straight ahead.
+- Two fingers rarely pull evenly, so both triggers count as fully down at 60%, and nothing happens
+  under 20%.
+- It moves the car through the same step as everything else, so walls and roofs stop it as they always do.
+
+The smoke is `vehicle/tyre-smoke.ts`, one draw call for all of it. A bike has no burnout.
+
 ### Walls hit back
 
 **A building stops the car and throws part of the impact back at it.** Only the part of the
@@ -1276,6 +1586,10 @@ probed the street and assigned the result at the **bottom** of the frame, so the
 `car.update` zeroed it again _before_ the seat pose and the camera focus read it back. The car
 mesh was drawn on the road; everything reading its transform that frame got `0`.
 
+The height is that of the drawn road under all four wheels (`vehicle/road-surface.ts` in the city), and
+`vehicle/stance.ts` turns the four into a height and two slopes, so the car and whoever is in it tilt with
+the hill. Walking still uses the 2 m grid of `ground.bin`, which stands a little over the street.
+
 So the height now belongs to the vehicle, as a `groundY` property whose setter writes through
 to the transform, and `applyPose` places the car on it instead of on zero. The runtime probes
 and assigns it **before** `car.update`, not after. One owner, one place it can come from, and
@@ -1292,14 +1606,14 @@ lands on `groundHeightAt` beside the car rather than at zero, and the follow cam
 
 ### The cabin is a room
 
-You can see in, so there has to be something in there. The interior is four additions to the
+You can see in, so there has to be something in there. The interior is a few additions to the
 shell buffer, all vertex-coloured, so the car is **still three draw calls** — nothing below
 adds a material.
 
-- **A hollow lower body.** What was one box from the nose to the tail is now an engine bay, a
-  boot floor and a **cabin tub** between them, so the cabin is an open space rather than solid
-  bodywork with windows painted on. The tub's top face is `PALETTE.carCabin`, near-black — it
-  is the floor you see through the windscreen.
+- **A hollow body.** The bodywork is a skin stretched over cross-sections from tail to nose, with
+  the wheel arches cut out of it, so the cabin is an open space rather than solid bodywork with
+  windows painted on. Its floor is `PALETTE.carCabin`, near-black. Two seats and a dashboard
+  stand on it.
 - **A liner**, wound **inward**. Reversing a solid's winding turns it inside out: with
   `side: FrontSide` you see its far walls and the near ones cull away, which lines the cabin
   for twelve triangles instead of a second geometry drawn with `BackSide`. Without it you were
@@ -1312,8 +1626,8 @@ adds a material.
   wheel's centre and half their separation is its radius. It is **static** on purpose — the
   clip is a single looping pose, and a rim rotating inside two motionless fists looks worse
   than one that does not turn.
-- **An underbody skirt**, `y` 0.01 m to 0.27 m, closing the ground clearance. The tub's floor
-  starts at 0.26 m but the shins run up from the road through 0.34 m, so from any low angle
+- **An underbody skirt**, from `y` 0.01 m up to the cabin floor, closing the ground clearance. The sills
+  stop at 0.25 m but the shins run up from the road through 0.34 m, so from any low angle
   you were looking straight under the sills at a pair of legs. It is inboard of the tyres at
   0.66 m half-width — anything wider passes through the middle of all four wheels — and still
   blocks every ray that could reach the legs, because a ray shallow enough to get under the
@@ -1322,15 +1636,23 @@ adds a material.
 The belt line came **down** to 0.70 m to make room for all of this. The driver's hands measure
 at 0.78 m, so at the old 0.82 m the wheel and both fists were buried inside opaque bodywork.
 
+**Anybody fits, in anything with a seat.** The clip was made for one body, and the character creator makes them
+taller, wider, bigger in the head and puts a hat on top. `vehicle/seat-fit.ts` puts the hips on the
+seat, the feet on the floor and the hands on the wheel, and whoever is still too tall slides down and
+leans back until the hat clears the roof. Somebody small sits up instead. It measures once per body
+and car, and after that turns a few bones a frame. Each car's room is a `Cabin`: `OWN_CABIN` for
+yours, `CABINS` in `traffic/handling.ts` for the ones on the street. `vehicle/seat-fit.test.ts` holds the
+ends of the creator's range against four of them. Nobody is drawn behind windows you cannot see through.
+
 **The glazing is transparent**, at 45% over `PALETTE.carGlass`, so you can see the driver. It
-is the only transparent material in the game and should stay that way: transparency leaves the
+is, with the tyre smoke, a deliberate exception, and there should not be many more: transparency leaves the
 opaque pass and gets sorted per object, which is both slower and wrong when two transparent
 objects interpenetrate. It buys one thing here, and that thing is the whole point of a chase
 camera pointed at a car.
 
 Mechanically that means the shell is **two meshes, not one** — glass-coloured faces are routed
-into a second buffer as they are emitted, since a material is per-mesh and the glasshouse is a
-single solid whose roof is bodywork and whose four windows are not. A car is three draw calls.
+into a second buffer as they are emitted, since a material is per-mesh and a side of the
+glasshouse is one plane whose pillars are bodywork and whose panes are not. A car is three draw calls.
 `depthWrite` is off so the glass never occludes the character behind it; depth _testing_ stays
 on, which is what still hides the far window behind him. The glass does not cast a shadow — the
 depth pass has no notion of alpha, so it would print a solid black cabin on the road under a
@@ -1339,15 +1661,242 @@ car whose shell already casts one.
 **The lean is applied to one node, and the glazing hangs off it too.** Cosmetic weight
 transfer — roll into a corner, pitch under braking — goes on `mesh.tilt`, a group holding the
 shell _and_ the glass. Applied to the shell alone, the car leaned and the windows stayed
-level; and because faces are routed by colour, all four **lamp lenses** are in the glazing
-mesh, so the headlights and tail lights visibly slid out of the bodywork in every corner. The
+level, and visibly slid out of the bodywork in every corner. The
 wheels stay on the root, below the lean, because they stay on the road. Nothing is applied to
 the root but heading: a lean that fed back into the collision box, the camera target or the
 next integration step is a lean that oscillates.
 
+**A driven car has its lamps on after dark; a parked one is dark.** They are faces in the shell with a
+per-vertex `lamp` weight that `render/city-shader.ts` adds as emission. They cast no light.
+
 **`enteringCar` and `exitingCar` are not played yet.** They are walk-up-to-the-door
 animations, not sit-downs, so the pose is wrong even now that the root motion is gone (see
 _Root motion_ below). Entering and exiting snap for now.
+
+## Story Mode
+
+You have just quit your job. You have a laptop, no money and a cousin, and a table to work at costs
+one latte. Thirteen chapters later the company you started is worth a hundred million dollars, and you
+decide with your co-founder, Ingrid, what happens next.
+
+| #   | Chapter                   | About                                                              | Worth after |
+| --- | ------------------------- | ------------------------------------------------------------------ | ----------- |
+| 1   | Six dollars               | Earning a latte: a parcel by bike, trash bags for Barbara, or cans | $0          |
+| 2   | Table for one             | The café and the first website                                     | $40         |
+| 3   | Works on Ingrid's machine | Finding somebody by description; the idea, the race for chairs     | $100        |
+| 4   | Please clap               | Selling: say what matters to each of three neighbors               | $1,200      |
+| 5   | The cloud is in the trunk | Driving a server round before its battery dies                     | $25,000     |
+| 6   | Sincerest flattery        | Tailing a copycat, then chasing him                                | $60,000     |
+| 7   | Other people’s money      | A bike race to an investor, and whose money you take               | $2M         |
+| 8   | Ship it                   | The launch: fast or careful, then flyers against the clock         | $8M         |
+| 9   | Culture fit               | Three interviews, one job                                          | $20M        |
+| 10  | Everything is on fire     | An outage, angry customers, and whose fault it was                 | $45M        |
+| 11  | Everybody shows up        | An office on the empty lot, and the party                          | $70M        |
+| 12  | The hundred million       | To SFO with the papers: ticket, security, gate, fog                | $100M       |
+| 13  | What happens next         | The last decision, and the scene that follows from it              | $100M       |
+
+**Decisions.** Eight, saved as `choices`: `product`, `split`, `rival`, `money`, `ship`, `hire`, `blame`
+and `ending`. They are answers given to a person, and they change later steps (`when` in the script),
+who turns up, what you own and what the company is worth. The rules are in `gameplay/company.ts`. A
+bonus never goes below zero, so every path is worth at least $100 million before the last chapter.
+`split`, `ship` and `blame` also decide whether Ingrid is warm or cold towards you by the end.
+
+**Endings.** Stay together, go separate ways, sell, or give it to the neighbors. Each has its own
+scene. Seen ones are kept, and the pause menu then offers "Choose another ending".
+
+**The card top left** shows the chapter, the objective, how far or how many, and the time if there is
+a limit. It never quotes anybody. What you must know is in the objective; what people say is in the
+conversation panel. After half a minute it adds one line of help. An amber column marks the place, and
+an arrow at the screen edge points to it when it is out of view. What the company is worth is shown on
+the card between chapters and on the laptop.
+
+**Money.** The story has its own wallet, `grandfun.story.wallet`, and it starts at $0. Free Roam's is
+not touched. When a step needs a purchase you cannot afford, the objective becomes "Earn", and the
+same three ways are open again, so spending it all is never the end. Chapters pay.
+
+**Being caught out.** The server, the chairs, the bike race, the flyers and the run to the outage are
+timed; running out restarts that step. So does being noticed or losing the copycat, or letting him
+get to the end of his route. Dying puts you back at the last checkpoint. A lost car or bike is put
+back near you, and used-up items are topped up, always into one of the five quick slots: a snack moves to the bag if
+your hands are full. A step that waits for somebody moves on by itself
+after two to four minutes beside them, with the usual answer if there was a decision in it. The pause
+menu can restart the step or skip the chapter.
+
+**Saves** are in `localStorage` under `grandfun.story`: the chapter's name, best times, choices and
+endings seen. Older saves move to the chapter nearest in the new story with the usual choices filled
+in, and a finished one starts again from the beginning, with its best times gone. Story mode is
+offline only.
+
+**Two worlds.** The airport is not in the Mission bake, so its steps have no marker: the card says
+what to find. Waiting at the light in the lane sends you there, and so does any other way of going.
+If you are in the wrong world the story pauses, clock and all, and the card says how to get back;
+"Restart this step" also takes you. Resuming the airport chapter starts it in the Mission again.
+
+**Chapter 11 has a real party.** Eight guests, Lupe and Gus among them, arrive while you bring
+the errands back, with string lights and balloons; the ice, the speaker and the chairs appear when
+you do. They dance, look at you when you are near, and cheer when the piñata bursts and when you
+jump. The party goes on, off the clock, until you head home up the lane.
+The guests are scenery: not networked, not solid and not punchable, and they step out of your way.
+Everything keeps clear of what you have built, and is freed when you walk away after the ending,
+start again or leave the mode. Who comes is in `gameplay/story-party.ts`, the rest in
+`world/party*.ts`. The packs have no dance clips, so `world/party-dance.ts` aims arms and spine over
+a standing one.
+
+People you met queue in the lane for it, which ones depending on what you decided. They belong to the people layer, like
+everybody a step puts on the street (`people` in the script, `StoryView.people` to the layer).
+
+The chapters are data in `gameplay/story-script.ts`, and the doors in `gameplay/place-sites.ts`,
+which the shops share. A step waits for something the player did (`StoryEventKind`), whichever layer
+it comes from. `story-route.bake.test.ts` fails if a spot
+ends up inside a building, off the road or out of reach after a new bake.
+
+## People
+
+`people/`. There are 32 named people with their own faces, clothes and things to say, and passers-by
+who say one line. About twelve are on the street around you in the Mission (eight at night) and six
+in the city, appearing out of sight and forgotten once they are far behind.
+
+- **Talking.** Circle or `F` within 2.3 m. Lines appear one at a time; answers are chosen with the
+  D-pad, the arrow keys or their numbers. Walking away ends it.
+- **They speak gibberish.** Everybody but the player says cheerful nonsense syllables, made in
+  `audio/gibberish.ts`; see _Sound_. The text appears in time with it, and skipping a line stops it.
+- **They remember** how often you have talked, what you told them, and whether you hit them.
+  `localStorage`, `grandfun.people`.
+- **They react.** They jump out of the way of your car or bike, fall over when hit, get up
+  again and hold it against you. Punched, most of them fight back (see Fist fights). Nobody dies.
+- They walk on the Mission's own pavements (`people/mission-walks.ts`), wait at kerbs and stop to talk
+  to each other. Traffic waits for them.
+
+The lines are data, in `people/cast-*.ts`. `street-life.ts` decides who is where, `body.ts` draws them,
+`talk.ts` holds the rules of a conversation and `dialogue-panel.ts` shows it. The story, the shops and
+the airport ask for particular people through `host.stage`.
+
+## Money and shops
+
+You start with **$240**, kept in `localStorage` under `grandfun.wallet`. Story mode has its own wallet
+and starts with nothing. The laptop earns money, and the corner store pays $2 for a can; shops, rides
+and tickets spend it.
+
+| Shop          | Where                     | Sells                                            |
+| ------------- | ------------------------- | ------------------------------------------------ |
+| Cold Start    | 16th and Valencia, corner | Coffee and food. Seats where the laptop opens    |
+| Runway Market | Across Valencia from it   | Food, drinks and building kits                   |
+| Down Round    | 16th, near the lane       | Clothes. What you own stays, `grandfun.wardrobe` |
+
+There are more cafés, in the Mission and in the free roam city, each with its own room, people and menu.
+All of them sell the same **$6 latte**.
+
+They are always open, in every mode. **Walk at the door**: it swings open and you go through, with half a second of dark. You keep
+the direction you were going in, both ways. Circle or `F` at the door does the same, and at the counter
+opens the shop. If something has been parked at the door meanwhile you come out beside it.
+
+A room is built 120 m under its own front door when you come within 25 m of it, and is only drawn while
+you are in it, so the street above stays loaded. Indoors you cannot fly, get into a car or reach
+anything outside. Dying, a trip or **Go to the nearest street** takes you out. **Bring the car
+here** is only in the menu outdoors.
+
+The camera stays inside the walls and under the ceiling (`places/room-camera.ts`) and, while you sit, short of lampshades: a
+lamp at the height of a head goes in the room's `hung` list, which `pendant` does by itself. Put no shelf
+on the wall behind a chair that stands against it. The room is painted again when it gets dark outside.
+
+A café is one file, `places/cafes/<id>.ts`, loaded when somebody comes near. `places/cafe-registry.ts`
+lists them; a slot without a file has no door and no pin. Prices of the shops are in `catalogue.ts`.
+
+Which wall a café hangs on is worked out from the city's own files and kept in `places/cafe-doors.ts`.
+**After anything that moves a street, a wall or the ground, run**
+
+```
+node scripts/places/place-cafes.mjs           # moves the doors that no longer hang right
+node scripts/places/place-cafes.mjs --check   # only says whether they do
+```
+
+## The laptop
+
+It starts in quick slot 5, and opens in one situation only: sitting down in a café, with a latte bought
+since you came in (`places/laptop-rule.ts`). Any free chair in any café will do. Sitting down opens it;
+so does Square or `F`. Without the latte, or anywhere else, the game says what is missing. Any step
+stands you up.
+The rule is the same in every mode. In the story the laptop also shows what the company is worth and
+your share.
+
+Pick a job, then judge what a coding agent proposes, one change at a time, before the battery runs out.
+Good changes turn tests green; bad ones you accept become debt that costs you at the end. A change you
+do not answer in time merges itself. From 70% green you can ship, and are paid.
+
+| Action     | Controller           | Keyboard           |
+| ---------- | -------------------- | ------------------ |
+| Accept     | Cross or D-pad right | `D` or right arrow |
+| Refuse     | Square or D-pad left | `A` or left arrow  |
+| Sip coffee | L1                   | `W` or up arrow    |
+| Ship it    | Triangle             | `S` or down arrow  |
+| Close it   | Circle               | `Escape`           |
+
+A sip gives you longer to think. Two are free, and coffee in your bag gives more. The rules are in
+`places/diff-run.ts` and the jobs in `places/diff-cards.ts`.
+
+## Traffic and Waymores
+
+`traffic/`. Up to 28 cars, vans, trucks, buses and cyclists drive around you. They keep to their lanes,
+stop at lights, give way at corners, wait behind your car and stop for people. They come from round a
+corner or the far end of the street, never into plain view close by. Being hit by one costs 4 to 12
+health; walking into the side of a moving one costs 3.
+
+Nobody in a car speaks. They honk, and the Waymore's screen asks in plain words where to go.
+
+**Nobody waits for ever.** After about seven seconds a car goes round somebody standing in the road, and
+sooner round something parked. Cars that meet beside it make room towards the kerb. One that has stood
+for more than half a minute backs up, turns round in the street and goes another way, one at a time from
+the back of the queue. One that is stuck halfway round a corner backs out of the junction again, and
+picks another street if that one is full. Buses and trucks are too long to turn round, so backing up and
+another street is all they do. Nobody pulls into a street of under 20 m that is not moving, because its
+queue would stand in the junction behind. Cars never appear in a house or off the road.
+
+**You can take any of them.** Walk up to a car or a cyclist that is standing or slow, by the driver's
+door or the saddle, and press Circle or `F`. The driver comes out on to the road and either runs or comes after
+you, and you drive that very vehicle: its shape, its colour, its size and its handling
+(`traffic/handling.ts`). It takes about a second, and walking off in the meantime lets go.
+
+- Get out and it stays there, and the same button gets you back in. Three are kept; the oldest
+  of more goes once it is out of sight. Traffic goes round them. A reload forgets them all.
+- Some cars are parked at the kerb with nobody in them. Their lock has to be broken, and one in three
+  has an alarm.
+- Waymores have nobody to pull out and stay taxis.
+- With several in reach the button means the nearest. In the story your own car or bike comes first.
+- You get out where the door is, which in a bus is four metres ahead of its middle.
+- Your own car stays where you left it. Where a chapter means one vehicle (Ingrid's server is in the
+  trunk of Lupe's car) the story counts only that one, and the card says so. Anywhere else, and for
+  carrying a parcel on a bike, a taken one is as good.
+- A taken car left where a chapter wants to park yours is cleared away.
+- With others in the world nothing can be taken, since they would not see it (`WorldHost.mayLend`).
+
+The rules are in `traffic/taking.ts`; `traffic/kerb.ts` parks the parked ones. The world lends a vehicle
+to the player as a `LoanedRide` (`vehicle/loaned.ts`), and `runtime.ts` drives it like any other.
+
+**A Waymore is a taxi with no driver.** Stand at the kerb and one stops. Circle or `F` opens the list of
+places. The ride goes along real streets for about a quarter of a minute, then skips to the end; Cross
+or the Skip button skips sooner.
+
+| From        | To                                                                   |
+| ----------- | -------------------------------------------------------------------- |
+| The Mission | The café $9, your corner $7, the party lot $8, the airport (SFO) $38 |
+| The city    | The Mission $34, the airport $38                                     |
+
+## The airport
+
+`airport/`. SFO lies about 18 km south of City Hall in the same world as San Francisco, with the land
+and the freeway between them, so you can ride, drive or fly there. The land is built in 800 m squares a
+few milliseconds a frame, nearest first.
+
+Inside the hall:
+
+1. **Ticket** from the Karl Air desk or a machine. $59 to $996, or standby for nothing.
+2. **Show the boarding pass** to the officer. The gate opens.
+3. **Put the bag on the belt** and take out what is not allowed.
+4. **Walk through the arch**, on to the gate. Every flight is delayed by the fog.
+
+Walking out of the hall starts security again. The ticket stays in your bag. In story mode the
+airline opens for the last chapter. A Waymore or BART takes you back to the
+Mission, or in free roam to the city.
 
 ## Modes
 
@@ -1487,6 +2036,9 @@ clips below are sourced from the female pack and used by both.
 **Priority: the male character is the reference.** The female set is deliberately
 half-complete for now and should degrade gracefully — fall back to the shared clip rather
 than blocking on a missing female-specific one.
+
+Her file has no sitting, flying or guard clip. When the player is Val, the game borrows those from
+the male file (`clipsToBorrow`) after the start and keeps her own walk and run.
 
 ### Tier 1 — required
 
@@ -1642,30 +2194,41 @@ required tier.
 
 The first authored city block (docs/GOAL-VALENCIA-STONEMILL.md). Its furniture comes in
 through the delta read path (`stream/delta-layer.ts`) and two of its nouns are
-interactive, via `gameplay/street-props.ts`. Hit rules are the trash-bag rules: 1.9 m
+interactive, via `gameplay/street-props.ts`. Hit rules are the trash-cart rules: 1.9 m
 reach, ±69° arc, nearest target wins; the punch contact that already feeds
 `trash.punch` feeds `streetProps.punch` in the same frame.
 
 ### City trash cans
 
-A fixed steel can cannot be destroyed, so unlike trash bags the reward is the yield: a
+A fixed steel can cannot be destroyed, so unlike trash carts the reward is the yield: a
 punch shakes loose food (about half the time), a drink (about a third), or nothing,
 straight into the inventory when there is room — there is no ground pickup. Each can
 then re-arms after 12 seconds. The roll is a hash of the can's feature id and the
 second of the punch, so it cannot be farmed by punch spamming: the same can in the same
 second always answers the same.
 
+A struck can rocks on its base and throws a few scraps, whether or not it had anything left in
+it. Its cooldown, and a half-broken bike lock, survive a tile reload.
+
 ### Bike jacking
 
-Every rack on the block holds a locked bike (`mdl_blockcitybike` instances). Two
+Every rack on the block holds a locked bike (`mdl_blockcitybike` instances). A lock is reached
+from 2.6 m, measured to the middle of a bike that is longer than a punch. Two
 punches break the lock: the instanced bike disappears and a rideable bike stands in its
 place. A jacked bike stays jacked across tile reloads — the street-props layer re-hides
 the instance whenever the delta layer re-applies.
 
 Only one rideable bike exists at a time; jacking a second replaces the first. Boarding
-is the vehicle key (`Space`, `F` in creative) within 1.8 m, resolved after the car —
+is the vehicle key (`F`, or Circle) within the same 2.6 m, resolved after the car —
 the car is bigger and wins a tie. Riding poses the character on the saddle and holds
-the `driving` clip; `Space` hops off 0.8 m to the side.
+the `driving` clip; the same key hops off 0.8 m to the side.
+
+Getting out of anything goes through `vehicle/step-out.ts`: your own door, unless a wall, a drop or
+another car is there, then the other door, then behind and in front, then a step further out.
+
+The rider wears the clip made for the car, and `vehicle/rider-pose.ts` then bends the back and
+folds the arms and legs so that the hands are on the bars and the feet on the pedals. The cranks turn
+with the feet. Hop off while it moves and it rolls on for a few metres, then stands still.
 
 The bike reuses `stepVehicle` — the maths was already a bicycle model — with
 `BIKE_TUNING`: 95 kg, 9.5 m/s top speed, high drag (a rider is a sail), and a
@@ -1677,5 +2240,5 @@ that is walking the bike backwards.
 
 Stepping within 6 m of Stonemill Matcha's doorway rings a two-note bell
 (`gameplay/ambience.ts`, E6 then G#6, WebAudio oscillators, no assets). It re-arms on
-leaving the radius. This is deliberately the game's first and only sound: an audio
-system is a separate decision, and this one chime is the argument for it.
+leaving the radius. A recorded shop bell plays instead once it has loaded. Both go through the same
+mixer as everything else, so they obey the mute and follow the sound to a controller.

@@ -38,12 +38,11 @@ import {
 import type { MaterialRegistry } from '../render/materials.js';
 import { triangleCount, type SceneBudget } from '../render/scene-budget.js';
 import type { Blocker } from '../world/blockers.js';
-import type { TileColorAttribute, TileGeometryPayload, TileMeshPart } from './tile-decode.js';
+import { footprintBlocker } from '../world/footprint.js';
+import type { TileGeometryPayload, TileMeshPart } from './tile-decode.js';
+import { paintTile } from './tile-paint.js';
 
 const UP_AXIS = new Vector3(0, 1, 0);
-
-/** The widest index a `Uint16Array` can address. Beyond this a merge needs 32-bit indices. */
-const UINT16_VERTEX_LIMIT = 65_535;
 
 /** One instance set, already expanded and rebased onto the tile origin. */
 export interface TilePropSet {
@@ -81,6 +80,8 @@ export interface TileMeshes {
    * street furniture a car is expected to flatten, so neither belongs here — this is the
    * same three-bucket split the rest of the file turns on, read for collision instead of
    * for draw calls.
+   *
+   * Indexed by `BatchedMesh` instance id, so an edit that hides a building can drop its walls.
    */
   readonly blockers: readonly Blocker[];
   readonly triangles: number;
@@ -90,165 +91,26 @@ export interface TileMeshes {
 }
 
 // ---------------------------------------------------------------------------
-// Vertex colours
-// ---------------------------------------------------------------------------
-
-/**
- * The colour layout every part of one tile is normalised to.
- *
- * `BatchedMesh` demands that every geometry it swallows share an attribute layout, and a
- * merged buffer obviously does too. The bake writes normalised `uint8` RGBA throughout, so
- * the common case is "they already agree" and costs nothing; a mixed tile is converted
- * once, here, rather than producing a `DataCloneError`-flavoured crash three frames later.
- */
-interface ColorForm {
-  readonly bytes: boolean;
-  readonly itemSize: number;
-  readonly normalized: boolean;
-}
-
-const WHITE_FORM: ColorForm = { bytes: false, itemSize: 3, normalized: false };
-
-function formOf(color: TileColorAttribute): ColorForm {
-  return {
-    bytes: color.array instanceof Uint8Array,
-    itemSize: color.itemSize,
-    normalized: color.normalized,
-  };
-}
-
-function sameForm(left: ColorForm, right: ColorForm): boolean {
-  return (
-    left.bytes === right.bytes &&
-    left.itemSize === right.itemSize &&
-    left.normalized === right.normalized
-  );
-}
-
-function resolveColorForm(parts: readonly TileMeshPart[]): ColorForm {
-  const first = parts[0]?.color;
-  if (first === undefined || first === null) {
-    return WHITE_FORM;
-  }
-  const candidate = formOf(first);
-  for (const part of parts) {
-    if (part.color === null || !sameForm(formOf(part.color), candidate)) {
-      // Anything inconsistent collapses to float RGB, which every source can be expressed
-      // in without loss and which no source can disagree about.
-      return WHITE_FORM;
-    }
-  }
-  return candidate;
-}
-
-/** One colour component of one vertex, as a float in 0..1. Missing data reads as white. */
-function componentAt(color: TileColorAttribute | null, vertex: number, component: number): number {
-  if (color === null || component >= color.itemSize) {
-    return 1;
-  }
-  const raw = color.array[vertex * color.itemSize + component] ?? 1;
-  if (color.array instanceof Uint8Array) {
-    return color.normalized ? raw / 255 : raw;
-  }
-  return raw;
-}
-
-/** Colours for one part, in `form`. Returns the source array untouched when it already fits. */
-function colorsFor(part: TileMeshPart, form: ColorForm): Uint8Array | Float32Array {
-  const vertices = part.position.length / 3;
-  if (part.color !== null && sameForm(formOf(part.color), form)) {
-    return part.color.array;
-  }
-  const values = vertices * form.itemSize;
-  const target = form.bytes ? new Uint8Array(values) : new Float32Array(values);
-  for (let vertex = 0; vertex < vertices; vertex += 1) {
-    for (let component = 0; component < form.itemSize; component += 1) {
-      const value = componentAt(part.color, vertex, component);
-      target[vertex * form.itemSize + component] = form.bytes ? Math.round(value * 255) : value;
-    }
-  }
-  return target;
-}
-
-/** Sequential indices for a part that arrived non-indexed, so every part can be merged. */
-function indicesFor(part: TileMeshPart): Uint16Array | Uint32Array {
-  if (part.index !== null) {
-    return part.index;
-  }
-  const vertices = part.position.length / 3;
-  const generated =
-    vertices > UINT16_VERTEX_LIMIT ? new Uint32Array(vertices) : new Uint16Array(vertices);
-  for (let vertex = 0; vertex < vertices; vertex += 1) {
-    generated[vertex] = vertex;
-  }
-  return generated;
-}
-
-// ---------------------------------------------------------------------------
 // Geometry assembly
 // ---------------------------------------------------------------------------
 
-/** One part as a standalone geometry, in the tile's shared colour layout. */
-function partGeometry(part: TileMeshPart, form: ColorForm): BufferGeometry {
+/** One painted part as a standalone geometry. */
+function partGeometry(part: TileMeshPart): BufferGeometry {
+  const { position, color, index, surface } = part;
+  if (color === null || index === null || surface === undefined) {
+    throw new Error(`Tile part "${part.name}" reached the scene without being painted`);
+  }
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(part.position, 3));
+  geometry.setAttribute('position', new BufferAttribute(position, 3));
   geometry.setAttribute(
     'color',
-    new BufferAttribute(colorsFor(part, form), form.itemSize, form.normalized),
+    new BufferAttribute(color.array, color.itemSize, color.normalized),
   );
-  geometry.setIndex(new BufferAttribute(indicesFor(part), 1));
+  geometry.setAttribute('surfaceA', new BufferAttribute(surface.a, 4));
+  geometry.setAttribute('surfaceB', new BufferAttribute(surface.b, 4));
+  geometry.setIndex(new BufferAttribute(index, 1));
   // `BatchedMesh` needs a per-geometry bounding box to cull instances independently —
   // which is the only reason buildings are in bucket 3 rather than bucket 1.
-  geometry.computeBoundingBox();
-  geometry.computeBoundingSphere();
-  return geometry;
-}
-
-/**
- * Every merged part concatenated into one buffer.
- *
- * The parts are already one node in the current bake (ground and roads are merged by the
- * pipeline), so this is usually a single-element concatenation that copies nothing but the
- * index. It stays general because "the bake merges everything" is a property of today's
- * pipeline, not of the contract.
- */
-function mergeParts(parts: readonly TileMeshPart[], form: ColorForm): BufferGeometry {
-  if (parts.length === 1 && parts[0] !== undefined) {
-    return partGeometry(parts[0], form);
-  }
-
-  let vertices = 0;
-  let indices = 0;
-  for (const part of parts) {
-    vertices += part.position.length / 3;
-    indices += part.index === null ? part.position.length / 3 : part.index.length;
-  }
-
-  const positions = new Float32Array(vertices * 3);
-  const colours = form.bytes
-    ? new Uint8Array(vertices * form.itemSize)
-    : new Float32Array(vertices * form.itemSize);
-  const index =
-    vertices > UINT16_VERTEX_LIMIT ? new Uint32Array(indices) : new Uint16Array(indices);
-
-  let vertexOffset = 0;
-  let indexOffset = 0;
-  for (const part of parts) {
-    const partVertices = part.position.length / 3;
-    positions.set(part.position, vertexOffset * 3);
-    colours.set(colorsFor(part, form), vertexOffset * form.itemSize);
-    const source = indicesFor(part);
-    for (let element = 0; element < source.length; element += 1) {
-      index[indexOffset + element] = (source[element] ?? 0) + vertexOffset;
-    }
-    vertexOffset += partVertices;
-    indexOffset += source.length;
-  }
-
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new BufferAttribute(colours, form.itemSize, form.normalized));
-  geometry.setIndex(new BufferAttribute(index, 1));
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return geometry;
@@ -259,6 +121,40 @@ function placeAt(object: Object3D, originLocal: LocalPosition): void {
   // Tiles never move, so their world matrices are computed once instead of every frame.
   object.matrixAutoUpdate = false;
   object.updateMatrix();
+}
+
+// ---------------------------------------------------------------------------
+// Which bucket is a floor
+// ---------------------------------------------------------------------------
+
+/**
+ * Whether a tile object is a surface a character can stand on.
+ *
+ * A height probe is a ray cast straight down that takes the nearest hit, so this predicate
+ * is the whole of the rule about what counts as a floor — and it is written against the
+ * bucket table above rather than against a mesh name a re-bake could change.
+ *
+ * Roofs count. Walk onto one and you are on it, and the blocker resolver is what stops a
+ * walker reaching a footprint it did not climb to. Props do not count: they are the
+ * instanced bucket, and counting them made a street tree's canopy a floor five metres over
+ * the pavement. On Valencia between 16th and 17th — two rows of trees 6 m apart, canopies
+ * meeting over the centre line — that was 276 of 7,067 half-metre samples of the
+ * carriageway, with a worst lift of 7.32 m. It looked exactly like what it was: the
+ * character standing in mid-air above the road.
+ */
+export function isStandableSurface(object: Object3D): boolean {
+  return !(object instanceof InstancedMesh);
+}
+
+/**
+ * Whether a tile object is a surface a car can be standing on.
+ *
+ * Stricter than {@link isStandableSurface} by one bucket. A car is placed on this probe
+ * every frame, and counting roofs meant that clipping a wall snapped it up to roof height
+ * and drew it through the building on the way; only the merged ground bucket is a street.
+ */
+export function isDrivableSurface(object: Object3D): boolean {
+  return !(object instanceof BatchedMesh) && !(object instanceof InstancedMesh);
 }
 
 // ---------------------------------------------------------------------------
@@ -274,7 +170,9 @@ function placeAt(object: Object3D, originLocal: LocalPosition): void {
  * hundred resident tiles still cost three programs.
  */
 export function buildTileMeshes(options: BuildTileMeshesOptions): TileMeshes {
-  const { payload, budget, materials, originLocal, elementPrefix } = options;
+  const { budget, materials, originLocal, elementPrefix } = options;
+  // Already done when the worker decoded the tile, and then this returns what it was given.
+  const payload = paintTile(options.payload);
   const objects: Object3D[] = [];
   const ownedGeometries: BufferGeometry[] = [];
   const declaredIds: string[] = [];
@@ -282,14 +180,16 @@ export function buildTileMeshes(options: BuildTileMeshesOptions): TileMeshes {
   const instanced: InstancedMesh[] = [];
 
   const blockers: Blocker[] = [];
+  const tileMatrix = new Matrix4().makeTranslation(originLocal.x, originLocal.y, originLocal.z);
 
   let merged: Mesh | null = null;
   let batched: BatchedMesh | null = null;
   let triangles = 0;
   let drawCalls = 0;
 
-  if (payload.merged.length > 0) {
-    const geometry = mergeParts(payload.merged, resolveColorForm(payload.merged));
+  const ground = payload.merged[0];
+  if (ground !== undefined) {
+    const geometry = partGeometry(ground);
     const mesh = new Mesh(geometry, materials.get('terrain'));
     // Exactly one realtime shadow caster is budgeted for the whole game and it is the
     // player. The ground receives his shadow; it never casts one of its own.
@@ -307,7 +207,6 @@ export function buildTileMeshes(options: BuildTileMeshesOptions): TileMeshes {
   }
 
   if (payload.batched.length > 0) {
-    const form = resolveColorForm(payload.batched);
     let vertices = 0;
     let indices = 0;
     let batchedTriangles = 0;
@@ -330,30 +229,17 @@ export function buildTileMeshes(options: BuildTileMeshesOptions): TileMeshes {
     mesh.receiveShadow = true;
 
     for (const part of payload.batched) {
-      const geometry = partGeometry(part, form);
+      const geometry = partGeometry(part);
       const geometryId = mesh.addGeometry(geometry);
       const instanceId = mesh.addInstance(geometryId);
       if (part.featureId !== null) {
         features.set(instanceId, part.featureId);
       }
-      // Harvested here because this is the only place the per-building box exists: it is
-      // computed for `BatchedMesh`'s own culling and then thrown away with the staging
-      // geometry two lines down. Rebuilding it later would mean reading vertices back out
-      // of the batch's shared buffer. Rebased to world metres now so a consumer never has
-      // to know which tile a footprint came from.
-      const box = geometry.boundingBox;
-      if (box !== null) {
-        blockers.push({
-          minX: originLocal.x + box.min.x,
-          maxX: originLocal.x + box.max.x,
-          minZ: originLocal.z + box.min.z,
-          maxZ: originLocal.z + box.max.z,
-          // The roof, so a flying player can land on it instead of being shoved off — see
-          // `Blocker.maxY`. Free here and unrecoverable later, for the same reason as the
-          // footprint itself.
-          maxY: originLocal.y + box.max.y,
-        });
-      }
+      // Harvested here because this is the only place one building's walls are by themselves:
+      // two lines down the staging geometry is gone, and reading them back later would mean
+      // digging in the batch's shared buffer. In world metres already, so a consumer never has
+      // to know which tile a footprint came from. One per instance, in instance order.
+      blockers.push(footprintBlocker(part.position, part.index, tileMatrix.elements));
       // `addGeometry` copies into the batch's own buffers, so the staging geometry is
       // dead the moment it returns. Keeping it would double a tile's vertex memory.
       geometry.dispose();

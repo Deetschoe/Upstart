@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+/**
+ * Fetches what OpenStreetMap says about the streets of the San Francisco model.
+ *
+ * The model's street lines were exported from OpenStreetMap and lost everything but their shape on
+ * the way: a motorway, an alley and a crossing are all the same grey bar. Their corners still match
+ * the map's to the millimetre, so the map itself can say which is which, and does it better than any
+ * guess from how close the houses are. `world/sf-streets.ts` draws the city's streets from this file
+ * and `scripts/traffic/bake-lanes.mjs` lets cars onto the ones it drew.
+ *
+ * Writes `content/osm/san-francisco-ways.txt`, which is committed, so that `optimise-sf.mjs` and
+ * `bake-lanes.mjs` need no network. One line a way, `kind oneway lanes level` and then its corners in
+ * decimetres in the model's own frame, each as the step from the one before. Read by
+ * `world/sf-ways.ts`, which says what the letters mean.
+ *
+ *   node scripts/sf-ways.mjs [answer.json]     an Overpass answer already on disk, or a new one
+ *
+ * Map data (c) OpenStreetMap contributors, ODbL.
+ */
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const OUTPUT = join(ROOT, 'content/osm/san-francisco-ways.txt');
+const SERVER = 'https://overpass-api.de/api/interpreter';
+const QUERY =
+  '[out:json][timeout:150];way["highway"](37.735,-122.462,37.812,-122.372);out body geom;';
+
+/**
+ * Where the model's zero is in web mercator. Found by laying the model's 52,000 street corners over
+ * the map's: at this offset the middle one is out by less than a millimetre. (The landmarks in
+ * `content/georef/` put it 62 m away, which is within what they claim for themselves.)
+ */
+const ORIGIN = { x: -13_627_020.152, y: 4_548_809.86 };
+const EARTH_M = 6_378_137;
+
+const KINDS = {
+  motorway: 'F',
+  trunk: 'A',
+  primary: 'A',
+  secondary: 'A',
+  tertiary: 'S',
+  residential: 'S',
+  unclassified: 'S',
+  living_street: 'S',
+  motorway_link: 'L',
+  trunk_link: 'L',
+  primary_link: 'L',
+  secondary_link: 'L',
+  tertiary_link: 'L',
+  service: 'V',
+  pedestrian: 'Q',
+  footway: 'P',
+  path: 'P',
+  steps: 'P',
+  cycleway: 'P',
+  track: 'P',
+};
+/** Ways into a garage and rows of a car park. */
+const YARDS = new Set(['driveway', 'parking_aisle', 'drive-through', 'emergency_access']);
+/** Every street is drawn with pavements and crossings of its own. */
+const KERBSIDE = new Set(['sidewalk', 'crossing', 'traffic_island', 'access_aisle', 'link']);
+
+function kindOf(tags) {
+  const kind = KINDS[tags.highway];
+  if (kind === undefined || tags.area === 'yes' || tags.indoor === 'yes' || tags.access === 'no') {
+    return null;
+  }
+  if (kind === 'V' && (YARDS.has(tags.service) || tags.access === 'private')) return null;
+  const onFoot = kind === 'P' || kind === 'Q';
+  if (onFoot && (KERBSIDE.has(tags.footway) || KERBSIDE.has(tags.path) || tags.crossing)) {
+    return null;
+  }
+  // Under the ground or over somebody's head, a path is not on the ground, which is all there is.
+  if (onFoot && (tags.tunnel || tags.bridge || tags.covered === 'yes')) return null;
+  return kind;
+}
+
+function lineOf({ tags, geometry }) {
+  const kind = kindOf(tags);
+  if (kind === null) return null;
+  const isRound = tags.junction === 'roundabout' || tags.highway === 'motorway';
+  const oneWay =
+    tags.oneway === 'yes' || tags.oneway === '-1' || (isRound && tags.oneway !== 'no') ? 1 : 0;
+  const lanes = Math.max(0, Number.parseInt(tags.lanes ?? '0', 10) || 0);
+  const level =
+    tags.tunnel !== undefined && tags.tunnel !== 'no'
+      ? tags.tunnel === 'building_passage'
+        ? 0
+        : -1
+      : tags.bridge !== undefined && tags.bridge !== 'no'
+        ? 1
+        : 0;
+  const rad = Math.PI / 180;
+  const corners = geometry.map(({ lat, lon }) => [
+    Math.round((EARTH_M * lon * rad - ORIGIN.x) * 10),
+    Math.round((EARTH_M * Math.log(Math.tan(Math.PI / 4 + (lat * rad) / 2)) - ORIGIN.y) * 10),
+  ]);
+  if (tags.oneway === '-1') corners.reverse();
+  const steps = corners.flatMap(([x, y], i) => {
+    const [fromX, fromY] = corners[i - 1] ?? [0, 0];
+    return x === fromX && y === fromY && i > 0 ? [] : [x - fromX, y - fromY];
+  });
+  return steps.length < 4 ? null : [kind, oneWay, lanes, level, ...steps].join(' ');
+}
+
+async function answer() {
+  const [saved] = process.argv.slice(2);
+  if (saved !== undefined) return JSON.parse(await readFile(saved, 'utf8'));
+  const response = await fetch(SERVER, {
+    method: 'POST',
+    headers: {
+      'user-agent': 'map-tool/1.0',
+      'content-type': 'application/x-www-form-urlencoded',
+    },
+    body: `data=${encodeURIComponent(QUERY)}`,
+  });
+  if (!response.ok) throw new Error(`The map server said ${response.status}.`);
+  return response.json();
+}
+
+const { elements, osm3s } = await answer();
+const lines = elements
+  .filter((way) => way.type === 'way')
+  .sort((a, b) => a.id - b.id)
+  .map(lineOf)
+  .filter((line) => line !== null);
+const head = [
+  '# Streets and paths of San Francisco. Map data (c) OpenStreetMap contributors, ODbL.',
+  `# As of ${osm3s.timestamp_osm_base}. Written by scripts/sf-ways.mjs, read by world/sf-ways.ts.`,
+];
+await mkdir(dirname(OUTPUT), { recursive: true });
+await writeFile(OUTPUT, `${[...head, ...lines].join('\n')}\n`);
+console.log(`${lines.length} ways, ${(Buffer.byteLength(lines.join('\n')) / 1024).toFixed(0)} KB`);

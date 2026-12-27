@@ -40,7 +40,8 @@ RUN pnpm build
 RUN mkdir -p dist/api/deltas dist/content/models \
   && for f in content/deltas/*.json; do cp "$f" "dist/api/deltas/$(basename "$f" .json)"; done \
   && cp -r content/models/block content/models/block-facades content/models/block-facades-b \
-    content/models/block-facades-c dist/content/models/
+    content/models/block-facades-c dist/content/models/ \
+  && cp -r content/sounds content/voice dist/content/
 
 # The relay, bundled rather than run from source. `node --experimental-strip-types` cannot
 # load this repo: house style puts a `.js` extension on every relative import and Node never

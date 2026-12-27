@@ -88,6 +88,7 @@ export function driveInputFromAxes(
   steerAxis: number,
   handbrake: boolean,
   speedMps: number,
+  burnout = 0,
 ): VehicleInput {
   const drive = resolveDriveInput(forwardAxis, speedMps);
   return {
@@ -95,6 +96,7 @@ export function driveInputFromAxes(
     brake: drive.brake,
     steer: clamp(steerAxis, -1, 1),
     handbrake: handbrake ? 1 : 0,
+    burnout,
   };
 }
 

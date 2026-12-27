@@ -16,6 +16,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build": "vite build",
+    "build:static": "VITE_RELAY_URL=off VITE_SOUNDS=public vite build && node scripts/build-static.mjs",
+    "build:static:all-sounds": "VITE_RELAY_URL=off VITE_SOUNDS=all vite build && node scripts/build-static.mjs --all-sounds",
     "check:budget": "node scripts/check-bundle-budget.mjs",
     "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm check:budget",
     "dev": "vite",
@@ -28,7 +30,8 @@
     "@grandfun/engine": "workspace:*",
     "@grandfun/game": "workspace:*",
     "@grandfun/net": "workspace:*",
-    "@grandfun/shared": "workspace:*"
+    "@grandfun/shared": "workspace:*",
+    "@sojogg/sdk": "0.1.11"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

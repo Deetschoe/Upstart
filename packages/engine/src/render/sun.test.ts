@@ -141,12 +141,12 @@ describe('Sky.update', () => {
     const sky = createSky(scene);
 
     sky.setTimeOverride(SUMMER_NOON_UTC);
-    expect(sky.sun.intensity).toBeCloseTo(2.4, 5);
+    expect(sky.sun.intensity).toBeCloseTo(2.2, 5);
 
     sky.setTimeOverride(SUMMER_DUSK_UTC);
     // Just below the horizon: dim, warm, and still contributing something.
     expect(sky.sun.intensity).toBeGreaterThan(0);
-    expect(sky.sun.intensity).toBeLessThan(2.4);
+    expect(sky.sun.intensity).toBeLessThan(2.2);
 
     sky.setTimeOverride(SUMMER_MIDNIGHT_UTC);
     // A set sun is off, not merely faint. Nothing should be lit from below the ground.
@@ -215,14 +215,43 @@ describe('Sky.update', () => {
   it('drops the fill at night without turning it off, so night is dark, not blind', () => {
     const scene = new Scene();
     const sky = createSky(scene);
+    const brightness = (): number =>
+      sky.fill.intensity * (sky.fill.color.r + sky.fill.color.g + sky.fill.color.b);
 
     sky.setTimeOverride(SUMMER_NOON_UTC);
-    expect(sky.fill.intensity).toBeCloseTo(1.1, 5);
+    expect(sky.fill.intensity).toBeCloseTo(1.15, 5);
+    const byDay = brightness();
 
     sky.setTimeOverride(SUMMER_MIDNIGHT_UTC);
-    expect(sky.fill.intensity).toBeCloseTo(0.35, 5);
+    // The intensity goes *up*, against a night sky a hundredth as bright. What has to fall is the
+    // light that arrives, which is the product of the two.
+    expect(sky.fill.intensity).toBeCloseTo(4.5, 5);
+    expect(brightness()).toBeLessThan(byDay * 0.2);
+    expect(brightness()).toBeGreaterThan(0);
 
     sky.dispose();
+  });
+
+  it('lights whoever is in the street at night, and shaded walls a little by day', () => {
+    const scene = new Scene();
+    const sky = createSky(scene);
+
+    sky.setTimeOverride(SUMMER_NOON_UTC);
+    expect(sky.street.intensity).toBeGreaterThan(0);
+    expect(sky.street.intensity).toBeLessThan(sky.sun.intensity * 0.25);
+    // What comes off the ground has to be warm, or shade is lit by blue sky alone.
+    expect(sky.fill.groundColor.r).toBeGreaterThan(sky.fill.groundColor.b);
+    expect(sky.street.parent).toBe(scene);
+    expect(sky.street.visible).toBe(true);
+
+    sky.setTimeOverride(SUMMER_MIDNIGHT_UTC);
+    expect(sky.street.intensity).toBeGreaterThan(0.5);
+    // Less than the daytime fill on its own, which has the sun on top of it.
+    expect(sky.street.intensity).toBeLessThan(1.1);
+    expect(sky.street.castShadow).toBe(false);
+
+    sky.dispose();
+    expect(scene.children).toHaveLength(0);
   });
 
   it('reports isNight from the sun being below the horizon', () => {

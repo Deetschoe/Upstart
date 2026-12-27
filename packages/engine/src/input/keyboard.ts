@@ -67,6 +67,10 @@ export interface InputEdges {
   readonly buildBigger: boolean;
   /** `X`: take the nearest placed building away again. */
   readonly buildRemove: boolean;
+  /** `G`: say something friendly to whoever is ahead. */
+  readonly greet: boolean;
+  /** `H`: say something cheeky to them instead. */
+  readonly tease: boolean;
 }
 
 export interface MoveIntent {
@@ -107,6 +111,18 @@ export interface MoveIntent {
    * the same two verbs and therefore where a player's hands already look for them.
    */
   readonly descendHeld: boolean;
+  /**
+   * `Z` or a held R3: show what is behind. Only the picture turns; `x` and `z` still mean what
+   * they meant before, and `camera/look-back.ts` decides whether the moment allows it.
+   */
+  readonly lookBackHeld: boolean;
+  /** The right mouse button still down over the world: focus on the person ahead. */
+  readonly focusHeld: boolean;
+  /**
+   * Accelerator and brake down together, `0`–`1`: `W` or `Space` with `S`, R2 with L2. The two
+   * cancel out in `z`, so the pair needs a name of its own. In a car it is the burnout.
+   */
+  readonly bothPedals: number;
   readonly edges: InputEdges;
   /** Selected inventory slot, 0-based, or `null` if unchanged this frame. */
   readonly slot: number | null;
@@ -126,6 +142,9 @@ export const STILL_INTENT: MoveIntent = Object.freeze({
   punchHeld: false,
   jumpHeld: false,
   descendHeld: false,
+  lookBackHeld: false,
+  focusHeld: false,
+  bothPedals: 0,
   edges: Object.freeze({
     jump: false,
     punch: false,
@@ -143,9 +162,21 @@ export const STILL_INTENT: MoveIntent = Object.freeze({
     buildSmaller: false,
     buildBigger: false,
     buildRemove: false,
+    greet: false,
+    tease: false,
   }),
   slot: null,
 });
+
+/** On a chair: any step still gets up, but nothing is jumped over or punched from it. */
+export function onAChair(intent: MoveIntent): MoveIntent {
+  return {
+    ...intent,
+    jumpHeld: false,
+    punchHeld: false,
+    edges: { ...intent.edges, jump: false, punch: false },
+  };
+}
 
 /**
  * Codes, not `key`. `event.key` changes with keyboard layout and with modifiers held —
@@ -198,6 +229,8 @@ const VEHICLE_CODES = [CODE_CONSUME];
 const CODE_JUMP = 'Space';
 const SPRINT_CODES = ['ShiftLeft', 'ShiftRight'];
 const CODE_DESCEND = 'KeyC';
+/** Under the little finger or the thumb with `WASD` still held, and next to nothing it could undo. */
+const CODE_LOOK_BACK = 'KeyZ';
 const SLOT_CODES = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
 /**
  * Building, which is seven keys because placing a box is only half of it.
@@ -215,6 +248,11 @@ const CODE_BUILD_ROTATE = 'KeyR';
 const CODE_BUILD_SMALLER = 'Minus';
 const CODE_BUILD_BIGGER = 'Equal';
 const CODE_BUILD_REMOVE = 'KeyX';
+const CODE_GREET = 'KeyG';
+const CODE_TEASE = 'KeyH';
+/** Not a `code` any key has, so it can sit in the same set as those that do. */
+const RIGHT_MOUSE = 'MouseRight';
+const RIGHT_MOUSE_BUTTON = 2;
 
 export interface Keyboard {
   /** Latched intent for this frame. Call once, then act on the result. */
@@ -282,7 +320,31 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
     sprintLatched = false;
   };
 
+  // Only over the picture: on a panel or a slot the right button belongs to that.
+  const onMouseDown = (event: MouseEvent): void => {
+    if (event.button === RIGHT_MOUSE_BUTTON && event.target instanceof HTMLCanvasElement) {
+      held.add(RIGHT_MOUSE);
+    }
+  };
+
+  const onMouseUp = (event: MouseEvent): void => {
+    if (event.button === RIGHT_MOUSE_BUTTON) {
+      held.delete(RIGHT_MOUSE);
+    }
+  };
+
+  // With the pointer not locked, the browser's own menu would open over the game, and the
+  // release would go to that and never be heard here.
+  const onContextMenu = (event: MouseEvent): void => {
+    if (event.target instanceof HTMLCanvasElement) {
+      event.preventDefault();
+    }
+  };
+
   const node = target as EventTarget;
+  node.addEventListener('contextmenu', onContextMenu as EventListener);
+  node.addEventListener('mousedown', onMouseDown as EventListener);
+  node.addEventListener('mouseup', onMouseUp as EventListener);
   node.addEventListener('keydown', onKeyDown as EventListener);
   node.addEventListener('keyup', onKeyUp as EventListener);
   window.addEventListener('blur', onBlur);
@@ -336,6 +398,8 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
       const buildSmaller = pressedThisFrame.has(CODE_BUILD_SMALLER);
       const buildBigger = pressedThisFrame.has(CODE_BUILD_BIGGER);
       const buildRemove = pressedThisFrame.has(CODE_BUILD_REMOVE);
+      const greet = pressedThisFrame.has(CODE_GREET);
+      const tease = pressedThisFrame.has(CODE_TEASE);
       const slot = readSlot();
       pressedThisFrame.clear();
 
@@ -367,6 +431,9 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
         punchHeld: held.has(CODE_PUNCH),
         jumpHeld: held.has(CODE_JUMP),
         descendHeld: held.has(CODE_DESCEND),
+        lookBackHeld: held.has(CODE_LOOK_BACK),
+        focusHeld: held.has(RIGHT_MOUSE),
+        bothPedals: held.has(CODE_BACK) && (held.has(CODE_FORWARD) || held.has(CODE_JUMP)) ? 1 : 0,
         edges: {
           jump,
           punch,
@@ -384,12 +451,17 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
           buildSmaller,
           buildBigger,
           buildRemove,
+          greet,
+          tease,
         },
         slot,
       };
     },
 
     dispose(): void {
+      node.removeEventListener('contextmenu', onContextMenu as EventListener);
+      node.removeEventListener('mousedown', onMouseDown as EventListener);
+      node.removeEventListener('mouseup', onMouseUp as EventListener);
       node.removeEventListener('keydown', onKeyDown as EventListener);
       node.removeEventListener('keyup', onKeyUp as EventListener);
       window.removeEventListener('blur', onBlur);

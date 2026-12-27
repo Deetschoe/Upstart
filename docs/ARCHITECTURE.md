@@ -97,6 +97,107 @@ package to look in — and that GrandFun never accidentally grows a second, comp
 renderer. **GrandEngine is a layer on top of Three.js. It is not a custom WebGL renderer,
 and one must not be written.**
 
+### Starting a session
+
+`src/main.ts` decides _what_ to start and the engine knows how. The order is identity, main menu,
+loading, play. The menu is all that loads first: the game (`src/game.ts`), the character creator
+(`src/creator.ts`), the relay client (`src/multiplayer.ts`) and the test scene (`src/phase0.ts`) are
+separate chunks, asked for when they are needed.
+
+- `showMainMenu` (`ui/main-menu.ts`) returns a choice. `?mode=` answers it in advance, and any test
+  address skips it.
+- `createRuntime({ session })` takes `mission`, `story` or `free`. The world is built **held**:
+  it loads behind the menu's loading screen and `setHeld(false)` starts it.
+- `startMultiplayer` is called for the Mission only.
+- The pause menu's Quit calls back into the shell, which reloads the page.
+
+Inside the runtime, story rules (`gameplay/story.ts`) see the world as a list of events and answer
+with commands, so they are tested without a scene. `input/haptics.ts` is the only thing that
+drives a pad's motors, apart from `ui/menu-haptics.ts`, which runs the same mixer before there is a
+runtime.
+
+### World layers
+
+People, shops, the airport, traffic and sound are **layers** (`runtime/world-layer.ts`). The runtime owns
+the frame, the player and the player's car; a layer owns one kind of thing in the world. A layer
+never imports the runtime, and the runtime never learns what a layer is about.
+
+| Layer     | Entry point               | The rest is in |
+| --------- | ------------------------- | -------------- |
+| `people`  | `layers/people-layer.ts`  | `people/`      |
+| `places`  | `layers/places-layer.ts`  | `places/`      |
+| `airport` | `layers/airport-layer.ts` | `airport/`     |
+| `traffic` | `layers/traffic-layer.ts` | `traffic/`     |
+| `sound`   | `layers/sound-layer.ts`   | `audio/`       |
+
+- `WorldHost` is what the runtime lends a layer: the scene, its budget and materials, sound,
+  vibration, the bag, the wallet, ground heights, moving the player, and `travel`. `streetAt` is
+  the ground people walk on; `wheelAt` is the road as drawn, which is what wheels rest on.
+- `WorldFrame` is one object rewritten every frame. A layer copies what it wants to keep.
+  `lookBack` says the camera only glances behind: nothing out of sight may be given up for it.
+- `inSeat` says the player rides in something of the layer's, which draws the picture itself. The
+  runtime hides the body meanwhile.
+- `createLayerStack` asks the layers in the order of the table and the first answer wins, for the
+  prompt, the interact button, the use button and a punch. So a person beside a shop door is talked
+  to before the door is opened, and all of them come before getting into the player's own car.
+- Layers add walls with `collectBlockers` and things that move with `collectMovers`. The camera
+  ignores the second kind.
+- A `Room` replaces the ground and the walls while the player is in it. Its `armClear` says how far the
+  camera may reach, and its `seatM` how near a chair is: a chair nearer than a person wins the button.
+- A layer whose `update` throws is dropped for the rest of the session and the game goes on.
+- `host.stage(owner, people)` asks for people from the cast in particular places. When two owners
+  want the same person, the story gets them.
+
+**Two worlds, one coordinate frame.** `mission` is the detailed bake. `city` is the San Francisco
+model and the land south of it, down to the airport, which the airport layer lays through `landAt`.
+`host.travel('mission' | 'airport' | 'city')` fades out, changes world if it has to and arrives. The Mission's
+tile streamer is frozen while the city is up.
+
+### City data
+
+The game does not load `san_francisco_california_usa.glb`. `scripts/optimise-sf.mjs` turns it into
+two files in `content/sf/`, which belong in the repository:
+
+| File         | Size    | Holds                                                              |
+| ------------ | ------- | ------------------------------------------------------------------ |
+| `city.bin`   | 18.8 MB | The city in 500 m squares, each with one simpler copy for far away |
+| `ground.bin` | 2.6 MB  | Heights every 2 m, and which of those cells are road               |
+
+**The streets have one plan.** The model has no usable ones, so they come from
+`content/osm/san-francisco-ways.txt`: OpenStreetMap's streets and paths in a compact form, 1.0 MB, which
+`node scripts/sf-ways.mjs` fetches again. `world/sf-ways.ts` reads it, `world/sf-streets.ts` works out
+where each street runs, how wide it is between the houses and where its kerbs turn (`planStreets`), and
+`world/sf-roads.ts` lays the tar. `scripts/sf-city.mjs` gives that same plan to the script that draws the
+city and to the one that makes the traffic lanes. `world/sf-land.ts` first levels the land downtown,
+where the survey under the model had measured roofs, and lowers the towers with it.
+
+Run it again after changing `sf-ways.ts`, `sf-streets.ts`, `sf-land.ts`, `sf-tidy.ts`, `sf-roads.ts`, `sf-surface.ts`,
+`sf-heightfield.ts` or `sf-chunks.ts` in `packages/engine/src/world/`, the street file, or the fit in
+`content/georef/`, and then `scripts/traffic/bake-lanes.mjs`. The same inputs give the same bytes,
+and `--check` says whether the files on disk are what the code would write. `render/sf-shader.ts`
+runs in the game and needs no new files.
+
+`world/sf-files.ts` downloads them, starting from the menu when Free Roam is chosen, and
+`world/sf-preview.ts` puts them in the scene. If they are missing or were made for another
+calibration, `world/sf-source.ts` loads the original GLB and does the same work in the browser. The
+Mission never asks for any of this.
+
+Traffic lanes come from `scripts/traffic/bake-lanes.mjs`, which writes `traffic/lanes-mission.ts` (from
+OpenStreetMap) and `traffic/lanes-city.ts` (from the plan the city's streets are drawn by). Each is its own chunk and only the
+one for the world on screen is loaded. `traffic/lanes-city.test.ts` holds the lanes against `city.bin`
+itself: at least 99.5% of their length on drawn tar for the whole width of a car, none of it in a
+house, and every junction reachable. It fails when one script is run without the other.
+
+### The static build
+
+`pnpm build:static` writes a site to `deploy/.vercel/output` that needs no server: the client, the
+Mission bake, `content/models`, `content/sf`, the calibration, an edit file for every tile and
+`credits.txt`. Of the sounds it takes only those `scripts/sound-pack/recipe.json` marks `library`, and
+the game plays those in place of the rest (`audio/public-sounds.ts`); `pnpm build:static:all-sounds`
+takes them all. It has no authoring endpoints and no relay. `node scripts/check-bundle-budget.mjs`
+checks the 8 MB limit, which it counts as 8 MiB, on `dist/`. The city files are not in `dist/`, because
+only Free Roam and the airport download them.
+
 ---
 
 ## 3. Coordinate rules
@@ -201,9 +302,10 @@ particular cloud vendor.
 
 ## 4a. The authoring loop
 
-Editing the city needs four things a browser tab cannot do for itself: read a bake that is
-gitignored, write edits back into the working copy, list a folder of dropped models, and
-reach an LLM with a key that must never be handed to the client. All four are dev-only
+Editing the city needs five things a browser tab cannot do for itself: read a bake that is
+gitignored, write edits back into the working copy, list a folder of dropped models, reach
+an LLM with a key that must never be handed to the client, and put an image that LLM drew
+somewhere the palette can serve it back. All five are dev-only
 Vite middleware in `scripts/dev-server.ts`, mounted with `apply: 'serve'` so **none of it
 exists in a production build**.
 
@@ -214,11 +316,17 @@ exists in a production build**.
 | `/api/models`          | `GET`       | Lists the `content/models/` drop folder.                    |
 | `/content/models/…`    | `GET`       | Serves a dropped model or texture.                          |
 | `/api/script`          | `POST`      | Proxies one prompt to the Anthropic Messages API.           |
+| `/api/texture`         | `POST`      | Draws a facade texture with the OpenAI image API.           |
 
 Three rules hold this together:
 
-- **The API key never reaches the browser.** `ANTHROPIC_API_KEY` is read from the shell
-  the dev server was started in. It is deliberately not a `VITE_`-prefixed variable,
+- **The API key never reaches the browser.** `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are
+  read from `.env` at the repo root — the same file `scripts/meshy/api.mjs` already takes
+  `MESHY_API_KEY` from — or from the shell the dev server was started in, which wins when
+  both define a name. `loadRootEnv` runs per request rather than at boot, so a key pasted
+  into `.env` works without a restart, and a missing file is not an error because CI has
+  none. Vite's own `loadEnv` is deliberately not used: it exists to hand `VITE_`-prefixed
+  values to the _client_ bundle, which is exactly the shape a key must never have. It is deliberately not a `VITE_`-prefixed variable,
   because that would inline it into the bundle. A missing key is a `503` with that
   instruction in the body, and upstream errors are passed through with their real status —
   a bad key, a bad model name and an exhausted balance have three different fixes and
@@ -226,6 +334,11 @@ Three rules hold this together:
 - **There is no upload endpoint.** Dropping a file into `content/models/` _is_ the
   workflow. An upload form would be an unauthenticated write path for arbitrary binaries
   on a server whose whole security model is "it is bound to localhost".
+  `/api/texture` is not one either, and the distinction is worth stating because it _does_
+  write a file: the bytes it writes came back from OpenAI, not from the request, and the
+  name is a slug the server derives, so a caller controls neither the content nor the path.
+  A reference image posted with the prompt is forwarded upstream and discarded — it is
+  never written to disk, under any name.
 - **Every path is resolved and confined.** `resolveWithin` rejects anything that escapes
   its root, so `../../.ssh/id_rsa` is a `400` rather than a file.
 
@@ -233,8 +346,11 @@ Three rules hold this together:
 
 `content/deltas/` is committed. It is the one artefact in the repository that cannot be
 regenerated — a bake can always be rebuilt from source data, a hand-placed building cannot.
-`content/models/` is gitignored for the same reason `assets/` is: binary, large, and
-nothing in it has an `AssetProvenance` record yet.
+`content/models/` is committed too, minus the raw download folders (`meshy-raw/`,
+`facade-raw/`) that `scripts/meshy/ledger.jsonl` can re-fetch: the packaged runtime folders
+are what the game serves, and a fresh clone with no city is worse than 35 MB of git objects.
+Nothing in it has an `AssetProvenance` record yet, so the licence gate in `CITY-PIPELINE.md`
+does not run on it.
 
 **Local object scripts.** The editor can attach a small prompt-generated script to an
 object: transform, visibility, a per-frame tick, interact and enter callbacks, and a chat
@@ -250,25 +366,47 @@ which holds `ANTHROPIC_API_KEY`; the key never reaches the browser. The compiled
 mechanism shadows the globals a generated script reaches for by reflex — it is a footgun
 guard, not a security sandbox, and is dev-only for that reason.
 
+**Generated facade textures.** The inspector can draw a building's texture from a
+description, optionally from a photograph you hand it, and put it on one material slot or
+all of them as a single undo entry. The prompt goes to `/api/texture`, which holds
+`OPENAI_API_KEY` on the server side and writes the returned image into
+`content/models/generated/`. It lands in the drop folder on purpose: `/api/models` already
+lists that folder and `/content/models/` already serves it, so a texture drawn for one
+facade is in every other building's picker immediately and after a reload, with no second
+catalogue and no second server route. One 1024×1024 base-colour map per generation, webp,
+and nothing else — no normal, roughness or AO map, because §"no PBR" is a look, not a
+performance compromise, and 1K is the ceiling `MAX_EDITOR_TEXTURE_SIZE_PX` enforces on the
+loader anyway. The files are not copied into `dist/`, so the 8 MB gate is untouched.
+
 #### Not everything the editor can do can be saved
 
 `EditDelta` is a **closed union of five operations** — `add`, `move`, `delete`, `replace`,
 `setHeight`. So `/save` writes placements, moves, duplicates and deletions, and cannot
 write anything else. Concretely:
 
-| Edit                           | Undo/redo | Survives reload |
-| ------------------------------ | --------- | --------------- |
-| Place, move, duplicate, delete | yes       | **yes**         |
-| Opacity                        | yes       | **no**          |
-| Texture reassignment           | yes       | **no**          |
-| Script prompt                  | yes       | no — by design  |
+| Edit                           | Undo/redo | Survives reload     | In `content/deltas/` |
+| ------------------------------ | --------- | ------------------- | -------------------- |
+| Place, move, duplicate, delete | yes       | **yes**             | yes                  |
+| Opacity                        | yes       | locally — see below | **no**               |
+| Texture reassignment           | yes       | locally — see below | **no**               |
+| Script prompt                  | yes       | locally — by design | no — by design       |
 
 `createSetPropertyCommand` is therefore `persists: false` and its `toDeltas()` returns
 nothing. That is stated in the code rather than papered over by smuggling a material
 override into a `replace`, which would put data in a field the pipeline and the server
 both read and neither expects.
 
-Closing the first two rows is an **interface change, not an editor change**: a
+**Locally** means `material-storage.ts`: the same narrow, local-only escape hatch script
+bodies take. A feature's whole override set — `{ slotId, opacity, mapUrl }` per slot — is
+kept in this browser's `localStorage` under `grandfun.editor.materials.v1` and replayed the
+moment the scene can resolve the feature again, which for a baked building is the moment it
+is next picked. Nothing in that module constructs, imports or references `EditDelta`. It
+buys back the thing the missing op costs — a generated facade surviving F5 on the machine
+that generated it — and buys back nothing else: the skin is not in the repository, so it is
+not on anybody else's clone, and an authored placement's session-scoped id means its skin
+lives only as long as the session that placed it.
+
+Closing the first two rows _properly_ is an **interface change, not an editor change**: a
 `setMaterial` op on the union, an arm in `isEditDelta`, `DELTA_SCHEMA_VERSION` 1 → 2, and
 a persisting command to emit it. `packages/shared` is review-gated precisely so that a
 version every other package decodes does not move because one package found it convenient.
@@ -282,7 +420,7 @@ Nobody in `packages/`. §2's dependency direction forbids `packages/engine` from
 `@grandfun/editor`, and the reason is a budget one: a player who never types `/build` must
 not download an editor, and `packages/editor` pulls in three's FBX, OBJ and MTL loaders.
 
-So the engine publishes seams and the **client shell** (`src/main.ts`) is the only module
+So the engine publishes seams and the **client shell** (`src/game.ts`) is the only module
 that knows about both halves:
 
 | Seam                             | What the shell does with it                                      |
@@ -336,15 +474,16 @@ other change:
 
 - No physics engine, and no general collision. Buildings are the one exception:
   `world/blockers.ts` pushes the car and the character out of the axis-aligned footprints
-  the tile builder emits alongside the geometry. Nothing else in the world collides —
-  props, trash, trees and the car itself are all passable, and there is no solver, no
-  contact manifold and no restitution behind the part that does work.
+  the tile builder emits alongside the geometry. World layers add their own walls, people and cars to
+  the same list (§2). Street furniture, trash and trees are passable, and there is no
+  solver and no contact manifold behind the part that does work.
 - No imposters for ring 2. Fog and the ring policy are the whole LOD story.
 - No weather. The clouds drift and take the sun's colour, and that is all they do: there is
   no rain, no wind that anything else feels, no overcast state and no forecast. A cloud is
   scenery at altitude, not a system.
-- No multiplayer, no login, no server-side persistence. Editor deltas are written into the
-  working copy by dev middleware and committed by hand; that is authoring, not persistence.
+- No server-side persistence. Editor deltas are written into the working copy by dev
+  middleware and committed by hand; that is authoring, not persistence. (Multiplayer and
+  sign-in have since been built — see §7 for sign-in and the one piece of it still open.)
 
 Built since Phase 0, and therefore no longer deferred:
 
@@ -374,15 +513,32 @@ vehicle, and the F3 overlay with the scripted benchmark behind it. See
 
 **Game**
 
-- No player state, no activities, no economy, no progression, no NPCs, no AI.
+- `packages/game` is still empty. Story, wallet, shops, people and traffic are built, but they live in
+  `packages/engine` under `gameplay/`, `people/`, `places/`, `airport/` and `traffic/`.
+- No shared economy. Money, clothes, story progress and what people remember are in one browser's
+  `localStorage`; no server knows about them.
+- People and traffic are not networked. Each player sees their own.
 
 **City**
 
 - `packages/rules` contains no rules, so nothing populates a block that the source data
   does not already describe.
+- Baked walls and streets get their windows, shopfronts, kerbs and crossings in the fragment
+  shader (`render/city-shader.ts`), from two vertex attributes that `stream/city-surface.ts`
+  recovers from the bake's triangle order on load, in the decode worker (`stream/tile-paint.ts`). Decorative, not surveyed: which wall has a
+  door or a shop is a stable hash. Crosswalks are the mapped footpaths that cross a street.
+- The authored main-street buildings are drawn by that same shader. `stream/facade-models.ts` needs
+  only each GLB's bounding box. Those are written down in `stream/facade-sizes.ts`, so the GLBs are not
+  downloaded; `facade-sizes.test.ts` fails if one no longer matches its file. The shop names are
+  lettered on one 1024 px sheet. The names, and what each shop's window shows, are tables in that file.
+- Seven packed street props and the street lamp are generated instead (`stream/block-props.ts`,
+  `stream/lamp-post.ts`), because `content/models/block` stores positions as 16-bit fractions of one
+  metre and anything taller was crushed. Fixing the scale in `scripts/meshy/atlas.mjs` would let the
+  GLBs be used again.
 - No texture atlasing. Tiles ship vertex colour only, which is what the flat look wants
   and what keeps a tile inside its 400 KB payload.
-- Coverage is nine tiles of the Mission, not 49 square miles. `pipeline/` bakes what it is
+- Detailed coverage is nine tiles of the Mission. The rest of San Francisco is the simpler city model
+  above, which has no tiles, and no interiors except the cafés in `places/cafes/`. `pipeline/` bakes what it is
   pointed at; pointing it at the rest of the city is a running cost, not a missing feature.
 
 **Network and server**
@@ -454,3 +610,57 @@ kind of edit.
 6. **Tile vertical bounds are per-tile (`minY`/`maxY`)**, which is right for streaming but
    means the pipeline must compute them before the manifest is written. Twin Peaks and the
    Marina will differ by a hundred metres.
+
+---
+
+## 7. Sign-in: Sojo, and nothing else
+
+GrandFun has exactly one account system and does not own it. **Sojo** (sojo.gg) is the
+game's sign-in: a player proves an X account once in Sojo's own frame, and the game gets a
+short-lived, audience-bound token and a pairwise id. Decided 2026-10-26; the rules it binds
+us to are at https://sojo.gg/agents.txt and they are not optional — breaking them suspends
+the game:
+
+- No Sign in with X/Google/Apple/Discord, no email and password, no auth service, and no
+  accounts of our own. Sign-in UI is drawn only by Sojo's frame or on sojo.gg.
+- Sojo identities are never exported, resold or copied into an account system of ours.
+- No key appears in code, a page, or a commit. `SOJO_SERVER_KEY` lives in the root `.env`,
+  which the CLI writes and git ignores; the relay reads it from the environment.
+
+### Where it lives
+
+| Piece                                               | Where                                        | Owner       |
+| --------------------------------------------------- | -------------------------------------------- | ----------- |
+| The SDK, the session, the pill, client events       | `src/sojo.ts`                                | Shared      |
+| The sign-in button on the first-run screen          | `packages/engine/src/ui/character-select.ts` | Claude Code |
+| Token verification on the relay (`verifySojoToken`) | `server/`                                    | Codex #2    |
+| A token field on the join message                   | `packages/shared/src/net-control.ts`         | Shared      |
+
+The engine knows nothing about Sojo. It takes a `SignInProvider` — a current handle and a
+`signIn()` to run from the click — and that seam is the whole of its involvement. The shell
+builds the provider from the SDK, and it is the only module that imports `@sojogg/sdk`.
+
+### What a player is called
+
+A signed-in player's street name is their handle with an `@`; a guest types a name, and a
+typed name may not begin with `@`. The `@` is therefore a proof, which is why a stored
+handle is dropped the moment its sign-in has lapsed, and why the character screen makes the
+field read-only once Sojo has answered. Anything that persists is keyed on `sub`, Sojo's
+pairwise id — never the handle, which a player can change on X and a stranger can later own.
+
+### Still open: the relay does not verify the token yet
+
+Today the relay accepts a join on a name alone, so a signed-in player's handle is proved to
+the browser and merely asserted to everyone else. Closing that is an interface change under
+§1's ownership rule, in order:
+
+1. `packages/shared`: an optional `token: string | null` on the join message (optional with
+   a documented default — no `NET_SCHEMA_VERSION` bump), and a rule that a name beginning
+   with `@` is rejected unless it matches a verified token's handle.
+2. `packages/net`: `connect()` takes the token and sends it; `RelayClient` exposes the
+   verified `sub` the relay echoes.
+3. `server/`: `verifySojoToken(token, { aud: 'grandfun', allowTest: SOJO_ENV === 'dev' })`
+   on join; the roster carries the verified handle; `sendSojoEvents` with the server key for
+   `grandfun.verified` and anything that counts (rounds, money, recruits).
+
+Until step 3 lands, nothing that costs or grants anything may trust a handle.

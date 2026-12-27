@@ -12,20 +12,14 @@
  * It is still one draw call. One `InstancedMesh`, one geometry, forty-nine transforms —
  * bucket 2 of ENGINE.md's three-bucket rule, same as the street lamps.
  *
- * ## Why they are the one lit thing in the sky
+ * ## Why their light is painted on
  *
- * `materials.ts` gives the dome, the sun disc and the stars unlit `MeshBasicMaterial`s,
- * because their colour *is* the sky's colour and lighting them would double-count the sun.
- * A cloud is the opposite case: it is a solid object with a sunlit top and a shaded base,
- * and the cheapest way to get that is to let the one directional light do it. That is also
- * why the clouds go gold at sunset for nothing — `sun.ts` is already warming the light.
- *
- * What the light cannot do is stop them glowing after dark, because a Lambert term with a
- * near-black hemisphere fill still leaves white vertex colours reading as white. So
- * {@link Clouds.update} multiplies a day/night tint into the vertex buffer as well, and
- * pushes a little of the sun's own colour into it near the horizon — the light only reaches
- * the facets facing the sun, and a sunset cloud has to be warm on its shadow side too or it
- * reads as half-painted rather than backlit.
+ * They used to be Lambert, lit by the sun like a building. A building is a solid; a cloud passes
+ * light through, so its far side is nearly as bright as its near one. Lit as a solid, every facet
+ * turned from the sun went grey, and from the street — which sees mostly those — the sky was full
+ * of floating boulders. So the shading is one soft top-to-bottom gradient in the vertex colours,
+ * on an unlit material like the rest of the sky, and {@link Clouds.update} multiplies in the time
+ * of day: white at noon, the sun's own gold near the horizon, nearly gone at night.
  *
  * ## Why the field is centred on the camera
  *
@@ -170,25 +164,24 @@ const INSTANCE_BRIGHTNESS_MIN = 0.86;
 const INSTANCE_BRIGHTNESS_MAX = 1;
 
 /**
- * Vertex colours, before the day/night tint.
+ * The painted light, before the time-of-day tint.
  *
- * The underside is only slightly darker than the top: `MeshLambertMaterial` with flat
- * shading is already darkening the downward facets by the normal, and painting a strong
- * shadow into the buffer as well drives the base to mud.
+ * White wherever a facet faces up or sideways, and a pale cool grey-blue only where it faces the
+ * ground. The base is light on purpose: from the street the underside is most of what anyone
+ * sees, and a real one is lit by the bright city and haze below it.
  */
 const COLOUR_CLOUD_TOP = 0xffffff;
-const COLOUR_CLOUD_BASE = 0xc6d0de;
+const COLOUR_CLOUD_BASE = 0xd5e1ef;
 
 /**
  * The tint the vertex colours are multiplied by, from full dark to full daylight.
  *
- * Day is exactly white so the buffer above is what actually ships at noon. Night is a
- * desaturated blue-grey rather than black: the night sky is `0x0a0f1c` and the fill is down
- * to 0.35, so the clouds are already nearly gone — this only decides whether the last of
- * them reads as cold sky-lit cloud or as a grey smear.
+ * Day is exactly white so the buffer above is what actually ships at noon. Night is the whole
+ * colour of the cloud, since nothing lights it: a little above the `0x0a0f1c` sky, so the layer
+ * is a shape against the stars and not a glow.
  */
 const COLOUR_TINT_DAY = 0xffffff;
-const COLOUR_TINT_NIGHT = 0x7d8aa4;
+const COLOUR_TINT_NIGHT = 0x222b3d;
 
 /**
  * How much of the sun's own colour is mixed into the tint at its strongest.
@@ -196,9 +189,9 @@ const COLOUR_TINT_NIGHT = 0x7d8aa4;
  * Weighted by `4d(1-d)`, a bell peaking where `SkyState.daylight` is 0.5 — which, on the
  * ramp `sun.ts` builds, is the sun sitting within a degree of the horizon. So the warmth
  * arrives at sunrise and sunset and is gone by mid-morning, which is when clouds are
- * actually gold. 0.45 is as far as it can go before the shadow side stops reading as shadow.
+ * actually gold.
  */
-const SUN_TINT_STRENGTH = 0.45;
+const SUN_TINT_STRENGTH = 0.6;
 
 /** Sides on a blob's rings. Six, so the profile is where the roundness comes from. */
 const BLOB_SIDES = 6;
@@ -312,7 +305,12 @@ class CloudBuilder {
   private readonly colours: number[] = [];
 
   /** Vertices in counter-clockwise order as seen from outside, so the normal points out. */
-  triangle(a: Vector3, b: Vector3, c: Vector3, colour: Color): void {
+  triangle(
+    a: Vector3,
+    b: Vector3,
+    c: Vector3,
+    paint: (normalY: number, height: number) => Color,
+  ): void {
     const ux = b.x - a.x;
     const uy = b.y - a.y;
     const uz = b.z - a.z;
@@ -330,6 +328,7 @@ class CloudBuilder {
       nz /= length;
     }
 
+    const colour = paint(ny, (a.y + b.y + c.y) / 3);
     this.positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
     this.normals.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
     this.colours.push(
@@ -416,15 +415,14 @@ function createCloudGeometry(): BuiltCloud {
   const verticalScale = 1 / yMax;
 
   /**
-   * The vertical gradient, base to top, as one colour per face.
+   * One colour per face, from which way it faces and how high it is.
    *
-   * The exponent is what keeps it from reading as a paint job. A straight lerp spends the
-   * whole lower half of every blob visibly grey, and since the crowns start at 0.3 the puff
-   * ends up with a dirty middle; at 0.55 the buffer is already three-quarters of the way to
-   * white by mid-height, so only the true undersides are shaded.
+   * Both, because either alone fails: by direction only, the crowns are as grey underneath as the
+   * base and the puff is a pile of separate balls; by height only, the facets vanish.
    */
-  function paint(y: number): Color {
-    return faceColour.lerpColors(baseColour, topColour, Math.pow(clamp(y, 0, 1), 0.55));
+  function paint(ny: number, y: number): Color {
+    const facing = clamp(0.62 + ny * 0.62, 0, 1);
+    return faceColour.lerpColors(baseColour, topColour, clamp(facing + y * 0.55, 0, 1));
   }
 
   CLOUD_BLOBS.forEach((blob, index) => {
@@ -464,20 +462,17 @@ function createCloudGeometry(): BuiltCloud {
       // or outward takes them in reverse and the downward-facing bottom cap takes them as
       // given. Everything here follows from that one convention.
       for (let ring = 0; ring < top - 1; ring += 1) {
-        const lowerY = bottomY + (BLOB_PROFILE[ring]?.height ?? 0) * rise;
-        const upperY = bottomY + (BLOB_PROFILE[ring + 1]?.height ?? 1) * rise;
-        const bandY = (lowerY + upperY) / 2;
         builder.triangle(
           ringCorner(cornerA, ring, side + 1),
           ringCorner(cornerB, ring, side),
           ringCorner(cornerC, ring + 1, side),
-          paint(bandY),
+          paint,
         );
         builder.triangle(
           ringCorner(cornerA, ring, side + 1),
           ringCorner(cornerB, ring + 1, side),
           ringCorner(cornerC, ring + 1, side + 1),
-          paint(bandY),
+          paint,
         );
       }
 
@@ -485,13 +480,13 @@ function createCloudGeometry(): BuiltCloud {
         ringCorner(cornerA, top - 1, side + 1),
         ringCorner(cornerB, top - 1, side),
         ringCorner(cornerC, top, side),
-        paint(topY),
+        paint,
       );
       builder.triangle(
         ringCorner(cornerA, 0, side),
         ringCorner(cornerB, 0, side + 1),
         ringCorner(cornerC, -1, side),
-        paint(bottomY),
+        paint,
       );
     }
   });

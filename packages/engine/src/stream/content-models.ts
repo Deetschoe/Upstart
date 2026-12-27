@@ -15,14 +15,20 @@
 
 import { isModelId, type ModelId } from '@grandfun/shared';
 import {
+  CanvasTexture,
   Mesh,
   MeshLambertMaterial,
   SRGBColorSpace,
   TextureLoader,
   type BufferGeometry,
+  type Texture,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { MaterialKey, MaterialRegistry } from '../render/materials.js';
+import { BLOCK_PROPS, markSlim, paintPalette, swatchPoint } from './block-props.js';
+import { buildFacade, signSheet } from './facade-models.js';
+import { facadeBox } from './facade-sizes.js';
+import { LAMP_POST_MODEL_ID, buildLampPost, type AtlasPoint } from './lamp-post.js';
 
 interface ContentModelIndexEntry {
   readonly file: string;
@@ -114,6 +120,51 @@ function firstGeometry(sceneRoot: {
   return first;
 }
 
+/**
+ * What the folders of whole buildings draw with. Their models are redrawn, see
+ * `facade-models.ts`, over one sheet of lettering, so three folders are still one material.
+ */
+const FACADES: MaterialKey = 'facades';
+
+/** A pale model on the props atlas, borrowed for the colour of a lamp's glass. */
+const PALE_MODEL_ID = 'mdl_blockpaintwhite';
+
+/** Where on the atlas a model's first vertex is painted. */
+function atlasPointOf(geometry: BufferGeometry | undefined): AtlasPoint {
+  const uv = geometry?.getAttribute('uv');
+  return uv === undefined || uv.count === 0 ? [0, 0] : [uv.getX(0), uv.getY(0)];
+}
+
+/** Atlases are seen edge on as often as not. Three clamps this to what the GPU has. */
+const ATLAS_ANISOTROPY = 8;
+
+/** The same picture with the generated props' colours painted into its unused row. */
+function withPalette(atlas: Texture<HTMLImageElement>): Texture {
+  const { image } = atlas;
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d');
+  if (context === null) {
+    return atlas;
+  }
+  context.drawImage(image, 0, 0);
+  paintPalette(context, canvas.width);
+  atlas.dispose();
+  return new CanvasTexture(canvas);
+}
+
+async function loadAtlas(uri: string): Promise<Texture> {
+  const loaded = await new TextureLoader().loadAsync(uri);
+  const texture = withPalette(loaded);
+  // glTF UV convention: v origin at the top, no flip. TextureLoader defaults to
+  // flipY=true for DOM-style images, which would sample every cell upside down.
+  texture.flipY = false;
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = ATLAS_ANISOTROPY;
+  return texture;
+}
+
 export function createContentModels(options: ContentModelsOptions): ContentModels {
   const materialKey: MaterialKey = options.materialKey ?? 'props-atlas';
   const geometries = new Map<ModelId, BufferGeometry>();
@@ -128,16 +179,21 @@ export function createContentModels(options: ContentModelsOptions): ContentModel
         return;
       }
       const parsed: unknown = await response.json();
+      if (disposed) {
+        return;
+      }
       if (!isContentModelIndex(parsed)) {
         console.warn(`content model index at ${options.baseUri} is malformed; ignoring it`);
         return;
       }
 
-      const texture = await new TextureLoader().loadAsync(`${options.baseUri}${parsed.atlas}`);
-      // glTF UV convention: v origin at the top, no flip. TextureLoader defaults to
-      // flipY=true for DOM-style images, which would sample every cell upside down.
-      texture.flipY = false;
-      texture.colorSpace = SRGBColorSpace;
+      // Buildings are drawn by the wall shader and need only their lettering, so their atlas is
+      // not even fetched.
+      const redrawn = materialKey === FACADES;
+      const signs = redrawn ? signSheet() : null;
+      const texture = redrawn
+        ? (signs?.texture ?? null)
+        : await loadAtlas(`${options.baseUri}${parsed.atlas}`);
 
       const loader = new GLTFLoader();
       for (const entry of parsed.models) {
@@ -145,17 +201,53 @@ export function createContentModels(options: ContentModelsOptions): ContentModel
           console.warn(`content model "${entry.file}" declares invalid id ${entry.modelId}`);
           continue;
         }
+        const known = redrawn ? facadeBox(entry.modelId) : null;
+        if (known !== null) {
+          const building = buildFacade(entry.modelId, known, signs?.cells ?? null);
+          building.name = entry.modelId;
+          geometries.set(entry.modelId, building);
+          order.push(entry.modelId);
+          continue;
+        }
         const gltf = await loader.loadAsync(`${options.baseUri}${entry.file}`);
         if (disposed) {
           return;
         }
-        const geometry = firstGeometry(gltf.scene);
-        if (geometry === null) {
+        const loaded = firstGeometry(gltf.scene);
+        if (loaded === null) {
           continue;
+        }
+        let geometry = loaded;
+        if (redrawn && loaded.boundingBox !== null) {
+          geometry = buildFacade(entry.modelId, loaded.boundingBox, signs?.cells ?? null);
+          loaded.dispose();
         }
         geometry.name = entry.modelId;
         geometries.set(entry.modelId, geometry);
         order.push(entry.modelId);
+      }
+
+      for (const [id, build] of BLOCK_PROPS) {
+        const crushed = isModelId(id) ? geometries.get(id) : undefined;
+        if (isModelId(id) && crushed !== undefined) {
+          const rebuilt = build();
+          rebuilt.name = id;
+          crushed.dispose();
+          geometries.set(id, rebuilt);
+        }
+      }
+
+      const lamp = parsed.models.find((entry) => entry.modelId === LAMP_POST_MODEL_ID);
+      if (lamp !== undefined && isModelId(lamp.modelId)) {
+        const stump = geometries.get(lamp.modelId);
+        const pale = parsed.models.find((entry) => entry.modelId === PALE_MODEL_ID)?.modelId;
+        const post = buildLampPost(
+          swatchPoint('poleGreen'),
+          atlasPointOf(pale !== undefined && isModelId(pale) ? geometries.get(pale) : undefined),
+        );
+        post.name = lamp.modelId;
+        stump?.dispose();
+        geometries.set(lamp.modelId, markSlim(post));
       }
 
       const material = options.materials.get(materialKey);

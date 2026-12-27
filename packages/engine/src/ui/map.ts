@@ -23,15 +23,21 @@
  *
  * ## Two layers, two rates
  *
- * Terrain goes on the lower canvas and markers on the upper one. Sampling 130,000 pixels of
- * heightfield is about a millisecond; doing it 60 times a second to move a triangle three
- * pixels would be a sixteenth of the frame budget spent on redrawing an unchanged picture. So
- * terrain is throttled and markers are not, and the two never fight because the marker layer
- * projects through the same {@link MapView} the terrain was drawn with.
+ * Terrain goes on the lower canvas and markers on the upper one, projected through the same
+ * {@link MapView}, so the two never disagree.
+ *
+ * A picture of the land is sampled a few milliseconds a frame into bitmaps that are kept: a
+ * coarse one of the whole world, and a sharp one of whatever is being looked at. Moving and
+ * zooming only draw those bitmaps somewhere else, so the map can be thrown about at 60 fps
+ * while the sharp one catches up, and a map left open costs nothing but its markers.
  */
 
+import { isSouth, mapArt } from '../airport/map-art.js';
+
+import { padLabels } from '../input/gamepad.js';
 import type { MoveIntent } from '../input/keyboard.js';
 import type { Blocker } from '../world/blockers.js';
+import { nextPin, paintPins, pointedAt, type MapPin } from './map-pins.js';
 
 export interface MapBounds {
   readonly minX: number;
@@ -79,11 +85,18 @@ export interface MapFrame {
   readonly carHeadingRad: number;
   /** Whether there is a car in this world worth drawing at all. */
   readonly carVisible: boolean;
+  /** Where the story wants the player, or `null`. */
+  readonly goal: { readonly x: number; readonly z: number } | null;
+  /** Places with a name in this world, and the one the player is on his way to. */
+  readonly pins: readonly MapPin[];
+  readonly waypoint: MapPin | null;
 }
 
 export interface MapPanelOptions {
   /** Where the panel mounts. In the runtime this is the renderer's container. */
   readonly mount: HTMLElement;
+  /** A pin was chosen: go there, or stop going there. */
+  readonly onPin: (pin: MapPin) => void;
 }
 
 export interface MapPanel {
@@ -125,6 +138,11 @@ export function mapViewFor(bounds: MapBounds, widthPx: number, heightPx: number)
     originX: centreX - widthPx / (2 * scale),
     originZ: centreZ - heightPx / (2 * scale),
   };
+}
+
+/** `px` kept `insetPx` inside a canvas `sizePx` across, so what is off the map is on its edge. */
+export function clampToEdge(px: number, sizePx: number, insetPx: number): number {
+  return Math.min(sizePx - insetPx, Math.max(insetPx, px));
 }
 
 /** A square window of `spanM` metres centred on a point. */
@@ -203,25 +221,43 @@ function mix(from: number, to: number, t: number): number {
   return (r << 16) | (g << 8) | b;
 }
 
-/** CSS pixels. Big enough to find a street on, small enough not to be the game. */
-const MAP_SIZE_PX = 360;
+/** CSS pixels. As big as the window allows, short of being the game. */
+const MAP_MAX_PX = 620;
+const MAP_MIN_PX = 240;
+/** What the panel's own frame and text take, and some of the game round it. */
+const MAP_MARGIN_PX = 170;
 
 /**
  * Backing-store scale cap.
  *
- * A 3x display would make this a 1080² buffer and a million heightfield samples per redraw,
- * for detail nobody can see on a map of a city. 2 is retina-sharp and a quarter of the work.
+ * A 3x display would make this 1860 pixels a side and several million heightfield samples, for
+ * detail nobody can see on a map of a city.
  */
-const MAX_PIXEL_RATIO = 2;
+const MAX_PIXEL_RATIO = 1.5;
 
-/**
- * How often the terrain layer may be rebuilt while the map is open.
- *
- * It exists for the two worlds that change under the map: the streamed city, whose footprints
- * arrive over several seconds, and the follow window, which has to keep up with a player who
- * is flying. Twice a second is below the rate either changes usefully, and is 2% of a frame.
- */
+/** How often footprints may be redrawn, which arrive over several seconds and move with you. */
 const TERRAIN_REDRAW_MS = 500;
+
+/** Sampling the land may take this much of a frame. The game goes on behind the map. */
+const SAMPLE_MS = 3;
+/** The coarse picture of a whole world, in samples along its longer side. */
+const COARSE = 420;
+/** How long the window has to hold still before a sharp picture of it is worth starting. */
+const SETTLE_MS = 140;
+
+/** Widths the map can show, in metres. The last is the whole peninsula. */
+const SPANS_M: readonly number[] = Object.freeze([900, 1800, 3500, 7000, 12_000, 22_000]);
+const CITY_STEP = 3;
+/** Pan speed, in widths of the map a second. */
+const PAN_RATE = 0.7;
+const STICK_REST = 0.2;
+const PAD_ZOOM_IN = 15;
+const PAD_ZOOM_OUT = 14;
+const PAD_RECENTRE = 13;
+const PAD_NEXT_PIN = 12;
+/** A key pressed this recently is the one that opened the map. */
+const KEY_OPENED_MS = 250;
+const PAD_CHOOSE = 0;
 
 /** Packed, not CSS: `putImageData` overwrites alpha rather than blending, so the off-map
  * pixels have to be written into the bitmap itself instead of showing through it. */
@@ -229,8 +265,16 @@ const OFF_MAP = 0x0b0f16;
 const GRID_COLOUR = 'rgba(232,237,247,0.10)';
 const BOX_EDGE = 'rgba(10,14,22,0.55)';
 const PLAYER_COLOUR = '#ffd166';
+/** The same amber as the beam over the spot and the arrow that points at it. */
+const GOAL_COLOUR = '#ffb347';
+const GOAL_MARKER_PX = 6;
 const CAR_COLOUR = '#e0574f';
 const INK = 'rgba(10,14,22,0.8)';
+const ROAD_COLOUR = '#f0c35a';
+const SOFT_INK = 'rgba(232,237,247,.82)';
+/** Nose up and to the right, beside the three letters. */
+const PLANE_OUTLINE =
+  'M-13-7.5c1 0 1.5 1 1.5 2v3l5.500 3.500v1.500l-5.500-1.500v3.500l1.700 1.300v1.200l-3.200-.8-3.200.8v-1.200l1.700-1.300v-3.500l-5.500 1.500v-1.500l5.500-3.500v-3c0-1 .5-2 1.500-2z';
 
 /** Marker sizes, CSS pixels — set to be findable at a glance, not to scale. */
 const PLAYER_MARKER_PX = 9;
@@ -255,23 +299,13 @@ const ROOT_STYLE = [
   'user-select:none',
 ].join(';');
 
-const STACK_STYLE = [
-  'position:relative',
-  `width:${MAP_SIZE_PX}px`,
-  `height:${MAP_SIZE_PX}px`,
-  'border-radius:8px',
-  'overflow:hidden',
-].join(';');
+const STACK_STYLE = ['position:relative', 'border-radius:8px', 'overflow:hidden'].join(';');
 
-const LAYER_STYLE = [
-  'position:absolute',
-  'inset:0',
-  `width:${MAP_SIZE_PX}px`,
-  `height:${MAP_SIZE_PX}px`,
-  'display:block',
-].join(';');
+const LAYER_STYLE = 'position:absolute;inset:0;width:100%;height:100%;display:block';
 
-const READOUT_STYLE = ['display:flex', 'gap:14px', 'letter-spacing:0.02em'].join(';');
+const READOUT_STYLE = 'display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center';
+const KEY_STYLE =
+  'display:inline-block;min-width:20px;padding:0 5px;margin-right:5px;border-radius:5px;background:rgba(232,237,247,.16);font-weight:650;text-align:center';
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -282,26 +316,51 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/** A picture of part of the world, sampled a few rows at a time and kept. */
+interface Picture {
+  readonly key: string;
+  readonly bounds: MapBounds;
+  readonly canvas: HTMLCanvasElement;
+  readonly wide: number;
+  readonly high: number;
+  row: number;
+}
+
 export function createMapPanel(options: MapPanelOptions): MapPanel {
-  const { mount } = options;
+  const { mount, onPin } = options;
 
   const root = element('div', ROOT_STYLE);
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-label', 'Map');
   const stack = element('div', STACK_STYLE);
   const terrainCanvas = element('canvas', LAYER_STYLE);
   const markerCanvas = element('canvas', LAYER_STYLE);
   const readout = element('div', READOUT_STYLE);
-  const place = element('span', 'color:#8fbcbb');
-  const coords = element('span', '');
+  const place = element('span', 'color:#8fbcbb;font-weight:650');
+  const coords = element('span', 'font-variant-numeric:tabular-nums');
+  const keys = element('div', `${READOUT_STYLE};color:rgba(232,237,247,.84)`);
   readout.append(place, coords);
   stack.append(terrainCanvas, markerCanvas);
-  root.append(stack, readout);
+  root.append(stack, readout, keys);
   mount.append(root);
 
   const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
-  const sizePx = Math.round(MAP_SIZE_PX * ratio);
-  for (const canvas of [terrainCanvas, markerCanvas]) {
-    canvas.width = sizePx;
-    canvas.height = sizePx;
+  let sizePx = 0;
+
+  function fit(): void {
+    const css = Math.max(
+      MAP_MIN_PX,
+      Math.min(MAP_MAX_PX, window.innerWidth - 48, window.innerHeight - MAP_MARGIN_PX),
+    );
+    stack.style.width = `${css}px`;
+    stack.style.height = `${css}px`;
+    const next = Math.round(css * ratio);
+    if (next === sizePx) return;
+    sizePx = next;
+    for (const canvas of [terrainCanvas, markerCanvas]) {
+      canvas.width = sizePx;
+      canvas.height = sizePx;
+    }
   }
 
   // Nullable because `getContext` is: a browser with no 2D canvas cannot run this game at
@@ -310,57 +369,296 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   const terrainCtx = terrainCanvas.getContext('2d');
   const markerCtx = markerCanvas.getContext('2d');
 
+  const plane = new Path2D(PLANE_OUTLINE);
+
   let open = false;
   let view: MapView | null = null;
   let drawnKey: string | null = null;
   let drawnAtMs = Number.NEGATIVE_INFINITY;
+  let dirty = true;
 
-  function drawTerrain(source: MapSource, frame: MapFrame): void {
-    if (terrainCtx === null) {
+  /** Where the map is looking, once somebody has moved it. `null` keeps the player on it. */
+  let looking: { x: number; z: number } | null = null;
+  /** Which of `SPANS_M`, once somebody has zoomed. */
+  let step: number | null = null;
+  let centreX = 0;
+  let centreZ = 0;
+  let spanM = 0;
+  let movedAtMs = 0;
+  let lastMs = 0;
+  let coarse: Picture | null = null;
+  let sharp: Picture | null = null;
+  let growing: Picture | null = null;
+
+  const held = new Set<string>();
+  let padWas: readonly boolean[] = [];
+  let padInHand = false;
+  let picked: MapPin | null = null;
+  /** What the key line under the map was last written for. */
+  let keyedFor = '';
+  let shown: MapFrame | null = null;
+
+  // --- Where to look -----------------------------------------------------------------------------
+
+  /** Steps that make sense in this world, whose footprints only reach so far. */
+  function lastStep(source: MapSource): number {
+    return source.bounds === null ? 1 : SPANS_M.length - 1;
+  }
+
+  function wantedSpan(source: MapSource): number {
+    if (step !== null) return SPANS_M[Math.min(step, lastStep(source))] ?? source.followM;
+    return source.bounds === null ? source.followM : (SPANS_M[CITY_STEP] ?? source.followM);
+  }
+
+  function zoomBy(by: number, source: MapSource): void {
+    const from =
+      step ??
+      SPANS_M.reduce(
+        (best, each, n) =>
+          Math.abs(each - spanM) < Math.abs((SPANS_M[best] ?? 0) - spanM) ? n : best,
+        0,
+      );
+    step = Math.min(lastStep(source), Math.max(0, from + by));
+  }
+
+  function aim(source: MapSource, frame: MapFrame): void {
+    const span = wantedSpan(source);
+    let x = centreX;
+    let z = centreZ;
+    if (looking !== null) {
+      ({ x, z } = looking);
+    } else if (source.bounds === null || step !== null || !fitsCity(source, frame)) {
+      // Following, but in steps: a window that slides every frame is never sharp.
+      const slack = source.bounds === null ? 0 : span * 0.22;
+      if (span !== spanM || Math.abs(frame.playerX - x) > slack) x = frame.playerX;
+      if (span !== spanM || Math.abs(frame.playerZ - z) > slack) z = frame.playerZ;
+    } else {
+      // The whole of the city, which is the map this game has always had.
+      x = 350;
+      z = -540;
+    }
+    if (source.bounds !== null) {
+      const { minX, maxX, minZ, maxZ } = source.bounds;
+      x = within(x, minX, maxX, span);
+      z = within(z, minZ, maxZ, span);
+      if (looking !== null) looking = { x, z };
+    }
+    if (x === centreX && z === centreZ && span === spanM && view !== null) return;
+    centreX = x;
+    centreZ = z;
+    spanM = span;
+    view = mapViewFor(mapWindowFor(x, z, span), sizePx, sizePx);
+    movedAtMs = performance.now();
+    dirty = true;
+  }
+
+  /** Keeps the edge of the world at the edge of the map, or a small world in the middle of it. */
+  function within(at: number, min: number, max: number, span: number): number {
+    if (max - min <= span) return (min + max) / 2;
+    return Math.min(max - span / 2, Math.max(min + span / 2, at));
+  }
+
+  function fitsCity(source: MapSource, frame: MapFrame): boolean {
+    return source.key === 'sf' && !isSouth(frame.playerZ);
+  }
+
+  // --- Pictures of the land ------------------------------------------------------------------------
+
+  function picture(key: string, bounds: MapBounds, samples: number): Picture {
+    const spanX = bounds.maxX - bounds.minX;
+    const spanZ = bounds.maxZ - bounds.minZ;
+    const per = Math.max(spanX, spanZ) / samples;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(spanX / per));
+    canvas.height = Math.max(1, Math.round(spanZ / per));
+    return { key, bounds, canvas, wide: canvas.width, high: canvas.height, row: 0 };
+  }
+
+  /** Samples rows until the time is up. True once the picture is whole. */
+  function sample(target: Picture, source: MapSource, untilMs: number): boolean {
+    const { heightAt } = source;
+    const ctx = target.canvas.getContext('2d');
+    if (heightAt === null || ctx === null) return true;
+    const { bounds, wide, high } = target;
+    const stepX = (bounds.maxX - bounds.minX) / wide;
+    const stepZ = (bounds.maxZ - bounds.minZ) / high;
+    const world = source.bounds;
+    while (target.row < high && performance.now() < untilMs) {
+      const rows = Math.min(4, high - target.row);
+      const image = ctx.createImageData(wide, rows);
+      const pixels = image.data;
+      for (let row = 0; row < rows; row += 1) {
+        // Pixel centres, not corners: sampling the corner shifts the whole picture half a
+        // pixel north-west of the markers drawn on top of it.
+        const z = bounds.minZ + (target.row + row + 0.5) * stepZ;
+        const inZ = world === null || (z >= world.minZ && z <= world.maxZ);
+        // The added land lies low and flat, and would read as water beside the city's hills.
+        const lift = source.key === 'sf' && isSouth(z) ? 9 : 0;
+        for (let col = 0; col < wide; col += 1) {
+          const x = bounds.minX + (col + 0.5) * stepX;
+          const inside = inZ && (world === null || (x >= world.minX && x <= world.maxX));
+          let colour = OFF_MAP;
+          if (inside) {
+            const height = heightAt(x, z);
+            colour = mapHeightColour(height > -0.3 ? height + lift : 0, source.rampM);
+          }
+          const index = (row * wide + col) * 4;
+          pixels[index] = colour >> 16;
+          pixels[index + 1] = (colour >> 8) & 0xff;
+          pixels[index + 2] = colour & 0xff;
+          pixels[index + 3] = 255;
+        }
+      }
+      ctx.putImageData(image, 0, target.row);
+      target.row += rows;
+    }
+    return target.row >= high;
+  }
+
+  function grow(source: MapSource, nowMs: number): void {
+    if (source.heightAt === null || source.bounds === null) return;
+    const untilMs = nowMs + SAMPLE_MS;
+    if (coarse === null || coarse.key !== source.key) {
+      coarse = picture(source.key, source.bounds, COARSE);
+      sharp = null;
+      growing = null;
+    }
+    const wasRow = coarse.row;
+    if (wasRow < coarse.high) {
+      sample(coarse, source, untilMs);
+      dirty = true;
       return;
     }
-    const bounds = source.bounds ?? mapWindowFor(frame.playerX, frame.playerZ, source.followM);
-    view = mapViewFor(bounds, sizePx, sizePx);
+    const wants = mapWindowFor(centreX, centreZ, spanM);
+    if (nowMs - movedAtMs < SETTLE_MS || (sharp !== null && same(sharp.bounds, wants))) return;
+    if (growing === null || !same(growing.bounds, wants)) {
+      growing = picture(source.key, wants, sizePx);
+    }
+    if (sample(growing, source, untilMs)) {
+      sharp = growing;
+      growing = null;
+      dirty = true;
+    }
+  }
+
+  function same(a: MapBounds, b: MapBounds): boolean {
+    return a.minX === b.minX && a.maxX === b.maxX && a.minZ === b.minZ && a.maxZ === b.maxZ;
+  }
+
+  function paste(ctx: CanvasRenderingContext2D, from: Picture, projection: MapView): void {
+    const { bounds, canvas, row, high } = from;
+    if (row === 0) return;
+    const left = mapScreenX(projection, bounds.minX);
+    const top = mapScreenY(projection, bounds.minZ);
+    const wide = (bounds.maxX - bounds.minX) * projection.scale;
+    const tall = ((bounds.maxZ - bounds.minZ) * projection.scale * row) / high;
+    ctx.drawImage(canvas, 0, 0, canvas.width, row, left, top, wide, tall);
+  }
+
+  function drawTerrain(source: MapSource): void {
+    if (terrainCtx === null || view === null) {
+      return;
+    }
     terrainCtx.fillStyle = cssColour(OFF_MAP);
     terrainCtx.fillRect(0, 0, sizePx, sizePx);
-
-    if (source.heightAt !== null) {
-      paintField(terrainCtx, source, source.heightAt, view);
-    }
+    if (coarse?.key === source.key) paste(terrainCtx, coarse, view);
+    if (sharp?.key === source.key) paste(terrainCtx, sharp, view);
     if (source.gridM > 0) {
       paintGrid(terrainCtx, source.gridM, view);
     }
     if (source.boxes !== null) {
       paintBoxes(terrainCtx, source, source.boxes(), view);
     }
+    if (source.key === 'sf') {
+      paintSouth(terrainCtx, view);
+    }
   }
 
-  function paintField(
-    ctx: CanvasRenderingContext2D,
-    source: MapSource,
-    heightAt: (x: number, z: number) => number,
-    projection: MapView,
-  ): void {
-    const image = ctx.createImageData(sizePx, sizePx);
-    const pixels = image.data;
-    const bounds = source.bounds;
-    for (let row = 0; row < sizePx; row += 1) {
-      // Pixel centres, not corners: sampling the corner shifts the whole picture half a
-      // pixel north-west of the markers drawn on top of it.
-      const worldZ = mapWorldZ(projection, row + 0.5);
-      const inZ = bounds === null || (worldZ >= bounds.minZ && worldZ <= bounds.maxZ);
-      for (let col = 0; col < sizePx; col += 1) {
-        const index = (row * sizePx + col) * 4;
-        const worldX = mapWorldX(projection, col + 0.5);
-        const inside = inZ && (bounds === null || (worldX >= bounds.minX && worldX <= bounds.maxX));
-        const colour = inside ? mapHeightColour(heightAt(worldX, worldZ), source.rampM) : OFF_MAP;
-        pixels[index] = colour >> 16;
-        pixels[index + 1] = (colour >> 8) & 0xff;
-        pixels[index + 2] = colour & 0xff;
-        pixels[index + 3] = 255;
-      }
+  /** The freeway, the runways, and what things are called. */
+  function paintSouth(ctx: CanvasRenderingContext2D, projection: MapView): void {
+    const { roads, areas, names, airport } = mapArt();
+    for (const area of areas) {
+      ctx.fillStyle = area.colour;
+      ctx.fillRect(
+        mapScreenX(projection, area.minX),
+        mapScreenY(projection, area.minZ),
+        Math.max(ratio, (area.maxX - area.minX) * projection.scale),
+        Math.max(ratio, (area.maxZ - area.minZ) * projection.scale),
+      );
     }
-    ctx.putImageData(image, 0, 0);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    for (const road of roads) {
+      ctx.beginPath();
+      road.points.forEach((point, n) => {
+        const px = mapScreenX(projection, point.x);
+        const py = mapScreenY(projection, point.z);
+        if (n === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      const wide = Math.max(road.wideM * projection.scale, 2 * ratio);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = wide + 2 * ratio;
+      ctx.stroke();
+      ctx.strokeStyle = ROAD_COLOUR;
+      ctx.lineWidth = wide;
+      ctx.stroke();
+    }
+    for (const each of names) {
+      if (spanM < each.fromM || spanM > each.toM) continue;
+      write(ctx, each.text, projection, each.x, each.z, each.soft === true ? SOFT_INK : '#ffffff');
+    }
+    paintAirport(ctx, mapScreenX(projection, airport.x), mapScreenY(projection, airport.z));
+  }
+
+  function write(
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    projection: MapView,
+    x: number,
+    z: number,
+    colour: string,
+  ): void {
+    ctx.font = `650 ${String(Math.round(13 * ratio))}px ui-sans-serif,system-ui,sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3.5 * ratio;
+    ctx.strokeStyle = 'rgba(10,14,22,.72)';
+    const px = mapScreenX(projection, x);
+    const py = mapScreenY(projection, z);
+    ctx.strokeText(text, px, py);
+    ctx.fillStyle = colour;
+    ctx.fillText(text, px, py);
+  }
+
+  /** A sign with a plane on it. On the edge, pointing the way, while the airport is off the map. */
+  function paintAirport(ctx: CanvasRenderingContext2D, atX: number, atY: number): void {
+    const inset = 26 * ratio;
+    const px = clampToEdge(atX, sizePx, inset);
+    const py = clampToEdge(atY, sizePx, inset);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.scale(ratio, ratio);
+    if (px === atX && py === atY) {
+      // Held up on a post, so that somebody standing at the doors can be seen under it.
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-1, -20, 2, 20);
+      ctx.translate(0, -29);
+    }
+    ctx.beginPath();
+    ctx.roundRect(-23, -11, 46, 22, 6);
+    ctx.fillStyle = '#12658f';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill(plane);
+    ctx.font = '750 12px ui-sans-serif,system-ui,sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('SFO', -4, 0.5);
+    ctx.restore();
   }
 
   function paintGrid(ctx: CanvasRenderingContext2D, gridM: number, projection: MapView): void {
@@ -419,7 +717,40 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     if (frame.carVisible) {
       paintCar(markerCtx, view, frame);
     }
+    if (frame.goal !== null) {
+      paintGoal(markerCtx, view, frame.goal);
+    }
+    const { pins, waypoint } = frame;
+    paintPins(markerCtx, view, sizePx, ratio, { pins, picked, waypoint });
     paintPlayer(markerCtx, view, frame);
+  }
+
+  function paintGoal(
+    ctx: CanvasRenderingContext2D,
+    projection: MapView,
+    goal: { readonly x: number; readonly z: number },
+  ): void {
+    const radius = GOAL_MARKER_PX * ratio;
+    // The ring as well as the dot, or half of it is cut off at the edge.
+    const inset = radius * 2.2;
+    const px = clampToEdge(mapScreenX(projection, goal.x), sizePx, inset);
+    const py = clampToEdge(mapScreenY(projection, goal.z), sizePx, inset);
+    ctx.beginPath();
+    ctx.arc(px, py, radius, 0, Math.PI * 2);
+    ctx.fillStyle = GOAL_COLOUR;
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = ratio * 2;
+    ctx.stroke();
+    // The player is an amber-ish arrow; a ring is what makes this one a place. Dark either side,
+    // because the buildings are amber as well.
+    ctx.beginPath();
+    ctx.arc(px, py, radius * 1.7, 0, Math.PI * 2);
+    ctx.lineWidth = ratio * 5;
+    ctx.stroke();
+    ctx.lineWidth = ratio * 2;
+    ctx.strokeStyle = GOAL_COLOUR;
+    ctx.stroke();
   }
 
   function paintCar(ctx: CanvasRenderingContext2D, projection: MapView, frame: MapFrame): void {
@@ -463,18 +794,193 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   }
 
   function updateReadout(source: MapSource, frame: MapFrame): void {
-    place.textContent = source.label;
-    coords.textContent = `x ${Math.round(frame.playerX)} · z ${Math.round(frame.playerZ)} · ${Math.round(frame.playerY)} m`;
+    const text = `x ${Math.round(frame.playerX)} · z ${Math.round(frame.playerZ)} · ${Math.round(frame.playerY)} m`;
+    if (place.textContent !== source.label) place.textContent = source.label;
+    if (coords.textContent !== text) coords.textContent = text;
+  }
+
+  // --- Moving it -----------------------------------------------------------------------------------
+
+  function nameKeys(): void {
+    const hint = (key: string, what: string): HTMLElement => {
+      const one = element('span', '');
+      const cap = element('span', KEY_STYLE);
+      cap.textContent = key;
+      one.append(cap, what);
+      return one;
+    };
+    const id = [...navigator.getGamepads()].find((pad) => pad?.mapping === 'standard')?.id ?? '';
+    const pin = (next: string, choose: string): HTMLElement[] => [
+      ...(shown === null || shown.pins.length === 0 ? [] : [hint(next, 'Next café or shop')]),
+      ...(picked === null
+        ? []
+        : [hint(choose, shown?.waypoint?.id === picked.id ? 'Clear marker' : 'Mark the way')]),
+    ];
+    keys.replaceChildren(
+      ...(padInHand
+        ? [
+            hint('Right stick', 'Move'),
+            hint('D-pad left / right', 'Zoom'),
+            hint('D-pad down', 'Find me'),
+            ...pin('D-pad up', padLabels(id).south),
+          ]
+        : [
+            hint('Arrows', 'Move'),
+            hint('- +', 'Zoom'),
+            hint('Home', 'Find me'),
+            ...pin('N', 'Enter'),
+          ]),
+    );
+  }
+
+  function usePad(inHand: boolean): void {
+    if (padInHand === inHand) return;
+    padInHand = inHand;
+    nameKeys();
+  }
+
+  let source: MapSource | null = null;
+
+  function onKey(event: KeyboardEvent): void {
+    keyAtMs = performance.now();
+    if (!open || source === null || event.metaKey || event.ctrlKey || event.altKey) return;
+    // Somebody typing in the chat, or a menu that is up over this, has the keys.
+    const target = event.target;
+    if (target instanceof HTMLElement && target.closest('input,textarea,[role=dialog]') !== null)
+      return;
+    switch (event.code) {
+      case 'ArrowUp':
+      case 'ArrowDown':
+      case 'ArrowLeft':
+      case 'ArrowRight':
+        held.add(event.code);
+        break;
+      case 'Equal':
+      case 'NumpadAdd':
+        zoomBy(-1, source);
+        break;
+      case 'Minus':
+      case 'NumpadSubtract':
+        zoomBy(1, source);
+        break;
+      case 'Home':
+        findMe();
+        break;
+      case 'KeyN':
+        goToNext();
+        break;
+      case 'Enter':
+        choose();
+        break;
+      default:
+        return;
+    }
+    usePad(false);
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+  function onKeyUp(event: KeyboardEvent): void {
+    held.delete(event.code);
+  }
+  function onWheel(event: WheelEvent): void {
+    if (!open || source === null || event.deltaY === 0) return;
+    // A menu over the map scrolls its own lists.
+    if (event.target instanceof HTMLElement && event.target.closest('[role=dialog]') !== null)
+      return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    // A trackpad sends dozens of these for one push.
+    const nowMs = performance.now();
+    if (nowMs - wheelAtMs < 160) return;
+    wheelAtMs = nowMs;
+    zoomBy(event.deltaY > 0 ? 1 : -1, source);
+  }
+  let wheelAtMs = 0;
+  let keyAtMs = -Infinity;
+  window.addEventListener('keydown', onKey, true);
+  window.addEventListener('keyup', onKeyUp, true);
+  window.addEventListener('wheel', onWheel, { capture: true, passive: false });
+
+  function findMe(): void {
+    looking = null;
+    step = null;
+  }
+
+  function goToNext(): void {
+    if (shown === null) return;
+    const from = { x: shown.playerX, z: shown.playerZ };
+    const pin = nextPin(shown.pins, from, looking === null ? null : picked);
+    if (pin === null) return;
+    looking = { x: pin.x, z: pin.z };
+    step ??= 0;
+  }
+
+  function choose(): void {
+    if (picked !== null) onPin(picked);
+  }
+
+  /** What is in the middle, once somebody has put something there. */
+  function pick(frame: MapFrame): void {
+    shown = frame;
+    const centre = { x: centreX, z: centreZ };
+    const perM = view === null ? 0 : view.scale / ratio;
+    picked = looking === null ? null : pointedAt(frame.pins, centre, perM);
+    const is = `${picked?.id ?? ''} ${frame.waypoint?.id ?? ''} ${String(frame.pins.length)}`;
+    if (is !== keyedFor) nameKeys();
+    keyedFor = is;
+  }
+
+  function steer(from: MapSource, deltaS: number): void {
+    let x = Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'));
+    let z = Number(held.has('ArrowDown')) - Number(held.has('ArrowUp'));
+    for (const pad of navigator.getGamepads()) {
+      if (pad?.mapping !== 'standard') continue;
+      const stickX = pad.axes[2] ?? 0;
+      const stickZ = pad.axes[3] ?? 0;
+      if (Math.hypot(stickX, stickZ) > STICK_REST) {
+        x += stickX;
+        z += stickZ;
+        usePad(true);
+      }
+      const now = [PAD_ZOOM_IN, PAD_ZOOM_OUT, PAD_RECENTRE, PAD_NEXT_PIN, PAD_CHOOSE].map(
+        (button) => pad.buttons[button]?.pressed === true,
+      );
+      const hit = now.map((down, n) => down && padWas[n] !== true);
+      if (now.includes(true)) usePad(true);
+      padWas = now;
+      if (hit[0] === true) zoomBy(-1, from);
+      if (hit[1] === true) zoomBy(1, from);
+      if (hit[2] === true) findMe();
+      if (hit[3] === true) goToNext();
+      if (hit[4] === true) choose();
+      break;
+    }
+    if (x === 0 && z === 0) return;
+    const far = PAN_RATE * spanM * deltaS;
+    looking = { x: centreX + x * far, z: centreZ + z * far };
   }
 
   function show(): void {
     open = true;
     root.style.display = 'flex';
-    drawnKey = null; // Forces a redraw on the frame it opens, whatever the throttle says.
+    fit();
+    findMe();
+    held.clear();
+    view = null;
+    dirty = true;
+    lastMs = performance.now();
+    // Opened with a key, it names keys, even with a controller lying on the desk.
+    padInHand =
+      performance.now() - keyAtMs > KEY_OPENED_MS &&
+      [...navigator.getGamepads()].some((pad) => pad?.mapping === 'standard');
+    // Whatever was pressed to get here is not also a press in here.
+    padWas = [true, true, true, true, true];
+    nameKeys();
   }
 
   function hide(): void {
     open = false;
+    held.clear();
     root.style.display = 'none';
   }
 
@@ -494,7 +1000,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       if (!open) {
         return;
       }
-      const { source } = frame;
+      ({ source } = frame);
       if (source === null) {
         // A world with nothing to draw still says so, rather than showing the last world's
         // picture with this world's player on it.
@@ -509,13 +1015,21 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       // `performance.now` rather than the runtime's clock: this is a redraw rate, which is
       // wall time, and it must not slow down with the simulation.
       const nowMs = performance.now();
-      // A fixed-bounds heightfield world is the same picture for ever, so it is drawn once.
-      // Everything else — streamed footprints, a window that follows the player — is stale
-      // the moment it is drawn and is rebuilt on the throttle.
-      const streams = source.boxes !== null || source.bounds === null;
-      if (source.key !== drawnKey || (streams && nowMs - drawnAtMs >= TERRAIN_REDRAW_MS)) {
-        drawTerrain(source, frame);
+      const deltaS = Math.min(0.1, (nowMs - lastMs) / 1000);
+      lastMs = nowMs;
+      if (source.key !== drawnKey) {
+        findMe();
+        view = null;
         drawnKey = source.key;
+      }
+      steer(source, deltaS);
+      aim(source, frame);
+      pick(frame);
+      grow(source, nowMs);
+      // Footprints stream in, so a world made of them is stale the moment it is drawn.
+      if (dirty || (source.boxes !== null && nowMs - drawnAtMs >= TERRAIN_REDRAW_MS)) {
+        drawTerrain(source);
+        dirty = false;
         drawnAtMs = nowMs;
       }
       drawMarkers(frame);
@@ -523,6 +1037,9 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     },
 
     dispose(): void {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('wheel', onWheel, { capture: true });
       root.remove();
     },
   };

@@ -1,0 +1,713 @@
+/**
+ * The places that can be walked into: the shops and cafés, and the laptop.
+ *
+ * From the street a place is a front hung on a building that was already there. Going in swaps
+ * the city for a room built a long way underneath the same spot, so the streets above stay loaded
+ * and coming back out is instant. The room behind the nearest door is built while the player
+ * walks up to it, so that going through is a blink; only the one he is in is ever drawn.
+ */
+
+import { Color, Mesh, type Light } from 'three';
+
+import type { ItemKind } from '../gameplay/inventory.js';
+import { createDoorFade } from '../places/door-fade.js';
+import { swing } from '../places/door-leaf.js';
+import { beside, DOORS, fromDoor, type Door } from '../places/doors.js';
+import { createLaptopPanel } from '../places/laptop-panel.js';
+import { canUseLaptop } from '../places/laptop-rule.js';
+import type { PlacePanel } from '../places/panel.js';
+import { PlaceBuilder } from '../places/place-builder.js';
+import { addLaptop, bakeFor, type RoomPlan, type Seat } from '../places/room-kit.js';
+import { armInRoom, armUnderLamps } from '../places/room-camera.js';
+import { buildRoom, onFloor, type BuiltRoom } from '../places/rooms.js';
+import { createShopPanel } from '../places/shop-panel.js';
+import { createStreetFronts } from '../places/street-fronts.js';
+import { createWardrobe } from '../places/wardrobe.js';
+import { CITY_UNIFORMS } from '../render/city-shader.js';
+import type { Room, WorldFrame, WorldHost, WorldLayer, WorldPose } from '../runtime/world-layer.js';
+import { pushOut, type Blocker } from '../world/blockers.js';
+
+/** Under everything, including the deepest tile skirt, and out of reach of the city's shadows. */
+const ROOM_Y = -120;
+const DOOR_REACH_M = 1.7;
+const SEAT_REACH_M = 1.15;
+/** The room behind a door is built from this far, which is five seconds at a run. */
+const PREPARE_M = 25;
+/** Farther than any wall of any room and nearer than the city overhead. */
+const INDOOR_FAR_M = 60;
+/** Off the floor by more than this and the player has been moved by somebody else. */
+const LOST_M = 5;
+const LAPTOP_HEX = 0xb9bfc8;
+
+/** Walking through: this near the middle of the door, facing it, and really walking. */
+const DOORWAY_HALF_M = 1;
+const THROUGH_OUT_M = 1.15;
+const THROUGH_IN_M = 0.62;
+const FACING_RAD = 0.9;
+const WALKING_MPS = 0.5;
+/** Where somebody who came in stands: past the line that would take him out again. */
+const INSIDE_M = 0.95;
+const OUTSIDE_M = 1.35;
+/** Out of a chair: this far from it. */
+const STOOD_UP_M = 0.12;
+/** Half a car, and half of somebody getting out of its way. */
+const CAR = Object.freeze({ halfWide: 1.35, halfLong: 2.7 });
+const BODY_M = 0.3;
+const NOTHING: readonly Blocker[] = Object.freeze([]);
+
+interface Prepared {
+  readonly door: Door;
+  readonly plan: RoomPlan;
+  readonly night: boolean;
+  readonly page: number;
+  readonly origin: { readonly x: number; readonly y: number; readonly z: number };
+  readonly room: BuiltRoom;
+}
+
+interface Inside extends Prepared {
+  readonly meshes: readonly Mesh[];
+  readonly leaf: Mesh;
+  readonly pavement: Mesh;
+  readonly floor: Room;
+  swungRad: number;
+  latteBought: boolean;
+}
+
+interface Lamps {
+  readonly sun: Light | null;
+  readonly sky: Light | null;
+  readonly street: Light | null;
+}
+
+type Offer =
+  | { readonly kind: 'enter'; readonly door: Door }
+  | { readonly kind: 'exit' }
+  | { readonly kind: 'counter' }
+  | { readonly kind: 'laptop' }
+  | { readonly kind: 'seat'; readonly seat: Seat };
+
+const byName = (host: WorldHost, name: string): Light | null => {
+  const found = host.scene.getObjectByName(name);
+  return found !== undefined && 'isLight' in found ? (found as Light) : null;
+};
+
+const levelOf = (light: Light | null): number =>
+  light === null
+    ? 0
+    : (light.intensity * (light.color.r + light.color.g + light.color.b)) / (3 * Math.PI);
+
+/** The same angle between -π and π. */
+const turned = (rad: number): number => Math.atan2(Math.sin(rad), Math.cos(rad));
+
+export function createPlacesLayer(host: WorldHost): WorldLayer {
+  const { scene, budget, materials, inventory } = host;
+  const fade = createDoorFade(host.container);
+  const fronts = createStreetFronts(host);
+  const indoorWarm = new Color(1, 0.985, 0.96);
+
+  let prepared: Prepared | null = null;
+  let inside: Inside | null = null;
+  let offer: Offer | null = null;
+  let panel: PlacePanel | null = null;
+  let panelDone = false;
+  /** On his feet all the way through a door, so the controls are not held. */
+  let walking = false;
+  /** The chair the player is in, and where he was before it. */
+  let sitting: { readonly seat: Seat; readonly from: WorldPose; settled: boolean } | null = null;
+  /** How far the nearest free chair is, for whoever else would answer the button. */
+  let seatM = Number.POSITIVE_INFINITY;
+  let laptop: Mesh | null = null;
+  let far: number | null = null;
+  let streetBefore: number | null = null;
+  let lamps: Lamps | null = null;
+  let frameNow: WorldFrame | null = null;
+
+  const isNight = (): boolean => CITY_UNIFORMS.night.value > 0.5;
+
+  function findLamps(): Lamps {
+    return {
+      sun: byName(host, 'sun'),
+      sky: byName(host, 'sky-fill'),
+      street: byName(host, 'street-light'),
+    };
+  }
+
+  // -- Going in and out --------------------------------------------------------------------------
+
+  function forgetPrepared(): void {
+    if (prepared === null) return;
+    prepared.room.built.body.dispose();
+    prepared.room.built.art?.dispose();
+    prepared.room.leaf.dispose();
+    prepared.room.pavement.dispose();
+    prepared = null;
+  }
+
+  /** The room behind a door, built if it is not there yet. `null` until its plan has come. */
+  function prepare(door: Door): Prepared | null {
+    const plan = fronts.planOf(door.id);
+    if (plan === null) return null;
+    const night = isNight();
+    const page = Math.max(0, fronts.pageOf(door.id));
+    const same = prepared?.door === door && prepared.night === night && prepared.page === page;
+    if (prepared !== null && same) return prepared;
+    forgetPrepared();
+    fronts.paint(door.id, night);
+    const origin = { x: door.x, y: ROOM_Y, z: door.z };
+    prepared = { door, plan, night, page, origin, room: buildRoom(plan, origin, night, page) };
+    return prepared;
+  }
+
+  /** The nearest door in this world, and how far away it is. */
+  function nearestDoor(frame: WorldFrame): { door: Door; away: number } | null {
+    let nearest: { door: Door; away: number } | null = null;
+    for (const door of DOORS) {
+      if (door.world !== frame.world) continue;
+      const away = Math.hypot(frame.player.x - door.x, frame.player.z - door.z);
+      if (nearest === null || away < nearest.away) nearest = { door, away };
+    }
+    return nearest;
+  }
+
+  /** A pose turned with the door it goes through: what was ahead stays ahead. */
+  function through(frame: WorldFrame, turnRad: number): { headingRad: number; lookRad: number } {
+    const look = Math.atan2(frame.forwardX, frame.forwardZ);
+    return {
+      headingRad: turned(frame.player.headingRad + turnRad),
+      lookRad: turned(look + turnRad),
+    };
+  }
+
+  function hangRoom({
+    plan,
+    origin,
+    room,
+  }: Prepared): Pick<Inside, 'meshes' | 'leaf' | 'pavement'> {
+    const hang = (name: string, geometry: Mesh['geometry'], art: boolean): Mesh => {
+      const mesh = new Mesh(geometry, materials.get(art ? 'cafe-signs' : 'interiors'));
+      mesh.name = name;
+      mesh.position.set(origin.x, origin.y, origin.z);
+      // The city's shadow map is drawn from the player outwards, and would put the street in here.
+      mesh.receiveShadow = false;
+      budget.addMergedStatic(name, mesh, `the inside of ${plan.name}`);
+      return mesh;
+    };
+    const meshes = [hang('places-room', room.built.body, false)];
+    if (room.built.art !== null) meshes.push(hang('places-room-art', room.built.art, true));
+    const leaf = hang('places-room-door', room.leaf, false);
+    leaf.position.x += 0.59;
+    leaf.rotation.y = Math.PI;
+    return { meshes, leaf, pavement: hang('places-room-pavement', room.pavement, false) };
+  }
+
+  /** It got dark, or light, while he was in here: the same room with the other street outside. */
+  function followTheSky(): void {
+    if (inside === null || panel !== null || inside.night === isNight()) return;
+    const at = inside;
+    takeDown(at);
+    const ready = prepare(at.door);
+    if (ready !== null) inside = { ...at, ...ready, ...hangRoom(ready) };
+  }
+
+  function takeDown(at: Inside): void {
+    for (const mesh of [...at.meshes, at.leaf, at.pavement]) budget.remove(mesh.name);
+  }
+
+  function goIn(door: Door, frame: WorldFrame): void {
+    const ready = prepare(door);
+    if (ready === null) return;
+    clearInside();
+    const { plan, origin, room } = ready;
+    inside = {
+      ...ready,
+      ...hangRoom(ready),
+      floor: {
+        id: door.id,
+        floorAt: (x, z) => (onFloor(plan, x - origin.x, z - origin.z) ? origin.y : null),
+        // In a chair he is inside something solid, and would be pushed off it.
+        get blockers() {
+          return sitting === null ? room.blockers : NOTHING;
+        },
+        get seatM() {
+          return seatM;
+        },
+        armClear: (from, to) =>
+          Math.min(
+            armInRoom(plan.size, origin, from, to),
+            sitting === null ? 1 : armUnderLamps(room.hung, origin, from, to),
+          ),
+      },
+      // He has just come through it.
+      swungRad: walking ? 1.6 : 0,
+      latteBought: false,
+    };
+    // By the button from beside the door he may be facing anywhere. In he goes facing the room.
+    const facing = walking
+      ? through(frame, -(door.headingRad + Math.PI))
+      : { headingRad: 0, lookRad: 0 };
+    const along = walking ? fromDoor(door, frame.player.x, frame.player.z).along : 0;
+    const x = Math.min(0.4, Math.max(-0.4, -along));
+    host.movePlayer({ x: origin.x + x, z: origin.z + INSIDE_M, ...facing }, origin.y);
+    host.stage(
+      'places',
+      [...plan.staff, ...plan.guests].map((person) => ({
+        id: person.id,
+        serves: plan.staff.includes(person),
+        at: { x: origin.x + person.x, z: origin.z + person.z, headingRad: person.headingRad },
+        y: origin.y,
+        ...(person.says === undefined ? {} : { says: person.says }),
+        ...(person.seated === undefined ? {} : { seated: person.seated }),
+      })),
+    );
+    host.emit({ kind: 'enter', place: door.id });
+  }
+
+  function goOut(frame: WorldFrame): void {
+    if (inside === null) return;
+    const { door, origin } = inside;
+    clearInside();
+    const facing = walking
+      ? through(frame, door.headingRad + Math.PI)
+      : { headingRad: door.headingRad, lookRad: door.headingRad };
+    const along = walking ? Math.min(0.4, Math.max(-0.4, origin.x - frame.player.x)) : 0;
+    host.movePlayer({ ...freeSpot(door, along, frame), ...facing });
+    host.emit({ kind: 'leave', place: door.id });
+  }
+
+  /** In front of the door, or beside whatever has been parked there in the meantime. */
+  function freeSpot(door: Door, along: number, frame: WorldFrame): { x: number; z: number } {
+    const solid: Blocker[] = [];
+    host.moversNear?.(door.x, door.z, 8, solid);
+    fronts.collectBlockers(door.x, door.z, 8, solid);
+    const streetY = host.streetAt(door.stand.x, door.stand.z);
+    const car = frame.car;
+    for (const [side, out] of [
+      [along, OUTSIDE_M],
+      [0.9, OUTSIDE_M],
+      [-0.9, OUTSIDE_M],
+      [0, 2.1],
+      [2.4, 1.5],
+      [-3, 1.5],
+      [3.6, 1.5],
+      [-4.2, 1.5],
+    ] as const) {
+      const spot = beside(door, side, out);
+      if (Math.abs(host.streetAt(spot.x, spot.z) - streetY) > 0.6) continue;
+      if (solid.some((box) => pushOut(spot.x, spot.z, BODY_M, box) !== null)) continue;
+      if (car !== null) {
+        const [sin, cos] = [Math.sin(car.headingRad), Math.cos(car.headingRad)];
+        const [dx, dz] = [spot.x - car.x, spot.z - car.z];
+        const wide = Math.abs(dx * cos - dz * sin);
+        const long = Math.abs(dx * sin + dz * cos);
+        if (wide < CAR.halfWide && long < CAR.halfLong) continue;
+      }
+      return spot;
+    }
+    return beside(door, along, OUTSIDE_M);
+  }
+
+  /** Takes the room away without moving anybody. It is kept, unseen, in case he comes back. */
+  function clearInside(): void {
+    if (inside === null) return;
+    standUp();
+    closePanel();
+    takeDown(inside);
+    inside = null;
+    host.stage('places', []);
+  }
+
+  /** Out, without going through the door: somebody else says where to. */
+  function abandon(): void {
+    if (inside === null) return;
+    const { id } = inside.door;
+    clearInside();
+    host.emit({ kind: 'leave', place: id });
+  }
+
+  function useDoor(door: Door | null, onFoot: boolean): void {
+    if (!host.mixer.cue('shopBell')) host.mixer.doorChime();
+    walking = onFoot;
+    fade.run(() => {
+      // A lot can happen in a fifth of a second: a car, a trip, a chapter.
+      const now = frameNow;
+      if (now === null || !now.player.alive || now.player.mode !== 'onFoot') return;
+      if (door === null) goOut(now);
+      else if (door.world === now.world) goIn(door, now);
+    });
+  }
+
+  /** Opens the door from inside, and takes whoever walks through one out or in. */
+  function stepDoors(frame: WorldFrame): void {
+    const { player } = frame;
+    const onFoot = player.mode === 'onFoot' && player.alive && !player.flying;
+    if (inside !== null) {
+      const { x, z } = toRoom(inside, player);
+      const near = Math.hypot(x, z) < 2.6;
+      inside.swungRad = swing(inside.swungRad, near, frame.held ? 0 : frame.deltaS);
+      inside.leaf.rotation.y = Math.PI - inside.swungRad;
+      // From out in the street, where the camera is while he comes in, they are only in the way.
+      const fromIndoors = frame.camera.position.z > inside.origin.z;
+      inside.leaf.visible = fromIndoors;
+      inside.pavement.visible = fromIndoors;
+      if (
+        canWalk(frame, onFoot) &&
+        z < THROUGH_IN_M &&
+        Math.abs(x) < DOORWAY_HALF_M &&
+        Math.abs(turned(player.headingRad - Math.PI)) < FACING_RAD
+      ) {
+        useDoor(null, true);
+      }
+      return;
+    }
+    const nearest = nearestDoor(frame);
+    if (nearest === null || nearest.away > PREPARE_M) return;
+    const { door } = nearest;
+    if (prepare(door) === null) return;
+    const { along, out } = fromDoor(door, player.x, player.z);
+    if (
+      canWalk(frame, onFoot) &&
+      fronts.isOpen(door.id) &&
+      out < THROUGH_OUT_M &&
+      out > -1.6 &&
+      Math.abs(along) < DOORWAY_HALF_M &&
+      Math.abs(turned(player.headingRad - door.headingRad - Math.PI)) < FACING_RAD
+    ) {
+      useDoor(door, true);
+    }
+  }
+
+  const canWalk = (frame: WorldFrame, onFoot: boolean): boolean =>
+    onFoot &&
+    !frame.held &&
+    !fade.busy &&
+    panel === null &&
+    sitting === null &&
+    frame.player.speedMps > WALKING_MPS;
+
+  /** Inside, the sky's lights are a lamp shop: the light itself is already in the walls. */
+  function lightRoom(frame: WorldFrame): void {
+    lamps ??= findLamps();
+    const { camera } = frame;
+    if (inside !== null) {
+      const { sun, sky, street } = lamps;
+      if (sky !== null) {
+        sky.intensity = 2.55;
+        sky.color.copy(indoorWarm);
+        if ('groundColor' in sky) (sky.groundColor as Color).setRGB(0.8, 0.74, 0.68);
+      }
+      if (sun !== null) {
+        sun.intensity = 0.7;
+        sun.color.copy(indoorWarm);
+      }
+      if (street !== null) {
+        streetBefore ??= street.intensity;
+        street.intensity = 0;
+      }
+      if (!frame.detached && camera.far !== INDOOR_FAR_M) {
+        far = camera.far;
+        camera.far = INDOOR_FAR_M;
+        camera.updateProjectionMatrix();
+      }
+      return;
+    }
+    if (streetBefore !== null) {
+      if (lamps.street !== null) lamps.street.intensity = streetBefore;
+      streetBefore = null;
+    }
+    // Asked every frame: a trip to the city from in here would have saved the short one.
+    if (far !== null && camera.far === INDOOR_FAR_M) {
+      camera.far = far;
+      camera.updateProjectionMatrix();
+    }
+  }
+
+  // -- Panels ------------------------------------------------------------------------------------
+
+  function closePanel(): void {
+    panelDone = false;
+    panel?.dispose();
+    panel = null;
+    if (laptop !== null) {
+      budget.remove('places-laptop');
+      laptop.geometry.dispose();
+      laptop = null;
+    }
+  }
+
+  const wardrobe = createWardrobe({
+    dress: (look) => {
+      host.wear?.(look);
+    },
+  });
+
+  function openShop(at: Inside): void {
+    panel = createShopPanel({
+      host,
+      plan: at.plan,
+      wardrobe,
+      onSold: (ware) => {
+        if (ware.latte === true) at.latteBought = true;
+      },
+      onClose: () => {
+        panelDone = true;
+      },
+    });
+  }
+
+  const coffee = {
+    count(): number {
+      let cups = 0;
+      for (const item of inventory.slots) if (item === 'coffee') cups += 1;
+      return cups;
+    },
+    take(): boolean {
+      const slot = inventory.slots.indexOf('coffee');
+      if (slot < 0) return false;
+      inventory.exchange(slot, null);
+      host.emit({ kind: 'use', item: 'coffee' });
+      return true;
+    },
+  };
+
+  // -- Sitting down ------------------------------------------------------------------------------
+
+  /** A chair holds the pose and nothing else: any step is getting up. */
+  function sitDown(at: Inside, seat: Seat, frame: WorldFrame): void {
+    const { x, z, headingRad } = frame.player;
+    sitting = { seat, from: { x, z, headingRad }, settled: false };
+    host.movePlayer(
+      { x: at.origin.x + seat.x, z: at.origin.z + seat.z, headingRad: seat.headingRad },
+      at.origin.y,
+    );
+    host.sit?.(true);
+    host.mixer.play('placeItem', { rate: 0.8, gain: 0.6 });
+    tryLaptop();
+  }
+
+  function standUp(): void {
+    if (sitting === null) return;
+    sitting = null;
+    host.sit?.(false);
+  }
+
+  /** Opens it, or says what is missing. */
+  function tryLaptop(): void {
+    const answer = canUseLaptop({
+      seatedIndoors: inside !== null && sitting !== null,
+      latteBoughtThisVisit: inside?.latteBought === true,
+    });
+    if (answer === 'needs-seat') host.note('Sit down in a café to use your laptop');
+    else if (answer === 'needs-latte') {
+      host.note('The table is for customers: buy a $6 latte at the counter first');
+    } else if (inside !== null && sitting !== null) openLaptop(inside, sitting.seat);
+  }
+
+  function openLaptop(at: Inside, seat: Seat): void {
+    if (!inventory.slots.includes('laptop')) inventory.add('laptop');
+    const b = new PlaceBuilder(bakeFor(at.plan, []));
+    b.at(seat.table.x, seat.table.y, seat.table.z, seat.headingRad + Math.PI, () => {
+      addLaptop(b, LAPTOP_HEX);
+    });
+    laptop = new Mesh(b.build(), materials.get('interiors'));
+    laptop.name = 'laptop-out';
+    laptop.position.set(at.origin.x, at.origin.y, at.origin.z);
+    laptop.receiveShadow = false;
+    budget.addMergedStatic('places-laptop', laptop, 'the laptop while it is open');
+    if (!host.mixer.cue('laptopOpen')) host.mixer.play('placeItem', { rate: 1.1 });
+    const story = frameNow?.story ?? null;
+    panel = createLaptopPanel({
+      host,
+      coffee,
+      ...(story?.job === undefined ? {} : { job: story.job }),
+      ...(story?.company === undefined ? {} : { company: story.company }),
+      onClose: () => {
+        panelDone = true;
+      },
+    });
+  }
+
+  function stepSeat(frame: WorldFrame): void {
+    if (sitting === null || inside === null || panel !== null) return;
+    if (!frame.player.alive) {
+      standUp();
+      return;
+    }
+    const { x, z } = toRoom(inside, frame.player);
+    const away = Math.hypot(x - sitting.seat.x, z - sitting.seat.z);
+    // The frame he sat down on still says where he stood.
+    if (!sitting.settled) sitting.settled = away < 0.05;
+    else if (away > STOOD_UP_M) {
+      const { from } = sitting;
+      const { headingRad } = frame.player;
+      const lookRad = Math.atan2(frame.forwardX, frame.forwardZ);
+      const { y } = inside.origin;
+      standUp();
+      // Back to where he sat down from: getting up on the spot is standing in the chair.
+      host.movePlayer({ x: from.x, z: from.z, headingRad, lookRad }, y);
+    }
+  }
+
+  // -- What the button would do ------------------------------------------------------------------
+
+  function findOffer(frame: WorldFrame): Offer | null {
+    seatM = Number.POSITIVE_INFINITY;
+    const { player } = frame;
+    if (player.mode !== 'onFoot' || !player.alive || panel !== null || fade.busy) return null;
+    if (inside === null) {
+      if (player.flying) return null;
+      for (const door of DOORS) {
+        if (door.world !== frame.world) continue;
+        const away = Math.hypot(player.x - door.stand.x, player.z - door.stand.z);
+        // Asking for the plan is what fetches it, so only for a door he is at.
+        if (away < DOOR_REACH_M && fronts.planOf(door.id) !== null) {
+          return { kind: 'enter', door };
+        }
+      }
+      return null;
+    }
+    if (sitting !== null) {
+      seatM = 0;
+      return { kind: 'laptop' };
+    }
+    const { x, z } = toRoom(inside, player);
+    const { counter } = inside.plan;
+    if (z < 1.25 && Math.abs(x) < 1.1) return { kind: 'exit' };
+    let nearest: Seat | null = null;
+    let nearestM = SEAT_REACH_M;
+    for (const seat of inside.room.seats) {
+      const away = Math.hypot(x - seat.x, z - seat.z);
+      if (away < nearestM) [nearest, nearestM] = [seat, away];
+    }
+    if (nearest !== null) {
+      seatM = nearestM;
+      return { kind: 'seat', seat: nearest };
+    }
+    if (Math.hypot(x - counter.x, z - counter.z) < counter.reachM) return { kind: 'counter' };
+    return null;
+  }
+
+  function stillInside(at: Inside, frame: WorldFrame): boolean {
+    const { x, y, z } = toRoom(at, frame.player);
+    const { width, depth } = at.plan.size;
+    return (
+      frame.world === at.door.world &&
+      Math.abs(y) < LOST_M &&
+      Math.abs(x) < width &&
+      z > -LOST_M &&
+      z < depth + LOST_M
+    );
+  }
+
+  return {
+    id: 'places',
+
+    update(frame): void {
+      frameNow = frame;
+      // The fade first: it is what moves the player, and everything below is about where he is.
+      const moved = fade.step(frame.held ? 0 : frame.deltaS);
+      if (inside !== null && !moved && !stillInside(inside, frame)) {
+        // Moved out by somebody who did not say so first. It is still leaving.
+        abandon();
+      }
+      if (inside === null) {
+        lamps ??= findLamps();
+        const level = levelOf(lamps.sky) + levelOf(lamps.street) + levelOf(lamps.sun) * 0.35;
+        fronts.update(frame, { indoors: false, level });
+      } else if (moved) {
+        fronts.update(frame, { indoors: true, level: 1 });
+      }
+      lightRoom(frame);
+      if (panel !== null && (panelDone || !frame.player.alive)) closePanel();
+      panel?.update(frame.held ? 0 : frame.deltaS);
+      if (!moved) {
+        followTheSky();
+        stepSeat(frame);
+        stepDoors(frame);
+      }
+      // On the frame of a move the frame still says where the player was.
+      offer = moved ? null : findOffer(frame);
+    },
+
+    prompt(): string | null {
+      switch (offer?.kind) {
+        case 'enter':
+          return `to enter ${offer.door.name}`;
+        case 'exit':
+          return 'to go outside';
+        case 'counter':
+          return inside?.plan.counterPrompt ?? null;
+        case 'seat':
+          return inside?.latteBought === true ? 'to sit down and open your laptop' : 'to sit down';
+        case 'laptop':
+          return 'to open your laptop (move to stand up)';
+        case undefined:
+          return null;
+      }
+    },
+
+    interact(): boolean {
+      if (offer === null || frameNow === null) return false;
+      const taken = offer;
+      offer = null;
+      if (taken.kind === 'enter') useDoor(taken.door, false);
+      else if (taken.kind === 'exit') useDoor(null, false);
+      else if (taken.kind === 'laptop') tryLaptop();
+      else if (inside !== null) {
+        if (taken.kind === 'seat') sitDown(inside, taken.seat, frameNow);
+        else openShop(inside);
+      }
+      return true;
+    },
+
+    useItem(kind: ItemKind): boolean {
+      if (kind !== 'laptop') return false;
+      if (panel === null && !fade.busy) tryLaptop();
+      return true;
+    },
+
+    collectBlockers(x, z, radiusM, out: Blocker[]): void {
+      if (inside === null) fronts.collectBlockers(x, z, radiusM, out);
+    },
+
+    landAt: (x, z) => fronts.landAt(x, z),
+
+    get room(): Room | null {
+      return inside?.floor ?? null;
+    },
+
+    get isSittingDown(): boolean {
+      return sitting !== null;
+    },
+
+    get busy(): boolean {
+      return panel !== null || (fade.busy && !walking);
+    },
+
+    vacate(): void {
+      // Or a door already closing behind them takes them into the shop from wherever they end up.
+      fade.forget();
+      closePanel();
+      abandon();
+      // Now, because the picture of the new place is drawn before the next update.
+      if (frameNow !== null) lightRoom(frameNow);
+      offer = null;
+    },
+
+    dispose(): void {
+      clearInside();
+      closePanel();
+      forgetPrepared();
+      if (frameNow !== null) lightRoom(frameNow);
+      fronts.dispose();
+      fade.dispose();
+      scene.updateMatrixWorld();
+    },
+  };
+}
+
+function toRoom(
+  at: { readonly origin: Inside['origin'] },
+  point: { readonly x: number; readonly y: number; readonly z: number },
+): { x: number; y: number; z: number } {
+  return { x: point.x - at.origin.x, y: point.y - at.origin.y, z: point.z - at.origin.z };
+}

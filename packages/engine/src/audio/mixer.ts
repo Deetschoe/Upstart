@@ -18,14 +18,23 @@
  * from the first pointer or key event, which in this game is the same gesture that takes
  * pointer lock — so by the time anything can happen, sound is running.
  *
- * **Not a positional mixer.** No `PannerNode`, no distance model, no listener orientation.
- * Everything here is either the player's own body or the car they are sitting in, both of which
- * are at the ear by definition. When something in the world needs to sound like it is over
- * there, that is a `PannerNode` and a listener pose, and it is a change to this file rather
- * than a second one.
+ * **Two kinds of sound.** `play` and `loop` are the first dozen recordings, all of them the
+ * player's own body or car and so at the ear by definition. `cue` and `cueLoop` are the sound
+ * pack: two hundred and some more, fetched after the game is up, and heard from where they are
+ * when they are given a place. `cues.ts` lists them; `cue-player.ts` plays them, into the same
+ * master level and the same outputs.
+ *
+ * What other people say is made on the spot, and `voices.ts` works out how loud and from which
+ * side: this file is only told a gain and a pan.
  */
 
-import { SFX, SOUND_NAMES, type SoundName } from './sfx.js';
+import { CUE_BANK } from './cue-bank.js';
+import { createCuePlayer, type CueLoop, type CueOptions } from './cue-player.js';
+import type { Listener } from './cue-choice.js';
+import { CUES, type CueGroup, type CueName } from './cues.js';
+import { FETCHED_LATE, SFX, SOUND_NAMES, type SoundName } from './sfx.js';
+import { loadSpeechLevel } from './speech-level.js';
+import { uiSound } from './ui-sound.js';
 
 export interface PlayOptions {
   /** Seconds to wait before the sound starts. Scheduled on the audio clock, not a timer. */
@@ -53,7 +62,7 @@ export interface Sound {
 }
 
 export interface Mixer {
-  /** Resolves when every sound has been fetched and decoded, or given up on. */
+  /** Resolves when the sounds of the first load are decoded, or given up on. */
   readonly ready: Promise<void>;
   /** One-shot. Returns `null` if the sound is not decoded yet, or if audio is unavailable. */
   play(name: SoundName, options?: PlayOptions): Sound | null;
@@ -69,18 +78,107 @@ export interface Mixer {
   setMasterGain(gain: number): void;
   readonly muted: boolean;
   setMuted(muted: boolean): void;
+  /**
+   * Sends the mix to a controller's speaker as well as, or instead of, the computer's.
+   *
+   * @returns Whether the controller is now playing. `false` leaves the computer playing alone,
+   * so a refusal is never silence.
+   */
+  setController(route: ControllerRoute | null): Promise<boolean>;
+  /**
+   * A shop-door bell, synthesised rather than sampled. Here and not beside the door because it
+   * has to share the master gain and the output everything else is sent to.
+   */
+  doorChime(): void;
+  /** A car horn, or at the top of its range a bicycle bell. Synthesised for the same reason. */
+  horn(options: HornOptions): void;
+  /**
+   * Somebody talking, from samples made on the spot. One channel, and never a loop.
+   *
+   * @returns `null` where there is no audio to be had.
+   */
+  speech(samples: Float32Array, rateHz: number, at: SpeechPlace): SpeechSound | null;
+  /** How loud people talk next to everything else, `0`–`1`. The master level still applies. */
+  readonly speechLevel: number;
+  setSpeechLevel(level: number): void;
+  /**
+   * One sound from the pack, by what happened. See `cues.ts` for the names.
+   *
+   * @returns Whether it was dealt with. `false` is not loaded yet, for a caller with an older
+   * sound to play instead.
+   */
+  cue(name: CueName, options?: CueOptions): boolean;
+  /** The same for one that lasts. It starts when its file arrives. */
+  cueLoop(name: CueName, options?: CueOptions & { readonly fadeInS?: number }): CueLoop;
+  /** Whether a group has arrived. */
+  cuesReady(group: CueGroup): boolean;
+  /** Fetches a group, after any asked for before it. */
+  loadCues(group: Exclude<CueGroup, 'ambience'>): void;
+  /** Where cues with a place are heard from. */
+  listen(ear: Listener): void;
+  /** Somewhere this far from the listener, in any direction. */
+  earshot(awayM: number): { readonly x: number; readonly z: number };
+  /**
+   * Fetches and decodes one more file, for recordings too many to load with the rest. `null`
+   * where it cannot be had. Goes through the same master level as everything else.
+   */
+  loadClip(url: string): Promise<Clip | null>;
+  /** Tries to start audio now. For gestures the DOM does not report, like a gamepad button. */
+  wake(): void;
+  /**
+   * Freezes every sound where it is, for a paused game, or lets them carry on.
+   *
+   * The whole context stops rather than the master gain going to zero, so a loop resumes on the
+   * note it stopped on and an impact scheduled a moment before the pause still lands after it.
+   */
+  setPaused(paused: boolean): void;
   dispose(): void;
 }
 
+export interface SpeechPlace {
+  readonly gain: number;
+  /** `-1` on the left to `1` on the right. */
+  readonly pan: number;
+}
+
+export interface SpeechSound {
+  place(gain: number, pan: number): void;
+  /** At once, which is a fade too short to hear as one. */
+  stop(fadeS?: number): void;
+}
+
+/** A recording the caller keeps. Dropping it frees it. */
+export interface Clip {
+  readonly durationS: number;
+  play(gain: number): Sound;
+}
+
+export interface HornOptions {
+  readonly hz: number;
+  readonly gain: number;
+  readonly beeps: number;
+  /** Of each beep. */
+  readonly lengthS: number;
+}
+
+export interface ControllerRoute {
+  /** The controller's `MediaDeviceInfo.deviceId`. */
+  readonly sinkId: string;
+  readonly computerToo: boolean;
+}
+
 /** How quickly a rate change glides by default, as a `setTargetAtTime` time constant. */
+/** One over the 1.546 a browser gives back to a compressor set like the one below. */
+const CEILING_TRIM = 0.647;
 const RATE_SMOOTH_S = 0.06;
 
 /** A gain ramp of exactly zero is a step, and a step on a running buffer clicks. */
 const MIN_FADE_S = 0.005;
 
-const NOOP_SOUND: Sound = Object.freeze({
+const NOOP_SOUND: CueLoop = Object.freeze({
   setRate(): void {},
   setGain(): void {},
+  setAt(): void {},
   stop(): void {},
 });
 
@@ -99,6 +197,21 @@ export function createSilentMixer(): Mixer {
     setMasterGain: () => {},
     muted: false,
     setMuted: () => {},
+    setController: () => Promise.resolve(false),
+    doorChime: () => {},
+    horn: () => {},
+    speech: () => null,
+    speechLevel: 1,
+    setSpeechLevel: () => {},
+    cue: () => false,
+    cueLoop: () => NOOP_SOUND,
+    cuesReady: () => false,
+    loadCues: () => {},
+    listen: () => {},
+    earshot: () => ({ x: 0, z: 0 }),
+    loadClip: () => Promise.resolve(null),
+    wake: () => {},
+    setPaused: () => {},
     dispose: () => {},
   };
 }
@@ -110,29 +223,104 @@ export function createMixer(): Mixer {
 
   const context = new AudioContext();
   const master = context.createGain();
-  master.connect(context.destination);
+  /** Closed while the controller plays alone. After `master`, so muting still mutes both. */
+  const computer = context.createGain();
+  master.connect(computer);
+  computer.connect(context.destination);
+
+  // Everything goes in here and not into `master`. A fight beside a bin bursting is a dozen
+  // sounds at once, and past full scale they crackle.
+  const ceiling = context.createDynamicsCompressor();
+  ceiling.threshold.value = -9;
+  ceiling.knee.value = 6;
+  ceiling.ratio.value = 12;
+  ceiling.attack.value = 0.002;
+  ceiling.release.value = 0.12;
+  // Browsers turn a compressor's output back up by themselves. This takes that off again.
+  const trim = context.createGain();
+  trim.gain.value = CEILING_TRIM;
+  ceiling.connect(trim).connect(master);
+  const cues = createCuePlayer(context, ceiling, CUE_BANK);
+  let ear: Listener = { x: 0, z: 0, forwardX: 0, forwardZ: -1 };
+
+  /** Everybody else's voice, on its own level under the master one. */
+  const talk = context.createGain();
+  let speechLevel = loadSpeechLevel();
+  talk.gain.value = speechLevel;
+  talk.connect(ceiling);
 
   let masterGain = 1;
   let muted = false;
   let disposed = false;
+  let paused = false;
+
+  /**
+   * The second output: the mix as a stream, played by an element pointed at another device.
+   *
+   * An element rather than `AudioContext.setSinkId`, because that moves the one destination a
+   * context has and so could never play in both places. Built on first use.
+   */
+  let controller: { readonly tap: GainNode; readonly element: HTMLAudioElement } | null = null;
+
+  function controllerOutput(): NonNullable<typeof controller> {
+    if (controller === null) {
+      const tap = context.createGain();
+      // Mono. The speaker is wired to one channel only, and half of every stereo sound would
+      // be missing from it.
+      tap.channelCount = 1;
+      tap.channelCountMode = 'explicit';
+      const stream = context.createMediaStreamDestination();
+      tap.connect(stream);
+      const element = new Audio();
+      element.srcObject = stream.stream;
+      controller = { tap, element };
+    }
+    return controller;
+  }
+
+  function closeController(): void {
+    if (controller !== null) {
+      master.disconnect(controller.tap);
+      controller.element.pause();
+      controller.element.srcObject = null;
+      controller = null;
+    }
+    computer.gain.setTargetAtTime(1, context.currentTime, 0.02);
+  }
 
   /**
    * One entry per sound, resolving to its buffer or to `null` if it could not be loaded.
    *
    * A promise rather than the buffer, so `loop` can wait on a decode without the caller
-   * knowing there was one. Started immediately: the files total about 2 MB, they are served
+   * knowing there was one. Started immediately: the files total about half a megabyte, are served
    * from the same origin as everything else, and a fetch that overlaps the character GLB costs
    * nothing that is on the critical path to the first frame.
    */
   const buffers = new Map<SoundName, Promise<AudioBuffer | null>>();
-  for (const name of SOUND_NAMES) {
-    buffers.set(name, decode(SFX[name].url));
-  }
   const decoded = new Map<SoundName, AudioBuffer>();
+  for (const name of SOUND_NAMES) {
+    if (name !== FETCHED_LATE) {
+      void fetchSound(name);
+    }
+  }
+
+  /** One request for each, however often it is asked for. */
+  function fetchSound(name: SoundName): Promise<AudioBuffer | null> {
+    let loading = buffers.get(name);
+    if (loading === undefined) {
+      loading = decode(SFX[name].url).then((buffer) => {
+        if (buffer !== null) decoded.set(name, buffer);
+        return buffer;
+      });
+      buffers.set(name, loading);
+    }
+    return loading;
+  }
 
   async function decode(url: string): Promise<AudioBuffer | null> {
     try {
-      const response = await fetch(url);
+      // Behind the character and the street, which are what the player is waiting for.
+      const response = await fetch(url, { priority: 'low' });
       if (!response.ok) {
         throw new Error(`HTTP ${String(response.status)}`);
       }
@@ -145,14 +333,19 @@ export function createMixer(): Mixer {
     }
   }
 
-  const ready: Promise<void> = Promise.all(
-    SOUND_NAMES.map(async (name) => {
-      const buffer = await buffers.get(name);
-      if (buffer !== null && buffer !== undefined) {
-        decoded.set(name, buffer);
-      }
-    }),
-  ).then(() => undefined);
+  const ready: Promise<void> = Promise.all(buffers.values()).then(() => undefined);
+
+  function startPlayback(): void {
+    if (paused) {
+      return;
+    }
+    void context.resume().catch(() => {
+      // A browser that refuses to resume leaves a silent game, which is the fallback the whole
+      // file is built around. There is nothing useful to do and nothing worth logging.
+    });
+    // Subject to the same policy, and restored from a saved choice before any gesture.
+    void controller?.element.play().catch(() => undefined);
+  }
 
   /**
    * Resumes the context on the first gesture of any kind.
@@ -164,21 +357,19 @@ export function createMixer(): Mixer {
   const wake = (): void => {
     window.removeEventListener('pointerdown', wake);
     window.removeEventListener('keydown', wake);
-    void context.resume().catch(() => {
-      // A browser that refuses to resume leaves a silent game, which is the fallback the whole
-      // file is built around. There is nothing useful to do and nothing worth logging.
-    });
+    startPlayback();
   };
   window.addEventListener('pointerdown', wake, { once: true });
   window.addEventListener('keydown', wake, { once: true });
 
-  function level(name: SoundName, gain: number | undefined): number {
-    return SFX[name].gain * (gain ?? 1);
+  /** `null` is a recording from outside the catalogue, which is already at its own level. */
+  function level(name: SoundName | null, gain: number | undefined): number {
+    return (name === null ? 1 : SFX[name].gain) * (gain ?? 1);
   }
 
   /** Wires a buffer through its own gain node and returns the handle that owns both. */
   function start(
-    name: SoundName,
+    name: SoundName | null,
     buffer: AudioBuffer,
     options: LoopOptions,
     looping: boolean,
@@ -200,7 +391,7 @@ export function createMixer(): Mixer {
     }
 
     source.connect(gain);
-    gain.connect(master);
+    gain.connect(ceiling);
     source.start(at);
 
     let live = true;
@@ -270,7 +461,7 @@ export function createMixer(): Mixer {
       let pendingRate = options.rate ?? 1;
       let pendingGain = options.gain ?? 1;
 
-      void buffers.get(name)?.then((late) => {
+      void fetchSound(name).then((late) => {
         if (late === null || stopped || disposed) {
           return;
         }
@@ -296,6 +487,7 @@ export function createMixer(): Mixer {
     setMasterGain(gain: number): void {
       masterGain = Math.max(0, Math.min(1, gain));
       master.gain.setTargetAtTime(muted ? 0 : masterGain, context.currentTime, 0.02);
+      uiSound.setLevel(muted ? 0 : masterGain);
     },
 
     get muted(): boolean {
@@ -305,13 +497,218 @@ export function createMixer(): Mixer {
     setMuted(next: boolean): void {
       muted = next;
       master.gain.setTargetAtTime(next ? 0 : masterGain, context.currentTime, 0.02);
+      uiSound.setLevel(next ? 0 : masterGain);
+    },
+
+    async setController(route: ControllerRoute | null): Promise<boolean> {
+      if (disposed || route === null) {
+        closeController();
+        uiSound.setRoute(null);
+        return false;
+      }
+      const output = controllerOutput();
+      try {
+        // Throws where the method does not exist, which today is Safari, and that is the same
+        // answer as a device that refuses.
+        await output.element.setSinkId(route.sinkId);
+      } catch {
+        if (controller === output) {
+          closeController();
+          uiSound.setRoute(null);
+        }
+        return false;
+      }
+      if (controller !== output) {
+        return false;
+      }
+      // Connecting twice is the same connection, so changing only `computerToo` lands here too.
+      master.connect(output.tap);
+      computer.gain.setTargetAtTime(route.computerToo ? 1 : 0, context.currentTime, 0.02);
+      // Not awaited: before the first gesture this is refused, and `startPlayback` retries it.
+      void output.element.play().catch(() => undefined);
+      uiSound.setRoute(route);
+      return true;
+    },
+
+    async loadClip(url: string): Promise<Clip | null> {
+      const buffer = await decode(url);
+      if (buffer === null) {
+        return null;
+      }
+      return {
+        durationS: buffer.duration,
+        play: (gain) => (disposed ? NOOP_SOUND : start(null, buffer, { gain }, false)),
+      };
+    },
+
+    doorChime(): void {
+      if (disposed) {
+        return;
+      }
+      const now = context.currentTime;
+      // Two notes a major third apart, short decay: a shop-door bell, not a doorbell.
+      for (const [note, at] of [
+        [1318.5, 0], // E6
+        [1661.2, 0.12], // G#6
+      ] as const) {
+        const osc = context.createOscillator();
+        const gain = context.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = note;
+        gain.gain.setValueAtTime(0.0001, now + at);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + at + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + at + 0.7);
+        osc.connect(gain).connect(ceiling);
+        osc.start(now + at);
+        osc.stop(now + at + 0.8);
+        osc.onended = (): void => {
+          gain.disconnect();
+        };
+      }
+    },
+
+    horn({ hz, gain: loudness, beeps, lengthS }): void {
+      if (disposed) {
+        return;
+      }
+      const isBell = hz > 1000;
+      const tone = context.createBiquadFilter();
+      tone.type = 'lowpass';
+      tone.frequency.value = isBell ? 9000 : 2100;
+      tone.connect(ceiling);
+      const rests = lengthS + 0.09;
+      let playing = beeps * 2;
+      for (let beep = 0; beep < beeps; beep += 1) {
+        const from = context.currentTime + beep * rests;
+        const ringS = isBell ? 0.5 : lengthS;
+        // Two reeds a third apart, as on a car. Alone, either one is a kazoo.
+        for (const note of [hz, hz * (isBell ? 2.76 : 1.26)]) {
+          const osc = context.createOscillator();
+          const gain = context.createGain();
+          osc.type = isBell ? 'sine' : 'sawtooth';
+          osc.frequency.value = note;
+          gain.gain.setValueAtTime(0.0001, from);
+          gain.gain.linearRampToValueAtTime(loudness * 0.5, from + 0.012);
+          if (!isBell) gain.gain.setValueAtTime(loudness * 0.5, from + ringS);
+          gain.gain.exponentialRampToValueAtTime(0.0001, from + ringS + 0.06);
+          osc.connect(gain).connect(tone);
+          osc.start(from);
+          osc.stop(from + ringS + 0.08);
+          osc.onended = (): void => {
+            gain.disconnect();
+            playing -= 1;
+            if (playing === 0) tone.disconnect();
+          };
+        }
+      }
+    },
+
+    speech(samples, rateHz, at): SpeechSound | null {
+      // A context that has not been let start yet would save every line up and say them at once.
+      if (disposed || context.state !== 'running' || samples.length === 0) return null;
+      const buffer = context.createBuffer(1, samples.length, rateHz);
+      buffer.getChannelData(0).set(samples);
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      const gain = context.createGain();
+      const side = context.createStereoPanner();
+      gain.gain.value = at.gain;
+      side.pan.value = at.pan;
+      source.connect(gain).connect(side).connect(talk);
+      source.start();
+      let live = true;
+      source.onended = (): void => {
+        live = false;
+        source.disconnect();
+        gain.disconnect();
+        side.disconnect();
+      };
+      return {
+        place(next, pan): void {
+          if (!live) return;
+          gain.gain.setTargetAtTime(next, context.currentTime, 0.05);
+          side.pan.setTargetAtTime(pan, context.currentTime, 0.05);
+        },
+        stop(fadeS = 0.03): void {
+          if (!live) return;
+          live = false;
+          const now = context.currentTime;
+          const over = Math.max(fadeS, MIN_FADE_S);
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setValueAtTime(gain.gain.value, now);
+          gain.gain.linearRampToValueAtTime(0, now + over);
+          source.stop(now + over);
+        },
+      };
+    },
+
+    get speechLevel(): number {
+      return speechLevel;
+    },
+
+    setSpeechLevel(level: number): void {
+      speechLevel = Math.max(0, Math.min(1, level));
+      talk.gain.setTargetAtTime(speechLevel, context.currentTime, 0.02);
+    },
+
+    cue(name: CueName, options?: CueOptions): boolean {
+      if (disposed) {
+        return true;
+      }
+      // Those have to be heard while this context is stopped.
+      if (CUES[name].group === 'ui') {
+        return uiSound.play(name);
+      }
+      // Stopped, or not started yet: whatever this is would come out late and all at once.
+      return context.state !== 'running' || cues.play(name, options);
+    },
+
+    cueLoop(name: CueName, options?: CueOptions & { readonly fadeInS?: number }): CueLoop {
+      return disposed ? NOOP_SOUND : cues.loop(name, options);
+    },
+
+    cuesReady: (group) => CUE_BANK.ready(group),
+
+    loadCues(group): void {
+      if (group === 'car') void fetchSound(FETCHED_LATE);
+      void CUE_BANK.load(group);
+    },
+
+    listen(next: Listener): void {
+      ear = next;
+      cues.listen(next);
+    },
+
+    earshot(awayM: number): { readonly x: number; readonly z: number } {
+      const way = Math.random() * 2 * Math.PI;
+      return { x: ear.x + Math.sin(way) * awayM, z: ear.z + Math.cos(way) * awayM };
+    },
+
+    wake(): void {
+      if (!disposed && context.state === 'suspended') {
+        startPlayback();
+      }
+    },
+
+    setPaused(next: boolean): void {
+      if (disposed || next === paused) {
+        return;
+      }
+      paused = next;
+      if (paused) {
+        void context.suspend().catch(() => undefined);
+      } else {
+        startPlayback();
+      }
     },
 
     dispose(): void {
+      closeController();
       disposed = true;
       window.removeEventListener('pointerdown', wake);
       window.removeEventListener('keydown', wake);
       master.disconnect();
+      computer.disconnect();
       void context.close().catch(() => {
         // Closing a context that is already closed throws, and there is nothing to recover.
       });

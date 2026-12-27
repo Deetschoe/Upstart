@@ -115,6 +115,19 @@ describe('createFollowCamera', () => {
     expect(requestPointerLock).toHaveBeenCalledTimes(1);
   });
 
+  it('comes in front of a wall behind the player', () => {
+    const target = new Vector3(0, 0, 0);
+    const closeness = (clear: number): number => {
+      const eye = new PerspectiveCamera();
+      const view = createFollowCamera({ camera: eye, domElement, clearance: () => clear });
+      view.update(1 / 60, target);
+      const distance = eye.position.distanceTo(target);
+      view.dispose();
+      return distance;
+    };
+    expect(closeness(0.4)).toBeLessThan(closeness(1));
+  });
+
   describe('while the builder owns the viewport', () => {
     it('gives the lock back when disabled', () => {
       clickAndGrant();
@@ -235,5 +248,79 @@ describe('createFollowCamera', () => {
     follow.update(1, new Vector3(0, 0, 0));
 
     expect(camera.position.y).toBeGreaterThanOrEqual(0.4);
+  });
+
+  describe('looking back', () => {
+    const target = new Vector3(4, 10, -7);
+    const facing = (): Vector3 => camera.getWorldDirection(new Vector3());
+    const planarDot = (a: Vector3, b: Vector3): number =>
+      (a.x * b.x + a.z * b.z) / (Math.hypot(a.x, a.z) * Math.hypot(b.x, b.z));
+
+    beforeEach(() => {
+      follow.setYaw(0.7);
+      follow.snap();
+      follow.update(1 / 60, target);
+    });
+
+    it('faces the other way on the first frame and back again on the first frame', () => {
+      const position = camera.position.clone();
+      const quaternion = camera.quaternion.clone();
+      const ahead = facing();
+
+      follow.setLookBack({ rideHeadingRad: null, hasRoof: false });
+      follow.update(1 / 60, target);
+      expect(planarDot(ahead, facing())).toBeCloseTo(-1, 5);
+      expect(follow.yawRad).toBeCloseTo(0.7);
+
+      follow.setLookBack(null);
+      follow.update(1 / 60, target);
+      expect(camera.position.distanceTo(position)).toBeLessThan(1e-9);
+      expect(camera.quaternion.angleTo(quaternion)).toBeLessThan(1e-6);
+    });
+
+    it('is not turned by the mouse, the stick or the drift back behind the car', () => {
+      clickAndGrant();
+      follow.setLookBack({ rideHeadingRad: null, hasRoof: false });
+      fire(doc, 'mousemove', { movementX: 400, movementY: 90 });
+      follow.look(1, 1);
+      follow.easeYaw(3, 1);
+      expect(follow.yawRad).toBeCloseTo(0.7);
+    });
+
+    it('stays behind a vehicle round a corner, and gives back the same view of it', () => {
+      // Behind a vehicle is `heading + PI`, so this one has the camera 0.7 off that.
+      const start = Math.PI;
+      const turned = start + 1.2;
+      follow.setLookBack({ rideHeadingRad: start, hasRoof: true });
+      follow.setLookBack({ rideHeadingRad: turned, hasRoof: true });
+      follow.update(1 / 60, target);
+      const forward = new Vector3(Math.sin(turned), 0, Math.cos(turned));
+      expect(planarDot(facing(), forward)).toBeCloseTo(-1, 5);
+      follow.setLookBack(null);
+      expect(follow.yawRad).toBeCloseTo(0.7 + 1.2);
+    });
+
+    it.each([
+      [true, 'over the roof of a car'],
+      [false, 'close to a rider'],
+    ])('comes in at once at a wall, and still looks back: %s, %s', (hasRoof) => {
+      let clear = 1;
+      const walled = createFollowCamera({ camera, domElement, clearance: () => clear });
+      walled.update(1 / 60, target);
+      walled.setLookBack({ rideHeadingRad: 0, hasRoof });
+      walled.update(1 / 60, target);
+      const free = camera.position.distanceTo(target);
+      clear = 0.1;
+      walled.update(1 / 60, target);
+      expect(camera.position.distanceTo(target)).toBeLessThan(free);
+      expect(planarDot(facing(), new Vector3(0, 0, -1))).toBeCloseTo(1, 5);
+      if (hasRoof) {
+        expect(camera.position.y - target.y).toBeGreaterThan(2);
+        expect(Math.hypot(camera.position.x - target.x, camera.position.z - target.z)).toBeLessThan(
+          0.01,
+        );
+      }
+      walled.dispose();
+    });
   });
 });

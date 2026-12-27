@@ -1,0 +1,16 @@
+import type { WorldLayerFactory } from '../runtime/world-layer.js';
+
+import { createAirportLayer } from './airport-layer.js';
+import { createPeopleLayer } from './people-layer.js';
+import { createPlacesLayer } from './places-layer.js';
+import { createSoundLayer } from './sound-layer.js';
+import { createTrafficLayer } from './traffic-layer.js';
+
+/** In the order they are asked. Somebody in front of you comes before the door behind them. */
+export const WORLD_LAYERS: readonly WorldLayerFactory[] = Object.freeze([
+  createPeopleLayer,
+  createPlacesLayer,
+  createAirportLayer,
+  createTrafficLayer,
+  createSoundLayer,
+]);

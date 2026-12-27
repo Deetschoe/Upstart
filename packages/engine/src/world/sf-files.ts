@@ -1,0 +1,127 @@
+/**
+ * Downloads of San Francisco, and a head start on them.
+ *
+ * Free roam opens in the Mission and only then asks for the city, but a player who picked it from
+ * the menu is certain to need both. {@link warmSfPreview} starts the city as soon as they have
+ * chosen; the loader then finds the download under way instead of starting one.
+ *
+ * Kept free of three.js so that the menu can call it without waiting for the game's code.
+ */
+
+/** What `scripts/optimise-sf.mjs` made: the city to draw, and the ground and streets to use. */
+export const CITY_URL = '/content/sf/city.bin';
+export const GROUND_URL = '/content/sf/ground.bin';
+/** What `sf-ways.ts` reads. Only fetched when the browser has to build the city itself. */
+export const WAYS_URL = '/content/osm/san-francisco-ways.txt';
+
+type Progress = (received: number, total: number | null) => void;
+
+interface Download {
+  /** The whole file, or null when it is not there. */
+  readonly bytes: Promise<ArrayBuffer | null>;
+  /** Tells `listener` where the download is now, and every time that changes. */
+  follow(listener: Progress): void;
+}
+
+const warm = new Map<string, Download>();
+
+function download(url: string, init: RequestInit): Download {
+  let received = 0;
+  let total: number | null = null;
+  let started = false;
+  let listener: Progress | null = null;
+
+  async function run(): Promise<ArrayBuffer | null> {
+    const response = await fetch(url, init);
+    if (!response.ok) {
+      return null;
+    }
+    // The length is of what crosses the wire. A server that compresses on the way sends fewer
+    // bytes than arrive here, and then nobody knows how far along this is.
+    const declared = Number(response.headers.get('content-length') ?? '');
+    const encoded = response.headers.get('content-encoding') !== null;
+    total = !encoded && Number.isFinite(declared) && declared > 0 ? declared : null;
+    started = true;
+    listener?.(received, total);
+    const body = response.body;
+    if (body === null) {
+      // No streaming body: a test double, or a browser that gave us the whole thing at once.
+      return response.arrayBuffer();
+    }
+
+    const reader = body.getReader();
+    const chunks: Uint8Array[] = [];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      chunks.push(value);
+      received += value.byteLength;
+      listener?.(received, total);
+    }
+
+    const bytes = new Uint8Array(received);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return bytes.buffer;
+  }
+
+  return {
+    bytes: run(),
+    follow(next): void {
+      listener = next;
+      if (started) {
+        next(received, total);
+      }
+    },
+  };
+}
+
+/**
+ * Streams a file into memory, saying how far along it is, or null when it is not there.
+ *
+ * `GLTFLoader.loadAsync` has an `onProgress` of its own, but it gives nothing to hang a cancel
+ * on, so the bytes are pulled here and handed to the parser already in memory.
+ */
+export async function fetchBytes(
+  url: string,
+  signal: AbortSignal | undefined,
+  onProgress: Progress,
+): Promise<ArrayBuffer | null> {
+  const early = warm.get(url);
+  // Used once. Kept, it would be twenty megabytes held for a city that is already built.
+  warm.delete(url);
+  if (early !== undefined) {
+    early.follow(onProgress);
+    try {
+      return await early.bytes;
+    } catch {
+      // The head start failed or was called off, which says nothing about this attempt.
+      signal?.throwIfAborted();
+    }
+  }
+  const job = download(url, signal === undefined ? {} : { signal });
+  job.follow(onProgress);
+  return job.bytes;
+}
+
+/** Starts downloading the city now, behind whatever else the page is loading. */
+export function warmSfPreview(signal: AbortSignal): void {
+  for (const url of [CITY_URL, GROUND_URL]) {
+    if (warm.has(url)) {
+      continue;
+    }
+    const job = download(url, { signal, priority: 'low' });
+    warm.set(url, job);
+    job.bytes.catch(() => {
+      // Reported by the load that wants it, if there ever is one.
+      if (warm.get(url) === job) {
+        warm.delete(url);
+      }
+    });
+  }
+}

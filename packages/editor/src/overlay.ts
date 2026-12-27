@@ -46,7 +46,12 @@ import type {
 import { TILE_SIZE_M, tileCoordFromLocal, tileIdFromCoord } from '@grandfun/shared';
 
 import type { Command } from './command.js';
-import { createAddCommand, createMoveCommand, createSetPropertyCommand } from './commands.js';
+import {
+  createAddCommand,
+  createCompositeCommand,
+  createMoveCommand,
+  createSetPropertyCommand,
+} from './commands.js';
 import { createEditSession, randomSessionId } from './session.js';
 import { type CommandStack, createCommandStack } from './stack.js';
 import { createEditorShortcuts } from './keys.js';
@@ -95,8 +100,10 @@ import {
 import {
   type EditorMaterialRegistry,
   applySlotSpec,
+  collectMaterialOverrides,
   createEditorMaterialRegistry,
 } from './editor-materials.js';
+import { type MaterialOverrideStore, createMaterialOverrideStore } from './material-storage.js';
 import {
   type MaterialSlot,
   type MaterialSlotId,
@@ -107,6 +114,11 @@ import {
   resolveMaterialSlot,
 } from './material-slots.js';
 import { type ScriptSourceClient, createScriptSourceClient } from './script-source.js';
+import {
+  type TextureSourceClient,
+  createTextureSourceClient,
+  referenceDataUrl,
+} from './texture-source.js';
 import {
   type ScriptRegistry,
   type ScriptStorage,
@@ -123,7 +135,12 @@ import {
 } from './transform-controls.js';
 import { type RenderEditorScene, createRenderEditorScene } from './render-scene.js';
 import { createModelPalette, type ModelPalette } from './ui/palette.js';
-import { createMaterialInspector, type MaterialInspector } from './ui/inspector.js';
+import {
+  createMaterialInspector,
+  defaultTextureName,
+  type MaterialInspector,
+  type TextureGenerationIntent,
+} from './ui/inspector.js';
 import { createScriptPanel, type ScriptPanel } from './ui/script-panel.js';
 import {
   createFeatureInspector,
@@ -351,6 +368,11 @@ function distanceBetween(a: Vec3, b: Vec3): number {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
+/** For the generator's status line. Whole KB: the file size, not a measurement. */
+function formatKilobytes(bytes: number): string {
+  return `${String(Math.max(1, Math.round(bytes / 1024)))} KB`;
+}
+
 function tileAt(position: Vec3): TileId {
   return tileIdFromCoord(tileCoordFromLocal(position, TILE_SIZE_M));
 }
@@ -413,8 +435,39 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
   const authoredObjects = new Map<Object3D, SourceFeatureId>();
   /** Which document each feature's deltas belong in. Filled by picks and placements. */
   const tileByFeature = new Map<SourceFeatureId, TileId>();
+  /**
+   * Every texture the inspector's pickers offer.
+   *
+   * The drop folder's listing, plus anything generated since the palette last loaded. Held
+   * here rather than re-fetched because a generated texture has to be reusable on the next
+   * building immediately, and a catalogue reload is a round trip over a folder with ninety
+   * files in it.
+   */
+  let textureUrls: readonly string[] = [];
 
   const materials = createEditorMaterialRegistry();
+  /**
+   * Which skin belongs to which feature, across a reload.
+   *
+   * Local-only, and not a delta: see `material-storage.ts` for why the schema has no
+   * `setMaterial` op and what that costs. Shares the `localStorage` the scripts use.
+   */
+  const materialMemory: MaterialOverrideStore = createMaterialOverrideStore({
+    storage,
+    onDiagnostic: (message) => {
+      report(message, 'error');
+    },
+  });
+  /**
+   * How far each feature has got through its stored skin.
+   *
+   * `restoring` exists to stop a race that would eat the skin: a pick starts the replay and
+   * then, in the same tick, `afterSelectionChange` re-collects the feature's materials to
+   * keep the store honest about undo. Collecting mid-replay reads back an empty set and
+   * writes it, forgetting exactly what was about to be restored — so a feature is only
+   * collected once it is `ready`.
+   */
+  const materialState = new Map<SourceFeatureId, 'restoring' | 'ready'>();
   const session = createEditSession({
     sessionId: randomSessionId(),
     author,
@@ -523,6 +576,51 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
     return primary === null ? null : scene.subtreeOf(primary.featureId);
   }
 
+  /**
+   * Write the feature's current material state into the local memory.
+   *
+   * Called after every edit that can change a material, including an undo — the store holds
+   * whole slot states rather than a diff, so re-collecting is the entire update.
+   */
+  function syncMaterialMemory(featureId: SourceFeatureId): void {
+    if (materialState.get(featureId) === 'restoring') {
+      return;
+    }
+    const subtree = scene.subtreeOf(featureId);
+    if (subtree === null) {
+      return;
+    }
+    materialState.set(featureId, 'ready');
+    materialMemory.remember(featureId, collectMaterialOverrides(subtree, materials));
+  }
+
+  /**
+   * Put a feature's stored skin back on, once, the moment the scene can resolve it.
+   *
+   * A baked building only becomes addressable when it is picked — that is when
+   * `scene.register` learns its (mesh, instance) address — so this is the earliest a
+   * reloaded skin can go back on, and it is why a generated facade returns on selection
+   * rather than on load.
+   */
+  async function ensureMaterialsRestored(featureId: SourceFeatureId): Promise<void> {
+    if (materialState.has(featureId)) {
+      return;
+    }
+    const subtree = scene.subtreeOf(featureId);
+    if (subtree === null) {
+      return;
+    }
+    materialState.set(featureId, 'restoring');
+    try {
+      const result = await materialMemory.restore(featureId, subtree, materials);
+      if (result !== null && result.applied > 0 && selection.primary?.featureId === featureId) {
+        refreshInspector();
+      }
+    } finally {
+      materialState.set(featureId, 'ready');
+    }
+  }
+
   function slotsOfPrimary(): readonly MaterialSlot[] {
     const subtree = subtreeOfPrimary();
     return subtree === null ? [] : enumerateMaterialSlots(subtree);
@@ -578,6 +676,7 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
       // Registering on pick is what lets an edit reach a baked instance at all: the
       // address is (mesh, instance id), and this is the only moment it is in hand.
       scene.register(entry);
+      void ensureMaterialsRestored(pick.featureId);
       return entry;
     });
 
@@ -591,6 +690,13 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
   }
 
   function afterSelectionChange(): void {
+    // An undo is a keystroke, not a call site: re-collecting here is what keeps the local
+    // memory from outliving an edit that has been taken back.
+    for (const featureId of selection.featureIds) {
+      if (materialState.get(featureId) === 'ready') {
+        syncMaterialMemory(featureId);
+      }
+    }
     highlight.set(selection.entries);
     scene.setSelection(selection.featureIds);
     refreshInspector();
@@ -699,11 +805,19 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
             to,
           }),
         );
+        syncMaterialMemory(primary.featureId);
       },
       onTextureSelected: (slotId, url) => {
         void assignTexture(slotId, url);
       },
+      onGenerateTexture: (intent) => {
+        void generateTexture(intent);
+      },
     },
+  });
+
+  const textureClient: TextureSourceClient = createTextureSourceClient({
+    fetch: (url, init) => globalThis.fetch(url, init),
   });
 
   const scriptClient: ScriptSourceClient = createScriptSourceClient({
@@ -890,9 +1004,105 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
           to: url,
         }),
       );
+      syncMaterialMemory(primary.featureId);
       refreshInspector();
     } catch (error) {
       report(error instanceof Error ? error.message : String(error), 'error');
+    }
+  }
+
+  /**
+   * Draw a texture for the selection and put it on, as one undoable edit.
+   *
+   * The composite is the point. A facade model exported from Blender arrives with anywhere
+   * between one and a dozen material slots, and "generate a brick texture for this building"
+   * means all of them; without the composite, undoing that would be a dozen presses of
+   * Ctrl+Z, one per slot, in an order nobody can predict.
+   *
+   * Everything before {@link CommandStack.execute} can fail — a missing key, a refused
+   * prompt, an image that will not decode — and none of it has touched the scene when it
+   * does. That ordering is deliberate and is the same one {@link assignTexture} uses: the
+   * texture is loaded into the registry *before* the command is built, so a failure leaves
+   * no undo entry that renders untextured.
+   */
+  function rememberTextureUrl(url: string): void {
+    if (textureUrls.includes(url)) {
+      return;
+    }
+    // Newest first: the texture you just made is the one you are about to reuse.
+    textureUrls = Object.freeze([url, ...textureUrls]);
+    inspector.setTextureUrls(textureUrls);
+  }
+
+  async function generateTexture(intent: TextureGenerationIntent): Promise<void> {
+    const primary = selection.primary;
+    const subtree = subtreeOfPrimary();
+    if (primary === null || subtree === null) {
+      inspector.setGenerationStatus('Select a building first.', 'error');
+      return;
+    }
+
+    const targets =
+      intent.slotId === null
+        ? enumerateMaterialSlots(subtree).map((slot) => slot.id)
+        : [intent.slotId];
+    if (targets.length === 0) {
+      inspector.setGenerationStatus('That object has no material to texture.', 'error');
+      return;
+    }
+
+    inspector.setGenerationBusy(true);
+    inspector.setGenerationStatus(
+      intent.reference === null ? 'Drawing…' : 'Drawing from your reference…',
+    );
+    try {
+      const reference = intent.reference === null ? null : await referenceDataUrl(intent.reference);
+      const generated = await textureClient.generate({
+        description: intent.description,
+        reference,
+        name: defaultTextureName(intent.description),
+      });
+      await materials.loadTexture(generated.url);
+
+      const commands: Command[] = [];
+      for (const slotId of targets) {
+        const slot = resolveMaterialSlot(subtree, slotId);
+        if (slot === null) {
+          continue;
+        }
+        const currentMap = baseColorMapOf(slot.material);
+        commands.push(
+          createSetPropertyCommand({
+            target: primary.featureId,
+            key: materialMapKey(slotId),
+            from: currentMap === null ? null : materials.textureUrl(currentMap),
+            to: generated.url,
+          }),
+        );
+      }
+      if (commands.length === 0) {
+        inspector.setGenerationStatus('Nothing to apply it to — the slots moved.', 'error');
+        return;
+      }
+      stack.execute(createCompositeCommand(`Generate ${generated.path}`, commands));
+      syncMaterialMemory(primary.featureId);
+
+      // Straight into every other building's picker, without waiting for a palette reload:
+      // the point of writing the file into the drop folder is that the next facade can wear
+      // the same brick.
+      rememberTextureUrl(generated.url);
+      refreshInspector();
+      inspector.setGenerationStatus(
+        `${generated.path} · ${formatKilobytes(generated.bytes)} · on ${String(commands.length)} slot${commands.length === 1 ? '' : 's'}`,
+      );
+      report(`Generated ${generated.path}`);
+    } catch (error) {
+      inspector.setGenerationStatus(
+        error instanceof Error ? error.message : String(error),
+        'error',
+      );
+    } finally {
+      inspector.setGenerationBusy(false);
     }
   }
 
@@ -1147,7 +1357,11 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
     try {
       const catalogue: ModelCatalogue = await source.load();
       palette.setCatalogue(catalogue);
-      inspector.setTextureUrls(catalogue.textures.map((path) => modelFileUrl(path)));
+      // Union, not replacement: a texture generated a moment ago is on disk but may predate
+      // this listing, and dropping it out of the pickers would look like it had been lost.
+      const listed = catalogue.textures.map((path) => modelFileUrl(path));
+      textureUrls = Object.freeze([...new Set([...listed, ...textureUrls])]);
+      inspector.setTextureUrls(textureUrls);
       catalogueLoaded = true;
     } catch (error) {
       report(error instanceof Error ? error.message : String(error), 'error');

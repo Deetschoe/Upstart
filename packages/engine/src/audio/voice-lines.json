@@ -1,0 +1,82 @@
+{
+  "hello": [
+    "Hey, good to see you out here.",
+    "Hi there! How's your day going?",
+    "Morning! Or afternoon. One of those.",
+    "Hello, neighbour. Nice bit of pavement.",
+    "Hey! I'm being friendly. Is it working?"
+  ],
+  "passing": [
+    "Don't mind me, just coming through.",
+    "Lovely day for walking uphill both ways.",
+    "Nothing to see here. Just me, walking."
+  ],
+  "reply": [
+    "Ha! Fair enough.",
+    "You know what? I believe you.",
+    "I understood none of that, but I agree."
+  ],
+  "cheeky": [
+    "Bold outfit. Did you lose a bet?",
+    "Are those shoes on backwards, or is that the fashion?",
+    "You look like you reply all on purpose.",
+    "Careful, your personality is showing. Nearly.",
+    "I'd ask for directions, but you look lost too."
+  ],
+  "compliment": [
+    "Great jacket. It's doing a lot of good work.",
+    "You have excellent posture. Truly inspiring.",
+    "I like your style. Very confident.",
+    "You just made this whole street look better."
+  ],
+  "bump": [
+    "Oh! Sorry, that was all me.",
+    "Excuse me! I was looking at a pigeon.",
+    "Whoops. My shoulder has a mind of its own."
+  ],
+  "nearMiss": [
+    "Whoa! That was much too close.",
+    "I just saw my whole life. It was mostly emails.",
+    "Hey! There are people attached to these legs!"
+  ],
+  "hit": [
+    "Ow! I was using that!",
+    "Ouch! That is going to bruise.",
+    "Right in the ribs. Very rude."
+  ],
+  "fightWon": [
+    "And stay down. Please. I'm exhausted.",
+    "I can't believe that worked.",
+    "Somebody write that down. I won one."
+  ],
+  "fightLost": [
+    "Okay. You win. I need a minute.",
+    "I let you do that. For the story.",
+    "The ground is nice, actually."
+  ],
+  "steal": [
+    "I'm only borrowing it. Quite quickly.",
+    "Thank you! I'll leave a lovely review.",
+    "Sorry! It's a very important errand."
+  ],
+  "crash": [
+    "That was already dented. Probably.",
+    "Well, the brakes are more of a suggestion.",
+    "Nobody saw that. Nobody saw that."
+  ],
+  "coffee": [
+    "Six dollars. It had better write the code itself.",
+    "Hello, coffee. My actual co-founder.",
+    "Perfect. Now I own a chair for an hour."
+  ],
+  "money": [
+    "Look at that. Real, actual money.",
+    "Rent is still laughing, but thank you.",
+    "And just like that, I'm a business."
+  ],
+  "landing": [
+    "Stuck the landing. Tell everyone.",
+    "Knees? Still there. Excellent.",
+    "Gravity and I are on speaking terms."
+  ]
+}

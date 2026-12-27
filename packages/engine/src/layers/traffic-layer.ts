@@ -1,0 +1,830 @@
+/**
+ * Traffic, on the street and in the way: ties the driving to the drawing and the player.
+ * Everything it decides itself is about who bumped into whom and who gets to honk.
+ */
+
+import { Frustum, Matrix4, Vector3, Sphere } from 'three';
+
+import { clamp } from '../core/math.js';
+import { pedestrians, reportCars, reportLeftCars } from '../people/presence.js';
+import type {
+  RoadLine,
+  WorldFrame,
+  WorldHost,
+  WorldKind,
+  WorldLayer,
+  WorldPose,
+} from '../runtime/world-layer.js';
+import {
+  createMovingBlocker,
+  gapBetween,
+  gapToPoint,
+  moveClear,
+  placeBlocker,
+  type MovingBlocker,
+  type Touch,
+} from '../traffic/contact.js';
+import { createDrive, type Car, type Drive, type Obstacle } from '../traffic/driving.js';
+import { createFleetView, type FleetView, type Post } from '../traffic/fleet-view.js';
+import {
+  createLaneGraph,
+  lightAt,
+  pointAlong,
+  type LaneGraph,
+  type Light,
+} from '../traffic/lanes.js';
+import { createKerb } from '../traffic/kerb.js';
+import { createPosts, MOST_POSTS, type Posts } from '../traffic/posts.js';
+import { createRide } from '../traffic/ride.js';
+import { nearestLane } from '../traffic/routes.js';
+import { createTrafficSounds } from '../traffic/sounds.js';
+import { createTaking, isOwnNearer } from '../traffic/taking.js';
+import { createSpawner, type Spawner, type Watcher } from '../traffic/spawn.js';
+import { decodeStreets, SLIP_ROAD, withRoadLines, type StreetMap } from '../traffic/streets.js';
+import { createTrafficShapes } from '../traffic/vehicle-shapes.js';
+import type { Blocker } from '../world/blockers.js';
+
+const CARS = 28;
+const CAPACITY = 32;
+/** Further than anybody walks between two frames: a door, a taxi, a restart. */
+const JUMP_M = 60;
+const PEOPLE_EVERY_S = 0.15;
+const PEOPLE_WITHIN_M = 75;
+const ROADS_EVERY_S = 1;
+const WHEELS_WITHIN_M = 140;
+/** Above the street by this much is a roof, not a road. */
+const OFF_STREET_M = 3;
+
+/** The player's own vehicles, for deciding who touched whom. */
+const CAR_HALF_WIDTH_M = 0.95;
+const CAR_HALF_LENGTH_M = 2.2;
+const OWN_SIZE = Object.freeze({ halfWidthM: CAR_HALF_WIDTH_M, halfLengthM: CAR_HALF_LENGTH_M });
+const BIKE_HALF_WIDTH_M = 0.35;
+const BIKE_HALF_LENGTH_M = 0.9;
+/** The game has already pushed the two apart by the time this looks. */
+const TOUCH_M = 0.25;
+/** The same for somebody on foot. Less, or a car passing them at the kerb would count. */
+const BRUSH_M = 0.12;
+const BODY_M = 0.35;
+const HIT_MPS = 2;
+const KNOCK_MPS = 2.5;
+/** For walking into the side of one. */
+const SIDE_HURT = 3;
+
+const HONK_AFTER_S = 4;
+const QUEUE_HONK_S = 12;
+const REACH_M = 1.9;
+/** How much nearer the car somebody is looking at seems, metres. */
+const LOOKING_M = 0.5;
+const NO_CARS: readonly Car[] = Object.freeze([]);
+
+interface Streets {
+  readonly world: WorldKind;
+  readonly graph: LaneGraph;
+  readonly drive: Drive;
+  readonly spawner: Spawner;
+  readonly posts: Posts;
+  readonly roads: string;
+}
+
+export function createTrafficLayer(host: WorldHost): WorldLayer {
+  const { mixer, haptics } = host;
+  let view: FleetView | null = null;
+  let streets: Streets | null = null;
+  let world: WorldKind | null = null;
+  let map: { readonly world: WorldKind; readonly streets: StreetMap } | null = null;
+  let isDisposed = false;
+
+  /** Rooms are a long way under the street at the same x and z, so distance alone cannot tell. */
+  const isIndoors = (): boolean => (host.room?.() ?? null) !== null;
+  const sounds = createTrafficSounds(mixer);
+
+  // ---- things in the way -----------------------------------------------------
+
+  const obstacles: Obstacle[] = [];
+  const pool: Obstacle[] = [];
+  const people: Obstacle[] = [];
+  const peopleFound: Blocker[] = [];
+  let peopleCount = 0;
+  let peopleInS = 0;
+  /** While this asks who else is about, it must not answer itself. */
+  let isAsking = false;
+
+  const blank = (): Obstacle => ({ x: 0, z: 0, radiusM: 0, vx: 0, vz: 0, kind: 'person' });
+
+  function put(
+    x: number,
+    z: number,
+    radiusM: number,
+    vx: number,
+    vz: number,
+    kind: Obstacle['kind'],
+  ): void {
+    const thing = (pool[obstacles.length] ??= blank());
+    thing.x = x;
+    thing.z = z;
+    thing.radiusM = radiusM;
+    thing.vx = vx;
+    thing.vz = vz;
+    thing.kind = kind;
+    obstacles.push(thing);
+  }
+
+  function putCar(
+    x: number,
+    z: number,
+    headingRad: number,
+    speed: number,
+    isParked: boolean,
+    halfWidthM = CAR_HALF_WIDTH_M,
+    halfLengthM = CAR_HALF_LENGTH_M,
+  ): void {
+    const fx = Math.sin(headingRad);
+    const fz = Math.cos(headingRad);
+    // A row of circles, close enough together for nobody to aim between two.
+    const each = Math.max(1, Math.round((halfLengthM - halfWidthM) / 1.25));
+    for (let i = -each; i <= each; i += 1) {
+      const along = (i / each) * (halfLengthM - halfWidthM);
+      put(
+        x + fx * along,
+        z + fz * along,
+        halfWidthM,
+        fx * speed,
+        fz * speed,
+        isParked ? 'parked' : 'ride',
+      );
+    }
+  }
+
+  function findPeople(x: number, z: number): void {
+    peopleFound.length = 0;
+    if (host.moversNear !== undefined) {
+      isAsking = true;
+      host.moversNear(x, z, PEOPLE_WITHIN_M, peopleFound);
+      isAsking = false;
+    }
+    peopleCount = 0;
+    const add = (px: number, pz: number, radiusM: number): void => {
+      const person = (people[peopleCount] ??= blank());
+      person.x = px;
+      person.z = pz;
+      person.radiusM = radiusM;
+      peopleCount += 1;
+    };
+    for (const box of peopleFound) {
+      add(
+        (box.minX + box.maxX) / 2,
+        (box.minZ + box.maxZ) / 2,
+        clamp(Math.max(box.maxX - box.minX, box.maxZ - box.minZ) / 2, 0.3, 2),
+      );
+    }
+    if (host.moversNear === undefined) {
+      for (const { at } of host.staged()) {
+        if (Math.hypot(at.x - x, at.z - z) < PEOPLE_WITHIN_M) add(at.x, at.z, 0.35);
+      }
+    }
+  }
+
+  function gather(frame: WorldFrame): void {
+    obstacles.length = 0;
+    const { player, ride, car, bike } = frame;
+    if (isOnFoot(frame)) {
+      put(
+        player.x,
+        player.z,
+        0.4,
+        Math.sin(player.headingRad) * player.speedMps,
+        Math.cos(player.headingRad) * player.speedMps,
+        'player',
+      );
+    }
+    if (ride !== null) {
+      if (ride.kind === 'car') {
+        const { halfWidthM, halfLengthM } = ride.loan ?? OWN_SIZE;
+        putCar(ride.x, ride.z, ride.headingRad, ride.speedMps, false, halfWidthM, halfLengthM);
+      } else {
+        put(
+          ride.x,
+          ride.z,
+          0.7,
+          Math.sin(ride.headingRad) * ride.speedMps,
+          Math.cos(ride.headingRad) * ride.speedMps,
+          'ride',
+        );
+      }
+    }
+    if (car !== null && (ride?.kind !== 'car' || ride.loan != null)) {
+      putCar(car.x, car.z, car.headingRad, 0, true);
+    }
+    // Their bicycle too, or the next car takes it along: a chapter may be waiting at its saddle.
+    if (bike != null && (ride?.kind !== 'bike' || ride.loan != null)) {
+      const { x, z, headingRad } = bike;
+      putCar(x, z, headingRad, 0, true, BIKE_HALF_WIDTH_M, BIKE_HALF_LENGTH_M);
+    }
+    for (const { x, z, headingRad, spec, speedMps } of taking.cars) {
+      if (ride !== null && ride.loan != null && Math.hypot(ride.x - x, ride.z - z) < 0.5) continue;
+      if (Math.hypot(player.x - x, player.z - z) > PEOPLE_WITHIN_M * 2) continue;
+      putCar(x, z, headingRad, speedMps, true, spec.widthM / 2, spec.lengthM / 2);
+    }
+    for (let i = 0; i < peopleCount; i += 1) {
+      const person = people[i];
+      if (person !== undefined) put(person.x, person.z, person.radiusM, 0, 0, 'person');
+    }
+    // Whoever is only out for a walk is solid to nobody, so nothing above has heard of them.
+    for (const { x, z, headingRad, speedMps } of pedestrians()) {
+      put(x, z, BODY_M, 0, 0, 'person');
+      if (speedMps < 0.5) continue;
+      // And where they will be in a moment: a driver brakes for the step off the kerb.
+      const nextX = x + Math.sin(headingRad) * speedMps;
+      const nextZ = z + Math.cos(headingRad) * speedMps;
+      put(nextX, nextZ, BODY_M, 0, 0, 'person');
+    }
+  }
+
+  /** On the ground, on their feet, and not sitting in the back of one of these. */
+  function isOnFoot({ player }: WorldFrame): boolean {
+    return (
+      player.mode === 'onFoot' &&
+      player.alive &&
+      !player.flying &&
+      !taxi.isTravelling &&
+      Math.abs(player.y - host.streetAt(player.x, player.z)) < OFF_STREET_M
+    );
+  }
+
+  // ---- the streets -----------------------------------------------------------
+
+  async function load(next: WorldKind): Promise<void> {
+    try {
+      const { LANES } =
+        next === 'mission'
+          ? await import('../traffic/lanes-mission.js')
+          : await import('../traffic/lanes-city.js');
+      if (!isDisposed && world === next) map = { world: next, streets: decodeStreets(LANES) };
+    } catch (error) {
+      console.warn('[grandfun] no traffic today:', error);
+    }
+  }
+
+  const signatureOf = (): string =>
+    host
+      .roads()
+      .map(({ points }) => `${String(points.length)}:${String(points[0]?.x ?? 0)}`)
+      .join();
+
+  function clear(): void {
+    streets = null;
+    reportCars([]);
+    peopleCount = 0;
+    pulledOver = null;
+    taxi.drop();
+    sounds.silence();
+    view?.update(taking.cars, [], null, { x: 0, y: 0, z: 0 }, 0);
+    view?.setPosts([]);
+  }
+
+  /** What the layers have laid, and the way up to it from the streets there already were. */
+  function cityRoads(): readonly RoadLine[] {
+    const roads = host.roads();
+    return roads.length === 0 ? roads : [...roads, SLIP_ROAD];
+  }
+
+  /** Not in a house, and not where the world knows there is no road. */
+  const isOpenRoad = (x: number, z: number): boolean =>
+    host.isRoad(x, z) !== false && host.footprintsNear(x, z, 1).length === 0;
+
+  function build(source: StreetMap, kind: WorldKind, roads: string): Streets {
+    const graph =
+      kind === 'mission'
+        ? createLaneGraph(source, {
+            // The bake is a cut-out. A street that stops at its edge goes on.
+            openAt: (x, z) => x < -490 || x > 240 || z < 1260 || z > 1990,
+          })
+        : createLaneGraph(withRoadLines(source, cityRoads(), host.streetAt));
+    const drive = createDrive(graph);
+    reportCars(drive.cars);
+    drive.walls = (x, z, radiusM, out) =>
+      moveClear(x, z, radiusM, host.footprintsNear(x, z, radiusM), out);
+    if (kind === 'city') {
+      // Past that a wheel is smaller than a pixel, and the line will do.
+      drive.ground = (x, z) =>
+        Math.hypot(x - watcher.x, z - watcher.z) < WHEELS_WITHIN_M
+          ? (host.wheelAt?.(x, z) ?? null)
+          : null;
+    }
+    return {
+      world: kind,
+      graph,
+      drive,
+      spawner: createSpawner(graph, drive, Math.random, isOpenRoad),
+      posts: createPosts(
+        graph,
+        (x, z) => host.footprintsNear(x, z, 0.3).length === 0,
+        (x, z) => host.isRoad(x, z),
+      ),
+      roads,
+    };
+  }
+
+  let roadsInS = 0;
+  function prepare(frame: WorldFrame): Streets | null {
+    if (frame.world !== world) {
+      world = frame.world;
+      map = null;
+      taking.clear();
+      clear();
+      void load(world);
+    }
+    if (map === null) return null;
+    roadsInS -= frame.deltaS;
+    if (streets === null || roadsInS <= 0) {
+      roadsInS = ROADS_EVERY_S;
+      const roads = map.world === 'city' ? signatureOf() : '';
+      // Not from under somebody in the back seat.
+      if (streets === null || (streets.roads !== roads && !taxi.busy)) {
+        clear();
+        streets = build(map.streets, map.world, roads);
+        lastX = Infinity;
+      }
+    }
+    return streets;
+  }
+
+  // ---- who is looking --------------------------------------------------------
+
+  const frustum = new Frustum();
+  const projected = new Matrix4();
+  const ball = new Sphere(new Vector3(), 1);
+  const watcher: { -readonly [Key in keyof Watcher]: Watcher[Key] } = {
+    x: 0,
+    z: 0,
+    forwardX: 0,
+    forwardZ: -1,
+    sees(x, y, z, radiusM) {
+      ball.center.set(x, y, z);
+      ball.radius = radiusM;
+      return frustum.intersectsSphere(ball);
+    },
+  };
+  let lastX = Infinity;
+  let lastZ = Infinity;
+
+  function watch(frame: WorldFrame): void {
+    const at = taxi.aboard ?? frame.player;
+    watcher.x = at.x;
+    watcher.z = at.z;
+    // A glance behind must not send the street ahead away: for as long as it lasts there is no
+    // behind, and only the picture says what may not appear.
+    watcher.forwardX = frame.lookBack ? 0 : frame.forwardX;
+    watcher.forwardZ = frame.lookBack ? 0 : frame.forwardZ;
+    const { camera } = frame;
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(
+      projected.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    );
+  }
+
+  // ---- manners ---------------------------------------------------------------
+
+  const honkedAt = new WeakMap<Car, number>();
+  let nowS = 0;
+  let queueHonkS = -QUEUE_HONK_S;
+  let hailInS = 6;
+  let pulledOver: { readonly car: Car; leftS: number } | null = null;
+
+  const awayFrom = (car: Car): number => Math.hypot(car.x - watcher.x, car.z - watcher.z);
+
+  function honk(car: Car, everyS: number): boolean {
+    if (nowS - (honkedAt.get(car) ?? -99) < everyS) return false;
+    honkedAt.set(car, nowS);
+    if (isIndoors()) return true;
+    sounds.honk(car, awayFrom(car));
+    return true;
+  }
+
+  function grumble(drive: Drive): void {
+    for (const car of drive.cars) {
+      if (car.loose !== null || car.pauseS > 0 || car === taxi.car) continue;
+      const by = car.blockedBy;
+      if (by === 'player' || by === 'ride' || by === 'person') {
+        // A robotaxi waits twice as long before it can bring itself to beep.
+        const afterS = car.kind === 'waymore' ? HONK_AFTER_S * 2 : HONK_AFTER_S;
+        if (car.blockedS > afterS) honk(car, 5 + (car.id % 4));
+      } else if (by === 'car' && car.blockedS > 9 && car.kind !== 'waymore') {
+        // One horn at a time speaks for the queue. A whole block of them is just a noise.
+        if (nowS - queueHonkS > QUEUE_HONK_S && honk(car, 13 + (car.id % 7))) {
+          queueHonkS = nowS;
+        }
+      }
+    }
+  }
+
+  /** One robotaxi at a time stops for somebody who looks like a fare. */
+  function hail(frame: WorldFrame, drive: Drive, deltaS: number): void {
+    hailInS -= deltaS;
+    const { player } = frame;
+    if (pulledOver !== null) {
+      const { car } = pulledOver;
+      const awayM = awayFrom(car);
+      pulledOver.leftS -= deltaS;
+      const isOver = pulledOver.leftS <= (awayM < 4.5 ? -16 : 0) || awayM > 34 || !isOnFoot(frame);
+      if (car.loose !== null || (isOver && car !== taxi.car)) {
+        if (car.passingM <= 0) car.sideTarget = 0;
+        pulledOver = null;
+        hailInS = 18 + Math.random() * 8;
+        return;
+      }
+      const ahead =
+        (player.x - car.x) * Math.sin(car.headingRad) +
+        (player.z - car.z) * Math.cos(car.headingRad);
+      if (ahead < 1 + (car.speedMps * car.speedMps) / 5 || car.pauseS > 0) {
+        car.pauseS = Math.max(car.pauseS, 0.5);
+        car.hazardsS = Math.max(car.hazardsS, 0.8);
+      }
+      return;
+    }
+    if (hailInS > 0 || taxi.busy || !isOnFoot(frame) || player.speedMps > 3.2) return;
+    for (const car of drive.cars) {
+      if (car.kind !== 'waymore' || car.path.kind !== 'lane' || car.loose !== null) continue;
+      if (car.path.index > 0 || car.pauseS > 0 || car.passingM > 0) continue;
+      const dx = player.x - car.x;
+      const dz = player.z - car.z;
+      const fx = Math.sin(car.headingRad);
+      const fz = Math.cos(car.headingRad);
+      const ahead = dx * fx + dz * fz;
+      const right = dz * fx - dx * fz;
+      if (ahead < 6 + (car.speedMps * car.speedMps) / 4 || ahead > 34) continue;
+      if (right < -1 || right > 9 || car.path.lengthM - car.s < ahead + 5) continue;
+      car.sideTarget = clamp(car.path.kerbM - car.spec.widthM / 2 - 0.3, 0, 0.7);
+      pulledOver = { car, leftS: 15 };
+      return;
+    }
+  }
+
+  // ---- bumps -----------------------------------------------------------------
+
+  const touch: Touch = { gapM: 0, nx: 0, nz: 0 };
+  const mine = {
+    x: 0,
+    z: 0,
+    headingRad: 0,
+    halfWidthM: CAR_HALF_WIDTH_M,
+    halfLengthM: CAR_HALF_LENGTH_M,
+  };
+  const theirs = { x: 0, z: 0, headingRad: 0, halfWidthM: 0, halfLengthM: 0 };
+  /** The ride's speed before the game stopped it dead against somebody's door. */
+  let beforeVx = 0;
+  let beforeVz = 0;
+  let bumpInS = 0;
+  let hurtInS = 0;
+
+  function bump(frame: WorldFrame, drive: Drive, deltaS: number): void {
+    bumpInS = Math.max(0, bumpInS - deltaS);
+    hurtInS = Math.max(0, hurtInS - deltaS);
+    const { ride, player } = frame;
+    const isWalking = isOnFoot(frame);
+    let vx = 0;
+    let vz = 0;
+    if (ride !== null) {
+      mine.x = ride.x;
+      mine.z = ride.z;
+      mine.headingRad = ride.headingRad;
+      const isCar = ride.kind === 'car';
+      const size = ride.loan ?? OWN_SIZE;
+      mine.halfWidthM = isCar ? size.halfWidthM : BIKE_HALF_WIDTH_M;
+      mine.halfLengthM = isCar ? size.halfLengthM : BIKE_HALF_LENGTH_M;
+      vx = Math.sin(ride.headingRad) * ride.speedMps;
+      vz = Math.cos(ride.headingRad) * ride.speedMps;
+      if (Math.hypot(beforeVx, beforeVz) < Math.hypot(vx, vz)) {
+        beforeVx = vx;
+        beforeVz = vz;
+      }
+    }
+    if (ride !== null || isWalking) {
+      const at = ride ?? player;
+      for (const car of drive.cars) {
+        if (Math.hypot(car.x - at.x, car.z - at.z) > car.spec.lengthM / 2 + 3.5) continue;
+        theirs.x = car.x;
+        theirs.z = car.z;
+        theirs.headingRad = car.headingRad;
+        theirs.halfWidthM = car.spec.widthM / 2;
+        theirs.halfLengthM = car.spec.lengthM / 2;
+        if (ride === null) touchOnFoot(car, player.x, player.z, player.speedMps);
+        else touchDriving(car, ride.kind === 'car');
+      }
+    }
+    beforeVx = vx;
+    beforeVz = vz;
+  }
+
+  function touchDriving(car: Car, isCar: boolean): void {
+    gapBetween(mine, theirs, touch);
+    if (touch.gapM > TOUCH_M) return;
+    const mineMps = beforeVx * touch.nx + beforeVz * touch.nz;
+    const closing =
+      mineMps -
+      car.speedMps * (Math.sin(car.headingRad) * touch.nx + Math.cos(car.headingRad) * touch.nz);
+    if (closing < HIT_MPS) return;
+    // Being run into from behind is still a story, but only the one who hit gets shoved about.
+    const push = Math.max(mineMps, 0) * (isCar ? 0.62 : 0.12);
+    if (push > 0.8) {
+      const side =
+        (mine.x - car.x) * Math.cos(car.headingRad) - (mine.z - car.z) * Math.sin(car.headingRad);
+      const along =
+        (mine.x - car.x) * Math.sin(car.headingRad) + (mine.z - car.z) * Math.cos(car.headingRad);
+      const spin = clamp((-Math.sign(side) * along * push) / 9, -1.6, 1.6);
+      drive(car, push, spin);
+    } else {
+      car.pauseS = Math.max(car.pauseS, 4);
+      car.hazardsS = Math.max(car.hazardsS, 5);
+    }
+    if (bumpInS > 0) return;
+    bumpInS = 0.9;
+    haptics.crash(Math.min(14, closing));
+    mixer.play(closing > 9 ? 'impact3' : closing > 5 ? 'impact2' : 'impact1', {
+      gain: clamp(closing / 14, 0.25, 0.8),
+    });
+  }
+
+  function drive(car: Car, push: number, spin: number): void {
+    streets?.drive.shove(car, touch.nx * push, touch.nz * push, spin);
+  }
+
+  function touchOnFoot(car: Car, x: number, z: number, walkingMps: number): void {
+    gapToPoint(theirs, x, z, touch);
+    if (touch.gapM > BODY_M + TOUCH_M || hurtInS > 0) return;
+    const speed = car.loose === null ? car.speedMps : Math.hypot(car.loose.vx, car.loose.vz);
+    // Towards the player, or alongside. The side only counts for somebody walking into it.
+    const facing =
+      car.loose === null
+        ? Math.sin(car.headingRad) * touch.nx + Math.cos(car.headingRad) * touch.nz
+        : 1;
+    if (speed < KNOCK_MPS) return;
+    const isHead = facing > 0.4;
+    if (!isHead && (touch.gapM > BODY_M + BRUSH_M || walkingMps < 0.5)) return;
+    hurtInS = 1.6;
+    host.hurt(isHead ? Math.round(clamp(speed * 1.1, 4, 12)) : SIDE_HURT);
+    mixer.play('impact1', { gain: isHead ? 0.5 : 0.25 });
+    car.pauseS = Math.max(car.pauseS, 3);
+    car.hazardsS = Math.max(car.hazardsS, 3);
+    honk(car, 1);
+  }
+
+  // ---- the taxi --------------------------------------------------------------
+
+  const taxi = createRide({
+    host,
+    streets: () => streets,
+    onArrive: (fare) => {
+      // The one that brought them is standing at the kerb when the picture comes back.
+      arrival = fare.at ?? null;
+      lastX = Infinity;
+    },
+  });
+  let arrival: WorldPose | null = null;
+  const spot = { x: 0, y: 0, z: 0 };
+
+  function dropOff({ graph, drive: fleet }: Streets): void {
+    if (arrival === null) return;
+    const { headingRad } = arrival;
+    const found = nearestLane(graph, arrival.x, arrival.z, 40);
+    arrival = null;
+    if (found === null) return;
+    const { lane } = found;
+    // Up the street from the player rather than behind their back.
+    pointAlong(lane, found.s + 1, spot);
+    const isOnward =
+      (spot.x - found.x) * Math.sin(headingRad) + (spot.z - found.z) * Math.cos(headingRad) > 0;
+    for (const away of [6, 9, 3, 13, -3, -8]) {
+      const shift = isOnward ? away : -away;
+      const s = clamp(found.s + shift, 4, Math.max(4, lane.lengthM - 3));
+      pointAlong(lane, s, spot);
+      if (!fleet.isFree(lane, s, 'waymore', obstacles) || !isOpenRoad(spot.x, spot.z)) continue;
+      const car = fleet.add('waymore', lane, s, 3);
+      car.speedMps = 0;
+      car.pauseS = 9;
+      car.hazardsS = 9;
+      hailInS = 25;
+      return;
+    }
+  }
+
+  let near: Car | null = null;
+  const reachable: Touch = { gapM: 0, nx: 0, nz: 0 };
+
+  /** How far away somebody would call it: the one they are looking at counts as nearer. */
+  function distanceTo(car: Car, player: WorldFrame['player']): number {
+    theirs.x = car.x;
+    theirs.z = car.z;
+    theirs.headingRad = car.headingRad;
+    theirs.halfWidthM = car.spec.widthM / 2;
+    theirs.halfLengthM = car.spec.lengthM / 2;
+    gapToPoint(theirs, player.x, player.z, reachable);
+    const { headingRad } = player;
+    const away = Math.sin(headingRad) * reachable.nx + Math.cos(headingRad) * reachable.nz;
+    return reachable.gapM + away * LOOKING_M;
+  }
+
+  function findTaxi(frame: WorldFrame, fleet: Drive): void {
+    near = null;
+    if (taxi.busy || !isOnFoot(frame)) return;
+    let best = REACH_M;
+    for (const car of fleet.cars) {
+      if (car.kind !== 'waymore' || car.loose !== null || car.speedMps > 0.6) continue;
+      if (Math.hypot(car.x - frame.player.x, car.z - frame.player.z) > 6) continue;
+      theirs.x = car.x;
+      theirs.z = car.z;
+      theirs.headingRad = car.headingRad;
+      theirs.halfWidthM = car.spec.widthM / 2;
+      theirs.halfLengthM = car.spec.lengthM / 2;
+      gapToPoint(theirs, frame.player.x, frame.player.z, reachable);
+      if (reachable.gapM >= best) continue;
+      best = reachable.gapM;
+      near = car;
+    }
+    if (near !== null && isOwnNearer(frame, best)) near = null;
+  }
+
+  // ---- taking them ---
+
+  const taking = createTaking({
+    mixer,
+    lend: (ride) => host.lend?.(ride) ?? false,
+    mayLend: () => host.mayLend === true && !isIndoors(),
+    tug: () => {
+      haptics.play('lockHit');
+    },
+    took: () => host.playPlayerLine?.('steal'),
+  });
+  reportLeftCars(taking.cars);
+  const kerb = createKerb(
+    taking,
+    isOpenRoad,
+    (x, z) => host.wheelAt?.(x, z) ?? host.streetAt(x, z),
+  );
+
+  // ---- solid -----------------------------------------------------------------
+
+  /** One each for life: several lists of what is solid may be holding it at once. */
+  const solids = new WeakMap<Car, MovingBlocker>();
+  const lightOf = (post: Post): Light => lightAt(post.junction, post.phase, nowS);
+  let latest: WorldFrame | null = null;
+  const keep = (car: Car): boolean => car === taxi.car || car === pulledOver?.car;
+
+  return {
+    id: 'traffic',
+
+    get busy() {
+      return taxi.busy;
+    },
+    get inSeat() {
+      return taxi.aboard !== null;
+    },
+
+    update(frame): void {
+      latest = frame;
+      const now = prepare(frame);
+      if (now === null) {
+        taxi.update(frame);
+        return;
+      }
+      view ??= createFleetView(
+        host.budget,
+        host.materials.get('car-body'),
+        host.materials.get('car-glass'),
+        createTrafficShapes(),
+        CAPACITY,
+        MOST_POSTS,
+      );
+      const { drive: fleet, spawner, posts } = now;
+      const deltaS = frame.held ? 0 : Math.min(frame.deltaS, 0.1);
+      nowS += deltaS;
+      watch(frame);
+      peopleInS -= deltaS;
+      const isJump = Math.hypot(watcher.x - lastX, watcher.z - lastZ) > JUMP_M;
+      if (peopleInS <= 0 || isJump) {
+        peopleInS = PEOPLE_EVERY_S;
+        findPeople(watcher.x, watcher.z);
+      }
+      gather(frame);
+      if (isJump) {
+        if (!taxi.busy || lastX === Infinity) {
+          for (let i = fleet.cars.length - 1; i >= 0; i -= 1) {
+            const car = fleet.cars[i];
+            if (car !== undefined && !keep(car) && awayFrom(car) > 160) fleet.remove(car);
+          }
+          dropOff(now);
+          spawner.fill(watcher, CARS, obstacles);
+        }
+      }
+      lastX = watcher.x;
+      lastZ = watcher.z;
+
+      if (deltaS > 0) {
+        // A slow frame is two short ones, so nobody brakes a car's length late.
+        const steps = deltaS > 0.035 ? Math.ceil(deltaS / 0.034) : 1;
+        for (let i = 0; i < steps; i += 1) fleet.step(deltaS / steps, nowS, obstacles);
+        for (const car of fleet.cars) {
+          if (car.loose !== null && fleet.ground === null) car.y = host.streetAt(car.x, car.z);
+        }
+        spawner.step(watcher, CARS, obstacles, keep);
+        bump(frame, fleet, deltaS);
+        hail(frame, fleet, deltaS);
+        grumble(fleet);
+      }
+      if (deltaS > 0) {
+        taking.update(frame, fleet, isOnFoot(frame) && !taxi.busy, deltaS, watcher.sees);
+        if (host.mayLend === true) kerb.step(deltaS, watcher, now.graph, fleet, obstacles);
+      }
+      findTaxi(frame, fleet);
+      // Between a robotaxi and somebody else's door, the button means the nearer of the two.
+      const other = taking.near;
+      if (
+        near !== null &&
+        (taking.isBusy ||
+          (other !== null && distanceTo(other, frame.player) < distanceTo(near, frame.player)))
+      ) {
+        near = null;
+      }
+      taxi.update(frame);
+
+      if (posts.update(frame.deltaS, watcher.x, watcher.z)) view.setPosts(posts.list);
+      view.setLights(lightOf);
+      view.update(taking.cars, fleet.cars, taxi.aboard, frame.camera.position, nowS);
+      sounds.update(isIndoors() ? NO_CARS : fleet.cars, watcher.x, watcher.z, taxi.aboard);
+    },
+
+    prompt: () => (near === null ? taking.prompt : 'to ride'),
+
+    interact(): boolean {
+      if (near === null) return taking.interact();
+      if (latest === null) return false;
+      taxi.offer(near, latest);
+      near = null;
+      return true;
+    },
+
+    punch(x, z, headingRad): boolean {
+      if (streets === null || isIndoors()) return false;
+      for (const car of streets.drive.cars) {
+        if (Math.hypot(car.x - x, car.z - z) > car.spec.lengthM / 2 + 2) continue;
+        theirs.x = car.x;
+        theirs.z = car.z;
+        theirs.headingRad = car.headingRad;
+        theirs.halfWidthM = car.spec.widthM / 2;
+        theirs.halfLengthM = car.spec.lengthM / 2;
+        gapToPoint(theirs, x, z, reachable);
+        if (reachable.gapM > 1.1) continue;
+        // The fist goes where they are looking, so not at the car behind them.
+        const facing = Math.sin(headingRad) * reachable.nx + Math.cos(headingRad) * reachable.nz;
+        if (facing > -0.35) continue;
+        car.rollRad += 0.05;
+        car.pauseS = Math.max(car.pauseS, 2.5);
+        car.hazardsS = Math.max(car.hazardsS, 4);
+        honk(car, 2);
+        return true;
+      }
+      return false;
+    },
+
+    vacate(): void {
+      // Or the car would go on pulling them back into its seat.
+      taxi.drop();
+    },
+
+    collectBlockers(x, z, radiusM, out): void {
+      if (streets === null) return;
+      for (const post of streets.posts.blockers) {
+        if (Math.hypot(post.minX - x, post.minZ - z) < radiusM) out.push(post);
+      }
+    },
+
+    collectMovers(x, z, radiusM, out): void {
+      if (streets === null || isAsking || isIndoors()) return;
+      for (const list of [streets.drive.cars, taking.cars]) {
+        for (const car of list) {
+          // Whatever the player is in cannot also be in their way.
+          if (car === taxi.aboard || car === taking.driven) continue;
+          if (Math.hypot(car.x - x, car.z - z) > radiusM + car.spec.lengthM / 2) continue;
+          let solid = solids.get(car);
+          if (solid === undefined) {
+            solid = createMovingBlocker();
+            solids.set(car, solid);
+          }
+          placeBlocker(solid, car);
+          out.push(solid);
+        }
+      }
+    },
+
+    dispose(): void {
+      isDisposed = true;
+      reportCars([]);
+      reportLeftCars([]);
+      taking.clear();
+      taxi.dispose();
+      sounds.dispose();
+      view?.dispose();
+    },
+  };
+}

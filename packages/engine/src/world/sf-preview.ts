@@ -1,25 +1,26 @@
 /**
- * The whole of San Francisco, loaded on demand, to look at.
+ * The whole of San Francisco, loaded on demand: the world free roam, the story's city chapters
+ * and the airport stand in.
  *
- * This is a **viewer**, not the city. `san_francisco_california_usa.glb` is an 84 MB source
- * asset carrying 1.59 million triangles: ten times the download budget and four and a half
- * times the triangle budget, in one object, with no tiling and no LOD. It cannot be the
- * world the game runs in, and nothing here pretends otherwise — `docs/SF-TERRAIN-IMPORT.md`
- * describes the pipeline work that would turn it into one, and that work is not this.
+ * ## What is downloaded
  *
- * What it is for is the question the tiled bake cannot answer: *what does the city actually
- * look like*. Nine tiles of the Mission is 750 m across. This is 6.8 km by 4.8 km, with the
- * hills in it, and being able to fly over it is worth breaking every budget for as long as
- * the player is looking at it — which is why entering is explicit, why leaving restores the
- * tiled world, and why the overlay is told the truth about what it is drawing rather than
- * being spared the number.
+ * Not the model as it was bought. That is 88 MB and 1.59 million triangles in one piece, always
+ * on screen and never in a hurry, and it used to be laid out, painted and measured here, in the
+ * player's browser, every time. `scripts/optimise-sf.mjs` now does all of it once and writes
+ *
+ *   content/sf/city.bin     500 m squares, each with a simpler copy for the distance
+ *   content/sf/ground.bin   how high the ground is and where the roads are
+ *
+ * which come to 20 MB and need only unpacking. What is behind the camera is not drawn, and what
+ * is more than {@link FAR_M} away is drawn from the copy.
+ *
+ * If either is missing, or was made for another calibration than the one in `content/georef/`,
+ * the original is fetched and prepared on the spot by `sf-source.ts`: slow, but always right.
  *
  * ## It never ships in the bundle
  *
- * The GLB is fetched by URL at the moment it is asked for. It is not imported, so no
- * bundler ever sees it, so `dist/` stays under the 8 MB budget that CI enforces. In
- * development Vite serves it from the repo root; a production build simply will not find it,
- * and {@link loadSfPreview} reports that as a missing asset rather than hanging.
+ * Everything is fetched by URL at the moment it is asked for, so no bundler ever sees it and
+ * `dist/` stays under the 8 MB budget that CI enforces.
  *
  * ## Georeference
  *
@@ -30,18 +31,25 @@
  * conversion happens once, in tooling, and reaches the browser as three numbers.
  */
 
-import {
-  Box3,
-  Mesh,
-  MeshLambertMaterial,
-  Vector3,
-  type Group,
-  type Material,
-  type Object3D,
-} from 'three';
+import { Box3, LOD, Mesh, MeshLambertMaterial, Object3D, Vector3, type Material } from 'three';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-import { bakeSfHeightfield, type SfHeightfield } from './sf-heightfield.js';
+import { withSfDetail } from '../render/sf-shader.js';
+import { CitySquare } from './sf-facing.js';
+import { CITY_URL, GROUND_URL, WAYS_URL, fetchBytes } from './sf-files.js';
+import { decodeSfGround, isSfGround } from './sf-ground.js';
+import type { SfHeightfield } from './sf-heightfield.js';
+
+/**
+ * How far off the middle of a square is when its simpler copy takes over, engine metres. The
+ * nearest house in it is then 430 m away and what the copy leaves out is about two pixels wide.
+ */
+const FAR_M = 780;
+/** How much closer it must come before the true one is back, so that pacing does not flicker. */
+const FAR_SLACK = 0.06;
+/** How the name of a square's true mesh ends. See `scripts/optimise-sf.mjs`. */
+const TRUE_LEVEL = '-0';
 
 /**
  * What `scripts/fit-sf-georef.mjs` writes, reduced to the part the runtime applies.
@@ -72,18 +80,16 @@ export interface SfPreview {
   readonly root: Object3D;
   readonly bounds: SfPreviewBounds;
   readonly triangles: number;
-  /**
-   * The ground, sampled in O(1) — and the only thing in this model that knows where a wall
-   * is. Baked here rather than by the runtime because it is a property of the asset, and
-   * because the pass that builds it wants the geometry before anything else has touched it.
-   */
+  /** The ground, sampled in O(1) — and the only thing here that knows where a wall is. */
   readonly heightfield: SfHeightfield;
+  /** Whether the surface under a point is a road. See `bakeSfRoads`. */
+  readonly isRoad: (x: number, z: number) => boolean;
   /** Removes it from the scene and frees every buffer it owns. */
   dispose(): void;
 }
 
 export interface LoadSfPreviewOptions {
-  /** Where the GLB is served from. */
+  /** Where the original GLB is, for when the prepared city is not. */
   readonly modelUrl: string;
   /** Where the fitted calibration is served from. */
   readonly georefUrl: string;
@@ -145,53 +151,11 @@ export async function fetchSfGeoref(url: string, signal?: AbortSignal): Promise<
   };
 }
 
-/**
- * Streams the GLB into an `ArrayBuffer`, reporting progress.
- *
- * `GLTFLoader.loadAsync` has an `onProgress` of its own, but it only fires when the server
- * sends a length and it gives nothing to hang a cancel on. At 84 MB the difference between
- * a progress bar and a frozen tab is the difference between a feature and a bug report, so
- * the bytes are pulled here and handed to the parser already in memory.
- */
-async function fetchModelBytes(options: LoadSfPreviewOptions): Promise<ArrayBuffer> {
-  const { modelUrl, onProgress, signal } = options;
-  const response = await fetch(modelUrl, signal === undefined ? {} : { signal });
-  if (!response.ok) {
-    throw new SfPreviewError(
-      `No model at ${modelUrl} (${String(response.status)}). ` +
-        'The terrain export is only served by the dev server; a production build does not carry it.',
-    );
-  }
+/** The first two bytes of anything gzipped, and never of a page of HTML served in its place. */
+const GZIP_MAGIC = 0x8b1f;
 
-  const declared = Number(response.headers.get('content-length') ?? '');
-  const total = Number.isFinite(declared) && declared > 0 ? declared : null;
-  const body = response.body;
-  if (body === null) {
-    // No streaming body — a test double, or a browser that gave us the whole thing at once.
-    onProgress?.(null);
-    return response.arrayBuffer();
-  }
-
-  const reader = body.getReader();
-  const chunks: Uint8Array[] = [];
-  let received = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
-    }
-    chunks.push(value);
-    received += value.byteLength;
-    onProgress?.(total === null ? null : Math.min(1, received / total));
-  }
-
-  const bytes = new Uint8Array(received);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return bytes.buffer;
+function isGzip(bytes: ArrayBuffer): boolean {
+  return bytes.byteLength >= 2 && new DataView(bytes).getUint16(0, true) === GZIP_MAGIC;
 }
 
 /**
@@ -214,106 +178,201 @@ function assertBinaryGltf(bytes: ArrayBuffer, modelUrl: string): void {
   );
 }
 
-function triangleCountOf(root: Object3D): number {
-  let triangles = 0;
-  root.traverse((node) => {
-    if (!(node instanceof Mesh)) {
-      return;
+interface City {
+  readonly root: Object3D;
+  readonly heightfield: SfHeightfield;
+  readonly isRoad: (x: number, z: number) => boolean;
+}
+
+/** The prepared city, or null when there is none for this calibration. */
+async function loadPrepared(
+  georefLoad: Promise<SfGeoref>,
+  options: LoadSfPreviewOptions,
+): Promise<City | null> {
+  const { onProgress, signal } = options;
+  // One bar for both files, once both have said how long they are.
+  const files: { received: number; total: number | null }[] = [
+    { received: 0, total: null },
+    { received: 0, total: null },
+  ];
+  const report = (slot: number) => (received: number, total: number | null) => {
+    files[slot] = { received, total };
+    let had = 0;
+    let all = 0;
+    for (const file of files) {
+      if (file.total === null) {
+        onProgress?.(null);
+        return;
+      }
+      had += file.received;
+      all += file.total;
     }
-    const geometry = node.geometry;
-    const index = geometry.getIndex();
-    const position = geometry.getAttribute('position');
-    if (index !== null) {
-      triangles += index.count / 3;
-    } else if (position !== undefined) {
-      triangles += position.count / 3;
+    onProgress?.(Math.min(1, had / all));
+  };
+  const [georef, packed, ground] = await Promise.all([
+    georefLoad,
+    fetchBytes(CITY_URL, signal, report(0)),
+    fetchBytes(GROUND_URL, signal, report(1)),
+  ]);
+  if (packed === null || ground === null || !isGzip(packed) || !isSfGround(ground)) {
+    return null;
+  }
+
+  const unpacked = new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const [gltf, { heightfield, isRoad }] = await Promise.all([
+    new Response(unpacked).arrayBuffer().then((bytes) => loader.parseAsync(bytes, '')),
+    decodeSfGround(ground),
+  ]);
+  if (!sameGeoref(gltf.scene.userData['transform'], georef)) {
+    disposeOf(gltf.scene);
+    return null;
+  }
+  return { root: inSquares(gltf.scene), heightfield, isRoad };
+}
+
+function sameGeoref(made: unknown, georef: SfGeoref): boolean {
+  return (
+    isGeoref(made) &&
+    made.horizontalScale === georef.horizontalScale &&
+    made.offsetX === georef.offsetX &&
+    made.offsetY === georef.offsetY &&
+    made.offsetZ === georef.offsetZ
+  );
+}
+
+/** Each square of the file as one object that picks its own copy by how far off the camera is. */
+function inSquares(file: Object3D): Object3D {
+  const root = new Object3D();
+  for (const square of [...file.children]) {
+    const lod = new CitySquare();
+    lod.name = square.name;
+    lod.position.copy(square.position);
+    lod.scale.copy(square.scale);
+    for (const mesh of [...square.children]) {
+      if (mesh instanceof Mesh) {
+        // glTF writes what is not its own with an underscore, and three keeps it.
+        for (const name of ['surface', 'facade']) {
+          const attribute = mesh.geometry.getAttribute(`_${name}`);
+          if (attribute !== undefined) {
+            mesh.geometry.setAttribute(name, attribute);
+            mesh.geometry.deleteAttribute(`_${name}`);
+          }
+        }
+        lod.addLevel(mesh, mesh.name.endsWith(TRUE_LEVEL) ? 0 : FAR_M, FAR_SLACK);
+      }
+    }
+    root.add(lod);
+  }
+  return root;
+}
+
+/** The original, prepared here and now. See `sf-source.ts`. */
+async function loadOriginal(georef: SfGeoref, options: LoadSfPreviewOptions): Promise<City> {
+  const { modelUrl, onProgress, signal } = options;
+  const [bytes, ways, { prepareSfSource }] = await Promise.all([
+    fetchBytes(modelUrl, signal, (received, total) => {
+      onProgress?.(total === null ? null : Math.min(1, received / total));
+    }),
+    fetchBytes(WAYS_URL, signal, () => undefined),
+    import('./sf-source.js'),
+  ]);
+  if (bytes === null || ways === null) {
+    throw new SfPreviewError(
+      `No city at ${CITY_URL} and no model at ${modelUrl}, or no streets at ${WAYS_URL}. ` +
+        'Run: node scripts/optimise-sf.mjs. The original model is only served by the dev ' +
+        'server; a production build does not carry it.',
+    );
+  }
+  assertBinaryGltf(bytes, modelUrl);
+  return prepareSfSource(bytes, new TextDecoder().decode(ways), georef);
+}
+
+function disposeOf(root: Object3D): void {
+  root.removeFromParent();
+  root.traverse((node) => {
+    if (node instanceof CitySquare) {
+      node.dispose();
+    } else if (node instanceof Mesh) {
+      node.geometry.dispose();
     }
   });
-  return Math.round(triangles);
 }
 
 /**
- * Replaces the asset's materials with the game's flat look.
+ * Gives every square the one material the city is drawn with.
  *
- * The export ships two materials and no textures at all, so there is nothing to preserve and
- * every reason to swap: `CLAUDE.md` rules out PBR outright, and a `MeshStandardMaterial`
- * across 1.59 million triangles is the single most expensive thing this preview could do.
- * Lambert with vertex colours where they exist is both cheaper and closer to how the rest of
- * the city looks.
- *
- * The replacements are owned by the preview and disposed with it. They are deliberately
- * *not* taken from the shared `MaterialRegistry`: that registry is capped at 20 keys and
- * budgeted for the streamed city, and a viewer that is already over every other budget has
- * no business spending entries there.
+ * One Lambert material with the colours in the vertices: `CLAUDE.md` rules out PBR, and the
+ * windows and lane markings are drawn inside it. See `paintLayer` and {@link withSfDetail}.
+ * It is owned by the city and disposed with it, and deliberately *not* taken from the shared
+ * `MaterialRegistry`, whose few keys are budgeted for the streamed Mission.
  */
-function restyle(root: Object3D, owned: Material[]): void {
-  const replaced = new Map<Material, MeshLambertMaterial>();
+function restyle(root: Object3D): Material {
+  const flat = withSfDetail(new MeshLambertMaterial({ vertexColors: true }));
+  const spent = new Set<Material>();
   root.traverse((node) => {
+    // Nothing here ever moves.
+    node.updateMatrix();
+    node.matrixAutoUpdate = false;
     if (!(node instanceof Mesh)) {
       return;
     }
-    const source = node.material;
-    if (Array.isArray(source)) {
-      // No primitive in this asset has a material array; if a re-export ever produces one,
-      // leaving it alone is better than guessing which slot is which.
-      return;
-    }
-    let flat = replaced.get(source);
-    if (flat === undefined) {
-      flat = new MeshLambertMaterial({
-        color: 0xb9b4a8,
-        vertexColors: 'vertexColors' in source ? source.vertexColors : false,
-      });
-      replaced.set(source, flat);
-      owned.push(flat);
+    for (const material of [node.material].flat()) {
+      spent.add(material);
     }
     node.material = flat;
-    // Exactly one realtime shadow caster is budgeted for the whole game and it is the
-    // player. A 1.59-million-triangle shadow pass would be the end of the frame.
+    // Exactly one realtime shadow caster is budgeted for the whole game and it is the player.
     node.castShadow = false;
     node.receiveShadow = true;
-    source.dispose();
   });
+  for (const material of spent) {
+    material.dispose();
+  }
+  return flat;
 }
 
-/**
- * Downloads, reprojects and returns the whole city as one object.
- *
- * The scale is applied to `x` and `z` only. The vertical is already true metres — scaling it
- * with the horizontal is precisely the mistake that would make every hill 21% too shallow,
- * which is the failure `docs/SF-TERRAIN-IMPORT.md` §2 exists to prevent.
- */
+/** The meshes at full detail: what the city *is*, whichever copies happen to be drawn. */
+function trueMeshes(root: Object3D): Mesh[] {
+  const meshes: Mesh[] = [];
+  root.traverse((node) => {
+    if (!(node instanceof Mesh)) {
+      return;
+    }
+    const square = node.parent;
+    if (!(square instanceof LOD) || square.levels[0]?.object === node) {
+      meshes.push(node);
+    }
+  });
+  return meshes;
+}
+
+/** Downloads the whole city and returns it as one object. */
 export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPreview> {
-  const [georef, bytes] = await Promise.all([
-    fetchSfGeoref(options.georefUrl, options.signal),
-    fetchModelBytes(options),
-  ]);
+  const georefLoad = fetchSfGeoref(options.georefUrl, options.signal);
+  const { root, heightfield, isRoad } =
+    (await loadPrepared(georefLoad, options)) ?? (await loadOriginal(await georefLoad, options));
 
-  assertBinaryGltf(bytes, options.modelUrl);
-
-  const gltf = await new GLTFLoader().parseAsync(bytes, '');
-  const root: Group = gltf.scene;
-
-  root.scale.set(georef.horizontalScale, 1, georef.horizontalScale);
-  root.position.set(georef.offsetX, georef.offsetY, georef.offsetZ);
+  const material = restyle(root);
   root.updateMatrixWorld(true);
-
-  const owned: Material[] = [];
-  restyle(root, owned);
-
-  const box = new Box3().setFromObject(root);
-  const size = new Vector3();
-  box.getSize(size);
+  for (const square of root.children) {
+    if (square instanceof CitySquare) {
+      square.settle(square.children.filter((copy) => copy instanceof Mesh));
+    }
+  }
+  const box = new Box3();
+  let triangles = 0;
+  for (const mesh of trueMeshes(root)) {
+    box.expandByObject(mesh);
+    const count = mesh.geometry.getIndex()?.count ?? mesh.geometry.getAttribute('position').count;
+    triangles += count / 3;
+  }
   // An empty or degenerate box means the parse produced no geometry, which otherwise shows
   // up as a camera placed at infinity looking at nothing.
+  const size = box.getSize(new Vector3());
   if (!Number.isFinite(size.x) || size.x <= 0) {
     throw new SfPreviewError('Model parsed but contains no geometry');
   }
-
-  // After `restyle`, which does not touch geometry, and before anything is drawn. A quarter
-  // of a second against a download measured in seconds, and it is what makes the ground
-  // free to sample for the rest of the session.
-  const heightfield = bakeSfHeightfield(root);
 
   return {
     root,
@@ -325,17 +384,11 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
       maxY: box.max.y,
     },
     heightfield,
-    triangles: triangleCountOf(root),
+    isRoad,
+    triangles: Math.round(triangles),
     dispose(): void {
-      root.removeFromParent();
-      root.traverse((node) => {
-        if (node instanceof Mesh) {
-          node.geometry.dispose();
-        }
-      });
-      for (const material of owned) {
-        material.dispose();
-      }
+      disposeOf(root);
+      material.dispose();
     },
   };
 }

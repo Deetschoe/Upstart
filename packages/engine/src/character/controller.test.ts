@@ -26,6 +26,9 @@ function intent(partial: Partial<MoveIntent> = {}): MoveIntent {
     punchHeld: false,
     jumpHeld: false,
     descendHeld: false,
+    lookBackHeld: false,
+    focusHeld: false,
+    bothPedals: 0,
     edges: NO_EDGES,
     slot: null,
     ...partial,
@@ -451,6 +454,38 @@ describe('character controller', () => {
     run(controller, 0.5, intent());
     controller.commit(0.1, 0.2);
     expect(controller.committedS).toBeGreaterThan(1.4);
+  });
+
+  it('keeps its feet on the ground down a hill, at a walk and at a sprint', () => {
+    for (const sprint of [false, true]) {
+      const body = new Object3D();
+      const controller = createCharacterController(body);
+      // One in three, steeper than any street in the city.
+      const heightAt = (_x: number, z: number): number => 40 + z / 3;
+      controller.groundHeightAt = heightAt;
+      controller.teleport(0, heightAt(0, 0), 0);
+      run(controller, 0.2, intent());
+      run(controller, 3, intent({ z: 1, sprint }), () => {
+        expect(controller.grounded).toBe(true);
+        expect(body.position.y).toBeCloseTo(heightAt(0, body.position.z), 5);
+      });
+      expect(body.position.z).toBeLessThan(-5);
+    }
+  });
+
+  it('falls off the edge of a roof instead of walking on the air', () => {
+    const body = new Object3D();
+    const controller = createCharacterController(body);
+    controller.groundHeightAt = (_x, z) => (z > -3 ? 8 : 0);
+    controller.teleport(0, 8, 0);
+    let fell = false;
+    run(controller, 4, intent({ z: 1 }), () => {
+      fell ||= !controller.grounded && body.position.y < 7 && body.position.y > 1;
+    });
+    expect(body.position.z).toBeLessThan(-3);
+    expect(fell).toBe(true);
+    expect(body.position.y).toBe(0);
+    expect(controller.grounded).toBe(true);
   });
 });
 

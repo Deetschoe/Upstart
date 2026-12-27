@@ -6,6 +6,7 @@ import {
   SCREEN_COLUMNS,
   moveCraftCursor,
   moveCursor,
+  padHint,
   slotForVisual,
   visualForSlot,
 } from './inventory-screen.js';
@@ -55,6 +56,20 @@ describe('inventory screen navigation', () => {
   it('survives a degenerate grid rather than dividing by zero', () => {
     expect(moveCursor(3, 'ArrowDown', 0, SCREEN_COLUMNS)).toBe(0);
     expect(moveCursor(3, 'ArrowDown', TOTAL, 0)).toBe(0);
+  });
+});
+
+describe('the hint under the bag', () => {
+  const pad = { confirm: 'Cross', crafting: 'R1', bag: 'L1', close: 'Triangle' };
+
+  it('names the shoulder button that leads somewhere from here', () => {
+    expect(padHint(pad, 'bag', null)).toContain('R1 for crafting');
+    expect(padHint(pad, 'craft', null)).toContain('L1 for the bag');
+    expect(padHint(pad, 'craft', null)).not.toContain('R1');
+  });
+
+  it('says how to put down what is in the hand', () => {
+    expect(padHint(pad, 'bag', 'drink')).toMatch(/^Holding .+Cross puts it down/);
   });
 });
 

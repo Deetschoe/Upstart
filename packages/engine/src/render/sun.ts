@@ -60,6 +60,7 @@ import {
 } from 'three';
 
 import { inverseLerpClamped, lerp } from '../core/math.js';
+import { CITY_UNIFORMS, advanceWind } from './city-shader.js';
 import { createCelestial, type Celestial } from './celestial.js';
 import { createClouds, type Clouds } from './clouds.js';
 import { PALETTE, type MaterialRegistry } from './materials.js';
@@ -99,10 +100,11 @@ const SUN_MIN_DIRECTION_RAD = 2 * DEG_TO_RAD;
  * Peak direct intensity, reached once the sun is well clear of the horizon.
  *
  * Post-r155 Three.js uses physically-based light units, where the pre-r155 default of 1
- * renders visibly flat. 2.4 direct against 1.1 fill gives a lit-to-shadow ratio of about
- * 3:1, which keeps flat-shaded facets separable without crushing the shadow side.
+ * renders visibly flat. 2.2 direct against the fill and the bounce below lights a sunny wall
+ * about three times as brightly as a shaded one: facets stay separable and paint in shade
+ * still has a colour.
  */
-const SUN_INTENSITY = 2.4;
+const SUN_INTENSITY = 2.2;
 
 /**
  * The altitude band the direct sun fades across.
@@ -116,15 +118,38 @@ const SUN_DARK_RAD = -6 * DEG_TO_RAD;
 const SUN_FULL_RAD = 8 * DEG_TO_RAD;
 
 /** Fill intensity by day, and the floor it settles to once the sun is down. */
-const FILL_INTENSITY = 1.1;
+const FILL_INTENSITY = 1.15;
 /**
- * Night is not black. 0.35 against a near-black sky colour leaves geometry readable in
- * silhouette without pretending there is moonlight, and it is the term street lamps will
- * eventually be added *against* rather than instead of.
+ * What the ground sends back up by day: sunlit concrete, pale and warm.
+ *
+ * This was the colour of asphalt, and a wall in shade gets half its light from below, so the shaded
+ * side of a street had only blue sky to be seen by and went to navy whatever it was painted. By
+ * night it is asphalt again, because the night fill is a much larger number.
  */
-const FILL_INTENSITY_NIGHT = 0.35;
+const COLOUR_BOUNCE_DAY = new Color(0xb3a48c);
+const COLOUR_BOUNCE_NIGHT = new Color(PALETTE.asphalt);
+/**
+ * Night is not black. The number is larger than the daytime one because the colour it scales is
+ * the night sky's, which is a hundredth as bright: 4.5 against that is still a dark street, but one
+ * where a kerb, a parked car and a person can be told apart. At 0.35 they could not.
+ */
+const FILL_INTENSITY_NIGHT = 4.5;
+/**
+ * The light of a lamplit street on whatever stands in it, fading in as the sun goes down.
+ *
+ * Windows, lamps and road glow by themselves, which lit a night street but not the person in it:
+ * their clothes and face come from ordinary Lambert materials and were a silhouette on a bright
+ * pavement. This reaches every material without touching one. It is a second hemisphere and not a
+ * lamp because it has no direction, so it needs no shadow, and the ground half is strong because
+ * lamplight comes back off the pavement: that is what lights a face under a cap.
+ */
+const COLOUR_STREET_ABOVE = new Color(0xffe0bd);
+const COLOUR_STREET_BELOW = new Color(0xd9b48c);
+const STREET_INTENSITY_NIGHT = 0.95;
+/** By day the same light is the sunny side of the street lighting the shaded one. */
+const STREET_INTENSITY_DAY = 0.5;
 const FILL_NIGHT_RAD = -12 * DEG_TO_RAD;
-const FILL_DAY_RAD = 6 * DEG_TO_RAD;
+const FILL_DAY_RAD = 0;
 
 /**
  * Sun colour stops. Warm-orange on the horizon, where the light has crossed the most
@@ -196,6 +221,8 @@ export interface SkyOptions {
 export interface Sky {
   readonly sun: DirectionalLight;
   readonly fill: HemisphereLight;
+  /** Lamplight by night, light off the sunny side by day. It casts no shadow. */
+  readonly street: HemisphereLight;
   /** 0 or 1, tracking {@link Sky.setShadowsEnabled}. The budget is 1; it is never 2. */
   readonly shadowCasters: number;
   /**
@@ -284,6 +311,10 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
   fill.name = 'sky-fill';
   scene.add(fill);
 
+  const street = new HemisphereLight(COLOUR_STREET_ABOVE, COLOUR_STREET_BELOW, 0);
+  street.name = 'street-light';
+  scene.add(street);
+
   let shadowsEnabled = false;
   let timeOverrideMs: number | null = null;
   let timeMs = 0;
@@ -370,12 +401,15 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
       FILL_INTENSITY,
       inverseLerpClamped(FILL_NIGHT_RAD, FILL_DAY_RAD, altitudeRad),
     );
+    fill.groundColor.lerpColors(COLOUR_BOUNCE_NIGHT, COLOUR_BOUNCE_DAY, daylight);
 
     // Published last, after every colour above has been written, so nothing downstream can
     // read a half-updated sky. `horizon` and `sunColour` are aliases and need no assignment.
     state.altitudeRad = altitudeRad;
     state.azimuthRad = azimuthRad;
     state.daylight = daylight;
+    CITY_UNIFORMS.night.value = 1 - daylight;
+    street.intensity = lerp(STREET_INTENSITY_NIGHT, STREET_INTENSITY_DAY, daylight);
   }
 
   applyTime(Date.now());
@@ -383,6 +417,7 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
   return {
     sun,
     fill,
+    street,
 
     get shadowCasters(): number {
       return shadowsEnabled ? 1 : 0;
@@ -421,6 +456,7 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
     },
 
     draw(deltaS: number, cameraPosition: Vector3): void {
+      advanceWind(deltaS);
       dome?.update(state, deltaS, cameraPosition);
       celestial?.update(state, deltaS, cameraPosition);
       clouds?.update(state, deltaS, cameraPosition);
@@ -485,9 +521,11 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
       scene.remove(sun.target);
       scene.remove(sun);
       scene.remove(fill);
+      scene.remove(street);
       sun.shadow.dispose();
       sun.dispose();
       fill.dispose();
+      street.dispose();
       // This module put them there, so this module takes them away.
       scene.background = null;
       scene.fog = null;

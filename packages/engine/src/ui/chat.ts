@@ -34,6 +34,7 @@
  *    not typing, and unable to move.
  */
 
+import { uiSound } from '../audio/ui-sound.js';
 import type { Keyboard, MoveIntent } from '../input/keyboard.js';
 
 /** How a printed line reads: what the player said, what the game answered, what went wrong. */
@@ -368,6 +369,7 @@ export function createChat(options: ChatOptions): Chat {
       return;
     }
     open = true;
+    uiSound.play('chatOpen');
     keyboard.setCaptured(true);
     // The mouse comes back to the player. The follow camera holds pointer lock, and a locked
     // pointer means every twitch while typing swings the camera — and no way to click into

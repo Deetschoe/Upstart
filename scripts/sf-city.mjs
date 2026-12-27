@@ -1,0 +1,53 @@
+/**
+ * Reads the San Francisco model with the engine's own code, for the scripts that make files of it.
+ *
+ * Both what is drawn (`optimise-sf.mjs`) and what is driven on (`traffic/bake-lanes.mjs`) come
+ * from here, so that no car can be sent down a street that is not there.
+ */
+import { readFile, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { createServer } from 'vite';
+
+export const ROOT = fileURLToPath(new URL('..', import.meta.url));
+export const MODEL = join(ROOT, 'san_francisco_california_usa.glb');
+const GEOREF = join(ROOT, 'content/georef/san_francisco_california_usa.json');
+/** Written by `sf-ways.mjs`. */
+const WAYS = join(ROOT, 'content/osm/san-francisco-ways.txt');
+/** A git-lfs pointer is about 130 bytes; the real model is tens of megabytes. */
+const LFS_POINTER_MAX_BYTES = 1024;
+
+/**
+ * Calls `use` with the city, where the model stands, and a way to load more of the engine, which
+ * is TypeScript whose imports end in `.js`: Node cannot follow those and Vite can.
+ */
+export async function withCity(use) {
+  if ((await stat(MODEL)).size <= LFS_POINTER_MAX_BYTES) {
+    throw new Error('san_francisco_california_usa.glb is a git-lfs pointer. Run: git lfs pull');
+  }
+  const vite = await createServer({
+    root: ROOT,
+    configFile: false,
+    appType: 'custom',
+    logLevel: 'error',
+    cacheDir: join(tmpdir(), 'grandfun-sf-city'),
+    optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, hmr: false, ws: false },
+  });
+  try {
+    const load = (path) => vite.ssrLoadModule(`/packages/engine/src/${path}`);
+    const { prepareSfSource } = await load('world/sf-source.ts');
+    const { transform } = JSON.parse(await readFile(GEOREF, 'utf8'));
+    const file = await readFile(MODEL);
+    const source = await prepareSfSource(
+      file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength),
+      await readFile(WAYS, 'utf8'),
+      transform,
+    );
+    return await use({ source, transform, load });
+  } finally {
+    await vite.close();
+  }
+}

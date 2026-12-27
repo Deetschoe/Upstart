@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "GrandEngine — GrandFun’s browser runtime layer, built on top of Three.js.",
   "exports": {
     ".": "./src/index.ts"

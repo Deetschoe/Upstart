@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { INVENTORY_SLOTS, QUICK_SLOTS, createInventory } from './inventory.js';
+import { INVENTORY_SLOTS, QUICK_SLOTS, addToHand, createInventory } from './inventory.js';
 
 describe('inventory', () => {
   it('fills the lowest empty slot and reports when it is full', () => {
@@ -121,5 +121,29 @@ describe('inventory', () => {
     inventory.add('building');
     expect(inventory.held).toBe('building');
     expect(inventory.count).toBe(1);
+  });
+
+  it('puts what the story asks for where the slot buttons reach it, whatever is held', () => {
+    const inventory = createInventory();
+    for (const kind of ['drink', 'food', 'coffee', 'boardingPass', 'laptop'] as const) {
+      inventory.add(kind);
+    }
+    addToHand(inventory, 'building');
+    expect(inventory.slots.slice(0, QUICK_SLOTS)).toEqual([
+      'building',
+      'food',
+      'coffee',
+      'boardingPass',
+      'laptop',
+    ]);
+    // The drink is in the bag, not gone.
+    expect(inventory.slots[QUICK_SLOTS]).toBe('drink');
+  });
+
+  it('takes an empty quick slot first', () => {
+    const inventory = createInventory();
+    inventory.add('drink');
+    addToHand(inventory, 'coffee');
+    expect(inventory.slots.slice(0, 2)).toEqual(['drink', 'coffee']);
   });
 });

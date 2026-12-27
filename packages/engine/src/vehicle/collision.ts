@@ -28,7 +28,7 @@
 import {
   BLOCKER_EPSILON,
   BLOCKER_RESOLVE_PASSES,
-  pushOutOfBox,
+  pushOut,
   type Blocker,
 } from '../world/blockers.js';
 
@@ -101,6 +101,12 @@ const BOUNCE_FULL_MPS = 45;
 const BOUNCE_AT_FLOOR = 0.05;
 const BOUNCE_AT_FULL = 0.28;
 
+/** Above this, about 60 degrees, a hit is square: the car stops there and does not swing round. */
+const SQUARE_HIT = 0.87;
+
+/** Most the nose may swing in one step, so that being put down inside a wall is not a spin. */
+const MAX_TURN_RAD = 0.08;
+
 /**
  * What fraction of an impact at `closingMps` comes back as reverse speed.
  *
@@ -129,13 +135,17 @@ export function bounceFraction(closingMps: number): number {
  * speed. Projecting that onto the accumulated push direction gives how square the impact
  * was — 1 for head-on, 0 for a graze. The component aimed into the surface is removed and a
  * fraction of it is returned in the opposite direction; the component along the face is
- * untouched. Sideswiping a wall therefore still costs almost nothing and the car slides
- * along it, which is what makes a narrow street driveable rather than a trap, and a head-on
- * hit now comes back off the building instead of sticking to it.
+ * kept. Sideswiping a wall therefore costs almost nothing and the car slides along it, which
+ * is what makes a narrow street driveable rather than a trap, and a head-on hit comes back off
+ * the building instead of sticking to it.
  *
- * `speed × (1 − into × (1 + bounce))` is that whole rule. At `into = 0` it is the identity;
- * at `into = 1` it is `−bounce × speed`, the textbook coefficient of restitution with the
- * tangential half already accounted for by `into` being less than one everywhere else.
+ * `speed × (√(1 − into²) − into × bounce)` is that whole rule. At `into = 0` it is the
+ * identity; at `into = 1` it is `−bounce × speed`, the textbook coefficient of restitution.
+ *
+ * The nose also gives way. The rule runs every step, so a car still aimed into the wall pays it
+ * sixty times a second, and one held there on the throttle crawled. Whatever pushed one end of
+ * the car out also turned it, by that distance over the length it acts at, until it lies along
+ * the wall. A square hit has no side to turn to and is left as it is.
  */
 export function resolveCarCollision(
   pose: CarPose,
@@ -165,7 +175,7 @@ export function resolveCarCollision(
       const probeX = x + sin * along;
       const probeZ = z + cos * along;
       for (const blocker of blockers) {
-        const push = pushOutOfBox(probeX, probeZ, radius, blocker);
+        const push = pushOut(probeX, probeZ, radius, blocker);
         if (push === null) {
           continue;
         }
@@ -194,11 +204,17 @@ export function resolveCarCollision(
   // Only the part of the speed actually aimed at the wall counts as the impact, so a car
   // scraping a face at 40 m/s does not get thrown off it the way a head-on hit does.
   const restitution = bounceFraction(Math.abs(pose.speedMps) * into);
+  const turnRad =
+    into > SQUARE_HIT || reach === 0
+      ? 0
+      : Math.min(Math.asin(into), pushLength / reach, MAX_TURN_RAD);
+  // Which way round: the sign of the cross product of the travel and the way out of the wall.
+  const side = Math.sign((cos * normalX - sin * normalZ) * direction);
 
   return {
     x,
     z,
-    headingRad: pose.headingRad,
-    speedMps: pose.speedMps * (1 - into * (1 + restitution)),
+    headingRad: pose.headingRad + side * turnRad,
+    speedMps: pose.speedMps * (Math.sqrt(Math.max(0, 1 - into * into)) - into * restitution),
   };
 }

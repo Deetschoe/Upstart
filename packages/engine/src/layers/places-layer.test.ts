@@ -1,0 +1,160 @@
+import { Material, PerspectiveCamera, Scene } from 'three';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { PLACE_SITES } from '../gameplay/place-sites.js';
+import type { StoryEvent } from '../gameplay/story.js';
+import {
+  createLayerStack,
+  type LayerStack,
+  type WorldFrame,
+  type WorldHost,
+} from '../runtime/world-layer.js';
+import { loadCafePlan } from '../places/cafe-registry.js';
+import { DOORS } from '../places/doors.js';
+import { buildRoom } from '../places/rooms.js';
+import { createPlacesLayer } from './places-layer.js';
+
+const STREET_FAR_M = 4000;
+
+interface Bench {
+  readonly layers: LayerStack;
+  readonly camera: PerspectiveCamera;
+  /** Everything that happened, in order: what the story was told, and every move. */
+  readonly log: string[];
+  /** Whoever is not the shop moving the player. */
+  put(x: number, z: number, y?: number): void;
+  frames(count: number): void;
+  /** Stands him at the door until its plan has been fetched. */
+  arrive(): Promise<void>;
+  /** What the game said to him, last first. */
+  readonly notes: string[];
+}
+
+function bench(): Bench {
+  const log: string[] = [];
+  const camera = new PerspectiveCamera(60, 1, 0.1, STREET_FAR_M);
+  const at = { x: PLACE_SITES.cafe.x, y: 14, z: PLACE_SITES.cafe.z };
+  const notes: string[] = [];
+  const quiet = { play: () => undefined, doorChime: () => undefined, cue: () => true };
+  const host = {
+    container: { append: () => undefined },
+    scene: new Scene(),
+    materials: { get: () => new Material() },
+    budget: { addMergedStatic: () => undefined, remove: () => undefined },
+    inventory: { slots: [] },
+    mixer: quiet,
+    haptics: quiet,
+    // A tile still on its way, so there are no shopfronts to build.
+    streetAt: () => 0,
+    stage: () => undefined,
+    note: (text: string) => notes.unshift(text),
+    emit: ({ kind, place }: StoryEvent) => log.push(`${kind} ${place ?? ''}`),
+    movePlayer(pose: { x: number; z: number }, y = 14) {
+      Object.assign(at, { x: pose.x, y, z: pose.z });
+      log.push('moved');
+    },
+  };
+  const layers = createLayerStack(host as unknown as WorldHost, [createPlacesLayer]);
+  const frames = (count: number): void => {
+    for (let frame = 0; frame < count; frame += 1) {
+      layers.update({
+        deltaS: 0.05,
+        world: 'mission',
+        held: false,
+        detached: false,
+        story: null,
+        chaptersDone: 0,
+        camera,
+        forwardX: 0,
+        forwardZ: 1,
+        car: null,
+        player: { ...at, headingRad: 0, speedMps: 0, alive: true, mode: 'onFoot', flying: false },
+      } as unknown as WorldFrame);
+    }
+  };
+  return {
+    layers,
+    camera,
+    log,
+    notes,
+    frames,
+    async arrive() {
+      await vi.waitFor(() => {
+        frames(1);
+        expect(layers.prompt()).toMatch(/^to enter/);
+      });
+    },
+    put(x, z, y = 14) {
+      Object.assign(at, { x, y, z });
+    },
+  };
+}
+
+beforeEach(() => {
+  vi.stubGlobal('document', {
+    createElement: () => ({ style: { display: 'none' }, remove: () => undefined }),
+  });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('a shop the player is moved out of', () => {
+  it('shuts and says so before the move, and only once', async () => {
+    const { layers, camera, log, put, frames, arrive } = bench();
+    await arrive();
+    expect(layers.interact()).toBe(true);
+    frames(30);
+    expect(layers.room?.id).toBe('cafe');
+    expect(camera.far).toBeLessThan(STREET_FAR_M);
+
+    layers.vacate();
+    expect(layers.room).toBeNull();
+    expect(camera.far).toBe(STREET_FAR_M);
+    expect(log).toEqual(['moved', 'enter cafe', 'leave cafe']);
+
+    put(-90, 1676);
+    frames(3);
+    expect(log).toEqual(['moved', 'enter cafe', 'leave cafe']);
+  });
+
+  it('does not take somebody in who was moved away as its door closed', async () => {
+    const { layers, log, put, frames, arrive } = bench();
+    await arrive();
+    layers.interact();
+    frames(2);
+    expect(layers.busy).toBe(true);
+    layers.vacate();
+    put(-90, 1676);
+    frames(30);
+    expect(layers.room).toBeNull();
+    expect(layers.busy).toBe(false);
+    expect(log).toEqual([]);
+  });
+});
+
+describe('the laptop in a café', () => {
+  it('says what is missing: a chair, and then a latte', async () => {
+    const { layers, notes, put, frames, arrive } = bench();
+    expect(layers.useItem('laptop')).toBe(true);
+    expect(notes[0]).toMatch(/sit down in a café/i);
+    await arrive();
+    layers.interact();
+    frames(30);
+
+    const plan = await loadCafePlan('cafe');
+    if (plan === null) throw new Error('no plan');
+    const seat = buildRoom(plan, { x: 0, y: 0, z: 0 }, false).seats[0];
+    const door = DOORS.find(({ id }) => id === 'cafe');
+    if (seat === undefined || door === undefined) throw new Error('no chair');
+    put(door.x + seat.x, door.z + seat.z, -120);
+    frames(1);
+    expect(layers.prompt()).toBe('to sit down');
+    layers.interact();
+    expect(notes[0]).toMatch(/\$6 latte/);
+    expect(layers.busy).toBe(false);
+    expect(layers.isSittingDown).toBe(true);
+    layers.vacate();
+    expect(layers.isSittingDown).toBe(false);
+  });
+});

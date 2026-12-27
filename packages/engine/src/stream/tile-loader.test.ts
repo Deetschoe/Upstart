@@ -402,8 +402,8 @@ describe('createTileLoader', () => {
     expect(stats.resident).toBe(COORDS.length);
     expect(stats.pending).toBe(0);
     expect(stats.failed).toBe(0);
-    // Per tile: 1 merged + 2 batched triangles, plus 2 trees at 16 triangles each.
-    expect(stats.triangles).toBe(COORDS.length * (3 + 32));
+    // Per tile: 1 merged + 2 batched triangles, plus 2 trees at 54 triangles each.
+    expect(stats.triangles).toBe(COORDS.length * (3 + 108));
     // And per tile: one merged mesh, one BatchedMesh, one InstancedMesh.
     expect(stats.drawCalls).toBe(COORDS.length * 3);
     expect(test.budget.totals().drawCalls).toBe(COORDS.length * 3);

@@ -11,7 +11,10 @@
  * bike leans *into* it, so `bodyRollRadPerMps2` is negative.
  */
 
-import { Group, Mesh, type BufferGeometry, type Material } from 'three';
+import { bikePartsOf, sliceOf } from './bike-parts.js';
+import type { CarPose } from './collision.js';
+import { CITY_BIKE_FIT } from './rider-pose.js';
+import { Group, Mesh, type BufferGeometry, type Material, type Object3D } from 'three';
 import type { SceneBudget } from '../render/scene-budget.js';
 import {
   createVehicleState,
@@ -57,11 +60,21 @@ export const BIKE_TUNING: VehicleTuning = Object.freeze({
 
 /** How fast the cosmetic lean settles. Snappier than the car: a bike is not sprung. */
 const LEAN_TAU_S = 0.06;
+const WHEEL_RADIUS_M = 0.34;
+/** Turns of the cranks to one of the wheels. It has one gear, and no freewheel. */
+const CRANK_RATIO = 0.36;
 
 export interface Bike {
   readonly root: Group;
+  /** What leans into the corners, with the saddle, the bars and the pedals on it. */
+  readonly frame: Object3D;
   readonly state: VehicleState;
+  /** How far round its wheels have rolled, and its cranks with them. Never wrapped. */
+  readonly wheelRad: number;
+  readonly crankRad: number;
   update(input: VehicleInput, deltaS: number): void;
+  /** The road under it: how high, and how steep. Positive is nose up. */
+  stand(groundY: number, pitchRad: number): void;
   dispose(): void;
 }
 
@@ -69,54 +82,122 @@ export interface BikeOptions {
   readonly startX: number;
   readonly startZ: number;
   readonly startHeadingRad: number;
+  /** The city bicycle's, unless it is somebody else's. */
+  readonly tuning?: VehicleTuning;
+  /** Keeps the bike out of the walls. The same hook, and the same contract, as the car's. */
+  readonly resolvePose?: (pose: CarPose) => CarPose;
 }
 
 export function createBike(
   budget: SceneBudget,
   material: Material,
-  geometry: BufferGeometry,
+  /** `null` for a bicycle somebody else is drawing. */
+  geometry: BufferGeometry | null,
   options: BikeOptions,
 ): Bike {
   const root = new Group();
   const lean = new Group();
-  const mesh = new Mesh(geometry, material);
-  mesh.castShadow = false;
-  mesh.receiveShadow = false;
+  const tuning = options.tuning ?? BIKE_TUNING;
 
   let state = createVehicleState(options.startX, options.startZ, options.startHeadingRad);
   let leanRad = 0;
+  let wheelRad = 0;
+  /** The pieces under the feet, and which side a pedal is on. */
+  const turning: { readonly part: Mesh; readonly way: -1 | 0 | 1 }[] = [];
+  // Which way it points first, then how steep the hill is that way.
+  root.rotation.order = 'YXZ';
+  root.position.set(state.x, 0, state.z);
+  root.rotation.y = state.headingRad;
 
   const id = `bike:${String(options.startX.toFixed(1))},${String(options.startZ.toFixed(1))}`;
-  budget.addMergedStatic(id, mesh, 'jacked bicycle, one mesh');
-  // The budget parents the mesh into the scene; re-home it under the lean group so the
-  // whole assembly moves as one transform.
-  lean.add(mesh);
+  if (geometry !== null) {
+    const mesh = new Mesh(geometry, material);
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    budget.addMergedStatic(id, mesh, 'jacked bicycle, one mesh');
+    // The budget parents the mesh into the scene; re-home it under the lean group so the
+    // whole assembly moves as one transform.
+    lean.add(mesh);
+    const parts = bikePartsOf(geometry);
+    if (parts !== null) {
+      const { count } = geometry.getAttribute('position');
+      const pedal = (count - parts.pedals) / 2;
+      mesh.geometry = sliceOf(geometry, 0, parts.cranks);
+      for (const [name, from, size, way] of [
+        ['cranks', parts.cranks, parts.pedals - parts.cranks, 0],
+        ['right pedal', parts.pedals, pedal, -1],
+        ['left pedal', parts.pedals + pedal, pedal, 1],
+      ] as const) {
+        const part = new Mesh(sliceOf(geometry, from, size), material);
+        part.castShadow = false;
+        budget.addMergedStatic(`${id}:${name}`, part, 'turns under the rider’s feet');
+        lean.add(part);
+        turning.push({ part, way });
+      }
+    }
+  }
   root.add(lean);
+
+  /** The cranks turn about their middle. The pedals go round with them and stay level. */
+  function turnCranks(): void {
+    const { y, z, longM } = CITY_BIKE_FIT.crank;
+    const crankRad = wheelRad * CRANK_RATIO;
+    const down = Math.sin(crankRad);
+    const ahead = Math.cos(crankRad);
+    for (const { part, way } of turning) {
+      if (way === 0) {
+        part.rotation.x = crankRad;
+        part.position.set(0, y - y * ahead + z * down, z - y * down - z * ahead);
+      } else part.position.set(0, -down * longM * way, (ahead - 1) * longM * way);
+    }
+  }
 
   return {
     root,
+    frame: lean,
     get state(): VehicleState {
       return state;
     },
+    get wheelRad(): number {
+      return wheelRad;
+    },
+    get crankRad(): number {
+      return wheelRad * CRANK_RATIO;
+    },
     update(input: VehicleInput, deltaS: number): void {
-      state = stepVehicle(state, input, BIKE_TUNING, deltaS);
+      state = stepVehicle(state, input, tuning, deltaS);
+      const resolved = options.resolvePose?.(state) ?? state;
+      if (resolved !== (state as CarPose)) {
+        const { x, z, headingRad, speedMps } = resolved;
+        state = { ...state, x, z, headingRad, speedMps };
+      }
       root.position.x = state.x;
       root.position.z = state.z;
-      root.rotation.set(0, state.headingRad, 0);
+      root.rotation.y = state.headingRad;
       const target = Math.max(
-        -BIKE_TUNING.maxBodyRollRad,
-        Math.min(
-          BIKE_TUNING.maxBodyRollRad,
-          state.lateralAccelMps2 * BIKE_TUNING.bodyRollRadPerMps2,
-        ),
+        -tuning.maxBodyRollRad,
+        Math.min(tuning.maxBodyRollRad, state.lateralAccelMps2 * tuning.bodyRollRadPerMps2),
       );
       const blend = 1 - Math.exp(-deltaS / LEAN_TAU_S);
       leanRad += (target - leanRad) * blend;
       lean.rotation.set(0, 0, leanRad);
+      wheelRad += (state.speedMps * deltaS) / WHEEL_RADIUS_M;
+      turnCranks();
+    },
+    stand(groundY: number, pitchRad: number): void {
+      root.position.y = groundY;
+      root.rotation.x = -pitchRad;
     },
     dispose(): void {
-      budget.remove(id);
-      // Geometry belongs to the content library; only the transforms are ours.
+      if (geometry !== null) {
+        budget.remove(id);
+        if (turning.length > 0) {
+          for (const name of ['cranks', 'right pedal', 'left pedal']) {
+            budget.remove(`${id}:${name}`);
+          }
+        }
+      }
+      // The buffers belong to the content library; only the transforms are ours.
       root.clear();
     },
   };

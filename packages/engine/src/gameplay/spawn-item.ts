@@ -54,9 +54,9 @@ const SPECS: readonly Spec[] = Object.freeze([
   {
     name: 'trash',
     kind: 'trash',
-    usage: 'Usage: /trash — drops a trash bag in front of you. It bursts when punched.',
-    summary: 'Drop a trash bag.',
-    done: 'Trash bag dropped in front of you.',
+    usage: 'Usage: /trash — drops a trash cart in front of you. It bursts when punched.',
+    summary: 'Drop a trash cart.',
+    done: 'Trash cart dropped in front of you.',
   },
   {
     name: 'food',

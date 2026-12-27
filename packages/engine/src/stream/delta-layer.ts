@@ -45,9 +45,13 @@ import {
   Vector3,
   type BufferGeometry,
 } from 'three';
+import { setStreetLamps } from '../render/city-shader.js';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
+import { pushOut, type Blocker } from '../world/blockers.js';
+import { footprintBlocker } from '../world/footprint.js';
 import type { ContentModels } from './content-models.js';
+import { LAMP_HEAD_OFFSET, LAMP_POST_MODEL_ID } from './lamp-post.js';
 import type { ResidentTile } from './tile-loader.js';
 
 /** One delta-placed feature, resident in the scene. The gameplay layer's contract. */
@@ -76,6 +80,17 @@ export interface DeltaLayer {
   update(tiles: readonly ResidentTile[]): void;
   /** Every delta-placed feature currently in the scene. */
   features(): readonly PlacedFeature[];
+  /**
+   * The walls of a tile as edited: a replaced building's are those of the model standing there
+   * now, and a deleted one's are gone. Rebuilt whenever {@link version} says something changed.
+   */
+  blockers(tile: ResidentTile): readonly Blocker[];
+  /**
+   * The roof of the replacement model over a point, or `null` where there is none.
+   *
+   * A height probe casts rays at the tile, where the building that was replaced is hidden.
+   */
+  roofAt(x: number, z: number): number | null;
   /** Bumped whenever the placed set changes, so consumers can rebuild lazily. */
   readonly version: number;
   /**
@@ -83,6 +98,23 @@ export interface DeltaLayer {
    * Visual only — the delta log is untouched. Returns false for unknown ids.
    */
   setFeatureVisible(featureId: SourceFeatureId, visible: boolean): boolean;
+  /**
+   * Shows or hides everything this layer has drawn, for as long as another world is up. Asked
+   * every frame, like the tiles: a document already on its way lands after the change.
+   */
+  setVisible(visible: boolean): void;
+  /**
+   * Leans one placed feature away from a push, about its own base: a punched can rocking.
+   *
+   * `0` puts it back exactly. {@link version} is left alone, because this runs on every frame of
+   * a wobble and nothing has been added or removed. Returns false for unknown ids.
+   */
+  tiltFeature(
+    featureId: SourceFeatureId,
+    directionX: number,
+    directionZ: number,
+    angleRad: number,
+  ): boolean;
   dispose(): void;
 }
 
@@ -168,9 +200,16 @@ interface AppliedTile {
   >;
   /** Baked BatchedMesh instances hidden by this application, to restore on dispose. */
   readonly hiddenInstances: readonly number[];
+  readonly blockers: readonly Blocker[];
+  /** The part of `blockers` that belongs to replacement models. */
+  readonly modelled: readonly Blocker[];
 }
 
 const DOWN = new Vector3(0, -1, 0);
+/** Scratch for `tiltFeature`, which runs every frame a can is rocking. */
+const tilted = new Matrix4();
+const tiltAxis = new Vector3();
+const tiltBase = new Vector3();
 /** Cast from well above any roof on the block; the DEM keeps y under ~40 m here. */
 const SNAP_FROM_M = 120;
 
@@ -180,6 +219,11 @@ export function createDeltaLayer(options: DeltaLayerOptions): DeltaLayer {
   const applied = new Map<TileId, AppliedTile>();
   let version = 0;
   let disposed = false;
+  let shown = true;
+  // The tile list that has nothing left to do, so a frame with no news costs one comparison.
+  let settledTiles: readonly ResidentTile[] | null = null;
+  let featureList: readonly PlacedFeature[] | null = null;
+  let featureListVersion = -1;
 
   const raycaster = new Raycaster();
 
@@ -251,6 +295,8 @@ export function createDeltaLayer(options: DeltaLayerOptions): DeltaLayer {
       { mesh: InstancedMesh; index: number; matrix: Matrix4 }
     >();
     const hiddenInstances: number[] = [];
+    const modelled: Blocker[] = [];
+    let blockers = tile.scene.blockers;
 
     if (doc !== null && doc.deltas.length > 0) {
       const net = foldDeltas(doc.deltas);
@@ -300,6 +346,9 @@ export function createDeltaLayer(options: DeltaLayerOptions): DeltaLayer {
         });
       }
 
+      // A replacement whose model has not shipped keeps the walls it had: nothing is drawn there,
+      // but the lot is still not somewhere to walk.
+      const standing = new Set<number>();
       const byModel = new Map<ModelId, Placement[]>();
       for (const placement of placements) {
         const group = byModel.get(placement.modelId);
@@ -314,11 +363,17 @@ export function createDeltaLayer(options: DeltaLayerOptions): DeltaLayer {
       const rotation = new Quaternion();
       const scaling = new Vector3();
       const bakedMatrix = new Matrix4();
+      const worldMatrix = new Matrix4();
 
       for (const [modelId, group] of byModel) {
         const resolved = geometryFor(modelId);
         if (resolved === null) {
           // Same posture as tile-models: art that ships later, not a failed tile.
+          for (const { bakedInstance } of group) {
+            if (bakedInstance !== null) {
+              standing.add(bakedInstance);
+            }
+          }
           continue;
         }
         const mesh = new InstancedMesh(
@@ -359,6 +414,16 @@ export function createDeltaLayer(options: DeltaLayerOptions): DeltaLayer {
           const matrix = new Matrix4().compose(translation, rotation, scaling);
           mesh.setMatrixAt(index, matrix);
           slots.set(placement.featureId, { mesh, index, matrix });
+          if (placement.bakedInstance !== null) {
+            worldMatrix.makeTranslation(origin.x, origin.y, origin.z).multiply(matrix);
+            modelled.push(
+              footprintBlocker(
+                resolved.geometry.getAttribute('position').array,
+                resolved.geometry.index?.array ?? null,
+                worldMatrix.elements,
+              ),
+            );
+          }
           placed.push({
             featureId: placement.featureId,
             modelId,
@@ -384,6 +449,11 @@ export function createDeltaLayer(options: DeltaLayerOptions): DeltaLayer {
         declaredIds.push(id);
         meshes.push(mesh);
       }
+      const gone = new Set(hiddenInstances.filter((instanceId) => !standing.has(instanceId)));
+      blockers = [
+        ...tile.scene.blockers.filter((_, instanceId) => !gone.has(instanceId)),
+        ...modelled,
+      ];
     }
 
     applied.set(tile.tileId, {
@@ -393,8 +463,32 @@ export function createDeltaLayer(options: DeltaLayerOptions): DeltaLayer {
       placed,
       slots,
       hiddenInstances,
+      blockers,
+      modelled,
     });
     version += 1;
+    publishLamps();
+  }
+
+  /** What has been knocked down or taken: a post that is gone gives no light. */
+  const hidden = new Set<SourceFeatureId>();
+  const lampAt = new Vector3();
+  const lampTurn = new Quaternion();
+  const UP = new Vector3(0, 1, 0);
+
+  /** Hands the ground shader every lantern that is standing, so its light falls where it hangs. */
+  function publishLamps(): void {
+    const lanterns: Vector3[] = [];
+    for (const entry of shown ? applied.values() : []) {
+      for (const feature of entry.placed) {
+        if (feature.modelId === LAMP_POST_MODEL_ID && !hidden.has(feature.featureId)) {
+          lampTurn.setFromAxisAngle(UP, feature.yawRad);
+          lampAt.copy(LAMP_HEAD_OFFSET).applyQuaternion(lampTurn);
+          lanterns.push(new Vector3(feature.x, feature.y, feature.z).add(lampAt));
+        }
+      }
+    }
+    setStreetLamps(lanterns);
   }
 
   function unapply(tileId: TileId): void {
@@ -403,6 +497,10 @@ export function createDeltaLayer(options: DeltaLayerOptions): DeltaLayer {
       return;
     }
     applied.delete(tileId);
+    // Built again, everything on it stands again.
+    for (const { featureId } of entry.placed) {
+      hidden.delete(featureId);
+    }
     for (const id of entry.declaredIds) {
       options.budget.remove(id);
     }
@@ -412,13 +510,15 @@ export function createDeltaLayer(options: DeltaLayerOptions): DeltaLayer {
     // The batched mesh may already be disposed if the tile itself was evicted; restoring
     // visibility is only meaningful when this layer outlives the application (re-apply).
     version += 1;
+    publishLamps();
   }
 
   return {
     update(tiles: readonly ResidentTile[]): void {
-      if (disposed) {
+      if (disposed || tiles === settledTiles) {
         return;
       }
+      let waiting = false;
       const current = new Map<TileId, ResidentTile>();
       for (const tile of tiles) {
         current.set(tile.tileId, tile);
@@ -438,22 +538,46 @@ export function createDeltaLayer(options: DeltaLayerOptions): DeltaLayer {
         const doc = docs.get(tile.tileId);
         if (doc === undefined) {
           fetchDoc(tile.tileId);
+          waiting = true;
           continue;
         }
         const librariesReady = options.libraries.every((library) => library.ready);
         if (!librariesReady) {
+          waiting = true;
           continue;
         }
         apply(tile, doc);
       }
+      settledTiles = waiting ? null : tiles;
     },
 
     features(): readonly PlacedFeature[] {
-      const all: PlacedFeature[] = [];
-      for (const entry of applied.values()) {
-        all.push(...entry.placed);
+      // Asked for every frame by the driving code, and `version` moves whenever the answer does.
+      if (featureList === null || featureListVersion !== version) {
+        const all: PlacedFeature[] = [];
+        for (const entry of applied.values()) {
+          all.push(...entry.placed);
+        }
+        featureList = all;
+        featureListVersion = version;
       }
-      return all;
+      return featureList;
+    },
+
+    blockers(tile: ResidentTile): readonly Blocker[] {
+      const entry = applied.get(tile.tileId);
+      return entry?.scene === tile.scene ? entry.blockers : tile.scene.blockers;
+    },
+
+    roofAt(x: number, z: number): number | null {
+      for (const entry of applied.values()) {
+        for (const blocker of entry.modelled) {
+          if (pushOut(x, z, 0, blocker) !== null) {
+            return blocker.maxY;
+          }
+        }
+      }
+      return null;
     },
 
     get version(): number {
@@ -473,8 +597,53 @@ export function createDeltaLayer(options: DeltaLayerOptions): DeltaLayer {
           }
           slot.mesh.instanceMatrix.needsUpdate = true;
           version += 1;
+          if (hidden.has(featureId) === visible) {
+            if (visible) hidden.delete(featureId);
+            else hidden.add(featureId);
+            publishLamps();
+          }
           return true;
         }
+      }
+      return false;
+    },
+
+    setVisible(visible: boolean): void {
+      if (visible !== shown) {
+        shown = visible;
+        publishLamps();
+      }
+      for (const entry of applied.values()) {
+        for (const mesh of entry.meshes) {
+          mesh.visible = visible;
+        }
+      }
+    },
+
+    tiltFeature(
+      featureId: SourceFeatureId,
+      directionX: number,
+      directionZ: number,
+      angleRad: number,
+    ): boolean {
+      for (const entry of applied.values()) {
+        const slot = entry.slots.get(featureId);
+        if (slot === undefined) {
+          continue;
+        }
+        const length = Math.hypot(directionX, directionZ);
+        if (angleRad === 0 || length === 0) {
+          tilted.copy(slot.matrix);
+        } else {
+          tiltBase.setFromMatrixPosition(slot.matrix);
+          tiltAxis.set(directionZ / length, 0, -directionX / length);
+          tilted.makeRotationAxis(tiltAxis, angleRad).multiply(slot.matrix);
+          // The rotation swung the base round the tile's origin; the can turns on its own foot.
+          tilted.setPosition(tiltBase);
+        }
+        slot.mesh.setMatrixAt(slot.index, tilted);
+        slot.mesh.instanceMatrix.needsUpdate = true;
+        return true;
       }
       return false;
     },

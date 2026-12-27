@@ -1,0 +1,384 @@
+/**
+ * The seam that things living in the city plug into: people, traffic, shops, the airport.
+ *
+ * The runtime owns the frame, the player and the car. A layer owns everything about one kind of
+ * thing in the world, and the two meet only here. A layer never imports the runtime, and the
+ * runtime never learns what a layer is about.
+ *
+ * Every method but `update` and `dispose` is optional, so a layer says only what it means.
+ */
+
+import type { PerspectiveCamera, Scene } from 'three';
+
+import type { Mixer } from '../audio/mixer.js';
+import type { Situation } from '../audio/voice-lines.js';
+import type { LoadedCharacter } from '../character/loader.js';
+import type { CharacterLook } from '../character/look.js';
+import type { Inventory, ItemKind } from '../gameplay/inventory.js';
+import type { StoryEvent, StoryView } from '../gameplay/story.js';
+import type { Wallet } from '../gameplay/wallet.js';
+import type { PadLabels } from '../input/gamepad.js';
+import type { Haptics } from '../input/haptics.js';
+import type { PersonId } from '../people/cast-ids.js';
+import type { Tone } from '../people/greeting.js';
+import type { MaterialRegistry } from '../render/materials.js';
+import type { SceneBudget } from '../render/scene-budget.js';
+import type { LoanedRide } from '../vehicle/loaned.js';
+import type { Blocker } from '../world/blockers.js';
+
+/** `mission` is the detailed bake; `city` is the San Francisco model and the land south of it. */
+export type WorldKind = 'mission' | 'city';
+
+export interface WorldPose {
+  readonly x: number;
+  readonly z: number;
+  /** 0 faces +z (south); positive turns towards +x (east). As `CharacterController`. */
+  readonly headingRad: number;
+  /** Where the camera looks, when that is not where the body faces. */
+  readonly lookRad?: number;
+}
+
+/** One object, rewritten every frame. Copy what you need to keep. */
+export interface WorldFrame {
+  readonly deltaS: number;
+  readonly elapsedS: number;
+  readonly world: WorldKind;
+  /** A menu is up over the world. Keep things drawn and standing, start nothing new. */
+  readonly held: boolean;
+  /** The overhead builder camera is in charge. */
+  readonly detached: boolean;
+  readonly player: {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly headingRad: number;
+    readonly speedMps: number;
+    readonly alive: boolean;
+    readonly mode: 'onFoot' | 'driving' | 'passenger';
+    readonly flying: boolean;
+  };
+  /** What the player is driving, or `null` on foot. */
+  readonly ride: {
+    readonly kind: 'car' | 'bike';
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly headingRad: number;
+    readonly speedMps: number;
+    /** Set for something a layer has lent them, which is not the size their own is. */
+    readonly loan?: LoanedRide | null;
+  } | null;
+  /** The player's bicycle, wherever they left it. */
+  readonly bike?: { readonly x: number; readonly z: number; readonly headingRad: number } | null;
+  /** The player's car wherever it is, driven or parked, so traffic can wait behind it. */
+  readonly car: { readonly x: number; readonly z: number; readonly headingRad: number } | null;
+  readonly camera: PerspectiveCamera;
+  /** The camera's heading on the ground, a unit vector. For deciding what is worth spawning. */
+  readonly forwardX: number;
+  readonly forwardZ: number;
+  /**
+   * The player is holding the view behind. `forwardX` and `forwardZ` are then what is on screen
+   * for a moment, not where anybody is going, so nothing out of sight should be given up for it.
+   */
+  readonly lookBack: boolean;
+  readonly story: StoryView | null;
+  /** Story chapters finished so far, this visit or an earlier one. Opens the shops. */
+  readonly chaptersDone: number;
+}
+
+/** Somebody from the cast, wanted in a particular place for as long as the request stands. */
+export interface StagedPerson {
+  readonly id: PersonId;
+  readonly at: WorldPose;
+  /** Height of the floor they stand on, for a room. Left out, the street is probed. */
+  readonly y?: number;
+  /** What they say when talked to, one line at a time, in place of their usual small talk. */
+  readonly says?: readonly string[];
+  /** What the player can answer to the last of `says`. Which one it was comes with the event. */
+  readonly replies?: readonly { readonly say: string; readonly answer: readonly string[] }[];
+  /** Somewhere they are on their way to, moved by whoever staged them. They keep up with it. */
+  readonly lead?: Readonly<WorldPose>;
+  /** Sitting down, for a café chair or a desk. */
+  readonly seated?: boolean;
+  /** Behind a counter: once they have said what they had to say, the button is the counter's. */
+  readonly serves?: boolean;
+}
+
+/** A room the player is inside. While there is one, the world outside stops being solid. */
+export interface Room {
+  readonly id: string;
+  /** Floor height, or `null` outside the walls. */
+  floorAt(x: number, z: number): number | null;
+  readonly blockers: readonly Blocker[];
+  /** How far a chair he could take is, `0` in one. Whoever else wants the button is nearer. */
+  readonly seatM?: number;
+  /** How much of the camera's arm stays inside, `0`–`1`. */
+  armClear?(
+    from: { readonly x: number; readonly y: number; readonly z: number },
+    to: { readonly x: number; readonly y: number; readonly z: number },
+  ): number;
+}
+
+/** A line down the middle of a road, for traffic to follow and the map to draw. */
+export interface RoadLine {
+  readonly points: readonly { readonly x: number; readonly z: number }[];
+  readonly lanesEachWay: number;
+  readonly laneWidthM: number;
+  readonly speedMps: number;
+}
+
+export type Destination = 'mission' | 'airport' | 'city';
+
+/** What the runtime lends a layer. */
+export interface WorldHost {
+  readonly container: HTMLElement;
+  readonly scene: Scene;
+  readonly budget: SceneBudget;
+  readonly materials: MaterialRegistry;
+  readonly mixer: Mixer;
+  readonly haptics: Haptics;
+  readonly inventory: Inventory;
+  readonly wallet: Wallet;
+  /** The character everybody is dressed over. Shared: clone the skeleton, never dispose it. */
+  character(): Promise<LoadedCharacter>;
+  /** Terrain or roof. Zero while the tile under the point is still on its way. */
+  groundAt(x: number, z: number): number;
+  /** Street height, never a roof. */
+  streetAt(x: number, z: number): number;
+  /** Where a wheel rests: the street as it is drawn, which `streetAt` only comes close to. */
+  wheelAt?(x: number, z: number): number;
+  /** Road surface under a point, or `null` where that is not known. */
+  isRoad(x: number, z: number): boolean | null;
+  /** Building footprints within `radiusM` of a point. Allocates: not for every frame. */
+  footprintsNear(x: number, z: number, radiusM: number): readonly Blocker[];
+  /** Adds the people and cars of every layer near a point. */
+  moversNear?(x: number, z: number, radiusM: number, out: Blocker[]): void;
+  /** Every road any layer has declared. */
+  roads(): readonly RoadLine[];
+  /** One line above the hotbar for a couple of seconds. */
+  note(text: string): void;
+  /** Something the story may be waiting for. */
+  emit(event: StoryEvent): void;
+  /** Feet on the ground at a place, out of any vehicle. `y` for a floor that is not the street. */
+  movePlayer(pose: WorldPose, y?: number): void;
+  hurt(amount: number): void;
+  /** Who should be standing where, on behalf of `owner`. Replaces that owner's last request. */
+  stage(owner: string, people: readonly StagedPerson[]): void;
+  /** Everybody staged by anybody. The array is replaced when it changes, never edited. */
+  staged(): readonly StagedPerson[];
+  /** The room the player is in, whichever layer it belongs to. */
+  room?(): Room | null;
+  /** Fades out, changes world if it has to, and arrives. Resolves false if it could not. */
+  travel(to: Destination): Promise<boolean>;
+  /** Free roam: the whole city is home, so the Mission needs a way back to it. */
+  readonly isFreeRoam?: boolean;
+  /** Button names while a controller is in hand, `null` for a keyboard. */
+  padLabels(): PadLabels | null;
+  /** Holds the player in a chair, or lets go. False when the character cannot yet. */
+  sit?(seated: boolean): boolean;
+  /**
+   * Puts the player at the wheel of something of this layer's, which goes on drawing it. False
+   * where that is not to be had: not on foot, or online, where cars belong to the server.
+   */
+  lend?(ride: LoanedRide): boolean;
+  /** Whether `lend` would say yes, so nobody is offered what they cannot have. */
+  readonly mayLend?: boolean;
+  /** Dresses the player in this for as long as the world is up. */
+  wear?(look: CharacterLook): void;
+  /** The moment the sky is showing, for anything that is different at night. */
+  skyMs?(): number;
+  /** The player says a line that suits what just happened, out loud, if they have a voice. */
+  playPlayerLine?(situation: Situation): void;
+  /** Whether they are in the middle of saying one. */
+  isPlayerTalking?(): boolean;
+}
+
+/** Somebody the player is focused on. One object, rewritten: read it, do not keep it. */
+export interface FocusTarget {
+  /** `null` for a passer-by. */
+  readonly name: string | null;
+  /** Just over their head. */
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** The player has already said hello to this one. */
+  readonly greeted: boolean;
+  /** There is a bubble over their head, where a marker would cover the words. */
+  readonly speaking: boolean;
+}
+
+export interface WorldLayer {
+  readonly id: string;
+  /** Every frame, after the player and the car have moved and before the picture is drawn. */
+  update(frame: WorldFrame): void;
+  /** What the interact button would do here, e.g. "to talk to Gus". `null` for nothing. */
+  prompt?(): string | null;
+  /** The interact button (F, or Circle) was pressed on foot. True when it was used up. */
+  interact?(): boolean;
+  /**
+   * The focus button is down and the camera looks along `headingRad`: whoever that means.
+   * `null` lets them go.
+   */
+  focus?(headingRad: number | null): FocusTarget | null;
+  /** The player says something to whoever is focused on. They answer once it has been said. */
+  address?(tone: Tone, afterS: number): boolean;
+  /** The use button was pressed with this in hand. True when it was dealt with. */
+  useItem?(kind: ItemKind): boolean;
+  /** A punch landed in front of the player. True when somebody or something took it. */
+  punch?(x: number, z: number, headingRad: number): boolean;
+  /** Ground this layer has laid, or `null` where it has none. City world only. */
+  landAt?(x: number, z: number): number | null;
+  /** Adds walls and other fixed things near a point that do not come from the bake. */
+  collectBlockers?(x: number, z: number, radiusM: number, out: Blocker[]): void;
+  /** Adds what is solid and moves: cars, people. The camera ignores these. */
+  collectMovers?(x: number, z: number, radiusM: number, out: Blocker[]): void;
+  readonly room?: Room | null;
+  /** True while a panel of this layer's owns the controls: the body stands still. */
+  readonly busy?: boolean;
+  /**
+   * True while the player rides in something of this layer's, which then draws the picture from
+   * the seat. The body is only brought along so the city loads round it, and is not drawn.
+   */
+  readonly inSeat?: boolean;
+  /** On a chair indoors: a step gets up, and there is nothing to jump over or punch. */
+  readonly isSittingDown?: boolean;
+  roads?(): readonly RoadLine[];
+  /** How far this layer's land reaches, so the map can be drawn to include it. City only. */
+  readonly landBounds?: {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+  } | null;
+  /** Where travelling to a destination puts the player down, or `null` if not this layer's. */
+  arrival?(to: Destination): WorldPose | null;
+  /**
+   * Somebody else is about to move the player: a chapter, a trip, a hospital. Shut the room they
+   * are in and whatever they were doing in it now, and say that they left.
+   */
+  vacate?(): void;
+  dispose(): void;
+}
+
+export type WorldLayerFactory = (host: WorldHost) => WorldLayer;
+
+/** All the layers, asked as one. First to answer wins, in the order they were given. */
+export interface LayerStack {
+  update(frame: WorldFrame): void;
+  prompt(): string | null;
+  interact(): boolean;
+  focus(headingRad: number | null): FocusTarget | null;
+  address(tone: Tone, afterS: number): boolean;
+  useItem(kind: ItemKind): boolean;
+  punch(x: number, z: number, headingRad: number): boolean;
+  landAt(x: number, z: number): number | null;
+  collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
+  collectMovers(x: number, z: number, radiusM: number, out: Blocker[]): void;
+  readonly room: Room | null;
+  readonly busy: boolean;
+  readonly inSeat: boolean;
+  readonly isSittingDown: boolean;
+  roads(): readonly RoadLine[];
+  landBounds(): NonNullable<WorldLayer['landBounds']> | null;
+  arrival(to: Destination): WorldPose | null;
+  vacate(): void;
+  dispose(): void;
+}
+
+export function createLayerStack(
+  host: WorldHost,
+  factories: readonly WorldLayerFactory[],
+): LayerStack {
+  const layers = factories.map((make) => make(host));
+  const failed = new Set<WorldLayer>();
+
+  function first<T>(ask: (layer: WorldLayer) => T | null | undefined): T | null {
+    for (const layer of layers) {
+      const answer = failed.has(layer) ? null : ask(layer);
+      if (answer !== null && answer !== undefined) return answer;
+    }
+    return null;
+  }
+
+  return {
+    update(frame): void {
+      for (const layer of layers) {
+        if (failed.has(layer)) continue;
+        try {
+          layer.update(frame);
+        } catch (error) {
+          // One broken shop must not stop the city, and it would only throw again next frame.
+          failed.add(layer);
+          console.error(`[grandfun] ${layer.id} stopped:`, error);
+        }
+      }
+    },
+    prompt: () => first((layer) => layer.prompt?.()),
+    interact: () => first((layer) => (layer.interact?.() === true ? true : null)) ?? false,
+    focus: (headingRad) => first((layer) => layer.focus?.(headingRad)),
+    address: (tone, afterS) =>
+      first((layer) => (layer.address?.(tone, afterS) === true ? true : null)) ?? false,
+    useItem: (kind) => first((layer) => (layer.useItem?.(kind) === true ? true : null)) ?? false,
+    punch: (x, z, headingRad) =>
+      first((layer) => (layer.punch?.(x, z, headingRad) === true ? true : null)) ?? false,
+    landAt: (x, z) => first((layer) => layer.landAt?.(x, z)),
+    collectBlockers(x, z, radiusM, out): void {
+      for (const layer of layers) {
+        if (!failed.has(layer)) layer.collectBlockers?.(x, z, radiusM, out);
+      }
+    },
+    collectMovers(x, z, radiusM, out): void {
+      for (const layer of layers) {
+        if (!failed.has(layer)) layer.collectMovers?.(x, z, radiusM, out);
+      }
+    },
+    get room() {
+      return first((layer) => layer.room);
+    },
+    get busy() {
+      return layers.some((layer) => !failed.has(layer) && layer.busy === true);
+    },
+    get isSittingDown() {
+      return layers.some((layer) => !failed.has(layer) && layer.isSittingDown === true);
+    },
+    get inSeat() {
+      return layers.some((layer) => !failed.has(layer) && layer.inSeat === true);
+    },
+    roads: () => layers.flatMap((layer) => layer.roads?.() ?? []),
+    landBounds: () => first((layer) => layer.landBounds),
+    arrival: (to) => first((layer) => layer.arrival?.(to)),
+    vacate(): void {
+      for (const layer of layers) {
+        if (!failed.has(layer)) layer.vacate?.();
+      }
+    },
+    dispose(): void {
+      for (const layer of layers) layer.dispose();
+    },
+  };
+}
+
+/** Joins the requests of several owners into the one list the people layer reads. */
+export function createStage(): {
+  set(owner: string, people: readonly StagedPerson[]): void;
+  all(): readonly StagedPerson[];
+} {
+  const byOwner = new Map<string, readonly StagedPerson[]>();
+  let joined: readonly StagedPerson[] = Object.freeze([]);
+  return {
+    set(owner, people): void {
+      if (byOwner.get(owner) === people || (people.length === 0 && !byOwner.has(owner))) return;
+      if (people.length === 0) byOwner.delete(owner);
+      else byOwner.set(owner, people);
+      // The same person cannot be in two places. The story asked last and wins.
+      const seen = new Map<PersonId, StagedPerson>();
+      for (const [who, list] of byOwner) {
+        for (const person of list) {
+          if (who === 'story' || !seen.has(person.id)) seen.set(person.id, person);
+        }
+      }
+      joined = Object.freeze([...seen.values()]);
+    },
+    all: () => joined,
+  };
+}

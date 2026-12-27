@@ -203,16 +203,16 @@ describe('createRemoteVehicles', () => {
 });
 
 describe('remoteCarCost', () => {
-  it('costs 3 draw calls and 464 triangles per shared car, capped within budget', () => {
+  it('costs 3 draw calls and 2,046 triangles per shared car, capped within budget', () => {
     // Measured off the real geometry, so a remodel cannot move the budget silently:
-    // shell and glazing at one call each (304 triangles between them) plus one
-    // instanced call of four 40-triangle wheels. Eight cars — the MAX_SHARED_VEHICLES
-    // cap — are 24 draw calls and 3,712 triangles against budgets of 150 and 350,000.
+    // shell and glazing at one call each (1,254 triangles between them) plus one
+    // instanced call of four 198-triangle wheels. Eight cars — the MAX_SHARED_VEHICLES
+    // cap — are 24 draw calls and 16,368 triangles against budgets of 150 and 350,000.
     const mesh = createCarMesh(new SceneBudget(new Scene()), createMaterialRegistry());
     const cost = remoteCarCost(mesh);
     expect(cost.drawCalls).toBe(3);
-    expect(cost.triangles).toBe(464);
+    expect(cost.triangles).toBe(2046);
     expect(cost.drawCalls * MAX_SHARED_VEHICLES).toBe(24);
-    expect(cost.triangles * MAX_SHARED_VEHICLES).toBe(3712);
+    expect(cost.triangles * MAX_SHARED_VEHICLES).toBe(16_368);
   });
 });

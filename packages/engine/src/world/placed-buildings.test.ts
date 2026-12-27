@@ -36,6 +36,25 @@ describe('the building catalogue', () => {
   });
 });
 
+describe('room for another', () => {
+  it('is not where one stands already, and is right beside it', () => {
+    const placed = field();
+    const width = buildingKind('house')?.widthM ?? 0;
+    expect(placed.isTaken('house', 0, 0, 0)).toBe(false);
+    placed.place('house', 0, 0, 0, 0);
+    expect(placed.isTaken('house', width / 2, 0, 0)).toBe(true);
+    expect(placed.isTaken('house', width, 0, 0)).toBe(false);
+    placed.remove(0);
+    expect(placed.isTaken('house', 0, 0, 0)).toBe(false);
+  });
+});
+
+describe('drawing', () => {
+  it('is never culled as a whole, because it is measured while still empty', () => {
+    expect(field().mesh.frustumCulled).toBe(false);
+  });
+});
+
 describe('a placed building footprint', () => {
   const kind = {
     id: 'test',

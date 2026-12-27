@@ -1,0 +1,553 @@
+/**
+ * Draws one 800 m square of the peninsula into a single mesh, a little at a time.
+ *
+ * The work is a generator, so whoever runs it decides how much of a frame it may have. What can
+ * be seen from far away goes first and what cannot (paint, signs, lamps, trees) goes last, so a
+ * distant square is the same buffer drawn shorter.
+ */
+
+import type { BufferGeometry } from 'three';
+
+import {
+  CELL_M, GRID_X0, GRID_Z0, hash2, inlandAt, SEAM_Z, SIGN_HILL, type HeightGrid,
+} from './land.js'; // prettier-ignore
+import type { Ground } from './ground.js';
+import { JOINED_STREETS, overModel } from './ground.js';
+import { lineWidth, strokeText } from './lettering.js';
+import { FREEWAY_HALF, LANE_M, type RoadPoint, type Route } from './routes.js';
+import { Shape, SKIN, type Lay, type Plan } from './shape.js';
+import { BILLBOARDS, billboard, GANTRIES, gantry, panel, writeOn } from './signs.js';
+import { isAirport, padAt } from './site.js';
+import {
+  PAVEMENT_M, STREET_DX, STREET_DZ, STREET_HALF, STREET_LIFT, STREET_X0, STREET_Z0, streetX, streetZ, type Lot,
+} from './town.js'; // prettier-ignore
+
+export const CHUNK_M = 800;
+const CELLS = CHUNK_M / CELL_M;
+export const CHUNK_COLS = 12;
+export const CHUNK_ROWS = 24;
+
+export interface ChunkGeometry {
+  readonly geometry: BufferGeometry;
+  /** Vertices that are worth drawing from far away. */
+  readonly farCount: number;
+}
+
+const TAR = 0x3a3b3e;
+const PAVING = 0xa5a196;
+const PAINT = 0xe6e4da;
+const YELLOW = 0xe0b13c;
+const BARRIER = 0xb4b2aa;
+const WORKS_NAMES: readonly string[] = Object.freeze([
+  'SALAMI', 'BIOTECH', 'MORE BIOTECH', 'COLD STORAGE', 'PIVOT LABS', 'PRINTING', 'ROBOTS', 'YEAST CO',
+]); // prettier-ignore
+
+export const chunkX = (cx: number): number => GRID_X0 + cx * CHUNK_M;
+export const chunkZ = (cz: number): number => GRID_Z0 + cz * CHUNK_M;
+
+/** Which square a point belongs to. The strip along the seam belongs to the first row. */
+function owns(cx: number, cz: number, x: number, z: number): boolean {
+  return (
+    Math.floor((x - GRID_X0) / CHUNK_M) === cx &&
+    Math.max(0, Math.floor((z - GRID_Z0) / CHUNK_M)) === cz
+  );
+}
+
+export function* buildChunk(
+  ground: Ground,
+  cx: number,
+  cz: number,
+): Generator<void, ChunkGeometry> {
+  const { land, routes, town, fences } = ground;
+  const x0 = chunkX(cx);
+  const z0 = chunkZ(cz);
+  const far = new Shape(x0, 0, z0);
+  const near = new Shape(x0, 0, z0);
+
+  // --- Bare ground -----------------------------------------------------------------------------
+  const paintAt = (x: number, z: number, y: number): number => {
+    const inland = inlandAt(x, z);
+    if (inland < 55) return 0xbfb293;
+    if (isAirport(x, z)) return 0x8d9a68;
+    const slope = town.slopeAt(x, z);
+    if (slope > 0.42) return 0x9c8a63;
+    const dry = hash2(Math.round(x / 80), Math.round(z / 80));
+    if (slope > 0.17 || y > 120) return dry > 0.45 ? 0xb8a566 : 0xa39a5c;
+    if (town.homesAt(x, z)) return dry > 0.5 ? 0x8ea06a : 0xa3a678;
+    if (z < 2300) return 0xb3ad9b;
+    return dry > 0.6 ? 0xa7a588 : dry > 0.25 ? 0x9aa07a : 0xaca58f;
+  };
+  const cellAt = (grid: HeightGrid, i: number, j: number): void => {
+    const west = grid.x0 + i * grid.dx;
+    const north = grid.z0 + j * grid.dz;
+    const a = grid.node(i, j);
+    const b = grid.node(i + 1, j);
+    const c = grid.node(i, j + 1);
+    const d = grid.node(i + 1, j + 1);
+    // Nobody sees the bottom of the Bay.
+    if (Math.max(a, b, c, d) < -0.9) return;
+    const east = west + grid.dx;
+    const south = north + grid.dz;
+    // The tarmac is drawn with the terminal, and nothing shows from under it.
+    const pad = padAt(west, north);
+    if (
+      pad !== null &&
+      [padAt(east, north), padAt(west, south), padAt(east, south)].every((p) => p === pad)
+    )
+      return;
+    // Asked for at the corners, so that one kind of ground runs into the next instead of
+    // meeting it along a straight line forty metres long.
+    const nw = paintAt(west, north, a);
+    const ne = paintAt(east, north, b);
+    const sw = paintAt(west, south, c);
+    const se = paintAt(east, south, d);
+    far.corner(west, a, north, nw, SKIN.ground);
+    far.corner(east, d, south, se, SKIN.ground);
+    far.corner(east, b, north, ne, SKIN.ground);
+    far.corner(west, a, north, nw, SKIN.ground);
+    far.corner(west, c, south, sw, SKIN.ground);
+    far.corner(east, d, south, se, SKIN.ground);
+  };
+  for (let j = 0; j < CELLS; j += 1) {
+    for (let i = 0; i < CELLS; i += 1) cellAt(land.main, cx * CELLS + i, cz * CELLS + j);
+    if (j % 2 === 1) yield;
+  }
+  if (cz === 0) {
+    const perCell = CELL_M / land.seam.dx;
+    for (let i = 0; i < CELLS * perCell; i += 1) cellAt(land.seam, cx * CELLS * perCell + i, 0);
+    yield;
+  }
+
+  /** Over whichever grids a piece of road lies on. */
+  const lay = (
+    shape: Shape,
+    plan: Plan,
+    lift: number,
+    joins: boolean,
+    hex: number,
+    skin: number,
+    how: Lay,
+  ): void => {
+    // prettier-ignore
+    const north = Math.min(...plan.map(([, z]) => z));
+    const south = Math.max(...plan.map(([, z]) => z));
+    const height = (z: number): number => lift + (joins ? overModel(z) : 0);
+    if (south > GRID_Z0) shape.drape(land.main, plan, height, hex, skin, how);
+    if (north < GRID_Z0 && south > SEAM_Z) shape.drape(land.seam, plan, height, hex, skin, how);
+  };
+
+  // --- Streets ---------------------------------------------------------------------------------
+  const strip = (
+    shape: Shape,
+    minX: number,
+    maxX: number,
+    minZ: number,
+    maxZ: number,
+    skin: number,
+    how: Lay,
+    joins = false,
+  ): void => {
+    // prettier-ignore
+    const plan: Plan = [[minX, maxZ], [maxX, maxZ], [maxX, minZ], [minX, minZ]]; // prettier-ignore
+    lay(shape, plan, STREET_LIFT, joins, skin === SKIN.pavement ? PAVING : TAR, skin, how);
+  };
+  const lampAt = (x: number, z: number, armX: number, armZ: number): void => {
+    const y = land.groundAt(x, z);
+    near.box(x, y, z, 0.16, 7.2, 0.16, 0x4b5054);
+    near.box(
+      x + armX * 0.8,
+      y + 7.1,
+      z + armZ * 0.8,
+      0.3 + Math.abs(armX) * 1.4,
+      0.14,
+      0.3 + Math.abs(armZ) * 1.4,
+      0xffe2ad,
+      SKIN.sign,
+      0,
+      true,
+    );
+  };
+  const fromI = Math.floor((x0 - STREET_X0) / STREET_DX) - 1;
+  const toI = Math.ceil((x0 + CHUNK_M - STREET_X0) / STREET_DX) + 1;
+  const fromK = cz === 0 ? -1 : Math.floor((z0 - STREET_Z0) / STREET_DZ) - 1;
+  const toK = Math.ceil((z0 + CHUNK_M - STREET_Z0) / STREET_DZ) + 1;
+  const out = STREET_HALF + PAVEMENT_M;
+  for (let k = fromK; k <= toK; k += 1) {
+    for (let i = fromI; i <= toI; i += 1) {
+      const x = streetX(i);
+      const z = streetZ(k);
+      if (k >= 0 && owns(cx, cz, x, z) && town.crossing(i, k)) {
+        strip(far, x - STREET_HALF, x + STREET_HALF, z - STREET_HALF, z + STREET_HALF, SKIN.tar, {
+          x,
+          z,
+          dx: 0,
+          dz: 1,
+          half: STREET_HALF,
+        });
+      }
+      if (owns(cx, cz, x, z + STREET_DZ / 2) && town.aliveNS(i, k)) {
+        const joinIndex = JOINED_STREETS.findIndex((line) => line === i);
+        const joins = k < 0 && joinIndex >= 0;
+        const north = Math.max(z + STREET_HALF, SEAM_Z);
+        const south = z + STREET_DZ - STREET_HALF;
+        const how: Lay = { x, z, dx: 0, dz: 1, half: STREET_HALF };
+        strip(far, x - STREET_HALF, x + STREET_HALF, north, south, SKIN.road, how, joins);
+        const grid = land.streetJoins[joinIndex];
+        if (joins && grid !== undefined) {
+          const plan: Plan = [[x - 6, SEAM_Z], [x + 6, SEAM_Z], [x + 6, 1812], [x - 6, 1812]]; // prettier-ignore
+          far.drape(grid, plan, () => STREET_LIFT + overModel(SEAM_Z), TAR, SKIN.road, how);
+        }
+        strip(near, x - out, x - STREET_HALF, north, south, SKIN.pavement, {
+          ...how,
+          kerb: STREET_HALF,
+        });
+        strip(near, x + STREET_HALF, x + out, north, south, SKIN.pavement, {
+          ...how,
+          kerb: STREET_HALF,
+        });
+        lampAt(x - STREET_HALF - 0.6, z + STREET_DZ * 0.27, 1, 0);
+        lampAt(x + STREET_HALF + 0.6, z + STREET_DZ * 0.73, -1, 0);
+      }
+      if (k >= 0 && owns(cx, cz, x + STREET_DX / 2, z) && town.aliveEW(i, k)) {
+        const how: Lay = { x, z, dx: 1, dz: 0, half: STREET_HALF };
+        const west = x + STREET_HALF;
+        const east = x + STREET_DX - STREET_HALF;
+        strip(far, west, east, z - STREET_HALF, z + STREET_HALF, SKIN.road, how);
+        strip(near, x + out, x + STREET_DX - out, z - out, z - STREET_HALF, SKIN.pavement, {
+          ...how,
+          kerb: STREET_HALF,
+        });
+        strip(near, x + out, x + STREET_DX - out, z + STREET_HALF, z + out, SKIN.pavement, {
+          ...how,
+          kerb: STREET_HALF,
+        });
+      }
+      if (k >= -1 && owns(cx, cz, x + STREET_DX / 2, z + STREET_DZ / 2)) {
+        for (const lot of town.lots(i, k)) building(far, near, lot);
+      }
+    }
+    yield;
+  }
+
+  // --- The freeway and its friends ---------------------------------------------------------------
+  for (const route of routes.all) {
+    for (let n = 0; n + 1 < route.points.length; n += 1) {
+      const a = route.points[n];
+      const b = route.points[n + 1];
+      if (a === undefined || b === undefined || !owns(cx, cz, (a.x + b.x) / 2, (a.z + b.z) / 2))
+        continue;
+      ribbon(route, a, b);
+      if (n % 6 === 0) yield;
+    }
+    yield;
+  }
+
+  function ribbon(route: Route, a: RoadPoint, b: RoadPoint): void {
+    const along: Lay = {
+      x: a.x,
+      z: a.z,
+      dx: (b.x - a.x) / (b.s - a.s),
+      dz: (b.z - a.z) / (b.s - a.s),
+      half: a.half,
+    };
+    const freeway = route.id === 'freeway';
+    /** Between two offsets to the right, over part of the stretch. */
+    const piece = (
+      shape: Shape,
+      from: number,
+      to: number,
+      start: number,
+      end: number,
+      lift: number,
+      hex: number,
+      skin: number,
+    ): void => {
+      const at = (offset: number, t: number): readonly [number, number] => {
+        const dx = a.dx + (b.dx - a.dx) * t;
+        const dz = a.dz + (b.dz - a.dz) * t;
+        return [a.x + (b.x - a.x) * t - dz * offset, a.z + (b.z - a.z) * t + dx * offset];
+      };
+      const plan: Plan = [at(to, end), at(from, end), at(from, start), at(to, start)];
+      lay(shape, plan, lift, freeway, hex, skin, along);
+      if (freeway && a.z < SEAM_Z + 30) {
+        shape.drape(land.freewayJoin, plan, () => lift + overModel(SEAM_Z), hex, skin, along);
+      }
+    };
+    // The edges are their own width at either end where the road narrows.
+    const at = (point: RoadPoint, offset: number): readonly [number, number] => [
+      point.x - point.dz * offset,
+      point.z + point.dx * offset,
+    ];
+    const plan: Plan = [at(b, b.half), at(b, -b.half), at(a, -a.half), at(a, a.half)];
+    lay(far, plan, route.lift, freeway, TAR, SKIN.tar, along);
+    if (freeway && a.z < SEAM_Z + 30) {
+      far.drape(land.freewayJoin, plan, () => route.lift + overModel(SEAM_Z), TAR, SKIN.tar, along);
+    }
+    const paint = route.lift + 0.02;
+    const wide = freeway && a.half > 10;
+    const lane = wide ? LANE_M : 3.6;
+    const lanes = wide ? 3 : 2;
+    const metres = b.s - a.s;
+    for (const side of [-1, 1]) {
+      for (let n = 1; n < lanes; n += 1) {
+        for (let from = 2; from + 3 < metres; from += 9) {
+          const offset = side * lane * n;
+          piece(
+            near,
+            offset - 0.08,
+            offset + 0.08,
+            from / metres,
+            (from + 3) / metres,
+            paint,
+            PAINT,
+            SKIN.sign,
+          );
+        }
+      }
+      const edge = side * lane * lanes;
+      piece(near, edge - 0.09, edge + 0.09, 0, 1, paint, PAINT, SKIN.sign);
+      const centre = side * (freeway ? 0.62 : 0.16);
+      piece(near, centre - 0.07, centre + 0.07, 0, 1, paint, YELLOW, SKIN.sign);
+    }
+    // A lamp for both sides at once, standing in the concrete.
+    if (freeway && a.s > 120 && Math.round(a.s / 20) % 3 === 0) {
+      const x = (a.x + b.x) / 2;
+      const z = (a.z + b.z) / 2;
+      const y = land.groundAt(x, Math.max(SEAM_Z, z));
+      near.box(x, y, z, 0.24, 11, 0.24, 0x70767a);
+      near.box(x, y + 10.9, z, 5.4, 0.18, 0.4, 0xffdfa6, SKIN.sign, Math.atan2(a.dx, a.dz), true);
+    }
+  }
+  for (const fence of fences.all) {
+    const { ax, ay, az, bx, by, bz, thick, high, kind } = fence;
+    if (!owns(cx, cz, (ax + bx) / 2, (az + bz) / 2)) continue;
+    const hex = kind === 'divider' ? BARRIER : kind === 'sound' ? 0xc2ab8a : 0xe0702a;
+    far.fence(ax, ay, az, bx, by, bz, thick, high, hex);
+    if (kind === 'sound') far.fence(ax, ay + high, az, bx, by + high, bz, 0.55, 0.22, 0x9b8567);
+    if (kind === 'closed') closed(ax, az, bx, bz, ay);
+  }
+  yield;
+
+  /** 101 goes on to San Jose. Not today. */
+  function closed(ax: number, az: number, bx: number, bz: number, y: number): void {
+    const x = (ax + bx) / 2;
+    const z = (az + bz) / 2;
+    // The road's own heading here, turned round to face whoever is arriving on it.
+    const toDriver = Math.atan2(-(bz - az), bx - ax) + Math.PI;
+    panel(
+      near,
+      ['ROAD CLOSED', 'BECAUSE: FOG'],
+      x,
+      y + 1.7,
+      z,
+      11,
+      3.2,
+      toDriver,
+      0xe0702a,
+      0x14161c,
+      0.3,
+    );
+    for (const side of [-4.8, 4.8]) {
+      near.box(
+        x + Math.cos(toDriver) * side,
+        y,
+        z - Math.sin(toDriver) * side,
+        0.25,
+        2,
+        0.25,
+        0x4b5054,
+      );
+    }
+  }
+
+  // --- Signs -------------------------------------------------------------------------------------
+  const { points } = routes.freeway;
+  for (const sign of GANTRIES) {
+    const point = points.find((each) => each.z >= sign.z);
+    if (point === undefined || !owns(cx, cz, point.x, point.z)) continue;
+    const heading = Math.atan2(point.dx, point.dz) + (sign.bound === 'north' ? Math.PI : 0);
+    gantry(
+      near,
+      point.x,
+      land.groundAt(point.x, point.z),
+      point.z,
+      heading,
+      point.half,
+      sign.lines,
+    );
+  }
+  yield;
+  for (const sign of BILLBOARDS) {
+    const point = points.find((each) => each.z >= sign.z);
+    if (point === undefined) continue;
+    const right = sign.side === 'west' ? 1 : -1;
+    const x = point.x - point.dz * right * (FREEWAY_HALF + 11);
+    const z = point.z + point.dx * right * (FREEWAY_HALF + 11);
+    if (!owns(cx, cz, x, z)) continue;
+    // Turned a little towards the lanes that read it: southbound on the west side, north on the east.
+    const facing = Math.atan2(point.dx, point.dz) + (right > 0 ? Math.PI + 0.22 : 0.22);
+    billboard(near, x, land.groundAt(x, z), z, facing, sign);
+    yield;
+  }
+  if (owns(cx, cz, SIGN_HILL.x + 180, SIGN_HILL.z - 105)) {
+    hillsideLetters();
+    yield;
+  }
+
+  /** White letters laid on the slope, the way a town that made steel would sign its name. */
+  function hillsideLetters(): void {
+    const { x, z, upX, upZ } = SIGN_HILL;
+    const alongX = -upZ;
+    const alongZ = upX;
+    const how: Lay = { x, z, dx: 1, dz: 0, half: 1 };
+    const high = 34;
+    ['SOUTH SAN FRANCISCO', 'THE INDUSTRIAL CITY'].forEach((line, n) => {
+      const start = -(lineWidth(line) * high) / 2;
+      const foot = -165 - n * 50;
+      strokeText(line, 1.15, (corners) => {
+        const plan = corners.map(([u, v]) => {
+          const a = start + u * high;
+          const b = foot + v * high;
+          return [x + alongX * a + upX * b, z + alongZ * a + upZ * b] as const;
+        });
+        far.drape(land.main, plan, () => 0.7, 0xf6f4ec, SKIN.sign, how);
+      });
+    });
+  }
+
+  // A loose row of them along the freeway, which is most of what a driver sees going past.
+  for (let n = 0; n < points.length; n += 1) {
+    const point = points[n];
+    if (point === undefined || point.s < 300 || !owns(cx, cz, point.x, point.z)) continue;
+    for (const side of [-1, 1]) {
+      const chance = hash2(n, side + 40);
+      if (chance > 0.55) continue;
+      const offset = side * (point.half + 9 + chance * 14);
+      const x = point.x - point.dz * offset;
+      const z = point.z + point.dx * offset;
+      if (town.streetAt(x, z) || inLot(x, z) || isAirport(x, z) || inlandAt(x, z) < 60) continue;
+      // The verge of one road can be the middle of the next, where the old 101 lets go of ours.
+      const other = routes.near(x, z);
+      if (other !== null && other.distance < other.half + 5) continue;
+      tree(near, x, land.groundAt(x, z), z, 1 + chance * 1.6);
+    }
+    if (n % 24 === 0) yield;
+  }
+
+  // --- Trees -------------------------------------------------------------------------------------
+  for (let n = 0; n < 150; n += 1) {
+    const x = x0 + hash2(n * 7 + cx, cz * 13 + 1) * CHUNK_M;
+    const z = z0 + hash2(n * 11 + cz, cx * 17 + 2) * CHUNK_M;
+    if (inlandAt(x, z) < 90 || isAirport(x, z) || town.slopeAt(x, z) > 0.5) continue;
+    const road = routes.near(x, z);
+    if (road !== null && road.distance < road.half + 9) continue;
+    if (town.streetAt(x, z) || inLot(x, z)) continue;
+    tree(near, x, land.groundAt(x, z), z, 0.8 + hash2(n, cx + cz * 31) * 0.9);
+    if (n % 16 === 0) yield;
+  }
+
+  function inLot(x: number, z: number): boolean {
+    const i = Math.floor((x - STREET_X0) / STREET_DX);
+    const k = Math.floor((z - STREET_Z0) / STREET_DZ);
+    return town
+      .lots(i, k)
+      .some(
+        ({ box }) => x > box.minX - 3 && x < box.maxX + 3 && z > box.minZ - 3 && z < box.maxZ + 3,
+      );
+  }
+
+  yield;
+  const farCount = far.vertices;
+  far.append(near);
+  yield;
+  return { geometry: far.geometry(), farCount };
+}
+
+function building(far: Shape, near: Shape, lot: Lot): void {
+  const { minX, maxX, minZ, maxZ } = lot.box;
+  const { baseY, topY, colour, seed } = lot;
+  const west = lot.front === 'west';
+  const face = lot.use === 'works' ? SKIN.side : lot.use === 'shop' ? SKIN.shop : SKIN.home;
+  const back = lot.use === 'works' ? SKIN.side : SKIN.home;
+  const trade = 1 + Math.floor(seed * 2.99);
+  far.wall(
+    minX,
+    maxZ,
+    minX,
+    minZ,
+    baseY,
+    topY,
+    colour,
+    west ? face : back,
+    seed,
+    baseY + 0.4,
+    trade,
+  );
+  far.wall(
+    maxX,
+    minZ,
+    maxX,
+    maxZ,
+    baseY,
+    topY,
+    colour,
+    west ? back : face,
+    seed,
+    baseY + 0.4,
+    trade,
+  );
+  far.wall(minX, minZ, maxX, minZ, baseY, topY, colour, SKIN.side, seed, baseY + 0.4);
+  far.wall(maxX, maxZ, minX, maxZ, baseY, topY, colour, SKIN.side, seed, baseY + 0.4);
+  far.slab(minX, maxX, minZ, maxZ, topY, lot.use === 'works' ? 0xa9aba6 : 0x7c7770, SKIN.roof);
+  const midZ = (minZ + maxZ) / 2;
+  if (lot.use === 'works') {
+    near.box((minX + maxX) / 2, topY, midZ, 5, 2.2, 4, 0x8f9698);
+    if (seed > 0.35) {
+      const name = WORKS_NAMES[Math.floor(seed * 991) % WORKS_NAMES.length] ?? 'WORKS';
+      const size = Math.min(2.2, (maxZ - minZ - 6) / lineWidth(name));
+      writeOn(
+        near,
+        name,
+        west ? minX - 0.08 : maxX + 0.08,
+        topY - 3.4,
+        midZ,
+        size,
+        west ? -Math.PI / 2 : Math.PI / 2,
+        0x26323d,
+      );
+    }
+    return;
+  }
+  // A cornice over the street, which is what makes a box a San Francisco box.
+  near.box(
+    west ? minX - 0.15 : maxX + 0.15,
+    topY - 0.45,
+    midZ,
+    0.6,
+    0.6,
+    maxZ - minZ,
+    0xf2ede2,
+    SKIN.plain,
+    0,
+    true,
+  );
+}
+
+function tree(shape: Shape, x: number, y: number, z: number, size: number): void {
+  shape.box(x, y - 0.4, z, 0.35 * size, 2.6 * size, 0.35 * size, 0x5d4a38);
+  const crown = (foot: number, top: number, wide: number, hex: number): void => {
+    for (let n = 0; n < 5; n += 1) {
+      const from = (n / 5) * Math.PI * 2 + size;
+      const to = ((n + 1) / 5) * Math.PI * 2 + size;
+      shape.tri(
+        [x + Math.sin(from) * wide, y + foot, z + Math.cos(from) * wide],
+        [x + Math.sin(to) * wide, y + foot, z + Math.cos(to) * wide],
+        [x, y + top, z],
+        hex,
+      );
+    }
+  };
+  const green = size > 1.3 ? 0x4c6b45 : 0x5c7a4a;
+  crown(1.6 * size, 5.2 * size, 2 * size, green);
+  crown(3.4 * size, 7.4 * size, 1.45 * size, green);
+}

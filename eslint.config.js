@@ -61,6 +61,8 @@ export default tseslint.config(
       // source we own — without this, running the documented build before `pnpm verify`
       // fails lint on Vite's own SSR preamble.
       'dist-server/**',
+      // What `scripts/build-static.mjs` assembles: copies of dist/ and content/.
+      'deploy/**',
       'node_modules/**',
       'coverage/**',
       'packages/*/dist/**',

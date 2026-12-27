@@ -3,7 +3,7 @@
  *
  * A catalogue rather than a pile of string literals: a name is checked by the compiler, a URL
  * appears once, and the per-sound gain sits next to the file it corrects. The files are served
- * from `public/sfx/` rather than imported, for the same reason the San Francisco model is —
+ * from `public/sfx/`, or the one long one from `content/`, rather than imported, for the same reason the San Francisco model is —
  * putting 2 MB of audio through the bundler would spend the payload budget on bytes that are
  * only fetched if you actually play.
  *
@@ -56,9 +56,12 @@ export const SFX: Readonly<Record<SoundName, SoundDef>> = Object.freeze({
   walking: { url: `${BASE}walking.mp3`, gain: 0.45 },
   carEnter: { url: `${BASE}car-enter.mp3`, gain: 0.8 },
   carExit: { url: `${BASE}cargetout.mp3`, gain: 0.8 },
-  carDriving: { url: `${BASE}cardriving.mp3`, gain: 0.5 },
+  carDriving: { url: '/content/sounds/early/car-driving.mp3', gain: 0.5 },
   carHandbrake: { url: `${BASE}carhandbreak.mp3`, gain: 0.7 },
 });
+
+/** More than half of all the bytes here, so it is fetched when the first car is near. */
+export const FETCHED_LATE: SoundName = 'carDriving';
 
 export const SOUND_NAMES: readonly SoundName[] = Object.freeze(
   Object.keys(SFX) as SoundName[],

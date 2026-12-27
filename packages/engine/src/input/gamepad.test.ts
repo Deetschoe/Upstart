@@ -1,0 +1,478 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  IDLE_STATE,
+  MENU_REPEAT_DELAY_MS,
+  MENU_REPEAT_MS,
+  STICK_TAP_MS,
+  createGamepad,
+  mapPad,
+  menuDirection,
+  mergeIntents,
+  padLabels,
+  stick,
+  type PadDevice,
+  type PadState,
+} from './gamepad.js';
+import { STILL_INTENT } from './keyboard.js';
+
+function state(buttons: Record<number, number> = {}, axes: number[] = [0, 0, 0, 0]): PadState {
+  return { axes, buttons: Array.from({ length: 18 }, (_, index) => buttons[index] ?? 0) };
+}
+
+function device(overrides: Partial<PadDevice> = {}, held: Record<number, number> = {}): PadDevice {
+  return {
+    index: 0,
+    id: 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)',
+    mapping: 'standard',
+    connected: true,
+    axes: [0, 0, 0, 0],
+    buttons: state(held).buttons.map((value) => ({ pressed: value > 0, value })),
+    ...overrides,
+  };
+}
+
+describe('stick', () => {
+  it('ignores drift and starts from zero at the edge of the dead zone', () => {
+    expect(stick(0.08, -0.08)).toEqual({ x: 0, y: 0 });
+    expect(stick(0.15, 0).x).toBeLessThan(0.02);
+    expect(stick(1, 0).x).toBe(1);
+  });
+
+  it('never exceeds full deflection on a diagonal', () => {
+    const { x, y } = stick(1, 1);
+    expect(Math.hypot(x, y)).toBeCloseTo(1);
+  });
+});
+
+describe('mapPad', () => {
+  it('walks forward when the left stick is pushed away', () => {
+    const { intent } = mapPad(state({}, [0, -1, 0, 0]), state(), 'onFoot', false);
+    expect(intent.z).toBeCloseTo(1);
+    expect(intent.x).toBeCloseTo(0);
+  });
+
+  it('fires an edge once per press, not for as long as it is held', () => {
+    const held = state({ 0: 1 });
+    expect(mapPad(held, IDLE_STATE, 'onFoot', false).intent.edges.jump).toBe(true);
+    const second = mapPad(held, held, 'onFoot', false).intent;
+    expect(second.edges.jump).toBe(false);
+    expect(second.jumpHeld).toBe(true);
+  });
+
+  it('turns the triggers into pedals, with analogue travel', () => {
+    const half = mapPad(state({ 7: 0.5 }), state(), 'driving', false).intent;
+    expect(half.z).toBeGreaterThan(0.3);
+    expect(half.z).toBeLessThan(0.6);
+    expect(mapPad(state({ 6: 1 }), state(), 'driving', false).intent.z).toBe(-1);
+  });
+
+  it('knows both pedals from one, and from a finger resting on the other', () => {
+    const pedals = (r2: number, l2: number): number =>
+      mapPad(state({ 7: r2, 6: l2 }), state(), 'driving', false).intent.bothPedals;
+    expect(pedals(1, 1)).toBe(1);
+    expect(pedals(1, 0.7)).toBe(1);
+    expect(pedals(1, 0)).toBe(0);
+    expect(pedals(0, 1)).toBe(0);
+    expect(pedals(1, 0.15)).toBe(0);
+    expect(pedals(0.4, 0.4)).toBeGreaterThan(0.3);
+  });
+
+  it('does not let steering press the throttle', () => {
+    const { intent } = mapPad(state({ 7: 1 }, [0.7, 0.7, 0, 0]), state(), 'driving', false);
+    expect(intent.z).toBe(1);
+    expect(intent.x).toBeGreaterThan(0);
+  });
+
+  it('never reports a sprint in the air, where a sprint means descend', () => {
+    const { intent } = mapPad(state({ 7: 1 }), state(), 'flying', true);
+    expect(intent.sprint).toBe(false);
+    expect(intent.jumpHeld).toBe(true);
+    // R2 climbs up there, so it must not also swing.
+    expect(intent.punchHeld || intent.edges.punch).toBe(false);
+    expect(mapPad(state({ 6: 1 }), state(), 'flying', false).intent.descendHeld).toBe(true);
+    expect(mapPad(state({ 1: 1 }), state(), 'flying', false).intent.edges.vehicle).toBe(false);
+  });
+
+  it.each([
+    [0, 'jump'],
+    [1, 'vehicle'],
+    [2, 'consume'],
+    [3, 'inventory'],
+    [7, 'punch'],
+    [8, 'map'],
+    [12, 'build'],
+    [13, 'buildRotate'],
+    [14, 'buildPrevious'],
+    [15, 'buildNext'],
+    [16, 'inventory'],
+    [17, 'map'],
+  ] as const)('gives button %i one meaning on foot: %s', (button, edge) => {
+    const { intent, pause, slotStep } = mapPad(state({ [button]: 1 }), state(), 'onFoot', false);
+    const raised = Object.entries(intent.edges).filter(([, on]) => on);
+    expect(raised).toEqual([[edge, true]]);
+    expect([pause, slotStep]).toEqual([false, 0]);
+  });
+
+  it('focuses on L2, and turns two buttons into things to say while it is held', () => {
+    const focus = (button: number) =>
+      mapPad(state({ 6: 1, [button]: 1 }), state({ 6: 1 }), 'onFoot', false).intent;
+    expect(focus(0).focusHeld).toBe(true);
+    expect(focus(0).edges).toEqual({ ...STILL_INTENT.edges, greet: true });
+    // Neither a jump now nor one owed when the trigger comes up.
+    expect(focus(0).jumpHeld).toBe(false);
+    expect(focus(2).edges).toEqual({ ...STILL_INTENT.edges, tease: true });
+    expect(focus(1).edges.vehicle).toBe(true);
+    expect(mapPad(state({ 6: 1 }), state(), 'onFoot', false).intent.sprint).toBe(false);
+    expect(mapPad(state({ 6: 1 }), state(), 'onFoot', true).intent.sprint).toBe(true);
+  });
+
+  it.each(['indoors', 'flying', 'driving', 'menu'] as const)(
+    'leaves L2 what it was everywhere else: %s',
+    (context) => {
+      const { intent } = mapPad(state({ 6: 1, 0: 1, 2: 1 }), state(), context, false);
+      expect([intent.focusHeld, intent.edges.greet, intent.edges.tease]).toEqual([
+        false,
+        false,
+        false,
+      ]);
+      expect(intent.sprint).toBe(context === 'indoors');
+      expect(intent.edges.jump).toBe(context !== 'menu');
+    },
+  );
+
+  it('punches for as long as R2 is held, and cycles the bar on L1 and R1', () => {
+    const held = state({ 7: 1 });
+    const { intent } = mapPad(held, held, 'onFoot', false);
+    expect([intent.punchHeld, intent.edges.punch]).toEqual([true, false]);
+    expect(mapPad(state({ 4: 1 }), state(), 'onFoot', false).slotStep).toBe(-1);
+    expect(mapPad(state({ 5: 1 }), state(), 'flying', false).slotStep).toBe(1);
+  });
+
+  it.each(['onFoot', 'indoors', 'flying', 'driving', 'menu'] as const)(
+    'pauses on Options and opens nothing else: %s',
+    (context) => {
+      const frame = mapPad(state({ 9: 1 }), state(), context, false);
+      expect(frame.pause).toBe(true);
+      expect(frame.intent.edges).toEqual(STILL_INTENT.edges);
+      expect(mapPad(state({ 9: 1 }), state({ 9: 1 }), context, false).pause).toBe(false);
+      expect(mapPad(state({ 3: 1 }), state(), context, false).intent.edges.inventory).toBe(true);
+    },
+  );
+
+  it('drives with Cross to boost, R1 or Square to slide and Circle to get out', () => {
+    const drive = (button: number) => mapPad(state({ [button]: 1 }), state(), 'driving', false);
+    expect(drive(0).intent.jumpHeld).toBe(true);
+    // Also the way back up for somebody who died in the seat.
+    expect(drive(0).intent.edges.jump).toBe(true);
+    expect(drive(5).intent.sprintHeld && drive(2).intent.sprintHeld).toBe(true);
+    expect(drive(1).intent.edges.vehicle).toBe(true);
+    expect(drive(1).intent.sprintHeld).toBe(false);
+    expect(drive(5).slotStep).toBe(0);
+  });
+
+  it('feels a throttle that is only feathered', () => {
+    const { intent, active } = mapPad(state({ 7: 0.2 }), state(), 'driving', false);
+    expect(active).toBe(true);
+    expect(intent.z).toBeGreaterThan(0.1);
+  });
+
+  it('switches menu sections with the shoulders, and says which way', () => {
+    const left = mapPad(state({ 4: 1 }), state(), 'menu', false);
+    expect([left.sectionStep, left.menuKeys]).toEqual([-1, ['Tab']]);
+    expect(mapPad(state({ 5: 1 }), state(), 'menu', false).sectionStep).toBe(1);
+    expect(mapPad(state({ 1: 1 }), state(), 'menu', false).menuKeys).toEqual(['Escape']);
+  });
+
+  it('speaks the inventory screen’s own key codes in a menu and moves nobody', () => {
+    const frame = mapPad(state({ 0: 1, 15: 1 }), state(), 'menu', false);
+    expect(frame.menuKeys).toEqual(['ArrowRight', 'Enter']);
+    expect(frame.intent.edges.jump).toBe(false);
+  });
+
+  it('moves the menu cursor once per flick of the stick', () => {
+    const flicked = state({}, [0, 1, 0, 0]);
+    expect(mapPad(flicked, state(), 'menu', false).menuKeys).toEqual(['ArrowDown']);
+    expect(mapPad(flicked, flicked, 'menu', false).menuKeys).toEqual([]);
+  });
+});
+
+describe('menuDirection', () => {
+  it('keeps its answer on a diagonal instead of flickering', () => {
+    const diagonal = state({}, [0.72, 0.7, 0, 0]);
+    expect(menuDirection(diagonal)).toBe('ArrowRight');
+    expect(menuDirection(diagonal, 'ArrowDown')).toBe('ArrowDown');
+    expect(menuDirection(state({}, [0.2, 0.2, 0, 0]), 'ArrowDown')).toBeNull();
+  });
+});
+
+describe('createGamepad', () => {
+  /** A pad whose buttons, sticks and clock the test moves by hand. */
+  function rig() {
+    const at = { ms: 0, held: {} as Record<number, number>, axes: [0, 0, 0, 0] };
+    const pad = createGamepad(
+      () => [device({ axes: at.axes }, at.held)],
+      () => at.ms,
+    );
+    pad.sample('onFoot');
+    return { at, pad };
+  }
+
+  it('does not jump with the Cross that closed a menu, until it is pressed again', () => {
+    const { at, pad } = rig();
+    pad.sample('menu');
+    at.held = { 0: 1 };
+    expect(pad.sample('menu').menuKeys).toEqual(['Enter']);
+    const after = pad.sample('onFoot').intent;
+    expect(after.edges.jump || after.jumpHeld).toBe(false);
+    expect(pad.sample('onFoot').intent.jumpHeld).toBe(false);
+    at.held = {};
+    pad.sample('onFoot');
+    at.held = { 0: 1 };
+    expect(pad.sample('onFoot').intent.edges.jump).toBe(true);
+  });
+
+  it('does not punch on landing with R2 held, nor get back in with the Circle that got out', () => {
+    const { at, pad } = rig();
+    pad.sample('flying');
+    at.held = { 7: 1 };
+    expect(pad.sample('flying').intent.jumpHeld).toBe(true);
+    const landed = pad.sample('onFoot').intent;
+    expect(landed.punchHeld || landed.edges.punch).toBe(false);
+
+    at.held = {};
+    pad.sample('driving');
+    at.held = { 1: 1 };
+    expect(pad.sample('driving').intent.edges.vehicle).toBe(true);
+    expect(pad.sample('onFoot').intent.edges.vehicle).toBe(false);
+    expect(pad.sample('onFoot').intent.edges.vehicle).toBe(false);
+  });
+
+  it.each(['onFoot', 'flying', 'driving'] as const)(
+    'tells a tap of R3 from a hold by when it is let go: %s',
+    (context) => {
+      const { at, pad } = rig();
+      pad.sample(context);
+      const step = (ms: number, isDown: boolean) => {
+        at.ms = ms;
+        at.held = isDown ? { 11: 1 } : {};
+        const { next, intent } = pad.sample(context);
+        return { next, remove: intent.edges.buildRemove, back: intent.lookBackHeld };
+      };
+      const nothing = { next: false, remove: false, back: false };
+
+      expect(step(1000, true)).toEqual(nothing);
+      expect(step(1000 + STICK_TAP_MS - 1, true)).toEqual(nothing);
+      const tap = { next: true, remove: context !== 'driving', back: false };
+      expect(step(1000 + STICK_TAP_MS - 1, false)).toEqual(tap);
+      expect(step(1300, false)).toEqual(nothing);
+
+      expect(step(2000, true)).toEqual(nothing);
+      expect(step(2000 + STICK_TAP_MS, true)).toEqual({ ...nothing, back: true });
+      expect(step(4000, true)).toEqual({ ...nothing, back: true });
+      expect(step(4010, false)).toEqual(nothing);
+    },
+  );
+
+  it('makes neither a tap nor a look of an R3 that a menu interrupted', () => {
+    const { at, pad } = rig();
+    at.held = { 11: 1 };
+    pad.sample('driving');
+    at.ms = 100;
+    pad.release();
+    expect(pad.sample('driving').next).toBe(false);
+    at.ms = 900;
+    expect(pad.sample('driving').intent.lookBackHeld).toBe(false);
+    at.held = {};
+    expect(pad.sample('driving').next).toBe(false);
+  });
+
+  it('keeps the throttle and the steering of a car that is being looked back from', () => {
+    const { at, pad } = rig();
+    pad.sample('driving');
+    at.held = { 7: 1, 11: 1 };
+    at.axes = [0.8, 0, 0, 0];
+    const before = pad.sample('driving').intent;
+    at.ms = STICK_TAP_MS;
+    const during = pad.sample('driving').intent;
+    expect(during).toEqual({ ...before, lookBackHeld: true });
+  });
+
+  it('keeps walking on a stick held through a change of context', () => {
+    const { at, pad } = rig();
+    pad.sample('driving');
+    at.axes = [0, -1, 0, 0];
+    expect(pad.sample('onFoot').intent.z).toBeCloseTo(1);
+  });
+
+  it('makes held buttons inert on request, for a change the context cannot show', () => {
+    const { at, pad } = rig();
+    at.held = { 7: 1 };
+    expect(pad.sample('onFoot').intent.punchHeld).toBe(true);
+    pad.release();
+    expect(pad.sample('onFoot').intent.punchHeld).toBe(false);
+  });
+
+  it('gives the throttle straight back after a menu, and holds back only what was down', () => {
+    const { at, pad } = rig();
+    pad.sample('driving');
+    at.held = { 7: 1 };
+    at.axes = [0.9, 0, 0, 0];
+    pad.sample('driving');
+    pad.sample('menu');
+    // Cross chooses Resume, and the finger on R2 never moved.
+    at.held = { 0: 1, 7: 1 };
+    pad.sample('menu');
+    pad.release();
+    const back = pad.sample('driving').intent;
+    expect(back.z).toBeCloseTo(1);
+    expect(back.x).toBeGreaterThan(0.5);
+    expect(back.jumpHeld).toBe(false);
+    // Something else pressed before Cross is up is a press.
+    at.held = { 0: 1, 1: 1, 7: 1 };
+    const next = pad.sample('driving').intent;
+    expect(next.edges.vehicle).toBe(true);
+    expect(next.jumpHeld).toBe(false);
+  });
+
+  it('does not throw a punch with an R2 held right through a menu on foot', () => {
+    const { at, pad } = rig();
+    at.held = { 7: 1 };
+    pad.sample('onFoot');
+    pad.sample('menu');
+    const back = pad.sample('onFoot').intent;
+    expect(back.punchHeld || back.edges.punch).toBe(false);
+  });
+
+  it('repeats a held direction after a pause, and not one held since before the menu', () => {
+    const { at, pad } = rig();
+    at.axes = [0, 1, 0, 0];
+    pad.sample('onFoot');
+    at.ms = 2000;
+    expect(pad.sample('menu').menuKeys).toEqual([]);
+    at.ms = 4000;
+    expect(pad.sample('menu').menuKeys).toEqual([]);
+    at.axes = [0, 0, 0, 0];
+    pad.sample('menu');
+    at.axes = [0, 1, 0, 0];
+    expect(pad.sample('menu').menuKeys).toEqual(['ArrowDown']);
+    at.ms += MENU_REPEAT_DELAY_MS - 1;
+    expect(pad.sample('menu').menuKeys).toEqual([]);
+    at.ms += 1;
+    expect(pad.sample('menu').menuKeys).toEqual(['ArrowDown']);
+    at.ms += MENU_REPEAT_MS;
+    expect(pad.sample('menu').menuKeys).toEqual(['ArrowDown']);
+  });
+
+  it('keeps the pedals analogue when the browser already calls them pressed', () => {
+    const { at, pad } = rig();
+    pad.sample('driving');
+    at.held = { 7: 0.4 };
+    const { z } = pad.sample('driving').intent;
+    expect(z).toBeGreaterThan(0.3);
+    expect(z).toBeLessThan(0.45);
+  });
+
+  it('counts a trigger wavering about half way as one press', () => {
+    const { at, pad } = rig();
+    let punches = 0;
+    for (const value of [0.55, 0.45, 0.55, 0.45, 0.55]) {
+      at.held = { 7: value };
+      punches += pad.sample('onFoot').intent.edges.punch ? 1 : 0;
+    }
+    expect(punches).toBe(1);
+  });
+
+  it('ignores a button that was already down when the pad appeared', () => {
+    let pads: (PadDevice | null)[] = [device({}, { 0: 1 })];
+    const pad = createGamepad(() => pads);
+    expect(pad.sample('onFoot').intent.edges.jump).toBe(false);
+    pads = [device()];
+    pad.sample('onFoot');
+    pads = [device({}, { 0: 1 })];
+    expect(pad.sample('onFoot').intent.edges.jump).toBe(true);
+  });
+
+  it('lets go of everything when the pad is unplugged', () => {
+    let pads: (PadDevice | null)[] = [device({ axes: [0, -1, 0, 0] })];
+    const pad = createGamepad(() => pads);
+    expect(pad.sample('onFoot').intent.z).toBe(1);
+    pads = [null];
+    expect(pad.sample('onFoot').intent).toBe(STILL_INTENT);
+    expect(pad.connected).toBe(false);
+  });
+
+  it('refuses a pad whose layout is unknown', () => {
+    const pad = createGamepad(() => [device({ mapping: '' }, { 0: 1 })]);
+    pad.sample('onFoot');
+    expect(pad.connected).toBe(false);
+  });
+
+  it('switches to whichever pad is touched', () => {
+    let second = device({ index: 1, id: 'Xbox' });
+    const pad = createGamepad(() => [device(), second]);
+    pad.sample('onFoot');
+    expect(pad.labels.south).toBe('Cross');
+    second = device({ index: 1, id: 'Xbox' }, { 2: 1 });
+    pad.sample('onFoot');
+    expect(pad.labels.south).toBe('A');
+  });
+
+  it('latches sprint on L3 until the stick comes back to centre', () => {
+    let pads = [device({ axes: [0, -1, 0, 0] })];
+    const pad = createGamepad(() => pads);
+    pad.sample('onFoot');
+    pads = [device({ axes: [0, -1, 0, 0] }, { 10: 1 })];
+    expect(pad.sample('onFoot').intent.sprint).toBe(true);
+    pads = [device({ axes: [0, -1, 0, 0] })];
+    expect(pad.sample('onFoot').intent.sprint).toBe(true);
+    pads = [device()];
+    pad.sample('onFoot');
+    pads = [device({ axes: [0, -1, 0, 0] })];
+    expect(pad.sample('onFoot').intent.sprint).toBe(false);
+  });
+
+  it('rumbles when it can and stays quiet when it cannot', () => {
+    const playEffect = vi.fn(() => Promise.resolve('complete'));
+    const pad = createGamepad(() => [device({ vibrationActuator: { playEffect } })]);
+    pad.sample('onFoot');
+    pad.rumble(2, 0.5, 100);
+    expect(playEffect).toHaveBeenCalledWith('dual-rumble', {
+      startDelay: 0,
+      duration: 100,
+      strongMagnitude: 1,
+      weakMagnitude: 0.5,
+    });
+    const bare = createGamepad(() => [device({ vibrationActuator: null })]);
+    bare.sample('onFoot');
+    expect(() => {
+      bare.rumble(1, 1, 100);
+    }).not.toThrow();
+  });
+});
+
+describe('mergeIntents', () => {
+  it('is the keyboard, untouched, while the pad is idle', () => {
+    const keys = { ...STILL_INTENT, x: 1 };
+    expect(mergeIntents(keys, STILL_INTENT)).toBe(keys);
+  });
+
+  it('takes the stick for direction and either device for a press', () => {
+    const keys = { ...STILL_INTENT, z: 1, edges: { ...STILL_INTENT.edges, punch: true } };
+    const pad = { ...STILL_INTENT, x: 0.5, edges: { ...STILL_INTENT.edges, jump: true } };
+    const merged = mergeIntents(keys, pad);
+    expect([merged.x, merged.z]).toEqual([0.5, 0]);
+    expect(merged.edges.punch && merged.edges.jump).toBe(true);
+  });
+});
+
+describe('padLabels', () => {
+  it('names the buttons the way the pad does', () => {
+    expect(padLabels('054c-0ce6-Wireless Controller').north).toBe('Triangle');
+    expect(padLabels('Xbox 360 Controller').north).toBe('Y');
+    // What macOS calls an Xbox pad, which is one word from what a DualShock calls itself.
+    expect(padLabels('Xbox Wireless Controller (STANDARD GAMEPAD)').options).toBe('Menu');
+    expect(padLabels('DualSense Wireless Controller (STANDARD GAMEPAD)').create).toBe('Create');
+    expect(padLabels('DUALSHOCK 4 Wireless Controller').create).toBe('Share');
+  });
+});

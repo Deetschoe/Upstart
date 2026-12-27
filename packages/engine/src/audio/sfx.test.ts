@@ -1,6 +1,20 @@
+import { existsSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
 
-import { IMPACTS, SFX, SOUND_NAMES, TRASH_HITS, pickVariant, type SoundName } from './sfx.js';
+import {
+  FETCHED_LATE,
+  IMPACTS,
+  SFX,
+  SOUND_NAMES,
+  TRASH_HITS,
+  pickVariant,
+  type SoundName,
+} from './sfx.js';
+
+const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 
 describe('the sound catalogue', () => {
   it('gives every sound a distinct file', () => {
@@ -8,9 +22,14 @@ describe('the sound catalogue', () => {
     expect(new Set(urls).size).toBe(urls.length);
   });
 
-  it('serves every sound from public/sfx, which is what ships it', () => {
+  it('serves the first load from public/sfx, and the long loop from outside it', () => {
     for (const name of SOUND_NAMES) {
-      expect(SFX[name].url.startsWith('/sfx/')).toBe(true);
+      const { url } = SFX[name];
+      const isLate = name === FETCHED_LATE;
+      expect(url.startsWith(isLate ? '/content/sounds/' : '/sfx/'), name).toBe(true);
+      const path = join(ROOT, isLate ? '.' : 'public', url);
+      expect(existsSync(path), name).toBe(true);
+      if (!isLate) expect(statSync(path).size, name).toBeLessThan(100_000);
     }
   });
 

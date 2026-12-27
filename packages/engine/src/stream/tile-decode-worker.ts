@@ -8,6 +8,9 @@
  * whole justification for this file: the work is not enormous, but it is unschedulable on
  * the main thread and perfectly schedulable off it.
  *
+ * It also paints the tile (`./tile-paint.js`), which is another 2–4 ms of walking triangles that
+ * the main thread has no reason to see.
+ *
  * The worker owns no state. It answers `{ id, bytes }` with `{ id, ok, payload }` and
  * forgets the job, so a teleport that drops every pending tile costs nothing to clean up.
  * The decoded buffers are *transferred* back rather than cloned — they are dead on this
@@ -24,6 +27,7 @@ import {
   type TileDecodeRequest,
   type TileDecodeResponse,
 } from './tile-decode.js';
+import { paintTile } from './tile-paint.js';
 
 /**
  * The bit of `DedicatedWorkerGlobalScope` this file uses.
@@ -57,7 +61,8 @@ scope.onmessage = (event): void => {
   }
 
   decodeTileGeometry(request.bytes).then(
-    (payload) => {
+    (decoded) => {
+      const payload = paintTile(decoded);
       const response: TileDecodeResponse = { id: request.id, ok: true, payload };
       scope.postMessage(response, tilePayloadTransferables(payload));
     },

@@ -1,5 +1,7 @@
+import { BatchedMesh } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { createRng } from '../core/rng.js';
 import { createInventory, type ItemKind } from './inventory.js';
 import {
   PICKUP_RADIUS_M,
@@ -7,8 +9,18 @@ import {
   activeTrashField,
   createTrashField,
   type TrashField,
+  type TrashImpact,
   type TrashRemotePort,
+  type TrashViewer,
 } from './trash.js';
+import type { GroundSurface } from './trash-site.js';
+
+/** Steps a field at 60 Hz, as the frame loop does. */
+function run(field: TrashField, seconds: number, viewer?: TrashViewer): void {
+  for (let frame = 0; frame < seconds * 60; frame += 1) {
+    field.update(1 / 60, frame / 60, viewer);
+  }
+}
 
 /**
  * A fixed sequence standing in for `Math.random`, so bag placement, hit counts and drops are
@@ -50,10 +62,20 @@ function placingThenRolling(dropRoll: number): () => number {
 }
 
 describe('trash field', () => {
+  it('keeps the scatter away from where somebody is going to stand', () => {
+    const post = { x: 12, z: 0 };
+    const field = createTrashField({ count: 30, outerRadiusM: 16, keepFree: [post] });
+    const near = (): number =>
+      Math.min(...field.carts.map((cart) => Math.hypot(cart.x - post.x, cart.z - post.z)));
+    field.settle(() => 0);
+    for (let frame = 0; frame < 2000; frame += 1) field.update(0.05, frame * 0.05);
+    expect(near()).toBeGreaterThan(2.5);
+  });
+
   it('places every bag inside the requested ring', () => {
     const field = createTrashField({ count: 20, innerRadiusM: 8, outerRadiusM: 20 });
-    for (const bag of field.group.children) {
-      const radius = Math.hypot(bag.position.x, bag.position.z);
+    for (const bag of field.carts) {
+      const radius = Math.hypot(bag.x, bag.z);
       expect(radius).toBeGreaterThanOrEqual(8);
       expect(radius).toBeLessThanOrEqual(20);
     }
@@ -172,9 +194,9 @@ describe('placement in a world with terrain', () => {
     // spawns in the Mission. Every bag was a kilometre and a half from anybody.
     const field = createTrashField({ count: 12, centreX: -300, centreZ: 900, groundY: 11 });
 
-    for (const bag of field.group.children) {
-      expect(Math.hypot(bag.position.x + 300, bag.position.z - 900)).toBeLessThanOrEqual(34);
-      expect(bag.position.y).toBeGreaterThan(11);
+    for (const bag of field.carts) {
+      expect(Math.hypot(bag.x + 300, bag.z - 900)).toBeLessThanOrEqual(34);
+      expect(bag.groundY).toBe(11);
     }
   });
 
@@ -182,19 +204,18 @@ describe('placement in a world with terrain', () => {
     // Built at zero, as the runtime builds it — before a tile has streamed in.
     const field = oneBag(placingThenRolling(0));
     const from = 4 - PUNCH_REACH_M * 0.5;
-    const bag = field.group.children[0];
-    expect(bag?.position.y).toBeLessThan(1);
+    const bag = field.carts[0];
+    expect(bag?.groundY).toBe(0);
 
     field.settle(() => 11.5);
-    expect(bag?.position.y).toBeGreaterThan(11.5);
+    expect(bag?.groundY).toBe(11.5);
 
     // And the pickup the bag drops after settling inherits the height it was standing at,
     // rather than falling back through the road it burst on.
     while (field.bagsRemaining > 0) {
       field.punch(0, from, 0);
     }
-    const pickup = field.group.children[0];
-    expect(pickup?.position.y).toBeGreaterThan(11.5);
+    expect(field.pickups[0]?.y).toBeGreaterThan(11.5);
   });
 
   it('keeps a settled pickup at its own height while it bobs', () => {
@@ -209,7 +230,7 @@ describe('placement in a world with terrain', () => {
     for (let step = 0; step < 15; step += 1) {
       field.update(1 / 60, step / 60);
     }
-    expect(field.group.children[0]?.position.y).toBeGreaterThan(79);
+    expect(field.pickups[0]?.y).toBeGreaterThan(79);
   });
 
   it('spawns a bag on demand that behaves like any other', () => {
@@ -218,7 +239,7 @@ describe('placement in a world with terrain', () => {
 
     field.spawnBag(0, 4, 20);
     expect(field.bagsRemaining).toBe(1);
-    expect(field.group.children[0]?.position.y).toBeGreaterThan(20);
+    expect(field.carts[0]?.groundY).toBe(20);
 
     // Punchable, and it bursts into something collectable — the whole reason `/trash` exists.
     const from = 4 - PUNCH_REACH_M * 0.5;
@@ -328,7 +349,7 @@ describe('server-arbitrated mode', () => {
     expect(field.pickupAt(1, 1)).toBe('building');
   });
 
-  it('materialises remote objects once, shrunken bags at their shrunken size', () => {
+  it('materialises remote objects once, half-punched ones already dented', () => {
     const field = createTrashField({ count: 0 });
     field.attachRemote(loggingPort().port);
 
@@ -341,10 +362,7 @@ describe('server-arbitrated mode', () => {
 
     expect(field.bagsRemaining).toBe(2);
     expect(field.pickupsOnGround).toBe(1);
-    const intact = field.group.children[0];
-    const shrunken = field.group.children[1];
-    expect(intact?.scale.x).toBe(1);
-    expect(shrunken?.scale.x).toBeCloseTo(0.88 ** 2, 6);
+    expect(field.carts.map((cart) => cart.damage)).toEqual([0, 2]);
   });
 
   it('seats a remote spawn on the settled street, treating the wire height as advisory', () => {
@@ -354,7 +372,7 @@ describe('server-arbitrated mode', () => {
 
     // Seeded bags arrive at y 0, which would be inside the road.
     field.remoteSpawn(1, 'trash', 0, 0, 4);
-    expect(field.group.children[0]?.position.y).toBeGreaterThan(11.5);
+    expect(field.carts[0]).toMatchObject({ x: 0, z: 4, groundY: 11.5 });
   });
 
   it('routes a punch on a shared bag to the port and changes nothing locally', () => {
@@ -371,20 +389,20 @@ describe('server-arbitrated mode', () => {
     expect(outcome).toEqual({ hit: true, broke: false, dropped: null });
     expect(log.hits).toEqual([7]);
     expect(field.bagsRemaining).toBe(1);
-    expect(field.group.children[0]?.scale.x).toBe(1);
+    expect(field.carts[0]?.damage).toBe(0);
 
     // Out of reach still misses without asking the server anything.
     expect(field.punch(0, -10, 0).hit).toBe(false);
     expect(log.hits).toEqual([7]);
   });
 
-  it('applies the echo: shrink steps the scale, burst removes without a local drop', () => {
+  it('applies the echo: shrink adds a dent, burst removes without a local drop', () => {
     const field = createTrashField({ count: 0 });
     field.attachRemote(loggingPort().port);
     field.remoteSpawn(7, 'trash', 0, 0, 4);
 
     field.remoteShrink(7);
-    expect(field.group.children[0]?.scale.x).toBeCloseTo(0.88, 6);
+    expect(field.carts[0]?.damage).toBe(1);
 
     field.remoteBurst(7);
     expect(field.bagsRemaining).toBe(0);
@@ -436,10 +454,173 @@ describe('server-arbitrated mode', () => {
     expect(field.pickupAt(5, 6)).toBe('building');
   });
 
+  it('never moves a shared cart, however bad its spot, and never adds one of its own', () => {
+    const field = createTrashField({ count: 3, surfaceAt: () => 'building' });
+    field.attachRemote(loggingPort().port);
+    field.settle(() => 5);
+    field.remoteSpawn(1, 'trash', 2, 0, 4);
+    run(field, 120, { x: 0, z: 0, headingRad: 0 });
+    // The server checks a hit against the position it knows. A tidier one would be a cart
+    // that cannot be punched.
+    expect(field.carts).toHaveLength(1);
+    expect(field.carts[0]).toMatchObject({ x: 2, z: 4 });
+    expect(field.rescatter(50, 50, 0)).toBe(false);
+    expect(field.carts).toHaveLength(1);
+  });
+
+  it('gives a shared cart the same colour in every tab', () => {
+    const kinds = [0, 1].map((spawnedBefore) => {
+      const field = createTrashField({ count: spawnedBefore });
+      field.attachRemote(loggingPort().port);
+      field.remoteSpawn(8, 'trash', 0, 0, 4);
+      return field.carts[0]?.kind;
+    });
+    expect(kinds).toEqual(['compost', 'compost']);
+  });
+
+  it("reports our own hit once, at the fist, and a rival's on the echo", () => {
+    const field = createTrashField({ count: 0 });
+    field.attachRemote(loggingPort().port);
+    field.remoteSpawn(7, 'trash', 0, 0, 4);
+    const seen: string[] = [];
+    field.onImpact = ({ phase, local }) => seen.push(`${phase} ${String(local)}`);
+
+    field.punch(0, 3, 0);
+    field.remoteShrink(7);
+    expect(seen).toEqual(['hit true']);
+    field.remoteShrink(7);
+    expect(seen).toEqual(['hit true', 'hit false']);
+    field.remoteBurst(7);
+    expect(seen.at(-1)).toBe('burst false');
+  });
+
   it('registers the live field for the shell, and unregisters it on dispose', () => {
     const field = createTrashField({ count: 0 });
     expect(activeTrashField()).toBe(field);
     field.dispose();
     expect(activeTrashField()).toBeNull();
+  });
+});
+
+describe('reactions', () => {
+  it('says which way a cart was knocked and how far gone it is', () => {
+    const field = createTrashField({ count: 0, rng: () => 0.99 });
+    field.spawnBag(1.5, 0, 3);
+    const seen: TrashImpact[] = [];
+    field.onImpact = (impact) => seen.push(impact);
+
+    for (let swing = 0; swing < 4; swing += 1) {
+      field.punch(0, 0, Math.PI / 2);
+    }
+    expect(seen.map((impact) => impact.phase)).toEqual(['hit', 'hit', 'hit', 'burst']);
+    expect(seen.map((impact) => impact.damage)).toEqual([1, 2, 3, 4]);
+    expect(seen[0]).toMatchObject({ x: 1.5, y: 3, directionX: 1, directionZ: 0, local: true });
+
+    run(field, 2);
+    expect(seen.at(-1)).toMatchObject({ phase: 'landed', damage: 4, local: true });
+    expect(seen).toHaveLength(5);
+  });
+
+  it('draws everything in two objects and two materials, however much there is', () => {
+    const field = createTrashField({ count: 60 });
+    for (let index = 0; index < 60; index += 1) {
+      field.spawnPickup('food', index, 0, 0);
+    }
+    run(field, 1);
+    expect(field.group.children).toHaveLength(2);
+    expect(field.group.children.every((child) => child instanceof BatchedMesh)).toBe(true);
+  });
+});
+
+describe('where carts stand', () => {
+  /** A street along z: carriageway in the middle, pavements beside it, houses beyond. */
+  const surfaceAt = (x: number): GroundSurface =>
+    Math.abs(x) < 5 ? 'road' : Math.abs(x) < 9 ? 'pavement' : 'building';
+  const heightAt = (x: number): number => (Math.abs(x) < 9 ? 10 : 24);
+
+  it('moves the scatter off roofs and out of the road, turned to face the traffic', () => {
+    const field = createTrashField({ count: 14, surfaceAt, rng: createRng(4).next });
+    field.settle(heightAt);
+    run(field, 30);
+
+    expect(field.carts).toHaveLength(14);
+    for (const cart of field.carts) {
+      expect(cart.groundY).toBe(10);
+    }
+    const onPavement = field.carts.filter((cart) => surfaceAt(cart.x) === 'pavement');
+    expect(onPavement.length).toBeGreaterThanOrEqual(12);
+  });
+
+  it('needs only heights to stay off roofs', () => {
+    const field = createTrashField({ count: 14, rng: createRng(4).next });
+    field.settle(heightAt);
+    run(field, 30);
+    expect(field.carts.length).toBeGreaterThan(8);
+    expect(field.carts.every((cart) => cart.groundY === 10)).toBe(true);
+  });
+
+  it('leaves a cart where it is once somebody has punched it', () => {
+    const field = createTrashField({ count: 1, surfaceAt, rng: () => 0.99 });
+    const cart = field.carts[0];
+    if (cart === undefined) throw new Error('no cart');
+    const { x, z } = cart;
+    field.settle(() => 10);
+    field.punch(x, z - 1, 0);
+    run(field, 5);
+    expect(field.carts[0]).toMatchObject({ x, z, damage: 1 });
+  });
+});
+
+describe('respawn', () => {
+  const viewer = { x: 0, z: 0, headingRad: 0 };
+
+  function emptied(): TrashField {
+    const field = createTrashField({ count: 6, rng: createRng(9).next });
+    field.settle(() => 0);
+    run(field, 1);
+    while (field.carts.length > 0) {
+      const cart = field.carts[0];
+      if (cart === undefined) break;
+      field.punch(cart.x, cart.z - 0.5, 0);
+    }
+    return field;
+  }
+
+  it('brings every cart back after a while, never near or in front of the player', () => {
+    const field = emptied();
+    run(field, 40, viewer);
+    expect(field.carts).toHaveLength(0);
+    run(field, 30, viewer);
+    expect(field.carts).toHaveLength(6);
+    for (const cart of field.carts) {
+      const distance = Math.hypot(cart.x, cart.z);
+      expect(distance).toBeGreaterThanOrEqual(10);
+      expect(cart.z / distance).toBeLessThanOrEqual(0.25);
+    }
+  });
+
+  it('stays empty when nobody says where the player is looking', () => {
+    const field = emptied();
+    run(field, 120);
+    expect(field.carts).toHaveLength(0);
+  });
+
+  it('follows a player who has left the block', () => {
+    const field = createTrashField({ count: 6, rng: createRng(9).next });
+    field.settle(() => 0);
+    run(field, 1);
+    run(field, 20, { x: 900, z: 0, headingRad: 0 });
+    expect(field.carts).toHaveLength(6);
+    expect(field.carts.every((cart) => Math.hypot(cart.x - 900, cart.z) < 40)).toBe(true);
+  });
+
+  it('lays the scatter out again around another point', () => {
+    const field = createTrashField({ count: 6 });
+    field.spawnPickup('food', 0, 0, 0);
+    field.spawnPickup('building', 1, 0, 0);
+    expect(field.rescatter(500, 0, 7)).toBe(true);
+    expect(field.carts).toHaveLength(6);
+    expect(field.carts.every((cart) => Math.hypot(cart.x - 500, cart.z) <= 34)).toBe(true);
+    expect(field.pickups.map((pickup) => pickup.kind)).toEqual(['building']);
   });
 });

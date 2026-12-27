@@ -38,6 +38,8 @@ import {
   MIN_LOOK_SENSITIVITY,
   type AccessibilityState,
 } from './accessibility.js';
+import type { SoundOutput } from '../audio/controller-speaker.js';
+import type { ControllerSettings, VibrationStrength } from '../input/controller-settings.js';
 import {
   DEFAULT_CLOCK_MINUTES,
   clockMinutesToUtcMs,
@@ -60,6 +62,10 @@ export interface SettingsPanelOptions {
    * the section is then absent rather than dead — the same contract `overlay` has.
    */
   readonly accessibility?: AccessibilityState;
+  /** The gamepad's settings. Omitted, the section is absent. */
+  readonly controller?: ControllerSettings;
+  /** Runs after a new vibration strength is picked, so the player can be handed a sample of it. */
+  readonly onVibrationChange?: () => void;
   /** `KeyboardEvent.code` that toggles the panel. Defaults to `'F4'`. */
   readonly toggleKey?: string;
   /** Injected so a test does not have to move the machine's clock. Defaults to `Date.now`. */
@@ -110,6 +116,10 @@ const BUTTON_STYLE = [
 const PANEL_STYLE = [
   'pointer-events:auto',
   'width:236px',
+  // Scrolls on a short window, and stops above the camera and microphone button in the corner.
+  'box-sizing:content-box',
+  'max-height:calc(100vh - 148px)',
+  'overflow-y:auto',
   'padding:12px',
   'border-radius:10px',
   'background:rgba(10,14,22,0.82)',
@@ -165,12 +175,12 @@ function paintChoice(node: HTMLButtonElement, on: boolean): void {
   node.setAttribute('aria-pressed', String(on));
 }
 
-/** A titled On/Off-style pair. The panel has four of them and they differ only in wording. */
-function buildChoicePair(
+/** A titled row of mutually exclusive buttons. */
+function buildChoiceRow(
   panel: HTMLElement,
   title: string,
-  labels: readonly [string, string],
-): readonly [HTMLButtonElement, HTMLButtonElement] {
+  labels: readonly string[],
+): HTMLButtonElement[] {
   const heading = element('div', LABEL_STYLE);
   heading.textContent = title;
 
@@ -178,16 +188,25 @@ function buildChoicePair(
   row.setAttribute('role', 'group');
   row.setAttribute('aria-label', title);
 
-  const first = element('button', CHOICE_STYLE);
-  first.type = 'button';
-  first.textContent = labels[0];
-  const second = element('button', CHOICE_STYLE);
-  second.type = 'button';
-  second.textContent = labels[1];
-  row.append(first, second);
+  const buttons = labels.map((label) => {
+    const button = element('button', CHOICE_STYLE);
+    button.type = 'button';
+    button.textContent = label;
+    return button;
+  });
+  row.append(...buttons);
 
   panel.append(heading, row);
-  return [first, second];
+  return buttons;
+}
+
+/** The On/Off-style pair, which is most of the panel. They differ only in wording. */
+function buildChoicePair(
+  panel: HTMLElement,
+  title: string,
+  labels: readonly [string, string],
+): readonly [HTMLButtonElement, HTMLButtonElement] {
+  return buildChoiceRow(panel, title, labels) as [HTMLButtonElement, HTMLButtonElement];
 }
 
 /** The two halves of the overlay's On/Off pair, kept so `render` can paint them. */
@@ -228,7 +247,10 @@ interface AccessibilityControls {
  * about the implementation.
  */
 function buildAccessibility(panel: HTMLElement): AccessibilityControls {
-  const rule = element('div', 'height:1px;background:rgba(232,237,247,0.16);margin:2px 0');
+  const rule = element(
+    'div',
+    'flex:none;height:1px;background:rgba(232,237,247,0.16);margin:2px 0',
+  );
   const title = element('div', `${LABEL_STYLE};color:rgba(232,237,247,0.85)`);
   title.textContent = 'Accessibility';
   panel.append(rule, title);
@@ -257,8 +279,83 @@ function buildAccessibility(panel: HTMLElement): AccessibilityControls {
   return { motionOn, motionOff, sprintHold, sprintToggle, sensitivity, sensitivityReadout };
 }
 
+const SOUND_OUTPUTS: readonly { readonly value: SoundOutput; readonly label: string }[] =
+  Object.freeze([
+    { value: 'computer', label: 'Computer' },
+    { value: 'both', label: 'Both' },
+    { value: 'controller', label: 'Controller' },
+  ]);
+
+const VIBRATION_STRENGTHS: readonly {
+  readonly value: VibrationStrength;
+  readonly label: string;
+}[] = Object.freeze([
+  { value: 'off', label: 'Off' },
+  { value: 'light', label: 'Light' },
+  { value: 'full', label: 'Full' },
+]);
+
+/** Builds the controller section. @returns A function that repaints it. */
+function buildController(
+  panel: HTMLElement,
+  controller: ControllerSettings,
+  onVibrationChange: (() => void) | undefined,
+): () => void {
+  const rule = element(
+    'div',
+    'flex:none;height:1px;background:rgba(232,237,247,0.16);margin:2px 0',
+  );
+  const title = element('div', `${LABEL_STYLE};color:rgba(232,237,247,0.85)`);
+  title.textContent = 'Controller';
+  panel.append(rule, title);
+
+  const outputs = buildChoiceRow(
+    panel,
+    'Sound effects',
+    SOUND_OUTPUTS.map(({ label }) => label),
+  );
+  const status = element('div', `${READOUT_STYLE};color:${DIM_COLOR}`);
+  // Announced, because the answer to the click arrives after a permission prompt or two.
+  status.setAttribute('role', 'status');
+  panel.append(status);
+  const strengths = buildChoiceRow(
+    panel,
+    'Vibration',
+    VIBRATION_STRENGTHS.map(({ label }) => label),
+  );
+
+  outputs.forEach((button, index) => {
+    const output = SOUND_OUTPUTS[index];
+    if (output !== undefined) {
+      button.addEventListener('click', () => {
+        void controller.setSound(output.value);
+      });
+    }
+  });
+  strengths.forEach((button, index) => {
+    const strength = VIBRATION_STRENGTHS[index];
+    if (strength !== undefined) {
+      button.addEventListener('click', () => {
+        controller.setVibration(strength.value);
+        onVibrationChange?.();
+      });
+    }
+  });
+
+  return () => {
+    outputs.forEach((button, index) => {
+      paintChoice(button, SOUND_OUTPUTS[index]?.value === controller.sound);
+    });
+    status.textContent = controller.status;
+    strengths.forEach((button, index) => {
+      paintChoice(button, VIBRATION_STRENGTHS[index]?.value === controller.vibration);
+    });
+  };
+}
+
 export function createSettingsPanel(options: SettingsPanelOptions): SettingsPanel {
-  const { container, time, overlay, accessibility, toggleKey = 'F4', now = Date.now } = options;
+  const { container, time, overlay, accessibility, controller } = options;
+  const { toggleKey = 'F4', now = Date.now } = options;
 
   if (getComputedStyle(container).position === 'static') {
     container.style.position = 'relative';
@@ -307,6 +404,8 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
   panel.append(readout);
 
   const overlayChoices = overlay === undefined ? null : buildOverlayChoices(panel);
+  const renderController =
+    controller === undefined ? null : buildController(panel, controller, options.onVibrationChange);
   const a11y = accessibility === undefined ? null : buildAccessibility(panel);
 
   container.append(root);
@@ -340,6 +439,8 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
       a11y.sensitivityReadout.style.color = DIM_COLOR;
     }
 
+    renderController?.();
+
     slider.disabled = !custom;
     slider.style.opacity = custom ? '1' : '0.35';
     if (custom) {
@@ -371,7 +472,13 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
   };
 
   function setOpen(next: boolean): void {
+    const opening = next && !open;
+    // First, so that whoever hears the mouse let go can see that this panel is why.
     open = next;
+    if (opening && typeof document !== 'undefined') {
+      // `F4` works with the mouse captured, and a captured mouse has no cursor to click with.
+      document.exitPointerLock();
+    }
     panel.style.display = next ? 'flex' : 'none';
     button.style.background = next ? 'rgba(232,237,247,0.9)' : 'rgba(10,14,22,0.72)';
     button.style.color = next ? '#0d1119' : '#e8edf7';
@@ -382,7 +489,16 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
   };
 
   function onKeyDown(event: KeyboardEvent): void {
-    if (event.code !== toggleKey || event.metaKey || event.ctrlKey || event.altKey) {
+    if (event.metaKey || event.ctrlKey || event.altKey) {
+      return;
+    }
+    if (event.code === 'Escape' && open && !event.defaultPrevented) {
+      // Marked as used, or the same press goes on to open the pause menu.
+      event.preventDefault();
+      setOpen(false);
+      return;
+    }
+    if (event.code !== toggleKey) {
       return;
     }
     // Chat stops propagation on its own field, so this cannot fire mid-sentence.
@@ -427,6 +543,7 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
   // Same contract as the overlay's: the panel keeps no copy of the values, so a setting
   // changed from anywhere else still moves these controls.
   const unsubscribeAccessibility = accessibility?.onChange(render);
+  const unsubscribeController = controller?.onChange(render);
 
   setOpen(false);
   render();
@@ -442,6 +559,7 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
       unsubscribe();
       unsubscribeOverlay?.();
       unsubscribeAccessibility?.();
+      unsubscribeController?.();
       window.removeEventListener('keydown', onKeyDown);
       root.remove();
     },

@@ -4,9 +4,7 @@ import {
   TILE_SIZE_M,
   tileCoordFromLocal,
   tileIdFromCoord,
-  tileOriginLocal,
   type AvatarAppearance,
-  type TileCoord,
 } from '@grandfun/shared';
 import type {
   PlayerId,
@@ -16,11 +14,9 @@ import type {
   VehicleStateEntry,
 } from '@grandfun/shared';
 import {
-  BatchedMesh,
   Fog,
   GridHelper,
   Group,
-  InstancedMesh,
   Mesh,
   MeshLambertMaterial,
   type Object3D,
@@ -32,8 +28,10 @@ import {
   WebGLRenderer,
 } from 'three';
 
+import { withEventSounds } from '../audio/event-sounds.js';
 import { createHandbrakeSound, type HandbrakeSound } from '../audio/handbrake-sound.js';
 import { createMixer, type Mixer, type Sound } from '../audio/mixer.js';
+import { createPlayerVoice, type PlayerVoice } from '../audio/player-voice.js';
 import {
   ENGINE_IDLE_RATE,
   FOOTSTEP_FADE_IN_S,
@@ -43,10 +41,20 @@ import {
   footstepMix,
 } from '../audio/motion-sound.js';
 import { IMPACTS, IMPACT_DELAY_S, TRASH_HITS, pickVariant, type SoundName } from '../audio/sfx.js';
+import type { Situation } from '../audio/voice-lines.js';
+import { createVoiceSettings } from '../audio/voice-settings.js';
 import { createGodCamera, type GodCamera } from '../camera/god-camera.js';
 import { NO_SWAY, dizzySway } from '../camera/dizzy.js';
+import { createLookBack } from '../camera/look-back.js';
 import { createFollowCamera, type FollowCamera } from '../camera/follow-camera.js';
 import { createAnimator, type Animator } from '../character/animator.js';
+import { dressCharacter, type DressedCharacter } from '../character/dresser.js';
+import {
+  DEFAULT_LOOK,
+  lookFromAppearance,
+  type CharacterLook,
+  type PictureSource,
+} from '../character/look.js';
 import {
   AVATAR_CHARACTER_URLS,
   applyAppearance,
@@ -57,7 +65,12 @@ import { createCombat, type Combat, type SwingClip } from '../character/combat.j
 import { createCharacterController, type CharacterController } from '../character/controller.js';
 import { createFlightBoost, type FlightBoost } from '../character/flight-boost.js';
 import { createFlight, type Flight } from '../character/flight.js';
-import { loadCharacter, loadClipSet } from '../character/loader.js';
+import {
+  clipsToBorrow,
+  loadCharacter,
+  loadClipSet,
+  type LoadedCharacter,
+} from '../character/loader.js';
 import { damp } from '../core/math.js';
 import { createDebugOverlay } from '../debug/overlay.js';
 import type { DebugOverlay, EditorMaterialBudget, SceneDebugStats } from '../debug/overlay.js';
@@ -74,24 +87,59 @@ import {
   type GameModeState,
 } from '../gameplay/gamemode.js';
 import { CRAFT_SLOTS, matchRecipe, type Recipe } from '../gameplay/crafting.js';
-import { createInventory, type Inventory, type ItemKind } from '../gameplay/inventory.js';
-import { nearestInArc } from '../gameplay/melee.js';
+import {
+  addToHand,
+  createInventory,
+  type Inventory,
+  type ItemKind,
+} from '../gameplay/inventory.js';
+import { headingToTarget, nearestInArc } from '../gameplay/melee.js';
 import { spawnItemCommands, type SpawnKind } from '../gameplay/spawn-item.js';
 import { createTrashField, type TrashField } from '../gameplay/trash.js';
+import { createTileSurfaceProbe, type SurfaceProbe } from '../gameplay/trash-site.js';
+import { createWallet } from '../gameplay/wallet.js';
+import { createStory, EMPTY_VIEW, type Story, type StoryEvent } from '../gameplay/story.js';
+import { STORY_POSTS, type Spot } from '../gameplay/story-script.js';
+import type { Pose } from '../gameplay/story-script.js';
+import {
+  KEYBOARD_STORY_LABELS,
+  padStoryLabels,
+  type StoryLabels,
+} from '../gameplay/story-labels.js';
 import { createHud, type Hud } from '../hud/hud.js';
 import { createInventoryScreen, type InventoryScreen } from '../hud/inventory-screen.js';
-import { createKeyboard, STILL_INTENT, type Keyboard, type MoveIntent } from '../input/keyboard.js';
+import { createObjectiveHud, type ObjectiveHud } from '../hud/objective.js';
+import { createControllerSettings } from '../input/controller-settings.js';
+import {
+  createGamepad,
+  IDLE_FRAME,
+  mergeIntents,
+  type PadContext,
+  type PadFrame,
+  type PadLabels,
+} from '../input/gamepad.js';
+import { createHaptics, type Haptics, type HapticSources } from '../input/haptics.js';
+import {
+  createKeyboard,
+  onAChair,
+  STILL_INTENT,
+  type Keyboard,
+  type MoveIntent,
+} from '../input/keyboard.js';
 import { createRemotePlayers, remotesCommand, type RemotePlayers } from '../net/remote-players.js';
 import { createRemoteVehicles, type RemoteVehicles } from '../net/remote-vehicles.js';
+import { passingCars, punchable } from '../people/presence.js';
+import { keepInView } from '../render/city-shader.js';
 import { createMaterialRegistry, PALETTE, type MaterialRegistry } from '../render/materials.js';
 import { createPreviewPass, type PreviewPass } from '../render/preview-pass.js';
 import { SceneBudget } from '../render/scene-budget.js';
 import { createSky, type Sky } from '../render/sun.js';
 import { createDoorChime, type Chime } from '../gameplay/ambience.js';
-import { createStreetProps, type StreetProps } from '../gameplay/street-props.js';
+import { createStreetProps, LOCK_REACH_M, type StreetProps } from '../gameplay/street-props.js';
 import { createBike, type Bike } from '../vehicle/bike.js';
 import { createContentModels, type ContentModels } from '../stream/content-models.js';
 import { createDeltaLayer, type DeltaLayer } from '../stream/delta-layer.js';
+import { isDrivableSurface, isStandableSurface } from '../stream/tile-mesh.js';
 import { createTileLoader, type TileLoader } from '../stream/tile-loader.js';
 import { createHttpTileSource } from '../stream/tile-source.js';
 import {
@@ -101,17 +149,51 @@ import {
   type ChatReply,
   type ChatTone,
 } from '../ui/chat.js';
+import { createTravelCover } from '../ui/travel-cover.js';
 import { createMapPanel, type MapPanel, type MapSource } from '../ui/map.js';
+import { besideTheMap, type MapPin } from '../ui/map-pins.js';
+import { PLACE_PINS } from '../places/place-pins.js';
+import { createWaypoint } from '../world/waypoint.js';
 import { createAccessibilityState, type AccessibilityState } from '../ui/accessibility.js';
+import type { GameMode as SessionMode, LoadProgress } from '../ui/main-menu.js';
+import { menuPadOwnsInput } from '../ui/menu-pad.js';
+import { standardMenuSettings } from '../ui/menu-view.js';
+import { speechMenuRow } from '../ui/speech-menu.js';
+import { voiceMenuRows } from '../ui/voice-menu.js';
+import {
+  createPauseMenu,
+  watchPauseKey,
+  type PauseEntry,
+  type PauseMenu,
+} from '../ui/pause-menu.js';
 import { createSettingsPanel, type SettingsPanel } from '../ui/settings.js';
-import { resolveCarCollision } from '../vehicle/collision.js';
-import { resolveWalkerCollision, type Blocker } from '../world/blockers.js';
+import { createParty, type Party } from '../world/party.js';
+import { createMovingBlocker, placeBlocker } from '../traffic/contact.js';
+import { resolveCarCollision, type CarPose } from '../vehicle/collision.js';
+import { createBeacon, edgeHint, type Beacon } from '../world/beacon.js';
+import { pushOut, resolveWalkerCollision, wallAhead, type Blocker } from '../world/blockers.js';
 import {
   BUILDING_KINDS,
   MAX_PLACED_BUILDINGS,
   createPlacedBuildings,
   type PlacedBuildingField,
 } from '../world/placed-buildings.js';
+import { carSpotNear, isClearOfPosts, postsNear } from '../world/parking.js';
+import { WORLD_LAYERS } from '../layers/index.js';
+import {
+  createLayerStack,
+  createStage,
+  type Destination,
+  type LayerStack,
+  type WorldFrame,
+  type WorldHost,
+  type StagedPerson,
+  type WorldLayerFactory,
+  type WorldPose,
+} from './world-layer.js';
+import { createFocusControl, type FocusControl } from './focus-control.js';
+import { isHardLanding, isNearMiss, isRealCrash, watchIncome } from './voice-cues.js';
+import { MISSION_RING_CENTRE, MISSION_START, streetSpot } from '../world/spawn.js';
 import { driveInputFromAxes } from '../vehicle/drive-input.js';
 import {
   BOOST_REARM_S,
@@ -122,12 +204,30 @@ import {
 } from '../vehicle/boost-meter.js';
 import {
   DEFAULT_VEHICLE_TUNING,
-  NEUTRAL_INPUT,
   PARKED_INPUT,
+  WHEELSPIN_FULL_MPS,
   drunkTuning,
 } from '../vehicle/vehicle-math.js';
+import { createLoan, HOPPED_OFF_INPUT, type Loan, type LoanedRide } from '../vehicle/loaned.js';
+import { createRiderPose } from '../vehicle/rider-pose.js';
+import { createRoadSurface } from '../vehicle/road-surface.js';
+import { createSeatPose, OWN_CABIN, SEAT_HIP_Y_M } from '../vehicle/seat-fit.js';
+import { createStance } from '../vehicle/stance.js';
+import { findStepOut } from '../vehicle/step-out.js';
+import { createTyreSmoke, type TyreSource } from '../vehicle/tyre-smoke.js';
 import { DRIVER_SEAT_OFFSET, createVehicle, type Vehicle } from '../vehicle/vehicle.js';
+import {
+  findSfArrival,
+  findSfKerbPark,
+  findSfKerbside,
+  resolveSfDrive,
+  SF_START,
+  sfSurfaceAt,
+  type SfArrival,
+  type SfKerbside,
+} from '../world/sf-arrival.js';
 import { resolveSfWalk } from '../world/sf-heightfield.js';
+import { withSfSea } from '../world/sf-sea.js';
 import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
 
 /**
@@ -155,6 +255,10 @@ import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
  */
 
 export interface RuntimeOptions {
+  /** What lives in the city. Left out, everything does. A benchmark passes none. */
+  readonly layers?: readonly WorldLayerFactory[];
+  /** Story chapters finished on earlier visits. */
+  readonly chaptersDone?: number;
   /** Element the canvas is appended to. */
   readonly container: HTMLElement;
   /**
@@ -173,6 +277,10 @@ export interface RuntimeOptions {
    * is the same appearance the join message carries, so what you see is what they see.
    */
   readonly appearance?: AvatarAppearance;
+  /** The whole look from the creator. Without one it is worked out from {@link appearance}. */
+  readonly look?: CharacterLook;
+  /** Finds the pictures the look's prints name. */
+  readonly pictures?: PictureSource;
   /** Clip-only GLB fetched on the first drink. Defaults to the shared drunk pack. */
   readonly drunkClipsUrl?: string;
   /**
@@ -199,6 +307,17 @@ export interface RuntimeOptions {
    * spawn tile; the parity/interaction harness spawns on the Stonemill sidewalk.
    */
   readonly spawnAt?: { readonly x: number; readonly z: number };
+  /** Freezes the sky at an instant, for a harness that compares pictures. */
+  readonly skyTimeOverrideMs?: number;
+  /**
+   * Which game this is: what the pause menu says and offers. Defaults to `mission`. It opens
+   * nothing by itself — see {@link Runtime.beginStory} and {@link Runtime.enterFreeRoam}.
+   */
+  readonly session?: SessionMode;
+  /** Starts with every input ignored, while a menu is still on top. See {@link Runtime.setHeld}. */
+  readonly held?: boolean;
+  /** "Quit to main menu". Defaults to loading the page again, which is the surest clean slate. */
+  readonly onQuit?: () => void;
 }
 
 /** Where the player's input is going this frame. `passenger` is a seat in a shared car
@@ -277,6 +396,8 @@ export interface Runtime {
    * and the pre-parked local car behaves as it always has.
    */
   readonly vehicles: SharedVehicles;
+  /** The player says something that suits this, out loud, unless they just did. */
+  playPlayerLine(situation: Situation): void;
   /**
    * Where the local player is and what they are doing, in the wire's own shape.
    *
@@ -291,6 +412,8 @@ export interface Runtime {
    * shared object with an id that means the same thing in another tab.
    */
   localSnapshot(): LocalPlayerSnapshot | null;
+  /** What the travel command of a story step does. Resolves false if it could not. */
+  travel(to: Destination): Promise<boolean>;
   /**
    * Fires once per swing the local player *starts* — never per contact or per keypress —
    * with the clip the animator is actually playing. The shell forwards these on the event
@@ -360,10 +483,9 @@ export interface Runtime {
    */
   setPingSource(source: (() => number | null) | null): void;
   /**
-   * The instance spawn, in local metres — the centre of the city's spawn tile, `{x: 0,
-   * z: 0}` when no city is streaming. Exposed so the shell can offset the character to
-   * its `spawnPointFor` ring slot after the relay's ack, without restating the spawn
-   * tile a third time (the relay's combat arbiter is the second).
+   * What the `spawnPointFor` ring is drawn around, in local metres: the middle of the starting
+   * lane, `{x: 0, z: 0}` when no city is streaming. The shell offsets the character to its
+   * slot with it after the relay's ack.
    */
   readonly spawnPoint: { readonly x: number; readonly z: number };
   /** 0..100. */
@@ -415,6 +537,20 @@ export interface Runtime {
   setEditorMaterialStats(source: (() => EditorMaterialBudget) | null): void;
   /** Resolves once the character is in the scene. Rejects if the GLB is unusable. */
   readonly ready: Promise<void>;
+  /** Resolves when the player would find themselves on a real street rather than a grid. */
+  whenPlayable(report: (progress: LoadProgress) => void, signal: AbortSignal): Promise<void>;
+  /**
+   * Downloads the full-size San Francisco and stands the player in one of its streets, the car
+   * beside them. Rejects with a sentence fit to show a player. An aborted load leaves no trace.
+   */
+  enterFreeRoam(report: (progress: LoadProgress) => void, signal: AbortSignal): Promise<void>;
+  /** Starts the story from its save, or from the first chapter. Solo only: see `docs/GAMEPLAY.md`. */
+  beginStory(startOver: boolean): void;
+  /** Keeps the world drawing and streaming while a menu is on top, with every input ignored. */
+  /** @param padInHand Whether the menu was left with a controller, so the first hint fits it. */
+  setHeld(held: boolean, padInHand?: boolean): void;
+  /** Called as the pause menu opens and closes. @returns An unsubscribe function. */
+  onPauseChange(listener: (open: boolean) => void): () => void;
   /** Begins the render loop. Idempotent. */
   start(): void;
   /** Stops the render loop, releases GPU resources and removes the canvas. */
@@ -529,15 +665,6 @@ const CITY_MAP_WINDOW_M = 600;
 const CITY_MAP_RAMP_M = 40;
 
 /**
- * Where the player starts when there is a city: the middle of the nine-tile Mission bake.
- *
- * `sf_m001_p006` is the centre tile, so this is 1.5 km south of City Hall — 16th and
- * Mission. Spawning in the middle rather than at a corner means every direction has a block
- * of city in it, and ring 0 is already resident before the player can walk out of it.
- */
-const CITY_SPAWN_TILE: TileCoord = Object.freeze({ x: -1, z: 6 });
-
-/**
  * How far above the spawn to start the ground probe, and how far down to look.
  *
  * The Mission sits around 8–35 m in the local frame, so 200 m clears every roof in the bake
@@ -621,6 +748,23 @@ const PUNCH_FACE_LOCK_S = 0.2;
  * the combo, so a chain of punches never falls out of stance between them.
  */
 const FIGHT_STANCE_TAIL_S = 3;
+
+/** Camera rate at full stick: a half turn in a little over a second. */
+const PAD_YAW_RAD_S = 2.8;
+const PAD_PITCH_RAD_S = 1.8;
+/** How long the right stick rests before the camera swings back behind a vehicle. */
+const PAD_RECENTRE_AFTER_S = 1;
+/** Slower than this and the player is parking, where the view they chose matters more. */
+const PAD_RECENTRE_MIN_MPS = 3;
+const PAD_RECENTRE_RATE = 2.5;
+
+/** Speed lost in one frame that counts as hitting something, in metres per second. */
+const CRASH_SPEED_DROP_MPS = 3;
+/** How much road speed the engine's note is worth for each m/s its tyres are spinning. */
+const WHEELSPIN_REVS = 2;
+
+/** Long enough that the press which was a jump a moment ago is not also the respawn. */
+const RESPAWN_DELAY_S = 1.5;
 
 const MAX_HEALTH = 100;
 const FOOD_HEALTH = 28;
@@ -708,6 +852,36 @@ const BUILD_ADJUST_REACH_M = 40;
 
 /** A twelfth of a turn per press: eight taps to face a building down the cross street. */
 const BUILD_ROTATE_STEP_RAD = Math.PI / 12;
+
+/** What an item is called in a sentence, where the slot's own label is too short to read. */
+const ITEM_NAMES: Readonly<Record<ItemKind, string>> = Object.freeze({
+  food: 'Burrito',
+  drink: 'Drink',
+  building: 'Building',
+  laptop: 'Laptop',
+  coffee: 'Coffee',
+  boardingPass: 'Boarding pass',
+});
+/** Standing on food with a full bag says so again this often, not sixty times a second. */
+const FULL_NOTE_EVERY_S = 3;
+/** Air kept between the camera and a wall. Less, and the near plane cuts into the bricks. */
+const CAMERA_MARGIN_M = 0.3;
+const CAMERA_STEPS = 10;
+/** Further than anything moves in one frame, so it was a teleport and the arm should not chase. */
+const CAMERA_SNAP_M = 20;
+const NOBODY: readonly StagedPerson[] = Object.freeze([]);
+const BIKE_EXTENTS = Object.freeze({ halfWidthM: 0.35, halfLengthM: 0.85 });
+/** Past this the bake is not coming, and the placeholder plane is the street. */
+const STREET_WAIT_MS = 20_000;
+const TRAVEL_NAMES: Readonly<Record<Destination, string>> = Object.freeze({
+  mission: 'the Mission',
+  airport: 'SFO',
+  city: 'the city',
+});
+/** Two facts about flying, and the player is looking at a city rather than at the text. */
+const FLIGHT_HINT_MS = 9000;
+/** The same, for the one about looking behind, on the first drive. */
+const LOOK_BACK_HINT_MS = 6000;
 /** Twenty per cent per press, against the 0.4–4 clamp `placed-buildings.ts` enforces. */
 const BUILD_SCALE_STEP = 0.2;
 
@@ -717,15 +891,34 @@ const BUILD_SCALE_STEP = 0.2;
  * the same numbers — restating them here is how fists stop lining up with glass.
  */
 const SEAT_OFFSET = DRIVER_SEAT_OFFSET;
+const OWN_REAR_AXLE_M = -1.35;
+const OWN_HALF_TRACK_M = 0.79;
+/** Hopped off at the saddle, so it counts for less than its handlebars are wide. */
+const OWN_BIKE_SIZE = Object.freeze({ halfWidthM: 0.15, halfLengthM: 0.8 });
 
 /** Half-extents of the box that counts as "the car ran into you", in car-local metres. */
 const CAR_HALF_LENGTH_M = 2.2;
 const CAR_HALF_WIDTH_M = 0.95;
+const OWN_CAR_SIZE = Object.freeze({
+  halfWidthM: CAR_HALF_WIDTH_M,
+  halfLengthM: CAR_HALF_LENGTH_M,
+});
+const OWN_CAR_SPEC = Object.freeze({
+  widthM: CAR_HALF_WIDTH_M * 2,
+  lengthM: CAR_HALF_LENGTH_M * 2,
+  heightM: 1.45,
+});
 /** Below this the car is parking, not hitting. */
 const CAR_HIT_SPEED_MPS = 4;
 const CAR_HIT_DAMAGE = 18;
 /** One hit per pass, rather than one per frame of contact. */
 const CAR_HIT_COOLDOWN_S = 1.2;
+/** How long a passing expression stays on the player's face. */
+const HURT_FACE_S = 0.8;
+const EATING_FACE_S = 2.2;
+/** The last quick slot. */
+const LAPTOP_SLOT = 4;
+const PUNCH_FACE_S = 0.6;
 
 export function createRuntime(options: RuntimeOptions): Runtime {
   const {
@@ -816,16 +1009,64 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // no sound of its own until a gesture resumes the context — see `audio/mixer.ts`.
   const mixer: Mixer = createMixer();
   const handbrakeSound: HandbrakeSound = createHandbrakeSound();
+  const voiceSettings = createVoiceSettings();
+  const playerVoice: PlayerVoice = createPlayerVoice({
+    mixer,
+    settings: voiceSettings,
+    now: () => performance.now() / 1000,
+    onSpeak: ({ text, durationS }) => {
+      dressed?.setExpression('talking', durationS);
+      if (voiceSettings.captions) {
+        hud.note(`You: ${text}`, Math.max(durationS + 0.6, 2) * 1000);
+      }
+    },
+  });
+  /** A voice was picked in the paused menu, where nothing can be heard. */
+  let voicePicked = false;
   const flight: Flight = createFlight();
   const flightBoost: FlightBoost = createFlightBoost();
+  const session: SessionMode = options.session ?? 'mission';
   const keyboard = createKeyboard();
+  const gamepad = createGamepad();
+  const gamepadSettings = createControllerSettings({ mixer });
+  /** Which device the player touched last: it decides whose button names the prompts use. */
+  let padInUse = false;
+  let padGreeted = false;
+  let lookIdleS = 0;
+  const lookBack = createLookBack();
+  const rideLookBack = createLookBack();
+  const lookBackView: { rideHeadingRad: number | null; hasRoof: boolean } = {
+    rideHeadingRad: null,
+    hasRoof: false,
+  };
+  let isLookingBack = false;
+  let isRideLookingBack = false;
+  /** R3 as the pad has it, also while a panel has the rest of the pad. */
+  let padLookBack = false;
+  let lookBackHinted = false;
+  const onAnyKey = (): void => {
+    padInUse = false;
+  };
+  window.addEventListener('keydown', onAnyKey);
+
+  /** Everything the player feels. One mixer, because a pad plays one effect at a time. */
+  const vibration: Haptics = createHaptics({
+    device: () => gamepad.device,
+    strength: () => gamepadSettings.vibration,
+  });
+  /** And everything they hear at the same moments. */
+  const haptics: Haptics = withEventSounds(vibration, mixer);
   /**
    * Read from `localStorage` and from the OS's reduced-motion preference before anything is
    * built, so the first frame already obeys them. A player who needs the sway off must never
    * see it at all, not see it and then watch it stop.
    */
   const accessibility: AccessibilityState = createAccessibilityState();
-  const follow: FollowCamera = createFollowCamera({ camera, domElement: renderer.domElement });
+  const follow: FollowCamera = createFollowCamera({
+    camera,
+    domElement: renderer.domElement,
+    clearance: (from, to) => cameraClearance(from, to),
+  });
 
   /**
    * Pushes the two settings that are *held* by something else into the thing that holds them.
@@ -899,7 +1140,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       : createContentModels({
           baseUri: '/content/models/block-facades-b/',
           materials,
-          materialKey: 'facades-b',
+          materialKey: 'facades',
         });
   const facadeModelsC: ContentModels | null =
     city === null
@@ -907,7 +1148,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       : createContentModels({
           baseUri: '/content/models/block-facades-c/',
           materials,
-          materialKey: 'facades-c',
+          materialKey: 'facades',
         });
   const deltaLayer: DeltaLayer | null =
     city === null ||
@@ -926,18 +1167,42 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // Punchable block furniture and the jackable bikes, fed by the delta layer.
   const streetProps: StreetProps | null =
     deltaLayer === null ? null : createStreetProps(deltaLayer);
+  /**
+   * The same, or `null` where there is none of it to touch. The city and the rooms share the
+   * Mission's coordinates, so its bins and bikes would answer there without being seen.
+   */
+  const streetPropsHere = (): StreetProps | null =>
+    sfPreview === null && (layers?.room ?? null) === null ? streetProps : null;
   // Stonemill Matcha's doorway, on the 561 Valencia frontage (see docs/stonemill-block).
-  const chime: Chime = createDoorChime({ x: -211.2, z: 1700.8 });
+  const chime: Chime = createDoorChime({
+    x: -211.2,
+    z: 1700.8,
+    ring: () => {
+      if (!mixer.cue('shopBell')) {
+        mixer.doorChime();
+      }
+    },
+  });
   /** The one rideable bike. Jacking another replaces it — nobody rides two. */
   let bike: Bike | null = null;
   let riding: 'car' | 'bike' = 'car';
-  const BIKE_ENTER_REACH_M = 1.8;
-  const BIKE_SEAT_Y_M = 0.62;
+  /**
+   * Somebody else's, while the player drives it, and the last one for as long as it is still
+   * rolling with nobody in it. Whichever layer lent it draws it: see `vehicle/loaned.ts`.
+   */
+  let loan: Loan | null = null;
+  let rolling: Loan | null = null;
+  const drivenCar = (): Vehicle => loan?.car ?? car;
+  const drivenBike = (): Bike | null =>
+    riding !== 'bike' ? null : loan === null ? bike : loan.bike;
+  /** The reach of the punch that frees it, so it can be ridden from where its lock broke. */
+  const BIKE_ENTER_REACH_M = LOCK_REACH_M;
+  const BIKE_SEAT_Y_M = 0.5;
+  /** Behind the middle of the bike, where the saddle is. */
+  const BIKE_SEAT_BACK_M = 0.35;
 
-  const spawnOrigin = tileOriginLocal(CITY_SPAWN_TILE);
-  // The middle of the centre tile, so every direction out of the spawn has a block in it.
-  const spawnX = options.spawnAt?.x ?? (city === null ? 0 : spawnOrigin.x + TILE_SIZE_M / 2);
-  const spawnZ = options.spawnAt?.z ?? (city === null ? 0 : spawnOrigin.z + TILE_SIZE_M / 2);
+  const spawnX = options.spawnAt?.x ?? (city === null ? 0 : MISSION_START.x);
+  const spawnZ = options.spawnAt?.z ?? (city === null ? 0 : MISSION_START.z);
 
   const groundRay = new Raycaster();
   const groundRayOrigin = new Vector3();
@@ -975,6 +1240,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * compiler cannot see it: the read is inside a function, so it is legal until it is run.
    */
   let sfPreview: SfPreview | null = null;
+  /** People, traffic, shops, the airport. Declared here for the reason `sfPreview` is. */
+  let layers: LayerStack | null = null;
+  /** Fading from one part of the world to another. */
+  let travelling = false;
 
   /**
    * Where the character stood at the end of the last frame, for San Francisco's wall slide.
@@ -987,21 +1256,20 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * function is still executing, and a `let` further down would be in its dead zone.
    */
   const sfWalkFrom = { x: 0, z: 0 };
+  /** The same for whatever is being driven. Rewritten just before each vehicle steps. */
+  const sfDriveFrom = { x: 0, z: 0 };
 
   /**
-   * Whether a tile object is something a car can be standing on.
+   * Ground height under a point, for anything that walks.
    *
-   * Tiles come in three buckets — see `stream/tile-mesh.ts`. Ground, roads and kerbs are
-   * merged into one plain `Mesh`; every building is an instance of a `BatchedMesh`; props
-   * are an `InstancedMesh`. Only the first is a driving surface, and identifying it by what
-   * it is *not* follows the bucket rule rather than a name that a re-bake could change.
+   * {@link isStandableSurface} is the policy — roofs are a floor, props are not — and it
+   * lives beside the bucket table in `stream/tile-mesh.ts` that it is written against.
    */
-  function isDrivableSurface(object: Object3D): boolean {
-    return !(object instanceof BatchedMesh) && !(object instanceof InstancedMesh);
-  }
-
   function groundHeightAt(x: number, z: number): number {
-    return probeHeightAt(x, z, null);
+    const height = probeHeightAt(x, z, isStandableSurface);
+    // The ray cannot see a building the delta layer has swapped for a model, so ask it.
+    const roof = sfPreview === null ? (deltaLayer?.roofAt(x, z) ?? null) : null;
+    return roof === null ? height : Math.max(height, roof);
   }
 
   /**
@@ -1019,6 +1287,40 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   function drivableHeightAt(x: number, z: number): number {
     return probeHeightAt(x, z, isDrivableSurface);
+  }
+
+  const roadSurface = createRoadSurface(() => sfPreview?.root ?? null);
+
+  /** In San Francisco, what is drawn nearest to that height, and not the grid of steps. */
+  function drawnHeightAt(x: number, z: number, y: number): number {
+    if (sfPreview === null || layers?.landAt(x, z) != null) {
+      return y;
+    }
+    return roadSurface.heightAt(x, z, y) ?? y;
+  }
+
+  /** What a wheel stands on. */
+  function wheelHeightAt(x: number, z: number): number {
+    return drawnHeightAt(x, z, drivableHeightAt(x, z));
+  }
+
+  /** What feet stand on, and whatever is put down beside them. */
+  function feetHeightAt(x: number, z: number): number {
+    return drawnHeightAt(x, z, groundHeightAt(x, z));
+  }
+
+  const carStance = createStance(
+    { halfBaseM: -OWN_REAR_AXLE_M, halfTrackM: OWN_HALF_TRACK_M },
+    wheelHeightAt,
+  );
+  const riderPose = createRiderPose();
+  const seatPose = createSeatPose();
+  const bikeStance = createStance({ halfBaseM: 0.53, halfTrackM: 0 }, wheelHeightAt);
+
+  /** What the player's own feet are on: the floor of the room they are in, or the street. */
+  function walkerHeightAt(x: number, z: number): number {
+    const room = layers?.room ?? null;
+    return room === null ? feetHeightAt(x, z) : (room.floorAt(x, z) ?? player.position.y);
   }
 
   function probeHeightAt(
@@ -1083,6 +1385,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   interface BlockerCache {
     readonly list: readonly Blocker[];
+    /** How many of them, from the front, stay where they are. The rest are cars and people. */
+    readonly standing: number;
     refresh(x: number, z: number): void;
   }
 
@@ -1092,6 +1396,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     let originZ = Number.POSITIVE_INFINITY;
     let residentCount = -1;
     let placedRevision = -1;
+    let editVersion = -1;
+    let fromWorld = 0;
+    let standing = 0;
+
+    const addLayers = (x: number, z: number): void => {
+      list.length = fromWorld;
+      layers?.collectBlockers(x, z, radiusM, list);
+      standing = list.length;
+      layers?.collectMovers(x, z, radiusM, list);
+    };
 
     /** Keeps `blocker` if any part of it is within `radiusM` of the origin. */
     const consider = (blocker: Blocker): void => {
@@ -1106,6 +1420,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     return {
       list,
+      get standing(): number {
+        return standing;
+      },
       refresh(x: number, z: number): void {
         // The model carries no footprints — the baked blockers come from tiles, and the two
         // worlds share a coordinate frame, so a stale Mission list would put invisible walls
@@ -1123,19 +1440,23 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           resident === residentCount &&
           // For exactly the same reason residency is here: a building the player drops at
           // their own feet has to become solid this frame, and they have not moved a metre.
-          placed.revision === placedRevision
+          placed.revision === placedRevision &&
+          // And for a shop whose model arrives after the tile it stands on.
+          (deltaLayer?.version ?? 0) === editVersion
         ) {
+          addLayers(x, z);
           return;
         }
         originX = x;
         originZ = z;
         residentCount = resident;
         placedRevision = placed.revision;
+        editVersion = deltaLayer?.version ?? 0;
 
         list.length = 0;
         if (baked !== null) {
           for (const tile of baked.tiles()) {
-            for (const blocker of tile.scene.blockers) {
+            for (const blocker of deltaLayer?.blockers(tile) ?? tile.scene.blockers) {
               consider(blocker);
             }
           }
@@ -1143,6 +1464,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         for (const blocker of placed.blockers) {
           consider(blocker);
         }
+        fromWorld = list.length;
+        addLayers(x, z);
       },
     };
   }
@@ -1153,6 +1476,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // margin is over two seconds of running, and the shorter radius keeps the rebuild cheap
   // enough to sit on the walking path as well as the driving one.
   const playerBlockers = createBlockerCache(24, 12);
+  const bikeBlockers = createBlockerCache(24, 12);
+  const loanBlockers = createBlockerCache(40, 20);
 
   /**
    * How wide the character is, for the purpose of not being inside a wall.
@@ -1162,16 +1487,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * shoulder's width short of a wall reads as sticky far more than clipping it does.
    */
   const PLAYER_RADIUS_M = 0.35;
+  /** Scratch: the walls and the people of the room the player is in. */
+  const roomBlockers: Blocker[] = [];
 
   const car: Vehicle = createVehicle(sceneBudget, materials, {
-    startX: spawnX + 6,
-    startZ: spawnZ + 4,
-    resolvePose: (posture) =>
-      resolveCarCollision(
-        posture,
-        { halfWidthM: CAR_HALF_WIDTH_M, halfLengthM: CAR_HALF_LENGTH_M },
-        carBlockers.list,
-      ),
+    ...carSpotNear(spawnX, spawnZ),
+    resolvePose: (posture) => {
+      const driven = resolveCarCollision(posture, OWN_CAR_SIZE, carBlockers.list);
+      return sfPreview === null || layers?.landAt(posture.x, posture.z) != null
+        ? driven
+        : resolveSfDrive(sfPreview.heightfield, sfDriveFrom, driven, CAR_HALF_LENGTH_M);
+    },
   });
   // The glazing is transparent and `depthWrite: false`; casting from it would stamp a solid
   // windscreen-shaped hole into the depth-only shadow pass, which does not know it is glass.
@@ -1181,6 +1507,81 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
   });
   scene.add(car.root);
+
+  const parkedCar: Blocker[] = [];
+  const parkedCarBody = { x: 0, y: 0, z: 0, headingRad: 0, spec: OWN_CAR_SPEC };
+  const parkedCarBlocker = createMovingBlocker();
+
+  /** Somebody else's car, out of the walls and out of the side of the player's own. */
+  function resolveLoan(ride: LoanedRide, pose: CarPose): CarPose {
+    const size = { halfWidthM: ride.halfWidthM, halfLengthM: ride.halfLengthM };
+    const clear = resolveCarCollision(
+      resolveCarCollision(pose, size, loanBlockers.list),
+      size,
+      parkedCar,
+    );
+    return sfPreview === null || layers?.landAt(pose.x, pose.z) != null
+      ? clear
+      : resolveSfDrive(sfPreview.heightfield, sfDriveFrom, clear, ride.halfLengthM);
+  }
+
+  /** Tells {@link resolveLoan} what is about before it is asked. */
+  function prepareLoan({ x, z }: { readonly x: number; readonly z: number }): void {
+    prepareRide({ x, z });
+    loanBlockers.refresh(x, z);
+    parkedCar.length = 0;
+    if (!car.root.visible) return;
+    parkedCarBody.x = car.state.x;
+    parkedCarBody.y = car.groundY;
+    parkedCarBody.z = car.state.z;
+    parkedCarBody.headingRad = car.state.headingRad;
+    placeBlocker(parkedCarBlocker, parkedCarBody);
+    parkedCar.push(parkedCarBlocker);
+  }
+
+  function lend(ride: LoanedRide): boolean {
+    if (!mayLend() || mode !== 'onFoot' || health <= 0 || controller.flying) return false;
+    settleUp();
+    loan = createLoan(sceneBudget, materials, ride, wheelHeightAt, (pose) =>
+      resolveLoan(ride, pose),
+    );
+    loan.settle(1);
+    riding = ride.kind;
+    enterCar();
+    return true;
+  }
+
+  /** Online every car belongs to the server, and a street of one's own to nobody. */
+  const mayLend = (): boolean => vehicleNet === null;
+
+  /** Whatever was still rolling stands where it is. */
+  function settleUp(): void {
+    rolling?.report();
+    rolling?.ride.giveBack();
+    rolling = null;
+  }
+
+  /** What was hopped off or got out of, for the second or two until it stands. */
+  function stepRolling(deltaS: number): void {
+    if (rolling === null) return;
+    const on = rolling.car ?? rolling.bike;
+    if (on !== null) {
+      prepareLoan(on.state);
+      on.update(rolling.car === null ? HOPPED_OFF_INPUT : PARKED_INPUT, deltaS);
+    }
+    rolling.settle(deltaS);
+    rolling.report();
+    if (Math.abs(rolling.speedMps) < 0.05) settleUp();
+  }
+
+  const tyreSmoke = createTyreSmoke(sceneBudget, materials.get('tyre-smoke'));
+  const tyreSource: { -readonly [Key in keyof TyreSource]: TyreSource[Key] } = {
+    root: car.root,
+    rearZ: OWN_REAR_AXLE_M,
+    halfTrackM: OWN_HALF_TRACK_M,
+    spin: 0,
+    slide: 0,
+  };
 
   // The shared cars everyone agrees on: meshes for every vehicle the relay knows, posed
   // from their drivers' snapshot streams. Same geometry, same registry materials — eight
@@ -1193,25 +1594,35 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   });
 
   // The character now walks on terrain rather than on an assumed plane at zero.
-  controller.groundHeightAt = groundHeightAt;
+  controller.groundHeightAt = walkerHeightAt;
   // ...and around buildings rather than up them. The cache is refreshed here rather than in
   // the frame loop because the controller is the only thing that reads it, and refreshing it
   // from the pose it is about to resolve keeps the two from drifting by a frame.
   controller.resolveWalls = (pose, feetY) => {
-    if (sfPreview !== null) {
+    const room = layers?.room ?? null;
+    if (room !== null) {
+      roomBlockers.length = 0;
+      roomBlockers.push(...room.blockers);
+      layers?.collectMovers(pose.x, pose.z, 6, roomBlockers);
+      return resolveWalkerCollision(pose, feetY, PLAYER_RADIUS_M, roomBlockers);
+    }
+    // Land a layer has laid has footprints of its own, and the model's grid does not reach it.
+    if (sfPreview !== null && layers?.landAt(pose.x, pose.z) == null) {
       // San Francisco has no baked footprints — the blockers come from tiles and there is no
       // tile under this. The grid is the only thing that knows a wall is there, and it knows
       // because the ground in front of you is three metres higher than the ground you are on.
       //
-      // Skipped while flying, so a roof is something you land on rather than something that
-      // stops you at its eaves. This is the same allowance `Blocker.maxY` makes in the city.
-      if (controller.flying) {
-        return pose;
-      }
+      // Flying too: only what rises above the feet is a wall, so a roof is still something you
+      // land on, and a house flown into below its eaves no longer throws you up on top of it.
       // Then the player's own buildings on top of the grid, because those *are* footprints
       // and the heightfield has never heard of them. The cache holds nothing else here, so
       // this is a handful of boxes rather than a neighbourhood.
-      const walked = resolveSfWalk(sfPreview.heightfield, sfWalkFrom, pose, feetY, PLAYER_RADIUS_M);
+      //
+      // The grid is measured against itself: feet stand on the drawn street, which on a steep one
+      // is far enough under the grid for the next cell to look like a wall.
+      const { x, z } = sfWalkFrom;
+      const gridY = feetY + groundHeightAt(x, z) - feetHeightAt(x, z);
+      const walked = resolveSfWalk(sfPreview.heightfield, sfWalkFrom, pose, gridY, PLAYER_RADIUS_M);
       playerBlockers.refresh(walked.x, walked.z);
       return resolveWalkerCollision(walked, feetY, PLAYER_RADIUS_M, playerBlockers.list);
     }
@@ -1221,6 +1632,22 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // Placed before the first frame so the streamer's very first `update` is already centred
   // on the Mission and ring 0 loads under the player rather than around the origin.
   controller.teleport(spawnX, groundHeightAt(spawnX, spawnZ), spawnZ);
+  if (options.spawnAt === undefined && city !== null) {
+    controller.face(MISSION_START.headingRad);
+    follow.setYaw(MISSION_START.headingRad + Math.PI);
+  }
+
+  const tileSurfaceAt = createTileSurfaceProbe((x, z) =>
+    city === null
+      ? null
+      : (city.tile(tileIdFromCoord(tileCoordFromLocal({ x, y: 0, z })))?.scene.objects ?? null),
+  );
+  const surfaceAt: SurfaceProbe = (x, z) => {
+    if (sfPreview === null) return tileSurfaceAt(x, z);
+    return layers?.landAt(x, z) == null
+      ? sfSurfaceAt(sfPreview.heightfield, sfPreview.isRoad, x, z)
+      : 'unknown';
+  };
 
   // Scattered in a ring so the player is never spawned on top of one, and never has to hunt
   // for the first one either — around the *player*, which it was not. The default centre is the
@@ -1232,13 +1659,29 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // The height is still wrong on this line and is meant to be: not one tile has streamed in
   // yet, so `groundHeightAt` can only report the placeholder plane. `trash.settle` below fixes
   // it once there is a street to probe.
-  const trash: TrashField = createTrashField({ centreX: spawnX, centreZ: spawnZ });
+  const trash: TrashField = createTrashField({
+    centreX: spawnX,
+    centreZ: spawnZ,
+    surfaceAt,
+    keepFree: STORY_POSTS,
+  });
+  // Contact is felt when the clip's fist gets there, which is when it is heard.
+  trash.onImpact = (impact) => {
+    if (!impact.local || impact.phase === 'landed') {
+      return;
+    }
+    haptics.play(impact.phase === 'burst' ? 'binBurst' : 'binWobble', { delayS: IMPACT_DELAY_S });
+  };
+  /** Rewritten each frame. Which way the camera looks decides where a cart may come back. */
+  const trashViewer = { x: 0, z: 0, headingRad: 0 };
   scene.add(trash.group);
   /** Cleared by the first frame that has a street under it. See {@link TrashField.settle}. */
   let trashSettled = false;
 
   const inventory: Inventory = createInventory();
-  const hud: Hud = createHud(container);
+  // The last quick slot: out of the way of the food, and always there.
+  inventory.exchange(LAPTOP_SLOT, 'laptop');
+  const hud: Hud = createHud(container, { reduceMotion: () => accessibility.reduceMotion });
   /**
    * The crafting grid, which is neither the bag nor the world.
    *
@@ -1298,6 +1741,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         return;
       }
       carried = craftResult.output;
+      haptics.play('menuConfirm');
+      mixer.cue('craft');
+      storyEvents.push({ kind: 'craft', item: craftResult.output });
       craft.fill(null);
       craftResult = null;
     },
@@ -1353,6 +1799,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const gamemode: GameModeState = createGameModeState();
   const builder: BuilderState = createBuilderState();
   const timeOfDay: TimeOfDayState = createTimeOfDayState();
+  if (options.skyTimeOverrideMs !== undefined) {
+    timeOfDay.set(options.skyTimeOverrideMs);
+  }
   // A `Set` rather than an array so an unsubscribe during iteration is safe, which is
   // exactly what the throw-detaches path below does.
   const frameListeners = new Set<(deltaS: number) => void>();
@@ -1380,7 +1829,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * is what "falling through the floor" looked like. See `world/sf-heightfield.ts`.
    */
   function sfHeightAt(x: number, z: number): number {
-    return sfPreview === null ? 0 : sfPreview.heightfield.heightAt(x, z);
+    return sfPreview === null ? 0 : (layers?.landAt(x, z) ?? sfPreview.heightfield.heightAt(x, z));
   }
 
   /**
@@ -1455,10 +1904,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         object.visible = visible;
       }
     }
+    // The shopfronts and street furniture put over the tiles are not the tiles' own objects.
+    deltaLayer?.setVisible(visible);
   }
 
-  function showSfPreview(preview: SfPreview): void {
-    sfPreview = preview;
+  function showSfPreview(preview: SfPreview, street = false): void {
+    tyreSmoke.clear();
+    sfPreview = { ...preview, heightfield: withSfSea(preview.heightfield, preview.isRoad) };
     scene.add(preview.root);
 
     sfCameraNear = camera.near;
@@ -1477,12 +1929,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // the camera.
     sfFog = scene.fog;
     scene.fog = new Fog(SF_FOG_COLOR, SF_FOG_NEAR_M, SF_FOG_FAR_M);
+    if (sfFog !== null) {
+      // The same colour object the sky keeps up to date, so the haze gets dark when it does.
+      scene.fog.color = sfFog.color;
+    }
 
-    // The trash goes. Its bags and its dropped food are at Mission coordinates, and left
-    // visible they would hang in the air over a San Francisco that has no bins in it. The
-    // car stays: it is grounded on whatever terrain is under it every frame, so it simply
-    // parks itself on the model — and `/car` is how you get it to wherever you land.
-    trash.group.visible = false;
+    // The car needs nothing: it is grounded on whatever terrain is under it every frame, so it
+    // parks itself on the model.
     ground.visible = false;
     grid.visible = false;
 
@@ -1496,19 +1949,191 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     } else if (mode === 'passenger') {
       exitPassenger(true);
     }
+    settleUp();
 
-    // Both worlds are the same ENU frame, so arriving keeps the block you were standing on
-    // and leaving puts you back on it.
+    // Both worlds are the same ENU frame, so arriving in the air keeps the block you were
+    // standing on, and leaving always puts you back on it.
     sfReturnPoint.copy(player.position);
     const { bounds } = preview;
     const x = clampToRange(player.position.x, bounds.minX, bounds.maxX, SF_EDGE_MARGIN_M);
     const z = clampToRange(player.position.z, bounds.minZ, bounds.maxZ, SF_EDGE_MARGIN_M);
+    if (street) {
+      arriveInSf(SF_START.x, SF_START.z);
+      return;
+    }
     controller.teleport(x, sfHeightAt(x, z) + SF_ARRIVAL_HEIGHT_M, z);
+    moveTrashTo(x, z);
     // Granted rather than offered. Survival cannot fly and this is survival, but a character
     // dropped 250 m over San Francisco with no way to slow down is a character who arrives as
     // a crater — `mayFly` is widened for as long as the model is up, in the frame loop.
     flight.start();
     applyCameraOwner();
+  }
+
+  /**
+   * The carts and whatever they dropped follow the player into another world. In a shared room
+   * they are the server's and cannot, and left where they are they would hang in the air.
+   */
+  function moveTrashTo(x: number, z: number): void {
+    if (trash.rescatter(x, z, feetHeightAt(x, z))) {
+      trash.settle(feetHeightAt);
+      trashSettled = true;
+      trash.group.visible = true;
+    } else {
+      trash.group.visible = sfPreview === null;
+    }
+  }
+
+  /**
+   * The nearest good street of the San Francisco model, and where on it a car could be parked.
+   *
+   * Beside the road rather than in it: the longest view is down the middle, and so is the traffic.
+   */
+  function streetInSf(
+    x: number,
+    z: number,
+  ): SfKerbside | { readonly player: SfArrival; readonly car: null } {
+    const nowhere: SfArrival = { x, z, headingRad: 0 };
+    if (sfPreview === null) return { player: nowhere, car: null };
+    const { heightfield, isRoad } = sfPreview;
+    const found = findSfArrival(heightfield, x, z, isRoad) ?? findSfArrival(heightfield, x, z);
+    if (found === null) return { player: nowhere, car: null };
+    return findSfKerbside(heightfield, found, isRoad) ?? { player: found, car: null };
+  }
+
+  /**
+   * Stands the player in a street of the San Francisco model with the car beside them.
+   *
+   * On foot rather than in the air: a car at your elbow and a hill in front of it says what to
+   * do next, and flying is two presses away from anywhere.
+   */
+  function arriveInSf(x: number, z: number): void {
+    const { player: spot, car: kerb } = streetInSf(x, z);
+    placePlayer(spot);
+    flight.cancel();
+    animator?.hold(null);
+    if (kerb === null) {
+      bringCar(spot);
+    } else {
+      car.park(kerb.x, kerb.z, kerb.headingRad);
+      car.groundY = drivableHeightAt(kerb.x, kerb.z);
+    }
+    moveTrashTo(spot.x, spot.z);
+    applyCameraOwner();
+  }
+
+  /** Feet on the street, body and camera facing the same way, and no arm flying in behind. */
+  function placePlayer(pose: Pose): void {
+    if (mode === 'driving') {
+      exitVehicle();
+    }
+    controller.teleport(pose.x, drivableHeightAt(pose.x, pose.z), pose.z);
+    controller.face(pose.headingRad);
+    sfWalkFrom.x = pose.x;
+    sfWalkFrom.z = pose.z;
+    follow.setYaw(pose.headingRad + Math.PI);
+    follow.snap();
+    // A button still down from before the move is not an instruction for after it. A Waymore
+    // moves its passenger along every moment, which is not a reason to stop looking behind.
+    if (layers?.inSeat !== true) {
+      gamepad.release();
+    }
+  }
+
+  /** Whether a car's width is free of walls from just behind (x, z) to well ahead of it. */
+  function hasRoomToDrive(x: number, z: number, headingRad: number, groundY: number): boolean {
+    const sin = Math.sin(headingRad);
+    const cos = Math.cos(headingRad);
+    carBlockers.refresh(x, z);
+    let before = groundY;
+    for (let along = -2; along <= 10; along += 1.5) {
+      const atX = x + sin * along;
+      const atZ = z + cos * along;
+      if (sfPreview !== null) {
+        // Step by step: ten metres down a steep street is a long way below where it started.
+        const here = sfHeightAt(atX, atZ);
+        if (Math.abs(here - before) > 1) {
+          return false;
+        }
+        before = here;
+        continue;
+      }
+      for (const box of carBlockers.list) {
+        if (pushOut(atX, atZ, 1.2, box) !== null) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  /** How far it is to the edge of the road that way, if the player is on one and it is near. */
+  function kerbFrom(
+    from: { x: number; z: number },
+    towardsX: number,
+    towardsZ: number,
+  ): number | null {
+    if (sfPreview?.isRoad(from.x, from.z) !== true) return null;
+    for (let awayM = 0.25; awayM < 6; awayM += 0.25) {
+      if (!sfPreview.isRoad(from.x + towardsX * awayM, from.z + towardsZ * awayM)) return awayM;
+    }
+    return null;
+  }
+
+  /**
+   * Parks the car beside the pose: close enough to get in without a step, and facing the way
+   * the player is looking. If that way is a wall it tries the other side, then along the street
+   * in the other directions, because a car handed over nose first against a building is a chore.
+   * In the San Francisco model it goes to the nearest kerb instead, which may be a step away.
+   */
+  function bringCar(pose: Pose): void {
+    const parkCar = (at: Pose): void => {
+      car.park(at.x, at.z, at.headingRad);
+      car.groundY = drivableHeightAt(at.x, at.z);
+    };
+    const kerb =
+      sfPreview === null ? null : findSfKerbPark(sfPreview.heightfield, pose, sfPreview.isRoad);
+    if (kerb !== null) {
+      parkCar(kerb);
+      return;
+    }
+    const groundY = drivableHeightAt(pose.x, pose.z);
+    const posts =
+      sfPreview === null && city !== null
+        ? postsNear(city.tiles(), deltaLayer?.features() ?? [], pose)
+        : [];
+    let fallback: Pose | null = null;
+    let roomy: Pose | null = null;
+    for (const turn of [0, Math.PI, Math.PI / 2, -Math.PI / 2]) {
+      const headingRad = pose.headingRad + turn;
+      const sin = Math.sin(headingRad);
+      const cos = Math.cos(headingRad);
+      // Towards the nearer kerb. The other way is the middle of the road, and all the traffic.
+      const isKerbLeft =
+        sfPreview !== null && !sfPreview.isRoad(pose.x + cos * 4, pose.z - sin * 4);
+      for (const side of isKerbLeft ? [-1, 1] : [1, -1]) {
+        // Along the kerb, all four wheels in the road. Where that is too close to the player to
+        // stand beside them, a car's length further on. The map of the roads is good to a metre.
+        const kerbM = kerbFrom(pose, -cos * side, sin * side);
+        const acrossM = kerbM === null ? 2.2 : kerbM - 1.8;
+        const alongM = acrossM < 2 ? 4.4 : 1.5;
+        const x = pose.x + sin * alongM - cos * acrossM * side;
+        const z = pose.z + cos * alongM + sin * acrossM * side;
+        fallback ??= { x, z, headingRad };
+        if (!hasRoomToDrive(x, z, headingRad, groundY)) {
+          continue;
+        }
+        if (isClearOfPosts({ x, z, headingRad }, posts)) {
+          parkCar({ x, z, headingRad });
+          return;
+        }
+        roomy ??= { x, z, headingRad };
+      }
+    }
+    const second = roomy ?? fallback;
+    if (second !== null) {
+      parkCar(second);
+    }
   }
 
   /** `value` pulled inside `[min, max]` by at least `marginM`, for a range wider than two of them. */
@@ -1524,6 +2149,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (sfPreview === null) {
       return;
     }
+    // Somebody else's car stays in the street it belongs to.
+    if (loan !== null && mode === 'driving') exitVehicle();
+    settleUp();
+    tyreSmoke.clear();
     sfPreview.dispose();
     sfPreview = null;
 
@@ -1542,7 +2171,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // Back on the block you typed `/sf` from. Without this you would be returned to San
     // Francisco's coordinates in a bake that only covers nine tiles of the Mission, which is
     // usually a fall through the placeholder plane into nothing.
-    controller.teleport(sfReturnPoint.x, sfReturnPoint.y, sfReturnPoint.z);
+    // Never below the street: from inside a shop the way back is up, since the shop is gone.
+    controller.teleport(
+      sfReturnPoint.x,
+      Math.max(sfReturnPoint.y, drivableHeightAt(sfReturnPoint.x, sfReturnPoint.z)),
+      sfReturnPoint.z,
+    );
     // Survival lands the character on the next frame by itself — `mayFly` narrows back and
     // `flight.step` stops. Creative keeps the flight, which is what creative is for.
     if (!gamemode.rules.mayFly) {
@@ -1550,7 +2184,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       animator?.hold(null);
     }
 
-    trash.group.visible = true;
+    moveTrashTo(sfReturnPoint.x, sfReturnPoint.z);
     setCityVisible(true);
     // Shown rather than left to the frame loop, which only decides between the placeholder
     // plane and a streamed city when there *is* a streamer: with `cityBaseUri: null` nothing
@@ -1559,6 +2193,47 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     ground.visible = true;
     grid.visible = true;
     applyCameraOwner();
+  }
+
+  /** Free roam's own way in: progress to the menu, failure to the menu, nothing in the chat. */
+  async function enterFreeRoam(
+    report: (progress: LoadProgress) => void,
+    signal: AbortSignal,
+  ): Promise<void> {
+    report({ label: 'Downloading San Francisco', fraction: 0 });
+    let preview: SfPreview;
+    try {
+      preview = await loadSfPreview({
+        modelUrl: SF_MODEL_URL,
+        georefUrl: SF_GEOREF_URL,
+        signal,
+        onProgress: (fraction) => {
+          if (fraction === null) {
+            report({ label: 'Downloading San Francisco' });
+          } else if (fraction < 1) {
+            report({ label: 'Downloading San Francisco', fraction });
+          } else {
+            report({ label: 'Building the city' });
+          }
+        },
+      });
+    } catch (error) {
+      if (!signal.aborted) {
+        // The loader's own message is written for whoever keeps the repository.
+        console.warn('San Francisco did not load:', error);
+      }
+      throw new Error(
+        'The full city could not be loaded here. Story Mode does not need it to start.',
+        {
+          cause: error,
+        },
+      );
+    }
+    if (signal.aborted) {
+      preview.dispose();
+      return;
+    }
+    showSfPreview(preview, true);
   }
 
   function enterSfPreview(): void {
@@ -1654,7 +2329,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           // Placed on the ground rather than at the height it was standing at: teleporting
           // across the Mission's 30 m of relief otherwise either buries the character in a
           // hillside or drops it from the sky.
-          controller.teleport(x, groundHeightAt(x, z), z);
+          controller.teleport(x, feetHeightAt(x, z), z);
         },
         built: (x, z) =>
           city !== null && city.tile(tileIdFromCoord(tileCoordFromLocal({ x, y: 0, z }))) !== null,
@@ -1697,13 +2372,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // The character's probe, not the car's: a bag dropped on a rooftop belongs on the
         // rooftop you are standing on, which is exactly the case `drivableHeightAt` exists to
         // refuse for a car.
-        const groundY = groundHeightAt(spot.x, spot.z);
+        const groundY = feetHeightAt(spot.x, spot.z);
         if (kind === 'trash') {
           trash.spawnBag(spot.x, spot.z, groundY);
         } else {
           trash.spawnPickup(kind, spot.x, spot.z, groundY);
         }
-        mixer.play('placeItem');
+        if (!mixer.cue('putDown')) {
+          mixer.play('placeItem');
+        }
       },
     }),
     // Reads `commands` rather than this array, and the difference is the point: it describes
@@ -1731,6 +2408,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   });
 
   let animator: Animator | null = null;
+  let dressed: DressedCharacter | null = null;
 
   const ready = loadCharacter({ url: characterUrl, label: 'player character' }).then(
     (character) => {
@@ -1742,7 +2420,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           node.castShadow = true;
         }
       });
-      if (appearance !== undefined && !isUntinted(appearance)) {
+      dressed = dressCharacter(
+        character,
+        options.look ?? (appearance === undefined ? DEFAULT_LOOK : lookFromAppearance(appearance)),
+        options.pictures ?? ((): null => null),
+      );
+      // Only a character the dresser does not know still wears its own mesh, and its tints.
+      if (dressed.triangles === 0 && appearance !== undefined && !isUntinted(appearance)) {
         // The replaced materials are this load's own — nothing else references them —
         // so they are disposed the same way `flattenMaterials`' rejects are.
         const replaced = collectMaterialSlots(character.root);
@@ -1754,6 +2438,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       player.add(character.root);
       characterRoot = character.root;
       animator = createAnimator(character.root, character.clips);
+      if (!character.clips.has('driving')) borrowClips(character.clips);
       if (character.unrecognised.length > 0) {
         console.warn(
           `Character exported clips with no runtime binding: ${character.unrecognised.join(', ')}`,
@@ -1761,6 +2446,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
     },
   );
+
+  /** Without them she stands up in a chair and at the wheel. Never holds up the start. */
+  function borrowClips(own: LoadedCharacter['clips']): void {
+    loadClipSet({ url: DEFAULT_CHARACTER_URL, label: 'seated and flying clips' })
+      .then((clips) => {
+        animator?.addClips(clipsToBorrow(own, clips));
+        if (mode !== 'onFoot') animator?.hold('driving');
+      })
+      .catch((error: unknown) => {
+        console.warn('Seated and flying clips failed to load.', error);
+      });
+  }
 
   let mode: PlayerMode = 'onFoot';
   /** The wire, when connected. `null` is the offline game, exactly as it always was. */
@@ -1775,6 +2472,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** The drunkenness and the boost state the car's current tuning was built for. See `retuneCar`. */
   let carTunedAt = 0;
   let carTunedBoost = false;
+  let carTunedFrom = DEFAULT_VEHICLE_TUNING;
   /**
    * Twenty seconds of boost, spent by holding `Space`. See `vehicle/boost-meter.ts`.
    *
@@ -1793,8 +2491,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let elapsedS = 0;
   let lastPunchAtS = Number.NEGATIVE_INFINITY;
   let lastCarHitAtS = Number.NEGATIVE_INFINITY;
-  /** Which entry of `BUILDING_KINDS` the build key places. Stepped by `[` and `]`. */
-  let buildingChoice = 0;
+  /**
+   * Which entry of `BUILDING_KINDS` the build key places. Stepped by `[` and `]`. Starts on the
+   * bay-window house: the first building most players put up is the one the story ends around.
+   */
+  let buildingChoice = 1;
   /** Set on the first drink and never cleared, so the megabyte is fetched at most once. */
   let drunkClips: Promise<void> | null = null;
 
@@ -1829,7 +2530,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   function updateFootstepSound(): void {
     // Driving is not walking, and neither is being dead. Both leave `speedMps` at whatever it
     // last was, so the mix has to be gated on the mode rather than only on the number.
-    const moving = mode === 'onFoot' && health > 0;
+    // And once the pack is in, `layers/sound-layer.ts` puts down one foot at a time instead.
+    const moving = mode === 'onFoot' && health > 0 && !mixer.cuesReady('body');
     const mix = footstepMix(moving ? controller.speedMps : 0, controller.grounded);
     if (!mix.playing) {
       footsteps?.stop(FOOTSTEP_FADE_OUT_S);
@@ -1853,6 +2555,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const step = handbrakeSound.step(deltaS, held);
     if (step.started) {
       handbrake = mixer.play('carHandbrake');
+      haptics.play('handbrake');
       return;
     }
     if (step.stopped) {
@@ -1877,6 +2580,38 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** True between a server `death` and its `respawn`, so the death prompt promises the
    * respawn that is actually coming instead of telling the player to reload past it. */
   let netRespawnPending = false;
+  let diedAtS = 0;
+  let lastFullNoteS = -Infinity;
+  let lastSwing: SwingClip | null = null;
+
+  /** Whether the player may stand back up on their own. Online, the server decides. */
+  function mayRespawn(): boolean {
+    return (
+      health <= 0 &&
+      vehicleNet === null &&
+      !netRespawnPending &&
+      elapsedS - diedAtS > RESPAWN_DELAY_S
+    );
+  }
+
+  /** The offline respawn: what the relay does for a connected player, without the relay. */
+  function respawn(): void {
+    if (mode === 'driving') {
+      exitVehicle();
+    }
+    health = MAX_HEALTH;
+    // Or the drain that killed them carries straight on through the new life.
+    drunkenness = 0;
+    haptics.play('respawn');
+    layers?.vacate();
+    if (sfPreview !== null) {
+      // The nearest street to wherever that was. Back to the first one would be an hour's walk.
+      arriveInSf(player.position.x, player.position.z);
+    } else {
+      placePlayer({ x: spawnX, z: spawnZ, headingRad: MISSION_START.headingRad });
+    }
+    animator?.release();
+  }
 
   function applyDamage(amount: number, reaction: boolean): void {
     // Creative is invulnerable at the single choke point every damage source already goes
@@ -1895,12 +2630,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
     }
     if (health === 0) {
+      diedAtS = elapsedS;
+      haptics.play('death');
       animator?.play('death');
+      // How to fly is no news to somebody who reads "You died".
+      hud.note('', 0);
       // The death clip has the body now; a queued or mid-flight swing has nothing left to
       // protect, exactly as the jump's takeover reasons.
       combat.cancel();
     } else if (reaction) {
+      haptics.play('hurt');
       animator?.play('ribHit');
+      dressed?.setExpression('hurt', HURT_FACE_S);
+      playerVoice.say('hit');
     }
   }
 
@@ -1925,16 +2667,28 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   // Narrower than `ItemKind` on purpose: a building is carried in the same slots and is not
   // food, and the `else` branch below would otherwise quietly pour one down the player.
-  function consume(kind: Exclude<ItemKind, 'building'>): void {
+  function consume(kind: 'food' | 'drink' | 'coffee'): void {
     // No clip plays. Neither pack ships an eat or a drink animation — the closest Mixamo
     // clips ("Drinking", "Drinking Fountain") were never downloaded — so consuming is still
     // instant. It is no longer silent, and the sound is currently carrying the whole beat.
-    mixer.play(kind === 'food' ? 'eat' : 'drink');
-    if (kind === 'food') {
-      heal(FOOD_HEALTH);
+    const effect = kind === 'food' ? 'eat' : 'drink';
+    mixer.play(effect);
+    haptics.play(effect);
+    storyEvents.push({ kind: 'use', item: kind });
+    dressed?.setExpression('eating', EATING_FACE_S);
+    const before = health;
+    heal(kind === 'food' ? FOOD_HEALTH : DRINK_HEALTH);
+    const gained = Math.round(health - before);
+    hud.note(
+      `${kind === 'food' ? 'Ate the burrito' : kind === 'coffee' ? 'Drank the coffee' : 'Had the drink'}${gained > 0 ? ` · +${String(gained)} health` : ''}`,
+    );
+    if (kind === 'coffee') {
+      // Not a cure, whatever anybody says, but it helps.
+      drunkenness *= 0.5;
+    }
+    if (kind !== 'drink') {
       return;
     }
-    heal(DRINK_HEALTH);
     drunkenness = Math.min(1, drunkenness + DRUNK_PER_DRINK);
     drunkClips ??= loadClipSet({ url: drunkClipsUrl, label: 'drunk clips' })
       .then((clips) => {
@@ -1993,28 +2747,46 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * frozen tuning off the heap sixty times a second against a ~0 MB/min budget.
    */
   function retuneCar(): void {
-    if (Math.abs(drunkenness - carTunedAt) <= 0.01 && boost.active === carTunedBoost) {
+    const factory = loan?.ride.tuning ?? DEFAULT_VEHICLE_TUNING;
+    if (
+      Math.abs(drunkenness - carTunedAt) <= 0.01 &&
+      boost.active === carTunedBoost &&
+      factory === carTunedFrom
+    ) {
       return;
     }
+    carTunedFrom = factory;
     carTunedAt = drunkenness;
     carTunedBoost = boost.active;
     // Boost on the outside: drinking multiplies the car it is applied to, and the boost
     // multiplies whatever car you are actually driving. Composed the other way the drunk gains
     // would silently scale the boost as well.
-    car.tuning = boostedTuning(drunkTuning(DEFAULT_VEHICLE_TUNING, drunkenness), boost.active);
+    drivenCar().tuning = boostedTuning(drunkTuning(factory, drunkenness), boost.active);
   }
 
   function enterCar(): void {
     mode = 'driving';
-    mixer.play('carEnter');
+    if (!lookBackHinted) {
+      lookBackHinted = true;
+      hud.note(
+        `Hold ${padInUse ? gamepad.labels.rightStickPress : 'Z'} to look behind you`,
+        LOOK_BACK_HINT_MS,
+      );
+    }
+    if (riding === 'car') {
+      mixer.play('carEnter');
+    }
+    haptics.play('carDoor');
     // The engine starts with the door, not with the throttle: an idling car you are sitting in
     // is the sound that tells you the mode changed. `engineGain` keeps it under everything else
-    // until you actually pull away.
-    engine ??= mixer.loop('carDriving', {
-      rate: ENGINE_IDLE_RATE,
-      gain: engineGain(0),
-      fadeInS: 0.2,
-    });
+    // until you actually pull away. A bicycle has none.
+    if (riding === 'car') {
+      engine ??= mixer.loop('carDriving', {
+        rate: ENGINE_IDLE_RATE,
+        gain: engineGain(0),
+        fadeInS: 0.2,
+      });
+    }
     // Walking cannot survive into a seat. `updateFootstepSound` would catch this on the next
     // frame anyway; stopping here is what keeps the two sounds from overlapping across it.
     footsteps?.stop(FOOTSTEP_FADE_OUT_S);
@@ -2029,9 +2801,43 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     animator?.hold('driving');
   }
 
+  /** Puts the player on a seat, leaning with the hill the way the whole car does. */
+  function sitOn(ride: Object3D, x: number, y: number, z: number): void {
+    ride.updateWorldMatrix(true, false);
+    ride.getWorldQuaternion(player.quaternion);
+    ride.localToWorld(player.position.set(x, y, z));
+  }
+
+  /**
+   * Whether somebody can stand at a point beside a car they are getting out of: on the same
+   * street rather than over a drop or on a roof, not in a wall or another car, and with no wall
+   * between them and the seat.
+   */
+  function isRoomToStepOut(from: { x: number; z: number }, x: number, z: number): boolean {
+    const steps = 4;
+    let before = drivableHeightAt(from.x, from.z);
+    for (let i = 1; i <= steps; i += 1) {
+      const t = i / steps;
+      const y = drivableHeightAt(from.x + (x - from.x) * t, from.z + (z - from.z) * t);
+      if (Math.abs(y - before) > 0.9) {
+        return false;
+      }
+      before = y;
+    }
+    playerBlockers.refresh(x, z);
+    return playerBlockers.list.every(
+      (box) =>
+        box.maxY <= before + 0.3 ||
+        (pushOut(x, z, PLAYER_RADIUS_M, box) === null && wallAhead(from, { x, z }, 0, box) > 1),
+    );
+  }
+
   function exitVehicle(): void {
     mode = 'onFoot';
-    mixer.play('carExit');
+    if (riding === 'car') {
+      mixer.play('carExit');
+    }
+    haptics.play('carDoor');
     engine?.stop(0.25);
     engine = null;
     // Stepping out mid-skid leaves the handbrake howling in a car nobody is in, and leaves the
@@ -2042,16 +2848,29 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     animator?.hold(null);
     // Step out to the side, clear of the shell, and hand control back level. A bike is
     // hopped off at the saddle; a car is left by the driver's door.
-    const ride = riding === 'bike' && bike !== null ? bike : car;
-    const sin = Math.sin(ride.state.headingRad);
-    const cos = Math.cos(ride.state.headingRad);
-    const offsetX = riding === 'bike' ? 0.8 : 1.6;
-    const x = ride.state.x + offsetX * cos;
-    const z = ride.state.z - offsetX * sin;
+    const from = (drivenBike() ?? drivenCar()).state;
+    const size = loan?.ride ?? (riding === 'bike' ? OWN_BIKE_SIZE : OWN_CAR_SIZE);
+    const { x, z } = findStepOut(
+      from,
+      {
+        sideM: size.halfWidthM + 0.65,
+        endM: size.halfLengthM + 0.6,
+        door: 1,
+        doorM: loan?.ride.cabin?.hipZ ?? 0,
+      },
+      (atX, atZ) => isRoomToStepOut(from, atX, atZ),
+    );
+    if (loan !== null) {
+      settleUp();
+      rolling = loan;
+      loan = null;
+    }
+    controller.face(from.headingRad);
     // On the pavement beside the car, not at `y = 0`. Zero is the placeholder plane's height
     // and nothing else's: the Mission's streets are 9 to 15 m up and San Francisco's run past
     // 80, so stepping out used to drop the character through the world and leave him under it.
-    controller.teleport(x, groundHeightAt(x, z), z);
+    // Street height: with the door against a wall this point is under somebody's roof.
+    controller.teleport(x, drivableHeightAt(x, z), z);
   }
 
   /**
@@ -2120,6 +2939,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     sharedPassengerId = vehicleId;
     mode = 'passenger';
     mixer.play('carEnter');
+    haptics.play('carDoor');
     footsteps?.stop(FOOTSTEP_FADE_OUT_S);
     footsteps = null;
     flight.cancel();
@@ -2138,19 +2958,23 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     sharedPassengerId = null;
     mode = 'onFoot';
     mixer.play('carExit');
+    haptics.play('carDoor');
     animator?.hold(null);
     if (notify && vehicleId !== null) {
       vehicleNet?.unseat(vehicleId);
     }
     const pose = vehicleId === null ? null : remoteVehicles.poseOf(vehicleId);
-    const heading = pose?.headingRad ?? 0;
-    const sin = Math.sin(heading);
-    const cos = Math.cos(heading);
+    const from = {
+      x: pose?.x ?? player.position.x,
+      z: pose?.z ?? player.position.z,
+      headingRad: pose?.headingRad ?? 0,
+    };
     // The passenger door is the -x side — the mirror of the driver's exit.
-    const offsetX = -1.6;
-    const x = (pose?.x ?? player.position.x) + offsetX * cos;
-    const z = (pose?.z ?? player.position.z) - offsetX * sin;
-    controller.teleport(x, groundHeightAt(x, z), z);
+    const { x, z } = findStepOut(from, { sideM: 1.6, endM: 2.8, door: -1 }, (atX, atZ) =>
+      isRoomToStepOut(from, atX, atZ),
+    );
+    // Street height: with the door against a wall this point is under somebody's roof.
+    controller.teleport(x, drivableHeightAt(x, z), z);
   }
 
   /**
@@ -2189,9 +3013,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return Math.hypot(outX, outZ);
   }
 
+  /** Up or down a kerb, a roof or a jump: still beside the car. */
+  const BOARD_HEIGHT_M = 2;
+
   /** Distance from the player to the nearest point on the local car's body, in metres. */
   function distanceToCarBody(): number {
-    return bodyDistanceAt(car.state.x, car.state.z, car.state.headingRad);
+    // Height counts past arm's length, or a car can be boarded from the sky over it.
+    const above = Math.max(0, Math.abs(player.position.y - car.groundY) - BOARD_HEIGHT_M);
+    return Math.hypot(bodyDistanceAt(car.state.x, car.state.z, car.state.headingRad), above);
   }
 
   /** Reused by the reach scan, which runs on the prompt path every frame. */
@@ -2227,6 +3056,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const sharedVehicles: SharedVehicles = {
     attach(port: VehicleNetPort): void {
       vehicleNet = port;
+      syncPausedSound();
       sharedDriveId = null;
       sharedPassengerId = null;
       // Cars are shared objects while connected. The pre-parked offline car stands down
@@ -2243,6 +3073,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     detach(): void {
       vehicleNet = null;
+      syncPausedSound();
       // A passenger's ride just lost its stream along with the connection: step out
       // where the car is — never sealed into a frozen shell.
       if (mode === 'passenger') {
@@ -2335,9 +3166,20 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     time: timeOfDay,
     overlay,
     accessibility,
+    controller: gamepadSettings,
+    onVibrationChange: () => {
+      haptics.play('sample');
+    },
   });
 
-  const map: MapPanel = createMapPanel({ mount: container });
+  const waypoint = createWaypoint(sceneBudget, container);
+  const map: MapPanel = createMapPanel({
+    mount: container,
+    onPin: (pin) => {
+      waypoint.toggle(pin);
+      haptics.play('menuConfirm');
+    },
+  });
 
   /**
    * Every footprint the streamer currently holds.
@@ -2353,7 +3195,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       return;
     }
     for (const tile of city.tiles()) {
-      yield* tile.scene.blockers;
+      yield* deltaLayer?.blockers(tile) ?? tile.scene.blockers;
     }
   }
 
@@ -2363,7 +3205,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   const cityMapSource: MapSource = Object.freeze({
     key: 'city',
-    label: 'Mission · default spawn',
+    label: 'The Mission',
     rampM: CITY_MAP_RAMP_M,
     bounds: null,
     followM: CITY_MAP_WINDOW_M,
@@ -2390,7 +3232,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       key: 'sf',
       label: 'San Francisco',
       rampM: SF_MAP_RAMP_M,
-      bounds: sfPreview.bounds,
+      bounds: withLand(sfPreview.bounds),
       followM: 0,
       heightAt: sfHeightAt,
       boxes: null,
@@ -2410,6 +3252,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     carZ: number;
     carHeadingRad: number;
     carVisible: boolean;
+    goal: Spot | null;
+    pins: readonly MapPin[];
+    waypoint: MapPin | null;
   } = {
     source: null,
     playerX: 0,
@@ -2420,6 +3265,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     carZ: 0,
     carHeadingRad: 0,
     carVisible: false,
+    goal: null,
+    pins: [],
+    waypoint: null,
   };
 
   function onResize(): void {
@@ -2436,6 +3284,847 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let previousMs: number | null = null;
   const focus = new Vector3();
   const cameraForward = new Vector3();
+  const lastFocus = new Vector3();
+
+  const pauseListeners = new Set<(open: boolean) => void>();
+  /** Set while a menu outside the runtime is still on top of it. */
+  let held = options.held ?? false;
+
+  /** Online the world belongs to everybody in it, and it goes on without whoever paused. */
+  const pauseStopsWorld = (): boolean => vehicleNet === null;
+
+  /** The connection can come or go behind the pause menu, and the world starts or stops with it. */
+  function syncPausedSound(): void {
+    if (pauseMenu.open) {
+      mixer.setPaused(pauseStopsWorld());
+    }
+  }
+
+  const pauseMenu: PauseMenu = createPauseMenu({
+    container,
+    mode: () => session,
+    subheading: () => {
+      if (!pauseStopsWorld()) {
+        return 'Everybody else keeps playing';
+      }
+      const { chapter } = story === null ? { chapter: null } : story.view;
+      if (story?.view.finished === true) {
+        return 'Story finished';
+      }
+      return chapter === null ? '' : `Chapter ${String(chapter.number)}: ${chapter.title}`;
+    },
+    entries: pauseEntries,
+    settings: standardMenuSettings({
+      accessibility,
+      controller: gamepadSettings,
+      onVibrationChange: () => {
+        haptics.play('sample');
+      },
+      extra: [
+        speechMenuRow(mixer),
+        ...voiceMenuRows(voiceSettings, () => {
+          voicePicked = true;
+        }),
+      ],
+    }),
+    onOpenChange: (open) => {
+      for (const listener of pauseListeners) {
+        listener(open);
+      }
+      keyboard.setCaptured(open);
+      gamepad.release();
+      mixer.cue(open ? 'uiPause' : 'uiResume');
+      if (open) {
+        haptics.stop();
+        mixer.setPaused(pauseStopsWorld());
+      } else {
+        mixer.setPaused(false);
+        if (voicePicked) {
+          voicePicked = false;
+          playerVoice.sample();
+        }
+        // Refused within a second of an Escape, and then the click on the world still works.
+        if (!padInUse && !builder.active) {
+          follow.requestLock();
+        }
+      }
+    },
+    onQuit:
+      options.onQuit ??
+      ((): void => {
+        window.location.reload();
+      }),
+    onFeedback: (kind) => {
+      haptics.play(kind === 'move' || kind === 'denied' ? 'menuMove' : 'menuConfirm');
+    },
+    reduceMotion: () => accessibility.reduceMotion,
+  });
+
+  function pauseEntries(): PauseEntry[] {
+    const entries: PauseEntry[] = [];
+    if (story !== null && story.view.finished) {
+      const over = story;
+      entries.push(
+        {
+          id: 'ending',
+          label: 'Choose another ending',
+          description: 'Back to the last decision',
+          run: () => {
+            over.start('resume');
+          },
+        },
+        {
+          id: 'again',
+          label: 'Play it again',
+          description: 'From nothing, with other choices',
+          run: () => {
+            over.start('beginning');
+          },
+        },
+      );
+    } else if (story !== null && story.active) {
+      const running = story;
+      entries.push(
+        {
+          id: 'retry',
+          label: 'Restart this step',
+          description: 'Back to the last checkpoint',
+          run: () => {
+            running.retry();
+          },
+        },
+        {
+          id: 'skip',
+          label: 'Skip this chapter',
+          description: 'On to the next one',
+          run: () => {
+            running.skipChapter();
+          },
+        },
+      );
+    }
+    if (vehicleNet === null && health > 0) {
+      // From a shop it would be parked in the building overhead, where nobody could reach it.
+      const inRoom = (layers?.room ?? null) !== null;
+      if (session !== 'story' && mode !== 'driving' && !inRoom) {
+        entries.push({
+          id: 'car',
+          label: 'Bring the car here',
+          description: 'Parks it beside you',
+          run: () => {
+            bringCar({
+              x: player.position.x,
+              z: player.position.z,
+              // The way the camera looks, which is the way the player means to go.
+              headingRad: follow.yawRad - Math.PI,
+            });
+          },
+        });
+      }
+      if (session === 'free' && sfPreview === null) {
+        entries.push({
+          id: 'city',
+          label: 'Back to the whole city',
+          description: 'Out of the Mission, to where free roam begins',
+          run: () => {
+            void travel('city');
+          },
+        });
+      }
+      if (sfPreview !== null) {
+        entries.push({
+          id: 'street',
+          label: 'Go to the nearest street',
+          description: 'For when you are stuck, or on a roof',
+          run: () => {
+            layers?.vacate();
+            arriveInSf(player.position.x, player.position.z);
+          },
+        });
+      }
+    }
+    return entries;
+  }
+
+  function canPause(): boolean {
+    return (
+      !held &&
+      !pauseMenu.open &&
+      !chat.open &&
+      !inventoryScreen.open &&
+      !settings.open &&
+      !builder.active &&
+      !layersBusy()
+    );
+  }
+
+  const unwatchPauseKey = watchPauseKey({
+    canvas: renderer.domElement,
+    canPause,
+    onPause: () => {
+      pauseMenu.setOpen(true);
+    },
+  });
+
+  let story: Story | null = null;
+  let objective: ObjectiveHud | null = null;
+  let beacon: Beacon | null = null;
+  let party: Party | null = null;
+  /** What happened this frame that a story might be waiting for. Emptied at the end of it. */
+  const storyEvents: StoryEvent[] = [];
+  let labelledFrom: PadLabels | null = null;
+  let storyLabels: StoryLabels = KEYBOARD_STORY_LABELS;
+
+  /** Rebuilt only when the controller changes, because this is asked for every frame. */
+  function currentStoryLabels(): StoryLabels {
+    const from = padInUse ? gamepad.labels : null;
+    if (from !== labelledFrom) {
+      labelledFrom = from;
+      storyLabels = from === null ? KEYBOARD_STORY_LABELS : padStoryLabels(from);
+    }
+    return storyLabels;
+  }
+
+  function beginStory(startOver: boolean): void {
+    if (story === null) {
+      story = createStory();
+      objective = createObjectiveHud(container);
+      beacon = createBeacon(sceneBudget);
+      party = createParty({
+        budget: sceneBudget,
+        parent: scene,
+        material: materials.get('car-body'),
+        load: () => loadCharacter({ url: characterUrl, label: 'party guests' }),
+        groundAt: feetHeightAt,
+        built: placed,
+      });
+    }
+    wallet.use('story');
+    hud.changePurse();
+    story.start(startOver ? 'beginning' : 'resume');
+  }
+
+  const stage = createStage();
+  const wallet = createWallet();
+  let chaptersDone = options.chaptersDone ?? 0;
+  const travelCover = createTravelCover(container);
+  let sharedCharacter: Promise<LoadedCharacter> | null = null;
+  const nearbyScratch = createBlockerCache(60, 0);
+
+  /** The model's bounds, stretched over whatever land a layer has added to it. */
+  function withLand(bounds: SfPreview['bounds']): SfPreview['bounds'] {
+    const land = layers?.landBounds() ?? null;
+    return land === null
+      ? bounds
+      : {
+          minX: Math.min(bounds.minX, land.minX),
+          maxX: Math.max(bounds.maxX, land.maxX),
+          minZ: Math.min(bounds.minZ, land.minZ),
+          maxZ: Math.max(bounds.maxZ, land.maxZ),
+          maxY: bounds.maxY,
+        };
+  }
+
+  /**
+   * To another part of the world, behind a cover, with the car waiting at the far end.
+   *
+   * Everything that can go wrong is a download, and leaves the player where they were.
+   */
+  async function travel(to: Destination): Promise<boolean> {
+    if (travelling || vehicleNet !== null) {
+      return false;
+    }
+    travelling = true;
+    mixer.cue('travel');
+    travelCover.show(`On the way to ${TRAVEL_NAMES[to]}`);
+    try {
+      if (mode === 'driving') {
+        exitVehicle();
+      }
+      const wasInMission = sfPreview === null;
+      if (to !== 'mission' && wasInMission) {
+        // One load at a time: a `/sf` still downloading would put a second city on top of this one.
+        sfLoad?.abort();
+        const load = new AbortController();
+        sfLoad = load;
+        try {
+          const preview = await loadSfPreview({
+            modelUrl: SF_MODEL_URL,
+            georefUrl: SF_GEOREF_URL,
+            signal: load.signal,
+            onProgress: (fraction) => {
+              travelCover.progress(fraction);
+            },
+          });
+          if (load.signal.aborted) {
+            preview.dispose();
+            return false;
+          }
+          // Not before the download is in: a trip that fails leaves them in the room they were in.
+          layers?.vacate();
+          showSfPreview(preview, true);
+        } finally {
+          if (sfLoad === load) sfLoad = null;
+        }
+      } else {
+        layers?.vacate();
+      }
+      if (to === 'mission') {
+        leaveSfPreview();
+        controller.teleport(MISSION_START.x, 0, MISSION_START.z);
+        const startedMs = performance.now();
+        while (
+          groundHeightAt(MISSION_START.x, MISSION_START.z) === 0 &&
+          performance.now() - startedMs < STREET_WAIT_MS
+        ) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+      }
+      if (to === 'city') {
+        // Put down in a street already, if the city was only just loaded.
+        if (!wasInMission) arriveInSf(SF_START.x, SF_START.z);
+        return true;
+      }
+      const pose = layers?.arrival(to) ?? (to === 'mission' ? MISSION_START : null);
+      if (pose === null) {
+        return false;
+      }
+      flight.cancel();
+      animator?.hold(null);
+      placePlayer(pose);
+      bringCar(pose);
+      if (to === 'mission' && session === 'free') {
+        hud.note(
+          'The shops are open here. A Waymore or the pause menu takes you back to the city.',
+          6000,
+        );
+      }
+      return true;
+    } catch (error) {
+      console.warn('[grandfun] could not travel:', error);
+      hud.note('Could not get there. Check the connection and try again.');
+      return false;
+    } finally {
+      travelling = false;
+      travelCover.hide();
+    }
+  }
+
+  const layerHost: WorldHost = {
+    container,
+    scene,
+    budget: sceneBudget,
+    materials,
+    mixer,
+    haptics,
+    inventory,
+    wallet,
+    character: () => (sharedCharacter ??= loadCharacter({ url: characterUrl, label: 'people' })),
+    groundAt: groundHeightAt,
+    streetAt: drivableHeightAt,
+    wheelAt: wheelHeightAt,
+    isRoad(x: number, z: number): boolean | null {
+      if (sfPreview === null) {
+        return city === null ? null : surfaceAt(x, z) === 'road';
+      }
+      return layers?.landAt(x, z) == null ? sfPreview.isRoad(x, z) : null;
+    },
+    footprintsNear(x: number, z: number, radiusM: number): readonly Blocker[] {
+      nearbyScratch.refresh(x, z);
+      return nearbyScratch.list
+        .slice(0, nearbyScratch.standing)
+        .filter(
+          (box) =>
+            Math.hypot(
+              Math.max(box.minX - x, 0, x - box.maxX),
+              Math.max(box.minZ - z, 0, z - box.maxZ),
+            ) <= radiusM,
+        );
+    },
+    moversNear(x: number, z: number, radiusM: number, out: Blocker[]): void {
+      layers?.collectMovers(x, z, radiusM, out);
+    },
+    roads: () => layers?.roads() ?? [],
+    room: () => layers?.room ?? null,
+    note(text: string): void {
+      hud.note(text);
+      mixer.cue('note');
+    },
+    emit(event: StoryEvent): void {
+      storyEvents.push(event);
+      if (event.kind === 'buy' && event.item === 'coffee') {
+        playerVoice.say('coffee');
+      }
+    },
+    movePlayer(pose: WorldPose, y?: number): void {
+      placePlayer(pose);
+      if (y !== undefined) {
+        controller.teleport(pose.x, y, pose.z);
+      }
+      if (pose.lookRad !== undefined) {
+        follow.setYaw(pose.lookRad + Math.PI);
+        follow.snap();
+      }
+    },
+    hurt(amount: number): void {
+      applyDamage(amount, true);
+    },
+    stage: (owner, people) => {
+      stage.set(owner, people);
+    },
+    staged: () => stage.all(),
+    travel,
+    isFreeRoam: session === 'free',
+    lend,
+    get mayLend(): boolean {
+      return mayLend();
+    },
+    padLabels: () => (padInUse ? gamepad.labels : null),
+    sit: (seated) => animator?.hold(seated ? 'driving' : null) ?? false,
+    wear: (look) => dressed?.apply(look),
+    skyMs: () => timeOfDay.overrideMs ?? Date.now(),
+    playPlayerLine: (situation) => {
+      playerVoice.say(situation);
+    },
+    isPlayerTalking: () => playerVoice.talking,
+  };
+  layers = createLayerStack(layerHost, options.layers ?? WORLD_LAYERS);
+  const focusControl: FocusControl = createFocusControl({
+    container,
+    camera,
+    follow,
+    layers: () => layers,
+    voice: playerVoice,
+    face: (headingRad) => {
+      controller.face(headingRad);
+    },
+    reduceMotion: () => accessibility.reduceMotion,
+    onAddress: () => {
+      haptics.play('slotTick');
+    },
+  });
+  const unwatchIncome = wallet.watch(
+    watchIncome(wallet.dollars, () => {
+      playerVoice.say('money');
+    }),
+  );
+
+  type Mutable<T> = { -readonly [Key in keyof T]: T[Key] };
+  const layerPlayer: Mutable<WorldFrame['player']> = {
+    x: 0,
+    y: 0,
+    z: 0,
+    headingRad: 0,
+    speedMps: 0,
+    alive: true,
+    mode: 'onFoot',
+    flying: false,
+  };
+  const layerRide: Mutable<NonNullable<WorldFrame['ride']>> = {
+    kind: 'car',
+    x: 0,
+    y: 0,
+    z: 0,
+    headingRad: 0,
+    speedMps: 0,
+  };
+  const layerFrame: Mutable<WorldFrame> = {
+    deltaS: 0,
+    elapsedS: 0,
+    world: 'mission',
+    held: false,
+    detached: false,
+    player: layerPlayer,
+    ride: null,
+    car: null,
+    camera,
+    forwardX: 0,
+    forwardZ: -1,
+    lookBack: false,
+    story: null,
+    chaptersDone: 0,
+  };
+
+  function stepLayers(deltaS: number): void {
+    layerFrame.deltaS = deltaS;
+    layerFrame.elapsedS = elapsedS;
+    layerFrame.world = sfPreview === null ? 'mission' : 'city';
+    layerFrame.held = held || pauseMenu.open || travelling;
+    layerFrame.detached = builder.active;
+    layerPlayer.x = player.position.x;
+    layerPlayer.y = player.position.y;
+    layerPlayer.z = player.position.z;
+    layerPlayer.headingRad = controller.headingRad;
+    layerPlayer.speedMps = mode === 'onFoot' ? controller.speedMps : 0;
+    layerPlayer.alive = health > 0;
+    layerPlayer.mode = mode;
+    layerPlayer.flying = controller.flying;
+    if (mode === 'driving') {
+      const cycled = drivenBike();
+      const ridden = (cycled ?? drivenCar()).state;
+      layerRide.kind = cycled === null ? 'car' : 'bike';
+      layerRide.x = ridden.x;
+      layerRide.y = (cycled ?? drivenCar()).root.position.y;
+      layerRide.loan = loan?.ride ?? null;
+      layerRide.z = ridden.z;
+      layerRide.headingRad = ridden.headingRad;
+      layerRide.speedMps = ridden.speedMps;
+      layerFrame.ride = layerRide;
+    } else {
+      layerFrame.ride = null;
+    }
+    layerFrame.car = car.root.visible ? car.state : null;
+    layerFrame.bike = bike?.state ?? null;
+    camera.getWorldDirection(cameraForward);
+    const planar = Math.hypot(cameraForward.x, cameraForward.z);
+    layerFrame.forwardX = planar === 0 ? 0 : cameraForward.x / planar;
+    layerFrame.forwardZ = planar === 0 ? -1 : cameraForward.z / planar;
+    layerFrame.lookBack = isLookingBack || isRideLookingBack;
+    layerFrame.story = story?.view ?? null;
+    layerFrame.chaptersDone = chaptersDone;
+    layers?.update(layerFrame);
+    // Nor behind glass nobody can see through, where they would only show if they did not fit.
+    player.visible = layers?.inSeat !== true && loan?.ride.cabin?.isOpaque !== true;
+  }
+
+  function stepStory(deltaS: number): void {
+    if (story === null || objective === null || beacon === null) {
+      storyEvents.length = 0;
+      return;
+    }
+    if (vehicleNet !== null || travelling || builder.active || held) {
+      // A trip starts by leaving somewhere, and the story hears about it on arrival.
+      if (!travelling) storyEvents.length = 0;
+      storyGoal = null;
+      beacon.update(null, 0, camera);
+      // Or the card and the arrow stay where they were, pointing at another world.
+      objective.update(EMPTY_VIEW, currentStoryLabels(), null);
+      return;
+    }
+    const bag = {
+      food: 0,
+      drink: 0,
+      building: 0,
+      laptop: 0,
+      coffee: 0,
+      boardingPass: 0,
+      free: 0,
+    };
+    for (const slot of inventory.slots) {
+      bag[slot ?? 'free'] += 1;
+    }
+    const step = story.step({
+      dtS: deltaS,
+      world: sfPreview === null ? 'mission' : 'city',
+      indoors: (layers?.room ?? null) !== null,
+      dollars: wallet.dollars,
+      x: player.position.x,
+      z: player.position.z,
+      travel: mode === 'driving' ? riding : mode === 'passenger' ? 'passenger' : 'foot',
+      borrowed: mode === 'driving' && loan !== null,
+      alive: health > 0,
+      drunk: drunkenness,
+      bag,
+      bagOpen: inventoryScreen.open,
+      // Their own two, wherever they stand, also while they ride something they took.
+      bike: bike === null ? null : { x: bike.state.x, z: bike.state.z },
+      car: { x: car.state.x, z: car.state.z },
+      events: storyEvents,
+    });
+    storyEvents.length = 0;
+    for (const command of step.commands) {
+      switch (command.kind) {
+        case 'movePlayer':
+          // The room first, or the new street is drawn with the old shop's lamps and walls.
+          layers?.vacate();
+          placePlayer(command.pose);
+          // The camera has had its turn this frame, and would draw the street from under the shop.
+          follow.update(0, focus.copy(player.position));
+          break;
+        case 'placeCar':
+          car.park(command.pose.x, command.pose.z, command.pose.headingRad);
+          car.groundY = drivableHeightAt(command.pose.x, command.pose.z);
+          break;
+        case 'placeBike':
+          spawnBike(command.pose.x, command.pose.z, command.pose.headingRad);
+          break;
+        case 'grant':
+          if (command.item === 'laptop' && inventory.slots[LAPTOP_SLOT] === null) {
+            // Out of the way of the food and drink the story talks the player through.
+            inventory.exchange(LAPTOP_SLOT, 'laptop');
+            break;
+          }
+          for (let count = 0; count < command.count; count += 1) {
+            addToHand(inventory, command.item);
+          }
+          break;
+        case 'take': {
+          const slot = inventory.slots.indexOf(command.item);
+          if (slot !== -1) {
+            inventory.exchange(slot, null);
+          }
+          break;
+        }
+        case 'pay':
+          wallet.earn(command.dollars);
+          mixer.cue('coinsIn');
+          break;
+        case 'spawnBag':
+          if (!trash.bagStandsAt(command.at.x, command.at.z)) {
+            trash.spawnBag(
+              command.at.x,
+              command.at.z,
+              drivableHeightAt(command.at.x, command.at.z),
+            );
+          }
+          break;
+        case 'refresh':
+          if (health <= 0) {
+            animator?.release();
+          }
+          health = MAX_HEALTH;
+          drunkenness = 0;
+          break;
+        case 'purse':
+          wallet.topUp(command.dollars, command.exact);
+          if (command.exact) hud.changePurse();
+          break;
+        case 'travel':
+          void travel(command.to);
+          break;
+        case 'chapterDone':
+          haptics.play('chapterComplete');
+          break;
+        case 'storyDone':
+          break;
+      }
+    }
+    const { view } = step;
+    // From the view and not from `chapterDone`, so that skipping a chapter opens the shops too.
+    chaptersDone = Math.max(
+      chaptersDone,
+      view.finished ? view.chapter.count : view.chapter.number - 1,
+    );
+    stage.set('story', view.people ?? NOBODY);
+    if (view.objective !== lastObjective) {
+      // Not when the closing card goes away, which is not something the player did.
+      if (lastObjective !== null && view.active && view.objective !== '') {
+        haptics.play('objectiveDone');
+      }
+      lastObjective = view.objective;
+    }
+    const { marker } = view;
+    storyGoal = marker;
+    const groundY = marker === null ? 0 : groundHeightAt(marker.x, marker.z);
+    beacon.update(marker, groundY, camera);
+    objective.update(
+      view,
+      currentStoryLabels(),
+      marker === null
+        ? null
+        : edgeHint(
+            camera,
+            { x: marker.x, y: groundY + 2, z: marker.z },
+            container.clientWidth,
+            container.clientHeight,
+          ),
+    );
+  }
+  let lastObjective: string | null = null;
+  /** The marker as of the last step, for the map, which is drawn before this one. */
+  let storyGoal: Spot | null = null;
+
+  /**
+   * How much of the camera's arm is clear, `0`–`1`.
+   *
+   * Exact against the city's boxes, because a stepped answer would make the camera tick as the
+   * arm slides along a wall. San Francisco has no boxes, so there the arm is walked over the
+   * height grid and the last step is halved until the ticks are too small to see.
+   */
+  function cameraClearance(from: Vector3, to: Vector3): number {
+    let clear = 1;
+    const room = layers?.room ?? null;
+    if (room !== null) {
+      return Math.min(
+        room.armClear?.(from, to) ?? 1,
+        clearOfBoxes(from, to, room.blockers, room.blockers.length),
+      );
+    }
+    if (sfPreview !== null) {
+      // On a doorstep a layer has laid, the grid still holds the roof over it.
+      const onStep = (layers?.landAt(from.x, from.z) ?? null) !== null;
+      const heightAt = (x: number, z: number): number =>
+        (onStep ? layers?.landAt(x, z) : null) ?? sfHeightAt(x, z);
+      if (heightAt(from.x, from.z) > from.y) {
+        return 1;
+      }
+      const isClear = (t: number): boolean =>
+        heightAt(from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t) + CAMERA_MARGIN_M <
+        from.y + (to.y - from.y) * t;
+      let safe = 0;
+      for (let step = 1; step <= CAMERA_STEPS; step += 1) {
+        const t = step / CAMERA_STEPS;
+        if (!isClear(t)) {
+          let wall = t;
+          for (let halving = 0; halving < 5; halving += 1) {
+            const middle = (safe + wall) / 2;
+            if (isClear(middle)) {
+              safe = middle;
+            } else {
+              wall = middle;
+            }
+          }
+          clear = safe;
+          break;
+        }
+        safe = t;
+      }
+      playerBlockers.refresh(from.x, from.z);
+      return Math.min(clear, clearOfBoxes(from, to, playerBlockers.list, playerBlockers.standing));
+    }
+    const blockers = mode === 'driving' && riding === 'car' ? carBlockers : playerBlockers;
+    blockers.refresh(from.x, from.z);
+    return clearOfBoxes(from, to, blockers.list, blockers.standing);
+  }
+
+  /** Only what stands still: an arm that shortened for every passer-by would never rest. */
+  function clearOfBoxes(
+    from: Vector3,
+    to: Vector3,
+    boxes: readonly Blocker[],
+    count: number,
+  ): number {
+    let clear = 1;
+    for (let index = 0; index < count; index += 1) {
+      const box = boxes[index];
+      if (box === undefined) {
+        break;
+      }
+      const enter = wallAhead(from, to, CAMERA_MARGIN_M, box);
+      // Over the top of a low one is over it, not through it.
+      if (enter < clear && from.y + (to.y - from.y) * enter < box.maxY) {
+        clear = enter;
+      }
+    }
+    return clear;
+  }
+
+  /** A conversation, a shop counter or a laptop has the controls, or the world is changing. */
+  function layersBusy(): boolean {
+    return travelling || (layers?.busy ?? false);
+  }
+
+  /**
+   * Whether to show what is behind. Worked out once a frame, before anything moves.
+   *
+   * A Waymore ride has the controls like any panel does, but there is a street to look at, so it
+   * is asked separately and the ride turns its own camera.
+   */
+  function updateLookBack(wanted: boolean): void {
+    const mayLook =
+      !held &&
+      !pauseMenu.open &&
+      !inventoryScreen.open &&
+      !chat.open &&
+      !builder.active &&
+      health > 0 &&
+      document.hasFocus();
+    isLookingBack = lookBack.step(wanted, mayLook && !layersBusy());
+    isRideLookingBack = rideLookBack.step(wanted, mayLook && (layers?.inSeat ?? false));
+    if (!isLookingBack) {
+      follow.setLookBack(null);
+    }
+  }
+
+  /** Once the player has been moved, so a car is looked back from where it is now. */
+  function aimLookBack(): void {
+    if (!isLookingBack) {
+      return;
+    }
+    const shared =
+      mode === 'passenger' && sharedPassengerId !== null
+        ? remoteVehicles.poseOf(sharedPassengerId)
+        : null;
+    const driven = (drivenBike() ?? drivenCar()).state;
+    lookBackView.rideHeadingRad =
+      mode === 'driving' ? driven.headingRad : (shared?.headingRad ?? null);
+    lookBackView.hasRoof = mode !== 'onFoot' && !(mode === 'driving' && riding === 'bike');
+    follow.setLookBack(lookBackView);
+  }
+
+  /** What the pad's buttons mean at this instant. */
+  function padContext(): PadContext {
+    if (inventoryScreen.open || pauseMenu.open || held || layersBusy()) {
+      return 'menu';
+    }
+    if (mode !== 'onFoot') {
+      return 'driving';
+    }
+    if (controller.flying) {
+      return 'flying';
+    }
+    // Nobody is focused on in a room, nor by somebody lying in the road.
+    return (layers?.room ?? null) !== null || health <= 0 ? 'indoors' : 'onFoot';
+  }
+
+  /** The parts of a pad frame that are not an intent: whose turn it is, and the menus. */
+  function readPad(): PadFrame {
+    const sampled = gamepad.sample(padContext());
+    padLookBack = sampled.intent.lookBackHeld;
+    if (sampled.active && !padInUse) {
+      padInUse = true;
+      // A pad button is not a gesture the mixer can listen for.
+      mixer.wake();
+    }
+    // The menu reads the controller itself while it is open. Sampled all the same, so nothing
+    // pressed in there counts as new out here: what is still held when it closes stays stale.
+    if (held || menuPadOwnsInput()) {
+      return IDLE_FRAME;
+    }
+    if (sampled.active && !padGreeted) {
+      padGreeted = true;
+      const { north, options: pauseButton } = gamepad.labels;
+      chat.print({
+        tone: 'system',
+        text: `Controller ready. ${north} opens your bag and ${pauseButton} pauses. To hear the game through the controller, pause and open Settings.`,
+      });
+    }
+    // Chat has the floor: a stick nudged while typing must not walk the character off.
+    const pad = keyboard.captured ? IDLE_FRAME : sampled;
+    if (inventoryScreen.open) {
+      for (const code of pad.menuKeys) {
+        const isMove = code.startsWith('Arrow') || code === 'Tab';
+        haptics.play(isMove ? 'menuMove' : 'menuConfirm');
+        mixer.cue(isMove ? 'uiMove' : 'uiSelect');
+        inventoryScreen.handleKey(code);
+      }
+    }
+    if (pad.pause) {
+      // From inside the bag too: whatever is open, this button always means the same thing.
+      inventoryScreen.setOpen(false);
+      pauseMenu.setOpen(true);
+      return IDLE_FRAME;
+    }
+    return pad;
+  }
+
+  /** Right stick to camera, and the camera's own drift back behind a moving vehicle. */
+  function updatePadCamera(pad: PadFrame, deltaS: number): void {
+    if (pad.lookX !== 0 || pad.lookY !== 0) {
+      lookIdleS = 0;
+      follow.look(pad.lookX * PAD_YAW_RAD_S * deltaS, pad.lookY * PAD_PITCH_RAD_S * deltaS);
+      return;
+    }
+    lookIdleS += deltaS;
+    // Only for a pad. A mouse stays where it was put; a thumb has to leave the stick to brake.
+    if (!padInUse || mode !== 'driving' || accessibility.reduceMotion) {
+      return;
+    }
+    const ridden = (drivenBike() ?? drivenCar()).state;
+    if (lookIdleS > PAD_RECENTRE_AFTER_S && ridden.speedMps > PAD_RECENTRE_MIN_MPS) {
+      follow.easeYaw(ridden.headingRad + Math.PI, 1 - Math.exp(-PAD_RECENTRE_RATE * deltaS));
+    }
+  }
 
   function frame(timestampMs: number): void {
     frameHandle = requestAnimationFrame(frame);
@@ -2443,15 +4132,35 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const deltaS =
       previousMs === null ? 0 : Math.min((timestampMs - previousMs) / 1000, MAX_STEP_S);
     previousMs = timestampMs;
-    elapsedS += deltaS;
 
-    const typed = keyboard.sample();
+    const pad = readPad();
+    const keys = keyboard.sample();
+    if (pauseMenu.open && pauseStopsWorld()) {
+      // Nothing below runs, so nothing below has to know. The picture is still drawn, because
+      // the window can be resized and the menu is see-through.
+      const wasLookingBack = isLookingBack;
+      updateLookBack(keys.lookBackHeld || padLookBack);
+      if (wasLookingBack) {
+        follow.update(0, lastFocus);
+      }
+      haptics.update(null, padInUse);
+      sky.draw(0, camera.position);
+      renderer.render(scene, camera);
+      overlay.update(timestampMs);
+      return;
+    }
+    elapsedS += deltaS;
+    updateLookBack(keys.lookBackHeld || padLookBack);
+    const merged = mergeIntents(keys, pad.intent);
+    const typed = held || pauseMenu.open || layersBusy() ? STILL_INTENT : merged;
     chat.update(typed);
 
     // Read off `typed`, like chat and the map: the bag is a thing you open, not a thing the
     // character does, so it opens while driving and in builder mode too. A captured keyboard
     // has already zeroed this, which is what stops the `e` in a chat message opening it.
-    if (typed.edges.inventory) {
+    // Dead, it shuts and stays shut: the button that picks things up in it is the one that
+    // starts again.
+    if (health <= 0 ? inventoryScreen.open : typed.edges.inventory) {
       inventoryScreen.setOpen(!inventoryScreen.open);
     }
     // The screen can also close on `Escape`, from inside its own listener, so both the grid and
@@ -2459,6 +4168,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // other single place both routes pass through.
     if (inventoryScreen.open !== screenWasOpen) {
       screenWasOpen = inventoryScreen.open;
+      haptics.play('menuConfirm');
+      mixer.cue(inventoryScreen.open ? 'bagOpen' : 'uiOpen');
       if (inventoryScreen.open) {
         // The mouse comes back to the player, exactly as chat does it: a locked pointer has no
         // position to click a slot with. Unconditional — this is a no-op when nothing is
@@ -2472,7 +4183,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         //
         // Builder mode asks for nothing. The cursor is what that mode runs on, and taking it
         // away to close a bag is the bug this camera exists to make impossible.
-        if (!builder.active) {
+        if (!builder.active && !pauseMenu.open && !padInUse) {
           follow.requestLock();
         }
       }
@@ -2490,7 +4201,38 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // Dead is the third suppressor: "You died" with a character still answering WASD is a
     // corpse that moonwalks, and multiplayer respawn needs the lock to be real — input
     // resumes exactly when `applyNetRespawn` restores health, with no second flag to clear.
-    const intent = detached || inventoryScreen.open || health <= 0 ? STILL_INTENT : typed;
+    const intent =
+      detached || inventoryScreen.open || health <= 0
+        ? STILL_INTENT
+        : layers?.isSittingDown === true
+          ? onAChair(typed)
+          : map.open
+            ? besideTheMap(typed)
+            : typed;
+    if (typed.edges.jump && mayRespawn()) {
+      respawn();
+    }
+    if (!detached && !inventoryScreen.open && !layersBusy()) {
+      updatePadCamera(pad, deltaS);
+    }
+    focusControl.update({
+      deltaS,
+      allowed:
+        mode === 'onFoot' &&
+        !detached &&
+        !inventoryScreen.open &&
+        !layersBusy() &&
+        !controller.flying &&
+        health > 0 &&
+        (layers?.room ?? null) === null,
+      held: intent.focusHeld,
+      greet: intent.edges.greet,
+      tease: intent.edges.tease,
+      x: player.position.x,
+      z: player.position.z,
+      headingRad: controller.headingRad,
+      speedMps: controller.speedMps,
+    });
 
     // The sky follows the real San Francisco clock unless `/time` or the settings panel has
     // scrubbed it. `timeOfDay` owns what was asked for; `sky` owns the override that actually
@@ -2526,7 +4268,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // it: that hook runs mid-integration, and gathering geometry from inside it would make the
     // dynamics depend on when the streamer happened to finish a tile.
     carBlockers.refresh(car.state.x, car.state.z);
-    car.groundY = drivableHeightAt(car.state.x, car.state.z);
+    carStance.settle(car.state.x, car.state.z, car.state.headingRad, deltaS);
+    car.groundY = carStance.y;
+    car.slope(carStance.pitchRad, carStance.rollRad);
+    loan?.settle(deltaS);
+    stepRolling(deltaS);
 
     // `F` eats, boards and leaves, and one press must do exactly one of them. Boarding is
     // self-limiting — `enterCar` moves the mode out of `onFoot`, and the consume block below
@@ -2535,20 +4281,33 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     let vehicleEdgeSpent = false;
 
     if (mode === 'driving') {
+      const cycled = drivenBike();
+      const driven = drivenCar();
       if (intent.edges.vehicle) {
         exitVehicle();
         // A shared car is handed back to the room: unseat on the wire, mesh takes over.
         // (A bike is purely local; releasing a null shared drive is a no-op.)
         releaseSharedDrive();
         vehicleEdgeSpent = true;
-      } else if (riding === 'bike' && bike !== null) {
-        bike.update(
-          driveInputFromAxes(intent.z, intent.x, intent.sprintHeld, bike.state.speedMps),
+      } else if (cycled !== null) {
+        const speedBefore = Math.abs(cycled.state.speedMps);
+        if (loan === null) prepareBike(cycled.state);
+        else prepareLoan(cycled.state);
+        cycled.update(
+          driveInputFromAxes(intent.z, intent.x, intent.sprintHeld, cycled.state.speedMps),
           deltaS,
         );
+        const shed = speedBefore - Math.abs(cycled.state.speedMps);
+        if (shed > CRASH_SPEED_DROP_MPS) {
+          haptics.crash(shed);
+          if (isRealCrash(shed)) {
+            playerVoice.say('crash');
+          }
+        }
         // Straddle the saddle: posed like the car seat, but centred and higher.
-        player.position.set(bike.state.x, bike.root.position.y + BIKE_SEAT_Y_M, bike.state.z);
-        player.rotation.set(0, bike.state.headingRad, 0);
+        if (loan === null) standBike(cycled, deltaS);
+        const saddle = loan?.ride.saddle;
+        sitOn(cycled.frame, 0, saddle?.y ?? BIKE_SEAT_Y_M, saddle?.z ?? -BIKE_SEAT_BACK_M);
       } else {
         // `Space` is the accelerator, and `W` still is too. Taking the maximum rather than
         // summing them: they are the same request on two keys, and a player resting on both
@@ -2562,7 +4321,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // on `Space` expects the boost to still be firing — reading the output would switch it
         // off at the moment it is being asked for hardest. Braking does not cancel it either:
         // what stops the boost is letting go of the key or running the meter out.
-        boost = updateBoost(boost, intent.jumpHeld, deltaS);
+        // With the brake down as well it is a burnout, which goes nowhere and spends nothing.
+        boost = updateBoost(boost, intent.jumpHeld && intent.bothPedals === 0, deltaS);
         retuneCar();
 
         // Shift is the handbrake here rather than sprint: it is the only key already
@@ -2572,15 +4332,35 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // sprint, and a latched handbrake is a car that keeps drifting after the key is
         // released. Sticky keys exist for a sustained request; a handbrake is a momentary
         // one, and the two must not share a latch.
-        car.update(
-          driveInputFromAxes(forwardAxis, intent.x, intent.sprintHeld, car.state.speedMps),
+        const speedBefore = Math.abs(driven.state.speedMps);
+        if (loan === null) prepareRide(car.state);
+        else prepareLoan(driven.state);
+        driven.update(
+          driveInputFromAxes(
+            forwardAxis,
+            intent.x,
+            intent.sprintHeld,
+            driven.state.speedMps,
+            intent.bothPedals,
+          ),
           deltaS,
         );
+        // No brake sheds this much in one frame, so whatever did was a wall.
+        const shed = speedBefore - Math.abs(driven.state.speedMps);
+        if (shed > CRASH_SPEED_DROP_MPS) {
+          haptics.crash(shed);
+          if (isRealCrash(shed)) {
+            playerVoice.say('crash');
+          }
+        }
         // Pitch and level both rise with speed, from the same number the physics just wrote.
         // There is no gearbox and no rev model: this is one clip resampled, which is honest
         // for a car whose whole dynamics are two axes and a drag term.
-        engine?.setRate(engineRate(car.state.speedMps));
-        engine?.setGain(engineGain(car.state.speedMps), 0.1);
+        // Tyres that spin free of the road take the engine up with them.
+        const { speedMps, wheelspinMps } = driven.state;
+        const revsMps = Math.abs(speedMps) + wheelspinMps * WHEELSPIN_REVS;
+        engine?.setRate(engineRate(revsMps) * (loan?.ride.enginePitch ?? 1));
+        engine?.setGain(engineGain(revsMps), 0.1);
         updateHandbrakeSound(deltaS, intent.sprintHeld);
         // Ride in the seat. The character is posed, not simulated, while driving.
         //
@@ -2589,14 +4369,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // height put the driver at 10 cm below the frame origin however high the road was.
         // In the Mission that is a metre or so underground and in San Francisco it is eighty,
         // which is the camera looking up at the underside of the city with a driver in it.
-        const sin = Math.sin(car.state.headingRad);
-        const cos = Math.cos(car.state.headingRad);
-        player.position.set(
-          car.state.x + SEAT_OFFSET.x * cos + SEAT_OFFSET.z * sin,
-          car.groundY + SEAT_OFFSET.y,
-          car.state.z - SEAT_OFFSET.x * sin + SEAT_OFFSET.z * cos,
-        );
-        player.rotation.set(0, car.state.headingRad, 0);
+        const cabin = loan?.ride.cabin ?? null;
+        if (cabin === null) sitOn(car.root, SEAT_OFFSET.x, SEAT_OFFSET.y, SEAT_OFFSET.z);
+        else sitOn(driven.root, cabin.seatX, cabin.hipY - SEAT_HIP_Y_M, cabin.hipZ);
       }
     } else if (mode === 'passenger') {
       // A passenger's input is the exit key and nothing else — the car is the driver's.
@@ -2625,7 +4400,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // of it. Walking out of that is an hour; falling out of it is instant. So the model
       // grants flight for as long as it is up, whatever the mode says — which is what makes
       // `/sf` in survival "fly to where you want to be, then walk around there".
-      const mayFly = gamemode.rules.mayFly || sfPreview !== null;
+      const indoors = (layers?.room ?? null) !== null;
+      const mayFly = !indoors && (gamemode.rules.mayFly || sfPreview !== null);
+      // Somebody close enough to talk to is what the button is for, car or no car.
+      if (intent.edges.vehicle && !controller.flying && layers?.interact() === true) {
+        vehicleEdgeSpent = true;
+        // Whoever has just been turned to has the word now.
+        if (layers.busy) playerVoice.stop();
+      }
       // Offline, boarding is immediate, as it always was. Online, every car is a shared
       // object and the same key sends a seat *request* instead — driver seat if empty,
       // else passenger — and boards only on the server's grant echo. The press is spent
@@ -2635,18 +4417,27 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // immediately, online or not. The car wins a tie — it is bigger, and its reach test
       // is to the body, not the centre.
       const bikeInReach =
+        !indoors &&
         bike !== null &&
         Math.hypot(bike.state.x - player.position.x, bike.state.z - player.position.z) <
           BIKE_ENTER_REACH_M;
-      const carBoardable = vehicleNet === null && distanceToCarBody() < VEHICLE_ENTER_REACH_M;
-      const boardTarget: 'car' | 'bike' | null = intent.edges.vehicle
-        ? carBoardable
-          ? 'car'
-          : bikeInReach
-            ? 'bike'
-            : null
-        : null;
-      if (vehicleNet !== null && intent.edges.vehicle && boardTarget !== 'bike') {
+      const carBoardable =
+        !indoors && vehicleNet === null && distanceToCarBody() < VEHICLE_ENTER_REACH_M;
+      const boardTarget: 'car' | 'bike' | null =
+        intent.edges.vehicle && !vehicleEdgeSpent
+          ? carBoardable
+            ? 'car'
+            : bikeInReach
+              ? 'bike'
+              : null
+          : null;
+      if (
+        vehicleNet !== null &&
+        !indoors &&
+        intent.edges.vehicle &&
+        !vehicleEdgeSpent &&
+        boardTarget !== 'bike'
+      ) {
         const near = nearestSharedVehicle();
         if (near !== null && near.distanceM < VEHICLE_ENTER_REACH_M) {
           const seats = remoteVehicles.seatsOf(near.vehicleId);
@@ -2679,14 +4470,41 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         animator?.hold(null);
       }
 
+      const fallingMps = Math.abs(controller.verticalMps);
       controller.update(deltaS, intent, follow.yawRad);
+      // Coming down until there is ground underneath is landing, and needs no second gesture.
+      // Only while asking to descend: skimming a roof at speed must not end the flight.
+      if (
+        controller.flying &&
+        controller.grounded &&
+        (intent.descendHeld || intent.sprint) &&
+        !intent.jumpHeld
+      ) {
+        flight.cancel();
+        controller.flying = false;
+        animator?.hold(null);
+      }
+      if (controller.landed) {
+        haptics.land(fallingMps);
+        if (isHardLanding(fallingMps)) {
+          playerVoice.say('landing');
+        }
+      }
+      if (controller.tookOff) {
+        haptics.play('jump');
+        storyEvents.push({ kind: 'jump' });
+      }
       // A car with nobody in it is parked, not coasting — see `PARKED_INPUT`. Stepping it
       // with neutral looks the same for a second and then never stops: rolling resistance is
       // viscous, so the speed you stepped out with decays exponentially and the car creeps
-      // for ever instead of staying where you left it. The bike coasts to its stop the
-      // honest way: it is light, and its drag term actually brings it to rest.
+      // for ever instead of staying where you left it. The bike is let roll a little way, as a
+      // bike does when somebody hops off it, but no further than they can still reach.
+      prepareRide(car.state);
       car.update(PARKED_INPUT, deltaS);
-      bike?.update(NEUTRAL_INPUT, deltaS);
+      if (bike !== null) {
+        prepareBike(bike.state);
+        bike.update(HOPPED_OFF_INPUT, deltaS);
+      }
       // The meter belongs to the driver, not to the car, so it goes on refilling while they
       // are out of it. Walking somewhere is not a reason to be punished for having boosted to
       // get there.
@@ -2700,33 +4518,82 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
 
     if (mode === 'onFoot') {
+      const slotBefore = inventory.selected;
       if (intent.slot !== null) {
         inventory.select(intent.slot);
+      }
+      if (pad.slotStep !== 0 && health > 0 && !detached) {
+        const count = inventory.quickSlots;
+        inventory.select((inventory.selected + pad.slotStep + count) % count);
+      }
+      if (inventory.selected !== slotBefore) {
+        haptics.play('slotTick');
+        hud.pulse(inventory.selected);
+        const inHand = inventory.held;
+        hud.note(inHand === null ? 'Empty slot' : ITEM_NAMES[inHand]);
       }
       if (intent.edges.consume && !vehicleEdgeSpent) {
         // `held` before `take`, which is what `held` is for: a building is not edible, and
         // taking first would mean putting it back into whichever slot happened to be free
         // rather than into the one it was already in.
         const kind = inventory.held;
-        if (kind !== null && kind !== 'building') {
+        if (kind !== null && layers?.useItem(kind) === true) {
+          hud.pulse(inventory.selected);
+        } else if (kind === 'laptop' || kind === 'boardingPass') {
+          hud.note(
+            kind === 'laptop'
+              ? 'Sit down in a café to use your laptop'
+              : 'Show this at the airport',
+          );
+        } else if (kind !== null && kind !== 'building') {
           inventory.take();
           consume(kind);
+          hud.pulse(inventory.selected);
+        } else if (health > 0) {
+          hud.note(
+            kind === 'building'
+              ? `Place it with ${padInUse ? gamepad.labels.dpadUp : 'B'}`
+              : 'Nothing in this slot to eat or drink',
+          );
         }
       }
-      updateBuilding(intent);
+      // The street is still overhead, at the same x and z, and is not to be built on from a shop.
+      const inRoom = (layers?.room ?? null) !== null;
+      if (!inRoom) {
+        updateBuilding(intent);
+      }
       // Walking over a pickup collects it. Checked only when there is somewhere to put it,
       // because `collect` removes what it returns and a full inventory would delete food.
-      if (!inventory.full) {
+      if (inRoom) {
+        // What lies on the pavement above is not in reach.
+      } else if (!inventory.full) {
         const found = trash.collect(player.position.x, player.position.z);
         if (found !== null) {
-          inventory.add(found);
+          pickUp(found);
         }
+      } else if (
+        elapsedS - lastFullNoteS > FULL_NOTE_EVERY_S &&
+        trash.pickupAt(player.position.x, player.position.z) !== null
+      ) {
+        // A refusal nobody can see looks like a bug, and this one is standing right on the food.
+        lastFullNoteS = elapsedS;
+        hud.note('Your bag is full');
       }
-      if (carIsHittingPlayer() && elapsedS - lastCarHitAtS > CAR_HIT_COOLDOWN_S) {
+      if (!inRoom && carIsHittingPlayer() && elapsedS - lastCarHitAtS > CAR_HIT_COOLDOWN_S) {
         lastCarHitAtS = elapsedS;
         applyDamage(CAR_HIT_DAMAGE, true);
+      } else if (
+        !inRoom &&
+        !controller.flying &&
+        isNearMiss(passingCars(), player.position.x, player.position.z) &&
+        // Not from up on a roof.
+        player.position.y - drivableHeightAt(player.position.x, player.position.z) < 2
+      ) {
+        playerVoice.say('nearMiss');
       }
-      chime.update(player.position.x, player.position.z);
+      if (!inRoom && sfPreview === null) {
+        chime.update(player.position.x, player.position.z);
+      }
     }
     updateDrunk(deltaS);
 
@@ -2765,6 +4632,22 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // Seated modes report zero: a passenger at 20 m/s is sitting still, and the
       // controller's number is stale while it is not being stepped.
       animator.update(deltaS, mode === 'onFoot' ? controller.speedMps : 0);
+      const cycled = mode === 'driving' ? drivenBike() : null;
+      if (cycled === null) {
+        riderPose.release();
+      } else {
+        riderPose.hold(player, cycled.frame, cycled.crankRad, loan?.ride.saddle?.fit);
+      }
+      if (mode === 'driving' && riding === 'car') {
+        // Hung off the car rather than the part of it that leans: that is how the seat goes too.
+        seatPose.hold(player, drivenCar().root, loan?.ride.cabin ?? OWN_CABIN);
+      } else {
+        seatPose.release();
+      }
+      // Read off the state every frame rather than set where it changes: there are four ways
+      // back from the dead, and a face that missed one would run about with crosses for eyes.
+      dressed?.setExpression(health <= 0 ? 'dead' : animator.drunk ? 'drunk' : 'neutral');
+      dressed?.update(deltaS);
     }
 
     // After the controller has moved, so the loop is paced by the speed on screen this frame
@@ -2779,12 +4662,24 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // with streaming off the ground *is* the placeholder plane at zero, so the bags are already
     // where they belong. `sfPreview` is excluded because these are the Mission's bags and San
     // Francisco's heightfield would re-seat them onto a hillside six kilometres away.
-    if (!trashSettled && sfPreview === null && groundHeightAt(spawnX, spawnZ) !== 0) {
+    if (!trashSettled && sfPreview === null && !held && groundHeightAt(spawnX, spawnZ) !== 0) {
       trashSettled = true;
       trash.settle(groundHeightAt);
     }
 
-    trash.update(deltaS, elapsedS);
+    trashViewer.x = player.position.x;
+    trashViewer.z = player.position.z;
+    trashViewer.headingRad = follow.yawRad + (isLookingBack ? 0 : Math.PI);
+    // Not in the air or behind a menu: a street nobody is standing in needs no carts. Nor does a
+    // room, a freeway or a departures hall.
+    const noCarts =
+      controller.flying ||
+      held ||
+      (layers?.room ?? null) !== null ||
+      (sfPreview !== null &&
+        (layers?.landAt(player.position.x, player.position.z) ?? null) !== null);
+    trash.update(deltaS, elapsedS, noCarts ? undefined : trashViewer);
+    streetProps?.update(deltaS);
 
     if (detached) {
       // `WASD` slides the map, and that is the whole keyboard this camera has. Height is the
@@ -2807,11 +4702,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // The vehicle's own height, for the reason the seat above uses it: a focus pinned
         // to zero aims the camera at the frame origin, which on any real street is
         // underground. A bike focuses the same way, off its ground-snapped root.
-        if (riding === 'bike' && bike !== null) {
-          focus.set(bike.state.x, bike.root.position.y + 1, bike.state.z);
-        } else {
-          focus.set(car.state.x, car.groundY, car.state.z);
-        }
+        const at = (drivenBike() ?? drivenCar()).root.position;
+        focus.set(at.x, riding === 'bike' ? at.y + 1 : at.y, at.z);
       } else if (mode === 'passenger' && sharedPassengerId !== null) {
         // The car, not the dead input: the ride is the thing on screen.
         const ridePose = remoteVehicles.poseOf(sharedPassengerId);
@@ -2819,8 +4711,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           focus.set(ridePose.x, ridePose.y, ridePose.z);
         }
       }
+      if (focus.distanceToSquared(lastFocus) > CAMERA_SNAP_M * CAMERA_SNAP_M) {
+        follow.snap();
+      }
+      lastFocus.copy(focus);
+      aimLookBack();
+      follow.standOff(loan === null ? 0 : Math.max(0, loan.ride.halfLengthM - CAR_HALF_LENGTH_M));
       follow.update(deltaS, focus);
     }
+
+    const inCar = mode === 'passenger' || (mode === 'driving' && riding === 'car');
+    keepInView(detached ? camera.position : focus, inCar);
 
     cameraPosition.x = camera.position.x;
     cameraPosition.y = camera.position.y;
@@ -2834,6 +4735,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // each remote driver's stream once and publishes the car poses through the seat
     // anchors, so drivers, cars and remote passengers all move off the same sample.
     remoteVehicles.update(Date.now());
+    car.setLamps(mode === 'driving' && riding === 'car' && loan === null);
+    const { state: skidding, root: skiddingRoot } = drivenCar();
+    tyreSource.root = skiddingRoot;
+    tyreSource.rearZ = loan?.ride.rearAxleM ?? OWN_REAR_AXLE_M;
+    tyreSource.halfTrackM = loan?.ride.halfTrackM ?? OWN_HALF_TRACK_M;
+    tyreSource.spin = skidding.wheelspinMps / WHEELSPIN_FULL_MPS;
+    tyreSource.slide =
+      Math.abs(skidding.speedMps) < 4 ? 0 : (Math.abs(skidding.slipRad) - 0.15) * 1.6;
+    tyreSmoke.update(deltaS, mode === 'driving' && riding === 'car' ? tyreSource : null, camera);
     remotePlayers.update(Date.now(), cameraPosition);
     // The local passenger re-snaps to the pose the car was just drawn at, so on screen
     // the body and the shell are one rigid unit — the earlier seat was last frame's, and
@@ -2850,11 +4760,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       setCityVisible(false);
       ground.visible = false;
       grid.visible = false;
+      if (bike !== null) {
+        standBike(bike, deltaS);
+      }
     } else if (city !== null) {
       // Driven from the camera rather than the player: in builder mode there is no player
       // to stream around, and even on foot the camera is what decides what you can see —
       // which is the only thing residency is trying to keep ahead of.
       cameraForward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+      if (isLookingBack) {
+        // Which street to load first is about where the player is going, not a glance behind.
+        cameraForward.set(-Math.sin(follow.yawRad), 0, -Math.cos(follow.yawRad));
+      }
       const planar = Math.hypot(cameraForward.x, cameraForward.z);
       city.update({
         x: camera.position.x,
@@ -2868,7 +4785,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // The car's snap moved above the mode branch (see `car.groundY` up there); the bike
       // is still placed here, the way the car used to be — it has no suspension either.
       if (bike !== null) {
-        bike.root.position.y = groundHeightAt(bike.state.x, bike.state.z);
+        standBike(bike, deltaS);
       }
 
       // The placeholder plane is the floor only until there is a real one. Left visible it
@@ -2892,17 +4809,59 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // which is what stops the `m` in a chat message opening a map over what you are typing.
     mapFrame.source = currentMapSource();
     mapFrame.playerX = player.position.x;
-    mapFrame.playerY = player.position.y;
+    // A shop is built under its own door, and nobody in it is a hundred metres down.
+    mapFrame.playerY =
+      (layers?.room ?? null) === null
+        ? player.position.y
+        : groundHeightAt(player.position.x, player.position.z);
     mapFrame.playerZ = player.position.z;
-    mapFrame.playerHeadingRad = mode === 'driving' ? car.state.headingRad : controller.headingRad;
+    mapFrame.playerHeadingRad =
+      mode !== 'driving' ? controller.headingRad : (drivenBike() ?? drivenCar()).state.headingRad;
     mapFrame.carX = car.state.x;
     mapFrame.carZ = car.state.z;
     mapFrame.carHeadingRad = car.state.headingRad;
     // Not while driving: the player marker is already the car, and two markers on one pixel
     // read as one smudge rather than as information. Nor while the drivable rig is hidden
     // — online, unbound, it is nowhere at all.
-    mapFrame.carVisible = mode !== 'driving' && car.root.visible;
-    map.update(typed, mapFrame);
+    mapFrame.carVisible =
+      (mode !== 'driving' || riding === 'bike' || loan !== null) && car.root.visible;
+    const mapWasOpen = map.open;
+    mapFrame.goal = storyGoal;
+    mapFrame.pins = PLACE_PINS[sfPreview === null ? 'mission' : 'city'];
+    mapFrame.waypoint = waypoint.at;
+    map.update(
+      health > 0 ? typed : { ...typed, edges: { ...typed.edges, map: map.open } },
+      mapFrame,
+    );
+    waypoint.update({
+      pins: mapFrame.pins,
+      x: player.position.x,
+      z: player.position.z,
+      groundY: groundHeightAt,
+      camera,
+      quiet: storyGoal !== null || (layers?.room ?? null) !== null || held || builder.active,
+    });
+    if (map.open !== mapWasOpen) {
+      haptics.play('menuConfirm');
+      mixer.cue(map.open ? 'mapOpen' : 'mapClose');
+      if (map.open) {
+        storyEvents.push({ kind: 'mapOpen' });
+      }
+    }
+
+    loan?.report();
+    stepLayers(deltaS);
+    stepStory(deltaS);
+    party?.update(
+      deltaS,
+      vehicleNet !== null || sfPreview !== null ? null : (story?.view ?? null),
+      player.position,
+      mode === 'driving',
+      drivenCar().state,
+      camera,
+    );
+    updateHaptics(intent);
+    focusControl.draw();
 
     // The strip draws the quick bar and nothing else. Twenty boxes along the bottom of the
     // screen would be the inventory rather than a hint of it, and the five drawn here are
@@ -2917,17 +4876,27 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       slots: quickView,
       selected: inventory.selected,
       prompt: currentPrompt(),
+      dollars: wallet.dollars,
     });
-    if (inventoryScreen.open) {
-      inventoryScreen.update({
-        slots: inventory.slots,
-        selected: inventory.selected,
-        quickSlots: inventory.quickSlots,
-        craft,
-        craftResult: craftResult?.output ?? null,
-        carried,
-      });
-    }
+    // Closed as well: it opens with the cursor on the slot in hand, so it has to know which one
+    // that is before it is asked to open. While closed it only reads three numbers.
+    inventoryScreen.update({
+      slots: inventory.slots,
+      selected: inventory.selected,
+      quickSlots: inventory.quickSlots,
+      craft,
+      craftResult: craftResult?.output ?? null,
+      carried,
+      dollars: wallet.dollars,
+      pad: padInUse
+        ? {
+            confirm: gamepad.labels.south,
+            crafting: gamepad.labels.rightShoulder,
+            bag: gamepad.labels.leftShoulder,
+            close: gamepad.labels.north,
+          }
+        : null,
+    });
 
     for (const listener of frameListeners) {
       try {
@@ -2958,6 +4927,58 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     overlay.update(timestampMs);
   }
 
+  // One object, rewritten: this is read sixty times a second.
+  const hapticSources: { -readonly [Key in keyof HapticSources]: HapticSources[Key] } = {
+    mode: 'onFoot',
+  };
+
+  /** What the player is in the middle of, for the vibration that lasts as long as it does. */
+  function updateHaptics(intent: MoveIntent): void {
+    if (held || inventoryScreen.open || pauseMenu.open) {
+      haptics.update(null, padInUse);
+      return;
+    }
+    const cycled = mode === 'driving' ? drivenBike() : null;
+    const cycling = cycled !== null;
+    const vehicle = (cycled ?? drivenCar()).state;
+    hapticSources.mode =
+      mode === 'passenger'
+        ? 'passenger'
+        : mode === 'driving'
+          ? cycling
+            ? 'cycling'
+            : 'driving'
+          : controller.flying
+            ? 'flying'
+            : 'onFoot';
+    hapticSources.speedMps =
+      mode === 'onFoot' ? controller.speedMps : mode === 'driving' ? vehicle.speedMps : 0;
+    hapticSources.throttle = mode === 'driving' ? intent.z : 0;
+    hapticSources.boosting =
+      mode === 'driving' ? !cycling && boost.active : controller.flying && controller.boosting;
+    hapticSources.slipRad = mode === 'driving' && !cycling ? vehicle.slipRad : 0;
+    hapticSources.isDoorOpen = loan?.ride.isOpen ?? false;
+    hapticSources.wheelspin =
+      mode === 'driving' && !cycling ? vehicle.wheelspinMps / WHEELSPIN_FULL_MPS : 0;
+    hapticSources.health = health / MAX_HEALTH;
+    hapticSources.drunkenness = drunkenness;
+    haptics.update(hapticSources, padInUse);
+  }
+
+  /** Into the bag, and said so. The caller has checked there is room. */
+  function pickUp(kind: ItemKind): void {
+    inventory.add(kind);
+    storyEvents.push({ kind: 'pickup', item: kind });
+    haptics.play('pickup');
+    hud.note(`Picked up a ${ITEM_NAMES[kind].toLowerCase()}`);
+    for (let index = 0; index < inventory.quickSlots; index += 1) {
+      if (inventory.slots[index] === kind) {
+        hud.pulse(index);
+        break;
+      }
+    }
+  }
+
   /**
    * Feeds `Q` to the combat machine and acts on what it says. The timing rules live in
    * `combat.ts`; everything here is the part that touches the world.
@@ -2972,9 +4993,29 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       punchS: animator?.durations.get('punch') ?? PUNCH_FALLBACK_S,
       comboS: animator?.durations.get('punchCombo') ?? null,
     });
+    const inRoom = (layers?.room ?? null) !== null;
     if (step.started !== null) {
+      const aim = headingToTarget(
+        player.position,
+        controller.headingRad,
+        [
+          // The kerb is overhead from in here, at the same x and z.
+          ...(inRoom ? [] : trash.carts),
+          ...(inRoom ? [] : (streetPropsHere()?.punchable() ?? [])),
+          ...punchable(),
+          ...(gamemode.mode === 'creative' ? [] : remotePlayers.positions().values()),
+        ],
+        // Standing still the player means whatever is beside them. Moving, they are aiming.
+        intent.x === 0 && intent.z === 0 ? Math.PI : Math.PI / 2,
+      );
+      if (aim !== null) {
+        controller.face(aim);
+      }
       animator?.play(step.started.clip);
+      dressed?.setExpression('angry', PUNCH_FACE_S);
       lastPunchAtS = elapsedS;
+      lastSwing = step.started.clip;
+      haptics.play('punchSwing');
       // One event per swing start — the combo's repeated contacts are the receiver's to
       // infer from the clip, exactly as the local animator infers them below.
       for (const listener of swingListeners) {
@@ -2997,24 +5038,30 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       const victim =
         gamemode.mode === 'creative'
           ? null
-          : nearestInArc(
-              { x: player.position.x, z: player.position.z },
-              controller.headingRad,
-              remotePlayers.positions(),
-            );
-      const bagDistanceM = trash.nearestBagDistanceM(
-        player.position.x,
-        player.position.z,
-        controller.headingRad,
-      );
+          : nearestInArc(player.position, controller.headingRad, remotePlayers.positions());
+      const bagDistanceM = inRoom
+        ? null
+        : trash.nearestBagDistanceM(player.position.x, player.position.z, controller.headingRad);
       if (victim !== null && (bagDistanceM === null || victim.distanceM < bagDistanceM)) {
         // A claim, not a verdict: nothing changes locally — the damage arrives as the
         // server's fact, or not at all. The impact layer plays exactly as on a bag hit,
         // because the fist really did land on something this frame.
         lastTrashHit = playVariant(TRASH_HITS, lastTrashHit, IMPACT_DELAY_S);
+        haptics.play(lastSwing === 'punchCombo' ? 'comboFinisher' : 'punchHit', {
+          delayS: IMPACT_DELAY_S,
+        });
         for (const listener of playerHitListeners) {
           listener(victim.target);
         }
+        return;
+      }
+
+      if (layers?.punch(player.position.x, player.position.z, controller.headingRad) === true) {
+        lastTrashHit = playVariant(TRASH_HITS, lastTrashHit, IMPACT_DELAY_S);
+        haptics.play('punchHit', { delayS: IMPACT_DELAY_S });
+        return;
+      }
+      if (inRoom) {
         return;
       }
 
@@ -3030,25 +5077,67 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
       // The Stonemill block's punchable furniture: city cans yield into the inventory,
       // and two punches on a locked bike stand a rideable one where it was chained.
-      const street = streetProps?.punch(
+      const street = streetPropsHere()?.punch(
         player.position.x,
         player.position.z,
         controller.headingRad,
         elapsedS,
       );
+      const struck = street?.struck ?? null;
+      if (struck?.kind === 'bike') {
+        haptics.play(street?.jacked === null ? 'lockHit' : 'lockBreak', { delayS: IMPACT_DELAY_S });
+      } else if (struck !== null) {
+        haptics.play('binWobble', { delayS: IMPACT_DELAY_S });
+        trash.litter(struck.x, struck.y, struck.z, struck.directionX, struck.directionZ);
+      }
+      if ((outcome.hit || struck !== null) && lastSwing === 'punchCombo') {
+        haptics.play('comboFinisher', { delayS: IMPACT_DELAY_S });
+      }
+      if (outcome.broke) {
+        storyEvents.push({ kind: 'binBroke' });
+      }
+      if (outcome.hit || struck?.kind === 'can') {
+        storyEvents.push({ kind: 'binHit' });
+      }
       if (street !== undefined) {
         if (street.hit) {
           lastTrashHit = playVariant(TRASH_HITS, lastTrashHit, IMPACT_DELAY_S);
         }
-        if (street.dropped !== null && !inventory.full) {
-          inventory.add(street.dropped);
+        if (street.dropped !== null) {
+          if (inventory.full) {
+            hud.note('Your bag is full');
+          } else {
+            pickUp(street.dropped);
+          }
         }
         if (street.jacked !== null) {
           mixer.play('trashBreak', { delayS: IMPACT_DELAY_S });
           spawnBike(street.jacked.x, street.jacked.z, street.jacked.yawRad);
+          playerVoice.say('steal');
         }
       }
     }
+  }
+
+  /** Tells the wall checks where a vehicle is before it steps. They run inside the step. */
+  function prepareRide(from: { readonly x: number; readonly z: number }): void {
+    sfDriveFrom.x = from.x;
+    sfDriveFrom.z = from.z;
+  }
+
+  /**
+   * The bike's walls as well. The car's are its own cache, refreshed every frame already, and
+   * sharing this one would throw it out twice a frame whenever the two are parked apart.
+   */
+  function prepareBike(from: { readonly x: number; readonly z: number }): void {
+    prepareRide(from);
+    bikeBlockers.refresh(from.x, from.z);
+  }
+
+  /** On the street and in line with it. Never on a roof, whatever it is leaning against. */
+  function standBike(on: Bike, deltaS: number): void {
+    bikeStance.settle(on.state.x, on.state.z, on.state.headingRad, deltaS);
+    on.stand(bikeStance.y, bikeStance.pitchRad);
   }
 
   /** Stands the rideable bike up where a lock just broke. A new jack replaces the old bike. */
@@ -3062,8 +5151,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       startX: x,
       startZ: z,
       startHeadingRad: yawRad,
+      resolvePose: (pose: CarPose): CarPose => {
+        const ridden = resolveCarCollision(pose, BIKE_EXTENTS, bikeBlockers.list);
+        return sfPreview === null || layers?.landAt(pose.x, pose.z) != null
+          ? ridden
+          : resolveSfDrive(sfPreview.heightfield, sfDriveFrom, ridden, BIKE_EXTENTS.halfLengthM);
+      },
     });
-    created.root.position.y = groundHeightAt(x, z);
+    standBike(created, 1);
     scene.add(created.root);
     bike = created;
   }
@@ -3096,13 +5191,28 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (creative || inventory.held === 'building') {
         // In front of the player and facing them back, so a placed building reads as put
         // *there* rather than dropped underfoot, and its front is the side you are looking at.
-        const heading = controller.headingRad;
+        // In front means on screen: somebody who walked towards the camera has their back to
+        // everything the player can see, and the building would land behind the lens.
+        const heading = follow.yawRad + Math.PI;
+        controller.face(heading);
         const away = Math.max(kind.widthM, kind.depthM) / 2 + PLAYER_RADIUS_M + BUILD_CLEARANCE_M;
         const x = player.position.x + Math.sin(heading) * away;
         const z = player.position.z + Math.cos(heading) * away;
-        if (placed.place(kind.id, x, groundHeightAt(x, z), z, heading) !== null && !creative) {
-          inventory.take();
+        if (!creative && placed.isTaken(kind.id, x, z, heading)) {
+          hud.note('Another building is in the way. Turn to open ground');
+        } else if (placed.place(kind.id, x, groundHeightAt(x, z), z, heading) !== null) {
+          haptics.play('buildingPlaced');
+          storyEvents.push({ kind: 'place' });
+          if (!creative) {
+            inventory.take();
+          }
         }
+      } else {
+        hud.note(
+          inventory.slots.includes('building')
+            ? 'Pick the slot with the building first'
+            : 'You have no building to place',
+        );
       }
     }
 
@@ -3118,17 +5228,28 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     if (intent.edges.buildRotate) {
       placed.adjust(target, { yawRad: BUILD_ROTATE_STEP_RAD });
+      haptics.play('slotTick');
+      mixer.cue('buildTurn');
+      storyEvents.push({ kind: 'turn' });
     }
     if (resizing) {
+      mixer.cue('buildTurn');
       placed.adjust(target, {
         scale: intent.edges.buildBigger ? BUILD_SCALE_STEP : -BUILD_SCALE_STEP,
       });
     }
     if (intent.edges.buildRemove) {
-      placed.remove(target);
       // Given back in survival, where it cost something. Not in creative, where it did not —
       // and where a bag slowly filling with the buildings you deleted would be a bug.
-      if (gamemode.mode !== 'creative') {
+      const givenBack = gamemode.mode !== 'creative';
+      if (givenBack && inventory.full) {
+        // Left standing: with nowhere to put it, taking it down would destroy it.
+        hud.note('Your bag is full');
+        return;
+      }
+      placed.remove(target);
+      haptics.play('buildingRemoved');
+      if (givenBack) {
         inventory.add('building');
       }
     }
@@ -3149,11 +5270,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * player can. Both are true for a few seconds at a time and then gone.
    */
   function currentPrompt(): string | null {
+    // Named as they are printed on whatever the player is holding.
+    const held = padInUse ? gamepad.labels : null;
+    const useKey = held?.east ?? 'F';
     if (health <= 0) {
       // Two deaths, two truths: a server-sequenced death ends in a respawn the server has
       // already scheduled, and telling that player to reload would have them skip it.
-      return netRespawnPending
-        ? 'Knocked out — respawning in a moment.'
+      if (netRespawnPending) {
+        return 'Knocked out — respawning in a moment.';
+      }
+      return vehicleNet === null
+        ? // Not offered before it works: the button does nothing until the fall is over.
+          `You died.${mayRespawn() ? ` Press ${held?.south ?? 'Space'} to start again.` : ''}`
         : 'You died. Reload the page to start again.';
     }
     if (chat.open) {
@@ -3162,8 +5290,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // letter they are trying to type.
       return 'Enter to send · Escape to close';
     }
+    if (layersBusy()) {
+      return null;
+    }
     if (inventoryScreen.open) {
-      return 'Arrows move · Enter swaps into the bar · E closes';
+      // The panel carries its own keys, and says them for whichever hand the player is using.
+      return null;
     }
     if (builder.active) {
       // One line, because there is now only one state to be in. It carries the three camera
@@ -3175,8 +5307,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     if (mode === 'driving') {
       if (riding === 'bike') {
-        return 'W / S pedal · A / D steer · F to hop off';
+        return held === null
+          ? 'W / S pedal · A / D steer · F to hop off'
+          : `${held.rightTrigger} pedals · ${held.leftTrigger} brakes · ${held.east} to hop off`;
       }
+      const rest = `${held?.rightShoulder ?? 'Shift'} is the handbrake · ${useKey} to get out`;
       // The meter is a number the player is spending and there is no gauge, no gear and no
       // engine note that could carry it, so the prompt line is the gauge. In seconds rather
       // than a percentage: seconds are what it is measured in and what the decision is made
@@ -3186,42 +5321,58 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // Against the re-arm level rather than the full meter, because that is the number the
         // player is waiting on: 100% here means the key works again, not that it is full.
         const ready = Math.round((boost.remainingS / BOOST_REARM_S) * 100);
-        return `Boost recharging — ${String(ready)}% · Shift is the handbrake · F to get out`;
+        return `Boost recharging — ${String(ready)}% · ${rest}`;
       }
       const left = Math.ceil(boost.remainingS);
       return boost.active
-        ? `Boosting — ${String(left)} s left · Shift is the handbrake · F to get out`
-        : `Hold Space to boost — ${String(left)} s · Shift is the handbrake · F to get out`;
+        ? `Boosting — ${String(left)} s left · ${rest}`
+        : `Hold ${held?.south ?? 'Space'} to boost — ${String(left)} s · ${rest}`;
     }
     if (mode === 'passenger') {
       // No wheel, no boost, no keys: the one control a passenger has is the door.
-      return 'Riding along · F to get out';
+      return `Riding along · ${useKey} to get out`;
+    }
+    const focusing = focusControl.prompt(held);
+    if (focusing !== null) {
+      return focusing;
     }
     // `F` means two things and the player is never told which, because they never have to
     // choose: within reach of a car it boards, and this line is how they find that out.
     // Boarding wins over eating, so the prompt has to win over the building hint below it.
     // Online the reach is measured against the shared cars; offline against the local one.
-    if (vehicleNet === null) {
+    // Not in the air, where the same button comes down and the street is a long way off.
+    const here = controller.flying ? null : (layers?.prompt() ?? null);
+    if (here !== null) {
+      return `${useKey} ${here}`;
+    }
+    // Nor from inside a shop, where none of it is.
+    if ((layers?.room ?? null) !== null) return null;
+    if (controller.flying) {
+      // Nothing to get into up here.
+    } else if (vehicleNet === null) {
       if (distanceToCarBody() < VEHICLE_ENTER_REACH_M) {
-        return 'F to get in';
+        return `${useKey} to get in`;
       }
     } else {
       const near = nearestSharedVehicle();
       if (near !== null && near.distanceM < VEHICLE_ENTER_REACH_M) {
-        return 'F to get in';
+        return `${useKey} to get in`;
       }
     }
     if (
+      !controller.flying &&
       bike !== null &&
       Math.hypot(bike.state.x - player.position.x, bike.state.z - player.position.z) <
         BIKE_ENTER_REACH_M
     ) {
-      return 'F to ride the bike';
+      return `${useKey} to ride the bike`;
     }
     if (
-      (streetProps?.nearestLockedBike(player.position.x, player.position.z, 2.5) ?? null) !== null
+      !controller.flying &&
+      (streetPropsHere()?.nearestLockedBike(player.position.x, player.position.z, LOCK_REACH_M) ??
+        null) !== null
     ) {
-      return 'Punch the lock with Q to take the bike';
+      return `Punch the lock with ${held?.rightTrigger ?? 'Q'} to take the bike`;
     }
     // The one standing hint in the game, and it earns the exception the same way the prompt
     // line's docblock asks: seven keys are not discoverable, and a player who has chosen to
@@ -3231,11 +5382,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // The batch is a fixed allocation and `place` returns null past it. Without this, `B`
         // stops working and looks broken rather than full — which is the same discoverability
         // failure the prompt line exists to prevent.
-        return `Building limit reached — ${String(MAX_PLACED_BUILDINGS)} placed. X removes the nearest.`;
+        return `Building limit reached — ${String(MAX_PLACED_BUILDINGS)} placed. ${held?.rightStickPress ?? 'X'} removes the nearest.`;
       }
       const kind = BUILDING_KINDS[buildingChoice];
       const label = kind === undefined ? 'building' : kind.label;
-      return `B places ${label} · [ ] change · R turns · − = resize · X removes`;
+      return held === null
+        ? `B places ${label} · [ ] change · R turns · − = resize · X removes`
+        : `D-pad up places ${label} · left and right change it · down turns · ${held.rightStickPress} removes`;
     }
     return null;
   }
@@ -3265,14 +5418,68 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     vehicleId: null,
   };
 
+  /**
+   * Resolves once there is a character standing on a real street.
+   *
+   * It gives up waiting for the street rather than for ever: with no bake to serve, the game
+   * still runs on its placeholder plane, and a loading screen that never ends is worse.
+   */
+  async function whenPlayable(
+    report: (progress: LoadProgress) => void,
+    signal: AbortSignal,
+  ): Promise<void> {
+    report({ label: 'Getting the street ready' });
+    await ready;
+    const startedMs = performance.now();
+    while (
+      !signal.aborted &&
+      city !== null &&
+      sfPreview === null &&
+      groundHeightAt(spawnX, spawnZ) === 0 &&
+      performance.now() - startedMs < STREET_WAIT_MS
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+
   return {
     renderer,
     scene,
     camera,
     overlay,
+    whenPlayable,
+    enterFreeRoam,
+    beginStory,
+
+    setHeld(next: boolean, padInHand = false): void {
+      if (held === next) {
+        return;
+      }
+      held = next;
+      padInUse ||= padInHand;
+      gamepad.release();
+      if (!held && sfPreview !== null) {
+        hud.note(
+          padInUse
+            ? `${gamepad.labels.south} twice to fly, then ${gamepad.labels.leftTrigger} to come down · flick the stick twice to go fast`
+            : 'Space twice to fly · Shift down to land · W twice to go fast',
+          FLIGHT_HINT_MS,
+        );
+      }
+    },
+
+    onPauseChange(listener: (open: boolean) => void): () => void {
+      pauseListeners.add(listener);
+      return () => {
+        pauseListeners.delete(listener);
+      };
+    },
+
     keyboard,
     ready,
     inventory,
+
+    travel,
 
     localSnapshot(): LocalPlayerSnapshot | null {
       // No character yet means nothing worth broadcasting — and nothing to read a pose from.
@@ -3291,10 +5498,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // The car's real velocity: position integrates along `headingRad + slipRad` (see
         // vehicle-math.ts), so a drift broadcasts the direction the car actually travels,
         // not the way its nose points.
-        const course = car.state.headingRad + car.state.slipRad;
-        out.velocity.x = Math.sin(course) * car.state.speedMps;
+        const { headingRad, slipRad, speedMps } = drivenCar().state;
+        const course = headingRad + slipRad;
+        out.velocity.x = Math.sin(course) * speedMps;
         out.velocity.y = 0;
-        out.velocity.z = Math.cos(course) * car.state.speedMps;
+        out.velocity.z = Math.cos(course) * speedMps;
         out.state = 'driving';
         out.airborne = false;
         // The byte finally means something: while this is set, our seated transform *is*
@@ -3386,7 +5594,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       health = MAX_HEALTH;
       // Ground-probed like `/tp`: the fact's `y` is advisory and the Mission has 30 m of
       // relief to bury a character in.
-      controller.teleport(x, groundHeightAt(x, z), z);
+      // The relay's ring is drawn round the middle of a tile, which is indoors. Street height
+      // too, because the roof is no place to come back to life.
+      carBlockers.refresh(x, z);
+      const spot =
+        sfPreview === null
+          ? streetSpot({ x, z }, carBlockers.list, surfaceAt)
+          : streetInSf(x, z).player;
+      controller.teleport(spot.x, drivableHeightAt(spot.x, spot.z), spot.z);
       // Stand up: `death` clamps and holds, and this is the moment it stops being right.
       animator?.release();
     },
@@ -3403,7 +5618,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       pingSource = source;
     },
 
-    spawnPoint: { x: spawnX, z: spawnZ },
+    spawnPoint:
+      options.spawnAt === undefined && city !== null
+        ? MISSION_RING_CENTRE
+        : { x: spawnX, z: spawnZ },
 
     setEditorMaterialStats(source: (() => EditorMaterialBudget) | null): void {
       editorMaterialStats = source;
@@ -3429,6 +5647,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     remotePlayers,
     vehicles: sharedVehicles,
 
+    playPlayerLine(situation: Situation): void {
+      playerVoice.say(situation);
+    },
+
     get health(): number {
       return health;
     },
@@ -3453,6 +5675,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onInventoryKey);
+      window.removeEventListener('keydown', onAnyKey);
+      unwatchPauseKey();
+      layers?.dispose();
+      travelCover.dispose();
+      pauseListeners.clear();
+      pauseMenu.dispose();
+      haptics.dispose();
+      objective?.dispose();
+      party?.dispose();
+      beacon?.dispose();
+      waypoint.dispose();
+      gamepadSettings.dispose();
       document.removeEventListener('pointerlockchange', onPointerLockChange);
       frameListeners.clear();
       swingListeners.clear();
@@ -3460,6 +5694,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       selfDamageListeners.clear();
       remotePlayers.dispose();
       animator?.dispose();
+      dressed?.dispose();
       // Both halves: an 84 MB download still running has to be cancelled, and 1.59 million
       // triangles still resident have to be freed. `leaveSfPreview` is the one place that
       // does both, and it is a no-op when the preview was never opened.
@@ -3467,6 +5702,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       unsubscribeAccessibility();
       chat.dispose();
       map.dispose();
+      unwatchIncome();
+      focusControl.dispose();
+      playerVoice.dispose();
       settings.dispose();
       inventoryScreen.dispose();
       previewPass.dispose();
@@ -3477,11 +5715,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // runtime twice without this leaks one per mount, and browsers cap them.
       mixer.dispose();
       car.dispose();
+      tyreSmoke.dispose();
       remoteVehicles.dispose();
       // Before the budget: the loader evicts through it, and a disposed budget would leave
       // every resident tile's geometry on the GPU with nothing left holding a handle to it.
       bike?.dispose();
-      chime.dispose();
       deltaLayer?.dispose();
       contentModels?.dispose();
       facadeModels?.dispose();

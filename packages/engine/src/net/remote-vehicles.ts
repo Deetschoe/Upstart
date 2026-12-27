@@ -18,7 +18,7 @@
  * ## Budget
  *
  * Each car reuses {@link createCarMesh}: merged shell, glazing, instanced wheels — **3
- * draw calls and 464 triangles**, zero new materials because every car draws from the
+ * draw calls and 2,046 triangles**, zero new materials because every car draws from the
  * same registry entries. The pool is capped at the shared {@link MAX_SHARED_VEHICLES}
  * (8), so a full street of shared cars is 24 draw calls and 3,712 triangles;
  * `remote-vehicles.test.ts` asserts the per-car numbers against the real geometry so a
@@ -345,6 +345,7 @@ export function createRemoteVehicles(options: RemoteVehiclesOptions): RemoteVehi
 
     update(nowMs): void {
       for (const record of records.values()) {
+        record.mesh.setLamps(record.driverId !== null);
         // Driven cars ride their driver's stream; only parked ones consult the ground.
         if (record.driverId !== null || nowMs < record.nextProbeAtMs) continue;
         record.nextProbeAtMs = nowMs + PARKED_PROBE_INTERVAL_MS;

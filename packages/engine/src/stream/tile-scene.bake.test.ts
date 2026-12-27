@@ -87,8 +87,8 @@ describe.skipIf(!hasBake)('buildTileScene against the mission16th bake', () => {
     expect(tile.cost.drawCalls).toBe(3);
     expect(tile.cost.buildings).toBeGreaterThan(0);
     expect(tile.cost.props).toBeGreaterThan(0);
-    // 16 triangles a street tree, on top of whatever the GLB carried.
-    expect(tile.cost.triangles).toBe(lod0.geometry.triangleCount + tile.cost.props * 16);
+    // 54 triangles a street tree, on top of whatever the GLB carried.
+    expect(tile.cost.triangles).toBe(lod0.geometry.triangleCount + tile.cost.props * 54);
     expect(tile.missingModels).toEqual([]);
     // Every batched building is pickable, or the editor cannot resolve a click on it.
     expect(tile.features.size).toBe(tile.cost.buildings);

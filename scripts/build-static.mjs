@@ -1,0 +1,152 @@
+#!/usr/bin/env node
+/**
+ * Assembles a deployable copy of the game for a plain static host.
+ *
+ * `vite build` produces the client only. The baked city, the block's content models, the delta
+ * documents and the prepared San Francisco are served by the dev server's middleware or the relay,
+ * so a host with neither needs them laid out as files at the same paths.
+ *
+ * The output is Vercel's Build Output format rather than a bare folder, because Vercel treats a
+ * top-level `api/` as server functions and the delta documents live under `/api/deltas/`. It
+ * goes to `deploy/`, outside `dist/`, so the 8 MB client budget keeps measuring the client.
+ *
+ * Only what is listed here is copied. The authoring endpoints (`/api/script`, `/api/texture`)
+ * need private keys and have no static form, and nothing under `.env*` is ever read.
+ *
+ *   pnpm build:static              only the sounds marked `library` in the recipe
+ *   pnpm build:static:all-sounds   the ones from kits and loose folders as well
+ *   cd deploy && vercel deploy --prebuilt --prod
+ */
+import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const OUTPUT = join(ROOT, 'deploy', '.vercel', 'output');
+const STATIC = join(OUTPUT, 'static');
+/** What `scripts/optimise-sf.mjs` writes. The 88 MB original it is made from stays at home. */
+const SF_FILES = ['city.bin', 'ground.bin'];
+/** A git-lfs pointer is about 130 bytes; the real files are megabytes. */
+const LFS_POINTER_MAX_BYTES = 1024;
+
+const FOLDERS = [
+  ['dist', '.'],
+  ['pipeline/out/mission16th/bake', 'bake'],
+  ['content/georef', 'content/georef'],
+  ['content/sf', 'content/sf'],
+  ['content/voice', 'content/voice'],
+  ['content/models/block', 'content/models/block'],
+  ['content/models/block-facades', 'content/models/block-facades'],
+  ['content/models/block-facades-b', 'content/models/block-facades-b'],
+  ['content/models/block-facades-c', 'content/models/block-facades-c'],
+  ['content/sounds', 'content/sounds'],
+];
+
+for (const file of SF_FILES) {
+  const found = await stat(join(ROOT, 'content', 'sf', file)).catch(() => null);
+  if (found === null) {
+    throw new Error(`content/sf/${file} is missing. Run: node scripts/optimise-sf.mjs`);
+  }
+  if (found.size <= LFS_POINTER_MAX_BYTES) {
+    throw new Error(`content/sf/${file} is a git-lfs pointer. Run: git lfs pull`);
+  }
+}
+
+await rm(OUTPUT, { recursive: true, force: true });
+await mkdir(STATIC, { recursive: true });
+/**
+ * Sounds that nobody has yet said may be published. The game was built with `VITE_SOUNDS=public`
+ * and never asks for them; `audio/public-sounds.test.ts` holds its list against the same recipe.
+ */
+const hasAllSounds = process.argv.includes('--all-sounds');
+const recipe = JSON.parse(await readFile(join(ROOT, 'scripts/sound-pack/recipe.json'), 'utf8'));
+const withheld = new Set();
+for (const [cue, { takes }] of hasAllSounds ? [] : Object.entries(recipe.cues)) {
+  const kebab = cue.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+  takes.forEach((take, index) => {
+    const [library] = (Array.isArray(take) ? take[0] : take).split(':');
+    if (recipe.libraries[library].from === 'library') return;
+    withheld.add(join(ROOT, 'content/sounds', `${kebab}-${index + 1}.mp3`));
+  });
+}
+/**
+ * Finder leaves `.DS_Store` in the asset folders, which names files that are not published, and
+ * the notes beside the assets are for whoever works on them.
+ */
+const isPublished = (path) =>
+  !basename(path).startsWith('.') && !path.endsWith('.md') && !withheld.has(path);
+for (const [from, to] of FOLDERS) {
+  await cp(join(ROOT, from), join(STATIC, to), { recursive: true, filter: isPublished });
+}
+
+const deltas = join(STATIC, 'api', 'deltas');
+await mkdir(deltas, { recursive: true });
+const overrides = {};
+for (const file of await readdir(join(ROOT, 'content', 'deltas'))) {
+  if (!file.endsWith('.json')) continue;
+  const tile = basename(file, '.json');
+  await cp(join(ROOT, 'content', 'deltas', file), join(deltas, tile));
+  overrides[`api/deltas/${tile}`] = { contentType: 'application/json' };
+}
+// The game asks for every tile's edits. The relay can answer "none"; a folder has to say it.
+const tileset = JSON.parse(await readFile(join(STATIC, 'bake', 'tileset.json'), 'utf8'));
+for (const { tileId } of tileset.tiles) {
+  const path = `api/deltas/${tileId}`;
+  if (path in overrides) continue;
+  const { schemaVersion, contractVersion } = tileset;
+  const none = { schemaVersion, contractVersion, tileId, deltas: [] };
+  await writeFile(join(deltas, tileId), JSON.stringify(none));
+  overrides[path] = { contentType: 'application/json' };
+}
+
+await writeFile(
+  join(STATIC, 'credits.txt'),
+  [
+    'San Francisco, California, USA, by jack.simmons, licensed under CC-BY-4.0.',
+    'https://sketchfab.com/3d-models/san-francisco-california-usa-839862baded24af68e43ba8ea4b18c7d',
+    'https://creativecommons.org/licenses/by/4.0/',
+    'Changes: rescaled, recoloured, the streets relaid as flat ribbons, cut into squares with',
+    'simpler copies for the distance, rounded to a 3 cm grid and compressed.',
+    '',
+    'Map data (c) OpenStreetMap contributors, available under the Open Database Licence: the baked',
+    'Mission, the streets of the city, and the traffic lanes and signals derived from them.',
+    'https://www.openstreetmap.org/copyright',
+    '',
+    "The player's voice: synthetic speech made with Kokoro-82M by hexgrad, Apache License 2.0.",
+    'https://huggingface.co/hexgrad/Kokoro-82M',
+    'The model was trained in part on Koniwa (CC BY 3.0) and SIWIS (CC BY 4.0).',
+    '',
+  ].join('\n'),
+);
+
+await writeFile(
+  join(OUTPUT, 'config.json'),
+  `${JSON.stringify(
+    {
+      version: 3,
+      routes: [
+        {
+          src: '/assets/(.*)',
+          headers: { 'cache-control': 'public, max-age=31536000, immutable' },
+          continue: true,
+        },
+        {
+          src: '/(bake/.*|content/.*|models/.*|sfx/.*)',
+          headers: { 'cache-control': 'public, max-age=3600, stale-while-revalidate=86400' },
+          continue: true,
+        },
+        { handle: 'filesystem' },
+      ],
+      overrides,
+    },
+    null,
+    2,
+  )}\n`,
+);
+
+console.log(`Static deployment written to ${OUTPUT}`);
+console.log(
+  hasAllSounds
+    ? 'With every sound, those from kits and loose folders included.'
+    : `Left out ${withheld.size} sounds from kits and loose folders. To include them: pnpm build:static:all-sounds`,
+);

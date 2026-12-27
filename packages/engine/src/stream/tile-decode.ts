@@ -77,6 +77,8 @@ export interface TileMeshPart {
   readonly color: TileColorAttribute | null;
   readonly index: Uint16Array | Uint32Array | null;
   readonly triangles: number;
+  /** What each vertex is part of, once `./tile-paint.js` has run. Four floats a vertex each. */
+  readonly surface?: { readonly a: Float32Array; readonly b: Float32Array };
 }
 
 /**
@@ -400,6 +402,10 @@ export function tilePayloadTransferables(payload: TileGeometryPayload): ArrayBuf
     }
     if (part.index !== null) {
       add(part.index.buffer);
+    }
+    if (part.surface !== undefined) {
+      add(part.surface.a.buffer);
+      add(part.surface.b.buffer);
     }
   }
   return [...buffers];

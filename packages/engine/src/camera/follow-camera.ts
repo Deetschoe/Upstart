@@ -64,8 +64,45 @@ export interface FollowCamera {
    * was tuned with stays in this file and the setting stays a preference about it.
    */
   setLookSensitivity(scale: number): void;
+  /**
+   * Turns the camera from something other than the mouse, in radians before the player's own
+   * sensitivity. Needs no pointer lock: a stick has no cursor to hide.
+   */
+  look(yawRad: number, pitchRad: number): void;
+  /** Swings the arm part of the way round towards a heading. `amount` is `0`–`1`. */
+  easeYaw(targetRad: number, amount: number): void;
+  /** Points the arm at once, for a scene that starts facing somewhere in particular. */
+  setYaw(yawRad: number): void;
+  /**
+   * Shows what is behind instead, from the next {@link FollowCamera.update}. `null` ends it.
+   *
+   * A cut both ways, and only the picture: {@link FollowCamera.yawRad} still answers with the
+   * view this one replaces, so whoever is walking keeps walking the way they were. That view
+   * goes on being kept up out of sight, which is why it is exactly there again on release. The
+   * mouse and the stick turn neither while it lasts.
+   */
+  setLookBack(view: LookBackView | null): void;
+  /**
+   * Skips the smoothing on the next frame.
+   *
+   * For a teleport: the arm otherwise flies from the old place to the new one, straight through
+   * whatever part of the city is between them.
+   */
+  snap(): void;
+  /** Further away from something large: metres more from its middle to its end than a car has. */
+  standOff(halfLongerM: number): void;
   update(deltaS: number, target: Vector3): void;
   dispose(): void;
+}
+
+export interface LookBackView {
+  /**
+   * Heading of the vehicle being ridden, or `null` on foot. In a vehicle behind is behind the
+   * vehicle, wherever the player had turned the camera, and it stays there round a corner.
+   */
+  readonly rideHeadingRad: number | null;
+  /** Something with a roof, which the camera must not end up under when there is no room. */
+  readonly hasRoof: boolean;
 }
 
 export interface FollowCameraOptions {
@@ -73,11 +110,39 @@ export interface FollowCameraOptions {
   /** Click target that requests pointer lock. */
   readonly domElement: HTMLElement;
   readonly distanceM?: number;
+  /**
+   * How much of the arm is clear of walls, `0`–`1`, from the point looked at to where the camera
+   * wants to be. Left out, the camera goes wherever the player swings it, walls included.
+   */
+  readonly clearance?: (from: Vector3, to: Vector3) => number;
 }
+
+/** The arm never closes further than this, so a wall behind the player is not their own neck. */
+const MIN_ARM = 0.28;
+/** Out again slowly. In is immediate, because every late frame is one spent inside a wall. */
+const ARM_RELEASE_S = 0.35;
+
+/** In a vehicle the view behind has a pitch of its own, low enough to see down the street. */
+const RIDE_BACK_PITCH_RAD = 0.24;
+/**
+ * Closer than this to a car's middle, the camera would be over the bonnet or behind the
+ * windscreen: nose to a wall, which is when a driver most wants to see behind. Then it looks
+ * back from just over the roof, until there is comfortably room again.
+ */
+const ROOF_BELOW_M = 3;
+const ROOF_UNTIL_M = 3.6;
+const ROOF_RISE_M = 0.55;
+
+/** How much further behind the camera hangs for every metre a vehicle is longer that way. */
+const STAND_OFF = 1.5;
+
+const wrapped = (angleRad: number): number => Math.atan2(Math.sin(angleRad), Math.cos(angleRad));
 
 export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
   const { camera, domElement } = options;
-  const distance = options.distanceM ?? DEFAULT_DISTANCE_M;
+  const ownDistance = options.distanceM ?? DEFAULT_DISTANCE_M;
+  let distance = ownDistance;
+  let awayM = 0;
 
   let yaw = 0;
   let pitch = 0.25;
@@ -95,14 +160,58 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
   const desired = new Vector3();
   const smoothed = new Vector3();
   let initialised = false;
+  let arm = 1;
+
+  let isLookingBack = false;
+  let backRideRad: number | null = null;
+  let backHasRoof = false;
+  let backArm: number | null = null;
+  let isOverRoof = false;
+  const aim = new Vector3();
+
+  /**
+   * The spring arm the other way round, without the spring: the lag that makes the normal view
+   * feel attached would here let the car run into the camera at speed.
+   */
+  function drawBack(deltaS: number, floorY: number): void {
+    const backYaw = backRideRad ?? yaw + Math.PI;
+    const backPitch = backRideRad === null ? pitch : RIDE_BACK_PITCH_RAD;
+    const horizontal = Math.cos(backPitch) * distance;
+    desired.set(
+      focus.x + Math.sin(backYaw) * horizontal,
+      Math.max(focus.y + Math.sin(backPitch) * distance, floorY),
+      focus.z + Math.cos(backYaw) * horizontal,
+    );
+    const clear = Math.max(MIN_ARM, options.clearance?.(focus, desired) ?? 1);
+    backArm =
+      backArm === null || clear < backArm
+        ? clear
+        : backArm + (clear - backArm) * (1 - Math.exp(-deltaS / ARM_RELEASE_S));
+    const reachM = backArm * distance;
+    isOverRoof = backHasRoof && reachM < (isOverRoof ? ROOF_UNTIL_M : ROOF_BELOW_M);
+    if (isOverRoof) {
+      camera.position.set(focus.x, focus.y + ROOF_RISE_M, focus.z);
+      aim.copy(focus).addScaledVector(desired.sub(focus), -1);
+      camera.lookAt(aim);
+      return;
+    }
+    camera.position.copy(desired.sub(focus).multiplyScalar(backArm).add(focus));
+    camera.lookAt(focus);
+  }
+
+  function turn(yawRad: number, pitchRad: number): void {
+    if (isLookingBack) {
+      return;
+    }
+    yaw -= yawRad * lookScale;
+    pitch = Math.min(MAX_PITCH_RAD, Math.max(MIN_PITCH_RAD, pitch + pitchRad * lookScale));
+  }
 
   const onMouseMove = (event: MouseEvent): void => {
     if (!enabled || !locked) {
       return;
     }
-    yaw -= event.movementX * MOUSE_SENSITIVITY * lookScale;
-    pitch += event.movementY * MOUSE_SENSITIVITY * lookScale;
-    pitch = Math.min(MAX_PITCH_RAD, Math.max(MIN_PITCH_RAD, pitch));
+    turn(event.movementX * MOUSE_SENSITIVITY, event.movementY * MOUSE_SENSITIVITY);
   };
 
   const onPointerLockChange = (): void => {
@@ -149,6 +258,46 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
       lookScale = Number.isFinite(scale) && scale > 0 ? scale : 1;
     },
 
+    look(yawRad: number, pitchRad: number): void {
+      if (enabled) {
+        turn(yawRad, pitchRad);
+      }
+    },
+
+    easeYaw(targetRad: number, amount: number): void {
+      if (enabled && !isLookingBack) {
+        // The short way round, whatever the two angles have wound up to.
+        yaw += wrapped(targetRad - yaw) * amount;
+      }
+    },
+
+    setYaw(yawRad: number): void {
+      yaw = yawRad;
+    },
+
+    setLookBack(view: LookBackView | null): void {
+      if (view === null) {
+        isLookingBack = false;
+        backRideRad = null;
+        backArm = null;
+        isOverRoof = false;
+        return;
+      }
+      if (backRideRad !== null && view.rideHeadingRad !== null) {
+        // The view being kept rides along, or letting go after a corner would be a look out of
+        // the side window.
+        yaw += wrapped(view.rideHeadingRad - backRideRad);
+      }
+      isLookingBack = true;
+      backRideRad = view.rideHeadingRad;
+      backHasRoof = view.hasRoof;
+    },
+
+    snap(): void {
+      initialised = false;
+      backArm = null;
+    },
+
     setEnabled(next: boolean): void {
       enabled = next;
       if (enabled) {
@@ -173,7 +322,12 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
       }
     },
 
+    standOff(halfLongerM: number): void {
+      awayM = halfLongerM * STAND_OFF;
+    },
+
     update(deltaS: number, target: Vector3): void {
+      distance += (ownDistance + awayM - distance) * (1 - Math.exp(-3 * deltaS));
       focus.set(target.x, target.y + SHOULDER_HEIGHT_M, target.z);
 
       // Spherical offset behind the focus point. `pitch` raises the camera as it
@@ -193,6 +347,15 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
       // a fixed floor stops meaning anything on a street that is eighty metres up.
       desired.y = Math.max(desired.y, target.y + 0.4);
 
+      if (options.clearance !== undefined) {
+        const clear = Math.max(MIN_ARM, options.clearance(focus, desired));
+        arm =
+          clear < arm || !initialised
+            ? clear
+            : arm + (clear - arm) * (1 - Math.exp(-deltaS / ARM_RELEASE_S));
+        desired.sub(focus).multiplyScalar(arm).add(focus);
+      }
+
       if (!initialised) {
         smoothed.copy(desired);
         initialised = true;
@@ -202,8 +365,12 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
         smoothed.lerp(desired, alpha);
       }
 
-      camera.position.copy(smoothed);
-      camera.lookAt(focus);
+      if (isLookingBack) {
+        drawBack(deltaS, target.y + 0.4);
+      } else {
+        camera.position.copy(smoothed);
+        camera.lookAt(focus);
+      }
       // Composed onto what `lookAt` produced, never assigned over it.
       //
       // `camera.rotation.z = roll` was the obvious way to write this and it was wrong, badly

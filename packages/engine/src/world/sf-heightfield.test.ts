@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { SF_STEP_M, bakeSfHeightfield, resolveSfWalk } from './sf-heightfield.js';
+import { SF_STEP_M, bakeSfHeightfield, bakeSfRoads, resolveSfWalk } from './sf-heightfield.js';
 
 /**
  * A flat quad at height `y`, spanning `[x0, x1] x [z0, z1]`.
@@ -128,6 +128,32 @@ describe('bakeSfHeightfield', () => {
   });
 });
 
+describe('bakeSfRoads', () => {
+  /** A slab that climbs `rise` metres for each one east. */
+  const slope = (z0: number, z1: number, rise: number, lift: number): Mesh => {
+    const mesh = slab(0, 100, z0, z1, 0);
+    const position = mesh.geometry.getAttribute('position');
+    for (let at = 0; at < position.count; at++) {
+      position.setY(at, position.getX(at) * rise + lift);
+    }
+    return mesh;
+  };
+
+  it('knows a road on the steepest street there is, and what is beside or over it', () => {
+    const group = new Group();
+    const road = slope(40, 60, 0.4, 0.14);
+    road.name = 'Wayshighway__0';
+    group.add(slope(0, 100, 0.4, 0), road, slab(70, 80, 40, 60, 60));
+    const isRoad = bakeSfRoads(group, bakeSfHeightfield(group, 2));
+    for (let x = 5; x < 65; x += 2) {
+      expect(isRoad(x, 51)).toBe(true);
+      expect(isRoad(x, 31)).toBe(false);
+    }
+    expect(isRoad(75, 51)).toBe(false);
+    expect(isRoad(-50, 51)).toBe(false);
+  });
+});
+
 describe('resolveSfWalk', () => {
   const field = bakeSfHeightfield(city(), 4);
   const RADIUS = 0.35;
@@ -155,6 +181,16 @@ describe('resolveSfWalk', () => {
 
     expect(resolved.z).toBe(56);
     expect(resolved.x).toBe(30);
+  });
+
+  it('lets a character out of a wall his shoulder is already in', () => {
+    // Put down 10 cm from it: a frame's step away still leaves the shoulder inside.
+    const wall = { ...field, heightAt: (x: number): number => (x < 40 ? 0 : 10) };
+    const from = { x: 39.9, z: 50 };
+    const away = { x: 39.82, z: 50 };
+    expect(resolveSfWalk(wall, from, away, 0, RADIUS)).toEqual(away);
+    // And no farther in.
+    expect(resolveSfWalk(wall, from, { x: 40.2, z: 50 }, 0, RADIUS).x).toBeLessThan(40);
   });
 
   it('lets a character walk across the roof he is standing on', () => {

@@ -12,29 +12,59 @@
  * with props renders correctly the first time it is pointed at, rather than rendering as a
  * city with no trees and no error.
  *
- * ## Why the tree is sixteen triangles
+ * ## Why the tree is fifty-four triangles
  *
- * ENGINE.md caps a prop at 150 triangles, but the real ceiling is arithmetic, not policy:
- * ring 0 is 28 tiles at ~200 trees each, so every triangle spent on one tree costs ~5,600
- * across the resident disc, against a 350,000-triangle budget that this bake already
- * exceeds on buildings alone. Sixteen (an open four-sided trunk, an octahedral canopy)
- * spends 89,600 of it. A cylinder-and-sphere tree at 400 triangles would spend 2.2
- * million and there would be no city behind it.
+ * ENGINE.md caps a prop at 150 triangles, but the real ceiling is arithmetic, not policy. This
+ * bake stands 1,822 trees and a view down a street has most of them in it, so every triangle
+ * on one tree costs about 1,800 a frame. The heaviest view measured 146,000 triangles with the
+ * sixteen-triangle tree this replaced; fifty-four adds 69,000 to that, which leaves over a third of
+ * the 350,000 budget free. A cylinder-and-sphere tree at 400 would spend all of it.
+ *
+ * The three clumps are what buy the look: one lump is a lollipop from every side, and three of
+ * different sizes give a tree a silhouette that changes as you walk round it.
  */
 
 import { modelId as makeModelId, type ModelId } from '@grandfun/shared';
-import { BufferGeometry, Color, Float32BufferAttribute, SRGBColorSpace } from 'three';
-import { PALETTE } from '../render/materials.js';
+import {
+  BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  IcosahedronGeometry,
+  OctahedronGeometry,
+  SRGBColorSpace,
+} from 'three';
 
 /** The one model this bake places. */
 export const STREET_TREE_MODEL_ID: ModelId = makeModelId('streettree');
 
-/** Trunk to the first branch. Short — SF street trees are pollarded hard. */
-const TRUNK_HEIGHT_M = 2.2;
-/** Half-width of the square trunk. 180 mm across reads as a trunk at 20 m and vanishes at 100 m. */
-const TRUNK_HALF_M = 0.09;
-/** Canopy half-height and half-width, giving a ~6 m tree at scale 1. */
-const CANOPY_RADIUS_M = 1.9;
+/** Trunk to where the crown swallows it. SF street trees are pollarded hard. */
+const TRUNK_HEIGHT_M = 2.7;
+/** The trunk tapers: 280 mm across at the pavement, half that at the top. */
+const TRUNK_BASE_RADIUS_M = 0.16;
+const TRUNK_TOP_RADIUS_M = 0.09;
+const TRUNK_SIDES = 3;
+
+/** A lump of foliage: where it sits, how big it is, and how far it is turned. */
+interface Clump {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly radius: number;
+  readonly squash: number;
+  readonly yaw: number;
+  readonly round: boolean;
+}
+
+/** The big one over the trunk, a shoulder to one side, and a small one opposite and lower. */
+const CLUMPS: readonly Clump[] = Object.freeze([
+  Object.freeze({ x: 0.1, y: 3.95, z: 0, radius: 1.65, squash: 0.92, yaw: 0.3, round: true }),
+  Object.freeze({ x: -0.85, y: 3.3, z: 0.6, radius: 1.15, squash: 0.85, yaw: 1.1, round: true }),
+  Object.freeze({ x: 0.8, y: 2.95, z: -0.75, radius: 1.05, squash: 0.8, yaw: 0.5, round: false }),
+]);
+
+const BARK_COLOUR = 0x6b5644;
+const LEAF_TOP_COLOUR = 0x9bb35c;
+const LEAF_BASE_COLOUR = 0x4a6b3c;
 
 export interface TileModelLibrary {
   /** Geometry for `model`, or `null` when this runtime has nothing to draw for it. */
@@ -50,9 +80,15 @@ export interface TileModelLibrary {
 }
 
 /**
+ * The `sway` of a trunk. Negative means "part of a tree, but holds still": the shader takes
+ * anything marked out of the view with its tree and moves only what is above zero.
+ */
+const TRUNK_SWAY = -1;
+
+/**
  * Accumulates flat-shaded, vertex-coloured triangles.
  *
- * Non-indexed, matching `world/props.ts`: at sixteen triangles there is nothing worth
+ * Non-indexed, matching `world/props.ts`: at fifty-four triangles there is nothing worth
  * sharing, and a raw vertex run makes the triangle count `position.count / 3` — which is
  * literally what {@link import('../render/scene-budget.js').triangleCount} reports.
  */
@@ -60,6 +96,7 @@ class TriangleBuilder {
   private readonly positions: number[] = [];
   private readonly normals: number[] = [];
   private readonly colours: number[] = [];
+  private readonly sways: number[] = [];
 
   /** Winding `a -> b -> c` counter-clockwise puts the normal on the outside. */
   triangle(
@@ -73,6 +110,7 @@ class TriangleBuilder {
     cy: number,
     cz: number,
     colour: Color,
+    sway: number,
   ): void {
     const ux = bx - ax;
     const uy = by - ay;
@@ -94,6 +132,7 @@ class TriangleBuilder {
     this.normals.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
     for (let vertex = 0; vertex < 3; vertex += 1) {
       this.colours.push(colour.r, colour.g, colour.b);
+      this.sways.push(sway);
     }
   }
 
@@ -102,6 +141,7 @@ class TriangleBuilder {
     geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
     geometry.setAttribute('normal', new Float32BufferAttribute(this.normals, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(this.colours, 3));
+    geometry.setAttribute('sway', new Float32BufferAttribute(this.sways, 1));
     // `InstancedMesh.computeBoundingSphere` reads the source box; computing it now means
     // the mesh never walks the vertex buffer again, once per tile, per model.
     geometry.computeBoundingBox();
@@ -117,58 +157,60 @@ function sRgb(hex: number): Color {
 }
 
 /**
- * The default street tree: 16 triangles, origin at the pavement, +y up.
+ * The default street tree: 54 triangles, origin at the pavement, +y up.
  *
- * The trunk's ends are open — the bottom is buried in the kerb, the top is inside the
- * canopy — which is 8 triangles saved on faces nobody can see.
+ * The trunk's ends are open: the bottom is buried in the kerb and the top is inside the crown.
  */
 export function createStreetTreeGeometry(): BufferGeometry {
   const builder = new TriangleBuilder();
-  // No brown in the Phase 0 palette, and adding one is an edit to `render/materials.ts`
-  // that this file has no business making. `roof` is the nearest warm grey and it reads
-  // correctly at the distance a 180 mm trunk is ever visible from.
-  const bark = sRgb(PALETTE.roof);
-  const leaf = sRgb(PALETTE.grass);
+  const bark = sRgb(BARK_COLOUR);
+  const leafTop = sRgb(LEAF_TOP_COLOUR);
+  const leafBase = sRgb(LEAF_BASE_COLOUR);
 
-  const h = TRUNK_HALF_M;
-  const top = TRUNK_HEIGHT_M;
-  // Four sides, two triangles each, wound outward with +y up.
-  const corners: readonly (readonly [number, number])[] = [
-    [h, h],
-    [-h, h],
-    [-h, -h],
-    [h, -h],
-  ];
-  for (let side = 0; side < corners.length; side += 1) {
-    const near = corners[side];
-    const far = corners[(side + 1) % corners.length];
-    if (near === undefined || far === undefined) {
-      continue;
-    }
-    builder.triangle(near[0], 0, near[1], near[0], top, near[1], far[0], top, far[1], bark);
-    builder.triangle(near[0], 0, near[1], far[0], top, far[1], far[0], 0, far[1], bark);
+  const ring = (side: number, radius: number): readonly [number, number] => {
+    const angle = (side / TRUNK_SIDES) * Math.PI * 2;
+    return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+  };
+  for (let side = 0; side < TRUNK_SIDES; side += 1) {
+    const [ax, az] = ring(side, TRUNK_BASE_RADIUS_M);
+    const [bx, bz] = ring(side + 1, TRUNK_BASE_RADIUS_M);
+    const [cx, cz] = ring(side + 1, TRUNK_TOP_RADIUS_M);
+    const [dx, dz] = ring(side, TRUNK_TOP_RADIUS_M);
+    builder.triangle(ax, 0, az, dx, TRUNK_HEIGHT_M, dz, cx, TRUNK_HEIGHT_M, cz, bark, TRUNK_SWAY);
+    builder.triangle(ax, 0, az, cx, TRUNK_HEIGHT_M, cz, bx, 0, bz, bark, TRUNK_SWAY);
   }
 
-  // An octahedron sitting on the trunk: apex, four equator points, nadir. Eight faces, and
-  // flat shading makes each one read as a distinct plane of foliage.
-  const r = CANOPY_RADIUS_M;
-  const centreY = top + r * 0.6;
-  const apexY = centreY + r;
-  const nadirY = centreY - r;
-  const equator: readonly (readonly [number, number])[] = [
-    [r, 0],
-    [0, r],
-    [-r, 0],
-    [0, -r],
-  ];
-  for (let side = 0; side < equator.length; side += 1) {
-    const near = equator[side];
-    const far = equator[(side + 1) % equator.length];
-    if (near === undefined || far === undefined) {
-      continue;
+  const lowest = Math.min(...CLUMPS.map((clump) => clump.y - clump.radius * clump.squash));
+  const highest = Math.max(...CLUMPS.map((clump) => clump.y + clump.radius * clump.squash));
+  const face = new Color();
+  for (const clump of CLUMPS) {
+    // Three's own solids, for their vertex tables: 20 faces for the round ones, 8 for the small.
+    const solid = clump.round
+      ? new IcosahedronGeometry(clump.radius)
+      : new OctahedronGeometry(clump.radius);
+    solid.rotateZ(0.2).rotateY(clump.yaw).scale(1, clump.squash, 1);
+    solid.translate(clump.x, clump.y, clump.z);
+    const p = solid.getAttribute('position');
+    for (let i = 0; i + 2 < p.count; i += 3) {
+      // Lit from above whatever the sun is doing: dark underneath, bright on the crown.
+      const height = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3;
+      const up = (height - lowest) / (highest - lowest);
+      face.lerpColors(leafBase, leafTop, up);
+      builder.triangle(
+        p.getX(i),
+        p.getY(i),
+        p.getZ(i),
+        p.getX(i + 1),
+        p.getY(i + 1),
+        p.getZ(i + 1),
+        p.getX(i + 2),
+        p.getY(i + 2),
+        p.getZ(i + 2),
+        face,
+        0.35 + 0.65 * up,
+      );
     }
-    builder.triangle(near[0], centreY, near[1], 0, apexY, 0, far[0], centreY, far[1], leaf);
-    builder.triangle(near[0], centreY, near[1], far[0], centreY, far[1], 0, nadirY, 0, leaf);
+    solid.dispose();
   }
 
   return builder.build();

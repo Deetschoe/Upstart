@@ -14,7 +14,7 @@
  * feature can take: ENGINE.md budgets 150 draw calls and 20 materials for the whole frame,
  * and a player who places forty houses would spend a quarter of the draw-call budget on
  * them if each were its own `Mesh`. Colour rides in the vertex buffer, as it does everywhere
- * else here — no textures, no per-kind material.
+ * else here — no textures, no per-kind material. What they look like is `house-geometry.ts`.
  *
  * ## Placed buildings are not tile content
  *
@@ -27,9 +27,6 @@
 
 import {
   BatchedMesh,
-  BoxGeometry,
-  BufferAttribute,
-  Color,
   Matrix4,
   Quaternion,
   Vector3,
@@ -37,14 +34,21 @@ import {
   type Material,
 } from 'three';
 
+import { surfaceSeed } from '../stream/city-surface.js';
 import type { Blocker } from './blockers.js';
+import {
+  blockGeometry,
+  cottageGeometry,
+  HOUSE_VARIANTS,
+  victorianGeometry,
+} from './house-geometry.js';
 
 /**
  * A shape in the catalogue.
  *
  * Footprints are in metres and describe the unrotated, unscaled building. `roofM` is how
- * much of `heightM` the darker cap occupies — it exists so a box reads as a building rather
- * than as a crate, which is most of the difference between the two at a distance.
+ * much of `heightM` the darker cap occupies on the larger kinds. The two houses have a cornice and
+ * a gable there instead, and their own paint in place of `wallColour`.
  */
 export interface BuildingKind {
   readonly id: string;
@@ -133,7 +137,7 @@ export const BUILDING_KINDS: readonly BuildingKind[] = Object.freeze([
  * How many buildings one session may place.
  *
  * `BatchedMesh` allocates its instance and vertex buffers up front, so this is memory spent
- * whether or not it is used — 128 boxes is well under a megabyte and is more than anybody
+ * whether or not it is used — 128 of them is a few kilobytes of matrices and is more than anybody
  * places by hand in a sitting. Placing past it fails rather than growing the buffer, because
  * growing means reallocating mid-frame.
  */
@@ -153,6 +157,8 @@ export interface PlacedBuilding {
 /** How far a scale adjustment may take a building from its authored size. */
 export const MIN_BUILDING_SCALE = 0.4;
 export const MAX_BUILDING_SCALE = 4;
+/** Two buildings this far into each other are only touching. */
+const PARTY_WALL_M = 0.2;
 
 export interface PlacedBuildingField {
   /** The batch, for the caller to parent into the scene. */
@@ -168,6 +174,8 @@ export interface PlacedBuildingField {
   readonly revision: number;
   /** Axis-aligned footprints for `world/blockers.ts`. One per placed building. */
   readonly blockers: readonly Blocker[];
+  /** Whether one placed here would stand in another. Walls may touch. */
+  isTaken(kindId: string, x: number, z: number, yawRad: number): boolean;
   /** Places a building, or returns `null` if the kind is unknown or the batch is full. */
   place(kindId: string, x: number, y: number, z: number, yawRad: number): PlacedBuilding | null;
   /** Index of the building whose footprint centre is nearest, or `-1` past `withinM`. */
@@ -215,38 +223,33 @@ export function buildingKind(kindId: string): BuildingKind | null {
   return BUILDING_KINDS.find((kind) => kind.id === kindId) ?? null;
 }
 
-/**
- * A box with its origin at the centre of its base and its colours in the vertex buffer.
- *
- * Base-origin rather than centre-origin so a placement is "put this on the ground here"
- * without the caller having to know how tall the building it chose happens to be.
- */
-function buildingGeometry(kind: BuildingKind): BufferGeometry {
-  const geometry = new BoxGeometry(kind.widthM, kind.heightM, kind.depthM);
-  geometry.translate(0, kind.heightM / 2, 0);
-
-  const position = geometry.getAttribute('position');
-  const colours = new Float32Array(position.count * 3);
-  const wall = new Color(kind.wallColour);
-  const roof = new Color(kind.roofColour);
-  // The cap is painted by height rather than by face, so the roof plane and the top of each
-  // wall agree at the seam. A face-indexed version leaves a bright rim under a dark roof.
-  const roofFrom = kind.heightM - kind.roofM;
-  for (let index = 0; index < position.count; index += 1) {
-    const colour = position.getY(index) >= roofFrom ? roof : wall;
-    colours[index * 3] = colour.r;
-    colours[index * 3 + 1] = colour.g;
-    colours[index * 3 + 2] = colour.b;
+/** Every look one kind comes in. All of them fill the same footprint and height. */
+function kindGeometries(kind: BuildingKind): readonly BufferGeometry[] {
+  switch (kind.id) {
+    case 'shed':
+      return Array.from({ length: HOUSE_VARIANTS }, (_, at) => cottageGeometry(kind, at));
+    case 'house':
+      return Array.from({ length: HOUSE_VARIANTS }, (_, at) => victorianGeometry(kind, at));
+    case 'store':
+      return [blockGeometry(kind, 'shop')];
+    default:
+      return [blockGeometry(kind, 'home')];
   }
-  geometry.setAttribute('color', new BufferAttribute(colours, 3));
-  // `BatchedMesh` culls each instance against a per-geometry box and will not compute one.
-  geometry.computeBoundingBox();
-  geometry.computeBoundingSphere();
-  return geometry;
+}
+
+/**
+ * Which look a building on this spot has.
+ *
+ * Read from where it stands, because that is all a placement keeps: nothing new to save or send,
+ * and turning or resizing a house does not repaint it.
+ */
+export function buildingVariant(x: number, z: number, count: number): number {
+  return Math.min(count - 1, Math.floor(surfaceSeed(x, z) * count));
 }
 
 export function createPlacedBuildings(material: Material): PlacedBuildingField {
-  const geometries = BUILDING_KINDS.map((kind) => buildingGeometry(kind));
+  const looks = BUILDING_KINDS.map((kind) => kindGeometries(kind));
+  const geometries = looks.flat();
   const vertexCount = geometries.reduce((total, geometry) => {
     const position = geometry.getAttribute('position');
     return total + position.count;
@@ -257,17 +260,20 @@ export function createPlacedBuildings(material: Material): PlacedBuildingField {
 
   const mesh = new BatchedMesh(MAX_PLACED_BUILDINGS, vertexCount, indexCount, material);
   mesh.name = 'placed-buildings';
+  // Three measures a batch once, the first time it draws. This one is empty then, so it would be
+  // culled for good and nothing placed would ever show. Each building is still culled on its own.
+  mesh.frustumCulled = false;
   // The city's own buildings cast into the single shadow map; these are buildings too, and a
   // house that casts no shadow reads as a decal rather than as something standing on a street.
   mesh.castShadow = true;
   mesh.receiveShadow = true;
 
-  const geometryIds = new Map<string, number>();
+  const geometryIds = new Map<string, readonly number[]>();
   BUILDING_KINDS.forEach((kind, index) => {
-    const geometry = geometries[index];
-    if (geometry !== undefined) {
-      geometryIds.set(kind.id, mesh.addGeometry(geometry));
-    }
+    geometryIds.set(
+      kind.id,
+      (looks[index] ?? []).map((geometry) => mesh.addGeometry(geometry)),
+    );
   });
 
   const items: PlacedBuilding[] = [];
@@ -299,9 +305,21 @@ export function createPlacedBuildings(material: Material): PlacedBuildingField {
       return revision;
     },
 
+    isTaken(kindId, x, z, yawRad): boolean {
+      const kind = buildingKind(kindId);
+      if (kind === null) return false;
+      const own = buildingBlocker(kind, { kindId, x, y: 0, z, yawRad, scale: 1 });
+      return blockers.some(
+        (other) =>
+          Math.min(own.maxX, other.maxX) - Math.max(own.minX, other.minX) > PARTY_WALL_M &&
+          Math.min(own.maxZ, other.maxZ) - Math.max(own.minZ, other.minZ) > PARTY_WALL_M,
+      );
+    },
+
     place(kindId, x, y, z, yawRad): PlacedBuilding | null {
       const kind = buildingKind(kindId);
-      const geometryId = geometryIds.get(kindId);
+      const variants = geometryIds.get(kindId) ?? [];
+      const geometryId = variants[buildingVariant(x, z, variants.length)];
       if (kind === null || geometryId === undefined || items.length >= MAX_PLACED_BUILDINGS) {
         return null;
       }

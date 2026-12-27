@@ -117,6 +117,11 @@ export type {
 export { createKeyboard } from './input/keyboard.js';
 export type { InputEdges, Keyboard, MoveIntent } from './input/keyboard.js';
 
+export { browserPads, createGamepad } from './input/gamepad.js';
+export type { GamepadInput, PadContext, PadFrame } from './input/gamepad.js';
+export { createControllerSettings } from './input/controller-settings.js';
+export type { ControllerSettings, VibrationStrength } from './input/controller-settings.js';
+
 export { createFollowCamera } from './camera/follow-camera.js';
 export type { FollowCamera, FollowCameraOptions } from './camera/follow-camera.js';
 
@@ -152,8 +157,40 @@ export {
   isUntinted,
 } from './character/appearance.js';
 
-export { readStoredIdentity, showCharacterSelect } from './ui/character-select.js';
-export type { PlayerIdentity } from './ui/character-select.js';
+export { dressCharacter } from './character/dresser.js';
+export type { DressOptions, DressedCharacter, Expression } from './character/dresser.js';
+export { PRINT_ASPECT, printAreaAt } from './character/clothes-layout.js';
+export type { PrintSpot } from './character/clothes-layout.js';
+export {
+  DEFAULT_LOOK,
+  LOOK_PRESETS,
+  appearanceFromLook,
+  lookFromAppearance,
+  parseCharacterLook,
+  randomLook,
+  strangerLook,
+} from './character/look.js';
+export type { CharacterLook, LookPreset, PictureSource, PrintLayer } from './character/look.js';
+
+export {
+  figureOf,
+  handleDisplayName,
+  picturesIn,
+  readStoredIdentity,
+  showCharacterSelect,
+} from './ui/character-select.js';
+export { createCharacterStage } from './ui/character-stage.js';
+export type { CharacterStage } from './ui/character-stage.js';
+export { skylineLight } from './ui/menu-backdrop.js';
+export { openPictureStore } from './ui/picture-store.js';
+export type { PictureStore } from './ui/picture-store.js';
+export type {
+  CharacterSelectOptions,
+  Figure,
+  PlayerIdentity,
+  SignInProvider,
+  SignedInPlayer,
+} from './ui/character-select.js';
 
 export { createMediaPanel } from './ui/media-consent.js';
 export type { MediaPanel } from './ui/media-consent.js';
@@ -452,6 +489,35 @@ export type { HelpCommandOptions } from './gameplay/help.js';
 
 export { SUMMON_DISTANCE_M, summonCarCommand, summonSpot } from './gameplay/summon-car.js';
 export type { SummonCarCommandOptions, SummonSpot } from './gameplay/summon-car.js';
+
+export { showMainMenu } from './ui/main-menu.js';
+export type {
+  GameMode as SessionMode,
+  LoadProgress,
+  MainMenu,
+  MainMenuOptions,
+  MenuChoice,
+  StoryProgress,
+} from './ui/main-menu.js';
+export { standardMenuSettings } from './ui/menu-view.js';
+export { voiceMenuRows } from './ui/voice-menu.js';
+export { createVoiceSettings } from './audio/voice-settings.js';
+export { voiceLineUrl } from './audio/voice-lines.js';
+export { CUE_BANK } from './audio/cue-bank.js';
+export { warmSfPreview } from './world/sf-files.js';
+export { pictureQuality } from './ui/picture-quality.js';
+export type { PictureQuality, PictureQualityMode } from './ui/picture-quality.js';
+export { createAdaptiveQuality } from './render/adaptive-quality.js';
+export type { AdaptiveQuality } from './render/adaptive-quality.js';
+export type { MenuSetting, MenuSettings } from './ui/menu-view.js';
+export { createMenuHaptics } from './ui/menu-haptics.js';
+export type { MenuHaptics } from './ui/menu-haptics.js';
+export { createAccessibilityState } from './ui/accessibility.js';
+export type { AccessibilityState } from './ui/accessibility.js';
+export { chaptersFinished, defaultStoryStorage, loadStorySave } from './gameplay/story-save.js';
+export type { StorySave } from './gameplay/story-save.js';
+export { CHAPTERS } from './gameplay/story-script.js';
+export { createTileSurfaceProbe } from './gameplay/trash-site.js';
 
 export { createSettingsPanel } from './ui/settings.js';
 export type { SettingsPanel, SettingsPanelOptions } from './ui/settings.js';

@@ -110,6 +110,7 @@ export interface TileLoader {
   update(view: TileViewpoint): void;
   readonly residency: TileResidency;
   stats(): TileLoaderStats;
+  /** Every resident tile. The same array until a tile arrives or leaves. */
   tiles(): readonly ResidentTile[];
   tile(tileId: TileId): ResidentTile | null;
   /**
@@ -149,6 +150,14 @@ const REPLAN_DISTANCE_M = TILE_SIZE_M / 8;
  * failure recovers on the next approach.
  */
 const MAX_ATTEMPTS = 2;
+
+/**
+ * The least time between two tiles being built on the main thread, a frame and a half at 60 Hz.
+ *
+ * Three loads that finish together would otherwise build three tiles inside one frame. That is
+ * the hitch a driver feels when a new row of blocks arrives at once.
+ */
+const BUILD_GAP_MS = 25;
 
 const HALF_TILE_M = TILE_SIZE_M / 2;
 
@@ -201,6 +210,9 @@ export function createTileLoader(options: TileLoaderOptions): TileLoader {
   const maxConcurrent = Math.max(1, options.maxConcurrentLoads ?? DEFAULT_MAX_CONCURRENT_LOADS);
 
   const resident = new Map<TileId, ResidentTile>();
+  // The same tiles as a list. It is asked for every frame, so it is made only when one changes.
+  let residentList: readonly ResidentTile[] | null = null;
+  let nextBuildAtMs = 0;
   const loading = new Map<TileId, LoadingTile>();
   const attempts = new Map<TileId, number>();
   // Every object a tile declared, not just its `BatchedMesh`. A raycast can land on the
@@ -321,6 +333,7 @@ export function createTileLoader(options: TileLoaderOptions): TileLoader {
       return;
     }
     resident.delete(tileId);
+    residentList = null;
     for (const object of tile.scene.objects) {
       byObject.delete(object);
     }
@@ -376,6 +389,18 @@ export function createTileLoader(options: TileLoaderOptions): TileLoader {
     return buffers;
   }
 
+  /** Resolves when this tile may be built: at once, unless another was built a moment ago. */
+  async function buildTurn(): Promise<void> {
+    const at = now();
+    const waitMs = nextBuildAtMs - at;
+    nextBuildAtMs = Math.max(at, nextBuildAtMs) + BUILD_GAP_MS;
+    if (waitMs > 0) {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, waitMs);
+      });
+    }
+  }
+
   async function load(tileId: TileId, ring: TileLodRing): Promise<void> {
     const job: LoadingTile = { ring, cancelled: false };
     loading.set(tileId, job);
@@ -417,6 +442,11 @@ export function createTileLoader(options: TileLoaderOptions): TileLoader {
         return;
       }
 
+      await buildTurn();
+      if (job.cancelled) {
+        return;
+      }
+
       // The old LOD is dropped only once the new one is ready to take its place, so a tile
       // crossing a ring boundary never blinks out and back.
       evict(tileId);
@@ -433,6 +463,7 @@ export function createTileLoader(options: TileLoaderOptions): TileLoader {
 
       const tile: ResidentTile = { tileId, ring, manifest, scene };
       resident.set(tileId, tile);
+      residentList = null;
       for (const object of scene.objects) {
         byObject.set(object, tile);
       }
@@ -504,7 +535,8 @@ export function createTileLoader(options: TileLoaderOptions): TileLoader {
     },
 
     tiles(): readonly ResidentTile[] {
-      return [...resident.values()];
+      residentList ??= [...resident.values()];
+      return residentList;
     },
 
     tile(tileId: TileId): ResidentTile | null {

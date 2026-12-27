@@ -51,6 +51,7 @@
 
 import { CRAFT_SLOTS } from '../gameplay/crafting.js';
 import { QUICK_SLOTS, type ItemKind } from '../gameplay/inventory.js';
+import { itemPicture } from './item-art.js';
 
 /** Slots per row on the screen. Five, so a row lines up with the quick bar beneath it. */
 export const SCREEN_COLUMNS = QUICK_SLOTS;
@@ -170,6 +171,15 @@ export function visualForSlot(slot: number, total: number, quickSlots: number): 
   return slot < quick ? storage + slot : slot - quick;
 }
 
+/** What the hint line calls the four buttons this screen answers. */
+export interface InventoryPadLabels {
+  readonly confirm: string;
+  /** Moves to the crafting grid, and back to the bag. */
+  readonly crafting: string;
+  readonly bag: string;
+  readonly close: string;
+}
+
 /**
  * Which pile a cell belongs to. `'bag'` indexes {@link InventoryScreenState.slots}, `'craft'`
  * indexes the grid, and `'result'` is the single output cell, whose index is always `0`.
@@ -177,6 +187,8 @@ export function visualForSlot(slot: number, total: number, quickSlots: number): 
 export type CellRegion = 'bag' | 'craft' | 'result';
 
 export interface InventoryScreenState {
+  /** The buttons to name in the hint line, or `null` for the keyboard's. */
+  readonly pad?: InventoryPadLabels | null;
   readonly slots: readonly (ItemKind | null)[];
   readonly selected: number;
   readonly quickSlots: number;
@@ -186,6 +198,8 @@ export interface InventoryScreenState {
   readonly craftResult: ItemKind | null;
   /** What is on the cursor — picked up out of a cell and not yet put down. */
   readonly carried: ItemKind | null;
+  /** What is in the wallet, for the heading. */
+  readonly dollars?: number;
 }
 
 export interface InventoryScreenHandlers {
@@ -234,12 +248,18 @@ const ITEM_LABEL: Readonly<Record<ItemKind, string>> = Object.freeze({
   food: 'Food',
   drink: 'Drink',
   building: 'Build',
+  laptop: 'Laptop',
+  coffee: 'Coffee',
+  boardingPass: 'Pass',
 });
 
 const ITEM_COLOUR: Readonly<Record<ItemKind, string>> = Object.freeze({
   food: '#5aa049',
   drink: '#c98a20',
   building: '#5d81ab',
+  laptop: '#7f8794',
+  coffee: '#8a5a38',
+  boardingPass: '#3f88a0',
 });
 
 /** Cell geometry, in CSS pixels. Everything else in the panel is laid out from these. */
@@ -278,7 +298,7 @@ const PANEL_W_PX =
  * a strip that grows a line taller when you put an item down moves everything above it. The
  * box is the taller of the two always; the text is centred inside it.
  */
-const HINT_LINE_PX = 14;
+const HINT_LINE_PX = 17;
 const HINT_LINES = 2;
 
 /**
@@ -393,7 +413,8 @@ const LABEL_STYLE = [
 ].join(';');
 
 const HINT_STYLE = [
-  'font-size:11px',
+  'font-size:13px',
+  'font-weight:600',
   `line-height:${String(HINT_LINE_PX)}px`,
   // A fixed box, with the text centred in it. See HINT_LINES.
   `height:${String(HINT_LINES * HINT_LINE_PX + BLOCK_PAD_PX * 2)}px`,
@@ -401,7 +422,7 @@ const HINT_STYLE = [
   'align-items:center',
   'justify-content:center',
   'overflow:hidden',
-  'color:' + SHADE,
+  'color:' + INK,
   'text-align:center',
 ].join(';');
 
@@ -415,9 +436,12 @@ const ARROW_STYLE = [
 ].join(';');
 
 /** The cell the cursor is on, and the quick slot `Enter` will exchange with. */
-const CURSOR_RING = 'inset 0 0 0 3px #ffffff';
-const SELECTED_RING = `inset 0 0 0 3px ${DEEP_SHADE}`;
 const PLAIN_RING = `inset 2px 2px 0 ${DEEP_SHADE},inset -2px -2px 0 #ffffff`;
+// Seen from a sofa, on grey, green, amber and blue cells alike: dark, 3 px of colour, dark.
+const CURSOR_RING =
+  'inset 0 0 0 1px #101317,inset 0 0 0 4px #ff5a1f,inset 0 0 0 5px #101317,0 0 0 2px #101317';
+// A bar along the bottom, because two rings look like two cursors.
+const SELECTED_RING = `inset 0 -4px 0 ${DEEP_SHADE},${PLAIN_RING}`;
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -426,6 +450,18 @@ function element<K extends keyof HTMLElementTagNameMap>(
   const node = document.createElement(tag);
   node.style.cssText = style;
   return node;
+}
+
+/** What the buttons do from where the cursor is now, holding what it is holding. */
+export function padHint(
+  pad: InventoryPadLabels,
+  region: ScreenRegion,
+  carried: ItemKind | null,
+): string {
+  const section = region === 'bag' ? `${pad.crafting} for crafting` : `${pad.bag} for the bag`;
+  return carried === null
+    ? `D-pad moves · ${pad.confirm} picks up · ${section} · ${pad.close} closes`
+    : `Holding ${ITEM_LABEL[carried]} · ${pad.confirm} puts it down · ${section}`;
 }
 
 /**
@@ -447,9 +483,10 @@ function paintCell(
     return;
   }
   cell.dataset['paint'] = signature;
-  cell.textContent = kind === null ? '' : ITEM_LABEL[kind];
-  cell.style.background = kind === null ? CELL_GREY : ITEM_COLOUR[kind];
-  cell.style.color = kind === null ? SHADE : '#101317';
+  // A background and not an element: whatever is in it, a click still lands on the cell.
+  cell.style.background =
+    kind === null ? CELL_GREY : `${ITEM_COLOUR[kind]} center/36px no-repeat ${itemPicture(kind)}`;
+  cell.title = kind === null ? '' : ITEM_LABEL[kind];
   cell.style.boxShadow =
     ring === 'cursor' ? CURSOR_RING : ring === 'selected' ? SELECTED_RING : PLAIN_RING;
 }
@@ -594,6 +631,31 @@ export function createInventoryScreen(
     return name === 'bag' || name === 'craft' || name === 'result' ? { region: name, index } : null;
   };
 
+  /** Who moved last, and so whether the chip belongs at the pointer or at the lit cell. */
+  let pointing = false;
+
+  const placeChip = (left: number, top: number): void => {
+    const x = `${left.toFixed(0)}px`;
+    const y = `${top.toFixed(0)}px`;
+    if (chip.style.left !== x || chip.style.top !== y) {
+      chip.style.left = x;
+      chip.style.top = y;
+    }
+  };
+
+  const litCell = (): HTMLDivElement | undefined =>
+    region === 'bag'
+      ? cells[cursor]
+      : craftCursor === CRAFT_RESULT_CURSOR
+        ? resultCell
+        : craftCells[craftCursor];
+
+  /** Offset so the cursor arrow is never sitting on top of the thing it is carrying. */
+  const chipToPointer = (event: MouseEvent): void => {
+    pointing = true;
+    placeChip(event.clientX + 12, event.clientY + 12);
+  };
+
   /** Where the press started, so a release somewhere else can be told from a click. */
   let pressed: string | null = null;
 
@@ -602,6 +664,8 @@ export function createInventoryScreen(
     // through re-locks the camera under an open screen.
     event.preventDefault();
     event.stopPropagation();
+    // Before it is picked up, or it shows for a frame wherever the last one was put down.
+    chipToPointer(event);
     const hit = cellUnder(event);
     pressed = hit === null ? null : `${hit.region}:${String(hit.index)}`;
     if (hit !== null) {
@@ -635,16 +699,9 @@ export function createInventoryScreen(
     handlers.onActivate(hit.region, hit.index);
   };
 
-  const onMouseMove = (event: MouseEvent): void => {
-    // Offset down and right of the pointer rather than centred on it, so the cursor arrow is
-    // never sitting on top of the thing it is carrying.
-    chip.style.left = `${String(event.clientX + 12)}px`;
-    chip.style.top = `${String(event.clientY + 12)}px`;
-  };
-
   root.addEventListener('mousedown', onMouseDown);
   root.addEventListener('mouseup', onMouseUp);
-  root.addEventListener('mousemove', onMouseMove);
+  root.addEventListener('mousemove', chipToPointer);
   // A right-click inside the panel is a context menu over the game otherwise.
   const onContextMenu = (event: MouseEvent): void => {
     event.preventDefault();
@@ -684,6 +741,9 @@ export function createInventoryScreen(
         // along the bottom of the screen.
         cursor = visualForSlot(selected, slotCount, quickSlots);
         region = 'bag';
+        // And the grid starts at its first cell for the same reason: a recipe learned by thumb
+        // is a fixed run of presses, and it has to work the second time as well.
+        craftCursor = 0;
       }
     },
 
@@ -691,6 +751,7 @@ export function createInventoryScreen(
       if (!open) {
         return false;
       }
+      pointing = false;
       if (code === 'Escape') {
         this.setOpen(false);
         return true;
@@ -748,7 +809,8 @@ export function createInventoryScreen(
       // The count is the answer to "how much can I carry", asked and answered without the
       // player having to count boxes.
       const filled = state.slots.reduce<number>((total, slot) => total + (slot ? 1 : 0), 0);
-      const heading = `Inventory — ${String(filled)} / ${String(slotCount)}`;
+      const money = state.dollars === undefined ? '' : ` · $${String(state.dollars)}`;
+      const heading = `Inventory — ${String(filled)} / ${String(slotCount)}${money}`;
       if (bagLabel.textContent !== heading) {
         bagLabel.textContent = heading;
       }
@@ -756,10 +818,16 @@ export function createInventoryScreen(
       // The hand is drawn twice: on the cursor, and in words. The chip is invisible to a
       // player who has not touched the mouse, and the line is the only thing that tells them
       // why the slot they just pressed `Enter` on went empty.
-      const line =
-        state.carried === null
-          ? 'Click or drag to move items · Enter picks up and puts down · Tab to crafting · E closes'
-          : `Holding ${ITEM_LABEL[state.carried]} — click a slot to put it down`;
+      const pad = state.pad ?? null;
+      let line: string;
+      if (pad !== null) {
+        line = padHint(pad, region, state.carried);
+      } else {
+        line =
+          state.carried === null
+            ? 'Click or drag to move items · Enter picks up and puts down · Tab to crafting · E closes'
+            : `Holding ${ITEM_LABEL[state.carried]} — click a slot to put it down`;
+      }
       if (hint.textContent !== line) {
         hint.textContent = line;
       }
@@ -767,6 +835,13 @@ export function createInventoryScreen(
       const chipDisplay = state.carried === null ? 'none' : 'flex';
       if (chip.style.display !== chipDisplay) {
         chip.style.display = chipDisplay;
+      }
+      if (state.carried !== null && !pointing) {
+        const lit = litCell()?.getBoundingClientRect();
+        if (lit !== undefined) {
+          // Up and to the right, so the ring and what is already in the cell stay in sight.
+          placeChip(lit.left + CELL_PX * 0.5, lit.top - CELL_PX * 0.5);
+        }
       }
 
       for (let visual = 0; visual < cells.length; visual += 1) {
@@ -801,7 +876,7 @@ export function createInventoryScreen(
     dispose(): void {
       root.removeEventListener('mousedown', onMouseDown);
       root.removeEventListener('mouseup', onMouseUp);
-      root.removeEventListener('mousemove', onMouseMove);
+      root.removeEventListener('mousemove', chipToPointer);
       root.removeEventListener('contextmenu', onContextMenu);
       root.remove();
     },

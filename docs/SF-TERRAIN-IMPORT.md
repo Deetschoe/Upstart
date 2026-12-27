@@ -1,18 +1,18 @@
 # SF terrain import — implementation plan
 
-**Status:** the calibration (§2) is **built and stored**; the tiling pipeline (§3 onward) is
-still proposed. What exists today is a **viewer**: `/sf` loads the export whole, correctly
-placed, and lets you fly over it — `packages/engine/src/world/sf-preview.ts`, and the fit in
-`scripts/fit-sf-georef.mjs` writing `content/georef/san_francisco_california_usa.json`.
-Nothing streams from this asset, and the game's world is still the baked Mission.
-**Owner:** `pipeline/` and `packages/rules` are Codex #1's. `packages/shared` changes here are
-review-gated. Nothing in this document may be built by whoever owns `packages/engine` alone —
-the two pieces above were built inside `packages/engine` and `scripts/`, which is exactly why
-they stop at a viewer and do not touch the bake.
+**Status:** a plan that was overtaken. The calibration (§2) is built and stored, and the city is in the
+game, but not by the route proposed from §3 onward: nothing goes through `pipeline/` and there are no
+250 m tiles of it. Instead `scripts/optimise-sf.mjs` cuts the export into 500 m squares, each with a
+simpler copy for far away, and writes `content/sf/city.bin` (19.0 MB) and `content/sf/ground.bin`
+(2.6 MB). `packages/engine/src/world/sf-preview.ts` loads them for `/sf`, free roam and the airport.
+The Mission is still the baked tiles. See _City data_ in `ARCHITECTURE.md`.
+**Still true below:** the measurements of the file, the calibration and the licence. §3 and §8
+describe the plan, not the game.
 **Input:** `san_francisco_california_usa.glb`, 84 MB, at the repo root and **tracked in
-git-lfs** — see `.gitattributes`.
+git-lfs** (see `.gitattributes`). The script reads it and never changes it. The fit is
+`scripts/fit-sf-georef.mjs`, writing `content/georef/san_francisco_california_usa.json`.
 
-This exists because the engine owner is boundary-blocked on all of it. Every measurement below
+Every measurement below
 was taken from the file itself; none of it is inferred from the filename or from the source
 listing.
 
@@ -44,7 +44,7 @@ is, because the exporter already labelled it:
 | `EXPORT_ESRI_TOPO_WM` | 16,896    | 1          | terrain / DEM surface             |
 | `Areas:building`      | 1,109,575 | 30         | building footprints, extruded     |
 | `Ways:highway`        | 459,180   | 14         | road centrelines, extruded        |
-| `Ways:natural`        | 4,004     | 1          | parks, water, green               |
+| `Ways:natural`        | 4,004     | 1          | the bay shore, as a standing bar  |
 | `Areas:highway`       | 83        | 1          | road _areas_ (plazas, forecourts) |
 
 > `GLTFLoader` strips `:` and `.` from node names, so in a three.js scene graph these appear
@@ -238,8 +238,8 @@ that has already caused trouble in this project.
 
 The user wants road surfaces between buildings and green ground before them. Because the
 exporter labelled the layers (§1), this is a lookup, not an inference: `Ways:highway` /
-`Areas:highway` _are_ the roads, `Ways:natural` _is_ the green, `Areas:building` _is_ the
-buildings. Use the real OSM geometry.
+`Areas:highway` _are_ the roads, `Areas:building` _is_ the buildings. (`Ways:natural` was taken for
+the green here; it is the shoreline, and is not used.) Use the real OSM geometry.
 
 **Constraint that decides the approach:** every layer except the terrain has **no UVs**. So:
 

@@ -12,8 +12,11 @@ import { IDENTITY_QUATERNION } from '@grandfun/shared';
 import type { LocalTransform } from '@grandfun/shared';
 import { describe, expect, it } from 'vitest';
 import type { MaterialSlot } from '../material-slots.js';
+import type { MaterialSlotRow } from './inspector.js';
 import {
+  ALL_SLOTS_TARGET,
   OPACITY_SLIDER_MAX,
+  defaultTextureName,
   diffMaterialSlotRows,
   formatOpacityPercent,
   formatTransformReadout,
@@ -22,6 +25,7 @@ import {
   sliderFromOpacity,
   textureOptionLabel,
   toMaterialSlotRow,
+  textureTargetOptions,
   toMaterialSlotRows,
   yawDegreesOf,
 } from './inspector.js';
@@ -232,5 +236,50 @@ describe('the transform read-out', () => {
 
   it('says so rather than inventing zeros when the feature has no override', () => {
     expect(formatTransformReadout(null)).toEqual([['position', 'as baked']]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The texture generator's view model
+// ---------------------------------------------------------------------------
+
+describe('textureTargetOptions', () => {
+  const rowOf = (slotId: string, title: string): MaterialSlotRow =>
+    Object.freeze({
+      slotId,
+      title,
+      subtitle: '',
+      colorHex: null,
+      opacity: 1,
+      sliderValue: 255,
+      opacityLabel: '100%',
+      mapValue: '',
+      mapLabel: 'none',
+      warning: null,
+    });
+
+  it('offers every material first, because that is what a facade usually wants', () => {
+    const options = textureTargetOptions([rowOf('Mesh#0', 'brick'), rowOf('Mesh#1', 'glass')]);
+    expect(options[0]).toEqual({ value: ALL_SLOTS_TARGET, label: 'every material (2)' });
+    expect(options.map((option) => option.value)).toEqual([ALL_SLOTS_TARGET, 'Mesh#0', 'Mesh#1']);
+    expect(options[2]?.label).toBe('glass');
+  });
+
+  it('still offers the all-slots option for an object with no materials', () => {
+    expect(textureTargetOptions([])).toEqual([
+      { value: ALL_SLOTS_TARGET, label: 'every material (0)' },
+    ]);
+  });
+});
+
+describe('defaultTextureName', () => {
+  it('is the first few words, which is what makes the filename readable', () => {
+    expect(defaultTextureName('  red brick Mission storefront with tall sash windows ')).toBe(
+      'red brick Mission storefront with tall',
+    );
+  });
+
+  it('is empty for an empty description, and the server names it', () => {
+    expect(defaultTextureName('   ')).toBe('');
   });
 });

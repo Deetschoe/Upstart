@@ -258,6 +258,11 @@ export interface VehicleInput {
    * takes *grip* away — and they compose: braking into a slide is a real thing to do.
    */
   readonly handbrake: number;
+  /**
+   * `0`–`1`: both pedals down. Standing still the front brakes hold and the back tyres spin;
+   * moving it is a power slide. See {@link stepBurnout}. Left out it is not happening.
+   */
+  readonly burnout?: number;
 }
 
 export const NEUTRAL_INPUT: VehicleInput = Object.freeze({
@@ -312,6 +317,11 @@ export interface VehicleState {
    * position integrates along `headingRad + slipRad`.
    */
   readonly slipRad: number;
+  /**
+   * How much faster the driven tyres are turning than the road is passing, m/s at the tread.
+   * `0` is grip, which is every car that is not doing a burnout or just out of one.
+   */
+  readonly wheelspinMps: number;
   /** Signed lateral acceleration this step, for body roll and for the report. */
   readonly lateralAccelMps2: number;
   /** Signed longitudinal acceleration this step, for body pitch. */
@@ -326,6 +336,7 @@ export function createVehicleState(x = 0, z = 0, headingRad = 0): VehicleState {
     speedMps: 0,
     steerRad: 0,
     slipRad: 0,
+    wheelspinMps: 0,
     lateralAccelMps2: 0,
     longitudinalAccelMps2: 0,
   });
@@ -558,6 +569,90 @@ export function bodyTilt(
   };
 }
 
+/** Under this speed the front brakes win and the car stands; above it, it slides. */
+export const BURNOUT_HOLD_MPS = 3;
+/**
+ * Tread speed of a full burnout over the road. Far below a real one: any faster and the five
+ * spokes pass more than half a gap per frame, and the wheel appears to turn backwards.
+ */
+export const WHEELSPIN_FULL_MPS = 11;
+const WHEELSPIN_RISE_MPS2 = 34;
+/** The brakes that hold a burnout, from walking pace to nothing in a third of a second. */
+const BURNOUT_BRAKE_MPS2 = 9;
+/** How fast the tail comes round at full lock. A turn takes about six seconds. */
+const DOUGHNUT_RAD_PER_S = 1.05;
+/** What the pedals come to while sliding. Straight ahead they gain a little; sideways they lose. */
+const SLIDE_THROTTLE = 0.85;
+const SLIDE_BRAKE = 0.15;
+/** How loose the slide is, on the handbrake's scale of `1`. Less, because this one is steered. */
+const SLIDE_LOOSENESS = 0.8;
+const SLIDE_YAW_GAIN = 1.9;
+/** How strongly a tail that is out keeps coming round, per second: what counter-steer works against. */
+const SLIDE_SWING = 0.55;
+/** Tyres already spinning when the brake comes off: the launch, as a share of the engine. */
+const LAUNCH_GAIN = 0.4;
+const LAUNCH_FADE_MPS2 = 16;
+
+/** The tyres' own speed after one step: up while both pedals are down, away again afterwards. */
+function updateWheelspin(
+  wheelspinMps: number,
+  burnout: number,
+  holding: boolean,
+  throttle: number,
+  deltaS: number,
+): number {
+  if (burnout > 0) {
+    const full = holding ? WHEELSPIN_FULL_MPS : WHEELSPIN_FULL_MPS * 0.6;
+    return moveToward(wheelspinMps, full * burnout, WHEELSPIN_RISE_MPS2 * deltaS);
+  }
+  // Off the throttle the brake or the road catches them at once.
+  const fade = throttle > 0 ? LAUNCH_FADE_MPS2 : WHEELSPIN_RISE_MPS2 * 2;
+  return moveToward(wheelspinMps, 0, fade * deltaS);
+}
+
+/**
+ * Both pedals down at a standstill: the car stays and the back tyres spin.
+ *
+ * Steered, it turns about its front axle, because that is the end the brakes are holding; the
+ * tail swings round it, which is a doughnut. Nothing here depends on the hill, so it does not
+ * creep on one.
+ */
+function stepBurnout(
+  state: VehicleState,
+  input: VehicleInput,
+  burnout: number,
+  tuning: VehicleTuning,
+  deltaS: number,
+): VehicleState {
+  const steerRad = updateSteerAngle(state.steerRad, input.steer, 0, tuning, deltaS);
+  const speedMps = moveToward(state.speedMps, 0, BURNOUT_BRAKE_MPS2 * deltaS);
+  const wheelspinMps = updateWheelspin(state.wheelspinMps, burnout, true, 0, deltaS);
+  const spin = wheelspinMps / WHEELSPIN_FULL_MPS;
+  const yawRate = -(steerRad / tuning.maxSteerRad) * DOUGHNUT_RAD_PER_S * spin;
+  const slipRad = damp(state.slipRad, 0, tuning.slipRecoveryTauS, deltaS);
+  const turned = state.headingRad + yawRate * deltaS;
+  const half = tuning.wheelBaseM / 2;
+  const course = state.headingRad + state.slipRad;
+  return {
+    x:
+      state.x +
+      Math.sin(course) * speedMps * deltaS +
+      (Math.sin(state.headingRad) - Math.sin(turned)) * half,
+    z:
+      state.z +
+      Math.cos(course) * speedMps * deltaS +
+      (Math.cos(state.headingRad) - Math.cos(turned)) * half,
+    headingRad: wrapAngle(turned),
+    speedMps,
+    steerRad,
+    slipRad,
+    wheelspinMps,
+    // For the body only: it squats on its driven wheels and leans out of the turn.
+    lateralAccelMps2: yawRate * 4,
+    longitudinalAccelMps2: spin * 4,
+  };
+}
+
 /**
  * Advances the vehicle by one step.
  *
@@ -574,18 +669,45 @@ export function stepVehicle(
     return state;
   }
 
+  const burnout = clamp(input.burnout ?? 0, 0, 1);
+  if (burnout > 0 && state.speedMps < BURNOUT_HOLD_MPS) {
+    return stepBurnout(state, input, burnout, tuning, deltaS);
+  }
+
   const handbrake = clamp(input.handbrake, 0, 1);
   const steerRad = updateSteerAngle(state.steerRad, input.steer, state.speedMps, tuning, deltaS);
   // The scrub is charged against the slip the car came into the step with. Solving for the
   // two together would be a fixed point, and at 16 ms the difference is under a millinewton.
-  const forceN = longitudinalForceN(state.speedMps, input, tuning, state.slipRad);
-  const speedMps = integrateSpeed(state.speedMps, forceN, input, tuning, deltaS);
+  const pedals =
+    burnout === 0
+      ? input
+      : {
+          ...input,
+          throttle: lerp(input.throttle, SLIDE_THROTTLE, burnout),
+          brake: lerp(input.brake, SLIDE_BRAKE, burnout),
+        };
+  const wheelspinMps = updateWheelspin(state.wheelspinMps, burnout, false, pedals.throttle, deltaS);
+  const launchN =
+    burnout === 0
+      ? tuning.engineForceN *
+        LAUNCH_GAIN *
+        clamp(pedals.throttle, 0, 1) *
+        (state.wheelspinMps / WHEELSPIN_FULL_MPS)
+      : 0;
+  const forceN = longitudinalForceN(state.speedMps, pedals, tuning, state.slipRad) + launchN;
+  const speedMps = integrateSpeed(state.speedMps, forceN, pedals, tuning, deltaS);
 
   const longitudinalAccelMps2 = (speedMps - state.speedMps) / deltaS;
-  const gripScale = lerp(1, tuning.handbrakeYawGain, handbrake);
-  const yawRate = yawRateRadPerS(speedMps, steerRad, tuning, gripScale);
+  const gripScale = Math.max(
+    lerp(1, tuning.handbrakeYawGain, handbrake),
+    lerp(1, SLIDE_YAW_GAIN, burnout),
+  );
+  const steered = yawRateRadPerS(speedMps, steerRad, tuning, gripScale);
+  // A tail pushed out by its own tyres goes on coming round until it is steered back.
+  const yawRate = burnout === 0 ? steered : steered - state.slipRad * SLIDE_SWING * burnout;
   const lateralAccelMps2 = speedMps * yawRate;
-  const slipRad = updateSlipAngle(state.slipRad, yawRate, handbrake, tuning, deltaS);
+  const loose = Math.max(handbrake, burnout * SLIDE_LOOSENESS);
+  const slipRad = updateSlipAngle(state.slipRad, yawRate, loose, tuning, deltaS);
 
   // Integrating position at the midpoint heading rather than the start heading keeps a
   // constant-radius turn an actual circle instead of an outward spiral. The slip angle is
@@ -602,6 +724,7 @@ export function stepVehicle(
     speedMps,
     steerRad,
     slipRad,
+    wheelspinMps,
     lateralAccelMps2,
     longitudinalAccelMps2,
   };

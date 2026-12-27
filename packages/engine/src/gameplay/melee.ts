@@ -22,6 +22,17 @@ export const PUNCH_ARC_COS = 0.35;
 export interface MeleeSpot {
   readonly x: number;
   readonly z: number;
+  /** Given for both, somebody on another floor is out of reach: shops are under the street. */
+  readonly y?: number;
+  /** Reach to its middle, for something bigger than a person. A punch's reach when absent. */
+  readonly reachM?: number;
+}
+
+/** More than a slope can put between two people within arm's reach, less than a storey. */
+const FLOOR_GAP_M = 2.2;
+
+function onAnotherFloor(a: MeleeSpot, b: MeleeSpot): boolean {
+  return a.y !== undefined && b.y !== undefined && Math.abs(a.y - b.y) > FLOOR_GAP_M;
 }
 
 /**
@@ -34,7 +45,7 @@ export function withinPunchArc(origin: MeleeSpot, headingRad: number, target: Me
   const dx = target.x - origin.x;
   const dz = target.z - origin.z;
   const distance = Math.hypot(dx, dz);
-  if (distance > PUNCH_REACH_M) return false;
+  if (distance > PUNCH_REACH_M || onAnotherFloor(origin, target)) return false;
   if (distance <= 1e-3) return true;
   // The mesh faces +z, so heading maps to a direction the way the controller builds it.
   return (dx * Math.sin(headingRad) + dz * Math.cos(headingRad)) / distance >= PUNCH_ARC_COS;
@@ -61,6 +72,44 @@ export function nearestInArc<T>(
     const distanceM = Math.hypot(spot.x - origin.x, spot.z - origin.z);
     if (best === null || distanceM < best.distanceM) {
       best = { target, distanceM };
+    }
+  }
+  return best;
+}
+
+/** How much farther a full half turn makes a target count, when choosing what to swing at. */
+const TURN_PENALTY_M = 1.5;
+
+/**
+ * The heading that points a swing at the best thing in reach, or `null` with nothing there.
+ *
+ * A stick aims in the direction it walks, and nobody walks into a bin to line up a punch: they
+ * stop beside it and press the button. Without this the fist goes past whatever they were
+ * looking at. Near beats far, and in front beats behind; `maxTurnRad` keeps somebody running
+ * past from being spun round.
+ */
+export function headingToTarget(
+  origin: MeleeSpot,
+  headingRad: number,
+  candidates: Iterable<MeleeSpot>,
+  maxTurnRad: number,
+): number | null {
+  let best: number | null = null;
+  let bestCost = Infinity;
+  for (const spot of candidates) {
+    const dx = spot.x - origin.x;
+    const dz = spot.z - origin.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance > (spot.reachM ?? PUNCH_REACH_M) || distance <= 1e-3) continue;
+    if (onAnotherFloor(origin, spot)) continue;
+    const heading = Math.atan2(dx, dz);
+    const turn = Math.abs(
+      Math.atan2(Math.sin(heading - headingRad), Math.cos(heading - headingRad)),
+    );
+    const cost = distance + (turn / Math.PI) * TURN_PENALTY_M;
+    if (turn <= maxTurnRad && cost < bestCost) {
+      best = heading;
+      bestCost = cost;
     }
   }
   return best;

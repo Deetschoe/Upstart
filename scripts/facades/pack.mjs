@@ -35,15 +35,14 @@ const others = briefs
   .map((b) => b.slug);
 
 const FOLDERS = [
-  { dir: 'block-facades', grid: 2, size: 1024, materialKey: 'facades', slugs: HEROES },
+  { dir: 'block-facades', grid: 2, size: 1024, slugs: HEROES },
   {
     dir: 'block-facades-b',
     grid: 3,
     size: 1020,
-    materialKey: 'facades-b',
     slugs: others.slice(0, 9),
   },
-  { dir: 'block-facades-c', grid: 4, size: 1024, materialKey: 'facades-c', slugs: others.slice(9) },
+  { dir: 'block-facades-c', grid: 4, size: 1024, slugs: others.slice(9) },
 ];
 
 // Block frame (author-block.mjs) for the replace transforms.

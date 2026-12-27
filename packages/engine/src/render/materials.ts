@@ -10,11 +10,15 @@
  * cost one program. Ask for a twenty-first distinct key and construction throws — loudly,
  * at startup, where it is cheap to notice.
  *
- * Every material here is `MeshLambertMaterial` with vertex colours. That is the GTA III
+ * Everything the sun shines on is `MeshLambertMaterial` with vertex colours. That is the GTA III
  * decision from ENGINE.md restated as code: no PBR, no metalness/roughness, no normal
  * maps, no environment maps. Colour lives in the vertex buffer, which costs no texture
  * memory, no sampler and no atlas lookup, and it is what lets a whole tile of buildings
  * merge into one geometry.
+ *
+ * Three of them are extended rather than replaced: `terrain`, `buildings` and `props` run
+ * `./city-shader.js`, which draws windows, lane lines and foliage tint inside the same Lambert
+ * material. It adds no material, no texture and no draw call.
  *
  * **Exactly two materials are transparent**, `car-glass` and `clouds`, and adding a third
  * needs an argument this good. Transparency leaves the opaque pass and gets sorted
@@ -34,6 +38,8 @@ import {
   PointsMaterial,
   type Material,
 } from 'three';
+
+import { withCarLamps, withCityDetail, withFoliage, withStreetLight } from './city-shader.js';
 
 /** ENGINE.md's budget. Exported so the overlay and the report quote the same number. */
 export const MAX_UNIQUE_MATERIALS = 20;
@@ -70,6 +76,13 @@ export const PALETTE = Object.freeze({
   /** Interior trim — the steering wheel. Light enough to read against `carCabin`. */
   carTrim: 0x4a505c,
   tyre: 0x22242a,
+  /** Unpainted exterior plastic: valances, grille, shut lines. Not `tyre`, not `carCabin`. */
+  carPlastic: 0x2e3036,
+  carHeadLamp: 0xf2ecd8,
+  carTailLamp: 0xa3221d,
+  carRim: 0xc3c7cc,
+  carPlate: 0xe9e6da,
+  carSeat: 0x6b5544,
   landmark: 0x8d7f96,
 });
 
@@ -82,19 +95,25 @@ export const MATERIAL_KEYS = Object.freeze([
   'car-body',
   'car-glass',
   'car-wheel',
+  // Smoke off a spinning tyre and the rubber it leaves: `vehicle/tyre-smoke.ts`.
+  'tyre-smoke',
   'sky-dome',
   'sun-disc',
   'stars',
   'clouds',
   // The textured exceptions to the vertex-colour rule, budgeted deliberately: every
   // delta-placed street prop shares ONE 1K atlas ('props-atlas'), and the replaced
-  // building facades share three more, sized by distance from the Stonemill standpoint.
+  // building facades share one sheet of shop signs (`stream/facade-models.ts`).
   // Their maps are assigned by `stream/content-models.ts` once each atlas downloads;
   // until then they render their base colour — an unpainted prop, not an error.
   'props-atlas',
   'facades',
-  'facades-b',
-  'facades-c',
+  // Everybody on the pavement, over one sheet of faces and prints.
+  'people',
+  // Every room you can walk into: the café, the shops, the terminal. One sheet between them.
+  'interiors',
+  // The name, menu and pictures of whichever cafés are near. See `places/cafe-art.ts`.
+  'cafe-signs',
 ] as const);
 
 export type MaterialKey = (typeof MATERIAL_KEYS)[number];
@@ -118,15 +137,15 @@ export interface MaterialRegistry {
 function build(key: MaterialKey): Material {
   switch (key) {
     case 'terrain':
-      return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
     case 'buildings':
-      return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+      // One patch for both: a distant tile merges its buildings into the terrain buffer.
+      return withCityDetail(new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     case 'props':
-      return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+      return withFoliage(new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     case 'landmarks':
       return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
     case 'car-body':
-      return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+      return withCarLamps(new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     case 'car-glass':
       // The one transparent material in the game, and it earns its place: you have to be
       // able to see the driver. `depthWrite` is off so the glazing never occludes what is
@@ -141,7 +160,19 @@ function build(key: MaterialKey): Material {
         depthWrite: false,
       });
     case 'car-wheel':
-      return new MeshLambertMaterial({ color: new Color(PALETTE.tyre), flatShading: true });
+      // Vertex colours, for the alloys. One material still covers the whole wheel.
+      return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+
+    case 'tyre-smoke':
+      // Blended, with its own alpha at every corner. Lit, so that it is not white at night.
+      return new MeshLambertMaterial({
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
 
     // The sky's four. All of them are unlit — `MeshBasicMaterial`, not Lambert — because the
     // sky is not a thing the sun shines *on*; its colour is computed from where the sun is and
@@ -184,9 +215,9 @@ function build(key: MaterialKey): Material {
         depthTest: false,
       });
     case 'clouds':
-      // The one lit member. Clouds are real geometry at a real altitude, so they take the sun
-      // like everything else — that is what makes them go gold at sunset for free. Fog is off
-      // because they sit above it, and a cloud dissolved into the fog colour is just haze.
+      // Unlit like the rest of the sky: a cloud lit as a solid is a grey rock on its shaded side,
+      // so `clouds.ts` paints a soft gradient and the time of day into the vertices instead. Fog
+      // is off because they sit above it, and a cloud dissolved into fog is just haze.
       //
       // And the second transparent material in the game. It shipped opaque, on the reasoning
       // above, and an opaque low-poly cloud is a *solid* — it has a hard silhouette against
@@ -200,22 +231,28 @@ function build(key: MaterialKey): Material {
       // transparent pass per object, and there is one object, drawn after the opaque world and
       // before nothing. Within it the blending is order-independent in practice because every
       // fragment is very nearly the same white.
-      return new MeshLambertMaterial({
+      return new MeshBasicMaterial({
         vertexColors: true,
-        flatShading: true,
         fog: false,
         transparent: true,
         opacity: 0.72,
         depthWrite: false,
       });
 
+    case 'people':
+    case 'interiors':
+    case 'cafe-signs':
+      return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+
     case 'props-atlas':
-    case 'facades':
-    case 'facades-b':
-    case 'facades-c':
       // Colour comes from the atlas texture, not the vertex buffer; flat shading keeps
       // these sorting and lighting like everything else around them.
-      return new MeshLambertMaterial({ flatShading: true });
+      return withStreetLight(new MeshLambertMaterial({ flatShading: true }));
+
+    case 'facades':
+      // Drawn by the same shader as the baked walls, so the street is one kind of building.
+      // The map holds lettering only; everything but a sign points at its white strip.
+      return withCityDetail(new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
   }
 }
 

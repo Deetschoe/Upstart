@@ -104,6 +104,12 @@ export const FLIGHT_SPEED_MPS = 8;
 export const FLIGHT_BOOST = 5;
 
 /**
+ * How far the floor may drop in one frame and still be walked down rather than fallen off. A
+ * kerb and a couple of stairs are under it; the lowest roof in the city is well over.
+ */
+const STEP_DOWN_M = 0.4;
+
+/**
  * What a jump costs, and how long it takes to get it back.
  *
  * A leap used to be free: speed was carried through the air untouched and, because ground
@@ -251,6 +257,8 @@ export interface CharacterController {
   resolveWalls: (pose: WalkerPose, feetY: number) => WalkerPose;
   update(deltaS: number, intent: MoveIntent, cameraYawRad: number): void;
   teleport(x: number, y: number, z: number): void;
+  /** Turns the body to a heading at once. For a scene that is placed rather than walked into. */
+  face(headingRad: number): void;
 }
 
 export function createCharacterController(object: Object3D): CharacterController {
@@ -400,6 +408,11 @@ export function createCharacterController(object: Object3D): CharacterController
       landingRecoveryS = 0;
     },
 
+    face(next: number): void {
+      headingRad = next;
+      object.rotation.set(0, next, 0);
+    },
+
     update(deltaS: number, intent: MoveIntent, cameraYawRad: number): void {
       const wantsMove = intent.x !== 0 || intent.z !== 0;
 
@@ -470,7 +483,10 @@ export function createCharacterController(object: Object3D): CharacterController
       const boost = boosted ? FLIGHT_BOOST : 1;
       const free = (canSprint || boosted ? SPRINT_SPEED_MPS : RUN_SPEED_MPS) * speedScale * boost;
       const full = committed ? Math.min(free, COMMIT_SPEED_MPS) : free;
-      const targetSpeed = wantsMove ? full * cap : 0;
+      // A key is all or nothing and a stick is not: half a push is a stroll. Capped because a
+      // normalised diagonal lands a hair either side of one.
+      const push = Math.min(1, Math.hypot(intent.x, intent.z));
+      const targetSpeed = wantsMove ? full * cap * push : 0;
       // Speeding up and slowing down are different rates, and only speeding up is affected by
       // the air and by the landing — a character who cannot brake on touchdown is a character
       // who slides through the wall he was trying to stop at.
@@ -572,6 +588,14 @@ export function createCharacterController(object: Object3D): CharacterController
         // creative to 3.5 m/s² of acceleration every time you touch the pavement.
         if (landed && !flying) {
           landingRecoveryS = LANDING_RECOVERY_S;
+        }
+      } else if (grounded && !flying) {
+        // The floor went down under a character who was standing on it. A slope is followed; a
+        // roof edge is not. Without this gravity never starts and they walk off along the air.
+        if (object.position.y - floorY <= Math.max(STEP_DOWN_M, speedMps * deltaS * 1.5)) {
+          object.position.y = floorY;
+        } else {
+          grounded = false;
         }
       }
 

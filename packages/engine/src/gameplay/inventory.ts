@@ -27,7 +27,7 @@
  * drunk. A `building` is not consumed at all — it is placed, and the runtime is what knows
  * the difference.
  */
-export type ItemKind = 'food' | 'drink' | 'building';
+export type ItemKind = 'food' | 'drink' | 'building' | 'laptop' | 'coffee' | 'boardingPass';
 
 /** Every slot the player owns, quick bar included. */
 export const INVENTORY_SLOTS = 20;
@@ -156,4 +156,24 @@ export function createInventory(
       return previous;
     },
   };
+}
+
+/**
+ * Adds an item the player is about to be told to use, and makes sure it lands in a quick slot.
+ *
+ * {@link Inventory.add} takes the first empty slot, which for a player with full hands is in
+ * storage, where the slot buttons cannot reach it: "pick the building" would then point at
+ * something out of reach. What gives way is food or drink, never the laptop or a boarding pass,
+ * and it moves into storage. Only when the whole bag is full is the snack lost.
+ */
+export function addToHand(inventory: Inventory, kind: ItemKind): void {
+  const quick = inventory.slots.slice(0, inventory.quickSlots);
+  const snack = quick.findIndex((slot) => slot === 'food' || slot === 'drink');
+  const spare = snack === -1 ? quick.findIndex((slot) => slot === 'coffee') : snack;
+  if (quick.includes(null) || spare === -1) {
+    inventory.add(kind);
+    return;
+  }
+  const moved = inventory.exchange(spare, kind);
+  if (moved !== null) inventory.add(moved);
 }
