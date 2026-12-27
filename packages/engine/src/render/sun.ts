@@ -61,6 +61,7 @@ import {
 
 import { inverseLerpClamped, lerp } from '../core/math.js';
 import { CITY_UNIFORMS, advanceWind } from './city-shader.js';
+import { streetWetness } from './wet-street-shader.js';
 import { createCelestial, type Celestial } from './celestial.js';
 import { createClouds, type Clouds } from './clouds.js';
 import { PALETTE, type MaterialRegistry } from './materials.js';
@@ -409,6 +410,7 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
     state.azimuthRad = azimuthRad;
     state.daylight = daylight;
     CITY_UNIFORMS.night.value = 1 - daylight;
+    CITY_UNIFORMS.wet.value = streetWetness(utcMs, daylight);
     street.intensity = lerp(STREET_INTENSITY_NIGHT, STREET_INTENSITY_DAY, daylight);
   }
 

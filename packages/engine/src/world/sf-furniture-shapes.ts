@@ -9,9 +9,9 @@ import { BufferGeometry, Color, Float32BufferAttribute, IcosahedronGeometry, Vec
 
 import { chanceAt } from './sf-furniture.js';
 
-type Point = readonly [x: number, y: number, z: number];
+export type Point = readonly [x: number, y: number, z: number];
 /** Half sizes, for a box round a middle. */
-type Size = readonly [x: number, y: number, z: number];
+export type Size = readonly [x: number, y: number, z: number];
 
 const BURIED_M = 0.6;
 const BARK = 0x5d4c3e;
@@ -23,7 +23,7 @@ const GLASS = 0x8fa3a8;
 const LAMPLIGHT = 0xffe2ad;
 
 /** Collects flat triangles, each with a colour and one number more for the shader. */
-class Shape {
+export class Shape {
   private readonly position: number[] = [];
   private readonly colour: number[] = [];
   private readonly weight: number[] = [];
@@ -165,14 +165,14 @@ export function distantTree(): BufferGeometry {
   return tree.build('sway');
 }
 
-/** Its arm reaches over the road, which is the way it faces. */
-export function streetLamp(): BufferGeometry {
+/** Its arm reaches over the road, which is the way it faces. No light in a broken one. */
+export function streetLamp(isBroken = false): BufferGeometry {
   const lamp = new Shape();
   lamp.post([0, -BURIED_M, 0], [0, 0.55, 0], 0.15, 0.11, 5, STEEL);
   lamp.post([0, 0.55, 0], [0, 6.6, 0], 0.075, 0.05, 5, STEEL);
   lamp.box([0, 6.62, 0.7], [0.035, 0.035, 0.75], STEEL);
   lamp.box([0, 6.66, 1.5], [0.17, 0.06, 0.36], STEEL);
-  lamp.box([0, 6.57, 1.5], [0.13, 0.04, 0.3], LAMPLIGHT, 1.6);
+  lamp.box([0, 6.57, 1.5], [0.13, 0.04, 0.3], LAMPLIGHT, isBroken ? 0 : 1.6);
   return lamp.build('lamp');
 }
 
@@ -192,16 +192,17 @@ export function litterBin(): BufferGeometry {
   return bin.build('lamp');
 }
 
-/** Open to the road, with a lit poster at one end. */
-export function busShelter(): BufferGeometry {
+/** Open to the road, with a lit poster at one end. A broken one has lost its glass and its light. */
+export function busShelter(isBroken = false): BufferGeometry {
   const shelter = new Shape();
   shelter.box([0, 2.45, 0.05], [1.95, 0.05, 0.75], 0xb8462f);
   for (const x of [-1.8, 0, 1.8])
     shelter.post([x, -BURIED_M, -0.6], [x, 2.4, -0.6], 0.05, 0.05, 4, STEEL);
   shelter.post([-1.8, -BURIED_M, 0.6], [-1.8, 2.4, 0.6], 0.05, 0.05, 4, STEEL);
-  shelter.box([0, 1.3, -0.62], [1.78, 0.85, 0.02], GLASS);
+  if (isBroken) shelter.box([0, 0.47, -0.62], [1.78, 0.03, 0.02], STEEL);
+  else shelter.box([0, 1.3, -0.62], [1.78, 0.85, 0.02], GLASS);
   shelter.box([1.8, 1.25, 0], [0.07, 0.95, 0.58], STEEL);
-  shelter.box([1.8, 1.27, 0], [0.09, 0.78, 0.48], 0xd9d2b8, 0.55);
+  shelter.box([1.8, 1.27, 0], [0.09, 0.78, 0.48], 0xd9d2b8, isBroken ? 0 : 0.55);
   shelter.box([-0.35, 0.47, -0.35], [1.1, 0.03, 0.17], WOOD);
   return shelter.build('lamp');
 }

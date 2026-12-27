@@ -6,15 +6,16 @@
  * city in free roam gets the same storeys, windows, doors and shopfronts as the streamed one.
  * `world/sf-surface.ts` writes where each fragment is on its wall; this reads it.
  *
- * It costs what the Mission's does: no draw call, no triangle, no texture, and the one material
- * the model already had. The distance fade is `cityWall`'s own.
+ * It costs no triangle and no texture, and a draw call for each kind of face in a square: see {@link SfPart}.
+ * The distance fade is `cityWall`'s own.
  */
 
 import type { Material, WebGLProgramParametersWithUniforms } from 'three';
 
 import { SF_SHEET_Y } from '../world/sf-sea.js';
 import { CITY_FRAGMENT_HEAD, CITY_UNIFORMS } from './city-shader.js';
-import { SF_GROUND_GLSL, SF_GROUND_SURFACE } from './sf-ground-shader.js';
+import { SF_GROUND_GLSL, SF_YARDS_GLSL, SF_GROUND_SURFACE } from './sf-ground-shader.js';
+import { wetStreetGlsl } from './wet-street-shader.js';
 
 /** What a face of the model is. The first three are `cityWall`'s own numbers. */
 export const SF_SURFACE = Object.freeze({
@@ -443,23 +444,21 @@ const FRAGMENT_FOG = /* glsl */ `
 #endif
 `;
 
-const FRAGMENT_COLOUR = /* glsl */ `
+const COLOUR_HEAD = /* glsl */ `
 #include <color_fragment>
 vec3 cityGlow = vec3(0.0);
 {
   // This city has no lamp posts to measure from, so its streets are lit evenly: brightest on the
   // ground and gone by the third floor, which leaves the windows to light whatever is above.
   vec3 lamp = LAMP_COLOUR * cityNight;
-  vec2 at = vCityPosition.xz;
-  float px = max(length(fwidth(at)) * 0.7, 1e-4);
-  float near = 1.0 - smoothstep(0.1, 0.5, px);
-  if (vSurfaceB.x > 19.5) {
-    sfGround(diffuseColor.rgb, at, px);
-    cityGlow = diffuseColor.rgb * (lamp * 0.04 + NIGHT_AIR * 0.6 * cityNight);
-    diffuseColor.rgb *= 1.0 - 0.6 * cityNight;
-  } else if (vSurfaceB.x > 9.5) {
-    sfLandmark(diffuseColor.rgb, cityGlow);
-  } else if (vSurfaceB.x < 3.5) {
+`;
+
+const HOUSES_COLOUR = /* glsl */ `
+  if (vSurfaceB.x > 3.5) {
+    cityRoof(diffuseColor.rgb, cityGlow);
+    cityGlow += diffuseColor.rgb * NIGHT_AIR * 0.7 * cityNight;
+    diffuseColor.rgb *= 1.0 - 0.8 * cityNight;
+  } else {
     cityDistrict = sfDistrict(vSurfaceA.z, vSurfaceA.w, vSurfaceB.y);
     cityWall(diffuseColor.rgb, cityGlow);
     // From across the city a wall of windows is under a pixel each, and their average alone makes
@@ -476,15 +475,34 @@ vec3 cityGlow = vec3(0.0);
     vec3 paint = diffuseColor.rgb;
     diffuseColor.rgb *= 1.0 - cityNight * mix(0.4, 0.78, smoothstep(2.5, 13.0, vSurfaceA.y));
     cityGlow += paint * lamp * 0.2 * (1.0 - smoothstep(0.0, 9.0, vSurfaceA.y));
-  } else if (vSurfaceB.x < 4.5) {
-    cityRoof(diffuseColor.rgb, cityGlow);
-    cityGlow += diffuseColor.rgb * NIGHT_AIR * 0.7 * cityNight;
-    diffuseColor.rgb *= 1.0 - 0.8 * cityNight;
-  } else if (vSurfaceB.x < 8.5) {
-    sfStreet(diffuseColor.rgb, at, px);
-    cityGlow = diffuseColor.rgb * (lamp * 0.62 * sfPools() + NIGHT_AIR * cityNight);
-    diffuseColor.rgb *= 1.0 - 0.5 * cityNight;
-  } else if (abs(vCityPosition.y - SF_SHEET_Y * 0.5) < 0.022) {
+  }
+`;
+
+const ON_THE_GROUND = /* glsl */ `
+  vec2 at = vCityPosition.xz;
+  float px = max(length(fwidth(at)) * 0.7, 1e-4);
+`;
+
+const PLACES_COLOUR = /* glsl */ `${ON_THE_GROUND}
+  sfGround(diffuseColor.rgb, at, px);
+  cityGlow = diffuseColor.rgb * (lamp * 0.04 + NIGHT_AIR * 0.6 * cityNight);
+  diffuseColor.rgb *= 1.0 - 0.6 * cityNight;
+`;
+
+const STREETS_COLOUR = /* glsl */ `${ON_THE_GROUND}
+  sfStreet(diffuseColor.rgb, at, px);
+  cityGlow = diffuseColor.rgb * (lamp * 0.62 * sfPools() + NIGHT_AIR * cityNight);
+  diffuseColor.rgb *= 1.0 - 0.5 * cityNight;
+  if (vSurfaceB.x < 6.5) {
+    // The patch in the middle of a junction has no numbers of its own.
+    float mouth = vSurfaceB.w > 0.5 ? min(vSurfaceA.y, vSurfaceA.z) : 0.0;
+    cityWetStreet(diffuseColor.rgb, cityGlow, vSurfaceA.x, vSurfaceA.y, vSurfaceA.w, mouth);
+  }
+`;
+
+const LAND_COLOUR = /* glsl */ `${ON_THE_GROUND}
+  float near = 1.0 - smoothstep(0.1, 0.5, px);
+  if (abs(vCityPosition.y - SF_SHEET_Y * 0.5) < 0.022) {
     // The dead flat sheet the export has where the Bay is, see world/sf-sea.ts. The near copy of
     // a square stores it at -0.031 and the far one at 0.
     // It takes the light as it comes, by night too, as the sea it runs into beyond the model does.
@@ -538,29 +556,111 @@ vec3 cityGlow = vec3(0.0);
     cityGlow = diffuseColor.rgb * (lamp * 0.04 + NIGHT_AIR * 0.6 * cityNight);
     diffuseColor.rgb *= 1.0 - 0.6 * cityNight;
   }
-}
 `;
 
-/** Adds the surface detail to the model's one Lambert material. Returns the same object. */
-export function withSfDetail<T extends Material>(material: T): T {
+/**
+ * The ground from over a kilometre away, where a pixel is wider than a kerb and than any line on
+ * the road: the average of what the parts above draw, in the few lines that takes.
+ */
+const DISTANT_GROUND_COLOUR = /* glsl */ `
+    vec2 at = vCityPosition.xz;
+    float broad = cityNoise(at * 0.07);
+    float air = 0.6;
+    float lit = 0.04;
+    float dim = 0.6;
+    if (vSurfaceB.x > 19.5) {
+      diffuseColor.rgb *= 0.88 + 0.24 * broad;
+    } else if (vSurfaceB.x < 8.5) {
+      if (vSurfaceB.x < 6.5) diffuseColor.rgb = CITY_TAR * (0.9 + 0.26 * broad);
+      air = 1.0;
+      lit = 0.62 * sfPools();
+      dim = 0.5;
+    } else if (abs(vCityPosition.y - SF_SHEET_Y * 0.5) < 0.022) {
+      diffuseColor.rgb = SF_WATER;
+      air = 0.0;
+      lit = 0.0;
+      dim = 0.0;
+    } else {
+      diffuseColor.rgb *= 0.88 + 0.24 * broad;
+      vec3 face = normalize(cross(dFdx(vCityPosition), dFdy(vCityPosition)));
+      if (abs(face.y) < 0.5) {
+        diffuseColor.rgb = vec3(0.32, 0.31, 0.28) * (0.84 + 0.32 * broad);
+      } else if (sfHasYards(at)) {
+        float yard = cityNoise(at * vec2(0.038, 0.026) + 7.3);
+        vec3 turf = mix(vec3(0.19, 0.225, 0.095), vec3(0.36, 0.34, 0.29), smoothstep(0.45, 0.52, yard));
+        diffuseColor.rgb = mix(diffuseColor.rgb, turf, 0.6 * (1.0 - smoothstep(0.52, 0.58, yard)));
+      } else {
+        diffuseColor.rgb = vec3(0.19, 0.188, 0.183) * (0.9 + 0.2 * cityHash(floor(at / vec2(26.0, 19.0))));
+      }
+      float south = smoothstep(1690.0, 1868.0, at.y + 70.0 * (cityNoise(at * 0.021) - 0.5));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.22, 0.1), south);
+    }
+    cityGlow = diffuseColor.rgb * (lamp * lit + NIGHT_AIR * air * cityNight);
+    diffuseColor.rgb *= 1.0 - dim * cityNight;
+`;
+
+/**
+ * What the city's faces are drawn as: a program each, not one with a branch for each.
+ *
+ * It was one, and it took a third of a second a frame downtown on an M2 Pro, where any one of its
+ * branches alone took a few milliseconds. A program that long does not fit what the graphics chip
+ * keeps to hand, and every pixel pays for that whichever branch it takes. So a square is drawn in
+ * as many goes as it has kinds of face, see `world/sf-parts.ts`. Put anything new in the part it
+ * belongs to.
+ *
+ * `distant` is for the squares over a kilometre away, some forty of them in one look: houses and
+ * ground in one go, because four goes each is more draw calls than the whole game may have.
+ */
+export type SfPart = 'houses' | 'landmarks' | 'streets' | 'land' | 'places' | 'distant';
+
+const PARTS: Readonly<Record<SfPart, { readonly page: string; readonly colour: string }>> =
+  Object.freeze({
+    houses: { page: '', colour: HOUSES_COLOUR },
+    landmarks: {
+      page: LANDMARK_GLSL,
+      colour: '  sfLandmark(diffuseColor.rgb, cityGlow);\n',
+    },
+    streets: { page: wetStreetGlsl('spaced'), colour: STREETS_COLOUR },
+    land: { page: SF_GROUND_GLSL, colour: LAND_COLOUR },
+    places: { page: SF_GROUND_GLSL, colour: PLACES_COLOUR },
+    distant: {
+      page: SF_YARDS_GLSL,
+      colour: `  if (vSurfaceB.x > 4.5) {\n${DISTANT_GROUND_COLOUR}  } else {\n${HOUSES_COLOUR}  }\n`,
+    },
+  });
+
+/** Which part a face belongs to, from the first number of its `surface`. */
+export function sfPartOf(surface: number, distant = false): SfPart {
+  const landmark = surface >= SF_LANDMARK_SURFACE.plain && surface <= SF_LANDMARK_SURFACE.seats;
+  if (distant && !landmark) return 'distant';
+  if (surface < SF_SURFACE.road) return 'houses';
+  if (surface < SF_SURFACE.ground) return 'streets';
+  if (surface < SF_LANDMARK_SURFACE.plain) return 'land';
+  return landmark ? 'landmarks' : 'places';
+}
+
+/** Adds the surface detail of one part to a Lambert material. Returns the same object. */
+export function withSfDetail<T extends Material>(material: T, part: SfPart): T {
+  const { page, colour } = PARTS[part];
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     shader.uniforms['cityNight'] = CITY_UNIFORMS.night;
     shader.uniforms['cityLamps'] = CITY_UNIFORMS.lamps;
+    shader.uniforms['cityWet'] = CITY_UNIFORMS.wet;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${VERTEX_HEAD}`)
       .replace('#include <project_vertex>', `#include <project_vertex>${VERTEX_BODY}`);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <fog_pars_fragment>',
-        `#include <fog_pars_fragment>${CITY_FRAGMENT_HEAD}${FRAGMENT_HEAD}${SF_GROUND_GLSL}${LANDMARK_GLSL}`,
+        `#include <fog_pars_fragment>${CITY_FRAGMENT_HEAD}${FRAGMENT_HEAD}${page}`,
       )
-      .replace('#include <color_fragment>', FRAGMENT_COLOUR)
+      .replace('#include <color_fragment>', `${COLOUR_HEAD}${colour}}`)
       .replace(
         '#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>\ntotalEmissiveRadiance += cityGlow;',
       )
       .replace('#include <fog_fragment>', FRAGMENT_FOG);
   };
-  material.customProgramCacheKey = (): string => 'sf-detail';
+  material.customProgramCacheKey = (): string => `sf-${part}`;
   return material;
 }

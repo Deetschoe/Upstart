@@ -7,6 +7,9 @@
  * all that is not a tree. What is drawn is chosen again when the camera has moved or turned enough
  * for it to matter, and not every frame.
  *
+ * What is knocked over is left out, and drawn by `layers/street-life-layer.ts` instead. A car that
+ * is fast enough to go through a thing is not stopped by it either.
+ *
  * The Mission has furniture of its own, out of the bake. There this draws nothing and is not solid.
  */
 
@@ -23,6 +26,7 @@ import {
   type BufferGeometry,
 } from 'three';
 
+import { BIKE_KG, CAR_KG, givesWay } from '../gameplay/knock.js';
 import { triangleCount } from '../render/scene-budget.js';
 import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
 import type { Blocker } from './blockers.js';
@@ -52,6 +56,7 @@ import {
   slotOf,
   type SfFurniture,
 } from './sf-furniture.js';
+import { BREAKABLE, isAway, isDown, reportFurniture, standingVersion } from './street-standing.js';
 
 /** The camera has to do one of these before anything is chosen again. */
 const MOVED_M = 4;
@@ -173,6 +178,7 @@ function createStand(host: WorldHost, furniture: SfFurniture): Stand {
   const eye = new Vector3(Infinity, 0, 0);
   const facing = new Quaternion();
   let lens = 0;
+  let seenVersion = standingVersion();
   let shown: readonly number[] = [];
   let hidden = new Set<number>();
 
@@ -228,8 +234,9 @@ function createStand(host: WorldHost, furniture: SfFurniture): Stand {
 
     slots.forEach((slot, i) => {
       const index = picked.fittings[i];
-      fittings.setVisibleAt(slot, index !== undefined);
-      if (index === undefined) return;
+      const isDrawn = index !== undefined && !isAway(index);
+      fittings.setVisibleAt(slot, isDrawn);
+      if (!isDrawn) return;
       fittings.setGeometryIdAt(slot, shapeIds[kindOf(furniture, index) - SF_FURNITURE.lamp]!);
       fittings.setMatrixAt(slot, placed(index, 1));
     });
@@ -254,7 +261,7 @@ function createStand(host: WorldHost, furniture: SfFurniture): Stand {
       const pz = z[index]! - camera.position.z;
       const t = Math.min(0.95, Math.max(0, (px * dx + pz * dz) / Math.max(long, 0.01)));
       const wideM = kind === SF_FURNITURE.shelter ? 2.1 : 0.45;
-      const isInWay = Math.hypot(px - dx * t, pz - dz * t) < wideM;
+      const isInWay = Math.hypot(px - dx * t, pz - dz * t) < wideM || isAway(index);
       if (isInWay === hidden.has(index)) return;
       fittings.setVisibleAt(slots[i]!, !isInWay);
       if (isInWay) hidden.add(index);
@@ -270,8 +277,10 @@ function createStand(host: WorldHost, furniture: SfFurniture): Stand {
       if (
         eye.distanceTo(camera.position) > MOVED_M ||
         facing.angleTo(camera.quaternion) > TURNED_RAD ||
-        Math.abs(zoom - lens) > 0.03 * lens
+        Math.abs(zoom - lens) > 0.03 * lens ||
+        seenVersion !== standingVersion()
       ) {
+        seenVersion = standingVersion();
         eye.copy(camera.position);
         facing.copy(camera.quaternion);
         lens = zoom;
@@ -298,13 +307,16 @@ function createStand(host: WorldHost, furniture: SfFurniture): Stand {
   };
 }
 
-/** Adds what is solid of everything within `radiusM`. */
+const always = (): boolean => true;
+
+/** Adds what is solid of everything within `radiusM`, but for what `isSolid` says is not. */
 export function collectSolid(
   furniture: SfFurniture,
   atX: number,
   atZ: number,
   radiusM: number,
   out: Blocker[],
+  isSolid: (index: number, kind: number) => boolean = always,
 ): void {
   const { squareM, minX, minZ, cols, rows, first, x, y, z, headingRad } = furniture;
   const reachM = radiusM + WIDEST_M;
@@ -324,6 +336,7 @@ export function collectSolid(
         const slot = slotOf(furniture, kind, col, row);
         for (let i = first[slot]!; i < first[slot + 1]!; i += 1) {
           if (Math.hypot(x[i]! - atX, z[i]! - atZ) > reachM) continue;
+          if (!isSolid(i, kind)) continue;
           const solid = SOLID[kind] ?? {
             along: [0],
             halfM: 0.17 * sizeOf(kind, x[i]!, z[i]!),
@@ -351,6 +364,16 @@ export function collectSolid(
 /** Asked every frame, and what is asked for hardly moves. */
 const ASKED_AGAIN_M = 3;
 
+/** What was solid the last time somebody asked. A car and a walker each ask for their own circle. */
+interface Asked {
+  readonly radiusM: number;
+  x: number;
+  z: number;
+  version: number;
+  openTo: number;
+  readonly list: Blocker[];
+}
+
 export function createSfFurnitureLayer(
   host: WorldHost,
   load: FurnitureLoader = download,
@@ -360,7 +383,24 @@ export function createSfFurnitureLayer(
   let stand: Stand | null = null;
   let isAsked = false;
   let inCity = false;
-  const solid = { x: Infinity, z: Infinity, radiusM: 0, list: [] as Blocker[] };
+  const asked: Asked[] = [];
+  /** A bit for each kind that whatever is being driven would go straight through. */
+  let openTo = 0;
+  const isSolid = (index: number, kind: number): boolean =>
+    (openTo & (1 << kind)) === 0 && !isDown(index);
+
+  function opened(ride: WorldFrame['ride'] | undefined): number {
+    if (ride == null) return 0;
+    let bits = 0;
+    for (let kind = SF_FURNITURE.lamp; kind <= SF_FURNITURE.planter; kind += 1) {
+      const breakable = BREAKABLE[kind];
+      if (breakable === undefined) continue;
+      if (givesWay(breakable, ride.speedMps, ride.kind === 'bike' ? BIKE_KG : CAR_KG)) {
+        bits |= 1 << kind;
+      }
+    }
+    return bits;
+  }
 
   async function fetchFurniture(): Promise<void> {
     const file = await load(abort.signal);
@@ -370,13 +410,16 @@ export function createSfFurnitureLayer(
       return;
     }
     const decoded = await decodeFurniture(file);
-    if (!abort.signal.aborted) furniture = decoded;
+    if (abort.signal.aborted) return;
+    furniture = decoded;
+    reportFurniture(decoded);
   }
 
   return {
     id: 'sf-furniture',
     update(frame): void {
       inCity = frame.world === 'city';
+      openTo = opened(frame.ride);
       if (!inCity) {
         stand?.hide();
         return;
@@ -393,17 +436,25 @@ export function createSfFurnitureLayer(
     },
     collectBlockers(x, z, radiusM, out): void {
       if (!inCity || furniture === null) return;
-      if (Math.hypot(x - solid.x, z - solid.z) > ASKED_AGAIN_M || radiusM !== solid.radiusM) {
-        Object.assign(solid, { x, z, radiusM });
-        solid.list.length = 0;
-        collectSolid(furniture, x, z, radiusM + ASKED_AGAIN_M, solid.list);
+      let last: Asked | undefined;
+      for (const one of asked) if (one.radiusM === radiusM) last = one;
+      if (last === undefined) {
+        last = { radiusM, x: Infinity, z: Infinity, version: -1, openTo: 0, list: [] };
+        asked.push(last);
       }
-      for (const blocker of solid.list) out.push(blocker);
+      const hasMoved = Math.hypot(x - last.x, z - last.z) > ASKED_AGAIN_M;
+      if (hasMoved || last.version !== standingVersion() || last.openTo !== openTo) {
+        Object.assign(last, { x, z, version: standingVersion(), openTo });
+        last.list.length = 0;
+        collectSolid(furniture, x, z, radiusM + ASKED_AGAIN_M, last.list, isSolid);
+      }
+      for (const blocker of last.list) out.push(blocker);
     },
     dispose(): void {
       abort.abort();
       stand?.dispose();
       stand = null;
+      if (furniture !== null) reportFurniture(null);
       furniture = null;
       inCity = false;
     },

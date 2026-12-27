@@ -10,6 +10,7 @@ import { BatchedMesh, Color, Euler, Matrix4, Vector3, type Material } from 'thre
 
 import type { SceneBudget } from '../render/scene-budget.js';
 import { gapToPoint, type Touch } from './contact.js';
+import { personIn, SEATS } from './driver-shapes.js';
 import type { Car } from './driving.js';
 import { STREET_SADDLE } from './handling.js';
 import type { Light } from './lanes.js';
@@ -104,7 +105,8 @@ const DOME = 7;
 const BRAKE = 8;
 const LEFT = 9;
 const RIGHT = 10;
-const PARTS = 11;
+const DRIVER = 11;
+const PARTS = 12;
 
 interface KindIds {
   readonly paint: number;
@@ -172,6 +174,9 @@ export function createFleetView(
       farTrim: like?.farTrim ?? solid(from.farTrim),
     };
   }
+  const calmIds = shapes.drivers.calm.map(solid);
+  const angryIds = shapes.drivers.angry.map(solid);
+  const riderIds = shapes.drivers.riders.map(solid);
   const cranksId = solid(shapes.cranks);
   const pedalId = solid(shapes.pedal);
   const wheelId = solid(shapes.wheel);
@@ -340,7 +345,7 @@ export function createFleetView(
       local.makeRotationFromEuler(turn).setPosition(0.38, 1.02, 0.66);
       show(slot.parts[SIGN] ?? 0, helmId, matrix.multiplyMatrices(shell, local));
       body.setVisibleAt(slot.parts[PAINT] ?? 0, false);
-      hide(slot, WHEELS, RIGHT);
+      hide(slot, WHEELS, DRIVER);
       glass.setVisibleAt(slot.glass, false);
       return;
     }
@@ -362,6 +367,17 @@ export function createFleetView(
     } else if (!isNear || kind !== 'cyclist' || !car.isTaken) {
       body.setVisibleAt(slot.parts[DOME] ?? 0, false);
     }
+
+    const seat = SEATS[kind];
+    if (isNear && !car.isTaken && seat !== null) {
+      const people = kind === 'cyclist' ? riderIds : car.isAngry ? angryIds : calmIds;
+      local.makeTranslation(seat[0], seat[1], seat[2]);
+      show(
+        slot.parts[DRIVER] ?? 0,
+        people[personIn(car, people.length)] ?? 0,
+        matrix.multiplyMatrices(shell, local),
+      );
+    } else body.setVisibleAt(slot.parts[DRIVER] ?? 0, false);
 
     const isBraking = car.isTaken
       ? car.accelMps2 < -2 && car.speedMps > 0.4

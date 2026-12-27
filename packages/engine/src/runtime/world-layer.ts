@@ -192,6 +192,23 @@ export interface WorldHost {
   lend?(ride: LoanedRide): boolean;
   /** Whether `lend` would say yes, so nobody is offered what they cannot have. */
   readonly mayLend?: boolean;
+  /**
+   * Somebody drives into a vehicle of the player's: their car, their bicycle, or whatever they
+   * sit in. Moves and turns it, stopping at walls and at the edge of the world, rocks it by
+   * `joltRad`, and says where it ended up. It costs nobody any health. `null` where there is no
+   * such vehicle, or where others share the world and would not see it move.
+   */
+  push?(
+    what: 'car' | 'bike' | 'ride',
+    dx: number,
+    dz: number,
+    turnRad: number,
+    joltRad: number,
+  ): WorldPose | null;
+  /** What the player drives went through something, and keeps this share of its speed, `0`–`1`. */
+  slowRide?(kept: number): void;
+  /** How far the nearest rubbish bag is that a punch from here would land on, `null` for none. */
+  bagWithinM?(x: number, z: number, headingRad: number): number | null;
   /** Dresses the player in this for as long as the world is up. */
   wear?(look: CharacterLook): void;
   /** The moment the sky is showing, for anything that is different at night. */

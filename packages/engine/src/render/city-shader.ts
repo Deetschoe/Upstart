@@ -33,14 +33,12 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 
+import { MAX_LAMPS } from './city-lamps.js';
 import { STREET_GLSL } from './street-shader.js';
 import { WALL_GLSL } from './wall-shader.js';
+import { wetStreetGlsl } from './wet-street-shader.js';
 
-/**
- * How many street lamps can light the ground. Every lit fragment measures its distance to each, so
- * this is a cost and not a formality; the bake stands six.
- */
-export const MAX_LAMPS = 8;
+export { MAX_LAMPS };
 
 /**
  * Shared by reference with every patched material.
@@ -50,6 +48,8 @@ export const MAX_LAMPS = 8;
  */
 export const CITY_UNIFORMS = {
   night: { value: 0 },
+  /** How wet the streets are, 0 to 1, see `streetWetness`. */
+  wet: { value: 0 },
   timeS: { value: 0 },
   /** Whoever the camera is following, about chest high, in world metres. `w` is half their width. */
   followed: { value: new Vector4() },
@@ -794,6 +794,10 @@ if (vSurfaceB.x > 0.5) {
     // This is on top of the street light in sun.ts, which reaches people and cars as well.
     cityGlow = diffuseColor.rgb * LAMP_COLOUR * 0.85 * cityLamplight()
       + diffuseColor.rgb * NIGHT_AIR * cityNight;
+    if (vSurfaceB.x < 5.5) {
+      float mouth = vSurfaceB.w > 0.0 ? abs(vSurfaceB.z) - vSurfaceB.w : 100.0;
+      cityWetStreet(diffuseColor.rgb, cityGlow, vSurfaceA.x, vSurfaceA.y, vSurfaceA.z, mouth);
+    }
   } else if (vSurfaceB.x < 9.5) {
     cityGround(diffuseColor.rgb);
     cityGlow = diffuseColor.rgb * LAMP_COLOUR * 0.6 * cityLamplight()
@@ -810,12 +814,16 @@ export function withCityDetail<T extends Material>(material: T): T {
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     shader.uniforms['cityNight'] = CITY_UNIFORMS.night;
     shader.uniforms['cityLamps'] = CITY_UNIFORMS.lamps;
+    shader.uniforms['cityWet'] = CITY_UNIFORMS.wet;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${CITY_VERTEX_HEAD}`)
       .replace('#include <project_vertex>', `#include <project_vertex>${CITY_VERTEX_BODY}`);
     // After the fog uniforms, because the glass reflects `fogColor`, which is the sky's.
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <fog_pars_fragment>', `#include <fog_pars_fragment>${CITY_FRAGMENT_HEAD}`)
+      .replace(
+        '#include <fog_pars_fragment>',
+        `#include <fog_pars_fragment>${CITY_FRAGMENT_HEAD}${wetStreetGlsl('standing')}`,
+      )
       .replace('#include <color_fragment>', CITY_FRAGMENT_COLOUR)
       .replace(
         '#include <emissivemap_fragment>',

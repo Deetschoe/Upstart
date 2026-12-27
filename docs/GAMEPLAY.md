@@ -203,8 +203,9 @@ is the whole fix: the ground query counts a rooftop — walk onto a roof and you
 on it — so a step into a footprint used to find the roof twenty metres up and snap you onto
 it, which read as an invisible barrier at the edge of a building you were somehow standing
 on top of. A blocker is ignored once your feet are at or above its roof, so flying over the
-city is unobstructed and a landing sticks. People and traffic are solid too. Street furniture, trees
-and trash are passable.
+city is unobstructed and a landing sticks. People and traffic are solid too. Trash is
+passable. San Francisco's street furniture and trees are solid while they stand (_Streets that
+break_ below).
 
 **The wall you hit is the wall you see.** Mission streets run about 4.5° off the axes, so a
 bounding box stood up to two metres off some fronts and inside others. Baked buildings carry the
@@ -1235,6 +1236,33 @@ While it is up the tile streamer is **frozen**, not merely hidden. Ranging six k
 a bake that covers nine tiles would otherwise evict the Mission and then ask the server for
 hundreds of tiles nobody has ever baked.
 
+#### Streets that break
+
+**Bins, benches, planters, bus shelters, lamps, parking meters and newspaper boxes come loose.** A car at
+speed sends them off with the spin, bounce, debris, crash and rumble their weight asks for, and loses
+some of its speed by the same weight: a meter costs almost nothing, a shelter a good deal, and
+nothing but a tree or a wall stops it dead. Fists rock the light things first and topple them after a
+few punches; a lamp only rings. The rules are in `gameplay/knock.ts`, with the dice handed in.
+
+**A thing knocked away is not solid where it stood.** `world/street-standing.ts` holds what is away,
+and the drawing and the blockers both ask it, so they cannot disagree. It is put back when it is more
+than 40 m off and out of the picture. Nothing is reached from a room, a roof or a bridge above it, and a
+rubbish bag that lies nearer gets the punch.
+
+**Hydrants are white, with coloured caps.** They, the meters and the newspaper boxes are planned
+along the kerb from where the lamps stand (`world/kerbside.ts`), the same on every visit. A car or a
+few punches break one: a column of water stands up, falls back and wets the street, sinks after some
+20 seconds and is off by 30. The street dries after that, and only then can the hydrant be back. The
+drops ask for the ground under them, so none goes through a wall.
+
+**Pigeons peck about on pavements and squares, gulls by the water.** They burst up when somebody runs
+at them, and for cars, punches and crashes, and settle on another patch (`gameplay/flock.ts`).
+Newspaper and leaves lie at the kerb, and lift behind whatever drives past fast enough.
+
+All of it is one batch and one cloud of drops on materials that were there already
+(`layers/street-life-layer.ts`): one more draw call as a rule, about three beside a running hydrant.
+The Mission does not have it.
+
 **Ground height comes from a heightfield**, not from a raycast. The city is rasterised into a 2 m
 grid, 3386 × 2420 cells, by walking every triangle and keeping the highest surface over each cell.
 `scripts/optimise-sf.mjs` does that ahead of time and the game downloads the answer (`ground.bin`);
@@ -1860,6 +1888,25 @@ health; walking into the side of a moving one costs 3.
 
 Nobody in a car speaks. They honk, and the Waymore's screen asks in plain words where to go.
 
+**Everybody at the wheel has a face.** Twelve people and six riders with the same kind of face as those
+walking about, each with their own skin, hair and shirt (`traffic/driver-shapes.ts`). They are shapes of
+their own in the batch, so two cars of a kind have different drivers and it costs no draw call. Far away
+they are left out. A driver who is losing patience frowns.
+
+**Leave your vehicle in the road and they push it out of the way.** It goes in stages
+(`traffic/anger.ts`): they wait, they honk, they honk more and creep closer, and after 6 to 12 seconds,
+different for each, they drive into it at walking pace, shove it, back up a metre or two and do it again
+until they can get by. It works on your own car or bike and on one you took, with you in it or not. You
+hear it, and feel it if you sit in it, but it costs no health.
+
+- Buses and trucks push harder. Waymores and cyclists never do, and a few calm drivers take their time.
+- Nobody pushes while a person is in between. An easy way round is still taken first.
+- A car parked along the kerb is left alone, and so is one waiting at a red light or in a queue.
+- It never goes through a wall, off a drop, away from the road or more than 14 m from where you left it
+  (`traffic/standing.ts`). A driver has nine tries, and after two drivers have failed it stays put.
+- With others in the world nothing is pushed, and neither is a vehicle a chapter has locked. The hook is
+  `WorldHost.push`.
+
 **Nobody waits for ever.** After about seven seconds a car goes round somebody standing in the road, and
 sooner round something parked. Cars that meet beside it make room towards the kerb. One that has stood
 for more than half a minute backs up, turns round in the street and goes another way, one at a time from
@@ -2247,6 +2294,8 @@ reach, ±69° arc, nearest target wins; the punch contact that already feeds
 `trash.punch` feeds `streetProps.punch` in the same frame.
 
 ### City trash cans
+
+These are the Mission's; San Francisco's bins break (_Streets that break_).
 
 A fixed steel can cannot be destroyed, so unlike trash carts the reward is the yield: a
 punch shakes loose food (about half the time), a drink (about a third), or nothing,

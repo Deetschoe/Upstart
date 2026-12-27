@@ -193,6 +193,12 @@ clear of every door. The same inputs give the same bytes,
 and `--check` says whether the files on disk are what the code would write. `render/sf-shader.ts`
 runs in the game and needs no new files.
 
+The city is drawn by several small programs, not one large one: houses, landmarks, streets, land and
+places (`SfPart` in `render/sf-shader.ts`; `world/sf-parts.ts` sorts each square's triangles by
+part). As one program it took about 150 ms a frame downtown at 2880x1800 on an M2 Pro, as five about
+11 ms, with the same picture. Squares from 1.5 km away are drawn in one go by a sixth, `distant`,
+because every part is a draw call for every square in view.
+
 `world/sf-files.ts` downloads them, starting from the menu when Free Roam is chosen, and
 `world/sf-preview.ts` puts them in the scene. If they are missing or were made for another
 calibration, `world/sf-source.ts` loads the original GLB and does the same work in the browser. The
@@ -522,6 +528,14 @@ Built since Phase 0, and therefore no longer deferred:
   and 350,000 — 14,112 of those triangles are the clouds, which is what it costs for a puff
   to read as vapour rather than as a faceted object. All three are opt-in: `createSky` draws none of them unless it is handed the
   material registry, which is how the bench still measures a world with no sky in it.
+- **The picture's last step.** `render/film.ts` draws the world into a target instead of the canvas,
+  spreads what is bright (lit windows, lamps, headlights) and puts one colour grade over it: six
+  screen triangles, nothing drawn twice, and no `EffectComposer`. At night the tar is damp:
+  `render/wet-street-shader.ts` works out for each pixel of road where its reflected ray meets the
+  house fronts, and the lamps, from the numbers the street already carries. It is not a
+  screen-space reflection and there is no environment map, so `CLAUDE.md` §4 stands; and it knows
+  nothing of cars or people, which leave no reflection. Both together cost 2 to 3 ms at 2880x1800
+  on an M2 Pro. `render/adaptive-quality.ts` turns both off as its last step on a slow machine.
 - **Building collision.** `stream/tile-mesh.ts` emits one footprint per building and
   `world/blockers.ts` pushes movers out of them. `Runtime`'s `groundHeightAt` remains a
   _height_ query — it raycasts the resident tile so the player stands on the Mission's real

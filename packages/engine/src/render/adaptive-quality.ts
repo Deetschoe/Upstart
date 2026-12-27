@@ -7,7 +7,7 @@
  * quality.start(); // once the player is playing
  * ```
  *
- * Only the resolution moves. The shadow map stays as it is: it covers 1.4 km with a handful of
+ * Resolution goes first, and past the last of it the effects over the picture. The shadow map stays as it is: it covers 1.4 km with a handful of
  * casters in it, so a smaller one saves almost nothing and turns the player's shadow into a blot.
  *
  * Call it from the frame loop before the world is drawn. Resizing clears the canvas, and a
@@ -25,6 +25,8 @@ export interface PixelRatioTarget {
 
 export interface AdaptiveQualityOptions {
   readonly renderer: PixelRatioTarget;
+  /** What there is to turn off once the picture is as soft as it may get, see `film.ts`. */
+  readonly effects?: { enabled: boolean };
   readonly settings: Pick<PictureQuality, 'mode' | 'onChange'>;
   /**
    * Draws the world once more. A paused game calls no frame listeners, so a choice made in the
@@ -47,24 +49,38 @@ export interface AdaptiveQuality {
 }
 
 export function createAdaptiveQuality(options: AdaptiveQualityOptions): AdaptiveQuality {
-  const { renderer, settings, redraw } = options;
-  const steps = qualitySteps(renderer.getPixelRatio());
+  const { renderer, settings, redraw, effects } = options;
+  const ratios = qualitySteps(renderer.getPixelRatio());
+  // One step more than there are ratios, at the last of them and without the effects.
+  const steps = effects === undefined ? ratios : [...ratios, ratios[ratios.length - 1] ?? 1];
   const governor = createQualityGovernor(steps.length);
   let judging = false;
 
+  function wantedStep(): number {
+    return settings.mode === 'auto'
+      ? governor.step
+      : settings.mode === 'fast'
+        ? steps.length - 1
+        : 0;
+  }
+
   function wanted(): number {
-    const step =
-      settings.mode === 'auto' ? governor.step : settings.mode === 'fast' ? steps.length - 1 : 0;
-    return steps[step] ?? 1;
+    return steps[wantedStep()] ?? 1;
   }
 
   function apply(): boolean {
-    const ratio = wanted();
-    if (ratio === renderer.getPixelRatio()) {
-      return false;
+    let changed = false;
+    if (effects !== undefined) {
+      const enabled = wantedStep() < ratios.length;
+      changed = enabled !== effects.enabled;
+      effects.enabled = enabled;
     }
-    renderer.setPixelRatio(ratio);
-    return true;
+    const ratio = wanted();
+    if (ratio !== renderer.getPixelRatio()) {
+      renderer.setPixelRatio(ratio);
+      changed = true;
+    }
+    return changed;
   }
 
   const stop = settings.onChange(() => {

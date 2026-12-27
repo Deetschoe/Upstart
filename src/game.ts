@@ -206,9 +206,10 @@ export function bootGame(options: BootOptions): Game {
 
   const quality = createAdaptiveQuality({
     renderer: runtime.renderer,
+    effects: runtime.film,
     settings: pictureQuality(),
     redraw: () => {
-      runtime.renderer.render(runtime.scene, runtime.camera);
+      runtime.redraw();
     },
   });
   const detachQuality = runtime.onFrame(quality.frame);

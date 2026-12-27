@@ -132,6 +132,7 @@ import { createRemoteVehicles, type RemoteVehicles } from '../net/remote-vehicle
 import { passingCars, punchable } from '../people/presence.js';
 import { keepInView } from '../render/city-shader.js';
 import { createMaterialRegistry, PALETTE, type MaterialRegistry } from '../render/materials.js';
+import { createFilm, type Film } from '../render/film.js';
 import { createPreviewPass, type PreviewPass } from '../render/preview-pass.js';
 import { SceneBudget } from '../render/scene-budget.js';
 import { createSky, type Sky } from '../render/sun.js';
@@ -366,6 +367,10 @@ export interface SharedVehicles {
 
 export interface Runtime {
   readonly renderer: WebGLRenderer;
+  /** The glow and the colour grade over the finished picture, and the wet streets with them. */
+  readonly film: Film;
+  /** Draws the world as it stands, for when the canvas was cleared and no frame is due. */
+  redraw(): void;
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
   readonly overlay: DebugOverlay;
@@ -1476,10 +1481,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** Scratch: the walls and the people of the room the player is in. */
   const roomBlockers: Blocker[] = [];
 
+  /** What is left of the speed after something in the street gave way. Taken once. */
+  let rideKept = 1;
+  function slowed(pose: CarPose): CarPose {
+    if (rideKept === 1) return pose;
+    const speedMps = pose.speedMps * rideKept;
+    rideKept = 1;
+    return { ...pose, speedMps };
+  }
+
   const car: Vehicle = createVehicle(sceneBudget, materials, {
     ...carSpotNear(spawnX, spawnZ),
     resolvePose: (posture) => {
-      const driven = resolveCarCollision(posture, OWN_CAR_SIZE, carBlockers.list);
+      const driven = resolveCarCollision(slowed(posture), OWN_CAR_SIZE, carBlockers.list);
       return sfPreview === null || layers?.landAt(posture.x, posture.z) != null
         ? driven
         : resolveSfDrive(sfPreview.heightfield, sfDriveFrom, driven, CAR_HALF_LENGTH_M);
@@ -1502,7 +1516,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   function resolveLoan(ride: LoanedRide, pose: CarPose): CarPose {
     const size = { halfWidthM: ride.halfWidthM, halfLengthM: ride.halfLengthM };
     const clear = resolveCarCollision(
-      resolveCarCollision(pose, size, loanBlockers.list),
+      resolveCarCollision(slowed(pose), size, loanBlockers.list),
       size,
       parkedCar,
     );
@@ -1748,6 +1762,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * portrait was invisible twice over.
    */
   const previewPass: PreviewPass = createPreviewPass(renderer, 0x1b2029);
+  const film = createFilm(renderer);
   /** The loaded rig, for the portrait. `null` until the GLB arrives — the screen still opens. */
   let characterRoot: Object3D | null = null;
   /** Last frame's screen state, so a close can be detected however it was triggered. */
@@ -3673,6 +3688,20 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     get mayLend(): boolean {
       return mayLend();
     },
+    push(what, dx, dz, turnRad, joltRad) {
+      if (!mayLend() || (what === 'ride' && mode !== 'driving')) return null;
+      const cycled = what === 'ride' ? drivenBike() : what === 'bike' ? bike : null;
+      const it = cycled ?? (what === 'ride' ? drivenCar() : what === 'car' ? car : null);
+      if (it === null) return null;
+      if (what === 'ride' && loan !== null) prepareLoan(it.state);
+      else if (it === bike) prepareBike(it.state);
+      else prepareRide(it.state);
+      return it.nudge(dx, dz, turnRad, joltRad);
+    },
+    slowRide(kept) {
+      rideKept *= kept;
+    },
+    bagWithinM: (x, z, headingRad) => trash.nearestBagDistanceM(x, z, headingRad),
     padLabels: () => (padInUse ? gamepad.labels : null),
     sit: (seated) => animator?.hold(seated ? 'driving' : null) ?? false,
     wear: (look) => dressed?.apply(look),
@@ -4159,7 +4188,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       haptics.update(null, padInUse);
       sky.draw(0, camera.position);
-      renderer.render(scene, camera);
+      film.render(scene, camera);
       overlay.update(timestampMs);
       return;
     }
@@ -4943,7 +4972,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // a visible seam: the sky would swing behind a fast car rather than staying put.
     sky.draw(deltaS, camera.position);
 
-    renderer.render(scene, camera);
+    film.render(scene, camera);
     // After the world, into a scissored rectangle of the same canvas, and only while the
     // screen is open. The rig is borrowed from `player` and given straight back inside the
     // call — see `render/preview-pass.ts` for why that is cheaper than a second character.
@@ -5180,7 +5209,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       startZ: z,
       startHeadingRad: yawRad,
       resolvePose: (pose: CarPose): CarPose => {
-        const ridden = resolveCarCollision(pose, BIKE_EXTENTS, bikeBlockers.list);
+        const ridden = resolveCarCollision(slowed(pose), BIKE_EXTENTS, bikeBlockers.list);
         return sfPreview === null || layers?.landAt(pose.x, pose.z) != null
           ? ridden
           : resolveSfDrive(sfPreview.heightfield, sfDriveFrom, ridden, BIKE_EXTENTS.halfLengthM);
@@ -5472,6 +5501,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   return {
     renderer,
+    film,
+    redraw(): void {
+      film.render(scene, camera);
+    },
     scene,
     camera,
     overlay,
@@ -5738,6 +5771,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       settings.dispose();
       inventoryScreen.dispose();
       previewPass.dispose();
+      film.dispose();
       placed.dispose();
       hud.dispose();
       trash.dispose();

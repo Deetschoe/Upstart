@@ -37,6 +37,9 @@ import { createKerb } from '../traffic/kerb.js';
 import { createPosts, MOST_POSTS, type Posts } from '../traffic/posts.js';
 import { createRide } from '../traffic/ride.js';
 import { nearestLane } from '../traffic/routes.js';
+import type { Blocking } from '../traffic/anger.js';
+import { honkEveryS, patienceOf } from '../traffic/anger.js';
+import { createStanding, type Standing, type StandingHooks } from '../traffic/standing.js';
 import { createTrafficSounds } from '../traffic/sounds.js';
 import { createTaking, isOwnNearer } from '../traffic/taking.js';
 import { createSpawner, type Spawner, type Watcher } from '../traffic/spawn.js';
@@ -110,7 +113,15 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
   /** While this asks who else is about, it must not answer itself. */
   let isAsking = false;
 
-  const blank = (): Obstacle => ({ x: 0, z: 0, radiusM: 0, vx: 0, vz: 0, kind: 'person' });
+  const blank = (): Obstacle => ({
+    x: 0,
+    z: 0,
+    radiusM: 0,
+    vx: 0,
+    vz: 0,
+    kind: 'person',
+    blocking: null,
+  });
 
   function put(
     x: number,
@@ -119,6 +130,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     vx: number,
     vz: number,
     kind: Obstacle['kind'],
+    blocking: Blocking | null = null,
   ): void {
     const thing = (pool[obstacles.length] ??= blank());
     thing.x = x;
@@ -127,6 +139,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     thing.vx = vx;
     thing.vz = vz;
     thing.kind = kind;
+    thing.blocking = blocking;
     obstacles.push(thing);
   }
 
@@ -138,6 +151,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     isParked: boolean,
     halfWidthM = CAR_HALF_WIDTH_M,
     halfLengthM = CAR_HALF_LENGTH_M,
+    blocking: Blocking | null = null,
   ): void {
     const fx = Math.sin(headingRad);
     const fz = Math.cos(headingRad);
@@ -152,6 +166,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
         fx * speed,
         fz * speed,
         isParked ? 'parked' : 'ride',
+        blocking,
       );
     }
   }
@@ -185,9 +200,48 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     }
   }
 
+  // ---- things that get pushed out of the way ------------------------------------
+
+  const pushing: StandingHooks = {
+    host,
+    haptics,
+    others: () => taking.cars,
+    clang(x, z, closingMps) {
+      if (isIndoors()) return;
+      mixer.cue(closingMps > 2.2 ? 'crashMid' : 'crashSoft', { at: { x, z } });
+    },
+  };
+  const ownCar = createStanding(CAR_HALF_WIDTH_M, CAR_HALF_LENGTH_M, pushing);
+  const ownBike = createStanding(BIKE_HALF_WIDTH_M, BIKE_HALF_LENGTH_M, pushing);
+  const tookThem = new WeakMap<Car, Standing>();
+
+  /** `null` for what stays put: locked at the kerb, or in a street that others are looking at. */
+  function standingOf(car: Car): Standing | null {
+    if (host.mayLend !== true || taking.isLocked(car)) return null;
+    let one = tookThem.get(car);
+    if (one === undefined) {
+      one = createStanding(car.spec.widthM / 2, car.spec.lengthM / 2, pushing);
+      tookThem.set(car, one);
+    }
+    return one;
+  }
+
   function gather(frame: WorldFrame): void {
     obstacles.length = 0;
     const { player, ride, car, bike } = frame;
+    const mayPush = host.mayLend === true;
+    const seated =
+      ride === null || !mayPush
+        ? null
+        : ride.loan != null
+          ? taking.driven === null
+            ? null
+            : standingOf(taking.driven)
+          : ride.kind === 'car'
+            ? ownCar
+            : ownBike;
+    if (ride !== null)
+      seated?.see(ride.x, ride.z, ride.headingRad, Math.abs(ride.speedMps), 'ride');
     if (isOnFoot(frame)) {
       put(
         player.x,
@@ -201,7 +255,16 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     if (ride !== null) {
       if (ride.kind === 'car') {
         const { halfWidthM, halfLengthM } = ride.loan ?? OWN_SIZE;
-        putCar(ride.x, ride.z, ride.headingRad, ride.speedMps, false, halfWidthM, halfLengthM);
+        putCar(
+          ride.x,
+          ride.z,
+          ride.headingRad,
+          ride.speedMps,
+          false,
+          halfWidthM,
+          halfLengthM,
+          seated,
+        );
       } else {
         put(
           ride.x,
@@ -210,21 +273,45 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
           Math.sin(ride.headingRad) * ride.speedMps,
           Math.cos(ride.headingRad) * ride.speedMps,
           'ride',
+          seated,
         );
       }
     }
     if (car !== null && (ride?.kind !== 'car' || ride.loan != null)) {
-      putCar(car.x, car.z, car.headingRad, 0, true);
+      ownCar.see(car.x, car.z, car.headingRad, 0, 'car');
+      putCar(
+        car.x,
+        car.z,
+        car.headingRad,
+        0,
+        true,
+        CAR_HALF_WIDTH_M,
+        CAR_HALF_LENGTH_M,
+        mayPush ? ownCar : null,
+      );
     }
     // Their bicycle too, or the next car takes it along: a chapter may be waiting at its saddle.
     if (bike != null && (ride?.kind !== 'bike' || ride.loan != null)) {
       const { x, z, headingRad } = bike;
-      putCar(x, z, headingRad, 0, true, BIKE_HALF_WIDTH_M, BIKE_HALF_LENGTH_M);
+      ownBike.see(x, z, headingRad, 0, 'bike');
+      putCar(
+        x,
+        z,
+        headingRad,
+        0,
+        true,
+        BIKE_HALF_WIDTH_M,
+        BIKE_HALF_LENGTH_M,
+        mayPush ? ownBike : null,
+      );
     }
-    for (const { x, z, headingRad, spec, speedMps } of taking.cars) {
+    for (const other of taking.cars) {
+      const { x, z, headingRad, spec, speedMps } = other;
       if (ride !== null && ride.loan != null && Math.hypot(ride.x - x, ride.z - z) < 0.5) continue;
       if (Math.hypot(player.x - x, player.z - z) > PEOPLE_WITHIN_M * 2) continue;
-      putCar(x, z, headingRad, speedMps, true, spec.widthM / 2, spec.lengthM / 2);
+      const standing = standingOf(other);
+      standing?.see(x, z, headingRad, speedMps, other);
+      putCar(x, z, headingRad, speedMps, true, spec.widthM / 2, spec.lengthM / 2, standing);
     }
     for (let i = 0; i < peopleCount; i += 1) {
       const person = people[i];
@@ -273,11 +360,14 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       .join();
 
   function clear(): void {
+    const were = streets;
     streets = null;
     reportCars([]);
     peopleCount = 0;
     pulledOver = null;
     taxi.drop();
+    // Whoever was at a vehicle of the player's lets go of it, or nobody else ever could.
+    were?.drive.clear();
     sounds.silence();
     view?.update(taking.cars, [], null, { x: 0, y: 0, z: 0 }, 0);
     view?.setPosts([]);
@@ -406,7 +496,11 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     for (const car of drive.cars) {
       if (car.loose !== null || car.pauseS > 0 || car === taxi.car) continue;
       const by = car.blockedBy;
-      if (by === 'player' || by === 'ride' || by === 'person') {
+      if (car.angerS > 0 || car.ram !== null) {
+        // Behind something that somebody left there on purpose. More of it, and sooner.
+        const patienceS = patienceOf(car.id);
+        honk(car, honkEveryS(car.angerS, patienceS, car.ram !== null) + (car.id % 3) * 0.2);
+      } else if (by === 'player' || by === 'ride' || by === 'person') {
         // A robotaxi waits twice as long before it can bring itself to beep.
         const afterS = car.kind === 'waymore' ? HONK_AFTER_S * 2 : HONK_AFTER_S;
         if (car.blockedS > afterS) honk(car, 5 + (car.id % 4));
@@ -520,6 +614,8 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
   function touchDriving(car: Car, isCar: boolean): void {
     gapBetween(mine, theirs, touch);
     if (touch.gapM > TOUCH_M) return;
+    // They know, and they are not going to stop and stare at it.
+    if (car.ram !== null && beforeVx * touch.nx + beforeVz * touch.nz < HIT_MPS) return;
     const mineMps = beforeVx * touch.nx + beforeVz * touch.nz;
     const closing =
       mineMps -

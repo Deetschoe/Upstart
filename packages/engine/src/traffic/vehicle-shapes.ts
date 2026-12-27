@@ -11,6 +11,7 @@
 import { Color } from 'three';
 
 import { PALETTE } from '../render/materials.js';
+import { createDriverShapes, SEATS, type DriverShapes } from './driver-shapes.js';
 import { Shape, type Point } from './shape.js';
 import { VEHICLES, type VehicleKind } from './vehicles.js';
 
@@ -29,8 +30,6 @@ const TEAL = new Color(0x1f8f8a);
 const TYRE = new Color(PALETTE.tyre);
 const BRAKE = new Color(0xff2a18);
 const AMBER = new Color(0xff9a1c);
-const SKIN = [new Color(0xc99573), new Color(0x8a5a3c), new Color(0xe2b79a)] as const;
-const SHIRT = [new Color(0x50617a), new Color(0x7a4d4d), new Color(0x5e6b4e)] as const;
 
 export interface VehicleShape {
   readonly paint: Shape;
@@ -334,11 +333,17 @@ function greenhouse(house: House, paint: Shape | null, panes: Shape, paneColour:
   paint.face([crown(0, -1), crown(1, -1), crown(1, 1), crown(0, 1)], WHITE);
 }
 
-/** A look for one of theirs, `null` for a car that drives itself. The player brings a body along. */
-type Driver = number | 'player' | null;
-
-/** Seats and a dash, seen through the glass, and whoever is in charge. */
-function inside(shape: Shape, house: House, driver: Driver): void {
+/**
+ * Seats and a dash, seen through the glass. Whoever is in charge is a piece of their own, out of
+ * `driver-shapes.ts`, and the player brings a body along.
+ */
+function inside(
+  shape: Shape,
+  house: House,
+  front: number,
+  who: 'theirs' | 'player' = 'theirs',
+  hasBench = true,
+): void {
   const { y, half, z0, z1 } = house;
   const wide = half * 2 - 0.12;
   shape.around([0, -5, 0]);
@@ -351,31 +356,16 @@ function inside(shape: Shape, house: House, driver: Driver): void {
     ],
     DARK,
   );
-  const front = z0 + (z1 - z0) * 0.5;
   for (const x of [-0.38, 0.38]) {
     shape.box([x, y + 0.14, front - 0.1], [0.46, 0.28, 0.13], SEAT);
     // Whoever is tall leans back past where this would be, and hair past that.
-    if (driver === 'player' && x > 0) continue;
+    if (who === 'player' && x > 0) continue;
     shape.box([x, y + 0.36, front - 0.12], [0.24, 0.15, 0.09], SEAT);
   }
-  shape.box([0, y + 0.1, z0 + (z1 - z0) * 0.2], [wide - 0.12, 0.2, 0.14], SEAT);
+  if (hasBench) shape.box([0, y + 0.1, z0 + (z1 - z0) * 0.2], [wide - 0.12, 0.2, 0.14], SEAT);
   shape.box([0, y + 0.03, z1 - 0.3], [wide - 0.04, 0.06, 0.26], PLASTIC);
   // The wheel, on the left.
   shape.drum([0.38, y + 0.1, front + 0.42], 'z', 0.17, 0.03, 10, DARK);
-  if (typeof driver !== 'number') return;
-  const skin = SKIN[driver % SKIN.length] ?? WHITE;
-  const shirt = SHIRT[driver % SHIRT.length] ?? WHITE;
-  shape.box([0.38, y + 0.12, front + 0.04], [0.42, 0.3, 0.2], shirt, 0, 0.8);
-  shape.box([0.38, y + 0.38, front + 0.06], [0.17, 0.22, 0.19], skin, 0, 0.92);
-  shape.box([0.38, y + 0.48, front + 0.04], [0.19, 0.08, 0.21], DARK);
-  for (const side of [-1, 1]) {
-    shape.bar(
-      [0.38 + side * 0.2, y + 0.2, front + 0.08],
-      [0.38 + side * 0.12, y + 0.14, front + 0.4],
-      0.075,
-      skin,
-    );
-  }
 }
 
 interface Lights {
@@ -500,7 +490,8 @@ interface CarPlan {
   readonly house: House;
   readonly lights: Lights;
   readonly doors: readonly number[];
-  readonly driver: Driver;
+  /** The player is taller than any of them, and wants a headrest out of the way. */
+  readonly who?: 'theirs' | 'player' | undefined;
 }
 
 function car(
@@ -514,7 +505,7 @@ function car(
   loft(paint, profile, WHITE, true);
   greenhouse(house, paint, glass, WHITE);
   chassis(trim, profile);
-  inside(trim, house, plan.driver);
+  inside(trim, house, SEATS[plan.kind]?.[2] ?? (house.z0 + house.z1) / 2, plan.who);
   const lit = ends(profile, lights, trim, true);
   for (const z of plan.doors) shutLine(trim, profile, z, profile.sill + 0.06, house.y - 0.02);
   const [frontWheel = 0, rearWheel = 0] = profile.wheels;
@@ -596,7 +587,6 @@ function waymore(): VehicleShape {
       },
       lights: { headY: 0.66, tailY: 0.86, headW: 0.34, headH: 0.07, tailW: 0.42, tailH: 0.08 },
       doors: [-0.12, 0.98, -1.2],
-      driver: null,
     },
     (paint, trim, isFine) => {
       // The hat it cannot take off. The part that spins is a piece of its own.
@@ -654,7 +644,7 @@ function dome(): Shape {
   return shape;
 }
 
-function sedan(driver: Driver = 0): VehicleShape {
+function sedan(who?: 'player'): VehicleShape {
   return car(
     {
       kind: 'sedan',
@@ -685,7 +675,7 @@ function sedan(driver: Driver = 0): VehicleShape {
       },
       lights: { headY: 0.57, tailY: 0.72, headW: 0.36, headH: 0.12, tailW: 0.4, tailH: 0.13 },
       doors: [-0.2, 0.82, -1.1],
-      driver,
+      who,
     },
     (_paint, trim) => {
       badge(trim, 2.305, -0.36, 0.36, 0.42, 0.6, DARK);
@@ -693,7 +683,7 @@ function sedan(driver: Driver = 0): VehicleShape {
   );
 }
 
-function hatch(driver: Driver = 1): VehicleShape {
+function hatch(who?: 'player'): VehicleShape {
   return car(
     {
       kind: 'hatch',
@@ -723,7 +713,7 @@ function hatch(driver: Driver = 1): VehicleShape {
       },
       lights: { headY: 0.6, tailY: 0.76, headW: 0.26, headH: 0.18, tailW: 0.16, tailH: 0.26 },
       doors: [-0.24, 0.76],
-      driver,
+      who,
     },
     (_paint, trim, isFine) => {
       badge(trim, 1.956, -0.3, 0.3, 0.4, 0.48, DARK);
@@ -733,7 +723,7 @@ function hatch(driver: Driver = 1): VehicleShape {
   );
 }
 
-function pickup(driver: Driver = 2): VehicleShape {
+function pickup(who?: 'player'): VehicleShape {
   const profile = profileOf('pickup', {
     sill: 0.36,
     tuck: 0.12,
@@ -764,7 +754,7 @@ function pickup(driver: Driver = 2): VehicleShape {
       },
       lights: { headY: 0.82, tailY: 0.86, headW: 0.26, headH: 0.18, tailW: 0.14, tailH: 0.32 },
       doors: [-0.62, 0.2, 1.1],
-      driver,
+      who,
     },
     (_paint, trim, isFine) => {
       trim.around([0, -5, 0]);
@@ -827,11 +817,22 @@ function van(): VehicleShape {
     }
     return sign;
   });
-  return boxy(profile, lights, signs, (paint, trim, isFine) => {
-    windscreen(trim, profile, 1.16, 1.9);
+  const house: House = {
+    z0: 0.62,
+    z1: 1.95,
+    r0: 0.62,
+    r1: 1.14,
+    y: 1.22,
+    roofY: 2.2,
+    half: profile.half - 0.03,
+    roofHalf: profile.half - 0.09,
+    posts: [],
+  };
+  const detail = (paint: Shape, trim: Shape, isFine: boolean): void => {
+    if (!isFine) windscreen(trim, profile, 1.16, 1.9);
     // Side glass, front doors only.
     trim.around(axisHeart(1));
-    for (const side of [-1, 1]) {
+    for (const side of isFine ? [] : [-1, 1]) {
       const x = (profile.half + 0.004) * side;
       trim.face(
         [
@@ -847,7 +848,7 @@ function van(): VehicleShape {
     badge(trim, -2.658, 0.06, 0.72, 1.35, 1.95, PANE);
     if (!isFine) return;
     badge(trim, 2.656, -0.5, 0.5, 0.56, 0.74, DARK);
-    shutLine(trim, profile, 0.62, 0.36, 2.02);
+    shutLine(trim, profile, 0.58, 0.36, 2.02);
     shutLine(trim, profile, 1.72, 0.36, 1.2);
     shutLine(trim, profile, -0.62, 0.36, 2.02);
     mirrors(trim, profile, 1.6, 1.34);
@@ -855,7 +856,8 @@ function van(): VehicleShape {
     for (const x of [-0.35, 0.05]) paint.box([x, 2.27, -0.8], [0.05, 0.06, 2.8], CHROME);
     for (let i = 0; i < 7; i += 1)
       paint.box([-0.15, 2.27, -2 + i * 0.4], [0.4, 0.04, 0.04], CHROME);
-  });
+  };
+  return boxy(profile, lights, signs, detail, { kind: 'van', house });
 }
 
 function truck(): VehicleShape {
@@ -900,9 +902,9 @@ function truck(): VehicleShape {
     lights,
     signs,
     (paint, trim, isFine) => {
-      windscreen(trim, cab, 2.42, 2.9);
+      if (!isFine) windscreen(trim, cab, 2.42, 2.9);
       trim.around(axisHeart(1));
-      for (const side of [-1, 1]) {
+      for (const side of isFine ? [] : [-1, 1]) {
         const x = (cab.half + 0.004) * side;
         trim.face(
           [
@@ -927,7 +929,22 @@ function truck(): VehicleShape {
       badge(trim, 3.606, -0.6, 0.6, 0.66, 0.86, DARK);
       paint.box([0, 2.45, 1.75], [1.7, 0.36, 0.8], WHITE, 0, 0.75);
       mirrors(trim, cab, 2.72, 1.75);
-      shutLine(trim, cab, 1.68, 0.5, 2.1);
+      shutLine(trim, cab, 1.5, 0.5, 1.4);
+      shutLine(trim, cab, 2.8, 0.5, 1.4);
+    },
+    {
+      kind: 'truck',
+      house: {
+        z0: 1.45,
+        z1: 2.95,
+        r0: 1.45,
+        r1: 2.35,
+        y: 1.45,
+        roofY: 2.32,
+        half: cab.half - 0.03,
+        roofHalf: cab.half - 0.1,
+        posts: [],
+      },
     },
     -3.6,
   );
@@ -962,16 +979,17 @@ function bus(): VehicleShape {
     sign.text(where, [-1.246, 2.66, 3.1], [0, 0, 1], [-1, 0, 0], 0.13, lit, 1);
     return sign;
   });
-  return boxy(profile, lights, signs, (_paint, trim, isFine) => {
-    badge(trim, 5.212, -1.02, 1.02, 1.2, 2.44, PANE);
+  const detail = (paint: Shape, trim: Shape, isFine: boolean): void => {
+    if (!isFine) badge(trim, 5.212, -1.02, 1.02, 1.2, 2.44, PANE);
     badge(trim, 5.212, -0.9, 0.9, 2.5, 2.76, DARK);
     badge(trim, -5.212, -0.85, 0.85, 1.7, 2.5, PANE);
     flankPatch(trim, profile, -4.62, 4.62, 0.95, 1.07, new Color(0xb5443a));
     trim.around(axisHeart(1.6));
     for (const side of [-1, 1]) {
       const x = (profile.half + 0.006) * side;
-      const count = isFine ? 7 : 1;
-      const long = 9.1 / count;
+      // The seventh of them is the driver's, and that one can be seen through.
+      const count = isFine ? 6 : 1;
+      const long = isFine ? 1.3 : 9.1;
       for (let i = 0; i < count; i += 1) {
         const z0 = -4.7 + i * long;
         const z1 = z0 + long - 0.12;
@@ -1027,10 +1045,33 @@ function bus(): VehicleShape {
     mirrors(trim, profile, 5.1, 2.2);
     // A bicycle rack nobody has ever seen folded down.
     trim.box([0, 0.72, 5.3], [1.5, 0.05, 0.12], DARK);
-    trim.box([0.38, 1.62, 5.05], [0.4, 0.5, 0.06], SHIRT[0]);
+    // What the destination hangs on, over the windscreen.
+    paint.box([0, 2.67, 4.25], [profile.half * 2 - 0.04, 0.42, 1.9], WHITE);
+    paint.box([0, 2.94, 4.23], [profile.half * 2 - 0.04, 0.12, 1.9], WHITE, 0, 0.88);
+  };
+  return boxy(profile, lights, signs, detail, {
+    kind: 'bus',
+    house: {
+      z0: 3.32,
+      z1: 5.19,
+      r0: 3.32,
+      r1: 5.16,
+      y: 1.2,
+      roofY: 2.5,
+      half: profile.half - 0.03,
+      roofHalf: profile.half - 0.03,
+      posts: [],
+    },
   });
 }
 
+/** The part of a box on wheels that has somebody in it. */
+interface Cab {
+  readonly kind: VehicleKind;
+  readonly house: House;
+}
+
+/** From afar the glass is painted on. */
 function windscreen(trim: Shape, profile: Profile, back: number, front: number): void {
   trim.around([0, -5, -5]);
   const at = (z: number, side: number): Point => [
@@ -1046,11 +1087,33 @@ function boxy(
   lights: Lights,
   signs: readonly Shape[],
   detail: (paint: Shape, trim: Shape, isFine: boolean) => void,
+  cab: Cab,
   tail = profile.rear,
 ): VehicleShape {
   const paint = new Shape();
   const trim = new Shape();
-  loft(paint, profile, WHITE, true);
+  const glass = new Shape();
+  // Close to, the front of the box is cut down to the belt and a glasshouse stands on it.
+  const { house } = cab;
+  const kept = profile.deck.filter(([z]) => z < house.z0 - 0.03);
+  const nose = profile.deck.filter(([z, y]) => z > house.z1 && y < house.y);
+  loft(
+    paint,
+    {
+      ...profile,
+      deck: [
+        ...kept,
+        [house.z0 - 0.02, deckAt(profile, house.z0 - 0.02)],
+        [house.z0, house.y],
+        [Math.min(house.z1, profile.front), house.y],
+        ...nose,
+      ],
+    },
+    WHITE,
+    true,
+  );
+  greenhouse(house, paint, glass, WHITE);
+  inside(trim, house, SEATS[cab.kind]?.[2] ?? (house.z0 + house.z1) / 2, 'theirs', false);
   chassis(trim, profile);
   const lit = ends({ ...profile, rear: tail }, lights, trim, true);
   detail(paint, trim, true);
@@ -1060,7 +1123,7 @@ function boxy(
   ends({ ...profile, rear: tail }, lights, farTrim, false);
   farWheels(farTrim, profile);
   detail(farPaint, farTrim, false);
-  return { paint, trim, glass: null, farPaint, farTrim, ...lit, signs };
+  return { paint, trim, glass, farPaint, farTrim, ...lit, signs };
 }
 
 // ---- two wheels -------------------------------------------------------------------
@@ -1070,8 +1133,8 @@ export const PEDAL_POSES = 6;
 /** A rider with the legs at one of {@link PEDAL_POSES} places round the crank. */
 function rider(pose: number): Shape {
   const shape = new Shape();
-  const skin = SKIN[0];
-  const shorts = new Color(0x2a2d35);
+  const tights = new Color(0x2a2d35);
+  const socks = new Color(0x3d424d);
   const hip: Point = [0, 0.95, -0.28];
   const crank: Point = [0, 0.32, 0.02];
   for (const side of [-1, 1]) {
@@ -1092,8 +1155,8 @@ function rider(pose: number): Shape {
       from[1] + dy / 2 + (dz / reach) * out,
       from[2] + dz / 2 - (dy / reach) * out,
     ];
-    shape.bar(from, knee, 0.13, shorts);
-    shape.bar(knee, foot, 0.09, skin);
+    shape.bar(from, knee, 0.13, tights);
+    shape.bar(knee, foot, 0.09, socks);
     shape.box([foot[0], foot[1], foot[2] + 0.04], [0.09, 0.07, 0.24], WHITE);
   }
   return shape;
@@ -1120,18 +1183,14 @@ function bicycle(trim: Shape): void {
 function cyclist(): VehicleShape {
   const trim = new Shape();
   const paint = new Shape();
-  const skin = SKIN[0];
   bicycle(trim);
-  // The jacket takes the paint. The head and the laptop bag do not.
+  // The jacket takes the paint, the laptop bag does not. The head is one of `driver-shapes.ts`.
   paint.around([0, 1.2, -0.1]);
   paint.box([0, 1.02, -0.24], [0.32, 0.2, 0.24], WHITE, 0, 0.95);
   paint.bar([0, 1.06, -0.22], [0, 1.42, 0.02], 0.3, WHITE);
   for (const side of [-1, 1]) {
     paint.bar([0.17 * side, 1.4, 0], [0.2 * side, 1.04, 0.36], 0.09, WHITE);
-    trim.box([0.2 * side, 1.02, 0.38], [0.07, 0.07, 0.08], skin);
   }
-  trim.box([0, 1.6, 0.09], [0.17, 0.22, 0.2], skin, 0, 0.95);
-  trim.box([0, 1.72, 0.07], [0.23, 0.12, 0.3], WHITE, 0, 0.7);
   trim.box([0, 1.32, -0.22], [0.28, 0.34, 0.14], INK, 0, 0.9);
   const lit = { brake: new Shape(), blinkers: [new Shape(), new Shape()] as const };
   lit.brake.box([0, 0.78, -0.33], [0.07, 0.08, 0.03], BRAKE, 1);
@@ -1332,6 +1391,7 @@ export interface TrafficShapes {
   readonly vehicles: Readonly<Record<VehicleKind, VehicleShape>>;
   /** Only of those that show who is driving. */
   readonly vacant: Readonly<Partial<Record<VehicleKind, VacantShape>>>;
+  readonly drivers: DriverShapes;
   readonly cranks: Shape;
   readonly pedal: Shape;
   readonly wheel: Shape;
@@ -1366,6 +1426,7 @@ export function createTrafficShapes(): TrafficShapes {
       pickup: pickup('player'),
       cyclist: riderless(),
     },
+    drivers: createDriverShapes(),
     cranks: cranks(),
     pedal: pedal(),
     wheel: wheel(),

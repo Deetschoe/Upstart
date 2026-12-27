@@ -53,6 +53,28 @@ describe('createAdaptiveQuality', () => {
     expect(parts.renderer.getPixelRatio()).toBe(2);
   });
 
+  it('turns the effects off last, and gives them back first', () => {
+    const effects = { enabled: true };
+    const parts = { ...setUp(), effects };
+    const quality = createAdaptiveQuality(parts);
+    quality.start();
+    let softest = 2;
+    for (let i = 0; i < 2000 && effects.enabled; i++) {
+      softest = parts.renderer.getPixelRatio();
+      quality.frame(SLOW_S - i * 0.00001);
+    }
+    expect(effects.enabled).toBe(false);
+    expect(softest).toBe(1);
+    for (let i = 0; i < 1500 && !effects.enabled; i++) quality.frame(1 / 60);
+    expect(effects.enabled).toBe(true);
+    expect(parts.renderer.getPixelRatio()).toBe(1);
+
+    parts.settings.setMode('fast');
+    expect(effects.enabled).toBe(false);
+    parts.settings.setMode('sharp');
+    expect(effects.enabled).toBe(true);
+  });
+
   it('starts at the stored choice', () => {
     const parts = setUp();
     parts.settings.setMode('fast');

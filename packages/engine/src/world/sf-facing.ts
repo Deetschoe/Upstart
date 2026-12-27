@@ -11,6 +11,8 @@
 
 import { BufferGeometry, LOD, Vector3, type Camera, type Matrix4, type Mesh } from 'three';
 
+import { isDistant, markParts } from './sf-parts.js';
+
 /** Directions a square is seen from. More would leave out a little more and keep more lists. */
 export const SIDES = 24;
 /**
@@ -206,6 +208,7 @@ function seenFrom({ mesh, whole, middle }: Copy, view: number): BufferGeometry {
     geometry.setAttribute(name, attribute);
   }
   geometry.setIndex(facingIndex(whole, mesh.matrixWorld, middle, view));
+  if (whole.groups.length > 0) markParts(geometry, isDistant(whole));
   geometry.boundingSphere = whole.boundingSphere;
   geometry.boundingBox = whole.boundingBox;
   return geometry;

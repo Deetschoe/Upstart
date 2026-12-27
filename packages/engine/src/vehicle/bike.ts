@@ -13,6 +13,7 @@
 
 import { bikePartsOf, sliceOf } from './bike-parts.js';
 import type { CarPose } from './collision.js';
+import { nudged } from './nudge.js';
 import { CITY_BIKE_FIT } from './rider-pose.js';
 import { Group, Mesh, type BufferGeometry, type Material, type Object3D } from 'three';
 import type { SceneBudget } from '../render/scene-budget.js';
@@ -75,6 +76,8 @@ export interface Bike {
   update(input: VehicleInput, deltaS: number): void;
   /** The road under it: how high, and how steep. Positive is nose up. */
   stand(groundY: number, pitchRad: number): void;
+  /** Shoved by something else, as far as `resolvePose` lets it. See `Vehicle.nudge`. */
+  nudge(dx: number, dz: number, turnRad: number, joltRad: number): VehicleState;
   dispose(): void;
 }
 
@@ -187,6 +190,14 @@ export function createBike(
     stand(groundY: number, pitchRad: number): void {
       root.position.y = groundY;
       root.rotation.x = -pitchRad;
+    },
+    nudge(dx: number, dz: number, turnRad: number, joltRad: number): VehicleState {
+      state = nudged(state, dx, dz, turnRad, options.resolvePose);
+      root.position.x = state.x;
+      root.position.z = state.z;
+      root.rotation.y = state.headingRad;
+      leanRad += joltRad;
+      return state;
     },
     dispose(): void {
       if (geometry !== null) {

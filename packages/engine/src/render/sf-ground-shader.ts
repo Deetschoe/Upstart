@@ -30,14 +30,16 @@ export const SF_GROUND_SURFACE = Object.freeze({
 /** What there is room for round a pitch in the numbers of its corners. See `sf-cut.ts`. */
 export const FRAME_SPARE_M = 10;
 
-export const SF_GROUND_GLSL = /* glsl */ `
+export const SF_YARDS_GLSL = /* glsl */ `
 // Where there are gardens behind the houses. Not downtown, not among the sheds south of Market, and
 // not along the Bay, where the land was railway until it was laboratories.
 bool sfHasYards(vec2 at) {
   return distance(at, vec2(1650.0, -1200.0)) > 1100.0 && distance(at, vec2(1150.0, 200.0)) > 950.0
     && distance(at, vec2(20.0, -60.0)) > 420.0 && at.x < 2250.0;
 }
+`;
 
+export const SF_GROUND_GLSL = /* glsl */ `${SF_YARDS_GLSL}
 // The lots without a garden: tar in some, concrete in the rest, squared to the streets round them,
 // which south of Market run at half a right angle to the others.
 void sfLots(inout vec3 colour, vec2 at, float px) {

@@ -124,23 +124,20 @@ export const CABINS: Readonly<Record<Exclude<TakeableKind, 'cyclist'>, Cabin>> =
   sedan: cabin({ frontZ: -0.31, beltY: 0.89, roofY: 1.42, hipY: 0.51, floorY: 0.29 }),
   hatch: cabin({ frontZ: -0.41, beltY: 0.92, roofY: 1.5, hipY: 0.56, floorY: 0.31 }),
   pickup: cabin({ frontZ: 0.32, beltY: 1.09, roofY: 1.8, hipY: 0.76, floorY: 0.5, legsM: 0.74 }),
-  van: cabin({ frontZ: 0.9, beltY: 1.2, roofY: 2.2, hipY: 0.9, floorY: 0.5 }, true),
-  truck: cabin({ frontZ: 2, beltY: 1.4, roofY: 2.3, hipY: 1.1, floorY: 0.7 }, true),
-  bus: cabin({ frontZ: 4.2, beltY: 1.5, roofY: 3, hipY: 1.2, floorY: 0.8 }, true),
+  van: cabin({ frontZ: 1, beltY: 1.22, roofY: 2.2, hipY: 0.86, floorY: 0.5 }),
+  truck: cabin({ frontZ: 2, beltY: 1.45, roofY: 2.3, hipY: 1.09, floorY: 0.7 }),
+  bus: cabin({ frontZ: 4.2, beltY: 1.2, roofY: 2.5, hipY: 0.84, floorY: 0.45 }),
 });
 
-function cabin(
-  at: {
-    frontZ: number;
-    beltY: number;
-    roofY: number;
-    hipY: number;
-    floorY: number;
-    /** From the seat to the pedals. Any longer in the pickup and there are shoes in its arches. */
-    legsM?: number;
-  },
-  isOpaque = false,
-): Cabin {
+function cabin(at: {
+  frontZ: number;
+  beltY: number;
+  roofY: number;
+  hipY: number;
+  floorY: number;
+  /** From the seat to the pedals. Any longer in the pickup and there are shoes in its arches. */
+  legsM?: number;
+}): Cabin {
   const { frontZ, beltY, roofY, hipY, floorY, legsM = 0.94 } = at;
   return Object.freeze({
     seatX: 0.38,
@@ -150,7 +147,6 @@ function cabin(
     floorY,
     pedalsZ: frontZ + legsM,
     wheel: Object.freeze({ y: beltY + 0.1, z: frontZ + 0.46, radiusM: 0.17 }),
-    isOpaque,
   });
 }
 

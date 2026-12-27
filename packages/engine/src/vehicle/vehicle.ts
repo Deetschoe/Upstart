@@ -21,6 +21,7 @@ import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 import { createCarMesh, type CarMesh } from './car-mesh.js';
 import type { CarPose } from './collision.js';
+import { nudged } from './nudge.js';
 import {
   DEFAULT_VEHICLE_TUNING,
   WHEELSPIN_FULL_MPS,
@@ -152,6 +153,11 @@ export interface Vehicle {
    * it had when it was summoned is a car that drives off without you.
    */
   park(x: number, z: number, headingRad: number): void;
+  /**
+   * Shoved by something else: moved and turned as far as `resolvePose` lets it, and rocked on
+   * its springs by `joltRad`. Speed and steering are left as they were.
+   */
+  nudge(dx: number, dz: number, turnRad: number, joltRad: number): VehicleState;
   /** Head and tail lamps, which only glow after dark. On while somebody is driving. */
   setLamps(on: boolean): void;
   dispose(): void;
@@ -328,6 +334,13 @@ export function createVehicle(
       wheelRollRad = 0;
       drivenRollRad = 0;
       applyPose();
+    },
+
+    nudge(dx: number, dz: number, turnRad: number, joltRad: number): VehicleState {
+      state = nudged(state, dx, dz, turnRad, resolvePose);
+      rollRad += joltRad;
+      applyPose();
+      return state;
     },
 
     /**

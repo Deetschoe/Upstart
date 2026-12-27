@@ -251,6 +251,19 @@ export class Shape {
     return this;
   }
 
+  /** Everything in another shape, moved along. */
+  add(other: Shape, by: Point): this {
+    other.positions.forEach((at, i) => this.positions.push(at + (by[i % 3] ?? 0)));
+    for (const [from, to] of [
+      [other.normals, this.normals],
+      [other.colours, this.colours],
+      [other.lamps, this.lamps],
+    ] as const) {
+      for (const value of from) to.push(value);
+    }
+    return this;
+  }
+
   get triangles(): number {
     return this.positions.length / 9;
   }

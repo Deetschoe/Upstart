@@ -36,6 +36,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { withSfDetail } from '../render/sf-shader.js';
+import { SF_PARTS, sortByPart } from './sf-parts.js';
 import { CitySquare } from './sf-facing.js';
 import { CITY_URL, GROUND_URL, LAND_USE_URL, WAYS_URL, fetchBytes } from './sf-files.js';
 import { decodeSfGround, isSfGround } from './sf-ground.js';
@@ -305,15 +306,17 @@ function disposeOf(root: Object3D): void {
 }
 
 /**
- * Gives every square the one material the city is drawn with.
+ * Gives every square the materials the city is drawn with.
  *
- * One Lambert material with the colours in the vertices: `CLAUDE.md` rules out PBR, and the
- * windows and lane markings are drawn inside it. See `paintLayer` and {@link withSfDetail}.
- * It is owned by the city and disposed with it, and deliberately *not* taken from the shared
+ * One Lambert material for each of the {@link SF_PARTS}, with the colours in the vertices:
+ * `CLAUDE.md` rules out PBR, and the windows and lane markings are drawn inside it. See `paintLayer` and {@link withSfDetail}.
+ * They are owned by the city and disposed with it, and deliberately *not* taken from the shared
  * `MaterialRegistry`, whose few keys are budgeted for the streamed Mission.
  */
-function restyle(root: Object3D): Material {
-  const flat = withSfDetail(new MeshLambertMaterial({ vertexColors: true }));
+function restyle(root: Object3D): readonly Material[] {
+  const flat = SF_PARTS.map((part) =>
+    withSfDetail(new MeshLambertMaterial({ vertexColors: true }), part),
+  );
   const spent = new Set<Material>();
   root.traverse((node) => {
     // Nothing here ever moves.
@@ -326,6 +329,7 @@ function restyle(root: Object3D): Material {
       spent.add(material);
     }
     node.material = flat;
+    sortByPart(node.geometry, levelOf(node.name) === AWAY_M.length - 1);
     // Exactly one realtime shadow caster is budgeted for the whole game and it is the player.
     node.castShadow = false;
     node.receiveShadow = true;
@@ -357,7 +361,7 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
   const { root, heightfield, isRoad } =
     (await loadPrepared(georefLoad, options)) ?? (await loadOriginal(await georefLoad, options));
 
-  const material = restyle(root);
+  const materials = restyle(root);
   root.updateMatrixWorld(true);
   for (const square of root.children) {
     if (square instanceof CitySquare) {
@@ -392,7 +396,7 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
     triangles: Math.round(triangles),
     dispose(): void {
       disposeOf(root);
-      material.dispose();
+      for (const material of materials) material.dispose();
     },
   };
 }

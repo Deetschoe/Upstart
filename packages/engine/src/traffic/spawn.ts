@@ -5,6 +5,7 @@
  * nobody ever sees.
  */
 
+import { MOST_DEFEATS, STANDING_MPS, type Blocking } from './anger.js';
 import type { Car, Drive, Obstacle } from './driving.js';
 import { pointAlong, type Lane, type LaneGraph } from './lanes.js';
 import { findRoute, nearestLane } from './routes.js';
@@ -49,6 +50,13 @@ const FRONTS_M = 9;
 /** Two robotaxis do not turn up nearer to one another than this. */
 const ROW_M = 14;
 
+/** How often it looks whether somebody has blocked the street, in frames. */
+const LOOK_EVERY = 45;
+/** Standing in the same place for so many looks. Fewer, and it is only waiting at a corner. */
+const STANDS_LOOKS = 3;
+/** This far round it whoever turns up is somebody who can lose their temper. */
+const TEMPERS_M = 120;
+
 export interface Spawner {
   /** Fills the streets at once, for a world that has only just appeared. */
   fill(watcher: Watcher, count: number, obstacles: readonly Obstacle[]): void;
@@ -76,6 +84,12 @@ export function createSpawner(
   let nearZ = Infinity;
   const point = { x: 0, y: 0, z: 0 };
   let looks = 0;
+  /** What the player has left across the road, and for how many looks. */
+  let barrier: Blocking | null = null;
+  let stoodLooks = 0;
+  let lookIn = 0;
+  let barrierX = 0;
+  let barrierZ = 0;
   /** 1 where there is open street, centred on `nearX`, `nearZ`. */
   const open = new Uint8Array(CELLS * CELLS);
   const cellOf = (at: number, middle: number): number =>
@@ -134,10 +148,56 @@ export function createSpawner(
     return true;
   }
 
+  /** Whether that is out in the lane, rather than along the kerb where cars are left. */
+  function isInTheWay(at: Blocking): boolean {
+    const place = nearestLane(graph, at.x, at.z, 6);
+    if (place === null) return false;
+    const { lane, s } = place;
+    pointAlong(lane, Math.min(s, lane.lengthM - 1), point);
+    const { x, z } = point;
+    pointAlong(lane, Math.min(s, lane.lengthM - 1) + 1, point);
+    const fx = point.x - x;
+    const fz = point.z - z;
+    const across = (at.z - z) * fx - (at.x - x) * fz;
+    const cos = Math.abs(Math.sin(at.headingRad) * fx + Math.cos(at.headingRad) * fz);
+    const reachM = at.halfWidthM * cos + at.halfLengthM * Math.sqrt(Math.max(0, 1 - cos * cos));
+    return across - reachM < -0.6 && across < lane.kerbM;
+  }
+
+  function lookForBarrier(obstacles: readonly Obstacle[]): void {
+    lookIn -= 1;
+    if (lookIn > 0) return;
+    lookIn = LOOK_EVERY;
+    let found: Blocking | null = null;
+    for (const { blocking } of obstacles) {
+      if (blocking == null || blocking === found) continue;
+      if (blocking.speedMps > STANDING_MPS || blocking.defeats >= MOST_DEFEATS) continue;
+      if (isInTheWay(blocking)) found = blocking;
+    }
+    const isSame =
+      found !== null && found === barrier && Math.hypot(found.x - barrierX, found.z - barrierZ) < 3;
+    stoodLooks = isSame ? stoodLooks + 1 : 0;
+    barrier = found;
+    if (found === null) return;
+    barrierX = found.x;
+    barrierZ = found.z;
+  }
+
+  const isNearBarrier = (x: number, z: number): boolean =>
+    barrier !== null &&
+    stoodLooks >= STANDS_LOOKS &&
+    Math.hypot(x - barrier.x, z - barrier.z) < TEMPERS_M;
+
   /** Sends it past the player, or the street in front of them stays empty for minutes. */
   function invite(watcher: Watcher, car: Car): void {
     const { path } = car;
     if (path.kind !== 'lane' || random() > COMING_SHARE) return;
+    if (barrier !== null && isNearBarrier(car.x, car.z)) {
+      const to = nearestLane(graph, barrier.x, barrier.z, 12);
+      if (to !== null && to.lane !== path)
+        drive.send(car, findRoute(graph, path, to.x, to.z).lanes);
+      return;
+    }
     const there = nearestLane(
       graph,
       watcher.x + watcher.forwardX * AHEAD_M * random(),
@@ -155,6 +215,7 @@ export function createSpawner(
     const most = kind === 'bus' ? 2 : kind === 'truck' ? 2 : kind === 'cyclist' ? 3 : Infinity;
     const isLeft = already < most && !(kind === 'cyclist' && lane.speedMps > 12);
     if (isLeft && kind !== 'waymore') return kind;
+    if (isNearBarrier(x, z)) return random() < 0.5 ? 'sedan' : 'hatch';
     // Three of them nose to tail look like a mistake.
     const isRow = drive.cars.some(
       (car) => car.kind === 'waymore' && Math.hypot(car.x - x, car.z - z) < ROW_M,
@@ -210,6 +271,7 @@ export function createSpawner(
 
     step(watcher, count, obstacles, keep): void {
       refresh(watcher.x, watcher.z);
+      lookForBarrier(obstacles);
       for (let i = drive.cars.length - 1; i >= 0; i -= 1) {
         const car = drive.cars[i];
         if (car === undefined || keep(car)) continue;
@@ -217,7 +279,9 @@ export function createSpawner(
         const dz = car.z - watcher.z;
         const away = Math.hypot(dx, dz);
         const isBehind = dx * watcher.forwardX + dz * watcher.forwardZ < away * -0.25;
-        const isStuck = car.done || car.stillS > STUCK_S;
+        // Nobody in that one to get cross. Out of sight it makes room for somebody who does.
+        const isTooCalm = car.kind === 'waymore' && isNearBarrier(car.x, car.z);
+        const isStuck = car.done || car.stillS > STUCK_S || isTooCalm;
         if (away < LEAVE_M && !isStuck && !(isBehind && away > LEAVE_BEHIND_M)) continue;
         if (away < NEAREST_M) continue;
         // The road ends there and the queue behind it does not. Far enough off, it just goes.

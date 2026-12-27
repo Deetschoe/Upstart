@@ -23,7 +23,29 @@ import {
   type Segment,
   type Turn,
 } from './lanes.js';
-import { VEHICLES, type VehicleKind, type VehicleSpec } from './vehicles.js';
+import {
+  backM,
+  canRam,
+  CHARGE_MPS,
+  isCalmOne,
+  MOST_DEFEATS,
+  MOST_HITS,
+  MOST_RAM_S,
+  MOST_STUCKS,
+  patienceOf,
+  PERSON_M,
+  quirk,
+  restS,
+  shoveM,
+  shoveMps,
+  STANDING_MPS,
+  standOffM,
+  turnPerM,
+  type Blocking,
+  type Ram,
+} from './anger.js';
+import { gapBetween, gapToPoint, type Touch } from './contact.js';
+import { isLarge, VEHICLES, type VehicleKind, type VehicleSpec } from './vehicles.js';
 
 /** Something in the world that cars must not touch, and did not put there. */
 export interface Obstacle {
@@ -33,6 +55,8 @@ export interface Obstacle {
   vx: number;
   vz: number;
   kind: 'player' | 'person' | 'ride' | 'parked';
+  /** The vehicle this is a piece of, where it is one that can be pushed out of the road. */
+  blocking?: Blocking | null;
 }
 
 export type BlockedBy = Obstacle['kind'] | 'car' | 'junction' | null;
@@ -99,6 +123,16 @@ export interface Car {
   /** Standing by choice: thinking, waiting for a fare. Counts down. */
   pauseS: number;
   hazardsS: number;
+  /** Seconds it has stood behind a vehicle somebody left in the road. Wears off again. */
+  angerS: number;
+  /** Seconds behind something in the road that this one is not going to push. */
+  barredS: number;
+  /** Shows on the driver's face. */
+  isAngry: boolean;
+  /** Driving into it, until it is out of the way. */
+  ram: Ram | null;
+  /** Tried that on this one, and gave up. */
+  spared: Blocking | null;
   /** Lights and stop signs do not apply. For the one the player is riding in. */
   hurried: boolean;
   /** Junction by junction, the lanes to take. Empty to wander. */
@@ -148,6 +182,12 @@ const HEADWAY_S = 1.15;
 const PATIENCE_S = 8;
 /** Nobody waits at a light all day. After most of a round of it a gap is a gap. */
 const ROUND_S = 24;
+/** How far past the middle of the lane something along the kerb may stick out. */
+const PUT_AWAY_M = 0.4;
+/** Whoever does not push has seen enough after this long, and turns round. */
+const BARRED_S = 4;
+/** Nobody is that calm for ever. */
+const CALM_S = 12;
 /** Bumper to bumper, standing. */
 const STANDOFF_M = 2.6;
 /** And behind something parked in the road, with room left to swing out round it, and for whoever
@@ -183,6 +223,13 @@ const OTHER_ROAD_M = 2.6;
 const MOST_BANK = 0.42;
 /** Metres sideways for each one forward: on full lock from a standstill, and on the move. */
 const LOCK = 0.7;
+/** How far over somebody goes for a way past when they would sooner go straight on. */
+const EASY_M = 1.1;
+/** How far back somebody who gave up on a vehicle goes, to have room to swing out round it. */
+const SPARED_M = 5;
+const RAM_REACH_M = 12;
+/** Metres sideways for each one pushed: nobody shoves a car along the lane they want to use. */
+const SWEEP = 0.45;
 const DRIFT = 0.3;
 
 const slant = (car: Car): number => (car.speedMps < 3 ? LOCK : DRIFT);
@@ -200,6 +247,8 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
   const front: PathPoint = { x: 0, y: 0, z: 0 };
   const rear: PathPoint = { x: 0, y: 0, z: 0 };
   const pushed = { x: 0, z: 0 };
+  const touch: Touch = { gapM: 0, nx: 0, nz: 0 };
+  const hull = { x: 0, z: 0, headingRad: 0, halfWidthM: 0, halfLengthM: 0 };
   const beside: Lane[] = [];
   /** The nearest thing found by `probe`. */
   const found = {
@@ -574,6 +623,8 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     let accel = spec.accelMps2 * (1 - (car.speedMps / wantMps) ** 4);
     accel = Math.min(accel, limitAhead(car, wantMps));
     let blockedBy: BlockedBy = null;
+    let blocking: Blocking | null = null;
+    let isBarred = false;
 
     if (car.pauseS > 0) accel = Math.min(accel, -2.6);
 
@@ -621,15 +672,50 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
         what.passingM > 0 &&
         car.passingM <= 0 &&
         Math.cos(what.headingRad - car.headingRad) < -0.5;
-      const standM = isPerson ? 3 : isParked || isFacing ? SWING_M : STANDOFF_M;
+      const isMad = !('spec' in what) && isMadAt(car, what.blocking ?? null);
+      const standM = isPerson
+        ? 3
+        : isMad
+          ? standOffM(car.angerS, patienceOf(car.id))
+          : isParked || isFacing
+            ? SWING_M
+            : STANDOFF_M;
       const pull = follow(car, wantMps, found.gapM, found.speedMps, standM);
       if (pull < accel) {
         accel = pull;
         if (found.gapM < standM + 4) blockedBy = 'spec' in what ? 'car' : what.kind;
+        if (isMad && found.gapM < standM + 4) blocking = what.blocking ?? null;
+        else if (!('spec' in what) && what.blocking != null && !isPutAway(car, what.blocking))
+          isBarred = car.speedMps < 1;
+        // Behind somebody who cannot turn back until there is room: the last of them goes first.
+        else if (
+          'spec' in what &&
+          what.barredS > BARRED_S &&
+          found.gapM < 6 &&
+          !isTurningRound(what)
+        )
+          isBarred = car.speedMps < 1 && Math.cos(what.headingRad - car.headingRad) > 0.7;
       }
       // Halfway past and stopped again: there is more in the way than there looked to be.
-      if (car.passingM <= 0 || car.stillS > 3) considerPassing(car, obstacles);
+      if (car.passingM <= 0 || car.stillS > 3) {
+        // Somebody losing their temper takes an easy way past and no other.
+        considerPassing(car, obstacles, isMad ? EASY_M : Infinity);
+      }
     }
+    car.barredS = isBarred || car.barredS > BARRED_S ? car.barredS + deltaS : 0;
+    if (car.speedMps > 1) car.barredS = Math.max(0, car.barredS - deltaS * 3);
+    if (blocking === null) car.angerS = Math.max(0, car.angerS - deltaS * 0.5);
+    else if (car.speedMps < 1 && !hasExcuse(car, blocking, toLineM - found.gapM, elapsedS)) {
+      car.angerS += deltaS;
+      const patienceS = patienceOf(car.id);
+      // Stopped halfway round it is no way past either.
+      const isStuck = car.passingM <= 0 || car.stillS > 2;
+      if (car.angerS > patienceS && blocking.by === null && isStuck) {
+        lash(car, blocking);
+        return;
+      }
+    }
+    car.isAngry = car.angerS > patienceOf(car.id) * 0.4;
 
     if (car.passingM > 0) {
       car.passingM -= car.speedMps * deltaS;
@@ -649,15 +735,356 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
 
     car.blockedS = blockedBy !== null && blockedBy === car.blockedBy ? car.blockedS + deltaS : 0;
     car.blockedBy = blockedBy;
-    if (car.stillS > GIVE_UP_S) giveUp(car, obstacles);
+    if (car.stillS > GIVE_UP_S || car.barredS > BARRED_S) giveUp(car, obstacles);
     // A brake pedal is pressed over a moment, not in one frame.
     const target = clamp(accel, -PANIC_MPS2, spec.accelMps2);
     const rate = (target < car.accelMps2 ? 30 : 6) * deltaS;
     car.accelMps2 += clamp(target - car.accelMps2, -rate, rate);
   }
 
+  // ---- out of patience -------------------------------------------------------
+
+  /** Whether it is the kind of driver, and the kind of thing, that this ends badly for. */
+  function isMadAt(car: Car, at: Blocking | null): boolean {
+    return (
+      at !== null &&
+      canRam(car) &&
+      car.pauseS <= 0 &&
+      at !== car.spared &&
+      at.speedMps < STANDING_MPS &&
+      at.defeats < MOST_DEFEATS &&
+      !(isCalmOne(car.id) && car.barredS < CALM_S) &&
+      !isPutAway(car, at)
+    );
+  }
+
+  /** Left along the kerb like anybody else's. Nobody is cross about that, they go round. */
+  function isPutAway(car: Car, at: Blocking): boolean {
+    const turned = at.headingRad - car.headingRad;
+    if (car.path.kind !== 'lane' || Math.abs(Math.sin(turned)) > 0.35) return false;
+    const across =
+      (at.z - car.z) * Math.sin(car.headingRad) - (at.x - car.x) * Math.cos(car.headingRad);
+    return car.side + across - at.halfWidthM > -PUT_AWAY_M;
+  }
+
+  /** Somebody at the wheel who is only waiting for a light, or behind others who are. */
+  function hasExcuse(car: Car, at: Blocking, spareM: number, elapsedS: number): boolean {
+    if (!at.isDriven) return false;
+    const { path, turn } = car;
+    if (
+      path.kind === 'lane' &&
+      path.control === 'signal' &&
+      turn !== null &&
+      spareM < 14 &&
+      lightAt(turn.junction, path.phase, elapsedS) !== 'green'
+    )
+      return true;
+    const fx = Math.sin(car.headingRad);
+    const fz = Math.cos(car.headingRad);
+    return cars.some((other) => {
+      if (other === car || other.speedMps > 1) return false;
+      const dx = other.x - at.x;
+      const dz = other.z - at.z;
+      const aheadM = dx * fx + dz * fz;
+      const isSameWay = Math.cos(other.headingRad - car.headingRad) > 0.7;
+      return isSameWay && aheadM > 2 && aheadM < 10 && Math.abs(dz * fx - dx * fz) < 1.6;
+    });
+  }
+
+  function lash(car: Car, at: Blocking): void {
+    at.by = car.id;
+    car.passingM = 0;
+    const across =
+      (at.z - car.z) * Math.sin(car.headingRad) - (at.x - car.x) * Math.cos(car.headingRad);
+    // Over to whichever side more of it is on already.
+    const way = Math.abs(across) > 0.15 ? across > 0 : quirk(car.id, 3) < 0.5;
+    car.ram = {
+      at,
+      stage: 'charge',
+      leftM: 0,
+      restS: 0,
+      hits: 0,
+      ageS: 0,
+      stuckS: 0,
+      stucks: 0,
+      way: way ? 1 : -1,
+    };
+    car.isAngry = true;
+    car.stillS = 0;
+    car.blockedS = 0;
+    car.blockedBy = 'parked';
+  }
+
+  function calmDown(car: Car, over: Ram): void {
+    if (over.at.by === car.id) over.at.by = null;
+    car.ram = null;
+    car.angerS = 0;
+    car.isAngry = false;
+    car.stillS = 0;
+    car.sideTarget = 0;
+  }
+
+  /** Enough. It backs off and does what it would have done without a temper. */
+  function admitDefeat(car: Car, over: Ram, obstacles: readonly Obstacle[]): void {
+    calmDown(car, over);
+    // Held up by somebody on foot is not beaten by the vehicle. The next one may well manage.
+    if (!isSomebodyThere(car, over.at, obstacles)) over.at.defeats += 1;
+    car.spared = over.at;
+    if (mayBack(car, 2, obstacles, over.at)) car.backM = SPARED_M;
+  }
+
+  function isStillThere(at: Blocking, obstacles: readonly Obstacle[]): boolean {
+    for (const { blocking } of obstacles) if (blocking === at) return true;
+    return false;
+  }
+
+  /** Whether anybody on foot is at the vehicle, or between the two, or about to be. */
+  function isSomebodyThere(car: Car, at: Blocking, obstacles: readonly Obstacle[]): boolean {
+    hullOf(car);
+    // The strip in front counts as part of the car.
+    hull.x += Math.sin(car.headingRad) * 1.2;
+    hull.z += Math.cos(car.headingRad) * 1.2;
+    hull.halfLengthM += 1.2;
+    for (const thing of obstacles) {
+      if (thing.kind !== 'player' && thing.kind !== 'person') continue;
+      if (Math.abs(thing.x - car.x) + Math.abs(thing.z - car.z) > 30) continue;
+      gapToPoint(at, thing.x, thing.z, touch);
+      if (touch.gapM < thing.radiusM + PERSON_M) return true;
+      gapToPoint(hull, thing.x, thing.z, touch);
+      if (touch.gapM < thing.radiusM + PERSON_M * 0.5) return true;
+    }
+    return false;
+  }
+
+  function hullOf(car: Car): void {
+    hull.x = car.x;
+    hull.z = car.z;
+    hull.headingRad = car.headingRad;
+    hull.halfWidthM = car.spec.widthM / 2;
+    hull.halfLengthM = car.spec.lengthM / 2;
+  }
+
+  /** Whether it could drive on now. Leaves how far over in `car.sideTarget` if so. */
+  function isFreeToGo(car: Car, at: Blocking, obstacles: readonly Obstacle[]): boolean {
+    const { path } = car;
+    const half = car.spec.widthM / 2;
+    gapToPoint(at, car.x, car.z, touch);
+    const lookM = touch.gapM + at.halfLengthM * 2 + 2;
+    for (const side of [0, -0.5, 0.5, -EASY_M, EASY_M]) {
+      if (side !== 0 && path.kind !== 'lane') break;
+      if (
+        path.kind === 'lane' &&
+        (side < -(path.passM - half + 0.1) || side > path.kerbM - half + 0.15)
+      )
+        continue;
+      probe(car, side, lookM, obstacles);
+      const { what, gapM } = found;
+      if (what !== null && !('spec' in what) && what.blocking === at) continue;
+      // Something nearer may be hiding it.
+      if (what !== null && side !== 0 && gapM < lookM) continue;
+      if (isOncoming(car, side, lookM + 20, lookM)) continue;
+      car.sideTarget = side;
+      car.passingM = side === 0 ? 0 : lookM + car.spec.lengthM;
+      return true;
+    }
+    return false;
+  }
+
+  /** Rolls back along its own line. Whether there was room to. */
+  function rollBack(car: Car, byM: number): void {
+    car.s -= byM;
+    if (car.s < 0) backInto(car, car.path);
+    car.spinRad = (car.spinRad - byM / car.spec.wheelRadiusM) % (Math.PI * 2);
+  }
+
+  /** The next line is still to be let over, however cross somebody is. */
+  function mayRollOn(car: Car, elapsedS: number): boolean {
+    const { path } = car;
+    if (path.kind !== 'lane') return true;
+    const { turn } = car;
+    const toLineM = path.lengthM - car.s - car.spec.noseM - graph.shortOf(path);
+    if (turn === null) return toLineM > 0.3;
+    if (toLineM > 0.3 || car.holds.includes(turn)) return true;
+    if (!mayEnter(car, path, turn, toLineM, elapsedS)) return false;
+    enter(car, turn);
+    const joined = joinedTo(car, turn);
+    if (joined !== null) enter(car, joined);
+    return true;
+  }
+
+  function ram(
+    car: Car,
+    over: Ram,
+    deltaS: number,
+    elapsedS: number,
+    obstacles: readonly Obstacle[],
+  ): void {
+    const { at } = over;
+    over.ageS += deltaS;
+    car.stillS = 0;
+    const isAway = Math.hypot(at.x - car.x, at.z - car.z) > RAM_REACH_M + at.halfLengthM;
+    // Moved off by itself, or towed: that was all anybody wanted.
+    // Taken away altogether, or no longer anybody's to push: nobody rams an empty street.
+    if (at.speedMps > STANDING_MPS || isAway || !isStillThere(at, obstacles)) {
+      calmDown(car, over);
+      return;
+    }
+    if (over.ageS > MOST_RAM_S || over.stucks >= MOST_STUCKS) {
+      admitDefeat(car, over, obstacles);
+      return;
+    }
+    if (isSomebodyThere(car, at, obstacles)) {
+      halt(car, deltaS);
+      return;
+    }
+    if (over.stage === 'back') {
+      const moved = BACK_MPS * deltaS;
+      halt(car, deltaS);
+      if (over.leftM > 0 && mayBack(car, 0.35, obstacles, at)) {
+        over.leftM -= moved;
+        rollBack(car, moved);
+        pose(car, deltaS);
+        return;
+      }
+      over.stage = 'rest';
+      over.restS = restS(car.id, over.hits);
+      return;
+    }
+    if (over.stage === 'rest') {
+      halt(car, deltaS);
+      over.restS -= deltaS;
+      if (over.restS > 0) return;
+      if (isFreeToGo(car, at, obstacles)) {
+        const { passingM, sideTarget } = car;
+        calmDown(car, over);
+        car.passingM = passingM;
+        car.sideTarget = sideTarget;
+        return;
+      }
+      if (over.hits >= MOST_HITS) {
+        admitDefeat(car, over, obstacles);
+        return;
+      }
+      over.stage = 'charge';
+      over.stuckS = 0;
+      return;
+    }
+
+    // Forwards, at the thing or against it. Off centre, so that it turns out of the way.
+    const isShoving = over.stage === 'shove';
+    if (!isShoving) {
+      hullOf(car);
+      gapBetween(hull, at, touch);
+      const toItM = Math.max(0, touch.gapM);
+      // Not through whatever else is standing there.
+      probe(car, car.sideTarget, toItM + 1.5, obstacles);
+      const { what } = found;
+      const isOther = what !== null && ('spec' in what || what.blocking !== at);
+      if (isOther && found.gapM < Math.min(toItM, 1.2)) {
+        halt(car, deltaS);
+        fret(over, deltaS * 0.15);
+        return;
+      }
+    }
+    if (!mayRollOn(car, elapsedS)) {
+      halt(car, deltaS);
+      return;
+    }
+    const half = car.spec.widthM / 2;
+    if (car.path.kind === 'lane') {
+      car.sideTarget = clamp(
+        -over.way * 0.35,
+        -(car.path.passM - half + 0.1),
+        car.path.kerbM - half + 0.15,
+      );
+    }
+    const wantMps = isShoving ? shoveMps(car.kind) : CHARGE_MPS;
+    car.accelMps2 = clamp((wantMps - car.speedMps) / 0.3, -6, isShoving ? 5 : 3.4);
+    const wasS = car.s;
+    const wasPath = car.path;
+    const { side, rearSide } = car;
+    advance(car, deltaS);
+    pose(car, deltaS);
+    if (car.done) return;
+    const moved = car.path === wasPath ? car.s - wasS : car.speedMps * deltaS;
+
+    hullOf(car);
+    gapBetween(hull, at, touch);
+    if (touch.gapM > 0) {
+      if (isShoving) {
+        // It slid off the corner of the bumper. That may have been all it took.
+        over.leftM -= moved;
+        if (touch.gapM > 0.25 || over.leftM <= 0) startBack(car, over);
+      } else if (car.speedMps < 0.1) fret(over, deltaS);
+      return;
+    }
+    if (!isShoving) {
+      over.stage = 'shove';
+      over.hits += 1;
+      over.stuckS = 0;
+      over.leftM = shoveM(car.kind, car.id, over.hits);
+      at.hit(
+        car.kind,
+        car.x + touch.nx * hull.halfLengthM,
+        car.z + touch.nz * hull.halfLengthM,
+        car.speedMps,
+      );
+    }
+    const fx = Math.sin(car.headingRad);
+    const fz = Math.cos(car.headingRad);
+    const overM = Math.min(0.5, -touch.gapM) + 0.004;
+    const aside = moved * SWEEP * over.way;
+    const leverX = car.x + fx * hull.halfLengthM - at.x;
+    const leverZ = car.z + fz * hull.halfLengthM - at.z;
+    const hasMoved = at.push(
+      touch.nx * overM - fz * aside,
+      touch.nz * overM + fx * aside,
+      turnPerM(leverX, leverZ, fx, fz) * moved * (isLarge(car.kind) ? 1.3 : 1),
+    );
+    if (!hasMoved) {
+      // A wall behind it. The car does not go through either of them.
+      car.speedMps = 0;
+      if (moved > 0 && car.path === wasPath) {
+        car.s = wasS;
+        car.side = side;
+        car.rearSide = rearSide;
+        pose(car, deltaS);
+      }
+      over.stuckS += deltaS;
+      if (over.stuckS > 0.35) {
+        over.stucks += 1;
+        over.way = over.way > 0 ? -1 : 1;
+        startBack(car, over);
+      }
+      return;
+    }
+    over.leftM -= moved;
+    if (over.leftM <= 0) startBack(car, over);
+  }
+
+  function startBack(car: Car, over: Ram): void {
+    over.stage = 'back';
+    over.stuckS = 0;
+    over.leftM = backM(car.id, over.hits);
+    car.speedMps = 0;
+  }
+
+  /** Time counted against it while it gets nowhere. */
+  function fret(over: Ram, byS: number): void {
+    over.stuckS += byS;
+    if (over.stuckS < 1.2) return;
+    over.stuckS = 0;
+    over.stucks += 1;
+  }
+
+  function halt(car: Car, deltaS: number): void {
+    car.speedMps = 0;
+    car.accelMps2 = 0;
+    pose(car, deltaS);
+  }
+
   /** Pulls out round something that is not going anywhere, if the other side is empty. */
-  function considerPassing(car: Car, obstacles: readonly Obstacle[]): void {
+  function considerPassing(car: Car, obstacles: readonly Obstacle[], mostM: number): void {
     const { path, spec } = car;
     const { what, gapM, lateralM, radiusM, speedMps } = found;
     if (path.kind !== 'lane' || what === null || car.speedMps > 6.5 || gapM > 14) return;
@@ -689,13 +1116,17 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     if (isSlow && path.lengthM - car.s < passM * 2.4 + spec.lengthM + 8) return;
     for (const side of right < -left ? [right, left] : [left, right]) {
       if (side < -(path.passM - half + 0.1) || side > path.kerbM - half + 0.15) continue;
+      if (Math.abs(side) > mostM) continue;
       // Met by somebody who is out there passing something: only over to the kerb.
       if (isMet && side < car.side) continue;
       if (probe(car, side, gapM + 9, obstacles, what)) continue;
       // After a long wait it noses out in front of somebody still a way off, who gives it room.
       const roomM = isSlow ? 70 : passM + (car.stillS > 20 ? 14 : 34);
       if (isOncoming(car, side, roomM, passM)) continue;
-      if (side < -0.6 && car.stillS < 40 && isFullBeyond(car, what, gapM, passM)) continue;
+      // Behind a Waymore that will wait for ever, some would rather see to it themselves.
+      const isFetching = 'spec' in what && what.barredS > 0 && !canRam(what) && canRam(car);
+      const isFull = side < -0.6 && car.stillS < 40 && isFullBeyond(car, what, gapM, passM);
+      if (isFull && !isFetching) continue;
       car.sideTarget = side;
       car.passingM = isSlow ? passM * 2.4 : passM;
       return;
@@ -706,7 +1137,8 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
   function giveUp(car: Car, obstacles: readonly Obstacle[]): void {
     const { path } = car;
     if (car.hurried || isWaiting(car) || isTurningRound(car)) return;
-    if (car.stillS < GIVE_UP_S + (car.id % GIVE_UP_SPREAD_S)) return;
+    const isBarred = car.barredS > BARRED_S + (car.id % 4);
+    if (!isBarred && car.stillS < GIVE_UP_S + (car.id % GIVE_UP_SPREAD_S)) return;
     // Out of the middle first. It is holding up more people than anybody.
     if (path.kind === 'turn') {
       if (mayBack(car, 1, obstacles)) car.backM = Math.min(BACK_M, car.s + 1);
@@ -715,7 +1147,10 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     if (car.turn !== null && !hasExit(car, car.turn) && takeAnotherWay(car, car.turn)) return;
     // At the front of a queue for a light it is not stuck, only slow.
     if (car.blockedBy === null || car.blockedBy === 'junction') return;
-    if (!comeRound(car, path, obstacles) && mayBack(car, 2, obstacles)) car.backM = BACK_M;
+    if (comeRound(car, path, obstacles)) return;
+    if (mayBack(car, 2, obstacles)) car.backM = BACK_M;
+    // Shut in from both sides. It says so, and whoever is behind may go round it.
+    else if (isBarred && !canRam(car)) car.hazardsS = Math.max(car.hazardsS, 2);
   }
 
   /** The way it wanted is no use. Perhaps another one is. */
@@ -792,7 +1227,8 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
       }
     }
     // Somebody is coming the other way. It waits a little for them, and then tries as it was.
-    if (car.stillS < GIVE_UP_S + GIVE_UP_SPREAD_S + ROUND_WAIT_S) return;
+    const waitS = car.barredS > 0 ? BARRED_S : GIVE_UP_S + GIVE_UP_SPREAD_S + ROUND_WAIT_S;
+    if (car.stillS < waitS) return;
     car.backM = 0;
     car.stillS = 0;
   }
@@ -801,7 +1237,12 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
    * Whether it can go back a little without touching anybody. The tail stays in the lane, or in
    * the junction it has not cleared yet.
    */
-  function mayBack(car: Car, byM: number, obstacles: readonly Obstacle[]): boolean {
+  function mayBack(
+    car: Car,
+    byM: number,
+    obstacles: readonly Obstacle[],
+    but: Blocking | null = null,
+  ): boolean {
     let leftM = car.s - byM - (car.spec.lengthM - car.spec.noseM + 1);
     let isOurs = car.path.kind === 'lane' || car.holds.includes(car.path);
     for (const old of car.trail) {
@@ -812,7 +1253,7 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     if (leftM < 0 || !isOurs) return false;
     const x = car.x - Math.sin(car.headingRad) * byM;
     const z = car.z - Math.cos(car.headingRad) * byM;
-    return isRoomFor(car, x, z, car.headingRad, obstacles);
+    return isRoomFor(car, x, z, car.headingRad, obstacles, but);
   }
 
   /** Starts it back down the street, if there is a lane for that and room to turn. */
@@ -904,6 +1345,7 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     z: number,
     headingRad: number,
     obstacles: readonly Obstacle[],
+    but: Blocking | null = null,
   ): boolean {
     const fx = Math.sin(headingRad);
     const fz = Math.cos(headingRad);
@@ -924,7 +1366,9 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
         if (isHit(atX, atZ, radiusM)) return false;
       }
     }
-    return !obstacles.some((thing) => isHit(thing.x, thing.z, thing.radiusM));
+    return !obstacles.some(
+      (thing) => (but === null || thing.blocking !== but) && isHit(thing.x, thing.z, thing.radiusM),
+    );
   }
 
   /** Whether something is beside the car, or just behind it, in the strip it left to pass. */
@@ -1268,6 +1712,11 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
         stillS: 0,
         pauseS: 0,
         hazardsS: 0,
+        angerS: 0,
+        barredS: 0,
+        isAngry: false,
+        ram: null,
+        spared: null,
         hurried: false,
         route: [],
         loose: null,
@@ -1283,6 +1732,7 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     },
 
     remove(car): void {
+      if (car.ram !== null) calmDown(car, car.ram);
       while (car.holds[0] !== undefined) release(car, car.holds[0]);
       const at = cars.indexOf(car);
       if (at >= 0) cars.splice(at, 1);
@@ -1304,6 +1754,7 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     },
 
     clear(): void {
+      for (const car of cars) if (car.ram !== null) calmDown(car, car.ram);
       cars.length = 0;
       inside.clear();
     },
@@ -1320,6 +1771,10 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
           continue;
         }
         if (car.done) continue;
+        if (car.ram !== null) {
+          ram(car, car.ram, deltaS, elapsedS, obstacles);
+          continue;
+        }
         if (car.backM > 0) {
           backUp(car, deltaS, obstacles);
           pose(car, deltaS);
@@ -1339,6 +1794,7 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
       loose.spin = spin * light;
       loose.restS = 9 + random() * 3;
       car.loose = loose;
+      if (car.ram !== null) calmDown(car, car.ram);
       car.speedMps = 0;
       car.accelMps2 = 0;
       car.hazardsS = loose.restS + 3;
