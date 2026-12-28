@@ -75,6 +75,29 @@ const DRAWINGS = Object.freeze({
   eye: '<path d="M2.8 12C7.5 5.6 16.5 5.6 21.2 12 16.5 18.4 7.5 18.4 2.8 12Z"/><circle cx="12" cy="12" r="2.8"/>',
   laptop:
     '<path d="M5.2 5.5c4.5-.3 9.1-.3 13.6 0 .2 3.2.2 6.4 0 9.6-4.5.2-9.1.2-13.6 0-.2-3.2-.2-6.4 0-9.6ZM2.7 18.6h18.6"/>',
+  cafe: '<path d="M4.5 8.6c4.2-.3 8.3-.3 12.5 0-.2 3.7-.8 6.8-2.1 9.9-2.8.4-5.5.4-8.3 0-1.3-3.1-1.9-6.2-2.1-9.9ZM16.9 10.4c3.9-.8 3.8 4.9-1 4.8M8.6 5.9c-.7-1 .7-1.6 0-2.7M12.7 5.9c-.7-1 .7-1.6 0-2.7"/>',
+  /** A paper bag by its handles: a shop. */
+  bag: '<path d="M5 8.3c4.7-.3 9.3-.3 14 0 .5 4 .7 7.9.6 11.8-5.1.4-10.1.4-15.2 0-.1-3.9.1-7.8.6-11.8ZM8.7 11.2V7.3c.2-4.6 6.4-4.6 6.6 0v3.9"/>',
+  tree: '<path d="M12 21v-8.5M12 16.6l3-2.3M7.3 15.3c-3.9-.3-4.7-4.9-1.5-6.3C5.5 4.8 10 2.2 13 4.3c3.5-.9 6 2.3 4.9 5.2 2.9 1.9 1.3 6-2.1 5.8M8.5 21h7"/>',
+  /** One tower of the bridge. */
+  tower: '<path d="M12 2.6 7 20.2M12 2.6l5 17.6M9.4 12.3h5.2M8.2 16.3h7.6M3.5 20.5h17"/>',
+  plane:
+    '<path d="M12 3c1 0 1.5 1 1.5 2.3V10l6.5 4v1.8l-6.5-2v4l2 1.6V21L12 20l-3.5 1v-1.6l2-1.6v-4l-6.5 2V14l6.5-4V5.3C10.5 4 11 3 12 3Z"/>',
+  spark:
+    '<path d="M12 3.2c.9 5 3.6 7.7 8.6 8.7-5 1-7.7 3.8-8.6 8.8-.9-5-3.7-7.8-8.7-8.8 5-1 7.8-3.7 8.7-8.7Z"/>',
+  code: '<path d="M8.3 6.5C6.4 8.2 4.7 10 3 12c1.7 1.9 3.4 3.7 5.3 5.5M15.7 6.5c1.9 1.7 3.6 3.5 5.3 5.5-1.7 1.9-3.4 3.7-5.3 5.5M13.6 4.5l-3.2 15"/>',
+  health:
+    '<path d="M9.1 3.9c1.9-.2 3.9-.2 5.8 0V9c1.7 0 3.4 0 5.2.1.2 2 .2 3.9 0 5.8H14.9v5.2c-1.9.2-3.9.2-5.8 0v-5.2H3.9c-.2-1.9-.2-3.8 0-5.8H9.1Z"/>',
+  chip: '<path d="M7 7.2c3.3-.2 6.7-.2 10 0 .2 3.2.2 6.4 0 9.6-3.3.2-6.7.2-10 0-.2-3.2-.2-6.4 0-9.6ZM9.5 3.6v3.3M14.5 3.6v3.3M9.5 17.1v3.3M14.5 17.1v3.3M3.5 9.5h3.3M3.5 14.5h3.3M17.2 9.5h3.3M17.2 14.5h3.3"/>',
+  people:
+    '<path d="M12.3 8.2a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 0 1 6.6 0ZM2.8 19.5c.3-4 2.5-6 6.2-6s5.9 2 6.2 6M15.3 5.2a3.2 3.2 0 0 1 .2 6M17 13.7c2.6.5 4 2.4 4.2 5.6"/>',
+  dots: '<path d="M7.2 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0ZM13.5 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0ZM19.8 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"/>',
+  plus: '<path d="M12 5.2c.1 4.5.1 9.1 0 13.6M5.2 12c4.5-.1 9.1-.1 13.6 0"/>',
+  minus: '<path d="M5.2 12c4.5-.1 9.1-.1 13.6 0"/>',
+  /** The arrow on every compass: where you are. */
+  here: '<path d="M19.8 4.2 4.3 10.7l6.8 2.2 2.3 6.8Z"/>',
+  /** Down out of the sky onto a spot. */
+  drop: '<path d="M12 3v10.5M7.8 9.7l4.2 4.2 4.2-4.2M7.5 15.2c-2.6.6-4 1.5-4 2.5 0 1.9 3.7 3 8.5 3s8.5-1.1 8.5-3c0-1-1.4-1.9-4-2.5"/>',
 } as const);
 
 export type IconName = keyof typeof DRAWINGS;
@@ -87,6 +110,26 @@ export function isIconName(name: string): name is IconName {
 export function iconMarkup(name: IconName, size = 24): string {
   const px = String(size);
   return `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${String(STROKE)}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${DRAWINGS[name]}</svg>`;
+}
+
+const attribute = (tag: string, name: string): number =>
+  Number(new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1] ?? 0);
+
+/** The same drawing as a line for a canvas, in the 24 units it was drawn in. */
+export function iconPath(name: IconName): Path2D {
+  const line = new Path2D();
+  for (const [tag, shape] of DRAWINGS[name].matchAll(/<(\w+)[^>]*>/g)) {
+    if (shape === 'path') {
+      line.addPath(new Path2D(/ d="([^"]*)"/.exec(tag)?.[1] ?? ''));
+      continue;
+    }
+    const x = attribute(tag, 'cx');
+    const y = attribute(tag, 'cy');
+    const wide = attribute(tag, shape === 'circle' ? 'r' : 'rx');
+    line.moveTo(x + wide, y);
+    line.ellipse(x, y, wide, shape === 'circle' ? wide : attribute(tag, 'ry'), 0, 0, Math.PI * 2);
+  }
+  return line;
 }
 
 /** The same in an element of its own. */

@@ -30,7 +30,7 @@ const DRAWN_WALL: Partial<Record<SiteId, { readonly wallM: number; readonly head
   Object.freeze({ cafe: Object.freeze({ wallM: 0.7, headingRad: -3.065 }) });
 
 /** From the wall out to where somebody using the door stands. */
-const STAND_M = 1.35;
+export const STAND_M = 1.35;
 
 /**
  * How far out from a wall in the city the ground is laid by the front that hangs there. The city

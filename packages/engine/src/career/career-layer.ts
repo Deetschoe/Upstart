@@ -12,17 +12,16 @@
 
 import type { CompanyCatalogue } from '@upstart/shared';
 
-import { beside } from '../places/doors.js';
+import { beside, STAND_M } from '../places/doors.js';
 import { pictured } from '../hud/prompt-text.js';
 import type { LayerGoal, WorldFrame, WorldLayerFactory } from '../runtime/world-layer.js';
 import type { MapPin } from '../ui/map-pins.js';
+import { companyTypeOf } from './company-types.js';
 import { createCompaniesLayer } from './companies-layer.js';
 import type { CareerDirector, CareerTarget } from './contract.js';
 import { CAREER_HOME } from './home.js';
 import { createCareerScreens, type TargetPlace } from './screens.js';
 
-/** In front of a door: near enough to see the sign, far enough not to stand in it. */
-const IN_FRONT_M = 1.35;
 /** Whoever was shown the way to a door can see it from here. */
 const ARRIVED_M = 9;
 
@@ -40,8 +39,9 @@ export interface CareerLayerOptions {
 const HOME_PIN: MapPin = Object.freeze({
   id: 'career-home',
   name: 'Your room',
-  kind: 'company',
-  ...beside(CAREER_HOME, 0, IN_FRONT_M),
+  kind: 'home',
+  headingRad: CAREER_HOME.headingRad,
+  ...beside(CAREER_HOME, 0, STAND_M),
 });
 
 /** One pin a door, named after who is behind it. */
@@ -57,7 +57,11 @@ export function companyPins(catalogue: CompanyCatalogue): readonly MapPin[] {
         name: there.length === 1 ? first.name : name,
         kind: 'company' as const,
         isMinor,
-        ...beside(door, 0, IN_FRONT_M),
+        headingRad: door.headingRad,
+        within: Object.freeze(
+          there.map(({ name, industry }) => ({ name, type: companyTypeOf(industry) })),
+        ),
+        ...beside(door, 0, STAND_M),
       }),
     ];
   });
@@ -107,7 +111,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
         for (const { id, name, buildingId, withdrawn } of catalogue.companies) {
           const building = catalogue.buildings.find((one) => one.id === buildingId);
           if (withdrawn || !building) continue;
-          doors.set(id, { name, ...beside(building.door, 0, IN_FRONT_M) });
+          doors.set(id, { name, ...beside(building.door, 0, STAND_M) });
         }
         pins = Object.freeze([...(isCareer ? [HOME_PIN] : []), ...companyPins(catalogue)]);
         return catalogue;

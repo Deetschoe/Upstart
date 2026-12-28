@@ -66,7 +66,7 @@ Only the Mission is multiplayer. The career, the story and Free Roam never open 
 | `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it                                             |
 | `/`       | Chat, with the slash already typed. Straight to a command                                              |
 | `Z`       | **Look behind you**, held. On foot, flying, driving, and in a Waymore — see below                      |
-| `M`       | **Map.** Top-down, north-up, with you and the cafés on it — see below                                  |
+| `M`       | **Map.** Drag it, zoom it, filter it, and in Free Roam go where you click — see below                  |
 | `P`, `8`  | **Phone**, in a career and in Free Roam — see _Career and work in the city_                            |
 | `B`       | **Place a building** in front of you — see _Building_ below                                            |
 | `[` `]`   | Previous / next building in the catalogue                                                              |
@@ -767,41 +767,61 @@ the default spawn and San Francisco — and in builder mode, because it is a thi
 rather than a thing the character does. A captured keyboard still suppresses it, so the `m` in
 a chat message does not open a map over what you are typing.
 
-**It is a 2D canvas, not a second camera.** The obvious implementation points an orthographic
-camera down and renders the scene again. That doubles the frame's draw calls against a budget
-of 150 for the whole frame — 47 meshes and 1.59 M triangles in San Francisco alone — to show
-something that does not need to be 3D. A canvas costs one composited layer and no draw calls,
-and the numbers are already in memory: the heightfield the character walks on _is_ a bitmap of
-heights, and the tiled city's blockers are already rectangles. Drawing from the same data
-collision reads means the map cannot disagree with the world about where a building is.
+**It is a 2D canvas, not a second camera.** Rendering the scene again from above would double the
+frame's draw calls to show something flat. The heightfield the character walks on _is_ a bitmap of
+heights, the model says what is a road, and the tiled city's blockers are already rectangles, so the
+map is drawn from what collision reads and cannot disagree with the world about where a building is.
 
-**North-up, always.** `+z` is South in the ENU frame and screen-down is South, so world `+z`
-is screen-down and `+x` is screen-right with no flip anywhere — the frame was already in map
-order. The player is a triangle at their heading; a car, when you are not in it, is a
-rectangle at its own. In story mode an amber dot in a ring is where the story wants you, kept on
-the edge of the picture when the place is off it. Under the picture is the name of the place, and the four keys the map
-has. Coordinates are on the F3 overlay.
+**North-up, always.** `+z` is South in the ENU frame and screen-down is South, so there is no flip
+anywhere. The player is an arrow at their heading; a car, when you are not in it, is a rectangle at its
+own. In story mode an amber dot in a ring is where the story wants you, kept on the edge of the picture
+when the place is off it.
 
-**Two layers at two rates.** Terrain is on the lower canvas and markers on the upper one.
-Sampling 130,000 pixels of heightfield costs about a millisecond, and doing that sixty times a
-second to move a triangle three pixels would spend a sixteenth of the frame budget redrawing
-an unchanged picture. So a fixed-extent heightfield world is drawn **once**; a world that
-streams its footprints, or a window that follows the player, is rebuilt at most **twice a
-second**. Markers redraw every frame, and cannot drift out of register because they project
-through the same view the terrain was drawn with.
+**The mouse is yours while it is open**, and goes back to the camera when it closes. Nothing done on
+the map reaches the game behind it, though you can still walk.
 
-The two worlds are drawn differently because they are stored differently. San Francisco is the
-whole 6.8 km model at once, shaded by height with a 500 m graticule over it for scale — a
-block is under three pixels there, and without something of known size on the picture there is
-no judging distance. The default spawn is a **600 m window** around the player showing the
-tile lattice and every resident building footprint: the bake is only nine tiles, but what `M`
-is for in the Mission is the block you are standing on and which way the street runs.
+|             | Mouse or trackpad                    | Keyboard      | Controller        |
+| ----------- | ------------------------------------ | ------------- | ----------------- |
+| Move        | Drag                                 | Arrows        | Right stick       |
+| Zoom        | Wheel, pinch, the two buttons        | `+` `-`       | R2, L2            |
+| Back to you | The arrow button                     | `Home`        | D-pad down        |
+| Filters     | Press one, or several                | `1`, `2` …    | L1, R1            |
+| Next place  | Point at a sign for its name         | `N`           | D-pad up          |
+| Waypoint    | Press the place, then the flag       | `Enter`       | Cross             |
+| Go here     | Press it, then **Go here**. Or twice | `G`           | Square            |
+| Close       | The cross, or a press beside the map | `M`, `Escape` | Circle, or Create |
 
-**Cafés and shops are pins on it.** D-pad up (`N`) goes to the next one, nearest to you first, and
-Cross (`Enter`) marks the way to whichever is in the middle, or clears it. The marker is a teal beam in
-the street and an arrow with the distance at the edge of the screen (`world/waypoint.ts`). It goes away
-at the door, and while the story is showing you somewhere itself. With the map up you can still walk,
-but the buttons it uses do not also jump or build.
+With keys or a pad, the place in the ring in the middle is the one that is meant. While driving the
+triggers stay pedals; D-pad left and right zoom.
+
+**Filters** (`ui/map-filter.ts`) are Startups, Cafes, Shops, Parks, Sights and Home, with how many
+there are of each. A kind the world has none of is not shown. None pressed is everything. Startups opens
+a second row with eight types of them, which `career/company-types.ts` sorts every `industry` in the
+company list into; a new one fails its test until it has a type. What was chosen is kept in
+`upstart.map`. If none of it is in view, the map goes out as far as the nearest. Signs that would
+overlap become one with a number, parks and sights only when most of the city is in view, and pressing
+one goes closer. The companies of one building share one sign and its card lists them.
+
+**Parks and sights** are `world/sf-sights.ts`: 32 parks with their outlines, from OpenStreetMap and
+tested against it, 8 landmarks, and somewhere to stand in front of each. Only what the model has is
+there.
+
+**Go here is only in Free Roam** (`world/sf-landing.ts`). It fades, and you stand at the nearest safe
+place: pavement first, then a street or open ground, never a roof, water, a wall or a freeway where
+there is anything else, looking along the street or into the open and not at a wall. At a company, a
+café or home it is on the doorstep, facing the door, nearly always with the prompt to go in already up.
+Whatever you were driving, riding or flying stays behind, and your car comes to a kerb nearby if there
+is one. In a career, the story and the Mission it is not offered, a press on the map moves the
+waypoint, and two presses zoom: getting there is part of the game.
+
+**The waypoint** is a teal beam in the street and an arrow with the distance at the edge of the screen
+(`world/waypoint.ts`). It goes away when you arrive, and while the story is showing you somewhere itself.
+
+**It costs nothing while nobody touches it.** Land is on the lower canvas and signs on the upper one,
+and each is drawn again only when something on it changed. The city's land is painted once into a kept
+picture: 0.6 ms of every frame while the map is shut, and some of what the browser says is left over
+from it, until there is all of it; and about a fifth of a frame while it is open and there is something
+sharper to be had. So opening it is not a long frame. The Mission is a window round the player with the footprints that are loaded, redrawn at most twice a second.
 
 ## Chat
 
@@ -1380,8 +1400,8 @@ The static build ships the city files, so Free Roam works there as well. If they
 the loading screen says Free Roam is unavailable and offers the way back.
 
 **The city has people and traffic too**, on its own streets, and a Waymore goes from here to the
-Mission or to the airport. Cafés are spread over it, three of them near where you start: `M` and D-pad
-up (`N`) goes from one to the next. The two other shops are only in the Mission. From there **Back to
+Mission or to the airport. Cafés are spread over it, three of them near where you start: `M` shows
+them, and here a place on the map can be gone to at once — see _The map_. The two other shops are only in the Mission. From there **Back to
 the whole city** in the pause menu, or a Waymore, returns you; from the airport, a Waymore or BART.
 
 ## Game modes

@@ -55,6 +55,7 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
     interact: () => visit.interact(),
     useItem: (kind) => visit.useItem(kind),
     landAt: (x, z) => ground.heightAt(x, z),
+    surfaceAt: (x, z) => ground.surfaceAt(x, z),
     collectBlockers(x, z, radiusM, out): void {
       if (world !== 'city' || z < SEAM_Z - 60) return;
       const { town, fences } = ground;
