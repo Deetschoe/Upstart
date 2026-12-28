@@ -15,6 +15,8 @@
  *
  *   pnpm build:static              only the sounds marked `library` in the recipe
  *   pnpm build:static:all-sounds   the ones from kits and loose folders as well
+ *   pnpm build:static:own-music    the same as the first, with the chase music in local/wanted-music:
+ *                                  only for whoever may publish those tracks
  *   cd deploy && vercel deploy --prebuilt --prod
  */
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -85,6 +87,12 @@ const isPublished = (path) =>
   !basename(path).startsWith('.') && !path.endsWith('.md') && !withheld.has(path);
 for (const [from, to] of FOLDERS) {
   await cp(join(ROOT, from), join(STATIC, to), { recursive: true, filter: isPublished });
+}
+
+/** `scripts/sound-pack/music.py` cuts these, and they are out of git. Never copied unless asked for. */
+if (process.argv.includes('--own-music')) {
+  const music = join(ROOT, 'local', 'wanted-music');
+  await cp(music, join(STATIC, 'local', 'wanted-music'), { recursive: true, filter: isPublished });
 }
 
 const deltas = join(STATIC, 'api', 'deltas');

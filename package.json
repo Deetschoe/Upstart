@@ -18,6 +18,7 @@
     "build": "vite build",
     "build:static": "VITE_RELAY_URL=off VITE_SOUNDS=public vite build && node scripts/build-static.mjs",
     "build:static:all-sounds": "VITE_RELAY_URL=off VITE_SOUNDS=all vite build && node scripts/build-static.mjs --all-sounds",
+    "build:static:own-music": "VITE_RELAY_URL=off VITE_SOUNDS=public VITE_CHASE_MUSIC=own vite build && node scripts/build-static.mjs --own-music",
     "check:budget": "node scripts/check-bundle-budget.mjs",
     "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm check:budget",
     "dev": "vite",

@@ -163,6 +163,7 @@ function gestureOf(who: Walker, scenery: Scenery): Gesture {
     case 'hunt':
     case 'swing':
     case 'flee':
+    case 'duty':
       return 'none';
     case 'talk':
       if (who.spot?.seated === true) return scenery.talkEnergy > 0 ? 'explain' : 'lap';
@@ -349,6 +350,10 @@ export function createCrowd(
         // The end of a swing is played out unless their legs are needed.
         if (was !== 'swing') animator.release();
         dressed.setExpression('angry', 4);
+        break;
+      case 'duty':
+        animator.release();
+        dressed.setExpression('angry', 600);
         break;
       case 'flinch':
       case 'down':

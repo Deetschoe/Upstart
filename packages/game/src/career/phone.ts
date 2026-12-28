@@ -297,7 +297,7 @@ function bankPage(state: CareerState): PhonePage {
     }),
   ];
   if (state.owed > 0) {
-    const broke = state.dollars === 0 ? 'There is nothing in the account.' : null;
+    const broke = state.dollars <= 0 ? 'There is nothing in the account.' : null;
     rows.push(
       row({
         id: 'bank-owed',

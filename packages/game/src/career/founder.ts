@@ -249,7 +249,7 @@ export function aroundOf(state: CareerState): Around {
     colin: hasFlag(state, COLIN_CAME),
     gaveSpace: hasFlag(state, GAVE_SPACE),
     gavePay: hasFlag(state, GAVE_PAY),
-    spareDollars: state.dollars,
+    spareDollars: Math.max(0, state.dollars),
     gaveEvenings: hasFlag(state, GAVE_EVENINGS),
     builder: levelOf(state.skills.builder),
     people: levelOf(state.skills.people),

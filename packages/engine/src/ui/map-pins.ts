@@ -27,10 +27,19 @@ export interface MapPin {
   readonly name: string;
   /**
    * `spot` is anywhere at all: a point on the map that somebody clicked. A `friend` is somebody in
-   * the same room, and the only one of all these that moves.
+   * the same room. They move, and so do the `police`, who are only there while they are after you.
    */
   readonly kind:
-    'cafe' | 'shop' | 'company' | 'park' | 'landmark' | 'airport' | 'home' | 'spot' | 'friend';
+    | 'cafe'
+    | 'shop'
+    | 'company'
+    | 'park'
+    | 'landmark'
+    | 'airport'
+    | 'home'
+    | 'spot'
+    | 'friend'
+    | 'police';
   /** One of very many: without a name until the map is close enough to tell them apart. */
   readonly isMinor?: boolean;
   readonly x: number;
@@ -133,7 +142,7 @@ export function paintPins(
     if (group === hovered) return 1;
     if (holds(group, waypoint)) return 2;
     const [first] = group.pins;
-    if (first?.kind === 'friend') return 2;
+    if (first?.kind === 'friend' || first?.kind === 'police') return 2;
     if (first === undefined || first.isMinor === true) return 5;
     return isWide(first) ? 3 : 4;
   };
@@ -181,7 +190,7 @@ export function paintPins(
     const [first] = group.pins;
     // The picked one and the one under the pointer are named beside them, and in larger letters.
     if (first === undefined || group.pins.length > 1 || rankOf(group) < 2) continue;
-    if (first.kind === 'airport' || first.kind === 'spot') continue;
+    if (first.kind === 'airport' || first.kind === 'spot' || first.kind === 'police') continue;
     const from = isWide(first) ? 'wide' : first.isMinor === true ? 'minor' : 'major';
     if (perM < NAMES_FROM[from] && rankOf(group) !== 2) continue;
     const width = ctx.measureText(first.name).width + 4 * ratio;

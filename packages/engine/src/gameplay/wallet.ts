@@ -41,6 +41,10 @@ export interface Wallet {
   readonly refunded: number;
   /** False, and nothing taken, when there is not enough. */
   spend(amount: number): boolean;
+  /** Taken whether or not it is there. What is missing is owed, and the next income pays it. */
+  fine(amount: number): void;
+  /** All the fines since the game began, for whoever writes the bank's list. */
+  readonly fined: number;
   /** Brings it up to this much, or to exactly this much. */
   topUp(dollars: number, exact?: boolean): void;
   /** Swaps pockets. Everybody who holds the wallet goes on holding it. */
@@ -66,7 +70,7 @@ export function createWallet(storage: WalletStorage | null = browserStorage()): 
     const { key, startsWith } = PURSES[purse];
     try {
       const saved = Number((key === null ? null : storage?.getItem(key)) ?? Number.NaN);
-      if (Number.isSafeInteger(saved) && saved >= 0) return saved;
+      if (Number.isSafeInteger(saved)) return saved;
     } catch {
       // As above: unreadable is the same as new.
     }
@@ -74,6 +78,7 @@ export function createWallet(storage: WalletStorage | null = browserStorage()): 
   }
 
   let refunded = 0;
+  let fined = 0;
   const listeners = new Set<(dollars: number) => void>();
 
   function change(by: number): void {
@@ -108,9 +113,18 @@ export function createWallet(storage: WalletStorage | null = browserStorage()): 
     },
     spend(amount): boolean {
       const cost = Math.round(amount);
-      if (cost < 0 || cost > dollars) return false;
+      // Nothing is what somebody with debts can still pay.
+      if (cost < 0 || (cost > 0 && cost > dollars)) return false;
       if (cost > 0) change(-cost);
       return true;
+    },
+    fine(amount): void {
+      if (amount <= 0) return;
+      fined += Math.round(amount);
+      change(-Math.round(amount));
+    },
+    get fined(): number {
+      return fined;
     },
     topUp(wanted, exact = false): void {
       if (exact ? dollars !== wanted : dollars < wanted) change(wanted - dollars);

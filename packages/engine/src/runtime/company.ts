@@ -10,6 +10,7 @@
 import { plainLookOf } from '@upstart/shared';
 import type { FriendRide, LocalPosition, PlainLook, PlayerId } from '@upstart/shared';
 
+import { uiSound } from '../audio/ui-sound.js';
 import type { CharacterLook } from '../character/look.js';
 import { pictured } from '../hud/prompt-text.js';
 import type { IconName } from '../ui/icons.js';
@@ -91,6 +92,7 @@ export function createCompany(host: CompanyHost): CompanyInside {
 
     setFriends(names): void {
       const wasHere = friends.size > 0;
+      if ([...names.keys()].some((id) => !friends.has(id))) uiSound.play('friendPing');
       friends = names;
       pinnedAtMs = -Infinity;
       if (wasHere !== friends.size > 0) host.onChange();

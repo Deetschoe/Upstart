@@ -270,7 +270,9 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
     const change = dollars - dollarsFrom;
     const delta = element('span', `margin-left:8px;color:${change < 0 ? BRIDGE : PARK}`);
     delta.textContent = change === 0 ? '' : `${change < 0 ? '-' : '+'}$${String(Math.abs(change))}`;
-    wallet.replaceChildren(`$${String(dollars)}`, delta);
+    const balance = element('span', dollars < 0 ? `color:${BRIDGE}` : '');
+    balance.textContent = `${dollars < 0 ? '-' : ''}$${String(Math.abs(dollars))}`;
+    wallet.replaceChildren(balance, delta);
     wallet.style.transition = still() ? 'none' : `opacity ${String(NOTE_FADE_S)}s ease-out`;
     wallet.style.opacity = '1';
     walletTimer = setTimeout(() => {

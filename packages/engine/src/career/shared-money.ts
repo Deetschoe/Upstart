@@ -26,15 +26,19 @@ export function createSharedMoney(
   /** What both held when they last agreed. */
   let agreed = director.dollars;
   let refunded = wallet.refunded;
+  let fined = wallet.fined;
 
   return {
     share(): void {
       const back = wallet.refunded - refunded;
       if (back !== 0) director.moved(back, 'Given back', true);
       refunded = wallet.refunded;
-      const moved = wallet.dollars - agreed - back;
+      const fine = wallet.fined - fined;
+      if (fine !== 0) director.moved(-fine, 'Fine, San Francisco Police');
+      fined = wallet.fined;
+      const moved = wallet.dollars - agreed - back + fine;
       if (moved !== 0) director.moved(moved, moved < 0 ? 'Spent in the city' : 'Made in the city');
-      if (director.dollars === agreed && moved === 0 && back === 0) return;
+      if (director.dollars === agreed && moved === 0 && back === 0 && fine === 0) return;
       agreed = director.dollars;
       wallet.topUp(agreed, true);
     },

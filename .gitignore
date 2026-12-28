@@ -60,3 +60,10 @@ content/models/facade-raw/
 
 # The static deployment `scripts/build-static.mjs` assembles, and the Vercel project link in it.
 deploy/
+
+# Whoever runs the game puts recordings here that they own and may not hand on: the chase music in
+# `wanted-music/` and what its loops are cut from. See scripts/sound-pack/music.py.
+/local/
+content/sounds/wanted-star-1.mp3
+content/sounds/siren-far-1.mp3
+content/sounds/police-radio-1.mp3

@@ -14,6 +14,7 @@
  * about it. Whether somebody may simply *be* there is the game's business, told every frame.
  */
 
+import { uiSound } from '../audio/ui-sound.js';
 import type { MoveIntent } from '../input/keyboard.js';
 import { PARKS } from '../world/sf-sights.js';
 import { createMapBar } from './map-bar.js';
@@ -124,6 +125,7 @@ const MAX_PIXEL_RATIO = 1.5;
 /** How often footprints may be redrawn, which arrive over several seconds and move with you. */
 const BOXES_REDRAW_MS = 500;
 
+const NOTCHES_AN_OCTAVE = 2;
 const NEAREST_SPAN_M = 300;
 const OPENING_SPAN_M = 3000;
 /** One press of a button or a key. */
@@ -165,6 +167,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
 
   let open = false;
   let isResized = true;
+  let notchHeard = 0;
   /** CSS pixels. */
   let wide = 1;
   let high = 1;
@@ -240,6 +243,10 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     const to = zoomAbout(wants, factor, placeAt(px, py, wants), limits());
     if (isDirect) jump(to);
     else send(to);
+    // However it is turned, by a wheel, two fingers or a button, it clicks at the same places.
+    const notch = Math.round(Math.log2(wants.spanM) * NOTCHES_AN_OCTAVE);
+    if (notch !== notchHeard) uiSound.play('mapNotch');
+    notchHeard = notch;
   }
 
   function findMe(): void {
@@ -275,6 +282,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
 
   function setFilter(to: MapFilter): void {
     filter = to;
+    uiSound.play('filterPop');
     writeFilter(localStorage, filter);
     send(withSome(wants));
   }

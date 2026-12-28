@@ -47,6 +47,8 @@ import { createTaking, isOwnNearer } from '../traffic/taking.js';
 import { createSpawner, type Spawner, type Watcher } from '../traffic/spawn.js';
 import { decodeStreets, SLIP_ROAD, withRoadLines, type StreetMap } from '../traffic/streets.js';
 import { createTrafficShapes } from '../traffic/vehicle-shapes.js';
+import { policeCars, reportCrime, reportPoliceStreets, wantedStars } from '../wanted/bus.js';
+import { MOST_POLICE_CARS } from '../wanted/rules.js';
 import type { Blocker } from '../world/blockers.js';
 
 const NO_FRIENDS = Object.freeze({ drawn: Object.freeze([]), solid: Object.freeze([]) });
@@ -54,7 +56,8 @@ const friends = (frame: WorldFrame | null): NonNullable<WorldFrame['friendCars']
   frame?.friendCars ?? NO_FRIENDS;
 
 const CARS = 28;
-const CAPACITY = 32 + FRIEND_ROOM_CAPACITY;
+/** The five that may be after somebody are drawn with the rest. */
+const CAPACITY = 32 + MOST_POLICE_CARS + FRIEND_ROOM_CAPACITY;
 /** Further than anybody walks between two frames: a door, a taxi, a restart. */
 const JUMP_M = 60;
 const PEOPLE_EVERY_S = 0.15;
@@ -76,6 +79,8 @@ const TOUCH_M = 0.25;
 const BRUSH_M = 0.12;
 const BODY_M = 0.35;
 const HIT_MPS = 2;
+/** Harder than this into somebody who was only driving home, and they call somebody. */
+const CRASH_MPS = 9;
 const KNOCK_MPS = 2.5;
 /** For walking into the side of one. */
 const SIDE_HURT = 3;
@@ -311,7 +316,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
         mayPush ? ownBike : null,
       );
     }
-    for (const other of [...taking.cars, ...friends(frame).solid]) {
+    for (const other of [...taking.cars, ...friends(frame).solid, ...policeCars()]) {
       const { x, z, headingRad, spec, speedMps } = other;
       if (ride !== null && ride.loan != null && Math.hypot(ride.x - x, ride.z - z) < 0.5) continue;
       if (Math.hypot(player.x - x, player.z - z) > PEOPLE_WITHIN_M * 2) continue;
@@ -370,6 +375,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     const were = streets;
     streets = null;
     reportCars([]);
+    reportPoliceStreets(null);
     peopleCount = 0;
     pulledOver = null;
     taxi.drop();
@@ -400,6 +406,16 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
         : createLaneGraph(withRoadLines(source, cityRoads(), host.streetAt));
     const drive = createDrive(graph);
     reportCars(drive.cars);
+    if (kind === 'city') {
+      reportPoliceStreets({
+        graph,
+        traffic: drive.cars,
+        obstacles,
+        sees: watcher.sees,
+        isOpenRoad,
+        confiscate: taking.confiscate,
+      });
+    }
     drive.walls = (x, z, radiusM, out) =>
       moveClear(x, z, radiusM, host.footprintsNear(x, z, radiusM), out);
     if (kind === 'city') {
@@ -545,6 +561,8 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       return;
     }
     if (hailInS > 0 || taxi.busy || !isOnFoot(frame) || player.speedMps > 3.2) return;
+    // The software has read the news.
+    if (wantedStars() > 0) return;
     for (const car of drive.cars) {
       if (car.kind !== 'waymore' || car.path.kind !== 'lane' || car.loose !== null) continue;
       if (car.path.index > 0 || car.pauseS > 0 || car.passingM > 0) continue;
@@ -643,6 +661,10 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     }
     if (bumpInS > 0) return;
     bumpInS = 0.9;
+    // Nobody is inside a robotaxi to be hurt, and a bicycle is no match for a door.
+    if (isCar && closing > CRASH_MPS && mineMps > CRASH_MPS * 0.8 && car.kind !== 'waymore') {
+      reportCrime(car.kind === 'cyclist' ? 'runOver' : 'crash');
+    }
     haptics.crash(Math.min(14, closing));
     mixer.play(closing > 9 ? 'impact3' : closing > 5 ? 'impact2' : 'impact1', {
       gain: clamp(closing / 14, 0.25, 0.8),
@@ -730,7 +752,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
 
   function findTaxi(frame: WorldFrame, fleet: Drive): void {
     near = null;
-    if (taxi.busy || !isOnFoot(frame)) return;
+    if (taxi.busy || !isOnFoot(frame) || wantedStars() > 0) return;
     let best = REACH_M;
     for (const car of fleet.cars) {
       if (car.kind !== 'waymore' || car.loose !== null || car.speedMps > 0.6) continue;
@@ -756,6 +778,9 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     mayLend: () => host.mayLend === true && !isIndoors(),
     tug: () => {
       haptics.play('lockHit');
+    },
+    robbed: () => {
+      reportCrime('carjacking');
     },
     took: () => host.playPlayerLine?.('steal'),
   });
@@ -854,7 +879,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       if (posts.update(frame.deltaS, watcher.x, watcher.z)) view.setPosts(posts.list);
       view.setLights(lightOf);
       view.update(
-        [...taking.cars, ...friends(frame).drawn],
+        [...taking.cars, ...friends(frame).drawn, ...policeCars()],
         fleet.cars,
         taxi.aboard,
         frame.camera.position,
@@ -875,7 +900,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
 
     punch(x, z, headingRad): boolean {
       if (streets === null || isIndoors()) return false;
-      for (const car of streets.drive.cars) {
+      for (const car of [...streets.drive.cars, ...policeCars()]) {
         if (Math.hypot(car.x - x, car.z - z) > car.spec.lengthM / 2 + 2) continue;
         theirs.x = car.x;
         theirs.z = car.z;
@@ -888,6 +913,10 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
         const facing = Math.sin(headingRad) * reachable.nx + Math.cos(headingRad) * reachable.nz;
         if (facing > -0.35) continue;
         car.rollRad += 0.05;
+        if (car.kind === 'police') {
+          reportCrime('officer');
+          return true;
+        }
         car.pauseS = Math.max(car.pauseS, 2.5);
         car.hazardsS = Math.max(car.hazardsS, 4);
         honk(car, 2);
@@ -910,7 +939,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
 
     collectMovers(x, z, radiusM, out): void {
       if (streets === null || isAsking || isIndoors()) return;
-      for (const list of [streets.drive.cars, taking.cars, friends(latest).solid]) {
+      for (const list of [streets.drive.cars, taking.cars, friends(latest).solid, policeCars()]) {
         for (const car of list) {
           // Whatever the player is in cannot also be in their way.
           if (car === taxi.aboard || car === taking.driven) continue;
@@ -930,6 +959,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       isDisposed = true;
       reportCars([]);
       reportLeftCars([]);
+      reportPoliceStreets(null);
       taking.clear();
       taxi.dispose();
       sounds.dispose();

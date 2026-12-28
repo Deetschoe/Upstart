@@ -17,6 +17,7 @@ import { el } from '../places/panel.js';
 import { iconMarkup, type IconName } from '../ui/icons.js';
 import type { CareerCard } from './contract.js';
 import { dialFace } from './day-dial.js';
+import { BRIDGE } from '../ui/paper.js';
 import { addCareerStyle, dollarsText, setText } from './screens-style.js';
 
 export interface CareerCardHud {
@@ -167,6 +168,7 @@ export function createCareerCard(
     what.innerHTML = iconMarkup(GOAL_ICONS[shown.target?.kind ?? 'none'], 22);
     setText(goalShort, shown.short ?? shown.goal);
     setText(cash, dollarsText(shown.dollars));
+    cash.style.color = shown.dollars < 0 ? BRIDGE : '';
     show(due, rent !== undefined);
     if (rent !== undefined) {
       const share = Math.min(1, Math.max(0, shown.dollars / Math.max(1, rent.dollars)));

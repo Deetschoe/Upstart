@@ -502,7 +502,7 @@ export function createCareer(options: CareerOptions): Career {
       return feedback;
     },
     moved(dollars, text, isRefund = false) {
-      const next = withMoney(state, dollars, isRefund ? GIVEN_BACK : text);
+      const next = withMoney(state, dollars, isRefund ? GIVEN_BACK : text, true);
       if (next !== state) commit(next);
     },
     bed: () => BED_FACTS[state.bed].looks,

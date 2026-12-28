@@ -11,6 +11,7 @@ import {
   MIN_LOOK_SENSITIVITY,
   type AccessibilityState,
 } from './accessibility.js';
+import { uiSound } from '../audio/ui-sound.js';
 import { isPictureQualityMode, pictureQuality } from './picture-quality.js';
 import type { ControllerSettings } from '../input/controller-settings.js';
 import { CONTROL_SECTIONS, bindingParts, padButtonNames } from './menu-controls.js';
@@ -448,6 +449,8 @@ export function createMenuShell(options: MenuShellOptions): MenuShell {
   });
 
   const showPage = (next: MenuPage): void => {
+    // The page a menu opens with is not turned to.
+    if (page !== null) uiSound.play('cardSlide');
     page?.dispose?.();
     page = next;
     relabel = null;

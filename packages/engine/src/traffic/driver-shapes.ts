@@ -316,4 +316,5 @@ export const SEATS: Readonly<Record<VehicleKind, Point | null>> = Object.freeze(
   truck: [0.38, 1.45, 2],
   bus: [0.38, 1.2, 4.2],
   cyclist: [0, 0, 0],
+  police: [0.38, 0.89, -0.31],
 });

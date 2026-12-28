@@ -47,6 +47,7 @@ export const PIN_COLOURS: Readonly<Record<MapPin['kind'], string>> = Object.free
   home: '#9a6a00',
   spot: '#0f766e',
   friend: '#c2362b',
+  police: '#2352b4',
 });
 
 export type MapIcon =
@@ -62,6 +63,7 @@ const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   home: 'rent',
   spot: 'pin',
   friend: 'person',
+  police: 'siren',
   ai: 'spark',
   tools: 'code',
   health: 'health',

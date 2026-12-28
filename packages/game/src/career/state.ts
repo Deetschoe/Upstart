@@ -154,9 +154,18 @@ export function spendSlot(state: CareerState): CareerState {
   return { ...state, slot: Math.min(DAY_SPENT, state.slot + 1) };
 }
 
-/** Moves money and writes it down. It never goes below nothing. */
-export function withMoney(state: CareerState, dollars: number, text: string): CareerState {
-  const moved = Math.max(-state.dollars, Math.round(dollars));
+/**
+ * Moves money and writes it down. It never goes below nothing, except for what is taken whether or
+ * not it is there: a fine.
+ */
+export function withMoney(
+  state: CareerState,
+  dollars: number,
+  text: string,
+  mayOwe = false,
+): CareerState {
+  const least = mayOwe ? -Infinity : Math.min(0, -state.dollars);
+  const moved = Math.max(least, Math.round(dollars));
   if (moved === 0) return state;
   return {
     ...state,

@@ -5,7 +5,9 @@
 
 The sources are only read. Each take is trimmed to where it starts and stops, made mono, filtered,
 brought to one loudness, faded, and written as a small MP3 with no tags and a name of its own.
-recipe.json says which file becomes what. Needs ffmpeg and numpy.
+recipe.json says which file becomes what. Needs ffmpeg and numpy, and scipy for the few sounds that
+made.py works out by itself instead. Those of library `P` are read from local/wanted, which git and
+the public build leave out. With cues named, only those are looked for and written.
 """
 
 import json
@@ -17,9 +19,13 @@ import unicodedata
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from made import MAKE  # noqa: E402
+
 RATE = 32000
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "content", "sounds")
+LOCAL = os.path.join(HERE, "..", "..", "local")
 AUDIO = (".wav", ".mp3", ".m4a", ".aif")
 #: Loudest tenth of a second of a one-shot, and the average of a loop. dBFS.
 SHOT_DB, LOOP_DB, PEAK_DB = -16.0, -24.0, -2.0
@@ -125,7 +131,7 @@ def kebab(name):
 def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
-    roots = {"effects": sys.argv[1], "packs": sys.argv[2]}
+    roots = {"effects": sys.argv[1], "packs": sys.argv[2], "local": LOCAL}
     only = set(sys.argv[3:])
     with open(os.path.join(HERE, "recipe.json"), encoding="utf8") as file:
         recipe = json.load(file)
@@ -135,20 +141,25 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     for cue, spec in recipe["cues"].items():
         for number, take in enumerate(spec["takes"], 1):
+            if only and cue not in only:
+                continue
             source, start, stop = (take, 0, None) if isinstance(take, str) else take
             key, name = source.split(":", 1)
             library = libraries[key]
+            is_made = library["root"] == "made"
             if key not in shelves:
-                shelves[key] = index(os.path.join(roots[library["root"]], library["folder"]))
+                shelves[key] = (
+                    MAKE
+                    if is_made
+                    else index(os.path.join(roots[library["root"]], library["folder"]))
+                )
             path = shelves[key].get(plain(library["prefix"] + name))
             if path is None:
                 missing.append(f"{cue} {number}: {source}")
                 continue
             if used.setdefault(source, cue) != cue:
                 missing.append(f"{cue} {number}: {source} is already {used[source]}")
-            if only and cue not in only:
-                continue
-            x = decode(path, spec.get("rate", 1))
+            x = path() if is_made else decode(path, spec.get("rate", 1))
             x = x[int(start * RATE) : None if stop is None else int(stop * RATE)].copy()
             looped = spec.get("loop", False)
             if len(x) == 0 or np.abs(x).max() < 1e-4:

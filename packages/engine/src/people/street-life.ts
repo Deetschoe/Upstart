@@ -20,6 +20,9 @@ import { startTumble, stepTumble } from './tumble.js';
 import { createWalker, isFloored, type Reaction, type Walker } from './walker.js';
 import { PAVEMENT, STREET, chooseLink, createMissionWalks, type Walks } from './walks.js';
 
+/** One punch, the last one it took, or a car. */
+export type Harm = 'punched' | 'beaten' | Exclude<Injury, 'punch'>;
+
 export interface StreetHost {
   streetAt(x: number, z: number): number;
   groundAt(x: number, z: number): number;
@@ -36,6 +39,8 @@ export interface StreetHost {
   landed(who: Walker, speedMps: number): void;
   /** The player walked into somebody, not hard. */
   bumped?(who: Walker): void;
+  /** The player hurt somebody on purpose or by driving into them, for whoever keeps the law. */
+  harmed?(who: Walker, how: Harm, speedMps: number): void;
   readonly random: () => number;
 }
 
@@ -81,6 +86,10 @@ export interface StreetLife {
   provoke(who: Walker): boolean;
   /** Puts somebody new on the street, out of a car the player has taken, and provokes them. */
   eject(x: number, z: number, headingRad: number, look?: CharacterLook): Walker;
+  /** Puts an officer on the street. They stand where they are until their duty says otherwise. */
+  deploy(x: number, z: number, headingRad: number, look: CharacterLook): Walker;
+  /** Takes one off it again. */
+  recall(who: Walker): void;
   /** Who is after the player just now. */
   readonly attackers: readonly Walker[];
   /** The fight is over, whoever was winning. */
@@ -271,6 +280,10 @@ export function createStreetLife(
   /** Back to whatever they were about before something happened to them. */
   function resume(who: Walker): void {
     who.leftS = 0;
+    if (who.duty !== null) {
+      who.doing = 'duty';
+      return;
+    }
     if (who.spot !== null) {
       who.doing = 'keep';
       return;
@@ -569,7 +582,7 @@ export function createStreetLife(
 
   const countAmbient = (): number => {
     let count = 0;
-    for (const who of walkers) if (who.staged === null) count += 1;
+    for (const who of walkers) if (who.staged === null && who.duty === null) count += 1;
     return count;
   };
 
@@ -578,7 +591,7 @@ export function createStreetLife(
     let ambient = countAmbient();
     for (let index = walkers.length - 1; index >= 0; index -= 1) {
       const who = walkers[index];
-      if (who === undefined) continue;
+      if (who === undefined || who.duty !== null) continue;
       const dx = who.x - view.x;
       const dz = who.z - view.z;
       const distance = Math.hypot(dx, dz, who.y - view.y);
@@ -711,7 +724,8 @@ export function createStreetLife(
       if (other === who || other === who.partner || !isAbout(other)) continue;
       avoid(other.x, other.z, 1.25, 1.1);
     }
-    if (view.onFoot && !isFighting(who)) avoid(view.x, view.z, 1.5, 1.7);
+    // An officer is not trying to get past the player.
+    if (view.onFoot && !isFighting(who) && who.duty === null) avoid(view.x, view.z, 1.5, 1.7);
     dx += sideX;
     dz += sideZ;
     const length = Math.hypot(dx, dz);
@@ -853,6 +867,21 @@ export function createStreetLife(
     turnTo(who, to.headingRad, deltaS, 5);
   };
 
+  /** Runs to where they are wanted, and stands there looking at what they came for. */
+  const serve = (who: Walker, deltaS: number, view: StreetView): void => {
+    const { duty } = who;
+    if (duty === null) {
+      resume(who);
+      return;
+    }
+    if (duty.paceMps > 0 && Math.hypot(duty.x - who.x, duty.z - who.z) > 0.2) {
+      walkTo(who, duty.x, duty.z, duty.paceMps, deltaS, view);
+      return;
+    }
+    stop(who, deltaS);
+    turnTo(who, duty.headingRad, deltaS, 9);
+  };
+
   const keepSpot = (who: Walker, deltaS: number, view: StreetView): void => {
     const { spot } = who;
     if (who.staged?.lead !== undefined) {
@@ -964,7 +993,7 @@ export function createStreetLife(
   );
 
   const provoke = (who: Walker): boolean => {
-    if (isFloored(who) || isProtected(who)) return false;
+    if (isFloored(who) || isProtected(who) || who.duty !== null) return false;
     const comes = brawl.provoke(who, lastView, walkers.filter(isAbout));
     leaveChat(who);
     return comes;
@@ -986,12 +1015,14 @@ export function createStreetLife(
         // Whoever they were chatting to sees it happen.
         if (!brawl.isIn(who)) leaveChat(who);
         knockDown(who, dirX, dirZ, 3.4);
+        host.harmed?.(who, 'beaten', 0);
         return;
       }
+      host.harmed?.(who, 'punched', 0);
       if (isCommitted(who)) return;
     }
     // Once, when it starts. After that it is fists that do the talking.
-    if (bout.hits <= 1) react(who, 'punched');
+    if (bout.hits <= 1 && who.duty === null) react(who, 'punched');
     who.doing = 'flinch';
     who.leftS = isProtected(who) ? 1.5 : STAGGER_S;
     who.hopVx = dirX * 2.6;
@@ -1024,6 +1055,7 @@ export function createStreetLife(
       who.hurtBy = ride.kind;
       knockDown(who, dirX / length, dirZ / length, ride.kind === 'bike' ? speed * 0.6 : speed);
       host.struck(who, ride.kind, speed);
+      host.harmed?.(who, ride.kind, speed);
       return;
     }
     if (who.startleCoolS > 0 || who.spot?.y !== undefined) return;
@@ -1043,10 +1075,11 @@ export function createStreetLife(
     who.hopS = 0;
     who.doing = 'dodge';
     who.leftS = 0.5;
-    react(who, 'missed');
+    if (who.duty === null) react(who, 'missed');
   };
 
   const bump = (who: Walker, view: StreetView): void => {
+    if (who.duty !== null) return;
     if (!view.onFoot || view.held || who.bumpCoolS > 0 || view.speedMps < 2.2) return;
     if (isFloored(who) || who.doing === 'talk' || who.doing === 'dodge') return;
     if (brawl.isIn(who) || who.doing === 'flee') return;
@@ -1128,6 +1161,9 @@ export function createStreetLife(
       case 'keep':
         keepSpot(who, deltaS, view);
         break;
+      case 'duty':
+        serve(who, deltaS, view);
+        break;
       case 'talk':
         stop(who, deltaS);
         if (who.spot?.seated !== true) turnTo(who, toPlayer, deltaS);
@@ -1201,6 +1237,11 @@ export function createStreetLife(
         who.leftS -= deltaS;
         if (who.leftS <= 0) {
           who.tumble = null;
+          if (who.duty !== null) {
+            bout.out = false;
+            resume(who);
+            break;
+          }
           if (bout.out) {
             // Once was enough. They walk it off, and keep out of the way afterwards.
             bout.out = false;
@@ -1331,6 +1372,15 @@ export function createStreetLife(
       settle(who);
       return who;
     },
+
+    deploy(x, z, headingRad, look) {
+      const who = createWalker({ look }, x, z, headingRad, random);
+      who.duty = { x, z, headingRad, paceMps: 0 };
+      who.doing = 'duty';
+      settle(who);
+      return who;
+    },
+    recall: remove,
 
     update(deltaS, view) {
       if (view.world !== world) {

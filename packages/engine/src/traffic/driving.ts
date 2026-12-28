@@ -112,6 +112,8 @@ export interface Car {
   spinRad: number;
   /** Off the street: the player's, or somebody's who is not here. Nothing below moves it. */
   isTaken: boolean;
+  /** Standing there with nobody in it, because they are out on their feet. */
+  isVacant: boolean;
   /** For one of those, the rear wheels, which can spin on the spot. On a bicycle, the cranks. */
   rearSpinRad: number;
 
@@ -189,6 +191,7 @@ export function createCar(id: number, kind: VehicleKind, look: number, path: Seg
     steerRad: 0,
     spinRad: 0,
     isTaken: false,
+    isVacant: false,
     rearSpinRad: 0,
     blockedBy: null,
     blockedS: 0,

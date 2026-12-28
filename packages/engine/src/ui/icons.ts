@@ -98,6 +98,11 @@ const DRAWINGS = Object.freeze({
   minus: '<path d="M5.2 12c4.5-.1 9.1-.1 13.6 0"/>',
   /** The arrow on every compass: where you are. */
   here: '<path d="M19.8 4.2 4.3 10.7l6.8 2.2 2.3 6.8Z"/>',
+  /** The light on the roof of a police car. */
+  siren:
+    '<path d="M4.8 19.9c4.8-.3 9.6-.3 14.4 0M7.1 16.7v-3.4c.1-6.1 9.7-6.1 9.8 0v3.4c-3.3.3-6.5.3-9.8 0ZM12 11.6v2.2M12 3v2M4.4 6.1l1.5 1.4M19.6 6.1l-1.5 1.4"/>',
+  cuffs:
+    '<circle cx="6.9" cy="14.6" r="4.1"/><circle cx="17.1" cy="14.6" r="4.1"/><path d="M8.6 10.8c1.9-2.9 4.9-2.9 6.8 0M6.9 14.6v.1M17.1 14.6v.1"/>',
   /** Down out of the sky onto a spot. */
   drop: '<path d="M12 3v10.5M7.8 9.7l4.2 4.2 4.2-4.2M7.5 15.2c-2.6.6-4 1.5-4 2.5 0 1.9 3.7 3 8.5 3s8.5-1.1 8.5-3c0-1-1.4-1.9-4-2.5"/>',
 } as const);

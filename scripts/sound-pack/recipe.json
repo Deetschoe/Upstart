@@ -1,5 +1,7 @@
 {
   "libraries": {
+    "S": { "root": "made", "folder": "", "prefix": "", "from": "library" },
+    "P": { "root": "local", "folder": "wanted", "prefix": "", "from": "loose" },
     "I": { "root": "effects", "folder": "Impacts", "prefix": "Impact ", "from": "library" },
     "M": {
       "root": "effects",
@@ -572,6 +574,26 @@
       ]
     },
     "boardingPass": { "maxS": 1.4, "takes": ["K2:Printer"] },
-    "slidingDoor": { "maxS": 1, "takes": ["M:Whoosh 23"] }
+    "slidingDoor": { "maxS": 1, "takes": ["M:Whoosh 23"] },
+    "wantedStar": { "maxS": 2.2, "takes": ["P:wantedsfx"] },
+    "sirenFar": { "loop": true, "maxS": 20, "takes": ["P:policeindistance"] },
+    "policeRadio": { "maxS": 8.2, "takes": ["P:policeradio"] },
+    "siren": { "loop": true, "maxS": 12, "takes": ["S:siren"] },
+    "radioSquawk": { "maxS": 2.4, "takes": ["S:squawk 1", "S:squawk 2", "S:squawk 3"] },
+    "stamp": { "sharp": true, "maxS": 0.5, "takes": ["S:stamp"] },
+    "cuffs": { "maxS": 0.8, "takes": ["S:cuffs"] },
+    "starHidden": { "maxS": 0.8, "takes": ["S:hidden"] },
+    "starSeen": { "maxS": 0.4, "takes": ["S:spotted"] },
+    "gotAway": { "maxS": 1.7, "takes": ["S:got away"] },
+    "releaseSlip": { "maxS": 0.5, "takes": ["S:slip"] },
+    "spikes": { "maxS": 1.2, "takes": ["S:spikes"] },
+    "debtPaid": { "maxS": 0.9, "takes": ["S:debt paid"] },
+    "seatBelt": { "maxS": 0.4, "takes": ["S:belt"] },
+    "pinDrop": { "maxS": 0.25, "takes": ["S:pin"] },
+    "pinPull": { "maxS": 0.25, "takes": ["S:unpin"] },
+    "mapNotch": { "maxS": 0.1, "takes": ["S:notch 1", "S:notch 2", "S:notch 3"] },
+    "filterPop": { "maxS": 0.15, "takes": ["S:bubble 1", "S:bubble 2", "S:bubble 3"] },
+    "cardSlide": { "maxS": 0.25, "takes": ["S:card up", "S:card down"] },
+    "friendPing": { "maxS": 0.8, "takes": ["S:ping"] }
   }
 }
