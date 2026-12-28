@@ -38,6 +38,7 @@ export interface PhotoMarksOptions {
 
 /** How high and how wide each is. Measured on the models in `sf-landmarks.ts`. */
 const SIZES: Readonly<Record<string, readonly [heightM: number, reachM: number]>> = Object.freeze({
+  'city-hall': [93.7, 82],
   'salesforce-tower': [332.6, 45],
   'transamerica-pyramid': [270.6, 45],
   '555-california-street': [266, 55],
@@ -48,14 +49,26 @@ const SIZES: Readonly<Record<string, readonly [heightM: number, reachM: number]>
   'oracle-park': [45, 160],
 });
 
-export const PHOTO_MARKS: readonly PhotoMark[] = Object.freeze(
-  LANDMARKS.flatMap(({ id, name, x, z }) => {
+/** Built like the landmarks, and on the map as part of a park or a square. */
+const ROUND_THE_SQUARES: readonly PhotoMark[] = Object.freeze([
+  { name: 'Asian Art Museum', x: 278.9, z: -151.7, heightM: 29, reachM: 64 },
+  { name: 'Bill Graham Civic Auditorium', x: 161.3, z: 92.2, heightM: 32, reachM: 80 },
+  { name: 'Davies Symphony Hall', x: -128.1, z: 140.4, heightM: 31.8, reachM: 78 },
+  { name: 'Palace of Fine Arts', x: -2571, z: -2676, heightM: 49, reachM: 145 },
+  { name: 'San Francisco Main Library', x: 298.8, z: -27.2, heightM: 32, reachM: 64 },
+  { name: 'War Memorial Opera House', x: -155.4, z: 29.6, heightM: 43, reachM: 78 },
+  { name: 'War Memorial Veterans Building', x: -164.1, z: -77.3, heightM: 30.4, reachM: 62 },
+]);
+
+export const PHOTO_MARKS: readonly PhotoMark[] = Object.freeze([
+  ...LANDMARKS.flatMap(({ id, name, x, z }) => {
     const size = SIZES[id];
     if (size === undefined) return [];
     const [heightM, reachM] = size;
     return [Object.freeze({ name, x, z, heightM, reachM })];
   }),
-);
+  ...ROUND_THE_SQUARES,
+]);
 
 /** The share of the frame's height it fills at least. */
 const MIN_SHARE = 0.11;
