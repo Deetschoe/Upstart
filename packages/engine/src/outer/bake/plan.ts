@@ -68,6 +68,20 @@ const BY_EDGE_M = 25;
 /** And one of the model's this far out of it. */
 const ON_M = 24;
 
+/** A path has got somewhere when it ends this near a street, a door or the edge of the ground. */
+const MEET_M = 2.5;
+const DOOR_M = 4;
+const EDGE_M = 40;
+const SHORE = Object.freeze([
+  [12, 0],
+  [-12, 0],
+  [0, 12],
+  [0, -12],
+] as const);
+/** Longer than this it is a trail, and was worth the walk. */
+const TRAIL_M = 160;
+const STRAY_CELL_M = 32;
+
 const lengthOf = (x: number, y: number): number => Math.hypot(x, y);
 
 export function planOuter(
@@ -91,7 +105,17 @@ export function planOuter(
   const plan = planStreets(mine, (x, y) =>
     isSea(x, y) ? 0 : clearanceM(x / horizontalScale, y / horizontalScale),
   );
-  const whole = joined(plan, anchors, frame);
+  const isDone = (at: MapPoint): boolean => {
+    const place = frame.toWorld(at);
+    return (
+      !isInBox(grown(OUTER_BOX, -EDGE_M), place.x, place.z) ||
+      [MODEL_BOX, DISTRICT_BOX].some((box) => isInBox(grown(box, EDGE_M), place.x, place.z)) ||
+      clearanceM(at.x / horizontalScale, at.y / horizontalScale) < DOOR_M ||
+      SHORE.some(([x, y]) => isSea(at.x + x, at.y + y))
+    );
+  };
+  const streets = withoutStrays(plan.streets, isDone);
+  const whole = joined({ ...plan, streets }, anchors, frame);
   return {
     ...whole,
     aprons: [
@@ -100,6 +124,68 @@ export function planOuter(
       ...carriedOn(whole, anchors, frame, driven),
     ],
   };
+}
+
+/**
+ * Drops the bits of path that lead nowhere: what is left of one where a house or a street was in
+ * its way. A long one may end where it likes, at a view for one.
+ *
+ * @param isDone Whether a path has somewhere to end at a point, other than another path or street.
+ */
+export function withoutStrays(
+  streets: readonly Street[],
+  isDone: (at: MapPoint) => boolean,
+): readonly Street[] {
+  let kept = streets;
+  for (;;) {
+    const cells = new Map<string, { from: MapPoint; to: MapPoint; street: Street }[]>();
+    const cellOf = (value: number): number => Math.floor(value / STRAY_CELL_M);
+    for (const street of kept) {
+      const reach = street.halfM + street.pavementM + MEET_M;
+      street.points.slice(1).forEach((to, index) => {
+        const from = street.points[index]!;
+        for (
+          let col = cellOf(Math.min(from.x, to.x) - reach);
+          col <= cellOf(Math.max(from.x, to.x) + reach);
+          col += 1
+        ) {
+          // prettier-ignore
+          for (let row = cellOf(Math.min(from.y, to.y) - reach); row <= cellOf(Math.max(from.y, to.y) + reach); row += 1) { // prettier-ignore
+            const key = `${String(col)},${String(row)}`;
+            const cell = cells.get(key) ?? [];
+            cell.push({ from, to, street });
+            cells.set(key, cell);
+          }
+        }
+      });
+    }
+    const isMet = (at: MapPoint, own: Street): boolean =>
+      (cells.get(`${String(cellOf(at.x))},${String(cellOf(at.y))}`) ?? []).some(
+        ({ from, to, street }) =>
+          street !== own && awayFrom(at, from, to) < street.halfM + street.pavementM + MEET_M,
+      );
+    const left = kept.filter((street) => {
+      if (!street.footpath) return true;
+      const long = street.points
+        .slice(1)
+        .reduce((sum, to, n) => sum + lengthOf(to.x - street.points[n]!.x, to.y - street.points[n]!.y), 0); // prettier-ignore
+      return (
+        long > TRAIL_M ||
+        [street.points[0]!, street.points.at(-1)!].every((at) => isDone(at) || isMet(at, street))
+      );
+    });
+    if (left.length === kept.length) {
+      return kept;
+    }
+    kept = left;
+  }
+}
+
+function awayFrom(at: MapPoint, from: MapPoint, to: MapPoint): number {
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  const along = ((at.x - from.x) * dx + (at.y - from.y) * dy) / (dx * dx + dy * dy || 1);
+  const share = Math.min(1, Math.max(0, along));
+  return lengthOf(from.x + dx * share - at.x, from.y + dy * share - at.y);
 }
 
 /** A box of the game in the planner's metres, or in the model's units with a scale. */

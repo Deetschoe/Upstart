@@ -68,6 +68,8 @@ const GUTTER_M = 0.7;
 const SEAM_LAP_M = 0.6;
 /** And how far above the highest tar, which has to outlast the rounding of `city.bin`. */
 const SEAM_LIFT_M = 0.03;
+/** And a corner over the two streets it lies between, or their edges show as a line round it. */
+const CORNER_LAP_M = 0.03;
 /** Looked at this often, to see whether a kerb has run out into another street. */
 const SEAM_M = 1;
 const TAR_CELL_M = 16;
@@ -273,6 +275,9 @@ function ribbonsOf(
   // The tar between a square corner and the curve its kerb really takes.
   for (const { corner, from, to } of plan.corners) {
     const cut = Math.hypot(from.x + to.x - corner.x * 2, from.y + to.y - corner.y * 2) / 4;
+    const lap = CORNER_LAP_M / CORNER_M;
+    const [alongX, alongY] = [(from.x - corner.x) * lap, (from.y - corner.y) * lap];
+    const [upX, upY] = [(to.x - corner.x) * lap, (to.y - corner.y) * lap];
     const lift = ROAD_LIFT_M + LAYERS * LAYER_M;
     const add = (x: number, y: number, acrossM: number): Corner => ({
       x,
@@ -286,15 +291,17 @@ function ribbonsOf(
       },
     });
     roads.begin();
-    const middle = add(corner.x, corner.y, CORNER_HALF_M - cut);
+    const middle = add(corner.x - alongX - upX, corner.y - alongY - upY, CORNER_HALF_M - cut);
     let last: Corner | undefined;
     for (let step = 0; step <= CORNER_STEPS; step += 1) {
       const t = step / CORNER_STEPS;
       const near = (1 - t) ** 2;
       const far = t ** 2;
+      // The two ends slide out over the tar, and all between stays where the kerb is.
+      const [isFirst, isLast] = [step === 0 ? 1 : 0, step === CORNER_STEPS ? 1 : 0];
       const here = add(
-        corner.x + (from.x - corner.x) * near + (to.x - corner.x) * far,
-        corner.y + (from.y - corner.y) * near + (to.y - corner.y) * far,
+        corner.x + (from.x - corner.x) * near + (to.x - corner.x) * far - upX * isFirst - alongX * isLast, // prettier-ignore
+        corner.y + (from.y - corner.y) * near + (to.y - corner.y) * far - upY * isFirst - alongY * isLast, // prettier-ignore
         CORNER_HALF_M,
       );
       if (last !== undefined) {

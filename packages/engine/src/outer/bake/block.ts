@@ -10,18 +10,20 @@ import { BufferAttribute, BufferGeometry, Mesh, Object3D } from 'three';
 import { SF_LODS, type SfLod } from '../../world/sf-chunks.js';
 import { cutLand, FAR_SLACK, sinkWalls } from '../../world/sf-cut.js';
 import { mapLand } from '../../world/sf-land-map.js';
-import type { Survey } from '../../world/sf-land.js';
+import { heightAt, type Survey } from '../../world/sf-land.js';
 import type { LandShape } from '../../world/sf-land-use.js';
 import { layPlan } from '../../world/sf-roads.js';
 import type { SfPlacement } from '../../world/sf-source.js';
 import type { MapPoint, Street } from '../../world/sf-streets.js';
 import { paintLayer } from '../../world/sf-surface.js';
 import { DISTRICT_BOX, MODEL_BOX, OUTER_BOX, SUNSET_FOOT_Z, type Box } from '../ground.js';
+import { districtAt } from '../districts.js';
 import { clipped, type Outline } from './clip.js';
-import { frameOf, grown } from './frame.js';
+import { frameOf, grown, type Frame } from './frame.js';
 import { buildHouses, type Footprint } from './houses.js';
 import { outlineOf, type OuterPlan } from './plan.js';
 import { partOf } from './survey.js';
+import { layYards, type Wild } from './yards.js';
 
 /**
  * What the copies for the distance leave out, a little more than those of the model: there is four
@@ -45,8 +47,8 @@ const MARGIN_M = 90;
 /** Where our ribbon lies on a bit of the model's, it is the one on top. */
 const APRON_LIFT_M = 0.03;
 const DEEP_M = -1000;
-/** How far back a house stands from its pavement, or two halves of a street from each other. */
-const FORECOURT_M = 4.5;
+/** Metres up for a metre along: from here on open land is a hillside, and nobody parks on it. */
+const STEEP = 0.09;
 
 export interface OuterSource {
   readonly plan: OuterPlan;
@@ -120,6 +122,18 @@ function sheetOf(survey: Survey, withDeep: boolean): BufferGeometry {
   return geometry;
 }
 
+/** What a bit of open land is that the map says nothing of. */
+function wildAt(survey: Survey, place: MapPoint, frame: Frame, horizontalScale: number): Wild {
+  const { x, z } = frame.toWorld(place);
+  if (districtAt(x, z) === 'presidio') {
+    return 'grass';
+  }
+  const high = (east: number, north: number): number =>
+    heightAt(survey, (place.x + east) / horizontalScale, (place.y + north) / horizontalScale);
+  const slope = Math.hypot(high(15, 0) - high(-15, 0), high(0, 15) - high(0, -15)) / 30;
+  return slope > STEEP ? 'grass' : 'lots';
+}
+
 /** @param box The nine squares, or as many as are wanted, in the game's metres. */
 export function bakeOuterBlock(source: OuterSource, box: Box): OuterBlock {
   const { plan, houses, shapes, survey, placement } = source;
@@ -140,10 +154,14 @@ export function bakeOuterBlock(source: OuterSource, box: Box): OuterBlock {
     meets(street.points, around, street.halfM + street.pavementM);
   for (const street of plan.streets.filter(isNear)) {
     map.bridge(street.points, street.halfM + street.pavementM);
-    if (street.pavementM > 0) {
-      map.pave(street.points, street.halfM + street.pavementM + FORECOURT_M);
-    }
   }
+  const plots = houses
+    .map(({ use, rings }) => ({ use, rings: rings.map((ring) => ring.map(frame.toMap)) }))
+    .filter(({ rings }) => meets(rings[0]!, around, 0));
+  const fences = layYards(map, plan.streets.filter(isNear), plots, (place) =>
+    wildAt(part, place, frame, horizontalScale),
+  );
+  const fenced = { ...map, fences };
   const ribbons = layPlan(
     {
       streets: plan.streets,
@@ -172,13 +190,13 @@ export function bakeOuterBlock(source: OuterSource, box: Box): OuterBlock {
     return mesh;
   };
 
-  const land = add(drawn, 'Topography', clipped(cutLand(slab, part, map, horizontalScale), others, within)); // prettier-ignore
+  const land = add(drawn, 'Topography', clipped(cutLand(slab, part, fenced, horizontalScale), others, within)); // prettier-ignore
   land.userData['far'] = clipped(
     cutLand(slab, part, map, horizontalScale, FAR_SLACK),
     others,
     within,
   );
-  add(measured, 'Topography', clipped(cutLand(slab, part, map, horizontalScale), [], outlineOf(grown(box, 8), frame, unit))); // prettier-ignore
+  add(measured, 'Topography', clipped(cutLand(slab, part, fenced, horizontalScale, undefined, true), [], outlineOf(grown(box, 8), frame, unit))); // prettier-ignore
 
   // Those that start here, all of each: what is past the box is the model's, and nobody else's.
   const aprons = plan.aprons

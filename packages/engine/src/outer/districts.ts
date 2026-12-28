@@ -83,8 +83,12 @@ export const DISTRICTS: readonly District[] = Object.freeze([
   },
 ]);
 
+export function districtAt(x: number, z: number): string {
+  return DISTRICTS.find((district) => district.isHere(x, z))!.name;
+}
+
 /** How far a roof may be moved, in the steps `paintOf` counts in. */
-const REACH = 45;
+const REACH = 60;
 
 /**
  * The height a roof has to have for its house to look the way it should.
@@ -112,6 +116,8 @@ export function roofStepFor(
     const score =
       (isRight && (use === 'shed' || !found.isShed) ? 200 : 0) +
       (found.colour === colour ? 60 : colours.includes(found.colour) ? 30 : 0) -
+      // Shopfronts come out grey more often than not, and a street of those looks shut.
+      (found.colour === P.mist && colour !== P.mist ? 25 : 0) -
       Math.abs(by);
     if (score > bestScore) {
       best = step + by;

@@ -18,7 +18,13 @@ import { MODEL_BOX } from '../outer/ground.js';
 import { VICTORIAN_GLSL, VICTORIAN_UNIFORMS, VICTORIAN_VERTEX } from './victorian-shader.js';
 import { BAY_DRIFT, BAY_NOW_GLSL } from '../bay/fog.js';
 import { AIR_WASH, SKY_OVER } from './sky-paint.js';
-import { SF_GROUND_GLSL, SF_YARDS_GLSL, SF_GROUND_SURFACE } from './sf-ground-shader.js';
+import {
+  FRAME_SPARE_M,
+  SF_GROUND_GLSL,
+  SF_GROUND_SURFACE,
+  SF_YARDS_GLSL,
+  YARDS_MARK,
+} from './sf-ground-shader.js';
 import { KEPT_DOOR_UNIFORM } from './street-art.js';
 import { SF_STONE_GLSL } from './sf-stone-shader.js';
 import { wetStreetGlsl } from './wet-street-shader.js';
@@ -533,7 +539,9 @@ const LAND_COLOUR = /* glsl */ `${ON_THE_GROUND}
     vec2 w = max(fwidth(slab), vec2(1e-4));
     vec3 face = normalize(cross(dFdx(vCityPosition), dFdy(vCityPosition)));
     diffuseColor.rgb *= 0.88 + 0.24 * cityNoise(at * 0.07);
-    if (abs(face.y) < 0.5) {
+    if (abs(face.y) < 0.5 && vSurfaceA.y < -0.25) {
+      diffuseColor.rgb = sfFence(vSurfaceA.xz, max(fwidth(vSurfaceA.xz), vec2(1e-4)));
+    } else if (abs(face.y) < 0.5) {
       // Where the land was cut for a road it stands as a wall. A pattern laid out on the plan
       // would run down it in streaks, so it is concrete, cast in lifts and stained from the top.
       vec2 on = vec2(dot(at, normalize(vec2(-face.z, face.x) + 1e-5)), vCityPosition.y);
@@ -546,7 +554,15 @@ const LAND_COLOUR = /* glsl */ `${ON_THE_GROUND}
       // Back yards, where people live: grass, bare earth or gravel, lot by lot between the
       // concrete. Which it is changes slowly from lot to lot, so lawns lie together in groups;
       // picked for each lot alone they are a chequerboard.
-      if (abs(at.x + 2518.0) < 88.0 && abs(at.y + 2650.0) < 100.0) {
+      if (vSurfaceA.y < -2.5) {
+        // The city round the model has it written down, see outer/bake/yards.ts.
+        float deep = (-vSurfaceA.y * 100.0 - ${YARDS_MARK.toFixed(1)}) * 0.5;
+        sfGardens(diffuseColor.rgb, vSurfaceA.xz - ${FRAME_SPARE_M.toFixed(1)}, max(deep, 8.0), vSurfaceB.y, at, px);
+        near = 0.0;
+      } else if (vSurfaceA.y < -0.9) {
+        sfLots(diffuseColor.rgb, at, px);
+        near = 0.0;
+      } else if (abs(at.x + 2518.0) < 88.0 && abs(at.y + 2650.0) < 100.0) {
         // Round the lagoon at the Palace of Fine Arts nobody has a garden: it is a gravel walk.
         diffuseColor.rgb = vec3(0.47, 0.39, 0.285) * (0.86 + 0.28 * cityNoise(at * 0.7));
         diffuseColor.rgb *= 1.0 + 0.35 * near * (cityNoise(at * 14.0) - 0.5);
@@ -615,6 +631,10 @@ const DISTANT_GROUND_COLOUR = /* glsl */ `
       vec3 face = normalize(cross(dFdx(vCityPosition), dFdy(vCityPosition)));
       if (abs(face.y) < 0.5) {
         diffuseColor.rgb = vec3(0.32, 0.31, 0.28) * (0.84 + 0.32 * broad);
+      } else if (vSurfaceA.y < -2.5) {
+        diffuseColor.rgb = mix(vec3(0.235, 0.245, 0.165), vec3(0.33, 0.29, 0.26), 0.4 * cityHash(floor(at / 23.0)));
+      } else if (vSurfaceA.y < -0.9) {
+        diffuseColor.rgb = vec3(0.23, 0.205, 0.21) * (0.9 + 0.2 * cityHash(floor(at / vec2(26.0, 19.0))));
       } else if (sfPavedSquare(at)) {
         diffuseColor.rgb *= 0.96;
       } else if (sfHasYards(at)) {
