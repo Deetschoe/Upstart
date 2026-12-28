@@ -1,6 +1,7 @@
+import { PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { PHOTO_MARKS } from '../world/photo-marks.js';
+import { marksInShot, PHOTO_MARKS } from '../world/photo-marks.js';
 import { SIGHT_PINS } from '../world/sight-pins.js';
 import { resolveWalkerCollision } from '../world/blockers.js';
 import {
@@ -147,6 +148,31 @@ describe('the bridge on the map', () => {
     // The lowest ground beside it is the sea, and heights are counted from there.
     expect(mark?.heightM).toBeCloseTo(TOWER.top, 0);
     expect(pin).toMatchObject({ x, z });
+  });
+
+  it('is known to the camera on its own deck by either tower', () => {
+    const [x, z] = placeAt(SPAN.north, 0);
+    const mark = PHOTO_MARKS.find(({ name }) => name === 'Golden Gate Bridge');
+    for (const part of mark?.parts?.slice(1) ?? []) {
+      expect(part.x).toBeCloseTo(x, 0);
+      expect(part.z).toBeCloseTo(z, 0);
+    }
+    const camera = new PerspectiveCamera(60, 1.5, 0.5, 9000);
+    const isKnown = (from: number, to: number): boolean => {
+      const [eyeX, eyeZ] = placeAt(from, 11.6);
+      const [toX, toZ] = placeAt(to, 5);
+      camera.position.set(eyeX, deckY(from) + 1.7, eyeZ);
+      camera.lookAt(toX, deckY(from) + 4, toZ);
+      camera.updateMatrixWorld(true);
+      const frame = { left: -0.6, right: 0.6, bottom: -0.6, top: 0.6 };
+      return marksInShot({ camera, frame, groundAt: () => 0 }).some(
+        ({ name }) => name === 'Golden Gate Bridge',
+      );
+    };
+    for (const s of [-300, -120, 500, 1000, 1200]) expect(isKnown(s, s + 60)).toBe(true);
+    expect(isKnown(120, 60)).toBe(true);
+    // Out to the end of the land with both towers behind.
+    expect(isKnown(-120, -400)).toBe(false);
   });
 
   it('has telescopes one can get to', () => {

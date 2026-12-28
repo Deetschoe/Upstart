@@ -18,6 +18,15 @@ export interface PhotoMark {
   readonly heightM: number;
   /** From its middle to its walls: what stands nearer to it than this is itself. */
   readonly reachM: number;
+  /** More of it to know it by, for whoever stands too near for the top or by its other end. */
+  readonly parts?: readonly PhotoPart[];
+}
+
+export interface PhotoPart {
+  readonly x: number;
+  readonly z: number;
+  /** Above the same foot as `heightM`. */
+  readonly upM: number;
 }
 
 /** The part of the picture the viewfinder shows, `-1` to `1` across and up. */
@@ -69,7 +78,19 @@ export const PHOTO_MARKS: readonly PhotoMark[] = Object.freeze([
   }),
   ...ROUND_THE_SQUARES,
   // Its south tower, from the water: that is the lowest ground beside it, see `footOf`.
-  Object.freeze({ name: 'Golden Gate Bridge', x: -5165.5, z: -3911, heightM: 227, reachM: 60 }),
+  // On the deck it is known by the struts over the road, and by the tower at the other end.
+  Object.freeze({
+    name: 'Golden Gate Bridge',
+    x: -5165.5,
+    z: -3911,
+    heightM: 227,
+    reachM: 60,
+    parts: Object.freeze([
+      { x: -5165.5, z: -3911, upM: 100 },
+      { x: -5283.8, z: -5189.5, upM: 186 },
+      { x: -5283.8, z: -5189.5, upM: 100 },
+    ]),
+  }),
 ]);
 
 /** The share of the frame's height it fills at least. */
@@ -88,25 +109,41 @@ const eye = new Vector3();
 export function marksInShot(options: PhotoMarksOptions): readonly PhotoMark[] {
   const { camera, frame, groundAt, marks = PHOTO_MARKS } = options;
   camera.getWorldPosition(eye);
-  const frameHigh = Math.max(1e-3, frame.top - frame.bottom);
   const found: { readonly mark: PhotoMark; readonly share: number }[] = [];
   for (const mark of marks) {
-    const { x, z, heightM, reachM } = mark;
     const footY = footOf(mark, groundAt);
-    point.set(x, footY + heightM * LOOK_AT, z).applyMatrix4(camera.matrixWorldInverse);
-    // Behind the lens a projection comes out the right way round again.
-    if (point.z > -1) continue;
-    point.applyMatrix4(camera.projectionMatrix);
-    const [across, top] = [point.x, point.y];
-    if (across < frame.left || across > frame.right) continue;
-    if (top < frame.bottom || top > frame.top) continue;
-    point.set(x, footY, z).project(camera);
-    const share = (top - point.y) / LOOK_AT / frameHigh;
-    if (share < MIN_SHARE) continue;
-    if (!isClear(x, footY + heightM * LOOK_AT, z, reachM, groundAt)) continue;
-    found.push({ mark, share });
+    const { x, z, heightM, reachM, parts = [] } = mark;
+    let most = 0;
+    for (const at of [{ x, z, upM: heightM * LOOK_AT }, ...parts]) {
+      const share = shareOf(at, footY, heightM, camera, frame);
+      if (share <= most || share < MIN_SHARE) continue;
+      if (isClear(at.x, footY + at.upM, at.z, reachM, groundAt)) most = share;
+    }
+    if (most > 0) found.push({ mark, share: most });
   }
   return found.sort((a, b) => b.share - a.share).map(({ mark }) => mark);
+}
+
+/** How much of the frame's height the whole of it would fill, `0` when `at` is outside. */
+function shareOf(
+  { x, z, upM }: PhotoPart,
+  footY: number,
+  heightM: number,
+  camera: PerspectiveCamera,
+  frame: PhotoFrame,
+): number {
+  point.set(x, footY + upM, z).applyMatrix4(camera.matrixWorldInverse);
+  // Behind the lens a projection comes out the right way round again.
+  if (point.z > -1) return 0;
+  point.applyMatrix4(camera.projectionMatrix);
+  const { x: across, y: top } = point;
+  if (across < frame.left || across > frame.right) return 0;
+  if (top < frame.bottom || top > frame.top) return 0;
+  point.set(x, footY, z).applyMatrix4(camera.matrixWorldInverse);
+  // Looking up from right under it, its foot is behind the lens: it fills the picture.
+  if (point.z > -1) return 1;
+  point.applyMatrix4(camera.projectionMatrix);
+  return ((top - point.y) * heightM) / upM / Math.max(1e-3, frame.top - frame.bottom);
 }
 
 /** Beside it, because the height in the middle of it may be that of its own roof. */

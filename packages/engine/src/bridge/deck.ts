@@ -136,8 +136,8 @@ function walks(steel: Steel): void {
           else steel.quad(t, r, q, p, hex);
         };
         put(DECK.road, 0, DECK.road, 0.3, PAINT.curb);
-        put(DECK.road, 0.3, DECK.walkFrom, 0.3, PAINT.curb);
-        // The step up to the walk faces the road, and on the far side nobody comes near it.
+        // On the far side nobody comes near it: there the curb slopes up to the walk, with no step.
+        put(DECK.road, 0.3, DECK.walkFrom, side > 0 ? 0.3 : c, PAINT.curb);
         if (side > 0) put(DECK.walkFrom, 0.3, DECK.walkFrom, c, PAINT.curb);
         put(DECK.walkFrom, c, DECK.railing + 0.1, c, n % 4 < 2 ? PAINT.walk : 0xaca79d);
       });
