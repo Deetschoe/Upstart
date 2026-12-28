@@ -113,17 +113,15 @@ export function startFriends(
     );
   }
 
-  function hand(link: string | Promise<string>, said: string): void {
-    void copyText(link).then((isCopied) => {
-      // A browser wants a key or a click for the clipboard, and a controller's button is neither.
-      company.say('link', isCopied ? said : 'The link is this page’s address');
-    });
-  }
+  // A browser wants a key or a click for the clipboard, and a controller's button is neither.
+  const byAddress = 'The link is this page’s address';
 
   function invite(): void {
     const code = room ?? newRoom();
     setRoom(code);
-    hand(linkTo(code, window.location), 'Link copied. Send it to a friend');
+    void copyText(linkTo(code, window.location)).then((isCopied) => {
+      company.say('link', isCopied ? 'Link copied. Send it to a friend' : byAddress);
+    });
     connect();
   }
 
@@ -139,7 +137,14 @@ export function startFriends(
         resolve(linkTo(code, window.location));
       };
     });
-    hand(renewed, 'New link copied. The old one is closed');
+    void copyText(renewed).then(async (isCopied) => {
+      const isRenewed = await renewed.then(
+        () => true,
+        () => false,
+      );
+      if (!isRenewed) company.say('cross', 'No new link. The old one still works');
+      else company.say('link', isCopied ? 'New link copied. The old one is closed' : byAddress);
+    });
     connected.renewRoom();
   }
 
@@ -247,6 +252,17 @@ export function startFriends(
     if (next.size === 0 && microphone !== null) stopTalking();
   }
 
+  /**
+   * A browser draws no frames for a page nobody looks at, and that is where whoever invited is
+   * while they send the link. So a friend who comes meanwhile is told from here where they are,
+   * and nobody who looks away in the middle of a step fades out of the street.
+   */
+  function standWhileAway(): void {
+    if (client === null || friends.size === 0 || document.visibilityState === 'visible') return;
+    const snapshot = runtime.localSnapshot();
+    if (snapshot !== null) client.send({ ...snapshot, velocity: { x: 0, y: 0, z: 0 } });
+  }
+
   function onRoom({ code, hostId }: RoomMessage): void {
     host = hostId;
     const isNew = code !== room;
@@ -267,6 +283,7 @@ export function startFriends(
       const others = othersOf(connected);
       remotePlayers.setRoster(connected.roster.filter(({ playerId }) => others.has(playerId)));
       setFriends(others);
+      standWhileAway();
     };
     connected.onRoom(onRoom);
     connected.onRoster(readRoster);
@@ -309,16 +326,20 @@ export function startFriends(
     renewVoice();
   }
 
-  function onApart(why: Apart): void {
+  function beAlone(): void {
     client = null;
     host = null;
-    isApart = true;
     onNewCode = null;
     friends = new Map();
     company.setFriends(friends);
     remotePlayers.setRoster([]);
     runtime.setChatDelivery(null);
     if (microphone !== null) stopTalking();
+  }
+
+  function onApart(why: Apart): void {
+    beAlone();
+    isApart = true;
     company.say(why === 'full' ? 'people' : why === 'old' ? 'again' : 'cross', APART[why]);
     if (why === 'lost' || why === 'full') return;
     // Done for good, so that the next invitation starts from nothing.
@@ -410,8 +431,28 @@ export function startFriends(
   const hurry = (): void => {
     if (document.visibilityState === 'visible') connection?.hurry();
   };
+  const onLook = (): void => {
+    standWhileAway();
+    hurry();
+  };
+  /**
+   * A browser may keep a page that was left, for the Back button, and its socket with it: whoever
+   * went to the menu would stand in the street of their friends for a minute more.
+   */
+  let wasIn = false;
+  const onHide = (): void => {
+    wasIn = connection !== null;
+    connection?.dispose();
+    connection = null;
+    beAlone();
+  };
+  const onShow = ({ persisted }: PageTransitionEvent): void => {
+    if (persisted && wasIn) connect();
+  };
   window.addEventListener('online', hurry);
-  document.addEventListener('visibilitychange', hurry);
+  window.addEventListener('pagehide', onHide);
+  window.addEventListener('pageshow', onShow);
+  document.addEventListener('visibilitychange', onLook);
   let isDisposed = false;
 
   return {
@@ -419,7 +460,9 @@ export function startFriends(
     dispose(): void {
       isDisposed = true;
       window.removeEventListener('online', hurry);
-      document.removeEventListener('visibilitychange', hurry);
+      window.removeEventListener('pagehide', onHide);
+      window.removeEventListener('pageshow', onShow);
+      document.removeEventListener('visibilitychange', onLook);
       detachFrame();
       detachSwing();
       stopTalking();

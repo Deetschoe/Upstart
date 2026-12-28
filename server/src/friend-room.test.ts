@@ -220,6 +220,24 @@ describe('a room of friends', () => {
     expect(room.connections).toBe(0);
   });
 
+  it('keeps a friend who turns the microphone on beside seven others', () => {
+    const { enter, room } = open();
+    const all = ['Ana', 'Bo', 'Cy', 'Di', 'Ed', 'Flo', 'Gus', 'Hal'].map((name) => enter(name));
+    const [ana] = all;
+    for (let to = 1; to < all.length; to += 1) {
+      ana?.say({ type: 'voice-offer', to, from: 0, payload: 'v=0' });
+      for (let i = 0; i < 20; i += 1) {
+        ana?.say({ type: 'voice-ice', to, from: 0, payload: `candidate:${i}` });
+      }
+    }
+    for (let i = 0; i < 15; i += 1) ana?.guest.message(step(0, i));
+    expect(ana?.closedWith).toBeNull();
+    expect(room.size).toBe(8);
+    expect(all[7]?.heard.filter(({ type }) => type === 'voice-ice')).toHaveLength(20);
+    for (let i = 0; i < 300; i += 1) ana?.say({ type: 'ping', sentAtMs: i });
+    expect(ana?.closedWith).toBe(ROOM_CLOSE.tooMuch);
+  });
+
   it('makes way for a friend where somebody stopped answering', () => {
     const { enter, clock, room } = open();
     const gone = enter('Gone');
@@ -232,6 +250,20 @@ describe('a room of friends', () => {
     expect(gone.closedWith).toBe(ROOM_CLOSE.tooLate);
     expect(here.closedWith).toBeNull();
     expect(room.size).toBe(2);
+  });
+
+  it('lets nobody go on standing there who stopped answering', () => {
+    const { enter, clock } = open();
+    const gone = enter('Gone');
+    const here = enter('Here');
+    for (let s = 0; s <= SILENT_AFTER_MS / 1000 + 10; s += 25) {
+      here.guest.message(KEEPALIVE_REQUEST);
+      clock.ms += 25_000;
+    }
+    here.guest.message(step(1, 1));
+    expect(gone.closedWith).toBe(ROOM_CLOSE.tooLate);
+    expect(here.last('leave')).toEqual({ type: 'leave', playerId: 0 });
+    expect(here.closedWith).toBeNull();
   });
 
   it('remembers everybody through a sleep', () => {

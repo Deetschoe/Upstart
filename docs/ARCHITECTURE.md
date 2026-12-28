@@ -717,7 +717,8 @@ pause, Invite, and open the link in another window.
 - A link is `/?mode=free&room=CODE`: 12 characters say which room, 12 more are the key to it. **New link**
   changes the key, so the room stays and the old link lets nobody in.
 - Alone there is no socket and `@upstart/net` is not even downloaded. With friends, somebody who stands
-  still sends nothing, and somebody far away sends a third as often.
+  still sends nothing, and somebody far away sends a third as often. A tab nobody looks at says once
+  where it stands, so whoever opens the link finds the friend who is still busy sending it.
 - A look goes over the wire as fixed choices and colours (`look.ts`). A pasted picture never leaves the
   computer: friends see a plain shirt.
 - `runtime.company` is "connected"; a server that owns the cars is a different thing. Taking a car,
