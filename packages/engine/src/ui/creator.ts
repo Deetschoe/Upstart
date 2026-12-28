@@ -70,23 +70,19 @@ import {
   type PictureStore,
 } from './picture-store.js';
 import {
-  acceptableName,
   figureOf,
-  handleDisplayName,
   identityOf,
   picturesIn,
+  plainName,
   randomPlayerName,
   withPictures,
   writeStoredIdentity,
   type Figure,
   type PlayerIdentity,
-  type SignInProvider,
-  type SignedInPlayer,
 } from './player-identity.js';
 import { STICKER_DRAG_TYPE, createPrintEditor } from './print-editor.js';
 
 export interface CreatorOptions {
-  readonly signIn?: SignInProvider;
   /**
    * Adds a way out that changes nothing: Back, Circle or `Escape` resolves with the identity
    * the screen was opened with. Ignored without one, because a first visit needs an answer.
@@ -200,7 +196,6 @@ export function showCreator(
   options: CreatorOptions = {},
 ): Promise<PlayerIdentity> {
   installCreatorStyle();
-  const provider = options.signIn;
   const pictures = options.pictures ?? createPictureStore(memoryShelf());
   const cancelTo = options.cancellable === true ? prefill : null;
   const start = figureOf(prefill);
@@ -785,6 +780,8 @@ export function showCreator(
   nameInput.autocomplete = 'off';
   nameInput.spellcheck = false;
   nameInput.value = prefill?.name ?? '';
+  // Already a name to play under, so nobody has to think of one to get past this screen.
+  nameInput.placeholder = randomPlayerName();
   const nameReason = menuElement('div', 'gfc-reason');
   nameReason.id = 'upstart-name-reason';
   nameReason.setAttribute('role', 'status');
@@ -796,44 +793,7 @@ export function showCreator(
   const randomName = menuButton('Random', 'gfc-button', useRandomName);
   randomName.setAttribute('aria-label', 'Pick a random name');
 
-  const signInButton = menuButton('Sign in with X', 'gfc-button', () => {
-    if (provider === undefined) {
-      return;
-    }
-    signInButton.disabled = true;
-    void provider
-      .signIn()
-      .then((player) => {
-        if (player !== null && showSignedIn(player)) {
-          validate();
-        }
-      })
-      .catch((error: unknown) => {
-        console.error('Sign-in failed.', error);
-      })
-      .finally(() => {
-        signInButton.disabled = false;
-      });
-  });
-  const showSignedIn = (player: SignedInPlayer): boolean => {
-    const display = handleDisplayName(player);
-    if (display === null) {
-      return false;
-    }
-    nameInput.value = display;
-    nameInput.readOnly = true;
-    nameLabel.textContent = 'Signed in as';
-    randomName.remove();
-    signInButton.remove();
-    return true;
-  };
-  nameRow.append(
-    nameLabel,
-    nameInput,
-    randomName,
-    ...(provider === undefined ? [] : [signInButton]),
-    nameReason,
-  );
+  nameRow.append(nameLabel, nameInput, randomName, nameReason);
 
   const tabRow = menuElement('div', 'gfc-tabs');
   tabRow.setAttribute('role', 'tablist');
@@ -903,25 +863,20 @@ export function showCreator(
   foot.append(status, saveButton);
   side.append(nameRow, tabRow, panel, foot);
 
+  const nameNow = (): string =>
+    nameInput.value.trim() === '' ? nameInput.placeholder : nameInput.value;
+
   const validate = (): void => {
-    const raw = nameInput.value;
-    const refused = acceptableName(raw, nameInput.readOnly) === null;
+    const raw = nameNow();
+    const refused = plainName(raw) === null;
     saveButton.disabled = refused;
-    nameReason.textContent =
-      !refused || raw.trim() === ''
-        ? ''
-        : raw.trim().startsWith('@')
-          ? 'Names starting with @ are for signed-in players.'
-          : 'Names are 1–32 visible characters.';
-    nameInput.setAttribute('aria-invalid', String(refused && raw.trim() !== ''));
+    nameReason.textContent = refused ? 'Names are 1–32 visible characters.' : '';
+    nameInput.setAttribute('aria-invalid', String(refused));
   };
   nameInput.addEventListener('input', validate);
-  if (provider?.current != null) {
-    showSignedIn(provider.current);
-  }
 
   const submit = (): void => {
-    const name = acceptableName(nameInput.value, nameInput.readOnly);
+    const name = plainName(nameNow());
     if (name === null) {
       nameInput.focus();
       return;
@@ -1256,7 +1211,7 @@ export function showCreator(
         askForPortraits();
       }
     });
-  if (prefill === null && !nameInput.readOnly) {
+  if (prefill === null) {
     nameInput.focus();
   } else {
     opened.focus(tabButtons[TABS.indexOf(tab)] ?? null);

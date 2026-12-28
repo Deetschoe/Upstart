@@ -82,47 +82,13 @@ export function identityOf(name: string, figure: Figure): PlayerIdentity {
 }
 
 /**
- * A player the sign-in provider vouches for. The engine never learns who the provider is
- * (Sojo, in the shell); it only needs a display handle to put where the typed name goes.
- * `handle` is a label, not a key — the shell keys the player on the provider's stable id.
+ * A name fit for the street, typed or stored. For a while players could sign in with X and wore
+ * their handle, and an `@` was the proof of it. Nobody signs in any more, so it proves nothing:
+ * those players keep their name and lose the sign.
  */
-export interface SignedInPlayer {
-  readonly handle: string;
-}
-
-/**
- * The shell's sign-in, handed to the creator so the button is drawn in the one screen a
- * player sees before the world — and so `signIn()` runs from the click that popups and
- * cross-origin frames require. `current` is what the provider already knows; `signIn`
- * resolves null when the player closes the sheet without finishing.
- */
-export interface SignInProvider {
-  readonly current: SignedInPlayer | null;
-  signIn(): Promise<SignedInPlayer | null>;
-}
-
-/**
- * The name a signed-in player wears in the street: the handle with its `@`, so a name
- * that was proven reads differently from one that was typed, and no typed name can
- * imitate it — `sanitisePlayerName` keeps the `@`, and the shell refuses a typed name
- * that starts with one.
- */
-export function handleDisplayName(player: SignedInPlayer): string | null {
-  const bare = player.handle.replace(/^@/, '');
-  if (bare.trim().length === 0) return null;
-  return sanitisePlayerName('@' + bare);
-}
-
-/**
- * A typed name may not begin with `@`: that prefix is what {@link handleDisplayName}
- * gives a signed-in player, and a guest typing `@someone` would wear a proof they do not
- * have. `signedIn` is the read-only field, whose value came from the provider.
- */
-export function acceptableName(raw: string, signedIn: boolean): string | null {
+export function plainName(raw: unknown): string | null {
   const name = sanitisePlayerName(raw);
-  if (name === null) return null;
-  if (!signedIn && name.startsWith('@')) return null;
-  return name;
+  return name === null ? null : sanitisePlayerName(name.replace(/^[@\s]+/, ''));
 }
 
 /**
@@ -143,7 +109,9 @@ export function readStoredIdentity(): PlayerIdentity | null {
     const raw: unknown = JSON.parse(localStorage.getItem(IDENTITY_STORAGE_KEY) ?? 'null');
     if (typeof raw === 'object' && raw !== null) {
       const record = raw as Record<string, unknown>;
-      const name = sanitisePlayerName(record['name']);
+      const stored = sanitisePlayerName(record['name']);
+      // Nothing but an `@` is still somebody with a face, so they get a name to go with it.
+      const name = stored === null ? null : (plainName(stored) ?? randomPlayerName());
       const appearance = record['appearance'];
       if (name !== null && isAvatarAppearance(appearance)) {
         const look = record['look'];
@@ -154,7 +122,7 @@ export function readStoredIdentity(): PlayerIdentity | null {
     }
     // A name stored by the pre-picker overlay still skips the screen — the second visit
     // must not cost a returning player their auto-join, and `?select=1` reopens it.
-    const legacy = sanitisePlayerName(localStorage.getItem(LEGACY_NAME_KEY));
+    const legacy = plainName(localStorage.getItem(LEGACY_NAME_KEY));
     if (legacy !== null) {
       return {
         name: legacy,

@@ -1,9 +1,12 @@
-# Career
+# Story Mode (the career)
+
+Players read **Story Mode**; the code, the save and `?mode=career` say career. What they read as **Online
+Mode** is `free` in the code, and was called Free Roam.
 
 Monday, 4 January 2027. The player arrives in San Francisco with $240, a laptop and a visitor
 badge, walks into companies, gets hired, works, pays rent, is let into places that were locked, and
-in the end starts a company of their own. It is played on the whole-city map, the one Free Roam
-uses. The Mission story stays as it was, under the name Neighborhood story.
+in the end starts a company of their own. It is played on the whole-city map, the one Online
+Mode uses. The Mission story stays as it was, as the Neighborhood story: a slip under Story Mode in the menu.
 
 ## How it fits together
 
@@ -18,8 +21,8 @@ uses. The Mission story stays as it was, under the name Neighborhood story.
 | Company data                      | `pipeline/src/companies/` to `content/companies/`             | shared                                         |
 
 The rules are pure: no clock, no storage but the one handed in, no randomness but a seed in the
-save. They answer with plain data and the engine draws it. Free Roam runs the same rules with
-`freeWork`: see _Work in Free Roam_.
+save. They answer with plain data and the engine draws it. Online Mode runs the same rules with
+`freeWork`: see _Work in Online Mode_.
 
 A row, a button or a page may carry a `look`: a picture, a few words and numbers. The panel then draws
 that and keeps the full wording for a screen reader and for the opened row. The rules decide the words
@@ -74,11 +77,11 @@ to customers, sell, hire, raise and rest. Cash, product, customers and morale ar
 ends profitable, acquired, small and happy, or shut down, which leads back to work with every skill
 and friend kept.
 
-## Work in Free Roam
+## Work in Online Mode
 
 The same companies, jobs and locks, without days, rent, a home or a story. Errands are open to
 anyone and pay $90; good shifts open the better paid work and the locked buildings. Pay goes into the
-wallet Free Roam already has. It is saved under `upstart.freework`, apart from the career.
+wallet Online Mode already has. It is saved under `upstart.freework`, apart from the career.
 
 ## Invented companies
 
@@ -149,8 +152,9 @@ memory and says so once. Later versions step forward one at a time in `save.ts`.
 
 - Career is played on the city map, not in the Mission. The owner asked for that.
 - Company data is served from `content/companies/` and is no part of `dist/`.
-- Free Roam opens at the first payday, for good. Whoever has any older save has it already.
-- The career has its own money. Shops and taxis take from it; the Free Roam wallet is not touched.
+- Online Mode opens at the first payday, for good. Whoever has any older save has it already.
+- Story Mode has its own money. Shops and taxis take from it; the wallet of Online Mode is not touched, and
+  the menu shows both, each on its own poster. `career/shared-money.ts` in the engine is the only join.
 - Working at a café table pays nothing in a career. The job is at the desk that hired the player.
 - Nobody flies in a career: a round would be over in seconds.
 - Four invented companies were renamed because real ones had their first names. The ids stayed.

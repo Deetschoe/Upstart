@@ -38,7 +38,7 @@ font:500 14px/1.45 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;u
 .gfc-name{padding:18px 24px 6px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 .gfc-name label{flex:1 0 100%;font-size:13px;color:rgba(232,237,247,.8)}
 .gfc-field{flex:1;min-width:0;padding:8px 12px;border-radius:8px;border:1px solid rgba(232,237,247,.34);background:rgba(255,255,255,.06);user-select:text;-webkit-user-select:text}
-.gfc-field:read-only{border-color:transparent;font-weight:650}
+.gfc-field::placeholder{color:rgba(232,237,247,.62);opacity:1}
 .gfc-reason{flex:1 0 100%;min-height:18px;font-size:12px;line-height:18px;color:#f0b95a}
 .gfc-tabs{display:flex;gap:4px;margin:0 24px;padding:4px;border-radius:10px;background:rgba(232,237,247,.08)}
 .gfc .gfc-tab{flex:1 1 auto;padding:7px 6px;border-radius:7px;font-weight:600;font-size:13px;text-align:center;color:rgba(232,237,247,.86)}

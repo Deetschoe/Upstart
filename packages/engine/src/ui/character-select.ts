@@ -8,11 +8,5 @@
 
 export { showCreator as showCharacterSelect } from './creator.js';
 export type { CreatorOptions as CharacterSelectOptions } from './creator.js';
-export {
-  figureOf,
-  handleDisplayName,
-  picturesIn,
-  randomPlayerName,
-  readStoredIdentity,
-} from './player-identity.js';
-export type { Figure, PlayerIdentity, SignInProvider, SignedInPlayer } from './player-identity.js';
+export { figureOf, picturesIn, randomPlayerName, readStoredIdentity } from './player-identity.js';
+export type { Figure, PlayerIdentity } from './player-identity.js';

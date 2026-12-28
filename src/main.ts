@@ -8,7 +8,6 @@ import {
   createMenuHaptics,
   defaultStoryStorage,
   figureOf,
-  handleDisplayName,
   loadStorySave,
   openPictureStore,
   picturesIn,
@@ -16,6 +15,7 @@ import {
   showMainMenu,
   skylineLight,
   createVoiceSettings,
+  createWallet,
   standardMenuSettings,
   voiceLineUrl,
   voiceMenuRows,
@@ -34,8 +34,6 @@ import { isFreeRoamOpen, noteFirstVisit } from './free-roam-lock.js';
 import { bringOldSaves, browserStorage } from './old-saves.js';
 
 import type { Disposable, Game } from './game.js';
-import { createSojoSession } from './sojo.js';
-import type { SojoSession } from './sojo.js';
 
 // `pnpm build:static` publishes only the recordings that may be. See `audio/public-sounds.ts`.
 if (import.meta.env['VITE_SOUNDS'] === 'public') CUE_BANK.publishedOnly();
@@ -127,20 +125,11 @@ async function bootPhase0(container: HTMLElement): Promise<Disposable> {
 // Asked before anything else, because the identity is answered by a human and the world is built
 // with it. A stored identity skips the screen (the second visit, and what a browser test
 // seeds); `?select=1` forces it back up to change character.
-//
-// Sojo is asked first. A signed-in player wears their handle whatever the stored identity
-// says, and a stored handle whose sign-in has since lapsed is not kept: the `@` is a
-// proof, and a proof that expired goes back through the screen.
-async function resolveIdentity(sojo: SojoSession, pictures: PictureStore): Promise<PlayerIdentity> {
+async function resolveIdentity(pictures: PictureStore): Promise<PlayerIdentity> {
   const stored = readStoredIdentity();
-  const signedIn = sojo.provider.current;
-  const handle = signedIn === null ? null : handleDisplayName(signedIn);
-  if (stored !== null && params.get('select') !== '1') {
-    if (handle !== null) return { ...stored, name: handle };
-    if (!stored.name.startsWith('@')) return stored;
-  }
+  if (stored !== null && params.get('select') !== '1') return stored;
   const { showCharacterSelect } = await import('./creator.js');
-  return showCharacterSelect(stored, { signIn: sojo.provider, pictures });
+  return showCharacterSelect(stored, { pictures });
 }
 
 /** Loads the page again without its query, which is the one clean slate that cannot leak. */
@@ -160,11 +149,15 @@ function storyProgress(): StoryProgress | null {
     : { chapter: chapter.title, number: save.chapter + 1 };
 }
 
+function inDollars(dollars: number): string {
+  return `$${dollars.toLocaleString('en-US')}`;
+}
+
 /** What the menu needs to know. Read again every time its list is shown. */
 function menuProgress(): MenuProgress {
   const storage = defaultStoryStorage();
   const career = loadCareerSummary(storage);
-  const money = `$${(career?.dollars ?? 0).toLocaleString('en-US')}`;
+  const money = inDollars(career?.dollars ?? 0);
   return {
     career:
       career === null
@@ -176,6 +169,8 @@ function menuProgress(): MenuProgress {
           },
     story: storyProgress(),
     isFreeRoamOpen: isFreeRoamOpen(storage, career?.hasBeenPaid === true),
+    // Only read. A wallet writes when money moves, and none does here.
+    onlineMoney: inDollars(createWallet(storage).dollars),
   };
 }
 
@@ -233,12 +228,8 @@ async function loadGame(
 }
 
 /** The main menu, from its first frame to the first frame of play. */
-async function playFromMenu(
-  container: HTMLElement,
-  sojo: SojoSession,
-  pictures: PictureStore,
-): Promise<Game> {
-  let identity = await resolveIdentity(sojo, pictures);
+async function playFromMenu(container: HTMLElement, pictures: PictureStore): Promise<Game> {
+  let identity = await resolveIdentity(pictures);
   await pictures.load(picturesIn(figureOf(identity).look));
   let game: Game | null = null;
 
@@ -278,7 +269,6 @@ async function playFromMenu(
     changeCharacter: async () => {
       const { showCharacterSelect } = await import('./creator.js');
       identity = await showCharacterSelect(identity, {
-        signIn: sojo.provider,
         pictures,
         stage,
         cancellable: true,
@@ -330,11 +320,10 @@ async function open(container: HTMLElement): Promise<Disposable> {
   const direct = requestedMode === null && HARNESS_PARAMS.some((name) => params.has(name));
   // Before anything else is saved, or a new player's own name would count as an old save.
   noteFirstVisit(defaultStoryStorage());
-  const sojo = await createSojoSession();
   const pictures = await openPictureStore();
   let game: Game;
   if (direct) {
-    const identity = await resolveIdentity(sojo, pictures);
+    const identity = await resolveIdentity(pictures);
     await pictures.load(picturesIn(figureOf(identity).look));
     const { bootGame } = await import('./game.js');
     game = bootGame({
@@ -347,15 +336,8 @@ async function open(container: HTMLElement): Promise<Disposable> {
     });
     game.start();
   } else {
-    game = await playFromMenu(container, sojo, pictures);
+    game = await playFromMenu(container, pictures);
   }
-  sojo.track('play_start');
-  // Sojo's pill sits over the health bar and wants a pointer, so it is up only while the game
-  // is paused. A controller never locks the pointer, which is why the lock is not the test.
-  sojo.showUi(false);
-  game.runtime.onPauseChange((paused) => {
-    sojo.showUi(paused);
-  });
   return game;
 }
 

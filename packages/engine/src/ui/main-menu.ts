@@ -22,10 +22,11 @@ import {
 } from './menu-view.js';
 
 /**
- * A working life in the city, the Mission block, the story played on it, or the whole of San
- * Francisco with nothing to do in it.
+ * A player is offered two: Story Mode, which is `career`, and Online Mode, which is `free`. `story`
+ * is the older neighborhood story, a small choice under the first. The names here are older than
+ * the ones on the cards, and stay: links and saved games are written with them.
  *
- * The menu offers all but the second. `mission` is still a mode: `?mode=mission` and multiplayer
+ * The menu offers all but `mission`. `mission` is still a mode: `?mode=mission` and multiplayer
  * links go straight there.
  */
 export type GameMode = 'career' | 'mission' | 'story' | 'free';
@@ -57,8 +58,10 @@ export interface CareerProgress {
 export interface MenuProgress {
   readonly career: CareerProgress | null;
   readonly story: StoryProgress | null;
-  /** Free Roam is earned with the first pay in a career. */
+  /** Online Mode is earned with the first pay in Story Mode. */
   readonly isFreeRoamOpen: boolean;
+  /** What is in the pocket of Online Mode, which is not the one of Story Mode: "$412". */
+  readonly onlineMoney?: string;
 }
 
 /** How a load is going. Everything but the label is optional, and nothing is made up. */
@@ -76,7 +79,7 @@ export interface MainMenuOptions {
   readonly container?: HTMLElement;
   /** What has been played. Read on every showing. Left out, nothing has and all is open. */
   readonly progress?: () => MenuProgress;
-  /** The entry to stand on. Defaults to the career. */
+  /** The entry to stand on. Defaults to Story Mode. */
   readonly initial?: GameMode;
   /** Goes straight to loading this. Cancelling still leads to the menu. */
   readonly startWith?: MenuChoice;
@@ -113,11 +116,14 @@ export interface MainMenu {
 
 /** What each mode is called wherever it is named. */
 export const MODE_NAMES: Readonly<Record<GameMode, string>> = Object.freeze({
-  career: 'Career',
+  career: 'Story Mode',
   mission: 'The Mission',
   story: 'Neighborhood story',
-  free: 'Free Roam',
+  free: 'Online Mode',
 });
+
+/** What Story Mode begins with. */
+const FIRST_MONEY = '$240';
 
 /** An entry that starts a mode, as the player reads it. */
 export interface ModeEntry {
@@ -128,18 +134,26 @@ export interface ModeEntry {
   readonly isLocked: boolean;
 }
 
-/** The ways to play. Each line says what the others are not. */
+/** The two ways to play, and the older story under the first. Each line says what the others are not. */
 export function modeEntries(progress: MenuProgress): readonly ModeEntry[] {
   const { career, story, isFreeRoamOpen } = progress;
   return [
     {
       id: 'career',
       isLocked: false,
-      label: career === null ? MODE_NAMES.career : `Continue ${MODE_NAMES.career.toLowerCase()}`,
+      label: career === null ? MODE_NAMES.career : `Continue ${MODE_NAMES.career}`,
       description:
         career === null
-          ? 'Arrive with $240. Get hired, pay rent, start a company'
+          ? `Arrive with ${FIRST_MONEY}. Get hired, pay rent, start a company`
           : `${career.when}. ${career.standing}`,
+    },
+    {
+      id: 'free',
+      isLocked: !isFreeRoamOpen,
+      label: MODE_NAMES.free,
+      description: isFreeRoamOpen
+        ? 'The whole city and no missions. Drive, fly, take jobs'
+        : `Locked. Opens with your first pay in ${MODE_NAMES.career}`,
     },
     {
       id: 'story',
@@ -150,41 +164,26 @@ export function modeEntries(progress: MenuProgress): readonly ModeEntry[] {
           ? `A story in ${String(CHAPTERS.length)} chapters. It starts in the Mission`
           : `Chapter ${String(story.number)} of ${String(CHAPTERS.length)}: ${story.chapter}`,
     },
-    {
-      id: 'free',
-      isLocked: !isFreeRoamOpen,
-      label: MODE_NAMES.free,
-      description: isFreeRoamOpen
-        ? 'The whole city and no missions. Drive, fly, take jobs'
-        : 'Locked. Opens with your first pay in Career',
-    },
   ];
 }
 
 /**
  * How an entry is drawn. The words of {@link modeEntries} stay behind it for a screen reader, and
  * the picture says the rest: where the player had got to, or that it is still locked.
+ *
+ * Each card has a price tag of its own with what is in its pocket, in the same corner. Two different
+ * sums side by side say that the money is not shared, and nobody has to read it.
  */
 export function entryLook(id: string, progress: MenuProgress): EntryLook | null {
-  const { career, story, isFreeRoamOpen } = progress;
+  const { career, story, isFreeRoamOpen, onlineMoney } = progress;
   switch (id) {
     case 'career':
       return {
         kind: 'poster',
         scene: CAREER_SCENE,
         name: MODE_NAMES.career,
-        foot:
-          career?.short === undefined
-            ? []
-            : [icon('calendar', 16), career.short.day, icon('coin', 16), career.short.money],
-        isLocked: false,
-      };
-    case 'story':
-      return {
-        kind: 'poster',
-        scene: STORY_SCENE,
-        name: MODE_NAMES.story,
-        foot: story === null ? [] : [stepsPicture(story.number, CHAPTERS.length)],
+        foot: career?.short === undefined ? [] : [icon('calendar', 18), career.short.day],
+        money: career === null ? FIRST_MONEY : (career.short?.money ?? null),
         isLocked: false,
       };
     case 'free':
@@ -192,13 +191,21 @@ export function entryLook(id: string, progress: MenuProgress): EntryLook | null 
         kind: 'poster',
         scene: FREE_SCENE,
         name: MODE_NAMES.free,
-        foot: isFreeRoamOpen ? [] : ['Opens with your first pay'],
+        foot: isFreeRoamOpen ? [] : [`Opens with your first pay in ${MODE_NAMES.career}`],
+        money: isFreeRoamOpen ? (onlineMoney ?? null) : null,
         isLocked: !isFreeRoamOpen,
       };
+    case 'story':
+      return {
+        kind: 'slip',
+        scene: STORY_SCENE,
+        name: MODE_NAMES.story,
+        foot: story === null ? [] : [stepsPicture(story.number, CHAPTERS.length)],
+      };
     case 'careerOver':
-      return { kind: 'tool', icon: 'again', name: 'Career from day one' };
+      return { kind: 'tool', icon: 'again', name: `${MODE_NAMES.career} from day one` };
     case 'startOver':
-      return { kind: 'tool', icon: 'again', name: 'Story from chapter one' };
+      return { kind: 'tool', icon: 'again', name: `${MODE_NAMES.story} from chapter one` };
     case 'settings':
       return { kind: 'tool', icon: 'gear', name: 'Settings' };
     case 'character':
@@ -300,11 +307,11 @@ export function showMainMenu(options: MainMenuOptions): MainMenu {
     if (career !== null) {
       list.push({
         id: 'careerOver',
-        label: 'Start the career over',
-        description: 'Back to the first Monday, with $240',
+        label: `Start ${MODE_NAMES.career} over`,
+        description: `Back to the first Monday, with ${FIRST_MONEY}`,
         minor: true,
         confirm: {
-          title: 'Start the career over?',
+          title: `Start ${MODE_NAMES.career} over?`,
           body: `You are at ${career.when}: ${career.standing}. Starting over loses that.`,
           accept: 'Start over',
         },
@@ -314,11 +321,11 @@ export function showMainMenu(options: MainMenuOptions): MainMenu {
     if (story !== null) {
       list.push({
         id: 'startOver',
-        label: 'Start the story over',
+        label: 'Start the neighborhood story over',
         description: 'Go back to the first chapter',
         minor: true,
         confirm: {
-          title: 'Start the story over?',
+          title: 'Start the neighborhood story over?',
           body: `You are at “${story.chapter}”. Starting over loses that.`,
           accept: 'Start over',
         },
