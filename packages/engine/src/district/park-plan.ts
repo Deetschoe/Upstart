@@ -231,7 +231,11 @@ export function wallPieces(): readonly Side[] {
   return pieces;
 }
 export const WALL_HIGH_M = 0.5;
-const WALL_THICK_M = 0.4;
+/**
+ * What of it is in the way: a line down its middle, low and in short lengths. A length blocks as
+ * high as its uphill end, and a jump on the spot carries nobody across the whole of the stone.
+ */
+const WALL_STOPS = Object.freeze({ highM: 0.2, thickM: 0.2, longM: 3 });
 
 /** Posts across each way in: a person fits between two of them and a car does not. */
 export const POSTS: readonly Spot[] = Object.freeze(
@@ -249,9 +253,15 @@ export function parkSolids(groundAt: (x: number, z: number) => number | null): r
     if (one !== null) found.push(one);
   };
   for (const { from, to } of wallPieces()) {
-    const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
-    const turn = Math.atan2(-(to[1] - from[1]), to[0] - from[0]);
-    box([(from[0] + to[0]) / 2, (from[1] + to[1]) / 2], turn, long, WALL_THICK_M, WALL_HIGH_M);
+    const du = to[0] - from[0];
+    const dv = to[1] - from[1];
+    const long = Math.hypot(du, dv);
+    const count = Math.ceil(long / WALL_STOPS.longM);
+    for (let n = 0; n < count; n += 1) {
+      const t = (n + 0.5) / count;
+      const at: Spot = [from[0] + du * t, from[1] + dv * t];
+      box(at, Math.atan2(-dv, du), long / count, WALL_STOPS.thickM, WALL_STOPS.highM);
+    }
   }
   for (const post of POSTS) box(post, 0, 0.24, 0.24, 0.95);
   for (const { u, v, turn } of BENCHES) box([u, v], turn, 1.8, 0.6, 0.9);

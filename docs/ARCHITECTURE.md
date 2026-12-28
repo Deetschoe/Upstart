@@ -161,6 +161,7 @@ tile streamer is frozen while the city is up.
 `relief.ts` the ground and `place.ts` what is solid, and nothing is drawn that does not come from those.
 The city has it where its model ends and answers with `landAt`; the Mission has it beside the baked
 blocks, `BAKE_SHIFT` further over, and answers with `besideAt`. `surfaceAt` says what laid ground is.
+The model's own search for a street knows none of this, so `arrival.ts` finds the pavement and the kerb here.
 It is nine squares and the park, one mesh each, in the shared `buildings` material.
 Where the city model's last streets stop short of it, `sfMission` in `render/sf-ground-shader.ts` paints the
 missing road and pavement on the model's own land, and `BARE` in `plan.ts` lists the frontages it left empty.

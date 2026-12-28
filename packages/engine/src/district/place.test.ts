@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { createGround } from '../airport/ground.js';
-import { pushOut } from '../world/blockers.js';
+import { resolveCarCollision } from '../vehicle/collision.js';
+import { pushOut, type Blocker } from '../world/blockers.js';
 
 import { BAKE, bakeEdgeHeight, isBeside } from './bake-edge.js';
 import { buildTile, tileOrigin, TILE_COLS, TILE_ROWS } from './mesh.js';
 import { buildPark, PARK_ORIGIN } from './park-mesh.js';
 import {
   BENCHES, BLANKETS, clearance, COURTS, DOGS, GATES, PATHS, PLAYGROUND, TREES, VENDORS,
+  wallPieces,
 } from './park-plan.js'; // prettier-ignore
 import { deckOf, onParklet, parklets, parkletSolids } from './parklets.js';
 import { createPlace, OUTER_LIFT_M } from './place.js';
@@ -314,5 +316,49 @@ describe('the parklets of Valencia', () => {
     };
     expect(hit(first.side * 5.3)).toBe(true);
     expect(hit(first.side * 7.3)).toBe(false);
+  });
+});
+
+describe('the wall round Dolores Park', () => {
+  it('is in the way everywhere, and nowhere higher than a jump on the spot', () => {
+    let tried = 0;
+    for (const { from, to } of wallPieces()) {
+      for (const t of [0.02, 0.25, 0.5, 0.75, 0.98]) {
+        const [x, z] = toWorld(from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t);
+        const near: Blocker[] = [];
+        city.collect(x, z, 4, near);
+        const stops = near.filter((one) => pushOut(x, z, 0.05, one) !== null);
+        expect(stops.length).toBeGreaterThan(0);
+        for (const one of stops) expect(one.maxY - city.groundAt(x, z)).toBeLessThan(0.65);
+        tried += 1;
+      }
+    }
+    expect(tried).toBeGreaterThan(200);
+  });
+
+  it('stops a car driven straight at it, at a hundred kilometres an hour and thirty frames a second', () => {
+    const car = { halfWidthM: 0.9, halfLengthM: 2.2 };
+    for (const { from, to } of wallPieces()) {
+      const [x, z] = toWorld((from[0] + to[0]) / 2, (from[1] + to[1]) / 2);
+      const [cx, cz] = toWorld((PARK.minU + PARK.maxU) / 2, (PARK.minV + PARK.maxV) / 2);
+      const along = Math.abs(from[0] - to[0]) > Math.abs(from[1] - to[1]);
+      const headingRad = along ? (cz > z ? 0 : Math.PI) : cx > x ? Math.PI / 2 : -Math.PI / 2;
+      for (const speed of [4, 12, 20, 28]) {
+        const near: Blocker[] = [];
+        city.collect(x, z, 40, near);
+        const walls = near.filter((one) => pushOut(x, z, 12, one) !== null);
+        let pose = {
+          x: x - Math.sin(headingRad) * 8, z: z - Math.cos(headingRad) * 8, headingRad, speedMps: speed,
+        }; // prettier-ignore
+        for (let n = 0; n < 90; n += 1) {
+          const step = pose.speedMps / 30;
+          const next = {
+            ...pose, x: pose.x + Math.sin(headingRad) * step, z: pose.z + Math.cos(headingRad) * step,
+          }; // prettier-ignore
+          pose = { ...pose, ...resolveCarCollision(next, car, walls), headingRad, speedMps: speed };
+        }
+        expect(inPark(...toPlan(pose.x, pose.z)), `${String(speed)} m/s`).toBe(false);
+      }
+    }
   });
 });

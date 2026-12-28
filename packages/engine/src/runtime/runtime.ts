@@ -135,7 +135,9 @@ import { createRemotePlayers, remotesCommand, type RemotePlayers } from '../net/
 import { createRemoteVehicles, type RemoteVehicles } from '../net/remote-vehicles.js';
 import { passingCars, punchable } from '../people/presence.js';
 import { keepInView } from '../render/city-shader.js';
+import { besideStreet, kerbBeside } from '../district/arrival.js';
 import { keptInside, turnedBack } from '../district/edge.js';
+import { districtRoads } from '../district/roads.js';
 import { createMaterialRegistry, PALETTE, type MaterialRegistry } from '../render/materials.js';
 import { createFilm, type Film } from '../render/film.js';
 import { drainedBy, warmUp } from '../render/warm-up.js';
@@ -2061,6 +2063,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   ): SfKerbside | { readonly player: SfArrival; readonly car: null } {
     const nowhere: SfArrival = { x, z, headingRad: 0 };
     if (sfPreview === null) return { player: nowhere, car: null };
+    if (layers !== null && layers.surfaceAt(x, z) !== null) {
+      // Streets the model knows nothing of: it would send them to the last of its own.
+      carBlockers.refresh(x, z);
+      return besideStreet(nowhere, districtRoads(), carBlockers.list, surfaceAt);
+    }
     const { heightfield, isRoad } = sfPreview;
     const found = findSfArrival(heightfield, x, z, isRoad) ?? findSfArrival(heightfield, x, z);
     if (found === null) return { player: nowhere, car: null };
@@ -2157,8 +2164,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       car.park(at.x, at.z, at.headingRad);
       car.groundY = drivableHeightAt(at.x, at.z);
     };
-    const kerb =
-      sfPreview === null ? null : findSfKerbPark(sfPreview.heightfield, pose, sfPreview.isRoad);
+    let kerb: Pose | null = null;
+    if (sfPreview !== null && layers !== null && layers.surfaceAt(pose.x, pose.z) !== null) {
+      carBlockers.refresh(pose.x, pose.z);
+      kerb = kerbBeside(pose, districtRoads(), carBlockers.list, surfaceAt);
+    } else if (sfPreview !== null) {
+      kerb = findSfKerbPark(sfPreview.heightfield, pose, sfPreview.isRoad);
+    }
     if (kerb !== null) {
       parkCar(kerb);
       return;
