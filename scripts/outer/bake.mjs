@@ -14,12 +14,13 @@
  *
  *   content/sf/outer/far_COL_ROW.bin  the two simpler copies of nine squares
  *   content/sf/outer/index.json       which squares there are, and how big their files are
+ *   content/sf/outer/coarse.bin       the survey they stand on, a point every 26 m
  *
  * With `--area` only the nines that an area touches are done again; the others keep what they have. The same inputs give the same bytes.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 
 import { createServer } from 'vite';
 
@@ -177,9 +178,20 @@ try {
     say(`${block}: ${mine.length} squares`);
   }
   const sorted = (table) => Object.fromEntries(Object.keys(table).sort().map((key) => [key, table[key]])); // prettier-ignore
+  const { heights: levelled, cols, minX, minY, stepX, stepY } = source.survey;
+  const cm = Int16Array.from(levelled, (y) => Math.round(y * 100));
+  await writeFile(new URL('coarse.bin', OUT), gzipSync(new Uint8Array(cm.buffer), { level: 9 }));
+  const { horizontalScale, offsetX, offsetZ } = PLACEMENT;
+  const coarse = {
+    x0: minX * horizontalScale + offsetX,
+    z0: offsetZ - minY * horizontalScale,
+    stepX: stepX * horizontalScale,
+    stepZ: -stepY * horizontalScale,
+    cols,
+  };
   await writeFile(
     new URL('index.json', OUT),
-    `${JSON.stringify({ far: sorted(index.far), squares: sorted(index.squares) })}\n`,
+    `${JSON.stringify({ coarse, far: sorted(index.far), squares: sorted(index.squares) })}\n`,
   );
   const sum = (table, at) => Object.values(table).reduce((all, row) => all + row[at], 0) / 1e6;
   say(

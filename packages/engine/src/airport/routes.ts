@@ -7,7 +7,7 @@
 
 import type { RoadLine } from '../runtime/world-layer.js';
 
-import { seamHeightAt, smoothstep, wildHeight, SEAM_Z, type Grading } from './land.js';
+import { smoothstep, wildHeight, type Grading } from './land.js';
 import { JOINT, RING, RING_HALF } from './site.js';
 
 export interface RoadPoint {
@@ -115,7 +115,7 @@ function survey(spots: readonly Spot[], halfAt: (s: number, total: number) => nu
     lengths.push((lengths[i - 1] ?? 0) + Math.hypot(b[0] - a[0], b[1] - a[1]));
   }
   const total = lengths[lengths.length - 1] ?? 0;
-  const wild = spots.map(([x, z]) => (z < SEAM_Z ? seamHeightAt(x) : wildHeight(x, z)));
+  const wild = spots.map(([x, z]) => wildHeight(x, z));
   return spots.map(([x, z], i) => {
     const before = spots[Math.max(0, i - 1)] ?? [x, z];
     const after = spots[Math.min(spots.length - 1, i + 1)] ?? [x, z];

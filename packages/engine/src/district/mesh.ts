@@ -17,7 +17,7 @@ import {
 } from './plan.js'; // prettier-ignore
 import { palms } from './park-plan.js';
 import { deckOf, drawParklet, parklets } from './parklets.js';
-import { OUTER_LIFT_M, outerStrips, rampOf, type House, type Place } from './place.js';
+import { rampOf, type House, type Place } from './place.js';
 import { palmTree, streetTree } from './planting.js';
 
 export const TILE_COLS = 3;
@@ -112,23 +112,11 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
   }
 
   /** Over our own ground, and over everybody else's where a street runs out on it. */
-  const lay = (
-    shape: Shape,
-    plan: Plan,
-    hex: number,
-    skin: number,
-    how: Lay,
-    over = 0,
-    outer = true,
-  ): void => {
+  const lay = (shape: Shape, plan: Plan, hex: number, skin: number, how: Lay, over = 0): void => {
     for (const piece of place.cut(plan)) {
       shape.drape(grid, piece, (z) => place.lift(z) + over, hex, skin, how);
     }
     if (place.ramp !== null) shape.drape(place.ramp, rampOf(plan), () => over, hex, skin, how);
-    if (place.outer === null || !outer) return;
-    for (const piece of outerStrips(plan)) {
-      shape.drape(place.outer, piece, () => OUTER_LIFT_M + over, hex, skin, how);
-    }
   };
 
   // --- Streets -----------------------------------------------------------------------------------

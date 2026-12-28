@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { createGround } from '../airport/ground.js';
-import { createTown } from '../airport/town.js';
+import { createTown, streetZ } from '../airport/town.js';
+import { FOOT_Z } from '../outer/ground.js';
 
 import { isBeside } from './bake-edge.js';
 import { createPlace } from './place.js';
@@ -58,20 +59,15 @@ describe('the streets of the south Mission', () => {
     }
   });
 
-  it('take the place of the lattice and leave the streets round it', () => {
+  it('have no lattice under them or round them: the real streets go on there', () => {
     const ground = createGround();
     const town = createTown(ground.land, ground.routes);
-    for (let i = -8; i <= -2; i += 1) {
-      for (let k = 0; k <= 4; k += 1) {
+    for (let i = -20; i <= 20; i += 1) {
+      for (let k = 0; streetZ(k + 1) < FOOT_Z; k += 1) {
         expect(town.aliveNS(i, k)).toBe(false);
         expect(town.aliveEW(i, k)).toBe(false);
         expect(town.useOf(i, k)).toBe('none');
       }
     }
-    for (let k = 0; k <= 4; k += 1) {
-      expect(town.aliveNS(-9, k)).toBe(true);
-      expect(town.aliveNS(0, k)).toBe(true);
-    }
-    for (let i = -8; i <= -2; i += 1) expect(town.aliveEW(i, 5)).toBe(true);
   });
 });

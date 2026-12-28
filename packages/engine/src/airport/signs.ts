@@ -12,8 +12,8 @@ export interface Gantry {
 }
 
 export const GANTRIES: readonly Gantry[] = Object.freeze([
-  { z: 2160, bound: 'south', lines: ['101 SOUTH', 'SFO AIRPORT 10 MI'] },
-  { z: 3180, bound: 'south', lines: ['ALEMANY MAZE', 'GOOD LUCK'] },
+  { z: 3640, bound: 'south', lines: ['101 SOUTH', 'SFO AIRPORT 10 MI'] },
+  { z: 4240, bound: 'south', lines: ['ALEMANY MAZE', 'GOOD LUCK'] },
   { z: 5100, bound: 'south', lines: ['CANDLESTICK', 'HOLD ON TO YOUR HAT'] },
   { z: 8200, bound: 'south', lines: ['OYSTER POINT', 'BIOTECH NEXT 9 EXITS'] },
   { z: 10900, bound: 'south', lines: ['GRAND AVE', 'THE INDUSTRIAL CITY'] },
@@ -37,13 +37,13 @@ export interface Billboard {
 
 export const BILLBOARDS: readonly Billboard[] = Object.freeze([
   {
-    z: 2560,
+    z: 3900,
     side: 'west',
     lines: ['AGI IN 6 MONTHS', 'SINCE 2023'],
     board: 0x14161c,
     ink: 0xf4f1e8,
   },
-  { z: 3560, side: 'east', lines: ['OUR AGENT', 'WROTE THIS'], board: 0xf2efe6, ink: 0x1d2b4a },
+  { z: 4900, side: 'east', lines: ['OUR AGENT', 'WROTE THIS'], board: 0xf2efe6, ink: 0x1d2b4a },
   { z: 4760, side: 'west', lines: ['SOC 2', 'BY LUNCH'], board: 0x2d5bd0, ink: 0xffffff },
   {
     z: 6000,

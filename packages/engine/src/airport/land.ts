@@ -12,7 +12,7 @@
 import { reliefAt, reliefShare } from '../district/relief.js';
 
 import { FOOTHILLS } from './foothills.js';
-import { FREEWAY_JOIN, SEAM_HEIGHTS, SEAM_STEP, SEAM_X0, STREET_JOINS, type Join } from './edge.js';
+import { SEAM_HEIGHTS, SEAM_STEP, SEAM_X0 } from './edge.js';
 import { hash2 } from './hash.js';
 
 export { hash2 };
@@ -198,22 +198,8 @@ export function gridHeight(grid: HeightGrid, x: number, z: number): number {
 export interface Land {
   readonly main: HeightGrid;
   readonly seam: HeightGrid;
-  readonly freewayJoin: HeightGrid;
-  readonly streetJoins: readonly HeightGrid[];
   /** Bare ground south of the seam, roads left out. */
   groundAt(x: number, z: number): number;
-}
-
-function joinGrid(join: Join): HeightGrid {
-  return {
-    x0: join.x0,
-    z0: join.z0,
-    dx: 10,
-    dz: 10,
-    cols: join.cols - 1,
-    rows: join.rows - 1,
-    node: (i, j) => join.heights[j * join.cols + i] ?? 0,
-  };
 }
 
 export function createLand(grade: Grading): Land {
@@ -262,8 +248,6 @@ export function createLand(grade: Grading): Land {
   return {
     main,
     seam,
-    freewayJoin: joinGrid(FREEWAY_JOIN),
-    streetJoins: STREET_JOINS.map(joinGrid),
     groundAt: (x, z) => gridHeight(z < GRID_Z0 ? seam : main, x, z),
   };
 }

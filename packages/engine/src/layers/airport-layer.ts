@@ -2,13 +2,14 @@
 
 import { createGround } from '../airport/ground.js';
 import { KERB_BLOCKERS, YARD_BLOCKERS } from '../airport/hall-plan.js';
-import { GRID_X0, LAND_MAX_X, LAND_MAX_Z, SEAM_Z } from '../airport/land.js';
+import { GRID_X0, LAND_MAX_X, LAND_MAX_Z } from '../airport/land.js';
 import { createPeninsula } from '../airport/peninsula.js';
 import { DOOR_Z, FRONT_X } from '../airport/site.js';
 import { createSkipWatch } from '../airport/skip.js';
 import { createTerminalView } from '../airport/terminal-view.js';
 import { STREET_DX, STREET_DZ, STREET_X0, STREET_Z0 } from '../airport/town.js';
 import { createVisit } from '../airport/visit.js';
+import { FOOT_Z } from '../outer/ground.js';
 import type { WorldHost, WorldKind, WorldLayer, WorldPose } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
 
@@ -60,7 +61,7 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
     landAt: (x, z) => ground.heightAt(x, z),
     surfaceAt: (x, z) => ground.surfaceAt(x, z),
     collectBlockers(x, z, radiusM, out): void {
-      if (world !== 'city' || z < SEAM_Z - 60) return;
+      if (world !== 'city' || z < FOOT_Z - 60) return;
       const { town, fences } = ground;
       const toI = Math.floor((x + radiusM - STREET_X0) / STREET_DX);
       const toK = Math.floor((z + radiusM - STREET_Z0) / STREET_DZ);
@@ -91,7 +92,7 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
       return visit.busy;
     },
     roads: () => lines,
-    landBounds: Object.freeze({ minX: GRID_X0, maxX: LAND_MAX_X, minZ: SEAM_Z, maxZ: LAND_MAX_Z }),
+    landBounds: Object.freeze({ minX: GRID_X0, maxX: LAND_MAX_X, minZ: FOOT_Z, maxZ: LAND_MAX_Z }),
     get shortcut() {
       return skip.offer;
     },

@@ -8,20 +8,19 @@
 
 import type { BufferGeometry } from 'three';
 
-import { inRegion as inMission } from '../district/plan.js';
+import { FOOT_Z } from '../outer/ground.js';
 
 import {
-  CELL_M, GRID_X0, GRID_Z0, hash2, inlandAt, SEAM_Z, SIGN_HILL, type HeightGrid,
+  CELL_M, GRID_X0, GRID_Z0, hash2, inlandAt, SIGN_HILL,
 } from './land.js'; // prettier-ignore
 import type { Ground } from './ground.js';
-import { JOINED_STREETS, overModel } from './ground.js';
 import { lineWidth, strokeText } from './lettering.js';
 import { FREEWAY_HALF, LANE_M, type RoadPoint, type Route } from './routes.js';
 import { Shape, SKIN, type Lay, type Plan } from './shape.js';
 import { BILLBOARDS, billboard, GANTRIES, gantry, panel, writeOn } from './signs.js';
 import { isAirport, padAt } from './site.js';
 import {
-  PAVEMENT_M, STREET_DX, STREET_DZ, STREET_HALF, STREET_LIFT, STREET_X0, STREET_Z0, streetX, streetZ, type Lot,
+  FIRST_ROW, PAVEMENT_M, STREET_DX, STREET_DZ, STREET_HALF, STREET_LIFT, STREET_X0, STREET_Z0, streetX, streetZ, type Lot,
 } from './town.js'; // prettier-ignore
 
 export const CHUNK_M = 800;
@@ -81,14 +80,12 @@ export function* buildChunk(
     const dry = hash2(Math.round(x / 80), Math.round(z / 80));
     if (slope > 0.17 || y > 120) return dry > 0.45 ? 0xb8a566 : 0xa39a5c;
     if (town.homesAt(x, z)) return dry > 0.5 ? MEADOW : 0x7ba274;
-    if (z < 2300) return 0xb3ad9b;
     return dry > 0.6 ? 0xa7a588 : dry > 0.25 ? 0x7ea078 : 0xaca58f;
   };
-  const cellAt = (grid: HeightGrid, i: number, j: number): void => {
+  const cellAt = (i: number, j: number): void => {
+    const grid = land.main;
     const west = grid.x0 + i * grid.dx;
     const north = grid.z0 + j * grid.dz;
-    // The south Mission lays its own, finer ground up to exactly these cells.
-    if (inMission(west + grid.dx / 2, north + grid.dz / 2)) return;
     const a = grid.node(i, j);
     const b = grid.node(i + 1, j);
     const c = grid.node(i, j + 1);
@@ -118,33 +115,10 @@ export function* buildChunk(
     far.corner(east, d, south, se, SKIN.ground);
   };
   for (let j = 0; j < CELLS; j += 1) {
-    for (let i = 0; i < CELLS; i += 1) cellAt(land.main, cx * CELLS + i, cz * CELLS + j);
+    if (z0 + j * CELL_M < FOOT_Z) continue;
+    for (let i = 0; i < CELLS; i += 1) cellAt(cx * CELLS + i, cz * CELLS + j);
     if (j % 2 === 1) yield;
   }
-  if (cz === 0) {
-    const perCell = CELL_M / land.seam.dx;
-    for (let i = 0; i < CELLS * perCell; i += 1) cellAt(land.seam, cx * CELLS * perCell + i, 0);
-    yield;
-  }
-
-  /** Over whichever grids a piece of road lies on. */
-  const lay = (
-    shape: Shape,
-    plan: Plan,
-    lift: number,
-    joins: boolean,
-    hex: number,
-    skin: number,
-    how: Lay,
-  ): void => {
-    // prettier-ignore
-    const north = Math.min(...plan.map(([, z]) => z));
-    const south = Math.max(...plan.map(([, z]) => z));
-    const height = (z: number): number => lift + (joins ? overModel(z) : 0);
-    if (south > GRID_Z0) shape.drape(land.main, plan, height, hex, skin, how);
-    if (north < GRID_Z0 && south > SEAM_Z) shape.drape(land.seam, plan, height, hex, skin, how);
-  };
-
   // --- Streets ---------------------------------------------------------------------------------
   const strip = (
     shape: Shape,
@@ -154,11 +128,11 @@ export function* buildChunk(
     maxZ: number,
     skin: number,
     how: Lay,
-    joins = false,
   ): void => {
     // prettier-ignore
     const plan: Plan = [[minX, maxZ], [maxX, maxZ], [maxX, minZ], [minX, minZ]]; // prettier-ignore
-    lay(shape, plan, STREET_LIFT, joins, skin === SKIN.pavement ? PAVING : TAR, skin, how);
+    const hex = skin === SKIN.pavement ? PAVING : TAR;
+    shape.drape(land.main, plan, () => STREET_LIFT, hex, skin, how);
   };
   const lampAt = (x: number, z: number, armX: number, armZ: number): void => {
     const y = land.groundAt(x, z);
@@ -178,14 +152,14 @@ export function* buildChunk(
   };
   const fromI = Math.floor((x0 - STREET_X0) / STREET_DX) - 1;
   const toI = Math.ceil((x0 + CHUNK_M - STREET_X0) / STREET_DX) + 1;
-  const fromK = cz === 0 ? -1 : Math.floor((z0 - STREET_Z0) / STREET_DZ) - 1;
+  const fromK = Math.max(FIRST_ROW, Math.floor((z0 - STREET_Z0) / STREET_DZ) - 1);
   const toK = Math.ceil((z0 + CHUNK_M - STREET_Z0) / STREET_DZ) + 1;
   const out = STREET_HALF + PAVEMENT_M;
   for (let k = fromK; k <= toK; k += 1) {
     for (let i = fromI; i <= toI; i += 1) {
       const x = streetX(i);
       const z = streetZ(k);
-      if (k >= 0 && owns(cx, cz, x, z) && town.crossing(i, k)) {
+      if (k > FIRST_ROW && owns(cx, cz, x, z) && town.crossing(i, k)) {
         strip(far, x - STREET_HALF, x + STREET_HALF, z - STREET_HALF, z + STREET_HALF, SKIN.tar, {
           x,
           z,
@@ -195,17 +169,10 @@ export function* buildChunk(
         });
       }
       if (owns(cx, cz, x, z + STREET_DZ / 2) && town.aliveNS(i, k)) {
-        const joinIndex = JOINED_STREETS.findIndex((line) => line === i);
-        const joins = k < 0 && joinIndex >= 0;
-        const north = Math.max(z + STREET_HALF, SEAM_Z);
+        const north = Math.max(z + STREET_HALF, FOOT_Z);
         const south = z + STREET_DZ - STREET_HALF;
         const how: Lay = { x, z, dx: 0, dz: 1, half: STREET_HALF };
-        strip(far, x - STREET_HALF, x + STREET_HALF, north, south, SKIN.road, how, joins);
-        const grid = land.streetJoins[joinIndex];
-        if (joins && grid !== undefined) {
-          const plan: Plan = [[x - 6, SEAM_Z], [x + 6, SEAM_Z], [x + 6, 1812], [x - 6, 1812]]; // prettier-ignore
-          far.drape(grid, plan, () => STREET_LIFT + overModel(SEAM_Z), TAR, SKIN.road, how);
-        }
+        strip(far, x - STREET_HALF, x + STREET_HALF, north, south, SKIN.road, how);
         strip(near, x - out, x - STREET_HALF, north, south, SKIN.pavement, {
           ...how,
           kerb: STREET_HALF,
@@ -217,7 +184,7 @@ export function* buildChunk(
         lampAt(x - STREET_HALF - 0.6, z + STREET_DZ * 0.27, 1, 0);
         lampAt(x + STREET_HALF + 0.6, z + STREET_DZ * 0.73, -1, 0);
       }
-      if (k >= 0 && owns(cx, cz, x + STREET_DX / 2, z) && town.aliveEW(i, k)) {
+      if (owns(cx, cz, x + STREET_DX / 2, z) && town.aliveEW(i, k)) {
         const how: Lay = { x, z, dx: 1, dz: 0, half: STREET_HALF };
         const west = x + STREET_HALF;
         const east = x + STREET_DX - STREET_HALF;
@@ -231,7 +198,7 @@ export function* buildChunk(
           kerb: STREET_HALF,
         });
       }
-      if (k >= -1 && owns(cx, cz, x + STREET_DX / 2, z + STREET_DZ / 2)) {
+      if (owns(cx, cz, x + STREET_DX / 2, z + STREET_DZ / 2)) {
         for (const lot of town.lots(i, k)) building(far, near, lot);
       }
     }
@@ -243,8 +210,8 @@ export function* buildChunk(
     for (let n = 0; n + 1 < route.points.length; n += 1) {
       const a = route.points[n];
       const b = route.points[n + 1];
-      if (a === undefined || b === undefined || !owns(cx, cz, (a.x + b.x) / 2, (a.z + b.z) / 2))
-        continue;
+      if (a === undefined || b === undefined || b.z < FOOT_Z) continue;
+      if (!owns(cx, cz, (a.x + b.x) / 2, (a.z + b.z) / 2)) continue;
       ribbon(route, a, b);
       if (n % 6 === 0) yield;
     }
@@ -277,10 +244,7 @@ export function* buildChunk(
         return [a.x + (b.x - a.x) * t - dz * offset, a.z + (b.z - a.z) * t + dx * offset];
       };
       const plan: Plan = [at(to, end), at(from, end), at(from, start), at(to, start)];
-      lay(shape, plan, lift, freeway, hex, skin, along);
-      if (freeway && a.z < SEAM_Z + 30) {
-        shape.drape(land.freewayJoin, plan, () => lift + overModel(SEAM_Z), hex, skin, along);
-      }
+      shape.drape(land.main, plan, () => lift, hex, skin, along);
     };
     // The edges are their own width at either end where the road narrows.
     const at = (point: RoadPoint, offset: number): readonly [number, number] => [
@@ -288,10 +252,7 @@ export function* buildChunk(
       point.z + point.dx * offset,
     ];
     const plan: Plan = [at(b, b.half), at(b, -b.half), at(a, -a.half), at(a, a.half)];
-    lay(far, plan, route.lift, freeway, TAR, SKIN.tar, along);
-    if (freeway && a.z < SEAM_Z + 30) {
-      far.drape(land.freewayJoin, plan, () => route.lift + overModel(SEAM_Z), TAR, SKIN.tar, along);
-    }
+    far.drape(land.main, plan, () => route.lift, TAR, SKIN.tar, along);
     const paint = route.lift + 0.02;
     const wide = freeway && a.half > 10;
     const lane = wide ? LANE_M : 3.6;
@@ -322,7 +283,7 @@ export function* buildChunk(
     if (freeway && a.s > 120 && Math.round(a.s / 20) % 3 === 0) {
       const x = (a.x + b.x) / 2;
       const z = (a.z + b.z) / 2;
-      const y = land.groundAt(x, Math.max(SEAM_Z, z));
+      const y = land.groundAt(x, z);
       near.box(x, y, z, 0.24, 11, 0.24, 0x70767a);
       near.box(x, y + 10.9, z, 5.4, 0.18, 0.4, 0xffdfa6, SKIN.sign, Math.atan2(a.dx, a.dz), true);
     }
@@ -450,7 +411,7 @@ export function* buildChunk(
     if (inlandAt(x, z) < 90 || isAirport(x, z) || town.slopeAt(x, z) > 0.5) continue;
     const road = routes.near(x, z);
     if (road !== null && road.distance < road.half + 9) continue;
-    if (town.streetAt(x, z) || inLot(x, z) || inMission(x, z)) continue;
+    if (town.streetAt(x, z) || inLot(x, z) || z < FOOT_Z) continue;
     tree(near, x, land.groundAt(x, z), z, 0.8 + hash2(n, cx + cz * 31) * 0.9);
     if (n % 16 === 0) yield;
   }

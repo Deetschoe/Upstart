@@ -175,9 +175,11 @@ export default tseslint.config(
       // decodes a GLB's UTF-8 JSON chunk, `net-bots.mjs` drives the relay over Node's
       // global `WebSocket` on timers.
       globals: {
+        AbortSignal: 'readonly',
         Buffer: 'readonly',
         TextDecoder: 'readonly',
         URL: 'readonly',
+        URLSearchParams: 'readonly',
         WebSocket: 'readonly',
         clearInterval: 'readonly',
         clearTimeout: 'readonly',

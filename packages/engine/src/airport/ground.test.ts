@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { FOOT_Z } from '../outer/ground.js';
 import type { RoadLine } from '../runtime/world-layer.js';
 
 import { buildChunk, CHUNK_M, chunkX, chunkZ } from './chunk.js';
@@ -49,8 +50,8 @@ function drawnUnder(cx: number, cz: number): (x: number, z: number) => readonly 
 
 describe('the ground south of the city', () => {
   it.each([
-    ['where the freeway leaves the model', 1130, 1960],
-    ['a neighbourhood', 700, 3000],
+    ['where the freeway leaves the real streets', 1300, 3900],
+    ['a neighbourhood', 700, 4600],
     ['the bend by the bay', 2500, 11800],
     ['the terminal', FRONT_X - 60, DOOR_Z - 60],
   ])('is drawn exactly where it is stood on: %s', (_name, x, z) => {
@@ -63,7 +64,7 @@ describe('the ground south of the city', () => {
     for (let n = 0; n < 400; n += 1) {
       // A street belongs to one square whole, so the edges may be the neighbour's to draw.
       const px = chunkX(cx) + EDGE_M + ((n * 0.754877) % 1) * (CHUNK_M - 2 * EDGE_M);
-      const top = cz === 0 ? SEAM_Z + 1 : chunkZ(cz) + EDGE_M;
+      const top = Math.max(FOOT_Z + 1, chunkZ(cz) + EDGE_M);
       const pz = top + ((n * 0.56984) % 1) * (chunkZ(cz + 1) - EDGE_M - top);
       const y = ground.heightAt(px, pz);
       if (y === null) throw new Error('no ground');
@@ -86,9 +87,10 @@ describe('the ground south of the city', () => {
     }
   });
 
-  it('leaves everything north of the seam to the model, but for the roads that begin there', () => {
+  it('leaves everything north of its first street to the real city', () => {
     expect(ground.heightAt(500, 1000)).toBeNull();
-    expect(ground.heightAt(500, SEAM_Z - 5)).toBeNull();
+    expect(ground.heightAt(1330, FOOT_Z - 1)).toBeNull();
+    expect(ground.heightAt(500, FOOT_Z)).not.toBeNull();
   });
 });
 

@@ -12,7 +12,7 @@
  *   content/sf/ground.bin   how high the ground is and where the roads are
  *
  * which come to 24 MB and need only unpacking. What is behind the camera is not drawn, and what
- * is further off than {@link AWAY_M} is drawn from a copy.
+ * is further off than `AWAY_M` is drawn from a copy.
  *
  * If either is missing, or was made for another calibration than the one in `content/georef/`,
  * the original is fetched and prepared on the spot by `sf-source.ts`: slow, but always right.
@@ -31,28 +31,16 @@
  * conversion happens once, in tooling, and reaches the browser as three numbers.
  */
 
-import { Box3, LOD, Mesh, MeshLambertMaterial, Object3D, Vector3, type Material } from 'three';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { Box3, LOD, Mesh, Vector3, type Object3D } from 'three';
 
 import { raiseVictorians } from '../alamo/victorians.js';
-import { withSfDetail } from '../render/sf-shader.js';
-import { SF_PARTS, sortByPart } from './sf-parts.js';
+import { openOuterCity, type OuterCity } from '../outer/city.js';
+import { OUTER_BOX } from '../outer/ground.js';
 import { CitySquare } from './sf-facing.js';
 import { CITY_URL, GROUND_URL, LAND_USE_URL, WAYS_URL, fetchBytes } from './sf-files.js';
 import { decodeSfGround, isSfGround } from './sf-ground.js';
 import type { SfHeightfield } from './sf-heightfield.js';
-
-/**
- * How far off the middle of a square is when each of its copies takes over, engine metres: the
- * true one, then those of `SF_LODS`. The nearest house in it is then 430 m away, or 1150 m, and
- * what the copy leaves out is about two pixels wide.
- */
-const AWAY_M: readonly number[] = Object.freeze([0, 780, 1500]);
-/** How much closer it must come before the true one is back, so that pacing does not flicker. */
-const FAR_SLACK = 0.06;
-/** Which copy a mesh is, which its name ends in. See `scripts/optimise-sf.mjs`. */
-const levelOf = (name: string): number => Number(/-(\d+)$/.exec(name)?.[1] ?? 0);
+import { cityMaterials, disposeOf, inSquares, restyle, unpackCity } from './sf-squares.js';
 
 /**
  * What `scripts/fit-sf-georef.mjs` writes, reduced to the part the runtime applies.
@@ -87,6 +75,8 @@ export interface SfPreview {
   readonly heightfield: SfHeightfield;
   /** Whether the surface under a point is a road. See `bakeSfRoads`. */
   readonly isRoad: (x: number, z: number) => boolean;
+  /** The city round the model, which comes a square at a time, or null when it is not there. */
+  readonly outer: OuterCity | null;
   /** Removes it from the scene and frees every buffer it owns. */
   dispose(): void;
 }
@@ -221,18 +211,15 @@ async function loadPrepared(
     return null;
   }
 
-  const unpacked = new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const loader = new GLTFLoader();
-  loader.setMeshoptDecoder(MeshoptDecoder);
-  const [gltf, { heightfield, isRoad }] = await Promise.all([
-    new Response(unpacked).arrayBuffer().then((bytes) => loader.parseAsync(bytes, '')),
+  const [file, { heightfield, isRoad }] = await Promise.all([
+    unpackCity(packed),
     decodeSfGround(ground),
   ]);
-  if (!sameGeoref(gltf.scene.userData['transform'], georef)) {
-    disposeOf(gltf.scene);
+  if (!sameGeoref(file.userData['transform'], georef)) {
+    disposeOf(file);
     return null;
   }
-  return { root: inSquares(gltf.scene), heightfield, isRoad };
+  return { root: inSquares(file), heightfield, isRoad };
 }
 
 function sameGeoref(made: unknown, georef: SfGeoref): boolean {
@@ -243,32 +230,6 @@ function sameGeoref(made: unknown, georef: SfGeoref): boolean {
     made.offsetY === georef.offsetY &&
     made.offsetZ === georef.offsetZ
   );
-}
-
-/** Each square of the file as one object that picks its own copy by how far off the camera is. */
-function inSquares(file: Object3D): Object3D {
-  const root = new Object3D();
-  for (const square of [...file.children]) {
-    const lod = new CitySquare();
-    lod.name = square.name;
-    lod.position.copy(square.position);
-    lod.scale.copy(square.scale);
-    for (const mesh of [...square.children]) {
-      if (mesh instanceof Mesh) {
-        // glTF writes what is not its own with an underscore, and three keeps it.
-        for (const name of ['surface', 'facade']) {
-          const attribute = mesh.geometry.getAttribute(`_${name}`);
-          if (attribute !== undefined) {
-            mesh.geometry.setAttribute(name, attribute);
-            mesh.geometry.deleteAttribute(`_${name}`);
-          }
-        }
-        lod.addLevel(mesh, AWAY_M[levelOf(mesh.name)] ?? 0, FAR_SLACK);
-      }
-    }
-    root.add(lod);
-  }
-  return root;
 }
 
 /** The original, prepared here and now. See `sf-source.ts`. */
@@ -295,52 +256,6 @@ async function loadOriginal(georef: SfGeoref, options: LoadSfPreviewOptions): Pr
   return prepareSfSource(bytes, text.decode(ways), text.decode(landUse), georef);
 }
 
-function disposeOf(root: Object3D): void {
-  root.removeFromParent();
-  root.traverse((node) => {
-    if (node instanceof CitySquare) {
-      node.dispose();
-    } else if (node instanceof Mesh) {
-      node.geometry.dispose();
-    }
-  });
-}
-
-/**
- * Gives every square the materials the city is drawn with.
- *
- * One Lambert material for each of the {@link SF_PARTS}, with the colours in the vertices:
- * `CLAUDE.md` rules out PBR, and the windows and lane markings are drawn inside it. See `paintLayer` and {@link withSfDetail}.
- * They are owned by the city and disposed with it, and deliberately *not* taken from the shared
- * `MaterialRegistry`, whose few keys are budgeted for the streamed Mission.
- */
-function restyle(root: Object3D): readonly Material[] {
-  const flat = SF_PARTS.map((part) =>
-    withSfDetail(new MeshLambertMaterial({ vertexColors: true }), part),
-  );
-  const spent = new Set<Material>();
-  root.traverse((node) => {
-    // Nothing here ever moves.
-    node.updateMatrix();
-    node.matrixAutoUpdate = false;
-    if (!(node instanceof Mesh)) {
-      return;
-    }
-    for (const material of [node.material].flat()) {
-      spent.add(material);
-    }
-    node.material = flat;
-    sortByPart(node.geometry, levelOf(node.name) === AWAY_M.length - 1);
-    // Exactly one realtime shadow caster is budgeted for the whole game and it is the player.
-    node.castShadow = false;
-    node.receiveShadow = true;
-  });
-  for (const material of spent) {
-    material.dispose();
-  }
-  return flat;
-}
-
 /** The meshes at full detail: what the city *is*, whichever copies happen to be drawn. */
 function trueMeshes(root: Object3D): Mesh[] {
   const meshes: Mesh[] = [];
@@ -362,7 +277,15 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
   const { root, heightfield, isRoad } =
     (await loadPrepared(georefLoad, options)) ?? (await loadOriginal(await georefLoad, options));
 
-  const materials = restyle(root);
+  const materials = cityMaterials();
+  const outer = await openOuterCity({ heightfield, isRoad }, materials, options.signal).catch(
+    (error: unknown) => {
+      options.signal?.throwIfAborted();
+      console.warn('[upstart] the city round the model did not come:', error);
+      return null;
+    },
+  );
+  restyle(root, materials);
   root.updateMatrixWorld(true);
   const victorians = raiseVictorians(root);
   for (const square of root.children) {
@@ -388,17 +311,19 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
   return {
     root,
     bounds: {
-      minX: box.min.x,
-      maxX: box.max.x,
-      minZ: box.min.z,
-      maxZ: box.max.z,
+      minX: outer === null ? box.min.x : Math.min(box.min.x, OUTER_BOX.minX),
+      maxX: outer === null ? box.max.x : Math.max(box.max.x, OUTER_BOX.maxX),
+      minZ: outer === null ? box.min.z : Math.min(box.min.z, OUTER_BOX.minZ),
+      maxZ: outer === null ? box.max.z : Math.max(box.max.z, OUTER_BOX.maxZ),
       maxY: box.max.y,
     },
-    heightfield,
-    isRoad,
+    heightfield: outer?.ground.field ?? heightfield,
+    isRoad: outer?.ground.isRoad ?? isRoad,
+    outer,
     triangles: Math.round(triangles),
     dispose(): void {
       victorians?.dispose();
+      outer?.dispose();
       disposeOf(root);
       for (const material of materials) material.dispose();
     },

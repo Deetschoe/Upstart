@@ -241,6 +241,13 @@ export class CitySquare extends LOD {
     }
   }
 
+  /** Forgets a copy that is about to be freed, and frees the lists made of it. */
+  forget(mesh: Mesh): void {
+    const at = this.copies.findIndex((copy) => copy.mesh === mesh);
+    const [copy] = at < 0 ? [] : this.copies.splice(at, 1);
+    if (copy !== undefined) freeLists(copy);
+  }
+
   /** All of a copy, whatever part of it is being drawn right now. */
   wholeOf(mesh: Mesh): BufferGeometry {
     return this.copies.find((copy) => copy.mesh === mesh)?.whole ?? mesh.geometry;
@@ -262,13 +269,17 @@ export class CitySquare extends LOD {
   /** Frees the lists. The copies themselves belong to whoever made them. */
   dispose(): void {
     for (const copy of this.copies) {
-      draw(copy, null);
-      for (const geometry of copy.made.values()) {
-        letGo(geometry);
-      }
-      copy.made.clear();
+      freeLists(copy);
     }
   }
+}
+
+function freeLists(copy: Copy): void {
+  draw(copy, null);
+  for (const geometry of copy.made.values()) {
+    letGo(geometry);
+  }
+  copy.made.clear();
 }
 
 function draw(copy: Copy, view: number | null): void {

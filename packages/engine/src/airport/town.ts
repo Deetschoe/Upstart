@@ -7,10 +7,10 @@
  * every frame somebody stands in it.
  */
 
-import { latticeAt, latticeStreetTaken, streetsCross } from '../district/plan.js';
+import { FOOT_Z } from '../outer/ground.js';
 import type { Blocker } from '../world/blockers.js';
 
-import { hash2, inlandAt, smoothstep, SEAM_Z, type Land } from './land.js';
+import { hash2, inlandAt, smoothstep, type Land } from './land.js';
 import { isAirport } from './site.js';
 import type { Routes } from './routes.js';
 
@@ -19,6 +19,8 @@ export const STREET_X0 = -28;
 export const STREET_DX = 105;
 export const STREET_Z0 = 1980;
 export const STREET_DZ = 200;
+/** The row of blocks that the real streets end in. Only what is south of them is built on. */
+export const FIRST_ROW = Math.floor((FOOT_Z - STREET_Z0) / STREET_DZ);
 export const STREET_HALF = 6;
 export const PAVEMENT_M = 3;
 export const STREET_LIFT = 0.1;
@@ -71,7 +73,7 @@ export function createTown(land: Land, routes: Routes): Town {
 
   function slopeAt(x: number, z: number): number {
     const dx = land.groundAt(x + 20, z) - land.groundAt(x - 20, z);
-    const dz = land.groundAt(x, z + 20) - land.groundAt(x, Math.max(SEAM_Z, z - 20));
+    const dz = land.groundAt(x, z + 20) - land.groundAt(x, Math.max(FOOT_Z, z - 20));
     return Math.hypot(dx, dz) / 40;
   }
 
@@ -85,16 +87,15 @@ export function createTown(land: Land, routes: Routes): Town {
   }
 
   function useOf(i: number, k: number): BlockUse {
-    // The south Mission is drawn from a plan of its own, and only its outermost houses are ours.
-    const left = latticeAt(i, k);
-    if (left !== 'open') return left === 'edge' ? 'homes' : 'none';
+    if (k < FIRST_ROW) return 'none';
     const x = streetX(i) + STREET_DX / 2;
     const z = streetZ(k) + STREET_DZ / 2;
     if (!buildable(x, z, 0.2) || land.groundAt(x, z) > 175) return 'none';
     // Blocks come in neighbourhoods, so emptiness does too.
     const patch = hash2(Math.floor(i / 4), Math.floor(k / 3) + 91);
     const single = hash2(i, k + 517);
-    const fromCity = 1 - smoothstep(1900, 4200, z);
+    // Where the real streets end there is no gap before these.
+    const fromCity = 1 - smoothstep(FOOT_Z, FOOT_Z + 900, z);
     if (patch * 0.7 + single * 0.3 < 0.3 - fromCity * 0.3) return 'none';
     return z > 8500 && x > 1200 ? 'works' : x > 1700 && patch > 0.5 ? 'works' : 'homes';
   }
@@ -104,16 +105,13 @@ export function createTown(land: Land, routes: Routes): Town {
   function measure(i: number, k: number, along: 'ns' | 'ew'): boolean {
     const x0 = streetX(i);
     const z0 = streetZ(k);
-    const joins = along === 'ns' && (i === 0 || i === 20) && k < 8;
     const wanted =
-      joins ||
       useOf(i, k) !== 'none' ||
-      latticeAt(i, k - 1) !== 'open' ||
       (along === 'ns' ? useOf(i - 1, k) !== 'none' : useOf(i, k - 1) !== 'none');
     if (!wanted) return false;
     for (let step = 0; step <= 8; step += 1) {
       const x = along === 'ew' ? x0 + (STREET_DX * step) / 8 : x0;
-      const z = Math.max(SEAM_Z + 10, along === 'ns' ? z0 + (STREET_DZ * step) / 8 : z0);
+      const z = Math.max(FOOT_Z + 10, along === 'ns' ? z0 + (STREET_DZ * step) / 8 : z0);
       if (!buildable(x, z, 0.24)) return false;
       if (!(along === 'ew' && isExit(k)) && !clearOfFreeway(x, z, 24)) return false;
     }
@@ -121,8 +119,7 @@ export function createTown(land: Land, routes: Routes): Town {
   }
 
   function remembered(i: number, k: number, along: 'ns' | 'ew'): boolean {
-    if (k < -1 || (k < 0 && along === 'ew')) return false;
-    if (latticeStreetTaken(i, k, along)) return false;
+    if (k < FIRST_ROW || (k === FIRST_ROW && along === 'ew')) return false;
     const key = keyOf(i, k) * 2 + (along === 'ns' ? 1 : 0);
     let answer = alive.get(key);
     if (answer === undefined) {
@@ -139,14 +136,13 @@ export function createTown(land: Land, routes: Routes): Town {
   }
 
   function layOut(i: number, k: number): readonly Lot[] {
-    const use = k < -1 ? 'none' : useOf(i, k);
+    const use = useOf(i, k);
     if (use === 'none') return Object.freeze([]);
     const lots: Lot[] = [];
-    const left = latticeAt(i, k) !== 'open';
     const kerb = STREET_HALF + PAVEMENT_M;
     const west = streetX(i) + kerb;
     const east = streetX(i + 1) - kerb;
-    const north = Math.max(streetZ(k) + kerb, SEAM_Z + 14);
+    const north = Math.max(streetZ(k) + kerb, FOOT_Z + 14);
     const south = streetZ(k + 1) - kerb;
     for (const front of ['west', 'east'] as const) {
       if (!aliveNS(front === 'west' ? i : i + 1, k)) continue;
@@ -161,7 +157,6 @@ export function createTown(land: Land, routes: Routes): Town {
         const lot = { minX, maxX: minX + deep, minZ: z, maxZ: z + wide };
         z += wide + (works ? 12 : pick < 0.16 ? 9 : 0.05);
         if (wide < 9 || (works && spare < 0.22)) continue;
-        if (left && streetsCross(lot.minX, lot.maxX, lot.minZ, lot.maxZ)) continue;
         const midX = (lot.minX + lot.maxX) / 2;
         const midZ = (lot.minZ + lot.maxZ) / 2;
         const corners = [
