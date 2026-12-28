@@ -28,6 +28,7 @@ import {
   STREET_ROLES,
   streetSolids,
 } from './street.js';
+import { playKey, tuneStairs } from './piano.js';
 import { pierFloor, STAGE, STAIRS, STEPS } from './village-plan.js';
 import { deckRails, pierSolids, raiseVillage } from './village.js';
 import { ART, paintWharf } from './wharf-art.js';
@@ -49,8 +50,8 @@ const PLANKS: Origin = Object.freeze({ x: PIER.x, y: DECK_Y, z: PIER.z });
 /** Feet this low are wet. */
 const WET_Y = WATER_Y - 0.35;
 const HALL_Y = -400;
-/** A scale of eight notes, for stairs that are a keyboard. */
-const SCALE = Object.freeze([0, 2, 4, 5, 7, 9, 11, 12]);
+/** The white keys, for stairs that are a keyboard. */
+const SCALE = Object.freeze([0, 2, 4, 5, 7, 9, 11]);
 
 function* yard(sight: SightHost, night: boolean): Building<Yard> {
   const { host } = sight;
@@ -99,6 +100,7 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
   yield;
   // His hands are before him, on the side of his public.
   const [jx, jz] = pier.out(STAGE.x, STAGE.z - 0.36);
+  tuneStairs();
   const lively = createLively(host, 'wharf-lively', STREET, {
     flags: [
       ...flagsOn(pier.out, DECK_Y),
@@ -188,8 +190,7 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
       now.y > DECK_Y + 0.05;
     const next = isOn ? Math.floor(((pz - stairs.z0) / (stairs.z1 - stairs.z0)) * STEPS) : -1;
     if (next >= 0 && next !== key) {
-      const semis = (SCALE[next % 7] ?? 0) + Math.floor(next / 7) * 12 - 12;
-      host.mixer.cue('note', { rate: 2 ** (semis / 12), strength: 0.9 });
+      playKey(host.mixer, 48 + (SCALE[next % 7] ?? 0) + Math.floor(next / 7) * 12);
     }
     key = next;
   }
@@ -206,7 +207,8 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
         for (const one of list) if (isNear(one, x, z, radiusM)) into.push(one);
       };
       add(solids.always);
-      add(feetY > DECK_Y + 2.4 ? solids.above : solids.below);
+      // Lower than the top of what stands under the stairs, or it would stop whoever climbs them.
+      add(feetY > DECK_Y + 1.8 ? solids.above : solids.below);
       add(street45);
       add(poles);
       add([carousel.solid]);

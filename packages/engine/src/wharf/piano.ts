@@ -1,4 +1,7 @@
-/** What the piano in the arcade plays: a rag of our own, struck strings, rendered between frames. */
+/**
+ * What the piano in the arcade plays: a rag of our own, struck strings, rendered between frames.
+ * And one of its keys alone, for the stairs on the pier.
+ */
 
 import type { Mixer } from '../audio/mixer.js';
 import type { Building } from '../sights/scene.js';
@@ -135,6 +138,22 @@ export function* tunePiano(): Building<void> {
 
 export function playPiano(mixer: Mixer): void {
   if (tune !== null) mixer.speech(tune, RATE, { gain: 0.8, pan: -0.15 });
+}
+
+/** The key every step of the stairs is tuned from: the C in the middle. */
+const MIDDLE = 60;
+let middle: Float32Array | null = null;
+
+export function tuneStairs(): void {
+  if (middle !== null) return;
+  middle = new Float32Array(Math.round(1.2 * RATE));
+  strike(middle, { key: MIDDLE, atS: 0, longS: 0.8, loud: 0.3 });
+}
+
+/** The same string played faster or slower. A short one rings shorter, as it does in a piano. */
+export function playKey(mixer: Mixer, key: number): void {
+  if (middle === null) return;
+  mixer.speech(middle, RATE * 2 ** ((key - MIDDLE) / 12), { gain: 0.8, pan: 0 });
 }
 
 /** One bit for each of so many keys that are down at a moment of the tune. */

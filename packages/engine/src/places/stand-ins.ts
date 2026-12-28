@@ -19,14 +19,16 @@ const HANDS = Object.freeze([
 /**
  * One in the street, where the city's shadow falls on it, and one in a room, where it does not:
  * those are two shaders. Built the way the real ones are, so that their data has the same shape.
+ * Whatever casts a shadow of its own needs a third, for the picture from the sun.
  */
-export function placeStandIns(materials: readonly Material[]): readonly Mesh[] {
+export function placeStandIns(materials: readonly Material[], castShadow = false): readonly Mesh[] {
   return materials.flatMap((material) =>
     [true, false].map((receiveShadow) => {
       const builder = new PlaceBuilder();
       builder.box(0, 0, 0, 0.1, 0.1, 0.1, {});
       const mesh = new Mesh(builder.build(), material);
       mesh.receiveShadow = receiveShadow;
+      mesh.castShadow = castShadow;
       return mesh;
     }),
   );

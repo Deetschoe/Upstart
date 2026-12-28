@@ -594,7 +594,7 @@ export function* paintWharf(picture: Picture): Building<void> {
   });
   picture.draw(640, 592, 128, 64, (c) => {
     fill(c, '#a3301f', 0, 0, 128, 64);
-    write(c, 'CHOWDER', 64, 34, { font: `700 24px ${SERIF}`, colour: '#fff1cf', align: 'center' });
+    write(c, 'CHOWDER', 64, 34, { font: `700 19px ${SERIF}`, colour: '#fff1cf', align: 'center' });
   });
   picture.draw(768, 256, 256, 96, stall);
   yield;
