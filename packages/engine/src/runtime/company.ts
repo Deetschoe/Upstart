@@ -7,8 +7,12 @@
  * world no longer stops for a menu, and that friends are on the map.
  */
 
-import type { FriendRide, LocalPosition, PlayerId } from '@upstart/shared';
+import { plainLookOf } from '@upstart/shared';
+import type { FriendRide, LocalPosition, PlainLook, PlayerId } from '@upstart/shared';
 
+import type { CharacterLook } from '../character/look.js';
+import { pictured } from '../hud/prompt-text.js';
+import type { IconName } from '../ui/icons.js';
 import type { MapPin } from '../ui/map-pins.js';
 import type { PauseEntry } from '../ui/pause-menu.js';
 import type { LoanedRide } from '../vehicle/loaned.js';
@@ -24,6 +28,10 @@ export interface Company {
   setPauseEntries(entries: () => readonly PauseEntry[]): void;
   /** What the player is driving, as friends are told of it. `null` on foot. */
   ride(): FriendRide | null;
+  /** What the player looks like now, without any picture of theirs. The same object until it changes. */
+  look(): PlainLook;
+  /** One short line with a picture, where the game says what it has to say. */
+  say(icon: IconName, text: string): void;
   /** Down on the pavement near a friend. False while there is no way to go there yet. */
   goTo(playerId: PlayerId): boolean;
 }
@@ -32,6 +40,8 @@ export interface CompanyHost {
   whereabouts(): ReadonlyMap<PlayerId, LocalPosition>;
   /** What the player drives, or `null` on foot. `loan` is `null` in what is their own. */
   driven(): { readonly kind: 'car' | 'bike'; readonly loan: LoanedRide | null } | null;
+  look(): CharacterLook;
+  note(text: string): void;
   /** Whether the trip has begun. */
   goThere(pin: MapPin): boolean;
   /** Somebody came, or the last one went. */
@@ -49,6 +59,8 @@ const OWN: Readonly<Record<'car' | 'bike', FriendRide>> = Object.freeze({
   car: Object.freeze({ kind: 'car', paint: 0 }),
   bike: Object.freeze({ kind: 'bike', paint: 0 }),
 });
+/** What a line of the game's own is written with, and a friend's name is not. */
+const MARKS = /[⟦⟧⟨⟩]/gu;
 const NOBODY: readonly MapPin[] = Object.freeze([]);
 
 const pinOf = (playerId: PlayerId, name: string, { x, z }: LocalPosition): MapPin => ({
@@ -64,6 +76,8 @@ export function createCompany(host: CompanyHost): CompanyInside {
   let entries: () => readonly PauseEntry[] = () => [];
   let pins = NOBODY;
   let pinnedAtMs = -Infinity;
+  let worn: CharacterLook | null = null;
+  let shown: PlainLook | null = null;
 
   return {
     get isHere() {
@@ -110,6 +124,19 @@ export function createCompany(host: CompanyHost): CompanyInside {
       const driven = host.driven();
       if (driven === null) return null;
       return driven.loan === null ? OWN[driven.kind] : (driven.loan.looks ?? OWN[driven.kind]);
+    },
+
+    look(): PlainLook {
+      const now = host.look();
+      if (shown === null || now !== worn) {
+        worn = now;
+        shown = plainLookOf(now);
+      }
+      return shown;
+    },
+
+    say(icon, text): void {
+      host.note(pictured(icon, text.replace(MARKS, '')));
     },
 
     goTo(playerId): boolean {

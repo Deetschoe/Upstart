@@ -52,6 +52,10 @@ export interface PauseMenu {
 /** The picture and the one or two words of every entry the game has. */
 const TILES: Readonly<Record<string, readonly [icon: IconName, name: string]>> = Object.freeze({
   resume: ['play', 'Resume'],
+  invite: ['people', 'Invite'],
+  'new-link': ['link', 'New link'],
+  talk: ['talk', 'Talk'],
+  hush: ['talk', 'Mic off'],
   phone: ['phone', 'Phone'],
   car: ['car', 'Bring car'],
   city: ['map', 'Whole city'],

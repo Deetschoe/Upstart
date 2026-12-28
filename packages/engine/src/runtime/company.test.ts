@@ -1,6 +1,8 @@
 import type { LocalPosition, PlayerId } from '@upstart/shared';
 import { describe, expect, it, vi } from 'vitest';
 
+import { DEFAULT_LOOK, type CharacterLook } from '../character/look.js';
+import { pictured } from '../hud/prompt-text.js';
 import type { MapPin } from '../ui/map-pins.js';
 import type { LoanedRide } from '../vehicle/loaned.js';
 import { createCompany, type CompanyHost } from './company.js';
@@ -15,6 +17,8 @@ function harness(over: Partial<CompanyHost> = {}) {
   const company = createCompany({
     whereabouts: () => places,
     driven: () => null,
+    look: () => DEFAULT_LOOK,
+    note: vi.fn(),
     goThere,
     onChange,
     ...over,
@@ -62,6 +66,22 @@ describe('createCompany', () => {
     expect(company.goTo(BO)).toBe(false);
     expect(company.goTo(ADA)).toBe(true);
     expect(goThere).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ x: 1, z: 2 }));
+  });
+
+  it('shows friends the look that is worn, and never a picture', () => {
+    let worn: CharacterLook = { ...DEFAULT_LOOK };
+    const { company } = harness({ look: () => worn });
+    const first = company.look();
+    expect(company.look()).toBe(first);
+    expect(first).not.toHaveProperty('prints');
+    worn = { ...worn, topColour: '#112233' };
+    expect(company.look().topColour).toBe('#112233');
+  });
+
+  it('says a name as it is, whatever is in it', () => {
+    const note = vi.fn();
+    harness({ note }).company.say('person', '⟨door|x⟩Ada is here');
+    expect(note).toHaveBeenCalledExactlyOnceWith(`${pictured('person', '')}door|xAda is here`);
   });
 
   it('tells friends what is driven: their own model, or the one that was taken', () => {

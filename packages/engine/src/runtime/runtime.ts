@@ -2478,6 +2478,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   let animator: Animator | null = null;
   let dressed: DressedCharacter | null = null;
+  let wornLook =
+    options.look ??
+    (options.appearance === undefined ? DEFAULT_LOOK : lookFromAppearance(options.appearance));
 
   const ready = loadCharacter({ url: characterUrl, label: 'player character' }).then(
     (character) => {
@@ -2489,11 +2492,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           node.castShadow = true;
         }
       });
-      dressed = dressCharacter(
-        character,
-        options.look ?? (appearance === undefined ? DEFAULT_LOOK : lookFromAppearance(appearance)),
-        options.pictures ?? ((): null => null),
-      );
+      dressed = dressCharacter(character, wornLook, options.pictures ?? ((): null => null));
       // Only a character the dresser does not know still wears its own mesh, and its tints.
       if (dressed.triangles === 0 && appearance !== undefined && !isUntinted(appearance)) {
         // The replaced materials are this load's own — nothing else references them —
@@ -3444,6 +3443,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       goThere(pin);
       return true;
     },
+    look: () => wornLook,
+    note: (text) => {
+      hud.note(text);
+    },
     onChange: syncPausedSound,
   });
 
@@ -3862,7 +3865,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     bagWithinM: (x, z, headingRad) => trash.nearestBagDistanceM(x, z, headingRad),
     padLabels: () => (padInUse ? gamepad.labels : null),
     sit: (seated) => animator?.hold(seated ? 'driving' : null) ?? false,
-    wear: (look) => dressed?.apply(look),
+    wear: (look) => {
+      wornLook = look;
+      dressed?.apply(look);
+    },
     skyMs: () => timeOfDay.overrideMs ?? Date.now(),
     playPlayerLine: (situation) => {
       playerVoice.say(situation);
