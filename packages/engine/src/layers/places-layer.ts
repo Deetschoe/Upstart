@@ -10,6 +10,7 @@
 import { Color, Mesh, type Light } from 'three';
 
 import type { ItemKind } from '../gameplay/inventory.js';
+import { pictured } from '../hud/prompt-text.js';
 import { createDoorFade } from '../places/door-fade.js';
 import { swing } from '../places/door-leaf.js';
 import { DOORS, fromDoor, type Door } from '../places/doors.js';
@@ -462,16 +463,16 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
   function tryLaptop(): void {
     // A career is paid for by its jobs. Work without end at a table would make them pointless.
     if (host.isCareer === true) {
-      host.note('Nobody has left you any work here. The jobs are on your phone');
+      host.note(pictured('phone', 'Your jobs are on your phone'));
       return;
     }
     const answer = canUseLaptop({
       seatedIndoors: inside !== null && sitting !== null,
       latteBoughtThisVisit: inside?.latteBought === true,
     });
-    if (answer === 'needs-seat') host.note('Sit down in a café to use your laptop');
+    if (answer === 'needs-seat') host.note(pictured('laptop', 'Sit down in a café first'));
     else if (answer === 'needs-latte') {
-      host.note('The table is for customers: buy a $6 latte at the counter first');
+      host.note(pictured('drink', 'Buy a $6 latte first'));
     } else if (inside !== null && sitting !== null) openLaptop(inside, sitting.seat);
   }
 

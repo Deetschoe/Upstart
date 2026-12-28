@@ -19,7 +19,7 @@ import {
 import { CITY } from './fixture.js';
 import { doorOf } from './hiring.js';
 import { doorNeeds, FOUNDING_NEEDS, ROLE_IDS, ROLES, rolesAt } from './ladder.js';
-import { isMet, missing, money, type Need } from './needs.js';
+import { isMet, missing, money, progressOf, type Need } from './needs.js';
 import { afterShift, changed, reputationFor, reputationIn } from './reputation.js';
 import { learned, levelOf, NO_SKILL, pointsFor, skillChanges } from './skills.js';
 import { newCareer, withMoney } from './state.js';
@@ -241,5 +241,20 @@ describe('the ladder', () => {
     expect(doorOf({ ...start, jobs: { 'tenor-grid': 'support' } }, tower, world.nameOf).open).toBe(
       true,
     );
+  });
+});
+
+describe('progressOf', () => {
+  it('reads how far along a lock is from what the lock says', () => {
+    const nameOf = (id: string): string => id;
+    expect(progressOf(missing(start, { goodShifts: 3 }, nameOf))).toEqual({ has: 0, of: 3 });
+    expect(progressOf(missing(start, { dollars: 3000 }, nameOf))).toEqual({ has: 240, of: 3000 });
+    expect(progressOf(missing(start, { skills: { people: 3 } }, nameOf))).toEqual({
+      has: 1,
+      of: 3,
+    });
+    expect(progressOf(missing(start, { people: { mara: 2 } }, nameOf))).toEqual({ has: 0, of: 2 });
+    expect(progressOf(missing(start, { employed: true }, nameOf))).toBeNull();
+    expect(progressOf([])).toBeNull();
   });
 });

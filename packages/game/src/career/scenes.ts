@@ -97,6 +97,8 @@ export interface Scene {
   readonly effects?: Effects;
   /** For the card at the top left while it waits: "Ines is still at Friday Leftovers. See her." */
   readonly goal?: string;
+  /** The same in as few words as will do: "Ines, at Friday Leftovers". */
+  readonly goalShort?: string;
 }
 
 export interface Played {

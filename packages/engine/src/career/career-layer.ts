@@ -13,6 +13,7 @@
 import type { CompanyCatalogue } from '@upstart/shared';
 
 import { beside } from '../places/doors.js';
+import { pictured } from '../hud/prompt-text.js';
 import type { LayerGoal, WorldFrame, WorldLayerFactory } from '../runtime/world-layer.js';
 import type { MapPin } from '../ui/map-pins.js';
 import { createCompaniesLayer } from './companies-layer.js';
@@ -95,7 +96,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       onTarget: (target) => {
         shown = target;
         const place = locate(target);
-        if (place !== null) host.note(`${place.name} is marked. Follow the light.`);
+        if (place !== null) host.note(pictured('pin', place.name));
       },
     });
     const companies = createCompaniesLayer({

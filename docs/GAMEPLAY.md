@@ -15,11 +15,13 @@ all exist.
 ## Menus
 
 The game opens on a main menu with three ways to play: **Career** (or **Continue career**, with its
-day), **Free Roam** and **Neighborhood story**, which is the Mission story with its own save and its
-chapter. The line under each says what it is and stays on screen, unlike those of the other entries.
-Free Roam opens at the first payday of a career, and its line says so until then. Anybody who had
-played before the career existed keeps it (`src/free-roam-lock.ts`). Below them are Start the story over, shown only
-when there is something to lose and asking first, then Settings, Your character and Controls.
+day), **Neighborhood story**, which is the Mission story with its own save and its chapter, and
+**Free Roam**. Each is a drawn poster with its name and nothing else (`ui/menu-scenes.ts`); what it is
+said in a sentence is its accessible label. Free Roam opens at the first payday of a career. Until then
+its poster has a padlock and one short line saying so. Anybody who had
+played before the career existed keeps it (`src/free-roam-lock.ts`). Settings, Your character and
+Controls are square icon buttons with a label and a tooltip, and Start the story over is one more, shown
+only when there is something to lose and asking first.
 The loading screen says what is happening and how far along it is. Cancel returns to the menu, and
 a failure says why and offers another try.
 
@@ -681,6 +683,19 @@ at all for half a minute. Being drunk should change _how_ you get somewhere, not
 whether you can, so the car is the fast, sloppy, dangerous way out of a slow state rather
 than a second helping of the same punishment.
 
+## How the screens look
+
+Words cost the player more than pictures do, so a screen has as few of them as it can: a picture, a
+number or a bar says it, and the sentence it replaces is kept as an `aria-label` or as text that only a
+screen reader hears. Nothing is taken away from whoever is listening.
+
+- **Paper and ink** (`ui/paper.ts`). Menus, cards, the phone, the map and the dialogue box are one
+  material: a Muni transfer on cream stock, dark ink, a thin printed frame, bridge red for what is next
+  and park green for what is paid. A support queue is a laptop screen, and stays dark.
+- **One set of drawings** (`ui/icons.ts`). Inline SVG on a 24-unit grid with one stroke width. No font,
+  no library, no emoji, no logos.
+- **Keys are drawn** (`ui/key-picture.ts`), and a pad's four symbols have their own colors.
+
 ## HUD
 
 `hud/hud.ts`, a DOM overlay — deliberately **separate from the F3 debug overlay**, which is
@@ -695,12 +710,21 @@ a permanent hint: it stops being read and stays being in the way. `/help` is the
 surface now, because a player who wants the list can ask for it and a player who does not is
 not shown it sixty times a second.
 
-Six lines survive. Three are state rather than instruction — the answer to "why can I not do
+The line is one string in a small markup (`hud/prompt-text.ts`): keys, pictures and a gauge between
+words. It is read again only when the string changes, so a line that stays costs nothing, and a screen
+reader gets the same line in words.
+
+Four things nobody would guess are shown at the moment they are of use, as a key and a picture of what
+it does, **twice each and then never again** (`hud/control-hints.ts`, counted in `upstart.hints`):
+the phone, how to fly, how to come down and go fast, and the view behind.
+One that has to be held says "Hold": on a controller a tap of the phone's button is the map.
+
+Apart from those, six lines survive. Three are state rather than instruction — the answer to "why can I not do
 anything right now", which is the one question the HUD can answer better than the player can:
 
 - **You died.** The frame loop is still running and nothing responds; without this it reads
   as a hang.
-- **`Enter` to send · `Escape` to close.** The keys are captured while chat is open, so there
+- **`Enter` Send, `Esc` Close.** The keys are captured while chat is open, so there
   is no way out the player can guess: `T` opened it and `T` cannot close it, because it is a
   letter they are trying to type.
 - **Click or drag to move items · `Enter` picks up and puts down · `Tab` to crafting · `E`
@@ -709,12 +733,12 @@ anything right now", which is the one question the HUD can answer better than th
   game uses.
 
 The other three are instructions, and each earns it by being scoped to the moment it applies.
-**The building line** — `B places Shed · [ ] change · R turns · − = resize · X removes` — is
+**The building line** (`B` Place Shed, `[` `]` Change, `R` Turn, `−` `=` Size, `X` Remove) is
 seven bindings that nothing else could teach, and it is shown only to a player who is already
-in creative or already holding a building. **`F to get in`** appears only inside boarding reach
+in creative or already holding a building. **`F` and "Get in"** appears only inside boarding reach
 of a car, which is also exactly the state in which `F` stops meaning "eat" — so the line that
 teaches the binding is the same line that warns the key has changed hands. **The driving line**
-carries the seconds left in the boost meter, because a spendable resource with no gauge, no
+carries the boost meter as a bar, because a spendable resource with no gauge, no
 gear and no engine note is otherwise invisible — and a meter the player cannot see is one they
 will empty on a straight they did not care about and then find missing on one they did. All three disappear when they stop applying, which is
 the property the old permanent legend lacked.
@@ -748,8 +772,8 @@ collision reads means the map cannot disagree with the world about where a build
 is screen-down and `+x` is screen-right with no flip anywhere — the frame was already in map
 order. The player is a triangle at their heading; a car, when you are not in it, is a
 rectangle at its own. In story mode an amber dot in a ring is where the story wants you, kept on
-the edge of the picture when the place is off it. Under the picture is `x`, `z` and elevation in metres, which is what
-makes this useful for testing rather than only for orientation.
+the edge of the picture when the place is off it. Under the picture is the name of the place, and the four keys the map
+has. Coordinates are on the F3 overlay.
 
 **Two layers at two rates.** Terrain is on the lower canvas and markers on the upper one.
 Sampling 130,000 pixels of heightfield costs about a millisecond, and doing that sixty times a
@@ -1329,8 +1353,8 @@ name, and `/sf` says so rather than reporting a broken glTF.
 ### Free Roam
 
 **Free Roam** on the main menu is this same model without the command, and without a Mission
-to go back to. You arrive **on foot, on the pavement**, with the car at the kerb, and one short hint
-says how to fly and how to land. `world/sf-arrival.ts` finds the spot: a level patch of road with
+to go back to. You arrive **on foot, on the pavement**, with the car at the kerb. The first two
+times, a key and a small picture show how to fly, and once in the air how to land. `world/sf-arrival.ts` finds the spot: a level patch of road with
 open ground round it, near the middle of the city, where `bakeSfRoads` has marked the grid cells
 under the export's road surfaces. Respawning uses the same search from where you died.
 
@@ -1717,7 +1741,12 @@ where the companies on the map come from. What the player does with it:
 - **Three kinds of work.** Reading changes on the laptop, a support queue against its customers'
   patience, and rounds with a parcel to real doors in the city, on foot or driving.
 - **The phone** (`P`, or Create held for a moment) has Messages, Jobs, Map, Bank and Calendar. `Q` and
-  `E`, the numbers, or L1 and R1 change the app. Create tapped is still the map.
+  `E`, the numbers, or L1 and R1 change the app. Create tapped is still the map. A row is a picture,
+  a few words and a number or a bar; opening it shows the whole of what somebody wrote.
+- **The card top left** is a transfer ticket: the day on its stub, with a punched hole for each part of
+  the day used up, the sun or moon where it stands in the game's own sky (`career/day-dial.ts`), the
+  clock, one short line for what to do now with its distance, and the money beside how much of the
+  next rent is saved. What has just happened appears under it for a moment.
 - **Free Roam has the same work** without days, rent or a story: pay goes into the ordinary wallet,
   and good shifts open better paid work and more buildings.
 - Nobody flies during a career.

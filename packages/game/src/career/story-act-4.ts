@@ -166,6 +166,7 @@ export const ACT_4: readonly Scene[] = Object.freeze<Scene[]>([
     where: { at: 'door', companyId: 'parcel-theory' },
     when: { stage: 'over', flags: [KEPT_BADGE] },
     goal: 'Somebody with a suitcase is standing outside Piano By Noon.',
+    goalShort: 'A suitcase outside Piano By Noon',
     lines: [
       "Sorry. Hi. Is this the right building? They invited me. It says they've moved. It doesn't say where.",
       "I'm Hana. I have an interview at ten. I think I had an interview at ten.",
@@ -192,6 +193,7 @@ export const ACT_4: readonly Scene[] = Object.freeze<Scene[]>([
     where: { at: 'door', companyId: 'parcel-theory' },
     when: { stage: 'over', without: [KEPT_BADGE] },
     goal: 'Somebody with a suitcase is standing outside Piano By Noon.',
+    goalShort: 'A suitcase outside Piano By Noon',
     lines: [
       "Sorry. Hi. Is this the right building? They invited me. It says they've moved. It doesn't say where.",
       "I'm Hana. They won't let me in to ask. You need a badge to ask about the badge.",

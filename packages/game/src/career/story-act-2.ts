@@ -24,6 +24,7 @@ export const ACT_2: readonly Scene[] = Object.freeze<Scene[]>([
     where: SOFA,
     when: { goodShifts: 10, fromDay: 15 },
     goal: 'Somebody on the sofa at Friday Leftovers has a question.',
+    goalShort: 'The sofa at Friday Leftovers',
     lines: [
       'You read things. I can tell, you read the sign on the door. Nobody reads the sign.',
       "I'm Ines. I have half an idea and nobody who will tell me which half.",
@@ -51,6 +52,7 @@ export const ACT_2: readonly Scene[] = Object.freeze<Scene[]>([
     when: {},
     follows: true,
     goal: 'Ines has drawn it. She is on the sofa at Friday Leftovers.',
+    goalShort: 'Ines, at Friday Leftovers',
     lines: [
       'All right. This box is people who need something. This box is people who have it.',
       'I have not drawn the arrow. The arrow is the company.',
@@ -78,6 +80,7 @@ export const ACT_2: readonly Scene[] = Object.freeze<Scene[]>([
     when: {},
     follows: true,
     goal: 'Ines is still on the sofa at Friday Leftovers, with the drawing.',
+    goalShort: 'Ines, at Friday Leftovers',
     lines: ['Still no arrow. I tried a dotted one. It looked like we were not sure.'],
     replies: [
       {
@@ -263,6 +266,7 @@ export const ACT_2: readonly Scene[] = Object.freeze<Scene[]>([
     where: { at: 'door', companyId: 'tenor-grid' },
     when: { goodShifts: 8, skills: { builder: 2 }, fromDay: 10 },
     goal: 'Walt is outside Tenor Grid, looking for you.',
+    goalShort: 'Walt, outside Tenor Grid',
     lines: [
       "There you are. You're the one who reads the board by the lift. All of it. People don't, they just press.",
       'They want somebody up there who reads before they type. $190 a shift. I said I know one. This opens nine.',

@@ -21,6 +21,10 @@ The rules are pure: no clock, no storage but the one handed in, no randomness bu
 save. They answer with plain data and the engine draws it. Free Roam runs the same rules with
 `freeWork`: see _Work in Free Roam_.
 
+A row, a button or a page may carry a `look`: a picture, a few words and numbers. The panel then draws
+that and keeps the full wording for a screen reader and for the opened row. The rules decide the words
+and the numbers, the engine only the drawing.
+
 ## A day
 
 Three slots: morning, afternoon, evening. Nothing runs down in real time. A shift, an interview or a

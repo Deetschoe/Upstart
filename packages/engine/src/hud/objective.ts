@@ -12,6 +12,7 @@
 
 import { fillStoryText, storyTextParts, type StoryLabels } from '../gameplay/story-labels.js';
 import type { StoryView } from '../gameplay/story.js';
+import { BRIDGE, INK, INK_SOFT, PAPER, PARK, PLATE } from '../ui/paper.js';
 import type { EdgeHint } from '../world/beacon.js';
 
 export interface ObjectiveHud {
@@ -24,19 +25,18 @@ export interface ObjectiveHud {
 const HURRY_S = 30;
 
 const FONT = "ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif";
-const PANEL =
-  'background:rgba(10,14,22,0.78);box-shadow:inset 0 0 0 1px rgba(232,237,247,0.2);border-radius:10px;padding:12px 14px';
+const PANEL = `${PLATE};padding:12px 15px`;
 
 const CSS = `
-.gf-story{position:absolute;top:16px;left:16px;width:min(320px,calc(100% - 96px));display:flex;flex-direction:column;gap:8px;pointer-events:none;font:500 14px/1.45 ${FONT};color:#e8edf7}
+.gf-story{position:absolute;top:16px;left:16px;width:min(320px,calc(100% - 96px));display:flex;flex-direction:column;gap:8px;pointer-events:none;font:500 14px/1.45 ${FONT};color:${INK}}
 .gf-story[hidden],.gf-story [hidden],.gf-story-arrow[hidden]{display:none}
 .gf-story-panel{${PANEL}}
-.gf-story-small{font-size:12px;color:#b4bfd2}
+.gf-story-small{font-size:12.5px;color:${INK_SOFT}}
 .gf-story-row{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
-.gf-story-goal{font-size:15px;font-weight:600;margin:2px 0 6px}
-.gf-story-note{margin-top:6px;color:#ffd48a}
-.gf-story-clock[data-hurry=true]{color:#ffb27a;font-weight:700}
-.gf-story-key{display:inline-block;padding:0 6px;border-radius:5px;background:rgba(232,237,247,0.16);box-shadow:inset 0 0 0 1px rgba(232,237,247,0.32);font-size:0.9em;white-space:nowrap}
+.gf-story-goal{font-size:15px;font-weight:700;margin:2px 0 6px}
+.gf-story-note{margin-top:6px;color:${PARK};font-weight:600}
+.gf-story-clock[data-hurry=true]{color:${BRIDGE};font-weight:700}
+.gf-story-key{display:inline-block;padding:0 6px;border-radius:5px;background:${INK};color:${PAPER};font-size:0.9em;white-space:nowrap}
 .gf-story-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .gf-story-arrow{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(10,14,22,0.78);box-shadow:inset 0 0 0 2px #ffb347;pointer-events:none}
 .gf-story-arrow svg{display:block}

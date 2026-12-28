@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+
+import { MODE_NAMES, entryLook, type MenuProgress } from './main-menu.js';
+import { keyFace } from './key-picture.js';
+import { BRIDGE, INK, INK_SOFT, PAPER, PAPER_SHADE, PARK } from './paper.js';
+import { pauseLook } from './pause-menu.js';
+
+function luminance(hex: string): number {
+  const [red = 0, green = 0, blue = 0] = [1, 3, 5]
+    .map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255)
+    .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrast(a: string, b: string): number {
+  const [dark = 0, light = 0] = [luminance(a), luminance(b)].sort((one, two) => one - two);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+describe('the paper', () => {
+  it('can be read in every ink that is used on it', () => {
+    for (const ink of [INK, INK_SOFT, BRIDGE, PARK]) {
+      expect(contrast(ink, PAPER)).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const ink of [INK, INK_SOFT]) {
+      expect(contrast(ink, PAPER_SHADE)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe('keyFace', () => {
+  it('draws the four face buttons as coloured symbols that can be read on the cap', () => {
+    for (const name of ['Cross', 'Circle', 'Square', 'Triangle']) {
+      const { text, colour } = keyFace(name);
+      expect(text).toHaveLength(1);
+      expect(contrast(colour ?? INK, INK)).toBeGreaterThanOrEqual(4.5);
+      // By its symbol it is the same button.
+      expect(keyFace(text)).toEqual({ text, colour });
+    }
+  });
+
+  it('leaves every other key as it is called', () => {
+    expect(keyFace('Space')).toEqual({ text: 'Space', colour: null });
+    expect(keyFace('R2')).toEqual({ text: 'R2', colour: null });
+    expect(keyFace('constructor')).toEqual({ text: 'constructor', colour: null });
+  });
+});
+
+describe('the choices as pictures', () => {
+  const NEW: MenuProgress = { career: null, story: null, isFreeRoamOpen: false };
+
+  it('gives each way to play a scene and its name, and only Free Roam a padlock', () => {
+    const looks = ['career', 'story', 'free'].map((id) => entryLook(id, NEW));
+    expect(looks.map((look) => (look?.kind === 'poster' ? look.name : null))).toEqual([
+      MODE_NAMES.career,
+      MODE_NAMES.story,
+      MODE_NAMES.free,
+    ]);
+    expect(looks.map((look) => look?.kind === 'poster' && look.isLocked)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect(looks[2]).toMatchObject({ foot: ['Opens with your first pay'] });
+    expect(entryLook('free', { ...NEW, isFreeRoamOpen: true })).toMatchObject({
+      foot: [],
+      isLocked: false,
+    });
+  });
+
+  it('gives everything else a picture and a name of a word or two', () => {
+    for (const id of ['settings', 'character', 'controls']) {
+      expect(entryLook(id, NEW)).toMatchObject({ kind: 'tool' });
+    }
+    for (const id of ['resume', 'phone', 'car', 'street', 'controls', 'settings', 'quit']) {
+      const look = pauseLook(id, 'What it used to say');
+      expect('name' in look && look.name.split(' ').length).toBeLessThanOrEqual(2);
+    }
+    // One nobody drew anything for is still there, under its own name.
+    expect(pauseLook('toString', 'Something new')).toMatchObject({ name: 'Something new' });
+  });
+});

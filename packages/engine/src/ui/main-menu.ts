@@ -8,8 +8,11 @@
  */
 
 import { CHAPTERS } from '../gameplay/story-script.js';
+import { icon } from './icons.js';
 import { createSkyline } from './menu-backdrop.js';
+import { dressMenu, stepsPicture, type EntryLook } from './menu-dress.js';
 import type { MenuDevice, MenuFeedback } from './menu-pad.js';
+import { CAREER_SCENE, FREE_SCENE, STORY_SCENE } from './menu-scenes.js';
 import {
   createMenuShell,
   menuButton,
@@ -46,6 +49,8 @@ export interface CareerProgress {
   readonly when: string;
   /** "Support, $412". */
   readonly standing: string;
+  /** The same two for the foot of a picture: "Tue 12" and "$412". */
+  readonly short?: { readonly day: string; readonly money: string };
 }
 
 /** What the player has done so far, as far as the list depends on it. */
@@ -154,6 +159,55 @@ export function modeEntries(progress: MenuProgress): readonly ModeEntry[] {
         : 'Locked. Opens with your first pay in Career',
     },
   ];
+}
+
+/**
+ * How an entry is drawn. The words of {@link modeEntries} stay behind it for a screen reader, and
+ * the picture says the rest: where the player had got to, or that it is still locked.
+ */
+export function entryLook(id: string, progress: MenuProgress): EntryLook | null {
+  const { career, story, isFreeRoamOpen } = progress;
+  switch (id) {
+    case 'career':
+      return {
+        kind: 'poster',
+        scene: CAREER_SCENE,
+        name: MODE_NAMES.career,
+        foot:
+          career?.short === undefined
+            ? []
+            : [icon('calendar', 16), career.short.day, icon('coin', 16), career.short.money],
+        isLocked: false,
+      };
+    case 'story':
+      return {
+        kind: 'poster',
+        scene: STORY_SCENE,
+        name: MODE_NAMES.story,
+        foot: story === null ? [] : [stepsPicture(story.number, CHAPTERS.length)],
+        isLocked: false,
+      };
+    case 'free':
+      return {
+        kind: 'poster',
+        scene: FREE_SCENE,
+        name: MODE_NAMES.free,
+        foot: isFreeRoamOpen ? [] : ['Opens with your first pay'],
+        isLocked: !isFreeRoamOpen,
+      };
+    case 'careerOver':
+      return { kind: 'tool', icon: 'again', name: 'Career from day one' };
+    case 'startOver':
+      return { kind: 'tool', icon: 'again', name: 'Story from chapter one' };
+    case 'settings':
+      return { kind: 'tool', icon: 'gear', name: 'Settings' };
+    case 'character':
+      return { kind: 'tool', icon: 'person', name: 'Your character' };
+    case 'controls':
+      return { kind: 'tool', icon: 'pad', name: 'Controls' };
+    default:
+      return null;
+  }
 }
 
 const NOTHING_PLAYED: MenuProgress = Object.freeze({
@@ -425,11 +479,14 @@ export function showMainMenu(options: MainMenuOptions): MainMenu {
     label: 'Upstart main menu',
     variant: 'main',
     backdrop: peopled(createSkyline(options.nowMs ?? Date.now()), options.stage),
-    home: () => ({
-      heading: 'Upstart',
-      subheading: 'A fun map of San Francisco',
-      items: items(),
-    }),
+    home: () => {
+      // Once the shell has built the list, and before anything is drawn.
+      queueMicrotask(() => {
+        const progress = options.progress?.() ?? NOTHING_PLAYED;
+        dressMenu(shell.root, (id) => entryLook(id, progress));
+      });
+      return { heading: 'Upstart', items: items() };
+    },
     ...(settings === undefined ? {} : { settings }),
     ...(options.onFeedback === undefined ? {} : { onFeedback: options.onFeedback }),
     ...(options.reduceMotion === undefined ? {} : { reduceMotion: options.reduceMotion }),

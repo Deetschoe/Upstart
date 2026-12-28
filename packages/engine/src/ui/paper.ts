@@ -1,0 +1,63 @@
+/**
+ * What the game's own signs are made of.
+ *
+ * A Muni transfer is a slip of off-white paper with one dark ink, a stub to tear off and a time
+ * punched into it; a street sign here is a white enamel plate with a dark line just inside its
+ * edge. Everything that belongs to the game and not to a computer in it is one of the two: the
+ * card at the top left, the keys, the choices on the first screen, the phone's pages. Light on a
+ * street that is mostly dark at the edges, so nothing needs a shadow or a blur to be read.
+ */
+
+/** Off-white. Ink on it is 13:1. */
+export const PAPER = '#f7f0df';
+/** For the part of a slip that is torn off, and for whatever is pressed. */
+export const PAPER_SHADE = '#e9dfc7';
+export const INK = '#17233a';
+/** The second colour of anything written small. 6.5:1 on paper. */
+export const INK_SOFT = '#4a556b';
+/** The bridge, for what matters now. 5.6:1 on paper, and paper on it the same. */
+export const BRIDGE = '#b23a24';
+/** Paid, open, done. 5.8:1 on paper. */
+export const PARK = '#1d6a47';
+/** The day on the little dial, and the night. */
+export const DAY_SKY = '#a8d3ea';
+export const NIGHT_SKY = '#23304f';
+
+const FONT = "ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif";
+
+/** The plate: paper, a thin dark edge, and the line inside it that every street sign has. */
+export const PLATE = `background:${PAPER};color:${INK};border-radius:7px;box-shadow:0 0 0 1.5px ${INK},inset 0 0 0 3px ${PAPER},inset 0 0 0 4px rgba(23,35,58,.5)`;
+
+const STYLE_ID = 'upstart-paper-style';
+
+const STYLE = `
+.up-icon{display:inline-grid;place-items:center;flex:none;line-height:0}
+.up-icon svg{display:block}
+.up-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.up-key{display:inline-grid;place-items:center;flex:none;min-width:28px;height:28px;padding:0 7px;border-radius:6px;background:${INK};color:#fff;font:650 14px/1 ${FONT};white-space:nowrap;box-shadow:inset 0 -3px 0 rgba(0,0,0,.35)}
+.up-key[data-face]{width:28px;padding:0;font-size:17px;border-radius:50%}
+.up-gauge{display:inline-block;flex:none;width:72px;height:10px;border-radius:3px;background:rgba(23,35,58,.16);box-shadow:inset 0 0 0 1.5px ${INK};overflow:hidden}
+.up-gauge i{display:block;height:100%;background:${BRIDGE};transform-origin:left}
+.up-key[data-hold]{box-shadow:inset 0 -3px 0 #ffb347}
+`;
+
+/** Once a page, however many panels ask for it. */
+export function addStyle(id: string, css: string): void {
+  if (document.getElementById(id) !== null) return;
+  const style = document.createElement('style');
+  style.id = id;
+  style.textContent = css;
+  document.head.append(style);
+}
+
+export function addPaperStyle(): void {
+  addStyle(STYLE_ID, STYLE);
+}
+
+/** Words for a screen reader, standing in for a picture. */
+export function spoken(text: string): HTMLElement {
+  const node = document.createElement('span');
+  node.className = 'up-sr';
+  node.textContent = text;
+  return node;
+}

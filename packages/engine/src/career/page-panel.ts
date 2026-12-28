@@ -2,7 +2,8 @@
 
 import { el, openPanel, type PlacePanel } from '../places/panel.js';
 import type { WorldHost } from '../runtime/world-layer.js';
-import type { CareerPage, PhoneAction } from './contract.js';
+import { icon } from '../ui/icons.js';
+import type { ActionLook, CareerPage, PageFact, PhoneAction } from './contract.js';
 import { addCareerStyle } from './screens-style.js';
 
 /** A button that comes up under a thumb already pressing something is not pressed by it. */
@@ -15,13 +16,50 @@ export interface PagePanelOptions {
   readonly onChoice: (actionId: string | null) => void;
 }
 
+function marksOf({ marks }: ActionLook): HTMLElement {
+  const all = el('span', 'gfc-marks');
+  for (const { icon: name, way, text } of marks) {
+    const mark = el('span', 'gfc-mark');
+    mark.append(icon(name, 19));
+    if (text !== undefined) mark.append(el('span', '', text));
+    if (way !== undefined) mark.append(icon('arrow', 15, `gfc-way-${way}`));
+    all.append(mark);
+  }
+  return all;
+}
+
+export function factOf({ icon: name, says, text, bar }: PageFact): HTMLElement {
+  const fact = el('li', 'gfc-fact');
+  fact.append(icon(name, 22), el('span', 'gfc-sr', says));
+  if (text !== undefined) {
+    const seen = el('b', '', text);
+    seen.setAttribute('aria-hidden', 'true');
+    fact.append(seen);
+  }
+  if (bar !== undefined) {
+    const track = el('span', 'gfc-progress');
+    track.dataset['whole'] = '';
+    const fill = el('i');
+    fill.style.transform = `scaleX(${String(Math.min(1, Math.max(0, bar.has / bar.of)))})`;
+    track.append(fill);
+    fact.append(track);
+  }
+  return fact;
+}
+
 /** One of the career's buttons. A blocked one stays readable, and says what is in the way. */
 export function actionButton(action: PhoneAction, isMain: boolean, run: () => void): HTMLElement {
-  const button = el('button', 'gfc-do', action.label);
+  const { label, blocked, look } = action;
+  const button = el('button', 'gfc-do', look === undefined ? label : '');
   button.type = 'button';
-  if (action.blocked !== null) {
+  if (look !== undefined) {
+    button.dataset['pictured'] = '';
+    button.setAttribute('aria-label', blocked === null ? label : `${label} ${blocked}`);
+    button.append(icon(look.icon, 24), el('b', '', look.short), marksOf(look));
+  }
+  if (blocked !== null) {
     button.setAttribute('aria-disabled', 'true');
-    button.append(el('small', '', action.blocked));
+    if (look === undefined) button.append(el('small', '', blocked));
     return button;
   }
   if (isMain) button.dataset['main'] = '';
@@ -48,7 +86,7 @@ export function openPage(
           },
         }),
   });
-  const box = el('div', 'gfp-box gfc-page');
+  const box = el('div', 'gfp-box gfc-paper gfc-page');
   const text = el('div');
   text.id = 'gfc-page-text';
   text.append(...body);
@@ -91,12 +129,12 @@ export function createPagePanel({ host, page, onChoice }: PagePanelOptions): Pla
   if (stuck) {
     buttons.push(actionButton({ id: 'close', label: 'Close', blocked: null }, true, close));
   }
-  const panel = openPage(
-    host,
-    page.title,
-    page.lines.map((line) => el('p', '', line)),
-    buttons,
-    stuck ? close : undefined,
-  );
+  const body: HTMLElement[] = page.lines.map((line) => el('p', '', line));
+  if (page.facts !== undefined) {
+    const facts = el('ul', 'gfc-facts');
+    facts.append(...page.facts.map(factOf));
+    body.unshift(facts);
+  }
+  const panel = openPage(host, page.title, body, buttons, stuck ? close : undefined);
   return panel;
 }

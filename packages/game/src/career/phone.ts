@@ -3,7 +3,7 @@
  * would give, money that moved. Nothing is there to look busy.
  */
 
-import type { CareerTarget, PhoneAction, PhonePage, PhoneRow } from '@upstart/engine';
+import type { CareerTarget, PhoneAction, PhonePage, PhoneRow, PhoneRowLook } from '@upstart/engine';
 import type { CompanyRecord } from '@upstart/shared';
 
 import {
@@ -13,7 +13,6 @@ import {
   nextRentDay,
   shortDateOf,
   weekdayOf,
-  weekOf,
   whenOf,
 } from './calendar.js';
 import { frontOf } from './cast.js';
@@ -21,8 +20,8 @@ import { BED_FACTS, betterBed, moveUpDollars, weekDollars } from './economy.js';
 import type { FounderStage } from './founder.js';
 import { bestJob, doorOf, openingsFor, type Opening } from './hiring.js';
 import { noWorkAt, shiftAt, type WorkBook } from './jobs.js';
-import { ROLE_IDS, ROLES } from './ladder.js';
-import { money } from './needs.js';
+import { ROLE_IDS, ROLES, type RoleId } from './ladder.js';
+import { lockedLook, money } from './needs.js';
 import { personOf, replyBlocked, replyLabel, type Scene } from './scenes.js';
 import { isFreeWork, waits, type CareerState, type Message } from './state.js';
 import { DISCLAIMER, sentence, type World } from './world.js';
@@ -41,6 +40,16 @@ const OPENINGS_A_ROLE = 3;
 const PLACES_ON_MAP = 20;
 const LINES_IN_BANK = 14;
 const DAYS_AHEAD = 6;
+
+/** What the work is, without its name: carrying, answering, building, deciding. */
+const ROLE_ICONS: Readonly<Record<RoleId, PhoneRowLook['icon']>> = Object.freeze({
+  errands: 'parcel',
+  support: 'talk',
+  trial: 'laptop',
+  junior: 'laptop',
+  senior: 'laptop',
+  lead: 'star',
+});
 
 export interface PhoneContext {
   readonly state: CareerState;
@@ -81,6 +90,7 @@ function messagesPage({ state, world, scenes }: PhoneContext): PhonePage {
       unread: !message.read || waits(message),
       target: targetOf(world, message.to),
       actions: actionsOf(state, message, scenes),
+      look: { icon: 'person' },
     }),
   );
   const unread = rows.filter((one) => one.unread).length;
@@ -136,6 +146,7 @@ function jobsPage(context: PhoneContext): PhonePage {
         text: withDisclaimer(text, where),
         meta: money(ROLES[role].payDollars),
         target: company(id),
+        look: { icon: ROLE_ICONS[role], short: where.name },
       }),
     ];
   });
@@ -188,6 +199,11 @@ function openingRow({ company: where, role, missing, interview }: Opening): Phon
     text: withDisclaimer(text, where),
     meta: money(ROLES[role].payDollars),
     target: company(where.id),
+    look:
+      missing.length > 0 && !interview
+        ? // The padlock is in the place of the picture that says which job it is.
+          lockedLook(ROLES[role].title, missing)
+        : { icon: ROLE_ICONS[role], short: where.name },
   });
 }
 
@@ -201,6 +217,7 @@ function practiceRow(state: CareerState): PhoneRow {
     title: 'Practise on your laptop',
     text: 'A small program that nobody asked for. No pay, a little builder.',
     actions: [{ id: PRACTISE, label: 'Practise', blocked: practiceBlocked(state) }],
+    look: { icon: 'laptop', short: 'Practise' },
   });
 }
 
@@ -237,6 +254,7 @@ function mapPage({ state, world }: PhoneContext): PhonePage {
               title: 'Home',
               text: BED_FACTS[state.bed].line,
               target: { kind: 'home' },
+              look: { icon: 'rent' },
             }),
           ]),
       ...listed.map(({ where }) => {
@@ -247,6 +265,9 @@ function mapPage({ state, world }: PhoneContext): PhonePage {
           text: withDisclaimer(door.open ? sentence(where.line) : door.missing.join(' '), where),
           meta: door.open ? (Object.hasOwn(state.jobs, where.id) ? 'work' : null) : 'locked',
           target: company(where.id),
+          look: door.open
+            ? { icon: Object.hasOwn(state.jobs, where.id) ? 'work' : 'pin' }
+            : lockedLook(where.name, door.missing),
         });
       }),
     ],
@@ -268,6 +289,11 @@ function bankPage(state: CareerState): PhonePage {
       title: 'Rent and food',
       text: `${money(bed.rentDollars)} for ${bed.name}, ${money(weekDollars(state.bed) - bed.rentDollars)} for food. Due when you go to bed on Sunday.`,
       meta: money(-weekDollars(state.bed)),
+      look: {
+        icon: 'rent',
+        short: 'Sunday',
+        bar: { has: Math.max(0, state.dollars), of: weekDollars(state.bed) },
+      },
     }),
   ];
   if (state.owed > 0) {
@@ -278,6 +304,7 @@ function bankPage(state: CareerState): PhonePage {
         title: 'What you owe',
         text: 'A quarter of every pay goes towards it. More is welcome.',
         meta: money(-state.owed),
+        look: { icon: 'bank', short: 'Owed' },
         actions: [
           {
             id: PAY_SOME,
@@ -304,6 +331,7 @@ function bankPage(state: CareerState): PhonePage {
         title: `Move to ${BED_FACTS[next].name}`,
         text: `${BED_FACTS[next].line} ${money(BED_FACTS[next].rentDollars)} a week, the difference up front.`,
         meta: money(-moveUpDollars(state.bed)),
+        look: { icon: 'bed', short: 'Better room' },
         actions: [{ id: MOVE_UP, label: 'Move', blocked: moveBlocked(state) }],
       }),
     );
@@ -326,6 +354,7 @@ function bankPage(state: CareerState): PhonePage {
             title: line.text,
             text: dateOf(line.day),
             meta: line.dollars > 0 ? `+${money(line.dollars)}` : money(line.dollars),
+            look: { icon: 'coin' },
           }),
         )
         .reverse()
@@ -363,12 +392,22 @@ function calendarPage({ state, scenes }: PhoneContext): PhonePage {
           ? [`Rent and food, ${money(weekDollars(state.bed))}.`]
           : []),
       ];
+      const isRent = day === rentDay || day === rentDay + DAYS_A_WEEK;
+      const isExpected = appointments.some((one) => one.day === day);
       const weekend = weekdayOf(day) === 'Saturday' || weekdayOf(day) === 'Sunday';
       return row({
         id: `day-${day}`,
         title: dateOf(day),
         text: things.join(' ') || (weekend ? 'Most offices are closed.' : 'Nothing planned.'),
-        meta: day === state.day ? 'today' : `week ${weekOf(day)}`,
+        meta: isRent ? money(-weekDollars(state.bed)) : day === state.day ? 'today' : null,
+        look: {
+          icon: isRent ? 'rent' : isExpected ? 'person' : day === state.day ? 'pin' : 'calendar',
+          short: shortDateOf(day),
+          ...(day === state.day
+            ? // Filled in as they are used up, like the holes in the card's stub.
+              { bar: { has: Math.min(DAY_SPENT, state.slot), of: DAY_SPENT } }
+            : {}),
+        },
       });
     }),
   };

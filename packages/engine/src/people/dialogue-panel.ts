@@ -9,6 +9,7 @@
 import type { SpeechPace } from '../audio/gibberish.js';
 import type { Haptics } from '../input/haptics.js';
 import { createMenuPad, type MenuPad } from '../ui/menu-pad.js';
+import { BRIDGE, INK, INK_SOFT, PAPER, PAPER_SHADE, PLATE } from '../ui/paper.js';
 import { drawPortrait, type PortraitMood } from './portrait.js';
 import type { CharacterLook } from '../character/look.js';
 import type { Talk } from './talk.js';
@@ -29,23 +30,24 @@ const PORTRAIT_PX = 84;
 const MOUTH_S = 0.13;
 
 const STYLE = `
-.gft{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:min(620px,calc(100% - 32px));box-sizing:border-box;z-index:30;display:grid;grid-template-columns:${String(PORTRAIT_PX)}px 1fr;gap:0 16px;padding:14px 16px 12px;color:#e8edf7;background:rgba(10,14,22,0.88);box-shadow:inset 0 0 0 1px rgba(232,237,247,0.2),0 10px 30px rgba(0,0,0,0.28);border-radius:12px;font:500 14px/1.45 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif}
-.gft-face{width:${String(PORTRAIT_PX)}px;height:${String(PORTRAIT_PX)}px;border-radius:10px;display:block}
-.gft-who{display:flex;align-items:baseline;gap:9px;margin:0;font-size:15px;font-weight:650}
-.gft-role{color:#b4bfd2;font-size:12.5px;font-weight:500}
+.gft{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:min(620px,calc(100% - 32px));box-sizing:border-box;z-index:30;display:grid;grid-template-columns:${String(PORTRAIT_PX)}px 1fr;gap:0 16px;padding:14px 16px 12px;${PLATE};font:500 14px/1.45 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif}
+.gft-face{width:${String(PORTRAIT_PX)}px;height:${String(PORTRAIT_PX)}px;border-radius:4px;box-shadow:0 0 0 1.5px ${INK};display:block}
+.gft-who{display:flex;align-items:baseline;gap:9px;margin:0;font-size:15px;font-weight:750}
+.gft-who>:first-child{border-bottom:3px solid}
+.gft-role{color:${INK_SOFT};font-size:12.5px;font-weight:500}
 .gft-line{margin:5px 0 0;min-height:2.9em;font-size:17px;line-height:1.45;font-weight:500;white-space:pre-wrap;overflow-wrap:anywhere}
 .gft-rest{visibility:hidden}
 .gft-said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .gft-answers{grid-column:1/-1;display:flex;flex-direction:column;gap:5px;margin-top:9px}
-.gft-answers button{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:8px 11px;border:0;border-radius:8px;text-align:left;font:inherit;font-size:15px;color:#e8edf7;background:rgba(232,237,247,0.1);cursor:pointer}
-.gft-answers button:focus{background:#e8edf7;color:#0d1119;outline:none}
-.gft-answers button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.gft-answers button{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:8px 11px;border:0;border-radius:5px;text-align:left;font:inherit;font-size:15px;font-weight:600;color:${INK};background:${PAPER_SHADE};cursor:pointer}
+.gft-answers button:focus{background:${INK};color:${PAPER};outline:none}
+.gft-answers button:focus-visible{outline:3px solid ${BRIDGE};outline-offset:2px}
 .gft-answers .gft-key{min-width:15px;text-align:center}
-.gft-answers button:focus .gft-key{background:rgba(13,17,25,0.14)}
-.gft-foot{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;gap:14px;margin-top:9px;min-height:22px;color:#b4bfd2;font-size:12.5px}
+.gft-answers button:focus .gft-key{background:${PAPER};color:${INK}}
+.gft-foot{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;gap:14px;margin-top:9px;min-height:22px;color:${INK};font-size:12.5px}
 .gft-foot button{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:6px;padding:2px 4px;font:inherit;color:inherit;background:none;cursor:pointer}
-.gft-foot button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.gft-key{display:inline-block;padding:1px 6px;border-radius:5px;background:rgba(232,237,247,0.16);font-size:12px;font-weight:600;line-height:1.5}
+.gft-foot button:focus-visible{outline:3px solid ${BRIDGE};outline-offset:2px}
+.gft-key{display:inline-block;padding:1px 6px;border-radius:5px;background:${INK};color:${PAPER};font-size:12px;font-weight:700;line-height:1.5}
 @media (max-height:560px){.gft{bottom:14px}}
 @media (prefers-reduced-motion:no-preference){.gft{animation:gft-in .16s ease-out}@keyframes gft-in{from{opacity:0;transform:translate(-50%,10px)}}}
 `;
@@ -305,7 +307,8 @@ export function createDialoguePanel(container: HTMLElement, haptics: Haptics): D
       session = { speaker, talk, hooks };
       drawn = null;
       name.textContent = speaker.name;
-      name.style.color = speaker.colour;
+      // Under the name and not in it: most of these colours cannot be read on paper.
+      name.style.borderBottomColor = speaker.colour;
       role.textContent = speaker.role;
       face.style.background = `linear-gradient(${speaker.colour}66,${speaker.colour}2e)`;
       root.hidden = false;
