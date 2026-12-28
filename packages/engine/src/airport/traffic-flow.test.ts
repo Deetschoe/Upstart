@@ -72,10 +72,10 @@ describe('traffic on the way to the airport', () => {
   });
 
   it('never stands for ever where three lanes become two', () => {
-    expect(longestStandS(16500, 2030, 17860)).toBeLessThan(40);
+    expect(longestStandS(14940, 2030, 17860)).toBeLessThan(40);
   }, 30000);
 
   it('lets the left turn out of the airport loop go in the end', () => {
-    expect(longestStandS(17050, 2360, 18080)).toBeLessThan(80);
+    expect(longestStandS(15490, 2360, 18080)).toBeLessThan(80);
   }, 30000);
 });

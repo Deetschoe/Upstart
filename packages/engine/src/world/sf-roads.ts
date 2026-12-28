@@ -142,7 +142,8 @@ export function layRoads(
   isSea?: (x: number, y: number) => boolean,
 ): SfRibbons {
   const ground = groundOf(terrain);
-  const clearanceM = clearanceOf(buildings, terrain, horizontalScale);
+  terrain.computeBoundingBox();
+  const clearanceM = clearanceOf(buildings, terrain.boundingBox!, horizontalScale);
   const normal = new Vector3();
   const isWet =
     isSea ??
@@ -153,6 +154,30 @@ export function layRoads(
       ? 0
       : clearanceM(x / horizontalScale, y / horizontalScale),
   );
+  return { plan, ...ribbonsOf(plan, ground, horizontalScale) };
+}
+
+/**
+ * Lays a plan that has been worked out already, on as much of the land as is passed in. What runs
+ * past its edge is cut off there, so a plan can be laid a piece of land at a time.
+ *
+ * @param isNear Which streets to bother with. The rest still count for how high the others lie.
+ */
+export function layPlan(
+  plan: StreetPlan,
+  terrain: BufferGeometry,
+  horizontalScale: number,
+  isNear: (street: Street) => boolean = () => true,
+): Omit<SfRibbons, 'plan'> {
+  return ribbonsOf(plan, groundOf(terrain), horizontalScale, isNear);
+}
+
+function ribbonsOf(
+  plan: StreetPlan,
+  ground: Ground,
+  horizontalScale: number,
+  isNear: (street: Street) => boolean = () => true,
+): Omit<SfRibbons, 'plan'> {
   const surface: Ground = {
     at: (x, y, into) => ground.at(x / horizontalScale, y / horizontalScale, into),
     cut: (outer) => {
@@ -171,6 +196,9 @@ export function layRoads(
   const paths = new Ribbon(horizontalScale);
 
   plan.streets.forEach((street, order) => {
+    if (!isNear(street)) {
+      return;
+    }
     const layer = (order % LAYERS) * LAYER_M;
     const line = centreLine(street);
     if (street.footpath) {
@@ -226,7 +254,7 @@ export function layRoads(
     flags: ROAD_FLAG.divided,
   };
   for (const street of plan.streets) {
-    if (street.footpath) {
+    if (street.footpath || !isNear(street)) {
       continue;
     }
     for (const section of centreLine(street)) {
@@ -275,7 +303,7 @@ export function layRoads(
       last = here;
     }
   }
-  return { plan, roads: roads.build(), paths: paths.build() };
+  return { roads: roads.build(), paths: paths.build() };
 }
 
 /** Says how far inside the tar of any street but one a point is, or less than 0. */
@@ -862,12 +890,11 @@ function leftOf(outline: readonly MapPoint[], from: MapPoint, to: MapPoint): rea
 }
 
 /** How far a point is from the nearest building, or 0 inside one and off the edge of the land. */
-function clearanceOf(
+export function clearanceOf(
   buildings: readonly BufferGeometry[],
-  terrain: BufferGeometry,
+  { min, max }: { readonly min: MapPoint; readonly max: MapPoint },
   horizontalScale: number,
 ): (x: number, y: number) => number {
-  const { min, max } = terrain.boundingBox!;
   const cell = CLEARANCE_CELL_M / horizontalScale;
   const cols = Math.ceil((max.x - min.x) / cell) + 1;
   const rows = Math.ceil((max.y - min.y) / cell) + 1;

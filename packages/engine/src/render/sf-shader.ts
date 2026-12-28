@@ -14,6 +14,7 @@ import type { Material, WebGLProgramParametersWithUniforms } from 'three';
 
 import { SF_SHEET_Y, SF_SUNK_BRIDGE } from '../world/sf-sea.js';
 import { CITY_FRAGMENT_HEAD, CITY_UNIFORMS } from './city-shader.js';
+import { MODEL_BOX } from '../outer/ground.js';
 import { VICTORIAN_GLSL, VICTORIAN_UNIFORMS, VICTORIAN_VERTEX } from './victorian-shader.js';
 import { BAY_DRIFT, BAY_NOW_GLSL } from '../bay/fog.js';
 import { AIR_WASH, SKY_OVER } from './sky-paint.js';
@@ -32,6 +33,9 @@ export const SF_SURFACE = Object.freeze({
   ground: 9,
   ...SF_GROUND_SURFACE,
 });
+
+/** How a low building in a quarter of sheds says that it is one: a share of all the seeds. */
+export const SF_SHED = Object.freeze({ spread: 61, share: 0.62 });
 
 /**
  * What a face of a landmark is, see `world/sf-landmarks.ts`. Above every other kind, so that one
@@ -112,7 +116,9 @@ float sfFlag(float flags, float bit) {
 float sfDistrict(float run, float top, float seed) {
   vec2 at = vCityPosition.xz;
   if (top > 26.0 && (distance(at, vec2(1650.0, -1200.0)) < 1100.0 || top > 60.0)) return 1.0;
-  return top < 22.0 && fract(seed * 61.0) < 0.62 && distance(at, vec2(1150.0, 200.0)) < 950.0 ? 2.0 : 0.0;
+  // Round the model the seeds were dealt out by what each building is. See outer/districts.ts.
+  bool dealt = at.y > ${MODEL_BOX.maxZ.toFixed(1)} || at.y < ${MODEL_BOX.minZ.toFixed(1)} || at.x < ${MODEL_BOX.minX.toFixed(1)};
+  return top < 22.0 && fract(seed * ${SF_SHED.spread.toFixed(2)}) < ${SF_SHED.share.toFixed(2)} && (dealt || distance(at, vec2(1150.0, 200.0)) < 950.0) ? 2.0 : 0.0;
 }
 
 // Streets and pavements. A mesh without the ribbon's numbers reads as open road, and is only tar.

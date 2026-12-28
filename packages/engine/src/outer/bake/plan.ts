@@ -1,0 +1,316 @@
+/**
+ * One plan of every street round the model, joined to the streets that are there already.
+ *
+ * Planned whole, because a street's width and where it lies come from all it runs past, and then
+ * laid a block of squares at a time: see `block.ts`.
+ */
+import type { BufferGeometry } from 'three';
+
+import type { LandShape } from '../../world/sf-land-use.js';
+import { clearanceOf } from '../../world/sf-roads.js';
+import { openWater } from '../../world/sf-source.js';
+import {
+  planStreets,
+  type MapPoint,
+  type Street,
+  type StreetPlan,
+} from '../../world/sf-streets.js';
+import type { Way } from '../../world/sf-ways.js';
+import { DISTRICT_BOX, MODEL_BOX, OUTER_BOX, type Box } from '../ground.js';
+import type { Outline } from './clip.js';
+import { grown, type Frame } from './frame.js';
+
+/** Where a street of the model or the quarter leaves off, from `content/osm/outer-seams.json`. */
+export interface Anchor {
+  readonly x: number;
+  readonly z: number;
+  /** The way it runs there. */
+  readonly ux: number;
+  readonly uz: number;
+  readonly halfM: number;
+  readonly pavementM: number;
+  readonly footpath: boolean;
+  /** It stops here, short of the edge, and what is between is ours to lay. */
+  readonly isEnd?: boolean;
+}
+
+/** A bit of street over the edge of the model, up to where the model's own begins. */
+export interface Apron {
+  readonly street: Street;
+  readonly within: Outline;
+}
+
+export interface OuterPlan extends StreetPlan {
+  readonly aprons: readonly Apron[];
+  /** How many of the anchors have a street of ours to them. */
+  readonly joined: number;
+}
+
+/** Ways are followed this far into what is not ours, to find the junctions there. */
+const INWARDS_M = 130;
+const REACH_M = 11;
+/** How far from an anchor our streets are bent towards it. */
+const BEND_M = 75;
+const HOLD_M = 6;
+const STEP_M = 9;
+/** Ours may be made this much wider than the houses would have it, to match its neighbour. */
+const WIDEN_M = 0.9;
+const SEA_CELL_M = 4;
+
+const lengthOf = (x: number, y: number): number => Math.hypot(x, y);
+
+export function planOuter(
+  ways: readonly Way[],
+  shapes: readonly LandShape[],
+  roofs: BufferGeometry,
+  anchors: readonly Anchor[],
+  frame: Frame,
+): OuterPlan {
+  const { horizontalScale } = frame.placement;
+  const near = grown(OUTER_BOX, 24);
+  const mine = ways.flatMap((way) => cutTo(way, near, frame)).filter((way) => isOurs(way, frame));
+  const isSea = openWater(mine, seaOf(shapes, frame));
+  const box = outlineOf(grown(OUTER_BOX, 40), frame, 1 / horizontalScale);
+  const clearanceM = clearanceOf(
+    [roofs],
+    { min: { x: box.minX, y: box.minY }, max: { x: box.maxX, y: box.maxY } },
+    horizontalScale,
+  );
+  const plan = planStreets(mine, (x, y) =>
+    isSea(x, y) ? 0 : clearanceM(x / horizontalScale, y / horizontalScale),
+  );
+  return joined(plan, anchors, frame);
+}
+
+/** A box of the game in the planner's metres, or in the model's units with a scale. */
+export function outlineOf(box: Box, frame: Frame, scale = 1): Outline {
+  const from = frame.toMap({ x: box.minX, z: box.maxZ });
+  const to = frame.toMap({ x: box.maxX, z: box.minZ });
+  return {
+    minX: from.x * scale,
+    maxX: to.x * scale,
+    minY: from.y * scale,
+    maxY: to.y * scale,
+  };
+}
+
+const isWithin = ({ minX, maxX, minY, maxY }: Outline, { x, y }: MapPoint): boolean =>
+  x >= minX && x <= maxX && y >= minY && y <= maxY;
+
+/** The stretches of a way that are inside a box, ended on its edge. */
+function cutTo(way: Way, box: Box, frame: Frame): readonly Way[] {
+  const outline = outlineOf(box, frame);
+  if (way.points.every((point) => isWithin(outline, point))) {
+    return [way];
+  }
+  const runs: MapPoint[][] = [];
+  let run: MapPoint[] = [];
+  way.points.forEach((to, at) => {
+    const from = way.points[at - 1];
+    if (from !== undefined) {
+      let [start, end] = [0, 1];
+      for (const [d, off] of [
+        [to.x - from.x, from.x - outline.minX],
+        [from.x - to.x, outline.maxX - from.x],
+        [to.y - from.y, from.y - outline.minY],
+        [from.y - to.y, outline.maxY - from.y],
+      ] as const) {
+        if (d === 0 ? off < 0 : false) {
+          end = -1;
+        } else if (d > 0) {
+          start = Math.max(start, -off / d);
+        } else if (d < 0) {
+          end = Math.min(end, off / -d);
+        }
+      }
+      const at2 = (share: number): MapPoint => ({
+        x: from.x + (to.x - from.x) * share,
+        y: from.y + (to.y - from.y) * share,
+      });
+      if (start < end) {
+        if (run.length === 0) {
+          run.push(start === 0 ? from : at2(start));
+        }
+        run.push(end === 1 ? to : at2(end));
+      }
+      if (end < 1 && run.length > 0) {
+        runs.push(run);
+        run = [];
+      }
+    }
+  });
+  if (run.length > 1) {
+    runs.push(run);
+  }
+  return runs.filter((points) => points.length > 1).map((points) => ({ ...way, points }));
+}
+
+/** Any of it on our ground, or near enough to it to matter there. */
+function isOurs({ points }: Way, frame: Frame): boolean {
+  const others = [MODEL_BOX, DISTRICT_BOX].map((box) => outlineOf(grown(box, -INWARDS_M), frame));
+  return !others.some((box) => points.every((point) => isWithin(box, point)));
+}
+
+/** The sea and the lakes, less the piers that stand in them, on a raster. */
+function seaOf(shapes: readonly LandShape[], frame: Frame): (x: number, y: number) => boolean {
+  const { minX, maxX, minY, maxY } = outlineOf(grown(OUTER_BOX, 60), frame);
+  const cols = Math.ceil((maxX - minX) / SEA_CELL_M);
+  const rows = Math.ceil((maxY - minY) / SEA_CELL_M);
+  const wet = new Uint8Array(cols * rows);
+  for (const [kind, value] of [
+    ['water', 1],
+    ['pier', 0],
+  ] as const) {
+    for (const shape of shapes) {
+      if (shape.kind === kind) {
+        for (let row = 0; row < rows; row += 1) {
+          const y = minY + (row + 0.5) * SEA_CELL_M;
+          const hits: number[] = [];
+          for (const ring of shape.rings) {
+            ring.forEach((to, at) => {
+              const from = ring.at(at - 1)!;
+              if (from.y > y !== to.y > y) {
+                hits.push(from.x + ((y - from.y) / (to.y - from.y)) * (to.x - from.x));
+              }
+            });
+          }
+          hits.sort((a, b) => a - b);
+          for (let n = 0; n + 1 < hits.length; n += 2) {
+            const first = Math.max(0, Math.ceil((hits[n]! - minX) / SEA_CELL_M - 0.5));
+            const last = Math.min(cols - 1, Math.floor((hits[n + 1]! - minX) / SEA_CELL_M - 0.5));
+            wet.fill(value, row * cols + first, row * cols + Math.max(first, last + 1));
+          }
+        }
+      }
+    }
+  }
+  return (x, y) => {
+    const col = Math.floor((x - minX) / SEA_CELL_M);
+    const row = Math.floor((y - minY) / SEA_CELL_M);
+    return col < 0 || col >= cols || row < 0 || row >= rows || wet[row * cols + col] === 1;
+  };
+}
+
+interface Pull {
+  readonly at: MapPoint;
+  readonly by: MapPoint;
+}
+
+/** Moves the ends of our streets onto the ends of theirs, and all that meets there with them. */
+function joined(plan: StreetPlan, anchors: readonly Anchor[], frame: Frame): OuterPlan {
+  const pulls: Pull[] = [];
+  const widths = new Map<Street, Anchor>();
+  const ends: { readonly street: Street; readonly anchor: Anchor }[] = [];
+  for (const anchor of anchors) {
+    const at = frame.toMap(anchor);
+    let best: { street: Street; to: MapPoint; away: number } | null = null;
+    for (const street of plan.streets) {
+      if (street.footpath !== anchor.footpath) {
+        continue;
+      }
+      street.points.slice(1).forEach((to, index) => {
+        const from = street.points[index]!;
+        const [dx, dy] = [to.x - from.x, to.y - from.y];
+        const long = lengthOf(dx, dy) || 1;
+        if (Math.abs((dx * anchor.ux - dy * anchor.uz) / long) < 0.86) {
+          return;
+        }
+        const along = ((at.x - from.x) * dx + (at.y - from.y) * dy) / (long * long);
+        const share = Math.min(1, Math.max(0, along));
+        const there = { x: from.x + dx * share, y: from.y + dy * share };
+        const away = lengthOf(there.x - at.x, there.y - at.y);
+        if (away < (best?.away ?? REACH_M)) {
+          best = { street, to: there, away };
+        }
+      });
+    }
+    const found = best as { street: Street; to: MapPoint } | null;
+    if (found === null) {
+      continue;
+    }
+    pulls.push({ at: found.to, by: { x: at.x - found.to.x, y: at.y - found.to.y } });
+    if (!widths.has(found.street)) {
+      widths.set(found.street, anchor);
+    }
+    if (anchor.isEnd === true) {
+      ends.push({ street: found.street, anchor });
+    }
+  }
+
+  const bent = (point: MapPoint): MapPoint => {
+    let [x, y, all] = [0, 0, 0];
+    for (const { at, by } of pulls) {
+      const away = lengthOf(point.x - at.x, point.y - at.y);
+      if (away < BEND_M) {
+        const t = Math.min(1, Math.max(0, (away - HOLD_M) / (BEND_M - HOLD_M)));
+        const share = 1 - t * t * (3 - 2 * t);
+        x += by.x * share;
+        y += by.y * share;
+        all += share;
+      }
+    }
+    const most = Math.max(1, all);
+    return all === 0 ? point : { ...point, x: point.x + x / most, y: point.y + y / most };
+  };
+  const isPulled = (from: MapPoint, to: MapPoint): boolean => {
+    const long = lengthOf(to.x - from.x, to.y - from.y);
+    return pulls.some(
+      ({ at }) =>
+        lengthOf(at.x - from.x, at.y - from.y) + lengthOf(at.x - to.x, at.y - to.y) <
+        long + BEND_M * 2,
+    );
+  };
+  const bend = (points: readonly MapPoint[]): readonly MapPoint[] =>
+    points.flatMap((to, index) => {
+      const from = points[index - 1];
+      if (from === undefined || !isPulled(from, to)) {
+        return [bent(to)];
+      }
+      const steps = Math.ceil(lengthOf(to.x - from.x, to.y - from.y) / STEP_M);
+      return Array.from({ length: steps }, (_, step) =>
+        bent({
+          x: from.x + ((to.x - from.x) * (step + 1)) / steps,
+          y: from.y + ((to.y - from.y) * (step + 1)) / steps,
+        }),
+      );
+    });
+  const moved = new Map<Street, Street>();
+  for (const street of plan.streets) {
+    const wide = widths.get(street);
+    const halfM = wide === undefined ? street.halfM : Math.min(wide.halfM, street.halfM + WIDEN_M);
+    const room = street.halfM + street.pavementM + 0.4;
+    const pavementM =
+      wide === undefined || street.pavementM === 0
+        ? street.pavementM
+        : Math.max(1.2, Math.min(wide.pavementM, room - halfM));
+    moved.set(street, { ...street, points: bend(street.points), halfM, pavementM });
+  }
+  return {
+    streets: plan.streets.map((street) => moved.get(street)!),
+    corners: plan.corners.map(({ corner, from, to }) => ({
+      corner: bent(corner),
+      from: bent(from),
+      to: bent(to),
+    })),
+    aprons: ends.map(({ street, anchor }) => ({
+      street: moved.get(street)!,
+      within: outlineOf(apronOf(anchor), frame),
+    })),
+    joined: pulls.length,
+  };
+}
+
+/** From where a street of the model stops to the nearest edge that it was going to. */
+function apronOf({ x, z, ux, uz, halfM, pavementM }: Anchor): Box {
+  const wide = halfM + pavementM + 5;
+  const sides = [
+    { off: x - MODEL_BOX.minX, towards: -ux, box: { minX: MODEL_BOX.minX, maxX: x + 1 } },
+    { off: MODEL_BOX.maxX - x, towards: ux, box: { minX: x - 1, maxX: MODEL_BOX.maxX } },
+    { off: z - MODEL_BOX.minZ, towards: -uz, box: { minZ: MODEL_BOX.minZ, maxZ: z + 1 } },
+    { off: MODEL_BOX.maxZ - z, towards: uz, box: { minZ: z - 1, maxZ: MODEL_BOX.maxZ } },
+  ].filter(({ off, towards }) => off >= 0 && towards > 0.3);
+  const { box, off } = sides.sort((a, b) => a.off / a.towards - b.off / b.towards)[0]!;
+  // It leans, and is as much farther along the edge by the time it is there.
+  const lean = wide + off;
+  return { minX: x - lean, maxX: x + lean, minZ: z - lean, maxZ: z + lean, ...box };
+}

@@ -13,7 +13,10 @@
  * decimetres in the model's own frame, each as the step from the one before. Read by
  * `world/sf-ways.ts`, which says what the letters mean.
  *
- *   node scripts/sf-ways.mjs [answer.json]     an Overpass answer already on disk, or a new one
+ *   node scripts/sf-ways.mjs [--outer] [answer.json]   an Overpass answer already on disk, or a new one
+ *
+ * With `--outer` it is the ways of the whole city, for the squares round the model that
+ * `scripts/outer/bake.mjs` makes, and they go to `content/osm/outer-ways.txt`.
  *
  * Map data (c) OpenStreetMap contributors, ODbL.
  */
@@ -22,10 +25,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const OUTPUT = join(ROOT, 'content/osm/san-francisco-ways.txt');
+const isOuter = process.argv.includes('--outer');
+const [saved] = process.argv.slice(2).filter((word) => word !== '--outer');
+const OUTPUT = join(ROOT, `content/osm/${isOuter ? 'outer' : 'san-francisco'}-ways.txt`);
+const WHERE = isOuter ? '37.735,-122.530,37.840,-122.360' : '37.735,-122.462,37.812,-122.372';
 const SERVER = 'https://overpass-api.de/api/interpreter';
-const QUERY =
-  '[out:json][timeout:150];way["highway"](37.735,-122.462,37.812,-122.372);out body geom;';
+const QUERY = `[out:json][timeout:150];way["highway"](${WHERE});out body geom;`;
 
 /**
  * Where the model's zero is in web mercator. Found by laying the model's 52,000 street corners over
@@ -106,7 +111,6 @@ function lineOf({ tags, geometry }) {
 }
 
 async function answer() {
-  const [saved] = process.argv.slice(2);
   if (saved !== undefined) return JSON.parse(await readFile(saved, 'utf8'));
   const response = await fetch(SERVER, {
     method: 'POST',

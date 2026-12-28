@@ -9,7 +9,7 @@
  */
 import { BufferAttribute, Color, type BufferGeometry } from 'three';
 
-import { SF_SURFACE } from '../render/sf-shader.js';
+import { SF_SHED, SF_SURFACE } from '../render/sf-shader.js';
 
 /** Painted plaster and timber, the same family of colours the streamed Mission is drawn in. */
 const FACADES: readonly Color[] = Object.freeze(
@@ -30,12 +30,36 @@ export const LAND = Object.freeze(new Color(0xb7b2a2));
 const LEVEL = 0.7;
 /** Taller than this is offices or a block of flats, which stand on shops and not garages. */
 const TALL_M = 17;
+/** Out of 256: how many of the rest have a shop front all the same. */
+const SHOP_SEEDS = 56;
 /** What the attributes are stored in, and the most of it 16 bits hold. */
 const CM = 100;
 const MAX_CM = 65_535;
 
 function centimetres(metres: number): number {
   return Math.min(MAX_CM, Math.max(0, Math.round(metres * CM)));
+}
+
+/** Roofs are told apart in steps of this many to a metre. */
+export const ROOF_STEPS = 50;
+
+/** Knuth's multiplier, because roof heights are close together and their hashes must not be. */
+function hashOf(roofStep: number): number {
+  return Math.imul(roofStep, 2_654_435_761) >>> 0;
+}
+
+/** What a wall under a roof of a certain height is painted, for a bake that gets to choose it. */
+export function paintOf(
+  roofStep: number,
+  wallM: number,
+): { readonly colour: number; readonly isShop: boolean; readonly isShed: boolean } {
+  const hash = hashOf(roofStep);
+  const seed = (hash >>> 20) & 255;
+  return {
+    colour: (hash >>> 8) % FACADES.length,
+    isShop: wallM > TALL_M || seed < SHOP_SEEDS,
+    isShed: ((seed / 255) * SF_SHED.spread) % 1 < SF_SHED.share,
+  };
 }
 
 /**
@@ -93,8 +117,7 @@ export function paintLayer(name: string, geometry: BufferGeometry, horizontalSca
       const corners = [at(i), at(i + 1), at(i + 2)] as const;
       const [a, b, c] = corners;
       const top = Math.max(position.getZ(a), position.getZ(b), position.getZ(c));
-      // Knuth's multiplier, because roof heights are close together and their hashes must not be.
-      const hash = Math.imul(Math.round(top * 50), 2_654_435_761) >>> 0;
+      const hash = hashOf(Math.round(top * ROOF_STEPS));
       const seed = (hash >>> 20) & 255;
       if (Math.abs(normal.getZ(a)) > LEVEL) {
         const roof = ROOFS[(hash >>> 12) % ROOFS.length] ?? LAND;
@@ -107,7 +130,7 @@ export function paintLayer(name: string, geometry: BufferGeometry, horizontalSca
       const paint = FACADES[(hash >>> 8) % FACADES.length] ?? LAND;
       const ground = Math.max(foot[a] ?? top, foot[b] ?? top, foot[c] ?? top);
       const height = centimetres(top - ground);
-      const kind = height > TALL_M * CM || seed < 56 ? SF_SURFACE.shop : SF_SURFACE.home;
+      const kind = height > TALL_M * CM || seed < SHOP_SEEDS ? SF_SURFACE.shop : SF_SURFACE.home;
       // The corner farthest west, then south, is where the wall starts for both its triangles.
       let from = a;
       let to = a;

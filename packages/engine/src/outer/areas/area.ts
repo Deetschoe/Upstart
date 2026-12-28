@@ -1,0 +1,39 @@
+/** What a place that is built by hand can ask of the open data round it. See `index.ts`. */
+
+/** Corners in the game's metres, `[x, z]`, in either direction. The last joins the first. */
+export type Corners = readonly (readonly [x: number, z: number])[];
+
+export interface LevelGround {
+  readonly within: Corners;
+  readonly y: number;
+  /** How far outside the outline the ground takes to get back to what it was. */
+  readonly fadeM: number;
+}
+
+export interface OuterPlace {
+  /** As the map lists it. */
+  readonly name: string;
+  readonly x: number;
+  readonly z: number;
+}
+
+export interface OuterArea {
+  /** No house whose middle is inside is put up. */
+  readonly houses: readonly Corners[];
+  /** No street or path is laid inside. One that comes from outside ends at the line. */
+  readonly streets: readonly Corners[];
+  /** No tree, lamp, bench or parked car is put here. */
+  readonly furniture: readonly Corners[];
+  /** Ground that is made flat. Points of it are 26 m by 19 m apart, so not for steps or kerbs. */
+  readonly level: readonly LevelGround[];
+  /** For the map's list and its search. */
+  readonly places: readonly OuterPlace[];
+}
+
+export const NOTHING: OuterArea = Object.freeze({
+  houses: [],
+  streets: [],
+  furniture: [],
+  level: [],
+  places: [],
+});

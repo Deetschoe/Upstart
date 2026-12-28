@@ -15,7 +15,7 @@ import { bakeSfHeightfield, bakeSfRoads, type SfHeightfield } from './sf-heightf
 import { FAR_SLACK, LAND_FLOOR_M, cutLand, sinkWalls } from './sf-cut.js';
 import { mapLand } from './sf-land-map.js';
 import { readLandUse, type LandShape } from './sf-land-use.js';
-import { settleLand, surveyOf } from './sf-land.js';
+import { settleLand, surveyOf, type Survey } from './sf-land.js';
 import { raiseLandmarks } from './sf-landmarks.js';
 import { layRoads, turnOver } from './sf-roads.js';
 import { clearStations } from './sf-stations.js';
@@ -38,6 +38,8 @@ export interface SfSource {
   readonly isRoad: (x: number, z: number) => boolean;
   /** Every street that was drawn, or null for a model that has none. */
   readonly plan: StreetPlan | null;
+  /** The heights the land was cut from, in model units. What is baked round the model meets them. */
+  readonly survey: Survey | null;
 }
 
 /**
@@ -96,7 +98,7 @@ function flattenStreets(
   ways: readonly Way[],
   shapes: readonly LandShape[],
   horizontalScale: number,
-): StreetPlan | null {
+): Pick<SfSource, 'plan' | 'survey'> {
   const bars: Mesh<BufferGeometry>[] = [];
   const buildings: BufferGeometry[] = [];
   const terrain: Mesh<BufferGeometry>[] = [];
@@ -125,7 +127,7 @@ function flattenStreets(
   const [ground] = terrain;
   const [roads, paths, ...spare] = bars;
   if (ground === undefined || roads === undefined || paths === undefined) {
-    return null;
+    return { plan: null, survey: null };
   }
   clearStations(buildings, ways, horizontalScale);
   tidyHouses(buildings, horizontalScale);
@@ -154,7 +156,7 @@ function flattenStreets(
   for (const bar of spare) {
     bar.removeFromParent();
   }
-  return ribbons.plan;
+  return { plan: ribbons.plan, survey };
 }
 
 /**
@@ -177,7 +179,8 @@ export async function prepareSfSource(
 
   const { horizontalScale } = placement;
   const lines = [...readWays(ways, horizontalScale), slipRoad(placement)];
-  const plan = flattenStreets(root, lines, readLandUse(landUse, horizontalScale), horizontalScale);
+  const shapes = readLandUse(landUse, horizontalScale);
+  const { plan, survey } = flattenStreets(root, lines, shapes, horizontalScale);
   const spent = new Set<Material>();
   root.traverse((node) => {
     if (node instanceof Mesh) {
@@ -196,5 +199,5 @@ export async function prepareSfSource(
 
   raiseLandmarks(root);
   const heightfield = bakeSfHeightfield(root);
-  return { root, heightfield, isRoad: bakeSfRoads(root, heightfield), plan };
+  return { root, heightfield, isRoad: bakeSfRoads(root, heightfield), plan, survey };
 }

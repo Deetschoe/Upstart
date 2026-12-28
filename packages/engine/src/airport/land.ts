@@ -11,6 +11,7 @@
 
 import { reliefAt, reliefShare } from '../district/relief.js';
 
+import { FOOTHILLS } from './foothills.js';
 import { FREEWAY_JOIN, SEAM_HEIGHTS, SEAM_STEP, SEAM_X0, STREET_JOINS, type Join } from './edge.js';
 import { hash2 } from './hash.js';
 
@@ -145,7 +146,21 @@ export function wildHeight(x: number, z: number): number {
   h += (AIRPORT_Y - h) * levelled(x, z);
   const inland = inlandAt(x, z);
   if (inland < 90) h = SEA_FLOOR_Y + (Math.max(h, 1.4) - SEA_FLOOR_Y) * smoothstep(-25, 90, inland);
-  return h;
+  const real = smoothstep(3300, 3500, z) * (1 - smoothstep(3760, 4060, z));
+  return real > 0 ? h + (foothillAt(x, z) - h) * real : h;
+}
+
+/** The true hills, where the city that was laid from open data ends. See `outer/`. */
+function foothillAt(x: number, z: number): number {
+  const { stepM, minX, minZ, cols, heights } = FOOTHILLS;
+  const rows = heights.length / cols;
+  const across = Math.min(cols - 1.001, Math.max(0, (x - minX) / stepM));
+  const down = Math.min(rows - 1.001, Math.max(0, (z - minZ) / stepM));
+  const at = Math.floor(down) * cols + Math.floor(across);
+  const [u, v] = [across % 1, down % 1];
+  const top = (heights[at] ?? 0) * (1 - u) + (heights[at + 1] ?? 0) * u;
+  const low = (heights[at + cols] ?? 0) * (1 - u) + (heights[at + cols + 1] ?? 0) * u;
+  return top * (1 - v) + low * v;
 }
 
 /** A road cut through the hills: how much of the ground here is its own, and at what height. */
