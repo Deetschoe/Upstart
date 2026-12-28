@@ -66,7 +66,7 @@ function fog(isNight: boolean): string {
     : ['#4f8064', '#dfe8ea', '#eef3f2', '#ffffff'];
   const lamp = isNight ? '#ff6b52' : BRIDGE;
   return `<path d="M40 470C96 402 142 372 176 368C214 372 262 410 326 456V640H40Z" fill="${hill}" ${LINE}/>
-<g transform="translate(0 146) scale(1 .6)"><path d="M150 372L166 206M202 372L186 206M176 366V214M154 330H198M159 286H193M163 246H189" fill="none" stroke="${BRIDGE}" stroke-width="6" stroke-linecap="round"/>
+<g transform="translate(0 205) scale(1 .44)"><path d="M150 372L166 206M202 372L186 206M176 366V214M154 330H198M159 286H193M163 246H189" fill="none" stroke="${BRIDGE}" stroke-width="6" stroke-linecap="round"/>
 <path d="M164 208V132M188 208V132M176 214V116" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
 <circle cx="164" cy="130" r="4" fill="${lamp}"/><circle cx="188" cy="130" r="4" fill="${lamp}"/><circle cx="176" cy="113" r="4" fill="${lamp}"/></g>
 <path d="M-6 438C28 408 66 414 86 434C116 404 166 408 186 432C222 402 268 408 288 430C304 418 318 416 332 420V644H-6Z" fill="${one}"/>

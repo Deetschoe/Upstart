@@ -59,6 +59,7 @@ const STYLE = `
 .gpm-to i[data-none]{color:${INK};background:none;box-shadow:none;border:2px dashed ${INK}}
 .gpm-to span{max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gfp .gpm-to:hover i{filter:brightness(1.12)}
+.gfp.gph .gpm-to:is(:focus-visible,:focus){outline-offset:-3px}
 .gpm-card{padding:2px 16px 0}
 .gpm-name{display:grid;grid-template-columns:48px minmax(0,1fr) 38px;align-items:center;gap:0 12px}
 .gpm-name .gpm-badge{width:48px;height:48px;border-radius:16px;padding:0}
