@@ -7,6 +7,7 @@
  * layer or panel decides who gets hired, what anything pays or whether a door is locked.
  */
 
+import type { IconName } from '../ui/icons.js';
 import type { CompanyCatalogue } from '@upstart/shared';
 
 import type { PersonId } from '../people/cast-ids.js';
@@ -33,6 +34,14 @@ export interface CareerCard {
   readonly note: string | null;
   readonly dollars: number;
   readonly target: CareerTarget | null;
+  /** The goal in as few words as will do, for beside a picture of where it is. */
+  readonly short?: string;
+  /** `note` is what has just happened, and worth a moment on screen. */
+  readonly isNews?: boolean;
+  /** The leaf of the calendar. `slot` counts the parts of the day already used, up to three. */
+  readonly day?: { readonly weekday: string; readonly date: number; readonly slot: number };
+  /** What the next rent takes, food included, and in how many days. */
+  readonly rent?: { readonly dollars: number; readonly inDays: number };
 }
 
 /** Somebody in an office, a lobby or on a pavement, and what they have to say just now. */
@@ -145,6 +154,18 @@ export interface PhoneAction {
   readonly label: string;
   /** Why it cannot be pressed, in words. `null` when it can. */
   readonly blocked: string | null;
+  /** The same in pictures. `label` and `blocked` are then only spoken. */
+  readonly look?: ActionLook;
+}
+export interface ActionLook {
+  readonly icon: IconName;
+  readonly short: string;
+  /** What it moves and which way, what it costs, or what is still missing for it. */
+  readonly marks: readonly {
+    readonly icon: IconName;
+    readonly way?: 'up' | 'down';
+    readonly text?: string;
+  }[];
 }
 export interface PhoneRow {
   readonly id: string;
@@ -156,6 +177,15 @@ export interface PhoneRow {
   /** Where "show me" leads. */
   readonly target: CareerTarget | null;
   readonly actions: readonly PhoneAction[];
+  /** How it is drawn until it is opened. Left out, it is the title and a line of the text. */
+  readonly look?: PhoneRowLook;
+}
+export interface PhoneRowLook {
+  readonly icon: IconName;
+  /** As few words as will do. The title itself when left out. */
+  readonly short?: string;
+  /** How far along it is, for whatever has a number to reach. */
+  readonly bar?: { readonly has: number; readonly of: number };
 }
 export interface PhonePage {
   readonly app: PhoneApp;
@@ -174,6 +204,15 @@ export interface CareerPage {
   readonly title: string;
   readonly lines: readonly string[];
   readonly choices: readonly PhoneAction[];
+  /** The numbers the choice is made with, each beside its picture. */
+  readonly facts?: readonly PageFact[];
+}
+export interface PageFact {
+  readonly icon: IconName;
+  /** The whole of it in words, for whoever does not see the picture. */
+  readonly says: string;
+  readonly text?: string;
+  readonly bar?: { readonly has: number; readonly of: number };
 }
 
 /** What sits at a door besides its company. */

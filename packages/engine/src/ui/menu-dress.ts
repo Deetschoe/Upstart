@@ -1,0 +1,167 @@
+/**
+ * Pictures for the list both menus share.
+ *
+ * `menu-view.ts` builds the list and owns the focus, the pages behind it and every key. This only
+ * changes how the list looks, after it is built and before it is drawn: the name and the line of
+ * each entry stay where they were, for a screen reader and for whatever looks an entry up by them,
+ * and a picture with a word or two is put in front. Nothing is moved, because an element that is
+ * moved loses the focus it had.
+ */
+
+import { icon, iconMarkup, type IconName } from './icons.js';
+import { addPaperStyle, addStyle, BRIDGE, INK, INK_SOFT, PAPER, PARK } from './paper.js';
+
+/** One of the ways to play: a picture postcard with its name on it. */
+export interface PosterLook {
+  readonly kind: 'poster';
+  /** Markup of our own making, never a player's. */
+  readonly scene: string;
+  readonly name: string;
+  /** Where the player had got to, or what opens it. At most a few words, or a picture of it. */
+  readonly foot: readonly (string | HTMLElement)[];
+  readonly isLocked: boolean;
+}
+
+/** A square with a picture. The words are beside it when it is chosen. */
+export interface ToolLook {
+  readonly kind: 'tool';
+  readonly icon: IconName;
+  readonly name: string;
+}
+
+/** A square with a picture and its one or two words, always. */
+export interface TileLook {
+  readonly kind: 'tile';
+  readonly icon: IconName;
+  readonly name: string;
+}
+
+export type EntryLook = PosterLook | ToolLook | TileLook;
+
+const STYLE_ID = 'upstart-menu-dress';
+
+const HIDDEN =
+  'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+
+const STYLE = `
+.gfm:has(.up-deck) .gfm-foot,.gfm .gfm-wake{display:none}
+.gfm:has(.up-deck) .gfm-stage{bottom:0}
+.gfm .up-deck{display:flex;flex-wrap:wrap;margin:clamp(18px,4vh,40px) 0 0;gap:14px}
+.gfm .up-deck li,.gfm .up-deck li+li{margin:0}
+.gfm .up-deck .gfm-name,.gfm .up-deck .gfm-line{${HIDDEN}}
+.gfm .up-deck .gfm-item{overflow:visible;height:auto;padding:0}
+.gfm .up-deck .gfm-item[data-selected]{background:none;color:inherit}
+
+.gfm .up-posters{width:min(58vw,760px)}
+.gfm .up-posters li.up-poster{flex:0 0 calc((100% - 28px)/3)}
+.gfm .up-deck .up-poster .gfm-item{position:relative;height:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;border-radius:10px;background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK};transition:transform .14s ease-out}
+.gfm .up-poster .gfm-item[data-selected]{background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},0 0 0 6px #ffb347;transform:translateY(-6px)}
+.gfm .up-poster .up-scene{display:block;margin:7px 7px 0;border-radius:5px;overflow:hidden;line-height:0}
+.up-scene svg{display:block;width:100%;height:auto}
+.up-poster [data-locked] .up-scene{filter:grayscale(.85) brightness(.78)}
+.gfm .up-poster .up-words{display:block;padding:9px 12px 11px;overflow:visible;white-space:normal}
+.gfm .up-poster .up-title{display:block;font-size:clamp(14px,1.45vw,19px);line-height:1.15;font-weight:760;letter-spacing:-.015em;overflow:visible;white-space:normal}
+.gfm .up-poster .up-foot{display:flex;align-items:center;gap:6px;min-height:22px;margin-top:5px;font-size:13px;line-height:1.25;font-weight:600;color:${INK_SOFT};overflow:visible;white-space:normal;font-variant-numeric:tabular-nums}
+.up-lock{position:absolute;top:18px;right:18px;display:grid!important;place-items:center;width:42px;height:42px;border-radius:50%;background:${PAPER};color:${BRIDGE};box-shadow:0 0 0 1.5px ${INK}}
+.gfm .up-steps{display:flex;gap:2px;flex:1;min-width:0;overflow:visible}
+.gfm .up-steps i{flex:1;height:7px;border-radius:1px;background:rgba(23,35,58,.2)}
+.gfm .up-steps i[data-on]{background:${PARK}}
+
+.gfm .up-break{flex:0 0 100%;height:0;margin:0}
+.up-tool .gfm-item{position:relative;display:grid;place-items:center;width:52px}
+.gfm .up-deck .up-tool .gfm-item{height:52px;border-radius:10px;background:rgba(10,14,22,.62);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(247,240,223,.6)}
+.gfm .up-deck .up-tool .gfm-item[data-selected]{background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},0 0 0 5px #ffb347}
+.gfm .up-tool .up-tip{position:absolute;left:50%;top:calc(100% + 11px);transform:translateX(-50%);padding:3px 9px;border-radius:5px;background:${INK};color:#fff;font-size:13px;font-weight:650;opacity:0;pointer-events:none;overflow:visible}
+.gfm .up-tool:first-of-type .up-tip{left:0;transform:none}
+.up-tool [data-selected] .up-tip{opacity:1}
+.gfm .up-tool.up-first .up-tip{left:0;transform:none}
+
+.gfm .up-tiles{display:grid;grid-template-columns:repeat(auto-fill,132px);width:min(600px,100%);gap:12px}
+.up-tile .gfm-item{position:relative}
+.gfm .up-deck .up-tile .gfm-item{height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;border-radius:9px;background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},inset 0 0 0 3px ${PAPER},inset 0 0 0 4px rgba(23,35,58,.4);transition:transform .14s ease-out}
+.gfm .up-deck .up-tile .gfm-item[data-selected]{background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},0 0 0 6px #ffb347;transform:translateY(-3px)}
+.gfm .up-tile .up-word{display:block;font-size:15px;line-height:1.15;font-weight:700;text-align:center;white-space:normal;overflow:visible}
+.gfm-item[data-selected] .up-icon{color:${BRIDGE}}
+
+.gfm-set small{opacity:0}
+.gfm-set:focus-within small,.gfm-set:hover small{opacity:1}
+@media (max-width:760px){.gfm .up-posters{width:100%}}
+@media (max-height:620px){.gfm .up-deck{margin-top:14px;gap:10px}.gfm .up-deck .up-tile .gfm-item{height:84px;gap:5px}.gfm-main .gfm-stage h1{font-size:44px}.gfm .up-posters{width:min(50vw,560px)}}
+`;
+
+function part(className: string): HTMLSpanElement {
+  const node = document.createElement('span');
+  node.className = className;
+  node.setAttribute('aria-hidden', 'true');
+  return node;
+}
+
+function dressPoster(button: HTMLElement, look: PosterLook): void {
+  const scene = part('up-scene');
+  scene.innerHTML = look.scene;
+  const words = part('up-words');
+  const name = part('up-title');
+  name.textContent = look.name;
+  words.append(name);
+  if (look.foot.length > 0) {
+    const foot = part('up-foot');
+    foot.append(...look.foot);
+    words.append(foot);
+  }
+  button.append(scene, words);
+  if (look.isLocked) {
+    const lock = part('up-lock');
+    lock.innerHTML = iconMarkup('lock', 26);
+    button.append(lock);
+  }
+}
+
+function dressSmall(button: HTMLElement, look: ToolLook | TileLook): void {
+  const picture = icon(look.icon, look.kind === 'tool' ? 26 : 36);
+  const words = part(look.kind === 'tool' ? 'up-tip' : 'up-word');
+  words.textContent = look.name;
+  button.append(picture, words);
+}
+
+/** Dresses the list that is up, if one is. An entry `lookOf` has nothing for keeps its words. */
+export function dressMenu(root: HTMLElement, lookOf: (id: string) => EntryLook | null): void {
+  addPaperStyle();
+  addStyle(STYLE_ID, STYLE);
+  const list = root.querySelector<HTMLElement>('.gfm-list');
+  if (list === null || list.classList.contains('up-deck')) return;
+  list.classList.add('up-deck');
+  let seenTool = false;
+  for (const entry of [...list.children]) {
+    const button = entry.querySelector<HTMLElement>('.gfm-item');
+    const id = button?.querySelector('.gfm-name')?.id.replace(/^gfm-name-/, '');
+    const look = id === undefined ? null : lookOf(id);
+    if (button === null || look === null) continue;
+    entry.classList.add(`up-${look.kind}`);
+    if (look.kind === 'poster') {
+      list.classList.add('up-posters');
+      dressPoster(button, look);
+      continue;
+    }
+    if (look.kind === 'tile') list.classList.add('up-tiles');
+    else if (!seenTool) {
+      seenTool = true;
+      entry.classList.add('up-first');
+      const gap = document.createElement('li');
+      gap.className = 'up-break';
+      gap.setAttribute('aria-hidden', 'true');
+      list.insertBefore(gap, entry);
+    }
+    dressSmall(button, look);
+  }
+}
+
+/** How far along something is, as a row of little blocks. */
+export function stepsPicture(done: number, total: number): HTMLElement {
+  const row = part('up-steps');
+  for (let index = 0; index < total; index += 1) {
+    const step = document.createElement('i');
+    if (index < done) step.dataset['on'] = '';
+    row.append(step);
+  }
+  return row;
+}

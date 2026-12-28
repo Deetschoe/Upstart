@@ -26,5 +26,6 @@ export const PACKAGE_INFO = Object.freeze({
 
 export { createCareer } from './career/career.js';
 export type { Career, CareerOptions } from './career/career.js';
+export { shortDateOf } from './career/calendar.js';
 export { CAREER_SAVE_KEY, hasAnyCareer, loadCareerSummary } from './career/save.js';
 export type { CareerStorage, CareerSummary } from './career/save.js';

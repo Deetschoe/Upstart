@@ -107,7 +107,10 @@ import {
   padStoryLabels,
   type StoryLabels,
 } from '../gameplay/story-labels.js';
+import { createControlHints, type ControlHint } from '../hud/control-hints.js';
 import { createHud, type Hud } from '../hud/hud.js';
+import { defaultStoryStorage } from '../gameplay/story-save.js';
+import { gauge, key, picture, pictured, pressTo } from '../hud/prompt-text.js';
 import { createInventoryScreen, type InventoryScreen } from '../hud/inventory-screen.js';
 import { createObjectiveHud, type ObjectiveHud } from '../hud/objective.js';
 import { createControllerSettings } from '../input/controller-settings.js';
@@ -198,6 +201,7 @@ import { isHardLanding, isNearMiss, isRealCrash, watchIncome } from './voice-cue
 import { MISSION_RING_CENTRE, MISSION_START, streetSpot } from '../world/spawn.js';
 import { driveInputFromAxes } from '../vehicle/drive-input.js';
 import {
+  BOOST_CAPACITY_S,
   BOOST_REARM_S,
   FULL_BOOST,
   boostedTuning,
@@ -864,10 +868,8 @@ const TRAVEL_NAMES: Readonly<Record<Destination, string>> = Object.freeze({
   airport: 'SFO',
   city: 'the city',
 });
-/** Two facts about flying, and the player is looking at a city rather than at the text. */
-const FLIGHT_HINT_MS = 9000;
-/** The same, for the one about looking behind, on the first drive. */
-const LOOK_BACK_HINT_MS = 6000;
+/** A key and a picture, and the player is looking at a city rather than at them. */
+const CONTROL_HINT_MS = 7000;
 /** Twenty per cent per press, against the 0.4–4 clamp `placed-buildings.ts` enforces. */
 const BUILD_SCALE_STEP = 0.2;
 
@@ -1034,7 +1036,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let isRideLookingBack = false;
   /** R3 as the pad has it, also while a panel has the rest of the pad. */
   let padLookBack = false;
-  let lookBackHinted = false;
   const onAnyKey = (): void => {
     padInUse = false;
   };
@@ -1682,6 +1683,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // The last quick slot: out of the way of the food, and always there.
   inventory.exchange(LAPTOP_SLOT, 'laptop');
   const hud: Hud = createHud(container, { reduceMotion: () => accessibility.reduceMotion });
+  const controlHints = createControlHints(defaultStoryStorage());
+  /** Shown by {@link hintOnce} already, in this visit. */
+  const hinted = new Set<ControlHint>();
+  /** One control, at the moment it is of use. Once a visit, and only the first few visits. */
+  function hintOnce(hint: ControlHint): void {
+    if (hinted.has(hint)) return;
+    hinted.add(hint);
+    const shown = controlHints.take(hint, padInUse ? gamepad.labels : null);
+    if (shown !== null) hud.note(shown, CONTROL_HINT_MS);
+  }
   /**
    * The crafting grid, which is neither the bag nor the world.
    *
@@ -2681,7 +2692,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     heal(kind === 'food' ? FOOD_HEALTH : DRINK_HEALTH);
     const gained = Math.round(health - before);
     hud.note(
-      `${kind === 'food' ? 'Ate the burrito' : kind === 'coffee' ? 'Drank the coffee' : 'Had the drink'}${gained > 0 ? ` · +${String(gained)} health` : ''}`,
+      gained > 0
+        ? `${picture('heart', 'health')}+${String(gained)}`
+        : pictured('check', ITEM_NAMES[kind]),
     );
     if (kind === 'coffee') {
       // Not a cure, whatever anybody says, but it helps.
@@ -2764,13 +2777,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   function enterCar(): void {
     mode = 'driving';
-    if (!lookBackHinted) {
-      lookBackHinted = true;
-      hud.note(
-        `Hold ${padInUse ? gamepad.labels.rightStickPress : 'Z'} to look behind you`,
-        LOOK_BACK_HINT_MS,
-      );
-    }
+    hintOnce('lookBack');
     if (riding === 'car') {
       mixer.play('carEnter');
     }
@@ -3602,15 +3609,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       placePlayer(pose);
       bringCar(pose);
       if (to === 'mission' && isCitySession) {
-        hud.note(
-          'The shops are open here. A Waymore or the pause menu takes you back to the city.',
-          6000,
-        );
+        hud.note(pictured('car', 'The way back: a Waymore, or pause'), 6000);
       }
       return true;
     } catch (error) {
       console.warn('[upstart] could not travel:', error);
-      hud.note('Could not get there. Check the connection and try again.');
+      hud.note(pictured('again', 'No connection. Try again'));
       return false;
     } finally {
       travelling = false;
@@ -4508,6 +4512,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // the edge, because `/gamemode survival` in mid-air has to bring the player back down
       // whether or not they are touching the key.
       const airborne = flight.step(elapsedS, intent.edges.jump, mayFly);
+      if (airborne.flying && !controller.flying) hintOnce('flying');
       controller.flying = airborne.flying;
       // Double-tap `W` to go fast, hold `W` to stay fast. Stepped from the same clock and on
       // the same frame as the flight it belongs to, so a takeoff can never begin already
@@ -4598,8 +4603,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         } else if (kind === 'laptop' || kind === 'boardingPass') {
           hud.note(
             kind === 'laptop'
-              ? 'Sit down in a café to use your laptop'
-              : 'Show this at the airport',
+              ? pictured('laptop', 'Sit down in a café first')
+              : pictured('fly', 'Show this at the airport'),
           );
         } else if (kind !== null && kind !== 'building') {
           inventory.take();
@@ -4608,8 +4613,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         } else if (health > 0) {
           hud.note(
             kind === 'building'
-              ? `Place it with ${padInUse ? gamepad.labels.dpadUp : 'B'}`
-              : 'Nothing in this slot to eat or drink',
+              ? `${key(padInUse ? gamepad.labels.dpadUp : 'B')}${picture('company', 'place')}`
+              : pictured('cross', 'Empty slot'),
           );
         }
       }
@@ -4633,7 +4638,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       ) {
         // A refusal nobody can see looks like a bug, and this one is standing right on the food.
         lastFullNoteS = elapsedS;
-        hud.note('Your bag is full');
+        hud.note(pictured('cross', 'Bag full'));
       }
       if (!inRoom && carIsHittingPlayer() && elapsedS - lastCarHitAtS > CAR_HIT_COOLDOWN_S) {
         lastCarHitAtS = elapsedS;
@@ -5027,7 +5032,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     inventory.add(kind);
     storyEvents.push({ kind: 'pickup', item: kind });
     haptics.play('pickup');
-    hud.note(`Picked up a ${ITEM_NAMES[kind].toLowerCase()}`);
+    hud.note(pictured('check', ITEM_NAMES[kind]));
     for (let index = 0; index < inventory.quickSlots; index += 1) {
       if (inventory.slots[index] === kind) {
         hud.pulse(index);
@@ -5162,7 +5167,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         }
         if (street.dropped !== null) {
           if (inventory.full) {
-            hud.note('Your bag is full');
+            hud.note(pictured('cross', 'Bag full'));
           } else {
             pickUp(street.dropped);
           }
@@ -5256,7 +5261,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         const x = player.position.x + Math.sin(heading) * away;
         const z = player.position.z + Math.cos(heading) * away;
         if (!creative && placed.isTaken(kind.id, x, z, heading)) {
-          hud.note('Another building is in the way. Turn to open ground');
+          hud.note(pictured('cross', 'No room here'));
         } else if (placed.place(kind.id, x, groundHeightAt(x, z), z, heading) !== null) {
           haptics.play('buildingPlaced');
           storyEvents.push({ kind: 'place' });
@@ -5267,8 +5272,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       } else {
         hud.note(
           inventory.slots.includes('building')
-            ? 'Pick the slot with the building first'
-            : 'You have no building to place',
+            ? pictured('company', 'Pick its slot first')
+            : pictured('cross', 'No building in your bag'),
         );
       }
     }
@@ -5301,7 +5306,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       const givenBack = gamemode.mode !== 'creative';
       if (givenBack && inventory.full) {
         // Left standing: with nowhere to put it, taking it down would destroy it.
-        hud.note('Your bag is full');
+        hud.note(pictured('cross', 'Bag full'));
         return;
       }
       placed.remove(target);
@@ -5338,14 +5343,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       return vehicleNet === null
         ? // Not offered before it works: the button does nothing until the fall is over.
-          `You died.${mayRespawn() ? ` Press ${held?.south ?? 'Space'} to start again.` : ''}`
+          `You died.${mayRespawn() ? `${key(held?.south ?? 'Space')}Start again` : ''}`
         : 'You died. Reload the page to start again.';
     }
     if (chat.open) {
       // The keys are captured, so nothing else on screen works and there is no way out that
       // the player can guess: `T` opened this and `T` cannot close it, because it is a
       // letter they are trying to type.
-      return 'Enter to send · Escape to close';
+      return `${key('Enter')}Send ${key('Esc')}Close`;
     }
     if (layersBusy()) {
       return null;
@@ -5360,34 +5365,28 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // repeating them here would put the same list on screen twice. It comes ahead of the
       // on-foot building hint because `B`, `R` and `X` belong to the character down on the
       // pavement, and up here `R` and `X` are the editor's.
-      return 'Overhead view — WASD moves · scroll zooms · right-drag turns · /build off to return';
+      return `${key('WASD')}Move ${key('Scroll')}Zoom ${key('Right drag')}Turn ${key('/build off')}Leave`;
     }
     if (mode === 'driving') {
       if (riding === 'bike') {
         return held === null
-          ? 'W / S pedal · A / D steer · F to hop off'
-          : `${held.rightTrigger} pedals · ${held.leftTrigger} brakes · ${held.east} to hop off`;
+          ? `${key('W')}${picture('bike', 'pedal')} ${key('S')}${picture('brake', 'brake')} ${key('F')}${picture('leave', 'hop off')}`
+          : `${key(held.rightTrigger)}${picture('bike', 'pedal')} ${key(held.leftTrigger)}${picture('brake', 'brake')} ${key(held.east)}${picture('leave', 'hop off')}`;
       }
-      const rest = `${held?.rightShoulder ?? 'Shift'} is the handbrake · ${useKey} to get out`;
-      // The meter is a number the player is spending and there is no gauge, no gear and no
-      // engine note that could carry it, so the prompt line is the gauge. In seconds rather
-      // than a percentage: seconds are what it is measured in and what the decision is made
-      // in — "enough to get to the top of the hill" is a thought a percentage cannot hold.
-      // Rounded up while it drains, so it only reads zero when it is actually spent.
+      const boostKey = `${key(held?.south ?? 'Space')}${picture('boost', 'boost')}`;
+      const rest = `${key(held?.rightShoulder ?? 'Shift')}${picture('brake', 'handbrake')} ${key(useKey)}${picture('leave', 'get out')}`;
+      // The meter is something the player is spending, and nothing else on the screen or in the
+      // engine's note carries it, so the prompt line is the gauge.
       if (boost.recharging) {
-        // Against the re-arm level rather than the full meter, because that is the number the
-        // player is waiting on: 100% here means the key works again, not that it is full.
-        const ready = Math.round((boost.remainingS / BOOST_REARM_S) * 100);
-        return `Boost recharging — ${String(ready)}% · ${rest}`;
+        // Against the re-arm level rather than the full meter, because that is what the player
+        // is waiting for: a full bar here means the key works again. No key until it does.
+        return `${picture('boost', 'boost recharging')}${gauge(boost.remainingS / BOOST_REARM_S)} ${rest}`;
       }
-      const left = Math.ceil(boost.remainingS);
-      return boost.active
-        ? `Boosting — ${String(left)} s left · ${rest}`
-        : `Hold ${held?.south ?? 'Space'} to boost — ${String(left)} s · ${rest}`;
+      return `${boostKey}${gauge(boost.remainingS / BOOST_CAPACITY_S)} ${rest}`;
     }
     if (mode === 'passenger') {
       // No wheel, no boost, no keys: the one control a passenger has is the door.
-      return `Riding along · ${useKey} to get out`;
+      return `${key(useKey)}${picture('leave', 'get out')}`;
     }
     const focusing = focusControl.prompt(held);
     if (focusing !== null) {
@@ -5400,7 +5399,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // Not in the air, where the same button comes down and the street is a long way off.
     const here = controller.flying ? null : (layers?.prompt() ?? null);
     if (here !== null) {
-      return `${useKey} ${here}`;
+      return pressTo(useKey, here);
     }
     // Nor from inside a shop, where none of it is.
     if ((layers?.room ?? null) !== null) return null;
@@ -5408,12 +5407,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // Nothing to get into up here.
     } else if (vehicleNet === null) {
       if (distanceToCarBody() < VEHICLE_ENTER_REACH_M) {
-        return `${useKey} to get in`;
+        return pressTo(useKey, 'to get in');
       }
     } else {
       const near = nearestSharedVehicle();
       if (near !== null && near.distanceM < VEHICLE_ENTER_REACH_M) {
-        return `${useKey} to get in`;
+        return pressTo(useKey, 'to get in');
       }
     }
     if (
@@ -5422,14 +5421,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       Math.hypot(bike.state.x - player.position.x, bike.state.z - player.position.z) <
         BIKE_ENTER_REACH_M
     ) {
-      return `${useKey} to ride the bike`;
+      return pressTo(useKey, 'to ride the bike');
     }
     if (
       !controller.flying &&
       (streetPropsHere()?.nearestLockedBike(player.position.x, player.position.z, LOCK_REACH_M) ??
         null) !== null
     ) {
-      return `Punch the lock with ${held?.rightTrigger ?? 'Q'} to take the bike`;
+      return `${key(held?.rightTrigger ?? 'Q')}${picture('fist', 'punch the')}${picture('lock', 'lock to')}${picture('bike', 'take the bike')}`;
     }
     // The one standing hint in the game, and it earns the exception the same way the prompt
     // line's docblock asks: seven keys are not discoverable, and a player who has chosen to
@@ -5439,13 +5438,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // The batch is a fixed allocation and `place` returns null past it. Without this, `B`
         // stops working and looks broken rather than full — which is the same discoverability
         // failure the prompt line exists to prevent.
-        return `Building limit reached — ${String(MAX_PLACED_BUILDINGS)} placed. ${held?.rightStickPress ?? 'X'} removes the nearest.`;
+        return `${String(MAX_PLACED_BUILDINGS)} is the most. ${key(held?.rightStickPress ?? 'X')}Remove the nearest`;
       }
       const kind = BUILDING_KINDS[buildingChoice];
       const label = kind === undefined ? 'building' : kind.label;
       return held === null
-        ? `B places ${label} · [ ] change · R turns · − = resize · X removes`
-        : `D-pad up places ${label} · left and right change it · down turns · ${held.rightStickPress} removes`;
+        ? `${key('B')}Place ${label} ${key('[')}${key(']')}Change ${key('R')}Turn ${key('−')}${key('=')}Size ${key('X')}Remove`
+        : `${key(held.dpadUp)}Place ${label} ${key(held.dpadLeft)}${key(held.dpadRight)}Change ${key(held.dpadDown)}Turn ${key(held.rightStickPress)}Remove`;
     }
     return null;
   }
@@ -5520,14 +5519,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       padInUse ||= padInHand;
       gamepad.release();
       if (!held && sfPreview !== null) {
-        hud.note(
-          session === 'career'
-            ? `${padInUse ? `Hold ${gamepad.labels.create}` : 'P'} for your phone`
-            : padInUse
-              ? `${gamepad.labels.south} twice to fly, then ${gamepad.labels.leftTrigger} to come down · flick the stick twice to go fast`
-              : 'Space twice to fly · Shift down to land · W twice to go fast',
-          FLIGHT_HINT_MS,
-        );
+        hintOnce(session === 'career' ? 'phone' : 'fly');
       }
     },
 

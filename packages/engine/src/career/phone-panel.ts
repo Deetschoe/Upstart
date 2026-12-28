@@ -7,7 +7,9 @@
  */
 
 import { formatDistance } from '../hud/objective.js';
-import { el, keyHint, openPanel, type PlacePanel } from '../places/panel.js';
+import { el, openPanel, type PlacePanel } from '../places/panel.js';
+import { icon, iconMarkup, type IconName } from '../ui/icons.js';
+import { keyPicture } from '../ui/key-picture.js';
 import type { MenuPad } from '../ui/menu-pad.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { CareerDirector, CareerTarget, PhoneApp, PhonePage, PhoneRow } from './contract.js';
@@ -16,30 +18,37 @@ import { addCareerStyle } from './screens-style.js';
 
 /** By `code`, as the keyboard has it in the street. The same key puts the phone away. */
 export const PHONE_KEY = 'KeyP';
-/** A line longer than this is cut short until its row is opened. */
-const ONE_LINE = 46;
-
-const APPS: Readonly<Record<PhoneApp, { readonly label: string; readonly icon: string }>> =
+const APPS: Readonly<Record<PhoneApp, { readonly label: string; readonly icon: IconName }>> =
   Object.freeze({
-    messages: {
-      label: 'Messages',
-      icon: '<path d="M4 5h16v11H11l-5 4v-4H4Z"/>',
-    },
-    jobs: { label: 'Jobs', icon: '<path d="M4 8h16v11H4ZM9 8V5h6v3M4 13h16"/>' },
-    map: {
-      label: 'Map',
-      icon: '<path d="M12 21c4-5 6-8 6-11a6 6 0 0 0-12 0c0 3 2 6 6 11Z"/><circle cx="12" cy="10" r="2"/>',
-    },
-    bank: { label: 'Bank', icon: '<path d="M4 9l8-5 8 5ZM6 12v5M12 12v5M18 12v5M4 20h16"/>' },
-    calendar: { label: 'Calendar', icon: '<path d="M4 6h16v14H4ZM4 10h16M8 4v4M16 4v4"/>' },
-    company: {
-      label: 'Company',
-      icon: '<path d="M5 20V4h9v16M14 9h5v11M3 20h18M8 8h3M8 12h3M8 16h3"/>',
-    },
+    messages: { label: 'Messages', icon: 'message' },
+    jobs: { label: 'Jobs', icon: 'work' },
+    map: { label: 'Map', icon: 'map' },
+    bank: { label: 'Bank', icon: 'bank' },
+    calendar: { label: 'Calendar', icon: 'calendar' },
+    company: { label: 'Company', icon: 'company' },
   });
+const MOST_STEPS = 6;
+/** Where the line under the title is what the page is for: a balance, how a company ended. */
+const SHOWS_SUMMARY: ReadonlySet<PhoneApp> = new Set(['bank', 'company']);
 
-const svg = (size: number, paths: string): string =>
-  `<svg width="${String(size)}" height="${String(size)}" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+/** Small counts as steps to be filled in, anything bigger as a bar. The text says it in words. */
+function progress({ has, of }: { readonly has: number; readonly of: number }): HTMLElement {
+  const bar = el('i', 'gfc-progress');
+  bar.setAttribute('aria-hidden', 'true');
+  if (of <= MOST_STEPS) {
+    for (let step = 0; step < of; step += 1) {
+      const mark = el('i');
+      mark.dataset['on'] = String(step < has);
+      bar.append(mark);
+    }
+    return bar;
+  }
+  bar.dataset['whole'] = '';
+  const fill = el('i');
+  fill.style.transform = `scaleX(${Math.min(1, Math.max(0, has / of)).toFixed(3)})`;
+  bar.append(fill);
+  return bar;
+}
 
 export interface PhonePanelOptions {
   readonly host: WorldHost;
@@ -66,14 +75,16 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
   let revision = NaN;
   /** Everything that can hold the focus, so it can be given back after a redraw. */
   const stops = new Map<string, HTMLElement>();
-  const keys = el('div', 'gfp-keys gfc-keys');
+  // Each key stands beside what it does, so nothing has to be written about it. The buttons they
+  // stand beside say it to a screen reader.
+  const [before, after, away] = [el('span'), el('span'), el('span')];
+  for (const node of [before, after, away]) node.setAttribute('aria-hidden', 'true');
 
   function relabel({ device, labels }: MenuPad): void {
     const onPad = device === 'pad';
-    keys.replaceChildren(
-      keyHint(onPad ? `${labels.leftShoulder} ${labels.rightShoulder}` : 'Q E', 'Next app'),
-      keyHint(onPad ? labels.east : 'P', 'Put away'),
-    );
+    before.replaceChildren(keyPicture(onPad ? labels.leftShoulder : 'Q'));
+    after.replaceChildren(keyPicture(onPad ? labels.rightShoulder : 'E'));
+    away.replaceChildren(keyPicture(onPad ? labels.east : 'P'));
   }
 
   const frame = openPanel(host, 'Phone', 'gfc gfc-side', {
@@ -109,11 +120,11 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
   const close = el('button', 'gfc-close');
   close.type = 'button';
   close.setAttribute('aria-label', 'Put the phone away');
-  close.innerHTML = svg(20, '<path d="M6 6l12 12M18 6L6 18"/>');
+  close.innerHTML = iconMarkup('cross', 20);
   close.addEventListener('click', () => {
     onClose();
   });
-  top.append(heading, close);
+  top.append(heading, away, close);
   const rows = el('div', 'gfc-rows');
   rows.id = 'gfc-phone-rows';
   rows.setAttribute('role', 'tabpanel');
@@ -121,7 +132,9 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
   tabs.setAttribute('role', 'tablist');
   tabs.setAttribute('aria-label', 'Apps');
   const phone = el('div', 'gfc-phone');
-  phone.append(top, rows, tabs, keys);
+  const dock = el('div', 'gfc-dock');
+  dock.append(before, tabs, after);
+  phone.append(top, rows, dock);
   frame.root.append(phone);
   relabel(frame.pad);
 
@@ -143,15 +156,31 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
   function drawRow(row: PhoneRow): HTMLElement {
     const id = `row:${row.id}`;
     const away = row.target === null || onTarget === undefined ? null : distanceTo(row.target);
-    const opens =
-      row.actions.length > 0 || away !== null || row.unread || row.text.length > ONE_LINE;
+    const { look } = row;
+    const opens = row.actions.length > 0 || away !== null || row.unread || row.text !== '';
     const isOpen = opens && openRow === row.id;
     const box = el('div', 'gfc-row');
     if (row.unread) box.dataset['unread'] = '';
     const line = el(opens ? 'button' : 'div', 'gfc-line');
-    line.append(el('b', '', row.title));
-    if (row.meta !== null) line.append(el('em', '', row.meta));
-    if (row.text !== '') line.append(el('span', '', row.text));
+    if (look !== undefined) line.append(icon(look.icon, 22));
+    if (isOpen || look === undefined) line.append(el('b', '', row.title));
+    else {
+      // What it is about, and the picture for the rest. A screen reader is told all of it.
+      const short = el('b', '', look.short ?? row.title);
+      short.setAttribute('aria-hidden', 'true');
+      line.append(short, el('span', 'gfc-sr', `${row.title}. `));
+    }
+    // A word the picture already says is only spoken. A number is always shown.
+    const isShown = row.meta !== null && (look === undefined || /\d/.test(row.meta));
+    if (row.meta !== null) line.append(el('em', isShown ? '' : 'gfc-sr', row.meta));
+    if (look?.bar !== undefined) line.append(progress(look.bar));
+    else if (!isShown && away !== null) {
+      const far = el('em', 'gfc-off', formatDistance(away));
+      line.append(far);
+    }
+    if (row.text !== '') {
+      line.append(el('span', isOpen || look === undefined ? 'gfc-more' : 'gfc-sr', row.text));
+    }
     if (row.unread) line.append(el('span', 'gfc-sr', 'Unread'));
     box.append(line);
     stops.set(id, line);
@@ -180,12 +209,12 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
     const { target } = row;
     if (away !== null && target !== null) {
       const label = `Show me, ${formatDistance(away)}`;
-      does.append(
-        actionButton({ id: 'show', label, blocked: null }, false, () => {
-          onTarget?.(target);
-          onClose();
-        }),
-      );
+      const show = actionButton({ id: 'show', label, blocked: null }, false, () => {
+        onTarget?.(target);
+        onClose();
+      });
+      show.insertBefore(icon('pin', 20), show.children[0] ?? null);
+      does.append(show);
     }
     if (does.childElementCount > 0) box.append(does);
     return box;
@@ -199,16 +228,15 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
     app = page?.app ?? null;
     title.textContent = page?.title ?? 'Phone';
     summary.textContent = page?.summary ?? '';
+    summary.className = page !== undefined && SHOWS_SUMMARY.has(page.app) ? '' : 'gfc-sr';
     rows.setAttribute('aria-label', page?.title ?? 'Phone');
     const scrolled = rows.scrollTop;
     rows.replaceChildren(
-      ...(page === undefined || page.rows.length === 0
-        ? [el('p', '', page?.empty ?? 'Nothing here.')]
-        : page.rows.map(drawRow)),
+      ...(page === undefined || page.rows.length === 0 ? [nothing(page)] : page.rows.map(drawRow)),
     );
     tabs.replaceChildren(
       ...pages.map((one) => {
-        const { label, icon } = APPS[one.app];
+        const { label, icon: name } = APPS[one.app];
         const isOn = one.app === app;
         const tab = el('button', 'gfc-tab');
         tab.type = 'button';
@@ -220,8 +248,8 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
           one.unread > 0 ? `${label}, ${String(one.unread)} unread` : label,
         );
         tab.tabIndex = isOn ? 0 : -1;
-        tab.innerHTML = svg(22, icon);
-        tab.append(el('span', '', label));
+        tab.title = label;
+        tab.innerHTML = iconMarkup(name, 26);
         if (one.unread > 0) tab.append(el('span', 'gfc-badge', String(one.unread)));
         tab.addEventListener('click', () => {
           turnTo(one.app);
@@ -234,6 +262,16 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
     const first = page?.rows[0];
     const fallback = first === undefined ? `tab:${String(app)}` : `row:${first.id}`;
     frame.pad.focus(stops.get(focus) ?? stops.get(fallback) ?? close);
+  }
+
+  /** An empty page is its own picture, very faint. */
+  function nothing(page: PhonePage | undefined): HTMLElement {
+    const empty = el('div', 'gfc-empty');
+    empty.append(
+      icon(page === undefined ? 'phone' : APPS[page.app].icon, 84),
+      el('span', 'gfc-sr', page?.empty ?? 'Nothing here.'),
+    );
+    return empty;
   }
 
   const news = director.phone().find((page) => page.app === 'messages' && page.unread > 0);

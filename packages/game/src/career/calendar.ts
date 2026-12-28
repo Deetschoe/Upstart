@@ -45,6 +45,11 @@ export function weekdayOf(day: number): Weekday {
   return WEEKDAYS[(day - 1) % DAYS_A_WEEK] ?? 'Monday';
 }
 
+/** The 4 of "Monday 4 January". */
+export function dayOfMonth(day: number): number {
+  return new Date(FIRST_DAY_MS + (day - 1) * DAY_MS).getUTCDate();
+}
+
 /** "Monday 4 January". */
 export function dateOf(day: number): string {
   const date = new Date(FIRST_DAY_MS + (day - 1) * DAY_MS);

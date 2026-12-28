@@ -2,11 +2,13 @@
 
 import type { CompanyBuilding, CompanyRecord } from '@upstart/shared';
 
-import { el, keyHint, openPanel, type PlacePanel } from '../places/panel.js';
+import { el, openPanel, type PlacePanel } from '../places/panel.js';
 import type { WorldHost } from '../runtime/world-layer.js';
-import type { MenuPad } from '../ui/menu-pad.js';
+import { icon } from '../ui/icons.js';
+import { INK, PAPER } from '../ui/paper.js';
 import type { CareerDoor } from './contract.js';
 import { REAL_COMPANY_NOTE } from './office-signs.js';
+import { addCareerStyle } from './screens-style.js';
 
 /** One button. `company` is `null` for the lobby. */
 export interface ElevatorStop {
@@ -63,13 +65,14 @@ export function createElevatorPanel(options: {
   const { host, building, stops, onGo, onClose } = options;
   const { mixer, haptics } = host;
 
-  const box = el('div', 'gfp-box');
+  addCareerStyle();
+  const box = el('div', 'gfp-box gfc-paper');
   const head = el('div', 'gfp-head');
   const title = el('div');
   const real = stops.some(({ company }) => company?.kind === 'real');
   title.append(
     el('h2', '', building.name),
-    el('p', 'gfp-muted', real ? REAL_COMPANY_NOTE : 'Which floor?'),
+    real ? el('p', 'gfp-muted', REAL_COMPANY_NOTE) : el('p', 'gfc-sr', 'Which floor?'),
   );
   head.append(title);
   const list = el('div', 'gfp-list');
@@ -77,8 +80,7 @@ export function createElevatorPanel(options: {
   const foot = el('div', 'gfp-foot');
   const status = el('div', 'gfp-status');
   status.setAttribute('role', 'status');
-  const keys = el('div', 'gfp-keys');
-  foot.append(status, keys);
+  foot.append(status);
   box.append(head, list, foot);
 
   /** The first floor that opens, and if none does the first with a reason worth reading. */
@@ -93,14 +95,17 @@ export function createElevatorPanel(options: {
       display: 'grid',
       placeItems: 'center',
       font: '700 17px/1 system-ui, sans-serif',
-      color: '#fff',
-      backgroundColor: '#20242c',
+      color: PAPER,
+      backgroundColor: INK,
       borderBottom: `4px solid ${stop.company?.colour ?? '#d9b25c'}`,
     });
     const words = el('div');
-    words.append(el('b', '', stop.name), el('span', '', stop.line));
-    button.append(number, words, el('em', '', stop.state));
     const { refused } = stop;
+    // The number is the floor, a pin is where the player is and a padlock is shut. What the place
+    // does, or what it wants, is spoken, and comes up below when a shut one is pressed.
+    words.append(el('b', '', stop.name), el('span', 'gfc-sr', `${stop.line} ${stop.state}`));
+    button.append(number, words);
+    if (refused !== null) button.append(icon(stop.state === 'Locked' ? 'lock' : 'pin', 20));
     // Not `aria-disabled`, which the menu keys step over: a reason nobody can get to is not one.
     // That it is locked is in the words on the button.
     if (refused !== null) words.style.opacity = '0.7';
@@ -119,19 +124,8 @@ export function createElevatorPanel(options: {
     list.append(button);
   }
 
-  function relabel({ device, labels }: MenuPad): void {
-    const onPad = device === 'pad';
-    keys.replaceChildren(
-      keyHint(onPad ? labels.south : 'Enter', 'Go'),
-      keyHint(onPad ? labels.east : 'Esc', 'Stay here'),
-    );
-  }
-  const frame = openPanel(host, `Elevator, ${building.name}`, 'gfp-shop', {
-    onBack: onClose,
-    onDeviceChange: relabel,
-  });
+  const frame = openPanel(host, `Elevator, ${building.name}`, 'gfc gfp-shop', { onBack: onClose });
   frame.root.append(box);
-  relabel(frame.pad);
   frame.root.addEventListener('click', (event) => {
     if (event.target === frame.root) onClose();
   });
