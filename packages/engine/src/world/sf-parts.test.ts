@@ -35,6 +35,20 @@ describe('the parts of a square', () => {
     ]);
   });
 
+  it('draws a pavement with its street and not with the gardens', () => {
+    const square = faces([SF_SURFACE.ground, SF_SURFACE.ground]);
+    const facade = new Uint16Array(24);
+    for (let corner = 0; corner < 3; corner += 1) {
+      facade[corner * 4 + 3] = 2648;
+    }
+    square.setAttribute('facade', new BufferAttribute(facade, 4));
+    sortByPart(square);
+    expect(square.groups.map((g) => [SF_PARTS[g.materialIndex ?? -1], g.count])).toEqual([
+      ['streets', 3],
+      ['land', 3],
+    ]);
+  });
+
   it('takes no draw call for a part that is not there', () => {
     const square = faces([ROAD, WALL]);
     sortByPart(square);
