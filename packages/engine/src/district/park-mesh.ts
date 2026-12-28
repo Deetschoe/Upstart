@@ -123,7 +123,8 @@ export function* buildPark(place: Place): Generator<void, TileGeometry> {
       area(near, -4.1, 4.1, side * 6.4 - 0.05, side * 6.4 + 0.05, 0.08, WHITE);
     }
     area(near, -0.05, 0.05, -6.4, 6.4, 0.08, WHITE);
-    line(near, [u - 6, v], [u + 6, v], 0.05, 0.95, 0x2e3436);
+    line(near, [u - 6, v], [u + 6, v], 0.04, 0.84, 0x7d8a88);
+    line(near, [u - 6, v], [u + 6, v], 0.06, 0.94, WHITE, 0.84);
     // The cage: posts and two rails, which is as much of a wire fence as can be seen through.
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(
       ([a, b]) => [u + ((a ?? 0) * wide) / 2, v + ((b ?? 0) * long) / 2] as const,

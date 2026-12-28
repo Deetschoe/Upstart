@@ -1,5 +1,5 @@
 /**
- * The south Mission, in whichever world the player is: Dolores Park, Valencia down to 23rd, and
+ * The south Mission, in whichever world the player is: Dolores Park, Valencia down to 24th, and
  * the streets between. The city has it where its model ends; the story's Mission has it beside the
  * baked blocks, and ends in fog on the far side of it.
  *

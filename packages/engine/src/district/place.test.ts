@@ -12,7 +12,7 @@ import {
 import { deckOf, onParklet, parklets, parkletSolids } from './parklets.js';
 import { createPlace, OUTER_LIFT_M } from './place.js';
 import {
-  CROSSINGS, inPark, inRegion, kindAt, lotsOf, PARK, STREETS_EW, STREETS_NS, toPlan, toWorld,
+  ALLEY, bareHeightAt, CROSSINGS, inPark, inRegion, kindAt, lotsOf, PARK, STREETS_EW, STREETS_NS, toPlan, toWorld,
   VALENCIA_U,
 } from './plan.js'; // prettier-ignore
 
@@ -198,14 +198,15 @@ describe('what is drawn and what is stood on', () => {
   });
 });
 
-describe('what is solid', () => {
-  const at = (u: number, v: number, radius = 0.35): boolean => {
-    const found: Parameters<typeof city.collect>[3] = [];
-    const [x, z] = toWorld(u, v);
-    city.collect(x, z, radius + 1, found);
-    return found.some((box) => pushOut(x, z, radius, box) !== null);
-  };
+/** Whether somebody so wide would be pushed out of a place. */
+function at(u: number, v: number, radius = 0.35): boolean {
+  const found: Parameters<typeof city.collect>[3] = [];
+  const [x, z] = toWorld(u, v);
+  city.collect(x, z, radius + 1, found);
+  return found.some((box) => pushOut(x, z, radius, box) !== null);
+}
 
+describe('what is solid', () => {
   it('pushes out of a house by the wall that is nearest, and so has its outside outside', () => {
     for (const house of city.houses.slice(0, 60)) {
       const [a, b] = house.corners;
@@ -251,6 +252,42 @@ describe('what is solid', () => {
     for (let v = 60; v < 900; v += 3) expect(at(VALENCIA_U + 1.8, v, 1.4)).toBe(false);
     for (const { u, v } of COURTS) expect(at(u + 3, v + 3)).toBe(false);
     expect(at(PLAYGROUND.u, PLAYGROUND.v + 14)).toBe(false);
+  });
+});
+
+describe('the last blocks of the city model', () => {
+  it('get houses on the frontages it left bare, and only in the city', () => {
+    const north = (place: typeof city): number =>
+      place.houses.filter(({ corners }) => corners.every(([, z]) => z < 1872)).length;
+    expect(north(city)).toBeGreaterThan(15);
+    expect(north(mission)).toBe(0);
+    for (const { lot, floorY, baseY } of city.houses) {
+      const heights = lot.corners.map(([u, v]) => bareHeightAt(u, v));
+      if (heights.some((y) => y === null)) continue;
+      // Set into the hill all round, and no further out of it than a doorstep.
+      for (const y of heights) {
+        expect(baseY).toBeLessThan(y ?? 0);
+        expect(Math.abs(floorY - (y ?? 0))).toBeLessThan(1.6);
+      }
+    }
+  });
+
+  it('keep their pavements and roads free', () => {
+    for (let v = -130; v < 40; v += 4) {
+      for (const u of [-606, -403, -389, -203, -187, -9.5, 0, 9.5]) {
+        expect(at(u, v), `${String(u)} ${String(v)}`).toBe(false);
+      }
+    }
+  });
+});
+
+describe('the painted lane', () => {
+  it('has a house against it on either side, all the way in', () => {
+    for (const side of [-1, 1]) {
+      const v = ALLEY.v + side * (ALLEY.half + 0.6);
+      for (let u = ALLEY.minU + 2; u < 30; u += 3) expect(at(u, v)).toBe(true);
+    }
+    for (let u = ALLEY.minU; u < ALLEY.maxU; u += 2) expect(at(u, ALLEY.v)).toBe(false);
   });
 });
 

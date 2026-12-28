@@ -563,6 +563,7 @@ const LAND_COLOUR = /* glsl */ `${ON_THE_GROUND}
       diffuseColor.rgb *= 1.0 + (cityNoise(at * 1.9) - 0.5) * 0.12 * near;
       diffuseColor.rgb *= 1.0 - 0.12 * near * max(stripes(slab.x, 3.0, 0.04, w.x), stripes(slab.y, 3.0, 0.04, w.y));
       sfSouth(diffuseColor.rgb, at, px);
+      sfMission(diffuseColor.rgb, at, px);
     }
     cityGlow = diffuseColor.rgb * (lamp * 0.04 + NIGHT_AIR * 0.6 * cityNight);
     diffuseColor.rgb *= 1.0 - 0.6 * cityNight;

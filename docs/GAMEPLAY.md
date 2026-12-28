@@ -1384,7 +1384,7 @@ the whole city** in the pause menu, or a Waymore, returns you; from the airport,
 
 ### Dolores Park and the edge of the Mission
 
-South of 17th, Valencia goes on to 23rd: shops with awnings and names, bike lanes, parklets, painted
+South of 17th, Valencia goes on to 24th: shops with awnings and names, bike lanes, parklets, painted
 side walls. Dolores Street has palms down its middle, and between 18th, 20th, Dolores and Church is
 **Dolores Park**: a playground, tennis courts, people on blankets, dogs, a few carts, the J on its
 tracks. It climbs to the corner of 20th and Church, where the towers of downtown stand over the lawn.

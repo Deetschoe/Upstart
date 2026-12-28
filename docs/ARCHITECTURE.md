@@ -157,11 +157,13 @@ model and the land south of it, down to the airport, which the airport layer lay
 tile streamer is frozen while the city is up.
 
 **The south Mission is laid by code, in both worlds.** `district/` holds Dolores Park, Valencia down to
-23rd and the streets between, in the city's metres: `plan.ts` is the streets, `park-plan.ts` the park,
+24th and the streets between, in the city's metres: `plan.ts` is the streets, `park-plan.ts` the park,
 `relief.ts` the ground and `place.ts` what is solid, and nothing is drawn that does not come from those.
 The city has it where its model ends and answers with `landAt`; the Mission has it beside the baked
 blocks, `BAKE_SHIFT` further over, and answers with `besideAt`. `surfaceAt` says what laid ground is.
 It is nine squares and the park, one mesh each, in the shared `buildings` material.
+Where the city model's last streets stop short of it, `sfMission` in `render/sf-ground-shader.ts` paints the
+missing road and pavement on the model's own land, and `BARE` in `plan.ts` lists the frontages it left empty.
 
 **The Mission ends in fog.** `district/edge.ts` says where, and turns walkers, flyers and cars back round.
 `render/edge-fog.ts` adds the bank to three's own fog chunks, so it is not a thing in the scene and costs

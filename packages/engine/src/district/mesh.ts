@@ -17,7 +17,7 @@ import {
 } from './plan.js'; // prettier-ignore
 import { palms } from './park-plan.js';
 import { deckOf, drawParklet, parklets } from './parklets.js';
-import { OUTER_LIFT_M, outerStrips, type House, type Place } from './place.js';
+import { OUTER_LIFT_M, outerStrips, rampOf, type House, type Place } from './place.js';
 import { palmTree, streetTree } from './planting.js';
 
 export const TILE_COLS = 3;
@@ -105,6 +105,7 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
       const midX = west + grid.dx / 2;
       const midZ = north + grid.dz / 2;
       if (tileAt(midX, midZ) !== tile) continue;
+      if (!place.isHere(midX, midZ) && !place.isHere(midX - grid.dx, midZ) && !place.isHere(midX, midZ + grid.dz)) continue; // prettier-ignore
       cell(far, grid, i, j);
     }
     if (j % 18 === 17) yield;
@@ -123,6 +124,7 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
     for (const piece of place.cut(plan)) {
       shape.drape(grid, piece, (z) => place.lift(z) + over, hex, skin, how);
     }
+    if (place.ramp !== null) shape.drape(place.ramp, rampOf(plan), () => over, hex, skin, how);
     if (place.outer === null || !outer) return;
     for (const piece of outerStrips(plan)) {
       shape.drape(place.outer, piece, () => OUTER_LIFT_M + over, hex, skin, how);
@@ -184,8 +186,10 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
     const how = layOf(street);
     if (start > from) lay(far, across(-median, median, from, start), TAR, SKIN.tar, how);
     if (end < to) lay(far, across(-median, median, end, to), TAR, SKIN.tar, how);
-    lay(far, across(-median, median, start, end), PAVING, SKIN.plain, how, 0.1);
-    lay(far, across(-median + 0.3, median - 0.3, start, end), GRASS, SKIN.ground, how, 0.13);
+    // Kerbs and grass side by side: the ground skin is tested behind whatever it is laid on.
+    lay(far, across(-median, -median + 0.3, start, end), PAVING, SKIN.plain, how, 0.1);
+    lay(far, across(median - 0.3, median, start, end), PAVING, SKIN.plain, how, 0.1);
+    lay(far, across(-median + 0.3, median - 0.3, start, end), GRASS, SKIN.ground, how, 0.1);
   }
 
   /** Between the parked cars and the traffic, green where it meets a crossing. */

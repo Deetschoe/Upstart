@@ -31,8 +31,8 @@ export const BAKE_SHIFT = Object.freeze({ x: 11, z: 42 });
 
 /** The ground that is ours. Its corners lie on nodes of the grid round it: `airport/land.ts`. */
 export const REGION = Object.freeze({ minX: -960, maxX: -40, minZ: 1872, maxZ: 2952 });
-/** How far our streets run: up to the kerb of the lattice round us. */
-export const STREETS = Object.freeze({ minX: -967, maxX: -34, minZ: 1872, maxZ: 2974 });
+/** How far our streets run: a hand over the kerb of the lattice round us. */
+export const STREETS = Object.freeze({ minX: -967.5, maxX: -33.5, minZ: 1872, maxZ: 2974.5 });
 
 export interface Street {
   readonly name: string;
@@ -83,9 +83,9 @@ export const VALENCIA = ns('Valencia', VALENCIA_U, 7.4, 4.4);
 
 export const STREETS_NS: readonly Street[] = Object.freeze([
   CHURCH,
-  { ...ns('Chattanooga', -500, 4, 2.4, V21), lane: true },
+  { ...ns('Chattanooga', -500, 4, 2.4, V20), lane: true },
   DOLORES,
-  { ...ns('Fair Oaks', -300, 4, 2.4, V21), lane: true },
+  { ...ns('Fair Oaks', -300, 4, 2.4, V18), lane: true },
   ns('Guerrero', -195, 7, 3.6),
   { ...ns('San Jose', -98, 4, 2.4, V18), lane: true },
   VALENCIA,
@@ -207,12 +207,39 @@ const NORMAL: Readonly<Record<Front, readonly [number, number]>> = Object.freeze
   w: [-1, 0],
 });
 
+/**
+ * Frontages the city model left bare, in its last blocks above us: read off its own map, clear of
+ * every house, street and pitch it has. Each with its height at the north end and at the south one.
+ */
+const BARE: readonly (readonly [number, number, number, number, number, number])[] = Object.freeze([
+  // minU, maxU, minV, maxV, north, south
+  [-635, -608, -126, -54, 27.7, 23.5],
+  [-435, -411, -32, 12, 22, 21.9],
+  [-383, -359, -83, -50, 22.5, 22.2],
+  [-383, -359, -31, 12, 22.1, 21.9],
+  [-229, -205, -87, -52, 19.3, 18.1],
+  [-229, -205, -35, 12, 17.7, 17],
+  [-185, -161, -83, 12, 19, 17.2],
+  [-35, -11, -125, -66, 13.4, 13.4],
+  [-35, -11, -34, 12, 13.9, 13.2],
+  [11, 35, -70, -56, 13.5, 13.8],
+  [11, 35, -45, 12, 13.9, 12.4],
+]);
+
+/** The model's ground on one of its bare frontages, or `null` off them. */
+export function bareHeightAt(u: number, v: number): number | null {
+  for (const [minU, maxU, minV, maxV, north, south] of BARE) {
+    if (u < minU || u > maxU || v < minV || v > maxV) continue;
+    return north + ((south - north) * (v - minV)) / (maxV - minV);
+  }
+  return null;
+}
+
 /** Off the edges that our streets do not reach, so nothing stands across the lattice round us. */
 function fits(corner: readonly [number, number]): boolean {
   const [x, z] = toWorld(corner[0], corner[1]);
-  return (
-    x > REGION.minX + 20 && x < REGION.maxX - 18 && z > REGION.minZ + 5 && z < STREETS.maxZ - 13
-  );
+  if (x <= REGION.minX + 20 || x >= REGION.maxX - 18 || z >= STREETS.maxZ - 13) return false;
+  return z > REGION.minZ + 5 || bareHeightAt(corner[0], corner[1]) !== null;
 }
 
 /** Shops all the way down Valencia, some along 18th, and one on the odd corner elsewhere. */
@@ -238,6 +265,19 @@ function fillRow(
   deep: number,
 ): void {
   const [nu, nv] = NORMAL[front];
+  const beside = front === 'e' || front === 'w';
+  // The painted lane goes between two houses, wall to wall.
+  const deepU = start[0] - (nu * deep) / 2;
+  if (beside && deepU > ALLEY.minU && deepU < ALLEY.maxU) {
+    const reach = (v: number): number => Math.abs(v - start[1]);
+    const [near, away] = [ALLEY.v - nu * ALLEY.half, ALLEY.v + nu * ALLEY.half];
+    const crosses = nu * (near - start[1]) > 1 && reach(away) < long - 1;
+    if (crosses) {
+      fillRow(lots, row, front, street, start, reach(near), deep);
+      fillRow(lots, row + 700, front, street, [start[0], away], long - reach(away), deep);
+      return;
+    }
+  }
   const count = Math.max(1, Math.round(long / 8.6));
   const cuts = [0];
   for (let n = 1; n < count; n += 1) {
@@ -254,20 +294,13 @@ function fillRow(
     const corners = [at(from, 0), at(to, 0), at(to, deep), at(from, deep)] as const;
     if (!corners.every(fits)) continue;
     const [, southwards] = corners[0];
-    const alley =
-      front === 'e' || front === 'w'
-        ? Math.min(...corners.map(([, v]) => v)) < ALLEY.v + ALLEY.half &&
-          Math.max(...corners.map(([, v]) => v)) > ALLEY.v - ALLEY.half &&
-          corners.some(([u]) => u > ALLEY.minU - 1 && u < ALLEY.maxU + 1)
-        : false;
-    if (alley) continue;
     const pick = hash2(row * 31 + slot, 17);
     const other = hash2(slot + 5, row * 13 + 7);
     const isEnd = slot === 0 || slot === count - 1;
     const shop = other < shopShare(street, isEnd);
     // Nearest the alley on either side of it: those two walls are what people come to see.
     const byAlley =
-      (front === 'e' || front === 'w') &&
+      beside &&
       Math.abs(southwards - ALLEY.v) < 16 &&
       corners.some(([u]) => u > ALLEY.minU - 1 && u < ALLEY.maxU + 1);
     const wide = to - from;

@@ -16,7 +16,7 @@ import { bakeEdgeHeight, BAKE } from './bake-edge.js';
 import { parkSolids } from './park-plan.js';
 import { parkletSolids } from './parklets.js';
 import {
-  inRegion, isOurs, kindAt, lotsOf, REGION, STREETS, toPlan, toWorld, type GroundKind, type Lot,
+  bareHeightAt, inRegion, isOurs, kindAt, lotsOf, REGION, STREETS, toPlan, toWorld, type GroundKind, type Lot,
 } from './plan.js'; // prettier-ignore
 import { solid } from './solids.js';
 
@@ -28,6 +28,8 @@ export const OUTER_LIFT_M = 0.12;
 const OVER_MODEL_M = 0.22;
 /** How far from the bake its own ground has become the hill's. */
 const BLEND_M = 60;
+/** One row of cells goes in under the bake, to close the seam: this far down by its other end. */
+const UNDER_BAKE_M = 2.5;
 const WALL_FOOT_M = 0.4;
 /** Front to roof by storeys, for a house and for one with a shop in it. */
 const HOME_M: readonly number[] = Object.freeze([4.4, 7, 9.7]);
@@ -55,6 +57,8 @@ export interface Place {
   /** The bare ground. */
   groundAt(x: number, z: number): number;
   /** The surface, or `null` where somebody else knows it. */
+  /** The ground's own height with a street's ramp down to the model on it; `null` beside a bake. */
+  readonly ramp: HeightGrid | null;
   heightAt(x: number, z: number): number | null;
   /** How far whatever is laid on the ground stands over it. */
   lift(z: number): number;
@@ -83,6 +87,10 @@ export function halfOf(plan: Plan, nx: number, nz: number, d: number): Plan {
 
 const inside = (plan: Plan, minX: number, maxX: number, minZ: number, maxZ: number): Plan =>
   halfOf(halfOf(halfOf(halfOf(plan, 1, 0, minX), -1, 0, -maxX), 0, 1, minZ), 0, -1, -maxZ);
+
+/** How far before the seam our streets come down on the model's: they lie a hand over it there. */
+export const RAMP_M = 8;
+const RAMP_FOOT_M = 0.25;
 
 const DX = 10;
 const DZ = 20;
@@ -149,8 +157,8 @@ export function createPlace(beside: boolean): Place {
         const wild = land.groundAt(x, Math.max(SEAM_Z, z));
         const off = Math.hypot(Math.max(0, BAKE.minX - x), Math.max(0, z - BAKE.maxZ));
         if (off >= BLEND_M) return wild;
-        // Under the bake itself a hand lower, so that its own ground is the one on top.
-        const edge = bakeEdgeHeight(x, z) - (inBake(x, z) ? 0.3 : 0);
+        // Under the bake it dives, so that its own ground is the one on top.
+        const edge = bakeEdgeHeight(x, z) - (inBake(x, z) ? UNDER_BAKE_M : 0);
         return edge + (wild - edge) * smoothstep(0, BLEND_M, off);
       })
     : kept({ x0: REGION.minX, z0: REGION.minZ, dx: DX, dz: DZ, cols: 92, rows: 54 }, (x, z) =>
@@ -173,17 +181,30 @@ export function createPlace(beside: boolean): Place {
       ? 0
       : (OVER_MODEL_M * (GRID_Z0 - Math.max(SEAM_Z, z))) / (GRID_Z0 - SEAM_Z));
 
+  const ramp = beside
+    ? null
+    : kept(
+        { x0: REGION.minX, z0: REGION.minZ - RAMP_M, dx: DX, dz: RAMP_M, cols: 92, rows: 1 },
+        (x, z) => groundAt(x, REGION.minZ) + (z < REGION.minZ - 1 ? -RAMP_FOOT_M : lift(z)),
+      );
+
   function build(): readonly House[] {
     const houses: House[] = [];
     for (const lot of lotsOf()) {
       const corners = lot.corners.map(([u, v]) => toWorld(u, v));
+      // In the city some stand on the model's ground, on frontages it left bare.
+      const onModel = lot.corners.map(([u, v]) => (beside ? null : bareHeightAt(u, v)));
       const clear = corners.every(
-        ([x, z]) => isHere(x, z) && !(beside && x > BAKE.minX - 3 && z < BAKE.maxZ + 3),
+        ([x, z], n) =>
+          (isHere(x, z) || onModel[n] != null) &&
+          !(beside && x > BAKE.minX - 3 && z < BAKE.maxZ + 3),
       );
       const [a, b] = corners;
       if (!clear || a === undefined || b === undefined) continue;
-      const heights = corners.map(([x, z]) => groundAt(x, z));
-      const floorY = groundAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) + LIFT_M;
+      const heights = corners.map(([x, z], n) =>
+        z < REGION.minZ ? (onModel[n] ?? groundAt(x, z)) : groundAt(x, z),
+      );
+      const floorY = ((heights[0] ?? 0) + (heights[1] ?? 0)) / 2 + LIFT_M;
       const storeys = (lot.use === 'shop' ? SHOP_M : HOME_M)[lot.storeys - 1] ?? 7;
       const topY = floorY + storeys + lot.seed * 0.7;
       // Behind a front the hill may stand higher than its floor, never higher than its roof.
@@ -210,14 +231,20 @@ export function createPlace(beside: boolean): Place {
   return {
     grid,
     outer: beside ? null : land.main,
+    ramp,
     houses,
     isHere,
     kind: (x, z) => kindAt(...toPlan(x, z)),
     groundAt,
     lift,
     heightAt(x, z) {
-      if (!isHere(x, z)) return null;
       const kind = kindAt(...toPlan(x, z));
+      if (!isHere(x, z)) {
+        if (ramp === null || z >= REGION.minZ || z < ramp.z0 || kind === 'yard') return null;
+        // Lower down it is under the model's own ground, which then answers.
+        const y = gridHeight(ramp, x, z);
+        return x > REGION.minX && x < REGION.maxX && y > groundAt(x, z) ? y : null;
+      }
       if (!beside && !inRegion(x, z))
         return land.main.z0 <= z
           ? gridHeight(land.main, x, z) + OUTER_LIFT_M
@@ -236,6 +263,10 @@ export function createPlace(beside: boolean): Place {
     collect,
   };
 }
+
+/** The part of a plan that is on the ramps, which lie before the seam. */
+export const rampOf = (plan: Plan): Plan =>
+  inside(plan, REGION.minX, REGION.maxX, REGION.minZ - RAMP_M, REGION.minZ);
 
 /** The strips past our own ground, west, east and south, that our streets still cross. */
 export function outerStrips(plan: Plan): readonly Plan[] {
