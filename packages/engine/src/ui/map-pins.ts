@@ -13,10 +13,12 @@ import {
   drawIcon,
   FONT,
   GOAL_COLOUR,
+  iconNamed,
   PIN_COLOURS,
   WAYPOINT_COLOUR,
   type MapIcon,
 } from './map-look.js';
+import type { IconName } from './icons.js';
 import { INK, INK_SOFT, PAPER } from './paper.js';
 import { clampToEdge, mapScreenX, mapScreenY, type MapView } from './map-view.js';
 
@@ -323,6 +325,9 @@ export function iconOf(pin: MapPin): MapIcon {
   const [only, ...more] = pin.within ?? [];
   return only !== undefined && more.length === 0 ? only.type : pin.kind;
 }
+
+/** The same, for what is not the map: the compass, and the sign over the place itself. */
+export const pinIcon = (pin: MapPin): IconName => iconNamed(iconOf(pin));
 
 /** Half the height of a sign. */
 const HALF_PX = 10.5;

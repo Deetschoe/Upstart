@@ -91,6 +91,9 @@ const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   star: 'star',
 });
 
+/** The same picture by the name everything else on the screen knows it by. */
+export const iconNamed = (name: MapIcon): IconName => ICONS[name];
+
 /** One drawing for a button, in the colour of the words beside it. */
 export const mapIcon = (name: MapIcon, size = 20): string => iconMarkup(ICONS[name], size);
 

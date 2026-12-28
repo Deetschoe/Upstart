@@ -25,6 +25,8 @@ import type { Tone } from '../people/greeting.js';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 import type { LoanedRide } from '../vehicle/loaned.js';
+import type { CompassMark } from '../hud/compass-strip.js';
+import type { IconName } from '../ui/icons.js';
 import type { MapPin } from '../ui/map-pins.js';
 import type { Car } from '../traffic/driving.js';
 import type { Blocker } from '../world/blockers.js';
@@ -251,6 +253,8 @@ export interface FocusTarget {
 
 export interface LayerGoal {
   readonly name: string;
+  /** What kind of place it is, for the sign on the compass. A flag where that is not said. */
+  readonly icon?: IconName;
   readonly x: number;
   readonly z: number;
 }
@@ -315,6 +319,8 @@ export interface WorldLayer {
   readonly phoneHasNews?: boolean;
   /** Where the player is being sent, for the light in the street and the map. */
   readonly goal?: LayerGoal | null;
+  /** What else should be on the compass at the top of the screen, whether or not there is a goal. */
+  readonly compass?: readonly CompassMark[];
   /** The moment its own day has got to, where the day is a rule of the game. */
   readonly skyMs?: number | null;
   /** Doors of this layer's for the map. The same array until they change. City only. */
@@ -341,6 +347,7 @@ export interface WorldLayer {
 export type WorldLayerFactory = (host: WorldHost) => WorldLayer;
 
 const NO_PINS: readonly MapPin[] = Object.freeze([]);
+const NO_MARKS: readonly CompassMark[] = Object.freeze([]);
 
 /** All the layers, asked as one. First to answer wins, in the order they were given. */
 export interface LayerStack {
@@ -364,6 +371,7 @@ export interface LayerStack {
   openPhone(): boolean;
   readonly phoneHasNews: boolean;
   readonly goal: LayerGoal | null;
+  readonly compass: readonly CompassMark[];
   readonly skyMs: number | null;
   readonly pins: readonly MapPin[];
   arrival(to: Destination): WorldPose | null;
@@ -441,6 +449,9 @@ export function createLayerStack(
     },
     get goal() {
       return first((layer) => layer.goal);
+    },
+    get compass() {
+      return first((layer) => (layer.compass?.length ? layer.compass : null)) ?? NO_MARKS;
     },
     get skyMs() {
       return first((layer) => layer.skyMs);

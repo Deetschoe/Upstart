@@ -1,33 +1,83 @@
 /**
- * The place the player picked on the map: a teal beam over it, and an arrow at the edge of the
- * screen with how far it is while it is out of sight. It goes when he gets there.
+ * Where the player is going, and everything that shows the way there.
+ *
+ * A place picked on the map, or on the phone, has a teal beam over it, a sign on the picture that
+ * no house can hide, a sign on the compass at the top of the screen, a way along the real streets
+ * on the map, and the first of it in chalk on the ground. The same is done for what somebody else
+ * points at, the next step of a career or of the story, which have a light of their own.
+ *
+ * It goes when they get there, with a stamp.
  */
 
-import type { PerspectiveCamera } from 'three';
+import { Vector3, type PerspectiveCamera } from 'three';
 
+import { createCompassStrip, type CompassMark } from '../hud/compass-strip.js';
+import { createTargetMarker, type MarkerTarget } from '../hud/target-marker.js';
 import type { SceneBudget } from '../render/scene-budget.js';
-import { WAYPOINT_COLOUR, type MapPin } from '../ui/map-pins.js';
-import { createBeacon, edgeHint } from './beacon.js';
+import type { StreetMap } from '../traffic/streets.js';
+import type { IconName } from '../ui/icons.js';
+import { GOAL_COLOUR, PIN_COLOURS } from '../ui/map-look.js';
+import { pinIcon, type MapPin } from '../ui/map-pins.js';
+import { INK } from '../ui/paper.js';
+import { createBeacon } from './beacon.js';
+import { createOnTrack, offCentre } from './compass.js';
+import { createWayFinder, type Wayfarer } from './way-finder.js';
+import { createWayTrail } from './way-trail.js';
 
 /** This near, he can see the door for himself. A park or a tower says for itself how near. */
 const ARRIVED_M = 7;
+/** And this near to where the game sent them when it says that is done, they were there. */
+const STEP_DONE_M = 16;
 const TEAL = [0.15, 0.85, 0.78] as const;
+/** Whether a house is in front of it is looked at this often, at so many points of the line. */
+const LOOK_EVERY_S = 0.2;
+const LOOKS = 28;
+/** The line on the map is cut off behind the player in steps of this. */
+const MAP_STEP_M = 8;
+/** From here on the next corner is the one coming up now. */
+const SOON_M = 45;
 
-export interface WaypointFrame {
-  /** The pins of the world the player is in. A waypoint in the other one is forgotten. */
-  readonly pins: readonly MapPin[];
+/** Somewhere the player is sent by the game and not by himself. */
+export interface SentTo {
+  readonly name: string;
   readonly x: number;
   readonly z: number;
+  readonly icon?: IconName;
+}
+
+export interface WaypointFrame extends Wayfarer {
+  readonly deltaS: number;
+  /** The pins of the world the player is in. A waypoint in the other one is forgotten. */
+  readonly pins: readonly MapPin[];
+  /** Terrain or roof. */
   readonly groundY: (x: number, z: number) => number;
+  /** The street as it is drawn, for what lies on it. */
+  readonly streetY: (x: number, z: number) => number;
   readonly camera: PerspectiveCamera;
+  /** Where the story is pointing. It has its own light, and it goes first. */
+  readonly story: SentTo | null;
   /** Where to point while the player has picked nothing: the career's next step. */
-  readonly otherwise?: { readonly x: number; readonly z: number } | null;
-  /** Under a roof, behind a menu, or while the story is pointing somewhere itself. */
+  readonly otherwise: SentTo | null;
+  /** What else the compass should show, whether or not there is somewhere to go. */
+  readonly marks: readonly CompassMark[];
+  /** Under a roof or behind a menu. */
   readonly quiet: boolean;
+}
+
+export type WaypointCue = 'set' | 'clear' | 'onTrack' | 'arrived';
+
+export interface WaypointOptions {
+  readonly budget: SceneBudget;
+  readonly container: HTMLElement;
+  /** The streets of the world the player is in, `null` until they are there. */
+  readonly streets: () => StreetMap | null;
+  readonly onCue: (cue: WaypointCue) => void;
 }
 
 export interface Waypoint {
   readonly at: MapPin | null;
+  /** The way still to go, `x, z, x, z`, for the map. A new list when it is another one. */
+  readonly route: ArrayLike<number> | null;
   /** Goes to a pin, or stops going there if it is already the one. */
   toggle(pin: MapPin): void;
   /** Nowhere to go to any more: the player is there, or in another world. */
@@ -38,66 +88,225 @@ export interface Waypoint {
 
 /** `120 m`, `1.4 km`: whole tens, because a flicker of digits is not information. */
 export function formatAway(metres: number): string {
-  if (metres >= 1000) return `${(metres / 1000).toFixed(1)} km`;
+  if (metres >= 995) return `${(metres / 1000).toFixed(1)} km`;
   return `${String(Math.max(10, Math.round(metres / 10) * 10))} m`;
 }
 
-export function createWaypoint(budget: SceneBudget, container: HTMLElement): Waypoint {
+type Goal = SentTo & {
+  readonly id: string;
+  readonly icon: IconName;
+  readonly colour: string;
+  readonly ink?: string;
+  /** Nothing else on the screen says how far it is. */
+  readonly isOwn: boolean;
+};
+
+const looking = new Vector3();
+
+export function createWaypoint({ budget, container, streets, onCue }: WaypointOptions): Waypoint {
   const beam = createBeacon(budget, { id: 'waypoint-beacon', colour: TEAL });
-  const root = document.createElement('div');
-  root.style.cssText = `position:absolute;left:0;top:0;display:none;flex-direction:column;align-items:center;gap:3px;width:80px;margin:-20px 0 0 -40px;pointer-events:none;color:#e8edf7;font:650 12px/1.2 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;text-shadow:0 1px 3px #0a0e16`;
-  root.setAttribute('aria-hidden', 'true');
-  root.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:rgba(10,14,22,.78);box-shadow:inset 0 0 0 2px ${WAYPOINT_COLOUR}"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 9h10M9 4l5 5-5 5" fill="none" stroke="${WAYPOINT_COLOUR}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
-  const away = document.createElement('div');
-  root.append(away);
-  container.append(root);
+  const trail = createWayTrail(budget);
+  const marker = createTargetMarker(container);
+  const strip = createCompassStrip(container);
+  const finder = createWayFinder(streets);
+  const onTrack = createOnTrack();
   let at: MapPin | null = null;
+  let last: Goal | null = null;
+  let isHidden = false;
+  let lookInS = 0;
+  let route: number[] | null = null;
+  let routeKey: unknown = null;
+  let routeFrom = 0;
+
+  const ownGoal = (pin: MapPin): Goal => ({
+    id: pin.id,
+    name: pin.name,
+    x: pin.x,
+    z: pin.z,
+    icon: pinIcon(pin),
+    colour: PIN_COLOURS[pin.kind],
+    isOwn: true,
+  });
+  /** The same one for as long as it is the same place: this is asked every frame. */
+  let lent: Goal | null = null;
+  function sentGoal({ name, x, z, icon = 'flag' }: SentTo): Goal {
+    if (lent?.x !== x || lent.z !== z || lent.name !== name || lent.icon !== icon) {
+      lent = { id: `sent:${name}`, name, x, z, icon, colour: GOAL_COLOUR, ink: INK, isOwn: false };
+    }
+    return lent;
+  }
+  let own: { readonly pin: MapPin; readonly goal: Goal } | null = null;
+  function goalOf({ story, otherwise }: WaypointFrame): Goal | null {
+    if (story !== null) return sentGoal(story);
+    if (at !== null) {
+      if (own?.pin !== at) own = { pin: at, goal: ownGoal(at) };
+      return own.goal;
+    }
+    return otherwise === null ? null : sentGoal(otherwise);
+  }
+
+  /** Whether a roof or a hill is in the way. A tree or a car is not worth the asking. */
+  function isBehind(camera: PerspectiveCamera, to: MarkerTarget, frame: WaypointFrame): boolean {
+    const { x, y, z } = camera.position;
+    for (let i = 1; i < LOOKS; i += 1) {
+      const t = i / LOOKS;
+      const [px, pz] = [x + (to.x - x) * t, z + (to.z - z) * t];
+      // The wall the door is in is not in front of the door.
+      if (Math.hypot(to.x - px, to.z - pz) < 12) return false;
+      if (frame.groundY(px, pz) > y + (to.y + 3 - y) * t) return true;
+    }
+    return false;
+  }
+
+  function drawRoute(): void {
+    const { way, atM } = finder;
+    if (way === null) {
+      route = null;
+      routeKey = null;
+      return;
+    }
+    if (routeKey === way && Math.abs(atM - routeFrom) < MAP_STEP_M) return;
+    routeKey = way;
+    routeFrom = atM;
+    const left: number[] = [];
+    way.alongM.forEach((m, point) => {
+      if (m > atM) left.push(way.xz[point * 2]!, way.xz[point * 2 + 1]!);
+    });
+    route = left;
+  }
+
+  function stop(camera: PerspectiveCamera, frame: WaypointFrame): void {
+    finder.forget();
+    onTrack.reset();
+    last = null;
+    route = null;
+    routeKey = null;
+    beam.update(null, 0, camera);
+    marker.update(null, camera, false);
+    trail.update({ ...frame, way: null, atM: 0, leftM: 0, groundAt: frame.streetY });
+  }
+
+  /** Takes note of where a friend has got to, and of being there. */
+  function arrive({ pins, x, z, quiet }: WaypointFrame): void {
+    if (at === null) return;
+    const { id } = at;
+    const now = pins.find((pin) => pin.id === id);
+    // A friend walks on while somebody is on the way to them.
+    if (now?.kind === 'friend') at = now;
+    const nearM = at.nearM ?? ARRIVED_M;
+    const isThere = [at, at.stand ?? at].some(
+      (there) => Math.hypot(there.x - x, there.z - z) < nearM,
+    );
+    if (isThere) {
+      // Behind a menu nobody would see it, and somebody whose door it was is already inside.
+      if (!quiet) strip.arrive(ownGoal(at));
+      onCue('arrived');
+      at = null;
+    } else if (at.kind !== 'spot' && now === undefined) {
+      // A bare spot is on nobody's list. It is there for as long as somebody wants to go to it.
+      at = null;
+    }
+  }
 
   return {
     get at(): MapPin | null {
       return at;
     },
+    get route(): ArrayLike<number> | null {
+      return route;
+    },
     toggle(pin): void {
       at = at?.id === pin.id ? null : pin;
+      onCue(at === null ? 'clear' : 'set');
     },
     clear(): void {
       at = null;
     },
-    update({ pins, x, z, groundY, camera, quiet, otherwise = null }): void {
-      if (at !== null) {
-        const { id } = at;
-        const now = pins.find((pin) => pin.id === id);
-        // A friend walks on while somebody is on the way to them.
-        if (now?.kind === 'friend') at = now;
-        const nearM = at.nearM ?? ARRIVED_M;
-        const arrived = [at, at.stand ?? at].some(
-          (there) => Math.hypot(there.x - x, there.z - z) < nearM,
-        );
-        // A bare spot is on nobody's list. It is there for as long as somebody wants to go to it.
-        const isGone = at.kind !== 'spot' && now === undefined;
-        if (arrived || isGone) at = null;
+    update(frame): void {
+      const { x, z, camera, deltaS, marks } = frame;
+      arrive(frame);
+      const goal = goalOf(frame);
+      // A step the game has ticked off while they stood there is an arrival like any other.
+      if (
+        last !== null &&
+        !last.isOwn &&
+        !frame.quiet &&
+        goal?.id !== last.id &&
+        Math.hypot(last.x - x, last.z - z) < STEP_DONE_M
+      ) {
+        strip.arrive(last);
       }
-      const goal = at ?? otherwise;
-      if (goal === null || quiet) {
-        beam.update(null, 0, camera);
-        root.style.display = 'none';
+      looking.set(0, 0, -1).applyQuaternion(camera.quaternion);
+      const yawRad = Math.atan2(-looking.x, -looking.z);
+      const compass = { yawRad, deltaS, x, z };
+      if (goal === null || frame.quiet) {
+        stop(camera, frame);
+        strip.update({ ...compass, target: null, marks: frame.quiet ? [] : marks });
         return;
       }
-      const y = groundY(goal.x, goal.z);
-      beam.update(goal, y, camera);
-      const { clientWidth, clientHeight } = container;
-      const hint = edgeHint(camera, { x: goal.x, y: y + 2, z: goal.z }, clientWidth, clientHeight);
-      root.style.display = hint === null ? 'none' : 'flex';
-      if (hint === null) return;
-      root.style.transform = `translate(${hint.x.toFixed(0)}px,${hint.y.toFixed(0)}px)`;
-      const arrow = root.querySelector('svg');
-      if (arrow !== null) arrow.style.transform = `rotate(${hint.angleRad.toFixed(2)}rad)`;
-      const text = formatAway(Math.hypot(goal.x - x, goal.z - z));
-      if (away.textContent !== text) away.textContent = text;
+      if (goal.id !== last?.id) {
+        onTrack.reset();
+        lookInS = 0;
+      }
+      last = goal;
+      const y = frame.groundY(goal.x, goal.z);
+      beam.update(frame.story === null ? goal : null, y, camera);
+
+      const bearing = finder.update(frame, goal, deltaS);
+      const offRad = offCentre(yawRad, bearing.dx, bearing.dz);
+      if (onTrack.update(offRad, deltaS)) onCue('onTrack');
+      drawRoute();
+      trail.update({
+        way: finder.way,
+        atM: finder.atM,
+        x,
+        z,
+        byCar: frame.byCar,
+        leftM: bearing.leftM,
+        groundAt: frame.streetY,
+      });
+      // Before the strip: it asks the page how large it is, which is only free while nothing on it
+      // has just changed.
+      const over: MarkerTarget = {
+        icon: goal.icon,
+        colour: goal.colour,
+        ...(goal.ink === undefined ? {} : { ink: goal.ink }),
+        x: goal.x,
+        y,
+        z: goal.z,
+      };
+      lookInS -= deltaS;
+      if (lookInS <= 0) {
+        lookInS = LOOK_EVERY_S;
+        isHidden = isBehind(camera, over, frame);
+      }
+      marker.update(over, camera, isHidden);
+
+      const { turn } = bearing;
+      strip.update({
+        ...compass,
+        marks,
+        target: {
+          id: goal.id,
+          name: goal.name,
+          icon: goal.icon,
+          colour: goal.colour,
+          ...(goal.ink === undefined ? {} : { ink: goal.ink }),
+          offRad,
+          isOnTrack: onTrack.isOn,
+          away: goal.isOwn ? formatAway(bearing.leftM) : '',
+          turn:
+            turn === null || !frame.byCar
+              ? null
+              : { kind: turn.kind, away: formatAway(turn.inM), isSoon: turn.inM < SOON_M },
+        },
+      });
     },
     dispose(): void {
       beam.dispose();
-      root.remove();
+      trail.dispose();
+      marker.dispose();
+      strip.dispose();
     },
   };
 }
