@@ -1,0 +1,143 @@
+import { existsSync, readFileSync } from 'node:fs';
+
+import { describe, expect, it } from 'vitest';
+
+import { createGround } from '../airport/ground.js';
+import { LAND_MAX_X, LAND_MAX_Z, GRID_X0 } from '../airport/land.js';
+import { STAND_M } from '../places/doors.js';
+import { PLACE_PINS } from '../places/place-pins.js';
+import { landingFor } from './map-landing.js';
+import { sfSurfaceAt } from './sf-arrival.js';
+import { decodeSfGround } from './sf-ground.js';
+import { SF_STEP_M } from './sf-heightfield.js';
+import { blockedBy, findDoorLanding, findLanding, type LandingGround } from './sf-landing.js';
+import { withSfSea } from './sf-sea.js';
+import { SIGHT_PINS } from './sight-pins.js';
+
+const GROUND = new URL('../../../../content/sf/ground.bin', import.meta.url);
+const COMPANIES = new URL('../../../../content/companies/companies.json', import.meta.url);
+
+/** A street along `z`, pavement at both sides, and one big house on the plot beside it. */
+const street: LandingGround = {
+  heightAt: (x, z) => (x > 8 && x < 40 && Math.abs(z) < 30 ? 15 : 0),
+  isSea: (x) => x < -30,
+  surfaceAt: (x) => (Math.abs(x) < 4 ? 'road' : Math.abs(x) < 8 ? 'pavement' : 'yard'),
+  isBlocked: () => false,
+};
+
+describe('coming down somewhere', () => {
+  it('stands beside the house whose roof was pointed at, and on the pavement', () => {
+    const spot = findLanding(street, 12, 0);
+    expect(street.surfaceAt(spot?.x ?? 0, spot?.z ?? 0)).toBe('pavement');
+    expect(spot?.x).toBeGreaterThan(4);
+  });
+
+  it('comes ashore from the sea', () => {
+    const spot = findLanding(street, -400, 10);
+    expect(spot?.x).toBeGreaterThan(-30);
+  });
+
+  it('is not put in a wall that somebody built on the pavement', () => {
+    const wall = { minX: 4, maxX: 8, minZ: -20, maxZ: 20, minY: 0, maxY: 3 };
+    const isBlocked = blockedBy([wall]);
+    const spot = findLanding({ ...street, isBlocked }, 6, 0);
+    expect(spot).not.toBeNull();
+    expect(isBlocked(spot?.x ?? 6, spot?.z ?? 0)).toBe(false);
+  });
+
+  it('looks at the door it was sent to, from outside it', () => {
+    const spot = findDoorLanding(street, { x: 8, z: 0, headingRad: -Math.PI / 2 });
+    expect(spot?.x).toBeLessThan(6);
+    expect(Math.sin(spot?.headingRad ?? 0)).toBeGreaterThan(0.9);
+  });
+});
+
+/** The same numbers every time, spread like the ones of `Math.random`. */
+function dice(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 2 ** 32;
+  };
+}
+
+describe.skipIf(!existsSync(GROUND))('coming down in San Francisco', async () => {
+  const file = readFileSync(GROUND);
+  const sf = await decodeSfGround(
+    file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength),
+  );
+  const field = withSfSea(sf.heightfield, sf.isRoad);
+  const south = createGround();
+  const surfaceAt: LandingGround['surfaceAt'] = (x, z) => {
+    const added = south.surfaceAt(x, z);
+    if (added !== null) return added;
+    if (field.isSea?.(x, z) === true) return 'sea';
+    const surface = sfSurfaceAt(field, sf.isRoad, x, z);
+    return surface === 'road' || surface === 'pavement' ? surface : 'yard';
+  };
+  const city: LandingGround = {
+    heightAt: (x, z) => south.heightAt(x, z) ?? field.heightAt(x, z),
+    isSea: (x, z) => surfaceAt(x, z) === 'sea',
+    surfaceAt,
+    isBlocked: () => false,
+  };
+  const { minX, minZ, cols, cellM } = field;
+  const east = Math.max(LAND_MAX_X, minX + cols * cellM);
+  const west = Math.min(GRID_X0, minX);
+
+  /** Dry, off the freeway, with room to turn round, and no roof: there is a way to a street. */
+  function expectSafe(spot: { readonly x: number; readonly z: number }, from: string): void {
+    const { x, z } = spot;
+    expect(['pavement', 'road', 'yard'], from).toContain(surfaceAt(x, z));
+    const y = city.heightAt(x, z);
+    for (let turn = 0; turn < 8; turn += 1) {
+      const [dx, dz] = [Math.sin((turn * Math.PI) / 4), Math.cos((turn * Math.PI) / 4)];
+      const rise = Math.abs(city.heightAt(x + dx * 1.5, z + dz * 1.5) - y);
+      expect(rise, from).toBeLessThanOrEqual(SF_STEP_M);
+    }
+  }
+
+  it('finds somewhere to stand from 400 places anywhere on the map', () => {
+    const roll = dice(20261227);
+    for (let press = 0; press < 400; press += 1) {
+      // Four in five on the city itself, which is what people point at.
+      const deepest = press % 5 === 0 ? LAND_MAX_Z : minZ + field.rows * cellM;
+      const x = west + roll() * (east - west);
+      const z = minZ + roll() * (deepest - minZ);
+      const spot = findLanding(city, x, z);
+      const from = `${x.toFixed(0)}, ${z.toFixed(0)}`;
+      expect(spot, from).not.toBeNull();
+      if (spot !== null) expectSafe(spot, from);
+    }
+  }, 30_000);
+
+  it('comes to every place on the map, and to the outside of every door', () => {
+    const { buildings } = JSON.parse(readFileSync(COMPANIES, 'utf8')) as {
+      readonly buildings: readonly {
+        readonly id: string;
+        readonly door: { readonly x: number; readonly z: number; readonly headingRad: number };
+      }[];
+    };
+    const doors = buildings.map(({ id, door }) => ({
+      id,
+      name: id,
+      kind: 'company' as const,
+      headingRad: door.headingRad,
+      x: door.x + Math.sin(door.headingRad) * STAND_M,
+      z: door.z + Math.cos(door.headingRad) * STAND_M,
+    }));
+    const airport = { x: 0, z: 0, headingRad: 0 };
+    for (const pin of [...doors, ...PLACE_PINS.city, ...SIGHT_PINS]) {
+      const spot = landingFor(pin, city, airport);
+      expect(spot, pin.id).not.toBeNull();
+      if (spot === null || pin.kind === 'airport') continue;
+      expectSafe(spot, pin.id);
+      if (pin.headingRad === undefined) continue;
+      expect(Math.hypot(spot.x - pin.x, spot.z - pin.z), pin.id).toBeLessThan(6);
+      // Outside: on the side of the wall that the door opens to.
+      const out =
+        (spot.x - pin.x) * Math.sin(pin.headingRad) + (spot.z - pin.z) * Math.cos(pin.headingRad);
+      expect(out, pin.id).toBeGreaterThan(0);
+    }
+  }, 30_000);
+});

@@ -157,7 +157,10 @@ import {
 import { createTravelCover } from '../ui/travel-cover.js';
 import { createMapPanel, type MapPanel, type MapSource } from '../ui/map.js';
 import { besideTheMap, phoneAsMap, type MapPin } from '../ui/map-pins.js';
+import { createDoorFade } from '../places/door-fade.js';
 import { PLACE_PINS } from '../places/place-pins.js';
+import { landingFor } from '../world/map-landing.js';
+import { SIGHT_PINS } from '../world/sight-pins.js';
 import { createWaypoint } from '../world/waypoint.js';
 import { createAccessibilityState, type AccessibilityState } from '../ui/accessibility.js';
 import type { GameMode as SessionMode, LoadProgress } from '../ui/main-menu.js';
@@ -233,6 +236,7 @@ import {
   type SfKerbside,
 } from '../world/sf-arrival.js';
 import { resolveSfWalk } from '../world/sf-heightfield.js';
+import { blockedBy, LANDING_REACH_M, type LandSurface } from '../world/sf-landing.js';
 import { withSfSea } from '../world/sf-sea.js';
 import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
 
@@ -1778,6 +1782,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let characterRoot: Object3D | null = null;
   /** Last frame's screen state, so a close can be detected however it was triggered. */
   let screenWasOpen = false;
+  let mapWasOpen = false;
   /**
    * The five slots the HUD strip draws, rebuilt in place each frame.
    *
@@ -3184,7 +3189,83 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       waypoint.toggle(pin);
       haptics.play('menuConfirm');
     },
+    onGo: goThere,
   });
+  const mapTrip = createDoorFade(container);
+  /** Everything solid that could be landed on, which is only asked for when somebody lands. */
+  const landingBlockers = createBlockerCache(LANDING_REACH_M, 0);
+
+  /** Only for the fun of it: where time or a trip across town means something, nobody skips it. */
+  const mayGoThere = (): boolean =>
+    session === 'free' && sfPreview !== null && health > 0 && !held && !layersBusy();
+
+  /** What the city's ground is, on the model and on the land that a layer has added to it. */
+  function landInSf(preview: SfPreview, x: number, z: number): LandSurface {
+    const added = layers?.surfaceAt(x, z) ?? null;
+    if (added !== null) return added;
+    const { heightfield, isRoad } = preview;
+    if (heightfield.isSea?.(x, z) === true) return 'sea';
+    const surface = sfSurfaceAt(heightfield, isRoad, x, z);
+    return surface === 'road' || surface === 'pavement' ? surface : 'yard';
+  }
+
+  /**
+   * To a place on the map, in the blink of a door. Whatever the player was in or doing stays
+   * behind, and the car comes along where there is a kerb for it.
+   */
+  function goThere(pin: MapPin): void {
+    if (!mayGoThere()) return;
+    map.close();
+    haptics.play('menuConfirm');
+    mixer.cue('travel');
+    mapTrip.run(() => {
+      const preview = sfPreview;
+      if (preview === null || health <= 0) return;
+      layers?.vacate();
+      const landing = (x: number, z: number): Pose | null => {
+        landingBlockers.refresh(x, z);
+        return landingFor(
+          { ...pin, x, z },
+          {
+            heightAt: sfHeightAt,
+            isSea: (atX, atZ) => landInSf(preview, atX, atZ) === 'sea',
+            surfaceAt: (atX, atZ) => landInSf(preview, atX, atZ),
+            isBlocked: blockedBy(landingBlockers.list),
+          },
+          layers?.arrival('airport') ?? null,
+        );
+      };
+      let spot = landing(pin.x, pin.z);
+      // Brought ashore from far out, past the walls that were asked for: once more, from there.
+      if (
+        spot !== null &&
+        pin.kind === 'spot' &&
+        Math.hypot(spot.x - pin.x, spot.z - pin.z) > LANDING_REACH_M / 2
+      ) {
+        spot = landing(spot.x, spot.z);
+      }
+      if (spot === null) return;
+      if (mode === 'driving') {
+        exitVehicle();
+        releaseSharedDrive();
+      } else if (mode === 'passenger') {
+        exitPassenger(true);
+      }
+      flight.cancel();
+      controller.flying = false;
+      animator?.hold(null);
+      placePlayer(spot);
+      if (vehicleNet === null) {
+        const kerb = findSfKerbPark(preview.heightfield, spot, preview.isRoad);
+        if (kerb !== null && layers?.landAt(spot.x, spot.z) == null) {
+          car.park(kerb.x, kerb.z, kerb.headingRad);
+          car.groundY = drivableHeightAt(kerb.x, kerb.z);
+        }
+      }
+      moveTrashTo(spot.x, spot.z);
+      applyCameraOwner();
+    });
+  }
 
   /**
    * Every footprint the streamer currently holds.
@@ -3215,6 +3296,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     bounds: null,
     followM: CITY_MAP_WINDOW_M,
     heightAt: null,
+    surfaceAt: null,
     boxes: cityBlockers,
     gridM: TILE_SIZE_M,
   });
@@ -3233,6 +3315,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       sfMapSource = null;
       return cityMapSource;
     }
+    const preview = sfPreview;
     sfMapSource ??= Object.freeze({
       key: 'sf',
       label: 'San Francisco',
@@ -3240,6 +3323,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       bounds: withLand(sfPreview.bounds),
       followM: 0,
       heightAt: sfHeightAt,
+      surfaceAt: (x: number, z: number) => landInSf(preview, x, z),
       boxes: null,
       gridM: SF_MAP_GRID_M,
     });
@@ -3250,7 +3334,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const mapFrame: {
     source: MapSource | null;
     playerX: number;
-    playerY: number;
     playerZ: number;
     playerHeadingRad: number;
     carX: number;
@@ -3260,10 +3343,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     goal: Spot | null;
     pins: readonly MapPin[];
     waypoint: MapPin | null;
+    canGo: boolean;
+    isDriving: boolean;
   } = {
     source: null,
     playerX: 0,
-    playerY: 0,
     playerZ: 0,
     playerHeadingRad: 0,
     carX: 0,
@@ -3273,6 +3357,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     goal: null,
     pins: [],
     waypoint: null,
+    canGo: false,
+    isDriving: false,
   };
 
   function onResize(): void {
@@ -3468,6 +3554,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       !chat.open &&
       !inventoryScreen.open &&
       !settings.open &&
+      !map.open &&
       !builder.active &&
       !layersBusy()
     );
@@ -4049,16 +4136,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const world = sfPreview === null ? 'mission' : 'city';
     const added = layers?.pins ?? NO_MAP_PINS;
     if (added !== pinsFrom || world !== pinsWorld) {
+      // A spot in one world is somewhere else in the other.
+      if (world !== pinsWorld) waypoint.clear();
       pinsFrom = added;
       pinsWorld = world;
       // What a layer adds stands in the city. The Mission block has its own streets.
-      pinsShown = world === 'mission' ? PLACE_PINS.mission : [...PLACE_PINS.city, ...added];
+      pinsShown =
+        world === 'mission' ? PLACE_PINS.mission : [...PLACE_PINS.city, ...SIGHT_PINS, ...added];
     }
     return pinsShown;
   }
 
   function layersBusy(): boolean {
-    return travelling || (layers?.busy ?? false);
+    return travelling || mapTrip.busy || (layers?.busy ?? false);
   }
 
   /**
@@ -4149,6 +4239,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (pad.pause) {
       // From inside the bag too: whatever is open, this button always means the same thing.
       inventoryScreen.setOpen(false);
+      map.close();
       pauseMenu.setOpen(true);
       return IDLE_FRAME;
     }
@@ -4218,6 +4309,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       haptics.play('menuConfirm');
       mixer.cue(inventoryScreen.open ? 'bagOpen' : 'uiOpen');
       if (inventoryScreen.open) {
+        map.close();
         // The mouse comes back to the player, exactly as chat does it: a locked pointer has no
         // position to click a slot with. Unconditional — this is a no-op when nothing is
         // locked, which is every frame of builder mode: that camera never takes one.
@@ -4270,7 +4362,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (typed.edges.jump && mayRespawn()) {
       respawn();
     }
-    if (!detached && !inventoryScreen.open && !layersBusy()) {
+    if (!detached && !inventoryScreen.open && !map.open && !layersBusy()) {
       updatePadCamera(pad, deltaS);
     }
     focusControl.update({
@@ -4583,7 +4675,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (intent.slot !== null) {
         inventory.select(intent.slot);
       }
-      if (pad.slotStep !== 0 && health > 0 && !detached) {
+      if (pad.slotStep !== 0 && health > 0 && !detached && !map.open) {
         const count = inventory.quickSlots;
         inventory.select((inventory.selected + pad.slotStep + count) % count);
       }
@@ -4870,11 +4962,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // which is what stops the `m` in a chat message opening a map over what you are typing.
     mapFrame.source = currentMapSource();
     mapFrame.playerX = player.position.x;
-    // A shop is built under its own door, and nobody in it is a hundred metres down.
-    mapFrame.playerY =
-      (layers?.room ?? null) === null
-        ? player.position.y
-        : groundHeightAt(player.position.x, player.position.z);
     mapFrame.playerZ = player.position.z;
     mapFrame.playerHeadingRad =
       mode !== 'driving' ? controller.headingRad : (drivenBike() ?? drivenCar()).state.headingRad;
@@ -4886,10 +4973,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // — online, unbound, it is nowhere at all.
     mapFrame.carVisible =
       (mode !== 'driving' || riding === 'bike' || loan !== null) && car.root.visible;
-    const mapWasOpen = map.open;
     mapFrame.goal = storyGoal ?? layers?.goal ?? null;
     mapFrame.pins = pinsNow();
     mapFrame.waypoint = waypoint.at;
+    mapFrame.canGo = mayGoThere();
+    mapFrame.isDriving = mode === 'driving';
+    // Whoever has the controls now has the screen too.
+    if (held || pauseMenu.open || layersBusy()) map.close();
     map.update(
       health > 0 ? typed : { ...typed, edges: { ...typed.edges, map: map.open } },
       mapFrame,
@@ -4903,14 +4993,28 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       otherwise: layers?.goal ?? null,
       quiet: storyGoal !== null || (layers?.room ?? null) !== null || held || builder.active,
     });
+    // It also shuts by itself, on a press between two frames, so this looks at what it was before.
     if (map.open !== mapWasOpen) {
+      mapWasOpen = map.open;
       haptics.play('menuConfirm');
       mixer.cue(map.open ? 'mapOpen' : 'mapClose');
       if (map.open) {
         storyEvents.push({ kind: 'mapOpen' });
+        // The mouse comes back to the player, for the reason it does with the bag.
+        document.exitPointerLock();
+      } else if (
+        !builder.active &&
+        !pauseMenu.open &&
+        !inventoryScreen.open &&
+        !chat.open &&
+        !held &&
+        !padInUse
+      ) {
+        follow.requestLock();
       }
     }
 
+    mapTrip.step(deltaS);
     loan?.report();
     stepLayers(deltaS);
     stepStory(deltaS);
@@ -5741,6 +5845,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       party?.dispose();
       beacon?.dispose();
       waypoint.dispose();
+      mapTrip.dispose();
       gamepadSettings.dispose();
       document.removeEventListener('pointerlockchange', onPointerLockChange);
       frameListeners.clear();

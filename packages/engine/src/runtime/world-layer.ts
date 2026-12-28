@@ -26,6 +26,7 @@ import type { SceneBudget } from '../render/scene-budget.js';
 import type { LoanedRide } from '../vehicle/loaned.js';
 import type { MapPin } from '../ui/map-pins.js';
 import type { Blocker } from '../world/blockers.js';
+import type { LandSurface } from '../world/sf-landing.js';
 
 /** `mission` is the detailed bake; `city` is the San Francisco model and the land south of it. */
 export type WorldKind = 'mission' | 'city';
@@ -260,6 +261,8 @@ export interface WorldLayer {
   punch?(x: number, z: number, headingRad: number): boolean;
   /** Ground this layer has laid, or `null` where it has none. City world only. */
   landAt?(x: number, z: number): number | null;
+  /** What that ground is, `null` where {@link landAt} has none. City world only. */
+  surfaceAt?(x: number, z: number): LandSurface | null;
   /** Adds walls and other fixed things near a point that do not come from the bake. */
   collectBlockers?(x: number, z: number, radiusM: number, out: Blocker[]): void;
   /** Adds what is solid and moves: cars, people. The camera ignores these. */
@@ -312,6 +315,7 @@ export interface LayerStack {
   useItem(kind: ItemKind): boolean;
   punch(x: number, z: number, headingRad: number): boolean;
   landAt(x: number, z: number): number | null;
+  surfaceAt(x: number, z: number): LandSurface | null;
   collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   collectMovers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   readonly room: Room | null;
@@ -365,6 +369,7 @@ export function createLayerStack(
     punch: (x, z, headingRad) =>
       first((layer) => (layer.punch?.(x, z, headingRad) === true ? true : null)) ?? false,
     landAt: (x, z) => first((layer) => layer.landAt?.(x, z)),
+    surfaceAt: (x, z) => first((layer) => layer.surfaceAt?.(x, z)),
     collectBlockers(x, z, radiusM, out): void {
       for (const layer of layers) {
         if (!failed.has(layer)) layer.collectBlockers?.(x, z, radiusM, out);

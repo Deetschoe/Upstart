@@ -1,0 +1,171 @@
+/**
+ * What the map is made of: paper, ink, and one pen for every sign on it.
+ *
+ * All the drawing and all the colours of the map are here, so that a sign on the canvas and the
+ * button that filters for it are the same picture in the same colour.
+ */
+
+import type { CompanyType } from '../career/company-types.js';
+import { iconMarkup, iconPath, type IconName } from './icons.js';
+import type { MapPin } from './map-pins.js';
+import {
+  addPaperStyle,
+  addStyle,
+  BRIDGE,
+  INK,
+  INK_SOFT,
+  PAPER,
+  PAPER_SHADE,
+  PARK,
+} from './paper.js';
+
+export const FONT = "ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif";
+
+/** The teal of the beam over a chosen place, and an ink that can be read on it. */
+export const WAYPOINT_COLOUR = '#4fe0d0';
+/** The amber of the light over wherever the story or the job is. */
+export const GOAL_COLOUR = '#ffb347';
+
+/** The land, packed `0xRRGGBB` because it is written straight into a bitmap. */
+export const LAND = Object.freeze({
+  sea: 0xa9cbd6,
+  road: 0xfffdf6,
+  pavement: 0xf4ecda,
+  yard: 0xe4d9be,
+  freeway: 0xf6d58a,
+  /** Beyond what has been built. */
+  nothing: 0xcfc6b0,
+});
+
+export const PIN_COLOURS: Readonly<Record<MapPin['kind'], string>> = Object.freeze({
+  company: '#2b3a67',
+  cafe: '#8a4b22',
+  shop: '#7a3b6d',
+  park: PARK,
+  landmark: BRIDGE,
+  airport: '#12658f',
+  home: '#9a6a00',
+  spot: '#0f766e',
+});
+
+export type MapIcon =
+  MapPin['kind'] | CompanyType | 'plus' | 'minus' | 'me' | 'close' | 'way' | 'go';
+
+const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
+  company: 'company',
+  cafe: 'cafe',
+  shop: 'bag',
+  park: 'tree',
+  landmark: 'tower',
+  airport: 'plane',
+  home: 'rent',
+  spot: 'pin',
+  ai: 'spark',
+  tools: 'code',
+  health: 'health',
+  money: 'coin',
+  hardware: 'chip',
+  moving: 'parcel',
+  people: 'people',
+  other: 'dots',
+  plus: 'plus',
+  minus: 'minus',
+  me: 'here',
+  close: 'cross',
+  way: 'flag',
+  go: 'drop',
+});
+
+/** One drawing for a button, in the colour of the words beside it. */
+export const mapIcon = (name: MapIcon, size = 20): string => iconMarkup(ICONS[name], size);
+
+const paths = new Map<MapIcon, Path2D>();
+
+/** The same drawing for the canvas, `size` across with its middle where the pen is. */
+export function drawIcon(
+  ctx: CanvasRenderingContext2D,
+  name: MapIcon,
+  size: number,
+  colour: string,
+): void {
+  let path = paths.get(name);
+  if (path === undefined) paths.set(name, (path = iconPath(ICONS[name])));
+  ctx.save();
+  ctx.scale(size / 24, size / 24);
+  ctx.translate(-12, -12);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // Heavier than on a button: a sign is half the size and has to be read at a glance.
+  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = colour;
+  ctx.stroke(path);
+  ctx.restore();
+}
+
+const RING = `box-shadow:0 0 0 1.5px ${INK}`;
+const FOCUS = 'outline:3px solid #2f7fd6;outline-offset:2px';
+
+const STYLE = `
+.upm-back{position:absolute;inset:0;z-index:30;display:none;pointer-events:auto}
+.upm{position:absolute;inset:clamp(10px,3vh,34px) clamp(10px,3vw,56px);border-radius:9px;overflow:hidden;background:${PAPER};box-shadow:0 0 0 1.5px ${INK},0 0 0 6px ${PAPER},0 0 0 7.5px ${INK};color:${INK};font:600 14px/1.25 ${FONT};user-select:none;-webkit-user-select:none;touch-action:none;pointer-events:auto;cursor:grab}
+.upm[data-hand=drag]{cursor:grabbing}
+.upm[data-hand=pin]{cursor:pointer}
+.upm canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.upm button{font:inherit;color:inherit;border:0;margin:0;cursor:pointer;background:${PAPER};${RING}}
+.upm button:hover{background:${PAPER_SHADE}}
+.upm button:focus-visible{${FOCUS}}
+.upm button[aria-pressed=true]{background:${INK};color:${PAPER}}
+.upm svg{display:block;flex:none}
+.upm-bars{position:absolute;left:14px;right:70px;top:14px;display:flex;flex-direction:column;gap:9px;pointer-events:none}
+.upm-bar{display:flex;flex-wrap:wrap;gap:8px}
+.upm-bar button{pointer-events:auto;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 11px 0 9px;border-radius:7px}
+.upm-bar.upm-types button{height:32px;font-size:13px;padding:0 9px 0 7px}
+.upm-bar b{font-weight:600;font-size:12px;opacity:.72;font-variant-numeric:tabular-nums}
+.upm-middle{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;background:linear-gradient(${INK},${INK}) 50% 0/2px 8px no-repeat,linear-gradient(${INK},${INK}) 50% 100%/2px 8px no-repeat,linear-gradient(${INK},${INK}) 0 50%/8px 2px no-repeat,linear-gradient(${INK},${INK}) 100% 50%/8px 2px no-repeat}
+.upm-tools{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:9px}
+.upm-tools button{display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:7px}
+.upm-tools div{display:flex;flex-direction:column;gap:1.5px;border-radius:7px;${RING};background:${INK};overflow:hidden}
+.upm-tools div button{border-radius:0;box-shadow:none}
+.upm-tools div button:focus-visible{outline-offset:-3px}
+.upm-card{position:absolute;left:0;top:0;display:none;flex-direction:column;gap:9px;width:max-content;min-width:190px;max-width:270px;padding:11px 12px 12px;border-radius:8px;background:${PAPER};box-shadow:0 0 0 1.5px ${INK},0 3px 0 1.5px rgba(23,35,58,.28);cursor:default}
+.upm-name{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:700;line-height:1.15}
+.upm-name i{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:6px;color:#fff}
+.upm-name span{display:block;font-size:12px;font-weight:600;color:${INK_SOFT};margin-top:2px}
+.upm-list{display:flex;flex-direction:column;gap:5px;max-height:168px;overflow:auto;margin:0;padding:0 2px 0 0;list-style:none;font-size:13px}
+.upm-list li{display:flex;align-items:center;gap:7px}
+.upm-do{display:flex;gap:8px}
+.upm-do button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 11px;border-radius:7px;white-space:nowrap}
+.upm-do button.upm-first{background:${INK};color:${PAPER}}
+.upm-do button.upm-first:hover{background:#26375a}
+.upm-tip{position:absolute;left:0;top:0;display:none;flex-direction:column;padding:5px 9px;border-radius:6px;background:${INK};color:${PAPER};font-size:13px;white-space:nowrap;pointer-events:none}
+.upm-tip span{font-size:11px;opacity:.75}
+.upm-keys{position:absolute;left:14px;bottom:14px;display:none;flex-wrap:wrap;gap:6px 13px;padding:7px 11px;border-radius:7px;background:${PAPER};${RING};font-size:13px;pointer-events:none}
+.upm-keys span{display:inline-flex;align-items:center;gap:6px}
+.upm .up-key{min-width:22px;height:22px;padding:0 5px;font-size:12px}
+.upm button.upm-first .up-key{background:${PAPER};color:${INK};box-shadow:none}
+`;
+
+export function addMapStyle(): void {
+  addPaperStyle();
+  addStyle('upstart-map-style', STYLE);
+}
+
+export function make<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className = '',
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className !== '') node.className = className;
+  return node;
+}
+
+/** A button that says what it is to whoever cannot see the picture on it. */
+export function makeButton(icon: MapIcon, says: string, onPress: () => void): HTMLButtonElement {
+  const node = make('button');
+  node.type = 'button';
+  node.innerHTML = mapIcon(icon);
+  node.title = says;
+  node.setAttribute('aria-label', says);
+  node.addEventListener('click', onPress);
+  return node;
+}
