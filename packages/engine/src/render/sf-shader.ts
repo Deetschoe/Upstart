@@ -12,6 +12,7 @@
 
 import type { Material, WebGLProgramParametersWithUniforms } from 'three';
 
+import { SEAM_Z } from '../airport/land.js';
 import { SF_SHEET_Y, SF_SUNK_BRIDGE } from '../world/sf-sea.js';
 import { CITY_FRAGMENT_HEAD, CITY_UNIFORMS } from './city-shader.js';
 import { VICTORIAN_GLSL, VICTORIAN_UNIFORMS, VICTORIAN_VERTEX } from './victorian-shader.js';
@@ -447,7 +448,12 @@ const FRAGMENT_FOG = /* glsl */ `
 #ifdef USE_FOG
   vec3 bare = gl_FragColor.rgb;
   float seenM = mix(max(fogFar, 3500.0), fogFar, smoothstep(3000.0, 4100.0, cameraPosition.z));
-  float fogFactor = ${AIR_MOST.toFixed(2)} * smoothstep(fogNear, seenM, vFogDepth);${AIR_WASH}  // The bank that comes over the hills from the ocean: two sheets with level tops, so the peaks
+  // The land beside it keeps the thicker air, and seen from the hills the one would end in a line.
+  float beside = smoothstep(${(SEAM_Z - 900).toFixed(1)}, ${SEAM_Z.toFixed(1)}, vCityPosition.z);
+  beside *= 1.0 - smoothstep(${SEAM_Z.toFixed(1)}, ${(SEAM_Z + 450).toFixed(1)}, cameraPosition.z);
+  seenM = mix(seenM, fogFar, beside);
+  float fogFactor = ${AIR_MOST.toFixed(2)} * smoothstep(fogNear, seenM, vFogDepth);
+  fogFactor *= mix(1.0, ${(1 / AIR_MOST).toFixed(4)}, beside);${AIR_WASH}  // The bank that comes over the hills from the ocean: two sheets with level tops, so the peaks
   // stand out of it like islands. It keeps to the far side of town, and is never over the player.
   float bank = smoothstep(900.0, 2000.0, vFogDepth) * smoothstep(-500.0, -1900.0, vCityPosition.x);
   if (bank > 0.0) {
