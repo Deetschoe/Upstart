@@ -4,6 +4,8 @@
  *
  * A browser reads a style sheet, and makes a size and weight of letter, the first time either is
  * needed. For the whole phone that is several frames' worth at once, and never again afterwards.
+ *
+ * Nothing calls this: measured against a game without it, the first opening was no quicker.
  */
 
 import { addPanelStyle, el } from '../places/panel.js';
@@ -42,7 +44,7 @@ const SHEETS = Object.freeze([
 
 /** The sizes and weights the apps are set in. One that is missing only comes later. */
 const SIZES = Object.freeze([
-  11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5, 17, 18, 19, 23, 25, 34, 54,
+  11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5, 17, 18, 19, 20, 23, 25, 34, 54,
 ] as const);
 const WEIGHTS = Object.freeze([500, 550, 600, 650, 700, 750, 800, 850] as const);
 const LETTERS = 'San Francisco 0123456789';

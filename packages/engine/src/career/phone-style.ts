@@ -7,7 +7,9 @@ const STYLE_ID = 'upstart-phone-style';
 /** As long as the camera takes to get behind the eyes, so both arrive together. */
 export const LEAVE_MS = 200;
 
+// An i is an icon's box here. Slanted, it has the browser look up a slanted font to size it by.
 const STYLE = `
+.gph :is(i,em){font-style:normal}
 .gfp.gph{justify-content:flex-end;padding:0 clamp(28px,9vw,150px) 0 24px;overflow:hidden;overflow:clip;touch-action:none;cursor:grab}
 .gph [hidden]{display:none!important}
 .gph-hold{position:relative;flex:none;width:344px;height:min(640px,calc(100% - 64px));cursor:default}
