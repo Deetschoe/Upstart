@@ -1,6 +1,8 @@
 /** The parks, the well-known buildings and the airport, as the map shows them. City only. */
 
 import { mapArt } from '../airport/map-art.js';
+import { VIEW_TURN } from '../district/park-plan.js';
+import { PARK, toWorld } from '../district/plan.js';
 import type { MapPin } from '../ui/map-pins.js';
 import { LANDMARKS, PARKS } from './sf-sights.js';
 
@@ -8,6 +10,22 @@ import { LANDMARKS, PARKS } from './sf-sights.js';
 const PARK_NEAR_M = 25;
 const LANDMARK_NEAR_M = 45;
 const AIRPORT_NEAR_M = 25;
+
+/** Laid by code past the model's edge, so it is not among the parks that are held against the model. */
+function doloresPark(): MapPin {
+  const [x, z] = toWorld((PARK.minU + PARK.maxU) / 2, (PARK.minV + PARK.maxV) / 2);
+  // At the top of the walk along Church, with the lawns and the towers in front.
+  const [standX, standZ] = toWorld(-573, 366);
+  return Object.freeze({
+    id: 'park dolores',
+    name: 'Dolores Park',
+    kind: 'park' as const,
+    x,
+    z,
+    stand: Object.freeze({ x: standX, z: standZ, headingRad: VIEW_TURN }),
+    nearM: PARK_NEAR_M,
+  });
+}
 
 export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
   ...PARKS.map(({ id, name, x, z, stand }) =>
@@ -21,6 +39,7 @@ export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
       nearM: PARK_NEAR_M,
     }),
   ),
+  doloresPark(),
   ...LANDMARKS.map(({ id, name, x, z, stand }) =>
     Object.freeze({
       id: `landmark ${id}`,
