@@ -203,6 +203,8 @@ export function cutLand(
     }
   }
 
+  lightTheRim(lights, survey);
+
   const flat = new Vector3(0, 0, 1);
   for (let row = 0; row < survey.rows - 1; row += 1) {
     for (let col = 0; col < survey.cols - 1; col += 1) {
@@ -724,6 +726,23 @@ export function sinkWalls(
         if (isFoot && map.isSea(x * horizontalScale, y * horizontalScale)) {
           position.setZ(vertex, QUAY_FOOT_M);
         }
+      }
+    }
+  }
+}
+
+/**
+ * The points round the outside lean over the sides of the slab, and would draw a dark line of
+ * shade round the model. They take the light of the point beside them instead.
+ */
+function lightTheRim(lights: Vector3[], { rows, cols }: Survey): void {
+  const inside = (at: number, count: number): number => Math.min(Math.max(at, 1), count - 2);
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      const beside = inside(row, rows) * cols + inside(col, cols);
+      const light = lights[beside];
+      if (beside !== row * cols + col && light !== undefined) {
+        lights[row * cols + col] = light.clone();
       }
     }
   }

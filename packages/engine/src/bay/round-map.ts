@@ -49,9 +49,9 @@ function trace(path: Path2D, points: readonly number[], isClosed: boolean): void
   if (isClosed) path.closePath();
 }
 
-/** Where the curls lie: the Sunset, the peaks, the coast to the south, Marin, over the East Bay. */
+/** Where the curls lie: behind the Sunset, the peaks, the coast to the south, Marin, over the East Bay. */
 const CURLS: readonly (readonly [number, number, number])[] = Object.freeze([
-  [-6900, 1900, 1], [-4300, 3900, 1.15], [-7000, 4700, 0.9], [-4100, 600, 0.8], [-5400, 7700, 1.1],
+  [-6900, 2900, 1], [-4300, 3900, 1.15], [-7000, 4700, 0.9], [-5400, 7700, 1.1],
   [-4900, 11800, 1.2], [-5600, 15600, 1.1], [-9500, -8200, 1.3], [-12800, -10800, 1.5],
   [-6900, -12900, 1.2], [17800, -7300, 1.3], [18600, -300, 1.2], [21500, -4000, 1.6],
   [25200, 3900, 1.5], [24600, -10800, 1.7], [30200, -3300, 1.8], [28800, 8600, 1.5],
