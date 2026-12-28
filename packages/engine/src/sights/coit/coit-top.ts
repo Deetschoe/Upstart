@@ -3,14 +3,13 @@
  * city, and the city is all round it: only the things on its floor are put up here.
  */
 
-import type { PerspectiveCamera } from 'three';
-
 import { PlaceBuilder, type Paint } from '../../places/place-builder.js';
 import type { WorldPose } from '../../runtime/world-layer.js';
 import { COIT } from '../../world/landmarks/coit-plan.js';
-import type { Building, Hall, SightHost, Spot, Step } from '../scene.js';
+import type { Building, Hall, SightHost, Spot } from '../scene.js';
 import { armThrough, layOut, meshesOf, outlined, ringWall } from '../shapes.js';
-import { createMurmur, playSound, sound } from '../sounds.js';
+import { createMurmur } from '../sounds.js';
+import { createTelescope } from '../telescope.js';
 import { COIT_ART } from './coit-art.js';
 import { liftFront } from './coit-lobby.js';
 
@@ -33,94 +32,7 @@ const GLASSES = Object.freeze([
   // Russian Hill.
   { turn: 2.618, aim: 2.9, down: 4.5 },
 ]);
-const NARROW = 13;
 const WALKS_OFF_MPS = 0.7;
-
-const coin = (): Float32Array =>
-  sound('coit-coin', 0.5, () => (t) => {
-    const ring = (from: number, pitch: number, dies: number): number =>
-      t < from ? 0 : Math.sin((t - from) * 2 * Math.PI * pitch) * Math.exp(-(t - from) * dies);
-    return ring(0, 3100, 40) * 0.35 + ring(0.09, 2300, 45) * 0.3 + ring(0.24, 240, 34) * 0.55;
-  });
-
-interface Telescope {
-  readonly isOn: boolean;
-  start(x: number, y: number, z: number, headingRad: number, downM: number): void;
-  step(now: Readonly<Step>): void;
-  stop(): void;
-}
-
-/** Holds the camera at the eyepiece. He turns it as he turns his head, only a third as fast. */
-function telescope({ host }: SightHost): Telescope {
-  let ring: HTMLElement | null = null;
-  let camera: PerspectiveCamera | null = null;
-  let fovBefore = 0;
-  let from = { x: 0, y: 0, z: 0, headingRad: 0, downM: 0 };
-  let turned = 0;
-  let last: number | null = null;
-  let atS = 0;
-  const stop = (): void => {
-    ring?.remove();
-    ring = null;
-    if (camera !== null) {
-      camera.fov = fovBefore;
-      camera.updateProjectionMatrix();
-    }
-    camera = null;
-  };
-  return {
-    get isOn() {
-      return ring !== null;
-    },
-    start(x, y, z, headingRad, downM): void {
-      if (ring !== null) return;
-      from = { x, y, z, headingRad, downM };
-      turned = 0;
-      last = null;
-      atS = 0;
-      playSound(host.mixer, coin(), 0.5);
-      ring = document.createElement('div');
-      ring.style.cssText =
-        'position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .25s;' +
-        'background:radial-gradient(circle at 50% 50%,transparent 0 43vmin,rgba(8,10,12,.55) 44.5vmin,#07090b 46.5vmin)';
-      host.container.append(ring);
-      const shown = ring;
-      requestAnimationFrame(() => {
-        shown.style.opacity = '1';
-      });
-    },
-    step(now): void {
-      if (ring === null) return;
-      if (camera === null) {
-        camera = now.camera;
-        fovBefore = camera.fov;
-      }
-      atS += now.deltaS;
-      // The runtime has just turned the camera behind the player: what it turned by is taken over.
-      const { x: qx, y: qy, z: qz, w: qw } = camera.quaternion;
-      const aimX = -2 * (qx * qz + qw * qy);
-      const aimZ = -(1 - 2 * (qx * qx + qy * qy));
-      const aim = Math.atan2(aimX, aimZ);
-      if (last !== null) {
-        const by = Math.atan2(Math.sin(aim - last), Math.cos(aim - last));
-        turned = Math.min(0.95, Math.max(-0.95, turned + by * 0.34));
-      }
-      last = aim;
-      const heading = from.headingRad + turned;
-      const sway = Math.sin(atS * 0.9) * 0.0009;
-      camera.position.set(from.x, from.y, from.z);
-      camera.lookAt(
-        from.x + Math.sin(heading) * 100,
-        from.y - from.downM + sway * 100,
-        from.z + Math.cos(heading) * 100,
-      );
-      const eased = 1 - Math.max(0, 1 - atS / 0.7) ** 3;
-      camera.fov = fovBefore + (NARROW - fovBefore) * eased;
-      camera.updateProjectionMatrix();
-    },
-    stop,
-  };
-}
 
 /** Floor of the gallery under its middle, and the plan turned the way the tower is. */
 const LAID = layOut(
@@ -205,7 +117,7 @@ export function* coitTop(sight: SightHost, night: boolean, descend: () => void):
   const built = b.finish();
   const meshes = meshesOf(host, 'sight-coit-top', built, LAID.at);
   for (const mesh of meshes) mesh.rotation.y = LAID.yawRad;
-  const glass = telescope(sight);
+  const glass = createTelescope(sight.host);
   const wind = createMurmur(host.mixer, [['ambWind', 0.55]]);
   const ring = (radius: number, inward: boolean): (readonly [number, number])[] => {
     const points = Array.from({ length: STEPS }, (_, i) =>
