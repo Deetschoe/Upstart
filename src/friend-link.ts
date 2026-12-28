@@ -28,8 +28,12 @@ export function roomsUrlFrom(
 }
 
 export function roomsUrl(): string | null {
-  const { env } = import.meta;
-  return roomsUrlFrom(env['VITE_ROOMS_URL'], env['VITE_RELAY_URL'], window.location);
+  // Written out both times: the bundler looks for these very words and puts the values there.
+  return roomsUrlFrom(
+    import.meta.env['VITE_ROOMS_URL'],
+    import.meta.env['VITE_RELAY_URL'],
+    window.location,
+  );
 }
 
 /** The room a link leads to, or `null` for a link that leads to none. */

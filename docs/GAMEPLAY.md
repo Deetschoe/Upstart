@@ -46,7 +46,20 @@ page, which is the one way to be sure nothing of the last world is left.
 In the character picker, Cross or R1 on a colour takes the next one and L1 the previous one. A
 controller player with no name is given a random one, which can be changed.
 
-Only the Mission is multiplayer. The career, the story and Free Roam never open the relay.
+The Mission is multiplayer, and Free Roam is with friends. The career and the story never open a connection.
+
+### Friends in Free Roam
+
+**Invite** in the pause menu copies a link. Whoever opens it, up to 8 in all, picks a character and lands on
+the pavement beside whoever sent it, even with Free Roam still locked; it is locked again the next time.
+Until somebody is invited there is no connection at all.
+
+- Friends look the way they made themselves, in the car, on the bike or in the air as they are. Their
+  name is over their head up to 160 m away, with a drawing of a voice while they talk.
+- They are on the map with their names. Choose one there to go to them.
+- Traffic, jobs, money and your car are your own. A friend cannot get into it or knock you down.
+- **Talk** turns the microphone on for friends near you, **New link** closes the old link to newcomers.
+- When the connection goes, one line says so and the city goes on. It comes back by itself.
 
 ---
 

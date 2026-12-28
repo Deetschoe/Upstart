@@ -19,5 +19,5 @@ it is a hope, and it belongs in the prose plans under `~/Documents/Games/Upstart
 
 | Goal                          | State                                                                                                               |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| [multiplayer](./multiplayer/) | Not started                                                                                                         |
+| [multiplayer](./multiplayer/) | The Mission runs on `server/`. Rooms of friends in Free Roam are in `docs/ARCHITECTURE.md`, section 8.              |
 | [tauri](./tauri/)             | Shipped, but as a live-site wrapper rather than the staged-bundle plan the goal describes. See `desktop/README.md`. |

@@ -14,4 +14,4 @@ game goes on alone. There is no bill.
 
 To take it down: `npx wrangler delete`, and build without that address. The Invite button is then gone.
 How much of a day is used: dashboard, Workers & Pages, upstart-rooms, Metrics.
-What it can do and what it cannot is in `docs/ARCHITECTURE.md`, section 7.
+What it can do and what it cannot is in `docs/ARCHITECTURE.md`, section 8.

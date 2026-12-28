@@ -110,7 +110,8 @@ separate chunks, asked for when they are needed.
   `ui/key-picture.ts`. `hud/prompt-text.ts` turns the prompt line's string into keys and pictures.
 - `createRuntime({ session })` takes `mission`, `story` or `free`. The world is built **held**:
   it loads behind the menu's loading screen and `setHeld(false)` starts it.
-- `startMultiplayer` is called for the Mission only.
+- `startMultiplayer` is called for the Mission only, and `startFriends` (`src/friends.ts`) for Free Roam
+  only: see section 8.
 - The pause menu's Quit calls back into the shell, which reloads the page.
 
 Inside the runtime, story rules (`gameplay/story.ts`) see the world as a list of events and answer
@@ -228,7 +229,8 @@ one is built is in `career/entrance.ts`, and everything painted for it in `caree
 Mission bake, `content/models`, `content/sf`, `content/companies`, the calibration, an edit file for every tile and
 `credits.txt`. Of the sounds it takes only those `scripts/sound-pack/recipe.json` marks `library`, and
 the game plays those in place of the rest (`audio/public-sounds.ts`); `pnpm build:static:all-sounds`
-takes them all. It has no authoring endpoints and no relay. `node scripts/check-bundle-budget.mjs`
+takes them all. It has no authoring endpoints and no relay, so no Invite button either, unless
+`VITE_ROOMS_URL` says where the rooms are: see section 8. `node scripts/check-bundle-budget.mjs`
 checks the 8 MB limit, which it counts as 8 MiB, on `dist/`. The city files are not in `dist/`, because
 only Free Roam and the airport download them.
 
@@ -730,3 +732,42 @@ the browser and merely asserted to everyone else. Closing that is an interface c
    `upstart.verified` and anything that counts (rounds, money, recruits).
 
 Until step 3 lands, nothing that costs or grants anything may trust a handle.
+
+---
+
+## 8. Online Mode: rooms of friends
+
+Free Roam with whoever has the link, at most 8. There is no list of rooms and no way to meet a
+stranger. Everybody keeps a city of their own, with their own traffic, jobs and car, and sees the others
+in it. The Mission is the other kind of multiplayer: there the server owns the cars.
+
+**To try it:** `pnpm dev`. The dev server keeps the rooms itself (`scripts/dev-friends.ts`). Online Mode,
+pause, Invite, and open the link in another window.
+
+| Piece                                                         | Where                                              |
+| ------------------------------------------------------------- | -------------------------------------------------- |
+| The code in a link, names, limits and close codes             | `packages/shared/src/room.ts`                      |
+| What happens in a room, knowing nothing about its host        | `server/src/friend-room.ts`                        |
+| Its two hosts: Node, and Cloudflare for the internet          | `server/src/friend-rooms.ts`, `server/cloudflare/` |
+| When a position is worth sending                              | `packages/net/src/quiet.ts`                        |
+| Friends in the world: look, vehicle, map, landing beside them | `packages/engine/src/runtime/company.ts`           |
+| The pause menu, the link, coming back after a lost connection | `src/friends.ts`, `src/friend-*.ts`                |
+
+- A link is `/?mode=free&room=CODE`: 12 characters say which room, 12 more are the key to it. **New link**
+  changes the key, so the room stays and the old link lets nobody in.
+- Alone there is no socket and `@upstart/net` is not even downloaded. With friends, somebody who stands
+  still sends nothing, and somebody far away sends a third as often.
+- A look goes over the wire as fixed choices and colours (`look.ts`). A pasted picture never leaves the
+  computer: friends see a plain shirt.
+- `runtime.company` is "connected"; a server that owns the cars is a different thing. Taking a car,
+  travelling and jobs ask for the second one only.
+- Opening a link passes the Free Roam lock for that visit and writes nothing to the save.
+- Every failure is one short line, then the city goes on alone and tries again by itself, later each time.
+
+| Setting           | Where                       | What                                                               |
+| ----------------- | --------------------------- | ------------------------------------------------------------------ |
+| `VITE_ROOMS_URL`  | building the client         | Address of the rooms. Goes before `VITE_RELAY_URL`; `off` for none |
+| `ALLOWED_ORIGINS` | the relay, `wrangler.jsonc` | Pages that may connect, with commas between them                   |
+| `VITE_STUN_URL`   | building the client         | Voice between two homes needs one. None is set                     |
+
+Not in it: fighting between friends, the same traffic for everybody, pictures on shirts, strangers.
