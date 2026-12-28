@@ -150,6 +150,26 @@ const LET_GO_THRESHOLD = 0.15;
 export const MENU_REPEAT_DELAY_MS = 380;
 export const MENU_REPEAT_MS = 110;
 
+/**
+ * The colours Sony prints the four face symbols in, so a symbol on screen looks like the button
+ * under the thumb. Undefined for anything that is not one of the four.
+ */
+const FACE_COLOURS: Readonly<Record<string, string>> = Object.freeze({
+  '✕': '#8fb4ff',
+  '○': '#ff8a8a',
+  '□': '#f2a3d6',
+  '△': '#6fe0c0',
+});
+
+export function faceSymbolColour(label: string): string | undefined {
+  return FACE_COLOURS[label];
+}
+
+/** True when the label is one of the four PlayStation face symbols. */
+export function isFaceSymbol(label: string): boolean {
+  return faceSymbolColour(label) !== undefined;
+}
+
 const SHARED_LABELS = Object.freeze({
   leftStick: 'Left stick',
   rightStick: 'Right stick',
@@ -162,10 +182,11 @@ const SHARED_LABELS = Object.freeze({
 
 const DUALSENSE_LABELS: PadLabels = Object.freeze({
   ...SHARED_LABELS,
-  south: 'Cross',
-  east: 'Circle',
-  west: 'Square',
-  north: 'Triangle',
+  // The shapes themselves, not their names: a player reads the symbol printed on the button.
+  south: '✕',
+  east: '○',
+  west: '□',
+  north: '△',
   leftShoulder: 'L1',
   rightShoulder: 'R1',
   leftTrigger: 'L2',

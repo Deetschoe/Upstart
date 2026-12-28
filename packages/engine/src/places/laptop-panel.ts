@@ -15,12 +15,13 @@ import { PROJECTS, type DiffCard, type Project, type ProjectId } from './diff-ca
 import {
   createDiffRun,
   createReviewRun,
+  payFor,
   reviewResult,
   SHIP_AT,
   type DiffRun,
   type Verdict,
 } from './diff-run.js';
-import { el, keyHint, openPanel, type PlacePanel } from './panel.js';
+import { el, keyCap, keyHint, openPanel, type PlacePanel } from './panel.js';
 
 export interface LaptopPanelOptions {
   readonly host: WorldHost;
@@ -62,6 +63,10 @@ const LOW = 0.25;
 const SETTLE_S = 0.35;
 /** Leaving a shift takes a second press within this. */
 const LEAVE_S = 4;
+/** Lines kept in the terminal log under the card: enough to see a pattern, few enough to read. */
+const LOG_LINES = 4;
+/** What a battery that dies before shipping still pays, as `diff-run.ts` has it. */
+const FLAT_PERCENT = 20;
 
 const VERDICTS: Readonly<
   Record<Verdict, { readonly text: string; readonly tone: 'good' | 'bad' }>
@@ -77,10 +82,10 @@ const VERDICTS: Readonly<
 function drawCard(card: DiffCard): HTMLElement {
   const node = el('article', 'gfp-card');
   const top = el('header');
-  top.append(el('span', '', card.file), el('span', '', 'agent'));
+  top.append(el('span', '', `agent wants to merge ${card.file}`), el('span', '', 'diff'));
   const fuse = el('div', 'gfp-fuse');
   fuse.append(el('span'));
-  node.append(top, fuse, el('p', '', card.says));
+  node.append(top, fuse, el('p', '', `> ${card.says}`));
   for (const [sign, text] of [
     ['minus', card.minus],
     ['plus', card.plus],
@@ -91,6 +96,40 @@ function drawCard(card: DiffCard): HTMLElement {
     node.append(line);
   }
   return node;
+}
+
+/** The rules of the laptop in four lines, with the buttons the player is holding. */
+function howToGetPaid(keys: {
+  readonly merge: string;
+  readonly reject: string;
+  readonly ship: string;
+}): HTMLElement[] {
+  const line = (n: string, ...parts: (string | HTMLElement)[]): HTMLElement => {
+    const row = el('p');
+    row.append(el('b', '', n), ...parts);
+    return row;
+  };
+  return [
+    line('1', 'Pick a job. The green number is the most it pays.'),
+    line(
+      '2',
+      'An agent proposes changes one at a time. ',
+      keyCap(keys.merge),
+      'merge the good ones, ',
+      keyCap(keys.reject),
+      'reject the slop. Each good merge turns tests green; merged slop is tech debt off your pay.',
+    ),
+    line(
+      '3',
+      `At ${String(SHIP_AT)}% green, `,
+      keyCap(keys.ship),
+      'ship it and you are paid on the spot. More green, a longer streak and less debt pay more.',
+    ),
+    line(
+      '4',
+      `Answer before the orange fuse runs out. If the battery dies first you get ${String(FLAT_PERCENT)}%.`,
+    ),
+  ];
 }
 
 /** "A man on a roof" is a name on its own line, and "for a man on a roof" is a sentence. */
@@ -107,7 +146,7 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
   /** What was down last frame, by pad button. All down to begin with: nothing is news yet. */
   const down = new Map<number, boolean>();
 
-  const lid = el('div', 'gfp-lid');
+  const lid = el('div', 'gfp-lid gfp-term');
   const bar = el('div', 'gfp-bar');
   const name = el('strong', '', 'agent review');
   const battery = el('div', 'gfp-meter');
@@ -160,10 +199,12 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
       switch (event.code) {
         case 'ArrowRight':
         case 'KeyD':
+        case 'KeyY':
           act.yes();
           return true;
         case 'ArrowLeft':
         case 'KeyA':
+        case 'KeyN':
           act.no();
           return true;
         case 'ArrowDown':
@@ -223,14 +264,8 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
         ),
       );
     }
-    pick.append(
-      el('h2', '', 'Who is paying today?'),
-      el(
-        'p',
-        'gfp-muted',
-        'The agent writes it. You decide what gets in: take the good diffs, refuse the slop, ship before the battery goes.',
-      ),
-    );
+    const guide = el('div', 'gfp-guide');
+    pick.append(el('h2', '', '$ upstart jobs --open'), guide);
     const wanted = PROJECTS.filter(({ id }) => id === options.job);
     const others = PROJECTS.filter(({ id, story }) => id !== options.job && story !== true);
     for (const project of [...wanted, ...others]) {
@@ -266,9 +301,17 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
     pick.append(keys);
     relabel = (pad): void => {
       const onPad = pad.device === 'pad';
+      const { labels } = pad;
+      guide.replaceChildren(
+        ...howToGetPaid({
+          merge: onPad ? labels.south : 'D',
+          reject: onPad ? labels.west : 'A',
+          ship: onPad ? labels.north : 'S',
+        }),
+      );
       keys.replaceChildren(
-        keyHint(onPad ? pad.labels.south : 'Enter', 'Take the job'),
-        keyHint(onPad ? pad.labels.east : 'Esc', 'Close the laptop'),
+        keyHint(onPad ? labels.south : 'Enter', 'Take the job'),
+        keyHint(onPad ? labels.east : 'Esc', 'Close the laptop'),
       );
     };
     page.replaceChildren(pick);
@@ -292,7 +335,10 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
     const cells = Array.from({ length: TEST_CELLS }, () => el('i'));
     tests.append(...cells);
     const facts = el('dl');
-    const [streak, debt, sips] = [el('dd'), el('dd'), el('dd')];
+    const [streak, debt, sips, payout] = [el('dd'), el('dd'), el('dd'), el('dd')];
+    // A shift is paid afterwards by the company, and one's own project by nobody.
+    const paid = options.review === undefined && game.project.payDollars > 0;
+    if (paid) facts.append(el('dt', '', 'Pays if shipped now'), payout);
     facts.append(
       el('dt', '', 'In a row'),
       streak,
@@ -301,19 +347,26 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
       el('dt', '', 'Coffee left'),
       sips,
     );
-    side.append(percent, el('div', 'gfp-muted', 'of tests green'), tests, facts);
+    const gate = el('div', 'gfp-gate');
+    side.append(percent, el('div', 'gfp-muted', 'of tests green'), tests, gate, facts);
+    let bestStreak = 0;
 
     const main = el('div', 'gfp-main');
     const desk = el('div', 'gfp-desk');
     const said = el('div', 'gfp-said');
     said.setAttribute('role', 'status');
-    said.append(el('b', '', 'Read what it says. Then read what it did.'));
-    if (coffee.count() > 0) {
-      said.append(el('span', '', 'The coffee in your bag is next to the laptop. Careful.'));
-    }
+    /** One line of the terminal log; the oldest scrolls off. */
+    const log = (title: string, text: string, tone?: 'good' | 'bad'): void => {
+      const line = el('div');
+      if (tone !== undefined) line.dataset['tone'] = tone;
+      line.append(el('b', '', title), el('span', '', ` ${text}`));
+      said.append(line);
+      while (said.childElementCount > LOG_LINES) said.firstElementChild?.remove();
+    };
+    log('$', 'Read what it says. Then read what it did: the green line is what it really changed.');
+    if (coffee.count() > 0) log('$', 'The coffee in your bag is next to the laptop. Careful.');
     tell = (title, text): void => {
-      delete said.dataset['tone'];
-      said.replaceChildren(el('b', '', title), el('span', '', text));
+      log(title, text);
     };
     const does = el('div', 'gfp-does');
     const button = (kind: string, run_: () => void): HTMLButtonElement => {
@@ -373,10 +426,10 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
       const label = (node: HTMLElement, key: string, what: string): void => {
         node.replaceChildren(keyHint(key, what));
       };
-      label(refuse, onPad ? labels.west : 'A', 'Refuse');
-      label(accept, onPad ? labels.south : 'D', 'Accept');
-      label(sip, onPad ? labels.leftShoulder : 'W', 'Sip coffee, think longer');
-      label(ship, onPad ? labels.north : 'S', 'Ship it');
+      label(refuse, onPad ? labels.west : 'A', 'Reject: it is slop');
+      label(accept, onPad ? labels.south : 'D', 'Merge: it is good');
+      label(sip, onPad ? labels.leftShoulder : 'W', 'Sip coffee: more time per diff');
+      label(ship, onPad ? labels.north : 'S', 'Ship it and get paid');
     };
     relabel(frame.pad);
 
@@ -399,8 +452,7 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
       under.dataset['under'] = '';
       desk.prepend(under);
       desk.append(gone);
-      said.dataset['tone'] = tone;
-      said.replaceChildren(el('b', '', text), el('span', '', ruling.card.why));
+      log(tone === 'good' ? '✓' : '✗', `${text} ${ruling.card.why}`, tone);
       if (tone === 'good') {
         mixer.play('placeItem', { rate: Math.min(1.7, 1.05 + game.streak * 0.06), gain: 0.7 });
         haptics.play('slotTick');
@@ -440,7 +492,24 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
       cells.forEach((cell, i) => {
         flag(cell, 'on', i < green);
       });
+      bestStreak = Math.max(bestStreak, game.streak);
       setText(streak, String(game.streak));
+      if (paid) {
+        const now = payFor(game.project, {
+          end: 'shipped',
+          progress: game.progress,
+          debt: game.debt,
+          bestStreak,
+        });
+        setText(payout, `$${String(now)}`);
+      }
+      setText(
+        gate,
+        game.canShip
+          ? 'Ready to ship. Every merge from here still pays more.'
+          : `Ship unlocks at ${String(SHIP_AT)}% green.`,
+      );
+      flag(gate, 'ready', game.canShip);
       setText(debt, String(game.debt));
       const cups = game.sips + coffee.count();
       setText(sips, String(cups));

@@ -1,5 +1,6 @@
 /** What the shop counter and the laptop have in common: a style, a frame, and one pad. */
 
+import { faceSymbolColour } from '../input/gamepad.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { createMenuPad, type MenuPad, type MenuPadOptions } from '../ui/menu-pad.js';
 
@@ -18,6 +19,7 @@ const STYLE = `
 .gfp-box{display:flex;flex-direction:column;min-height:0;max-height:100%;border-radius:14px;background:#131926;box-shadow:0 18px 50px rgba(0,0,0,.5)}
 .gfp-muted{color:rgba(232,237,247,.78);font-size:13px}
 .gfp-keys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:rgba(232,237,247,.82)}
+.gfp-key[data-face]{font-size:1.18em;line-height:1;padding:3px 6px;font-family:ui-sans-serif,system-ui,sans-serif}
 .gfp-key{display:inline-block;min-width:22px;padding:1px 6px;margin-right:6px;border-radius:6px;background:rgba(232,237,247,.14);color:#fff;font-weight:650;text-align:center}
 .gfp-money{font-variant-numeric:tabular-nums;font-weight:700;font-size:16px;color:#9fe0b0;white-space:nowrap}
 
@@ -93,6 +95,22 @@ const STYLE = `
 .gfp .gfp-do[data-kind=no]:hover{background:#8a4146}
 .gfp .gfp-do[data-kind=ship]:not([aria-disabled=true]){background:#5ec27a;color:#0d1119;font-weight:750}
 .gfp .gfp-do[aria-disabled=true]{color:rgba(232,237,247,.6);cursor:default}
+.gfp-term{background:#07090e;font-family:ui-monospace,Menlo,Consolas,monospace}
+.gfp-term .gfp-bar{background:#11151d;font-family:inherit}
+.gfp-term .gfp-bar strong::before{content:'~/ ';color:#5ec27a}
+.gfp-term h2{font:700 20px/1.3 ui-monospace,Menlo,Consolas,monospace;color:#9fe0b0}
+.gfp-guide{display:flex;flex-direction:column;gap:5px;margin:2px 0 10px;padding:12px 14px;border-radius:8px;background:#0f141c;box-shadow:inset 0 0 0 1px rgba(94,194,122,.28);font-size:13.5px;line-height:1.55;color:rgba(232,237,247,.9)}
+.gfp-guide b{display:inline-block;width:20px;color:#5ec27a}
+.gfp-guide .gfp-key{margin:0 4px 0 0}
+.gfp-gate{font-size:12.5px;line-height:1.4;color:rgba(232,237,247,.75)}
+.gfp-gate[data-ready]{color:#9fe0b0;font-weight:700}
+.gfp-term .gfp-side,.gfp-term .gfp-card header{background:#0c1118}
+.gfp-term .gfp-said{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;min-height:78px;padding:6px 10px;margin:6px 0 10px;border-radius:6px;background:#0b0f15;font:500 12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;color:rgba(232,237,247,.7)}
+.gfp-term .gfp-said>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gfp-term .gfp-said>div:last-child{color:#e8edf7}
+.gfp-term .gfp-said b{display:inline;color:#5ec27a}
+.gfp-term .gfp-said [data-tone=bad] b{color:#ffb9a8}
+.gfp-term .gfp-do{font-family:ui-sans-serif,system-ui,sans-serif}
 .gfp-end{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:26px;text-align:center}
 .gfp-end h2{font-size:30px}
 .gfp-end>p{max-width:520px;font-size:16px}
@@ -127,10 +145,21 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/** A keycap, with a PlayStation symbol drawn bigger and in the colour printed on the button. */
+export function keyCap(key: string): HTMLElement {
+  const cap = el('span', 'gfp-key', key);
+  const colour = faceSymbolColour(key);
+  if (colour !== undefined) {
+    cap.dataset['face'] = '';
+    cap.style.color = colour;
+  }
+  return cap;
+}
+
 /** A button's name and what it does, e.g. a keycap reading `A` and then "Refuse". */
 export function keyHint(key: string, what: string): HTMLElement {
   const hint = el('span');
-  hint.append(el('span', 'gfp-key', key), what);
+  hint.append(keyCap(key), what);
   return hint;
 }
 

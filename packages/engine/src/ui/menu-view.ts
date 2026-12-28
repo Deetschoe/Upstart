@@ -14,7 +14,7 @@ import {
 import { isPictureQualityMode, pictureQuality } from './picture-quality.js';
 import type { ControllerSettings } from '../input/controller-settings.js';
 import { CONTROL_SECTIONS, bindingParts, padButtonNames } from './menu-controls.js';
-import { padLabels } from '../input/gamepad.js';
+import { faceSymbolColour, padLabels } from '../input/gamepad.js';
 import { createMenuPad, type MenuDevice, type MenuFeedback, type MenuPad } from './menu-pad.js';
 
 /** Above the game, its panels and the character picker. Below the debug overlay. */
@@ -364,7 +364,17 @@ function drawBinding(
     if (index > 0) {
       cell.append(' ');
     }
-    cell.append(part.key ? menuElement('kbd', '', part.text) : part.text);
+    if (!part.key) {
+      cell.append(part.text);
+      return;
+    }
+    const key = menuElement('kbd', '', part.text);
+    const colour = faceSymbolColour(part.text);
+    if (colour !== undefined) {
+      key.style.color = colour;
+      key.style.fontSize = '15px';
+    }
+    cell.append(key);
   });
 }
 

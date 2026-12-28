@@ -84,7 +84,7 @@ vi.mock('../ui/menu-pad.js', () => ({
     return {
       device: 'keyboard',
       connected: false,
-      labels: { south: 'Cross', leftShoulder: 'L1', rightShoulder: 'R1' },
+      labels: { south: '✕', leftShoulder: 'L1', rightShoulder: 'R1' },
       focus: () => undefined,
       dispose: () => undefined,
     };
