@@ -48,6 +48,8 @@ import {
   nextPin,
   paintCar,
   paintGoal,
+  coveredBy,
+  coveredKey,
   paintPins,
   paintPlayer,
   paintRoute,
@@ -66,6 +68,7 @@ import {
   wideEnough,
   windowOf,
   zoomAbout,
+  type MapBounds,
   type MapLimits,
   type MapLook,
   type MapView,
@@ -213,6 +216,8 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   let movedAtMs = 0;
   let lastMs = 0;
   let isLandDirty = true;
+  let covered: readonly MapBounds[] = [];
+  let coveredFor = '';
   /** The map comes up in one frame and its signs in the next, which nobody can see. */
   let isFirstFrame = true;
   let landAtMs = -Infinity;
@@ -693,6 +698,10 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       hovered: hovered?.group ?? null,
       waypoint: now.waypoint,
     });
+    covered = coveredBy(signs, view, ratio);
+    const covers = coveredKey(covered, view.scale / ratio);
+    if (covers !== coveredFor) isLandDirty = true;
+    coveredFor = covers;
     if (now.goal !== null) paintGoal(signsOn, view, now.goal);
     paintPlayer(signsOn, view, {
       x: now.playerX,
@@ -894,7 +903,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       if (isLandDirty || (from.boxes !== null && nowMs - landAtMs >= BOXES_REDRAW_MS)) {
         isLandDirty = false;
         landAtMs = nowMs;
-        land.paint(from, look, view, landOn);
+        land.paint(from, look, view, landOn, covered);
       }
     }
     if (!isFirstFrame) paintSigns(now);
