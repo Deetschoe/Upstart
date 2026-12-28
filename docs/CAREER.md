@@ -14,6 +14,7 @@ uses. The Mission story stays as it was, under the name Neighborhood story.
 | What the engine asks of the rules | `packages/engine/src/career/contract.ts`                      | nothing of the rules                           |
 | Doors, lobby, elevator, offices   | `packages/engine/src/career/companies-layer.ts` and beside it | the contract                                   |
 | Phone, work panels, pages         | `packages/engine/src/career/`                                 | the contract                                   |
+| The companies on the phone        | `packages/game/src/career/startups.ts`                        | the rules of hiring and pay                    |
 | The introduction                  | `src/career.ts`                                               | both sides                                     |
 | Company data                      | `pipeline/src/companies/` to `content/companies/`             | shared                                         |
 

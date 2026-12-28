@@ -224,6 +224,23 @@ export interface OfficeState {
   readonly noWork: string;
 }
 
+/** What one company on the map has for this player today. */
+export interface StartupOffer {
+  readonly companyId: string;
+  /**
+   * `mine` when the player works there and nothing better is open, `hiring` when the front desk
+   * would say yes today or ask for an interview, `locked` when there is a job but not yet for
+   * this player, `none` when nobody is wanted.
+   */
+  readonly state: 'mine' | 'hiring' | 'locked' | 'none';
+  readonly role: string | null;
+  readonly icon: IconName | null;
+  /** For one shift done well. Nought where there is no job. */
+  readonly payDollars: number;
+  /** What it takes, or whom to ask. Ready to read. */
+  readonly text: string;
+}
+
 export interface CareerDirector {
   /** Goes up whenever anything below may answer differently. Cheap: asked every frame. */
   readonly revision: number;
@@ -247,6 +264,8 @@ export interface CareerDirector {
   begin(shiftId: string): void;
   finish(result: WorkResult): WorkFeedback;
   phone(): readonly PhonePage[];
+  /** Every company on the map with what it offers. Left out, the phone has no app for them. */
+  startups?(): readonly StartupOffer[];
   /** An action of a phone row or of {@link page}. */
   act(actionId: string): void;
   read(rowId: string): void;

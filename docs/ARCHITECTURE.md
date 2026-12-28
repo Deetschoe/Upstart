@@ -219,6 +219,10 @@ downloaded by a career or Free Roam. `career/career-layer.ts` in the engine puts
 offices, phone and work on the map, and asks a `CareerDirector` for every rule. `src/career.ts` hands it
 the one from `packages/game`. See `docs/CAREER.md`.
 
+A layer can ask for the player's own eyes with `WorldLayer.phoneOut`, and the runtime then owns the camera
+through `runtime/phone-in-hand.ts`; the layer gets `WorldHost.phone` for looking about, braking, the
+waypoint and a copy of the frame just drawn. The phone is a page over the canvas and adds no draw call.
+
 The four nearest street doors within 140 m are drawn, in three draw calls however many there are. How
 one is built is in `career/entrance.ts`, and everything painted for it in `career/entrance-marks.ts`.
 

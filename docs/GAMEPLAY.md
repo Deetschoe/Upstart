@@ -1703,6 +1703,8 @@ adds a material.
   repeat the glasshouse's tumblehome and screen rake, because a liner with vertical walls sits
   inside the glass at the belt line and _outside_ it at the roof — a black band across the top
   of the doors. A test asserts that containment at every height.
+  Seen from inside, its near walls would be all there is, so it is the end of the buffer and is
+  left off while the camera is in the cabin, as it is with the phone out at the wheel.
 - **A steering wheel**, 52 triangles, placed on measured hand positions: the `driving` pose
   holds both hands at the same height, which is 9 and 3 o'clock, so their midpoint is the
   wheel's centre and half their separation is its radius. It is **static** on purpose — the
@@ -1772,9 +1774,23 @@ where the companies on the map come from. What the player does with it:
   and is who to ask for work. The player's own desk is where a shift begins.
 - **Three kinds of work.** Reading changes on the laptop, a support queue against its customers'
   patience, and rounds with a parcel to real doors in the city, on foot or driving.
-- **The phone** (`P`, `8`, its tile on the item bar, or Create held for a moment) has Messages,
-  Jobs, Map, Bank and Calendar. `Q` and `E`, the numbers, or L1 and R1 change the app. Create tapped is still the map. A row is a picture,
-  a few words and a number or a bar; opening it shows the whole of what somebody wrote.
+- **The phone** (`P`, `8`, its tile on the item bar, or Create held for a moment) is held up in a hand
+  and looked at through the player's own eyes, on foot, at the wheel and as a passenger. The street
+  goes on around it. On foot you can stroll; a car rolls on without gas and can be steered and braked.
+  It cannot be out during a fall, a fast flight or just after a blow, and goes away by itself then.
+  The view is in `camera/phone-view.ts`, what is left for the legs and the wheel in
+  `runtime/phone-in-hand.ts`, the shell and its apps in `career/phone-*.ts`.
+  Its home screen has Messages, Startups, Jobs, Camera and Photos, and in Story Mode Bank, Calendar and
+  Company as well. `Q` and `E`, the numbers, or L1 and R1 change the app, `Escape` or
+  Circle goes back and then puts it away. Create tapped is still the map.
+- **Startups** has every company, as a list or on a map, by pay, distance or name, by kind of company
+  and by who is hiring, with a search. A press sets the waypoint. What a row says about work and pay is
+  worked out by `packages/game/src/career/startups.ts` from the rules of hiring themselves.
+- **Camera** takes the picture out of the frame the game has just drawn, so there is no second one.
+  It zooms, has four films (`ui/film-looks.ts`) and turns round for a selfie with four poses
+  (`character/selfie-pose.ts`). Eight landmarks are stamped on a picture they are in
+  (`world/photo-marks.ts`). **Photos** keeps the last twelve in this browser and nowhere else
+  (`ui/snapshot-album.ts`); a right-click on one saves it.
 - **The card top left** is a transfer ticket: the day on its stub, with a punched hole for each part of
   the day used up, the sun or moon where it stands in the game's own sky (`career/day-dial.ts`), the
   clock, one short line for what to do now with its distance, and the money beside how much of the
@@ -1932,8 +1948,12 @@ The rule is the same in every mode. In the story the laptop also shows what the 
 your share.
 
 Pick a job, then judge what a coding agent proposes, one change at a time, before the battery runs out.
-Good changes turn tests green; bad ones you accept become debt that costs you at the end. A change you
-do not answer in time merges itself. From 70% green you can ship, and are paid.
+Refuse is on the left of the page and accept on the right, each with what it wins and costs on it. Good
+changes turn tests green; bad ones you accept become slop that costs you at the end. A change you do not
+answer in time merges itself. From the flag at 70% green you can ship, and are paid: the button says how
+much, and a receipt says what for. The first change ever reviewed in a browser has its answer pointed
+out, and no clock runs until it is given (`places/laptop-first.ts`). The pages are drawn by
+`places/laptop-desk.ts` and `places/laptop-receipt.ts`.
 
 | Action     | Controller           | Keyboard           |
 | ---------- | -------------------- | ------------------ |

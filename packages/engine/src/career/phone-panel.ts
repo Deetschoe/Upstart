@@ -1,79 +1,102 @@
 /**
- * The phone. It draws what the rules hand it and knows none of them: a page to an app, rows to a
- * page, and whatever buttons came with a row.
+ * The phone: a case in a hand, a status bar, a home screen, and one app at a time.
  *
- * A row with more to it than fits opens where it is. Nothing goes a second level down, so back
- * always means putting the phone away.
+ * It always comes out on the home screen, with the last app under the thumb, so there is one place
+ * to know and everything is one press from it. Back goes home, and from home into the pocket.
+ *
+ * It draws what the rules hand it and knows none of them. The apps with more to them than a page
+ * of rows come from outside, as {@link PhoneAppView}s.
  */
 
-import { formatDistance } from '../hud/objective.js';
 import { PHONE_CODES } from '../input/keyboard.js';
 import { el, openPanel, type PlacePanel } from '../places/panel.js';
-import { icon, iconMarkup, type IconName } from '../ui/icons.js';
+import type { PhoneOut, WorldHost } from '../runtime/world-layer.js';
+import { icon, iconMarkup } from '../ui/icons.js';
 import { keyPicture } from '../ui/key-picture.js';
 import type { MenuPad } from '../ui/menu-pad.js';
-import type { WorldHost } from '../runtime/world-layer.js';
-import type { CareerDirector, CareerTarget, PhoneApp, PhonePage, PhoneRow } from './contract.js';
-import { actionButton } from './page-panel.js';
-import { addCareerStyle } from './screens-style.js';
+import type { CareerDirector, CareerTarget, PhoneApp, PhonePage } from './contract.js';
+import { dialFace } from './day-dial.js';
+import { isTyping, TILE_ORDER, TILES, type PhoneAppView, type PhoneScreen } from './phone-app.js';
+import { fingersDrawing, palmDrawing, thumbsDrawing, wallpaper } from './phone-drawing.js';
+import { createPhoneRows } from './phone-rows.js';
+import { addPhoneStyle, LEAVE_MS } from './phone-style.js';
+import { addCareerStyle, setText } from './screens-style.js';
 
-const APPS: Readonly<Record<PhoneApp, { readonly label: string; readonly icon: IconName }>> =
-  Object.freeze({
-    messages: { label: 'Messages', icon: 'message' },
-    jobs: { label: 'Jobs', icon: 'work' },
-    map: { label: 'Map', icon: 'map' },
-    bank: { label: 'Bank', icon: 'bank' },
-    calendar: { label: 'Calendar', icon: 'calendar' },
-    company: { label: 'Company', icon: 'company' },
-  });
-const MOST_STEPS = 6;
 /** Where the line under the title is what the page is for: a balance, how a company ended. */
-const SHOWS_SUMMARY: ReadonlySet<PhoneApp> = new Set(['bank', 'company']);
+const SHOWS_SUMMARY: ReadonlySet<PhoneScreen> = new Set(['bank', 'company']);
+const PLAIN: PhoneOut = Object.freeze({ view: 'phone', zoom: 1, pose: 0 });
+const DEFAULT_SKIN = '#d9a27c';
+/** These stay with the legs and the wheel. */
+const WALK_CODES = Object.freeze(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
+/** A drag beside the phone, and a stick pushed all the way, turn the head this fast. */
+const DRAG_RAD_PX = 0.0042;
+const STICK_RAD_S = 2.2;
+/** The status bar counts minutes. */
+const STATUS_S = 0.5;
+const COLUMNS = 3;
+const SIGNAL_BARS = 4;
+const SIGNAL_INDOORS = 2;
+/** Off the charger at seven, and nearly empty by the time it is back on it. */
+const CHARGED_AT_H = 7;
+const DRAIN = 0.88;
+const BATTERY_LOW = 0.2;
 
-/** Small counts as steps to be filled in, anything bigger as a bar. The text says it in words. */
-function progress({ has, of }: { readonly has: number; readonly of: number }): HTMLElement {
-  const bar = el('i', 'gfc-progress');
-  bar.setAttribute('aria-hidden', 'true');
-  if (of <= MOST_STEPS) {
-    for (let step = 0; step < of; step += 1) {
-      const mark = el('i');
-      mark.dataset['on'] = String(step < has);
-      bar.append(mark);
-    }
-    return bar;
-  }
-  bar.dataset['whole'] = '';
-  const fill = el('i');
-  fill.style.transform = `scaleX(${Math.min(1, Math.max(0, has / of)).toFixed(3)})`;
-  bar.append(fill);
-  return bar;
+/** What is left in the battery at a time of day, `0`–`1`. */
+export function batteryAt(clock: string): number {
+  const [, hour = '7', minute = '0', half = 'AM'] =
+    /^(\d+):(\d+) ([AP]M)$/.exec(clock) ?? ([] as readonly string[]);
+  const hours = (Number(hour) % 12) + (half === 'PM' ? 12 : 0) + Number(minute) / 60;
+  return 1 - (((hours - CHARGED_AT_H + 24) % 24) / 24) * DRAIN;
+}
+
+/** What makes each of them. */
+export type PhoneViews = Partial<Readonly<Record<PhoneScreen, (phone: PhoneAsk) => PhoneAppView>>>;
+
+/** What an app may ask of the phone it runs on. */
+export interface PhoneAsk {
+  open(app: PhoneScreen): void;
+  /** Its {@link PhoneAppView.isWide} is another. */
+  turn(): void;
+  focus(node: HTMLElement): void;
 }
 
 export interface PhonePanelOptions {
   readonly host: WorldHost;
   readonly director: CareerDirector;
-  /** Which app was open last. One with something unread in Messages goes there first. */
-  readonly app: PhoneApp | null;
+  /** Which app was open last. It has the focus, unless there is something new to read. */
+  readonly app: PhoneScreen | null;
   /** How far a target is, or `null` where it cannot be shown. */
   readonly distanceTo: (target: CareerTarget) => number | null;
   /** Left out, no row offers to show anything. */
   readonly onTarget?: (target: CareerTarget) => void;
+  /** The apps that are more than rows, made the first time they are opened. */
+  readonly views?: PhoneViews;
   readonly onClose: () => void;
 }
 
 export interface PhonePanel extends PlacePanel {
-  readonly app: PhoneApp | null;
+  readonly app: PhoneScreen | null;
+  /** What it asks of the picture behind it. */
+  readonly out: PhoneOut;
 }
 
 export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
-  const { host, director, distanceTo, onTarget, onClose } = options;
+  const { host, director, distanceTo, onTarget, onClose, views = {} } = options;
+  const { mixer, phone: lens } = host;
   addCareerStyle();
+  addPhoneStyle();
   let pages: readonly PhonePage[] = [];
-  let app = options.app;
-  let openRow: string | null = null;
+  let apps: readonly PhoneScreen[] = [];
+  /** `null` is the home screen. */
+  let open: PhoneScreen | null = null;
+  let last = options.app;
   let revision = NaN;
-  /** Everything that can hold the focus, so it can be given back after a redraw. */
+  let statusS = Infinity;
+  const made = new Map<PhoneScreen, PhoneAppView>();
   const stops = new Map<string, HTMLElement>();
+  const viewOf = (app: PhoneScreen | null): PhoneAppView | undefined =>
+    app === null ? undefined : made.get(app);
+
   // Each key stands beside what it does, so nothing has to be written about it. The buttons they
   // stand beside say it to a screen reader.
   const [before, after, away] = [el('span'), el('span'), el('span')];
@@ -84,39 +107,87 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
     before.replaceChildren(keyPicture(onPad ? labels.leftShoulder : 'Q'));
     after.replaceChildren(keyPicture(onPad ? labels.rightShoulder : 'E'));
     away.replaceChildren(keyPicture(onPad ? labels.east : 'P'));
+    for (const view of made.values()) view.relabel?.();
   }
 
-  const frame = openPanel(host, 'Phone', 'gfc gfc-side', {
-    onBack: onClose,
+  function back(): void {
+    if (viewOf(open)?.onBack?.() === true) return;
+    if (open === null) onClose();
+    else goHome();
+  }
+
+  function turn(step: number): void {
+    const at = open === null ? -1 : apps.indexOf(open);
+    const next = at < 0 ? (step > 0 ? 0 : apps.length - 1) : at + step + apps.length;
+    const app = apps[next % Math.max(1, apps.length)];
+    if (app !== undefined) show(app);
+  }
+
+  const frame = openPanel(host, 'Phone', 'gfc gph', {
+    onBack: back,
     onDeviceChange: relabel,
-    onSection: (step) => {
-      const at = pages.findIndex((page) => page.app === app);
-      const next = pages[(at + step + pages.length) % pages.length];
-      if (next !== undefined) turnTo(next.app, '');
-    },
+    onSection: turn,
+    passKeys: WALK_CODES,
     onKey: (event) => {
-      // Q and E are the shoulder buttons of a keyboard, and the tabs are counted from the left.
+      if (isTyping()) return viewOf(open)?.onKey?.(event) ?? false;
+      if (viewOf(open)?.onKey?.(event) === true) return true;
+      // Q and E are the shoulder buttons of a keyboard, and the apps are counted from the left.
       const step = event.code === 'KeyQ' ? -1 : event.code === 'KeyE' ? 1 : 0;
-      const at = pages.findIndex((page) => page.app === app);
-      const asked =
-        step === 0
-          ? pages[/^Digit[1-9]$/.test(event.code) ? Number(event.code.slice(5)) - 1 : -1]
-          : pages[(at + step + pages.length) % pages.length];
-      if (asked !== undefined) {
-        turnTo(asked.app, '');
+      if (step !== 0) {
+        turn(step);
         return true;
       }
-      // The keys that take it out in the street put it away. No phone has as many as eight tabs.
+      const nth = apps[/^Digit[1-9]$/.test(event.code) ? Number(event.code.slice(5)) - 1 : -1];
+      // The key that took it out in the street puts it away, also where it is a number.
+      if (nth !== undefined && !PHONE_CODES.includes(event.code)) {
+        show(nth);
+        return true;
+      }
       if (!PHONE_CODES.includes(event.code)) return false;
       // Still down from opening it, a held key repeats.
       if (!event.repeat) onClose();
       return true;
     },
+    ...(lens === undefined
+      ? {}
+      : {
+          onSticks: (sticks) => {
+            const isUsed = viewOf(open)?.onSticks?.(sticks) === true;
+            const { left, right, leftTrigger, deltaS } = sticks;
+            lens.push(left.x, -left.y, isUsed ? 0 : leftTrigger);
+            if (!isUsed) {
+              lens.look(-right.x * STICK_RAD_S * deltaS, -right.y * STICK_RAD_S * deltaS);
+            }
+            return true;
+          },
+        }),
   });
-  const top = el('div', 'gfc-top');
-  const heading = el('div');
-  const [title, summary] = [el('h2'), el('p')];
-  heading.append(title, summary);
+
+  // --- The thing itself --------------------------------------------------------------------------
+
+  const hold = el('div', 'gph-hold');
+  const palm = el('div', 'gph-hand gph-palm');
+  const fingers = el('div', 'gph-hand');
+  const phone = el('div', 'gph-case');
+  const status = el('div', 'gph-status');
+  const [clock, signal, battery] = [el('span'), el('span', 'gph-bars'), el('span', 'gph-cell')];
+  const charge = el('i');
+  battery.append(charge);
+  const bars = Array.from({ length: SIGNAL_BARS }, () => el('i'));
+  signal.append(...bars);
+  for (const node of [signal, battery, palm, fingers]) node.setAttribute('aria-hidden', 'true');
+  status.append(clock, signal, battery);
+  const screen = el('div', 'gph-screen');
+  const foot = el('div', 'gph-foot');
+  const home = el('button', 'gph-home');
+  home.type = 'button';
+  home.setAttribute('aria-label', 'Home screen');
+  home.append(el('i'));
+  home.addEventListener('click', () => {
+    if (open !== null) goHome();
+  });
+  foot.append(before, home, after);
+  phone.append(status, screen, foot);
   const close = el('button', 'gfc-close');
   close.type = 'button';
   close.setAttribute('aria-label', 'Put the phone away');
@@ -124,171 +195,274 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
   close.addEventListener('click', () => {
     onClose();
   });
-  top.append(heading, away, close);
+  const aside = el('div', 'gph-away');
+  aside.append(close, away);
+  hold.append(palm, phone, fingers, aside);
+  frame.root.append(hold);
+  const skin = lens?.skin ?? DEFAULT_SKIN;
+  palm.innerHTML = palmDrawing(skin);
+  fingers.innerHTML = fingersDrawing(skin);
+
+  if (lens !== undefined) {
+    let held: number | null = null;
+    frame.root.addEventListener('pointerdown', (event) => {
+      if (event.target !== frame.root) return;
+      held = event.pointerId;
+      frame.root.setPointerCapture(held);
+    });
+    frame.root.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== held) return;
+      // The street goes with the hand, as on every map.
+      lens.look(event.movementX * DRAG_RAD_PX, event.movementY * DRAG_RAD_PX);
+    });
+    for (const end of ['pointerup', 'pointercancel']) {
+      frame.root.addEventListener(end, () => {
+        held = null;
+      });
+    }
+  }
+
+  const now = el('div', 'gph-now');
+  const [bigClock, day] = [el('b'), el('span')];
+  now.append(bigClock, day);
+  const wall = el('div', 'gph-wall');
+  const tiles = el('div', 'gph-tiles');
+  tiles.setAttribute('role', 'group');
+  tiles.setAttribute('aria-label', 'Apps');
+
   const rows = el('div', 'gfc-rows');
   rows.id = 'gfc-phone-rows';
-  rows.setAttribute('role', 'tabpanel');
-  const tabs = el('div', 'gfc-tabs');
-  tabs.setAttribute('role', 'tablist');
-  tabs.setAttribute('aria-label', 'Apps');
-  const phone = el('div', 'gfc-phone');
-  const dock = el('div', 'gfc-dock');
-  dock.append(before, tabs, after);
-  phone.append(top, rows, dock);
-  frame.root.append(phone);
-  relabel(frame.pad);
+  const drawing = createPhoneRows({
+    director,
+    distanceTo,
+    ...(onTarget === undefined ? {} : { onTarget }),
+    onClose,
+    stops,
+    onDone: (focus) => {
+      // The rules may have a page to show for it.
+      if (director.page() !== null) onClose();
+      else draw(focus);
+    },
+  });
 
-  /** A tab keeps the focus when it was used. The shoulder buttons go straight to the rows. */
-  function turnTo(next: PhoneApp, focus = `tab:${next}`): void {
-    if (next === app) return;
-    app = next;
-    openRow = null;
-    draw(focus);
+  // --- Moving about ------------------------------------------------------------------------------
+
+  function leave(): void {
+    viewOf(open)?.hide?.();
+  }
+
+  function show(app: PhoneScreen): void {
+    if (app === open) return;
+    leave();
+    open = app;
+    last = app;
+    drawing.shut();
+    const make = views[app];
+    if (make !== undefined && !made.has(app))
+      made.set(app, make({ open: show, turn: stage, focus: frame.pad.focus }));
+    mixer.cue('uiSelect');
+    stage();
+    draw('');
     rows.scrollTop = 0;
   }
 
-  /** Something was done with a row. The rules may have a page to show for it. */
-  function done(focus: string): void {
-    if (director.page() !== null) onClose();
-    else draw(focus);
+  function goHome(): void {
+    leave();
+    open = null;
+    mixer.cue('uiBack');
+    stage();
+    draw(`tile:${String(last)}`);
   }
 
-  function drawRow(row: PhoneRow): HTMLElement {
-    const id = `row:${row.id}`;
-    const away = row.target === null || onTarget === undefined ? null : distanceTo(row.target);
-    const { look } = row;
-    const opens = row.actions.length > 0 || away !== null || row.unread || row.text !== '';
-    const isOpen = opens && openRow === row.id;
-    const box = el('div', 'gfc-row');
-    if (row.unread) box.dataset['unread'] = '';
-    const line = el(opens ? 'button' : 'div', 'gfc-line');
-    if (look !== undefined) line.append(icon(look.icon, 22));
-    if (isOpen || look === undefined) line.append(el('b', '', row.title));
+  /** The phone upright or on its side, with the hands that go with that. */
+  function stage(): void {
+    const isWide = viewOf(open)?.isWide === true;
+    phone.dataset['at'] = open ?? 'home';
+    if (isWide === (hold.dataset['wide'] !== undefined)) return;
+    hold.dataset['turned'] = isWide ? 'over' : 'back';
+    for (const node of [hold, frame.root]) {
+      if (isWide) node.dataset['wide'] = '';
+      else delete node.dataset['wide'];
+    }
+    fingers.innerHTML = isWide ? thumbsDrawing(skin) : fingersDrawing(skin);
+  }
+
+  // --- Drawing -----------------------------------------------------------------------------------
+
+  function tileOf(app: PhoneScreen): HTMLElement {
+    const { label, icon: name, colour } = TILES[app];
+    const unread = pages.find((page) => page.app === app)?.unread ?? 0;
+    const tile = el('button', 'gph-tile');
+    tile.type = 'button';
+    tile.setAttribute('aria-label', unread > 0 ? `${label}, ${String(unread)} unread` : label);
+    const face = icon(name, 34, '');
+    const plate = el('i');
+    plate.style.background = colour;
+    plate.append(face);
+    if (unread > 0) plate.append(el('em', 'gph-badge', String(unread)));
+    tile.append(plate, el('span', '', label));
+    tile.addEventListener('click', () => {
+      show(app);
+    });
+    stops.set(`tile:${app}`, tile);
+    return tile;
+  }
+
+  function drawHome(): void {
+    tiles.replaceChildren(...apps.map(tileOf));
+    screen.replaceChildren(wall, now, tiles);
+  }
+
+  /** The mark of an app and its name, and the line that says how things stand. */
+  function topOf(app: PhoneScreen, page: PhonePage | undefined): HTMLElement {
+    const top = el('div', 'gfc-top');
+    const mark = icon(TILES[app].icon, 22, 'gph-mark');
+    mark.style.background = TILES[app].colour;
+    const heading = el('div');
+    const isShown = SHOWS_SUMMARY.has(app);
+    heading.append(
+      el('h2', '', page?.title ?? TILES[app].label),
+      el('p', isShown ? '' : 'gfc-sr', page?.summary ?? ''),
+    );
+    top.append(mark, heading);
+    return top;
+  }
+
+  function drawApp(app: PhoneScreen): void {
+    const view = viewOf(app);
+    const page = pages.find((one) => one.app === app);
+    const at = apps.indexOf(app);
+    const box = el('div', 'gph-app');
+    // It opens out of its own tile.
+    const across = ((at % COLUMNS) + 0.5) / COLUMNS;
+    const down = 0.32 + 0.18 * Math.floor(at / COLUMNS);
+    box.style.transformOrigin = `${(across * 100).toFixed(0)}% ${(down * 100).toFixed(0)}%`;
+    if (view !== undefined) box.append(view.root);
     else {
-      // What it is about, and the picture for the rest. A screen reader is told all of it.
-      const short = el('b', '', look.short ?? row.title);
-      short.setAttribute('aria-hidden', 'true');
-      line.append(short, el('span', 'gfc-sr', `${row.title}. `));
+      rows.setAttribute('aria-label', page?.title ?? TILES[app].label);
+      box.append(topOf(app, page), rows);
     }
-    // A word the picture already says is only spoken. A number is always shown.
-    const isShown = row.meta !== null && (look === undefined || /\d/.test(row.meta));
-    if (row.meta !== null) line.append(el('em', isShown ? '' : 'gfc-sr', row.meta));
-    if (look?.bar !== undefined) line.append(progress(look.bar));
-    else if (!isShown && away !== null) {
-      const far = el('em', 'gfc-off', formatDistance(away));
-      line.append(far);
-    }
-    if (row.text !== '') {
-      line.append(el('span', isOpen || look === undefined ? 'gfc-more' : 'gfc-sr', row.text));
-    }
-    if (row.unread) line.append(el('span', 'gfc-sr', 'Unread'));
-    box.append(line);
-    stops.set(id, line);
-    if (!opens) {
-      // Reachable all the same, or a list of plain rows could not be scrolled with a controller.
-      line.tabIndex = 0;
-      return box;
-    }
-    line.setAttribute('type', 'button');
-    line.setAttribute('aria-expanded', String(isOpen));
-    line.addEventListener('click', () => {
-      openRow = isOpen ? null : row.id;
-      if (row.unread) director.read(row.id);
-      done(id);
-    });
-    if (!isOpen) return box;
-    const does = el('div', 'gfc-does');
-    row.actions.forEach((action, index) => {
-      const button = actionButton(action, index === 0, () => {
-        director.act(action.id);
-        done(id);
-      });
-      stops.set(`act:${action.id}`, button);
-      does.append(button);
-    });
-    const { target } = row;
-    if (away !== null && target !== null) {
-      const label = `Show me, ${formatDistance(away)}`;
-      const show = actionButton({ id: 'show', label, blocked: null }, false, () => {
-        onTarget?.(target);
-        onClose();
-      });
-      show.insertBefore(icon('pin', 20), show.children[0] ?? null);
-      does.append(show);
-    }
-    if (does.childElementCount > 0) box.append(does);
-    return box;
-  }
-
-  function draw(focus: string): void {
-    revision = director.revision;
-    pages = director.phone();
-    const page = pages.find((one) => one.app === app) ?? pages[0];
-    stops.clear();
-    app = page?.app ?? null;
-    title.textContent = page?.title ?? 'Phone';
-    summary.textContent = page?.summary ?? '';
-    summary.className = page !== undefined && SHOWS_SUMMARY.has(page.app) ? '' : 'gfc-sr';
-    rows.setAttribute('aria-label', page?.title ?? 'Phone');
-    const scrolled = rows.scrollTop;
-    rows.replaceChildren(
-      ...(page === undefined || page.rows.length === 0 ? [nothing(page)] : page.rows.map(drawRow)),
-    );
-    tabs.replaceChildren(
-      ...pages.map((one) => {
-        const { label, icon: name } = APPS[one.app];
-        const isOn = one.app === app;
-        const tab = el('button', 'gfc-tab');
-        tab.type = 'button';
-        tab.setAttribute('role', 'tab');
-        tab.setAttribute('aria-selected', String(isOn));
-        tab.setAttribute('aria-controls', rows.id);
-        tab.setAttribute(
-          'aria-label',
-          one.unread > 0 ? `${label}, ${String(one.unread)} unread` : label,
-        );
-        tab.tabIndex = isOn ? 0 : -1;
-        tab.title = label;
-        tab.innerHTML = iconMarkup(name, 26);
-        if (one.unread > 0) tab.append(el('span', 'gfc-badge', String(one.unread)));
-        tab.addEventListener('click', () => {
-          turnTo(one.app);
-        });
-        stops.set(`tab:${one.app}`, tab);
-        return tab;
-      }),
-    );
-    rows.scrollTop = scrolled;
-    const first = page?.rows[0];
-    const fallback = first === undefined ? `tab:${String(app)}` : `row:${first.id}`;
-    frame.pad.focus(stops.get(focus) ?? stops.get(fallback) ?? close);
+    screen.replaceChildren(box);
   }
 
   /** An empty page is its own picture, very faint. */
-  function nothing(page: PhonePage | undefined): HTMLElement {
+  function nothing(app: PhoneScreen, page: PhonePage | undefined): HTMLElement {
     const empty = el('div', 'gfc-empty');
-    empty.append(
-      icon(page === undefined ? 'phone' : APPS[page.app].icon, 84),
-      el('span', 'gfc-sr', page?.empty ?? 'Nothing here.'),
-    );
+    empty.append(icon(TILES[app].icon, 84), el('span', 'gfc-sr', page?.empty ?? 'Nothing here.'));
     return empty;
   }
 
-  const news = director.phone().find((page) => page.app === 'messages' && page.unread > 0);
-  if (news !== undefined) app = 'messages';
-  draw('');
+  let drawn: PhoneScreen | null | undefined;
+  function draw(focus: string): void {
+    revision = director.revision;
+    pages = director.phone();
+    apps = TILE_ORDER.filter(
+      (app) =>
+        // The startups have a map of their own, and more on it than a list of names.
+        !(app === 'map' && views.startups !== undefined) &&
+        (views[app] !== undefined || pages.some((page) => page.app === app)),
+    );
+    // A page can be taken away while it is being read: a company that has ended.
+    if (open !== null && !apps.includes(open)) {
+      open = null;
+      stage();
+    }
+    const isNew = drawn !== open;
+    drawn = open;
+    stops.clear();
+    if (open === null) {
+      drawHome();
+      frame.pad.focus(stops.get(focus) ?? stops.get(`tile:${String(apps[0])}`) ?? close);
+      return;
+    }
+    if (isNew) drawApp(open);
+    const view = viewOf(open);
+    if (view !== undefined) {
+      if (isNew) frame.pad.focus(view.first() ?? home);
+      return;
+    }
+    const app = open;
+    const page = pages.find((one) => one.app === app);
+    const scrolled = rows.scrollTop;
+    rows.replaceChildren(
+      ...(page === undefined || page.rows.length === 0
+        ? [nothing(app, page)]
+        : page.rows.map((row) => drawing.draw(row))),
+    );
+    rows.scrollTop = isNew ? 0 : scrolled;
+    const first = page?.rows[0];
+    frame.pad.focus(
+      stops.get(focus) ?? (first === undefined ? home : (stops.get(`row:${first.id}`) ?? home)),
+    );
+  }
+
+  function drawStatus(): void {
+    const face = dialFace(host.skyMs?.() ?? Date.now());
+    const time = face.clock.replace(/ [AP]M$/, '');
+    setText(clock, time);
+    setText(bigClock, time);
+    setText(day, director.card()?.when ?? 'San Francisco');
+    const isIn = (host.room?.() ?? null) !== null;
+    bars.forEach((bar, at) => {
+      bar.dataset['on'] = String(at < (isIn ? SIGNAL_INDOORS : SIGNAL_BARS));
+    });
+    const left = batteryAt(face.clock);
+    charge.style.transform = `scaleX(${left.toFixed(2)})`;
+    battery.dataset['low'] = String(left < BATTERY_LOW);
+    const sky = face.isNight ? 'night' : 'day';
+    if (phone.dataset['sky'] === sky) return;
+    phone.dataset['sky'] = sky;
+    wall.innerHTML = wallpaper(face.isNight);
+  }
+
+  drawStatus();
+  stage();
+  draw(news(director.phone()) ? 'tile:messages' : `tile:${String(last)}`);
+  relabel(frame.pad);
+  mixer.cue('uiOpen');
 
   return {
     get app() {
-      return app;
+      return last;
     },
-    update(): void {
+    get out() {
+      return viewOf(open)?.out ?? PLAIN;
+    },
+    update(deltaS): void {
+      statusS += deltaS;
+      if (statusS >= STATUS_S) {
+        statusS = 0;
+        drawStatus();
+      }
+      viewOf(open)?.update?.(deltaS);
       if (director.revision === revision) return;
       const held = [...stops].find(([, node]) => node === document.activeElement);
       draw(held?.[0] ?? '');
     },
     dispose(): void {
+      for (const view of made.values()) view.dispose();
       frame.dispose();
+      mixer.cue('uiBack');
+      if (lens !== undefined) pocket(host.container, hold);
     },
   };
+}
+
+function news(pages: readonly PhonePage[]): boolean {
+  const app: PhoneApp = 'messages';
+  return pages.some((page) => page.app === app && page.unread > 0);
+}
+
+/** On its way down it is only a picture: the game has the controls back already. */
+function pocket(container: HTMLElement, hold: HTMLElement): void {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const gone = el('div', 'gfp gfc gph gph-gone');
+  gone.setAttribute('aria-hidden', 'true');
+  gone.inert = true;
+  if (hold.dataset['wide'] !== undefined) gone.dataset['wide'] = '';
+  gone.append(hold);
+  container.append(gone);
+  window.setTimeout(() => {
+    gone.remove();
+  }, LEAVE_MS);
 }

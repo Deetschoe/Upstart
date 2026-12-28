@@ -50,7 +50,8 @@ export function formatClock(seconds: number): string {
 
 /** Whole metres when close, tens when far, so the number is not a flicker of digits. */
 export function formatDistance(metres: number): string {
-  if (metres >= 1000) return `${(metres / 1000).toFixed(1)} km`;
+  // From here on it would be rounded up to 1000 m.
+  if (metres >= 995) return `${(metres / 1000).toFixed(1)} km`;
   return metres < 50
     ? `${String(Math.round(metres))} m`
     : `${String(Math.round(metres / 10) * 10)} m`;

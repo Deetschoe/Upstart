@@ -17,7 +17,7 @@
 import { pictured } from '../hud/prompt-text.js';
 import { createLaptopPanel } from '../places/laptop-panel.js';
 import type { PlacePanel } from '../places/panel.js';
-import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
+import type { PhoneOut, WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import { createCareerCard } from './career-card.js';
 import type { CareerCard } from './contract.js';
 import { arrowTurnDeg } from './day-dial.js';
@@ -26,7 +26,6 @@ import type {
   CareerTarget,
   CourierDrop,
   CourierJob,
-  PhoneApp,
   WorkFeedback,
   WorkJob,
   WorkResult,
@@ -36,8 +35,10 @@ import { createCourierParcel, type CourierParcel } from './courier-parcel.js';
 import { createCourierRun, DROP_REACH_M, dropWithin, type CourierRun } from './courier-run.js';
 import { createFeedbackPanel } from './feedback-panel.js';
 import { createPagePanel } from './page-panel.js';
+import type { PhoneScreen } from './phone-app.js';
 import { watchPhoneNews } from './phone-news.js';
-import { createPhonePanel, type PhonePanel } from './phone-panel.js';
+import { createPhonePanel, type PhonePanel, type PhoneViews } from './phone-panel.js';
+import { addPhoneStyle } from './phone-style.js';
 import { createSupportPanel } from './support-panel.js';
 
 /** Further out than the reach on foot, so that whoever drives past is told to stop. */
@@ -60,6 +61,8 @@ export interface CareerScreensOptions {
   readonly isCovered?: () => boolean;
   /** "Show me" on the phone. Left out, the phone does not offer it. */
   readonly onTarget?: (target: CareerTarget) => void;
+  /** The apps of the phone that are more than rows of the director's. */
+  readonly phoneViews?: PhoneViews;
 }
 
 export type WorkDone = (result: WorkResult, feedback: WorkFeedback) => void;
@@ -69,6 +72,8 @@ export interface CareerScreens {
   openPhone(): boolean;
   /** Whether a page of the phone counts something unread. Fit for every frame. */
   readonly phoneHasNews: boolean;
+  /** What a phone that is out asks of the picture behind it. */
+  readonly phoneOut: PhoneOut | null;
   closePhone(): void;
   /**
    * Plays a shift, has it judged and shows what came of it. `done` runs when the player has read
@@ -99,8 +104,10 @@ interface Round {
 }
 
 export function createCareerScreens(options: CareerScreensOptions): CareerScreens {
-  const { host, director, locate, onTarget, isCovered = () => false } = options;
+  const { host, director, locate, onTarget, phoneViews, isCovered = () => false } = options;
   const { inventory } = host;
+  // Now and not with the first phone: new rules make the browser look at the whole page again.
+  addPhoneStyle();
   const card = createCareerCard(host.container, {
     skyMs: () => host.skyMs?.() ?? Date.now(),
   });
@@ -114,7 +121,7 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
   let round: Round | null = null;
   /** Ends the shift that is on, whichever kind it is. */
   let breakOff: (() => void) | null = null;
-  let app: PhoneApp | null = null;
+  let app: PhoneScreen | null = null;
   let isDisposed = false;
 
   const close = (then: () => void = () => undefined): void => {
@@ -222,6 +229,9 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
     get phoneHasNews() {
       return hasNews();
     },
+    get phoneOut() {
+      return after === null ? (phone?.out ?? null) : null;
+    },
 
     openPhone(): boolean {
       if (panel !== null || isDisposed) return false;
@@ -231,6 +241,7 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
         app,
         distanceTo,
         ...(onTarget === undefined ? {} : { onTarget }),
+        ...(phoneViews === undefined ? {} : { views: phoneViews }),
         onClose: () => {
           close();
         },
@@ -321,6 +332,8 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
 
     update(frame): void {
       frameNow = frame;
+      // Nobody reads while falling, or lying in the road.
+      if (phone !== null && host.phone?.mayBeOut === false) close();
       if (!frame.player.alive) {
         if (phone !== null) close();
         // A shift at a desk ends with whoever sat at it. A round can wait for the ambulance.

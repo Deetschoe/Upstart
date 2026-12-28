@@ -24,6 +24,7 @@ import type { Tone } from '../people/greeting.js';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 import type { LoanedRide } from '../vehicle/loaned.js';
+import type { MapLand, MapSource } from '../ui/map-land.js';
 import type { MapPin } from '../ui/map-pins.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
@@ -137,6 +138,50 @@ export interface RoadLine {
 
 export type Destination = 'mission' | 'airport' | 'city';
 
+/** A phone that is out, and what it asks of the picture behind it. */
+export interface PhoneOut {
+  /** `camera` looks where the player does, `selfie` back at them. */
+  readonly view: 'phone' | 'camera' | 'selfie';
+  /** `1` as the eye sees it. */
+  readonly zoom: number;
+  /** Which pose to pull in front of the lens. */
+  readonly pose: number;
+}
+
+/** A picture of the game, cut out of the page. All in CSS pixels of the window. */
+export interface PhoneShot {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  /** What it is drawn on, filled from corner to corner. */
+  readonly onto: HTMLCanvasElement;
+  readonly onTaken: () => void;
+}
+
+/** What the runtime lends whoever has a phone in the player's hand. */
+export interface PhoneHost {
+  /** Not while falling, flying fast or being knocked about. */
+  readonly mayBeOut: boolean;
+  /** The colour of the hand that holds it. */
+  readonly skin: string;
+  /** Nobody to be seen behind the glass of some vehicles. */
+  readonly canSelfie: boolean;
+  /** Turns the head, or the whole person on foot. Up is positive, and so is left. */
+  look(yawRad: number, pitchRad: number): void;
+  /** The sticks, which a panel reads instead of the game. Good for one frame. */
+  push(x: number, z: number, brake: number): void;
+  /** Copies the next picture the game draws, before anything of the page is on it. */
+  take(shot: PhoneShot): void;
+  /** The place marked on the big map. There is one, whichever map it was marked on. */
+  readonly waypoint: MapPin | null;
+  toggleWaypoint(pin: MapPin): void;
+  clearWaypoint(): void;
+  /** The land of the big map, which is drawn already and is only up while the phone is not. */
+  readonly land: MapLand;
+  readonly landSource: MapSource | null;
+}
+
 /** What the runtime lends a layer. */
 export interface WorldHost {
   readonly container: HTMLElement;
@@ -223,6 +268,7 @@ export interface WorldHost {
   playPlayerLine?(situation: Situation): void;
   /** Whether they are in the middle of saying one. */
   isPlayerTalking?(): boolean;
+  readonly phone?: PhoneHost;
 }
 
 /** Somebody the player is focused on. One object, rewritten: read it, do not keep it. */
@@ -292,6 +338,8 @@ export interface WorldLayer {
   } | null;
   /** The phone button. True when this layer has a phone and it is out now. */
   openPhone?(): boolean;
+  /** The phone while it is out: the picture is then seen through the player's own eyes. */
+  readonly phoneOut?: PhoneOut | null;
   /** Something on that phone has not been read. Asked every frame. */
   readonly phoneHasNews?: boolean;
   /** Where the player is being sent, for the light in the street and the map. */
@@ -339,6 +387,7 @@ export interface LayerStack {
   roads(): readonly RoadLine[];
   landBounds(): NonNullable<WorldLayer['landBounds']> | null;
   openPhone(): boolean;
+  readonly phoneOut: PhoneOut | null;
   readonly phoneHasNews: boolean;
   readonly goal: LayerGoal | null;
   readonly pins: readonly MapPin[];
@@ -411,6 +460,9 @@ export function createLayerStack(
     roads: () => layers.flatMap((layer) => layer.roads?.() ?? []),
     landBounds: () => first((layer) => layer.landBounds),
     openPhone: () => first((layer) => (layer.openPhone?.() === true ? true : null)) ?? false,
+    get phoneOut() {
+      return first((layer) => layer.phoneOut);
+    },
     get phoneHasNews() {
       return first((layer) => (layer.phoneHasNews === true ? true : null)) ?? false;
     },

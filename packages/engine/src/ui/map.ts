@@ -34,7 +34,7 @@ import {
 import { groupingScale, groupPins, placesIn, type PinGroup } from './map-groups.js';
 import { createMapHand, SAME_SPOT_PX } from './map-hand.js';
 import { createMapKeys, type MapAction, type MapInput } from './map-keys.js';
-import { createMapLand, type MapCanvas, type MapSource } from './map-land.js';
+import { createMapLand, type MapCanvas, type MapLand, type MapSource } from './map-land.js';
 import { addMapStyle, make } from './map-look.js';
 import {
   nextPin,
@@ -101,6 +101,8 @@ export interface MapFrame {
 export interface MapPanelOptions {
   /** Where the panel mounts. In the runtime this is the renderer's container. */
   readonly mount: HTMLElement;
+  /** Lent to whoever else draws this city while the panel is shut. */
+  readonly land?: MapLand;
   /** A place was marked: go there, or stop going there. */
   readonly onPin: (pin: MapPin) => void;
   /** Be there now. Only asked for while {@link MapFrame.canGo}. */
@@ -160,7 +162,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   const tip = make('div', 'upm-tip');
   const keyLine = make('div', 'upm-keys');
   const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
-  const land = createMapLand();
+  const land = options.land ?? createMapLand();
 
   let open = false;
   let isResized = true;
