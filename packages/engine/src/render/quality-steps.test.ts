@@ -59,6 +59,27 @@ describe('createQualityGovernor', () => {
     expect(run(governor, 50, () => 1 / 30)).toEqual([1, 2, 3, 0]);
   });
 
+  it('is sharp again on such a display when the game began even slower than that', () => {
+    const governor = createQualityGovernor(5);
+    let at = 0;
+    const saving = (): number => {
+      const duration = at < 1 ? 0.06 : 1 / 30;
+      at += duration;
+      return duration;
+    };
+    run(governor, 5, saving);
+    expect(governor.step).toBe(4);
+    expect(run(governor, 40, saving)).toEqual([0]);
+  });
+
+  it('only looks now and then whether a card that makes 30 at its softest could do more', () => {
+    const governor = createQualityGovernor(3);
+    const changes = run(governor, 200, (step) => (step === 2 ? 1 / 30 : 0.05));
+    expect(governor.step).toBe(2);
+    expect(changes.slice(0, 4)).toEqual([1, 2, 0, 2]);
+    expect(changes.length).toBeLessThanOrEqual(10);
+  });
+
   it('restores slowly, and more slowly each time that was a mistake', () => {
     const governor = createQualityGovernor(2);
     // A machine that can just about hold the lower step, for good.

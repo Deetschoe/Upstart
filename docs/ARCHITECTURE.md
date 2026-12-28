@@ -548,7 +548,8 @@ Built since Phase 0, and therefore no longer deferred:
 - **Adaptive quality.** `render/quality-steps.ts` aims at 60 frames a second, whatever the display
   could show. It judges fifths of a second, is at the resolution it needs within about two, waits
   twelve calm seconds before giving any back, twice as long after each mistake, and returns to full
-  sharpness where a softer picture was no faster.
+  sharpness where a softer picture was no faster. A browser saving the battery holds every page to
+  30 (Chrome does below 20 %), which no resolution changes: the picture stays sharp there.
 - **Building collision.** `stream/tile-mesh.ts` emits one footprint per building and
   `world/blockers.ts` pushes movers out of them. `Runtime`'s `groundHeightAt` remains a
   _height_ query — it raycasts the resident tile so the player stands on the Mission's real

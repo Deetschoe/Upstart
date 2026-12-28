@@ -55,6 +55,15 @@ const REGRET_S = 15;
 const DOUBTFUL_S = 2;
 /** This long without trouble, and what was given up was enough. */
 const ENOUGH_S = 3;
+/**
+ * A browser that saves the battery draws every page at 30 Hz: Chrome does below 20 %. If the
+ * game began slower than that, the softest picture looks as if it had helped, and at 30 it would
+ * never be calm enough to be given back. So frames this near the beat are put to the test.
+ */
+const HELD_BEAT_S = 1 / 30;
+const HELD_WITHIN_S = 0.0008;
+/** Windows at full sharpness, all of them on that beat, before it is kept. */
+const HELD_WINDOWS = 3;
 /** How long to leave a machine alone that lower resolution did not help. */
 const HOPELESS_FOR_S = 60;
 const HOPELESS_FOR_MAX_S = 960;
@@ -103,6 +112,10 @@ export function createQualityGovernor(stepCount: number): QualityGovernor {
   /** The share of frames that missed their beat of late, and for how long it has been too many. */
   let missed = 0;
   let unevenS = 0;
+  /** How long the softest picture has been on the beat of a display held to 30 Hz. */
+  let heldS = 0;
+  /** Windows left of a look at whether full sharpness is on that beat as well. */
+  let trying = 0;
 
   function changeTo(next: number): boolean {
     step = next;
@@ -112,6 +125,7 @@ export function createQualityGovernor(stepCount: number): QualityGovernor {
     changedAtS = elapsedS;
     missed = 0;
     unevenS = 0;
+    heldS = 0;
     return true;
   }
 
@@ -123,6 +137,23 @@ export function createQualityGovernor(stepCount: number): QualityGovernor {
   }
 
   function judge(typicalS: number, forS: number): boolean {
+    const held = Math.abs(typicalS - HELD_BEAT_S) < HELD_WITHIN_S;
+    if (trying > 0) {
+      trying -= 1;
+      if (typicalS > HELD_BEAT_S + HELD_WITHIN_S) {
+        // It was the picture after all.
+        trying = 0;
+        restoreAfterS = Math.min(restoreAfterS * 2, RESTORE_AFTER_MAX_S);
+        return changeTo(lowest);
+      }
+      if (trying === 0) holdUntilS = elapsedS + hopelessForS;
+      return false;
+    }
+    heldS = held && step === lowest && !descending ? heldS + forS : 0;
+    if (step > 0 && heldS >= restoreAfterS) {
+      trying = HELD_WINDOWS;
+      return changeTo(0);
+    }
     unevenS = missed > MISSED_SHARE ? unevenS + forS : 0;
     const uneven = unevenS >= UNEVEN_FOR_S;
     const slow = typicalS > SLOW_S;
@@ -216,6 +247,8 @@ export function createQualityGovernor(stepCount: number): QualityGovernor {
       changedAtS = -Infinity;
       missed = 0;
       unevenS = 0;
+      heldS = 0;
+      trying = 0;
     },
   };
 }
