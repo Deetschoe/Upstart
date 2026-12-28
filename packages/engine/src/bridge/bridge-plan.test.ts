@@ -144,7 +144,8 @@ describe('the bridge on the map', () => {
     const mark = PHOTO_MARKS.find(({ name }) => name === 'Golden Gate Bridge');
     const [x, z] = placeAt(SPAN.south, 0);
     expect(mark).toMatchObject({ x, z });
-    expect(mark?.heightM).toBeCloseTo(TOWER.top - deckY(0), 0);
+    // The lowest ground beside it is the sea, and heights are counted from there.
+    expect(mark?.heightM).toBeCloseTo(TOWER.top, 0);
     expect(pin).toMatchObject({ x, z });
   });
 

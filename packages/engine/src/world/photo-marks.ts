@@ -68,8 +68,8 @@ export const PHOTO_MARKS: readonly PhotoMark[] = Object.freeze([
     return [Object.freeze({ name, x, z, heightM, reachM })];
   }),
   ...ROUND_THE_SQUARES,
-  // Its south tower, over the road between its legs.
-  Object.freeze({ name: 'Golden Gate Bridge', x: -5165.5, z: -3911, heightM: 152, reachM: 60 }),
+  // Its south tower, from the water: that is the lowest ground beside it, see `footOf`.
+  Object.freeze({ name: 'Golden Gate Bridge', x: -5165.5, z: -3911, heightM: 227, reachM: 60 }),
 ]);
 
 /** The share of the frame's height it fills at least. */
