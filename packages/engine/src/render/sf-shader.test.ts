@@ -36,7 +36,12 @@ describe('withSfDetail', () => {
       expect(shader.fragmentShader).toContain('totalEmissiveRadiance += cityGlow');
       expect(shader.fragmentShader).toContain('smoothstep(fogNear, fogFar, vFogDepth)');
       expect(shader.fragmentShader).not.toContain('#include <fog_fragment>');
-      expect(Object.keys(shader.uniforms)).toEqual(['cityNight', 'cityLamps', 'cityWet']);
+      expect(Object.keys(shader.uniforms)).toEqual([
+        'cityNight',
+        'cityLamps',
+        'cityWet',
+        'cityHands',
+      ]);
     },
   );
 

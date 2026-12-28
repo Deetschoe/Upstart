@@ -42,6 +42,20 @@ export function dialFace(skyMs: number): DialFace {
   };
 }
 
+const HANDS = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Los_Angeles',
+  hour: 'numeric',
+  minute: 'numeric',
+  hourCycle: 'h23',
+});
+
+/** Minutes past midnight in San Francisco. */
+export function minutesOfDay(skyMs: number): number {
+  const parts = HANDS.formatToParts(skyMs);
+  const part = (type: string): number => Number(parts.find((one) => one.type === type)?.value ?? 0);
+  return part('hour') * 60 + part('minute');
+}
+
 const TURN = 2 * Math.PI;
 /** Smaller steps than this cannot be seen on an arrow this size. */
 const ARROW_STEP_DEG = 5;

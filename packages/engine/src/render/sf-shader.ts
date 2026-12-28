@@ -334,23 +334,19 @@ void sfArcade(inout vec3 colour, inout vec3 glow, float u, float v, float run, f
   glow = hole * (1.0 - bars) * (sfSky(v) * 0.1 + vec3(1.0, 0.74, 0.42) * cityNight * (0.25 + 0.5 * pick));
 }
 
-// Coit Tower, floodlit at night as it always has been.
-void sfFluted(inout vec3 colour, inout vec3 glow, float u, float v, float run, float top, vec2 w) {
+// Columns, and what is floodlit at night as they are: Coit Tower and the Palace of Fine Arts. With
+// a pitch it is the same stone without the flutes.
+void sfFluted(inout vec3 colour, inout vec3 glow, float u, float v, float run, float top, float pitch, vec2 w) {
   float flute = run / 24.0;
   float round_ = mix(1.0, 0.72 + 0.28 * sin(fract(u / flute) * 3.14159), 1.0 - smoothstep(0.3, 0.8, w.x / flute));
-  float x = abs(fract(u / flute) - 0.5) * flute;
-  float soft = max(w.x, w.y);
-  float spring = top - 3.4;
-  float reach = v > spring ? length(vec2(x, v - spring)) : x;
-  float hole = band(reach, -1.0, 0.46, soft) * step(top - 7.8, v);
-  float eyes = box(vec2(x, v), vec2(-1.0, top - 10.4), vec2(0.3, top - 9.4), w);
-  vec3 stone = colour * round_ * (0.88 + 0.2 * cityNoise(vec2(u * 0.6, v * 0.08)));
-  stone *= 1.0 - 0.1 * stripes(v, 1.9, 0.06, w.y);
-  colour = mix(stone, vec3(0.05), max(hole, eyes));
+  round_ = mix(round_, 1.0, step(0.01, pitch));
+  colour *= round_ * (0.88 + 0.2 * cityNoise(vec2(u * 0.6, v * 0.08)));
+  colour *= 1.0 - 0.1 * stripes(v, 1.9, 0.06, w.y);
   glow = colour * vec3(1.0, 0.88, 0.7) * cityNight * (0.25 + 0.45 * smoothstep(0.0, top, v));
 }
 
-// A clock on each side of the tower, at ten past ten, which is when a clock is asked to pose.
+// A clock on each side of the tower, at the hour it is: where its long hand points and its short one.
+uniform vec4 cityHands;
 void sfClock(inout vec3 colour, inout vec3 glow, float u, float v, float run, float top, vec2 w) {
   vec2 p = vec2(u - 0.5 * run, v - (top - 0.5 * run));
   float soft = max(w.x, w.y);
@@ -359,8 +355,8 @@ void sfClock(inout vec3 colour, inout vec3 glow, float u, float v, float run, fl
   float rim = band(r, 3.35, 3.8, soft);
   float hour = abs(fract(atan(p.y, p.x) / 6.2831 * 12.0 + 0.5) - 0.5) / 12.0 * 6.2831 * r;
   float ink = band(hour, 0.0, 0.13, soft) * band(r, 2.45, 3.05, soft);
-  vec2 long_ = vec2(0.866, 0.5);
-  vec2 short_ = vec2(-0.82, 0.572);
+  vec2 long_ = cityHands.xy;
+  vec2 short_ = cityHands.zw;
   ink = max(ink, band(abs(p.x * long_.y - p.y * long_.x), 0.0, 0.11, soft) * band(dot(p, long_), -0.5, 2.7, soft));
   ink = max(ink, band(abs(p.x * short_.y - p.y * short_.x), 0.0, 0.16, soft) * band(dot(p, short_), -0.4, 1.8, soft));
   vec3 stone = colour * (0.9 + 0.2 * cityNoise(vec2(u, v) * 0.4)) * (1.0 - 0.14 * stripes(v, 0.8, 0.05, w.y));
@@ -414,7 +410,7 @@ void sfLandmark(inout vec3 colour, inout vec3 glow) {
   } else if (kind < 16.5) {
     sfArcade(colour, glow, u, v, run, top, vSurfaceB.z, seed, w);
   } else if (kind < 17.5) {
-    sfFluted(colour, glow, u, v, run, top, w);
+    sfFluted(colour, glow, u, v, run, top, vSurfaceB.z, w);
   } else if (kind < 18.5) {
     sfClock(colour, glow, u, v, run, top, w);
   } else {
@@ -534,7 +530,12 @@ const LAND_COLOUR = /* glsl */ `${ON_THE_GROUND}
       // Back yards, where people live: grass, bare earth or gravel, lot by lot between the
       // concrete. Which it is changes slowly from lot to lot, so lawns lie together in groups;
       // picked for each lot alone they are a chequerboard.
-      if (sfHasYards(at)) {
+      if (abs(at.x + 2518.0) < 88.0 && abs(at.y + 2650.0) < 100.0) {
+        // Round the lagoon at the Palace of Fine Arts nobody has a garden: it is a gravel walk.
+        diffuseColor.rgb = vec3(0.47, 0.39, 0.285) * (0.86 + 0.28 * cityNoise(at * 0.7));
+        diffuseColor.rgb *= 1.0 + 0.35 * near * (cityNoise(at * 14.0) - 0.5);
+        near = 0.0;
+      } else if (sfHasYards(at)) {
         vec2 lot = (slab + 0.5 * (cityNoise(at * 0.45) - 0.5)) / vec2(7.6, 11.0);
         vec2 cell = floor(lot);
         float yard = cityNoise(cell * 0.29 + 7.3) + 0.16 * (cityHash(cell + 0.5) - 0.5);
@@ -654,6 +655,7 @@ export function withSfDetail<T extends Material>(material: T, part: SfPart): T {
     shader.uniforms['cityNight'] = CITY_UNIFORMS.night;
     shader.uniforms['cityLamps'] = CITY_UNIFORMS.lamps;
     shader.uniforms['cityWet'] = CITY_UNIFORMS.wet;
+    shader.uniforms['cityHands'] = CITY_UNIFORMS.hands;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${VERTEX_HEAD}`)
       .replace('#include <project_vertex>', `#include <project_vertex>${VERTEX_BODY}`);
