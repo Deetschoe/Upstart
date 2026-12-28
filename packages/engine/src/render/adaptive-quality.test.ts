@@ -75,6 +75,26 @@ describe('createAdaptiveQuality', () => {
     expect(effects.enabled).toBe(true);
   });
 
+  it('gives up the parts of a look one by one before the picture gets softer', () => {
+    const look = { parts: 3, spared: 0 };
+    const effects: { enabled: boolean; look: typeof look | null } = { enabled: true, look };
+    const parts = { ...setUp(), effects };
+    const quality = createAdaptiveQuality(parts);
+    quality.start();
+    const seen = new Set<number>([0]);
+    for (let i = 0; i < 2000 && parts.picture.getPixelRatio() === 2; i++) {
+      quality.frame(SLOW_S - i * 0.00001);
+      seen.add(look.spared);
+    }
+    expect([...seen]).toEqual([0, 1, 2, 3]);
+    expect(effects.enabled).toBe(true);
+
+    // Back in the other look there is nothing to spare, and the judging starts afresh.
+    effects.look = null;
+    quality.frame(1 / 60);
+    expect(parts.picture.getPixelRatio()).toBe(2);
+  });
+
   it('starts at the stored choice', () => {
     const parts = setUp();
     parts.settings.setMode('fast');

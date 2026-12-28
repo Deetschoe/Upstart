@@ -25,7 +25,11 @@ export interface PixelRatioTarget {
 export interface AdaptiveQualityOptions {
   readonly picture: PixelRatioTarget;
   /** What there is to turn off once the picture is as soft as it may get, see `film.ts`. */
-  readonly effects?: { enabled: boolean };
+  readonly effects?: {
+    enabled: boolean;
+    /** A look with effects of its own gives those up first, one by one. See `FilmLook`. */
+    readonly look?: { readonly parts: number; spared: number } | null;
+  };
   readonly settings: Pick<PictureQuality, 'mode' | 'onChange'>;
   /**
    * Draws the world once more. A paused game calls no frame listeners, so a choice made in the
@@ -52,27 +56,44 @@ export function createAdaptiveQuality(options: AdaptiveQualityOptions): Adaptive
   const ratios = qualitySteps(picture.getPixelRatio());
   // One step more than there are ratios, at the last of them and without the effects.
   const steps = effects === undefined ? ratios : [...ratios, ratios[ratios.length - 1] ?? 1];
-  const governor = createQualityGovernor(steps.length);
+  /** Steps before the first of those, at which only a part of the look is given up. */
+  let parts = effects?.look?.parts ?? 0;
+  let governor = createQualityGovernor(parts + steps.length);
   let judging = false;
 
   function wantedStep(): number {
     return settings.mode === 'auto'
       ? governor.step
       : settings.mode === 'fast'
-        ? steps.length - 1
+        ? parts + steps.length - 1
         : 0;
   }
 
   function wanted(): number {
-    return steps[wantedStep()] ?? 1;
+    return steps[Math.max(0, wantedStep() - parts)] ?? 1;
+  }
+
+  /** Whether another look is being drawn than a frame ago, which has other things to give up. */
+  function isOther(): boolean {
+    const now = effects?.look?.parts ?? 0;
+    if (now === parts) return false;
+    parts = now;
+    governor = createQualityGovernor(parts + steps.length);
+    return true;
   }
 
   function apply(): boolean {
     let changed = false;
     if (effects !== undefined) {
-      const enabled = wantedStep() < ratios.length;
+      const enabled = wantedStep() - parts < ratios.length;
       changed = enabled !== effects.enabled;
       effects.enabled = enabled;
+      const { look } = effects;
+      if (look != null) {
+        const spared = Math.min(wantedStep(), parts);
+        changed ||= spared !== look.spared;
+        look.spared = spared;
+      }
     }
     const ratio = wanted();
     if (ratio !== picture.getPixelRatio()) {
@@ -83,6 +104,7 @@ export function createAdaptiveQuality(options: AdaptiveQualityOptions): Adaptive
   }
 
   const stop = settings.onChange(() => {
+    isOther();
     governor.reset();
     if (apply()) {
       redraw();
@@ -97,7 +119,7 @@ export function createAdaptiveQuality(options: AdaptiveQualityOptions): Adaptive
     },
     frame(deltaS: number): void {
       // No redraw: the world is drawn right after this.
-      if (judging && settings.mode === 'auto' && governor.sample(deltaS)) {
+      if (isOther() || (judging && settings.mode === 'auto' && governor.sample(deltaS))) {
         apply();
       }
     },

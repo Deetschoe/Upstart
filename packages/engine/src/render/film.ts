@@ -99,9 +99,28 @@ void main() {
   gl_FragColor = vec4(shown, 1.0);
 }`;
 
+/** Another way to draw the whole picture, see `look-switch.ts`. */
+export interface FilmLook {
+  /** What the world is drawn into, which three writes its programs for. */
+  readonly target: WebGLRenderTarget;
+  /** How many of its effects can be given up one by one, and how many are. */
+  readonly parts: number;
+  spared: number;
+  /** The world alone, into {@link FilmLook.target}. */
+  world(scene: Scene, camera: Camera): void;
+  /** The finished picture, onto the canvas. `isRich` is `Film.enabled`. */
+  render(scene: Scene, camera: Camera, width: number, height: number, isRich: boolean): void;
+}
+
 export interface Film {
   /** Off, there is no glow and no grade, and the streets are dry. */
   enabled: boolean;
+  /** Draws instead of the film, if there is one. */
+  look: FilmLook | null;
+  /** What the film itself has the world drawn into, `look` or not. */
+  readonly target: WebGLRenderTarget;
+  /** The world alone, into {@link Film.target}: how the card is made to compile what is in it. */
+  world(scene: Scene, camera: Camera): void;
   render(scene: Scene, camera: Camera): void;
   /**
    * How sharp the world is drawn, in pixels to a point. The canvas keeps its own ratio and the
@@ -173,9 +192,15 @@ export function createFilm(renderer: WebGLRenderer): Film {
   /** The canvas's own until somebody asks for less. */
   let ratio: number | null = null;
 
-  function fit(): void {
+  let look: FilmLook | null = null;
+
+  function measure(): void {
     renderer.getDrawingBufferSize(size);
     if (ratio !== null) size.multiplyScalar(ratio / renderer.getPixelRatio()).floor();
+  }
+
+  function fit(): void {
+    measure();
     const width = Math.max(1, size.x);
     const height = Math.max(1, size.y);
     if (picture.width === width && picture.height === height) {
@@ -205,20 +230,42 @@ export function createFilm(renderer: WebGLRenderer): Film {
   return {
     enabled: true,
 
+    get look(): FilmLook | null {
+      return look;
+    },
+    set look(next: FilmLook | null) {
+      look = next;
+      // Four samples a pixel that nothing is drawn into. Three makes them again when they are asked for.
+      if (next !== null) picture.dispose();
+    },
+
     getPixelRatio: () => ratio ?? renderer.getPixelRatio(),
     setPixelRatio(next: number): void {
       // More than the canvas can show would only be thrown away again.
       ratio = next < renderer.getPixelRatio() ? next : null;
     },
 
+    target: picture,
+
+    world(scene: Scene, camera: Camera): void {
+      renderer.setRenderTarget(picture);
+      renderer.render(scene, camera);
+    },
+
     render(scene: Scene, camera: Camera): void {
-      fit();
+      if (look === null) fit();
+      else measure();
       // Every `render` starts the counters again. The overlay has to see the whole frame, not the
       // one triangle at the end of it.
       const { info } = renderer;
       const resetsItself = info.autoReset;
       info.autoReset = false;
       info.reset();
+      if (look !== null) {
+        look.render(scene, camera, Math.max(1, size.x), Math.max(1, size.y), this.enabled);
+        info.autoReset = resetsItself;
+        return;
+      }
       renderer.setRenderTarget(picture);
       if (!this.enabled) {
         const wet = CITY_UNIFORMS.wet.value;
@@ -251,7 +298,7 @@ export function createFilm(renderer: WebGLRenderer): Film {
 
     async compile(scene: Scene, camera: Camera): Promise<void> {
       // Only what is asked for now depends on the target, not the waiting that comes after.
-      renderer.setRenderTarget(picture);
+      renderer.setRenderTarget(look?.target ?? picture);
       const linked = renderer.compileAsync(scene, camera);
       renderer.setRenderTarget(null);
       await linked;

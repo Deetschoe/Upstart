@@ -1259,7 +1259,10 @@ overlay on purpose: `hud/hud.ts` is the game and is always on, `debug/overlay.ts
 diagnostics and is meant to be off, and this is the per-person knobs you want while testing.
 The pause and main menus show the player's half of it: camera, picture, vibration, sound and the chase music, with other people's voices in the pause menu's.
 **Picture** is Automatic, Sharp or Fast; Automatic lowers the resolution a little within
-two seconds of the game running below 60 frames a second, and the choice is remembered. The panel itself persists nothing across a reload — a setting somebody else has to live with belongs in the
+two seconds of the game running below 60 frames a second, and the choice is remembered. **Look** is two small pictures of
+one street: the printed city, which is the default, and a photographed one that is on trial
+(`?look=real` and `?look=print` say it for one visit). It changes while the game goes on, within a
+few seconds, and is remembered too. The panel itself persists nothing across a reload — a setting somebody else has to live with belongs in the
 world, not in a panel. **The accessibility section is the exception**, and is described below.
 
 **The F3 overlay is off on first load.** It used to start visible, from the phase where it was

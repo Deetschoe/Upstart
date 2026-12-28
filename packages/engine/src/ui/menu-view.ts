@@ -12,6 +12,8 @@ import {
   type AccessibilityState,
 } from './accessibility.js';
 import { uiSound } from '../audio/ui-sound.js';
+import { PRINT_PICTURE, REAL_PICTURE } from './look-pictures.js';
+import { isPictureLookName, pictureLook } from './picture-look.js';
 import { isPictureQualityMode, pictureQuality } from './picture-quality.js';
 import type { ControllerSettings } from '../input/controller-settings.js';
 import { CONTROL_SECTIONS, bindingParts, padButtonNames } from './menu-controls.js';
@@ -69,6 +71,10 @@ font:500 14px/1.45 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;t
 .gfm-set .gfm-control{grid-column:2;grid-row:1/span 2;display:flex;gap:6px;align-items:center}
 .gfm-seg{flex:1;padding:8px 6px!important;border-radius:7px;background:rgba(232,237,247,.1)!important;color:rgba(232,237,247,.82)!important;text-align:center!important;font-weight:600!important;font-size:13px!important}
 .gfm-seg[aria-checked=true],.gfm-seg[aria-selected=true]{background:#e8edf7!important;color:#0d1119!important}
+.gfm-shot{padding:3px!important;line-height:0}
+.gfm-shot svg{display:block;width:100%;height:auto;border-radius:5px}
+.gfm-shot[aria-checked=true]{background:#ffb347!important}
+.gfm-shot[aria-checked=false] svg{opacity:.62}
 .gfm-set input[type=range]{flex:1;min-width:0;accent-color:#5ec27a;height:24px;border-radius:6px}
 .gfm-read{min-width:48px;text-align:right;font-variant-numeric:tabular-nums}
 .gfm-tabs{display:flex;gap:6px;flex-wrap:wrap}
@@ -150,7 +156,12 @@ export type MenuSetting =
       readonly kind: 'choice';
       readonly label: string;
       readonly hint?: string | (() => string);
-      readonly options: readonly { readonly value: string; readonly label: string }[];
+      readonly options: readonly {
+        readonly value: string;
+        readonly label: string;
+        /** Shown in place of the label, which is then only read out. Markup of our own making. */
+        readonly picture?: string;
+      }[];
       get(): string;
       set(value: string): void;
     }
@@ -247,6 +258,18 @@ export function standardMenuSettings(options: StandardSettingsOptions): MenuSett
       get: () => pictureQuality().mode,
       set: (value) => {
         pictureQuality().setMode(isPictureQualityMode(value) ? value : 'auto');
+      },
+    },
+    {
+      kind: 'choice',
+      label: 'Look',
+      options: [
+        { value: 'print', label: 'Printed', picture: PRINT_PICTURE },
+        { value: 'real', label: 'Photographed', picture: REAL_PICTURE },
+      ],
+      get: () => pictureLook().name,
+      set: (value) => {
+        pictureLook().setName(isPictureLookName(value) ? value : 'print');
       },
     },
   ];
@@ -696,6 +719,11 @@ export function createMenuShell(options: MenuShellOptions): MenuShell {
             paint();
           });
           button.setAttribute('role', 'radio');
+          if (option.picture !== undefined) {
+            button.classList.add('gfm-shot');
+            button.setAttribute('aria-label', option.label);
+            button.innerHTML = option.picture;
+          }
           control.append(button);
           paints.push(() => {
             const on = setting.get() === option.value;
