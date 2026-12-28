@@ -254,8 +254,8 @@ export function createStreetGraph({ junctions, streets }: StreetMap): StreetGrap
         const firstM = setsOffForward[last] === 1 ? lengths[start.street]! : 0;
         piece(start.street, start.atM, firstM, side, out);
         const corner = (junction: number): void => {
-          // A bend in a street with no other way out of it is not a turn.
-          if (edges[junction]!.length > 2) corners.push(out.length);
+          // A bend in a street with no other way out of it is not a turn. A dead end is one.
+          if (edges[junction]!.length !== 2) corners.push(out.length);
         };
         corner(at);
         for (const { by, to: next } of steps.reverse()) {

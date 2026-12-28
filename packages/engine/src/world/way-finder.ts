@@ -33,6 +33,8 @@ const BESIDE_M = 11;
 /** On foot a square is walked across, and not round by the streets. */
 const ROUND_ABOUT = 2.6;
 const SHORT_M = 130;
+/** The car points this much the wrong way, as the cosine of 120 degrees. */
+const BACKWARDS = -0.5;
 
 export interface Wayfarer {
   readonly x: number;
@@ -50,7 +52,7 @@ export interface Bearing {
   readonly dz: number;
   /** How far there is to go, along the way where there is one. */
   readonly leftM: number;
-  /** The next corner, and how far it is to there. */
+  /** The next corner, and how far it is to there. Nought for turning round where you are. */
   readonly turn: { readonly kind: Turn['kind']; readonly inM: number } | null;
 }
 
@@ -186,12 +188,16 @@ export function createWayFinder(streets: () => StreetMap | null): WayFinder {
       const dx = ahead.x - now.x + (now.x - who.x) * pull;
       const dz = ahead.z - now.z + (now.z - who.z) * pull;
       const long = Math.hypot(dx, dz) || 1;
+      const [unitX, unitZ] = [dx / long, dz / long];
+      const facing = unitX * Math.sin(who.headingRad) + unitZ * Math.cos(who.headingRad);
       const next = way.turns.find((turn) => turn.atM > atM + 2);
+      const corner = next === undefined ? null : { kind: next.kind, inM: next.atM - atM };
       return {
-        dx: dx / long,
-        dz: dz / long,
+        dx: unitX,
+        dz: unitZ,
         leftM,
-        turn: next === undefined ? null : { kind: next.kind, inM: next.atM - atM },
+        // The corner after that is no use to somebody driving away from it.
+        turn: who.byCar && facing < BACKWARDS ? { kind: 'turnBack', inM: 0 } : corner,
       };
     },
   };

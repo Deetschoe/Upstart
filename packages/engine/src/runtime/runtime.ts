@@ -4548,7 +4548,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // has already zeroed this, which is what stops the `e` in a chat message opening it.
     // Dead, it shuts and stays shut: the button that picks things up in it is the one that
     // starts again.
-    if (health <= 0 ? inventoryScreen.open : typed.edges.inventory) {
+    // On the map that button opens the search, and one press does one thing.
+    const isForMap = map.open && pad.intent.edges.inventory;
+    if (health <= 0 ? inventoryScreen.open : typed.edges.inventory && !isForMap) {
       inventoryScreen.setOpen(!inventoryScreen.open);
     }
     // The screen can also close on `Escape`, from inside its own listener, so both the grid and

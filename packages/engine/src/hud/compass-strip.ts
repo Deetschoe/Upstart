@@ -113,9 +113,10 @@ const STYLE = `
 .upc-tab{position:absolute;left:50%;top:39px;display:flex;align-items:center;gap:7px;height:24px;padding:0 9px;transform:translateX(-50%);background:${PAPER};border-radius:6px;box-shadow:0 0 0 1.5px ${INK};white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
 .upc-tab[hidden],.upc-turn[hidden]{display:none}
 .upc-turn{display:flex;align-items:center;gap:4px;align-self:stretch;margin-left:-9px;padding:0 8px 0 5px;border-radius:5px 0 0 5px;background:${INK};color:${PAPER}}
+.upc-turn span:empty{display:none}
 .upc-turn[data-soon=true]{background:${BRIDGE}}
 .upc[data-there=true]{animation:upc-there ${String(STAMP_MS)}ms ease-in both}
-.upc[data-there=true] .upc-slip,.upc[data-there=true] .upc-window,.upc[data-there=true] .upc-notch,.upc[data-there=true] .upc-tab{display:none}
+.upc[data-there=true] .upc-slip,.upc[data-there=true] .upc-window,.upc[data-there=true] .upc-notch,.upc[data-there=true] .upc-tab,.upc[data-there=true] .upc-point{display:none!important}
 .upc[data-there=true] .upc-sign{transform:none!important;top:10px}
 .upc[data-there=true] .upc-disc{animation:upc-stamp .34s cubic-bezier(.3,1.5,.5,1) both}
 .upc-ring{position:absolute;inset:-19px;display:none;border-radius:50%;color:${PARK}}

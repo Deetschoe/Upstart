@@ -306,7 +306,11 @@ export function createWaypoint({ budget, container, streets, onCue }: WaypointOp
           turn:
             turn === null || !frame.byCar
               ? null
-              : { kind: turn.kind, away: formatAway(turn.inM), isSoon: turn.inM < SOON_M },
+              : {
+                  kind: turn.kind,
+                  away: turn.inM === 0 ? '' : formatAway(turn.inM),
+                  isSoon: turn.inM < SOON_M,
+                },
         },
       });
     },

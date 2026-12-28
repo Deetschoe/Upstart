@@ -69,6 +69,27 @@ describe('staying on the way', () => {
     expect(bearing.dz).toBeCloseTo(1, 1);
   });
 
+  it('tells a car that points the wrong way to turn round, and nobody on foot', () => {
+    for (const byCar of [true, false]) {
+      const finder = createWayFinder(() => CORNER);
+      follow(finder, who({ byCar }));
+      const spun = follow(finder, who({ byCar, headingRad: -EAST }), 0.2);
+      expect(spun.turn?.kind).toBe(byCar ? 'turnBack' : 'turnRight');
+      expect(spun.turn?.inM).toBeCloseTo(byCar ? 0 : 380, -1);
+    }
+  });
+
+  it('counts down to turning round at the end of a dead end', () => {
+    const start = who({ byCar: true, headingRad: -EAST });
+    const { turn } = follow(
+      createWayFinder(() => CORNER),
+      start,
+      0.2,
+    );
+    expect(turn?.kind).toBe('turnBack');
+    expect(turn?.inM).toBeCloseTo(20, -1);
+  });
+
   it('looks for another way when they have gone off this one', () => {
     const finder = createWayFinder(() => CORNER);
     follow(finder, who());
