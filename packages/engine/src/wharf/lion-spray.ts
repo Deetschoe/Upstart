@@ -5,7 +5,7 @@ import { type BufferAttribute, DynamicDrawUsage, Sphere, Vector3, type Mesh } fr
 import { PlaceBuilder } from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { meshOf, type Origin } from '../sights/shapes.js';
-import type { Lion } from './lion-mind.js';
+import { isUp, type Lion } from './lion-mind.js';
 import { WATER_Y } from './wharf-plan.js';
 
 const SPLASHES = 12;
@@ -122,15 +122,15 @@ export function createSpray(host: WorldHost, name: string, at: Origin): Spray {
       let foams = 0;
       for (const lion of lions) {
         if (foams >= FOAMS) break;
-        if (lion.raft >= 0 || lion.y < -0.62 || lion.act === 'leap') continue;
+        if (lion.raft >= 0 || !isUp(lion) || lion.act === 'leap') continue;
         foams += 1;
         // A collar round the neck, drawn out behind it.
-        const ahead = lion.long * 0.24;
+        const ahead = lion.long * 0.31;
         const [x, z] = [lion.x + Math.sin(lion.yaw) * ahead, lion.z + Math.cos(lion.yaw) * ahead];
-        const r = 0.11 * lion.long;
+        const r = 0.09 * lion.long;
         for (let i = 0; i < 6; i += 1) {
           const a0 = Math.PI * 0.35 + (i / 6) * Math.PI * 1.3;
-          const back = i === 2 || i === 3 ? 1.7 : 1.25;
+          const back = i === 2 || i === 3 ? 1.4 : 1.2;
           piece(x, z, a0, a0 + (Math.PI * 1.3) / 6, r, r * back, 1.35, lion.yaw);
         }
       }

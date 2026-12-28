@@ -10,12 +10,10 @@ export type Spot2 = readonly [x: number, z: number];
 /** Left, near, right and far edge on the axes of whatever it belongs to. */
 export type Rect = readonly [x0: number, z0: number, x1: number, z1: number];
 
-/** What the bay lies at here, and what everybody walks on. The land behind is as flat as that. */
-export const WATER_Y = 0;
+/** The skin of the bay as it is drawn, see airport/land.ts, and what everybody walks on. */
+export const WATER_Y = -0.35;
 export const DECK_Y = 3.6;
 export const SHORE_Y = 3.5;
-/** The bottom, for whoever falls in. */
-export const BED_Y = -1;
 
 /** Somewhere in the middle of it all, between the pier and the crab stands. */
 export const WHARF = Object.freeze({ x: 480, z: -3400 });
@@ -65,7 +63,7 @@ export const DECK: readonly Spot2[] = Object.freeze([
 export const CAROUSEL = Object.freeze({ x: -31.5, z: 246, r: 5.6 });
 
 /** How big one of the floats at K-Dock is, and how far its boards are out of the water. */
-export const FLOAT = Object.freeze({ long: 6.2, wide: 2.9, y: 0.5 });
+export const FLOAT = Object.freeze({ long: 6.2, wide: 2.9, y: 0.2 });
 
 /** Each float: its middle in the city, and which way its long side runs. */
 export const FLOATS: readonly (readonly [x: number, z: number, yawRad: number])[] = Object.freeze([

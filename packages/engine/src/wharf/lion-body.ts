@@ -20,7 +20,7 @@ import {
 import { dice, regionUv } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { meshOf, type Origin } from '../sights/shapes.js';
-import { turnTo, type Kind, type Lion } from './lion-mind.js';
+import { isUp, periscope, turnTo, type Kind, type Lion } from './lion-mind.js';
 
 /** From the hips to the nose: where, half as wide and half as high, all as shares of the length. */
 const RINGS: readonly (readonly [at: number, wide: number, high: number])[] = Object.freeze([
@@ -66,14 +66,14 @@ interface Look {
 const LOOKS: Readonly<Record<Kind, Look>> = Object.freeze({
   bull: {
     dry: [0x4d3222, 0x5c3c27, 0x3e2a1f],
-    wet: 0x211813,
+    wet: 0x33241b,
     neck: 1.42,
     crown: 0.034,
     stout: 1.1,
   },
-  cow: { dry: [0x9f7850, 0x84603f, 0xb39068], wet: 0x3d2b1f, neck: 1, crown: 0, stout: 1 },
-  young: { dry: [0x8a6747, 0xa6835b, 0x745540], wet: 0x382a20, neck: 0.95, crown: 0, stout: 0.94 },
-  pup: { dry: [0x4a3528, 0x6b4c35, 0x57402f], wet: 0x1e1713, neck: 1.05, crown: 0, stout: 1.06 },
+  cow: { dry: [0x9f7850, 0x84603f, 0xb39068], wet: 0x523a29, neck: 1, crown: 0, stout: 1 },
+  young: { dry: [0x8a6747, 0xa6835b, 0x745540], wet: 0x4c3829, neck: 0.95, crown: 0, stout: 0.94 },
+  pup: { dry: [0x4a3528, 0x6b4c35, 0x57402f], wet: 0x2a1f19, neck: 1.05, crown: 0, stout: 1.06 },
 });
 const SKIN = new Color(0x2b1f19);
 const EYE = new Color(0x0b0908);
@@ -210,11 +210,13 @@ function posture(lion: Lion, nowS: number, to: Hold): number {
     quick = 8;
   } else {
     // In the water: the head up to see and to breathe, the rest of it hidden.
-    const isUp = lion.y > -0.62;
-    to.chest = isUp ? 0.5 : 0;
-    to.neck = isUp ? 0.55 : 0;
-    to.head = isUp ? 0.12 + 0.12 * slow : 0;
-    to.crane = isUp ? Math.sin(nowS * 0.6 + id) * 0.5 : 0;
+    const isSeen = isUp(lion);
+    // In no hurry it looks about; under way only the crown and the nose are out.
+    const high = isSeen ? periscope(lion) : 0;
+    to.chest = high * 0.85;
+    to.neck = high * 0.95;
+    to.head = isSeen ? 0.05 + 0.12 * slow : 0;
+    to.crane = isSeen ? Math.sin(nowS * 0.6 + id) * 0.5 : 0;
     to.sway = Math.sin(nowS * 5 + id) * 0.1;
     to.bend = Math.sin(nowS * 2.4 + id) * 0.16;
     return 3;

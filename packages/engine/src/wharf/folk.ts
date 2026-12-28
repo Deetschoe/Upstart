@@ -56,15 +56,15 @@ export function buildVisitor(
   b.tin(0, 1.42 * s, 0, 0.06 * s, 0.06 * s, 0.1 * s, skin, { sides: 5, top: null });
   ball(b, 0, 1.62 * s, 0.01, [0.105 * s, 0.135 * s, 0.118 * s], skin, 6, 4);
   const style = roll();
-  ball(b, 0, 1.68 * s, -0.025 * s, [0.12 * s, 0.105 * s, 0.125 * s], hair, 6, 3);
+  ball(b, 0, 1.68 * s, -0.025 * s, [0.12 * s, 0.105 * s, 0.125 * s], hair, 5, 3);
   if (style < 0.4)
     b.tin(0, 1.4 * s, -0.075 * s, 0.1 * s, 0.11 * s, 0.26 * s, hair, { sides: 4, top: null });
   if (style > 0.62) {
     // A cap or a sun hat.
     const hat: Paint = { hex: choose(roll, TOPS, TOPS[2]) };
-    b.tin(0, 1.7 * s, -0.01 * s, 0.135 * s, 0.1 * s, 0.11 * s, hat, { sides: 7 });
+    b.tin(0, 1.7 * s, -0.01 * s, 0.135 * s, 0.1 * s, 0.11 * s, hat, { sides: 6 });
     if (style > 0.82)
-      b.tin(0, 1.69 * s, -0.01 * s, 0.24 * s, 0.13 * s, 0.03 * s, hat, { sides: 8, under: hat });
+      b.tin(0, 1.69 * s, -0.01 * s, 0.24 * s, 0.13 * s, 0.03 * s, hat, { sides: 6, under: hat });
     else b.box(0, 1.7 * s, 0.16 * s, 0.17 * s, 0.02 * s, 0.14 * s, hat);
   }
   mark(PART.head);

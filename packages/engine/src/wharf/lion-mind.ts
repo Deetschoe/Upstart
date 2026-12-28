@@ -6,7 +6,7 @@
  * No three in here: the bodies are drawn from what these say, in lion-body.ts.
  */
 
-import { BED_Y, FLOAT, FLOATS, WATER_Y, type Spot2 } from './wharf-plan.js';
+import { FLOAT, FLOATS, WATER_Y, type Spot2 } from './wharf-plan.js';
 
 export type Kind = 'bull' | 'cow' | 'young' | 'pup';
 
@@ -129,7 +129,17 @@ const LEAP_S = 1.05;
 const SLIDE_S = 0.8;
 const CLIMB_S = 1.5;
 /** How deep the belly hangs when it swims with the head out. */
-const AWASH_M = 0.44;
+const AWASH_M = 0.41;
+/** And how deep when it is gone from sight, which for a bull has to be more than his height. */
+const DIVE_M = 1.5;
+
+/** How upright it swims: a head on a neck when it dawdles, crown and back when it is off somewhere. */
+export const periscope = (lion: Lion): number => clamp(1.9 - lion.mps * 0.75, 0.2, 1);
+/** How deep it hangs then. */
+const draughtOf = (lion: Lion): number =>
+  AWASH_M * (0.6 + lion.long * 0.24) + 0.07 * lion.long * periscope(lion);
+/** Whether there is anything of a swimmer to be seen. */
+export const isUp = (lion: Lion): boolean => WATER_Y - lion.y < draughtOf(lion) + 0.1;
 const IN = Object.freeze({ u: FLOAT.long / 2 - 0.45, v: FLOAT.wide / 2 - 0.35 });
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -578,7 +588,7 @@ export function createHerd(
     const under = rafts.some((raft) => isOver(raft, lion.x, lion.z, 0.55));
     // Down for a while and up for air, and always under the boards.
     const isDown = under || Math.sin(lion.actS * 0.55 + lion.id) > 0.55;
-    const target = isDown ? BED_Y + 0.08 : WATER_Y - AWASH_M * (0.6 + lion.long * 0.24);
+    const target = isDown ? WATER_Y - DIVE_M : WATER_Y - draughtOf(lion);
     lion.y += (target - lion.y) * Math.min(1, deltaS * 2.4);
     lion.pitch += ((target - lion.y) * 1.1 - lion.pitch) * Math.min(1, deltaS * 4);
     const fast = SWIM_MPS * (0.6 + 0.4 * Math.sin(lion.id * 7.7)) + (isDown ? 0.9 : 0);

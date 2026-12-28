@@ -22,7 +22,7 @@ import {
   type Spot2,
 } from './wharf-plan.js';
 
-export const DOCK_Y = 0.5;
+export const DOCK_Y = 0.2;
 const GANG_M = 10;
 const GANG_HALF = 0.85;
 const WALK_HALF = 1.2;
@@ -152,6 +152,22 @@ function cabin(
     b.quad(p, q, r, s, paint);
 }
 
+/** A wire: a ribbon on edge, seen from either side. From above there is nothing of it to see. */
+function stay(b: PlaceBuilder, p: Point, q: Point, thick: number, paint: Paint): void {
+  const h = thick / 2;
+  const [p0, q0]: Point[] = [
+    [p[0], p[1] - h, p[2] - h],
+    [q[0], q[1] - h, q[2] - h],
+  ];
+  const [p1, q1]: Point[] = [
+    [p[0], p[1] + h, p[2] + h],
+    [q[0], q[1] + h, q[2] + h],
+  ];
+  if (p0 === undefined || q0 === undefined || p1 === undefined || q1 === undefined) return;
+  b.quad(p0, q0, q1, p1, paint);
+  b.quad(q0, p0, p1, q1, paint);
+}
+
 function sailingBoat(b: PlaceBuilder, long: number, roll: () => number): void {
   const wide = long * 0.29;
   hull(b, long, wide, 0.95, { hex: choose(roll, HULLS, HULLS[0]) }, { hex: 0xe5dcc6 });
@@ -162,14 +178,8 @@ function sailingBoat(b: PlaceBuilder, long: number, roll: () => number): void {
   strut(b, [0, boom, 0.07 * long], [0, boom, -0.4 * long], 0.3, {
     hex: choose(roll, COVERS, COVERS[0]),
   });
-  strut(
-    b,
-    [0, mast * 0.97, 0.08 * long],
-    [0, 1.25, 0.49 * long],
-    0.05,
-    roll() < 0.5 ? WHITE : DARK,
-  );
-  strut(b, [-0.75, mast * 0.62, 0.08 * long], [0.75, mast * 0.62, 0.08 * long], 0.06, {
+  stay(b, [0, mast * 0.97, 0.08 * long], [0, 1.25, 0.49 * long], 0.05, roll() < 0.5 ? WHITE : DARK);
+  stay(b, [-0.75, mast * 0.62, 0.08 * long], [0.75, mast * 0.62, 0.08 * long], 0.06, {
     hex: 0xd6dadb,
   });
 }
@@ -201,9 +211,9 @@ function crabBoat(b: PlaceBuilder, long: number, roll: () => number): void {
   strut(b, [0, 1.2, -0.04 * long], [0, 7.4, -0.04 * long], 0.16, TEAK);
   for (const s of [-1, 1]) {
     strut(b, [0, 2, -0.04 * long], [s * 1.1, 6.6, -0.2 * long], 0.09, TEAK);
-    strut(b, [0, 7.2, -0.04 * long], [(s * wide) / 2, 1.3, 0.1 * long], 0.03, DARK);
+    stay(b, [0, 7.2, -0.04 * long], [(s * wide) / 2, 1.3, 0.1 * long], 0.03, DARK);
   }
-  strut(b, [0, 7.2, -0.04 * long], [0, 1.6, 0.48 * long], 0.03, DARK);
+  stay(b, [0, 7.2, -0.04 * long], [0, 1.6, 0.48 * long], 0.03, DARK);
   for (let i = 0; i < 2; i += 1)
     ball(
       b,
@@ -244,7 +254,15 @@ function dock(b: PlaceBuilder, one: Dock, index: number, at: Origin): void {
         number,
         number,
       ];
-      b.box(0, WATER_Y - 0.3, (n + f) / 2, WALK_HALF * 2, DOCK_Y + 0.3, f - n - 0.06, boards);
+      b.box(
+        0,
+        WATER_Y - 0.3,
+        (n + f) / 2,
+        WALK_HALF * 2,
+        DOCK_Y - WATER_Y + 0.3,
+        f - n - 0.06,
+        boards,
+      );
     }
     for (
       let along = Math.ceil((GANG_M + 2) / one.everyM) * one.everyM;
@@ -301,19 +319,23 @@ function breakwater(
     const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
     b.at(p[0] - at.x, -at.y, p[1] - at.z, Math.atan2(q[0] - p[0], q[1] - p[1]), () => {
       const each = 5.5;
+      const foot = WATER_Y - 0.4;
+      let [w0, up0] = [3.2, 1.8];
       for (let z = 0; z < long; z += each) {
         const deep = Math.min(each, long - z);
         const tone = choose(roll, [0x8c8a83, 0x7d7b75, 0x9a978f], 0x8c8a83);
-        const [w0, w1, up] = [2.6 + roll() * 1.2, 2.6 + roll() * 1.2, 1.9 + roll() * 0.5];
-        b.quad([-1.1, up, z + deep], [1.1, up, z + deep], [1.1, up, z], [-1.1, up, z], {
+        const [w1, up1] = [2.8 + roll() * 1.5, 1.5 + roll() * 0.7];
+        const next = z + deep;
+        b.quad([-1.1, up1, next], [1.1, up1, next], [1.1, up0, z], [-1.1, up0, z], {
           hex: 0xb1aea5,
         });
-        b.quad([-w0, -0.4, z], [-w1, -0.4, z + deep], [-1.1, up, z + deep], [-1.1, up, z], {
+        b.quad([-w0, foot, z], [-w1, foot, next], [-1.1, up1, next], [-1.1, up0, z], {
           hex: tone,
         });
-        b.quad([w1, -0.4, z + deep], [w0, -0.4, z], [1.1, up, z], [1.1, up, z + deep], {
+        b.quad([w1, foot, next], [w0, foot, z], [1.1, up0, z], [1.1, up1, next], {
           hex: tone,
         });
+        [w0, up0] = [w1, up1];
       }
     });
   }
@@ -348,7 +370,7 @@ export function* buildMarina(host: WorldHost, name: string, at: Origin): Buildin
         [1, one.left],
         [-1, one.right],
       ] as const) {
-        if (reach <= 0 || roll() > (isLagoon ? 0.72 : 0.6)) continue;
+        if (reach <= 0 || roll() > (isLagoon ? 0.72 : 0.47)) continue;
         const size = Math.min(reach - 2, 7.4 + roll() * 5.4);
         const off = s * (WALK_HALF + 0.7 + size / 2);
         const mid = along + one.everyM / 2;
