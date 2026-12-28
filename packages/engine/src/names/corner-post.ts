@@ -173,7 +173,7 @@ export function createCornerPost(container: HTMLElement): CornerPost {
       const isFreeway = says.street?.isFreeway === true;
       const name = says.place ?? says.street?.name ?? '';
       const next = `${isFreeway ? '#' : says.place === null ? '' : '~'}${name}`;
-      if (next !== main && main !== '' && !out) uiSound.synth(tick);
+      if (next !== main && main !== '' && !out && uiSound.isAwake()) uiSound.synth(tick);
       main = next;
       street.set(next, isStill || out, (face, arm) => {
         arm.dataset['park'] = String(says.place !== null);
