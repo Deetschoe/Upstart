@@ -15,6 +15,8 @@ export interface OuterPlace {
   readonly name: string;
   readonly x: number;
   readonly z: number;
+  /** Where somebody who comes to see it is put down, and which way they look. Without it, near by. */
+  readonly stand?: { readonly x: number; readonly z: number; readonly headingRad: number };
 }
 
 export interface OuterArea {

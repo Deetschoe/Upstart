@@ -814,26 +814,6 @@ async function whole() {
       pieces.push({ ...piece, path: after });
     }
     for (const piece of pieces) piece.path = piece.path.map((id) => same.get(id) ?? id);
-    if (process.env.DEBUG)
-      for (const id of cuts.outer)
-        if (!same.has(id)) {
-          const { x, z } = spots[id];
-          const e = Math.min(
-            Math.abs(x + 3031),
-            Math.abs(x - 3733),
-            Math.abs(z + 2957),
-            Math.abs(z - 1875),
-          );
-          if (
-            e < 90 &&
-            x > -3040 &&
-            x < 3740 &&
-            z > -2970 &&
-            z < 1890 &&
-            !(z > 1870 && x > -970 && x < -30)
-          )
-            console.log('open', x.toFixed(0), z.toFixed(0));
-        }
     console.log(`whole: ${same.size} of ${cuts.outer.length} streets go on over the seam`);
 
     const graph = roundTrips(groupNodes(spots, joinChains(spots, pieces)));

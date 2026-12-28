@@ -21,7 +21,7 @@ import type { MoveIntent } from '../input/keyboard.js';
 import { reachableNear } from '../bay/round-land.js';
 import { stopAt, stopPin } from '../bay/transit.js';
 import type { PlaceFinder, PlaceHit } from '../world/place-search.js';
-import { PARKS } from '../world/sf-sights.js';
+import { ALL_PARKS } from '../outer/parks.js';
 import { createMapBar } from './map-bar.js';
 import { createMapCard, kindOf } from './map-card.js';
 import {
@@ -293,7 +293,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     const { x, z } = source?.around ? reachableNear(atX, atZ) : { x: atX, z: atZ };
     const park =
       source?.key === 'sf'
-        ? PARKS.find(({ outlines }) => outlines.some((ring) => isInRing(ring, x, z)))
+        ? ALL_PARKS.find(({ outlines }) => outlines.some((ring) => isInRing(ring, x, z)))
         : undefined;
     const id = `spot ${x.toFixed(1)} ${z.toFixed(1)}`;
     return { id, name: park?.name ?? BARE_SPOT, kind: 'spot', x, z };

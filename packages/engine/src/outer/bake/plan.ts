@@ -65,6 +65,8 @@ const SEA_CELL_M = 4;
 export const LED_M = 80;
 const WALK_M = 0.5;
 const BY_EDGE_M = 25;
+/** And one of the model's this far out of it. */
+const ON_M = 24;
 
 const lengthOf = (x: number, y: number): number => Math.hypot(x, y);
 
@@ -90,7 +92,14 @@ export function planOuter(
     isSea(x, y) ? 0 : clearanceM(x / horizontalScale, y / horizontalScale),
   );
   const whole = joined(plan, anchors, frame);
-  return { ...whole, aprons: [...whole.aprons, ...reaching(whole, frame, driven)] };
+  return {
+    ...whole,
+    aprons: [
+      ...whole.aprons,
+      ...reaching(whole, frame, driven),
+      ...carriedOn(whole, anchors, frame, driven),
+    ],
+  };
 }
 
 /** A box of the game in the planner's metres, or in the model's units with a scale. */
@@ -312,18 +321,70 @@ function joined(plan: StreetPlan, anchors: readonly Anchor[], frame: Frame): Out
   };
 }
 
+/** Whether a spot is on the tar of one of these, which begin and end square. */
+function isOnTar(driven: readonly Driven[], { x, z }: Spot): boolean {
+  return driven.some(([ax, az, bx, bz, halfM]) => {
+    const [dx, dz] = [bx - ax, bz - az];
+    const share = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1);
+    return (
+      share >= 0 && share <= 1 && lengthOf(ax + dx * share - x, az + dz * share - z) < halfM - 1
+    );
+  });
+}
+
+/**
+ * A street of the model that stops short of another, inside the edge, where we have none to meet it:
+ * the bit between is laid straight on. The one it was cut off from is ours, or the model's own.
+ */
+function carriedOn(
+  plan: OuterPlan,
+  anchors: readonly Anchor[],
+  frame: Frame,
+  driven: readonly Driven[],
+): readonly Apron[] {
+  const ours = plan.streets
+    .filter(({ footpath }) => !footpath)
+    .flatMap(({ points, halfM }) => {
+      const line = points.map((point) => frame.toWorld(point));
+      return line.slice(1).map((to, n): Driven => [line[n]!.x, line[n]!.z, to.x, to.z, halfM]);
+    });
+  const template = plan.streets.find(({ footpath, pavementM }) => !footpath && pavementM > 0)!;
+  return anchors.flatMap((anchor) => {
+    const { x, z, ux, uz, halfM, pavementM } = anchor;
+    if (anchor.isEnd !== true || anchor.footpath) return [];
+    const on = (byM: number): Spot => ({ x: x + ux * byM, z: z + uz * byM });
+    const isMet = (byM: number): boolean => isOnTar(ours, on(byM)) || isOnTar(driven, on(byM));
+    if (isMet(1)) return [];
+    const met = Array.from({ length: 2 * ON_M }, (_, n) => 1 + n * WALK_M).find(isMet);
+    if (met === undefined) return [];
+    const [from, to] = [on(-1), on(met + 1)];
+    const street: Street = {
+      ...template,
+      points: [frame.toMap(from), frame.toMap(to)],
+      halfM,
+      pavementM,
+      oneWay: false,
+      traffic: null,
+      start: null,
+      end: null,
+    };
+    const wide = halfM + pavementM + 1;
+    const box = {
+      minX: Math.min(from.x, to.x) - wide,
+      maxX: Math.max(from.x, to.x) + wide,
+      minZ: Math.min(from.z, to.z) - wide,
+      maxZ: Math.max(from.z, to.z) + wide,
+    };
+    return [{ street, within: outlineOf(box, frame), from: anchor }];
+  });
+}
+
 /**
  * Where a street of ours comes to the model and there is none to meet it, it goes on along its own
  * line up to the first that is there. The model leaves out many a last block.
  */
 function reaching(plan: OuterPlan, frame: Frame, driven: readonly Driven[]): readonly Apron[] {
-  const isDriven = ({ x, z }: Spot): boolean =>
-    driven.some(([ax, az, bx, bz, halfM]) => {
-      const [dx, dz] = [bx - ax, bz - az];
-      const along = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1);
-      const share = Math.min(1, Math.max(0, along));
-      return lengthOf(ax + dx * share - x, az + dz * share - z) < halfM - 1;
-    });
+  const isDriven = (spot: Spot): boolean => isOnTar(driven, spot);
   return plan.streets.flatMap((street) => {
     if (street.footpath) {
       return [];

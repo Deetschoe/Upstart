@@ -25,7 +25,7 @@ import { paintTransit, stopNames } from '../bay/transit.js';
 import { FOOT_Z } from '../outer/ground.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
-import { PARKS } from '../world/sf-sights.js';
+import { ALL_PARKS } from '../outer/parks.js';
 import { LAND } from './map-look.js';
 import { INK_SOFT } from './paper.js';
 import {
@@ -402,7 +402,7 @@ function paintParks(ctx: CanvasRenderingContext2D, view: MapView, ratio: number)
   ctx.strokeStyle = PARK_EDGE;
   ctx.lineWidth = ratio;
   ctx.lineJoin = 'round';
-  for (const { outlines } of PARKS) {
+  for (const { outlines } of ALL_PARKS) {
     for (const ring of outlines) {
       ctx.beginPath();
       for (let at = 0; at < ring.length; at += 2) {
