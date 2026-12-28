@@ -17,19 +17,26 @@
  * Offline only, like the rest of `sf-source.ts`. Sutro Tower is missing because the hill it stands
  * on is: the model stops short of it.
  */
-import {
-  BufferAttribute,
-  BufferGeometry,
-  Color,
-  Matrix4,
-  Mesh,
-  ShapeUtils,
-  Vector2,
-  Vector3,
-  type Object3D,
-} from 'three';
+import { BufferAttribute, type BufferGeometry, Matrix4, Mesh, Vector3, type Object3D } from 'three';
 
 import { SF_LANDMARK_SURFACE, SF_SURFACE } from '../render/sf-shader.js';
+import {
+  Model,
+  SINK_M,
+  circle,
+  paint,
+  rectangle,
+  roundedSquare,
+  type Corner,
+  type Ring,
+  type Skin,
+} from './landmark-model.js';
+import { ASIAN_ART_MUSEUM } from './landmarks/asian-art-museum.js';
+import { BILL_GRAHAM } from './landmarks/bill-graham.js';
+import { CITY_HALL } from './landmarks/city-hall.js';
+import { DAVIES_HALL } from './landmarks/davies-hall.js';
+import { MAIN_LIBRARY } from './landmarks/main-library.js';
+import { OPERA_HOUSE, VETERANS_BUILDING } from './landmarks/war-memorial.js';
 
 /**
  * What every landmark's mesh is called, in front of its number. Not its name: the Ferry Building's
@@ -72,21 +79,7 @@ export interface RaisedLandmark {
   readonly far: number;
 }
 
-/** Metres in the landmark's own plan: along it, across it, and up from the pavement. */
-type Corner = readonly [along: number, across: number, up: number];
-/** Counterclockwise as seen from above, which turns the walls between two of them outwards. */
-type Ring = readonly Corner[];
-
-interface Skin {
-  readonly kind: number;
-  readonly paint: Color;
-  /** What the shader takes for the height of the wall. The whole landmark's, unless it says. */
-  readonly topM?: number;
-  /** The distance between openings, for the kinds that ask. */
-  readonly pitchM?: number;
-}
-
-interface Design extends Omit<SfLandmark, 'doors'> {
+export interface Design extends Omit<SfLandmark, 'doors'> {
   /** Degrees counterclockwise from east to the plan's first axis. */
   readonly turnDeg: number;
   /** Middle of the wall in plan, which way out is, and the flat width. */
@@ -103,238 +96,8 @@ interface Design extends Omit<SfLandmark, 'doors'> {
   readonly build: (model: Model, far: boolean) => void;
 }
 
-const paint = (hex: number): Color => new Color(hex);
-/** How far walls go on below the pavement, because the streets downtown are not level. */
-const SINK_M = 6;
-/** Room for {@link SINK_M} and the tallest tower in 16 bits of centimetres. */
-const CM = 100;
 /** Roof lines are matched to this. Every wall of one box shares its own to the millimetre. */
 const SAME_TOP_M = 0.06;
-
-/** Triangles in the vertex format `paintLayer` gives the rest of the city. */
-class Model {
-  private readonly positions: number[] = [];
-  private readonly normals: number[] = [];
-  private readonly colors: number[] = [];
-  private readonly surface: number[] = [];
-  private readonly facade: number[] = [];
-  private readonly cos: number;
-  private readonly sin: number;
-
-  constructor(
-    private readonly heightM: number,
-    turnDeg: number,
-    private readonly seed: number,
-  ) {
-    this.cos = Math.cos((turnDeg * Math.PI) / 180);
-    this.sin = Math.sin((turnDeg * Math.PI) / 180);
-  }
-
-  /** From the plan to engine axes, still from the landmark's own middle. */
-  private turned([along, across, up]: Corner): Vector3 {
-    return new Vector3(
-      along * this.cos - across * this.sin,
-      up,
-      -(along * this.sin + across * this.cos),
-    );
-  }
-
-  private vertex(at: Vector3, normal: Vector3, skin: Skin, along: number, run: number): void {
-    const top = skin.topM ?? this.heightM;
-    this.positions.push(at.x, at.y, at.z);
-    this.normals.push(normal.x, normal.y, normal.z);
-    this.colors.push(...skin.paint.toArray().map((part) => Math.round(part * 255)));
-    this.surface.push(skin.kind, this.seed, Math.round((skin.pitchM ?? 0) * 10), 0);
-    this.facade.push(
-      ...[along, run, top - at.y, top].map((metres) => Math.max(0, Math.round(metres * CM))),
-    );
-  }
-
-  /** Counterclockwise from outside. `along` is where on its wall each corner is. */
-  private triangle(
-    corners: readonly [Vector3, Vector3, Vector3],
-    along: readonly [number, number, number],
-    run: number,
-    skin: Skin,
-    normals?: readonly [Vector3, Vector3, Vector3],
-  ): void {
-    const [a, b, c] = corners;
-    const flat = b.clone().sub(a).cross(c.clone().sub(a));
-    if (flat.length() < 1e-4) {
-      return;
-    }
-    flat.normalize();
-    corners.forEach((corner, i) => {
-      this.vertex(corner, normals?.[i] ?? flat, skin, along[i] ?? 0, run);
-    });
-  }
-
-  /**
-   * Walls from each ring to the one above it. Every ring has as many corners as the first.
-   *
-   * On a `round` one the distance along the wall is counted once, round the first ring, so the
-   * lines of the facade close in on each other as the building narrows, and it is lit as a curve.
-   * On any other each side is measured flat, from its own left end, and lines stay upright.
-   */
-  walls(rings: readonly Ring[], skin: Skin, round = false): void {
-    const [base = []] = rings;
-    const placed = rings.map((ring) => ring.map((corner) => this.turned(corner)));
-    const sides = base.length;
-    const point = (ring: number, side: number): Vector3 =>
-      placed[Math.min(rings.length - 1, Math.max(0, ring))]?.[(side + sides) % sides] ??
-      new Vector3();
-    const curve = (ring: number, side: number): Vector3 =>
-      point(ring, side + 1)
-        .clone()
-        .sub(point(ring, side - 1))
-        .cross(
-          point(ring + 1, side)
-            .clone()
-            .sub(point(ring - 1, side)),
-        )
-        .normalize();
-    const lengths = base.map((_, side) => point(0, side).distanceTo(point(0, side + 1)));
-    const around = lengths.reduce((sum, length) => sum + length, 0);
-    let start = 0;
-    for (let side = 0; side < sides; side++) {
-      const length = lengths[side] ?? 0;
-      const from = point(0, side);
-      const along = point(0, side + 1)
-        .clone()
-        .sub(from)
-        .normalize();
-      const measure = (at: Vector3, end: number): number =>
-        round ? start + end * length : at.clone().sub(from).dot(along);
-      const run = round ? around : length;
-      for (let ring = 0; ring + 1 < rings.length; ring++) {
-        const low = point(ring, side);
-        const right = point(ring, side + 1);
-        const high = point(ring + 1, side + 1);
-        const left = point(ring + 1, side);
-        const [u0, u1, u2, u3] = [
-          measure(low, 0),
-          measure(right, 1),
-          measure(high, 1),
-          measure(left, 0),
-        ];
-        const lit = round
-          ? ([
-              curve(ring, side),
-              curve(ring, side + 1),
-              curve(ring + 1, side + 1),
-              curve(ring + 1, side),
-            ] as const)
-          : null;
-        this.triangle(
-          [low, right, high],
-          [u0, u1, u2],
-          run,
-          skin,
-          lit ? [lit[0], lit[1], lit[2]] : undefined,
-        );
-        this.triangle(
-          [low, high, left],
-          [u0, u2, u3],
-          run,
-          skin,
-          lit ? [lit[0], lit[2], lit[3]] : undefined,
-        );
-      }
-      start += length;
-    }
-  }
-
-  /** A roof over a ring of any shape, or with `under` the ceiling below one. */
-  lid(ring: Ring, skin: Skin, under = false): void {
-    const outline = ring.map(([along, across]) => new Vector2(along, across));
-    for (const [i = 0, j = 0, k = 0] of ShapeUtils.triangulateShape(outline, [])) {
-      const [a, b, c] = [ring[i], ring[j], ring[k]].map((corner) =>
-        this.turned(corner ?? [0, 0, 0]),
-      ) as [Vector3, Vector3, Vector3];
-      const up = b.clone().sub(a).cross(c.clone().sub(a)).y > 0;
-      this.triangle(up === under ? [a, c, b] : [a, b, c], [0, 0, 0], 0, skin);
-    }
-  }
-
-  /** A square bar from one point to another, open at both ends. */
-  bar(from: Corner, to: Corner, wideM: number, skin: Skin, endM = wideM): void {
-    const [a, b] = [this.turned(from), this.turned(to)];
-    const run = b.clone().sub(a).normalize();
-    const side =
-      Math.abs(run.y) > 0.99 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0).cross(run).normalize();
-    const over = run.clone().cross(side);
-    const corner = (end: Vector3, wide: number, i: number): Vector3 =>
-      end
-        .clone()
-        .addScaledVector(side, (i === 0 || i === 3 ? 0.5 : -0.5) * wide)
-        .addScaledVector(over, (i < 2 ? 0.5 : -0.5) * wide);
-    for (let i = 0; i < 4; i++) {
-      const next = (i + 1) % 4;
-      const [p, q, r, s] = [
-        corner(a, wideM, i),
-        corner(a, wideM, next),
-        corner(b, endM, next),
-        corner(b, endM, i),
-      ] as const;
-      this.triangle([p, q, r], [0, 0, 0], 0, skin);
-      this.triangle([p, r, s], [0, 0, 0], 0, skin);
-    }
-  }
-
-  geometry(): BufferGeometry {
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(Float32Array.from(this.positions), 3));
-    geometry.setAttribute('normal', new BufferAttribute(Float32Array.from(this.normals), 3));
-    geometry.setAttribute('facade', new BufferAttribute(Uint16Array.from(this.facade), 4));
-    geometry.setAttribute('color', new BufferAttribute(Uint8Array.from(this.colors), 3, true));
-    geometry.setAttribute('surface', new BufferAttribute(Uint8Array.from(this.surface), 4));
-    return geometry;
-  }
-}
-
-/** Half as long and half as wide as it says, starting at the corner before the first axis. */
-function rectangle(
-  along: number,
-  across: number,
-  up: number,
-  at: readonly [number, number] = [0, 0],
-): Ring {
-  return [
-    [at[0] + along, at[1] - across, up],
-    [at[0] + along, at[1] + across, up],
-    [at[0] - along, at[1] + across, up],
-    [at[0] - along, at[1] - across, up],
-  ];
-}
-
-/** A square with round corners. The first corner is the middle of the side the plan faces. */
-function roundedSquare(half: number, radius: number, steps: number, up: number): Ring {
-  const ring: Corner[] = [];
-  for (let quarter = 0; quarter < 4; quarter++) {
-    const [cos, sin] = [
-      [1, 0],
-      [0, 1],
-      [-1, 0],
-      [0, -1],
-    ][quarter] as [number, number];
-    const add = (along: number, across: number): void => {
-      ring.push([along * cos - across * sin, along * sin + across * cos, up]);
-    };
-    add(half, 0);
-    for (let step = 0; step <= steps; step++) {
-      const turn = ((step / steps) * Math.PI) / 2;
-      add(half - radius + radius * Math.cos(turn), half - radius + radius * Math.sin(turn));
-    }
-  }
-  return ring;
-}
-
-function circle(radius: number, sides: number, up: number): Ring {
-  return Array.from({ length: sides }, (_, side): Corner => {
-    const turn = (side / sides) * Math.PI * 2;
-    return [radius * Math.cos(turn), radius * Math.sin(turn), up];
-  });
-}
 
 const GRAVEL = paint(0x8c8f92);
 
@@ -1022,6 +785,13 @@ const DESIGNS: readonly Design[] = Object.freeze([
     ),
     build: ballpark,
   },
+  CITY_HALL,
+  OPERA_HOUSE,
+  VETERANS_BUILDING,
+  DAVIES_HALL,
+  BILL_GRAHAM,
+  ASIAN_ART_MUSEUM,
+  MAIN_LIBRARY,
 ] satisfies Design[]);
 
 /** Every landmark the city has, for a map, a door or a mission to find. */
