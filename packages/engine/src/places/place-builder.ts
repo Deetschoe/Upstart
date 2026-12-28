@@ -55,6 +55,12 @@ interface Placement {
   readonly cos: number;
 }
 
+/** The corners of a triangle on its picture, when nobody says: half of it. */
+const HALF = Object.freeze([
+  [0, 0],
+  [1, 0],
+  [1, 1],
+] as const);
 const HOME: Placement = Object.freeze({ x: 0, y: 0, z: 0, sin: 0, cos: 1 });
 /** Longest edge a baked surface is allowed before the lamp pools on it turn into triangles. */
 const BAKE_STEP_M = 1.05;
@@ -316,17 +322,20 @@ export class PlaceBuilder {
     }
   }
 
-  triangle(a: Point, b: Point, c: Point, paint: Paint): void {
+  /** @param cut Where the three corners are on the picture, as fractions of it: a piece of a tile. */
+  triangle(
+    a: Point,
+    b: Point,
+    c: Point,
+    paint: Paint,
+    cut: readonly (readonly [number, number])[] = HALF,
+  ): void {
     const { u0, v0, u1, v1 } = this.uvOf(paint);
     const corners = [this.toWorld(a), this.toWorld(b), this.toWorld(c)] as const;
     const normal = normalOf(corners[0], corners[1], corners[2]);
-    const uv = [
-      [u0, v0],
-      [u1, v0],
-      [u1, v1],
-    ] as const;
     for (const index of [0, 1, 2] as const) {
-      this.corner(corners[index], normal, ...uv[index], paint);
+      const [u, v] = cut[index] ?? [0, 0];
+      this.corner(corners[index], normal, u0 + (u1 - u0) * u, v0 + (v1 - v0) * v, paint);
     }
   }
 

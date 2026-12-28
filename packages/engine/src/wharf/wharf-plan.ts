@@ -1,0 +1,238 @@
+/**
+ * Pier 39 and Fisherman's Wharf as numbers: where everything stands, in the metres of the city.
+ *
+ * Read off the outlines of OpenStreetMap (© its contributors, ODbL) and the building footprints of
+ * DataSF (public domain), brought over with the same change of coordinates as the streets, and
+ * squared up. Nothing here knows about three, so that the map and the tests can read it.
+ */
+
+export type Spot2 = readonly [x: number, z: number];
+/** Left, near, right and far edge on the axes of whatever it belongs to. */
+export type Rect = readonly [x0: number, z0: number, x1: number, z1: number];
+
+/** What the bay lies at here, and what everybody walks on. The land behind is as flat as that. */
+export const WATER_Y = 0;
+export const DECK_Y = 3.6;
+export const SHORE_Y = 3.5;
+/** The bottom, for whoever falls in. */
+export const BED_Y = -1;
+
+/** Somewhere in the middle of it all, between the pier and the crab stands. */
+export const WHARF = Object.freeze({ x: 480, z: -3400 });
+
+/**
+ * Pier 39 has axes of its own: z runs out from the street over the water, and x to the west.
+ * Turned by this much it lies as it does in the city.
+ */
+export const PIER = Object.freeze({ x: 800, z: -3300, yawRad: -2.8035 });
+
+/** The planks, all round, on the axes of the pier. */
+export const DECK: readonly Spot2[] = Object.freeze([
+  [38, 20],
+  [28, 39],
+  [-1, 91],
+  [4, 144],
+  [8, 189],
+  [8, 201],
+  [12, 244],
+  [18, 246],
+  [21, 289],
+  [16, 293],
+  [3, 309],
+  [-18, 310],
+  [-29, 316],
+  [-53, 318],
+  [-77, 314],
+  [-92, 299],
+  [-95, 258],
+  [-86, 245],
+  [-74, 219],
+  [-60, 194],
+  [-53, 182],
+  [-47, 170],
+  [-49, 145],
+  [-54, 85],
+  [-64, 56],
+  [-83, 46],
+  [-93, 38],
+  [-89, 10],
+  [-97, -14],
+  [-91, -29],
+  [-80, -40],
+] as const);
+
+/** The middle of the carousel, on the axes of the pier. */
+export const CAROUSEL = Object.freeze({ x: -31.5, z: 246, r: 5.6 });
+
+/** How big one of the floats at K-Dock is, and how far its boards are out of the water. */
+export const FLOAT = Object.freeze({ long: 6.2, wide: 2.9, y: 0.5 });
+
+/** Each float: its middle in the city, and which way its long side runs. */
+export const FLOATS: readonly (readonly [x: number, z: number, yawRad: number])[] = Object.freeze([
+  [656.2, -3513.0, 0.19],
+  [652.4, -3511.0, 0.08],
+  [659.9, -3514.6, 0.34],
+  [663.5, -3516.2, 0.46],
+  [666.4, -3517.8, 0.48],
+  [669.9, -3519.6, 0.54],
+  [673.4, -3521.1, 0.65],
+  [670.5, -3527.6, 0.29],
+  [667.7, -3526.1, 0.29],
+  [664.3, -3524.1, 0.32],
+  [660.9, -3522.4, 0.24],
+  [657.7, -3520.7, 0.33],
+  [654.2, -3519.3, 0.28],
+  [650.7, -3517.9, 0.38],
+  [647.0, -3524.0, 0.70],
+  [652.4, -3526.2, 0.14],
+  [655.8, -3527.3, 0.31],
+  [658.9, -3528.9, 0.45],
+  [662.1, -3530.9, 0.46],
+  [665.9, -3532.6, 0.45],
+  [668.7, -3534.5, 0.34],
+  [666.7, -3541.5, 0.26],
+  [662.9, -3540.1, 0.34],
+  [659.3, -3537.8, 0.48],
+  [656.0, -3536.1, 0.34],
+  [652.6, -3535.1, 0.37],
+  [649.1, -3533.6, 0.43],
+  [652.4, -3542.5, 0.73],
+  [655.3, -3544.4, 0.74],
+  [660.1, -3547.5, 0.38],
+  [665.3, -3550.2, 0.53],
+  [670.0, -3553.7, 0.47],
+  [673.8, -3556.4, 0.41],
+  [677.6, -3559.1, 0.26],
+  [680.2, -3551.6, 0.39],
+  [683.5, -3544.4, 0.45],
+  [680.7, -3543.1, 0.45],
+  [683.9, -3536.0, 0.52],
+  [687.3, -3537.4, 0.56],
+  [680.8, -3533.2, 0.51],
+  [683.5, -3526.9, 0.33],
+  [687.1, -3529.1, 0.39],
+  [692.0, -3530.3, 0.55],
+] as const);
+
+/** A dock of the marinas: its walk from end to end, and the slips along it. */
+export interface Dock {
+  readonly from: Spot2;
+  readonly to: Spot2;
+  /** Metres from one finger to the next, and how far they reach to the left and to the right. */
+  readonly everyM: number;
+  readonly left: number;
+  readonly right: number;
+}
+
+export const DOCKS: readonly Dock[] = Object.freeze([
+  { from: [749, -3434], to: [708, -3414], everyM: 6.6, left: 15, right: 15 },
+  { from: [725, -3487], to: [667, -3460], everyM: 7, left: 18, right: 17 },
+  { from: [793, -3504], to: [944, -3479], everyM: 6.4, left: 13, right: 14 },
+  { from: [800, -3560], to: [932, -3539], everyM: 7.2, left: 16, right: 16 },
+  { from: [788, -3612], to: [930, -3600], everyM: 14, left: 0, right: 16 },
+  { from: [798, -3453], to: [960, -3429], everyM: 6.4, left: 12, right: 12 },
+  { from: [823, -3399], to: [978, -3382], everyM: 9.4, left: 12, right: 12 },
+  { from: [875, -3354], to: [989, -3337], everyM: 9.4, left: 11, right: 11 },
+]);
+
+/** Walls of rock and concrete that keep the swell out, by the corners of their middle line. */
+export const BREAKWATERS: readonly (readonly Spot2[])[] = Object.freeze([
+  [
+    [1017, -3331],
+    [936, -3606],
+    [791, -3631],
+    [769, -3622],
+  ],
+  [
+    [672, -3601],
+    [569, -3528],
+  ],
+] as const);
+
+/** Pier 41, a narrow one, out to the end of that wall. */
+export const PIER_41: readonly Spot2[] = Object.freeze([
+  [553, -3523],
+  [566, -3532],
+  [652, -3403],
+  [634, -3391],
+] as const);
+
+/** Pier 43 with the ferry arch, and Pier 45 with its sheds and the two grey ships. */
+export const PIER_43: readonly Spot2[] = Object.freeze([
+  [585, -3360],
+  [583, -3345],
+  [504, -3345],
+  [496, -3376],
+  [514, -3398],
+  [536, -3387],
+] as const);
+
+export const PIER_45: readonly Spot2[] = Object.freeze([
+  [150, -3360],
+  [335, -3352],
+  [334, -3371],
+  [29, -3626],
+  [-18, -3631],
+  [-104, -3629],
+  [-127, -3607],
+] as const);
+
+/** Pier 45's own axes: z runs out along its north-eastern side, x to the west of that. */
+export const QUAY = Object.freeze({ x: 334, z: -3371, yawRad: -2.267 });
+/** The long sheds on it, on those axes. */
+export const SHEDS: readonly Rect[] = Object.freeze([
+  [8, 45, 46, 219],
+  [70, 125, 107, 301],
+  [70, 314, 110, 500],
+] as const);
+/** The submarine and the liberty ship lie along the quay, by their middles, bows out. */
+export const SUBMARINE = Object.freeze({ x: -10, z: 126, long: 95 });
+export const LIBERTY = Object.freeze({ x: -12.6, z: 290, long: 134.6 });
+
+/** The corner of Taylor and Jefferson with the great wheel, and the crab stands beside it. */
+export const WHEEL = Object.freeze({ x: 303, z: -3281 });
+export const STANDS = Object.freeze({ x: 283, from: -3338, to: -3272, eachM: 6.6 });
+/** Where the fishing boats lie. */
+export const LAGOON: Rect = Object.freeze([120, -3338, 246, -3262] as const);
+
+/** The edge of the land, west to east, from Jones Street to the piers of the east. */
+export const SHORE: readonly Spot2[] = Object.freeze([
+  [-140, -3310],
+  [-68, -3366],
+  [70, -3376],
+  [101, -3364],
+  [118, -3318],
+  [118, -3262],
+  [256, -3262],
+  [262, -3338],
+  [262, -3354],
+  [335, -3352],
+  [345, -3372],
+  [372, -3381],
+  [421, -3375],
+  [480, -3352],
+  [504, -3350],
+  [583, -3348],
+  [650, -3398],
+  [665, -3380],
+  [680, -3342],
+  [758, -3327],
+  [889, -3312],
+  [896, -3303],
+  [952, -3274],
+  [992, -3252],
+  [1012, -3240],
+] as const);
+/** As far south as the ground reaches that is put down when there is nothing else there. */
+export const SHORE_BACK_Z = -2962;
+
+/** Whether a point is inside a ring of corners. */
+export function isWithin(ring: readonly Spot2[], x: number, z: number): boolean {
+  let isIn = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const [xi, zi] = ring[i] ?? [0, 0];
+    const [xj, zj] = ring[j] ?? [0, 0];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) isIn = !isIn;
+  }
+  return isIn;
+}
