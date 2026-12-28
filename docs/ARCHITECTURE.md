@@ -565,7 +565,8 @@ Built since Phase 0, and therefore no longer deferred:
   environment map, light or shadow caster: every Lambert program there is gets a few more lines
   (`real/surfaces.ts`), which stay with the material beside the original. Where sun and lamplight
   fall further off than the shadow map comes from two maps of the streets seen from above
-  (`real/height-field.ts`, `real/street-lights.ts`). `render/adaptive-quality.ts` takes away the
+  (`real/height-field.ts`, `real/street-lights.ts`). The rooms under the city keep their own light
+  and know neither map, hour nor mist. `render/adaptive-quality.ts` takes away the
   mirror, the contact shade and the fine air before it softens the picture. On a fine screen the
   world is drawn at 0.82 of its sharpness and developed at the full one, which pays for a good part
   of it. `render/look-switch.ts` changes over in play, linking one thing a frame behind the old
