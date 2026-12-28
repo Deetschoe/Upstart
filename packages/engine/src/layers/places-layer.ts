@@ -612,8 +612,12 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
         case 'counter':
           return inside?.plan.counterPrompt ?? null;
         case 'seat':
-          return inside?.latteBought === true ? 'to sit down and open your laptop' : 'to sit down';
+          return inside?.latteBought === true && host.isCareer !== true
+            ? 'to sit down and open your laptop'
+            : 'to sit down';
         case 'laptop':
+          // Nothing is offered that the next press would refuse.
+          if (host.isCareer === true) return null;
           return 'to open your laptop (move to stand up)';
         case undefined:
           return null;

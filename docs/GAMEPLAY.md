@@ -1944,8 +1944,8 @@ It starts in quick slot 5, and opens in one situation only: sitting down in a ca
 since you came in (`places/laptop-rule.ts`). Any free chair in any café will do. Sitting down opens it;
 so does Square or `F`. Without the latte, or anywhere else, the game says what is missing. Any step
 stands you up.
-The rule is the same in every mode. In the story the laptop also shows what the company is worth and
-your share.
+The rule is the same in every mode but Story Mode, where the work is on the phone. In the Mission's
+story the laptop also shows what the company is worth and your share.
 
 Pick a job, then judge what a coding agent proposes, one change at a time, before the battery runs out.
 Refuse is on the left of the page and accept on the right, each with what it wins and costs on it. Good
