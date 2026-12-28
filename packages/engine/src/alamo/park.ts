@@ -11,7 +11,8 @@ import { type Flat, Kit, type Paint, paint, type Spot } from './kit.js';
 import type { HeightAt } from './park-ground.js';
 import {
   beside,
-  COURT,
+  courtFence,
+  courtSpot,
   CURB,
   fencePosts,
   FLIGHTS,
@@ -19,6 +20,7 @@ import {
   FLOWER_BEDS,
   GROUPS,
   LAMPS,
+  NET,
   PICNIC,
   type Place,
   PLAYGROUND,
@@ -250,20 +252,13 @@ function bed(
 }
 
 function court(kit: Kit, groundAt: HeightAt): void {
-  const [a, b, c, d] = COURT;
-  if (a === undefined || b === undefined || c === undefined || d === undefined) return;
-  /** `s` along it and `t` across, both from nought to one. */
-  const place = (s: number, t: number): Place => [
-    (a[0] * (1 - s) + d[0] * s) * (1 - t) + (b[0] * (1 - s) + c[0] * s) * t,
-    (a[1] * (1 - s) + d[1] * s) * (1 - t) + (b[1] * (1 - s) + c[1] * s) * t,
-  ];
   const strip = ([s0, s1]: Flat, [t0, t1]: Flat, up: number, look: Paint): void => {
     const [along, across] = [Math.ceil((s1 - s0) * 10), Math.ceil((t1 - t0) * 5)];
     for (let i = 0; i < along; i += 1) {
       for (let j = 0; j < across; j += 1) {
         const [p0, p1] = [s0 + ((s1 - s0) * i) / along, s0 + ((s1 - s0) * (i + 1)) / along];
         const [q0, q1] = [t0 + ((t1 - t0) * j) / across, t0 + ((t1 - t0) * (j + 1)) / across];
-        const spots = [place(p0, q0), place(p0, q1), place(p1, q1), place(p1, q0)];
+        const spots = [courtSpot(p0, q0), courtSpot(p0, q1), courtSpot(p1, q1), courtSpot(p1, q0)];
         kit.piece(
           spots.map(([x, z]): Spot => [x, groundAt(x, z) + up, z]),
           look,
@@ -285,7 +280,7 @@ function court(kit: Kit, groundAt: HeightAt): void {
   }
   const steel = paint('paint', 0x2b332f);
   const up = (p: Place, y: number): Spot => [p[0], groundAt(...p) + y, p[1]];
-  const [n0, n1] = [place(0.5, 0.12), place(0.5, 0.88)];
+  const [n0, n1] = NET;
   beam(kit, up(n0, -0.2), up(n0, 1.05), 0.05, steel);
   beam(kit, up(n1, -0.2), up(n1, 1.05), 0.05, steel);
   for (const back of [false, true]) {
@@ -293,17 +288,9 @@ function court(kit: Kit, groundAt: HeightAt): void {
     kit.piece([up(p, 0.1), up(q, 0.1), up(q, 1), up(p, 1)], paint('rail', 0xe8e6de, 1));
   }
   // The high fence, open: posts and two rails, for the wire between them would not be seen.
-  const round = [
-    ...[0, 0.2, 0.4, 0.6, 0.8].map((s) => place(s, 0)),
-    ...[0, 0.5].map((t) => place(1, t)),
-    ...[1, 0.8, 0.6, 0.4, 0.2].map((s) => place(s, 1)),
-    ...[1, 0.5].map((t) => place(0, t)),
-  ];
-  round.forEach((from, i) => {
-    const to = round[(i + 1) % round.length] ?? from;
+  courtFence().forEach(([from, to], i, all) => {
     beam(kit, up(from, -0.2), up(from, 2.9), 0.045, steel);
-    // The gate is the stretch nearest to the path.
-    if (i === round.length - 1) return;
+    if (i === all.length - 1) return;
     for (const y of [1.45, 2.86]) beam(kit, up(from, y), up(to, y), 0.03, steel);
   });
 }

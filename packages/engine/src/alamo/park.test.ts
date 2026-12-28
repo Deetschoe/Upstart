@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveWalkerCollision } from '../world/blockers.js';
 import { decodeFurniture, SF_FURNITURE, slotOf } from '../world/sf-furniture.js';
 import { buildPark } from './park.js';
 import {
   COURT,
+  courtSpot,
   DOGS,
   FLIGHTS,
   FLOWER_BEDS,
@@ -95,5 +97,27 @@ describe('Alamo Square', () => {
       }
     }
     expect(stepAt(stepsOf(FLIGHTS[0]!, hill), 0, 0)).toBeNull();
+  });
+
+  it('has a fence and a net that stop one, and a gate that does not', () => {
+    const blockers = parkBlockers(hill);
+    /** Walks from one spot of the court to another, and says how far from it that ends. */
+    const walk = (from: readonly [number, number], to: readonly [number, number]): number => {
+      const [a, b] = [courtSpot(...from), courtSpot(...to)];
+      const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+      const steps = Math.ceil(Math.hypot(dx, dz) / 0.05);
+      let pose = { x: a[0], z: a[1], headingRad: 0 };
+      for (let i = 0; i < steps; i += 1) {
+        const next = { ...pose, x: pose.x + dx / steps, z: pose.z + dz / steps };
+        const { x, z } = resolveWalkerCollision(next, hill(next.x, next.z), 0.35, blockers);
+        pose = { ...pose, x, z };
+      }
+      return Math.hypot(pose.x - b[0], pose.z - b[1]);
+    };
+    expect(walk([-0.1, 0.25], [0.1, 0.25])).toBeLessThan(0.1);
+    expect(walk([0.3, -0.2], [0.3, 0.2])).toBeGreaterThan(1.5);
+    expect(walk([0.3, 0.8], [0.3, 1.2])).toBeGreaterThan(1.5);
+    expect(walk([1.15, 0.3], [0.9, 0.3])).toBeGreaterThan(1.5);
+    expect(walk([0.4, 0.5], [0.6, 0.5])).toBeGreaterThan(1.5);
   });
 });

@@ -75,6 +75,32 @@ export const COURT: readonly Place[] = Object.freeze([
   [-1335, 288],
 ]);
 
+/** A spot on the court: `s` along it and `t` across, both from nought to one. */
+export function courtSpot(s: number, t: number): Place {
+  const [a = [0, 0], b = a, c = a, d = a] = COURT;
+  return [
+    (a[0] * (1 - s) + d[0] * s) * (1 - t) + (b[0] * (1 - s) + c[0] * s) * t,
+    (a[1] * (1 - s) + d[1] * s) * (1 - t) + (b[1] * (1 - s) + c[1] * s) * t,
+  ];
+}
+
+/** The two posts of the net. */
+export const NET: readonly [Place, Place] = Object.freeze([
+  courtSpot(0.5, 0.12),
+  courtSpot(0.5, 0.88),
+]);
+
+/** Each stretch of the high fence round the court. The last is open: that is where the path is. */
+export function courtFence(): readonly (readonly [Place, Place])[] {
+  const round = [
+    ...[0, 0.2, 0.4, 0.6, 0.8].map((s) => courtSpot(s, 0)),
+    ...[0, 0.5].map((t) => courtSpot(1, t)),
+    ...[1, 0.8, 0.6, 0.4, 0.2].map((s) => courtSpot(s, 1)),
+    ...[1, 0.5].map((t) => courtSpot(0, t)),
+  ];
+  return round.map((from, i) => [from, round[(i + 1) % round.length] ?? from] as const);
+}
+
 export const PLAYGROUND = Object.freeze({
   x: -1286.5,
   z: 268,
@@ -197,11 +223,14 @@ export function parkBlockers(groundAt: (x: number, z: number) => number): readon
       }
     }
   }
-  for (const [a, b] of fencePosts()) {
+  const fence = ([a, b]: readonly [Place, Place], highM: number): void => {
     const turn = Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI / 2;
     const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    block([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], turn, long / 2, 0.06, 0.95);
-  }
+    block([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], turn, long / 2, 0.06, highM);
+  };
+  for (const stretch of fencePosts()) fence(stretch, 0.95);
+  for (const stretch of courtFence().slice(0, -1)) fence(stretch, 2.9);
+  fence(NET, 1);
   for (const u of [-0.9, 0.9]) {
     for (const w of [-0.9, 0.9]) block(beside(PLAYGROUND.tower, 0.5, u, w), 0.5, 0.09, 0.09, 3);
   }
