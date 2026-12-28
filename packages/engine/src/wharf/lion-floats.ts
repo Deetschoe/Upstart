@@ -4,7 +4,7 @@ import { type BufferAttribute, DynamicDrawUsage, type Mesh } from 'three';
 
 import { PlaceBuilder, type Paint } from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
-import { writeInTube } from '../sights/letters.js';
+import { writeFlat } from '../sights/letters.js';
 import { meshOf, strut, type Origin } from '../sights/shapes.js';
 import type { Raft } from './lion-mind.js';
 import { FLOAT, FLOATS, WATER_Y } from './wharf-plan.js';
@@ -14,8 +14,8 @@ const BOARDS = 9;
 const EDGE: Paint = Object.freeze({ hex: 0x4a4038 });
 const TAR: Paint = Object.freeze({ hex: 0x2c2723 });
 const PILE: Paint = Object.freeze({ hex: 0x51453a });
-/** The float with the frame that says where one is, for the photographs. */
-export const NAMED = 41;
+/** The float with the sign that says where one is, for the photographs. */
+export const NAMED = 28;
 
 /** One float, its boards at nought, z along it. */
 function float(b: PlaceBuilder, i: number): void {
@@ -43,15 +43,19 @@ function float(b: PlaceBuilder, i: number): void {
   }
 }
 
-/** A frame on four legs with the name of the pier round it, blue on white. */
-function frame(b: PlaceBuilder): void {
+/** Which way the sign has to look to be read from the rail. */
+const SIGN_YAW = 2.5;
+
+/** A board on two legs with the name of the pier on either side, blue on white. */
+function sign(b: PlaceBuilder): void {
   const wood: Paint = { hex: 0x8b6b48 };
-  for (const x of [-0.9, 0.9]) for (const z of [-0.9, 0.9]) b.box(x, 0, z, 0.1, 1.25, 0.1, wood);
-  for (let i = 0; i < 4; i += 1) {
-    b.at(0, 1.2, 0, (i * Math.PI) / 2, () => {
-      b.box(0, 0, 0.92, 1.95, 0.55, 0.05, { hex: 0xf4f4ef });
-      b.at(0, 0.12, 0.97, 0, () => {
-        writeInTube(b, 'PIER 39', 0.26, 0.045, { hex: 0x1d3f97 });
+  for (const x of [-1.05, 1.05]) b.box(x, 0, 0, 0.12, 2.1, 0.12, wood);
+  b.box(0, 1.02, 0, 2.62, 0.86, 0.06, { hex: 0x1d3f97 });
+  b.box(0, 1.08, 0, 2.5, 0.74, 0.1, { hex: 0xf4f4ef });
+  for (const back of [0, Math.PI]) {
+    b.at(0, 1.25, 0, back, () => {
+      b.at(0, 0, 0.062, 0, () => {
+        writeFlat(b, 'PIER 39', 0.4, 0.075, { hex: 0x1d3f97 });
       });
     });
   }
@@ -68,8 +72,8 @@ export function createFloats(host: WorldHost, name: string, at: Origin): Floats 
   FLOATS.forEach((_, i) => {
     float(b, i);
     if (i === NAMED) {
-      b.at(0, 0, -1.7, 0, () => {
-        frame(b);
+      b.at(0, 0, -2.3, SIGN_YAW, () => {
+        sign(b);
       });
     }
     ends.push(b.triangles * 3);
