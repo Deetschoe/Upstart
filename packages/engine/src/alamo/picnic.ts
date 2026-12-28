@@ -9,6 +9,7 @@ const SKINS = [0xf0c8a4, 0xc98f62, 0x8a5a3a, 0xe2b088, 0x5f3d29] as const;
 const HAIR = [0x2b1d16, 0x6a4125, 0xc79a4b, 0x1c1a1d, 0x9a4a2a] as const;
 const TOPS = [0xd9573f, 0x2f7f95, 0xf2ece0, 0xe7b13d, 0x5d7a45, 0x8a5fa3, 0x34506e] as const;
 const TROUSERS = [0x3d5575, 0x2d2f38, 0xb79b72, 0x6b7f8f] as const;
+const TOWELS = [0x4f9db0, 0xe0a23c, 0xc8606f] as const;
 const FUR = [0xc08a4e, 0x2f2a28, 0xe9dfcc, 0x7b5233, 0xd9b27a] as const;
 
 const pick = <T>(from: readonly [T, ...T[]], i: number): T => from[i % from.length] ?? from[0];
@@ -18,7 +19,10 @@ export function picnic(kit: Kit, group: Group, groundAt: HeightAt): void {
   if (blanket !== null) rug(kit, [x, z], turn, blanket, groundAt);
   const seed = Math.round(Math.abs(x * 7 + z * 13));
   seatsOf(group).forEach((at, i) => {
-    sitter(kit, at, turn + ((seed + i * 5) % 7) * 0.09 - 0.27, groundAt, seed + i * 3);
+    const own = turn + ((seed + i * 5) % 7) * 0.09 - 0.27;
+    // Straight on the grass, somebody seen from behind looks sunk into it up to the waist.
+    if (blanket === null) rug(kit, at, own, pick(TOWELS, seed + i), groundAt, 0.5);
+    sitter(kit, at, own, groundAt, seed + i * 3);
   });
   if (blanket === null || !kit.isFine) return;
   // A basket, and whatever is in the cup.
@@ -40,10 +44,10 @@ export function picnic(kit: Kit, group: Group, groundAt: HeightAt): void {
   );
 }
 
-/** A blanket that lies on the slope, with a stripe near either end. */
-function rug(kit: Kit, at: Place, turn: number, hex: number, groundAt: HeightAt): void {
+/** A blanket that lies on the slope, with a stripe near either end; at half the size, a towel. */
+function rug(kit: Kit, at: Place, turn: number, hex: number, groundAt: HeightAt, size = 1): void {
   const spot = (u: number, w: number): Spot => {
-    const [x, z] = beside(at, turn, u, w);
+    const [x, z] = beside(at, turn, u * size, w * size);
     return [x, groundAt(x, z) + 0.05, z];
   };
   const bands = [-1.3, -1.05, -0.9, 0.9, 1.05, 1.3] as const;
@@ -188,6 +192,19 @@ export function dog(kit: Kit, at: Place, turn: number, groundAt: HeightAt, seed:
     board(kit, at, turn, [0.018, 0.05], [y + 0.62, y + 0.8], ears, [u, 0.32]);
     if (isLying) continue;
     for (const w of [-0.24, 0.24]) beam(kit, spot(u, 0, w), spot(u, 0.36, w), 0.035, fur);
+  }
+  if (isLying) {
+    // Without its paws before it and its haunches beside it, a lying dog is a box with a head.
+    for (const side of [-1, 1]) {
+      const paw = beside(at, turn, side * 0.075, 0.45);
+      const ground = groundAt(...paw);
+      board(kit, paw, turn, [0.035, 0.2], [ground, ground + 0.08], fur);
+      const haunch = beside(at, turn, side * 0.135, -0.18);
+      const under = groundAt(...haunch);
+      board(kit, haunch, turn, [0.05, 0.13], [under, under + 0.22], fur);
+      const foot = beside(at, turn, side * 0.165, -0.02);
+      board(kit, foot, turn, [0.035, 0.1], [groundAt(...foot), groundAt(...foot) + 0.07], fur);
+    }
   }
   beam(kit, spot(0, 0.5, -0.3), spot(0.04, 0.74, -0.52), 0.028, fur);
   const collar = paint('paint', 0xc8432f);
