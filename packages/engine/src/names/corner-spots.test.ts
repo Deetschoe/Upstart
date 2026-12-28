@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { spotsFor, type SignGround } from './corner-spots.js';
+import { isRunInto, spotsFor, type SignGround } from './corner-spots.js';
 import { createStreetBook } from './street-book.js';
 
 const book = createStreetBook(
@@ -59,5 +59,14 @@ describe('where the signs on a corner stand', () => {
   it('waits for ground that has not come yet', () => {
     if (corner === undefined) throw new Error('no corner');
     expect(spotsFor(corner, ground({ heightAt: () => null }))).toBeNull();
+  });
+});
+
+describe('a car and a post', () => {
+  it('meet at the bumper and not beside the door', () => {
+    const car = { x: 10, z: 20, headingRad: Math.PI / 2 };
+    expect(isRunInto(car, { x: 12.2, z: 20.5 })).toBe(true);
+    expect(isRunInto(car, { x: 10, z: 21.5 })).toBe(false);
+    expect(isRunInto(car, { x: 13, z: 20 })).toBe(false);
   });
 });

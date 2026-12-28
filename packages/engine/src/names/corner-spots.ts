@@ -127,3 +127,17 @@ export function spotsFor(corner: Corner, ground: SignGround): readonly SignSpot[
   }
   return spots;
 }
+
+/** A car from its middle to its bumper and to its side, a little generous. */
+const CAR_HALF_M = 2.4;
+const CAR_SIDE_M = 1.05;
+
+/** Whether a post stands where a car is. The bumper meets it, not the middle of the car. */
+export function isRunInto(
+  car: { readonly x: number; readonly z: number; readonly headingRad: number },
+  post: { readonly x: number; readonly z: number },
+): boolean {
+  const [sin, cos] = [Math.sin(car.headingRad), Math.cos(car.headingRad)];
+  const [dx, dz] = [post.x - car.x, post.z - car.z];
+  return Math.abs(dx * sin + dz * cos) < CAR_HALF_M && Math.abs(dx * cos - dz * sin) < CAR_SIDE_M;
+}

@@ -37,7 +37,7 @@ const plate = (width: number): string =>
   `box-shadow:0 0 0 1px ${PLATE_INK},inset 0 0 0 ${String(width)}px ${PLATE_WHITE},inset 0 0 0 ${String(width + 1.5)}px ${PLATE_INK}`;
 
 const STYLE = `
-.up-post{position:absolute;right:26px;bottom:0;width:10px;height:168px;perspective:620px;perspective-origin:-150px 40%;pointer-events:none;color:${PLATE_INK};font:800 27px/1 ${FONT};transform-origin:100% 100%;transition:transform .32s cubic-bezier(.2,1.1,.4,1),opacity .2s}
+.up-post{position:absolute;right:40px;bottom:0;width:10px;height:168px;perspective:620px;perspective-origin:-150px 40%;pointer-events:none;color:${PLATE_INK};font:800 27px/1 ${FONT};transform-origin:100% 100%;transition:transform .32s cubic-bezier(.2,1.1,.4,1),opacity .2s}
 .up-post[data-out=true]{transform:translateY(176px);opacity:0;transition-timing-function:ease-in}
 .up-post[data-still=true]{transition:none}
 .up-post-pole{position:absolute;inset:0;border-radius:4px 4px 0 0;background:linear-gradient(90deg,#5d646c,#c3c9cd 32%,#a5acb2 58%,#4c535b);box-shadow:0 0 0 1px rgba(20,22,26,.75)}
@@ -57,7 +57,7 @@ const STYLE = `
 .up-post-arm[data-road=true] .up-post-plate{height:auto;padding:0;background:none;box-shadow:none}
 .up-post-arm[data-none=true]{visibility:hidden}
 .up-post[data-still=true] .up-post-plate{transition:none}
-@media (max-width:900px),(max-height:560px){.up-post{right:16px;transform:scale(.74)}.up-post[data-out=true]{transform:scale(.74) translateY(176px)}}
+@media (max-width:900px),(max-height:560px){.up-post{right:30px;transform:scale(.74)}.up-post[data-out=true]{transform:scale(.74) translateY(176px)}}
 @media (prefers-reduced-motion:reduce){.up-post,.up-post-plate{transition:none!important}}
 `;
 

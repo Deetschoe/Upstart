@@ -77,6 +77,8 @@ describe('which street one is on', () => {
   it('says the freeway to who drives on it and not to who walks under it', () => {
     expect(walk([[-200, 200], [200, 200]], 25)).toEqual(['101']); // prettier-ignore
     expect(walk([[0, 20], [0, 98]], 1.6)).toEqual(['First St']); // prettier-ignore
+    // On the pavement of Brannan at 6th, with the end of 280 right overhead.
+    expect(walk([[1609, 483], [1601, 491]], 1.4, real)).toEqual(['Brannan St']); // prettier-ignore
   });
   it('gives the next street that crosses', () => {
     const sense = createStreetSense(book);

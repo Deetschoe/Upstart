@@ -50,8 +50,11 @@ const TURN_RIDING_S = 0.35;
 const ALONG_MPS = 6;
 /** Cosine of the most that one drives across the street one is on. */
 const ALONG = 0.7;
-/** A freeway runs over streets. Whoever did not drive onto it is below, on the nearest of them. */
-const UNDER_M = 30;
+/**
+ * A freeway runs over streets. Whoever did not drive onto it is below, on the nearest of them: this
+ * is more than any street within reach can be away.
+ */
+const UNDER_M = FAR_REACH_M + 20;
 /** How much nearer another corner has to be to be the next one. */
 const CORNER_SLACK_M = 12;
 const AHEAD_M = 25;

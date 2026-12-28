@@ -21,7 +21,7 @@ import type { Blocker } from '../world/blockers.js';
 import { collectSolid } from '../world/sf-furniture-layer.js';
 import { streetFurniture } from '../world/street-standing.js';
 
-import { spotsFor, type SignGround, type SignSpot } from './corner-spots.js';
+import { isRunInto, spotsFor, type SignGround, type SignSpot } from './corner-spots.js';
 import { createSignSheet, type SignCell } from './sign-sheet.js';
 import type { Corner, StreetBook } from './street-book.js';
 
@@ -47,7 +47,6 @@ const OWN_CAMERA_M = 20;
 const IN_WAY_M = 0.3;
 /** A car faster than this takes the post with it. */
 const GIVES_WAY_MPS = 6;
-const HIT_M = 1.7;
 /** Signals and lamps are posts as well, and one right behind another hides what is on it. */
 const FROM_POSTS_M = 2.1;
 const SLIM_M = 0.5;
@@ -245,7 +244,7 @@ export function createCornerSigns(host: WorldHost, book: () => StreetBook | null
   function knock({ ride }: WorldFrame): void {
     if (ride === null || Math.abs(ride.speedMps) < GIVES_WAY_MPS) return;
     for (const post of shown) {
-      if (post.fellRad !== null || Math.hypot(post.x - ride.x, post.z - ride.z) > HIT_M) continue;
+      if (post.fellRad !== null || !isRunInto(ride, post)) continue;
       post.fellRad = ride.headingRad + (ride.speedMps < 0 ? Math.PI : 0);
       host.mixer.cue('crashSoft', { at: { x: post.x, z: post.z } });
       isStale = true;
