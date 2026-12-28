@@ -274,6 +274,14 @@ describe('createKeyboard', () => {
     });
   });
 
+  it('says for as long as `G` is down that the rest of a drive can go', () => {
+    down('KeyG');
+    expect(keyboard.sample()).toMatchObject({ skipHeld: true });
+    expect(keyboard.sample().skipHeld).toBe(true);
+    up('KeyG');
+    expect(keyboard.sample().skipHeld).toBe(false);
+  });
+
   it('neither jumps nor punches from a chair, and still gets up', () => {
     down('Space');
     down('KeyQ');

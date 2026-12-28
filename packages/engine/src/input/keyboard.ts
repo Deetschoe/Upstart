@@ -118,6 +118,11 @@ export interface MoveIntent {
    * they meant before, and `camera/look-back.ts` decides whether the moment allows it.
    */
   readonly lookBackHeld: boolean;
+  /**
+   * `G` or L1 still down at the wheel, where neither has another meaning: past the rest of a
+   * long drive, when that is on offer.
+   */
+  readonly skipHeld: boolean;
   /** The right mouse button still down over the world: focus on the person ahead. */
   readonly focusHeld: boolean;
   /**
@@ -145,6 +150,7 @@ export const STILL_INTENT: MoveIntent = Object.freeze({
   jumpHeld: false,
   descendHeld: false,
   lookBackHeld: false,
+  skipHeld: false,
   focusHeld: false,
   bothPedals: 0,
   edges: Object.freeze({
@@ -447,6 +453,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
         jumpHeld: held.has(CODE_JUMP),
         descendHeld: held.has(CODE_DESCEND),
         lookBackHeld: held.has(CODE_LOOK_BACK),
+        skipHeld: held.has(CODE_GREET),
         focusHeld: held.has(RIGHT_MOUSE),
         bothPedals: held.has(CODE_BACK) && (held.has(CODE_FORWARD) || held.has(CODE_JUMP)) ? 1 : 0,
         edges: {

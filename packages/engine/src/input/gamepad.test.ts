@@ -11,6 +11,7 @@ import {
   mergeIntents,
   padLabels,
   stick,
+  type PadContext,
   type PadDevice,
   type PadState,
 } from './gamepad.js';
@@ -147,6 +148,14 @@ describe('mapPad', () => {
     expect([intent.punchHeld, intent.edges.punch]).toEqual([true, false]);
     expect(mapPad(state({ 4: 1 }), state(), 'onFoot', false).slotStep).toBe(-1);
     expect(mapPad(state({ 5: 1 }), state(), 'flying', false).slotStep).toBe(1);
+  });
+
+  it('leaves out the rest of a drive with L1, at the wheel and nowhere else', () => {
+    const l1 = (context: PadContext) => mapPad(state({ 4: 1 }), state(), context, false);
+    expect(l1('driving').intent.skipHeld).toBe(true);
+    expect(l1('onFoot').intent.skipHeld).toBe(false);
+    expect(l1('onFoot').slotStep).toBe(-1);
+    expect(mergeIntents(STILL_INTENT, l1('driving').intent).skipHeld).toBe(true);
   });
 
   it.each(['onFoot', 'indoors', 'flying', 'driving', 'menu'] as const)(
