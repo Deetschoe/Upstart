@@ -25,7 +25,8 @@ export interface ControlHints {
 function drawHint(hint: ControlHint, pad: PadLabels | null): string {
   switch (hint) {
     case 'phone':
-      return `${key(pad?.create ?? 'P')}${picture('phone', 'phone')}`;
+      // A tap of the same button is the map, so on a controller the one word has to be there.
+      return `${pad === null ? key('P') : `Hold${key(pad.create)}`}${picture('phone', 'phone')}`;
     case 'fly': {
       const jump = key(pad?.south ?? 'Space');
       return `${jump}${jump}${picture('fly', 'fly')}`;
@@ -35,7 +36,7 @@ function drawHint(hint: ControlHint, pad: PadLabels | null): string {
       return `${key(pad?.leftTrigger ?? 'Shift')}${picture('land', 'come down')}${ahead}${ahead}${picture('boost', 'go fast')}`;
     }
     case 'lookBack':
-      return `${key(pad?.rightStickPress ?? 'Z')}${picture('behind', 'hold to look behind')}`;
+      return `Hold${key(pad?.rightStickPress ?? 'Z')}${picture('behind', 'look behind')}`;
   }
 }
 

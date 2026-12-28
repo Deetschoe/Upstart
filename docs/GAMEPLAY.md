@@ -717,6 +717,7 @@ reader gets the same line in words.
 Four things nobody would guess are shown at the moment they are of use, as a key and a picture of what
 it does, **twice each and then never again** (`hud/control-hints.ts`, counted in `upstart.hints`):
 the phone, how to fly, how to come down and go fast, and the view behind.
+One that has to be held says "Hold": on a controller a tap of the phone's button is the map.
 
 Apart from those, six lines survive. Three are state rather than instruction — the answer to "why can I not do
 anything right now", which is the one question the HUD can answer better than the player can:
