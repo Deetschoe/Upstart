@@ -7,6 +7,8 @@
 import { Mesh, type Material } from 'three';
 
 import { minutesOfDay } from '../career/day-dial.js';
+import { FAR_CITY } from '../bay/far-shape.js';
+import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { StagedPerson, WorldHost } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
 import type { Building, Spot, Step } from '../sights/scene.js';
@@ -28,7 +30,6 @@ import { createDistantCars } from './distant-cars.js';
 import { nearLines } from './far-bridge.js';
 import { createMovers, shipX, type MoversNow } from './movers.js';
 import { createRails } from './rails.js';
-import { FAR_CITY } from '../bay/far-shape.js';
 import { FORT_ROOF_Y, isOnFort, shoreSolids } from './shore-solids.js';
 import { northHeight, site } from './site.js';
 import { southHeight, southHill } from './south-hill.js';
@@ -45,7 +46,7 @@ const WALKS_OFF_MPS = 0.7;
 /** The light is mixed again when it has changed by this much, and one buffer a frame. */
 const LIGHT_STEP = 0.04;
 /** Lamp posts and lane lines are thinner than a pixel from here on. */
-export const TRIM_M = 400;
+export const TRIM_M = 316;
 const RUNNER_MPS = 2.9;
 /** Staged people are only there within seventy-five metres. */
 const RUNNER_M = 68;
@@ -183,8 +184,9 @@ export function* nearBridge(host: WorldHost, wantsHill: boolean): Building<NearB
     runner.headingRad = headingAt(runnerS) + (runnerWay < 0 ? Math.PI : 0);
   }
 
+  /** Its lamps come on with those of the city. A grey noon is dark too, but not for them. */
   function light(boost: number): void {
-    const glow = boost * smooth(1.3, 2.6, boost);
+    const glow = boost * smooth(0.15, 0.7, CITY_UNIFORMS.night.value);
     if (Math.abs(glow - litBy) > LIGHT_STEP) {
       litBy = glow;
       toLight = works.length + 1;

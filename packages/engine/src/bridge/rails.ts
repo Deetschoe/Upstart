@@ -60,7 +60,7 @@ function oneBay(): Steel {
   for (const side of [-1, 1]) {
     const railing = side * DECK.railing;
     const c = DECK.curb;
-    const bars = side > 0 ? 46 : 30;
+    const bars = side > 0 ? 42 : 20;
     for (let n = 0; n < bars; n += 1) {
       flat(railing, c + 0.2, c + 1.16, ((n + 0.5) / bars) * ROPE_M, 0.032, n % 2 === 0 ? PAINT.orange : PAINT.orangeDeep); // prettier-ignore
     }

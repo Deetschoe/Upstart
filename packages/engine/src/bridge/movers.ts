@@ -106,12 +106,12 @@ function yacht(steel: Steel, hull: number, sail: number): void {
   cloth([0.1, 12.6, 0.6], [0.8, 1.6, 0.9], [0, 1.4, 5.1]);
 }
 
-function crate(steel: Steel, at: Point, size: Point, hex: number, top = hex): void {
+function crate(steel: Steel, at: Point, size: Point, hex: number, top: number | null = hex): void {
   const [x, y, z] = at;
   const [w, h, d] = [size[0] / 2, size[1], size[2] / 2];
   const ring = (up: number): Point[] => [[x - w, up, z + d], [x + w, up, z + d], [x + w, up, z - d], [x - w, up, z - d]]; // prettier-ignore
   steel.walls(ring(y), ring(y + h), hex);
-  steel.lid(ring(y + h), top);
+  if (top !== null) steel.lid(ring(y + h), top);
 }
 
 function containerShip(steel: Steel): void {
@@ -130,7 +130,13 @@ function containerShip(steel: Steel): void {
       const high = 3 + ((bay * 5 + row * 3) % 4);
       for (let tier = 0; tier < high; tier += 1) {
         const hex = inks[(bay * 3 + row * 5 + tier * 2) % inks.length] ?? 0;
-        crate(steel, [-10.5 + row * 7, 13.4 + tier * 2.7, z], [6.7, 2.55, 12.4], hex);
+        crate(
+          steel,
+          [-10.5 + row * 7, 13.4 + tier * 2.7, z],
+          [6.7, 2.7, 12.4],
+          hex,
+          tier + 1 < high ? null : hex,
+        );
       }
     }
   }
@@ -148,10 +154,10 @@ function cyclist(
   const dark = 0x23252b;
   for (const z of [-0.52, 0.52]) {
     const rim = (n: number): Point => {
-      const turn = (n / 12) * Math.PI * 2;
+      const turn = (n / 9) * Math.PI * 2;
       return [0, 0.35 + Math.cos(turn) * 0.33, z + Math.sin(turn) * 0.33];
     };
-    for (let n = 0; n < 12; n += 1) steel.bar(rim(n), rim(n + 1), 0.045, dark);
+    for (let n = 0; n < 9; n += 1) steel.bar(rim(n), rim(n + 1), 0.045, dark);
   }
   for (const [a, b] of [
     [[0, 0.35, -0.52], [0, 0.34, 0]],

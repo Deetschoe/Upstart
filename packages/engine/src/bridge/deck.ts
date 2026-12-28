@@ -51,34 +51,53 @@ export function block(
   }
 }
 
-/** Pools of light on the road under every pair of lamps. */
+/** Pools of light on the road under every pair of lamps, and dusk between them. */
 const underLamps: Shine = (x, _y, z) => {
-  const s = onBridge(x, z)?.s ?? 0;
+  const { s, off } = onBridge(x, z) ?? { s: 0, off: 0 };
   const nearest = LAMPS.reduce((best, lamp) => Math.min(best, Math.abs(lamp - s)), Infinity);
-  return 0.16 + 0.5 * Math.max(0, 1 - nearest / 17);
+  // The lanterns hang over the outer lanes.
+  const beside = Math.max(0, Math.abs(Math.abs(off) - 7) - 2) / 14;
+  return 0.14 + 3 * Math.max(0, 1 - nearest / 17) ** 1.5 * (1 - beside);
 };
+
+/** Cuts a length into steps of two panels, three to a lamp, with a cut right under every lamp. */
+function lampSteps(from: number, to: number, step = PANEL_M * 2): readonly number[] {
+  const first = LAMPS[0] ?? 0;
+  const cuts = [from];
+  for (let s = first + Math.ceil((from - first) / step + 0.1) * step; s < to - 1; s += step) {
+    cuts.push(s);
+  }
+  return [...cuts, to];
+}
 
 const LANE_LINES = [-0.655, -0.33, 0.33, 0.655] as const;
 
 function road(steel: Steel, small: Steel): void {
-  const across = [-1, -0.49, -0.013, 0.013, 0.49, 1];
-  const step = PANEL_M * 2;
-  const count = Math.round((ROAD_S.to - ROAD_S.from) / step);
-  const along = (n: number): number => ROAD_S.from + ((ROAD_S.to - ROAD_S.from) * n) / count;
-  steel.lit(underLamps, PAINT.floodlight, () => {
+  const across = [-1, -0.49, 0, 0.49, 1];
+  const cuts = lampSteps(ROAD_S.from, ROAD_S.to);
+  const count = cuts.length - 1;
+  const along = (n: number): number => cuts[n] ?? ROAD_S.to;
+  steel.lit(underLamps, PAINT.lamplight, () => {
     for (let n = 0; n < count; n += 1) {
       const [a, b] = [along(n), along(n + 1)];
       const [wa, wb] = [roadHalfAt(a), roadHalfAt(b)];
       for (let k = 0; k + 1 < across.length; k += 1) {
         const [l, r] = [across[k] ?? 0, across[k + 1] ?? 0];
-        const hex = k === 2 ? PAINT.yellow : n % 2 === 0 ? PAINT.asphalt : PAINT.asphaltWorn;
+        const hex = n % 2 === 0 ? PAINT.asphalt : PAINT.asphaltWorn;
         steel.quad(on(a, l * wa), on(a, r * wa), on(b, r * wb), on(b, l * wb), hex);
       }
     }
   });
-  small.lit(underLamps, PAINT.floodlight, () => {
+  small.lit(underLamps, PAINT.lamplight, () => {
     for (let n = 0; n < count; n += 1) {
-      const a = along(n);
+      const [a, b] = [along(n), along(n + 1)];
+      small.quad(
+        on(a, -0.13, 0.03),
+        on(a, 0.13, 0.03),
+        on(b, 0.13, 0.03),
+        on(b, -0.13, 0.03),
+        PAINT.yellow,
+      );
       for (const lane of LANE_LINES) {
         const off = lane * DECK.road;
         const [p, q] = [a + 1, a + 4.6];
@@ -95,15 +114,17 @@ function road(steel: Steel, small: Steel): void {
 }
 
 function walks(steel: Steel): void {
-  const step = PANEL_M * 4;
-  const count = Math.round((WALK_S.to - WALK_S.from) / step);
-  const along = (n: number): number => WALK_S.from + ((WALK_S.to - WALK_S.from) * n) / count;
-  const glow: Shine = () => 0.34;
-  steel.lit(glow, PAINT.floodlight, () => {
-    for (let n = 0; n < count; n += 1) {
-      const [a, b] = [along(n), along(n + 1)];
-      const c = DECK.curb;
-      for (const side of [-1, 1]) {
+  // Nobody walks on the one in the west.
+  const sides = [
+    [1, lampSteps(WALK_S.from, WALK_S.to)],
+    [-1, lampSteps(WALK_S.from, WALK_S.to, PANEL_M * 3)],
+  ] as const;
+  steel.lit(underLamps, PAINT.lamplight, () => {
+    const c = DECK.curb;
+    for (const [side, cuts] of sides) {
+      cuts.forEach((a, n) => {
+        const b = cuts[n + 1];
+        if (b === undefined) return;
         const put = (o0: number, y0: number, o1: number, y1: number, hex: number): void => {
           const [p, q, r, t] = [
             on(a, side * o0, y0),
@@ -116,9 +137,10 @@ function walks(steel: Steel): void {
         };
         put(DECK.road, 0, DECK.road, 0.3, PAINT.curb);
         put(DECK.road, 0.3, DECK.walkFrom, 0.3, PAINT.curb);
-        put(DECK.walkFrom, 0.3, DECK.walkFrom, c, PAINT.curb);
-        put(DECK.walkFrom, c, DECK.railing + 0.1, c, n % 2 === 0 ? PAINT.walk : 0xaca79d);
-      }
+        // The step up to the walk faces the road, and on the far side nobody comes near it.
+        if (side > 0) put(DECK.walkFrom, 0.3, DECK.walkFrom, c, PAINT.curb);
+        put(DECK.walkFrom, c, DECK.railing + 0.1, c, n % 4 < 2 ? PAINT.walk : 0xaca79d);
+      });
     }
     // Round the towers the walk stands out over the water.
     for (const tower of [SPAN.south, SPAN.north]) {
