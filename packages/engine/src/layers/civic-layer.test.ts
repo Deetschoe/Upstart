@@ -1,4 +1,4 @@
-import { Material, PerspectiveCamera, Scene } from 'three';
+import { Material, Mesh, PerspectiveCamera, Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HALL_DOORS, MARBLE_Y } from '../civic/hall-doors.js';
@@ -16,6 +16,8 @@ const STREET_FAR_M = 4000;
 interface Bench {
   readonly layers: LayerStack;
   readonly camera: PerspectiveCamera;
+  /** Something of the street that is always drawn. */
+  readonly clouds: Mesh;
   readonly at: { x: number; y: number; z: number };
   /** Every mesh the budget has been told about and not told to forget. */
   readonly meshes: Set<string>;
@@ -27,13 +29,17 @@ interface Bench {
 
 function bench(): Bench {
   const camera = new PerspectiveCamera(60, 1, 0.1, STREET_FAR_M);
+  const scene = new Scene();
+  const clouds = new Mesh();
+  clouds.name = 'clouds';
+  scene.add(clouds);
   const at = { x: 0, y: MARBLE_Y, z: 0 };
   const meshes = new Set<string>();
   const staged = new Map<string, readonly StagedPerson[]>();
   const quiet = { play: () => undefined, doorChime: () => undefined, cue: () => true };
   const host = {
     container: { append: () => undefined },
-    scene: new Scene(),
+    scene,
     materials: { get: () => new Material() },
     budget: {
       addMergedStatic: (name: string) => meshes.add(name),
@@ -75,6 +81,7 @@ function bench(): Bench {
   return {
     layers,
     camera,
+    clouds,
     at,
     meshes,
     staged,
@@ -84,7 +91,7 @@ function bench(): Bench {
       if (door === undefined) throw new Error('no door');
       Object.assign(at, {
         x: door.x + Math.sin(door.headingRad) * 1.5,
-        y: door.groundY ?? MARBLE_Y,
+        y: door.groundY,
         z: door.z + Math.cos(door.headingRad) * 1.5,
       });
       await vi.waitFor(
@@ -111,7 +118,7 @@ afterEach(() => {
 
 describe('City Hall', () => {
   it.each([0, 1])('takes somebody in on the marble by door %i, and out by the same', async (i) => {
-    const { layers, camera, at, meshes, staged, frames, goIn } = bench();
+    const { layers, camera, clouds, at, meshes, staged, frames, goIn } = bench();
     const before = { ...at };
     await goIn(i);
     const origin = hallOrigin();
@@ -121,11 +128,26 @@ describe('City Hall', () => {
     expect(staged.get('civic')?.some(({ id }) => id === 'bride')).toBe(true);
     expect([...meshes].some((name) => name.startsWith('hall-'))).toBe(true);
 
+    expect(camera.layers.test(clouds.layers)).toBe(false);
+    // A piece of the city that arrives while he is under it.
+    const late = new Mesh();
+    late.name = 'sf-0_-1-0';
+    clouds.parent?.add(late);
+    frames(30);
+    expect(camera.layers.test(late.layers)).toBe(false);
+    // Room for the camera behind him, all the way.
+    const here = { x: at.x, y: at.y + 1.5, z: at.z };
+    expect(layers.room?.armClear?.(here, { ...here, z: at.z - 4.3 })).toBe(1);
+
+    at.z = origin.z + 1;
+    frames(1);
     expect(layers.prompt()).toBe('to go outside');
     expect(layers.interact()).toBe(true);
     frames(30);
     expect(layers.room).toBeNull();
     expect(camera.far).toBe(STREET_FAR_M);
+    expect(camera.layers.test(clouds.layers)).toBe(true);
+    expect(camera.layers.test(late.layers)).toBe(true);
     const door = HALL_DOORS[i];
     expect(Math.hypot(at.x - (door?.x ?? 0), at.z - (door?.z ?? 0))).toBeLessThan(4);
 

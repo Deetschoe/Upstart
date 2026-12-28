@@ -245,8 +245,6 @@ export function isOpenAir(x: number, y: number, z: number): boolean {
   return far > PASSAGE_M + OFF_M && y > GALLERY_M + 0.3 && y < PASSAGE_TOP_M - 0.3;
 }
 
-/** How near the middle of the door somebody is while the camera may stay out in the street. */
-const DOORWAY = Object.freeze({ half: 1.5, deep: 4.6, behind: -5 });
 const STEP_M = 0.2;
 
 interface Point {
@@ -257,12 +255,12 @@ interface Point {
 
 /** The share of the way from one point to another, `0` to `1`, in hall coordinates. */
 export function armInHall(from: Point, to: Point): number {
-  const isEntering = Math.abs(from.x) < DOORWAY.half && from.z < DOORWAY.deep;
   const isClear = (t: number): boolean => {
     const x = from.x + (to.x - from.x) * t;
     const y = from.y + (to.y - from.y) * t;
     const z = from.z + (to.z - from.z) * t;
-    if (z < OFF_M) return isEntering && z > DOORWAY.behind && Math.abs(x) < 4 && y < SOFFIT_M;
+    // With his back to the door he is nearer to a wall than the camera may be. It keeps ahead.
+    if (z < OFF_M) return z >= from.z && y < SOFFIT_M;
     return isOpenAir(x, y, z);
   };
   // Pressed into a corner himself, and any answer would be a jump.

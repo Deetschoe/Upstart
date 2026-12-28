@@ -27,7 +27,7 @@ const NOTE = 'the hall under the dome of City Hall';
 /** Frames a new piece is drawn in, wherever it is, so that the graphics card has it in time. */
 const WARM_FRAMES = 2;
 
-const STAMP_REACH_M = 1.5;
+const STAMP_REACH_M = 1.9;
 const STAMP_FROM = Object.freeze({ x: DESK.x - DESK.deep - 0.75, z: MIDDLE_M + DESK.z - 0.5 });
 /** Nearer than the first, and a handful goes past them. */
 const THROW_M = Object.freeze({ least: 1.6, most: 7.5 });

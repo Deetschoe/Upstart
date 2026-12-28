@@ -11,11 +11,12 @@ import {
   type DirectionalLight,
   type HemisphereLight,
   type Light,
+  type Object3D,
   type PerspectiveCamera,
 } from 'three';
 
 import type { createHall, Hall, HallToy } from '../civic/hall.js';
-import { HALL_DOORS, polkStepAt, type HallDoor } from '../civic/hall-doors.js';
+import { HALL_DOORS, polkStepAt, vanNessApronAt, type HallDoor } from '../civic/hall-doors.js';
 import { createPlaza } from '../civic/plaza.js';
 import { staffPlaza } from '../civic/plaza-people.js';
 import { createHallStreetDoors } from '../civic/street-door.js';
@@ -38,8 +39,19 @@ const FACING_RAD = 0.9;
 const WALKING_MPS = 0.5;
 const THROUGH_IN_M = 0.62;
 const THROUGH_OUT_M = 1.15;
-const INSIDE_M = 1.1;
+/** Far enough in for the camera to be in the hall behind him, and not in the wall. */
+const INSIDE_M = 4.9;
 const ALONG_RAD = -1.55;
+/**
+ * What is of the street. The hall lies under it, and in its dome one would look up at the city from
+ * below. Much of it is drawn wherever the camera looks, too, and is more than the people in here.
+ */
+const OUTDOORS =
+  /^(sf-|airport-|car-|traffic|trash-|sky-dome|sun-disc|clouds|stars|placed-buildings|street-life)/;
+/** Frames between looking for more of it: the city goes on arriving in the meantime. */
+const LOOK_AGAIN = 20;
+/** A layer no camera has. Whether a mesh is `visible` is for whoever made it to say. */
+const UNSEEN = 31;
 /** On foot and this near, somebody may be about to go in. */
 const BEGIN_M = 24;
 const FORGET_M = 60;
@@ -102,6 +114,8 @@ export function createCivicLayer(host: WorldHost): WorldLayer {
   let frameNow: WorldFrame | null = null;
   let farBefore: { readonly camera: PerspectiveCamera; readonly far: number } | null = null;
   let streetBefore: number | null = null;
+  const unseen: Object3D[] = [];
+  let lookedFrames = 0;
 
   const isNight = (): boolean => CITY_UNIFORMS.night.value > 0.5;
 
@@ -146,6 +160,7 @@ export function createCivicLayer(host: WorldHost): WorldLayer {
   function clear(): void {
     if (cameBy === null) return;
     cameBy = null;
+    showOutdoors();
     dismiss();
     forgetHall();
   }
@@ -171,6 +186,19 @@ export function createCivicLayer(host: WorldHost): WorldLayer {
     }
     if (!isReady) isReady = hall.build(waiting === null ? PASSING_MS : WAITING_MS);
     hall.show(false);
+  }
+
+  function hideOutdoors(): void {
+    scene.traverse((thing) => {
+      if (!OUTDOORS.test(thing.name) || !thing.layers.isEnabled(0)) return;
+      thing.layers.set(UNSEEN);
+      unseen.push(thing);
+    });
+  }
+
+  function showOutdoors(): void {
+    for (const thing of unseen) thing.layers.set(0);
+    unseen.length = 0;
   }
 
   // -- Light -------------------------------------------------------------------------------------
@@ -239,6 +267,7 @@ export function createCivicLayer(host: WorldHost): WorldLayer {
       cameBy = door;
       hall.show(true);
       hall.welcome();
+      hideOutdoors();
       const x = isWalking ? nearMiddle(-along) : 0;
       host.movePlayer({ x: origin.x + x, z: origin.z + INSIDE_M, ...facing }, origin.y);
       staged = 'hall';
@@ -255,14 +284,10 @@ export function createCivicLayer(host: WorldHost): WorldLayer {
         ? through(frame, door.headingRad + Math.PI)
         : { headingRad: door.headingRad + ALONG_RAD, lookRad: door.headingRad + ALONG_RAD };
       clear();
-      const { groundY } = door;
-      const ground =
-        groundY === undefined
-          ? host
-          : {
-              ...(host.moversNear === undefined ? {} : { moversNear: host.moversNear.bind(host) }),
-              streetAt: () => groundY,
-            };
+      const ground = {
+        ...(host.moversNear === undefined ? {} : { moversNear: host.moversNear.bind(host) }),
+        streetAt: () => door.groundY,
+      };
       host.movePlayer({
         ...freeSpot(door, along, frame.car, ground, doors.collectBlockers),
         ...facing,
@@ -290,7 +315,7 @@ export function createCivicLayer(host: WorldHost): WorldLayer {
     const { player } = frame;
     if (frame.world !== 'city' || (host.room?.() ?? null) !== null) return null;
     const door = doors.nearest(player.x, player.z);
-    if (door === null || (door.groundY !== undefined && player.y < door.groundY - 1)) return null;
+    if (door === null || Math.abs(player.y - door.groundY) > 1) return null;
     const { along, out } = fromDoor(door, player.x, player.z);
     if (out < -0.6 || Math.hypot(along, out) > REACH_M) return null;
     const isWalkingIn =
@@ -334,6 +359,8 @@ export function createCivicLayer(host: WorldHost): WorldLayer {
       if (cameBy !== null) {
         // On the frame of a move the frame still says where, and how high, the player was.
         if (!isMoved) {
+          lookedFrames += 1;
+          if (lookedFrames % LOOK_AGAIN === 0) hideOutdoors();
           hall?.update(frame);
           if (hall?.isInside(frame) !== true) abandon();
         }
@@ -379,7 +406,9 @@ export function createCivicLayer(host: WorldHost): WorldLayer {
       plaza.collectBlockers(x, z, radiusM, out);
     },
     landAt: (x, z) =>
-      cameBy === null ? (doors.landAt(x, z) ?? polkStepAt(x, z) ?? plaza.landAt(x, z)) : null,
+      cameBy === null
+        ? (doors.landAt(x, z) ?? polkStepAt(x, z) ?? vanNessApronAt(x, z) ?? plaza.landAt(x, z))
+        : null,
 
     get room() {
       return cameBy === null ? null : (hall?.room ?? null);

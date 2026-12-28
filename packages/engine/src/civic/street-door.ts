@@ -10,7 +10,6 @@ import {
   addEntrance,
   ENTRANCE,
   entranceBlockers,
-  PAST_STEP_M,
   pavementOf,
   type Pavement,
 } from '../career/entrance.js';
@@ -253,14 +252,9 @@ export function createHallStreetDoors(host: WorldHost): HallStreetDoors {
     at = null;
   }
 
-  /** Nothing yet while the street in front of one of them is still on its way. */
   function hang(night: boolean): void {
     const [first] = HALL_DOORS;
     if (first === undefined) return;
-    for (const door of HALL_DOORS) {
-      const before = beside(door, 0, PAST_STEP_M);
-      if (host.streetAt(before.x, before.z) === 0) return;
-    }
     takeDown();
     const b = new PlaceBuilder();
     const gold: Paint = { hex: 0xf0c24f, glow: night ? 1.9 : 1.1 };
@@ -268,9 +262,9 @@ export function createHallStreetDoors(host: WorldHost): HallStreetDoors {
     const navy: Paint = { hex: NAVY, glow: night ? 1.6 : 1 };
     hung = HALL_DOORS.map((door): Hung => {
       const { groundY } = door;
-      const pavement = pavementOf(groundY === undefined ? host : { streetAt: () => groundY }, door);
+      const pavement = pavementOf({ streetAt: () => groundY }, door);
       const y = pavement.doorY;
-      b.at(door.x - first.x, y - first.groundY!, door.z - first.z, door.headingRad, () => {
+      b.at(door.x - first.x, y - first.groundY, door.z - first.z, door.headingRad, () => {
         addEntrance(b, { hex: NAVY, roof: 'round', night, ground: pavement });
         drawInside(b, night);
         const { headroom, roofOut, edge, sign } = ENTRANCE;
@@ -308,7 +302,7 @@ export function createHallStreetDoors(host: WorldHost): HallStreetDoors {
       leaf: add('city-hall-leaf', buildLeaf(LEAF_HEX, null)),
       night,
     };
-    built.body.position.set(first.x, first.groundY ?? 0, first.z);
+    built.body.position.set(first.x, first.groundY, first.z);
   }
 
   const awayM = ({ x, z }: HallDoor, toX: number, toZ: number): number =>

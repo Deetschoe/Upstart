@@ -7,8 +7,8 @@ export const MARBLE_Y = 26.29;
 
 export interface HallDoor extends WallFoot {
   readonly id: 'polk' | 'van-ness';
-  /** Of the deck in front of it. Left out, the pavement of the street comes up to the door. */
-  readonly groundY?: number;
+  /** Of what is in front of it. The grid the city is walked on has the roof here already. */
+  readonly groundY: number;
 }
 
 /** How far the axis of the building is turned from east. */
@@ -18,6 +18,11 @@ const [COS, SIN] = [Math.cos(TURN_RAD), Math.sin(TURN_RAD)];
 export const DOME = Object.freeze({ x: -6, z: -43.3 });
 const POLK_M = 47.5;
 const VAN_NESS_M = 50.3;
+/** The hill goes on up behind the building. */
+const VAN_NESS_Y = 28.08;
+/** How far out from that front the grid still has cells with the wall in them. */
+const APRON_M = 3.4;
+const PORCH_HALF_M = 12;
 
 export const HALL_DOORS: readonly HallDoor[] = Object.freeze([
   Object.freeze({
@@ -32,6 +37,7 @@ export const HALL_DOORS: readonly HallDoor[] = Object.freeze([
     x: DOME.x - VAN_NESS_M * COS,
     z: DOME.z + VAN_NESS_M * SIN,
     headingRad: Math.atan2(-COS, SIN),
+    groundY: VAN_NESS_Y,
   }),
 ]);
 
@@ -56,4 +62,12 @@ export function polkStepAt(x: number, z: number): number | null {
   const step = Math.max(0, Math.ceil((out - landing) / tread));
   if (Math.abs(dx * SIN + dz * COS) > half) return null;
   return MARBLE_Y - step * rise;
+}
+
+/** The pavement along the porch on Van Ness Avenue, or `null` beside it. */
+export function vanNessApronAt(x: number, z: number): number | null {
+  const [dx, dz] = [x - DOME.x, z - DOME.z];
+  const out = dz * SIN - dx * COS - VAN_NESS_M;
+  if (out < -0.2 || out > APRON_M || Math.abs(dx * SIN + dz * COS) > PORCH_HALF_M) return null;
+  return VAN_NESS_Y;
 }

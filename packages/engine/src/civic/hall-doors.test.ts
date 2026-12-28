@@ -4,7 +4,15 @@ import { hallOrigin } from '../layers/civic-layer.js';
 import { DOORS } from '../places/doors.js';
 import { CITY_HALL } from '../world/landmarks/city-hall.js';
 import { SF_STEP_M } from '../world/sf-heightfield.js';
-import { DOME, HALL_DOORS, MARBLE_Y, POLK_STEPS, polkStepAt, TURN_RAD } from './hall-doors.js';
+import {
+  DOME,
+  HALL_DOORS,
+  MARBLE_Y,
+  POLK_STEPS,
+  polkStepAt,
+  TURN_RAD,
+  vanNessApronAt,
+} from './hall-doors.js';
 import { onAxis } from './plaza-plan.js';
 
 describe('the doors of City Hall', () => {
@@ -40,6 +48,20 @@ describe('the doors of City Hall', () => {
     expect(polkStepAt(beyond.x, beyond.z)).toBeNull();
     const beside = onAxis(foot - 1, 14);
     expect(polkStepAt(beside.x, beside.z)).toBeNull();
+  });
+
+  it('come up to Van Ness Avenue on the pavement', () => {
+    const door = HALL_DOORS[1]!;
+    for (const out of [0, 1, 2.4, 3.2]) {
+      for (const side of [-6, 0, 6]) {
+        const { x, z } = onAxis(-50.3 - out, side);
+        expect(vanNessApronAt(x, z), `${String(out)} ${String(side)}`).toBe(door.groundY);
+      }
+    }
+    const inTheStreet = onAxis(-56, 0);
+    expect(vanNessApronAt(inTheStreet.x, inTheStreet.z)).toBeNull();
+    const behind = onAxis(-48, 0);
+    expect(vanNessApronAt(behind.x, behind.z)).toBeNull();
   });
 
   it('lead to a hall that is under none of the shops', () => {

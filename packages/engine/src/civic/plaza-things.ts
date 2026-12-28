@@ -24,12 +24,17 @@ const BURIED_M = 0.7;
 /** What `render/city-shader.ts` reads as a trunk. */
 const TRUNK = -1;
 
+/** Of the corners of {@link pollardTree}, the leaves, which come first. */
+export const POLLARD_LEAVES = 120;
+
 /**
  * Cut back to the same knuckles every winter: a short thick trunk, four arms that go out rather than
  * up, and the year's leaves in a flat cushion on top.
  */
 export function pollardTree(): BufferGeometry {
   const tree = new Shape();
+  tree.leaves([0.6, 3.95, 0.35], [1.45, 0.72, 1.4], 0x6c8440, 0.6);
+  tree.leaves([-0.6, 4.05, -0.3], [1.4, 0.75, 1.45], 0x64793a, 0.6);
   tree.post([0, -BURIED_M, 0], [0.04, 2.5, 0.02], 0.2, 0.15, 5, BARK, TRUNK);
   for (const [x, y, z] of [
     [1.15, 3.35, 0.4],
@@ -39,8 +44,6 @@ export function pollardTree(): BufferGeometry {
   ] as const) {
     tree.post([0.04, 2.35, 0.02], [x, y, z], 0.11, 0.09, 3, BARK, TRUNK);
   }
-  tree.leaves([0.6, 3.95, 0.35], [1.45, 0.72, 1.4], 0x6c8440, 0.6);
-  tree.leaves([-0.6, 4.05, -0.3], [1.4, 0.75, 1.45], 0x64793a, 0.6);
   return tree.build('sway');
 }
 
@@ -48,8 +51,8 @@ export function pollardTree(): BufferGeometry {
 export function flagpole(highM: number): BufferGeometry {
   const pole = new Shape();
   const thick = 0.05 + highM * 0.0045;
-  pole.post([0, -BURIED_M, 0], [0, 0.75, 0], thick * 2.1, thick * 2.1, 8, WHITE);
-  pole.post([0, 0.75, 0], [0, 0.8, 0], thick * 2.1, 0, 8, WHITE);
+  pole.post([0, -BURIED_M, 0], [0, 0.75, 0], thick * 2.1, thick * 2.1, 6, WHITE);
+  pole.post([0, 0.75, 0], [0, 0.8, 0], thick * 2.1, 0, 6, WHITE);
   pole.post([0, 0.75, 0], [0, highM, 0], thick, thick * 0.55, 6, WHITE);
   ball(pole, [0, highM + 0.13, 0], 0.17, 6, GILT, 0.2);
   return pole.build('lamp');

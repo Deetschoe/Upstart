@@ -48,6 +48,7 @@ import {
   MONUMENT_STEPS,
   pillarOfLight,
   playground,
+  POLLARD_LEAVES,
   pollardTree,
   rider,
   stall,
@@ -72,6 +73,8 @@ interface Stood {
   readonly at: Place;
   /** From the axis, on top of its turn. */
   readonly turnRad?: number;
+  /** Too thin for the shadow map, which has a dot for every 0.7 m of the city. */
+  readonly isThin?: boolean;
 }
 
 /** Something solid: a square of ground, and how high it goes up. */
@@ -150,12 +153,12 @@ function allThings(): readonly Stood[] {
   for (const { at, highM } of POLES) {
     const shape = poles.get(highM) ?? flagpole(highM);
     poles.set(highM, shape);
-    things.push({ shape, at });
+    things.push({ shape, at, isThin: true });
   }
   const lamp = lantern();
-  for (const at of LANTERNS) things.push({ shape: lamp, at });
+  for (const at of LANTERNS) things.push({ shape: lamp, at, isThin: true });
   const pillar = pillarOfLight();
-  for (const at of PILLARS) things.push({ shape: pillar, at });
+  for (const at of PILLARS) things.push({ shape: pillar, at, isThin: true });
   // In pieces, so that a hedge keeps to the ground.
   const piece = hedge(4);
   for (const [[from, across], [to]] of HEDGES) {
@@ -173,7 +176,7 @@ function allThings(): readonly Stood[] {
   STALLS.forEach(({ at, faces }, i) => {
     things.push({ shape: stall(i), at, turnRad: faces === 1 ? Math.PI : 0 });
   });
-  return things;
+  return things.sort((a, b) => Number(a.isThin ?? false) - Number(b.isThin ?? false));
 }
 
 /** Puts one shape after another where it stands, into the arrays of one geometry. */
@@ -225,15 +228,35 @@ class Merged {
 
 const UP = new Vector3(0, 1, 0);
 
+/** Only the first `corners` of a mesh go into the shadow map: the rest would not leave a dot in it. */
+function castFirst(mesh: Mesh, corners: number): void {
+  mesh.castShadow = true;
+  mesh.onBeforeShadow = () => {
+    mesh.geometry.setDrawRange(0, corners);
+  };
+  mesh.onAfterShadow = () => {
+    mesh.geometry.setDrawRange(0, Infinity);
+  };
+}
+
+interface Built {
+  readonly things: BufferGeometry;
+  /** Of the corners of `things`, those that cast a shadow. They come first. */
+  readonly casting: number;
+  readonly flags: Flags;
+}
+
 /** @param streetAt The ground, 0 where it is not there yet. */
 export function* buildPlaza(
   streetAt: (x: number, z: number) => number,
-): Generator<undefined, { readonly things: BufferGeometry; readonly flags: Flags }> {
+): Generator<undefined, Built> {
   const things = allThings();
   yield;
   const shapes = new Set(things.map(({ shape }) => shape));
-  const corners = things.reduce((sum, { shape }) => sum + shape.getAttribute('position').count, 0);
-  const merged = new Merged(corners);
+  const cornersOf = (some: readonly Stood[]): number =>
+    some.reduce((sum, { shape }) => sum + shape.getAttribute('position').count, 0);
+  const casting = cornersOf(things.filter(({ isThin }) => isThin !== true));
+  const merged = new Merged(cornersOf(things));
   const matrix = new Matrix4();
   const turn = new Quaternion();
   const one = new Vector3(1, 1, 1);
@@ -251,7 +274,7 @@ export function* buildPlaza(
     const longM = highM * 0.16 + 0.6;
     return { x, y: streetAt(x, z) + highM - 0.25, z, longM, highM: longM * 0.62, flag };
   });
-  return { things: merged.geometry(), flags: sewFlags(spots, WIND_RAD) };
+  return { things: merged.geometry(), casting, flags: sewFlags(spots, WIND_RAD) };
 }
 
 export function createPlaza(host: WorldHost): Plaza {
@@ -282,28 +305,27 @@ export function createPlaza(host: WorldHost): Plaza {
   function plantTrees(): void {
     const matrix = new Matrix4();
     const turn = new Quaternion();
-    POLLARDS.forEach((lot, i) => {
-      const trees = new InstancedMesh(pollardTree(), materials.get('props'), lot.length);
-      lot.forEach(([along, across], tree) => {
-        const { x, z } = onAxis(along, across);
-        const size = 0.92 + 0.2 * chanceAt(x, z, 31);
-        turn.setFromAxisAngle(UP, chanceAt(x, z, 32) * Math.PI * 2);
-        matrix.compose(new Vector3(x, host.streetAt(x, z), z), turn, new Vector3(size, size, size));
-        trees.setMatrixAt(tree, matrix);
-      });
-      trees.name = `civic-trees-${String(i)}`;
-      trees.castShadow = true;
-      trees.receiveShadow = true;
-      trees.computeBoundingSphere();
-      budget.addInstanced(trees.name, trees, NOTE);
-      meshes.push(trees);
+    const places = POLLARDS.flat();
+    const trees = new InstancedMesh(pollardTree(), materials.get('props'), places.length);
+    places.forEach(([along, across], tree) => {
+      const { x, z } = onAxis(along, across);
+      const size = 0.92 + 0.2 * chanceAt(x, z, 31);
+      turn.setFromAxisAngle(UP, chanceAt(x, z, 32) * Math.PI * 2);
+      matrix.compose(new Vector3(x, host.streetAt(x, z), z), turn, new Vector3(size, size, size));
+      trees.setMatrixAt(tree, matrix);
     });
+    trees.name = 'civic-trees';
+    castFirst(trees, POLLARD_LEAVES);
+    trees.receiveShadow = true;
+    trees.computeBoundingSphere();
+    budget.addInstanced(trees.name, trees, NOTE);
+    meshes.push(trees);
   }
 
-  function add(name: string, geometry: BufferGeometry, castShadow: boolean): void {
+  function add(name: string, geometry: BufferGeometry, casting: number): void {
     const mesh = new Mesh(geometry, materials.get('car-body'));
     mesh.name = name;
-    mesh.castShadow = castShadow;
+    if (casting > 0) castFirst(mesh, casting);
     mesh.receiveShadow = true;
     budget.addMergedStatic(name, mesh, NOTE);
     meshes.push(mesh);
@@ -326,8 +348,8 @@ export function createPlaza(host: WorldHost): Plaza {
       if (next.done !== true) continue;
       building = null;
       flags = next.value.flags;
-      add('civic-plaza', next.value.things, true);
-      add('civic-flags', flags.geometry, false);
+      add('civic-plaza', next.value.things, next.value.casting);
+      add('civic-flags', flags.geometry, 0);
       plantTrees();
       const groundAt = (at: Place): number => {
         const { x, z } = onAxis(...at);

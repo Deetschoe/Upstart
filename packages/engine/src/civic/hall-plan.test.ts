@@ -115,9 +115,7 @@ describe('the camera in the hall', () => {
           y + (to.y - y) * share,
           z + (to.z - z) * share,
         ] as const;
-        // In the doorway it may wait outside, as at every other door.
-        if (at[2] > 0.35)
-          expect(isOpenAir(...at), `${String(x)}, ${String(z)}, ${String(turn)}`).toBe(true);
+        expect(isOpenAir(...at), `${String(x)}, ${String(z)}, ${String(turn)}`).toBe(true);
       }
     }
   });

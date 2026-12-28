@@ -11,7 +11,7 @@ import {
   toAxis,
 } from './plaza-plan.js';
 import { staffPlaza } from './plaza-people.js';
-import { HILLS, hillAt } from './plaza-things.js';
+import { HILLS, hillAt, POLLARD_LEAVES, pollardTree } from './plaza-things.js';
 
 describe('the plan of Civic Center', () => {
   it('is the plan of City Hall, there and back', () => {
@@ -46,7 +46,7 @@ describe('what stands on the plaza', () => {
     const work = buildPlaza(() => 20);
     let step = work.next();
     while (step.done !== true) step = work.next();
-    const { things, flags } = step.value;
+    const { things, casting, flags } = step.value;
     flags.wave(3.3);
     for (const geometry of [things, flags.geometry]) {
       for (const name of Object.keys(geometry.attributes)) {
@@ -55,10 +55,20 @@ describe('what stands on the plaza', () => {
     }
     const position = things.getAttribute('position');
     expect(position.count / 3).toBeLessThan(25_000);
+    expect(casting).toBeGreaterThan(0);
+    expect(casting / 3).toBeLessThan(6_500);
     let lowest = Infinity;
     for (let i = 0; i < position.count; i += 1) lowest = Math.min(lowest, position.getY(i));
     expect(lowest).toBeGreaterThan(18.5);
     expect(lowest).toBeLessThanOrEqual(20.01);
+  });
+
+  it('has the leaves of a tree first, for the shadow of it', () => {
+    const position = pollardTree().getAttribute('position');
+    let lowest = Infinity;
+    for (let i = 0; i < POLLARD_LEAVES; i += 1) lowest = Math.min(lowest, position.getY(i));
+    expect(lowest).toBeGreaterThan(3);
+    expect(position.count).toBeGreaterThan(POLLARD_LEAVES);
   });
 
   it('has hills in the playgrounds that can be walked over', () => {
