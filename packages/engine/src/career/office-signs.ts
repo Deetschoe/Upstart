@@ -37,6 +37,7 @@ const street = (index: number): Region => ({
   w: 512,
   h: 64,
 });
+const STREET_NAMES = Object.freeze(['street0', 'street1', 'street2', 'street3'] as const);
 const REGIONS: Readonly<Record<SignName, Region>> = Object.freeze({
   street0: street(0),
   street1: street(1),
@@ -45,6 +46,10 @@ const REGIONS: Readonly<Record<SignName, Region>> = Object.freeze({
   office: { x: 0, y: 136, w: 1024, h: 216 },
   directory: { x: 0, y: 360, w: 640, h: 656 },
 });
+
+const STREET_FONT = `600 36px ${SANS}`;
+/** Written once while the city loads: the first word in a font waits for the font itself. */
+const EVERY_LETTER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 &.,-'";
 
 /** Metres across for a metre up, so nothing is stretched. */
 export function shapeOf(name: SignName): number {
@@ -120,10 +125,26 @@ export function directoryLines(
 
 export interface Signs {
   readonly material: MeshBasicMaterial;
-  street(names: readonly string[]): void;
+  /** Writes up the names over the doors nearby and says where on the picture each one is. */
+  street(names: readonly string[]): readonly SignName[];
   office(company: CompanyRecord): void;
   directory(building: string, companies: readonly CompanyRecord[]): void;
   dispose(): void;
+}
+
+/**
+ * Which of the places on the picture each name goes to. A name that is up already keeps its
+ * place, so walking on to the next door paints one name and not all four.
+ */
+export function placesFor(
+  names: readonly string[],
+  written: readonly (string | null)[],
+): readonly number[] {
+  const places = names.map((name, index) =>
+    names.indexOf(name) === index ? written.indexOf(name) : -1,
+  );
+  const free = written.map((_, place) => place).filter((place) => !places.includes(place));
+  return places.map((place) => (place >= 0 ? place : (free.shift() ?? 0)));
 }
 
 export function createSigns(): Signs {
@@ -152,21 +173,30 @@ export function createSigns(): Signs {
     texture.needsUpdate = true;
   };
 
+  const writeName = (place: SignName, text: string): void => {
+    paint(place, (brush, { w, h }) => {
+      fill(brush, '#20242c', 0, 0, w, h);
+      write(brush, text, w / 2, h / 2 + 2, {
+        font: STREET_FONT,
+        colour: '#fff3d6',
+        align: 'center',
+        max: w - 36,
+      });
+    });
+  };
+  const written: (string | null)[] = STREET_NAMES.map(() => null);
+  writeName('street0', EVERY_LETTER);
+
   return {
     material,
-    street(names): void {
-      names.slice(0, STREET_SIGNS).forEach((text, index) => {
-        const name = (['street0', 'street1', 'street2', 'street3'] as const)[index];
-        if (name === undefined) return;
-        paint(name, (brush, { w, h }) => {
-          fill(brush, '#20242c', 0, 0, w, h);
-          write(brush, text, w / 2, h / 2 + 2, {
-            font: `600 36px ${SANS}`,
-            colour: '#fff3d6',
-            align: 'center',
-            max: w - 36,
-          });
-        });
+    street(names): readonly SignName[] {
+      const shown = names.slice(0, STREET_SIGNS);
+      return placesFor(shown, written).map((place, index) => {
+        const name = STREET_NAMES[place] ?? 'street0';
+        const text = shown[index] ?? '';
+        if (written[place] !== text) writeName(name, text);
+        written[place] = text;
+        return name;
       });
     },
     office({ name, kind, colour }): void {

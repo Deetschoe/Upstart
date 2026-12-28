@@ -23,7 +23,6 @@ const OPENS_M = 3.4;
 const PAST_STEP_M = DOORSTEP_M + 0.02;
 const WIDTH_M = 3.2;
 const SIGN_M = 2.9;
-const NAMES = ['street0', 'street1', 'street2', 'street3'] as const;
 const DOOR_HEX = 0x3b4149;
 /** `wallBlocker` only asks how wide the front is. */
 const WALL: FrontLook = Object.freeze({
@@ -146,6 +145,7 @@ export function createStreetDoors(host: WorldHost, signs: Signs): StreetDoors {
     const b = new PlaceBuilder(null);
     const spots: SignSpot[] = [];
     const base = { x: first.entrance.foot.x, y: first.y, z: first.entrance.foot.z };
+    const places = signs.street(next.map(({ entrance }) => entrance.sign));
     next.forEach(({ entrance, y }, index) => {
       const { foot, hex } = entrance;
       const [dx, dy, dz] = [foot.x - base.x, y - base.y, foot.z - base.z];
@@ -154,7 +154,7 @@ export function createStreetDoors(host: WorldHost, signs: Signs): StreetDoors {
       });
       const front = beside(foot, 0, 0.29);
       spots.push({
-        name: NAMES[index] ?? 'street0',
+        name: places[index] ?? 'street0',
         x: front.x - base.x,
         y: dy + 2.73 - SIGN_M / shapeOf('street0') / 2,
         z: front.z - base.z,
@@ -162,7 +162,6 @@ export function createStreetDoors(host: WorldHost, signs: Signs): StreetDoors {
         w: SIGN_M,
       });
     });
-    signs.street(next.map(({ entrance }) => entrance.sign));
     built = {
       body: add('company-doors', b.build(), false),
       names: add('company-door-names', buildSigns(spots), true),

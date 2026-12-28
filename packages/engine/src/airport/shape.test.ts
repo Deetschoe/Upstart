@@ -36,3 +36,26 @@ describe('a surface laid on the ground', () => {
     }
   });
 });
+
+describe('a shape that takes over another', () => {
+  it('holds the corners of both, in order, however many blocks they fill', () => {
+    const far = new Shape(100, 0, 0);
+    const near = new Shape(100, 0, 0);
+    for (let n = 0; n < 5000; n += 1) far.corner(100 + n, 1, 2, 0xffffff, SKIN.road, n);
+    for (let n = 0; n < 3000; n += 1) near.corner(100 - n, 3, 4, 0x000000, SKIN.sign, -n);
+    far.append(near);
+    near.corner(0, 0, 0, 0xffffff, SKIN.plain);
+    far.corner(107, 5, 6, 0xffffff, SKIN.plain, 7);
+    expect([far.vertices, near.vertices]).toEqual([8001, 1]);
+    const geometry = far.geometry();
+    const position = geometry.getAttribute('position');
+    const surface = geometry.getAttribute('surfaceA');
+    expect(position.count).toBe(8001);
+    for (const n of [0, 2047, 2048, 4999])
+      expect([position.getX(n), surface.getX(n)]).toEqual([n, n]);
+    for (const n of [1, 2999]) {
+      expect([position.getX(5000 + n), surface.getX(5000 + n)]).toEqual([-n, -n]);
+    }
+    expect([position.getX(8000), position.getY(8000), surface.getX(8000)]).toEqual([7, 5, 7]);
+  });
+});

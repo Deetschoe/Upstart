@@ -745,10 +745,10 @@ function shortFor(lane: Lane, turns: readonly Turn[]): number {
   const end = lane.xs.length - 1;
   const endX = lane.xs[end] ?? 0;
   const endZ = lane.zs[end] ?? 0;
-  const on = ({ from, to, lengthM, ...path }: Turn, s: number, out: PathPoint): void => {
-    if (s < 0) pointAlong(from, from.lengthM + s, out);
-    else if (s > lengthM) pointAlong(to, s - lengthM, out);
-    else pointAlong({ ...path, lengthM }, s, out);
+  const on = (turn: Turn, s: number, out: PathPoint): void => {
+    if (s < 0) pointAlong(turn.from, turn.from.lengthM + s, out);
+    else if (s > turn.lengthM) pointAlong(turn.to, s - turn.lengthM, out);
+    else pointAlong(turn, s, out);
   };
   for (const turn of turns) {
     for (let s = 0; s < turn.lengthM + AXLES_M; s += 0.7) {
@@ -770,14 +770,24 @@ function shortFor(lane: Lane, turns: readonly Turn[]): number {
   return 0;
 }
 
+/** Two cars this near on two turns would touch, squared. */
+const TOUCH_M2 = 8.4;
+
 /** Whether two cars on these at once could touch. */
 function doCross(one: Turn, other: Turn): boolean {
   if (one.to === other.to) return true;
+  // Read out once: a city square asks this for a few hundred thousand pairs of points in the
+  // frame it arrives.
+  const { xs, zs } = other;
   for (let i = 0; i < one.xs.length; i += 1) {
-    for (let j = 0; j < other.xs.length; j += 1) {
-      const dx = (one.xs[i] ?? 0) - (other.xs[j] ?? 0);
-      const dz = (one.zs[i] ?? 0) - (other.zs[j] ?? 0);
-      if (dx * dx + dz * dz < 8.4) return true;
+    const x = one.xs[i] ?? 0;
+    const z = one.zs[i] ?? 0;
+    for (let j = 0; j < xs.length; j += 1) {
+      const dx = x - (xs[j] ?? 0);
+      const dx2 = dx * dx;
+      if (dx2 >= TOUCH_M2) continue;
+      const dz = z - (zs[j] ?? 0);
+      if (dx2 + dz * dz < TOUCH_M2) return true;
     }
   }
   return false;

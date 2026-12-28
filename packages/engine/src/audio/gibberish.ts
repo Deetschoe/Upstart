@@ -220,8 +220,25 @@ const LIPS = 0.72;
 /** The resonances move slowly, so they need not be worked out for every sample. */
 const BLOCK = 32;
 
-/** Three resonators fed by a buzz, in one pass over the samples of each syllable. */
+/** The whole line at once. */
 export function renderSpeech(speech: Speech, voice: SpeechVoice): Float32Array {
+  const work = renderingSpeech(speech, voice);
+  for (;;) {
+    const step = work.next();
+    if (step.done === true) return step.value;
+  }
+}
+
+/**
+ * Three resonators fed by a buzz, in one pass over the samples of each syllable.
+ *
+ * It stops for breath after every syllable. A line takes 5 to 15 ms, and the first one of a
+ * session 40, which is two frames nobody sees if it is all done in one.
+ */
+export function* renderingSpeech(
+  speech: Speech,
+  voice: SpeechVoice,
+): Generator<void, Float32Array> {
   const out = new Float32Array(Math.ceil((speech.durationS + 0.05) * SPEECH_RATE));
   const random = dice(Math.round(voice.hz * 1000) ^ speech.syllables.length);
   const one = new Float32Array(SPEECH_RATE);
@@ -298,6 +315,7 @@ export function renderSpeech(speech: Speech, voice: SpeechVoice): Float32Array {
     for (let i = 0; i < count && start + i < out.length; i += 1) {
       out[start + i] = (out[start + i] ?? 0) + (one[i] ?? 0) * level;
     }
+    yield;
   }
   // Rounded off rather than cut off, whatever two overlapping syllables add up to.
   for (let i = 0; i < out.length; i += 1) {

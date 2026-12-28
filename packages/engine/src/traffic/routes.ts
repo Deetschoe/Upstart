@@ -22,6 +22,8 @@ export interface Place {
  * airport two thousand, since every street this side of the freeway seems nearer until it ends.
  */
 const MOST_LOOKS = 5000;
+/** The same for a car that is only sent past somebody a few streets away. */
+const PASSING_LOOKS = 400;
 
 /** The lane that passes closest to a point, and where on it. */
 export function nearestLane(graph: LaneGraph, x: number, z: number, withinM: number): Place | null {
@@ -90,8 +92,19 @@ function take(heap: Guess[]): Guess | undefined {
  *
  * Whatever gets closest is the answer, so an address nobody can drive to still gets a ride to
  * the end of the road.
+ *
+ * @param past The lane the point is on, for a car that need only come along it. Without it the
+ * search goes on for a lane that ends at the point, and since most points are half way down a
+ * street it looked at every lane it was allowed to: 3 to 20 ms, for each car that turned up.
  */
-export function findRoute(graph: LaneGraph, from: Lane, toX: number, toZ: number): Route {
+export function findRoute(
+  graph: LaneGraph,
+  from: Lane,
+  toX: number,
+  toZ: number,
+  past?: Lane,
+): Route {
+  const most = past === undefined ? MOST_LOOKS : PASSING_LOOKS;
   const cost = new Map<Lane, number>([[from, 0]]);
   const cameFrom = new Map<Lane, Lane>();
   const done = new Set<Lane>();
@@ -102,11 +115,15 @@ export function findRoute(graph: LaneGraph, from: Lane, toX: number, toZ: number
   let best = from;
   let bestM = away(from);
   const open: Guess[] = [{ lane: from, m: bestM }];
-  for (let looks = 0; looks < MOST_LOOKS; looks += 1) {
+  for (let looks = 0; looks < most; looks += 1) {
     const lane = take(open)?.lane;
     if (lane === undefined) break;
     if (done.has(lane)) continue;
     done.add(lane);
+    if (lane === past) {
+      best = lane;
+      break;
+    }
     if (away(lane) < bestM) {
       best = lane;
       bestM = away(lane);
