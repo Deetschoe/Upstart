@@ -63,7 +63,9 @@ export type MapIcon =
   | 'close'
   | 'way'
   | 'go'
-  | 'search';
+  | 'search'
+  | 'train'
+  | 'soon';
 
 const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   company: 'company',
@@ -105,6 +107,8 @@ const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   sleep: 'bed',
   drive: 'car',
   photo: 'camera',
+  train: 'train',
+  soon: 'clock',
 });
 
 /** The same picture by the name everything else on the screen knows it by. */
@@ -172,6 +176,7 @@ const STYLE = `
 .upm-do button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 11px;border-radius:7px;white-space:nowrap}
 .upm-do button.upm-first{background:${INK};color:${PAPER}}
 .upm-do button.upm-first:hover{background:#26375a}
+.upm-soon{padding:9px 14px 9px 10px;min-width:0}
 .upm-tip{position:absolute;left:0;top:0;display:none;flex-direction:column;padding:5px 9px;border-radius:6px;background:${INK};color:${PAPER};font-size:13px;white-space:nowrap;pointer-events:none}
 .upm-tip span{font-size:11px;opacity:.75}
 .upm-own{display:flex;gap:6px;margin-left:auto;padding-left:8px}

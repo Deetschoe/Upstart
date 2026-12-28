@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+
+import { drawFarLand } from './far-land.js';
+import { fogRoundAt, SOUTH_BANK, WEST_BANK } from './fog.js';
+import { readRelief } from './relief.js';
+
+const { corners, triangles, lamps } = readRelief();
+
+/** The highest corner within so far of a place. */
+function topNear(x: number, z: number, reachM: number): number {
+  let top = 0;
+  for (let i = 0; i < corners.length; i += 3) {
+    if (Math.hypot((corners[i] ?? 0) - x, (corners[i + 2] ?? 0) - z) > reachM) continue;
+    top = Math.max(top, corners[i + 1] ?? 0);
+  }
+  return top;
+}
+
+describe('the hills round the bay', () => {
+  it('come out of the packing whole', () => {
+    expect(triangles.length % 3).toBe(0);
+    expect(triangles.length / 3).toBeGreaterThan(5000);
+    for (const n of triangles) expect(n * 3).toBeLessThan(corners.length);
+    expect(corners.every(Number.isFinite)).toBe(true);
+    expect(lamps.length / 3).toBeGreaterThan(500);
+  });
+
+  it('stand where they do, about as high as they are', () => {
+    // Tamalpais is 785 m and Diablo 1,173, drawn at the scale of the map across and not up.
+    expect(topNear(-15_608, -16_122, 1200)).toBeGreaterThan(560);
+    expect(topNear(44_419, -11_440, 2500)).toBeGreaterThan(800);
+    expect(topNear(-1182, -9133, 900)).toBeGreaterThan(120);
+    // The middle of the bay is water, and so is the ocean.
+    expect(topNear(8600, 5200, 900)).toBe(0);
+    expect(topNear(-14_000, 4000, 1500)).toBe(0);
+  });
+
+  it('are no more triangles than there is room for', () => {
+    const { behind, fog, near } = drawFarLand();
+    expect(behind.triangles + fog.triangles + near.triangles).toBeLessThan(15_000);
+    expect(near.triangles).toBeGreaterThan(100);
+  });
+});
+
+describe('the fog round a camera', () => {
+  it('is none in the city, thick in the south and gone again by the airport', () => {
+    expect(fogRoundAt(1950, 40, -900)).toBe(0);
+    expect(fogRoundAt(-735, 48, 2200)).toBe(0);
+    expect(fogRoundAt(1010, 30, (SOUTH_BANK.thick + SOUTH_BANK.thins) / 2)).toBe(1);
+    expect(fogRoundAt(2300, 10, SOUTH_BANK.to + 100)).toBe(0);
+  });
+
+  it('closes at the last street in the west, and is under whoever flies', () => {
+    expect(fogRoundAt(-WEST_BANK.closed - 10, 60, 0)).toBe(1);
+    expect(fogRoundAt(-WEST_BANK.closed - 10, 300, 0)).toBe(0);
+    expect(fogRoundAt(1010, 300, 4500)).toBe(0);
+  });
+});

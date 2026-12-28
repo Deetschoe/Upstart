@@ -1,5 +1,6 @@
 /** What a place on the map is, and what can be done about it: a small card beside the place. */
 
+import { LINE_BLUE } from '../bay/transit.js';
 import { COMPANY_TYPES } from '../career/company-types.js';
 import { make, makeButton, mapIcon, PIN_COLOURS, type MapIcon } from './map-look.js';
 import { keyPicture } from './key-picture.js';
@@ -118,11 +119,15 @@ export function createMapCard(options: {
       shownAs = as;
       node.style.display = pin === null ? 'none' : 'flex';
       if (pin === null) return;
-      own.style.display = mine === null ? 'none' : '';
+      own.style.display = mine === null || pin.transit === 'soon' ? 'none' : '';
       star.setAttribute('aria-pressed', String(mine?.isStarred === true));
       live.setAttribute('aria-pressed', String(mine?.isHome === true));
       badge.innerHTML = mapIcon(iconOf(pin), 20);
-      badge.style.background = PIN_COLOURS[pin.kind];
+      badge.style.background = pin.transit === undefined ? PIN_COLOURS[pin.kind] : LINE_BLUE;
+      // A place nobody can go to yet: what it is, and nothing to press.
+      const isSoon = pin.transit === 'soon';
+      node.classList.toggle('upm-soon', isSoon);
+      buttons.style.display = isSoon ? 'none' : '';
       words.textContent = pin.name;
       const kind = kindOf(pin);
       if (kind !== '') {

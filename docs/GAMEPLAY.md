@@ -825,6 +825,15 @@ company list into; a new one fails its test until it has a type. What was chosen
 overlap become one with a number, parks and sights only when most of the city is in view, and pressing
 one goes closer. The companies of one building share one sign and its card lists them.
 
+**The map goes on past the game** to the Pacific, Marin, the East Bay and the airport. The first look is as
+near as it was; zooming out shows the rest. Where one cannot go is paler, under drawn fog, and its names
+are few. A press there puts the flag on the nearest place that can be reached. The phone's map has the same
+land.
+
+**BART** is a blue line under Market Street and the bay to Berkeley, with a round stop at each station.
+The ones in the city take a waypoint like any place. Those outside it carry a small clock, and pressing one
+shows a train and **Coming soon**. There is no ride yet.
+
 **Parks and sights** are `world/sf-sights.ts`: 32 parks with their outlines, from OpenStreetMap and
 tested against it, 9 landmarks, and somewhere to stand in front of each. Only what the model has is
 there. City Hall and the places that can be walked into have a drawing of their own (`sign` in the entry);
@@ -1456,7 +1465,8 @@ the coastline does not remove the floor.
 the cut instead of showing it. A little over half the city's long side: enough that standing on
 Twin Peaks still gives you downtown, short enough to stop paying for geometry behind the far
 hills. The squares are what makes it save anything: one that is behind the camera or past the far
-plane is not drawn. The original is split by material, with every mesh spanning most of the city, so
+plane is not drawn. The hills round the bay are not cut by it: they are drawn before the world, at their
+true places and heights, and their towns are lit at night. The original is split by material, with every mesh spanning most of the city, so
 nothing in it could ever be skipped.
 
 The export's horizontal units are Web Mercator metres — 26.5% too long at this latitude —
@@ -1506,6 +1516,12 @@ It is the same place in the whole city and in the Mission. In the city it is a n
 and nothing stops you there. **The Mission ends past it, in fog**, and so it does on its other sides. The
 fog thickens over about 40 m until there is nothing to see, and whoever keeps going is turned round
 gently, on foot, in the air or at the wheel. There is no wall and no message.
+
+**In the city the fog is weather.** It comes over Twin Peaks and Mount Davidson, runs down this side of
+them in slow tongues and lies in the south, white by day, apricot at sunset and lit from below at night. The
+mast on the hill and the tops of the hills stand out of it. The freeway goes through it and comes out on the
+other side before the airport. At the last street in the west it closes, and turns people round as the
+Mission's does. By day there is a frisbee going on the slope of the park, and a dog that never gets it.
 
 **Street art** hangs on the bare parts of side walls, on shutters and on roller doors: posters, letters,
 tags, stencils and a few big murals. The Mission has the most, the warehouses less, the quiet hills

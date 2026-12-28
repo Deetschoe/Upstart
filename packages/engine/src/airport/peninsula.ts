@@ -46,6 +46,12 @@ const WATER = 0x3f8794;
  * the water goes round it; under it there is none, because its low streets would be flooded.
  */
 const CITY = Object.freeze({ minX: -3030, maxX: 3732, minZ: -2956, maxZ: SEAM_Z + 4 });
+/**
+ * To the west there is none. The city goes on there, the Presidio and the Sunset and Daly City:
+ * `bay/far-land.ts` has the land of it, under the fog, and the ocean that is really beyond it.
+ */
+const NORTH_SHORE_X = -3700;
+const EAST_ONLY_X = -1000;
 /** Beyond the city's own haze from every shore, so that the water never ends in sight. */
 const SEA_M = 4000;
 const SEA_SLAB_M = 2000;
@@ -62,10 +68,10 @@ export function seaSlabs(): readonly (readonly [number, number, number, number])
       }
     }
   };
-  fill(west, east, CITY.minZ - SEA_M, CITY.minZ);
-  fill(west, CITY.minX, CITY.minZ, CITY.maxZ);
+  fill(NORTH_SHORE_X, east, CITY.minZ - SEA_M, CITY.minZ);
   fill(CITY.maxX, east, CITY.minZ, CITY.maxZ);
-  fill(west, east, CITY.maxZ, LAND_MAX_Z + SEA_M);
+  fill(EAST_ONLY_X, east, CITY.maxZ, LAND_MAX_Z + SEA_M);
+  fill(west, EAST_ONLY_X, LAND_MAX_Z - 200, LAND_MAX_Z + SEA_M);
   return slabs;
 }
 

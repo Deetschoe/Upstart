@@ -12,9 +12,10 @@
 
 import type { Material, WebGLProgramParametersWithUniforms } from 'three';
 
-import { SF_SHEET_Y } from '../world/sf-sea.js';
+import { SF_SHEET_Y, SF_SUNK_BRIDGE } from '../world/sf-sea.js';
 import { CITY_FRAGMENT_HEAD, CITY_UNIFORMS } from './city-shader.js';
 import { VICTORIAN_GLSL, VICTORIAN_UNIFORMS, VICTORIAN_VERTEX } from './victorian-shader.js';
+import { BAY_DRIFT, BAY_NOW_GLSL } from '../bay/fog.js';
 import { AIR_WASH, SKY_OVER } from './sky-paint.js';
 import { SF_GROUND_GLSL, SF_YARDS_GLSL, SF_GROUND_SURFACE } from './sf-ground-shader.js';
 import { KEPT_DOOR_UNIFORM } from './street-art.js';
@@ -97,6 +98,11 @@ const FRAGMENT_HEAD = /* glsl */ `
 // The water round the model, airport/peninsula.ts's own colour, in the light's terms.
 const vec3 SF_WATER = vec3(0.0497, 0.2423, 0.2961);
 const float SF_SHEET_Y = ${SF_SHEET_Y.toFixed(3)};
+// See SF_SUNK_BRIDGE in world/sf-sea.ts.
+bool sfSunk(vec3 at) {
+  return at.x > ${SF_SUNK_BRIDGE.minX.toFixed(1)} && at.y < ${SF_SUNK_BRIDGE.topM.toFixed(1)}
+    && abs(dot(at.xz - vec2(${SF_SUNK_BRIDGE.x.toFixed(1)}, ${SF_SUNK_BRIDGE.z.toFixed(1)}), vec2(${String(SF_SUNK_BRIDGE.acrossX)}, ${String(SF_SUNK_BRIDGE.acrossZ)}))) < ${SF_SUNK_BRIDGE.halfM.toFixed(1)};
+}
 float sfFlag(float flags, float bit) {
   return step(0.5, mod(floor(flags / bit), 2.0));
 }
@@ -437,6 +443,7 @@ void sfLandmark(inout vec3 colour, inout vec3 glow, float gleam) {
  */
 const FRAGMENT_FOG = /* glsl */ `
 #ifdef USE_FOG
+  vec3 bare = gl_FragColor.rgb;
   float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
   if (vSurfaceB.x > 9.5 && vSurfaceB.x < 19.5) {
     // Gone all the same before the camera stops drawing.
@@ -453,6 +460,11 @@ const FRAGMENT_FOG = /* glsl */ `
     gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, vec3(1.0, 0.94, 0.86), 0.45 - 0.42 * cityNight), sheets * bank);
   }
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+  // The sheet of water in the model runs on into the one round it.
+  if ((abs(vCityPosition.y - SF_SHEET_Y * 0.5) < 0.022 && vSurfaceB.x > 8.5 && vSurfaceB.x < 9.5) || sfSunk(vCityPosition)) {
+    gl_FragColor.rgb = bayWater(bare, vFogDepth, fogColor, cityNight);
+  }
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, overIt.rgb, overIt.a);
 #endif
 `;
 
@@ -619,6 +631,13 @@ const DISTANT_GROUND_COLOUR = /* glsl */ `
     diffuseColor.rgb *= 1.0 - dim * cityNight;
 `;
 
+const SUNK_COLOUR = /* glsl */ `
+  if (sfSunk(vCityPosition)) {
+    diffuseColor.rgb = SF_WATER;
+    cityGlow = vec3(0.0);
+  }
+`;
+
 /**
  * What the city's faces are drawn as: a program each, not one with a branch for each.
  *
@@ -685,15 +704,19 @@ export function withSfDetail<T extends Material>(material: T, part: Page): T {
     shader.uniforms['cityDoors'] = KEPT_DOOR_UNIFORM;
     if (part === 'victorian') shader.uniforms['victorianShow'] = VICTORIAN_UNIFORMS.show;
     shader.uniforms['cityHands'] = CITY_UNIFORMS.hands;
+    shader.uniforms['bayNow'] = BAY_DRIFT;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${VERTEX_HEAD}`)
       .replace('#include <project_vertex>', `#include <project_vertex>${VERTEX_BODY}${vertex}`);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <fog_pars_fragment>',
-        `#include <fog_pars_fragment>\n#define CITY_FRONTS_ONLY\n${CITY_FRAGMENT_HEAD}${FRAGMENT_HEAD}${page}`,
+        `#include <fog_pars_fragment>${BAY_NOW_GLSL}\n#define CITY_FRONTS_ONLY\n${CITY_FRAGMENT_HEAD}${FRAGMENT_HEAD}${page}`,
       )
-      .replace('#include <color_fragment>', `${COLOUR_HEAD}${colour}}`)
+      .replace(
+        '#include <color_fragment>',
+        `${COLOUR_HEAD}${colour}${part === 'houses' ? '' : SUNK_COLOUR}}`,
+      )
       .replace(
         '#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>\ntotalEmissiveRadiance += cityGlow;',

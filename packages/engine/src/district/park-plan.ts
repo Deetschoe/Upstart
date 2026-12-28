@@ -131,18 +131,39 @@ const taken: Standing[] = [];
 /** From a sitter's own side, down the hill and towards the towers. */
 export const VIEW_TURN = Math.PI * 0.78;
 
+/** Two people with a frisbee, on the one long gap in the crowd of the slope. */
+export const THROWERS: readonly [Spot, Spot] = Object.freeze([[-535, 287], [-528, 267]] as const); // prettier-ignore
+
 /** Blankets: thick on the slope with the view, thinner on the lawns below. */
-export const BLANKETS: readonly Standing[] = Object.freeze([
+const FIRST_COMERS: readonly Standing[] = Object.freeze([
   ...strew(17, 101, 2.4, 6, [-560, -478, 236, 386], taken),
   ...strew(9, 131, 2.4, 8, [-558, -478, 126, 210], taken),
   ...strew(9, 151, 2.4, 8, [-468, -416, 60, 208], taken),
   ...strew(7, 171, 2.4, 8, [-460, -416, 238, 388], taken),
 ]);
-export const DOGS: readonly Standing[] = strew(9, 201, 1.5, 4, [-468, -416, 110, 300], taken);
+const LAWN_DOGS: readonly Standing[] = strew(9, 201, 1.5, 4, [-468, -416, 110, 300], taken);
 export const TREES: readonly Standing[] = Object.freeze([
   ...strew(26, 301, 2.2, 7, [-588, -414, 56, 210], taken),
   ...strew(20, 331, 2.2, 7, [-588, -548, 236, 392], taken),
   ...strew(16, 351, 2.2, 8, [-468, -414, 238, 392], taken),
+]);
+
+// Everybody who came later. After the trees, so that those stay where they were.
+for (let n = 0; n <= 4; n += 1) {
+  const [[u0, v0], [u1, v1]] = THROWERS;
+  taken.push({ u: u0 + ((u1 - u0) * n) / 4, v: v0 + ((v1 - v0) * n) / 4, turn: 0, seed: 0 });
+}
+/** Little shades against the wind, on the slope only: that is where the afternoon is spent. */
+export const TENTS: readonly Standing[] = strew(6, 401, 2.6, 6, [-560, -478, 236, 386], taken);
+export const BLANKETS: readonly Standing[] = Object.freeze([
+  ...FIRST_COMERS,
+  ...strew(18, 421, 2.2, 4.4, [-560, -478, 236, 386], taken),
+  ...strew(5, 451, 2.2, 5, [-558, -478, 126, 210], taken),
+  ...strew(5, 471, 2.2, 5, [-468, -416, 60, 208], taken),
+]);
+export const DOGS: readonly Standing[] = Object.freeze([
+  ...LAWN_DOGS,
+  ...strew(5, 491, 1.5, 2.6, [-556, -482, 240, 380], taken),
 ]);
 
 const along = (u: number, v: number, turn: number): Standing =>

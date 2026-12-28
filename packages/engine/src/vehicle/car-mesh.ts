@@ -1118,7 +1118,7 @@ export function createCarMesh(budget: SceneBudget, materials: MaterialRegistry):
 
   const wheels = budget.addInstanced(
     `car-wheels-${String(ordinal)}`,
-    new InstancedMesh(buildWheelGeometry(), materials.get('car-wheel'), WHEEL_PLACEMENTS.length),
+    new InstancedMesh(buildWheelGeometry(), materials.get('landmarks'), WHEEL_PLACEMENTS.length),
     'Four spoked wheels from one geometry, re-posed every frame for steer and spin.',
   );
   // The matrices change every frame, so the GPU driver is told that up front rather than

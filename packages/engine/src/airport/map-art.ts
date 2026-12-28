@@ -96,12 +96,9 @@ export function mapArt(): MapArt {
     names: Object.freeze([
       name('Mission', -120, 1620, 9000, false, 2000),
       name('San Francisco', 300, -500, 40000, false, 9000),
-      name('Daly City', -900, 3300, 14000),
-      name('San Bruno Mountain', -100, 7200, 14000),
+      name('San Bruno Mountain', -1400, 10386, 30000),
       name('South San Francisco', 700, 12400, 30000),
       name('US 101', 2050, 9300, 9000, true),
-      name('Bay', 4600, 9000, 40000, true),
-      name('Pacific', -3300, 9000, 40000, true),
     ]),
     airport: Object.freeze({ x: FRONT_X, z: DOOR_Z }),
   });

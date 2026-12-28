@@ -38,6 +38,7 @@ describe('city shader patches', () => {
     expect(city.fragment).toContain('void cityWall');
     expect(city.fragment).toContain('cityWall(diffuseColor.rgb');
     expect(city.fragment).toContain('totalEmissiveRadiance += cityGlow');
+    expect(city.fragment).toContain('reflectedLight.indirectDiffuse *=');
 
     const leaves = patched(withFoliage(new MeshLambertMaterial()));
     expect(leaves.vertex).toContain('attribute float sway');

@@ -176,8 +176,19 @@ missing road and pavement on the model's own land, and `BARE` in `plan.ts` lists
 
 **The Mission ends in fog.** `district/edge.ts` says where, and turns walkers, flyers and cars back round.
 `render/edge-fog.ts` adds the bank to three's own fog chunks, so it is not a thing in the scene and costs
-no draw call. Only the exponential fog has it, which is the Mission's; the city's is linear. In the bank the
-low sky goes too (`SKY_INK.haze`), or the roofs it hides would stand out against the blue.
+no draw call. That bank is only in the exponential fog, the Mission's; the city's is linear and has the one in
+`bay/fog.ts`, worked out first, so that what is lost in it is not shaded. In the bank the
+low sky goes too (`SKY_INK.haze`), or the roofs it hides would stand out against the blue. The west of the
+city ends the same way (`CITY_PARTS`).
+
+**What is round the city is `bay/`.** `far-land.ts` is the hills, islands, bridges and lamps of the whole Bay
+Area: three draws and about 12,000 triangles, drawn right after the sky, with their depth folded in behind the
+world's, so that the world always stands in front. `scripts/bay-round.mjs` makes its two data files, the hills
+from USGS 3DEP and the map from Census shore lines and roads, with the parks from OpenStreetMap. The fog over
+the southern and western hills (`fog.ts`) is not a thing in the scene. It is a layer with a place, a depth and
+a top, and the shaders of the houses, the ground, the cars and the hills each work out how much of it lies
+before them. So it covers nothing twice, a hill taller than it is an island in it, and driving in is the same
+thing from closer.
 
 **Street art is in the wall shader** (`render/street-art.ts`), picked by the wall's own number. How much
 there is depends on the quarter. `keepDoorsClean` keeps it off the companies' doors.

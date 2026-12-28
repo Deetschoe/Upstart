@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { resolveSfDrive } from './sf-arrival.js';
 import { resolveSfWalk, type SfHeightfield } from './sf-heightfield.js';
-import { SF_SEA_FLOOR_Y, SF_SHEET_Y, withSfSea } from './sf-sea.js';
+import { isSunkBridge, SF_SEA_FLOOR_Y, SF_SHEET_Y, withSfSea } from './sf-sea.js';
 
 /** A cliff in the west, a quay, and the flat sheet from x = 60 on. A pier runs out at z = 50. */
 const land: SfHeightfield = {
@@ -80,5 +80,18 @@ describe('the sea round San Francisco', () => {
     // And it can still back away.
     const back = { x: at.x - 0.3, z: at.z, headingRad: Math.PI / 2, speedMps: -5 };
     expect(resolveSfDrive(field, at, back, 2.1).x).toBeLessThan(at.x);
+  });
+});
+
+describe('the bridge that lies on the water', () => {
+  it('is water along its line, out from the shore and no farther to the sides', () => {
+    expect(isSunkBridge(3300, -1753)).toBe(true);
+    expect(isSunkBridge(3720, -2248)).toBe(true);
+    expect(isSunkBridge(2800, -1162)).toBe(false);
+    expect(isSunkBridge(3300, -1500)).toBe(false);
+    const all = { ...land, minX: 2700, minZ: -2900, cellM: 1, cols: 1200, rows: 2000 };
+    const wet = withSfSea({ ...all, heightAt: () => 0.4 }, () => true);
+    expect(wet.isSea?.(3300, -1753)).toBe(true);
+    expect(wet.isSea?.(3300, -1500)).toBe(false);
   });
 });

@@ -39,6 +39,8 @@ import {
   type Material,
 } from 'three';
 
+import { farFogMaterial, farMaterial } from '../bay/far-shader.js';
+
 import { withCarLamps, withCityDetail, withFoliage, withStreetLight } from './city-shader.js';
 import { installEdgeFog } from './edge-fog.js';
 import { withMirror } from './mirror-shader.js';
@@ -94,10 +96,10 @@ export const MATERIAL_KEYS = Object.freeze([
   'terrain',
   'buildings',
   'props',
+  // Plain paint, out of the vertices. The wheels of the cars are in it too: `vehicle/car-mesh.ts`.
   'landmarks',
   'car-body',
   'car-glass',
-  'car-wheel',
   // Smoke off a spinning tyre and the rubber it leaves: `vehicle/tyre-smoke.ts`.
   'tyre-smoke',
   'sky-dome',
@@ -121,6 +123,9 @@ export const MATERIAL_KEYS = Object.freeze([
   'sights',
   // Still water with the world upside down in it. See `render/mirror-shader.ts`.
   'mirror',
+  // Everything round the city: hills, water, bridges, fog. See `bay/far-land.ts`.
+  'far-land',
+  'far-fog',
 ] as const);
 
 export type MaterialKey = (typeof MATERIAL_KEYS)[number];
@@ -166,10 +171,6 @@ function build(key: MaterialKey): Material {
         opacity: 0.45,
         depthWrite: false,
       });
-    case 'car-wheel':
-      // Vertex colours, for the alloys. One material still covers the whole wheel.
-      return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
-
     case 'tyre-smoke':
       // Blended, with its own alpha at every corner. Lit, so that it is not white at night.
       return new MeshLambertMaterial({
@@ -253,6 +254,10 @@ function build(key: MaterialKey): Material {
 
     case 'mirror':
       return withMirror(new MeshBasicMaterial({ vertexColors: true }));
+    case 'far-land':
+      return farMaterial();
+    case 'far-fog':
+      return farFogMaterial();
 
     case 'props-atlas':
       // Colour comes from the atlas texture, not the vertex buffer; flat shading keeps

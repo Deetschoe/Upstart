@@ -82,6 +82,8 @@ export const SKY_INK = Object.freeze({
   shade: { value: new Color() },
   sunward: { value: new Vector3(0, 1, 0) },
   sunColour: { value: new Color() },
+  /** What white paper lying on open ground looks like. For what no light of three's reaches. */
+  ground: { value: new Color() },
   /** How strongly the rings round the sun show. 0 once it has set. */
   rings: { value: 0 },
   /** How far the low sky is lost in fog, `0`–`1`. Written by whoever knows the camera is in some. */
@@ -249,7 +251,7 @@ const SKY_BODY = /* glsl */ `
     // The foot of the nearest sheet is the horizon itself.
     ink = mix(inkHorizon, ink, smoothstep(0.0, 1.1, deg));
     // In a bank of fog there is no sky for a faded roof to be cut out of.
-    ink = mix(ink, inkHorizon, inkHaze * (1.0 - smoothstep(24.0, 70.0, deg)));
+    ink = mix(ink, inkHorizon, inkHaze * (1.0 - smoothstep(34.0, 88.0, deg)));
     diffuseColor.rgb = ink;
   }
 }
@@ -303,6 +305,7 @@ export function withPaperClouds<T extends Material>(material: T): T {
     inkLit: SKY_INK.lit,
     inkShade: SKY_INK.shade,
     inkSunward: SKY_INK.sunward,
+    inkHaze: SKY_INK.haze,
   });
   material.onBeforeCompile = (shader): void => {
     bind(shader);
@@ -325,13 +328,15 @@ export function withPaperClouds<T extends Material>(material: T): T {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying float vLit;\nuniform vec3 inkLit, inkShade;',
+        '#include <common>\nvarying float vLit;\nuniform vec3 inkLit, inkShade;\nuniform float inkHaze;',
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
   float litEdge = max(fwidth(vLit), 0.004);
-  diffuseColor.rgb *= mix(inkShade, inkLit, 0.45 * smoothstep(0.24, 0.24 + litEdge, vLit) + 0.55 * smoothstep(0.42, 0.42 + litEdge, vLit));`,
+  diffuseColor.rgb *= mix(inkShade, inkLit, 0.45 * smoothstep(0.24, 0.24 + litEdge, vLit) + 0.55 * smoothstep(0.42, 0.42 + litEdge, vLit));
+  // From inside a bank of fog there are none.
+  diffuseColor.a *= 1.0 - 0.94 * inkHaze;`,
       );
   };
   material.customProgramCacheKey = (): string => 'paper-clouds';
