@@ -1,11 +1,11 @@
 /**
- * The hand that holds the phone, and the picture behind its icons.
+ * The hand that holds the phone.
  *
- * Both are drawn the way the icons are, flat colour and one dark line, so that the phone is
+ * It is drawn the way the icons are, flat colour and one dark line, so that the phone is
  * printed on the same paper as everything else and costs the renderer nothing.
  */
 
-import { BRIDGE, DAY_SKY, INK, NIGHT_SKY, PAPER } from '../ui/paper.js';
+import { INK, PAPER } from '../ui/paper.js';
 
 const LINE = `stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
 
@@ -45,24 +45,4 @@ export function fingersDrawing(skin: string): string {
 export function thumbsDrawing(skin: string): string {
   const thumb = `<path d="M-34 600C-40 540 -30 480 -8 452C6 434 26 446 20 470C12 502 22 540 40 600Z" fill="${skin}" ${LINE}/><path d="M0 456C6 449 14 453 13 463C11 472 9 478 5 482C-1 480 -5 476 -6 471C-5 465 -3 460 0 456Z" fill="#fff" fill-opacity=".42"/>`;
   return drawing(ASIDE, `${thumb}<g transform="translate(900 0) scale(-1 1)">${thumb}</g>`);
-}
-
-/** The bridge out of the fog, by day or by night. */
-export function wallpaper(isNight: boolean): string {
-  const [sky, far, near, light] = isNight
-    ? [NIGHT_SKY, '#324468', '#1b2640', '#fff3c4']
-    : [DAY_SKY, '#8fb7a0', '#4f8064', '#ffd23f'];
-  const fog = isNight ? '#5b6b8c' : '#ffffff';
-  const tower = (x: number, scale: number): string =>
-    `<g transform="translate(${String(x)} 470) scale(${String(scale)})" fill="none" stroke="${BRIDGE}" stroke-width="13"><path d="M-17 0V-236M17 0V-236M-17 -222H17M-17 -168H17M-17 -112H17M-17 -56H17"/></g>`;
-  return `<svg viewBox="0 0 326 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-<rect width="326" height="640" fill="${sky}"/>
-<circle cx="256" cy="96" r="26" fill="${light}" stroke="${INK}" stroke-width="2.5"/>
-<path d="M0 452C40 424 88 418 128 436C176 398 240 392 326 420V640H0Z" fill="${far}"/>
-<path d="M-10 236C40 372 60 420 82 432M82 240C120 420 220 440 262 300M262 300C290 380 310 410 336 424" fill="none" stroke="${BRIDGE}" stroke-width="5"/>
-${tower(82, 1)}${tower(262, 0.72)}
-<path d="M-10 452H336" stroke="${BRIDGE}" stroke-width="12"/>
-<path d="M0 492C30 470 62 474 84 486C112 466 150 468 172 484C206 464 246 470 268 486C290 474 312 474 326 484V640H0Z" fill="${fog}" fill-opacity=".86"/>
-<path d="M0 566C52 532 116 530 168 556C222 528 280 534 326 562V640H0Z" fill="${near}"/>
-</svg>`;
 }

@@ -125,6 +125,7 @@ export {
   SAVED_PLACES_KEY,
   withSavedPins,
 } from './gameplay/saved-places.js';
+export { readPlaceText, type SaidPlace } from './gameplay/place-text.js';
 export type { SavedPlace, SavedPlaces, SavedStorage } from './gameplay/saved-places.js';
 export { createPlaceFinder, searchPlaces, suggestPlaces } from './world/place-search.js';
 export type { PlaceAnswer, PlaceFinder, PlaceFinderHost, PlaceHit } from './world/place-search.js';
@@ -559,6 +560,9 @@ export type {
   ActionLook,
   PageFact,
   PhoneRowLook,
+  PhoneTalk,
+  PhoneJob,
+  JobStamp,
   ReviewCard,
   ReviewJob,
   StartupOffer,

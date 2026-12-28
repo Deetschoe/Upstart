@@ -226,6 +226,8 @@ export interface MenuPadOptions {
   /** Keys, by `code`, that stay the game's: a card shown over a moving street owns only its own. */
   readonly passKeys?: readonly string[];
   readonly onFeedback?: (kind: MenuFeedback, device: MenuDevice) => void;
+  /** What it sounds like. Left out, like every other menu. */
+  readonly sound?: (kind: MenuFeedback) => void;
   /** The device in use, the labels on it, or whether a pad is awake has changed. */
   readonly onDeviceChange?: (pad: MenuPad) => void;
   /** Pointing at a control focuses it, so there is only ever one highlight. Off by default. */
@@ -288,6 +290,8 @@ function isTextField(node: Element | null): boolean {
 function isUsable(node: HTMLElement): boolean {
   return (
     !node.matches(':disabled,[aria-disabled=true]') &&
+    // A screen on its way out is a picture of one, and has nothing left to press.
+    node.closest('[inert]') === null &&
     node.getClientRects().length > 0 &&
     getComputedStyle(node).visibility !== 'hidden'
   );
@@ -329,6 +333,11 @@ function boxOf(node: HTMLElement): MenuBox {
 
 export function createMenuPad(options: MenuPadOptions): MenuPad {
   const { root, readPads = browserPads } = options;
+  const sound =
+    options.sound ??
+    ((kind: MenuFeedback): void => {
+      uiSound.menu(kind);
+    });
   const token = {};
   stack.push(token);
   const restoreTo = document.activeElement;
@@ -343,7 +352,7 @@ export function createMenuPad(options: MenuPadOptions): MenuPad {
   const isTop = (): boolean => stack.at(-1) === token;
   uiSound.prepare();
   const feedback = (kind: MenuFeedback): void => {
-    uiSound.menu(kind);
+    sound(kind);
     options.onFeedback?.(kind, device);
   };
 

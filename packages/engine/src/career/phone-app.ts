@@ -5,12 +5,13 @@
  * rows bring a {@link PhoneAppView}.
  */
 
+import { el } from '../places/panel.js';
 import type { MenuSticks } from '../ui/menu-pad.js';
-import type { IconName } from '../ui/icons.js';
+import { icon, type IconName } from '../ui/icons.js';
 import type { PhoneOut } from '../runtime/world-layer.js';
 import type { PhoneApp } from './contract.js';
 
-export type PhoneScreen = PhoneApp | 'startups' | 'camera' | 'photos';
+export type PhoneScreen = PhoneApp | 'startups' | 'camera' | 'photos' | 'friends' | 'settings';
 
 export interface PhoneTile {
   readonly label: string;
@@ -20,14 +21,16 @@ export interface PhoneTile {
 
 export const TILES: Readonly<Record<PhoneScreen, PhoneTile>> = Object.freeze({
   messages: { label: 'Messages', icon: 'message', colour: '#1d6a47' },
+  map: { label: 'Maps', icon: 'map', colour: '#2f7f92' },
   startups: { label: 'Startups', icon: 'company', colour: '#b23a24' },
   jobs: { label: 'Jobs', icon: 'work', colour: '#2b5c8a' },
-  map: { label: 'Map', icon: 'map', colour: '#4f6b2a' },
-  camera: { label: 'Camera', icon: 'camera', colour: '#17233a' },
-  photos: { label: 'Photos', icon: 'picture', colour: '#8a5a00' },
+  camera: { label: 'Camera', icon: 'camera', colour: '#55617a' },
+  photos: { label: 'Photos', icon: 'picture', colour: '#9a5b12' },
   bank: { label: 'Bank', icon: 'bank', colour: '#0f6668' },
   calendar: { label: 'Calendar', icon: 'calendar', colour: '#7a3b6d' },
   company: { label: 'Company', icon: 'star', colour: '#5b4a9c' },
+  friends: { label: 'Friends', icon: 'people', colour: '#a8436a' },
+  settings: { label: 'Settings', icon: 'gear', colour: '#6b6152' },
 });
 
 /** The order they stand in, which is also what their numbers and Q and E go by. */
@@ -37,6 +40,8 @@ export interface PhoneAppView {
   readonly root: HTMLElement;
   /** What has the focus once it is open. */
   first(): HTMLElement | null;
+  /** One thing in it, by its id: the conversation a notice was about. */
+  goTo?(id: string): void;
   /** Every frame while it is on the screen. */
   update?(deltaS: number): void;
   onKey?(event: KeyboardEvent): boolean;
@@ -53,6 +58,27 @@ export interface PhoneAppView {
   /** It has gone from the screen, and may be back. */
   hide?(): void;
   dispose(): void;
+}
+
+/** What an app's title stands on: its own colour, from the top of the phone down. */
+export function bandOf(app: PhoneScreen, title: string = TILES[app].label): HTMLElement {
+  const band = el('div', 'gfc-top gph-band');
+  band.style.background = TILES[app].colour;
+  const heading = el('div');
+  heading.append(el('h2', '', title));
+  band.append(heading);
+  return band;
+}
+
+/** A button that is a picture, and says what it is to whoever cannot see that. */
+export function roundButton(name: IconName, says: string, press: () => void): HTMLButtonElement {
+  const button = el('button', 'gpa-round');
+  button.type = 'button';
+  button.setAttribute('aria-label', says);
+  button.title = says;
+  button.append(icon(name, 21));
+  button.addEventListener('click', press);
+  return button;
 }
 
 /** Keys belong to the text while there is some being written. */

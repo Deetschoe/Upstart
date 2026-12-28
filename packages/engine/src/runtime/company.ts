@@ -13,6 +13,7 @@ import type { FriendRide, LocalPosition, PlainLook, PlayerId } from '@upstart/sh
 import type { CharacterLook } from '../character/look.js';
 import { pictured } from '../hud/prompt-text.js';
 import type { IconName } from '../ui/icons.js';
+import type { FriendLine, FriendsHost } from './world-layer.js';
 import type { MapPin } from '../ui/map-pins.js';
 import type { PauseEntry } from '../ui/pause-menu.js';
 import type { LoanedRide } from '../vehicle/loaned.js';
@@ -34,6 +35,8 @@ export interface Company {
   say(icon: IconName, text: string): void;
   /** Down on the pavement near a friend. False while there is no way to go there yet. */
   goTo(playerId: PlayerId): boolean;
+  /** Somebody in the room said something, the player among them. */
+  heard(from: string, text: string, isMine: boolean): void;
 }
 
 export interface CompanyHost {
@@ -49,6 +52,10 @@ export interface CompanyHost {
 }
 
 export interface CompanyInside extends Company {
+  /** The same for the phone. */
+  readonly friends: FriendsHost;
+  /** Who takes what the player says to the others, or `null` while nobody does. */
+  setDelivery(deliver: ((text: string) => boolean) | null): void;
   readonly isHere: boolean;
   pauseEntries(): readonly PauseEntry[];
   /** The same array until somebody has moved. */
@@ -66,6 +73,8 @@ const OWN: Readonly<Record<'car' | 'bike', FriendRide>> = Object.freeze({
 });
 /** What a line of the game's own is written with, and a friend's name is not. */
 const MARKS = /[⟦⟧⟨⟩]/gu;
+/** As much of a conversation as anybody scrolls back through. */
+const MOST_LINES = 60;
 const NOBODY: readonly MapPin[] = Object.freeze([]);
 
 const pinOf = (playerId: PlayerId, name: string, { x, z }: LocalPosition): MapPin => ({
@@ -83,8 +92,36 @@ export function createCompany(host: CompanyHost): CompanyInside {
   let pinnedAtMs = -Infinity;
   let worn: CharacterLook | null = null;
   let shown: PlainLook | null = null;
+  let version = 0;
+  let lines: readonly FriendLine[] = [];
+  let deliver: ((text: string) => boolean) | null = null;
 
-  return {
+  const company: CompanyInside = {
+    friends: {
+      get version() {
+        return version;
+      },
+      get names() {
+        return friends;
+      },
+      get lines() {
+        return lines;
+      },
+      say: (text) => deliver?.(text) === true,
+      pins: () => company.pins(performance.now()),
+      entries: () => entries(),
+      goTo: (playerId) => company.goTo(playerId),
+    },
+
+    setDelivery(next): void {
+      deliver = next;
+    },
+
+    heard(from, text, isMine): void {
+      version += 1;
+      lines = [...lines, { id: version, from, text, isMine }].slice(-MOST_LINES);
+    },
+
     get isHere() {
       return friends.size > 0;
     },
@@ -92,6 +129,7 @@ export function createCompany(host: CompanyHost): CompanyInside {
     setFriends(names): void {
       const wasHere = friends.size > 0;
       friends = names;
+      version += 1;
       pinnedAtMs = -Infinity;
       if (wasHere !== friends.size > 0) host.onChange();
     },
@@ -157,4 +195,5 @@ export function createCompany(host: CompanyHost): CompanyInside {
       return at !== undefined && name !== undefined && host.goThere(pinOf(playerId, name, at));
     },
   };
+  return company;
 }

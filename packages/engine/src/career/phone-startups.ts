@@ -14,7 +14,7 @@ import { mapIcon, WAYPOINT_COLOUR } from '../ui/map-look.js';
 import type { MapPin } from '../ui/map-pins.js';
 import { BRIDGE, INK, INK_SOFT, PAPER, PAPER_SHADE, PARK, addStyle } from '../ui/paper.js';
 import { COMPANY_TYPE_IDS, COMPANY_TYPES } from './company-types.js';
-import { isTyping, TILES, type PhoneAppView } from './phone-app.js';
+import { bandOf, isTyping, roundButton, type PhoneAppView } from './phone-app.js';
 import { createPhoneMap, type PhoneMap } from './phone-map.js';
 import {
   awayFrom,
@@ -33,11 +33,9 @@ const DISTANCE_S = 1;
 
 const STYLE = `
 .gpa{display:flex;flex-direction:column;flex:1;min-height:0}
-.gph .gpa .gfc-top{gap:8px;border:0;padding-bottom:7px}
-.gfp .gpa-round{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:${PAPER_SHADE};line-height:0}
-.gfp .gpa-round:hover,.gfp .gpa-round[aria-pressed=true],.gfp .gpa-round[aria-checked=true]{background:${INK};color:${PAPER}}
+.gph .gpa .gfc-top{gap:8px}
 .gph .gpa-pair{flex:none;display:flex;padding:2px;border-radius:21px;background:${PAPER_SHADE}}
-.gpa-search{display:flex;align-items:center;gap:8px;margin:0 14px;height:40px;padding:0 9px 0 12px;border-radius:20px;box-shadow:inset 0 0 0 1.5px ${INK}}
+.gpa-search{display:flex;align-items:center;gap:8px;margin:11px 14px 0;height:40px;padding:0 9px 0 12px;border-radius:20px;box-shadow:inset 0 0 0 1.5px ${INK}}
 .gpa-search:focus-within{box-shadow:inset 0 0 0 2.5px ${BRIDGE}}
 .gfp.gph .gpa-search input:focus{outline:none!important}
 .gfp .gpa-search input{flex:1;min-width:0;height:100%;border:0;padding:0;background:none;color:${INK};font:inherit;font-size:16px;font-weight:650;outline:none;user-select:text;-webkit-user-select:text}
@@ -120,22 +118,7 @@ export function createPhoneStartups(options: PhoneStartupsOptions): PhoneAppView
   const rows = new Map<Startup, { readonly row: HTMLElement; readonly off: HTMLElement }>();
 
   const root = el('div', 'gpa');
-  const top = el('div', 'gfc-top');
-  const mark = icon(TILES.startups.icon, 22, 'gph-mark');
-  mark.style.background = TILES.startups.colour;
-  const title = el('div');
-  title.append(el('h2', '', TILES.startups.label));
-  top.append(mark, title);
-
-  function roundButton(name: IconName, says: string, press: () => void): HTMLButtonElement {
-    const button = el('button', 'gpa-round');
-    button.type = 'button';
-    button.setAttribute('aria-label', says);
-    button.title = says;
-    button.append(icon(name, 21));
-    button.addEventListener('click', press);
-    return button;
-  }
+  const top = bandOf('startups');
 
   if (home !== null) {
     top.append(

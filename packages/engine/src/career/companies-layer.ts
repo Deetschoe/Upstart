@@ -277,7 +277,10 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
         armClear: (from, to) => armInRoom(size, origin, from, to),
       },
     };
-    if (where.kind === 'office') director?.visited(where.company.id);
+    if (where.kind === 'office') {
+      director?.visited(where.company.id);
+      options.onVisit?.(where.company);
+    }
     stage();
     return inside;
   }

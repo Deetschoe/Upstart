@@ -4,7 +4,7 @@ import { el } from '../places/panel.js';
 import { icon, type IconName } from '../ui/icons.js';
 import { BRIDGE, INK, PAPER, PAPER_SHADE, addStyle } from '../ui/paper.js';
 import type { AlbumPicture, SnapshotAlbum } from '../ui/snapshot-album.js';
-import { TILES, type PhoneAppView } from './phone-app.js';
+import { bandOf, type PhoneAppView } from './phone-app.js';
 import { addStampStyle, stampOf } from './phone-stamp.js';
 
 const STYLE_ID = 'upstart-phone-photos-style';
@@ -54,12 +54,7 @@ export function createPhonePhotos(options: PhonePhotosOptions): PhoneAppView {
   let open: number | null = null;
 
   const root = el('div', 'gpp');
-  const top = el('div', 'gfc-top');
-  const mark = icon(TILES.photos.icon, 22, 'gph-mark');
-  mark.style.background = TILES.photos.colour;
-  const title = el('div');
-  title.append(el('h2', '', TILES.photos.label));
-  top.append(mark, title);
+  const top = bandOf('photos');
   const grid = el('div', 'gpp-grid');
   grid.setAttribute('role', 'group');
   grid.setAttribute('aria-label', 'Your pictures');

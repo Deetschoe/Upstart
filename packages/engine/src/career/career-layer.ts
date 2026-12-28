@@ -17,8 +17,8 @@ import { pictured } from '../hud/prompt-text.js';
 import type { LayerGoal, WorldFrame, WorldLayerFactory } from '../runtime/world-layer.js';
 import type { MapPin } from '../ui/map-pins.js';
 import { companyTypeOf } from './company-types.js';
+import { createPhoneLife, type CompanySign } from './phone-life.js';
 import { careerPhoneViews } from './phone-views.js';
-import type { Startup } from './startup-list.js';
 import { createCompaniesLayer } from './companies-layer.js';
 import type { CareerDirector, CareerTarget } from './contract.js';
 import { daySkyMs } from './day-sky.js';
@@ -80,7 +80,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
     const doors = new Map<string, TargetPlace>();
     let pins: readonly MapPin[] = isCareer ? [HOME_PIN] : [];
     /** Everything about a company but what it offers, which the rules say. */
-    let signs: ReadonlyMap<string, Pick<Startup, 'name' | 'type' | 'colour' | 'pin'>> = new Map();
+    let signs: ReadonlyMap<string, CompanySign> = new Map();
     let shown: CareerTarget | null = null;
     let frameNow: WorldFrame | null = null;
 
@@ -106,24 +106,40 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       }
     };
 
+    const life = createPhoneLife({
+      host,
+      director,
+      signs: () => signs,
+      isOpenCity: !isCareer,
+    });
+    const onTarget = (target: CareerTarget): void => {
+      shown = target;
+      // The one marked on the map would win over it.
+      host.phone?.clearWaypoint();
+      const place = locate(target);
+      if (place !== null) host.note(pictured('pin', place.name));
+    };
     const screens = createCareerScreens({
       host,
       director,
       locate,
       isCovered: () => companies.busy === true,
-      onTarget: (target) => {
-        shown = target;
-        // The one marked on the map would win over it.
-        host.phone?.clearWaypoint();
-        const place = locate(target);
-        if (place !== null) host.note(pictured('pin', place.name));
-      },
+      onTarget,
+      phoneLife: life,
       phoneViews: careerPhoneViews({
         host,
         director,
         signs: () => signs,
         home: isCareer ? HOME_PIN : null,
         frame: () => frameNow,
+        life,
+        distanceTo: (target) => {
+          const place = locate(target);
+          if (place === null || frameNow === null) return null;
+          const { x, z } = frameNow.player;
+          return Math.hypot(place.x - x, place.z - z);
+        },
+        onTarget,
       }),
     });
     const companies = createCompaniesLayer({
@@ -152,6 +168,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       onWork: (job) => {
         screens.play(job);
       },
+      onVisit: life.visited,
       isWorking: () => screens.working,
       // Ahead of the night, or a shift from yesterday would be paid tomorrow.
       beforeSleep: () => {
@@ -181,6 +198,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
         const asked = shown === null ? null : locate(shown);
         const { x, z } = frame.player;
         if (asked !== null && Math.hypot(asked.x - x, asked.z - z) < ARRIVED_M) shown = null;
+        life.update(frame);
         screens.update(frame);
         // Not over an elevator's buttons, in the middle of a door, or behind a menu.
         if (!frame.held && frame.player.alive && companies.busy !== true) screens.showPage();

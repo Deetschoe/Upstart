@@ -9,7 +9,7 @@
  * Who may come in is in `friend-link.ts`, when to try again in `friend-connection.ts`.
  */
 
-import { createNameTags, createVoiceChat } from '@upstart/engine';
+import { createNameTags, createVoiceChat, readPlaceText } from '@upstart/engine';
 import type { PauseEntry, PlayerIdentity, Runtime, VoiceChat } from '@upstart/engine';
 import type { RelayClient } from '@upstart/net';
 import { isChatEvent, isChatRefusedEvent, isSwingEvent, parseRoomCode } from '@upstart/shared';
@@ -309,8 +309,11 @@ export function startFriends(
     });
     connected.onEvent(({ event, senderId }) => {
       if (isChatEvent(event)) {
-        const name = senderId === connected.playerId ? connected.name : friends.get(senderId);
-        runtime.announce(`${name ?? 'Someone'}: ${event.text}`, 'say');
+        const isMine = senderId === connected.playerId;
+        const name = (isMine ? connected.name : friends.get(senderId)) ?? 'Someone';
+        // A place is a line of the chat like any other, and only the phone has a map to show it on.
+        runtime.announce(`${name}: ${readPlaceText(event.text)?.name ?? event.text}`, 'say');
+        company.heard(name, event.text, isMine);
       } else if (isChatRefusedEvent(event)) {
         runtime.announce('Not so fast', 'error');
       } else if (isSwingEvent(event) && senderId !== connected.playerId) {

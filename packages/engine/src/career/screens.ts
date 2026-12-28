@@ -36,7 +36,9 @@ import { createCourierRun, DROP_REACH_M, dropWithin, type CourierRun } from './c
 import { createFeedbackPanel } from './feedback-panel.js';
 import { createPagePanel } from './page-panel.js';
 import type { PhoneScreen } from './phone-app.js';
+import type { PhoneLife } from './phone-life.js';
 import { watchPhoneNews } from './phone-news.js';
+import { createNoticeSlip } from './phone-notice.js';
 import { createPhonePanel, type PhonePanel, type PhoneViews } from './phone-panel.js';
 import { addPhoneStyle } from './phone-style.js';
 import { createSupportPanel } from './support-panel.js';
@@ -63,6 +65,8 @@ export interface CareerScreensOptions {
   readonly onTarget?: (target: CareerTarget) => void;
   /** The apps of the phone that are more than rows of the director's. */
   readonly phoneViews?: PhoneViews;
+  /** What goes on on it while it is in the pocket. */
+  readonly phoneLife?: PhoneLife;
 }
 
 export type WorkDone = (result: WorkResult, feedback: WorkFeedback) => void;
@@ -104,7 +108,8 @@ interface Round {
 }
 
 export function createCareerScreens(options: CareerScreensOptions): CareerScreens {
-  const { host, director, locate, onTarget, phoneViews, isCovered = () => false } = options;
+  const { host, director, locate, onTarget, phoneViews, phoneLife } = options;
+  const { isCovered = () => false } = options;
   const { inventory } = host;
   // Now and not with the first phone: new rules make the browser look at the whole page again.
   addPhoneStyle();
@@ -224,10 +229,27 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
   }
 
   const hasNews = watchPhoneNews(director);
+  const slip = createNoticeSlip({
+    onto: host.container,
+    ring: () => phoneLife?.prefs.ring ?? 'none',
+  });
+  /** Over the street, and never over anything that is being read. */
+  function tellStreet(frame: WorldFrame): void {
+    if (panel !== null || isCovered() || !frame.player.alive || frame.detached) {
+      slip.clear();
+      return;
+    }
+    if (frame.held) return;
+    slip.update(frame.deltaS);
+    // One at a time: what comes while there is one up waits for it to go.
+    if (slip.isUp) return;
+    const notice = phoneLife?.takeStreetNotice() ?? null;
+    if (notice !== null) slip.show(notice);
+  }
 
   return {
     get phoneHasNews() {
-      return hasNews();
+      return phoneLife?.hasNews ?? hasNews();
     },
     get phoneOut() {
       return after === null ? (phone?.out ?? null) : null;
@@ -242,6 +264,13 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
         distanceTo,
         ...(onTarget === undefined ? {} : { onTarget }),
         ...(phoneViews === undefined ? {} : { views: phoneViews }),
+        ...(phoneLife === undefined
+          ? {}
+          : {
+              prefs: phoneLife.prefs,
+              unreadIn: phoneLife.unreadIn,
+              takeNotice: phoneLife.takeNotice,
+            }),
         onClose: () => {
           close();
         },
@@ -346,6 +375,7 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
         then();
       }
       panel?.update(frame.held ? 0 : frame.deltaS);
+      tellStreet(frame);
       const shown = director.card();
       const at = round?.run.carried[0]?.target ?? shown?.target ?? null;
       // A laptop would lie half across it.
@@ -399,6 +429,7 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
       breakOff = null;
       shut();
       endRound();
+      slip.clear();
       card.dispose();
     },
   };

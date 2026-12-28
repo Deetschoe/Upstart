@@ -28,6 +28,8 @@ const LATE_MS = 250;
 
 export interface UiSound {
   play(name: CueName): boolean;
+  /** The same, for a sound that is made rather than kept: `make` puts it into `out`, now. */
+  synth(make: (context: BaseAudioContext, out: AudioNode) => void): void;
   menu(kind: MenuSound): void;
   /** Fetches the menu sounds, once, a moment from now. */
   prepare(): void;
@@ -71,22 +73,39 @@ function createUiSound(): UiSound {
     return player;
   }
 
+  /** Now, or as soon as a sleeping context has woken, unless that is too late to be an answer. */
+  function whenAwake(awake: AudioContext, sound: () => void): void {
+    if (awake.state === 'running') {
+      sound();
+      return;
+    }
+    const askedMs = performance.now();
+    void awake.resume().then(
+      () => {
+        if (performance.now() - askedMs < LATE_MS) sound();
+      },
+      () => undefined,
+    );
+  }
+
   function play(name: CueName): boolean {
     const ready = ensure();
     if (ready === null || context === null) return false;
     if (context.state === 'running') return ready.play(name);
-    const askedMs = performance.now();
-    void context.resume().then(
-      () => {
-        if (performance.now() - askedMs < LATE_MS) ready.play(name);
-      },
-      () => undefined,
-    );
+    whenAwake(context, () => ready.play(name));
     return true;
   }
 
   return {
     play,
+    synth(make) {
+      ensure();
+      const [awake, out] = [context, master];
+      if (awake === null || out === null) return;
+      whenAwake(awake, () => {
+        make(awake, out);
+      });
+    },
     menu(kind) {
       play(MENU_CUES[kind]);
     },

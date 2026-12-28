@@ -68,6 +68,14 @@ export interface WayFinder {
   forget(): void;
 }
 
+/** One for each city, however many ways are looked for in it: making one takes a while. */
+const graphs = new WeakMap<StreetMap, StreetGraph>();
+function graphFor(map: StreetMap): StreetGraph {
+  let graph = graphs.get(map);
+  if (graph === undefined) graphs.set(map, (graph = createStreetGraph(map)));
+  return graph;
+}
+
 /** `streets` is the map of the world somebody is in now, or `null` until that is known. */
 export function createWayFinder(streets: () => StreetMap | null): WayFinder {
   let graphOf: StreetMap | null = null;
@@ -90,7 +98,7 @@ export function createWayFinder(streets: () => StreetMap | null): WayFinder {
     }
     if (map !== graphOf || graph === null) {
       graphOf = map;
-      graph = createStreetGraph(map);
+      graph = graphFor(map);
     }
     search = graph.search({
       from: who,

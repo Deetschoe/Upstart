@@ -66,6 +66,7 @@ function setUp(over: Partial<PhoneBody> = {}) {
     body: () => now.body,
     face,
     waypoint: { at: null, toggle: vi.fn(), clear: vi.fn() },
+    streets: () => null,
     land: {} as never,
     landSource: () => null,
   });

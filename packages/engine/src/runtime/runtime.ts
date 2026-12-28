@@ -3315,13 +3315,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
   });
 
+  const streetsHere = createStreetsHere(
+    () => (sfPreview === null ? 'mission' : 'city'),
+    () => layers?.roads() ?? [],
+  );
   const waypoint = createWaypoint({
     budget: sceneBudget,
     container,
-    streets: createStreetsHere(
-      () => (sfPreview === null ? 'mission' : 'city'),
-      () => layers?.roads() ?? [],
-    ),
+    streets: streetsHere,
     onCue: (cue) => {
       const { name, strength } = WAY_CUES[cue];
       mixer.cue(name, { strength });
@@ -3388,6 +3389,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       controller.face(headingRad);
     },
     waypoint,
+    streets: streetsHere,
     land: mapLand,
     landSource: currentMapSource,
   });
@@ -4041,7 +4043,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     staged: () => stage.all(),
     travel,
     isFreeRoam: isCitySession,
-    places: { saved: savedPlaces, finder },
+    places: { saved: savedPlaces, finder, pins: pinsNow },
     isCareer: session === 'career',
     lend,
     get mayLend(): boolean {
@@ -4073,6 +4075,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     isPlayerTalking: () => playerVoice.talking,
     phone: phoneHand.host,
+    friends: company.friends,
   };
   layers = createLayerStack(layerHost, [
     ...(options.layers ?? WORLD_LAYERS),
@@ -6199,6 +6202,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     setChatDelivery(handler: ((text: string) => boolean) | null): void {
       chat.setSayHandler(handler);
+      company.setDelivery(handler);
     },
 
     setPingSource(source: (() => number | null) | null): void {
