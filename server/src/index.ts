@@ -39,3 +39,5 @@ export {
   createRelay,
 } from './relay.js';
 export type { Relay } from './relay.js';
+export { createFriendRooms, roomInAddress } from './friend-rooms.js';
+export type { FriendRooms, FriendRoomsOptions } from './friend-rooms.js';

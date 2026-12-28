@@ -2,58 +2,51 @@
  * What a player looks like beyond the shared appearance contract: face, hair, clothes and
  * the picture on the shirt.
  *
- * Kept in the engine and saved in this browser only. `AvatarAppearance` in `@upstart/shared`
- * is what goes over the relay, and pictures a player pasted must not leave the machine.
+ * Saved in this browser only. Friends in Online Mode are sent `PlainLook` of `@upstart/shared`,
+ * which is this without the prints: pictures a player pasted must not leave the machine.
  */
 
-import type { AvatarAppearance, AvatarId } from '@upstart/shared';
+import {
+  BOTTOMS,
+  EXTRAS,
+  EYEWEAR,
+  EYE_SHAPES,
+  FACIAL_HAIR,
+  HAIR_STYLES,
+  HATS,
+  MOUTH_SHAPES,
+  TOPS,
+} from '@upstart/shared';
+import type {
+  AvatarAppearance,
+  AvatarId,
+  Bottom,
+  Extra,
+  EyeShape,
+  Eyewear,
+  FacialHair,
+  HairStyle,
+  Hat,
+  MouthShape,
+  PlainLook,
+  Top,
+} from '@upstart/shared';
 
 /** Millimetre-free 0..1 sliders: 0.5 is the authored middle, so a missing value is neutral. */
 export type LookSlider = number;
 
-export const HAIR_STYLES = Object.freeze([
-  'none',
-  'buzz',
-  'short',
-  'side-part',
-  'curly',
-  'afro',
-  'bun',
-  'bob',
-  'long',
-  'mohawk',
-] as const);
-export type HairStyle = (typeof HAIR_STYLES)[number];
-
-export const FACIAL_HAIR = Object.freeze([
-  'none',
-  'stubble',
-  'moustache',
-  'goatee',
-  'beard',
-] as const);
-export type FacialHair = (typeof FACIAL_HAIR)[number];
-
-export const EYE_SHAPES = Object.freeze(['round', 'almond', 'sleepy', 'wide'] as const);
-export type EyeShape = (typeof EYE_SHAPES)[number];
-
-export const MOUTH_SHAPES = Object.freeze(['smile', 'neutral', 'grin', 'smirk', 'frown'] as const);
-export type MouthShape = (typeof MOUTH_SHAPES)[number];
-
-export const TOPS = Object.freeze(['tee', 'long-sleeve', 'hoodie', 'vest', 'jacket'] as const);
-export type Top = (typeof TOPS)[number];
-
-export const BOTTOMS = Object.freeze(['trousers', 'shorts', 'joggers'] as const);
-export type Bottom = (typeof BOTTOMS)[number];
-
-export const HATS = Object.freeze(['none', 'cap', 'beanie', 'bucket', 'headphones'] as const);
-export type Hat = (typeof HATS)[number];
-
-export const EYEWEAR = Object.freeze(['none', 'round', 'square', 'shades', 'visor'] as const);
-export type Eyewear = (typeof EYEWEAR)[number];
-
-export const EXTRAS = Object.freeze(['none', 'backpack', 'lanyard', 'tote', 'apron'] as const);
-export type Extra = (typeof EXTRAS)[number];
+export {
+  BOTTOMS,
+  EXTRAS,
+  EYEWEAR,
+  EYE_SHAPES,
+  FACIAL_HAIR,
+  HAIR_STYLES,
+  HATS,
+  MOUTH_SHAPES,
+  TOPS,
+};
+export type { Bottom, Extra, EyeShape, Eyewear, FacialHair, HairStyle, Hat, MouthShape, Top };
 
 /** Where a picture can go. Each is its own rectangle of the clothing texture. */
 export const PRINT_AREAS = Object.freeze(['front', 'back', 'left-sleeve', 'right-sleeve'] as const);
@@ -527,4 +520,9 @@ export function appearanceFromLook(look: CharacterLook, avatarId: AvatarId): Ava
     avatarId,
     tints: [look.topColour, look.shoeColour, look.shoeColour, look.bottomColour, look.skin],
   };
+}
+
+/** A friend as they arrive over the relay: themselves, in a plain shirt. */
+export function lookFromPlain(plain: PlainLook): CharacterLook {
+  return Object.freeze({ ...plain, prints: DEFAULT_LOOK.prints });
 }

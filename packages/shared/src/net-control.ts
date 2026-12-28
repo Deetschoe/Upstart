@@ -31,7 +31,9 @@ import {
   isNonNegativeInteger,
   isRecord,
 } from './internal/guards.js';
+import { isPlainLook, type PlainLook } from './look.js';
 import type { InstanceId, PlayerId } from './net.js';
+import { isFriendRide, isRoomId, parseRoomCode, type FriendRide } from './room.js';
 
 // ---------------------------------------------------------------------------
 // Names
@@ -97,6 +99,16 @@ export interface JoinMessage {
   readonly name: string;
   readonly schemaVersion: number;
   readonly appearance?: AvatarAppearance;
+  /** The whole code of a room of friends. Absent for the open Mission. */
+  readonly room?: string;
+  /** What friends see of this player: see `room.ts`. Only a room of friends passes them on. */
+  readonly look?: PlainLook;
+  readonly ride?: FriendRide;
+  /**
+   * The same twelve letters every time this visit connects, known to nobody else: somebody
+   * whose connection dropped gets their own place back and not a second one beside it.
+   */
+  readonly session?: string;
 }
 
 export function isJoinMessage(value: unknown): value is JoinMessage {
@@ -105,7 +117,17 @@ export function isJoinMessage(value: unknown): value is JoinMessage {
     value['type'] === 'join' &&
     isNonEmptyString(value['name']) &&
     isNonNegativeInteger(value['schemaVersion']) &&
-    (value['appearance'] === undefined || isAvatarAppearance(value['appearance']))
+    (value['appearance'] === undefined || isAvatarAppearance(value['appearance'])) &&
+    (value['room'] === undefined || parseRoomCode(value['room']) !== null) &&
+    (value['session'] === undefined || isRoomId(value['session'])) &&
+    isSeenAs(value)
+  );
+}
+
+function isSeenAs(value: Record<string, unknown>): boolean {
+  return (
+    (value['look'] === undefined || isPlainLook(value['look'])) &&
+    (value['ride'] === undefined || isFriendRide(value['ride']))
   );
 }
 
@@ -140,6 +162,8 @@ export interface RosterEntry {
   readonly playerId: PlayerId;
   readonly name: string;
   readonly appearance?: AvatarAppearance;
+  readonly look?: PlainLook;
+  readonly ride?: FriendRide;
 }
 
 export function isRosterEntry(value: unknown): value is RosterEntry {
@@ -149,7 +173,8 @@ export function isRosterEntry(value: unknown): value is RosterEntry {
     isNonNegativeInteger(playerId) &&
     playerId <= 0xffff &&
     isNonEmptyString(value['name']) &&
-    (value['appearance'] === undefined || isAvatarAppearance(value['appearance']))
+    (value['appearance'] === undefined || isAvatarAppearance(value['appearance'])) &&
+    isSeenAs(value)
   );
 }
 
