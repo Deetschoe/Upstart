@@ -42,7 +42,7 @@ const LINES_IN_BANK = 14;
 const DAYS_AHEAD = 6;
 
 /** What the work is, without its name: carrying, answering, building, deciding. */
-const ROLE_ICONS: Readonly<Record<RoleId, PhoneRowLook['icon']>> = Object.freeze({
+export const ROLE_ICONS: Readonly<Record<RoleId, PhoneRowLook['icon']>> = Object.freeze({
   errands: 'parcel',
   support: 'talk',
   trial: 'laptop',
@@ -207,7 +207,7 @@ function openingRow({ company: where, role, missing, interview }: Opening): Phon
   });
 }
 
-function withDisclaimer(text: string, { kind }: CompanyRecord): string {
+export function withDisclaimer(text: string, { kind }: CompanyRecord): string {
   return kind === 'real' ? `${text} ${DISCLAIMER}` : text;
 }
 

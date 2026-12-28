@@ -84,15 +84,53 @@ export interface DiffRun {
   ship(): boolean;
 }
 
-export function payFor(
-  project: Pick<Project, 'payDollars'>,
-  score: Pick<RunResult, 'end' | 'progress' | 'debt' | 'bestStreak'>,
-): number {
+/** What an answer does, for whoever has to say so on a button. */
+export const STAKES = Object.freeze({
+  merged: GOOD_GAIN,
+  refused: CATCH_GAIN,
+  slop: SLOP_LOSS,
+  slopDollars: DEBT_COST,
+});
+
+type Score = Pick<RunResult, 'end' | 'progress' | 'debt' | 'bestStreak'>;
+
+export function payFor(project: Pick<Project, 'payDollars'>, score: Score): number {
+  return payParts(project, score).total;
+}
+
+export interface PayParts {
+  /** For the tests that are green. */
+  readonly work: number;
+  /** For answers in a row. */
+  readonly streak: number;
+  /** For every test green and no slop. */
+  readonly clean: number;
+  /** What a dead battery takes off, below nothing. */
+  readonly flat: number;
+  /** What merged slop takes off, below nothing. */
+  readonly debt: number;
+  readonly total: number;
+}
+
+/** The pay, line by line. The lines add up to the total to the dollar. */
+export function payParts(project: Pick<Project, 'payDollars'>, score: Score): PayParts {
   const keen = 1 + Math.min(STREAK_PAY_MOST, score.bestStreak * STREAK_PAY);
   const clean = score.progress >= 100 && score.debt === 0 ? PERFECT_BONUS : 1;
   const share = score.end === 'flat' ? FLAT_SHARE : 1;
-  const earned = project.payDollars * (score.progress / 100) * keen * clean * share;
-  return Math.max(0, Math.round(earned - score.debt * DEBT_COST * share));
+  const base = project.payDollars * (score.progress / 100);
+  const earned = base * keen * clean * share;
+  const total = Math.max(0, Math.round(earned - score.debt * DEBT_COST * share));
+  // Each line is the step between two rounded sums, so that no dollar is lost between them.
+  const sums = [base, base * keen, base * keen * clean, earned].map((sum) => Math.round(sum));
+  const [work = 0, withStreak = 0, withClean = 0, withFlat = 0] = sums;
+  return Object.freeze({
+    work,
+    streak: withStreak - work,
+    clean: withClean - withStreak,
+    flat: withFlat - withClean,
+    debt: total - withFlat,
+    total,
+  });
 }
 
 /** How many good ones, or bad ones, may come in a row. One more and it feels rigged. */

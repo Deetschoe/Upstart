@@ -64,6 +64,7 @@ import {
   withNotice,
   type CareerState,
 } from './state.js';
+import { startupOffers } from './startups.js';
 import { STORY } from './story.js';
 import { GIVEN_BACK, sleepOn, sleepPromptOf } from './week.js';
 import { courierShifts, reviewShifts, supportShifts } from './work/index.js';
@@ -216,6 +217,7 @@ export function createCareer(options: CareerOptions): Career {
   // The card and the phone are asked for every frame and change with the revision only.
   const cardNow = sinceChange(() => careerCard(context(), lately));
   const phoneNow = sinceChange(() => phonePages(context()));
+  const startupsNow = sinceChange(() => startupOffers(state, world));
 
   function sinceChange<T>(make: () => T): () => T {
     let kept: { readonly at: number; readonly value: T } | null = null;
@@ -507,6 +509,7 @@ export function createCareer(options: CareerOptions): Career {
     },
     bed: () => BED_FACTS[state.bed].looks,
     phone: phoneNow,
+    startups: startupsNow,
     act,
     read(rowId) {
       const message = state.messages.find(({ id }) => id === rowId);

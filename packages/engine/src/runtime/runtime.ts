@@ -49,6 +49,7 @@ import { createLookBack } from '../camera/look-back.js';
 import { createFollowCamera, type FollowCamera } from '../camera/follow-camera.js';
 import { createAnimator, type Animator } from '../character/animator.js';
 import { dressCharacter, type DressedCharacter } from '../character/dresser.js';
+import { createSelfiePose, selfieFace } from '../character/selfie-pose.js';
 import {
   DEFAULT_LOOK,
   lookFromAppearance,
@@ -162,6 +163,7 @@ import {
   type ChatTone,
 } from '../ui/chat.js';
 import { COVER_FADE_MS, createTravelCover } from '../ui/travel-cover.js';
+import { createMapLand } from '../ui/map-land.js';
 import { createMapPanel, type MapPanel, type MapSource } from '../ui/map.js';
 import { besideTheMap, phoneAsMap, type MapPin } from '../ui/map-pins.js';
 import { createDoorFade } from '../places/door-fade.js';
@@ -209,6 +211,7 @@ import {
   type WorldPose,
 } from './world-layer.js';
 import { createCompany, type Company } from './company.js';
+import { createPhoneInHand } from './phone-in-hand.js';
 import { createFocusControl, type FocusControl } from './focus-control.js';
 import { isHardLanding, isNearMiss, isRealCrash, watchIncome } from './voice-cues.js';
 import { MISSION_RING_CENTRE, MISSION_START, streetSpot } from '../world/spawn.js';
@@ -2526,8 +2529,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let animator: Animator | null = null;
   let dressed: DressedCharacter | null = null;
   let wornLook =
-    options.look ??
-    (options.appearance === undefined ? DEFAULT_LOOK : lookFromAppearance(options.appearance));
+    options.look ?? (appearance === undefined ? DEFAULT_LOOK : lookFromAppearance(appearance));
 
   const ready = loadCharacter({ url: characterUrl, label: 'player character' }).then(
     (character) => {
@@ -2728,6 +2730,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     animator?.release();
   }
 
+  /** A blow that shook them, which is not how a drink too many wears one down. */
+  let lastKnockAtS = -Infinity;
+
   function applyDamage(amount: number, reaction: boolean): void {
     // Creative is invulnerable at the single choke point every damage source already goes
     // through — the car, the drunk drain, and `runtime.damage()` — rather than at each of
@@ -2754,6 +2759,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // protect, exactly as the jump's takeover reasons.
       combat.cancel();
     } else if (reaction) {
+      lastKnockAtS = elapsedS;
       haptics.play('hurt');
       animator?.play('ribHit');
       dressed?.setExpression('hurt', HURT_FACE_S);
@@ -3282,8 +3288,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   });
 
   const waypoint = createWaypoint(sceneBudget, container);
+  const mapLand = createMapLand();
   const map: MapPanel = createMapPanel({
     mount: container,
+    land: mapLand,
     onPin: (pin) => {
       waypoint.toggle(pin);
       haptics.play('menuConfirm');
@@ -3291,6 +3299,36 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     onGo: goThere,
   });
   const mapTrip = createDoorFade(container);
+  const phoneHand = createPhoneInHand({
+    camera,
+    clearance: (from, to) => cameraClearance(from, to),
+    canvas: renderer.domElement,
+    follow,
+    isStill: () => accessibility.reduceMotion,
+    skin: wornLook.skin,
+    body: () => ({
+      root: player,
+      mode,
+      speedMps:
+        mode === 'driving' ? (drivenBike() ?? drivenCar()).state.speedMps : controller.speedMps,
+      isShutIn: loan?.ride.cabin?.isOpaque === true,
+      safety: {
+        alive: health > 0,
+        verticalMps: mode === 'onFoot' ? controller.verticalMps : 0,
+        grounded: mode !== 'onFoot' || controller.grounded,
+        flying: mode === 'onFoot' && controller.flying,
+        speedMps: mode === 'onFoot' ? controller.speedMps : 0,
+        sinceHurtS: elapsedS - lastKnockAtS,
+      },
+    }),
+    face: (headingRad) => {
+      controller.face(headingRad);
+    },
+    waypoint,
+    land: mapLand,
+    landSource: currentMapSource,
+  });
+  const selfiePose = createSelfiePose();
   /** Everything solid that could be landed on, which is only asked for when somebody lands. */
   const landingBlockers = createBlockerCache(LANDING_REACH_M, 0);
 
@@ -3968,6 +4006,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       playerVoice.say(situation);
     },
     isPlayerTalking: () => playerVoice.talking,
+    phone: phoneHand.host,
   };
   layers = createLayerStack(layerHost, [
     ...(options.layers ?? WORLD_LAYERS),
@@ -4070,7 +4109,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     layerFrame.chaptersDone = chaptersDone;
     layers?.update(layerFrame);
     // Nor behind glass nobody can see through, where they would only show if they did not fit.
-    player.visible = layers?.inSeat !== true && loan?.ride.cabin?.isOpaque !== true;
+    player.visible =
+      layers?.inSeat !== true && loan?.ride.cabin?.isOpaque !== true && !phoneHand.hidesBody;
   }
 
   function stepStory(deltaS: number): void {
@@ -4332,8 +4372,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       !inventoryScreen.open &&
       !map.open &&
       !chat.open
-    )
-      layers?.openPhone();
+    ) {
+      if (phoneHand.host.mayBeOut) layers?.openPhone();
+      else mixer.cue('uiDenied');
+    }
   }
 
   function layersBusy(): boolean {
@@ -4481,7 +4523,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     elapsedS += deltaS;
     updateLookBack(keys.lookBackHeld || padLookBack);
     const merged = mergeIntents(keys, hasPhone ? pad.intent : phoneAsMap(pad.intent));
-    const typed = held || pauseMenu.open || layersBusy() ? STILL_INTENT : merged;
+    // A layer's phone holds the picture only as long as the layer is not also the driver.
+    const phoneOut = layers?.inSeat === true || builder.active ? null : (layers?.phoneOut ?? null);
+    const typed =
+      held || pauseMenu.open
+        ? STILL_INTENT
+        : phoneOut !== null && health > 0 && !travelling && !mapTrip.busy
+          ? phoneHand.intent(merged, phoneOut, deltaS)
+          : layersBusy()
+            ? STILL_INTENT
+            : merged;
     chat.update(typed);
 
     // Read off `typed`, like chat and the map: the bag is a thing you open, not a thing the
@@ -4972,6 +5023,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           updateCombat(intent);
         }
       }
+      selfiePose.release();
       // Seated modes report zero: a passenger at 20 m/s is sitting still, and the
       // controller's number is stale while it is not being stepped.
       animator.update(deltaS, mode === 'onFoot' ? controller.speedMps : 0);
@@ -4989,7 +5041,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       // Read off the state every frame rather than set where it changes: there are four ways
       // back from the dead, and a face that missed one would run about with crosses for eyes.
-      dressed?.setExpression(health <= 0 ? 'dead' : animator.drunk ? 'drunk' : 'neutral');
+      const posed = phoneHand.pose;
+      dressed?.setExpression(
+        health <= 0
+          ? 'dead'
+          : posed !== null
+            ? selfieFace(posed)
+            : animator.drunk
+              ? 'drunk'
+              : 'neutral',
+      );
+      if (posed !== null) selfiePose.hold(player, posed);
       dressed?.update(deltaS);
     }
 
@@ -5094,6 +5156,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (mode === 'passenger') {
       seatLocalPassenger();
     }
+    // Over whatever the arm behind the back has just drawn, and from the seat as it is now.
+    phoneHand.update(deltaS, phoneOut);
 
     if (sfPreview !== null) {
       // The model owns the screen, and the streamer is not stepped at all: the character
@@ -5234,6 +5298,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (
       arrivalHint !== null &&
       elapsedS >= hintUntilS &&
+      // Space is the shutter while the phone is out, and a hint would be in the picture's way.
+      phoneOut === null &&
       !held &&
       !pauseMenu.open &&
       !inventoryScreen.open &&
@@ -5305,6 +5371,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
 
     film.render(scene, camera);
+    phoneHand.afterDraw();
     // After the world, into a scissored rectangle of the same canvas, and only while the
     // screen is open. The rig is borrowed from `player` and given straight back inside the
     // call — see `render/preview-pass.ts` for why that is cheaper than a second character.

@@ -17,6 +17,8 @@ import { pictured } from '../hud/prompt-text.js';
 import type { LayerGoal, WorldFrame, WorldLayerFactory } from '../runtime/world-layer.js';
 import type { MapPin } from '../ui/map-pins.js';
 import { companyTypeOf } from './company-types.js';
+import { careerPhoneViews } from './phone-views.js';
+import type { Startup } from './startup-list.js';
 import { createCompaniesLayer } from './companies-layer.js';
 import type { CareerDirector, CareerTarget } from './contract.js';
 import { CAREER_HOME } from './home.js';
@@ -76,6 +78,8 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
     const { wallet } = host;
     const doors = new Map<string, TargetPlace>();
     let pins: readonly MapPin[] = isCareer ? [HOME_PIN] : [];
+    /** Everything about a company but what it offers, which the rules say. */
+    let signs: ReadonlyMap<string, Pick<Startup, 'name' | 'type' | 'colour' | 'pin'>> = new Map();
     let shown: CareerTarget | null = null;
     let frameNow: WorldFrame | null = null;
 
@@ -97,9 +101,18 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       isCovered: () => companies.busy === true,
       onTarget: (target) => {
         shown = target;
+        // The one marked on the map would win over it.
+        host.phone?.clearWaypoint();
         const place = locate(target);
         if (place !== null) host.note(pictured('pin', place.name));
       },
+      phoneViews: careerPhoneViews({
+        host,
+        director,
+        signs: () => signs,
+        home: isCareer ? HOME_PIN : null,
+        frame: () => frameNow,
+      }),
     });
     const companies = createCompaniesLayer({
       director,
@@ -111,7 +124,17 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
           if (withdrawn || !building) continue;
           doors.set(id, { name, ...beside(building.door, 0, STAND_M) });
         }
-        pins = Object.freeze([...(isCareer ? [HOME_PIN] : []), ...companyPins(catalogue)]);
+        const doorPins = companyPins(catalogue);
+        const pinOf = new Map(doorPins.map((pin) => [pin.id, pin]));
+        signs = new Map(
+          catalogue.companies.flatMap(({ id, name, industry, colour, buildingId }) => {
+            const pin = pinOf.get(`building ${buildingId}`);
+            return pin === undefined
+              ? []
+              : [[id, { name, type: companyTypeOf(industry), colour, pin }]];
+          }),
+        );
+        pins = Object.freeze([...(isCareer ? [HOME_PIN] : []), ...doorPins]);
         return catalogue;
       },
       onWork: (job) => {
@@ -156,6 +179,9 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       openPhone: () => companies.busy !== true && screens.openPhone(),
       get phoneHasNews() {
         return screens.phoneHasNews;
+      },
+      get phoneOut() {
+        return screens.phoneOut;
       },
 
       get room() {

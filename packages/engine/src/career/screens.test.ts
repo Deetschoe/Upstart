@@ -134,6 +134,8 @@ describe('the career on the screen', () => {
   let screens: CareerScreens;
   let shown: string[];
   let covered: boolean;
+  /** What the runtime lends a hand with a phone in it. */
+  let lens: { mayBeOut: boolean; look(): void; push(): void };
 
   const frame = (over: {
     x?: number;
@@ -173,6 +175,7 @@ describe('the career on the screen', () => {
     told = [];
     shown = [];
     covered = false;
+    lens = { mayBeOut: true, look: () => undefined, push: () => undefined };
     page = null;
     revision = 0;
     pages = [
@@ -201,6 +204,7 @@ describe('the career on the screen', () => {
     ];
     const head = new FakeElement('head');
     vi.stubGlobal('HTMLElement', FakeElement);
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
     vi.stubGlobal('document', {
       head,
       activeElement: null,
@@ -245,6 +249,7 @@ describe('the career on the screen', () => {
       host: {
         container,
         room: () => null,
+        phone: lens,
         note: () => undefined,
         emit: () => undefined,
         inventory: { slots: [] },
@@ -268,6 +273,10 @@ describe('the career on the screen', () => {
     expect(screens.openPhone()).toBe(true);
     expect(screens.openPhone()).toBe(false);
     expect(screens.busy).toBe(true);
+    // Every app by its name, and how much of it is news.
+    expect(text()).toContain('1Messages');
+    expect(text()).not.toContain('Ines');
+    press('Messages');
     expect(text()).not.toContain('Take it');
     press('Ines');
     expect(told).toEqual(['read m']);
@@ -284,10 +293,19 @@ describe('the career on the screen', () => {
     expect(screens.busy).toBe(false);
   });
 
-  it('turns to the next app, says when it is empty, and comes back to it', () => {
+  it('goes home before it goes away, and into the pocket on its own key', () => {
     screens.openPhone();
-    pad().onSection?.(1);
+    pad().onSection?.(-1);
     expect(text()).toContain('Nothing yet.');
+    pad().onBack?.();
+    screens.update(frame({}));
+    expect(text()).not.toContain('Nothing yet.');
+    expect(screens.busy).toBe(true);
+    pad().onBack?.();
+    screens.update(frame({}));
+    expect(screens.busy).toBe(false);
+    screens.openPhone();
+    press('Bank');
     const [messages] = pages;
     if (messages !== undefined) pages[0] = { ...messages, unread: 0 };
     pad().onKey?.({ code: 'KeyP', repeat: true } as KeyboardEvent);
@@ -296,17 +314,33 @@ describe('the career on the screen', () => {
     pad().onKey?.({ code: 'KeyP', repeat: false } as KeyboardEvent);
     screens.update(frame({}));
     expect(screens.busy).toBe(false);
+    expect(screens.phoneOut).toBe(null);
     screens.openPhone();
-    expect(text()).toContain('Nothing yet.');
+    expect(screens.phoneOut?.view).toBe('phone');
+    // Always where it can be found: on the home screen.
+    expect(text()).toContain('Bank');
+    expect(text()).not.toContain('Nothing yet.');
+  });
+
+  it('closes by itself when it is no time for a phone', () => {
+    lens.mayBeOut = true;
+    screens.openPhone();
+    screens.update(frame({}));
+    expect(screens.busy).toBe(true);
+    lens.mayBeOut = false;
+    screens.update(frame({}));
+    expect(screens.busy).toBe(false);
   });
 
   it('turns the pages with the keyboard, by step and by number', () => {
     screens.openPhone();
     const key = (code: string) => pad().onKey?.({ code, repeat: false } as KeyboardEvent);
     expect(key('KeyE')).toBe(true);
+    expect(text()).toContain('Ines');
+    expect(key('KeyE')).toBe(true);
     expect(text()).toContain('Nothing yet.');
-    expect(key('KeyQ')).toBe(true);
-    expect(text()).not.toContain('Nothing yet.');
+    expect(key('KeyE')).toBe(true);
+    expect(text()).toContain('Ines');
     expect(key('Digit2')).toBe(true);
     expect(text()).toContain('Nothing yet.');
     expect(key('Digit7')).toBe(false);

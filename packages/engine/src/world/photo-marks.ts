@@ -1,0 +1,124 @@
+/**
+ * What a picture is a picture of.
+ *
+ * A landmark counts when it is inside the frame, large enough to be the point of it, and no house
+ * or hill stands in front. That is worked out from the heights of the city and not from pixels, so
+ * it costs nothing to ask while somebody is still aiming.
+ */
+
+import { Vector3, type PerspectiveCamera } from 'three';
+
+import { LANDMARKS } from './sf-sights.js';
+
+export interface PhotoMark {
+  readonly name: string;
+  readonly x: number;
+  readonly z: number;
+  /** The highest point above its street. */
+  readonly heightM: number;
+  /** From its middle to its walls: what stands nearer to it than this is itself. */
+  readonly reachM: number;
+}
+
+/** The part of the picture the viewfinder shows, `-1` to `1` across and up. */
+export interface PhotoFrame {
+  readonly left: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly top: number;
+}
+
+export interface PhotoMarksOptions {
+  readonly camera: PerspectiveCamera;
+  readonly frame: PhotoFrame;
+  /** Terrain or roof. */
+  readonly groundAt: (x: number, z: number) => number;
+  readonly marks?: readonly PhotoMark[];
+}
+
+/** How high and how wide each is. Measured on the models in `sf-landmarks.ts`. */
+const SIZES: Readonly<Record<string, readonly [heightM: number, reachM: number]>> = Object.freeze({
+  'salesforce-tower': [332.6, 45],
+  'transamerica-pyramid': [270.6, 45],
+  '555-california-street': [266, 55],
+  '181-fremont': [247.6, 40],
+  'ferry-building': [79, 110],
+  'coit-tower': [64, 25],
+  'st-marys-cathedral': [74.5, 55],
+  'oracle-park': [45, 160],
+});
+
+export const PHOTO_MARKS: readonly PhotoMark[] = Object.freeze(
+  LANDMARKS.flatMap(({ id, name, x, z }) => {
+    const size = SIZES[id];
+    if (size === undefined) return [];
+    const [heightM, reachM] = size;
+    return [Object.freeze({ name, x, z, heightM, reachM })];
+  }),
+);
+
+/** The share of the frame's height it fills at least. */
+const MIN_SHARE = 0.11;
+/** What is looked at: well up, where the outline is, and clear of the roofs in between. */
+const LOOK_AT = 0.82;
+const STEP_M = 8;
+/** However far away it is. Beyond a kilometre the steps grow longer instead. */
+const MOST_STEPS = 130;
+/** The wall one leans on is not in the way of the lens. */
+const FIRST_M = 3;
+
+const point = new Vector3();
+const eye = new Vector3();
+
+export function marksInShot(options: PhotoMarksOptions): readonly PhotoMark[] {
+  const { camera, frame, groundAt, marks = PHOTO_MARKS } = options;
+  camera.getWorldPosition(eye);
+  const frameHigh = Math.max(1e-3, frame.top - frame.bottom);
+  const found: { readonly mark: PhotoMark; readonly share: number }[] = [];
+  for (const mark of marks) {
+    const { x, z, heightM, reachM } = mark;
+    const footY = footOf(mark, groundAt);
+    point.set(x, footY + heightM * LOOK_AT, z).applyMatrix4(camera.matrixWorldInverse);
+    // Behind the lens a projection comes out the right way round again.
+    if (point.z > -1) continue;
+    point.applyMatrix4(camera.projectionMatrix);
+    const [across, top] = [point.x, point.y];
+    if (across < frame.left || across > frame.right) continue;
+    if (top < frame.bottom || top > frame.top) continue;
+    point.set(x, footY, z).project(camera);
+    const share = (top - point.y) / LOOK_AT / frameHigh;
+    if (share < MIN_SHARE) continue;
+    if (!isClear(x, footY + heightM * LOOK_AT, z, reachM, groundAt)) continue;
+    found.push({ mark, share });
+  }
+  return found.sort((a, b) => b.share - a.share).map(({ mark }) => mark);
+}
+
+/** Beside it, because the height in the middle of it may be that of its own roof. */
+function footOf({ x, z, reachM }: PhotoMark, groundAt: PhotoMarksOptions['groundAt']): number {
+  const away = reachM + 12;
+  return Math.min(
+    groundAt(x + away, z),
+    groundAt(x - away, z),
+    groundAt(x, z + away),
+    groundAt(x, z - away),
+  );
+}
+
+function isClear(
+  x: number,
+  y: number,
+  z: number,
+  reachM: number,
+  groundAt: PhotoMarksOptions['groundAt'],
+): boolean {
+  const farM = Math.hypot(x - eye.x, z - eye.z);
+  const openM = farM - reachM;
+  const stepM = Math.max(STEP_M, openM / MOST_STEPS);
+  for (let atM = FIRST_M; atM < openM; atM += stepM) {
+    const share = atM / farM;
+    const ground = groundAt(eye.x + (x - eye.x) * share, eye.z + (z - eye.z) * share);
+    if (ground > eye.y + (y - eye.y) * share) return false;
+  }
+  return true;
+}

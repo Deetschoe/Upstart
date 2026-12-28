@@ -548,6 +548,7 @@ export type {
   PhoneRowLook,
   ReviewCard,
   ReviewJob,
+  StartupOffer,
   SupportJob,
   SupportTicket,
   WorkFeedback,

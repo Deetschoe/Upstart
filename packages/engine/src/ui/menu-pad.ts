@@ -690,7 +690,8 @@ export function createMenuPad(options: MenuPadOptions): MenuPad {
     if (target instanceof Element && target !== document.body && !root.contains(target)) {
       return;
     }
-    if (options.passKeys?.includes(event.code) === true) {
+    // Not while somebody types: then a letter is a letter, and nobody walks off over a word.
+    if (options.passKeys?.includes(event.code) === true && !isTextField(document.activeElement)) {
       return;
     }
     // The game listens on this same window, on the way back up. It must not hear a menu's keys.
