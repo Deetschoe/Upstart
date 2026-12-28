@@ -10,10 +10,13 @@ import { GLASSES, SPAN, TOLL_S, deckY, on, onBridge, placeAt, roadHalfAt } from 
 import { block } from './deck.js';
 import { fort } from './fort.js';
 import { PAINT } from './paint.js';
+import { riprap, shoreline } from './riprap.js';
 import type { Point, Steel } from './steel.js';
+import { twoGrid } from './two-grid.js';
 
 /** North of here the land is the headland's. */
 const NORTH_BANK_Z = -5150;
+const HILLSIDE_M = 90;
 
 /** The same number every time for a place, `0`–`1`. */
 const chance = (a: number, b: number): number => {
@@ -21,16 +24,63 @@ const chance = (a: number, b: number): number => {
   return wild - Math.floor(wild);
 };
 
+/** Where the waves have been, the rock is dark. */
+const WET_Y = 0.9;
+/** The sea lies at nought in the heights, so what is as low as this is under water. */
+const SEA_Y = 0.06;
+const SURF_M = 0.9;
+
 /** What grows or shows on a slope. */
 export function groundInk(x: number, z: number, y: number, steep: number): number {
   const roll = chance(Math.round(x / 7), Math.round(z / 7));
-  if (y < 5) return roll < 0.5 ? PAINT.rock : PAINT.rockDeep;
-  if (steep > 0.95) return roll < 0.4 ? PAINT.rock : PAINT.cliff;
+  if (y < 5) return roll < 0.4 ? PAINT.rock : roll < 0.75 ? PAINT.rockDeep : PAINT.rockWarm;
+  if (steep > 0.95) return roll < 0.4 ? PAINT.rockDeep : PAINT.cliff;
   if (steep > 0.6) return roll < 0.45 ? PAINT.cliff : PAINT.scrub;
   // In drifts, as it grows. Rolled for every face it is a soldier's coat.
   const drift =
     Math.sin(x * 0.021 + z * 0.013) + Math.sin(x * 0.009 - z * 0.024 + 1.3) + roll * 0.7;
   return drift > 1.1 ? PAINT.scrub : drift > -0.3 ? PAINT.grass : PAINT.grassDry;
+}
+
+/** What of a face is over a height, with its corners in the same order. */
+function above(ring: readonly Point[], y: number): readonly Point[] {
+  return ring.flatMap((to, i) => {
+    const from = ring[(i + ring.length - 1) % ring.length] ?? to;
+    if (to[1] >= y === from[1] >= y) return to[1] >= y ? [to] : [];
+    const t = (y - from[1]) / (to[1] - from[1]);
+    const cut: Point = [from[0] + (to[0] - from[0]) * t, y, from[2] + (to[2] - from[2]) * t];
+    return to[1] >= y ? [cut, to] : [cut];
+  });
+}
+
+/**
+ * A face that runs into the sea. The water is painted behind everything (`../bay/far-shader.ts`)
+ * and covers nothing, so the face ends where the water begins: dark where the waves have been, and
+ * with a line of foam along it.
+ */
+function shore(steel: Steel, face: readonly Point[], hex: number): void {
+  const fan = (ring: readonly Point[], ink: number): void => {
+    const [first] = ring;
+    ring.forEach((p, i) => {
+      const q = ring[i + 1];
+      if (i > 0 && first !== undefined && q !== undefined) steel.tri(first, p, q, ink);
+    });
+  };
+  fan(above(face, WET_Y), hex);
+  const upsideDown = above(face, SEA_Y).map(([x, y, z]): Point => [x, -y, z]);
+  const wet = above(upsideDown, -WET_Y).map(([x, y, z]): Point => [x, -y, z]);
+  fan(wet, PAINT.rockWet);
+  wet.forEach((p, i) => {
+    const q = wet[(i + 1) % wet.length];
+    if (q === undefined || p[1] > SEA_Y + 0.001 || q[1] > SEA_Y + 0.001) return;
+    // The land is on the left of the way from one to the next, and the sea on the right.
+    const [dx, dz] = [q[0] - p[0], q[2] - p[2]];
+    const long = Math.hypot(dx, dz);
+    if (long < 0.05) return;
+    const [ox, oz] = [(-dz / long) * SURF_M, (dx / long) * SURF_M];
+    const out = (at: Point): Point => [at[0] + ox, 0.05, at[2] + oz];
+    steel.quad(out(p), out(q), [q[0], 0.12, q[2]], [p[0], 0.12, p[2]], PAINT.surf);
+  });
 }
 
 /** The ground between four corners, as two faces. Nothing where all of it is under water. */
@@ -49,17 +99,22 @@ export function patch(
   ];
   const heights = [a[1], b[1], c[1], d[1]];
   if (Math.max(...heights) <= 0) return;
+  // The dark where it is wet is laid apart, see `shore`.
   const ink = (p: Point, q: Point, r: Point): number => {
     const steep = (Math.max(p[1], q[1], r[1]) - Math.min(p[1], q[1], r[1])) / size;
-    return groundInk(p[0], p[2] + q[0], (p[1] + q[1] + r[1]) / 3, steep);
+    return groundInk(p[0], p[2] + q[0], Math.max(WET_Y, (p[1] + q[1] + r[1]) / 3), steep);
+  };
+  const lay = (p: Point, q: Point, r: Point): void => {
+    if (Math.min(p[1], q[1], r[1]) >= WET_Y) steel.tri(p, q, r, ink(p, q, r));
+    else shore(steel, [p, q, r], ink(p, q, r));
   };
   // Cut along the way that bends less.
   if (Math.abs(a[1] - c[1]) < Math.abs(b[1] - d[1])) {
-    steel.tri(a, b, c, ink(a, b, c));
-    steel.tri(a, c, d, ink(a, c, d));
+    lay(a, b, c);
+    lay(a, c, d);
   } else {
-    steel.tri(a, b, d, ink(a, b, d));
-    steel.tri(b, c, d, ink(b, c, d));
+    lay(a, b, d);
+    lay(b, c, d);
   }
 }
 
@@ -77,14 +132,26 @@ export function northHeight(x: number, z: number): number {
 }
 
 function* headland(steel: Steel): Building<void> {
-  const { minX, minZ, stepM, across } = LAND_GRID;
-  for (let z = minZ; z < NORTH_BANK_Z; z += stepM) {
-    for (let col = 0; col + 1 < across; col += 1) {
-      const x = minX + col * stepM;
-      patch(steel, northHeight, [x, z], stepM);
-    }
-    yield;
-  }
+  const { minX, minZ, stepM } = LAND_GRID;
+  const cellM = stepM * 2;
+  const across = Math.floor((LAND_GRID.across - 1) / 2);
+  const down = Math.ceil((NORTH_BANK_Z - minZ) / cellM);
+  yield* twoGrid(
+    {
+      minX,
+      minZ,
+      across,
+      down,
+      cellM,
+      plain: northHeight,
+      // Large squares behind the shore, but for the cutting the road goes through.
+      wants: (low, high, x, z) =>
+        high > 0 && (low < 1 || Math.abs(onBridge(x, z)?.off ?? 999) < HILLSIDE_M),
+    },
+    (heightAt, corner, size) => {
+      patch(steel, heightAt, corner, size);
+    },
+  );
   // A light on the rock at the foot of the north tower.
   const [x, z] = placeAt(SPAN.north + 22, 30);
   const y = 6;
@@ -249,6 +316,12 @@ function roundHouse(steel: Steel, groundAt: (x: number, z: number) => number): v
   steel.lid(ring(5.2, 5.9), PAINT.orange);
 }
 
+/** The shores one stands at: round the fort, and below the tower in the north. */
+const SHORES = Object.freeze({
+  south: Object.freeze({ minX: -5330, maxX: -4640, minZ: -3600, maxZ: -3080, everyM: 15 }),
+  north: Object.freeze({ minX: -5560, maxX: -4900, minZ: -5700, maxZ: -5150, everyM: 32 }),
+});
+
 export function* site(steel: Steel, groundAt: (x: number, z: number) => number): Building<void> {
   yield* headland(steel);
   fort(steel);
@@ -258,4 +331,7 @@ export function* site(steel: Steel, groundAt: (x: number, z: number) => number):
   yield;
   telescopes(steel);
   yield;
+  const { south, north } = SHORES;
+  yield* riprap(steel, groundAt, shoreline(groundAt, south, south.everyM));
+  yield* riprap(steel, northHeight, shoreline(northHeight, north, north.everyM));
 }

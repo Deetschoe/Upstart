@@ -15,7 +15,7 @@ import { createMovers } from './movers.js';
 import { TRIM_M } from './near-bridge.js';
 import { createRails } from './rails.js';
 import { site } from './site.js';
-import { southHill } from './south-hill.js';
+import { southHeight, southHill } from './south-hill.js';
 import { Steel } from './steel.js';
 import { stretchOf } from './stretch.js';
 import { towers } from './towers.js';
@@ -72,7 +72,8 @@ describe.skipIf(!existsSync(GROUND))('the triangles of the bridge', async () => 
     run(deck(steel, small, () => 20));
     run(towers(steel));
     const shores = new Steel(ORIGIN);
-    run(site(shores, () => 20));
+    // With all of the rocks along the water.
+    run(site(shores, (x, z) => southHeight(x, z) ?? 20));
     const trim = small.build().geometry;
     const stretch = stretchOf(trim, ORIGIN[2], TRIM_M);
     let window = 0;

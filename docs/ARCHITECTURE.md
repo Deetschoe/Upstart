@@ -197,7 +197,9 @@ road from the south tower and metres to the east of it, for the map, the traffic
 city it is one draw in the bay's material. Within three kilometres `near-bridge.ts` is fetched and put up a little every
 frame, and hides the other. Its small parts are one buffer in the order in which they stand, of which a window is drawn
 (`stretch.ts`). The city is too far off out there to be drawn by the model, so `city-view.ts` paints it on the same
-ground. The fog has a part of its own at the bridge (`bay/gate-fog.ts`): none as far as the north tower, thick beyond.
+ground. Its towers are where the real ones are and as tall (`tall-houses.ts`). The sea covers nothing, it is
+painted behind, so the shore is cut off where the water begins and gets its foam and its boulders there (`site.ts`,
+`riprap.ts`). The fog has a part of its own at the bridge (`bay/gate-fog.ts`): none as far as the north tower, thick beyond.
 `south-hill.ts` is the ground at the toll plaza, and is left out as soon as another layer has ground there.
 
 **Street art is in the wall shader** (`render/street-art.ts`), picked by the wall's own number. How much

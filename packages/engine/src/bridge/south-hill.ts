@@ -11,9 +11,12 @@ import { landHeight } from './land.js';
 import { PAINT } from './paint.js';
 import { patch } from './site.js';
 import type { Point, Steel } from './steel.js';
+import { twoGrid } from './two-grid.js';
 
 export const SOUTH_HILL = Object.freeze({ minX: -5330, maxX: -4600, minZ: -3600, maxZ: -2860 });
-const CELL_M = 16.5;
+/** A square of the hill, and it is cut in four along the water and under the road. */
+const CELL_M = 26;
+const BY_ROAD_M = 46;
 
 /** Metres over the water there, or `null` outside of what is laid. */
 export function southHeight(x: number, z: number): number | null {
@@ -30,6 +33,17 @@ export function southHeight(x: number, z: number): number | null {
   const share = Math.min(1, Math.max(0, (out - half) / 34));
   const wanted = isLaid ? deckY(at.s) - 0.25 : Math.min(y, deckY(at.s) - 11);
   return wanted + (y - wanted) * share * share * (3 - 2 * share);
+}
+
+const plain = (x: number, z: number): number =>
+  southHeight(Math.min(x, SOUTH_HILL.maxX), Math.min(z, SOUTH_HILL.maxZ)) ?? 0;
+
+/** Along the water, and by the road. */
+function isLookedAt(low: number, high: number, x: number, z: number): boolean {
+  if (high <= 0) return false;
+  if (low < 1) return true;
+  const at = onBridge(x, z);
+  return at !== null && at.s < -450 && Math.abs(at.off) < BY_ROAD_M;
 }
 
 function cypress(steel: Steel, x: number, z: number, tall: number): void {
@@ -52,14 +66,15 @@ function cypress(steel: Steel, x: number, z: number, tall: number): void {
 }
 
 export function* southHill(steel: Steel): Building<void> {
-  const heightAt = (x: number, z: number): number =>
-    southHeight(Math.min(x, SOUTH_HILL.maxX), Math.min(z, SOUTH_HILL.maxZ)) ?? 0;
-  for (let z = SOUTH_HILL.minZ; z + CELL_M <= SOUTH_HILL.maxZ; z += CELL_M) {
-    for (let x = SOUTH_HILL.minX; x + CELL_M <= SOUTH_HILL.maxX; x += CELL_M) {
-      patch(steel, heightAt, [x, z], CELL_M);
-    }
-    yield;
-  }
+  const { minX, maxX, minZ, maxZ } = SOUTH_HILL;
+  const across = Math.floor((maxX - minX) / CELL_M);
+  const down = Math.floor((maxZ - minZ) / CELL_M);
+  yield* twoGrid(
+    { minX, minZ, across, down, cellM: CELL_M, plain, wants: isLookedAt },
+    (heightAt, corner, size) => {
+      patch(steel, heightAt, corner, size);
+    },
+  );
   for (const [x, z, tall] of [
     [-5010, -3330, 13],
     [-4996, -3318, 10],
