@@ -40,6 +40,22 @@ describe('the hills round the bay', () => {
     expect(behind.triangles + fog.triangles + near.triangles).toBeLessThan(15_000);
     expect(near.triangles).toBeGreaterThan(100);
   });
+
+  it('lay nothing out on the water before the piers', () => {
+    // Where it was seen from above: a pale triangle between the city and Oakland.
+    const { index, attributes } = drawFarLand().behind.geometry(true);
+    const at = attributes['position'];
+    const kind = attributes['far'];
+    let least = Infinity;
+    for (let n = 0; n < (index?.count ?? 0); n += 3) {
+      const three = [0, 1, 2].map((k) => index?.getX(n + k) ?? 0);
+      if (three.some((i) => kind?.getX(i) !== 0)) continue;
+      const x = three.reduce((sum, i) => sum + (at?.getX(i) ?? 0), 0) / 3;
+      const z = three.reduce((sum, i) => sum + (at?.getZ(i) ?? 0), 0) / 3;
+      if (z > -2700 && z < 2500 && x > 3100) least = Math.min(least, x);
+    }
+    expect(least).toBeGreaterThan(7000);
+  });
 });
 
 describe('the fog round a camera', () => {

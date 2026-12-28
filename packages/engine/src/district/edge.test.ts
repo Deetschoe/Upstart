@@ -96,6 +96,32 @@ describe('the edge of the Mission', () => {
   });
 });
 
+describe('the water round the city', () => {
+  it('brings round whoever flies out over it, long before the painted shores', () => {
+    const shores = [[-300, -5000], [4000, -3200], [7760, -3500], [0, 24_000]] as const; // prettier-ignore
+    for (const [shoreX, shoreZ] of shores) {
+      let at = { x: 1000, z: shoreZ > 9000 ? 20_000 : -1500 };
+      let heading = Math.atan2(shoreX - at.x, shoreZ - at.z);
+      const from = Math.hypot(shoreX - at.x, shoreZ - at.z);
+      let nearest = from;
+      for (let t = 0; t < 400; t += HOUR_STEP) {
+        at = {
+          x: at.x + Math.sin(heading) * 30 * HOUR_STEP,
+          z: at.z + Math.cos(heading) * 30 * HOUR_STEP,
+        };
+        const turned = turnedBack(at.x, at.z, heading, HOUR_STEP, false, CITY_PARTS);
+        if (turned !== null) {
+          at = { x: turned.x, z: turned.z };
+          heading += turned.turnRad;
+        }
+        nearest = Math.min(nearest, Math.hypot(shoreX - at.x, shoreZ - at.z));
+      }
+      expect(nearest).toBeGreaterThan(140);
+      expect(nearest).toBeLessThan(from);
+    }
+  });
+});
+
 describe('the west of the city', () => {
   it('brings round whoever leaves by it, and nobody anywhere else', () => {
     let at = { x: -2950, z: 300 };

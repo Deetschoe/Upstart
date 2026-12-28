@@ -20,6 +20,13 @@ import { BAY_DRIFT, BAY_FOG_GLSL } from './fog.js';
 /** Hills sink into the ground on the way there: by then there is a ground of the game's own. */
 const NEAR_FROM_M = 500;
 const NEAR_TO_M = 1150;
+/**
+ * West of the last streets there is none, and they stay up. South of the city the game's own coast
+ * wanders, and the triangles beside it are so long that one with a corner a kilometre off is a slope
+ * right in front of whoever stands there: those go down sooner.
+ */
+const WILD_X = Object.freeze({ from: -3150, to: -3500 });
+const COAST = Object.freeze({ fromZ: 4500, minX: -3900, maxX: -2500, nearM: 1200, toM: 2300 });
 
 /**
  * How much of the camera's depth the far land takes, of what the world has at the same distance.
@@ -58,6 +65,11 @@ void main() {
   vec3 away = at - cameraPosition;
   float flatM = length(away.xz);
   float stand = isBehind ? smoothstep(${NEAR_FROM_M.toFixed(1)}, ${NEAR_TO_M.toFixed(1)}, flatM) : 1.0;
+  if (kind < 0.5 && at.z < ${COAST.fromZ.toFixed(1)}) {
+    stand = max(stand, smoothstep(${(-WILD_X.from).toFixed(1)}, ${(-WILD_X.to).toFixed(1)}, -at.x));
+  } else if (kind < 0.5 && at.x > ${COAST.minX.toFixed(1)} && at.x < ${COAST.maxX.toFixed(1)}) {
+    stand = smoothstep(${COAST.nearM.toFixed(1)}, ${COAST.toM.toFixed(1)}, flatM);
+  }
   if (kind > 1.5 && kind < 2.5 && far.z > 0.5) stand = smoothstep(far.z, far.z * 1.25, flatM);
   if (kind < 0.5) {
     at.y *= stand;
@@ -124,10 +136,18 @@ void main() {
   float away = length(vAt - cameraPosition);
   float kind = vFar.x;
   vec3 air = farAir;
+  vec3 face = normalize(cross(dFdx(vAt), dFdy(vAt)));
+  // First of all, as in the city: what is lost in the fog has no roofs and no ridges to work out.
+  vec4 veil = bayVeil(vAt, away, farNow, air);
+  if (kind < 2.5 && veil.a > 0.996) {
+    gl_FragColor = vec4(veil.rgb, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
   vec3 colour;
   if (kind < 0.5) {
     vec3 paint = farTown(vPaint, away);
-    vec3 face = normalize(cross(dFdx(vAt), dFdy(vAt)));
     face *= sign(dot(face, cameraPosition - vAt));
     // Two tones and a little of the wash between them, as the clouds have.
     float lit = dot(face, farSunward);
@@ -150,7 +170,7 @@ void main() {
     float torn = 0.45 * sin(s * 0.0087 - farNow * 0.0524) + 0.3 * sin(s * 0.021 + up * 38.0 + farNow * 0.0733) + 0.25 * sin(s * 0.0062 + up * 95.0 - farNow * 0.0366);
     float rim = 0.87 + 0.085 * torn;
     float solid = 1.0 - smoothstep(rim - 0.055, rim + 0.03, up);
-    gl_FragColor = vec4(bayFog(ink, vAt, away, farNow, air), solid);
+    gl_FragColor = vec4(mix(ink, veil.rgb, veil.a), solid);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     return;
@@ -158,7 +178,7 @@ void main() {
     // Lamps come through the air better than walls do.
     colour = vPaint * 1.5;
     colour = mix(colour, air, 1.0 - exp(-away / 60000.0));
-    gl_FragColor = vec4(mix(colour, bayFog(colour, vAt, away, farNow, air), 0.8), 1.0);
+    gl_FragColor = vec4(mix(colour, veil.rgb, 0.8 * veil.a), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     return;
@@ -177,7 +197,7 @@ void main() {
       colour = mix(colour, air, 0.93 * vale);
     }
   }
-  gl_FragColor = vec4(bayFog(colour, vAt, away, farNow, air), 1.0);
+  gl_FragColor = vec4(mix(colour, veil.rgb, veil.a), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }

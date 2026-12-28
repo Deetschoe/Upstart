@@ -306,6 +306,7 @@ export function withPaperClouds<T extends Material>(material: T): T {
     inkShade: SKY_INK.shade,
     inkSunward: SKY_INK.sunward,
     inkHaze: SKY_INK.haze,
+    inkHorizon: SKY_INK.horizon,
   });
   material.onBeforeCompile = (shader): void => {
     bind(shader);
@@ -328,15 +329,17 @@ export function withPaperClouds<T extends Material>(material: T): T {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying float vLit;\nuniform vec3 inkLit, inkShade;\nuniform float inkHaze;',
+        '#include <common>\nvarying float vLit;\nuniform vec3 inkLit, inkShade, inkHorizon;\nuniform float inkHaze;',
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
   float litEdge = max(fwidth(vLit), 0.004);
   diffuseColor.rgb *= mix(inkShade, inkLit, 0.45 * smoothstep(0.24, 0.24 + litEdge, vLit) + 0.55 * smoothstep(0.42, 0.42 + litEdge, vLit));
-  // From inside a bank of fog there are none.
-  diffuseColor.a *= 1.0 - 0.94 * inkHaze;`,
+  // From inside a bank of fog there are none. They pale before they thin, or in half a fog one
+  // would look through the near side of them at the far one.
+  diffuseColor.rgb = mix(diffuseColor.rgb, inkHorizon, smoothstep(0.0, 0.7, inkHaze));
+  diffuseColor.a *= 1.0 - smoothstep(0.6, 1.0, inkHaze);`,
       );
   };
   material.customProgramCacheKey = (): string => 'paper-clouds';

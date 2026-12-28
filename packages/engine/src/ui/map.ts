@@ -172,6 +172,9 @@ const EDGE_REST_MS = 170;
 /** How close to look at something that was searched for. */
 const FOUND_SPAN_M = 620;
 
+/** Nothing but a place on the ground. A stop of the train is one with something to say. */
+const isBare = (pin: MapPin): boolean => pin.kind === 'spot' && pin.transit === undefined;
+
 export function createMapPanel(options: MapPanelOptions): MapPanel {
   const { mount, onPin, onGo, finder, saved, onSound } = options;
 
@@ -298,7 +301,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
 
   /** What is meant while nothing is pointed at: whatever is in the middle. */
   function meant(): MapPin {
-    if (chosen !== null && (hand === 'mouse' || chosen.kind !== 'spot' || chosen === found)) {
+    if (chosen !== null && (hand === 'mouse' || !isBare(chosen) || chosen === found)) {
       return chosen;
     }
     return spotAt(wants.x, wants.z);
@@ -727,7 +730,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   /** The keys, for whoever is using them. A hand on the mouse can see what there is to press. */
   function nameKeys(now: MapFrame): void {
     // Over a sign that is already chosen the cross would only hide what it says.
-    const isOnSign = chosen !== null && (chosen.kind !== 'spot' || chosen === found);
+    const isOnSign = chosen !== null && (!isBare(chosen) || chosen === found);
     const cross = hand === 'mouse' || isOnSign ? 'none' : '';
     if (middle.style.display !== cross) middle.style.display = cross;
     const last = numbered.length;
@@ -769,7 +772,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     const isShown =
       chosen !== null &&
       search?.isOpen !== true &&
-      !(hand !== 'mouse' && chosen.kind === 'spot' && chosen !== found);
+      !(hand !== 'mouse' && isBare(chosen) && chosen !== found);
     card.show(isShown ? chosen : null, {
       canGo: now.canGo,
       isWaypoint: chosen !== null && now.waypoint?.id === chosen.id,
