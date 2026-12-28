@@ -201,7 +201,8 @@ function openingRow({ company: where, role, missing, interview }: Opening): Phon
     target: company(where.id),
     look:
       missing.length > 0 && !interview
-        ? lockedLook(where.name, missing)
+        ? // The padlock is in the place of the picture that says which job it is.
+          lockedLook(ROLES[role].title, missing)
         : { icon: ROLE_ICONS[role], short: where.name },
   });
 }
@@ -403,7 +404,8 @@ function calendarPage({ state, scenes }: PhoneContext): PhonePage {
           icon: isRent ? 'rent' : isExpected ? 'person' : day === state.day ? 'pin' : 'calendar',
           short: shortDateOf(day),
           ...(day === state.day
-            ? { bar: { has: Math.max(0, DAY_SPENT - state.slot), of: DAY_SPENT } }
+            ? // Filled in as they are used up, like the holes in the card's stub.
+              { bar: { has: Math.min(DAY_SPENT, state.slot), of: DAY_SPENT } }
             : {}),
         },
       });
