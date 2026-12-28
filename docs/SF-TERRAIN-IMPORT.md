@@ -4,7 +4,7 @@
 game, but not by the route proposed from §3 onward: nothing goes through `pipeline/` and there are no
 250 m tiles of it. Instead `scripts/optimise-sf.mjs` cuts the export into 500 m squares, each with a
 simpler copy for far away, and writes `content/sf/city.bin` (19.0 MB) and `content/sf/ground.bin`
-(2.6 MB). `packages/engine/src/world/sf-preview.ts` loads them for `/sf`, free roam and the airport.
+(2.6 MB). `packages/engine/src/world/sf-preview.ts` loads them for `/sf`, Online Mode and the airport.
 The Mission is still the baked tiles. See _City data_ in `ARCHITECTURE.md`.
 **Still true below:** the measurements of the file, the calibration and the licence. §3 and §8
 describe the plan, not the game.
