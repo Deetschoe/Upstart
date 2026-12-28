@@ -56,3 +56,17 @@ export function desiredPeers(
   inRange.sort((a, b) => a.distanceSq - b.distanceSq);
   return new Set(inRange.slice(0, VOICE_MAX_PEERS).map((peer) => peer.playerId));
 }
+
+/** Longer than an offer takes to arrive, short enough not to be noticed after "Mic on". */
+const OFFER_PATIENCE_MS = 2000;
+
+/**
+ * Whether it is ours to call `peer`, after wanting to for `waitedMs`.
+ *
+ * The lower id calls at once, so that two who start together do not call each other. The
+ * higher id calls when nothing came: the other one's call went out before our microphone was
+ * on, nobody was there to take it, and it is not made again.
+ */
+export function isOursToOffer(local: PlayerId, peer: PlayerId, waitedMs: number): boolean {
+  return local < peer || waitedMs >= OFFER_PATIENCE_MS;
+}

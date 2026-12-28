@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { VOICE_MAX_PEERS } from '@upstart/shared';
-import { desiredPeers } from './mesh.js';
+import { desiredPeers, isOursToOffer } from './mesh.js';
 
 const HERE = { x: 0, y: 0, z: 0 };
 const at = (playerId: number, x: number) => ({ playerId, position: { x, y: 0, z: 0 } });
@@ -45,5 +45,17 @@ describe('desiredPeers', () => {
     // The farthest of the original eight (player 8, at 17 m) is the one evicted.
     expect(peers.has(8)).toBe(false);
     expect(peers.has(1)).toBe(true);
+  });
+});
+
+describe('isOursToOffer', () => {
+  it('lets only the lower id call when both start together', () => {
+    expect(isOursToOffer(1, 2, 0)).toBe(true);
+    expect(isOursToOffer(2, 1, 0)).toBe(false);
+  });
+
+  it('lets the higher id call when no call came, as after turning the microphone on late', () => {
+    expect(isOursToOffer(2, 1, 1900)).toBe(false);
+    expect(isOursToOffer(2, 1, 2100)).toBe(true);
   });
 });

@@ -768,6 +768,6 @@ pause, Invite, and open the link in another window.
 | ----------------- | --------------------------- | ------------------------------------------------------------------ |
 | `VITE_ROOMS_URL`  | building the client         | Address of the rooms. Goes before `VITE_RELAY_URL`; `off` for none |
 | `ALLOWED_ORIGINS` | the relay, `wrangler.jsonc` | Pages that may connect, with commas between them                   |
-| `VITE_STUN_URL`   | building the client         | Voice between two homes needs one. None is set                     |
+| `VITE_STUN_URL`   | building the client         | Finds the way for voices. Google's public one when not set         |
 
 Not in it: fighting between friends, the same traffic for everybody, pictures on shirts, strangers.

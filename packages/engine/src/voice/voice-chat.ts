@@ -10,7 +10,9 @@
  *
  * Both sides run the same proximity policy, so both may decide to connect in the same
  * tick. The tiebreak is stateless: **the lower `PlayerId` creates the offer**; the
- * higher side creates its connection when the offer arrives. Acceptance counts as
+ * higher side creates its connection when the offer arrives, and offers itself only when
+ * none came, which is how somebody who turns the microphone on later gets connected
+ * ({@link isOursToOffer}). Acceptance counts as
  * "connected" for the hysteresis band, so the two sides' slightly different distance
  * estimates cannot flap a connection that one of them wanted.
  *
@@ -28,7 +30,7 @@ import type { Camera, Object3D } from 'three';
 import type { LocalPosition, PlayerId, VoiceSignalMessage, VoiceSignalType } from '@upstart/shared';
 import { VOICE_MAX_BITRATE_BPS } from '@upstart/shared';
 
-import { desiredPeers } from './mesh.js';
+import { desiredPeers, isOursToOffer } from './mesh.js';
 import type { PeerCandidate } from './mesh.js';
 
 /**
@@ -104,6 +106,8 @@ export function createVoiceChat(options: VoiceChatOptions): VoiceChat {
 
   const peers = new Map<PlayerId, Peer>();
   const levelsView = new Map<PlayerId, number>();
+  /** Since when somebody in range has been without a connection. */
+  const wantedSinceMs = new Map<PlayerId, number>();
   let transmitting = false;
   let failed = 0;
   let disposed = false;
@@ -271,9 +275,15 @@ export function createVoiceChat(options: VoiceChatOptions): VoiceChat {
       for (const playerId of [...peers.keys()]) {
         if (!wanted.has(playerId)) teardown(playerId);
       }
+      const nowMs = performance.now();
+      for (const playerId of wantedSinceMs.keys()) {
+        if (!wanted.has(playerId) || peers.has(playerId)) wantedSinceMs.delete(playerId);
+      }
       for (const playerId of wanted) {
-        // The lower id offers; the higher id's connection is created by the offer.
-        if (!peers.has(playerId) && localPlayerId < playerId) offerTo(playerId);
+        if (peers.has(playerId)) continue;
+        const sinceMs = wantedSinceMs.get(playerId) ?? nowMs;
+        wantedSinceMs.set(playerId, sinceMs);
+        if (isOursToOffer(localPlayerId, playerId, nowMs - sinceMs)) offerTo(playerId);
       }
 
       for (const [playerId, peer] of peers) {
