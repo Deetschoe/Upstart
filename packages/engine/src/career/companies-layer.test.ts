@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DOORS } from '../places/doors.js';
 import type { PlacePanel } from '../places/panel.js';
+import { HINGE } from '../places/shopfronts.js';
 import type { StagedPerson, WorldFrame, WorldHost, WorldPose } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
 import { createCompaniesLayer, roomOrigin } from './companies-layer.js';
@@ -271,7 +272,8 @@ describe('the companies of the city', () => {
     expect(layer.prompt?.()).toBe('to enter Building a');
     const walls: Blocker[] = [];
     layer.collectBlockers?.(0, 0, 2, walls);
-    expect(walls).toHaveLength(1);
+    // One wall, and the pot on either side of the door.
+    expect(walls).toHaveLength(3);
     player.x = 12;
     step(10);
     expect(layer.prompt?.()).toBeNull();
@@ -295,6 +297,22 @@ describe('the companies of the city', () => {
     expect(player.y).toBe(14);
     expect(layer.room).toBeNull();
     expect(player.z).toBeCloseTo(1.35);
+  });
+
+  it('let people out looking towards the hinge, past the open door and not through it', async () => {
+    const { step, press, player } = createBench({
+      catalogue: () => Promise.resolve(CATALOGUE),
+      director: null,
+    });
+    step();
+    await settle();
+    step(10);
+    press();
+    expect(player.y).toBe(-120);
+    press();
+    expect(player.y).toBe(14);
+    // The camera is behind them, so the leaf has to be on the side they look to.
+    expect(Math.sin(player.headingRad) * Math.sign(HINGE.x)).toBeGreaterThan(0.9);
   });
 
   it('keep nothing after fifty visits', async () => {

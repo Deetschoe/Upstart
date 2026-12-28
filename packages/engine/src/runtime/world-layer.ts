@@ -154,6 +154,11 @@ export interface WorldHost {
   streetAt(x: number, z: number): number;
   /** Where a wheel rests: the street as it is drawn, which `streetAt` only comes close to. */
   wheelAt?(x: number, z: number): number;
+  /**
+   * The ground as it is drawn, nearest to a height that is known: right up to a wall, where
+   * `streetAt` already has the roof. `null` where nothing is drawn near that height.
+   */
+  pavementAt?(x: number, z: number, nearY: number): number | null;
   /** Road surface under a point, or `null` where that is not known. */
   isRoad(x: number, z: number): boolean | null;
   /** Building footprints within `radiusM` of a point. Allocates: not for every frame. */

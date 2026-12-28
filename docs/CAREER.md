@@ -98,6 +98,7 @@ Everything that goes wrong in the story goes wrong at one of these. The ids are 
 Neutral public facts, each with a source and a date. Offices, people, pay and tasks are made up, and
 the directory, the phone and the office sign say so: "The company is real. This office, its people
 and its work are invented." No logos, founders, employees or suggestion of endorsement.
+The shape and colour over a street door are made up too, one per building (`career/entrance-marks.ts`).
 `withdrawn: true` takes a company off the map; a save that names it moves that job to an invented
 company and says so once.
 

@@ -6,27 +6,34 @@
 
 import { Mesh, type BufferGeometry } from 'three';
 
-import { DOOR_H, DOOR_W, buildLeaf, swing } from '../places/door-leaf.js';
+import { buildLeaf, swing } from '../places/door-leaf.js';
 import { beside, DOORSTEP_M, fromDoor, type WallFoot } from '../places/doors.js';
 import { PlaceBuilder } from '../places/place-builder.js';
 import { HINGE, wallBlocker, type FrontLook } from '../places/shopfronts.js';
 import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
-import { buildSigns, shapeOf, STREET_SIGNS, type Signs, type SignSpot } from './office-signs.js';
+import type { DoorMark } from './entrance-marks.js';
+import {
+  addEntrance,
+  ENTRANCE,
+  entranceBlockers,
+  entranceSigns,
+  PAST_STEP_M,
+  pavementOf,
+  type Pavement,
+  type RoofShape,
+} from './entrance.js';
+import { buildSigns, STREET_SIGNS, type Signs, type SignSpot } from './office-signs.js';
 
 /** Built inside this, and forgotten a little further out so that a door never flickers. */
-const SEEN_M = 90;
-const FORGOTTEN_M = 110;
+const SEEN_M = 140;
+const FORGOTTEN_M = 165;
 const CHECK_S = 0.25;
 const OPENS_M = 3.4;
-/** Past the doorstep, where the city's own ground can be asked. */
-const PAST_STEP_M = DOORSTEP_M + 0.02;
-const WIDTH_M = 3.2;
-const SIGN_M = 2.9;
 const DOOR_HEX = 0x3b4149;
 /** `wallBlocker` only asks how wide the front is. */
 const WALL: FrontLook = Object.freeze({
-  width: WIDTH_M,
+  width: ENTRANCE.width,
   body: 0,
   trim: 0,
   door: 0,
@@ -41,12 +48,18 @@ export interface Entrance {
   readonly sign: string;
   readonly foot: WallFoot;
   readonly hex: number;
+  readonly mark: DoorMark;
+  readonly roof: RoofShape;
 }
 
 interface Standing {
   readonly entrance: Entrance;
+  /** Just past the doorstep, by the grid that is walked on. */
+  readonly streetY: number;
   readonly y: number;
-  readonly blocker: Blocker;
+  readonly pavement: Pavement;
+  /** The wall, and what stands in front of it. */
+  readonly blockers: readonly Blocker[];
 }
 
 export interface StreetDoors {
@@ -59,26 +72,6 @@ export interface StreetDoors {
   collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   landAt(x: number, z: number): number | null;
   dispose(): void;
-}
-
-function addEntrance(b: PlaceBuilder, hex: number, night: boolean): void {
-  const half = WIDTH_M / 2;
-  const jamb = DOOR_W / 2 + 0.07;
-  const glass = night ? { hex: 0xf0cf8e, glow: 1 } : { hex: 0x54636c };
-  b.panel(0, 0, 0.02, WIDTH_M, 2.55, { hex: night ? 0x8a7450 : 0x2f363c, glow: 1 });
-  for (const side of [-1, 1]) {
-    const middle = side * ((half + jamb) / 2);
-    const wide = half - jamb - 0.12;
-    b.panel(middle, 0.4, 0.1, wide, 2, glass);
-    b.box(middle, 0, 0.09, wide, 0.4, 0.14, { hex });
-    b.box(side * jamb, 0, 0.12, 0.12, DOOR_H + 0.1, 0.24, { hex: DOOR_HEX });
-    b.box(side * (half - 0.06), 0, 0.12, 0.12, 2.5, 0.24, { hex: DOOR_HEX });
-  }
-  b.box(0, DOOR_H + 0.08, 0.12, WIDTH_M, 0.14, 0.24, { hex: DOOR_HEX });
-  b.box(0, 2.5, 0.14, WIDTH_M, 0.46, 0.28, { hex });
-  b.box(0, 2.96, 0.24, WIDTH_M + 0.16, 0.06, 0.52, { hex: DOOR_HEX });
-  // Down into the pavement, which is not level.
-  b.box(0, -0.6, 0.35, WIDTH_M, 0.615, 0.7, { hex: 0x9a978f });
 }
 
 export function createStreetDoors(host: WorldHost, signs: Signs): StreetDoors {
@@ -126,10 +119,18 @@ export function createStreetDoors(host: WorldHost, signs: Signs): StreetDoors {
       .slice(0, STREET_SIGNS);
     const next = near.flatMap(({ entrance }): Standing[] => {
       const before = beside(entrance.foot, 0, PAST_STEP_M);
-      const y = host.streetAt(before.x, before.z);
-      if (y === 0) return [];
-      const blocker = wallBlocker(WALL, entrance.foot, y);
-      return [{ entrance, y, blocker }];
+      const streetY = host.streetAt(before.x, before.z);
+      if (streetY === 0) return [];
+      // Four times a second, and pavements do not move.
+      const already = standing.find((one) => one.entrance === entrance);
+      if (already?.streetY === streetY) return [already];
+      const { foot } = entrance;
+      const pavement = pavementOf(host, foot);
+      const blockers = [
+        wallBlocker(WALL, foot, pavement.doorY),
+        ...entranceBlockers(foot, pavement.doorY),
+      ];
+      return [{ entrance, streetY, y: pavement.doorY, pavement, blockers }];
     });
     // In the order of their names, so walking past two of them is not a reason to build again.
     next.sort((a, b) => a.entrance.id.localeCompare(b.entrance.id));
@@ -145,27 +146,31 @@ export function createStreetDoors(host: WorldHost, signs: Signs): StreetDoors {
     const b = new PlaceBuilder(null);
     const spots: SignSpot[] = [];
     const base = { x: first.entrance.foot.x, y: first.y, z: first.entrance.foot.z };
-    const places = signs.street(next.map(({ entrance }) => entrance.sign));
-    next.forEach(({ entrance, y }, index) => {
-      const { foot, hex } = entrance;
+    const places = signs.street(
+      next.map(({ entrance: { sign, mark, hex } }) => ({ name: sign, mark, hex, night })),
+    );
+    next.forEach(({ entrance, y, pavement }, index) => {
+      const { foot, hex, roof } = entrance;
       const [dx, dy, dz] = [foot.x - base.x, y - base.y, foot.z - base.z];
       b.at(dx, dy, dz, foot.headingRad, () => {
-        addEntrance(b, hex, night);
+        addEntrance(b, { hex, roof, night, ground: pavement });
       });
-      const front = beside(foot, 0, 0.29);
-      spots.push({
-        name: places[index] ?? 'street0',
-        x: front.x - base.x,
-        y: dy + 2.73 - SIGN_M / shapeOf('street0') / 2,
-        z: front.z - base.z,
-        yaw: foot.headingRad,
-        w: SIGN_M,
-      });
+      const { name, mark } = places[index] ?? { name: 'street0', mark: 'mark0' };
+      for (const spot of entranceSigns(name, mark)) {
+        const { x, z } = beside(foot, spot.x, spot.z);
+        spots.push({
+          ...spot,
+          x: x - base.x,
+          y: dy + spot.y,
+          z: z - base.z,
+          yaw: foot.headingRad + spot.yaw,
+        });
+      }
     });
     built = {
       body: add('company-doors', b.build(), false),
       names: add('company-door-names', buildSigns(spots), true),
-      leaf: add('company-door-leaf', buildLeaf(DOOR_HEX, { hex: 0xf5f2ea }), false),
+      leaf: add('company-door-leaf', buildLeaf(DOOR_HEX, null), false),
       key,
     };
     for (const mesh of [built.body, built.names]) mesh.position.set(base.x, base.y, base.z);
@@ -220,7 +225,7 @@ export function createStreetDoors(host: WorldHost, signs: Signs): StreetDoors {
     isOpen: (id) => hung?.entrance.id === id && swungRad > 0.9,
     collectBlockers(x, z, radiusM, out): void {
       if (!(built?.body.visible ?? false)) return;
-      for (const { blocker } of standing) {
+      for (const blocker of standing.flatMap(({ blockers }) => blockers)) {
         if (
           blocker.minX < x + radiusM &&
           blocker.maxX > x - radiusM &&
@@ -232,13 +237,12 @@ export function createStreetDoors(host: WorldHost, signs: Signs): StreetDoors {
       }
     },
     landAt(x, z): number | null {
-      for (const { entrance } of standing) {
+      for (const { entrance, pavement } of standing) {
         const { foot } = entrance;
         if (Math.abs(foot.x - x) > 9 || Math.abs(foot.z - z) > 9) continue;
         const { along, out } = fromDoor(foot, x, z);
-        if (out >= DOORSTEP_M || out < -1.2 || Math.abs(along) > WIDTH_M / 2) continue;
-        const street = beside(foot, along, PAST_STEP_M);
-        return host.streetAt(street.x, street.z);
+        if (out >= DOORSTEP_M || out < -1.2 || Math.abs(along) > ENTRANCE.width / 2) continue;
+        return pavement.landAt(along, out);
       }
       return null;
     },

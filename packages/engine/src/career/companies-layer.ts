@@ -32,9 +32,11 @@ import type {
   WorldLayer,
   WorldLayerFactory,
 } from '../runtime/world-layer.js';
+import { setOfficeDoorways } from '../world/doorways.js';
 import type { CareerDoor, CompaniesOptions, WorkJob } from './contract.js';
 import { parcelStandIn } from './courier-parcel.js';
 import { createElevatorPanel, elevatorStops } from './elevator-panel.js';
+import { markOf, streetColour } from './entrance-marks.js';
 import { buildHome, CAREER_HOME, type BedKind, type HomeRoom } from './home.js';
 import { createStreetDoors, type Entrance } from './lobby-doors.js';
 import { buildLobby, LOBBY_ARRIVAL, LOBBY_ELEVATOR } from './lobby.js';
@@ -61,8 +63,13 @@ const THROUGH_OUT_M = 1.15;
 const INSIDE_M = 0.95;
 /** The next chair is closer than it looks: somebody at his own desk means the desk. */
 const DESK_FIRST = 0.6;
-/** Who comes out looks along the pavement: looking straight out puts the camera in the doorway. */
-const ALONG_RAD = 1.2;
+/** The red of the bridge, which no company has. */
+const HOME_HEX = 0xb23a24;
+/**
+ * Who comes out looks along the pavement: looking straight out puts the camera in the doorway.
+ * And towards the hinge, for from there the open door would stand between the camera and them.
+ */
+const ALONG_RAD = -1.55;
 const HOME_ID = 'home';
 const OPEN: CareerDoor = Object.freeze({ open: true, missing: [] });
 
@@ -151,17 +158,34 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
 
   // -- The companies -----------------------------------------------------------------------------
 
+  /** The colour a building wears outside is that of whoever it is known for. */
+  function colourOf(buildingId: string): string {
+    const there = tenants.get(buildingId) ?? [];
+    const known = there.find(({ tier }) => tier === 'landmark') ?? there[0];
+    return known?.colour ?? '#3f6f8f';
+  }
+
   function setEntrances(): void {
     const entrances: Entrance[] = [...buildings.values()].map(({ id, name, door }) => ({
       id: `building ${id}`,
       sign: name,
       foot: door,
-      hex: 0x5a646b,
+      hex: streetColour(colourOf(id)),
+      mark: markOf(id),
+      roof: 'round',
     }));
     if (hasHome) {
-      entrances.push({ id: HOME_ID, sign: 'Rooms by the month', foot: CAREER_HOME, hex: 0x7b5a45 });
+      entrances.push({
+        id: HOME_ID,
+        sign: 'Rooms by the month',
+        foot: CAREER_HOME,
+        hex: HOME_HEX,
+        mark: 'house',
+        roof: 'pointed',
+      });
     }
     doors.setEntrances(entrances);
+    setOfficeDoorways(entrances.map(({ foot }) => foot));
   }
 
   function open(catalogue: CompanyCatalogue): void {
@@ -594,6 +618,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       lightRoom(null);
       if (hasStaged) host.stage(OWNER, []);
       doors.dispose();
+      setOfficeDoorways([]);
       signs.dispose();
     },
   };

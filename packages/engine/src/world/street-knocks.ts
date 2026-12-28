@@ -28,6 +28,7 @@ import { DRY_S } from '../gameplay/hydrant.js';
 import { withinPunchArc } from '../gameplay/melee.js';
 import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import type { Blocker } from './blockers.js';
+import { doorways, isInDoorway } from './doorways.js';
 import { planKerbside, type Kerbside } from './kerbside.js';
 import { chanceAt, SF_FURNITURE, slotOf, type SfFurniture } from './sf-furniture.js';
 import { shapeOf, type StreetBatch, type StreetShape } from './street-batch.js';
@@ -172,6 +173,7 @@ export function createStreetKnocks(options: KnocksOptions): StreetKnocks {
   const surfaceAt = (x: number, z: number): number => host.wheelAt?.(x, z) ?? host.streetAt(x, z);
 
   let furniture: SfFurniture | null = null;
+  let ways = doorways();
   let kerb: Kerbside | null = null;
   /** Height of each thing on the kerb, `NaN` until asked, `Infinity` where it cannot stand. */
   let kerbY = new Float32Array(0);
@@ -267,8 +269,8 @@ export function createStreetKnocks(options: KnocksOptions): StreetKnocks {
     if (!Number.isNaN(known)) return known;
     const { x, z } = kerb!.items[index]!;
     const y = surfaceAt(x, z);
-    // In the mouth of a side street, or in somebody's front room.
-    const cannot = host.isRoad(x, z) !== false || host.groundAt(x, z) > y + 1;
+    // In the mouth of a side street, in somebody's front room, or in the way to a door.
+    const cannot = host.isRoad(x, z) !== false || host.groundAt(x, z) > y + 1 || isInDoorway(x, z);
     kerbY[index] = cannot ? Infinity : y;
     return kerbY[index]!;
   }
@@ -290,9 +292,15 @@ export function createStreetKnocks(options: KnocksOptions): StreetKnocks {
   // --- What stands on the kerb ---------------------------------------------------------------
 
   function redraw(x: number, z: number): void {
+    // The doors of the offices come later than the street, and what is in front of them goes.
+    if (ways !== doorways()) {
+      ways = doorways();
+      kerbY.fill(NaN);
+    }
     for (const [id, { slot }] of drawn) {
       const { x: ix, z: iz } = kerb!.items[id - KERB]!;
-      if (kerbGone.has(id) || Math.hypot(ix - x, iz - z) > DRAWN_M) {
+      const isLeftOut = kerbHeight(id - KERB) === Infinity;
+      if (kerbGone.has(id) || isLeftOut || Math.hypot(ix - x, iz - z) > DRAWN_M) {
         batch.give(slot);
         drawn.delete(id);
       }

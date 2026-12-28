@@ -14,6 +14,7 @@ import {
 } from 'three';
 
 import { fill, SANS, write } from '../places/sheet.js';
+import { NAME_PAINT, paintInside, paintMark, type DoorMark } from './entrance-marks.js';
 
 /** Said wherever a real company is shown. The same words as in `docs/CAREER.md`. */
 export const REAL_COMPANY_NOTE =
@@ -29,7 +30,8 @@ interface Region {
   readonly w: number;
   readonly h: number;
 }
-export type SignName = 'office' | 'directory' | `street${0 | 1 | 2 | 3}`;
+type Place = 0 | 1 | 2 | 3;
+export type SignName = 'office' | 'directory' | 'inside' | `street${Place}` | `mark${Place}`;
 
 const street = (index: number): Region => ({
   x: (index % 2) * 512,
@@ -37,14 +39,27 @@ const street = (index: number): Region => ({
   w: 512,
   h: 64,
 });
+/** The plate across the pavement that goes with each name, a hair apart so none bleeds. */
+const mark = (index: number): Region => ({
+  x: 642 + (index % 2) * 192,
+  y: 360 + Math.floor(index / 2) * 220,
+  w: 188,
+  h: 216,
+});
 const STREET_NAMES = Object.freeze(['street0', 'street1', 'street2', 'street3'] as const);
+const MARK_NAMES = Object.freeze(['mark0', 'mark1', 'mark2', 'mark3'] as const);
 const REGIONS: Readonly<Record<SignName, Region>> = Object.freeze({
   street0: street(0),
   street1: street(1),
   street2: street(2),
   street3: street(3),
   office: { x: 0, y: 136, w: 1024, h: 216 },
-  directory: { x: 0, y: 360, w: 640, h: 656 },
+  directory: { x: 0, y: 360, w: 638, h: 656 },
+  mark0: mark(0),
+  mark1: mark(1),
+  mark2: mark(2),
+  mark3: mark(3),
+  inside: { x: 642, y: 802, w: 284, h: 216 },
 });
 
 const STREET_FONT = `600 36px ${SANS}`;
@@ -123,10 +138,23 @@ export function directoryLines(
   return [...kept, { floor: '', name: `and ${String(more)} more, listed in the elevator` }];
 }
 
+/** What is painted for one street door. */
+export interface StreetSign {
+  readonly name: string;
+  readonly mark: DoorMark;
+  readonly hex: number;
+  readonly night: boolean;
+}
+
+export interface PaintedSign {
+  readonly name: SignName;
+  readonly mark: SignName;
+}
+
 export interface Signs {
   readonly material: MeshBasicMaterial;
-  /** Writes up the names over the doors nearby and says where on the picture each one is. */
-  street(names: readonly string[]): readonly SignName[];
+  /** Paints what is new among the doors nearby and says where on the picture each one is. */
+  street(doors: readonly StreetSign[]): readonly PaintedSign[];
   office(company: CompanyRecord): void;
   directory(building: string, companies: readonly CompanyRecord[]): void;
   dispose(): void;
@@ -173,30 +201,45 @@ export function createSigns(): Signs {
     texture.needsUpdate = true;
   };
 
-  const writeName = (place: SignName, text: string): void => {
+  const writeName = (place: SignName, text: string, night: boolean): void => {
+    const { plate, letters } = NAME_PAINT[night ? 'night' : 'day'];
     paint(place, (brush, { w, h }) => {
-      fill(brush, '#20242c', 0, 0, w, h);
+      fill(brush, plate, 0, 0, w, h);
       write(brush, text, w / 2, h / 2 + 2, {
         font: STREET_FONT,
-        colour: '#fff3d6',
+        colour: letters,
         align: 'center',
         max: w - 36,
       });
     });
   };
   const written: (string | null)[] = STREET_NAMES.map(() => null);
-  writeName('street0', EVERY_LETTER);
+  writeName('street0', EVERY_LETTER, false);
+  paint('inside', (brush, { w, h }) => {
+    paintInside(brush, w, h);
+  });
 
   return {
     material,
-    street(names): readonly SignName[] {
-      const shown = names.slice(0, STREET_SIGNS);
-      return placesFor(shown, written).map((place, index) => {
-        const name = STREET_NAMES[place] ?? 'street0';
-        const text = shown[index] ?? '';
-        if (written[place] !== text) writeName(name, text);
-        written[place] = text;
-        return name;
+    street(doors): readonly PaintedSign[] {
+      const shown = doors.slice(0, STREET_SIGNS);
+      const keys = shown.map(({ name, mark: shape, hex, night }) =>
+        [name, shape, hex, night].join(' '),
+      );
+      return placesFor(keys, written).map((place, index) => {
+        const at = {
+          name: STREET_NAMES[place] ?? 'street0',
+          mark: MARK_NAMES[place] ?? 'mark0',
+        } as const;
+        const door = shown[index];
+        const key = keys[index] ?? null;
+        if (door === undefined || written[place] === key) return at;
+        writeName(at.name, door.name, door.night);
+        paint(at.mark, (brush, { w, h }) => {
+          paintMark(brush, w, h, door.mark, door.hex);
+        });
+        written[place] = key;
+        return at;
       });
     },
     office({ name, kind, colour }): void {
