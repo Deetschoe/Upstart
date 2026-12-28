@@ -14,7 +14,7 @@ import { createDrive, type Car } from './driving.js';
 import { faresFrom } from './fares.js';
 import { LANES as CITY } from './lanes-city.js';
 import { LANES as MISSION } from './lanes-mission.js';
-import { createLaneGraph } from './lanes.js';
+import { createLaneGraph, type Lane } from './lanes.js';
 import { findRoute, nearestLane } from './routes.js';
 import { loudness } from './sounds.js';
 import { createSpawner, type Watcher } from './spawn.js';
@@ -60,6 +60,24 @@ describe('finding a way', () => {
       expect([last.street, end?.lane.street]).toContain(last.street);
       expect(route.lengthM).toBeLessThan(1500);
     }
+  });
+
+  it('sends a car past a point half way down a street without searching the town', () => {
+    const real = createLaneGraph(decodeStreets(CITY));
+    let looks = 0;
+    const graph = {
+      ...real,
+      turnsFrom: (lane: Lane) => {
+        looks += 1;
+        return real.turnsFrom(lane);
+      },
+    };
+    const start = nearestLane(graph, 1160, 1736, 40);
+    const there = nearestLane(graph, 1060, 1640, 60);
+    if (start === null || there === null) throw new Error('No road.');
+    const route = findRoute(graph, start.lane, there.x, there.z, there.lane);
+    expect(route.lanes.at(-1)).toBe(there.lane);
+    expect(looks).toBeLessThan(400);
   });
 });
 

@@ -6,7 +6,7 @@
  * kilometres out keeps its millimetres.
  */
 
-import { BufferGeometry, Color, Float32BufferAttribute, SRGBColorSpace } from 'three';
+import { BufferAttribute, BufferGeometry, Color, SRGBColorSpace } from 'three';
 
 import { gridHeight, type HeightGrid } from './land.js';
 
@@ -54,11 +54,27 @@ function toLinear(hex: number): readonly [number, number, number] {
   return rgb;
 }
 
+/** Corners in one block. Big enough that a square of land needs some thirty of them. */
+const BLOCK_CORNERS = 2048;
+
+/** A stretch of a mesh in the numbers the graphics card takes, filled from the front. */
+class Block {
+  readonly position = new Float32Array(BLOCK_CORNERS * 3);
+  readonly colour = new Float32Array(BLOCK_CORNERS * 3);
+  readonly a = new Float32Array(BLOCK_CORNERS * 4);
+  readonly b = new Float32Array(BLOCK_CORNERS * 4);
+  corners = 0;
+}
+
+/**
+ * The corners are kept in blocks of a fixed size and not in one growing list. A square of land
+ * is nearly a million numbers: copying them from one list to another took 30 to 60 ms in a
+ * single frame, while another shape's blocks are taken over as they are.
+ */
 export class Shape {
-  private readonly position: number[] = [];
-  private readonly colour: number[] = [];
-  private readonly a: number[] = [];
-  private readonly b: number[] = [];
+  private readonly blocks: Block[] = [];
+  private filling: Block | null = null;
+  private count = 0;
 
   constructor(
     readonly ox: number,
@@ -67,19 +83,17 @@ export class Shape {
   ) {}
 
   get vertices(): number {
-    return this.position.length / 3;
+    return this.count;
   }
 
-  /** Takes over everything in another shape with the same origin. */
+  /** Takes over everything in another shape with the same origin, which is empty afterwards. */
   append(other: Shape): void {
-    for (const [to, from] of [
-      [this.position, other.position],
-      [this.colour, other.colour],
-      [this.a, other.a],
-      [this.b, other.b],
-    ] as const) {
-      for (const value of from) to.push(value);
-    }
+    for (const block of other.blocks) this.blocks.push(block);
+    this.filling = other.filling;
+    this.count += other.count;
+    other.blocks.length = 0;
+    other.filling = null;
+    other.count = 0;
   }
 
   /** One corner. Three in a row make a face, anticlockwise from outside. */
@@ -96,12 +110,30 @@ export class Shape {
     seed = 0.5,
     trade = 0,
   ): void {
-    // prettier-ignore
-    this.position.push(x - this.ox, y - this.oy, z - this.oz);
+    let block = this.filling;
+    if (block === null || block.corners === BLOCK_CORNERS) {
+      block = new Block();
+      this.blocks.push(block);
+      this.filling = block;
+    }
+    const three = block.corners * 3;
+    const four = block.corners * 4;
+    block.position[three] = x - this.ox;
+    block.position[three + 1] = y - this.oy;
+    block.position[three + 2] = z - this.oz;
     const rgb = toLinear(hex);
-    this.colour.push(rgb[0], rgb[1], rgb[2]);
-    this.a.push(u, v, run, top);
-    this.b.push(skin, seed, trade, 0);
+    block.colour[three] = rgb[0];
+    block.colour[three + 1] = rgb[1];
+    block.colour[three + 2] = rgb[2];
+    block.a[four] = u;
+    block.a[four + 1] = v;
+    block.a[four + 2] = run;
+    block.a[four + 3] = top;
+    block.b[four] = skin;
+    block.b[four + 1] = seed;
+    block.b[four + 2] = trade;
+    block.corners += 1;
+    this.count += 1;
   }
 
   tri(p: Point, q: Point, r: Point, hex: number, skin: number = SKIN.plain): void {
@@ -299,11 +331,20 @@ export class Shape {
   }
 
   geometry(): BufferGeometry {
+    const joined = (from: 'position' | 'colour' | 'a' | 'b', size: number): BufferAttribute => {
+      const values = new Float32Array(this.count * size);
+      let at = 0;
+      for (const block of this.blocks) {
+        values.set(block[from].subarray(0, block.corners * size), at);
+        at += block.corners * size;
+      }
+      return new BufferAttribute(values, size);
+    };
     const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(this.position, 3));
-    geometry.setAttribute('color', new Float32BufferAttribute(this.colour, 3));
-    geometry.setAttribute('surfaceA', new Float32BufferAttribute(this.a, 4));
-    geometry.setAttribute('surfaceB', new Float32BufferAttribute(this.b, 4));
+    geometry.setAttribute('position', joined('position', 3));
+    geometry.setAttribute('color', joined('colour', 3));
+    geometry.setAttribute('surfaceA', joined('a', 4));
+    geometry.setAttribute('surfaceB', joined('b', 4));
     geometry.computeBoundingSphere();
     return geometry;
   }

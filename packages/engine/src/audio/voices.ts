@@ -7,7 +7,7 @@
 
 import {
   planSpeech,
-  renderSpeech,
+  renderingSpeech,
   SPEECH_RATE,
   voiceFor,
   type SpeechPace,
@@ -20,6 +20,8 @@ export const MOST_VOICES = 3;
 /** Full level up to here, and half of it at twice as far. */
 const NEAR_M = 3;
 export const EARSHOT_M = 30;
+/** For working out what is about to be said, out of one frame. At least one syllable gets done. */
+const WORK_MS = 2;
 /** Never all the way to one ear. */
 const WIDEST_PAN = 0.65;
 
@@ -54,7 +56,9 @@ export interface SayOptions {
 
 interface Talking {
   readonly who: VoiceSource;
-  readonly sound: SpeechSound;
+  /** `null` until all of it is worked out, a few frames after it was asked for. */
+  sound: SpeechSound | null;
+  readonly work: Generator<void, Float32Array>;
   readonly syllables: readonly Syllable[];
   readonly lastsS: number;
   ageS: number;
@@ -82,7 +86,7 @@ export function createVoices(mixer: Pick<Mixer, 'speech' | 'speechLevel'>): Voic
 
   const drop = (index: number, fadeS?: number): void => {
     const [one] = talking.splice(index, 1);
-    one?.sound.stop(fadeS);
+    one?.sound?.stop(fadeS);
   };
   const find = (who: VoiceSource): Talking | undefined => talking.find((one) => one.who === who);
   const distance = (who: VoiceSource): number => Math.hypot(who.x - ear.x, who.z - ear.z);
@@ -92,11 +96,25 @@ export function createVoices(mixer: Pick<Mixer, 'speech' | 'speechLevel'>): Voic
     if (index >= 0) drop(index);
   };
 
+  /** Works on whoever was asked first, and starts them when their whole line is there. */
+  const getReady = (): void => {
+    const index = talking.findIndex(({ sound }) => sound === null);
+    const one = talking[index];
+    if (one === undefined) return;
+    const until = performance.now() + WORK_MS;
+    do {
+      const step = one.work.next();
+      if (step.done !== true) continue;
+      one.sound = mixer.speech(step.value, SPEECH_RATE, heardFrom(one.who, ear));
+      if (one.sound === null) drop(index);
+      return;
+    } while (performance.now() < until);
+  };
+
   return {
     say(who, id, text, options = {}) {
       hush(who);
-      const { gain, pan } = heardFrom(who, ear);
-      if (gain <= 0 || mixer.speechLevel === 0) return;
+      if (heardFrom(who, ear).gain <= 0 || mixer.speechLevel === 0) return;
       if (talking.length >= MOST_VOICES) {
         const farthest = talking.reduce((far, one) =>
           distance(one.who) > distance(far.who) ? one : far,
@@ -107,11 +125,10 @@ export function createVoices(mixer: Pick<Mixer, 'speech' | 'speechLevel'>): Voic
       const voice = voiceFor(id);
       const speech = planSpeech(text, voice, options);
       if (speech.syllables.length === 0) return;
-      const sound = mixer.speech(renderSpeech(speech, voice), SPEECH_RATE, { gain, pan });
-      if (sound === null) return;
       talking.push({
         who,
-        sound,
+        sound: null,
+        work: renderingSpeech(speech, voice),
         syllables: speech.syllables,
         lastsS: speech.durationS,
         ageS: 0,
@@ -121,11 +138,10 @@ export function createVoices(mixer: Pick<Mixer, 'speech' | 'speechLevel'>): Voic
     isTalking: (who) => find(who) !== undefined,
     isOpen(who) {
       const one = find(who);
-      return (
-        one?.syllables.some(
-          // Shut again before the next one, or a sentence is one long yawn.
-          ({ atS, lengthS }) => one.ageS >= atS && one.ageS < atS + lengthS * 0.62,
-        ) ?? false
+      if (one === undefined || one.sound === null) return false;
+      return one.syllables.some(
+        // Shut again before the next one, or a sentence is one long yawn.
+        ({ atS, lengthS }) => one.ageS >= atS && one.ageS < atS + lengthS * 0.62,
       );
     },
     update(deltaS, at) {
@@ -133,11 +149,12 @@ export function createVoices(mixer: Pick<Mixer, 'speech' | 'speechLevel'>): Voic
       for (let index = talking.length - 1; index >= 0; index -= 1) {
         const one = talking[index];
         if (one === undefined) continue;
-        one.ageS += deltaS;
+        if (one.sound !== null) one.ageS += deltaS;
         const { gain, pan } = heardFrom(one.who, ear);
         if (one.ageS >= one.lastsS || gain <= 0) drop(index);
-        else one.sound.place(gain, pan);
+        else one.sound?.place(gain, pan);
       }
+      getReady();
     },
     clear() {
       while (talking.length > 0) drop(0);

@@ -41,6 +41,10 @@ const LOOK_M = 5.5;
 const MAX_LOOK_RAD = 1.1;
 /** Nearer than this and the camera is inside somebody's hat. */
 const CAMERA_CLEAR_M = 0.75;
+/** Nobody new sets out nearer than this, so anybody who is nearer was there before us. */
+const AT_ONCE_M = 16;
+/** For making a body look like the next passer-by, out of one frame. */
+const DRESSING_MS = 2.5;
 /** Top of a chair, and how far above it the hip joint is. */
 const SEAT_M = 0.45;
 const HIP_OVER_SEAT_M = 0.1;
@@ -199,6 +203,12 @@ export function createCrowd(
   let drawn = 0;
   let triangles = 0;
   let frame = 0;
+  /** Somebody still far off, whose body is being made to look like them. */
+  let dressing: {
+    readonly figure: Figure;
+    readonly who: Walker;
+    readonly work: Generator<void, void>;
+  } | null = null;
 
   const boneOf = (root: Object3D, name: string): Object3D | null =>
     root.getObjectByName(LOADED_BONE_PREFIX + name) ??
@@ -518,6 +528,18 @@ export function createCrowd(
       }
       const { camera } = scenery;
 
+      if (dressing !== null) {
+        const until = performance.now() + DRESSING_MS;
+        let isDone = false;
+        while (!isDone && performance.now() < until) isDone = dressing.work.next().done === true;
+        if (isDone) {
+          const { figure, who } = dressing;
+          dressing = null;
+          // They may have gone home in the meantime. The body waits for somebody else.
+          if (walkers.includes(who) && isAbout(who)) wear(figure, who);
+        }
+      }
+
       let next: Walker | null = null;
       let nearest = Infinity;
       for (const who of walkers) {
@@ -530,9 +552,12 @@ export function createCrowd(
         nearest = wait;
         next = who;
       }
-      if (next !== null) {
+      if (next !== null && dressing === null) {
         const spare = figures.find((figure) => figure.free);
-        if (spare !== undefined) wear(spare, next);
+        // Whoever is far off can be got ready over a few frames. Staged people never can.
+        if (spare !== undefined && nearest > 1000 + AT_ONCE_M) {
+          dressing = { figure: spare, who: next, work: spare.dressed.applying(next.look) };
+        } else if (spare !== undefined) wear(spare, next);
         else if (figures.length < MOST_BODIES) wear(make(next), next);
       }
 

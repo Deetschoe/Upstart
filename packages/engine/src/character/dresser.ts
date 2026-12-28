@@ -48,6 +48,11 @@ export interface DressedCharacter {
   readonly clothes: Object3D;
   /** Cheap to call on every slider event: only what changed is rebuilt. */
   apply(look: CharacterLook): void;
+  /**
+   * The same in steps of a few milliseconds, for somebody nobody can see yet: one of a crowd is
+   * 10 ms of work. It has to be run to its end before anything else is asked of the character.
+   */
+  applying(look: CharacterLook): Generator<void, void>;
   /** Repaint the pictures, for when one has just finished decoding. */
   refreshPrints(): void;
   /** With a duration it plays over the standing expression; without one it becomes it. */
@@ -130,19 +135,29 @@ function garmentColours(look: CharacterLook): GarmentColours {
   };
 }
 
-function buildBody(builder: MeshBuilder, rig: BodyRig, look: CharacterLook, crowd: boolean): void {
+function* buildingBody(
+  builder: MeshBuilder,
+  rig: BodyRig,
+  look: CharacterLook,
+  crowd: boolean,
+): Generator<void, void> {
   const colours = garmentColours(look);
   const head = createHeadShape(rig, look);
   const hair = createHairShape(look);
   const trunk = createTrunk(rig, look);
+  yield;
   buildHead(builder, rig, look, head, crowd);
+  yield;
   buildHair(builder, rig, look, head, hair, crowd);
   buildFacialHair(builder, look, head, crowd);
   buildHat(builder, look, head, hair, crowd);
   buildEyewear(builder, look, head, crowd);
+  yield;
   buildArms(builder, rig, look, trunk, crowd);
+  yield;
   buildBottom(builder, rig, look, trunk, colours, crowd);
   buildExtra(builder, rig, look, trunk, crowd);
+  yield;
   if (crowd) buildTop(builder, rig, look, trunk, colours);
 }
 
@@ -161,6 +176,9 @@ function undressed(character: { readonly root: Object3D }): DressedCharacter {
     clothes: character.root,
     triangles: 0,
     apply: () => undefined,
+    applying: function* () {
+      yield* [];
+    },
     refreshPrints: () => undefined,
     setExpression: () => undefined,
     update: () => undefined,
@@ -246,10 +264,9 @@ export function dressCharacter(
     clothMap.needsUpdate = true;
   };
 
-  const apply = (next: CharacterLook): void => {
+  const applying = function* (next: CharacterLook): Generator<void, void> {
     const before = worn;
     if (before === next) return;
-    worn = next;
     // A crowd wears its top in the same mesh, so its colour is shape there, and a shaved
     // head is part scalp, so skin colour is shape when there is one.
     const shaved = next.hair === 'buzz' || next.hair === 'mohawk';
@@ -259,11 +276,14 @@ export function dressCharacter(
       (shaved && before?.skin !== next.skin)
     ) {
       const builder = createMeshBuilder();
-      buildBody(builder, rig, next, crowd);
+      yield* buildingBody(builder, rig, next, crowd);
+      yield;
       builder.write(body.geometry);
       cell?.fit(body.geometry);
       triangles.body = builder.triangles;
+      yield;
     }
+    worn = next;
     if (top !== null && differs(before, next, CLOTHES_SHAPE_KEYS)) {
       const builder = createMeshBuilder();
       buildTop(builder, rig, next, createTrunk(rig, next), null);
@@ -274,6 +294,10 @@ export function dressCharacter(
     face?.prepare(next);
     paintFace();
     root.scale.setScalar(slide(next.height, 0.92, 1, 1.08));
+  };
+  const apply = (next: CharacterLook): void => {
+    const work = applying(next);
+    while (work.next().done !== true);
   };
   apply(look);
 
@@ -293,6 +317,7 @@ export function dressCharacter(
       return triangles.body + triangles.top;
     },
     apply,
+    applying,
     refreshPrints: paintCloth,
     setExpression(expression, durationS) {
       expressions.set(expression, durationS);

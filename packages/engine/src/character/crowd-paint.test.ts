@@ -103,6 +103,25 @@ function fadeOf(mesh: SkinnedMesh): readonly number[] {
 }
 
 describe('createCrowdPaint', () => {
+  it('dresses somebody in steps exactly as it does in one go', () => {
+    const paint = createCrowdPaint();
+    const [atOnce, inSteps] = [join(paint, 1), join(paint, 1)];
+    const before = inSteps.mesh.geometry.getAttribute('position');
+    atOnce.dressed.apply(strangerLook(9));
+    const work = inSteps.dressed.applying(strangerLook(9));
+    let steps = 0;
+    while (work.next().done !== true) steps += 1;
+    expect(steps).toBeGreaterThan(5);
+    expect(inSteps.mesh.geometry.getAttribute('position')).not.toBe(before);
+    for (const name of ['position', 'normal', 'color', 'skinIndex', 'skinWeight']) {
+      expect(inSteps.mesh.geometry.getAttribute(name).array).toEqual(
+        atOnce.mesh.geometry.getAttribute(name).array,
+      );
+    }
+    expect(inSteps.dressed.triangles).toBe(atOnce.dressed.triangles);
+    paint.dispose();
+  });
+
   it('gives everybody a cell of their own on one material', () => {
     const paint = createCrowdPaint();
     expect(paint.materialCount).toBe(0);
