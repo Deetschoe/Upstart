@@ -92,7 +92,8 @@ void main() {
   float ahead_ = distanceAt(vUv);
   bool isSky = ahead_ > lens.y * 0.999;
   float far = isSky ? 9000.0 : ahead_ * stretch;
-  float near = min(far, 360.0);
+  // By night it is for the lamps, whose map ends sooner.
+  float near = min(far, mix(360.0, 150.0, realNight));
   float base = eye.y - 2.0;
 
   float s = dot(to, realSunward);
@@ -122,13 +123,17 @@ void main() {
       vec4 lamp = streetLight(at.xz);
       float h = at.y - lamp.b;
       float drop = 6.5 - h;
+      // Far off a step is longer than a lantern is high, and down a hill its hard upper edge would
+      // come out in a stripe for each row of the jitter. So it is as soft as a street climbs.
+      float soft = 0.2 + 0.17 * (to_ - from);
+      float under = smoothstep(-soft, soft, drop);
       // Back from the pool on the ground to how far from the post this is.
       float wide = 0.28 + max(drop, 0.0) * 0.62;
       float out2 = -30.0 * log(max(lamp.r, 1e-3));
-      float cone = step(0.0, drop) * exp(-out2 / (wide * wide)) / (0.5 + 0.22 * drop * drop);
+      float cone = under * exp(-out2 / (wide * wide)) / (0.5 + 0.22 * (drop * drop + soft * soft));
       float ahead = lamp.g * exp(-pow((h - 0.75) / 0.42, 2.0));
       float damp = (thick * 0.6 + 0.0016) * realNight;
-      seen += damp * (REAL_LAMP * (cone * 26.0 + lamp.r * 0.5 * step(0.0, drop)) + REAL_HEAD * ahead * 6.0);
+      seen += damp * (REAL_LAMP * (cone * 26.0 + lamp.r * 0.5 * under) + REAL_HEAD * ahead * 6.0);
     }
     float len = to_ - from;
     float left = exp(-thick * len);

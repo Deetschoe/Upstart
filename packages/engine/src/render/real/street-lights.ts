@@ -40,6 +40,7 @@ import {
 } from 'three';
 
 import { CITY_UNIFORMS } from '../city-shader.js';
+import { createDrivenCars } from './driven-cars.js';
 
 const HALF_M = 128;
 const TEXELS = 512;
@@ -48,6 +49,8 @@ const MOST = 160;
 /** From the foot of a post to its lantern, and how far over the road that hangs. */
 const LANTERN_UP_M = 6.57;
 const LANTERN_OUT_M = 1.5;
+/** From the middle of a car that is not in the batch to its lamps. */
+const CAR_HALF_M = 2.1;
 
 const VERTEX = /* glsl */ `
 attribute vec4 place; // x, height over the eye, z, what it is: 0 a lantern, 1 a car
@@ -150,6 +153,7 @@ export function createStreetLights(renderer: WebGLRenderer): StreetLights {
   const field: IUniform<Texture | null> = { value: target.texture };
   let lanterns: BatchedMesh | null = null;
   let cars: BatchedMesh | null = null;
+  const driven = createDrivenCars();
   let lookedMs = -Infinity;
   let count = 0;
   let isClear = false;
@@ -164,6 +168,7 @@ export function createStreetLights(renderer: WebGLRenderer): StreetLights {
     };
     lanterns = named('sf-fittings');
     cars = named('traffic-glass');
+    driven.find(scene);
   }
 
   function add(
@@ -207,6 +212,11 @@ export function createStreetLights(renderer: WebGLRenderer): StreetLights {
       if (night > 0) {
         find(scene);
         const { elements: m } = matrix;
+        // Before the rest, or on a full street it would be the player's own that go without.
+        driven.each(performance.now(), ({ position, rotation }, strength) => {
+          const ahead = [Math.sin(rotation.y), Math.cos(rotation.y)] as const;
+          add(position.x, position.y, position.z, 1, ahead, CAR_HALF_M, strength, eye);
+        });
         eachOf(cars, () => {
           const long = Math.hypot(m[8] ?? 0, m[10] ?? 0) || 1;
           const ahead = [(m[8] ?? 0) / long, (m[10] ?? 0) / long] as const;

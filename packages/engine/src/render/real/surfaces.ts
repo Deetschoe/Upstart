@@ -239,8 +239,8 @@ const LIT = /* glsl */ `#include <lights_fragment_end>
   if (realNight > 0.01) {
     vec4 light = streetLight(at.xz);
     float h = at.y - light.b;
-    float lamp = light.r * (1.0 - smoothstep(4.6, 8.0, h)) * (0.5 + 0.5 * n.y);
-    float head = light.g * (1.0 - smoothstep(0.5, 2.4, h)) * (1.0 - 0.6 * max(n.y, 0.0));
+    float lamp = light.r * (1.0 - smoothstep(4.6, 8.0, h)) * (0.5 + 0.5 * n.y) * REAL_LEAVES;
+    float head = light.g * (1.0 - smoothstep(0.5, 2.4, h)) * (1.0 - 0.6 * max(n.y, 0.0)) * REAL_LEAVES;
     float tail = light.a * (1.0 - smoothstep(0.5, 1.6, h));
     reflectedLight.directDiffuse += BRDF_Lambert(diffuseColor.rgb) * realNight * (1.0 - roof)
       * (REAL_LAMP * lamp * 7.0 + REAL_HEAD * head * 6.0 + vec3(1.0, 0.04, 0.02) * tail * 3.0);
@@ -285,7 +285,10 @@ export function realFragment(original: string, stuff: Stuff): string {
   );
   // People have to be found at night, and what they walk past is mostly lit windows.
   const alive = stuff === 'plain' || stuff === 'paint' ? '(1.0 + 1.6 * realNight)' : '1.0';
-  text = text.replace('#include <lights_fragment_end>', LIT.replace('REAL_ALIVE', alive));
+  // The lantern hangs under or beside a crown, and most of its leaves are in the shade of others.
+  const leaves = stuff === 'leaves' ? '0.4' : '1.0';
+  const lit = LIT.replace('REAL_ALIVE', alive).replaceAll('REAL_LEAVES', leaves);
+  text = text.replace('#include <lights_fragment_end>', lit);
   if (WEAR[stuff] !== '') text = text.replace('#include <normal_fragment_maps>', BUMP);
   if (stuff === 'leaves') {
     text = text.replace('#include <normal_fragment_maps>', CROWN);
@@ -361,7 +364,14 @@ export function createSurfaces(uniforms: Readonly<Record<string, IUniform>>): Su
     material.customProgramCacheKey = (): string =>
       isReal === turned.has(material) ? key : `real ${key}`;
     if (isReal) material.needsUpdate = true;
+    // Rooms and clothes come and go. What the game has thrown away is not kept for its sake.
+    const gone = (): void => {
+      undo.get(material)?.();
+      undo.delete(material);
+    };
+    material.addEventListener('dispose', gone);
     undo.set(material, () => {
+      material.removeEventListener('dispose', gone);
       material.onBeforeCompile = onBeforeCompile;
       if (hadKey) material.customProgramCacheKey = customProgramCacheKey;
       else Reflect.deleteProperty(material, 'customProgramCacheKey');

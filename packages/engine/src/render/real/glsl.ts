@@ -31,7 +31,8 @@ vec2 realCloud(vec3 to) {
   vec2 drift = realTimeS * vec2(0.0021, 0.0009);
   vec2 low = at * 0.071 + drift;
   float broad = texture2D(realNoise, low).r;
-  float fine = texture2D(realNoise, at * 0.31 + drift * 1.7).b;
+  // Low down the small shapes are pressed into lines as even as those of a television.
+  float fine = mix(0.5, texture2D(realNoise, at * 0.31 + drift * 1.7).b, smoothstep(0.04, 0.3, to.y));
   float body = broad * 0.8 + fine * 0.32 - 0.1;
   float cover = smoothstep(0.52, 0.8, body);
   float behind = texture2D(realNoise, low + realSunward.xz * 0.012).r;

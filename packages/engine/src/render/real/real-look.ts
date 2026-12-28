@@ -81,6 +81,11 @@ const LENS_SHARPNESS = 0.82;
 const EASE_S = 0.18;
 const OPENS_S = 0.7;
 const MIN_ALTITUDE = (2 * Math.PI) / 180;
+/**
+ * The rooms are far under their houses, see `places-layer.ts`, and light themselves. Nothing of the
+ * street belongs in one: not its hour, its fog or its shade, and least of all its wet asphalt.
+ */
+const ROOMS_BELOW_M = -60;
 /** New materials turn up when a place is loaded. Looking for them is a walk through the scene. */
 const ADOPT_EVERY_MS = 1500;
 /** Drawn by the other look only. The stars are kept. */
@@ -233,6 +238,7 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
   let airBy = 4;
   /** Nothing has been photographed yet. */
   let isDark = true;
+  let isRoom = false;
 
   function fit(across: number, up: number): void {
     // Never less than a pixel to a point, where every step down is seen.
@@ -268,6 +274,12 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
   /** What is the look's own while the world is drawn. @returns What puts it back. */
   function dress(scene: Scene): () => void {
     const undo: (() => void)[] = [];
+    if (isRoom) {
+      // The maps are of the street overhead. They are as good as before once he is up there again.
+      const { w } = heights.at.value;
+      heights.at.value.w = 0;
+      return () => (heights.at.value.w = w);
+    }
     const lit = [sky.sun, sky.fill, sky.street] as const;
     for (const light of lit) {
       const { intensity } = light;
@@ -326,6 +338,11 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
     // An hour is a whole number of the noise's own turns at none of the speeds, but nobody looks
     // at one cloud for an hour, and a float that counts from page load loses its small steps.
     timeS.value = (performance.now() / 1000) % 3600;
+    if (!isRoom) return;
+    night.value = 0;
+    mist.value = 0;
+    exposure.value = 1;
+    wet.value = 0;
   }
 
   function look(camera: Camera): void {
@@ -335,6 +352,10 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
     lens.value.set(near, far, 1 / (across || 1), 1 / (up || 1));
     toWorld.value.setFromMatrix4(camera.matrixWorld);
     eye.value.setFromMatrixPosition(camera.matrixWorld);
+    const wasRoom = isRoom;
+    isRoom = eye.value.y < ROOMS_BELOW_M;
+    // Through the door the lens opens in the dark of the fade, not afterwards.
+    if (isRoom !== wasRoom) isDark = true;
   }
 
   function draw(
@@ -423,8 +444,8 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
   }
 
   function world(scene: Scene, camera: Camera): void {
-    hour();
     look(camera);
+    hour();
     const undress = dress(scene);
     renderer.setRenderTarget(picture);
     renderer.render(scene, camera);
@@ -446,11 +467,13 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
       adoptedMs = nowMs;
       surfaces.adopt(scene);
     }
-    hour();
     camera.updateMatrixWorld();
     look(camera);
-    heights.update(scene, eye.value, air.sunward, false);
-    lights.update(scene, eye.value, air.night);
+    hour();
+    if (!isRoom) {
+      heights.update(scene, eye.value, air.sunward, false);
+      lights.update(scene, eye.value, air.night);
+    }
     world(scene, camera);
     const toward = (now: number, on: boolean): number => {
       const next = damp(now, on ? 1 : 0, EASE_S, deltaS);
@@ -488,9 +511,9 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
     render,
     world,
     *prepare(scene, camera): Generator<void> {
-      hour();
       camera.updateMatrixWorld();
       look(camera);
+      hour();
       renderer.getDrawingBufferSize(size);
       fit(size.x, size.y);
       // Before a pass reads its depth: three would make that texture at the size it had before, and

@@ -45,6 +45,18 @@ describe('realFragment', () => {
 });
 
 describe('createSurfaces', () => {
+  it('lets go of a material that is thrown away', () => {
+    const material = new MeshLambertMaterial();
+    const { onBeforeCompile } = material;
+    const mesh = new Mesh(undefined, material);
+    const surfaces = createSurfaces({});
+    surfaces.adopt(mesh);
+    expect(surfaces.has(mesh)).toBe(true);
+    material.dispose();
+    expect(surfaces.has(mesh)).toBe(false);
+    expect(material.onBeforeCompile).toBe(onBeforeCompile);
+  });
+
   it('leaves the other look its programs to the letter, and gives everything back', () => {
     const material = new MeshLambertMaterial();
     withSfDetail(material, 'houses');
