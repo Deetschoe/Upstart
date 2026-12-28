@@ -78,6 +78,7 @@ import { builderCommand, createBuilderState, type BuilderState } from '../gamepl
 import { helpCommand } from '../gameplay/help.js';
 import { sfTourCommand, type SfTourStatus } from '../gameplay/sf-tour.js';
 import { summonCarCommand } from '../gameplay/summon-car.js';
+import { createStorySky } from '../career/day-sky.js';
 import { createTimeOfDayState, timeCommand, type TimeOfDayState } from '../gameplay/time-of-day.js';
 import { teleportCommand } from '../gameplay/teleport.js';
 import {
@@ -1877,10 +1878,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const gamemode: GameModeState = createGameModeState();
   const builder: BuilderState = createBuilderState();
-  const timeOfDay: TimeOfDayState = createTimeOfDayState();
-  if (options.skyTimeOverrideMs !== undefined) {
-    timeOfDay.set(options.skyTimeOverrideMs);
-  }
+  const timeOfDay: TimeOfDayState = createTimeOfDayState({
+    starts: session === 'free' ? 'clock' : session === 'career' ? 'story' : 'daylight',
+    storage: defaultStoryStorage(),
+    ...(options.skyTimeOverrideMs === undefined ? {} : { fixedMs: options.skyTimeOverrideMs }),
+  });
+  const storySky = createStorySky();
+  /** The one time everything shows: the sky, the lamps, the card and the phone. */
+  const skyMs = (): number => timeOfDay.overrideMs ?? storySky.nowMs ?? Date.now();
   // A `Set` rather than an array so an unsubscribe during iteration is safe, which is
   // exactly what the throw-detaches path below does.
   const frameListeners = new Set<(deltaS: number) => void>();
@@ -3931,7 +3936,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       wornLook = look;
       dressed?.apply(look);
     },
-    skyMs: () => timeOfDay.overrideMs ?? Date.now(),
+    skyMs,
     playPlayerLine: (situation) => {
       playerVoice.say(situation);
     },
@@ -4534,13 +4539,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       speedMps: controller.speedMps,
     });
 
-    // The sky follows the real San Francisco clock unless `/time` or the settings panel has
-    // scrubbed it. `timeOfDay` owns what was asked for; `sky` owns the override that actually
-    // draws. Synced on change so `applyTime` runs once a frame rather than twice.
-    if (timeOfDay.overrideMs !== sky.timeOverrideMs) {
-      sky.setTimeOverride(timeOfDay.overrideMs);
-    }
-    sky.update();
+    // The city's own clock, the part of the day a career has got to, or the time somebody chose.
+    storySky.update(deltaS, layers?.skyMs ?? null);
+    sky.update(skyMs());
 
     // The car has no suspension and no terrain of its own, so it is set on the ground each
     // frame. This is placement, not physics: it will drive through a hillside rather than up

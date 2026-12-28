@@ -19,6 +19,7 @@ import type { MapPin } from '../ui/map-pins.js';
 import { companyTypeOf } from './company-types.js';
 import { createCompaniesLayer } from './companies-layer.js';
 import type { CareerDirector, CareerTarget } from './contract.js';
+import { daySkyMs } from './day-sky.js';
 import { CAREER_HOME } from './home.js';
 import { createCareerScreens, type TargetPlace } from './screens.js';
 import { createSharedMoney } from './shared-money.js';
@@ -169,6 +170,10 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       },
       get pins() {
         return pins;
+      },
+      get skyMs() {
+        const used = isCareer ? director.card()?.day?.slot : undefined;
+        return used === undefined ? null : daySkyMs(used);
       },
 
       vacate(): void {

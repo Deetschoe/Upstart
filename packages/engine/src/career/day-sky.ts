@@ -1,0 +1,63 @@
+/**
+ * What the sky does in Story Mode.
+ *
+ * A day there has three parts and is over when the third is used up; nothing runs down by itself.
+ * So the clock stands at an hour that looks like the part of the day it is, and moves on when the
+ * player does. Early January, when the story begins, and not today's date: that puts the evening in
+ * the last of the sun and the end of the day after dark, whichever month it is played in.
+ */
+
+import { clockMinutesToUtcMs } from '../gameplay/city-clock.js';
+
+/** Noon in the city on Monday 4 January 2027. */
+const FIRST_DAY_MS = Date.UTC(2027, 0, 4, 20);
+
+/** Morning, afternoon, evening, and the day used up. */
+const HOURS = Object.freeze([9 * 60 + 20, 13 * 60 + 10, 16 * 60 + 50, 19 * 60 + 40]);
+
+const MOMENTS = Object.freeze(HOURS.map((minutes) => clockMinutesToUtcMs(minutes, FIRST_DAY_MS)));
+
+/** The moment to show. `used` counts the parts of the day that are gone, up to three. */
+export function daySkyMs(used: number): number {
+  return MOMENTS[Math.min(MOMENTS.length - 1, Math.max(0, Math.trunc(used)))] ?? FIRST_DAY_MS;
+}
+
+/** How long the sun takes from one part of the day to the next, for who is standing under it. */
+const PASSING_S = 5;
+
+export interface StorySky {
+  /** `null` outside Story Mode. */
+  readonly nowMs: number | null;
+  /** `toMs` is where the day has got to. */
+  update(deltaS: number, toMs: number | null): void;
+}
+
+/** Lets the hours go by when a part of the day is used up. A new morning is there at once. */
+export function createStorySky(): StorySky {
+  let nowMs: number | null = null;
+  let fromMs = 0;
+  let headingMs = 0;
+  let passed = 1;
+  return {
+    get nowMs() {
+      return nowMs;
+    },
+    update(deltaS, toMs): void {
+      if (toMs === null || nowMs === null || toMs < nowMs) {
+        nowMs = toMs;
+        headingMs = toMs ?? 0;
+        passed = 1;
+        return;
+      }
+      if (toMs !== headingMs) {
+        fromMs = nowMs;
+        headingMs = toMs;
+        passed = 0;
+      }
+      if (passed >= 1) return;
+      passed = Math.min(1, passed + deltaS / PASSING_S);
+      const eased = passed * passed * (3 - 2 * passed);
+      nowMs = passed === 1 ? toMs : fromMs + (toMs - fromMs) * eased;
+    },
+  };
+}

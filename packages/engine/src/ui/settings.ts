@@ -15,11 +15,10 @@
  * that shows its own state removes that failure instead of guarding against it, so the lock
  * is gone and the panel is reachable whenever you are.
  *
- * **The game starts in daylight and "Live time" is the opt-in.** The panel is what makes that
- * safe: a frozen sky used to be an invisible state, so freezing it by default would have been
- * indefensible — but the control that undid it is now on screen with the state written next to
- * it, and that is the whole argument for which way round the default goes. Opening the panel
- * still changes nothing until something in it is touched.
+ * Online Mode follows San Francisco's clock, so "Live time" is what it opens on there. A frozen
+ * sky is easy to forget about, which is why the state is written next to the control, and why it
+ * is safe to keep it for the next visit. Opening the panel changes nothing until something in it
+ * is touched.
  *
  * ## Why the F3 overlay is switchable from here too
  *
@@ -372,8 +371,6 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
   const choices = element('div', CHOICE_ROW_STYLE);
   const liveButton = element('button', CHOICE_STYLE);
   liveButton.type = 'button';
-  // "Live time", not "Real time": it is now the thing you switch on, and the label has to say
-  // what switching it on does rather than describe a default that is no longer the default.
   liveButton.textContent = 'Live time';
   const fixedButton = element('button', CHOICE_STYLE);
   fixedButton.type = 'button';
@@ -388,7 +385,7 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
   slider.max = String(MINUTES_PER_DAY - 1);
   slider.step = '5';
   // Where the slider sits before `render` reads the state, and where "Fixed" lands if it is
-  // ever clicked without one — the same daylight the game boots in, not a second opinion.
+  // ever clicked without one: daylight, which is what somebody asks for at night.
   slider.value = String(DEFAULT_CLOCK_MINUTES);
   panel.append(slider);
 
@@ -441,9 +438,9 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
 
     readout.textContent = custom
       ? formatClockMinutes(Number(slider.value))
-      : 'Following San Francisco';
-    // Both states are dim now. The amber this used to paint a fixed sky in meant "something
-    // unusual is in force" — it cannot mean that about the state the game boots in.
+      : time.follows === 'story'
+        ? 'Following the day'
+        : 'Following San Francisco';
     readout.style.color = DIM_COLOR;
   }
 

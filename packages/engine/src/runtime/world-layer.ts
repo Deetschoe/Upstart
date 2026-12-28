@@ -311,6 +311,8 @@ export interface WorldLayer {
   readonly phoneHasNews?: boolean;
   /** Where the player is being sent, for the light in the street and the map. */
   readonly goal?: LayerGoal | null;
+  /** The moment its own day has got to, where the day is a rule of the game. */
+  readonly skyMs?: number | null;
   /** Doors of this layer's for the map. The same array until they change. City only. */
   readonly pins?: readonly MapPin[];
   /** Where travelling to a destination puts the player down, or `null` if not this layer's. */
@@ -358,6 +360,7 @@ export interface LayerStack {
   openPhone(): boolean;
   readonly phoneHasNews: boolean;
   readonly goal: LayerGoal | null;
+  readonly skyMs: number | null;
   readonly pins: readonly MapPin[];
   arrival(to: Destination): WorldPose | null;
   readonly shortcut: Shortcut | null;
@@ -434,6 +437,9 @@ export function createLayerStack(
     },
     get goal() {
       return first((layer) => layer.goal);
+    },
+    get skyMs() {
+      return first((layer) => layer.skyMs);
     },
     get pins() {
       return first((layer) => layer.pins) ?? NO_PINS;

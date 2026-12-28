@@ -9,27 +9,63 @@ import {
   timeCommand,
   utcMsToClockMinutes,
 } from './time-of-day.js';
+import type { StoryStorage } from './story-save.js';
 
 const MS_PER_DAY = 86_400_000;
 
 describe('createTimeOfDayState', () => {
-  it('starts in daylight, whatever time the tab was opened at', () => {
-    // Deliberately loaded at 3am: the default must not be a consequence of when you load, or
-    // half of everyone who opens the game gets a dark city.
-    const threeAm = clockMinutesToUtcMs(3 * 60, Date.now());
+  const NIGHT = clockMinutesToUtcMs(3 * 60, Date.now());
 
-    expect(createTimeOfDayState(threeAm).overrideMs).toBe(
-      clockMinutesToUtcMs(DEFAULT_CLOCK_MINUTES, threeAm),
-    );
+  function shelf(kept?: string): StoryStorage & { readonly kept: Map<string, string> } {
+    const kept_ = new Map<string, string>(kept === undefined ? [] : [['upstart.time', kept]]);
+    return {
+      kept: kept_,
+      getItem: (key) => kept_.get(key) ?? null,
+      setItem: (key, value) => void kept_.set(key, value),
+    };
+  }
+
+  it('follows the city unless a mode asks for something else', () => {
+    expect(createTimeOfDayState().overrideMs).toBeNull();
+    expect(createTimeOfDayState().follows).toBe('city');
+    expect(createTimeOfDayState({ starts: 'story' }).overrideMs).toBeNull();
+    expect(createTimeOfDayState({ starts: 'story' }).follows).toBe('story');
   });
 
-  it('dates the daylight default today, not at the epoch', () => {
-    // The override is an instant, not a time of day. Dated wrong, the sun is dated with it.
-    const nowMs = Date.now();
-    const override = createTimeOfDayState(nowMs).overrideMs;
+  it('starts a daylight mode in daylight, today, whatever time the tab was opened at', () => {
+    const override = createTimeOfDayState({ starts: 'daylight', nowMs: NIGHT }).overrideMs;
+    expect(override).toBe(clockMinutesToUtcMs(DEFAULT_CLOCK_MINUTES, NIGHT));
+    expect(override).toBeGreaterThan(NIGHT - MS_PER_DAY);
+    expect(override).toBeLessThan(NIGHT + MS_PER_DAY);
+  });
 
-    expect(override).toBeGreaterThan(nowMs - MS_PER_DAY);
-    expect(override).toBeLessThan(nowMs + MS_PER_DAY);
+  it('keeps a chosen time for the next visit, and the clock when that was chosen', () => {
+    const storage = shelf();
+    createTimeOfDayState({ storage }).set(clockMinutesToUtcMs(18 * 60 + 30, NIGHT));
+    const next = createTimeOfDayState({ storage, nowMs: NIGHT });
+    expect(next.overrideMs).toBe(clockMinutesToUtcMs(18 * 60 + 30, NIGHT));
+    next.set(null);
+    expect(createTimeOfDayState({ storage, starts: 'daylight' }).overrideMs).toBeNull();
+  });
+
+  it('neither keeps nor reads a choice in Story Mode', () => {
+    const storage = shelf('{"version":1,"at":600}');
+    const state = createTimeOfDayState({ storage, starts: 'story' });
+    expect(state.overrideMs).toBeNull();
+    state.set(NIGHT);
+    expect(storage.kept.get('upstart.time')).toBe('{"version":1,"at":600}');
+  });
+
+  it('lets the address win without replacing the choice', () => {
+    const storage = shelf('{"version":1,"at":600}');
+    expect(createTimeOfDayState({ storage, fixedMs: 5 }).overrideMs).toBe(5);
+    expect(storage.kept.get('upstart.time')).toBe('{"version":1,"at":600}');
+  });
+
+  it('takes nonsense in storage for no choice', () => {
+    for (const kept of ['{', 'null', '7', '{"version":2,"at":600}', '{"version":1,"at":9999}']) {
+      expect(createTimeOfDayState({ storage: shelf(kept) }).overrideMs).toBeNull();
+    }
   });
 
   it('reports whether the override actually changed', () => {
@@ -47,10 +83,9 @@ describe('createTimeOfDayState', () => {
   });
 
   it('refuses a non-finite instant, which would render as a black world', () => {
-    const nowMs = Date.now();
-    const state = createTimeOfDayState(nowMs);
+    const state = createTimeOfDayState({ starts: 'daylight', nowMs: NIGHT });
     expect(state.set(Number.NaN)).toBe(false);
-    expect(state.overrideMs).toBe(clockMinutesToUtcMs(DEFAULT_CLOCK_MINUTES, nowMs));
+    expect(state.overrideMs).toBe(clockMinutesToUtcMs(DEFAULT_CLOCK_MINUTES, NIGHT));
   });
 
   it('notifies listeners on a real change and not on a no-op', () => {
@@ -103,31 +138,6 @@ describe('parseClockMinutes', () => {
   });
 });
 
-describe('clockMinutesToUtcMs', () => {
-  it('lands on the requested local wall-clock time today', () => {
-    const nowMs = new Date(2026, 7, 12, 3, 17).getTime();
-    const result = new Date(clockMinutesToUtcMs(18 * 60 + 30, nowMs));
-
-    expect(result.getHours()).toBe(18);
-    expect(result.getMinutes()).toBe(30);
-    expect(result.getDate()).toBe(12);
-  });
-
-  it('wraps rather than running into tomorrow', () => {
-    const nowMs = new Date(2026, 7, 12, 3, 17).getTime();
-    expect(clockMinutesToUtcMs(1440, nowMs)).toBe(clockMinutesToUtcMs(0, nowMs));
-  });
-});
-
-describe('utcMsToClockMinutes', () => {
-  it('inverts clockMinutesToUtcMs, which is what moves the settings slider', () => {
-    const nowMs = new Date(2026, 7, 12, 3, 17).getTime();
-
-    expect(utcMsToClockMinutes(clockMinutesToUtcMs(18 * 60 + 30, nowMs))).toBe(18 * 60 + 30);
-    expect(utcMsToClockMinutes(clockMinutesToUtcMs(0, nowMs))).toBe(0);
-  });
-});
-
 describe('formatClockMinutes', () => {
   it('pads both halves, so the readout does not jitter as the slider moves', () => {
     expect(formatClockMinutes(0)).toBe('00:00');
@@ -141,7 +151,7 @@ describe('formatClockMinutes', () => {
 });
 
 describe('timeCommand', () => {
-  const NOON = new Date(2026, 7, 12, 12, 0).getTime();
+  const NOON = Date.UTC(2026, 7, 12, 19);
 
   it('freezes the sky at a parsed time, with no mode to be in first', () => {
     const state = createTimeOfDayState();
@@ -149,7 +159,7 @@ describe('timeCommand', () => {
 
     expect(reply.tone).toBe('system');
     expect(state.overrideMs).not.toBeNull();
-    expect(new Date(state.overrideMs ?? 0).getHours()).toBe(18);
+    expect(utcMsToClockMinutes(state.overrideMs ?? 0)).toBe(18 * 60 + 30);
   });
 
   it('hands the sky back with "now"', () => {
@@ -162,7 +172,7 @@ describe('timeCommand', () => {
   });
 
   it('reports the current state when called bare', () => {
-    const state = createTimeOfDayState();
+    const state = createTimeOfDayState({ starts: 'daylight' });
     const command = timeCommand({ state, now: () => NOON });
 
     expect(command.run([]).text).toContain('frozen');

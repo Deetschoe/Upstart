@@ -1147,17 +1147,21 @@ others" level of its own, kept under `upstart.voices`. Cars never talk.
 
 ### Time of day
 
-**The game starts at 13:00, and following San Francisco's real clock is the opt-in.** That is
-the reverse of how this shipped, and the reversal is deliberate. The live clock is the more
-interesting behaviour, but as a default it means roughly half of everyone who opens the game
-gets a dark city — and a dark city is a bad first impression of a game whose entire look is
-flat, readable colour. Someone loading Upstart at eleven at night should see the thing that
-was built. `Live time` in the settings panel hands the sky back, and `/time now` still does.
+**Online Mode shows the time it is in San Francisco.** Sky, sun, lamps, windows, traffic and every
+clock on the screen read one moment, `skyMs()` in `runtime.ts`. It used to start at 13:00 by the
+clock of the machine, which was 10 in the morning on the card for somebody in New York, at nine in
+the evening in San Francisco: `gameplay/city-clock.ts` now turns every time of day into one _there_,
+wherever the game is played. The old fear, that a dark city makes a bad first impression, is met by
+a night that is lit well enough to play in.
 
-13:00 rather than noon: a sun at the zenith drops every shadow straight down, and with exactly
-one realtime shadow caster budgeted that costs the character the contact shadow that says
-where their feet are. An hour past is still unambiguously midday and still throws a shadow you
-can see.
+Somebody who picks a time in the settings, or types `/time`, keeps it on that machine
+(`upstart.time`) until `Live time` or `/time now` gives the sky back. `?time=hh:mm` is for one visit
+and is not kept. The other places that are not Online Mode or Story Mode start at 13:00, when the
+sun is high and still throws a shadow.
+
+**Story Mode keeps its own hours.** Its day has parts and not minutes, so the sky stands at one hour
+for each, `career/day-sky.ts`, and moves on when a part is used up. The clock on the card and on the
+phone is that sky's.
 
 **It looks like a printed travel poster, on purpose.** The sky is a few flat bands with brushed edges:
 turquoise by day, apricot under violet at sunset, navy at night. Clouds are cut paper, the sun is a

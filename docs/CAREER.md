@@ -31,7 +31,8 @@ and the numbers, the engine only the drawing.
 ## A day
 
 Three slots: morning, afternoon, evening. Nothing runs down in real time. A shift, an interview or a
-story scene that says so takes one slot; walking, talking, driving and the phone take none. Going to
+story scene that says so takes one slot; walking, talking, driving and the phone take none. The
+sky and every clock stand at one hour for each part of the day (`career/day-sky.ts`). Going to
 bed ends the day from wherever it stands. Rent ($350) and living ($150) fall due every seventh day.
 Missing rent moves the player to a worse bed, costs reputation at home and is owed; it never ends
 the game.

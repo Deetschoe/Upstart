@@ -9,6 +9,7 @@ import {
   CHAPTERS,
   createAdaptiveQuality,
   chaptersFinished,
+  clockMinutesToUtcMs,
   createRuntime,
   defaultStoryStorage,
   figureOf,
@@ -82,14 +83,13 @@ export function bootGame(options: BootOptions): Game {
       ? { x: spawnParam[0] ?? 0, z: spawnParam[1] ?? 0 }
       : undefined;
 
-  // `?time=hh:mm` freezes the sky at that local (San Francisco) time — the parity
-  // harness captures in stable light, and anyone can sightsee at noon during a real dusk.
+  // `?time=hh:mm` freezes the sky at that time in San Francisco, wherever this is played — the
+  // parity harness captures in stable light, and anyone can sightsee at noon during a real dusk.
   const timeParam = /^(\d{1,2}):(\d{2})$/.exec(params.get('time') ?? '');
   let skyTimeOverrideMs: number | undefined;
   if (timeParam !== null) {
-    const frozen = new Date();
-    frozen.setHours(Number(timeParam[1]), Number(timeParam[2]), 0, 0);
-    skyTimeOverrideMs = frozen.getTime();
+    const minutes = Number(timeParam[1]) * 60 + Number(timeParam[2]);
+    skyTimeOverrideMs = clockMinutesToUtcMs(minutes, Date.now());
   }
 
   // What the player made for themselves, and the pictures it needs, already in memory.
