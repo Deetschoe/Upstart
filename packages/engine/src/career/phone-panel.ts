@@ -299,6 +299,7 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
   }
 
   function show(app: PhoneScreen, at?: string): void {
+    slip.opened(app);
     if (app !== open) {
       leave();
       const before = open;

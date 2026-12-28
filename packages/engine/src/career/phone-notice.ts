@@ -49,6 +49,8 @@ export interface NoticeSlip {
   /** Whether there is one to be seen. */
   readonly isUp: boolean;
   update(deltaS: number): void;
+  /** The app has been opened, so there is nothing left to tell about it. */
+  opened(app: PhoneScreen): void;
   clear(): void;
 }
 
@@ -71,6 +73,7 @@ export function createNoticeSlip(options: NoticeSlipOptions): NoticeSlip {
   addNoticeStyle();
   let slip: HTMLElement | null = null;
   let leftS = 0;
+  let about: PhoneScreen | null = null;
 
   function clear(): void {
     slip?.remove();
@@ -108,6 +111,7 @@ export function createNoticeSlip(options: NoticeSlipOptions): NoticeSlip {
       if (last !== null) node.append(last);
       onto.append(node);
       slip = node;
+      about = app;
       leftS = SHOWN_S;
       if (ring === undefined) playPhoneSound('receive');
       else playRing(ring());
@@ -119,6 +123,9 @@ export function createNoticeSlip(options: NoticeSlipOptions): NoticeSlip {
       leftS -= deltaS;
       if (leftS <= LEAVES_S) slip.dataset['gone'] = '';
       if (leftS <= 0) clear();
+    },
+    opened(app): void {
+      if (app === about) clear();
     },
     clear,
   };

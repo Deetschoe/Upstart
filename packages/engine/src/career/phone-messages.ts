@@ -161,7 +161,8 @@ export function createPhoneMessages(options: PhoneMessagesOptions): PhoneAppView
   function rowOf(talk: Talk): HTMLElement {
     const row = el('button', 'gms-talk');
     row.type = 'button';
-    const last = talk.lines.at(-1);
+    // A place that sends where it is would only say its own name twice.
+    const last = talk.lines.filter(({ text }) => text !== talk.name).at(-1);
     const isNew = talk.unread > 0;
     if (isNew) row.dataset['new'] = '';
     const marks = el('em');
