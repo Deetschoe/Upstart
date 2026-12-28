@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 
-import type { BufferGeometry } from 'three';
+import { type BufferGeometry, Mesh, Raycaster, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { decodeSfGround } from '../world/sf-ground.js';
@@ -53,6 +53,22 @@ describe('the houses round Alamo Square', () => {
       expect(u).toBeCloseTo(3.2, 6);
       expect(w).toBeCloseTo(-1.4, 6);
     }
+  });
+
+  it('shows its front door to whoever stands at the top of its stairs', () => {
+    const hidden = PLOTS.filter((plot) => {
+      const entry = entryOf(plot);
+      const middle = (entry.u0 + entry.u1) / 2;
+      const [eye, door] = [entry.headW - 0.1, entry.doorW].map((w) => {
+        const { x, z } = inWorld(plot, middle, w);
+        return new Vector3(x, entry.floorY + 1.5, z);
+      });
+      const way = door!.clone().sub(eye!);
+      const far = way.length() - 0.2;
+      const house = new Mesh(buildCopy(plot, 'near').geometry());
+      return new Raycaster(eye!, way.normalize(), 0, far).intersectObject(house).length > 0;
+    });
+    expect(hidden.map(({ id }) => id)).toEqual([]);
   });
 
   it('builds each on its own plot, as high as it was, and simpler from further off', () => {

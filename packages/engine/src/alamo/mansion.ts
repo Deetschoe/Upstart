@@ -71,6 +71,13 @@ export function buildMansion(plot: Plot, leastM: number): Kit {
   const ridgeY = eaveY + 5.1;
   const right = 24.2;
 
+  // The arcade the door is behind, and the way in through the wall.
+  const [p0, p1] = [7.6, 13.2];
+  const porchW = 1.15;
+  const porchTop = second - 0.12;
+  const beam = porchTop - 0.62;
+  const [in0, in1] = [entry.u0 - CHEEK_M, entry.u1 + CHEEK_M];
+
   // The walls the model has: a grey basement, boards, and a band of white scrolls below the eaves.
   const { ring } = plot;
   ring.forEach((a, i) => {
@@ -78,7 +85,14 @@ export function buildMansion(plot: Plot, leastM: number): Kit {
     if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.05) return;
     kit.wall(a, b, foot, first - 0.1, paint('stone', ROSE.foot));
     const isBack = b[0] < a[0] - 1;
-    kit.wall(a, b, first - 0.1, eaveY, isBack ? paint('storeys', ROSE.body, 9) : wall);
+    if (Math.abs(a[1]) < 0.2 && Math.abs(b[1]) < 0.2 && a[0] < in0 && b[0] > in1) {
+      // Its front has the doorway cut out of it, or nobody ever sees the door.
+      const at = (u: number): Flat => [u, a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0])];
+      const high = eaveY - first + 0.1;
+      kit.wall(a, at(in0), first - 0.1, eaveY, wall, 0, high);
+      kit.wall(at(in1), b, first - 0.1, eaveY, wall, 0, high);
+      kit.wall(at(in0), at(in1), beam, eaveY, wall, beam - first + 0.1, high);
+    } else kit.wall(a, b, first - 0.1, eaveY, isBack ? paint('storeys', ROSE.body, 9) : wall);
     if (isBack) return;
     kit.against(a, b, (long) => {
       if (long < 0.9) return;
@@ -166,11 +180,6 @@ export function buildMansion(plot: Plot, leastM: number): Kit {
   dormer(8.2, 8);
   dormer(14.8, 9);
 
-  // The arcade the door is behind.
-  const [p0, p1] = [7.6, 13.2];
-  const porchW = 1.15;
-  const porchTop = second - 0.12;
-  const beam = porchTop - 0.62;
   const base: Flat[] = [
     [p0, 0],
     [p0, porchW],
@@ -218,6 +227,7 @@ export function buildMansion(plot: Plot, leastM: number): Kit {
     first,
     floor,
   );
+  const rose = paint('paint', ROSE.body);
   const posts = [p0 + 0.16, entry.u0 - 0.14, entry.u1 + 0.14, p1 - 0.16];
   for (const u of posts) {
     // They stand in pairs, turquoise with a gold head.
@@ -236,20 +246,16 @@ export function buildMansion(plot: Plot, leastM: number): Kit {
       [u - 0.3, u + 0.3],
       [first, first + 0.8],
       [porchW - 0.34, porchW + 0.03],
-      paint('paint', ROSE.body),
+      rose,
       'nothing under',
     );
+    // What the arches leave open over a pair of them.
+    const [from, to] = [Math.max(p0, u - 0.13), Math.min(p1, u + 0.13)];
+    kit.wall([from, porchW - 0.02], [to, porchW - 0.02], beam - 0.6, beam + 0.02, rose);
   }
   posts.slice(1).forEach((to, i) => {
     const from = posts[i] ?? to;
-    archBoard(
-      kit,
-      [from + 0.12, to - 0.12],
-      beam - 0.6,
-      beam + 0.02,
-      porchW - 0.02,
-      paint('paint', ROSE.body),
-    );
+    archBoard(kit, [from + 0.12, to - 0.12], beam - 0.6, beam + 0.02, porchW - 0.02, rose);
   });
   const deck: Flat[] = [
     [p0, 0],
@@ -276,16 +282,42 @@ export function buildMansion(plot: Plot, leastM: number): Kit {
   const inner = entry.doorW;
   kit.walls(
     [
-      [entry.u0 - CHEEK_M, 0.02],
-      [entry.u0 - CHEEK_M, inner],
-      [entry.u1 + CHEEK_M, inner],
-      [entry.u1 + CHEEK_M, 0.02],
+      [in0, 0.02],
+      [in0, inner],
+      [in1, inner],
+      [in1, 0.02],
     ],
     first,
     beam,
     wine,
   );
+  kit.level(
+    [
+      [in0, 0],
+      [in1, 0],
+      [in1, inner],
+      [in0, inner],
+    ],
+    beam,
+    wine,
+    true,
+  );
   door(house, 2.75, 1.7);
+  // The bell: a brass plate beside the door, and a white button on it.
+  kit.box(
+    [in1 - 0.15, in1 - 0.05],
+    [first + 1.12, first + 1.4],
+    [inner, inner + 0.03],
+    gold,
+    'all',
+  );
+  kit.box(
+    [in1 - 0.125, in1 - 0.075],
+    [first + 1.235, first + 1.285],
+    [inner + 0.03, inner + 0.055],
+    cream,
+    'all',
+  );
   kit.against([0, 0], [right, 0], () => {
     sash(house, 8.45, 1.05, first + 0.7, 2.05, { stained: 2, arched: false });
     sash(house, 12.35, 1.05, first + 0.7, 2.05, { stained: 1 });
