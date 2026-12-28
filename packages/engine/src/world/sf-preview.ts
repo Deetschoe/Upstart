@@ -35,6 +35,7 @@ import { Box3, LOD, Mesh, MeshLambertMaterial, Object3D, Vector3, type Material 
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+import { raiseVictorians } from '../alamo/victorians.js';
 import { withSfDetail } from '../render/sf-shader.js';
 import { SF_PARTS, sortByPart } from './sf-parts.js';
 import { CitySquare } from './sf-facing.js';
@@ -363,6 +364,7 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
 
   const materials = restyle(root);
   root.updateMatrixWorld(true);
+  const victorians = raiseVictorians(root);
   for (const square of root.children) {
     if (square instanceof CitySquare) {
       square.settle(square.children.filter((copy) => copy instanceof Mesh));
@@ -381,6 +383,7 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
   if (!Number.isFinite(size.x) || size.x <= 0) {
     throw new SfPreviewError('Model parsed but contains no geometry');
   }
+  if (victorians !== null) root.add(victorians.mesh);
 
   return {
     root,
@@ -395,6 +398,7 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
     isRoad,
     triangles: Math.round(triangles),
     dispose(): void {
+      victorians?.dispose();
       disposeOf(root);
       for (const material of materials) material.dispose();
     },

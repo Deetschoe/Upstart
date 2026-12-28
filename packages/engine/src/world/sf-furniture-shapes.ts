@@ -138,7 +138,7 @@ export function cypressTree(): BufferGeometry {
 }
 
 /**
- * Either of them from far away: a blunt crown of twelve triangles on a trunk of three. The crown is
+ * Either of them from far away: a lump of twelve triangles on a trunk of three. The crown is
  * white, for the instance to paint, and the trunk is the red that any of those greens turns brown.
  */
 export function distantTree(): BufferGeometry {
@@ -147,17 +147,28 @@ export function distantTree(): BufferGeometry {
     const turn = (quarter / 4) * Math.PI * 2;
     return [Math.sin(turn) * radius, y, Math.cos(turn) * radius];
   };
-  const low = [0, 1, 2, 3].map((i) => around(i, 1.95 + 0.3 * (i % 2), 3.35 + 0.5 * (i % 2)));
-  const high = [0, 1, 2, 3].map((i) => around(i + 0.5, 1.35 + 0.25 * (i % 2), 6 + 0.35 * (i >> 1)));
-  for (let i = 0; i < 4; i += 1) {
-    const next = (i + 1) % 4;
-    tree.triangle([low[i]!, low[next]!, high[i]!], 0xffffff, 0.3, 0.82);
-    tree.triangle([high[i]!, low[next]!, high[next]!], 0xffffff, 0.3, 0.98);
+  // Widest in the middle and round on top: with a level lid it is a crate on a stick.
+  const wide = [0, 1, 2, 3, 4].map((i) =>
+    around(i * 0.8, 2.25 - 0.3 * (i % 2), 4.3 + 0.7 * (i % 3)),
+  );
+  const high = [0, 1].map((i) => around(i * 2 + 0.6, 0.75, 7 - 0.5 * i));
+  const [w0, w1, w2, w3, w4] = wide;
+  const [h0, h1] = high;
+  const foot: Point = [0.1, 2.9, 0];
+  for (const [a, b, c, shade] of [
+    [w0, w1, h0, 1],
+    [w1, w2, h0, 0.94],
+    [w2, h1, h0, 1.1],
+    [w2, w3, h1, 0.86],
+    [w3, w4, h1, 0.84],
+    [w4, h0, h1, 1.04],
+    [w4, w0, h0, 0.94],
+  ] as const) {
+    tree.triangle([a!, b!, c!], 0xffffff, 0.3, shade);
   }
-  tree.triangle([high[0]!, high[1]!, high[2]!], 0xffffff, 0.3, 1.12);
-  tree.triangle([high[0]!, high[2]!, high[3]!], 0xffffff, 0.3, 1.06);
-  tree.triangle([low[2]!, low[1]!, low[0]!], 0xffffff, 0.3, 0.6);
-  tree.triangle([low[3]!, low[2]!, low[0]!], 0xffffff, 0.3, 0.6);
+  for (let i = 0; i < 5; i += 1) {
+    tree.triangle([wide[(i + 1) % 5]!, wide[i]!, foot], 0xffffff, 0.3, 0.62);
+  }
   for (let side = 0; side < 3; side += 1) {
     const at = (turn: number): Point => around((turn * 4) / 3, 0.24, -BURIED_M);
     tree.triangle([at(side), at(side + 1), [0, 4.2, 0]], 0xff9a90, TRUNK, 0.8);

@@ -90,6 +90,11 @@ export interface Mixer {
    * has to share the master gain and the output everything else is sent to.
    */
   doorChime(): void;
+  /**
+   * A bell on a spring, and after it a music box behind a door. Synthesised for the same reason.
+   * Each note is played `atS` seconds from now.
+   */
+  musicBox(notes: readonly { readonly hz: number; readonly atS: number }[]): void;
   /** A car horn, or at the top of its range a bicycle bell. Synthesised for the same reason. */
   horn(options: HornOptions): void;
   /**
@@ -199,6 +204,7 @@ export function createSilentMixer(): Mixer {
     setMuted: () => {},
     setController: () => Promise.resolve(false),
     doorChime: () => {},
+    musicBox: () => {},
     horn: () => {},
     speech: () => null,
     speechLevel: 1,
@@ -564,6 +570,45 @@ export function createMixer(): Mixer {
         osc.onended = (): void => {
           gain.disconnect();
         };
+      }
+    },
+
+    musicBox(notes): void {
+      if (disposed || notes.length === 0) return;
+      const from = context.currentTime;
+      // A comb of steel in a wooden box, heard through a door.
+      const box = context.createBiquadFilter();
+      box.type = 'lowpass';
+      box.frequency.value = 5200;
+      box.connect(ceiling);
+      let ringing = 0;
+      const strike = (hz: number, atS: number, loudness: number, ringS: number): void => {
+        const osc = context.createOscillator();
+        const gain = context.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = hz;
+        gain.gain.setValueAtTime(0.0001, from + atS);
+        gain.gain.exponentialRampToValueAtTime(loudness, from + atS + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, from + atS + ringS);
+        osc.connect(gain).connect(box);
+        osc.start(from + atS);
+        osc.stop(from + atS + ringS + 0.02);
+        ringing += 1;
+        osc.onended = (): void => {
+          gain.disconnect();
+          ringing -= 1;
+          if (ringing === 0) box.disconnect();
+        };
+      };
+      for (const atS of [0, 0.13]) {
+        strike(1975.5, atS, 0.1, 0.5);
+        strike(4938, atS, 0.03, 0.22);
+      }
+      for (const { hz, atS } of notes) {
+        strike(hz, atS, 0.13, 1.5);
+        // The octave below, softly, and the click of the tooth.
+        strike(hz / 2, atS, 0.035, 1.1);
+        strike(hz * 4.1, atS, 0.02, 0.09);
       }
     },
 

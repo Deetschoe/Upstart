@@ -48,6 +48,7 @@ import { createGodCamera, type GodCamera } from '../camera/god-camera.js';
 import { NO_SWAY, dizzySway } from '../camera/dizzy.js';
 import { createLookBack } from '../camera/look-back.js';
 import { createFollowCamera, type FollowCamera } from '../camera/follow-camera.js';
+import { stairSpots } from '../alamo/stoops.js';
 import { createAnimator, type Animator } from '../character/animator.js';
 import { dressCharacter, type DressedCharacter } from '../character/dresser.js';
 import { createSelfiePose, selfieFace } from '../character/selfie-pose.js';
@@ -1760,7 +1761,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     centreX: spawnX,
     centreZ: spawnZ,
     surfaceAt,
-    keepFree: STORY_POSTS,
+    keepFree: [...STORY_POSTS, ...stairSpots()],
   });
   // Contact is felt when the clip's fist gets there, which is when it is heard.
   trash.onImpact = (impact) => {

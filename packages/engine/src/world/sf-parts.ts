@@ -7,7 +7,7 @@
 
 import { BufferAttribute, type BufferGeometry } from 'three';
 
-import { sfPartOf, type SfPart } from '../render/sf-shader.js';
+import { SF_SURFACE, sfPartOf, type SfPart } from '../render/sf-shader.js';
 
 /** In drawing order. A group's `materialIndex` is a place in this list. */
 export const SF_PARTS: readonly SfPart[] = Object.freeze([
@@ -73,5 +73,12 @@ function partReader(geometry: BufferGeometry, distant: boolean): (corner: number
     return () => SF_PARTS.indexOf(sfPartOf(0, distant));
   }
   const surface = geometry.getAttribute('surface');
-  return (corner) => SF_PARTS.indexOf(sfPartOf(surface.getX(corner), distant));
+  // A pavement is stored as ground with the numbers of its street, see `sf-roads.ts`. Drawn with
+  // the land it would lie under whatever garden the land has there, and be a lawn along the kerb.
+  const facade = geometry.hasAttribute('facade') ? geometry.getAttribute('facade') : null;
+  return (corner) => {
+    const kind = surface.getX(corner);
+    const isPavement = kind === SF_SURFACE.ground && facade !== null && facade.getW(corner) > 5;
+    return SF_PARTS.indexOf(sfPartOf(isPavement ? SF_SURFACE.road : kind, distant));
+  };
 }

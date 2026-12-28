@@ -10,6 +10,8 @@
  * smaller than a pixel fades out by `px`, the size of one on the ground in metres.
  */
 
+import { PARK_RING } from '../alamo/trees.js';
+
 /**
  * What a piece of land is, in the `surface` of its corners. Over every other number in use there,
  * so that one comparison finds them.
@@ -30,7 +32,22 @@ export const SF_GROUND_SURFACE = Object.freeze({
 /** What there is room for round a pitch in the numbers of its corners. See `sf-cut.ts`. */
 export const FRAME_SPARE_M = 10;
 
+/** How far past the edge of Alamo Square its paving goes: over the streets, up to the houses. */
+const SQUARE_M = 22;
+const squareEdges = PARK_RING.map(([ax, az], i) => {
+  const [bx, bz] = PARK_RING[(i + 1) % PARK_RING.length] ?? [ax, az];
+  const long = Math.hypot(bx - ax, bz - az);
+  const [nx, nz] = [(az - bz) / long, (bx - ax) / long];
+  const off = nx * ax + nz * az + SQUARE_M;
+  return `dot(at, vec2(${nx.toFixed(5)}, ${nz.toFixed(5)})) < ${off.toFixed(2)}`;
+});
+
 export const SF_YARDS_GLSL = /* glsl */ `
+// What the map of Alamo Square leaves open between its lawns is where people walk.
+bool sfPavedSquare(vec2 at) {
+  return ${squareEdges.join(' && ')};
+}
+
 // Where there are gardens behind the houses. Not downtown, not among the sheds south of Market, and
 // not along the Bay, where the land was railway until it was laboratories.
 bool sfHasYards(vec2 at) {

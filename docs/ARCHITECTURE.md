@@ -132,6 +132,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
 | `district` | `layers/district-layer.ts` | `district/`    |
 | `airport`  | `layers/airport-layer.ts`  | `airport/`     |
 | `traffic`  | `layers/traffic-layer.ts`  | `traffic/`     |
+| `alamo`    | `layers/alamo-layer.ts`    | `alamo/`       |
 | `sound`    | `layers/sound-layer.ts`    | `audio/`       |
 
 - `WorldHost` is what the runtime lends a layer: the scene, its budget and materials, sound,
@@ -212,14 +213,23 @@ Pyramid, 555 California Street, 181 Fremont, the Ferry Building, Coit Tower, Ora
 Cathedral. The ones in the model are taken out. They are meshes named `Landmark:<n>`, each with a
 simpler copy that stays up when its square has gone to the distant level.
 
+**Round Alamo Square the houses are built in code too**, 341 of them in `alamo/`. The model's boxes
+give where each stands, its outline, its height and how the ground lies in front of it:
+`scripts/sf-victorians.mjs` measures that and writes `alamo/plan.ts`. `alamo/styles.ts` picks a style, a
+paint and the trim for each, `ladies.ts` and `mansion.ts` hold the ones that are portraits, and
+`park.ts` what stands in the park. All of it is one `BatchedMesh` on one material, so one draw call,
+with two simpler shapes of every house for further off; the boxes under it are taken out of the index of
+their squares (`alamo/victorians.ts`). `alamo/stoops.ts` gives the feet the stairs that are drawn. To
+dress another part of town, widen the script's outline: nothing in the shapes knows the neighbourhood.
+
 **Trees and street furniture** are planned by `world/sf-furniture-plan.ts` and drawn by
 `world/sf-furniture-layer.ts` as instances near the camera.
 
 Run `optimise-sf.mjs` again after changing any of the files its header lists, the street or land file, or the fit in
 `content/georef/`. After it, in this order: `scripts/traffic/bake-lanes.mjs`,
 `scripts/places/place-cafes.mjs`, `node pipeline/tools/run.mjs companies build`,
-`scripts/places/place-companies.mjs` and `scripts/sf-furniture.mjs`. Trees come last, because they keep
-clear of every door. The same inputs give the same bytes,
+`scripts/places/place-companies.mjs`, `scripts/sf-victorians.mjs` and `scripts/sf-furniture.mjs`. Trees
+come last, because they keep clear of every door and stair. The same inputs give the same bytes,
 and `--check` says whether the files on disk are what the code would write. `render/sf-shader.ts`
 runs in the game and needs no new files.
 

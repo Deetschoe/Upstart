@@ -26,6 +26,7 @@ import {
   type BufferGeometry,
 } from 'three';
 
+import { trimAt } from '../alamo/trees.js';
 import { BIKE_KG, CAR_KG, givesWay } from '../gameplay/knock.js';
 import { triangleCount } from '../render/scene-budget.js';
 import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
@@ -105,7 +106,7 @@ const download: FurnitureLoader = (signal) => fetchBytes(FURNITURE_URL, signal, 
 
 function sizeOf(kind: number, x: number, z: number): number {
   const [least, most] = GROWN[kind] ?? [1, 1];
-  return least + (most - least) * chanceAt(x, z, 2);
+  return (least + (most - least) * chanceAt(x, z, 2)) * trimAt(x, z);
 }
 
 /** Everything that is drawn. Made when the file has come, and gone with the layer. */

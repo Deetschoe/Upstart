@@ -3,6 +3,7 @@ import { createSfFurnitureLayer } from '../world/sf-furniture-layer.js';
 
 import { createAirportLayer } from './airport-layer.js';
 import { createDistrictLayer } from './district-layer.js';
+import { createAlamoLayer } from './alamo-layer.js';
 import { createPeopleLayer } from './people-layer.js';
 import { createPlacesLayer } from './places-layer.js';
 import { createSoundLayer } from './sound-layer.js';
@@ -16,6 +17,7 @@ export const WORLD_LAYERS: readonly WorldLayerFactory[] = Object.freeze([
   // Its ground lies in the middle of the peninsula's, so it is asked first.
   createDistrictLayer,
   createAirportLayer,
+  createAlamoLayer,
   createTrafficLayer,
   createSfFurnitureLayer,
   createStreetLifeLayer,

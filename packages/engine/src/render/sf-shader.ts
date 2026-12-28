@@ -14,6 +14,7 @@ import type { Material, WebGLProgramParametersWithUniforms } from 'three';
 
 import { SF_SHEET_Y } from '../world/sf-sea.js';
 import { CITY_FRAGMENT_HEAD, CITY_UNIFORMS } from './city-shader.js';
+import { VICTORIAN_GLSL, VICTORIAN_UNIFORMS, VICTORIAN_VERTEX } from './victorian-shader.js';
 import { AIR_WASH, SKY_OVER } from './sky-paint.js';
 import { SF_GROUND_GLSL, SF_YARDS_GLSL, SF_GROUND_SURFACE } from './sf-ground-shader.js';
 import { KEPT_DOOR_UNIFORM } from './street-art.js';
@@ -546,7 +547,7 @@ const LAND_COLOUR = /* glsl */ `${ON_THE_GROUND}
         float open = step(yard, 0.47) * step(cityNoise((cell + 0.5) * 0.29 + 7.3), 0.43);
         float on = step(yard, 0.55) * max(open, box(fract(lot), vec2(0.03), vec2(0.97), edge));
         on = mix(on, 0.45, smoothstep(0.25, 0.7, max(edge.x, edge.y)));
-        if (on > 0.0) {
+        if (on > 0.0 && !sfPavedSquare(at)) {
           vec3 turf = yard < 0.47 ? vec3(0.13, 0.32, 0.15) : yard < 0.51 ? vec3(0.21, 0.36, 0.18) : vec3(0.42, 0.36, 0.33);
           if (yard < 0.47) {
             cityTurf(turf, at, px);
@@ -555,7 +556,7 @@ const LAND_COLOUR = /* glsl */ `${ON_THE_GROUND}
           }
           diffuseColor.rgb = mix(diffuseColor.rgb, turf, on);
         }
-        near *= 1.0 - on;
+        near *= sfPavedSquare(at) ? 1.0 : 1.0 - on;
       } else {
         sfLots(diffuseColor.rgb, at, px);
         near = 0.0;
@@ -597,6 +598,8 @@ const DISTANT_GROUND_COLOUR = /* glsl */ `
       vec3 face = normalize(cross(dFdx(vCityPosition), dFdy(vCityPosition)));
       if (abs(face.y) < 0.5) {
         diffuseColor.rgb = vec3(0.32, 0.31, 0.28) * (0.84 + 0.32 * broad);
+      } else if (sfPavedSquare(at)) {
+        diffuseColor.rgb *= 0.96;
       } else if (sfHasYards(at)) {
         float yard = cityNoise(at * vec2(0.038, 0.026) + 7.3);
         vec3 turf = mix(vec3(0.13, 0.32, 0.15), vec3(0.42, 0.36, 0.33), smoothstep(0.45, 0.52, yard));
@@ -625,21 +628,30 @@ const DISTANT_GROUND_COLOUR = /* glsl */ `
  */
 export type SfPart = 'houses' | 'landmarks' | 'streets' | 'land' | 'places' | 'distant';
 
-const PARTS: Readonly<Record<SfPart, { readonly page: string; readonly colour: string }>> =
-  Object.freeze({
-    houses: { page: '', colour: HOUSES_COLOUR },
-    landmarks: {
-      page: LANDMARK_GLSL,
-      colour: '  sfLandmark(diffuseColor.rgb, cityGlow);\n',
-    },
-    streets: { page: wetStreetGlsl('spaced'), colour: STREETS_COLOUR },
-    land: { page: SF_GROUND_GLSL, colour: LAND_COLOUR },
-    places: { page: SF_GROUND_GLSL, colour: PLACES_COLOUR },
-    distant: {
-      page: SF_YARDS_GLSL,
-      colour: `  if (vSurfaceB.x > 4.5) {\n${DISTANT_GROUND_COLOUR}  } else {\n${HOUSES_COLOUR}  }\n`,
-    },
-  });
+/** Those, and what is built over the model in the same light: see `alamo/victorians.ts`. */
+type Page = SfPart | 'victorian';
+
+const PARTS: Readonly<
+  Record<Page, { readonly page: string; readonly colour: string; readonly vertex?: string }>
+> = Object.freeze({
+  houses: { page: '', colour: HOUSES_COLOUR },
+  landmarks: {
+    page: LANDMARK_GLSL,
+    colour: '  sfLandmark(diffuseColor.rgb, cityGlow);\n',
+  },
+  streets: { page: wetStreetGlsl('spaced'), colour: STREETS_COLOUR },
+  land: { page: SF_GROUND_GLSL, colour: LAND_COLOUR },
+  places: { page: SF_GROUND_GLSL, colour: PLACES_COLOUR },
+  victorian: {
+    page: VICTORIAN_GLSL,
+    colour: '  victorian(diffuseColor.rgb, cityGlow, lamp);\n',
+    vertex: VICTORIAN_VERTEX,
+  },
+  distant: {
+    page: SF_YARDS_GLSL,
+    colour: `  if (vSurfaceB.x > 4.5) {\n${DISTANT_GROUND_COLOUR}  } else {\n${HOUSES_COLOUR}  }\n`,
+  },
+});
 
 /** Which part a face belongs to, from the first number of its `surface`. */
 export function sfPartOf(surface: number, distant = false): SfPart {
@@ -652,16 +664,17 @@ export function sfPartOf(surface: number, distant = false): SfPart {
 }
 
 /** Adds the surface detail of one part to a Lambert material. Returns the same object. */
-export function withSfDetail<T extends Material>(material: T, part: SfPart): T {
-  const { page, colour } = PARTS[part];
+export function withSfDetail<T extends Material>(material: T, part: Page): T {
+  const { page, colour, vertex = '' } = PARTS[part];
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     shader.uniforms['cityNight'] = CITY_UNIFORMS.night;
     shader.uniforms['cityLamps'] = CITY_UNIFORMS.lamps;
     shader.uniforms['cityWet'] = CITY_UNIFORMS.wet;
     shader.uniforms['cityDoors'] = KEPT_DOOR_UNIFORM;
+    if (part === 'victorian') shader.uniforms['victorianShow'] = VICTORIAN_UNIFORMS.show;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${VERTEX_HEAD}`)
-      .replace('#include <project_vertex>', `#include <project_vertex>${VERTEX_BODY}`);
+      .replace('#include <project_vertex>', `#include <project_vertex>${VERTEX_BODY}${vertex}`);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <fog_pars_fragment>',

@@ -9,6 +9,9 @@
  * Nothing here is drawn from a random number: `chanceAt` belongs to the place.
  */
 
+import { isBeforeGarage } from '../alamo/plots.js';
+import { Stoops } from '../alamo/stoops.js';
+import { inPark as inAlamoSquare, isMapped, PLANTED } from '../alamo/trees.js';
 import { SF_SURFACE } from '../render/sf-shader.js';
 import { chanceAt, SF_FURNITURE, type FurnitureItem } from './sf-furniture.js';
 import { FLAG_CM, MOUTH_ZERO_M, ROAD_FLAG } from './sf-roads.js';
@@ -314,6 +317,23 @@ function strolled(spot: KerbSpot, alongM: number): KerbSpot {
 
 const isTree = (kind: number): boolean => kind <= SF_FURNITURE.cypress;
 
+/** The nearest place that will do, no further off than `reachM`. */
+function besides(
+  { x, z }: { readonly x: number; readonly z: number },
+  reachM: number,
+  willDo: (x: number, z: number) => boolean,
+): { x: number; z: number } | null {
+  if (willDo(x, z)) return { x, z };
+  for (let away = 0.25; away <= reachM; away += 0.25) {
+    for (let turn = 0; turn < 24; turn += 1) {
+      const a = (turn * Math.PI) / 12;
+      const [px, pz] = [x + Math.sin(a) * away, z + Math.cos(a) * away];
+      if (willDo(px, pz)) return { x: px, z: pz };
+    }
+  }
+  return null;
+}
+
 /**
  * Everything that stands in the city.
  *
@@ -326,6 +346,7 @@ export function planFurniture(
 ): readonly FurnitureItem[] {
   const site = paintSite(city);
   const standing = new Standing();
+  const stoops = new Stoops();
   const doorsBySquare = new Map<string, Doorway[]>();
   for (const door of doors) {
     const [i, j] = [Math.floor(door.x / 32), Math.floor(door.z / 32)];
@@ -359,7 +380,8 @@ export function planFurniture(
       !site.has(x, z, radiusM + 0.05, ROAD) &&
       !site.has(x, z, radiusM + wallM, BUILT) &&
       !site.has(x, z, radiusM + SHOP_CLEAR_M, SHOP) &&
-      !isWanted(x, z, radiusM)
+      !isWanted(x, z, radiusM) &&
+      !stoops.has(x, z, radiusM)
     );
   }
 
@@ -378,6 +400,38 @@ export function planFurniture(
   };
   const clearOfCorners = ({ behindM, aheadM }: KerbSpot): boolean =>
     behindM > CORNER_CLEAR_M && aheadM > CORNER_CLEAR_M;
+
+  // One park is planted as it really is, and nothing there is made up.
+  const isGround = (x: number, z: number): boolean =>
+    !stoops.has(x, z, 0.4) &&
+    !site.has(x, z, 0.45, ROAD) &&
+    !site.has(x, z, 0.3, PATH) &&
+    !site.has(x, z, 0.4, BUILT);
+  // Those of the pavement stand at the kerb, between the ways out of the garages.
+  const isKerb = (x: number, z: number): boolean =>
+    isFree(x, z, 0.14, 1.6) && site.has(x, z, 1.1, ROAD) && !isBeforeGarage(x, z);
+  const known = PLANTED.flatMap((plant) => {
+    const spot = besides(plant, 2.6, plant.sort === 'streetTree' ? isKerb : isGround);
+    return spot === null ? [] : [{ ...plant, ...spot }];
+  });
+  for (const { kind, x, y, z } of settle(
+    city,
+    known.map(({ sort, x, z }) => ({ kind: SF_FURNITURE[sort], x, z, headingRad: 0 })),
+  )) {
+    standing.add({
+      kind,
+      x,
+      y,
+      z,
+      headingRad: isTree(kind) ? chanceAt(x, z, 23) * 6 : toPath(x, z),
+    });
+  }
+
+  /** The way to the nearest path, which is where a bench looks. */
+  function toPath(x: number, z: number): number {
+    const path = besides({ x, z }, 12, (px, pz) => site.has(px, pz, 0.2, PATH));
+    return path === null ? 0 : Math.atan2(path.x - x, path.z - z);
+  }
 
   // Where a bus would stop: on the side it drives, before the junction, on the wide streets.
   for (const [from, sides] of [
@@ -411,12 +465,14 @@ export function planFurniture(
   // Paths have no pools painted along them, but a park with no lamp in it is no place to walk.
   along('path', { from: 'behind', everyM: 36, leftM: 12, rightM: null, outM: -0.05 }, (edge) => {
     const spot = steppedOff(edge, 0.55);
+    if (inAlamoSquare(spot.x, spot.z)) return;
     if (!isFree(spot.x, spot.z, 0.15, 1.5) || site.has(spot.x, spot.z, 0.2, PATH)) return;
     if (standing.near(spot.x, spot.z, 22, isLamp)) return;
     put(SF_FURNITURE.lamp, spot, spot.toRoadRad);
   });
   along('path', { from: 'behind', everyM: 28, leftM: 8, rightM: 22, outM: -0.05 }, (edge) => {
     const spot = steppedOff(edge, 0.9);
+    if (inAlamoSquare(spot.x, spot.z)) return;
     if (!isFree(spot.x, spot.z, 0.7, 1.5) || site.has(spot.x, spot.z, 0.45, PATH)) return;
     if (standing.near(spot.x, spot.z, 9)) return;
     if (chanceAt(spot.x, spot.z, 11) < 0.75) put(SF_FURNITURE.bench, spot, spot.toRoadRad);
@@ -449,7 +505,7 @@ export function planFurniture(
     'pavement',
     { from: 'behind', everyM: TREE_EVERY_M, leftM: 9, rightM: 15, outM: 0.7 },
     (spot) => {
-      if (!clearOfCorners(spot)) return;
+      if (!clearOfCorners(spot) || isMapped(spot.x, spot.z)) return;
       // Some blocks have hardly a tree and on others none is missing.
       const care = driftAt(spot.x, spot.z, 170, 14);
       if (chanceAt(spot.x, spot.z, 15) > 0.45 + care) return;
@@ -465,7 +521,7 @@ export function planFurniture(
     const inPark = isTree(kind);
     if (inPark ? standing.near(x, z, 2.6) : standing.near(x, z, 4)) continue;
     if (inPark && standing.near(x, z, 4.6, isTree)) continue;
-    if (!isFree(x, z, inPark ? 0.4 : 0.9, inPark ? 3.2 : 2)) continue;
+    if (!isFree(x, z, inPark ? 0.4 : 0.9, inPark ? 3.2 : 2) || isMapped(x, z)) continue;
     standing.add({ kind, x, y, z, headingRad });
   }
   return standing.items;

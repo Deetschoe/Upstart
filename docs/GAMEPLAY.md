@@ -1355,6 +1355,19 @@ While it is up the tile streamer is **frozen**, not merely hidden. Ranging six k
 a bake that covers nine tiles would otherwise evict the Mission and then ask the server for
 hundreds of tiles nobody has ever baked.
 
+#### Alamo Square
+
+The streets round the park are Victorians, each on its own lot and as high as it really is: Italianates,
+Stick houses, Queen Annes and flats, with bays, cornices, garages and stairs that can be climbed to the
+door. The seven on Steiner Street and the mansion at the corner of Golden Gate Avenue are portraits.
+Clipped figs stand at their kerb. The park has its hill, paths, stairs, tennis court, playground, dog
+lawn and shoe garden, and there are always three regulars on it.
+
+**The mansion's bell** is the button at its front door; the prompt is a picture of a bell. It plays a
+music box, and with each of the twelve notes another stained window lights up, from the door to the top
+of the tower. Ringing again plays the next part of the waltz. It is shown only there: no marker, no
+text. The rules are in `alamo/doorbell.ts`.
+
 #### Streets that break
 
 **Bins, benches, planters, bus shelters, lamps, parking meters and newspaper boxes come loose.** A car at
