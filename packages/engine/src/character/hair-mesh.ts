@@ -11,7 +11,7 @@ import { Color, Vector3 } from 'three';
 import type { BodyRig } from './body-rig.js';
 import { HEAD_HEIGHT_M, WHITE_UV } from './face-layout.js';
 import type { HeadShape } from './head-mesh.js';
-import type { CharacterLook } from './look.js';
+import type { CharacterLook, Hat } from './look.js';
 import { clamp01, curve, mix, smooth, type MeshBuilder, type SkinAt } from './mesh-builder.js';
 
 const DEGREE = Math.PI / 180;
@@ -31,7 +31,7 @@ const HAIRLINE = curve([
 ]);
 
 /** Where a hat's edge sits. Ears stay out of a cap and half inside a beanie. */
-const HAT_EDGE: Readonly<Record<'cap' | 'beanie' | 'bucket', (degrees: number) => number>> =
+const HAT_EDGE: Readonly<Record<Exclude<Hat, 'none' | 'headphones'>, (degrees: number) => number>> =
   Object.freeze({
     cap: curve([
       [0, 0.203],
@@ -49,6 +49,12 @@ const HAT_EDGE: Readonly<Record<'cap' | 'beanie' | 'bucket', (degrees: number) =
       [0, 0.202],
       [90, 0.188],
       [180, 0.172],
+    ]),
+    helmet: curve([
+      [0, 0.206],
+      [60, 0.204],
+      [90, 0.194],
+      [180, 0.168],
     ]),
   });
 

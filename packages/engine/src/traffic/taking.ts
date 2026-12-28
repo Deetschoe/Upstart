@@ -11,6 +11,7 @@ import type { Mixer } from '../audio/mixer.js';
 import { ejectDriver } from '../people/presence.js';
 import type { WorldFrame } from '../runtime/world-layer.js';
 import type { LoanedPose, LoanedRide } from '../vehicle/loaned.js';
+import { driverLook } from './driver-looks.js';
 import type { Car, Drive } from './driving.js';
 import { rideOf } from './handling.js';
 
@@ -203,7 +204,7 @@ export function createTaking(hooks: TakingHooks): Taking {
       x -= sin * ELBOW_M * 1.4;
       z -= cos * ELBOW_M * 1.4;
     }
-    ejectDriver(x, z, Math.atan2(player.x - x, player.z - z), car.id * 31 + car.look);
+    ejectDriver(x, z, Math.atan2(player.x - x, player.z - z), driverLook(car));
     if (car.kind === 'cyclist') mixer.cue('bikeMount', { at: car });
     else mixer.cue('carDoorOpen', { at: door });
     hooks.tug();

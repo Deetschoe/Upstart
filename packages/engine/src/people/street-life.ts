@@ -5,6 +5,7 @@
  * down the street, and unmade the same way, so the pavement always seems to have been this busy.
  */
 
+import type { CharacterLook } from '../character/look.js';
 import { pushOut, wallAhead } from '../world/blockers.js';
 import type { StagedPerson, WorldKind, WorldPose } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
@@ -79,7 +80,7 @@ export interface StreetLife {
    */
   provoke(who: Walker): boolean;
   /** Puts somebody new on the street, out of a car the player has taken, and provokes them. */
-  eject(x: number, z: number, headingRad: number, strangerSeed?: number): Walker;
+  eject(x: number, z: number, headingRad: number, look?: CharacterLook): Walker;
   /** Who is after the player just now. */
   readonly attackers: readonly Walker[];
   /** The fight is over, whoever was winning. */
@@ -1318,10 +1319,10 @@ export function createStreetLife(
     calm: brawl.calm,
     attackers: brawl.attackers,
 
-    eject(x, z, headingRad, strangerSeed) {
+    eject(x, z, headingRad, look) {
       strangers += 1;
-      const seed = strangerSeed ?? strangers;
-      const who = createWalker({ strangerSeed: seed }, x, z, headingRad, random);
+      const known = look === undefined ? { strangerSeed: strangers } : { look };
+      const who = createWalker(known, x, z, headingRad, random);
       // Out on their feet and not yet sure what happened.
       who.doing = 'flinch';
       who.leftS = 0.8;

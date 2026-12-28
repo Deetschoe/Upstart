@@ -6,6 +6,7 @@
  * and {@link passingCars} is how they know not to step out in front of it.
  */
 
+import type { CharacterLook } from '../character/look.js';
 import type { PersonId } from './cast-ids.js';
 
 export interface Pedestrian {
@@ -35,7 +36,7 @@ export interface PartyGoer {
 /** What the people layer does about somebody with a grievance. See `fight.ts`. */
 export interface Grievances {
   provoke(who: Pedestrian): boolean;
-  eject(x: number, z: number, headingRad: number, strangerSeed?: number): Pedestrian | null;
+  eject(x: number, z: number, headingRad: number, look?: CharacterLook): Pedestrian | null;
 }
 
 let grievances: Grievances | null = null;
@@ -73,16 +74,16 @@ export function provoke(who: Pedestrian): boolean {
 
 /**
  * Stands a driver next to the car the player has just pulled them out of. They stagger, and then
- * most of them come after the player and the rest run. `strangerSeed` is the look they had at the
- * wheel. `null` before there are any people.
+ * most of them come after the player and the rest run. `look` is who sat at the
+ * wheel, so that nobody turns into somebody else on the way out. `null` before there are any people.
  */
 export function ejectDriver(
   x: number,
   z: number,
   headingRad: number,
-  strangerSeed?: number,
+  look?: CharacterLook,
 ): Pedestrian | null {
-  return grievances?.eject(x, z, headingRad, strangerSeed) ?? null;
+  return grievances?.eject(x, z, headingRad, look) ?? null;
 }
 
 export function reportPedestrians(list: readonly Pedestrian[]): void {

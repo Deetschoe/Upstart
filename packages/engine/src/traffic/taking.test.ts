@@ -2,8 +2,11 @@ import { PerspectiveCamera } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Mixer } from '../audio/mixer.js';
+import type { CharacterLook } from '../character/look.js';
+import { reportGrievances } from '../people/presence.js';
 import type { WorldFrame } from '../runtime/world-layer.js';
 import type { LoanedPose, LoanedRide } from '../vehicle/loaned.js';
+import { driverLook } from './driver-looks.js';
 import { createDrive, type Car } from './driving.js';
 import { LANES } from './lanes-mission.js';
 import { createLaneGraph } from './lanes.js';
@@ -148,6 +151,31 @@ describe('taking what is on the road', () => {
     taking.interact();
     wait(1.2);
     expect(ride()).toMatchObject({ kind: 'bike', cabin: null });
+  });
+
+  it('puts out on the road the very one who sat in it', () => {
+    const out: (CharacterLook | undefined)[] = [];
+    reportGrievances({
+      provoke: () => false,
+      eject: (_x, _z, _headingRad, look) => {
+        out.push(look);
+        return null;
+      },
+    });
+    try {
+      const sat: CharacterLook[] = [];
+      for (const kind of ['sedan', 'van', 'cyclist', 'cyclist', 'pickup'] as const) {
+        const { taking, add, standBy, wait } = setUp();
+        const car = add(kind, 20 + sat.length);
+        standBy(car);
+        sat.push(driverLook(car));
+        taking.interact();
+        wait(1.2);
+      }
+      expect(out).toEqual(sat);
+    } finally {
+      reportGrievances(null);
+    }
   });
 
   it('leaves robotaxis, moving cars and other rooms alone', () => {
