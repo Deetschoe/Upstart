@@ -21,13 +21,16 @@ const PROBES: readonly Spot2[] = Object.freeze([
 ] as const);
 /** The road along the water, by the middle of it. */
 const ROAD: readonly Spot2[] = Object.freeze([
-  [-140, -3270],
-  [110, -3246],
-  [330, -3262],
-  [500, -3318],
-  [690, -3296],
-  [900, -3252],
-  [1012, -3205],
+  [-140, -3240],
+  [150, -3240],
+  [296, -3266],
+  [439, -3289],
+  [575, -3308],
+  [663, -3291],
+  [737, -3277],
+  [893, -3252],
+  [995, -3199],
+  [1012, -3190],
 ] as const);
 const ROAD_HALF = 7;
 

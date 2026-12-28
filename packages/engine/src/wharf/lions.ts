@@ -23,6 +23,9 @@ export interface Lions {
   readonly meshes: readonly Mesh[];
   readonly herd: Herd;
   readonly voices: Voices;
+  /** How many big splashes there have been, and where the last one was. */
+  readonly funny: number;
+  readonly funnyAt: { readonly x: number; readonly z: number };
   /** The boards under somebody's feet, or null. */
   landAt(x: number, z: number): number | null;
   step(now: Readonly<Step>): void;
@@ -35,6 +38,8 @@ export function* createLions({ host }: SightHost): Building<Lions> {
   yield;
   const spray = createSpray(host, 'wharf-spray', HAULOUT);
   yield;
+  let funny = 0;
+  let funnyAt = { x: 0, z: 0 };
   const herd = createHerd(
     dice(39),
     [RAIL.x, RAIL.z],
@@ -51,6 +56,10 @@ export function* createLions({ host }: SightHost): Building<Lions> {
       } else {
         const { near, pan } = voices.heardAt(lion.x, lion.z);
         const isBig = noise === 'splash';
+        if (isBig) {
+          funny += 1;
+          funnyAt = { x: lion.x, z: lion.z };
+        }
         spray.splash(lion.x, WATER_Y, lion.z, strength * (isBig ? 1 : 0.55));
         if (near > 0.08 && Math.abs(pan) <= 1) {
           host.mixer.cue('splash', {
@@ -68,6 +77,9 @@ export function* createLions({ host }: SightHost): Building<Lions> {
   for (let i = 0; i < 40; i += 1) herd.step(0.1, null, 0, i * 0.1);
   floats.step(herd.rafts);
   const meshes = [floats.mesh, bodies.mesh, spray.mesh];
+  bodies.mesh.castShadow = true;
+  bodies.mesh.receiveShadow = true;
+  floats.mesh.receiveShadow = true;
 
   const under = (x: number, z: number): Raft | null => {
     for (const raft of herd.rafts) {
@@ -81,6 +93,12 @@ export function* createLions({ host }: SightHost): Building<Lions> {
     meshes,
     herd,
     voices,
+    get funny(): number {
+      return funny;
+    },
+    get funnyAt(): { readonly x: number; readonly z: number } {
+      return funnyAt;
+    },
     landAt(x, z): number | null {
       const raft = under(x, z);
       return raft === null ? null : raftY(raft, x, z);

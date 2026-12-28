@@ -191,7 +191,26 @@ export const LIBERTY = Object.freeze({ x: -12.6, z: 290, long: 134.6 });
 
 /** The corner of Taylor and Jefferson with the great wheel, and the crab stands beside it. */
 export const WHEEL = Object.freeze({ x: 303, z: -3281 });
-export const STANDS = Object.freeze({ x: 283, from: -3338, to: -3272, eachM: 6.6 });
+/** Along the front of the two restaurants, each by its middle. They look east over the street. */
+export const STANDS = Object.freeze({
+  x: 282.6,
+  wide: 5.6,
+  at: [-3340.5, -3334, -3327.5, -3321, -3302.5, -3296, -3289.5, -3283],
+} as const);
+/** The restaurants behind them, over the lagoon. */
+export const RESTAURANTS: readonly Rect[] = Object.freeze([
+  [263.5, -3345, 279.6, -3316.5],
+  [263.5, -3307, 279.6, -3278],
+] as const);
+/** The great wheel for riding on, by its middle, and how high up its hub is. */
+export const BIG_WHEEL = Object.freeze({ x: 506, z: -3322, r: 20.6, hub: 24.4 });
+/** Where the old streetcars stop on Jefferson, and one of them standing there. */
+export const STOP = Object.freeze({ x: 336, z: -3281 });
+export const STREETCAR = Object.freeze({ x: 322, z: -3274.4, yawRad: 1.731 });
+/** The gate the ferries to the railway left through, and which way its arch is gone through. */
+export const ARCH = Object.freeze({ x: 544, z: -3347.5 });
+/** The way into the arcade, in the end of the first shed. */
+export const ARCADE = Object.freeze({ x: 27, z: 45 });
 /** Where the fishing boats lie. */
 export const LAGOON: Rect = Object.freeze([120, -3338, 246, -3262] as const);
 

@@ -140,7 +140,7 @@ export function shopFront(b: PlaceBuilder, x: number, y: number, wide: number, t
   });
 }
 
-function house(b: PlaceBuilder, one: House, index: number, night: boolean, wares: () => Trade): void {
+export function raiseHouse(b: PlaceBuilder, one: House, index: number, night: boolean, wares: () => Trade): void {
   const wall: Paint = { uv: ART.clap, hex: one.walls };
   wallsOf(one.at).forEach(({ x, z, yaw, wide }, side) => {
     b.at(x, 0, z, yaw, () => {
@@ -364,7 +364,7 @@ export function* raiseVillage(b: PlaceBuilder, night: boolean, rails: readonly R
     return TRADES[next % TRADES.length] ?? 'sweets';
   };
   for (const [i, one] of HOUSES.entries()) {
-    house(b, one, i, night, wares);
+    raiseHouse(b, one, i, night, wares);
     yield;
   }
   walks(b);

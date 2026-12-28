@@ -24,7 +24,7 @@ const POLITE_M = 1.5;
 /** Nobody about, for the first pose. */
 const STILL = Object.freeze({ x: 1e6, z: 1e6 });
 
-type Doing = 'rail' | 'watch' | 'stroll' | 'juggle';
+type Doing = 'rail' | 'watch' | 'stroll' | 'juggle' | 'serve';
 
 /** Somebody's day, on the axes of the pier or of the street. */
 export interface Role {
@@ -134,9 +134,11 @@ export function* createCrowd(
     const hands = claps ? -1.1 + Math.sin(t * 15) * 0.16 : 0;
     const tosses = one.doing === 'juggle' ? -1 + Math.sin(t * 7) * 0.4 : 0;
     const rests = one.doing === 'rail' ? -0.75 : 0;
-    turns[PART.armL] = -swing + hands + tosses + rests;
+    // Whoever sells is always busy with something on the counter.
+    const works = one.doing === 'serve' ? -0.85 : 0;
+    turns[PART.armL] = -swing + hands + tosses + rests + works * (1 + Math.sin(t * 2.3) * 0.25);
     turns[PART.armR] =
-      swing + hands + (one.doing === 'juggle' ? -1 - Math.sin(t * 7) * 0.4 : 0) + rests * (1 - up) - up * 2;
+      swing + hands + (one.doing === 'juggle' ? -1 - Math.sin(t * 7) * 0.4 : 0) + rests * (1 - up) - up * 2 + works * (1 + Math.sin(t * 3.1) * 0.3);
     turns[PART.legL] = swing;
     turns[PART.legR] = -swing;
     const look = one.yaw + (one.doing === 'stroll' ? 0 : Math.sin(t * 0.37) * 0.2);
