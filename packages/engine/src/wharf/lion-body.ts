@@ -71,8 +71,8 @@ const LOOKS: Readonly<Record<Kind, Look>> = Object.freeze({
     crown: 0.034,
     stout: 1.1,
   },
-  cow: { dry: [0xb27f4d, 0x9a6a3f, 0xc2935c], wet: 0x3d2b1f, neck: 1, crown: 0, stout: 1 },
-  young: { dry: [0x9b6e45, 0xb88a57, 0x86603f], wet: 0x382a20, neck: 0.95, crown: 0, stout: 0.94 },
+  cow: { dry: [0x9f7850, 0x84603f, 0xb39068], wet: 0x3d2b1f, neck: 1, crown: 0, stout: 1 },
+  young: { dry: [0x8a6747, 0xa6835b, 0x745540], wet: 0x382a20, neck: 0.95, crown: 0, stout: 0.94 },
   pup: { dry: [0x4a3528, 0x6b4c35, 0x57402f], wet: 0x1e1713, neck: 1.05, crown: 0, stout: 1.06 },
 });
 const SKIN = new Color(0x2b1f19);

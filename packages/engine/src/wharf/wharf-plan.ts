@@ -245,6 +245,51 @@ export const SHORE: readonly Spot2[] = Object.freeze([
 /** As far south as the ground reaches that is put down when there is nothing else there. */
 export const SHORE_BACK_Z = -2962;
 
+/** Out over the water from the shore, as far as anything here goes. */
+const OFF_SHORE: readonly Spot2[] = Object.freeze([
+  ...SHORE.filter(([x]) => x > 110),
+  [1012, -3820],
+  [118, -3820],
+] as const);
+/** From the south side of the road along the water, where the city begins, out to its end. */
+const NORTH_OF_THE_ROAD: readonly Spot2[] = Object.freeze([
+  [118, -3820],
+  [118, -3256],
+  [296, -3272],
+  [439, -3297],
+  [575, -3317],
+  [663, -3300],
+  [737, -3286],
+  [893, -3261],
+  [1012, -3199],
+  [1012, -3820],
+] as const);
+
+/**
+ * What the open data of the city must leave out here, in the shape of an `OuterArea`: no houses
+ * and no trees where the wharf puts its own, no streets on the piers, and the ground as flat as
+ * the wharf takes it to be.
+ */
+export const WHARF_OWNS = Object.freeze({
+  houses: Object.freeze([NORTH_OF_THE_ROAD]),
+  streets: Object.freeze([OFF_SHORE]),
+  furniture: Object.freeze([NORTH_OF_THE_ROAD]),
+  level: Object.freeze([
+    Object.freeze({
+      within: Object.freeze([
+        ...SHORE.filter(([x]) => x > 110),
+        [1012, -3185],
+        [893, -3230],
+        [118, -3230],
+      ] as const),
+      y: SHORE_Y,
+      fadeM: 70,
+    }),
+  ]),
+  // Both are pins of the map already, see world/sight-pins.ts.
+  places: Object.freeze([]),
+});
+
 /** Whether a point is inside a ring of corners. */
 export function isWithin(ring: readonly Spot2[], x: number, z: number): boolean {
   let isIn = false;

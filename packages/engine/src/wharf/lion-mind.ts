@@ -113,14 +113,14 @@ export interface Herd {
 
 const HERD: readonly (readonly [kind: Kind, count: number, from: number, to: number])[] =
   Object.freeze([
-    ['bull', 8, 2.05, 2.4],
-    ['cow', 20, 1.5, 1.8],
-    ['young', 13, 1.2, 1.5],
-    ['pup', 7, 0.85, 1.05],
+    ['bull', 9, 2.05, 2.4],
+    ['cow', 26, 1.5, 1.8],
+    ['young', 15, 1.2, 1.5],
+    ['pup', 8, 0.85, 1.05],
   ] as const);
 
 /** Over so many they lie three deep, and some look elsewhere. */
-const FULL = 7;
+const FULL = 6;
 const SCARE_M = 3.4;
 const NOTICE_M = 15;
 const SHUFFLE_MPS = 0.75;
@@ -193,7 +193,7 @@ export function createHerd(
     x,
     z,
     yaw,
-    liked: clamp(1.15 - Math.hypot(x - rail[0], z - rail[1]) / 38, -0.4, 0.75),
+    liked: clamp(1.2 - Math.hypot(x - rail[0], z - rail[1]) / 60, 0, 0.7),
     sink: 0,
     tiltLong: 0,
     tiltWide: 0,
@@ -477,7 +477,7 @@ export function createHerd(
     if (raft === undefined) return;
     const asleep = lion.act === 'sleep' || lion.act === 'side';
     lion.wet = Math.max(0, lion.wet - deltaS / 75);
-    lion.warm = Math.min(1, lion.warm + (deltaS / 330) * (1 - night * 0.45) * (1.4 - lion.wet));
+    lion.warm = Math.min(1, lion.warm + (deltaS / 430) * (1 - night * 0.45) * (1.4 - lion.wet));
     lion.tired = clamp(lion.tired + deltaS * (asleep ? -1 / 60 : 1 / 80), 0, 1);
     lion.mps = 0;
     lion.pitch *= Math.exp(-deltaS * 6);
@@ -569,7 +569,7 @@ export function createHerd(
       lion.z += Math.cos(lion.yaw) * lion.mps * deltaS;
       if (wasAbove && lion.y <= WATER_Y - 0.15) heard('splash', lion, lion.long / 1.7);
       if (t < 1) return;
-      begin(lion, 'swim', lion.leftS > 0 ? lion.leftS : 14 + roll() * 45);
+      begin(lion, 'swim', lion.leftS > 0 ? lion.leftS : 10 + roll() * 34);
       wander(lion);
       return;
     }

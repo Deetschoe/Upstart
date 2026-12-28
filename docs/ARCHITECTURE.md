@@ -237,7 +237,13 @@ fetches its code when the player comes near; `sights/scene.ts` says what one is 
 out of doors, and halls. They are generators, and the layer gives them 1.6 ms of a frame, so nothing is
 put up in one go. Only the nearest place is in memory and all of it goes when the player has left. A
 hall whose `light` is `null` is out of doors in the real city: the top of Coit Tower, the seats of the
-ballpark. All five paint on one canvas over the one `sights` material.
+ballpark. They all paint on one canvas over the one `sights` material.
+
+**Pier 39 and Fisherman's Wharf** are the sixth of these places, in `wharf/`. All measures are numbers in
+`wharf/wharf-plan.ts`, from OpenStreetMap and the city's outlines. The sea lions are `lion-mind.ts` (what
+each wants, no three, with tests) and `lion-body.ts` (one mesh for all of them, bent in code). They stand
+still when nobody is within 170 m. `shore.ts` puts land under the wharf only while the city has none
+there, and `WHARF_OWNS` says what the open data has to leave out.
 
 **Round Alamo Square the houses are built in code too**, 341 of them in `alamo/`. The model's boxes
 give where each stands, its outline, its height and how the ground lies in front of it:
