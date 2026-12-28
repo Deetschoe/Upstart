@@ -14,6 +14,8 @@
  * All of it is in the game's metres.
  */
 
+import { GATE_FOG_GLSL, GATE_NEAR_GLSL, gateClearAt, gateInsideAt } from './gate-fog.js';
+
 /** Where the southern bank starts, is all there, starts to thin and is gone, going south. */
 export const SOUTH_BANK = Object.freeze({ from: 3060, thick: 3700, thins: 5500, to: 6700 });
 /**
@@ -80,6 +82,7 @@ float bayWest(float x) {
   return bayPassed(-x, ${f(WEST_BANK.from)}, ${f(WEST_BANK.edge)}) * ${f(1 / WEST_SIGHT_M)}
     + bayPassed(-x, ${f(WEST_BANK.edge)}, ${f(WEST_BANK.closed)}) * ${f(1 / CLOSED_SIGHT_M)};
 }
+${GATE_FOG_GLSL}
 /** The fog's own colour, out of the horizon's: whiter by day, apricot late, lit by the town at night. */
 vec3 bayInk(vec3 air) {
   float most = max(air.r, max(air.g, air.b));
@@ -110,7 +113,9 @@ vec4 bayVeil(vec3 at, float away, float now, vec3 air) {
   bool isSouth = max(at.z + 190.0, cameraPosition.z) > ${f(SOUTH_BANK.from)};
   bool isWest = min(at.x - 95.0, cameraPosition.x) < ${f(-WEST_BANK.from)};
   bool isUnderTongue = at.x < -850.0 && at.z > 1100.0 && at.y < 281.0;
-  if (!isSouth && !isWest && !isUnderTongue) return vec4(0.0);
+  bool isGate = ${GATE_NEAR_GLSL};
+  if (!isSouth && !isWest && !isUnderTongue && !isGate) return vec4(0.0);
+  float hills = isWest ? 1.0 - gateClear() : 0.0;
   float swell = baySwell(at.xz, now);
   float strait = 1.0 - smoothstep(${f(STRAIT_Z - 500)}, ${f(STRAIT_Z)}, at.z);
   float atY = max(at.y, ${f(STREETS_M)});
@@ -127,22 +132,24 @@ vec4 bayVeil(vec3 at, float away, float now, vec3 air) {
     south *= clamp((${f(SOUTH_TOP_M)} + 20.0 * swell - low) / tall, 0.0, 1.0);
   }
   float west = 0.0;
-  if (isWest) {
+  if (hills > 0.0) {
     float way = at.x - cameraPosition.x;
     way = abs(way) < 1.0 ? -1.0 : way;
     west = -(bayWest(cameraPosition.x + way - 0.5 * worn) - bayWest(cameraPosition.x)) / way;
-    west = abs(west) * clamp((mix(${f(WEST_TOP_M)}, 46.0, strait) + mix(26.0, 14.0, strait) * swell - low) / tall, 0.0, 1.0);
+    west = abs(west) * clamp((mix(${f(WEST_TOP_M)}, 46.0, strait) + mix(26.0, 14.0, strait) * swell - low) / tall, 0.0, 1.0) * hills;
   }
-  float clear = exp(-away * (south + west * mix(1.0, 0.06, strait)));
+  float north = isGate ? gateNorth(at, swell) : 0.0;
+  float clear = exp(-away * (south + west * mix(1.0, 0.06, strait) + north));
   if (at.x < ${f(-WEST_BANK.edge + LAST_GROUND_M + 14)})
     clear *= 1.0 - (1.0 - smoothstep(${f(-WEST_BANK.edge + 15)}, ${f(-WEST_BANK.edge + LAST_GROUND_M)}, at.x + 14.0 * swell)) * smoothstep(4.0, 45.0, away)
-      * (1.0 - smoothstep(${f(WEST_TOP_M - 30)}, ${f(WEST_TOP_M + 26)}, at.y)) * (1.0 - strait);
+      * (1.0 - smoothstep(${f(WEST_TOP_M - 30)}, ${f(WEST_TOP_M + 26)}, at.y)) * (1.0 - strait) * hills;
   if (isUnderTongue) clear *= 1.0 - 0.9 * bayTongue(at, now) * away / (away + 650.0);
   float fog = 1.0 - clear;
   if (fog < 0.002) return vec4(0.0);
   // Whoever is in it sees nothing else, and then it is the sky as well.
-  float inside = clamp((baySouth(cameraPosition.z + 1.0) - baySouth(cameraPosition.z)) + smoothstep(${f(WEST_BANK.edge)}, ${f(WEST_BANK.closed)}, -cameraPosition.x), 0.0, 1.0)
+  float inside = clamp((baySouth(cameraPosition.z + 1.0) - baySouth(cameraPosition.z)) + smoothstep(${f(WEST_BANK.edge)}, ${f(WEST_BANK.closed)}, -cameraPosition.x) * hills, 0.0, 1.0)
     * (1.0 - smoothstep(${f(OUT_M.from)}, ${f(OUT_M.to)}, cameraPosition.y));
+  if (isGate) inside = max(inside, gateInside());
   // Light catches the top of it, and it has a lit side to every swell, cut like the clouds'.
   vec3 ink = bayInk(air) * (0.9 + 0.09 * smoothstep(20.0, 170.0, at.y) + 0.075 * smoothstep(-0.06, 0.06, swell) * smoothstep(300.0, 900.0, away));
   return vec4(mix(ink, air, inside), fog);
@@ -160,6 +167,10 @@ export function fogRoundAt(x: number, y: number, z: number): number {
     Math.min(1, Math.max(0, (at - from) / (to - from)));
   const south =
     ramp(z, SOUTH_BANK.from, SOUTH_BANK.thick) - ramp(z, SOUTH_BANK.thins, SOUTH_BANK.to);
-  const west = ramp(-x, WEST_BANK.edge, WEST_BANK.closed) * ramp(z, STRAIT_Z - 500, STRAIT_Z);
-  return Math.min(1, south + west) * (1 - ramp(y, OUT_M.from, OUT_M.to));
+  const west =
+    ramp(-x, WEST_BANK.edge, WEST_BANK.closed) *
+    ramp(z, STRAIT_Z - 500, STRAIT_Z) *
+    (1 - gateClearAt(x, z));
+  const hills = Math.min(1, south + west) * (1 - ramp(y, OUT_M.from, OUT_M.to));
+  return Math.max(hills, gateInsideAt(x, y, z));
 }

@@ -13,6 +13,8 @@ export const FAR = Object.freeze({ land: 0, sea: 1, stroke: 2, lamp: 3, fog: 4, 
 
 /** Added to it for what stands in the world, among the houses and the water. */
 const IN_WORLD = 10;
+/** Added instead for the city itself, seen from across the water: see `../bridge/city-view.ts`. */
+export const FAR_CITY = 20;
 
 export type Point = readonly [number, number, number];
 
@@ -119,7 +121,7 @@ export class FarShape {
   }
 
   /** `isBehind` is all that is drawn before the world, and never in front of it. */
-  geometry(isBehind: boolean): BufferGeometry {
+  geometry(isBehind: boolean, inWorld = IN_WORLD): BufferGeometry {
     const out = new BufferGeometry();
     const floats = (name: string, values: number[], size: number): void => {
       out.setAttribute(name, new BufferAttribute(new Float32Array(values), size));
@@ -127,7 +129,7 @@ export class FarShape {
     floats('position', this.at, 3);
     floats(
       'far',
-      this.kind.map((value, i) => (i % 4 === 0 && !isBehind ? value + IN_WORLD : value)),
+      this.kind.map((value, i) => (i % 4 === 0 && !isBehind ? value + inWorld : value)),
       4,
     );
     floats('run', this.run, 3);

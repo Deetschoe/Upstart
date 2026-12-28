@@ -34,6 +34,8 @@ const SHEETS_ORDER = 900;
 /** The city model and the laid district, whose own hills are better. Ours stay below them. */
 const HOME = Object.freeze({ minX: -3031, maxX: 3734, minZ: -2957, maxZ: 3000 });
 const HOME_DROP_M = 14;
+/** The beach round the south end of the bridge, which has a shore of its own (`../bridge/`). */
+const GATE = Object.freeze({ minX: -5900, maxX: -4300, minZ: -3900, maxZ: -2700, lowM: 12 });
 /**
  * The low shore right outside it, north and east. The model draws the real one, and this one is so
  * coarse there that single triangles of it lay out on the water.
@@ -126,13 +128,13 @@ const SHEETS: readonly { readonly line: readonly Point[]; topM: number; swellM: 
       topM: 152,
       swellM: 52,
     },
-    // In through the Golden Gate, low on the water.
+    // On its way in through the Golden Gate, low on the water, and still outside of the bridge.
     {
       line: [
         [-9800, 0, -5400],
-        [-7400, 0, -4700],
-        [-5900, 0, -4500],
-        [-4700, 0, -4650],
+        [-7800, 0, -4750],
+        [-6900, 0, -4600],
+        [-6450, 0, -4600],
       ],
       topM: 60,
       swellM: 30,
@@ -211,6 +213,7 @@ export function drawFarLand(): {
     const z = at.reduce((sum, p) => sum + p[2], 0) / 3;
     // All of it under the water, where nothing but a pale patch on the Bay would be left of it.
     if (isIn(OPEN_WATER, x, z) || at.every((p) => heightAt(...p) <= 0)) continue;
+    if (isIn(GATE, x, z) && at.some((p) => p[1] < GATE.lowM)) continue;
     const isIsland = ISLANDS.some((box) => isIn(box, x, z));
     const shape = isIsland ? near : behind;
     const known = placed[isIsland ? 1 : 0];

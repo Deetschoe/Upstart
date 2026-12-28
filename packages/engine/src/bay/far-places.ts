@@ -8,7 +8,6 @@
 
 import type { FarShape, Point } from './far-shape.js';
 
-const ORANGE = 0xb8402c;
 const STEEL = 0x8f979c;
 const PALE = 0xd9d6cc;
 const STONE = 0xcfc6b2;
@@ -53,29 +52,6 @@ function tower(
   for (const share of [0.36, 0.55, 0.73, 0.88, 0.99]) {
     shape.stroke(leg(-1, topY * share), leg(1, topY * share), wide * 0.75, hex);
   }
-}
-
-function goldenGate(shape: FarShape): void {
-  const south: Point = [-5149, 67, -3909];
-  const north: Point = [-5316, 67, -5190];
-  const homeEnd = between(south, north, -0.29);
-  const farEnd = between(south, north, 1.28);
-  // The road runs nearly north, so its two sides are east and west of it.
-  const across: Point = [13.5, 0, -1.8];
-  shape.stroke(between(homeEnd, south, -0.35, 58), homeEnd, 9, ORANGE);
-  shape.stroke(homeEnd, farEnd, 9, ORANGE);
-  for (const at of [south, north]) {
-    tower(shape, at, 227, across, 11, ORANGE);
-    shape.lamp([at[0], 234, at[2]], RED_LAMP, 2.4, 2.6);
-  }
-  const top = (at: Point): Point => [at[0], 224, at[2]];
-  for (const side of [-1, 1]) {
-    const off = (at: Point): Point => [at[0] + across[0] * side, at[1], at[2] + across[2] * side];
-    hung(shape, off(top(south)), off(top(north)), 71, 2.2, ORANGE);
-    shape.stroke(off(homeEnd), off(top(south)), 2.2, ORANGE);
-    shape.stroke(off(top(north)), off(farEnd), 2.2, ORANGE);
-  }
-  for (let n = 0; n <= 26; n += 1) shape.lamp(between(homeEnd, farEnd, n / 26, 72), LAMP, 1.5);
 }
 
 function bayBridge(shape: FarShape): void {
@@ -232,9 +208,11 @@ export function drawMast(shape: FarShape): void {
   sutroTower(shape);
 }
 
-/** What stands in the water, with the model's own houses before it and its water round it. */
+/**
+ * What stands in the water but for the Golden Gate Bridge, which has a layer (`../bridge/`):
+ * with the model's own houses before it and its water round it.
+ */
 export function drawBridges(shape: FarShape): void {
-  goldenGate(shape);
   alcatraz(shape);
   bayBridge(shape);
 }

@@ -90,6 +90,12 @@ if (surface.x > 9.5) {
   gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - nearer / max(away, 1.0)), 1.0);
 }
 vCityPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
+if (vCityPosition.y < -0.6 && cameraPosition.x < -3500.0) {
+  // The side of the model goes on down under the water, and the painted sea outside of it covers
+  // nothing: from the bridge one looked in at it. So there it ends where the water does.
+  gl_Position += projectionMatrix * (viewMatrix * vec4(0.0, -0.6 - vCityPosition.y, 0.0, 0.0));
+  vCityPosition.y = -0.6;
+}
 vCityWorld = vCityPosition;
 vCityRay = transpose(mat3(viewMatrix)) * mvPosition.xyz;
 `;
@@ -450,8 +456,9 @@ const FRAGMENT_FOG = /* glsl */ `
     float late = max(smoothstep(3050.0, 3550.0, vFogDepth), 0.25 * fogFactor);
     fogFactor = mix(fogFactor, late, smoothstep(40.0, 280.0, vSurfaceA.y));
   }${AIR_WASH}  // The bank that comes over the hills from the ocean: two sheets with level tops, so the peaks
-  // stand out of it like islands. It keeps to the far side of town, and is never over the player.
-  float bank = smoothstep(900.0, 2000.0, vFogDepth) * smoothstep(-500.0, -1900.0, vCityPosition.x);
+  // stand out of it like islands. It keeps to the far side of town, and is never over the player,
+  // nor in front of whoever looks back from the bridge.
+  float bank = smoothstep(900.0, 2000.0, vFogDepth) * smoothstep(-500.0, -1900.0, vCityPosition.x) * (1.0 - gateClear());
   if (bank > 0.0) {
     float swell = 9.0 * sin(vCityPosition.z * 0.0041) + 5.0 * sin(vCityPosition.z * 0.0113 + vCityPosition.x * 0.004);
     // Level, but not cut with a knife: a hard top was torn into teeth by every roof that crossed it.
