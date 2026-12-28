@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { padLabels, type PadLabels } from '../input/gamepad.js';
 import { createControlHints, HINTS_KEY } from './control-hints.js';
 import { gauge, key, picture, pressTo, promptParts, promptSpeech } from './prompt-text.js';
 
@@ -66,6 +67,14 @@ describe('createControlHints', () => {
     expect(createControlHints(kept).take('fly', null)).not.toBeNull();
     expect(createControlHints(kept).take('fly', null)).toBeNull();
     expect(createControlHints(kept).take('phone', null)).not.toBeNull();
+  });
+
+  it('says so when a button has to be held: a tap of Create is the map, not the phone', () => {
+    const take = (hint: 'phone' | 'lookBack', pad: PadLabels | null): string =>
+      promptSpeech(createControlHints(null).take(hint, pad) ?? '');
+    expect(take('phone', null)).toBe('P phone');
+    expect(take('phone', padLabels('DualSense'))).toBe('Hold Create phone');
+    expect(take('lookBack', null)).toBe('Hold Z look behind');
   });
 
   it('works without storage, with blocked storage, and with nonsense in it', () => {
