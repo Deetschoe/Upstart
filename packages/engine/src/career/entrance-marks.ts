@@ -5,11 +5,10 @@
  */
 
 import { disc, fill, type Brush } from '../places/sheet.js';
+import { INK, PAPER } from '../ui/paper.js';
 
-/** Enamel and ink, the same pair as the signs of the streets. */
-export const ENAMEL = '#f7f0df';
-export const ENAMEL_HEX = 0xf7f0df;
-const INK = '#17233a';
+/** Enamel is the paper of the street signs, as a number for what is not painted but built. */
+export const ENAMEL_HEX = Number.parseInt(PAPER.slice(1), 16);
 
 export const COMPANY_MARKS = Object.freeze([
   'ring',
@@ -89,7 +88,7 @@ function half(c: Brush, x: number, y: number, r: number, from: number): void {
 /** Every shape is one or a few big pieces: it has to be told from the next at sixty metres. */
 const DRAW: Readonly<Record<DoorMark, (c: Brush, behind: string) => void>> = Object.freeze({
   ring: (c, behind) => {
-    disc(c, ENAMEL, 0, 0, 46);
+    disc(c, PAPER, 0, 0, 46);
     disc(c, behind, 0, 0, 21);
   },
   halves: (c) => {
@@ -111,7 +110,7 @@ const DRAW: Readonly<Record<DoorMark, (c: Brush, behind: string) => void>> = Obj
   },
   waves: (c) => {
     c.lineWidth = 17;
-    c.strokeStyle = ENAMEL;
+    c.strokeStyle = PAPER;
     for (const y of [-28, 2, 32]) {
       c.beginPath();
       c.moveTo(-48, y);
@@ -139,7 +138,7 @@ const DRAW: Readonly<Record<DoorMark, (c: Brush, behind: string) => void>> = Obj
       [-23, 23],
       [23, 23],
     ] as const) {
-      disc(c, ENAMEL, x, y, 21.5);
+      disc(c, PAPER, x, y, 21.5);
     }
   },
   steps: (c) => {
@@ -189,7 +188,7 @@ const DRAW: Readonly<Record<DoorMark, (c: Brush, behind: string) => void>> = Obj
   },
   dots: (c) => {
     for (const x of [-31, 0, 31]) {
-      for (const y of [-31, 0, 31]) disc(c, ENAMEL, x, y, 12.5);
+      for (const y of [-31, 0, 31]) disc(c, PAPER, x, y, 12.5);
     }
   },
   house: (c, behind) => {
@@ -210,20 +209,20 @@ const DRAW: Readonly<Record<DoorMark, (c: Brush, behind: string) => void>> = Obj
 /** The plate across the pavement: the company's colour, and its shape as big as it goes. */
 export function paintMark(c: Brush, w: number, h: number, mark: DoorMark, hex: number): void {
   const colour = css(hex);
-  fill(c, ENAMEL, 0, 0, w, h);
+  fill(c, PAPER, 0, 0, w, h);
   fill(c, colour, 9, 9, w - 18, h - 18);
   c.save();
   c.translate(w / 2, h / 2);
   c.scale(w / 146, w / 146);
-  c.fillStyle = ENAMEL;
+  c.fillStyle = PAPER;
   DRAW[mark](c, colour);
   c.restore();
 }
 
 /** Along the edge of the roof. After dark a bright plate would swallow the letters on it. */
 export const NAME_PAINT = Object.freeze({
-  day: Object.freeze({ plate: ENAMEL, letters: INK }),
-  night: Object.freeze({ plate: INK, letters: ENAMEL }),
+  day: Object.freeze({ plate: PAPER, letters: INK }),
+  night: Object.freeze({ plate: INK, letters: PAPER }),
 });
 
 /** What there is to see through the glass: a lit room, with a way on at the back of it. */
@@ -249,7 +248,7 @@ export function paintInside(c: Brush, w: number, h: number): void {
   disc(c, '#7a4a33', desk, h * 0.45, 10);
   fill(c, '#2f6f74', desk - 14, h * 0.5, 28, 34);
   fill(c, '#8b5a34', desk - 36, h * 0.6, 72, floorY - h * 0.6 + 8);
-  fill(c, '#f7f0df', desk - 38, h * 0.58, 76, 6);
+  fill(c, PAPER, desk - 38, h * 0.58, 76, 6);
   const plant = w * 0.84;
   for (const [x, y, r] of [
     [-13, 0, 15],

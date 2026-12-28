@@ -32,6 +32,7 @@ import type {
   WorldLayer,
   WorldLayerFactory,
 } from '../runtime/world-layer.js';
+import { setOfficeDoorways } from '../world/doorways.js';
 import type { CareerDoor, CompaniesOptions, WorkJob } from './contract.js';
 import { createElevatorPanel, elevatorStops } from './elevator-panel.js';
 import { markOf, streetColour } from './entrance-marks.js';
@@ -180,6 +181,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       });
     }
     doors.setEntrances(entrances);
+    setOfficeDoorways(entrances.map(({ foot }) => foot));
   }
 
   function open(catalogue: CompanyCatalogue): void {
@@ -612,6 +614,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       lightRoom(null);
       if (hasStaged) host.stage(OWNER, []);
       doors.dispose();
+      setOfficeDoorways([]);
       signs.dispose();
     },
   };
