@@ -24,6 +24,8 @@ const TOUCHED_S = 0.27;
 const FLIGHT_S = 4.3;
 const LINGER_S = 2.3;
 const APEX_M = 36;
+/** Whoever walks this far off while the ball is on its way does not want it. */
+const LEAVES_M = 1.3;
 const REACH_M = 2.6;
 const PLATE_UP_M = DIRT_Y + 0.92;
 /** Out over the wall, east and south of the middle, and the water there. */
@@ -283,6 +285,14 @@ export function createBatting(sight: SightHost, crowd: Crowd): Batting {
     step(now): void {
       if (play === 'idle') return;
       atS += now.deltaS;
+      if (
+        play === 'pitched' &&
+        atS > 0.3 &&
+        Math.hypot(now.x - FOOT.x - box[0], now.z - FOOT.z - box[1]) > LEAVES_M
+      ) {
+        stop();
+        return;
+      }
       const isAtBat = play !== 'gone' && play !== 'splashed' && play !== 'inPlay';
       if (play === 'pitched') {
         if (swungS !== null && !isStruck && atS - swungS >= SWING_S) {

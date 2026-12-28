@@ -259,11 +259,11 @@ function leaning(
 
 /** Over left field: somebody very big has left his glove and his drink there. */
 export function* leaveThings(b: PlaceBuilder): Generator<void, void, void> {
-  const glove = inStand(3, 0.45, 0.36);
+  const glove = inStand(3, 0.62, 0.36);
   const home = onDiamond(0, 0);
   b.at(
     glove[0],
-    concreteAt(3, 0.45, 0.36) - 0.4,
+    concreteAt(3, 0.62, 0.36) - 0.4,
     glove[1],
     Math.atan2(home[0] - glove[0], home[1] - glove[1]),
     () => {
@@ -310,16 +310,17 @@ export function* leaveThings(b: PlaceBuilder): Generator<void, void, void> {
     },
   );
   yield;
-  const [x0, z0] = inStand(1, 0.75, 0.42);
-  const [x1, z1] = inStand(2, 0.85, 0.36);
+  // In the gap between the glove and the scoreboard, and steep, or it would cover one of them.
+  const [x0, z0] = inStand(3, 0, 0.36);
+  const [x1, z1] = inStand(3, 0.6, 0.3);
   const long = Math.hypot(x1 - x0, z1 - z0);
-  const rise = 0.42;
+  const rise = 1.18;
   const way: Point = [
     ((x1 - x0) / long) * Math.cos(rise),
     Math.sin(rise),
     ((z1 - z0) / long) * Math.cos(rise),
   ];
-  const foot = concreteAt(1, 0.75, 0.42) + 2.4;
+  const foot = concreteAt(3, 0, 0.36) + 0.6;
   const [glass, cap]: readonly Paint[] = [{ hex: 0x7a2f1c }, { hex: 0xf0c33a }];
   const sides = 14;
   leaning(

@@ -20,7 +20,7 @@ const RING = SF_PONDS[0] ?? [];
 const CELL_M = 3;
 /** The skin lies this far over the ground, so that the painted pond does not come through it. */
 const SKIN_M = 0.07;
-const BOX = Object.freeze({ minX: -2592, maxX: -2452, minZ: -2720, maxZ: -2566 });
+const BOX = Object.freeze({ minX: -2592, maxX: -2452, minZ: -2814, maxZ: -2566 });
 /** As far as somebody wades: the water comes up to his knees there. */
 const WADES_M = 0.5;
 const KERB_UP_M = 0.22;
@@ -84,7 +84,8 @@ export function* fillLagoon(host: WorldHost): Building<BufferGeometry> {
   const positions: number[] = [];
   const colours: number[] = [];
   const corner = ([x, z]: Spot): void => {
-    const y = Math.max(WATER_Y, host.groundAt(x, z) + SKIN_M);
+    // The street's height, since the ground's is the roof where the colonnade stands over it.
+    const y = Math.max(WATER_Y, host.streetAt(x, z) + SKIN_M);
     positions.push(x, y, z);
     // What it shows is taken from the level of the water, and is out of place the higher it lies.
     const shows = 1 - 0.45 * Math.min(1, (y - WATER_Y) / 3);

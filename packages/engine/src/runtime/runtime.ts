@@ -250,6 +250,7 @@ import {
   sfLandAt,
   type LandSurface,
 } from '../world/sf-landing.js';
+import { isSfPond } from '../world/sf-ponds.js';
 import { withSfSea } from '../world/sf-sea.js';
 import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
 
@@ -1694,7 +1695,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   );
   const surfaceAt: SurfaceProbe = (x, z) => {
     if (sfPreview === null) return tileSurfaceAt(x, z);
-    return layers?.landAt(x, z) == null
+    // A pond somebody can wade in is land to its layer, and no place to put anything down.
+    return layers?.landAt(x, z) == null || isSfPond(x, z)
       ? sfSurfaceAt(sfPreview.heightfield, sfPreview.isRoad, x, z)
       : 'unknown';
   };

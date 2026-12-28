@@ -11,6 +11,7 @@ import {
 } from '../runtime/world-layer.js';
 import { pushOut, type Blocker } from '../world/blockers.js';
 import { LANDMARKS, PARKS } from '../world/sf-sights.js';
+import { FOOT, onDiamond } from './ball/ball-plan.js';
 import type { Building, Hall, Sight, SightHost } from './scene.js';
 import { SIGHT_SITES } from './sites.js';
 
@@ -243,5 +244,36 @@ describe('createSightsLayer', () => {
     frames(10);
     expect([...meshes].filter((name) => name.includes('mary'))).toEqual([]);
     expect(staged.get('sights')).toEqual([]);
+  }, 30_000);
+
+  it('lets somebody at the plate swing, and shows him where the ball goes', async () => {
+    const { layers, at, frames } = bench();
+    const [x, z] = onDiamond(0, 0);
+    Object.assign(at, { x: FOOT.x + x, z: FOOT.z + z });
+    await vi.waitFor(
+      () => {
+        frames(4);
+        expect(layers.prompt()).toBe('to step up to the plate');
+      },
+      { timeout: 20_000 },
+    );
+    layers.interact();
+    // The pitch is over the plate 2.1 s after the call, and the bat takes a tenth of that.
+    frames(40);
+    // Somebody whose layer is busy has no buttons, and there would be nothing to swing with.
+    expect(layers.busy).toBe(false);
+    expect(layers.prompt()).toBe('to swing');
+    layers.interact();
+    frames(8);
+    expect(layers.inSeat).toBe(true);
+    frames(200);
+    expect(layers.inSeat).toBe(false);
+    expect(layers.prompt()).toBe('to step up to the plate');
+
+    layers.interact();
+    frames(2);
+    at.x += 4;
+    frames(8);
+    expect(layers.prompt()).not.toBe('to swing');
   }, 30_000);
 });

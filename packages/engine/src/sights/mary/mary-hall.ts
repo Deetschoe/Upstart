@@ -589,7 +589,7 @@ export function pews(b: PlaceBuilder): void {
 
 /** Water in a block of golden stone, cut like a jewel. */
 export function font(b: PlaceBuilder): void {
-  const stone: Paint = { hex: 0xb98f52 };
+  const stone: Paint = { hex: 0xb39a72 };
   lathe(
     b,
     0,
@@ -601,7 +601,7 @@ export function font(b: PlaceBuilder): void {
       [1.02, 0.98],
       [0.6, 0.98],
     ],
-    (ring, side) => ({ hex: ring === 0 ? (side % 2 === 0 ? 0xa67c44 : 0xb98f52) : 0xcda566 }),
+    (ring, side) => ({ hex: ring === 0 ? (side % 2 === 0 ? 0x9c835c : 0xb39a72) : 0xc6b08a }),
     8,
   );
   lathe(

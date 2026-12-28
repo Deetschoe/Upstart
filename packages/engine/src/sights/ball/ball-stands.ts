@@ -26,9 +26,9 @@ import {
 const CONCRETE: Paint = Object.freeze({ hex: 0xb9b2a6 });
 const RISER: Paint = Object.freeze({ hex: 0x9a948a });
 const WALKWAY: Paint = Object.freeze({ hex: 0xa79f94 });
-const STEEL: Paint = Object.freeze({ hex: 0x25443b });
-const SEAT: Paint = Object.freeze({ hex: 0x2c6a50 });
-const SEAT_BACK: Paint = Object.freeze({ hex: 0x1a4032 });
+const STEEL: Paint = Object.freeze({ hex: 0x4f7f70 });
+const SEAT: Paint = Object.freeze({ hex: 0x489473 });
+const SEAT_BACK: Paint = Object.freeze({ hex: 0x457c66 });
 const NOSING: Paint = Object.freeze({ hex: 0xe0b63a });
 const DARK: Paint = Object.freeze({ hex: 0x23211f });
 const TEAL: Paint = Object.freeze({ hex: 0x1f5a63 });

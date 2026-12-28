@@ -60,7 +60,7 @@ import {
 
 const COVE: Flat = [2703, 133];
 /** Lamps make day of it: nothing in the bowl is ever darker than this share of noon. */
-const FLOODLIT = 3.2;
+const FLOODLIT = 5.2;
 const EVER = 60;
 
 const inCity = ([x, z]: Flat): Flat => [FOOT.x + x, FOOT.z + z];
@@ -382,8 +382,9 @@ export function ballPark(sight: SightHost): Sight {
       get inSeat() {
         return batting.isWatching;
       },
+      // Not while he waits for the pitch: a layer that is busy gets no button to swing with.
       get busy() {
-        return batting.isUp;
+        return batting.isWatching;
       },
       landAt: floorAt,
       surfaceAt(x, z) {
