@@ -53,7 +53,12 @@ export interface CompanyInside extends Company {
   pauseEntries(): readonly PauseEntry[];
   /** The same array until somebody has moved. */
   pins(nowMs: number): readonly MapPin[];
+  /** Whether a friend is there already, so that nobody comes down inside them. */
+  isStoodOn(x: number, z: number): boolean;
 }
+
+/** From one middle to the other: near enough to talk, with an arm between them. */
+const ELBOW_ROOM_M = 1.6;
 
 const OWN: Readonly<Record<'car' | 'bike', FriendRide>> = Object.freeze({
   car: Object.freeze({ kind: 'car', paint: 0 }),
@@ -137,6 +142,13 @@ export function createCompany(host: CompanyHost): CompanyInside {
 
     say(icon, text): void {
       host.note(pictured(icon, text.replace(MARKS, '')));
+    },
+
+    isStoodOn(x, z): boolean {
+      for (const at of host.whereabouts().values()) {
+        if (Math.hypot(at.x - x, at.z - z) < ELBOW_ROOM_M) return true;
+      }
+      return false;
     },
 
     goTo(playerId): boolean {

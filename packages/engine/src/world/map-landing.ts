@@ -21,6 +21,8 @@ export function landingFor(
       ? findLanding(ground, ready.x, ready.z, stand === undefined ? undefined : { x, z })
       : { x: ready.x, z: ready.z, headingRad: ready.headingRad };
   }
+  // Beside a friend, and looking at them.
+  if (pin.kind === 'friend') return findLanding(ground, x, z, { x, z });
   if (headingRad === undefined) return findLanding(ground, x, z);
   // A pin is where somebody stands who opens the door, and the door is behind that.
   return findDoorLanding(ground, { ...beside({ x, z, headingRad }, 0, -STAND_M), headingRad });

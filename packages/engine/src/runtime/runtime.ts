@@ -3274,13 +3274,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (preview === null || health <= 0) return;
       const landing = (x: number, z: number): Pose | null => {
         landingBlockers.refresh(x, z);
+        const isWalled = blockedBy(landingBlockers.list);
         return landingFor(
           { ...pin, x, z },
           {
             heightAt: sfHeightAt,
             isSea: (atX, atZ) => landInSf(preview, atX, atZ) === 'sea',
             surfaceAt: (atX, atZ) => landInSf(preview, atX, atZ),
-            isBlocked: blockedBy(landingBlockers.list),
+            isBlocked: (atX, atZ) => isWalled(atX, atZ) || company.isStoodOn(atX, atZ),
           },
           layers?.arrival('airport') ?? null,
         );

@@ -66,6 +66,8 @@ describe('createCompany', () => {
     expect(company.goTo(BO)).toBe(false);
     expect(company.goTo(ADA)).toBe(true);
     expect(goThere).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ x: 1, z: 2 }));
+    expect(company.isStoodOn(1.5, 2)).toBe(true);
+    expect(company.isStoodOn(3, 2)).toBe(false);
   });
 
   it('shows friends the look that is worn, and never a picture', () => {
