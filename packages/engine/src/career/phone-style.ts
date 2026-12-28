@@ -72,7 +72,7 @@ const STYLE = `
 .gfp .gph-away .gfc-close:hover{background:${INK};color:${PAPER}}
 .gph-gone{position:absolute;inset:0;z-index:44;display:flex;align-items:center;pointer-events:none}
 
-@media (max-height:640px){.gph-now{padding:4px 0 10px}.gph-now b{font-size:38px}.gph-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 2px;padding:0 8px}.gfp .gph-tile{font-size:13px}.gph-tile>span{padding:1px 4px}.gph-tile>i{width:58px;height:58px;border-radius:17px}.gph-picture{width:47px;height:47px}.gph-away{top:46px}.gph .gph-band{min-height:74px;padding-bottom:7px}}
+@media (max-height:640px){.gph-wall svg{overflow:visible;transform:translateY(72px)}.gph-now{padding:4px 0 10px}.gph-now b{font-size:38px}.gph-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 2px;padding:0 8px}.gfp .gph-tile{font-size:13px}.gph-tile>span{padding:1px 4px}.gph-tile>i{width:58px;height:58px;border-radius:17px}.gph-picture{width:47px;height:47px}.gph-away{top:46px}.gph .gph-band{min-height:74px;padding-bottom:7px}}
 @media (max-width:640px){.gfp.gph{justify-content:center;padding:0}.gph-away{right:8px;top:-52px;flex-direction:row}}
 @media (prefers-reduced-motion:no-preference){
 .gph-hold{animation:gph-up .3s cubic-bezier(.2,.85,.3,1)}

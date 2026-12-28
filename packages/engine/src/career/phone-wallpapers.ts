@@ -3,7 +3,8 @@
  * tower over the fog, and the ocean.
  *
  * Drawn the way the icons are, flat colour and one dark line. The upper third is always quiet,
- * because the time is written there.
+ * because the time is written there; the sky goes on above the picture, because a low window
+ * pushes the picture down to keep it so.
  */
 
 import { BRIDGE, DAY_SKY, INK, NIGHT_SKY } from '../ui/paper.js';
@@ -58,16 +59,16 @@ ${colours.map(one).join('')}
 <path d="M-4 612L330 498" stroke="${isNight ? '#3a4a6c' : '#a89f8b'}" stroke-width="3" stroke-dasharray="20 14"/>`;
 }
 
-/** Only the top of the hill is out, with the mast on it. */
+/** Only the top of the hill is out, with the mast on it, kept short so it stays under the clock. */
 function fog(isNight: boolean): string {
   const [hill, one, two, three] = isNight
     ? ['#22304e', '#41527a', '#566890', '#6d7ea6']
     : ['#4f8064', '#dfe8ea', '#eef3f2', '#ffffff'];
   const lamp = isNight ? '#ff6b52' : BRIDGE;
   return `<path d="M40 470C96 402 142 372 176 368C214 372 262 410 326 456V640H40Z" fill="${hill}" ${LINE}/>
-<path d="M150 372L166 206M202 372L186 206M176 366V214M154 330H198M159 286H193M163 246H189" fill="none" stroke="${BRIDGE}" stroke-width="6" stroke-linecap="round"/>
+<g transform="translate(0 146) scale(1 .6)"><path d="M150 372L166 206M202 372L186 206M176 366V214M154 330H198M159 286H193M163 246H189" fill="none" stroke="${BRIDGE}" stroke-width="6" stroke-linecap="round"/>
 <path d="M164 208V132M188 208V132M176 214V116" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
-<circle cx="164" cy="130" r="4" fill="${lamp}"/><circle cx="188" cy="130" r="4" fill="${lamp}"/><circle cx="176" cy="113" r="4" fill="${lamp}"/>
+<circle cx="164" cy="130" r="4" fill="${lamp}"/><circle cx="188" cy="130" r="4" fill="${lamp}"/><circle cx="176" cy="113" r="4" fill="${lamp}"/></g>
 <path d="M-6 438C28 408 66 414 86 434C116 404 166 408 186 432C222 402 268 408 288 430C304 418 318 416 332 420V644H-6Z" fill="${one}"/>
 <path d="M-6 498C36 466 78 476 100 494C142 464 190 470 212 492C250 466 292 470 332 488V644H-6Z" fill="${two}"/>
 <path d="M-6 564C44 530 104 538 134 560C180 528 240 534 266 556C290 542 312 542 332 550V644H-6Z" fill="${three}"/>`;
@@ -107,7 +108,7 @@ export const WALLPAPER_NAMES: Readonly<Record<WallpaperName, string>> = Object.f
 export function wallpaper(name: WallpaperName, isNight: boolean): string {
   const [sky, light] = isNight ? [NIGHT_SKY, '#fff3c4'] : [DAY_SKY, '#ffd23f'];
   return `<svg viewBox="0 0 326 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-<rect width="326" height="640" fill="${sky}"/>
+<rect y="-240" width="326" height="880" fill="${sky}"/>
 <circle cx="${name === 'fog' ? '48' : '282'}" cy="88" r="19" fill="${light}" ${LINE}/>
 ${PICTURES[name](isNight)}
 </svg>`;
