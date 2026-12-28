@@ -71,11 +71,7 @@ export function staffHall(origin: Point): HallPeople {
       role: 'Clerk',
       serves: true,
     }),
-    person('mara', [-9.2, -3.4, -6.8, -4], {
-      name: 'Ms Oyelaran',
-      role: 'Teacher',
-      says: SAYS.teacher,
-    }),
+    person('teacher', [-9.2, -3.4, -6.8, -4], { says: SAYS.teacher }),
     person('pupil1', [-7.2, -5, -9.2, -3.4]),
     person('pupil2', [-6.8, -3.9, -9.2, -3.4]),
     person('pupil3', [-7.2, -2.7, -9.2, -3.4]),

@@ -1,5 +1,5 @@
 /**
- * Who is about on Civic Center: parents and children at the playgrounds, somebody on a bench or two,
+ * Who is about on Civic Center: a school class at one of the playgrounds, somebody on a bench or two,
  * the market people behind their crates, and a messenger who is always on the way to City Hall.
  *
  * Some of them are in the hall as well, which is never seen at the same time.
@@ -21,7 +21,7 @@ const ROUND: readonly [Place, Place] = [
 ];
 
 const SAYS = Object.freeze({
-  parent: Object.freeze(['Five more minutes. I said that an hour ago.']),
+  teacher: Object.freeze(['Five more minutes. I said that an hour ago.']),
   lunch: Object.freeze(['Best seat in the house. And the house is City Hall.']),
   reader: Object.freeze(['The pigeons have a quorum.']),
   oranges: Object.freeze(['Oranges, two pounds, and I throw in a lemon.']),
@@ -69,7 +69,7 @@ export function staffPlaza(): PlazaPeople {
   const staged: readonly StagedPerson[] = Object.freeze([
     { id: 'office4', at: seat(2, 0.3), ...sitting, role: 'At lunch', says: SAYS.lunch },
     { id: 'office9', at: seat(9, -0.2), ...sitting, role: 'On a break', says: SAYS.reader },
-    { id: 'mara', at: facing(inPlay(-8.6, 3), inPlay(4, -2)), role: 'Parent', says: SAYS.parent },
+    { id: 'teacher', at: facing(inPlay(-8.6, 3), inPlay(4, -2)), says: SAYS.teacher },
     { id: 'pupil1', at: facing(inPlay(hill.x, hill.z), inPlay(-4, 0)) },
     { id: 'pupil2', at: facing(inPlay(2.6, -2.4), inPlay(hill.x, hill.z)) },
     { id: 'pupil3', at: facing(inPlay(-0.2, 7.2), inPlay(0, 0)) },

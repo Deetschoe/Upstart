@@ -1,7 +1,7 @@
 /**
  * Whoever has come to City Hall today: two people getting married, the one who takes the pictures,
- * and three of a school class. The clerks and the guests are staff from the offices under other
- * names. All of them exist only while the player is in the hall.
+ * and three of a school class with their teacher. The clerks and the guests are staff from the
+ * offices under other names. All of them exist only while the player is in the hall.
  */
 
 import type { CharacterLook } from '../character/look.js';
@@ -172,6 +172,46 @@ export const CITY_HALL_PEOPLE: readonly Person[] = Object.freeze([
       bottomColour: '#4b4f55',
       shoeColour: '#2a2c33',
       eyewear: 'none',
+      extra: 'none',
+    },
+  ),
+  visitor(
+    {
+      id: 'teacher',
+      name: 'Ms Oyelaran',
+      role: 'Teacher',
+      colour: '#c9b6ee',
+      mood: 'happy',
+      voice: voice(6, {
+        first: ['Three of them came in with me. Three of them are leaving with me.'],
+        again: ['One, two, three. Good. One, two, three.', 'We walk. We do not slide.'],
+        bye: ['Say goodbye, class.', 'Wave with one hand. The other is for the rail.'],
+        bumped: ['Eyes up front, please.', 'We say sorry when we do that.'],
+        punched: ['That is a phone call home!', 'Not in front of the children!'],
+        missed: ['Hands to yourself!', 'I have seen that one in the playground.'],
+        hitByCar: ['There is a crossing for that!'],
+        hitByBike: ['Walk it! We walk it!'],
+        grudge: ['I am still waiting for an apology.'],
+        drunk: ['Look, class. That is why we drink water.'],
+        night: ['The bus was meant to be here at three.'],
+        fog: ['Hold on to the rope, everybody.'],
+      }),
+    },
+    {
+      skin: '#7a4c33',
+      build: 0.5,
+      height: 0.6,
+      hair: 'bun',
+      hairColour: '#1f1a1b',
+      eyeShape: 'round',
+      eyeColour: '#3a2418',
+      mouth: 'smile',
+      top: 'long-sleeve',
+      topColour: '#5d7fb8',
+      bottom: 'trousers',
+      bottomColour: '#4a3c35',
+      shoeColour: '#e8e2d6',
+      eyewear: 'round',
       extra: 'none',
     },
   ),

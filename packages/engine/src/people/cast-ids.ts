@@ -66,6 +66,7 @@ export const PERSON_IDS = Object.freeze([
   'bride',
   'groom',
   'weddingPhotographer',
+  'teacher',
   'pupil1',
   'pupil2',
   'pupil3',

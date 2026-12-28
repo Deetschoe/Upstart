@@ -7,6 +7,7 @@
  * `chanceAt` belongs to the place, so they are always in the same spots.
  */
 
+import { isPlanned } from '../civic/plaza-plan.js';
 import type { KnockKind } from '../gameplay/knock.js';
 import { chanceAt, SF_FURNITURE, slotOf, type SfFurniture } from './sf-furniture.js';
 
@@ -93,7 +94,8 @@ export function planKerbside(furniture: SfFurniture): Kerbside {
     const headingRad = furniture.headingRad[from]!;
     const x = furniture.x[from]! + Math.cos(headingRad) * alongM;
     const z = furniture.z[from]! - Math.sin(headingRad) * alongM;
-    let isFree = !isTaken(furniture, x, z);
+    // The bins of Civic Center stand in the middle of a plaza, and nobody parks there.
+    let isFree = !isPlanned(x, z) && !isTaken(furniture, x, z);
     near(x, z, 1, (index) => {
       const other = items[index]!;
       if (Math.hypot(other.x - x, other.z - z) < 0.6) isFree = false;

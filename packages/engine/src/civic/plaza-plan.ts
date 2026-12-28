@@ -102,9 +102,9 @@ export const POLES: readonly Pole[] = Object.freeze([
       pole([along, across], 15.2, HISTORY[(i + side * 2) % HISTORY.length] ?? 'us'),
     ),
   ),
-  ...(['california', 'us', 'city'] as const).map((flag, i) =>
-    pole([52.4, -10.6 + i * 10.6], 13, flag),
-  ),
+  // One on each side of the steps. None in the middle: it would stand in the way out of the door.
+  pole([52.4, -10.6], 13, 'us'),
+  pole([52.4, 10.6], 13, 'city'),
   pole([248.3, 49.6], 13, 'city'),
   pole([248.3, 66.7], 15, 'us'),
 ]);

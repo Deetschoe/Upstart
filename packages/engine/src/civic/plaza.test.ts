@@ -7,6 +7,7 @@ import {
   onAxis,
   plantCivicCenter,
   PLAYGROUNDS,
+  POLES,
   POLLARDS,
   toAxis,
 } from './plaza-plan.js';
@@ -38,6 +39,12 @@ describe('the plan of Civic Center', () => {
       solids.some((s) => Math.abs(s.x - x) < s.half + by && Math.abs(s.z - z) < s.half + by);
     for (const { x, z } of plantCivicCenter()) expect(isHit(x, z, 0.2)).toBe(false);
     for (const { at } of staffPlaza().staged) expect(isHit(at.x, at.z, 0)).toBe(false);
+  });
+
+  it('leaves the way straight out of the door free', () => {
+    for (const { at } of POLES) {
+      if (at[0] < 90) expect(Math.abs(at[1]), at.join()).toBeGreaterThan(5);
+    }
   });
 });
 
