@@ -51,13 +51,20 @@ import {
 
 /** The only instance there is in a room: the byte is on the wire and has to say something. */
 const INSTANCE_ID = 1;
-const MAX_MESSAGES_PER_S = 60;
+/** Four times what somebody driving sends. */
+const MAX_STEPS_PER_S = 60;
+/**
+ * Turning the microphone on beside seven friends sends each of them an offer and a dozen or so
+ * addresses in the same moment, more with a second network. Words have their own lower limits.
+ */
+const MAX_TEXTS_PER_S = 240;
 /** The largest honest message is a voice offer. Anything beyond that is not a game. */
 export const MAX_MESSAGE_BYTES = 12_288;
 /** A socket that has not said who it is by now is not a friend finding the button. */
 export const JOIN_WITHIN_MS = 10_000;
 /** Every friend says something at least this often, asleep or not. See `KEEPALIVE_REQUEST`. */
 export const SILENT_AFTER_MS = 75_000;
+const SWEEP_EVERY_MS = 10_000;
 
 /** Three rooms' worth of people changing their minds. More unknown sockets than this is a crowd. */
 export const MOST_CONNECTIONS = FRIEND_ROOM_CAPACITY * 3;
@@ -148,6 +155,7 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
   const guests = new Set<Guest>();
   let key = options.key;
   let seq = 0;
+  let sweptAtMs = -Infinity;
 
   function limit(most: number, windowMs: number): Limit {
     let startedAtMs = -Infinity;
@@ -221,8 +229,9 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
     tellRoom();
   }
 
-  /** Whoever stopped talking without a goodbye must not keep a friend out. */
+  /** Whoever stopped talking without a goodbye must not keep a friend out, or stand there. */
   function sweep(): void {
+    sweptAtMs = now();
     for (const guest of [...guests]) {
       const heardAtMs = Math.max(guest.heardAtMs, guest.socket.heardAtMs?.() ?? 0);
       if (guest.friend !== null && now() - heardAtMs > SILENT_AFTER_MS) {
@@ -386,7 +395,8 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
   }
 
   function admit(socket: RoomSocket, friend: SavedFriend | null): Guest {
-    const messages = limit(MAX_MESSAGES_PER_S, 1000);
+    const steps = limit(MAX_STEPS_PER_S, 1000);
+    const texts = limit(MAX_TEXTS_PER_S, 1000);
     const events = limit(NET_EVENT_RATE_LIMIT_PER_S, 1000);
     const chat = limit(NET_CHAT_RATE_LIMIT, NET_CHAT_RATE_WINDOW_MS);
     const guest: Guest = {
@@ -398,11 +408,14 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
       message(data): void {
         if (!guests.has(guest)) return;
         guest.heardAtMs = now();
-        const size = typeof data === 'string' ? data.length : data.byteLength;
-        if (!messages.allows() || size > MAX_MESSAGE_BYTES) {
+        const isText = typeof data === 'string';
+        const size = isText ? data.length : data.byteLength;
+        if (!(isText ? texts : steps).allows() || size > MAX_MESSAGE_BYTES) {
           dismiss(guest, ROOM_CLOSE.tooMuch, 'Too many messages.');
           return;
         }
+        // On somebody else's message, for want of a timer: with nobody there nobody sees them.
+        if (now() - sweptAtMs > SWEEP_EVERY_MS) sweep();
         if (data === KEEPALIVE_REQUEST) {
           socket.send(KEEPALIVE_REPLY);
           return;
