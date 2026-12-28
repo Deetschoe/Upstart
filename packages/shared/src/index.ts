@@ -219,6 +219,60 @@ export {
   sanitisePlayerName,
 } from './net-control.js';
 
+export type {
+  Bottom,
+  Extra,
+  EyeShape,
+  Eyewear,
+  FacialHair,
+  HairStyle,
+  Hat,
+  MouthShape,
+  PlainLook,
+  Top,
+} from './look.js';
+export {
+  BOTTOMS,
+  EXTRAS,
+  EYEWEAR,
+  EYE_SHAPES,
+  FACIAL_HAIR,
+  HAIR_STYLES,
+  HATS,
+  MOUTH_SHAPES,
+  TOPS,
+  isPlainLook,
+  plainLookOf,
+} from './look.js';
+
+export type {
+  FillRandom,
+  FriendRide,
+  FriendRideKind,
+  PresenceMessage,
+  RoomCode,
+  RoomMessage,
+} from './room.js';
+export {
+  FRIEND_RIDES,
+  FRIEND_ROOM_CAPACITY,
+  KEEPALIVE_REPLY,
+  KEEPALIVE_REQUEST,
+  RENEW_ROOM_MESSAGE,
+  ROOM_CLOSE,
+  createRoomCode,
+  distinctName,
+  friendName,
+  isFriendRide,
+  isPresenceMessage,
+  isRenewRoomMessage,
+  isRoomId,
+  isRoomMessage,
+  nameSkeleton,
+  parseRoomCode,
+  rollRoomKey,
+} from './room.js';
+
 export type { AvatarAppearance, AvatarId } from './avatar.js';
 export {
   AVATAR_IDS,

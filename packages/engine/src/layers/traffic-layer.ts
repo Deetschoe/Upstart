@@ -5,6 +5,8 @@
 
 import { Frustum, Matrix4, Vector3, Sphere } from 'three';
 
+import { FRIEND_ROOM_CAPACITY } from '@upstart/shared';
+
 import { clamp } from '../core/math.js';
 import { pedestrians, reportCars, reportLeftCars } from '../people/presence.js';
 import type {
@@ -47,8 +49,12 @@ import { decodeStreets, SLIP_ROAD, withRoadLines, type StreetMap } from '../traf
 import { createTrafficShapes } from '../traffic/vehicle-shapes.js';
 import type { Blocker } from '../world/blockers.js';
 
+const NO_FRIENDS = Object.freeze({ drawn: Object.freeze([]), solid: Object.freeze([]) });
+const friends = (frame: WorldFrame | null): NonNullable<WorldFrame['friendCars']> =>
+  frame?.friendCars ?? NO_FRIENDS;
+
 const CARS = 28;
-const CAPACITY = 32;
+const CAPACITY = 32 + FRIEND_ROOM_CAPACITY;
 /** Further than anybody walks between two frames: a door, a taxi, a restart. */
 const JUMP_M = 60;
 const PEOPLE_EVERY_S = 0.15;
@@ -305,11 +311,12 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
         mayPush ? ownBike : null,
       );
     }
-    for (const other of taking.cars) {
+    for (const other of [...taking.cars, ...friends(frame).solid]) {
       const { x, z, headingRad, spec, speedMps } = other;
       if (ride !== null && ride.loan != null && Math.hypot(ride.x - x, ride.z - z) < 0.5) continue;
       if (Math.hypot(player.x - x, player.z - z) > PEOPLE_WITHIN_M * 2) continue;
-      const standing = standingOf(other);
+      // Where a friend's car goes is up to the friend, whoever leans on it here.
+      const standing = other.id < 0 ? null : standingOf(other);
       standing?.see(x, z, headingRad, speedMps, other);
       putCar(x, z, headingRad, speedMps, true, spec.widthM / 2, spec.lengthM / 2, standing);
     }
@@ -846,7 +853,13 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
 
       if (posts.update(frame.deltaS, watcher.x, watcher.z)) view.setPosts(posts.list);
       view.setLights(lightOf);
-      view.update(taking.cars, fleet.cars, taxi.aboard, frame.camera.position, nowS);
+      view.update(
+        [...taking.cars, ...friends(frame).drawn],
+        fleet.cars,
+        taxi.aboard,
+        frame.camera.position,
+        nowS,
+      );
       sounds.update(isIndoors() ? NO_CARS : fleet.cars, watcher.x, watcher.z, taxi.aboard);
     },
 
@@ -897,7 +910,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
 
     collectMovers(x, z, radiusM, out): void {
       if (streets === null || isAsking || isIndoors()) return;
-      for (const list of [streets.drive.cars, taking.cars]) {
+      for (const list of [streets.drive.cars, taking.cars, friends(latest).solid]) {
         for (const car of list) {
           // Whatever the player is in cannot also be in their way.
           if (car === taxi.aboard || car === taking.driven) continue;

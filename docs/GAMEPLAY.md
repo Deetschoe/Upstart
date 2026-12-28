@@ -50,8 +50,20 @@ In the character picker, Cross or R1 on a colour takes the next one and L1 the p
 new player is offered a random name in the empty field, and joins under it unless they type another.
 With a controller it is filled in, and can be changed.
 
-Only the Mission (`?mode=mission`) opens the relay. Story Mode, the Neighborhood story and Online Mode do
-not.
+The Mission is multiplayer, and Online Mode is with friends. Story Mode and the Neighborhood story never open a connection.
+
+### Friends in Online Mode
+
+**Invite** in the pause menu copies a link. Whoever opens it, up to 8 in all, picks a character and lands on
+the pavement beside whoever sent it, even with Online Mode still locked; it is locked again the next time.
+Until somebody is invited there is no connection at all.
+
+- Friends look the way they made themselves, in the car, on the bike or in the air as they are. Their
+  name is over their head up to 160 m away, with a drawing of a voice while they talk.
+- They are on the map with their names. Choose one there to go to them.
+- Traffic, jobs, money and your car are your own. A friend cannot get into it or knock you down.
+- **Talk** turns the microphone on for friends near you, **New link** closes the old link to newcomers.
+- When the connection goes, one line says so and the city goes on. It comes back by itself.
 
 ---
 
@@ -72,7 +84,7 @@ not.
 | `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it                                                 |
 | `/`       | Chat, with the slash already typed. Straight to a command                                                  |
 | `Z`       | **Look behind you**, held. On foot, flying, driving, and in a Waymore — see below                          |
-| `M`       | **Map.** Drag it, zoom it, filter it, and in Online Mode go where you click — see below |
+| `M`       | **Map.** Drag it, zoom it, filter it, and in Online Mode go where you click — see below                    |
 | `P`, `8`  | **Phone**, in Story Mode and Online Mode — see _Story Mode and work in the city_                           |
 | `B`       | **Place a building** in front of you — see _Building_ below                                                |
 | `[` `]`   | Previous / next building in the catalogue                                                                  |

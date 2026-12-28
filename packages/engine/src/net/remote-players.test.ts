@@ -766,3 +766,69 @@ describe('seat anchoring (shared vehicles)', () => {
     pool.dispose();
   });
 });
+
+describe('friends, who bring their own cars', () => {
+  function friends() {
+    const calls = { follow: vi.fn(), hold: vi.fn(), setRide: vi.fn(), forget: vi.fn() };
+    const scene = new Scene();
+    const pool = createRemotePlayers({
+      scene,
+      materials: createMaterialRegistry(),
+      characterUrl: 'never-fetched.glb',
+      drunkClipsUrl: 'never-fetched-drunk.glb',
+      load: () => Promise.resolve(fixtureCharacter()),
+      rides: {
+        drawn: [],
+        solid: [],
+        update: vi.fn(),
+        release: vi.fn(),
+        dispose: vi.fn(),
+        ...calls,
+      },
+    });
+    return { scene, pool, ...calls };
+  }
+
+  it('keeps somebody standing where they stood, however long nothing is heard of them', async () => {
+    const { pool, scene } = friends();
+    pool.push(snapshot(4, 1_000, 5, 5));
+    await settle();
+    pool.update(1_200, { x: 0, y: 0, z: 0 });
+    expect(visibleAvatars(scene)).toHaveLength(1);
+    pool.update(90_000, { x: 0, y: 0, z: 0 });
+    expect(visibleAvatars(scene)).toHaveLength(1);
+    expect(pool.whereabouts().get(4)).toMatchObject({ x: 5, z: 5 });
+  });
+
+  it('has no body for a friend across town, and still knows where they and their car are', async () => {
+    const { pool, scene, follow, setRide } = friends();
+    pool.setPresence(4, { ride: { kind: 'bus', paint: 2 } });
+    expect(setRide).toHaveBeenCalledWith(4, { kind: 'bus', paint: 2 });
+    pool.push(snapshot(4, 1_000, 2_000, 0, 0, { state: 'driving' }));
+    await settle();
+    pool.update(1_300, { x: 0, y: 0, z: 0 });
+    expect(visibleAvatars(scene)).toHaveLength(0);
+    expect(pool.whereabouts().get(4)?.x).toBe(2_000);
+    expect(follow).toHaveBeenCalled();
+  });
+
+  it('moves the car from the moment the body on screen is in it, and not before', async () => {
+    const { pool, follow, hold } = friends();
+    pool.push(snapshot(4, 1_000, 0, 0));
+    await settle();
+    pool.push(snapshot(4, 1_066, 1, 0, 0, { state: 'driving' }));
+    pool.update(1_070, { x: 0, y: 0, z: 0 });
+    expect(follow).not.toHaveBeenCalled();
+    pool.update(1_300, { x: 0, y: 0, z: 0 });
+    expect(follow).toHaveBeenCalledTimes(1);
+    expect(hold).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgets the car with its driver', () => {
+    const { pool, forget } = friends();
+    pool.push(snapshot(4, 1_000, 0, 0));
+    pool.setRoster([]);
+    expect(forget).toHaveBeenCalledWith(4);
+    expect(pool.whereabouts().size).toBe(0);
+  });
+});

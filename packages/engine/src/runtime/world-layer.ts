@@ -25,6 +25,7 @@ import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 import type { LoanedRide } from '../vehicle/loaned.js';
 import type { MapPin } from '../ui/map-pins.js';
+import type { Car } from '../traffic/driving.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
 
@@ -75,6 +76,11 @@ export interface WorldFrame {
   readonly bike?: { readonly x: number; readonly z: number; readonly headingRad: number } | null;
   /** The player's car wherever it is, driven or parked, so traffic can wait behind it. */
   readonly car: { readonly x: number; readonly z: number; readonly headingRad: number } | null;
+  /** What friends are in or have left standing, for traffic to draw and to wait behind. */
+  readonly friendCars?: {
+    readonly drawn: readonly Car[];
+    readonly solid: readonly Car[];
+  };
   readonly camera: PerspectiveCamera;
   /** The camera's heading on the ground, a unit vector. For deciding what is worth spawning. */
   readonly forwardX: number;

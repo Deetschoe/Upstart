@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 
+import { friendRoomsDevServer } from './scripts/dev-friends.js';
 import { upstartDevServer } from './scripts/dev-server.js';
 
 /**
@@ -12,10 +13,11 @@ import { upstartDevServer } from './scripts/dev-server.js';
  *
  * `upstartDevServer` adds the authoring middlewares — serving the bake, and writing
  * edits back into `content/`. Every one of them is `apply: 'serve'`, so none of it is
- * present in a production build.
+ * present in a production build. Neither is `friendRoomsDevServer`, which holds the rooms of
+ * Online Mode while you are working on it.
  */
 export default defineConfig({
-  plugins: [...upstartDevServer()],
+  plugins: [...upstartDevServer(), friendRoomsDevServer()],
   build: {
     outDir: 'dist',
     target: 'es2022',

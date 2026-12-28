@@ -23,6 +23,8 @@ import {
 import type { BuilderOverlay } from '@upstart/editor';
 
 import type { CityWork } from './career.js';
+import { roomInLink, roomsUrl } from './friend-link.js';
+import type { Friends } from './friends.js';
 import type { Multiplayer } from './multiplayer.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -187,8 +189,9 @@ export function bootGame(options: BootOptions): Game {
 
   // Started after the runtime exists and before the first frame: the socket needs somewhere
   // to put the avatars, and the world must not wait on the socket to draw.
-  // Only the Mission is shared. The story moves the player and the car about as it likes, and
-  // San Francisco's free roam is not a place the relay has ever heard of.
+  // Two modes are ever shared. The Mission is one place that the relay looks after; Free Roam is
+  // everybody's own city, in which friends who have the link can be seen. The stories are not:
+  // they move the player and the car about as they like.
   let multiplayer: Multiplayer | null = null;
   let disposed = false;
   if (session === 'mission' && HAS_RELAY) {
@@ -201,6 +204,23 @@ export function bootGame(options: BootOptions): Game {
       })
       .catch((error: unknown) => {
         console.error('Multiplayer failed to load. Playing alone.', error);
+      });
+  }
+  let friends: Friends | null = null;
+  let isPlaying = !held;
+  const rooms = session === 'free' ? roomsUrl() : null;
+  if (rooms !== null) {
+    void import('./friends.js')
+      .then(({ startFriends }) => {
+        if (disposed) return;
+        friends = startFriends(runtime, identity, {
+          url: rooms,
+          room: roomInLink(window.location.search),
+        });
+        if (isPlaying) friends.play();
+      })
+      .catch((error: unknown) => {
+        console.error('Friends failed to load. Playing alone.', error);
       });
   }
 
@@ -224,11 +244,14 @@ export function bootGame(options: BootOptions): Game {
     },
     play(padInHand: boolean): void {
       runtime.setHeld(false, padInHand);
+      isPlaying = true;
+      friends?.play();
       quality.start();
     },
     dispose(): void {
       disposed = true;
       multiplayer?.dispose();
+      friends?.dispose();
       detachQuality();
       quality.dispose();
       detachFrame?.();

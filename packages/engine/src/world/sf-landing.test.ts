@@ -53,6 +53,19 @@ describe('coming down somewhere', () => {
     expect(isBlocked(spot?.x ?? 6, spot?.z ?? 0)).toBe(false);
   });
 
+  it('comes down beside a friend and not inside them, and looks at them', () => {
+    const friend = { x: 6, z: 0 };
+    const isBlocked = (x: number, z: number): boolean => Math.hypot(x - 6, z) < 1.6;
+    const pin = { id: 'ada', name: 'Ada', kind: 'friend', ...friend } as const;
+    const spot = landingFor(pin, { ...street, isBlocked }, null);
+    if (spot === null) throw new Error('There is a whole street.');
+    const awayM = Math.hypot(spot.x - friend.x, spot.z - friend.z);
+    expect(awayM).toBeGreaterThanOrEqual(1.6);
+    expect(awayM).toBeLessThan(6);
+    expect(spot.x + Math.sin(spot.headingRad) * awayM).toBeCloseTo(friend.x, 3);
+    expect(spot.z + Math.cos(spot.headingRad) * awayM).toBeCloseTo(friend.z, 3);
+  });
+
   it('looks at the door it was sent to, from outside it', () => {
     const spot = findDoorLanding(street, { x: 8, z: 0, headingRad: -Math.PI / 2 });
     // Near enough to be asked in, and not in the doorway.

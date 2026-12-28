@@ -36,7 +36,7 @@
  * `serverTimeMs` — never a second interpolation buffer in this file.
  */
 
-import { createMediaPanel, createVoiceChat } from '@upstart/engine';
+import { createMediaPanel, createVoiceChat, icon } from '@upstart/engine';
 import type { PlayerIdentity, Runtime, VoiceChat } from '@upstart/engine';
 import type { RelayClient } from '@upstart/net';
 import {
@@ -116,6 +116,8 @@ interface NoticeAction {
 interface RemoteTag {
   readonly root: HTMLDivElement;
   readonly name: HTMLDivElement;
+  /** Shown while they are being heard. */
+  readonly speaking: HTMLElement;
   readonly bar: HTMLDivElement;
   readonly fill: HTMLDivElement;
 }
@@ -232,10 +234,12 @@ function createNetUi(runtime: Runtime): {
     );
     const fill = element('div', ['height:100%', 'width:100%', 'background:#5ec27a'].join(';'));
     bar.append(fill);
-    tagRoot.append(nameLine, bar);
+    const speaking = icon('talk', 16);
+    speaking.style.display = 'none';
+    tagRoot.append(speaking, nameLine, bar);
     tagRoot.setAttribute('data-remote-name', name);
     root.append(tagRoot);
-    const tag: RemoteTag = { root: tagRoot, name: nameLine, bar, fill };
+    const tag: RemoteTag = { root: tagRoot, name: nameLine, speaking, bar, fill };
     tags.set(playerId, tag);
     return tag;
   }
@@ -311,11 +315,11 @@ function createNetUi(runtime: Runtime): {
       const canvas = runtime.renderer.domElement;
       const rect = canvas.getBoundingClientRect();
       for (const [playerId, position] of positions) {
-        // The speaking indicator rides the name text — plain characters through
-        // `textContent`, like the name itself. The level comes from an analyser on the
-        // *incoming* peer stream, so it can only light for audio actually being heard.
-        const speaking = (speakingLevels.get(playerId) ?? 0) > SPEAKING_THRESHOLD ? ' 🔊' : '';
-        const tag = tagFor(playerId, `${names.get(playerId) ?? ''}${speaking}`);
+        const tag = tagFor(playerId, names.get(playerId) ?? '');
+        // The level comes from an analyser on the *incoming* peer stream, so it can only
+        // light for audio actually being heard.
+        const isSpeaking = (speakingLevels.get(playerId) ?? 0) > SPEAKING_THRESHOLD;
+        tag.speaking.style.display = isSpeaking ? 'block' : 'none';
         projected.set(position.x, position.y + HEAD_HEIGHT_M, position.z).project(runtime.camera);
         // `z > 1` is behind the near plane, where the perspective divide has already flipped
         // x and y — drawing it would put a name on the opposite side of the screen.

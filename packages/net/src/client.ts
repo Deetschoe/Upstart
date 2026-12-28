@@ -30,17 +30,22 @@
  */
 
 import {
+  KEEPALIVE_REPLY,
+  KEEPALIVE_REQUEST,
   NET_EXPRESSION_KEEPALIVE_MS,
   NET_EXPRESSION_RATE_HZ,
   NET_SCHEMA_VERSION,
   NET_SNAPSHOT_BYTE_LENGTH,
   NET_SNAPSHOT_RATE_HZ,
+  RENEW_ROOM_MESSAGE,
   isAckMessage,
   isCombatMessage,
   isErrorMessage,
   isGameEventEnvelope,
   isLeaveMessage,
   isPongMessage,
+  isPresenceMessage,
+  isRoomMessage,
   isRosterMessage,
   isVoiceSignalMessage,
   isWorldMessage,
@@ -51,13 +56,17 @@ import type {
   CombatMessage,
   ExpressionFrame,
   ExpressionValues,
+  FriendRide,
   GameEvent,
   GameEventEnvelope,
   InstanceId,
   JoinMessage,
   PingMessage,
+  PlainLook,
   PlayerId,
   PlayerTransformSnapshot,
+  PresenceMessage,
+  RoomMessage,
   RosterEntry,
   VoiceSignalMessage,
   VoiceSignalType,
@@ -69,6 +78,7 @@ import { decodeInstanceFrame, encodeSnapshot } from './codec.js';
 import { decodeExpressionFrame, encodeExpressionFrame, expressionChanged } from './expression.js';
 import { createInterpolationBuffer } from './interpolation.js';
 import type { InterpolatedTransform } from './interpolation.js';
+import { createQuietSender } from './quiet.js';
 
 /**
  * One frame of local player state. Everything the wire carries that the caller owns.
@@ -187,6 +197,15 @@ export interface RelayClient {
    * which applies identically: the newest message is kept and handed to a late listener.
    */
   onCombat(listener: CombatListener): void;
+  /** In a room of friends: what the others see of us has changed. */
+  sendPresence(presence: Omit<PresenceMessage, 'type' | 'playerId'>): void;
+  onPresence(listener: (presence: PresenceMessage) => void): void;
+  /** The code to share from now on, and who may change it. Replayed to a late listener. */
+  onRoom(listener: (room: RoomMessage) => void): void;
+  /** Takes the link back. Only the host is listened to. */
+  renewRoom(): void;
+  /** How far the nearest friend is, for {@link maybeSend} to be quieter from afar. */
+  setNearestFriend(distanceM: number | null): void;
   close(): void;
 }
 
@@ -202,7 +221,40 @@ export interface RelayConnectOptions {
    * quietly putting the player in someone else's city.
    */
   readonly instanceId?: InstanceId;
+  /** Set to join a room of friends, which is quieter about everything: see `quiet.ts`. */
+  readonly friends?: FriendsOptions;
 }
+
+export interface FriendsOptions {
+  /** The whole code. Only the first half of it belongs in `url`. */
+  readonly room: string;
+  readonly session: string;
+  readonly look: PlainLook;
+  readonly ride: FriendRide | null;
+}
+
+/** The relay said no before we were ever in, and with which of its codes. */
+export class RelayRefusal extends Error {
+  readonly code: number;
+
+  constructor(reason: string, code: number) {
+    super(reason);
+    this.name = 'RelayRefusal';
+    this.code = code;
+  }
+}
+
+/** What a socket that has gone deaf is reported as. The browser's own word for it. */
+const LOST_CODE = 1006;
+/** Under half of what the shortest-tempered proxy puts up with. */
+const KEEPALIVE_EVERY_MS = 25_000;
+/** Two unanswered and nobody is there, whatever the socket believes. */
+const MOST_UNANSWERED = 2;
+/** A handshake is one round trip. A relay that has run out of its day may never answer. */
+const ACK_WITHIN_MS = 10_000;
+/** Enough to find a quick round trip among them, then only against drift. */
+const PINGS_AT_MS = Object.freeze([0, 350, 700]);
+const FRIEND_PING_EVERY_MS = 30_000;
 
 const SEND_INTERVAL_MS = 1000 / NET_SNAPSHOT_RATE_HZ;
 const EXPRESSION_SEND_INTERVAL_MS = 1000 / NET_EXPRESSION_RATE_HZ;
@@ -218,7 +270,7 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
   const socket = new WebSocket(options.url);
   socket.binaryType = 'arraybuffer';
 
-  const buffer = createInterpolationBuffer();
+  const buffer = createInterpolationBuffer({ restful: options.friends !== undefined });
   const rosterListeners: RosterListener[] = [];
   const leaveListeners: LeaveListener[] = [];
   const errorListeners: RelayErrorListener[] = [];
@@ -260,6 +312,23 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
   let pendingErrorReason: string | null = null;
   let pingTimer: ReturnType<typeof setInterval> | null = null;
 
+  const { friends } = options;
+  const presenceListeners: ((presence: PresenceMessage) => void)[] = [];
+  const roomListeners: ((room: RoomMessage) => void)[] = [];
+  let lastRoom: RoomMessage | null = null;
+  let nearestFriendM: number | null = null;
+  let unanswered = 0;
+  let isLost = false;
+  let keepaliveTimer: ReturnType<typeof setInterval> | null = null;
+  const quiet = createQuietSender({
+    company: () => Math.max(0, roster.length - 1),
+    nearestM: () => nearestFriendM,
+  });
+
+  const sendText = (message: object): void => {
+    if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+  };
+
   const send = (snapshot: LocalPlayerSnapshot): void => {
     if (socket.readyState !== WebSocket.OPEN) return;
     encodeSnapshot(outgoing, 0, {
@@ -298,6 +367,11 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
     },
     send,
     maybeSend: (snapshot, nowMs) => {
+      if (friends !== undefined) {
+        const next = socket.readyState === WebSocket.OPEN ? quiet.next(snapshot, nowMs) : null;
+        if (next !== null) send(next);
+        return next !== null;
+      }
       if (nowMs < nextSendAtMs) return false;
       send(snapshot);
       // Advance by a whole interval from the *scheduled* time, not from now, so a 60 Hz caller
@@ -320,9 +394,11 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
     },
     maybeSendExpression: (values, nowMs) => {
       if (socket.readyState !== WebSocket.OPEN || localPlayerId === null) return false;
+      if (friends !== undefined && roster.length < 2) return false;
       const rateDue = nowMs - lastExpressionSentAtMs >= EXPRESSION_SEND_INTERVAL_MS;
       if (!rateDue) return false;
-      const keepaliveDue = nowMs - lastExpressionSentAtMs >= NET_EXPRESSION_KEEPALIVE_MS;
+      const keepaliveDue =
+        friends === undefined && nowMs - lastExpressionSentAtMs >= NET_EXPRESSION_KEEPALIVE_MS;
       if (!keepaliveDue && !expressionChanged(lastExpression, values)) return false;
       socket.send(encodeExpressionFrame(localPlayerId, values));
       lastExpression = { ...values };
@@ -353,6 +429,16 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
     onCombat: (listener) => {
       combatListeners.push(listener);
       if (lastCombat !== null) listener(lastCombat);
+    },
+    sendPresence: (presence) => sendText({ type: 'presence', ...presence }),
+    onPresence: (listener) => void presenceListeners.push(listener),
+    onRoom: (listener) => {
+      roomListeners.push(listener);
+      if (lastRoom !== null) listener(lastRoom);
+    },
+    renewRoom: () => sendText(RENEW_ROOM_MESSAGE),
+    setNearestFriend: (distanceM) => {
+      nearestFriendM = distanceM;
     },
     close: () => {
       closedByCaller = true;
@@ -395,8 +481,53 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
     socket.send(JSON.stringify(ping));
   };
 
+  /** The clock only matters to somebody who is watching somebody else. */
+  const setTheClock = (): void => {
+    const isAlone = roster.length < 2;
+    if (isAlone === (pingTimer === null)) return;
+    if (pingTimer !== null) {
+      clearInterval(pingTimer);
+      pingTimer = null;
+      return;
+    }
+    for (const atMs of PINGS_AT_MS) setTimeout(sendPing, atMs);
+    pingTimer = setInterval(sendPing, FRIEND_PING_EVERY_MS);
+  };
+
   return new Promise<RelayClient>((resolve, reject) => {
     let settled = false;
+
+    /** Over, whether or not the socket has noticed. */
+    const lose = (reason: string): void => {
+      if (isLost || closedByCaller) return;
+      isLost = true;
+      stopTimers();
+      socket.close();
+      if (settled) {
+        reportError(reason, LOST_CODE);
+        return;
+      }
+      settled = true;
+      reject(new RelayRefusal(reason, LOST_CODE));
+    };
+    const ackTimer =
+      friends === undefined ? null : setTimeout(() => lose('No answer.'), ACK_WITHIN_MS);
+
+    const stopTimers = (): void => {
+      if (ackTimer !== null) clearTimeout(ackTimer);
+      if (pingTimer !== null) clearInterval(pingTimer);
+      if (keepaliveTimer !== null) clearInterval(keepaliveTimer);
+      pingTimer = null;
+      keepaliveTimer = null;
+    };
+    const keepAlive = (): void => {
+      if (unanswered >= MOST_UNANSWERED) {
+        lose('No answer.');
+        return;
+      }
+      unanswered += 1;
+      if (socket.readyState === WebSocket.OPEN) socket.send(KEEPALIVE_REQUEST);
+    };
 
     const handleControl = (raw: string): void => {
       let parsed: unknown;
@@ -425,6 +556,12 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
         sanitisedName = parsed.name;
         localPlayerId = parsed.playerId;
         settled = true;
+        if (friends !== undefined) {
+          if (ackTimer !== null) clearTimeout(ackTimer);
+          keepaliveTimer = setInterval(keepAlive, KEEPALIVE_EVERY_MS);
+          resolve(client);
+          return;
+        }
         // The measured clock starts now: one ping straight away so the biased seed is
         // replaced within a round trip, then one every 5 s against drift. ~20 B/s.
         sendPing();
@@ -463,8 +600,26 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
         return;
       }
 
+      if (isPresenceMessage(parsed)) {
+        if (parsed.playerId === localPlayerId) return;
+        for (const listener of presenceListeners) listener(parsed);
+        return;
+      }
+
+      if (isRoomMessage(parsed)) {
+        lastRoom = parsed;
+        for (const listener of roomListeners) listener(parsed);
+        return;
+      }
+
       if (isRosterMessage(parsed)) {
+        const known = new Set(roster.map((entry) => entry.playerId));
         roster = parsed.players;
+        if (friends !== undefined) {
+          setTheClock();
+          // Whoever has just come has not seen where we stand, and we may stand here all day.
+          if (roster.some((entry) => !known.has(entry.playerId))) quiet.greet();
+        }
         for (const listener of rosterListeners) listener(roster);
         return;
       }
@@ -492,6 +647,9 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
     };
 
     socket.addEventListener('message', (event: MessageEvent<unknown>) => {
+      if (isLost) return;
+      unanswered = 0;
+      if (event.data === KEEPALIVE_REPLY) return;
       if (typeof event.data === 'string') {
         handleControl(event.data);
         return;
@@ -506,15 +664,21 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
         name: options.name,
         schemaVersion: NET_SCHEMA_VERSION,
         ...(options.appearance === undefined ? {} : { appearance: options.appearance }),
+        ...(friends === undefined
+          ? {}
+          : {
+              room: friends.room,
+              session: friends.session,
+              look: friends.look,
+              ...(friends.ride === null ? {} : { ride: friends.ride }),
+            }),
       };
       socket.send(JSON.stringify(join));
     });
 
     socket.addEventListener('close', (event: CloseEvent) => {
-      if (pingTimer !== null) {
-        clearInterval(pingTimer);
-        pingTimer = null;
-      }
+      stopTimers();
+      if (isLost) return;
       const reason = pendingErrorReason ?? event.reason;
       if (!closedByCaller) {
         // The Step-5 diagnostic for the live disconnect reports: every unrequested close,
@@ -529,7 +693,8 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
       }
       if (!settled) {
         settled = true;
-        reject(new Error(reason.length > 0 ? reason : 'The relay closed the connection.'));
+        const refusal = reason.length > 0 ? reason : 'The relay closed the connection.';
+        reject(new RelayRefusal(refusal, event.code));
         return;
       }
       if (closedByCaller) return;

@@ -133,7 +133,7 @@ export default tseslint.config(
     ]),
   },
   {
-    files: ['server/src/**/*.ts'],
+    files: ['server/src/**/*.ts', 'server/cloudflare/src/**/*.ts'],
     rules: forbidImports('server', ['@upstart/engine', '@upstart/game', '@upstart/editor']),
   },
 
@@ -145,6 +145,7 @@ export default tseslint.config(
       'packages/rules/src/**/*.ts',
       'pipeline/src/**/*.ts',
       'server/src/**/*.ts',
+      'server/cloudflare/src/**/*.ts',
       'src/**/*.ts',
     ],
     rules: THREE_ONLY_IN_ENGINE,

@@ -10,9 +10,11 @@
     "packages/*/src",
     "pipeline/src",
     "server/src",
+    "server/cloudflare/src",
     // The authoring dev server is imported by `vite.config.ts`, so it is TypeScript and is
     // typechecked like everything else rather than being an untyped `.mjs` island.
     "scripts/dev-server.ts",
+    "scripts/dev-friends.ts",
     "vite.config.ts",
     "vitest.config.ts"
   ]

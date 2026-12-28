@@ -62,6 +62,7 @@ import type { RawData } from 'ws';
 import type { Gate } from './gate.js';
 import { WebSocket, WebSocketServer } from 'ws';
 import { createCombatArbiter } from './combat.js';
+import { createFriendRooms, roomInAddress } from './friend-rooms.js';
 import { createVehicleArbiter } from './vehicles.js';
 import { createWorldArbiter } from './world.js';
 
@@ -147,6 +148,8 @@ export interface Relay {
 }
 
 export interface RelayOptions {
+  /** Other sites whose pages may open a room of friends here, as whole origins. */
+  readonly allowedOrigins?: readonly string[];
   /**
    * Override for the ws ping cadence. Exists for the heartbeat tests, which cannot spend
    * 30 real seconds proving a zombie is reaped; production always takes the default.
@@ -640,6 +643,10 @@ export function createRelay(
     socket.on('error', () => socket.terminate());
   });
 
+  // A room of friends is asked for by address and shares nothing with the instance above but
+  // the port: see `friend-room.ts`.
+  const friends = createFriendRooms({ allowedOrigins: options.allowedOrigins ?? [] });
+
   server.on('upgrade', (request, socket, head) => {
     const pathname = new URL(request.url ?? '/', 'http://relay.invalid').pathname;
     if (pathname !== RELAY_PATH) {
@@ -652,6 +659,10 @@ export function createRelay(
     if (gate !== null && !gate.allows(request)) {
       socket.write('HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm="Upstart"\r\n\r\n');
       socket.destroy();
+      return;
+    }
+    if (roomInAddress(request.url) !== null) {
+      friends.upgrade(request, socket, head);
       return;
     }
     sockets.handleUpgrade(request, socket, head, (ws) => sockets.emit('connection', ws, request));
@@ -689,6 +700,7 @@ export function createRelay(
     close: async () => {
       clearInterval(tick);
       for (const member of members.values()) member.socket.terminate();
+      await friends.close();
       await new Promise<void>((resolve) => sockets.close(() => resolve()));
     },
   };
