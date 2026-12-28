@@ -152,6 +152,7 @@ const STYLE = `
 .gfc-drop{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1.5px dashed rgba(23,35,58,.3);font-variant-numeric:tabular-nums;color:${INK_SOFT}}
 .gfc-drop>div{flex:1;min-width:0}
 .gfc-drop small{display:block;font-size:12.5px;font-weight:500}
+.gfc-drop[data-state=carried]:not([data-next]) small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .gfc-drop[data-next]{color:${INK};font-weight:750}
 .gfc-far{white-space:nowrap}
 .gfc-drop[data-state=delivered]{color:${PARK}}

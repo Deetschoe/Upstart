@@ -20,7 +20,7 @@ day), **Neighborhood story**, which is the Mission story with its own save and i
 said in a sentence is its accessible label. Free Roam opens at the first payday of a career. Until then
 its poster has a padlock and one short line saying so. Anybody who had
 played before the career existed keeps it (`src/free-roam-lock.ts`). Settings, Your character and
-Controls are round icon buttons with a label and a tooltip, and Start the story over is one more, shown
+Controls are square icon buttons with a label and a tooltip, and Start the story over is one more, shown
 only when there is something to lose and asking first.
 The loading screen says what is happening and how far along it is. Cancel returns to the menu, and
 a failure says why and offers another try.
@@ -718,7 +718,7 @@ Four things nobody would guess are shown at the moment they are of use, as a key
 it does, **twice each and then never again** (`hud/control-hints.ts`, counted in `upstart.hints`):
 the phone, how to fly, how to come down and go fast, and the view behind.
 
-Apart from those, five lines survive. Two are state rather than instruction — the answer to "why can I not do
+Apart from those, six lines survive. Three are state rather than instruction — the answer to "why can I not do
 anything right now", which is the one question the HUD can answer better than the player can:
 
 - **You died.** The frame loop is still running and nothing responds; without this it reads
@@ -726,6 +726,10 @@ anything right now", which is the one question the HUD can answer better than th
 - **`Enter` Send, `Esc` Close.** The keys are captured while chat is open, so there
   is no way out the player can guess: `T` opened it and `T` cannot close it, because it is a
   letter they are trying to type.
+- **Click or drag to move items · `Enter` picks up and puts down · `Tab` to crafting · `E`
+  closes** — replaced, while something is on the cursor, by what that something is. The same
+  case as chat: the screen suppresses the character, and the keys it wants are not the keys the
+  game uses.
 
 The other three are instructions, and each earns it by being scoped to the moment it applies.
 **The building line** (`B` Place Shed, `[` `]` Change, `R` Turn, `−` `=` Size, `X` Remove) is

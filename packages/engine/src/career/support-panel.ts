@@ -191,7 +191,10 @@ export function createSupportPanel(options: SupportPanelOptions): PlacePanel {
       }
     }
     setText(comingCount, String(run.coming));
-    setText(comingSaid, run.coming === 0 ? 'Nobody else today' : 'more to come');
+    setText(
+      comingSaid,
+      run.coming === 0 ? 'Nobody else today' : `${String(run.coming)} more to come`,
+    );
   }
 
   function drawTalk(): void {

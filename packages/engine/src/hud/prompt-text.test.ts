@@ -38,6 +38,9 @@ describe('a prompt in pictures', () => {
     expect(promptSpeech(pressTo('F', 'to talk to Mara'))).toBe('F talk to Mara');
     expect(promptSpeech(pressTo('F', 'to get in'))).toBe('F Get in');
     expect(promptSpeech(pressTo('F', 'to go home'))).toBe('F go Home');
+    // A bike under somebody else is still a bike, not a car.
+    expect(pressTo('F', 'to take the bike')).toContain(picture('bike', 'take the'));
+    expect(pressTo('F', 'to take the truck')).toContain(picture('car', 'take the'));
     // One without a picture is a key and the words.
     expect(promptParts(pressTo('F', 'to buy a ticket'))).toEqual([
       { kind: 'key', name: 'F' },
