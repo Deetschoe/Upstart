@@ -193,7 +193,7 @@ and floodlight at night are `render/sf-stone-shader.ts`, a part of the landmarks
 the dome as numbers (floors, walls, room for the camera), `hall-build.ts` its stone in sections that are
 built a few milliseconds at a time, and `hall.ts`, downloaded when somebody comes near a door, the
 whole of it while it is there. `plaza-plan.ts` says where every tree, flag and lamp stands, in the plan
-of City Hall itself; `world/sf-furniture-plan.ts` plants from it, and `plaza.ts` makes the rest within
+of City Hall itself; `scripts/sf-furniture.mjs` plants from it, and `plaza.ts` makes the rest within
 430 m. `civic/hall-doors.test.ts` holds the doors against the building.
 
 **Trees and street furniture** are planned by `world/sf-furniture-plan.ts` and drawn by

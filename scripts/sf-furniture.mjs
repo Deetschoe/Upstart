@@ -97,22 +97,31 @@ const vite = await createServer({
 });
 try {
   const load = (path) => vite.ssrLoadModule(`/packages/engine/src/${path}`);
-  const [plan, codec, { DOORS }, { SF_LANDMARKS }, { SF_START }, city, companies] =
-    await Promise.all([
-      load('world/sf-furniture-plan.ts'),
-      load('world/sf-furniture.ts'),
-      load('places/doors.ts'),
-      load('world/sf-landmarks.ts'),
-      load('world/sf-arrival.ts'),
-      readCity(),
-      readFile(join(ROOT, 'content/companies/companies.json'), 'utf8').then(JSON.parse),
-    ]);
+  const [
+    plan,
+    codec,
+    { DOORS },
+    { SF_LANDMARKS },
+    { SF_START },
+    { CIVIC_CENTER },
+    city,
+    companies,
+  ] = await Promise.all([
+    load('world/sf-furniture-plan.ts'),
+    load('world/sf-furniture.ts'),
+    load('places/doors.ts'),
+    load('world/sf-landmarks.ts'),
+    load('world/sf-arrival.ts'),
+    load('civic/plaza-plan.ts'),
+    readCity(),
+    readFile(join(ROOT, 'content/companies/companies.json'), 'utf8').then(JSON.parse),
+  ]);
   const doors = [
     ...DOORS.filter(({ world }) => world === 'city'),
     ...companies.buildings.map(({ door }) => door),
     ...SF_LANDMARKS.flatMap((landmark) => landmark.doors),
   ];
-  const items = plan.planFurniture(city, doors, [SF_START, { x: 634, z: -2258 }]);
+  const items = plan.planFurniture(city, doors, [SF_START, { x: 634, z: -2258 }], [CIVIC_CENTER]);
   const bytes = Buffer.from(await codec.encodeFurniture(items));
   const counts = Object.entries(codec.SF_FURNITURE).map(
     ([name, kind]) => `${items.filter((item) => item.kind === kind).length} ${name}`,

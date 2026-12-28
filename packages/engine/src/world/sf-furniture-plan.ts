@@ -9,7 +9,6 @@
  * Nothing here is drawn from a random number: `chanceAt` belongs to the place.
  */
 
-import { isPlanned as inCivicCenter, plantCivicCenter } from '../civic/plaza-plan.js';
 import { SF_SURFACE } from '../render/sf-shader.js';
 import { chanceAt, SF_FURNITURE, type FurnitureItem } from './sf-furniture.js';
 import { FLAG_CM, MOUTH_ZERO_M, ROAD_FLAG } from './sf-roads.js';
@@ -315,15 +314,23 @@ function strolled(spot: KerbSpot, alongM: number): KerbSpot {
 
 const isTree = (kind: number): boolean => kind <= SF_FURNITURE.cypress;
 
+/** Somewhere planted from a list, where nothing is made up. */
+export interface PlantedPlace {
+  readonly items: readonly Omit<FurnitureItem, 'y'>[];
+  has(x: number, z: number): boolean;
+}
+
 /**
  * Everything that stands in the city.
  *
  * @param starts Where players arrive, with room to arrive in.
+ * @param places What is known to stand where. Handed in, so that a made-up town has none of it.
  */
 export function planFurniture(
   city: DrawnCity,
   doors: readonly Doorway[],
   starts: readonly Spot[],
+  places: readonly PlantedPlace[] = [],
 ): readonly FurnitureItem[] {
   const site = paintSite(city);
   const standing = new Standing();
@@ -361,7 +368,7 @@ export function planFurniture(
       !site.has(x, z, radiusM + wallM, BUILT) &&
       !site.has(x, z, radiusM + SHOP_CLEAR_M, SHOP) &&
       !isWanted(x, z, radiusM) &&
-      !inCivicCenter(x, z)
+      !places.some((place) => place.has(x, z))
     );
   }
 
@@ -381,8 +388,8 @@ export function planFurniture(
   const clearOfCorners = ({ behindM, aheadM }: KerbSpot): boolean =>
     behindM > CORNER_CLEAR_M && aheadM > CORNER_CLEAR_M;
 
-  // Civic Center is planted from a list, and nothing there is made up.
-  for (const item of settle(city, plantCivicCenter())) {
+  const listed = places.flatMap((place) => place.items);
+  for (const item of settle(city, listed)) {
     if (!site.has(item.x, item.z, 0.3, ROAD | BUILT)) standing.add(item);
   }
 

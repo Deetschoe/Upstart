@@ -5,7 +5,8 @@
  * Everything is given in the plan of City Hall itself, `along` the axis from its dome towards
  * Market Street and `across` it towards McAllister, because the whole centre was laid out on that
  * axis. The positions are the surveyed ones, thinned where the trees stand closer than they are
- * drawn. `world/sf-furniture-plan.ts` asks what is planted here, so that nothing is made up there.
+ * drawn. `scripts/sf-furniture.mjs` hands what is planted here to the planner, so that nothing is
+ * made up there.
  */
 
 import { SF_FURNITURE } from '../world/sf-furniture.js';
@@ -221,3 +222,6 @@ export function plantCivicCenter(): readonly Planted[] {
     planted(planter, [383.5, 8.4], 0),
   ];
 }
+
+/** Civic Center as the planner of the city's furniture takes it. */
+export const CIVIC_CENTER = Object.freeze({ items: plantCivicCenter(), has: isPlanned });
