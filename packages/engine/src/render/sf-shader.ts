@@ -455,17 +455,7 @@ const FRAGMENT_FOG = /* glsl */ `
     // Gone all the same before the camera stops drawing.
     float late = max(smoothstep(3050.0, 3550.0, vFogDepth), 0.25 * fogFactor);
     fogFactor = mix(fogFactor, late, smoothstep(40.0, 280.0, vSurfaceA.y));
-  }${AIR_WASH}  // The bank that comes over the hills from the ocean: two sheets with level tops, so the peaks
-  // stand out of it like islands. It keeps to the far side of town, and is never over the player.
-  float bank = smoothstep(900.0, 2000.0, vFogDepth) * smoothstep(-500.0, -1900.0, vCityPosition.x);
-  if (bank > 0.0) {
-    float swell = 9.0 * sin(vCityPosition.z * 0.0041) + 5.0 * sin(vCityPosition.z * 0.0113 + vCityPosition.x * 0.004);
-    // Level, but not cut with a knife: a hard top was torn into teeth by every roof that crossed it.
-    float sheets = 0.5 * (1.0 - smoothstep(38.0, 74.0, vCityPosition.y - swell))
-      + 0.32 * (1.0 - smoothstep(70.0, 118.0, vCityPosition.y + swell));
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, vec3(1.0, 0.94, 0.86), 0.45 - 0.42 * cityNight), sheets * bank);
-  }
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+  }${AIR_WASH}  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
   // The sheet of water in the model runs on into the one round it.
   if ((abs(vCityPosition.y - SF_SHEET_Y * 0.5) < 0.022 && vSurfaceB.x > 8.5 && vSurfaceB.x < 9.5) || sfSunk(vCityPosition)) {
     gl_FragColor.rgb = bayWater(bare, vFogDepth, fogColor, cityNight);

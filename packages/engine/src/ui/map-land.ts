@@ -19,10 +19,10 @@
  */
 
 import { mapArt } from '../airport/map-art.js';
-import { SEAM_Z } from '../airport/land.js';
 import { insideReach, paintRound, paintRoundFog } from '../bay/round-map.js';
 import { paintNames, ROUND_NAMES } from '../bay/round-names.js';
 import { paintTransit, stopNames } from '../bay/transit.js';
+import { FOOT_Z } from '../outer/ground.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
 import { PARKS } from '../world/sf-sights.js';
@@ -213,7 +213,7 @@ function sample(target: Picture, source: MapSource, untilMs: number): boolean {
     // north-west of the markers drawn on top of it.
     const z = bounds.minZ + (target.row + 0.5) * stepZ;
     const inZ = world === null || (z >= world.minZ && z <= world.maxZ);
-    const isPlain = !hasStreets && z > SEAM_Z;
+    const isPlain = !hasStreets && z > FOOT_Z;
     const until = Math.min(wide, target.col + CRUMB);
     for (let { col } = target; col < until; col += 1) {
       const x = bounds.minX + (col + 0.5) * stepX;
@@ -312,7 +312,7 @@ export function createMapLand(): MapLand {
       city = rough = sharp = growing = null;
     }
     if (!isWhole(world)) return !sample(world, source, untilMs);
-    city ??= picture({ ...bounds, maxZ: Math.min(bounds.maxZ, SEAM_Z) }, CITY_M);
+    city ??= picture({ ...bounds, maxZ: Math.min(bounds.maxZ, FOOT_Z) }, CITY_M);
     return !isWhole(city) && !sample(city, source, untilMs);
   }
 

@@ -14,6 +14,7 @@
 import { Group, Mesh } from 'three';
 
 import type { MaterialRegistry } from '../render/materials.js';
+import { MODEL_BOX, OUTER_BOX, SUNSET_FOOT_Z } from '../outer/ground.js';
 import type { SkyState } from '../render/sky-state.js';
 
 import { drawBridges, drawDowntown, drawFarTowns, drawMast } from './far-places.js';
@@ -31,9 +32,11 @@ const RENDER_ORDER = -997;
  */
 const SHEETS_ORDER = 900;
 
-/** The city model and the laid district, whose own hills are better. Ours stay below them. */
-const HOME = Object.freeze({ minX: -3031, maxX: 3734, minZ: -2957, maxZ: 3000 });
-const HOME_DROP_M = 14;
+/** The city the game has, whose own hills are better. Ours stay below them. */
+const HOME = Object.freeze({ ...OUTER_BOX, maxX: 3734 });
+const HOME_DROP_M = 26;
+/** West of here it ends farther north. */
+const SUNSET_X = MODEL_BOX.minX;
 /**
  * The low shore right outside it, north and east. The model draws the real one, and this one is so
  * coarse there that single triangles of it lay out on the water.
@@ -92,7 +95,7 @@ const isIn = (
 
 /** How high a corner of the hills is put. What the game has ground of its own for goes under it. */
 function heightAt(x: number, h: number, z: number): number {
-  if (isIn(HOME, x, z)) return h - HOME_DROP_M;
+  if (isIn(HOME, x, z) && (x > SUNSET_X || z < SUNSET_FOOT_Z)) return h - HOME_DROP_M;
   const isBeside =
     x > HOME.minX && x < HOME.maxX + SHORE.reachM && z > HOME.minZ - SHORE.reachM && z < HOME.maxZ;
   return isBeside && h < SHORE.lowM ? Math.min(0, h - SHORE.lowM) : h;
@@ -137,16 +140,16 @@ const SHEETS: readonly { readonly line: readonly Point[]; topM: number; swellM: 
       topM: 60,
       swellM: 30,
     },
-    // Out over the Sunset, behind the peaks, and so what fills the saddles between them.
+    // Over the hills behind the last streets of the Sunset, down to the ocean.
     {
-      line: [[-4600, 0, -1500], [-4300, 0, 900], [-3900, 0, 2700], [-4000, 0, 4600], [-4200, 0, 7600]], // prettier-ignore
-      topM: 236,
+      line: [[-9400, 0, 3300], [-7600, 0, 3000], [-5600, 0, 3050], [-4000, 0, 3300], [-4000, 0, 4600], [-4200, 0, 7600]], // prettier-ignore
+      topM: 246,
       swellM: 58,
     },
     // The wave that breaks over them, higher than they are: what one sees of it from the lawns of
     // Dolores Park, over the roofs, with the mast standing out.
     {
-      line: [[-2960, 0, 1000], [-2800, 0, 2200], [-2760, 0, 2900], [-2900, 0, 3700], [-3020, 0, 4700], [-2700, 0, 5700]], // prettier-ignore
+      line: [[-3350, 0, 2350], [-3080, 0, 2700], [-2860, 0, 3100], [-2900, 0, 3700], [-3020, 0, 4700], [-2700, 0, 5700]], // prettier-ignore
       topM: 372,
       swellM: 50,
     },
@@ -162,9 +165,9 @@ const SHEETS: readonly { readonly line: readonly Point[]; topM: number; swellM: 
       topM: 196,
       swellM: 34,
     },
-    // On this side of them, at the foot of the slope.
+    // On this side of them, at the foot of the slope, behind the last streets of Noe Valley.
     {
-      line: [[-2620, 0, 1960], [-2210, 0, 2600], [-2260, 0, 3400], [-2500, 0, 4100], [-2300, 0, 5000]], // prettier-ignore
+      line: [[-2620, 0, 3560], [-2360, 0, 3800], [-2500, 0, 4200], [-2300, 0, 5000]], // prettier-ignore
       topM: 118,
       swellM: 40,
     },

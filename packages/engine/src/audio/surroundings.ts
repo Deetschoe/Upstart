@@ -1,6 +1,7 @@
 /** What a place sounds like when nobody is doing anything: which loops, how loud, and what now and then. */
 
-import { inlandAt, SEAM_Z } from '../airport/land.js';
+import { inlandAt } from '../airport/land.js';
+import { FOOT_Z } from '../outer/ground.js';
 import { clamp, inverseLerpClamped } from '../core/math.js';
 import type { WorldKind } from '../runtime/world-layer.js';
 import type { CueName } from './cues.js';
@@ -41,12 +42,19 @@ type Line = readonly (readonly [x: number, z: number])[];
 
 /** The north shore, the piers and the bay, from the Golden Gate round to the old docks. */
 const WATERFRONT: Line = Object.freeze([
-  [-6000, -3000],
+  [-8080, 2500],
+  [-8240, 200],
+  [-7590, -1040],
+  [-6500, -900],
+  [-5700, -1750],
+  [-5150, -3250],
+  [-3600, -2700],
   [160, -3180],
   [860, -3260],
   [2280, -1790],
   [2660, 90],
   [2950, 1600],
+  [3150, 3500],
 ] as const);
 /** Up from Market Street and over the hill to the wharf. */
 const CABLE_CARS: Line = Object.freeze([
@@ -71,7 +79,7 @@ function awayFromM(line: Line, x: number, z: number): number {
 /** Metres to the nearest salt water, or `Infinity` in the Mission, which has none. */
 export function shoreM(world: WorldKind, x: number, z: number): number {
   if (world === 'mission') return Infinity;
-  return z > SEAM_Z ? Math.max(0, inlandAt(x, z)) : awayFromM(WATERFRONT, x, z);
+  return z > FOOT_Z ? Math.max(0, inlandAt(x, z)) : awayFromM(WATERFRONT, x, z);
 }
 
 export function cableCarM(world: WorldKind, x: number, z: number): number {
@@ -101,7 +109,7 @@ export function mixAmbience(place: Place, out: AmbientMix): void {
   out.ambWind = clamp(0.15 + inverseLerpClamped(6, 60, upM) * 0.85 + byWater * 0.3, 0, 1);
   out.ambWater = street * (1 - inverseLerpClamped(10, 150, shore));
   // Masts and chains belong to the piers, not to the beach south of town.
-  out.ambHarbour = z < SEAM_Z ? street * byWater : 0;
+  out.ambHarbour = z < FOOT_Z ? street * byWater : 0;
   if (isNight) {
     out.ambNight = street * 0.8;
     out.ambCrickets = street * (0.2 + 0.8 * offRoad);
