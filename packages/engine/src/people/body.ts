@@ -25,7 +25,7 @@ import type { LoadedCharacter } from '../character/loader.js';
 import { BONE_PREFIX, LOADED_BONE_PREFIX } from '../character/rig.js';
 import type { Mouth } from './bubbles.js';
 import { isFighting, WINDUP_S } from './fight.js';
-import { BRUSH, CARRIED, PHONE, STAR, WARES, type Kit } from './kit.js';
+import { BRUSH, CARRIED, IN_HAND, PHONE, STAR, WARES, WORN, type Kit } from './kit.js';
 import { createPoser, type Gesture, type Poser } from './pose.js';
 import { pivotHeight } from './tumble.js';
 import { isFloored, type Doing, type Walker } from './walker.js';
@@ -38,6 +38,7 @@ const EVERY_OTHER_M = 36;
 /** Past this a face is four pixels, and repainting one costs an upload. */
 const FACE_M = 13;
 const LOOK_M = 5.5;
+const CHILD_SCALE = 0.72;
 const MAX_LOOK_RAD = 1.1;
 /** Nearer than this and the camera is inside somebody's hat. */
 const CAMERA_CLEAR_M = 0.75;
@@ -176,7 +177,8 @@ function gestureOf(who: Walker, scenery: Scenery): Gesture {
   if (who.waveS > 0) return 'wave';
   if (scenery.isSpeaking(who)) return 'explain';
   const companion = who.person?.with;
-  if (companion === 'clipboard') return 'carry';
+  if (companion === 'clipboard' || companion === 'bouquet') return 'carry';
+  if (companion === 'camera') return 'photograph';
   if (companion === 'dog') return 'lead';
   if (companion === 'suitcase') return 'tow';
   if (who.doing === 'walk') return who.distracted ? 'phone' : 'none';
@@ -278,6 +280,7 @@ export function createCrowd(
     figure.look = 0;
     figure.nod = 0;
     figure.dressed.apply(who.look);
+    if (who.person?.isChild === true) figure.root.scale.multiplyScalar(CHILD_SCALE);
     figure.mood = who.person?.mood ?? 'neutral';
     figure.dressed.setExpression(figure.mood);
     figure.animator.release();
@@ -382,9 +385,14 @@ export function createCrowd(
     }
     if (person?.with === undefined || isFloored(who)) return;
     if (person.with !== 'dog') {
-      if (person.with !== 'clipboard' || poser.gesture === 'carry') {
+      const held = IN_HAND[person.with];
+      if (held === undefined || poser.gesture === held) {
         kit.place(CARRIED[person.with], who.x, who.y, who.z, who.headingRad);
       }
+      const worn = WORN[person.with];
+      // A camera is either in both hands or on its strap.
+      const isOff = person.with === 'camera' && poser.gesture === held;
+      if (worn !== undefined && !isOff) kit.place(worn, who.x, who.y, who.z, who.headingRad);
       return;
     }
     // It has its own ideas, on the end of about a metre of lead.
@@ -490,7 +498,8 @@ export function createCrowd(
     if (poser.gesture === 'phone') nod = 0.42;
     else if (who.doing === 'chat' && who.partner !== null) nod = 0;
     else if (poser.gesture === 'look-up') nod = -0.4;
-    else if (poser.gesture === 'carry' && who.doing !== 'talk') nod = 0.2;
+    else if (poser.gesture === 'carry' && who.person?.with === 'clipboard') nod = 0.2;
+    else if (poser.gesture === 'photograph') nod = 0;
     else if (!isFloored(who)) {
       const dx = scenery.playerX - who.x;
       const dz = scenery.playerZ - who.z;

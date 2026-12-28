@@ -62,6 +62,14 @@ export const PERSON_IDS = Object.freeze([
   'office10',
   'office11',
   'office12',
+  // In City Hall.
+  'bride',
+  'groom',
+  'weddingPhotographer',
+  'teacher',
+  'pupil1',
+  'pupil2',
+  'pupil3',
 ] as const);
 
 export type PersonId = (typeof PERSON_IDS)[number];

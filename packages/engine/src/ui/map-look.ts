@@ -56,6 +56,7 @@ export type MapIcon =
   | MapPin['kind']
   | CompanyType
   | PlaceIcon
+  | 'dome'
   | 'plus'
   | 'minus'
   | 'me'
@@ -70,6 +71,7 @@ const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   shop: 'bag',
   park: 'tree',
   landmark: 'tower',
+  dome: 'dome',
   airport: 'plane',
   home: 'rent',
   spot: 'pin',

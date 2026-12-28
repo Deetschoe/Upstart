@@ -18,6 +18,8 @@ import {
   type Material,
 } from 'three';
 
+import type { Companion } from './person.js';
+import type { Gesture } from './pose.js';
 import { WHITE_SPOT } from './people-paint.js';
 
 export const KIT_ID = 'people-kit';
@@ -230,31 +232,83 @@ export const STAR: readonly Part[] = Object.freeze([
   [0, 0, 0, 0.13, 0.035, 0.03, '#ffd23f', 0, 0, -Math.PI / 3],
 ]);
 
+type Carried = Exclude<Companion, 'dog'>;
+
+const SILK = '#fbf7f0';
+const SILK_SHADE = '#ebe3d8';
+const PETAL = '#e79ab0';
+
+/** What only shows while both hands are on it, and how those are then held. */
+export const IN_HAND: Partial<Readonly<Record<Carried, Gesture>>> = Object.freeze({
+  clipboard: 'carry',
+  bouquet: 'carry',
+  camera: 'photograph',
+});
+
+/** A square laid over itself turned by an eighth, which from any side is a round skirt. */
+const hoop = (y: number, wide: number, tall: number, colour: string): readonly Part[] => [
+  [0, y, 0, wide, tall, wide, colour],
+  [0, y, 0, wide, tall, wide, colour, 0, Math.PI / 4],
+];
+
+/** What stays on them whatever their hands are doing. */
+export const WORN: Partial<Readonly<Record<Carried, readonly Part[]>>> = Object.freeze({
+  bouquet: [
+    ...hoop(0.88, 0.36, 0.2, SILK),
+    ...hoop(0.7, 0.48, 0.24, SILK),
+    ...hoop(0.46, 0.62, 0.3, SILK),
+    ...hoop(0.17, 0.78, 0.32, SILK),
+    [0, 0.03, -0.5, 0.62, 0.05, 0.66, SILK_SHADE],
+    [0, 1.38, -0.2, 0.34, 0.62, 0.035, SILK, 0.12],
+    [0, 0.86, -0.27, 0.46, 0.6, 0.03, SILK, 0.1],
+  ],
+  buttonhole: [
+    [0.12, 1.32, 0.155, 0.05, 0.05, 0.04, SILK],
+    [0.12, 1.27, 0.15, 0.02, 0.06, 0.02, '#5f9a52'],
+    [0, 1.42, 0.13, 0.11, 0.045, 0.04, '#7a2f45'],
+  ],
+  camera: [[0, 1.0, 0.16, 0.2, 0.1, 0.06, RUBBER]],
+});
+
 /** In front of the chest, or at their side, in the person's own frame. */
-export const CARRIED: Readonly<Record<'clipboard' | 'suitcase' | 'skateboard', readonly Part[]>> =
-  Object.freeze({
-    clipboard: [
-      [0.03, 1.14, 0.36, 0.24, 0.32, 0.018, DARK_WOOD, -0.85],
-      [0.03, 1.152, 0.352, 0.2, 0.27, 0.01, '#f4f1e8', -0.85],
-      [0.03, 1.245, 0.46, 0.09, 0.03, 0.03, STEEL, -0.85],
-    ],
-    suitcase: [
-      [-0.42, 0.37, -0.12, 0.2, 0.52, 0.38, '#e36f9c'],
-      [-0.42, 0.37, 0.075, 0.13, 0.4, 0.02, '#c4557f'],
-      [-0.42, 0.79, -0.24, 0.02, 0.34, 0.02, STEEL],
-      [-0.42, 0.79, -0.02, 0.02, 0.34, 0.02, STEEL],
-      [-0.42, 0.96, -0.13, 0.03, 0.03, 0.26, RUBBER],
-      [-0.42, 0.055, -0.26, 0.16, 0.1, 0.06, RUBBER],
-      [-0.42, 0.055, 0.03, 0.16, 0.1, 0.06, RUBBER],
-    ],
-    skateboard: [
-      [-0.5, 0.115, 0.12, 0.2, 0.022, 0.62, '#2f9a96'],
-      [-0.5, 0.135, 0.46, 0.18, 0.02, 0.13, '#2f9a96', -0.42],
-      [-0.5, 0.135, -0.22, 0.18, 0.02, 0.13, '#2f9a96', 0.42],
-      [-0.5, 0.05, 0.32, 0.21, 0.07, 0.07, '#f2c14e'],
-      [-0.5, 0.05, -0.08, 0.21, 0.07, 0.07, '#f2c14e'],
-    ],
-  });
+export const CARRIED: Readonly<Record<Carried, readonly Part[]>> = Object.freeze({
+  bouquet: [
+    [0.03, 1.0, 0.36, 0.05, 0.2, 0.05, '#5f9a52', 0.25],
+    [0.03, 1.13, 0.38, 0.24, 0.12, 0.22, '#7fb069'],
+    [-0.04, 1.2, 0.41, 0.12, 0.11, 0.12, PETAL],
+    [0.1, 1.2, 0.4, 0.12, 0.11, 0.12, SILK],
+    [0.03, 1.24, 0.34, 0.12, 0.11, 0.12, '#d8637f'],
+    [0.03, 1.17, 0.47, 0.11, 0.1, 0.1, '#f4c9a8'],
+  ],
+  buttonhole: [],
+  camera: [
+    [0, 1.6, 0.33, 0.17, 0.12, 0.08, RUBBER],
+    [0, 1.675, 0.33, 0.07, 0.04, 0.07, RUBBER],
+    [0, 1.595, 0.42, 0.1, 0.1, 0.12, '#33373f'],
+    [0, 1.595, 0.482, 0.075, 0.075, 0.01, '#8fb8d8'],
+  ],
+  clipboard: [
+    [0.03, 1.14, 0.36, 0.24, 0.32, 0.018, DARK_WOOD, -0.85],
+    [0.03, 1.152, 0.352, 0.2, 0.27, 0.01, '#f4f1e8', -0.85],
+    [0.03, 1.245, 0.46, 0.09, 0.03, 0.03, STEEL, -0.85],
+  ],
+  suitcase: [
+    [-0.42, 0.37, -0.12, 0.2, 0.52, 0.38, '#e36f9c'],
+    [-0.42, 0.37, 0.075, 0.13, 0.4, 0.02, '#c4557f'],
+    [-0.42, 0.79, -0.24, 0.02, 0.34, 0.02, STEEL],
+    [-0.42, 0.79, -0.02, 0.02, 0.34, 0.02, STEEL],
+    [-0.42, 0.96, -0.13, 0.03, 0.03, 0.26, RUBBER],
+    [-0.42, 0.055, -0.26, 0.16, 0.1, 0.06, RUBBER],
+    [-0.42, 0.055, 0.03, 0.16, 0.1, 0.06, RUBBER],
+  ],
+  skateboard: [
+    [-0.5, 0.115, 0.12, 0.2, 0.022, 0.62, '#2f9a96'],
+    [-0.5, 0.135, 0.46, 0.18, 0.02, 0.13, '#2f9a96', -0.42],
+    [-0.5, 0.135, -0.22, 0.18, 0.02, 0.13, '#2f9a96', 0.42],
+    [-0.5, 0.05, 0.32, 0.21, 0.07, 0.07, '#f2c14e'],
+    [-0.5, 0.05, -0.08, 0.21, 0.07, 0.07, '#f2c14e'],
+  ],
+});
 
 const FUR = '#c98f4e';
 const FUR_DARK = '#8f6236';

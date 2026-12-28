@@ -1335,6 +1335,7 @@ export function createStreetLife(
           !isAbout(who) ||
           isFloored(who) ||
           who.bout.out ||
+          who.person?.isChild === true ||
           Math.abs(who.y - playerY) > REACH_UP_M
         )
           continue;

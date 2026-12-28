@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { plantCivicCenter } from '../civic/plaza-plan.js';
 import { planKerbside } from './kerbside.js';
 import {
   decodeFurniture,
@@ -43,6 +44,13 @@ describe('what stands along the kerb', () => {
         expect(Math.hypot(other.x - item.x, other.z - item.z)).toBeGreaterThan(0.55);
       }
     });
+  });
+
+  it('has no parking meters on the plaza in front of City Hall', async () => {
+    const planted = plantCivicCenter().map((item) => ({ ...item, y: 0 }));
+    const furniture = await decodeFurniture(new Uint8Array(await encodeFurniture(planted)).buffer);
+    expect(planted.some(({ kind }) => kind === SF_FURNITURE.bin)).toBe(true);
+    expect(planKerbside(furniture).items).toEqual([]);
   });
 
   it('is the same every time, and finds what is near a point', async () => {

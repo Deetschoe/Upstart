@@ -334,15 +334,23 @@ function besides(
   return null;
 }
 
+/** Somewhere planted from a list, where nothing is made up. */
+export interface PlantedPlace {
+  readonly items: readonly Omit<FurnitureItem, 'y'>[];
+  has(x: number, z: number): boolean;
+}
+
 /**
  * Everything that stands in the city.
  *
  * @param starts Where players arrive, with room to arrive in.
+ * @param places What is known to stand where. Handed in, so that a made-up town has none of it.
  */
 export function planFurniture(
   city: DrawnCity,
   doors: readonly Doorway[],
   starts: readonly Spot[],
+  places: readonly PlantedPlace[] = [],
 ): readonly FurnitureItem[] {
   const site = paintSite(city);
   const standing = new Standing();
@@ -381,7 +389,8 @@ export function planFurniture(
       !site.has(x, z, radiusM + wallM, BUILT) &&
       !site.has(x, z, radiusM + SHOP_CLEAR_M, SHOP) &&
       !isWanted(x, z, radiusM) &&
-      !stoops.has(x, z, radiusM)
+      !stoops.has(x, z, radiusM) &&
+      !places.some((place) => place.has(x, z))
     );
   }
 
@@ -431,6 +440,11 @@ export function planFurniture(
   function toPath(x: number, z: number): number {
     const path = besides({ x, z }, 12, (px, pz) => site.has(px, pz, 0.2, PATH));
     return path === null ? 0 : Math.atan2(path.x - x, path.z - z);
+  }
+
+  const listed = places.flatMap((place) => place.items);
+  for (const item of settle(city, listed)) {
+    if (!site.has(item.x, item.z, 0.3, ROAD | BUILT)) standing.add(item);
   }
 
   // Where a bus would stop: on the side it drives, before the junction, on the wide streets.

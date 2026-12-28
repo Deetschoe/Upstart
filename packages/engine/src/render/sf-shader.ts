@@ -18,6 +18,7 @@ import { VICTORIAN_GLSL, VICTORIAN_UNIFORMS, VICTORIAN_VERTEX } from './victoria
 import { AIR_WASH, SKY_OVER } from './sky-paint.js';
 import { SF_GROUND_GLSL, SF_YARDS_GLSL, SF_GROUND_SURFACE } from './sf-ground-shader.js';
 import { KEPT_DOOR_UNIFORM } from './street-art.js';
+import { SF_STONE_GLSL } from './sf-stone-shader.js';
 import { wetStreetGlsl } from './wet-street-shader.js';
 
 /** What a face of the model is. The first three are `cityWall`'s own numbers. */
@@ -36,7 +37,7 @@ export const SF_SURFACE = Object.freeze({
  * comparison tells the few walls that are drawn here from the city's.
  */
 export const SF_LANDMARK_SURFACE = Object.freeze({
-  /** Stone, concrete or painted steel, in upright panels if it has a pitch. */
+  /** Stone, concrete or painted steel, in upright panels if it has a pitch. See `SF_DRESS` too. */
   plain: 10,
   /** Glass two storeys tall with the hall behind it. */
   lobby: 11,
@@ -72,8 +73,8 @@ const VERTEX_BODY = /* glsl */ `
 vSurfaceA = vec4(facade.x, facade.w - facade.z, facade.y, facade.w) * 0.01;
 vSurfaceB = vec4(surface.x, surface.y / 255.0, 0.0, 0.0);
 if (surface.x > 9.5) {
-  // Decimetres between openings.
-  vSurfaceB.z = surface.z * 0.1;
+  // Decimetres between openings, and how plain stone is dressed.
+  vSurfaceB.zw = vec2(surface.z * 0.1, surface.w);
 } else if (surface.x > 4.5 && facade.w > 5.0) {
   // A street or a pavement, as world/sf-roads.ts lays them: across from the middle, the distance to
   // the junction at either end, and the kerb, with what the kerb does at those ends above it.
@@ -386,7 +387,8 @@ void sfSeats(inout vec3 colour, inout vec3 glow, float u, float v, float run, fl
   glow = colour * vec3(1.0, 0.95, 0.85) * cityNight * 0.12;
 }
 
-void sfLandmark(inout vec3 colour, inout vec3 glow) {
+${SF_STONE_GLSL}
+void sfLandmark(inout vec3 colour, inout vec3 glow, float gleam) {
   float kind = vSurfaceB.x;
   float seed = vSurfaceB.y;
   float u = vSurfaceA.x;
@@ -395,7 +397,9 @@ void sfLandmark(inout vec3 colour, inout vec3 glow) {
   float top = vSurfaceA.w;
   vec2 w = max(vec2(fwidth(u), fwidth(v)), vec2(1e-4));
   vec3 bare = colour;
-  if (kind < 10.5) {
+  if (kind < 10.5 && vSurfaceB.w > 0.5) {
+    sfStone(colour, glow, vSurfaceB.w, u, v, run, top, vSurfaceB.z, seed, w, gleam);
+  } else if (kind < 10.5) {
     float pitch = vSurfaceB.z;
     colour *= 0.92 + 0.14 * cityNoise(vec2(u * 0.3 + seed * 9.0, v * 0.09));
     if (pitch > 0.0) {
@@ -637,7 +641,14 @@ const PARTS: Readonly<
   houses: { page: '', colour: HOUSES_COLOUR },
   landmarks: {
     page: LANDMARK_GLSL,
-    colour: '  sfLandmark(diffuseColor.rgb, cityGlow);\n',
+    // What a gilded roof throws back of the sun. Its lamp is only declared by the time main runs.
+    colour: `  float gleam = 0.0;
+#if NUM_DIR_LIGHTS > 0
+  vec3 between = normalize(directionalLights[0].direction + normalize(vViewPosition));
+  gleam = pow(max(dot(normalize(vNormal), between), 0.0), 18.0) * directionalLights[0].color.g * 0.4;
+#endif
+  sfLandmark(diffuseColor.rgb, cityGlow, gleam);
+`,
   },
   streets: { page: wetStreetGlsl('spaced'), colour: STREETS_COLOUR },
   land: { page: SF_GROUND_GLSL, colour: LAND_COLOUR },

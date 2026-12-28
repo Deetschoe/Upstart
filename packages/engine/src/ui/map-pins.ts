@@ -53,6 +53,8 @@ export interface MapPin {
   readonly isQuiet?: boolean;
   /** What to say under its name instead of what kind of place it is. */
   readonly note?: string;
+  /** A drawing of its own, for a building that has a silhouette everybody knows. */
+  readonly sign?: 'dome';
   /** One of very many: without a name until the map is close enough to tell them apart. */
   readonly isMinor?: boolean;
   readonly x: number;
@@ -328,7 +330,7 @@ export function nameHeight(
 export function iconOf(pin: MapPin): MapIcon {
   if (pin.own !== undefined) return pin.own;
   const [only, ...more] = pin.within ?? [];
-  return only !== undefined && more.length === 0 ? only.type : pin.kind;
+  return only !== undefined && more.length === 0 ? only.type : (pin.sign ?? pin.kind);
 }
 
 /** The same, for what is not the map: the compass, and the sign over the place itself. */

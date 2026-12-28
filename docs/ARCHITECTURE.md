@@ -225,6 +225,17 @@ with two simpler shapes of every house for further off; the boxes under it are t
 their squares (`alamo/victorians.ts`). `alamo/stoops.ts` gives the feet the stairs that are drawn. To
 dress another part of town, widen the script's outline: nothing in the shapes knows the neighbourhood.
 
+City Hall and the six buildings round Civic Center are files of their own in `world/landmarks/`, each a
+`Design` made with `world/landmark-model.ts` and listed in `sf-landmarks.ts`. Their granite, windows
+and floodlight at night are `render/sf-stone-shader.ts`, a part of the landmarks' program.
+
+**Civic Center** is `civic/`, put together by `layers/civic-layer.ts`. `hall-plan.ts` is the hall under
+the dome as numbers (floors, walls, room for the camera), `hall-build.ts` its stone in sections that are
+built a few milliseconds at a time, and `hall.ts`, downloaded when somebody comes near a door, the
+whole of it while it is there. `plaza-plan.ts` says where every tree, flag and lamp stands, in the plan
+of City Hall itself; `scripts/sf-furniture.mjs` plants from it, and `plaza.ts` makes the rest within
+430 m. `civic/hall-doors.test.ts` holds the doors against the building.
+
 **Trees and street furniture** are planned by `world/sf-furniture-plan.ts` and drawn by
 `world/sf-furniture-layer.ts` as instances near the camera.
 
