@@ -226,7 +226,7 @@ export function drawFarTowns(shape: FarShape): void {
   shape.lamp([14195, 138, -10381], WHITE_LAMP, 2.4);
 }
 export function drawDowntown(shape: FarShape): void {
-  blocks(shape, DOWNTOWN, GLASS, 3400);
+  blocks(shape, DOWNTOWN, GLASS, 3300);
 }
 export function drawMast(shape: FarShape): void {
   sutroTower(shape);

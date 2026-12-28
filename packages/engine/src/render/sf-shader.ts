@@ -16,7 +16,7 @@ import { SF_SHEET_Y, SF_SUNK_BRIDGE } from '../world/sf-sea.js';
 import { CITY_FRAGMENT_HEAD, CITY_UNIFORMS } from './city-shader.js';
 import { VICTORIAN_GLSL, VICTORIAN_UNIFORMS, VICTORIAN_VERTEX } from './victorian-shader.js';
 import { BAY_DRIFT, BAY_NOW_GLSL } from '../bay/fog.js';
-import { AIR_WASH, SKY_OVER } from './sky-paint.js';
+import { AIR_MOST, AIR_WASH, SKY_OVER } from './sky-paint.js';
 import { SF_GROUND_GLSL, SF_YARDS_GLSL, SF_GROUND_SURFACE } from './sf-ground-shader.js';
 import { KEPT_DOOR_UNIFORM } from './street-art.js';
 import { SF_STONE_GLSL } from './sf-stone-shader.js';
@@ -437,19 +437,17 @@ void sfLandmark(inout vec3 colour, inout vec3 glow, float gleam) {
 `;
 
 /**
- * three's own fog, less of it on the upper floors of a landmark. The haze over the airport land
- * comes down to a couple of kilometres (`airport/peninsula.ts`), and in it the tallest thing in the
- * city was a ghost paler than the sky. Real haze lies low, and the towers stand out of it.
+ * three's own fog, but reaching as far as the city can be seen however thick it lies over the land
+ * to the south. That one comes down to two kilometres (`airport/peninsula.ts`), and from the south
+ * Mission it stood across Market Street like a wall, with whatever was let off it hanging above.
+ * Here every storey of a house and every house of a street is as far gone as its distance says, so
+ * nothing is ever cut in two. Further south the city goes with the land in front of it.
  */
 const FRAGMENT_FOG = /* glsl */ `
 #ifdef USE_FOG
   vec3 bare = gl_FragColor.rgb;
-  float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
-  if (vSurfaceB.x > 9.5 && vSurfaceB.x < 19.5) {
-    // Gone all the same before the camera stops drawing.
-    float late = max(smoothstep(3050.0, 3550.0, vFogDepth), 0.25 * fogFactor);
-    fogFactor = mix(fogFactor, late, smoothstep(40.0, 280.0, vSurfaceA.y));
-  }${AIR_WASH}  // The bank that comes over the hills from the ocean: two sheets with level tops, so the peaks
+  float seenM = mix(max(fogFar, 3500.0), fogFar, smoothstep(3000.0, 4100.0, cameraPosition.z));
+  float fogFactor = ${AIR_MOST.toFixed(2)} * smoothstep(fogNear, seenM, vFogDepth);${AIR_WASH}  // The bank that comes over the hills from the ocean: two sheets with level tops, so the peaks
   // stand out of it like islands. It keeps to the far side of town, and is never over the player.
   float bank = smoothstep(900.0, 2000.0, vFogDepth) * smoothstep(-500.0, -1900.0, vCityPosition.x);
   if (bank > 0.0) {

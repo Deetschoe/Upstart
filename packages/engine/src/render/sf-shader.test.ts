@@ -1,9 +1,11 @@
 import { MeshLambertMaterial, ShaderLib, type WebGLProgramParametersWithUniforms } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { farMaterial } from '../bay/far-shader.js';
 import { CORNER_M } from '../world/sf-streets.js';
 import { SF_PARTS } from '../world/sf-parts.js';
 import { SF_GROUND_SURFACE } from './sf-ground-shader.js';
+import { AIR_MOST } from './sky-paint.js';
 import {
   SF_LANDMARK_SURFACE,
   SF_SURFACE,
@@ -34,7 +36,7 @@ describe('withSfDetail', () => {
       expect(shader.vertexShader).toContain('vSurfaceB = vec4(surface.x');
       expect(shader.fragmentShader).toContain('void cityWall');
       expect(shader.fragmentShader).toContain('totalEmissiveRadiance += cityGlow');
-      expect(shader.fragmentShader).toContain('smoothstep(fogNear, fogFar, vFogDepth)');
+      expect(shader.fragmentShader).toContain('smoothstep(fogNear, seenM, vFogDepth)');
       expect(shader.fragmentShader).not.toContain('#include <fog_fragment>');
       expect(Object.keys(shader.uniforms)).toEqual([
         'cityNight',
@@ -47,6 +49,13 @@ describe('withSfDetail', () => {
       ]);
     },
   );
+
+  it('leaves the same share of a far street and of the towers painted behind it', () => {
+    // One that kept more than the other was a row of boxes in the sky, or a white edge to the city.
+    const most = `${AIR_MOST.toFixed(2)}`;
+    expect(patched('landmarks').fragmentShader).toContain(`float fogFactor = ${most} * smoothstep`);
+    expect(farMaterial().fragmentShader).toContain(`mix(colour, air, mix(${most}, `);
+  });
 
   it('gives each part its own program with nothing of the others in it', () => {
     // All of them in one took a third of a second a frame downtown: see SfPart.

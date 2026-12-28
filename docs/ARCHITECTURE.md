@@ -185,7 +185,9 @@ come near the far shores, which are only painted.
 **What is round the city is `bay/`.** `far-land.ts` is the hills, islands, bridges and lamps of the whole Bay
 Area: three draws and about 12,000 triangles, with their depth folded in behind the world's, so that the world
 always stands in front. The land comes right after the sky and its see-through sheets of fog after the world. `scripts/bay-round.mjs` makes its two data files, the hills
-from USGS 3DEP and the map from Census shore lines and roads, with the parks from OpenStreetMap. The fog over
+from USGS 3DEP and the map from Census shore lines and roads, with the parks from OpenStreetMap. The towers
+of downtown are in it a second time, for whoever is further from them than the camera draws. They and the real
+ones stop at the same share of air (`AIR_MOST`, `render/sky-paint.ts`), or one of the two hangs in the sky. The fog over
 the southern and western hills (`fog.ts`) is not a thing in the scene. It is a layer with a place, a depth and
 a top, and the shaders of the houses, the ground, the cars and the hills each work out how much of it lies
 before them. So it covers nothing twice, a hill taller than it is an island in it, and driving in is the same

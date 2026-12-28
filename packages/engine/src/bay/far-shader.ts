@@ -14,7 +14,7 @@ import {
   SrcAlphaFactor,
 } from 'three';
 
-import { SKY_INK, SKY_OVER } from '../render/sky-paint.js';
+import { AIR_MOST, SKY_INK, SKY_OVER } from '../render/sky-paint.js';
 import { BAY_DRIFT, BAY_FOG_GLSL } from './fog.js';
 
 /** Hills sink into the ground on the way there: by then there is a ground of the game's own. */
@@ -70,7 +70,7 @@ void main() {
   } else if (kind < 0.5 && at.x > ${COAST.minX.toFixed(1)} && at.x < ${COAST.maxX.toFixed(1)}) {
     stand = smoothstep(${COAST.nearM.toFixed(1)}, ${COAST.toM.toFixed(1)}, flatM);
   }
-  if (kind > 1.5 && kind < 2.5 && far.z > 0.5) stand = smoothstep(far.z, far.z * 1.25, flatM);
+  if (kind > 1.5 && kind < 2.5 && far.z > 0.5) stand = smoothstep(far.z, far.z + 120.0, flatM);
   if (kind < 0.5) {
     at.y *= stand;
   } else if (kind > 1.5 && kind < 2.5) {
@@ -183,18 +183,24 @@ void main() {
     #include <colorspace_fragment>
     return;
   }
-  if (kind < 0.5 || kind > 1.5) {
+  if (kind > 1.5 && vFar.z > 0.5) {
+    // A tower of the city, put up as the last of the real one goes: in the very same air.
+    colour = mix(colour, ${SKY_OVER.replace('fogColor', 'air')}, 0.62 - 0.3 * farNight);
+    colour = mix(colour, air, mix(${AIR_MOST.toFixed(2)}, 0.86, smoothstep(4000.0, 11000.0, away)));
+  } else if (kind < 0.5 || kind > 1.5) {
     // Every ridge is a step paler than the one before it, and its foot is in the mist of the water.
     vec3 blue = ${SKY_OVER.replace('fogColor', 'air')};
     colour = mix(colour, blue, (0.86 - 0.12 * farNight) * (1.0 - exp(-max(away - 600.0, 0.0) / 9500.0)));
     colour = mix(colour, air, 0.94 * (1.0 - exp(-away / 42000.0)));
+    // Grey steel, unlike red, was a row of dark boxes over the paler roofs before it.
+    if (kind > 1.5) colour = mix(colour, air, 0.4 * smoothstep(1500.0, 3800.0, away) * (1.0 - smoothstep(0.05, 0.2, vPaint.r - vPaint.b)));
     float foot = exp(-max(vAt.y, 0.0) / (18.0 + away * 0.0026)) * smoothstep(3500.0, 15000.0, away);
     colour = mix(colour, mix(air, bayInk(air), 0.35), 0.62 * foot);
     if (kind < 0.5 && vFar.y < 0.5) {
       // Where the streets of the game fade out the land behind them lies in mist, or its last
       // roofs would be cut out of it in white.
       float vale = exp(-max(vAt.y - 25.0, 0.0) / 42.0) * smoothstep(1900.0, 2900.0, away) * (1.0 - smoothstep(4200.0, 9000.0, away));
-      colour = mix(colour, air, 0.93 * vale);
+      colour = mix(colour, air, 0.8 * vale);
     }
   }
   gl_FragColor = vec4(mix(colour, veil.rgb, veil.a), 1.0);
