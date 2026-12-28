@@ -41,7 +41,10 @@ export function groupPins(pins: readonly MapPin[], scale: number): readonly PinG
   for (const pin of order) {
     const near = canJoin(pin, scale)
       ? groups.find(
-          ({ at }) => at.kind === pin.kind && Math.hypot(at.x - pin.x, at.z - pin.z) < apartM,
+          ({ at }) =>
+            at.kind === pin.kind &&
+            at.mark === undefined &&
+            Math.hypot(at.x - pin.x, at.z - pin.z) < apartM,
         )
       : undefined;
     if (near === undefined) groups.push({ x: pin.x, z: pin.z, at: pin, pins: [pin] });
@@ -54,12 +57,14 @@ export function groupPins(pins: readonly MapPin[], scale: number): readonly PinG
   }));
 }
 
-/** There is one airport and one home, and a green shape with a name is no dot until it is tiny. */
-const canJoin = ({ kind }: MapPin, scale: number): boolean =>
-  kind === 'company' ||
-  kind === 'cafe' ||
-  kind === 'shop' ||
-  (scale < WIDE_PX_PER_M && (kind === 'park' || kind === 'landmark'));
+/** There is one airport, what the player marked is theirs, and a green shape with a name is no dot until it is tiny. */
+const canJoin = ({ kind, mark, isQuiet }: MapPin, scale: number): boolean =>
+  mark === undefined &&
+  isQuiet !== true &&
+  (kind === 'company' ||
+    kind === 'cafe' ||
+    kind === 'shop' ||
+    (scale < WIDE_PX_PER_M && (kind === 'park' || kind === 'landmark')));
 
 /** How many places a sign stands for: every company behind every door of it. */
 export function placesIn(pins: readonly MapPin[]): number {

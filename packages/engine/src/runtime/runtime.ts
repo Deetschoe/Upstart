@@ -30,6 +30,7 @@ import {
 
 import { withEventSounds } from '../audio/event-sounds.js';
 import { createHandbrakeSound, type HandbrakeSound } from '../audio/handbrake-sound.js';
+import type { CueName } from '../audio/cues.js';
 import { createMixer, type Mixer, type Sound } from '../audio/mixer.js';
 import { createPlayerVoice, type PlayerVoice } from '../audio/player-voice.js';
 import {
@@ -160,13 +161,16 @@ import {
   type ChatTone,
 } from '../ui/chat.js';
 import { COVER_FADE_MS, createTravelCover } from '../ui/travel-cover.js';
-import { createMapPanel, type MapPanel, type MapSource } from '../ui/map.js';
+import { createMapPanel, type MapPanel, type MapSound, type MapSource } from '../ui/map.js';
 import { besideTheMap, phoneAsMap, type MapPin } from '../ui/map-pins.js';
 import { createDoorFade } from '../places/door-fade.js';
 import { PLACE_PINS } from '../places/place-pins.js';
 import { landingFor } from '../world/map-landing.js';
 import { SIGHT_PINS } from '../world/sight-pins.js';
 import { straightRoads } from '../ui/map-streets.js';
+import { createSavedPlaces, withSavedPins } from '../gameplay/saved-places.js';
+import { createPlaceFinder } from '../world/place-search.js';
+import { frontOf, loadAddressBook } from '../world/sf-addresses.js';
 import { createWaypoint } from '../world/waypoint.js';
 import { createAccessibilityState, type AccessibilityState } from '../ui/accessibility.js';
 import type { GameMode as SessionMode, LoadProgress } from '../ui/main-menu.js';
@@ -598,6 +602,13 @@ export interface Runtime {
   dispose(): void;
 }
 
+/** What each small thing on the map sounds like: a menu, since it is one. */
+const MAP_CUES: Readonly<Record<MapSound, CueName>> = Object.freeze({
+  move: 'uiMove',
+  confirm: 'uiSelect',
+  back: 'uiBack',
+  save: 'note',
+});
 const GROUND_EXTENT_M = 16 * TILE_SIZE_M;
 const DEFAULT_CHARACTER_URL = '/models/character-male.glb';
 const DEFAULT_DRUNK_CLIPS_URL = '/models/clips-drunk.glb';
@@ -3257,6 +3268,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   });
 
   const waypoint = createWaypoint(sceneBudget, container);
+  const savedPlaces = createSavedPlaces();
+  const finder = createPlaceFinder({
+    pins: pinsNow,
+    own: savedPlaces,
+    // The Mission block is laid out in a frame of its own, where no address would be right.
+    hasAddresses: () => sfPreview !== null,
+    loadBook: loadAddressBook,
+    frontOf: (spot) =>
+      frontOf(spot, {
+        heightAt: sfHeightAt,
+        isRoad: (x, z) => sfPreview?.isRoad(x, z) === true,
+      }),
+  });
   const map: MapPanel = createMapPanel({
     mount: container,
     onPin: (pin) => {
@@ -3264,6 +3288,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       haptics.play('menuConfirm');
     },
     onGo: goThere,
+    finder,
+    saved: savedPlaces,
+    onSound: (sound) => {
+      haptics.play(sound === 'move' ? 'menuMove' : 'menuConfirm');
+      mixer.cue(MAP_CUES[sound]);
+    },
   });
   const mapTrip = createDoorFade(container);
   /** Everything solid that could be landed on, which is only asked for when somebody lands. */
@@ -3911,6 +3941,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     staged: () => stage.all(),
     travel,
     isFreeRoam: isCitySession,
+    places: { saved: savedPlaces, finder },
     isCareer: session === 'career',
     lend,
     get mayLend(): boolean {
@@ -4274,21 +4305,28 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let pinsFrom: readonly MapPin[] | null = null;
   let friendsFrom: readonly MapPin[] | null = null;
   let pinsWorld: 'mission' | 'city' | null = null;
+  let savedFrom = -1;
   function pinsNow(): readonly MapPin[] {
     const world = sfPreview === null ? 'mission' : 'city';
     const added = layers?.pins ?? NO_MAP_PINS;
     const friends = company.pins(performance.now());
-    if (added !== pinsFrom || friends !== friendsFrom || world !== pinsWorld) {
+    if (
+      added !== pinsFrom ||
+      friends !== friendsFrom ||
+      world !== pinsWorld ||
+      savedPlaces.version !== savedFrom
+    ) {
       // A spot in one world is somewhere else in the other.
-      if (world !== pinsWorld) waypoint.clear();
+      if (pinsWorld !== null && world !== pinsWorld) waypoint.clear();
       pinsFrom = added;
       friendsFrom = friends;
+      savedFrom = savedPlaces.version;
       pinsWorld = world;
       // What a layer adds stands in the city. The Mission block has its own streets.
       pinsShown =
         world === 'mission'
           ? PLACE_PINS.mission
-          : [...PLACE_PINS.city, ...SIGHT_PINS, ...added, ...friends];
+          : withSavedPins([...PLACE_PINS.city, ...SIGHT_PINS, ...added, ...friends], savedPlaces);
     }
     return pinsShown;
   }
@@ -4325,6 +4363,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       !pauseMenu.open &&
       !inventoryScreen.open &&
       !chat.open &&
+      !map.open &&
       !builder.active &&
       health > 0 &&
       document.hasFocus();
@@ -5145,6 +5184,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       otherwise: layers?.goal ?? null,
       quiet: storyGoal !== null || (layers?.room ?? null) !== null || held || builder.active,
     });
+    // The mouse, the right stick and a car on its way round a corner are the map's while it is up.
+    follow.setHeld(map.open);
     // It also shuts by itself, on a press between two frames, so this looks at what it was before.
     if (map.open !== mapWasOpen) {
       mapWasOpen = map.open;
@@ -5152,8 +5193,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       mixer.cue(map.open ? 'mapOpen' : 'mapClose');
       if (map.open) {
         storyEvents.push({ kind: 'mapOpen' });
-        // The mouse comes back to the player, for the reason it does with the bag.
-        document.exitPointerLock();
       } else if (
         !builder.active &&
         !pauseMenu.open &&

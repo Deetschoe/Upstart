@@ -15,6 +15,7 @@ import type { Situation } from '../audio/voice-lines.js';
 import type { LoadedCharacter } from '../character/loader.js';
 import type { CharacterLook } from '../character/look.js';
 import type { Inventory, ItemKind } from '../gameplay/inventory.js';
+import type { SavedPlaces } from '../gameplay/saved-places.js';
 import type { StoryEvent, StoryView } from '../gameplay/story.js';
 import type { Wallet } from '../gameplay/wallet.js';
 import type { PadLabels } from '../input/gamepad.js';
@@ -27,6 +28,7 @@ import type { LoanedRide } from '../vehicle/loaned.js';
 import type { MapPin } from '../ui/map-pins.js';
 import type { Car } from '../traffic/driving.js';
 import type { Blocker } from '../world/blockers.js';
+import type { PlaceFinder } from '../world/place-search.js';
 import type { LandSurface } from '../world/sf-landing.js';
 
 /** `mission` is the detailed bake; `city` is the San Francisco model and the land south of it. */
@@ -191,6 +193,8 @@ export interface WorldHost {
   travel(to: Destination): Promise<boolean>;
   /** Free roam: the whole city is home, so the Mission needs a way back to it. */
   readonly isFreeRoam?: boolean;
+  /** What the player saved, and the one search for places and addresses. */
+  readonly places?: { readonly saved: SavedPlaces; readonly finder: PlaceFinder };
   /** A career: money comes from its own jobs, so nobody is paid for work without end elsewhere. */
   readonly isCareer?: boolean;
   /** Button names while a controller is in hand, `null` for a keyboard. */

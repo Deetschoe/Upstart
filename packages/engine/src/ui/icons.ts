@@ -98,6 +98,19 @@ const DRAWINGS = Object.freeze({
   minus: '<path d="M5.2 12c4.5-.1 9.1-.1 13.6 0"/>',
   /** The arrow on every compass: where you are. */
   here: '<path d="M19.8 4.2 4.3 10.7l6.8 2.2 2.3 6.8Z"/>',
+  search:
+    '<path d="M16.3 10.4a5.9 5.9 0 1 1-11.8 0 5.9 5.9 0 0 1 11.8 0ZM14.7 14.8c1.7 1.7 3.3 3.2 4.9 4.9"/>',
+  /** The next corners of a way: a quarter turn, a slight one, and back where one came from. */
+  turnLeft:
+    '<path d="M18.5 20.3c.3-4.4.2-7.6-1-9.2-1.8-2.1-6.5-2-12.3-1.9M10 4.3 4.9 9.2l5.2 4.9"/>',
+  turnRight:
+    '<path d="M5.5 20.3c-.3-4.4-.2-7.6 1-9.2 1.8-2.1 6.5-2 12.3-1.9M14 4.3l5.1 4.9-5.2 4.9"/>',
+  bearLeft:
+    '<path d="M14.5 20.5c.2-4.3-.2-7.1-1.7-9.2-1.3-1.8-3.3-3.5-5.8-5.3M13.2 5.2 6.4 5.5l.5 6.9"/>',
+  bearRight:
+    '<path d="M9.5 20.5c-.2-4.3.2-7.1 1.7-9.2 1.3-1.8 3.3-3.5 5.8-5.3M10.8 5.2l6.8.3-.5 6.9"/>',
+  turnBack:
+    '<path d="M17.7 20.3c.2-4.3.3-8.3-.4-11.3-1-4.3-8.3-4.5-9.4 0-.5 2-.5 4-.4 6.5M3.7 11.7l3.9 4.2 4.2-4"/>',
   /** Down out of the sky onto a spot. */
   drop: '<path d="M12 3v10.5M7.8 9.7l4.2 4.2 4.2-4.2M7.5 15.2c-2.6.6-4 1.5-4 2.5 0 1.9 3.7 3 8.5 3s8.5-1.1 8.5-3c0-1-1.4-1.9-4-2.5"/>',
 } as const);

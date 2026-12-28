@@ -1,4 +1,8 @@
-/** Keys and a controller on the map. Walking stays on `WASD` and the left stick. */
+/**
+ * Keys and a controller on the map. Walking stays on `WASD` and the left stick.
+ *
+ * With the search open the pad goes up and down its list, and the keyboard is the field's alone.
+ */
 
 import { padLabels } from '../input/gamepad.js';
 
@@ -9,8 +13,10 @@ const PAD = Object.freeze({
   way: 0,
   close: 1,
   go: 2,
+  search: 3,
   filterBack: 4,
   filterNext: 5,
+  star: 11,
   next: 12,
   me: 13,
   farther: 14,
@@ -34,6 +40,8 @@ const KEYS: Readonly<Record<string, MapAction>> = Object.freeze({
   Enter: 'way',
   NumpadEnter: 'way',
   KeyG: 'go',
+  KeyF: 'search',
+  Slash: 'search',
   Escape: 'close',
 });
 /** Held, these repeat like the wheel does; the rest are one press each. */
@@ -54,6 +62,8 @@ export interface MapKeysOptions {
   readonly root: HTMLElement;
   readonly isOpen: () => boolean;
   readonly onAction: (action: MapAction) => void;
+  /** A field on the map has the keys: true where it did something with this one. */
+  readonly onTyping: (event: KeyboardEvent) => boolean;
   /** The filter with this number was asked for, counted from the left and from one. */
   readonly onNumber: (nth: number) => void;
   /** The keys or the pad were used to do something here. */
@@ -74,7 +84,7 @@ const standardPad = (): Gamepad | null =>
   navigator.getGamepads().find((pad) => pad?.mapping === 'standard') ?? null;
 
 export function createMapKeys(options: MapKeysOptions): MapKeys {
-  const { root, isOpen, onAction, onNumber, onHand } = options;
+  const { root, isOpen, onAction, onNumber, onHand, onTyping } = options;
   const held = new Set<string>();
   let padWas: readonly boolean[] = [];
   let keyAtMs = -Infinity;
@@ -84,6 +94,12 @@ export function createMapKeys(options: MapKeysOptions): MapKeys {
     if (!isOpen() || event.metaKey || event.ctrlKey || event.altKey) return;
     const { target, code } = event;
     if (target instanceof HTMLElement) {
+      // Seen here first and shown to nobody else, or a street with a W in it would be a walk.
+      if (target instanceof HTMLInputElement && root.contains(target)) {
+        event.stopImmediatePropagation();
+        if (onTyping(event)) event.preventDefault();
+        return;
+      }
       // Somebody typing in the chat, or a menu that is up over this, has the keys.
       const other = target.closest('input,textarea,[role=dialog]');
       if (other !== null && other !== root) return;

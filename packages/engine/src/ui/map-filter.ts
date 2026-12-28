@@ -3,6 +3,9 @@
  *
  * Nothing chosen is everything shown. Pressing a kind shows that and hides the rest, and pressing
  * a second adds it: one press answers "where are the cafés?", which is what a filter is for.
+ *
+ * What a map is read by stays, quietly: a park or a tower tells somebody where the cafés are. So
+ * does whatever the player has put on it.
  */
 
 import { COMPANY_TYPE_IDS, type CompanyType } from '../career/company-types.js';
@@ -17,7 +20,7 @@ export const MAP_GROUPS: Readonly<Record<MapGroup, string>> = Object.freeze({
   shops: 'Shops',
   parks: 'Parks',
   sights: 'Sights',
-  home: 'Home',
+  home: 'Mine',
 });
 export const MAP_GROUP_IDS = Object.freeze(Object.keys(MAP_GROUPS)) as readonly MapGroup[];
 
@@ -31,6 +34,7 @@ const GROUP_OF: Readonly<Record<MapPin['kind'], MapGroup | null>> = Object.freez
   home: 'home',
   spot: null,
   friend: null,
+  saved: 'home',
 });
 
 /** What several of a kind are called, as their button says it. */
@@ -78,6 +82,10 @@ export function groupsHere({ groups }: MapCounts): readonly MapGroup[] {
   return MAP_GROUP_IDS.filter((id) => groups[id] > 0);
 }
 
+const STAYS: ReadonlySet<MapPin['kind']> = new Set<MapPin['kind']>(['park', 'landmark', 'airport']);
+
+const quietly = (pin: MapPin): MapPin => ({ ...pin, isQuiet: true });
+
 /** The pins that are left, each with only those of its companies that were asked for. */
 export function filterPins(pins: readonly MapPin[], filter: MapFilter): readonly MapPin[] {
   const { groups, types } = filter;
@@ -86,7 +94,9 @@ export function filterPins(pins: readonly MapPin[], filter: MapFilter): readonly
     // Whoever asks for cafes has not stopped wanting to know where their friends are.
     if (pin.kind === 'friend') return [pin];
     const group = GROUP_OF[pin.kind];
-    if (group === null || !groups.includes(group)) return [];
+    if (pin.mark !== undefined || pin.kind === 'home') return [pin];
+    if (group === null) return [];
+    if (!groups.includes(group)) return STAYS.has(pin.kind) ? [quietly(pin)] : [];
     if (pin.within === undefined || types.length === 0) return [pin];
     const within = pin.within.filter(({ type }) => types.includes(type));
     if (within.length === pin.within.length) return [pin];

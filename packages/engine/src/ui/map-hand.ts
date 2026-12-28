@@ -50,6 +50,29 @@ export function wheelFactor(event: Pick<WheelEvent, 'deltaY' | 'deltaMode' | 'ct
   return Math.exp(-far * (event.ctrlKey ? PINCH_RATE : WHEEL_RATE));
 }
 
+/** How near the edge of the map a resting pointer moves it, in CSS pixels. */
+const EDGE_BAND_PX = 46;
+
+/**
+ * Which way a pointer at the edge pushes the map, up to one each way: right and down.
+ *
+ * Gently at first and faster towards the very edge, so that whoever only meant to press something
+ * near it hardly moves anything.
+ */
+export function edgePush(
+  { x, y }: { readonly x: number; readonly y: number },
+  wide: number,
+  high: number,
+): { readonly x: number; readonly z: number } {
+  const push = (at: number, size: number): number => {
+    const inwards = Math.min(at, size - at);
+    if (inwards >= EDGE_BAND_PX) return 0;
+    const much = (1 - Math.max(0, inwards) / EDGE_BAND_PX) ** 2;
+    return at < size / 2 ? -much : much;
+  };
+  return { x: push(x, wide), z: push(y, high) };
+}
+
 export function createMapHand(options: MapHandOptions): MapHand {
   const { root, land, onDrag, onZoom, onPoint, onPress } = options;
   const fingers = new Map<number, Finger>();
@@ -139,7 +162,8 @@ export function createMapHand(options: MapHandOptions): MapHand {
     (event) => {
       event.stopPropagation();
       // A long list on a card scrolls itself.
-      if (event.target instanceof Element && event.target.closest('.upm-list') !== null) return;
+      if (event.target instanceof Element && event.target.closest('.upm-list,.upm-found') !== null)
+        return;
       event.preventDefault();
       if (event.deltaY === 0) return;
       const { x, y } = at(event);
@@ -152,7 +176,9 @@ export function createMapHand(options: MapHandOptions): MapHand {
     root.addEventListener(type, (event) => {
       event.stopPropagation();
       // A press with the mouse is no reason to take the keys away from the walking.
-      if (type !== 'click') event.preventDefault();
+      if (type === 'click') return;
+      if (event.target instanceof HTMLInputElement) return;
+      event.preventDefault();
     });
   }
 

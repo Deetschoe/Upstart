@@ -71,6 +71,14 @@ export interface FollowCamera {
   look(yawRad: number, pitchRad: number): void;
   /** Swings the arm part of the way round towards a heading. `amount` is `0`–`1`. */
   easeYaw(targetRad: number, amount: number): void;
+  /**
+   * Keeps the view as it is while something else has the mouse, such as the map.
+   *
+   * Nothing turns it then: no mouse, stick, finger or car. It also gives back a pointer lock that
+   * is only granted after it was let go of, which a browser does whenever the click that asked
+   * for it and the key that opened the map are close together. The arm still follows the player.
+   */
+  setHeld(isHeld: boolean): void;
   /** Points the arm at once, for a scene that starts facing somewhere in particular. */
   setYaw(yawRad: number): void;
   /**
@@ -148,6 +156,7 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
   let pitch = 0.25;
   let locked = false;
   let enabled = true;
+  let held = false;
   let sway: DizzySway = NO_SWAY;
   let lookScale = 1;
   /**
@@ -200,7 +209,7 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
   }
 
   function turn(yawRad: number, pitchRad: number): void {
-    if (isLookingBack) {
+    if (isLookingBack || held) {
       return;
     }
     yaw -= yawRad * lookScale;
@@ -214,7 +223,18 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
     turn(event.movementX * MOUSE_SENSITIVITY, event.movementY * MOUSE_SENSITIVITY);
   };
 
+  const letPointerGo = (): void => {
+    locked = false;
+    if (document.pointerLockElement === domElement) {
+      document.exitPointerLock();
+    }
+  };
+
   const onPointerLockChange = (): void => {
+    if (held) {
+      letPointerGo();
+      return;
+    }
     locked = enabled && document.pointerLockElement === domElement;
   };
 
@@ -222,7 +242,7 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
     // In builder mode a click selects a feature, and the editor listens on the same canvas
     // without stopping propagation. Grabbing the pointer here would hide the cursor the
     // builder is aiming with and turn its picking coordinates into movement deltas.
-    if (!enabled || locked) {
+    if (!enabled || held || locked) {
       return;
     }
     // Swallowed rather than reported. A browser refuses this for reasons that are not faults
@@ -265,9 +285,19 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
     },
 
     easeYaw(targetRad: number, amount: number): void {
-      if (enabled && !isLookingBack) {
+      if (enabled && !held && !isLookingBack) {
         // The short way round, whatever the two angles have wound up to.
         yaw += wrapped(targetRad - yaw) * amount;
+      }
+    },
+
+    setHeld(isHeld: boolean): void {
+      if (held === isHeld) {
+        return;
+      }
+      held = isHeld;
+      if (held) {
+        letPointerGo();
       }
     },
 
@@ -316,10 +346,7 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
       // will raise. That event is asynchronous, so until it lands this camera would still
       // report itself as holding a lock it has just given up — and waiting on an event to
       // correct your own state is the exact shape of the bug this guard exists to prevent.
-      locked = false;
-      if (document.pointerLockElement === domElement) {
-        document.exitPointerLock();
-      }
+      letPointerGo();
     },
 
     standOff(halfLongerM: number): void {

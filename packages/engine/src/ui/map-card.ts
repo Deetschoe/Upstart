@@ -1,7 +1,7 @@
 /** What a place on the map is, and what can be done about it: a small card beside the place. */
 
 import { COMPANY_TYPES } from '../career/company-types.js';
-import { make, mapIcon, PIN_COLOURS, type MapIcon } from './map-look.js';
+import { make, makeButton, mapIcon, PIN_COLOURS, type MapIcon } from './map-look.js';
 import { keyPicture } from './key-picture.js';
 import { INK } from './paper.js';
 import { iconOf, type MapPin } from './map-pins.js';
@@ -16,10 +16,13 @@ const KINDS: Readonly<Record<MapPin['kind'], string>> = Object.freeze({
   home: 'Home',
   spot: '',
   friend: 'Friend',
+  saved: 'Saved',
 });
 
 /** The few words under a name. */
 export function kindOf(pin: MapPin): string {
+  if (pin.note !== undefined) return pin.note;
+  if (pin.kind === 'home' && pin.mark === 'home') return '';
   const [only, ...more] = pin.within ?? [];
   if (only === undefined) return KINDS[pin.kind];
   if (more.length > 0) return `${String(more.length + 1)} startups`;
@@ -31,6 +34,8 @@ export interface CardState {
   /** Whether somebody can simply be there. */
   readonly canGo: boolean;
   readonly isWaypoint: boolean;
+  /** Whether it is the player's home and whether it has a star. `null` where neither can be. */
+  readonly own?: { readonly isHome: boolean; readonly isStarred: boolean } | null;
   /** The keys that do the same, or `null` for a hand on the mouse. */
   readonly keys: { readonly go: string; readonly way: string } | null;
 }
@@ -51,6 +56,8 @@ const TOOLS_PX = 68;
 export function createMapCard(options: {
   readonly onGo: () => void;
   readonly onWay: () => void;
+  readonly onStar?: () => void;
+  readonly onHome?: () => void;
 }): MapCard {
   const node = make('div', 'upm-card');
   const head = make('div', 'upm-name');
@@ -58,7 +65,16 @@ export function createMapCard(options: {
   const words = make('div');
   const list = make('ul', 'upm-list');
   const buttons = make('div', 'upm-do');
-  head.append(badge, words);
+  const own = make('div', 'upm-own');
+  const star = makeButton('star', 'Save', () => {
+    options.onStar?.();
+  });
+  const live = makeButton('home', 'Make this home', () => {
+    options.onHome?.();
+  });
+  live.classList.add('upm-as-home');
+  own.append(star, live);
+  head.append(badge, words, own);
   node.append(head, list, buttons);
   let wide = 0;
   let high = 0;
@@ -82,7 +98,7 @@ export function createMapCard(options: {
 
   return {
     node,
-    show(pin, { canGo, isWaypoint, keys }): void {
+    show(pin, { canGo, isWaypoint, keys, own: mine = null }): void {
       const as =
         pin === null
           ? ''
@@ -92,12 +108,18 @@ export function createMapCard(options: {
               pin.within?.length,
               canGo,
               isWaypoint,
+              mine?.isHome,
+              mine?.isStarred,
+              pin.kind,
               keys === null ? '' : keys.go + keys.way,
             ].join('|');
       if (as === shownAs) return;
       shownAs = as;
       node.style.display = pin === null ? 'none' : 'flex';
       if (pin === null) return;
+      own.style.display = mine === null ? 'none' : '';
+      star.setAttribute('aria-pressed', String(mine?.isStarred === true));
+      live.setAttribute('aria-pressed', String(mine?.isHome === true));
       badge.innerHTML = mapIcon(iconOf(pin), 20);
       badge.style.background = PIN_COLOURS[pin.kind];
       words.textContent = pin.name;
