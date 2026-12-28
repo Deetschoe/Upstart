@@ -21,6 +21,7 @@ import { pinIcon, type MapPin } from '../ui/map-pins.js';
 import { INK } from '../ui/paper.js';
 import { createBeacon } from './beacon.js';
 import { createOnTrack, offCentre } from './compass.js';
+import { pointOn } from './route.js';
 import { createWayFinder, type Wayfarer } from './way-finder.js';
 import { createWayTrail } from './way-trail.js';
 
@@ -28,6 +29,8 @@ import { createWayTrail } from './way-trail.js';
 const ARRIVED_M = 7;
 /** And this near to where the game sent them when it says that is done, they were there. */
 const STEP_DONE_M = 16;
+/** Where the game sends them may move this far in a frame and be the same place, walking off. */
+const SAME_M = 20;
 const TEAL = [0.15, 0.85, 0.78] as const;
 /** Whether a house is in front of it is looked at this often, at so many points of the line. */
 const LOOK_EVERY_S = 0.2;
@@ -43,6 +46,8 @@ export interface SentTo {
   readonly x: number;
   readonly z: number;
   readonly icon?: IconName;
+  /** The player has just asked for it, so it goes before what they had asked for earlier. */
+  readonly isAsked?: boolean;
 }
 
 export interface WaypointFrame extends Wayfarer {
@@ -54,7 +59,7 @@ export interface WaypointFrame extends Wayfarer {
   /** The street as it is drawn, for what lies on it. */
   readonly streetY: (x: number, z: number) => number;
   readonly camera: PerspectiveCamera;
-  /** Where the story is pointing. It has its own light, and it goes first. */
+  /** Where the story is pointing. It has its own light, whatever the compass shows. */
   readonly story: SentTo | null;
   /** Where to point while the player has picked nothing: the career's next step. */
   readonly otherwise: SentTo | null;
@@ -99,8 +104,8 @@ type Goal = SentTo & {
   readonly icon: IconName;
   readonly colour: string;
   readonly ink?: string;
-  /** Nothing else on the screen says how far it is. */
-  readonly isOwn: boolean;
+  /** Who sends them. Of their own choice nothing else on the screen says how far it is. */
+  readonly by: 'self' | 'story' | 'game';
 };
 
 const looking = new Vector3();
@@ -127,24 +132,46 @@ export function createWaypoint({ budget, container, streets, onCue }: WaypointOp
     z: pin.z,
     icon: pinIcon(pin),
     colour: PIN_COLOURS[pin.kind],
-    isOwn: true,
+    by: 'self',
   });
   /** The same one for as long as it is the same place: this is asked every frame. */
   let lent: Goal | null = null;
-  function sentGoal({ name, x, z, icon = 'flag' }: SentTo): Goal {
-    if (lent?.x !== x || lent.z !== z || lent.name !== name || lent.icon !== icon) {
-      lent = { id: `sent:${name}`, name, x, z, icon, colour: GOAL_COLOUR, ink: INK, isOwn: false };
-    }
+  let steps = 0;
+  function sentGoal({ name, x, z, icon = 'flag' }: SentTo, by: 'story' | 'game'): Goal {
+    const isSame = lent?.name === name && lent.icon === icon && lent.by === by;
+    if (lent !== null && isSame && lent.x === x && lent.z === z) return lent;
+    // By where it is as well as by name: the steps of a story are all called the same.
+    if (lent === null || !isSame || Math.hypot(lent.x - x, lent.z - z) >= SAME_M) steps += 1;
+    lent = { id: `sent:${String(steps)}`, name, x, z, icon, colour: GOAL_COLOUR, ink: INK, by };
     return lent;
   }
   let own: { readonly pin: MapPin; readonly goal: Goal } | null = null;
   function goalOf({ story, otherwise }: WaypointFrame): Goal | null {
-    if (story !== null) return sentGoal(story);
+    // What they picked themselves is what they look for up there. The story's light still burns.
     if (at !== null) {
       if (own?.pin !== at) own = { pin: at, goal: ownGoal(at) };
       return own.goal;
     }
-    return otherwise === null ? null : sentGoal(otherwise);
+    if (story !== null) return sentGoal(story, 'story');
+    return otherwise === null ? null : sentGoal(otherwise, 'game');
+  }
+
+  let asked: SentTo | null = null;
+  /** Asked for on the phone after a place was picked on the map: the last one asked for counts. */
+  function heed({ otherwise }: WaypointFrame): void {
+    const now = otherwise?.isAsked === true ? otherwise : null;
+    if (now !== null && now !== asked) at = null;
+    asked = now;
+  }
+
+  /** Whether whoever sent them to `last` has nothing more for them there, and they are there. */
+  function isStepDone({ story, otherwise, x, z, quiet, isCovered }: WaypointFrame): boolean {
+    if (last === null || last.by === 'self' || quiet || isCovered) return false;
+    if (Math.hypot(last.x - x, last.z - z) >= STEP_DONE_M) return false;
+    const now = last.by === 'story' ? story : otherwise;
+    // Another place asked for at the door of the first is a change of mind.
+    if (now?.isAsked === true) return false;
+    return now === null || Math.hypot(now.x - last.x, now.z - last.z) >= SAME_M;
   }
 
   /** Whether a roof or a hill is in the way. A tree or a car is not worth the asking. */
@@ -170,7 +197,9 @@ export function createWaypoint({ budget, container, streets, onCue }: WaypointOp
     if (routeKey === way && Math.abs(atM - routeFrom) < MAP_STEP_M) return;
     routeKey = way;
     routeFrom = atM;
-    const left: number[] = [];
+    // From beside them, and not from the next corner, which may be a block away.
+    const here = pointOn(way, atM);
+    const left: number[] = here === null ? [] : [here.x, here.z];
     way.alongM.forEach((m, point) => {
       if (m > atM) left.push(way.xz[point * 2]!, way.xz[point * 2 + 1]!);
     });
@@ -226,18 +255,15 @@ export function createWaypoint({ budget, container, streets, onCue }: WaypointOp
     },
     update(frame): void {
       const { x, z, camera, deltaS, marks } = frame;
+      heed(frame);
       arrive(frame);
       const goal = goalOf(frame);
       // A step the game has ticked off while they stood there is an arrival like any other.
-      if (
-        last !== null &&
-        !last.isOwn &&
-        !frame.quiet &&
-        !frame.isCovered &&
-        goal?.id !== last.id &&
-        Math.hypot(last.x - x, last.z - z) < STEP_DONE_M
-      ) {
+      if (last !== null && isStepDone(frame)) {
         strip.arrive(last);
+        // The story has a sound of its own for this.
+        if (last.by === 'game') onCue('arrived');
+        last = null;
       }
       looking.set(0, 0, -1).applyQuaternion(camera.quaternion);
       const yawRad = Math.atan2(-looking.x, -looking.z);
@@ -253,7 +279,7 @@ export function createWaypoint({ budget, container, streets, onCue }: WaypointOp
       }
       last = goal;
       const y = frame.groundY(goal.x, goal.z);
-      beam.update(frame.story === null ? goal : null, y, camera);
+      beam.update(goal.by === 'story' ? null : goal, y, camera);
 
       const bearing = finder.update(frame, goal, deltaS);
       const offRad = offCentre(yawRad, bearing.dx, bearing.dz);
@@ -302,7 +328,7 @@ export function createWaypoint({ budget, container, streets, onCue }: WaypointOp
           ...(goal.ink === undefined ? {} : { ink: goal.ink }),
           offRad,
           isOnTrack: onTrack.isOn,
-          away: goal.isOwn ? formatAway(bearing.leftM) : '',
+          away: goal.by === 'self' ? formatAway(bearing.leftM) : '',
           turn:
             turn === null || !frame.byCar
               ? null

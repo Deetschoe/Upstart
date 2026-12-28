@@ -255,6 +255,8 @@ export interface LayerGoal {
   readonly name: string;
   /** What kind of place it is, for the sign on the compass. A flag where that is not said. */
   readonly icon?: IconName;
+  /** Asked for by the player and not by the game, which is then where the compass points. */
+  readonly isAsked?: boolean;
   readonly x: number;
   readonly z: number;
 }

@@ -88,9 +88,17 @@ export function createMapKeys(options: MapKeysOptions): MapKeys {
   const held = new Set<string>();
   let padWas: readonly boolean[] = [];
   let keyAtMs = -Infinity;
+  /** The key that opened the search, until it is let go: held, it would go on into the field. */
+  let opener = '';
 
   function onKey(event: KeyboardEvent): void {
     keyAtMs = performance.now();
+    if (event.code !== opener) opener = '';
+    else if (event.repeat) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     if (!isOpen() || event.metaKey || event.ctrlKey || event.altKey) return;
     const { target, code } = event;
     if (target instanceof HTMLElement) {
@@ -121,6 +129,7 @@ export function createMapKeys(options: MapKeysOptions): MapKeys {
     } else if (action === undefined) return;
     else if (!event.repeat || REPEATS.has(action)) {
       if (action !== 'close') onHand('keys');
+      if (action === 'search') opener = code;
       onAction(action);
     }
     event.preventDefault();
@@ -128,6 +137,7 @@ export function createMapKeys(options: MapKeysOptions): MapKeys {
   }
   function onKeyUp(event: KeyboardEvent): void {
     held.delete(event.code);
+    if (event.code === opener) opener = '';
   }
   const letGo = (): void => {
     held.clear();

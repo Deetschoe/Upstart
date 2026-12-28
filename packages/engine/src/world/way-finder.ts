@@ -26,6 +26,8 @@ const LOST_S = 1;
 const AGAIN_S = 2.5;
 /** What somebody goes to may walk about this much before the way ends in the wrong place. */
 const MOVED_M = 25;
+/** Nothing drives this far in a frame: it is another place, and the old way does not lead there. */
+const JUMP_M = 20;
 /** From here on, straight there: the door is off the street and the street has done its part. */
 const NEAR_M = { onFoot: 38, driving: 45 } as const;
 /** Between the kerb and the middle of the street nobody is off it. */
@@ -78,6 +80,7 @@ export function createWayFinder(streets: () => StreetMap | null): WayFinder {
   let besideM = 0;
   let offS = 0;
   let sinceS = AGAIN_S;
+  let toWas: { readonly x: number; readonly z: number } | null = null;
 
   function plan(who: Wayfarer, to: { readonly x: number; readonly z: number }): void {
     const map = streets();
@@ -131,15 +134,19 @@ export function createWayFinder(streets: () => StreetMap | null): WayFinder {
       }
       const legs = who.byCar ? 'driving' : 'onFoot';
       sinceS += deltaS;
-      const isElsewhere =
-        planned !== null && Math.hypot(planned.x - to.x, planned.z - to.z) > MOVED_M;
+      const isElsewhere = toWas !== null && Math.hypot(toWas.x - to.x, toWas.z - to.z) > JUMP_M;
+      toWas = { x: to.x, z: to.z };
       if (
         planned === null ||
         isElsewhere ||
         (sinceS > AGAIN_S &&
-          (planned.byCar !== who.byCar || offS > LOST_S || graphOf !== streets()))
+          (planned.byCar !== who.byCar ||
+            offS > LOST_S ||
+            graphOf !== streets() ||
+            Math.hypot(planned.x - to.x, planned.z - to.z) > MOVED_M))
       ) {
-        // The old way goes on being shown until there is a new one, unless it leads elsewhere.
+        // The old way goes on being shown until there is a new one, unless it leads elsewhere. So
+        // the way to a friend in a car follows them, and does not come and go.
         if (isElsewhere) way = null;
         plan(who, to);
       }

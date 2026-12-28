@@ -862,14 +862,15 @@ waypoint, and two presses zoom: getting there is part of the game.
   enough to see.
 - **The beam**, teal and 70 m tall.
 - **The way** along the real streets (`world/route.ts`, `world/way-finder.ts`), as a line on the map. It
-  is looked for a few junctions a frame. A car keeps to one-way streets and would rather not turn round; when it does point the wrong way, the slip shows a U-turn.
-  Off it for a second, you get another. Where there is none, near the door, and in the air, it is a
+  is looked for a few junctions a frame. A car keeps to one-way streets and would rather not turn round;
+  when it does point the wrong way, the slip shows a U-turn. Off it for a second, you get another. Where there is none, near the door, and in the air, it is a
   straight line.
 - **Chalk on the ground** (`world/way-trail.ts`): small arrow heads for the next few dozen metres.
 
 The compass points along the way and not through the houses. It does the same for the next step of a
-career, a delivery and the story, in amber and without the distance, which their card already shows.
-Arriving stamps the sign, and it is gone. A layer can put more signs on it with
+career, a delivery and the story, in amber and without the distance, which their card already shows. A
+place the player picked goes before those, and the last one asked for, on the map or on the phone, goes
+before the one picked earlier. Arriving stamps the sign, and it is gone. A layer can put more signs on it with
 `WorldLayer.compass`.
 
 **It costs nothing while nobody touches it.** Land is on the lower canvas and signs on the upper one,

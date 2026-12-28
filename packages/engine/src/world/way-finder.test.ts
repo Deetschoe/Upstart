@@ -125,4 +125,15 @@ describe('staying on the way', () => {
     expect(finder.way).not.toBe(before);
     expect(finder.way).not.toBeNull();
   });
+
+  it('has a way to a friend in a car all the time, and not every other second', () => {
+    const finder = createWayFinder(() => CORNER);
+    follow(finder, who(), 1, { x: 408, z: 60 });
+    const first = finder.way;
+    for (let z = 60; z < 280; z += 15 / 60) {
+      finder.update(who(), { x: 408, z }, 1 / 60);
+      expect(finder.way).not.toBeNull();
+    }
+    expect(finder.way).not.toBe(first);
+  });
 });
