@@ -270,6 +270,7 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
               prefs: phoneLife.prefs,
               unreadIn: phoneLife.unreadIn,
               takeNotice: phoneLife.takeNotice,
+              isThere: phoneLife.isThere,
             }),
         onClose: () => {
           close();

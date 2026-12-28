@@ -157,6 +157,22 @@ describe('an interview', () => {
     expect(passed).toBe(3);
   });
 
+  it('is a stamp on the phone, with one step lit', () => {
+    const jobAt = (career: Career, companyId: string) =>
+      pageOf(career, 'jobs').rows.find(({ job }) => job?.companyId === companyId)?.job;
+    const lit = (career: Career, companyId: string) =>
+      jobAt(career, companyId)?.steps.filter(({ state }) => state === 'now') ?? [];
+    const career = careerAt(ready);
+    expect(jobAt(career, 'parcel-theory')?.stamp).toBe('hired');
+    expect(jobAt(career, 'halfstack')?.stamp).toBe('interview');
+    expect(lit(career, 'halfstack')).toMatchObject([{ icon: 'pin' }]);
+    talkAt(career, 'halfstack');
+    expect(jobAt(career, 'halfstack')?.stamp).toBe('applied');
+    expect(lit(career, 'halfstack')).toMatchObject([{ icon: 'talk' }]);
+    const turnedDown = careerAt({ ...ready, flags: ['turned-down:halfstack'] });
+    expect(jobAt(turnedDown, 'halfstack')?.stamp).toBe('refused');
+  });
+
   it('is in office hours, and over when the day is', () => {
     const late = careerAt({ ...ready, slot: 2 });
     expect(deskOf(late, 'halfstack')?.replies).toEqual([]);
@@ -275,6 +291,17 @@ describe('the phone', () => {
     career.act('practise');
     expect(career.page()?.lines).toContain('Builder 1 → 2');
     expect(career.card()?.when).toContain('afternoon');
+  });
+
+  it('has one conversation for each person, which says what its row says', () => {
+    const career = careerAt({ day: 7, dollars: 0, shifts: 6 });
+    career.sleep();
+    const { rows } = pageOf(career, 'messages');
+    expect(rows.length).toBeGreaterThan(1);
+    for (const { text, title, talk } of rows) {
+      expect(talk?.id).toBe(title);
+      expect(text.startsWith(talk?.lines[0]?.text ?? 'nothing')).toBe(true);
+    }
   });
 
   it('marks a message as read', () => {

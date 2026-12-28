@@ -102,6 +102,12 @@ export function colourOfName(name: string): string {
   return PEOPLE[sum % PEOPLE.length] ?? '#2b5c8a';
 }
 
+/** With one friend there is no need to say each time which of them it was. */
+function isOneToOne({ names, lines }: FriendsHost): boolean {
+  const theirs = lines.filter(({ isMine }) => !isMine).map(({ from }) => from);
+  return new Set([...names.values(), ...theirs]).size <= 1;
+}
+
 export function createPhoneTalks(options: PhoneTalksOptions): PhoneTalks {
   const { director, friends, pins, clock, signOf } = options;
   let version = 0;
@@ -143,7 +149,8 @@ export function createPhoneTalks(options: PhoneTalksOptions): PhoneTalks {
       friendsAt = friends.version;
       for (const line of friends.lines) {
         if (!note(`friend ${String(line.id)}`) || line.isMine) continue;
-        const text = `${line.from}: ${readPlaceText(line.text)?.name ?? line.text}`;
+        const words = readPlaceText(line.text)?.name ?? line.text;
+        const text = isOneToOne(friends) ? words : `${line.from}: ${words}`;
         coming = { id: FRIENDS_TALK, text, isShown: true };
       }
       isStale = true;
@@ -235,6 +242,7 @@ export function createPhoneTalks(options: PhoneTalksOptions): PhoneTalks {
     if (friends === null || (friends.names.size === 0 && friends.lines.length === 0)) return null;
     const names = [...friends.names.values()];
     const all = pins();
+    const isPair = isOneToOne(friends);
     const lines = friends.lines.map((line): TalkLine => {
       const place = readPlaceText(line.text);
       const when = whens.get(line.id) ?? clock();
@@ -243,7 +251,7 @@ export function createPhoneTalks(options: PhoneTalksOptions): PhoneTalks {
         id: `friend ${String(line.id)}`,
         text: place?.name ?? line.text,
         isMine: line.isMine,
-        by: line.from,
+        by: isPair ? null : line.from,
         when,
         place: place === null ? null : pinOfPlace(place, all, SAME_PLACE_M),
       };

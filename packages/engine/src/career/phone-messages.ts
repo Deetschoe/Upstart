@@ -12,7 +12,7 @@ import { formatDistance } from '../hud/objective.js';
 import { el } from '../places/panel.js';
 import type { PhoneHost } from '../runtime/world-layer.js';
 import { icon, type IconName } from '../ui/icons.js';
-import { PIN_COLOURS } from '../ui/map-look.js';
+import { PIN_COLOURS, WAYPOINT_COLOUR } from '../ui/map-look.js';
 import { pinIcon, type MapPin } from '../ui/map-pins.js';
 import { BRIDGE, INK, INK_SOFT, PAPER, PAPER_SHADE, PARK, addStyle } from '../ui/paper.js';
 import type { CareerDirector, CareerTarget } from './contract.js';
@@ -37,7 +37,6 @@ const STYLE = `
 .gms-list{flex:1;min-height:0;overflow-y:auto;padding:6px 9px 14px;scrollbar-width:none}
 .gfp .gms-talk{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:1px 12px;width:100%;min-height:70px;padding:9px 8px;border-radius:14px;background:none;text-align:left;scroll-margin:10px}
 .gfp .gms-talk:hover{background:${PAPER_SHADE}}
-.gms-talk+.gms-talk{box-shadow:0 -1.5px 0 -.2px rgba(23,35,58,.14)}
 .gms-talk .gpf{grid-row:1/3}
 .gms-talk b{align-self:end;font-size:17px;line-height:1.2;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gms-talk>span{grid-column:2;align-self:start;font-size:15px;line-height:1.3;color:${INK_SOFT};overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -69,7 +68,8 @@ const STYLE = `
 .gms-place>span{display:grid;grid-template-columns:minmax(0,1fr) 34px;align-items:center;gap:0 8px;padding:8px 10px 9px 13px}
 .gms-place b{font-size:15.5px;line-height:1.2;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gms-place small{grid-row:2;margin:0;font-size:13.5px;font-weight:650;color:${INK_SOFT};font-variant-numeric:tabular-nums}
-.gms-place em{grid-row:1/3;grid-column:2;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:${INK};color:#ff8be0;line-height:0}
+.gfp.gph .gms-said:focus-visible{outline-offset:-5px;border-radius:14px}
+.gms-place em{grid-row:1/3;grid-column:2;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:${INK};color:${WAYPOINT_COLOUR};line-height:0}
 .gms-answers{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:7px;max-height:46%;overflow-y:auto;padding:8px 12px 10px;border-top:1.5px dashed rgba(23,35,58,.3);scrollbar-width:none}
 .gfp .gms-answers .gfc-do{width:auto;max-width:100%;min-height:44px;padding:8px 15px 8px 11px;border-radius:22px;text-align:left;scroll-margin:8px}
 .gfp .gms-answers .gfc-do b{font-size:15.5px;line-height:1.25}
@@ -449,7 +449,8 @@ export function createPhoneMessages(options: PhoneMessagesOptions): PhoneAppView
       ([id, node]) =>
         (id.startsWith('act:') && node.getAttribute('aria-disabled') !== 'true') || id === 'show',
     );
-    return answer?.[1] ?? stops.get('quick:I am here') ?? said;
+    const card = [...said.querySelectorAll<HTMLElement>('.gms-place')].at(-1);
+    return answer?.[1] ?? stops.get('quick:I am here') ?? card ?? said;
   }
 
   function enter(id: string): void {

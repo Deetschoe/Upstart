@@ -35,7 +35,7 @@ const WORK_COLOUR = '#2b5c8a';
 const ROOM_COLOUR = '#5b4a9c';
 
 const STYLE = `
-.gpm{position:absolute;inset:0;overflow:hidden}
+.gpm{position:absolute;inset:0;overflow:hidden;overflow:clip}
 .gpm .gpa-map{position:absolute;inset:0}
 .gpm::before{content:'';position:absolute;z-index:1;left:0;right:0;top:0;height:32px;background:${PAPER};pointer-events:none}
 .gpm .gpa-search{position:absolute;z-index:3;left:12px;right:12px;top:39px;height:44px;margin:0;border-radius:22px;background:${PAPER};box-shadow:0 0 0 1.5px ${INK},0 3px 0 1px rgba(23,35,58,.4)}
@@ -45,11 +45,10 @@ const STYLE = `
 .gpm-found{position:absolute;z-index:2;inset:32px 0 0;padding:60px 10px 48px;overflow-y:auto;background:${PAPER}}
 .gfp .gpm-hit{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:0 11px;width:100%;min-height:56px;padding:6px 8px;border-radius:12px;background:none;text-align:left;scroll-margin:60px 0 48px}
 .gfp .gpm-hit:hover{background:${PAPER_SHADE}}
-.gpm-hit+.gpm-hit{box-shadow:0 -1.5px 0 -.2px rgba(23,35,58,.14)}
 .gpm-badge{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;color:#fff;line-height:0}
 .gpm-hit b{font-size:16px;line-height:1.2;font-weight:750;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .gpm-hit small{display:block;font-size:13px;font-weight:600;color:${INK_SOFT};overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gpm-hit span{font-size:14px;font-weight:700;color:${INK_SOFT};font-variant-numeric:tabular-nums}
+.gpm-hit>span:last-child{font-size:14px;font-weight:700;color:${INK_SOFT};font-variant-numeric:tabular-nums}
 .gpm-none{display:flex;justify-content:center;padding:44px 0;color:${INK_SOFT}}
 .gpm-sheet{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:12px 0 44px;border-radius:24px 24px 0 0;background:${PAPER};box-shadow:0 0 0 1.5px ${INK}}
 .gpm-sheet[hidden],.gpm-found[hidden]{display:none}

@@ -9,6 +9,7 @@
 import { formatDistance } from '../hud/objective.js';
 import { el } from '../places/panel.js';
 import { icon, type IconName } from '../ui/icons.js';
+import { WAYPOINT_COLOUR } from '../ui/map-look.js';
 import { BRIDGE, INK, INK_SOFT, PAPER, PARK, addStyle } from '../ui/paper.js';
 import type { CareerDirector, CareerTarget, JobStamp, PhoneJob, PhoneRow } from './contract.js';
 import { actionButton } from './page-panel.js';
@@ -42,7 +43,7 @@ const STYLE = `
 .gpj-stamp[data-is=refused]{color:${BRIDGE}}
 .gpj-stamp[data-is=locked]{color:${INK_SOFT}}
 .gpj-more{display:flex;flex-direction:column;gap:11px;padding:3px 13px 13px}
-.gpj-steps{display:flex;align-items:center;margin:0;padding:0;list-style:none}
+.gpj-steps{display:flex;align-items:center;margin:7px 0 0;padding:0;list-style:none}
 .gpj-step{position:relative;flex:1;display:grid;place-items:center}
 .gpj-step+.gpj-step::before{content:'';position:absolute;right:calc(50% + 21px);left:calc(-50% + 21px);top:50%;height:2px;margin-top:-1px;background:rgba(23,35,58,.3)}
 .gpj-step i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(23,35,58,.38);color:${INK_SOFT}}
@@ -52,7 +53,7 @@ const STYLE = `
 .gpj-more p+p{margin-top:-5px;font-size:14px;font-weight:550;color:${INK_SOFT}}
 .gfp .gpj-go{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;border-radius:23px;background:${INK};color:${PAPER};font-size:17px;font-weight:800;scroll-margin:16px}
 .gfp .gpj-go:hover{background:#26375a}
-.gpj-go .up-icon{line-height:0;color:#ff8be0}
+.gpj-go .up-icon{line-height:0;color:${WAYPOINT_COLOUR}}
 .gpj-more .gfc-does{padding:0}
 .gpj-none{margin:auto;color:${INK_SOFT};opacity:.45}
 @media (max-height:640px){.gfp .gpj-top{min-height:64px;padding-top:7px;padding-bottom:7px}.gpj-list{gap:10px;padding-top:12px}}

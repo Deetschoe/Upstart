@@ -99,6 +99,8 @@ export interface PhonePanelOptions {
   readonly prefs?: Pick<PhonePrefs, 'wallpaper'>;
   /** What is new in an app that counts for itself. `null` leaves it to the page of the rules. */
   readonly unreadIn?: (app: PhoneScreen) => number | null;
+  /** Whether there is any use for an app now. Left out, there is for all of them. */
+  readonly isThere?: (app: PhoneScreen) => boolean;
   /** Something that has come since it was last asked, once. */
   readonly takeNotice?: () => PhoneNotice | null;
   readonly onClose: () => void;
@@ -449,7 +451,9 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
     revision = director.revision;
     pages = director.phone();
     apps = TILE_ORDER.filter(
-      (app) => views[app] !== undefined || pages.some((page) => page.app === app),
+      (app) =>
+        options.isThere?.(app) !== false &&
+        (views[app] !== undefined || pages.some((page) => page.app === app)),
     );
     // A page can be taken away while it is being read: a company that has ended.
     if (open !== null && !apps.includes(open)) open = null;

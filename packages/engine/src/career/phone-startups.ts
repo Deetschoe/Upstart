@@ -12,7 +12,7 @@ import { icon, type IconName } from '../ui/icons.js';
 import { keyPicture } from '../ui/key-picture.js';
 import { mapIcon, WAYPOINT_COLOUR } from '../ui/map-look.js';
 import type { MapPin } from '../ui/map-pins.js';
-import { BRIDGE, INK, INK_SOFT, PAPER, PAPER_SHADE, PARK, addStyle } from '../ui/paper.js';
+import { INK, INK_SOFT, PAPER, PAPER_SHADE, PARK, addStyle } from '../ui/paper.js';
 import { COMPANY_TYPE_IDS, COMPANY_TYPES } from './company-types.js';
 import { bandOf, isTyping, roundButton, type PhoneAppView } from './phone-app.js';
 import { createPhoneMap, type PhoneMap } from './phone-map.js';
@@ -35,12 +35,6 @@ const STYLE = `
 .gpa{display:flex;flex-direction:column;flex:1;min-height:0}
 .gph .gpa .gfc-top{gap:8px}
 .gph .gpa-pair{flex:none;display:flex;padding:2px;border-radius:21px;background:${PAPER_SHADE}}
-.gpa-search{display:flex;align-items:center;gap:8px;margin:11px 14px 0;height:40px;padding:0 9px 0 12px;border-radius:20px;box-shadow:inset 0 0 0 1.5px ${INK}}
-.gpa-search:focus-within{box-shadow:inset 0 0 0 2.5px ${BRIDGE}}
-.gfp.gph .gpa-search input:focus{outline:none!important}
-.gfp .gpa-search input{flex:1;min-width:0;height:100%;border:0;padding:0;background:none;color:${INK};font:inherit;font-size:16px;font-weight:650;outline:none;user-select:text;-webkit-user-select:text}
-.gpa-search input::placeholder{color:${INK_SOFT};opacity:1}
-.gpa-search input::-webkit-search-cancel-button{display:none}
 .gpa-by{display:flex;gap:4px;margin:9px 14px 0;padding:3px;border-radius:11px;background:${PAPER_SHADE}}
 .gfp .gpa-by button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;height:32px;border-radius:8px;background:none;font-size:14.5px;font-weight:750}
 .gfp .gpa-by button[aria-checked=true]{background:${INK};color:${PAPER}}
@@ -52,7 +46,6 @@ const STYLE = `
 .gpa .up-icon{display:block;line-height:0}
 .gpa .gfc-rows{padding-top:2px}
 .gfp .gpa-row{position:relative;flex:none;display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:1px 11px;width:100%;min-height:62px;padding:8px 9px;border-radius:9px;background:none;scroll-margin:10px}
-.gpa-row+.gpa-row{box-shadow:0 -1.5px 0 -.2px rgba(23,35,58,.16)}
 .gfp .gpa-row:hover{background:${PAPER_SHADE}}
 .gfp .gpa-row[aria-pressed=true]{background:${INK};color:${PAPER}}
 .gpa-sign{grid-row:1/3;display:grid;place-items:center;width:42px;height:42px;border-radius:11px;color:#fff;font-size:21px;font-weight:800;box-shadow:inset 0 0 0 2px rgba(23,35,58,.55);text-shadow:0 1px 2px rgba(0,0,0,.45)}
@@ -65,15 +58,6 @@ const STYLE = `
 .gfp .gpa-row[aria-pressed=true] :is(.gpa-role,.gpa-off){color:#c9d0dc}
 .gfp .gpa-row[aria-pressed=true] .gpa-pay{color:#ffd23f}
 .gfp .gpa-row[aria-pressed=true] .gpa-off{color:${WAYPOINT_COLOUR};font-weight:800}
-.gpa-map{position:relative;flex:1;min-height:0;overflow:hidden;background:#a9cbd6;cursor:grab;touch-action:none}
-.gpa-map[data-hand=drag]{cursor:grabbing}
-.gpa-map canvas{position:absolute;inset:0;width:100%;height:100%}
-.gfp.gph .gpa-map canvas:focus-visible{outline-offset:-4px}
-.gpa-cross{display:none;position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border-radius:50%;box-shadow:0 0 0 2px ${INK},inset 0 0 0 2px ${PAPER};pointer-events:none}
-.gpa-map[data-hand=aim] .gpa-cross{display:block}
-.gpa-tools{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:7px}
-.gfp .gpa-tools button{background:${PAPER};box-shadow:0 0 0 1.5px ${INK}}
-.gfp .gpa-tools button:hover{background:${INK};color:${PAPER}}
 .gpa-here{position:absolute;left:8px;right:8px;bottom:8px;max-height:60%;overflow-y:auto;border-radius:13px;background:${PAPER};box-shadow:0 0 0 1.5px ${INK},0 3px 0 1px rgba(23,35,58,.5);padding:4px}
 .gpa-here .gpa-none{padding:10px 0;gap:8px}
 .gpa-none{margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;color:${INK_SOFT}}

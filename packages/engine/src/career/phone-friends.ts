@@ -25,7 +25,6 @@ const STYLE = `
 .gpr{position:absolute;inset:0;padding:32px 0 42px;display:flex;flex-direction:column}
 .gpr-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:10px 12px 18px;scrollbar-width:none}
 .gpr-one{flex:none;display:grid;grid-template-columns:50px minmax(0,1fr) auto auto;align-items:center;gap:0 9px;min-height:70px;padding:0 4px}
-.gpr-one+.gpr-one{box-shadow:0 -1.5px 0 -.2px rgba(23,35,58,.14)}
 .gpr-face{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;color:#fff;font-size:23px;font-weight:850;box-shadow:0 0 0 1.5px ${INK}}
 .gpr-one b{display:block;font-size:17px;line-height:1.2;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gpr-one small{font-size:14px;font-weight:650;color:${INK_SOFT};font-variant-numeric:tabular-nums}

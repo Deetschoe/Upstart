@@ -18,6 +18,7 @@ const SHOWN_S = 4.6;
 const LEAVES_S = 0.24;
 
 const STYLE = `
+.gpn,.gpn>*{box-sizing:border-box}
 .gpn{position:absolute;z-index:5;display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:0 10px;padding:8px 12px 8px 8px;border:0;border-radius:18px;background:${PAPER};color:${INK};box-shadow:0 0 0 2px ${INK},0 4px 0 1px rgba(23,35,58,.5);font:600 14px/1.25 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;text-align:left}
 .gpn>i{width:40px;height:40px;padding:4px;border-radius:12px;line-height:0;box-shadow:0 0 0 1.5px ${INK}}
 .gpn>canvas{width:40px;height:40px;border-radius:50%}

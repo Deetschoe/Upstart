@@ -1861,9 +1861,29 @@ where the companies on the map come from. What the player does with it:
   It cannot be out during a fall, a fast flight or just after a blow, and goes away by itself then.
   The view is in `camera/phone-view.ts`, what is left for the legs and the wheel in
   `runtime/phone-in-hand.ts`, the shell and its apps in `career/phone-*.ts`.
-  Its home screen has Messages, Startups, Jobs, Camera and Photos, and in Story Mode Bank, Calendar and
-  Company as well. `Q` and `E`, the numbers, or L1 and R1 change the app, `Escape` or
+  Its home screen has Messages, Maps, Startups, Jobs, Camera, Photos and Settings, in Online Mode Friends,
+  and in Story Mode Bank, Calendar and Company. An app grows out of its icon and shrinks back into it
+  (`career/phone-motion.ts`: transforms and opacity only, and nothing at all with reduced motion). `Q` and `E`, the numbers, or L1 and R1 change the app, `Escape` or
   Circle goes back and then puts it away. Create tapped is still the map.
+- **What the phone sounds like** is made in code (`audio/phone-sound.ts`): a tap, a page, a message sent
+  and come, a mark, a no, and three rings, each a little different every time and all under the volume
+  of the interface. One press makes one sound.
+- **Messages** (`career/phone-messages.ts`, `career/phone-talks.ts`) has a conversation for each person in
+  the story, with the answers the rules offer under it. In Online Mode it has the friends in the room:
+  the chat that `T` opens, and places, which are sent as `Name @x,z` in an ordinary line of it
+  (`gameplay/place-text.ts`) and shown as a card that leads there. Now and then the city writes too: an
+  invented company that was visited, a café that sold a coffee. Once from each, never twice in five
+  minutes, and real companies never (`career/city-messages.ts`). The bell in a conversation silences it;
+  what comes is still there to read.
+- **What has come drops in from the top**, on the phone while it is out and under the compass while it is
+  not (`career/phone-notice.ts`). What friends say is over the street already and is not said twice.
+- **Maps** (`career/phone-places.ts`) is the big map in the hand: the same search, waypoint, stars and home.
+  Its round buttons are Home, the room and the work of the story, and every place with a star. A place
+  shows its distance and the way first, and Go sets the waypoint and puts the phone away. A star can have
+  one of twelve pictures, and any address can be Home.
+- **Jobs** (`career/phone-jobs.ts`) has a card a job, with its steps as a row of pictures and how you stand
+  with them as a stamp. The plate on a card is the one the game hangs at that door, never a real logo.
+- **Settings** has four wallpapers and the ring, kept with the silenced conversations in `upstart.phone`.
 - **Startups** has every company, as a list or on a map, by pay, distance or name, by kind of company
   and by who is hiring, with a search. A press sets the waypoint. What a row says about work and pay is
   worked out by `packages/game/src/career/startups.ts` from the rules of hiring themselves.

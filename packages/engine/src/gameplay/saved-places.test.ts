@@ -8,6 +8,7 @@ import {
   placeOf,
   readSavedPlaces,
   SAVED_PLACES_KEY,
+  savedPin,
   withSavedPins,
   type SavedStorage,
 } from './saved-places.js';
@@ -35,6 +36,20 @@ const house: MapPin = {
 };
 
 describe('saved places', () => {
+  it('can have a picture of their own, which is still there the next time', () => {
+    const storage = memory();
+    const first = createSavedPlaces(storage);
+    first.toggleStar(placeOf(cafe));
+    first.setIcon(cafe.id, 'love');
+    first.setIcon('nowhere', 'love');
+    const again = createSavedPlaces(storage);
+    expect(again.starred).toMatchObject([{ id: cafe.id, icon: 'love' }]);
+    expect(savedPin(again.starred[0] ?? placeOf(cafe)).own).toBe('love');
+    // One that somebody wrote in by hand is no picture.
+    const text = (storage.text ?? '').replace('love', 'skull');
+    expect(readSavedPlaces(text).starred[0]).not.toHaveProperty('icon');
+  });
+
   it('are there again the next time', () => {
     const storage = memory();
     const first = createSavedPlaces(storage);

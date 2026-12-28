@@ -41,6 +41,8 @@ export interface PhoneLife {
   /** Something new to be read, on any page. Fit for every frame. */
   readonly hasNews: boolean;
   unreadIn(app: PhoneScreen): number | null;
+  /** Without rooms to meet in there is nobody to invite. */
+  isThere(app: PhoneScreen): boolean;
   /** The player has been up to see them. */
   visited(company: CompanyRecord): void;
   update(frame: WorldFrame): void;
@@ -103,6 +105,8 @@ export function createPhoneLife(options: PhoneLifeOptions): PhoneLife {
       return hasOthers || talks.unread > 0;
     },
     unreadIn: (app) => (app === 'messages' ? talks.unread : null),
+
+    isThere: (app) => app !== 'friends' || (host.friends?.entries().length ?? 0) > 0,
 
     visited(company): void {
       if (!isOpenCity || company.kind !== 'invented') return;
