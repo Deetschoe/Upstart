@@ -127,6 +127,7 @@ const VERBS: readonly {
   { starts: 'to take the bike', icon: 'bike', says: 'take the', alone: 'bike' },
   { starts: 'to take the ', icon: 'car', says: 'take the' },
   { starts: 'to break into the ', icon: 'fist', says: 'break into the' },
+  { starts: 'to ring the bell', icon: 'bell', says: 'ring the bell', alone: '' },
   { starts: 'to order', icon: 'drink', says: '', alone: 'Order' },
 ]);
 

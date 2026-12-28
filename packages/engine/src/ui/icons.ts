@@ -98,6 +98,8 @@ const DRAWINGS = Object.freeze({
   minus: '<path d="M5.2 12c4.5-.1 9.1-.1 13.6 0"/>',
   /** The arrow on every compass: where you are. */
   here: '<path d="M19.8 4.2 4.3 10.7l6.8 2.2 2.3 6.8Z"/>',
+  /** One on a spring beside a door. */
+  bell: '<path d="M5.4 16.6c1.5-1.5 1.8-3.3 1.9-6 .1-3 1.8-4.9 4.7-4.9s4.6 1.9 4.7 4.9c.1 2.7.4 4.5 1.9 6-4.4.4-8.8.4-13.2 0ZM10 19.3c.9 1.5 3.1 1.5 4 0M12 5.5V3.4M4 6.2c-.7 1.2-1 2.5-1 3.9M20 6.2c.7 1.2 1 2.5 1 3.9"/>',
   /** Down out of the sky onto a spot. */
   drop: '<path d="M12 3v10.5M7.8 9.7l4.2 4.2 4.2-4.2M7.5 15.2c-2.6.6-4 1.5-4 2.5 0 1.9 3.7 3 8.5 3s8.5-1.1 8.5-3c0-1-1.4-1.9-4-2.5"/>',
 } as const);

@@ -2,6 +2,7 @@ import type { WorldLayerFactory } from '../runtime/world-layer.js';
 import { createSfFurnitureLayer } from '../world/sf-furniture-layer.js';
 
 import { createAirportLayer } from './airport-layer.js';
+import { createAlamoLayer } from './alamo-layer.js';
 import { createPeopleLayer } from './people-layer.js';
 import { createPlacesLayer } from './places-layer.js';
 import { createSoundLayer } from './sound-layer.js';
@@ -13,6 +14,7 @@ export const WORLD_LAYERS: readonly WorldLayerFactory[] = Object.freeze([
   createPeopleLayer,
   createPlacesLayer,
   createAirportLayer,
+  createAlamoLayer,
   createTrafficLayer,
   createSfFurnitureLayer,
   createStreetLifeLayer,
