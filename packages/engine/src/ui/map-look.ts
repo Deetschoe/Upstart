@@ -7,7 +7,7 @@
 
 import type { CompanyType } from '../career/company-types.js';
 import { iconMarkup, iconPath, type IconName } from './icons.js';
-import type { MapPin } from './map-pins.js';
+import type { MapPin, SightSign } from './map-pins.js';
 import {
   addPaperStyle,
   addStyle,
@@ -50,7 +50,7 @@ export const PIN_COLOURS: Readonly<Record<MapPin['kind'], string>> = Object.free
 });
 
 export type MapIcon =
-  MapPin['kind'] | CompanyType | 'plus' | 'minus' | 'me' | 'close' | 'way' | 'go';
+  MapPin['kind'] | CompanyType | SightSign | 'plus' | 'minus' | 'me' | 'close' | 'way' | 'go';
 
 const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   company: 'company',
@@ -58,6 +58,11 @@ const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   shop: 'bag',
   park: 'tree',
   landmark: 'tower',
+  clockTower: 'clockTower',
+  column: 'column',
+  rotunda: 'rotunda',
+  sails: 'sails',
+  ballpark: 'ballpark',
   airport: 'plane',
   home: 'rent',
   spot: 'pin',

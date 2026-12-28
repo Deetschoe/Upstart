@@ -20,6 +20,8 @@ export interface Paint {
   readonly region?: RegionName;
   /** One of the café's own pictures, in place of a region of the shop sheet. */
   readonly art?: ArtName;
+  /** A piece of some other picture: left, low, right and high, as fractions of it. */
+  readonly uv?: readonly [u0: number, v0: number, u1: number, v1: number];
   /** Multiplies the picture, or is the whole colour where there is none. */
   readonly hex?: number;
   /** Shines by itself: skips the baked light and is this many times brighter than paint. */
@@ -88,6 +90,10 @@ export class PlaceBuilder {
   }
 
   private uvOf(paint: Paint): ReturnType<typeof regionUv> {
+    if (paint.uv !== undefined) {
+      const [u0, v0, u1, v1] = paint.uv;
+      return { u0, v0, u1, v1 };
+    }
     return paint.art === undefined
       ? regionUv(paint.region ?? 'white')
       : artUv(paint.art, this.page);
@@ -150,7 +156,7 @@ export class PlaceBuilder {
   }
 
   private corner(at: Point, normal: Point, u: number, v: number, paint: Paint): void {
-    const to = paint.art === undefined ? this.plain : this.pictures;
+    const to = paint.art === undefined && paint.uv === undefined ? this.plain : this.pictures;
     to.positions.push(...at);
     to.normals.push(...normal);
     to.uvs.push(u, v);

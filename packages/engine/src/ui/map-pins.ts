@@ -22,6 +22,9 @@ import { clampToEdge, mapScreenX, mapScreenY, type MapView } from './map-view.js
 
 export { WAYPOINT_COLOUR };
 
+/** Buildings with an outline everybody knows have a drawing of their own. */
+export type SightSign = 'clockTower' | 'column' | 'rotunda' | 'sails' | 'ballpark';
+
 export interface MapPin {
   readonly id: string;
   readonly name: string;
@@ -31,6 +34,7 @@ export interface MapPin {
    */
   readonly kind:
     'cafe' | 'shop' | 'company' | 'park' | 'landmark' | 'airport' | 'home' | 'spot' | 'friend';
+  readonly sign?: SightSign;
   /** One of very many: without a name until the map is close enough to tell them apart. */
   readonly isMinor?: boolean;
   readonly x: number;
@@ -275,7 +279,7 @@ export function nameHeight(
 /** What a place is, as a picture. A company on its own shows what it does. */
 export function iconOf(pin: MapPin): MapIcon {
   const [only, ...more] = pin.within ?? [];
-  return only !== undefined && more.length === 0 ? only.type : pin.kind;
+  return only !== undefined && more.length === 0 ? only.type : (pin.sign ?? pin.kind);
 }
 
 /** Half the height of a sign. */

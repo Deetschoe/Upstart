@@ -10,7 +10,7 @@ const LANDMARK_NEAR_M = 45;
 const AIRPORT_NEAR_M = 25;
 
 export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
-  ...PARKS.map(({ id, name, x, z, stand }) =>
+  ...PARKS.map(({ id, name, x, z, stand, sign }) =>
     Object.freeze({
       id: `park ${id}`,
       name,
@@ -19,9 +19,10 @@ export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
       z,
       stand,
       nearM: PARK_NEAR_M,
+      ...(sign && { sign }),
     }),
   ),
-  ...LANDMARKS.map(({ id, name, x, z, stand }) =>
+  ...LANDMARKS.map(({ id, name, x, z, stand, sign }) =>
     Object.freeze({
       id: `landmark ${id}`,
       name,
@@ -30,6 +31,7 @@ export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
       z,
       stand,
       nearM: LANDMARK_NEAR_M,
+      ...(sign && { sign }),
     }),
   ),
   Object.freeze({
