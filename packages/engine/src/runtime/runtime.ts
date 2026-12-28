@@ -1687,6 +1687,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const hud: Hud = createHud(container, {
     reduceMotion: () => accessibility.reduceMotion,
     onPhone: () => {
+      // A chat that loses the keyboard closes, as it does for a click on the street. The tile takes
+      // no focus of its own, so without this a click on it in the middle of a line did nothing.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       openPhone();
     },
   });
@@ -4952,9 +4955,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     if (hasPhone) {
       const { create, west } = gamepad.labels;
-      // In hand it is used like anything else that is. Only a pad can have it there.
-      phoneTile.key = !padInUse ? 'P' : quickBar.isPhone ? west : create;
-      phoneTile.isHeld = padInUse && !quickBar.isPhone;
+      // In hand it is used like anything else that is, on foot. At a wheel that button is the brake.
+      const isUsed = quickBar.isPhone && mode === 'onFoot';
+      phoneTile.key = !padInUse ? 'P' : isUsed ? west : create;
+      phoneTile.isHeld = padInUse && !isUsed;
       phoneTile.isNew = layers?.phoneHasNews === true;
       phoneTile.isInHand = quickBar.isPhone;
     }

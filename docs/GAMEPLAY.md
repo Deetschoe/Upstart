@@ -433,7 +433,8 @@ Built, in `gameplay/trash.ts`, with the drawing in `trash-visuals.ts`, the shape
   controller L1 / R1 step through the slots, Square consumes and Triangle opens the screen.
 - **The phone is the last tile of the bar and not a slot.** It stands a little apart, wherever there
   is a phone, with its key on it and a red dot while something on it is unread. `8`, `P`, a click with
-  a free pointer, or Create held opens it. L1 / R1 stop at it as well, and Square opens it then.
+  a free pointer, or Create held opens it. L1 / R1 stop at it as well, and on foot Square opens it
+  then; at a wheel Square is the handbrake, so the tile goes on showing Create.
   Nothing can be put in its place and it cannot be dropped, eaten or crafted with, because the bag
   does not know it exists: `gameplay/quick-bar.ts` is where the two meet. While it is in hand no slot
   is, so Square never eats what is not lit.
