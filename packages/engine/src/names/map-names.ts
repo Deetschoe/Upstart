@@ -54,14 +54,25 @@ const ASIDE: readonly number[] = Object.freeze([0, 0.22, -0.22]);
 const MOST_NAMES = 150;
 /** Of the grid that remembers what is taken, in CSS pixels. */
 const CELL_PX = 7;
-/** Leaning less than this off the upright, a name reads upwards whichever way its street leans. */
+/**
+ * Leaning less than this off the upright, a name reads downwards whichever way its street leans,
+ * as those of the city's grid do, which leans a little further. Side by side they have to agree.
+ */
 const UPRIGHT = 0.04;
+
+/**
+ * The browser draws every letter anew for every angle it is asked for, and the streets have
+ * hundreds, some of which change with the zoom. This far apart nobody sees that they are steps,
+ * and the first zoom of a map no longer drops one frame in ten.
+ */
+const ANGLE_STEP = Math.PI / 90;
 
 /** The way a name lies on a line that runs so: never upside down. */
 export function readingAngle(dx: number, dy: number): number {
   const long = Math.hypot(dx, dy) || 1;
-  const isBack = Math.abs(dx / long) < UPRIGHT ? dy > 0 : dx < 0;
-  return isBack ? Math.atan2(-dy, -dx) : Math.atan2(dy, dx);
+  const isBack = Math.abs(dx / long) < UPRIGHT ? dy < 0 : dx < 0;
+  const angle = isBack ? Math.atan2(-dy, -dx) : Math.atan2(dy, dx);
+  return Math.round(angle / ANGLE_STEP) * ANGLE_STEP;
 }
 
 interface Drawn {

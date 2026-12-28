@@ -61,13 +61,15 @@ const paint = (at: MapView, here: string | null = null, taken: readonly MapBox[]
 const names = (written: readonly Written[]): string[] => [...new Set(written.map((w) => w.text))];
 
 describe('the names of the streets on a map', () => {
-  it('reads from left to right, or upwards', () => {
+  it('reads from left to right, or downwards', () => {
     expect(readingAngle(1, 0)).toBeCloseTo(0);
     expect(readingAngle(-1, 0)).toBeCloseTo(0);
-    expect(readingAngle(0, 1)).toBeCloseTo(-Math.PI / 2);
-    expect(readingAngle(0, -1)).toBeCloseTo(-Math.PI / 2);
+    expect(readingAngle(0, 1)).toBeCloseTo(Math.PI / 2);
+    expect(readingAngle(0, -1)).toBeCloseTo(Math.PI / 2);
     // A hair to either side of upright they still agree with each other.
     expect(readingAngle(0.01, 1)).toBeCloseTo(readingAngle(-0.01, 1), 1);
+    // And with the streets of the city's grid, which lean by about five degrees.
+    expect(readingAngle(-0.01, 1)).toBeCloseTo(readingAngle(0.09, 1), 0);
     for (const { angle } of paint(view(1))) expect(Math.abs(angle)).toBeLessThan(1.6);
   });
   it('has the wide streets first and the alleys last', () => {
