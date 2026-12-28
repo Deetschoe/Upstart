@@ -201,7 +201,7 @@ part). As one program it took about 150 ms a frame downtown at 2880x1800 on an M
 11 ms, with the same picture. Squares from 1.5 km away are drawn in one go by a sixth, `distant`,
 because every part is a draw call for every square in view.
 
-`world/sf-files.ts` downloads them, starting from the menu when Free Roam is chosen, and
+`world/sf-files.ts` downloads them, starting from the menu when Online Mode is chosen, and
 `world/sf-preview.ts` puts them in the scene. If they are missing or were made for another
 calibration, `world/sf-source.ts` loads the original GLB and does the same work in the browser. The
 Mission never asks for any of this.
@@ -215,7 +215,7 @@ house, and every junction reachable. It fails when one script is run without the
 ### Companies
 
 `content/companies/companies.json` holds the companies and the doors of their buildings, and is only
-downloaded by a career or Free Roam. `career/career-layer.ts` in the engine puts the doors, lobbies,
+downloaded by Story Mode or Online Mode. `career/career-layer.ts` in the engine puts the doors, lobbies,
 offices, phone and work on the map, and asks a `CareerDirector` for every rule. `src/career.ts` hands it
 the one from `packages/game`. See `docs/CAREER.md`.
 
@@ -230,7 +230,7 @@ Mission bake, `content/models`, `content/sf`, `content/companies`, the calibrati
 the game plays those in place of the rest (`audio/public-sounds.ts`); `pnpm build:static:all-sounds`
 takes them all. It has no authoring endpoints and no relay. `node scripts/check-bundle-budget.mjs`
 checks the 8 MB limit, which it counts as 8 MiB, on `dist/`. The city files are not in `dist/`, because
-only Free Roam and the airport download them.
+only Story Mode, Online Mode and the airport download them.
 
 ---
 
@@ -516,8 +516,8 @@ other change:
   no rain, no wind that anything else feels, no overcast state and no forecast. A cloud is
   scenery at altitude, not a system.
 - No server-side persistence. Editor deltas are written into the working copy by dev
-  middleware and committed by hand; that is authoring, not persistence. (Multiplayer and
-  sign-in have since been built — see §7 for sign-in and the one piece of it still open.)
+  middleware and committed by hand; that is authoring, not persistence. (Multiplayer has
+  since been built. There are no accounts; see §7.)
 
 Built since Phase 0, and therefore no longer deferred:
 
@@ -679,54 +679,15 @@ kind of edit.
 
 ---
 
-## 7. Sign-in: Sojo, and nothing else
+## 7. Who a player is: a name and a character, and no account
 
-Upstart has exactly one account system and does not own it. **Sojo** (sojo.gg) is the
-game's sign-in: a player proves an X account once in Sojo's own frame, and the game gets a
-short-lived, audience-bound token and a pairwise id. Decided 2026-10-26; the rules it binds
-us to are at https://sojo.gg/agents.txt and they are not optional — breaking them suspends
-the game:
+There is no sign-in. Between 2026-10-26 and 2026-12-27 a player could sign in with X through Sojo;
+the owner took it out in favour of making your own character, and the wait for Sojo's frame went
+with it. The menu loads nothing from anybody else's server.
 
-- No Sign in with X/Google/Apple/Discord, no email and password, no auth service, and no
-  accounts of our own. Sign-in UI is drawn only by Sojo's frame or on sojo.gg.
-- Sojo identities are never exported, resold or copied into an account system of ours.
-- No key appears in code, a page, or a commit. `SOJO_SERVER_KEY` lives in the root `.env`,
-  which the CLI writes and git ignores; the relay reads it from the environment.
-
-### Where it lives
-
-| Piece                                               | Where                                        | Owner       |
-| --------------------------------------------------- | -------------------------------------------- | ----------- |
-| The SDK, the session, the pill, client events       | `src/sojo.ts`                                | Shared      |
-| The sign-in button on the first-run screen          | `packages/engine/src/ui/character-select.ts` | Claude Code |
-| Token verification on the relay (`verifySojoToken`) | `server/`                                    | Codex #2    |
-| A token field on the join message                   | `packages/shared/src/net-control.ts`         | Shared      |
-
-The engine knows nothing about Sojo. It takes a `SignInProvider` — a current handle and a
-`signIn()` to run from the click — and that seam is the whole of its involvement. The shell
-builds the provider from the SDK, and it is the only module that imports `@sojogg/sdk`.
-
-### What a player is called
-
-A signed-in player's street name is their handle with an `@`; a guest types a name, and a
-typed name may not begin with `@`. The `@` is therefore a proof, which is why a stored
-handle is dropped the moment its sign-in has lapsed, and why the character screen makes the
-field read-only once Sojo has answered. Anything that persists is keyed on `sub`, Sojo's
-pairwise id — never the handle, which a player can change on X and a stranger can later own.
-
-### Still open: the relay does not verify the token yet
-
-Today the relay accepts a join on a name alone, so a signed-in player's handle is proved to
-the browser and merely asserted to everyone else. Closing that is an interface change under
-§1's ownership rule, in order:
-
-1. `packages/shared`: an optional `token: string | null` on the join message (optional with
-   a documented default — no `NET_SCHEMA_VERSION` bump), and a rule that a name beginning
-   with `@` is rejected unless it matches a verified token's handle.
-2. `packages/net`: `connect()` takes the token and sends it; `RelayClient` exposes the
-   verified `sub` the relay echoes.
-3. `server/`: `verifySojoToken(token, { aud: 'grandfun', allowTest: SOJO_ENV === 'dev' })`
-   on join; the roster carries the verified handle; `sendSojoEvents` with the server key for
-   `upstart.verified` and anything that counts (rounds, money, recruits).
-
-Until step 3 lands, nothing that costs or grants anything may trust a handle.
+- A player types a name, or takes a random one, and dresses a character by hand
+  (`ui/creator.ts`). Both are kept in this browser under `upstart.identity`
+  (`ui/player-identity.ts`), and only the name, the body and the colours go to the relay.
+- A name proves nothing, so nothing that costs or grants anything may trust one.
+- Names used to start with an `@` where somebody had signed in. `plainName` drops the sign from a
+  stored name and from a typed one, so those players keep their name, their character and their saves.

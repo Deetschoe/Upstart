@@ -123,6 +123,7 @@ import {
   type PadFrame,
   type PadLabels,
 } from '../input/gamepad.js';
+import { createHold } from '../input/hold.js';
 import { createHaptics, type Haptics, type HapticSources } from '../input/haptics.js';
 import {
   createKeyboard,
@@ -156,7 +157,7 @@ import {
   type ChatReply,
   type ChatTone,
 } from '../ui/chat.js';
-import { createTravelCover } from '../ui/travel-cover.js';
+import { COVER_FADE_MS, createTravelCover } from '../ui/travel-cover.js';
 import { createMapPanel, type MapPanel, type MapSource } from '../ui/map.js';
 import { besideTheMap, phoneAsMap, type MapPin } from '../ui/map-pins.js';
 import { createDoorFade } from '../places/door-fade.js';
@@ -195,6 +196,7 @@ import {
   createLayerStack,
   createStage,
   type Destination,
+  type Shortcut,
   type LayerStack,
   type WorldFrame,
   type WorldHost,
@@ -889,6 +891,17 @@ const TRAVEL_NAMES: Readonly<Record<Destination, string>> = Object.freeze({
   airport: 'SFO',
   city: 'the city',
 });
+/** The same on the one line there is while driving. */
+const SHORTCUT_NAMES: Readonly<Record<Destination, string>> = Object.freeze({
+  mission: 'Mission',
+  airport: 'SFO',
+  city: 'City',
+});
+/** Long enough that nobody skips a drive with a stray finger. */
+const SKIP_HOLD_S = 0.8;
+/** The cover stays for the first frames at the far end, and for as long as the land there needs. */
+const SKIP_COVER_MS = 500;
+const SKIP_LONGEST_MS = 5000;
 /** A key and a picture, and the player is looking at a city rather than at them. */
 const CONTROL_HINT_MS = 7000;
 /** Twenty per cent per press, against the 0.4–4 clamp `placed-buildings.ts` enforces. */
@@ -3759,6 +3772,50 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
   }
 
+  const skipHold = createHold(SKIP_HOLD_S);
+  const skipMovers: Blocker[] = [];
+
+  /** The rest of the drive, while the player may leave it out. Cars online are the server's. */
+  function shortcutHere(): Shortcut | null {
+    return mode === 'driving' &&
+      riding === 'car' &&
+      vehicleNet === null &&
+      health > 0 &&
+      !travelling &&
+      !map.open
+      ? (layers?.shortcut ?? null)
+      : null;
+  }
+
+  /** The same car, with the same driver, at the end of the road they are on. */
+  async function skipDrive({ to, spots, isBuilt }: Shortcut): Promise<void> {
+    const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+    travelling = true;
+    mixer.cue('travel');
+    travelCover.show(`On the way to ${TRAVEL_NAMES[to]}`);
+    try {
+      await pause(COVER_FADE_MS);
+      const roomM = (loan?.ride.halfLengthM ?? CAR_HALF_LENGTH_M) + 1;
+      const isFree = ({ x, z }: Pose): boolean => {
+        skipMovers.length = 0;
+        layers?.collectMovers(x, z, roomM, skipMovers);
+        return skipMovers.length === 0;
+      };
+      const spot = spots.find(isFree) ?? spots[0];
+      if (spot === undefined || mode !== 'driving' || riding !== 'car') return;
+      drivenCar().park(spot.x, spot.z, spot.headingRad);
+      follow.setYaw(spot.headingRad + Math.PI);
+      follow.snap();
+      gamepad.release();
+      const sinceMs = performance.now();
+      await pause(SKIP_COVER_MS);
+      while (!isBuilt() && performance.now() - sinceMs < SKIP_LONGEST_MS) await pause(50);
+    } finally {
+      travelling = false;
+      travelCover.hide();
+    }
+  }
+
   const layerHost: WorldHost = {
     container,
     scene,
@@ -5078,6 +5135,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     mapTrip.step(deltaS);
     loan?.report();
     stepLayers(deltaS);
+    const shortcut = shortcutHere();
+    if (skipHold.step(shortcut !== null, intent.skipHeld, deltaS) && shortcut !== null) {
+      void skipDrive(shortcut);
+    }
     stepStory(deltaS);
     party?.update(
       deltaS,
@@ -5568,7 +5629,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           : `${key(held.rightTrigger)}${picture('bike', 'pedal')} ${key(held.leftTrigger)}${picture('brake', 'brake')} ${key(held.east)}${picture('leave', 'hop off')}`;
       }
       const boostKey = `${key(held?.south ?? 'Space')}${picture('boost', 'boost')}`;
-      const rest = `${key(held?.rightShoulder ?? 'Shift')}${picture('brake', 'handbrake')} ${key(useKey)}${picture('leave', 'get out')}`;
+      const shortcut = shortcutHere();
+      const skip =
+        shortcut === null
+          ? null
+          : `${key(held?.leftShoulder ?? 'G')}${picture('skip', 'hold to skip to')}${SHORTCUT_NAMES[shortcut.to]}`;
+      if (skip !== null && skipHold.share > 0) return `${skip}${gauge(skipHold.share)}`;
+      const leave = `${key(useKey)}${picture('leave', 'get out')}`;
+      // The offer takes the handbrake's place, so that the line stays one line.
+      const rest =
+        skip === null
+          ? `${key(held?.rightShoulder ?? 'Shift')}${picture('brake', 'handbrake')} ${leave}`
+          : `${leave} ${skip}`;
       // The meter is something the player is spending, and nothing else on the screen or in the
       // engine's note carries it, so the prompt line is the gauge.
       if (boost.recharging) {

@@ -71,7 +71,7 @@ export function createCareerCard(
   const { skyMs = Date.now, nowMs = Date.now } = options;
   addCareerStyle();
   const root = el('section', 'gfc-hud');
-  root.setAttribute('aria-label', 'Career');
+  root.setAttribute('aria-label', 'Story Mode');
   root.hidden = true;
   const card = el('div', 'gfc-panel gfc-ticket');
 

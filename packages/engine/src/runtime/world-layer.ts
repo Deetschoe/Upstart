@@ -245,6 +245,15 @@ export interface LayerGoal {
   readonly z: number;
 }
 
+/** The rest of a long drive, for a driver who would rather be there. */
+export interface Shortcut {
+  readonly to: Destination;
+  /** Where the car can stand at the other end, the best place first. */
+  readonly spots: readonly WorldPose[];
+  /** Whether what is round the player can be seen yet. Asked once they are there. */
+  isBuilt(): boolean;
+}
+
 export interface WorldLayer {
   readonly id: string;
   /** Every frame, after the player and the car have moved and before the picture is drawn. */
@@ -300,6 +309,8 @@ export interface WorldLayer {
   readonly pins?: readonly MapPin[];
   /** Where travelling to a destination puts the player down, or `null` if not this layer's. */
   arrival?(to: Destination): WorldPose | null;
+  /** The way past the drive the player is on, while they may take it. The same one until then. */
+  readonly shortcut?: Shortcut | null;
   /**
    * Somebody else is about to move the player: a chapter, a trip, a hospital. Shut the room they
    * are in and whatever they were doing in it now, and say that they left.
@@ -343,6 +354,7 @@ export interface LayerStack {
   readonly goal: LayerGoal | null;
   readonly pins: readonly MapPin[];
   arrival(to: Destination): WorldPose | null;
+  readonly shortcut: Shortcut | null;
   vacate(): void;
   standIns(): readonly Mesh[];
   dispose(): void;
@@ -421,6 +433,9 @@ export function createLayerStack(
       return first((layer) => layer.pins) ?? NO_PINS;
     },
     arrival: (to) => first((layer) => layer.arrival?.(to)),
+    get shortcut() {
+      return first((layer) => layer.shortcut);
+    },
     standIns: () => layers.flatMap((layer) => layer.standIns?.() ?? []),
     vacate(): void {
       for (const layer of layers) {

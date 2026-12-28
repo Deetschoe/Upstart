@@ -108,7 +108,10 @@ export interface Walker {
 }
 
 export function createWalker(
-  who: { readonly person: Person } | { readonly strangerSeed: number },
+  who:
+    | { readonly person: Person }
+    | { readonly strangerSeed: number }
+    | { readonly look: CharacterLook },
   x: number,
   z: number,
   headingRad: number,
@@ -120,7 +123,8 @@ export function createWalker(
   const strangerIdle: readonly Idle[] = ['phone', 'phone', 'hands-on-hips', 'plain', 'look-up'];
   return {
     person,
-    look: 'person' in who ? who.person.look : strangerLook(who.strangerSeed),
+    look:
+      'person' in who ? who.person.look : 'look' in who ? who.look : strangerLook(who.strangerSeed),
     voice: person?.voice ?? STRANGER_VOICE,
     idle:
       haunt === undefined

@@ -10,7 +10,8 @@ import { BatchedMesh, Color, Euler, Matrix4, Vector3, type Material } from 'thre
 
 import type { SceneBudget } from '../render/scene-budget.js';
 import { gapToPoint, type Touch } from './contact.js';
-import { personIn, SEATS } from './driver-shapes.js';
+import { JACKETS, personIn } from './driver-looks.js';
+import { SEATS } from './driver-shapes.js';
 import type { Car } from './driving.js';
 import { STREET_SADDLE } from './handling.js';
 import type { Light } from './lanes.js';
@@ -58,9 +59,7 @@ const PAINTS = Object.freeze(
 );
 const VAN_PAINTS = Object.freeze([0xeceae3, 0xb9cbd6, 0xe0d3a8].map((hex) => new Color(hex)));
 const CAB_PAINTS = Object.freeze([0x3d6fa3, 0xb5523c, 0x47705a].map((hex) => new Color(hex)));
-const JACKETS = Object.freeze(
-  [0xe3d43a, 0xe8743a, 0x4f9fd0, 0xd65a8a].map((hex) => new Color(hex)),
-);
+const JACKET_PAINTS = Object.freeze(JACKETS.map((hex) => new Color(hex)));
 const WHITE = new Color(0xffffff);
 const WAYMORE_WHITE = new Color(0xf4f5f3);
 const BUS_CREAM = new Color(0xe9e4d6);
@@ -76,7 +75,7 @@ export function paintOf(kind: VehicleKind, look: number): Color {
   if (kind === 'van') return from(VAN_PAINTS);
   if (kind === 'truck') return from(CAB_PAINTS);
   if (kind === 'bus') return BUS_CREAM;
-  return from(kind === 'cyclist' ? JACKETS : PAINTS);
+  return from(kind === 'cyclist' ? JACKET_PAINTS : PAINTS);
 }
 
 const touch: Touch = { gapM: 0, nx: 0, nz: 0 };

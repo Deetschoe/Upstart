@@ -50,23 +50,38 @@ describe('keyFace', () => {
 describe('the choices as pictures', () => {
   const NEW: MenuProgress = { career: null, story: null, isFreeRoamOpen: false };
 
-  it('gives each way to play a scene and its name, and only Free Roam a padlock', () => {
-    const looks = ['career', 'story', 'free'].map((id) => entryLook(id, NEW));
-    expect(looks.map((look) => (look?.kind === 'poster' ? look.name : null))).toEqual([
-      MODE_NAMES.career,
-      MODE_NAMES.story,
-      MODE_NAMES.free,
-    ]);
-    expect(looks.map((look) => look?.kind === 'poster' && look.isLocked)).toEqual([
-      false,
-      false,
-      true,
-    ]);
-    expect(looks[2]).toMatchObject({ foot: ['Opens with your first pay'] });
+  it('gives the two modes a card each, and only Online Mode a padlock', () => {
+    expect(entryLook('career', NEW)).toMatchObject({
+      kind: 'poster',
+      name: MODE_NAMES.career,
+      isLocked: false,
+    });
+    expect(entryLook('free', NEW)).toMatchObject({
+      kind: 'poster',
+      name: MODE_NAMES.free,
+      isLocked: true,
+      money: null,
+      foot: ['Opens with your first pay in Story Mode'],
+    });
     expect(entryLook('free', { ...NEW, isFreeRoamOpen: true })).toMatchObject({
       foot: [],
       isLocked: false,
     });
+  });
+
+  it('keeps the older story as a smaller choice', () => {
+    expect(entryLook('story', NEW)).toMatchObject({ kind: 'slip', name: MODE_NAMES.story });
+  });
+
+  it('puts on each card what is in the pocket of that mode', () => {
+    const played: MenuProgress = {
+      career: null,
+      story: null,
+      isFreeRoamOpen: true,
+      onlineMoney: '$1,840',
+    };
+    expect(entryLook('career', played)).toMatchObject({ money: '$240' });
+    expect(entryLook('free', played)).toMatchObject({ money: '$1,840' });
   });
 
   it('gives everything else a picture and a name of a word or two', () => {

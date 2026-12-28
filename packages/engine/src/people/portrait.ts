@@ -306,6 +306,15 @@ function hat(pen: Pen, look: CharacterLook): void {
         pen.lineTo(19, 35);
       });
       return;
+    case 'helmet':
+      fill(pen, hatColour, () => {
+        pen.moveTo(22, 30);
+        pen.bezierCurveTo(20, 2, 80, 2, 78, 30);
+      });
+      for (const x of [40, 55]) {
+        fill(pen, shade(hatColour, -0.7), () => pen.roundRect(x, 12, 5, 12, 2.5));
+      }
+      return;
     case 'headphones':
       line(pen, hatColour, 4.5, () => pen.arc(50, 41, 28, Math.PI * 1.03, Math.PI * 1.97));
       fill(pen, shade(hatColour, -0.25), () => {

@@ -85,7 +85,12 @@ export interface Peninsula {
     scene: Scene,
   ): void;
   /** Squares standing and still to come within reach. For tests and the console. */
-  readonly state: { readonly standing: number; readonly waiting: number };
+  readonly state: {
+    readonly standing: number;
+    readonly waiting: number;
+    /** One of those is close enough that its place shows as a hole. */
+    readonly hurry: boolean;
+  };
   dispose(): void;
 }
 
@@ -100,7 +105,7 @@ export function createPeninsula(
       squares.push({ cx, cz, mesh: null, farCount: 0, all: 0, distance: Infinity });
     }
   }
-  const state = { standing: 0, waiting: 0 };
+  const state = { standing: 0, waiting: 0, hurry: false };
   let job: { readonly square: Square; readonly work: Generator<void, ChunkGeometry> } | null = null;
   let water: Mesh | null = null;
   let fog: Fog | null = null;
@@ -205,14 +210,14 @@ export function createPeninsula(
       state.standing = 0;
       state.waiting = 0;
       const wanted = Math.min(seen + 350, KEEP_M - 200);
-      let hurry = false;
+      state.hurry = false;
       for (const square of squares) {
         square.distance = Math.min(reach(square, x, z), reach(square, eyeX, eyeZ));
         const { mesh } = square;
         if (mesh === null) {
           if (square.all === 0 && square.distance < wanted) {
             state.waiting += 1;
-            if (square.distance < HURRY_M) hurry = true;
+            if (square.distance < HURRY_M) state.hurry = true;
           }
           continue;
         }
@@ -227,7 +232,7 @@ export function createPeninsula(
         if (mesh.geometry.drawRange.count !== count) mesh.geometry.setDrawRange(0, count);
       }
       if (state.waiting === 0 && job === null) return;
-      const until = performance.now() + (hurry ? HURRY_MS : SLICE_MS);
+      const until = performance.now() + (state.hurry ? HURRY_MS : SLICE_MS);
       do {
         if (job === null) {
           const square = next(wanted);

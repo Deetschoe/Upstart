@@ -54,15 +54,26 @@ export function buildHat(
             [0.86, 0.028],
             [1, 0.02],
           ]
-        : [
-            [0, 0.004],
-            [0, HAT_CLEARANCE_M],
-            [0.2, 0.0215],
-            [0.42, 0.025],
-            [0.64, 0.027],
-            [0.84, 0.025],
-            [1, 0.023],
-          ];
+        : hat === 'helmet'
+          ? // Foam with a shell on it: a hand's breadth off the head all the way round.
+            [
+              [0, 0.004],
+              [0, 0.031],
+              [0.12, 0.037],
+              [0.4, 0.041],
+              [0.7, 0.042],
+              [0.9, 0.041],
+              [1, 0.039],
+            ]
+          : [
+              [0, 0.004],
+              [0, HAT_CLEARANCE_M],
+              [0.2, 0.0215],
+              [0.42, 0.025],
+              [0.64, 0.027],
+              [0.84, 0.025],
+              [1, 0.023],
+            ];
   const heightAt = (row: number, angle: number): number =>
     mix(hatEdge(look, angle) ?? 0.2, HEAD_HEIGHT_M, rows[row]?.[0] ?? 0);
   builder.grid({
@@ -129,6 +140,19 @@ export function buildHat(
       columns: 6,
       colour: dark,
     });
+  }
+
+  if (hat === 'helmet') {
+    // Two vents along the crown, which is what says bicycle from across the street.
+    for (const side of [-1, 1]) {
+      buildBlob(builder, head, {
+        at: [0.034 * side, HEAD_HEIGHT_M + 0.03, -0.004],
+        size: [0.0085, 0.011, 0.062],
+        rows: 3,
+        columns: 6,
+        colour: INK,
+      });
+    }
   }
 
   if (hat === 'bucket') {

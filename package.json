@@ -30,8 +30,7 @@
     "@upstart/engine": "workspace:*",
     "@upstart/game": "workspace:*",
     "@upstart/net": "workspace:*",
-    "@upstart/shared": "workspace:*",
-    "@sojogg/sdk": "0.1.11"
+    "@upstart/shared": "workspace:*"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

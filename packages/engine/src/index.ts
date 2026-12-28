@@ -174,7 +174,6 @@ export type { CharacterLook, LookPreset, PictureSource, PrintLayer } from './cha
 
 export {
   figureOf,
-  handleDisplayName,
   picturesIn,
   readStoredIdentity,
   showCharacterSelect,
@@ -184,13 +183,7 @@ export type { CharacterStage } from './ui/character-stage.js';
 export { skylineLight } from './ui/menu-backdrop.js';
 export { openPictureStore } from './ui/picture-store.js';
 export type { PictureStore } from './ui/picture-store.js';
-export type {
-  CharacterSelectOptions,
-  Figure,
-  PlayerIdentity,
-  SignInProvider,
-  SignedInPlayer,
-} from './ui/character-select.js';
+export type { CharacterSelectOptions, Figure, PlayerIdentity } from './ui/character-select.js';
 
 export { createMediaPanel } from './ui/media-consent.js';
 export type { MediaPanel } from './ui/media-consent.js';
@@ -490,6 +483,7 @@ export type { HelpCommandOptions } from './gameplay/help.js';
 export { SUMMON_DISTANCE_M, summonCarCommand, summonSpot } from './gameplay/summon-car.js';
 export type { SummonCarCommandOptions, SummonSpot } from './gameplay/summon-car.js';
 
+export { createWallet } from './gameplay/wallet.js';
 export { showMainMenu } from './ui/main-menu.js';
 export type {
   GameMode as SessionMode,

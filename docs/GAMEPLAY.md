@@ -14,14 +14,17 @@ all exist.
 
 ## Menus
 
-The game opens on a main menu with three ways to play: **Career** (or **Continue career**, with its
-day), **Neighborhood story**, which is the Mission story with its own save and its chapter, and
-**Free Roam**. Each is a drawn poster with its name and nothing else (`ui/menu-scenes.ts`); what it is
-said in a sentence is its accessible label. Free Roam opens at the first payday of a career. Until then
-its poster has a padlock and one short line saying so. Anybody who had
-played before the career existed keeps it (`src/free-roam-lock.ts`). Settings, Your character and
-Controls are square icon buttons with a label and a tooltip, and Start the story over is one more, shown
-only when there is something to lose and asking first.
+The game opens on a main menu with two ways to play, side by side as drawn posters: **Story Mode**
+(`career` in the code and in addresses, with its day on the poster once it has begun) and **Online
+Mode** (`free`: the whole city, no missions). Each poster carries a price tag with the money that mode
+has, read from its own save and never written there. The two purses never touch, and
+`src/two-balances.test.ts` holds that. Online Mode opens with the first pay in Story Mode. Until then
+its poster has a padlock and one short line saying so. Anybody who had played before the career existed
+keeps it (`src/free-roam-lock.ts`).
+Under Story Mode hangs a smaller slip, **Neighborhood story**: the older Mission story, with its own
+save and a bar for its thirteen chapters. What a poster is, said in a sentence, is its accessible label.
+Settings, Your character and Controls are square icon buttons with a label and a tooltip. Starting
+either story over is one more each, shown only when there is something to lose and asking first.
 The loading screen says what is happening and how far along it is. Cancel returns to the menu, and
 a failure says why and offers another try.
 
@@ -44,41 +47,44 @@ page, which is the one way to be sure nothing of the last world is left.
 | Close pause    | Options or Circle   | Escape             |
 
 In the character picker, Cross or R1 on a colour takes the next one and L1 the previous one. A
-controller player with no name is given a random one, which can be changed.
+new player is offered a random name in the empty field, and joins under it unless they type another.
+With a controller it is filled in, and can be changed.
 
-Only the Mission is multiplayer. The career, the story and Free Roam never open the relay.
+Only the Mission (`?mode=mission`) opens the relay. Story Mode, the Neighborhood story and Online Mode do
+not.
 
 ---
 
 ## Input map
 
-| Input     | Action                                                                                                 |
-| --------- | ------------------------------------------------------------------------------------------------------ |
-| `W A S D` | Move. Camera-relative; the character turns to face travel                                              |
-| `Shift`   | Sprint — dizzier while drunk. **Descend** flying, **handbrake** driving                                |
-| `C`       | **Descend**, held — character flight only. Alias for `Shift`                                           |
-| `Space`   | Jump. Driving: accelerate, and **boost** while the meter lasts                                         |
-| `W` + `S` | Driving: **burnout** at a standstill, **drift** while moving. `Space` with `S` does the same           |
-| `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo                                             |
-| `F`       | **Do what the prompt says**: talk, enter, buy, ride, get in / out. Otherwise **use** the selected item |
-| `G` / `H` | **Say hello** / something cheeky to whoever is ahead. Hold the right mouse button to pick them first   |
-| `E`       | **Inventory.** Twenty-two slots, crafting, and your own character                                      |
-| `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it                                             |
-| `/`       | Chat, with the slash already typed. Straight to a command                                              |
-| `Z`       | **Look behind you**, held. On foot, flying, driving, and in a Waymore — see below                      |
-| `M`       | **Map.** Drag it, zoom it, filter it, and in Free Roam go where you click — see below                  |
-| `P`, `8`  | **Phone**, in a career and in Free Roam — see _Career and work in the city_                            |
-| `B`       | **Place a building** in front of you — see _Building_ below                                            |
-| `[` `]`   | Previous / next building in the catalogue                                                              |
-| `R`       | Turn the nearest placed building a twelfth of a turn                                                   |
-| `-` `=`   | Shrink / grow the nearest placed building                                                              |
-| `X`       | Remove the nearest placed building                                                                     |
-| `1`–`7`   | Select a quick slot — the seven the strip draws. `8` is the phone beside them                          |
-| `F3`      | Debug overlay. **Off on load.** Also a switch in the settings                                          |
-| `F4`      | Settings panel, top-right. Also the gear button — see below                                            |
-| `Escape`  | Closes what is open. With the pointer free: the **pause menu**                                         |
-| `/help`   | **Every command, listed.** The only discovery surface there is                                         |
-| `/build`  | Toggle builder mode. A chat command, never a key — see below                                           |
+| Input     | Action                                                                                                     |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| `W A S D` | Move. Camera-relative; the character turns to face travel                                                  |
+| `Shift`   | Sprint — dizzier while drunk. **Descend** flying, **handbrake** driving                                    |
+| `C`       | **Descend**, held — character flight only. Alias for `Shift`                                               |
+| `Space`   | Jump. Driving: accelerate, and **boost** while the meter lasts                                             |
+| `W` + `S` | Driving: **burnout** at a standstill, **drift** while moving. `Space` with `S` does the same               |
+| `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo                                                 |
+| `F`       | **Do what the prompt says**: talk, enter, buy, ride, get in / out. Otherwise **use** the selected item     |
+| `G` / `H` | **Say hello** / something cheeky to whoever is ahead. Hold the right mouse button to pick them first       |
+| `G`       | Driving, held: **skip the rest of the freeway**, when the line at the bottom offers it — see _The airport_ |
+| `E`       | **Inventory.** Twenty-two slots, crafting, and your own character                                          |
+| `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it                                                 |
+| `/`       | Chat, with the slash already typed. Straight to a command                                                  |
+| `Z`       | **Look behind you**, held. On foot, flying, driving, and in a Waymore — see below                          |
+| `M`       | **Map.** Drag it, zoom it, filter it, and in Online Mode go where you click — see below |
+| `P`, `8`  | **Phone**, in Story Mode and Online Mode — see _Story Mode and work in the city_                           |
+| `B`       | **Place a building** in front of you — see _Building_ below                                                |
+| `[` `]`   | Previous / next building in the catalogue                                                                  |
+| `R`       | Turn the nearest placed building a twelfth of a turn                                                       |
+| `-` `=`   | Shrink / grow the nearest placed building                                                                  |
+| `X`       | Remove the nearest placed building                                                                         |
+| `1`–`7`   | Select a quick slot — the seven the strip draws. `8` is the phone beside them                              |
+| `F3`      | Debug overlay. **Off on load.** Also a switch in the settings                                              |
+| `F4`      | Settings panel, top-right. Also the gear button — see below                                                |
+| `Escape`  | Closes what is open. With the pointer free: the **pause menu**                                             |
+| `/help`   | **Every command, listed.** The only discovery surface there is                                             |
+| `/build`  | Toggle builder mode. A chat command, never a key — see below                                               |
 
 ### Controller
 
@@ -88,25 +94,25 @@ below knows which one was used. It needs the browser's _standard_ mapping; a pad
 ignored rather than guessed at. Names are PlayStation's; prompts use whichever is printed on the
 pad in use, and go back to keys at the next key press.
 
-| Button              | On foot                            | Flying                     | Driving                     |
-| ------------------- | ---------------------------------- | -------------------------- | --------------------------- |
-| Left stick          | Move. A part push is a slower walk | Move. Flick twice to boost | Steer                       |
-| Right stick         | Camera                             | Camera                     | Camera; recentres at rest   |
-| Cross               | Jump. Creative: twice to fly       | Rise                       | **Boost**, held             |
-| Square              | Use what is held                   | Use what is held           | Handbrake                   |
-| Triangle            | Inventory                          | Inventory                  | Inventory                   |
-| Circle              | Talk, enter, buy, ride or get in   | Descend                    | Get out                     |
-| R2                  | Punch. Hold for the combo          | Rise                       | Accelerate, analogue        |
-| L2                  | **Focus** on somebody, held        | Descend                    | Brake and reverse, analogue |
-| R2 and L2 together  | —                                  | —                          | **Burnout**, or **drift**   |
-| L3                  | Sprint until the stick is released | —                          | —                           |
-| L1, R1              | Previous / next slot, or the phone | The same                   | R1 is the **handbrake**     |
-| D-pad left / right  | Previous / next building           | Previous / next building   | —                           |
-| D-pad up / down     | Place / turn a building            | Place / turn a building    | —                           |
-| R3, tapped          | Remove a building                  | Remove a building          | —                           |
-| R3, held            | Look behind you                    | Look behind you            | Look behind you             |
-| Options             | Pause menu                         | Pause menu                 | Pause menu                  |
-| Create, or touchpad | Map. Create held: the **phone**    | Map                        | Map. Create held: the phone |
+| Button              | On foot                            | Flying                     | Driving                                                              |
+| ------------------- | ---------------------------------- | -------------------------- | -------------------------------------------------------------------- |
+| Left stick          | Move. A part push is a slower walk | Move. Flick twice to boost | Steer                                                                |
+| Right stick         | Camera                             | Camera                     | Camera; recentres at rest                                            |
+| Cross               | Jump. Creative: twice to fly       | Rise                       | **Boost**, held                                                      |
+| Square              | Use what is held                   | Use what is held           | Handbrake                                                            |
+| Triangle            | Inventory                          | Inventory                  | Inventory                                                            |
+| Circle              | Talk, enter, buy, ride or get in   | Descend                    | Get out                                                              |
+| R2                  | Punch. Hold for the combo          | Rise                       | Accelerate, analogue                                                 |
+| L2                  | **Focus** on somebody, held        | Descend                    | Brake and reverse, analogue                                          |
+| R2 and L2 together  | —                                  | —                          | **Burnout**, or **drift**                                            |
+| L3                  | Sprint until the stick is released | —                          | —                                                                    |
+| L1, R1              | Previous / next slot, or the phone | The same                   | R1 is the **handbrake**. L1 held: **skip the freeway**, when offered |
+| D-pad left / right  | Previous / next building           | Previous / next building   | —                                                                    |
+| D-pad up / down     | Place / turn a building            | Place / turn a building    | —                                                                    |
+| R3, tapped          | Remove a building                  | Remove a building          | —                                                                    |
+| R3, held            | Look behind you                    | Look behind you            | Look behind you                                                      |
+| Options             | Pause menu                         | Pause menu                 | Pause menu                                                           |
+| Create, or touchpad | Map. Create held: the **phone**    | Map                        | Map. Create held: the phone                                          |
 
 The PS button also opens the inventory in browsers that report it.
 
@@ -370,7 +376,7 @@ table, not a clip anyone plays directly.
 
 ### Fist fights
 
-People on the street fight back, in the Mission and in Free Roam. The rules are `people/fight.ts`,
+People on the street fight back, in the Mission and in Online Mode. The rules are `people/fight.ts`,
 `street-life.ts` decides what else is going on, and `body.ts` draws it from `doing` and `bout`.
 
 | Rule                 | Value                                                               |
@@ -1247,7 +1253,7 @@ the block you left from. It is a 21 MB download, asked for only when somebody go
 heights. `scripts/optimise-sf.mjs` makes both files (see _City data_ in `ARCHITECTURE.md`). High
 views over downtown are still above the 350,000 triangle budget, and F3 says so in red.
 
-**Free Roam (`?mode=free`) is the same model, begun on foot at `SF_START`** in
+**Online Mode (`?mode=free`) is the same model, begun on foot at `SF_START`** in
 `world/sf-arrival.ts`. That script changes the model on the way, and leaves the original alone: the
 terrain, which is wound inside out, is turned over, and levelled downtown where it had roofs in it;
 the bars that stood for streets, nearly three metres tall, and for the shore, ten, are thrown away;
@@ -1379,9 +1385,9 @@ The original is stored in git-lfs and is only needed to run the script, or when 
 `content/sf/` are missing. A clone made without `git lfs install` gets a text pointer under the same
 name, and `/sf` says so rather than reporting a broken glTF.
 
-### Free Roam
+### Online Mode
 
-**Free Roam** on the main menu is this same model without the command, and without a Mission
+**Online Mode** on the main menu is this same model without the command, and without a Mission
 to go back to. You arrive **on foot, on the pavement**, with the car at the kerb. The first two
 times, a key and a small picture show how to fly, and once in the air how to land. `world/sf-arrival.ts` finds the spot: a level patch of road with
 open ground round it, near the middle of the city, where `bakeSfRoads` has marked the grid cells
@@ -1396,8 +1402,8 @@ The export has no water, only a flat sheet where the Bay is. `world/sf-sea.ts` m
 everything past the edge of the model, waist-deep sea. You can wade or fly; vehicles stop at the
 shore. There is no swimming.
 
-The static build ships the city files, so Free Roam works there as well. If they cannot be fetched
-the loading screen says Free Roam is unavailable and offers the way back.
+The static build ships the city files, so Online Mode works there as well. If they cannot be fetched
+the loading screen says Online Mode is unavailable and offers the way back.
 
 **The city has people and traffic too**, on its own streets, and a Waymore goes from here to the
 Mission or to the airport. Cafés are spread over it, three of them near where you start: `M` shows
@@ -1758,7 +1764,7 @@ per-vertex `lamp` weight that `render/city-shader.ts` adds as emission. They cas
 animations, not sit-downs, so the pose is wrong even now that the root motion is gone (see
 _Root motion_ below). Entering and exiting snap for now.
 
-## Career and work in the city
+## Story Mode and work in the city
 
 `docs/CAREER.md` is the spec: the calendar, the ladder, rent, the story, the company at the end and
 where the companies on the map come from. What the player does with it:
@@ -1782,13 +1788,13 @@ where the companies on the map come from. What the player does with it:
   the day used up, the sun or moon where it stands in the game's own sky (`career/day-dial.ts`), the
   clock, one short line for what to do now with its distance, and the money beside how much of the
   next rent is saved. What has just happened appears under it for a moment.
-- **Free Roam has the same work** without days, rent or a story: pay goes into the ordinary wallet,
+- **Online Mode has the same work** without days, rent or a story: pay goes into the ordinary wallet,
   and good shifts open better paid work and more buildings.
-- Nobody flies during a career.
+- Nobody flies in Story Mode.
 
 ## Neighborhood story
 
-Called Story Mode until the career came.
+The older story, reached from the slip under Story Mode. `story` in the code and in addresses.
 
 You have just quit your job. You have a laptop, no money and a cousin, and a table to work at costs
 one latte. Thirteen chapters later the company you started is worth a hundred million dollars, and you
@@ -1825,8 +1831,8 @@ conversation panel. After half a minute it adds one line of help. An amber colum
 an arrow at the screen edge points to it when it is out of view. What the company is worth is shown on
 the card between chapters and on the laptop.
 
-**Money.** The story has its own wallet, `upstart.story.wallet`, and it starts at $0. Free Roam's is
-not touched. When a step needs a purchase you cannot afford, the objective becomes "Earn", and the
+**Money.** The story has its own wallet, `upstart.story.wallet`, and it starts at $0. Neither that of
+Story Mode nor that of Online Mode is touched. When a step needs a purchase you cannot afford, the objective becomes "Earn", and the
 same three ways are open again, so spending it all is never the end. Chapters pay.
 
 **Being caught out.** The server, the chairs, the bike race, the flyers and the run to the outage are
@@ -1898,7 +1904,7 @@ and tickets spend it.
 | Runway Market | Across Valencia from it   | Food, drinks and building kits                  |
 | Down Round    | 16th, near the lane       | Clothes. What you own stays, `upstart.wardrobe` |
 
-There are more cafés, in the Mission and in the free roam city, each with its own room, people and menu.
+There are more cafés, in the Mission and in the city, each with its own room, people and menu.
 All of them sell the same **$6 latte**.
 
 They are always open, in every mode. **Walk at the door**: it swings open and you go through, with half a second of dark. You keep
@@ -1987,7 +1993,8 @@ queue would stand in the junction behind. Cars never appear in a house or off th
 
 **You can take any of them.** Walk up to a car or a cyclist that is standing or slow, by the driver's
 door or the saddle, and press Circle or `F`. The driver comes out on to the road and either runs or comes after
-you, and you drive that very vehicle: its shape, its colour, its size and its handling
+you. It is the person who sat there: `traffic/driver-looks.ts` gives everybody at a wheel or on a saddle the
+look they have on foot. You drive that very vehicle: its shape, its colour, its size and its handling
 (`traffic/handling.ts`). It takes about a second, and walking off in the meantime lets go.
 
 - Get out and it stays there, and the same button gets you back in. Three are kept; the oldest
@@ -2021,6 +2028,15 @@ or the Skip button skips sooner.
 and the freeway between them, so you can ride, drive or fly there. The land is built in 800 m squares a
 few milliseconds a frame, nearest first.
 
+**Skipping the drive** (`airport/skip.ts`). The freeway is 17 km. After 20 s of driving along it the line
+at the bottom shows `G` (L1), an arrow and **SFO** in place of the handbrake, which still works. Held
+for 0.8 s, with a bar that fills, the picture fades, and the same car
+with the same driver stands at the kerb by the terminal doors, or a few metres along if something
+is in the way. Coming back it says **City** and ends on the shoulder before the first streets. It is only
+ever an offer: it is gone the moment the car leaves the freeway, starts from nothing after 3 s off it
+or on turning round, and is not made with under 2 km to go, on a bicycle, or in a shared world, where
+cars are the server's. No money moves and no time of day passes, as on the drive itself.
+
 Inside the hall:
 
 1. **Ticket** from the Karl Air desk or a machine. $59 to $996, or standby for nothing.
@@ -2028,9 +2044,9 @@ Inside the hall:
 3. **Put the bag on the belt** and take out what is not allowed.
 4. **Walk through the arch**, on to the gate. Every flight is delayed by the fog.
 
-Walking out of the hall starts security again. The ticket stays in your bag. In story mode the
+Walking out of the hall starts security again. The ticket stays in your bag. In the Neighborhood story the
 airline opens for the last chapter. A Waymore or BART takes you back to the
-Mission, or in free roam to the city.
+Mission, or in Online Mode to the city.
 
 ## Modes
 

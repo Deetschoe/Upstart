@@ -5,6 +5,7 @@ import { KERB_BLOCKERS, YARD_BLOCKERS } from '../airport/hall-plan.js';
 import { GRID_X0, LAND_MAX_X, LAND_MAX_Z, SEAM_Z } from '../airport/land.js';
 import { createPeninsula } from '../airport/peninsula.js';
 import { DOOR_Z, FRONT_X } from '../airport/site.js';
+import { createSkipWatch } from '../airport/skip.js';
 import { createTerminalView } from '../airport/terminal-view.js';
 import { STREET_DX, STREET_DZ, STREET_X0, STREET_Z0 } from '../airport/town.js';
 import { createVisit } from '../airport/visit.js';
@@ -25,6 +26,7 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
   const terminal = createTerminalView(host.budget, host.materials, host.mixer);
   const visit = createVisit(host);
   const { lines } = ground.routes;
+  const skip = createSkipWatch(ground.routes, () => !peninsula.state.hurry);
   let world: WorldKind = 'mission';
 
   function collect(
@@ -48,6 +50,7 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
       const { x, z } = frame.player;
       peninsula.update(world, x, z, frame.camera, host.scene);
       visit.update(frame);
+      skip.update(frame);
       for (const id of GATES) terminal.setGate(id, visit.isShut(id));
       terminal.update(frame.deltaS, world === 'city', x, z);
     },
@@ -89,6 +92,9 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
     },
     roads: () => lines,
     landBounds: Object.freeze({ minX: GRID_X0, maxX: LAND_MAX_X, minZ: SEAM_Z, maxZ: LAND_MAX_Z }),
+    get shortcut() {
+      return skip.offer;
+    },
     arrival: (to) => (to === 'airport' ? ARRIVAL : null),
     vacate(): void {
       visit.vacate();

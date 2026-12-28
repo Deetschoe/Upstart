@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { strangerLook } from '../character/look.js';
 import type { Blocker } from '../world/blockers.js';
 import {
   GRUDGE_S,
@@ -280,7 +281,9 @@ describe('being hunted', () => {
 
   it('starts with a driver pulled out of a car', () => {
     const { life, run } = setUp();
-    const who = life.eject(2, 2, 0, 41);
+    const look = strangerLook(41);
+    const who = life.eject(2, 2, 0, look);
+    expect(who.look).toBe(look);
     Object.assign(who.bout, { temper: ORDINARY });
     expect(life.attackers).toHaveLength(0);
     run(1.5);

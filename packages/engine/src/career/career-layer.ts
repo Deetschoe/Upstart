@@ -5,7 +5,7 @@
  * The two halves were made apart and meet here, along with two things that neither can do alone:
  *
  * - **One purse.** The career counts money in its own save, and shops and taxis take it from the
- *   wallet. Whichever moved since the last frame, the other follows.
+ *   wallet. Whichever moved since the last frame, the other follows: see `shared-money.ts`.
  * - **One goal.** What the courier carries, what "show me" on the phone asked for, or what the
  *   card says, in that order.
  */
@@ -21,6 +21,7 @@ import { createCompaniesLayer } from './companies-layer.js';
 import type { CareerDirector, CareerTarget } from './contract.js';
 import { CAREER_HOME } from './home.js';
 import { createCareerScreens, type TargetPlace } from './screens.js';
+import { createSharedMoney } from './shared-money.js';
 
 /** Whoever was shown the way to a door can see it from here. */
 const ARRIVED_M = 9;
@@ -76,9 +77,6 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
     const doors = new Map<string, TargetPlace>();
     let pins: readonly MapPin[] = isCareer ? [HOME_PIN] : [];
     let shown: CareerTarget | null = null;
-    /** What the bank and the wallet both held when they last agreed. */
-    let agreed = 0;
-    let refunded = wallet.refunded;
     let frameNow: WorldFrame | null = null;
 
     const locate = (target: CareerTarget): TargetPlace | null => {
@@ -126,26 +124,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       },
     })(host);
 
-    if (isCareer) wallet.use('career');
-    settle(isCareer ? 'bank' : 'wallet');
-
-    /** At the start one of the two is right. */
-    function settle(right: 'bank' | 'wallet'): void {
-      if (right === 'wallet') director.moved(wallet.dollars - director.dollars, 'Your own money');
-      wallet.topUp(director.dollars, true);
-      agreed = director.dollars;
-    }
-
-    function shareMoney(): void {
-      const back = wallet.refunded - refunded;
-      if (back !== 0) director.moved(back, 'Given back', true);
-      refunded = wallet.refunded;
-      const moved = wallet.dollars - agreed - back;
-      if (moved !== 0) director.moved(moved, moved < 0 ? 'Spent in the city' : 'Made in the city');
-      if (director.dollars === agreed && moved === 0 && back === 0) return;
-      agreed = director.dollars;
-      wallet.topUp(agreed, true);
-    }
+    const money = createSharedMoney(wallet, director, kind);
 
     function goalNow(): LayerGoal | null {
       if (frameNow?.world !== 'city') return null;
@@ -170,7 +149,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
         screens.update(frame);
         // Not over an elevator's buttons, in the middle of a door, or behind a menu.
         if (!frame.held && frame.player.alive && companies.busy !== true) screens.showPage();
-        shareMoney();
+        money.share();
       },
       prompt: () => screens.prompt() ?? companies.prompt?.() ?? null,
       interact: () => screens.interact() || companies.interact?.() === true,

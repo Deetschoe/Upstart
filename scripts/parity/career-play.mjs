@@ -35,7 +35,7 @@ try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 720 });
   page.on('console', (msg) => {
-    if (/sojo|PCFSoft/.test(msg.text())) return;
+    if (/PCFSoft/.test(msg.text())) return;
     if (msg.type() === 'error' || msg.type() === 'warn') console.log('[page]', msg.text());
   });
   page.on('pageerror', (error) => console.log('[pageerror]', String(error)));

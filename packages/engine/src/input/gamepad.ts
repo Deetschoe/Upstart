@@ -402,6 +402,7 @@ export function mapPad(
         jumpHeld: down(SOUTH),
         sprintHeld: down(RIGHT_SHOULDER) || down(WEST),
         lookBackHeld,
+        skipHeld: down(LEFT_SHOULDER),
         bothPedals: bothPedals(trigger(value(RIGHT_TRIGGER)), trigger(value(LEFT_TRIGGER))),
         edges: {
           ...STILL_INTENT.edges,
@@ -497,6 +498,7 @@ export function mergeIntents(keys: MoveIntent, pad: MoveIntent): MoveIntent {
     jumpHeld: keys.jumpHeld || pad.jumpHeld,
     descendHeld: keys.descendHeld || pad.descendHeld,
     lookBackHeld: keys.lookBackHeld || pad.lookBackHeld,
+    skipHeld: keys.skipHeld || pad.skipHeld,
     focusHeld: keys.focusHeld || pad.focusHeld,
     bothPedals: Math.max(keys.bothPedals, pad.bothPedals),
     edges,

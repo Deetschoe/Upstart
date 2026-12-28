@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_LOOK } from '../character/look.js';
 import {
-  acceptableName,
+  plainName,
   figureOf,
   identityOf,
   readStoredIdentity,
@@ -91,11 +91,31 @@ describe('a stored identity', () => {
   });
 });
 
-describe('acceptableName', () => {
-  it('keeps the @ for players who signed in', () => {
-    expect(acceptableName('@sam', false)).toBeNull();
-    expect(acceptableName('@sam', true)).toBe('@sam');
-    expect(acceptableName('   ', false)).toBeNull();
-    expect(acceptableName('Sam', false)).toBe('Sam');
+describe('a name from the days of signing in', () => {
+  const signedIn = (name: string) => {
+    storage({
+      'upstart.identity': JSON.stringify({ name, appearance: OLD, look: DEFAULT_LOOK }),
+    });
+    return readStoredIdentity();
+  };
+
+  it('is kept without its @, with the character that wears it', () => {
+    expect(signedIn('@sam')?.name).toBe('sam');
+    expect(signedIn('@sam')?.look?.hair).toBe(DEFAULT_LOOK.hair);
+    storage({ 'upstart.playerName': '@sam' });
+    expect(readStoredIdentity()?.name).toBe('sam');
+  });
+
+  it('is made up where nothing else was in it', () => {
+    const name = signedIn('@')?.name ?? '';
+    expect(plainName(name)).toBe(name);
+  });
+
+  it('cannot be typed either', () => {
+    expect(plainName('@sam')).toBe('sam');
+    expect(plainName('@ @')).toBeNull();
+    expect(plainName('   ')).toBeNull();
+    expect(plainName('Sam')).toBe('Sam');
+    expect(plainName('sam@home')).toBe('sam@home');
   });
 });

@@ -2,19 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { sanitisePlayerName } from '@upstart/shared';
 
-import { handleDisplayName, randomPlayerName } from './character-select.js';
-
-describe('handleDisplayName', () => {
-  it('wears the handle with one @, whether or not the provider sent one', () => {
-    expect(handleDisplayName({ handle: 'deetschoe' })).toBe('@deetschoe');
-    expect(handleDisplayName({ handle: '@deetschoe' })).toBe('@deetschoe');
-  });
-
-  it('refuses a handle the street name rule refuses', () => {
-    expect(handleDisplayName({ handle: '' })).toBeNull();
-    expect(handleDisplayName({ handle: 'x'.repeat(40) })).toBeNull();
-  });
-});
+import { randomPlayerName } from './character-select.js';
 
 describe('choosing without a keyboard', () => {
   it('makes names the street accepts, from either end of the list', () => {

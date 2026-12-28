@@ -27,6 +27,7 @@ function intent(partial: Partial<MoveIntent> = {}): MoveIntent {
     jumpHeld: false,
     descendHeld: false,
     lookBackHeld: false,
+    skipHeld: false,
     focusHeld: false,
     bothPedals: 0,
     edges: NO_EDGES,

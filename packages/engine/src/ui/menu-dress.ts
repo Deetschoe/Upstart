@@ -9,7 +9,16 @@
  */
 
 import { icon, iconMarkup, type IconName } from './icons.js';
-import { addPaperStyle, addStyle, BRIDGE, INK, INK_SOFT, PAPER, PARK } from './paper.js';
+import {
+  addPaperStyle,
+  addStyle,
+  BRIDGE,
+  INK,
+  INK_SOFT,
+  PAPER,
+  PAPER_SHADE,
+  PARK,
+} from './paper.js';
 
 /** One of the ways to play: a picture postcard with its name on it. */
 export interface PosterLook {
@@ -19,7 +28,17 @@ export interface PosterLook {
   readonly name: string;
   /** Where the player had got to, or what opens it. At most a few words, or a picture of it. */
   readonly foot: readonly (string | HTMLElement)[];
+  /** What is in its pocket, on a tag in the corner of the words: "$412". */
+  readonly money: string | null;
   readonly isLocked: boolean;
+}
+
+/** A smaller choice that belongs to the first poster, tucked under its lower edge. */
+export interface SlipLook {
+  readonly kind: 'slip';
+  readonly scene: string;
+  readonly name: string;
+  readonly foot: readonly (string | HTMLElement)[];
 }
 
 /** A square with a picture. The words are beside it when it is chosen. */
@@ -36,7 +55,7 @@ export interface TileLook {
   readonly name: string;
 }
 
-export type EntryLook = PosterLook | ToolLook | TileLook;
+export type EntryLook = PosterLook | SlipLook | ToolLook | TileLook;
 
 const STYLE_ID = 'upstart-menu-dress';
 
@@ -52,17 +71,25 @@ const STYLE = `
 .gfm .up-deck .gfm-item{overflow:visible;height:auto;padding:0}
 .gfm .up-deck .gfm-item[data-selected]{background:none;color:inherit}
 
-.gfm .up-posters{width:min(58vw,760px)}
-.gfm .up-posters li.up-poster{flex:0 0 calc((100% - 28px)/3)}
+.gfm .up-posters{width:min(56vw,720px);gap:18px}
+.gfm .up-posters li.up-poster{position:relative;z-index:1;flex:0 0 calc((100% - 18px)/2)}
 .gfm .up-deck .up-poster .gfm-item{position:relative;height:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;border-radius:10px;background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK};transition:transform .14s ease-out}
 .gfm .up-poster .gfm-item[data-selected]{background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},0 0 0 6px #ffb347;transform:translateY(-6px)}
 .gfm .up-poster .up-scene{display:block;margin:7px 7px 0;border-radius:5px;overflow:hidden;line-height:0}
 .up-scene svg{display:block;width:100%;height:auto}
 .up-poster [data-locked] .up-scene{filter:grayscale(.85) brightness(.78)}
-.gfm .up-poster .up-words{display:block;padding:9px 12px 11px;overflow:visible;white-space:normal}
-.gfm .up-poster .up-title{display:block;font-size:clamp(14px,1.45vw,19px);line-height:1.15;font-weight:760;letter-spacing:-.015em;overflow:visible;white-space:normal}
-.gfm .up-poster .up-foot{display:flex;align-items:center;gap:6px;min-height:22px;margin-top:5px;font-size:13px;line-height:1.25;font-weight:600;color:${INK_SOFT};overflow:visible;white-space:normal;font-variant-numeric:tabular-nums}
+.gfm .up-poster .up-words{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:10px 12px 12px 14px;overflow:visible;white-space:normal}
+.gfm .up-poster .up-title{display:block;font-size:clamp(18px,2vw,26px);line-height:1.15;font-weight:780;letter-spacing:-.02em;overflow:visible;white-space:normal}
+.gfm .up-poster .up-foot{display:flex;align-items:center;gap:6px;order:2;flex:1 0 100%;min-height:22px;font-size:14px;line-height:1.25;font-weight:600;color:${INK_SOFT};overflow:visible;white-space:normal;font-variant-numeric:tabular-nums}
 .up-lock{position:absolute;top:18px;right:18px;display:grid!important;place-items:center;width:42px;height:42px;border-radius:50%;background:${PAPER};color:${BRIDGE};box-shadow:0 0 0 1.5px ${INK}}
+.gfm .up-money{order:1;display:flex;align-items:center;gap:5px;padding:4px 10px 4px 7px;border-radius:7px;background:#f0c34e;color:${INK};box-shadow:0 0 0 1.5px ${INK};font-size:clamp(15px,1.4vw,18px);line-height:1.2;font-weight:760;font-variant-numeric:tabular-nums;overflow:visible}
+.gfm .up-posters li.up-slip{min-width:0;flex:0 0 calc((100% - 18px)/2 - 28px);margin:-18px 0 0 14px}
+.gfm .up-deck .up-slip .gfm-item{display:flex;align-items:center;gap:12px;height:62px;padding:8px 14px 6px 8px;border-radius:0 0 10px 10px;background:${PAPER_SHADE};color:${INK};box-shadow:0 0 0 1.5px ${INK}}
+.gfm .up-deck .up-slip .gfm-item[data-selected]{background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},0 0 0 6px #ffb347}
+.gfm .up-slip .up-scene{flex:0 0 66px;border-radius:4px;overflow:hidden;line-height:0}
+.gfm .up-slip .up-words{flex:1;min-width:0;overflow:visible}
+.gfm .up-slip .up-title{font-size:15px;line-height:1.2;font-weight:700}
+.gfm .up-slip .up-foot{display:flex;margin-top:6px}
 .gfm .up-steps{display:flex;gap:2px;flex:1;min-width:0;overflow:visible}
 .gfm .up-steps i{flex:1;height:7px;border-radius:1px;background:rgba(23,35,58,.2)}
 .gfm .up-steps i[data-on]{background:${PARK}}
@@ -86,7 +113,7 @@ const STYLE = `
 .gfm-set small{opacity:0}
 .gfm-set:focus-within small,.gfm-set:hover small{opacity:1}
 @media (max-width:760px){.gfm .up-posters{width:100%}}
-@media (max-height:620px){.gfm .up-deck{margin-top:14px;gap:10px}.gfm .up-deck .up-tile .gfm-item{height:84px;gap:5px}.gfm-main .gfm-stage h1{font-size:44px}.gfm .up-posters{width:min(50vw,560px)}}
+@media (max-height:620px){.gfm .up-deck{margin-top:14px;gap:10px}.gfm .up-deck .up-tile .gfm-item{height:84px;gap:5px}.gfm-main .gfm-stage h1{font-size:44px}.gfm .up-posters{width:min(52vw,500px)}.gfm .up-poster .up-title{font-size:17px}.gfm .up-money{font-size:13px;padding:2px 7px 2px 4px}.gfm .up-slip .up-scene{flex-basis:46px}.gfm .up-deck .up-slip .gfm-item{height:52px;gap:8px;padding-right:6px}.gfm .up-slip .up-title{font-size:12.5px;letter-spacing:-.02em}}
 `;
 
 function part(className: string): HTMLSpanElement {
@@ -96,7 +123,7 @@ function part(className: string): HTMLSpanElement {
   return node;
 }
 
-function dressPoster(button: HTMLElement, look: PosterLook): void {
+function dressPoster(button: HTMLElement, look: PosterLook | SlipLook): void {
   const scene = part('up-scene');
   scene.innerHTML = look.scene;
   const words = part('up-words');
@@ -109,6 +136,12 @@ function dressPoster(button: HTMLElement, look: PosterLook): void {
     words.append(foot);
   }
   button.append(scene, words);
+  if (look.kind === 'slip') return;
+  if (look.money !== null) {
+    const money = part('up-money');
+    money.append(icon('coin', 20), look.money);
+    words.append(money);
+  }
   if (look.isLocked) {
     const lock = part('up-lock');
     lock.innerHTML = iconMarkup('lock', 26);
@@ -139,6 +172,10 @@ export function dressMenu(root: HTMLElement, lookOf: (id: string) => EntryLook |
     entry.classList.add(`up-${look.kind}`);
     if (look.kind === 'poster') {
       list.classList.add('up-posters');
+      dressPoster(button, look);
+      continue;
+    }
+    if (look.kind === 'slip') {
       dressPoster(button, look);
       continue;
     }

@@ -1,8 +1,8 @@
 /**
- * The three postcards on the first screen, drawn in the same dark line as the icons.
+ * The postcards on the first screen, drawn in the same dark line as the icons.
  *
  * Each shows the one thing its mode is: somebody with a bag looking up at an office, neighbours
- * with something to say to each other, and a road out over the bridge.
+ * with something to say to each other, and a drive over the bridge in company.
  */
 
 import { INK, PAPER } from './paper.js';
@@ -12,6 +12,11 @@ const OPEN = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 140" fill
 /** A house with a gable and a bay window, its left foot on the slope at `x`, `y`. */
 function house(x: number, y: number, wall: string, trim: string): string {
   return `<g transform="translate(${String(x)} ${String(y)})"><path d="M0 0v-52l21-22 21 22V0z" fill="${wall}"/><path d="M-3-51l24-25 24 25" /><path d="M14-56a7 7 0 0 1 14 0v5H14z" fill="${trim}"/><path d="M5-42h20v18H5z" fill="${PAPER}"/><path d="M12-42v18M18-42v18M4-24h22" /><path d="M29 0v-19h9V0" fill="${trim}"/><path d="M6-17h15V-5H6z" fill="${PAPER}"/></g>`;
+}
+
+/** Seen from the side, its left bumper at `x` on the deck of the bridge. */
+function car(x: number, paint: string): string {
+  return `<g transform="translate(${String(x - 104)} 0)"><path d="M104 81v-9q0-3 4-4l6-9q1-2 4-2h15q3 0 5 2l7 9q6 1 6 5v8z" fill="${paint}"/><path d="M117 67l4-6h11l5 6z" fill="${PAPER}" stroke-width="1.8"/><circle cx="115" cy="81" r="5" fill="${INK}"/><circle cx="140" cy="81" r="5" fill="${INK}"/></g>`;
 }
 
 function windows(x: number, y: number, columns: number, rows: number, lit: number): string {
@@ -49,6 +54,7 @@ export const FREE_SCENE = `${OPEN}
 <path d="M18 66v16M34 66v16M50 56v26M98 54v28M114 68v14M130 72v10M146 66v16M162 52v30M204 48v34" stroke="#b23a24" stroke-width="1.8"/>
 <path d="M69 126V12h14v114zM179 126V12h14v114z" fill="#cf4a2e"/><path d="M69 30h14M69 48h14M179 30h14M179 48h14"/>
 <path d="M-4 82h218v9H-4z" fill="#cf4a2e"/>
-<path d="M104 81v-9q0-3 4-4l6-9q1-2 4-2h15q3 0 5 2l7 9q6 1 6 5v8z" fill="#ffcf5c"/><path d="M117 67l4-6h11l5 6z" fill="${PAPER}" stroke-width="1.8"/><circle cx="115" cy="81" r="5" fill="${INK}"/><circle cx="140" cy="81" r="5" fill="${INK}"/>
+${car(108, '#ffcf5c')}${car(20, '#5a9c86')}
+<path d="M160 24h22q5 0 5 5M153 32q0-7 8-7h11q10 0 12 8l22 2v4l-24 2q-4 3-10 3h-10q-9 0-9-7z" transform="translate(-22 -4) scale(.82)" fill="#d9697a"/><path d="M106 14h34M123 14v4"/>
 <path d="M-4 128q22-14 44-5t48-4 50 5 40-5 36 6v20H-4z" fill="${PAPER}" stroke="none" opacity=".92"/>
 </svg>`;

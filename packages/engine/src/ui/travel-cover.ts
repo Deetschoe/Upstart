@@ -8,7 +8,7 @@ export interface TravelCover {
   dispose(): void;
 }
 
-const FADE_MS = 250;
+export const COVER_FADE_MS = 250;
 
 export function createTravelCover(mount: HTMLElement): TravelCover {
   const root = document.createElement('div');
@@ -16,7 +16,7 @@ export function createTravelCover(mount: HTMLElement): TravelCover {
   root.style.cssText =
     'position:absolute;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;' +
     'justify-content:center;gap:14px;background:#10141b;color:#f2f4f7;opacity:0;' +
-    `transition:opacity ${String(FADE_MS)}ms;font:500 20px system-ui,sans-serif`;
+    `transition:opacity ${String(COVER_FADE_MS)}ms;font:500 20px system-ui,sans-serif`;
   const label = document.createElement('div');
   const track = document.createElement('div');
   track.style.cssText = 'width:220px;height:4px;border-radius:2px;background:#ffffff26';
@@ -34,6 +34,8 @@ export function createTravelCover(mount: HTMLElement): TravelCover {
       label.textContent = text;
       bar.style.width = '0';
       root.style.display = 'flex';
+      // Laid out once while it is clear, or it would be there at once instead of fading in.
+      root.getBoundingClientRect();
       root.style.opacity = '1';
     },
     progress(fraction): void {
@@ -43,7 +45,7 @@ export function createTravelCover(mount: HTMLElement): TravelCover {
       root.style.opacity = '0';
       timer = setTimeout(() => {
         root.style.display = 'none';
-      }, FADE_MS);
+      }, COVER_FADE_MS);
     },
     dispose(): void {
       if (timer !== null) clearTimeout(timer);

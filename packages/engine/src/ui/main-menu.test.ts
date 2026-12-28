@@ -29,18 +29,18 @@ describe('loadFigures', () => {
 const NEW: MenuProgress = { career: null, story: null, isFreeRoamOpen: false };
 
 describe('modeEntries', () => {
-  it('offers the career first, then the old story and the city', () => {
+  it('offers Story Mode and Online Mode, and the older story after them', () => {
     expect(modeEntries(NEW).map(({ label }) => label)).toEqual([
-      'Career',
+      'Story Mode',
+      'Online Mode',
       'Neighborhood story',
-      'Free Roam',
     ]);
-    expect(MODE_NAMES.free).toBe('Free Roam');
+    expect(MODE_NAMES.free).toBe('Online Mode');
   });
 
   it('says what makes each one different, short enough for one line', () => {
     const open = modeEntries({ ...NEW, isFreeRoamOpen: true });
-    const [career, story, free] = open;
+    const [career, free, story] = open;
     expect(career?.description).toMatch(/\$240/);
     expect(story?.description).toBe('A story in 13 chapters. It starts in the Mission');
     expect(free?.description).toMatch(/whole city and no missions/);
@@ -49,21 +49,21 @@ describe('modeEntries', () => {
     }
   });
 
-  it('locks only Free Roam, and says how to open it', () => {
-    const [career, story, free] = modeEntries(NEW);
+  it('locks only Online Mode, and says how to open it', () => {
+    const [career, free, story] = modeEntries(NEW);
     expect([career?.isLocked, story?.isLocked, free?.isLocked]).toEqual([false, false, true]);
-    expect(free?.description).toMatch(/first pay in Career/);
-    expect(modeEntries({ ...NEW, isFreeRoamOpen: true })[2]?.isLocked).toBe(false);
+    expect(free?.description).toMatch(/first pay in Story Mode/);
+    expect(modeEntries({ ...NEW, isFreeRoamOpen: true })[1]?.isLocked).toBe(false);
   });
 
-  it('shows where the career and the story would go on', () => {
-    const [career, story] = modeEntries({
+  it('shows where both stories would go on', () => {
+    const [career, , story] = modeEntries({
       career: { when: 'Wednesday 13 January, afternoon', standing: 'Junior builder, $1,412' },
       story: { chapter: 'Works on my machine', number: 3 },
       isFreeRoamOpen: true,
     });
     expect(career).toMatchObject({
-      label: 'Continue career',
+      label: 'Continue Story Mode',
       description: 'Wednesday 13 January, afternoon. Junior builder, $1,412',
     });
     expect(story).toMatchObject({

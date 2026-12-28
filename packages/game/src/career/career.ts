@@ -193,7 +193,7 @@ export function createCareer(options: CareerOptions): Career {
       lines: [
         freeWork
           ? 'What you had worked up to could not be read. You start again from errands.'
-          : 'The saved career could not be read, so this is a new one.',
+          : 'Your saved story could not be read, so this is a new one.',
         'The old one was put aside in this browser, not deleted.',
       ],
     });
@@ -354,7 +354,7 @@ export function createCareer(options: CareerOptions): Career {
         title: 'Nothing is being saved',
         lines: [
           'This browser does not let the game keep anything.',
-          'You can play on. When this tab closes, the career is over.',
+          'You can play on. When this tab closes, this story is over.',
         ],
         choices: [{ id: `${NOTICE}${MEMORY_ONLY}`, label: 'Play on', blocked: null }],
       };

@@ -9,7 +9,7 @@
 
 import { Color } from 'three';
 
-import { HAIR_COLOURS, SKIN_COLOURS } from '../character/look.js';
+import { PEOPLE, RIDERS, type Hair, type Person } from './driver-looks.js';
 import { Shape, type Point } from './shape.js';
 import type { VehicleKind } from './vehicles.js';
 
@@ -20,46 +20,6 @@ const TEETH = new Color(0xf3efe6);
 const LENS = new Color(0x15181d);
 const GLOVE = new Color(0x24272d);
 const HELMET_VENT = new Color(0x3a3f48);
-
-type Hair = 'short' | 'side-part' | 'buzz' | 'bob' | 'long' | 'bun' | 'afro' | 'cap' | 'bald';
-
-interface Person {
-  readonly skin: string;
-  readonly hair: Hair;
-  readonly hairColour: string;
-  readonly shirt: number;
-  readonly hasBeard?: boolean;
-  readonly glasses?: 'clear' | 'dark';
-  /** The cap or the helmet, where there is one. */
-  readonly hat?: number;
-}
-
-const [PALE, FAIR, TAN, OLIVE, BRONZE, BROWN, DEEP, DARKEST] = SKIN_COLOURS;
-const [BLACK, ESPRESSO, CHESTNUT, COPPER, BLOND, GREY, PINK, TEAL] = HAIR_COLOURS;
-
-const PEOPLE: readonly Person[] = Object.freeze([
-  { skin: FAIR, hair: 'short', hairColour: ESPRESSO, shirt: 0x3f6ea5 },
-  { skin: BROWN, hair: 'afro', hairColour: BLACK, shirt: 0xe0a63c },
-  { skin: PALE, hair: 'long', hairColour: COPPER, shirt: 0x5b8a63 },
-  { skin: OLIVE, hair: 'cap', hairColour: BLACK, shirt: 0xb9473f, hat: 0x2d4a73, hasBeard: true },
-  { skin: TAN, hair: 'bun', hairColour: BLACK, shirt: 0xd8d3c6, glasses: 'clear' },
-  { skin: DEEP, hair: 'buzz', hairColour: BLACK, shirt: 0x7a5aa0 },
-  { skin: FAIR, hair: 'side-part', hairColour: BLOND, shirt: 0x34383f, glasses: 'dark' },
-  { skin: BRONZE, hair: 'bob', hairColour: CHESTNUT, shirt: 0xcf6a7e },
-  { skin: PALE, hair: 'bald', hairColour: GREY, shirt: 0x8a6f52, hasBeard: true },
-  { skin: DARKEST, hair: 'long', hairColour: BLACK, shirt: 0x3f938c },
-  { skin: TAN, hair: 'bob', hairColour: PINK, shirt: 0x3a3d47 },
-  { skin: OLIVE, hair: 'side-part', hairColour: GREY, shirt: 0x9fb4c8 },
-]);
-
-const RIDERS: readonly Person[] = Object.freeze([
-  { skin: FAIR, hair: 'short', hairColour: ESPRESSO, shirt: 0, hat: 0xf2f2ee, glasses: 'dark' },
-  { skin: BROWN, hair: 'short', hairColour: BLACK, shirt: 0, hat: 0xd9503f, hasBeard: true },
-  { skin: OLIVE, hair: 'long', hairColour: CHESTNUT, shirt: 0, hat: 0x3c4450 },
-  { skin: PALE, hair: 'long', hairColour: TEAL, shirt: 0, hat: 0xe8c84a, glasses: 'clear' },
-  { skin: DEEP, hair: 'short', hairColour: BLACK, shirt: 0, hat: 0xf2f2ee },
-  { skin: TAN, hair: 'bun', hairColour: BLACK, shirt: 0, hat: 0x4f9fd0 },
-]);
 
 const SIDES = 8;
 
@@ -344,14 +304,6 @@ export function createDriverShapes(): DriverShapes {
     angry: PEOPLE.map((person) => driver(person, true)),
     riders: RIDERS.map(cyclistHead),
   };
-}
-
-/** Which of so many people is in this one. Neighbours in the list are not neighbours in the street. */
-export function personIn(
-  car: { readonly id: number; readonly look: number },
-  count: number,
-): number {
-  return Math.abs(Math.imul(car.id + 1, 7) + car.look * 5) % Math.max(1, count);
 }
 
 /** Where the driver's hips are, in the vehicle's own space. `null` where nobody is driving. */

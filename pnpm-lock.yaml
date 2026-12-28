@@ -23,9 +23,6 @@ importers:
       '@upstart/shared':
         specifier: workspace:*
         version: link:packages/shared
-      '@sojogg/sdk':
-        specifier: 0.1.11
-        version: 0.1.11
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -511,10 +508,6 @@ packages:
 
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
-
-  '@sojogg/sdk@0.1.11':
-    resolution: {integrity: sha512-jCo98Rkaoa8QtSWeXrS0vHBIZTPTJtpqmCjJ6cxURmFGYTp32J6FAh0OkHkTtZRpgrNm2lsVGo7F6Ea2wP+JIQ==}
-    engines: {node: '>=20'}
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
@@ -1550,8 +1543,6 @@ snapshots:
     optional: true
 
   '@rolldown/pluginutils@1.0.1': {}
-
-  '@sojogg/sdk@0.1.11': {}
 
   '@standard-schema/spec@1.1.0': {}
 

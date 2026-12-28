@@ -46,7 +46,14 @@ export type Top = (typeof TOPS)[number];
 export const BOTTOMS = Object.freeze(['trousers', 'shorts', 'joggers'] as const);
 export type Bottom = (typeof BOTTOMS)[number];
 
-export const HATS = Object.freeze(['none', 'cap', 'beanie', 'bucket', 'headphones'] as const);
+export const HATS = Object.freeze([
+  'none',
+  'cap',
+  'beanie',
+  'bucket',
+  'headphones',
+  'helmet',
+] as const);
 export type Hat = (typeof HATS)[number];
 
 export const EYEWEAR = Object.freeze(['none', 'round', 'square', 'shades', 'visor'] as const);
@@ -321,6 +328,18 @@ export const LOOK_PRESETS: readonly LookPreset[] = Object.freeze([
   }),
 ]);
 
+/**
+ * What a stranger might have on their head. No helmet: that comes off a bicycle with somebody.
+ * The list is fixed too, because one more on it would give every stranger another face.
+ */
+const STREET_HATS = Object.freeze([
+  'none',
+  'cap',
+  'beanie',
+  'bucket',
+  'headphones',
+] as const satisfies readonly Hat[]);
+
 /** What a stranger might have on them instead of a backpack. An apron means a job. */
 const HAND_LUGGAGE = Object.freeze(['lanyard', 'tote'] as const satisfies readonly Extra[]);
 
@@ -363,7 +382,7 @@ export function randomLook(random: () => number = Math.random): CharacterLook {
     bottom: pick(random, BOTTOMS, base.bottom),
     bottomColour: pick(random, CLOTHES_COLOURS, base.bottomColour),
     shoeColour: pick(random, CLOTHES_COLOURS, base.shoeColour),
-    hat: sometimes(0.45, HATS, 'none'),
+    hat: sometimes<Hat>(0.45, STREET_HATS, 'none'),
     hatColour: pick(random, CLOTHES_COLOURS, base.hatColour),
     eyewear: sometimes(0.4, EYEWEAR, 'none'),
     extra: random() < 0.55 ? 'backpack' : sometimes(0.4, HAND_LUGGAGE, 'none'),
