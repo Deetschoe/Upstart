@@ -49,7 +49,7 @@ const STOPS: readonly Stop[] = Object.freeze([
     sun: [0.1, 0.03, 0.01],
     above: [0.66, 0.76, 1.12],
     below: [0.34, 0.28, 0.27],
-    horizon: [0.5, 0.36, 0.33],
+    horizon: [0.47, 0.39, 0.385],
     zenith: [0.07, 0.13, 0.29],
     exposure: 1.2,
   },
@@ -117,7 +117,7 @@ export function createAirOfDay(): AirOfDay {
 export function mistOf(altitudeDeg: number, isMorning: boolean): number {
   const low = 1 - clamp((altitudeDeg - 6) / 20, 0, 1);
   const up = clamp((altitudeDeg + 14) / 8, 0, 1);
-  const thick = isMorning ? 0.0048 : 0.0015;
+  const thick = isMorning ? 0.0038 : 0.0015;
   return 0.00022 + low * (0.0024 * (1 - up) + thick * up);
 }
 

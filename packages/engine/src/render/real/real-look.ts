@@ -72,6 +72,11 @@ import { createSurfaces, type Surfaces } from './surfaces.js';
 const SAMPLES = 4;
 /** What there is to give up before the picture gets softer: the mirror, the corners, fine air. */
 export const REAL_PARTS = 3;
+/**
+ * How much of a fine screen's sharpness the world is photographed at. A lens is never as sharp as a
+ * print, the grain over it is still as fine as the screen, and a third of the pixels is saved.
+ */
+const LENS_SHARPNESS = 0.82;
 /** How long a part takes to come and go. A step in the picture is worse than a slow frame. */
 const EASE_S = 0.18;
 const OPENS_S = 0.7;
@@ -229,7 +234,12 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
   /** Nothing has been photographed yet. */
   let isDark = true;
 
-  function fit(width: number, height: number): void {
+  function fit(across: number, up: number): void {
+    // Never less than a pixel to a point, where every step down is seen.
+    const least = renderer.getSize(size).x / Math.max(1, across);
+    const sharp = Math.min(1, Math.max(LENS_SHARPNESS, least));
+    const width = Math.round(across * sharp);
+    const height = Math.round(up * sharp);
     const by = spared > 2 ? 8 : 4;
     if (wide === width && high === height && by === airBy) return;
     wide = width;

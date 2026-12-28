@@ -556,19 +556,21 @@ Built since Phase 0, and therefore no longer deferred:
   world still goes into that target then and is copied to the canvas (`render/plain-copy.ts`),
   because three writes other shaders for the canvas and would link all of them in the middle of play.
   The canvas has no depth and no antialiasing of its own.
-- **A second look, on trial.** `render/real/` lights and photographs the same city instead of printing
-  it: `?look=real`, or Look in the menus. The printed one stays the default and is untouched, and none
-  of the other is fetched before somebody asks for it. While it is on it goes past two rules on
-  purpose. It reads the picture's depth, for contact shade, for light in the mist and for what a wet road
-  mirrors (so there is a screen-space reflection, in this look only), and paint and glass reflect a sky
-  worked out from the hour. It adds no PBR material, normal map, environment map, light or shadow
-  caster: every Lambert program there is gets a few more lines (`real/surfaces.ts`), which stay with
-  the material beside the original. Where sun and lamplight fall further off than the shadow map
-  comes from two maps of the streets seen from above (`real/height-field.ts`, `real/street-lights.ts`).
-  `render/adaptive-quality.ts` takes away the mirror, the contact shade and the fine air before it
-  softens the picture. `render/look-switch.ts` changes over in play, linking one thing a frame behind
-  the old look. To take it out, delete those two, `ui/picture-look.ts` and `ui/look-pictures.ts`; what
-  no longer compiles is all of its hooks.
+- **A second look, on trial.** `render/real/` lights and photographs the same city instead of
+  printing it: `?look=real`, or Look in the menus. The printed one stays the default and is
+  untouched, and none of the other is fetched before somebody asks for it. While it is on it goes
+  past two rules on purpose. It reads the picture's depth, for contact shade, for light in the mist
+  and for what a wet road mirrors (so there is a screen-space reflection, in this look only), and
+  paint and glass reflect a sky worked out from the hour. It adds no PBR material, normal map,
+  environment map, light or shadow caster: every Lambert program there is gets a few more lines
+  (`real/surfaces.ts`), which stay with the material beside the original. Where sun and lamplight
+  fall further off than the shadow map comes from two maps of the streets seen from above
+  (`real/height-field.ts`, `real/street-lights.ts`). `render/adaptive-quality.ts` takes away the
+  mirror, the contact shade and the fine air before it softens the picture. On a fine screen the
+  world is drawn at 0.82 of its sharpness and developed at the full one, which pays for a good part
+  of it. `render/look-switch.ts` changes over in play, linking one thing a frame behind the old
+  look. To take it out, delete those two, `ui/picture-look.ts` and `ui/look-pictures.ts`; what no
+  longer compiles is all of its hooks.
 - **Nothing drawn for the first time in play.** `Runtime.warmUp`, the last step of the loading
   screen, links every program and then really draws one of each kind of thing there is, seen or not
   (`render/warm-up.ts`): `compileAsync` alone left frames of 0.4 to 1.4 s with an empty shader cache.
