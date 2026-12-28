@@ -2,7 +2,7 @@
 
 import type { CareerCard, CareerTarget } from '@upstart/engine';
 
-import { DAY_SPENT, nextRentDay, slotOf, whenOf } from './calendar.js';
+import { DAY_SPENT, dayOfMonth, nextRentDay, slotOf, weekdayOf, whenOf } from './calendar.js';
 import { frontOf } from './cast.js';
 import { weekDollars } from './economy.js';
 import { canFound, hoursBlocked } from './founder.js';
@@ -19,6 +19,8 @@ import type { World } from './world.js';
 
 interface Goal {
   readonly goal: string;
+  /** What fits beside a picture of where it is. */
+  readonly short: string;
   readonly target: CareerTarget | null;
 }
 
@@ -32,6 +34,9 @@ export function careerCard(context: PhoneContext, lately: string | null): Career
     when: whenOf(state.day, state.slot),
     dollars: state.dollars,
     note: lately ?? noteFor(context),
+    isNews: lately !== null,
+    day: { weekday: weekdayOf(state.day), date: dayOfMonth(state.day), slot: state.slot },
+    rent: { dollars: weekDollars(state.bed), inDays: nextRentDay(state.day) - state.day },
     ...goalFor(context),
   };
 }
@@ -47,25 +52,32 @@ function freeWorkCard(context: PhoneContext, lately: string | null): CareerCard 
   const first: Goal = been
     ? {
         goal: `Ask ${frontOf(been.company).name} at ${been.company.name} about work.`,
+        short: `Ask ${frontOf(been.company).name}, ${been.company.name}`,
         target: at(been.company.id),
       }
-    : { goal: 'Ask for work at a front desk. Errands are open to anybody.', target: null };
+    : {
+        goal: 'Ask for work at a front desk. Errands are open to anybody.',
+        short: 'Ask at a front desk',
+        target: null,
+      };
   return {
     when: best ? ROLES[best.role].title : 'No job yet',
     dollars: state.dollars,
     note: lately ?? nextLock(context),
+    isNews: lately !== null,
     ...(interviewGoal(context) ?? (best ? workGoal(context) : null) ?? first),
   };
 }
 
 const at = (companyId: string): CareerTarget => ({ kind: 'company', companyId });
 const HOME: CareerTarget = Object.freeze({ kind: 'home' });
+const SLEEP: Goal = Object.freeze({ goal: 'Go home and sleep.', short: 'Sleep', target: HOME });
 
 function goalFor(context: PhoneContext): Goal {
   const { state } = context;
   const interview = interviewGoal(context);
   if (interview) return interview;
-  if (state.slot >= DAY_SPENT) return { goal: 'Go home and sleep.', target: HOME };
+  if (state.slot >= DAY_SPENT) return { ...SLEEP };
   if (Object.keys(state.jobs).length === 0) {
     // With a company of one's own, not having a job is not the first thing to solve.
     const own = state.founded && (storyGoal(context) ?? companyGoal(state));
@@ -73,24 +85,32 @@ function goalFor(context: PhoneContext): Goal {
   }
   // One shift, some money and a bed is a whole first day. More is up to the player.
   if (state.day === 1 && state.shifts > 0) {
-    return { goal: 'Go home and sleep, or stay for another shift.', target: HOME };
+    return { ...SLEEP, goal: 'Go home and sleep, or stay for another shift.' };
   }
   const story = storyGoal(context);
   if (story) return story;
   if (canFound(state)) {
-    return { goal: 'Start your company. It is on your phone, under Jobs.', target: null };
+    return {
+      goal: 'Start your company. It is on your phone, under Jobs.',
+      short: 'Start your company',
+      target: null,
+    };
   }
   const work = workGoal(context);
   if (work) return work;
   return practiceBlocked(state) === null
-    ? { goal: 'No work now. Practise on your laptop, or go home and sleep.', target: HOME }
-    : { goal: 'No work now. Go home and sleep.', target: HOME };
+    ? { ...SLEEP, goal: 'No work now. Practise on your laptop, or go home and sleep.' }
+    : { ...SLEEP, goal: 'No work now. Go home and sleep.' };
 }
 
 function interviewGoal({ state, world }: PhoneContext): Goal | null {
   const company = state.interview && world.company(state.interview.companyId);
   return company
-    ? { goal: `${frontOf(company).name} is waiting for an answer.`, target: at(company.id) }
+    ? {
+        goal: `${frontOf(company).name} is waiting for an answer.`,
+        short: `Answer ${frontOf(company).name}`,
+        target: at(company.id),
+      }
     : null;
 }
 
@@ -108,6 +128,7 @@ function workGoal(context: PhoneContext): Goal | null {
     const { title, payDollars } = ROLES[step.role];
     return {
       goal: `Ask ${frontOf(step.company).name} at ${step.company.name} about work: ${title}, ${money(payDollars)} a shift.`,
+      short: `Ask ${frontOf(step.company).name}: ${title}, ${money(payDollars)}`,
       target: at(step.company.id),
     };
   }
@@ -119,7 +140,11 @@ function workGoal(context: PhoneContext): Goal | null {
       return company && shift ? [{ company, shift }] : [];
     });
   return work
-    ? { goal: `Work a shift at ${work.company.name}.`, target: at(work.company.id) }
+    ? {
+        goal: `Work a shift at ${work.company.name}.`,
+        short: `Shift at ${work.company.name}`,
+        target: at(work.company.id),
+      }
     : null;
 }
 
@@ -134,9 +159,12 @@ function firstJob({ state, world }: PhoneContext): Goal {
   // Later on this is somebody who lost a job, and there may be better than where they began.
   const [opening] = advertised(state, world).filter(({ missing: words }) => words.length === 0);
   const company = state.shifts === 0 ? world.firstEmployer : (opening?.company ?? null);
-  if (!company) return { goal: 'Walk around and ask for work.', target: null };
+  if (!company) {
+    return { goal: 'Walk around and ask for work.', short: 'Ask for work', target: null };
+  }
   return {
     goal: `Walk into ${company.name} and ask ${frontOf(company).name} for work.`,
+    short: `Ask ${frontOf(company).name}, ${company.name}`,
     target: at(company.id),
   };
 }
@@ -147,13 +175,17 @@ function companyGoal(state: CareerState): Goal | null {
   if (!founded) return null;
   if (isAtStage(founded, 'running')) {
     return hoursBlocked(state) === null
-      ? { goal: `Work on ${founded.name}. It is on your phone, under Company.`, target: null }
-      : { goal: `Enough of ${founded.name} for one week. Go home and sleep.`, target: HOME };
+      ? {
+          goal: `Work on ${founded.name}. It is on your phone, under Company.`,
+          short: `Work on ${founded.name}`,
+          target: null,
+        }
+      : { ...SLEEP, goal: `Enough of ${founded.name} for one week. Go home and sleep.` };
   }
   const ending = endingOf(founded);
   return ending === null || ending === 'shut'
     ? null
-    : { goal: 'Nothing has to be done today.', target: null };
+    : { goal: 'Nothing has to be done today.', short: 'A free day', target: null };
 }
 
 function storyGoal({ state, world, scenes }: PhoneContext): Goal | null {
@@ -162,7 +194,9 @@ function storyGoal({ state, world, scenes }: PhoneContext): Goal | null {
   const isLast = (scene: Scene): boolean => scene.when.stage === 'over';
   for (const scene of [...open.filter(isLast), ...open.filter((other) => !isLast(other))]) {
     const target = sceneTarget(world, scene);
-    if (scene.goal !== undefined && target) return { goal: scene.goal, target };
+    if (scene.goal !== undefined && target) {
+      return { goal: scene.goal, short: scene.goalShort ?? scene.goal, target };
+    }
   }
   return null;
 }

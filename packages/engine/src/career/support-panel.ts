@@ -1,8 +1,10 @@
 /** The support queue on a company's laptop. `support-run.ts` has the rules; this draws them. */
 
 import { formatClock } from '../hud/objective.js';
-import { el, keyHint, openPanel, type PlacePanel } from '../places/panel.js';
+import { el, openPanel, type PlacePanel } from '../places/panel.js';
 import type { WorldHost } from '../runtime/world-layer.js';
+import { icon, iconMarkup } from '../ui/icons.js';
+import { keyPicture } from '../ui/key-picture.js';
 import type { MenuPad } from '../ui/menu-pad.js';
 import type { SupportJob, WorkResult } from './contract.js';
 import { addCareerStyle, setText } from './screens-style.js';
@@ -78,7 +80,7 @@ export function createSupportPanel(options: SupportPanelOptions): PlacePanel {
       if (leavingS > 0) finish(run.leave());
       else {
         leavingS = LEAVE_S;
-        say('Leave now and the shift is unfinished. Press again to leave.');
+        say('Unfinished. Press again to leave.');
       }
     },
     onSection: change,
@@ -99,12 +101,20 @@ export function createSupportPanel(options: SupportPanelOptions): PlacePanel {
   const bar = el('div', 'gfp-bar');
   const streak = el('span', 'gfp-money');
   const clock = el('span');
-  bar.append(el('strong', '', job.title), streak, clock);
+  const clockMark = el('span');
+  clockMark.innerHTML = iconMarkup('clock', 20);
+  clockMark.style.lineHeight = '0';
+  const time = el('div', 'gfc-step');
+  time.append(clockMark, clock);
+  bar.append(el('strong', '', job.title), streak, time);
   const queue = el('div', 'gfc-queue');
   const lineUp = el('div', 'gfc-line-up');
   lineUp.setAttribute('role', 'group');
   lineUp.setAttribute('aria-label', 'Waiting');
   const coming = el('p', 'gfc-coming');
+  const [comingCount, comingSaid] = [el('span'), el('span', 'gfc-sr')];
+  comingCount.setAttribute('aria-hidden', 'true');
+  coming.append(icon('person', 20), comingCount, comingSaid);
   lineUp.append(coming);
   const talk = el('div', 'gfc-talk');
   const from = el('h2');
@@ -115,7 +125,8 @@ export function createSupportPanel(options: SupportPanelOptions): PlacePanel {
   answers.setAttribute('aria-label', 'Your answer');
   const foot = el('div', 'gfc-foot');
   const status = el('b');
-  const keys = el('div', 'gfp-keys');
+  const keys = el('div', 'gfc-step');
+  keys.setAttribute('aria-hidden', 'true');
   foot.append(status, keys);
   talk.append(from, words, answers, foot);
   queue.append(lineUp, talk);
@@ -138,8 +149,9 @@ export function createSupportPanel(options: SupportPanelOptions): PlacePanel {
     const onPad = pad.device === 'pad';
     const { labels } = pad;
     keys.replaceChildren(
-      keyHint(onPad ? labels.south : '1-4', 'Answer'),
-      keyHint(onPad ? `${labels.leftShoulder} ${labels.rightShoulder}` : 'Q E', 'Next customer'),
+      keyPicture(onPad ? labels.leftShoulder : 'Q'),
+      icon('person', 22),
+      keyPicture(onPad ? labels.rightShoulder : 'E'),
     );
   }
 
@@ -155,7 +167,7 @@ export function createSupportPanel(options: SupportPanelOptions): PlacePanel {
       if (who === undefined) {
         const button = el('button', 'gfc-who');
         button.type = 'button';
-        const mood = el('small');
+        const mood = el('small', 'gfc-sr');
         const track = el('span', 'gfc-mood');
         const level = el('i');
         track.append(level);
@@ -178,7 +190,8 @@ export function createSupportPanel(options: SupportPanelOptions): PlacePanel {
         who.button.setAttribute('aria-current', current);
       }
     }
-    setText(coming, run.coming === 0 ? 'Nobody else today' : `${String(run.coming)} more to come`);
+    setText(comingCount, String(run.coming));
+    setText(comingSaid, run.coming === 0 ? 'Nobody else today' : 'more to come');
   }
 
   function drawTalk(): void {
@@ -247,7 +260,7 @@ export function createSupportPanel(options: SupportPanelOptions): PlacePanel {
     drawPeople();
     drawTalk();
     run.takeEvents().forEach(sound);
-    setText(clock, `${formatClock(run.leftS)} left`);
+    setText(clock, formatClock(run.leftS));
     clock.className = run.leftS < HURRY_S ? 'gfc-hurry' : '';
     setText(streak, run.streak > 1 ? `${String(run.streak)} in a row` : '');
     if (run.result === null || isOver) return;

@@ -38,6 +38,7 @@ import { padLabels } from '../input/gamepad.js';
 import type { MoveIntent } from '../input/keyboard.js';
 import type { Blocker } from '../world/blockers.js';
 import { nextPin, paintPins, pointedAt, type MapPin } from './map-pins.js';
+import { INK as PRINT, INK_SOFT, PAPER, PLATE } from './paper.js';
 
 export interface MapBounds {
   readonly minX: number;
@@ -290,12 +291,9 @@ const ROOT_STYLE = [
   'gap:8px',
   'align-items:center',
   'padding:12px',
-  'border-radius:12px',
-  'background:rgba(10,14,22,0.82)',
-  'box-shadow:inset 0 0 0 1px rgba(232,237,247,0.22)',
+  PLATE,
   'pointer-events:none',
   "font:500 12px/1.4 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif",
-  'color:#e8edf7',
   'user-select:none',
 ].join(';');
 
@@ -304,8 +302,7 @@ const STACK_STYLE = ['position:relative', 'border-radius:8px', 'overflow:hidden'
 const LAYER_STYLE = 'position:absolute;inset:0;width:100%;height:100%;display:block';
 
 const READOUT_STYLE = 'display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center';
-const KEY_STYLE =
-  'display:inline-block;min-width:20px;padding:0 5px;margin-right:5px;border-radius:5px;background:rgba(232,237,247,.16);font-weight:650;text-align:center';
+const KEY_STYLE = `display:inline-block;min-width:20px;padding:0 5px;margin-right:5px;border-radius:5px;background:${PRINT};color:${PAPER};font-weight:700;text-align:center`;
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -336,10 +333,9 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   const terrainCanvas = element('canvas', LAYER_STYLE);
   const markerCanvas = element('canvas', LAYER_STYLE);
   const readout = element('div', READOUT_STYLE);
-  const place = element('span', 'color:#8fbcbb;font-weight:650');
-  const coords = element('span', 'font-variant-numeric:tabular-nums');
-  const keys = element('div', `${READOUT_STYLE};color:rgba(232,237,247,.84)`);
-  readout.append(place, coords);
+  const place = element('span', 'font-weight:700');
+  const keys = element('div', `${READOUT_STYLE};color:${INK_SOFT}`);
+  readout.append(place);
   stack.append(terrainCanvas, markerCanvas);
   root.append(stack, readout, keys);
   mount.append(root);
@@ -793,10 +789,8 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     ctx.restore();
   }
 
-  function updateReadout(source: MapSource, frame: MapFrame): void {
-    const text = `x ${Math.round(frame.playerX)} · z ${Math.round(frame.playerZ)} · ${Math.round(frame.playerY)} m`;
+  function updateReadout(source: MapSource): void {
     if (place.textContent !== source.label) place.textContent = source.label;
-    if (coords.textContent !== text) coords.textContent = text;
   }
 
   // --- Moving it -----------------------------------------------------------------------------------
@@ -1005,7 +999,6 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
         // A world with nothing to draw still says so, rather than showing the last world's
         // picture with this world's player on it.
         place.textContent = 'No map for this world';
-        coords.textContent = '';
         view = null;
         terrainCtx?.clearRect(0, 0, sizePx, sizePx);
         markerCtx?.clearRect(0, 0, sizePx, sizePx);
@@ -1033,7 +1026,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
         drawnAtMs = nowMs;
       }
       drawMarkers(frame);
-      updateReadout(source, frame);
+      updateReadout(source);
     },
 
     dispose(): void {

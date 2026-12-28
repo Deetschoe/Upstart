@@ -11,11 +11,8 @@ export const ACT_1: readonly Scene[] = Object.freeze<Scene[]>([
     who: 'dolores',
     where: { at: 'page', title: 'San Francisco' },
     when: {},
-    lines: [
-      'Monday, 4 January 2027. The airport bus has left. You have $240, a laptop and a visitor badge.',
-      'The badge is from the company that invited you. It moved out in November. The lobby still had your name.',
-      'You have a room until Sunday. Three places see anybody who walks in: Piano By Noon carries things, Forty Unread answers things, Friday Leftovers finishes things.',
-    ],
+    // One line, because the street behind it says the rest: his door, the way to walk, the card.
+    lines: ['The airport bus has left. You have a laptop and a visitor badge.'],
   },
   {
     id: 'house-rules',

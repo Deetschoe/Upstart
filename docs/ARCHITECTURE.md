@@ -106,6 +106,8 @@ separate chunks, asked for when they are needed.
 
 - `showMainMenu` (`ui/main-menu.ts`) returns a choice. `?mode=` answers it in advance, and any test
   address skips it.
+- Menus, cards and panels share one material and one set of drawings: `ui/paper.ts`, `ui/icons.ts` and
+  `ui/key-picture.ts`. `hud/prompt-text.ts` turns the prompt line's string into keys and pictures.
 - `createRuntime({ session })` takes `mission`, `story` or `free`. The world is built **held**:
   it loads behind the menu's loading screen and `setHeld(false)` starts it.
 - `startMultiplayer` is called for the Mission only.

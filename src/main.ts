@@ -28,7 +28,7 @@ import {
   type SessionMode,
   type StoryProgress,
 } from '@upstart/engine';
-import { loadCareerSummary } from '@upstart/game';
+import { loadCareerSummary, shortDateOf } from '@upstart/game';
 
 import { isFreeRoamOpen, noteFirstVisit } from './free-roam-lock.js';
 import { bringOldSaves, browserStorage } from './old-saves.js';
@@ -164,13 +164,15 @@ function storyProgress(): StoryProgress | null {
 function menuProgress(): MenuProgress {
   const storage = defaultStoryStorage();
   const career = loadCareerSummary(storage);
+  const money = `$${(career?.dollars ?? 0).toLocaleString('en-US')}`;
   return {
     career:
       career === null
         ? null
         : {
             when: career.when,
-            standing: `${career.role}, $${career.dollars.toLocaleString('en-US')}`,
+            standing: `${career.role}, ${money}`,
+            short: { day: shortDateOf(career.day), money },
           },
     story: storyProgress(),
     isFreeRoamOpen: isFreeRoamOpen(storage, career?.hasBeenPaid === true),

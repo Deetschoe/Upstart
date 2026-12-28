@@ -5,7 +5,7 @@
  * to say, so there is no lock that cannot explain itself.
  */
 
-import type { DaySlot } from '@upstart/engine';
+import type { DaySlot, PhoneRowLook } from '@upstart/engine';
 
 import { isAtStage, isRenting, endingOf, type Ending, type Stage } from './business.js';
 import { slotOf, weekdayOf, type Weekday } from './calendar.js';
@@ -165,6 +165,28 @@ export function missing(state: CareerState, need: Need, nameOf: NameOf): readonl
     words.push('Your company went another way.');
   }
   return words;
+}
+
+/**
+ * How far along the first of these is, for a bar beside the padlock: "Needs 3 good shifts. You
+ * have 0." is none of three. `null` when what is missing has no number to it.
+ */
+export function progressOf(
+  words: readonly string[],
+): { readonly has: number; readonly of: number } | null {
+  for (const line of words) {
+    const [, wanted, has] = /(\d[\d,]*)[^.]*\. (?:You have|It is) \$?(\d[\d,]*)/.exec(line) ?? [];
+    if (wanted === undefined || has === undefined) continue;
+    const of = Number(wanted.replaceAll(',', ''));
+    if (of > 0) return { has: Number(has.replaceAll(',', '')), of };
+  }
+  return null;
+}
+
+/** A padlock, and how near it is to opening. */
+export function lockedLook(short: string, missing: readonly string[]): PhoneRowLook {
+  const bar = progressOf(missing);
+  return { icon: 'lock', short, ...(bar === null ? {} : { bar }) };
 }
 
 export function isMet(state: CareerState, need: Need): boolean {
