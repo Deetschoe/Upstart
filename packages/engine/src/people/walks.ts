@@ -1,6 +1,6 @@
 /** Finding a way along the pavements. The pavements themselves are `mission-walks.ts`. */
 
-import { isBeside } from '../district/bake-edge.js';
+import { isOpenBeside } from '../district/bake-edge.js';
 import { besidePavements } from '../district/roads.js';
 
 import { MISSION_WALK_LINKS, MISSION_WALK_POINTS } from './mission-walks.js';
@@ -110,7 +110,7 @@ export function createWalks(points: readonly number[], links: readonly number[])
 }
 
 export function createMissionWalks(): Walks {
-  const beside = besidePavements(isBeside);
+  const beside = besidePavements(isOpenBeside);
   const first = MISSION_WALK_POINTS.length / 2;
   // A point is a number of its own and a link is two of them and a kind.
   const links = beside.links.map((value, n) => (n % 3 === 2 ? value : value + first));

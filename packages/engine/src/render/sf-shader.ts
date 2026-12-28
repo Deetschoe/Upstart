@@ -665,7 +665,7 @@ export function withSfDetail<T extends Material>(material: T, part: SfPart): T {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <fog_pars_fragment>',
-        `#include <fog_pars_fragment>${CITY_FRAGMENT_HEAD}${FRAGMENT_HEAD}${page}`,
+        `#include <fog_pars_fragment>\n#define CITY_FRONTS_ONLY\n${CITY_FRAGMENT_HEAD}${FRAGMENT_HEAD}${page}`,
       )
       .replace('#include <color_fragment>', `${COLOUR_HEAD}${colour}}`)
       .replace(

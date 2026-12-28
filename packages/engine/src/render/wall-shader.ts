@@ -480,7 +480,7 @@ void cityShed(inout vec3 colour, inout vec3 glow, float u, float v, float run, f
     door *= 1.0 - 0.28 * stripes(y, 0.16, 0.05, w.y);
     colour = mix(colour, vec3(0.12), box(vec2(abs(x), y), vec2(-1.0, 0.0), vec2(half_ + 0.14, h + 0.3), w));
     colour = mix(colour, door, leaf);
-    if (fract(pick * 147.0) < 0.68) cityThrowUp(colour, vec2(x + 0.4, y - 1.25), fract(pick * 47.0), w);
+    if (fract(pick * 147.0) < 0.54) cityThrowUp(colour, vec2(x + 0.4, y - 1.25), fract(pick * 47.0), w);
     vec3 guard = mix(vec3(0.62, 0.42, 0.04), vec3(0.05), stripes(y + x, 0.4, 0.2, w.x + w.y));
     colour = mix(colour, guard, box(vec2(abs(x), y), vec2(half_ + 0.05, 0.0), vec2(half_ + 0.22, 1.1), w));
   } else {
@@ -494,7 +494,7 @@ void cityShed(inout vec3 colour, inout vec3 glow, float u, float v, float run, f
     colour = mix(colour, vec3(0.45, 0.42, 0.37), box(vec2(x, y), vec2(-half_ - 0.15, sill - 0.18), vec2(half_ + 0.15, sill), w));
     colour = mix(colour, mix(glass, vec3(0.045), bars), pane);
     // Low on the brick, where a hand reaches and no window is.
-    if (level < 0.5 && pick > 0.86) cityScrawl(colour, vec2(x, y - 0.62) / 0.8, fract(pick * 53.0), w / 0.8);
+    if (level < 0.5 && pick > 0.97) cityScrawl(colour, vec2(x, y - 0.62) / 0.8, fract(pick * 53.0), w / 0.8);
     float lit = step(0.72, fract(pick * 17.0)) * cityNight;
     vec2 s = vec2(x, y) + citySlope * 2.5;
     float tube = 1.0 - smoothstep(0.05, 0.22, abs(fract(s.x / 1.8) - 0.5) * 1.8);

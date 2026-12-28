@@ -30,6 +30,8 @@ const OVER_MODEL_M = 0.22;
 const BLEND_M = 60;
 /** One row of cells goes in under the bake, to close the seam: this far down by its other end. */
 const UNDER_BAKE_M = 2.5;
+/** As near as a house comes to the bake: more would leave a gap in the row it carries on. */
+const CLEAR_M = 1;
 const WALL_FOOT_M = 0.4;
 /** Front to roof by storeys, for a house and for one with a shop in it. */
 const HOME_M: readonly number[] = Object.freeze([4.4, 7, 9.7]);
@@ -197,7 +199,7 @@ export function createPlace(beside: boolean): Place {
       const clear = corners.every(
         ([x, z], n) =>
           (isHere(x, z) || onModel[n] != null) &&
-          !(beside && x > BAKE.minX - 3 && z < BAKE.maxZ + 3),
+          !(beside && x > BAKE.minX - CLEAR_M && z < BAKE.maxZ + CLEAR_M),
       );
       const [a, b] = corners;
       if (!clear || a === undefined || b === undefined) continue;

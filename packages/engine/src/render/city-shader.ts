@@ -613,12 +613,21 @@ void cityWall(inout vec3 colour, inout vec3 glow) {
           door *= 1.0 - 0.3 * stripes(v, 0.575, 0.05, w.y);
           door *= 1.0 - 0.14 * stripes(x + half_, half_ * 0.5, 0.05, w.x);
         }
-        if (fract(make * 5.0) < 0.55) {
+        // What a home has to give a painter is the garage door, and in the model, whose houses have
+        // no bare side, it is all there is.
+        #ifdef CITY_FRONTS_ONLY
+          float share = 0.3;
+        #else
+          float share = 0.07;
+        #endif
+        bool painted = cityHash(vec2(column + 0.5, own * 219.0)) < 0.01 + share * cityPaint() && !cityKeptClean();
+        if (!painted && fract(make * 5.0) < 0.55) {
           float panes = box(vec2(abs(x), v), vec2(-1.0, 1.78), vec2(half_ - 0.16, 2.1), w)
             * (1.0 - stripes(x + half_, half_ * 0.5, 0.12, w.x));
           door = mix(door, vec3(0.07, 0.1, 0.13), panes);
           glow += vec3(1.0, 0.68, 0.34) * 0.35 * panes * fade * step(0.6, fract(make * 17.0)) * cityNight;
         }
+        if (painted && leaf > 0.0) door = cityShutter(x + half_, v, half_ * 2.0, 2.3, fract(own * 31.0 + column * 0.37), w);
         door *= 0.78 + 0.09 * v;
         door *= 1.0 - 0.45 * band(v, 2.14, 9.0, w.y);
         door = mix(door, vec3(0.3), box(vec2(abs(x), v), vec2(-1.0, 0.86), vec2(0.12, 0.91), w));

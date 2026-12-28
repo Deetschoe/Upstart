@@ -29,6 +29,8 @@ const CAR_TURN_M = 24;
 /** As far as anybody gets. */
 const STOP_M = 2;
 const TURN_RAD_PER_S = 2.6;
+/** This close to facing the way back is facing it. */
+const FACING_RAD = 0.3;
 
 const depthIn = (part: Bounds, x: number, z: number): number =>
   Math.min(x - part.minX, part.maxX - x, z - part.minZ, part.maxZ - z);
@@ -98,8 +100,9 @@ export function turnedBack(
   const part = partAt(x, z);
   const share = Math.min(1, (within - depthIn(part, x, z)) / (within - STOP_M));
   const off = wrapped(back - headingRad);
-  // Whoever faces inwards already is on their way, and is left alone.
-  const need = Math.max(0, (Math.abs(off) - Math.PI / 3) / (Math.PI / 3));
+  // Whoever faces inwards already is on their way, and is left alone. Nobody is let go sooner:
+  // halfway round in a street is with their nose against a house.
+  const need = Math.max(0, (Math.abs(off) - FACING_RAD) / FACING_RAD);
   const step = Math.min(
     Math.abs(off),
     TURN_RAD_PER_S * deltaS * (0.25 + share) * Math.min(1, need),

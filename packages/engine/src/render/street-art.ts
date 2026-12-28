@@ -4,8 +4,9 @@
  *
  * Which piece hangs where comes from the wall's own number, so a wall keeps its art for good. It
  * goes on the bare stretches between the bays of a side wall: what is in the middle of a bay is a
- * door, a window or the gas meters, and nobody paints those. How much there is depends on the part
- * of town. No loop in here, for the reason given in `wall-shader.ts`.
+ * door, a window or the gas meters, and nobody paints those. A house front only has its garage door
+ * to paint, and a shop its shutter. How much there is depends on the part of town. No loop in here,
+ * for the reason given in `wall-shader.ts`.
  */
 import { Vector4 } from 'three';
 
@@ -100,7 +101,7 @@ void cityStreetArt(inout vec3 colour, float u, float v, float run, float bay, fl
   float x = u - cell * bay + (cell < 0.5 ? -free_ : end_ ? free_ : 0.0);
   if (abs(x) > free_ + 0.1) return;
   float much = cityPaint();
-  float pick = cityHash(vec2(cell, own * 611.0)) / (end_ ? 0.1 + 0.5 * much : 0.62 + 0.36 * much);
+  float pick = cityHash(vec2(cell, own * 611.0)) / (end_ ? 0.04 + 0.2 * much : 0.4 + 0.34 * much);
   if (pick >= 1.0 || cityKeptClean()) return;
   float fade = 1.0 - smoothstep(0.08, 0.2, w.x);
   vec3 before = colour;
@@ -118,7 +119,7 @@ void cityStreetArt(inout vec3 colour, float u, float v, float run, float bay, fl
   colour = mix(before, colour, fade);
 }
 
-// A shop that is shut and stays shut, from its pavement to its sign: slats, and something on them.
+// A shop that is shut and stays shut, or a garage: slats, and something on them up to 'head'.
 vec3 cityShutter(float u, float v, float run, float head, float own, vec2 w) {
   float t = fract(own * 57.0);
   vec3 steel = t < 0.3 ? vec3(0.3, 0.32, 0.32) : t < 0.55 ? vec3(0.07, 0.2, 0.24) : t < 0.8 ? vec3(0.42, 0.3, 0.12) : vec3(0.3, 0.09, 0.08);
@@ -138,7 +139,7 @@ vec3 cityShutter(float u, float v, float run, float head, float own, vec2 w) {
     float gap = run / max(1.0, floor(run / 4.6));
     float cell = floor(u / gap);
     float pick = cityHash(vec2(cell, own * 331.0));
-    float size = min(1.15, head * 0.5);
+    float size = min(min(1.15, head * 0.5), gap * 0.3);
     cityThrowUp(colour, vec2(u - (cell + 0.5) * gap, v - head * 0.48) / size, pick, w / size);
   }
   colour *= 1.0 - 0.34 * stripes(v, 0.11, 0.035, w.y);

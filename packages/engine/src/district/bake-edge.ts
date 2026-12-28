@@ -46,3 +46,12 @@ export function bakeEdgeHeight(x: number, z: number): number {
 export function isBeside(x: number, z: number): boolean {
   return !(x > BAKE.minX && z < BAKE.maxZ);
 }
+
+/** The one baked house that stands out over a pavement of the district's. */
+const JUTTING = Object.freeze({ minX: -509, maxX: -496, minZ: 1942, maxZ: 1974 });
+
+/** Whether somebody can walk there: ground of the district's with no baked house on it. */
+export function isOpenBeside(x: number, z: number): boolean {
+  const inHouse = x > JUTTING.minX && x < JUTTING.maxX && z > JUTTING.minZ && z < JUTTING.maxZ;
+  return isBeside(x, z) && !inHouse;
+}

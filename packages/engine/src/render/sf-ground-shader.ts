@@ -97,13 +97,17 @@ void sfMission(inout vec3 colour, vec2 at, float px) {
   float road = max(
     max(sfWithin(p.x + 599.0, 5.6, px), sfWithin(p.x + 195.0, 7.0, px)),
     max(sfWithin(p.x, 7.4, px), sfWithin(p.x + 396.5, 10.6, px)));
+  if (road <= 0.0) return;
   vec3 tar = cityAsphalt(at, px);
   float line = max(band(abs(p.x), 0.07, 0.18, px), band(abs(p.x + 195.0), 0.07, 0.18, px));
   line = max(line, band(abs(p.x + 599.0), 0.07, 0.18, px));
   tar = mix(tar, CITY_YELLOW, 0.85 * line);
-  vec3 turf = vec3(0.14, 0.31, 0.15);
-  cityTurf(turf, at, px);
-  tar = mix(tar, turf, sfWithin(p.x + 396.5, 2.1, px));
+  float median = sfWithin(p.x + 396.5, 2.1, px);
+  if (median > 0.0) {
+    vec3 turf = vec3(0.14, 0.31, 0.15);
+    cityTurf(turf, at, px);
+    tar = mix(tar, turf, median);
+  }
   colour = mix(colour, tar, road * last);
 }
 

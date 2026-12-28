@@ -16,6 +16,8 @@ function walk(
   let at = { x, z };
   let heading = headingRad;
   let least = Infinity;
+  let deepS = 0;
+  let longestS = 0;
   for (let t = 0; t < seconds; t += HOUR_STEP) {
     at = {
       x: at.x + Math.sin(heading) * mps * HOUR_STEP,
@@ -26,9 +28,12 @@ function walk(
       at = { x: turned.x, z: turned.z };
       heading += turned.turnRad;
     }
-    least = Math.min(least, insideM(at.x, at.z));
+    const inside = insideM(at.x, at.z);
+    least = Math.min(least, inside);
+    deepS = inside < 8 ? deepS + HOUR_STEP : 0;
+    longestS = Math.max(longestS, deepS);
   }
-  return { ...at, least };
+  return { least, longestS };
 }
 
 describe('the edge of the Mission', () => {
@@ -61,7 +66,8 @@ describe('the edge of the Mission', () => {
         for (const lean of [-0.4, 0, 0.4]) {
           const end = walk(x, z, heading + lean, mps, wheels, 90);
           expect(end.least).toBeGreaterThan(1.9);
-          expect(insideM(end.x, end.z)).toBeGreaterThan(8);
+          // Nobody is left walking about in it: a stroll out again is the slowest there is.
+          expect(end.longestS).toBeLessThan(mps < 2 ? 14 : 5);
         }
       }
     }
