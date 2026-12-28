@@ -37,6 +37,9 @@ import { CITY_HALL } from './landmarks/city-hall.js';
 import { DAVIES_HALL } from './landmarks/davies-hall.js';
 import { MAIN_LIBRARY } from './landmarks/main-library.js';
 import { OPERA_HOUSE, VETERANS_BUILDING } from './landmarks/war-memorial.js';
+import { BALLPARK, HOME, INFIELD_RAD, STANDS } from './landmarks/ballpark-plan.js';
+import { COIT_TOWER } from './landmarks/coit-tower.js';
+import { PALACE } from './landmarks/palace.js';
 
 /**
  * What every landmark's mesh is called, in front of its number. Not its name: the Ferry Building's
@@ -418,25 +421,6 @@ function ferry(model: Model, far: boolean): void {
   model.bar([...middle, 70.5], [...middle, 79], 0.4, stone, 0.15);
 }
 
-/** Coit Tower: a fluted column of bare concrete, with arches round the platform at its head. */
-function coit(model: Model, far: boolean): void {
-  const concrete = paint(0xe3dccb);
-  const plain: Skin = { kind: SF_LANDMARK_SURFACE.plain, paint: concrete };
-  const sides = far ? 10 : 24;
-  const base = (up: number): Ring => rectangle(9.6, 9.6, up);
-  model.walls([base(-SINK_M), base(7.4)], { ...plain, pitchM: 4.8 });
-  model.lid(base(7.4), { kind: SF_SURFACE.roof, paint: paint(0xa9a596) });
-  const column = (radius: number, up: number): Ring => circle(radius, sides, up);
-  model.walls(
-    [column(5.5, 7.4), column(5.3, 60.4)],
-    { kind: SF_LANDMARK_SURFACE.fluted, paint: concrete, topM: 60.4 },
-    true,
-  );
-  model.lid(column(5.3, 60.4), plain);
-  model.walls([column(4.3, 60.4), column(4.3, 64)], plain, true);
-  model.lid(column(4.3, 64), { kind: SF_SURFACE.roof, paint: paint(0xa9a596) });
-}
-
 /**
  * St Mary's Cathedral: a roof of white travertine that is a square where it meets the hall and a
  * cross where it meets the sky, on a terrace that makes up for the slope.
@@ -517,46 +501,6 @@ function cathedral(model: Model, far: boolean): void {
   model.bar([-2.8, 0, 70], [2.8, 0, 70], 0.6, gold);
 }
 
-/** Home plate, and the way to second base, engine metres east and north of the ballpark's middle. */
-const HOME: readonly [number, number] = [-59, -7];
-/**
- * Round the ballpark from centre field by way of left field, home and right field: the outside
- * wall, the wall round the field, and how high the stand between them goes.
- */
-const STANDS: readonly (readonly [
-  outAlong: number,
-  outAcross: number,
-  inAlong: number,
-  inAcross: number,
-  high: number,
-])[] = [
-  [132, 13, 91, 10, 9],
-  [108, 39, 75, 19, 12],
-  [83, 64, 65, 23, 13],
-  [61, 86, 44, 43, 13],
-  [40, 107, 24, 64, 14],
-  [25, 121, 17, 67, 27],
-  [3, 141, 10, 65, 33],
-  [-25, 112, 3, 55, 36],
-  [-55, 82, -13, 44, 36],
-  [-83, 54, -29, 32, 36],
-  [-111, 26, -45, 15, 36],
-  [-137, -1, -58, 1, 36],
-  [-143, -25, -64, -9, 36],
-  [-141, -47, -63, -19, 36],
-  [-125, -65, -57, -26, 36],
-  [-103, -87, -43, -37, 36],
-  [-75, -103, -27, -49, 36],
-  [-45, -109, -10, -61, 34],
-  [-19, -101, 5, -63, 24],
-  [8, -88, 19, -73, 9],
-  [35, -74, 36, -65, 8],
-  [65, -60, 61, -49, 8],
-  [95, -45, 73, -41, 8],
-  [119, -33, 80, -33, 9],
-  [123, -11, 91, -13, 9],
-];
-
 /** The ballpark: brick arches to the street, two decks of green seats, and the Bay behind right. */
 function ballpark(model: Model, far: boolean): void {
   const brick: Skin = {
@@ -628,7 +572,7 @@ function ballpark(model: Model, far: boolean): void {
   const infield = (points: readonly (readonly [number, number])[], up: number): Ring =>
     points.map(([to1st, to3rd]): Corner => {
       // Home looks east by a hair to the north, out over the Bay.
-      const [cos, sin] = [Math.cos(-0.72), Math.sin(-0.72)];
+      const [cos, sin] = [Math.cos(INFIELD_RAD), Math.sin(INFIELD_RAD)];
       return [HOME[0] + to1st * cos - to3rd * sin, HOME[1] + to1st * sin + to3rd * cos, up];
     });
   const bends = far ? 4 : 10;
@@ -742,17 +686,7 @@ const DESIGNS: readonly Design[] = Object.freeze([
     doorways: [{ at: [1.6, -28.7], out: [0, -1], widthM: 40 }],
     build: ferry,
   },
-  {
-    name: 'Coit Tower',
-    x: 1172,
-    z: -2615.6,
-    turnDeg: 14,
-    heightM: 64,
-    oldTopsM: [141.33],
-    reachM: 14,
-    doorways: [{ at: [9.6, 0], out: [1, 0], widthM: 18 }],
-    build: coit,
-  },
+  COIT_TOWER,
   {
     name: "St Mary's Cathedral",
     x: -547,
@@ -772,9 +706,9 @@ const DESIGNS: readonly Design[] = Object.freeze([
   },
   {
     name: 'Oracle Park',
-    x: 2625,
-    z: 45,
-    turnDeg: 0,
+    x: BALLPARK.x,
+    z: BALLPARK.z,
+    turnDeg: BALLPARK.turnDeg,
     heightM: 45,
     oldTopsM: [],
     reachM: 152,
@@ -792,6 +726,7 @@ const DESIGNS: readonly Design[] = Object.freeze([
   BILL_GRAHAM,
   ASIAN_ART_MUSEUM,
   MAIN_LIBRARY,
+  PALACE,
 ] satisfies Design[]);
 
 /** Every landmark the city has, for a map, a door or a mission to find. */

@@ -134,6 +134,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
 | `traffic`  | `layers/traffic-layer.ts`  | `traffic/`     |
 | `police`   | `layers/police-layer.ts`   | `wanted/`      |
 | `alamo`    | `layers/alamo-layer.ts`    | `alamo/`       |
+| `sights`   | `layers/sights-layer.ts`   | `sights/`      |
 | `sound`    | `layers/sound-layer.ts`    | `audio/`       |
 
 - `WorldHost` is what the runtime lends a layer: the scene, its budget and materials, sound,
@@ -212,9 +213,19 @@ ground along those lines, so no square of it is left empty. In `ground.bin` surf
 kinds of ground and 10 to 19 are landmarks. Whoever asks for flat ground has to accept the first.
 
 **The landmarks are built in code** by `world/sf-landmarks.ts`: Salesforce Tower, the Transamerica
-Pyramid, 555 California Street, 181 Fremont, the Ferry Building, Coit Tower, Oracle Park and St Mary's
-Cathedral. The ones in the model are taken out. They are meshes named `Landmark:<n>`, each with a
-simpler copy that stays up when its square has gone to the distant level.
+Pyramid, 555 California Street, 181 Fremont, the Ferry Building, Coit Tower, Oracle Park, St Mary's
+Cathedral and the Palace of Fine Arts. The ones in the model are taken out. They are meshes named
+`Landmark:<n>`, each with a simpler copy that stays up when its square has gone to the distant level.
+Newer ones have a file each in `world/landmarks/`, with their measures in a `-plan.ts` beside it that
+the game may load without the builder.
+
+**Five of them can be walked into**, and what is there is in `sights/`: the Ferry Building, Coit Tower,
+the Palace of Fine Arts, St Mary's Cathedral and the ballpark. `sights/sites.ts` says where each is and
+fetches its code when the player comes near; `sights/scene.ts` says what one is made of: doors, a yard
+out of doors, and halls. They are generators, and the layer gives them 1.6 ms of a frame, so nothing is
+put up in one go. Only the nearest place is in memory and all of it goes when the player has left. A
+hall whose `light` is `null` is out of doors in the real city: the top of Coit Tower, the seats of the
+ballpark. All five paint on one canvas over the one `sights` material.
 
 **Round Alamo Square the houses are built in code too**, 341 of them in `alamo/`. The model's boxes
 give where each stands, its outline, its height and how the ground lies in front of it:

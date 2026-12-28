@@ -8,7 +8,7 @@
 import type { CompanyType } from '../career/company-types.js';
 import type { PlaceIcon } from '../gameplay/saved-places.js';
 import { iconMarkup, iconPath, type IconName } from './icons.js';
-import type { MapPin } from './map-pins.js';
+import type { MapPin, SightSign } from './map-pins.js';
 import {
   addPaperStyle,
   addStyle,
@@ -56,7 +56,7 @@ export type MapIcon =
   | MapPin['kind']
   | CompanyType
   | PlaceIcon
-  | 'dome'
+  | SightSign
   | 'plus'
   | 'minus'
   | 'me'
@@ -72,6 +72,11 @@ const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   park: 'tree',
   landmark: 'tower',
   dome: 'dome',
+  clockTower: 'clockTower',
+  column: 'column',
+  rotunda: 'rotunda',
+  sails: 'sails',
+  ballpark: 'ballpark',
   airport: 'plane',
   home: 'rent',
   spot: 'pin',

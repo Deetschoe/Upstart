@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { arrowTurnDeg, dialFace } from './day-dial.js';
+import { arrowTurnDeg, dialFace, minutesOfDay } from './day-dial.js';
 
 /** Monday 4 January 2027 in San Francisco, which is eight hours behind UTC then. */
 const at = (hour: number, minute = 0): number => Date.UTC(2027, 0, 4, hour + 8, minute);
@@ -23,6 +23,11 @@ describe('dialFace', () => {
   it('tells the time in San Francisco, wherever the player is', () => {
     expect(dialFace(at(9, 41)).clock).toBe('9:41 AM');
     expect(dialFace(at(17, 30)).clock).toBe('5:30 PM');
+  });
+
+  it('counts the minutes since midnight there, for the clocks on towers', () => {
+    expect(minutesOfDay(at(0, 5))).toBe(5);
+    expect(minutesOfDay(at(17, 30))).toBe(17 * 60 + 30);
   });
 
   it('never leaves the dial, all year round', () => {

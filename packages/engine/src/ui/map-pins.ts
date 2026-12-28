@@ -25,6 +25,9 @@ import { clampToEdge, mapScreenX, mapScreenY, type MapView } from './map-view.js
 
 export { WAYPOINT_COLOUR };
 
+/** Buildings with an outline everybody knows have a drawing of their own. */
+export type SightSign = 'dome' | 'clockTower' | 'column' | 'rotunda' | 'sails' | 'ballpark';
+
 export interface MapPin {
   readonly id: string;
   readonly name: string;
@@ -54,7 +57,7 @@ export interface MapPin {
   /** What to say under its name instead of what kind of place it is. */
   readonly note?: string;
   /** A drawing of its own, for a building that has a silhouette everybody knows. */
-  readonly sign?: 'dome';
+  readonly sign?: SightSign;
   /** One of very many: without a name until the map is close enough to tell them apart. */
   readonly isMinor?: boolean;
   readonly x: number;

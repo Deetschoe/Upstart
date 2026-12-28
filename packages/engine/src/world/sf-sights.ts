@@ -7,6 +7,8 @@
  * cut off where the model ends. `sf-sights.test.ts` holds them against both.
  */
 
+import type { SightSign } from '../ui/map-pins.js';
+
 export interface Sight {
   readonly id: string;
   readonly name: string;
@@ -15,7 +17,7 @@ export interface Sight {
   /** Where somebody who comes to see it is put down, and which way they look. */
   readonly stand: { readonly x: number; readonly z: number; readonly headingRad: number };
   /** Its own drawing on the map, where the one of all landmarks would not do. */
-  readonly sign?: 'dome';
+  readonly sign?: SightSign;
 }
 
 export interface Park extends Sight {
@@ -65,7 +67,7 @@ export const PARKS: readonly Park[] = Object.freeze([
     outlines: [[-466,341, -446,338, -460,249, -481,252]] },
   { id: 'great-meadow', name: 'Fort Mason', x: -997, z: -2861, stand: { x: -999.3, z: -2859.9, headingRad: 0 },
     outlines: [[-1124,-2909, -1085,-2732, -969,-2751, -965,-2804, -1033,-2811, -1044,-2824, -1033,-2841, -997,-2827, -952,-2834, -932,-2849, -929,-2877, -890,-2883, -827,-2931, -838,-2957, -977,-2957, -1042,-2927, -1047,-2896, -1087,-2891]] },
-  { id: 'palace', name: 'Palace of Fine Arts', x: -2524, z: -2684, stand: { x: -2450, z: -2578, headingRad: 3.63 },
+  { id: 'palace', name: 'Palace of Fine Arts', x: -2524, z: -2684, stand: { x: -2450, z: -2578, headingRad: 3.63 }, sign: 'rotunda',
     outlines: [[-2425,-2558, -2468,-2824, -2549,-2820, -2558,-2822, -2561,-2840, -2603,-2820, -2609,-2812, -2580,-2776, -2602,-2752, -2617,-2722, -2622,-2668, -2602,-2619, -2575,-2592, -2548,-2578, -2564,-2534]] },
   { id: 'moscone', name: 'Moscone Park', x: -1230, z: -2588, stand: { x: -1229.9, z: -2588.1, headingRad: 0.59 },
     outlines: [[-1379,-2655, -1351,-2477, -1080,-2521, -1109,-2699]] },
@@ -134,7 +136,8 @@ export const LANDMARKS: readonly Sight[] = Object.freeze([
     name: 'Ferry Building',
     x: 2261.5,
     z: -1853.1,
-    stand: { x: 2281.5, z: -1731, headingRad: -2.98 },
+    stand: { x: 2199.4, z: -1802.6, headingRad: 2.25 },
+    sign: 'clockTower',
   },
   {
     id: 'coit-tower',
@@ -142,13 +145,15 @@ export const LANDMARKS: readonly Sight[] = Object.freeze([
     x: 1172,
     z: -2615.6,
     stand: { x: 1183.6, z: -2547.6, headingRad: -2.97 },
+    sign: 'column',
   },
   {
     id: 'st-marys-cathedral',
     name: "St Mary's Cathedral",
     x: -547,
     z: -596,
-    stand: { x: -547, z: -715, headingRad: 0 },
+    stand: { x: -548.5, z: -671, headingRad: 0.02 },
+    sign: 'sails',
   },
   {
     id: 'oracle-park',
@@ -156,5 +161,6 @@ export const LANDMARKS: readonly Sight[] = Object.freeze([
     x: 2625,
     z: 45,
     stand: { x: 2463.5, z: 0.3, headingRad: 1.3 },
+    sign: 'ballpark',
   },
 ] as const);

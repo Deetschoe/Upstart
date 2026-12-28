@@ -1,0 +1,58 @@
+/** Where the famous places are, and the code of each, which is only fetched on the way there. */
+
+import { BALLPARK } from '../world/landmarks/ballpark-plan.js';
+import { COIT } from '../world/landmarks/coit-plan.js';
+import { PALACE_PLAN } from '../world/landmarks/palace-plan.js';
+import { MARY } from './mary/mary-plan.js';
+import type { Sight, SightHost } from './scene.js';
+
+export interface SightSite {
+  readonly id: string;
+  /** Somewhere in the middle of it. */
+  readonly x: number;
+  readonly z: number;
+  /** From how far off it is put up. */
+  readonly nearM: number;
+  /** What is painted here is looked at from close by: twice the picture's usual size. */
+  readonly isFine?: boolean;
+  load(): Promise<(host: SightHost) => Sight>;
+}
+
+export const SIGHT_SITES: readonly SightSite[] = Object.freeze([
+  {
+    id: 'ferry-building',
+    x: 2261.5,
+    z: -1853.1,
+    nearM: 330,
+    load: async () => (await import('./ferry/ferry-building.js')).ferryBuilding,
+  },
+  {
+    id: 'coit-tower',
+    x: COIT.x,
+    z: COIT.z,
+    nearM: 260,
+    isFine: true,
+    load: async () => (await import('./coit/coit-tower.js')).coitTower,
+  },
+  {
+    id: 'palace',
+    x: PALACE_PLAN.x,
+    z: PALACE_PLAN.z,
+    nearM: 330,
+    load: async () => (await import('./palace/palace.js')).palaceOfFineArts,
+  },
+  {
+    id: 'st-marys-cathedral',
+    x: MARY.x,
+    z: MARY.z,
+    nearM: 260,
+    load: async () => (await import('./mary/mary-cathedral.js')).maryCathedral,
+  },
+  {
+    id: 'oracle-park',
+    x: BALLPARK.x,
+    z: BALLPARK.z,
+    nearM: 420,
+    load: async () => (await import('./ball/ball-park.js')).ballPark,
+  },
+]);

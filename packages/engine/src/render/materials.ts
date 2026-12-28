@@ -41,6 +41,7 @@ import {
 
 import { withCarLamps, withCityDetail, withFoliage, withStreetLight } from './city-shader.js';
 import { installEdgeFog } from './edge-fog.js';
+import { withMirror } from './mirror-shader.js';
 import { withPaintedSky, withPaperClouds } from './sky-paint.js';
 
 /** ENGINE.md's budget. Exported so the overlay and the report quote the same number. */
@@ -116,6 +117,10 @@ export const MATERIAL_KEYS = Object.freeze([
   'interiors',
   // The name, menu and pictures of whichever cafés are near. See `places/cafe-art.ts`.
   'cafe-signs',
+  // What is painted, laid or leaded in the one famous place the player is at. See `sights/picture.ts`.
+  'sights',
+  // Still water with the world upside down in it. See `render/mirror-shader.ts`.
+  'mirror',
 ] as const);
 
 export type MaterialKey = (typeof MATERIAL_KEYS)[number];
@@ -243,7 +248,11 @@ function build(key: MaterialKey): Material {
     case 'people':
     case 'interiors':
     case 'cafe-signs':
+    case 'sights':
       return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+
+    case 'mirror':
+      return withMirror(new MeshBasicMaterial({ vertexColors: true }));
 
     case 'props-atlas':
       // Colour comes from the atlas texture, not the vertex buffer; flat shading keeps

@@ -8,6 +8,7 @@ import { createCivicLayer } from './civic-layer.js';
 import { createPeopleLayer } from './people-layer.js';
 import { createPlacesLayer } from './places-layer.js';
 import { createPoliceLayer } from './police-layer.js';
+import { createSightsLayer } from './sights-layer.js';
 import { createSoundLayer } from './sound-layer.js';
 import { createStreetLifeLayer } from './street-life-layer.js';
 import { createTrafficLayer } from './traffic-layer.js';
@@ -19,6 +20,7 @@ export const WORLD_LAYERS: readonly WorldLayerFactory[] = Object.freeze([
   // Its ground lies in the middle of the peninsula's, so it is asked first.
   createDistrictLayer,
   createCivicLayer,
+  createSightsLayer,
   createAirportLayer,
   createAlamoLayer,
   createTrafficLayer,

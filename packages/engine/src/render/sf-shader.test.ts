@@ -41,6 +41,7 @@ describe('withSfDetail', () => {
         'cityLamps',
         'cityWet',
         'cityDoors',
+        'cityHands',
       ]);
     },
   );

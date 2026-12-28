@@ -827,8 +827,9 @@ one goes closer. The companies of one building share one sign and its card lists
 
 **Parks and sights** are `world/sf-sights.ts`: 32 parks with their outlines, from OpenStreetMap and
 tested against it, 9 landmarks, and somewhere to stand in front of each. Only what the model has is
-there. City Hall has a drawing of its own, `sign` in its entry; the others share the tower. They stay
-under every other filter as well, small and pale, and give way to any sign they would touch.
+there. City Hall and the places that can be walked into have a drawing of their own (`sign` in the entry);
+the other landmarks share the tower. They stay under every other filter as well, small and pale, and
+give way to any sign they would touch.
 
 **Search** (`ui/map-search.ts` over `world/place-search.ts`) finds companies, cafés, shops, parks,
 sights, friends, saved places and addresses, with the best on top and a letter or two wrong. Before
@@ -2072,6 +2073,28 @@ Which wall a café hangs on is worked out from the city's own files and kept in 
 node scripts/places/place-cafes.mjs           # moves the doors that no longer hang right
 node scripts/places/place-cafes.mjs --check   # only says whether they do
 ```
+
+### Famous places
+
+Five sights of the city can be walked into, in Online Mode and in Story Mode, always open and free. The
+doors are shop doors: the same light, mat and sign, walk at them or press Circle or `F`.
+
+| Place               | Inside                                                   | The button                               |
+| ------------------- | -------------------------------------------------------- | ---------------------------------------- |
+| Ferry Building      | The market hall, and by the back door the piers          | Taste something at each of six stalls    |
+| Coit Tower          | The painted lobby, the lift, the open gallery at the top | The lift, up and down; a coin telescope  |
+| Palace of Fine Arts | No door: the dome, the colonnade and the lagoon          | Feed the swans; whistle under the dome   |
+| St Mary's Cathedral | The church under its cross of coloured glass             | A chord on the organ; light a candle     |
+| Oracle Park         | The walk behind the seats, the seats, the field          | Bat; start a wave; taste at three stalls |
+
+- **The top of the tower and the ballpark are in the real city**, not in a room under it. The parapet and
+  the fences are solid, so nobody falls out.
+- **Batting is one press at the right moment.** Within 0.12 s of the ball arriving it is out of the park
+  and into the cove, within 0.27 s it is in play, otherwise it is missed. The scoreboard counts.
+- **A taste costs nothing and changes nothing**: a bite, a sound, crumbs.
+- **The light in the church follows the sun**, in place on the floor and in colour, and the clock on the
+  Ferry Building's tower shows the game's time. The lagoon mirrors the Palace (`sights/mirror.ts`).
+- A round of bread, a chord or a hit is seen by whoever did it: friends in a room are not told.
 
 ## The laptop
 

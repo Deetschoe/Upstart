@@ -53,6 +53,8 @@ export const CITY_UNIFORMS = {
   /** How wet the streets are, 0 to 1, see `streetWetness`. */
   wet: { value: 0 },
   timeS: { value: 0 },
+  /** The clocks on towers: the way the long hand points, up and to the right, and the short one. */
+  hands: { value: new Vector4(0.866, 0.5, -0.82, 0.572) },
   /** Whoever the camera is following, about chest high, in world metres. `w` is half their width. */
   followed: { value: new Vector4() },
   /** Lanterns of the standing street lamps in world metres. `w` is 1 where there is one. */
@@ -65,6 +67,13 @@ export function setStreetLamps(lamps: readonly Readonly<Vector3Like>[]): void {
     const lamp = lamps[index];
     slot.set(lamp?.x ?? 0, lamp?.y ?? 0, lamp?.z ?? 0, lamp === undefined ? 0 : 1);
   });
+}
+
+/** Puts the clocks on towers right. @param minutes Past midnight, by the clocks of the city. */
+export function setTowerClocks(minutes: number): void {
+  const long = (minutes / 60) * Math.PI * 2;
+  const short = (minutes / 720) * Math.PI * 2;
+  CITY_UNIFORMS.hands.value.set(Math.sin(long), Math.cos(long), Math.sin(short), Math.cos(short));
 }
 
 const CHEST_HEIGHT_M = 1.1;
