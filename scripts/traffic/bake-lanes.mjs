@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Writes the streets that traffic drives on, for both worlds, as two small committed files.
+ * Writes the streets that traffic drives on, for both worlds, as small committed files.
  *
  * The Mission comes from the same OpenStreetMap extract the bake was made from, so its lanes lie
  * on the asphalt the bake drew. The city's come from the plan its streets are drawn from, see
@@ -9,16 +9,22 @@
  * Heights are read off the ground meshes here rather than in the game. There a street height in
  * the Mission is a raycast, and thirty cars would want sixty of them a frame.
  *
- *   node scripts/traffic/bake-lanes.mjs
+ * The city's come twice: the model's alone, which is in the game's own code, and with all the
+ * streets round it, which is `content/sf/outer/lanes.txt` and fetched. After a bake of the squares
+ * round the model only `whole` has to be done again.
+ *
+ *   node scripts/traffic/bake-lanes.mjs [mission] [city] [whole]
  *
  * Map data (c) OpenStreetMap contributors, ODbL. City model CC-BY-4.0, see `content/georef`.
  */
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { readOuter } from '../outer/source.mjs';
 import { ROOT, withCity } from '../sf-city.mjs';
 
 const OUT = join(ROOT, 'packages/engine/src/traffic');
+const OUTER = join(ROOT, 'content/sf/outer');
 const EXTRACT = join(ROOT, 'pipeline/.cache/mission16th/osm-overpass.json');
 const TILES = join(ROOT, 'pipeline/out/mission16th/bake/tiles');
 
@@ -182,6 +188,7 @@ function joinChains(spots, given) {
       path: [...first, ...second.slice(1)],
       width: Math.min(a.width, b.width),
       oneWay: a.oneWay,
+      mouthsM: (a.mouthsM ?? 0) + (b.mouthsM ?? 0),
     };
     unlink(a);
     unlink(b);
@@ -387,7 +394,13 @@ function encode({ nodes, edges }) {
   return text;
 }
 
-async function write(name, about, graph) {
+const inCode = (name, about) => ({
+  file: join(OUT, `lanes-${name}.ts`),
+  wrap: (text) =>
+    `/**\n * ${about}\n *\n * Written by \`scripts/traffic/bake-lanes.mjs\`. Read by \`decodeStreets\` in \`streets.ts\`.\n */\nexport const LANES =\n  '${text}';\n`,
+});
+
+async function write(name, { file, wrap }, graph) {
   const text = encode(graph);
   const km = graph.edges.reduce(
     (sum, edge) =>
@@ -401,10 +414,7 @@ async function write(name, about, graph) {
       ),
     0,
   );
-  await writeFile(
-    join(OUT, `lanes-${name}.ts`),
-    `/**\n * ${about}\n *\n * Written by \`scripts/traffic/bake-lanes.mjs\`. Read by \`decodeStreets\` in \`streets.ts\`.\n */\nexport const LANES =\n  '${text}';\n`,
-  );
+  await writeFile(file, wrap(text));
   console.log(
     `${name}: ${graph.nodes.length} junctions, ${graph.edges.length} streets, ` +
       `${(km / 1000).toFixed(1)} km, ${(text.length / 1024).toFixed(0)} KB`,
@@ -532,7 +542,7 @@ async function mission() {
       0.12,
       0.06,
     );
-  await write('mission', 'The streets of the baked Mission block.', graph);
+  await write('mission', inCode('mission', 'The streets of the baked Mission block.'), graph);
 }
 
 // ---- the city ----------------------------------------------------------------
@@ -636,9 +646,211 @@ async function city() {
       );
       edge.points = thin(points, 0.25, 0.14);
     }
-    await write('city', 'The streets of the San Francisco model.', graph);
+    await write('city', inCode('city', 'The streets of the San Francisco model.'), graph);
   });
 }
 
-await mission();
-await city();
+// ---- the city and all that is round it ---------------------------------------
+
+/** Ours and the model's meet to within a step. */
+const SEAM_M = 5;
+/** Or in the middle of one, as wide as half a street is. */
+const SIDE_M = 14;
+
+/** The stretches of a line that are `here`, each with whether its ends are cuts. */
+function stretches(points, isHere) {
+  const runs = [];
+  let run = null;
+  points.forEach((point, i) => {
+    const before = points[i - 1];
+    if (before !== undefined && isHere(before) !== isHere(point)) {
+      let [inside, outside] = isHere(point) ? [point, before] : [before, point];
+      for (let n = 0; n < 24; n += 1) {
+        const middle = { x: (inside.x + outside.x) / 2, z: (inside.z + outside.z) / 2 };
+        if (isHere(middle)) inside = middle;
+        else outside = middle;
+      }
+      run ??= { points: [], isCutAtStart: true, isCutAtEnd: false };
+      run.points.push(inside);
+      if (!isHere(point)) {
+        runs.push({ ...run, isCutAtEnd: true });
+        run = null;
+      }
+    }
+    if (isHere(point)) {
+      run ??= { points: [], isCutAtStart: false, isCutAtEnd: false };
+      run.points.push(point);
+    }
+  });
+  if (run !== null) runs.push(run);
+  return runs.filter(({ points: line }) => line.length > 1);
+}
+
+/** The model's streets and those laid round it, as one: a car leaves the one by the other. */
+async function whole() {
+  await withCity(async ({ source, transform, load }) => {
+    const { drivenWidthM } = await load('world/sf-streets.ts');
+    const { MODEL_BOX, isInBox, isOuter } = await load('outer/ground.ts');
+    const { wholeGround } = await load('outer/whole-ground.ts');
+    const { decodeSfGround } = await load('world/sf-ground.ts');
+    const { plan, frame } = await readOuter(load);
+    const bytesOf = async (path) => new Uint8Array(await readFile(path)).buffer;
+    const ground = await wholeGround(
+      await decodeSfGround(await bytesOf(join(ROOT, 'content/sf/ground.bin'))),
+      (name) => bytesOf(join(OUTER, name)),
+    );
+    const modelHeightAt = surfaceHeight(source.root);
+    const heightAt = (x, z) =>
+      isInBox(MODEL_BOX, x, z) ? modelHeightAt(x, z) : ground.field.heightAt(x, z);
+
+    const spots = [];
+    const ends = new Map();
+    /** Where a street was cut at the seam, for the other side to find. */
+    const cuts = { model: [], outer: [] };
+    const add = (point) => spots.push({ x: point.x, z: point.z }) - 1;
+    const pieces = [];
+    const lay = (side, street, line, isHere) => {
+      if (street.traffic === null) return;
+      const nodeAt = (id) => {
+        const key = `${side} ${id}`;
+        if (!ends.has(key)) ends.set(key, add(id === street.traffic.from ? line[0] : line.at(-1)));
+        return ends.get(key);
+      };
+      const reachM = (mouth) => mouth?.reachM ?? 0;
+      for (const run of stretches(line, isHere)) {
+        const path = run.points.map((point, i) => {
+          if (i === 0 && !run.isCutAtStart) return nodeAt(street.traffic.from);
+          if (i === run.points.length - 1 && !run.isCutAtEnd) return nodeAt(street.traffic.to);
+          return add(point);
+        });
+        if (run.isCutAtStart) cuts[side].push(path[0]);
+        if (run.isCutAtEnd) cuts[side].push(path.at(-1));
+        const piece = { side, width: drivenWidthM(street), oneWay: street.oneWay };
+        const mouthsM =
+          (run.isCutAtStart ? 0 : reachM(street.start)) + (run.isCutAtEnd ? 0 : reachM(street.end));
+        if (path[0] !== path.at(-1)) {
+          pieces.push({ ...piece, mouthsM, path });
+          continue;
+        }
+        const half = path.length >> 1;
+        pieces.push(
+          { ...piece, path: path.slice(0, half + 1) },
+          { ...piece, path: path.slice(half) },
+        );
+      }
+    };
+    for (const street of source.plan.streets) {
+      const line = street.points.map(({ x, y }) => ({
+        x: x + transform.offsetX,
+        z: transform.offsetZ - y,
+      }));
+      lay('model', street, line, ({ x, z }) => isInBox(MODEL_BOX, x, z));
+    }
+    for (const street of plan.streets) {
+      // Up to the end of a street of the model that stops short of the edge, ours goes on inside.
+      const aprons = plan.aprons.filter((apron) => apron.street === street);
+      const isHere = ({ x, z }) => {
+        if (isOuter(x, z)) return true;
+        const at = frame.toMap({ x, z });
+        return aprons.some(
+          ({ within }) =>
+            at.x >= within.minX &&
+            at.x <= within.maxX &&
+            at.y >= within.minY &&
+            at.y <= within.maxY,
+        );
+      };
+      lay('outer', street, street.points.map(frame.toWorld), isHere);
+    }
+
+    // A street of ours ends where one of the model's does, whether that was cut there or stops.
+    const uses = new Map();
+    for (const { path } of pieces) {
+      for (const end of [path[0], path.at(-1)]) uses.set(end, (uses.get(end) ?? 0) + 1);
+    }
+    const stops = [...ends].flatMap(([key, id]) =>
+      key.startsWith('model') && uses.get(id) === 1 ? [id] : [],
+    );
+    const same = new Map();
+    for (const id of cuts.outer) {
+      const near = [...cuts.model, ...stops]
+        .map((other) => [
+          other,
+          Math.hypot(spots[other].x - spots[id].x, spots[other].z - spots[id].z),
+        ])
+        .sort((a, b) => a[1] - b[1])[0];
+      if (near !== undefined && near[1] < SEAM_M) same.set(id, near[0]);
+    }
+    // Or it runs into the side of one, which then is two that meet there.
+    for (const id of cuts.outer) {
+      if (same.has(id)) continue;
+      const { x, z } = spots[id];
+      let best = null;
+      for (const piece of pieces) {
+        if (piece.side !== 'model') continue;
+        piece.path.slice(1).forEach((to, n) => {
+          const [a, b] = [spots[piece.path[n]], spots[to]];
+          const [dx, dz] = [b.x - a.x, b.z - a.z];
+          const along = ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1);
+          const share = Math.min(1, Math.max(0, along));
+          const there = { x: a.x + dx * share, z: a.z + dz * share };
+          const away = Math.hypot(there.x - x, there.z - z);
+          if (away < (best?.away ?? SIDE_M)) best = { piece, n, there, away };
+        });
+      }
+      if (best === null) continue;
+      const { piece, n, there } = best;
+      const near = [piece.path[n], piece.path[n + 1]].find(
+        (end) => Math.hypot(spots[end].x - there.x, spots[end].z - there.z) < SEAM_M,
+      );
+      const at = near ?? add(there);
+      same.set(id, at);
+      if (at === piece.path[0] || at === piece.path.at(-1)) continue;
+      const before = [...piece.path.slice(0, n + 1), at].filter(
+        (one, i, all) => one !== all[i - 1],
+      );
+      const after = [at, ...piece.path.slice(n + 1)].filter((one, i, all) => one !== all[i - 1]);
+      piece.path = before;
+      pieces.push({ ...piece, path: after });
+    }
+    for (const piece of pieces) piece.path = piece.path.map((id) => same.get(id) ?? id);
+    if (process.env.DEBUG)
+      for (const id of cuts.outer)
+        if (!same.has(id)) {
+          const { x, z } = spots[id];
+          const e = Math.min(
+            Math.abs(x + 3031),
+            Math.abs(x - 3733),
+            Math.abs(z + 2957),
+            Math.abs(z - 1875),
+          );
+          if (
+            e < 90 &&
+            x > -3040 &&
+            x < 3740 &&
+            z > -2970 &&
+            z < 1890 &&
+            !(z > 1870 && x > -970 && x < -30)
+          )
+            console.log('open', x.toFixed(0), z.toFixed(0));
+        }
+    console.log(`whole: ${same.size} of ${cuts.outer.length} streets go on over the seam`);
+
+    const graph = roundTrips(groupNodes(spots, joinChains(spots, pieces)));
+    for (const edge of graph.edges) {
+      const points = withHeights(
+        edge.path.map((id) => spots[id]),
+        heightAt,
+        8,
+      );
+      edge.points = thin(points, 0.25, 0.14);
+    }
+    await write('whole', { file: join(OUTER, 'lanes.txt'), wrap: (text) => text }, graph);
+  });
+}
+
+const asked = process.argv.slice(2);
+const isAsked = (name) => asked.length === 0 || asked.includes(name);
+if (isAsked('mission')) await mission();
+if (isAsked('city')) await city();
+if (isAsked('whole')) await whole();

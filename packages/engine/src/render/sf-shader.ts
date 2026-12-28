@@ -606,6 +606,10 @@ const DISTANT_GROUND_COLOUR = /* glsl */ `
       air = 0.0;
       lit = 0.0;
       dim = 0.0;
+    } else if (vSurfaceA.w > 0.05) {
+      // A pavement, which has the numbers of its street.
+      diffuseColor.rgb = vec3(0.36, 0.315, 0.3) * (0.88 + 0.24 * broad);
+      lit = 0.3 * sfPools();
     } else {
       diffuseColor.rgb *= 0.88 + 0.24 * broad;
       vec3 face = normalize(cross(dFdx(vCityPosition), dFdy(vCityPosition)));
@@ -620,8 +624,7 @@ const DISTANT_GROUND_COLOUR = /* glsl */ `
       } else {
         diffuseColor.rgb = vec3(0.23, 0.205, 0.21) * (0.9 + 0.2 * cityHash(floor(at / vec2(26.0, 19.0))));
       }
-      float south = smoothstep(1690.0, 1868.0, at.y + 70.0 * (cityNoise(at * 0.021) - 0.5));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.14, 0.31, 0.15), south);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.14, 0.31, 0.15), sfMeadow(at));
     }
     cityGlow = diffuseColor.rgb * (lamp * lit + NIGHT_AIR * air * cityNight);
     diffuseColor.rgb *= 1.0 - dim * cityNight;
@@ -646,6 +649,11 @@ const SUNK_COLOUR = /* glsl */ `
  * `distant` is for the squares over a kilometre away, some forty of them in one look: houses and
  * ground in one go, because four goes each is more draw calls than the whole game may have.
  */
+/**
+ * How far off a copy of a square is meant for. Half a kilometre away the houses still have windows,
+ * while a kerb or a lane line is less than a pixel.
+ */
+export type SfAway = 'close' | 'middle' | 'far';
 export type SfPart = 'houses' | 'landmarks' | 'streets' | 'land' | 'places' | 'distant';
 
 /** Those, and what is built over the model in the same light: see `alamo/victorians.ts`. */
@@ -681,9 +689,11 @@ const PARTS: Readonly<
 });
 
 /** Which part a face belongs to, from the first number of its `surface`. */
-export function sfPartOf(surface: number, distant = false): SfPart {
+export function sfPartOf(surface: number, away: SfAway = 'close'): SfPart {
   const landmark = surface >= SF_LANDMARK_SURFACE.plain && surface <= SF_LANDMARK_SURFACE.seats;
-  if (distant && !landmark) return 'distant';
+  if (!landmark && (away === 'far' || (away === 'middle' && surface >= SF_SURFACE.road))) {
+    return 'distant';
+  }
   if (surface < SF_SURFACE.road) return 'houses';
   if (surface < SF_SURFACE.ground) return 'streets';
   if (surface < SF_LANDMARK_SURFACE.plain) return 'land';

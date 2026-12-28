@@ -31,7 +31,7 @@ import { BIKE_KG, CAR_KG, givesWay } from '../gameplay/knock.js';
 import { triangleCount } from '../render/scene-budget.js';
 import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
 import type { Blocker } from './blockers.js';
-import { fetchBytes, FURNITURE_URL } from './sf-files.js';
+import { fetchBytes, FURNITURE_URL, OUTER_FURNITURE_URL } from './sf-files.js';
 import {
   createPicker,
   kindOf,
@@ -53,6 +53,7 @@ import {
   chanceAt,
   decodeFurniture,
   isSfFurniture,
+  joinFurniture,
   SF_FURNITURE,
   slotOf,
   type SfFurniture,
@@ -102,7 +103,10 @@ const WIDEST_M = 2.5;
 
 export type FurnitureLoader = (signal: AbortSignal) => Promise<ArrayBuffer | null>;
 
-const download: FurnitureLoader = (signal) => fetchBytes(FURNITURE_URL, signal, () => undefined);
+/** The model's first, which there has to be, and then what stands round it. */
+const DOWNLOADS: readonly FurnitureLoader[] = [FURNITURE_URL, OUTER_FURNITURE_URL].map(
+  (url) => (signal) => fetchBytes(url, signal, () => undefined),
+);
 
 function sizeOf(kind: number, x: number, z: number): number {
   const [least, most] = GROWN[kind] ?? [1, 1];
@@ -377,7 +381,7 @@ interface Asked {
 
 export function createSfFurnitureLayer(
   host: WorldHost,
-  load: FurnitureLoader = download,
+  loads: readonly FurnitureLoader[] = DOWNLOADS,
 ): WorldLayer {
   const abort = new AbortController();
   let furniture: SfFurniture | null = null;
@@ -404,16 +408,19 @@ export function createSfFurnitureLayer(
   }
 
   async function fetchFurniture(): Promise<void> {
-    const file = await load(abort.signal);
+    // All of it at once: a thing is known by its place in the list, and that has to stay the same.
+    const files = await Promise.all(loads.map((load) => load(abort.signal)));
     // A city without its furniture is still a city: a server may answer with a page instead.
-    if (file === null || !isSfFurniture(file)) {
-      console.warn('[upstart] No street furniture: run node scripts/sf-furniture.mjs');
-      return;
+    const found = files.filter((file) => file !== null).filter(isSfFurniture);
+    if (found.length < files.length) {
+      console.warn(
+        '[upstart] Street furniture missing: run scripts/sf-furniture.mjs, scripts/outer/furniture.mjs',
+      );
     }
-    const decoded = await decodeFurniture(file);
-    if (abort.signal.aborted) return;
-    furniture = decoded;
-    reportFurniture(decoded);
+    const decoded = await Promise.all(found.map(decodeFurniture));
+    if (abort.signal.aborted || decoded.length === 0) return;
+    furniture = decoded.reduce(joinFurniture);
+    reportFurniture(furniture);
   }
 
   return {

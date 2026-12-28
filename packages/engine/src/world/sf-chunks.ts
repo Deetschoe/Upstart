@@ -64,7 +64,7 @@ export const SF_LODS: readonly SfLod[] = Object.freeze([
   },
 ]);
 
-interface SfLod extends SfGap {
+export interface SfLod extends SfGap {
   readonly errorM: number;
   /** A shed with less roof than this is left out altogether. */
   readonly leastAreaM2: number;
@@ -102,7 +102,7 @@ export interface SfChunk {
   readonly name: string;
   /** Engine metres, on the grid. */
   readonly centre: readonly [number, number, number];
-  /** The true one, then a simpler one for each of {@link SF_LODS}. */
+  /** The true one, then a simpler one for each of the levels asked for. */
   readonly levels: readonly SfPart[];
 }
 
@@ -589,6 +589,7 @@ export function cutSfChunks(
   root: Object3D,
   simplify: Simplify,
   nameAt: (x: number, z: number) => string = squareOf,
+  lods: readonly SfLod[] = SF_LODS,
 ): SfChunk[] {
   const squares = new Map<string, Map<Layer, number[]>>();
   // The export cuts its biggest layer wherever a buffer filled up, which can be mid-house.
@@ -624,7 +625,7 @@ export function cutSfChunks(
       }
     }
     const levels = [exact.build()];
-    for (const lod of SF_LODS) {
+    for (const lod of lods) {
       const part = new PartBuilder(centre, square.keys(), lod.stepM);
       for (const [layer, indices] of square) {
         if (layer.building) {

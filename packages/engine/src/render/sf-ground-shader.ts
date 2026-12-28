@@ -48,11 +48,23 @@ bool sfPavedSquare(vec2 at) {
   return ${squareEdges.join(' && ')};
 }
 
-// Where there are gardens behind the houses. Not downtown, not among the sheds south of Market, and
-// not along the Bay, where the land was railway until it was laboratories.
+// Where there are gardens behind the houses. Not downtown, not among the sheds south of Market or
+// in the north-east of the Mission, and not along the Bay, where the land was railway until it was
+// laboratories.
 bool sfHasYards(vec2 at) {
   return distance(at, vec2(1650.0, -1200.0)) > 1100.0 && distance(at, vec2(1150.0, 200.0)) > 950.0
-    && distance(at, vec2(20.0, -60.0)) > 420.0 && at.x < 2250.0;
+    && distance(at, vec2(20.0, -60.0)) > 420.0 && at.x < 2080.0
+    && (at.x < 330.0 || at.x > 1010.0 || at.y < 1150.0 || at.y > 2180.0);
+}
+
+// How much of the land is meadow. The peninsula is one long one, see MEADOW in airport/chunk.ts, and
+// so is the ground district/mesh.ts lays round Dolores Park: the yards run out before either. The
+// pavements north of the park are put back on it by sfMission.
+float sfMeadow(vec2 at) {
+  float ragged = 70.0 * (cityNoise(at * 0.021) - 0.5);
+  float park = smoothstep(1690.0, 1868.0, at.y + ragged) * step(at.y, 1880.0)
+    * (1.0 - smoothstep(470.0, 520.0, abs(at.x + 500.0)));
+  return max(park, smoothstep(3380.0, 3490.0, at.y + ragged));
 }
 `;
 
@@ -78,10 +90,8 @@ void sfLots(inout vec3 colour, vec2 at, float px) {
   colour = mix(lot, vec3(0.23, 0.205, 0.21), smoothstep(4.0, 14.0, px));
 }
 
-// The last streets before the peninsula, whose land is one long meadow: see MEADOW in airport/chunk.ts.
-// The ground district/mesh.ts lays is the same, and the pavements are put back on it by sfMission.
 void sfSouth(inout vec3 colour, vec2 at, float px) {
-  float on = smoothstep(1690.0, 1868.0, at.y + 70.0 * (cityNoise(at * 0.021) - 0.5));
+  float on = sfMeadow(at);
   if (on <= 0.0) return;
   vec3 turf = vec3(0.14, 0.31, 0.15);
   cityTurf(turf, at, px);
@@ -226,7 +236,8 @@ void sfGround(inout vec3 colour, vec2 at, float px) {
     float brick = max(stripes(slab.x, 9.6, 1.2, px), stripes(slab.y, 9.6, 1.2, px));
     vec3 clay = vec3(0.32, 0.17, 0.12) * (0.85 + 0.3 * cityNoise(at * 2.0));
     clay *= 1.0 - 0.25 * near * max(stripes(slab.x, 0.2, 0.02, px), stripes(slab.y, 0.1, 0.02, px));
-    colour = mix(stone, clay, 0.75 * brick);
+    // In front of a house it is the pavement that goes on to the wall. See pave in world/sf-land-map.ts.
+    colour = packed_ > 0.5 ? stone : mix(stone, clay, 0.75 * brick);
   } else if (kind < 23.5) {
     colour = cityAsphalt(at, px) * 1.12;
     if (packed_ > 0.5 && size.y > 8.0) {

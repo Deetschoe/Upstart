@@ -11,8 +11,8 @@ import { MODEL_BOX, OUTER_BOX, OUTER_CELL_M, isInBox, squareAt, squareName } fro
 
 /** Squares whose ground is kept: all that lie within a kilometre or so, and the way back. */
 const KEPT = 48;
-/** The streets of the model run on this far over its edge, as they do in the bake. */
-const APRON_M = 30;
+/** Our streets run on this far into the model at most, see `LED_M` in `bake/plan.ts`. */
+const APRON_M = 90;
 
 /** The survey: where its first point is, metres to the next each way, and heights in centimetres. */
 export interface CoarseGround {
@@ -63,6 +63,14 @@ export function createHeightTiles(model: SfGround, coarse: CoarseGround, kept = 
     return last;
   };
 
+  /** Where a street of ours goes on inside the model to the first of its own. */
+  const apronAt = (x: number, z: number): SfGround | null => {
+    const { minX, maxX, minZ, maxZ } = MODEL_BOX;
+    if (Math.min(x - minX, maxX - x, z - minZ, maxZ - z) >= APRON_M) return null;
+    const tile = tileAt(x, z);
+    return tile?.isRoad(x, z) === true && !model.isRoad(x, z) ? tile : null;
+  };
+
   return {
     field: {
       cellM: OUTER_CELL_M,
@@ -73,20 +81,14 @@ export function createHeightTiles(model: SfGround, coarse: CoarseGround, kept = 
       bytes: model.heightfield.bytes + coarse.heights.byteLength,
       heightAt(x, z): number {
         if (isInBox(MODEL_BOX, x, z)) {
-          return model.heightfield.heightAt(x, z);
+          return apronAt(x, z)?.heightfield.heightAt(x, z) ?? model.heightfield.heightAt(x, z);
         }
         return tileAt(x, z)?.heightfield.heightAt(x, z) ?? coarseHeight(coarse, x, z);
       },
     },
     isRoad(x, z): boolean {
       if (isInBox(MODEL_BOX, x, z)) {
-        const inM = Math.min(
-          x - MODEL_BOX.minX,
-          MODEL_BOX.maxX - x,
-          z - MODEL_BOX.minZ,
-          MODEL_BOX.maxZ - z,
-        );
-        return model.isRoad(x, z) || (inM < APRON_M && tileAt(x, z)?.isRoad(x, z) === true);
+        return model.isRoad(x, z) || apronAt(x, z) !== null;
       }
       return tileAt(x, z)?.isRoad(x, z) === true;
     },

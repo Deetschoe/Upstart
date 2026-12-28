@@ -5,7 +5,7 @@
  * and start on the same lines, so along the edge every point of ours lies on a straight bit of the
  * model's and the two meet without a step. `scripts/outer/terrain.mjs` works the heights out.
  */
-import type { Survey } from '../../world/sf-land.js';
+import { heightAt, type Survey } from '../../world/sf-land.js';
 
 /** The model's survey in its own units: where it begins, and how far apart its points are. */
 export const MODEL_SURVEY = Object.freeze({
@@ -41,6 +41,36 @@ export function readHeights(steps: Int16Array): Survey {
     stepY: STEP_Y,
     heights: Float64Array.from(steps, (step) => step / 100),
   };
+}
+
+/**
+ * With the model's own heights where the grid runs across it. The bits of our streets that go on to
+ * the first of the model's lie on its land there, not on ours.
+ *
+ * @param inside Whole centimetres, a point for every one of the model's.
+ */
+export function withModel(whole: Survey, inside: readonly number[]): Survey {
+  const { minX, minY, stepX, stepY, cells } = MODEL_SURVEY;
+  if (inside.length !== (cells + 1) ** 2) {
+    throw new Error('The heights of the model do not fit its grid any more.');
+  }
+  const model: Survey = {
+    cols: cells + 1,
+    rows: cells + 1,
+    minX,
+    minY,
+    stepX,
+    stepY,
+    heights: Float64Array.from(inside, (step) => step / 100),
+  };
+  const heights = whole.heights.slice();
+  for (let row = 1; row < cells * SPLIT; row += 1) {
+    for (let col = 1; col < cells * SPLIT; col += 1) {
+      const at = (row - GRID.fromRow) * COLS + col - GRID.fromCol;
+      heights[at] = heightAt(model, minX + col * STEP_X, minY + row * STEP_Y);
+    }
+  }
+  return { ...whole, heights };
 }
 
 /** The part of a survey that holds a box given in its own units, with `margin` more squares. */

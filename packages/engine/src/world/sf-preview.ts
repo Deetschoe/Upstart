@@ -40,7 +40,15 @@ import { CitySquare } from './sf-facing.js';
 import { CITY_URL, GROUND_URL, LAND_USE_URL, WAYS_URL, fetchBytes } from './sf-files.js';
 import { decodeSfGround, isSfGround } from './sf-ground.js';
 import type { SfHeightfield } from './sf-heightfield.js';
-import { cityMaterials, disposeOf, inSquares, restyle, unpackCity } from './sf-squares.js';
+import { raiseSkyline } from './sf-skyline.js';
+import {
+  cityMaterials,
+  disposeOf,
+  inSquares,
+  isFarthest,
+  restyle,
+  unpackCity,
+} from './sf-squares.js';
 
 /**
  * What `scripts/fit-sf-georef.mjs` writes, reduced to the part the runtime applies.
@@ -288,10 +296,11 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
   restyle(root, materials);
   root.updateMatrixWorld(true);
   const victorians = raiseVictorians(root);
-  for (const square of root.children) {
-    if (square instanceof CitySquare) {
-      square.settle(square.children.filter((copy) => copy instanceof Mesh));
-    }
+  const squares = root.children.filter((square) => square instanceof CitySquare);
+  for (const square of squares) {
+    square.settle(
+      square.children.filter((copy) => copy instanceof Mesh && !isFarthest(copy)) as Mesh[],
+    );
   }
   const box = new Box3();
   let triangles = 0;
@@ -307,6 +316,8 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
     throw new SfPreviewError('Model parsed but contains no geometry');
   }
   if (victorians !== null) root.add(victorians.mesh);
+  // After the squares: it asks which of them would have been drawn from afar.
+  root.add(raiseSkyline(squares, materials));
 
   return {
     root,

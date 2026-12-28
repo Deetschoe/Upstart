@@ -51,10 +51,9 @@ async function bench(items: readonly FurnitureItem[], load?: FurnitureLoader): P
   const material = new MeshBasicMaterial();
   const camera = new PerspectiveCamera(60, 16 / 9, 0.1, 4000);
   const host = { scene, budget, materials: { get: () => material } };
-  const layer = createSfFurnitureLayer(
-    host as unknown as WorldHost,
+  const layer = createSfFurnitureLayer(host as unknown as WorldHost, [
     load ?? (() => Promise.resolve(file)),
-  );
+  ]);
   const self: Bench = {
     layer,
     scene,

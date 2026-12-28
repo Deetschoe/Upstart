@@ -6,7 +6,7 @@ import { Mesh, MeshLambertMaterial, Object3D, type BufferGeometry, type Material
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-import { withSfDetail } from '../render/sf-shader.js';
+import { withSfDetail, type SfAway } from '../render/sf-shader.js';
 import { CitySquare } from './sf-facing.js';
 import { SF_PARTS, sortByPart } from './sf-parts.js';
 
@@ -18,8 +18,13 @@ import { SF_PARTS, sortByPart } from './sf-parts.js';
 export const AWAY_M: readonly number[] = Object.freeze([0, 780, 1500]);
 /** How much closer it must come before the true one is back, so that pacing does not flicker. */
 export const FAR_SLACK = 0.06;
+/** What each of them is drawn as. */
+const COPY_FOR: readonly SfAway[] = Object.freeze(['close', 'middle', 'far']);
 /** Which copy a mesh is, which its name ends in. See `scripts/optimise-sf.mjs`. */
 export const levelOf = (name: string): number => Number(/-(\d+)$/.exec(name)?.[1] ?? 0);
+/** Whether it is the copy that `sf-skyline.ts` draws together with those round it. */
+export const isFarthest = ({ name }: { readonly name: string }): boolean =>
+  levelOf(name) === AWAY_M.length - 1;
 
 /** @returns What `scripts/sf-pack.mjs` put in: a node a square, with a mesh for each copy. */
 export async function unpackCity(packed: ArrayBuffer): Promise<Object3D> {
@@ -97,7 +102,7 @@ export function restyle(root: Object3D, flat: Material[]): void {
       spent.add(material);
     }
     node.material = flat;
-    sortByPart(node.geometry, levelOf(node.name) === AWAY_M.length - 1);
+    sortByPart(node.geometry, COPY_FOR[levelOf(node.name)]);
     // Exactly one realtime shadow caster is budgeted for the whole game and it is the player.
     node.castShadow = false;
     node.receiveShadow = true;

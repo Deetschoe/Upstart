@@ -1,6 +1,7 @@
 /**
- * Reads `content/sf/city.bin` back as plain triangles, for the scripts that work out what stands
- * where on it: `sf-furniture.mjs` and `sf-victorians.mjs`.
+ * Reads `content/sf/city.bin`, or squares of the city round it, back as plain triangles, for the
+ * scripts that work out what stands where: `sf-furniture.mjs`, `outer/furniture.mjs` and
+ * `sf-victorians.mjs`.
  */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -14,9 +15,15 @@ import { MeshoptDecoder } from 'meshoptimizer/decoder';
  * Every triangle of the city as it is drawn up close, in the engine's metres: nine numbers of
  * `corners` each, the `facade` of each corner in `marks`, and the first number of its `surface`.
  */
-export async function readCity(root) {
+export async function readCity(root, files = ['content/sf/city.bin']) {
   await MeshoptDecoder.ready;
-  const file = gunzipSync(await readFile(join(root, 'content/sf/city.bin')));
+  const parts = [];
+  for (const file of files) parts.push(...(await readParts(join(root, file))));
+  return joined(parts);
+}
+
+async function readParts(path) {
+  const file = gunzipSync(await readFile(path));
   const end = 20 + file.readUInt32LE(12);
   // The same codec under the name glTF-Transform knows it by. See `optimise-sf.mjs`.
   const json = file.toString('latin1', 20, end);
@@ -30,12 +37,15 @@ export async function readCity(root) {
     .getRoot()
     .listNodes()
     .filter((node) => node.getMesh() !== null && node.getName().endsWith('-0'));
-  const parts = near.flatMap((node) =>
+  return near.flatMap((node) =>
     node
       .getMesh()
       .listPrimitives()
       .map((primitive) => ({ m: node.getWorldMatrix(), primitive })),
   );
+}
+
+function joined(parts) {
   const count = parts.reduce(
     (sum, { primitive }) => sum + primitive.getIndices().getCount() / 3,
     0,

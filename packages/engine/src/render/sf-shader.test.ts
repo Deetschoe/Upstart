@@ -70,6 +70,17 @@ describe('withSfDetail', () => {
     expect(new Set(keys).size).toBe(SF_PARTS.length);
   });
 
+  it.each(SF_PARTS)('calls nothing it does not bring along: %s', (part) => {
+    // A shader that does not compile says so only on the screen, as squares that are not there.
+    const { fragmentShader } = patched(part);
+    const named = (pattern: RegExp): Set<string> =>
+      new Set([...fragmentShader.matchAll(pattern)].map(([, name]) => name!));
+    const defined = named(/\b(?:void|float|vec[234]|bool|int|mat3)\s+((?:sf|city)[A-Z]\w*)\s*\(/g);
+    const called = named(/\b((?:sf|city)[A-Z]\w*)\s*\(/g);
+    expect([...called].filter((name) => !defined.has(name))).toEqual([]);
+    expect(called.size).toBeGreaterThan(3);
+  });
+
   it('knows the part of every kind of face there is', () => {
     expect(sfPartOf(0)).toBe('houses');
     expect([SF_SURFACE.home, SF_SURFACE.shop].map((kind) => sfPartOf(kind))).toEqual([
@@ -85,8 +96,8 @@ describe('withSfDetail', () => {
 
   it('draws all of a distant square in one go, but for the landmarks', () => {
     const kinds = [...Object.values(SF_SURFACE), ...Object.values(SF_GROUND_SURFACE)];
-    for (const kind of kinds) expect(sfPartOf(kind, true)).toBe('distant');
-    expect(sfPartOf(SF_LANDMARK_SURFACE.lobby, true)).toBe('landmarks');
+    for (const kind of kinds) expect(sfPartOf(kind, 'far')).toBe('distant');
+    expect(sfPartOf(SF_LANDMARK_SURFACE.lobby, 'far')).toBe('landmarks');
   });
 });
 

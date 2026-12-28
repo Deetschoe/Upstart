@@ -86,7 +86,7 @@ function cornersOf(whole: BufferGeometry): Corners {
   return { array, stride: position.itemSize, offset: 0, worth };
 }
 
-interface FacingList {
+export interface FacingList {
   /** Of the whole list's own width: a copy in 32 bits would be twice the download on the card. */
   readonly corners: Uint16Array | Uint32Array;
   readonly groups: readonly GeometryGroup[];
@@ -105,7 +105,7 @@ let draft = new Uint32Array(0);
  * two near corners, at its highest or lowest, and nowhere if it grows with distance. The view is
  * brought to the square rather than the square to the view: that is four points against thousands.
  */
-function facingList(
+export function facingList(
   whole: BufferGeometry,
   toWorld: Matrix4,
   middle: Vector3,
@@ -211,12 +211,17 @@ interface Copy {
   view: number | null;
 }
 
+/** Tells how long a list took that {@link mayMake} allowed. */
+export function madeIn(ms: number): void {
+  spentMs += ms;
+}
+
 const eye = new Vector3();
 let begunMs = 0;
 let spentMs = 0;
 
 /** Whether there is time for one more list, so that a leap across the city costs no frame. */
-function mayMake(nowMs: number): boolean {
+export function mayMake(nowMs: number): boolean {
   if (nowMs - begunMs > REST_MS) {
     begunMs = nowMs;
     spentMs = 0;
@@ -289,7 +294,7 @@ function draw(copy: Copy, view: number | null): void {
     const nowMs = performance.now();
     if (mayMake(nowMs)) {
       geometry = seenFrom(copy, view);
-      spentMs += performance.now() - nowMs;
+      madeIn(performance.now() - nowMs);
     }
   }
   if (view === null || geometry === undefined) {

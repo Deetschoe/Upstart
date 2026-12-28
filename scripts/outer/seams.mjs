@@ -3,7 +3,7 @@
 //   node scripts/outer/seams.mjs SOURCES
 //
 // Loads the whole model, which takes a minute, and writes `content/osm/outer-seams.json`: the
-// heights along the model's edges, the streets that cross them and how wide they are there, the
+// heights of its land and along its edges, the streets that cross them and how wide they are there, the
 // same for Dolores and Valencia. The houses along the edge go to SOURCES, a folder of downloads
 // that is not kept, where `houses.mjs` looks for them. Again after either place changes.
 import { writeFileSync } from 'node:fs';
@@ -15,6 +15,8 @@ const OUT = new URL('../../content/osm/outer-seams.json', import.meta.url);
 const NEAR_M = 110;
 /** A street that ends this near the edge was cut off there, and goes on. */
 const SHORT_M = 42;
+/** Our streets are led this far into the model at most, and a corner more. */
+const REACH_M = 130;
 const [sources] = process.argv.slice(2);
 if (sources === undefined) throw new Error('Say which folder the downloads are in.');
 const round = (value, steps = 100) => Math.round(value * steps) / steps;
@@ -38,6 +40,9 @@ await withCity(async ({ source, load }) => {
     south: line(cols, (col) => col),
     north: line(cols, (col) => (rows - 1) * cols + col),
   };
+
+  // All of it as well, for the bits of our streets that reach inside: whole centimetres.
+  const inside = Array.from(heights, (y) => Math.round(y * 100));
 
   /** Where a line goes through the sides of a box. */
   const crossings = (points, { minX, maxX, minZ, maxZ }) =>
@@ -91,6 +96,18 @@ await withCity(async ({ source, load }) => {
       ...shortOf(line).map((at) => ({ ...at, ...wide, isEnd: true })),
     ];
   });
+  // What is driven on within reach of the edge, where a street of ours can be led to.
+  const { minX: west, maxX: east, minZ: north, maxZ: south } = MODEL_BOX;
+  const byEdge = ({ x, z }) => Math.min(x - west, east - x, z - north, south - z) < REACH_M;
+  const driven = plan.streets.flatMap(({ points, halfM, footpath }) => {
+    if (footpath) return [];
+    const line = points.map(world);
+    return line.slice(1).flatMap((to, n) => {
+      const from = line[n];
+      if (!byEdge(from) && !byEdge(to)) return [];
+      return [[from.x, from.z, to.x, to.z, halfM].map((value) => round(value, 10))];
+    });
+  });
   const quarter = [...STREETS_NS, ...STREETS_EW]
     .flatMap(({ axis, at, half, pave, from, to }) => {
       const ends = axis === 'ns' ? [[at, from], [at, to]] : [[from, at], [to, at]]; // prettier-ignore
@@ -143,7 +160,7 @@ await withCity(async ({ source, load }) => {
       roofs.push(flat.map((value) => round(value, 10)));
     }
   });
-  writeFileSync(OUT, `${JSON.stringify({ model, streets, quarter, ring })}\n`);
+  writeFileSync(OUT, `${JSON.stringify({ model, inside, streets, driven, quarter, ring })}\n`);
   writeFileSync(`${sources}/model-roofs.json`, JSON.stringify(roofs));
   console.log(`${streets.length} + ${quarter.length} streets, ${roofs.length} roof triangles`);
 });

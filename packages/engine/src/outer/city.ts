@@ -10,7 +10,15 @@ import { BufferAttribute, Mesh, Object3D, type BufferGeometry, type Material } f
 
 import { CitySquare } from '../world/sf-facing.js';
 import { decodeSfGround, isSfGround, type SfGround } from '../world/sf-ground.js';
-import { AWAY_M, FAR_SLACK, levelOf, restyle, unpackCity } from '../world/sf-squares.js';
+import {
+  AWAY_M,
+  FAR_SLACK,
+  isFarthest,
+  levelOf,
+  restyle,
+  unpackCity,
+} from '../world/sf-squares.js';
+import { SkylineBlock } from '../world/sf-skyline.js';
 import { SF_GRID_M } from '../world/sf-chunks.js';
 import { SQUARE_M, boxOf, type Box, type Square } from './ground.js';
 import { createHeightTiles, type CoarseGround, type HeightTiles } from './height-tiles.js';
@@ -76,6 +84,7 @@ interface FarFile {
   readonly name: string;
   readonly places: readonly Place[];
   meshes: readonly Mesh[] | null;
+  block: SkylineBlock | null;
 }
 
 /** Something that is fetched: when it may next be asked for, and whether it is on its way. */
@@ -163,6 +172,10 @@ export function createOuterCity(
 ): OuterCity {
   const root = new Object3D();
   root.name = 'outer-city';
+  const standing = new Object3D();
+  // After the squares: it asks which of them would have been drawn from afar.
+  const skyline = new Object3D();
+  root.add(standing, skyline);
   const near = { meshes: new Set<Mesh>(), version: 0 };
   const closing = new AbortController();
   const places = new Map<string, Place>();
@@ -183,6 +196,7 @@ export function createOuterCity(
     name,
     places: names.flatMap((at) => places.get(at) ?? []),
     meshes: null,
+    block: null,
   }));
 
   const underway = new Set<string>();
@@ -223,13 +237,15 @@ export function createOuterCity(
       lod.scale.copy(file.scale);
       lod.updateMatrix();
       lod.matrixAutoUpdate = false;
-      root.add(lod);
+      standing.add(lod);
       lod.updateMatrixWorld(true);
     }
     const level = levelOf(mesh.name);
     lod.addLevel(mesh, AWAY_M[level] ?? 0, FAR_SLACK);
     mesh.updateMatrixWorld(true);
-    lod.settle([mesh]);
+    // Its block draws it, as soon as all nine are here.
+    if (isFarthest(mesh)) mesh.layers.disableAll();
+    else lod.settle([mesh]);
     // Two copies on screen for a frame would flicker through each other.
     for (const { object } of lod.levels) object.visible = object === lod.levels[0]?.object;
   };
@@ -296,7 +312,7 @@ export function createOuterCity(
       const parts = meshesOf(await unpackCity(bytes));
       return () => {
         far.meshes = parts.map(({ mesh }) => mesh);
-        // Eighteen of them, and a few in each frame is soon enough for what is on the horizon.
+        // Nine of them, and a few in each frame is soon enough for what is on the horizon.
         for (const { place, mesh, node } of parts) {
           landed.push(() => {
             if (far.meshes === null) return;
@@ -305,6 +321,11 @@ export function createOuterCity(
             hang(place, mesh, node);
           });
         }
+        landed.push(() => {
+          if (far.meshes === null || far.meshes.length === 0) return;
+          far.block = new SkylineBlock(far.meshes, materials);
+          skyline.add(far.block);
+        });
       };
     },
   });
@@ -334,6 +355,8 @@ export function createOuterCity(
       } else if (awayM > FAR_GONE_M) {
         const gone = new Set(far.meshes);
         far.meshes = null;
+        far.block?.dispose();
+        far.block = null;
         for (const place of far.places) {
           for (const { object } of [...(place.lod?.levels ?? [])]) {
             if (object instanceof Mesh && gone.has(object)) unhang(place, object);
@@ -378,6 +401,7 @@ export function createOuterCity(
     dispose(): void {
       closing.abort();
       landed.length = 0;
+      for (const far of farFiles) far.block?.dispose();
       for (const place of places.values()) {
         for (const { object } of [...(place.lod?.levels ?? [])]) {
           if (object instanceof Mesh) unhang(place, object);

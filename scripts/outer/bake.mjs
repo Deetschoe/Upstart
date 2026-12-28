@@ -20,12 +20,13 @@
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
-import { gunzipSync, gzipSync } from 'node:zlib';
+import { gzipSync } from 'node:zlib';
 
 import { createServer } from 'vite';
 
 import { cityFile, simplify } from '../sf-pack.mjs';
-import { PLACEMENT, SCALE } from './lib.mjs';
+import { PLACEMENT } from './lib.mjs';
+import { readOuter } from './source.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
 const option = (name) => {
@@ -41,7 +42,6 @@ const BLOCK = 3;
 
 const started = performance.now();
 const say = (line) => console.log(`${((performance.now() - started) / 1000).toFixed(1)}s ${line}`);
-const read = (name) => readFile(new URL(`content/osm/${name}`, ROOT));
 
 const vite = await createServer({
   configFile: false,
@@ -53,42 +53,19 @@ const vite = await createServer({
 const load = (file) => vite.ssrLoadModule(`/packages/engine/src/${file}`);
 
 try {
-  const { boxOf, isOuter, squareAt, squareName, OUTER_BOX } = await load('outer/ground.ts');
-  const { AREAS, squaresOf, withAreas } = await load('outer/areas/index.ts');
-  const { readHeights } = await load('outer/bake/survey.ts');
-  const { buildHouses, readHouses } = await load('outer/bake/houses.ts');
-  const { planOuter } = await load('outer/bake/plan.ts');
-  const { bakeOuterBlock } = await load('outer/bake/block.ts');
-  const { frameOf } = await load('outer/bake/frame.ts');
-  const { readWays } = await load('world/sf-ways.ts');
-  const { readLandUse } = await load('world/sf-land-use.ts');
+  const { boxOf, isInBox, isOuter, squareAt, squareName, MODEL_BOX, OUTER_BOX } =
+    await load('outer/ground.ts');
+  const { AREAS, squaresOf } = await load('outer/areas/index.ts');
+  const { bakeOuterBlock, OUTER_LODS } = await load('outer/bake/block.ts');
+  const { LED_M } = await load('outer/bake/plan.ts');
   const { withoutWalls } = await load('outer/walls.ts');
   const { cutSfChunks, SF_GRID_M } = await load('world/sf-chunks.ts');
   const { bakeSfHeightfield, bakeSfRoads } = await load('world/sf-heightfield.ts');
   const { encodeSfGround } = await load('world/sf-ground.ts');
 
-  const heights = gunzipSync(await read('outer-heights.bin'));
-  const seams = JSON.parse(await read('outer-seams.json'));
-  const every = readHouses(String(await read('outer-houses.txt')));
-  const source = withAreas({
-    survey: readHeights(new Int16Array(new Uint8Array(heights).buffer)),
-    houses: every,
-    shapes: readLandUse(String(await read('outer-land.txt')), SCALE),
-    ways: readWays(String(await read('outer-ways.txt')), SCALE),
-    placement: PLACEMENT,
-  });
-  const roofs = buildHouses(source.houses, null, PLACEMENT);
+  const { source, plan, anchors } = await readOuter(load);
   say(`${source.houses.length} houses read`);
-  const plan = planOuter(
-    source.ways,
-    source.shapes,
-    roofs,
-    [...seams.streets, ...seams.quarter],
-    frameOf(PLACEMENT),
-  );
-  say(
-    `${plan.streets.length} streets, ${plan.joined} of ${seams.streets.length + seams.quarter.length} joined`,
-  );
+  say(`${plan.streets.length} streets, ${plan.joined} of ${anchors.length} joined`);
 
   const all = [];
   const first = squareAt(OUTER_BOX.minX, OUTER_BOX.minZ);
@@ -134,11 +111,21 @@ try {
       maxZ: Math.max(...boxes.map(({ maxZ }) => maxZ)),
     };
     const { root, measured } = bakeOuterBlock({ ...source, plan }, box);
-    const chunks = cutSfChunks(root, simplify, (x, z) => squareName(squareAt(x, z)));
+    const names = new Set(squares.map(squareName));
+    // The end of a street that is led into the model may lie in a square that is all the model's,
+    // and goes with the one it comes from.
+    const nameAt = (x, z) => {
+      const nameOf = (dx, dz) => squareName(squareAt(x + dx, z + dz));
+      if (names.has(nameOf(0, 0)) || !isInBox(MODEL_BOX, x, z)) return nameOf(0, 0);
+      const beside = [[-LED_M, 0], [LED_M, 0], [0, -LED_M], [0, LED_M]]; // prettier-ignore
+      return (
+        beside.map(([dx, dz]) => nameOf(dx, dz)).find((name) => names.has(name)) ?? nameOf(0, 0)
+      );
+    };
+    const chunks = cutSfChunks(root, simplify, nameAt, OUTER_LODS);
     const frame = { min: { x: box.minX, z: box.minZ }, max: { x: box.maxX, z: box.maxZ } };
     const field = bakeSfHeightfield(measured, undefined, frame);
     const isRoad = bakeSfRoads(measured, field);
-    const names = new Set(squares.map(squareName));
     const about = {
       credit: CREDIT,
       generator: 'scripts/outer/bake.mjs',

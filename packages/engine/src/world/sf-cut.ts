@@ -14,7 +14,7 @@ import { BufferAttribute, BufferGeometry, Color, ShapeUtils, Vector2, Vector3 } 
 import { FRAME_SPARE_M } from '../render/sf-ground-shader.js';
 import { SF_SURFACE } from '../render/sf-shader.js';
 import type { LandKind } from './sf-land-use.js';
-import type { LandMap, Region } from './sf-land-map.js';
+import { FORECOURT, type LandMap, type Region } from './sf-land-map.js';
 import { heightAt, pointOf, topOf, type Survey } from './sf-land.js';
 import type { MapPoint } from './sf-streets.js';
 import { LAND } from './sf-surface.js';
@@ -67,7 +67,8 @@ class Sheet {
 
   constructor(private readonly horizontalScale: number) {}
 
-  corner(x: number, y: number, z: number, normal: Vector3, paint: Paint, { frame }: Region): void {
+  corner(x: number, y: number, z: number, normal: Vector3, paint: Paint, region: Region): void {
+    const { frame } = region;
     this.positions.push(x, y, z);
     this.normals.push(normal.x, normal.y, normal.z);
     this.colors.push(
@@ -77,7 +78,8 @@ class Sheet {
     );
     this.surface.push(paint.kind, paint.seed, 0, 0);
     if (frame === null) {
-      this.facade.push(0, 0, 0, 0);
+      const isForecourt = region.kind === 'paving' && region.detail === FORECOURT;
+      this.facade.push(0, 0, isForecourt ? 1 : 0, 0);
       return;
     }
     const awayX = x * this.horizontalScale - frame.x;

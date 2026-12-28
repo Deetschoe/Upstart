@@ -7,6 +7,7 @@
  */
 import { BufferAttribute, BufferGeometry, Mesh, Object3D } from 'three';
 
+import { SF_LODS, type SfLod } from '../../world/sf-chunks.js';
 import { cutLand, FAR_SLACK, sinkWalls } from '../../world/sf-cut.js';
 import { mapLand } from '../../world/sf-land-map.js';
 import type { Survey } from '../../world/sf-land.js';
@@ -22,11 +23,30 @@ import { buildHouses, type Footprint } from './houses.js';
 import { outlineOf, type OuterPlan } from './plan.js';
 import { partOf } from './survey.js';
 
+/**
+ * What the copies for the distance leave out, a little more than those of the model: there is four
+ * times as much of this city to download, and from anywhere in it most is on the horizon.
+ */
+export const OUTER_LODS: readonly SfLod[] = Object.freeze([
+  { ...SF_LODS[0]!, errorM: 3, leastAreaM2: 40, stepM: 0.5, facadeCm: 100 },
+  {
+    ...SF_LODS[1]!,
+    errorM: 7,
+    leastAreaM2: 110,
+    roadErrorM: 2,
+    landErrorM: 2,
+    liftM: 4,
+    stepM: 1,
+  },
+]);
+
 /** Land past the block that is worked out with it, so that nothing changes along the cut. */
-const MARGIN_M = 60;
+const MARGIN_M = 90;
 /** Where our ribbon lies on a bit of the model's, it is the one on top. */
 const APRON_LIFT_M = 0.03;
 const DEEP_M = -1000;
+/** How far back a house stands from its pavement, or two halves of a street from each other. */
+const FORECOURT_M = 4.5;
 
 export interface OuterSource {
   readonly plan: OuterPlan;
@@ -120,6 +140,9 @@ export function bakeOuterBlock(source: OuterSource, box: Box): OuterBlock {
     meets(street.points, around, street.halfM + street.pavementM);
   for (const street of plan.streets.filter(isNear)) {
     map.bridge(street.points, street.halfM + street.pavementM);
+    if (street.pavementM > 0) {
+      map.pave(street.points, street.halfM + street.pavementM + FORECOURT_M);
+    }
   }
   const ribbons = layPlan(
     {
@@ -157,24 +180,16 @@ export function bakeOuterBlock(source: OuterSource, box: Box): OuterBlock {
   );
   add(measured, 'Topography', clipped(cutLand(slab, part, map, horizontalScale), [], outlineOf(grown(box, 8), frame, unit))); // prettier-ignore
 
+  // Those that start here, all of each: what is past the box is the model's, and nobody else's.
   const aprons = plan.aprons
-    .filter(({ within: strip }) =>
-      meets(
-        [
-          { x: strip.minX, y: strip.minY },
-          { x: strip.maxX, y: strip.maxY },
-        ],
-        outlineOf(box, frame),
-        0,
-      ),
-    ) // prettier-ignore
+    .filter(({ from: { x, z } }) => x >= box.minX && x < box.maxX && z >= box.minZ && z < box.maxZ)
     .map(({ street, within: strip }) => {
       const laid = layPlan({ streets: [street], corners: [] }, sheet, horizontalScale);
       const scaled = {
-        minX: Math.max(strip.minX * unit, within.minX),
-        maxX: Math.min(strip.maxX * unit, within.maxX),
-        minY: Math.max(strip.minY * unit, within.minY),
-        maxY: Math.min(strip.maxY * unit, within.maxY),
+        minX: strip.minX * unit,
+        maxX: strip.maxX * unit,
+        minY: strip.minY * unit,
+        maxY: strip.maxY * unit,
       };
       return {
         roads: clipped(laid.roads, [], scaled).translate(0, 0, APRON_LIFT_M),

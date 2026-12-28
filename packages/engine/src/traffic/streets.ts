@@ -94,10 +94,8 @@ const MEET_M = 8;
 const STUMP_M = 25;
 
 /**
- * From where the freeway to the airport leaves the model up to the nearest street in it.
- *
- * It follows the tarmac the model already has there, which the bake left out because the rest of
- * that road is a freeway with nowhere to go. Without it no car could drive from one to the other.
+ * Tarmac of the model beside the freeway, which `world/sf-source.ts` lays again as a street: the bake
+ * leaves out the rest of what is there.
  */
 export const SLIP_ROAD: RoadLine = Object.freeze({
   points: Object.freeze([
@@ -113,6 +111,21 @@ export const SLIP_ROAD: RoadLine = Object.freeze({
   lanesEachWay: 1,
   laneWidthM: 3.6,
   speedMps: 10,
+});
+
+/**
+ * From where the freeway comes out of the city, as its own map has it, to where the one to the
+ * airport begins, see `airport/routes.ts`. Without it no car could drive from one to the other.
+ */
+export const FREEWAY_JOIN: RoadLine = Object.freeze({
+  points: Object.freeze([
+    { x: 1330, z: 3388 },
+    { x: 1327, z: 3412 },
+    { x: 1320, z: 3440 },
+  ]),
+  lanesEachWay: 3,
+  laneWidthM: 3.8,
+  speedMps: 27,
 });
 const SAMPLE_M = 10;
 

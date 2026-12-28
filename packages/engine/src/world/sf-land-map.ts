@@ -49,7 +49,12 @@ export interface LandMap {
   isSea(x: number, y: number): boolean;
   /** Puts a deck in the water under a street. */
   bridge(line: readonly MapPoint[], halfM: number): void;
+  /** Makes a forecourt along a street of what nothing is known of, up to `halfM` from its middle. */
+  pave(line: readonly MapPoint[], halfM: number): void;
 }
+
+/** The `detail` of paving that is only the pavement going on to the house. */
+export const FORECOURT = 1;
 
 const PLAIN: Region = Object.freeze({ kind: null, detail: 0, frame: null });
 
@@ -99,7 +104,27 @@ export function mapLand(
   }
   sweep(cells, width, height, LEAST_M2 / (cellX * cellY));
 
+  /** Visits every cell within `halfM` of a line, and a bit past its ends. */
+  const along = (line: readonly MapPoint[], halfM: number, visit: (cell: number) => void): void => {
+    line.slice(1).forEach((to, index) => {
+      const from = line[index]!;
+      const length = Math.hypot(to.x - from.x, to.y - from.y);
+      if (length === 0) {
+        return;
+      }
+      // Half a width past either end, so that no wedge is left out at a bend.
+      const [ux, uy] = [((to.x - from.x) / length) * halfM, ((to.y - from.y) / length) * halfM];
+      const ring = [
+        { x: colOf(from.x - ux + uy), y: rowOf(from.y - uy - ux) },
+        { x: colOf(to.x + ux + uy), y: rowOf(to.y + uy - ux) },
+        { x: colOf(to.x + ux - uy), y: rowOf(to.y + uy + ux) },
+        { x: colOf(from.x - ux - uy), y: rowOf(from.y - uy + ux) },
+      ];
+      fill([ring], width, height, visit);
+    });
+  };
   const deck = regionOf({ kind: 'pier', detail: 0, rings: [] });
+  const forecourt = regions.push({ kind: 'paving', detail: FORECOURT, frame: null }) - 1;
   return {
     perCol,
     perRow,
@@ -113,25 +138,13 @@ export function mapLand(
       return col >= 0 && col < width && row >= 0 && row < height && isWet(row * width + col);
     },
     bridge(line, halfM) {
-      line.slice(1).forEach((to, index) => {
-        const from = line[index]!;
-        const length = Math.hypot(to.x - from.x, to.y - from.y);
-        if (length === 0) {
-          return;
-        }
-        // Half a width past either end, so that no wedge of water is left at a bend.
-        const [ux, uy] = [((to.x - from.x) / length) * halfM, ((to.y - from.y) / length) * halfM];
-        const ring = [
-          { x: colOf(from.x - ux + uy), y: rowOf(from.y - uy - ux) },
-          { x: colOf(to.x + ux + uy), y: rowOf(to.y + uy - ux) },
-          { x: colOf(to.x + ux - uy), y: rowOf(to.y + uy + ux) },
-          { x: colOf(from.x - ux - uy), y: rowOf(from.y - uy + ux) },
-        ];
-        fill([ring], width, height, (cell) => {
-          if (isWet(cell)) {
-            cells[cell] = deck;
-          }
-        });
+      along(line, halfM, (cell) => {
+        if (isWet(cell)) cells[cell] = deck;
+      });
+    },
+    pave(line, halfM) {
+      along(line, halfM, (cell) => {
+        if (cells[cell] === 0) cells[cell] = forecourt;
       });
     },
   };

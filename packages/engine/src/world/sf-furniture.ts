@@ -198,3 +198,44 @@ export async function decodeFurniture(file: ArrayBuffer): Promise<SfFurniture> {
   }
   return { squareM: SQUARE_M, minX, minZ, cols, rows, first, x, y, z, headingRad };
 }
+
+/**
+ * Two of them as one, so that nobody has to know the city came in two halves. Both have their
+ * squares on the same lines, since every file starts on a multiple of a square.
+ */
+export function joinFurniture(a: SfFurniture, b: SfFurniture): SfFurniture {
+  const minX = Math.min(a.minX, b.minX);
+  const minZ = Math.min(a.minZ, b.minZ);
+  const cols = Math.max(a.minX / SQUARE_M + a.cols, b.minX / SQUARE_M + b.cols) - minX / SQUARE_M;
+  const rows = Math.max(a.minZ / SQUARE_M + a.rows, b.minZ / SQUARE_M + b.rows) - minZ / SQUARE_M;
+  const count = a.x.length + b.x.length;
+  const joined = {
+    squareM: SQUARE_M,
+    minX,
+    minZ,
+    cols,
+    rows,
+    first: new Uint32Array(KINDS * cols * rows + 1),
+    x: new Float32Array(count),
+    y: new Float32Array(count),
+    z: new Float32Array(count),
+    headingRad: new Float32Array(count),
+  };
+  let to = 0;
+  for (let slot = 0; slot < KINDS * cols * rows; slot += 1) {
+    const kind = Math.floor(slot / (cols * rows));
+    for (const from of [a, b]) {
+      const col = (slot % cols) - (from.minX - minX) / SQUARE_M;
+      const row = (Math.floor(slot / cols) % rows) - (from.minZ - minZ) / SQUARE_M;
+      if (col < 0 || row < 0 || col >= from.cols || row >= from.rows) continue;
+      const start = from.first[slotOf(from, kind, col, row)]!;
+      const end = from.first[slotOf(from, kind, col, row) + 1]!;
+      for (const part of ['x', 'y', 'z', 'headingRad'] as const) {
+        joined[part].set(from[part].subarray(start, end), to);
+      }
+      to += end - start;
+    }
+    joined.first[slot + 1] = to;
+  }
+  return joined;
+}

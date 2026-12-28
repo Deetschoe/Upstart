@@ -48,7 +48,7 @@ import { createTrafficSounds } from '../traffic/sounds.js';
 import { createTaking, isOwnNearer } from '../traffic/taking.js';
 import { createSpawner, type Spawner, type Watcher } from '../traffic/spawn.js';
 import { loadStreetMap } from '../traffic/street-maps.js';
-import { SLIP_ROAD, withRoadLines, type StreetMap } from '../traffic/streets.js';
+import { FREEWAY_JOIN, withRoadLines, type StreetMap } from '../traffic/streets.js';
 import { createTrafficShapes } from '../traffic/vehicle-shapes.js';
 import { policeCars, reportCrime, reportPoliceStreets, wantedStars } from '../wanted/bus.js';
 import { MOST_POLICE_CARS } from '../wanted/rules.js';
@@ -389,7 +389,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
   /** What the layers have laid, and the way up to it from the streets there already were. */
   function cityRoads(): readonly RoadLine[] {
     const roads = host.roads();
-    return roads.length === 0 ? roads : [...roads, SLIP_ROAD];
+    return roads.length === 0 ? roads : [...roads, FREEWAY_JOIN];
   }
 
   /** Not in a house, and not where the world knows there is no road. */

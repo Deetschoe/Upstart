@@ -16,7 +16,7 @@ import {
   type StreetPlan,
 } from '../../world/sf-streets.js';
 import type { Way } from '../../world/sf-ways.js';
-import { DISTRICT_BOX, MODEL_BOX, OUTER_BOX, type Box } from '../ground.js';
+import { DISTRICT_BOX, isInBox, MODEL_BOX, OUTER_BOX, type Box } from '../ground.js';
 import type { Outline } from './clip.js';
 import { grown, type Frame } from './frame.js';
 
@@ -34,10 +34,15 @@ export interface Anchor {
   readonly isEnd?: boolean;
 }
 
+/** A straight bit of a street of the model near its edge: from, to, and half its width. */
+export type Driven = readonly [number, number, number, number, number];
+
 /** A bit of street over the edge of the model, up to where the model's own begins. */
 export interface Apron {
   readonly street: Street;
   readonly within: Outline;
+  /** Where it comes over the edge. */
+  readonly from: Spot;
 }
 
 export interface OuterPlan extends StreetPlan {
@@ -56,6 +61,10 @@ const STEP_M = 9;
 /** Ours may be made this much wider than the houses would have it, to match its neighbour. */
 const WIDEN_M = 0.9;
 const SEA_CELL_M = 4;
+/** A street is led this far into the model to find another, a step at a time. */
+export const LED_M = 80;
+const WALK_M = 0.5;
+const BY_EDGE_M = 25;
 
 const lengthOf = (x: number, y: number): number => Math.hypot(x, y);
 
@@ -65,6 +74,7 @@ export function planOuter(
   roofs: BufferGeometry,
   anchors: readonly Anchor[],
   frame: Frame,
+  driven: readonly Driven[],
 ): OuterPlan {
   const { horizontalScale } = frame.placement;
   const near = grown(OUTER_BOX, 24);
@@ -79,7 +89,8 @@ export function planOuter(
   const plan = planStreets(mine, (x, y) =>
     isSea(x, y) ? 0 : clearanceM(x / horizontalScale, y / horizontalScale),
   );
-  return joined(plan, anchors, frame);
+  const whole = joined(plan, anchors, frame);
+  return { ...whole, aprons: [...whole.aprons, ...reaching(whole, frame, driven)] };
 }
 
 /** A box of the game in the planner's metres, or in the model's units with a scale. */
@@ -295,9 +306,94 @@ function joined(plan: StreetPlan, anchors: readonly Anchor[], frame: Frame): Out
     aprons: ends.map(({ street, anchor }) => ({
       street: moved.get(street)!,
       within: outlineOf(apronOf(anchor), frame),
+      from: anchor,
     })),
     joined: pulls.length,
   };
+}
+
+/**
+ * Where a street of ours comes to the model and there is none to meet it, it goes on along its own
+ * line up to the first that is there. The model leaves out many a last block.
+ */
+function reaching(plan: OuterPlan, frame: Frame, driven: readonly Driven[]): readonly Apron[] {
+  const isDriven = ({ x, z }: Spot): boolean =>
+    driven.some(([ax, az, bx, bz, halfM]) => {
+      const [dx, dz] = [bx - ax, bz - az];
+      const along = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1);
+      const share = Math.min(1, Math.max(0, along));
+      return lengthOf(ax + dx * share - x, az + dz * share - z) < halfM - 1;
+    });
+  return plan.streets.flatMap((street) => {
+    if (street.footpath) {
+      return [];
+    }
+    const laid = plan.aprons.filter((apron) => apron.street === street);
+    const line = street.points.map((point) => frame.toWorld(point));
+    return [line, [...line].reverse()].flatMap((points) => {
+      const way = inwards(points);
+      const met = way.findIndex(isDriven);
+      // One that is there at the edge already needs no help, and one that is nowhere is a dead end.
+      if (met * WALK_M < 2 || laid.some(({ within }) => isWithin(within, frame.toMap(way[0]!)))) {
+        return [];
+      }
+      const strip = way.slice(0, met + 1);
+      const wide = street.halfM + street.pavementM + 1;
+      const [xs, zs] = [strip.map(({ x }) => x), strip.map(({ z }) => z)];
+      const box = {
+        minX: Math.max(MODEL_BOX.minX, Math.min(...xs) - wide),
+        maxX: Math.min(MODEL_BOX.maxX, Math.max(...xs) + wide),
+        minZ: Math.max(MODEL_BOX.minZ, Math.min(...zs) - wide),
+        maxZ: Math.min(MODEL_BOX.maxZ, Math.max(...zs) + wide),
+      };
+      const end = strip.at(-1)!;
+      const before = strip.at(-2)!;
+      // Not over what it leads to: it ends across the way it is mostly going.
+      if (Math.abs(end.x - before.x) > Math.abs(end.z - before.z)) {
+        Object.assign(box, end.x > before.x ? { maxX: end.x } : { minX: end.x });
+      } else {
+        Object.assign(box, end.z > before.z ? { maxZ: end.z } : { minZ: end.z });
+      }
+      return [{ street, within: outlineOf(box, frame), from: strip[0]! }];
+    });
+  });
+}
+
+interface Spot {
+  readonly x: number;
+  readonly z: number;
+}
+
+/** How far inside the model something is. */
+const insideM = ({ x, z }: Spot): number =>
+  Math.min(x - MODEL_BOX.minX, MODEL_BOX.maxX - x, z - MODEL_BOX.minZ, MODEL_BOX.maxZ - z);
+
+/**
+ * A line from where it first comes into the model, a step at a time, for as far as is looked. One
+ * that begins just inside starts from a junction with a street along the edge.
+ */
+function inwards(points: readonly Spot[]): readonly Spot[] {
+  const found: Spot[] = [];
+  const isFromEdge = insideM(points[0]!) < BY_EDGE_M;
+  let isIn = false;
+  for (const [index, to] of points.slice(1).entries()) {
+    const from = points[index]!;
+    const long = lengthOf(to.x - from.x, to.z - from.z);
+    const steps = Math.max(1, Math.round(long / WALK_M));
+    for (let step = 0; step < steps; step += 1) {
+      const share = step / steps;
+      const at = { x: from.x + (to.x - from.x) * share, z: from.z + (to.z - from.z) * share };
+      const wasIn = isIn;
+      isIn = isInBox(MODEL_BOX, at.x, at.z);
+      if (isIn && (wasIn ? found.length > 0 : index + step > 0 || isFromEdge)) {
+        found.push(at);
+      }
+      if ((wasIn && !isIn && found.length > 0) || found.length * WALK_M > LED_M) {
+        return found;
+      }
+    }
+  }
+  return found;
 }
 
 /** From where a street of the model stops to the nearest edge that it was going to. */

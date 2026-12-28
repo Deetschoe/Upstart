@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import { createRoutes } from '../airport/routes.js';
@@ -18,7 +20,7 @@ import { createLaneGraph, type Lane } from './lanes.js';
 import { findRoute, nearestLane } from './routes.js';
 import { loudness } from './sounds.js';
 import { createSpawner, type Watcher } from './spawn.js';
-import { decodeStreets, SLIP_ROAD, withRoadLines } from './streets.js';
+import { decodeStreets, FREEWAY_JOIN, withRoadLines } from './streets.js';
 import { createTrafficShapes } from './vehicle-shapes.js';
 import { VEHICLE_KINDS } from './vehicles.js';
 
@@ -29,6 +31,12 @@ function seeded(seed: number): () => number {
     return state / 2 ** 32;
   };
 }
+
+/** The model's streets and those of the city round it, which the game downloads. */
+const WHOLE = readFileSync(
+  new URL('../../../../content/sf/outer/lanes.txt', import.meta.url),
+  'utf8',
+);
 
 const mission = createLaneGraph(decodeStreets(MISSION));
 
@@ -85,7 +93,7 @@ describe('the freeway', () => {
   it('can be driven onto from the streets of the city, and off again', () => {
     const { lines } = createRoutes();
     const graph = createLaneGraph(
-      withRoadLines(decodeStreets(CITY), [...lines, SLIP_ROAD], () => 30),
+      withRoadLines(decodeStreets(WHOLE), [...lines, FREEWAY_JOIN], () => 30),
     );
     const town = nearestLane(graph, 1160, 1736, 12);
     if (town === null) throw new Error('No road.');
