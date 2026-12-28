@@ -66,6 +66,10 @@ describe('the first three days', () => {
       note: 'Rent and food, $500, on Sunday 10 January.',
       dollars: 240,
       target: { kind: 'company', companyId: 'parcel-theory' },
+      short: 'Ask Mara, Piano By Noon',
+      isNews: false,
+      day: { weekday: 'Monday', date: 4, slot: 0 },
+      rent: { dollars: 500, inDays: 6 },
     });
     expect(career.door('parcel-theory')).toEqual({ open: true, missing: [] });
     career.visited('parcel-theory');

@@ -24,8 +24,8 @@ export const ACT_3: readonly Scene[] = Object.freeze<Scene[]>([
     where: { at: 'page', title: 'Two jobs' },
     when: { stage: 'running', employed: true },
     lines: [
-      'You have a job and a company. On Tuesday you answered one of them with the name of the other.',
-      'The company can pay you $400 a week if you do nothing else. The job pays more, and needs you to be there.',
+      'On Tuesday you answered one of them with the name of the other.',
+      'Only the company: $400 a week. The job pays more, and needs you there.',
     ],
     replies: [
       {
@@ -90,6 +90,7 @@ export const ACT_3: readonly Scene[] = Object.freeze<Scene[]>([
     where: { at: 'company', companyId: 'second-ticket', place: 'desk' },
     when: { stage: 'running', flags: [HELPED_COLIN] },
     goal: 'Colin at Forty Unread has heard about your company.',
+    goalShort: 'Colin, at Forty Unread',
     lines: [
       "You're going to ask me something. You've got the face. You had it with the pharmacy.",
       "Only I say yes to people. It's a condition. So ask it properly.",
@@ -224,6 +225,7 @@ export const ACT_3: readonly Scene[] = Object.freeze<Scene[]>([
     where: { at: 'door', companyId: 'halfstack' },
     when: { stage: 'running', flags: [WENT_WITH_GUS] },
     goal: 'Gus is outside Friday Leftovers with something under his arm.',
+    goalShort: 'Gus, outside Friday Leftovers',
     lines: [
       'Good day, neighbor. I have painted you a sign. A company without a sign is a rumour.',
       'I have left the hours open. In my shop it said "Usually". Nobody ever complained.',

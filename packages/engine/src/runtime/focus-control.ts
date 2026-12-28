@@ -10,6 +10,7 @@ import { Vector3, type PerspectiveCamera } from 'three';
 
 import type { PlayerVoice } from '../audio/player-voice.js';
 import type { Situation } from '../audio/voice-lines.js';
+import { key, picture } from '../hud/prompt-text.js';
 import type { PadLabels } from '../input/gamepad.js';
 import type { Tone } from '../people/greeting.js';
 import type { FocusTarget, LayerStack } from './world-layer.js';
@@ -206,14 +207,14 @@ export function createFocusControl(options: FocusControlOptions): FocusControl {
       if (!active) return null;
       if (target === null) {
         return pad === null
-          ? 'Nobody close enough to talk to'
-          : `Nobody close enough to talk to · ${pad.leftStickPress} to sprint`;
+          ? 'Nobody near'
+          : `Nobody near ${key(pad.leftStickPress)}${picture('run', 'sprint')}`;
       }
       const words =
         pad === null
-          ? 'G says hello · H is cheeky'
-          : `${pad.south} says hello · ${pad.west} is cheeky`;
-      return target.name === null ? words : `${target.name} · ${words}`;
+          ? `${key('G')}Hello ${key('H')}Cheeky`
+          : `${key(pad.south)}Hello ${key(pad.west)}Cheeky`;
+      return target.name === null ? words : `${target.name} ${words}`;
     },
 
     dispose() {

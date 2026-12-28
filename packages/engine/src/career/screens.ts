@@ -14,10 +14,13 @@
  *   its own button.
  */
 
+import { pictured } from '../hud/prompt-text.js';
 import { createLaptopPanel } from '../places/laptop-panel.js';
 import type { PlacePanel } from '../places/panel.js';
 import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import { createCareerCard } from './career-card.js';
+import type { CareerCard } from './contract.js';
+import { arrowTurnDeg } from './day-dial.js';
 import type {
   CareerDirector,
   CareerTarget,
@@ -98,7 +101,11 @@ interface Round {
 export function createCareerScreens(options: CareerScreensOptions): CareerScreens {
   const { host, director, locate, onTarget, isCovered = () => false } = options;
   const { inventory } = host;
-  const card = createCareerCard(host.container);
+  const card = createCareerCard(host.container, {
+    skyMs: () => host.skyMs?.() ?? Date.now(),
+  });
+  /** The card during a round. Kept while the one under it is the same, so it is drawn once. */
+  let roundCard: { readonly over: CareerCard; readonly card: CareerCard } | null = null;
   let frameNow: WorldFrame | null = null;
   let panel: PlacePanel | null = null;
   let phone: PhonePanel | null = null;
@@ -126,6 +133,17 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
     if (place === null || frameNow === null) return null;
     const { x, z } = frameNow.player;
     return Math.hypot(place.x - x, place.z - z);
+  };
+  /** Which way to turn to face it, on screen. */
+  const turnTo = (target: CareerTarget): number | null => {
+    const place = locate(target);
+    if (place === null || frameNow === null) return null;
+    const { player, forwardX, forwardZ } = frameNow;
+    if (!Number.isFinite(forwardX + forwardZ)) return null;
+    return arrowTurnDeg(
+      { x: forwardX, z: forwardZ },
+      { x: place.x - player.x, z: place.z - player.z },
+    );
   };
   const placeOf = (drop: CourierDrop): TargetPlace | null => locate(drop.target);
   const isIndoors = (): boolean => (host.room?.() ?? null) !== null;
@@ -319,11 +337,17 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
       const at = round?.run.carried[0]?.target ?? shown?.target ?? null;
       // A laptop would lie half across it.
       const isCovered = panel !== null && phone === null;
-      const said =
-        shown === null || round === null
-          ? shown
-          : { ...shown, goal: 'Deliver what you are carrying.', note: null };
-      card.update(frame.detached || isCovered ? null : said, at === null ? null : distanceTo(at));
+      if (shown !== null && round !== null && roundCard?.over !== shown) {
+        const goal = 'Deliver what you are carrying.';
+        const cardOnRound = { ...shown, goal, short: 'Deliver', note: null, isNews: false };
+        roundCard = { over: shown, card: cardOnRound };
+      }
+      const said = round === null || shown === null ? shown : (roundCard?.card ?? shown);
+      card.update(
+        frame.detached || isCovered ? null : said,
+        at === null ? null : distanceTo(at),
+        at === null ? null : turnTo(at),
+      );
     },
 
     prompt(): string | null {
@@ -340,7 +364,9 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
       host.haptics.play('pickup');
       const left = round.run.carried.length;
       const text = `Handed over ${drop.item}. ${left === 0 ? 'That was the last.' : `${String(left)} to go.`}`;
-      host.note(text);
+      host.note(
+        `${pictured('parcel', drop.item)} ${pictured('check', left === 0 ? 'last one' : `${String(left)} to go`)}`,
+      );
       card.announce(text);
       return true;
     },

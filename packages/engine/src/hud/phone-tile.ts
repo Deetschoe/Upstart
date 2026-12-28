@@ -6,6 +6,8 @@
  * a slot, so that the two cannot come apart; only what is on top of it is drawn here.
  */
 
+import { keyPicture } from '../ui/key-picture.js';
+import { BRIDGE, PAPER } from '../ui/paper.js';
 import { itemPicture } from './item-art.js';
 
 export interface PhoneTileState {
@@ -48,26 +50,19 @@ const TILE_STYLE = [
   `background-image:${itemPicture('phone')}`,
 ].join(';');
 
+/** The game's own key, at the size of a corner of the tile rather than of a prompt. */
 const KEY_STYLE = [
   'position:absolute',
   'left:50%',
   'bottom:-7px',
   'transform:translateX(-50%)',
   'box-sizing:border-box',
-  'min-width:17px',
-  'height:16px',
-  'padding:0 4px',
-  'border-radius:4px',
-  'background:#1a2130',
-  'color:#f7f0df',
-  'font:700 11px/16px ui-sans-serif,system-ui,-apple-system,sans-serif',
-  'letter-spacing:0',
-  'text-align:center',
+  'min-width:20px',
+  'height:20px',
+  'padding:0 5px',
+  'font-size:12px',
   'text-shadow:none',
-  'white-space:nowrap',
 ].join(';');
-/** A line under the cap: down, and kept down. */
-const HELD_RING = '0 2.5px 0 #f7f0df';
 
 const DOT_STYLE = [
   'position:absolute',
@@ -76,8 +71,8 @@ const DOT_STYLE = [
   'width:12px',
   'height:12px',
   'border-radius:50%',
-  'background:#d4513a',
-  'box-shadow:0 0 0 2px #f7f0df',
+  `background:${BRIDGE}`,
+  `box-shadow:0 0 0 2px ${PAPER}`,
 ].join(';');
 
 export function createPhoneTile(options: PhoneTileOptions): PhoneTile {
@@ -93,7 +88,6 @@ export function createPhoneTile(options: PhoneTileOptions): PhoneTile {
     options.onOpen();
   });
   const cap = document.createElement('span');
-  cap.style.cssText = KEY_STYLE;
   cap.setAttribute('aria-hidden', 'true');
   const dot = document.createElement('span');
   dot.style.cssText = `${DOT_STYLE};display:none`;
@@ -108,13 +102,12 @@ export function createPhoneTile(options: PhoneTileOptions): PhoneTile {
   return {
     element: tile,
     update({ key, isHeld, isNew, isInHand }): void {
-      if (key !== keyDrawn) {
+      if (key !== keyDrawn || isHeld !== isHeldDrawn) {
         keyDrawn = key;
-        cap.textContent = key;
-      }
-      if (isHeld !== isHeldDrawn) {
         isHeldDrawn = isHeld;
-        cap.style.boxShadow = isHeld ? HELD_RING : 'none';
+        const picture = keyPicture(key, isHeld);
+        picture.style.cssText += `;${KEY_STYLE}`;
+        cap.replaceChildren(picture);
       }
       if (isNew !== isNewDrawn) {
         isNewDrawn = isNew;

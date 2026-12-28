@@ -1,0 +1,98 @@
+/**
+ * Every small picture on the screen that is not a thing in somebody's bag.
+ *
+ * One pen drew all of them: a 24 unit square, one round-ended line, corners that do not quite
+ * meet. Where a shape could be from anywhere it is from here instead: the sign on its pole, the
+ * meter at the kerb, the bay window, the bridge. A picture never carries a meaning alone. Whoever
+ * places one says the same in words, on screen or for a screen reader.
+ *
+ * Markup rather than nodes, because `innerHTML` needs no SVG namespace and works wherever the
+ * panels are tested. Nothing here is ever built from anything a player typed.
+ */
+
+/** The line's width, in the drawing's own units. */
+const STROKE = 1.9;
+
+const DRAWINGS = Object.freeze({
+  play: '<path d="M7.4 4.8c4.2 2 8 4.3 11.3 7.1-3.3 2.9-7 5.3-11.2 7.3-.4-4.8-.4-9.6-.1-14.4Z"/>',
+  phone:
+    '<path d="M7.5 3.2c3-.3 6-.3 9 0 .4 5.9.4 11.8 0 17.6-3 .3-6 .3-9 0-.4-5.9-.4-11.8 0-17.6ZM10.7 17.9h2.7"/>',
+  message:
+    '<path d="M3.8 5.2c5.5-.5 11-.5 16.4 0 .4 3.5.4 7 0 10.5-3.2.4-6.4.5-9.6.3L6 20v-4.1l-2.2-.2c-.4-3.5-.4-7 0-10.5ZM8 9.3h8M8 12.3h5"/>',
+  work: '<path d="M3.6 8.3c5.6-.4 11.2-.4 16.8 0 .3 3.7.3 7.3 0 11-5.6.4-11.2.4-16.8 0-.3-3.7-.3-7.3 0-11ZM8.8 8V5.2c2.1-.3 4.3-.3 6.4 0V8M3.7 13.2c5.5.8 11.1.8 16.6 0M12 12.7v2"/>',
+  pin: '<path d="M12 21c-4-4.5-6.2-8-6.2-11.2a6.2 6.2 0 0 1 12.4 0C18.2 13 16 16.5 12 21Z"/><circle cx="12" cy="9.8" r="2.1"/>',
+  map: '<path d="M3.5 6.4 9 4.3l6 2.2 5.5-2.1v13.2L15 19.7l-6-2.2-5.5 2.1ZM9 4.5v12.9M15 6.7v12.8"/>',
+  bank: '<path d="M3.5 9.3 12 4.2l8.5 5.1ZM6 12v5M12 12v5M18 12v5M3.8 20.1h16.4"/>',
+  calendar:
+    '<path d="M4 6.2c5.3-.3 10.7-.3 16 0 .3 4.6.3 9.2 0 13.8-5.3.3-10.7.3-16 0-.3-4.6-.3-9.2 0-13.8ZM4 10.5h16M8.2 3.8v4M15.8 3.8v4"/>',
+  company:
+    '<path d="M4.2 20.2c0-5.5 0-11 .3-16.4 3.1-.2 6.1-.2 9.2 0 .2 5.5.3 11 .3 16.4M13.9 9.4c1.9-.1 3.7 0 5.5.2.2 3.5.3 7 .3 10.6M2.8 20.3h18.4M7.7 8h2.8M7.7 12h2.8M7.7 16h2.8"/>',
+  coin: '<ellipse cx="12" cy="12" rx="8.3" ry="8.5"/><path d="M14.9 9.2c-.9-1.2-5.3-1.7-5.5.6-.2 2.5 5.7 1.7 5.5 4.3-.1 2.3-4.8 2.1-6 .4M12.1 6.3v11.5"/>',
+  /** A bay window over a stoop: what the rent is for. */
+  rent: '<path d="M3.4 11.1 12 3.8l8.6 7.3M5.6 9.5c-.2 3.6-.2 7.2 0 10.8h12.8c.2-3.6.2-7.2 0-10.8M9.7 20.1v-6.3h4.7v6.3"/>',
+  bed: '<path d="M3.5 5.5v14M3.5 16.2h17M20.5 19.5v-6c-.1-1.5-1-2.5-2.5-2.6l-7.3-.2v5.3M7 13.6a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8Z"/>',
+  lock: '<path d="M5.7 10.7c4.2-.3 8.4-.3 12.6 0 .3 3.1.3 6.2 0 9.3-4.2.4-8.4.4-12.6 0-.3-3.1-.3-6.2 0-9.3ZM8.2 10.4V7.8c.2-5 7.4-5 7.6 0v2.6M12 14.1v2.6"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3.2v2.6M12 18.2v2.6M3.2 12h2.6M18.2 12h2.6M5.8 5.8l1.8 1.8M16.4 16.4l1.8 1.8M18.2 5.8l-1.8 1.8M7.6 16.4l-1.8 1.8"/><circle cx="12" cy="12" r="6.3"/>',
+  person:
+    '<circle cx="12" cy="7.9" r="3.9"/><path d="M4.8 20.2c.4-4.6 3-6.9 7.2-6.9s6.8 2.3 7.2 6.9"/>',
+  pad: '<path d="M7.7 6.9c2.9-.3 5.8-.3 8.6 0 2.9.5 4.3 4.4 4.7 8.6.2 3-2.4 3.7-3.9 1.6l-1.5-2.1H8.4l-1.5 2.1c-1.5 2.1-4.1 1.4-3.9-1.6.4-4.2 1.8-8.1 4.7-8.6ZM8.4 9.2v3M6.9 10.7h3M15.9 9.7v.1M17 12v.1"/>',
+  sign: '<path d="M12 8.9v12M5 3.7c4.7-.2 9.4-.2 14 0 .2 1.7.2 3.4 0 5.1-4.7.2-9.4.2-14 0-.2-1.7-.2-3.4 0-5.1ZM8.2 6.3h7.6"/>',
+  car: '<path d="M3.5 16.5c-.3-1.8-.2-3.6.3-5.2l2.1-.8 1.9-4c2.8-.6 5.7-.6 8.5 0l1.9 4 2 .8c.5 1.7.6 3.4.3 5.2ZM6 10.5h12"/><circle cx="7.4" cy="17" r="2"/><circle cx="16.7" cy="17" r="2"/>',
+  bike: '<circle cx="6" cy="16" r="3.6"/><circle cx="18" cy="16" r="3.6"/><path d="M6 16l3.5-7h5.7l2.8 7M9.5 9l3.2 7H6M15.2 9l-2.5 7M14.3 6.3l.9 2.7M8 8.9h3"/>',
+  /** The other end of a corridor. */
+  leave:
+    '<path d="M13.5 4.2c-3-.3-6-.3-9 0-.3 5.2-.3 10.4 0 15.6 3 .3 6 .3 9 0M9.8 12h10.4M16.7 8.4l3.6 3.6-3.6 3.6"/>',
+  door: '<path d="M6 20.2c-.3-5.4-.3-10.8 0-16.2 4-.3 8-.3 12 0 .3 5.4.3 10.8 0 16.2M3.7 20.3h16.6M14.8 12v1.2"/>',
+  lift: '<path d="M4.5 3.7c5-.3 10-.3 15 0 .3 5.5.3 11 0 16.6-5 .3-10 .3-15 0-.3-5.5-.3-11 0-16.6ZM9 10.2 12 7l3 3.2M9 13.8l3 3.2 3-3.2"/>',
+  again: '<path d="M18.9 8.2A8 8 0 1 0 20 12.5M19.5 3.9l-.4 4.6-4.6-.4"/>',
+  skip: '<path d="M5 5.5c3.3 1.9 6.2 4 8.9 6.5-2.7 2.5-5.6 4.6-8.9 6.5-.3-4.4-.3-8.7 0-13ZM18.3 5.2v13.6"/>',
+  flag: '<path d="M5.5 21V4c4.5-1.7 8.5 1.9 13.3.3-.6 3.1-.6 5.7.1 8.8-4.9 1.6-8.9-1.9-13.4-.2"/>',
+  star: '<path d="m12 3.5 2.5 5.7 6 .6-4.5 4.1 1.3 6-5.3-3.1-5.3 3.1 1.3-6-4.5-4.1 6-.6Z"/>',
+  parcel:
+    '<path d="m12 3.3 8.2 4c.2 3.2.2 6.3 0 9.4L12 20.8l-8.2-4.1c-.2-3.1-.2-6.2 0-9.4ZM3.9 7.4l8.1 4 8.1-4M12 11.5v9.2M7.9 5.3l8.1 4.1"/>',
+  talk: '<path d="M4.3 11c0-4 3.3-6.6 7.8-6.6s7.7 2.6 7.7 6.6-3.2 6.7-7.7 6.7c-.9 0-1.7-.1-2.5-.3L5.7 20l.5-4.3C5 14.6 4.3 13 4.3 11ZM8.7 11v.1M12.1 11v.1M15.5 11v.1"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.3v5l3.3 1.9"/>',
+  sun: '<circle cx="12" cy="12" r="4.1"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/>',
+  moon: '<path d="M19.4 14.3A8.2 8.2 0 0 1 9.6 4.5a8.2 8.2 0 1 0 9.8 9.8Z"/>',
+  arrow: '<path d="M12 20V4.5M5.6 11 12 4.3l6.4 6.7"/>',
+  check: '<path d="m4.5 12.8 4.7 4.9L19.7 6.3"/>',
+  cross: '<path d="M6 6.2c4.1 3.7 8 7.6 11.9 11.7M18 6c-4.1 3.8-8.1 7.8-12 12"/>',
+  up: '<path d="m5.3 15 6.7-6.7 6.7 6.7"/>',
+  heart:
+    '<path d="M12 20c-5.3-3.7-8.3-7-8.3-10.7C3.7 4.6 9.7 3.5 12 8c2.3-4.5 8.3-3.4 8.3 1.3 0 3.7-3 7-8.3 10.7Z"/>',
+  drink:
+    '<path d="M6 4.3c4-.3 8-.3 12 0l-1.3 7.5c-1.4 3.7-8 3.7-9.4 0ZM12 14.7v5.5M8.3 20.4h7.4M6.6 8.3h10.8"/>',
+  fly: '<path d="M3.5 15.5c4-1.2 7-4 8.5-9.5 1.5 5.5 4.5 8.3 8.5 9.5-3.3.9-5.9.3-8.5-2-2.6 2.3-5.2 2.9-8.5 2ZM12 17v3.5"/>',
+  land: '<path d="M12 3.5v11.3M6.3 9.4l5.7 5.7 5.7-5.7M4 20.2h16"/>',
+  run: '<circle cx="14.8" cy="4.8" r="1.9"/><path d="M7.2 10.2l3.7-2.5 3.3 1.5-2.3 5 3.4 2.5-.6 4.3M14.2 9.2l2 2.7 3-.4M11.7 14.5l-2.1 3.2-4.2.6M2.8 7.5h3M2.3 13h3.5"/>',
+  boost:
+    '<path d="M4.5 17.7a8.7 8.7 0 1 1 15 0M12 14.5l4-5.2"/><circle cx="12" cy="14.5" r="1.3"/>',
+  brake:
+    '<circle cx="12" cy="12" r="7"/><path d="M12 8.2v4.6M12 15.7v.1M3 7.2c-1 3.2-1 6.4 0 9.6M21 7.2c1 3.2 1 6.4 0 9.6"/>',
+  behind:
+    '<path d="M4.3 9.3C8.2 4.5 16.5 4.3 20 9.7c2.3 4.3-.8 8.6-5.5 8.8M4 4.5l.2 5 5-.2"/><path d="M11 18.5v.1"/>',
+  fist: '<path d="M6 11.5V8.3c.2-1.7 2.7-1.7 2.9 0V7c.2-1.7 2.8-1.7 3 0v-.4c.2-1.7 2.8-1.7 3 0v1.2c.3-1.5 2.8-1.4 2.9.3v5.7c-.2 4.5-2.9 6.3-6 6.3-3.5 0-5.8-2-5.8-5.3ZM6 11.7c2.5-.9 4.8-.6 6.5 1l-1.9 2.7"/>',
+  eye: '<path d="M2.8 12C7.5 5.6 16.5 5.6 21.2 12 16.5 18.4 7.5 18.4 2.8 12Z"/><circle cx="12" cy="12" r="2.8"/>',
+  laptop:
+    '<path d="M5.2 5.5c4.5-.3 9.1-.3 13.6 0 .2 3.2.2 6.4 0 9.6-4.5.2-9.1.2-13.6 0-.2-3.2-.2-6.4 0-9.6ZM2.7 18.6h18.6"/>',
+} as const);
+
+export type IconName = keyof typeof DRAWINGS;
+
+export function isIconName(name: string): name is IconName {
+  return Object.hasOwn(DRAWINGS, name);
+}
+
+/** One drawing at `size` pixels, in the colour of the text around it. Hidden from a reader. */
+export function iconMarkup(name: IconName, size = 24): string {
+  const px = String(size);
+  return `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${String(STROKE)}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${DRAWINGS[name]}</svg>`;
+}
+
+/** The same in an element of its own. */
+export function icon(name: IconName, size = 24, className = 'up-icon'): HTMLElement {
+  const node = document.createElement('span');
+  node.className = className;
+  node.innerHTML = iconMarkup(name, size);
+  return node;
+}

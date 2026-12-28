@@ -7,6 +7,8 @@
  * caller decides, and where it hands its own keyboard over.
  */
 
+import type { IconName } from './icons.js';
+import { dressMenu, type EntryLook } from './menu-dress.js';
 import type { MenuDevice, MenuFeedback } from './menu-pad.js';
 import { MODE_NAMES, type GameMode } from './main-menu.js';
 import { createMenuShell, type MenuItem, type MenuSettings, type MenuShell } from './menu-view.js';
@@ -45,6 +47,28 @@ export interface PauseMenu {
   readonly open: boolean;
   setOpen(open: boolean): void;
   dispose(): void;
+}
+
+/** The picture and the one or two words of every entry the game has. */
+const TILES: Readonly<Record<string, readonly [icon: IconName, name: string]>> = Object.freeze({
+  resume: ['play', 'Resume'],
+  phone: ['phone', 'Phone'],
+  car: ['car', 'Bring car'],
+  city: ['map', 'Whole city'],
+  street: ['sign', 'To street'],
+  retry: ['again', 'Try again'],
+  again: ['flag', 'From the start'],
+  skip: ['skip', 'Skip'],
+  ending: ['star', 'Ending'],
+  controls: ['pad', 'Controls'],
+  settings: ['gear', 'Settings'],
+  quit: ['leave', 'Main menu'],
+});
+
+/** An entry nobody drew a picture for still gets a tile, under its own name. */
+export function pauseLook(id: string, label: string): EntryLook {
+  const [icon, name] = (Object.hasOwn(TILES, id) ? TILES[id] : undefined) ?? ['flag', label];
+  return { kind: 'tile', icon, name };
 }
 
 export function createPauseMenu(options: PauseMenuOptions): PauseMenu {
@@ -115,23 +139,33 @@ export function createPauseMenu(options: PauseMenuOptions): PauseMenu {
       document.exitPointerLock();
     }
     const reduceMotion = options.reduceMotion?.();
-    shell = createMenuShell({
+    const opened = createMenuShell({
       container: options.container ?? document.body,
       label: 'Paused',
       variant: 'pause',
-      home: () => ({
-        heading: 'Paused',
-        subheading: options.subheading?.() ?? MODE_NAMES[options.mode()],
-        items: items(),
-      }),
+      home: () => {
+        const list = items();
+        // Once the shell has built the list, and before anything is drawn.
+        queueMicrotask(() => {
+          dressMenu(opened.root, (id) =>
+            pauseLook(id, list.find((item) => item.id === id)?.label ?? ''),
+          );
+        });
+        return {
+          heading: 'Paused',
+          subheading: options.subheading?.() ?? MODE_NAMES[options.mode()],
+          items: list,
+        };
+      },
       ...(settings === undefined ? {} : { settings }),
       onHomeBack: close,
       onOptions: close,
       ...(options.onFeedback === undefined ? {} : { onFeedback: options.onFeedback }),
       ...(reduceMotion === undefined ? {} : { reduceMotion }),
     });
+    shell = opened;
     options.onOpenChange?.(true);
-    shell.showHome('resume');
+    opened.showHome('resume');
   };
 
   return {

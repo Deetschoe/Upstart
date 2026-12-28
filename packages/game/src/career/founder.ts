@@ -10,7 +10,15 @@
  * the week goes into. The week happens on Sunday night, after rent.
  */
 
-import type { CareerPage, PhoneAction, PhonePage, PhoneRow } from '@upstart/engine';
+import type {
+  ActionLook,
+  CareerPage,
+  PageFact,
+  PhoneAction,
+  PhonePage,
+  PhoneRow,
+  PhoneRowLook,
+} from '@upstart/engine';
 
 import {
   canStaySmall,
@@ -25,7 +33,9 @@ import {
   PROBLEM_IDS,
   PROBLEMS,
   RAISE_DOLLARS,
+  RAISE_PRODUCT,
   readBusiness,
+  SELLABLE,
   SPACE_IDS,
   SPACES,
   WAGE_DOLLARS,
@@ -57,7 +67,7 @@ import {
   WENT_WITH_GUS,
 } from './flags.js';
 import { FOUNDING_NEEDS } from './ladder.js';
-import { isMet, missing, money } from './needs.js';
+import { isMet, lockedLook, missing, money } from './needs.js';
 import type { Scene } from './scenes.js';
 import { learned, levelOf, type Skill } from './skills.js';
 import {
@@ -346,10 +356,6 @@ const SETUP_PAGES = Object.freeze({
   },
 });
 
-/** The company in one line. */
-function numbersOf({ cash, product, customers, morale }: Business): string {
-  return `${money(cash)} in the account. Product ${product} of 100, ${countOf(customers)}, morale ${morale}.`;
-}
 const countOf = (customers: number): string =>
   customers === 1 ? 'one customer' : `${customers === 0 ? 'no' : customers} customers`;
 
@@ -373,25 +379,111 @@ function runwayOf(business: Business, around: Around): string {
   return left === 1 ? 'As things are, that is one week.' : `As things are, that is ${left} weeks.`;
 }
 
+/** What each of them moves, as `playWeek` does it. The pictures are the ones of the facts above. */
+const FOCUS_LOOKS: Readonly<Record<FocusId, ActionLook>> = Object.freeze({
+  build: {
+    icon: 'laptop',
+    short: 'Build',
+    marks: [
+      { icon: 'laptop', way: 'up' },
+      { icon: 'heart', way: 'down' },
+    ],
+  },
+  talk: {
+    icon: 'message',
+    short: 'Talk to customers',
+    marks: [
+      { icon: 'message', way: 'up' },
+      { icon: 'heart', way: 'down' },
+    ],
+  },
+  sell: {
+    icon: 'phone',
+    short: 'Sell',
+    marks: [
+      { icon: 'person', way: 'up' },
+      { icon: 'heart', way: 'down' },
+    ],
+  },
+  hire: {
+    icon: 'work',
+    short: 'Hire',
+    marks: [{ icon: 'coin', text: `${money(HIRING_DOLLARS)} + ${money(WAGE_DOLLARS)}/week` }],
+  },
+  raise: {
+    icon: 'bank',
+    short: 'Raise money',
+    marks: [
+      { icon: 'coin', text: `${money(RAISE_DOLLARS)} for a share` },
+      { icon: 'heart', way: 'down' },
+    ],
+  },
+  rest: { icon: 'bed', short: 'Rest', marks: [{ icon: 'heart', way: 'up' }] },
+});
+
+/** A blocked one shows what is missing instead, where that is a number. */
+function focusLook(business: Business, id: FocusId): ActionLook {
+  const look = FOCUS_LOOKS[id];
+  const needs: Readonly<Partial<Record<FocusId, number>>> = {
+    sell: SELLABLE,
+    raise: RAISE_PRODUCT,
+  };
+  const needed = needs[id];
+  if (needed === undefined || business.product >= needed) return look;
+  return { ...look, marks: [{ icon: 'laptop', text: `${business.product}/${needed}` }] };
+}
+
+/** As much as anybody can remember of what customers said. */
+const MOST_HEARD = 10;
+
+function planFacts(business: Business, around: Around): readonly PageFact[] {
+  const { cash, product, customers, morale, heard } = business;
+  const left = weeksLeft(business, around);
+  const weeks = left === null ? 'pays its way' : `${left} ${left === 1 ? 'week' : 'weeks'}`;
+  return [
+    { icon: 'coin', says: `${money(cash)} in the account.`, text: money(cash) },
+    { icon: 'clock', says: runwayOf(business, around), text: weeks },
+    { icon: 'person', says: `${countOf(customers)}.`, text: String(customers) },
+    {
+      icon: 'laptop',
+      says: `Product ${product} of 100.`,
+      bar: { has: product, of: 100 },
+    },
+    {
+      icon: 'message',
+      says:
+        heard < 1
+          ? 'Nobody has told you lately what to build.'
+          : 'There is a list on the wall of what people asked for.',
+      bar: { has: heard, of: MOST_HEARD },
+    },
+    { icon: 'heart', says: `Morale ${morale}.`, bar: { has: morale, of: 100 } },
+  ];
+}
+
+/** A reason without a number has no picture, so that one is still written out. */
+function planned(business: Business, id: FocusId): Pick<PhoneAction, 'blocked' | 'look'> {
+  const blocked = focusBlocked(business, id);
+  const look = focusLook(business, id);
+  return blocked !== null && look === FOCUS_LOOKS[id] ? { blocked } : { blocked, look };
+}
+
 function planPage(founded: Founded, business: Business, around: Around): CareerPage {
-  const { first, weeks, heard } = business;
+  const { first, weeks } = business;
+  const call = lastCall(business);
   const choices: PhoneAction[] = FOCUS_IDS.filter((id) => id !== first).map((id) => ({
     id: `${PLAN}${id}`,
     label: `${FOCUS_WORDS[id].name}. ${FOCUS_WORDS[id].say}`,
-    blocked: focusBlocked(business, id),
+    ...planned(business, id),
   }));
   if (first !== null) choices.push({ id: REPLAN, label: 'Go back', blocked: null });
   return {
     id: `company-week-${weeks + 1}-${first === null ? 1 : 2}`,
     title: `${founded.name}, week ${weeks + 1}`,
+    facts: planFacts(business, around),
     lines: [
-      `${numbersOf(business)} ${runwayOf(business, around)}`,
-      heard < 1
-        ? 'Nobody has told you lately what to build.'
-        : 'There is a list on the wall of what people asked for.',
-      first === null
-        ? 'A week has room for two things. The first is:'
-        : `First: ${FOCUS_WORDS[first].name.toLowerCase()}. And the second:`,
+      ...(call === null ? [] : [call]),
+      first === null ? 'Pick two for this week.' : `${FOCUS_LOOKS[first].short}, and one more.`,
     ],
     choices,
   };
@@ -490,6 +582,7 @@ export const FOUNDER: FounderStage = Object.freeze<FounderStage>({
       meta: null,
       unread: false,
       target: null,
+      look: blocked === null ? { icon: 'company' } : lockedLook('Your own company', words),
       actions: NAMES.map((name) => ({ id: `${FOUND}${name}`, label: `Call it ${name}`, blocked })),
     };
   },
@@ -505,6 +598,7 @@ export const FOUNDER: FounderStage = Object.freeze<FounderStage>({
       title: string,
       text: string,
       meta: string | null,
+      look: PhoneRowLook,
       actions: PhoneRow['actions'] = [],
     ): PhoneRow => ({
       id: `company-${id}`,
@@ -514,6 +608,7 @@ export const FOUNDER: FounderStage = Object.freeze<FounderStage>({
       unread: false,
       target: null,
       actions,
+      look,
     });
     const running = ending === null && space !== null;
     const costs = weekCosts(business, around);
@@ -530,6 +625,7 @@ export const FOUNDER: FounderStage = Object.freeze<FounderStage>({
           ? `${money(weekIncome(business))} comes in a week, ${money(costs.all)} goes out. ${runwayOf(business, around)}`
           : 'Separate from yours. Keep it that way.',
         money(business.cash),
+        { icon: 'coin' },
       ),
     ];
     if (running) {
@@ -542,6 +638,7 @@ export const FOUNDER: FounderStage = Object.freeze<FounderStage>({
             ? `${FOCUS_WORDS[first].name}, and ${FOCUS_WORDS[second].name.toLowerCase()}.`
             : 'Not decided.',
           null,
+          { icon: 'calendar' },
           first ? [{ id: REPLAN, label: 'Change the plan', blocked: null }] : [],
         ),
         row(
@@ -549,19 +646,26 @@ export const FOUNDER: FounderStage = Object.freeze<FounderStage>({
           'Your own hours',
           'Whatever the week is for, it goes better with you in the room.',
           `${business.hours} of ${MOST_HOURS}`,
+          { icon: 'clock', bar: { has: business.hours, of: MOST_HOURS } },
           [{ id: HOUR, label: `Spend the ${slot} on it`, blocked: hoursBlocked(state) }],
         ),
       );
     }
     if (problem) {
       const { name, say } = PROBLEM_WORDS[problem];
-      rows.push(row('product', name, say, `${business.product} of 100`));
+      rows.push(
+        row('product', name, say, `${business.product} of 100`, {
+          icon: 'laptop',
+          bar: { has: business.product, of: 100 },
+        }),
+      );
       rows.push(
         row(
           'customers',
           'Customers',
           `${money(PROBLEMS[problem].priceDollars)} a week each.`,
           String(business.customers),
+          { icon: 'person' },
         ),
       );
     }
@@ -571,11 +675,16 @@ export const FOUNDER: FounderStage = Object.freeze<FounderStage>({
         'People',
         `You, ${others.join(', ')}.${around.colin ? ` Colin works for ${money(COLIN_DOLLARS)} a week.` : ''}`,
         `morale ${business.morale}`,
+        { icon: 'heart' },
       ),
     );
     if (space) {
       const at = around.gaveSpace ? 'kitchen' : space;
-      rows.push(row('space', SPACE_WORDS[at].name, SPACE_WORDS[at].say, money(costs.rent)));
+      rows.push(
+        row('space', SPACE_WORDS[at].name, SPACE_WORDS[at].say, money(costs.rent), {
+          icon: 'company',
+        }),
+      );
     }
     return {
       app: 'company',

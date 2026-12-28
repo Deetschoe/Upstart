@@ -17,8 +17,11 @@
  */
 
 import type { ItemKind } from '../gameplay/inventory.js';
+import { iconMarkup, type IconName } from '../ui/icons.js';
+import { BRIDGE, PAPER, PARK, PLATE, addPaperStyle } from '../ui/paper.js';
 import { itemPicture } from './item-art.js';
 import { createPhoneTile, type PhoneTile, type PhoneTileState } from './phone-tile.js';
+import { promptNodes } from './prompt-text.js';
 
 export interface HudState {
   /** 0..1. */
@@ -30,7 +33,7 @@ export interface HudState {
   readonly selected: number;
   /** The phone at the end of the bar, or `null` where nobody has one. */
   readonly phone?: PhoneTileState | null;
-  /** Contextual verb, or `null` for none. */
+  /** Contextual verb, or `null` for none. Written with `prompt-text.ts`, or in plain words. */
   readonly prompt: string | null;
   /** What is in the wallet. Shown for a moment whenever it changes. */
   readonly dollars?: number;
@@ -53,7 +56,7 @@ export interface Hud {
   /**
    * One short line over the slots that fades by itself: what was picked up, what is in hand, why
    * nothing happened. A new one replaces the old, because only the newest is an answer to
-   * whatever the player just did.
+   * whatever the player just did. Keys and pictures as `prompt-text.ts` writes them, or words.
    */
   note(text: string, forMs?: number): void;
   /**
@@ -94,6 +97,7 @@ const ITEM_COLOUR: Readonly<Record<ItemKind, string>> = Object.freeze({
   boardingPass: 'rgba(111,179,201,0.42)',
 });
 
+const HEALTHY = '#5ec27a';
 /** Below this the health bar turns red. Purely cosmetic; no mechanic reads it. */
 const LOW_HEALTH = 0.3;
 
@@ -121,35 +125,43 @@ const ROOT_STYLE = [
   'user-select:none',
 ].join(';');
 
+const BAR_STYLE = 'display:flex;align-items:center;gap:7px;line-height:0';
 const BAR_TRACK_STYLE = [
-  'width:220px',
+  'width:132px',
   'height:10px',
-  'border-radius:5px',
+  'border-radius:3px',
   'background:rgba(10,14,22,0.66)',
-  'box-shadow:inset 0 0 0 1px rgba(232,237,247,0.18)',
+  `box-shadow:0 0 0 1.5px ${PAPER}`,
   'overflow:hidden',
+].join(';');
+/** A strip of the same paper as the card at the top. */
+const STRIP_STYLE = [
+  'max-width:min(100%,460px)',
+  'box-sizing:border-box',
+  'min-height:42px',
+  'padding:7px 13px',
+  'flex-wrap:wrap',
+  'align-items:center',
+  'gap:4px 9px',
+  'font-size:15px',
+  'font-weight:700',
+  'text-shadow:none',
+  PLATE,
 ].join(';');
 
 const SLOT_STYLE = [
   'width:44px',
   'height:44px',
-  'border-radius:8px',
-  'background:rgba(10,14,22,0.6)',
-  'box-shadow:inset 0 0 0 1px rgba(232,237,247,0.18)',
-  'display:flex',
-  'align-items:center',
-  'justify-content:center',
-  'font-size:10px',
-  'letter-spacing:0.03em',
-  'color:rgba(232,237,247,0.62)',
+  'border-radius:7px',
   'background-position:center',
   'background-size:38px',
   'background-repeat:no-repeat',
 ].join(';');
 
-const EMPTY_SLOT = 'rgba(10,14,22,0.6)';
-const SLOT_IN_HAND = 'inset 0 0 0 2px rgba(232,237,247,0.85)';
-const SLOT_WAITING = 'inset 0 0 0 1px rgba(232,237,247,0.18)';
+/** Nothing in it: enough to see that there is a place, and no more. */
+const EMPTY_SLOT = 'rgba(10,14,22,0.28)';
+const SLOT_IN_HAND = `0 0 0 2.5px ${PAPER}`;
+const SLOT_WAITING = 'inset 0 0 0 1.5px rgba(247,240,223,0.45)';
 const WALLET_MS = 4000;
 
 /**
@@ -172,37 +184,35 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
   );
   root.append(chatMount);
 
-  const prompt = element(
-    'div',
-    [
-      'padding:6px 12px',
-      'border-radius:6px',
-      'background:rgba(10,14,22,0.72)',
-      'box-shadow:inset 0 0 0 1px rgba(232,237,247,0.2)',
-      'font-weight:600',
-    ].join(';'),
-  );
+  addPaperStyle();
+  const prompt = element('div', `${STRIP_STYLE};display:none`);
   root.append(prompt);
 
-  const healthTrack = element('div', BAR_TRACK_STYLE);
-  const healthFill = element('div', 'height:100%;width:100%;background:#5ec27a');
-  healthTrack.append(healthFill);
-  root.append(healthTrack);
-
-  const drunkTrack = element('div', BAR_TRACK_STYLE);
-  const drunkFill = element('div', 'height:100%;width:0%;background:#b07de0');
-  drunkTrack.append(drunkFill);
-  root.append(drunkTrack);
+  const meter = (
+    name: IconName,
+    says: string,
+    colour: string,
+  ): { readonly row: HTMLElement; readonly fill: HTMLElement } => {
+    const row = element('div', BAR_STYLE);
+    row.setAttribute('role', 'img');
+    row.setAttribute('aria-label', says);
+    const mark = element('span', `color:${PAPER};filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))`);
+    mark.innerHTML = iconMarkup(name, 20);
+    const track = element('div', BAR_TRACK_STYLE);
+    const fill = element('div', `height:100%;width:100%;background:${colour}`);
+    track.append(fill);
+    row.append(mark, track);
+    root.append(row);
+    return { row, fill };
+  };
+  const health = meter('heart', 'Health', HEALTHY);
+  const drunk = meter('drink', 'Drunk', '#b07de0');
+  drunk.row.style.display = 'none';
 
   const note = element(
     'div',
     [
-      'max-width:min(100%,460px)',
-      'box-sizing:border-box',
-      'padding:5px 11px',
-      'border-radius:6px',
-      'background:rgba(10,14,22,0.72)',
-      'font-weight:600',
+      STRIP_STYLE,
       // Out of the column while it says nothing, so it does not hold the health bar up.
       'display:none',
       'opacity:0',
@@ -226,11 +236,11 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
     [
       'order:1',
       'margin-left:6px',
-      'padding:5px 11px',
-      'border-radius:8px',
-      'background:rgba(10,14,22,0.72)',
-      'font-size:16px',
-      'font-weight:700',
+      'padding:7px 13px',
+      PLATE,
+      'text-shadow:none',
+      'font-size:17px',
+      'font-weight:800',
       'font-variant-numeric:tabular-nums',
       'white-space:nowrap',
       'opacity:0',
@@ -258,7 +268,7 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
       clearTimeout(walletTimer);
     }
     const change = dollars - dollarsFrom;
-    const delta = element('span', `margin-left:8px;color:${change < 0 ? '#ffb9a8' : '#9fe0b0'}`);
+    const delta = element('span', `margin-left:8px;color:${change < 0 ? BRIDGE : PARK}`);
     delta.textContent = change === 0 ? '' : `${change < 0 ? '-' : '+'}$${String(Math.abs(change))}`;
     wallet.replaceChildren(`$${String(dollars)}`, delta);
     wallet.style.transition = still() ? 'none' : `opacity ${String(NOTE_FADE_S)}s ease-out`;
@@ -270,11 +280,6 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
   };
 
   container.append(root);
-
-  // What is on the page, so that a frame in which nothing changed writes nothing to it.
-  let healthDrawn = -1;
-  let drunkDrawn = -1;
-  let promptDrawn: string | null | undefined;
 
   const drawPhone = (state: PhoneTileState | null): void => {
     if (state === null) {
@@ -308,6 +313,12 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
     }
   };
 
+  // What is on the screen, so that a frame in which nothing happened writes nothing at all.
+  let healthDrawn = -1;
+  let drunkDrawn = 0;
+  let promptDrawn: string | null = null;
+  let selectedDrawn = -1;
+
   return {
     chatMount,
 
@@ -322,36 +333,40 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
       const healthPercent = Math.round(Math.min(1, Math.max(0, state.health)) * 100);
       if (healthPercent !== healthDrawn) {
         healthDrawn = healthPercent;
-        healthFill.style.width = `${String(healthPercent)}%`;
-        healthFill.style.background = healthPercent <= LOW_HEALTH * 100 ? '#e0574f' : '#5ec27a';
+        health.fill.style.width = `${String(healthPercent)}%`;
+        health.fill.style.background = state.health <= LOW_HEALTH ? '#e0574f' : HEALTHY;
+        health.row.setAttribute('aria-label', `Health ${String(healthPercent)}%`);
       }
 
+      // Rounded up, so that the last of it is still seen.
       const drunkPercent = Math.ceil(Math.min(1, Math.max(0, state.drunk)) * 100);
       if (drunkPercent !== drunkDrawn) {
         drunkDrawn = drunkPercent;
-        drunkTrack.style.display = drunkPercent > 0 ? 'block' : 'none';
-        drunkFill.style.width = `${String(drunkPercent)}%`;
+        drunk.row.style.display = drunkPercent > 0 ? 'flex' : 'none';
+        drunk.fill.style.width = `${String(drunkPercent)}%`;
       }
 
       if (state.prompt !== promptDrawn) {
         promptDrawn = state.prompt;
-        prompt.style.display = state.prompt === null ? 'none' : 'block';
-        if (state.prompt !== null) prompt.textContent = state.prompt;
+        prompt.style.display = state.prompt === null ? 'none' : 'flex';
+        prompt.replaceChildren(...(state.prompt === null ? [] : promptNodes(state.prompt)));
       }
 
-      ensureSlots(state.slots.length);
+      if (slotNodes.length !== state.slots.length) {
+        ensureSlots(state.slots.length);
+        selectedDrawn = -1;
+      }
       drawPhone(state.phone ?? null);
+      const isSelectedNew = state.selected !== selectedDrawn;
+      selectedDrawn = state.selected;
       for (const [index, node] of slotNodes.entries()) {
         const kind = state.slots[index] ?? null;
-        const ring = index === state.selected ? 'inHand' : 'waiting';
-        if (node.dataset['ring'] !== ring) {
-          node.dataset['ring'] = ring;
-          node.style.boxShadow = ring === 'inHand' ? SLOT_IN_HAND : SLOT_WAITING;
+        if (isSelectedNew) {
+          node.style.boxShadow = index === state.selected ? SLOT_IN_HAND : SLOT_WAITING;
         }
         const paint = kind ?? 'empty';
         if (node.dataset['paint'] !== paint) {
           node.dataset['paint'] = paint;
-          node.textContent = kind === null ? String(index + 1) : '';
           node.style.backgroundColor = kind === null ? EMPTY_SLOT : ITEM_COLOUR[kind];
           node.style.backgroundImage = kind === null ? 'none' : itemPicture(kind);
           node.setAttribute('role', 'img');
@@ -367,9 +382,9 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
     },
 
     note(text: string, forMs = NOTE_MS): void {
-      note.textContent = text;
+      note.replaceChildren(...(text === '' ? [] : promptNodes(text)));
       note.style.transition = still() ? 'none' : `opacity ${String(NOTE_FADE_S)}s ease-out`;
-      note.style.display = text === '' ? 'none' : 'block';
+      note.style.display = text === '' ? 'none' : 'flex';
       note.style.opacity = '1';
       if (noteTimer !== null) {
         clearTimeout(noteTimer);

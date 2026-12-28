@@ -38,6 +38,8 @@ import {
   MIN_LOOK_SENSITIVITY,
   type AccessibilityState,
 } from './accessibility.js';
+import { iconMarkup } from './icons.js';
+import { INK, INK_SOFT, PAPER, PAPER_SHADE, PLATE } from './paper.js';
 import type { SoundOutput } from '../audio/controller-speaker.js';
 import type { ControllerSettings, VibrationStrength } from '../input/controller-settings.js';
 import {
@@ -102,12 +104,9 @@ const BUTTON_STYLE = [
   'width:34px',
   'height:34px',
   'border:0',
-  'border-radius:8px',
-  'background:rgba(10,14,22,0.72)',
-  'box-shadow:inset 0 0 0 1px rgba(232,237,247,0.2)',
-  'color:#e8edf7',
-  'font-size:16px',
-  'line-height:1',
+  PLATE,
+  'padding:0',
+  'line-height:0',
   'display:flex',
   'align-items:center',
   'justify-content:center',
@@ -121,9 +120,7 @@ const PANEL_STYLE = [
   'max-height:calc(100vh - 148px)',
   'overflow-y:auto',
   'padding:12px',
-  'border-radius:10px',
-  'background:rgba(10,14,22,0.82)',
-  'box-shadow:inset 0 0 0 1px rgba(232,237,247,0.2)',
+  PLATE,
   'display:flex',
   'flex-direction:column',
   'gap:10px',
@@ -133,7 +130,7 @@ const LABEL_STYLE = [
   'font-size:11px',
   'letter-spacing:0.06em',
   'text-transform:uppercase',
-  'color:rgba(232,237,247,0.6)',
+  `color:${INK_SOFT}`,
 ].join(';');
 
 const CHOICE_ROW_STYLE = 'display:flex;gap:6px';
@@ -144,15 +141,15 @@ const CHOICE_STYLE = [
   'padding:6px 0',
   'border:0',
   'border-radius:6px',
-  'background:rgba(232,237,247,0.08)',
-  'color:rgba(232,237,247,0.6)',
+  `background:${PAPER_SHADE}`,
+  `color:${INK}`,
   "font:600 12px/1 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif",
 ].join(';');
 
 /** The line under a control that says what the control did. Tabular so it stops jittering. */
 const READOUT_STYLE = 'font-variant-numeric:tabular-nums;font-size:12px';
 
-const DIM_COLOR = 'rgba(232,237,247,0.6)';
+const DIM_COLOR = INK_SOFT;
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -170,8 +167,8 @@ function element<K extends keyof HTMLElementTagNameMap>(
  * and a screen reader cannot see them. Same reason the sliders below carry labels.
  */
 function paintChoice(node: HTMLButtonElement, on: boolean): void {
-  node.style.background = on ? 'rgba(232,237,247,0.9)' : 'rgba(232,237,247,0.08)';
-  node.style.color = on ? '#0d1119' : DIM_COLOR;
+  node.style.background = on ? INK : PAPER_SHADE;
+  node.style.color = on ? PAPER : INK;
   node.setAttribute('aria-pressed', String(on));
 }
 
@@ -219,10 +216,9 @@ function buildOverlayChoices(panel: HTMLElement): OverlayChoices {
   const [on, off] = buildChoicePair(panel, 'Debug overlay', ['On', 'Off']);
 
   // Named rather than hidden: the key is faster than the panel once you know it exists, and
-  // the buttons are how you find out it exists.
-  const hint = element('div', `${READOUT_STYLE};color:${DIM_COLOR}`);
-  hint.textContent = 'F3 does the same';
-  panel.append(hint);
+  // the buttons are how you find out it exists. A tooltip, so that it is not one more line.
+  on.title = 'F3 does the same';
+  off.title = on.title;
 
   return { on, off };
 }
@@ -247,25 +243,20 @@ interface AccessibilityControls {
  * about the implementation.
  */
 function buildAccessibility(panel: HTMLElement): AccessibilityControls {
-  const rule = element(
-    'div',
-    'flex:none;height:1px;background:rgba(232,237,247,0.16);margin:2px 0',
-  );
-  const title = element('div', `${LABEL_STYLE};color:rgba(232,237,247,0.85)`);
+  const rule = element('div', 'flex:none;height:1px;background:rgba(23,35,58,0.3);margin:2px 0');
+  const title = element('div', `${LABEL_STYLE};color:${INK};font-weight:700`);
   title.textContent = 'Accessibility';
   panel.append(rule, title);
 
   const [motionOn, motionOff] = buildChoicePair(panel, 'Camera motion', ['Full', 'Reduced']);
-  const motionHint = element('div', `${READOUT_STYLE};color:${DIM_COLOR}`);
-  motionHint.textContent = 'Reduced drops the drunk camera sway';
-  panel.append(motionHint);
+  motionOff.title = 'Drops the drunk camera sway';
 
   const [sprintHold, sprintToggle] = buildChoicePair(panel, 'Sprint', ['Hold', 'Toggle']);
 
   const sensitivityHeading = element('label', LABEL_STYLE);
   sensitivityHeading.textContent = 'Look sensitivity';
   sensitivityHeading.htmlFor = 'gf-look-sensitivity';
-  const sensitivity = element('input', 'width:100%;cursor:pointer;accent-color:#7bc96f');
+  const sensitivity = element('input', 'width:100%;cursor:pointer;accent-color:#1d6a47');
   sensitivity.id = 'gf-look-sensitivity';
   sensitivity.type = 'range';
   // In hundredths, because `input[type=range]` reports strings and a step of 0.05 accumulates
@@ -301,11 +292,8 @@ function buildController(
   controller: ControllerSettings,
   onVibrationChange: (() => void) | undefined,
 ): () => void {
-  const rule = element(
-    'div',
-    'flex:none;height:1px;background:rgba(232,237,247,0.16);margin:2px 0',
-  );
-  const title = element('div', `${LABEL_STYLE};color:rgba(232,237,247,0.85)`);
+  const rule = element('div', 'flex:none;height:1px;background:rgba(23,35,58,0.3);margin:2px 0');
+  const title = element('div', `${LABEL_STYLE};color:${INK};font-weight:700`);
   title.textContent = 'Controller';
   panel.append(rule, title);
 
@@ -317,6 +305,8 @@ function buildController(
   const status = element('div', `${READOUT_STYLE};color:${DIM_COLOR}`);
   // Announced, because the answer to the click arrives after a permission prompt or two.
   status.setAttribute('role', 'status');
+  // And only then: until somebody asks, it would repeat the button that is already lit.
+  status.style.display = 'none';
   panel.append(status);
   const strengths = buildChoiceRow(
     panel,
@@ -328,6 +318,7 @@ function buildController(
     const output = SOUND_OUTPUTS[index];
     if (output !== undefined) {
       button.addEventListener('click', () => {
+        status.style.display = '';
         void controller.setSound(output.value);
       });
     }
@@ -365,7 +356,7 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
 
   const button = element('button', BUTTON_STYLE);
   button.type = 'button';
-  button.textContent = '⚙';
+  button.innerHTML = iconMarkup('gear', 20);
   button.title = 'Settings (F4)';
   button.setAttribute('aria-label', 'Settings');
   root.append(button);
@@ -390,8 +381,9 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
   choices.append(liveButton, fixedButton);
   panel.append(choices);
 
-  const slider = element('input', 'width:100%;cursor:pointer;accent-color:#7bc96f');
+  const slider = element('input', 'width:100%;cursor:pointer;accent-color:#1d6a47');
   slider.type = 'range';
+  slider.setAttribute('aria-label', 'Time of day');
   slider.min = '0';
   slider.max = String(MINUTES_PER_DAY - 1);
   slider.step = '5';
@@ -448,7 +440,7 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
     }
 
     readout.textContent = custom
-      ? `Fixed at ${formatClockMinutes(Number(slider.value))}`
+      ? formatClockMinutes(Number(slider.value))
       : 'Following San Francisco';
     // Both states are dim now. The amber this used to paint a fixed sky in meant "something
     // unusual is in force" — it cannot mean that about the state the game boots in.
@@ -480,8 +472,8 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
       document.exitPointerLock();
     }
     panel.style.display = next ? 'flex' : 'none';
-    button.style.background = next ? 'rgba(232,237,247,0.9)' : 'rgba(10,14,22,0.72)';
-    button.style.color = next ? '#0d1119' : '#e8edf7';
+    button.style.background = next ? INK : PAPER;
+    button.style.color = next ? PAPER : INK;
   }
 
   const onButton = (): void => {

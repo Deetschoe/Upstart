@@ -220,7 +220,13 @@ describe('the founder stage', () => {
 
   it('goes from a name to a finished week', () => {
     let state = press(press(press(founded, 'arrow'), 'ines'), 'garage');
-    expect(FOUNDER.ask(state, world)?.title).toBe('Nine Doors, week 1');
+    const plan = FOUNDER.ask(state, world);
+    expect(plan?.title).toBe('Nine Doors, week 1');
+    expect(plan?.facts?.map(({ says }) => says).join(' ')).toContain('Product 0 of 100.');
+    // What is missing is a number in the picture, and still a sentence for whoever hears it.
+    const sell = plan?.choices.find(({ id }) => id.endsWith('sell'));
+    expect(sell?.look?.marks).toEqual([{ icon: 'laptop', text: '0/20' }]);
+    expect(sell?.blocked).toContain('nothing to show yet');
     state = press(state, 'talk');
     expect(labels(state)).not.toContain('Talk to customers');
     state = press(press(state, 'replan'), 'build');
