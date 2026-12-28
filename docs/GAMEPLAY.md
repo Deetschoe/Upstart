@@ -862,7 +862,7 @@ waypoint, and two presses zoom: getting there is part of the game.
   enough to see.
 - **The beam**, teal and 70 m tall.
 - **The way** along the real streets (`world/route.ts`, `world/way-finder.ts`), as a line on the map. It
-  is looked for a few junctions a frame. A car keeps to one-way streets and would rather not turn round.
+  is looked for a few junctions a frame. A car keeps to one-way streets and would rather not turn round; when it does point the wrong way, the slip shows a U-turn.
   Off it for a second, you get another. Where there is none, near the door, and in the air, it is a
   straight line.
 - **Chalk on the ground** (`world/way-trail.ts`): small arrow heads for the next few dozen metres.
