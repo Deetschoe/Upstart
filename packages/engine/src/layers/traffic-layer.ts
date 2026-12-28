@@ -47,7 +47,8 @@ import { createStanding, type Standing, type StandingHooks } from '../traffic/st
 import { createTrafficSounds } from '../traffic/sounds.js';
 import { createTaking, isOwnNearer } from '../traffic/taking.js';
 import { createSpawner, type Spawner, type Watcher } from '../traffic/spawn.js';
-import { decodeStreets, SLIP_ROAD, withRoadLines, type StreetMap } from '../traffic/streets.js';
+import { loadStreetMap } from '../traffic/street-maps.js';
+import { SLIP_ROAD, withRoadLines, type StreetMap } from '../traffic/streets.js';
 import { createTrafficShapes } from '../traffic/vehicle-shapes.js';
 import type { Blocker } from '../world/blockers.js';
 
@@ -352,11 +353,8 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
 
   async function load(next: WorldKind): Promise<void> {
     try {
-      const { LANES } =
-        next === 'mission'
-          ? await import('../traffic/lanes-mission.js')
-          : await import('../traffic/lanes-city.js');
-      if (!isDisposed && world === next) map = { world: next, streets: decodeStreets(LANES) };
+      const streets = await loadStreetMap(next);
+      if (!isDisposed && world === next) map = { world: next, streets };
     } catch (error) {
       console.warn('[upstart] no traffic today:', error);
     }

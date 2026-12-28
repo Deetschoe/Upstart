@@ -47,10 +47,20 @@ export const PIN_COLOURS: Readonly<Record<MapPin['kind'], string>> = Object.free
   home: '#9a6a00',
   spot: '#0f766e',
   friend: '#c2362b',
+  saved: '#9a6a00',
 });
 
 export type MapIcon =
-  MapPin['kind'] | CompanyType | 'plus' | 'minus' | 'me' | 'close' | 'way' | 'go';
+  | MapPin['kind']
+  | CompanyType
+  | 'plus'
+  | 'minus'
+  | 'me'
+  | 'close'
+  | 'way'
+  | 'go'
+  | 'search'
+  | 'star';
 
 const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   company: 'company',
@@ -62,6 +72,7 @@ const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   home: 'rent',
   spot: 'pin',
   friend: 'person',
+  saved: 'star',
   ai: 'spark',
   tools: 'code',
   health: 'health',
@@ -76,7 +87,12 @@ const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   close: 'cross',
   way: 'flag',
   go: 'drop',
+  search: 'search',
+  star: 'star',
 });
+
+/** The same picture by the name everything else on the screen knows it by. */
+export const iconNamed = (name: MapIcon): IconName => ICONS[name];
 
 /** One drawing for a button, in the colour of the words beside it. */
 export const mapIcon = (name: MapIcon, size = 20): string => iconMarkup(ICONS[name], size);
@@ -89,6 +105,7 @@ export function drawIcon(
   name: MapIcon,
   size: number,
   colour: string,
+  thick = 2.4,
 ): void {
   let path = paths.get(name);
   if (path === undefined) paths.set(name, (path = iconPath(ICONS[name])));
@@ -98,7 +115,7 @@ export function drawIcon(
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   // Heavier than on a button: a sign is half the size and has to be read at a glance.
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = thick;
   ctx.strokeStyle = colour;
   ctx.stroke(path);
   ctx.restore();
@@ -141,6 +158,24 @@ const STYLE = `
 .upm-do button.upm-first:hover{background:#26375a}
 .upm-tip{position:absolute;left:0;top:0;display:none;flex-direction:column;padding:5px 9px;border-radius:6px;background:${INK};color:${PAPER};font-size:13px;white-space:nowrap;pointer-events:none}
 .upm-tip span{font-size:11px;opacity:.75}
+.upm-own{display:flex;gap:6px;margin-left:auto;padding-left:8px}
+.upm-own button{display:grid;place-items:center;width:32px;height:32px;padding:0;border-radius:6px}
+.upm-own button[aria-pressed=true]{background:${PIN_COLOURS.home};color:#fff}
+.upm-own button[aria-pressed=true] svg{fill:currentColor}
+.upm-own .upm-as-home[aria-pressed=true] svg{fill:none}
+.upm-search{position:absolute;right:66px;top:120px;display:none;flex-direction:column;width:min(340px,calc(100% - 90px));border-radius:8px;background:${PAPER};box-shadow:0 0 0 1.5px ${INK},0 3px 0 1.5px rgba(23,35,58,.28);overflow:hidden;cursor:default}
+.upm-field{display:flex;align-items:center;gap:9px;padding:4px 4px 4px 12px;border-bottom:1.5px solid ${INK};cursor:text}
+.upm input{flex:1;min-width:0;height:40px;border:0;outline:0;padding:0;background:none;color:inherit;font:600 17px/1 ${FONT};user-select:text;-webkit-user-select:text}
+.upm input::placeholder{color:${INK_SOFT};opacity:.8}
+.upm-field button{display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:6px;box-shadow:none}
+.upm-found{margin:0;padding:5px;list-style:none;max-height:min(384px,46vh);overflow:auto}
+.upm-found li{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 8px 4px 6px;border-radius:6px;cursor:pointer;font-size:15px;line-height:1.15}
+.upm-found li[aria-selected=true]{background:${PAPER_SHADE};box-shadow:inset 0 0 0 1.5px ${INK}}
+.upm-found i{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:6px;color:#fff}
+.upm-found span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.upm-found small{display:block;font-size:12px;color:${INK_SOFT};margin-top:1px}
+.upm-found b{font-weight:600;font-size:12px;color:${INK_SOFT};font-variant-numeric:tabular-nums;white-space:nowrap}
+.upm-found .upm-nothing{cursor:default;color:${INK_SOFT}}
 .upm-keys{position:absolute;left:14px;bottom:14px;display:none;flex-wrap:wrap;gap:6px 13px;padding:7px 11px;border-radius:7px;background:${PAPER};${RING};font-size:13px;pointer-events:none}
 .upm-keys span{display:inline-flex;align-items:center;gap:6px}
 .upm .up-key{min-width:22px;height:22px;padding:0 5px;font-size:12px}

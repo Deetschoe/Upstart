@@ -1,40 +1,41 @@
 /**
  * Who decides what time it is in the sky.
  *
- * **The default is daylight, and the real clock is the option.** That is the reverse of how
- * this shipped, and the reversal is deliberate. Following San Francisco's clock is the more
- * interesting behaviour and it is still one click away — but it means half of everyone who
- * opens the game gets a dark city, and a dark city is not a good first impression of a game
- * whose whole look is flat readable colour. Someone loading Upstart at eleven at night should
- * see the thing that was built, not the thing at night. The clock is a preference, so it lives
- * where preferences live, and the initial value is a decision this module takes rather than a
- * consequence of when the tab happened to be opened.
+ * **Online Mode has the time San Francisco has.** It is that city, so nine at night there is nine
+ * at night here: the sky, the lamps, the windows and every clock on the screen. For a while every
+ * mode started in the early afternoon instead, because a dark city was a poor first impression.
+ * The first screen already shows the real sky, though, and the players who had just seen the night
+ * on it took the daylight behind it for a mistake. So the night has to be good enough to be the
+ * first impression, rather than be avoided.
  *
- * ## Why this is no longer part of builder mode
+ * The Mission and the Neighborhood story are written for daylight, and start in it. In Story Mode
+ * the day is a rule of the game, three parts and a night, and the sky follows the part the player
+ * has got to: see `career/day-sky.ts`.
  *
- * It used to live in `builder.ts`, reachable only while building, and dropped on exit. The
- * reasoning was sound: a player must not end up in a world that is permanently 4pm because
- * they typed something once. What made that a real risk was that the override was invisible —
- * nothing on screen said the sky had been frozen, so the only evidence was a sun that would
- * not move.
- *
- * A settings panel removes that failure rather than guarding against it. The override is on
- * screen whenever it is in force, with the control that undoes it next to it, so it cannot be
- * forgotten about. That makes the builder-mode gate cost without buying anything, and it made
- * the panel useless outside builder mode — which is exactly where someone testing at night
- * wants it.
+ * A time chosen in the settings, or typed as `/time 18:30`, wins over all of that and is kept for
+ * the next visit. Not in Story Mode, where it would argue with the day on the card for good: there
+ * it lasts as long as the visit. `?time=` lasts as long as the page and is never kept.
  *
  * This module is Three.js-free and DOM-free, so the state machine is testable in Node.
  */
 
 import type { ChatCommand, ChatReply } from '../ui/chat.js';
+import { clockMinutesToUtcMs, utcMsToClockMinutes } from './city-clock.js';
+import type { StoryStorage } from './story-save.js';
+
+export { clockMinutesToUtcMs, utcMsToClockMinutes };
+
+/** The scrub wraps at this rather than rejecting 25:00 outright. */
+const MINUTES_PER_DAY = 1440;
 
 /** Notified after {@link TimeOfDayState.set} actually changes the override, never on a no-op. */
 export type TimeOfDayListener = (overrideMs: number | null) => void;
 
 export interface TimeOfDayState {
-  /** The frozen instant, or `null` when the sky follows the real San Francisco clock. */
+  /** The frozen instant, or `null` when the sky follows its clock. */
   readonly overrideMs: number | null;
+  /** Whose clock that is, for the settings to name. */
+  readonly follows: 'city' | 'story';
   /** @returns Whether the override actually changed. */
   set(utcMs: number | null): boolean;
   /** Subscribes to changes. @returns An unsubscribe function. */
@@ -42,7 +43,7 @@ export interface TimeOfDayState {
 }
 
 /**
- * Early afternoon — the sky the game starts in.
+ * Early afternoon — the sky a mode that is written for daylight starts in.
  *
  * Not noon. A sun at the zenith puts every shadow directly under the thing that casts it,
  * which with exactly one realtime shadow caster means the character loses the contact shadow
@@ -51,18 +52,70 @@ export interface TimeOfDayState {
  */
 export const DEFAULT_CLOCK_MINUTES = 13 * 60;
 
-/**
- * @param nowMs The clock the daylight default is dated against, injected for tests. The
- *   override is an instant, and it has to be an instant *today* or the sun is a day stale.
- */
-export function createTimeOfDayState(nowMs: number = Date.now()): TimeOfDayState {
-  let overrideMs: number | null = clockMinutesToUtcMs(DEFAULT_CLOCK_MINUTES, nowMs);
+const CHOICE_KEY = 'upstart.time';
+const CHOICE_VERSION = 1;
+
+/** What the player chose: the real clock, a minute of the day, or nothing yet. */
+type Choice = 'clock' | number | null;
+
+function readChoice(storage: StoryStorage | null): Choice {
+  try {
+    const kept: unknown = JSON.parse(storage?.getItem(CHOICE_KEY) ?? 'null');
+    if (typeof kept !== 'object' || kept === null) return null;
+    const { version, at } = kept as { readonly version?: unknown; readonly at?: unknown };
+    if (version !== CHOICE_VERSION) return null;
+    if (at === 'clock') return at;
+    return typeof at === 'number' && Number.isInteger(at) && at >= 0 && at < MINUTES_PER_DAY
+      ? at
+      : null;
+  } catch {
+    // Written by hand, or storage the browser will not open. The mode's own time will do.
+    return null;
+  }
+}
+
+export interface TimeOfDayOptions {
+  /** The date a time of day is put on, injected for tests: yesterday's sun is out of place. */
+  readonly nowMs?: number;
+  /** What the sky does until somebody chooses. Left out, it follows the city's clock. */
+  readonly starts?: 'clock' | 'daylight' | 'story';
+  /** Where the choice is kept. Left out, nothing is remembered. */
+  readonly storage?: StoryStorage | null;
+  /** From the address. Beats whatever was kept and does not replace it. */
+  readonly fixedMs?: number;
+}
+
+export function createTimeOfDayState(options: TimeOfDayOptions = {}): TimeOfDayState {
+  const { nowMs = Date.now(), starts = 'clock', storage = null, fixedMs } = options;
+  const isStory = starts === 'story';
+  const choice = isStory ? null : readChoice(storage);
+  const asMs = (minutes: number): number => clockMinutesToUtcMs(minutes, nowMs);
+  let overrideMs: number | null =
+    fixedMs !== undefined && Number.isFinite(fixedMs)
+      ? fixedMs
+      : typeof choice === 'number'
+        ? asMs(choice)
+        : choice === null && starts === 'daylight'
+          ? asMs(DEFAULT_CLOCK_MINUTES)
+          : null;
+
+  function keep(): void {
+    if (isStory) return;
+    const at: Choice = overrideMs === null ? 'clock' : utcMsToClockMinutes(overrideMs);
+    try {
+      storage?.setItem(CHOICE_KEY, JSON.stringify({ version: CHOICE_VERSION, at }));
+    } catch {
+      // Full or closed: the choice still holds until the page goes.
+    }
+  }
+
   const listeners = new Set<TimeOfDayListener>();
 
   return {
     get overrideMs(): number | null {
       return overrideMs;
     },
+    follows: isStory ? 'story' : 'city',
 
     set(utcMs: number | null): boolean {
       // A non-finite override reaches the solar position code and comes back as a NaN sun
@@ -75,6 +128,7 @@ export function createTimeOfDayState(nowMs: number = Date.now()): TimeOfDayState
         return false;
       }
       overrideMs = utcMs;
+      keep();
       for (const listener of listeners) {
         listener(overrideMs);
       }
@@ -90,15 +144,11 @@ export function createTimeOfDayState(nowMs: number = Date.now()): TimeOfDayState
   };
 }
 
-/** Minutes in a day. The scrub wraps at this rather than rejecting 25:00 outright. */
-const MINUTES_PER_DAY = 1440;
-const MS_PER_MINUTE = 60_000;
-
 /**
- * Parses `18:30`, `18`, `6pm`, `6:30pm` into minutes past local midnight.
+ * Parses `18:30`, `18`, `6pm`, `6:30pm` into minutes past midnight in San Francisco.
  *
- * Local wall-clock, not UTC, because the person typing it is thinking "golden hour", not
- * "01:30Z". @returns `null` if it is not a time at all.
+ * Neither UTC nor the player's own clock: the person typing it is thinking "golden hour" about
+ * the city on the screen. @returns `null` if it is not a time at all.
  */
 export function parseClockMinutes(word: string): number | null {
   const match = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i.exec(word.trim());
@@ -124,29 +174,6 @@ export function parseClockMinutes(word: string): number | null {
     return null;
   }
   return hour * 60 + minute;
-}
-
-/**
- * Turns a wall-clock minute-of-day into the UTC instant it names *today*.
- *
- * `nowMs` supplies the date and the local offset, so this follows whatever timezone the
- * player's machine is in and needs no timezone database of its own. On a DST boundary the
- * offset is taken from `nowMs`, which can put the result an hour out for a scrub across the
- * changeover — acceptable for a lighting preview, and the alternative is shipping tzdata.
- */
-export function clockMinutesToUtcMs(minutes: number, nowMs: number): number {
-  const localMidnight = new Date(nowMs).setHours(0, 0, 0, 0);
-  const wrapped = ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-  return localMidnight + wrapped * MS_PER_MINUTE;
-}
-
-/**
- * The minute of the local day `utcMs` falls in — the inverse of
- * {@link clockMinutesToUtcMs}, for a slider that has to show where a typed `/time` left it.
- */
-export function utcMsToClockMinutes(utcMs: number): number {
-  const at = new Date(utcMs);
-  return at.getHours() * 60 + at.getMinutes();
 }
 
 /** `1110` → `18:30`. Zero-padded both halves, so the readout does not change width. */
@@ -184,21 +211,26 @@ export function timeCommand(options: TimeCommandOptions): ChatCommand {
           tone: 'error',
           text:
             override === null
-              ? `${usage} — currently following the real clock.`
-              : `${usage} — currently frozen at ${new Date(override).toLocaleTimeString()}.`,
+              ? `${usage} — currently following ${state.follows === 'story' ? 'the day' : 'the real clock'}.`
+              : `${usage} — currently frozen at ${formatClockMinutes(utcMsToClockMinutes(override))}.`,
         };
       }
       if (word.toLowerCase() === 'now' || word.toLowerCase() === 'real') {
         state.set(null);
-        return { tone: 'system', text: 'Sky is following the real San Francisco clock again.' };
+        return {
+          tone: 'system',
+          text:
+            state.follows === 'story'
+              ? 'The sky follows the day of the story again.'
+              : 'Sky is following the real San Francisco clock again.',
+        };
       }
       const minutes = parseClockMinutes(word);
       if (minutes === null) {
         return { tone: 'error', text: `Not a time: "${word}". ${usage}` };
       }
-      const utcMs = clockMinutesToUtcMs(minutes, now());
-      state.set(utcMs);
-      return { tone: 'system', text: `Sky frozen at ${new Date(utcMs).toLocaleTimeString()}.` };
+      state.set(clockMinutesToUtcMs(minutes, now()));
+      return { tone: 'system', text: `Sky frozen at ${formatClockMinutes(minutes)}.` };
     },
   };
 }

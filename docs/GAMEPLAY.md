@@ -84,7 +84,7 @@ Until somebody is invited there is no connection at all.
 | `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it                                                 |
 | `/`       | Chat, with the slash already typed. Straight to a command                                                  |
 | `Z`       | **Look behind you**, held. On foot, flying, driving, and in a Waymore — see below                          |
-| `M`       | **Map.** Drag it, zoom it, filter it, and in Online Mode go where you click — see below                    |
+| `M`       | **Map.** Drag it, zoom it, search it, and in Online Mode go where you click — see below                    |
 | `P`, `8`  | **Phone**, in Story Mode and Online Mode — see _Story Mode and work in the city_                           |
 | `B`       | **Place a building** in front of you — see _Building_ below                                                |
 | `[` `]`   | Previous / next building in the catalogue                                                                  |
@@ -793,10 +793,13 @@ map is drawn from what collision reads and cannot disagree with the world about 
 **North-up, always.** `+z` is South in the ENU frame and screen-down is South, so there is no flip
 anywhere. The player is an arrow at their heading; a car, when you are not in it, is a rectangle at its
 own. In story mode an amber dot in a ring is where the story wants you, kept on the edge of the picture
-when the place is off it.
+when the place is off it. The way to where you are going is a teal line along the streets.
 
 **The mouse is yours while it is open**, and goes back to the camera when it closes. Nothing done on
-the map reaches the game behind it, though you can still walk.
+the map reaches the game behind it, though you can still walk with `W A S D` or the left stick. The
+camera is held (`FollowCamera.setHeld`), whoever asks it to turn: letting go of the pointer is not
+enough, because a browser may grant a pointer lock after the map has asked for it back. A pointer
+resting near an edge moves the map that way, the nearer the faster, and not over a button or a card.
 
 |             | Mouse or trackpad                    | Keyboard      | Controller        |
 | ----------- | ------------------------------------ | ------------- | ----------------- |
@@ -804,6 +807,7 @@ the map reaches the game behind it, though you can still walk.
 | Zoom        | Wheel, pinch, the two buttons        | `+` `-`       | R2, L2            |
 | Back to you | The arrow button                     | `Home`        | D-pad down        |
 | Filters     | Press one, or several                | `1`, `2` …    | L1, R1            |
+| Search      | The magnifier                        | `/`, `F`      | Triangle          |
 | Next place  | Point at a sign for its name         | `N`           | D-pad up          |
 | Waypoint    | Press the place, then the flag       | `Enter`       | Cross             |
 | Go here     | Press it, then **Go here**. Or twice | `G`           | Square            |
@@ -822,7 +826,22 @@ one goes closer. The companies of one building share one sign and its card lists
 
 **Parks and sights** are `world/sf-sights.ts`: 32 parks with their outlines, from OpenStreetMap and
 tested against it, 8 landmarks, and somewhere to stand in front of each. Only what the model has is
-there.
+there. They stay under every other filter as well, small and pale, and give way to any sign they would
+touch.
+
+**Search** (`ui/map-search.ts` over `world/place-search.ts`) finds companies, cafés, shops, parks,
+sights, friends, saved places and addresses, with the best on top and a letter or two wrong. Before
+anything is typed it offers what was found last and what is near. Everything typed stays in the field.
+
+**An address** needs no service on the net. `content/sf/addresses.txt` holds the house numbers of 771
+streets, downloaded when the search is first opened, and `world/sf-addresses.ts` puts a number on its
+side of the street, on the pavement in front of the nearest house. Half of them are within 1.3 m of the
+city's own point for that address and nine in ten within 5 m. One outside the model is "Not on this
+map".
+
+**Home and starred places** (`gameplay/saved-places.ts`) are kept in this browser under
+`upstart.places`, are on the map under every filter, and are sent to nobody. Any place on the map can be
+either, from its card.
 
 **Go here is only in Online Mode** (`world/sf-landing.ts`). It fades, and you stand at the nearest safe
 place: pavement first, then a street or open ground, never a roof, water, a wall or a freeway where
@@ -832,8 +851,27 @@ Whatever you were driving, riding or flying stays behind, and your car comes to 
 is one. In Story Mode, the Neighborhood story and the Mission it is not offered, a press on the map moves the
 waypoint, and two presses zoom: getting there is part of the game.
 
-**The waypoint** is a teal beam in the street and an arrow with the distance at the edge of the screen
-(`world/waypoint.ts`). It goes away when you arrive, and while the story is showing you somewhere itself.
+**The waypoint** (`world/waypoint.ts`) is shown rather than told, by five things that agree:
+
+- **The compass** (`hud/compass-strip.ts`), a slip of paper at the top of the screen that is only there
+  when there is somewhere to go. The sign of the place slides along it as you turn. Beside or behind you
+  it waits at the end that is the shorter way round, with an arrow. In the middle the slip goes green,
+  the sign gets a tick, and there is a small sound: this is the way. That sound is for finding the way
+  again, and never for a glance aside. How far it still is stands below, and in a car the next corner.
+- **The sign over the place** (`hud/target-marker.ts`), pale through walls, gone once the beam is near
+  enough to see.
+- **The beam**, teal and 70 m tall.
+- **The way** along the real streets (`world/route.ts`, `world/way-finder.ts`), as a line on the map. It
+  is looked for a few junctions a frame. A car keeps to one-way streets and would rather not turn round;
+  when it does point the wrong way, the slip shows a U-turn. Off it for a second, you get another. Where there is none, near the door, and in the air, it is a
+  straight line.
+- **Chalk on the ground** (`world/way-trail.ts`): small arrow heads for the next few dozen metres.
+
+The compass points along the way and not through the houses. It does the same for the next step of a
+career, a delivery and the story, in amber and without the distance, which their card already shows. A
+place the player picked goes before those, and the last one asked for, on the map or on the phone, goes
+before the one picked earlier. Arriving stamps the sign, and it is gone. A layer can put more signs on it with
+`WorldLayer.compass`.
 
 **It costs nothing while nobody touches it.** Land is on the lower canvas and signs on the upper one,
 and each is drawn again only when something on it changed. The city's land is painted once into a kept
@@ -1147,17 +1185,21 @@ others" level of its own, kept under `upstart.voices`. Cars never talk.
 
 ### Time of day
 
-**The game starts at 13:00, and following San Francisco's real clock is the opt-in.** That is
-the reverse of how this shipped, and the reversal is deliberate. The live clock is the more
-interesting behaviour, but as a default it means roughly half of everyone who opens the game
-gets a dark city — and a dark city is a bad first impression of a game whose entire look is
-flat, readable colour. Someone loading Upstart at eleven at night should see the thing that
-was built. `Live time` in the settings panel hands the sky back, and `/time now` still does.
+**Online Mode shows the time it is in San Francisco.** Sky, sun, lamps, windows, traffic and every
+clock on the screen read one moment, `skyMs()` in `runtime.ts`. It used to start at 13:00 by the
+clock of the machine, which was 10 in the morning on the card for somebody in New York, at nine in
+the evening in San Francisco: `gameplay/city-clock.ts` now turns every time of day into one _there_,
+wherever the game is played. The old fear, that a dark city makes a bad first impression, is met by
+a night that is lit well enough to play in.
 
-13:00 rather than noon: a sun at the zenith drops every shadow straight down, and with exactly
-one realtime shadow caster budgeted that costs the character the contact shadow that says
-where their feet are. An hour past is still unambiguously midday and still throws a shadow you
-can see.
+Somebody who picks a time in the settings, or types `/time`, keeps it on that machine
+(`upstart.time`) until `Live time` or `/time now` gives the sky back. `?time=hh:mm` is for one visit
+and is not kept. The other places that are not Online Mode or Story Mode start at 13:00, when the
+sun is high and still throws a shadow.
+
+**Story Mode keeps its own hours.** Its day has parts and not minutes, so the sky stands at one hour
+for each, `career/day-sky.ts`, and moves on when a part is used up. The clock on the card and on the
+phone is that sky's.
 
 **It looks like a printed travel poster, on purpose.** The sky is a few flat bands with brushed edges:
 turquoise by day, apricot under violet at sunset, navy at night. Clouds are cut paper, the sun is a
@@ -1874,7 +1916,7 @@ scene. Seen ones are kept, and the pause menu then offers "Choose another ending
 **The card top left** shows the chapter, the objective, how far or how many, and the time if there is
 a limit. It never quotes anybody. What you must know is in the objective; what people say is in the
 conversation panel. After half a minute it adds one line of help. An amber column marks the place, and
-an arrow at the screen edge points to it when it is out of view. What the company is worth is shown on
+the compass at the top of the screen points to it: see _The map_. What the company is worth is shown on
 the card between chapters and on the laptop.
 
 **Money.** The story has its own wallet, `upstart.story.wallet`, and it starts at $0. Neither that of

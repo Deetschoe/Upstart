@@ -25,6 +25,8 @@ export interface MapBarOptions {
   readonly onType: (type: CompanyType) => void;
   readonly onZoom: (closer: boolean) => void;
   readonly onMe: () => void;
+  /** Left out, there is nothing to search with. */
+  readonly onSearch?: () => void;
   readonly onClose: () => void;
 }
 
@@ -98,6 +100,9 @@ export function createMapBar(options: MapBarOptions): MapBar {
   );
   tools.append(
     makeButton('close', 'Close the map (M)', options.onClose),
+    ...(options.onSearch === undefined
+      ? []
+      : [makeButton('search', 'Search (F)', options.onSearch)]),
     zoom,
     makeButton('me', 'Find me (Home)', options.onMe),
   );

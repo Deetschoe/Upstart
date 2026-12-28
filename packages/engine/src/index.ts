@@ -119,6 +119,18 @@ export type {
   GameModeTarget,
 } from './gameplay/gamemode.js';
 
+export {
+  createSavedPlaces,
+  placeOf,
+  SAVED_PLACES_KEY,
+  withSavedPins,
+} from './gameplay/saved-places.js';
+export type { SavedPlace, SavedPlaces, SavedStorage } from './gameplay/saved-places.js';
+export { createPlaceFinder, searchPlaces, suggestPlaces } from './world/place-search.js';
+export type { PlaceAnswer, PlaceFinder, PlaceFinderHost, PlaceHit } from './world/place-search.js';
+export { createAddressBook, frontOf, loadAddressBook } from './world/sf-addresses.js';
+export type { AddressAnswer, AddressBook, StreetSpot } from './world/sf-addresses.js';
+
 export { createKeyboard } from './input/keyboard.js';
 export type { InputEdges, Keyboard, MoveIntent } from './input/keyboard.js';
 
@@ -524,6 +536,7 @@ export { createSettingsPanel } from './ui/settings.js';
 export type { SettingsPanel, SettingsPanelOptions } from './ui/settings.js';
 
 export { createCareerLayer } from './career/career-layer.js';
+export type { CompassMark } from './hud/compass-strip.js';
 export type { WorldLayerFactory } from './runtime/world-layer.js';
 export { CAREER_HOME } from './career/home.js';
 export type { CareerLayerOptions } from './career/career-layer.js';

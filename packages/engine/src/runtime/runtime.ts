@@ -30,6 +30,7 @@ import {
 
 import { withEventSounds } from '../audio/event-sounds.js';
 import { createHandbrakeSound, type HandbrakeSound } from '../audio/handbrake-sound.js';
+import type { CueName } from '../audio/cues.js';
 import { createMixer, type Mixer, type Sound } from '../audio/mixer.js';
 import { createPlayerVoice, type PlayerVoice } from '../audio/player-voice.js';
 import {
@@ -79,6 +80,7 @@ import { builderCommand, createBuilderState, type BuilderState } from '../gamepl
 import { helpCommand } from '../gameplay/help.js';
 import { sfTourCommand, type SfTourStatus } from '../gameplay/sf-tour.js';
 import { summonCarCommand } from '../gameplay/summon-car.js';
+import { createStorySky } from '../career/day-sky.js';
 import { createTimeOfDayState, timeCommand, type TimeOfDayState } from '../gameplay/time-of-day.js';
 import { teleportCommand } from '../gameplay/teleport.js';
 import {
@@ -114,6 +116,7 @@ import { createHud, type Hud } from '../hud/hud.js';
 import { defaultStoryStorage } from '../gameplay/story-save.js';
 import { gauge, key, picture, pictured, pressTo } from '../hud/prompt-text.js';
 import { createInventoryScreen, type InventoryScreen } from '../hud/inventory-screen.js';
+import type { CompassMark } from '../hud/compass-strip.js';
 import { createObjectiveHud, type ObjectiveHud } from '../hud/objective.js';
 import { createControllerSettings } from '../input/controller-settings.js';
 import {
@@ -164,14 +167,18 @@ import {
 } from '../ui/chat.js';
 import { COVER_FADE_MS, createTravelCover } from '../ui/travel-cover.js';
 import { createMapLand } from '../ui/map-land.js';
-import { createMapPanel, type MapPanel, type MapSource } from '../ui/map.js';
+import { createMapPanel, type MapPanel, type MapSound, type MapSource } from '../ui/map.js';
 import { besideTheMap, phoneAsMap, type MapPin } from '../ui/map-pins.js';
 import { createDoorFade } from '../places/door-fade.js';
 import { PLACE_PINS } from '../places/place-pins.js';
 import { landingFor } from '../world/map-landing.js';
 import { SIGHT_PINS } from '../world/sight-pins.js';
 import { straightRoads } from '../ui/map-streets.js';
-import { createWaypoint } from '../world/waypoint.js';
+import { createSavedPlaces, withSavedPins } from '../gameplay/saved-places.js';
+import { createPlaceFinder } from '../world/place-search.js';
+import { frontOf, loadAddressBook } from '../world/sf-addresses.js';
+import { createWaypoint, type SentTo, type WaypointCue } from '../world/waypoint.js';
+import { createStreetsHere } from '../traffic/street-maps.js';
 import { createAccessibilityState, type AccessibilityState } from '../ui/accessibility.js';
 import type { GameMode as SessionMode, LoadProgress } from '../ui/main-menu.js';
 import { menuPadOwnsInput } from '../ui/menu-pad.js';
@@ -188,7 +195,7 @@ import { createSettingsPanel, type SettingsPanel } from '../ui/settings.js';
 import { createParty, type Party } from '../world/party.js';
 import { createMovingBlocker, placeBlocker } from '../traffic/contact.js';
 import { resolveCarCollision, type CarPose } from '../vehicle/collision.js';
-import { createBeacon, edgeHint, type Beacon } from '../world/beacon.js';
+import { createBeacon, type Beacon } from '../world/beacon.js';
 import { pushOut, resolveWalkerCollision, wallAhead, type Blocker } from '../world/blockers.js';
 import {
   BUILDING_KINDS,
@@ -283,6 +290,7 @@ import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
  * broken until `/sf off` puts all of it back.
  */
 
+const NO_COMPASS_MARKS: readonly CompassMark[] = Object.freeze([]);
 const NO_MAP_PINS: readonly MapPin[] = Object.freeze([]);
 
 export interface RuntimeOptions {
@@ -603,6 +611,22 @@ export interface Runtime {
   dispose(): void;
 }
 
+/** What each small thing on the map sounds like: a menu, since it is one. */
+const MAP_CUES: Readonly<Record<MapSound, CueName>> = Object.freeze({
+  move: 'uiMove',
+  confirm: 'uiSelect',
+  back: 'uiBack',
+  save: 'note',
+});
+/** Small sounds, and the one for finding the way again the smallest: it is heard most. */
+const WAY_CUES: Readonly<
+  Record<WaypointCue, { readonly name: CueName; readonly strength: number }>
+> = Object.freeze({
+  set: { name: 'waypoint', strength: 1 },
+  clear: { name: 'uiBack', strength: 1 },
+  onTrack: { name: 'uiSelect', strength: 0.6 },
+  arrived: { name: 'arrived', strength: 1 },
+});
 const GROUND_EXTENT_M = 16 * TILE_SIZE_M;
 const DEFAULT_CHARACTER_URL = '/models/character-male.glb';
 const DEFAULT_DRUNK_CLIPS_URL = '/models/clips-drunk.glb';
@@ -1900,10 +1924,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const gamemode: GameModeState = createGameModeState();
   const builder: BuilderState = createBuilderState();
-  const timeOfDay: TimeOfDayState = createTimeOfDayState();
-  if (options.skyTimeOverrideMs !== undefined) {
-    timeOfDay.set(options.skyTimeOverrideMs);
-  }
+  const timeOfDay: TimeOfDayState = createTimeOfDayState({
+    starts: session === 'free' ? 'clock' : session === 'career' ? 'story' : 'daylight',
+    storage: defaultStoryStorage(),
+    ...(options.skyTimeOverrideMs === undefined ? {} : { fixedMs: options.skyTimeOverrideMs }),
+  });
+  const storySky = createStorySky();
+  /** The one time everything shows: the sky, the lamps, the card and the phone. */
+  const skyMs = (): number => timeOfDay.overrideMs ?? storySky.nowMs ?? Date.now();
   // A `Set` rather than an array so an unsubscribe during iteration is safe, which is
   // exactly what the throw-detaches path below does.
   const frameListeners = new Set<(deltaS: number) => void>();
@@ -3287,7 +3315,36 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
   });
 
-  const waypoint = createWaypoint(sceneBudget, container);
+  const waypoint = createWaypoint({
+    budget: sceneBudget,
+    container,
+    streets: createStreetsHere(
+      () => (sfPreview === null ? 'mission' : 'city'),
+      () => layers?.roads() ?? [],
+    ),
+    onCue: (cue) => {
+      const { name, strength } = WAY_CUES[cue];
+      mixer.cue(name, { strength });
+      if (cue === 'arrived') haptics.play('objectiveDone');
+      if (cue === 'onTrack') haptics.play('menuMove');
+    },
+  });
+  const savedPlaces = createSavedPlaces();
+  const finder = createPlaceFinder({
+    pins: pinsNow,
+    own: savedPlaces,
+    // The Mission block is laid out in a frame of its own, where no address would be right.
+    hasAddresses: () => sfPreview !== null,
+    loadBook: loadAddressBook,
+    frontOf: (spot) =>
+      frontOf(spot, {
+        heightAt: sfHeightAt,
+        isRoad: (x, z) => {
+          const laid = layers?.laidAt(x, z) ?? null;
+          return laid === null ? sfPreview?.isRoad(x, z) === true : laid === 'road';
+        },
+      }),
+  });
   const mapLand = createMapLand();
   const map: MapPanel = createMapPanel({
     mount: container,
@@ -3297,6 +3354,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       haptics.play('menuConfirm');
     },
     onGo: goThere,
+    finder,
+    saved: savedPlaces,
+    onSound: (sound) => {
+      haptics.play(sound === 'move' ? 'menuMove' : 'menuConfirm');
+      mixer.cue(MAP_CUES[sound]);
+    },
   });
   const mapTrip = createDoorFade(container);
   const phoneHand = createPhoneInHand({
@@ -3483,6 +3546,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     goal: Spot | null;
     pins: readonly MapPin[];
     waypoint: MapPin | null;
+    route: ArrayLike<number> | null;
     canGo: boolean;
     isDriving: boolean;
   } = {
@@ -3497,6 +3561,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     goal: null,
     pins: [],
     waypoint: null,
+    route: null,
     canGo: false,
     isDriving: false,
   };
@@ -3976,6 +4041,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     staged: () => stage.all(),
     travel,
     isFreeRoam: isCitySession,
+    places: { saved: savedPlaces, finder },
     isCareer: session === 'career',
     lend,
     get mayLend(): boolean {
@@ -4001,7 +4067,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       wornLook = look;
       dressed?.apply(look);
     },
-    skyMs: () => timeOfDay.overrideMs ?? Date.now(),
+    skyMs,
     playPlayerLine: (situation) => {
       playerVoice.say(situation);
     },
@@ -4124,7 +4190,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       storyGoal = null;
       beacon.update(null, 0, camera);
       // Or the card and the arrow stay where they were, pointing at another world.
-      objective.update(EMPTY_VIEW, currentStoryLabels(), null);
+      objective.update(EMPTY_VIEW, currentStoryLabels());
       return;
     }
     const bag = {
@@ -4241,22 +4307,43 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     const { marker } = view;
     storyGoal = marker;
-    const groundY = marker === null ? 0 : groundHeightAt(marker.x, marker.z);
-    beacon.update(marker, groundY, camera);
-    objective.update(
-      view,
-      currentStoryLabels(),
-      marker === null
-        ? null
-        : edgeHint(
-            camera,
-            { x: marker.x, y: groundY + 2, z: marker.z },
-            container.clientWidth,
-            container.clientHeight,
-          ),
-    );
+    beacon.update(marker, marker === null ? 0 : groundHeightAt(marker.x, marker.z), camera);
+    objective.update(view, currentStoryLabels());
   }
   let lastObjective: string | null = null;
+
+  /** After the camera, whoever has it, so that the sign stays over its place while it turns. */
+  function stepWaypoint(deltaS: number): void {
+    const wheels = mode === 'driving' ? (drivenBike() ?? drivenCar()).state : null;
+    waypoint.update({
+      deltaS,
+      pins: mapFrame.pins,
+      x: player.position.x,
+      z: player.position.z,
+      headingRad: wheels?.headingRad ?? controller.headingRad,
+      speedMps: Math.abs(wheels?.speedMps ?? controller.speedMps),
+      byCar: wheels !== null || mode === 'passenger' || layers?.inSeat === true,
+      isFlying: controller.flying,
+      groundY: groundHeightAt,
+      streetY: wheelHeightAt,
+      camera,
+      story: storySent(),
+      otherwise: layers?.goal ?? null,
+      marks: layers?.compass ?? NO_COMPASS_MARKS,
+      quiet:
+        (layers?.room ?? null) !== null || held || pauseMenu.open || builder.active || health <= 0,
+      isCovered: map.open,
+    });
+  }
+
+  let sent: SentTo | null = null;
+  function storySent(): SentTo | null {
+    if (storyGoal === null) return (sent = null);
+    if (sent?.x !== storyGoal.x || sent.z !== storyGoal.z) {
+      sent = { name: 'the light', x: storyGoal.x, z: storyGoal.z };
+    }
+    return sent;
+  }
   /** The marker as of the last step, for the map, which is drawn before this one. */
   let storyGoal: Spot | null = null;
 
@@ -4341,21 +4428,28 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let pinsFrom: readonly MapPin[] | null = null;
   let friendsFrom: readonly MapPin[] | null = null;
   let pinsWorld: 'mission' | 'city' | null = null;
+  let savedFrom = -1;
   function pinsNow(): readonly MapPin[] {
     const world = sfPreview === null ? 'mission' : 'city';
     const added = layers?.pins ?? NO_MAP_PINS;
     const friends = company.pins(performance.now());
-    if (added !== pinsFrom || friends !== friendsFrom || world !== pinsWorld) {
+    if (
+      added !== pinsFrom ||
+      friends !== friendsFrom ||
+      world !== pinsWorld ||
+      savedPlaces.version !== savedFrom
+    ) {
       // A spot in one world is somewhere else in the other.
-      if (world !== pinsWorld) waypoint.clear();
+      if (pinsWorld !== null && world !== pinsWorld) waypoint.clear();
       pinsFrom = added;
       friendsFrom = friends;
+      savedFrom = savedPlaces.version;
       pinsWorld = world;
       // What a layer adds stands in the city. The Mission block has its own streets.
       pinsShown =
         world === 'mission'
           ? PLACE_PINS.mission
-          : [...PLACE_PINS.city, ...SIGHT_PINS, ...added, ...friends];
+          : withSavedPins([...PLACE_PINS.city, ...SIGHT_PINS, ...added, ...friends], savedPlaces);
     }
     return pinsShown;
   }
@@ -4394,6 +4488,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       !pauseMenu.open &&
       !inventoryScreen.open &&
       !chat.open &&
+      !map.open &&
       !builder.active &&
       health > 0 &&
       document.hasFocus();
@@ -4540,7 +4635,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // has already zeroed this, which is what stops the `e` in a chat message opening it.
     // Dead, it shuts and stays shut: the button that picks things up in it is the one that
     // starts again.
-    if (health <= 0 ? inventoryScreen.open : typed.edges.inventory) {
+    // On the map that button opens the search, and one press does one thing.
+    const isForMap = map.open && pad.intent.edges.inventory;
+    if (health <= 0 ? inventoryScreen.open : typed.edges.inventory && !isForMap) {
       inventoryScreen.setOpen(!inventoryScreen.open);
     }
     // The screen can also close on `Escape`, from inside its own listener, so both the grid and
@@ -4618,13 +4715,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       speedMps: controller.speedMps,
     });
 
-    // The sky follows the real San Francisco clock unless `/time` or the settings panel has
-    // scrubbed it. `timeOfDay` owns what was asked for; `sky` owns the override that actually
-    // draws. Synced on change so `applyTime` runs once a frame rather than twice.
-    if (timeOfDay.overrideMs !== sky.timeOverrideMs) {
-      sky.setTimeOverride(timeOfDay.overrideMs);
-    }
-    sky.update();
+    // The city's own clock, the part of the day a career has got to, or the time somebody chose.
+    storySky.update(deltaS, layers?.skyMs ?? null);
+    sky.update(skyMs());
 
     // The car has no suspension and no terrain of its own, so it is set on the ground each
     // frame. This is placement, not physics: it will drive through a hillside rather than up
@@ -5230,6 +5323,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     mapFrame.goal = storyGoal ?? layers?.goal ?? null;
     mapFrame.pins = pinsNow();
     mapFrame.waypoint = waypoint.at;
+    mapFrame.route = waypoint.route;
     mapFrame.canGo = mayGoThere();
     mapFrame.isDriving = mode === 'driving';
     // Whoever has the controls now has the screen too.
@@ -5238,15 +5332,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       health > 0 ? typed : { ...typed, edges: { ...typed.edges, map: map.open } },
       mapFrame,
     );
-    waypoint.update({
-      pins: mapFrame.pins,
-      x: player.position.x,
-      z: player.position.z,
-      groundY: groundHeightAt,
-      camera,
-      otherwise: layers?.goal ?? null,
-      quiet: storyGoal !== null || (layers?.room ?? null) !== null || held || builder.active,
-    });
+    // The mouse, the right stick and a car on its way round a corner are the map's while it is up.
+    follow.setHeld(map.open);
     // It also shuts by itself, on a press between two frames, so this looks at what it was before.
     if (map.open !== mapWasOpen) {
       mapWasOpen = map.open;
@@ -5254,8 +5341,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       mixer.cue(map.open ? 'mapOpen' : 'mapClose');
       if (map.open) {
         storyEvents.push({ kind: 'mapOpen' });
-        // The mouse comes back to the player, for the reason it does with the bag.
-        document.exitPointerLock();
       } else if (
         !builder.active &&
         !pauseMenu.open &&
@@ -5358,6 +5443,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         console.error('[upstart] frame listener threw and was detached:', error);
       }
     }
+
+    stepWaypoint(deltaS);
 
     // Last thing before the draw, because the dome, the disc and the stars are pinned to the
     // camera and both cameras have now had their say about where it is. A frame late here is

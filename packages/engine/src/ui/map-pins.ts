@@ -13,11 +13,13 @@ import {
   drawIcon,
   FONT,
   GOAL_COLOUR,
+  iconNamed,
   PIN_COLOURS,
   WAYPOINT_COLOUR,
   type MapIcon,
 } from './map-look.js';
-import { INK, PAPER } from './paper.js';
+import type { IconName } from './icons.js';
+import { INK, INK_SOFT, PAPER } from './paper.js';
 import { clampToEdge, mapScreenX, mapScreenY, type MapView } from './map-view.js';
 
 export { WAYPOINT_COLOUR };
@@ -27,10 +29,26 @@ export interface MapPin {
   readonly name: string;
   /**
    * `spot` is anywhere at all: a point on the map that somebody clicked. A `friend` is somebody in
-   * the same room, and the only one of all these that moves.
+   * the same room, and the only one of all these that moves. A `saved` place is one the player
+   * put a star on where there was nothing else.
    */
   readonly kind:
-    'cafe' | 'shop' | 'company' | 'park' | 'landmark' | 'airport' | 'home' | 'spot' | 'friend';
+    | 'cafe'
+    | 'shop'
+    | 'company'
+    | 'park'
+    | 'landmark'
+    | 'airport'
+    | 'home'
+    | 'spot'
+    | 'friend'
+    | 'saved';
+  /** The player's own: their home, or a place with a star. Shown whatever is filtered for. */
+  readonly mark?: 'home' | 'star';
+  /** Not what was filtered for, but what a map is read by: small, and never in the way. */
+  readonly isQuiet?: boolean;
+  /** What to say under its name instead of what kind of place it is. */
+  readonly note?: string;
   /** One of very many: without a name until the map is close enough to tell them apart. */
   readonly isMinor?: boolean;
   readonly x: number;
@@ -133,12 +151,13 @@ export function paintPins(
     if (group === hovered) return 1;
     if (holds(group, waypoint)) return 2;
     const [first] = group.pins;
-    if (first?.kind === 'friend') return 2;
+    if (first?.kind === 'friend' || first?.mark !== undefined) return 2;
     if (first === undefined || first.isMinor === true) return 5;
     return isWide(first) ? 3 : 4;
   };
   const ranks = new Map(groups.map((group) => [group, rank(group)]));
   const rankOf = (group: PinGroup): number => ranks.get(group) ?? 5;
+  const quiet: { group: PinGroup; first: MapPin; px: number; py: number }[] = [];
   const placed: { group: PinGroup; first: MapPin; px: number; py: number; half: number }[] = [];
   for (const group of groups) {
     const [first] = group.pins;
@@ -154,9 +173,30 @@ export function paintPins(
     } else if (px < 0 || py < 0 || px > wide || py > high) {
       continue;
     }
+    if (first.isQuiet === true && rankOf(group) > 2) {
+      quiet.push({ group, first, px, py });
+      continue;
+    }
     placed.push({ group, first, px, py, half: (signText(group) === '' ? 12 : 21) * ratio });
   }
   spread(placed, 22 * ratio);
+  for (const { group, first, px, py } of quiet) {
+    // Beside a sign that has its place, or not at all: they are here to help with reading.
+    const step = 20 * ratio;
+    const isFree = (y: number): boolean =>
+      ![...placed, ...signs].some(
+        (other) => Math.abs(other.px - px) < step * 1.15 && Math.abs(other.py - y) < step,
+      );
+    const y = [py, py - step, py + step].find(isFree);
+    if (y === undefined) continue;
+    ctx.save();
+    ctx.translate(px, y);
+    ctx.scale(ratio, ratio);
+    drawIcon(ctx, first.kind, 15.5, PAPER, 5.5);
+    drawIcon(ctx, first.kind, 15.5, PIN_COLOURS[first.kind]);
+    ctx.restore();
+    signs.push({ group, px, py: y });
+  }
   // What matters most is drawn last, on top of its neighbours.
   placed.sort((a, b) => rankOf(b.group) - rankOf(a.group));
   for (const { group, px, py } of placed) {
@@ -171,32 +211,40 @@ export function paintPins(
 
   // Signs first, so that no name is under one, and the names that matter most get their place.
   const taken = signs.map(({ px, py }) => boxAround(px, py, 24 * ratio, 24 * ratio));
-  ctx.font = `650 ${String(Math.round(12.5 * ratio))}px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   ctx.lineWidth = 3.5 * ratio;
   ctx.strokeStyle = 'rgba(247,240,223,.92)';
-  for (const { group, px, py } of [...signs].reverse()) {
+  const byRank = [...signs].reverse().sort((a, b) => Number(isHush(a)) - Number(isHush(b)));
+  for (const { group, px, py } of byRank) {
     const [first] = group.pins;
     // The picked one and the one under the pointer are named beside them, and in larger letters.
     if (first === undefined || group.pins.length > 1 || rankOf(group) < 2) continue;
     if (first.kind === 'airport' || first.kind === 'spot') continue;
     const from = isWide(first) ? 'wide' : first.isMinor === true ? 'minor' : 'major';
     if (perM < NAMES_FROM[from] && rankOf(group) !== 2) continue;
+    const isSmall = first.isQuiet === true;
+    ctx.font = `${isSmall ? '600' : '650'} ${String(Math.round((isSmall ? 11.5 : 12.5) * ratio))}px ${FONT}`;
     const width = ctx.measureText(first.name).width + 4 * ratio;
-    const y = nameHeight(taken, px, py, 21 * ratio, width, 14 * ratio);
+    const y = nameHeight(taken, px, py, (isSmall ? 16 : 21) * ratio, width, 14 * ratio);
     if (y === null) continue;
     taken.push(boxAround(px, y, width, 14 * ratio));
     ctx.strokeText(first.name, px, y);
-    ctx.fillStyle = first.kind === 'park' ? PIN_COLOURS.park : INK;
+    ctx.fillStyle = first.kind === 'park' ? PIN_COLOURS.park : isSmall ? INK_SOFT : INK;
     ctx.fillText(first.name, px, y);
   }
   return signs;
 }
 
+const isHush = ({ group }: Sign): boolean => group.pins[0]?.isQuiet === true;
+
 const isWide = ({ kind }: Pick<MapPin, 'kind'>): boolean =>
-  kind === 'park' || kind === 'landmark' || kind === 'home' || kind === 'friend';
+  kind === 'park' ||
+  kind === 'landmark' ||
+  kind === 'home' ||
+  kind === 'friend' ||
+  kind === 'saved';
 
 /** How far a sign may stand beside its place to be read, in its own heights. */
 const ASIDE = 1.1;
@@ -278,6 +326,9 @@ export function iconOf(pin: MapPin): MapIcon {
   return only !== undefined && more.length === 0 ? only.type : pin.kind;
 }
 
+/** The same, for what is not the map: the compass, and the sign over the place itself. */
+export const pinIcon = (pin: MapPin): IconName => iconNamed(iconOf(pin));
+
 /** Half the height of a sign. */
 const HALF_PX = 10.5;
 
@@ -327,6 +378,40 @@ function sign(
     ctx.translate(-half + 10, 0);
   }
   drawIcon(ctx, group.pins.length > 1 ? first.kind : iconOf(first), 14.5, PAPER);
+  if (first.mark !== undefined && first.kind !== 'home' && first.kind !== 'saved') {
+    // The corner of a sign that is the player's own as well as what it always was.
+    ctx.translate(HALF_PX - 0.5, -HALF_PX + 0.5);
+    ctx.beginPath();
+    ctx.arc(0, 0, 7.2, 0, Math.PI * 2);
+    ctx.fillStyle = PAPER;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.fillStyle = PIN_COLOURS.home;
+    ctx.fill();
+    drawIcon(ctx, first.mark, 8.5, PAPER, 3);
+  }
+}
+
+/** The way there, along the streets, as `x, z, x, z`: ink with the teal of the marker in it. */
+export function paintRoute({ ctx, ratio }: MapCanvas, view: MapView, way: ArrayLike<number>): void {
+  if (way.length < 4) return;
+  ctx.save();
+  ctx.beginPath();
+  for (let at = 0; at + 1 < way.length; at += 2) {
+    ctx.lineTo(mapScreenX(view, way[at] ?? 0), mapScreenY(view, way[at + 1] ?? 0));
+  }
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const [width, colour] of [
+    [7.5, INK],
+    [4.5, WAYPOINT_COLOUR],
+  ] as const) {
+    ctx.lineWidth = width * ratio;
+    ctx.strokeStyle = colour;
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** The story's amber light, or the job's. A ring, because the player is a pointed thing. */

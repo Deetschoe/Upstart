@@ -10,11 +10,14 @@
  * ## Moved by any hand
  *
  * Dragged and pressed with a mouse, pinched with fingers, or moved with keys or a stick, where the
- * place in the middle is the one that is meant. A press shows what is there and what can be done
+ * place in the middle is the one that is meant. A pointer that rests at the edge moves it too, so
+ * that a mouse needs no button for it. A press shows what is there and what can be done
  * about it. Whether somebody may simply *be* there is the game's business, told every frame.
  */
 
+import { BARE_SPOT, placeOf, type SavedPlaces } from '../gameplay/saved-places.js';
 import type { MoveIntent } from '../input/keyboard.js';
+import type { PlaceFinder, PlaceHit } from '../world/place-search.js';
 import { PARKS } from '../world/sf-sights.js';
 import { createMapBar } from './map-bar.js';
 import { createMapCard, kindOf } from './map-card.js';
@@ -25,6 +28,7 @@ import {
   flipType,
   groupName,
   groupsHere,
+  NO_FILTER,
   readFilter,
   stepFilter,
   writeFilter,
@@ -32,16 +36,18 @@ import {
   type MapGroup,
 } from './map-filter.js';
 import { groupingScale, groupPins, placesIn, type PinGroup } from './map-groups.js';
-import { createMapHand, SAME_SPOT_PX } from './map-hand.js';
+import { createMapHand, edgePush, SAME_SPOT_PX } from './map-hand.js';
 import { createMapKeys, type MapAction, type MapInput } from './map-keys.js';
 import { createMapLand, type MapCanvas, type MapLand, type MapSource } from './map-land.js';
 import { addMapStyle, make } from './map-look.js';
+import { createMapSearch } from './map-search.js';
 import {
   nextPin,
   paintCar,
   paintGoal,
   paintPins,
   paintPlayer,
+  paintRoute,
   pointedAt,
   signAt,
   type MapPin,
@@ -93,6 +99,8 @@ export interface MapFrame {
   readonly pins: readonly MapPin[];
   /** The one the player is on his way to. */
   readonly waypoint: MapPin | null;
+  /** The way there along the streets, as `x, z, x, z`. A new list whenever it changes. */
+  readonly route?: ArrayLike<number> | null;
   /** Whether a place can be gone to by pointing at it. */
   readonly canGo: boolean;
   /** The triggers of a controller are pedals just now. */
@@ -108,7 +116,15 @@ export interface MapPanelOptions {
   readonly onPin: (pin: MapPin) => void;
   /** Be there now. Only asked for while {@link MapFrame.canGo}. */
   readonly onGo: (pin: MapPin) => void;
+  /** What the field on the map looks in. Without one there is no field. */
+  readonly finder?: PlaceFinder;
+  /** Where the player keeps what is theirs. Without it nothing can be given a star. */
+  readonly saved?: SavedPlaces;
+  /** Something small happened that has a small sound. */
+  readonly onSound?: (sound: MapSound) => void;
 }
+
+export type MapSound = 'move' | 'confirm' | 'back' | 'save';
 
 export interface MapPanel {
   readonly open: boolean;
@@ -147,9 +163,13 @@ const SAMPLE_MIN_MS = 3;
 const SAMPLE_MAX_MS = 8;
 /** A finger's width, and a mouse needs no more. */
 const REACH_PX = 19;
+/** A pointer that only crosses the edge, on its way to a button or out, moves nothing. */
+const EDGE_REST_MS = 170;
+/** How close to look at something that was searched for. */
+const FOUND_SPAN_M = 620;
 
 export function createMapPanel(options: MapPanelOptions): MapPanel {
-  const { mount, onPin, onGo } = options;
+  const { mount, onPin, onGo, finder, saved, onSound } = options;
 
   addMapStyle();
   /** Round the map there is still some game to be seen, and a press on it is "enough of this". */
@@ -192,6 +212,10 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   let filter: MapFilter = readFilter(localStorage);
   let hand: MapInput = 'mouse';
   let chosen: MapPin | null = null;
+  /** What the search went to: it stays chosen, whatever is in hand, until the map is moved. */
+  let found: MapPin | null = null;
+  /** Since when the pointer has been at the edge, or `null`. */
+  let edgeAtMs: number | null = null;
   let pointer: { readonly x: number; readonly y: number } | null = null;
   let hovered: Sign | null = null;
   /** Where he was going before the last press, for the press that turns out to be the first of two. */
@@ -258,17 +282,52 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
         ? PARKS.find(({ outlines }) => outlines.some((ring) => isInRing(ring, x, z)))
         : undefined;
     const id = `spot ${x.toFixed(1)} ${z.toFixed(1)}`;
-    return { id, name: park?.name ?? 'This spot', kind: 'spot', x, z };
+    return { id, name: park?.name ?? BARE_SPOT, kind: 'spot', x, z };
   }
 
   /** What is meant while nothing is pointed at: whatever is in the middle. */
   function meant(): MapPin {
-    if (chosen !== null && (hand === 'mouse' || chosen.kind !== 'spot')) return chosen;
+    if (chosen !== null && (hand === 'mouse' || chosen.kind !== 'spot' || chosen === found)) {
+      return chosen;
+    }
     return spotAt(wants.x, wants.z);
   }
 
   function mark(pin: MapPin): void {
     onPin(pin);
+  }
+
+  function star(): void {
+    if (saved === undefined || chosen === null) return;
+    onSound?.(saved.toggleStar(placeOf(chosen)) ? 'save' : 'back');
+  }
+
+  function live(): void {
+    if (saved === undefined || chosen === null) return;
+    const isIt = saved.isHome(chosen.id);
+    saved.setHome(isIt ? null : placeOf(chosen));
+    onSound?.(isIt ? 'back' : 'save');
+  }
+
+  function openSearch(isTyping: boolean): void {
+    if (search === null || finder === undefined || search.isOpen) return;
+    chosen = found = null;
+    search.open(isTyping);
+    onSound?.('confirm');
+    // The streets of the city are fetched the first time somebody looks for one.
+    void finder.open().then(() => {
+      search.refresh();
+    });
+  }
+
+  function goSee({ pin }: PlaceHit): void {
+    finder?.picked(pin);
+    onSound?.('confirm');
+    // What was looked for is not to be hidden by what was filtered for before.
+    if (pin.kind !== 'spot' && !visible.some(({ id }) => id === pin.id)) setFilter(NO_FILTER);
+    isFollowing = false;
+    chosen = found = pin;
+    send({ x: pin.x, z: pin.z, spanM: Math.min(wants.spanM, FOUND_SPAN_M) });
   }
 
   function go(pin: MapPin): void {
@@ -294,8 +353,13 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     farther: () => {
       zoomBy(1 / ZOOM_STEP);
     },
+    search: () => {
+      if (search?.isOpen === true) search.close();
+      else openSearch(hand !== 'pad');
+    },
+    star,
     me: () => {
-      chosen = null;
+      chosen = found = null;
       findMe();
     },
     next: () => {
@@ -305,6 +369,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       const pin = nextPin(list, from, isFollowing ? null : chosen);
       if (pin === null) return;
       isFollowing = false;
+      found = null;
       chosen = pin;
       send({ x: pin.x, z: pin.z, spanM: Math.min(wants.spanM, 1100) });
     },
@@ -329,6 +394,9 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     if (frame === null || source === null) return;
     hand = 'mouse';
     isFollowing = false;
+    found = null;
+    // Enough of that. The press is still a press.
+    search?.close();
     const sign = signAt(signs, px * ratio, py * ratio, REACH_PX * ratio);
     const [first, ...more] = sign?.group.pins ?? [];
     if (sign !== null && more.length > 0) {
@@ -387,6 +455,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     land: signCanvas,
     onDrag: (dx, dy) => {
       isFollowing = false;
+      found = hand === 'mouse' ? found : null;
       const perPx = look.spanM / wide;
       jump({ x: look.x - dx * perPx, z: look.z - dy * perPx, spanM: look.spanM });
     },
@@ -403,8 +472,20 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     root,
     isOpen: () => open && source !== null,
     onAction: (action) => {
+      // The list has the pad while it is up: up, down, take it, or enough.
+      if (search?.isOpen === true && action !== 'search') {
+        if (action === 'next') search.move(-1);
+        else if (action === 'me') search.move(1);
+        else if (action === 'way') search.pick();
+        else if (action === 'close') {
+          onSound?.('back');
+          search.close();
+        }
+        return;
+      }
       act[action]();
     },
+    onTyping: (event) => search?.key(event) === true,
     onNumber: (nth) => {
       const group = numbered[nth - 1];
       if (group !== undefined) setFilter(flipGroup(filter, group));
@@ -426,7 +507,27 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     },
     onMe: findMe,
     onClose: hide,
+    ...(finder === undefined
+      ? {}
+      : {
+          onSearch: () => {
+            if (search?.isOpen === true) search.close();
+            else openSearch(true);
+          },
+        }),
   });
+  const search =
+    finder === undefined
+      ? null
+      : createMapSearch({
+          find: (text) =>
+            finder.find(text, { x: frame?.playerX ?? wants.x, z: frame?.playerZ ?? wants.z }),
+          onPick: goSee,
+          onStep: () => {
+            onSound?.('move');
+          },
+          onClose: () => undefined,
+        });
   const card = createMapCard({
     onGo: () => {
       if (chosen !== null) go(chosen);
@@ -434,14 +535,18 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     onWay: () => {
       if (chosen !== null) mark(chosen);
     },
+    onStar: star,
+    onHome: live,
   });
   root.append(landCanvas, signCanvas, middle, tip, card.node, ...bar.nodes, keyLine);
+  if (search !== null) root.append(search.node);
   back.append(root);
   mount.append(back);
 
   back.addEventListener('mousedown', (event) => {
     event.stopPropagation();
-    event.preventDefault();
+    // The field on the map is typed in, and has to be able to get the keys.
+    if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
     if (event.target === back) hide();
   });
   back.addEventListener('click', (event) => {
@@ -483,9 +588,17 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       bar.update(now.pins, filter);
       numbered = groupsHere(countPins(now.pins));
       visible = filterPins(now.pins, filter);
-      if (chosen !== null && chosen.kind !== 'spot') {
-        const { id } = chosen;
-        chosen = visible.find((pin) => pin.id === id) ?? null;
+      if (chosen !== null) {
+        const was = chosen;
+        const { id, name, x, z } = was;
+        // A place that has lost its star or is home no longer is still the place somebody chose.
+        const isBare = was.kind === 'spot' || was.kind === 'saved' || was.mark === 'home';
+        const spot: MapPin =
+          was.kind === 'spot'
+            ? was
+            : { id, name: was.kind === 'home' ? (was.note ?? name) : name, kind: 'spot', x, z };
+        chosen = visible.find((pin) => pin.id === id) ?? (isBare ? spot : null);
+        if (found === was) found = chosen;
         madeOf[4] = chosen;
       }
     }
@@ -506,6 +619,14 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     paintedFor = '';
   }
 
+  let lastWay: MapFrame['route'] = null;
+  let ways = 0;
+  /** Another number for another way there, since the signs are painted over when it changes. */
+  function wayNumber(way: MapFrame['route']): number {
+    if (way !== lastWay) [lastWay, ways] = [way, ways + 1];
+    return ways;
+  }
+
   function paintSigns(now: MapFrame): void {
     if (signsOn === null) return;
     const px = (value: number): number => Math.round(value * view.scale * 2);
@@ -519,12 +640,14 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       now.carVisible ? `${String(px(now.carX))} ${String(px(now.carZ))}` : '',
       now.carVisible ? Math.round(now.carHeadingRad * 40) : '',
       now.goal === null ? '' : `${String(px(now.goal.x))} ${String(px(now.goal.z))}`,
+      wayNumber(now.route),
       hovered === null ? '' : `${String(hovered.group.x)} ${String(hovered.group.z)}`,
     ].join('|');
     if (is === paintedFor) return;
     paintedFor = is;
     const { ctx } = signsOn;
     ctx.clearRect(0, 0, signsOn.wide, signsOn.high);
+    if (now.route) paintRoute(signsOn, view, now.route);
     if (now.carVisible) {
       paintCar(signsOn, view, { x: now.carX, z: now.carZ, headingRad: now.carHeadingRad });
     }
@@ -570,12 +693,15 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
 
   /** The keys, for whoever is using them. A hand on the mouse can see what there is to press. */
   function nameKeys(now: MapFrame): void {
+    // Over a sign that is already chosen the cross would only hide what it says.
+    const isOnSign = chosen !== null && (chosen.kind !== 'spot' || chosen === found);
+    const cross = hand === 'mouse' || isOnSign ? 'none' : '';
+    if (middle.style.display !== cross) middle.style.display = cross;
     const last = numbered.length;
     const as = `${hand} ${String(now.canGo)} ${String(last)}`;
     if (as === lineFor) return;
     lineFor = as;
     keyLine.style.display = hand === 'mouse' ? 'none' : 'flex';
-    middle.style.display = hand === 'mouse' ? 'none' : '';
     if (hand === 'mouse') return;
     const { labels } = keys;
     const isPad = hand === 'pad';
@@ -591,12 +717,15 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
             hint('Show', labels.leftShoulder, labels.rightShoulder),
             hint('Next', labels.dpadUp),
             hint('Me', labels.dpadDown),
+            ...(search === null ? [] : [hint('Search', labels.north)]),
+            ...(saved === undefined ? [] : [hint('Save', labels.rightStickPress)]),
           ]
         : [
             hint('Zoom', '-', '+'),
             hint('Show', '1', String(last)),
             hint('Next', 'N'),
             hint('Me', 'Home'),
+            ...(search === null ? [] : [hint('Search', 'F')]),
           ]),
       ...(now.canGo ? [hint('Go here', isPad ? labels.west : 'G')] : []),
       hint('Waypoint', isPad ? labels.south : 'Enter'),
@@ -604,10 +733,17 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   }
 
   function placeCard(now: MapFrame): void {
-    const isShown = chosen !== null && !(hand !== 'mouse' && chosen.kind === 'spot');
+    const isShown =
+      chosen !== null &&
+      search?.isOpen !== true &&
+      !(hand !== 'mouse' && chosen.kind === 'spot' && chosen !== found);
     card.show(isShown ? chosen : null, {
       canGo: now.canGo,
       isWaypoint: chosen !== null && now.waypoint?.id === chosen.id,
+      own:
+        saved === undefined || chosen === null || chosen.kind === 'friend' || source?.key !== 'sf'
+          ? null
+          : { isHome: saved.isHome(chosen.id), isStarred: saved.isStarred(chosen.id) },
       keys:
         hand === 'mouse'
           ? null
@@ -627,7 +763,8 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     back.style.display = 'block';
     fit();
     hand = keys.reset();
-    chosen = null;
+    chosen = found = null;
+    edgeAtMs = null;
     before = marked = null;
     pointer = null;
     hovered = null;
@@ -640,10 +777,21 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   function hide(): void {
     if (!open) return;
     open = false;
+    search?.close();
     mapHand.drop();
     const { activeElement } = document;
     if (activeElement instanceof HTMLElement && root.contains(activeElement)) activeElement.blur();
     back.style.display = 'none';
+  }
+
+  const NO_PUSH = Object.freeze({ x: 0, z: 0 });
+  function pushAtEdge(nowMs: number): { readonly x: number; readonly z: number } {
+    const isFree =
+      pointer !== null && !mapHand.isDragging && hovered === null && search?.isOpen !== true;
+    const push = pointer !== null && isFree ? edgePush(pointer, wide, high) : NO_PUSH;
+    if (push.x === 0 && push.z === 0) edgeAtMs = null;
+    else edgeAtMs ??= nowMs;
+    return edgeAtMs !== null && nowMs - edgeAtMs >= EDGE_REST_MS ? push : NO_PUSH;
   }
 
   function step(now: MapFrame, from: MapSource): void {
@@ -655,7 +803,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     if (from.key !== key) {
       ({ key } = from);
       isFollowing = true;
-      chosen = null;
+      chosen = found = null;
       isLandDirty = true;
       jump(
         withSome({
@@ -666,12 +814,17 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       );
       movedAtMs = -Infinity;
     }
-    const { x, z, zoom } = keys.steer(now.isDriving);
+    const steered = keys.steer(now.isDriving);
+    const edge = pushAtEdge(nowMs);
+    const x = steered.x + edge.x;
+    const z = steered.z + edge.z;
+    const { zoom } = steered;
     // A button of the pad may have closed it.
     if (!open) return;
     if (zoom !== 0) zoomBy(2 ** (zoom * ZOOM_RATE * deltaS));
     if (x !== 0 || z !== 0) {
       isFollowing = false;
+      if (hand !== 'mouse') found = null;
       const farM = PAN_RATE * wants.spanM * deltaS;
       send({ x: wants.x + x * farM, z: wants.z + z * farM, spanM: wants.spanM });
     } else if (isFollowing) {
@@ -692,7 +845,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       movedAtMs = nowMs;
       isLandDirty = true;
     }
-    if (hand !== 'mouse') {
+    if (hand !== 'mouse' && found === null) {
       chosen = isFollowing ? null : pointedAt(visible, wants, view.scale / ratio);
     }
     arrange(now);

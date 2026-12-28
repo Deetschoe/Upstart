@@ -149,6 +149,8 @@ never imports the runtime, and the runtime never learns what a layer is about.
 - A `Room` replaces the ground and the walls while the player is in it. Its `armClear` says how far the
   camera may reach, and its `seatM` how near a chair is: a chair nearer than a person wins the button.
 - A layer whose `update` throws is dropped for the rest of the session and the game goes on.
+- `goal` is where the layer sends the player, and `compass` what else belongs on the strip at the top of
+  the screen. `world/waypoint.ts` draws both, so a layer never draws an arrow of its own.
 - `host.stage(owner, people)` asks for people from the cast in particular places. When two owners
   want the same person, the story gets them.
 
@@ -178,13 +180,15 @@ there is depends on the quarter. `keepDoorsClean` keeps it off the companies' do
 ### City data
 
 The game does not load `san_francisco_california_usa.glb`. `scripts/optimise-sf.mjs` turns it into
-two files in `content/sf/`, and `scripts/sf-furniture.mjs` adds a third. They belong in the repository:
+two files in `content/sf/`, `scripts/sf-furniture.mjs` adds a third and `scripts/sf-addresses.mjs` a
+fourth. They belong in the repository:
 
 | File            | Size    | Holds                                                                        |
 | --------------- | ------- | ---------------------------------------------------------------------------- |
 | `city.bin`      | 23.8 MB | The city in 500 m squares, each at three levels of detail, and the landmarks |
 | `ground.bin`    | 2.5 MB  | Heights every 2 m, and what each of those cells is                           |
 | `furniture.bin` | 0.2 MB  | Where the trees, lamps, benches, bins and shelters stand                     |
+| `addresses.txt` | 0.3 MB  | House numbers along the streets, downloaded when the map's search is opened  |
 
 **The streets have one plan.** The model has no usable ones, so they come from
 `content/osm/san-francisco-ways.txt`: OpenStreetMap's streets and paths in a compact form, 1.0 MB, which
@@ -193,6 +197,10 @@ where each street runs, how wide it is between the houses and where its kerbs tu
 `world/sf-roads.ts` lays the tar. `scripts/sf-city.mjs` gives that same plan to the script that draws the
 city and to the one that makes the traffic lanes. `world/sf-land.ts` first levels the land downtown,
 where the survey under the model had measured roofs, and lowers the towers with it.
+
+**House numbers** are the city's own: DataSF's street centrelines (`3psu-pn9h`) and its list of
+addresses (`3mea-di5p`), both Open Data Commons PDDL. The script turns them into metres and leaves out
+what is off the model. The game never asks a service where an address is.
 
 **The land has a plan too.** `content/osm/san-francisco-land.txt`, which `node scripts/sf-land-use.mjs`
 fetches again, says what is park, square, car park, pier, beach or sea. `world/sf-cut.ts` cuts the

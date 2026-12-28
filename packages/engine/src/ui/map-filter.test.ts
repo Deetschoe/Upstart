@@ -41,6 +41,9 @@ const PINS: readonly MapPin[] = [
   { id: 'plane', name: 'Airport', kind: 'airport', x: 900, z: 0 },
 ];
 const ids = (pins: readonly MapPin[]): string[] => pins.map(({ id }) => id);
+/** What was asked for, without the parks and sights that stay to find one's way by. */
+const asked = (pins: readonly MapPin[]): readonly MapPin[] =>
+  pins.filter(({ isQuiet }) => isQuiet !== true);
 
 describe('the filters of the map', () => {
   it('counts companies rather than the doors they share', () => {
@@ -52,14 +55,28 @@ describe('the filters of the map', () => {
   it('shows everything until something is chosen, and then only that', () => {
     expect(filterPins(PINS, NO_FILTER)).toBe(PINS);
     const parks = flipGroup(NO_FILTER, 'parks');
-    expect(ids(filterPins(PINS, parks))).toEqual(['lawn']);
-    expect(ids(filterPins(PINS, flipGroup(parks, 'cafes')))).toEqual(['beans', 'lawn']);
+    expect(ids(asked(filterPins(PINS, parks)))).toEqual(['lawn']);
+    expect(ids(asked(filterPins(PINS, flipGroup(parks, 'cafes'))))).toEqual(['beans', 'lawn']);
     expect(filterPins(PINS, flipGroup(parks, 'parks'))).toBe(PINS);
+  });
+
+  it('keeps parks and sights to find the way by, and says that they were not asked for', () => {
+    const quiet = filterPins(PINS, flipGroup(NO_FILTER, 'cafes')).filter(({ isQuiet }) => isQuiet);
+    expect(ids(quiet)).toEqual(['lawn', 'plane']);
+  });
+
+  it('never hides what the player saved', () => {
+    const own: readonly MapPin[] = [
+      { id: 'home', name: 'Home', kind: 'home', x: 0, z: 0, mark: 'home' },
+      { ...TOWER, mark: 'star' },
+      { id: 'at 1 Main St', name: '1 Main St', kind: 'saved', x: 9, z: 9, mark: 'star' },
+    ];
+    expect(ids(asked(filterPins(own, flipGroup(NO_FILTER, 'cafes'))))).toEqual(ids(own));
   });
 
   it('shows only the companies of a building that were asked for', () => {
     const startups = flipGroup(NO_FILTER, 'startups');
-    const [robots, ...rest] = filterPins(PINS, flipType(startups, 'ai'));
+    const [robots, ...rest] = asked(filterPins(PINS, flipType(startups, 'ai')));
     expect(rest).toEqual([]);
     expect(robots?.name).toBe('101 Main Street');
     expect(robots?.within?.map(({ name }) => name)).toEqual(['Robot', 'Other robot']);

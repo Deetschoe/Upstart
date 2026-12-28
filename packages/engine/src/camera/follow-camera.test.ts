@@ -115,6 +115,40 @@ describe('createFollowCamera', () => {
     expect(requestPointerLock).toHaveBeenCalledTimes(1);
   });
 
+  describe('while the map has the mouse', () => {
+    it('is turned by nothing, and looks the same way when it closes', () => {
+      clickAndGrant();
+      follow.setYaw(1.25);
+      follow.setHeld(true);
+      expect(exitPointerLock).toHaveBeenCalled();
+      fire(doc, 'mousemove', { movementX: 300, movementY: 120 });
+      follow.look(0.4, 0.2);
+      follow.easeYaw(-2, 0.5);
+      expect(follow.yawRad).toBe(1.25);
+      follow.setHeld(false);
+      expect(follow.yawRad).toBe(1.25);
+      follow.look(0.4, 0);
+      expect(follow.yawRad).not.toBe(1.25);
+    });
+
+    // The way the camera used to turn: the browser grants a lock some time after it was asked.
+    it('gives back a lock that arrives after the map has opened', () => {
+      fire(element, 'click');
+      follow.setHeld(true);
+      exitPointerLock.mockClear();
+      lockElement = domElement;
+      fire(doc, 'pointerlockchange');
+      expect(exitPointerLock).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks for none', () => {
+      follow.setHeld(true);
+      follow.requestLock();
+      fire(element, 'click');
+      expect(requestPointerLock).not.toHaveBeenCalled();
+    });
+  });
+
   it('comes in front of a wall behind the player', () => {
     const target = new Vector3(0, 0, 0);
     const closeness = (clear: number): number => {

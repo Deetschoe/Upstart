@@ -15,6 +15,7 @@ import type { Situation } from '../audio/voice-lines.js';
 import type { LoadedCharacter } from '../character/loader.js';
 import type { CharacterLook } from '../character/look.js';
 import type { Inventory, ItemKind } from '../gameplay/inventory.js';
+import type { SavedPlaces } from '../gameplay/saved-places.js';
 import type { StoryEvent, StoryView } from '../gameplay/story.js';
 import type { Wallet } from '../gameplay/wallet.js';
 import type { PadLabels } from '../input/gamepad.js';
@@ -25,9 +26,12 @@ import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 import type { LoanedRide } from '../vehicle/loaned.js';
 import type { MapLand, MapSource } from '../ui/map-land.js';
+import type { CompassMark } from '../hud/compass-strip.js';
+import type { IconName } from '../ui/icons.js';
 import type { MapPin } from '../ui/map-pins.js';
 import type { Car } from '../traffic/driving.js';
 import type { Blocker } from '../world/blockers.js';
+import type { PlaceFinder } from '../world/place-search.js';
 import type { LandSurface } from '../world/sf-landing.js';
 
 /** `mission` is the detailed bake; `city` is the San Francisco model and the land south of it. */
@@ -236,6 +240,8 @@ export interface WorldHost {
   travel(to: Destination): Promise<boolean>;
   /** Free roam: the whole city is home, so the Mission needs a way back to it. */
   readonly isFreeRoam?: boolean;
+  /** What the player saved, and the one search for places and addresses. */
+  readonly places?: { readonly saved: SavedPlaces; readonly finder: PlaceFinder };
   /** A career: money comes from its own jobs, so nobody is paid for work without end elsewhere. */
   readonly isCareer?: boolean;
   /** Button names while a controller is in hand, `null` for a keyboard. */
@@ -293,6 +299,10 @@ export interface FocusTarget {
 
 export interface LayerGoal {
   readonly name: string;
+  /** What kind of place it is, for the sign on the compass. A flag where that is not said. */
+  readonly icon?: IconName;
+  /** Asked for by the player and not by the game, which is then where the compass points. */
+  readonly isAsked?: boolean;
   readonly x: number;
   readonly z: number;
 }
@@ -369,6 +379,10 @@ export interface WorldLayer {
   readonly phoneHasNews?: boolean;
   /** Where the player is being sent, for the light in the street and the map. */
   readonly goal?: LayerGoal | null;
+  /** What else should be on the compass at the top of the screen, whether or not there is a goal. */
+  readonly compass?: readonly CompassMark[];
+  /** The moment its own day has got to, where the day is a rule of the game. */
+  readonly skyMs?: number | null;
   /** Doors of this layer's for the map. The same array until they change. City only. */
   readonly pins?: readonly MapPin[];
   /** Where travelling to a destination puts the player down, or `null` if not this layer's. */
@@ -393,6 +407,7 @@ export interface WorldLayer {
 export type WorldLayerFactory = (host: WorldHost) => WorldLayer;
 
 const NO_PINS: readonly MapPin[] = Object.freeze([]);
+const NO_MARKS: readonly CompassMark[] = Object.freeze([]);
 
 /** All the layers, asked as one. First to answer wins, in the order they were given. */
 export interface LayerStack {
@@ -419,6 +434,8 @@ export interface LayerStack {
   readonly phoneOut: PhoneOut | null;
   readonly phoneHasNews: boolean;
   readonly goal: LayerGoal | null;
+  readonly compass: readonly CompassMark[];
+  readonly skyMs: number | null;
   readonly pins: readonly MapPin[];
   arrival(to: Destination): WorldPose | null;
   readonly shortcut: Shortcut | null;
@@ -500,6 +517,12 @@ export function createLayerStack(
     },
     get goal() {
       return first((layer) => layer.goal);
+    },
+    get compass() {
+      return first((layer) => (layer.compass?.length ? layer.compass : null)) ?? NO_MARKS;
+    },
+    get skyMs() {
+      return first((layer) => layer.skyMs);
     },
     get pins() {
       return first((layer) => layer.pins) ?? NO_PINS;

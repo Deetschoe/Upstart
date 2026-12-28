@@ -21,6 +21,7 @@ import { careerPhoneViews } from './phone-views.js';
 import type { Startup } from './startup-list.js';
 import { createCompaniesLayer } from './companies-layer.js';
 import type { CareerDirector, CareerTarget } from './contract.js';
+import { daySkyMs } from './day-sky.js';
 import { CAREER_HOME } from './home.js';
 import { createCareerScreens, type TargetPlace } from './screens.js';
 import { createSharedMoney } from './shared-money.js';
@@ -83,6 +84,17 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
     let shown: CareerTarget | null = null;
     let frameNow: WorldFrame | null = null;
 
+    /** What the card shows for it, so that the sign on the compass is the same one. */
+    const GOAL_ICONS = { home: 'bed', spot: 'talk', company: 'company' } as const;
+    let goal: (LayerGoal & { readonly of: TargetPlace }) | null = null;
+    const goalAt = (target: CareerTarget, isAsked: boolean): LayerGoal | null => {
+      const of = locate(target);
+      if (of === null) return null;
+      if (goal?.of !== of || goal.isAsked !== isAsked) {
+        goal = { of, name: of.name, x: of.x, z: of.z, icon: GOAL_ICONS[target.kind], isAsked };
+      }
+      return goal;
+    };
     const locate = (target: CareerTarget): TargetPlace | null => {
       switch (target.kind) {
         case 'home':
@@ -152,10 +164,10 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
     function goalNow(): LayerGoal | null {
       if (frameNow?.world !== 'city') return null;
       // What the player asked to be shown last, then the next door of a round.
-      const asked = shown === null ? null : locate(shown);
+      const asked = shown === null ? null : goalAt(shown, true);
       if (asked !== null) return asked;
       return (isCareer || screens.working) && screens.target !== null
-        ? locate(screens.target)
+        ? goalAt(screens.target, false)
         : null;
     }
 
@@ -195,6 +207,10 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       },
       get pins() {
         return pins;
+      },
+      get skyMs() {
+        const used = isCareer ? director.card()?.day?.slot : undefined;
+        return used === undefined ? null : daySkyMs(used);
       },
 
       vacate(): void {
