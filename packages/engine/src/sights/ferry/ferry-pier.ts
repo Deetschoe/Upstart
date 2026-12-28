@@ -32,8 +32,9 @@ interface Gate {
   /** Where the middle of its boat lies. */
   readonly boatX: number;
 }
+// The quay of the next pier comes out to 4.6 at one corner, so the first dock keeps clear of it.
 const GATES: readonly Gate[] = Object.freeze([
-  { letter: 'B', x: 6, boatX: 6 + 3.6 + BOAT.wide / 2 },
+  { letter: 'B', x: 10, boatX: 10 + 3.6 + BOAT.wide / 2 },
   { letter: 'E', x: 44, boatX: 44 + 3.6 + BOAT.wide / 2 },
 ]);
 const LIES_Z = 85;
@@ -363,7 +364,7 @@ export function* ferryPier(
   const people: readonly StagedPerson[] = [
     {
       id: 'vinylSeller' as const,
-      x: 13,
+      x: 17,
       z: z1 - 0.75,
       turn: 0,
       says: 'The seven forty never waits.',

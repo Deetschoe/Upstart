@@ -166,6 +166,8 @@ export function createMirror(
     dispose(): void {
       for (const one of marked) one.layers.disable(LAYER);
       marked.clear();
+      // Only put away: the next step finds the sky and its lights again.
+      lights.length = 0;
       target.dispose();
       MIRROR_UNIFORMS.mirrorMap.value = null;
     },

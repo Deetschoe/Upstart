@@ -1,4 +1,13 @@
-import { Material, type Mesh, PerspectiveCamera, Scene } from 'three';
+import {
+  BufferGeometry,
+  DirectionalLight,
+  Layers,
+  Material,
+  type Mesh,
+  Object3D,
+  PerspectiveCamera,
+  Scene,
+} from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createSightsLayer } from '../layers/sights-layer.js';
@@ -12,6 +21,7 @@ import {
 import { pushOut, type Blocker } from '../world/blockers.js';
 import { LANDMARKS, PARKS } from '../world/sf-sights.js';
 import { FOOT, onDiamond } from './ball/ball-plan.js';
+import { createMirror } from './mirror.js';
 import type { Building, Hall, Sight, SightHost } from './scene.js';
 import { SIGHT_SITES } from './sites.js';
 
@@ -276,4 +286,48 @@ describe('createSightsLayer', () => {
     frames(8);
     expect(layers.prompt()).not.toBe('to swing');
   }, 30_000);
+
+  it('lets go of the ballpark when the player is put down somewhere else', async () => {
+    const { layers, at, frames } = bench();
+    const door = (await sightOf('oracle-park')).doors[0];
+    if (door === undefined) throw new Error('no gate');
+    Object.assign(at, {
+      x: door.x + Math.sin(door.headingRad) * 1.35,
+      z: door.z + Math.cos(door.headingRad) * 1.35,
+    });
+    await vi.waitFor(
+      () => {
+        frames(4);
+        if (layers.room === null) layers.interact();
+        expect(layers.room).not.toBeNull();
+      },
+      { timeout: 20_000 },
+    );
+    frames(30);
+    expect(layers.room).not.toBeNull();
+    // As the server does with somebody it brings back to life: at the same height, in a street.
+    at.x -= 400;
+    frames(4);
+    expect(layers.room).toBeNull();
+  }, 30_000);
+});
+
+describe('createMirror', () => {
+  it('shows the sky again after it was put away for a moment', () => {
+    const scene = new Scene();
+    const sky = new Object3D();
+    sky.name = 'sky-dome';
+    const sun = new DirectionalLight();
+    scene.add(sky, sun);
+    const mirror = createMirror(hostOf(), 'pond', new BufferGeometry(), 0);
+    const inMirror = new Layers();
+    inMirror.set(7);
+    mirror.step(0, scene, []);
+    expect(sky.layers.test(inMirror)).toBe(true);
+    mirror.dispose();
+    expect(sky.layers.test(inMirror)).toBe(false);
+    mirror.step(1, scene, []);
+    expect(sky.layers.test(inMirror)).toBe(true);
+    expect(sun.layers.test(inMirror)).toBe(true);
+  });
 });

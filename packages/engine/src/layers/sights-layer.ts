@@ -35,7 +35,7 @@ const THROUGH_IN_M = 0.62;
 const EXIT_REACH_M = 1.5;
 const FACING_RAD = 0.9;
 const WALKING_MPS = 0.5;
-/** Off the floor by more than this and the player has been moved by somebody else. */
+/** Away from the floor by more than this and the player has been moved by somebody else. */
 const LOST_M = 8;
 const STAND_M = 1.35;
 
@@ -72,6 +72,8 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
   let coming: SightSite | null = null;
   let inside: Inside | null = null;
   let offer: Spot | null = null;
+  /** Where the player last had the floor of a hall under him. */
+  const footing = { x: 0, z: 0 };
   let isMeasuring = false;
   let isWalking = false;
   let frameNow: WorldFrame | null = null;
@@ -261,6 +263,8 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
       inside = { name: way.hall, hall: built.hall, night: built.night };
       show(built.hall, `inside ${live.site.id}`);
     }
+    footing.x = to.x;
+    footing.z = to.z;
     host.movePlayer(to, way.y);
   }
 
@@ -368,8 +372,13 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
 
   function isLost(hall: Hall, frame: WorldFrame): boolean {
     const { x, y, z } = frame.player;
+    if (frame.world !== 'city') return true;
     const floor = hall.room.floorAt(x, z);
-    return frame.world !== 'city' || (floor !== null && Math.abs(floor - y) > LOST_M);
+    // A room under the sky has no floor beyond its walls: put down out there is as far from it.
+    if (floor === null) return Math.hypot(x - footing.x, z - footing.z) > LOST_M;
+    footing.x = x;
+    footing.z = z;
+    return Math.abs(floor - y) > LOST_M;
   }
 
   // -- Light -------------------------------------------------------------------------------------

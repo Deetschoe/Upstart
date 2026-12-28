@@ -76,7 +76,8 @@ function build(model: Model, far: boolean): void {
   if (!far) {
     model.lid(round(outer, floor), { ...plain, paint: paint(0xb98a68) });
     model.lid(round(inner + 0.2, ceiling), plain, true);
-    model.walls([inside(inner, floor), inside(inner, sill)], plain, true);
+    // Up to the top of the coping, or the city shows through the crack between the two.
+    model.walls([inside(inner, floor), inside(inner, sill + 0.06)], plain, true);
     model.walls([inside(inner, crown), inside(inner, ceiling)], plain, true);
     // A coping on the parapet and a string course over the arches.
     for (const [up, high, out] of [
@@ -89,7 +90,7 @@ function build(model: Model, far: boolean): void {
       if (up > sill || up < floor) model.lid(round(outer + out, up + high), plain);
       else {
         const lip = Array.from({ length: sides }, (_, i) => i);
-        const [o, n] = [round(outer + out, up + high), round(inner - 0.06, up + high)];
+        const [o, n] = [round(outer + out, up + high), round(inner, up + high)];
         for (const i of lip) {
           const [a, b, c, d] = [o[i], o[(i + 1) % sides], n[(i + 1) % sides], n[i]];
           if (a !== undefined && b !== undefined && c !== undefined && d !== undefined)
