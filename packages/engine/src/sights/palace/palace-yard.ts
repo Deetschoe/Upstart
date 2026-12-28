@@ -1,6 +1,6 @@
 /** The Palace of Fine Arts, all of it out of doors: there is no way in, one only walks up to it. */
 
-import type { Mesh, Object3D } from 'three';
+import { Mesh, type Object3D } from 'three';
 
 import { PlaceBuilder, type Built, type Paint, type Point } from '../../places/place-builder.js';
 import { dice } from '../../places/sheet.js';
@@ -8,7 +8,7 @@ import type { StagedPerson } from '../../runtime/world-layer.js';
 import type { Blocker } from '../../world/blockers.js';
 import { PALACE_PLAN as P } from '../../world/landmarks/palace-plan.js';
 import { CitySquare } from '../../world/sf-facing.js';
-import { createMirror } from '../mirror.js';
+import { createMirror, onlyInMirror } from '../mirror.js';
 import type { Building, SightHost, Spot, Step, Yard } from '../scene.js';
 import { ball, facingOut, meshesOf, meshOf, outlined, strut } from '../shapes.js';
 import { createMurmur, noise, playSound, sound } from '../sounds.js';
@@ -22,6 +22,8 @@ const UNDER_DOME_M = 3;
 const HAND_Y = 1.25;
 const THROW_S = 0.75;
 const CRUMBS = 12;
+/** How near a wing has to be before its grooves and leaves can be told from paint. */
+const FLUTED_M = 70;
 /** Echoes under the dome: how much later each is and how much is left of it. */
 const ECHO_S = 0.34;
 const ECHOES = 6;
@@ -78,6 +80,12 @@ export function* palaceYard({ host }: SightHost): Building<Yard> {
     meshes.push(...meshesOf(host, name, built, at));
     yield;
   }
+  const wings = [-1, 1].map((wing, k) => ({
+    mesh: meshes.find(
+      ({ name }) => name === (k === 0 ? 'sight-palace-south' : 'sight-palace-north'),
+    ),
+    feet: COLUMNS.filter((one) => one.wing === wing).map(({ x, z }) => PALACE_LAID.out(x, z)),
+  }));
   for (const mesh of meshes) mesh.rotation.y = PALACE_LAID.yawRad;
   // Out of doors the sun does fall on it, and the piers throw their shadows over the floor.
   for (const mesh of meshes) mesh.receiveShadow = true;
@@ -236,8 +244,8 @@ export function* palaceYard({ host }: SightHost): Building<Yard> {
   ];
 
   const birdsong = createMurmur(mixer, [['ambPark', 0.8]]);
-  const seen: Object3D[] = [birds.mesh];
-  let hasSquare = false;
+  const seen = [birds.mesh];
+  let inWater: Mesh | null = null;
   let boost = 0;
   let checkS = 0;
   let wadedM = 0;
@@ -317,17 +325,17 @@ export function* palaceYard({ host }: SightHost): Building<Yard> {
         checkS = 0.25;
         if (now.onFoot) findShore(now);
         else shore = null;
-        if (!hasSquare) {
-          // The piece of the city the building itself was baked into, near version and far.
-          for (const one of host.scene.children) {
-            one.traverse((node) => {
-              if (!(node instanceof CitySquare)) return;
-              for (const { object } of node.levels) {
-                if (holdsPalace(object)) seen.push(object);
-              }
-            });
+        for (const { mesh, feet } of wings) {
+          if (mesh === undefined) continue;
+          const reach = mesh.visible ? FLUTED_M + 6 : FLUTED_M;
+          mesh.visible = feet.some(([x, z]) => Math.hypot(now.x - x, now.z - z) < reach);
+        }
+        if (inWater === null) {
+          const plain = findPlain(host.scene);
+          if (plain !== null) {
+            inWater = plain;
+            host.scene.add(plain);
           }
-          hasSquare = seen.length > 1;
         }
         const isBy = Math.hypot(now.x - at.x, now.z - at.z) < 130 && !now.night;
         if (isBy) birdsong.start();
@@ -385,21 +393,29 @@ export function* palaceYard({ host }: SightHost): Building<Yard> {
     leave(): void {
       birdsong.stop();
       mirror.dispose();
-      seen.length = 1;
-      hasSquare = false;
+      inWater?.removeFromParent();
+      inWater = null;
       thrown = null;
       bread.visible = false;
     },
   };
 }
 
-/** Whether what is drawn there takes in the middle of the rotunda. */
-function holdsPalace(object: Object3D): boolean {
-  if (!('geometry' in object)) return false;
-  const { geometry } = object as Mesh;
-  if (geometry.boundingBox === null) geometry.computeBoundingBox();
-  const box = geometry.boundingBox?.clone().applyMatrix4(object.matrixWorld);
-  return (
-    box !== undefined && P.x > box.min.x && P.x < box.max.x && P.z > box.min.z && P.z < box.max.z
-  );
+/**
+ * The building as the city draws it from further off, for the water alone: ripples hide what the
+ * near one has more, and the near one leaves out the walls that only the water would see.
+ */
+function findPlain(scene: Object3D): Mesh | null {
+  let found: Mesh | null = null;
+  scene.traverse((node) => {
+    if (found !== null || !(node instanceof CitySquare)) return;
+    const plain = node.levels[1]?.object;
+    if (!(plain instanceof Mesh)) return;
+    const whole = node.wholeOf(plain);
+    if (whole.boundingBox === null) whole.computeBoundingBox();
+    const box = whole.boundingBox?.clone().applyMatrix4(plain.matrixWorld);
+    if (box === undefined || P.x < box.min.x || P.x > box.max.x) return;
+    if (P.z > box.min.z && P.z < box.max.z) found = onlyInMirror(whole, plain);
+  });
+  return found;
 }

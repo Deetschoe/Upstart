@@ -43,6 +43,17 @@ export interface Mirror {
   dispose(): void;
 }
 
+/** `whole`, standing where `like` stands, that no camera but the one under the water sees. */
+export function onlyInMirror(whole: BufferGeometry, like: Mesh): Mesh {
+  const mesh = new Mesh(whole, like.material);
+  mesh.name = 'in-mirror';
+  mesh.receiveShadow = like.receiveShadow;
+  mesh.matrixAutoUpdate = false;
+  mesh.matrix.copy(like.matrixWorld);
+  mesh.layers.set(LAYER);
+  return mesh;
+}
+
 export function createMirror(
   host: WorldHost,
   name: string,

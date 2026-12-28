@@ -405,16 +405,16 @@ function* walk(b: PlaceBuilder, wing: number): Building<void> {
 }
 
 /**
- * Everything of stone, in the metres of the plan, over the floor of the rotunda. The two wings
- * get builders of their own: whoever stands under the dome sees one of them at most.
+ * Everything of stone, in the metres of the plan, over the floor of the rotunda. The columns of
+ * the two wings get builders of their own: from across the water the city's plain ones will do.
  */
 export function* carvePalace(
   b: PlaceBuilder,
   wings: readonly [south: PlaceBuilder, north: PlaceBuilder],
 ): Building<void> {
   yield* ground(b);
-  yield* walk(wings[0], -1);
-  yield* walk(wings[1], 1);
+  yield* walk(b, -1);
+  yield* walk(b, 1);
   rotunda(b);
   yield;
   dome(b);
@@ -423,14 +423,13 @@ export function* carvePalace(
     column(one.wing === 0 ? b : wings[one.wing < 0 ? 0 : 1], one);
     if (i % 6 === 5) yield;
   }
-  for (const [k, wing] of [-1, 1].entries()) {
-    const own = wings[k === 0 ? 0 : 1];
+  for (const wing of [-1, 1]) {
     for (let i = 0; i < P.columns; i += 3) {
       const turn = wing * (P.from + ((P.to - P.from) * i) / (P.columns - 1));
       for (const radius of [P.ringIn, P.ringOut]) {
         const [a, c] = onRing(radius, turn);
-        own.at(a, 0, -c, Math.atan2(-Math.cos(turn), -Math.sin(turn)), () => {
-          chest(own);
+        b.at(a, 0, -c, Math.atan2(-Math.cos(turn), -Math.sin(turn)), () => {
+          chest(b);
         });
       }
       yield;
