@@ -103,7 +103,10 @@ void main() {
     float beat = kind > 4.5 ? smoothstep(0.2, 0.5, sin(6.2831853 * farNow / far.w)) : 0.75 + 0.25 * sin(at.x * 3.1 + farNow * 1.7);
     float size = far.z * farNight * beat * stand * farPixel * 1.25;
     float turn = far.y * 2.0943951 + 0.5236;
-    clip.xy += vec2(cos(turn) * projectionMatrix[0][0], sin(turn) * projectionMatrix[1][1]) * size * clip.w;
+    // In the water it is a dash that lies on the swell, wider than it is high.
+    bool isDash = kind < 3.5 && far.w > 0.0;
+    vec2 shape = isDash ? vec2(far.w * (0.8 + 0.5 * sin(at.y * 1.7 + farNow * 0.9)), 0.36) : vec2(1.0);
+    clip.xy += vec2(cos(turn) * projectionMatrix[0][0], sin(turn) * projectionMatrix[1][1]) * shape * size * clip.w;
     if (farNight < 0.02) clip = vec4(2.0, 2.0, 2.0, 1.0);
   }
   // The camera draws nothing past three and a half kilometres. A hundred more are folded into the
@@ -174,9 +177,12 @@ void main() {
     float lit = dot(face, farSunward);
     float tone = 0.62 + 0.3 * smoothstep(0.02, 0.1, lit) + 0.26 * smoothstep(0.32, 0.62, lit);
     // The city is white from across the water, on its shady side as well.
-    if (vFar.y > 1.5) tone = max(tone, 0.84 - 0.42 * farNight);
+    // Its towers stand out from it, and by night all of it is dark but for the windows.
+    if (vFar.y > 2.5) tone *= 0.94;
+    else if (vFar.y > 1.5) tone = max(tone, 0.84);
+    if (vFar.y > 1.5) tone *= 1.0 - 0.5 * farNight;
     colour = paint * farGround * mix(tone, 1.0, smoothstep(26000.0, 60000.0, away));
-    colour += paint * farNight * vec3(0.05, 0.045, 0.06);
+    colour += paint * farNight * (vFar.y > 1.5 ? vec3(0.02, 0.018, 0.026) : vec3(0.05, 0.045, 0.06));
   } else if (kind < 1.5) {
     if (isBeach) kind = 1.0;
     colour = bayWater(vec3(0.0497, 0.2423, 0.2961) * farGround, away, air, farNight);

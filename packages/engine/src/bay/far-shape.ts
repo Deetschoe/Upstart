@@ -79,6 +79,12 @@ export class FarShape {
     this.index.push(a ?? 0, b ?? 0, c ?? 0);
   }
 
+  /** A lamp again in the water under it: a dash, `long` times as wide as a lamp of that size. */
+  glint(at: Point, hex: number, sizePx: number, long: number): void {
+    const [a, b, c] = [0, 1, 2].map((n) => this.corner(at, hex, FAR.lamp, n, sizePx, long));
+    this.index.push(a ?? 0, b ?? 0, c ?? 0);
+  }
+
   /** A sheet of fog that stands on a line, its top rising and falling between two heights. */
   fog(line: readonly Point[], topM: number, swellM: number, stepM: number): void {
     const whole = line.reduce((sum, to, i) => {

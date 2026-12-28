@@ -127,15 +127,16 @@ function lampLine(shape: FarShape, every: number, sizePx: number): void {
 function mirrored(shape: FarShape): void {
   for (const s of [SPAN.south, SPAN.north]) {
     for (const side of [-1, 1]) {
-      for (let y = 14; y < 190; y += 8) {
-        shape.lamp(over(s, side * DECK.side, -y), GLOW, 4.2 - y / 70);
+      for (let y = 14; y < 190; y += 7) {
+        shape.glint(over(s, side * DECK.side, -y), GLOW, 4.4 - y / 70, 2.4 - y / 130);
       }
     }
   }
   LAMPS.forEach((s, i) => {
     if (s < SPAN.southEnd || i % 2 === 0) return;
-    for (const long of [0.7, 0.85, 1, 1.2, 1.45]) {
-      shape.lamp(over(s, 7.4, -(deckY(s) + 7.7) * long), AMBER, 2.4 - Math.abs(long - 1) * 2.6);
+    for (const long of [0.7, 0.8, 0.9, 1, 1.12, 1.26, 1.44]) {
+      const size = 2.7 - Math.abs(long - 1) * 2.8;
+      shape.glint(over(s, 7.4, -(deckY(s) + 7.7) * long), AMBER, size, 2.6);
     }
   });
 }
