@@ -49,6 +49,10 @@ const NUDGES: readonly (readonly [alongFirst: number, alongSecond: number])[] = 
   [0, 4.8],
 ]);
 const MOST_POSTS = 2;
+/** Past the kerb of the street one stands on, a street that is there is still road. */
+const LEADS_M: readonly number[] = Object.freeze([14, 17, 20, 23, 26]);
+const LEADS_ASIDE_M: readonly number[] = Object.freeze([0, 3.5, -3.5]);
+const LEADS_LEAST = 4;
 
 function standAt(ground: SignGround, x: number, z: number): number | null {
   if (ground.isRoad(x, z) !== false || ground.isTaken(x, z)) return null;
@@ -71,15 +75,31 @@ function away(arm: CornerArm, x: number, z: number): { dirX: number; dirZ: numbe
   return { dirX: arm.dirX * side, dirZ: arm.dirZ * side };
 }
 
+/** Whether there is a street that way or the other. The city has alleys that were never built here. */
+function isThere(corner: Corner, arm: CornerArm, ground: SignGround): boolean {
+  return [1, -1].some((side) => {
+    const found = LEADS_M.filter((m) =>
+      LEADS_ASIDE_M.some((aside) => {
+        const x = corner.x + arm.dirX * side * m - arm.dirZ * aside;
+        const z = corner.z + arm.dirZ * side * m + arm.dirX * aside;
+        return ground.isRoad(x, z) !== false;
+      }),
+    );
+    return found.length >= LEADS_LEAST;
+  });
+}
+
 /**
  * Two posts, across from each other, as the city puts them up. `null` while the ground is on its
  * way: ask again.
  */
 export function spotsFor(corner: Corner, ground: SignGround): readonly SignSpot[] | null {
-  const [first, second] = corner.arms;
-  if (first === undefined || second === undefined) return [];
+  if (corner.arms.length < 2) return [];
   if (ground.heightAt(corner.x, corner.z) === null || ground.isRoad(corner.x, corner.z) === null)
     return null;
+  const arms = corner.arms.filter((arm) => isThere(corner, arm, ground));
+  const [first, second] = arms;
+  if (first === undefined || second === undefined) return [];
   const spots: SignSpot[] = [];
   // Round the crossing so that the second one asked is across from the first.
   for (const [a, b] of [
@@ -117,7 +137,7 @@ export function spotsFor(corner: Corner, ground: SignGround): readonly SignSpot[
         x,
         y,
         z,
-        plates: corner.arms.slice(0, 3).map((arm) => ({
+        plates: arms.slice(0, 3).map((arm) => ({
           name: arm.street.name,
           ...away(arm, ux, uz),
         })),

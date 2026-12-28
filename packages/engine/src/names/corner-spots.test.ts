@@ -56,6 +56,11 @@ describe('where the signs on a corner stand', () => {
       expect(Math.abs(Math.abs(z) - 6.5)).toBeGreaterThan(0.4);
     }
   });
+  it('puts up no sign for an alley that was never built', () => {
+    if (corner === undefined) throw new Error('no corner');
+    const only = ground({ isRoad: (_x, z) => Math.abs(z) < 6 });
+    expect(spotsFor(corner, only)).toEqual([]);
+  });
   it('waits for ground that has not come yet', () => {
     if (corner === undefined) throw new Error('no corner');
     expect(spotsFor(corner, ground({ heightAt: () => null }))).toBeNull();
