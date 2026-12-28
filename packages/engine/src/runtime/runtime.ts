@@ -1704,12 +1704,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const controlHints = createControlHints(defaultStoryStorage());
   /** Shown by {@link hintOnce} already, in this visit. */
   const hinted = new Set<ControlHint>();
+  /** The one for whoever has just arrived, until there is nothing in front of it. */
+  let arrivalHint: ControlHint | null = null;
+  /** Hints and the controller's greeting share one line, and take turns on it. */
+  let hintUntilS = 0;
   /** One control, at the moment it is of use. Once a visit, and only the first few visits. */
   function hintOnce(hint: ControlHint): void {
     if (hinted.has(hint)) return;
     hinted.add(hint);
     const shown = controlHints.take(hint, padInUse ? gamepad.labels : null);
-    if (shown !== null) hud.note(shown, CONTROL_HINT_MS);
+    if (shown === null) return;
+    hud.note(shown, CONTROL_HINT_MS);
+    hintUntilS = elapsedS + CONTROL_HINT_MS / 1000;
   }
   /**
    * The crafting grid, which is neither the bag nor the world.
@@ -4148,8 +4154,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (held || menuPadOwnsInput()) {
       return IDLE_FRAME;
     }
-    if (sampled.active && !padGreeted) {
+    if (sampled.active && !padGreeted && elapsedS >= hintUntilS) {
       padGreeted = true;
+      hintUntilS = elapsedS + CONTROL_HINT_MS / 1000;
       const { north, options: pauseButton } = gamepad.labels;
       hud.note(
         `${picture('pad', 'Controller ready')}${key(north)}Bag${key(pauseButton)}Pause`,
@@ -4952,6 +4959,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     for (let index = 0; index < inventory.quickSlots; index += 1) {
       quickView[index] = inventory.slots[index] ?? null;
     }
+    // Not behind the card a career opens with: it would be counted, and nobody would have read it.
+    if (
+      arrivalHint !== null &&
+      elapsedS >= hintUntilS &&
+      !held &&
+      !pauseMenu.open &&
+      !inventoryScreen.open &&
+      !chat.open &&
+      !layersBusy()
+    ) {
+      hintOnce(arrivalHint);
+      arrivalHint = null;
+    }
     hud.update({
       health: health / MAX_HEALTH,
       drunk: drunkenness.level,
@@ -5580,7 +5600,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       padInUse ||= padInHand;
       gamepad.release();
       if (!held && sfPreview !== null) {
-        hintOnce(session === 'career' ? 'phone' : 'fly');
+        arrivalHint = session === 'career' ? 'phone' : 'fly';
       }
     },
 
