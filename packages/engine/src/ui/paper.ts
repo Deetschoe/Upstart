@@ -35,7 +35,7 @@ const STYLE = `
 .up-icon svg{display:block}
 .up-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .up-key{display:inline-grid;place-items:center;flex:none;min-width:28px;height:28px;padding:0 7px;border-radius:6px;background:${INK};color:#fff;font:650 14px/1 ${FONT};white-space:nowrap;box-shadow:inset 0 -3px 0 rgba(0,0,0,.35)}
-.up-key[data-face]{padding:0 6px;font-size:17px;border-radius:50%}
+.up-key[data-face]{width:28px;padding:0;font-size:17px;border-radius:50%}
 .up-gauge{display:inline-block;flex:none;width:72px;height:10px;border-radius:3px;background:rgba(23,35,58,.16);box-shadow:inset 0 0 0 1.5px ${INK};overflow:hidden}
 .up-gauge i{display:block;height:100%;background:${BRIDGE};transform-origin:left}
 .up-key[data-hold]{box-shadow:inset 0 -3px 0 #ffb347}
