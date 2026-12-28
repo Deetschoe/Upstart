@@ -8,7 +8,9 @@
  */
 
 import { pushOut, type Blocker } from './blockers.js';
-import { SF_STEP_M } from './sf-heightfield.js';
+import { findSfKerbPark, sfSurfaceAt, type SfArrival, type SfRoadTest } from './sf-arrival.js';
+import { SF_STEP_M, type SfHeightfield } from './sf-heightfield.js';
+import { isSfPond } from './sf-ponds.js';
 
 /** What the ground is, for somebody about to be put down on it. */
 export type LandSurface = 'pavement' | 'road' | 'yard' | 'freeway' | 'sea';
@@ -27,6 +29,56 @@ export interface Landing {
   readonly x: number;
   readonly z: number;
   readonly headingRad: number;
+}
+
+/**
+ * The model stands in a frame: a wall round its outer edge, metres high, that belongs to no place
+ * and that nobody sees from inside. The heights have it as land like any other.
+ */
+const FRAME_M = 16;
+
+/** What the ground of the model is, for a map and for somebody who points at one. */
+export function sfLandAt(
+  field: SfHeightfield,
+  isRoad: SfRoadTest,
+  x: number,
+  z: number,
+): LandSurface {
+  const east = field.minX + field.cols * field.cellM;
+  const south = field.minZ + field.rows * field.cellM;
+  const inside = Math.min(x - field.minX, east - x, z - field.minZ, south - z);
+  if (inside < FRAME_M || field.isSea?.(x, z) === true || isSfPond(x, z)) return 'sea';
+  const surface = sfSurfaceAt(field, isRoad, x, z);
+  return surface === 'road' || surface === 'pavement' ? surface : 'yard';
+}
+
+/** Between the player and the camera at his back, a car is all there is to see. */
+const VIEW_BACK_M = 7;
+const VIEW_ASIDE_M = 3.4;
+const ALONG_M = 5.5;
+
+/** The kerb for the car of somebody who has just landed: near him, and out of his picture. */
+export function findKerbBeside(
+  field: SfHeightfield,
+  spot: SfArrival,
+  isRoad: SfRoadTest,
+): SfArrival | null {
+  const sin = Math.sin(spot.headingRad);
+  const cos = Math.cos(spot.headingRad);
+  let nearest: SfArrival | null = null;
+  for (const asideM of [0, ALONG_M, -ALONG_M]) {
+    const from = { ...spot, x: spot.x + cos * asideM, z: spot.z - sin * asideM };
+    const kerb = findSfKerbPark(field, from, isRoad);
+    if (kerb === null) continue;
+    const x = kerb.x - spot.x;
+    const z = kerb.z - spot.z;
+    const aheadM = x * sin + z * cos;
+    const isInView =
+      aheadM < 0 && aheadM > -VIEW_BACK_M && Math.abs(x * cos - z * sin) < VIEW_ASIDE_M;
+    if (!isInView) return kerb;
+    nearest ??= kerb;
+  }
+  return nearest;
 }
 
 interface Spot {
@@ -266,6 +318,11 @@ class Survey {
     }
     return best;
   }
+}
+
+/** Whether somebody can be put down on this very spot. */
+export function isLanding(ground: LandingGround, x: number, z: number): boolean {
+  return new Survey(ground).costOf(x, z) !== null;
 }
 
 /** Ashore from far out. Any landing will do first, then the best one near it. */

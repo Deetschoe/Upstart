@@ -21,7 +21,9 @@ const KINDS: Readonly<Record<MapPin['kind'], string>> = Object.freeze({
 export function kindOf(pin: MapPin): string {
   const [only, ...more] = pin.within ?? [];
   if (only === undefined) return KINDS[pin.kind];
-  return more.length === 0 ? COMPANY_TYPES[only.type] : `${String(more.length + 1)} startups`;
+  if (more.length > 0) return `${String(more.length + 1)} startups`;
+  // "Other" is an answer to "which kinds?", and none to "what is this?".
+  return only.type === 'other' ? 'Startup' : COMPANY_TYPES[only.type];
 }
 
 export interface CardState {

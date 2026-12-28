@@ -116,8 +116,8 @@ function cssColour(packed: number): string {
   return `#${packed.toString(16).padStart(6, '0')}`;
 }
 
-/** Sampling the land may take this much of a frame. The game goes on behind the map. */
-const SAMPLE_MS = 3;
+/** While nobody is looking: a crumb of every frame, until the whole city is ready to be opened. */
+const AHEAD_MS = 0.6;
 /** The coarse picture of a whole world, in samples along its longer side. */
 const COARSE = 420;
 /** The city on its own, which is where everybody is most of the time. */
@@ -233,8 +233,19 @@ export interface MapCanvas {
 }
 
 export interface MapLand {
-  /** Samples a little more of what is being looked at. True when there is more to see. */
-  grow(source: MapSource, look: MapLook, canvas: MapCanvas, stillMs: number): boolean;
+  /** Samples the city ahead of time, a little at every frame that the map is shut. */
+  prepare(source: MapSource): void;
+  /**
+   * Samples more of what is being looked at, for `forMs` of this frame. True when there is more to
+   * see.
+   */
+  grow(
+    source: MapSource,
+    look: MapLook,
+    canvas: MapCanvas,
+    stillMs: number,
+    forMs: number,
+  ): boolean;
   paint(source: MapSource, look: MapLook, view: MapView, canvas: MapCanvas): void;
 }
 
@@ -246,39 +257,56 @@ export function createMapLand(): MapLand {
   let sharp: Picture | null = null;
   let growing: Picture | null = null;
 
+  const isWhole = (each: Picture | null): boolean => each !== null && each.row >= each.high;
+
+  /** The two pictures that serve every look at this world. True while they are being made. */
+  function growWorld(source: MapSource, bounds: MapBounds, untilMs: number): boolean {
+    if (world === null || key !== source.key) {
+      ({ key } = source);
+      const longM = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
+      world = picture(bounds, longM / COARSE);
+      city = rough = sharp = growing = null;
+    }
+    if (!isWhole(world)) return !sample(world, source, untilMs);
+    city ??= picture({ ...bounds, maxZ: Math.min(bounds.maxZ, SEAM_Z) }, CITY_M);
+    return !isWhole(city) && !sample(city, source, untilMs);
+  }
+
   return {
-    grow(source, look, { wide, high }, stillMs): boolean {
+    prepare(source): void {
+      const { bounds, heightAt } = source;
+      if (heightAt === null || bounds === null) return;
+      if (key === source.key && isWhole(city)) return;
+      growWorld(source, bounds, performance.now() + AHEAD_MS);
+    },
+
+    grow(source, look, { wide, high }, stillMs, forMs): boolean {
       const { bounds, heightAt } = source;
       if (heightAt === null || bounds === null) return false;
-      const untilMs = performance.now() + SAMPLE_MS;
-      if (world === null || key !== source.key) {
-        ({ key } = source);
-        const longM = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
-        world = picture(bounds, longM / COARSE);
-        city = rough = sharp = growing = null;
-      }
-      if (world.row < world.high) {
-        sample(world, source, untilMs);
+      const untilMs = performance.now() + forMs;
+      if (key !== source.key || !isWhole(world)) {
+        growWorld(source, bounds, untilMs);
         return true;
       }
       const wants = windowOf(look, wide / high);
       if (stillMs >= SETTLE_MS && (sharp === null || !same(sharp.bounds, wants))) {
         const perM = look.spanM / Math.min(wide, SHARP_MAX);
-        if (rough === null || !same(rough.bounds, wants)) {
+        // Something quick first, unless what is there already is as good.
+        const isWorthIt = !isWhole(city) || perM * ROUGH < CITY_M;
+        if (isWorthIt && (rough === null || !same(rough.bounds, wants))) {
           rough = picture(wants, perM * ROUGH);
           growing = null;
         }
-        if (rough.row < rough.high) return sample(rough, source, untilMs);
-        growing ??= picture(wants, perM);
+        if (isWorthIt && rough !== null && !isWhole(rough)) return sample(rough, source, untilMs);
+        if (growing === null || !same(growing.bounds, wants)) growing = picture(wants, perM);
         if (!sample(growing, source, untilMs)) return false;
         sharp = growing;
-        growing = null;
+        rough = growing = null;
         return true;
       }
-      if (stillMs < SETTLE_MS) return false;
-      city ??= picture({ ...bounds, maxZ: Math.min(bounds.maxZ, SEAM_Z) }, CITY_M);
-      if (city.row < city.high) sample(city, source, untilMs);
+      if (stillMs < SETTLE_MS || isWhole(city)) return false;
       // Under the sharp one, so there is nothing new to see until the map moves.
+      growWorld(source, bounds, untilMs);
       return false;
     },
 
@@ -288,8 +316,8 @@ export function createMapLand(): MapLand {
       ctx.fillRect(0, 0, wide, high);
       if (source.heightAt !== null && key === source.key) {
         if (world !== null) paste(ctx, world, view);
-        if (city !== null && city.row >= city.high) paste(ctx, city, view);
-        if (rough !== null && rough.row >= rough.high) paste(ctx, rough, view);
+        if (city !== null && isWhole(city)) paste(ctx, city, view);
+        if (rough !== null && isWhole(rough)) paste(ctx, rough, view);
         if (sharp !== null) paste(ctx, sharp, view);
       }
       if (source.gridM > 0 && source.boxes !== null) paintGrid(canvas, source.gridM, view);

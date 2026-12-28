@@ -5,6 +5,7 @@ import {
   filterPins,
   flipGroup,
   flipType,
+  groupsHere,
   NO_FILTER,
   readFilter,
   stepFilter,
@@ -86,6 +87,14 @@ describe('the filters of the map', () => {
       'sights',
     ]);
     expect(stepFilter(NO_FILTER, -1, counts).groups).toEqual(['sights']);
+  });
+
+  it('numbers the kinds that are there, with no gap for one that is not', () => {
+    const pins: readonly MapPin[] = [
+      { id: 'a', name: 'A', kind: 'park', x: 0, z: 0 },
+      { id: 'b', name: 'B', kind: 'cafe', x: 0, z: 0 },
+    ];
+    expect(groupsHere(countPins(pins))).toEqual(['cafes', 'parks']);
   });
 
   it('remembers what was chosen, and survives a save it cannot read', () => {

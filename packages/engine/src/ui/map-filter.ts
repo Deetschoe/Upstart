@@ -66,6 +66,11 @@ export function countPins(pins: readonly MapPin[]): MapCounts {
   return { groups, types };
 }
 
+/** The kinds this world has any of, which is what the buttons are and what the numbers count. */
+export function groupsHere({ groups }: MapCounts): readonly MapGroup[] {
+  return MAP_GROUP_IDS.filter((id) => groups[id] > 0);
+}
+
 /** The pins that are left, each with only those of its companies that were asked for. */
 export function filterPins(pins: readonly MapPin[], filter: MapFilter): readonly MapPin[] {
   const { groups, types } = filter;
@@ -98,8 +103,7 @@ export function flipType(filter: MapFilter, type: CompanyType): MapFilter {
 /** For a controller: one filter after another, everything first, and round again. */
 export function stepFilter(filter: MapFilter, by: number, counts: MapCounts): MapFilter {
   const all: MapFilter[] = [NO_FILTER];
-  for (const group of MAP_GROUP_IDS) {
-    if (counts.groups[group] === 0) continue;
+  for (const group of groupsHere(counts)) {
     all.push({ groups: [group], types: [] });
     if (group !== 'startups') continue;
     for (const type of COMPANY_TYPE_IDS) {

@@ -7,11 +7,19 @@ import { LAND_MAX_X, LAND_MAX_Z, GRID_X0 } from '../airport/land.js';
 import { STAND_M } from '../places/doors.js';
 import { PLACE_PINS } from '../places/place-pins.js';
 import { landingFor } from './map-landing.js';
-import { sfSurfaceAt } from './sf-arrival.js';
 import { decodeSfGround } from './sf-ground.js';
 import { SF_STEP_M } from './sf-heightfield.js';
-import { blockedBy, findDoorLanding, findLanding, type LandingGround } from './sf-landing.js';
+import {
+  blockedBy,
+  findDoorLanding,
+  findKerbBeside,
+  findLanding,
+  isLanding,
+  sfLandAt,
+  type LandingGround,
+} from './sf-landing.js';
 import { withSfSea } from './sf-sea.js';
+import { LANDMARKS, PARKS } from './sf-sights.js';
 import { SIGHT_PINS } from './sight-pins.js';
 
 const GROUND = new URL('../../../../content/sf/ground.bin', import.meta.url);
@@ -68,13 +76,8 @@ describe.skipIf(!existsSync(GROUND))('coming down in San Francisco', async () =>
   );
   const field = withSfSea(sf.heightfield, sf.isRoad);
   const south = createGround();
-  const surfaceAt: LandingGround['surfaceAt'] = (x, z) => {
-    const added = south.surfaceAt(x, z);
-    if (added !== null) return added;
-    if (field.isSea?.(x, z) === true) return 'sea';
-    const surface = sfSurfaceAt(field, sf.isRoad, x, z);
-    return surface === 'road' || surface === 'pavement' ? surface : 'yard';
-  };
+  const surfaceAt: LandingGround['surfaceAt'] = (x, z) =>
+    south.surfaceAt(x, z) ?? sfLandAt(field, sf.isRoad, x, z);
   const city: LandingGround = {
     heightAt: (x, z) => south.heightAt(x, z) ?? field.heightAt(x, z),
     isSea: (x, z) => surfaceAt(x, z) === 'sea',
@@ -84,6 +87,11 @@ describe.skipIf(!existsSync(GROUND))('coming down in San Francisco', async () =>
   const { minX, minZ, cols, cellM } = field;
   const east = Math.max(LAND_MAX_X, minX + cols * cellM);
   const west = Math.min(GRID_X0, minX);
+
+  it('does not take the frame round the model for land', () => {
+    expect(field.heightAt(1908, -2966)).toBeGreaterThan(5);
+    expect(surfaceAt(1908, -2966)).toBe('sea');
+  });
 
   /** Dry, off the freeway, with room to turn round, and no roof: there is a way to a street. */
   function expectSafe(spot: { readonly x: number; readonly z: number }, from: string): void {
@@ -110,6 +118,38 @@ describe.skipIf(!existsSync(GROUND))('coming down in San Francisco', async () =>
       if (spot !== null) expectSafe(spot, from);
     }
   }, 30_000);
+
+  it('leaves the car at a kerb, and hardly ever between the player and the camera', () => {
+    const roll = dice(7);
+    let kerbs = 0;
+    let hides = 0;
+    for (let press = 0; press < 200; press += 1) {
+      const spot = findLanding(
+        city,
+        minX + roll() * (field.cols * cellM),
+        minZ + roll() * (field.rows * cellM),
+      );
+      const kerb = spot === null ? null : findKerbBeside(field, spot, sf.isRoad);
+      if (spot === null || kerb === null) continue;
+      kerbs += 1;
+      expect(sf.isRoad(kerb.x, kerb.z)).toBe(true);
+      const [sin, cos] = [Math.sin(spot.headingRad), Math.cos(spot.headingRad)];
+      const [dx, dz] = [kerb.x - spot.x, kerb.z - spot.z];
+      const aheadM = dx * sin + dz * cos;
+      if (aheadM < 0 && aheadM > -6 && Math.abs(dx * cos - dz * sin) < 2) hides += 1;
+    }
+    expect(kerbs).toBeGreaterThan(100);
+    expect(hides / kerbs).toBeLessThan(0.05);
+  }, 30_000);
+
+  it('knows a lake from a lawn, and the lawns to be put down on in every park', () => {
+    // The lagoon of the Palace of Fine Arts, on its hill.
+    expect(field.isSea?.(-2500, -2700)).toBe(false);
+    expect(surfaceAt(-2500, -2700)).toBe('sea');
+    for (const { name, stand } of [...PARKS, ...LANDMARKS]) {
+      expect(isLanding(city, stand.x, stand.z), name).toBe(true);
+    }
+  });
 
   it('comes to every place on the map, and to the outside of every door', () => {
     const { buildings } = JSON.parse(readFileSync(COMPANIES, 'utf8')) as {

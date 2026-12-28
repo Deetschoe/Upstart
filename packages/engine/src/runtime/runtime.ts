@@ -161,6 +161,7 @@ import { createDoorFade } from '../places/door-fade.js';
 import { PLACE_PINS } from '../places/place-pins.js';
 import { landingFor } from '../world/map-landing.js';
 import { SIGHT_PINS } from '../world/sight-pins.js';
+import { straightRoads } from '../ui/map-streets.js';
 import { createWaypoint } from '../world/waypoint.js';
 import { createAccessibilityState, type AccessibilityState } from '../ui/accessibility.js';
 import type { GameMode as SessionMode, LoadProgress } from '../ui/main-menu.js';
@@ -236,7 +237,13 @@ import {
   type SfKerbside,
 } from '../world/sf-arrival.js';
 import { resolveSfWalk } from '../world/sf-heightfield.js';
-import { blockedBy, LANDING_REACH_M, type LandSurface } from '../world/sf-landing.js';
+import {
+  blockedBy,
+  findKerbBeside,
+  LANDING_REACH_M,
+  sfLandAt,
+  type LandSurface,
+} from '../world/sf-landing.js';
 import { withSfSea } from '../world/sf-sea.js';
 import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
 
@@ -3200,13 +3207,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     session === 'free' && sfPreview !== null && health > 0 && !held && !layersBusy();
 
   /** What the city's ground is, on the model and on the land that a layer has added to it. */
-  function landInSf(preview: SfPreview, x: number, z: number): LandSurface {
-    const added = layers?.surfaceAt(x, z) ?? null;
-    if (added !== null) return added;
-    const { heightfield, isRoad } = preview;
-    if (heightfield.isSea?.(x, z) === true) return 'sea';
-    const surface = sfSurfaceAt(heightfield, isRoad, x, z);
-    return surface === 'road' || surface === 'pavement' ? surface : 'yard';
+  function landInSf(
+    { heightfield, isRoad }: Pick<SfPreview, 'heightfield' | 'isRoad'>,
+    x: number,
+    z: number,
+  ): LandSurface {
+    return layers?.surfaceAt(x, z) ?? sfLandAt(heightfield, isRoad, x, z);
   }
 
   /**
@@ -3256,7 +3262,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       animator?.hold(null);
       placePlayer(spot);
       if (vehicleNet === null) {
-        const kerb = findSfKerbPark(preview.heightfield, spot, preview.isRoad);
+        const kerb = findKerbBeside(preview.heightfield, spot, preview.isRoad);
         if (kerb !== null && layers?.landAt(spot.x, spot.z) == null) {
           car.park(kerb.x, kerb.z, kerb.headingRad);
           car.groundY = drivableHeightAt(kerb.x, kerb.z);
@@ -3315,15 +3321,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       sfMapSource = null;
       return cityMapSource;
     }
-    const preview = sfPreview;
-    sfMapSource ??= Object.freeze({
+    if (sfMapSource !== null) return sfMapSource;
+    const { heightfield, isRoad } = sfPreview;
+    const drawn = { heightfield, isRoad: straightRoads(heightfield, isRoad) };
+    sfMapSource = Object.freeze({
       key: 'sf',
       label: 'San Francisco',
       rampM: SF_MAP_RAMP_M,
       bounds: withLand(sfPreview.bounds),
       followM: 0,
       heightAt: sfHeightAt,
-      surfaceAt: (x: number, z: number) => landInSf(preview, x, z),
+      surfaceAt: (x: number, z: number) => landInSf(drawn, x, z),
       boxes: null,
       gridM: SF_MAP_GRID_M,
     });

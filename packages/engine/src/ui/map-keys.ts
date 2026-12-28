@@ -1,7 +1,6 @@
 /** Keys and a controller on the map. Walking stays on `WASD` and the left stick. */
 
 import { padLabels } from '../input/gamepad.js';
-import { MAP_GROUP_IDS, type MapGroup } from './map-filter.js';
 
 const STICK_REST = 0.2;
 const TRIGGER_REST = 0.12;
@@ -55,7 +54,8 @@ export interface MapKeysOptions {
   readonly root: HTMLElement;
   readonly isOpen: () => boolean;
   readonly onAction: (action: MapAction) => void;
-  readonly onGroup: (group: MapGroup) => void;
+  /** The filter with this number was asked for, counted from the left and from one. */
+  readonly onNumber: (nth: number) => void;
   /** The keys or the pad were used to do something here. */
   readonly onHand: (hand: Exclude<MapInput, 'mouse'>) => void;
 }
@@ -74,7 +74,7 @@ const standardPad = (): Gamepad | null =>
   navigator.getGamepads().find((pad) => pad?.mapping === 'standard') ?? null;
 
 export function createMapKeys(options: MapKeysOptions): MapKeys {
-  const { root, isOpen, onAction, onGroup, onHand } = options;
+  const { root, isOpen, onAction, onNumber, onHand } = options;
   const held = new Set<string>();
   let padWas: readonly boolean[] = [];
   let keyAtMs = -Infinity;
@@ -97,12 +97,11 @@ export function createMapKeys(options: MapKeysOptions): MapKeys {
       event.stopImmediatePropagation();
       return;
     }
-    const group = /^Digit([1-9])$/.exec(code)?.[1];
+    const nth = /^Digit([1-9])$/.exec(code)?.[1];
     const action = Object.hasOwn(KEYS, code) ? KEYS[code] : undefined;
     if (code.startsWith('Arrow')) held.add(code);
-    else if (group !== undefined) {
-      const id = MAP_GROUP_IDS[Number(group) - 1];
-      if (id !== undefined && !event.repeat) onGroup(id);
+    else if (nth !== undefined) {
+      if (!event.repeat) onNumber(Number(nth));
     } else if (action === undefined) return;
     else if (!event.repeat || REPEATS.has(action)) {
       if (action !== 'close') onHand('keys');

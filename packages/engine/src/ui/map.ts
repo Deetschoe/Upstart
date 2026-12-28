@@ -23,11 +23,13 @@ import {
   filterPins,
   flipGroup,
   flipType,
+  groupsHere,
   readFilter,
   stepFilter,
   writeFilter,
   MAP_GROUPS,
   type MapFilter,
+  type MapGroup,
 } from './map-filter.js';
 import { groupingScale, groupPins, placesIn, type PinGroup } from './map-groups.js';
 import { createMapHand, SAME_SPOT_PX } from './map-hand.js';
@@ -133,6 +135,13 @@ const PAN_RATE = 0.7;
 const GLIDE_RATE = 16;
 /** While the player is walking, the map follows him in steps of this much of its width. */
 const FOLLOW_SLACK = 0.2;
+/**
+ * How much of a frame may go into sampling the land: a part of whatever the frame took, so that a
+ * slow machine is not also a slow map, and never enough to make a long frame of a short one.
+ */
+const SAMPLE_PART = 0.22;
+const SAMPLE_MIN_MS = 3;
+const SAMPLE_MAX_MS = 8;
 /** A finger's width, and a mouse needs no more. */
 const REACH_PX = 19;
 
@@ -183,6 +192,8 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   /** Where he was going before the last press, for the press that turns out to be the first of two. */
   let before: MapPin | null = null;
   let visible: readonly MapPin[] = [];
+  /** The filters in this world, in the order of their buttons. */
+  let numbered: readonly MapGroup[] = [];
   let groups: readonly PinGroup[] = [];
   let signs: readonly Sign[] = [];
   let groupedFor: readonly unknown[] = [];
@@ -204,7 +215,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   }
 
   function send(to: MapLook): void {
-    wants = keepInside(to, limits(), wide / high);
+    wants = keepInside(to, limits(), wide / high, hand !== 'mouse');
   }
 
   /** Straight there: a map under a finger must not swim after it. */
@@ -380,8 +391,9 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     onAction: (action) => {
       act[action]();
     },
-    onGroup: (group) => {
-      setFilter(flipGroup(filter, group));
+    onNumber: (nth) => {
+      const group = numbered[nth - 1];
+      if (group !== undefined) setFilter(flipGroup(filter, group));
     },
     onHand: (to) => {
       hand = to;
@@ -455,6 +467,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     if (madeOf.every((each, n) => each === groupedFor[n])) return;
     if (now.pins !== groupedFor[0] || filter !== groupedFor[1]) {
       bar.update(now.pins, filter);
+      numbered = groupsHere(countPins(now.pins));
       visible = filterPins(now.pins, filter);
       if (chosen !== null && chosen.kind !== 'spot') {
         const { id } = chosen;
@@ -543,7 +556,8 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
 
   /** The keys, for whoever is using them. A hand on the mouse can see what there is to press. */
   function nameKeys(now: MapFrame): void {
-    const as = `${hand} ${String(now.canGo)}`;
+    const last = numbered.length;
+    const as = `${hand} ${String(now.canGo)} ${String(last)}`;
     if (as === lineFor) return;
     lineFor = as;
     keyLine.style.display = hand === 'mouse' ? 'none' : 'flex';
@@ -564,7 +578,12 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
             hint('Next', labels.dpadUp),
             hint('Me', labels.dpadDown),
           ]
-        : [hint('Zoom', '-', '+'), hint('Show', '1', '6'), hint('Next', 'N'), hint('Me', 'Home')]),
+        : [
+            hint('Zoom', '-', '+'),
+            hint('Show', '1', String(last)),
+            hint('Next', 'N'),
+            hint('Me', 'Home'),
+          ]),
       ...(now.canGo ? [hint('Go here', isPad ? labels.west : 'G')] : []),
       hint('Waypoint', isPad ? labels.south : 'Enter'),
     );
@@ -661,7 +680,8 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     }
     arrange(now);
     if (landOn !== null) {
-      if (land.grow(from, look, landOn, nowMs - movedAtMs)) isLandDirty = true;
+      const forMs = Math.min(SAMPLE_MAX_MS, Math.max(SAMPLE_MIN_MS, deltaS * 1000 * SAMPLE_PART));
+      if (land.grow(from, look, landOn, nowMs - movedAtMs, forMs)) isLandDirty = true;
       // Footprints stream in, so a world made of them is stale the moment it is drawn.
       if (isLandDirty || (from.boxes !== null && nowMs - landAtMs >= BOXES_REDRAW_MS)) {
         isLandDirty = false;
@@ -689,7 +709,10 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
         // A world with nothing to draw has no map to open.
         else if (source !== null) show();
       }
-      if (!open) return;
+      if (!open) {
+        if (source !== null) land.prepare(source);
+        return;
+      }
       if (source === null) {
         hide();
         return;

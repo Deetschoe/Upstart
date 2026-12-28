@@ -55,6 +55,11 @@ describe('moving the map', () => {
     expect(keepInside({ x: 500, z: 500, spanM: 9000 }, LIMITS, 1)).toMatchObject({ x: 0, z: 0 });
   });
 
+  it('lets keys and a pad aim at a place on the edge of the world, and no farther', () => {
+    const edge = keepInside({ x: 9000, z: -1990, spanM: 2000 }, LIMITS, 2, true);
+    expect(edge).toMatchObject({ x: 3000, z: -1990 });
+  });
+
   it('knows a lawn from the street beside it', () => {
     const lawn = [0, 0, 10, 0, 10, 10, 0, 10];
     expect(isInRing(lawn, 5, 5)).toBe(true);

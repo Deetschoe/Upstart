@@ -127,7 +127,7 @@ const STYLE = `
 .upm-tools div{display:flex;flex-direction:column;gap:1.5px;border-radius:7px;${RING};background:${INK};overflow:hidden}
 .upm-tools div button{border-radius:0;box-shadow:none}
 .upm-tools div button:focus-visible{outline-offset:-3px}
-.upm-card{position:absolute;left:0;top:0;display:none;flex-direction:column;gap:9px;width:max-content;min-width:190px;max-width:270px;padding:11px 12px 12px;border-radius:8px;background:${PAPER};box-shadow:0 0 0 1.5px ${INK},0 3px 0 1.5px rgba(23,35,58,.28);cursor:default}
+.upm-card{position:absolute;left:0;top:0;display:none;flex-direction:column;gap:9px;width:max-content;min-width:190px;max-width:330px;padding:11px 12px 12px;border-radius:8px;background:${PAPER};box-shadow:0 0 0 1.5px ${INK},0 3px 0 1.5px rgba(23,35,58,.28);cursor:default}
 .upm-name{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:700;line-height:1.15}
 .upm-name i{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:6px;color:#fff}
 .upm-name span{display:block;font-size:12px;font-weight:600;color:${INK_SOFT};margin-top:2px}

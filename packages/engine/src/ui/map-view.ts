@@ -93,14 +93,25 @@ export function mapWorldZ(view: MapView, py: number): number {
   return view.originZ + py / view.scale;
 }
 
-/** Keeps the edge of the world at the edge of the map, or a small world in the middle of it. */
-export function keepInside(look: MapLook, limits: MapLimits, aspect: number): MapLook {
+/**
+ * Keeps the edge of the world at the edge of the map, or a small world in the middle of it.
+ *
+ * @param isAimed Somebody without a pointer points with the middle of the map, so that has to get
+ * to the edge of the world too.
+ */
+export function keepInside(
+  look: MapLook,
+  limits: MapLimits,
+  aspect: number,
+  isAimed = false,
+): MapLook {
   const { bounds, minSpanM, maxSpanM } = limits;
   const spanM = Math.min(maxSpanM, Math.max(minSpanM, look.spanM));
   if (bounds === null) return { ...look, spanM };
+  const wideM = isAimed ? 0 : spanM;
   return {
-    x: within(look.x, bounds.minX, bounds.maxX, spanM),
-    z: within(look.z, bounds.minZ, bounds.maxZ, spanM / aspect),
+    x: within(look.x, bounds.minX, bounds.maxX, wideM),
+    z: within(look.z, bounds.minZ, bounds.maxZ, wideM / aspect),
     spanM,
   };
 }

@@ -773,7 +773,7 @@ the map reaches the game behind it, though you can still walk.
 | Move        | Drag                                 | Arrows        | Right stick       |
 | Zoom        | Wheel, pinch, the two buttons        | `+` `-`       | R2, L2            |
 | Back to you | The arrow button                     | `Home`        | D-pad down        |
-| Filters     | Press one, or several                | `1`–`6`       | L1, R1            |
+| Filters     | Press one, or several                | `1`, `2` …    | L1, R1            |
 | Next place  | Point at a sign for its name         | `N`           | D-pad up          |
 | Waypoint    | Press the place, then the flag       | `Enter`       | Cross             |
 | Go here     | Press it, then **Go here**. Or twice | `G`           | Square            |
@@ -789,12 +789,12 @@ company list into; a new one fails its test until it has a type. What was chosen
 `upstart.map`. Signs that would overlap become one with a number, and pressing it goes closer. The
 companies of one building share one sign and its card lists them.
 
-**Parks and sights** are `world/sf-sights.ts`: 33 parks with their outlines, from OpenStreetMap and
+**Parks and sights** are `world/sf-sights.ts`: 32 parks with their outlines, from OpenStreetMap and
 tested against it, 8 landmarks, and somewhere to stand in front of each. Only what the model has is
 there.
 
 **Go here is only in Free Roam** (`world/sf-landing.ts`). It fades, and you stand at the nearest safe
-place: pavement first, then a street or open ground, never a roof, the sea, a wall or a freeway where
+place: pavement first, then a street or open ground, never a roof, water, a wall or a freeway where
 there is anything else, with your back to the houses. At a company, a café or home it is outside the
 door, facing it. Whatever you were driving, riding or flying stays behind, and your car comes to a kerb
 nearby if there is one. In a career, the story and the Mission it is not offered, a press on the map
@@ -805,7 +805,8 @@ moves the waypoint, and two presses zoom: getting there is part of the game.
 
 **It costs nothing while nobody touches it.** Land is on the lower canvas and signs on the upper one,
 and each is drawn again only when something on it changed. The city's land is painted once into a kept
-picture, at most 3 ms of it a frame, so opening the map is not a long frame. The Mission is a window
+picture: 0.6 ms of every frame while the map is shut, until there is all of it, and about a fifth of a
+frame while it is open and there is something sharper to be had. So opening it is not a long frame. The Mission is a window
 round the player with the footprints that are loaded, redrawn at most twice a second.
 
 ## Chat
