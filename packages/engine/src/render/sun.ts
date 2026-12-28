@@ -141,11 +141,12 @@ const FILL_INTENSITY_NIGHT = 4.5;
  * Windows, lamps and road glow by themselves, which lit a night street but not the person in it:
  * their clothes and face come from ordinary Lambert materials and were a silhouette on a bright
  * pavement. This reaches every material without touching one. It is a second hemisphere and not a
- * lamp because it has no direction, so it needs no shadow, and the ground half is strong because
- * lamplight comes back off the pavement: that is what lights a face under a cap.
+ * lamp because it has no direction, so it needs no shadow. The sky half is moonlight, which keeps
+ * the ground and the roofs blue. The ground half is warm and the stronger one, because lamplight
+ * comes back off the pavement: that is what lights a face under a cap, and what keeps a red coat red.
  */
-const COLOUR_STREET_ABOVE = new Color(0.25, 0.35, 0.82);
-const COLOUR_STREET_BELOW = new Color(0.42, 0.3, 0.8);
+const COLOUR_STREET_ABOVE = new Color(0.3, 0.38, 0.82);
+const COLOUR_STREET_BELOW = new Color(1.3, 0.62, 0.5);
 /** By day it is what makes shade violet and not grey: more blue than any wall has, and no green. */
 const COLOUR_SHADE_DAY = new Color(0.4, 0.24, 1.25);
 /** At sunset the sky itself is orange, so its shade has to be put back to blue against that. */

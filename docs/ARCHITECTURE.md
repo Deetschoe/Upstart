@@ -535,6 +535,8 @@ Built since Phase 0, and therefore no longer deferred:
   code, once. `AIR_WASH` in the same file tints whatever is far off with the sky, under the fog, and
   every shader a far building can have includes it. `render/sun.ts` keeps shade violet by day and
   blue at night through the two hemisphere lights, so there is still one sun and one shadow caster.
+  At night the lower half of the second one is warm, for lamplight off the pavement: without it the
+  people in the street are darker than the street.
   No picture, pass or light was added.
 - **The picture's last step.** `render/film.ts` draws the world into a target instead of the canvas,
   spreads what is bright (lit windows, lamps, headlights) and puts one colour grade over it: six

@@ -61,7 +61,7 @@ void sfLots(inout vec3 colour, vec2 at, float px) {
   colour = mix(lot, vec3(0.23, 0.205, 0.21), smoothstep(4.0, 14.0, px));
 }
 
-// The last streets before the peninsula, whose land is one long meadow: see airport/peninsula.ts.
+// The last streets before the peninsula, whose land is one long meadow: see MEADOW in airport/chunk.ts.
 void sfSouth(inout vec3 colour, vec2 at, float px) {
   float on = smoothstep(1690.0, 1868.0, at.y + 70.0 * (cityNoise(at * 0.021) - 0.5));
   if (on <= 0.0) return;

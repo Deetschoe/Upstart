@@ -17,8 +17,9 @@
  * They used to be Lambert, lit by the sun like a building. A building is a solid; a cloud passes
  * light through, so its far side is nearly as bright as its near one. Lit as a solid, every facet
  * turned from the sun went grey, and from the street — which sees mostly those — the sky was full
- * of floating boulders. So the shading is one soft top-to-bottom gradient in the vertex colours,
- * on an unlit material like the rest of the sky, and {@link Clouds.update} multiplies in the time
+ * of floating boulders. So the shading is in the vertex colours, on an unlit material like the rest
+ * of the sky: `withPaperClouds` in sky-paint.ts cuts it into one lit side and one shaded one, and
+ * {@link Clouds.update} multiplies in the time
  * of day: white at noon, the sun's own gold near the horizon, nearly gone at night.
  *
  * ## Why the field is centred on the camera
@@ -177,8 +178,8 @@ const COLOUR_CLOUD_BASE = 0xd5e1ef;
  * The tint the vertex colours are multiplied by, from full dark to full daylight.
  *
  * Day is exactly white so the buffer above is what actually ships at noon. Night is the whole
- * colour of the cloud, since nothing lights it: a little above the `0x0a0f1c` sky, so the layer
- * is a shape against the stars and not a glow.
+ * colour of the cloud, since nothing lights it: close to the `0x122a48` sky, so the layer is a
+ * shape against the stars and not a glow.
  */
 const COLOUR_TINT_DAY = 0xffffff;
 const COLOUR_TINT_NIGHT = 0x222b3d;

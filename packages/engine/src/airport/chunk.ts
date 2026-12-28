@@ -38,6 +38,11 @@ const PAVING = 0xa5a196;
 const PAINT = 0xe6e4da;
 const YELLOW = 0xe0b13c;
 const BARRIER = 0xb4b2aa;
+/**
+ * The green the city's own last streets end in, `sfSouth` in render/sf-ground-shader.ts: any other
+ * one draws a line across the ground where the model stops.
+ */
+const MEADOW = 0x69976c;
 const WORKS_NAMES: readonly string[] = Object.freeze([
   'SALAMI', 'BIOTECH', 'MORE BIOTECH', 'COLD STORAGE', 'PIVOT LABS', 'PRINTING', 'ROBOTS', 'YEAST CO',
 ]); // prettier-ignore
@@ -68,14 +73,14 @@ export function* buildChunk(
   const paintAt = (x: number, z: number, y: number): number => {
     const inland = inlandAt(x, z);
     if (inland < 55) return 0xbfb293;
-    if (isAirport(x, z)) return 0x8d9a68;
+    if (isAirport(x, z)) return MEADOW;
     const slope = town.slopeAt(x, z);
     if (slope > 0.42) return 0x9c8a63;
     const dry = hash2(Math.round(x / 80), Math.round(z / 80));
     if (slope > 0.17 || y > 120) return dry > 0.45 ? 0xb8a566 : 0xa39a5c;
-    if (town.homesAt(x, z)) return dry > 0.5 ? 0x8ea06a : 0xa3a678;
+    if (town.homesAt(x, z)) return dry > 0.5 ? MEADOW : 0x7ba274;
     if (z < 2300) return 0xb3ad9b;
-    return dry > 0.6 ? 0xa7a588 : dry > 0.25 ? 0x9aa07a : 0xaca58f;
+    return dry > 0.6 ? 0xa7a588 : dry > 0.25 ? 0x7ea078 : 0xaca58f;
   };
   const cellAt = (grid: HeightGrid, i: number, j: number): void => {
     const west = grid.x0 + i * grid.dx;
