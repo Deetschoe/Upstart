@@ -34,6 +34,7 @@ import type {
 } from '../runtime/world-layer.js';
 import { setOfficeDoorways } from '../world/doorways.js';
 import type { CareerDoor, CompaniesOptions, WorkJob } from './contract.js';
+import { parcelStandIn } from './courier-parcel.js';
 import { createElevatorPanel, elevatorStops } from './elevator-panel.js';
 import { markOf, streetColour } from './entrance-marks.js';
 import { buildHome, CAREER_HOME, type BedKind, type HomeRoom } from './home.js';
@@ -542,7 +543,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
 
   return {
     id: OWNER,
-    standIns: () => placeStandIns([signs.material]),
+    standIns: () => [...placeStandIns([signs.material]), parcelStandIn(materials)],
 
     update(frame): void {
       frameNow = frame;
