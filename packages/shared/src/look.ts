@@ -44,7 +44,14 @@ export type Top = (typeof TOPS)[number];
 export const BOTTOMS = Object.freeze(['trousers', 'shorts', 'joggers'] as const);
 export type Bottom = (typeof BOTTOMS)[number];
 
-export const HATS = Object.freeze(['none', 'cap', 'beanie', 'bucket', 'headphones'] as const);
+export const HATS = Object.freeze([
+  'none',
+  'cap',
+  'beanie',
+  'bucket',
+  'headphones',
+  'helmet',
+] as const);
 export type Hat = (typeof HATS)[number];
 
 export const EYEWEAR = Object.freeze(['none', 'round', 'square', 'shades', 'visor'] as const);
