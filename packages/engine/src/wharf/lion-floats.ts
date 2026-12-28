@@ -15,7 +15,7 @@ const EDGE: Paint = Object.freeze({ hex: 0x4a4038 });
 const TAR: Paint = Object.freeze({ hex: 0x2c2723 });
 const PILE: Paint = Object.freeze({ hex: 0x51453a });
 /** The float with the sign that says where one is, for the photographs. */
-export const NAMED = 28;
+export const NAMED = 15;
 
 /** One float, its boards at nought, z along it. */
 function float(b: PlaceBuilder, i: number): void {
@@ -49,7 +49,7 @@ const SIGN_YAW = 2.5;
 /** A board on two legs with the name of the pier on either side, blue on white. */
 function sign(b: PlaceBuilder): void {
   const wood: Paint = { hex: 0x8b6b48 };
-  for (const x of [-1.05, 1.05]) b.box(x, 0, 0, 0.12, 2.1, 0.12, wood);
+  for (const x of [-1.37, 1.37]) b.box(x, 0, 0, 0.12, 2.1, 0.12, wood);
   b.box(0, 1.02, 0, 2.62, 0.86, 0.06, { hex: 0x1d3f97 });
   b.box(0, 1.08, 0, 2.5, 0.74, 0.1, { hex: 0xf4f4ef });
   for (const back of [0, Math.PI]) {
@@ -113,7 +113,8 @@ export function createFloats(host: WorldHost, name: string, at: Origin): Floats 
 /** What stands still between them: tall timbers, white with what the gulls leave. */
 export function addPiles(b: PlaceBuilder, at: Origin): void {
   FLOATS.forEach(([x, z, yaw], i) => {
-    if (i % 3 === 2) return;
+    // None in front of the sign either.
+    if (i % 3 === 2 || i === NAMED) return;
     const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
     const [u, v] = [i % 2 === 0 ? 2.1 : -2.3, FLOAT.wide / 2 + 0.33];
     const [px, pz] = [x + u * s + v * c - at.x, z + u * c - v * s - at.z];

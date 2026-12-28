@@ -235,10 +235,11 @@ export function createHerd(
       let nearest = 3;
       for (const other of others) {
         const on = overlap(x, z, yaw, me.long, other);
-        cost += Math.max(0, on - 0.55) * (me.rank > other.rank ? 2 : 3.4);
+        cost += Math.max(0, on - 0.3) * (me.rank > other.rank ? 1.3 : 2.2);
         nearest = Math.min(nearest, Math.hypot(x - other.x, z - other.z));
       }
-      cost += nearest * 0.5;
+      // Side by side is as warm as it gets: closer than that only when the float is full.
+      cost += Math.max(0, nearest - 0.65) * 0.6;
       // The nose may hang over the edge, the belly not.
       const [nu, nv] = onRaft(
         raft,

@@ -65,25 +65,15 @@ export const CAROUSEL = Object.freeze({ x: -31.5, z: 246, r: 5.6 });
 /** How big one of the floats at K-Dock is, and how far its boards are out of the water. */
 export const FLOAT = Object.freeze({ long: 6.2, wide: 2.9, y: 0.2 });
 
-/** Each float: its middle in the city, and which way its long side runs. */
+/**
+ * Each float: its middle in the city, and which way its long side runs. Only those in sight of
+ * the rail: the herd fills these, and a basin of bare boards behind them would look deserted.
+ */
 export const FLOATS: readonly (readonly [x: number, z: number, yawRad: number])[] = Object.freeze([
-  [666.4, -3517.8, 0.48],
-  [669.9, -3519.6, 0.54],
   [673.4, -3521.1, 0.65],
   [670.5, -3527.6, 0.29],
-  [667.7, -3526.1, 0.29],
-  [664.3, -3524.1, 0.32],
-  [660.9, -3522.4, 0.24],
-  [658.9, -3528.9, 0.45],
-  [662.1, -3530.9, 0.46],
-  [665.9, -3532.6, 0.45],
   [668.7, -3534.5, 0.34],
   [666.7, -3541.5, 0.26],
-  [662.9, -3540.1, 0.34],
-  [659.3, -3537.8, 0.48],
-  [656.0, -3536.1, 0.34],
-  [655.3, -3544.4, 0.74],
-  [660.1, -3547.5, 0.38],
   [665.3, -3550.2, 0.53],
   [670.0, -3553.7, 0.47],
   [673.8, -3556.4, 0.41],
