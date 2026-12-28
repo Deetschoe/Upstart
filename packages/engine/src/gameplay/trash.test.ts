@@ -2,6 +2,7 @@ import { BatchedMesh } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { createRng } from '../core/rng.js';
+import { isInDoorway, setOfficeDoorways } from '../world/doorways.js';
 import { createInventory, type ItemKind } from './inventory.js';
 import {
   PICKUP_RADIUS_M,
@@ -62,6 +63,23 @@ function placingThenRolling(dropRoll: number): () => number {
 }
 
 describe('trash field', () => {
+  it('moves a cart out of a doorway that turns up after it, and puts none back', () => {
+    const field = createTrashField({ count: 30, outerRadiusM: 16 });
+    field.settle(() => 0);
+    run(field, 40);
+    const [cart] = field.carts;
+    const inTheWay = (): boolean => field.carts.some(({ x, z }) => isInDoorway(x, z));
+    try {
+      setOfficeDoorways([{ x: cart!.x, z: cart!.z - 1, headingRad: 0 }]);
+      expect(inTheWay()).toBe(true);
+      run(field, 40);
+      expect(inTheWay()).toBe(false);
+      expect(field.carts.length).toBe(30);
+    } finally {
+      setOfficeDoorways([]);
+    }
+  });
+
   it('keeps the scatter away from where somebody is going to stand', () => {
     const post = { x: 12, z: 0 };
     const field = createTrashField({ count: 30, outerRadiusM: 16, keepFree: [post] });

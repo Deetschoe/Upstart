@@ -407,7 +407,7 @@ Built, in `gameplay/trash.ts`, with the drawing in `trash-visuals.ts`, the shape
   green compost, some with a tied bag beside them. They stand on the pavement, and never on
   the road, on a roof or in a yard. Where the surface is unknown, as in San
   Francisco, they stand at the foot of a wall you can walk to. None is put within 2.8 m of a story door or of
-  where the story stands somebody (`STORY_POSTS`).
+  where the story stands somebody (`STORY_POSTS`), nor in the way to a door that opens (`world/doorways.ts`).
 - **Everything is built in code** with vertex colours, in two batches: two draw calls and two
   materials for the whole field.
 - **2–4 hits** to break, randomised per cart so it does not feel like a metronome. A struck cart
@@ -1269,8 +1269,8 @@ than 40 m off and out of the picture. Nothing is reached from a room, a roof or 
 rubbish bag that lies nearer gets the punch.
 
 **Hydrants are white, with coloured caps.** They, the meters and the newspaper boxes are planned
-along the kerb from where the lamps stand (`world/kerbside.ts`), the same on every visit. A car or a
-few punches break one: a column of water stands up, falls back and wets the street, sinks after some
+along the kerb from where the lamps stand (`world/kerbside.ts`), the same on every visit, and never in
+the way to a door that opens. A car or a few punches break one: a column of water stands up, falls back and wets the street, sinks after some
 20 seconds and is off by 30. The street dries after that, and only then can the hydrant be back. The
 drops ask for the ground under them, so none goes through a wall.
 
@@ -1723,6 +1723,12 @@ _Root motion_ below). Entering and exiting snap for now.
 `docs/CAREER.md` is the spec: the calendar, the ladder, rent, the story, the company at the end and
 where the companies on the map come from. What the player does with it:
 
+- **What can be gone into looks it from down the block, without a word** (`career/entrance.ts`). Every
+  office has a round coloured roof over the pavement, a lit room behind the glass, a mat, two pots and
+  a sign across the pavement with one large shape on it. Colour and shape belong to the building and
+  are nobody's logo. Home has the same under a pointed roof, with a house. A shop has its painted front
+  and a hanging board. A door that is only painted on a wall has none of these. The entrance follows the
+  pavement on a hill, and hydrants and meters keep out of the way to it (`world/doorways.ts`).
 - **A door with a company behind it** leads to a lobby with a directory. The elevator goes to every
   floor that is open to the player, and says of the others what is missing.
 - **The person at the front** says what the company does, who it is for and whether it is hiring,

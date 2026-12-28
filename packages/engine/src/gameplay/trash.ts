@@ -29,6 +29,7 @@ import { scatterTrashRing } from '@upstart/shared';
 import type { WorldObjectKind } from '@upstart/shared';
 
 import { createRng } from '../core/rng.js';
+import { doorways, isInDoorway } from '../world/doorways.js';
 import type { ItemKind } from './inventory.js';
 import { PUNCH_REACH_M, nearestInArc } from './melee.js';
 import { CART_KINDS, type CartKind } from './trash-geometry.js';
@@ -550,7 +551,19 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
         return false;
       }
     }
+    if (isInDoorway(x, z)) return false;
     return keepFree.every((spot) => Math.hypot(spot.x - x, spot.z - z) >= KEEP_FREE_M);
+  };
+
+  let knownDoors = doorways();
+  /** The offices arrive after the first carts do, so those already in a doorway move over. */
+  const clearNewDoorways = (): void => {
+    if (doorways() === knownDoors) return;
+    knownDoors = doorways();
+    for (const bag of bags) {
+      const isWaiting = sitings.some((siting) => siting.bag === bag);
+      if (bag.ambient && !isWaiting && isInDoorway(bag.x, bag.z)) site(bag);
+    }
   };
 
   const place = (bag: Bag, x: number, z: number, heightAt: HeightProbe): void => {
@@ -865,6 +878,7 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
       // Only the offline street is ours to tidy. The server decides where its carts stand
       // and when another one comes.
       if (probe !== null && remote === null) {
+        clearNewDoorways();
         if (sitings.length > 0) {
           stepSiting(probe, viewer ?? null);
         } else if (clockS >= nextTryS) {
