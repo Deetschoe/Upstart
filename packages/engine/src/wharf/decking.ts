@@ -101,7 +101,22 @@ export function patch(
       );
 }
 
-/** A wooden railing: posts with caps, a flat rail on top and two below. */
+/** A thin board on its edge, seen from both sides and too thin for its edges to be. */
+export function slat(b: PlaceBuilder, from: Point, to: Point, high: number, paint: Paint): void {
+  const h = high / 2;
+  const [p, q]: readonly [Point, Point] = [
+    [from[0], from[1] - h, from[2]],
+    [to[0], to[1] - h, to[2]],
+  ];
+  const [r, s]: readonly [Point, Point] = [
+    [to[0], to[1] + h, to[2]],
+    [from[0], from[1] + h, from[2]],
+  ];
+  b.quad(p, q, r, s, paint);
+  b.quad(q, p, s, r, paint);
+}
+
+/** A wooden railing: posts, a rail to lean on and two boards below. */
 export function railing(
   b: PlaceBuilder,
   [x0, z0]: Spot2,
@@ -118,11 +133,12 @@ export function railing(
     const t = i / posts;
     const [x, y, z] = [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t];
     b.at(x, y, z, yaw, () => {
-      strut(b, [0, 0, 0], [0, 1.1, 0], 0.13, TIMBER);
+      // Three sides do: of a post this thin nobody sees more than two.
+      b.tin(0, 0, 0, 0.085, 0.085, 1.1, TIMBER, { sides: 3, top: null });
     });
   }
   strut(b, [x0, y0 + 1.1, z0], [x1, y1 + 1.1, z1], 0.11, paint);
-  for (const up of [0.4, 0.75]) strut(b, [x0, y0 + up, z0], [x1, y1 + up, z1], 0.07, paint);
+  for (const up of [0.4, 0.75]) slat(b, [x0, y0 + up, z0], [x1, y1 + up, z1], 0.09, paint);
 }
 
 /** What holds a deck up along its edge, and the dark under it. `ring` has its water outside. */
@@ -177,8 +193,8 @@ export function lampPost(b: PlaceBuilder, x: number, z: number, y = 0, high = 4.
 /** A half barrel or a box with something in flower in it. */
 export function planter(b: PlaceBuilder, x: number, z: number, hex: number, y = 0): void {
   b.tin(x, y, z, 0.42, 0.52, 0.55, { hex: 0x7a5636 }, { sides: 8, top: { hex: 0x3a2b20 } });
-  for (let i = 0; i < 4; i += 1) {
-    const turn = i * 1.57;
+  for (let i = 0; i < 3; i += 1) {
+    const turn = i * 2.1;
     const [px, pz] = [x + Math.sin(turn) * 0.26, z + Math.cos(turn) * 0.26];
     b.tin(px, y + 0.5, pz, 0.16, 0.24, 0.24, { hex: 0x4f7a41 }, { sides: 4, top: null });
     b.tin(px, y + 0.72, pz, 0.26, 0.04, 0.2, { hex }, { sides: 5 });
@@ -213,6 +229,7 @@ export function* turnedBy<T>(
 }
 
 const JOINT: Paint = Object.freeze({ hex: 0x7f7c74 });
+type Run = (from: number, to: number) => void;
 /** The lines between slabs that were poured one by one, wherever all of a slab is on `isOn`. */
 export function joints(
   b: PlaceBuilder,
@@ -223,19 +240,40 @@ export function joints(
 ): void {
   const y = 0.036;
   const thick = 0.05;
-  for (let z = z0; z < z1 - 0.1; z += deep)
-    for (let x = x0; x < x1 - 0.1; x += wide) {
-      const [r, f] = [Math.min(x1, x + wide), Math.min(z1, z + deep)];
-      if (
-        ![
-          [x, z],
-          [r, z],
-          [r, f],
-          [x, f],
-        ].every(([px = 0, pz = 0]) => isOn(px, pz))
-      )
-        continue;
-      b.quad([x, y, z + thick], [r, y, z + thick], [r, y, z], [x, y, z], JOINT);
-      b.quad([x, y, f], [x + thick, y, f], [x + thick, y, z], [x, y, z], JOINT);
+  const [across, down] = [Math.ceil((x1 - x0 - 0.1) / wide), Math.ceil((z1 - z0 - 0.1) / deep)];
+  const xAt = (i: number): number => Math.min(x1, x0 + i * wide);
+  const zAt = (j: number): number => Math.min(z1, z0 + j * deep);
+  const isSlab = (i: number, j: number): boolean =>
+    i < across &&
+    j < down &&
+    [i, i + 1].every((k) => [j, j + 1].every((l) => isOn(xAt(k), zAt(l))));
+  /** Slabs in a row share one line. */
+  const runs = (count: number, has: (k: number) => boolean, draw: Run): void => {
+    let from = -1;
+    for (let k = 0; k <= count; k += 1) {
+      const isIn = k < count && has(k);
+      if (isIn && from < 0) from = k;
+      if (isIn || from < 0) continue;
+      draw(from, k);
+      from = -1;
     }
+  };
+  for (let j = 0; j < down; j += 1)
+    runs(
+      across,
+      (i) => isSlab(i, j),
+      (i, k) => {
+        const [l, r, z] = [xAt(i), xAt(k), zAt(j)];
+        b.quad([l, y, z + thick], [r, y, z + thick], [r, y, z], [l, y, z], JOINT);
+      },
+    );
+  for (let i = 0; i < across; i += 1)
+    runs(
+      down,
+      (j) => isSlab(i, j),
+      (j, k) => {
+        const [x, n, f] = [xAt(i), zAt(j), zAt(k)];
+        b.quad([x, y, f], [x + thick, y, f], [x + thick, y, n], [x, y, n], JOINT);
+      },
+    );
 }

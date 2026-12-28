@@ -14,6 +14,7 @@ import {
   patch,
   planter,
   railing,
+  slat,
   TIMBER,
   underneath,
   WARM,
@@ -349,7 +350,7 @@ function lights(b: PlaceBuilder): void {
         from[1] - Math.sin(t * Math.PI) * 0.9,
         from[2] + (to[2] - from[2]) * t,
       ];
-      strut(b, before, next, 0.03, DARK);
+      slat(b, before, next, 0.035, DARK);
       if (i < 8) {
         b.shining(() => {
           ball(b, next[0], next[1] - 0.12, next[2], [0.1, 0.13, 0.1], WARM, 4, 2);

@@ -67,7 +67,7 @@ function stand(b: PlaceBuilder, index: number): void {
   });
   b.quad([2.7, 0.93, 0.82], [2.7, 0.93, -0.12], [2.7, 1.24, -0.12], [2.7, 0.93, 0.82], STEEL);
   for (const x of POTS_X) {
-    b.tin(x, 0.92, 0.28, 0.4, 0.4, 0.52, STEEL, { sides: 12, top: { hex: 0xc9784a } });
+    b.tin(x, 0.92, 0.28, 0.4, 0.4, 0.52, STEEL, { sides: 9, top: { hex: 0xc9784a } });
     lathe(
       b,
       x,
@@ -75,11 +75,10 @@ function stand(b: PlaceBuilder, index: number): void {
       0.28,
       [
         [0.4, 0],
-        [0.44, 0.05],
-        [0.4, 0.08],
+        [0.45, 0.06],
       ],
       STEEL,
-      12,
+      9,
     );
     // The claws of whoever is in it.
     for (const [cx, cz] of [
