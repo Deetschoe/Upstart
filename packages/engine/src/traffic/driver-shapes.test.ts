@@ -2,9 +2,10 @@ import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { paintOf } from './fleet-view.js';
-import { driverLook, PEOPLE, personIn, RIDERS } from './driver-looks.js';
+import { driverLook, OFFICERS_AT_WHEEL, PEOPLE, personIn, RIDERS } from './driver-looks.js';
 import { createDriverShapes, SEATS } from './driver-shapes.js';
 import { VEHICLES, type VehicleKind } from './vehicles.js';
+import { OFFICERS } from '../wanted/uniform.js';
 
 describe('the people in the cars', () => {
   const shapes = createDriverShapes();
@@ -26,6 +27,15 @@ describe('the people in the cars', () => {
     expect(shapes.angry).toHaveLength(shapes.calm.length);
     for (const all of [shapes.calm, shapes.angry, shapes.riders]) {
       for (const { triangles } of all) expect(triangles).toBeLessThan(700);
+    }
+  });
+
+  it('puts police in police cars, in what they get out in', () => {
+    expect(shapes.police).toHaveLength(OFFICERS_AT_WHEEL.length);
+    for (const { triangles } of shapes.police) expect(triangles).toBeLessThan(700);
+    for (const { shirt, hat } of OFFICERS_AT_WHEEL) {
+      expect(shirt).toBe(new Color(OFFICERS[0]?.topColour).getHex());
+      expect(hat).toBe(new Color(OFFICERS[0]?.hatColour).getHex());
     }
   });
 

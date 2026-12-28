@@ -9,7 +9,7 @@
 
 import { Color } from 'three';
 
-import { PEOPLE, RIDERS, type Hair, type Person } from './driver-looks.js';
+import { OFFICERS_AT_WHEEL, PEOPLE, RIDERS, type Hair, type Person } from './driver-looks.js';
 import { Shape, type Point } from './shape.js';
 import type { VehicleKind } from './vehicles.js';
 
@@ -294,6 +294,8 @@ export interface DriverShapes {
   readonly calm: readonly Shape[];
   /** The same people, in the same order, who have had enough. */
   readonly angry: readonly Shape[];
+  /** Police, who have one face for every occasion. */
+  readonly police: readonly Shape[];
   /** Heads and hands for the bicycles. */
   readonly riders: readonly Shape[];
 }
@@ -302,6 +304,7 @@ export function createDriverShapes(): DriverShapes {
   return {
     calm: PEOPLE.map((person) => driver(person, false)),
     angry: PEOPLE.map((person) => driver(person, true)),
+    police: OFFICERS_AT_WHEEL.map((person) => driver(person, false)),
     riders: RIDERS.map(cyclistHead),
   };
 }

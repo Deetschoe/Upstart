@@ -179,6 +179,7 @@ export function createFleetView(
   }
   const calmIds = shapes.drivers.calm.map(solid);
   const angryIds = shapes.drivers.angry.map(solid);
+  const policeIds = shapes.drivers.police.map(solid);
   const riderIds = shapes.drivers.riders.map(solid);
   const cranksId = solid(shapes.cranks);
   const pedalId = solid(shapes.pedal);
@@ -373,7 +374,14 @@ export function createFleetView(
 
     const seat = SEATS[kind];
     if (isNear && !car.isTaken && !car.isVacant && seat !== null) {
-      const people = kind === 'cyclist' ? riderIds : car.isAngry ? angryIds : calmIds;
+      const people =
+        kind === 'cyclist'
+          ? riderIds
+          : kind === 'police'
+            ? policeIds
+            : car.isAngry
+              ? angryIds
+              : calmIds;
       local.makeTranslation(seat[0], seat[1], seat[2]);
       show(
         slot.parts[DRIVER] ?? 0,
