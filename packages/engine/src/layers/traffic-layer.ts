@@ -8,6 +8,8 @@ import { Frustum, Matrix4, Vector3, Sphere } from 'three';
 import { FRIEND_ROOM_CAPACITY } from '@upstart/shared';
 
 import { clamp } from '../core/math.js';
+import { insideM } from '../district/edge.js';
+import { besideRoads } from '../district/roads.js';
 import { pedestrians, reportCars, reportLeftCars } from '../people/presence.js';
 import type {
   RoadLine,
@@ -393,9 +395,9 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
   function build(source: StreetMap, kind: WorldKind, roads: string): Streets {
     const graph =
       kind === 'mission'
-        ? createLaneGraph(source, {
-            // The bake is a cut-out. A street that stops at its edge goes on.
-            openAt: (x, z) => x < -490 || x > 240 || z < 1260 || z > 1990,
+        ? createLaneGraph(withRoadLines(source, besideRoads(), host.streetAt), {
+            // A street that stops at the edge of the world goes on, in the fog.
+            openAt: (x, z) => insideM(x, z) < 12,
           })
         : createLaneGraph(withRoadLines(source, cityRoads(), host.streetAt));
     const drive = createDrive(graph);

@@ -137,6 +137,9 @@ import { createRemotePlayers, remotesCommand, type RemotePlayers } from '../net/
 import { createRemoteVehicles, type RemoteVehicles } from '../net/remote-vehicles.js';
 import { passingCars, punchable } from '../people/presence.js';
 import { keepInView } from '../render/city-shader.js';
+import { besideStreet, kerbBeside } from '../district/arrival.js';
+import { keptInside, turnedBack } from '../district/edge.js';
+import { districtRoads } from '../district/roads.js';
 import { createMaterialRegistry, PALETTE, type MaterialRegistry } from '../render/materials.js';
 import { createFilm, type Film } from '../render/film.js';
 import { drainedBy, warmUp } from '../render/warm-up.js';
@@ -1279,6 +1282,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * `laid` is what walls are looked for in: the grid, under whatever the layers put on it.
    */
   let sfPreview: (SfPreview & { readonly laid: SfHeightfield }) | null = null;
+  /** Standing in the baked Mission, which is the world that ends in fog. */
+  const hasFogEdge = (): boolean => sfPreview === null && city !== null;
   /** People, traffic, shops, the airport. Declared here for the reason `sfPreview` is. */
   let layers: LayerStack | null = null;
   /** Fading from one part of the world to another. */
@@ -1375,6 +1380,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // probe already makes with rooftops, and there is no second bucket to make it better.
       return sfHeightAt(x, z);
     }
+    const beside = layers?.besideAt(x, z) ?? null;
+    if (beside !== null) return beside;
     if (city === null) {
       return 0;
     }
@@ -1533,7 +1540,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   /** What is left of the speed after something in the street gave way. Taken once. */
   let rideKept = 1;
-  function slowed(pose: CarPose): CarPose {
+  /** How long the frame being stepped is, for the vehicles the edge of the Mission turns round. */
+  let stepS = 0;
+  function slowed(at: CarPose): CarPose {
+    const turned = hasFogEdge() ? turnedBack(at.x, at.z, at.headingRad, stepS, true) : null;
+    const headingRad = at.headingRad + (turned?.turnRad ?? 0);
+    const pose = turned === null ? at : { ...at, x: turned.x, z: turned.z, headingRad };
+    // The view stays where a mouse put it, so it is brought round along with the wheels. Before the
+    // first frame there is nobody driving yet, nor anything to ask it of.
+    if (turned !== null && stepS > 0 && mode === 'driving') {
+      follow.setYaw(follow.yawRad + turned.turnRad);
+    }
     if (rideKept === 1) return pose;
     const speedMps = pose.speedMps * rideKept;
     rideKept = 1;
@@ -1676,8 +1693,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       playerBlockers.refresh(walked.x, walked.z);
       return resolveWalkerCollision(walked, feetY, PLAYER_RADIUS_M, playerBlockers.list);
     }
-    playerBlockers.refresh(pose.x, pose.z);
-    return resolveWalkerCollision(pose, feetY, PLAYER_RADIUS_M, playerBlockers.list);
+    const kept = hasFogEdge() ? keptInside(pose) : pose;
+    playerBlockers.refresh(kept.x, kept.z);
+    return resolveWalkerCollision(kept, feetY, PLAYER_RADIUS_M, playerBlockers.list);
   };
   // Placed before the first frame so the streamer's very first `update` is already centred
   // on the Mission and ring 0 loads under the player rather than around the origin.
@@ -1693,6 +1711,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       : (city.tile(tileIdFromCoord(tileCoordFromLocal({ x, y: 0, z })))?.scene.objects ?? null),
   );
   const surfaceAt: SurfaceProbe = (x, z) => {
+    const laid = layers?.laidAt(x, z) ?? null;
+    if (laid !== null) return laid;
     if (sfPreview === null) return tileSurfaceAt(x, z);
     return layers?.landAt(x, z) == null
       ? sfSurfaceAt(sfPreview.heightfield, sfPreview.isRoad, x, z)
@@ -2076,6 +2096,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   ): SfKerbside | { readonly player: SfArrival; readonly car: null } {
     const nowhere: SfArrival = { x, z, headingRad: 0 };
     if (sfPreview === null) return { player: nowhere, car: null };
+    if (layers !== null && layers.laidAt(x, z) !== null) {
+      // Streets the model knows nothing of: it would send them to the last of its own.
+      carBlockers.refresh(x, z);
+      return besideStreet(nowhere, districtRoads(), carBlockers.list, surfaceAt);
+    }
     const { heightfield, isRoad } = sfPreview;
     const found = findSfArrival(heightfield, x, z, isRoad) ?? findSfArrival(heightfield, x, z);
     if (found === null) return { player: nowhere, car: null };
@@ -2172,8 +2197,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       car.park(at.x, at.z, at.headingRad);
       car.groundY = drivableHeightAt(at.x, at.z);
     };
-    const kerb =
-      sfPreview === null ? null : findSfKerbPark(sfPreview.heightfield, pose, sfPreview.isRoad);
+    let kerb: Pose | null = null;
+    if (sfPreview !== null && layers !== null && layers.laidAt(pose.x, pose.z) !== null) {
+      carBlockers.refresh(pose.x, pose.z);
+      kerb = kerbBeside(pose, districtRoads(), carBlockers.list, surfaceAt);
+    } else if (sfPreview !== null) {
+      kerb = findSfKerbPark(sfPreview.heightfield, pose, sfPreview.isRoad);
+    }
     if (kerb !== null) {
       parkCar(kerb);
       return;
@@ -3855,6 +3885,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     wheelAt: wheelHeightAt,
     pavementAt: (x, z, nearY) => (sfPreview === null ? null : roadSurface.heightAt(x, z, nearY)),
     isRoad(x: number, z: number): boolean | null {
+      const laid = layers?.laidAt(x, z) ?? null;
+      if (laid !== null) return laid === 'road';
       if (sfPreview === null) {
         return city === null ? null : surfaceAt(x, z) === 'road';
       }
@@ -4428,6 +4460,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const deltaS =
       previousMs === null ? 0 : Math.min((timestampMs - previousMs) / 1000, MAX_STEP_S);
     previousMs = timestampMs;
+    stepS = deltaS;
 
     const pad = readPad();
     const keys = keyboard.sample();
@@ -4775,6 +4808,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
       const fallingMps = Math.abs(controller.verticalMps);
       controller.update(deltaS, intent, follow.yawRad);
+      if (hasFogEdge() && controller.speedMps > 0.5) {
+        // Their legs go where they look, so it is the look that the fog brings round.
+        const { x, z } = player.position;
+        const turned = turnedBack(x, z, controller.headingRad, deltaS, false);
+        if (turned !== null) follow.setYaw(follow.yawRad + turned.turnRad);
+      }
       // Coming down until there is ground underneath is landing, and needs no second gesture.
       // Only while asking to descend: skimming a roof at speed must not end the flight.
       if (

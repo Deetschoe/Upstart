@@ -39,6 +39,9 @@ export interface Lay {
   readonly half: number;
   /** Subtracted from the distance across, for a pavement measured from its kerb. */
   readonly kerb?: number;
+  /** How far along the nearest crossing street is, and half its width. It brings the crosswalk. */
+  readonly crossAt?: number;
+  readonly crossHalf?: number;
 }
 
 const linear = new Map<number, readonly [number, number, number]>();
@@ -109,6 +112,7 @@ export class Shape {
     top = 0,
     seed = 0.5,
     trade = 0,
+    crossHalf = 0,
   ): void {
     let block = this.filling;
     if (block === null || block.corners === BLOCK_CORNERS) {
@@ -132,6 +136,7 @@ export class Shape {
     block.b[four] = skin;
     block.b[four + 1] = seed;
     block.b[four + 2] = trade;
+    block.b[four + 3] = crossHalf;
     block.corners += 1;
     this.count += 1;
   }
@@ -316,7 +321,9 @@ export class Shape {
       const across = (x - lay.x) * -lay.dz + (z - lay.z) * lay.dx;
       const u = lay.kerb === undefined ? across : Math.abs(across) - lay.kerb;
       const v = (x - lay.x) * lay.dx + (z - lay.z) * lay.dz;
-      this.corner(x, gridHeight(grid, x, z) + lift(z), z, hex, skin, u, v, lay.half, 0, seed);
+      const y = gridHeight(grid, x, z) + lift(z);
+      const toCrossing = v - (lay.crossAt ?? 0);
+      this.corner(x, y, z, hex, skin, u, v, lay.half, 0, seed, toCrossing, lay.crossHalf);
     };
     const first = plan[0];
     if (first === undefined) return;

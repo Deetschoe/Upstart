@@ -260,6 +260,9 @@ export interface Shortcut {
   isBuilt(): boolean;
 }
 
+/** What a street laid beside the model is made of: one we can park along and walk beside. */
+export type LaidSurface = 'road' | 'pavement' | 'yard';
+
 export interface WorldLayer {
   readonly id: string;
   /** Every frame, after the player and the car have moved and before the picture is drawn. */
@@ -281,8 +284,15 @@ export interface WorldLayer {
   punch?(x: number, z: number, headingRad: number): boolean;
   /** Ground this layer has laid, or `null` where it has none. City world only. */
   landAt?(x: number, z: number): number | null;
+  /** The same beside the baked blocks, where the bake has no ground. Mission world only. */
+  besideAt?(x: number, z: number): number | null;
   /** What that ground is, `null` where {@link landAt} has none. City world only. */
   surfaceAt?(x: number, z: number): LandSurface | null;
+  /**
+   * The streets this layer has laid to live in, `null` everywhere else. Either world. Not
+   * {@link surfaceAt}: that knows freeways and sea too, where nobody is put down or parks.
+   */
+  laidAt?(x: number, z: number): LaidSurface | null;
   /** Adds walls and other fixed things near a point that do not come from the bake. */
   collectBlockers?(x: number, z: number, radiusM: number, out: Blocker[]): void;
   /** Adds what is solid and moves: cars, people. The camera ignores these. */
@@ -347,6 +357,8 @@ export interface LayerStack {
   punch(x: number, z: number, headingRad: number): boolean;
   landAt(x: number, z: number): number | null;
   surfaceAt(x: number, z: number): LandSurface | null;
+  besideAt(x: number, z: number): number | null;
+  laidAt(x: number, z: number): LaidSurface | null;
   collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   collectMovers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   readonly room: Room | null;
@@ -403,6 +415,8 @@ export function createLayerStack(
     punch: (x, z, headingRad) =>
       first((layer) => (layer.punch?.(x, z, headingRad) === true ? true : null)) ?? false,
     landAt: (x, z) => first((layer) => layer.landAt?.(x, z)),
+    besideAt: (x, z) => first((layer) => layer.besideAt?.(x, z)),
+    laidAt: (x, z) => first((layer) => layer.laidAt?.(x, z)),
     surfaceAt: (x, z) => first((layer) => layer.surfaceAt?.(x, z)),
     collectBlockers(x, z, radiusM, out): void {
       for (const layer of layers) {

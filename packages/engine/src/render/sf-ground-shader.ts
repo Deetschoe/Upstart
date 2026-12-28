@@ -64,10 +64,53 @@ void sfLots(inout vec3 colour, vec2 at, float px) {
 // The last streets before the peninsula, whose land is one long meadow: see MEADOW in airport/chunk.ts.
 void sfSouth(inout vec3 colour, vec2 at, float px) {
   float on = smoothstep(1690.0, 1868.0, at.y + 70.0 * (cityNoise(at * 0.021) - 0.5));
+  // Between Mission Street and Church the streets do not end, see district/plan.ts.
+  on *= smoothstep(455.0, 540.0, abs(at.x + 500.0));
   if (on <= 0.0) return;
   vec3 turf = vec3(0.14, 0.31, 0.15);
   cityTurf(turf, at, px);
   colour = mix(colour, turf, on);
+}
+
+// Within so many metres of the middle of something, either side.
+float sfWithin(float off, float reach, float px) {
+  return 1.0 - smoothstep(-px, px, abs(off) - reach);
+}
+
+// The Mission's own streets, from 14th down to where district/plan.ts takes over. The model has the
+// tar but no pavement beside it, and of the last block before 18th not even the tar: here is
+// concrete from house to house, and the road wherever its ribbon stopped short. Same frame as there.
+void sfMission(inout vec3 colour, vec2 at, float px) {
+  vec2 d = at - vec2(-217.0, 1867.0);
+  vec2 p = mat2(0.99701, 0.07727, -0.07727, 0.99701) * d;
+  if (p.x < -625.0 || p.x > 215.0 || p.y < -690.0 || p.y > 14.0) return;
+  float walk = max(
+    max(sfWithin(p.x + 597.0, 10.0, px), sfWithin(p.x + 396.5, 15.0, px)),
+    max(sfWithin(p.x + 195.0, 11.0, px), max(sfWithin(p.x, 11.9, px), sfWithin(p.x - 196.0, 13.0, px))));
+  walk = max(walk, max(
+    max(sfWithin(p.y + 134.0, 9.0, px), sfWithin(p.y + 313.5, 10.5, px)),
+    max(sfWithin(p.y + 496.0, 9.5, px), sfWithin(p.y + 675.0, 9.5, px))));
+  // The strip of grass between the two halves of Dolores stays.
+  float median = sfWithin(p.x + 396.5, 2.1, px);
+  walk *= 1.0 - median;
+  if (walk <= 0.0 && median <= 0.0) return;
+  colour = mix(colour, cityConcrete(vec3(0.36, 0.315, 0.3), p, at, vec2(px), 1.5, px), walk);
+  float last = smoothstep(-60.0 - px, -60.0 + px, p.y);
+  if (last <= 0.0) return;
+  float road = max(
+    max(sfWithin(p.x + 599.0, 5.6, px), sfWithin(p.x + 195.0, 7.0, px)),
+    max(sfWithin(p.x, 7.4, px), sfWithin(p.x + 396.5, 10.6, px)));
+  if (road <= 0.0) return;
+  vec3 tar = cityAsphalt(at, px);
+  float line = max(band(abs(p.x), 0.07, 0.18, px), band(abs(p.x + 195.0), 0.07, 0.18, px));
+  line = max(line, band(abs(p.x + 599.0), 0.07, 0.18, px));
+  tar = mix(tar, CITY_YELLOW, 0.85 * line);
+  if (median > 0.0) {
+    vec3 turf = vec3(0.14, 0.31, 0.15);
+    cityTurf(turf, at, px);
+    tar = mix(tar, turf, median);
+  }
+  colour = mix(colour, tar, road * last);
 }
 
 // A line painted round a box, from its middle.

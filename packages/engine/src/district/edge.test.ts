@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+
+import { bankAt, BANK_M, insideM, keptInside, turnedBack, WORLD_PARTS } from './edge.js';
+
+const HOUR_STEP = 1 / 30;
+
+/** Somebody who only ever goes straight on. */
+function walk(
+  x: number,
+  z: number,
+  headingRad: number,
+  mps: number,
+  wheels: boolean,
+  seconds: number,
+) {
+  let at = { x, z };
+  let heading = headingRad;
+  let least = Infinity;
+  let deepS = 0;
+  let longestS = 0;
+  for (let t = 0; t < seconds; t += HOUR_STEP) {
+    at = {
+      x: at.x + Math.sin(heading) * mps * HOUR_STEP,
+      z: at.z + Math.cos(heading) * mps * HOUR_STEP,
+    };
+    const turned = turnedBack(at.x, at.z, heading, HOUR_STEP, wheels);
+    if (turned !== null) {
+      at = { x: turned.x, z: turned.z };
+      heading += turned.turnRad;
+    }
+    const inside = insideM(at.x, at.z);
+    least = Math.min(least, inside);
+    deepS = inside < 8 ? deepS + HOUR_STEP : 0;
+    longestS = Math.max(longestS, deepS);
+  }
+  return { least, longestS };
+}
+
+describe('the edge of the Mission', () => {
+  it('is clear air inside, and nothing at all to be seen at the end', () => {
+    expect(bankAt(0, 1600)).toBe(0);
+    expect(bankAt(-500, 2300)).toBe(0);
+    expect(bankAt(247, 1600)).toBeGreaterThan(0.95);
+    // Where the bake used to stop, the district goes on.
+    expect(bankAt(-300, 1998)).toBe(0);
+    let before = -1;
+    for (let x = 248 - BANK_M; x <= 248; x += 4) {
+      const now = bankAt(x, 1600);
+      expect(now).toBeGreaterThanOrEqual(before);
+      before = now;
+    }
+  });
+
+  it('brings everybody round, whichever way and however fast they leave', () => {
+    const ways = [[200, 1500, Math.PI / 2], [0, 1300, Math.PI], [-450, 1500, -Math.PI / 2],
+      [-900, 2300, -Math.PI / 2], [-400, 2940, 0], [200, 1950, Math.PI / 4], [-80, 2500, Math.PI / 2],
+    ] as const; // prettier-ignore
+    for (const [x, z, heading] of ways) {
+      for (const [mps, wheels] of [
+        [1.5, false],
+        [6, false],
+        [22, false],
+        [9, true],
+        [16, true],
+      ] as const) {
+        for (const lean of [-0.4, 0, 0.4]) {
+          const end = walk(x, z, heading + lean, mps, wheels, 90);
+          expect(end.least).toBeGreaterThan(1.9);
+          // Nobody is left walking about in it: a stroll out again is the slowest there is.
+          expect(end.longestS).toBeLessThan(mps < 2 ? 14 : 5);
+        }
+      }
+    }
+  });
+
+  it('leaves alone whoever is well inside or on the way in', () => {
+    expect(turnedBack(0, 1600, 1, HOUR_STEP, true)).toBeNull();
+    expect(turnedBack(240, 1600, -Math.PI / 2, HOUR_STEP, false)?.turnRad).toBe(0);
+  });
+
+  it('never lets anything past, not even something that was put there', () => {
+    const { x, z } = keptInside({ x: 900, z: 1600 });
+    expect(insideM(x, z)).toBeCloseTo(2, 5);
+    for (const { minX, maxX, minZ, maxZ } of WORLD_PARTS) {
+      expect(maxX - minX).toBeGreaterThan(700);
+      expect(maxZ - minZ).toBeGreaterThan(700);
+    }
+  });
+});

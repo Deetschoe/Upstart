@@ -40,6 +40,8 @@ const PARKS: readonly {
 }[] = Object.freeze([
   { world: 'mission', x: -650, z: 2105, radiusM: 105 },
   { world: 'mission', x: -650, z: 2285, radiusM: 105 },
+  { world: 'city', x: -661, z: 2063, radiusM: 105 },
+  { world: 'city', x: -661, z: 2243, radiusM: 105 },
   { world: 'city', x: -2916, z: -1481, radiusM: 115 },
   { world: 'city', x: -1028, z: -2873, radiusM: 85 },
   { world: 'city', x: -540, z: -577, radiusM: 75 },

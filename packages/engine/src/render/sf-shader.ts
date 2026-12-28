@@ -16,6 +16,7 @@ import { SF_SHEET_Y } from '../world/sf-sea.js';
 import { CITY_FRAGMENT_HEAD, CITY_UNIFORMS } from './city-shader.js';
 import { AIR_WASH, SKY_OVER } from './sky-paint.js';
 import { SF_GROUND_GLSL, SF_YARDS_GLSL, SF_GROUND_SURFACE } from './sf-ground-shader.js';
+import { KEPT_DOOR_UNIFORM } from './street-art.js';
 import { wetStreetGlsl } from './wet-street-shader.js';
 
 /** What a face of the model is. The first three are `cityWall`'s own numbers. */
@@ -445,7 +446,9 @@ const FRAGMENT_FOG = /* glsl */ `
   float bank = smoothstep(900.0, 2000.0, vFogDepth) * smoothstep(-500.0, -1900.0, vCityPosition.x);
   if (bank > 0.0) {
     float swell = 9.0 * sin(vCityPosition.z * 0.0041) + 5.0 * sin(vCityPosition.z * 0.0113 + vCityPosition.x * 0.004);
-    float sheets = 0.5 * step(vCityPosition.y, 62.0 + swell) + 0.32 * step(vCityPosition.y, 104.0 - swell);
+    // Level, but not cut with a knife: a hard top was torn into teeth by every roof that crossed it.
+    float sheets = 0.5 * (1.0 - smoothstep(38.0, 74.0, vCityPosition.y - swell))
+      + 0.32 * (1.0 - smoothstep(70.0, 118.0, vCityPosition.y + swell));
     gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, vec3(1.0, 0.94, 0.86), 0.45 - 0.42 * cityNight), sheets * bank);
   }
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
@@ -560,6 +563,7 @@ const LAND_COLOUR = /* glsl */ `${ON_THE_GROUND}
       diffuseColor.rgb *= 1.0 + (cityNoise(at * 1.9) - 0.5) * 0.12 * near;
       diffuseColor.rgb *= 1.0 - 0.12 * near * max(stripes(slab.x, 3.0, 0.04, w.x), stripes(slab.y, 3.0, 0.04, w.y));
       sfSouth(diffuseColor.rgb, at, px);
+      sfMission(diffuseColor.rgb, at, px);
     }
     cityGlow = diffuseColor.rgb * (lamp * 0.04 + NIGHT_AIR * 0.6 * cityNight);
     diffuseColor.rgb *= 1.0 - 0.6 * cityNight;
@@ -654,13 +658,14 @@ export function withSfDetail<T extends Material>(material: T, part: SfPart): T {
     shader.uniforms['cityNight'] = CITY_UNIFORMS.night;
     shader.uniforms['cityLamps'] = CITY_UNIFORMS.lamps;
     shader.uniforms['cityWet'] = CITY_UNIFORMS.wet;
+    shader.uniforms['cityDoors'] = KEPT_DOOR_UNIFORM;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${VERTEX_HEAD}`)
       .replace('#include <project_vertex>', `#include <project_vertex>${VERTEX_BODY}`);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <fog_pars_fragment>',
-        `#include <fog_pars_fragment>${CITY_FRAGMENT_HEAD}${FRAGMENT_HEAD}${page}`,
+        `#include <fog_pars_fragment>\n#define CITY_FRONTS_ONLY\n${CITY_FRAGMENT_HEAD}${FRAGMENT_HEAD}${page}`,
       )
       .replace('#include <color_fragment>', `${COLOUR_HEAD}${colour}}`)
       .replace(

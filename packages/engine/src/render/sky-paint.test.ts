@@ -73,6 +73,7 @@ describe('the painted materials', () => {
     expect(sky.vertexShader).toContain('vSky = position;');
     expect(sky.fragmentShader).toContain('uniform sampler2D inkBrush;');
     expect(sky.fragmentShader).toContain('diffuseColor.rgb = ink;');
+    expect(sky.uniforms['inkHaze']).toBe(SKY_INK.haze);
     const cloud = compile(withPaperClouds(new MeshBasicMaterial()));
     expect(cloud.vertexShader).toContain('vLit = position.y');
     expect(cloud.fragmentShader).toContain('mix(inkShade, inkLit');
