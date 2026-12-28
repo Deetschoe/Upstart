@@ -40,7 +40,14 @@ export {
   createInterpolationBuffer,
   slerpQuaternion,
 } from './interpolation.js';
-export type { InterpolatedTransform, InterpolationBuffer } from './interpolation.js';
+export type {
+  InterpolatedTransform,
+  InterpolationBuffer,
+  InterpolationOptions,
+} from './interpolation.js';
+
+export { createQuietSender } from './quiet.js';
+export type { QuietSender, QuietSenderOptions } from './quiet.js';
 
 export { decodeExpressionFrame, encodeExpressionFrame, expressionChanged } from './expression.js';
 
@@ -52,9 +59,10 @@ export {
 } from './clock-sync.js';
 export type { ClockSync, ClockSyncSample } from './clock-sync.js';
 
-export { connectRelay } from './client.js';
+export { RelayRefusal, connectRelay } from './client.js';
 export type {
   ExpressionListener,
+  FriendsOptions,
   GameEventListener,
   LeaveListener,
   LocalPlayerSnapshot,

@@ -143,11 +143,52 @@ export interface InterpolationBuffer {
   forget(playerId: PlayerId): void;
 }
 
-export function createInterpolationBuffer(): InterpolationBuffer {
+export interface InterpolationOptions {
+  /**
+   * For a stream that goes quiet on purpose, as a room of friends does: see `quiet.ts`.
+   *
+   * Somebody whose last word was that they stand still is standing there until they say
+   * otherwise. They set off from where they stood just before the next message and do not
+   * drift there over the whole silence. And somebody who is suddenly somewhere else has
+   * teleported: they are there, without the slide.
+   */
+  readonly restful?: boolean;
+}
+
+/** Longer without a word than any hiccup of a steady stream. */
+const REST_GAP_MS = 160;
+const SET_OFF_MS = 1000 / 15;
+/** The fastest anybody goes, with room to spare, and what a late message adds to that. */
+const JUMP_MPS = 70;
+const JUMP_M = 8;
+/** A quiet stream that breaks off in the middle of a step. Long enough to be a slow network. */
+const LOST_AFTER_MS = 600;
+const LOST_FADE_MS = 900;
+
+function isResting({ velocity }: PlayerTransformSnapshot): boolean {
+  return velocity.x === 0 && velocity.y === 0 && velocity.z === 0;
+}
+
+export function createInterpolationBuffer(options: InterpolationOptions = {}): InterpolationBuffer {
+  const isRestful = options.restful === true;
   // Per player, ordered by `serverTimeMs` ascending. An array rather than a fixed ring:
   // at fifteen-ish entries, `splice` costs less than the modular index arithmetic a
   // real ring would need to keep sorted under out-of-order arrival.
   const samplesByPlayer = new Map<PlayerId, PlayerTransformSnapshot[]>();
+
+  /** Makes what is already there fit to be followed by `next`. */
+  function settle(samples: PlayerTransformSnapshot[], next: PlayerTransformSnapshot): void {
+    const newest = samples[samples.length - 1];
+    if (newest === undefined || next.serverTimeMs <= newest.serverTimeMs) return;
+    let gapMs = next.serverTimeMs - newest.serverTimeMs;
+    if (gapMs > REST_GAP_MS && isResting(newest)) {
+      gapMs = SET_OFF_MS;
+      samples.push({ ...newest, serverTimeMs: next.serverTimeMs - SET_OFF_MS });
+    }
+    const [from, to] = [newest.position, next.position];
+    const movedM = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
+    if (movedM > JUMP_M + (JUMP_MPS * Math.min(gapMs, 1000)) / 1000) samples.length = 0;
+  }
 
   function push(snapshot: PlayerTransformSnapshot): void {
     let samples = samplesByPlayer.get(snapshot.playerId);
@@ -155,6 +196,7 @@ export function createInterpolationBuffer(): InterpolationBuffer {
       samples = [];
       samplesByPlayer.set(snapshot.playerId, samples);
     }
+    if (isRestful) settle(samples, snapshot);
 
     // Scan from the back: in the common case the new sample is the newest and this
     // exits on the first comparison.
@@ -205,6 +247,9 @@ export function createInterpolationBuffer(): InterpolationBuffer {
 
     if (renderTimeMs >= newest.serverTimeMs) {
       const aheadMs = renderTimeMs - newest.serverTimeMs;
+      if (isRestful && isResting(newest)) {
+        return { position: newest.position, rotation: newest.rotation, fade: 1 };
+      }
       // Dead reckoning stops at the extrapolation window even though `fade` has already
       // reached 0 there, so a caller that ignores `fade` still gets a bounded position
       // instead of an avatar in the Pacific.
@@ -218,7 +263,9 @@ export function createInterpolationBuffer(): InterpolationBuffer {
         // The wire carries no angular velocity, so there is nothing honest to
         // extrapolate a rotation from. Hold the last one.
         rotation: newest.rotation,
-        fade: Math.max(0, 1 - aheadMs / NET_MAX_EXTRAPOLATION_MS),
+        fade: isRestful
+          ? Math.min(1, Math.max(0, 1 - (aheadMs - LOST_AFTER_MS) / LOST_FADE_MS))
+          : Math.max(0, 1 - aheadMs / NET_MAX_EXTRAPOLATION_MS),
       };
     }
 

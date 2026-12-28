@@ -344,7 +344,13 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
     for (const other of guests) if (other.friend !== null) other.socket.send(envelope);
   }
 
-  function onText(guest: Guest, friend: SavedFriend, value: unknown, events: Limit, chat: Limit): void {
+  function onText(
+    guest: Guest,
+    friend: SavedFriend,
+    value: unknown,
+    events: Limit,
+    chat: Limit,
+  ): void {
     if (isPingMessage(value)) {
       const serverTimeMs = Math.round(now());
       tell(guest, { type: 'pong', sentAtMs: value.sentAtMs, serverTimeMs });
@@ -365,10 +371,7 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
         ...(look === undefined ? {} : { look }),
         ...(ride === undefined ? {} : { ride }),
       });
-      others(
-        guest,
-        JSON.stringify({ type: 'presence', playerId: friend.playerId, look, ride }),
-      );
+      others(guest, JSON.stringify({ type: 'presence', playerId: friend.playerId, look, ride }));
       return;
     }
     if (isRenewRoomMessage(value)) {

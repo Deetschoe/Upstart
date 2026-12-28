@@ -92,7 +92,9 @@ const MOST_PAINTS = 0xffff;
 export function isFriendRide(value: unknown): value is FriendRide {
   if (!isRecord(value) || Object.keys(value).length !== 2) return false;
   const paint = value['paint'];
-  return isOneOf(value['kind'], FRIEND_RIDES) && isNonNegativeInteger(paint) && paint <= MOST_PAINTS;
+  return (
+    isOneOf(value['kind'], FRIEND_RIDES) && isNonNegativeInteger(paint) && paint <= MOST_PAINTS
+  );
 }
 
 function isPlayerId(value: unknown): value is PlayerId {
@@ -179,7 +181,7 @@ export const KEEPALIVE_REPLY = 'here';
 // ---- what a friend is called ----------------------------------------------------
 
 /** Letters that are drawn as nothing at all but are not control characters. */
-const BLANK_LETTERS = /[\u115f\u1160\u3164\uffa0\u2800\u034f]/gu;
+const BLANK_LETTERS = /[\u034f\u115f\u1160\u3164\uffa0\u2800]/gu;
 const HIDDEN = /\p{C}/gu;
 /** More than two marks on one letter is not a name, it is a drip down the screen. */
 const PILED_MARKS = /(\p{M}{2})\p{M}+/gu;
@@ -223,7 +225,10 @@ export function friendName(raw: unknown): string | null {
     .replace(PILED_MARKS, '$1')
     .replace(/\s+/gu, ' ')
     .replace(LEADING_AT, '');
-  const short = [...(LATIN.test(name) ? asLatin(name) : name)].slice(0, NAME_LENGTH).join('').trim();
+  const short = [...(LATIN.test(name) ? asLatin(name) : name)]
+    .slice(0, NAME_LENGTH)
+    .join('')
+    .trim();
   return short.length === 0 ? null : short;
 }
 

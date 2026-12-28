@@ -35,17 +35,7 @@ import type {
 /** Millimetre-free 0..1 sliders: 0.5 is the authored middle, so a missing value is neutral. */
 export type LookSlider = number;
 
-export {
-  BOTTOMS,
-  EXTRAS,
-  EYEWEAR,
-  EYE_SHAPES,
-  FACIAL_HAIR,
-  HAIR_STYLES,
-  HATS,
-  MOUTH_SHAPES,
-  TOPS,
-};
+export { BOTTOMS, EXTRAS, EYEWEAR, EYE_SHAPES, FACIAL_HAIR, HAIR_STYLES, HATS, MOUTH_SHAPES, TOPS };
 export type { Bottom, Extra, EyeShape, Eyewear, FacialHair, HairStyle, Hat, MouthShape, Top };
 
 /** Where a picture can go. Each is its own rectangle of the clothing texture. */

@@ -317,3 +317,50 @@ describe('slerpQuaternion', () => {
     expect(angleBetween(same, QUARTER_TURN_Y)).toBeCloseTo(0, 12);
   });
 });
+
+describe('a stream that goes quiet on purpose', () => {
+  const walk: LocalVelocity = { x: 1.5, y: 0, z: 0 };
+
+  it('leaves somebody standing where they said they stand, for as long as it takes', () => {
+    const buffer = createInterpolationBuffer({ restful: true });
+    buffer.push(snapshot(0, { x: 0, y: 0, z: 0 }, walk));
+    buffer.push(snapshot(66, { x: 0.1, y: 0, z: 0 }));
+    expect(buffer.sample(PLAYER, 600_000)).toMatchObject({ position: { x: 0.1 }, fade: 1 });
+  });
+
+  it('sets off from there when they do, and does not drift there over the silence', () => {
+    const buffer = createInterpolationBuffer({ restful: true });
+    buffer.push(snapshot(0, { x: 0, y: 0, z: 0 }));
+    buffer.push(snapshot(60_000, { x: 0.1, y: 0, z: 0 }, walk));
+    expect(buffer.sample(PLAYER, 59_900 + NET_INTERPOLATION_DELAY_MS)?.position.x).toBeCloseTo(
+      0,
+      6,
+    );
+    expect(buffer.sample(PLAYER, 59_967 + NET_INTERPOLATION_DELAY_MS)?.position.x).toBeCloseTo(
+      0.05,
+      2,
+    );
+  });
+
+  it('puts somebody who teleports there at once, without the way between', () => {
+    const buffer = createInterpolationBuffer({ restful: true });
+    for (let i = 0; i < 5; i += 1) buffer.push(snapshot(i * 66, { x: i / 10, y: 0, z: 0 }, walk));
+    buffer.push(snapshot(330, { x: 1500, y: 0, z: 0 }, walk));
+    for (let t = 200; t < 400; t += 10)
+      expect(buffer.sample(PLAYER, t)?.position.x).toBeGreaterThan(1490);
+  });
+
+  it('keeps a flight at full speed in one piece', () => {
+    const buffer = createInterpolationBuffer({ restful: true });
+    buffer.push(snapshot(0, { x: 0, y: 0, z: 0 }, { x: 32, y: 0, z: 0 }));
+    buffer.push(snapshot(66, { x: 2.7, y: 0, z: 0 }, { x: 32, y: 0, z: 0 }));
+    expect(buffer.sample(PLAYER, 33 + NET_INTERPOLATION_DELAY_MS)?.position.x).toBeCloseTo(1.35, 1);
+  });
+
+  it('lets somebody go who breaks off in the middle of a step', () => {
+    const buffer = createInterpolationBuffer({ restful: true });
+    buffer.push(snapshot(0, { x: 0, y: 0, z: 0 }, walk));
+    expect(buffer.sample(PLAYER, 400)?.fade).toBe(1);
+    expect(buffer.sample(PLAYER, 2000)?.fade).toBe(0);
+  });
+});
