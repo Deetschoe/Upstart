@@ -19,6 +19,8 @@ export interface PinGroup {
 const APART_PX = 34;
 /** This near, two doors of one street are two signs whatever they are called. */
 const ALONE_PX_PER_M = 1.1;
+/** Farther out than this the parks and sights are dots as well, and are counted like the rest. */
+const WIDE_PX_PER_M = 0.18;
 /** Zooms at which the groups are worked out again, for every doubling. */
 const STEPS = 2;
 
@@ -37,10 +39,9 @@ export function groupPins(pins: readonly MapPin[], scale: number): readonly PinG
   // Those worth a name first: they start the groups, and the many small ones join them.
   const order = [...pins].sort((a, b) => Number(a.isMinor ?? false) - Number(b.isMinor ?? false));
   for (const pin of order) {
-    const near = canJoin(pin)
+    const near = canJoin(pin, scale)
       ? groups.find(
-          ({ at }) =>
-            at.kind === pin.kind && canJoin(at) && Math.hypot(at.x - pin.x, at.z - pin.z) < apartM,
+          ({ at }) => at.kind === pin.kind && Math.hypot(at.x - pin.x, at.z - pin.z) < apartM,
         )
       : undefined;
     if (near === undefined) groups.push({ x: pin.x, z: pin.z, at: pin, pins: [pin] });
@@ -53,9 +54,12 @@ export function groupPins(pins: readonly MapPin[], scale: number): readonly PinG
   }));
 }
 
-/** There is one airport and one home, and a green shape with a name is no dot. */
-const canJoin = ({ kind }: MapPin): boolean =>
-  kind === 'company' || kind === 'cafe' || kind === 'shop';
+/** There is one airport and one home, and a green shape with a name is no dot until it is tiny. */
+const canJoin = ({ kind }: MapPin, scale: number): boolean =>
+  kind === 'company' ||
+  kind === 'cafe' ||
+  kind === 'shop' ||
+  (scale < WIDE_PX_PER_M && (kind === 'park' || kind === 'landmark'));
 
 /** How many places a sign stands for: every company behind every door of it. */
 export function placesIn(pins: readonly MapPin[]): number {

@@ -137,6 +137,27 @@ export function zoomAbout(
   return { x: at.x + (look.x - at.x) * kept, z: at.z + (look.z - at.z) * kept, spanM };
 }
 
+/** How far in from the edge a place is brought to be seen, as a share of the way out to it. */
+const SEEN_SHARE = 0.8;
+
+/**
+ * Wide enough to show the nearest of `places`, when none of them is on the map: a filter that
+ * answered with an empty map would look like one that found nothing.
+ */
+export function wideEnough(
+  look: MapLook,
+  places: readonly { readonly x: number; readonly z: number }[],
+  aspect: number,
+): MapLook {
+  let spanM = Infinity;
+  for (const { x, z } of places) {
+    const needsM = 2 * Math.max(Math.abs(x - look.x), Math.abs(z - look.z) * aspect);
+    if (needsM <= look.spanM) return look;
+    spanM = Math.min(spanM, needsM / SEEN_SHARE);
+  }
+  return spanM === Infinity ? look : { ...look, spanM };
+}
+
 /** Near enough to there that nobody can see the difference: a tenth of a pixel or so. */
 const ARRIVED = 1e-4;
 

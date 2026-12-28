@@ -118,6 +118,10 @@ function cssColour(packed: number): string {
 
 /** While nobody is looking: a crumb of every frame, until the whole city is ready to be opened. */
 const AHEAD_MS = 0.6;
+/** And out of the time left over in each, where the browser says how much that is. */
+const SPARE_MS = 5;
+/** Kept back from it, for the frame that comes after. */
+const SPARE_KEPT_MS = 2;
 /** The coarse picture of a whole world, in samples along its longer side. */
 const COARSE = 420;
 /** The city on its own, which is where everybody is most of the time. */
@@ -128,6 +132,9 @@ const ROUGH = 5;
 const SHARP_MAX = 1500;
 /** How long the map has to hold still before a sharp picture of it is worth starting. */
 const SETTLE_MS = 90;
+
+/** Samples this far apart hit one street of Daly City in three, which draws bars and no streets. */
+const STREETS_M = 12;
 
 /** Samples between two looks at the clock, which take a fifth of a millisecond or so. */
 const CRUMB = 160;
@@ -190,6 +197,7 @@ function sample(target: Picture, source: MapSource, untilMs: number): boolean {
   const world = source.bounds;
   // Far out a sample is tens of metres from the next, and every roof would be a cliff.
   const relief = SHADE / Math.max(4, stepX * 1.6);
+  const hasStreets = stepX < STREETS_M;
   const line = (target.line ??= ctx.createImageData(wide, 1));
   const pixels = line.data;
   while (target.row < high && performance.now() < untilMs) {
@@ -197,6 +205,7 @@ function sample(target: Picture, source: MapSource, untilMs: number): boolean {
     // north-west of the markers drawn on top of it.
     const z = bounds.minZ + (target.row + 0.5) * stepZ;
     const inZ = world === null || (z >= world.minZ && z <= world.maxZ);
+    const isPlain = !hasStreets && z > SEAM_Z;
     const until = Math.min(wide, target.col + CRUMB);
     for (let { col } = target; col < until; col += 1) {
       const x = bounds.minX + (col + 0.5) * stepX;
@@ -205,6 +214,7 @@ function sample(target: Picture, source: MapSource, untilMs: number): boolean {
       if (inZ && (world === null || (x >= world.minX && x <= world.maxX))) {
         const height = heightAt(x, z);
         colour = surfaceAt === null ? mapHeightColour(height, source.rampM) : LAND[surfaceAt(x, z)];
+        if (isPlain && (colour === LAND.road || colour === LAND.pavement)) colour = LAND.yard;
         if (surfaceAt !== null && colour !== LAND.sea) {
           const north = target.row === 0 ? height : (above[col] ?? height);
           const west = Number.isNaN(target.west) ? height : target.west;
@@ -229,6 +239,15 @@ function sample(target: Picture, source: MapSource, untilMs: number): boolean {
     target.west = Number.NaN;
   }
   return target.row >= high;
+}
+
+/** Work for whatever time a frame has left. A browser that cannot tell does without. */
+function inSpareTime(work: (untilMs: number) => void): void {
+  if (!('requestIdleCallback' in globalThis)) return;
+  requestIdleCallback((left) => {
+    const forMs = Math.min(SPARE_MS, left.timeRemaining() - SPARE_KEPT_MS);
+    if (forMs > 0) work(performance.now() + forMs);
+  });
 }
 
 function paste(ctx: CanvasRenderingContext2D, from: Picture, projection: MapView): void {
@@ -295,6 +314,9 @@ export function createMapLand(): MapLand {
       if (heightAt === null || bounds === null) return;
       if (key === source.key && isWhole(city)) return;
       growWorld(source, bounds, performance.now() + AHEAD_MS);
+      inSpareTime((untilMs) => {
+        if (key === source.key) growWorld(source, bounds, untilMs);
+      });
     },
 
     grow(source, look, { wide, high }, stillMs, forMs): boolean {
@@ -316,7 +338,13 @@ export function createMapLand(): MapLand {
         }
         if (isWorthIt && rough !== null && !isWhole(rough)) return sample(rough, source, untilMs);
         if (growing === null || !same(growing.bounds, wants)) growing = picture(wants, perM);
-        if (!sample(growing, source, untilMs)) return false;
+        if (!sample(growing, source, untilMs)) {
+          const more = growing;
+          inSpareTime((spareMs) => {
+            if (more === growing) sample(more, source, spareMs);
+          });
+          return false;
+        }
         sharp = growing;
         rough = growing = null;
         return true;

@@ -120,6 +120,8 @@ const VIEW_RISE_M = 0.8;
 /** What the camera wants clear behind somebody. Its arm is about six metres. */
 const CAMERA_M = 7;
 const CAMERA_WORTH_M = 200;
+/** A wall nearer than this is all there is to see, however well the camera hangs. */
+const FACED_WALL_M = 12;
 
 /** The way ashore, for somebody who pointed at the middle of the Bay. */
 const SHORE_WAYS = 96;
@@ -267,9 +269,10 @@ class Survey {
       const headingRad = (way / VIEW_WAYS) * Math.PI * 2;
       const sin = Math.sin(headingRad);
       const cos = Math.cos(headingRad);
-      let score = this.hasCameraRoom(x, z, headingRad) ? CAMERA_WORTH_M : 0;
+      let score = 0;
       let before = this.ground.heightAt(x, z);
-      for (let away = VIEW_STEP_M; away <= VIEW_MAX_M; away += VIEW_STEP_M) {
+      let away = VIEW_STEP_M;
+      for (; away <= VIEW_MAX_M; away += VIEW_STEP_M) {
         const atX = x + sin * away;
         const atZ = z + cos * away;
         const here = this.topAt(atX, atZ);
@@ -278,12 +281,28 @@ class Survey {
         const surface = this.ground.surfaceAt(atX, atZ);
         score += surface === 'road' || surface === 'pavement' ? VIEW_STEP_M * 2 : VIEW_STEP_M;
       }
+      if (away > FACED_WALL_M && this.hasCameraRoom(x, z, headingRad)) score += CAMERA_WORTH_M;
       if (score > bestScore) {
         bestScore = score;
         best = headingRad;
       }
     }
     return best;
+  }
+
+  /** A few steps on, off the wall at somebody's back, where the camera fits in behind him. */
+  stepOut(from: Spot, headingRad: number): Spot {
+    if (this.hasCameraRoom(from.x, from.z, headingRad)) return from;
+    const cost = this.costOf(from.x, from.z) ?? 0;
+    for (let on = VIEW_STEP_M / 2; on <= CAMERA_M + 1; on += VIEW_STEP_M / 2) {
+      const x = from.x + Math.sin(headingRad) * on;
+      const z = from.z + Math.cos(headingRad) * on;
+      const there = this.costOf(x, z);
+      // Not off the pavement into the traffic, for a picture.
+      if (there === null || there > cost) break;
+      if (this.hasCameraRoom(x, z, headingRad)) return { x, z };
+    }
+    return from;
   }
 
   /** What landing here costs, `null` where nobody should. */
@@ -361,10 +380,9 @@ export function findLanding(
   const survey = new Survey(ground);
   const spot = survey.nearest(x, z) ?? findShore(survey, x, z);
   if (spot === null) return null;
-  return {
-    ...spot,
-    headingRad: facing === undefined ? survey.viewFrom(spot.x, spot.z) : towards(spot, facing),
-  };
+  if (facing !== undefined) return { ...spot, headingRad: towards(spot, facing) };
+  const headingRad = survey.viewFrom(spot.x, spot.z);
+  return { ...survey.stepOut(spot, headingRad), headingRad };
 }
 
 /** Past the doorstep, where there is room to come down. */

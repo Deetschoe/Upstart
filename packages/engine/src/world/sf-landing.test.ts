@@ -113,6 +113,7 @@ describe.skipIf(!existsSync(GROUND))('coming down in San Francisco', async () =>
 
   it('finds somewhere to stand from 400 places anywhere on the map', () => {
     const roll = dice(20261227);
+    let faced = 0;
     for (let press = 0; press < 400; press += 1) {
       // Four in five on the city itself, which is what people point at.
       const deepest = press % 5 === 0 ? LAND_MAX_Z : minZ + field.rows * cellM;
@@ -121,8 +122,19 @@ describe.skipIf(!existsSync(GROUND))('coming down in San Francisco', async () =>
       const spot = findLanding(city, x, z);
       const from = `${x.toFixed(0)}, ${z.toFixed(0)}`;
       expect(spot, from).not.toBeNull();
-      if (spot !== null) expectSafe(spot, from);
+      if (spot === null) continue;
+      expectSafe(spot, from);
+      const { headingRad } = spot;
+      const top = city.heightAt(spot.x, spot.z) + 1.7;
+      const isWall = [2, 4, 6].some(
+        (on) =>
+          city.heightAt(spot.x + Math.sin(headingRad) * on, spot.z + Math.cos(headingRad) * on) >
+          top,
+      );
+      if (isWall) faced += 1;
     }
+    // Into the open, that is, but for the odd backyard with walls all round.
+    expect(faced).toBeLessThan(6);
   }, 30_000);
 
   it('leaves the car at a kerb, and hardly ever between the player and the camera', () => {

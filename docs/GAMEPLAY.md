@@ -791,8 +791,9 @@ triggers stay pedals; D-pad left and right zoom.
 there are of each. A kind the world has none of is not shown. None pressed is everything. Startups opens
 a second row with eight types of them, which `career/company-types.ts` sorts every `industry` in the
 company list into; a new one fails its test until it has a type. What was chosen is kept in
-`upstart.map`. Signs that would overlap become one with a number, and pressing it goes closer. The
-companies of one building share one sign and its card lists them.
+`upstart.map`. If none of it is in view, the map goes out as far as the nearest. Signs that would
+overlap become one with a number, parks and sights only when most of the city is in view, and pressing
+one goes closer. The companies of one building share one sign and its card lists them.
 
 **Parks and sights** are `world/sf-sights.ts`: 32 parks with their outlines, from OpenStreetMap and
 tested against it, 8 landmarks, and somewhere to stand in front of each. Only what the model has is
@@ -800,20 +801,20 @@ there.
 
 **Go here is only in Free Roam** (`world/sf-landing.ts`). It fades, and you stand at the nearest safe
 place: pavement first, then a street or open ground, never a roof, water, a wall or a freeway where
-there is anything else, with your back to the houses. At a company, a café or home it is on the
-doorstep, facing the door, nearly always with the prompt to go in already up. Whatever you were
-driving, riding or flying stays behind, and your car comes to a kerb nearby if there is one. In a
-career, the story and the Mission it is not offered, a press on the map moves the waypoint, and two
-presses zoom: getting there is part of the game.
+there is anything else, looking along the street or into the open and not at a wall. At a company, a
+café or home it is on the doorstep, facing the door, nearly always with the prompt to go in already up.
+Whatever you were driving, riding or flying stays behind, and your car comes to a kerb nearby if there
+is one. In a career, the story and the Mission it is not offered, a press on the map moves the
+waypoint, and two presses zoom: getting there is part of the game.
 
 **The waypoint** is a teal beam in the street and an arrow with the distance at the edge of the screen
 (`world/waypoint.ts`). It goes away when you arrive, and while the story is showing you somewhere itself.
 
 **It costs nothing while nobody touches it.** Land is on the lower canvas and signs on the upper one,
 and each is drawn again only when something on it changed. The city's land is painted once into a kept
-picture: 0.6 ms of every frame while the map is shut, until there is all of it, and about a fifth of a
-frame while it is open and there is something sharper to be had. So opening it is not a long frame. The Mission is a window
-round the player with the footprints that are loaded, redrawn at most twice a second.
+picture: 0.6 ms of every frame while the map is shut, and some of what the browser says is left over
+from it, until there is all of it; and about a fifth of a frame while it is open and there is something
+sharper to be had. So opening it is not a long frame. The Mission is a window round the player with the footprints that are loaded, redrawn at most twice a second.
 
 ## Chat
 

@@ -32,6 +32,12 @@ const GROUP_OF: Readonly<Record<MapPin['kind'], MapGroup | null>> = Object.freez
   spot: null,
 });
 
+/** What several of a kind are called, as their button says it. */
+export function groupName(kind: MapPin['kind']): string {
+  const group = GROUP_OF[kind];
+  return group === null ? '' : MAP_GROUPS[group];
+}
+
 export interface MapFilter {
   readonly groups: readonly MapGroup[];
   /** Which startups, while startups are chosen. Empty is all of them. */

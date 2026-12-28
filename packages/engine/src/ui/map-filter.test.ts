@@ -128,6 +128,12 @@ describe('pins close together', () => {
     expect(groupPins(PINS, groupingScale(2))).toHaveLength(PINS.length);
   });
 
+  it('count the parks too once the whole city is on the map, and name them before that', () => {
+    const lawns = [0, 60].map((x): MapPin => ({ id: `${x}`, name: 'Lawn', kind: 'park', x, z: 0 }));
+    expect(groupPins(lawns, groupingScale(0.1))).toHaveLength(1);
+    expect(groupPins(lawns, groupingScale(0.3))).toHaveLength(2);
+  });
+
   it('keep their groups through the small steps of one zoom', () => {
     expect(groupingScale(0.13)).toBe(groupingScale(0.17));
     expect(groupingScale(0.13)).not.toBe(groupingScale(0.27));

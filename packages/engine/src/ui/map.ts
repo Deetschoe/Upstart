@@ -23,11 +23,11 @@ import {
   filterPins,
   flipGroup,
   flipType,
+  groupName,
   groupsHere,
   readFilter,
   stepFilter,
   writeFilter,
-  MAP_GROUPS,
   type MapFilter,
   type MapGroup,
 } from './map-filter.js';
@@ -54,6 +54,7 @@ import {
   mapScreenX,
   mapScreenY,
   mapViewFor,
+  wideEnough,
   windowOf,
   zoomAbout,
   type MapLimits,
@@ -193,6 +194,8 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   let hovered: Sign | null = null;
   /** Where he was going before the last press, for the press that turns out to be the first of two. */
   let before: MapPin | null = null;
+  /** And what that press marked, since a quick second one can come before the next frame. */
+  let marked: MapPin | null = null;
   let visible: readonly MapPin[] = [];
   /** The filters in this world, in the order of their buttons. */
   let numbered: readonly MapGroup[] = [];
@@ -273,6 +276,13 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   function setFilter(to: MapFilter): void {
     filter = to;
     writeFilter(localStorage, filter);
+    send(withSome(wants));
+  }
+
+  /** Far enough out to see something of what was asked for. */
+  function withSome(at: MapLook): MapLook {
+    if (frame === null || filter.groups.length === 0) return at;
+    return wideEnough(at, filterPins(frame.pins, filter), wide / high);
   }
 
   const act: Readonly<Record<MapAction, () => void>> = {
@@ -320,6 +330,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     const sign = signAt(signs, px * ratio, py * ratio, REACH_PX * ratio);
     const [first, ...more] = sign?.group.pins ?? [];
     if (sign !== null && more.length > 0) {
+      marked = null;
       openUp(sign.group);
       return;
     }
@@ -341,11 +352,9 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     }
     if (isSecond) {
       // Two presses are "closer", and the first of them has already moved the marker.
-      const { waypoint } = frame;
-      if (waypoint?.id !== before?.id) {
-        const undo = before ?? waypoint;
-        if (undo !== null) mark(undo);
-      }
+      const undo = before ?? marked;
+      if (marked !== null && undo !== null) mark(undo);
+      marked = null;
       chosen = null;
       zoomBy(ZOOM_STEP * ZOOM_STEP, px, py);
       return;
@@ -354,6 +363,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     const pin = first ?? spotHere(px, py);
     // A bare spot has nothing to say for itself that the marker does not.
     chosen = pin.kind === 'spot' ? null : pin;
+    marked = pin;
     mark(pin);
   }
 
@@ -543,8 +553,8 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
         const kind = make('span');
         kind.textContent = more.length > 0 ? 'Press to see them' : kindOf(first);
         const many = String(placesIn(sign.group.pins));
-        const all = first.kind === 'company' ? MAP_GROUPS.startups : MAP_GROUPS.cafes;
-        tip.append(more.length > 0 ? `${many} ${all.toLowerCase()}` : first.name, kind);
+        const all = groupName(first.kind).toLowerCase();
+        tip.append(more.length > 0 ? `${many} ${all}` : first.name, kind);
       }
     }
     hovered = sign;
@@ -616,7 +626,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     fit();
     hand = keys.reset();
     chosen = null;
-    before = null;
+    before = marked = null;
     pointer = null;
     hovered = null;
     lineFor = '';
@@ -645,11 +655,13 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       isFollowing = true;
       chosen = null;
       isLandDirty = true;
-      jump({
-        x: now.playerX,
-        z: now.playerZ,
-        spanM: from.bounds === null ? from.followM : OPENING_SPAN_M,
-      });
+      jump(
+        withSome({
+          x: now.playerX,
+          z: now.playerZ,
+          spanM: from.bounds === null ? from.followM : OPENING_SPAN_M,
+        }),
+      );
       movedAtMs = -Infinity;
     }
     const { x, z, zoom } = keys.steer(now.isDriving);

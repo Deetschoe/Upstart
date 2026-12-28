@@ -4,6 +4,7 @@ import {
   glide,
   isInRing,
   keepInside,
+  wideEnough,
   windowOf,
   zoomAbout,
   type MapLimits,
@@ -53,6 +54,19 @@ describe('moving the map', () => {
     expect(windowOf(kept, 2)).toEqual({ minX: 1000, maxX: 3000, minZ: -2000, maxZ: -1000 });
     // More map than world: the world goes in the middle.
     expect(keepInside({ x: 500, z: 500, spanM: 9000 }, LIMITS, 1)).toMatchObject({ x: 0, z: 0 });
+  });
+
+  it('goes far enough out to show the nearest of what was asked for, and no farther', () => {
+    const [near, far] = [
+      { x: 100, z: 800 },
+      { x: 2900, z: -200 },
+    ];
+    const wide = wideEnough(LOOK, [far, near], 2);
+    const { minZ, maxZ } = windowOf(wide, 2);
+    expect([wide.x, wide.z]).toEqual([LOOK.x, LOOK.z]);
+    expect((near.z - minZ) / (maxZ - minZ)).toBeCloseTo(0.9);
+    expect(wideEnough(LOOK, [far, { x: 0, z: 0 }], 2)).toBe(LOOK);
+    expect(wideEnough(LOOK, [], 2)).toBe(LOOK);
   });
 
   it('lets keys and a pad aim at a place on the edge of the world, and no farther', () => {

@@ -33,8 +33,8 @@ export const LAND = Object.freeze({
   pavement: 0xf4ecda,
   yard: 0xe4d9be,
   freeway: 0xf6d58a,
-  /** Beyond what has been built. */
-  nothing: 0xcfc6b0,
+  /** Beyond what has been built: water, or a peninsula would lie in a field. */
+  nothing: 0xa9cbd6,
 });
 
 export const PIN_COLOURS: Readonly<Record<MapPin['kind'], string>> = Object.freeze({
