@@ -287,7 +287,7 @@ export function* palaceYard({ host }: SightHost): Building<Yard> {
       echoes = 0;
       echoS = 0;
       birds.startle();
-      if (!mixer.cue('birdCall', { strength: 0.7, delayS: 0.4 })) return;
+      mixer.cue('birdCall', { strength: 0.7, delayS: 0.4 });
     },
   };
   let echoes = ECHOES;
