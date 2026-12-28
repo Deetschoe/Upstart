@@ -4075,6 +4075,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     roads: () => layers?.roads() ?? [],
     room: () => layers?.room ?? null,
+    isCovered: () =>
+      map.open ||
+      inventoryScreen.open ||
+      (layers?.phoneOut ?? null) !== null ||
+      (layersBusy() && layers?.inSeat !== true),
     note(text: string): void {
       hud.note(text);
       mixer.cue('note');
