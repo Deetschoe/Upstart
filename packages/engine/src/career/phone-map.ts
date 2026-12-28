@@ -13,6 +13,7 @@ import type { MapCanvas } from '../ui/map-land.js';
 import {
   paintPins,
   paintPlayer,
+  paintRoute,
   pointedAt,
   signAt,
   type MapPin,
@@ -43,14 +44,27 @@ const GLIDE_RATE = 16;
 const SAMPLE_PART = 0.22;
 const SAMPLE_MIN_MS = 3;
 const SAMPLE_MAX_MS = 8;
+/** Round a sign, and the least there is between what lies over the map. */
+const SIGN_ROOM_PX = 34;
+const FREE_LEAST_PX = 90;
 /** A finger's width. */
 const REACH_PX = 22;
 
 export interface PhoneMapOptions {
   readonly lens: PhoneHost;
   readonly player: () => { readonly x: number; readonly z: number; readonly headingRad: number };
-  /** A door was pressed, or the bare city, which is nothing. */
-  readonly onPick: (pin: MapPin | null) => void;
+  /** A door was pressed, or the bare city, which is nothing but a point of it. */
+  readonly onPick: (pin: MapPin | null, at: { readonly x: number; readonly z: number }) => void;
+  /** It opens on the player and shows a place that is on no list, rather than going to its pins. */
+  readonly isAtlas?: boolean;
+  /** The way to draw, as `x, z, x, z`. Another list for another way. */
+  readonly way?: () => ArrayLike<number> | null;
+}
+
+/** What lies over the map at the top and the bottom, so that nothing is looked at under it. */
+export interface MapMargins {
+  readonly topPx: number;
+  readonly bottomPx: number;
 }
 
 export interface PhoneMap {
@@ -59,6 +73,10 @@ export interface PhoneMap {
   readonly stage: HTMLElement;
   setPins(pins: readonly MapPin[]): void;
   pick(pin: MapPin | null): void;
+  /** Marks one that is on the map where it is, without going anywhere. */
+  showOnly(pin: MapPin | null): void;
+  /** A place and the player, both to be seen between what lies over the map. */
+  showWay(pin: MapPin, margins: MapMargins): void;
   /** Back to the player. */
   findMe(): void;
   zoomBy(factor: number): void;
@@ -67,7 +85,8 @@ export interface PhoneMap {
   update(deltaS: number): void;
 }
 
-export function createPhoneMap({ lens, player, onPick }: PhoneMapOptions): PhoneMap {
+export function createPhoneMap(options: PhoneMapOptions): PhoneMap {
+  const { lens, player, onPick, isAtlas = false, way = () => null } = options;
   const root = el('div', 'gpa-map');
   const landCanvas = el('canvas');
   const stage = el('canvas');
@@ -91,11 +110,12 @@ export function createPhoneMap({ lens, player, onPick }: PhoneMapOptions): Phone
   let isLandDirty = true;
   let groupedFor: readonly unknown[] = [];
   let paintedFor = '';
+  let paintedWay: ArrayLike<number> | null = null;
   /** How long the map has been lying still. */
   let stillMs = Infinity;
   let isAimed = false;
   /** Pins came that nobody could see from here, so the map has to go to them. */
-  let isLost = true;
+  let isLost = !isAtlas;
   let isNew = true;
 
   const limits = (): MapLimits => {
@@ -115,11 +135,11 @@ export function createPhoneMap({ lens, player, onPick }: PhoneMapOptions): Phone
     z: look.z + ((py - high / 2) * look.spanM) / Math.max(1, wide),
   });
 
-  function choose(group: PinGroup | null): void {
+  function choose(group: PinGroup | null, at: { readonly x: number; readonly z: number }): void {
     const [first, ...more] = group?.pins ?? [];
     if (group === null || first === undefined) {
       picked = null;
-      onPick(null);
+      onPick(null, at);
       return;
     }
     if (more.length > 0) {
@@ -136,7 +156,7 @@ export function createPhoneMap({ lens, player, onPick }: PhoneMapOptions): Phone
       return;
     }
     picked = first;
-    onPick(first);
+    onPick(first, at);
   }
 
   const hand = createMapHand({
@@ -156,7 +176,7 @@ export function createPhoneMap({ lens, player, onPick }: PhoneMapOptions): Phone
       if (at !== null) isAimed = false;
     },
     onPress: (x, y) => {
-      choose(signAt(signs, x * ratio, y * ratio, REACH_PX * ratio)?.group ?? null);
+      choose(signAt(signs, x * ratio, y * ratio, REACH_PX * ratio)?.group ?? null, placeAt(x, y));
     },
   });
   // Enter and Cross press what is focused, and there is no pointer in that.
@@ -164,7 +184,7 @@ export function createPhoneMap({ lens, player, onPick }: PhoneMapOptions): Phone
     if (event.detail !== 0) return;
     const centre = signAt(signs, (wide / 2) * ratio, (high / 2) * ratio, REACH_PX * 2 * ratio);
     const near = pointedAt(pins, look, view.scale / ratio);
-    choose(centre?.group ?? (near === null ? null : { x: near.x, z: near.z, pins: [near] }));
+    choose(centre?.group ?? (near === null ? null : { x: near.x, z: near.z, pins: [near] }), look);
   });
 
   function fit(): void {
@@ -218,13 +238,29 @@ export function createPhoneMap({ lens, player, onPick }: PhoneMapOptions): Phone
     stage,
     setPins(next): void {
       pins = next;
-      picked = pins.find(({ id }) => id === picked?.id) ?? null;
+      picked = pins.find(({ id }) => id === picked?.id) ?? (isAtlas ? picked : null);
+      if (isAtlas) return;
       const { minX, maxX, minZ, maxZ } = windowOf(wants, aspect());
       isLost ||= !pins.some(({ x, z }) => x > minX && x < maxX && z > minZ && z < maxZ);
     },
     pick(pin): void {
       picked = pin;
       if (pin !== null) send({ x: pin.x, z: pin.z, spanM: Math.min(wants.spanM, 700) });
+    },
+    showOnly(pin): void {
+      picked = pin;
+    },
+    showWay(pin, { topPx, bottomPx }): void {
+      picked = pin;
+      const here = player();
+      const [across, down] = [Math.abs(pin.x - here.x), Math.abs(pin.z - here.z)];
+      const freePx = Math.max(FREE_LEAST_PX, high - topPx - bottomPx - SIGN_ROOM_PX * 2);
+      const perPx = Math.max(across / Math.max(1, wide - SIGN_ROOM_PX * 2), down / freePx);
+      const spanM = Math.max(NEAREST_SPAN_M * 1.6, perPx * wide);
+      // The middle of what can be seen is above the middle of the map by half of what is under it.
+      const aside = ((bottomPx - topPx) / 2) * (spanM / Math.max(1, wide));
+      isAimed = false;
+      send({ x: (pin.x + here.x) / 2, z: (pin.z + here.z) / 2 + aside, spanM });
     },
     findMe(): void {
       const { x, z } = player();
@@ -302,10 +338,16 @@ export function createPhoneMap({ lens, player, onPick }: PhoneMapOptions): Phone
       if (signsOn === null) return;
       const at = player();
       const px = (value: number): string => (value * view.scale).toFixed(0);
+      const leads = way();
+      if (leads !== paintedWay) {
+        paintedWay = leads;
+        paintedFor = '';
+      }
       const is = `${px(at.x)} ${px(at.z)} ${(at.headingRad * 20).toFixed(0)}`;
       if (is === paintedFor) return;
       paintedFor = is;
       signsOn.ctx.clearRect(0, 0, signsOn.wide, signsOn.high);
+      if (leads !== null) paintRoute(signsOn, view, leads);
       signs = paintPins(signsOn, view, { groups, picked, hovered: null, waypoint });
       paintPlayer(signsOn, view, at);
     },

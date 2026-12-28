@@ -5,29 +5,42 @@ import { browserPads, type PadDevice } from '../input/gamepad.js';
 import type { MapPin } from '../ui/map-pins.js';
 import { createSnapshotAlbum, openSnapshots, type SnapshotAlbum } from '../ui/snapshot-album.js';
 import { marksInShot } from '../world/photo-marks.js';
-import type { CareerDirector, StartupOffer } from './contract.js';
+import { playPhoneSound } from '../audio/phone-sound.js';
+import { placeText } from '../gameplay/place-text.js';
+import type { CareerDirector, CareerTarget, StartupOffer } from './contract.js';
 import { dialFace } from './day-dial.js';
 import { createPhoneCamera } from './phone-camera.js';
+import { createPhoneFriends } from './phone-friends.js';
+import { createPhoneJobs } from './phone-jobs.js';
+import type { CompanySign, PhoneLife } from './phone-life.js';
+import { createPhoneMessages } from './phone-messages.js';
 import type { PhoneViews } from './phone-panel.js';
 import { createPhonePhotos } from './phone-photos.js';
+import { createPhonePlaces } from './phone-places.js';
+import { createPhoneSettings } from './phone-settings.js';
 import { createPhoneStartups, createStartupsMemory } from './phone-startups.js';
+import { FRIENDS_TALK } from './phone-talks.js';
 import type { Startup } from './startup-list.js';
-
-type Sign = Pick<Startup, 'name' | 'type' | 'colour' | 'pin'>;
 
 export interface CareerPhoneViewsOptions {
   readonly host: WorldHost;
   readonly director: CareerDirector;
   /** By company. The same map until the catalogue is there. */
-  readonly signs: () => ReadonlyMap<string, Sign>;
+  readonly signs: () => ReadonlyMap<string, CompanySign>;
+  /** Their room in the story, or `null` where there is no story. */
   readonly home: MapPin | null;
+  readonly life: PhoneLife;
+  /** How far a target is, or `null` where it cannot be shown. */
+  readonly distanceTo: (target: CareerTarget) => number | null;
+  readonly onTarget: (target: CareerTarget) => void;
   readonly frame: () => WorldFrame | null;
 }
 
 /** Nothing at all where there is no hand to hold it: every one of these looks at the world. */
 export function careerPhoneViews(options: CareerPhoneViewsOptions): PhoneViews {
-  const { host, director, signs, home, frame } = options;
-  const { phone: lens, mixer, haptics } = host;
+  const { host, director, signs, home, frame, life, distanceTo, onTarget } = options;
+  const { phone: lens, mixer, haptics, places, friends } = host;
+  const { talks, prefs } = life;
   if (lens === undefined) return {};
   const player = (): { x: number; z: number; headingRad: number } => {
     const now = frame()?.player;
@@ -71,6 +84,13 @@ export function careerPhoneViews(options: CareerPhoneViewsOptions): PhoneViews {
     }).map(({ name }) => name);
   }
 
+  /** The door they go to work through: the first of the jobs they have. */
+  function workPin(): MapPin | null {
+    const jobs = director.phone().find(({ app }) => app === 'jobs')?.rows ?? [];
+    const job = jobs.find((row) => row.job?.stamp === 'hired')?.job;
+    return job === undefined ? null : (signs().get(job.companyId)?.pin ?? null);
+  }
+
   const when = (): string => {
     const { clock } = dialFace(host.skyMs?.() ?? Date.now());
     const day = director.card()?.when;
@@ -78,6 +98,76 @@ export function careerPhoneViews(options: CareerPhoneViewsOptions): PhoneViews {
   };
 
   return {
+    messages: ({ close, focus }) =>
+      createPhoneMessages({
+        talks,
+        director,
+        prefs,
+        lens,
+        player,
+        pins: life.pins,
+        distanceTo,
+        onTarget,
+        close,
+        focus,
+      }),
+    jobs: ({ close, focus }) =>
+      createPhoneJobs({
+        director,
+        signOf: (companyId) => signs().get(companyId),
+        distanceTo,
+        onTarget,
+        close,
+        focus,
+      }),
+    settings: ({ refresh }) =>
+      createPhoneSettings({
+        prefs,
+        isNight: () => dialFace(host.skyMs?.() ?? Date.now()).isNight,
+        onChange: refresh,
+      }),
+    ...(places === undefined
+      ? {}
+      : {
+          map: ({ open, close, focus }) =>
+            createPhonePlaces({
+              lens,
+              player,
+              saved: places.saved,
+              finder: places.finder,
+              pins: places.pins,
+              room: home,
+              work: workPin,
+              onShare: () =>
+                home !== null || friends === undefined || friends.names.size === 0
+                  ? null
+                  : (pin) => {
+                      if (!talks.say(placeText(pin))) {
+                        playPhoneSound('error');
+                        return;
+                      }
+                      open('messages', FRIENDS_TALK);
+                      playPhoneSound('send');
+                    },
+              sound: playPhoneSound,
+              close,
+              focus,
+            }),
+        }),
+    ...(friends === undefined || home !== null
+      ? {}
+      : {
+          friends: ({ open, close, focus }) =>
+            createPhoneFriends({
+              friends,
+              player,
+              onMessage: () => {
+                open('messages', FRIENDS_TALK);
+              },
+              close,
+              focus,
+            }),
+        }),
     camera: ({ open }) =>
       createPhoneCamera({
         lens,

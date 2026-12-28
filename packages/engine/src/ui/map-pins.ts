@@ -6,6 +6,7 @@
  */
 
 import type { CompanyType } from '../career/company-types.js';
+import type { PlaceIcon } from '../gameplay/saved-places.js';
 import { STILL_INTENT, type MoveIntent } from '../input/keyboard.js';
 import { placesIn, type PinGroup } from './map-groups.js';
 import type { MapCanvas } from './map-land.js';
@@ -46,6 +47,8 @@ export interface MapPin {
     | 'saved';
   /** The player's own: their home, or a place with a star. Shown whatever is filtered for. */
   readonly mark?: 'home' | 'star';
+  /** The picture the player gave it, which goes before that of what it is. */
+  readonly own?: PlaceIcon;
   /** Not what was filtered for, but what a map is read by: small, and never in the way. */
   readonly isQuiet?: boolean;
   /** What to say under its name instead of what kind of place it is. */
@@ -323,6 +326,7 @@ export function nameHeight(
 
 /** What a place is, as a picture. A company on its own shows what it does. */
 export function iconOf(pin: MapPin): MapIcon {
+  if (pin.own !== undefined) return pin.own;
   const [only, ...more] = pin.within ?? [];
   return only !== undefined && more.length === 0 ? only.type : pin.kind;
 }

@@ -221,6 +221,17 @@ function backAtWork(state: CareerState): CareerState {
   };
 }
 
+const TURNED_DOWN = 'turned-down:';
+
+/** An interview there went wrong, and there has been no other since. */
+export const isTurnedDown = (state: CareerState, companyId: string): boolean =>
+  hasFlag(state, TURNED_DOWN + companyId);
+
+const askedAgain = (state: CareerState, companyId: string): CareerState => ({
+  ...state,
+  flags: state.flags.filter((flag) => flag !== TURNED_DOWN + companyId),
+});
+
 const same = (state: CareerState): CareerState => state;
 
 /** What whoever is at the front desk has to say to this player just now. */
@@ -375,7 +386,10 @@ function interviewOffer(
         say: isFreeWork(state) ? 'I have time now.' : `I have time now. (takes the ${part})`,
         answer: ['Sit down. The good chair is the other one, but this one is fine.'],
         then: (before) =>
-          spendSlot({ ...before, interview: { companyId: company.id, role, asked: 0, well: 0 } }),
+          spendSlot({
+            ...askedAgain(before, company.id),
+            interview: { companyId: company.id, role, asked: 0, well: 0 },
+          }),
       },
       { say: 'Another day.', answer: ['Take your time. The questions keep.'], then: same },
     ],
@@ -413,7 +427,7 @@ function questionTalk(state: CareerState, company: CompanyRecord): DeskTalk {
         const after = { ...before, interview: null };
         return passed
           ? withFlag({ ...after, jobs: { ...after.jobs, [company.id]: role } }, INTERVIEWED)
-          : after;
+          : withFlag(after, TURNED_DOWN + company.id);
       },
     };
   };

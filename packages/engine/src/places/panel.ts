@@ -3,6 +3,7 @@
 import { faceSymbolColour } from '../input/gamepad.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { createMenuPad, type MenuPad, type MenuPadOptions } from '../ui/menu-pad.js';
+import { addStyle } from '../ui/paper.js';
 
 const STYLE_ID = 'upstart-places-style';
 
@@ -99,6 +100,10 @@ export interface PanelFrame {
   dispose(): void;
 }
 
+export function addPanelStyle(): void {
+  addStyle(STYLE_ID, STYLE);
+}
+
 /** Puts a panel over the game, frees the mouse for it, and gives the mouse back afterwards. */
 export function openPanel(
   host: WorldHost,
@@ -106,11 +111,7 @@ export function openPanel(
   className: string,
   options: Omit<MenuPadOptions, 'root'>,
 ): PanelFrame {
-  if (document.getElementById(STYLE_ID) === null) {
-    const style = el('style', '', STYLE);
-    style.id = STYLE_ID;
-    document.head.append(style);
-  }
+  addPanelStyle();
   const root = el('div', `gfp ${className}`);
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');

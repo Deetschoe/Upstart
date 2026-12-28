@@ -63,6 +63,12 @@ const FRONT_DESK: readonly Persona[] = Object.freeze([
   atTheDesk('office12', 'Pete'),
 ]);
 
+/** Whoever a message is from, by the name on it: "Mara", or "Nadia, Quiet Harbor". */
+export function senderOf(from: string): Persona | null {
+  const [name = from] = from.split(',');
+  return [...Object.values<Persona>(CAST), ...FRONT_DESK].find((one) => one.name === name) ?? null;
+}
+
 const FRONT_KEY = 'front-';
 
 /** Whoever decides about the player at this company, and the name their opinion is kept under. */

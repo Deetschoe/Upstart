@@ -19,7 +19,9 @@ import { clamp } from '../core/math.js';
 import { STILL_INTENT, type MoveIntent } from '../input/keyboard.js';
 import type { MapLand, MapSource } from '../ui/map-land.js';
 import type { MapPin } from '../ui/map-pins.js';
+import type { StreetMap } from '../traffic/streets.js';
 import { boneOf } from '../vehicle/limbs.js';
+import { createWayFinder } from '../world/way-finder.js';
 import type { PhoneHost, PhoneOut, PhoneShot } from './world-layer.js';
 
 /** A stroll: nobody runs with their eyes on a screen. */
@@ -69,6 +71,8 @@ export interface PhoneInHandOptions {
   /** Turns whoever stands there round, for a picture of their face. */
   readonly face: (headingRad: number) => void;
   readonly waypoint: { readonly at: MapPin | null; toggle(pin: MapPin): void; clear(): void };
+  /** The streets out there, for the way to a place that is only being looked at. */
+  readonly streets: () => StreetMap | null;
   readonly land: MapLand;
   readonly landSource: () => MapSource | null;
 }
@@ -89,6 +93,7 @@ export interface PhoneInHand {
 
 export function createPhoneInHand(options: PhoneInHandOptions): PhoneInHand {
   const { camera, canvas, follow, isStill, body, face, waypoint, land, landSource } = options;
+  const preview = createWayFinder(options.streets);
   const view = createPhoneView(camera, options.clearance);
   const head = new Vector3();
   const at = new Vector3();
@@ -154,6 +159,23 @@ export function createPhoneInHand(options: PhoneInHandOptions): PhoneInHand {
     },
     clearWaypoint: () => {
       waypoint.clear();
+    },
+    wayTo(to, deltaS) {
+      const { root, mode, speedMps } = body();
+      forward.set(0, 0, 1).applyQuaternion(root.getWorldQuaternion(facing));
+      const { leftM } = preview.update(
+        {
+          x: root.position.x,
+          z: root.position.z,
+          headingRad: Math.atan2(forward.x, forward.z),
+          speedMps,
+          byCar: mode !== 'onFoot',
+          isFlying: false,
+        },
+        to,
+        deltaS,
+      );
+      return { leftM, xz: preview.way?.xz ?? null };
     },
     land,
     get landSource() {

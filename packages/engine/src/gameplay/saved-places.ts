@@ -16,6 +16,23 @@ const MOST_LETTERS = 80;
 /** Farther out than the airport. A number past this came from something broken. */
 const FARTHEST_M = 40_000;
 
+/** The pictures a player can give a place of their own. The names are those of the map's icons. */
+export const PLACE_ICONS = Object.freeze([
+  'star',
+  'love',
+  'work',
+  'cafe',
+  'drink',
+  'shop',
+  'park',
+  'landmark',
+  'sleep',
+  'drive',
+  'photo',
+  'friend',
+] as const);
+export type PlaceIcon = (typeof PLACE_ICONS)[number];
+
 /** Somewhere to go back to. It is written out whole, since what it was made of may be gone. */
 export interface SavedPlace {
   /** That of the pin it was made from, so that both are known to be one place. */
@@ -25,6 +42,8 @@ export interface SavedPlace {
   readonly z: number;
   /** Out of its door, where it has one. */
   readonly headingRad?: number;
+  /** The picture they gave it. Without one it has the star, or that of what it is. */
+  readonly icon?: PlaceIcon;
 }
 
 export type SavedStorage = Pick<Storage, 'getItem' | 'setItem'>;
@@ -40,6 +59,8 @@ export interface SavedPlaces {
   setHome(place: SavedPlace | null): void;
   /** Adds a star, or takes it away again. True when it has one now. */
   toggleStar(place: SavedPlace): boolean;
+  /** Another picture for a place that has a star. */
+  setIcon(id: string, icon: PlaceIcon): void;
   remember(place: SavedPlace): void;
   isHome(id: string): boolean;
   isStarred(id: string): boolean;
@@ -84,6 +105,7 @@ function readPlace(value: unknown): SavedPlace | null {
     typeof metres === 'number' && Math.abs(metres) <= FARTHEST_M;
   if (typeof id !== 'string' || typeof name !== 'string' || !isPlace(x) || !isPlace(z)) return null;
   if (id === '' || name.trim() === '' || id.length > MOST_LETTERS * 2) return null;
+  const icon = PLACE_ICONS.find((one) => one === get('icon'));
   const isTurned = typeof headingRad === 'number' && Number.isFinite(headingRad);
   return {
     id,
@@ -91,6 +113,7 @@ function readPlace(value: unknown): SavedPlace | null {
     x,
     z,
     ...(isTurned ? { headingRad } : {}),
+    ...(icon === undefined ? {} : { icon }),
   };
 }
 
@@ -177,6 +200,10 @@ export function createSavedPlaces(storage: SavedStorage = browserStorage()): Sav
       keep({ starred: isOn ? others : [place, ...others].slice(0, MOST_SAVED) });
       return !isOn;
     },
+    setIcon(id, icon): void {
+      if (kept.starred.find((place) => place.id === id)?.icon === icon) return;
+      keep({ starred: kept.starred.map((one) => (one.id === id ? { ...one, icon } : one)) });
+    },
     remember(place): void {
       if (kept.recent[0]?.id === place.id) return;
       keep({ recent: [place, ...without(kept.recent, place.id)].slice(0, MOST_RECENT) });
@@ -192,6 +219,16 @@ export function createSavedPlaces(storage: SavedStorage = browserStorage()): Sav
   };
 }
 
+const ownIcon = ({ icon }: SavedPlace): Pick<MapPin, 'own'> =>
+  icon === undefined ? {} : { own: icon };
+
+/** A place with a star that is nothing else on the map. */
+export function savedPin(place: SavedPlace): MapPin {
+  const { id, name, x, z, headingRad } = place;
+  const turned = headingRad === undefined ? {} : { headingRad };
+  return { id, name, x, z, ...turned, ...ownIcon(place), kind: 'saved', mark: 'star' };
+}
+
 /**
  * The pins of the map with the player's own places among them. One that is there already gets a
  * mark, so that a cafe with a star is still a cafe; anywhere else gets a pin of its own.
@@ -204,8 +241,10 @@ export function withSavedPins(
   const stars = new Map(starred.map((place) => [place.id, place]));
   const all = pins.map((pin): MapPin => {
     if (pin.id === home?.id) return { ...pin, mark: 'home' };
-    if (!stars.delete(pin.id)) return pin;
-    return { ...pin, mark: 'star' };
+    const star = stars.get(pin.id);
+    if (star === undefined) return pin;
+    stars.delete(pin.id);
+    return { ...pin, mark: 'star', ...ownIcon(star) };
   });
   if (home !== null) {
     stars.delete(home.id);
@@ -214,6 +253,6 @@ export function withSavedPins(
       all.push({ ...home, ...note, name: 'Home', kind: 'home', mark: 'home' });
     }
   }
-  for (const place of stars.values()) all.push({ ...place, kind: 'saved', mark: 'star' });
+  for (const place of stars.values()) all.push(savedPin(place));
   return all;
 }

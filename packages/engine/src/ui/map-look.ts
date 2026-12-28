@@ -6,6 +6,7 @@
  */
 
 import type { CompanyType } from '../career/company-types.js';
+import type { PlaceIcon } from '../gameplay/saved-places.js';
 import { iconMarkup, iconPath, type IconName } from './icons.js';
 import type { MapPin } from './map-pins.js';
 import {
@@ -54,14 +55,14 @@ export const PIN_COLOURS: Readonly<Record<MapPin['kind'], string>> = Object.free
 export type MapIcon =
   | MapPin['kind']
   | CompanyType
+  | PlaceIcon
   | 'plus'
   | 'minus'
   | 'me'
   | 'close'
   | 'way'
   | 'go'
-  | 'search'
-  | 'star';
+  | 'search';
 
 const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   company: 'company',
@@ -91,6 +92,12 @@ const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   go: 'drop',
   search: 'search',
   star: 'star',
+  love: 'heart',
+  work: 'work',
+  drink: 'drink',
+  sleep: 'bed',
+  drive: 'car',
+  photo: 'camera',
 });
 
 /** The same picture by the name everything else on the screen knows it by. */

@@ -8,7 +8,7 @@
  */
 
 import type { IconName } from '../ui/icons.js';
-import type { CompanyCatalogue } from '@upstart/shared';
+import type { CompanyCatalogue, CompanyRecord } from '@upstart/shared';
 
 import type { PersonId } from '../people/cast-ids.js';
 
@@ -179,6 +179,36 @@ export interface PhoneRow {
   readonly actions: readonly PhoneAction[];
   /** How it is drawn until it is opened. Left out, it is the title and a line of the text. */
   readonly look?: PhoneRowLook;
+  /** A message: whose conversation it belongs to, and what was said in it. */
+  readonly talk?: PhoneTalk;
+  /** A job, or one there is to be had. */
+  readonly job?: PhoneJob;
+}
+export interface PhoneTalk {
+  /** The same for everything from the same person. */
+  readonly id: string;
+  readonly name: string;
+  /** Whose looks to draw, or `null` for somebody nobody has seen. */
+  readonly who: PersonId | null;
+  /** The line under the name: where they are. */
+  readonly role: string;
+  readonly lines: readonly { readonly isMine: boolean; readonly text: string }[];
+}
+export type JobStamp = 'hired' | 'applied' | 'refused' | 'interview' | 'open' | 'locked';
+export interface PhoneJob {
+  readonly companyId: string;
+  readonly role: string;
+  /** What the work is. */
+  readonly icon: IconName;
+  readonly payDollars: number;
+  /** How things stand between the two. */
+  readonly stamp: JobStamp;
+  /** What there is to do about it, in order. Exactly one is `now`. */
+  readonly steps: readonly {
+    readonly icon: IconName;
+    readonly says: string;
+    readonly state: 'done' | 'now' | 'next';
+  }[];
 }
 export interface PhoneRowLook {
   readonly icon: IconName;
@@ -293,6 +323,8 @@ export interface CompaniesOptions {
   readonly home?: boolean;
   /** The player sat down at a desk where a shift was waiting. */
   readonly onWork?: (job: WorkJob) => void;
+  /** The player has come out of the elevator at a company. */
+  readonly onVisit?: (company: CompanyRecord) => void;
   /** A shift is on already, so the desk has nothing more to offer. */
   readonly isWorking?: () => boolean;
   /** The player goes to bed, before {@link CareerDirector.sleep} is told. */

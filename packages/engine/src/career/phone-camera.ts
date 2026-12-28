@@ -114,9 +114,13 @@ interface Exposed {
   row: number;
 }
 
+export function addCameraStyle(): void {
+  addStyle(STYLE_ID, STYLE);
+}
+
 export function createPhoneCamera(options: PhoneCameraOptions): PhoneAppView {
   const { lens, album, marksIn, when, feedback, padLabels, readPad, onPhotos } = options;
-  addStyle(STYLE_ID, STYLE);
+  addCameraStyle();
   addStampStyle();
   const out: { -readonly [Key in keyof PhoneOut]: PhoneOut[Key] } = {
     view: 'camera',

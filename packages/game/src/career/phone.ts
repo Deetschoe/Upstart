@@ -3,7 +3,17 @@
  * would give, money that moved. Nothing is there to look busy.
  */
 
-import type { CareerTarget, PhoneAction, PhonePage, PhoneRow, PhoneRowLook } from '@upstart/engine';
+import type {
+  ActionLook,
+  CareerTarget,
+  JobStamp,
+  PhoneAction,
+  PhoneJob,
+  PhonePage,
+  PhoneRow,
+  PhoneRowLook,
+  PhoneTalk,
+} from '@upstart/engine';
 import type { CompanyRecord } from '@upstart/shared';
 
 import {
@@ -15,14 +25,14 @@ import {
   weekdayOf,
   whenOf,
 } from './calendar.js';
-import { frontOf } from './cast.js';
+import { frontOf, senderOf } from './cast.js';
 import { BED_FACTS, betterBed, moveUpDollars, weekDollars } from './economy.js';
 import type { FounderStage } from './founder.js';
-import { bestJob, doorOf, openingsFor, type Opening } from './hiring.js';
+import { bestJob, doorOf, isTurnedDown, openingsFor, type Opening } from './hiring.js';
 import { noWorkAt, shiftAt, type WorkBook } from './jobs.js';
 import { ROLE_IDS, ROLES, type RoleId } from './ladder.js';
 import { lockedLook, money } from './needs.js';
-import { personOf, replyBlocked, replyLabel, type Scene } from './scenes.js';
+import { personOf, replyBlocked, replyLabel, type Scene, type SceneReply } from './scenes.js';
 import { isFreeWork, waits, type CareerState, type Message } from './state.js';
 import { DISCLAIMER, sentence, type World } from './world.js';
 
@@ -91,6 +101,7 @@ function messagesPage({ state, world, scenes }: PhoneContext): PhonePage {
       target: targetOf(world, message.to),
       actions: actionsOf(state, message, scenes),
       look: { icon: 'person' },
+      talk: talkOf(message, scenes),
     }),
   );
   const unread = rows.filter((one) => one.unread).length;
@@ -112,9 +123,32 @@ function targetOf(world: World, to: string | null): CareerTarget | null {
 const sceneOf = ({ scene }: Message, scenes: readonly Scene[]): Scene | undefined =>
   scenes.find(({ id }) => id === scene);
 
-function answerTo(message: Message, scenes: readonly Scene[]): string {
+function answered(message: Message, scenes: readonly Scene[]): SceneReply | undefined {
   const { answer } = message;
-  const reply = answer === null ? undefined : sceneOf(message, scenes)?.replies?.[answer];
+  return answer === null ? undefined : sceneOf(message, scenes)?.replies?.[answer];
+}
+
+/** One conversation for each person, however many different things they write about. */
+function talkOf(message: Message, scenes: readonly Scene[]): PhoneTalk {
+  const { from, text } = message;
+  const who = senderOf(from);
+  const reply = answered(message, scenes);
+  const [name = from, ...where] = from.split(', ');
+  return {
+    id: from,
+    name,
+    who: who?.id ?? null,
+    role: where.join(', ') || (who?.role ?? ''),
+    lines: [
+      { isMine: false, text },
+      ...(reply ? [{ isMine: true, text: reply.say }] : []),
+      ...(reply?.answer ?? []).map((said) => ({ isMine: false, text: said })),
+    ],
+  };
+}
+
+function answerTo(message: Message, scenes: readonly Scene[]): string {
+  const reply = answered(message, scenes);
   return reply ? `\nYou: ${reply.say}\n${reply.answer.join(' ')}`.trimEnd() : '';
 }
 
@@ -128,7 +162,77 @@ function actionsOf(
     id: `${ANSWER}${message.scene}:${index}`,
     label: replyLabel(state, reply),
     blocked: replyBlocked(state, reply),
+    look: replyLook(state, reply),
   }));
+}
+
+/** What an answer is known to cost before it is given. What it leads to is not. */
+function replyLook(state: CareerState, { say, effects }: SceneReply): ActionLook {
+  const cost = -(effects?.dollars ?? 0);
+  const isLate = effects?.takesSlot === true;
+  const isBlocked = replyBlocked(state, { say, answer: [], ...(effects ? { effects } : {}) });
+  return {
+    icon: isBlocked === null ? 'send' : 'lock',
+    short: say,
+    marks: [
+      ...(isLate ? [{ icon: 'clock' as const }] : []),
+      ...(cost > 0 ? [{ icon: 'coin' as const, text: money(cost) }] : []),
+    ],
+  };
+}
+
+type Step = PhoneJob['steps'][number];
+const step = (icon: Step['icon'], says: string): Omit<Step, 'state'> => ({ icon, says });
+/** Everything before the one at `now` is done with. */
+const stepsFrom = (now: number, all: readonly Omit<Step, 'state'>[]): readonly Step[] =>
+  all.map((one, at) => ({ ...one, state: at < now ? 'done' : at === now ? 'now' : 'next' }));
+
+function ownJob(role: RoleId, where: CompanyRecord, closed: string | null): PhoneJob {
+  const { title, payDollars } = ROLES[role];
+  const day = [
+    step('pin', `Go to ${where.name}.`),
+    step(ROLE_ICONS[role], 'Sit down at the desk with the lamp.'),
+    step('coin', `${money(payDollars)} for a good shift.`),
+  ];
+  return {
+    companyId: where.id,
+    role: title,
+    icon: ROLE_ICONS[role],
+    payDollars,
+    stamp: 'hired',
+    steps: stepsFrom(0, closed === null ? day : [step('clock', closed), ...day]),
+  };
+}
+
+function openJob(state: CareerState, opening: Opening): PhoneJob {
+  const { company: where, role, missing, interview } = opening;
+  const { title, payDollars } = ROLES[role];
+  const isAsked = state.interview?.companyId === where.id;
+  const stamp: JobStamp = isAsked
+    ? 'applied'
+    : interview
+      ? isTurnedDown(state, where.id)
+        ? 'refused'
+        : 'interview'
+      : missing.length > 0
+        ? 'locked'
+        : 'open';
+  const isLocked = stamp === 'locked';
+  const steps = [
+    ...(isLocked ? [step('lock', missing.join(' '))] : []),
+    step('pin', `Go to ${where.name}.`),
+    step('person', `Ask ${frontOf(where).name} at the front desk.`),
+    ...(interview ? [step('talk', 'An interview: two questions.')] : []),
+    step('check', 'The desk is yours.'),
+  ];
+  return {
+    companyId: where.id,
+    role: title,
+    icon: ROLE_ICONS[role],
+    payDollars,
+    stamp,
+    steps: stepsFrom(isAsked ? 2 : 0, steps),
+  };
 }
 
 function jobsPage(context: PhoneContext): PhonePage {
@@ -147,13 +251,14 @@ function jobsPage(context: PhoneContext): PhonePage {
         meta: money(ROLES[role].payDollars),
         target: company(id),
         look: { icon: ROLE_ICONS[role], short: where.name },
+        job: ownJob(role, where, shift ? null : noWorkAt(state, where)),
       }),
     ];
   });
   const rows = [
     ...(start ? [start] : []),
     ...mine,
-    ...advertised(state, world).map((opening) => openingRow(opening)),
+    ...advertised(state, world).map((opening) => openingRow(state, opening)),
     // Without days it would be skill for nothing, as fast as somebody can press a button.
     ...(isFreeWork(state) ? [] : [practiceRow(state)]),
   ];
@@ -186,7 +291,8 @@ export function advertised(state: CareerState, world: World): readonly Opening[]
   return locked ? [...open, locked] : open;
 }
 
-function openingRow({ company: where, role, missing, interview }: Opening): PhoneRow {
+function openingRow(state: CareerState, opening: Opening): PhoneRow {
+  const { company: where, role, missing, interview } = opening;
   const front = frontOf(where).name;
   const text = interview
     ? `${sentence(where.line)} There is an interview first. Ask ${front} at the front desk.`
@@ -204,6 +310,7 @@ function openingRow({ company: where, role, missing, interview }: Opening): Phon
         ? // The padlock is in the place of the picture that says which job it is.
           lockedLook(ROLES[role].title, missing)
         : { icon: ROLE_ICONS[role], short: where.name },
+    job: openJob(state, opening),
   });
 }
 

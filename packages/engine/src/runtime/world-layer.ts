@@ -8,6 +8,7 @@
  * Every method but `update` and `dispose` is optional, so a layer says only what it means.
  */
 
+import type { PlayerId } from '@upstart/shared';
 import type { Mesh, PerspectiveCamera, Scene } from 'three';
 
 import type { Mixer } from '../audio/mixer.js';
@@ -29,6 +30,7 @@ import type { MapLand, MapSource } from '../ui/map-land.js';
 import type { CompassMark } from '../hud/compass-strip.js';
 import type { IconName } from '../ui/icons.js';
 import type { MapPin } from '../ui/map-pins.js';
+import type { PauseEntry } from '../ui/pause-menu.js';
 import type { Car } from '../traffic/driving.js';
 import type { Blocker } from '../world/blockers.js';
 import type { PlaceFinder } from '../world/place-search.js';
@@ -169,6 +171,12 @@ export interface PhoneShot {
   readonly onTaken: () => void;
 }
 
+export interface PreviewWay {
+  readonly leftM: number;
+  /** `null` until it is found, and where there is none. The same list while it is the same. */
+  readonly xz: ArrayLike<number> | null;
+}
+
 /** What the runtime lends whoever has a phone in the player's hand. */
 export interface PhoneHost {
   /** Not while falling, flying fast or being knocked about. */
@@ -187,9 +195,36 @@ export interface PhoneHost {
   readonly waypoint: MapPin | null;
   toggleWaypoint(pin: MapPin): void;
   clearWaypoint(): void;
+  /** The way there from where the player is, as `x, z, x, z`, before they have said to go. */
+  wayTo(to: { readonly x: number; readonly z: number }, deltaS: number): PreviewWay;
   /** The land of the big map, which is drawn already and is only up while the phone is not. */
   readonly land: MapLand;
   readonly landSource: MapSource | null;
+}
+
+/** Something one of them said, or the player did. */
+export interface FriendLine {
+  /** Counts up. */
+  readonly id: number;
+  readonly from: string;
+  readonly text: string;
+  readonly isMine: boolean;
+}
+
+/** The friends in the same city, for whoever has a phone to reach them with. */
+export interface FriendsHost {
+  /** Rises when somebody comes, goes or says something. */
+  readonly version: number;
+  readonly names: ReadonlyMap<PlayerId, string>;
+  /** The oldest first. */
+  readonly lines: readonly FriendLine[];
+  /** Sends a line. False where nobody would hear it. */
+  say(text: string): boolean;
+  pins(): readonly MapPin[];
+  /** Inviting and talking, as the pause menu has them. */
+  entries(): readonly PauseEntry[];
+  /** Down on the pavement next to one of them. */
+  goTo(playerId: PlayerId): boolean;
 }
 
 /** What the runtime lends a layer. */
@@ -241,7 +276,12 @@ export interface WorldHost {
   /** Free roam: the whole city is home, so the Mission needs a way back to it. */
   readonly isFreeRoam?: boolean;
   /** What the player saved, and the one search for places and addresses. */
-  readonly places?: { readonly saved: SavedPlaces; readonly finder: PlaceFinder };
+  readonly places?: {
+    readonly saved: SavedPlaces;
+    readonly finder: PlaceFinder;
+    /** Everything the big map shows. The same list until something in it changes. */
+    readonly pins: () => readonly MapPin[];
+  };
   /** A career: money comes from its own jobs, so nobody is paid for work without end elsewhere. */
   readonly isCareer?: boolean;
   /** Button names while a controller is in hand, `null` for a keyboard. */
@@ -288,6 +328,7 @@ export interface WorldHost {
   /** Whether they are in the middle of saying one. */
   isPlayerTalking?(): boolean;
   readonly phone?: PhoneHost;
+  readonly friends?: FriendsHost;
 }
 
 /** Somebody the player is focused on. One object, rewritten: read it, do not keep it. */
