@@ -37,6 +37,9 @@
  * rather than a block. Faces you would see from outside are back-facing and culled, so
  * looking in through the near window shows the far wall, with the driver in between.
  *
+ * From the driver's own eyes those walls are all there would be to see, so the liner comes last
+ * in the buffer and is left off for a camera inside the car.
+ *
  * ## Local frame
  *
  * The geometry is authored in the car's own space: `+x` right, `+y` up, `+z` **forward**.
@@ -615,7 +618,7 @@ function pushGlasshouse(route: Route): void {
 }
 
 /** Seats and dashboard: what tells you there is a room in there before you see the driver. */
-function pushInterior(route: Route): void {
+function pushInterior(route: Route, liner: Buffers): void {
   // Cabin liner: the dark box the driver sits in, wound inward so you see its far walls through
   // the near glass instead of seeing the street through both windows at once.
   //
@@ -624,7 +627,7 @@ function pushInterior(route: Route): void {
   // poke out through the top of the side windows, where the glass has already leaned in by
   // 0.12 m, and print a black band across the outside of the car.
   pushSolid(
-    route,
+    () => liner,
     {
       rearZ: -1.72,
       frontZ: 0.86,
@@ -839,7 +842,12 @@ function pushFittings(route: Route): void {
  * A two-door hatchback: a short nose, a long roof, a tailgate that is mostly glass, and arches
  * cut to the tyres. Every number is a metre in car space.
  */
-function buildBodyGeometry(): { readonly shell: BufferGeometry; readonly glazing: BufferGeometry } {
+function buildBodyGeometry(): {
+  readonly shell: BufferGeometry;
+  readonly glazing: BufferGeometry;
+  /** Vertices of the shell before the cabin liner. */
+  readonly openCount: number;
+} {
   const shell = emptyBuffers();
   const glazing = emptyBuffers();
   // Identity comparison, not a colour match: every glass face is painted with this exact
@@ -910,7 +918,8 @@ function buildBodyGeometry(): { readonly shell: BufferGeometry; readonly glazing
   }
 
   pushGlasshouse(route);
-  pushInterior(route);
+  const liner = emptyBuffers();
+  pushInterior(route, liner);
 
   // Roof panel, sitting proud of the glasshouse so the pillars read as pillars.
   pushSolid(
@@ -941,7 +950,10 @@ function buildBodyGeometry(): { readonly shell: BufferGeometry; readonly glazing
     }),
   );
 
-  return { shell: toGeometry(shell), glazing: toGeometry(glazing) };
+  const openCount = shell.positions.length / 3;
+  append(shell, toGeometry(liner));
+
+  return { shell: toGeometry(shell), glazing: toGeometry(glazing), openCount };
 }
 
 /** Adds a finished geometry of the same layout to the end of a buffer. */
@@ -1060,6 +1072,11 @@ const WHEEL_PLACEMENTS: readonly WheelPlacement[] = Object.freeze([
   { x: HALF_TRACK_M, z: -HALF_WHEELBASE_M, steered: false },
 ]);
 
+/** Between the screens and under the roof, with the doors for the sides. */
+function isInCabin({ x, y, z }: Vector3): boolean {
+  return Math.abs(x) < BODY_HALF_WIDTH_M && y > 0 && y < GLASS_TOP_Y + 0.1 && z > -1.8 && z < 0.92;
+}
+
 /**
  * Builds the car and declares both meshes to the scene budget.
  *
@@ -1085,7 +1102,7 @@ export function createCarMesh(budget: SceneBudget, materials: MaterialRegistry):
   const root = new Group();
   root.name = `car-${String(ordinal)}`;
 
-  const { shell, glazing } = buildBodyGeometry();
+  const { shell, glazing, openCount } = buildBodyGeometry();
 
   const body = budget.addMergedStatic(
     `car-body-${String(ordinal)}`,
@@ -1114,6 +1131,13 @@ export function createCarMesh(budget: SceneBudget, materials: MaterialRegistry):
   // 0.68 m across their shadow is inside the body's own.
   body.castShadow = true;
   body.receiveShadow = false;
+  // Whoever sits in it looks out over the bonnet, in this car and in everybody else's.
+  const seenFrom = new Vector3();
+  body.onBeforeRender = (_renderer, _scene, camera) => {
+    seenFrom.setFromMatrixPosition(camera.matrixWorld);
+    const isInside = isInCabin(body.worldToLocal(seenFrom));
+    shell.setDrawRange(0, isInside ? openCount : Infinity);
+  };
   // A transparent caster would cast an opaque shadow — the shadow map records depth and
   // knows nothing about alpha — so the glass would print a solid black cabin on the road
   // that the shell has already drawn anyway.

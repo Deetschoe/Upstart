@@ -1,4 +1,4 @@
-import { Color, Scene, type BufferAttribute } from 'three';
+import { Color, PerspectiveCamera, Scene, type BufferAttribute } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { PALETTE, createMaterialRegistry } from '../render/materials.js';
@@ -173,6 +173,25 @@ describe('car mesh', () => {
     expect(material?.depthWrite).toBe(false);
     expect(car.glass.castShadow).toBe(false);
     expect(car.body.castShadow).toBe(true);
+  });
+
+  it('has no walls for whoever sits in it, and has them for everybody else', () => {
+    const car = build();
+    const { body } = car;
+    car.root.position.set(40, 3, -12);
+    car.root.updateMatrixWorld(true);
+    const camera = new PerspectiveCamera();
+    const drawnFrom = (x: number, y: number, z: number): number => {
+      camera.position.set(x, y, z);
+      camera.updateMatrixWorld();
+      // Nothing of the renderer is asked for, and there is none without a screen.
+      Reflect.apply(body.onBeforeRender, body, [null, null, camera]);
+      return Math.min(body.geometry.drawRange.count, attribute(body).count);
+    };
+    const all = attribute(body).count;
+    // Six faces of a box.
+    expect(all - drawnFrom(40.35, 4.3, -12)).toBe(36);
+    expect(drawnFrom(40, 5, -17)).toBe(all);
   });
 
   it('is dark until somebody drives it, and dark again once they stop', () => {
