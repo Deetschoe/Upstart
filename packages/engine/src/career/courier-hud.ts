@@ -85,12 +85,17 @@ export function createCourierHud(parent: HTMLElement, title: string): CourierHud
           row.dataset['state'] = state;
           picture.innerHTML = iconMarkup(STATES[state].icon, 20);
         }
-        if (drop === next) row.dataset['next'] = '';
-        else delete row.dataset['next'];
+        // Every frame of a round comes past here: an attribute is written only when it changes.
+        const isNext = drop === next;
+        if (isNext !== 'next' in row.dataset) {
+          if (isNext) row.dataset['next'] = '';
+          else delete row.dataset['next'];
+        }
       }
       const isLate = run.leftS < 0;
       setText(clock, isLate ? 'Late' : formatClock(run.leftS));
-      clock.className = run.leftS < HURRY_S ? 'gfc-hurry' : '';
+      const pace = run.leftS < HURRY_S ? 'gfc-hurry' : '';
+      if (clock.className !== pace) clock.className = pace;
       setText(todo, hint === '' ? (next?.todo ?? '') : hint);
     },
     dispose(): void {

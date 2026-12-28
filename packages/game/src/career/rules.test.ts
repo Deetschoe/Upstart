@@ -197,7 +197,7 @@ describe('the ladder', () => {
       { owes: true },
       { shifts: 1 },
       { goodShifts: 1 },
-      { skills: { people: 3 } },
+      { skills: { people: 2 } },
       { reputation: 1 },
       { people: { ines: 1 } },
       { companies: { halfstack: 1 } },
