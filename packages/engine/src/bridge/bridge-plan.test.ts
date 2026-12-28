@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+
+import { PHOTO_MARKS } from '../world/photo-marks.js';
+import { SIGHT_PINS } from '../world/sight-pins.js';
+import { resolveWalkerCollision } from '../world/blockers.js';
+import {
+  ARCH,
+  BRIDGE_ROAD,
+  bridgeSolids,
+  cableY,
+  DECK,
+  deckY,
+  GLASSES,
+  onBridge,
+  partAt,
+  placeAt,
+  railingAt,
+  ROAD_S,
+  ROPE_M,
+  ROPES,
+  SPAN,
+  TOWER,
+  WALK_S,
+  WALK_START,
+} from './bridge-plan.js';
+
+/** Every few metres of the walk. */
+const WALK = Array.from({ length: 236 }, (_, n) => WALK_S.from + 5 + n * 10);
+
+describe('the size of the bridge', () => {
+  it('is that of the real one', () => {
+    const [south, north] = [placeAt(SPAN.south, 0), placeAt(SPAN.north, 0)];
+    expect(Math.abs(Math.hypot(south[0] - north[0], south[1] - north[1]) - 1280)).toBeLessThan(6);
+    expect(-SPAN.southEnd).toBe(343);
+    expect(SPAN.northEnd - SPAN.north).toBe(343);
+    expect(TOWER.top).toBe(227);
+    expect(TOWER.top - deckY(0)).toBeCloseTo(152, 0);
+    // Room for a ship: 67 m from the water to the lowest of the steel in the middle.
+    expect(deckY(SPAN.north / 2) - DECK.trussDeep - 1).toBeGreaterThan(67);
+    // With the approaches, 2,737 m from abutment to abutment.
+    expect(ROAD_S.to - ROAD_S.from).toBeGreaterThan(2600);
+    expect(ROPE_M).toBeCloseTo(50 * 0.3048, 6);
+    expect(ARCH.to - ARCH.from).toBeGreaterThan(97);
+  });
+
+  it('hangs its road on cables that sag to it in the middle, and has them over the towers', () => {
+    expect(cableY(SPAN.south)).toBeCloseTo(TOWER.cable, 5);
+    expect(cableY(SPAN.north)).toBeCloseTo(TOWER.cable, 5);
+    for (const s of ROPES) expect(cableY(s) ?? 0).toBeGreaterThan(deckY(s) + 2);
+    expect((cableY(SPAN.north / 2) ?? 0) - deckY(SPAN.north / 2)).toBeLessThan(5);
+  });
+
+  it('has a road without a step or a steep place in it', () => {
+    for (let s = ROAD_S.from; s < ROAD_S.to; s += 1) {
+      expect(Math.abs(deckY(s + 1) - deckY(s))).toBeLessThan(0.07);
+    }
+  });
+});
+
+describe('a place on the bridge', () => {
+  it('is found again from the metres of the world, round the bend as well', () => {
+    for (let s = ROAD_S.from + 5; s < ROAD_S.to; s += 13) {
+      for (const off of [-12, 0, 8, 12]) {
+        const [x, z] = placeAt(s, off);
+        const at = onBridge(x, z);
+        expect(at?.off).toBeCloseTo(off, 0);
+        expect(Math.abs((at?.s ?? 0) - s)).toBeLessThan(1.2);
+      }
+    }
+  });
+
+  it('is road for six lanes and a walk on either side, and then nothing', () => {
+    for (const s of WALK) {
+      expect(partAt({ s, off: 0 })).toBe('road');
+      expect(partAt({ s, off: 9 })).toBe('road');
+      expect(partAt({ s, off: 11.6 })).toBe('pavement');
+      expect(partAt({ s, off: -11.6 })).toBe('pavement');
+      expect(partAt({ s, off: railingAt(s) + 0.3 })).toBeNull();
+    }
+    // Round the leg of a tower there is a place to stand.
+    expect(partAt({ s: 0, off: 18.5 })).toBe('pavement');
+    expect(partAt({ s: 60, off: 18.5 })).toBeNull();
+  });
+
+  it('is in the lanes for all the traffic', () => {
+    const half = BRIDGE_ROAD.lanesEachWay * BRIDGE_ROAD.laneWidthM;
+    expect(half).toBeLessThan(DECK.road);
+    for (const { x, z } of BRIDGE_ROAD.points) expect(onBridge(x, z)?.off).toBeCloseTo(0, 0);
+  });
+});
+
+describe('the railing', () => {
+  it('keeps in whoever walks into it, at every metre of either side', () => {
+    for (let s = WALK_S.from + 4; s < WALK_S.to - 4; s += 1) {
+      for (const side of [1, -1]) {
+        const out = railingAt(s);
+        const [fromX, fromZ] = placeAt(s, side * (out - 0.7));
+        const [toX, toZ] = placeAt(s, side * (out + 0.4));
+        const at = { x: fromX, z: fromZ };
+        const near = bridgeSolids().filter(
+          (one) =>
+            one.minX < fromX + 5 &&
+            one.maxX > fromX - 5 &&
+            one.minZ < fromZ + 5 &&
+            one.maxZ > fromZ - 5,
+        );
+        // A runner's pace, thirty times a second.
+        for (let step = 0; step < 12; step += 1) {
+          at.x += (toX - fromX) * 0.19;
+          at.z += (toZ - fromZ) * 0.19;
+          Object.assign(at, resolveWalkerCollision(at, deckY(s) + 0.16, 0.35, near));
+        }
+        // Round a tower the rail runs across their way, and they slide along it.
+        const end = onBridge(at.x, at.z);
+        if (end === null) throw new Error('Off the bridge altogether.');
+        expect(Math.abs(end.off), `${s} ${side}`).toBeLessThan(railingAt(end.s) + 0.05);
+      }
+    }
+  });
+});
+
+describe('the bridge on the map', () => {
+  const pin = SIGHT_PINS.find(({ id }) => id === 'landmark golden-gate-bridge');
+
+  it('puts people on the walk, looking along it, with nothing in their way', () => {
+    const at = onBridge(WALK_START.x, WALK_START.z);
+    if (at === null) throw new Error('Not on the bridge.');
+    expect(partAt(at)).toBe('pavement');
+    expect(pin?.stand).toEqual(WALK_START);
+    const ahead = onBridge(
+      WALK_START.x + Math.sin(WALK_START.headingRad) * 10,
+      WALK_START.z + Math.cos(WALK_START.headingRad) * 10,
+    );
+    expect(ahead === null ? null : partAt(ahead)).toBe('pavement');
+    const { x, z } = WALK_START;
+    // The very same place, that is: nothing pushed them off it.
+    expect(resolveWalkerCollision({ x, z }, deckY(-628) + 0.16, 0.35, bridgeSolids())).toEqual({
+      x,
+      z,
+    });
+  });
+
+  it('is known to the camera by its south tower', () => {
+    const mark = PHOTO_MARKS.find(({ name }) => name === 'Golden Gate Bridge');
+    const [x, z] = placeAt(SPAN.south, 0);
+    expect(mark).toMatchObject({ x, z });
+    expect(mark?.heightM).toBeCloseTo(TOWER.top - deckY(0), 0);
+    expect(pin).toMatchObject({ x, z });
+  });
+
+  it('has telescopes one can get to', () => {
+    for (const { s, off } of GLASSES) expect(partAt({ s, off: off - 0.6 })).toBe('pavement');
+  });
+});

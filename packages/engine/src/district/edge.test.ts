@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { headingAt, on, onBridge, placeAt, ROAD_S, SPAN } from '../bridge/bridge-plan.js';
+import { gateInsideAt } from '../bay/gate-fog.js';
 import {
   bankAt,
   BANK_M,
@@ -146,5 +148,42 @@ describe('the west of the city', () => {
       expect(turnedBack(x, z, 0, HOUR_STEP, false, CITY_PARTS)).toBeNull();
       expect(keptInside({ x, z }, CITY_PARTS)).toEqual({ x, z });
     } // prettier-ignore
+  });
+});
+
+describe('the far end of the Golden Gate Bridge', () => {
+  it('brings round whoever goes on into the fog, on foot and on wheels', () => {
+    for (const [mps, wheels] of [[1.5, false], [6, false], [16, true], [30, true]] as const) {
+      const [x, z] = placeAt(SPAN.north + 100, wheels ? 6 : 11.6);
+      let at = { x, z };
+      let heading = headingAt(SPAN.north);
+      let most = 0;
+      for (let t = 0; t < 400; t += HOUR_STEP) {
+        at = {
+          x: at.x + Math.sin(heading) * mps * HOUR_STEP,
+          z: at.z + Math.cos(heading) * mps * HOUR_STEP,
+        };
+        const turned = turnedBack(at.x, at.z, heading, HOUR_STEP, wheels, CITY_PARTS);
+        if (turned !== null) {
+          at = { x: turned.x, z: turned.z };
+          heading += turned.turnRad;
+        }
+        most = Math.max(most, onBridge(at.x, at.z)?.s ?? 0);
+        // Round, and out of it again.
+        if (Math.cos(heading) > 0.7 && at.z > z) break;
+      }
+      expect(Math.cos(heading)).toBeGreaterThan(0.7);
+      expect(at.z).toBeGreaterThan(z);
+      // There is road wherever they get to, and nothing to be seen of its end.
+      expect(most).toBeLessThan(ROAD_S.to - 100);
+      expect(gateInsideAt(...on(most, 0, 2))).toBeGreaterThan(0.9);
+    } // prettier-ignore
+  });
+
+  it('lets people walk all of it before that', () => {
+    for (let s = -800; s <= SPAN.northEnd; s += 20) {
+      const [x, z] = placeAt(s, 11.6);
+      expect(turnedBack(x, z, Math.PI, 0, false, CITY_PARTS)?.turnRad ?? 0).toBe(0);
+    }
   });
 });

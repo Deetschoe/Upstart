@@ -135,6 +135,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
 | `police`   | `layers/police-layer.ts`   | `wanted/`      |
 | `alamo`    | `layers/alamo-layer.ts`    | `alamo/`       |
 | `sights`   | `layers/sights-layer.ts`   | `sights/`      |
+| `bridge`   | `layers/bridge-layer.ts`   | `bridge/`      |
 | `sound`    | `layers/sound-layer.ts`    | `audio/`       |
 
 - `WorldHost` is what the runtime lends a layer: the scene, its budget and materials, sound,
@@ -179,7 +180,7 @@ missing road and pavement on the model's own land, and `BARE` in `plan.ts` lists
 no draw call. That bank is only in the exponential fog, the Mission's; the city's is linear and has the one in
 `bay/fog.ts`, worked out first, so that what is lost in it is not shaded. In the bank the
 low sky goes too (`SKY_INK.haze`), or the roofs it hides would stand out against the blue. The west of the
-city ends the same way (`CITY_PARTS`). Out on the water people are brought round too, with no fog, before they
+city ends the same way (`CITY_PARTS`), and so does the road north of the Golden Gate Bridge. Out on the water people are brought round too, with no fog, before they
 come near the far shores, which are only painted.
 
 **What is round the city is `bay/`.** `far-land.ts` is the hills, islands, bridges and lamps of the whole Bay
@@ -190,6 +191,14 @@ the southern and western hills (`fog.ts`) is not a thing in the scene. It is a l
 a top, and the shaders of the houses, the ground, the cars and the hills each work out how much of it lies
 before them. So it covers nothing twice, a hill taller than it is an island in it, and driving in is the same
 thing from closer.
+
+**The Golden Gate Bridge is `bridge/`.** `bridge-plan.ts` is all of it in numbers, without three: metres along the
+road from the south tower and metres to the east of it, for the map, the traffic, the walls and the tests. From the
+city it is one draw in the bay's material. Within three kilometres `near-bridge.ts` is fetched and put up a little every
+frame, and hides the other. Its small parts are one buffer in the order in which they stand, of which a window is drawn
+(`stretch.ts`). The city is too far off out there to be drawn by the model, so `city-view.ts` paints it on the same
+ground. The fog has a part of its own at the bridge (`bay/gate-fog.ts`): none as far as the north tower, thick beyond.
+`south-hill.ts` is the ground at the toll plaza, and is left out as soon as another layer has ground there.
 
 **Street art is in the wall shader** (`render/street-art.ts`), picked by the wall's own number. How much
 there is depends on the quarter. `keepDoorsClean` keeps it off the companies' doors.

@@ -835,7 +835,7 @@ The ones in the city take a waypoint like any place. Those outside it carry a sm
 shows a train and **Coming soon**. There is no ride yet.
 
 **Parks and sights** are `world/sf-sights.ts`: 32 parks with their outlines, from OpenStreetMap and
-tested against it, 9 landmarks, and somewhere to stand in front of each. Only what the model has is
+tested against it, 9 landmarks and the Golden Gate Bridge, and somewhere to stand in front of each. Only what the model has is
 there. City Hall and the places that can be walked into have a drawing of their own (`sign` in the entry);
 the other landmarks share the tower. They stay under every other filter as well, small and pale, and
 give way to any sign they would touch.
@@ -1936,7 +1936,7 @@ where the companies on the map come from. What the player does with it:
   worked out by `packages/game/src/career/startups.ts` from the rules of hiring themselves.
 - **Camera** takes the picture out of the frame the game has just drawn, so there is no second one.
   It zooms, has four films (`ui/film-looks.ts`) and turns round for a selfie with four poses
-  (`character/selfie-pose.ts`). Eight landmarks are stamped on a picture they are in
+  (`character/selfie-pose.ts`). Landmarks are stamped on a picture they are in, the bridge too
   (`world/photo-marks.ts`). **Photos** keeps the last twelve in this browser and nowhere else
   (`ui/snapshot-album.ts`); a right-click on one saves it.
 - **The card top left** is a transfer ticket: the day on its stub, with a punched hole for each part of
@@ -2115,6 +2115,18 @@ doors are shop doors: the same light, mat and sign, walk at them or press Circle
 - **The light in the church follows the sun**, in place on the floor and in colour, and the clock on the
   Ferry Building's tower shows the game's time. The lagoon mirrors the Palace (`sights/mirror.ts`).
 - A round of bread, a chord or a hit is seen by whoever did it: friends in a room are not told.
+
+**The Golden Gate Bridge** can be walked and driven, from the toll plaza to beyond the north tower. The map puts
+people down at the head of the east walk.
+
+- **The railings hold.** Nobody walks or jumps off by accident, though one can climb over the low rail to the road,
+  and somebody who flies can leave as they like. Under the south tower the walk goes round the leg.
+- **Three coin telescopes** (Circle or `F`), two at the south tower and one in the middle, look at Alcatraz and the
+  city. Any step puts them down.
+- **Fog blows through the cables** from about six to half past nine, in the morning and in the evening. The rest of the
+  day the air is clear, and the city is in sight from all of the walk.
+- **North of the north tower the fog is thick** at any hour, and whoever goes on is brought round.
+- The tyres knock on the joints of the road, a ship passes below and sounds its horn, and the foghorns answer in fog.
 
 ## The laptop
 

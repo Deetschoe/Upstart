@@ -1,6 +1,7 @@
 /** The parks, the well-known buildings and the airport, as the map shows them. City only. */
 
 import { mapArt } from '../airport/map-art.js';
+import { SPAN, WALK_START, placeAt } from '../bridge/bridge-plan.js';
 import { VIEW_TURN } from '../district/park-plan.js';
 import { PARK, toWorld } from '../district/plan.js';
 import type { MapPin } from '../ui/map-pins.js';
@@ -24,6 +25,20 @@ function doloresPark(): MapPin {
     z,
     stand: Object.freeze({ x: standX, z: standZ, headingRad: VIEW_TURN }),
     nearM: PARK_NEAR_M,
+  });
+}
+
+/** The pin is where the south tower stands, and one arrives at the head of the walk. */
+function goldenGateBridge(): MapPin {
+  const [x, z] = placeAt(SPAN.south, 0);
+  return Object.freeze({
+    id: 'landmark golden-gate-bridge',
+    name: 'Golden Gate Bridge',
+    kind: 'landmark' as const,
+    x,
+    z,
+    stand: WALK_START,
+    nearM: LANDMARK_NEAR_M,
   });
 }
 
@@ -53,6 +68,7 @@ export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
       ...(sign && { sign }),
     }),
   ),
+  goldenGateBridge(),
   Object.freeze({
     id: 'airport',
     name: 'SFO Airport',

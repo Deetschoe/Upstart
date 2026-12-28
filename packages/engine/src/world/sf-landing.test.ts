@@ -202,7 +202,9 @@ describe.skipIf(!existsSync(GROUND))('coming down in San Francisco', async () =>
     for (const pin of [...doors, ...PLACE_PINS.city, ...SIGHT_PINS]) {
       const spot = landingFor(pin, city, airport);
       expect(spot, pin.id).not.toBeNull();
-      if (spot === null || pin.kind === 'airport') continue;
+      // Neither stands on the model's ground. For the bridge see `bridge/bridge-plan.test.ts`.
+      const isBesideModel = pin.kind === 'airport' || pin.id === 'landmark golden-gate-bridge';
+      if (spot === null || isBesideModel) continue;
       expectSafe(spot, pin.id, pin.headingRad === undefined ? 1.5 : 0.3);
       if (pin.headingRad === undefined) continue;
       expect(Math.hypot(spot.x - pin.x, spot.z - pin.z), pin.id).toBeLessThan(6);
