@@ -262,7 +262,8 @@ describe('the companies of the city', () => {
     expect(layer.prompt?.()).toBe('to enter Building a');
     const walls: Blocker[] = [];
     layer.collectBlockers?.(0, 0, 2, walls);
-    expect(walls).toHaveLength(1);
+    // One wall, and the pot on either side of the door.
+    expect(walls).toHaveLength(3);
     player.x = 12;
     step(10);
     expect(layer.prompt?.()).toBeNull();

@@ -12,7 +12,7 @@ import { companyReplies, staffOffice } from './office-people.js';
 import { FROM_ELEVATOR, type CareerRoom } from './office-room.js';
 import { layoutOffice } from './office-layout.js';
 import { OFFICE_LOOKS } from './office-templates.js';
-import { directoryLines, DIRECTORY_LINES } from './office-signs.js';
+import { directoryLines, DIRECTORY_LINES, placesFor } from './office-signs.js';
 import { buildOffice } from './offices.js';
 
 const ORIGIN = Object.freeze({ x: 0, y: -120, z: 0 });
@@ -187,6 +187,14 @@ describe('what is said about a company', () => {
     const people = staffOffice(record, office, ORIGIN, null);
     expect(people.some(({ replies }) => replies?.length === 3)).toBe(true);
     expect(new Set(people.map(({ id }) => id)).size).toBe(people.length);
+  });
+});
+
+describe('the names over the street doors', () => {
+  it('leaves a name where it is painted, and paints only the new one', () => {
+    expect(placesFor(['B', 'C', 'D'], ['A', 'B', 'C', null])).toEqual([1, 2, 0]);
+    expect(placesFor(['A', 'A'], ['A', null, null, null])).toEqual([0, 1]);
+    expect(placesFor([], ['A', null, null, null])).toEqual([]);
   });
 });
 

@@ -3650,6 +3650,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     groundAt: groundHeightAt,
     streetAt: drivableHeightAt,
     wheelAt: wheelHeightAt,
+    pavementAt: (x, z, nearY) => (sfPreview === null ? null : roadSurface.heightAt(x, z, nearY)),
     isRoad(x: number, z: number): boolean | null {
       if (sfPreview === null) {
         return city === null ? null : surfaceAt(x, z) === 'road';

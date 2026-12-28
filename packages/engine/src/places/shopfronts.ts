@@ -66,6 +66,7 @@ export const HINGE = Object.freeze({ x: -DOOR_W / 2 + 0.01, z: PROUD_M / 2 + 0.0
 
 /** On the pavement, but no farther out than the awning over it: people have to get by. */
 const BOARD = Object.freeze({ along: -2.3, out: 0.78 });
+const HANGING = Object.freeze({ wide: 0.88, tall: 1.05, low: 2.3 });
 const PLANTER = Object.freeze({ along: DOOR_W / 2 + 0.5, out: PROUD_M + 0.42 });
 
 function front(b: PlaceBuilder, look: FrontLook, pictures: Pictures, id: PlaceId): void {
@@ -141,14 +142,17 @@ function front(b: PlaceBuilder, look: FrontLook, pictures: Pictures, id: PlaceId
     }
   }
 
-  // A sign you can read from up the street, on a bracket.
+  // A sign across the pavement, on a bracket. Seen from along the street it is all there is to
+  // see of a shop, so it is as big as fits between people's heads and the top of the front.
   b.at(w / 2 - 0.16, 0, PROUD_M + 0.1, 0, () => {
-    b.box(0, 3.02, 0.36, 0.04, 0.04, 0.72, { hex: 0x2c2a2b });
-    b.box(0, 2.32, 0.42, 0.06, 0.66, 0.56, { hex: 0x2c2a2b });
+    const { wide, tall, low } = HANGING;
+    const middle = 0.12 + wide / 2;
+    b.box(0, low + tall + 0.05, middle / 2, 0.05, 0.05, middle, { hex: 0x2c2a2b });
+    b.box(0, low - 0.03, middle, 0.08, tall + 0.06, wide + 0.06, { hex: 0x2c2a2b });
     b.shining(() => {
       for (const yaw of [Math.PI / 2, -Math.PI / 2]) {
-        b.at(0, 0, 0.42, yaw, () => {
-          b.panel(0, 2.35, 0.034, 0.5, 0.6, { ...pictures.board, glow: 1 });
+        b.at(0, 0, middle, yaw, () => {
+          b.panel(0, low, 0.045, wide, tall, { ...pictures.board, glow: 1 });
         });
       }
     });

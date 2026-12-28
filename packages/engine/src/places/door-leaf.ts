@@ -15,8 +15,10 @@ const SWING_RAD_PER_S = 4.6;
 /**
  * Hinged at its own origin and closed along +x, with both faces drawn, so that the same leaf
  * hangs in the street and, turned round, in the room behind it.
+ *
+ * @param sign What hangs in the glass, if anything does.
  */
-export function buildLeaf(hex: number, sign: Paint): ReturnType<PlaceBuilder['build']> {
+export function buildLeaf(hex: number, sign: Paint | null): ReturnType<PlaceBuilder['build']> {
   const b = new PlaceBuilder();
   const paint = { hex };
   const [w, h, d] = [DOOR_W - 0.02, DOOR_H - 0.03, 0.055];
@@ -27,7 +29,7 @@ export function buildLeaf(hex: number, sign: Paint): ReturnType<PlaceBuilder['bu
   b.box(w / 2, 1.02, 0, w - 0.2, 0.05, d, { hex: 0xd9b25c });
   for (const yaw of [0, Math.PI]) {
     b.at(w / 2, 0, 0, yaw, () => {
-      b.panel(0, 1.55, 0.03, 0.56, 0.28, sign);
+      if (sign !== null) b.panel(0, 1.55, 0.03, 0.56, 0.28, sign);
       b.box(yaw === 0 ? 0.44 : -0.44, 0.92, 0.06, 0.04, 0.4, 0.05, { hex: 0xd9b25c });
     });
   }
