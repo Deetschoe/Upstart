@@ -252,8 +252,8 @@ export interface CareerDirector {
   read(rowId: string): void;
   /** Something to be read before going on, or `null`. */
   page(): CareerPage | null;
-  /** The bed in the player's room was used: the rest of the day is over. */
-  sleep(): void;
+  /** The rest of the day is over: in the player's own bed, or in a cell for the night. */
+  sleep(isInCell?: boolean): void;
   /** What sleeping now would mean, for the prompt: "to end Monday". */
   sleepPrompt(): string;
   /**

@@ -517,10 +517,10 @@ export function createCareer(options: CareerOptions): Career {
       });
     },
     page,
-    sleep() {
+    sleep(isInCell) {
       lately = null;
       playing = null;
-      commit(sleepOn(state, world, founder));
+      commit(sleepOn(state, world, founder, isInCell));
     },
     sleepPrompt: () => sleepPromptOf(state),
     summary: () => summaryOf(state),

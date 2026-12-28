@@ -1369,6 +1369,8 @@ export function createStreetLife(
       who.leftS = 0.8;
       who.hurtBy = null;
       who.bout.wronged = true;
+      // Whoever just lost their car does not wish anybody a good night.
+      who.greetCoolS = 90;
       settle(who);
       return who;
     },

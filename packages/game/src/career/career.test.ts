@@ -55,6 +55,18 @@ function workAt(career: Career, companyId: string, score = 0.9, more: Partial<Wo
 }
 
 describe('the first three days', () => {
+  it('has nothing to read after a first night in a cell, and the bill after a seventh', () => {
+    const first = careerAt({ day: 1, dollars: -30 });
+    first.sleep(true);
+    expect(first.page()).toBeNull();
+    expect(first.card()?.when).toBe('Tuesday 5 January, morning');
+
+    const seventh = careerAt({ day: 7, dollars: 600 });
+    seventh.sleep(true);
+    expect(seventh.page()?.title).toBe('Week 1');
+    expect(JSON.stringify(seventh.page())).not.toContain('Sleep');
+  });
+
   it('lead from the pavement to a job, some money and a bed', () => {
     const career = createCareer({ storage: memoryStorage(), catalogue: CITY, seed: 3 });
     // Day one: arrive, walk to an employer, a short talk, a shift, pay, home.

@@ -207,7 +207,6 @@ export function createPoliceLayer(host: WorldHost): WorldLayer {
       slip: null,
     };
     wanted.clear();
-    store.save(null, Date.now());
     reportCustody(true);
     mixer.cue('cuffs', { delayS: isDown ? 0.5 : 0 });
     mixer.cue('policeRadio', { delayS: 0.25 });
@@ -217,6 +216,8 @@ export function createPoliceLayer(host: WorldHost): WorldLayer {
   /** The screen is dark. Everything that has to jump jumps now. */
   function release(): void {
     host.wallet.fine(FINE_DOLLARS);
+    // Not before it is paid: whoever quits with the cuffs on is still wanted when they are back.
+    store.save(null, Date.now());
     reportArrest({ fineDollars: FINE_DOLLARS });
     force.clear();
     strip.lift();

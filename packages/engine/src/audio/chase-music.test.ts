@@ -117,6 +117,18 @@ describe('the chase music', () => {
     expect(running()).toEqual(['layer-1@0.1', 'layer-2@0.1']);
   });
 
+  it('keeps nothing in memory after a chase in which it was switched off', async () => {
+    const { asked, music } = setUp(false);
+    music.play(1);
+    await settle();
+    music.setGain(0);
+    music.play(0);
+    music.setGain(1);
+    music.play(1);
+    await settle();
+    expect(asked.filter((name) => name === 'layer-1')).toHaveLength(2);
+  });
+
   it('is off when it is off, and comes in when it is switched on', async () => {
     const { asked, music, running } = setUp(false);
     music.setGain(0);

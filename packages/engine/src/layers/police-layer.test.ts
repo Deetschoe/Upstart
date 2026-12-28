@@ -11,7 +11,7 @@ import {
   whenArrested,
   type PoliceStreets,
 } from '../wanted/bus.js';
-import type { ForceView } from '../wanted/force.js';
+import type { Blockade, ForceView } from '../wanted/force.js';
 import { WANTED } from '../wanted/rules.js';
 import { FINE_DOLLARS, createPoliceLayer } from './police-layer.js';
 
@@ -23,7 +23,7 @@ const police = {
   known: { x: 0, z: 0 },
   views: [] as number[],
   update: (view: ForceView) => police.views.push(view.deltaS),
-  block: () => null,
+  block: (): Blockade | null => (road.isOffered ? { x: 0, z: 120, headingRad: 0 } : null),
   unblock: () => undefined,
   standDown: vi.fn(),
   clear: vi.fn(() => {
@@ -31,6 +31,8 @@ const police = {
     police.hasCaught = false;
   }),
 };
+/** The strip of spikes. */
+const road = { x: 0, z: 0, isOut: false, isOffered: false, isDrivenOver: false };
 let isSlipOut = false;
 
 vi.mock('../wanted/force.js', () => ({ createForce: () => police }));
@@ -42,7 +44,16 @@ vi.mock('../wanted/marks.js', () => ({
 }));
 vi.mock('../wanted/strip.js', () => ({
   STRIP_HALF_M: 3.4,
-  createStrip: () => ({ isOut: false, lift: () => undefined, dispose: () => undefined }),
+  createStrip: () => ({
+    ...road,
+    get isOut() {
+      return road.isOut;
+    },
+    lay: (x: number, z: number) => Object.assign(road, { x, z, isOut: true }),
+    lift: () => Object.assign(road, { isOut: false }),
+    isCrossed: () => road.isDrivenOver,
+    dispose: () => undefined,
+  }),
 }));
 vi.mock('../wanted/noise.js', () => ({
   createNoise: () => ({ update: () => undefined, hush: () => undefined }),
@@ -78,6 +89,7 @@ interface Scene {
   world: 'city' | 'mission';
   held: boolean;
   alive: boolean;
+  ride: { speedMps: number; readonly loan: object | null } | null;
 }
 
 function play(dollars = 20, mode: 'free' | 'career' = 'free') {
@@ -85,6 +97,7 @@ function play(dollars = 20, mode: 'free' | 'career' = 'free') {
   const wallet = createWallet(localStorage);
   const log: string[] = [];
   let room: object | null = null;
+  const scene: Scene = { world: 'city', held: false, alive: true, ride: null };
   const host = {
     isFreeRoam: true,
     isCareer: mode === 'career',
@@ -94,8 +107,11 @@ function play(dollars = 20, mode: 'free' | 'career' = 'free') {
     haptics: { play: () => undefined },
     room: () => room,
     wakeAt: () => log.push('wake'),
+    streetAt: () => 0,
+    slowRide: (kept: number) => {
+      if (scene.ride !== null) scene.ride.speedMps *= kept;
+    },
   } as unknown as WorldHost;
-  const scene: Scene = { world: 'city', held: false, alive: true };
   const layer: WorldLayer = createPoliceLayer(host);
   const run = (seconds: number, stepS = 0.1): void => {
     for (let left = seconds; left > 1e-6; left -= stepS) {
@@ -103,8 +119,16 @@ function play(dollars = 20, mode: 'free' | 'career' = 'free') {
         ...scene,
         deltaS: stepS,
         detached: false,
-        player: { x: 0, y: 0, z: 0, mode: 'onFoot', flying: false, alive: scene.alive },
-        ride: null,
+        player: {
+          x: 0,
+          y: 0,
+          z: 0,
+          mode: scene.ride === null ? 'onFoot' : 'driving',
+          flying: false,
+          alive: scene.alive,
+        },
+        ride:
+          scene.ride === null ? null : { x: 0, z: 0, headingRad: 0, kind: 'car', ...scene.ride },
         camera: { position: { x: 0, y: 2, z: 5 } },
       } as unknown as WorldFrame);
     }
@@ -126,6 +150,7 @@ beforeEach(() => {
   Object.assign(police, { isSeen: false, hasCaught: false, cars: [], views: [] });
   police.clear.mockClear();
   police.standDown.mockClear();
+  Object.assign(road, { isOut: false, isOffered: false, isDrivenOver: false });
   isSlipOut = false;
   reportPoliceStreets({ confiscate: () => undefined } as unknown as PoliceStreets);
 });
@@ -194,6 +219,31 @@ describe('being wanted', () => {
     layer.dispose();
   });
 
+  it('is not got out of by quitting with the cuffs on, and is paid for once', () => {
+    const first = play(100);
+    first.run(0.1);
+    reportCrime('carjacking');
+    first.run(40);
+    police.hasCaught = true;
+    first.run(0.3);
+    expect(isInCustody()).toBe(true);
+    first.layer.dispose();
+    expect(first.wallet.dollars).toBe(100);
+    police.hasCaught = false;
+    const again = play(100);
+    again.run(0.1);
+    expect(wantedStars()).toBe(1);
+    police.hasCaught = true;
+    again.run(1.5);
+    expect(again.wallet.dollars).toBe(50);
+    again.layer.dispose();
+    police.hasCaught = false;
+    const later = play(50);
+    later.run(0.1);
+    expect(wantedStars()).toBe(0);
+    later.layer.dispose();
+  });
+
   it('has them who die while they are wanted, once', () => {
     const { layer, run, wallet, scene } = play(100);
     run(0.1);
@@ -208,6 +258,40 @@ describe('being wanted', () => {
     run(1);
     expect(wantedStars()).toBe(0);
     expect(wallet.dollars).toBe(50);
+    layer.dispose();
+  });
+
+  it('closes the road at four stars, and leaves a car on its rims and not the next one', () => {
+    const { layer, run, scene, log } = play();
+    const car = { speedMps: 25, loan: {} };
+    scene.ride = car;
+    road.isOffered = true;
+    run(0.1);
+    for (let i = 0; i < 3; i += 1) {
+      reportCrime('knockout');
+      run(WANTED.crimeEveryS + 0.1);
+    }
+    run(WANTED.spikesS + 2);
+    expect(wantedStars()).toBe(3);
+    expect(road.isOut).toBe(false);
+    reportCrime('knockout');
+    run(WANTED.spikesS - 2);
+    expect(road.isOut).toBe(false);
+    run(3);
+    expect(road.isOut).toBe(true);
+    expect(car.speedMps).toBe(25);
+    road.isDrivenOver = true;
+    run(0.1);
+    road.isDrivenOver = false;
+    expect(log.filter((name) => name === 'spikes')).toHaveLength(1);
+    run(5);
+    expect(car.speedMps).toBeLessThan(9);
+    run(10);
+    expect(car.speedMps).toBeLessThanOrEqual(3.01);
+    const other = { speedMps: 25, loan: {} };
+    scene.ride = other;
+    run(2);
+    expect(other.speedMps).toBe(25);
     layer.dispose();
   });
 

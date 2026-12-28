@@ -131,7 +131,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
     const unwatchArrest = whenArrested(() => {
       screens.stop();
       money.share();
-      if (isCareer) director.sleep();
+      if (isCareer) director.sleep(true);
       money.share();
     });
 

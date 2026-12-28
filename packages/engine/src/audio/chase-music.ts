@@ -209,9 +209,10 @@ export function createChaseMusic(
       stars = count;
       if (stars > 0) isOwn ??= hasOwnTracks();
       // Off is not quiet: nothing is fetched and nothing runs.
-      if (level === 0) return;
-      if (stars > 0) loudness(0.2);
-      settle();
+      if (level > 0) {
+        if (stars > 0) loudness(0.2);
+        settle();
+      }
       if (stars === 0) loops.clear();
     },
     duck(next): void {

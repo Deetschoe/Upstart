@@ -1099,7 +1099,7 @@ them** but `pnpm build:static:own-music`, which is only for whoever may publish 
 **The small sounds made by code** (`scripts/sound-pack/made.py`) are the menu's cards, the map's zoom and
 filters, the waypoint going in and out, the seat belt, the stars, the release slip and a friend coming in.
 
-**A public copy has fewer. `pnpm build:static` leaves out the recordings the recipe marks `kit` or
+**A public copy has fewer.** `pnpm build:static` leaves out the recordings the recipe marks `kit` or
 `loose`. `audio/public-sounds.ts` lists them and what is heard instead: another take, or a similar
 cue. Background loops have no stand-in there and are silent.
 

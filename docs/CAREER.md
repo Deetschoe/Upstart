@@ -34,7 +34,7 @@ Three slots: morning, afternoon, evening. Nothing runs down in real time. A shif
 story scene that says so takes one slot; walking, talking, driving and the phone take none. Going to
 bed ends the day from wherever it stands. Rent ($350) and living ($150) fall due every seventh day.
 An arrest ends the day too, exactly as going to bed early does, after the $50: no rent, day or shift is
-skipped by it. Missing rent moves the player to a worse bed, costs reputation at home and is owed; it never ends
+skipped by it. The slip is all there is to read then, but for the bill when a week is over. Missing rent moves the player to a worse bed, costs reputation at home and is owed; it never ends
 the game.
 
 ## Ladder

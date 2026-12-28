@@ -22,6 +22,9 @@ export const SLIP_LINES: readonly string[] = Object.freeze([
 
 /** Long enough to be read, and for the button that was held down to come up again. */
 const LEAST_S = 0.9;
+/** Until then only a key that says yes does it, and after that any. */
+const ANY_KEY_S = 3;
+const CONFIRM_KEYS: ReadonlySet<string> = new Set(['Space', 'Enter', 'NumpadEnter']);
 /** It puts itself away for somebody who has let go of the keyboard. */
 const MOST_S = 8;
 /** The paper is out before the stamp comes down on it. */
@@ -64,7 +67,9 @@ export function openSlip(host: WorldHost, line: string, fineDollars: number): Sl
   const frame = openPanel(host, `Released. ${line} Fine ${cost}`, 'up-slip', {
     onBack: putAway,
     onKey: (event) => {
-      if (!event.repeat) putAway();
+      // Whoever was steering a moment ago still is. Those keys do not throw the joke away.
+      const isMeant = CONFIRM_KEYS.has(event.code) || atS >= ANY_KEY_S;
+      if (!event.repeat && isMeant) putAway();
       return true;
     },
     // The stamp is the sound of this one.
