@@ -76,18 +76,37 @@ function sitter(kit: Kit, at: Place, turn: number, groundAt: HeightAt, seed: num
     board(kit, at, turn, [0.5, 0.2], [base, base + 0.62], top, [0, -0.1]);
     return;
   }
-  // The body is wider at the shoulders than at the waist.
-  const [hip, neck] = [spot(0, 0.21, -0.06), spot(0, 0.72, -0.24)];
-  beam(kit, spot(0, 0.1, 0.02), hip, 0.18, legs, 0.15);
-  beam(kit, hip, neck, 0.2, top, 0.12);
-  kit.level(
+  // One body with corners that its parts share: two beams that lean differently leave a gap at the
+  // waist and at the neck, and it is their backs one sees from the lawn.
+  const waist = [
+    [-0.02, 0.2, 0.19, -0.2],
+    [0.2, 0.18, 0.1, -0.22],
+    [0.75, 0.21, -0.12, -0.36],
+  ] as const;
+  const ringAt = ([up, half, front, back]: (typeof waist)[number]): readonly Spot[] =>
     [
-      [-0.2, -0.12],
-      [0.2, -0.12],
-      [0.2, -0.36],
-      [-0.2, -0.36],
-    ].map(([u = 0, w = 0]) => beside(at, turn, u, w)),
-    neck[1] + 0.03,
+      [-half, front],
+      [half, front],
+      [half, back],
+      [-half, back],
+    ].map(([u = 0, w = 0]): Spot => {
+      const [x, z] = beside(at, turn, u, w);
+      return [x, base + up, z];
+    });
+  const [seat, belt, shoulders] = [ringAt(waist[0]), ringAt(waist[1]), ringAt(waist[2])];
+  for (let i = 0; i < 4; i += 1) {
+    const next = (i + 1) % 4;
+    for (const [low, high, look] of [
+      [seat, belt, legs],
+      [belt, shoulders, top],
+    ] as const) {
+      const [p, q, r, t] = [low[i], low[next], high[next], high[i]];
+      if (p && q && r && t) kit.piece([p, q, r, t], look);
+    }
+  }
+  kit.level(
+    shoulders.map(([x, , z]): Place => [x, z]),
+    base + 0.75,
     top,
   );
   const [hx, hz] = beside(at, turn, 0, -0.22);
