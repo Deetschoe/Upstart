@@ -67,9 +67,7 @@ function onlookers(): Role[] {
   }
   for (const [dx, z] of [
     [1.5, 251.4],
-    [1.7, 256],
     [1.4, 261.8],
-    [1.9, 275],
     [1.6, 281.2],
   ] as const)
     out.push({ doing: 'rail', path: [[LOOKOUT.x - dx, z]], yaw: WEST - 0.1 });
@@ -78,8 +76,8 @@ function onlookers(): Role[] {
 
 /** In a half ring before the juggler. */
 function audience(): Role[] {
-  return Array.from({ length: 13 }, (_, i): Role => {
-    const a = Math.PI + ((i / 12) * 2 - 1) * 1.25;
+  return Array.from({ length: 10 }, (_, i): Role => {
+    const a = Math.PI + ((i / 9) * 2 - 1) * 1.25;
     const r = STAGE.r - 0.6 + (i % 3) * 0.75;
     return {
       doing: 'watch',
@@ -89,6 +87,20 @@ function audience(): Role[] {
     };
   });
 }
+
+/** Before the windows along the main street, by twos and with a child now and then. */
+const SHOPPERS: readonly (readonly [x: number, z: number, isChild?: true])[] = Object.freeze([
+  [-20.8, 103.2],
+  [-20.6, 104.4, true],
+  [-32.9, 109.6],
+  [-20.4, 133.4],
+  [-33.1, 137.2],
+  [-20.5, 157.6],
+  [-20.7, 158.7],
+  [-32.8, 171.4],
+  [-33, 172.6, true],
+  [-33.1, 214.2],
+] as const);
 
 const WALKS: readonly (readonly Spot2[])[] = Object.freeze([
   [
@@ -177,6 +189,13 @@ export const PIER_ROLES: readonly Role[] = Object.freeze([
         ]
       : []),
   ]),
+  ...SHOPPERS.map(([x, z, isChild]): Role => ({
+    doing: 'watch',
+    path: [[x, z]],
+    // The street is at 27: they have their backs to it.
+    yaw: x > -27 ? WEST : -WEST,
+    isChild: isChild === true,
+  })),
   // Whoever waits for somebody on the horses, and has a picture taken under the big letters.
   { doing: 'rail', path: [[CAROUSEL.x + 7.4, CAROUSEL.z - 1]], yaw: -WEST },
   { doing: 'watch', path: [[CAROUSEL.x + 7.2, CAROUSEL.z + 1.4]], yaw: -WEST },

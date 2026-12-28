@@ -281,8 +281,8 @@ function dock(b: PlaceBuilder, one: Dock, index: number, at: Origin): void {
         b.quad([l, top, far], [r, top, far], [r, top, near], [l, top, near], boards);
         b.quad([l, foot, far], [r, foot, far], [r, top, far], [l, top, far], boards);
         b.quad([r, foot, near], [l, foot, near], [l, top, near], [r, top, near], boards);
-        // One holds two of them.
-        if (Math.round(along / one.everyM) % 2 === 0)
+        // One holds three of them.
+        if (Math.round(along / one.everyM) % 3 === 0)
           b.tin(s * reach, WATER_Y - 1, along, 0.2, 0.18, 4.2, PILE, { sides: 4, top: WHITE });
       }
     }
@@ -370,7 +370,7 @@ export function* buildMarina(host: WorldHost, name: string, at: Origin): Buildin
         [1, one.left],
         [-1, one.right],
       ] as const) {
-        if (reach <= 0 || roll() > (isLagoon ? 0.72 : 0.47)) continue;
+        if (reach <= 0 || roll() > (isLagoon ? 0.7 : 0.42)) continue;
         const size = Math.min(reach - 2, 7.4 + roll() * 5.4);
         const off = s * (WALK_HALF + 0.7 + size / 2);
         const mid = along + one.everyM / 2;
