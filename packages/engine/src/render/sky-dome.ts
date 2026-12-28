@@ -1,5 +1,6 @@
 /**
- * The gradient sky dome — one draw call, one buffer of vertex colours, no shader.
+ * The gradient sky dome — one draw call and one buffer of vertex colours. The painted
+ * bands, the fog sheets and the sun's rings are laid over it by `sky-paint.ts`, in the same draw.
  *
  * `render/sun.ts` produces a single sky colour and hands it to `scene.background`, the fog
  * and the fill light. That colour is correct *at the horizon* and nowhere else: a real sky
@@ -45,6 +46,7 @@ import {
 
 import { clamp, inverseLerpClamped, lerp } from '../core/math.js';
 import { PALETTE, type MaterialRegistry } from './materials.js';
+import { SKY_INK, SKY_RAMP, mixInks } from './sky-paint.js';
 import { sunDirection, type SkyState } from './sky-state.js';
 
 const HALF_PI = Math.PI / 2;
@@ -74,55 +76,13 @@ export const SKY_DOME_ROWS = 18;
 export const DEFAULT_SKY_DOME_RADIUS_M = 4;
 
 /**
- * Shape of the horizon-to-zenith ramp: `(elevation / 90°) ^ 0.75`.
- *
- * An exponent below 1 spends more of the colour change in the first few degrees above the
- * horizon, which is where a real sky spends it — a grazing line of sight crosses far more
- * air than a vertical one, so the scattering that whitens the horizon falls away quickly.
- * A linear ramp instead puts the interesting half of the gradient overhead, where nobody
- * playing a third-person game is looking.
- */
-const RAMP_EXPONENT = 0.75;
-
-/**
- * Latitude rows are spaced as `(row / rows) ^ (1 / RAMP_EXPONENT)` — the ramp's exact
+ * Latitude rows are spaced as `(row / rows) ^ (1 / SKY_RAMP)` — the ramp's exact
  * inverse. Two things fall out of that. The rows crowd towards the horizon, where the
  * gradient is steepest and the player's eye is; and every row ends up the same distance
  * along the *colour* ramp, so the faceting left by interpolating between rows is spread
  * evenly instead of pooling in one band.
  */
-const ROW_EXPONENT = 1 / RAMP_EXPONENT;
-
-/**
- * The zenith is the horizon with its atmospheric reddening undone.
- *
- * Rayleigh scattering removes blue first, so a long horizontal path through air arrives
- * red and a short vertical one keeps its blue. Running that backwards — lifting green and
- * blue against red, then renormalising the brightness — derives the zenith from whatever
- * `state.horizon` currently is, which is the point: there is no second palette here to
- * drift out of step with `sun.ts`. Change the sky ramp there and the zenith follows.
- *
- * The gains are stronger at twilight because there is less blue left in a sunset horizon
- * to recover, and a dusk zenith that is merely a darker orange reads as smoke rather than
- * as sky.
- */
-const ZENITH_GAIN_G_DAY = 1.8;
-const ZENITH_GAIN_B_DAY = 4;
-const ZENITH_GAIN_G_TWILIGHT = 3;
-const ZENITH_GAIN_B_TWILIGHT = 12;
-
-/**
- * Zenith brightness as a fraction of the horizon's. 0.45 is a little over one stop down:
- * enough that the sky reads as a gradient rather than a flat fill, not so much that the
- * top of the screen goes black in daylight. Because it is a *fraction*, night needs no
- * special case — a near-black horizon gives a near-black zenith for free.
- */
-const ZENITH_LUMINANCE = 0.45;
-
-/** Rec. 709 luminance weights. Three's working colour space is linear, so these apply directly. */
-const LUMA_R = 0.2126;
-const LUMA_G = 0.7152;
-const LUMA_B = 0.0722;
+const ROW_EXPONENT = 1 / SKY_RAMP;
 
 /**
  * Angular radius of the sun's glow, wide at the horizon and tight at noon.
@@ -166,10 +126,6 @@ const GLOW_HORIZON_MASK_RAD = 8 * DEG_TO_RAD;
 function smoothstep01(t: number): number {
   const clamped = clamp(t, 0, 1);
   return clamped * clamped * (3 - 2 * clamped);
-}
-
-function relativeLuminance(colour: Color): number {
-  return LUMA_R * colour.r + LUMA_G * colour.g + LUMA_B * colour.b;
 }
 
 export interface SkyDomeOptions {
@@ -236,7 +192,7 @@ export function createSkyDome(options: SkyDomeOptions): SkyDome {
 
     // Everything at or below the horizon is pure `state.horizon`, which is also the fog
     // colour: whatever the terrain fails to cover dissolves into exactly the same value.
-    verticalRamp[index] = elevationRad <= 0 ? 0 : Math.pow(elevationRad / HALF_PI, RAMP_EXPONENT);
+    verticalRamp[index] = elevationRad <= 0 ? 0 : Math.pow(elevationRad / HALF_PI, SKY_RAMP);
     glowMask[index] = smoothstep01(elevationRad / GLOW_HORIZON_MASK_RAD);
   }
 
@@ -318,7 +274,6 @@ export function createSkyDome(options: SkyDomeOptions): SkyDome {
   mesh.raycast = (): void => {};
 
   const sunwards = new Vector3();
-  const zenith = new Color();
 
   // The horizon `Color` is mutated in place by `sun.ts`, so identity says nothing about
   // whether it changed. These are the values the current bake was made from.
@@ -348,28 +303,15 @@ export function createSkyDome(options: SkyDomeOptions): SkyDome {
     );
   }
 
-  function computeZenith(horizon: Color, daylight: number): void {
-    const gainG = lerp(ZENITH_GAIN_G_TWILIGHT, ZENITH_GAIN_G_DAY, daylight);
-    const gainB = lerp(ZENITH_GAIN_B_TWILIGHT, ZENITH_GAIN_B_DAY, daylight);
-    zenith.setRGB(horizon.r, horizon.g * gainG, horizon.b * gainB);
-
-    // The gains changed the hue and the brightness together; only the hue was wanted, so
-    // the brightness is put back as a fixed fraction of the horizon's.
-    const lifted = relativeLuminance(zenith);
-    const target = relativeLuminance(horizon) * ZENITH_LUMINANCE;
-    zenith.multiplyScalar(lifted > 0 ? target / lifted : 0);
-  }
-
   function bake(state: SkyState): void {
-    computeZenith(state.horizon, state.daylight);
+    mixInks(state);
+    const middle = SKY_INK.middle.value;
+    const zenith = SKY_INK.zenith.value;
     sunDirection(state.azimuthRad, state.altitudeRad, sunwards);
 
     const horizonR = state.horizon.r;
     const horizonG = state.horizon.g;
     const horizonB = state.horizon.b;
-    const spanR = zenith.r - horizonR;
-    const spanG = zenith.g - horizonG;
-    const spanB = zenith.b - horizonB;
 
     const sunR = state.sunColour.r;
     const sunG = state.sunColour.g;
@@ -393,9 +335,17 @@ export function createSkyDome(options: SkyDomeOptions): SkyDome {
       const offset = index * 3;
       const ramp = verticalRamp[index] ?? 0;
 
-      let r = horizonR + spanR * ramp;
-      let g = horizonG + spanG * ramp;
-      let b = horizonB + spanB * ramp;
+      // Horizon to middle, middle to zenith: `inkSky` in `sky-paint.ts`, which has to agree, since
+      // it takes this gradient off again to put its bands in the same place.
+      const upper = ramp > 0.5;
+      const t = upper ? ramp * 2 - 1 : ramp * 2;
+      const fromR = upper ? middle.r : horizonR;
+      const fromG = upper ? middle.g : horizonG;
+      const fromB = upper ? middle.b : horizonB;
+      const to = upper ? zenith : middle;
+      let r = fromR + (to.r - fromR) * t;
+      let g = fromG + (to.g - fromG) * t;
+      let b = fromB + (to.b - fromB) * t;
 
       const cosAngle =
         (directions[offset] ?? 0) * sunX +

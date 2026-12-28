@@ -75,11 +75,10 @@ const SKY_RADIUS_M = 400;
  * 0.53° is not a design choice, it is a bug report: at the game's 60° vertical field of
  * view on a 1080-tall viewport, one degree is about 18 pixels, so the true sun is a
  * ten-pixel speck that reads as a dead pixel cluster rather than as the thing lighting the
- * city. 2.5° is roughly 45 pixels — unmistakably a disc at a glance, still small enough to
- * sit inside the dome's glow rather than replacing it, and about the size a player who has
- * never looked at the real sun expects it to be.
+ * city. 5° is roughly 90 pixels: the sun of a printed poster, a plain circle with rings of paler
+ * paper round it (`sky-paint.ts`), and the one thing in the sky that says where west is.
  */
-const SUN_DISC_ANGULAR_DIAMETER_RAD = 2.5 * DEG_TO_RAD;
+const SUN_DISC_ANGULAR_DIAMETER_RAD = 5 * DEG_TO_RAD;
 
 /**
  * Segments in the disc's fan. 24 puts the chord error under half a pixel at the size
@@ -90,7 +89,7 @@ const SUN_DISC_SEGMENTS = 24;
 /**
  * The altitude at which the disc stops being drawn at all.
  *
- * Not zero. The disc's own angular radius is 1.25°, so at a geometric altitude of exactly
+ * Not zero. The disc's own angular radius is 2.5°, so at a geometric altitude of exactly
  * zero half of it is still above the horizon; and the real sun lingers about 0.57° past
  * its geometric setting because the atmosphere bends its image up over the edge of the
  * planet. -1° reproduces both effects — the disc leaves as the last of it dips — without

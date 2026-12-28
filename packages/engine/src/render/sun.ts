@@ -127,7 +127,7 @@ const FILL_INTENSITY = 1.15;
  * side of a street had only blue sky to be seen by and went to navy whatever it was painted. By
  * night it is asphalt again, because the night fill is a much larger number.
  */
-const COLOUR_BOUNCE_DAY = new Color(0xb3a48c);
+const COLOUR_BOUNCE_DAY = new Color(0xb07f92);
 const COLOUR_BOUNCE_NIGHT = new Color(PALETTE.asphalt);
 /**
  * Night is not black. The number is larger than the daytime one because the colour it scales is
@@ -144,8 +144,12 @@ const FILL_INTENSITY_NIGHT = 4.5;
  * lamp because it has no direction, so it needs no shadow, and the ground half is strong because
  * lamplight comes back off the pavement: that is what lights a face under a cap.
  */
-const COLOUR_STREET_ABOVE = new Color(0xffe0bd);
-const COLOUR_STREET_BELOW = new Color(0xd9b48c);
+const COLOUR_STREET_ABOVE = new Color(0.25, 0.35, 0.82);
+const COLOUR_STREET_BELOW = new Color(0.42, 0.3, 0.8);
+/** By day it is what makes shade violet and not grey: more blue than any wall has, and no green. */
+const COLOUR_SHADE_DAY = new Color(0.4, 0.24, 1.25);
+/** At sunset the sky itself is orange, so its shade has to be put back to blue against that. */
+const COLOUR_SHADE_DUSK = new Color(0.05, 0.34, 1.35);
 const STREET_INTENSITY_NIGHT = 0.95;
 /** By day the same light is the sunny side of the street lighting the shaded one. */
 const STREET_INTENSITY_DAY = 0.5;
@@ -171,9 +175,12 @@ const SUN_COLOUR_DAY_RAD = 18 * DEG_TO_RAD;
  * *be* the fog, and a saturated one makes the far half of the city look like it is on
  * fire. -12° is nautical twilight, the point past which the sky stops changing.
  */
-const COLOUR_SKY_NIGHT = new Color(0x0a0f1c);
-const COLOUR_SKY_TWILIGHT = new Color(0xc2764e);
+const COLOUR_SKY_NIGHT = new Color(0x122a48);
+const COLOUR_SKY_TWILIGHT = new Color(0xf2a184);
 const COLOUR_SKY_DAY = new Color(PALETTE.sky);
+/** Halfway into the night. Straight from apricot to navy the sky would pass through brick. */
+const COLOUR_SKY_AFTERGLOW = new Color(0xa8587c);
+const SKY_AFTERGLOW_RAD = -6 * DEG_TO_RAD;
 const SKY_NIGHT_RAD = -12 * DEG_TO_RAD;
 const SKY_DAY_RAD = 20 * DEG_TO_RAD;
 
@@ -380,10 +387,13 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
     // turning from sunset to daylight. One straight ramp across the whole range would
     // spend most of the night halfway to orange.
     if (altitudeRad <= 0) {
+      const late = altitudeRad < SKY_AFTERGLOW_RAD;
       background.lerpColors(
-        COLOUR_SKY_NIGHT,
-        COLOUR_SKY_TWILIGHT,
-        inverseLerpClamped(SKY_NIGHT_RAD, 0, altitudeRad),
+        late ? COLOUR_SKY_NIGHT : COLOUR_SKY_AFTERGLOW,
+        late ? COLOUR_SKY_AFTERGLOW : COLOUR_SKY_TWILIGHT,
+        late
+          ? inverseLerpClamped(SKY_NIGHT_RAD, SKY_AFTERGLOW_RAD, altitudeRad)
+          : inverseLerpClamped(SKY_AFTERGLOW_RAD, 0, altitudeRad),
       );
     } else {
       background.lerpColors(
@@ -412,6 +422,15 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
     CITY_UNIFORMS.night.value = 1 - daylight;
     CITY_UNIFORMS.wet.value = streetWetness(utcMs, daylight);
     street.intensity = lerp(STREET_INTENSITY_NIGHT, STREET_INTENSITY_DAY, daylight);
+    if (altitudeRad <= 0) {
+      const dusk = inverseLerpClamped(SKY_NIGHT_RAD, 0, altitudeRad);
+      street.color.lerpColors(COLOUR_STREET_ABOVE, COLOUR_SHADE_DUSK, dusk);
+      street.groundColor.lerpColors(COLOUR_STREET_BELOW, COLOUR_SHADE_DUSK, dusk);
+    } else {
+      const day = inverseLerpClamped(0, SKY_DAY_RAD, altitudeRad);
+      street.color.lerpColors(COLOUR_SHADE_DUSK, COLOUR_SHADE_DAY, day);
+      street.groundColor.copy(street.color);
+    }
   }
 
   applyTime(Date.now());

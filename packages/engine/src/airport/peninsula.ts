@@ -38,7 +38,7 @@ const SLICE_MS = 2.5;
 /** Something is missing that ought to be on screen already. */
 const HURRY_MS = 9;
 const HURRY_M = 700;
-const WATER = 0x4f6f80;
+const WATER = 0x3f8794;
 /**
  * The block the city model stands on, a metre inside its own walls. It comes without any sea, so
  * the water goes round it; under it there is none, because its low streets would be flooded.

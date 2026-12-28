@@ -12,6 +12,8 @@
  * for ever, and that alone made two short ones in a mural cost each wall in the city 5 ms at
  * 2560x1440, painted or not. A function called three times costs nothing until it is reached.
  */
+import { SKY_OVER } from './sky-paint.js';
+
 export const WALL_GLSL = /* glsl */ `
 // Metres along and up the wall for each metre into it, along the line of sight. Set by cityWall.
 vec2 citySlope = vec2(0.0);
@@ -392,7 +394,7 @@ void cityTower(inout vec3 colour, inout vec3 glow, float u, float v, float run, 
   glow += vec3(1.0, 0.78, 0.5) * 0.4 * lights * share * cityNight * (1.0 - fade);
 #ifdef USE_FOG
   float up = clamp(v / 120.0, 0.0, 1.0);
-  glow += fogColor * mix(0.24 * share, 0.27 * sky * pane, fade) * (0.55 + 0.6 * up) * (1.0 - lit) * (curtain ? 1.25 : 0.8);
+  glow += 1.25 * ${SKY_OVER} * mix(0.24 * share, 0.27 * sky * pane, fade) * (0.55 + 0.6 * up) * (1.0 - lit) * (curtain ? 1.25 : 0.8);
 #endif
   if (v > crown) {
     float louvre = stripes(v, 0.4, 0.2, w.y);
@@ -415,7 +417,7 @@ void cityTower(inout vec3 colour, inout vec3 glow, float u, float v, float run, 
     colour = mix(colour, stone * 0.4, band(v, 4.15, 4.5, w.y));
     glow = hall * vec3(1.0, 0.85, 0.62) * 0.8 * open * (1.0 - bar) * cityNight;
 #ifdef USE_FOG
-    glow += fogColor * 0.12 * open * (1.0 - bar) * (1.0 - cityNight);
+    glow += 1.25 * ${SKY_OVER} * 0.12 * open * (1.0 - bar) * (1.0 - cityNight);
 #endif
   }
   colour *= 0.82 + 0.18 * smoothstep(-0.2, 3.0, v);
@@ -496,7 +498,7 @@ void cityShed(inout vec3 colour, inout vec3 glow, float u, float v, float run, f
     float tube = 1.0 - smoothstep(0.05, 0.22, abs(fract(s.x / 1.8) - 0.5) * 1.8);
     glow += vec3(0.95, 0.9, 0.68) * lit * pane * (1.0 - bars) * (0.2 + 0.5 * tube * step(2.0, s.y)) * fade;
 #ifdef USE_FOG
-    glow += fogColor * 0.16 * pane * (1.0 - bars) * (0.6 + 0.7 * one) * (1.0 - lit) * fade;
+    glow += 1.25 * ${SKY_OVER} * 0.16 * pane * (1.0 - bars) * (0.6 + 0.7 * one) * (1.0 - lit) * fade;
 #endif
   }
   colour = mix(mix(plain, vec3(0.1, 0.12, 0.13), 0.34), colour, fade);

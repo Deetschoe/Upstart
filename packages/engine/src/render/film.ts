@@ -80,18 +80,18 @@ uniform sampler2D glow;
 uniform float night;
 void main() {
   vec3 seen = texture2D(picture, vUv).rgb;
-  seen += texture2D(glow, vUv).rgb * mix(0.1, 0.42, night);
+  seen += texture2D(glow, vUv).rgb * mix(0.05, 0.24, night);
   vec3 shown = sRGBTransferOETF(vec4(min(seen, vec3(1.0)), 1.0)).rgb;
   // The rest is done to what the eye gets, where a step is the same size at either end.
   float light = dot(shown, vec3(0.2126, 0.7152, 0.0722));
-  shown = mix(vec3(light), shown, mix(1.1, 1.04, night));
+  shown = mix(vec3(light), shown, mix(1.16, 1.1, night));
   // Shade is lit by a blue sky and the rest by a warm sun or a sodium lamp.
   shown += mix(vec3(-0.012, 0.0, 0.016), vec3(0.018, 0.005, -0.014), smoothstep(0.1, 0.8, light));
   // A gentle S: deeper shade, and highlights that roll off instead of stopping.
   shown = clamp(shown, 0.0, 1.0);
-  shown = mix(shown, shown * shown * (3.0 - 2.0 * shown), mix(0.28, 0.18, night));
+  shown = mix(shown, shown * shown * (3.0 - 2.0 * shown), mix(0.3, 0.2, night));
   vec2 off = vUv - 0.5;
-  shown *= 1.0 - 0.36 * dot(off, off);
+  shown *= 1.0 - 0.12 * dot(off, off);
   // Less than one step of the screen's, so a dusk sky has no rings in it.
   shown += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
   gl_FragColor = vec4(shown, 1.0);

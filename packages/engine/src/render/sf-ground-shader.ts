@@ -52,20 +52,20 @@ void sfLots(inout vec3 colour, vec2 at, float px) {
   // Mostly the same as its neighbours: picked for each alone they are a chequerboard.
   float pick = cityNoise(cell * 0.23 + 2.0) + 0.22 * (cityHash(cell + 17.0) - 0.5);
   vec3 tar = cityAsphalt(at, px) * (1.35 + 0.3 * cityHash(cell + 3.0));
-  vec3 slabs = cityConcrete(vec3(0.27, 0.262, 0.243), q, at, vec2(px), 3.0, px);
+  vec3 slabs = cityConcrete(vec3(0.36, 0.315, 0.3), q, at, vec2(px), 3.0, px);
   vec3 lot = pick < 0.52 ? tar : slabs * (0.92 + 0.14 * cityHash(cell + 9.0));
   // A kerb between two lots, which is all that is left of a fence from above.
   float edge = 1.0 - box(q, vec2(0.12), size - 0.12, vec2(px));
-  lot = mix(lot, vec3(0.3, 0.29, 0.27), 0.6 * edge);
+  lot = mix(lot, vec3(0.38, 0.33, 0.31), 0.6 * edge);
   // Each lot is a pixel across from the other side of the Bay.
-  colour = mix(lot, vec3(0.19, 0.188, 0.183), smoothstep(4.0, 14.0, px));
+  colour = mix(lot, vec3(0.23, 0.205, 0.21), smoothstep(4.0, 14.0, px));
 }
 
 // The last streets before the peninsula, whose land is one long meadow: see airport/peninsula.ts.
 void sfSouth(inout vec3 colour, vec2 at, float px) {
   float on = smoothstep(1690.0, 1868.0, at.y + 70.0 * (cityNoise(at * 0.021) - 0.5));
   if (on <= 0.0) return;
-  vec3 turf = vec3(0.2, 0.22, 0.1);
+  vec3 turf = vec3(0.14, 0.31, 0.15);
   cityTurf(turf, at, px);
   colour = mix(colour, turf, on);
 }
