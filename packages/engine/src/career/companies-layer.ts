@@ -64,8 +64,11 @@ const INSIDE_M = 0.95;
 const DESK_FIRST = 0.6;
 /** The red of the bridge, which no company has. */
 const HOME_HEX = 0xb23a24;
-/** Who comes out looks along the pavement: looking straight out puts the camera in the doorway. */
-const ALONG_RAD = 1.55;
+/**
+ * Who comes out looks along the pavement: looking straight out puts the camera in the doorway.
+ * And towards the hinge, for from there the open door would stand between the camera and them.
+ */
+const ALONG_RAD = -1.55;
 const HOME_ID = 'home';
 const OPEN: CareerDoor = Object.freeze({ open: true, missing: [] });
 

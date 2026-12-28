@@ -72,6 +72,8 @@ describe('a door that is seen from down the street', () => {
   it('lies on the pavement, over a step in it as well, and never under it', () => {
     const ground = pavement();
     const { half, from, to } = ENTRANCE.mat;
+    // Not under the doorstep, which would cover its border on the low side.
+    expect(from).toBeGreaterThan(ENTRANCE.step);
     for (let along = -half; along <= half; along += 0.05) {
       for (let out = from; out <= to; out += 0.05) {
         const over = ground.landAt(along, out) - uneven(FOOT.x + along, FOOT.z + out);

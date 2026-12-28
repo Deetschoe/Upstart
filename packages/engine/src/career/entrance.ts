@@ -30,7 +30,9 @@ export const ENTRANCE = Object.freeze({
   /** Every wall with a door on it goes up at least this far. */
   top: 6.5,
   pot: Object.freeze({ along: 1.36, out: 0.66, radius: 0.21, tall: 0.42 }),
-  mat: Object.freeze({ half: 0.95, from: 0.42, to: 2.14, thick: 0.025 }),
+  /** How deep the doorstep is. The mat begins past it: under it, a mat on a slope lost its edge. */
+  step: 0.54,
+  mat: Object.freeze({ half: 0.95, from: 0.55, to: 2.14, thick: 0.025 }),
 });
 const NAME_M = 2.9;
 const FRAME: Paint = Object.freeze({ hex: 0x2b3038 });
@@ -263,7 +265,7 @@ export function addEntrance(
   },
 ): void {
   const { hex, roof, night, ground } = how;
-  const { width, headroom, sign, pot } = ENTRANCE;
+  const { width, headroom, sign, pot, step } = ENTRANCE;
   const half = width / 2;
   const jamb = DOOR_W / 2 + 0.07;
   for (const side of [-1, 1]) {
@@ -287,7 +289,7 @@ export function addEntrance(
     );
   }
   b.box(0, DOOR_H - 0.03, 0.12, width - 0.3, headroom - DOOR_H + 0.06, 0.24, FRAME);
-  b.box(0, -0.6, 0.27, width, 0.615, 0.54, { hex: STONE });
+  b.box(0, -0.6, step / 2, width, 0.615, step, { hex: STONE });
   addRoof(b, hex, roof, night);
   addMat(b, hex, ground, night);
 
