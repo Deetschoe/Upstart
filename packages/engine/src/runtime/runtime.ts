@@ -131,6 +131,7 @@ import {
   type Keyboard,
   type MoveIntent,
 } from '../input/keyboard.js';
+import { createFriendRides } from '../net/friend-rides.js';
 import { createRemotePlayers, remotesCommand, type RemotePlayers } from '../net/remote-players.js';
 import { createRemoteVehicles, type RemoteVehicles } from '../net/remote-vehicles.js';
 import { passingCars, punchable } from '../people/presence.js';
@@ -202,6 +203,7 @@ import {
   type WorldLayerFactory,
   type WorldPose,
 } from './world-layer.js';
+import { createCompany, type Company } from './company.js';
 import { createFocusControl, type FocusControl } from './focus-control.js';
 import { isHardLanding, isNearMiss, isRealCrash, watchIncome } from './voice-cues.js';
 import { MISSION_RING_CENTRE, MISSION_START, streetSpot } from '../world/spawn.js';
@@ -425,6 +427,8 @@ export interface Runtime {
    * and the pre-parked local car behaves as it always has.
    */
   readonly vehicles: SharedVehicles;
+  /** Friends in the same city, who own nothing in it. See `company.ts`. */
+  readonly company: Company;
   /** The player says something that suits this, out loud, unless they just did. */
   playPlayerLine(situation: Situation): void;
   /**
@@ -2363,6 +2367,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     leave: leaveSfPreview,
   });
 
+  // Friends bring their own cars, and strangers in the Mission share the server's.
+  const friendRides =
+    session === 'free' ? createFriendRides({ scene, budget: sceneBudget, materials }) : null;
+
   // The same GLB the local player uses, and the same one-download rule: nothing is fetched
   // until a snapshot for somebody else arrives. `seats` is the rigid assembly: a remote
   // driver's stream moves the shared car, and remote passengers are drawn on it.
@@ -2372,6 +2380,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     characterUrl,
     drunkClipsUrl,
     seats: remoteVehicles,
+    ...(friendRides === null ? {} : { rides: friendRides }),
   });
 
   const builtInCommands: readonly ChatCommand[] = [
@@ -3281,7 +3290,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // Brought ashore from far out, past the walls that were asked for: once more, from there.
       if (
         spot !== null &&
-        pin.kind === 'spot' &&
+        (pin.kind === 'spot' || pin.kind === 'friend') &&
         Math.hypot(spot.x - pin.x, spot.z - pin.z) > LANDING_REACH_M / 2
       ) {
         spot = landing(spot.x, spot.z);
@@ -3427,8 +3436,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** Set while a menu outside the runtime is still on top of it. */
   let held = options.held ?? false;
 
+  const company = createCompany({
+    whereabouts: () => remotePlayers.whereabouts(),
+    driven: () => (mode === 'driving' ? { kind: riding, loan: loan?.ride ?? null } : null),
+    goThere: (pin) => {
+      if (!mayGoThere()) return false;
+      goThere(pin);
+      return true;
+    },
+    onChange: syncPausedSound,
+  });
+
   /** Online the world belongs to everybody in it, and it goes on without whoever paused. */
-  const pauseStopsWorld = (): boolean => vehicleNet === null;
+  const pauseStopsWorld = (): boolean => vehicleNet === null && !company.isHere;
 
   /** The connection can come or go behind the pause menu, and the world starts or stops with it. */
   function syncPausedSound(): void {
@@ -3498,7 +3518,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   });
 
   function pauseEntries(): PauseEntry[] {
-    const entries: PauseEntry[] = [];
+    const entries: PauseEntry[] = [...company.pauseEntries()];
     if (story !== null && story.view.finished) {
       const over = story;
       entries.push(
@@ -3907,6 +3927,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     lookBack: false,
     story: null,
     chaptersDone: 0,
+    ...(friendRides === null ? {} : { friendCars: friendRides }),
   };
 
   function stepLayers(deltaS: number): void {
@@ -4178,18 +4199,23 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** One array until something in it changes: the map compares it by identity. */
   let pinsShown: readonly MapPin[] = [];
   let pinsFrom: readonly MapPin[] | null = null;
+  let friendsFrom: readonly MapPin[] | null = null;
   let pinsWorld: 'mission' | 'city' | null = null;
   function pinsNow(): readonly MapPin[] {
     const world = sfPreview === null ? 'mission' : 'city';
     const added = layers?.pins ?? NO_MAP_PINS;
-    if (added !== pinsFrom || world !== pinsWorld) {
+    const friends = company.pins(performance.now());
+    if (added !== pinsFrom || friends !== friendsFrom || world !== pinsWorld) {
       // A spot in one world is somewhere else in the other.
       if (world !== pinsWorld) waypoint.clear();
       pinsFrom = added;
+      friendsFrom = friends;
       pinsWorld = world;
       // What a layer adds stands in the city. The Mission block has its own streets.
       pinsShown =
-        world === 'mission' ? PLACE_PINS.mission : [...PLACE_PINS.city, ...SIGHT_PINS, ...added];
+        world === 'mission'
+          ? PLACE_PINS.mission
+          : [...PLACE_PINS.city, ...SIGHT_PINS, ...added, ...friends];
     }
     return pinsShown;
   }
@@ -5782,8 +5808,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // The car's real velocity: position integrates along `headingRad + slipRad` (see
         // vehicle-math.ts), so a drift broadcasts the direction the car actually travels,
         // not the way its nose points.
-        const { headingRad, slipRad, speedMps } = drivenCar().state;
-        const course = headingRad + slipRad;
+        const cycled = drivenBike()?.state;
+        const { headingRad, speedMps } = cycled ?? drivenCar().state;
+        const course = headingRad + (cycled === undefined ? drivenCar().state.slipRad : 0);
         out.velocity.x = Math.sin(course) * speedMps;
         out.velocity.y = 0;
         out.velocity.z = Math.cos(course) * speedMps;
@@ -5930,6 +5957,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     city,
     remotePlayers,
     vehicles: sharedVehicles,
+    company,
 
     playPlayerLine(situation: Situation): void {
       playerVoice.say(situation);

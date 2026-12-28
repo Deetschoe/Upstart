@@ -132,4 +132,11 @@ describe('pins close together', () => {
     expect(groupingScale(0.13)).toBe(groupingScale(0.17));
     expect(groupingScale(0.13)).not.toBe(groupingScale(0.27));
   });
+
+  it('never hides a friend, who is no kind of place', () => {
+    const friend: MapPin = { id: 'friend:2', name: 'Ada', kind: 'friend', x: 5, z: 5 };
+    const cafes = filterPins([...PINS, friend], { groups: ['cafes'], types: [] });
+    expect(cafes).toContain(friend);
+    expect(cafes).not.toContain(TOWER);
+  });
 });

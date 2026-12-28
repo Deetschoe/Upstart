@@ -66,12 +66,15 @@ export function createWaypoint(budget: SceneBudget, container: HTMLElement): Way
     update({ pins, x, z, groundY, camera, quiet, otherwise = null }): void {
       if (at !== null) {
         const { id } = at;
+        const now = pins.find((pin) => pin.id === id);
+        // A friend walks on while somebody is on the way to them.
+        if (now?.kind === 'friend') at = now;
         const nearM = at.nearM ?? ARRIVED_M;
         const arrived = [at, at.stand ?? at].some(
           (there) => Math.hypot(there.x - x, there.z - z) < nearM,
         );
         // A bare spot is on nobody's list. It is there for as long as somebody wants to go to it.
-        const isGone = at.kind !== 'spot' && !pins.some((pin) => pin.id === id);
+        const isGone = at.kind !== 'spot' && now === undefined;
         if (arrived || isGone) at = null;
       }
       const goal = at ?? otherwise;

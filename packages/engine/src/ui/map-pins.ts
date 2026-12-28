@@ -25,8 +25,12 @@ export { WAYPOINT_COLOUR };
 export interface MapPin {
   readonly id: string;
   readonly name: string;
-  /** `spot` is anywhere at all: a point on the map that somebody clicked. */
-  readonly kind: 'cafe' | 'shop' | 'company' | 'park' | 'landmark' | 'airport' | 'home' | 'spot';
+  /**
+   * `spot` is anywhere at all: a point on the map that somebody clicked. A `friend` is somebody in
+   * the same room, and the only one of all these that moves.
+   */
+  readonly kind:
+    'cafe' | 'shop' | 'company' | 'park' | 'landmark' | 'airport' | 'home' | 'spot' | 'friend';
   /** One of very many: without a name until the map is close enough to tell them apart. */
   readonly isMinor?: boolean;
   readonly x: number;
@@ -129,6 +133,7 @@ export function paintPins(
     if (group === hovered) return 1;
     if (holds(group, waypoint)) return 2;
     const [first] = group.pins;
+    if (first?.kind === 'friend') return 2;
     if (first === undefined || first.isMinor === true) return 5;
     return isWide(first) ? 3 : 4;
   };
@@ -142,8 +147,8 @@ export function paintPins(
     let px = mapScreenX(view, group.x);
     let py = mapScreenY(view, group.z);
     // Where somebody is going stays on the edge while it is off the map, and so does the airport,
-    // which is most of a peninsula away. The rest do not.
-    if (isGoal || first.kind === 'airport') {
+    // which is most of a peninsula away, and a friend, wherever they have got to. The rest do not.
+    if (isGoal || first.kind === 'airport' || first.kind === 'friend') {
       px = clampToEdge(px, wide, 30 * ratio);
       py = clampToEdge(py, high, 24 * ratio);
     } else if (px < 0 || py < 0 || px > wide || py > high) {
@@ -191,7 +196,7 @@ export function paintPins(
 }
 
 const isWide = ({ kind }: Pick<MapPin, 'kind'>): boolean =>
-  kind === 'park' || kind === 'landmark' || kind === 'home';
+  kind === 'park' || kind === 'landmark' || kind === 'home' || kind === 'friend';
 
 /** How far a sign may stand beside its place to be read, in its own heights. */
 const ASIDE = 1.1;

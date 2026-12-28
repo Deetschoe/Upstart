@@ -64,6 +64,7 @@ export type {
   SharedVehicles,
   VehicleNetPort,
 } from './runtime/runtime.js';
+export type { Company } from './runtime/company.js';
 
 export {
   MAX_VISIBLE_REMOTE_PLAYERS,

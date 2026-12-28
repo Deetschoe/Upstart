@@ -171,6 +171,7 @@ export function rideOf(
   const isBike = kind === 'cyclist';
   return {
     kind: isBike ? 'bike' : 'car',
+    looks: Object.freeze({ kind, paint: car.look % 0x10000 }),
     at: { x: car.x, z: car.z, headingRad: car.headingRad },
     halfWidthM: spec.widthM / 2,
     halfLengthM: spec.lengthM / 2,

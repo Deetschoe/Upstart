@@ -7,6 +7,7 @@
  * whoever does the drawing.
  */
 
+import type { FriendRide } from '@upstart/shared';
 import { Group } from 'three';
 
 import type { MaterialRegistry } from '../render/materials.js';
@@ -66,6 +67,8 @@ export interface LoanedRide {
   readonly saddle: Saddle | null;
   /** Its door already stands open: the driver has just come out of it. */
   readonly isOpen: boolean;
+  /** What it is and which paint it has, for a friend's game to draw the same. */
+  readonly looks?: FriendRide;
   /** Of the one engine recording: lower for something larger. */
   readonly enginePitch: number;
   /** Every frame it moves, with somebody in it or without. */

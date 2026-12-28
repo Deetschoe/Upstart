@@ -34,12 +34,18 @@
 
 import { createInterpolationBuffer } from '@upstart/net';
 import type { InterpolatedTransform } from '@upstart/net';
-import { DEFAULT_AVATAR_APPEARANCE, NET_SCHEMA_VERSION } from '@upstart/shared';
+import {
+  DEFAULT_AVATAR_APPEARANCE,
+  NET_INTERPOLATION_DELAY_MS,
+  NET_SCHEMA_VERSION,
+} from '@upstart/shared';
 import type {
   AvatarAppearance,
   AvatarId,
   ExpressionValues,
+  FriendRide,
   LocalPosition,
+  PlainLook,
   PlayerId,
   PlayerTransformSnapshot,
 } from '@upstart/shared';
@@ -65,10 +71,16 @@ import type { SwingClip } from '../character/combat.js';
 import { createCrowdPaint } from '../character/crowd-paint.js';
 import { dressCharacter, type DressedCharacter, type Expression } from '../character/dresser.js';
 import { loadCharacter, loadClipSet, type LoadedCharacter } from '../character/loader.js';
-import { lookFromAppearance, strangerLook, type CharacterLook } from '../character/look.js';
+import {
+  lookFromAppearance,
+  lookFromPlain,
+  strangerLook,
+  type CharacterLook,
+} from '../character/look.js';
 import { smoothExpression } from '../face/expression-map.js';
 import { MAX_UNIQUE_MATERIALS, type MaterialRegistry } from '../render/materials.js';
 import { triangleCount } from '../render/scene-budget.js';
+import type { FriendRides } from './friend-rides.js';
 import type { RemoteSeatAnchors } from './remote-vehicles.js';
 import type { ChatCommand } from '../ui/chat.js';
 
@@ -135,6 +147,12 @@ const REMOTE_AIRBORNE_HOLD_MS = 400;
  */
 const REMOTE_FIGHT_STANCE_TAIL_MS = 3000;
 
+/** A friend further off than this is a dot on the map, and nothing to animate. */
+const FRIEND_DRAWN_M = 320;
+
+/** Moved this far between two frames, somebody has teleported. */
+const JUMP_M = 8;
+
 /** Debug player ids start here, well clear of the relay's, which are allocated from 0. */
 const SYNTHETIC_ID_BASE = 0xff00;
 
@@ -166,6 +184,10 @@ export interface RosterEntry {
   readonly name: string;
   /** From the relay's roster; absent for a client that predates the field. */
   readonly appearance?: AvatarAppearance;
+  /** All of what a friend looks like, in a room of friends. */
+  readonly look?: PlainLook;
+  /** What they are in, or `null` on foot. Left out where the relay looks after the cars. */
+  readonly ride?: FriendRide | null;
 }
 
 export interface RemotePlayersOptions {
@@ -198,6 +220,11 @@ export interface RemotePlayersOptions {
    * two streams interpolating independently is the swimming this exists to prevent.
    */
   readonly seats?: RemoteSeatAnchors;
+  /**
+   * Set for a room of friends, where everybody brings their own vehicles and where silence means
+   * that somebody is standing still rather than that they are gone.
+   */
+  readonly rides?: FriendRides;
 }
 
 export interface RemotePlayers {
@@ -210,6 +237,11 @@ export interface RemotePlayers {
    * dropped, so a lost control message cannot leave an avatar standing in the street.
    */
   setRoster(entries: readonly RosterEntry[]): void;
+  /** A friend has changed clothes, or got into something or out of it. What is left out stays. */
+  setPresence(
+    playerId: PlayerId,
+    presence: { readonly look?: PlainLook; readonly ride?: FriendRide | null },
+  ): void;
   /** Drop a player and everything drawing them. Called on `leave`. */
   remove(playerId: PlayerId): void;
   /**
@@ -239,6 +271,8 @@ export interface RemotePlayers {
   update(nowMs: number, cameraPosition: LocalPosition): void;
   /** Where each *visible* avatar is, for the shell's name tags. Reused between frames. */
   positions(): ReadonlyMap<PlayerId, LocalPosition>;
+  /** Where everybody is, seen or not, for the map. Reused between frames. */
+  whereabouts(): ReadonlyMap<PlayerId, LocalPosition>;
   /** Names from the last {@link setRoster}, so a name tag has something to print. */
   names(): ReadonlyMap<PlayerId, string>;
   /**
@@ -317,6 +351,8 @@ interface Avatar {
   resting: readonly (Material | Material[])[];
   /** The tint-cache key this avatar is currently wearing, for ref-counting. */
   tintKey: string | null;
+  /** The whole look they are in, for a friend who sent one. */
+  worn: PlainLook | null;
   /** Per-avatar clones, alive only while this avatar is mid-dissolve. */
   fading: Material[] | null;
   playerId: PlayerId | null;
@@ -360,7 +396,12 @@ function trackedExpression(values: ExpressionValues): Expression | null {
 }
 
 /** Their own four colours, on a face and a wardrobe that follow from who they are. */
-function remoteLook(playerId: PlayerId, appearance: AvatarAppearance): CharacterLook {
+function remoteLook(
+  playerId: PlayerId,
+  appearance: AvatarAppearance,
+  look: PlainLook | null,
+): CharacterLook {
+  if (look !== null) return lookFromPlain(look);
   return lookFromAppearance(appearance, strangerLook(playerId));
 }
 
@@ -383,13 +424,16 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     options.loadDrunkClips ??
     (() => loadClipSet({ url: drunkClipsUrl, label: 'remote drunk clips' }));
 
-  const buffer = createInterpolationBuffer();
+  const { rides } = options;
+  const buffer = createInterpolationBuffer({ restful: rides !== undefined });
   /** Latest snapshot per tracked player. Kept for `state`, which the wire carries and the
    * interpolation buffer does not return. */
   const latest = new Map<PlayerId, PlayerTransformSnapshot>();
   const roster = new Map<PlayerId, string>();
   const appearances = new Map<PlayerId, AvatarAppearance>();
+  const looks = new Map<PlayerId, PlainLook>();
   const visiblePositions = new Map<PlayerId, LocalPosition>();
+  const everywhere = new Map<PlayerId, { x: number; y: number; z: number }>();
   /** Latest wire expression per player, approached by the avatar's smoothed state. */
   const expressionTargets = new Map<PlayerId, ExpressionValues>();
 
@@ -502,9 +546,12 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
   /** Dress an avatar in a player's colours, or back in the base set for no tints. */
   function dress(avatar: Avatar, source: LoadedCharacter, appearance: AvatarAppearance): void {
     const key = isUntinted(appearance) ? null : appearanceKey(appearance);
+    avatar.worn = avatar.playerId === null ? null : (looks.get(avatar.playerId) ?? null);
     if (avatar.dressed !== null) {
       avatar.tintKey = key;
-      if (avatar.playerId !== null) avatar.dressed.apply(remoteLook(avatar.playerId, appearance));
+      if (avatar.playerId !== null) {
+        avatar.dressed.apply(remoteLook(avatar.playerId, appearance, avatar.worn));
+      }
       return;
     }
     if (key === avatar.tintKey) return;
@@ -603,6 +650,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       head: root.getObjectByName('mixamorig:Head') ?? null,
       resting: shared,
       tintKey: null,
+      worn: null,
       fading: null,
       playerId: null,
       lastX: 0,
@@ -692,6 +740,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
   function release(avatar: Avatar): void {
     if (avatar.playerId !== null) {
       byPlayer.delete(avatar.playerId);
+      rides?.release(avatar.playerId);
     }
     stopFading(avatar);
     if (avatar.tintKey !== null) {
@@ -757,7 +806,8 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         if (wrongBase === undefined) return null;
         destroy(wrongBase);
       }
-      free = createAvatar(appearance.avatarId, source, remoteLook(playerId, appearance));
+      const look = looks.get(playerId) ?? null;
+      free = createAvatar(appearance.avatarId, source, remoteLook(playerId, appearance, look));
       pool.push(free);
     }
     free.playerId = playerId;
@@ -771,6 +821,10 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     latest.delete(playerId);
     roster.delete(playerId);
     appearances.delete(playerId);
+    looks.delete(playerId);
+    everywhere.delete(playerId);
+    drives.delete(playerId);
+    rides?.forget(playerId);
     expressionTargets.delete(playerId);
     const avatar = byPlayer.get(playerId);
     if (avatar !== undefined) {
@@ -806,11 +860,37 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     }
   }
 
+  /**
+   * When somebody got in, and when they were last sitting. The body on screen is behind the wire
+   * by the interpolation delay, and a door that opened by the wire's clock would drag the car to
+   * wherever they are still walking.
+   */
+  const drives = new Map<PlayerId, { sinceMs: number; lastMs: number }>();
+
+  function isDrivingAt(playerId: PlayerId, nowMs: number): boolean {
+    const drive = drives.get(playerId);
+    if (drive === undefined) return false;
+    const shownMs = nowMs - NET_INTERPOLATION_DELAY_MS;
+    if (latest.get(playerId)?.state === 'driving') return shownMs >= drive.sinceMs;
+    return shownMs >= drive.sinceMs && shownMs < drive.lastMs;
+  }
+
   function push(snapshot: PlayerTransformSnapshot): void {
+    if (rides !== undefined && snapshot.state === 'driving') {
+      const { playerId, serverTimeMs } = snapshot;
+      const isNew = latest.get(playerId)?.state !== 'driving';
+      const sinceMs = isNew ? serverTimeMs : (drives.get(playerId)?.sinceMs ?? serverTimeMs);
+      drives.set(playerId, { sinceMs, lastMs: serverTimeMs });
+    }
     latest.set(snapshot.playerId, snapshot);
     buffer.push(snapshot);
     beginLoad(appearanceOf(snapshot.playerId).avatarId);
   }
+
+  const setPresence: RemotePlayers['setPresence'] = (playerId, { look, ride }) => {
+    if (look !== undefined) looks.set(playerId, look);
+    if (ride !== undefined) rides?.setRide(playerId, ride);
+  };
 
   return {
     push,
@@ -823,6 +903,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         if (entry.appearance !== undefined) {
           appearances.set(entry.playerId, entry.appearance);
         }
+        setPresence(entry.playerId, entry);
       }
       for (const playerId of [...latest.keys()]) {
         // Synthetic remotes are ours, not the relay's, and no roster describes them.
@@ -831,6 +912,8 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         }
       }
     },
+
+    setPresence,
 
     remove: drop,
 
@@ -885,6 +968,10 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       return visiblePositions;
     },
 
+    whereabouts(): ReadonlyMap<PlayerId, LocalPosition> {
+      return everywhere;
+    },
+
     names(): ReadonlyMap<PlayerId, string> {
       return roster;
     },
@@ -919,7 +1006,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       }
 
       visiblePositions.clear();
-      if (sources.size === 0) {
+      if (sources.size === 0 && rides === undefined) {
         return;
       }
 
@@ -935,8 +1022,21 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         const dx = transform.position.x - cameraPosition.x;
         const dy = transform.position.y - cameraPosition.y;
         const dz = transform.position.z - cameraPosition.z;
-        candidates.push({ playerId, distanceSq: dx * dx + dy * dy + dz * dz, transform });
+        const distanceSq = dx * dx + dy * dy + dz * dz;
+        if (rides !== undefined) {
+          const { x, y, z } = transform.position;
+          const at = everywhere.get(playerId);
+          if (at === undefined) everywhere.set(playerId, { x, y, z });
+          else [at.x, at.y, at.z] = [x, y, z];
+          // Friends too far off to be seen still leave their car somewhere.
+          if (isDrivingAt(playerId, nowMs)) {
+            rides.follow(playerId, transform.position, transform.rotation, deltaS);
+          }
+          if (distanceSq > FRIEND_DRAWN_M * FRIEND_DRAWN_M) continue;
+        }
+        candidates.push({ playerId, distanceSq, transform });
       }
+      rides?.update(cameraPosition);
       candidates.sort((a, b) => a.distanceSq - b.distanceSq);
       if (candidates.length > MAX_VISIBLE_REMOTE_PLAYERS) {
         // The boundary, with hysteresis: players already holding an avatar keep it unless
@@ -1008,7 +1108,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
           return;
         }
         const wornKey = isUntinted(appearance) ? null : appearanceKey(appearance);
-        if (avatar.tintKey !== wornKey) {
+        if (avatar.tintKey !== wornKey || avatar.worn !== (looks.get(playerId) ?? null)) {
           const wornSource = sources.get(appearance.avatarId);
           if (wornSource !== undefined) dress(avatar, wornSource, appearance);
         }
@@ -1053,10 +1153,11 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         // Ground speed off the *interpolated* path rather than off the wire's velocity, so
         // the gait matches the motion actually on screen — including during extrapolation,
         // where the avatar keeps moving after the packets stop.
-        const speedMps =
-          avatar.hasLast && deltaS > 0
-            ? Math.hypot(drawnX - avatar.lastX, drawnZ - avatar.lastZ) / deltaS
-            : 0;
+        const movedM = avatar.hasLast
+          ? Math.hypot(drawnX - avatar.lastX, drawnZ - avatar.lastZ)
+          : 0;
+        // Farther than anybody goes in a frame is a teleport, and not a very fast run.
+        const speedMps = deltaS > 0 && movedM < JUMP_M ? movedM / deltaS : 0;
         avatar.lastX = drawnX;
         avatar.lastZ = drawnZ;
         avatar.hasLast = true;
@@ -1088,7 +1189,11 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         // cannot describe — a passenger at 20 m/s is sitting still — so they pin the clip,
         // exactly as the local runtime does. Airborne is debounced so a jump arc keeps its
         // gait instead of flashing the superman pose.
-        const seated = snapshot.state !== 'walking';
+        const isDriving = rides !== undefined && isDrivingAt(playerId, nowMs);
+        const seated =
+          rides !== undefined && snapshot.state !== 'passenger'
+            ? isDriving
+            : snapshot.state !== 'walking';
         if (seated || !snapshot.airborne) {
           avatar.airborneSinceMs = null;
         } else if (avatar.airborneSinceMs === null) {
@@ -1110,6 +1215,8 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         // The same `createAnimator` the local player runs on, so the walk/run thresholds are
         // one implementation rather than two that can drift apart.
         avatar.animator.update(deltaS, avatar.held !== null ? 0 : speedMps);
+        if (isDriving) rides?.hold(playerId, avatar.root);
+        else rides?.release(playerId);
 
         // The expression head-pose, after the animator so the offset survives the mixer's
         // write. Multiplied fresh each frame — the mixer resets the bone, so nothing
@@ -1165,6 +1272,7 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
 
     dispose(): void {
       disposed = true;
+      rides?.dispose();
       for (const avatar of pool) {
         stopFading(avatar);
         avatar.animator.dispose();
@@ -1184,6 +1292,9 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       latest.clear();
       roster.clear();
       appearances.clear();
+      looks.clear();
+      drives.clear();
+      everywhere.clear();
       expressionTargets.clear();
       visiblePositions.clear();
       for (const set of tintSets.values()) {
