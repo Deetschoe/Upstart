@@ -111,6 +111,13 @@ describe('the conversations on the phone', () => {
     expect(talks.list[0]?.replies.map(({ label }) => label)).toEqual(['Yes']);
   });
 
+  it('still lead to the place an unanswered letter is about, once another has come', () => {
+    const target = { kind: 'company', companyId: 'acme' } as const;
+    const asks = { ...letter('a', 'June', true, ['Yes']), target };
+    const { talks } = harness([letter('b', 'June', false), asks]);
+    expect(talks.list[0]?.target).toEqual(target);
+  });
+
   it('have the friends at the top while they are here, and know a place when they get one', () => {
     const { talks, enter, friend } = harness([letter('a', 'June', false)]);
     expect(talks.list).toHaveLength(1);

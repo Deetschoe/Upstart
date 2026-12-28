@@ -34,9 +34,13 @@ function sheet(): {
   return { canvas, pen: canvas.getContext('2d') };
 }
 
+export function addFacesStyle(): void {
+  addStyle(STYLE_ID, STYLE);
+}
+
 /** The plate that hangs over the pavement at the door of a company, by the pin of that door. */
 export function companyPlate(pinId: string, colour: string): HTMLElement {
-  addStyle(STYLE_ID, STYLE);
+  addFacesStyle();
   const { canvas, pen } = sheet();
   canvas.dataset['plate'] = '';
   if (pen !== null) {
@@ -46,7 +50,7 @@ export function companyPlate(pinId: string, colour: string): HTMLElement {
 }
 
 export function iconFace(name: IconName, colour: string): HTMLElement {
-  addStyle(STYLE_ID, STYLE);
+  addFacesStyle();
   const face = el('i', 'gpf');
   face.style.background = colour;
   face.append(icon(name, 26));
@@ -54,7 +58,7 @@ export function iconFace(name: IconName, colour: string): HTMLElement {
 }
 
 export function faceOf(face: TalkFace): HTMLElement {
-  addStyle(STYLE_ID, STYLE);
+  addFacesStyle();
   switch (face.kind) {
     case 'company':
       return companyPlate(face.pinId, face.colour);

@@ -19,6 +19,7 @@ import type { MapPin } from '../ui/map-pins.js';
 import { companyTypeOf } from './company-types.js';
 import { createPhoneLife, type CompanySign } from './phone-life.js';
 import { careerPhoneViews } from './phone-views.js';
+import { warmPhone } from './phone-warm.js';
 import { createCompaniesLayer } from './companies-layer.js';
 import type { CareerDirector, CareerTarget } from './contract.js';
 import { daySkyMs } from './day-sky.js';
@@ -119,6 +120,8 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       const place = locate(target);
       if (place !== null) host.note(pictured('pin', place.name));
     };
+    // The layers are made behind the loading screen.
+    warmPhone(host.container);
     const screens = createCareerScreens({
       host,
       director,

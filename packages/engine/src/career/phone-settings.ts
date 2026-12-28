@@ -45,9 +45,13 @@ export interface PhoneSettingsOptions {
   readonly onChange: () => void;
 }
 
+export function addSettingsStyle(): void {
+  addStyle(STYLE_ID, STYLE);
+}
+
 export function createPhoneSettings(options: PhoneSettingsOptions): PhoneAppView {
   const { prefs, isNight, onChange } = options;
-  addStyle(STYLE_ID, STYLE);
+  addSettingsStyle();
   const root = el('div', 'gps');
   const body = el('div', 'gps-body');
 

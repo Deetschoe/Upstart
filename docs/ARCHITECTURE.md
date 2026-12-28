@@ -251,7 +251,8 @@ A layer can ask for the player's own eyes with `WorldLayer.phoneOut`, and the ru
 through `runtime/phone-in-hand.ts`; the layer gets `WorldHost.phone` for looking about, braking, the
 waypoint and a copy of the frame just drawn. The phone is a page over the canvas and adds no draw call.
 `career/phone-life.ts` is what goes on on it while it is in the pocket, and the apps are looks at that. The
-friends in the room come to it as `WorldHost.friends`.
+friends in the room come to it as `WorldHost.friends`. Its style sheets and letters are made ready behind
+the loading screen (`career/phone-warm.ts`), so a new app adds its own to that list.
 
 The four nearest street doors within 140 m are drawn, in three draw calls however many there are. How
 one is built is in `career/entrance.ts`, and everything painted for it in `career/entrance-marks.ts`.

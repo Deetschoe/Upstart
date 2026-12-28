@@ -8,7 +8,7 @@ const STYLE_ID = 'upstart-phone-style';
 export const LEAVE_MS = 200;
 
 const STYLE = `
-.gfp.gph{justify-content:flex-end;padding:0 clamp(28px,9vw,150px) 0 24px;overflow:hidden;touch-action:none;cursor:grab}
+.gfp.gph{justify-content:flex-end;padding:0 clamp(28px,9vw,150px) 0 24px;overflow:hidden;overflow:clip;touch-action:none;cursor:grab}
 .gph [hidden]{display:none!important}
 .gph-hold{position:relative;flex:none;width:344px;height:min(640px,calc(100% - 64px));cursor:default}
 .gph-hand{position:absolute;inset:0;pointer-events:none}
@@ -17,7 +17,7 @@ const STYLE = `
 .gfp.gph[data-wide]{padding:0}
 .gph-hold[data-wide] .gph-palm{display:none}
 
-.gph-case{position:absolute;inset:0;display:flex;flex-direction:column;border-radius:42px;border:9px solid ${INK};box-shadow:0 0 0 1.5px ${PAPER};background:${PAPER};color:${INK};overflow:hidden}
+.gph-case{position:absolute;inset:0;display:flex;flex-direction:column;border-radius:42px;border:9px solid ${INK};box-shadow:0 0 0 1.5px ${PAPER};background:${PAPER};color:${INK};overflow:hidden;overflow:clip}
 .gph-hold[data-wide] .gph-case{background:none}
 .gph-status{position:relative;z-index:2;flex:none;display:flex;align-items:center;gap:7px;height:32px;padding:3px 20px 0 22px;font-size:14px;font-weight:750;font-variant-numeric:tabular-nums}
 .gph-status span:first-child{flex:1}
@@ -98,10 +98,12 @@ ${Array.from({ length: 9 }, (_, at) => `.gfc-rows[data-new]>:nth-child(${String(
 @keyframes gph-pop{from{opacity:0;transform:translateY(22px) scale(.6)}}
 @keyframes gph-row{from{opacity:0;transform:translateY(16px)}}
 @keyframes gph-turn{from{opacity:.2;transform:rotate(-24deg) scale(.72)}}
+.gph .gfc-row+.gfc-row{border-top:1px solid rgba(23,35,58,.17)}
 .gfp :is(.gpm-hit+.gpm-hit,.gms-talk+.gms-talk,.gpr-one+.gpr-one,.gpa-row+.gpa-row):not(:hover){background-image:linear-gradient(rgba(23,35,58,.17),rgba(23,35,58,.17));background-size:calc(100% - 70px) 1px;background-position:100% 0;background-repeat:no-repeat}
 .gfp .gpa-round{flex:none;display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;background:${PAPER_SHADE};color:${INK};line-height:0}
 .gfp .gpa-round:hover,.gfp .gpa-round[aria-pressed=true],.gfp .gpa-round[aria-checked=true]{background:${INK};color:${PAPER}}
 .gpa-search{display:flex;align-items:center;gap:8px;margin:11px 14px 0;height:40px;padding:0 9px 0 12px;border-radius:20px;box-shadow:inset 0 0 0 1.5px ${INK}}
+.gph[data-menu-device=pad] .gpa-search .up-key{display:none}
 .gpa-search:focus-within{box-shadow:inset 0 0 0 2.5px ${BRIDGE}}
 .gfp.gph .gpa-search input:focus{outline:none!important}
 .gfp .gpa-search input{flex:1;min-width:0;height:100%;border:0;padding:0;background:none;color:${INK};font:inherit;font-size:16px;font-weight:650;outline:none;user-select:text;-webkit-user-select:text}

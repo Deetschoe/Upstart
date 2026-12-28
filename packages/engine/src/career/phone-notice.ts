@@ -3,7 +3,7 @@
  * words of it.
  *
  * On a phone that is out it can be pressed and leads there. Over the street it is only to be
- * seen, with the key that takes the phone out beside it.
+ * seen: the tile of the phone at the bottom has the key, and a red dot from the same moment.
  */
 
 import { playPhoneSound, playRing, type PhoneRing } from '../audio/phone-sound.js';
@@ -19,7 +19,7 @@ const LEAVES_S = 0.24;
 
 const STYLE = `
 .gpn,.gpn>*{box-sizing:border-box}
-.gpn{position:absolute;z-index:5;display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:0 10px;padding:8px 12px 8px 8px;border:0;border-radius:18px;background:${PAPER};color:${INK};box-shadow:0 0 0 2px ${INK},0 4px 0 1px rgba(23,35,58,.5);font:600 14px/1.25 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;text-align:left}
+.gpn{position:absolute;z-index:5;display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:0 10px;padding:8px 12px 8px 8px;border:0;border-radius:18px;background:${PAPER};color:${INK};box-shadow:0 0 0 2px ${INK},0 4px 0 1px rgba(23,35,58,.5);font:600 14px/1.25 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;text-align:left}
 .gpn>i{width:40px;height:40px;padding:4px;border-radius:12px;line-height:0;box-shadow:0 0 0 1.5px ${INK}}
 .gpn>canvas{width:40px;height:40px;border-radius:50%}
 .gpn b{display:block;font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -58,8 +58,6 @@ export interface NoticeSlipOptions {
   readonly onto: HTMLElement;
   /** Left out, it cannot be pressed. */
   readonly onPress?: (notice: PhoneNotice) => void;
-  /** What stands at its end: the key that takes the phone out. */
-  readonly end?: () => HTMLElement | null;
   /** Only where the phone is not in the hand already. */
   readonly ring?: () => PhoneRing;
 }
@@ -69,7 +67,7 @@ export function addNoticeStyle(): void {
 }
 
 export function createNoticeSlip(options: NoticeSlipOptions): NoticeSlip {
-  const { onto, onPress, end, ring } = options;
+  const { onto, onPress, ring } = options;
   addNoticeStyle();
   let slip: HTMLElement | null = null;
   let leftS = 0;
@@ -107,8 +105,6 @@ export function createNoticeSlip(options: NoticeSlipOptions): NoticeSlip {
         picture.innerHTML = appPicture(app);
       }
       node.append(picture, words);
-      const last = end?.() ?? null;
-      if (last !== null) node.append(last);
       onto.append(node);
       slip = node;
       about = app;

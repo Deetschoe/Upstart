@@ -82,9 +82,13 @@ export interface PhoneJobsOptions {
   readonly focus: (node: HTMLElement) => void;
 }
 
+export function addJobsStyle(): void {
+  addStyle(STYLE_ID, STYLE);
+}
+
 export function createPhoneJobs(options: PhoneJobsOptions): PhoneAppView {
   const { director, signOf, distanceTo, onTarget, close, focus } = options;
-  addStyle(STYLE_ID, STYLE);
+  addJobsStyle();
   const root = el('div', 'gpj');
   const list = el('div', 'gpj-list');
   list.setAttribute('role', 'group');

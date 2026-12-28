@@ -46,9 +46,13 @@ export interface PhonePhotosOptions {
   readonly focus: (node: HTMLElement) => void;
 }
 
+export function addPhotosStyle(): void {
+  addStyle(STYLE_ID, STYLE);
+}
+
 export function createPhonePhotos(options: PhonePhotosOptions): PhoneAppView {
   const { album, onTurn, onCamera, feedback, focus } = options;
-  addStyle(STYLE_ID, STYLE);
+  addPhotosStyle();
   addStampStyle();
   let drawn: readonly AlbumPicture[] | null = null;
   let open: number | null = null;

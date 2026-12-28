@@ -174,9 +174,13 @@ export function shortcutsOf(have: {
   return all;
 }
 
+export function addPlacesStyle(): void {
+  addStyle(STYLE_ID, STYLE);
+}
+
 export function createPhonePlaces(options: PhonePlacesOptions): PhoneAppView {
   const { lens, player, saved, finder, room, sound, close, focus } = options;
-  addStyle(STYLE_ID, STYLE);
+  addPlacesStyle();
   let picked: MapPin | null = null;
   /** The address about to be typed is where they live. */
   let isMovingIn = false;
@@ -330,11 +334,22 @@ export function createPhonePlaces(options: PhonePlacesOptions): PhoneAppView {
     else delete found.dataset['new'];
     found.replaceChildren(...hits.map(hitRow));
     found.scrollTop = 0;
+    // Whoever holds a controller cannot type an address, and can still live where they stand.
+    if (isMovingIn && field.value.trim() === '') found.append(hereRow());
     if (hits.length > 0) return;
     const none = el('div', 'gpm-none');
     none.append(icon(isMovingIn ? 'rent' : answer.isOutside ? 'pin' : 'search', 78));
     if (answer.isOutside) none.append(el('span', 'gfc-sr', 'Not in this city.'));
     found.append(none);
+  }
+
+  function hereRow(): HTMLElement {
+    const { x, z } = player();
+    const pin = spotAt(x, z);
+    const row = hitRow({ pin, name: 'Right here', note: '', awayM: 0 });
+    row.firstElementChild?.replaceChildren(icon('here', 23));
+    row.lastElementChild?.remove();
+    return row;
   }
 
   function hitRow(hit: PlaceHit): HTMLElement {

@@ -339,6 +339,8 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
   function stage(): void {
     const isWide = viewOf(open)?.isWide === true;
     phone.dataset['at'] = open ?? 'home';
+    // There is nowhere to go from here, and a controller would stop on it for nothing.
+    home.disabled = open === null;
     if (open === null || isWide || FULL.has(open)) delete phone.dataset['band'];
     else phone.dataset['band'] = '';
     if (isWide === (hold.dataset['wide'] !== undefined)) return;
@@ -509,8 +511,12 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
   }
 
   function redraw(): void {
-    const held = [...stops].find(([, node]) => node === document.activeElement);
+    const at = document.activeElement;
+    const held = [...stops].find(([, node]) => node === at);
     draw(held?.[0] ?? '');
+    // What stands round the screen is not drawn again, and whoever is on it stays there.
+    const isRound = at instanceof HTMLElement && at.isConnected && !at.hasAttribute('disabled');
+    if (held === undefined && isRound && frame.root.contains(at)) frame.pad.focus(at);
   }
 
   drawStatus();

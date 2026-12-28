@@ -132,10 +132,14 @@ export function whereabouts(
   return best?.name ?? 'I am here';
 }
 
+export function addMessagesStyle(): void {
+  addStyle(STYLE_ID, STYLE);
+}
+
 export function createPhoneMessages(options: PhoneMessagesOptions): PhoneAppView {
   const { talks, director, prefs, lens, player, pins, distanceTo, onTarget, close, focus } =
     options;
-  addStyle(STYLE_ID, STYLE);
+  addMessagesStyle();
   const root = el('div', 'gms');
   let page: HTMLElement = el('div', 'gms-page');
   let openId: string | null = null;

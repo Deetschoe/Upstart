@@ -52,9 +52,13 @@ export interface PhoneFriendsOptions {
   readonly focus: (node: HTMLElement) => void;
 }
 
+export function addFriendsStyle(): void {
+  addStyle(STYLE_ID, STYLE);
+}
+
 export function createPhoneFriends(options: PhoneFriendsOptions): PhoneAppView {
   const { friends, player, onMessage, close, focus } = options;
-  addStyle(STYLE_ID, STYLE);
+  addFriendsStyle();
   const root = el('div', 'gpr');
   const body = el('div', 'gpr-body');
   const does = el('div', 'gpr-does');

@@ -48,7 +48,7 @@ export interface Talk {
   readonly unread: number;
   /** Answers the story is waiting for, just as the rules have them. */
   readonly replies: readonly PhoneAction[];
-  /** The place the last of it is about. */
+  /** The place it is about: where they wait for an answer, that question's. */
   readonly target: CareerTarget | null;
   readonly canWrite: boolean;
   /** What its bell is called in the settings of the phone. */
@@ -205,7 +205,7 @@ export function createPhoneTalks(options: PhoneTalksOptions): PhoneTalks {
         ),
         unread: some.filter(({ unread }) => unread).length,
         replies: waiting?.actions ?? [],
-        target: last?.target ?? null,
+        target: waiting?.target ?? last?.target ?? null,
         canWrite: false,
         hushId: id,
       },

@@ -90,9 +90,13 @@ export interface PhoneStartupsOptions {
   readonly feedback: (what: 'mark' | 'unmark' | 'turn') => void;
 }
 
+export function addStartupsStyle(): void {
+  addStyle(STYLE_ID, STYLE);
+}
+
 export function createPhoneStartups(options: PhoneStartupsOptions): PhoneAppView {
   const { lens, startups, player, memory, home, feedback } = options;
-  addStyle(STYLE_ID, STYLE);
+  addStartupsStyle();
   let all = startups();
   let shown: readonly Startup[] = [];
   let made = 0;

@@ -1880,7 +1880,7 @@ where the companies on the map come from. What the player does with it:
 - **Maps** (`career/phone-places.ts`) is the big map in the hand: the same search, waypoint, stars and home.
   Its round buttons are Home, the room and the work of the story, and every place with a star. A place
   shows its distance and the way first, and Go sets the waypoint and puts the phone away. A star can have
-  one of twelve pictures, and any address can be Home.
+  one of twelve pictures, and any address can be Home, or where you stand, for whoever cannot type.
 - **Jobs** (`career/phone-jobs.ts`) has a card a job, with its steps as a row of pictures and how you stand
   with them as a stamp. The plate on a card is the one the game hangs at that door, never a real logo.
 - **Settings** has four wallpapers and the ring, kept with the silenced conversations in `upstart.phone`.
