@@ -139,6 +139,7 @@ import { passingCars, punchable } from '../people/presence.js';
 import { keepInView } from '../render/city-shader.js';
 import { createMaterialRegistry, PALETTE, type MaterialRegistry } from '../render/materials.js';
 import { createFilm, type Film } from '../render/film.js';
+import { createLookSwitch } from '../render/look-switch.js';
 import { drainedBy, warmUp } from '../render/warm-up.js';
 import { createPreviewPass, type PreviewPass } from '../render/preview-pass.js';
 import { SceneBudget } from '../render/scene-budget.js';
@@ -1840,6 +1841,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   const previewPass: PreviewPass = createPreviewPass(renderer, 0x1b2029);
   const film = createFilm(renderer);
+  const looks = createLookSwitch({ renderer, film, scene, camera, sky });
   /** The loaded rig, for the portrait. `null` until the GLB arrives — the screen still opens. */
   let characterRoot: Object3D | null = null;
   /** Last frame's screen state, so a close can be detected however it was triggered. */
@@ -5814,6 +5816,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (dockBike !== null) standIns.add(new Mesh(dockBike.clone(), materials.get('props-atlas')));
     scene.add(standIns);
     try {
+      await looks.settled();
       await warmUp({
         scene,
         camera,
@@ -6104,6 +6107,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       settings.dispose();
       inventoryScreen.dispose();
       previewPass.dispose();
+      looks.dispose();
       film.dispose();
       placed.dispose();
       hud.dispose();
