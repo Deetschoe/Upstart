@@ -186,7 +186,7 @@ Pyramid, 555 California Street, 181 Fremont, the Ferry Building, Coit Tower, Ora
 Cathedral. The ones in the model are taken out. They are meshes named `Landmark:<n>`, each with a
 simpler copy that stays up when its square has gone to the distant level.
 
-**Round Alamo Square the houses are built in code too**, 338 of them in `alamo/`. The model's boxes
+**Round Alamo Square the houses are built in code too**, 341 of them in `alamo/`. The model's boxes
 give where each stands, its outline, its height and how the ground lies in front of it:
 `scripts/sf-victorians.mjs` measures that and writes `alamo/plan.ts`. `alamo/styles.ts` picks a style, a
 paint and the trim for each, `ladies.ts` and `mansion.ts` hold the ones that are portraits, and
