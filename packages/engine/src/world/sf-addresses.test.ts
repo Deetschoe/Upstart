@@ -135,6 +135,31 @@ describe('the addresses of San Francisco', async () => {
     }
   });
 
+  it('goes on to the ocean and the southern hills with the list of the rest', () => {
+    const outer = readFileSync(content('sf/addresses-outer.txt'), 'utf8');
+    expect(outer.length).toBeLessThan(330_000);
+    const whole = createAddressBook(`${text}\n${outer}`);
+    for (const [address, x, z] of [
+      ['1090 Point Lobos Ave', -8339, 34],
+      ['1500 Great Hwy', -7887, 2298],
+      ['4001 Judah St', -7552, 2073],
+      ['1290 9th Ave', -4136, 1624],
+      ['2 Marina Blvd', -1123, -2964],
+      ['2800 24th St', 947, 2883],
+      ['600 Missouri St', 1997, 2244],
+      // And what was there before is where it was.
+      ['710 Steiner St', -1187, 313],
+    ] as const) {
+      const spot = whole.find(address, centre).spots[0];
+      expect(spot?.label).toBe(address);
+      // The Cliff House stands well back from its street.
+      expect(Math.hypot((spot?.x ?? 0) - x, (spot?.z ?? 0) - z), address).toBeLessThan(75);
+    }
+    // One street in both lists is one street.
+    const streets = whole.find('24th st', centre).spots.map(({ label }) => label);
+    expect(new Set(streets).size).toBe(streets.length);
+  });
+
   it('puts neighbours beside each other, on dry land, off the road', () => {
     const at = (typed: string) => {
       const spot = book.find(typed, centre).spots[0];
