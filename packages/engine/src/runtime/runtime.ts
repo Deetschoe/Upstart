@@ -3159,6 +3159,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const overlay = createDebugOverlay({
     renderer,
+    drawnRatio: () => film.getPixelRatio(),
     visible: debugOverlayVisible,
     sceneStats: (): SceneDebugStats => {
       const counts = city?.residency.counts() ?? null;

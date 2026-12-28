@@ -103,6 +103,13 @@ export interface Film {
   /** Off, there is no glow and no grade, and the streets are dry. */
   enabled: boolean;
   render(scene: Scene, camera: Camera): void;
+  /**
+   * How sharp the world is drawn, in pixels to a point. The canvas keeps its own ratio and the
+   * picture is stretched over it: a canvas that changes size stops the page until the graphics
+   * card has finished everything it was given, 70 to 350 ms at the moment that it is behind.
+   */
+  getPixelRatio(): number;
+  setPixelRatio(ratio: number): void;
   /** Links every program `scene` needs, for the target the world is drawn into. */
   compile(scene: Scene, camera: Camera): Promise<void>;
   dispose(): void;
@@ -163,9 +170,12 @@ export function createFilm(renderer: WebGLRenderer): Film {
   stage.add(triangle);
   const lens = new OrthographicCamera();
   const size = new Vector2();
+  /** The canvas's own until somebody asks for less. */
+  let ratio: number | null = null;
 
   function fit(): void {
     renderer.getDrawingBufferSize(size);
+    if (ratio !== null) size.multiplyScalar(ratio / renderer.getPixelRatio()).floor();
     const width = Math.max(1, size.x);
     const height = Math.max(1, size.y);
     if (picture.width === width && picture.height === height) {
@@ -194,6 +204,12 @@ export function createFilm(renderer: WebGLRenderer): Film {
 
   return {
     enabled: true,
+
+    getPixelRatio: () => ratio ?? renderer.getPixelRatio(),
+    setPixelRatio(next: number): void {
+      // More than the canvas can show would only be thrown away again.
+      ratio = next < renderer.getPixelRatio() ? next : null;
+    },
 
     render(scene: Scene, camera: Camera): void {
       fit();

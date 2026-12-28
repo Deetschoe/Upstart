@@ -25,6 +25,7 @@ function camera(width: number, height: number) {
         resets += 1;
       },
     },
+    getPixelRatio: () => 2,
     getDrawingBufferSize: (out: Vector2) => out.copy(size),
     setRenderTarget: (next: WebGLRenderTarget | null): void => {
       target = next;
@@ -91,6 +92,21 @@ describe('the film', () => {
     expect(targets).toHaveLength(2);
     expect(targets[0]).not.toBeNull();
     expect(targets[1]).toBe(targets[0]);
+  });
+
+  it('draws a softer world without touching the canvas', () => {
+    const { renderer, drawn, size } = camera(1440, 900);
+    const film = createFilm(renderer);
+    expect(film.getPixelRatio()).toBe(2);
+    film.setPixelRatio(1.6);
+    expect(film.getPixelRatio()).toBe(1.6);
+    film.render(new Scene(), new PerspectiveCamera());
+    expect([drawn[0]?.into?.width, drawn[0]?.into?.height]).toEqual([1152, 720]);
+    expect(size.x).toBe(1440);
+    drawn.length = 0;
+    film.setPixelRatio(2);
+    film.render(new Scene(), new PerspectiveCamera());
+    expect(drawn[0]?.into?.width).toBe(1440);
   });
 
   it('follows the canvas when the window or the quality changes', () => {
