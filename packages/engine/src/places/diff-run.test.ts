@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { PROJECTS, SHARED_CARDS, type Project } from './diff-cards.js';
-import { createDiffRun, payFor, SHIP_AT, type DiffRun } from './diff-run.js';
+import { createDiffRun, payFor, payParts, SHIP_AT, type DiffRun } from './diff-run.js';
 
 /** Repeatable, so a failure is the same failure twice. */
 function seeded(seed: number): () => number {
@@ -158,6 +158,23 @@ describe('how it plays', () => {
       }
       expect(elapsed).toBeGreaterThan(24);
       expect(elapsed).toBeLessThan(75);
+    }
+  });
+
+  it('says what the pay is made of, to the dollar', () => {
+    for (const end of ['shipped', 'flat'] as const) {
+      for (const progress of [0, 37, 71.5, 100]) {
+        for (const debt of [0, 1, 4]) {
+          for (const bestStreak of [0, 3, 25]) {
+            const score = { end, progress, debt, bestStreak };
+            const parts = payParts(project(), score);
+            const { work, streak, clean, flat, debt: slop, total } = parts;
+            expect(work + streak + clean + flat + slop).toBe(total);
+            expect(total).toBe(payFor(project(), score));
+            expect(Math.min(work, streak, clean, total)).toBeGreaterThanOrEqual(0);
+          }
+        }
+      }
     }
   });
 });
