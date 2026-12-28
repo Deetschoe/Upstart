@@ -21,6 +21,8 @@ export interface House {
   /** The walls with shops along the planks, and those with a second row over them. */
   readonly shops: readonly number[];
   readonly upper?: readonly number[];
+  /** A restaurant, with long windows all round on the ground and blinds of this colour. */
+  readonly dines?: number;
 }
 
 export const HOUSES: readonly House[] = Object.freeze([

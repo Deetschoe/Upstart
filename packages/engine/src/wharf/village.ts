@@ -20,6 +20,7 @@ import {
   WARM,
   WHITE,
 } from './decking.js';
+import { chimney, dining, dormer, dressed, EAVES_M, hangOut, lantern, PITCH } from './fronts.js';
 import {
   AQUARIUM,
   BRIDGES,
@@ -81,11 +82,11 @@ export function hipRoof(
   [x0, z0, x1, z1]: Rect,
   y: number,
   paint: Paint,
-  over = 0.75,
+  over = EAVES_M,
 ): void {
   const [l, r, n, f] = [x0 - over, x1 + over, z0 - over, z1 + over];
   const half = Math.min(r - l, f - n) / 2;
-  const top = y + half * 0.52;
+  const top = y + half * PITCH;
   const isLong = f - n > r - l;
   const [p, q]: readonly [Point, Point] = isLong
     ? [
@@ -169,6 +170,10 @@ export function raiseHouse(
   wares: () => Trade,
 ): void {
   const wall: Paint = { uv: ART.clap, hex: one.walls };
+  const shingle: Paint = { uv: ART.shingle, hex: one.roof };
+  const [x0, z0, x1, z1] = one.at;
+  /** How far in the ridge is. */
+  const deep = Math.min(x1 - x0, z1 - z0) / 2 + EAVES_M;
   wallsOf(one.at).forEach(({ x, z, yaw, wide }, side) => {
     b.at(x, 0, z, yaw, () => {
       clad(b, wide, 0, one.high, wall);
@@ -184,27 +189,40 @@ export function raiseHouse(
         const each = (wide - 0.6) / count;
         for (let i = 0; i < count; i += 1) {
           const blind = AWNINGS[(index * 2 + i + side) % AWNINGS.length] ?? AWNINGS[0];
-          shopFront(b, -wide / 2 + 0.3 + each * (i + 0.5), y, each, wares(), blind);
+          const trade = wares();
+          const right = -wide / 2 + 0.3 + each * (i + 1);
+          shopFront(b, right - each / 2, y, each, trade, blind);
+          if (y > 0) continue;
+          lantern(b, right - 0.14, 2.95);
+          // Over the boards of the shops, for beside them it would hide the next one's name.
+          if (one.high > 6 && rows.length === 1) hangOut(b, right - each, 4.05, trade);
         }
       }
+      if (one.dines !== undefined) dining(b, wide, one.dines);
+      // A board where one floor ends and the next begins.
+      if (one.high > 6) b.panel(0, 3.74, 0.05, wide, 0.2, WHITE);
       b.flush = false;
       // Windows wherever there is no shop.
-      const from = rows.length === 0 ? 1.1 : (rows.at(-1) ?? 0) + 4.9;
+      const isOpen = rows.length > 0 || one.dines !== undefined;
+      const from = isOpen ? (rows.at(-1) ?? 0) + 4.9 : 1.1;
       const count = Math.max(1, Math.floor(wide / 3.1));
       for (let y = from; y + 2 < one.high; y += 3.5) {
         for (let i = 0; i < count; i += 1) {
           const isLit = night && (i * 7 + index * 3 + side) % 5 < 3;
-          const paint: Paint = { uv: isLit ? ART.sashLit : ART.sash };
-          const put = (): void => {
-            b.panel(((i + 0.5) / count - 0.5) * wide, y, 0.05, 1.25, 1.75, paint);
-          };
-          if (isLit) b.shining(put);
-          else put();
+          dressed(b, ((i + 0.5) / count - 0.5) * wide, y, index, isLit);
         }
+      }
+      if (rows.length === 0 || one.high < 6) return;
+      const gables = Math.floor((wide - 8) / 8);
+      for (let i = 0; i < gables; i += 1) {
+        const x = (i - (gables - 1) / 2) * 8;
+        dormer(b, x, one.high, deep, wall, shingle, night && (i + index) % 2 === 0);
       }
     });
   });
-  hipRoof(b, one.at, one.high, { uv: ART.shingle, hex: one.roof });
+  hipRoof(b, one.at, one.high, shingle);
+  if (index % 2 === 0 || one.dines !== undefined)
+    chimney(b, (x0 + x1) / 2 + 0.9, (z0 + z1) / 2 + 2.6, one.high + deep * PITCH);
 }
 
 /** Both upper walks with their posts, the bridges, and the stairs up. */

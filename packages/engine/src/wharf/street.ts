@@ -25,6 +25,7 @@ import {
 } from './decking.js';
 import type { Role } from './crowd.js';
 import type { Pot } from './lively.js';
+import { lantern, roundBoard } from './fronts.js';
 import { clad, hipRoof, raiseHouse } from './village.js';
 import { ART } from './wharf-art.js';
 import {
@@ -329,6 +330,7 @@ export function* raiseStreet(b: PlaceBuilder, at: Origin, night: boolean): Build
           walls: i === 0 ? 0xefe7d3 : 0xf4f0e6,
           roof: 0xb4513a,
           shops: [],
+          dines: i === 0 ? 0x2f5f94 : 0xd23b2e,
         },
         i + 3,
         night,
@@ -337,9 +339,15 @@ export function* raiseStreet(b: PlaceBuilder, at: Origin, night: boolean): Build
     });
     put(x1, (z0 + z1) / 2, Math.PI / 2, () => {
       b.box(0, 3.3, 0.1, z1 - z0, 0.9, 0.2, { hex: i === 0 ? 0x23394a : RED });
+      // Lit from over it, and what there is to eat on the roof.
+      for (const x of [-9.4, -4.7, 4.7, 9.4]) lantern(b, x, 3.4);
+      roundBoard(b, i === 0 ? 7.6 : 8.8, i === 0 ? ART.fishRound : ART.crabRound);
+    });
+    // What it is called stands on the end towards Jefferson, clear of the boards of the stands.
+    put((x0 + x1) / 2, z1, 0, () => {
+      b.box(0, 3.3, 0.1, x1 - x0, 0.9, 0.2, { hex: i === 0 ? 0x23394a : RED });
       b.shining(() => {
-        for (const x of [-8, 0, 8])
-          b.panel(x, 3.34, 0.22, 2.6, 0.82, { uv: i === 0 ? ART.harbour : ART.crabBoard });
+        b.panel(0, 3.36, 0.22, 6.2, 0.78, { uv: i === 0 ? ART.fishLong : ART.crabLong });
       });
     });
     yield;

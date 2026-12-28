@@ -12,6 +12,16 @@ import {
   write,
   type Brush,
 } from '../places/sheet.js';
+import {
+  crab,
+  dressedWindow,
+  hungSign,
+  longBoard,
+  roofBoard,
+  sash,
+  WINDOW_PX,
+  WINDOWS,
+} from './front-art.js';
 import { uvOf, type Picture } from '../sights/picture.js';
 import type { Building, Uv } from '../sights/scene.js';
 
@@ -80,7 +90,19 @@ export const ART = Object.freeze({
   lapis: at(0, 128, 128, 64),
   steel: at(128, 128, 128, 64),
   pane: at(256, 128, 128, 64),
+  crabRound: at(768, 912, 112, 112),
+  fishRound: at(880, 912, 112, 112),
+  crabLong: at(0, 880, 256, 32),
+  fishLong: at(256, 880, 256, 32),
 });
+const windowAt = (i: number, isLit: boolean): readonly [number, number] => [
+  ((i % WINDOWS) + (isLit ? WINDOWS : 0)) * WINDOW_PX[0],
+  912,
+];
+/** A window with shutters and flowers. */
+export const windowUv = (i: number, isLit: boolean): Uv => at(...windowAt(i, isLit), ...WINDOW_PX);
+const emblemAt = (i: number): readonly [number, number] => [384 + i * 48, 128];
+export const emblemUv = (trade: Trade): Uv => at(...emblemAt(TRADES.indexOf(trade)), 48, 64);
 const machineAt = (i: number): readonly [number, number] => [i * 160, 656];
 export const machineUv = (one: Machine): Uv => at(...machineAt(MACHINES.indexOf(one)), 160, 224);
 export const shopUv = (trade: Trade): Uv => at(...shopAt(TRADES.indexOf(trade)), 192, 96);
@@ -131,28 +153,6 @@ function shingles(c: Brush): void {
     }
     fill(c, 'rgba(0,0,0,0.28)', 0, row * 8 + 7.1, 128, 0.9);
   }
-}
-
-function sash(c: Brush, isLit: boolean): void {
-  fill(c, '#f7f5ee', 0, 0, 64, 96);
-  const glass = c.createLinearGradient(0, 6, 40, 90);
-  glass.addColorStop(0, isLit ? '#ffe7ae' : '#8fb2c6');
-  glass.addColorStop(0.5, isLit ? '#ffd084' : '#3d5a6d');
-  glass.addColorStop(1, isLit ? '#f0a95a' : '#273c4b');
-  c.fillStyle = glass;
-  c.fillRect(7, 7, 50, 82);
-  if (!isLit) {
-    c.fillStyle = 'rgba(226,240,246,0.25)';
-    c.beginPath();
-    c.moveTo(12, 86);
-    c.lineTo(40, 10);
-    c.lineTo(52, 10);
-    c.lineTo(24, 86);
-    c.fill();
-  }
-  fill(c, '#f7f5ee', 7, 45, 50, 5);
-  fill(c, '#f7f5ee', 30.5, 7, 3, 82);
-  fill(c, 'rgba(40,36,30,0.35)', 7, 50, 50, 1.4);
 }
 
 const row = (n: number, w: number, put: (x: number, i: number) => void): void => {
@@ -289,39 +289,6 @@ function shopWindow(c: Brush, trade: Trade, seed: number): void {
   fill(c, board, 0, 90, 192, 6);
 }
 
-/** The animal the wharf lives on, seen from above. */
-export function crab(c: Brush, x: number, y: number, by: number, colour: string): void {
-  c.save();
-  c.translate(x, y);
-  c.scale(by, by);
-  c.strokeStyle = colour;
-  c.lineCap = 'round';
-  c.lineWidth = 4;
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 4; i += 1) {
-      const a = 0.15 + i * 0.36;
-      c.beginPath();
-      c.moveTo(s * 12, 2 + i * 2);
-      c.lineTo(s * (26 + i), -6 + a * 26);
-      c.lineTo(s * (30 - i * 2), 8 + a * 26);
-      c.stroke();
-    }
-    c.lineWidth = 6;
-    c.beginPath();
-    c.moveTo(s * 13, -6);
-    c.lineTo(s * 25, -14);
-    c.lineTo(s * 18, -26);
-    c.stroke();
-    c.lineWidth = 4;
-    disc(c, colour, s * 16, -28, 6.5, 1.25);
-    fill(c, 'rgba(255,240,215,0.9)', s * 15 - 0.8, -36, 2, 9);
-  }
-  disc(c, colour, 0, 0, 20, 0.72);
-  disc(c, 'rgba(255,220,180,0.35)', -3, -4, 12, 0.5);
-  for (const s of [-1, 1]) disc(c, '#1c1512', s * 5, -14, 2.4);
-  c.restore();
-}
-
 /** Round the wheel in the letters of the old sign painters. */
 function wheel(c: Brush): void {
   fill(c, '#5b3a22', 0, 0, 256, 256);
@@ -357,6 +324,7 @@ function pierSign(c: Brush): void {
     font: `800 104px ${SANS}`,
     colour: '#1d3f97',
     align: 'center',
+    max: 460,
   });
 }
 
@@ -579,10 +547,40 @@ export function* paintWharf(picture: Picture): Building<void> {
       c.strokeStyle = ink;
       c.lineWidth = 1.6;
       c.strokeRect(4, 4, 184, 32);
-      write(c, words, 96, 21, { font: `700 23px ${SERIF}`, colour: ink, align: 'center' });
+      write(c, words, 96, 21, {
+        font: `700 23px ${SERIF}`,
+        colour: ink,
+        align: 'center',
+        max: 172,
+      });
     });
     yield;
   }
+  for (const [i, trade] of TRADES.entries()) {
+    const [, board, ink] = SIGNS[trade];
+    picture.draw(...emblemAt(i), 48, 64, (c) => {
+      hungSign(c, trade, board, ink);
+    });
+  }
+  for (let i = 0; i < WINDOWS; i += 1)
+    for (const isLit of [false, true])
+      picture.draw(...windowAt(i, isLit), ...WINDOW_PX, (c) => {
+        dressedWindow(c, i, isLit);
+      });
+  yield;
+  picture.draw(768, 912, 112, 112, (c) => {
+    roofBoard(c, false);
+  });
+  picture.draw(880, 912, 112, 112, (c) => {
+    roofBoard(c, true);
+  });
+  picture.draw(0, 880, 256, 32, (c) => {
+    longBoard(c, 'CRAB HOUSE', '#a3301f', '#fff1cf');
+  });
+  picture.draw(256, 880, 256, 32, (c) => {
+    longBoard(c, 'LAGOON GRILL', '#23394a', '#f0c869');
+  });
+  yield;
   picture.draw(0, 464, 512, 128, pierSign);
   picture.draw(512, 464, 192, 128, crabBoard);
   picture.draw(704, 464, 64, 128, streetcar);
@@ -590,11 +588,25 @@ export function* paintWharf(picture: Picture): Building<void> {
   picture.draw(0, 592, 512, 64, rounding);
   picture.draw(512, 592, 128, 64, (c) => {
     fill(c, '#23394a', 0, 0, 128, 64);
-    write(c, 'PIER 45', 64, 34, { font: `800 28px ${SANS}`, colour: '#f4eedd', align: 'center' });
+    write(c, 'PIER 45', 64, 34, {
+      font: `800 28px ${SANS}`,
+      colour: '#f4eedd',
+      align: 'center',
+      max: 112,
+    });
   });
   picture.draw(640, 592, 128, 64, (c) => {
     fill(c, '#a3301f', 0, 0, 128, 64);
-    write(c, 'CHOWDER', 64, 34, { font: `700 19px ${SERIF}`, colour: '#fff1cf', align: 'center' });
+    c.strokeStyle = '#fff1cf';
+    c.lineWidth = 1.4;
+    c.strokeRect(4, 4, 120, 56);
+    // Well inside its board, whatever letters the machine has.
+    write(c, 'CHOWDER', 64, 34, {
+      font: `700 18px ${SERIF}`,
+      colour: '#fff1cf',
+      align: 'center',
+      max: 100,
+    });
   });
   picture.draw(768, 256, 256, 96, stall);
   yield;
@@ -607,6 +619,7 @@ export function* paintWharf(picture: Picture): Building<void> {
       font: `700 31px ${SERIF}`,
       colour: '#f4d58a',
       align: 'center',
+      max: 224,
     });
   });
   picture.draw(768, 416, 96, 96, (c) => {
