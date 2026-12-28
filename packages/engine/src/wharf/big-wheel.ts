@@ -60,6 +60,7 @@ function car(b: PlaceBuilder): void {
       [Math.sin(a) * 0.95, -0.62, Math.cos(a) * 0.95],
       0.05,
       WHITE,
+      3,
     );
   }
 }
@@ -115,10 +116,10 @@ export function* createBigWheel(host: WorldHost, name: string): Building<BigWhee
       const [half, r] = [(a + next) / 2, R / Math.cos(Math.PI / CARS / 2)];
       strut(b, on(a, R, z), on(half, r, z), 0.24, WHITE);
       strut(b, on(half, r, z), on(next, R, z), 0.24, WHITE);
-      strut(b, on(a, R - 2.4, z), on(next, R - 2.4, z), 0.15, WHITE);
-      strut(b, on(a, 0.8, z * 1.2), on(a, R, z), 0.13, WHITE);
-      strut(b, on(a, R - 2.4, z), on(half, r, z), 0.1, WHITE);
-      strut(b, on(half, r, z), on(next, R - 2.4, z), 0.1, WHITE);
+      strut(b, on(a, R - 2.4, z), on(next, R - 2.4, z), 0.15, WHITE, 3);
+      strut(b, on(a, 0.8, z * 1.2), on(a, R, z), 0.13, WHITE, 3);
+      strut(b, on(a, R - 2.4, z), on(half, r, z), 0.1, WHITE, 3);
+      strut(b, on(half, r, z), on(next, R - 2.4, z), 0.1, WHITE, 3);
       b.shining(() => {
         for (const [angle, radius] of [
           [a, R],
@@ -131,7 +132,7 @@ export function* createBigWheel(host: WorldHost, name: string): Building<BigWhee
         }
       });
     }
-    strut(b, on(a, R - 2.4, -HALF_DEEP), on(a, R - 2.4, HALF_DEEP), 0.13, WHITE);
+    strut(b, on(a, R - 2.4, -HALF_DEEP), on(a, R - 2.4, HALF_DEEP), 0.13, WHITE, 3);
   }
   yield;
   ball(b, 0, 0, 0, [1.5, 1.5, 2.1], { hex: 0xc23b32 }, 10, 6);

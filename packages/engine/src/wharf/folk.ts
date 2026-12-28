@@ -71,8 +71,8 @@ export function buildVisitor(
 
   for (const side of [1, -1]) {
     const x = side * 0.235 * s;
-    strut(b, [x * 0.92, 1.4 * s, 0], [x, 1.12 * s, 0], 0.1 * s, top);
-    strut(b, [x, 1.13 * s, 0], [x * 0.98, 0.84 * s, 0.03 * s], 0.075 * s, isBare ? skin : top);
+    strut(b, [x * 0.92, 1.4 * s, 0], [x, 1.12 * s, 0], 0.11 * s, top, 3);
+    strut(b, [x, 1.13 * s, 0], [x * 0.98, 0.84 * s, 0.03 * s], 0.085 * s, isBare ? skin : top, 3);
     b.box(x * 0.98, 0.75 * s, 0.03 * s, 0.08 * s, 0.1 * s, 0.08 * s, skin);
     if (side < 0 && hasPhone)
       b.box(x * 0.98, 0.7 * s, 0.05 * s, 0.09 * s, 0.13 * s, 0.022, { hex: 0x1d2024 });

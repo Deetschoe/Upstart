@@ -37,7 +37,7 @@ export interface Lively {
   step(now: Readonly<Step>): void;
 }
 
-const PUFFS = 7;
+const PUFFS = 5;
 const PUFF_S = 2.6;
 const COLUMNS = 4;
 const FLAG_M = 190;
@@ -145,7 +145,7 @@ export function createLively(
           );
         },
         () => {
-          ball(b, 0, 0, 0, [0.085, 0.1, 0.085], { hex: 0xffffff, glow: 1.25 }, 5, 3);
+          ball(b, 0, 0, 0, [0.13, 0.12, 0.13], { hex: 0xffffff, glow: 1.25 }, 5, 3);
         },
       );
     }

@@ -53,10 +53,10 @@ function horse(b: PlaceBuilder, roll: () => number): void {
       coat,
     );
     const [fore, hind] = [s > 0 ? 0.86 : 0.7, s > 0 ? -0.74 : -0.86];
-    strut(b, [s * 0.11, 0.86, 0.36], [s * 0.12, 0.62, fore], 0.1, coat);
-    strut(b, [s * 0.12, 0.62, fore], [s * 0.12, 0.3, fore - 0.2], 0.075, coat);
-    strut(b, [s * 0.11, 0.86, -0.36], [s * 0.12, 0.56, hind + 0.1], 0.11, coat);
-    strut(b, [s * 0.12, 0.56, hind + 0.1], [s * 0.12, 0.2, hind - 0.1], 0.075, coat);
+    strut(b, [s * 0.11, 0.86, 0.36], [s * 0.12, 0.62, fore], 0.1, coat, 3);
+    strut(b, [s * 0.12, 0.62, fore], [s * 0.12, 0.3, fore - 0.2], 0.075, coat, 3);
+    strut(b, [s * 0.11, 0.86, -0.36], [s * 0.12, 0.56, hind + 0.1], 0.11, coat, 3);
+    strut(b, [s * 0.12, 0.56, hind + 0.1], [s * 0.12, 0.2, hind - 0.1], 0.075, coat, 3);
   }
   b.box(0, 1.1, -0.04, 0.46, 0.05, 0.44, cloth);
   b.box(0, 1.14, -0.04, 0.26, 0.07, 0.34, { hex: 0x6b3b22 });
@@ -182,7 +182,7 @@ export function* createCarousel(host: WorldHost, name: string, at: Origin): Buil
     for (let i = 0; i < count; i += 1) {
       const turn = ((i + ring * 0.4) / count) * Math.PI * 2;
       const [x, z] = [Math.sin(turn) * radius, Math.cos(turn) * radius];
-      strut(b, [x, FLOOR, z], [x, EAVES, z], 0.055, GOLD);
+      strut(b, [x, FLOOR, z], [x, EAVES, z], 0.055, GOLD, 3);
       const from = b.triangles * 3;
       const isTaken = ring === 0 ? i % 3 !== 1 : i % 3 === 0;
       b.at(x, FLOOR + 0.28, z, turn + Math.PI / 2, () => {
