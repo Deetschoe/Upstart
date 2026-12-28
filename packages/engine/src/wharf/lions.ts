@@ -124,7 +124,7 @@ export function* createLions({ host }: SightHost): Building<Lions> {
       const visitor = away < 70 ? { x: now.x, y: now.y, z: now.z } : null;
       herd.step(deltaS, visitor, now.night ? 1 : 0, now.elapsedS);
       floats.step(herd.rafts);
-      bodies.step(deltaS, now.elapsedS);
+      bodies.step(deltaS, now.elapsedS, eye.x, eye.z);
       spray.step(deltaS, herd.lions);
     },
   };

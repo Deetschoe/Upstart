@@ -119,8 +119,8 @@ const HERD: readonly (readonly [kind: Kind, count: number, from: number, to: num
     ['pup', 8, 0.85, 1.05],
   ] as const);
 
-/** Over so many they lie three deep, and some look elsewhere. */
-const FULL = 6;
+/** Over so many there is no more room on top of each other either, and some look elsewhere. */
+const FULL = 9;
 const SCARE_M = 3.4;
 const NOTICE_M = 15;
 const SHUFFLE_MPS = 0.75;
@@ -203,7 +203,7 @@ export function createHerd(
     x,
     z,
     yaw,
-    liked: clamp(1.2 - Math.hypot(x - rail[0], z - rail[1]) / 60, 0, 0.7),
+    liked: clamp(1.5 - Math.hypot(x - rail[0], z - rail[1]) / 20, 0, 1),
     sink: 0,
     tiltLong: 0,
     tiltWide: 0,
@@ -220,12 +220,12 @@ export function createHerd(
 
   const crewOf = (raft: number): Lion[] => lions.filter((l) => l.raft === raft);
 
-  /** Somewhere on a float: near the others, for that is warm, and not quite on top of them. */
+  /** Somewhere on a float: up against the others, for that is warm, and half on top of them. */
   function berth(raft: Raft, index: number, me: Lion): readonly [number, number, number] {
     const others = crewOf(index).filter((l) => l !== me);
     let best: readonly [number, number, number] = [raft.x, raft.z, raft.yaw];
     let bestCost = Infinity;
-    for (let i = 0; i < 16; i += 1) {
+    for (let i = 0; i < 20; i += 1) {
       const u = (roll() * 2 - 1) * IN.u;
       const v = (roll() * 2 - 1) * IN.v;
       // Rather across the float than along it, heads anywhere.
@@ -235,10 +235,10 @@ export function createHerd(
       let nearest = 3;
       for (const other of others) {
         const on = overlap(x, z, yaw, me.long, other);
-        cost += Math.max(0, on - 0.3) * (me.rank > other.rank ? 2 : 3.4);
+        cost += Math.max(0, on - 0.55) * (me.rank > other.rank ? 2 : 3.4);
         nearest = Math.min(nearest, Math.hypot(x - other.x, z - other.z));
       }
-      cost += nearest * 0.22;
+      cost += nearest * 0.5;
       // The nose may hang over the edge, the belly not.
       const [nu, nv] = onRaft(
         raft,
@@ -320,7 +320,7 @@ export function createHerd(
       const company = raft.crew < FULL ? raft.crew * 0.1 : (FULL - raft.crew) * 0.5 + 0.4;
       const far = Math.hypot(lion.x - raft.x, lion.z - raft.z) * 0.012;
       const mine = lion.home === i ? 0.7 : 0;
-      const worth = raft.liked * 0.9 + company + mine - far + (roll() - 0.5) * 0.9;
+      const worth = raft.liked * 1.8 + company + mine - far + (roll() - 0.5) * 0.9;
       if (worth > bestWorth) {
         bestWorth = worth;
         best = i;
@@ -766,8 +766,8 @@ export function createHerd(
           if (lion.act !== 'fight' && lion.act !== 'slide' && roll() < deltaS * 0.8) {
             const near = neighbour(lion);
             const on = near === null ? 0 : overlap(lion.x, lion.z, lion.yaw, lion.long, near);
-            if (near !== null && on > 0.55 && near.order > lion.order) {
-              lion.cross = Math.min(1, lion.cross + 0.11);
+            if (near !== null && on > 0.6 && near.order > lion.order) {
+              lion.cross = Math.min(1, lion.cross + 0.07);
             } else lion.cross = Math.max(0, lion.cross - 0.06);
           }
           ashore(lion, deltaS, night);
