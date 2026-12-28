@@ -412,7 +412,7 @@ describe('createGamepad', () => {
     let second = device({ index: 1, id: 'Xbox' });
     const pad = createGamepad(() => [device(), second]);
     pad.sample('onFoot');
-    expect(pad.labels.south).toBe('Cross');
+    expect(pad.labels.south).toBe('✕');
     second = device({ index: 1, id: 'Xbox' }, { 2: 1 });
     pad.sample('onFoot');
     expect(pad.labels.south).toBe('A');
@@ -468,7 +468,7 @@ describe('mergeIntents', () => {
 
 describe('padLabels', () => {
   it('names the buttons the way the pad does', () => {
-    expect(padLabels('054c-0ce6-Wireless Controller').north).toBe('Triangle');
+    expect(padLabels('054c-0ce6-Wireless Controller').north).toBe('△');
     expect(padLabels('Xbox 360 Controller').north).toBe('Y');
     // What macOS calls an Xbox pad, which is one word from what a DualShock calls itself.
     expect(padLabels('Xbox Wireless Controller (STANDARD GAMEPAD)').options).toBe('Menu');

@@ -103,7 +103,7 @@ export const CONTROL_SECTIONS: readonly ControlSection[] = Object.freeze([
 
 /** The names `PadLabels` does not carry. The touchpad is the only button one of them lacks. */
 export function padButtonNames(labels: PadLabels): Readonly<Record<string, string>> {
-  const playStation = labels.south === 'Cross';
+  const playStation = labels.south === '✕';
   return {
     ...labels,
     leftStick: 'Left stick',
