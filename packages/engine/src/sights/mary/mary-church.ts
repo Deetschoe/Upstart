@@ -48,6 +48,9 @@ interface Voices {
   step(deltaS: number): void;
 }
 
+/** From anywhere round the bench, which is in the way of standing at the keys. */
+const ORGAN_REACH_M = 2.3;
+
 function createVoices(host: SightHost['host'], at: Origin): Voices {
   const b = new PlaceBuilder();
   for (let i = 0; i < PIPES; i += 1) {
@@ -246,7 +249,7 @@ export function* maryChurch(sight: SightHost, at: Origin, night: boolean): Build
   const hush = createMurmur(mixer, [['ambTerminal', 0.1]]);
   const organAt = layOut({ x: at.x + ORGAN.x, y: at.y, z: at.z + ORGAN.z }, ORGAN.yaw);
   const candlesAt = layOut({ x: at.x + CANDLES.x, y: at.y, z: at.z + CANDLES.z }, CANDLES.yaw);
-  const [deskX, deskZ] = organAt.out(0, DESK.z + 0.95);
+  const [deskX, deskZ] = organAt.out(0, DESK.z + 1.3);
   const [standX, standZ] = candlesAt.out(0, 1.05);
   let next = 0;
   let sinceS = CHORD_EVERY_S;
@@ -324,7 +327,7 @@ export function* maryChurch(sight: SightHost, at: Origin, night: boolean): Build
       flames.light();
     },
     offer(now): Spot | null {
-      if (Math.hypot(deskX - now.x, deskZ - now.z) < 1.5) {
+      if (Math.hypot(deskX - now.x, deskZ - now.z) < ORGAN_REACH_M) {
         return sinceS < CHORD_EVERY_S ? null : play;
       }
       return strikeS < 0 && !flames.isFull && Math.hypot(standX - now.x, standZ - now.z) < 1.6

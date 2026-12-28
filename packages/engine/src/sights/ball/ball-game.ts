@@ -76,7 +76,7 @@ export function createBatting(sight: SightHost, crowd: Crowd): Batting {
   const { host } = sight;
   const { mixer, haptics } = host;
   const b = new PlaceBuilder();
-  ball(b, 0, 0, 0, [0.075, 0.075, 0.075], { hex: 0xffffff }, 8, 6);
+  ball(b, 0, 0, 0, [0.075, 0.075, 0.075], { hex: 0xffffff, glow: 2.4 }, 8, 6);
   const flying = meshOf(host, 'sight-ball-ball', b.build(), FOOT);
   const c = new PlaceBuilder();
   const wood = { hex: 0xd9ab68 };
@@ -251,19 +251,19 @@ export function createBatting(sight: SightHost, crowd: Crowd): Batting {
     return t;
   }
 
+  /** Behind the ball and a little over it, so that the park goes by below, then the wall, then the bay. */
   function follow(now: Readonly<Step>): void {
     const far = Math.hypot(to[0] - plate[0], to[1] - plate[1]);
     const [ux, uz] = [(to[0] - plate[0]) / far, (to[1] - plate[1]) / far];
     const t = play === 'splashed' ? 1 : Math.min(1, atS / lastsS);
-    const along = -7 + (far - 25 + 7) * eased(t * 1.08);
-    const y = 3.2 + eased((along - 8) / 80) * 17.5;
+    const along = far * t - 7 - 16 * eased(t * 2.5);
     const { camera } = now;
+    const { x, y: up, z } = flying.position;
     camera.position.set(
       FOOT.x + plate[0] + ux * along + uz * 3,
-      FOOT.y + y,
+      up + 1.8 + 5.4 * eased(t * 1.4),
       FOOT.z + plate[1] + uz * along - ux * 3,
     );
-    const { x, y: up, z } = flying.position;
     camera.lookAt(x, up, z);
   }
 

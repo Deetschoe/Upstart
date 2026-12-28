@@ -21,10 +21,15 @@ const CELL_M = 3;
 /** The skin lies this far over the ground, so that the painted pond does not come through it. */
 const SKIN_M = 0.07;
 const BOX = Object.freeze({ minX: -2592, maxX: -2452, minZ: -2814, maxZ: -2566 });
+/** No bank reaches further out than this. */
+const NEAR_M = 8;
+/** The ground under the pond's north end is this much too high, and nowhere more. */
+const HIGHEST_M = 4;
 /** As far as somebody wades: the water comes up to his knees there. */
 const WADES_M = 0.5;
 const KERB_UP_M = 0.22;
 const KERB_WIDE_M = 0.55;
+const EDGE_M = 0.9;
 /** The grass outside the kerb falls this steeply to the ground round it. */
 const FALL = 0.32;
 const KERB: Paint = Object.freeze({ hex: 0xc9bda6 });
@@ -84,8 +89,9 @@ export function* fillLagoon(host: WorldHost): Building<BufferGeometry> {
   const positions: number[] = [];
   const colours: number[] = [];
   const corner = ([x, z]: Spot): void => {
-    // The street's height, since the ground's is the roof where the colonnade stands over it.
-    const y = Math.max(WATER_Y, host.streetAt(x, z) + SKIN_M);
+    // Where the colonnade stands over the pond, what the city has there is a roof and no ground.
+    const ground = host.streetAt(x, z);
+    const y = ground > WATER_Y + HIGHEST_M ? WATER_Y : Math.max(WATER_Y, ground + SKIN_M);
     positions.push(x, y, z);
     // What it shows is taken from the level of the water, and is out of place the higher it lies.
     const shows = 1 - 0.45 * Math.min(1, (y - WATER_Y) / 3);
@@ -134,6 +140,8 @@ export interface Banks {
 /** Builds the kerb round `at`, and answers for the ground it makes. */
 export function raiseBanks(b: PlaceBuilder, at: Origin, host: WorldHost): Banks {
   const banks: Bank[] = [];
+  /** Where the ground is higher than the water already: a stone edge laid on it will do. */
+  const edges: (readonly [from: Spot, to: Spot, outX: number, outZ: number])[] = [];
   for (let i = 0; i < RING.length; i += 2) {
     const from: Spot = [RING[i] ?? 0, RING[i + 1] ?? 0];
     const to: Spot = [RING[(i + 2) % RING.length] ?? 0, RING[(i + 3) % RING.length] ?? 0];
@@ -145,10 +153,26 @@ export function raiseBanks(b: PlaceBuilder, at: Origin, host: WorldHost): Banks 
     const lowest = Math.min(
       ...[from, middle, to].map(([x, z]) => host.groundAt(x + outX * 3, z + outZ * 3)),
     );
-    if (lowest > TOP_Y - 0.1) continue;
+    if (lowest > TOP_Y - 0.1) {
+      edges.push([from, to, outX, outZ]);
+      continue;
+    }
     banks.push({ from, to, long, outX, outZ, wide: Math.min(7, (TOP_Y - lowest) / FALL + 0.4) });
   }
   const local = (x: number, y: number, z: number): Point => [x - at.x, y - at.y, z - at.z];
+  for (const [from, to, outX, outZ] of edges) {
+    const parts = Math.max(1, Math.round(Math.hypot(to[0] - from[0], to[1] - from[1]) / 3));
+    const isLeft = (to[0] - from[0]) * outZ - (to[1] - from[1]) * outX > 0;
+    const on = (n: number, out: number): Point => {
+      const [t, over] = [isLeft ? n / parts : 1 - n / parts, 0.12];
+      const x = from[0] + (to[0] - from[0]) * t + outX * out;
+      const z = from[1] + (to[1] - from[1]) * t + outZ * out;
+      const ground = host.streetAt(x, z);
+      return local(x, ground > WATER_Y + HIGHEST_M ? WATER_Y : Math.max(WATER_Y, ground) + over, z);
+    };
+    for (let n = 0; n < parts; n += 1)
+      b.quad(on(n, EDGE_M), on(n + 1, EDGE_M), on(n + 1, -0.3), on(n, -0.3), KERB);
+  }
   for (const { from, to, outX, outZ, wide } of banks) {
     // Whichever end is on the left as one looks at it from outside.
     const isLeft = (to[0] - from[0]) * outZ - (to[1] - from[1]) * outX > 0;
@@ -205,6 +229,8 @@ export function raiseBanks(b: PlaceBuilder, at: Origin, host: WorldHost): Banks 
   }
   return {
     heightAt(x, z): number | null {
+      if (x < BOX.minX - NEAR_M || x > BOX.maxX + NEAR_M) return null;
+      if (z < BOX.minZ - NEAR_M || z > BOX.maxZ + NEAR_M) return null;
       let best: number | null = null;
       for (const { from, to, long, outX, outZ, wide } of banks) {
         const [dx, dz] = [x - from[0], z - from[1]];

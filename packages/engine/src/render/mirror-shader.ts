@@ -10,6 +10,8 @@ export const MIRROR_UNIFORMS = Object.freeze({
   mirrorMap: { value: null } as IUniform<Texture | null>,
   /** From the world to where that is in the picture. */
   mirrorFrom: { value: new Matrix4() } as IUniform<Matrix4>,
+  /** The height of the sheet it was taken in. */
+  mirrorLevel: { value: 0 } as IUniform<number>,
   /** The water itself, in the light of the moment. */
   mirrorDeep: { value: new Color(0.03, 0.12, 0.14) } as IUniform<Color>,
   mirrorTime: { value: 0 } as IUniform<number>,
@@ -21,9 +23,9 @@ export const MIRROR_UNIFORMS = Object.freeze({
 const HEAD = /* glsl */ `
 uniform sampler2D mirrorMap;
 uniform vec3 mirrorDeep;
-uniform float mirrorTime, mirrorRingAge;
+uniform float mirrorTime, mirrorRingAge, mirrorLevel;
+uniform mat4 mirrorFrom;
 uniform vec2 mirrorRing;
-varying vec4 vMirror;
 varying vec3 vWater;`;
 
 const BODY = /* glsl */ `
@@ -40,7 +42,11 @@ const BODY = /* glsl */ `
   lean += off / max(away, 0.05) * ring * 5.0;
   vec3 look = normalize(cameraPosition - vWater);
   float flatness = 1.0 - abs(look.y);
-  vec2 place = vMirror.xy / vMirror.w + lean * vec2(0.0012, 0.0024);
+  // Water that lies higher than the sheet is looked through, on to the sheet: straight from where
+  // it lies, it would ask for something past the edge of the picture.
+  vec3 onSheet = vWater - look * (vWater.y - mirrorLevel) / max(0.02, look.y);
+  vec4 there = mirrorFrom * vec4(onSheet, 1.0);
+  vec2 place = there.xy / there.w + lean * vec2(0.0012, 0.0024);
   vec3 seen = texture2D(mirrorMap, clamp(place, 0.002, 0.998)).rgb;
   float shows = (0.3 + 0.5 * flatness * flatness) * vColor.r;
   diffuseColor.rgb = mix(mirrorDeep * (1.0 + 0.1 * lean.x), seen, shows);`;
@@ -50,15 +56,11 @@ export function withMirror<T extends Material>(material: T): T {
   material.onBeforeCompile = (shader): void => {
     Object.assign(shader.uniforms, MIRROR_UNIFORMS);
     shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nuniform mat4 mirrorFrom;\nvarying vec4 vMirror;\nvarying vec3 vWater;',
-      )
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWater;')
       .replace(
         '#include <project_vertex>',
         `#include <project_vertex>
-  vWater = (modelMatrix * vec4(transformed, 1.0)).xyz;
-  vMirror = mirrorFrom * vec4(vWater, 1.0);`,
+  vWater = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>${HEAD}`)

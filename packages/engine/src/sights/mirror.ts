@@ -145,6 +145,7 @@ export function createMirror(
       before = elapsedS;
       if (ringS >= 0) ringS = ringS > 5 ? -1 : ringS + passed;
       MIRROR_UNIFORMS.mirrorRingAge.value = ringS;
+      MIRROR_UNIFORMS.mirrorLevel.value = waterY;
       MIRROR_UNIFORMS.mirrorTime.value = elapsedS % 1000;
     },
     ring(x, z): void {

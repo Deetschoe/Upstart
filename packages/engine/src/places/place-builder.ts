@@ -43,8 +43,8 @@ const noCorners = (): Corners => ({ positions: [], normals: [], colours: [], uvs
 export interface Built {
   readonly body: BufferGeometry;
   readonly art: BufferGeometry | null;
-  /** Multiplies the colour of everything added inside {@link PlaceBuilder.shining}. */
-  light(boost: number): void;
+  /** Multiplies the colour of everything added inside {@link PlaceBuilder.shining}: `warmth` is the share more of red and less of blue. */
+  light(boost: number, warmth?: number): void;
 }
 
 interface Placement {
@@ -342,8 +342,8 @@ export class PlaceBuilder {
     return {
       body,
       art,
-      light(boost): void {
-        for (const dim of dims) dim(boost);
+      light(boost, warmth = 0): void {
+        for (const dim of dims) dim(boost, warmth);
       },
     };
   }
@@ -359,11 +359,15 @@ function geometryOf({ positions, normals, colours, uvs }: Corners): BufferGeomet
   return geometry;
 }
 
-function dimmer(geometry: BufferGeometry, { colours, lit }: Corners): (boost: number) => void {
+function dimmer(
+  geometry: BufferGeometry,
+  { colours, lit }: Corners,
+): (boost: number, warmth: number) => void {
   const colour = geometry.getAttribute('color');
-  return (boost) => {
+  return (boost, warmth) => {
+    const by = [boost * (1 + warmth), boost, boost * (1 - warmth)];
     for (const { from, to } of lit) {
-      for (let i = from; i < to; i += 1) colour.array[i] = (colours[i] ?? 1) * boost;
+      for (let i = from; i < to; i += 1) colour.array[i] = (colours[i] ?? 1) * (by[i % 3] ?? boost);
     }
     colour.needsUpdate = true;
   };

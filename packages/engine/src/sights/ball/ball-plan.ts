@@ -5,6 +5,7 @@
  * `world/sf-landmarks.ts`, and the rows here lie a hand over it.
  */
 
+import { isInRing } from '../../ui/map-view.js';
 import { BALLPARK, HOME, INFIELD_RAD, STANDS } from '../../world/landmarks/ballpark-plan.js';
 
 export type Flat = readonly [x: number, z: number];
@@ -23,6 +24,10 @@ const POSTS: readonly Post[] = STANDS.map(([a, b, c, d, high]) => ({
 export const STAND_COUNT = POSTS.length;
 const NOWHERE: Post = { out: [0, 0], into: [0, 0], high: 0 };
 export const postAt = (i: number): Post => POSTS[(i + STAND_COUNT) % STAND_COUNT] ?? NOWHERE;
+
+const RAIL = POSTS.flatMap(({ into }) => [...into]);
+/** Inside the rail: what lies on neither side of a stand may as well be the street behind it. */
+export const isInBowl = (x: number, z: number): boolean => isInRing(RAIL, x, z);
 
 /** The ground between the bases, and the middle of the field, as the building has it. */
 export const FIELD_Y = 0.8;
@@ -72,9 +77,25 @@ export interface Seat {
 const cross = (o: Flat, a: Flat, x: number, z: number): number =>
   (a[0] - o[0]) * (z - o[1]) - (a[1] - o[1]) * (x - o[0]);
 
+/** A circle round each stand: every walker and car in the city asks, and nearly all are outside. */
+const ROUND = POSTS.map((_, stand): readonly [x: number, z: number, radiusM: number] => {
+  const corners = [
+    inStand(stand, 0, 0),
+    inStand(stand, 1, 0),
+    inStand(stand, 0, 1),
+    inStand(stand, 1, 1),
+  ];
+  const [x, z] = [0, 1].map((axis) => corners.reduce((sum, at) => sum + (at[axis] ?? 0) / 4, 0));
+  const middle: Flat = [x ?? 0, z ?? 0];
+  const far = Math.max(...corners.map((at) => Math.hypot(at[0] - middle[0], at[1] - middle[1])));
+  return [middle[0], middle[1], far + 0.1];
+});
+
 /** Which stand a place is in and how far down it, or `null` on the field and in the street. */
 export function standAt(x: number, z: number): Seat | null {
   for (let stand = 0; stand < STAND_COUNT; stand += 1) {
+    const [mx, mz, radius] = ROUND[stand] ?? [0, 0, 0];
+    if ((x - mx) ** 2 + (z - mz) ** 2 > radius ** 2) continue;
     const side = (share: number): number =>
       cross(inStand(stand, 0, share), inStand(stand, 1, share), x, z);
     // Between the wall and the rail the two lines have it on different sides.
@@ -142,7 +163,7 @@ export const DOOR: { readonly stand: number; readonly t: number } = Object.freez
 export function floorIn(x: number, z: number): number | null {
   const seat = standAt(x, z);
   if (seat === null) {
-    if (Math.hypot(x, z) > 100) return null;
+    if (!isInBowl(x, z)) return null;
     for (const { at, into } of GATES) {
       const [dx, dz] = [x - at[0], z - at[1]];
       const down = dx * into[0] + dz * into[1];

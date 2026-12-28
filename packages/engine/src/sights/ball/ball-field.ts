@@ -17,7 +17,7 @@ import {
   OPEN,
   postAt,
   STAND_COUNT,
-  standAt,
+  isInBowl,
   type Flat,
 } from './ball-plan.js';
 
@@ -66,11 +66,19 @@ export function* mowField(b: PlaceBuilder): Generator<void, void, void> {
         onDiamond(i * MOWN_M, (j + 1) * MOWN_M),
       ] as const;
       // What runs on under the seats is not seen there.
-      const isField = corners.some(([x, z]) => Math.hypot(x, z) < 100 && standAt(x, z) === null);
-      if (!isField) continue;
-      const [a, c, d, e] = corners;
+      const inside = corners.filter(([x, z]) => isInBowl(x, z)).length;
+      if (inside === 0) continue;
       const paint = MOWN[(i + j) & 1] ?? CHALK;
-      b.quad(up(a, FIELD_Y), up(c, FIELD_Y), up(d, FIELD_Y), up(e, FIELD_Y), paint);
+      // At the rail in smaller pieces: a stand can be narrower there than one of these is wide.
+      const parts = inside === 4 ? 1 : 6;
+      for (let part = 0; part < parts * parts; part += 1) {
+        const [u, v] = [part % parts, Math.floor(part / parts)];
+        const on = (du: number, dv: number): Flat =>
+          onDiamond((i + (u + du) / parts) * MOWN_M, (j + (v + dv) / parts) * MOWN_M);
+        if (parts > 1 && !isInBowl(...on(0.5, 0.5))) continue;
+        const [a, c, d, e] = [on(0, 0), on(1, 0), on(1, 1), on(0, 1)];
+        b.quad(up(a, FIELD_Y), up(c, FIELD_Y), up(d, FIELD_Y), up(e, FIELD_Y), paint);
+      }
     }
     if (i % 6 === 0) yield;
   }

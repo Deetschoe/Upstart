@@ -253,7 +253,7 @@ export function ballPark(sight: SightHost): Sight {
   let yard: (Yard & { readonly offerIn: (now: Readonly<Step>) => Spot | null }) | null = null;
 
   function* outside(night: boolean): Building<Yard> {
-    const lit: { light(boost: number): void }[] = [];
+    const lit: { light(boost: number, warmth: number): void }[] = [];
     const meshes: Mesh[] = [];
     const keep = (name: string, b: PlaceBuilder): void => {
       const built = b.finish();
@@ -406,7 +406,9 @@ export function ballPark(sight: SightHost): Sight {
         const wanted = Math.min(FLOODLIT, now.boost);
         if (Math.abs(boost - wanted) > 0.04) {
           boost = wanted;
-          for (const one of lit) one.light(boost);
+          // The night the lamps have to work against is blue.
+          const warmth = 0.24 * Math.min(1, (boost - 1) / 2);
+          for (const one of lit) one.light(boost, warmth);
           crowd.light(boost);
         }
         const isBy = Math.hypot(now.x - FOOT.x, now.z - FOOT.z) < 120;
