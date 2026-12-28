@@ -56,6 +56,7 @@ export function promptParts(prompt: string): readonly PromptPart[] {
 export function promptSpeech(prompt: string): string {
   let speech = '';
   let isAfterKey = false;
+  let hasKey = false;
   for (const part of promptParts(prompt)) {
     const said =
       part.kind === 'key'
@@ -67,9 +68,11 @@ export function promptSpeech(prompt: string): string {
             : part.text;
     if (said === '') continue;
     const isKey = part.kind === 'key';
-    if (speech !== '') speech += isKey && !isAfterKey ? ', ' : ' ';
+    // Only a second key starts a new thing: "Hold Create phone" is one.
+    if (speech !== '') speech += isKey && hasKey && !isAfterKey ? ', ' : ' ';
     speech += said;
     isAfterKey = isKey;
+    hasKey ||= isKey;
   }
   return speech;
 }
