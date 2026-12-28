@@ -734,7 +734,8 @@ function police(): VehicleShape {
       .box([0.2 * side, 0.62, 2.39], [0.16, 0.05, 0.03], colour, 1);
   const sign = new Shape();
   for (const side of [-1, 1]) {
-    sign.text('POLICE', [0.935 * side, 0.64, 0.3], [0, 0, -side], [side, 0, 0], 0.2, INK);
+    // In the middle of the two doors, whichever way it reads.
+    sign.text('POLICE', [0.935 * side, 0.64, -0.135], [0, 0, -side], [side, 0, 0], 0.2, INK);
   }
   sign.text('POLICE', [0, 0.86, -2.32], [-1, 0, 0], [0, 0, -1], 0.09, WHITE);
   return { ...shape, blinkers: [lamp(1, BRAKE), lamp(-1, BLUE)], signs: [sign] };

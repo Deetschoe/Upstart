@@ -2072,7 +2072,10 @@ one and the job in hand do not.
   are marks at the edge of the screen and signs on the map. With less motion nothing stamps or blinks.
 - **They drive.** The cars belong to the traffic's drawing and plan on its lanes, take corners, go
   round what is in the way and back out when stuck. Others make way. None appears or vanishes in view:
-  one left far behind starts again round a corner nearer to you.
+  one left far behind starts again round a corner nearer to where they think you are.
+- **Hiding works.** Out of sight they only have the place where they saw you last (`wanted/belief.ts`)
+  and look through the streets round it. Every 30 s until two minutes are over somebody rings them up,
+  110–190 m wrong.
 - **On foot or standing still**, officers get out and arrest by reaching you. You outrun one at a
   sprint, except at four stars, where it is close. A punch puts one down, and costs a star.
 - **Spikes** leave a car on its rims, down to walking pace in 12 s. Another car is as good as new.

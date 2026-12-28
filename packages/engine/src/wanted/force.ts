@@ -14,6 +14,7 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import { gapBetween, type Body, type Touch } from '../traffic/contact.js';
 import { createCar, type Car } from '../traffic/driving.js';
 import { pointAlong, type Lane } from '../traffic/lanes.js';
+import { createBelief } from './belief.js';
 import { policeOfficers, policeStreets, reportCrime, type PoliceStreets } from './bus.js';
 import { createPursuer, type Hazard, type Pursuer, type Quarry, type Terrain } from './pursuit.js';
 import { MOST_POLICE_CARS, MOST_STARS, WANTED, type Phase } from './rules.js';
@@ -139,9 +140,6 @@ const REACH_M = 1.15;
 const REACH_DOOR_M = 2.3;
 const HOLD_S = 0.45;
 const HOLD_DOOR_S = 1.1;
-/** Somebody rings them up: about here, just now. Not once two minutes are over. */
-const TIP_EVERY_S = 11;
-const TIP_OFF_M = 32;
 const WALL_M = 0.95;
 /** How far ahead a road is closed: time to see it, and to do something about it. */
 const BLOCK_NEAR_M = 110;
@@ -208,8 +206,8 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
   let hasCaught = false;
   let eye = 0;
   let planner = 0;
-  let tipS = 0;
-  const known = { x: 0, z: 0, vx: 0, vz: 0 };
+  const belief = createBelief(random);
+  const { known } = belief;
   const lanes: Lane[] = [];
   const hazards: MutableHazard[] = [];
   let hazardCount = 0;
@@ -253,11 +251,12 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
   /** A stretch of lane out of sight, near a point but not on top of it. */
   function findStart(streets: PoliceStreets, view: ForceView, unit: Unit | null): boolean {
     const { suspect } = view;
-    const speed = Math.hypot(suspect.vx, suspect.vz);
+    const speed = Math.hypot(known.vx, known.vz);
     // Ahead of somebody who is driving off, or it would never be anything but behind them.
     const lead = suspect.ride === null ? 0 : Math.min(4.5, (speed / 12) * 3);
-    const x = suspect.x + suspect.vx * lead;
-    const z = suspect.z + suspect.vz * lead;
+    // Round where they are believed to be: a car that started next to somebody hidden would find them.
+    const x = known.x + known.vx * lead;
+    const z = known.z + known.vz * lead;
     lanes.length = 0;
     streets.graph.near(x, z, START_FAR_M, lanes);
     if (lanes.length === 0) return false;
@@ -404,24 +403,13 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
     }
   }
 
+  /** Everybody knows where the player is, seen this moment or not. */
+  const isSure = ({ stars, phase }: ForceView): boolean =>
+    sawAgoS < FRESH_S || phase === 'called' || stars === MOST_STARS;
+
   function believe(view: ForceView): void {
-    const { suspect, stars, phase, sinceS } = view;
-    tipS -= view.deltaS;
-    const isKnown = sawAgoS < FRESH_S || phase === 'called' || stars === MOST_STARS;
-    if (isKnown) {
-      known.x = suspect.x;
-      known.z = suspect.z;
-      known.vx = suspect.vx;
-      known.vz = suspect.vz;
-      tipS = TIP_EVERY_S;
-      return;
-    }
-    known.vx = 0;
-    known.vz = 0;
-    if (tipS > 0 || sinceS > WANTED.leastS) return;
-    tipS = TIP_EVERY_S;
-    known.x = suspect.x + (random() - 0.5) * 2 * TIP_OFF_M;
-    known.z = suspect.z + (random() - 0.5) * 2 * TIP_OFF_M;
+    const { suspect, deltaS, sinceS } = view;
+    if (!belief.step(deltaS, isSure(view), suspect, sinceS)) return;
     for (const unit of units) unit.searchS = 0;
   }
 
@@ -729,10 +717,10 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
 
   function keepUp(unit: Unit, view: ForceView, streets: PoliceStreets): void {
     const { car, pursuer } = unit;
-    const { suspect, deltaS } = view;
+    const { deltaS } = view;
     unit.outCoolS = Math.max(0, unit.outCoolS - deltaS);
     if (unit.crew.length > 0 || unit.isBarrier) return;
-    const awayM = Math.hypot(suspect.x - car.x, suspect.z - car.z);
+    const awayM = Math.hypot(known.x - car.x, known.z - car.z);
     const isAway = awayM > LOST_M || (pursuer.isStranded && awayM > 25) || unit.unseenS > 14;
     unit.unseenS = unit.sawAgoS < 1 || awayM < 60 ? 0 : unit.unseenS + deltaS;
     unit.lostS = isAway ? unit.lostS + deltaS : 0;
@@ -878,7 +866,6 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
       sawAgoS = Infinity;
       holdS = 0;
       hasCaught = false;
-      tipS = 0;
     },
   };
 }
