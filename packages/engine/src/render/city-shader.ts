@@ -618,7 +618,7 @@ void cityWall(inout vec3 colour, inout vec3 glow) {
         #ifdef CITY_FRONTS_ONLY
           float share = 0.3;
         #else
-          float share = 0.07;
+          float share = 0.03;
         #endif
         bool painted = cityHash(vec2(column + 0.5, own * 219.0)) < 0.01 + share * cityPaint() && !cityKeptClean();
         if (!painted && fract(make * 5.0) < 0.55) {

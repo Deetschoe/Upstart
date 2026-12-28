@@ -90,7 +90,10 @@ void sfMission(inout vec3 colour, vec2 at, float px) {
   walk = max(walk, max(
     max(sfWithin(p.y + 134.0, 9.0, px), sfWithin(p.y + 313.5, 10.5, px)),
     max(sfWithin(p.y + 496.0, 9.5, px), sfWithin(p.y + 675.0, 9.5, px))));
-  if (walk <= 0.0) return;
+  // The strip of grass between the two halves of Dolores stays.
+  float median = sfWithin(p.x + 396.5, 2.1, px);
+  walk *= 1.0 - median;
+  if (walk <= 0.0 && median <= 0.0) return;
   colour = mix(colour, cityConcrete(vec3(0.36, 0.315, 0.3), p, at, vec2(px), 1.5, px), walk);
   float last = smoothstep(-60.0 - px, -60.0 + px, p.y);
   if (last <= 0.0) return;
@@ -102,7 +105,6 @@ void sfMission(inout vec3 colour, vec2 at, float px) {
   float line = max(band(abs(p.x), 0.07, 0.18, px), band(abs(p.x + 195.0), 0.07, 0.18, px));
   line = max(line, band(abs(p.x + 599.0), 0.07, 0.18, px));
   tar = mix(tar, CITY_YELLOW, 0.85 * line);
-  float median = sfWithin(p.x + 396.5, 2.1, px);
   if (median > 0.0) {
     vec3 turf = vec3(0.14, 0.31, 0.15);
     cityTurf(turf, at, px);
