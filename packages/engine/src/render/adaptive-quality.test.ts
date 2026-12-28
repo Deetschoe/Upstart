@@ -5,7 +5,7 @@ import { createAdaptiveQuality } from './adaptive-quality.js';
 
 function setUp() {
   let ratio = 2;
-  const renderer = {
+  const picture = {
     getPixelRatio: () => ratio,
     setPixelRatio: (next: number) => {
       ratio = next;
@@ -13,7 +13,7 @@ function setUp() {
   };
   const settings = createPictureQuality(null);
   const redraw = vi.fn();
-  return { renderer, settings, redraw };
+  return { picture, settings, redraw };
 }
 
 const SLOW_S = 0.03;
@@ -25,32 +25,32 @@ describe('createAdaptiveQuality', () => {
     for (let i = 0; i < 1000; i++) {
       quality.frame(SLOW_S);
     }
-    expect(parts.renderer.getPixelRatio()).toBe(2);
+    expect(parts.picture.getPixelRatio()).toBe(2);
 
     quality.start();
-    for (let i = 0; i < 1000 && parts.renderer.getPixelRatio() === 2; i++) {
+    for (let i = 0; i < 1000 && parts.picture.getPixelRatio() === 2; i++) {
       quality.frame(SLOW_S);
     }
-    expect(parts.renderer.getPixelRatio()).toBeLessThan(2);
+    expect(parts.picture.getPixelRatio()).toBeLessThan(2);
     expect(parts.redraw).not.toHaveBeenCalled();
   });
 
-  it('obeys the menu with no frame running, and draws over the canvas it cleared', () => {
+  it('obeys the menu with no frame running, and draws what it changed', () => {
     const parts = setUp();
     const quality = createAdaptiveQuality(parts);
     parts.settings.setMode('fast');
-    expect(parts.renderer.getPixelRatio()).toBe(1);
+    expect(parts.picture.getPixelRatio()).toBe(1);
     expect(parts.redraw).toHaveBeenCalledTimes(1);
     parts.settings.setMode('sharp');
     quality.start();
     for (let i = 0; i < 1000; i++) {
       quality.frame(SLOW_S);
     }
-    expect(parts.renderer.getPixelRatio()).toBe(2);
+    expect(parts.picture.getPixelRatio()).toBe(2);
 
     quality.dispose();
     parts.settings.setMode('fast');
-    expect(parts.renderer.getPixelRatio()).toBe(2);
+    expect(parts.picture.getPixelRatio()).toBe(2);
   });
 
   it('turns the effects off last, and gives them back first', () => {
@@ -60,14 +60,14 @@ describe('createAdaptiveQuality', () => {
     quality.start();
     let softest = 2;
     for (let i = 0; i < 2000 && effects.enabled; i++) {
-      softest = parts.renderer.getPixelRatio();
+      softest = parts.picture.getPixelRatio();
       quality.frame(SLOW_S - i * 0.00001);
     }
     expect(effects.enabled).toBe(false);
     expect(softest).toBe(1);
     for (let i = 0; i < 1500 && !effects.enabled; i++) quality.frame(1 / 60);
     expect(effects.enabled).toBe(true);
-    expect(parts.renderer.getPixelRatio()).toBe(1);
+    expect(parts.picture.getPixelRatio()).toBe(1);
 
     parts.settings.setMode('fast');
     expect(effects.enabled).toBe(false);
@@ -79,6 +79,6 @@ describe('createAdaptiveQuality', () => {
     const parts = setUp();
     parts.settings.setMode('fast');
     createAdaptiveQuality(parts);
-    expect(parts.renderer.getPixelRatio()).toBe(1);
+    expect(parts.picture.getPixelRatio()).toBe(1);
   });
 });

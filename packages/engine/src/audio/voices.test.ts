@@ -23,7 +23,12 @@ function bench(level = 1) {
     },
   });
   voices.update(0, EAR);
-  return { voices, playing, live: () => playing.filter(({ stopped }) => !stopped).length };
+  /** The frames in which what was said is worked out. No time passes for those who talk. */
+  const getReady = (): void => {
+    for (let frame = 0; frame < 200; frame += 1) voices.update(0, EAR);
+  };
+  const live = (): number => playing.filter(({ stopped }) => !stopped).length;
+  return { voices, playing, live, getReady };
 }
 
 describe('people talking', () => {
@@ -38,22 +43,26 @@ describe('people talking', () => {
   });
 
   it('is never more than a few at once, and those are the nearest', () => {
-    const { voices, live } = bench();
+    const { voices, live, getReady } = bench();
     const crowd = [20, 4, 8, 12, 25].map((x) => ({ x, z: 0 }));
     crowd.forEach((who, index) => {
       voices.say(who, String(index), LINE);
     });
+    getReady();
     expect(live()).toBe(MOST_VOICES);
     expect(crowd.map((who) => voices.isTalking(who))).toEqual([false, true, true, true, false]);
   });
 
   it('stops at once when told, when it is over and when the player has gone', () => {
-    const { voices, live } = bench();
+    const { voices, live, getReady } = bench();
     const gus = { x: 2, z: 0 };
     voices.say(gus, 'gus', LINE);
+    getReady();
+    expect(live()).toBe(1);
     voices.hush(gus);
     expect(live()).toBe(0);
     voices.say(gus, 'gus', LINE);
+    getReady();
     voices.update(1, { ...EAR, x: 90 });
     expect(live()).toBe(0);
     voices.update(0, EAR);
@@ -71,11 +80,24 @@ describe('people talking', () => {
     expect(shut).toBeGreaterThan(10);
   });
 
+  it('works a line out over several frames, and keeps quiet when hushed before it starts', () => {
+    const { voices, playing } = bench();
+    const gus = { x: 2, z: 0 };
+    voices.say(gus, 'gus', LINE);
+    expect(playing).toHaveLength(0);
+    expect([voices.isTalking(gus), voices.isOpen(gus)]).toEqual([true, false]);
+    voices.hush(gus);
+    for (let frame = 0; frame < 200; frame += 1) voices.update(0.02, EAR);
+    expect(playing).toHaveLength(0);
+  });
+
   it('makes nothing at all with the voices off, or out of earshot', () => {
     const off = bench(0);
     off.voices.say({ x: 1, z: 0 }, 'gus', LINE);
-    const { voices, playing } = bench();
+    const { voices, playing, getReady } = bench();
     voices.say({ x: 80, z: 0 }, 'gus', LINE);
+    off.getReady();
+    getReady();
     expect([off.playing.length, playing.length]).toEqual([0, 0]);
   });
 });

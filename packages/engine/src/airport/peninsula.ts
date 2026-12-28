@@ -36,7 +36,7 @@ const DETAIL_M = 950;
 const SHADOW_M = 160;
 const SLICE_MS = 2.5;
 /** Something is missing that ought to be on screen already. */
-const HURRY_MS = 9;
+const HURRY_MS = 4;
 const HURRY_M = 700;
 const WATER = 0x3f8794;
 /**

@@ -2,7 +2,7 @@
  * Keeps the frame rate by giving up a little sharpness, and gives it back when it can.
  *
  * ```ts
- * const quality = createAdaptiveQuality({ renderer, settings: pictureQuality(), redraw });
+ * const quality = createAdaptiveQuality({ picture: film, settings: pictureQuality(), redraw });
  * const detach = runtime.onFrame(quality.frame);
  * quality.start(); // once the player is playing
  * ```
@@ -10,27 +10,26 @@
  * Resolution goes first, and past the last of it the effects over the picture. The shadow map stays as it is: it covers 1.4 km with a handful of
  * casters in it, so a smaller one saves almost nothing and turns the player's shadow into a blot.
  *
- * Call it from the frame loop before the world is drawn. Resizing clears the canvas, and a
- * canvas cleared after the draw is one black frame.
+ * Call it from the frame loop before the world is drawn, so that a change is seen at once.
  */
 
 import type { PictureQuality } from '../ui/picture-quality.js';
 import { createQualityGovernor, qualitySteps } from './quality-steps.js';
 
-/** The part of a `WebGLRenderer` this needs. */
+/** What there is to make softer: the picture of `film.ts`, and never the canvas itself. */
 export interface PixelRatioTarget {
   getPixelRatio(): number;
   setPixelRatio(ratio: number): void;
 }
 
 export interface AdaptiveQualityOptions {
-  readonly renderer: PixelRatioTarget;
+  readonly picture: PixelRatioTarget;
   /** What there is to turn off once the picture is as soft as it may get, see `film.ts`. */
   readonly effects?: { enabled: boolean };
   readonly settings: Pick<PictureQuality, 'mode' | 'onChange'>;
   /**
    * Draws the world once more. A paused game calls no frame listeners, so a choice made in the
-   * pause menu is applied on the spot, and resizing has just cleared the canvas behind it.
+   * pause menu is applied on the spot, where it can be compared.
    */
   readonly redraw: () => void;
 }
@@ -49,8 +48,8 @@ export interface AdaptiveQuality {
 }
 
 export function createAdaptiveQuality(options: AdaptiveQualityOptions): AdaptiveQuality {
-  const { renderer, settings, redraw, effects } = options;
-  const ratios = qualitySteps(renderer.getPixelRatio());
+  const { picture, settings, redraw, effects } = options;
+  const ratios = qualitySteps(picture.getPixelRatio());
   // One step more than there are ratios, at the last of them and without the effects.
   const steps = effects === undefined ? ratios : [...ratios, ratios[ratios.length - 1] ?? 1];
   const governor = createQualityGovernor(steps.length);
@@ -76,8 +75,8 @@ export function createAdaptiveQuality(options: AdaptiveQualityOptions): Adaptive
       effects.enabled = enabled;
     }
     const ratio = wanted();
-    if (ratio !== renderer.getPixelRatio()) {
-      renderer.setPixelRatio(ratio);
+    if (ratio !== picture.getPixelRatio()) {
+      picture.setPixelRatio(ratio);
       changed = true;
     }
     return changed;

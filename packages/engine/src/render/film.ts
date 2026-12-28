@@ -9,8 +9,9 @@
  * at twice the bytes a pixel, for a look that is meant to be noticed. Everything here is ordinary
  * three materials and targets; there is no second renderer in it.
  *
- * `enabled` is the adaptive quality's to turn off. Without it the world goes straight to the
- * canvas and the streets are dry, exactly as it was before either.
+ * `enabled` is the adaptive quality's to turn off. Without it the picture is put on the canvas as
+ * it is and the streets are dry, exactly as it was before either. See `plain-copy.ts` for why the
+ * world is not drawn straight to the canvas then.
  */
 
 import {
@@ -33,8 +34,9 @@ import {
 } from 'three';
 
 import { CITY_UNIFORMS } from './city-shader.js';
+import { createPlainCopy } from './plain-copy.js';
 
-/** What the canvas itself is antialiased with, so turning the pass off changes no edge. */
+/** The only antialiasing there is: the canvas has none, being given one finished triangle. */
 const SAMPLES = 4;
 
 /** Each level of the glow, as a fraction of the picture. The last is some 60 pixels wide. */
@@ -98,9 +100,18 @@ void main() {
 }`;
 
 export interface Film {
-  /** Off, the world is drawn straight to the canvas, with dry streets. */
+  /** Off, there is no glow and no grade, and the streets are dry. */
   enabled: boolean;
   render(scene: Scene, camera: Camera): void;
+  /**
+   * How sharp the world is drawn, in pixels to a point. The canvas keeps its own ratio and the
+   * picture is stretched over it: a canvas that changes size stops the page until the graphics
+   * card has finished everything it was given, 70 to 350 ms at the moment that it is behind.
+   */
+  getPixelRatio(): number;
+  setPixelRatio(ratio: number): void;
+  /** Links every program `scene` needs, for the target the world is drawn into. */
+  compile(scene: Scene, camera: Camera): Promise<void>;
   dispose(): void;
 }
 
@@ -145,6 +156,8 @@ export function createFilm(renderer: WebGLRenderer): Film {
     night,
   });
 
+  const plain = createPlainCopy(renderer);
+
   // One triangle over the whole screen. Two would shade the pixels along their seam twice.
   const geometry = new BufferGeometry();
   geometry.setAttribute(
@@ -157,9 +170,12 @@ export function createFilm(renderer: WebGLRenderer): Film {
   stage.add(triangle);
   const lens = new OrthographicCamera();
   const size = new Vector2();
+  /** The canvas's own until somebody asks for less. */
+  let ratio: number | null = null;
 
   function fit(): void {
     renderer.getDrawingBufferSize(size);
+    if (ratio !== null) size.multiplyScalar(ratio / renderer.getPixelRatio()).floor();
     const width = Math.max(1, size.x);
     const height = Math.max(1, size.y);
     if (picture.width === width && picture.height === height) {
@@ -189,14 +205,13 @@ export function createFilm(renderer: WebGLRenderer): Film {
   return {
     enabled: true,
 
+    getPixelRatio: () => ratio ?? renderer.getPixelRatio(),
+    setPixelRatio(next: number): void {
+      // More than the canvas can show would only be thrown away again.
+      ratio = next < renderer.getPixelRatio() ? next : null;
+    },
+
     render(scene: Scene, camera: Camera): void {
-      if (!this.enabled) {
-        const wet = CITY_UNIFORMS.wet.value;
-        CITY_UNIFORMS.wet.value = 0;
-        renderer.render(scene, camera);
-        CITY_UNIFORMS.wet.value = wet;
-        return;
-      }
       fit();
       // Every `render` starts the counters again. The overlay has to see the whole frame, not the
       // one triangle at the end of it.
@@ -205,6 +220,16 @@ export function createFilm(renderer: WebGLRenderer): Film {
       info.autoReset = false;
       info.reset();
       renderer.setRenderTarget(picture);
+      if (!this.enabled) {
+        const wet = CITY_UNIFORMS.wet.value;
+        CITY_UNIFORMS.wet.value = 0;
+        renderer.render(scene, camera);
+        CITY_UNIFORMS.wet.value = wet;
+        renderer.setRenderTarget(null);
+        plain.draw(picture.texture);
+        info.autoReset = resetsItself;
+        return;
+      }
       renderer.render(scene, camera);
 
       const clears = renderer.autoClear;
@@ -224,7 +249,16 @@ export function createFilm(renderer: WebGLRenderer): Film {
       info.autoReset = resetsItself;
     },
 
+    async compile(scene: Scene, camera: Camera): Promise<void> {
+      // Only what is asked for now depends on the target, not the waiting that comes after.
+      renderer.setRenderTarget(picture);
+      const linked = renderer.compileAsync(scene, camera);
+      renderer.setRenderTarget(null);
+      await linked;
+    },
+
     dispose(): void {
+      plain.dispose();
       picture.dispose();
       for (const level of levels) level.dispose();
       for (const material of [bright, spread, gather, finish]) material.dispose();

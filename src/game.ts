@@ -205,7 +205,7 @@ export function bootGame(options: BootOptions): Game {
   }
 
   const quality = createAdaptiveQuality({
-    renderer: runtime.renderer,
+    picture: runtime.film,
     effects: runtime.film,
     settings: pictureQuality(),
     redraw: () => {

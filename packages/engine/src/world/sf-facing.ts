@@ -9,9 +9,19 @@
  * from *everywhere* on that side, so the picture is the same to the pixel.
  */
 
-import { BufferGeometry, LOD, Vector3, type Camera, type Matrix4, type Mesh } from 'three';
-
-import { isDistant, markParts } from './sf-parts.js';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  InterleavedBufferAttribute,
+  LOD,
+  MathUtils,
+  Matrix3,
+  Matrix4,
+  Vector3,
+  type Camera,
+  type GeometryGroup,
+  type Mesh,
+} from 'three';
 
 /** Directions a square is seen from. More would leave out a little more and keep more lists. */
 export const SIDES = 24;
@@ -25,8 +35,8 @@ export const RINGS_M: readonly number[] = Object.freeze([350, 600, 1100, 2000]);
  * From a street no roof can be seen but those lower down the hill, and there is a roof to a house.
  */
 export const LEVELS_M: readonly number[] = Object.freeze([-250, -30, 0, 30, 60, 100, 200, 900]);
-/** Lists made at one go, and how long until the next: squares still waiting are drawn whole. */
-const MADE_AT_ONCE = 4;
+/** Time for making lists in one go, and how long until the next. Squares that wait are whole. */
+const MAKING_MS = 1;
 const REST_MS = 8;
 /** Lists each copy keeps, the last ones used. Turning back is common, going round is not. */
 export const KEPT = 6;
@@ -52,49 +62,142 @@ export function viewOf(middle: Vector3, eye: Vector3): number | null {
   return (level * RINGS_M.length + ring) * SIDES + side;
 }
 
+/** Corners as they lie in memory. Asking three for each of them is most of the work otherwise. */
+interface Corners {
+  readonly array: ArrayLike<number>;
+  readonly stride: number;
+  readonly offset: number;
+  /** What one of its numbers is worth: whole numbers may stand for a share of the longest. */
+  readonly worth: number;
+}
+
+function cornersOf(whole: BufferGeometry): Corners {
+  const position = whole.getAttribute('position');
+  const { array } = position;
+  const isWhole =
+    array instanceof Int16Array ||
+    array instanceof Uint16Array ||
+    array instanceof Int8Array ||
+    array instanceof Uint8Array;
+  const worth = position.normalized && isWhole ? MathUtils.denormalize(1, array) : 1;
+  if (position instanceof InterleavedBufferAttribute) {
+    return { array, stride: position.data.stride, offset: position.offset, worth };
+  }
+  return { array, stride: position.itemSize, offset: 0, worth };
+}
+
+interface FacingList {
+  /** Of the whole list's own width: a copy in 32 bits would be twice the download on the card. */
+  readonly corners: Uint16Array | Uint32Array;
+  readonly groups: readonly GeometryGroup[];
+}
+
+const toLocal = new Matrix4();
+const turned = new Matrix3();
+const local = new Vector3();
+/** Where a list is written before its length is known. Grows to the largest square. */
+let draft = new Uint32Array(0);
+
 /**
- * The corners of every triangle that faces some camera in that view, in their old order.
+ * The triangles that face some camera in that view, in their old order and their old groups.
  *
  * `n · (camera - corner)` is linear, so over the whole view it is greatest in one of its
- * two near corners, at its highest or lowest, and nowhere if it grows with distance.
+ * two near corners, at its highest or lowest, and nowhere if it grows with distance. The view is
+ * brought to the square rather than the square to the view: that is four points against thousands.
  */
-export function facingIndex(
+function facingList(
   whole: BufferGeometry,
   toWorld: Matrix4,
   middle: Vector3,
   view: number,
-): number[] {
-  const kept: number[] = [];
+): FacingList {
   const side = view % SIDES;
   const nearest = RINGS_M[Math.floor(view / SIDES) % RINGS_M.length] ?? 0;
   const level = Math.floor(view / SIDES / RINGS_M.length);
   const lowest = LEVELS_M[level] ?? 0;
   const highest = LEVELS_M[level + 1] ?? 0;
-  const index = whole.getIndex();
-  const position = whole.getAttribute('position');
-  const fromX = Math.sin(side * SIDE_RAD);
-  const fromZ = Math.cos(side * SIDE_RAD);
-  const toX = Math.sin((side + 1) * SIDE_RAD);
-  const toZ = Math.cos((side + 1) * SIDE_RAD);
-  const a = new Vector3();
-  const ab = new Vector3();
-  const ac = new Vector3();
-  const count = index?.count ?? position.count;
-  for (let i = 0; i + 2 < count; i += 3) {
-    const ia = index?.getX(i) ?? i;
-    const ib = index?.getX(i + 1) ?? i + 1;
-    const ic = index?.getX(i + 2) ?? i + 2;
-    a.fromBufferAttribute(position, ia).applyMatrix4(toWorld).sub(middle);
-    ab.fromBufferAttribute(position, ib).applyMatrix4(toWorld).sub(middle).sub(a);
-    ac.fromBufferAttribute(position, ic).applyMatrix4(toWorld).sub(middle).sub(a);
-    const normal = ab.cross(ac);
-    const outward = Math.max(normal.x * fromX + normal.z * fromZ, normal.x * toX + normal.z * toZ);
-    const upward = normal.y * (normal.y > 0 ? highest : lowest);
-    if (outward > 0 || outward * nearest + upward - normal.dot(a) > 0) {
-      kept.push(ia, ib, ic);
+  const { array, stride, offset, worth } = cornersOf(whole);
+
+  // A normal is as good in the square's own measure as in the world's, as long as what it is held
+  // against is measured the same way. A mirrored square has its normals the other way round.
+  toLocal.copy(toWorld).invert();
+  turned.setFromMatrix4(toLocal);
+  const mirrored = toWorld.determinant() < 0 ? -1 : 1;
+  const direction = (x: number, y: number, z: number): readonly [number, number, number] => {
+    local.set(x, y, z).applyMatrix3(turned).multiplyScalar(mirrored / worth);
+    return [local.x, local.y, local.z];
+  };
+  const [fromX, fromY, fromZ] = direction(Math.sin(side * SIDE_RAD), 0, Math.cos(side * SIDE_RAD));
+  const [toX, toY, toZ] = direction(
+    Math.sin((side + 1) * SIDE_RAD),
+    0,
+    Math.cos((side + 1) * SIDE_RAD),
+  );
+  const [upX, upY, upZ] = direction(0, 1, 0);
+  local.copy(middle).applyMatrix4(toLocal).divideScalar(worth);
+  const { x: midX, y: midY, z: midZ } = local;
+
+  const index = whole.getIndex()?.array;
+  const count = index?.length ?? whole.getAttribute('position').count;
+  if (draft.length < count) draft = new Uint32Array(count);
+  const stretches: readonly GeometryGroup[] =
+    whole.groups.length > 0 ? whole.groups : [{ start: 0, count, materialIndex: 0 }];
+  const groups: GeometryGroup[] = [];
+  let kept = 0;
+  for (const { start, count: long, materialIndex } of stretches) {
+    const first = kept;
+    const end = Math.min(count, start + long);
+    for (let i = start; i + 2 < end; i += 3) {
+      const ia = index === undefined ? i : (index[i] ?? 0);
+      const ib = index === undefined ? i + 1 : (index[i + 1] ?? 0);
+      const ic = index === undefined ? i + 2 : (index[i + 2] ?? 0);
+      const a = ia * stride + offset;
+      const b = ib * stride + offset;
+      const c = ic * stride + offset;
+      const ax = array[a] ?? 0;
+      const ay = array[a + 1] ?? 0;
+      const az = array[a + 2] ?? 0;
+      const abX = (array[b] ?? 0) - ax;
+      const abY = (array[b + 1] ?? 0) - ay;
+      const abZ = (array[b + 2] ?? 0) - az;
+      const acX = (array[c] ?? 0) - ax;
+      const acY = (array[c + 1] ?? 0) - ay;
+      const acZ = (array[c + 2] ?? 0) - az;
+      const nx = abY * acZ - abZ * acY;
+      const ny = abZ * acX - abX * acZ;
+      const nz = abX * acY - abY * acX;
+      const outward = Math.max(
+        nx * fromX + ny * fromY + nz * fromZ,
+        nx * toX + ny * toY + nz * toZ,
+      );
+      if (outward <= 0) {
+        const up = nx * upX + ny * upY + nz * upZ;
+        const upward = up * (up > 0 ? highest : lowest);
+        const depth = mirrored * (nx * (ax - midX) + ny * (ay - midY) + nz * (az - midZ));
+        if (!(outward * nearest + upward - depth > 0)) continue;
+      }
+      draft[kept] = ia;
+      draft[kept + 1] = ib;
+      draft[kept + 2] = ic;
+      kept += 3;
     }
+    if (kept > first) groups.push({ start: first, count: kept - first, materialIndex });
   }
-  return kept;
+  const corners =
+    index instanceof Uint16Array
+      ? Uint16Array.from(draft.subarray(0, kept))
+      : draft.slice(0, kept);
+  return { corners, groups };
+}
+
+/** The corners of every triangle that faces some camera in that view, in their old order. */
+export function facingIndex(
+  whole: BufferGeometry,
+  toWorld: Matrix4,
+  middle: Vector3,
+  view: number,
+): Uint16Array | Uint32Array {
+  return facingList(whole, toWorld, middle, view).corners;
 }
 
 interface Copy {
@@ -108,18 +211,16 @@ interface Copy {
 }
 
 const eye = new Vector3();
-let restedMs = 0;
-let madeSince = 0;
+let begunMs = 0;
+let spentMs = 0;
 
 /** Whether there is time for one more list, so that a leap across the city costs no frame. */
-function mayMake(): boolean {
-  const now = performance.now();
-  if (now - restedMs > REST_MS) {
-    restedMs = now;
-    madeSince = 0;
+function mayMake(nowMs: number): boolean {
+  if (nowMs - begunMs > REST_MS) {
+    begunMs = nowMs;
+    spentMs = 0;
   }
-  madeSince += 1;
-  return madeSince <= MADE_AT_ONCE;
+  return spentMs < MAKING_MS;
 }
 
 /** One square of the city: its copies by distance, each without the walls behind it. */
@@ -172,8 +273,12 @@ export class CitySquare extends LOD {
 function draw(copy: Copy, view: number | null): void {
   const { mesh, whole, made } = copy;
   let geometry = view === null ? undefined : made.get(view);
-  if (view !== null && geometry === undefined && mayMake()) {
-    geometry = seenFrom(copy, view);
+  if (view !== null && geometry === undefined) {
+    const nowMs = performance.now();
+    if (mayMake(nowMs)) {
+      geometry = seenFrom(copy, view);
+      spentMs += performance.now() - nowMs;
+    }
   }
   if (view === null || geometry === undefined) {
     copy.view = null;
@@ -207,8 +312,13 @@ function seenFrom({ mesh, whole, middle }: Copy, view: number): BufferGeometry {
   for (const [name, attribute] of Object.entries(whole.attributes)) {
     geometry.setAttribute(name, attribute);
   }
-  geometry.setIndex(facingIndex(whole, mesh.matrixWorld, middle, view));
-  if (whole.groups.length > 0) markParts(geometry, isDistant(whole));
+  const { corners, groups } = facingList(whole, mesh.matrixWorld, middle, view);
+  geometry.setIndex(new BufferAttribute(corners, 1));
+  if (whole.groups.length > 0) {
+    for (const { start, count, materialIndex } of groups) {
+      geometry.addGroup(start, count, materialIndex);
+    }
+  }
   geometry.boundingSphere = whole.boundingSphere;
   geometry.boundingBox = whole.boundingBox;
   return geometry;

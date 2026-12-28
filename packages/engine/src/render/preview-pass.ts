@@ -1,5 +1,5 @@
 /**
- * A second, tiny render of one object, into a rectangle of the same canvas.
+ * A second, tiny render of one object, put into a rectangle of the same canvas.
  *
  * The inventory screen shows the player their own character, live and turning. There was no
  * machinery for that: the engine renders exactly one scene through exactly one camera, and
@@ -31,11 +31,15 @@ import {
   DirectionalLight,
   PerspectiveCamera,
   Scene,
+  SRGBColorSpace,
   Vector2,
   Vector3,
+  WebGLRenderTarget,
   type Object3D,
   type WebGLRenderer,
 } from 'three';
+
+import { createPlainCopy } from './plain-copy.js';
 
 /** Where on the canvas to draw, in CSS pixels with the origin at the top left. */
 export interface PreviewRect {
@@ -78,6 +82,10 @@ export function createPreviewPass(renderer: WebGLRenderer, background: number): 
   key.castShadow = false;
   scene.add(ambient, key);
 
+  // The canvas has no antialiasing of its own, nor any depth. See `plain-copy.ts`.
+  const portrait = new WebGLRenderTarget(1, 1, { samples: 4, colorSpace: SRGBColorSpace });
+  const copy = createPlainCopy(renderer);
+
   const focus = new Vector3();
   const size = new Vector2();
   // The renderer's clear colour belongs to the main pass; this borrows it and hands it back.
@@ -115,19 +123,26 @@ export function createPreviewPass(renderer: WebGLRenderer, background: number): 
       camera.aspect = rect.width / rect.height;
       camera.updateProjectionMatrix();
 
+      const ratio = renderer.getPixelRatio();
+      const width = Math.max(1, Math.round(rect.width * ratio));
+      const height = Math.max(1, Math.round(rect.height * ratio));
+      if (portrait.width !== width || portrait.height !== height) {
+        portrait.setSize(width, height);
+      }
+      renderer.setClearColor(background, 1);
+      renderer.setRenderTarget(portrait);
+      renderer.clear(true, true, false);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+
       renderer.getSize(size);
       // WebGL's viewport origin is the bottom left; the DOM's is the top left.
       const bottom = size.y - rect.top - rect.height;
-
       renderer.autoClear = false;
       renderer.setScissorTest(true);
       renderer.setScissor(rect.left, bottom, rect.width, rect.height);
       renderer.setViewport(rect.left, bottom, rect.width, rect.height);
-      // Colour *and* depth: the world was just drawn into these pixels, and without the depth
-      // clear a building standing between the camera and nothing would occlude the portrait.
-      renderer.setClearColor(background, 1);
-      renderer.clear(true, true, false);
-      renderer.render(scene, camera);
+      copy.draw(portrait.texture);
 
       // Given back before anything else can observe the swap. `add` never touches a local
       // transform, so returning the rig to the group it came from restores it exactly; the
@@ -141,6 +156,8 @@ export function createPreviewPass(renderer: WebGLRenderer, background: number): 
     },
 
     dispose(): void {
+      portrait.dispose();
+      copy.dispose();
       ambient.dispose();
       key.dispose();
       scene.clear();

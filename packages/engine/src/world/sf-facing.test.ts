@@ -1,4 +1,14 @@
-import { BoxGeometry, Matrix4, Mesh, PerspectiveCamera, Vector3 } from 'three';
+import {
+  BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  InterleavedBuffer,
+  InterleavedBufferAttribute,
+  Matrix4,
+  Mesh,
+  PerspectiveCamera,
+  Vector3,
+} from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CitySquare, LEVELS_M, RINGS_M, SIDES, facingIndex, viewOf } from './sf-facing.js';
@@ -45,6 +55,40 @@ describe('the walls of a distant square', () => {
           for (const triangle of facing(eye)) expect(list.has(triangle)).toBe(true);
         }
       }
+    }
+  });
+
+  it('leaves out the same ones however the corners are kept', () => {
+    // The city comes in whole numbers from a file and with its axes stretched; this is one house.
+    const size = 30;
+    const plain = house.getAttribute('position');
+    const packed = new BufferGeometry().setIndex(house.getIndex());
+    const woven = new BufferGeometry().setIndex(house.getIndex());
+    const shares = new Int16Array(plain.count * 4);
+    const strands = new Float32Array(plain.count * 5);
+    for (let i = 0; i < plain.count; i += 1) {
+      const at = [plain.getX(i), plain.getY(i), plain.getZ(i)];
+      shares.set(
+        at.map((one) => Math.round((one / size) * 32767)),
+        i * 4,
+      );
+      strands.set(at, i * 5 + 2);
+    }
+    packed.setAttribute('position', new BufferAttribute(shares, 4, true));
+    woven.setAttribute(
+      'position',
+      new InterleavedBufferAttribute(new InterleavedBuffer(strands, 5), 3, 2),
+    );
+    const grown = stands.clone().scale(new Vector3(size, size, size));
+    const mirror = new Matrix4().makeScale(-1, 1, 1);
+    const flipped = house.clone().applyMatrix4(mirror);
+    for (let view = 0; view < SIDES * RINGS_M.length * (LEVELS_M.length - 1); view += 1) {
+      const list = [...facingIndex(house, stands, middle, view)];
+      expect([...facingIndex(packed, grown, middle, view)]).toEqual(list);
+      expect([...facingIndex(woven, stands, middle, view)]).toEqual(list);
+      expect([...facingIndex(flipped, stands.clone().multiply(mirror), middle, view)]).toEqual(
+        list,
+      );
     }
   });
 
@@ -112,5 +156,29 @@ describe('the walls of a distant square', () => {
     expect(far.geometry).toBe(whole);
     expect(whole.getAttribute('position')).toBeDefined();
     expect(freed).toBe(0);
+  });
+
+  it('keeps the parts of a square apart', () => {
+    const square = house.clone();
+    square.clearGroups();
+    square.addGroup(0, 12, 0);
+    square.addGroup(12, 24, 2);
+    const mesh = new Mesh(square);
+    const lod = new CitySquare();
+    lod.addLevel(mesh, 0);
+    lod.updateMatrixWorld(true);
+    lod.settle([mesh]);
+    const camera = new PerspectiveCamera();
+    camera.position.set(2000, 100, 10);
+    camera.updateMatrixWorld(true);
+    vi.spyOn(performance, 'now').mockReturnValue(1e9);
+    lod.update(camera);
+    const { groups } = mesh.geometry;
+    expect(mesh.geometry).not.toBe(square);
+    expect(groups.map(({ materialIndex }) => materialIndex)).toEqual([0, 2]);
+    expect(groups[1]?.start).toBe(groups[0]?.count);
+    expect((groups[0]?.count ?? 0) + (groups[1]?.count ?? 0)).toBe(
+      mesh.geometry.getIndex()?.count,
+    );
   });
 });

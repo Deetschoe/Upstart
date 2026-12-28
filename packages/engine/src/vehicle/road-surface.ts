@@ -9,7 +9,7 @@
  * after that looks through a handful.
  */
 
-import { LOD, Mesh, Vector3, type BufferGeometry, type Object3D } from 'three';
+import { LOD, Mesh, type BufferGeometry, type Object3D } from 'three';
 
 import { CitySquare } from '../world/sf-facing.js';
 
@@ -19,10 +19,17 @@ const ABOVE_M = 0.45;
 const BELOW_M = 1.4;
 /** Steeper than this is a wall. The y of a unit normal. */
 const FLATTEST = 0.6;
+/** How far ahead squares are sorted: past where traffic touches the road, and a bit of road. */
+const AHEAD_M = 220;
 
 export interface RoadSurface {
   /** The highest drawn ground close to `nearY`, or null where nothing is drawn there. */
   heightAt(x: number, z: number, nearY: number): number | null;
+  /**
+   * Sorts one square that somebody going from here may soon ask about, if there is one, so that
+   * the first car to reach it does not have to. @returns Whether there was one.
+   */
+  prepare(x: number, z: number): boolean;
 }
 
 interface Square {
@@ -71,75 +78,115 @@ function squaresOf(root: Object3D): Square[] {
   return squares;
 }
 
-function sort(square: Square): Cells {
-  const { mesh, whole, minX, minZ } = square;
+/** Every corner of a square, where it stands in the world. */
+function standingPoints({ mesh, whole }: Square): Float32Array {
   const position = whole.getAttribute('position');
-  const index = whole.getIndex();
-  const count = index?.count ?? position.count;
   const points = new Float32Array(position.count * 3);
-  const at = new Vector3();
-  for (let i = 0; i < position.count; i += 1) {
-    at.fromBufferAttribute(position, i)
-      .applyMatrix4(mesh.matrixWorld)
-      .toArray(points, i * 3);
+  // Written out, because three's own way through a vector is several times slower, and this is
+  // done in the middle of a drive.
+  const { elements } = mesh.matrixWorld;
+  const [m0 = 0, m1 = 0, m2 = 0, , m4 = 0, m5 = 0, m6 = 0, , m8 = 0, m9 = 0, m10 = 0] = elements;
+  const [m12 = 0, m13 = 0, m14 = 0] = elements.slice(12);
+  for (let i = 0, to = 0; i < position.count; i += 1, to += 3) {
+    const x = position.getX(i);
+    const y = position.getY(i);
+    const z = position.getZ(i);
+    points[to] = m0 * x + m4 * y + m8 * z + m12;
+    points[to + 1] = m1 * x + m5 * y + m9 * z + m13;
+    points[to + 2] = m2 * x + m6 * y + m10 * z + m14;
   }
+  return points;
+}
+
+/** The corners of every triangle that faces up, one triangle after the other. */
+function flatOnes(square: Square): Float32Array {
+  const points = standingPoints(square);
+  const index = square.whole.getIndex()?.array;
+  const count = index?.length ?? points.length / 3;
   const corners = new Float32Array(count * 3);
   let used = 0;
   for (let i = 0; i + 2 < count; i += 3) {
-    const a = (index?.getX(i) ?? i) * 3;
-    const b = (index?.getX(i + 1) ?? i + 1) * 3;
-    const c = (index?.getX(i + 2) ?? i + 2) * 3;
-    const abX = (points[b] ?? 0) - (points[a] ?? 0);
-    const abY = (points[b + 1] ?? 0) - (points[a + 1] ?? 0);
-    const abZ = (points[b + 2] ?? 0) - (points[a + 2] ?? 0);
-    const acX = (points[c] ?? 0) - (points[a] ?? 0);
-    const acY = (points[c + 1] ?? 0) - (points[a + 1] ?? 0);
-    const acZ = (points[c + 2] ?? 0) - (points[a + 2] ?? 0);
-    const upX = abY * acZ - abZ * acY;
-    const upY = abZ * acX - abX * acZ;
-    const upZ = abX * acY - abY * acX;
-    if (!(upY > FLATTEST * Math.hypot(upX, upY, upZ))) continue;
-    for (const corner of [a, b, c]) {
-      corners.set(points.subarray(corner, corner + 3), used);
-      used += 3;
-    }
+    const a = (index === undefined ? i : (index[i] ?? 0)) * 3;
+    const b = (index === undefined ? i + 1 : (index[i + 1] ?? 0)) * 3;
+    const c = (index === undefined ? i + 2 : (index[i + 2] ?? 0)) * 3;
+    const ax = points[a] ?? 0;
+    const ay = points[a + 1] ?? 0;
+    const az = points[a + 2] ?? 0;
+    const bx = points[b] ?? 0;
+    const by = points[b + 1] ?? 0;
+    const bz = points[b + 2] ?? 0;
+    const cx = points[c] ?? 0;
+    const cy = points[c + 1] ?? 0;
+    const cz = points[c + 2] ?? 0;
+    const upX = (by - ay) * (cz - az) - (bz - az) * (cy - ay);
+    const upY = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+    const upZ = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    if (!(upY > 0 && upY > FLATTEST * Math.sqrt(upX * upX + upY * upY + upZ * upZ))) continue;
+    corners[used] = ax;
+    corners[used + 1] = ay;
+    corners[used + 2] = az;
+    corners[used + 3] = bx;
+    corners[used + 4] = by;
+    corners[used + 5] = bz;
+    corners[used + 6] = cx;
+    corners[used + 7] = cy;
+    corners[used + 8] = cz;
+    used += 9;
   }
+  return corners.slice(0, used);
+}
 
+function sort(square: Square): Cells {
+  const { minX, minZ } = square;
+  const corners = flatOnes(square);
   const columns = Math.max(1, Math.ceil((square.maxX - minX) / CELL_M));
   const rows = Math.max(1, Math.ceil((square.maxZ - minZ) / CELL_M));
-  const column = (x: number): number =>
-    Math.min(columns - 1, Math.max(0, Math.floor((x - minX) / CELL_M)));
-  const row = (z: number): number =>
-    Math.min(rows - 1, Math.max(0, Math.floor((z - minZ) / CELL_M)));
-  const eachCell = (from: number, visit: (cell: number) => void): void => {
-    const x0 = corners[from] ?? 0;
-    const x1 = corners[from + 3] ?? 0;
-    const x2 = corners[from + 6] ?? 0;
-    const z0 = corners[from + 2] ?? 0;
-    const z1 = corners[from + 5] ?? 0;
-    const z2 = corners[from + 8] ?? 0;
-    const lastColumn = column(Math.max(x0, x1, x2));
-    const lastRow = row(Math.max(z0, z1, z2));
-    for (let r = row(Math.min(z0, z1, z2)); r <= lastRow; r += 1) {
-      for (let c = column(Math.min(x0, x1, x2)); c <= lastColumn; c += 1) visit(r * columns + c);
-    }
-  };
+  const cellAlong = (metres: number, cells: number): number =>
+    Math.min(cells - 1, Math.max(0, Math.floor(metres / CELL_M)));
 
+  // Which cells each triangle lies in: first and last column, first and last row.
+  const triangles = corners.length / 9;
+  const spans = new Uint16Array(triangles * 4);
   const starts = new Uint32Array(columns * rows + 1);
-  for (let from = 0; from < used; from += 9) {
-    eachCell(from, (cell) => (starts[cell + 1] = (starts[cell + 1] ?? 0) + 1));
+  for (let t = 0, at = 0, to = 0; t < triangles; t += 1, at += 9, to += 4) {
+    const x0 = (corners[at] ?? 0) - minX;
+    const x1 = (corners[at + 3] ?? 0) - minX;
+    const x2 = (corners[at + 6] ?? 0) - minX;
+    const z0 = (corners[at + 2] ?? 0) - minZ;
+    const z1 = (corners[at + 5] ?? 0) - minZ;
+    const z2 = (corners[at + 8] ?? 0) - minZ;
+    const c0 = cellAlong(Math.min(x0, x1, x2), columns);
+    const c1 = cellAlong(Math.max(x0, x1, x2), columns);
+    const r0 = cellAlong(Math.min(z0, z1, z2), rows);
+    const r1 = cellAlong(Math.max(z0, z1, z2), rows);
+    spans[to] = c0;
+    spans[to + 1] = c1;
+    spans[to + 2] = r0;
+    spans[to + 3] = r1;
+    for (let r = r0; r <= r1; r += 1) {
+      for (let c = c0; c <= c1; c += 1) {
+        const cell = r * columns + c + 1;
+        starts[cell] = (starts[cell] ?? 0) + 1;
+      }
+    }
   }
   for (let i = 1; i < starts.length; i += 1) starts[i] = (starts[i] ?? 0) + (starts[i - 1] ?? 0);
+
   const members = new Uint32Array(starts[starts.length - 1] ?? 0);
   const next = starts.slice();
-  for (let from = 0; from < used; from += 9) {
-    eachCell(from, (cell) => {
-      const slot = next[cell] ?? 0;
-      members[slot] = from;
-      next[cell] = slot + 1;
-    });
+  for (let t = 0, to = 0; t < triangles; t += 1, to += 4) {
+    const c1 = spans[to + 1] ?? 0;
+    const r1 = spans[to + 3] ?? 0;
+    for (let r = spans[to + 2] ?? 0; r <= r1; r += 1) {
+      for (let c = spans[to] ?? 0; c <= c1; c += 1) {
+        const cell = r * columns + c;
+        const slot = next[cell] ?? 0;
+        members[slot] = t * 9;
+        next[cell] = slot + 1;
+      }
+    }
   }
-  return { columns, corners: corners.slice(0, used), starts, members };
+  return { columns, corners, starts, members };
 }
 
 /** Height of the plane of one triangle at a point, or null outside it. */
@@ -167,13 +214,32 @@ export function createRoadSurface(city: () => Object3D | null): RoadSurface {
   let known: Object3D | null = null;
   let squares: Square[] = [];
 
+  /** Whatever city there is by now. */
+  function look(): void {
+    const root = city();
+    if (root === known) return;
+    known = root;
+    squares = root === null ? [] : squaresOf(root);
+  }
+
   return {
-    heightAt(x, z, nearY): number | null {
-      const root = city();
-      if (root !== known) {
-        known = root;
-        squares = root === null ? [] : squaresOf(root);
+    prepare(x, z): boolean {
+      look();
+      let nearest: Square | null = null;
+      let nearestM = AHEAD_M;
+      for (const square of squares) {
+        if (square.cells !== null) continue;
+        const dx = Math.max(square.minX - x, 0, x - square.maxX);
+        const dz = Math.max(square.minZ - z, 0, z - square.maxZ);
+        const away = Math.max(dx, dz);
+        if (away < nearestM) [nearest, nearestM] = [square, away];
       }
+      if (nearest === null) return false;
+      nearest.cells = sort(nearest);
+      return true;
+    },
+    heightAt(x, z, nearY): number | null {
+      look();
       let best: number | null = null;
       for (const square of squares) {
         if (x < square.minX || x > square.maxX || z < square.minZ || z > square.maxZ) continue;

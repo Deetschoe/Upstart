@@ -2,6 +2,7 @@
 
 import { BoxGeometry, BufferAttribute, Color, Mesh } from 'three';
 
+import type { MaterialRegistry } from '../render/materials.js';
 import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 
 const ID = 'career-parcel';
@@ -19,7 +20,7 @@ export interface CourierParcel {
   dispose(): void;
 }
 
-export function createCourierParcel(host: WorldHost): CourierParcel {
+function buildParcel(materials: MaterialRegistry): Mesh<BoxGeometry> {
   const geometry = new BoxGeometry(0.46, 0.42, 0.3);
   const count = geometry.getAttribute('position').count;
   const colours = new Float32Array(count * 3);
@@ -29,7 +30,19 @@ export function createCourierParcel(host: WorldHost): CourierParcel {
     colour.setHex(Math.floor(i / 4) === 2 ? TAPE : CARDBOARD).toArray(colours, i * 3);
   }
   geometry.setAttribute('color', new BufferAttribute(colours, 3));
-  const mesh = new Mesh(geometry, host.materials.get('landmarks'));
+  return new Mesh(geometry, materials.get('landmarks'));
+}
+
+/**
+ * See `WorldLayer.standIns`. The landmarks are one batch, and a mesh of its own on the same
+ * material is another shader: without this the first round began with a wait for it.
+ */
+export function parcelStandIn(materials: MaterialRegistry): Mesh {
+  return buildParcel(materials);
+}
+
+export function createCourierParcel(host: WorldHost): CourierParcel {
+  const mesh = buildParcel(host.materials);
   mesh.visible = false;
   host.budget.addMergedStatic(ID, mesh, 'what a courier carries');
 
@@ -50,7 +63,7 @@ export function createCourierParcel(host: WorldHost): CourierParcel {
     },
     dispose(): void {
       host.budget.remove(ID);
-      geometry.dispose();
+      mesh.geometry.dispose();
     },
   };
 }

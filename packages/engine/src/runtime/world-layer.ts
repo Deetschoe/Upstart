@@ -8,7 +8,7 @@
  * Every method but `update` and `dispose` is optional, so a layer says only what it means.
  */
 
-import type { PerspectiveCamera, Scene } from 'three';
+import type { Mesh, PerspectiveCamera, Scene } from 'three';
 
 import type { Mixer } from '../audio/mixer.js';
 import type { Situation } from '../audio/voice-lines.js';
@@ -295,6 +295,13 @@ export interface WorldLayer {
    * are in and whatever they were doing in it now, and say that they left.
    */
   vacate?(): void;
+  /**
+   * Behind the loading screen: a small mesh for everything this layer draws in a way nothing else
+   * does, and only makes when somebody comes near. Each is drawn once, so that the graphics card
+   * knows it, and its geometry is thrown away. The materials have to be the real ones: a shader
+   * goes with the last material that uses it.
+   */
+  standIns?(): readonly Mesh[];
   dispose(): void;
 }
 
@@ -325,6 +332,7 @@ export interface LayerStack {
   readonly pins: readonly MapPin[];
   arrival(to: Destination): WorldPose | null;
   vacate(): void;
+  standIns(): readonly Mesh[];
   dispose(): void;
 }
 
@@ -397,6 +405,7 @@ export function createLayerStack(
       return first((layer) => layer.pins) ?? NO_PINS;
     },
     arrival: (to) => first((layer) => layer.arrival?.(to)),
+    standIns: () => layers.flatMap((layer) => layer.standIns?.() ?? []),
     vacate(): void {
       for (const layer of layers) {
         if (!failed.has(layer)) layer.vacate?.();

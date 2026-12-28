@@ -195,7 +195,7 @@ export function createSpawner(
     if (barrier !== null && isNearBarrier(car.x, car.z)) {
       const to = nearestLane(graph, barrier.x, barrier.z, 12);
       if (to !== null && to.lane !== path)
-        drive.send(car, findRoute(graph, path, to.x, to.z).lanes);
+        drive.send(car, findRoute(graph, path, to.x, to.z, to.lane).lanes);
       return;
     }
     const there = nearestLane(
@@ -205,7 +205,7 @@ export function createSpawner(
       45,
     );
     if (there === null || there.lane === path) return;
-    drive.send(car, findRoute(graph, path, there.x, there.z).lanes);
+    drive.send(car, findRoute(graph, path, there.x, there.z, there.lane).lanes);
   }
 
   /** What may turn up here, keeping to a couple of big ones and at least half robotaxis. */

@@ -19,6 +19,7 @@ import type { RoomPlan } from './room-kit.js';
 import { loadPlan } from './rooms.js';
 import { createShopSheet } from './sheet.js';
 import { buildFront, frontBlockers, HINGE, wallBlocker } from './shopfronts.js';
+import { findFonts, placeStandIns } from './stand-ins.js';
 
 /** Past this the fronts are a few pixels each and are not drawn. */
 const SEEN_M = 230;
@@ -54,6 +55,8 @@ export interface StreetFronts {
   pageOf(id: PlaceId): number;
   /** Repaints a page, for the street outside a window. */
   paint(id: PlaceId, night: boolean): void;
+  /** See `WorldLayer.standIns`. */
+  standIns(): readonly Mesh[];
   /** Whether a door is far enough open to walk through. */
   isOpen(id: PlaceId): boolean;
   collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
@@ -223,6 +226,11 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
       claimMaterials();
       const plan = planOf(id);
       if (plan !== null && isCafe(plan)) cafeSheet?.paint(fronts.get(id)?.page ?? 0, plan, night);
+    },
+    standIns(): readonly Mesh[] {
+      claimMaterials();
+      findFonts();
+      return placeStandIns([materials.get('interiors'), materials.get('cafe-signs')]);
     },
     isOpen: (id) => (fronts.get(id)?.swungRad ?? 0) > 0.9,
     collectBlockers(x, z, radiusM, out): void {

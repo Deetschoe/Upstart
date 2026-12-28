@@ -148,7 +148,7 @@ function createBench(
   const host = {
     container: { append: () => undefined },
     scene: new Scene(),
-    materials: { get: () => new Material() },
+    materials: { get: (name: string) => Object.assign(new Material(), { name }) },
     budget: {
       addMergedStatic: (id: string, mesh: Mesh) => {
         if (meshes.has(id)) throw new Error(`twice: ${id}`);
@@ -222,6 +222,15 @@ afterEach(() => {
 });
 
 describe('the companies of the city', () => {
+  it('have the parcel of a courier drawn behind the loading screen, before anybody has a job', () => {
+    const { layer } = createBench({ catalogue: () => Promise.resolve(CATALOGUE), director: null });
+    const names = (layer.standIns?.() ?? []).map(({ material }) =>
+      Array.isArray(material) ? '' : material.name,
+    );
+    expect(names).toContain('landmarks');
+    layer.dispose();
+  });
+
   it('are not asked for before the city is there', async () => {
     const catalogue = vi.fn(() => Promise.resolve(CATALOGUE));
     const { step } = createBench({ catalogue, director: null });

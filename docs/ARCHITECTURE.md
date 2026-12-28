@@ -545,7 +545,21 @@ Built since Phase 0, and therefore no longer deferred:
   house fronts, and the lamps, from the numbers the street already carries. It is not a
   screen-space reflection and there is no environment map, so `CLAUDE.md` §4 stands; and it knows
   nothing of cars or people, which leave no reflection. Both together cost 2 to 3 ms at 2880x1800
-  on an M2 Pro. `render/adaptive-quality.ts` turns both off as its last step on a slow machine.
+  on an M2 Pro. `render/adaptive-quality.ts` turns both off as its last step on a slow machine; the
+  world still goes into that target then and is copied to the canvas (`render/plain-copy.ts`),
+  because three writes other shaders for the canvas and would link all of them in the middle of play.
+  The canvas has no depth and no antialiasing of its own.
+- **Nothing drawn for the first time in play.** `Runtime.warmUp`, the last step of the loading
+  screen, links every program and then really draws one of each kind of thing there is, seen or not
+  (`render/warm-up.ts`): `compileAsync` alone left frames of 0.4 to 1.4 s with an empty shader cache.
+  A layer that builds things later, such as the rooms behind the doors, hands over one stand-in for
+  each material through `WorldLayer.standIns`. A new material that first appears in play belongs
+  there too.
+- **Adaptive quality.** `render/quality-steps.ts` aims at 60 frames a second, whatever the display
+  could show. It judges fifths of a second, is at the resolution it needs within about two, waits
+  twelve calm seconds before giving any back, twice as long after each mistake, and returns to full
+  sharpness where a softer picture was no faster. A browser saving the battery holds every page to
+  30 (Chrome does below 20 %), which no resolution changes: the picture stays sharp there.
 - **Building collision.** `stream/tile-mesh.ts` emits one footprint per building and
   `world/blockers.ts` pushes movers out of them. `Runtime`'s `groundHeightAt` remains a
   _height_ query — it raycasts the resident tile so the player stands on the Mission's real

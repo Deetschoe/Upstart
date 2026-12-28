@@ -82,6 +82,8 @@ export interface EditorMaterialBudget {
 export interface DebugOverlayOptions {
   /** The renderer whose `info` block is sampled. */
   readonly renderer: WebGLRenderer;
+  /** Pixels to a point the world is drawn at, where that is not the canvas's own ratio. */
+  readonly drawnRatio?: () => number;
   /** Where the panel is attached. Defaults to `document.body`. */
   readonly mount?: HTMLElement;
   /** `KeyboardEvent.code` that toggles the panel. Defaults to `'F3'`. */
@@ -346,11 +348,14 @@ export function createDebugOverlay(options: DebugOverlayOptions): DebugOverlay {
     // and the budget in ENGINE.md is quoted at a specific size.
     renderer.getSize(sizeScratch);
     const context = renderer.getContext();
-    const pixelRatio = renderer.getPixelRatio();
+    const canvasRatio = renderer.getPixelRatio();
+    const pixelRatio = options.drawnRatio?.() ?? canvasRatio;
+    const drawn = (pixels: number): string =>
+      String(Math.floor((pixels * pixelRatio) / canvasRatio));
     write(
       'res',
       `${sizeScratch.x.toFixed(0)}x${sizeScratch.y.toFixed(0)} @${pixelRatio.toFixed(2)}x` +
-        ` → ${String(context.drawingBufferWidth)}x${String(context.drawingBufferHeight)}`,
+        ` → ${drawn(context.drawingBufferWidth)}x${drawn(context.drawingBufferHeight)}`,
       null,
     );
 

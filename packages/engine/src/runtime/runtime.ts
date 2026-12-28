@@ -133,6 +133,7 @@ import { passingCars, punchable } from '../people/presence.js';
 import { keepInView } from '../render/city-shader.js';
 import { createMaterialRegistry, PALETTE, type MaterialRegistry } from '../render/materials.js';
 import { createFilm, type Film } from '../render/film.js';
+import { drainedBy, warmUp } from '../render/warm-up.js';
 import { createPreviewPass, type PreviewPass } from '../render/preview-pass.js';
 import { SceneBudget } from '../render/scene-budget.js';
 import { createSky, type Sky } from '../render/sun.js';
@@ -552,6 +553,11 @@ export interface Runtime {
   /** Resolves when the player would find themselves on a real street rather than a grid. */
   whenPlayable(report: (progress: LoadProgress) => void, signal: AbortSignal): Promise<void>;
   /**
+   * Draws one of everything there is, seen or not, so that nothing has to be made ready for the
+   * graphics card in the middle of play. The last step of loading. See `render/warm-up.ts`.
+   */
+  warmUp(report: (progress: LoadProgress) => void, signal: AbortSignal): Promise<void>;
+  /**
    * Downloads the full-size San Francisco and stands the player in one of its streets, the car
    * beside them. Rejects with a sentence fit to show a player. An aborted load leaves no trace.
    */
@@ -687,6 +693,9 @@ const SPAWN_PROBE_HEIGHT_M = 200;
 /** Largest frame step the simulation will accept. A backgrounded tab returns a delta of
  * many seconds, which would teleport the character through the world in one step. */
 const MAX_STEP_S = 0.1;
+
+/** How often another square of road ahead is made ready for wheels. */
+const ROADS_EVERY_MS = 250;
 
 /**
  * Where the jump clip's own liftoff is, and how fast to run it.
@@ -918,7 +927,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     cityBaseUri = DEFAULT_CITY_BASE_URI,
   } = options;
 
-  const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  // No antialiasing and no depth: the world is drawn into a target that has both, and all this
+  // canvas ever gets is the finished picture. At four samples a pixel it cost a second full-size
+  // picture in memory and the work of averaging it, every frame, for edges that were smooth.
+  const renderer = new WebGLRenderer({
+    antialias: false,
+    depth: false,
+    powerPreference: 'high-performance',
+  });
   // Above 2x the pixel-ratio cost is real and the visible gain is not. Retina caps here.
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(container.clientWidth, container.clientHeight);
@@ -1281,6 +1297,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   }
 
   const roadSurface = createRoadSurface(() => sfPreview?.root ?? null);
+  /** When the roads ahead were last seen to. */
+  let roadsReadyMs = 0;
 
   /** In San Francisco, what is drawn nearest to that height, and not the grid of steps. */
   function drawnHeightAt(x: number, z: number, y: number): number {
@@ -3141,6 +3159,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const overlay = createDebugOverlay({
     renderer,
+    drawnRatio: () => film.getPixelRatio(),
     visible: debugOverlayVisible,
     sceneStats: (): SceneDebugStats => {
       const counts = city?.residency.counts() ?? null;
@@ -4972,6 +4991,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // a visible seam: the sky would swing behind a fast car rather than staying put.
     sky.draw(deltaS, camera.position);
 
+    // One square of road at a time, and only now and then: each takes a millisecond or two.
+    if (sfPreview !== null && timestampMs - roadsReadyMs > ROADS_EVERY_MS) {
+      roadsReadyMs = timestampMs;
+      roadSurface.prepare(player.position.x, player.position.z);
+    }
+
     film.render(scene, camera);
     // After the world, into a scissored rectangle of the same canvas, and only while the
     // screen is open. The rig is borrowed from `player` and given straight back inside the
@@ -5486,6 +5511,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     signal: AbortSignal,
   ): Promise<void> {
     report({ label: 'Getting the street ready' });
+    // The roads around, for the first cars to stand on.
+    while (roadSurface.prepare(player.position.x, player.position.z));
     await ready;
     const startedMs = performance.now();
     while (
@@ -5499,6 +5526,41 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
   }
 
+  async function warmEverything(
+    report: (progress: LoadProgress) => void,
+    signal: AbortSignal,
+  ): Promise<void> {
+    report({ label: 'Getting the street ready' });
+    // The roads around, for the first cars to stand on.
+    while (roadSurface.prepare(player.position.x, player.position.z));
+    const gl = renderer.getContext();
+    const standIns = new Group();
+    for (const mesh of layers?.standIns() ?? []) standIns.add(mesh);
+    // The one out of a dock is a mesh of its own, and everything else on that sheet is a batch.
+    const dockBike = contentModels?.geometry(modelId('blockcitybike')) ?? null;
+    if (dockBike !== null) standIns.add(new Mesh(dockBike.clone(), materials.get('props-atlas')));
+    scene.add(standIns);
+    try {
+      await warmUp({
+        scene,
+        camera,
+        film,
+        signal,
+        drained: gl instanceof WebGL2RenderingContext ? drainedBy(gl) : async () => undefined,
+        drawExtras: () => {
+          if (characterRoot !== null) {
+            previewPass.render(characterRoot, { left: 0, top: 0, width: 64, height: 64 }, 0);
+          }
+        },
+      });
+    } finally {
+      scene.remove(standIns);
+      for (const mesh of standIns.children) {
+        if (mesh instanceof Mesh) (mesh as Mesh).geometry.dispose();
+      }
+    }
+  }
+
   return {
     renderer,
     film,
@@ -5509,6 +5571,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     camera,
     overlay,
     whenPlayable,
+    warmUp: warmEverything,
     enterFreeRoam,
     beginStory,
 

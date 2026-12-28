@@ -211,6 +211,9 @@ async function loadGame(
     if (isInCity && !signal.aborted) {
       await game.runtime.enterFreeRoam(report, signal);
     }
+    if (!signal.aborted) {
+      await game.runtime.warmUp(report, signal);
+    }
     signal.throwIfAborted();
   } catch (error) {
     game.dispose();

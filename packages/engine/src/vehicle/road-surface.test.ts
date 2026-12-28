@@ -70,6 +70,22 @@ describe('the road as drawn', () => {
     expect(surface.heightAt(0, 0, 1.2)).toBeCloseTo(1);
   });
 
+  it('gets the squares around ready one at a time, and leaves the far ones', () => {
+    const near = plate(() => 1);
+    const next = plate(() => 2);
+    next.position.set(100, 0, 0);
+    const far = plate(() => 3);
+    far.position.set(2000, 0, 0);
+    const surface = createRoadSurface(() => new Group());
+    expect(surface.prepare(0, 0)).toBe(false);
+    const city = new Group().add(far, next, near);
+    const roads = createRoadSurface(() => city);
+    expect([1, 2, 3].map(() => roads.prepare(0, 0))).toEqual([true, true, false]);
+    expect(roads.heightAt(100, 0, 2)).toBeCloseTo(2);
+    // One it was not ready for is still there, only later.
+    expect(roads.heightAt(2000, 0, 3)).toBeCloseTo(3);
+  });
+
   it('follows the city it is given', () => {
     let city = new Group().add(plate(() => 1));
     const surface = createRoadSurface(() => city);
