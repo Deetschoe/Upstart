@@ -42,7 +42,7 @@ const REACH_M: Readonly<Record<StreetSize, number>> = Object.freeze({
   6: 8,
 });
 /** In a yard, on a car park: the street next to it is still the answer. */
-const FAR_REACH_M = 45;
+const FAR_REACH_M = 90;
 /** How long another street has to be the better answer before it is given. */
 const TURN_S = 0.5;
 const TURN_RIDING_S = 0.35;
@@ -55,6 +55,14 @@ const ALONG = 0.7;
  * is more than any street within reach can be away.
  */
 const UNDER_M = FAR_REACH_M + 20;
+/**
+ * 13th Street lies right under 101 and Iowa beside 280, and the model has both on the ground. With a
+ * street this near that goes the same way, a car has to have come along the freeway to be on it.
+ */
+const BESIDE_M = 14;
+const SAME_WAY = 0.9;
+/** Nobody in a yard says he is on the freeway behind it. */
+const FREEWAY_REACH_M = 30;
 /** How much nearer another corner has to be to be the next one. */
 const CORNER_SLACK_M = 12;
 const AHEAD_M = 25;
@@ -64,13 +72,30 @@ const LOOK_EVERY_S = 0.12;
 
 const NOWHERE: Whereabouts = Object.freeze({ street: null, cross: null, place: null });
 
-function badness(near: StreetNear, input: SenseInput, was: Street | null): number {
+/** Whether somebody who drives along a freeway may as well be on the street under it. */
+function isBesideStreet(freeway: StreetNear, nears: readonly StreetNear[]): boolean {
+  return nears.some(
+    (near) =>
+      !near.street.isFreeway &&
+      near.distanceM < BESIDE_M &&
+      Math.abs(near.dirX * freeway.dirX + near.dirZ * freeway.dirZ) > SAME_WAY,
+  );
+}
+
+function badness(
+  near: StreetNear,
+  nears: readonly StreetNear[],
+  input: SenseInput,
+  was: Street | null,
+): number {
   const along = Math.abs(near.dirX * input.lookX + near.dirZ * input.lookZ);
   const fast = input.speedMps > ALONG_MPS;
   let bad = near.distanceM - REACH_M[near.size];
   // Standing still in its traffic is being on it as well.
-  const isUp = input.riding && (near.street === was || (fast && along > ALONG));
-  if (near.street.isFreeway && !isUp) bad += UNDER_M;
+  const isUp = (): boolean =>
+    input.riding &&
+    (near.street === was || (fast && along > ALONG && !isBesideStreet(near, nears)));
+  if (near.street.isFreeway && !isUp()) bad += UNDER_M;
   // Driving over a crossing, the street one crosses is nearer for a moment.
   if (fast && along < ALONG) bad += 30;
   return bad;
@@ -139,7 +164,8 @@ export function createStreetSense(book: StreetBook): StreetSense {
       let bestBad = Infinity;
       let nowBad = Infinity;
       for (const near of nears) {
-        const bad = badness(near, input, now.street);
+        if (near.street.isFreeway && near.distanceM > FREEWAY_REACH_M) continue;
+        const bad = badness(near, nears, input, now.street);
         if (near.street === now.street) nowBad = bad;
         if (bad >= bestBad) continue;
         best = near;

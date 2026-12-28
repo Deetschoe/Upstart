@@ -859,8 +859,8 @@ anything is typed it offers what was found last and what is near. Everything typ
 streets, downloaded when the search is first opened, and
 `addresses-outer.txt` those of the rest of the city. `world/sf-addresses.ts` puts a number on its
 side of the street, on the pavement in front of the nearest house. Half of them are within 1.3 m of the
-city's own point for that address and nine in ten within 5 m. One outside the model is "Not on this
-map".
+city's own point for that address and nine in ten within 5 m. A number
+the street does not have is "Not on this map".
 
 **Home and starred places** (`gameplay/saved-places.ts`) are kept in this browser under
 `upstart.places`, are on the map under every filter, and are sent to nobody. Any place on the map can be

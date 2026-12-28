@@ -80,6 +80,18 @@ describe('which street one is on', () => {
     // On the pavement of Brannan at 6th, with the end of 280 right overhead.
     expect(walk([[1609, 483], [1601, 491]], 1.4, real)).toEqual(['Brannan St']); // prettier-ignore
   });
+  it('says the street to who drives on it right beside a freeway, and the freeway to who came along it', () => {
+    // 13th Street from Folsom to Mission, between the two halves of 101 and on the same ground.
+    expect(walk([[640, 1048], [220, 1035]], 13, real)).toEqual(['13th St']); // prettier-ignore
+    const beside = createStreetBook(['#101', '1 -300 0 600 0', 'Low St', '4 0 5 300 0'].join('\n'));
+    expect(walk([[290, 5], [10, 5]], 14, beside)).toEqual(['Low St']); // prettier-ignore
+    expect(walk([[-290, 1], [290, 1]], 25, beside)).toEqual(['101']); // prettier-ignore
+  });
+  it('still knows the street in the middle of a deep block, and no freeway behind a yard', () => {
+    expect(walk([[-200, 70], [-190, 70]], 1.6)).toEqual(['Oak St']); // prettier-ignore
+    const only = createStreetBook(['#101', '1 -300 0 600 0'].join('\n'));
+    expect(walk([[-200, 60], [-190, 60]], 1.6, only)).toEqual(['-']); // prettier-ignore
+  });
   it('gives the next street that crosses', () => {
     const sense = createStreetSense(book);
     const at = (x: number, lookX: number): string | undefined =>
