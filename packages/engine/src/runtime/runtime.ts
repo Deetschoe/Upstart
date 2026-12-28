@@ -4131,10 +4131,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (sampled.active && !padGreeted) {
       padGreeted = true;
       const { north, options: pauseButton } = gamepad.labels;
-      chat.print({
-        tone: 'system',
-        text: `Controller ready. ${north} opens your bag and ${pauseButton} pauses. To hear the game through the controller, pause and open Settings.`,
-      });
+      hud.note(
+        `${picture('pad', 'Controller ready')}${key(north)}Bag${key(pauseButton)}Pause`,
+        CONTROL_HINT_MS,
+      );
     }
     // Chat has the floor: a stick nudged while typing must not walk the character off.
     const pad = keyboard.captured ? IDLE_FRAME : sampled;
