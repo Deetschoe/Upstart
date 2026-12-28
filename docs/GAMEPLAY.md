@@ -1251,6 +1251,8 @@ slope is sampled as a staircase: Filbert Street's 31.5% grade rises 0.63 m per 2
 anything under that would make San Francisco's own streets unclimbable. Resolution is per-axis, so a
 diagonal into a wall keeps the component that is still legal and you slide rather than stick.
 It is **skipped entirely while flying**, or every roof in the city would be a ceiling.
+The pavement laid in front of a door is asked before the grid, whose last cell there holds the
+roof: otherwise a step off the side of a doorstep ends 67 m up (`withLaidGround`).
 
 One thing is still missing and it is honest rather than accidental: the ground has **one
 bucket** — the export does not separate street from roof, so a car under an overpass is
