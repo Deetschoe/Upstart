@@ -96,6 +96,22 @@ function wayAt(plot: Plot, { u0, u1, footW }: Entry, u: number, w: number): numb
 export const wayEnd = (plot: Plot, footW: number): number =>
   Math.min(plot.roadM, Math.max(footW + 0.2, ROOF_REACH_M));
 
+/**
+ * Where nothing may be put down, or it would stand before the door: along the middle of every
+ * flight of stairs from its door to the pavement.
+ */
+export function stairSpots(
+  plots: readonly Plot[] = PLOTS,
+): readonly { readonly x: number; readonly z: number }[] {
+  return plots.flatMap((plot) => {
+    const entry = entryOf(plot);
+    const u = (entry.u0 + entry.u1) / 2;
+    return [entry.doorW, (entry.doorW + entry.footW) / 2, entry.footW].map((w) =>
+      inWorld(plot, u, w),
+    );
+  });
+}
+
 /** All of them, by the square they are in. */
 export class Stoops {
   readonly all: readonly Stoop[];

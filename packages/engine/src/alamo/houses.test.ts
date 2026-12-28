@@ -3,12 +3,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { type BufferGeometry, Mesh, Raycaster, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { createTrashField } from '../gameplay/trash.js';
 import { decodeSfGround } from '../world/sf-ground.js';
 import { SF_STEP_M } from '../world/sf-heightfield.js';
 import { stairsAt } from './entry.js';
 import { buildCopy, COPIES, entryOf } from './houses.js';
 import { groundOf, inWorld, onPlot, PLOTS } from './plots.js';
-import { solid, Stoops, wayEnd } from './stoops.js';
+import { solid, stairSpots, Stoops, wayEnd } from './stoops.js';
 import { inPark, isMapped, PLANTED } from './trees.js';
 import { plotFinder } from './victorians.js';
 
@@ -156,6 +157,51 @@ describe('the stairs up to them', () => {
       expect(walls.length, plot.id).toBeGreaterThanOrEqual(3);
     }
     expect(stoops.heightAt(0, 0)).toBeNull();
+  });
+
+  it('has no bin put on it, however close somebody arrives', () => {
+    const stoops = new Stoops();
+    const { x, z, plot } = stoops.all.find((stoop) => stoop.plot.id === 'steiner-1057')!;
+    const heightAt = (atX: number, atZ: number): number => {
+      const { u, w } = onPlot(plot, atX, atZ);
+      return stoops.heightAt(atX, atZ) ?? (w < 0 ? plot.top : groundOf(plot, u, w));
+    };
+    const binsOnStairs = (keepFree: ReturnType<typeof stairSpots>): number => {
+      const field = createTrashField({
+        count: 40,
+        innerRadiusM: 0,
+        outerRadiusM: 9,
+        centreX: x,
+        centreZ: z,
+        surfaceAt: () => 'unknown',
+        keepFree,
+      });
+      field.settle(heightAt);
+      for (let frame = 0; frame < 3000; frame += 1) field.update(0.05, frame * 0.05);
+      const on = field.carts.filter((cart) => {
+        const height = stoops.heightAt(cart.x, cart.z);
+        const { u, w } = onPlot(plot, cart.x, cart.z);
+        return height !== null && height > groundOf(plot, u, w) + 0.1;
+      }).length;
+      field.dispose();
+      return on;
+    };
+    expect(binsOnStairs([])).toBeGreaterThan(0);
+    expect(binsOnStairs(stairSpots())).toBe(0);
+  });
+
+  it('keeps every step of every house within reach of the spots that are kept free', () => {
+    const spots = stairSpots();
+    PLOTS.forEach((plot, i) => {
+      const { u0, u1, doorW, footW } = entryOf(plot);
+      for (const u of [u0, u1]) {
+        for (let w = doorW; w <= footW; w += 0.1) {
+          const { x, z } = inWorld(plot, u, w);
+          const near = spots.slice(i * 3, i * 3 + 3).map((a) => Math.hypot(a.x - x, a.z - z));
+          expect(Math.min(...near), plot.id).toBeLessThan(2.8);
+        }
+      }
+    });
   });
 
   it('makes walls whose lines close', () => {
