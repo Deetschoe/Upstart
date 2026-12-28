@@ -70,7 +70,7 @@ describe('a save', () => {
   it('is checked inside its fields', () => {
     for (const bad of [
       { slot: 4 },
-      { dollars: -1 },
+      { dollars: -1.5 },
       { dollars: 1e300 },
       { day: 0 },
       { bed: 'palace' },
@@ -83,6 +83,10 @@ describe('a save', () => {
     ]) {
       expect(parseCareer(saved({ ...full, ...bad })), JSON.stringify(bad)).toBeNull();
     }
+  });
+
+  it('keeps a debt to the police', () => {
+    expect(parseCareer(saved({ ...full, dollars: -50 }))?.dollars).toBe(-50);
   });
 
   it('does not carry along what it does not know', () => {

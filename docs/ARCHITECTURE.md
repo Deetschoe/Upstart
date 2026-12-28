@@ -132,6 +132,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
 | `district` | `layers/district-layer.ts` | `district/`    |
 | `airport`  | `layers/airport-layer.ts`  | `airport/`     |
 | `traffic`  | `layers/traffic-layer.ts`  | `traffic/`     |
+| `police`   | `layers/police-layer.ts`   | `wanted/`      |
 | `alamo`    | `layers/alamo-layer.ts`    | `alamo/`       |
 | `sound`    | `layers/sound-layer.ts`    | `audio/`       |
 
@@ -152,6 +153,8 @@ never imports the runtime, and the runtime never learns what a layer is about.
 - A layer whose `update` throws is dropped for the rest of the session and the game goes on.
 - `goal` is where the layer sends the player, and `compass` what else belongs on the strip at the top of
   the screen. `world/waypoint.ts` draws both, so a layer never draws an arrow of its own.
+- The police need the streets of one layer and the people of another. `wanted/bus.ts` is where each says
+  what it has and what was done; no layer imports another for it.
 - `host.stage(owner, people)` asks for people from the cast in particular places. When two owners
   want the same person, the story gets them.
 
@@ -270,7 +273,7 @@ one is built is in `career/entrance.ts`, and everything painted for it in `caree
 Mission bake, `content/models`, `content/sf`, `content/companies`, the calibration, an edit file for every tile and
 `credits.txt`. Of the sounds it takes only those `scripts/sound-pack/recipe.json` marks `library`, and
 the game plays those in place of the rest (`audio/public-sounds.ts`); `pnpm build:static:all-sounds`
-takes them all. It has no authoring endpoints and no relay, so no Invite button either, unless
+takes them all. The chase music in `local/wanted-music/` is never taken, except by `pnpm build:static:own-music`. It has no authoring endpoints and no relay, so no Invite button either, unless
 `VITE_ROOMS_URL` says where the rooms are: see section 8. `node scripts/check-bundle-budget.mjs`
 checks the 8 MB limit, which it counts as 8 MiB, on `dist/`. The city files are not in `dist/`, because
 only Story Mode, Online Mode and the airport download them.

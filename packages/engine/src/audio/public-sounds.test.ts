@@ -52,10 +52,9 @@ describe('the sounds of a public copy', () => {
     );
   });
 
-  it('stand in for one-shots with one-shots', () => {
+  it('stand in for one-shots with one-shots, and for a loop with a loop', () => {
     for (const [name, other] of Object.entries(STAND_INS)) {
-      expect(CUES[name as CueName].loop, name).toBeUndefined();
-      expect(CUES[other].loop, name).toBeUndefined();
+      expect(CUES[other].loop, name).toBe(CUES[name as CueName].loop);
     }
   });
 

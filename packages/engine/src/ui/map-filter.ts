@@ -35,6 +35,7 @@ const GROUP_OF: Readonly<Record<MapPin['kind'], MapGroup | null>> = Object.freez
   spot: null,
   friend: null,
   saved: 'home',
+  police: null,
 });
 
 /** What several of a kind are called, as their button says it. */
@@ -92,7 +93,7 @@ export function filterPins(pins: readonly MapPin[], filter: MapFilter): readonly
   if (groups.length === 0) return pins;
   return pins.flatMap((pin) => {
     // Whoever asks for cafes has not stopped wanting to know where their friends are.
-    if (pin.kind === 'friend') return [pin];
+    if (pin.kind === 'friend' || pin.kind === 'police') return [pin];
     const group = GROUP_OF[pin.kind];
     if (pin.mark !== undefined || pin.kind === 'home') return [pin];
     if (group === null) return [];

@@ -44,6 +44,8 @@ export interface TakingHooks {
   mayLend(): boolean;
   /** Where the player's hands and shoulders are meant to feel it. */
   tug(): void;
+  /** Somebody has just been pulled out of what they were driving. */
+  robbed?(): void;
   /** The player has just driven off in what was somebody else's. */
   took?(): void;
 }
@@ -72,6 +74,8 @@ export interface Taking {
     sees: (x: number, y: number, z: number, radiusM: number) => boolean,
   ): void;
   interact(): boolean;
+  /** Takes back everything the player ever drove off in. The one they still sit in stays. */
+  confiscate(): void;
   /** Another world. Nothing of this comes along. */
   clear(): void;
 }
@@ -208,6 +212,7 @@ export function createTaking(hooks: TakingHooks): Taking {
     if (car.kind === 'cyclist') mixer.cue('bikeMount', { at: car });
     else mixer.cue('carDoorOpen', { at: door });
     hooks.tug();
+    hooks.robbed?.();
   }
 
   function sit(car: Car, isOpen: boolean): void {
@@ -340,6 +345,10 @@ export function createTaking(hooks: TakingHooks): Taking {
       if (car.kind !== 'cyclist') mixer.cue(isOut ? 'lockHit' : 'carDoorPull', { at: car });
       grab = { car, atS: 0, isOut, isLocked: isOut, hasBroken: false };
       return true;
+    },
+
+    confiscate(): void {
+      for (const car of [...left]) drop(car);
     },
 
     clear(): void {

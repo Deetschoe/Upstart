@@ -19,6 +19,7 @@ const PITCH: Readonly<Record<VehicleKind, number>> = Object.freeze({
   truck: 0.62,
   bus: 0.56,
   cyclist: 0,
+  police: 1.06,
 });
 const HORN_HZ: Readonly<Record<VehicleKind, number>> = Object.freeze({
   waymore: 523,
@@ -29,6 +30,7 @@ const HORN_HZ: Readonly<Record<VehicleKind, number>> = Object.freeze({
   truck: 220,
   bus: 233,
   cyclist: 1568,
+  police: 415,
 });
 
 /** 1 beside it, 0 at the edge of earshot. */

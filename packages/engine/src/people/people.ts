@@ -12,6 +12,7 @@ import { IMPACTS } from '../audio/sfx.js';
 import type { LoadedCharacter } from '../character/loader.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { FocusTarget, WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
+import { reportCrime, reportOfficers } from '../wanted/bus.js';
 import type { Blocker } from '../world/blockers.js';
 import { createCrowd, type Crowd, type Scenery } from './body.js';
 import { createBubbles } from './bubbles.js';
@@ -46,6 +47,9 @@ const AFTER_TALK_S = 0.8;
 /** Long enough to turn round and say it. */
 const STOPPED_S = 2.2;
 const NEAR_CAR_M = 3.2;
+/** Slower than this they are pushed over, and only cross about it. On a bicycle it takes more. */
+const RUN_OVER_MPS = 3.5;
+const RIDDEN_OVER_MPS = 6;
 
 const STAFF_GREET_M = 3.6;
 const WAVE_M = 6.5;
@@ -194,6 +198,15 @@ export function createPeople(host: WorldHost): WorldLayer {
     bumped() {
       host.playPlayerLine?.('bump');
     },
+    harmed(who, how, speedMps) {
+      if (how === 'punched') {
+        // Taking a swing at anybody else is a disagreement.
+        if (who.duty !== null) reportCrime('officer');
+      } else if (how === 'beaten') reportCrime(who.duty === null ? 'knockout' : 'officer');
+      else if (speedMps > (how === 'car' ? RUN_OVER_MPS : RIDDEN_OVER_MPS)) {
+        reportCrime(who.duty === null ? 'runOver' : 'officer');
+      }
+    },
     random,
   });
   reportPedestrians(life.walkers);
@@ -204,6 +217,11 @@ export function createPeople(host: WorldHost): WorldLayer {
       return walker !== undefined && life.provoke(walker);
     },
     eject: life.eject,
+  });
+  reportOfficers({
+    deploy: life.deploy,
+    recall: life.recall,
+    isThere: (who) => life.walkers.includes(who),
   });
 
   const view: StreetView = {
@@ -293,7 +311,7 @@ export function createPeople(host: WorldHost): WorldLayer {
     };
     for (const who of life.walkers) {
       if (!life.isAbout(who) || isFloored(who) || who.doing === 'fuming') continue;
-      if (isFighting(who) || who.doing === 'flee') continue;
+      if (isFighting(who) || who.doing === 'flee' || who.duty !== null) continue;
       const serves = who.person?.serves === true || who.staged?.serves === true;
       if (serves && unheard(who) === null) continue;
       if (!consider(who.x, who.y, who.z)) continue;
@@ -312,7 +330,7 @@ export function createPeople(host: WorldHost): WorldLayer {
 
   function* focusable(): Iterable<Walker> {
     for (const who of life.walkers) {
-      if (!life.isAbout(who) || isFloored(who)) continue;
+      if (!life.isAbout(who) || isFloored(who) || who.duty !== null) continue;
       if (who === focused ? unseenS < OUT_OF_SIGHT_S : canBeSeen(who)) yield who;
     }
   }
@@ -326,7 +344,7 @@ export function createPeople(host: WorldHost): WorldLayer {
   };
 
   const answer = (who: Walker, tone: Tone): void => {
-    if (isFloored(who) || !life.isAbout(who)) return;
+    if (isFloored(who) || !life.isAbout(who) || who.duty !== null) return;
     const { person } = who;
     if (isBusyWithPlayer(who)) {
       voices.say(who, voiceId(who), soundOf('busy', random()), { loud: true });
@@ -423,6 +441,7 @@ export function createPeople(host: WorldHost): WorldLayer {
       if (who.greetCoolS > 0 || !life.isAbout(who) || isFloored(who)) continue;
       if (who.doing === 'chat' || who.doing === 'fuming' || who.doing === 'dodge') continue;
       if (isFighting(who) || who.doing === 'flee' || who.bout.waryS > 0) continue;
+      if (who.duty !== null) continue;
       const { person } = who;
       // Nobody passes the time of day with whoever just hit them.
       const cross = person !== null && memory.of(person.id).grudge !== null;
@@ -676,6 +695,7 @@ export function createPeople(host: WorldHost): WorldLayer {
       reportPedestrians([]);
       reportPunchable([]);
       reportGrievances(null);
+      reportOfficers(null);
       life.clear();
       undress();
     },

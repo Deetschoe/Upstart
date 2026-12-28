@@ -54,6 +54,7 @@ const KIND_WORDS: Readonly<Record<MapPin['kind'], string>> = Object.freeze({
   home: 'home house',
   saved: 'saved star favourite favorite',
   friend: 'friend',
+  police: '',
   spot: '',
 });
 

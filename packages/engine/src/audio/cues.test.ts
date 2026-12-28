@@ -40,8 +40,9 @@ describe('the sound pack', () => {
     );
     expect(
       readdirSync(SOUNDS)
-        // `early/` is the one of the first dozen that is too long for the first load.
-        .filter((name) => !name.startsWith('.') && name !== 'early')
+        // `early/` is the one of the first dozen that is too long for the first load, and `chase/`
+        // is music, which `chase-music.ts` plays.
+        .filter((name) => !name.startsWith('.') && !['early', 'chase'].includes(name))
         .sort(),
     ).toEqual([...HERE].sort());
   });

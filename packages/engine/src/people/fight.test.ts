@@ -284,6 +284,8 @@ describe('being hunted', () => {
     const look = strangerLook(41);
     const who = life.eject(2, 2, 0, look);
     expect(who.look).toBe(look);
+    // No small talk from them: at night it was 'Get home safe, okay?' to the thief.
+    expect(who.greetCoolS).toBeGreaterThan(30);
     Object.assign(who.bout, { temper: ORDINARY });
     expect(life.attackers).toHaveLength(0);
     run(1.5);

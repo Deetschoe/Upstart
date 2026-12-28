@@ -50,6 +50,16 @@ export const PEOPLE: readonly Person[] = Object.freeze([
   { skin: OLIVE, hair: 'side-part', hairColour: GREY, shirt: 0x9fb4c8 },
 ]);
 
+const NAVY = 0x1c2742;
+const PEAK = 0x141b2e;
+
+/** Who drives a police car: in the navy of the ones who get out of it (`wanted/uniform.ts`). */
+export const OFFICERS_AT_WHEEL: readonly Person[] = Object.freeze([
+  { skin: FAIR, hair: 'cap', hairColour: CHESTNUT, shirt: NAVY, hat: PEAK, glasses: 'dark' },
+  { skin: BROWN, hair: 'cap', hairColour: BLACK, shirt: NAVY, hat: PEAK, glasses: 'dark' },
+  { skin: TAN, hair: 'cap', hairColour: ESPRESSO, shirt: NAVY, hat: PEAK, glasses: 'dark' },
+]);
+
 /** Everybody on a bicycle. What they wear on top is the bicycle's own colour. */
 export const RIDERS: readonly Person[] = Object.freeze([
   { skin: FAIR, hair: 'short', hairColour: ESPRESSO, shirt: 0, hat: 0xf2f2ee, glasses: 'dark' },

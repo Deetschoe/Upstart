@@ -16,12 +16,18 @@ export const GIVEN_BACK = 'Given back';
 const PAID_HOME = 1;
 const SHORT_HOME = -2;
 
-export function sleepOn(state: CareerState, world: World, founder: FounderStage): CareerState {
+/** @param isInCell Somebody else said good night. What is to be read is read in the street. */
+export function sleepOn(
+  state: CareerState,
+  world: World,
+  founder: FounderStage,
+  isInCell = false,
+): CareerState {
   const { day } = state;
   let next = founder.endDay(state, world);
   if (day % DAYS_A_WEEK === 0) {
-    next = founder.endWeek(payWeek(next), world);
-  } else if (day === 1) {
+    next = founder.endWeek(payWeek(next, isInCell), world);
+  } else if (day === 1 && !isInCell) {
     next = withNotice(next, { title: 'Monday is over', lines: firstNight(state), button: 'Sleep' });
   }
   next = { ...next, day: day + 1, slot: 0, interview: null };
@@ -53,7 +59,7 @@ function firstNight(state: CareerState): readonly string[] {
   ];
 }
 
-function payWeek(state: CareerState): CareerState {
+function payWeek(state: CareerState, isInCell: boolean): CareerState {
   const bill = settleWeek(state);
   const earned = earnedSince(state, state.day - DAYS_A_WEEK + 1);
   const home = state.home + (bill.short > 0 ? SHORT_HOME : PAID_HOME);
@@ -79,7 +85,8 @@ function payWeek(state: CareerState): CareerState {
       `${money(bill.dollars)} left${bill.owed > 0 ? `, and ${money(bill.owed)} owed` : ''}.`,
     );
   }
-  return withNotice(paid, { title: `Week ${weekOf(state.day)}`, lines, button: 'Sleep' });
+  const title = `Week ${weekOf(state.day)}`;
+  return withNotice(paid, isInCell ? { title, lines } : { title, lines, button: 'Sleep' });
 }
 
 /** For the prompt at the bed. */

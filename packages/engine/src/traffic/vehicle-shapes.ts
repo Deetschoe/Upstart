@@ -30,6 +30,7 @@ const TEAL = new Color(0x1f8f8a);
 const TYRE = new Color(PALETTE.tyre);
 const BRAKE = new Color(0xff2a18);
 const AMBER = new Color(0xff9a1c);
+const BLUE = new Color(0x2a55ff);
 
 export interface VehicleShape {
   readonly paint: Shape;
@@ -644,43 +645,100 @@ function dome(): Shape {
   return shape;
 }
 
-function sedan(who?: 'player'): VehicleShape {
-  return car(
-    {
-      kind: 'sedan',
-      profile: profileOf('sedan', {
-        sill: 0.23,
-        tuck: 0.16,
-        shoulder: 0.1,
-        deck: [
-          [-2.3, 0.82],
-          [-2.2, 0.92],
-          [-1.45, 0.94],
-          [1.05, 0.88],
-          [1.8, 0.78],
-          [2.2, 0.7],
-          [2.3, 0.62],
-        ],
-      }),
-      house: {
-        z0: -1.72,
-        z1: 1.1,
-        r0: -1.02,
-        r1: 0.3,
-        y: 0.89,
-        roofY: 1.43,
-        half: 0.8,
-        roofHalf: 0.6,
-        posts: [0.48],
-      },
-      lights: { headY: 0.57, tailY: 0.72, headW: 0.36, headH: 0.12, tailW: 0.4, tailH: 0.13 },
-      doors: [-0.2, 0.82, -1.1],
-      who,
-    },
-    (_paint, trim) => {
-      badge(trim, 2.305, -0.36, 0.36, 0.42, 0.6, DARK);
-    },
-  );
+/** One body for two cars: somebody's saloon, and the one the police bought forty of. */
+const SALOON = {
+  profile: profileOf('sedan', {
+    sill: 0.23,
+    tuck: 0.16,
+    shoulder: 0.1,
+    deck: [
+      [-2.3, 0.82],
+      [-2.2, 0.92],
+      [-1.45, 0.94],
+      [1.05, 0.88],
+      [1.8, 0.78],
+      [2.2, 0.7],
+      [2.3, 0.62],
+    ],
+  }),
+  house: {
+    z0: -1.72,
+    z1: 1.1,
+    r0: -1.02,
+    r1: 0.3,
+    y: 0.89,
+    roofY: 1.43,
+    half: 0.8,
+    roofHalf: 0.6,
+    posts: [0.48],
+  },
+  lights: { headY: 0.57, tailY: 0.72, headW: 0.36, headH: 0.12, tailW: 0.4, tailH: 0.13 },
+  doors: [-0.2, 0.82, -1.1],
+} as const;
+
+function saloon(
+  kind: 'sedan' | 'police',
+  who: 'player' | undefined,
+  extra: (paint: Shape, trim: Shape, isFine: boolean) => void,
+): VehicleShape {
+  return car({ ...SALOON, kind, who }, extra);
+}
+
+const sedan = (who?: 'player'): VehicleShape =>
+  saloon('sedan', who, (_paint, trim) => {
+    badge(trim, 2.305, -0.36, 0.36, 0.42, 0.6, DARK);
+  });
+
+/** Where the saloon's flank bends, from above the sill to under the glass. */
+const DOOR_BANDS = [
+  [0.34, 0.52],
+  [0.52, 0.63],
+  [0.63, 0.77],
+  [0.77, 0.86],
+] as const;
+
+/**
+ * The black-and-white: the saloon with white doors, a white roof and a bar of lamps on it.
+ *
+ * Its blinkers are the bar, red and then blue. That is all the flashing there is. It lights
+ * nothing up, and costs what a blinker costs.
+ */
+function police(): VehicleShape {
+  const barY = SALOON.house.roofY + 0.075;
+  const shape = saloon('police', undefined, (_paint, trim, isFine) => {
+    const { profile, house } = SALOON;
+    if (isFine) {
+      // The gap between the two doors is the black underneath, which saves drawing the line. In
+      // bands, because the flank bulges: one flat sheet would lie inside it.
+      for (const [low, high] of DOOR_BANDS) {
+        flankPatch(trim, profile, -1.08, -0.21, low, high, WHITE, 0.012);
+        flankPatch(trim, profile, -0.19, 0.81, low, high, WHITE, 0.012);
+      }
+    } else {
+      flankPatch(trim, profile, -1.08, 0.81, 0.45, 0.78, WHITE, 0.03);
+    }
+    trim.box(
+      [0, house.roofY + 0.004, (house.r0 + house.r1) / 2],
+      [house.roofHalf * 2 - 0.03, 0.03, house.r1 - house.r0 - 0.03],
+      WHITE,
+    );
+    if (!isFine) return;
+    trim.box([0, barY - 0.045, -0.36], [1.16, 0.05, 0.3], DARK);
+    // The bar across the front that says it does not mind bumping into you.
+    for (const side of [-1, 1]) trim.box([0.42 * side, 0.55, 2.37], [0.07, 0.42, 0.1], DARK);
+    trim.box([0, 0.62, 2.36], [0.91, 0.07, 0.08], DARK);
+  });
+  const lamp = (side: number, colour: Color): Shape =>
+    new Shape()
+      .box([0.33 * side, barY + 0.03, -0.36], [0.48, 0.15, 0.28], colour, 1, 0.92)
+      .box([0.2 * side, 0.62, 2.39], [0.16, 0.05, 0.03], colour, 1);
+  const sign = new Shape();
+  for (const side of [-1, 1]) {
+    // In the middle of the two doors, whichever way it reads.
+    sign.text('POLICE', [0.935 * side, 0.64, -0.135], [0, 0, -side], [side, 0, 0], 0.2, INK);
+  }
+  sign.text('POLICE', [0, 0.86, -2.32], [-1, 0, 0], [0, 0, -1], 0.09, WHITE);
+  return { ...shape, blinkers: [lamp(1, BRAKE), lamp(-1, BLUE)], signs: [sign] };
 }
 
 function hatch(who?: 'player'): VehicleShape {
@@ -1419,6 +1477,7 @@ export function createTrafficShapes(): TrafficShapes {
       truck: truck(),
       bus: bus(),
       cyclist: cyclist(),
+      police: police(),
     },
     vacant: {
       sedan: sedan('player'),

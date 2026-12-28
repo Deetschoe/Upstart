@@ -25,6 +25,7 @@ import { daySkyMs } from './day-sky.js';
 import { CAREER_HOME } from './home.js';
 import { createCareerScreens, type TargetPlace } from './screens.js';
 import { createSharedMoney } from './shared-money.js';
+import { isInCustody, whenArrested } from '../wanted/bus.js';
 
 /** Whoever was shown the way to a door can see it from here. */
 const ARRIVED_M = 9;
@@ -161,6 +162,14 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
 
     const money = createSharedMoney(wallet, director, kind);
 
+    // A night in a cell is a night: the same rules as going to bed early, wherever that was.
+    const unwatchArrest = whenArrested(() => {
+      screens.stop();
+      money.share();
+      if (isCareer) director.sleep(true);
+      money.share();
+    });
+
     function goalNow(): LayerGoal | null {
       if (frameNow?.world !== 'city') return null;
       // What the player asked to be shown last, then the next door of a round.
@@ -183,7 +192,9 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
         if (asked !== null && Math.hypot(asked.x - x, asked.z - z) < ARRIVED_M) shown = null;
         screens.update(frame);
         // Not over an elevator's buttons, in the middle of a door, or behind a menu.
-        if (!frame.held && frame.player.alive && companies.busy !== true) screens.showPage();
+        if (!frame.held && frame.player.alive && companies.busy !== true && !isInCustody()) {
+          screens.showPage();
+        }
         money.share();
       },
       prompt: () => screens.prompt() ?? companies.prompt?.() ?? null,
@@ -218,6 +229,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
         companies.vacate?.();
       },
       dispose(): void {
+        unwatchArrest();
         screens.dispose();
         companies.dispose();
       },

@@ -28,6 +28,8 @@
  * side: this file is only told a gain and a pan.
  */
 
+import { createChaseMusic, hasOwnChaseMusic } from './chase-music.js';
+import { CHASE_SETTINGS } from './chase-settings.js';
 import { CUE_BANK } from './cue-bank.js';
 import { createCuePlayer, type CueLoop, type CueOptions } from './cue-player.js';
 import type { Listener } from './cue-choice.js';
@@ -137,6 +139,10 @@ export interface Mixer {
    * note it stopped on and an impact scheduled a moment before the pause still lands after it.
    */
   setPaused(paused: boolean): void;
+  /** The music of being wanted, by the number of stars. `0` fades it out. */
+  chase(stars: number): void;
+  /** Quieter, behind a menu that does not stop the world. */
+  duckChase(isDucked: boolean): void;
   dispose(): void;
 }
 
@@ -218,6 +224,8 @@ export function createSilentMixer(): Mixer {
     loadClip: () => Promise.resolve(null),
     wake: () => {},
     setPaused: () => {},
+    chase: () => {},
+    duckChase: () => {},
     dispose: () => {},
   };
 }
@@ -247,6 +255,11 @@ export function createMixer(): Mixer {
   trim.gain.value = CEILING_TRIM;
   ceiling.connect(trim).connect(master);
   const cues = createCuePlayer(context, ceiling, CUE_BANK);
+  const chase = createChaseMusic(context, ceiling, { hasOwnTracks: hasOwnChaseMusic });
+  chase.setGain(CHASE_SETTINGS.gain);
+  const unwatchChase = CHASE_SETTINGS.watch(() => {
+    chase.setGain(CHASE_SETTINGS.gain);
+  });
   let ear: Listener = { x: 0, z: 0, forwardX: 0, forwardZ: -1 };
 
   /** Everybody else's voice, on its own level under the master one. */
@@ -747,8 +760,18 @@ export function createMixer(): Mixer {
       }
     },
 
+    chase(stars): void {
+      chase.play(stars);
+    },
+
+    duckChase(isDucked): void {
+      chase.duck(isDucked);
+    },
+
     dispose(): void {
       closeController();
+      unwatchChase();
+      chase.dispose();
       disposed = true;
       window.removeEventListener('pointerdown', wake);
       window.removeEventListener('keydown', wake);

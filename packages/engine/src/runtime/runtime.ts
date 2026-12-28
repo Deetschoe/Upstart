@@ -185,6 +185,8 @@ import type { GameMode as SessionMode, LoadProgress } from '../ui/main-menu.js';
 import { menuPadOwnsInput } from '../ui/menu-pad.js';
 import { standardMenuSettings } from '../ui/menu-view.js';
 import { speechMenuRow } from '../ui/speech-menu.js';
+import { chaseMenuRows } from '../ui/chase-menu.js';
+import { isInCustody, policePins, wantedStars } from '../wanted/bus.js';
 import { voiceMenuRows } from '../ui/voice-menu.js';
 import {
   createPauseMenu,
@@ -623,8 +625,8 @@ const MAP_CUES: Readonly<Record<MapSound, CueName>> = Object.freeze({
 const WAY_CUES: Readonly<
   Record<WaypointCue, { readonly name: CueName; readonly strength: number }>
 > = Object.freeze({
-  set: { name: 'waypoint', strength: 1 },
-  clear: { name: 'uiBack', strength: 1 },
+  set: { name: 'pinDrop', strength: 1 },
+  clear: { name: 'pinPull', strength: 1 },
   onTrack: { name: 'uiSelect', strength: 0.6 },
   arrived: { name: 'arrived', strength: 1 },
 });
@@ -2736,12 +2738,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       health <= 0 &&
       vehicleNet === null &&
       !netRespawnPending &&
+      // Whoever goes down while they are wanted gets up at the police station.
+      wantedStars() === 0 &&
+      !isInCustody() &&
       elapsedS - diedAtS > RESPAWN_DELAY_S
     );
   }
 
   /** The offline respawn: what the relay does for a connected player, without the relay. */
-  function respawn(): void {
+  function respawn(at: { readonly x: number; readonly z: number } = player.position): void {
     if (mode === 'driving') {
       exitVehicle();
     }
@@ -2752,7 +2757,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     layers?.vacate();
     if (sfPreview !== null) {
       // The nearest street to wherever that was. Back to the first one would be an hour's walk.
-      arriveInSf(player.position.x, player.position.z);
+      arriveInSf(at.x, at.z);
     } else {
       placePlayer({ x: spawnX, z: spawnZ, headingRad: MISSION_START.headingRad });
     }
@@ -2761,6 +2766,35 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   /** A blow that shook them, which is not how a drink too many wears one down. */
   let lastKnockAtS = -Infinity;
+  /** Where somebody the relay is about to raise is to wake, in place of where it says. */
+  let wakeSpot: { readonly x: number; readonly z: number } | null = null;
+
+  /** Out of whatever the player was in or up to, and onto the pavement at (x, z), well again. */
+  function wakeAt(x: number, z: number): void {
+    controller.flying = false;
+    if (vehicleNet === null) {
+      respawn({ x, z });
+      return;
+    }
+    // Health and cars are the relay's there. Only the walk is not.
+    if (health <= 0) {
+      wakeSpot = { x, z };
+      return;
+    }
+    layers?.vacate();
+    if (mode === 'driving') {
+      exitVehicle();
+      releaseSharedDrive();
+    } else if (mode === 'passenger') {
+      exitPassenger(true);
+    }
+    flight.cancel();
+    animator?.hold(null);
+    const { player: spot } = streetInSf(x, z);
+    placePlayer(spot);
+    moveTrashTo(spot.x, spot.z);
+    applyCameraOwner();
+  }
 
   function applyDamage(amount: number, reaction: boolean): void {
     // Creative is invulnerable at the single choke point every damage source already goes
@@ -2920,6 +2954,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       mixer.play('carEnter');
     }
     haptics.play('carDoor');
+    if (riding === 'car') mixer.cue('seatBelt', { delayS: 0.55 });
     // The engine starts with the door, not with the throttle: an idling car you are sitting in
     // is the sound that tells you the mode changed. `engineGain` keeps it under everything else
     // until you actually pull away. A bicycle has none.
@@ -3398,7 +3433,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   /** Only for the fun of it: where time or a trip across town means something, nobody skips it. */
   const mayGoThere = (): boolean =>
-    session === 'free' && sfPreview !== null && health > 0 && !held && !layersBusy();
+    session === 'free' &&
+    sfPreview !== null &&
+    health > 0 &&
+    !held &&
+    !layersBusy() &&
+    wantedStars() === 0;
 
   /** What the city's ground is, on the model and on the land that a layer has added to it. */
   function landInSf(
@@ -3634,6 +3674,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       },
       extra: [
         speechMenuRow(mixer),
+        ...chaseMenuRows(),
         ...voiceMenuRows(voiceSettings, () => {
           voicePicked = true;
         }),
@@ -3649,8 +3690,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (open) {
         haptics.stop();
         mixer.setPaused(pauseStopsWorld());
+        mixer.duckChase(true);
       } else {
         mixer.setPaused(false);
+        mixer.duckChase(false);
         if (voicePicked) {
           voicePicked = false;
           playerVoice.sample();
@@ -3725,7 +3768,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         },
       });
     }
-    if (vehicleNet === null && health > 0) {
+    // Each of these is a way out of a chase, and none of them is running away.
+    if (vehicleNet === null && health > 0 && wantedStars() === 0) {
       // From a shop it would be parked in the building overhead, where nobody could reach it.
       const inRoom = (layers?.room ?? null) !== null;
       if (session !== 'story' && mode !== 'driving' && !inRoom) {
@@ -3854,7 +3898,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * Everything that can go wrong is a download, and leaves the player where they were.
    */
   async function travel(to: Destination): Promise<boolean> {
-    if (travelling || vehicleNet !== null) {
+    if (travelling || vehicleNet !== null || wantedStars() > 0) {
       return false;
     }
     travelling = true;
@@ -4061,6 +4105,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     slowRide(kept) {
       rideKept *= kept;
     },
+    wakeAt,
+    lessMotion: () => accessibility.reduceMotion,
     bagWithinM: (x, z, headingRad) => trash.nearestBagDistanceM(x, z, headingRad),
     padLabels: () => (padInUse ? gamepad.labels : null),
     sit: (seated) => animator?.hold(seated ? 'driving' : null) ?? false,
@@ -4428,15 +4474,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let pinsShown: readonly MapPin[] = [];
   let pinsFrom: readonly MapPin[] | null = null;
   let friendsFrom: readonly MapPin[] | null = null;
+  let policeFrom: readonly MapPin[] | null = null;
   let pinsWorld: 'mission' | 'city' | null = null;
   let savedFrom = -1;
   function pinsNow(): readonly MapPin[] {
     const world = sfPreview === null ? 'mission' : 'city';
     const added = layers?.pins ?? NO_MAP_PINS;
     const friends = company.pins(performance.now());
+    const police = policePins();
     if (
       added !== pinsFrom ||
       friends !== friendsFrom ||
+      police !== policeFrom ||
       world !== pinsWorld ||
       savedPlaces.version !== savedFrom
     ) {
@@ -4445,12 +4494,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       pinsFrom = added;
       friendsFrom = friends;
       savedFrom = savedPlaces.version;
+      policeFrom = police;
       pinsWorld = world;
       // What a layer adds stands in the city. The Mission block has its own streets.
       pinsShown =
         world === 'mission'
           ? PLACE_PINS.mission
-          : withSavedPins([...PLACE_PINS.city, ...SIGHT_PINS, ...added, ...friends], savedPlaces);
+          : withSavedPins(
+              [...PLACE_PINS.city, ...SIGHT_PINS, ...added, ...friends, ...police],
+              savedPlaces,
+            );
     }
     return pinsShown;
   }
@@ -6184,11 +6237,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // relief to bury a character in.
       // The relay's ring is drawn round the middle of a tile, which is indoors. Street height
       // too, because the roof is no place to come back to life.
-      carBlockers.refresh(x, z);
+      const at = wakeSpot ?? { x, z };
+      wakeSpot = null;
+      carBlockers.refresh(at.x, at.z);
       const spot =
         sfPreview === null
-          ? streetSpot({ x, z }, carBlockers.list, surfaceAt)
-          : streetInSf(x, z).player;
+          ? streetSpot(at, carBlockers.list, surfaceAt)
+          : streetInSf(at.x, at.z).player;
       controller.teleport(spot.x, drivableHeightAt(spot.x, spot.z), spot.z);
       // Stand up: `death` clamps and holds, and this is the moment it stops being right.
       animator?.release();

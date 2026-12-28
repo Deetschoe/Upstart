@@ -109,6 +109,7 @@ const MANIFEST = {
     rangeM: 25,
     when: 'the handle, getting into the driving seat',
   },
+  seatBelt: { group: 'car', takes: 1, gain: 0.3, gapS: 1, when: 'buckling up' },
   engineStart: { group: 'car', takes: 1, gain: 0.4, rangeM: 30, when: 'sitting down to drive' },
   gearShift: { group: 'car', takes: 2, gain: 0.25, gapS: 0.7, when: 'speeding up through a gear' },
   airBrake: {
@@ -148,6 +149,27 @@ const MANIFEST = {
     vary: STEADY,
     when: 'a robotaxi taking you on, turning you down or letting you out',
   },
+
+  // ---- the police ------------------------------------------------------------
+  wantedStar: { group: 'story', takes: 1, gain: 0.6, vary: STEADY, when: 'one more star' },
+  sirenFar: { ...AMBIENT, gain: 0.4, when: 'the police on their way' },
+  policeRadio: {
+    group: 'car',
+    takes: 1,
+    gain: 0.4,
+    rangeM: 40,
+    gapS: 9,
+    vary: STEADY,
+    when: 'officers getting out, and having you',
+  },
+  siren: { ...AMBIENT, gain: 0.6, rangeM: 170, when: 'a police car after you' },
+  radioSquawk: { group: 'car', takes: 3, gain: 0.3, rangeM: 40, gapS: 3, when: 'their radio' },
+  cuffs: { group: 'car', takes: 1, gain: 0.55, when: 'being arrested' },
+  starHidden: { group: 'story', takes: 1, gain: 0.32, vary: STEADY, when: 'losing sight of you' },
+  starSeen: { group: 'story', takes: 1, gain: 0.26, vary: STEADY, when: 'seeing you again' },
+  gotAway: { group: 'story', takes: 1, gain: 0.45, vary: STEADY, when: 'the police giving up' },
+  releaseSlip: { group: 'ui', takes: 1, gain: 0.4, when: 'the paper you are let go with' },
+  spikes: { group: 'car', takes: 1, gain: 0.7, rangeM: 90, when: 'driving over a spike strip' },
 
   // ---- the city around you ---------------------------------------------------
   ambTraffic: { ...AMBIENT, gain: 0.32, when: 'streets, busier by day' },
@@ -193,6 +215,7 @@ const MANIFEST = {
   drink: { group: 'shop', takes: 2, gain: 0.35, when: 'drinking' },
   eat: { group: 'shop', takes: 2, gain: 0.35, when: 'eating' },
   clothes: { group: 'shop', takes: 3, gain: 0.45, when: 'putting something on or taking it off' },
+  debtPaid: { group: 'shop', takes: 1, gain: 0.35, vary: STEADY, when: 'owing nothing again' },
   refused: { group: 'shop', takes: 2, gain: 0.3, vary: STEADY, when: 'not enough money or room' },
 
   // ---- the laptop, building, bins --------------------------------------------
@@ -260,6 +283,13 @@ const MANIFEST = {
   mapClose: { ...UI, takes: 1, gain: 0.3, when: 'folding the map away' },
   slot: { ...UI, takes: 3, gain: 0.2, when: 'another slot in hand' },
   bagOpen: { ...UI, takes: 2, gain: 0.3, when: 'opening the bag' },
+  stamp: { ...UI, takes: 1, gain: 0.5, when: 'a stamp coming down on paper' },
+  pinDrop: { ...UI, takes: 1, gain: 0.4, when: 'putting a waypoint on the map' },
+  pinPull: { ...UI, takes: 1, gain: 0.3, when: 'taking it off again' },
+  mapNotch: { ...UI, takes: 3, gain: 0.14, gapS: 0.07, when: 'the map one step nearer or further' },
+  filterPop: { ...UI, takes: 3, gain: 0.22, when: 'showing or hiding a kind of place' },
+  cardSlide: { ...UI, takes: 2, gain: 0.2, gapS: 0.08, when: 'another card on the first screen' },
+  friendPing: { ...UI, takes: 1, gain: 0.25, when: 'a friend coming into the room' },
   chatOpen: { ...UI, takes: 1, gain: 0.25, when: 'opening the chat' },
 } as const satisfies Readonly<Record<string, CueSpec>>;
 

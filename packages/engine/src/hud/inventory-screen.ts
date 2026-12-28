@@ -826,7 +826,9 @@ export function createInventoryScreen(
       // The count is the answer to "how much can I carry", asked and answered without the
       // player having to count boxes.
       const filled = state.slots.reduce<number>((total, slot) => total + (slot ? 1 : 0), 0);
-      const money = state.dollars === undefined ? '' : ` · $${String(state.dollars)}`;
+      const { dollars } = state;
+      const money =
+        dollars === undefined ? '' : ` · ${dollars < 0 ? '-' : ''}$${String(Math.abs(dollars))}`;
       const heading = `Inventory — ${String(filled)} / ${String(slotCount)}${money}`;
       if (bagLabel.textContent !== heading) {
         bagLabel.textContent = heading;

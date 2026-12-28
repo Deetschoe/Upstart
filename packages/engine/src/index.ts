@@ -514,9 +514,11 @@ export type {
 } from './ui/main-menu.js';
 export { standardMenuSettings } from './ui/menu-view.js';
 export { voiceMenuRows } from './ui/voice-menu.js';
+export { chaseMenuRows } from './ui/chase-menu.js';
 export { createVoiceSettings } from './audio/voice-settings.js';
 export { voiceLineUrl } from './audio/voice-lines.js';
 export { CUE_BANK } from './audio/cue-bank.js';
+export { useOwnChaseMusic } from './audio/chase-music.js';
 export { warmSfPreview } from './world/sf-files.js';
 export { pictureQuality } from './ui/picture-quality.js';
 export type { PictureQuality, PictureQualityMode } from './ui/picture-quality.js';

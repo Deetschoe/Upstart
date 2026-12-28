@@ -81,7 +81,7 @@ export interface WeekBill extends Purse {
 export function settleWeek(purse: Purse): WeekBill {
   const rent = BED_FACTS[purse.bed].rentDollars;
   const due = rent + LIVING_DOLLARS;
-  const paid = Math.min(due, purse.dollars);
+  const paid = Math.max(0, Math.min(due, purse.dollars));
   const short = due - paid;
   return {
     rent,

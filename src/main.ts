@@ -19,6 +19,8 @@ import {
   standardMenuSettings,
   voiceLineUrl,
   voiceMenuRows,
+  chaseMenuRows,
+  useOwnChaseMusic,
   warmSfPreview,
   type LoadProgress,
   type MenuChoice,
@@ -38,6 +40,9 @@ import type { Disposable, Game } from './game.js';
 
 // `pnpm build:static` publishes only the recordings that may be. See `audio/public-sounds.ts`.
 if (import.meta.env['VITE_SOUNDS'] === 'public') CUE_BANK.publishedOnly();
+// Music for the chase that somebody put into `local/wanted-music`, which is not in the repository.
+// A build has it only if `pnpm build:static:own-music` made it.
+if (import.meta.env.DEV || import.meta.env['VITE_CHASE_MUSIC'] === 'own') useOwnChaseMusic();
 
 /**
  * The Upstart client shell.
@@ -287,13 +292,16 @@ async function playFromMenu(container: HTMLElement, pictures: PictureStore): Pro
       accessibility,
       controller,
       onVibrationChange: haptics.sample,
-      extra: voiceMenuRows(voices, () => {
-        // No world yet and so no mixer: the page can play one small file by itself.
-        hearing?.pause();
-        if (voices.voice === 'off') return;
-        hearing = new Audio(voiceLineUrl(voices.voice, 'hello', 0));
-        void hearing.play().catch(() => undefined);
-      }),
+      extra: [
+        ...chaseMenuRows(),
+        ...voiceMenuRows(voices, () => {
+          // No world yet and so no mixer: the page can play one small file by itself.
+          hearing?.pause();
+          if (voices.voice === 'off') return;
+          hearing = new Audio(voiceLineUrl(voices.voice, 'hello', 0));
+          void hearing.play().catch(() => undefined);
+        }),
+      ],
     }),
     onFeedback: (kind, device) => {
       padInHand = device === 'pad';

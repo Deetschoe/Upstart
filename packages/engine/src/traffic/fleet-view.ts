@@ -66,12 +66,16 @@ const BUS_CREAM = new Color(0xe9e4d6);
 /** Brighter than white, so that a lamp reads as lit at noon. */
 const LIT = new Color(2.6, 2.6, 2.6);
 const SHADE = new Color(0x000000);
+const POLICE_BLACK = new Color(0x1b1d22);
+/** Turns of the bar a second. Under three flashes, which is where flashing begins to hurt. */
+const BAR_HZ = 1.6;
 /** Nearer than this to the camera, bodywork is cut open by the front of the view. */
 const LENS_M = 0.25;
 
 export function paintOf(kind: VehicleKind, look: number): Color {
   const from = (list: readonly Color[]): Color => list[look % list.length] ?? WHITE;
   if (kind === 'waymore') return WAYMORE_WHITE;
+  if (kind === 'police') return POLICE_BLACK;
   if (kind === 'van') return from(VAN_PAINTS);
   if (kind === 'truck') return from(CAB_PAINTS);
   if (kind === 'bus') return BUS_CREAM;
@@ -175,6 +179,7 @@ export function createFleetView(
   }
   const calmIds = shapes.drivers.calm.map(solid);
   const angryIds = shapes.drivers.angry.map(solid);
+  const policeIds = shapes.drivers.police.map(solid);
   const riderIds = shapes.drivers.riders.map(solid);
   const cranksId = solid(shapes.cranks);
   const pedalId = solid(shapes.pedal);
@@ -368,8 +373,15 @@ export function createFleetView(
     }
 
     const seat = SEATS[kind];
-    if (isNear && !car.isTaken && seat !== null) {
-      const people = kind === 'cyclist' ? riderIds : car.isAngry ? angryIds : calmIds;
+    if (isNear && !car.isTaken && !car.isVacant && seat !== null) {
+      const people =
+        kind === 'cyclist'
+          ? riderIds
+          : kind === 'police'
+            ? policeIds
+            : car.isAngry
+              ? angryIds
+              : calmIds;
       local.makeTranslation(seat[0], seat[1], seat[2]);
       show(
         slot.parts[DRIVER] ?? 0,
@@ -383,12 +395,17 @@ export function createFleetView(
       : car.loose !== null || car.accelMps2 < -0.7 || car.speedMps < 0.2;
     if (isBraking) show(slot.parts[BRAKE] ?? 0, id.brake, shell);
     else body.setVisibleAt(slot.parts[BRAKE] ?? 0, false);
-    const isBlink = (elapsedS * 1.5 + car.id * 0.37) % 1 < 0.55;
-    const signal = car.isTaken ? 0 : signalOf(car);
+    const isPolice = kind === 'police';
+    // By its place in the row and not by its number: theirs run below zero.
+    const beat = (elapsedS * (isPolice ? BAR_HZ : 1.5) + Math.abs(car.id) * 0.37) % 1;
+    const isBlink = beat < (isPolice ? 0.5 : 0.55);
+    const signal = car.isTaken || isPolice ? 0 : signalOf(car);
     const isHazard = car.hazardsS > 0;
     if (isBlink && (isHazard || signal > 0)) show(slot.parts[LEFT] ?? 0, id.left, shell);
     else body.setVisibleAt(slot.parts[LEFT] ?? 0, false);
-    if (isBlink && (isHazard || signal < 0)) show(slot.parts[RIGHT] ?? 0, id.right, shell);
+    // Two ends of a bar take turns. Two blinkers do not.
+    if (isBlink !== isPolice && (isHazard || signal < 0))
+      show(slot.parts[RIGHT] ?? 0, id.right, shell);
     else body.setVisibleAt(slot.parts[RIGHT] ?? 0, false);
 
     if (isNear && id.glass !== null) {

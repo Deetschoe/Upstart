@@ -30,7 +30,9 @@ export type Doing =
   /** After the player with their fists up: running, closing in, or waiting for a turn. */
   | 'hunt'
   | 'swing'
-  | 'flee';
+  | 'flee'
+  /** In uniform, and wherever whoever sent them wants them. */
+  | 'duty';
 
 /** Somewhere to be: a post on the pavement, or where a story step put them. */
 export interface Spot {
@@ -40,6 +42,14 @@ export interface Spot {
   /** Left out, the street. */
   readonly y?: number | undefined;
   readonly seated: boolean;
+}
+
+/** Where an officer has to be, and how fast. Rewritten by whoever sent them. */
+export interface Duty {
+  x: number;
+  z: number;
+  headingRad: number;
+  paceMps: number;
 }
 
 export type Reaction = 'again' | 'bumped' | 'punched' | 'missed' | 'hitByCar' | 'hitByBike';
@@ -56,6 +66,8 @@ export interface Walker {
   readonly seed: number;
   staged: StagedPerson | null;
   spot: Spot | null;
+  /** Only an officer has one. They come and go with the police, not with the crowd. */
+  duty: Duty | null;
 
   x: number;
   y: number;
@@ -136,6 +148,7 @@ export function createWalker(
     seed,
     staged: null,
     spot: null,
+    duty: null,
     x,
     y: 0,
     z,

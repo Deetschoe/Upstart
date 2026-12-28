@@ -74,7 +74,8 @@ const FIELDS: Readonly<Record<keyof CareerState, Check>> = Object.freeze({
   seed: isWhole,
   day: isDay,
   slot: (value) => isCount(value) && Number(value) <= DAY_SPENT,
-  dollars: isCount,
+  // Below nothing after a fine nobody could pay.
+  dollars: isWhole,
   owed: isCount,
   bed: among(BEDS),
   home: isWhole,

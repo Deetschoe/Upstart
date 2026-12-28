@@ -28,6 +28,9 @@ export const WITHHELD: Readonly<Partial<Record<CueName, readonly number[] | 'all
     airBrake: 'all',
     crashDebris: [1, 3],
     taxiHum: 'all',
+    wantedStar: 'all',
+    sirenFar: 'all',
+    policeRadio: 'all',
     ambTraffic: 'all',
     ambWind: 'all',
     ambBirds: 'all',
@@ -66,7 +69,7 @@ export const WITHHELD: Readonly<Partial<Record<CueName, readonly number[] | 'all
 
 /**
  * For the cues left with nothing. Any not named here is background, and is simply not there:
- * a loop has no stand-in that would not sound like something else.
+ * a loop has no stand-in that would not sound like something else, but for the one siren.
  */
 export const STAND_INS: Readonly<Partial<Record<CueName, CueName>>> = Object.freeze({
   stepPavement: 'stepTar',
@@ -78,6 +81,9 @@ export const STAND_INS: Readonly<Partial<Record<CueName, CueName>>> = Object.fre
   flyLand: 'landHard',
   carDoorOpen: 'carDoorPull',
   engineStart: 'gearShift',
+  wantedStar: 'stamp',
+  sirenFar: 'siren',
+  policeRadio: 'radioSquawk',
   till: 'coinsOut',
   shipped: 'objectiveDone',
   craft: 'buildPlace',

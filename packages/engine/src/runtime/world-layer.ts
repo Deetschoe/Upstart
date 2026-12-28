@@ -270,6 +270,13 @@ export interface WorldHost {
   ): WorldPose | null;
   /** What the player drives went through something, and keeps this share of its speed, `0`–`1`. */
   slowRide?(kept: number): void;
+  /**
+   * Out of whatever the player was in or doing, and onto the pavement by (x, z), well again, with
+   * their own car at the kerb. Among friends the relay sees to the health and to the cars.
+   */
+  wakeAt?(x: number, z: number): void;
+  /** They have asked for less movement on the screen. */
+  lessMotion?(): boolean;
   /** How far the nearest rubbish bag is that a punch from here would land on, `null` for none. */
   bagWithinM?(x: number, z: number, headingRad: number): number | null;
   /** Dresses the player in this for as long as the world is up. */

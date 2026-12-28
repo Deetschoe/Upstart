@@ -504,7 +504,7 @@ export function createCareer(options: CareerOptions): Career {
       return feedback;
     },
     moved(dollars, text, isRefund = false) {
-      const next = withMoney(state, dollars, isRefund ? GIVEN_BACK : text);
+      const next = withMoney(state, dollars, isRefund ? GIVEN_BACK : text, true);
       if (next !== state) commit(next);
     },
     bed: () => BED_FACTS[state.bed].looks,
@@ -520,10 +520,10 @@ export function createCareer(options: CareerOptions): Career {
       });
     },
     page,
-    sleep() {
+    sleep(isInCell) {
       lately = null;
       playing = null;
-      commit(sleepOn(state, world, founder));
+      commit(sleepOn(state, world, founder, isInCell));
     },
     sleepPrompt: () => sleepPromptOf(state),
     summary: () => summaryOf(state),

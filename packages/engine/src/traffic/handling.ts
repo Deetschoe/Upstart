@@ -13,8 +13,8 @@ import { DEFAULT_VEHICLE_TUNING, type VehicleTuning } from '../vehicle/vehicle-m
 import type { Car } from './driving.js';
 import { VEHICLES, type VehicleKind } from './vehicles.js';
 
-/** Everything but the robotaxi, which nobody can take. */
-export type TakeableKind = Exclude<VehicleKind, 'waymore'>;
+/** Everything but the robotaxi, which nobody can take, and the police, who would mind. */
+export type TakeableKind = Exclude<VehicleKind, 'waymore' | 'police'>;
 
 interface Manner {
   /** Next to the player's own car. */
@@ -167,7 +167,7 @@ export function rideOf(
   hooks: Pick<LoanedRide, 'follow' | 'giveBack' | 'isOpen'>,
 ): LoanedRide | null {
   const { kind, spec } = car;
-  if (kind === 'waymore') return null;
+  if (kind === 'waymore' || kind === 'police') return null;
   const isBike = kind === 'cyclist';
   return {
     kind: isBike ? 'bike' : 'car',

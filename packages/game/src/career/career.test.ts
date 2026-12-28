@@ -55,6 +55,18 @@ function workAt(career: Career, companyId: string, score = 0.9, more: Partial<Wo
 }
 
 describe('the first three days', () => {
+  it('has nothing to read after a first night in a cell, and the bill after a seventh', () => {
+    const first = careerAt({ day: 1, dollars: -30 });
+    first.sleep(true);
+    expect(first.page()).toBeNull();
+    expect(first.card()?.when).toBe('Tuesday 5 January, morning');
+
+    const seventh = careerAt({ day: 7, dollars: 600 });
+    seventh.sleep(true);
+    expect(seventh.page()?.title).toBe('Week 1');
+    expect(JSON.stringify(seventh.page())).not.toContain('Sleep');
+  });
+
   it('lead from the pavement to a job, some money and a bed', () => {
     const career = createCareer({ storage: memoryStorage(), catalogue: CITY, seed: 3 });
     // Day one: arrive, walk to an employer, a short talk, a shift, pay, home.
@@ -392,5 +404,30 @@ describe('the director', () => {
     expect(Math.sign(left.x - door.x)).toBe(-Math.sign(right.x - door.x));
     career.heard(left.talkId, null);
     expect(career.outdoors()).toHaveLength(1);
+  });
+});
+
+describe('a fine from the police', () => {
+  it('may leave less than nothing, and the next pay makes it good', () => {
+    const career = careerAt({ dollars: 20, goodBy: { errands: 1 } });
+    career.moved(-50, 'Fine, San Francisco Police');
+    expect(career.dollars).toBe(-30);
+    expect(career.card()?.dollars).toBe(-30);
+    career.moved(100, 'Made in the city');
+    expect(career.dollars).toBe(70);
+  });
+
+  it('is no way round the rent', () => {
+    const until = (dollars: number): Career => {
+      const career = careerAt({ day: 7, slot: 0, dollars, bed: 'bunk' });
+      career.sleep();
+      return career;
+    };
+    const rich = until(2000);
+    expect(rich.dollars).toBeLessThan(2000);
+    // Nothing is taken from somebody who has less than nothing: all of it is owed.
+    const broke = until(-30);
+    expect(broke.dollars).toBe(-30);
+    expect(broke.summary().owed).toBe(2000 - rich.dollars);
   });
 });

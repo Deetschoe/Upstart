@@ -1,7 +1,7 @@
 /** What drives about: sizes and manners, for the driving and for the drawing. */
 
 export type VehicleKind =
-  'waymore' | 'sedan' | 'hatch' | 'pickup' | 'van' | 'truck' | 'bus' | 'cyclist';
+  'waymore' | 'sedan' | 'hatch' | 'pickup' | 'van' | 'truck' | 'bus' | 'cyclist' | 'police';
 
 export interface VehicleSpec {
   readonly lengthM: number;
@@ -116,6 +116,19 @@ export const VEHICLES: Readonly<Record<VehicleKind, VehicleSpec>> = Object.freez
     accelMps2: 1.2,
     pace: 0.5,
     share: 6,
+  },
+  /** Never one of the crowd: `wanted/` sends for it, and drives it. */
+  police: {
+    lengthM: 4.6,
+    widthM: 1.82,
+    heightM: 1.56,
+    wheelBaseM: 2.72,
+    noseM: 0.88,
+    wheelRadiusM: 0.33,
+    trackM: 0.77,
+    accelMps2: 5,
+    pace: 2,
+    share: 0,
   },
 });
 

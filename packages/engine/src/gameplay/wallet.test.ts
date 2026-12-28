@@ -32,7 +32,7 @@ describe('the wallet', () => {
   });
 
   it('ignores a balance nobody could have earned', () => {
-    expect(createWallet(memory({ [WALLET_KEY]: '-3' })).dollars).toBe(STARTING_DOLLARS);
+    expect(createWallet(memory({ [WALLET_KEY]: '-3.5' })).dollars).toBe(STARTING_DOLLARS);
     expect(createWallet(memory({ [WALLET_KEY]: 'lots' })).dollars).toBe(STARTING_DOLLARS);
   });
 
@@ -60,6 +60,19 @@ describe('the wallet', () => {
     expect(wallet.dollars).toBe(40);
     wallet.topUp(0, true);
     expect(wallet.dollars).toBe(0);
+  });
+
+  it('takes a fine that is not there, and has the next income pay it', () => {
+    const storage = memory({ [WALLET_KEY]: '20' });
+    const wallet = createWallet(storage);
+    wallet.fine(50);
+    expect([wallet.dollars, wallet.fined]).toEqual([-30, 50]);
+    expect(createWallet(storage).dollars).toBe(-30);
+    expect(wallet.spend(1)).toBe(false);
+    expect(wallet.spend(0)).toBe(true);
+    wallet.earn(45);
+    expect(wallet.dollars).toBe(15);
+    expect(wallet.spend(15)).toBe(true);
   });
 
   it('counts what was given back, so that nobody takes it for earnings', () => {
