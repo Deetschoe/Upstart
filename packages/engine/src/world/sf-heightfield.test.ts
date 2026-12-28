@@ -1,7 +1,14 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { SF_STEP_M, bakeSfHeightfield, bakeSfRoads, resolveSfWalk } from './sf-heightfield.js';
+import { resolveSfDrive } from './sf-arrival.js';
+import {
+  SF_STEP_M,
+  bakeSfHeightfield,
+  bakeSfRoads,
+  resolveSfWalk,
+  withLaidGround,
+} from './sf-heightfield.js';
 
 /**
  * A flat quad at height `y`, spanning `[x0, x1] x [z0, z1]`.
@@ -151,6 +158,30 @@ describe('bakeSfRoads', () => {
     }
     expect(isRoad(75, 51)).toBe(false);
     expect(isRoad(-50, 51)).toBe(false);
+  });
+});
+
+describe('withLaidGround', () => {
+  // A wall 85 m tall from x = 40 on, and a doorstep laid over the first metres of it.
+  const flat = bakeSfHeightfield(city(), 4);
+  const field = { ...flat, heightAt: (x: number): number => (x < 40 ? 0 : 85) };
+  const onStep = (x: number, z: number): boolean => x > 39 && x < 43 && Math.abs(z - 50) <= 1.6;
+  const laid = withLaidGround(field, (x, z) => (onStep(x, z) ? 0.1 : null));
+  const from = { x: 41.8, z: 51.59 };
+
+  it('has nobody walk off the side of a doorstep and onto the roof', () => {
+    const past = { x: 41.75, z: 51.63 };
+    const walked = resolveSfWalk(laid, from, past, 0.1, 0.35);
+    expect(laid.heightAt(walked.x, walked.z)).toBeLessThan(1);
+    // Along the edge, and not stuck to it.
+    expect(walked.x).toBe(past.x);
+    expect(resolveSfWalk(laid, from, { x: 41.8, z: 51.5 }, 0.1, 0.35).z).toBe(51.5);
+  });
+
+  it('has nobody ride up there either', () => {
+    const pose = { x: 41.75, z: 51.63, headingRad: 0, speedMps: 3 };
+    const ridden = resolveSfDrive(laid, from, pose, 0.5);
+    expect(laid.heightAt(ridden.x, ridden.z)).toBeLessThan(1);
   });
 });
 

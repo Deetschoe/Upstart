@@ -234,7 +234,7 @@ import {
   type SfArrival,
   type SfKerbside,
 } from '../world/sf-arrival.js';
-import { resolveSfWalk } from '../world/sf-heightfield.js';
+import { resolveSfWalk, withLaidGround, type SfHeightfield } from '../world/sf-heightfield.js';
 import { withSfSea } from '../world/sf-sea.js';
 import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
 
@@ -1247,8 +1247,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * is still running. A `let` further down the body is in its temporal dead zone at that
    * point, and the whole runtime dies before the first frame with nothing on screen. The
    * compiler cannot see it: the read is inside a function, so it is legal until it is run.
+   *
+   * `laid` is what walls are looked for in: the grid, under whatever the layers put on it.
    */
-  let sfPreview: SfPreview | null = null;
+  let sfPreview: (SfPreview & { readonly laid: SfHeightfield }) | null = null;
   /** People, traffic, shops, the airport. Declared here for the reason `sfPreview` is. */
   let layers: LayerStack | null = null;
   /** Fading from one part of the world to another. */
@@ -1516,7 +1518,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       const driven = resolveCarCollision(slowed(posture), OWN_CAR_SIZE, carBlockers.list);
       return sfPreview === null || layers?.landAt(posture.x, posture.z) != null
         ? driven
-        : resolveSfDrive(sfPreview.heightfield, sfDriveFrom, driven, CAR_HALF_LENGTH_M);
+        : resolveSfDrive(sfPreview.laid, sfDriveFrom, driven, CAR_HALF_LENGTH_M);
     },
   });
   // The glazing is transparent and `depthWrite: false`; casting from it would stamp a solid
@@ -1542,7 +1544,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     );
     return sfPreview === null || layers?.landAt(pose.x, pose.z) != null
       ? clear
-      : resolveSfDrive(sfPreview.heightfield, sfDriveFrom, clear, ride.halfLengthM);
+      : resolveSfDrive(sfPreview.laid, sfDriveFrom, clear, ride.halfLengthM);
   }
 
   /** Tells {@link resolveLoan} what is about before it is asked. */
@@ -1642,7 +1644,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // is far enough under the grid for the next cell to look like a wall.
       const { x, z } = sfWalkFrom;
       const gridY = feetY + groundHeightAt(x, z) - feetHeightAt(x, z);
-      const walked = resolveSfWalk(sfPreview.heightfield, sfWalkFrom, pose, gridY, PLAYER_RADIUS_M);
+      const walked = resolveSfWalk(sfPreview.laid, sfWalkFrom, pose, gridY, PLAYER_RADIUS_M);
       playerBlockers.refresh(walked.x, walked.z);
       return resolveWalkerCollision(walked, feetY, PLAYER_RADIUS_M, playerBlockers.list);
     }
@@ -1958,7 +1960,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   function showSfPreview(preview: SfPreview, street = false): void {
     tyreSmoke.clear();
-    sfPreview = { ...preview, heightfield: withSfSea(preview.heightfield, preview.isRoad) };
+    const heightfield = withSfSea(preview.heightfield, preview.isRoad);
+    const laid = withLaidGround(heightfield, (x, z) => layers?.landAt(x, z) ?? null);
+    sfPreview = { ...preview, heightfield, laid };
     scene.add(preview.root);
 
     sfCameraNear = camera.near;
@@ -5294,7 +5298,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         const ridden = resolveCarCollision(slowed(pose), BIKE_EXTENTS, bikeBlockers.list);
         return sfPreview === null || layers?.landAt(pose.x, pose.z) != null
           ? ridden
-          : resolveSfDrive(sfPreview.heightfield, sfDriveFrom, ridden, BIKE_EXTENTS.halfLengthM);
+          : resolveSfDrive(sfPreview.laid, sfDriveFrom, ridden, BIKE_EXTENTS.halfLengthM);
       },
     });
     standBike(created, 1);

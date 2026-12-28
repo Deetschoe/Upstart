@@ -79,6 +79,19 @@ export interface SfHeightfield {
   isSea?(x: number, z: number): boolean;
 }
 
+/**
+ * The same grid, with the ground that something has laid over it: a doorstep, or a pavement in
+ * front of a door. The grid's last square before a wall holds the roof. Asked on its own, it says
+ * that whoever stands on such a doorstep is inside a wall, and may therefore leave through it,
+ * which put people on the roof for walking off the side of one.
+ */
+export function withLaidGround(
+  field: SfHeightfield,
+  landAt: (x: number, z: number) => number | null,
+): SfHeightfield {
+  return { ...field, heightAt: (x, z) => landAt(x, z) ?? field.heightAt(x, z) };
+}
+
 /** A point in the XZ plane. Deliberately not `Vector3`: nothing here has a height. */
 export interface SfWalkPoint {
   readonly x: number;
