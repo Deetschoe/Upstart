@@ -22,6 +22,7 @@ import { onParklet } from '../district/parklets.js';
 import { BAKE_SHIFT, REGION, toPlan } from '../district/plan.js';
 import { districtRoads } from '../district/roads.js';
 import { keepDoorsClean } from '../render/street-art.js';
+import { SKY_INK } from '../render/sky-paint.js';
 import type { WorldHost, WorldKind, WorldLayer } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
 import { doorways } from '../world/doorways.js';
@@ -141,6 +142,7 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
   function thicken(now: Fog | FogExp2 | null, x: number, z: number): void {
     if (!(now instanceof FogExp2)) {
       fog = null;
+      SKY_INK.haze.value = 0;
       return;
     }
     if (now !== fog) {
@@ -149,6 +151,7 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
     }
     const bank = bankAt(x, z);
     now.density = clearDensity + BANK_DENSITY * bank * bank * bank;
+    SKY_INK.haze.value = bank;
   }
 
   const inMission = (x: number, z: number): readonly [number, number] => [
@@ -169,7 +172,7 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
       }
       const shiftX = now === 'mission' ? BAKE_SHIFT.x : 0;
       const shiftZ = now === 'mission' ? BAKE_SHIFT.z : 0;
-      if (now === 'mission') thicken(scene.fog, camera.position.x, camera.position.z);
+      thicken(now === 'mission' ? scene.fog : null, camera.position.x, camera.position.z);
       const seen = scene.fog !== null && 'far' in scene.fog ? scene.fog.far : 1600;
       let next: Part | null = null;
       for (const part of parts) {
@@ -239,6 +242,7 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
     dispose(): void {
       for (const part of parts) drop(part);
       if (fog !== null) fog.density = clearDensity;
+      SKY_INK.haze.value = 0;
     },
   };
 }

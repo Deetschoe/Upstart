@@ -1514,6 +1514,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const turned = hasFogEdge() ? turnedBack(at.x, at.z, at.headingRad, stepS, true) : null;
     const headingRad = at.headingRad + (turned?.turnRad ?? 0);
     const pose = turned === null ? at : { ...at, x: turned.x, z: turned.z, headingRad };
+    // The view stays where a mouse put it, so it is brought round along with the wheels. Before the
+    // first frame there is nobody driving yet, nor anything to ask it of.
+    if (turned !== null && stepS > 0 && mode === 'driving') {
+      follow.setYaw(follow.yawRad + turned.turnRad);
+    }
     if (rideKept === 1) return pose;
     const speedMps = pose.speedMps * rideKept;
     rideKept = 1;

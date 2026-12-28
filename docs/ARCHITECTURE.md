@@ -167,7 +167,8 @@ missing road and pavement on the model's own land, and `BARE` in `plan.ts` lists
 
 **The Mission ends in fog.** `district/edge.ts` says where, and turns walkers, flyers and cars back round.
 `render/edge-fog.ts` adds the bank to three's own fog chunks, so it is not a thing in the scene and costs
-no draw call. Only the exponential fog has it, which is the Mission's; the city's is linear.
+no draw call. Only the exponential fog has it, which is the Mission's; the city's is linear. In the bank the
+low sky goes too (`SKY_INK.haze`), or the roofs it hides would stand out against the blue.
 
 **Street art is in the wall shader** (`render/street-art.ts`), picked by the wall's own number. How much
 there is depends on the quarter. `keepDoorsClean` keeps it off the companies' doors.

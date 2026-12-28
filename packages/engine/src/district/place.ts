@@ -58,9 +58,9 @@ export interface Place {
   kind(x: number, z: number): GroundKind;
   /** The bare ground. */
   groundAt(x: number, z: number): number;
-  /** The surface, or `null` where somebody else knows it. */
   /** The ground's own height with a street's ramp down to the model on it; `null` beside a bake. */
   readonly ramp: HeightGrid | null;
+  /** The surface, or `null` where somebody else knows it. */
   heightAt(x: number, z: number): number | null;
   /** How far whatever is laid on the ground stands over it. */
   lift(z: number): number;

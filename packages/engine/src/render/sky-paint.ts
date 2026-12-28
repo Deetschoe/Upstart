@@ -84,6 +84,8 @@ export const SKY_INK = Object.freeze({
   sunColour: { value: new Color() },
   /** How strongly the rings round the sun show. 0 once it has set. */
   rings: { value: 0 },
+  /** How far the low sky is lost in fog, `0`–`1`. Written by whoever knows the camera is in some. */
+  haze: { value: 0 },
 });
 
 /** The sun stands this high when its rings are at their faintest. */
@@ -195,7 +197,7 @@ const BANDS = 7;
 const SKY_HEAD = /* glsl */ `
 varying vec3 vSky;
 uniform vec3 inkHorizon, inkMiddle, inkZenith, inkMist, inkSun, inkSunward;
-uniform float inkRings;
+uniform float inkRings, inkHaze;
 uniform sampler2D inkBrush;
 vec3 inkSky(float t) {
   return t < 0.5 ? mix(inkHorizon, inkMiddle, t * 2.0) : mix(inkMiddle, inkZenith, t * 2.0 - 1.0);
@@ -246,6 +248,8 @@ const SKY_BODY = /* glsl */ `
     }
     // The foot of the nearest sheet is the horizon itself.
     ink = mix(inkHorizon, ink, smoothstep(0.0, 1.1, deg));
+    // In a bank of fog there is no sky for a faded roof to be cut out of.
+    ink = mix(ink, inkHorizon, inkHaze * (1.0 - smoothstep(24.0, 70.0, deg)));
     diffuseColor.rgb = ink;
   }
 }
@@ -262,6 +266,7 @@ export function withPaintedSky<T extends Material>(material: T): T {
     inkSun: SKY_INK.sunColour,
     inkSunward: SKY_INK.sunward,
     inkRings: SKY_INK.rings,
+    inkHaze: SKY_INK.haze,
   });
   material.onBeforeCompile = (shader): void => {
     bind(shader);
