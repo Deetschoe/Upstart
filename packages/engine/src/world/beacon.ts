@@ -118,6 +118,9 @@ export function createBeacon(
     depthWrite: false,
     fog: false,
     side: DoubleSide,
+    // Back faces and front faces in one go. It is one colour all over, so their order cannot be
+    // seen, and in two goes three writes the material out again, twice a frame.
+    forceSinglePass: true,
   });
   const geometry = buildGeometry(colour);
   const mesh = new Mesh(geometry, material);

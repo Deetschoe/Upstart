@@ -573,6 +573,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
 
   return {
     id: 'places',
+    standIns: () => fronts.standIns(),
 
     update(frame): void {
       frameNow = frame;

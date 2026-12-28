@@ -22,6 +22,7 @@ import type { PlacePanel } from '../places/panel.js';
 import { armInRoom } from '../places/room-camera.js';
 import type { Spot } from '../places/room-kit.js';
 import { onFloor } from '../places/rooms.js';
+import { placeStandIns } from '../places/stand-ins.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type {
   Room,
@@ -517,6 +518,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
 
   return {
     id: OWNER,
+    standIns: () => placeStandIns([signs.material]),
 
     update(frame): void {
       frameNow = frame;

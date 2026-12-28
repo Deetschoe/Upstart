@@ -7,17 +7,42 @@
  * speeds up none of them. Those go back to full sharpness and are left alone for a while.
  */
 
-/** Frames per judgement: a second and a half at 60 Hz. */
-const WINDOW = 90;
+/**
+ * Time per judgement, rather than frames: a slow machine shows few of them, and it is the one
+ * that must not wait. A fifth of a second is twelve frames at 60 Hz.
+ */
+const WINDOW_S = 0.2;
+/** Too few to tell a slow machine from one bad frame. */
+const LEAST_FRAMES = 6;
+/** Room for a window at 240 Hz and some over. */
+const MOST_FRAMES = 64;
 /** The slowest tenth is left out. Those are hitches, and resolution does not cause hitches. */
-const KEPT = Math.floor(WINDOW * 0.9);
+const LEFT_OUT = 0.1;
+/** Frames after a change that were already on their way, or paid for the new picture's memory. */
+const SETTLING_FRAMES = 4;
 
 /** Over this a 60 Hz display is missing about one frame in six. */
 const SLOW_S = 0.0195;
 /** Under this it is missing next to none. The space between the two is left as it is. */
 const CALM_S = 0.0178;
+/** Over this it is so far off that a single step would only be a stop on the way. */
+const FAR_OFF_S = 0.055;
+/** A frame this long has missed its beat at 60 Hz, and is seen to. */
+const MISSED_S = 0.022;
+/**
+ * The share of frames that may miss it. More is a game that is fast enough on average and still
+ * looks uneven, which no average shows: one frame in eight is 53 frames a second.
+ */
+const MISSED_SHARE = 0.1;
+/** Frames that share is taken over, and how long it has to last. */
+const SHARE_FRAMES = 60;
+const UNEVEN_FOR_S = 1;
+/** What a frame has at 60 Hz. */
+const BEAT_S = 1 / 60;
 /** Slow windows in a row before anything is given up, so one busy corner costs nothing. */
-const SLOW_WINDOWS = 2;
+const SLOW_WINDOWS = 3;
+/** The same at the lowest step, before all that was given up is called a waste. */
+const HOPELESS_WINDOWS = 2;
 /** What the lowest step has to leave of the frame time to have been worth it. */
 const WORTH_IT = 0.93;
 
@@ -26,6 +51,10 @@ const RESTORE_AFTER_S = 12;
 const RESTORE_AFTER_MAX_S = 180;
 /** A step up that is taken back inside this long was a mistake. */
 const REGRET_S = 15;
+/** This soon after a step up, the first slow window is enough to know. */
+const DOUBTFUL_S = 2;
+/** This long without trouble, and what was given up was enough. */
+const ENOUGH_S = 3;
 /** How long to leave a machine alone that lower resolution did not help. */
 const HOPELESS_FOR_S = 60;
 const HOPELESS_FOR_MAX_S = 960;
@@ -54,8 +83,9 @@ export interface QualityGovernor {
 
 export function createQualityGovernor(stepCount: number): QualityGovernor {
   const lowest = stepCount - 1;
-  const frames = new Float32Array(WINDOW);
+  const frames = new Float32Array(MOST_FRAMES);
   let filled = 0;
+  let windowS = 0;
   let step = 0;
   let elapsedS = 0;
   let slowWindows = 0;
@@ -68,41 +98,53 @@ export function createQualityGovernor(stepCount: number): QualityGovernor {
   let fromStep = 0;
   let fromS = 0;
   let descending = false;
-  /** The window a change lands in is part old and part new, and says nothing about either. */
-  let skipWindow = false;
+  let settling = 0;
+  let changedAtS = -Infinity;
+  /** The share of frames that missed their beat of late, and for how long it has been too many. */
+  let missed = 0;
+  let unevenS = 0;
 
   function changeTo(next: number): boolean {
     step = next;
     slowWindows = 0;
     calmS = 0;
-    skipWindow = true;
+    settling = SETTLING_FRAMES;
+    changedAtS = elapsedS;
+    missed = 0;
+    unevenS = 0;
     return true;
   }
 
-  function judge(typicalS: number, windowS: number): boolean {
-    if (skipWindow) {
-      skipWindow = false;
-      return false;
-    }
-    if (typicalS > SLOW_S) {
+  /** How many slow windows in a row it takes to act on them, as things stand. */
+  function patience(): number {
+    // Once it has started down the case is made, and one more slow window is enough.
+    if (descending) return step < lowest ? 1 : HOPELESS_WINDOWS;
+    return elapsedS - steppedUpAtS < DOUBTFUL_S ? 1 : SLOW_WINDOWS;
+  }
+
+  function judge(typicalS: number, forS: number): boolean {
+    unevenS = missed > MISSED_SHARE ? unevenS + forS : 0;
+    const uneven = unevenS >= UNEVEN_FOR_S;
+    const slow = typicalS > SLOW_S;
+    slowWindows = slow ? slowWindows + 1 : 0;
+    if (slow || uneven) {
       calmS = 0;
-      slowWindows += 1;
-      // Once it has started down the case is made, and one more slow window is enough.
-      if (elapsedS < holdUntilS || slowWindows < (descending ? 1 : SLOW_WINDOWS)) {
+      if (elapsedS < holdUntilS || !(uneven || slowWindows >= patience())) {
         return false;
       }
+      const costS = Math.max(typicalS, BEAT_S * (1 + missed));
       if (step < lowest) {
         if (!descending) {
           descending = true;
           fromStep = step;
-          fromS = typicalS;
+          fromS = costS;
           if (elapsedS - steppedUpAtS < REGRET_S) {
             restoreAfterS = Math.min(restoreAfterS * 2, RESTORE_AFTER_MAX_S);
           }
         }
-        return changeTo(step + 1);
+        return changeTo(Math.min(lowest, step + (typicalS > FAR_OFF_S ? 2 : 1)));
       }
-      if (descending && typicalS > fromS * WORTH_IT) {
+      if (descending && costS > fromS * WORTH_IT) {
         descending = false;
         holdUntilS = elapsedS + hopelessForS;
         hopelessForS = Math.min(hopelessForS * 2, HOPELESS_FOR_MAX_S);
@@ -112,13 +154,13 @@ export function createQualityGovernor(stepCount: number): QualityGovernor {
       descending = false;
       return false;
     }
-    slowWindows = 0;
-    descending = false;
-    if (typicalS > CALM_S) {
+    // One good window straight after a change does not say that it was enough.
+    if (elapsedS - changedAtS > ENOUGH_S) descending = false;
+    if (typicalS > CALM_S || missed > MISSED_SHARE / 2) {
       calmS = 0;
       return false;
     }
-    calmS += windowS;
+    calmS += forS;
     if (step > 0 && calmS >= restoreAfterS) {
       steppedUpAtS = elapsedS;
       return changeTo(step - 1);
@@ -135,26 +177,33 @@ export function createQualityGovernor(stepCount: number): QualityGovernor {
         return false;
       }
       elapsedS += frameS;
-      frames[filled] = frameS;
-      filled += 1;
-      if (filled < WINDOW) {
+      if (settling > 0) {
+        settling -= 1;
         return false;
       }
+      missed += ((frameS > MISSED_S ? 1 : 0) - missed) / SHARE_FRAMES;
+      frames[filled] = frameS;
+      filled += 1;
+      windowS += frameS;
+      if (filled < MOST_FRAMES && (windowS < WINDOW_S || filled < LEAST_FRAMES)) {
+        return false;
+      }
+      const window = frames.subarray(0, filled);
+      const kept = filled - Math.ceil(filled * LEFT_OUT);
+      const forS = windowS;
       filled = 0;
-      let windowS = 0;
-      for (const value of frames) {
-        windowS += value;
-      }
-      // In place, and numeric for a typed array: a judgement allocates nothing.
-      frames.sort();
+      windowS = 0;
+      // In place, and numeric for a typed array.
+      window.sort();
       let keptS = 0;
-      for (let index = 0; index < KEPT; index += 1) {
-        keptS += frames[index] ?? 0;
+      for (let index = 0; index < kept; index += 1) {
+        keptS += window[index] ?? 0;
       }
-      return judge(keptS / KEPT, windowS);
+      return judge(keptS / kept, forS);
     },
     reset(): void {
       filled = 0;
+      windowS = 0;
       step = 0;
       slowWindows = 0;
       calmS = 0;
@@ -163,7 +212,10 @@ export function createQualityGovernor(stepCount: number): QualityGovernor {
       holdUntilS = 0;
       hopelessForS = HOPELESS_FOR_S;
       descending = false;
-      skipWindow = false;
+      settling = 0;
+      changedAtS = -Infinity;
+      missed = 0;
+      unevenS = 0;
     },
   };
 }
