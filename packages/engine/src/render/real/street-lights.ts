@@ -101,6 +101,8 @@ export interface StreetLights {
   readonly at: IUniform<Vector4>;
   /** Stamps them anew. By day there is nothing to stamp and nothing is drawn. */
   update(scene: Object3D, eye: Vector3, night: number): void;
+  /** Has its program linked, and does not wait for it. */
+  ask(): void;
   dispose(): void;
 }
 
@@ -247,6 +249,11 @@ export function createStreetLights(renderer: WebGLRenderer): StreetLights {
       renderer.setClearColor(cleared, alpha);
       renderer.autoClear = clears;
       isClear = count === 0;
+    },
+
+    ask(): void {
+      renderer.setRenderTarget(target);
+      renderer.compile(plan, lens);
     },
 
     dispose(): void {

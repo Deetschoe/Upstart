@@ -17,6 +17,8 @@ import { SCREEN_VERTEX } from './glsl.js';
 
 export interface ScreenPass {
   draw(material: ShaderMaterial, to: WebGLRenderTarget | null): void;
+  /** Has the program linked that `draw` will want, and does not wait for it. */
+  ask(material: ShaderMaterial, to: WebGLRenderTarget | null): void;
   dispose(): void;
 }
 
@@ -36,6 +38,11 @@ export function createScreenPass(renderer: WebGLRenderer): ScreenPass {
       triangle.material = material;
       renderer.setRenderTarget(to);
       renderer.render(stage, lens);
+    },
+    ask(material, to): void {
+      triangle.material = material;
+      renderer.setRenderTarget(to);
+      renderer.compile(stage, lens);
     },
     dispose(): void {
       geometry.dispose();

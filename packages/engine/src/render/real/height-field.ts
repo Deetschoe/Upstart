@@ -89,6 +89,8 @@ export interface HeightField {
    * @returns Whether there is more to do.
    */
   update(scene: Scene, camera: Vector3, sunward: Vector3, all: boolean): boolean;
+  /** Has its programs linked, and does not wait for them. */
+  ask(): void;
   /** Gives the memory back until the next `update`. */
   rest(): void;
   dispose(): void;
@@ -305,6 +307,12 @@ void main() { gl_FragColor = vec4(vHigh); }`,
       renderer.autoClear = clears;
       if (all) at.value.w = 1;
       return more;
+    },
+
+    ask(): void {
+      screen.ask(heightOf, heights);
+      screen.ask(drawOut, fields[0]);
+      screen.ask(openness, opens[0]);
     },
 
     rest(): void {

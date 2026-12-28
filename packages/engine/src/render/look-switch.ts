@@ -69,6 +69,7 @@ export function createLookSwitch(options: LookSwitchOptions): LookSwitch {
       await nextFrame();
       if (isGivenUp(toReal)) return;
     }
+    if (toReal) made.ask();
     const programs = renderer.info.programs ?? [];
     const startedMs = performance.now();
     while (

@@ -93,7 +93,9 @@ const HIDDEN = Object.freeze(['clouds', 'sun-disc']);
 
 export interface RealLook extends FilmLook {
   readonly surfaces: Surfaces;
-  /** Links the passes over the picture and fills the maps, a frame's worth at a time. */
+  /** Asks for the programs of `prepare` ahead of it. Linked as they are drawn, each is a long frame. */
+  ask(): void;
+  /** Draws the passes over the picture once and fills the maps, a frame's worth at a time. */
   prepare(scene: Scene, camera: Camera): Iterable<void>;
   /** Gives the memory of its pictures back until it is drawn again. */
   rest(): void;
@@ -239,6 +241,8 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
   /** Nothing has been photographed yet. */
   let isDark = true;
   let isRoom = false;
+  /** While the programs of the passes are only asked for, see `ask`. */
+  let isAsking = false;
 
   function fit(across: number, up: number): void {
     // Never less than a pixel to a point, where every step down is seen.
@@ -369,7 +373,8 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
       source.value = from.texture;
       along.value.set(x / from.width, y / from.height);
     }
-    screen.draw(material, to);
+    if (isAsking) screen.ask(material, to);
+    else screen.draw(material, to);
   }
 
   function drawDistances(): void {
@@ -510,6 +515,14 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
     target: picture,
     render,
     world,
+    ask(): void {
+      heights.ask();
+      lights.ask();
+      isAsking = true;
+      for (const step of linked()) void step;
+      isAsking = false;
+      renderer.setRenderTarget(null);
+    },
     *prepare(scene, camera): Generator<void> {
       camera.updateMatrixWorld();
       look(camera);
