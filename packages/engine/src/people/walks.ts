@@ -1,11 +1,12 @@
 /** Finding a way along the pavements. The pavements themselves are `mission-walks.ts`. */
 
-import { MISSION_WALK_LINKS, MISSION_WALK_POINTS } from './mission-walks.js';
+import { isBeside } from '../district/bake-edge.js';
+import { besidePavements } from '../district/roads.js';
 
-export const PAVEMENT = 0;
-export const ALLEY = 1;
-/** Over a real street: they stop at the kerb first. */
-export const STREET = 2;
+import { MISSION_WALK_LINKS, MISSION_WALK_POINTS } from './mission-walks.js';
+import { ALLEY, PAVEMENT, STREET } from './walk-kinds.js';
+
+export { ALLEY, PAVEMENT, STREET };
 
 export interface WalkLink {
   readonly to: number;
@@ -109,7 +110,11 @@ export function createWalks(points: readonly number[], links: readonly number[])
 }
 
 export function createMissionWalks(): Walks {
-  return createWalks(MISSION_WALK_POINTS, MISSION_WALK_LINKS);
+  const beside = besidePavements(isBeside);
+  const first = MISSION_WALK_POINTS.length / 2;
+  // A point is a number of its own and a link is two of them and a kind.
+  const links = beside.links.map((value, n) => (n % 3 === 2 ? value : value + first));
+  return createWalks([...MISSION_WALK_POINTS, ...beside.points], [...MISSION_WALK_LINKS, ...links]);
 }
 
 export interface Stroll {

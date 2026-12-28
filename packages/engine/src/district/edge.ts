@@ -1,0 +1,111 @@
+/**
+ * Where the Mission of the story ends: in fog, and on nobody's face.
+ *
+ * The world is two rectangles, the baked blocks and the district laid beside them. Fog thickens
+ * over the last stretch of either (`render/edge-fog.ts` paints it), and whoever keeps going is
+ * brought round by it, so that the way on and the way back turn out to be the same way.
+ *
+ * All of it is in the Mission's own metres.
+ */
+
+export interface Bounds {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+/** The baked blocks. They run a little further than this, for something to stand under the fog. */
+const BLOCKS: Bounds = Object.freeze({ minX: -498, maxX: 248, minZ: 1252, maxZ: 1998 });
+/** Dolores, Valencia and what lies between: `./place.ts`, less the last of its ground. */
+const DISTRICT: Bounds = Object.freeze({ minX: -946, maxX: -34, minZ: 1924, maxZ: 2992 });
+export const WORLD_PARTS: readonly Bounds[] = Object.freeze([BLOCKS, DISTRICT]);
+
+/** How deep the bank is, from the first of it to nothing at all. */
+export const BANK_M = 44;
+/** Where it starts to bring people round. A car needs more room to turn in than a walker. */
+const TURN_M = 13;
+const CAR_TURN_M = 24;
+/** As far as anybody gets. */
+const STOP_M = 2;
+const TURN_RAD_PER_S = 2.6;
+
+const depthIn = (part: Bounds, x: number, z: number): number =>
+  Math.min(x - part.minX, part.maxX - x, z - part.minZ, part.maxZ - z);
+
+function partAt(x: number, z: number): Bounds {
+  let best = BLOCKS;
+  for (const part of WORLD_PARTS) if (depthIn(part, x, z) > depthIn(best, x, z)) best = part;
+  return best;
+}
+
+/** Metres to the edge of the world, less than nothing beyond it. */
+export function insideM(x: number, z: number): number {
+  return depthIn(partAt(x, z), x, z);
+}
+
+/** How thick the air is round somebody who is this far in, `0`–`1`. */
+export function bankAt(x: number, z: number): number {
+  const t = Math.min(1, Math.max(0, 1 - insideM(x, z) / BANK_M));
+  return t * t * (3 - 2 * t);
+}
+
+/** Which way is back in, as a heading, or `null` well inside. A corner is left along its middle. */
+export function wayBack(x: number, z: number, withinM: number): number | null {
+  const part = partAt(x, z);
+  const lean = (metres: number): number => Math.max(0, withinM - metres);
+  const dx = lean(x - part.minX) - lean(part.maxX - x);
+  const dz = lean(z - part.minZ) - lean(part.maxZ - z);
+  return dx === 0 && dz === 0 ? null : Math.atan2(dx, dz);
+}
+
+export interface Turned {
+  readonly x: number;
+  readonly z: number;
+  /** How much further round they face now. */
+  readonly turnRad: number;
+}
+
+/** As far out as anybody gets, whatever carried them there. */
+export function keptInside(at: { readonly x: number; readonly z: number }): {
+  readonly x: number;
+  readonly z: number;
+} {
+  const part = partAt(at.x, at.z);
+  if (depthIn(part, at.x, at.z) >= STOP_M) return at;
+  return {
+    x: Math.min(part.maxX - STOP_M, Math.max(part.minX + STOP_M, at.x)),
+    z: Math.min(part.maxZ - STOP_M, Math.max(part.minZ + STOP_M, at.z)),
+  };
+}
+
+const wrapped = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle));
+
+/**
+ * One step of being brought round: nothing well inside or on the way in, and more the further out.
+ * `null` where there is nothing to do.
+ */
+export function turnedBack(
+  x: number,
+  z: number,
+  headingRad: number,
+  deltaS: number,
+  wheels: boolean,
+): Turned | null {
+  const within = wheels ? CAR_TURN_M : TURN_M;
+  const back = wayBack(x, z, within);
+  if (back === null) return null;
+  const part = partAt(x, z);
+  const share = Math.min(1, (within - depthIn(part, x, z)) / (within - STOP_M));
+  const off = wrapped(back - headingRad);
+  // Whoever faces inwards already is on their way, and is left alone.
+  const need = Math.max(0, (Math.abs(off) - Math.PI / 3) / (Math.PI / 3));
+  const step = Math.min(
+    Math.abs(off),
+    TURN_RAD_PER_S * deltaS * (0.25 + share) * Math.min(1, need),
+  );
+  return {
+    ...keptInside({ x, z }),
+    turnRad: Math.sign(off || 1) * step,
+  };
+}

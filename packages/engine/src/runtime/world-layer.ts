@@ -244,6 +244,8 @@ export interface LayerGoal {
   readonly z: number;
 }
 
+export type LaidSurface = 'road' | 'pavement' | 'yard';
+
 export interface WorldLayer {
   readonly id: string;
   /** Every frame, after the player and the car have moved and before the picture is drawn. */
@@ -265,6 +267,10 @@ export interface WorldLayer {
   punch?(x: number, z: number, headingRad: number): boolean;
   /** Ground this layer has laid, or `null` where it has none. City world only. */
   landAt?(x: number, z: number): number | null;
+  /** The same beside the baked blocks, where the bake has no ground. Mission world only. */
+  besideAt?(x: number, z: number): number | null;
+  /** What that ground is, or `null` where this layer does not know. Either world. */
+  surfaceAt?(x: number, z: number): LaidSurface | null;
   /** Adds walls and other fixed things near a point that do not come from the bake. */
   collectBlockers?(x: number, z: number, radiusM: number, out: Blocker[]): void;
   /** Adds what is solid and moves: cars, people. The camera ignores these. */
@@ -326,6 +332,8 @@ export interface LayerStack {
   useItem(kind: ItemKind): boolean;
   punch(x: number, z: number, headingRad: number): boolean;
   landAt(x: number, z: number): number | null;
+  besideAt(x: number, z: number): number | null;
+  surfaceAt(x: number, z: number): LaidSurface | null;
   collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   collectMovers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   readonly room: Room | null;
@@ -381,6 +389,8 @@ export function createLayerStack(
     punch: (x, z, headingRad) =>
       first((layer) => (layer.punch?.(x, z, headingRad) === true ? true : null)) ?? false,
     landAt: (x, z) => first((layer) => layer.landAt?.(x, z)),
+    besideAt: (x, z) => first((layer) => layer.besideAt?.(x, z)),
+    surfaceAt: (x, z) => first((layer) => layer.surfaceAt?.(x, z)),
     collectBlockers(x, z, radiusM, out): void {
       for (const layer of layers) {
         if (!failed.has(layer)) layer.collectBlockers?.(x, z, radiusM, out);

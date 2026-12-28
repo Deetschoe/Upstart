@@ -8,6 +8,8 @@
 
 import type { BufferGeometry } from 'three';
 
+import { inRegion as inMission } from '../district/plan.js';
+
 import {
   CELL_M, GRID_X0, GRID_Z0, hash2, inlandAt, SEAM_Z, SIGN_HILL, type HeightGrid,
 } from './land.js'; // prettier-ignore
@@ -85,6 +87,8 @@ export function* buildChunk(
   const cellAt = (grid: HeightGrid, i: number, j: number): void => {
     const west = grid.x0 + i * grid.dx;
     const north = grid.z0 + j * grid.dz;
+    // The south Mission lays its own, finer ground up to exactly these cells.
+    if (inMission(west + grid.dx / 2, north + grid.dz / 2)) return;
     const a = grid.node(i, j);
     const b = grid.node(i + 1, j);
     const c = grid.node(i, j + 1);
@@ -446,7 +450,7 @@ export function* buildChunk(
     if (inlandAt(x, z) < 90 || isAirport(x, z) || town.slopeAt(x, z) > 0.5) continue;
     const road = routes.near(x, z);
     if (road !== null && road.distance < road.half + 9) continue;
-    if (town.streetAt(x, z) || inLot(x, z)) continue;
+    if (town.streetAt(x, z) || inLot(x, z) || inMission(x, z)) continue;
     tree(near, x, land.groundAt(x, z), z, 0.8 + hash2(n, cx + cz * 31) * 0.9);
     if (n % 16 === 0) yield;
   }

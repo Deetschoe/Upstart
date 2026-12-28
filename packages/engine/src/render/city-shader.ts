@@ -36,6 +36,7 @@ import {
 import { MAX_LAMPS } from './city-lamps.js';
 import { AIR_WASH, SKY_OVER } from './sky-paint.js';
 import { STREET_GLSL } from './street-shader.js';
+import { KEPT_DOOR_UNIFORM, STREET_ART_GLSL } from './street-art.js';
 import { WALL_GLSL } from './wall-shader.js';
 import { wetStreetGlsl } from './wet-street-shader.js';
 
@@ -413,25 +414,7 @@ void citySideDoor(
   }
 }
 
-// What gets put up without asking: paper and paint, low down, on the walls with nobody behind them.
-void cityStreetArt(inout vec3 colour, float u, float v, float run, float own, float kind, bool mural, vec2 w) {
-  if (v < 0.1 || v > 2.6 || run < 5.0 || w.x > 0.2 || mural || (kind > 1.5 && kind < 2.5)) return;
-  float cell = floor(u / 6.0);
-  float pick = cityHash(vec2(cell, own * 611.0));
-  float x = u - (cell + 0.5) * 6.0;
-  float fade = 1.0 - smoothstep(0.08, 0.2, w.x);
-  if (u - x + 3.0 > run || kind > 2.5) return;
-  vec3 before = colour;
-  if (pick < 0.2) {
-    if (abs(x) < 1.48) cityPosters(colour, x + 1.48, v, own + cell, w);
-  } else if (pick < 0.42) {
-    cityThrowUp(colour, vec2(x, v - 1.2), fract(pick * 37.0), w);
-  } else if (pick < 0.62) {
-    cityScrawl(colour, vec2(x, v - 1.35), fract(pick * 53.0), w);
-  }
-  colour = mix(before, colour, fade);
-}
-
+${STREET_ART_GLSL}
 void cityWall(inout vec3 colour, inout vec3 glow) {
   float u = vSurfaceA.x;
   float v = vSurfaceA.y;
@@ -465,7 +448,9 @@ void cityWall(inout vec3 colour, inout vec3 glow) {
   // of the two cities, and the odd offset keeps those off the rounding.
   float own = cityHash(vec2(floor(run * 10.0 + 0.53), seed * 173.0));
   // Whole walls given over to a picture: party walls mostly, and now and then a house front.
-  bool mural = run > 8.0 && run < 26.0 && top > 5.0 && own < (side ? 0.3 : top < 14.0 && !shop ? 0.02 : 0.0);
+  // A side wall that was built to be painted says so with a trade no shop has, see district/mesh.ts.
+  bool mural = (side && vSurfaceB.z > 8.5) || (run > 8.0 && run < 26.0 && top > 5.0
+    && own < (side ? 0.3 + 0.08 * cityPaint() : top < 14.0 && !shop ? 0.02 : 0.0));
 
   float parapet = min(side ? 0.35 : 0.95, top * 0.2);
   float walls = max(2.2, top - parapet);
@@ -602,6 +587,10 @@ void cityWall(inout vec3 colour, inout vec3 glow) {
       frontGlow *= 1.0 - awning;
       float board = band(v, glassTop + 0.5, ground - 0.12, w.y);
       front = mix(front, r2 < 0.5 ? trim : body * 0.55, board);
+      if (trade < 0.5 && fract(seed * 23.0) < 0.17 && v < glassTop - 0.35 && cityPaint() > 0.3 && !cityKeptClean()) {
+        front = cityShutter(u, v, run, glassTop - 0.35, own, w);
+        frontGlow = vec3(0.0);
+      }
       vec3 far = mix(accent, vec3(0.08, 0.09, 0.1), 0.6);
       colour = mix(far, front, fade);
       glow += mix(vec3(0.2, 0.14, 0.076) * open * cityNight, frontGlow, fade);
@@ -659,7 +648,7 @@ void cityWall(inout vec3 colour, inout vec3 glow) {
       citySideDoor(colour, glow, vec2(x, v), column + seed * 57.0, bay, trim, w, fade);
     }
   }
-  cityStreetArt(colour, u, v, run, own, kind, mural, w);
+  if (side && !mural) cityStreetArt(colour, u, v, run, bay, own, w);
   if (kind > 1.5 && !mural && floors > 2.5 && floors < 7.5 && run > 6.5 && own > 0.62) {
     float middle = (floor(bays * 0.5) + (mod(bays, 2.0) > 0.5 ? 0.5 : 0.0)) * bay;
     vec2 p = vec2(u - middle, v - ground - storey * 0.1);
@@ -740,7 +729,8 @@ void cityTurf(inout vec3 colour, vec2 at, float px) {
   float near = 1.0 - smoothstep(0.02, 0.09, px);
   float broad = cityNoise(at * 0.13);
   colour *= 0.82 + 0.34 * broad;
-  colour = mix(colour, vec3(0.34, 0.27, 0.13), 0.4 * smoothstep(0.55, 0.85, cityNoise(at * 0.31 + 8.0)));
+  // Dry, not bare: any browner and from a roof a lawn was a map of puddles.
+  colour = mix(colour, vec3(0.27, 0.32, 0.13), 0.3 * smoothstep(0.5, 0.95, cityNoise(at * 0.31 + 8.0)));
   if (mid <= 0.0) return;
   colour *= 1.0 + 0.3 * mid * (cityNoise(at * 1.7) - 0.5);
   if (near <= 0.0) return;
@@ -816,6 +806,7 @@ export function withCityDetail<T extends Material>(material: T): T {
     shader.uniforms['cityNight'] = CITY_UNIFORMS.night;
     shader.uniforms['cityLamps'] = CITY_UNIFORMS.lamps;
     shader.uniforms['cityWet'] = CITY_UNIFORMS.wet;
+    shader.uniforms['cityDoors'] = KEPT_DOOR_UNIFORM;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${CITY_VERTEX_HEAD}`)
       .replace('#include <project_vertex>', `#include <project_vertex>${CITY_VERTEX_BODY}`);

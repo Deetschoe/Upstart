@@ -40,6 +40,7 @@ import {
 } from 'three';
 
 import { withCarLamps, withCityDetail, withFoliage, withStreetLight } from './city-shader.js';
+import { installEdgeFog } from './edge-fog.js';
 import { withPaintedSky, withPaperClouds } from './sky-paint.js';
 
 /** ENGINE.md's budget. Exported so the overlay and the report quote the same number. */
@@ -257,6 +258,7 @@ function build(key: MaterialKey): Material {
 }
 
 export function createMaterialRegistry(): MaterialRegistry {
+  installEdgeFog();
   const materials = new Map<MaterialKey, Material>();
 
   return {

@@ -1382,6 +1382,24 @@ Mission or to the airport. Cafés are spread over it, three of them near where y
 up (`N`) goes from one to the next. The two other shops are only in the Mission. From there **Back to
 the whole city** in the pause menu, or a Waymore, returns you; from the airport, a Waymore or BART.
 
+### Dolores Park and the edge of the Mission
+
+South of 17th, Valencia goes on to 23rd: shops with awnings and names, bike lanes, parklets, painted
+side walls. Dolores Street has palms down its middle, and between 18th, 20th, Dolores and Church is
+**Dolores Park**: a playground, tennis courts, people on blankets, dogs, a few carts, the J on its
+tracks. It climbs to the corner of 20th and Church, where the towers of downtown stand over the lawn.
+Walkers get in at the gates; cars do not.
+
+It is the same place in the whole city and in the Mission. In the city it is a neighborhood like any other
+and nothing stops you there. **The Mission ends past it, in fog**, and so it does on its other sides. The
+fog thickens over about 40 m until there is nothing to see, and whoever keeps going is turned round
+gently, on foot, in the air or at the wheel. There is no wall and no message.
+
+**Street art** hangs on the bare parts of side walls, on shutters and on roller doors: posters, letters,
+tags, stencils and a few big murals. The Mission has the most, the warehouses less, the quiet hills
+least. A wall keeps its art for good, and none of it covers a door, a window, a sign or the front of a
+company.
+
 ## Game modes
 
 **`/gamemode survival`** and **`/gamemode creative`**. Also `s`/`c` and `0`/`1`, which is

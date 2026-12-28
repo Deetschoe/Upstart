@@ -9,7 +9,12 @@
  * edge, and the joins lie on the model itself, under the first metres of our roads.
  */
 
+import { reliefAt, reliefShare } from '../district/relief.js';
+
 import { FREEWAY_JOIN, SEAM_HEIGHTS, SEAM_STEP, SEAM_X0, STREET_JOINS, type Join } from './edge.js';
+import { hash2 } from './hash.js';
+
+export { hash2 };
 
 /** Where the model stops being solid and this begins. The model's own ground runs on to 1875. */
 export const SEAM_Z = 1872;
@@ -87,13 +92,6 @@ export function smoothstep(from: number, to: number, value: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** A repeatable 0..1 for a pair of whole numbers. */
-export function hash2(a: number, b: number): number {
-  let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
 function noise(x: number, z: number): number {
   const ix = Math.floor(x);
   const iz = Math.floor(z);
@@ -141,6 +139,9 @@ export function wildHeight(x: number, z: number): number {
   h += hill * (0.86 + 0.28 * noise(x / 190 + 7, z / 190 + 3));
   // The model's hills carry on south and die away over a kilometre.
   h += (seamHeightAt(x) - h) * (1 - smoothstep(SEAM_Z, SEAM_Z + 1150, z));
+  // The south Mission has a hill of its own, which the model's streets run down to within a block.
+  const share = reliefShare(x, z);
+  if (share > 0) h += (reliefAt(x, z) - h) * share * smoothstep(SEAM_Z, SEAM_Z + 90, z);
   h += (AIRPORT_Y - h) * levelled(x, z);
   const inland = inlandAt(x, z);
   if (inland < 90) h = SEA_FLOOR_Y + (Math.max(h, 1.4) - SEA_FLOOR_Y) * smoothstep(-25, 90, inland);

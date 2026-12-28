@@ -7,6 +7,7 @@
  * every frame somebody stands in it.
  */
 
+import { latticeAt, latticeStreetTaken, streetsCross } from '../district/plan.js';
 import type { Blocker } from '../world/blockers.js';
 
 import { hash2, inlandAt, smoothstep, SEAM_Z, type Land } from './land.js';
@@ -84,6 +85,9 @@ export function createTown(land: Land, routes: Routes): Town {
   }
 
   function useOf(i: number, k: number): BlockUse {
+    // The south Mission is drawn from a plan of its own, and only its outermost houses are ours.
+    const left = latticeAt(i, k);
+    if (left !== 'open') return left === 'edge' ? 'homes' : 'none';
     const x = streetX(i) + STREET_DX / 2;
     const z = streetZ(k) + STREET_DZ / 2;
     if (!buildable(x, z, 0.2) || land.groundAt(x, z) > 175) return 'none';
@@ -104,6 +108,7 @@ export function createTown(land: Land, routes: Routes): Town {
     const wanted =
       joins ||
       useOf(i, k) !== 'none' ||
+      latticeAt(i, k - 1) !== 'open' ||
       (along === 'ns' ? useOf(i - 1, k) !== 'none' : useOf(i, k - 1) !== 'none');
     if (!wanted) return false;
     for (let step = 0; step <= 8; step += 1) {
@@ -117,6 +122,7 @@ export function createTown(land: Land, routes: Routes): Town {
 
   function remembered(i: number, k: number, along: 'ns' | 'ew'): boolean {
     if (k < -1 || (k < 0 && along === 'ew')) return false;
+    if (latticeStreetTaken(i, k, along)) return false;
     const key = keyOf(i, k) * 2 + (along === 'ns' ? 1 : 0);
     let answer = alive.get(key);
     if (answer === undefined) {
@@ -136,6 +142,7 @@ export function createTown(land: Land, routes: Routes): Town {
     const use = k < -1 ? 'none' : useOf(i, k);
     if (use === 'none') return Object.freeze([]);
     const lots: Lot[] = [];
+    const left = latticeAt(i, k) !== 'open';
     const kerb = STREET_HALF + PAVEMENT_M;
     const west = streetX(i) + kerb;
     const east = streetX(i + 1) - kerb;
@@ -154,6 +161,7 @@ export function createTown(land: Land, routes: Routes): Town {
         const lot = { minX, maxX: minX + deep, minZ: z, maxZ: z + wide };
         z += wide + (works ? 12 : pick < 0.16 ? 9 : 0.05);
         if (wide < 9 || (works && spare < 0.22)) continue;
+        if (left && streetsCross(lot.minX, lot.maxX, lot.minZ, lot.maxZ)) continue;
         const midX = (lot.minX + lot.maxX) / 2;
         const midZ = (lot.minZ + lot.maxZ) / 2;
         const corners = [

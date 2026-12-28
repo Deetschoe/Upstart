@@ -124,13 +124,14 @@ People, shops, the airport, traffic and sound are **layers** (`runtime/world-lay
 the frame, the player and the player's car; a layer owns one kind of thing in the world. A layer
 never imports the runtime, and the runtime never learns what a layer is about.
 
-| Layer     | Entry point               | The rest is in |
-| --------- | ------------------------- | -------------- |
-| `people`  | `layers/people-layer.ts`  | `people/`      |
-| `places`  | `layers/places-layer.ts`  | `places/`      |
-| `airport` | `layers/airport-layer.ts` | `airport/`     |
-| `traffic` | `layers/traffic-layer.ts` | `traffic/`     |
-| `sound`   | `layers/sound-layer.ts`   | `audio/`       |
+| Layer      | Entry point                | The rest is in |
+| ---------- | -------------------------- | -------------- |
+| `people`   | `layers/people-layer.ts`   | `people/`      |
+| `places`   | `layers/places-layer.ts`   | `places/`      |
+| `district` | `layers/district-layer.ts` | `district/`    |
+| `airport`  | `layers/airport-layer.ts`  | `airport/`     |
+| `traffic`  | `layers/traffic-layer.ts`  | `traffic/`     |
+| `sound`    | `layers/sound-layer.ts`    | `audio/`       |
 
 - `WorldHost` is what the runtime lends a layer: the scene, its budget and materials, sound,
   vibration, the bag, the wallet, ground heights, moving the player, and `travel`. `streetAt` is
@@ -154,6 +155,20 @@ never imports the runtime, and the runtime never learns what a layer is about.
 model and the land south of it, down to the airport, which the airport layer lays through `landAt`.
 `host.travel('mission' | 'airport' | 'city')` fades out, changes world if it has to and arrives. The Mission's
 tile streamer is frozen while the city is up.
+
+**The south Mission is laid by code, in both worlds.** `district/` holds Dolores Park, Valencia down to
+23rd and the streets between, in the city's metres: `plan.ts` is the streets, `park-plan.ts` the park,
+`relief.ts` the ground and `place.ts` what is solid, and nothing is drawn that does not come from those.
+The city has it where its model ends and answers with `landAt`; the Mission has it beside the baked
+blocks, `BAKE_SHIFT` further over, and answers with `besideAt`. `surfaceAt` says what laid ground is.
+It is nine squares and the park, one mesh each, in the shared `buildings` material.
+
+**The Mission ends in fog.** `district/edge.ts` says where, and turns walkers, flyers and cars back round.
+`render/edge-fog.ts` adds the bank to three's own fog chunks, so it is not a thing in the scene and costs
+no draw call. Only the exponential fog has it, which is the Mission's; the city's is linear.
+
+**Street art is in the wall shader** (`render/street-art.ts`), picked by the wall's own number. How much
+there is depends on the quarter. `keepDoorsClean` keeps it off the companies' doors.
 
 ### City data
 
