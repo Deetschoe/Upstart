@@ -85,9 +85,14 @@ export function* createCrowd(
     const from = b.triangles * 3;
     const ends: number[] = [];
     const size = role.isChild === true ? 0.62 + roll() * 0.12 : 0.94 + roll() * 0.12;
-    buildVisitor(b, roll, { size, hasPhone: role.doing === 'rail' && roll() < 0.7, isSeated: false }, () => {
-      ends.push(b.triangles * 3);
-    });
+    buildVisitor(
+      b,
+      roll,
+      { size, hasPhone: role.doing === 'rail' && roll() < 0.7, isSeated: false },
+      () => {
+        ends.push(b.triangles * 3);
+      },
+    );
     const path = role.path.map(([x, z]) => laid.out(x, z));
     const [x, z] = path[0] ?? [at.x, at.z];
     people.push({
@@ -138,12 +143,19 @@ export function* createCrowd(
     const works = one.doing === 'serve' ? -0.85 : 0;
     turns[PART.armL] = -swing + hands + tosses + rests + works * (1 + Math.sin(t * 2.3) * 0.25);
     turns[PART.armR] =
-      swing + hands + (one.doing === 'juggle' ? -1 - Math.sin(t * 7) * 0.4 : 0) + rests * (1 - up) - up * 2 + works * (1 + Math.sin(t * 3.1) * 0.3);
+      swing +
+      hands +
+      (one.doing === 'juggle' ? -1 - Math.sin(t * 7) * 0.4 : 0) +
+      rests * (1 - up) -
+      up * 2 +
+      works * (1 + Math.sin(t * 3.1) * 0.3);
     turns[PART.legL] = swing;
     turns[PART.legR] = -swing;
     const look = one.yaw + (one.doing === 'stroll' ? 0 : Math.sin(t * 0.37) * 0.2);
     const [s, c] = [Math.sin(look), Math.cos(look)];
-    const bob = isWalking ? Math.abs(Math.cos((one.walkedM / (0.72 * one.size)) * Math.PI)) * 0.03 : 0;
+    const bob = isWalking
+      ? Math.abs(Math.cos((one.walkedM / (0.72 * one.size)) * Math.PI)) * 0.03
+      : 0;
     const [bodySin, bodyCos] = [Math.sin(turns[0] ?? 0), Math.cos(turns[0] ?? 0)];
     const out = position.array;
     let k = one.from;

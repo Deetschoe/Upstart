@@ -68,6 +68,8 @@ export interface Lion {
   toYaw: number;
   /** Whom it quarrels with; in the water, the float it is on its way to. -1 for none. */
   foe: number;
+  /** The float it was chased off, where it would like to be again. -1 for none. */
+  home: number;
   /** Seconds until it takes fright, while the others next to it already run. */
   fearS: number;
 }
@@ -228,7 +230,11 @@ export function createHerd(
       }
       cost += nearest * 0.22;
       // The nose may hang over the edge, the belly not.
-      const [nu, nv] = onRaft(raft, x + Math.sin(yaw) * me.long * 0.4, z + Math.cos(yaw) * me.long * 0.4);
+      const [nu, nv] = onRaft(
+        raft,
+        x + Math.sin(yaw) * me.long * 0.4,
+        z + Math.cos(yaw) * me.long * 0.4,
+      );
       cost += Math.max(0, Math.abs(nv) - FLOAT.wide / 2 - 0.15) * 0.8;
       cost += Math.max(0, Math.abs(nu) - FLOAT.long / 2 - 0.15) * 0.8;
       if (cost < bestCost) {
@@ -284,7 +290,8 @@ export function createHerd(
       const away = 3.5 + roll() * 9;
       lion.toX = raft.x + Math.sin(turn) * away;
       lion.toZ = raft.z + Math.cos(turn) * away;
-      if (!isOut(lion.toX, lion.toZ) && Math.hypot(lion.toX - lion.x, lion.toZ - lion.z) < 34) return;
+      if (!isOut(lion.toX, lion.toZ) && Math.hypot(lion.toX - lion.x, lion.toZ - lion.z) < 34)
+        return;
     }
   }
 
@@ -294,11 +301,16 @@ export function createHerd(
     let bestWorth = -0.2;
     rafts.forEach((raft, i) => {
       if (raft.shunnedS > 0) return;
-      if (visitor !== null && visitor.y < 2.6 && Math.hypot(visitor.x - raft.x, visitor.z - raft.z) < 9)
+      if (
+        visitor !== null &&
+        visitor.y < 2.6 &&
+        Math.hypot(visitor.x - raft.x, visitor.z - raft.z) < 9
+      )
         return;
       const company = raft.crew < FULL ? raft.crew * 0.1 : (FULL - raft.crew) * 0.5 + 0.4;
       const far = Math.hypot(lion.x - raft.x, lion.z - raft.z) * 0.012;
-      const worth = raft.liked * 0.9 + company - far + (roll() - 0.5) * 0.9;
+      const mine = lion.home === i ? 0.7 : 0;
+      const worth = raft.liked * 0.9 + company + mine - far + (roll() - 0.5) * 0.9;
       if (worth > bestWorth) {
         bestWorth = worth;
         best = i;
@@ -338,6 +350,7 @@ export function createHerd(
         toZ: 0,
         toYaw: 0,
         foe: -1,
+        home: -1,
         fearS: -1,
       });
     }
@@ -358,7 +371,7 @@ export function createHerd(
     const [x, z, yaw] = berth(raft, index, lion);
     Object.assign(lion, { x, z, yaw, raft: index, y: FLOAT.y, wet: roll() < 0.2 ? roll() : 0 });
     raft.crew += 1;
-    lion.warm = 0.5 + roll() * 0.4;
+    lion.warm = 0.1 + roll() * 0.8;
     lion.order = order += 1;
     begin(lion, roll() < 0.6 ? 'sleep' : roll() < 0.5 ? 'side' : 'sit', 2 + roll() * 14);
   });
@@ -464,7 +477,7 @@ export function createHerd(
     if (raft === undefined) return;
     const asleep = lion.act === 'sleep' || lion.act === 'side';
     lion.wet = Math.max(0, lion.wet - deltaS / 75);
-    lion.warm = Math.min(1, lion.warm + (deltaS / 190) * (1 - night * 0.45) * (1.4 - lion.wet));
+    lion.warm = Math.min(1, lion.warm + (deltaS / 330) * (1 - night * 0.45) * (1.4 - lion.wet));
     lion.tired = clamp(lion.tired + deltaS * (asleep ? -1 / 60 : 1 / 80), 0, 1);
     lion.mps = 0;
     lion.pitch *= Math.exp(-deltaS * 6);
@@ -504,7 +517,11 @@ export function createHerd(
       if (lion.act === 'fight') settle(lion);
       else choose(lion, night);
     }
-    if (lion.act === 'bark' && Math.sin(lion.actS * 9.5) > 0 && Math.sin((lion.actS - deltaS) * 9.5) <= 0)
+    if (
+      lion.act === 'bark' &&
+      Math.sin(lion.actS * 9.5) > 0 &&
+      Math.sin((lion.actS - deltaS) * 9.5) <= 0
+    )
       heard('bark', lion, 1);
     if (lion.raft >= 0) lion.y = raftY(raft, lion.x, lion.z);
   }
@@ -529,6 +546,7 @@ export function createHerd(
       if (t < 1) return;
       lion.raft = lion.foe;
       lion.foe = -1;
+      lion.home = -1;
       lion.order = order += 1;
       raft.crew += 1;
       raft.sinkV += 0.1 * lion.long;
@@ -628,7 +646,13 @@ export function createHerd(
   }
 
   /** The boards give under them, and swing back. */
-  function rock(raft: Raft, index: number, deltaS: number, elapsedS: number, visitor: Visitor | null): void {
+  function rock(
+    raft: Raft,
+    index: number,
+    deltaS: number,
+    elapsedS: number,
+    visitor: Visitor | null,
+  ): void {
     let [load, long, wide] = [0, 0, 0];
     const bear = (x: number, z: number, weight: number): void => {
       const [u, v] = onRaft(raft, x, z);
@@ -673,7 +697,8 @@ export function createHerd(
           // Everybody on it, one after the other, the nearest first.
           for (const mate of crewOf(lion.raft)) {
             if (mate.fearS < 0)
-              mate.fearS = 0.1 + Math.hypot(visitor.x - mate.x, visitor.z - mate.z) * 0.2 + roll() * 0.5;
+              mate.fearS =
+                0.1 + Math.hypot(visitor.x - mate.x, visitor.z - mate.z) * 0.2 + roll() * 0.5;
           }
         }
       }
@@ -721,6 +746,7 @@ export function createHerd(
         if (lion.fearS >= 0) {
           lion.fearS -= deltaS;
           if (lion.fearS < 0 && lion.raft >= 0) {
+            lion.home = lion.raft;
             plunge(lion);
             if (roll() < 0.4) heard('bark', lion, 1);
           }

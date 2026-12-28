@@ -1,6 +1,6 @@
 /** The floats of K-Dock: one mesh that rocks with whoever is on it, and the piles between them. */
 
-import { BufferAttribute, DynamicDrawUsage, type Mesh } from 'three';
+import { type BufferAttribute, DynamicDrawUsage, type Mesh } from 'three';
 
 import { PlaceBuilder, type Paint } from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
@@ -115,8 +115,17 @@ export function addPiles(b: PlaceBuilder, at: Origin): void {
     const [px, pz] = [x + u * s + v * c - at.x, z + u * c - v * s - at.z];
     const high = 3.6 + ((i * 7) % 5) * 0.55;
     const foot = WATER_Y - 1 - at.y;
-    b.tin(px, foot, pz, 0.2, 0.17, high, PILE, { sides: 7, top: { hex: 0xe8e6dc } });
-    b.tin(px, foot + high - 0.35, pz, 0.185, 0.18, 0.34, { hex: 0xcfcabd }, { sides: 7, top: null });
+    b.tin(px, foot, pz, 0.2, 0.17, high, PILE, { sides: 5, top: { hex: 0xe8e6dc } });
+    b.tin(
+      px,
+      foot + high - 0.35,
+      pz,
+      0.185,
+      0.18,
+      0.34,
+      { hex: 0xcfcabd },
+      { sides: 5, top: null },
+    );
     strut(b, [px, foot + 1.35, pz], [px - v * c * 0.2, foot + 1.35, pz + v * s * 0.2], 0.07, TAR);
   });
 }

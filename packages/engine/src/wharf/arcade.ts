@@ -9,7 +9,16 @@ import { type Bake, type Paint, PlaceBuilder } from '../places/place-builder.js'
 import { dice } from '../places/sheet.js';
 import { innerDoor } from '../sights/inner-door.js';
 import type { Building, Hall, SightHost, Spot, Step } from '../sights/scene.js';
-import { armThrough, ball, layOut, meshesOf, meshOf, solid, strut, type Origin } from '../sights/shapes.js';
+import {
+  armThrough,
+  ball,
+  layOut,
+  meshesOf,
+  meshOf,
+  solid,
+  strut,
+  type Origin,
+} from '../sights/shapes.js';
 import { createEcho, createMurmur } from '../sights/sounds.js';
 import { createCrowd, type Role } from './crowd.js';
 import { DARK, IRON, WARM, WHITE } from './decking.js';
@@ -37,8 +46,9 @@ const OTHERS: readonly (readonly [x: number, z: number, yaw: number])[] = Object
   ...[2, 3.5, 9.4, 10.9].map((z) => [-HALF_W + 0.45, z, Math.PI / 2] as const),
   ...[2, 3.5, 9.4, 10.9].map((z) => [HALF_W - 0.45, z, -Math.PI / 2] as const),
   ...[3.4, 5, 6.6].map((x) => [x, DEEP - 0.45, Math.PI] as const),
-  ...[-0.62, 0.62].flatMap((x) =>
-    [5.2, 6.7].map((z) => [x === 0 ? 0 : x * 0.72, z, (Math.sign(x) * Math.PI) / 2] as const),
+  // Back to back on both sides of the way in, which looks straight at the lady.
+  ...[-2.9, 2.9].flatMap((x) =>
+    [-1, 1].map((s) => [x + s * 0.45, 5.2, (s * Math.PI) / 2] as const),
   ),
 ]);
 
@@ -69,7 +79,16 @@ function lady(b: PlaceBuilder): void {
   ball(b, 0, 0.72, 0.03, [0.5, 0.36, 0.42], { hex: 0xc23b52 }, 10, 6);
   for (let i = 0; i < 14; i += 1) {
     const a = i * 2.4;
-    ball(b, Math.sin(a) * 0.5, 0.16 + (i % 5) * 0.12, Math.cos(a) * 0.46, [0.05, 0.05, 0.05], { hex: 0xf7e2b0 }, 5, 3);
+    ball(
+      b,
+      Math.sin(a) * 0.5,
+      0.16 + (i % 5) * 0.12,
+      Math.cos(a) * 0.46,
+      [0.05, 0.05, 0.05],
+      { hex: 0xf7e2b0 },
+      5,
+      3,
+    );
   }
   for (const s of [-1, 1]) {
     strut(b, [s * 0.42, 0.82, 0.05], [s * 0.66, 0.5, 0.32], 0.2, { hex: 0xc23b52 });
@@ -82,7 +101,16 @@ function ladysHead(b: PlaceBuilder): void {
   ball(b, 0, 0.24, 0, [0.25, 0.28, 0.24], SKIN, 10, 8);
   for (let i = 0; i < 9; i += 1) {
     const a = (i / 9) * Math.PI * 1.5 + Math.PI * 0.25;
-    ball(b, Math.sin(a + Math.PI / 4 + 0.4) * 0.23, 0.36, Math.cos(a + Math.PI / 4 + 0.4) * 0.19 - 0.04, [0.12, 0.13, 0.12], { hex: 0xb4502a }, 6, 4);
+    ball(
+      b,
+      Math.sin(a + Math.PI / 4 + 0.4) * 0.23,
+      0.36,
+      Math.cos(a + Math.PI / 4 + 0.4) * 0.19 - 0.04,
+      [0.12, 0.13, 0.12],
+      { hex: 0xb4502a },
+      6,
+      4,
+    );
   }
   ball(b, 0, 0.46, -0.03, [0.23, 0.14, 0.22], { hex: 0xb4502a }, 8, 5);
   b.tin(0.05, 0.54, 0, 0.32, 0.3, 0.04, { hex: 0x2f5f94 }, { sides: 10 });
@@ -137,17 +165,24 @@ export function* arcadeHall({ host }: SightHost, at: Origin, night: boolean): Bu
       b.box(0, 0, 0.03, wide, 0.95, 0.06, WOOD);
       b.box(0, 0.95, 0.05, wide, 0.07, 0.1, BRASS);
     });
-  b.quad([-HALF_W, TOP, 0], [HALF_W, TOP, 0], [HALF_W, TOP, DEEP], [-HALF_W, TOP, DEEP], { hex: 0x3a2a24 });
+  b.quad([-HALF_W, TOP, 0], [HALF_W, TOP, 0], [HALF_W, TOP, DEEP], [-HALF_W, TOP, DEEP], {
+    hex: 0x3a2a24,
+  });
   yield;
   for (const x of [-5, 0, 5]) {
     b.box(x, TOP - 0.3, DEEP / 2, 0.24, 0.3, DEEP, WOOD);
     b.shining(() => {
-      for (let z = 1; z < DEEP; z += 1.25) ball(b, x, TOP - 0.4, z, [0.08, 0.1, 0.08], { ...WARM, glow: 1.9 }, 6, 4);
+      for (let z = 1; z < DEEP; z += 1.25)
+        ball(b, x, TOP - 0.4, z, [0.08, 0.1, 0.08], { ...WARM, glow: 1.9 }, 6, 4);
     });
   }
   OTHERS.forEach(([x, z, yaw], i) => {
     b.at(x, 0, z, yaw, () => {
-      cabinet(b, MACHINES[(i * 3 + 1) % 3 === 0 ? 0 : (i % 3) as 0 | 1 | 2] ?? 'fortune', [0x6b2f28, 0x2f4a63, 0x3f5a3a, 0x6b4527][i % 4] ?? 0x6b4527);
+      cabinet(
+        b,
+        MACHINES[(i * 3 + 1) % 3 === 0 ? 0 : ((i % 3) as 0 | 1 | 2)] ?? 'fortune',
+        [0x6b2f28, 0x2f4a63, 0x3f5a3a, 0x6b4527][i % 4] ?? 0x6b4527,
+      );
     });
   });
   yield;
@@ -162,7 +197,8 @@ export function* arcadeHall({ host }: SightHost, at: Origin, night: boolean): Bu
     }
     b.box(0, 2.8, -0.55, 2.3, 0.55, 1.4, { hex: 0x7d2f2a });
     b.shining(() => {
-      for (let i = 0; i < 9; i += 1) ball(b, -1 + i * 0.25, 2.83, 0.2, [0.06, 0.06, 0.06], { ...WARM, glow: 1.9 }, 5, 3);
+      for (let i = 0; i < 9; i += 1)
+        ball(b, -1 + i * 0.25, 2.83, 0.2, [0.06, 0.06, 0.06], { ...WARM, glow: 1.9 }, 5, 3);
       // Her name is the top strip of the picture of her machine.
       const [u0, v0, u1, v1] = machineUv('laugh');
       b.panel(0, 2.92, 0.17, 1.9, 0.4, { uv: [u0, v1 - (v1 - v0) * 0.17, u1, v1] });
@@ -172,7 +208,8 @@ export function* arcadeHall({ host }: SightHost, at: Origin, night: boolean): Bu
   b.at(PLACES.fortune.x, 0, PLACES.fortune.z, PLACES.fortune.yaw, () => {
     b.box(0, 0, -0.5, 1.3, 0.95, 1, { hex: 0x4a2d58 });
     b.box(0, 0.93, -0.5, 1.4, 0.07, 1.1, BRASS);
-    for (const s of [-1, 1]) for (const z of [-0.96, -0.04]) b.box(s * 0.62, 1, z, 0.08, 1.2, 0.08, BRASS);
+    for (const s of [-1, 1])
+      for (const z of [-0.96, -0.04]) b.box(s * 0.62, 1, z, 0.08, 1.2, 0.08, BRASS);
     b.panel(0, 1, -0.97, 1.24, 1.2, { hex: 0x5b2b70 });
     b.box(0, 2.2, -0.5, 1.45, 0.3, 1.15, { hex: 0x4a2d58 });
     b.tin(0, 2.5, -0.5, 0.75, 0.1, 0.45, { hex: 0xa3301f }, { sides: 8 });
@@ -192,7 +229,16 @@ export function* arcadeHall({ host }: SightHost, at: Origin, night: boolean): Bu
     b.shining(() => {
       ['#58a56b', '#c9d058', '#f2b134', '#f08a3c', '#e8553d'].forEach((_, i) => {
         const hex = [0x58a56b, 0xc9d058, 0xf2b134, 0xf08a3c, 0xe8553d][i] ?? 0xffffff;
-        b.tin(-0.5 + i * 0.25, 2.24 + Math.sin((i / 4) * Math.PI) * 0.12, -0.79, 0.09, 0.09, 0.03, { hex, glow: 1.6 }, { sides: 8 });
+        b.tin(
+          -0.5 + i * 0.25,
+          2.24 + Math.sin((i / 4) * Math.PI) * 0.12,
+          -0.79,
+          0.09,
+          0.09,
+          0.03,
+          { hex, glow: 1.6 },
+          { sides: 8 },
+        );
       });
     });
     // Himself, down to the elbow.
@@ -218,7 +264,14 @@ export function* arcadeHall({ host }: SightHost, at: Origin, night: boolean): Bu
   yield;
   const meshes: Mesh[] = [...meshesOf(host, 'wharf-arcade', built, at)];
 
-  const moving = (name: string, one: keyof typeof PLACES, x: number, y: number, z: number, build: (b: PlaceBuilder) => void): Mesh => {
+  const moving = (
+    name: string,
+    one: keyof typeof PLACES,
+    x: number,
+    y: number,
+    z: number,
+    build: (b: PlaceBuilder) => void,
+  ): Mesh => {
     const own = new PlaceBuilder();
     build(own);
     const { x: px, z: pz, yaw } = PLACES[one];
@@ -251,7 +304,10 @@ export function* arcadeHall({ host }: SightHost, at: Origin, night: boolean): Bu
     const isWide = uv === ART.pier || uv === ART.view;
     const { art, body: back } = splitCard(own, uv, isWide);
     const spot: Origin = { x: at.x + PLACES.fortune.x, y: at.y, z: at.z + PLACES.fortune.z };
-    const made = [meshOf(host, `wharf-card-${String(i)}`, back, spot), ...(art === null ? [] : [meshOf(host, `wharf-card-face-${String(i)}`, art, spot, 'sights')])];
+    const made = [
+      meshOf(host, `wharf-card-${String(i)}`, back, spot),
+      ...(art === null ? [] : [meshOf(host, `wharf-card-face-${String(i)}`, art, spot, 'sights')]),
+    ];
     for (const mesh of made) {
       mesh.visible = false;
       mesh.rotation.y = PLACES.fortune.yaw;
@@ -353,7 +409,10 @@ export function* arcadeHall({ host }: SightHost, at: Origin, night: boolean): Bu
   };
   const standsAt = (one: Machine, now: Readonly<Step>): boolean => {
     const { x, z, yaw } = PLACES[one];
-    return Math.hypot(at.x + x + Math.sin(yaw) * 0.75 - now.x, at.z + z + Math.cos(yaw) * 0.75 - now.z) < REACH_M;
+    return (
+      Math.hypot(at.x + x + Math.sin(yaw) * 0.75 - now.x, at.z + z + Math.cos(yaw) * 0.75 - now.z) <
+      REACH_M
+    );
   };
 
   const echo = createEcho(host.mixer, 0.08);
@@ -368,7 +427,11 @@ export function* arcadeHall({ host }: SightHost, at: Origin, night: boolean): Bu
     box(PLACES.piano.x, DEEP - 0.4, 2, 1.3),
     box(PLACES.fortune.x - 0.5, PLACES.fortune.z, 1.2, 1.5),
     box(PLACES.arm.x + 0.5, PLACES.arm.z, 1.2, 1.7),
-    ...OTHERS.map(([x, z, yaw]) => (Math.abs(Math.sin(yaw)) > 0.5 ? box(x - Math.sin(yaw) * 0.36, z, 0.75, 1.1) : box(x, z + 0.36, 1.1, 0.75))),
+    ...OTHERS.map(([x, z, yaw]) =>
+      Math.abs(Math.sin(yaw)) > 0.5
+        ? box(x - Math.sin(yaw) * 0.36, z, 0.75, 1.1)
+        : box(x, z + 0.36, 1.1, 0.75),
+    ),
     ...guests.map(({ path: [p] }) => box(p?.[0] ?? 0, p?.[1] ?? 0, 0.44, 0.44, 1.8)),
   ];
 
@@ -414,7 +477,11 @@ export function* arcadeHall({ host }: SightHost, at: Origin, night: boolean): Bu
       for (const mesh of made) {
         mesh.visible = i === dealt && up > 0.02;
         mesh.scale.setScalar(Math.max(0.05, up));
-        mesh.position.set(at.x + PLACES.fortune.x + 0.1 + up * 0.32, at.y + 0.6 + up * 0.6, at.z + PLACES.fortune.z);
+        mesh.position.set(
+          at.x + PLACES.fortune.x + 0.1 + up * 0.32,
+          at.y + 0.6 + up * 0.6,
+          at.z + PLACES.fortune.z,
+        );
       }
     });
   }
@@ -465,7 +532,11 @@ export function* arcadeHall({ host }: SightHost, at: Origin, night: boolean): Bu
           from,
           to,
           (x, y, z) =>
-            Math.abs(x - at.x) < HALF_W - 0.3 && z - at.z > 0.25 && z - at.z < DEEP - 0.3 && y > at.y + 0.15 && y < at.y + TOP - 0.45,
+            Math.abs(x - at.x) < HALF_W - 0.3 &&
+            z - at.z > 0.25 &&
+            z - at.z < DEEP - 0.3 &&
+            y > at.y + 0.15 &&
+            y < at.y + TOP - 0.45,
         ),
     },
     exits: [{ x: at.x, z: at.z, headingRad: Math.PI, door: 0 }],
@@ -501,7 +572,10 @@ function splitCard(
   own: PlaceBuilder,
   uv: (typeof CARDS)[number],
   isWide: boolean,
-): { readonly body: ReturnType<PlaceBuilder['build']>; readonly art: ReturnType<PlaceBuilder['build']> | null } {
+): {
+  readonly body: ReturnType<PlaceBuilder['build']>;
+  readonly art: ReturnType<PlaceBuilder['build']> | null;
+} {
   own.panel(0, isWide ? 0.175 : 0.08, 0.008, 0.26, isWide ? 0.07 : 0.26, { uv });
   const { body, art } = own.finish();
   return { body, art };

@@ -20,7 +20,14 @@ import { createLively } from './lively.js';
 import { buildMarina, dockAt, GANGWAYS } from './marina.js';
 import { arcadeFoot, pier45Solids, raisePier45 } from './pier45.js';
 import { isBare, layShore, wayOut } from './shore.js';
-import { ARCH_FLAG, createStalls, POTS, raiseStreet, STREET_ROLES, streetSolids } from './street.js';
+import {
+  ARCH_FLAG,
+  createStalls,
+  POTS,
+  raiseStreet,
+  STREET_ROLES,
+  streetSolids,
+} from './street.js';
 import { pierFloor, STAGE, STAIRS, STEPS } from './village-plan.js';
 import { deckRails, pierSolids, raiseVillage } from './village.js';
 import { ART, paintWharf } from './wharf-art.js';
@@ -142,8 +149,10 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
   };
   let key = -1;
   let heard = 0;
-  let climb: { readonly to: { x: number; z: number; headingRad: number }; readonly y: number } | null =
-    null;
+  let climb: {
+    readonly to: { x: number; z: number; headingRad: number };
+    readonly y: number;
+  } | null = null;
   let climbS = 0;
   const out: Spot = {
     prompt: 'to climb out',
@@ -161,7 +170,8 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
     if (up !== null) return DECK_Y + up;
     const low = lions.landAt(x, z) ?? dockAt(x, z);
     if (low !== null) return low;
-    if (isWithin(PIER_41, x, z) || isWithin(PIER_43, x, z) || isWithin(PIER_45, x, z)) return SHORE_Y;
+    if (isWithin(PIER_41, x, z) || isWithin(PIER_43, x, z) || isWithin(PIER_45, x, z))
+      return SHORE_Y;
     return shore?.landAt(x, z) ?? null;
   };
 
@@ -170,7 +180,12 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
     const [stairs] = STAIRS;
     const [px, pz] = pier.into(now.x, now.z);
     const isOn =
-      stairs !== undefined && px > stairs.x0 && px < stairs.x1 && pz > stairs.z0 && pz < stairs.z1 && now.y > DECK_Y + 0.05;
+      stairs !== undefined &&
+      px > stairs.x0 &&
+      px < stairs.x1 &&
+      pz > stairs.z0 &&
+      pz < stairs.z1 &&
+      now.y > DECK_Y + 0.05;
     const next = isOn ? Math.floor(((pz - stairs.z0) / (stairs.z1 - stairs.z0)) * STEPS) : -1;
     if (next >= 0 && next !== key) {
       const semis = (SCALE[next % 7] ?? 0) + Math.floor(next / 7) * 12 - 12;
@@ -201,7 +216,8 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
     get inSeat(): boolean {
       return carousel.isRidden || bigWheel.isRidden;
     },
-    offer: (now) => (climb !== null ? out : (carousel.offer(now) ?? bigWheel.offer(now) ?? stalls(now))),
+    offer: (now) =>
+      climb !== null ? out : (carousel.offer(now) ?? bigWheel.offer(now) ?? stalls(now)),
     step(now): void {
       feetY = now.y;
       climbS -= now.deltaS;
@@ -252,7 +268,11 @@ export function wharf(sight: SightHost): Sight {
       mark: ART.mark,
       view: ART.view,
       groundY: SHORE_Y,
-      way: { hall: 'arcade', to: { x: hall.x, z: hall.z + 1, headingRad: 0, lookRad: 0 }, y: HALL_Y },
+      way: {
+        hall: 'arcade',
+        to: { x: hall.x, z: hall.z + 1, headingRad: 0, lookRad: 0 },
+        y: HALL_Y,
+      },
     },
   ];
   return {

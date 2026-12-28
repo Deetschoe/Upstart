@@ -1,12 +1,13 @@
 /** Visitors, simple enough for sixty of them: how one is put together out of parts that turn. */
 
-import { type Paint, PlaceBuilder } from '../places/place-builder.js';
+import { type Paint, type PlaceBuilder } from '../places/place-builder.js';
 import { choose } from '../places/sheet.js';
 import { ball, strut } from '../sights/shapes.js';
 
 const SKIN = [0xe8bb96, 0xc98f62, 0xa86e44, 0x74472c, 0xf0cba6] as const;
 const TOPS = [
-  0xd9502f, 0x2f6fa8, 0xefb23c, 0x2f7a5c, 0xf4efe4, 0x7a4f86, 0x3b4654, 0xe48aa0, 0x5aa6b4, 0xb23a3f,
+  0xd9502f, 0x2f6fa8, 0xefb23c, 0x2f7a5c, 0xf4efe4, 0x7a4f86, 0x3b4654, 0xe48aa0, 0x5aa6b4,
+  0xb23a3f,
 ] as const;
 const LEGS = [0x3f556f, 0x2e3440, 0xb9a684, 0x55606a, 0x6c5a48] as const;
 const HAIR = [0x2a1d16, 0x5b3a22, 0xc79a55, 0x17181a, 0x8d8a86, 0x8a3f22] as const;
@@ -48,19 +49,22 @@ export function buildVisitor(
 
   b.tin(0, 0.84 * s, 0, 0.165 * s, 0.215 * s, 0.6 * s, top, { sides: 6 });
   b.tin(0, 0.8 * s, 0, 0.17 * s, 0.17 * s, 0.09 * s, legs, { sides: 6, top: null });
-  if (roll() < 0.35) b.box(0, 0.98 * s, -0.24 * s, 0.3 * s, 0.4 * s, 0.17 * s, { hex: choose(roll, TOPS, TOPS[1]) });
+  if (roll() < 0.35)
+    b.box(0, 0.98 * s, -0.24 * s, 0.3 * s, 0.4 * s, 0.17 * s, { hex: choose(roll, TOPS, TOPS[1]) });
   mark(PART.body);
 
   b.tin(0, 1.42 * s, 0, 0.06 * s, 0.06 * s, 0.1 * s, skin, { sides: 5, top: null });
-  ball(b, 0, 1.62 * s, 0.01, [0.105 * s, 0.135 * s, 0.118 * s], skin, 7, 5);
+  ball(b, 0, 1.62 * s, 0.01, [0.105 * s, 0.135 * s, 0.118 * s], skin, 6, 4);
   const style = roll();
-  ball(b, 0, 1.68 * s, -0.025 * s, [0.12 * s, 0.105 * s, 0.125 * s], hair, 7, 4);
-  if (style < 0.4) b.tin(0, 1.4 * s, -0.075 * s, 0.1 * s, 0.11 * s, 0.26 * s, hair, { sides: 5, top: null });
+  ball(b, 0, 1.68 * s, -0.025 * s, [0.12 * s, 0.105 * s, 0.125 * s], hair, 6, 3);
+  if (style < 0.4)
+    b.tin(0, 1.4 * s, -0.075 * s, 0.1 * s, 0.11 * s, 0.26 * s, hair, { sides: 4, top: null });
   if (style > 0.62) {
     // A cap or a sun hat.
     const hat: Paint = { hex: choose(roll, TOPS, TOPS[2]) };
     b.tin(0, 1.7 * s, -0.01 * s, 0.135 * s, 0.1 * s, 0.11 * s, hat, { sides: 7 });
-    if (style > 0.82) b.tin(0, 1.69 * s, -0.01 * s, 0.24 * s, 0.13 * s, 0.03 * s, hat, { sides: 8, under: hat });
+    if (style > 0.82)
+      b.tin(0, 1.69 * s, -0.01 * s, 0.24 * s, 0.13 * s, 0.03 * s, hat, { sides: 8, under: hat });
     else b.box(0, 1.7 * s, 0.16 * s, 0.17 * s, 0.02 * s, 0.14 * s, hat);
   }
   mark(PART.head);
@@ -69,8 +73,9 @@ export function buildVisitor(
     const x = side * 0.235 * s;
     strut(b, [x * 0.92, 1.4 * s, 0], [x, 1.12 * s, 0], 0.1 * s, top);
     strut(b, [x, 1.13 * s, 0], [x * 0.98, 0.84 * s, 0.03 * s], 0.075 * s, isBare ? skin : top);
-    ball(b, x * 0.98, 0.8 * s, 0.03 * s, [0.045 * s, 0.055 * s, 0.045 * s], skin, 4, 3);
-    if (side < 0 && hasPhone) b.box(x * 0.98, 0.7 * s, 0.05 * s, 0.09 * s, 0.13 * s, 0.022, { hex: 0x1d2024 });
+    b.box(x * 0.98, 0.75 * s, 0.03 * s, 0.08 * s, 0.1 * s, 0.08 * s, skin);
+    if (side < 0 && hasPhone)
+      b.box(x * 0.98, 0.7 * s, 0.05 * s, 0.09 * s, 0.13 * s, 0.022, { hex: 0x1d2024 });
     mark(side > 0 ? PART.armL : PART.armR);
   }
   for (const side of [1, -1]) {

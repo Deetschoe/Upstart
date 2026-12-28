@@ -64,7 +64,13 @@ interface Look {
 }
 
 const LOOKS: Readonly<Record<Kind, Look>> = Object.freeze({
-  bull: { dry: [0x4d3222, 0x5c3c27, 0x3e2a1f], wet: 0x211813, neck: 1.42, crown: 0.034, stout: 1.1 },
+  bull: {
+    dry: [0x4d3222, 0x5c3c27, 0x3e2a1f],
+    wet: 0x211813,
+    neck: 1.42,
+    crown: 0.034,
+    stout: 1.1,
+  },
   cow: { dry: [0xb27f4d, 0x9a6a3f, 0xc2935c], wet: 0x3d2b1f, neck: 1, crown: 0, stout: 1 },
   young: { dry: [0x9b6e45, 0xb88a57, 0x86603f], wet: 0x382a20, neck: 0.95, crown: 0, stout: 0.94 },
   pup: { dry: [0x4a3528, 0x6b4c35, 0x57402f], wet: 0x1e1713, neck: 1.05, crown: 0, stout: 1.06 },
@@ -220,10 +226,7 @@ function posture(lion: Lion, nowS: number, to: Hold): number {
     to.hind = Math.max(to.hind, 0.85);
   }
   if (lion.gaze !== null && act !== 'side' && act !== 'scratch' && act !== 'fight') {
-    const wanted = turnTo(
-      lion.yaw,
-      Math.atan2(lion.gaze[0] - lion.x, lion.gaze[1] - lion.z),
-    );
+    const wanted = turnTo(lion.yaw, Math.atan2(lion.gaze[0] - lion.x, lion.gaze[1] - lion.z));
     to.crane = Math.min(1.25, Math.max(-1.25, wanted));
     to.bend = Math.min(0.8, Math.max(-0.8, wanted * 0.35));
     to.eye = 1;
@@ -384,7 +387,8 @@ export function createBodies(
       const neck = ease((s - 0.56) / 0.22) * hold.neck;
       const raised = chest + neck;
       const head = ease((s - 0.78) / 0.12);
-      pitch[r] = raised + (hold.head - raised) * head + Math.sin(s * 7 - 1) * hold.sway * (1 - head);
+      pitch[r] =
+        raised + (hold.head - raised) * head + Math.sin(s * 7 - 1) * hold.sway * (1 - head);
       yaw[r] =
         hold.bend * (s - (RINGS[MIDDLE]?.[0] ?? 0)) * 1.5 + ease((s - 0.6) / 0.3) * hold.crane;
     }
@@ -398,7 +402,9 @@ export function createBodies(
       const ring = RINGS[r];
       const fr = frame[r];
       if (ring === undefined || fr === undefined) continue;
-      const lift = (lifts[base + r] ?? 0) + ((liftTo[base + r] ?? 0) - (lifts[base + r] ?? 0)) * Math.min(1, deltaS * 3.5);
+      const lift =
+        (lifts[base + r] ?? 0) +
+        ((liftTo[base + r] ?? 0) - (lifts[base + r] ?? 0)) * Math.min(1, deltaS * 3.5);
       lifts[base + r] = lift;
       const s = ring[0];
       const thick = look.stout * (1 + (look.neck - 1) * bump(s, 0.71, 0.17));
@@ -647,7 +653,9 @@ export function createBodies(
   // Twice, so that whoever lies on somebody finds him there.
   for (let round = 0; round < 3; round += 1) {
     for (let i = 0; i < lions.length; i += 1) shape(i, 5, 0);
-    const byOrder = lions.map((_, i) => i).sort((a, b) => (lions[a]?.order ?? 0) - (lions[b]?.order ?? 0));
+    const byOrder = lions
+      .map((_, i) => i)
+      .sort((a, b) => (lions[a]?.order ?? 0) - (lions[b]?.order ?? 0));
     for (const i of byOrder) {
       pile(i);
       lifts.set(liftTo.subarray(i * COUNT, (i + 1) * COUNT), i * COUNT);
@@ -668,7 +676,8 @@ export function createBodies(
         if (!isResting) shape(i, deltaS, nowS);
         else if (isTurnOver) shape(i, restS, nowS);
         if ((turn + i) % 11 === 0) pile(i);
-        if ((turn + i) % 14 === 0 && Math.abs((shownWet[i] ?? 0) - lion.wet) > 0.03) wear(i, lion.wet);
+        if ((turn + i) % 14 === 0 && Math.abs((shownWet[i] ?? 0) - lion.wet) > 0.03)
+          wear(i, lion.wet);
       });
       if (isTurnOver) restS = 0;
       position.needsUpdate = true;

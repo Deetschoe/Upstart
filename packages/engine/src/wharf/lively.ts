@@ -37,9 +37,9 @@ export interface Lively {
   step(now: Readonly<Step>): void;
 }
 
-const PUFFS = 5;
+const PUFFS = 7;
 const PUFF_S = 2.6;
-const COLUMNS = 6;
+const COLUMNS = 4;
 const FLAG_M = 190;
 const POT_M = 70;
 const BALLS = 4;
@@ -68,7 +68,13 @@ export function createLively(
 ): Lively {
   const b = new PlaceBuilder();
   const pieces: Piece[] = [];
-  const add = (x: number, z: number, farM: number, move: Piece['move'], build: () => void): void => {
+  const add = (
+    x: number,
+    z: number,
+    farM: number,
+    move: Piece['move'],
+    build: () => void,
+  ): void => {
     const from = b.triangles * 3;
     build();
     pieces.push({ from, to: b.triangles * 3, farM, x, z, move });
@@ -139,7 +145,7 @@ export function createLively(
           );
         },
         () => {
-          ball(b, 0, 0, 0, [0.17, 0.15, 0.17], { hex: 0xffffff, glow: 1.25 }, 7, 5);
+          ball(b, 0, 0, 0, [0.085, 0.1, 0.085], { hex: 0xffffff, glow: 1.25 }, 5, 3);
         },
       );
     }
@@ -161,7 +167,16 @@ export function createLively(
           put(flat, out, [from, to], [juggler.x + side, juggler.y + up, juggler.z], 1);
         },
         () => {
-          ball(b, 0, 0, 0, [0.075, 0.075, 0.075], { hex: [0xe8553d, 0xf2b134, 0x3a88b8, 0xffffff][i] ?? 0xffffff }, 6, 4);
+          ball(
+            b,
+            0,
+            0,
+            0,
+            [0.075, 0.075, 0.075],
+            { hex: [0xe8553d, 0xf2b134, 0x3a88b8, 0xffffff][i] ?? 0xffffff },
+            6,
+            4,
+          );
         },
       );
   const spot = { x: 0, y: 0, z: 0 };

@@ -11,14 +11,53 @@ export const PIANO_S = BARS * 8 * STEP_S + 0.9;
 
 /** The right hand, sixteen bars of eighths in pairs of a key and how many of them it lasts. */
 const RIGHT: readonly (readonly [key: number, eighths: number])[] = Object.freeze([
-  [76, 1], [79, 1], [84, 2], [79, 1], [76, 2], [72, 1],
-  [74, 1], [77, 1], [81, 2], [77, 1], [74, 2], [69, 1],
-  [71, 1], [74, 1], [79, 2], [77, 1], [74, 2], [71, 1],
-  [72, 1], [76, 2], [79, 1], [84, 3], [82, 1],
-  [81, 1], [84, 1], [89, 2], [84, 1], [81, 2], [77, 1],
-  [76, 1], [79, 1], [84, 2], [79, 1], [76, 2], [72, 1],
-  [74, 1], [78, 1], [81, 2], [79, 1], [77, 2], [74, 1],
-  [72, 1], [76, 1], [79, 1], [84, 1], [88, 1], [84, 3],
+  [76, 1],
+  [79, 1],
+  [84, 2],
+  [79, 1],
+  [76, 2],
+  [72, 1],
+  [74, 1],
+  [77, 1],
+  [81, 2],
+  [77, 1],
+  [74, 2],
+  [69, 1],
+  [71, 1],
+  [74, 1],
+  [79, 2],
+  [77, 1],
+  [74, 2],
+  [71, 1],
+  [72, 1],
+  [76, 2],
+  [79, 1],
+  [84, 3],
+  [82, 1],
+  [81, 1],
+  [84, 1],
+  [89, 2],
+  [84, 1],
+  [81, 2],
+  [77, 1],
+  [76, 1],
+  [79, 1],
+  [84, 2],
+  [79, 1],
+  [76, 2],
+  [72, 1],
+  [74, 1],
+  [78, 1],
+  [81, 2],
+  [79, 1],
+  [77, 2],
+  [74, 1],
+  [72, 1],
+  [76, 1],
+  [79, 1],
+  [84, 1],
+  [88, 1],
+  [84, 3],
 ]);
 /** The left hand strides: a low note, and a chord in the middle after it. */
 const LEFT: readonly (readonly [low: number, high: number, ...chord: number[]])[] = Object.freeze([
@@ -71,9 +110,14 @@ function strike(out: Float32Array, { key, atS, longS, loud }: Struck): void {
     const step = (hz * detune * Math.PI * 2) / RATE;
     for (let i = 0; i < count; i += 1) {
       const t = i / RATE;
-      const fall = Math.exp(-t * (2.6 + key * 0.03)) * (t > longS ? Math.exp(-(t - longS) * 16) : 1);
+      const fall =
+        Math.exp(-t * (2.6 + key * 0.03)) * (t > longS ? Math.exp(-(t - longS) * 16) : 1);
       const p = i * step;
-      const wave = Math.sin(p) + 0.5 * Math.sin(p * 2) * Math.exp(-t * 4) + 0.3 * Math.sin(p * 3) * Math.exp(-t * 7) + 0.16 * Math.sin(p * 5) * Math.exp(-t * 14);
+      const wave =
+        Math.sin(p) +
+        0.5 * Math.sin(p * 2) * Math.exp(-t * 4) +
+        0.3 * Math.sin(p * 3) * Math.exp(-t * 7) +
+        0.16 * Math.sin(p * 5) * Math.exp(-t * 14);
       out[from + i] = (out[from + i] ?? 0) + wave * fall * loud * share * Math.min(1, i / 30);
     }
   }

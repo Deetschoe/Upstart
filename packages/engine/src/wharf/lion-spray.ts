@@ -1,6 +1,6 @@
 /** What the water does round the sea lions: rings, drops and the foam at a swimming neck. */
 
-import { BufferAttribute, DynamicDrawUsage, Sphere, Vector3, type Mesh } from 'three';
+import { type BufferAttribute, DynamicDrawUsage, Sphere, Vector3, type Mesh } from 'three';
 
 import { PlaceBuilder } from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
@@ -40,7 +40,8 @@ export function createSpray(host: WorldHost, name: string, at: Origin): Spray {
     for (let k = 0; k < DROPS; k += 1) b.triangle(none, none, none, white);
     for (let k = 0; k < RING; k += 1) b.quad(none, none, none, none, white);
   }
-  for (let i = 0; i < FOAMS; i += 1) for (let k = 0; k < 6; k += 1) b.quad(none, none, none, none, white);
+  for (let i = 0; i < FOAMS; i += 1)
+    for (let k = 0; k < 6; k += 1) b.quad(none, none, none, none, white);
   const geometry = b.build();
   geometry.boundingSphere = new Sphere(new Vector3(), 60);
   const position = geometry.getAttribute('position') as BufferAttribute;

@@ -138,7 +138,9 @@ export function createVoices(mixer: Mixer): Voices {
       run += 1;
       // In runs of a few, as they do, and then a breath.
       const isRun = run % 7 !== 0;
-      nextS = isRun ? 0.24 + ((run * 37) % 11) * 0.02 : (1.1 + ((run * 13) % 9) * 0.25) / (0.4 + chorus);
+      nextS = isRun
+        ? 0.24 + ((run * 37) % 11) * 0.02
+        : (1.1 + ((run * 13) % 9) * 0.25) / (0.4 + chorus);
       const kind = (['bull', 'cow', 'cow', 'young'] as const)[Math.floor(run / 7) % 4] ?? 'cow';
       const spread = ((run * 29) % 31) - 15;
       play(voiceOf(kind), x + spread, z - spread * 0.7, 0.2 + chorus * 0.12);

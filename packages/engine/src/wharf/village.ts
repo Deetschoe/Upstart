@@ -38,7 +38,7 @@ import { ART, shopUv, signUv, TRADES, type Trade } from './wharf-art.js';
 import { DECK, DECK_Y, WATER_Y, type Rect, type Spot2 } from './wharf-plan.js';
 
 const AWNINGS = [0xc23b32, 0x2f5f94, 0x2f7a5c, 0xd9a032, 0x8c3f66] as const;
-const TILE_M = 4;
+const TILE_M = 5;
 
 export interface Wall {
   readonly x: number;
@@ -75,7 +75,13 @@ export function clad(b: PlaceBuilder, wide: number, y0: number, y1: number, pain
 }
 
 /** A roof with four slopes and a ridge along the longer side, standing out over the walls. */
-export function hipRoof(b: PlaceBuilder, [x0, z0, x1, z1]: Rect, y: number, paint: Paint, over = 0.75): void {
+export function hipRoof(
+  b: PlaceBuilder,
+  [x0, z0, x1, z1]: Rect,
+  y: number,
+  paint: Paint,
+  over = 0.75,
+): void {
   const [l, r, n, f] = [x0 - over, x1 + over, z0 - over, z1 + over];
   const half = Math.min(r - l, f - n) / 2;
   const top = y + half * 0.52;
@@ -96,7 +102,8 @@ export function hipRoof(b: PlaceBuilder, [x0, z0, x1, z1]: Rect, y: number, pain
     [l, y, n],
   ];
   const up = Math.max(1, Math.round((half * 1.13) / 5));
-  const across = (from: Point, to: Point): number => Math.hypot(to[0] - from[0], to[2] - from[2]) / 6;
+  const across = (from: Point, to: Point): number =>
+    Math.hypot(to[0] - from[0], to[2] - from[2]) / 6;
   const [nearRidge, farRidge] = isLong ? [q, q] : [q, p];
   patch(b, [a, c, nearRidge, farRidge], across(a, c), up, paint);
   patch(b, [c, d, isLong ? p : q, q], across(c, d), up, paint);
@@ -111,7 +118,14 @@ export function hipRoof(b: PlaceBuilder, [x0, z0, x1, z1]: Rect, y: number, pain
 }
 
 /** One shop: a door, a window full of what it sells, its name and a blind over both. */
-export function shopFront(b: PlaceBuilder, x: number, y: number, wide: number, trade: Trade, blind: number): void {
+export function shopFront(
+  b: PlaceBuilder,
+  x: number,
+  y: number,
+  wide: number,
+  trade: Trade,
+  blind: number,
+): void {
   const [l, r] = [x - wide / 2, x + wide / 2];
   b.box(r - 0.14, y, 0.09, 0.28, 3.6, 0.18, WHITE);
   b.shining(() => {
@@ -135,12 +149,24 @@ export function shopFront(b: PlaceBuilder, x: number, y: number, wide: number, t
     1,
     { uv: ART.stripe, hex: blind },
   );
-  b.quad([r - 0.25, low, 1.15], [l + 0.25, low, 1.15], [l + 0.25, high, 0.06], [r - 0.25, high, 0.06], {
-    hex: blind,
-  });
+  b.quad(
+    [r - 0.25, low, 1.15],
+    [l + 0.25, low, 1.15],
+    [l + 0.25, high, 0.06],
+    [r - 0.25, high, 0.06],
+    {
+      hex: blind,
+    },
+  );
 }
 
-export function raiseHouse(b: PlaceBuilder, one: House, index: number, night: boolean, wares: () => Trade): void {
+export function raiseHouse(
+  b: PlaceBuilder,
+  one: House,
+  index: number,
+  night: boolean,
+  wares: () => Trade,
+): void {
   const wall: Paint = { uv: ART.clap, hex: one.walls };
   wallsOf(one.at).forEach(({ x, z, yaw, wide }, side) => {
     b.at(x, 0, z, yaw, () => {
@@ -150,7 +176,8 @@ export function raiseHouse(b: PlaceBuilder, one: House, index: number, night: bo
         ...(one.upper?.includes(side) === true ? [UPPER_Y] : []),
       ];
       b.flush = true;
-      for (const s of [-1, 1]) b.box((s * wide) / 2 - s * 0.12, 0, 0.05, 0.26, one.high, 0.1, WHITE);
+      for (const s of [-1, 1])
+        b.box((s * wide) / 2 - s * 0.12, 0, 0.05, 0.26, one.high, 0.1, WHITE);
       for (const y of rows) {
         const count = Math.max(1, Math.round((wide - 0.6) / 4.9));
         const each = (wide - 0.6) / count;
@@ -190,7 +217,13 @@ function walks(b: PlaceBuilder): void {
       const wide = x1 - x0 > 8 ? ([0, 0, 1, cut[3]] as const) : cut;
       b.quad([x0, UPPER_Y, f], [x1, UPPER_Y, f], [x1, UPPER_Y, n], [x0, UPPER_Y, n], board, wide);
     }
-    b.quad([x0, UPPER_Y - 0.3, z0], [x1, UPPER_Y - 0.3, z0], [x1, UPPER_Y - 0.3, z1], [x0, UPPER_Y - 0.3, z1], TIMBER);
+    b.quad(
+      [x0, UPPER_Y - 0.3, z0],
+      [x1, UPPER_Y - 0.3, z0],
+      [x1, UPPER_Y - 0.3, z1],
+      [x0, UPPER_Y - 0.3, z1],
+      TIMBER,
+    );
     for (const { x, z, yaw, wide } of wallsOf([x0, z0, x1, z1]))
       b.at(x, UPPER_Y - 0.3, z, yaw, () => {
         b.panel(0, 0, 0.01, wide, 0.32, WHITE);
@@ -204,7 +237,8 @@ function walks(b: PlaceBuilder): void {
       b.box(x, 0, z, 0.2, UPPER_Y - 0.3, 0.2, WHITE);
       strut(b, [x, UPPER_Y - 1, z], [x, UPPER_Y - 0.32, z + 0.7], 0.12, WHITE);
     }
-  for (const [from, to] of [...UPPER_RAILS, ...GAP_RAILS]) railing(b, from, to, UPPER_Y, UPPER_Y, WHITE);
+  for (const [from, to] of [...UPPER_RAILS, ...GAP_RAILS])
+    railing(b, from, to, UPPER_Y, UPPER_Y, WHITE);
   STAIRS.forEach((one, index) => {
     const [x, wide] = [(one.x0 + one.x1) / 2, one.x1 - one.x0];
     const each = (one.z1 - one.z0) / STEPS;
@@ -212,8 +246,15 @@ function walks(b: PlaceBuilder): void {
       const y = ((i + 1) / STEPS) * UPPER_Y;
       const z = one.z0 + each * (i + 0.5);
       // The first flight is a keyboard, and plays.
-      const tread: Paint = index === 0 ? (i % 7 === 2 || i % 7 === 5 ? DARK : WHITE) : { hex: 0xa3937f };
-      b.quad([x - wide / 2, y, z + each / 2], [x + wide / 2, y, z + each / 2], [x + wide / 2, y, z - each / 2], [x - wide / 2, y, z - each / 2], tread);
+      const tread: Paint =
+        index === 0 ? (i % 7 === 2 || i % 7 === 5 ? DARK : WHITE) : { hex: 0xa3937f };
+      b.quad(
+        [x - wide / 2, y, z + each / 2],
+        [x + wide / 2, y, z + each / 2],
+        [x + wide / 2, y, z - each / 2],
+        [x - wide / 2, y, z - each / 2],
+        tread,
+      );
       b.at(x, 0, z - each / 2, Math.PI, () => {
         b.panel(0, y - UPPER_Y / STEPS, 0, wide, UPPER_Y / STEPS, TIMBER);
       });
@@ -227,12 +268,7 @@ function walks(b: PlaceBuilder): void {
         const s = side === one.x0 ? 1 : -1;
         const [near, far] = [s * one.z0, s * one.z1];
         const [bl, br] = s > 0 ? [near, far] : [far, near];
-        b.triangle(
-          [bl, 0, 0.02],
-          [br, 0, 0.02],
-          [far, UPPER_Y - 0.15, 0.02],
-          { hex: 0xb8aa94 },
-        );
+        b.triangle([bl, 0, 0.02], [br, 0, 0.02], [far, UPPER_Y - 0.15, 0.02], { hex: 0xb8aa94 });
       });
     }
   });
@@ -290,7 +326,8 @@ function crabStatue(b: PlaceBuilder, x: number, z: number): void {
       strut(b, [s * 0.9, 1, 0.55], elbow, 0.26, red);
       ball(b, s * 1.35, 1.6, 1.75, [0.34, 0.46, 0.56], red, 7, 5);
       strut(b, elbow, [s * 1.4, 1.5, 1.5], 0.22, red);
-      for (const k of [-1, 1]) strut(b, [s * 1.35 + k * 0.16, 1.8, 2.1], [s * 1.35 + k * 0.04, 2.1, 2.7], 0.17, pale);
+      for (const k of [-1, 1])
+        strut(b, [s * 1.35 + k * 0.16, 1.8, 2.1], [s * 1.35 + k * 0.04, 2.1, 2.7], 0.17, pale);
       strut(b, [s * 0.3, 1.1, 0.8], [s * 0.34, 1.42, 0.92], 0.07, red);
       ball(b, s * 0.34, 1.47, 0.93, [0.1, 0.1, 0.1], DARK, 5, 4);
     }
@@ -339,7 +376,8 @@ export function deckRails(gaps: readonly Spot2[]): readonly Rail[] {
         const [nx, nz] = at(along);
         return { along, off: Math.hypot(nx - x, nz - z) };
       })
-      .filter(({ along, off }) => off < 3 && along > 0 && along < long)
+      // One that comes down by a corner needs the rails on both sides of it open.
+      .filter(({ along, off }) => off < 3 && along > -0.8 && along < long + 0.8)
       .sort((one, two) => one.along - two.along);
     let from = 0;
     for (const { along } of open) {
@@ -351,7 +389,11 @@ export function deckRails(gaps: readonly Spot2[]): readonly Rail[] {
   return rails;
 }
 
-export function* raiseVillage(b: PlaceBuilder, night: boolean, rails: readonly Rail[]): Building<void> {
+export function* raiseVillage(
+  b: PlaceBuilder,
+  night: boolean,
+  rails: readonly Rail[],
+): Building<void> {
   yield* lay(b, DECK, 8, { uv: ART.planks });
   underneath(b, DECK, 0, 28, WATER_Y - DECK_Y);
   yield;
@@ -380,7 +422,8 @@ export function* raiseVillage(b: PlaceBuilder, night: boolean, rails: readonly R
       clad(b, wide, 0, 11, { uv: ART.steel, hex: 0xc9d3d3 });
       if (side === 1 || side === 2)
         b.shining(() => {
-          for (const k of [-0.25, 0.25]) b.panel(k * wide, 3.6, 0.08, wide * 0.46, 6.2, { uv: ART.lapis });
+          for (const k of [-0.25, 0.25])
+            b.panel(k * wide, 3.6, 0.08, wide * 0.46, 6.2, { uv: ART.lapis });
         });
       b.panel(0, 0, 0.06, wide * 0.8, 2.8, { hex: 0x2c4450 });
     });

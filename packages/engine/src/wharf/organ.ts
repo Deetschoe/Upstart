@@ -10,22 +10,80 @@ const BAR_S = BEAT_S * 3;
 
 /** A bar each: notes by their key on a piano and how many beats they last. */
 const TUNE: readonly (readonly (readonly [key: number, beats: number])[])[] = Object.freeze([
-  [[74, 1], [71, 1], [74, 1]],
-  [[79, 2], [78, 1]],
-  [[76, 1], [72, 1], [76, 1]],
-  [[81, 2], [79, 1]],
-  [[78, 1], [76, 0.5], [74, 0.5], [78, 1]],
-  [[72, 1], [74, 1], [78, 1]],
-  [[83, 1], [81, 0.5], [79, 0.5], [83, 1]],
+  [
+    [74, 1],
+    [71, 1],
+    [74, 1],
+  ],
+  [
+    [79, 2],
+    [78, 1],
+  ],
+  [
+    [76, 1],
+    [72, 1],
+    [76, 1],
+  ],
+  [
+    [81, 2],
+    [79, 1],
+  ],
+  [
+    [78, 1],
+    [76, 0.5],
+    [74, 0.5],
+    [78, 1],
+  ],
+  [
+    [72, 1],
+    [74, 1],
+    [78, 1],
+  ],
+  [
+    [83, 1],
+    [81, 0.5],
+    [79, 0.5],
+    [83, 1],
+  ],
   [[79, 2]],
-  [[84, 1], [83, 1], [84, 1]],
-  [[88, 2], [84, 1]],
-  [[83, 1], [82, 1], [83, 1]],
-  [[86, 2], [83, 1]],
-  [[81, 1], [80, 1], [81, 1]],
-  [[84, 1], [81, 1], [78, 1]],
-  [[79, 1], [83, 1], [86, 1]],
-  [[91, 1], [86, 1], [79, 1]],
+  [
+    [84, 1],
+    [83, 1],
+    [84, 1],
+  ],
+  [
+    [88, 2],
+    [84, 1],
+  ],
+  [
+    [83, 1],
+    [82, 1],
+    [83, 1],
+  ],
+  [
+    [86, 2],
+    [83, 1],
+  ],
+  [
+    [81, 1],
+    [80, 1],
+    [81, 1],
+  ],
+  [
+    [84, 1],
+    [81, 1],
+    [78, 1],
+  ],
+  [
+    [79, 1],
+    [83, 1],
+    [86, 1],
+  ],
+  [
+    [91, 1],
+    [86, 1],
+    [79, 1],
+  ],
 ]);
 /** The bass on the first beat and the chord on the two after it. */
 const G = [43, 59, 62, 67] as const;
@@ -37,7 +95,14 @@ const LONG_S = TUNE.length * BAR_S;
 let tune: Float32Array | null = null;
 
 /** One pipe, with the shake that the bellows give it. */
-function pipe(out: Float32Array, key: number, fromS: number, lastsS: number, loud: number, bright: number): void {
+function pipe(
+  out: Float32Array,
+  key: number,
+  fromS: number,
+  lastsS: number,
+  loud: number,
+  bright: number,
+): void {
   const step = (440 * 2 ** ((key - 69) / 12) * Math.PI * 2) / RATE;
   const start = Math.floor(fromS * RATE);
   const count = Math.floor((lastsS + 0.05) * RATE);
@@ -48,7 +113,9 @@ function pipe(out: Float32Array, key: number, fromS: number, lastsS: number, lou
     const k = (start + i) % out.length;
     out[k] =
       (out[k] ?? 0) +
-      (Math.sin(p) + Math.sin(p * 2.004) * 0.5 * bright + Math.sin(p * 3) * 0.32 * bright) * env * loud;
+      (Math.sin(p) + Math.sin(p * 2.004) * 0.5 * bright + Math.sin(p * 3) * 0.32 * bright) *
+        env *
+        loud;
   }
 }
 
@@ -69,7 +136,8 @@ export function* tuneOrgan(): Building<void> {
     pipe(out, bass, bar * BAR_S, BEAT_S * 0.8, 0.24, 0.8);
     yield;
     for (const beat of [1, 2]) {
-      for (const key of chord) pipe(out, key, bar * BAR_S + beat * BEAT_S, BEAT_S * 0.42, 0.06, 0.8);
+      for (const key of chord)
+        pipe(out, key, bar * BAR_S + beat * BEAT_S, BEAT_S * 0.42, 0.06, 0.8);
       yield;
     }
   }

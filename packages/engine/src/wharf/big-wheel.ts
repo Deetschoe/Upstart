@@ -5,7 +5,7 @@ import type { Mesh } from 'three';
 import { type Paint, PlaceBuilder, type Point } from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot, Step } from '../sights/scene.js';
-import { ball, meshOf, strut, type Origin } from '../sights/shapes.js';
+import { ball, lathe, meshOf, strut, type Origin } from '../sights/shapes.js';
 import { IRON, railing, WARM, WHITE } from './decking.js';
 import type { Hung } from './lively.js';
 import { BIG_WHEEL, SHORE_Y } from './wharf-plan.js';
@@ -26,6 +26,42 @@ function car(b: PlaceBuilder): void {
   b.tin(0, -0.62, 0, 0.98, 0.4, 0.44, CAR, { sides: 8 });
   b.tin(0, -1.62, 0, 0.92, 0.98, 1, GLASS, { sides: 8, top: null });
   b.tin(0, -2.42, 0, 0.72, 0.94, 0.8, CAR, { sides: 8, under: { hex: 0xb9c2c4 } });
+  // From within: the wall up to the hand, a rail of brass, and slim posts between the panes.
+  lathe(
+    b,
+    0,
+    -2.36,
+    0,
+    [
+      [0.7, 0],
+      [0.9, 0.78],
+    ],
+    () => ({ hex: 0x2c4a68 }),
+    8,
+    true,
+  );
+  lathe(
+    b,
+    0,
+    -1.6,
+    0,
+    [
+      [0.9, 0],
+      [0.8, 0.05],
+    ],
+    () => ({ hex: 0xd0a04a }),
+    8,
+  );
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i / 8) * Math.PI * 2;
+    strut(
+      b,
+      [Math.sin(a) * 0.9, -1.62, Math.cos(a) * 0.9],
+      [Math.sin(a) * 0.95, -0.62, Math.cos(a) * 0.95],
+      0.05,
+      WHITE,
+    );
+  }
 }
 
 /** The cars, which stay upright while the wheel goes round. */
@@ -130,7 +166,9 @@ export function* createBigWheel(host: WorldHost, name: string): Building<BigWhee
     },
     offer(now): Spot | null {
       if (seat !== null) return getOff;
-      return Math.abs(now.x - X) < 3.2 && Math.abs(now.z - Z - 5.6) < 2.8 && now.y > 0 ? ride : null;
+      return Math.abs(now.x - X) < 3.2 && Math.abs(now.z - Z - 5.6) < 2.8 && now.y > 0
+        ? ride
+        : null;
     },
     step(now): void {
       clockS = now.elapsedS;
@@ -144,8 +182,8 @@ export function* createBigWheel(host: WorldHost, name: string): Building<BigWhee
       // At the glass on the side towards the water, or wherever it is looked out of.
       now.camera.position.set(
         X + Math.sin(a) * R,
-        SHORE_Y + HUB + Math.cos(a) * R - 0.95,
-        Z - 1.35,
+        SHORE_Y + HUB + Math.cos(a) * R - 1.05,
+        Z + 0.42,
       );
     },
     stop(): void {

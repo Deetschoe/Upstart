@@ -83,7 +83,10 @@ function stairsAt(x: number, z: number): number | null {
 /** What is under somebody's feet on the pier, whose feet are at `feetY`. Null is water. */
 export function pierFloor(x: number, z: number, feetY: number): number | null {
   const reach = feetY + STEP_UP;
-  if (reach >= UPPER_Y && (isIn(WALK_W, x, z) || isIn(WALK_E, x, z) || BRIDGES.some((one) => isIn(one, x, z))))
+  if (
+    reach >= UPPER_Y &&
+    (isIn(WALK_W, x, z) || isIn(WALK_E, x, z) || BRIDGES.some((one) => isIn(one, x, z)))
+  )
     return UPPER_Y;
   const steps = stairsAt(x, z);
   if (steps !== null && steps <= reach) return steps;
@@ -93,34 +96,106 @@ export function pierFloor(x: number, z: number, feetY: number): number | null {
 /** A railing on the upper floor. */
 export type Rail = readonly [from: Spot2, to: Spot2];
 export const UPPER_RAILS: readonly Rail[] = Object.freeze([
-  [[-21.4, 125], [-21.4, 126]],
-  [[-21.4, 129], [-21.4, 140]],
-  [[-21.4, 141.6], [-21.4, 188]],
-  [[-21.4, 191], [-21.4, 203]],
-  [[-21.4, 125], [-19, 125]],
-  [[-21.4, 203], [-19, 203]],
-  [[-32, 100], [-32, 126]],
-  [[-32, 129], [-32, 188]],
-  [[-32, 191], [-32, 205]],
-  [[-32, 206.6], [-32, 230]],
-  [[-34.4, 100], [-32, 100]],
-  [[-34.4, 230], [-32, 230]],
-  [[-32, 126], [-21.4, 126]],
-  [[-32, 129], [-21.4, 129]],
-  [[-32, 188], [-21.4, 188]],
-  [[-32, 191], [-21.4, 191]],
+  [
+    [-21.4, 125],
+    [-21.4, 126],
+  ],
+  [
+    [-21.4, 129],
+    [-21.4, 140],
+  ],
+  [
+    [-21.4, 141.6],
+    [-21.4, 188],
+  ],
+  [
+    [-21.4, 191],
+    [-21.4, 203],
+  ],
+  [
+    [-21.4, 125],
+    [-19, 125],
+  ],
+  [
+    [-21.4, 203],
+    [-19, 203],
+  ],
+  [
+    [-32, 100],
+    [-32, 126],
+  ],
+  [
+    [-32, 129],
+    [-32, 188],
+  ],
+  [
+    [-32, 191],
+    [-32, 205],
+  ],
+  [
+    [-32, 206.6],
+    [-32, 230],
+  ],
+  [
+    [-34.4, 100],
+    [-32, 100],
+  ],
+  [
+    [-34.4, 230],
+    [-32, 230],
+  ],
+  [
+    [-32, 126],
+    [-21.4, 126],
+  ],
+  [
+    [-32, 129],
+    [-21.4, 129],
+  ],
+  [
+    [-32, 188],
+    [-21.4, 188],
+  ],
+  [
+    [-32, 191],
+    [-21.4, 191],
+  ],
   // Round the landings.
-  [[-23.2, 140], [-23.2, 141.6]],
-  [[-23.2, 141.6], [-21.4, 141.6]],
-  [[-30.2, 205], [-30.2, 206.6]],
-  [[-32, 206.6], [-30.2, 206.6]],
+  [
+    [-23.2, 140],
+    [-23.2, 141.6],
+  ],
+  [
+    [-23.2, 141.6],
+    [-21.4, 141.6],
+  ],
+  [
+    [-30.2, 205],
+    [-30.2, 206.6],
+  ],
+  [
+    [-32, 206.6],
+    [-30.2, 206.6],
+  ],
 ] as const);
 /** The upper walks have no rail between two houses on their far side unless there is one here. */
 export const GAP_RAILS: readonly Rail[] = Object.freeze([
-  [[-19, 145], [-19, 148]],
-  [[-19, 175], [-19, 181]],
-  [[-34.4, 153], [-34.4, 160]],
-  [[-34.4, 184], [-34.4, 196]],
+  [
+    [-19, 145],
+    [-19, 148],
+  ],
+  [
+    [-19, 175],
+    [-19, 181],
+  ],
+  [
+    [-34.4, 153],
+    [-34.4, 160],
+  ],
+  [
+    [-34.4, 184],
+    [-34.4, 196],
+  ],
 ] as const);
 
 /** The gate everybody has their picture taken in front of. */

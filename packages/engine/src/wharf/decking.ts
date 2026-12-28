@@ -4,7 +4,7 @@ import { ShapeUtils, Vector2 } from 'three';
 
 import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
 import { strut } from '../sights/shapes.js';
-import type { Spot2 } from './wharf-plan.js';
+import type { Rect, Spot2 } from './wharf-plan.js';
 
 export const TIMBER: Paint = Object.freeze({ hex: 0x7d6a56 });
 export const RAIL: Paint = Object.freeze({ hex: 0x9a8b78 });
@@ -112,12 +112,13 @@ export function railing(
 ): void {
   const long = Math.hypot(x1 - x0, z1 - z0);
   if (long < 0.2) return;
-  const posts = Math.max(1, Math.round(long / 2.6));
+  const posts = Math.max(1, Math.round(long / 3.9));
   const yaw = Math.atan2(x1 - x0, z1 - z0);
   for (let i = 0; i < posts; i += 1) {
     const t = i / posts;
-    b.at(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, yaw, () => {
-      b.box(0, 0, 0, 0.13, 1.12, 0.13, TIMBER);
+    const [x, y, z] = [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t];
+    b.at(x, y, z, yaw, () => {
+      strut(b, [0, 0, 0], [0, 1.1, 0], 0.13, TIMBER);
     });
   }
   strut(b, [x0, y0 + 1.1, z0], [x1, y1 + 1.1, z1], 0.11, paint);
@@ -149,13 +150,14 @@ export function underneath(
       b.panel(0, -0.62, 0.05, long, 0.16, DARK);
       b.panel(0, waterY - 0.4, -1.3, long + 1.6, -waterY + 0.4, DARK);
     });
-    const count = Math.max(1, Math.round(long / 6.5));
+    const count = Math.max(1, Math.round(long / 8));
     for (let k = 0; k < count; k += 1) {
       const t = (k + 0.5) / count;
       const [x, z] = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
       b.tin(x, waterY - 1, z, 0.24, 0.22, 0.8 - waterY + (k % 3 === 1 ? 1.1 : 0), PILE, {
-        sides: 6,
-        top: WHITE,
+        sides: 5,
+        // Only the ones that stand out over the boards show their caps.
+        top: k % 3 === 1 ? WHITE : null,
       });
     }
   }
@@ -175,10 +177,10 @@ export function lampPost(b: PlaceBuilder, x: number, z: number, y = 0, high = 4.
 /** A half barrel or a box with something in flower in it. */
 export function planter(b: PlaceBuilder, x: number, z: number, hex: number, y = 0): void {
   b.tin(x, y, z, 0.42, 0.52, 0.55, { hex: 0x7a5636 }, { sides: 8, top: { hex: 0x3a2b20 } });
-  for (let i = 0; i < 5; i += 1) {
-    const turn = i * 1.26;
+  for (let i = 0; i < 4; i += 1) {
+    const turn = i * 1.57;
     const [px, pz] = [x + Math.sin(turn) * 0.26, z + Math.cos(turn) * 0.26];
-    b.tin(px, y + 0.5, pz, 0.16, 0.24, 0.24, { hex: 0x4f7a41 }, { sides: 5, top: null });
+    b.tin(px, y + 0.5, pz, 0.16, 0.24, 0.24, { hex: 0x4f7a41 }, { sides: 4, top: null });
     b.tin(px, y + 0.72, pz, 0.26, 0.04, 0.2, { hex }, { sides: 5 });
   }
 }
@@ -208,4 +210,32 @@ export function* turnedBy<T>(
     if (now?.done === true) return now.value;
     yield;
   }
+}
+
+const JOINT: Paint = Object.freeze({ hex: 0x7f7c74 });
+/** The lines between slabs that were poured one by one, wherever all of a slab is on `isOn`. */
+export function joints(
+  b: PlaceBuilder,
+  [x0, z0, x1, z1]: Rect,
+  wide: number,
+  deep: number,
+  isOn: (x: number, z: number) => boolean = () => true,
+): void {
+  const y = 0.036;
+  const thick = 0.05;
+  for (let z = z0; z < z1 - 0.1; z += deep)
+    for (let x = x0; x < x1 - 0.1; x += wide) {
+      const [r, f] = [Math.min(x1, x + wide), Math.min(z1, z + deep)];
+      if (
+        ![
+          [x, z],
+          [r, z],
+          [r, f],
+          [x, f],
+        ].every(([px = 0, pz = 0]) => isOn(px, pz))
+      )
+        continue;
+      b.quad([x, y, z + thick], [r, y, z + thick], [r, y, z], [x, y, z], JOINT);
+      b.quad([x, y, f], [x + thick, y, f], [x + thick, y, z], [x, y, z], JOINT);
+    }
 }

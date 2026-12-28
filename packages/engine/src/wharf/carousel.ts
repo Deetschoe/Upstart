@@ -6,7 +6,15 @@ import { type Paint, PlaceBuilder } from '../places/place-builder.js';
 import { choose, dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot, Step } from '../sights/scene.js';
-import { ball, facingOut, lathe, meshesOf, outlined, strut, type Origin } from '../sights/shapes.js';
+import {
+  ball,
+  facingOut,
+  lathe,
+  meshesOf,
+  outlined,
+  strut,
+  type Origin,
+} from '../sights/shapes.js';
 import type { Blocker } from '../world/blockers.js';
 import { WARM, WHITE } from './decking.js';
 import { buildVisitor } from './folk.js';
@@ -38,7 +46,12 @@ function horse(b: PlaceBuilder, roll: () => number): void {
   strut(b, [0, 1.16, 0.26], [0, 1.62, 0.52], 0.09, mane);
   strut(b, [0, 1.04, -0.46], [0, 0.72, -0.86], 0.1, mane);
   for (const s of [-1, 1]) {
-    b.triangle([s * 0.05 - 0.03, 1.56, 0.58], [s * 0.05 + 0.03, 1.56, 0.58], [s * 0.06, 1.7, 0.56], coat);
+    b.triangle(
+      [s * 0.05 - 0.03, 1.56, 0.58],
+      [s * 0.05 + 0.03, 1.56, 0.58],
+      [s * 0.06, 1.7, 0.56],
+      coat,
+    );
     const [fore, hind] = [s > 0 ? 0.86 : 0.7, s > 0 ? -0.74 : -0.86];
     strut(b, [s * 0.11, 0.86, 0.36], [s * 0.12, 0.62, fore], 0.1, coat);
     strut(b, [s * 0.12, 0.62, fore], [s * 0.12, 0.3, fore - 0.2], 0.075, coat);
@@ -73,10 +86,43 @@ export function* createCarousel(host: WorldHost, name: string, at: Origin): Buil
   const b = new PlaceBuilder();
   const roll = dice(1905);
   const r = CAROUSEL.r;
-  lathe(b, 0, 0, 0, [[r + 0.15, 0], [r + 0.15, FLOOR], [1.2, FLOOR]], (ring) => (ring === 0 ? { hex: 0xb23a3f } : { hex: 0xc9a878 }), 24);
+  lathe(
+    b,
+    0,
+    0,
+    0,
+    [
+      [r + 0.15, 0],
+      [r + 0.15, FLOOR],
+      [1.2, FLOOR],
+    ],
+    (ring) => (ring === 0 ? { hex: 0xb23a3f } : { hex: 0xc9a878 }),
+    24,
+  );
   // The drum with the machinery, dressed up with looking glasses.
-  lathe(b, 0, FLOOR, 0, [[1.35, 0], [1.35, 0.7], [1.25, 0.8], [1.25, 2.9], [1.5, 3.2], [1.5, EAVES - FLOOR]], (ring, side) =>
-    ring === 3 ? (side % 2 === 0 ? { hex: 0xbfd9df } : { hex: 0xf6e7c6 }) : ring % 2 === 0 ? { hex: 0x2f6fa8 } : GOLD, 12);
+  lathe(
+    b,
+    0,
+    FLOOR,
+    0,
+    [
+      [1.35, 0],
+      [1.35, 0.7],
+      [1.25, 0.8],
+      [1.25, 2.9],
+      [1.5, 3.2],
+      [1.5, EAVES - FLOOR],
+    ],
+    (ring, side) =>
+      ring === 3
+        ? side % 2 === 0
+          ? { hex: 0xbfd9df }
+          : { hex: 0xf6e7c6 }
+        : ring % 2 === 0
+          ? { hex: 0x2f6fa8 }
+          : GOLD,
+    12,
+  );
   yield;
   // The ceiling, and the boards round the edge with their little pictures.
   const at2 = (i: number, radius: number, y: number): readonly [number, number, number] => {
@@ -85,14 +131,43 @@ export function* createCarousel(host: WorldHost, name: string, at: Origin): Buil
   };
   const [u0, v0, u1, v1] = ART.rounding;
   for (let i = 0; i < SIDES; i += 1) {
-    b.quad(at2(i + 1, r + 0.2, EAVES), at2(i, r + 0.2, EAVES), at2(i, 1.4, EAVES), at2(i + 1, 1.4, EAVES), { hex: 0xf3e3bd });
+    b.quad(
+      at2(i + 1, r + 0.2, EAVES),
+      at2(i, r + 0.2, EAVES),
+      at2(i, 1.4, EAVES),
+      at2(i + 1, 1.4, EAVES),
+      { hex: 0xf3e3bd },
+    );
     const part = (i % 4) / 4;
     const uv = [u0 + (u1 - u0) * part, v0, u0 + (u1 - u0) * (part + 0.25), v1] as const;
-    b.quad(at2(i, r + 0.22, EAVES - 0.25), at2(i + 1, r + 0.22, EAVES - 0.25), at2(i + 1, r + 0.42, EAVES + 0.85), at2(i, r + 0.42, EAVES + 0.85), { uv });
-    b.quad(at2(i + 1, r + 0.2, EAVES - 0.25), at2(i, r + 0.2, EAVES - 0.25), at2(i, r + 0.2, EAVES + 0.1), at2(i + 1, r + 0.2, EAVES + 0.1), GOLD);
+    b.quad(
+      at2(i, r + 0.22, EAVES - 0.25),
+      at2(i + 1, r + 0.22, EAVES - 0.25),
+      at2(i + 1, r + 0.42, EAVES + 0.85),
+      at2(i, r + 0.42, EAVES + 0.85),
+      { uv },
+    );
+    b.quad(
+      at2(i + 1, r + 0.2, EAVES - 0.25),
+      at2(i, r + 0.2, EAVES - 0.25),
+      at2(i, r + 0.2, EAVES + 0.1),
+      at2(i + 1, r + 0.2, EAVES + 0.1),
+      GOLD,
+    );
     const cloth: Paint = i % 2 === 0 ? { hex: 0x2c62a3 } : WHITE;
-    b.quad(at2(i, r + 0.46, EAVES + 0.85), at2(i + 1, r + 0.46, EAVES + 0.85), at2(i + 1, 1.5, EAVES + 2.35), at2(i, 1.5, EAVES + 2.35), cloth);
-    b.triangle(at2(i, 1.5, EAVES + 2.35), at2(i + 1, 1.5, EAVES + 2.35), [0, EAVES + 3.5, 0], cloth);
+    b.quad(
+      at2(i, r + 0.46, EAVES + 0.85),
+      at2(i + 1, r + 0.46, EAVES + 0.85),
+      at2(i + 1, 1.5, EAVES + 2.35),
+      at2(i, 1.5, EAVES + 2.35),
+      cloth,
+    );
+    b.triangle(
+      at2(i, 1.5, EAVES + 2.35),
+      at2(i + 1, 1.5, EAVES + 2.35),
+      [0, EAVES + 3.5, 0],
+      cloth,
+    );
     b.shining(() => {
       const [x, y, z] = at2(i, r + 0.44, EAVES + 0.92);
       ball(b, x, y, z, [0.1, 0.1, 0.1], WARM, 4, 3);
@@ -118,7 +193,15 @@ export function* createCarousel(host: WorldHost, name: string, at: Origin): Buil
           buildVisitor(b, roll, { size, hasPhone: false, isSeated: true }, () => undefined);
         });
       });
-      mounts.push({ r: radius, turn, rise, beat: i * 2.4 + ring, from, to: b.triangles * 3, isTaken });
+      mounts.push({
+        r: radius,
+        turn,
+        rise,
+        beat: i * 2.4 + ring,
+        from,
+        to: b.triangles * 3,
+        isTaken,
+      });
       yield;
     }
   }
@@ -207,15 +290,16 @@ export function* createCarousel(host: WorldHost, name: string, at: Origin): Buil
       if (isFirst) {
         isFirst = false;
         const look = camera.matrixWorld.elements;
-        aheadRad = ridden.turn + turn + Math.PI / 2 - Math.atan2(-(look[8] ?? 0), -(look[10] ?? 1)) - turn;
+        aheadRad =
+          ridden.turn + turn + Math.PI / 2 - Math.atan2(-(look[8] ?? 0), -(look[10] ?? 1)) - turn;
       }
       camera.quaternion.premultiply(spin.setFromAxisAngle(up, aheadRad + turn));
       // On the back of it, a little behind the pole and outside of it.
       const [px, pz] = [Math.sin(angle), Math.cos(angle)];
-      const [out, back] = [ridden.r + 0.16, 0.42];
+      const [out, back] = [ridden.r + 0.34, 1.05];
       camera.position.set(
         at.x + px * out - pz * back,
-        at.y + FLOOR + 2.02 + bobOf(ridden, now.elapsedS),
+        at.y + FLOOR + 2.3 + bobOf(ridden, now.elapsedS),
         at.z + pz * out + px * back,
       );
     },

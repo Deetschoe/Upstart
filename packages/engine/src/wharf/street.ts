@@ -8,7 +8,21 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot, Step } from '../sights/scene.js';
 import { archedWall, ball, layOut, lathe, solid, strut, type Origin } from '../sights/shapes.js';
 import type { Blocker } from '../world/blockers.js';
-import { bench, DARK, IRON, lampPost, lay, patch, planter, railing, TIMBER, underneath, WARM, WHITE } from './decking.js';
+import {
+  bench,
+  DARK,
+  IRON,
+  joints,
+  lampPost,
+  lay,
+  patch,
+  planter,
+  railing,
+  TIMBER,
+  underneath,
+  WARM,
+  WHITE,
+} from './decking.js';
 import type { Role } from './crowd.js';
 import type { Pot } from './lively.js';
 import { clad, hipRoof, raiseHouse } from './village.js';
@@ -25,6 +39,7 @@ import {
   STREETCAR,
   WATER_Y,
   WHEEL,
+  type Rect,
   type Spot2,
 } from './wharf-plan.js';
 
@@ -32,6 +47,11 @@ const STEEL: Paint = Object.freeze({ hex: 0xb8bfc0 });
 const RED = 0xb23327;
 const CRAB_DOLLARS = 12;
 const CHOWDER_DOLLARS = 9;
+/** Paved by whoever looks after the wharf, and not by the city. */
+const APRONS: readonly Rect[] = Object.freeze([
+  [279.6, -3345, 299, -3278],
+  [490, -3332, 522, -3311],
+] as const);
 /** Where the pots stand along a counter. */
 const POTS_X = [-2.15, -1.2] as const;
 const FRONT = STANDS.wide / 2 - 0.12;
@@ -42,11 +62,25 @@ function stand(b: PlaceBuilder, index: number): void {
   b.box(0, 0, 0.3, wide - 0.2, 0.86, 0.95, { hex: index % 2 === 0 ? RED : 0x23394a });
   b.box(0, 0.86, 0.3, wide - 0.1, 0.06, 1.05, STEEL);
   // The ice slopes towards whoever walks by.
-  b.quad([-0.55, 0.93, 0.82], [2.7, 0.93, 0.82], [2.7, 1.24, -0.12], [-0.55, 1.24, -0.12], { uv: ART.stall });
+  b.quad([-0.55, 0.93, 0.82], [2.7, 0.93, 0.82], [2.7, 1.24, -0.12], [-0.55, 1.24, -0.12], {
+    uv: ART.stall,
+  });
   b.quad([2.7, 0.93, 0.82], [2.7, 0.93, -0.12], [2.7, 1.24, -0.12], [2.7, 0.93, 0.82], STEEL);
   for (const x of POTS_X) {
     b.tin(x, 0.92, 0.28, 0.4, 0.4, 0.52, STEEL, { sides: 12, top: { hex: 0xc9784a } });
-    lathe(b, x, 1.38, 0.28, [[0.4, 0], [0.44, 0.05], [0.4, 0.08]], STEEL, 12);
+    lathe(
+      b,
+      x,
+      1.38,
+      0.28,
+      [
+        [0.4, 0],
+        [0.44, 0.05],
+        [0.4, 0.08],
+      ],
+      STEEL,
+      12,
+    );
     // The claws of whoever is in it.
     for (const [cx, cz] of [
       [0.12, 0.1],
@@ -58,9 +92,31 @@ function stand(b: PlaceBuilder, index: number): void {
   for (const s of [-1, 1]) strut(b, [s * FRONT, 0, 1.2], [s * FRONT, 2.75, 1.2], 0.1, WHITE);
   const blind = index % 2 === 0 ? 0xd23b2e : 0x2f5f94;
   const [l, r] = [-wide / 2, wide / 2];
-  patch(b, [[l, 2.5, 1.75], [r, 2.5, 1.75], [r, 3.25, -1.6], [l, 3.25, -1.6]], 4, 1, { uv: ART.stripe, hex: blind });
+  patch(
+    b,
+    [
+      [l, 2.5, 1.75],
+      [r, 2.5, 1.75],
+      [r, 3.25, -1.6],
+      [l, 3.25, -1.6],
+    ],
+    4,
+    1,
+    { uv: ART.stripe, hex: blind },
+  );
   b.quad([r, 2.48, 1.75], [l, 2.48, 1.75], [l, 3.23, -1.6], [r, 3.23, -1.6], { hex: 0xe8ddc8 });
-  patch(b, [[l, 2.24, 1.76], [r, 2.24, 1.76], [r, 2.5, 1.75], [l, 2.5, 1.75]], 4, 1, { uv: ART.stripe, hex: blind });
+  patch(
+    b,
+    [
+      [l, 2.24, 1.76],
+      [r, 2.24, 1.76],
+      [r, 2.5, 1.75],
+      [l, 2.5, 1.75],
+    ],
+    4,
+    1,
+    { uv: ART.stripe, hex: blind },
+  );
   b.shining(() => {
     // What there is, over what it is made on.
     b.panel(-1.45, 2.58, 1.8, 2.1, 0.86, { uv: ART.crabBoard });
@@ -94,7 +150,11 @@ function shipsWheel(b: PlaceBuilder): void {
             ([x, up]) => [0.5 + x * 0.5, 0.5 + (up - y) * 0.5] as const,
           );
           const [p = [0, 0] as const, q = [0, 0] as const] = cut;
-          b.triangle([0, y, 0.17], on(i + 1, r, 0.17), on(i, r, 0.17), { uv: ART.wheel }, [[0.5, 0.5], p, q]);
+          b.triangle([0, y, 0.17], on(i + 1, r, 0.17), on(i, r, 0.17), { uv: ART.wheel }, [
+            [0.5, 0.5],
+            p,
+            q,
+          ]);
         }
       });
     });
@@ -143,12 +203,21 @@ function streetcar(b: PlaceBuilder): void {
   for (let i = 0; i + 1 < top.length / 2; i += 1) {
     const [p, q]: readonly [Point, Point] = [top[i] ?? [0, 0, 0], top[i + 1] ?? [0, 0, 0]];
     b.triangle([0, 3.02, half - 2.7], p, q, { hex: 0xe5dabd });
-    b.triangle([0, 3.02, 2.7 - half], [-p[0], p[1], -p[2]], [-q[0], q[1], -q[2]], { hex: 0xe5dabd });
+    b.triangle([0, 3.02, 2.7 - half], [-p[0], p[1], -p[2]], [-q[0], q[1], -q[2]], {
+      hex: 0xe5dabd,
+    });
   }
-  b.quad([-0.55, 3.02, half - 2.7], [0.55, 3.02, half - 2.7], [0.55, 3.02, 2.7 - half], [-0.55, 3.02, 2.7 - half], { hex: 0xe5dabd });
+  b.quad(
+    [-0.55, 3.02, half - 2.7],
+    [0.55, 3.02, half - 2.7],
+    [0.55, 3.02, 2.7 - half],
+    [-0.55, 3.02, 2.7 - half],
+    { hex: 0xe5dabd },
+  );
   // The posts between its windows, its doors, and the lamp in front.
   for (const s of [-1, 1]) {
-    for (let z = -5.2; z <= 5.3; z += 1.05) b.box(s * 1.27, 1.5, z, 0.07, 0.9, 0.16, { hex: 0xf3e8cd });
+    for (let z = -5.2; z <= 5.3; z += 1.05)
+      b.box(s * 1.27, 1.5, z, 0.07, 0.9, 0.16, { hex: 0xf3e8cd });
     b.at(s * 1.3, 0, 0, (s * Math.PI) / 2, () => {
       for (const z of [-4.6, 0.4]) b.panel(z, 0.45, 0.02, 1.35, 1.95, { hex: 0x3a5563 });
     });
@@ -174,7 +243,15 @@ function ferryArch(b: PlaceBuilder): void {
     b.at(0, 0, z, yaw, () => {
       archedWall(
         b,
-        { wall: 9, top: 9.2, wide: 5.4, spring: 4.4, rise: 2.7, deep: yaw === 0 ? deep : 0, steps: 10 },
+        {
+          wall: 9,
+          top: 9.2,
+          wide: 5.4,
+          spring: 4.4,
+          rise: 2.7,
+          deep: yaw === 0 ? deep : 0,
+          steps: 10,
+        },
         { hex: 0xaab3b2 },
         { hex: 0x8c9594 },
         { paint: WHITE, wide: 0.32, out: 0.14 },
@@ -247,7 +324,13 @@ export function* raiseStreet(b: PlaceBuilder, at: Origin, night: boolean): Build
     put(0, 0, 0, () => {
       raiseHouse(
         b,
-        { at: [x0, z0, x1, z1], high: i === 0 ? 7.6 : 8.8, walls: i === 0 ? 0xefe7d3 : 0xf4f0e6, roof: 0xb4513a, shops: [] },
+        {
+          at: [x0, z0, x1, z1],
+          high: i === 0 ? 7.6 : 8.8,
+          walls: i === 0 ? 0xefe7d3 : 0xf4f0e6,
+          roof: 0xb4513a,
+          shops: [],
+        },
         i + 3,
         night,
         () => 'crab',
@@ -256,11 +339,21 @@ export function* raiseStreet(b: PlaceBuilder, at: Origin, night: boolean): Build
     put(x1, (z0 + z1) / 2, Math.PI / 2, () => {
       b.box(0, 3.3, 0.1, z1 - z0, 0.9, 0.2, { hex: i === 0 ? 0x23394a : RED });
       b.shining(() => {
-        for (const x of [-8, 0, 8]) b.panel(x, 3.34, 0.22, 2.6, 0.82, { uv: i === 0 ? ART.harbour : ART.crabBoard });
+        for (const x of [-8, 0, 8])
+          b.panel(x, 3.34, 0.22, 2.6, 0.82, { uv: i === 0 ? ART.harbour : ART.crabBoard });
       });
     });
     yield;
   }
+  // Warm paving before the stands and round the great wheel.
+  b.at(-at.x, SHORE_Y - at.y, -at.z, 0, () => {
+    for (const [px0, pz0, px1, pz1] of APRONS) {
+      b.quad([px0, 0.024, pz1], [px1, 0.024, pz1], [px1, 0.024, pz0], [px0, 0.024, pz0], {
+        hex: 0xb7a48e,
+      });
+      joints(b, [px0, pz0, px1, pz1], 3.9, 3.9);
+    }
+  });
   for (const [i, z] of STANDS.at.entries()) {
     put(STANDS.x, z, Math.PI / 2, () => {
       stand(b, i);
@@ -329,23 +422,74 @@ export function* raiseStreet(b: PlaceBuilder, at: Origin, night: boolean): Build
 
 /** Rails along the water, where nobody is to walk off by mistake. */
 const QUAY_RAILS: readonly (readonly [Spot2, Spot2])[] = Object.freeze([
-  [[256.4, -3269.4], [256.2, -3263]],
-  [[261.4, -3310.4], [256.8, -3272.6]],
-  [[262.4, -3338], [261.8, -3313.6]],
-  [[553.6, -3522.4], [633.8, -3392]],
-  [[566, -3531], [651.2, -3403.4]],
-  [[553.6, -3522.4], [566, -3531]],
-  [[496.6, -3376], [514.2, -3397]],
-  [[514.2, -3397], [535.6, -3386.4]],
-  [[535.6, -3386.4], [584.2, -3359.6]],
-  [[584.2, -3359.6], [582.4, -3348.6]],
-  [[497, -3375], [503.4, -3351.4]],
-  [[652, -3400], [665.6, -3380.4]],
-  [[665.6, -3380.4], [680.4, -3342.6]],
-  [[680.4, -3342.6], [757, -3327.6]],
-  [[345.2, -3372.4], [372, -3381]],
-  [[372, -3381], [421, -3375]],
-  [[421, -3375], [480, -3352]],
+  [
+    [256.4, -3269.4],
+    [256.2, -3263],
+  ],
+  [
+    [261.4, -3310.4],
+    [256.8, -3272.6],
+  ],
+  [
+    [262.4, -3338],
+    [261.8, -3313.6],
+  ],
+  [
+    [553.6, -3522.4],
+    [633.8, -3392],
+  ],
+  [
+    [566, -3531],
+    [651.2, -3403.4],
+  ],
+  [
+    [553.6, -3522.4],
+    [566, -3531],
+  ],
+  [
+    [496.6, -3376],
+    [514.2, -3397],
+  ],
+  [
+    [514.2, -3397],
+    [535.6, -3386.4],
+  ],
+  [
+    [535.6, -3386.4],
+    [584.2, -3359.6],
+  ],
+  [
+    [584.2, -3359.6],
+    [582.4, -3348.6],
+  ],
+  [
+    [497, -3375],
+    [503.4, -3351.4],
+  ],
+  [
+    [652, -3400],
+    [665.6, -3380.4],
+  ],
+  [
+    [665.6, -3380.4],
+    [680.4, -3342.6],
+  ],
+  [
+    [680.4, -3342.6],
+    [757, -3327.6],
+  ],
+  [
+    [345.2, -3372.4],
+    [372, -3381],
+  ],
+  [
+    [372, -3381],
+    [421, -3375],
+  ],
+  [
+    [421, -3375],
+    [480, -3352],
+  ],
 ] as const);
 
 export function streetSolids(): readonly Blocker[] {
@@ -355,7 +499,9 @@ export function streetSolids(): readonly Blocker[] {
   return [
     ...RESTAURANTS.map(([x0, z0, x1, z1]) => laid.solid(x0, z0, x1, z1, 8)),
     ...STANDS.at.map((z) => solid(here, STANDS.x + 0.3, z, 1.1, STANDS.wide, 1.15)),
-    ...STANDS.at.flatMap((z) => [-1, 1].map((s) => solid(here, STANDS.x + 1.2, z + s * FRONT, 0.16, 0.16, 2.6))),
+    ...STANDS.at.flatMap((z) =>
+      [-1, 1].map((s) => solid(here, STANDS.x + 1.2, z + s * FRONT, 0.16, 0.16, 2.6)),
+    ),
     solid(here, WHEEL.x, WHEEL.z, 3.3, 1.4, 7),
     car.solid(-1.35, -7.1, 1.35, 7.1, 3.1),
     solid(here, STOP.x, STOP.z - 0.6, 5, 0.3, 2.6),
@@ -377,20 +523,69 @@ export function streetSolids(): readonly Blocker[] {
 
 /** Whoever sells, stands there, or waits for the streetcar, in metres of the city. */
 export const STREET_ROLES: readonly Role[] = Object.freeze([
-  ...STANDS.at.map((z, i): Role => ({ doing: 'serve', path: [[STANDS.x - 0.95, z + (i % 2 === 0 ? 1.1 : -0.7)]], yaw: Math.PI / 2 })),
-  ...[-3338.6, -3328, -3301.4, -3288.6, -3284.2].map(
-    (z, i): Role => ({ doing: 'watch', path: [[STANDS.x + 2.3 + (i % 2) * 0.4, z]], yaw: -Math.PI / 2 }),
-  ),
+  ...STANDS.at.map((z, i): Role => ({
+    doing: 'serve',
+    path: [[STANDS.x - 0.95, z + (i % 2 === 0 ? 1.1 : -0.7)]],
+    yaw: Math.PI / 2,
+  })),
+  ...[-3338.6, -3328, -3301.4, -3288.6, -3284.2].map((z, i): Role => ({
+    doing: 'watch',
+    path: [[STANDS.x + 2.3 + (i % 2) * 0.4, z]],
+    yaw: -Math.PI / 2,
+  })),
   { doing: 'watch', path: [[334.6, -3280.6]], yaw: 0.3 },
   { doing: 'watch', path: [[338.2, -3280.2]], yaw: -0.5 },
   { doing: 'rail', path: [[303.4, -3275]], yaw: Math.PI },
   { doing: 'watch', path: [[301.6, -3278.6]], yaw: 0 },
   { doing: 'watch', path: [[302.6, -3278.4]], yaw: 0 },
-  { doing: 'stroll', path: [[288.4, -3346], [288.6, -3318], [289, -3276]], yaw: 0 },
-  { doing: 'stroll', path: [[289.6, -3276], [289, -3310], [289.2, -3345]], yaw: 0 },
-  { doing: 'stroll', path: [[312, -3283.8], [346, -3287], [392, -3293.6], [436, -3301]], yaw: 0 },
-  { doing: 'stroll', path: [[470, -3309.6], [440, -3302.4], [398, -3295], [352, -3288.4]], yaw: 0 },
-  { doing: 'stroll', path: [[480, -3311.4], [530, -3337], [560, -3337.6], [610, -3316]], yaw: 0 },
+  {
+    doing: 'stroll',
+    path: [
+      [288.4, -3346],
+      [288.6, -3318],
+      [289, -3276],
+    ],
+    yaw: 0,
+  },
+  {
+    doing: 'stroll',
+    path: [
+      [289.6, -3276],
+      [289, -3310],
+      [289.2, -3345],
+    ],
+    yaw: 0,
+  },
+  {
+    doing: 'stroll',
+    path: [
+      [312, -3283.8],
+      [346, -3287],
+      [392, -3293.6],
+      [436, -3301],
+    ],
+    yaw: 0,
+  },
+  {
+    doing: 'stroll',
+    path: [
+      [470, -3309.6],
+      [440, -3302.4],
+      [398, -3295],
+      [352, -3288.4],
+    ],
+    yaw: 0,
+  },
+  {
+    doing: 'stroll',
+    path: [
+      [480, -3311.4],
+      [530, -3337],
+      [560, -3337.6],
+      [610, -3316],
+    ],
+    yaw: 0,
+  },
   { doing: 'watch', path: [[504, -3313.4]], yaw: Math.PI },
   { doing: 'watch', path: [[506.4, -3313]], yaw: Math.PI, isChild: true },
   { doing: 'watch', path: [[508.2, -3313.6]], yaw: Math.PI },

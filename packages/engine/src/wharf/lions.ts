@@ -45,7 +45,9 @@ export function* createLions({ host }: SightHost): Building<Lions> {
     [RAIL.x, RAIL.z],
     (x, z) => {
       const [px, pz] = pier.into(x, z);
-      return isWithin(DECK, px, pz) || isWithin(DECK, px - 3, pz) || Math.hypot(x - 670, z + 3534) > 48;
+      return (
+        isWithin(DECK, px, pz) || isWithin(DECK, px - 3, pz) || Math.hypot(x - 670, z + 3534) > 48
+      );
     },
     (noise, lion, strength) => {
       if (noise === 'bark') voices.bark(lion.kind, lion.x, lion.z, strength);
@@ -112,7 +114,10 @@ export function* createLions({ host }: SightHost): Building<Lions> {
       const isSeen = away < SEEN_M;
       for (const mesh of meshes) mesh.visible = isSeen;
       const look = now.camera.matrixWorld.elements;
-      voices.listen({ x: now.x, z: now.z, lookRad: Math.atan2(-(look[8] ?? 0), -(look[10] ?? 1)) }, now.night);
+      voices.listen(
+        { x: now.x, z: now.z, lookRad: Math.atan2(-(look[8] ?? 0), -(look[10] ?? 1)) },
+        now.night,
+      );
       voices.murmur(now.deltaS, HAULOUT.x, HAULOUT.z, herd.chorus);
       if (away > ALIVE_M) return;
       const deltaS = Math.min(0.1, now.deltaS);

@@ -83,7 +83,7 @@ export const FLOATS: readonly (readonly [x: number, z: number, yawRad: number])[
   [657.7, -3520.7, 0.33],
   [654.2, -3519.3, 0.28],
   [650.7, -3517.9, 0.38],
-  [647.0, -3524.0, 0.70],
+  [647.0, -3524.0, 0.7],
   [652.4, -3526.2, 0.14],
   [655.8, -3527.3, 0.31],
   [658.9, -3528.9, 0.45],
@@ -125,12 +125,12 @@ export interface Dock {
 }
 
 export const DOCKS: readonly Dock[] = Object.freeze([
-  { from: [749, -3434], to: [708, -3414], everyM: 6.6, left: 15, right: 15 },
-  { from: [725, -3487], to: [667, -3460], everyM: 7, left: 18, right: 17 },
-  { from: [793, -3504], to: [944, -3479], everyM: 6.4, left: 13, right: 14 },
-  { from: [800, -3560], to: [932, -3539], everyM: 7.2, left: 16, right: 16 },
+  { from: [749, -3434], to: [708, -3414], everyM: 8.4, left: 15, right: 15 },
+  { from: [725, -3487], to: [667, -3460], everyM: 8.4, left: 18, right: 17 },
+  { from: [793, -3504], to: [944, -3479], everyM: 8.2, left: 13, right: 14 },
+  { from: [800, -3560], to: [932, -3539], everyM: 8.8, left: 16, right: 16 },
   { from: [788, -3612], to: [930, -3600], everyM: 14, left: 0, right: 16 },
-  { from: [798, -3453], to: [960, -3429], everyM: 6.4, left: 12, right: 12 },
+  { from: [798, -3453], to: [960, -3429], everyM: 8.2, left: 12, right: 12 },
   { from: [823, -3399], to: [978, -3382], everyM: 9.4, left: 12, right: 12 },
   { from: [875, -3354], to: [989, -3337], everyM: 9.4, left: 11, right: 11 },
 ]);

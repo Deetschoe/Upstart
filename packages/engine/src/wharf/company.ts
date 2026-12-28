@@ -35,10 +35,20 @@ export function raisePoles(b: PlaceBuilder): void {
   }
 }
 
-export const flagsOn = (out: (x: number, z: number) => readonly [number, number], deckY: number): readonly Flag[] =>
+export const flagsOn = (
+  out: (x: number, z: number) => readonly [number, number],
+  deckY: number,
+): readonly Flag[] =>
   POLES.map(([px, pz, high], i) => {
     const [x, z] = out(px, pz);
-    return { x, z, y: deckY + high - 0.1, wide: 2.5, high: 1.4, hexes: CLOTHS[i % CLOTHS.length] ?? [0, 0, 0] };
+    return {
+      x,
+      z,
+      y: deckY + high - 0.1,
+      wide: 2.5,
+      high: 1.4,
+      hexes: CLOTHS[i % CLOTHS.length] ?? [0, 0, 0],
+    };
   });
 
 /** The slim posts of the poles, for whoever walks into one. */
@@ -49,7 +59,8 @@ const WEST = Math.PI / 2;
 function onlookers(): Role[] {
   const out: Role[] = [];
   for (let i = 0; i < 17; i += 1) {
-    const z = LOOKOUT.from + 1.2 + i * ((LOOKOUT.to - LOOKOUT.from - 2) / 16) + ((i * 7) % 3) * 0.16;
+    const z =
+      LOOKOUT.from + 1.2 + i * ((LOOKOUT.to - LOOKOUT.from - 2) / 16) + ((i * 7) % 3) * 0.16;
     // Room is left for the player, at the best place of all.
     if (Math.abs(z - 268) < 2.4) continue;
     out.push({ doing: 'rail', path: [[LOOKOUT.x - 0.35, z]], yaw: WEST, isChild: i % 5 === 3 });
@@ -80,16 +91,73 @@ function audience(): Role[] {
 }
 
 const WALKS: readonly (readonly Spot2[])[] = Object.freeze([
-  [[-24, 8], [-25, 40], [-30.5, 78], [-29, 99], [-25.6, 136], [-26.6, 170], [-28.6, 200], [-27, 236]],
-  [[-28.4, 232], [-29.6, 190], [-27.6, 150], [-30.4, 101], [-32.2, 80], [-29, 44], [-29, 6]],
-  [[-26.4, 226], [-27.6, 178], [-26, 128], [-27, 100]],
-  [[-24.4, 104], [-24.2, 146], [-25, 190], [-26, 226]],
-  [[-40, 240], [-40.6, 252], [-38, 288], [-31, 296]],
-  [[5, 210], [9, 240], [14.8, 254], [15.6, 288], [4, 303]],
-  [[1, 304], [-20, 306.8], [-52, 313.4], [-76, 309]],
-  [[-57, 60], [-51.4, 86], [-48.4, 116]],
-  [[4, 14], [-20, 4], [-46, -6], [-70, -18]],
-  [[-66, -14], [-40, 4], [-12, 12], [10, 13]],
+  [
+    [-24, 8],
+    [-25, 40],
+    [-30.5, 78],
+    [-29, 99],
+    [-25.6, 136],
+    [-26.6, 170],
+    [-28.6, 200],
+    [-27, 236],
+  ],
+  [
+    [-28.4, 232],
+    [-29.6, 190],
+    [-27.6, 150],
+    [-30.4, 101],
+    [-32.2, 80],
+    [-29, 44],
+    [-29, 6],
+  ],
+  [
+    [-26.4, 226],
+    [-27.6, 178],
+    [-26, 128],
+    [-27, 100],
+  ],
+  [
+    [-24.4, 104],
+    [-24.2, 146],
+    [-25, 190],
+    [-26, 226],
+  ],
+  [
+    [-40, 240],
+    [-40.6, 252],
+    [-38, 288],
+    [-31, 296],
+  ],
+  [
+    [5, 210],
+    [9, 240],
+    [14.8, 254],
+    [15.6, 288],
+    [4, 303],
+  ],
+  [
+    [1, 304],
+    [-20, 306.8],
+    [-52, 313.4],
+    [-76, 309],
+  ],
+  [
+    [-57, 60],
+    [-51.4, 86],
+    [-48.4, 116],
+  ],
+  [
+    [4, 14],
+    [-20, 4],
+    [-46, -6],
+    [-70, -18],
+  ],
+  [
+    [-66, -14],
+    [-40, 4],
+    [-12, 12],
+    [10, 13],
+  ],
 ] as const);
 
 export const PIER_ROLES: readonly Role[] = Object.freeze([
@@ -98,7 +166,16 @@ export const PIER_ROLES: readonly Role[] = Object.freeze([
   ...audience(),
   ...WALKS.flatMap((path, i): Role[] => [
     { doing: 'stroll', path, yaw: 0 },
-    ...(i % 3 === 0 ? [{ doing: 'stroll', path: path.map(([x, z]): Spot2 => [x + 0.8, z + 0.3]), yaw: 0, isChild: i === 3 } as const] : []),
+    ...(i % 3 === 0
+      ? [
+          {
+            doing: 'stroll',
+            path: path.map(([x, z]): Spot2 => [x + 0.8, z + 0.3]),
+            yaw: 0,
+            isChild: i === 3,
+          } as const,
+        ]
+      : []),
   ]),
   // Whoever waits for somebody on the horses, and has a picture taken under the big letters.
   { doing: 'rail', path: [[CAROUSEL.x + 7.4, CAROUSEL.z - 1]], yaw: -WEST },

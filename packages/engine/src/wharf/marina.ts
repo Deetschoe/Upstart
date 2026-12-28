@@ -4,7 +4,7 @@
  * All of the boats are one mesh, and those near enough to be seen moving do.
  */
 
-import { BufferAttribute, DynamicDrawUsage, type Mesh } from 'three';
+import { type BufferAttribute, DynamicDrawUsage, type Mesh } from 'three';
 
 import { PlaceBuilder, type Paint, type Point } from '../places/place-builder.js';
 import { choose, dice } from '../places/sheet.js';
@@ -12,7 +12,15 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Step } from '../sights/scene.js';
 import { ball, meshOf, strut, type Origin } from '../sights/shapes.js';
 import { DARK, PILE, railing, WHITE } from './decking.js';
-import { BREAKWATERS, DECK_Y, DOCKS, SHORE_Y, WATER_Y, type Dock, type Spot2 } from './wharf-plan.js';
+import {
+  BREAKWATERS,
+  DECK_Y,
+  DOCKS,
+  SHORE_Y,
+  WATER_Y,
+  type Dock,
+  type Spot2,
+} from './wharf-plan.js';
 
 export const DOCK_Y = 0.5;
 const GANG_M = 10;
@@ -67,7 +75,8 @@ export function dockAt(x: number, z: number): number | null {
     if (along < GANG_M - 0.8) continue;
     if (Math.abs(off) <= WALK_HALF) return DOCK_Y;
     const near = Math.abs(((along + one.everyM / 2) % one.everyM) - one.everyM / 2);
-    if (along > GANG_M + 2 && near <= FINGER_HALF && off < one.left && off > -one.right) return DOCK_Y;
+    if (along > GANG_M + 2 && near <= FINGER_HALF && off < one.left && off > -one.right)
+      return DOCK_Y;
   }
   return null;
 }
@@ -86,7 +95,14 @@ const STATIONS = [
   [0.5, 0.03, 1.32],
 ] as const;
 
-function hull(b: PlaceBuilder, long: number, wide: number, high: number, side: Paint, deck: Paint): void {
+function hull(
+  b: PlaceBuilder,
+  long: number,
+  wide: number,
+  high: number,
+  side: Paint,
+  deck: Paint,
+): void {
   const at = (i: number, s: number, isLow: boolean): Point => {
     const [z, w, up] = STATIONS[i] ?? STATIONS[0];
     return isLow
@@ -102,7 +118,15 @@ function hull(b: PlaceBuilder, long: number, wide: number, high: number, side: P
 }
 
 /** A cabin with a band of glass, narrower at the top. */
-function cabin(b: PlaceBuilder, y: number, z0: number, z1: number, wide: number, high: number, paint: Paint): void {
+function cabin(
+  b: PlaceBuilder,
+  y: number,
+  z0: number,
+  z1: number,
+  wide: number,
+  high: number,
+  paint: Paint,
+): void {
   const ring = (w: number, near: number, far: number, up: number): readonly Point[] => [
     [-w / 2, up, far],
     [w / 2, up, far],
@@ -124,7 +148,8 @@ function cabin(b: PlaceBuilder, y: number, z0: number, z1: number, wide: number,
     }
   }
   const [p, q, r, s] = levels[3] ?? [];
-  if (p !== undefined && q !== undefined && r !== undefined && s !== undefined) b.quad(p, q, r, s, paint);
+  if (p !== undefined && q !== undefined && r !== undefined && s !== undefined)
+    b.quad(p, q, r, s, paint);
 }
 
 function sailingBoat(b: PlaceBuilder, long: number, roll: () => number): void {
@@ -134,10 +159,19 @@ function sailingBoat(b: PlaceBuilder, long: number, roll: () => number): void {
   const mast = long * 1.22;
   strut(b, [0, 0.9, 0.08 * long], [0, mast, 0.08 * long], 0.13, { hex: 0xd6dadb });
   const boom = 1.75;
-  strut(b, [0, boom, 0.07 * long], [0, boom, -0.4 * long], 0.3, { hex: choose(roll, COVERS, COVERS[0]) });
-  strut(b, [0, mast * 0.97, 0.08 * long], [0, 1.25, 0.49 * long], 0.05, roll() < 0.5 ? WHITE : DARK);
-  strut(b, [0, mast, 0.08 * long], [0, 1, -0.5 * long], 0.025, DARK);
-  strut(b, [-0.75, mast * 0.62, 0.08 * long], [0.75, mast * 0.62, 0.08 * long], 0.06, { hex: 0xd6dadb });
+  strut(b, [0, boom, 0.07 * long], [0, boom, -0.4 * long], 0.3, {
+    hex: choose(roll, COVERS, COVERS[0]),
+  });
+  strut(
+    b,
+    [0, mast * 0.97, 0.08 * long],
+    [0, 1.25, 0.49 * long],
+    0.05,
+    roll() < 0.5 ? WHITE : DARK,
+  );
+  strut(b, [-0.75, mast * 0.62, 0.08 * long], [0.75, mast * 0.62, 0.08 * long], 0.06, {
+    hex: 0xd6dadb,
+  });
 }
 
 function motorBoat(b: PlaceBuilder, long: number, roll: () => number): void {
@@ -154,7 +188,15 @@ function crabBoat(b: PlaceBuilder, long: number, roll: () => number): void {
   const trim: Paint = { hex: choose(roll, [0x2c5f9e, 0x2f7a5c, 0xb43a2c, 0xe0a52c], 0x2c5f9e) };
   hull(b, long, wide, 1.25, WHITE, TEAK);
   hull(b, long * 1.02, wide * 1.05, 0.55, trim, trim);
-  cabin(b, 1.25, 0.02 * long, 0.27 * long, wide * 0.62, 1.95, roll() < 0.6 ? WHITE : { hex: 0xf1d98f });
+  cabin(
+    b,
+    1.25,
+    0.02 * long,
+    0.27 * long,
+    wide * 0.62,
+    1.95,
+    roll() < 0.6 ? WHITE : { hex: 0xf1d98f },
+  );
   b.box(0, 3.2, 0.13 * long, wide * 0.72, 0.1, long * 0.3, trim);
   strut(b, [0, 1.2, -0.04 * long], [0, 7.4, -0.04 * long], 0.16, TEAK);
   for (const s of [-1, 1]) {
@@ -162,8 +204,17 @@ function crabBoat(b: PlaceBuilder, long: number, roll: () => number): void {
     strut(b, [0, 7.2, -0.04 * long], [(s * wide) / 2, 1.3, 0.1 * long], 0.03, DARK);
   }
   strut(b, [0, 7.2, -0.04 * long], [0, 1.6, 0.48 * long], 0.03, DARK);
-  for (let i = 0; i < 4; i += 1)
-    ball(b, ((i % 2) - 0.5) * wide * 0.5, 1.5, -0.2 * long - Math.floor(i / 2) * 0.62, [0.3, 0.3, 0.3], { hex: 0xef7a2c }, 5, 3);
+  for (let i = 0; i < 2; i += 1)
+    ball(
+      b,
+      ((i % 2) - 0.5) * wide * 0.5,
+      1.5,
+      -0.2 * long - Math.floor(i / 2) * 0.62,
+      [0.3, 0.3, 0.3],
+      { hex: 0xef7a2c },
+      5,
+      3,
+    );
   b.box(0, 1.25, -0.4 * long, wide * 0.6, 0.55, 0.9, { hex: 0x6b6f70 });
 }
 
@@ -189,31 +240,62 @@ function dock(b: PlaceBuilder, one: Dock, index: number, at: Origin): void {
     const isCut = CUT_OFF.has(index);
     const pieces = Math.ceil((long - GANG_M) / 14);
     for (let i = 0; i < pieces; i += 1) {
-      const [n, f] = [0, 1].map((k) => GANG_M + ((long - GANG_M) * (i + k)) / pieces) as [number, number];
+      const [n, f] = [0, 1].map((k) => GANG_M + ((long - GANG_M) * (i + k)) / pieces) as [
+        number,
+        number,
+      ];
       b.box(0, WATER_Y - 0.3, (n + f) / 2, WALK_HALF * 2, DOCK_Y + 0.3, f - n - 0.06, boards);
     }
-    for (let along = Math.ceil((GANG_M + 2) / one.everyM) * one.everyM; along < long; along += one.everyM) {
+    for (
+      let along = Math.ceil((GANG_M + 2) / one.everyM) * one.everyM;
+      along < long;
+      along += one.everyM
+    ) {
       for (const [s, reach] of [
         [1, one.left],
         [-1, one.right],
       ] as const) {
         if (reach <= 0) continue;
         const mid = (s * (reach + WALK_HALF)) / 2;
-        b.box(mid, WATER_Y - 0.2, along, reach - WALK_HALF, DOCK_Y + 0.19, FINGER_HALF * 2, boards);
-        b.tin(s * reach, WATER_Y - 1, along, 0.2, 0.18, 4.2, PILE, { sides: 5, top: WHITE });
+        const [near, far] = [along - FINGER_HALF, along + FINGER_HALF];
+        const [l, r] = [mid - (reach - WALK_HALF) / 2, mid + (reach - WALK_HALF) / 2];
+        const [foot, top] = [WATER_Y - 0.2, DOCK_Y - 0.01];
+        b.quad([l, top, far], [r, top, far], [r, top, near], [l, top, near], boards);
+        b.quad([l, foot, far], [r, foot, far], [r, top, far], [l, top, far], boards);
+        b.quad([r, foot, near], [l, foot, near], [l, top, near], [r, top, near], boards);
+        // One holds two of them.
+        if (Math.round(along / one.everyM) % 2 === 0)
+          b.tin(s * reach, WATER_Y - 1, along, 0.2, 0.18, 4.2, PILE, { sides: 4, top: WHITE });
       }
     }
     if (isCut) return;
     const top = index >= DOCKS.length ? SHORE_Y : DECK_Y;
     const [h, z1] = [GANG_HALF, GANG_M + 0.4];
-    b.quad([-h, DOCK_Y + 0.04, z1], [h, DOCK_Y + 0.04, z1], [h, top + 0.02, -0.5], [-h, top + 0.02, -0.5], { hex: 0xb9bdba });
-    b.quad([-h, top - 0.2, -0.5], [h, top - 0.2, -0.5], [h, DOCK_Y - 0.16, z1], [-h, DOCK_Y - 0.16, z1], DARK);
+    b.quad(
+      [-h, DOCK_Y + 0.04, z1],
+      [h, DOCK_Y + 0.04, z1],
+      [h, top + 0.02, -0.5],
+      [-h, top + 0.02, -0.5],
+      { hex: 0xb9bdba },
+    );
+    b.quad(
+      [-h, top - 0.2, -0.5],
+      [h, top - 0.2, -0.5],
+      [h, DOCK_Y - 0.16, z1],
+      [-h, DOCK_Y - 0.16, z1],
+      DARK,
+    );
     for (const s of [-h, h]) railing(b, [s, 0], [s, GANG_M], top, DOCK_Y, WHITE);
   });
 }
 
 /** A wall of boulders with a flat top. */
-function breakwater(b: PlaceBuilder, corners: readonly Spot2[], at: Origin, roll: () => number): void {
+function breakwater(
+  b: PlaceBuilder,
+  corners: readonly Spot2[],
+  at: Origin,
+  roll: () => number,
+): void {
   for (let i = 0; i + 1 < corners.length; i += 1) {
     const [p, q] = [corners[i] ?? [0, 0], corners[i + 1] ?? [0, 0]];
     const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -223,9 +305,15 @@ function breakwater(b: PlaceBuilder, corners: readonly Spot2[], at: Origin, roll
         const deep = Math.min(each, long - z);
         const tone = choose(roll, [0x8c8a83, 0x7d7b75, 0x9a978f], 0x8c8a83);
         const [w0, w1, up] = [2.6 + roll() * 1.2, 2.6 + roll() * 1.2, 1.9 + roll() * 0.5];
-        b.quad([-1.1, up, z + deep], [1.1, up, z + deep], [1.1, up, z], [-1.1, up, z], { hex: 0xb1aea5 });
-        b.quad([-w0, -0.4, z], [-w1, -0.4, z + deep], [-1.1, up, z + deep], [-1.1, up, z], { hex: tone });
-        b.quad([w1, -0.4, z + deep], [w0, -0.4, z], [1.1, up, z], [1.1, up, z + deep], { hex: tone });
+        b.quad([-1.1, up, z + deep], [1.1, up, z + deep], [1.1, up, z], [-1.1, up, z], {
+          hex: 0xb1aea5,
+        });
+        b.quad([-w0, -0.4, z], [-w1, -0.4, z + deep], [-1.1, up, z + deep], [-1.1, up, z], {
+          hex: tone,
+        });
+        b.quad([w1, -0.4, z + deep], [w0, -0.4, z], [1.1, up, z], [1.1, up, z + deep], {
+          hex: tone,
+        });
       }
     });
   }
@@ -251,7 +339,11 @@ export function* buildMarina(host: WorldHost, name: string, at: Origin): Buildin
   for (const [index, one] of ALL_DOCKS.entries()) {
     const isLagoon = index >= DOCKS.length;
     const { long, ux, uz } = wayOf(one);
-    for (let along = Math.ceil((GANG_M + 2) / one.everyM) * one.everyM; along + 2 < long; along += one.everyM) {
+    for (
+      let along = Math.ceil((GANG_M + 2) / one.everyM) * one.everyM;
+      along + 2 < long;
+      along += one.everyM
+    ) {
       for (const [s, reach] of [
         [1, one.left],
         [-1, one.right],
@@ -307,7 +399,11 @@ export function* buildMarina(host: WorldHost, name: string, at: Origin): Buildin
         const heaved = Math.sin(t * 0.7) * 0.055 * much;
         const [s, c] = [Math.sin(berth.yaw), Math.cos(berth.yaw)];
         for (let k = berth.from * 3; k < berth.to * 3; k += 3) {
-          const [dx, y, dz] = [(flat[k] ?? 0) - berth.x, flat[k + 1] ?? 0, (flat[k + 2] ?? 0) - berth.z];
+          const [dx, y, dz] = [
+            (flat[k] ?? 0) - berth.x,
+            flat[k + 1] ?? 0,
+            (flat[k + 2] ?? 0) - berth.z,
+          ];
           const across = dx * c - dz * s;
           const along = dx * s + dz * c;
           const over = y - (WATER_Y - at.y);

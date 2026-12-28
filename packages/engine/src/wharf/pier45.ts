@@ -7,11 +7,23 @@ import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
 import type { Building } from '../sights/scene.js';
 import { ball, layOut, strut, type Origin } from '../sights/shapes.js';
 import type { Blocker } from '../world/blockers.js';
-import { DARK, IRON, lampPost, lay, patch, railing, underneath, WARM, WHITE } from './decking.js';
-import { clad, wallsOf } from './village.js';
+import {
+  DARK,
+  IRON,
+  joints,
+  lampPost,
+  lay,
+  patch,
+  railing,
+  underneath,
+  WARM,
+  WHITE,
+} from './decking.js';
+import { wallsOf } from './village.js';
 import { ART } from './wharf-art.js';
 import {
   ARCADE,
+  isWithin,
   LIBERTY,
   PIER_45,
   QUAY,
@@ -33,7 +45,11 @@ const BLACK: Paint = Object.freeze({ hex: 0x2a3034 });
 const BUFF: Paint = Object.freeze({ hex: 0xb9b19a });
 
 /** A skin over ribs that follow each other along z, each from its right foot over to its left. */
-function loft(b: PlaceBuilder, ribs: readonly (readonly Point[])[], paintAt: (i: number) => Paint): void {
+function loft(
+  b: PlaceBuilder,
+  ribs: readonly (readonly Point[])[],
+  paintAt: (i: number) => Paint,
+): void {
   for (let k = 0; k + 1 < ribs.length; k += 1) {
     const [near, far] = [ribs[k] ?? [], ribs[k + 1] ?? []];
     for (let i = 0; i + 1 < near.length; i += 1) {
@@ -52,7 +68,18 @@ function shed(b: PlaceBuilder, rect: Rect, index: number): void {
   const walls: Paint = { uv: ART.tin, hex: [0xe4e0d2, 0xd5dbd8, 0xe4e0d2][index] ?? 0xe4e0d2 };
   wallsOf(rect).forEach(({ x, z, yaw, wide: long }, side) => {
     b.at(x, 0, z, yaw, () => {
-      clad(b, long, 0, SHED_HIGH, walls);
+      patch(
+        b,
+        [
+          [-long / 2, 0, 0],
+          [long / 2, 0, 0],
+          [long / 2, SHED_HIGH, 0],
+          [-long / 2, SHED_HIGH, 0],
+        ],
+        long / SHED_HIGH,
+        1,
+        walls,
+      );
       b.box(0, 0, 0.06, long, 0.7, 0.12, { hex: 0x6f6f6a });
       if (side < 2) {
         // Where the lorries used to back up to.
@@ -62,7 +89,9 @@ function shed(b: PlaceBuilder, rect: Rect, index: number): void {
         }
         return;
       }
-      b.triangle([-wide / 2, SHED_HIGH, 0], [wide / 2, SHED_HIGH, 0], [0, top, 0], { hex: 0xd9d6ca });
+      b.triangle([-wide / 2, SHED_HIGH, 0], [wide / 2, SHED_HIGH, 0], [0, top, 0], {
+        hex: 0xd9d6ca,
+      });
       if (index === 0 && side === 2) {
         b.box(0, 4.1, 0.1, 13, 1.75, 0.2, { hex: 0x3a2a1c });
         b.shining(() => {
@@ -83,8 +112,30 @@ function shed(b: PlaceBuilder, rect: Rect, index: number): void {
   const [n, f, l, r] = [z0 - 0.6, z1 + 0.6, x0 - 0.8, x1 + 0.8];
   const low = SHED_HIGH - 0.1;
   const tiles = Math.round((f - n) / 9);
-  patch(b, [[r, low, f], [r, low, n], [mid, top, n], [mid, top, f]], tiles, 2, roof);
-  patch(b, [[l, low, n], [l, low, f], [mid, top, f], [mid, top, n]], tiles, 2, roof);
+  patch(
+    b,
+    [
+      [r, low, f],
+      [r, low, n],
+      [mid, top, n],
+      [mid, top, f],
+    ],
+    tiles,
+    2,
+    roof,
+  );
+  patch(
+    b,
+    [
+      [l, low, n],
+      [l, low, f],
+      [mid, top, f],
+      [mid, top, n],
+    ],
+    tiles,
+    2,
+    roof,
+  );
   // A lantern of windows along the ridge.
   b.box(mid, top - 0.3, (z0 + z1) / 2, 3.2, 1.5, z1 - z0 - 14, { hex: 0x5b737f });
   b.box(mid, top + 1.2, (z0 + z1) / 2, 3.8, 0.2, z1 - z0 - 13, { hex: 0x868d8c });
@@ -94,7 +145,8 @@ function shed(b: PlaceBuilder, rect: Rect, index: number): void {
 function submarine(b: PlaceBuilder): void {
   const half = SUBMARINE.long / 2;
   const along = [-1, -0.94, -0.82, -0.6, -0.3, 0, 0.3, 0.6, 0.8, 0.92, 1];
-  const girth = (s: number): number => 4.15 * Math.sqrt(Math.max(0.004, 1 - Math.abs(s) ** (s < 0 ? 2.4 : 3.2)));
+  const girth = (s: number): number =>
+    4.15 * Math.sqrt(Math.max(0.004, 1 - Math.abs(s) ** (s < 0 ? 2.4 : 3.2)));
   const steps = 8;
   loft(
     b,
@@ -163,7 +215,9 @@ function submarine(b: PlaceBuilder): void {
     railing(b, [s * 1.7, 19], [s * 1.7, 30], 3.2, 3.2, IRON);
   }
   // A way aboard, with a chain across it.
-  b.quad([1.5, 3.4, -11], [1.5, 3.4, -12.4], [10.6, 3.55, -12.4], [10.6, 3.55, -11], { hex: 0x9a8b78 });
+  b.quad([1.5, 3.4, -11], [1.5, 3.4, -12.4], [10.6, 3.55, -12.4], [10.6, 3.55, -11], {
+    hex: 0x9a8b78,
+  });
   b.quad([1.5, 3.3, -12.4], [1.5, 3.3, -11], [10.6, 3.45, -11], [10.6, 3.45, -12.4], DARK);
   for (const z of [-11, -12.4]) railing(b, [1.6, z], [10.5, z], 3.42, 3.55, IRON);
 }
@@ -174,7 +228,12 @@ function liberty(b: PlaceBuilder): void {
   const beam = 8.6;
   const deckY = (s: number): number => 7.2 + (s > 0 ? s * s * 3.6 : s * s * 1.7);
   const widthAt = (s: number): number =>
-    beam * (s > 0.55 ? Math.max(0.02, 1 - ((s - 0.55) / 0.45) ** 1.9) : s < -0.76 ? 1 - ((-s - 0.76) / 0.24) ** 2.2 * 0.55 : 1);
+    beam *
+    (s > 0.55
+      ? Math.max(0.02, 1 - ((s - 0.55) / 0.45) ** 1.9)
+      : s < -0.76
+        ? 1 - ((-s - 0.76) / 0.24) ** 2.2 * 0.55
+        : 1);
   const along = [-1, -0.95, -0.88, -0.76, -0.4, 0, 0.4, 0.55, 0.68, 0.8, 0.9, 0.96, 1];
   loft(
     b,
@@ -198,7 +257,13 @@ function liberty(b: PlaceBuilder): void {
   );
   const stern = widthAt(-1);
   b.at(0, 0, -half, Math.PI, () => {
-    b.quad([-stern * 0.72, -0.6, -3.4], [stern * 0.72, -0.6, -3.4], [stern, 8.9, 0], [-stern, 8.9, 0], GREY);
+    b.quad(
+      [-stern * 0.72, -0.6, -3.4],
+      [stern * 0.72, -0.6, -3.4],
+      [stern, 8.9, 0],
+      [-stern, 8.9, 0],
+      GREY,
+    );
   });
   const d = 6.3;
   // Hatches, and the house with its bridge and its funnel.
@@ -221,7 +286,8 @@ function liberty(b: PlaceBuilder): void {
       [0, z + l / 2 + 0.03, 0, w],
     ] as const)
       b.at(x, y, at, yaw, () => {
-        for (let k = -long / 2 + 1; k < long / 2 - 0.5; k += 1.9) b.panel(k, 1.25, 0, 0.75, 0.75, glass);
+        for (let k = -long / 2 + 1; k < long / 2 - 0.5; k += 1.9)
+          b.panel(k, 1.25, 0, 0.75, 0.75, glass);
       });
   }
   for (const s of [-1, 1]) {
@@ -229,7 +295,8 @@ function liberty(b: PlaceBuilder): void {
     // Boats under their davits.
     for (const z of [-6.4, 0.6]) {
       ball(b, s * 7.6, d + 4.6, z, [1.05, 0.75, 3.1], WHITE, 8, 4);
-      for (const k of [-2.2, 2.2]) strut(b, [s * 6.4, d + 2.7, z + k], [s * 7.6, d + 6.4, z + k], 0.14, GREY);
+      for (const k of [-2.2, 2.2])
+        strut(b, [s * 6.4, d + 2.7, z + k], [s * 7.6, d + 6.4, z + k], 0.14, GREY);
     }
   }
   b.tin(0, d + 5.2, -6.4, 1.75, 1.6, 6.6, GREY, { sides: 12, top: DARK });
@@ -289,7 +356,20 @@ export function* raisePier45(b: PlaceBuilder, at: Origin): Building<void> {
     b.at(QUAY.x - at.x, y - at.y, QUAY.z - at.z, QUAY.yawRad, build);
   };
   const ring = PIER_45.map(([x, z]): Spot2 => [x - at.x, z - at.z]);
-  yield* lay(b, ring, 16, { hex: 0xa19f97 }, () => SHORE_Y - at.y + 0.02);
+  yield* lay(b, ring, 48, { hex: 0xa19f97 }, () => SHORE_Y - at.y + 0.02);
+  // The deck was poured in slabs, and a lorry has its lines to keep to.
+  const quay = layOut({ x: QUAY.x, y: SHORE_Y, z: QUAY.z }, QUAY.yawRad);
+  onQuay(SHORE_Y, () => {
+    joints(b, [-6, 6, 98, 306], 8, 10, (x, z) => isWithin(PIER_45, ...quay.out(x, z)));
+    for (let z = 8; z < 312; z += 6)
+      b.quad(
+        [4.83, 0.036, z + 1.5],
+        [4.97, 0.036, z + 1.5],
+        [4.97, 0.036, z - 1.5],
+        [4.83, 0.036, z - 1.5],
+        { hex: 0xe5c15a },
+      );
+  });
   b.at(0, SHORE_Y - at.y, 0, 0, () => {
     underneath(b, ring, 0, ring.length - 1, WATER_Y - SHORE_Y);
   });
@@ -323,7 +403,16 @@ export function* raisePier45(b: PlaceBuilder, at: Origin): Building<void> {
     // Pots for the crabs, stacked till the season.
     for (let i = 0; i < 7; i += 1)
       for (let k = 0; k < 3 - (i % 2); k += 1)
-        b.tin(51 + (i % 2) * 1.25, k * 0.42, 60 + i * 1.2, 0.55, 0.55, 0.36, { hex: i % 3 === 0 ? 0xd98a34 : 0x5b6a5e }, { sides: 9 });
+        b.tin(
+          51 + (i % 2) * 1.25,
+          k * 0.42,
+          60 + i * 1.2,
+          0.55,
+          0.55,
+          0.36,
+          { hex: i % 3 === 0 ? 0xd98a34 : 0x5b6a5e },
+          { sides: 9 },
+        );
   });
 }
 
@@ -334,7 +423,13 @@ export function pier45Solids(): readonly Blocker[] {
     // The wall round the arcade's door has the door itself in it, which stands in front.
     ...SHEDS.map(([x0, z0, x1, z1]) => quay.solid(x0, z0, x1, z1, SHED_HIGH + 4)),
     quay.solid(SUBMARINE.x - 4, SUBMARINE.z - long, SUBMARINE.x + 4, SUBMARINE.z + long, 4),
-    quay.solid(LIBERTY.x - 8.6, LIBERTY.z - LIBERTY.long / 2, LIBERTY.x + 8.6, LIBERTY.z + LIBERTY.long / 2, 14),
+    quay.solid(
+      LIBERTY.x - 8.6,
+      LIBERTY.z - LIBERTY.long / 2,
+      LIBERTY.x + 8.6,
+      LIBERTY.z + LIBERTY.long / 2,
+      14,
+    ),
     ...QUAY_LAMPS.map(([x, z]) => quay.solid(x - 0.18, z - 0.18, x + 0.18, z + 0.18, 4)),
     ...RAILS.map(([from, to]) => quay.fence(0.5, from, 0.5, to, 1.12, 0.24)),
     quay.fence(LIBERTY.x + 8.7, LIBERTY.z - 12, LIBERTY.x + 9.9, LIBERTY.z - 12, 1.3, 0.3),

@@ -45,8 +45,14 @@ export const MACHINES = Object.freeze(['fortune', 'laugh', 'arm', 'piano'] as co
 export type Machine = (typeof MACHINES)[number];
 
 const at = (x: number, y: number, w: number, h: number): Uv => uvOf(x, y, w, h);
-const shopAt = (i: number): readonly [number, number] => [(i % 4) * 192, 192 + Math.floor(i / 4) * 96];
-const signAt = (i: number): readonly [number, number] => [(i % 4) * 192, 384 + Math.floor(i / 4) * 40];
+const shopAt = (i: number): readonly [number, number] => [
+  (i % 4) * 192,
+  192 + Math.floor(i / 4) * 96,
+];
+const signAt = (i: number): readonly [number, number] => [
+  (i % 4) * 192,
+  384 + Math.floor(i / 4) * 40,
+];
 
 export const ART = Object.freeze({
   planks: at(640, 656, 256, 256),
@@ -213,7 +219,8 @@ const SHELF: Readonly<Record<Trade, (c: Brush, roll: () => number) => void>> = {
         const tone = choose(roll, BRIGHT, '#fff');
         fill(c, tone, x - 4, y, 7, 24);
         fill(c, tone, x - 4, y + 20, 13, 8);
-        for (let k = 0; k < 3; k += 1) fill(c, 'rgba(255,255,255,0.75)', x - 4, y + 3 + k * 6, 7, 2);
+        for (let k = 0; k < 3; k += 1)
+          fill(c, 'rgba(255,255,255,0.75)', x - 4, y + 3 + k * 6, 7, 2);
       });
   },
   crab(c, roll) {
@@ -249,7 +256,11 @@ const SHELF: Readonly<Record<Trade, (c: Brush, roll: () => number) => void>> = {
   hats(c, roll) {
     for (const y of [38, 82])
       row(7, 192, (x) => {
-        const tone = choose(roll, ['#2f2b28', '#8a5a34', '#dcc79a', '#6b2f2a', '#5b6a6d'], '#2f2b28');
+        const tone = choose(
+          roll,
+          ['#2f2b28', '#8a5a34', '#dcc79a', '#6b2f2a', '#5b6a6d'],
+          '#2f2b28',
+        );
         disc(c, tone, x, y, 13, 0.28);
         pill(c, tone, x - 7, y - 14, 14, 14, 4);
         fill(c, '#d9a441', x - 7, y - 5, 14, 2.6);
@@ -437,8 +448,12 @@ function crabBoard(c: Brush): void {
 function stall(c: Brush): void {
   const roll = dice(8);
   fill(c, '#e4eef0', 0, 0, 256, 96);
-  for (let i = 0; i < 240; i += 1) disc(c, choose(roll, ['#ffffff', '#cfdee2', '#f4fafb'], '#fff'), roll() * 256, roll() * 96, 3);
-  for (const y of [26, 70]) row(6, 170, (x) => crab(c, x, y, 0.68, choose(roll, ['#d9481f', '#c93f1c', '#e2612e'], '#d9481f')));
+  for (let i = 0; i < 240; i += 1)
+    disc(c, choose(roll, ['#ffffff', '#cfdee2', '#f4fafb'], '#fff'), roll() * 256, roll() * 96, 3);
+  for (const y of [26, 70])
+    row(6, 170, (x) =>
+      crab(c, x, y, 0.68, choose(roll, ['#d9481f', '#c93f1c', '#e2612e'], '#d9481f')),
+    );
   row(3, 78, (x) => {
     for (const y of [20, 50, 80]) {
       disc(c, '#b9762f', 178 + x, y, 12, 0.72);
@@ -460,7 +475,12 @@ function streetcar(c: Brush): void {
 }
 
 function machine(c: Brush, one: Machine): void {
-  const wood = one === 'laugh' ? ['#7d2f2a', '#5a1f1c'] : one === 'arm' ? ['#2f4a63', '#203448'] : ['#6b4527', '#4a2d17'];
+  const wood =
+    one === 'laugh'
+      ? ['#7d2f2a', '#5a1f1c']
+      : one === 'arm'
+        ? ['#2f4a63', '#203448']
+        : ['#6b4527', '#4a2d17'];
   fill(c, wood[1] ?? '#4a2d17', 0, 0, 160, 224);
   fill(c, wood[0] ?? '#6b4527', 6, 6, 148, 212);
   c.strokeStyle = '#d8a94a';
@@ -476,7 +496,8 @@ function machine(c: Brush, one: Machine): void {
   if (one === 'piano') {
     fill(c, '#f3e6c4', 34, 50, 92, 60);
     const roll = dice(66);
-    for (let i = 0; i < 90; i += 1) fill(c, '#5b3b22', 38 + Math.floor(roll() * 21) * 4, 54 + roll() * 50, 2.4, 4 + roll() * 5);
+    for (let i = 0; i < 90; i += 1)
+      fill(c, '#5b3b22', 38 + Math.floor(roll() * 21) * 4, 54 + roll() * 50, 2.4, 4 + roll() * 5);
     fill(c, '#fbf7ea', 20, 122, 120, 22);
     for (let i = 0; i < 24; i += 1) {
       fill(c, 'rgba(0,0,0,0.5)', 20 + i * 5, 122, 0.7, 22);
@@ -484,7 +505,14 @@ function machine(c: Brush, one: Machine): void {
     }
   } else if (one === 'arm') {
     for (let i = 0; i < 6; i += 1) {
-      fill(c, ['#e8553d', '#f08a3c', '#f2b134', '#c9d058', '#58a56b', '#3a88b8'][i] ?? '#fff', 26, 52 + i * 15, 24, 12);
+      fill(
+        c,
+        ['#e8553d', '#f08a3c', '#f2b134', '#c9d058', '#58a56b', '#3a88b8'][i] ?? '#fff',
+        26,
+        52 + i * 15,
+        24,
+        12,
+      );
       disc(c, '#ffe9b0', 62, 58 + i * 15, 4);
     }
   }
@@ -529,7 +557,14 @@ export function* paintWharf(picture: Picture): Building<void> {
     for (let y = 0; y < 16; y += 1)
       for (let x = -1; x < 9; x += 1) {
         const v = 205 + Math.floor(roll() * 50);
-        fill(c, `rgb(${String(v)},${String(v - 8)},${String(v - 14)})`, x * 16 + (y % 2) * 8, y * 8, 15, 7);
+        fill(
+          c,
+          `rgb(${String(v)},${String(v - 8)},${String(v - 14)})`,
+          x * 16 + (y % 2) * 8,
+          y * 8,
+          15,
+          7,
+        );
       }
   });
   picture.draw(768, 0, 256, 256, wheel);
@@ -568,7 +603,11 @@ export function* paintWharf(picture: Picture): Building<void> {
     c.strokeStyle = '#d8a94a';
     c.lineWidth = 3;
     c.strokeRect(5, 5, 246, 54);
-    write(c, 'PENNY ARCADE', 128, 34, { font: `700 31px ${SERIF}`, colour: '#f4d58a', align: 'center' });
+    write(c, 'PENNY ARCADE', 128, 34, {
+      font: `700 31px ${SERIF}`,
+      colour: '#f4d58a',
+      align: 'center',
+    });
   });
   picture.draw(768, 416, 96, 96, (c) => {
     fill(c, '#5a1f1c', 0, 0, 96, 96);
@@ -586,7 +625,14 @@ export function* paintWharf(picture: Picture): Building<void> {
   });
   picture.draw(768, 512, 128, 128, (c) => {
     for (let i = 0; i < 64; i += 1)
-      fill(c, (i + Math.floor(i / 8)) % 2 === 0 ? '#6d5a49' : '#54443a', (i % 8) * 16, Math.floor(i / 8) * 16, 16, 16);
+      fill(
+        c,
+        (i + Math.floor(i / 8)) % 2 === 0 ? '#6d5a49' : '#54443a',
+        (i % 8) * 16,
+        Math.floor(i / 8) * 16,
+        16,
+        16,
+      );
   });
   picture.draw(896, 512, 128, 128, (c) => {
     fill(c, '#7a2f2a', 0, 0, 128, 128);
@@ -603,7 +649,14 @@ export function* paintWharf(picture: Picture): Building<void> {
   picture.draw(256, 128, 128, 64, (c) => {
     fill(c, '#e8e4d8', 0, 0, 128, 64);
     for (let i = 0; i < 24; i += 1)
-      fill(c, i % 5 === 0 ? '#7f9aa6' : '#3b5361', (i % 8) * 16 + 1.5, Math.floor(i / 8) * 21 + 1.5, 13, 18);
+      fill(
+        c,
+        i % 5 === 0 ? '#7f9aa6' : '#3b5361',
+        (i % 8) * 16 + 1.5,
+        Math.floor(i / 8) * 21 + 1.5,
+        13,
+        18,
+      );
   });
   picture.draw(0, 128, 128, 64, (c) => {
     // The wall of the aquarium, all fish.
