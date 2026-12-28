@@ -17,18 +17,20 @@ const STYLE = `
 .gfp .gpp-one:focus-visible{outline:3px solid ${BRIDGE};outline-offset:2px}
 .gfp .gpp-none{margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:26px 30px;border-radius:20px;background:${PAPER_SHADE};color:${INK};font-size:17px;font-weight:750}
 .gph-case[data-at=photos]:has(.gpp-large) :is(.gph-status,.gph-foot){background:${INK};color:${PAPER}}
+.gph-case[data-at=photos]:has(.gpp-large) .up-key{background:${PAPER};color:${INK};box-shadow:none}
 .gpp-large{flex:1;min-height:0;display:flex;background:${INK};color:${PAPER}}
 .gpp-side{flex:none;width:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
 .gfp .gpp-side button{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:none;box-shadow:inset 0 0 0 2px ${PAPER};color:${PAPER};line-height:0}
 .gfp .gpp-side button:hover{background:${PAPER};color:${INK}}
 .gfp .gpp-side button:focus-visible{outline:3px solid ${PAPER};outline-offset:3px}
+.gfp .gpp-side button[data-sure]{background:${BRIDGE};box-shadow:0 0 0 3px ${PAPER};color:#fff}
 .gpp-side button[aria-disabled=true]{opacity:.3}
 .gpp-side button[data-way=left] svg{transform:rotate(-90deg)}.gpp-side button[data-way=right] svg{transform:rotate(90deg)}
-.gpp-sheet{position:relative;flex:1;min-width:0;display:grid;place-items:center;background:#fffdf6;overflow:hidden}
-.gpp-sheet canvas{display:block;width:calc(100% - 22px);max-height:calc(100% - 46px);aspect-ratio:3/2;object-fit:contain;margin-bottom:26px}
-.gpp-sheet p{position:absolute;left:14px;right:14px;bottom:7px;display:flex;align-items:center;gap:6px;color:${INK};font-size:15px;font-weight:700}
+.gpp-sheet{position:relative;flex:1;min-width:0;background:#fffdf6;overflow:hidden}
+.gpp-sheet canvas{position:absolute;left:11px;top:11px;width:calc(100% - 22px);height:calc(100% - 52px);object-fit:contain}
+.gpp-sheet p{position:absolute;left:14px;right:14px;bottom:10px;display:flex;align-items:center;gap:6px;color:${INK};font-size:15px;font-weight:700}
 .gpp-sheet p span:last-child{margin-left:auto;font-weight:600}
-.gpp-sheet .gpz{position:absolute;right:30px;top:26px;width:124px;height:124px}
+.gpp-sheet .gpz{position:absolute;right:52px;top:26px;width:124px;height:124px}
 .gpp-sheet .gpz+.gpz{top:158px;transform:rotate(9deg)}
 `;
 
@@ -88,19 +90,26 @@ export function createPhonePhotos(options: PhonePhotosOptions): PhoneAppView {
   newer.dataset['way'] = 'left';
   older.dataset['way'] = 'right';
   before.append(newer);
-  after.append(
-    older,
-    key('cross', 'Throw it away', () => {
-      const gone = open;
-      if (gone === null) return;
-      const at = album.pictures.findIndex(({ id }) => id === gone);
-      album.remove(gone);
-      feedback('gone');
-      const next = album.pictures[at] ?? album.pictures.at(-1);
-      if (next === undefined) shut();
-      else show(next.id);
-    }),
-  );
+  const bin = key('cross', 'Throw it away', () => {
+    const gone = open;
+    if (gone === null) return;
+    // There is no getting one back, and a cross is also what closes things.
+    if (bin.dataset['sure'] === undefined) {
+      bin.dataset['sure'] = '';
+      hint.textContent = 'Press again to throw it away';
+      feedback('move');
+      return;
+    }
+    const at = album.pictures.findIndex(({ id }) => id === gone);
+    album.remove(gone);
+    feedback('gone');
+    const next = album.pictures[at] ?? album.pictures.at(-1);
+    if (next === undefined) shut();
+    else show(next.id);
+  });
+  after.append(older, bin);
+  /** What the caption says to do, on the right of it. */
+  const hint = el('span');
 
   function step(by: -1 | 1): void {
     const at = album.pictures.findIndex(({ id }) => id === open);
@@ -120,8 +129,9 @@ export function createPhonePhotos(options: PhonePhotosOptions): PhoneAppView {
     older.setAttribute('aria-disabled', String(at === album.pictures.length - 1));
     const caption = el('p');
     // The browser can put a canvas away as a file, and the game never has to turn one into one.
-    const save = el('span', '', 'Right-click to save');
-    caption.append(el('span', '', picture.when), save);
+    hint.textContent = 'Right-click to save';
+    delete bin.dataset['sure'];
+    caption.append(el('span', '', picture.when), hint);
     const stamps = picture.marks.slice(0, MOST_STAMPS).map(stampOf);
     sheet.replaceChildren(picture.thumb, caption, ...stamps);
     void album.open(id).then((whole) => {
@@ -134,8 +144,9 @@ export function createPhonePhotos(options: PhonePhotosOptions): PhoneAppView {
       });
       picture.thumb.replaceWith(whole);
     });
-    root.replaceChildren(large);
+    // Putting the page in again would take the focus off the button that was just pressed.
     if (wasOpen) return;
+    root.replaceChildren(large);
     onTurn();
     focus(album.pictures.length > 1 ? (at < album.pictures.length - 1 ? older : newer) : older);
   }

@@ -1776,7 +1776,7 @@ where the companies on the map come from. What the player does with it:
   patience, and rounds with a parcel to real doors in the city, on foot or driving.
 - **The phone** (`P`, `8`, its tile on the item bar, or Create held for a moment) is held up in a hand
   and looked at through the player's own eyes, on foot, at the wheel and as a passenger. The street
-  goes on around it. On foot you can stroll; a car rolls on without gas and can be steered and braked.
+  goes on around it. On foot you can stroll; a car rolls gently to a stand and can be steered and braked.
   It cannot be out during a fall, a fast flight or just after a blow, and goes away by itself then.
   The view is in `camera/phone-view.ts`, what is left for the legs and the wheel in
   `runtime/phone-in-hand.ts`, the shell and its apps in `career/phone-*.ts`.

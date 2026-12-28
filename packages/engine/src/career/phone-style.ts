@@ -31,10 +31,11 @@ const STYLE = `
 .gph-cell i{position:absolute;inset:3px;border-radius:1px;background:currentColor;transform-origin:left}
 .gph-cell[data-low=true] i{background:${BRIDGE}}
 .gph-case[data-at=home] .gph-status,.gph-case[data-at=home] .gph-foot{color:${INK}}
-.gph-case[data-at=home][data-sky=night] .gph-status,.gph-case[data-at=home][data-sky=night] .gph-now{color:${PAPER}}
+.gph-case[data-at=home][data-sky=night] :is(.gph-status,.gph-now,.gph-foot){color:${PAPER}}
+.gph-case[data-at=home][data-sky=night] .gph-foot .up-key{background:${PAPER};color:${INK};box-shadow:none}
 
 .gph-screen{position:relative;z-index:1;flex:1;min-height:0;display:flex;flex-direction:column}
-.gph-wall{position:absolute;inset:0;line-height:0}
+.gph-wall{position:absolute;inset:-32px 0 -42px;line-height:0}
 .gph-wall svg{width:100%;height:100%}
 .gph-now{padding:16px 0 18px;text-align:center}
 .gph-now b{display:block;font-size:54px;line-height:1;font-weight:800;letter-spacing:-.045em;font-variant-numeric:tabular-nums}

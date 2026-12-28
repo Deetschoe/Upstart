@@ -57,7 +57,7 @@ export function wallpaper(isNight: boolean): string {
     `<g transform="translate(${String(x)} 470) scale(${String(scale)})" fill="none" stroke="${BRIDGE}" stroke-width="13"><path d="M-17 0V-236M17 0V-236M-17 -222H17M-17 -168H17M-17 -112H17M-17 -56H17"/></g>`;
   return `<svg viewBox="0 0 326 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <rect width="326" height="640" fill="${sky}"/>
-<circle cx="256" cy="150" r="26" fill="${light}" stroke="${INK}" stroke-width="2.5"/>
+<circle cx="256" cy="96" r="26" fill="${light}" stroke="${INK}" stroke-width="2.5"/>
 <path d="M0 452C40 424 88 418 128 436C176 398 240 392 326 420V640H0Z" fill="${far}"/>
 <path d="M-10 236C40 372 60 420 82 432M82 240C120 420 220 440 262 300M262 300C290 380 310 410 336 424" fill="none" stroke="${BRIDGE}" stroke-width="5"/>
 ${tower(82, 1)}${tower(262, 0.72)}

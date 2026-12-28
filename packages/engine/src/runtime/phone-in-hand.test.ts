@@ -2,6 +2,13 @@ import { Group, Object3D, PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
 import { STILL_INTENT } from '../input/keyboard.js';
+import { driveInputFromAxes } from '../vehicle/drive-input.js';
+import {
+  createVehicleState,
+  DEFAULT_VEHICLE_TUNING,
+  stepVehicle,
+  type VehicleState,
+} from '../vehicle/vehicle-math.js';
 import { createPhoneInHand, type PhoneBody } from './phone-in-hand.js';
 import type { PhoneOut } from './world-layer.js';
 
@@ -77,16 +84,39 @@ describe('a phone in the hand', () => {
     expect(yaw()).toBeLessThan(0);
   });
 
-  it('never gives a car gas, steers it, and brakes it to a stand but not backwards', () => {
+  it('never gives a car gas, steers it, and lets it roll to a stand but not backwards', () => {
     const { phone, now } = setUp({ mode: 'driving', speedMps: 12 });
-    expect(phone.intent(TYPED, READING, 0.1)).toMatchObject({ x: 0.5, z: 0 });
+    const rolling = phone.intent(TYPED, READING, 0.1);
+    expect(rolling.x).toBe(0.5);
+    expect(rolling.z).toBeLessThan(0);
+    expect(rolling.z).toBeGreaterThan(-0.3);
     expect(phone.intent({ ...TYPED, z: -1 }, READING, 0.1).z).toBe(-1);
     phone.host.push(0, 0, 1);
     expect(phone.intent(STILL_INTENT, READING, 0.1).z).toBe(-1);
     // The trigger was let go of.
-    expect(phone.intent(STILL_INTENT, READING, 0.1).z).toBe(0);
-    now.body = { ...now.body, speedMps: 0.2 };
+    expect(phone.intent(STILL_INTENT, READING, 0.1).z).toBe(rolling.z);
+    now.body = { ...now.body, speedMps: 0 };
+    expect(phone.intent(TYPED, READING, 0.1)).toMatchObject({ x: 0.5, z: 0 });
     expect(phone.intent({ ...TYPED, z: -1 }, READING, 0.1).z).toBe(0);
+  });
+
+  it.each([0, -1])('brings a real car to a stand and leaves it there, pedal at %d', (z) => {
+    const { phone, now } = setUp({ mode: 'driving', speedMps: 9 });
+    let car: VehicleState = { ...createVehicleState(), speedMps: 9 };
+    let slowest = car.speedMps;
+    for (let frame = 0; frame < 480; frame += 1) {
+      now.body = { ...now.body, speedMps: car.speedMps };
+      const intent = phone.intent({ ...STILL_INTENT, z }, READING, 1 / 60);
+      const input = driveInputFromAxes(intent.z, intent.x, false, car.speedMps);
+      car = stepVehicle(car, input, DEFAULT_VEHICLE_TUNING, 1 / 60);
+      slowest = Math.min(slowest, car.speedMps);
+    }
+    expect(Math.abs(car.speedMps)).toBeLessThan(0.05);
+    expect(slowest).toBeGreaterThan(-0.05);
+    // Far enough to be a roll, and short of the next crossroads.
+    const wentM = Math.hypot(car.x, car.z);
+    expect(wentM).toBeGreaterThan(z === 0 ? 8 : 1);
+    expect(wentM).toBeLessThan(25);
   });
 
   it('leaves a passenger, and somebody posing, nothing to move', () => {

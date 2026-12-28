@@ -26,8 +26,14 @@ import type { PhoneHost, PhoneOut, PhoneShot } from './world-layer.js';
 const STROLL = 0.5;
 /** How fast walking sideways turns you, since there is nobody to be seen from behind. */
 const TURN_RAD_S = 1.7;
-/** Slower than this a car is as good as standing, and the brake would be the reverse gear. */
-const STANDING_MPS = 0.8;
+/** Slower than this the brake is the reverse gear, and only fit for taking off the last of it. */
+const CREEPING_MPS = 0.8;
+const STANDING_MPS = 0.02;
+/**
+ * A foot that rests on the brake, about 2 m/s². A car left to roll goes sixty metres from the
+ * speed of a side street, and over a crossroads in them, with nobody looking.
+ */
+const RESTING_BRAKE = 0.15;
 /** Up and down, as far as a neck goes, and round from a seat. */
 const TILT_MOST_RAD = 1.15;
 const SEATED_TURN_RAD = 1.9;
@@ -173,9 +179,10 @@ export function createPhoneInHand(options: PhoneInHandOptions): PhoneInHand {
       const { mode, speedMps } = body();
       if (mode === 'passenger') return STILL_INTENT;
       if (mode === 'driving') {
-        // It rolls on, and can be steered and stopped. A foot on the gas takes both eyes.
-        const mayBrake = isBraking && speedMps > STANDING_MPS;
-        return { ...STILL_INTENT, x, z: mayBrake ? -1 : 0 };
+        // It rolls to a stand, and can be steered and stopped. A foot on the gas takes both eyes.
+        if (speedMps <= STANDING_MPS) return { ...STILL_INTENT, x };
+        const isStopping = isBraking && speedMps > CREEPING_MPS;
+        return { ...STILL_INTENT, x, z: isStopping ? -1 : -RESTING_BRAKE };
       }
       // Standing for a picture is standing still, whichever way the lens looks.
       if (out.view === 'selfie') return STILL_INTENT;

@@ -5160,6 +5160,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (
       arrivalHint !== null &&
       elapsedS >= hintUntilS &&
+      // Space is the shutter while the phone is out, and a hint would be in the picture's way.
+      phoneOut === null &&
       !held &&
       !pauseMenu.open &&
       !inventoryScreen.open &&

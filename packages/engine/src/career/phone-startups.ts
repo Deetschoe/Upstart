@@ -77,6 +77,7 @@ const STYLE = `
 .gfp .gpa-tools button{background:${PAPER};box-shadow:0 0 0 1.5px ${INK}}
 .gfp .gpa-tools button:hover{background:${INK};color:${PAPER}}
 .gpa-here{position:absolute;left:8px;right:8px;bottom:8px;max-height:60%;overflow-y:auto;border-radius:13px;background:${PAPER};box-shadow:0 0 0 1.5px ${INK},0 3px 0 1px rgba(23,35,58,.5);padding:4px}
+.gpa-here .gpa-none{padding:10px 0;gap:8px}
 .gpa-none{margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;color:${INK_SOFT}}
 @media (max-height:640px){.gfp .gpa-row{min-height:54px;padding:5px 9px}.gpa-by{margin-top:6px}.gpa-chips{margin-top:4px}}
 `;
@@ -241,11 +242,12 @@ export function createPhoneStartups(options: PhoneStartupsOptions): PhoneAppView
     return one;
   }
 
-  /** Who is behind the door that was pressed. */
+  /** Who is behind the door that was pressed, or that a search left the map with no doors at all. */
   function showHere(pin: MapPin | null): void {
     here = pin === null ? [] : shown.filter((one) => one.pin.id === pin.id);
-    card.replaceChildren(...here.map((one) => rowOf(one).row));
-    card.hidden = here.length === 0;
+    const isBare = shown.length === 0;
+    card.replaceChildren(...(isBare ? [nobody()] : here.map((one) => rowOf(one).row)));
+    card.hidden = here.length === 0 && !isBare;
     markRows(true);
   }
 
@@ -280,6 +282,8 @@ export function createPhoneStartups(options: PhoneStartupsOptions): PhoneAppView
     row.setAttribute('aria-pressed', 'false');
     row.addEventListener('click', () => {
       toggle({ ...startup.pin, name });
+      // The row has just grown by what the company does, which at the bottom is out of sight.
+      row.scrollIntoView({ block: 'nearest' });
     });
     const entry = { row, off };
     rows.set(startup, entry);
