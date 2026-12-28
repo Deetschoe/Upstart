@@ -40,6 +40,7 @@ import {
 } from 'three';
 
 import { withCarLamps, withCityDetail, withFoliage, withStreetLight } from './city-shader.js';
+import { withPaintedSky, withPaperClouds } from './sky-paint.js';
 
 /** ENGINE.md's budget. Exported so the overlay and the report quote the same number. */
 export const MAX_UNIQUE_MATERIALS = 20;
@@ -51,10 +52,10 @@ export const MAX_UNIQUE_MATERIALS = 20;
  * anything neutral, because the fog *is* the LOD system and it has to look deliberate.
  */
 export const PALETTE = Object.freeze({
-  sky: 0x9fb8cf,
-  fog: 0xa8bcd0,
+  sky: 0xc6e6dd,
+  fog: 0xc6e6dd,
   asphalt: 0x3b3f47,
-  sidewalk: 0x8a8b86,
+  sidewalk: 0x968c8c,
   grass: 0x6f7d5a,
   facadeWarm: 0xc9b8a4,
   facadeCool: 0xa8b0bb,
@@ -179,20 +180,23 @@ function build(key: MaterialKey): Material {
     // written into the vertex buffer. Lighting it as well would double-count the sun and go
     // grey at dusk. None of them is transparent, which is deliberate: `car-glass` is still the
     // only transparent material in the game, and the sun's glow is a gradient painted into the
-    // dome's vertices rather than an additive quad blended over it.
+    // dome's vertices rather than an additive quad blended over it. `sky-paint.ts` then lays its
+    // bands and paper edges over the dome and the clouds, in the same draws.
     case 'sky-dome':
       // `BackSide` because the camera is inside the dome. Depth is off entirely rather than
       // just depth-write: paired with a very negative `renderOrder` this makes the dome a
       // background pass — it draws first, fills every pixel, and everything else lands on top
       // regardless of the far plane. A dome sized to fit inside the frustum instead would have
       // to be re-sized whenever the camera's far plane moved, and `/sf` moves it.
-      return new MeshBasicMaterial({
-        vertexColors: true,
-        side: BackSide,
-        fog: false,
-        depthWrite: false,
-        depthTest: false,
-      });
+      return withPaintedSky(
+        new MeshBasicMaterial({
+          vertexColors: true,
+          side: BackSide,
+          fog: false,
+          depthWrite: false,
+          depthTest: false,
+        }),
+      );
     case 'sun-disc':
       // Drawn between the dome and the world on the same no-depth rule. The disc is opaque and
       // small; its halo is the dome's business.
@@ -219,25 +223,21 @@ function build(key: MaterialKey): Material {
       // so `clouds.ts` paints a soft gradient and the time of day into the vertices instead. Fog
       // is off because they sit above it, and a cloud dissolved into fog is just haze.
       //
-      // And the second transparent material in the game. It shipped opaque, on the reasoning
-      // above, and an opaque low-poly cloud is a *solid* — it has a hard silhouette against
-      // the sky and it reads as an object rather than as vapour. Blending is what buys the
-      // soft edge. `depthWrite` is off so the eight blobs inside a puff accumulate through
-      // each other instead of the nearest one masking the rest: the overlaps come out denser
-      // and the rim comes out thin, which is the whole shape of a cloud.
-      //
-      // The sorting objection that kept it opaque is real but does not bite here. The layer is
-      // one `InstancedMesh`, so there is nothing to sort *between* — Three.js orders the
-      // transparent pass per object, and there is one object, drawn after the opaque world and
-      // before nothing. Within it the blending is order-independent in practice because every
-      // fragment is very nearly the same white.
-      return new MeshBasicMaterial({
-        vertexColors: true,
-        fog: false,
-        transparent: true,
-        opacity: 0.72,
-        depthWrite: false,
-      });
+      // And the second transparent material in the game, though only just: a cloud is a piece of cut
+      // paper with a lit side and a shaded one, and a trace of sky through it keeps it behind the
+      // city. `depthWrite` is off, so the lumps of one puff blend over each other in any order; that
+      // is safe because the paint goes by where a pixel stands in the puff and not by which lump it
+      // is on, so what shows through is the same colour. The layer is one `InstancedMesh`, drawn
+      // after the opaque world, so there is nothing to sort between either.
+      return withPaperClouds(
+        new MeshBasicMaterial({
+          vertexColors: true,
+          fog: false,
+          transparent: true,
+          opacity: 0.96,
+          depthWrite: false,
+        }),
+      );
 
     case 'people':
     case 'interiors':

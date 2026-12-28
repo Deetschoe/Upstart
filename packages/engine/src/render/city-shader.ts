@@ -34,6 +34,7 @@ import {
 } from 'three';
 
 import { MAX_LAMPS } from './city-lamps.js';
+import { AIR_WASH, SKY_OVER } from './sky-paint.js';
 import { STREET_GLSL } from './street-shader.js';
 import { WALL_GLSL } from './wall-shader.js';
 import { wetStreetGlsl } from './wet-street-shader.js';
@@ -281,7 +282,7 @@ void cityWindow(
   // Glass picks up the sky it faces, which is what separates a window from a dark square.
   glow = mix(glow, lamp * lit * (1.0 - bar * 0.85), pane * fade);
 #ifdef USE_FOG
-  glow += fogColor * 0.2 * (1.0 - lit) * (1.0 - up * 0.6) * (1.0 - bar) * (1.0 - blind) * pane * fade;
+  glow += 1.25 * ${SKY_OVER} * 0.2 * (1.0 - lit) * (1.0 - up * 0.6) * (1.0 - bar) * (1.0 - blind) * pane * fade;
 #endif
 }
 
@@ -575,7 +576,7 @@ void cityWall(inout vec3 colour, inout vec3 glow) {
       }
       vec3 frontGlow = shine * pane * open * cityNight;
 #ifdef USE_FOG
-      frontGlow += fogColor * 0.07 * pane * (1.0 - cityNight) * (0.6 + 0.4 * v / glassTop);
+      frontGlow += 1.25 * ${SKY_OVER} * 0.07 * pane * (1.0 - cityNight) * (0.6 + 0.4 * v / glassTop);
 #endif
       if (trade > 0.5 && trade < 1.5 && mod(column, 3.0) < 0.5) {
         // The barber's pole, out in front of the glass and lit from within.
@@ -828,6 +829,10 @@ export function withCityDetail<T extends Material>(material: T): T {
       .replace(
         '#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>\ntotalEmissiveRadiance += cityGlow;',
+      )
+      .replace(
+        '#include <fog_fragment>',
+        `#ifdef USE_FOG${AIR_WASH}#endif\n#include <fog_fragment>`,
       );
   };
   // Without a key of its own three would hand a patched and an unpatched Lambert one program.

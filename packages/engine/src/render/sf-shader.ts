@@ -14,6 +14,7 @@ import type { Material, WebGLProgramParametersWithUniforms } from 'three';
 
 import { SF_SHEET_Y } from '../world/sf-sea.js';
 import { CITY_FRAGMENT_HEAD, CITY_UNIFORMS } from './city-shader.js';
+import { AIR_WASH, SKY_OVER } from './sky-paint.js';
 import { SF_GROUND_GLSL, SF_YARDS_GLSL, SF_GROUND_SURFACE } from './sf-ground-shader.js';
 import { wetStreetGlsl } from './wet-street-shader.js';
 
@@ -91,7 +92,7 @@ vCityRay = transpose(mat3(viewMatrix)) * mvPosition.xyz;
 
 const FRAGMENT_HEAD = /* glsl */ `
 // The water round the model, airport/peninsula.ts's own colour, in the light's terms.
-const vec3 SF_WATER = vec3(0.0782, 0.1589, 0.2159);
+const vec3 SF_WATER = vec3(0.0497, 0.2423, 0.2961);
 const float SF_SHEET_Y = ${SF_SHEET_Y.toFixed(3)};
 float sfFlag(float flags, float bit) {
   return step(0.5, mod(floor(flags / bit), 2.0));
@@ -154,7 +155,7 @@ const LANDMARK_GLSL = /* glsl */ `
 // What glass gives back of the sky, more of it the higher it stands over the street.
 vec3 sfSky(float v) {
 #ifdef USE_FOG
-  return fogColor * (0.5 + 0.5 * clamp(v / 150.0, 0.0, 1.0)) * (1.0 - cityNight);
+  return 1.25 * ${SKY_OVER} * (0.5 + 0.5 * clamp(v / 150.0, 0.0, 1.0)) * (1.0 - cityNight);
 #else
   return vec3(0.0);
 #endif
@@ -439,6 +440,13 @@ const FRAGMENT_FOG = /* glsl */ `
     // Gone all the same before the camera stops drawing.
     float late = max(smoothstep(3050.0, 3550.0, vFogDepth), 0.25 * fogFactor);
     fogFactor = mix(fogFactor, late, smoothstep(40.0, 280.0, vSurfaceA.y));
+  }${AIR_WASH}  // The bank that comes over the hills from the ocean: two sheets with level tops, so the peaks
+  // stand out of it like islands. It keeps to the far side of town, and is never over the player.
+  float bank = smoothstep(900.0, 2000.0, vFogDepth) * smoothstep(-500.0, -1900.0, vCityPosition.x);
+  if (bank > 0.0) {
+    float swell = 9.0 * sin(vCityPosition.z * 0.0041) + 5.0 * sin(vCityPosition.z * 0.0113 + vCityPosition.x * 0.004);
+    float sheets = 0.5 * step(vCityPosition.y, 62.0 + swell) + 0.32 * step(vCityPosition.y, 104.0 - swell);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, vec3(1.0, 0.94, 0.86), 0.45 - 0.42 * cityNight), sheets * bank);
   }
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
 #endif
@@ -536,7 +544,7 @@ const LAND_COLOUR = /* glsl */ `${ON_THE_GROUND}
         float on = step(yard, 0.55) * max(open, box(fract(lot), vec2(0.03), vec2(0.97), edge));
         on = mix(on, 0.45, smoothstep(0.25, 0.7, max(edge.x, edge.y)));
         if (on > 0.0) {
-          vec3 turf = yard < 0.47 ? vec3(0.19, 0.225, 0.095) : yard < 0.51 ? vec3(0.245, 0.225, 0.125) : vec3(0.36, 0.34, 0.29);
+          vec3 turf = yard < 0.47 ? vec3(0.13, 0.32, 0.15) : yard < 0.51 ? vec3(0.21, 0.36, 0.18) : vec3(0.42, 0.36, 0.33);
           if (yard < 0.47) {
             cityTurf(turf, at, px);
           } else {
@@ -587,13 +595,13 @@ const DISTANT_GROUND_COLOUR = /* glsl */ `
         diffuseColor.rgb = vec3(0.32, 0.31, 0.28) * (0.84 + 0.32 * broad);
       } else if (sfHasYards(at)) {
         float yard = cityNoise(at * vec2(0.038, 0.026) + 7.3);
-        vec3 turf = mix(vec3(0.19, 0.225, 0.095), vec3(0.36, 0.34, 0.29), smoothstep(0.45, 0.52, yard));
+        vec3 turf = mix(vec3(0.13, 0.32, 0.15), vec3(0.42, 0.36, 0.33), smoothstep(0.45, 0.52, yard));
         diffuseColor.rgb = mix(diffuseColor.rgb, turf, 0.6 * (1.0 - smoothstep(0.52, 0.58, yard)));
       } else {
-        diffuseColor.rgb = vec3(0.19, 0.188, 0.183) * (0.9 + 0.2 * cityHash(floor(at / vec2(26.0, 19.0))));
+        diffuseColor.rgb = vec3(0.23, 0.205, 0.21) * (0.9 + 0.2 * cityHash(floor(at / vec2(26.0, 19.0))));
       }
       float south = smoothstep(1690.0, 1868.0, at.y + 70.0 * (cityNoise(at * 0.021) - 0.5));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.22, 0.1), south);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.14, 0.31, 0.15), south);
     }
     cityGlow = diffuseColor.rgb * (lamp * lit + NIGHT_AIR * air * cityNight);
     diffuseColor.rgb *= 1.0 - dim * cityNight;
