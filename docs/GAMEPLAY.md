@@ -1491,7 +1491,8 @@ gently, on foot, in the air or at the wheel. There is no wall and no message.
 them in slow tongues and lies in the south, white by day, apricot at sunset and lit from below at night. The
 mast on the hill and the tops of the hills stand out of it. The freeway goes through it and comes out on the
 other side before the airport. At the last street in the west it closes, and turns people round as the
-Mission's does. By day there is a frisbee going on the slope of the park, and a dog that never gets it.
+Mission's does. Out over the Bay, flyers are brought round before they reach the islands or the far shores,
+which are there to be looked at. By day there is a frisbee going on the slope of the park, and a dog that never gets it.
 
 **Street art** hangs on the bare parts of side walls, on shutters and on roller doors: posters, letters,
 tags, stencils and a few big murals. The Mission has the most, the warehouses less, the quiet hills

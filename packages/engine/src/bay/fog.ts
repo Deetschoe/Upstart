@@ -27,6 +27,11 @@ export const STRAIT_Z = -3300;
 /** How far one sees in the thick of it, as the way light loses two thirds on. */
 export const SOUTH_SIGHT_M = 170;
 const WEST_SIGHT_M = 750;
+/**
+ * It stands on the last of the model's ground, this far in from the edge, or that would be cut out
+ * of it along a ruler. Nobody loses sight of their own feet in it.
+ */
+const LAST_GROUND_M = 80;
 const CLOSED_SIGHT_M = 60;
 
 /** Where the top is, and how far it rises and falls. */
@@ -60,7 +65,7 @@ const per = (radians: number): string => (radians / (2 * Math.PI)).toFixed(6);
 /**
  * `bayVeil(at, away, now, air)`: the colour of the fog in front of a place in the world, `away` metres
  * off, and how much of it there is. `air` is the colour of the horizon and `now` {@link BAY_DRIFT}, or
- * 0. `bayFog` is a colour with that in front of it.
+ * 0.
  */
 export const BAY_FOG_GLSL = /* glsl */ `
 /** What a fog that comes in between two places amounts to on the way to a third. */
@@ -129,6 +134,9 @@ vec4 bayVeil(vec3 at, float away, float now, vec3 air) {
     west = abs(west) * clamp((mix(${f(WEST_TOP_M)}, 46.0, strait) + mix(26.0, 14.0, strait) * swell - low) / tall, 0.0, 1.0);
   }
   float clear = exp(-away * (south + west * mix(1.0, 0.06, strait)));
+  if (at.x < ${f(-WEST_BANK.edge + LAST_GROUND_M + 14)})
+    clear *= 1.0 - (1.0 - smoothstep(${f(-WEST_BANK.edge + 15)}, ${f(-WEST_BANK.edge + LAST_GROUND_M)}, at.x + 14.0 * swell)) * smoothstep(4.0, 45.0, away)
+      * (1.0 - smoothstep(${f(WEST_TOP_M - 30)}, ${f(WEST_TOP_M + 26)}, at.y)) * (1.0 - strait);
   if (isUnderTongue) clear *= 1.0 - 0.9 * bayTongue(at, now) * away / (away + 650.0);
   float fog = 1.0 - clear;
   if (fog < 0.002) return vec4(0.0);
@@ -138,10 +146,6 @@ vec4 bayVeil(vec3 at, float away, float now, vec3 air) {
   // Light catches the top of it, and it has a lit side to every swell, cut like the clouds'.
   vec3 ink = bayInk(air) * (0.9 + 0.09 * smoothstep(20.0, 170.0, at.y) + 0.075 * smoothstep(-0.06, 0.06, swell) * smoothstep(300.0, 900.0, away));
   return vec4(mix(ink, air, inside), fog);
-}
-vec3 bayFog(vec3 colour, vec3 at, float away, float now, vec3 air) {
-  vec4 veil = bayVeil(at, away, now, air);
-  return mix(colour, veil.rgb, veil.a);
 }
 /** Water, farther out than the model's: the same wash of air, and gone only at the horizon. */
 vec3 bayWater(vec3 colour, float away, vec3 air, float night) {

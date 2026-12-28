@@ -174,11 +174,12 @@ missing road and pavement on the model's own land, and `BARE` in `plan.ts` lists
 no draw call. That bank is only in the exponential fog, the Mission's; the city's is linear and has the one in
 `bay/fog.ts`, worked out first, so that what is lost in it is not shaded. In the bank the
 low sky goes too (`SKY_INK.haze`), or the roofs it hides would stand out against the blue. The west of the
-city ends the same way (`CITY_PARTS`).
+city ends the same way (`CITY_PARTS`). Out on the water people are brought round too, with no fog, before they
+come near the far shores, which are only painted.
 
 **What is round the city is `bay/`.** `far-land.ts` is the hills, islands, bridges and lamps of the whole Bay
-Area: three draws and about 12,000 triangles, drawn right after the sky, with their depth folded in behind the
-world's, so that the world always stands in front. `scripts/bay-round.mjs` makes its two data files, the hills
+Area: three draws and about 12,000 triangles, with their depth folded in behind the world's, so that the world
+always stands in front. The land comes right after the sky and its see-through sheets of fog after the world. `scripts/bay-round.mjs` makes its two data files, the hills
 from USGS 3DEP and the map from Census shore lines and roads, with the parks from OpenStreetMap. The fog over
 the southern and western hills (`fog.ts`) is not a thing in the scene. It is a layer with a place, a depth and
 a top, and the shaders of the houses, the ground, the cars and the hills each work out how much of it lies

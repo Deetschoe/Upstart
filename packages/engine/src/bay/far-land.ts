@@ -2,11 +2,11 @@
  * The Bay Area as one sees it from San Francisco: Marin and Mount Tamalpais, the islands, the two
  * bridges, Oakland, the hills over Berkeley, Mount Diablo, the ridges to the south, and the ocean.
  *
- * Three draws. The first two are everything that is behind the city from wherever one stands, drawn
- * right after the sky: the land, and then the fog on it. Their depth is folded in behind the world's
- * (`./far-shader.ts`), so that whatever is in the world comes in front of them. The last is what
- * stands in the water close by, the islands and the bridges, and takes its place among the houses
- * like any house.
+ * Three draws. The first two are everything that is behind the city from wherever one stands: the
+ * land, drawn right after the sky, and the fog on it, drawn after the world. Their depth is folded
+ * in behind the world's (`./far-shader.ts`), so that whatever is in the world comes in front of
+ * them. The last is what stands in the water close by, the islands and the bridges, and takes its
+ * place among the houses like any house.
  *
  * Where the game has land of its own the hills in here sink away as one gets near (`./far-shader.ts`).
  */
@@ -24,35 +24,49 @@ import { readRelief } from './relief.js';
 
 /** Before the world and after the sun, which sets behind the hills. */
 const RENDER_ORDER = -997;
+/**
+ * The sheets of fog are seen through, so whatever is behind them has to be painted first, and a
+ * chip that would leave out what a house hides cannot. After the world only what is seen of them is
+ * painted. Their depth keeps them behind it.
+ */
+const SHEETS_ORDER = 900;
 
 /** The city model and the laid district, whose own hills are better. Ours stay below them. */
 const HOME = Object.freeze({ minX: -3031, maxX: 3734, minZ: -2957, maxZ: 3000 });
 const HOME_DROP_M = 14;
+/**
+ * The low shore right outside it, north and east. The model draws the real one, and this one is so
+ * coarse there that single triangles of it lay out on the water.
+ */
+const SHORE = Object.freeze({ reachM: 650, lowM: 8 });
 /** What stands in the water within sight of the piers. */
 const ISLANDS = Object.freeze([
   { minX: 3950, maxX: 5450, minZ: -6100, maxZ: -3000 }, // Yerba Buena and Treasure Island
   { minX: -700, maxX: 100, minZ: -5700, maxZ: -4950 }, // Alcatraz
 ]);
 
+/** Open water west of Treasure Island, which the coarse hills run its beach out into. */
+const OPEN_WATER = Object.freeze({ minX: 2900, maxX: 3950, minZ: -6700, maxZ: -3600 });
+
 const GRASS = 0xa79a5c;
 const WOOD = 0x5d7a4c;
 const FOREST = 0x4c6b49;
 const TOWN = 0xb7aa9a;
 const TOWN_TOO = 0xa4a08c;
-const SHORE = 0xc4b58e;
+const SAND = 0xc4b58e;
 const PARK = 0x7f9560;
 
 /** What a corner is painted with: dry grass and woods on the hills, roofs on the flats. */
 function paintAt(x: number, h: number, z: number): number {
   const noise = Math.sin(x * 0.0031 + z * 0.0043) + Math.sin(x * 0.0083 - z * 0.0057);
-  if (h < 3) return SHORE;
+  if (h < 3) return SAND;
   const isAlcatraz = x > -800 && x < 200 && z < -4900 && z > -5800;
   if (isAlcatraz) return h > 22 ? PARK : 0xb3a68c;
   const isMarin = x < 1500 && z < -4300;
   if (isMarin) return h > 90 && noise < -0.35 ? FOREST : noise > 0.7 ? WOOD : GRASS;
   // Yerba Buena is a wooded rock and Treasure Island a flat town beside it.
   if (x > 3900 && x < 5500 && z < -3000 && z > -6100)
-    return z > -4150 ? (h > 12 ? WOOD : SHORE) : TOWN;
+    return z > -4150 ? (h > 12 ? WOOD : SAND) : TOWN;
   const isPeninsula = x < 8000;
   if (isPeninsula) {
     const isPresidio = x < -3000 && x > -5900 && z < -1700;
@@ -75,6 +89,14 @@ const isIn = (
   x: number,
   z: number,
 ): boolean => x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ;
+
+/** How high a corner of the hills is put. What the game has ground of its own for goes under it. */
+function heightAt(x: number, h: number, z: number): number {
+  if (isIn(HOME, x, z)) return h - HOME_DROP_M;
+  const isBeside =
+    x > HOME.minX && x < HOME.maxX + SHORE.reachM && z > HOME.minZ - SHORE.reachM && z < HOME.maxZ;
+  return isBeside && h < SHORE.lowM ? Math.min(0, h - SHORE.lowM) : h;
+}
 
 /**
  * Where the fog stands up over the ridges: a line on the map, how high, and how much it heaves. The
@@ -187,6 +209,8 @@ export function drawFarLand(): {
     });
     const x = at.reduce((sum, p) => sum + p[0], 0) / 3;
     const z = at.reduce((sum, p) => sum + p[2], 0) / 3;
+    // All of it under the water, where nothing but a pale patch on the Bay would be left of it.
+    if (isIn(OPEN_WATER, x, z) || at.every((p) => heightAt(...p) <= 0)) continue;
     const isIsland = ISLANDS.some((box) => isIn(box, x, z));
     const shape = isIsland ? near : behind;
     const known = placed[isIsland ? 1 : 0];
@@ -194,8 +218,12 @@ export function drawFarLand(): {
       const key = triangles[t + n] ?? 0;
       let index = known.get(key);
       if (index === undefined) {
-        const y = isIn(HOME, p[0], p[2]) ? p[1] - HOME_DROP_M : p[1];
-        index = shape.corner([p[0], y, p[2]], paintAt(...p), FAR.land, isIsland ? 1 : 0);
+        index = shape.corner(
+          [p[0], heightAt(...p), p[2]],
+          paintAt(...p),
+          FAR.land,
+          isIsland ? 1 : 0,
+        );
         known.set(key, index);
       }
       return index;
@@ -237,7 +265,7 @@ export function createFarLand(options: { readonly materials: MaterialRegistry })
   front.name = 'far-land-bridges';
   const meshes = [back, sheets, front];
   meshes.forEach((mesh, n) => {
-    mesh.renderOrder = RENDER_ORDER + n * 0.1;
+    mesh.renderOrder = mesh === sheets ? SHEETS_ORDER : RENDER_ORDER + n * 0.1;
     mesh.frustumCulled = false;
     mesh.matrixAutoUpdate = false;
     object.add(mesh);
