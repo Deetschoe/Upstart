@@ -177,8 +177,6 @@ describe('the walls of a distant square', () => {
     expect(mesh.geometry).not.toBe(square);
     expect(groups.map(({ materialIndex }) => materialIndex)).toEqual([0, 2]);
     expect(groups[1]?.start).toBe(groups[0]?.count);
-    expect((groups[0]?.count ?? 0) + (groups[1]?.count ?? 0)).toBe(
-      mesh.geometry.getIndex()?.count,
-    );
+    expect((groups[0]?.count ?? 0) + (groups[1]?.count ?? 0)).toBe(mesh.geometry.getIndex()?.count);
   });
 });

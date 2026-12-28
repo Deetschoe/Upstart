@@ -289,6 +289,8 @@ export interface WorldLayer {
   } | null;
   /** The phone button. True when this layer has a phone and it is out now. */
   openPhone?(): boolean;
+  /** Something on that phone has not been read. Asked every frame. */
+  readonly phoneHasNews?: boolean;
   /** Where the player is being sent, for the light in the street and the map. */
   readonly goal?: LayerGoal | null;
   /** Doors of this layer's for the map. The same array until they change. City only. */
@@ -333,6 +335,7 @@ export interface LayerStack {
   roads(): readonly RoadLine[];
   landBounds(): NonNullable<WorldLayer['landBounds']> | null;
   openPhone(): boolean;
+  readonly phoneHasNews: boolean;
   readonly goal: LayerGoal | null;
   readonly pins: readonly MapPin[];
   arrival(to: Destination): WorldPose | null;
@@ -403,6 +406,9 @@ export function createLayerStack(
     roads: () => layers.flatMap((layer) => layer.roads?.() ?? []),
     landBounds: () => first((layer) => layer.landBounds),
     openPhone: () => first((layer) => (layer.openPhone?.() === true ? true : null)) ?? false,
+    get phoneHasNews() {
+      return first((layer) => (layer.phoneHasNews === true ? true : null)) ?? false;
+    },
     get goal() {
       return first((layer) => layer.goal);
     },

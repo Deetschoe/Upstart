@@ -9,8 +9,11 @@ import type { ItemKind } from '../gameplay/inventory.js';
 
 const INK = '#1a2130';
 
-/** Food is one thing in the bag, but nobody sells a bun with a picture of a burrito on it. */
-export type Drawing = ItemKind | 'bun' | 'toast' | 'chips';
+/**
+ * Food is one thing in the bag, but nobody sells a bun with a picture of a burrito on it. The phone
+ * is on the bar and never in the bag.
+ */
+export type Drawing = ItemKind | 'bun' | 'toast' | 'chips' | 'phone';
 
 const SHAPES: Readonly<Record<Drawing, string>> = Object.freeze({
   food:
@@ -57,6 +60,16 @@ const SHAPES: Readonly<Record<Drawing, string>> = Object.freeze({
   chips:
     '<path d="M12 8h24l-2 5 2 27H12l2-27z" fill="#e8b23a"/><path d="M13 20h22l.6 11H12.600z" fill="#c23b32"/>' +
     '<path d="M17 29c1-6 7-8 13-5-1 6-8 8-13 5z" fill="#f8dc8c"/><path d="M12 8h24l-2 5 2 27H12l2-27zM14 13h20"/>',
+  phone:
+    '<g transform="rotate(8 24 24)"><rect x="13" y="5" width="22" height="38" rx="4.500" fill="#2f3b50"/>' +
+    '<rect x="16" y="10" width="16" height="27" rx="1.500" fill="#f8f2df" stroke="none"/>' +
+    '<rect x="18" y="12.500" width="5.500" height="5.500" rx="1.400" fill="#e2574c" stroke="none"/>' +
+    '<rect x="24.800" y="12.500" width="5.500" height="5.500" rx="1.400" fill="#5ea24c" stroke="none"/>' +
+    '<rect x="18" y="19.500" width="5.500" height="5.500" rx="1.400" fill="#f0a24b" stroke="none"/>' +
+    '<rect x="24.800" y="19.500" width="5.500" height="5.500" rx="1.400" fill="#4d8fc7" stroke="none"/>' +
+    '<path d="M18.500 29h11M18.500 33h7" stroke="#9aa5b3" stroke-width="2"/>' +
+    '<path d="M22 7.500h4" stroke="#9aa5b3" stroke-width="1.500"/>' +
+    '<rect x="13" y="5" width="22" height="38" rx="4.500"/></g>',
 });
 
 /** An `<svg>` as text, for a caller that wants the drawing rather than a background. */

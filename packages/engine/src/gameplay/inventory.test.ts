@@ -3,6 +3,24 @@ import { describe, expect, it } from 'vitest';
 import { INVENTORY_SLOTS, QUICK_SLOTS, addToHand, createInventory } from './inventory.js';
 
 describe('inventory', () => {
+  it('has seven quick slots and as much storage as when there were five', () => {
+    expect(QUICK_SLOTS).toBe(7);
+    expect(INVENTORY_SLOTS - QUICK_SLOTS).toBe(20 - 5);
+  });
+
+  it('keeps what is on keys 1 to 5 there, and begins with nothing on 6 and 7', () => {
+    const inventory = createInventory();
+    const five = ['food', 'drink', 'coffee', 'building', 'laptop'] as const;
+    for (const [index, kind] of five.entries()) inventory.exchange(index, kind);
+    expect(inventory.slots.slice(0, QUICK_SLOTS)).toEqual([...five, null, null]);
+    inventory.select(6);
+    expect(inventory.held).toBeNull();
+    // What is picked up next goes to the hand, not to storage.
+    inventory.add('food');
+    inventory.select(5);
+    expect(inventory.held).toBe('food');
+  });
+
   it('fills the lowest empty slot and reports when it is full', () => {
     const inventory = createInventory();
     for (let index = 0; index < INVENTORY_SLOTS; index += 1) {
@@ -125,7 +143,16 @@ describe('inventory', () => {
 
   it('puts what the story asks for where the slot buttons reach it, whatever is held', () => {
     const inventory = createInventory();
-    for (const kind of ['drink', 'food', 'coffee', 'boardingPass', 'laptop'] as const) {
+    const carried = [
+      'drink',
+      'food',
+      'coffee',
+      'boardingPass',
+      'laptop',
+      'food',
+      'coffee',
+    ] as const;
+    for (const kind of carried) {
       inventory.add(kind);
     }
     addToHand(inventory, 'building');
@@ -135,6 +162,8 @@ describe('inventory', () => {
       'coffee',
       'boardingPass',
       'laptop',
+      'food',
+      'coffee',
     ]);
     // The drink is in the bag, not gone.
     expect(inventory.slots[QUICK_SLOTS]).toBe('drink');

@@ -124,7 +124,10 @@ function facingList(
   turned.setFromMatrix4(toLocal);
   const mirrored = toWorld.determinant() < 0 ? -1 : 1;
   const direction = (x: number, y: number, z: number): readonly [number, number, number] => {
-    local.set(x, y, z).applyMatrix3(turned).multiplyScalar(mirrored / worth);
+    local
+      .set(x, y, z)
+      .applyMatrix3(turned)
+      .multiplyScalar(mirrored / worth);
     return [local.x, local.y, local.z];
   };
   const [fromX, fromY, fromZ] = direction(Math.sin(side * SIDE_RAD), 0, Math.cos(side * SIDE_RAD));
@@ -184,9 +187,7 @@ function facingList(
     if (kept > first) groups.push({ start: first, count: kept - first, materialIndex });
   }
   const corners =
-    index instanceof Uint16Array
-      ? Uint16Array.from(draft.subarray(0, kept))
-      : draft.slice(0, kept);
+    index instanceof Uint16Array ? Uint16Array.from(draft.subarray(0, kept)) : draft.slice(0, kept);
   return { corners, groups };
 }
 

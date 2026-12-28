@@ -1,5 +1,5 @@
 /**
- * The player-facing HUD: health, drunkenness, the five carried items, and a prompt line.
+ * The player-facing HUD: health, drunkenness, the item bar with the phone at its end, and a prompt line.
  *
  * Deliberately separate from `debug/overlay.ts`. That one is F3 diagnostics — frame time,
  * draw calls, tile residency — and is meant to be off. This one is part of the game and is
@@ -20,6 +20,7 @@ import type { ItemKind } from '../gameplay/inventory.js';
 import { iconMarkup, type IconName } from '../ui/icons.js';
 import { BRIDGE, PAPER, PARK, PLATE, addPaperStyle } from '../ui/paper.js';
 import { itemPicture } from './item-art.js';
+import { createPhoneTile, type PhoneTile, type PhoneTileState } from './phone-tile.js';
 import { promptNodes } from './prompt-text.js';
 
 export interface HudState {
@@ -28,7 +29,10 @@ export interface HudState {
   /** 0..1. Hidden entirely at zero, so a sober player never sees the meter. */
   readonly drunk: number;
   readonly slots: readonly (ItemKind | null)[];
+  /** The lit slot. Any number that is none of them lights none, as while the phone is in hand. */
   readonly selected: number;
+  /** The phone at the end of the bar, or `null` where nobody has one. */
+  readonly phone?: PhoneTileState | null;
   /** Contextual verb, or `null` for none. Written with `prompt-text.ts`, or in plain words. */
   readonly prompt: string | null;
   /** What is in the wallet. Shown for a moment whenever it changes. */
@@ -55,7 +59,10 @@ export interface Hud {
    * whatever the player just did. Keys and pictures as `prompt-text.ts` writes them, or words.
    */
   note(text: string, forMs?: number): void;
-  /** Bumps one slot, so the eye goes to the box that changed. Still under reduced motion. */
+  /**
+   * Bumps one slot, so the eye goes to the box that changed. One past the last is the phone.
+   * Still under reduced motion.
+   */
   pulse(index: number): void;
   dispose(): void;
 }
@@ -63,6 +70,8 @@ export interface Hud {
 export interface HudOptions {
   /** Read each time, because the setting can be changed in the middle of a session. */
   readonly reduceMotion?: () => boolean;
+  /** The phone's tile was clicked. */
+  readonly onPhone?: () => void;
 }
 
 /** Long enough to read five words while running, short enough not to sit over the street. */
@@ -218,6 +227,8 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
   const slotRow = element('div', 'display:flex;gap:8px;align-items:center');
   const slotNodes: HTMLDivElement[] = [];
   root.append(slotRow);
+  // Made with the first phone there is, so that a world without one has nothing of it.
+  let phoneTile: PhoneTile | null = null;
 
   // Beside the slots, so that it coming and going never moves anything above it.
   const wallet = element(
@@ -269,6 +280,26 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
   };
 
   container.append(root);
+
+  const drawPhone = (state: PhoneTileState | null): void => {
+    if (state === null) {
+      phoneTile?.element.remove();
+      phoneTile = null;
+      return;
+    }
+    if (phoneTile === null) {
+      phoneTile = createPhoneTile({
+        style: SLOT_STYLE,
+        ringInHand: SLOT_IN_HAND,
+        ringWaiting: SLOT_WAITING,
+        onOpen: () => options.onPhone?.(),
+      });
+      // After the slots and before the wallet, whichever of them is put in the row first.
+      phoneTile.element.style.order = '1';
+      slotRow.insertBefore(phoneTile.element, wallet);
+    }
+    phoneTile.update(state);
+  };
 
   /** Rebuilt only when the slot count changes, which in practice means once. */
   const ensureSlots = (count: number): void => {
@@ -325,6 +356,7 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
         ensureSlots(state.slots.length);
         selectedDrawn = -1;
       }
+      drawPhone(state.phone ?? null);
       const isSelectedNew = state.selected !== selectedDrawn;
       selectedDrawn = state.selected;
       for (const [index, node] of slotNodes.entries()) {
@@ -370,7 +402,8 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
       if (still()) {
         return;
       }
-      slotNodes[index]?.animate(
+      const node = index === slotNodes.length ? phoneTile?.element : slotNodes[index];
+      node?.animate(
         [{ transform: 'scale(1.22)' }, { transform: 'scale(0.96)' }, { transform: 'scale(1)' }],
         { duration: 220, easing: 'ease-out' },
       );

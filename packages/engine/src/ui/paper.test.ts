@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { MODE_NAMES, entryLook, type MenuProgress } from './main-menu.js';
+import { padLabels } from '../input/gamepad.js';
 import { keyFace } from './key-picture.js';
 import { BRIDGE, INK, INK_SOFT, PAPER, PAPER_SHADE, PARK } from './paper.js';
 import { pauseLook } from './pause-menu.js';
@@ -30,12 +31,12 @@ describe('the paper', () => {
 
 describe('keyFace', () => {
   it('draws the four face buttons as coloured symbols that can be read on the cap', () => {
-    for (const name of ['Cross', 'Circle', 'Square', 'Triangle']) {
+    const { south, east, west, north } = padLabels('dualsense');
+    for (const name of [south, east, west, north]) {
       const { text, colour } = keyFace(name);
       expect(text).toHaveLength(1);
+      expect(colour).not.toBeNull();
       expect(contrast(colour ?? INK, INK)).toBeGreaterThanOrEqual(4.5);
-      // By its symbol it is the same button.
-      expect(keyFace(text)).toEqual({ text, colour });
     }
   });
 

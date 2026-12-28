@@ -7,6 +7,7 @@
  */
 
 import { formatDistance } from '../hud/objective.js';
+import { PHONE_CODES } from '../input/keyboard.js';
 import { el, openPanel, type PlacePanel } from '../places/panel.js';
 import { icon, iconMarkup, type IconName } from '../ui/icons.js';
 import { keyPicture } from '../ui/key-picture.js';
@@ -16,8 +17,6 @@ import type { CareerDirector, CareerTarget, PhoneApp, PhonePage, PhoneRow } from
 import { actionButton } from './page-panel.js';
 import { addCareerStyle } from './screens-style.js';
 
-/** By `code`, as the keyboard has it in the street. The same key puts the phone away. */
-export const PHONE_KEY = 'KeyP';
 const APPS: Readonly<Record<PhoneApp, { readonly label: string; readonly icon: IconName }>> =
   Object.freeze({
     messages: { label: 'Messages', icon: 'message' },
@@ -107,7 +106,8 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
         turnTo(asked.app, '');
         return true;
       }
-      if (event.code !== PHONE_KEY) return false;
+      // The keys that take it out in the street put it away. No phone has as many as eight tabs.
+      if (!PHONE_CODES.includes(event.code)) return false;
       // Still down from opening it, a held key repeats.
       if (!event.repeat) onClose();
       return true;

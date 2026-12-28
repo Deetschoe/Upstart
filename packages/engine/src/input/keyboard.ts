@@ -49,7 +49,7 @@ export interface InputEdges {
   readonly forward: boolean;
   /** `M`: show or hide the map. */
   readonly map: boolean;
-  /** `P`, or the pad's Create button held: the career's phone. */
+  /** `P` or `8`, or the pad's Create button held: the phone at the end of the item bar. */
   readonly phone: boolean;
   /**
    * `B`: put the selected building on the ground ahead of the player.
@@ -206,7 +206,7 @@ const CODE_CONSUME = 'KeyF';
  * Open or close the inventory screen.
  *
  * `E` gives up consuming to do this, which is the trade Minecraft made and for the same
- * reason: once the inventory is a screen rather than a five-slot strip, opening it is the
+ * reason: once the inventory is a screen rather than a strip of slots, opening it is the
  * action a player performs most, and it wants the key their hand is already resting near.
  */
 const CODE_INVENTORY = 'KeyE';
@@ -217,7 +217,8 @@ const CODE_CHAT = 'KeyT';
  */
 const CODE_CHAT_COMMAND = 'Slash';
 const CODE_MAP = 'KeyM';
-const CODE_PHONE = 'KeyP';
+/** `8` as well, because the phone is the eighth place on the bar and `1`–`7` are the others. */
+export const PHONE_CODES: readonly string[] = Object.freeze(['KeyP', 'Digit8']);
 /**
  * Enter/exit vehicle — the same key as {@link CODE_CONSUME}, deliberately.
  *
@@ -235,7 +236,16 @@ const SPRINT_CODES = ['ShiftLeft', 'ShiftRight'];
 const CODE_DESCEND = 'KeyC';
 /** Under the little finger or the thumb with `WASD` still held, and next to nothing it could undo. */
 const CODE_LOOK_BACK = 'KeyZ';
-const SLOT_CODES = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
+/** One for each quick slot. A test holds the two to each other. */
+export const SLOT_CODES: readonly string[] = Object.freeze([
+  'Digit1',
+  'Digit2',
+  'Digit3',
+  'Digit4',
+  'Digit5',
+  'Digit6',
+  'Digit7',
+]);
 /**
  * Building, which is seven keys because placing a box is only half of it.
  *
@@ -395,7 +405,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
       const vehicle = VEHICLE_CODES.some((code) => pressedThisFrame.has(code));
       const forwardTap = pressedThisFrame.has(CODE_FORWARD);
       const map = pressedThisFrame.has(CODE_MAP);
-      const phone = pressedThisFrame.has(CODE_PHONE);
+      const phone = PHONE_CODES.some((code) => pressedThisFrame.has(code));
       const build = pressedThisFrame.has(CODE_BUILD);
       const buildPrevious = pressedThisFrame.has(CODE_BUILD_PREVIOUS);
       const buildNext = pressedThisFrame.has(CODE_BUILD_NEXT);

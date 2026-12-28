@@ -1,16 +1,16 @@
 /**
- * The player's twenty carried items, of which five are reachable without opening anything.
+ * The player's twenty-two carried items, of which seven are reachable without opening anything.
  *
  * No weight and no stacking — those remain design constraints from `docs/GAMEPLAY.md` rather
- * than unfinished work. What changed is only the count: five was enough when the whole
- * catalogue was food and drink, and is not enough now that buildings are carried the same way.
+ * than unfinished work. Only the count has grown, with what there is to carry: food and drink at
+ * first, then buildings, then a laptop, a coffee and a boarding pass.
  *
  * Crafting is a separate module (`gameplay/crafting.ts`) and stays that way. A recipe is a
  * rule about *kinds*; a bag is a rule about *slots*. The only thing the bag lends it is
  * {@link Inventory.exchange}, which moves one item across the boundary.
  *
- * **The first {@link QUICK_SLOTS} are special, and everything else is storage.** `1`–`5`
- * select a quick slot, the HUD strip draws exactly those five, and `take` can only ever
+ * **The first {@link QUICK_SLOTS} are special, and everything else is storage.** `1`–`7`
+ * select a quick slot, the HUD strip draws exactly those seven, and `take` can only ever
  * empty one of them. The other fifteen are reached by opening the screen on `E` and swapping
  * something into the quick bar. This is the one rule that keeps the HUD honest: what is drawn
  * along the bottom of the screen is precisely what the player can use, so there is no state
@@ -30,21 +30,21 @@
 export type ItemKind = 'food' | 'drink' | 'building' | 'laptop' | 'coffee' | 'boardingPass';
 
 /** Every slot the player owns, quick bar included. */
-export const INVENTORY_SLOTS = 20;
+export const INVENTORY_SLOTS = 22;
 
 /**
  * The slots the number keys reach, and the only ones {@link Inventory.take} will empty.
  *
- * Five rather than nine because five is what the HUD strip already draws and what the digit
- * row has been teaching since the first build. Growing the bar and the storage in the same
- * change would have moved a binding the player already owns for no gain.
+ * Seven, and the phone on `8` beside them where there is one (`gameplay/quick-bar.ts`). It was
+ * five, and the two came at the end: `1`–`5` are the slots they always were, the laptop is still
+ * on `5`, and storage is still {@link INVENTORY_SLOTS} less this, fifteen.
  */
-export const QUICK_SLOTS = 5;
+export const QUICK_SLOTS = 7;
 
 export interface Inventory {
   /**
    * One entry per slot, `null` where empty. Indices below {@link QUICK_SLOTS} are the
-   * `1`–`5` keys minus one; the rest are storage, visible only on the inventory screen.
+   * `1`–`7` keys minus one; the rest are storage, visible only on the inventory screen.
    */
   readonly slots: readonly (ItemKind | null)[];
   /** Always a quick slot: `0 <= selected < QUICK_SLOTS`. */

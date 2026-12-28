@@ -1,6 +1,6 @@
 /**
- * The few things nobody would guess: that the character can fly, how to come down again, that
- * there is a phone, and that the view behind is one button away.
+ * The few things nobody would guess: that the character can fly, how to come down again, and that
+ * the view behind is one button away. The phone needs none: it is on the item bar with its key.
  *
  * Each is a key and a small picture of what it does. It is shown at the moment it is of use, not
  * all at once at the start, and only {@link TIMES_EACH} times in all: after that the player knows,
@@ -10,7 +10,7 @@
 import type { PadLabels } from '../input/gamepad.js';
 import { key, picture } from './prompt-text.js';
 
-export type ControlHint = 'phone' | 'fly' | 'flying' | 'lookBack';
+export type ControlHint = 'fly' | 'flying' | 'lookBack';
 
 export const HINTS_KEY = 'upstart.hints';
 const TIMES_EACH = 2;
@@ -24,9 +24,6 @@ export interface ControlHints {
 
 function drawHint(hint: ControlHint, pad: PadLabels | null): string {
   switch (hint) {
-    case 'phone':
-      // A tap of the same button is the map, so on a controller the one word has to be there.
-      return `${pad === null ? key('P') : `Hold${key(pad.create)}`}${picture('phone', 'phone')}`;
     case 'fly': {
       const jump = key(pad?.south ?? 'Space');
       return `${jump}${jump}${picture('fly', 'fly')}`;

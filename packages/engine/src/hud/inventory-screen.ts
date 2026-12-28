@@ -1,5 +1,5 @@
 /**
- * The inventory screen: twenty slots, a 2×2 crafting grid, and the player's own character
+ * The inventory screen: twenty-two slots, a 2×2 crafting grid, and the player's own character
  * turning in a window between them.
  *
  * `E` opens it in every mode, driving included, because it is a piece of UI rather than a
@@ -50,11 +50,13 @@
  */
 
 import { CRAFT_SLOTS } from '../gameplay/crafting.js';
-import { QUICK_SLOTS, type ItemKind } from '../gameplay/inventory.js';
+import { INVENTORY_SLOTS, QUICK_SLOTS, type ItemKind } from '../gameplay/inventory.js';
 import { itemPicture } from './item-art.js';
 
-/** Slots per row on the screen. Five, so a row lines up with the quick bar beneath it. */
-export const SCREEN_COLUMNS = QUICK_SLOTS;
+/** Rows of storage above the quick bar. */
+const STORAGE_ROWS = 3;
+/** Slots per row of storage. The quick bar is two wider, and centred under it. */
+export const SCREEN_COLUMNS = (INVENTORY_SLOTS - QUICK_SLOTS) / STORAGE_ROWS;
 
 /** Keys the screen consumes while it is open. */
 export const SCREEN_KEYS = Object.freeze([
@@ -85,34 +87,54 @@ export const CRAFT_RESULT_CURSOR = CRAFT_SLOTS;
  * Rows wrap top to bottom and columns wrap left to right, so the cursor can always reach
  * every slot without the player learning where the edges are. Out-of-range cursors clamp
  * into the grid rather than throwing — the caller is a keyboard.
+ *
+ * The last `quick` slots are a row of their own, centred under the grid and wider than it, so a
+ * slot in it is not above or below the one with the same place in the row. Up and down go to the
+ * slot that is drawn there, and from the two ends that stick out to the nearest one.
  */
-export function moveCursor(cursor: number, code: string, total: number, columns: number): number {
+export function moveCursor(
+  cursor: number,
+  code: string,
+  total: number,
+  columns: number,
+  quick = 0,
+): number {
   if (total <= 0 || columns <= 0) {
     return 0;
   }
-  const rows = Math.ceil(total / columns);
   const current = Math.min(Math.max(Math.trunc(cursor), 0), total - 1);
-  const row = Math.floor(current / columns);
-  const column = current % columns;
-
-  if (code === 'ArrowLeft') {
-    return row * columns + ((column - 1 + columns) % columns);
+  const storage = total - quick;
+  /** `offset` is how far right of the grid's left edge a row begins, in cells. */
+  const rows: { readonly start: number; readonly length: number; readonly offset: number }[] = [];
+  for (let start = 0; start < storage; start += columns) {
+    rows.push({ start, length: Math.min(columns, storage - start), offset: 0 });
   }
-  if (code === 'ArrowRight') {
-    return row * columns + ((column + 1) % columns);
+  if (quick > 0) {
+    rows.push({ start: storage, length: quick, offset: Math.floor((columns - quick) / 2) });
+  }
+  const at = rows.findIndex(({ start, length }) => current < start + length);
+  const row = rows[at];
+  if (row === undefined) {
+    return current;
+  }
+  const place = current - row.start;
+
+  if (code === 'ArrowLeft' || code === 'ArrowRight') {
+    const step = code === 'ArrowRight' ? 1 : -1;
+    return row.start + ((place + step + row.length) % row.length);
   }
   if (code === 'ArrowUp' || code === 'ArrowDown') {
     const step = code === 'ArrowDown' ? 1 : -1;
-    // Wrapping vertically can land past the end when the last row is short, so it keeps
-    // stepping until it finds a real slot. With at least one full row this always terminates.
-    for (let attempt = 0; attempt < rows; attempt += 1) {
-      const nextRow = (((row + step * (attempt + 1)) % rows) + rows) % rows;
-      const candidate = nextRow * columns + column;
-      if (candidate < total) {
-        return candidate;
+    const column = Math.min(Math.max(place + row.offset, 0), columns - 1);
+    // Wrapping vertically can land past the end when a row is short, so it keeps stepping until
+    // it finds a real slot, at the latest the row it set out from.
+    for (let away = 1; away < rows.length; away += 1) {
+      const next = rows[(at + step * away + rows.length * away) % rows.length];
+      const landing = next === undefined ? -1 : column - next.offset;
+      if (next !== undefined && landing >= 0 && landing < next.length) {
+        return next.start + landing;
       }
     }
-    return current;
   }
   return current;
 }
@@ -149,7 +171,7 @@ export function moveCraftCursor(cursor: number, code: string): number {
  *
  * Storage is drawn first and the quick bar last, under a gap — the same order Minecraft uses
  * and the same order the HUD uses, where the bar is along the bottom of the screen. The slots
- * themselves are the other way round (`0`–`4` *are* the quick bar), so the two orders have to
+ * themselves are the other way round (`0`–`6` *are* the quick bar), so the two orders have to
  * be reconciled somewhere, and it is better here than in a data model the gameplay rules read.
  */
 export function slotForVisual(visual: number, total: number, quickSlots: number): number {
@@ -378,17 +400,12 @@ const PREVIEW_STYLE = [
   `box-shadow:inset 3px 3px 0 ${DEEP_SHADE},inset -3px -3px 0 #ffffff`,
 ].join(';');
 
-const GRID_STYLE = [
-  'display:grid',
-  `grid-template-columns:repeat(${String(SCREEN_COLUMNS)},${String(CELL_PX)}px)`,
-  `gap:${String(CELL_GAP_PX)}px`,
-].join(';');
-
-const CRAFT_GRID_STYLE = [
-  'display:grid',
-  `grid-template-columns:repeat(2,${String(CELL_PX)}px)`,
-  `gap:${String(CELL_GAP_PX)}px`,
-].join(';');
+const gridStyle = (columns: number): string =>
+  [
+    'display:grid',
+    `grid-template-columns:repeat(${String(columns)},${String(CELL_PX)}px)`,
+    `gap:${String(CELL_GAP_PX)}px`,
+  ].join(';');
 
 const CELL_STYLE = [
   `width:${String(CELL_PX)}px`,
@@ -470,7 +487,7 @@ export function padHint(
  * Guarded by a signature on the element rather than by comparing the styles back, because a
  * style read does not return what was written: `background: #8b8b8b` reads back as
  * `rgb(139, 139, 139)`, so every such comparison fails and the "skip if unchanged" is a
- * write every frame plus the cost of formatting the string to check. Twenty-five cells,
+ * write every frame plus the cost of formatting the string to check. Twenty-seven cells,
  * sixty times a second, against a ~0 MB/min heap budget.
  */
 function paintCell(
@@ -513,7 +530,7 @@ export function createInventoryScreen(
   const craftLabel = element('div', LABEL_STYLE);
   craftLabel.textContent = 'Crafting';
   const craftRow = element('div', `display:flex;gap:${String(ROW_GAP_PX)}px;align-items:center`);
-  const craftGrid = element('div', CRAFT_GRID_STYLE);
+  const craftGrid = element('div', gridStyle(2));
   const craftCells: HTMLDivElement[] = [];
   for (let index = 0; index < CRAFT_SLOTS; index += 1) {
     const cell = element('div', CELL_STYLE);
@@ -527,16 +544,16 @@ export function createInventoryScreen(
   craftBlock.append(craftLabel, craftRow);
   topRow.append(preview, craftBlock);
 
-  // The bag: storage above, a gap, then the five slots the number keys reach. Centred, because
-  // five columns is narrower than the portrait and the crafting block side by side, and a grid
+  // The bag: storage above, a gap, then the seven slots the number keys reach. Centred, because
+  // both are narrower than the portrait and the crafting block side by side, and a grid
   // pinned to the left of a wider block reads as a mistake.
   const bagBlock = element(
     'div',
     BLOCK_STYLE + ';display:flex;flex-direction:column;align-items:center',
   );
   const bagLabel = element('div', LABEL_STYLE);
-  const grid = element('div', GRID_STYLE);
-  const quickRow = element('div', GRID_STYLE + ';margin-top:10px');
+  const grid = element('div', gridStyle(SCREEN_COLUMNS));
+  const quickRow = element('div', gridStyle(QUICK_SLOTS) + ';margin-top:10px');
   bagBlock.append(bagLabel, grid, quickRow);
 
   const hint = element('div', BLOCK_STYLE + ';' + HINT_STYLE);
@@ -574,7 +591,7 @@ export function createInventoryScreen(
    * Grows the cell pool to the slot count, splitting it across the two rows.
    *
    * The quick bar is a second grid rather than the last row of the first, because the gap
-   * between them is what says "these five are the ones you can actually use" — the invariant
+   * between them is what says "these seven are the ones you can actually use" — the invariant
    * `gameplay/inventory.ts` is built on, drawn rather than explained.
    */
   const ensureCells = (count: number, quick: number): void => {
@@ -777,7 +794,7 @@ export function createInventoryScreen(
         if (region === 'craft') {
           craftCursor = moveCraftCursor(craftCursor, code);
         } else {
-          cursor = moveCursor(cursor, code, slotCount, SCREEN_COLUMNS);
+          cursor = moveCursor(cursor, code, slotCount, SCREEN_COLUMNS, quickSlots);
         }
         return true;
       }

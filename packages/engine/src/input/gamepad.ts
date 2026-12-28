@@ -162,7 +162,7 @@ const FACE_COLOURS: Readonly<Record<string, string>> = Object.freeze({
 });
 
 export function faceSymbolColour(label: string): string | undefined {
-  return FACE_COLOURS[label];
+  return Object.hasOwn(FACE_COLOURS, label) ? FACE_COLOURS[label] : undefined;
 }
 
 /** True when the label is one of the four PlayStation face symbols. */

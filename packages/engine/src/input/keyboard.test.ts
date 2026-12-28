@@ -8,7 +8,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createKeyboard, onAChair, type Keyboard } from './keyboard.js';
+import { QUICK_SLOTS } from '../gameplay/inventory.js';
+import { SLOT_CODES, createKeyboard, onAChair, type Keyboard } from './keyboard.js';
 
 /** Records what was registered, so a test fires the handler the keyboard actually installed. */
 function recorder(): {
@@ -56,6 +57,22 @@ describe('createKeyboard', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('has a digit for every quick slot, and the next one for the phone', () => {
+    expect(SLOT_CODES).toHaveLength(QUICK_SLOTS);
+    for (const [index, code] of SLOT_CODES.entries()) {
+      down(code);
+      const { slot, edges } = keyboard.sample();
+      expect(slot).toBe(index);
+      expect(edges.phone).toBe(false);
+    }
+    for (const code of [`Digit${String(QUICK_SLOTS + 1)}`, 'KeyP']) {
+      down(code);
+      const { slot, edges } = keyboard.sample();
+      expect(slot).toBeNull();
+      expect(edges.phone).toBe(true);
+    }
   });
 
   it('focuses while the right button is down over the picture, and not over a panel', () => {
