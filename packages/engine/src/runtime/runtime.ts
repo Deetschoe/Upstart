@@ -5536,6 +5536,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const gl = renderer.getContext();
     const standIns = new Group();
     for (const mesh of layers?.standIns() ?? []) standIns.add(mesh);
+    // The one out of a dock is a mesh of its own, and everything else on that sheet is a batch.
+    const dockBike = contentModels?.geometry(modelId('blockcitybike')) ?? null;
+    if (dockBike !== null) standIns.add(new Mesh(dockBike.clone(), materials.get('props-atlas')));
     scene.add(standIns);
     try {
       await warmUp({
