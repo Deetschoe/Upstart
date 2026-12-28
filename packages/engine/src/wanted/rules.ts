@@ -4,7 +4,7 @@
  * Nothing in here knows a street, a car or a sound. Crimes and seconds go in, stars and endings
  * come out, so the whole of it can be tried in a test in the time it takes to say so.
  *
- * The clock only runs while the game does. A menu, a conversation or a hidden tab stops it, and
+ * The clock only runs while the game does. The pause menu or a hidden tab stops it, and
  * neither helps the player nor costs them anything.
  */
 

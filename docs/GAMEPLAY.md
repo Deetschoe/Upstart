@@ -728,6 +728,7 @@ screen reader hears. Nothing is taken away from whoever is listening.
 a developer tool with a different owner and lifetime. It draws the health bar, the drunk
 meter (hidden at zero), the quick-bar strip with the phone at its end — the quick bar only,
 never the whole bag; see _Inventory_ — and a one-line context prompt that is almost always empty.
+While the police are after you there are also four stars in the top right: see _Being wanted_.
 
 **The prompt line used to be a control legend and is not one any more.** It cycled through
 how to punch a bag, how to eat, how to fly and how to board a car — each true, each taught in
@@ -834,6 +835,8 @@ waypoint, and two presses zoom: getting there is part of the game.
 
 **The waypoint** is a teal beam in the street and an arrow with the distance at the edge of the screen
 (`world/waypoint.ts`). It goes away when you arrive, and while the story is showing you somewhere itself.
+
+**The police** are signs on it while they are after you, and Go here is refused until that is over.
 
 **It costs nothing while nobody touches it.** Land is on the lower canvas and signs on the upper one,
 and each is drawn again only when something on it changed. The city's land is painted once into a kept
@@ -1057,7 +1060,7 @@ Voice chat does not follow; only the game's own sounds do.
 
 **Two sets of sounds.** The dozen in the table below came first and ship with the first load, except
 the engine loop (`content/sounds/early/car-driving.mp3`), fetched when the first car is near. The
-other 283 are **cues**: `audio/cues.ts` names 124 of them, each with how many takes it has, how
+other 310 are **cues**: `audio/cues.ts` names 144 of them, each with how many takes it has, how
 loud, how far it carries and, in words, what sets it off. That file is the list to read. A take is
 an mp3 in `content/sounds/`. Playing one is `mixer.cue('punch', { at: { x, z } })`, and
 `mixer.cueLoop('burnout')` hands back something to turn up, down and off. `cue` answers whether it
@@ -1086,7 +1089,17 @@ levels and encodes them, without tags or original names. The recordings themselv
 repository. `audio/cues.test.ts` fails if a cue has no file, a file no cue, or a cue nothing that
 plays it.
 
-**A public copy has fewer.** `pnpm build:static` leaves out the recordings the recipe marks `kit` or
+**The chase has a score** (`audio/chase-music.ts`), and one switch and level in the settings,
+kept in `upstart.chaseMusic`. The one in the repository is made by `scripts/sound-pack/chase.py`: 150 beats
+a minute, four layers that play together, one more for each star. If `local/wanted-music/star-1.mp3` to
+`star-4.mp3` are there (git ignores the folder), a development server plays those instead, one for each star, fetched when
+you are first wanted. `scripts/sound-pack/music.py` cuts loops like that out of whole tracks. **No build takes
+them** but `pnpm build:static:own-music`, which is only for whoever may publish them.
+
+**The small sounds made by code** (`scripts/sound-pack/made.py`) are the menu's cards, the map's zoom and
+filters, the waypoint going in and out, the seat belt, the stars, the release slip and a friend coming in.
+
+**A public copy has fewer. `pnpm build:static` leaves out the recordings the recipe marks `kit` or
 `loose`. `audio/public-sounds.ts` lists them and what is heard instead: another take, or a similar
 cue. Background loops have no stand-in there and are silent.
 
@@ -1201,7 +1214,7 @@ the clock.
 `ui/settings.ts`, top-right, closed on load, opened with the gear or `F4`. It is a **third**
 overlay on purpose: `hud/hud.ts` is the game and is always on, `debug/overlay.ts` is F3
 diagnostics and is meant to be off, and this is the per-person knobs you want while testing.
-The pause and main menus show the player's half of it: camera, picture, vibration and sound, with other people's voices in the pause menu's.
+The pause and main menus show the player's half of it: camera, picture, vibration, sound and the chase music, with other people's voices in the pause menu's.
 **Picture** is Automatic, Sharp or Fast; Automatic lowers the resolution a little within
 two seconds of the game running below 60 frames a second, and the choice is remembered. The panel itself persists nothing across a reload — a setting somebody else has to live with belongs in the
 world, not in a panel. **The accessibility section is the exception**, and is described below.
@@ -1908,7 +1921,7 @@ the airport ask for particular people through `host.stage`.
 
 You start with **$240**, kept in `localStorage` under `upstart.wallet`. Story mode has its own wallet
 and starts with nothing. The laptop earns money, and the corner store pays $2 for a can; shops, rides
-and tickets spend it.
+and tickets spend it. Only a fine can take it below nothing: see _Being wanted_.
 
 | Shop          | Where                     | Sells                                           |
 | ------------- | ------------------------- | ----------------------------------------------- |
@@ -2015,6 +2028,7 @@ look they have on foot. You drive that very vehicle: its shape, its colour, its 
   has an alarm.
 - Waymores have nobody to pull out and stay taxis.
 - With several in reach the button means the nearest. In the story your own car or bike comes first.
+- In Online Mode and Story Mode, taking one with somebody in it brings the police: see _Being wanted_.
 - You get out where the door is, which in a bus is four metres ahead of its middle.
 - Your own car stays where you left it. Where a chapter means one vehicle (Ingrid's server is in the
   trunk of Lupe's car) the story counts only that one, and the card says so. Anywhere else, and for
@@ -2033,6 +2047,47 @@ or the Skip button skips sooner.
 | ----------- | -------------------------------------------------------------------- |
 | The Mission | The café $9, your corner $7, the party lot $8, the airport (SFO) $38 |
 | The city    | The Mission $34, the airport $38                                     |
+
+## Being wanted
+
+Only in Online Mode and Story Mode, and only in the city: not in the Mission, the Neighborhood story,
+the airport or a room. The rules are `wanted/rules.ts`, `layers/police-layer.ts` joins them to the world.
+
+**What counts**: taking a car or a cyclist's bike with somebody on it, knocking somebody out, running
+somebody over, a hard crash into an occupied car, and hitting an officer or their car. A bump, one punch, your own car, a parked
+one and the job in hand do not.
+
+| Rule             | Value                                                                          |
+| ---------------- | ------------------------------------------------------------------------------ |
+| Stars            | One for a crime, one more for each further one, and one a minute in sight      |
+| First police car | About 30 s after the first star. The siren grows from 7 s after the crime      |
+| Police by stars  | 1, 2, 3 and 5 cars; 2, 3, 4 and 5 officers on foot at most                     |
+| Lost them        | 20, 25 or 32 s out of sight at 1, 2 or 3 stars, never before 2 minutes in all  |
+| Fades            | After 5 minutes at 1 to 3 stars                                                |
+| Four stars       | No way out. Spikes across the road after 40 s, and over after 90 s at the most |
+| Caught           | $50, and awake in front of the nearest station                                 |
+
+- **The stars say it.** Four in the top right, a stamp for each new one, blinking while nobody has you
+  in sight and faster the nearer you are to getting away. They are not there at all otherwise. Police
+  are marks at the edge of the screen and signs on the map. With less motion nothing stamps or blinks.
+- **They drive.** The cars belong to the traffic's drawing and plan on its lanes, take corners, go
+  round what is in the way and back out when stuck. Others make way. None appears or vanishes in view:
+  one left far behind starts again round a corner nearer to you.
+- **On foot or standing still**, officers get out and arrest by reaching you. You outrun one at a
+  sprint, except at four stars, where it is close. A punch puts one down, and costs a star.
+- **Spikes** leave a car on its rims, down to walking pace in 12 s. Another car is as good as new.
+- **On a roof or in the air** they wait below: sight is all that counts, so a flight over the houses
+  is one way to lose them, but not at four stars. **In the sea** they stay on the shore. **Indoors** they
+  stand at the door for 45 s if they saw you go in, and come in at four stars. **Waymores**, trips,
+  "Go here" and starting again are refused until it is over. Dying counts as being caught.
+- **The fine may leave a debt.** The balance is then red and below nothing, the next income pays it
+  first, and nothing can be bought meanwhile. In a career the day ends as if you had gone to bed.
+- **What you took is gone** and your own car stands by you. All else stays yours.
+- The clock stops with the game: the pause menu, a hidden tab. A reload within ten minutes does not
+  clear it (`upstart.wanted`), and the two modes do not know about each other's.
+- **With friends** only you are wanted, and nothing about it is sent. They see you and not your police.
+
+The time of day in Online Mode is the real one and does not move for an arrest.
 
 ## The airport
 

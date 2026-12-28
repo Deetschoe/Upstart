@@ -33,7 +33,8 @@ and the numbers, the engine only the drawing.
 Three slots: morning, afternoon, evening. Nothing runs down in real time. A shift, an interview or a
 story scene that says so takes one slot; walking, talking, driving and the phone take none. Going to
 bed ends the day from wherever it stands. Rent ($350) and living ($150) fall due every seventh day.
-Missing rent moves the player to a worse bed, costs reputation at home and is owed; it never ends
+An arrest ends the day too, exactly as going to bed early does, after the $50: no rent, day or shift is
+skipped by it. Missing rent moves the player to a worse bed, costs reputation at home and is owed; it never ends
 the game.
 
 ## Ladder
@@ -147,6 +148,8 @@ on their own buildings, within about 20 m.
 save is set aside under `upstart.career.broken` (three of them, then it is left where it is and nothing
 is saved) and a new career begins; blocked storage plays on in
 memory and says so once. Later versions step forward one at a time in `save.ts`.
+
+`dollars` may be below nothing after a fine. Rent is then owed in full and takes nothing.
 
 ## Decisions
 

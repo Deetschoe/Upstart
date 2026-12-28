@@ -689,6 +689,14 @@ const sedan = (who?: 'player'): VehicleShape =>
     badge(trim, 2.305, -0.36, 0.36, 0.42, 0.6, DARK);
   });
 
+/** Where the saloon's flank bends, from above the sill to under the glass. */
+const DOOR_BANDS = [
+  [0.34, 0.52],
+  [0.52, 0.63],
+  [0.63, 0.77],
+  [0.77, 0.86],
+] as const;
+
 /**
  * The black-and-white: the saloon with white doors, a white roof and a bar of lamps on it.
  *
@@ -699,12 +707,15 @@ function police(): VehicleShape {
   const barY = SALOON.house.roofY + 0.075;
   const shape = saloon('police', undefined, (_paint, trim, isFine) => {
     const { profile, house } = SALOON;
-    // The gap between the two doors is the black underneath, which saves drawing the line.
-    for (const [rear, front] of [
-      [-1.08, -0.21],
-      [-0.19, 0.81],
-    ] as const) {
-      flankPatch(trim, profile, rear, front, 0.36, house.y - 0.015, WHITE, 0.009);
+    if (isFine) {
+      // The gap between the two doors is the black underneath, which saves drawing the line. In
+      // bands, because the flank bulges: one flat sheet would lie inside it.
+      for (const [low, high] of DOOR_BANDS) {
+        flankPatch(trim, profile, -1.08, -0.21, low, high, WHITE, 0.012);
+        flankPatch(trim, profile, -0.19, 0.81, low, high, WHITE, 0.012);
+      }
+    } else {
+      flankPatch(trim, profile, -1.08, 0.81, 0.45, 0.78, WHITE, 0.03);
     }
     trim.box(
       [0, house.roofY + 0.004, (house.r0 + house.r1) / 2],
