@@ -41,6 +41,8 @@ describe('withSfDetail', () => {
         'cityLamps',
         'cityWet',
         'cityDoors',
+        // The fog over the hills moves: bay/fog.ts.
+        'bayNow',
       ]);
     },
   );

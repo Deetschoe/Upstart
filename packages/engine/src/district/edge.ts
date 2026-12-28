@@ -20,6 +20,13 @@ const BLOCKS: Bounds = Object.freeze({ minX: -498, maxX: 248, minZ: 1252, maxZ: 
 /** Dolores, Valencia and what lies between: `./place.ts`, less the last of its ground. */
 const DISTRICT: Bounds = Object.freeze({ minX: -946, maxX: -34, minZ: 1924, maxZ: 2992 });
 export const WORLD_PARTS: readonly Bounds[] = Object.freeze([BLOCKS, DISTRICT]);
+/**
+ * The full city ends the same way on one side only: at its last street in the west, in the bank
+ * `bay/fog.ts` lays there. On the others there is water, or the road to the airport.
+ */
+export const CITY_PARTS: readonly Bounds[] = Object.freeze([
+  Object.freeze({ minX: -3027, maxX: 1e6, minZ: -1e6, maxZ: 1e6 }),
+]);
 
 /** How deep the bank is, from the first of it to nothing at all. */
 export const BANK_M = 44;
@@ -35,15 +42,15 @@ const FACING_RAD = 0.3;
 const depthIn = (part: Bounds, x: number, z: number): number =>
   Math.min(x - part.minX, part.maxX - x, z - part.minZ, part.maxZ - z);
 
-function partAt(x: number, z: number): Bounds {
-  let best = BLOCKS;
-  for (const part of WORLD_PARTS) if (depthIn(part, x, z) > depthIn(best, x, z)) best = part;
+function partAt(x: number, z: number, parts: readonly Bounds[]): Bounds {
+  let best = parts[0] ?? BLOCKS;
+  for (const part of parts) if (depthIn(part, x, z) > depthIn(best, x, z)) best = part;
   return best;
 }
 
 /** Metres to the edge of the world, less than nothing beyond it. */
 export function insideM(x: number, z: number): number {
-  return depthIn(partAt(x, z), x, z);
+  return depthIn(partAt(x, z, WORLD_PARTS), x, z);
 }
 
 /** How thick the air is round somebody who is this far in, `0`–`1`. */
@@ -53,8 +60,8 @@ export function bankAt(x: number, z: number): number {
 }
 
 /** Which way is back in, as a heading, or `null` well inside. A corner is left along its middle. */
-export function wayBack(x: number, z: number, withinM: number): number | null {
-  const part = partAt(x, z);
+export function wayBack(x: number, z: number, withinM: number, parts = WORLD_PARTS): number | null {
+  const part = partAt(x, z, parts);
   const lean = (metres: number): number => Math.max(0, withinM - metres);
   const dx = lean(x - part.minX) - lean(part.maxX - x);
   const dz = lean(z - part.minZ) - lean(part.maxZ - z);
@@ -69,11 +76,14 @@ export interface Turned {
 }
 
 /** As far out as anybody gets, whatever carried them there. */
-export function keptInside(at: { readonly x: number; readonly z: number }): {
+export function keptInside(
+  at: { readonly x: number; readonly z: number },
+  parts = WORLD_PARTS,
+): {
   readonly x: number;
   readonly z: number;
 } {
-  const part = partAt(at.x, at.z);
+  const part = partAt(at.x, at.z, parts);
   if (depthIn(part, at.x, at.z) >= STOP_M) return at;
   return {
     x: Math.min(part.maxX - STOP_M, Math.max(part.minX + STOP_M, at.x)),
@@ -93,11 +103,12 @@ export function turnedBack(
   headingRad: number,
   deltaS: number,
   wheels: boolean,
+  parts = WORLD_PARTS,
 ): Turned | null {
   const within = wheels ? CAR_TURN_M : TURN_M;
-  const back = wayBack(x, z, within);
+  const back = wayBack(x, z, within, parts);
   if (back === null) return null;
-  const part = partAt(x, z);
+  const part = partAt(x, z, parts);
   const share = Math.min(1, (within - depthIn(part, x, z)) / (within - STOP_M));
   const off = wrapped(back - headingRad);
   // Whoever faces inwards already is on their way, and is left alone. Nobody is let go sooner:
@@ -108,7 +119,7 @@ export function turnedBack(
     TURN_RAD_PER_S * deltaS * (0.25 + share) * Math.min(1, need),
   );
   return {
-    ...keptInside({ x, z }),
+    ...keptInside({ x, z }, parts),
     turnRad: Math.sign(off || 1) * step,
   };
 }

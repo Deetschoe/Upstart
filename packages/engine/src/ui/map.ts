@@ -17,6 +17,8 @@
 
 import { BARE_SPOT, placeOf, type SavedPlaces } from '../gameplay/saved-places.js';
 import type { MoveIntent } from '../input/keyboard.js';
+import { reachableNear } from '../bay/round-land.js';
+import { stopAt, stopPin } from '../bay/transit.js';
 import type { PlaceFinder, PlaceHit } from '../world/place-search.js';
 import { PARKS } from '../world/sf-sights.js';
 import { createMapBar } from './map-bar.js';
@@ -234,7 +236,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   // --- Where to look -----------------------------------------------------------------------------
 
   function limits(): MapLimits {
-    const bounds = source?.bounds ?? null;
+    const bounds = source?.around ?? source?.bounds ?? null;
     return {
       bounds,
       minSpanM: NEAREST_SPAN_M,
@@ -276,7 +278,9 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
 
   // --- What is there -----------------------------------------------------------------------------
 
-  function spotAt(x: number, z: number): MapPin {
+  function spotAt(atX: number, atZ: number): MapPin {
+    // Land that is only drawn has no streets: whoever wants to go there is taken to its edge.
+    const { x, z } = source?.around ? reachableNear(atX, atZ) : { x: atX, z: atZ };
     const park =
       source?.key === 'sf'
         ? PARKS.find(({ outlines }) => outlines.some((ring) => isInRing(ring, x, z)))
@@ -293,17 +297,28 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     return spotAt(wants.x, wants.z);
   }
 
+  /** The stop of the train at a point of the map, in CSS pixels. */
+  function trainAt(px: number, py: number): MapPin | null {
+    if (!source?.around) return null;
+    const stop = stopAt(view, look.spanM, px * ratio, py * ratio, ratio);
+    return stop === null ? null : stopPin(stop);
+  }
+
   function mark(pin: MapPin): void {
+    if (pin.transit === 'soon') {
+      onSound?.('back');
+      return;
+    }
     onPin(pin);
   }
 
   function star(): void {
-    if (saved === undefined || chosen === null) return;
+    if (saved === undefined || chosen === null || chosen.transit === 'soon') return;
     onSound?.(saved.toggleStar(placeOf(chosen)) ? 'save' : 'back');
   }
 
   function live(): void {
-    if (saved === undefined || chosen === null) return;
+    if (saved === undefined || chosen === null || chosen.transit === 'soon') return;
     const isIt = saved.isHome(chosen.id);
     saved.setHome(isIt ? null : placeOf(chosen));
     onSound?.(isIt ? 'back' : 'save');
@@ -331,7 +346,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   }
 
   function go(pin: MapPin): void {
-    if (frame?.canGo === true) onGo(pin);
+    if (frame?.canGo === true && pin.transit !== 'soon') onGo(pin);
   }
 
   function setFilter(to: MapFilter): void {
@@ -404,6 +419,14 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       openUp(sign.group);
       return;
     }
+    const train = sign === null ? trainAt(px, py) : null;
+    if (train?.transit === 'soon') {
+      // The first of two presses may have marked something. This one marks nothing.
+      marked = null;
+      chosen = found = train;
+      onSound?.('confirm');
+      return;
+    }
     if (frame.canGo) {
       const isSame =
         chosen !== null &&
@@ -417,7 +440,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
         go(chosen);
         return;
       }
-      chosen = first ?? spotHere(px, py);
+      chosen = first ?? train ?? spotHere(px, py);
       return;
     }
     if (isSecond) {
@@ -430,9 +453,9 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       return;
     }
     before = frame.waypoint;
-    const pin = first ?? spotHere(px, py);
+    const pin = first ?? train ?? spotHere(px, py);
     // A bare spot has nothing to say for itself that the marker does not.
-    chosen = pin.kind === 'spot' ? null : pin;
+    chosen = pin.kind === 'spot' && pin.transit === undefined ? null : pin;
     marked = pin;
     mark(pin);
   }
@@ -604,7 +627,9 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     }
     groupedFor = madeOf;
     // The marker and the chosen place are never one of a number.
-    const alone = [now.waypoint, chosen].filter((pin) => pin !== null);
+    const alone = [now.waypoint, chosen].filter(
+      (pin) => pin !== null && pin.transit !== 'soon',
+    ) as MapPin[];
     const ids = new Set(alone.map(({ id }) => id));
     groups = [
       ...groupPins(
@@ -846,7 +871,9 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       isLandDirty = true;
     }
     if (hand !== 'mouse' && found === null) {
-      chosen = isFollowing ? null : pointedAt(visible, wants, view.scale / ratio);
+      chosen = isFollowing
+        ? null
+        : (pointedAt(visible, wants, view.scale / ratio) ?? trainAt(wide / 2, high / 2));
     }
     arrange(now);
     if (landOn !== null) {

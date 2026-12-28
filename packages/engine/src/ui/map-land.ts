@@ -20,11 +20,14 @@
 
 import { mapArt } from '../airport/map-art.js';
 import { SEAM_Z } from '../airport/land.js';
+import { insideReach, paintRound, paintRoundFog } from '../bay/round-map.js';
+import { paintNames, ROUND_NAMES } from '../bay/round-names.js';
+import { paintTransit, stopNames } from '../bay/transit.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
 import { PARKS } from '../world/sf-sights.js';
-import { FONT, LAND } from './map-look.js';
-import { INK, INK_SOFT } from './paper.js';
+import { LAND } from './map-look.js';
+import { INK_SOFT } from './paper.js';
 import {
   mapScreenX,
   mapScreenY,
@@ -53,6 +56,11 @@ export interface MapSource {
   readonly rampM: number;
   /** The whole world, or `null` to window {@link followM} metres around the player. */
   readonly bounds: MapBounds | null;
+  /**
+   * How far the map goes on round that world, with land to look at and not to go to. `null` for a
+   * world that ends where it ends.
+   */
+  readonly around: MapBounds | null;
   /** Window width in metres, used only when {@link bounds} is `null`. */
   readonly followM: number;
   /** Ground height, sampled per pixel. `null` for a world made of footprints instead. */
@@ -359,17 +367,31 @@ export function createMapLand(): MapLand {
       const { ctx, wide, high, ratio } = canvas;
       ctx.fillStyle = cssColour(source.heightAt === null ? LAND.road : LAND.nothing);
       ctx.fillRect(0, 0, wide, high);
-      if (source.heightAt !== null && key === source.key) {
+      const pasteAll = (): void => {
+        if (source.heightAt === null || key !== source.key) return;
         if (world !== null) paste(ctx, world, view);
         if (city !== null && isWhole(city)) paste(ctx, city, view);
         if (rough !== null && isWhole(rough)) paste(ctx, rough, view);
         if (sharp !== null) paste(ctx, sharp, view);
+      };
+      if (source.around === null) pasteAll();
+      else {
+        paintRound(ctx, view, ratio);
+        insideReach(ctx, view, pasteAll);
       }
       if (source.gridM > 0 && source.boxes !== null) paintGrid(canvas, source.gridM, view);
       if (source.boxes !== null) paintBoxes(ctx, source, source.boxes(), view);
       if (source.key === 'sf') {
         paintParks(ctx, view, ratio);
-        paintSouth(ctx, view, ratio, look.spanM);
+        paintSouth(ctx, view, ratio);
+        if (source.around !== null) {
+          paintRoundFog(ctx, view, ratio);
+          paintTransit(ctx, view, ratio, look.spanM);
+        }
+        // The city's own names first: whatever comes later has to find room.
+        const { names } = mapArt();
+        const more = source.around === null ? [] : [...stopNames(), ...ROUND_NAMES];
+        paintNames(ctx, view, ratio, look.spanM, [...names, ...more]);
       }
     },
   };
@@ -393,14 +415,9 @@ function paintParks(ctx: CanvasRenderingContext2D, view: MapView, ratio: number)
   }
 }
 
-/** The freeway, the runways, and what the parts of the peninsula are called. */
-function paintSouth(
-  ctx: CanvasRenderingContext2D,
-  view: MapView,
-  ratio: number,
-  spanM: number,
-): void {
-  const { roads, areas, names } = mapArt();
+/** The freeway, the runways, and the park of the south Mission. */
+function paintSouth(ctx: CanvasRenderingContext2D, view: MapView, ratio: number): void {
+  const { roads, areas } = mapArt();
   for (const area of areas) {
     ctx.fillStyle = area.colour;
     ctx.fillRect(
@@ -422,24 +439,6 @@ function paintSouth(
     ctx.strokeStyle = ROAD_FILL;
     ctx.lineWidth = wide;
     ctx.stroke();
-  }
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineWidth = 3.5 * ratio;
-  ctx.strokeStyle = 'rgba(247,240,223,.85)';
-  for (const each of names) {
-    if (spanM < each.fromM || spanM > each.toM) continue;
-    const size = each.soft === true ? 13 : 17;
-    ctx.font = `${each.soft === true ? 'italic 600' : '750'} ${String(Math.round(size * ratio))}px ${FONT}`;
-    const px = mapScreenX(view, each.x);
-    const py = mapScreenY(view, each.z);
-    // Text is dear even where nobody sees it.
-    const reach = each.text.length * size * ratio;
-    const { width, height } = ctx.canvas;
-    if (px < -reach || px > width + reach || py < -reach || py > height + reach) continue;
-    ctx.strokeText(each.text, px, py);
-    ctx.fillStyle = each.soft === true ? INK_SOFT : INK;
-    ctx.fillText(each.text, px, py);
   }
 }
 

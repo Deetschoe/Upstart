@@ -39,6 +39,8 @@ import {
   type Material,
 } from 'three';
 
+import { farFogMaterial, farMaterial } from '../bay/far-shader.js';
+
 import { withCarLamps, withCityDetail, withFoliage, withStreetLight } from './city-shader.js';
 import { installEdgeFog } from './edge-fog.js';
 import { withPaintedSky, withPaperClouds } from './sky-paint.js';
@@ -116,6 +118,9 @@ export const MATERIAL_KEYS = Object.freeze([
   'interiors',
   // The name, menu and pictures of whichever cafés are near. See `places/cafe-art.ts`.
   'cafe-signs',
+  // Everything round the city: hills, water, bridges, fog. See `bay/far-land.ts`.
+  'far-land',
+  'far-fog',
 ] as const);
 
 export type MaterialKey = (typeof MATERIAL_KEYS)[number];
@@ -244,6 +249,11 @@ function build(key: MaterialKey): Material {
     case 'interiors':
     case 'cafe-signs':
       return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+
+    case 'far-land':
+      return farMaterial();
+    case 'far-fog':
+      return farFogMaterial();
 
     case 'props-atlas':
       // Colour comes from the atlas texture, not the vertex buffer; flat shading keeps

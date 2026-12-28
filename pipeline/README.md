@@ -60,13 +60,16 @@ different questions, and the second has to stay answerable while the first is st
 
 ## Sources
 
-| id                     | dataset                                                                 | licence       |
-| ---------------------- | ----------------------------------------------------------------------- | ------------- |
-| `osm-overpass`         | OpenStreetMap ways and nodes via Overpass, attic query pinned to a date | ODbL-1.0      |
-| `datasf-buildings`     | DataSF building footprints with LiDAR-derived heights                   | public domain |
-| `datasf-neighborhoods` | DataSF analysis neighborhood boundaries                                 | public domain |
-| `datasf-street-trees`  | DataSF street tree inventory                                            | public domain |
-| `usgs-3dep`            | USGS 3DEP bare-earth elevation, ArcGIS ImageServer                      | public domain |
+| id                     | dataset                                                                   | licence       |
+| ---------------------- | ------------------------------------------------------------------------- | ------------- |
+| `osm-overpass`         | OpenStreetMap ways and nodes via Overpass, attic query pinned to a date   | ODbL-1.0      |
+| `datasf-buildings`     | DataSF building footprints with LiDAR-derived heights                     | public domain |
+| `datasf-neighborhoods` | DataSF analysis neighborhood boundaries                                   | public domain |
+| `datasf-street-trees`  | DataSF street tree inventory                                              | public domain |
+| `usgs-3dep`            | USGS 3DEP bare-earth elevation, ArcGIS ImageServer                        | public domain |
+| `census-tiger`         | US Census TIGER/Line shore lines and main roads round the bay, on the map | public domain |
+
+`scripts/bay-round.mjs` uses the elevation, TIGER/Line and the parks of OpenStreetMap for the land round the city.
 
 No photogrammetry, no scraped imagery, no Google data, no textures of any provenance. The
 only colour in the bake is per-vertex bytes chosen from `src/config/palette.ts`.

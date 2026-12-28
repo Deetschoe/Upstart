@@ -34,6 +34,7 @@ import {
 } from 'three';
 
 import { MAX_LAMPS } from './city-lamps.js';
+import { BAY_DRIFT, BAY_NOW_GLSL } from '../bay/fog.js';
 import { AIR_WASH, SKY_OVER } from './sky-paint.js';
 import { STREET_GLSL } from './street-shader.js';
 import { KEPT_DOOR_UNIFORM, STREET_ART_GLSL } from './street-art.js';
@@ -809,6 +810,36 @@ if (vSurfaceB.x > 0.5) {
 }
 `;
 
+/**
+ * Water goes on past the fog to the far shore, where `bay/far-land.ts` has the rest of it. The sheet
+ * that `airport/peninsula.ts` lays is the only thing there is at that height.
+ */
+const WATER_AND_FOG = /* glsl */ `
+#ifdef USE_FOG
+  #ifndef FOG_EXP2
+    vec3 bare = gl_FragColor.rgb;
+  #endif${AIR_WASH}
+#endif
+#include <fog_fragment>
+#if defined( USE_FOG ) && !defined( FOG_EXP2 )
+  if (abs(vFogAt.y + 0.35) < 0.02) {
+    gl_FragColor.rgb = mix(bayWater(bare, vFogDepth, fogColor, cityNight), overIt.rgb, overIt.a);
+  }
+#endif
+`;
+
+/**
+ * Shade is violet by day (`sun.ts`), which suits asphalt and lawns. A wall that is painted lilac or
+ * blue came out of it purple, and a blank one looked like a hole: a wall in shade is the wall's own
+ * paint with less light on it, and only a little cooler.
+ */
+const WALLS_IN_SHADE = /* glsl */ `
+#include <lights_fragment_end>
+if (vSurfaceB.x > 0.5 && vSurfaceB.x < 3.5) {
+  reflectedLight.indirectDiffuse *= mix(vec3(1.08, 1.15, 0.74), vec3(1.0), cityNight);
+}
+`;
+
 /** Adds the surface detail to a Lambert material. Returns the same object. */
 export function withCityDetail<T extends Material>(material: T): T {
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
@@ -816,6 +847,7 @@ export function withCityDetail<T extends Material>(material: T): T {
     shader.uniforms['cityLamps'] = CITY_UNIFORMS.lamps;
     shader.uniforms['cityWet'] = CITY_UNIFORMS.wet;
     shader.uniforms['cityDoors'] = KEPT_DOOR_UNIFORM;
+    shader.uniforms['bayNow'] = BAY_DRIFT;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${CITY_VERTEX_HEAD}`)
       .replace('#include <project_vertex>', `#include <project_vertex>${CITY_VERTEX_BODY}`);
@@ -823,17 +855,15 @@ export function withCityDetail<T extends Material>(material: T): T {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <fog_pars_fragment>',
-        `#include <fog_pars_fragment>${CITY_FRAGMENT_HEAD}${wetStreetGlsl('standing')}`,
+        `#include <fog_pars_fragment>${BAY_NOW_GLSL}${CITY_FRAGMENT_HEAD}${wetStreetGlsl('standing')}`,
       )
       .replace('#include <color_fragment>', CITY_FRAGMENT_COLOUR)
       .replace(
         '#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>\ntotalEmissiveRadiance += cityGlow;',
       )
-      .replace(
-        '#include <fog_fragment>',
-        `#ifdef USE_FOG${AIR_WASH}#endif\n#include <fog_fragment>`,
-      );
+      .replace('#include <lights_fragment_end>', WALLS_IN_SHADE)
+      .replace('#include <fog_fragment>', WATER_AND_FOG);
   };
   // Without a key of its own three would hand a patched and an unpatched Lambert one program.
   material.customProgramCacheKey = (): string => 'city-detail';

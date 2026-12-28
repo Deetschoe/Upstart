@@ -9,8 +9,8 @@
 import { Shape, SKIN, type Lay, type Plan } from '../airport/shape.js';
 
 import {
-  BENCHES, BLANKETS, COURTS, DOGS, PATHS, PLAYGROUND, PLAZAS, POSTS, SLIDE, SWINGS, TREES, VENDORS,
-  VIEW_TURN, WALL_HIGH_M, wallPieces, type Disc, type Standing,
+  BENCHES, BLANKETS, COURTS, DOGS, PATHS, PLAYGROUND, PLAZAS, POSTS, SLIDE, SWINGS, TENTS, THROWERS,
+  TREES, VENDORS, VIEW_TURN, WALL_HIGH_M, wallPieces, type Disc, type Standing,
 } from './park-plan.js'; // prettier-ignore
 import type { TileGeometry } from './mesh.js';
 import { CHURCH_U, PARK, toWorld, TURN_RAD } from './plan.js';
@@ -293,7 +293,13 @@ export function* buildPark(place: Place): Generator<void, TileGeometry> {
     for (let k = 0; k < people; k += 1) {
       sitter(put, (k - (people - 1) / 2) * 0.78, -0.25, n + k * 37, (k - (people - 1) / 2) * -0.35);
     }
-    put(0.9, 0.05, 0.55, 0.34, 0.24, 0.24, n % 2 === 0 ? 0x3b6ea5 : WOOD);
+    if (n % 3 === 0) {
+      // A cooler: the lid is what says so.
+      put(1.45, 0, 0.1, 0.62, 0.34, 0.38, pick(CLOTHS, n >> 1));
+      put(1.45, 0.34, 0.1, 0.66, 0.08, 0.42, WHITE);
+    } else {
+      put(0.9, 0.05, 0.55, 0.34, 0.24, 0.24, n % 2 === 0 ? 0x3b6ea5 : WOOD);
+    }
     put(-0.4, 0.05, 0.62, 0.08, 0.26, 0.08, 0x2f6b45);
     if (n % 4 === 0) umbrella(blanket, facing, pick(CLOTHS, n + 5));
     yield;
@@ -316,6 +322,53 @@ export function* buildPark(place: Place): Generator<void, TileGeometry> {
       near.tri(to, from, [x, y + 2.3, z], shade);
     }
   }
+
+  /** A shade of two cloths over a pole, open towards the view. */
+  function tent({ u, v, seed }: Standing): void {
+    const at = spot(u, v);
+    if (at === null) return;
+    const n = Math.floor(seed * 7919);
+    const turn = VIEW_TURN + (seed - 0.5) * 0.5 + TURN_RAD;
+    const c = Math.cos(turn);
+    const s = Math.sin(turn);
+    const point = (a: number, up: number, b: number): readonly [number, number, number] => {
+      const x = at[0] + a * c + b * s;
+      const z = at[2] - a * s + b * c;
+      return [x, up > 0 ? at[1] + up : place.groundAt(x, z), z];
+    };
+    const cloth = pick(CLOTHS, n);
+    const other = n % 2 === 0 ? WHITE : pick(CLOTHS, n + 4);
+    const ridge = [point(0, 1.45, 0.9), point(0, 1.05, -1.1)] as const;
+    for (const side of [-1, 1]) {
+      const [front, back] = [point(side * 1.3, 0, 1.05), point(side * 1.1, 0, -1.2)];
+      const hex = side < 0 ? cloth : other;
+      near.quad(front, ridge[0], ridge[1], back, hex);
+      near.quad(back, ridge[1], ridge[0], front, hex);
+    }
+    const [left, right] = [point(-1.1, 0, -1.2), point(1.1, 0, -1.2)];
+    near.tri(left, right, ridge[1], cloth);
+    near.tri(right, left, ridge[1], cloth);
+    const put = kit({ u, v, turn: turn - TURN_RAD, seed });
+    if (put === null) return;
+    put(0, 0, 1.2, 1.9, 0.05, 1.5, pick(CLOTHS, n + 2));
+    sitter(put, n % 2 === 0 ? 0.3 : -0.35, 0.75, n + 11, 0);
+  }
+  for (const each of TENTS) tent(each);
+  yield;
+
+  // The two with the frisbee, each with an arm out to the other. What flies is ./park-game.ts.
+  THROWERS.forEach(([u, v], n) => {
+    const [ou, ov] = THROWERS[1 - n] ?? [u, v];
+    const put = kit({ u, v, turn: Math.atan2(ou - u, ov - v), seed: 0 });
+    if (put === null) return;
+    const skin = pick(SKINS, n * 3 + 1);
+    for (const a of [-0.13, 0.13]) put(a, 0, a * 1.6, 0.17, 0.84, 0.2, pick(SHIRTS, n * 2 + 1));
+    put(0, 0.82, 0, 0.46, 0.6, 0.27, pick(SHIRTS, n * 2 + 2));
+    put(0, 1.46, 0.02, 0.22, 0.25, 0.23, skin);
+    put(0, 1.64, -0.02, 0.26, 0.12, 0.27, pick(HAIR, n + 1));
+    put(0.29, 1.2, 0.32, 0.11, 0.12, 0.72, skin);
+    put(-0.29, 0.84, -0.04, 0.11, 0.52, 0.13, skin, -0.2);
+  });
 
   type Put = NonNullable<ReturnType<typeof kit>>;
   /** Legs out in front, leaning back on nothing in particular. */

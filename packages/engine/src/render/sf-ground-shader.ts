@@ -62,10 +62,9 @@ void sfLots(inout vec3 colour, vec2 at, float px) {
 }
 
 // The last streets before the peninsula, whose land is one long meadow: see MEADOW in airport/chunk.ts.
+// The ground district/mesh.ts lays is the same, and the pavements are put back on it by sfMission.
 void sfSouth(inout vec3 colour, vec2 at, float px) {
   float on = smoothstep(1690.0, 1868.0, at.y + 70.0 * (cityNoise(at * 0.021) - 0.5));
-  // Between Mission Street and Church the streets do not end, see district/plan.ts.
-  on *= smoothstep(455.0, 540.0, abs(at.x + 500.0));
   if (on <= 0.0) return;
   vec3 turf = vec3(0.14, 0.31, 0.15);
   cityTurf(turf, at, px);

@@ -33,6 +33,7 @@ import { createHandbrakeSound, type HandbrakeSound } from '../audio/handbrake-so
 import type { CueName } from '../audio/cues.js';
 import { createMixer, type Mixer, type Sound } from '../audio/mixer.js';
 import { createPlayerVoice, type PlayerVoice } from '../audio/player-voice.js';
+import { ROUND_BOUNDS } from '../bay/map-data.js';
 import {
   ENGINE_IDLE_RATE,
   FOOTSTEP_FADE_IN_S,
@@ -142,7 +143,7 @@ import { createRemoteVehicles, type RemoteVehicles } from '../net/remote-vehicle
 import { passingCars, punchable } from '../people/presence.js';
 import { keepInView } from '../render/city-shader.js';
 import { besideStreet, kerbBeside } from '../district/arrival.js';
-import { keptInside, turnedBack } from '../district/edge.js';
+import { CITY_PARTS, keptInside, turnedBack, WORLD_PARTS } from '../district/edge.js';
 import { districtRoads } from '../district/roads.js';
 import { createMaterialRegistry, PALETTE, type MaterialRegistry } from '../render/materials.js';
 import { createFilm, type Film } from '../render/film.js';
@@ -1309,8 +1310,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * `laid` is what walls are looked for in: the grid, under whatever the layers put on it.
    */
   let sfPreview: (SfPreview & { readonly laid: SfHeightfield }) | null = null;
-  /** Standing in the baked Mission, which is the world that ends in fog. */
-  const hasFogEdge = (): boolean => sfPreview === null && city !== null;
+  /** Where the world the player is in ends in fog: the baked Mission all round, the city in the west. */
+  const fogParts = (): typeof WORLD_PARTS | null =>
+    sfPreview !== null ? CITY_PARTS : city !== null ? WORLD_PARTS : null;
   /** People, traffic, shops, the airport. Declared here for the reason `sfPreview` is. */
   let layers: LayerStack | null = null;
   /** Fading from one part of the world to another. */
@@ -1570,7 +1572,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** How long the frame being stepped is, for the vehicles the edge of the Mission turns round. */
   let stepS = 0;
   function slowed(at: CarPose): CarPose {
-    const turned = hasFogEdge() ? turnedBack(at.x, at.z, at.headingRad, stepS, true) : null;
+    const parts = fogParts();
+    const turned = parts && turnedBack(at.x, at.z, at.headingRad, stepS, true, parts);
     const headingRad = at.headingRad + (turned?.turnRad ?? 0);
     const pose = turned === null ? at : { ...at, x: turned.x, z: turned.z, headingRad };
     // The view stays where a mouse put it, so it is brought round along with the wheels. Before the
@@ -1716,11 +1719,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // is far enough under the grid for the next cell to look like a wall.
       const { x, z } = sfWalkFrom;
       const gridY = feetY + groundHeightAt(x, z) - feetHeightAt(x, z);
-      const walked = resolveSfWalk(sfPreview.laid, sfWalkFrom, pose, gridY, PLAYER_RADIUS_M);
+      const walked = resolveSfWalk(
+        sfPreview.laid,
+        sfWalkFrom,
+        keptInside(pose, CITY_PARTS),
+        gridY,
+        PLAYER_RADIUS_M,
+      );
       playerBlockers.refresh(walked.x, walked.z);
       return resolveWalkerCollision(walked, feetY, PLAYER_RADIUS_M, playerBlockers.list);
     }
-    const kept = hasFogEdge() ? keptInside(pose) : pose;
+    const parts = fogParts();
+    const kept = parts === null ? pose : keptInside(pose, parts);
     playerBlockers.refresh(kept.x, kept.z);
     return resolveWalkerCollision(kept, feetY, PLAYER_RADIUS_M, playerBlockers.list);
   };
@@ -3495,6 +3505,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     label: 'The Mission',
     rampM: CITY_MAP_RAMP_M,
     bounds: null,
+    around: null,
     followM: CITY_MAP_WINDOW_M,
     heightAt: null,
     surfaceAt: null,
@@ -3524,6 +3535,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       label: 'San Francisco',
       rampM: SF_MAP_RAMP_M,
       bounds: withLand(sfPreview.bounds),
+      around: ROUND_BOUNDS,
       followM: 0,
       heightAt: sfHeightAt,
       surfaceAt: (x: number, z: number) => landInSf(drawn, x, z),
@@ -4952,10 +4964,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
       const fallingMps = Math.abs(controller.verticalMps);
       controller.update(deltaS, intent, follow.yawRad);
-      if (hasFogEdge() && controller.speedMps > 0.5) {
+      const fogged = controller.speedMps > 0.5 ? fogParts() : null;
+      if (fogged !== null) {
         // Their legs go where they look, so it is the look that the fog brings round.
         const { x, z } = player.position;
-        const turned = turnedBack(x, z, controller.headingRad, deltaS, false);
+        const turned = turnedBack(x, z, controller.headingRad, deltaS, false, fogged);
         if (turned !== null) follow.setYaw(follow.yawRad + turned.turnRad);
       }
       // Coming down until there is ground underneath is landing, and needs no second gesture.

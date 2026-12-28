@@ -99,7 +99,7 @@ export function createPhoneMap({ lens, player, onPick }: PhoneMapOptions): Phone
   let isNew = true;
 
   const limits = (): MapLimits => {
-    const bounds = lens.landSource?.bounds ?? null;
+    const bounds = lens.landSource?.around ?? lens.landSource?.bounds ?? null;
     return {
       bounds,
       minSpanM: NEAREST_SPAN_M,

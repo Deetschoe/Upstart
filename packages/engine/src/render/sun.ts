@@ -60,6 +60,8 @@ import {
 } from 'three';
 
 import { inverseLerpClamped, lerp } from '../core/math.js';
+import { SKY_INK } from './sky-paint.js';
+import { createFarLand, type FarLand } from '../bay/far-land.js';
 import { CITY_UNIFORMS, advanceWind } from './city-shader.js';
 import { streetWetness } from './wet-street-shader.js';
 import { createCelestial, type Celestial } from './celestial.js';
@@ -347,6 +349,7 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
     daylight: 0,
   };
 
+  const scratch = new Color();
   const materials = options?.materials;
   const dome: SkyDome | null = materials === undefined ? null : createSkyDome({ materials });
   const celestial: Celestial | null =
@@ -354,7 +357,10 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
   const clouds: Clouds | null =
     materials === undefined || options?.clouds === false ? null : createClouds({ materials });
 
-  for (const piece of [dome, celestial, clouds]) {
+  // Everything beyond the model, right behind it: `../bay/far-land.ts`.
+  const farLand: FarLand | null = materials === undefined ? null : createFarLand({ materials });
+
+  for (const piece of [dome, celestial, farLand, clouds]) {
     if (piece !== null) {
       scene.add(piece.object);
     }
@@ -432,6 +438,13 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
       street.color.lerpColors(COLOUR_SHADE_DUSK, COLOUR_SHADE_DAY, day);
       street.groundColor.copy(street.color);
     }
+    // As three adds them up on a face that looks straight up.
+    SKY_INK.ground.value
+      .setRGB(0, 0, 0)
+      .add(scratch.copy(sun.color).multiplyScalar(sun.intensity * Math.sin(directionAltitude)))
+      .add(scratch.copy(fill.color).multiplyScalar(fill.intensity))
+      .add(scratch.copy(street.color).multiplyScalar(street.intensity))
+      .multiplyScalar(1 / Math.PI);
   }
 
   applyTime(Date.now());
@@ -446,11 +459,21 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
     },
 
     get skyDrawCalls(): number {
-      return (dome?.drawCalls ?? 0) + (celestial?.drawCalls ?? 0) + (clouds?.drawCalls ?? 0);
+      return (
+        (dome?.drawCalls ?? 0) +
+        (celestial?.drawCalls ?? 0) +
+        (clouds?.drawCalls ?? 0) +
+        (farLand?.drawCalls ?? 0)
+      );
     },
 
     get skyTriangles(): number {
-      return (dome?.triangles ?? 0) + (celestial?.triangles ?? 0) + (clouds?.triangles ?? 0);
+      return (
+        (dome?.triangles ?? 0) +
+        (celestial?.triangles ?? 0) +
+        (clouds?.triangles ?? 0) +
+        (farLand?.triangles ?? 0)
+      );
     },
 
     get altitudeRad(): number {
@@ -481,6 +504,7 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
       advanceWind(deltaS);
       dome?.update(state, deltaS, cameraPosition);
       celestial?.update(state, deltaS, cameraPosition);
+      farLand?.update(state, deltaS);
       clouds?.update(state, deltaS, cameraPosition);
     },
 
@@ -532,7 +556,7 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
     },
 
     dispose(): void {
-      for (const piece of [dome, celestial, clouds]) {
+      for (const piece of [dome, celestial, farLand, clouds]) {
         if (piece !== null) {
           scene.remove(piece.object);
           // Each disposes its own geometry only; the materials belong to the registry, which

@@ -22,6 +22,29 @@ const OPEN_SEA_FLOOR_Y = -1;
 const STONES_Y = -0.1;
 const LOW_SHORE_Y = 0.8;
 
+/**
+ * The Bay Bridge lies on the water in the export, as a strip a car wide and no higher than a kerb. The
+ * coarser tiles, for seeing from far off, lift their roads up to 3 m clear of the ground.
+ * The one that is seen stands over it (`bay/far-places.ts`), so what lies there is water: its line
+ * out from the shore, how far either side of it, and nothing taller than the strip.
+ */
+export const SF_SUNK_BRIDGE = Object.freeze({
+  minX: 2885,
+  x: 2751,
+  z: -1104,
+  /** Straight across the line. */
+  acrossX: 0.763,
+  acrossZ: 0.646,
+  halfM: 60,
+  topM: 3.4,
+});
+
+export function isSunkBridge(x: number, z: number): boolean {
+  const { minX, halfM, acrossX, acrossZ } = SF_SUNK_BRIDGE;
+  const off = (x - SF_SUNK_BRIDGE.x) * acrossX + (z - SF_SUNK_BRIDGE.z) * acrossZ;
+  return x > minX && Math.abs(off) < halfM;
+}
+
 /** The same city, with somewhere to get wet. */
 export function withSfSea(field: SfHeightfield, isRoad: SfRoadTest): SfHeightfield {
   const maxX = field.minX + field.cols * field.cellM;
@@ -29,7 +52,9 @@ export function withSfSea(field: SfHeightfield, isRoad: SfRoadTest): SfHeightfie
   const isOutside = (x: number, z: number): boolean =>
     x < field.minX || x >= maxX || z < field.minZ || z >= maxZ;
   const isSheet = (x: number, z: number): boolean =>
-    Math.abs(field.heightAt(x, z) - SF_SHEET_Y) < SHEET_SLACK_M && !isRoad(x, z);
+    isSunkBridge(x, z)
+      ? field.heightAt(x, z) < SF_SUNK_BRIDGE.topM
+      : Math.abs(field.heightAt(x, z) - SF_SHEET_Y) < SHEET_SLACK_M && !isRoad(x, z);
   const isLowShore = (x: number, z: number): boolean =>
     !isOutside(x, z) && !isSheet(x, z) && field.heightAt(x, z) < LOW_SHORE_Y;
   const hasStones = (x: number, z: number): boolean =>

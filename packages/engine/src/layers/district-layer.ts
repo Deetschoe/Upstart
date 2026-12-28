@@ -8,7 +8,9 @@
 
 import { FogExp2, Mesh, type Fog } from 'three';
 
+import { fogRoundAt } from '../bay/fog.js';
 import { bankAt } from '../district/edge.js';
+import { createParkGame, type ParkGame } from '../district/park-game.js';
 import { buildPark, PARK_ORIGIN } from '../district/park-mesh.js';
 import {
   buildTile,
@@ -21,6 +23,7 @@ import { createPlace, type Place } from '../district/place.js';
 import { onParklet } from '../district/parklets.js';
 import { BAKE_SHIFT, REGION, toPlan } from '../district/plan.js';
 import { districtRoads } from '../district/roads.js';
+import { CITY_UNIFORMS } from '../render/city-shader.js';
 import { keepDoorsClean } from '../render/street-art.js';
 import { SKY_INK } from '../render/sky-paint.js';
 import type { LaidSurface, WorldHost, WorldKind, WorldLayer } from '../runtime/world-layer.js';
@@ -32,6 +35,8 @@ const HURRY_MS = 5;
 /** Closer than this a part shows its awnings, names, trees and lamps, and its people. */
 const DETAIL_M = 380;
 const PARK_DETAIL_M = 300;
+/** Two small meshes, for whoever is close enough to see a disc in the air. */
+const GAME_M = 90;
 const SHADOW_M = 90;
 const KEEP_M = 2700;
 /** Nobody walks past a door in fewer frames than this. */
@@ -112,7 +117,26 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
   let clearDensity = 0;
   let frame = 0;
 
+  let game: ParkGame | null = null;
+
+  /** Nobody throws anything in the dark. */
+  function play(part: Part, elapsedS: number, shiftX: number, shiftZ: number): void {
+    if (part.build !== buildPark || world === null) return;
+    const on = part.mesh !== null && part.away < GAME_M && CITY_UNIFORMS.night.value < 0.5;
+    if (on && game === null) {
+      game = createParkGame(placeIn(world), materials.get('buildings'), shiftX, shiftZ);
+      scene.add(game.group);
+    }
+    if (game === null) return;
+    game.group.visible = on;
+    if (on) game.update(elapsedS);
+  }
+
   function drop(part: Part): void {
+    if (part.build === buildPark) {
+      game?.dispose();
+      game = null;
+    }
     if (part.mesh !== null) {
       budget.remove(part.name);
       part.mesh.geometry.dispose();
@@ -139,10 +163,11 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
   }
 
   /** The bank round the player, on top of the one that is drawn at the edge of the world. */
-  function thicken(now: Fog | FogExp2 | null, x: number, z: number): void {
+  function thicken(now: Fog | FogExp2 | null, x: number, y: number, z: number): void {
     if (!(now instanceof FogExp2)) {
       fog = null;
-      SKY_INK.haze.value = 0;
+      // The city's own bank is painted by where things are, and only the sky has to be told.
+      SKY_INK.haze.value = fogRoundAt(x, y, z);
       return;
     }
     if (now !== fog) {
@@ -172,7 +197,7 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
 
   return {
     id: 'district',
-    update({ world: now, camera, player, held }): void {
+    update({ world: now, camera, player, held, elapsedS }): void {
       if (now !== world) {
         for (const part of parts) drop(part);
         job = null;
@@ -183,7 +208,12 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
       }
       const shiftX = now === 'mission' ? BAKE_SHIFT.x : 0;
       const shiftZ = now === 'mission' ? BAKE_SHIFT.z : 0;
-      thicken(now === 'mission' ? scene.fog : null, camera.position.x, camera.position.z);
+      thicken(
+        now === 'mission' ? scene.fog : null,
+        camera.position.x,
+        camera.position.y,
+        camera.position.z,
+      );
       const seen = scene.fog !== null && 'far' in scene.fog ? scene.fog.far : 1600;
       let next: Part | null = null;
       for (const part of parts) {
@@ -194,6 +224,7 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
           );
         const eye = reach(camera.position.x, camera.position.z);
         part.away = Math.min(eye, reach(player.x, player.z));
+        play(part, elapsedS, shiftX, shiftZ);
         const { mesh } = part;
         if (mesh === null) {
           if (part.away < seen + 300 && (next === null || part.away < next.away)) next = part;

@@ -51,6 +51,8 @@ export interface MapPin {
   readonly note?: string;
   /** One of very many: without a name until the map is close enough to tell them apart. */
   readonly isMinor?: boolean;
+  /** A stop of the train, one that is there or one that is only on the map yet. */
+  readonly transit?: 'open' | 'soon';
   readonly x: number;
   readonly z: number;
   /** The way out of its door, for a place that is a door. */
@@ -322,6 +324,7 @@ export function nameHeight(
 
 /** What a place is, as a picture. A company on its own shows what it does. */
 export function iconOf(pin: MapPin): MapIcon {
+  if (pin.transit !== undefined) return 'train';
   const [only, ...more] = pin.within ?? [];
   return only !== undefined && more.length === 0 ? only.type : pin.kind;
 }
