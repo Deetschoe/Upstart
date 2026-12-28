@@ -1,34 +1,55 @@
 /**
- * Places with a name on the map: a cup or a bag on a small sign, and which of them is picked.
+ * Places with a name on the map: what a pin is, what it looks like, and which one somebody means.
  *
- * The map knows where things are on the screen; this knows what a pin looks like and which one
- * somebody means. The one nearest the middle is the one they mean, so the stick that moves the
- * map is also what points.
+ * With a mouse the one under the pointer is the one they mean. With keys or a stick it is the one
+ * nearest the middle, so what moves the map is also what points.
  */
 
-import type { MoveIntent } from '../input/keyboard.js';
-import type { MapView } from './map.js';
+import type { CompanyType } from '../career/company-types.js';
+import { STILL_INTENT, type MoveIntent } from '../input/keyboard.js';
+import { placesIn, type PinGroup } from './map-groups.js';
+import type { MapCanvas } from './map-land.js';
+import {
+  drawIcon,
+  FONT,
+  GOAL_COLOUR,
+  PIN_COLOURS,
+  WAYPOINT_COLOUR,
+  type MapIcon,
+} from './map-look.js';
+import { INK, PAPER } from './paper.js';
+import { clampToEdge, mapScreenX, mapScreenY, type MapView } from './map-view.js';
+
+export { WAYPOINT_COLOUR };
 
 export interface MapPin {
   readonly id: string;
   readonly name: string;
-  readonly kind: 'cafe' | 'shop' | 'company';
-  /** One of very many: a dot without a name until the map is close enough to tell them apart. */
+  /** `spot` is anywhere at all: a point on the map that somebody clicked. */
+  readonly kind: 'cafe' | 'shop' | 'company' | 'park' | 'landmark' | 'airport' | 'home' | 'spot';
+  /** One of very many: without a name until the map is close enough to tell them apart. */
   readonly isMinor?: boolean;
   readonly x: number;
   readonly z: number;
+  /** The way out of its door, for a place that is a door. */
+  readonly headingRad?: number;
+  /** Where to be put down to see it, for a place that is no door. */
+  readonly stand?: { readonly x: number; readonly z: number; readonly headingRad: number };
+  /** How near counts as being there, for a place wider than a doorway. */
+  readonly nearM?: number;
+  /** Who is behind the door, where it is a building with companies in it. */
+  readonly within?: readonly { readonly name: string; readonly type: CompanyType }[];
 }
 
 /** CSS pixels from the middle of the map in which a pin counts as pointed at. */
 const REACH_PX = 40;
-/** Wider than this and the names would lie on top of each other. */
-const NAMES_TO_M = 1800;
 
-const INK = 'rgba(10,14,22,0.85)';
-const CAFE_COLOUR = '#7a4a2b';
-const SHOP_COLOUR = '#3f5f8a';
-const COMPANY_COLOUR = '#4b3f8f';
-export const WAYPOINT_COLOUR = '#4fe0d0';
+/** Closer than this many CSS pixels to a metre, a kind of place is worth a name. */
+const NAMES_FROM: Readonly<Record<'wide' | 'major' | 'minor', number>> = Object.freeze({
+  wide: 0.13,
+  major: 0.4,
+  minor: 0.95,
+});
 
 /** The pin nearest the middle, if there is one near it. */
 export function pointedAt(
@@ -63,74 +84,153 @@ export function phoneAsMap(intent: MoveIntent): MoveIntent {
   return { ...intent, edges: { ...intent.edges, phone: false, map: true } };
 }
 
-/** What the player's body hears while the map is up: walking, but none of the map's buttons. */
+/**
+ * What the player's body hears while the map is up: walking and steering, and nothing else.
+ *
+ * Every button means something on the map, and a click on it lands in the same frame as a punch.
+ */
 export function besideTheMap(intent: MoveIntent): MoveIntent {
   return {
     ...intent,
     jumpHeld: false,
-    edges: {
-      ...intent.edges,
-      jump: false,
-      build: false,
-      buildPrevious: false,
-      buildNext: false,
-      buildRotate: false,
-    },
+    punchHeld: false,
+    focusHeld: false,
+    slot: null,
+    edges: STILL_INTENT.edges,
   };
 }
 
 export interface PinsNow {
-  readonly pins: readonly MapPin[];
+  readonly groups: readonly PinGroup[];
   readonly picked: MapPin | null;
+  readonly hovered: PinGroup | null;
   readonly waypoint: MapPin | null;
 }
 
+/** A sign as it was drawn, for whoever asks what is under the pointer. */
+export interface Sign {
+  readonly group: PinGroup;
+  /** Canvas pixels. */
+  readonly px: number;
+  readonly py: number;
+}
+
 export function paintPins(
-  ctx: CanvasRenderingContext2D,
+  { ctx, wide, high, ratio }: MapCanvas,
   view: MapView,
-  sizePx: number,
-  ratio: number,
-  { pins, picked, waypoint }: PinsNow,
-): void {
-  const spanM = sizePx / view.scale;
-  const shown: { pin: MapPin; px: number; py: number }[] = [];
-  // The picked one last, on top of its neighbours.
-  const order = [...pins].sort((a, b) => Number(a.id === picked?.id) - Number(b.id === picked?.id));
-  for (const pin of order) {
-    const isGoal = pin.id === waypoint?.id;
-    const isPicked = pin.id === picked?.id;
-    const inset = 16 * ratio;
-    const atX = (pin.x - view.originX) * view.scale;
-    const atY = (pin.z - view.originZ) * view.scale;
-    const px = Math.min(sizePx - inset, Math.max(inset, atX));
-    const py = Math.min(sizePx - inset, Math.max(inset, atY));
-    // Where somebody is going stays on the edge while it is off the map. The rest do not.
-    if (!isGoal && (px !== atX || py !== atY)) continue;
+  { groups, picked, hovered, waypoint }: PinsNow,
+): readonly Sign[] {
+  const perM = view.scale / ratio;
+  const signs: Sign[] = [];
+  const holds = ({ pins }: PinGroup, pin: MapPin | null): boolean =>
+    pin !== null && pins.some(({ id }) => id === pin.id);
+  const rank = (group: PinGroup): number => {
+    if (holds(group, picked)) return 0;
+    if (group === hovered) return 1;
+    if (holds(group, waypoint)) return 2;
+    const [first] = group.pins;
+    if (first === undefined || first.isMinor === true) return 5;
+    return isWide(first) ? 3 : 4;
+  };
+  const ranks = new Map(groups.map((group) => [group, rank(group)]));
+  const rankOf = (group: PinGroup): number => ranks.get(group) ?? 5;
+  const placed: { group: PinGroup; first: MapPin; px: number; py: number; half: number }[] = [];
+  for (const group of groups) {
+    const [first] = group.pins;
+    if (first === undefined) continue;
+    const isGoal = holds(group, waypoint);
+    let px = mapScreenX(view, group.x);
+    let py = mapScreenY(view, group.z);
+    // Where somebody is going stays on the edge while it is off the map, and so does the airport,
+    // which is most of a peninsula away. The rest do not.
+    if (isGoal || first.kind === 'airport') {
+      px = clampToEdge(px, wide, 30 * ratio);
+      py = clampToEdge(py, high, 24 * ratio);
+    } else if (px < 0 || py < 0 || px > wide || py > high) {
+      continue;
+    }
+    placed.push({ group, first, px, py, half: (signText(group) === '' ? 12 : 21) * ratio });
+  }
+  spread(placed, 22 * ratio);
+  // What matters most is drawn last, on top of its neighbours.
+  placed.sort((a, b) => rankOf(b.group) - rankOf(a.group));
+  for (const { group, px, py } of placed) {
     ctx.save();
     ctx.translate(px, py);
-    const size = (isPicked ? 1.35 : 1) * ratio;
+    const size = rankOf(group) < 2 ? 1.22 * ratio : ratio;
     ctx.scale(size, size);
-    const isDot = pin.isMinor === true && spanM > NAMES_TO_M && !isGoal && !isPicked;
-    if (isDot) dot(ctx);
-    else sign(ctx, pin.kind, isGoal, isPicked);
+    sign(ctx, group, holds(group, waypoint), holds(group, picked));
     ctx.restore();
-    if (!isDot) shown.push({ pin, px, py });
+    signs.push({ group, px, py });
   }
+
   // Signs first, so that no name is under one, and the names that matter most get their place.
-  const taken = shown.map(({ px, py }) => boxAround(px, py, 20 * ratio, 20 * ratio));
-  const rank = ({ id, isMinor }: MapPin): number =>
-    id === picked?.id ? 0 : id === waypoint?.id ? 1 : isMinor ? 3 : 2;
-  for (const { pin, px, py } of shown.sort((a, b) => rank(a.pin) - rank(b.pin))) {
-    const isPicked = pin.id === picked?.id;
-    if (rank(pin) >= 2 && spanM > NAMES_TO_M) continue;
-    ctx.font = `650 ${String(Math.round((isPicked ? 14 : 12) * ratio))}px ui-sans-serif,system-ui,sans-serif`;
-    const away = (isPicked ? 22 : 18) * ratio;
-    const width = ctx.measureText(pin.name).width + 4 * ratio;
-    const y = nameHeight(taken, px, py, away, width, 13 * ratio) ?? (isPicked ? py + away : null);
+  const taken = signs.map(({ px, py }) => boxAround(px, py, 24 * ratio, 24 * ratio));
+  ctx.font = `650 ${String(Math.round(12.5 * ratio))}px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3.5 * ratio;
+  ctx.strokeStyle = 'rgba(247,240,223,.92)';
+  for (const { group, px, py } of [...signs].reverse()) {
+    const [first] = group.pins;
+    // The picked one and the one under the pointer are named beside them, and in larger letters.
+    if (first === undefined || group.pins.length > 1 || rankOf(group) < 2) continue;
+    if (first.kind === 'airport' || first.kind === 'spot') continue;
+    const from = isWide(first) ? 'wide' : first.isMinor === true ? 'minor' : 'major';
+    if (perM < NAMES_FROM[from] && rankOf(group) !== 2) continue;
+    const width = ctx.measureText(first.name).width + 4 * ratio;
+    const y = nameHeight(taken, px, py, 21 * ratio, width, 14 * ratio);
     if (y === null) continue;
-    taken.push(boxAround(px, y, width, 13 * ratio));
-    name(ctx, pin.name, px, y, ratio);
+    taken.push(boxAround(px, y, width, 14 * ratio));
+    ctx.strokeText(first.name, px, y);
+    ctx.fillStyle = first.kind === 'park' ? PIN_COLOURS.park : INK;
+    ctx.fillText(first.name, px, y);
   }
+  return signs;
+}
+
+const isWide = ({ kind }: Pick<MapPin, 'kind'>): boolean =>
+  kind === 'park' || kind === 'landmark' || kind === 'home';
+
+/** How far a sign may stand beside its place to be read, in its own heights. */
+const ASIDE = 1.1;
+
+/**
+ * Moves signs of different kinds off one another, sideways, where a small step will do it.
+ *
+ * The big places stay where they are, and who gives way depends on nothing that a pointer changes:
+ * a sign that jumped aside as it was reached for would be a joke.
+ */
+export function spread(
+  signs: { readonly first: MapPin; px: number; readonly py: number; readonly half: number }[],
+  tall: number,
+): void {
+  const weight = ({ kind }: MapPin): number => (isWide({ kind }) ? 0 : kind === 'company' ? 2 : 1);
+  const order = [...signs].sort((a, b) => weight(a.first) - weight(b.first));
+  order.forEach((each, at) => {
+    for (const other of order.slice(0, at)) {
+      if (Math.abs(other.py - each.py) >= tall) continue;
+      const by = other.half + each.half - Math.abs(other.px - each.px);
+      if (by > 0 && by <= tall * ASIDE) each.px += each.px < other.px ? -by : by;
+    }
+  });
+}
+
+/** The sign under the pointer: the nearest, for signs that lie over one another. */
+export function signAt(
+  signs: readonly Sign[],
+  px: number,
+  py: number,
+  reachPx: number,
+): Sign | null {
+  let best: Sign | null = null;
+  let bestPx = reachPx;
+  for (const each of signs) {
+    const away = Math.hypot(each.px - px, each.py - py);
+    if (away <= bestPx) [best, bestPx] = [each, away];
+  }
+  return best;
 }
 
 export interface Box {
@@ -167,91 +267,140 @@ export function nameHeight(
   return null;
 }
 
-function dot(ctx: CanvasRenderingContext2D): void {
-  ctx.beginPath();
-  ctx.arc(0, 0, 3, 0, Math.PI * 2);
-  ctx.fillStyle = COMPANY_COLOUR;
-  ctx.fill();
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = '#ffffff';
-  ctx.stroke();
+/** What a place is, as a picture. A company on its own shows what it does. */
+export function iconOf(pin: MapPin): MapIcon {
+  const [only, ...more] = pin.within ?? [];
+  return only !== undefined && more.length === 0 ? only.type : pin.kind;
 }
 
-const COLOURS: Readonly<Record<MapPin['kind'], string>> = Object.freeze({
-  cafe: CAFE_COLOUR,
-  shop: SHOP_COLOUR,
-  company: COMPANY_COLOUR,
-});
+/** Half the height of a sign. */
+const HALF_PX = 10.5;
+
+/** What is written on it: how many places it stands for, where that is not one. */
+function signText({ pins }: PinGroup): string {
+  if (pins[0]?.kind === 'airport') return 'SFO';
+  const many = placesIn(pins);
+  return many > 1 ? String(many) : '';
+}
 
 function sign(
   ctx: CanvasRenderingContext2D,
-  kind: MapPin['kind'],
+  group: PinGroup,
   isGoal: boolean,
   isPicked: boolean,
 ): void {
+  const [first] = group.pins;
+  if (first === undefined) return;
+  const text = signText(group);
+  ctx.font = `750 12px ${FONT}`;
+  const half = text === '' ? HALF_PX : HALF_PX + 2 + ctx.measureText(text).width / 2;
+  const plate = (grow: number, colour: string): void => {
+    ctx.beginPath();
+    ctx.roundRect(
+      -half - grow,
+      -HALF_PX - grow,
+      (half + grow) * 2,
+      (HALF_PX + grow) * 2,
+      5.5 + grow,
+    );
+    ctx.fillStyle = colour;
+    ctx.fill();
+  };
   if (isGoal) {
-    ctx.beginPath();
-    ctx.arc(0, 0, 13, 0, Math.PI * 2);
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = INK;
-    ctx.stroke();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = WAYPOINT_COLOUR;
-    ctx.stroke();
+    plate(6, INK);
+    plate(4.6, WAYPOINT_COLOUR);
+  } else if (isPicked) {
+    plate(4.2, INK);
   }
-  ctx.beginPath();
-  ctx.roundRect(-8, -8, 16, 16, 4);
-  ctx.fillStyle = COLOURS[kind];
-  ctx.fill();
-  ctx.lineWidth = isPicked ? 2 : 1.2;
-  ctx.strokeStyle = '#ffffff';
-  ctx.stroke();
-  ctx.fillStyle = '#ffffff';
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  if (kind === 'cafe') {
-    ctx.moveTo(-4.5, -3);
-    ctx.lineTo(2.5, -3);
-    ctx.lineTo(1.7, 3.6);
-    ctx.lineTo(-3.7, 3.6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(2.8, -0.4, 2, -Math.PI / 2, Math.PI / 2);
-  } else if (kind === 'company') {
-    // An office block: two rows of windows and a door.
-    ctx.rect(-4, -5, 8, 10);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.fillStyle = COMPANY_COLOUR;
-    for (const x of [-2.4, 0.8]) {
-      for (const y of [-3.4, -0.6]) ctx.rect(x, y, 1.6, 1.6);
-    }
-    ctx.rect(-1, 2.4, 2, 2.6);
-    ctx.fill();
-    return;
-  } else {
-    ctx.rect(-4, -2.4, 8, 6.2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(0, -2.6, 2.2, Math.PI, 0);
+  plate(1.8, PAPER);
+  plate(0, PIN_COLOURS[first.kind]);
+  if (text !== '') {
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = PAPER;
+    ctx.fillText(text, -half + 18, 0.8);
+    ctx.translate(-half + 10, 0);
   }
-  ctx.stroke();
+  drawIcon(ctx, group.pins.length > 1 ? first.kind : iconOf(first), 14.5, PAPER);
 }
 
-function name(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  px: number,
-  y: number,
-  ratio: number,
+/** The story's amber light, or the job's. A ring, because the player is a pointed thing. */
+export function paintGoal(
+  { ctx, wide, high, ratio }: MapCanvas,
+  view: MapView,
+  goal: { readonly x: number; readonly z: number },
 ): void {
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineWidth = 3.5 * ratio;
+  // The ring as well as the dot, or half of it is cut off at the edge.
+  const inset = 14 * ratio;
+  ctx.save();
+  ctx.translate(
+    clampToEdge(mapScreenX(view, goal.x), wide, inset),
+    clampToEdge(mapScreenY(view, goal.z), high, inset),
+  );
+  ctx.scale(ratio, ratio);
+  for (const [radius, colour] of [
+    [12.5, INK],
+    [11, GOAL_COLOUR],
+    [7.5, INK],
+    [6, GOAL_COLOUR],
+  ] as const) {
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fillStyle = colour;
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Where the car was left: a car, from above, pointing the way it is parked. */
+export function paintCar(
+  { ctx, ratio }: MapCanvas,
+  view: MapView,
+  car: { readonly x: number; readonly z: number; readonly headingRad: number },
+): void {
+  ctx.save();
+  ctx.translate(mapScreenX(view, car.x), mapScreenY(view, car.z));
+  // Heading zero faces `+z`, which is screen-down. Canvas rotation is clockwise and a heading is
+  // not, so it negates.
+  ctx.rotate(-car.headingRad);
+  ctx.scale(ratio, ratio);
+  ctx.beginPath();
+  ctx.roundRect(-5.5, -9.5, 11, 19, 3.5);
+  ctx.fillStyle = '#e0574f';
+  ctx.fill();
+  ctx.lineWidth = 1.8;
   ctx.strokeStyle = INK;
-  ctx.strokeText(text, px, y);
+  ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.fillRect(-3.6, 1.6, 7.2, 3);
+  ctx.fillRect(-3.4, -6.4, 6.8, 2);
+  ctx.restore();
+}
+
+/** The player: an arrow on a white disc, which nothing else on the map is. */
+export function paintPlayer(
+  { ctx, ratio }: MapCanvas,
+  view: MapView,
+  player: { readonly x: number; readonly z: number; readonly headingRad: number },
+): void {
+  ctx.save();
+  ctx.translate(mapScreenX(view, player.x), mapScreenY(view, player.z));
+  ctx.scale(ratio, ratio);
+  ctx.beginPath();
+  ctx.arc(0, 0, 13, 0, Math.PI * 2);
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(text, px, y);
+  ctx.fill();
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.rotate(-player.headingRad);
+  ctx.beginPath();
+  ctx.moveTo(0, 9);
+  ctx.lineTo(-6, -6.5);
+  ctx.lineTo(0, -3.2);
+  ctx.lineTo(6, -6.5);
+  ctx.closePath();
+  ctx.fillStyle = '#e2700c';
+  ctx.fill();
+  ctx.restore();
 }

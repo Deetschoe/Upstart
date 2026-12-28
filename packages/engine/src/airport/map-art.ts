@@ -67,7 +67,6 @@ export function mapArt(): MapArt {
     ]),
     names: Object.freeze([
       name('Mission', -120, 1620, 9000, false, 2000),
-      name('Downtown', 2050, -1000, 9000, false, 2000),
       name('San Francisco', 300, -500, 40000, false, 9000),
       name('Daly City', -900, 3300, 14000),
       name('San Bruno Mountain', -100, 7200, 14000),
