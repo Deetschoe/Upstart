@@ -460,7 +460,12 @@ function machine(c: Brush, one: Machine): void {
   c.fillStyle = back;
   c.fillRect(17, 43, 126, 106);
   const title = { fortune: 'FORTUNES', laugh: 'HA HA HA', arm: 'HOW STRONG', piano: 'PIANO' }[one];
-  write(c, title, 80, 24, { font: `700 21px ${SERIF}`, colour: '#f4d58a', align: 'center' });
+  write(c, title, 80, 24, {
+    font: `700 21px ${SERIF}`,
+    colour: '#f4d58a',
+    align: 'center',
+    max: 122,
+  });
   if (one === 'piano') {
     fill(c, '#f3e6c4', 34, 50, 92, 60);
     const roll = dice(66);
