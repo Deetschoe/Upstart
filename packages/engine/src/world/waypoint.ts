@@ -9,7 +9,7 @@ import type { SceneBudget } from '../render/scene-budget.js';
 import { WAYPOINT_COLOUR, type MapPin } from '../ui/map-pins.js';
 import { createBeacon, edgeHint } from './beacon.js';
 
-/** This near, he can see the door for himself. */
+/** This near, he can see the door for himself. A park or a tower says for itself how near. */
 const ARRIVED_M = 7;
 const TEAL = [0.15, 0.85, 0.78] as const;
 
@@ -30,6 +30,8 @@ export interface Waypoint {
   readonly at: MapPin | null;
   /** Goes to a pin, or stops going there if it is already the one. */
   toggle(pin: MapPin): void;
+  /** Nowhere to go to any more: the player is there, or in another world. */
+  clear(): void;
   update(frame: WaypointFrame): void;
   dispose(): void;
 }
@@ -58,11 +60,19 @@ export function createWaypoint(budget: SceneBudget, container: HTMLElement): Way
     toggle(pin): void {
       at = at?.id === pin.id ? null : pin;
     },
+    clear(): void {
+      at = null;
+    },
     update({ pins, x, z, groundY, camera, quiet, otherwise = null }): void {
       if (at !== null) {
         const { id } = at;
-        const arrived = Math.hypot(at.x - x, at.z - z) < ARRIVED_M;
-        if (arrived || !pins.some((pin) => pin.id === id)) at = null;
+        const nearM = at.nearM ?? ARRIVED_M;
+        const arrived = [at, at.stand ?? at].some(
+          (there) => Math.hypot(there.x - x, there.z - z) < nearM,
+        );
+        // A bare spot is on nobody's list. It is there for as long as somebody wants to go to it.
+        const isGone = at.kind !== 'spot' && !pins.some((pin) => pin.id === id);
+        if (arrived || isGone) at = null;
       }
       const goal = at ?? otherwise;
       if (goal === null || quiet) {

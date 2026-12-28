@@ -6,9 +6,9 @@ import { DOORS } from './doors.js';
 
 const pinsIn = (world: WorldKind): readonly MapPin[] =>
   Object.freeze(
-    DOORS.filter((door) => door.world === world).map(({ id, name, stand }) => {
+    DOORS.filter((door) => door.world === world).map(({ id, name, stand, headingRad }) => {
       const kind = id === 'corner-store' || id === 'clothes-shop' ? 'shop' : 'cafe';
-      return Object.freeze({ id, name, kind, x: stand.x, z: stand.z });
+      return Object.freeze({ id, name, kind, x: stand.x, z: stand.z, headingRad });
     }),
   );
 
