@@ -39,6 +39,8 @@ export interface Region {
 export interface Fences {
   /** Whether one stands where the first of these ends and the second begins. */
   between(label: number, other: number): boolean;
+  /** Whether the line between the two runs under the houses, where a metre more or less is nothing. */
+  isHidden(label: number, other: number): boolean;
   /** Whether a cell has a house on it, which is fence enough. */
   isBuilt(cell: number): boolean;
 }

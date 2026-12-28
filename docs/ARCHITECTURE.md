@@ -308,6 +308,13 @@ the coarse ground, the index and the far files round the player first, near squa
 them back at 1450 m. The ground of a square is asked for before its houses (`outer/height-tiles.ts` keeps the last few), and a jump on the map waits behind the fade until it is there. Where
 none is loaded the coarse ground answers, so there is a floor everywhere.
 
+**What is inside a block** is `layYards` in `outer/bake/yards.ts`: stone from the kerb to the front doors, gardens
+behind homes, lots behind sheds, turf where nobody built. It writes them on the land map of `world/sf-land-map.ts`,
+and `cutLand` puts a fence wherever a garden meets a pavement. The beds, decks and lots are painted by
+`render/sf-ground-shader.ts` from the number on the land (`YARDS_MARK`, `LOTS_MARK`, `FENCE_MARK`), at no draw call.
+The trees behind the houses are `outer/bake/yard-trees.ts`. `outer/districts.ts` says what colours a part of town is
+painted in.
+
 **A street that crosses the edge has one owner on each side.** `outer/bake/plan.ts` bends ours onto the end of the
 model's, and lays an _apron_ inside the edge where the model stops short. `outer/seams.test.ts` measures the drawn
 tar on both sides of the line.

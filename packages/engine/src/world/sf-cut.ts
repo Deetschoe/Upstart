@@ -30,13 +30,15 @@ const QUAY_FOOT_M = -0.5;
 const SLACK = 1.05;
 /** The same for the copy that is seen from a few streets away, where two metres are a pixel. */
 export const FAR_SLACK = 3.5;
+/** Where one ends and another begins behind a front door, under the house, hardly matters. */
+const HIDDEN_SLACK = 2;
 /** A square that is bent by less than this is flat. */
 const BENT_M = 0.02;
 /** A fence, and how much of it goes in behind the house it ends at. */
 const FENCE_M = 1.8;
 const FENCE_IN_M = 0.4;
-/** A gap too narrow to get a hand through needs none. */
-const LEAST_FENCE_M = 0.5;
+/** A slit between two houses needs none: it is dark, and nobody fits through. */
+const LEAST_FENCE_M = 1.2;
 /** One that is only walked against has a post this often, for the grid of heights to find. */
 const POST_M = 1.4;
 const CM = 100;
@@ -94,10 +96,12 @@ class Sheet {
     }
     const awayX = x * this.horizontalScale - frame.x;
     const awayY = y * this.horizontalScale - frame.y;
+    const isYard = region.kind === null && region.detail === YARDS;
+    const measured = isYard ? tenths : centimetres;
     this.facade.push(
-      centimetres(awayX * frame.ux + awayY * frame.uy + FRAME_SPARE_M),
-      centimetres(awayY * frame.ux - awayX * frame.uy + FRAME_SPARE_M),
-      region.kind === null && region.detail === YARDS
+      measured(awayX * frame.ux + awayY * frame.uy + FRAME_SPARE_M),
+      measured(awayY * frame.ux - awayX * frame.uy + FRAME_SPARE_M),
+      isYard
         ? YARDS_MARK + halfMetres(frame.wideM)
         : halfMetres(frame.longM) * 256 + halfMetres(frame.wideM),
       0,
@@ -107,7 +111,7 @@ class Sheet {
   /** A corner of a fence, by how far along it and how high up it is. */
   board(x: number, y: number, z: number, normal: Vector3, alongM: number, highM: number): void {
     this.corner(x, y, z, normal, PLAIN, NOTHING);
-    this.facade.splice(-4, 4, centimetres(alongM), centimetres(highM), FENCE_MARK, 0);
+    this.facade.splice(-4, 4, tenths(alongM), tenths(highM), FENCE_MARK, 0);
   }
 
   build(): BufferGeometry {
@@ -130,6 +134,11 @@ class Sheet {
 
 function centimetres(metres: number): number {
   return Math.min(MAX_CM, Math.max(0, Math.round(metres * CM)));
+}
+
+/** Centimetres again, to the nearest ten: enough for grass and boards, and shorter to write down. */
+function tenths(metres: number): number {
+  return centimetres(Math.round(metres * 10) / 10);
 }
 
 function halfMetres(metres: number): number {
@@ -224,6 +233,7 @@ export function cutLand(
         isWet,
         slack,
         (label, other) => map.fences?.between(label, other) ?? false,
+        (label, other) => (map.fences?.isHidden(label, other) === true ? HIDDEN_SLACK : 1),
       );
       for (const { label, triangles } of pieces) {
         const wet = isWet(label);
@@ -440,6 +450,8 @@ export function takeApart(
   isWet: (label: number) => boolean,
   slack = SLACK,
   isFenced: (label: number, other: number) => boolean = () => false,
+  /** How many times the slack a line between two regions has. The same whichever comes first. */
+  looseness: (label: number, other: number) => number = () => 1,
 ): Pieces {
   const { cols, rows } = square;
   const inside = (col: number, row: number): number =>
@@ -506,7 +518,11 @@ export function takeApart(
             .find((to) => leftOf(x, y, to) === label)!;
         } while (x !== startX || y !== startY || way !== startWay);
 
-        const line = simplified(raw, isFixed, slack);
+        // Where the region on the right changes is a fixed point, so there is one to every line.
+        const line = simplified(raw, isFixed, ({ at }) => {
+          const other = rights[at]!;
+          return other < 0 ? slack : slack * looseness(label, other);
+        });
         if (!isWet(label)) {
           line.forEach((from, i) => {
             const to = line[(i + 1) % line.length]!;
@@ -562,7 +578,8 @@ interface Kept extends MapPoint {
 function simplified(
   raw: readonly MapPoint[],
   isFixed: (x: number, y: number) => boolean,
-  slack: number,
+  /** By the step a line starts with, seen from the region it goes round. */
+  slackFrom: (step: Kept) => number,
 ): readonly Kept[] {
   const points = raw.map((point, at): Kept => ({ ...point, at }));
   let fixed = points.filter(({ x, y }) => isFixed(x, y));
@@ -588,7 +605,7 @@ function simplified(
     }
     // Always from the same end, or the region on the other side would keep other corners.
     const isTurned = isBefore(to, from);
-    const kept = plainer(isTurned ? [...arc].reverse() : arc, slack);
+    const kept = plainer(isTurned ? [...arc].reverse() : arc, slackFrom(from));
     return (isTurned ? [...kept].reverse() : kept).slice(0, -1);
   });
 }

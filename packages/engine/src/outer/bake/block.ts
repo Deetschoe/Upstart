@@ -7,7 +7,7 @@
  */
 import { BufferAttribute, BufferGeometry, Mesh, Object3D } from 'three';
 
-import { SF_LODS, type SfLod } from '../../world/sf-chunks.js';
+import { SF_LODS, type SfClose, type SfLod } from '../../world/sf-chunks.js';
 import { cutLand, FAR_SLACK, sinkWalls } from '../../world/sf-cut.js';
 import { mapLand } from '../../world/sf-land-map.js';
 import { heightAt, type Survey } from '../../world/sf-land.js';
@@ -30,20 +30,37 @@ import { layYards, type Wild } from './yards.js';
  * times as much of this city to download, and from anywhere in it most is on the horizon.
  */
 export const OUTER_LODS: readonly SfLod[] = Object.freeze([
-  { ...SF_LODS[0]!, errorM: 3, leastAreaM2: 40, stepM: 0.5, facadeCm: 100 },
+  {
+    ...SF_LODS[0]!,
+    errorM: 4,
+    leastAreaM2: 60,
+    roadErrorM: 1,
+    landErrorM: 1.6,
+    stepM: 0.5,
+    facadeCm: 100,
+  },
   {
     ...SF_LODS[1]!,
     errorM: 7,
     leastAreaM2: 110,
     roadErrorM: 2,
-    landErrorM: 2,
+    landErrorM: 3,
     liftM: 4,
     stepM: 1,
   },
 ]);
 
-/** Land past the block that is worked out with it, so that nothing changes along the cut. */
-const MARGIN_M = 90;
+/**
+ * Surveyed one by one, two houses in a row are a hand apart, and no eye gets in there. Nor were
+ * they measured to the centimetre.
+ */
+export const OUTER_CLOSE: SfClose = Object.freeze({
+  touching: { gapM: 0.25, shortM: 0.1 },
+  houseStepM: 1 / 8,
+});
+/** Land past the block that is worked out with it: the longest run of houses, or its yards would
+ * be parted one way on this side of the cut and another way on the other. */
+const MARGIN_M = 200;
 /** Where our ribbon lies on a bit of the model's, it is the one on top. */
 const APRON_LIFT_M = 0.03;
 const DEEP_M = -1000;

@@ -56,7 +56,7 @@ try {
   const { boxOf, isInBox, isOuter, squareAt, squareName, MODEL_BOX, OUTER_BOX } =
     await load('outer/ground.ts');
   const { AREAS, squaresOf } = await load('outer/areas/index.ts');
-  const { bakeOuterBlock, OUTER_LODS } = await load('outer/bake/block.ts');
+  const { bakeOuterBlock, OUTER_LODS, OUTER_CLOSE } = await load('outer/bake/block.ts');
   const { LED_M } = await load('outer/bake/plan.ts');
   const { withoutWalls } = await load('outer/walls.ts');
   const { cutSfChunks, SF_GRID_M } = await load('world/sf-chunks.ts');
@@ -122,7 +122,7 @@ try {
         beside.map(([dx, dz]) => nameOf(dx, dz)).find((name) => names.has(name)) ?? nameOf(0, 0)
       );
     };
-    const chunks = cutSfChunks(root, simplify, nameAt, OUTER_LODS);
+    const chunks = cutSfChunks(root, simplify, nameAt, OUTER_LODS, OUTER_CLOSE);
     const frame = { min: { x: box.minX, z: box.minZ }, max: { x: box.maxX, z: box.maxZ } };
     const field = bakeSfHeightfield(measured, undefined, frame);
     const isRoad = bakeSfRoads(measured, field);

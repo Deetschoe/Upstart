@@ -33,7 +33,7 @@ export type Wild = 'grass' | 'lots';
 const STEP_M = 0.4;
 const FRONT_M = 12;
 /** The paving goes in under the front of a house, so that no far copy shows a strip of lawn. */
-const UNDER_M = 1.5;
+const UNDER_M = 2.5;
 /** A gap belongs to the houses this close on either side. */
 const BESIDE_M = 5;
 /** A house this much further back than those beside it has a garden in front, not a forecourt. */
@@ -104,6 +104,11 @@ export function layYards(
     between: (label, other) => {
       const [here, there] = [regions[label]!, regions[other]!];
       return here.kind === null && here.detail === YARDS && there !== here;
+    },
+    isHidden: (label, other) => {
+      const isStone = (at: number): boolean => at === forecourt;
+      const isInside = (at: number): boolean => regions[at]!.kind === null;
+      return (isStone(label) && isInside(other)) || (isStone(other) && isInside(label));
     },
     isBuilt: (cell) => built[cell] !== 0,
   };

@@ -22,7 +22,7 @@ if (sources === undefined) throw new Error('Say which folder the downloads are i
 const TABLE = 'https://data.sfgov.org/resource/ynuv-fyni.json';
 const PAGE = 20_000;
 /** Out of a straight line by less than this, a corner is the surveyor's hand and not the house. */
-const STRAIGHT_M = 0.35;
+const STRAIGHT_M = 0.55;
 const LEAST_M2 = 14;
 const LEAST_YARD_M2 = 80;
 const LEAST_HIGH_M = 2.2;

@@ -77,6 +77,15 @@ export interface SfLod extends SfGap {
 /** Two walls this close are touching, and neither can be seen by anybody. */
 const TOUCHING = Object.freeze({ gapM: 0.05, shortM: 0.02 });
 
+/** What even the copy for close by leaves out. */
+export interface SfClose {
+  /** How near two walls that face each other are when neither is worth drawing. */
+  readonly touching: SfGap;
+  /** What the corners of houses are rounded to: whole steps of {@link SF_GRID_M}. */
+  readonly houseStepM: number;
+}
+const CLOSE: SfClose = Object.freeze({ touching: TOUCHING, houseStepM: SF_GRID_M });
+
 /** Two points closer than this are the same point. */
 const SAME_M = 0.02;
 /** The side of the squares walls are looked up by. Longer than most walls and any gap. */
@@ -590,12 +599,13 @@ export function cutSfChunks(
   simplify: Simplify,
   nameAt: (x: number, z: number) => string = squareOf,
   lods: readonly SfLod[] = SF_LODS,
+  close: SfClose = CLOSE,
 ): SfChunk[] {
   const squares = new Map<string, Map<Layer, number[]>>();
   // The export cuts its biggest layer wherever a buffer filled up, which can be mid-house.
   for (const layer of joinBuildings(layersOf(root))) {
     sortIntoSquares(
-      layer.building ? { ...layer, indices: withoutFacing(layer, TOUCHING) } : layer,
+      layer.building ? { ...layer, indices: withoutFacing(layer, close.touching) } : layer,
       squares,
       nameAt,
     );
@@ -621,7 +631,7 @@ export function cutSfChunks(
     const exact = new PartBuilder(centre, square.keys());
     for (const [layer, indices] of square) {
       if (layer.only !== 'far') {
-        exact.add(layer, indices);
+        exact.add(layer, indices, 0, layer.building ? close.houseStepM : SF_GRID_M);
       }
     }
     const levels = [exact.build()];

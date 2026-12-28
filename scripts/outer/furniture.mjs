@@ -6,6 +6,7 @@
  *   node scripts/outer/furniture.mjs --check    write nothing, and fail if that is out of date
  *
  * The same rules as `scripts/sf-furniture.mjs`, over the squares `bake.mjs` made, nine at a time.
+ * The gardens inside the blocks get their trees from `outer/bake/yard-trees.ts`.
  * What an area of `outer/areas/` keeps bare stays bare. Run it after every bake of the squares.
  */
 import { readFile, writeFile } from 'node:fs/promises';
@@ -36,6 +37,7 @@ const vite = await createServer({
 try {
   const load = (path) => vite.ssrLoadModule(`/packages/engine/src/${path}`);
   const { planFurniture } = await load('world/sf-furniture-plan.ts');
+  const { plantYards } = await load('outer/bake/yard-trees.ts');
   const codec = await load('world/sf-furniture.ts');
   const { isKeptBare } = await load('outer/areas/index.ts');
   const { boxOf, isInBox, squareAt, squareName } = await load('outer/ground.ts');
@@ -53,7 +55,7 @@ try {
     const city = await readCity(ROOT, files);
     if (city.count === 0) continue;
     const boxes = new Map(block.map((square) => [squareName(square), boxOf(square)]));
-    for (const item of planFurniture(city, [], [])) {
+    for (const item of [...planFurniture(city, [], []), ...plantYards(city)]) {
       const box = boxes.get(squareName(squareAt(item.x, item.z)));
       if (box === undefined || !isInBox(box, item.x, item.z)) continue;
       if (!isKeptBare(item.x, item.z)) items.push(item);
