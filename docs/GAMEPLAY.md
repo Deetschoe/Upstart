@@ -799,10 +799,11 @@ there.
 
 **Go here is only in Free Roam** (`world/sf-landing.ts`). It fades, and you stand at the nearest safe
 place: pavement first, then a street or open ground, never a roof, water, a wall or a freeway where
-there is anything else, with your back to the houses. At a company, a café or home it is outside the
-door, facing it. Whatever you were driving, riding or flying stays behind, and your car comes to a kerb
-nearby if there is one. In a career, the story and the Mission it is not offered, a press on the map
-moves the waypoint, and two presses zoom: getting there is part of the game.
+there is anything else, with your back to the houses. At a company, a café or home it is on the
+doorstep, facing the door, nearly always with the prompt to go in already up. Whatever you were
+driving, riding or flying stays behind, and your car comes to a kerb nearby if there is one. In a
+career, the story and the Mission it is not offered, a press on the map moves the waypoint, and two
+presses zoom: getting there is part of the game.
 
 **The waypoint** is a teal beam in the street and an arrow with the distance at the edge of the screen
 (`world/waypoint.ts`). It goes away when you arrive, and while the story is showing you somewhere itself.

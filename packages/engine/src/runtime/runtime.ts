@@ -3233,7 +3233,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     mapTrip.run(() => {
       const preview = sfPreview;
       if (preview === null || health <= 0) return;
-      layers?.vacate();
       const landing = (x: number, z: number): Pose | null => {
         landingBlockers.refresh(x, z);
         return landingFor(
@@ -3257,6 +3256,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         spot = landing(spot.x, spot.z);
       }
       if (spot === null) return;
+      // Not before there is somewhere to go: a room that was left is not there to stay in.
+      layers?.vacate();
       if (mode === 'driving') {
         exitVehicle();
         releaseSharedDrive();

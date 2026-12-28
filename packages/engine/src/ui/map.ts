@@ -182,6 +182,8 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   let movedAtMs = 0;
   let lastMs = 0;
   let isLandDirty = true;
+  /** The map comes up in one frame and its signs in the next, which nobody can see. */
+  let isFirstFrame = true;
   let landAtMs = -Infinity;
 
   let filter: MapFilter = readFilter(localStorage);
@@ -609,6 +611,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
 
   function show(): void {
     open = true;
+    isFirstFrame = true;
     back.style.display = 'block';
     fit();
     hand = keys.reset();
@@ -689,7 +692,8 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
         land.paint(from, look, view, landOn);
       }
     }
-    paintSigns(now);
+    if (!isFirstFrame) paintSigns(now);
+    isFirstFrame = false;
     point();
     nameKeys(now);
     placeCard(now);

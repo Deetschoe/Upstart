@@ -55,7 +55,8 @@ describe('coming down somewhere', () => {
 
   it('looks at the door it was sent to, from outside it', () => {
     const spot = findDoorLanding(street, { x: 8, z: 0, headingRad: -Math.PI / 2 });
-    expect(spot?.x).toBeLessThan(6);
+    // Near enough to be asked in, and not in the doorway.
+    expect(spot?.x).toBeCloseTo(6.4, 1);
     expect(Math.sin(spot?.headingRad ?? 0)).toBeGreaterThan(0.9);
   });
 });
@@ -94,13 +95,18 @@ describe.skipIf(!existsSync(GROUND))('coming down in San Francisco', async () =>
   });
 
   /** Dry, off the freeway, with room to turn round, and no roof: there is a way to a street. */
-  function expectSafe(spot: { readonly x: number; readonly z: number }, from: string): void {
+  /** @param roomM Level ground on every side: elbow room, or shoulders in front of a door. */
+  function expectSafe(
+    spot: { readonly x: number; readonly z: number },
+    from: string,
+    roomM = 1.5,
+  ): void {
     const { x, z } = spot;
     expect(['pavement', 'road', 'yard'], from).toContain(surfaceAt(x, z));
     const y = city.heightAt(x, z);
     for (let turn = 0; turn < 8; turn += 1) {
       const [dx, dz] = [Math.sin((turn * Math.PI) / 4), Math.cos((turn * Math.PI) / 4)];
-      const rise = Math.abs(city.heightAt(x + dx * 1.5, z + dz * 1.5) - y);
+      const rise = Math.abs(city.heightAt(x + dx * roomM, z + dz * roomM) - y);
       expect(rise, from).toBeLessThanOrEqual(SF_STEP_M);
     }
   }
@@ -167,17 +173,21 @@ describe.skipIf(!existsSync(GROUND))('coming down in San Francisco', async () =>
       z: door.z + Math.cos(door.headingRad) * STAND_M,
     }));
     const airport = { x: 0, z: 0, headingRad: 0 };
+    let asked = 0;
     for (const pin of [...doors, ...PLACE_PINS.city, ...SIGHT_PINS]) {
       const spot = landingFor(pin, city, airport);
       expect(spot, pin.id).not.toBeNull();
       if (spot === null || pin.kind === 'airport') continue;
-      expectSafe(spot, pin.id);
+      expectSafe(spot, pin.id, pin.headingRad === undefined ? 1.5 : 0.3);
       if (pin.headingRad === undefined) continue;
       expect(Math.hypot(spot.x - pin.x, spot.z - pin.z), pin.id).toBeLessThan(6);
       // Outside: on the side of the wall that the door opens to.
       const out =
         (spot.x - pin.x) * Math.sin(pin.headingRad) + (spot.z - pin.z) * Math.cos(pin.headingRad);
       expect(out, pin.id).toBeGreaterThan(0);
+      if (Math.hypot(spot.x - pin.x, spot.z - pin.z) < 0.75) asked += 1;
     }
+    // Nearly always so near that the prompt to go in is already there.
+    expect(asked).toBeGreaterThan(doors.length * 0.85);
   }, 30_000);
 });

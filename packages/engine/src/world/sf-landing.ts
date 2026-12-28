@@ -367,9 +367,33 @@ export function findLanding(
   };
 }
 
-/** Past the doorstep, where the prompt to go in is a step away and the whole front is in view. */
+/** Past the doorstep, where there is room to come down. */
 const DOOR_OUT_M: readonly number[] = Object.freeze([3.4, 2.8, 4.2, 5]);
+/** From there he walks up to it, to where the prompt to go in is showing: a café's is the shortest. */
+const PROMPT_OUT_M = 1.6;
+const WALK_UP_STEPS = 12;
+/** Shoulders, not elbow room: he is as close to the wall as somebody who opens a door. */
+const SHOULDERS_M = 0.3;
 const DOOR_ALONG_M: readonly number[] = Object.freeze([0, 1.2, -1.2, 2.4, -2.4]);
+
+/** As far from one spot to another as somebody gets on foot without climbing or squeezing. */
+function walkUp(ground: LandingGround, from: Spot, to: Spot): Spot {
+  let at = from;
+  for (let step = 1; step <= WALK_UP_STEPS; step++) {
+    const part = step / WALK_UP_STEPS;
+    const next = { x: from.x + (to.x - from.x) * part, z: from.z + (to.z - from.z) * part };
+    const y = ground.heightAt(at.x, at.z);
+    if (ground.isBlocked(next.x, next.z)) return at;
+    for (let turn = 0; turn < 8; turn++) {
+      const angle = (turn * Math.PI) / 4;
+      const x = next.x + Math.sin(angle) * SHOULDERS_M;
+      const z = next.z + Math.cos(angle) * SHOULDERS_M;
+      if (ground.isSea(x, z) || Math.abs(ground.heightAt(x, z) - y) > SF_STEP_M) return at;
+    }
+    at = next;
+  }
+  return at;
+}
 
 /** Outside a door and looking at it. `headingRad` of the door is the way out of it. */
 export function findDoorLanding(ground: LandingGround, door: Landing): Landing | null {
@@ -381,7 +405,12 @@ export function findDoorLanding(ground: LandingGround, door: Landing): Landing |
       const spot = { x: door.x + sin * out + cos * along, z: door.z + cos * out - sin * along };
       const cost = survey.costOf(spot.x, spot.z);
       // Not in the traffic while there is any pavement.
-      if (cost !== null && cost < COST_M.road) return { ...spot, headingRad: towards(spot, door) };
+      if (cost === null || cost >= COST_M.road) continue;
+      const at = walkUp(ground, spot, {
+        x: door.x + sin * PROMPT_OUT_M,
+        z: door.z + cos * PROMPT_OUT_M,
+      });
+      return { ...at, headingRad: towards(at, door) };
     }
   }
   return findLanding(ground, door.x + sin * 3, door.z + cos * 3, door);

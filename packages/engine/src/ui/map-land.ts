@@ -129,6 +129,9 @@ const SHARP_MAX = 1500;
 /** How long the map has to hold still before a sharp picture of it is worth starting. */
 const SETTLE_MS = 90;
 
+/** Samples between two looks at the clock, which take a fifth of a millisecond or so. */
+const CRUMB = 160;
+
 /** The sun of every printed map is in the north-west. How much a slope of one in one shows. */
 const SHADE = 26;
 const SHADE_MAX = 18;
@@ -139,7 +142,7 @@ const ROAD_FILL = '#f6cf7d';
 const GRID_COLOUR = 'rgba(23,35,58,.08)';
 const BOX_EDGE = 'rgba(23,35,58,.35)';
 
-/** A picture of part of the world, sampled a few rows at a time and kept. */
+/** A picture of part of the world, sampled a little at a time and kept. */
 interface Picture {
   readonly bounds: MapBounds;
   readonly canvas: HTMLCanvasElement;
@@ -148,6 +151,10 @@ interface Picture {
   /** The heights of the row before, which the sun is blocked by. */
   readonly above: Float32Array;
   row: number;
+  /** How far along the row, and the height of the last sample in it. */
+  col: number;
+  west: number;
+  line: ImageData | null;
 }
 
 function picture(bounds: MapBounds, perM: number): Picture {
@@ -155,14 +162,24 @@ function picture(bounds: MapBounds, perM: number): Picture {
   canvas.width = Math.max(1, Math.round((bounds.maxX - bounds.minX) / perM));
   canvas.height = Math.max(1, Math.round((bounds.maxZ - bounds.minZ) / perM));
   const above = new Float32Array(canvas.width);
-  return { bounds, canvas, wide: canvas.width, high: canvas.height, above, row: 0 };
+  return {
+    bounds,
+    canvas,
+    wide: canvas.width,
+    high: canvas.height,
+    above,
+    row: 0,
+    col: 0,
+    west: Number.NaN,
+    line: null,
+  };
 }
 
 function same(a: MapBounds, b: MapBounds): boolean {
   return a.minX === b.minX && a.maxX === b.maxX && a.minZ === b.minZ && a.maxZ === b.maxZ;
 }
 
-/** Samples rows until the time is up. True once the picture is whole. */
+/** Samples until the time is up. True once the picture is whole. */
 function sample(target: Picture, source: MapSource, untilMs: number): boolean {
   const { heightAt, surfaceAt } = source;
   const ctx = target.canvas.getContext('2d');
@@ -173,43 +190,43 @@ function sample(target: Picture, source: MapSource, untilMs: number): boolean {
   const world = source.bounds;
   // Far out a sample is tens of metres from the next, and every roof would be a cliff.
   const relief = SHADE / Math.max(4, stepX * 1.6);
+  const line = (target.line ??= ctx.createImageData(wide, 1));
+  const pixels = line.data;
   while (target.row < high && performance.now() < untilMs) {
-    const rows = Math.min(4, high - target.row);
-    const image = ctx.createImageData(wide, rows);
-    const pixels = image.data;
-    for (let row = 0; row < rows; row += 1) {
-      // Pixel centres, not corners: sampling the corner shifts the whole picture half a pixel
-      // north-west of the markers drawn on top of it.
-      const z = bounds.minZ + (target.row + row + 0.5) * stepZ;
-      const inZ = world === null || (z >= world.minZ && z <= world.maxZ);
-      const isFirst = target.row + row === 0;
-      let west = Number.NaN;
-      for (let col = 0; col < wide; col += 1) {
-        const x = bounds.minX + (col + 0.5) * stepX;
-        let colour: number = LAND.nothing;
-        let light = 0;
-        if (inZ && (world === null || (x >= world.minX && x <= world.maxX))) {
-          const height = heightAt(x, z);
-          colour =
-            surfaceAt === null ? mapHeightColour(height, source.rampM) : LAND[surfaceAt(x, z)];
-          if (surfaceAt !== null && colour !== LAND.sea) {
-            const north = isFirst ? height : (above[col] ?? height);
-            const rise = height - (Number.isNaN(west) ? height : west) + height - north;
-            light = Math.max(-SHADE_MAX, Math.min(SHADE_MAX, rise * relief));
-          }
-          west = height;
-          above[col] = height;
+    // Pixel centres, not corners: sampling the corner shifts the whole picture half a pixel
+    // north-west of the markers drawn on top of it.
+    const z = bounds.minZ + (target.row + 0.5) * stepZ;
+    const inZ = world === null || (z >= world.minZ && z <= world.maxZ);
+    const until = Math.min(wide, target.col + CRUMB);
+    for (let { col } = target; col < until; col += 1) {
+      const x = bounds.minX + (col + 0.5) * stepX;
+      let colour: number = LAND.nothing;
+      let light = 0;
+      if (inZ && (world === null || (x >= world.minX && x <= world.maxX))) {
+        const height = heightAt(x, z);
+        colour = surfaceAt === null ? mapHeightColour(height, source.rampM) : LAND[surfaceAt(x, z)];
+        if (surfaceAt !== null && colour !== LAND.sea) {
+          const north = target.row === 0 ? height : (above[col] ?? height);
+          const west = Number.isNaN(target.west) ? height : target.west;
+          const rise = height - west + height - north;
+          light = Math.max(-SHADE_MAX, Math.min(SHADE_MAX, rise * relief));
         }
-        const index = (row * wide + col) * 4;
-        // A clamped array: past white is white.
-        pixels[index] = (colour >> 16) + light;
-        pixels[index + 1] = ((colour >> 8) & 0xff) + light;
-        pixels[index + 2] = (colour & 0xff) + light;
-        pixels[index + 3] = 255;
+        target.west = height;
+        above[col] = height;
       }
+      const index = col * 4;
+      // A clamped array: past white is white.
+      pixels[index] = (colour >> 16) + light;
+      pixels[index + 1] = ((colour >> 8) & 0xff) + light;
+      pixels[index + 2] = (colour & 0xff) + light;
+      pixels[index + 3] = 255;
     }
-    ctx.putImageData(image, 0, target.row);
-    target.row += rows;
+    target.col = until;
+    if (until < wide) continue;
+    ctx.putImageData(line, 0, target.row);
+    target.row += 1;
+    target.col = 0;
+    target.west = Number.NaN;
   }
   return target.row >= high;
 }
@@ -388,6 +405,10 @@ function paintSouth(
     ctx.font = `${each.soft === true ? 'italic 600' : '750'} ${String(Math.round(size * ratio))}px ${FONT}`;
     const px = mapScreenX(view, each.x);
     const py = mapScreenY(view, each.z);
+    // Text is dear even where nobody sees it.
+    const reach = each.text.length * size * ratio;
+    const { width, height } = ctx.canvas;
+    if (px < -reach || px > width + reach || py < -reach || py > height + reach) continue;
     ctx.strokeText(each.text, px, py);
     ctx.fillStyle = each.soft === true ? INK_SOFT : INK;
     ctx.fillText(each.text, px, py);
