@@ -49,7 +49,7 @@ export const KEYBOARD_STORY_LABELS: StoryLabels = Object.freeze({
   punch: 'Q',
   sprint: 'Shift',
   slotPrevious: '1',
-  slotNext: '5',
+  slotNext: '7',
   place: 'B',
   buildPrevious: '[',
   buildNext: ']',
@@ -61,7 +61,7 @@ export const KEYBOARD_STORY_LABELS: StoryLabels = Object.freeze({
   boost: 'Space',
   handbrake: 'Shift',
   message: 'Enter',
-  slots: '1 to 5',
+  slots: '1 to 7',
   pause: 'Escape',
 });
 

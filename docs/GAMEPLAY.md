@@ -60,18 +60,18 @@ Only the Mission is multiplayer. The career, the story and Free Roam never open 
 | `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo                                             |
 | `F`       | **Do what the prompt says**: talk, enter, buy, ride, get in / out. Otherwise **use** the selected item |
 | `G` / `H` | **Say hello** / something cheeky to whoever is ahead. Hold the right mouse button to pick them first   |
-| `E`       | **Inventory.** Twenty slots, crafting, and your own character                                          |
+| `E`       | **Inventory.** Twenty-two slots, crafting, and your own character                                      |
 | `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it                                             |
 | `/`       | Chat, with the slash already typed. Straight to a command                                              |
 | `Z`       | **Look behind you**, held. On foot, flying, driving, and in a Waymore — see below                      |
 | `M`       | **Map.** Top-down, north-up, with you and the cafés on it — see below                                  |
-| `P`       | **Phone**, in a career and in Free Roam — see _Career and work in the city_                            |
+| `P`, `8`  | **Phone**, in a career and in Free Roam — see _Career and work in the city_                            |
 | `B`       | **Place a building** in front of you — see _Building_ below                                            |
 | `[` `]`   | Previous / next building in the catalogue                                                              |
 | `R`       | Turn the nearest placed building a twelfth of a turn                                                   |
 | `-` `=`   | Shrink / grow the nearest placed building                                                              |
 | `X`       | Remove the nearest placed building                                                                     |
-| `1`–`5`   | Select a quick slot — the five the strip draws                                                         |
+| `1`–`7`   | Select a quick slot — the seven the strip draws. `8` is the phone beside them                          |
 | `F3`      | Debug overlay. **Off on load.** Also a switch in the settings                                          |
 | `F4`      | Settings panel, top-right. Also the gear button — see below                                            |
 | `Escape`  | Closes what is open. With the pointer free: the **pause menu**                                         |
@@ -98,7 +98,7 @@ pad in use, and go back to keys at the next key press.
 | L2                  | **Focus** on somebody, held        | Descend                    | Brake and reverse, analogue |
 | R2 and L2 together  | —                                  | —                          | **Burnout**, or **drift**   |
 | L3                  | Sprint until the stick is released | —                          | —                           |
-| L1, R1              | Previous / next quick slot         | Previous / next quick slot | R1 is the **handbrake**     |
+| L1, R1              | Previous / next slot, or the phone | The same                   | R1 is the **handbrake**     |
 | D-pad left / right  | Previous / next building           | Previous / next building   | —                           |
 | D-pad up / down     | Place / turn a building            | Place / turn a building    | —                           |
 | R3, tapped          | Remove a building                  | Remove a building          | —                           |
@@ -424,19 +424,26 @@ Built, in `gameplay/trash.ts`, with the drawing in `trash-visuals.ts`, the shape
 
 ## Inventory
 
-- **Twenty slots, of which the first five are the quick bar.** Still no weight and no
+- **Twenty-two slots, of which the first seven are the quick bar.** Still no weight and no
   stacking — those are design constraints, not unfinished work. `gameplay/inventory.ts`, pure
   data with no Three.js in it.
-- `1`–`5` selects a **quick slot**, `F` consumes what is in it, `E` opens the screen. On a
+- `1`–`7` selects a **quick slot**, `F` consumes what is in it, `E` opens the screen. On a
   controller L1 / R1 step through the slots, Square consumes and Triangle opens the screen.
+- **The phone is the last tile of the bar and not a slot.** It stands a little apart, wherever there
+  is a phone, with its key on it and a red dot while something on it is unread. `8`, `P`, a click with
+  a free pointer, or Create held opens it. L1 / R1 stop at it as well, and Square opens it then.
+  Nothing can be put in its place and it cannot be dropped, eaten or crafted with, because the bag
+  does not know it exists: `gameplay/quick-bar.ts` is where the two meet. While it is in hand no slot
+  is, so Square never eats what is not lit.
 - **`select` is bounded by the quick bar, not by the slot count, and that is the invariant
-  the HUD rests on.** The strip along the bottom draws exactly the five slots `F` can reach,
+  the HUD rests on.** The strip along the bottom draws exactly the seven slots `F` can reach,
   so there is no state in which the player consumes something they were never shown. Storage
   is reached by opening the screen and moving an item down into the bar — dragged, clicked, or
   picked up and put down with `Enter`.
-- It grew from five to twenty because the catalogue grew. Five was enough when everything
-  carried was food or drink; buildings are carried the same way and are chosen from, not
-  eaten. The quick bar stayed at five so no binding a player already owns moved.
+- It grew because the catalogue grew. Five was enough when everything carried was food or drink;
+  buildings are carried the same way and are chosen from, not eaten. The quick bar went from five to
+  seven at its end, and the bag with it, so `1`–`5` are what they were, the laptop is still on `5`
+  and there are still fifteen slots of storage. The bag is not saved: each visit starts a new one.
 - A full inventory **refuses** a pickup rather than dropping the oldest item. Silently
   discarding something the player walked over is worse than not picking it up.
 
@@ -451,7 +458,7 @@ thing it does not do is fire while chat has the keyboard, which is the ordinary 
   is those two halves without letting go in between: a press picks up, a release over a
   _different_ cell puts down, a release over the same one leaves the item on the cursor.
   `Enter` is a click on whichever cell the keyboard cursor is on, arrows move it, `Tab` crosses
-  to the crafting grid, `1`–`5` choose the quick slot the HUD highlights, `E` or `Escape`
+  to the crafting grid, `1`–`7` choose the quick slot the HUD highlights, `E` or `Escape`
   closes.
 - **The mouse costs pointer lock, and that is the trade.** The follow camera holds the lock,
   and a locked pointer has no position to click a slot with — so opening the screen releases
@@ -463,9 +470,9 @@ thing it does not do is fire while chat has the keyboard, which is the ordinary 
   and in nothing else. Closing the screen puts it back in the bag along with the crafting grid,
   so there is no way to leave the panel holding something invisible.
 - **Storage on top, the quick bar underneath, past a gap.** Fifteen slots in three rows of
-  five, then the five the number keys reach — the same order the HUD strip draws them in
+  five, then the seven the number keys reach, centred under them — the same order the HUD strip draws them in
   along the bottom of the screen. The slots themselves are numbered the other way round
-  (`0`–`4` _are_ the quick bar), and `slotForVisual` is where the two orders are reconciled.
+  (`0`–`6` _are_ the quick bar), and `slotForVisual` is where the two orders are reconciled.
   The heading counts what is carried, so "how much can I hold" is answered in words as well
   as in boxes.
 - **Grey panel, bevelled boxes, no full-screen dim.** The panel used to be a dark translucent
@@ -685,8 +692,8 @@ than a second helping of the same punishment.
 
 `hud/hud.ts`, a DOM overlay — deliberately **separate from the F3 debug overlay**, which is
 a developer tool with a different owner and lifetime. It draws the health bar, the drunk
-meter (hidden at zero), the five-slot quick-bar strip — the quick bar only, never all twenty;
-see _Inventory_ — and a one-line context prompt that is almost always empty.
+meter (hidden at zero), the quick-bar strip with the phone at its end — the quick bar only,
+never the whole bag; see _Inventory_ — and a one-line context prompt that is almost always empty.
 
 **The prompt line used to be a control legend and is not one any more.** It cycled through
 how to punch a bag, how to eat, how to fly and how to board a car — each true, each taught in
@@ -1710,7 +1717,7 @@ where the companies on the map come from. What the player does with it:
   and is who to ask for work. The player's own desk is where a shift begins.
 - **Three kinds of work.** Reading changes on the laptop, a support queue against its customers'
   patience, and rounds with a parcel to real doors in the city, on foot or driving.
-- **The phone** (`P`, or Create held for a moment) has Messages, Jobs, Map, Bank and Calendar. `Q` and
+- **The phone** (`P`, `8`, its tile on the item bar, or Create held for a moment) has Messages, Jobs, Map, Bank and Calendar. `Q` and
   `E`, the numbers, or L1 and R1 change the app. Create tapped is still the map.
 - **Free Roam has the same work** without days, rent or a story: pay goes into the ordinary wallet,
   and good shifts open better paid work and more buildings.
@@ -1762,7 +1769,7 @@ same three ways are open again, so spending it all is never the end. Chapters pa
 **Being caught out.** The server, the chairs, the bike race, the flyers and the run to the outage are
 timed; running out restarts that step. So does being noticed or losing the copycat, or letting him
 get to the end of his route. Dying puts you back at the last checkpoint. A lost car or bike is put
-back near you, and used-up items are topped up, always into one of the five quick slots: a snack moves to the bag if
+back near you, and used-up items are topped up, always into one of the quick slots: a snack moves to the bag if
 your hands are full. A step that waits for somebody moves on by itself
 after two to four minutes beside them, with the usual answer if there was a decision in it. The pause
 menu can restart the step or skip the chapter.

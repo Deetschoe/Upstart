@@ -170,6 +170,9 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       prompt: () => screens.prompt() ?? companies.prompt?.() ?? null,
       interact: () => screens.interact() || companies.interact?.() === true,
       openPhone: () => companies.busy !== true && screens.openPhone(),
+      get phoneHasNews() {
+        return screens.phoneHasNews;
+      },
 
       get room() {
         return companies.room ?? null;

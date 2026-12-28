@@ -33,6 +33,7 @@ import { createCourierParcel, type CourierParcel } from './courier-parcel.js';
 import { createCourierRun, DROP_REACH_M, dropWithin, type CourierRun } from './courier-run.js';
 import { createFeedbackPanel } from './feedback-panel.js';
 import { createPagePanel } from './page-panel.js';
+import { watchPhoneNews } from './phone-news.js';
 import { createPhonePanel, type PhonePanel } from './phone-panel.js';
 import { createSupportPanel } from './support-panel.js';
 
@@ -63,6 +64,8 @@ export type WorkDone = (result: WorkResult, feedback: WorkFeedback) => void;
 export interface CareerScreens {
   /** False when something else is open. */
   openPhone(): boolean;
+  /** Whether a page of the phone counts something unread. Fit for every frame. */
+  readonly phoneHasNews: boolean;
   closePhone(): void;
   /**
    * Plays a shift, has it judged and shows what came of it. `done` runs when the player has read
@@ -195,7 +198,13 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
     if (run.result !== null && isClear && isStill) end(run.result);
   }
 
+  const hasNews = watchPhoneNews(director);
+
   return {
+    get phoneHasNews() {
+      return hasNews();
+    },
+
     openPhone(): boolean {
       if (panel !== null || isDisposed) return false;
       phone = createPhonePanel({

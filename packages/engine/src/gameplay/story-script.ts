@@ -1094,7 +1094,7 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze<Chapter[]>([
         goal: { kind: 'count', event: 'place', times: 1, withinM: 30 },
         supply: { item: 'building', count: 1 },
         marker: PARTY_LOT,
-        hint: 'Not in the first five slots? Open {inventory} and move it there.',
+        hint: 'Not in the first seven slots? Open {inventory} and move it there.',
       },
       {
         id: 'errands',

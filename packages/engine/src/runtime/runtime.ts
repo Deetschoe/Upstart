@@ -93,6 +93,7 @@ import {
   type Inventory,
   type ItemKind,
 } from '../gameplay/inventory.js';
+import { createQuickBar, type QuickBar } from '../gameplay/quick-bar.js';
 import { createDrunkenness } from '../gameplay/drunk.js';
 import { headingToTarget, nearestInArc } from '../gameplay/melee.js';
 import { spawnItemCommands, type SpawnKind } from '../gameplay/spawn-item.js';
@@ -902,7 +903,7 @@ const CAR_HIT_COOLDOWN_S = 1.2;
 /** How long a passing expression stays on the player's face. */
 const HURT_FACE_S = 0.8;
 const EATING_FACE_S = 2.2;
-/** The last quick slot. */
+/** On `5`, where it has always been, also now that there are quick slots after it. */
 const LAPTOP_SLOT = 4;
 const PUNCH_FACE_S = 0.6;
 
@@ -1679,9 +1680,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let trashSettled = false;
 
   const inventory: Inventory = createInventory();
-  // The last quick slot: out of the way of the food, and always there.
+  // Out of the way of the food, and always there.
   inventory.exchange(LAPTOP_SLOT, 'laptop');
-  const hud: Hud = createHud(container, { reduceMotion: () => accessibility.reduceMotion });
+  const quickBar: QuickBar = createQuickBar(inventory, { hasPhone });
+  const hud: Hud = createHud(container, {
+    reduceMotion: () => accessibility.reduceMotion,
+    onPhone: () => {
+      openPhone();
+    },
+  });
+  /** What the phone's tile shows. Rewritten in place each frame, like {@link quickView}. */
+  const phoneTile = { key: '', isHeld: false, isNew: false, isInHand: false };
   /**
    * The crafting grid, which is neither the bag nor the world.
    *
@@ -1748,7 +1757,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       craftResult = null;
     },
     onSelect: (index) => {
-      inventory.select(index);
+      quickBar.select(index);
     },
   });
   /**
@@ -1768,10 +1777,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** Last frame's screen state, so a close can be detected however it was triggered. */
   let screenWasOpen = false;
   /**
-   * The five slots the HUD strip draws, rebuilt in place each frame.
+   * The slots the HUD strip draws, rebuilt in place each frame.
    *
    * In place because this runs sixty times a second against a "heap growth ~0 MB/min" budget,
-   * and `slice` would hand the collector a fresh array every frame for a list of five.
+   * and `slice` would hand the collector a fresh array every frame for a list of seven.
    */
   const quickView: (ItemKind | null)[] = [];
 
@@ -3407,7 +3416,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         label: 'Phone',
         description: 'Messages, jobs and the bank',
         run: () => {
-          layers?.openPhone();
+          openPhone();
         },
       });
     }
@@ -4053,6 +4062,22 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return pinsShown;
   }
 
+  /**
+   * The phone, by its key, its tile, the use button or the pause menu. Not over something else
+   * that is open, nor for somebody who is dead or has left their body to build.
+   */
+  function openPhone(): void {
+    if (
+      hasPhone &&
+      health > 0 &&
+      !builder.active &&
+      !inventoryScreen.open &&
+      !map.open &&
+      !chat.open
+    )
+      layers?.openPhone();
+  }
+
   function layersBusy(): boolean {
     return travelling || (layers?.busy ?? false);
   }
@@ -4244,16 +4269,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // Dead is the third suppressor: "You died" with a character still answering WASD is a
     // corpse that moonwalks, and multiplayer respawn needs the lock to be real — input
     // resumes exactly when `applyNetRespawn` restores health, with no second flag to clear.
-    if (
-      hasPhone &&
-      typed.edges.phone &&
-      health > 0 &&
-      !detached &&
-      !inventoryScreen.open &&
-      !map.open &&
-      !chat.open
-    ) {
-      layers?.openPhone();
+    if (typed.edges.phone) {
+      openPhone();
     }
     const intent =
       detached || inventoryScreen.open || health <= 0
@@ -4574,25 +4591,26 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
 
     if (mode === 'onFoot') {
-      const slotBefore = inventory.selected;
+      const placeBefore = quickBar.position;
       if (intent.slot !== null) {
-        inventory.select(intent.slot);
+        quickBar.select(intent.slot);
       }
       if (pad.slotStep !== 0 && health > 0 && !detached) {
-        const count = inventory.quickSlots;
-        inventory.select((inventory.selected + pad.slotStep + count) % count);
+        quickBar.step(pad.slotStep > 0 ? 1 : -1);
       }
-      if (inventory.selected !== slotBefore) {
+      if (quickBar.position !== placeBefore) {
         haptics.play('slotTick');
-        hud.pulse(inventory.selected);
-        const inHand = inventory.held;
-        hud.note(inHand === null ? 'Empty slot' : ITEM_NAMES[inHand]);
+        hud.pulse(quickBar.position);
+        const inHand = quickBar.held;
+        hud.note(quickBar.isPhone ? 'Phone' : inHand === null ? 'Empty slot' : ITEM_NAMES[inHand]);
       }
-      if (intent.edges.consume && !vehicleEdgeSpent) {
+      if (intent.edges.consume && !vehicleEdgeSpent && quickBar.isPhone) {
+        openPhone();
+      } else if (intent.edges.consume && !vehicleEdgeSpent) {
         // `held` before `take`, which is what `held` is for: a building is not edible, and
         // taking first would mean putting it back into whichever slot happened to be free
         // rather than into the one it was already in.
-        const kind = inventory.held;
+        const kind = quickBar.held;
         if (kind !== null && layers?.useItem(kind) === true) {
           hud.pulse(inventory.selected);
         } else if (kind === 'laptop' || kind === 'boardingPass') {
@@ -4920,18 +4938,27 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     updateHaptics(intent);
     focusControl.draw();
 
-    // The strip draws the quick bar and nothing else. Twenty boxes along the bottom of the
-    // screen would be the inventory rather than a hint of it, and the five drawn here are
-    // exactly the five `F` can reach — see `gameplay/inventory.ts` for that invariant.
+    // The strip draws the quick bar and nothing else. Twenty-two boxes along the bottom of the
+    // screen would be the inventory rather than a hint of it, and the seven drawn here are
+    // exactly the seven `F` can reach — see `gameplay/inventory.ts` for that invariant.
     quickView.length = inventory.quickSlots;
     for (let index = 0; index < inventory.quickSlots; index += 1) {
       quickView[index] = inventory.slots[index] ?? null;
+    }
+    if (hasPhone) {
+      const { create, west } = gamepad.labels;
+      // In hand it is used like anything else that is. Only a pad can have it there.
+      phoneTile.key = !padInUse ? 'P' : quickBar.isPhone ? west : create;
+      phoneTile.isHeld = padInUse && !quickBar.isPhone;
+      phoneTile.isNew = layers?.phoneHasNews === true;
+      phoneTile.isInHand = quickBar.isPhone;
     }
     hud.update({
       health: health / MAX_HEALTH,
       drunk: drunkenness.level,
       slots: quickView,
-      selected: inventory.selected,
+      selected: quickBar.position,
+      phone: hasPhone ? phoneTile : null,
       prompt: currentPrompt(),
       dollars: wallet.dollars,
     });
@@ -5245,7 +5272,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     if (intent.edges.build && kind !== undefined) {
       const creative = gamemode.mode === 'creative';
-      if (creative || inventory.held === 'building') {
+      if (creative || quickBar.held === 'building') {
         // In front of the player and facing them back, so a placed building reads as put
         // *there* rather than dropped underfoot, and its front is the side you are looking at.
         // In front means on screen: somebody who walked towards the camera has their back to
@@ -5434,7 +5461,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // The one standing hint in the game, and it earns the exception the same way the prompt
     // line's docblock asks: seven keys are not discoverable, and a player who has chosen to
     // hold a building has already said they want to place it. It disappears with the item.
-    if (mode === 'onFoot' && (gamemode.mode === 'creative' || inventory.held === 'building')) {
+    if (mode === 'onFoot' && (gamemode.mode === 'creative' || quickBar.held === 'building')) {
       if (placed.items.length >= MAX_PLACED_BUILDINGS) {
         // The batch is a fixed allocation and `place` returns null past it. Without this, `B`
         // stops working and looks broken rather than full — which is the same discoverability
@@ -5519,13 +5546,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       held = next;
       padInUse ||= padInHand;
       gamepad.release();
-      if (!held && sfPreview !== null) {
+      // Not in a career, which is about the street. Its phone is on the bar with its key on it.
+      if (!held && sfPreview !== null && session !== 'career') {
         hud.note(
-          session === 'career'
-            ? `${padInUse ? `Hold ${gamepad.labels.create}` : 'P'} for your phone`
-            : padInUse
-              ? `${gamepad.labels.south} twice to fly, then ${gamepad.labels.leftTrigger} to come down · flick the stick twice to go fast`
-              : 'Space twice to fly · Shift down to land · W twice to go fast',
+          padInUse
+            ? `${gamepad.labels.south} twice to fly, then ${gamepad.labels.leftTrigger} to come down · flick the stick twice to go fast`
+            : 'Space twice to fly · Shift down to land · W twice to go fast',
           FLIGHT_HINT_MS,
         );
       }

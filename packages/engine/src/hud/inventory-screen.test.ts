@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { QUICK_SLOTS } from '../gameplay/inventory.js';
+import { INVENTORY_SLOTS, QUICK_SLOTS } from '../gameplay/inventory.js';
 import {
   CRAFT_RESULT_CURSOR,
   SCREEN_COLUMNS,
@@ -11,7 +11,7 @@ import {
   visualForSlot,
 } from './inventory-screen.js';
 
-/** The shipping shape: twenty slots in rows of five. */
+/** A plain grid of four rows of five, to try the arrows on. The bag itself has its own test. */
 const TOTAL = 20;
 
 describe('inventory screen navigation', () => {
@@ -59,6 +59,44 @@ describe('inventory screen navigation', () => {
   });
 });
 
+describe('the arrows on the bag as it is drawn', () => {
+  // Storage is 0-14 in three rows of five. The quick bar is 15-21, and sticks out one on each side.
+  const move = (cursor: number, code: string): number =>
+    moveCursor(cursor, code, INVENTORY_SLOTS, SCREEN_COLUMNS, QUICK_SLOTS);
+
+  it('goes from storage to the slot of the quick bar that is drawn under it, and back', () => {
+    for (let column = 0; column < SCREEN_COLUMNS; column += 1) {
+      expect(move(10 + column, 'ArrowDown')).toBe(16 + column);
+      expect(move(16 + column, 'ArrowUp')).toBe(10 + column);
+      expect(move(column, 'ArrowUp')).toBe(16 + column);
+      expect(move(16 + column, 'ArrowDown')).toBe(column);
+    }
+  });
+
+  it('goes from the two ends of the quick bar to the nearest of storage', () => {
+    expect(move(15, 'ArrowUp')).toBe(10);
+    expect(move(21, 'ArrowUp')).toBe(14);
+    expect(move(15, 'ArrowDown')).toBe(0);
+    expect(move(21, 'ArrowDown')).toBe(4);
+  });
+
+  it('wraps along the quick bar and along a row of storage', () => {
+    expect(move(21, 'ArrowRight')).toBe(15);
+    expect(move(15, 'ArrowLeft')).toBe(21);
+    expect(move(14, 'ArrowRight')).toBe(10);
+  });
+
+  it('can reach every slot from every other', () => {
+    const reached = new Set([0]);
+    for (const cursor of reached) {
+      for (const code of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
+        reached.add(move(cursor, code));
+      }
+    }
+    expect(reached.size).toBe(INVENTORY_SLOTS);
+  });
+});
+
 describe('the hint under the bag', () => {
   const pad = { confirm: 'Cross', crafting: 'R1', bag: 'L1', close: 'Triangle' };
 
@@ -75,29 +113,29 @@ describe('the hint under the bag', () => {
 
 describe('screen order', () => {
   it('draws storage first and the quick bar last, under the gap', () => {
-    // Fifteen storage slots fill the first three rows, so the bottom row is slots 0-4 — the
+    // Fifteen storage slots fill the first three rows, so the bottom row is slots 0-6 — the
     // ones the number keys reach, in the same place the HUD strip draws them.
-    expect(slotForVisual(0, TOTAL, QUICK_SLOTS)).toBe(5);
-    expect(slotForVisual(14, TOTAL, QUICK_SLOTS)).toBe(19);
-    expect(slotForVisual(15, TOTAL, QUICK_SLOTS)).toBe(0);
-    expect(slotForVisual(19, TOTAL, QUICK_SLOTS)).toBe(4);
+    expect(slotForVisual(0, INVENTORY_SLOTS, QUICK_SLOTS)).toBe(7);
+    expect(slotForVisual(14, INVENTORY_SLOTS, QUICK_SLOTS)).toBe(21);
+    expect(slotForVisual(15, INVENTORY_SLOTS, QUICK_SLOTS)).toBe(0);
+    expect(slotForVisual(21, INVENTORY_SLOTS, QUICK_SLOTS)).toBe(6);
   });
 
   it('is a bijection, so no slot is drawn twice and none is unreachable', () => {
     const drawn = new Set<number>();
-    for (let visual = 0; visual < TOTAL; visual += 1) {
-      const slot = slotForVisual(visual, TOTAL, QUICK_SLOTS);
-      expect(visualForSlot(slot, TOTAL, QUICK_SLOTS)).toBe(visual);
+    for (let visual = 0; visual < INVENTORY_SLOTS; visual += 1) {
+      const slot = slotForVisual(visual, INVENTORY_SLOTS, QUICK_SLOTS);
+      expect(visualForSlot(slot, INVENTORY_SLOTS, QUICK_SLOTS)).toBe(visual);
       drawn.add(slot);
     }
-    expect(drawn.size).toBe(TOTAL);
+    expect(drawn.size).toBe(INVENTORY_SLOTS);
   });
 
   it('folds an out-of-range position to the first cell rather than off the end', () => {
-    expect(slotForVisual(-1, TOTAL, QUICK_SLOTS)).toBe(0);
-    expect(slotForVisual(TOTAL, TOTAL, QUICK_SLOTS)).toBe(0);
-    expect(visualForSlot(-1, TOTAL, QUICK_SLOTS)).toBe(0);
-    expect(visualForSlot(TOTAL, TOTAL, QUICK_SLOTS)).toBe(0);
+    expect(slotForVisual(-1, INVENTORY_SLOTS, QUICK_SLOTS)).toBe(0);
+    expect(slotForVisual(INVENTORY_SLOTS, INVENTORY_SLOTS, QUICK_SLOTS)).toBe(0);
+    expect(visualForSlot(-1, INVENTORY_SLOTS, QUICK_SLOTS)).toBe(0);
+    expect(visualForSlot(INVENTORY_SLOTS, INVENTORY_SLOTS, QUICK_SLOTS)).toBe(0);
   });
 
   it('degenerates safely when the bag is all quick bar', () => {

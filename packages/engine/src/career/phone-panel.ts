@@ -7,6 +7,7 @@
  */
 
 import { formatDistance } from '../hud/objective.js';
+import { PHONE_CODES } from '../input/keyboard.js';
 import { el, keyHint, openPanel, type PlacePanel } from '../places/panel.js';
 import type { MenuPad } from '../ui/menu-pad.js';
 import type { WorldHost } from '../runtime/world-layer.js';
@@ -14,8 +15,6 @@ import type { CareerDirector, CareerTarget, PhoneApp, PhonePage, PhoneRow } from
 import { actionButton } from './page-panel.js';
 import { addCareerStyle } from './screens-style.js';
 
-/** By `code`, as the keyboard has it in the street. The same key puts the phone away. */
-export const PHONE_KEY = 'KeyP';
 /** A line longer than this is cut short until its row is opened. */
 const ONE_LINE = 46;
 
@@ -96,7 +95,8 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
         turnTo(asked.app, '');
         return true;
       }
-      if (event.code !== PHONE_KEY) return false;
+      // The keys that take it out in the street put it away. No phone has as many as eight tabs.
+      if (!PHONE_CODES.includes(event.code)) return false;
       // Still down from opening it, a held key repeats.
       if (!event.repeat) onClose();
       return true;
