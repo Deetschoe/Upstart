@@ -692,7 +692,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   /** The keys, for whoever is using them. A hand on the mouse can see what there is to press. */
   function nameKeys(now: MapFrame): void {
     // Over a sign that is already chosen the cross would only hide what it says.
-    const isOnSign = chosen !== null && chosen.kind !== 'spot';
+    const isOnSign = chosen !== null && (chosen.kind !== 'spot' || chosen === found);
     const cross = hand === 'mouse' || isOnSign ? 'none' : '';
     if (middle.style.display !== cross) middle.style.display = cross;
     const last = numbered.length;

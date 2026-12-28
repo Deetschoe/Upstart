@@ -536,6 +536,7 @@ export { createSettingsPanel } from './ui/settings.js';
 export type { SettingsPanel, SettingsPanelOptions } from './ui/settings.js';
 
 export { createCareerLayer } from './career/career-layer.js';
+export type { CompassMark } from './hud/compass-strip.js';
 export type { WorldLayerFactory } from './runtime/world-layer.js';
 export { CAREER_HOME } from './career/home.js';
 export type { CareerLayerOptions } from './career/career-layer.js';

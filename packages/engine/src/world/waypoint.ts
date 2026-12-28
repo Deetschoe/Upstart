@@ -62,6 +62,8 @@ export interface WaypointFrame extends Wayfarer {
   readonly marks: readonly CompassMark[];
   /** Under a roof or behind a menu. */
   readonly quiet: boolean;
+  /** The map is open. The way is kept up to date for it, and nothing is drawn round its edges. */
+  readonly isCovered: boolean;
 }
 
 export type WaypointCue = 'set' | 'clear' | 'onTrack' | 'arrived';
@@ -187,7 +189,7 @@ export function createWaypoint({ budget, container, streets, onCue }: WaypointOp
   }
 
   /** Takes note of where a friend has got to, and of being there. */
-  function arrive({ pins, x, z, quiet }: WaypointFrame): void {
+  function arrive({ pins, x, z, quiet, isCovered }: WaypointFrame): void {
     if (at === null) return;
     const { id } = at;
     const now = pins.find((pin) => pin.id === id);
@@ -199,7 +201,7 @@ export function createWaypoint({ budget, container, streets, onCue }: WaypointOp
     );
     if (isThere) {
       // Behind a menu nobody would see it, and somebody whose door it was is already inside.
-      if (!quiet) strip.arrive(ownGoal(at));
+      if (!quiet && !isCovered) strip.arrive(ownGoal(at));
       onCue('arrived');
       at = null;
     } else if (at.kind !== 'spot' && now === undefined) {
@@ -231,6 +233,7 @@ export function createWaypoint({ budget, container, streets, onCue }: WaypointOp
         last !== null &&
         !last.isOwn &&
         !frame.quiet &&
+        !frame.isCovered &&
         goal?.id !== last.id &&
         Math.hypot(last.x - x, last.z - z) < STEP_DONE_M
       ) {
@@ -254,7 +257,7 @@ export function createWaypoint({ budget, container, streets, onCue }: WaypointOp
 
       const bearing = finder.update(frame, goal, deltaS);
       const offRad = offCentre(yawRad, bearing.dx, bearing.dz);
-      if (onTrack.update(offRad, deltaS)) onCue('onTrack');
+      if (onTrack.update(offRad, deltaS) && !frame.isCovered) onCue('onTrack');
       drawRoute();
       trail.update({
         way: finder.way,
@@ -265,6 +268,11 @@ export function createWaypoint({ budget, container, streets, onCue }: WaypointOp
         leftM: bearing.leftM,
         groundAt: frame.streetY,
       });
+      if (frame.isCovered) {
+        marker.update(null, camera, false);
+        strip.update({ ...compass, target: null, marks: [] });
+        return;
+      }
       // Before the strip: it asks the page how large it is, which is only free while nothing on it
       // has just changed.
       const over: MarkerTarget = {

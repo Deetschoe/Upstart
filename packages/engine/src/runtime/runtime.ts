@@ -4257,6 +4257,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       marks: layers?.compass ?? NO_COMPASS_MARKS,
       quiet:
         (layers?.room ?? null) !== null || held || pauseMenu.open || builder.active || health <= 0,
+      isCovered: map.open,
     });
   }
 
