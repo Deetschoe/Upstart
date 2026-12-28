@@ -91,10 +91,21 @@ void main() {
   vec3 to = ray / stretch;
   float ahead_ = distanceAt(vUv);
   bool isSky = ahead_ > lens.y * 0.999;
+  // The far shore is folded into the last of the depth and has the air of its distance painted on.
+  float shore = smoothstep(lens.y * 0.8, lens.y * 0.95, ahead_);
   float far = isSky ? 9000.0 : ahead_ * stretch;
+  // The Bay goes on to the horizon there, and a look down on it ends at the water.
+  if (to.y < 0.0) far = mix(far, min(9000.0, max(eye.y, 1.0) / -to.y), shore);
   // By night it is for the lamps, whose map ends sooner.
   float near = min(far, mix(360.0, 150.0, realNight));
-  float base = eye.y - 2.0;
+  // Mist lies on the ground. In the street that is just under the eye, and from the top of a tower or
+  // out of a plane it is far below, or one would look through the bank of a street all the way.
+  float roofs = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec2 beside = eye.xz + vec2(i < 2 ? -45.0 : 45.0, i % 2 == 0 ? -45.0 : 45.0);
+    roofs += 0.25 * texture2D(openField, fieldUv(beside)).r;
+  }
+  float base = mix(eye.y - 2.0, min(eye.y - 2.0, max(roofs, 0.0)), fieldTrust(eye.xz));
 
   float s = dot(to, realSunward);
   // Mist throws light on, not back: a beam is only seen towards the sun.
@@ -149,8 +160,9 @@ void main() {
     float climb = to.y * fall;
     float thick = mist * 0.45 * exp(-y0 * fall);
     float sum = abs(climb * rest) < 1e-3 ? rest : (1.0 - exp(-clamp(climb * rest, -8.0, 60.0))) / climb;
-    // And over all of it the clear blue air of any distance.
-    float left = exp(-min(thick * max(sum, 0.0) + (isSky ? 0.0 : rest * 0.00016), 30.0));
+    // And over all of it the clear blue air of any distance. It never closes: across the Bay the
+    // hills bring a haze of their own.
+    float left = exp(-min(thick * max(sum, 0.0) + (1.0 - shore) * rest * 0.00016 / (1.0 + rest * 0.0004), 30.0));
     vec3 there = realHorizon + realGlare(to) * 0.8;
     light += there * (1.0 - left) * through;
     through *= left;

@@ -59,6 +59,7 @@ vRealLeaf = mat3(instanceMatrix) * vRealLeaf;
 
 const HEAD = /* glsl */ `#include <fog_pars_fragment>
 varying vec3 vRealRay;
+uniform vec3 realGround;
 ${SKY_GLSL}${SHADE_GLSL}${LIGHT_GLSL}
 vec3 realFace = vec3(0.0, 1.0, 0.0);
 float realRough = 0.0;
@@ -274,6 +275,8 @@ export function realFragment(original: string, stuff: Stuff): string {
   text = replaced(text, `1.25 * ${SKY_OVER}`, 'realPane()');
   // What the air does to the distance is worked out by the pass that knows of the mist.
   text = replaced(text, `gl_FragColor.rgb = mix(gl_FragColor.rgb, ${SKY_OVER}, airWash);`, '');
+  // The Bay by the piers and the Bay out there are two things to the game and one to him.
+  text = replaced(text, 'bayWater(bare,', 'bayWater(vec3(0.0497, 0.2423, 0.2961) * realGround,');
   text = replaced(
     text,
     'const vec3 CITY_TAR = vec3(0.125, 0.12, 0.155);',

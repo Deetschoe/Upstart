@@ -34,6 +34,7 @@ describe('realFragment', () => {
     expect(text).toContain('streetLight(at.xz)');
     expect(text).not.toContain('fogColor * vec3(0.6, 0.72, 0.98)');
     expect(text).not.toContain('vec3(0.125, 0.12, 0.155)');
+    expect(text).not.toContain('bayWater(bare');
     if (stuff !== 'plain') expect(text).toContain('realRough = ');
     if (stuff === 'street') {
       expect(text).toContain('smoothstep(90.0, 124.0, length(vRealRay))');

@@ -48,6 +48,7 @@ import { damp } from '../../core/math.js';
 import { CITY_UNIFORMS } from '../city-shader.js';
 import type { FilmLook } from '../film.js';
 import type { Sky } from '../sun.js';
+import { SKY_INK } from '../sky-paint.js';
 import { createAirOfDay, setAirOfDay } from './air-of-day.js';
 import { createHeightField } from './height-field.js';
 import { createNoiseTexture } from './noise.js';
@@ -173,6 +174,7 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
     realZenith: { value: air.zenith },
     realHorizon: { value: air.horizon },
     realSunward: { value: air.sunward },
+    realGround: SKY_INK.ground,
     realSun: { value: air.sun },
     realTimeS: timeS,
     realNight: night,
@@ -308,6 +310,19 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
       undo.push(() => colour.copy(was));
       colour.copy(air.horizon);
     }
+    // The hills across the Bay are lit by nothing but these three.
+    const { horizon, mist: pale, ground } = SKY_INK;
+    for (const ink of [horizon, pale, ground]) {
+      const was = ink.value.clone();
+      undo.push(() => ink.value.copy(was));
+    }
+    horizon.value.copy(air.horizon);
+    pale.value.copy(air.horizon);
+    ground.value
+      .copy(air.sun)
+      .multiplyScalar(Math.max(air.sunward.y, 0))
+      .add(air.above)
+      .multiplyScalar(1 / Math.PI);
     for (const name of HIDDEN) {
       const object = named(scene, name);
       if (object === null) continue;
