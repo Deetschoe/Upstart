@@ -22,7 +22,7 @@ export const AMBIENT_LOOPS = [
 export type AmbientLoop = (typeof AMBIENT_LOOPS)[number];
 export type AmbientMix = Record<AmbientLoop, number>;
 
-/** Every other room but the airport's is a café. */
+/** Every other room but the airport's and City Hall is a café. */
 const SHOPS: ReadonlySet<string> = new Set(['corner-store', 'clothes-shop']);
 
 export interface Place {
@@ -83,6 +83,8 @@ export function mixAmbience(place: Place, out: AmbientMix): void {
   for (const name of AMBIENT_LOOPS) out[name] = 0;
   if (place.room !== null) {
     if (place.room === 'airport') out.ambTerminal = 1;
+    // The same murmur of a very big room, further off.
+    else if (place.room === 'city-hall') out.ambTerminal = 0.5;
     else if (SHOPS.has(place.room)) out.ambShop = 1;
     else out.ambCafe = 1;
     return;
@@ -119,7 +121,7 @@ export interface Passing {
 /** Something nearby that is not there to be seen, or `null` for nothing this time. */
 export function whatPasses(place: Place, random: () => number): Passing | null {
   if (place.room !== null) {
-    if (SHOPS.has(place.room)) return null;
+    if (SHOPS.has(place.room) || place.room === 'city-hall') return null;
     if (place.room !== 'airport') return { name: 'crockery', awayM: 4 + random() * 4 };
     return random() < 0.4
       ? { name: 'announce', awayM: 0 }

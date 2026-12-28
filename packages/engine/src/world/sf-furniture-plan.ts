@@ -9,6 +9,7 @@
  * Nothing here is drawn from a random number: `chanceAt` belongs to the place.
  */
 
+import { isPlanned as inCivicCenter, plantCivicCenter } from '../civic/plaza-plan.js';
 import { SF_SURFACE } from '../render/sf-shader.js';
 import { chanceAt, SF_FURNITURE, type FurnitureItem } from './sf-furniture.js';
 import { FLAG_CM, MOUTH_ZERO_M, ROAD_FLAG } from './sf-roads.js';
@@ -359,7 +360,8 @@ export function planFurniture(
       !site.has(x, z, radiusM + 0.05, ROAD) &&
       !site.has(x, z, radiusM + wallM, BUILT) &&
       !site.has(x, z, radiusM + SHOP_CLEAR_M, SHOP) &&
-      !isWanted(x, z, radiusM)
+      !isWanted(x, z, radiusM) &&
+      !inCivicCenter(x, z)
     );
   }
 
@@ -378,6 +380,11 @@ export function planFurniture(
   };
   const clearOfCorners = ({ behindM, aheadM }: KerbSpot): boolean =>
     behindM > CORNER_CLEAR_M && aheadM > CORNER_CLEAR_M;
+
+  // Civic Center is planted from a list, and nothing there is made up.
+  for (const item of settle(city, plantCivicCenter())) {
+    if (!site.has(item.x, item.z, 0.3, ROAD | BUILT)) standing.add(item);
+  }
 
   // Where a bus would stop: on the side it drives, before the junction, on the wide streets.
   for (const [from, sides] of [

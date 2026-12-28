@@ -31,6 +31,8 @@ export interface MapPin {
    */
   readonly kind:
     'cafe' | 'shop' | 'company' | 'park' | 'landmark' | 'airport' | 'home' | 'spot' | 'friend';
+  /** A drawing of its own, for a building that has a silhouette everybody knows. */
+  readonly sign?: 'dome';
   /** One of very many: without a name until the map is close enough to tell them apart. */
   readonly isMinor?: boolean;
   readonly x: number;
@@ -275,7 +277,7 @@ export function nameHeight(
 /** What a place is, as a picture. A company on its own shows what it does. */
 export function iconOf(pin: MapPin): MapIcon {
   const [only, ...more] = pin.within ?? [];
-  return only !== undefined && more.length === 0 ? only.type : pin.kind;
+  return only !== undefined && more.length === 0 ? only.type : (pin.sign ?? pin.kind);
 }
 
 /** Half the height of a sign. */

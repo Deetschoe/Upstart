@@ -51,6 +51,7 @@ function build(model: Model, far: boolean): void {
   block(model, band, ORDER_M, EAVES_M - 0.7, ashlar);
   const cornice = slab(-61.2, 61.4, -39.2, FRONT_M + 0.7);
   block(model, cornice, EAVES_M - 0.7, EAVES_M, ashlar, DECK);
+  model.lid(cornice(EAVES_M - 0.7), ashlar, true);
   const attic = slab(-56, 56, -34, FRONT_M - 2);
   block(model, attic, EAVES_M, ATTIC_M, stone(SF_DRESS.attic, ATTIC_M, 5.6), DECK);
 
@@ -76,7 +77,7 @@ function build(model: Model, far: boolean): void {
   // The marquee, from one corner to the other, with its bulbs along the edge.
   const [edge, over] = [FRONT_M + 3.4, 5.2];
   const canopy = slab(-27.4, 27.4, FRONT_M, edge);
-  const bronze: Skin = { kind: SF_LANDMARK_SURFACE.plain, paint: paint(0x4f4a3e) };
+  const bronze: Skin = { kind: SF_LANDMARK_SURFACE.plain, paint: paint(0x8c8672) };
   model.lid(canopy(over), bronze, true);
   block(model, canopy, over, over + 0.35, {
     ...stone(SF_DRESS.lantern, over + 1.3, 1.1),

@@ -50,7 +50,7 @@ export const PIN_COLOURS: Readonly<Record<MapPin['kind'], string>> = Object.free
 });
 
 export type MapIcon =
-  MapPin['kind'] | CompanyType | 'plus' | 'minus' | 'me' | 'close' | 'way' | 'go';
+  MapPin['kind'] | CompanyType | 'dome' | 'plus' | 'minus' | 'me' | 'close' | 'way' | 'go';
 
 const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   company: 'company',
@@ -58,6 +58,7 @@ const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   shop: 'bag',
   park: 'tree',
   landmark: 'tower',
+  dome: 'dome',
   airport: 'plane',
   home: 'rent',
   spot: 'pin',

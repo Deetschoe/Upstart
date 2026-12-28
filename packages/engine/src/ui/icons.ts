@@ -81,6 +81,8 @@ const DRAWINGS = Object.freeze({
   tree: '<path d="M12 21v-8.5M12 16.6l3-2.3M7.3 15.3c-3.9-.3-4.7-4.9-1.5-6.3C5.5 4.8 10 2.2 13 4.3c3.5-.9 6 2.3 4.9 5.2 2.9 1.9 1.3 6-2.1 5.8M8.5 21h7"/>',
   /** One tower of the bridge. */
   tower: '<path d="M12 2.6 7 20.2M12 2.6l5 17.6M9.4 12.3h5.2M8.2 16.3h7.6M3.5 20.5h17"/>',
+  /** City Hall: the dome with its lantern, over the columns. */
+  dome: '<path d="M12 2.4v3.1M5.9 13.2C6 8.2 8.3 5.5 12 5.5s6 2.7 6.1 7.7M4.3 13.2c5.2-.2 10.3-.2 15.4 0M7.2 13.3v6.9M12 13.3v6.9M16.8 13.3v6.9M3.3 20.5h17.4"/>',
   plane:
     '<path d="M12 3c1 0 1.5 1 1.5 2.3V10l6.5 4v1.8l-6.5-2v4l2 1.6V21L12 20l-3.5 1v-1.6l2-1.6v-4l-6.5 2V14l6.5-4V5.3C10.5 4 11 3 12 3Z"/>',
   spark:

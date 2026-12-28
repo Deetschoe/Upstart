@@ -6,7 +6,8 @@
  * own, the fourth of `surface`, which of the ideas a wall is. Heights inside a storey are measured
  * from its cornice down, because that is the edge the geometry lines up with.
  *
- * By night they are lit as they are in life, by lamps hidden on their own ledges.
+ * By night they are lit as they are in life, by lamps hidden on their own ledges: the walls behind
+ * the columns are bright, and the columns stand dark in front of them.
  */
 
 /** Which piece of a classical building a `plain` wall is. Nothing, and it stays plain. */
@@ -53,11 +54,11 @@ void sfStone(inout vec3 colour, inout vec3 glow, float dress, float u, float v, 
   vec3 stone = colour * (0.93 + 0.13 * cityNoise(vec2(u * 0.31 + seed * 9.0, v * 0.17)));
   float hole = 0.0;
   float frame = 0.0;
-  float flood = 0.34;
+  float flood = 0.13;
   float lamp = sfLit(vec2(cell, floor(down / 7.0)), vec2(w.x / bay, w.y / 7.0), seed, 0.55);
   if (dress < 1.5) {
     stone *= 1.0 - 0.07 * stripes(v, 1.1, 0.045, w.y);
-    flood = 0.46;
+    flood = 0.13;
   } else if (dress < 2.5 || dress > 10.5) {
     // Every course stands proud of a joint you could lay a hand in.
     float course = floor(v / 0.62);
@@ -75,7 +76,7 @@ void sfStone(inout vec3 colour, inout vec3 glow, float dress, float u, float v, 
     stone *= 1.0 - 0.35 * band(down, 0.62, 0.86, w.y);
     frame = max(stripes(x, half_ * 0.5, 0.09, w.x), stripes(p.y, 1.05, 0.09, w.y));
     glow += SF_GILT * portal * hole * frame * (0.12 + 0.6 * cityNight);
-    flood = 0.2 + 0.16 * smoothstep(top, 0.0, v);
+    flood = 0.1 + 0.12 * portal;
   } else if (dress < 3.5) {
     float half_ = bay * 0.25;
     float lower = box(vec2(x, down), vec2(-half_, 5.9), vec2(half_, 11.9), w);
@@ -89,13 +90,13 @@ void sfStone(inout vec3 colour, inout vec3 glow, float dress, float u, float v, 
     frame = max(stripes(x, half_, 0.1, w.x), stripes(down, 1.5, 0.1, w.y));
     vec3 bronze = mix(vec3(0.055, 0.06, 0.06), SF_GILT * 0.6, 0.35 * box(vec2(abs(x), down), vec2(0.0, 4.9), vec2(half_ * 0.62, 5.5), w));
     stone = mix(stone, bronze, panel);
-    flood = 0.62 * smoothstep(-1.0, 13.0, down) * (1.0 - panel) + 0.1;
+    flood = (0.3 + 0.75 * smoothstep(0.0, 13.0, down)) * (1.0 - 0.9 * panel);
   } else if (dress < 4.5) {
     float half_ = bay * 0.17;
     hole = box(vec2(x, down), vec2(-half_, 1.0), vec2(half_, 1.0 + half_ * 2.6), w);
     frame = stripes(x + 0.5 * half_, half_, 0.08, w.x);
     stone *= 1.0 - 0.07 * stripes(v, 0.9, 0.05, w.y);
-    flood = 0.24;
+    flood = 0.1;
   } else if (dress < 5.5) {
     float half_ = bay * 0.29;
     float tall = pitch * 2.1;
@@ -106,7 +107,7 @@ void sfStone(inout vec3 colour, inout vec3 glow, float dress, float u, float v, 
     stone *= (1.0 - 0.07 * stripes(v, 0.95, 0.05, w.y)) * (1.0 + 0.1 * rim);
     stone *= 1.0 - 0.3 * band(p.y, -0.5, -0.2, w.y);
     frame = max(stripes(x, half_ * 0.66, 0.1, w.x), stripes(p.y, 1.7, 0.12, w.y));
-    flood = 0.4;
+    flood = 0.42 + 0.4 * smoothstep(1.0, tall, down);
   } else if (dress < 6.5) {
     // Two thin lines of gold with lead between them, which is how a rib reads from the street.
     float edge = bay * 0.5 - abs(x);
@@ -119,7 +120,7 @@ void sfStone(inout vec3 colour, inout vec3 glow, float dress, float u, float v, 
     vec3 plate = stone * (1.0 - 0.22 * seam) * (0.9 + 0.22 * cityNoise(vec2(u * 0.8, v * 0.12)));
     stone = mix(plate, SF_GILT * 0.82, gilt);
     glow += (SF_GILT * 1.6 * gilt + plate * 0.35 * (1.0 - gilt)) * gleam;
-    flood = mix(0.36, 0.62, gilt);
+    flood = mix(0.2, 0.4, gilt);
   } else if (dress < 7.5) {
     stone = colour * (0.9 + 0.2 * cityNoise(vec2(u, v) * 1.7));
     glow += SF_GILT * (0.07 * (1.0 - cityNight) + 2.2 * gleam);

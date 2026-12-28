@@ -21,7 +21,7 @@ export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
       nearM: PARK_NEAR_M,
     }),
   ),
-  ...LANDMARKS.map(({ id, name, x, z, stand }) =>
+  ...LANDMARKS.map(({ id, name, x, z, stand, sign }) =>
     Object.freeze({
       id: `landmark ${id}`,
       name,
@@ -30,6 +30,7 @@ export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
       z,
       stand,
       nearM: LANDMARK_NEAR_M,
+      ...(sign && { sign }),
     }),
   ),
   Object.freeze({

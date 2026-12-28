@@ -14,6 +14,8 @@ export interface Sight {
   readonly z: number;
   /** Where somebody who comes to see it is put down, and which way they look. */
   readonly stand: { readonly x: number; readonly z: number; readonly headingRad: number };
+  /** Its own drawing on the map, where the one of all landmarks would not do. */
+  readonly sign?: 'dome';
 }
 
 export interface Park extends Sight {
@@ -91,6 +93,14 @@ export const PARKS: readonly Park[] = Object.freeze([
 
 /** The ones `sf-landmarks.ts` builds, where it builds them. */
 export const LANDMARKS: readonly Sight[] = Object.freeze([
+  {
+    id: 'city-hall',
+    name: 'City Hall',
+    x: -6,
+    z: -43.3,
+    stand: { x: 112.5, z: -62.3, headingRad: -1.41 },
+    sign: 'dome',
+  },
   {
     id: 'salesforce-tower',
     name: 'Salesforce Tower',

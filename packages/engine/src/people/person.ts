@@ -74,7 +74,15 @@ export type Haunt =
 /** What is set out on the pavement beside somebody who keeps to one spot. */
 export type Wares = 'records' | 'plants' | 'paint';
 
-export type Companion = 'dog' | 'skateboard' | 'clipboard' | 'suitcase';
+export type Companion =
+  | 'dog'
+  | 'skateboard'
+  | 'clipboard'
+  | 'suitcase'
+  /** A wedding dress goes with it, which the clothes everybody shares have no room for. */
+  | 'bouquet'
+  | 'buttonhole'
+  | 'camera';
 
 export interface Person {
   readonly id: PersonId;
@@ -87,6 +95,8 @@ export interface Person {
   readonly mood: 'happy' | 'neutral' | 'angry';
   readonly haunt: Haunt;
   readonly with?: Companion;
+  /** Two heads shorter, and never in reach of anybody's fist. */
+  readonly isChild?: true;
   /**
    * Works behind a counter. The button in front of a counter belongs to the counter, so they
    * only take it while the story has something for them to say.

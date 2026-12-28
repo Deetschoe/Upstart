@@ -29,7 +29,9 @@ function build(model: Model, far: boolean): void {
     model.lid(band(ORDER_M), ashlar, true);
   }
   model.walls([band(ORDER_M), band(EAVES_M - 0.8)], stone(SF_DRESS.attic, 23.6, BAY_M / 2));
-  block(model, house(-0.6), EAVES_M - 0.8, EAVES_M, ashlar, DECK);
+  const cornice = house(-0.6);
+  block(model, cornice, EAVES_M - 0.8, EAVES_M, ashlar, DECK);
+  model.lid(cornice(EAVES_M - 0.8), ashlar, true);
   block(model, house(7), EAVES_M, 28.4, stone(SF_DRESS.bands, 28.4, 4), DECK);
   // The skylight over the round hall in the middle.
   const light = (radius: number, up: number): Ring =>

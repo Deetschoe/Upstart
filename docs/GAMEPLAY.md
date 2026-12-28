@@ -821,8 +821,8 @@ overlap become one with a number, parks and sights only when most of the city is
 one goes closer. The companies of one building share one sign and its card lists them.
 
 **Parks and sights** are `world/sf-sights.ts`: 32 parks with their outlines, from OpenStreetMap and
-tested against it, 8 landmarks, and somewhere to stand in front of each. Only what the model has is
-there.
+tested against it, 9 landmarks, and somewhere to stand in front of each. Only what the model has is
+there. City Hall has a drawing of its own, `sign` in its entry; the others share the tower.
 
 **Go here is only in Free Roam** (`world/sf-landing.ts`). It fades, and you stand at the nearest safe
 place: pavement first, then a street or open ground, never a roof, water, a wall or a freeway where
@@ -1931,6 +1931,14 @@ here** is only in the menu outdoors.
 The camera stays inside the walls and under the ceiling (`places/room-camera.ts`) and, while you sit, short of lampshades: a
 lamp at the height of a head goes in the room's `hung` list, which `pendant` does by itself. Put no shelf
 on the wall behind a chair that stands against it. The room is painted again when it gets dark outside.
+
+**City Hall can be gone into** in Online Mode and Story Mode, up the steps on Polk Street or from Van
+Ness, through the same kind of door. Both lead into one hall under the dome, so friends meet there; you
+come out where you went in. The stairs go up to a gallery that runs all the way round. A couple is
+being married on them: the button throws confetti, and they laugh and the photographer's flash goes.
+At the desk on the left it gets a paper stamped, which is a toy and changes nothing in a career.
+Outside, Civic Center has its clipped trees, flags, two playgrounds with hills to run over, a market on
+the Fulton mall, and the people to go with them (`civic/`).
 
 A café is one file, `places/cafes/<id>.ts`, loaded when somebody comes near. `places/cafe-registry.ts`
 lists them; a slot without a file has no door and no pin. Prices of the shops are in `catalogue.ts`.

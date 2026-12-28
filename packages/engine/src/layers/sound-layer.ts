@@ -164,9 +164,13 @@ export function createSoundLayer(host: WorldHost): WorldLayer {
     const floor = host.room?.()?.floorAt(player.x, player.z) ?? host.groundAt(player.x, player.z);
     if (player.y - floor > AIRBORNE_M) return;
     sinceStepM = 0;
-    mixer.cue(under(frame, player.x, player.y, player.z), {
-      strength: stepStrength(player.speedMps),
-    });
+    const step = under(frame, player.x, player.y, player.z);
+    const strength = stepStrength(player.speedMps);
+    mixer.cue(step, { strength });
+    if (host.room?.()?.id !== 'city-hall') return;
+    // Marble answers, and then the dome does.
+    mixer.cue(step, { strength: strength * 0.32, delayS: 0.17, rate: 0.94 });
+    mixer.cue(step, { strength: strength * 0.14, delayS: 0.41, rate: 0.86 });
   }
 
   /** Up on the pavement, or down off it. */

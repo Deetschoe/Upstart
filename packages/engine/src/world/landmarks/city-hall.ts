@@ -274,14 +274,22 @@ function dome(model: Model, far: boolean): void {
 function steps(model: Model): void {
   const [count, tread, rise] = [13, 0.36, 0.155];
   const landing = POLK_M + 2.2;
+  const between = 10.85;
+  /** Worn dark along the edge, or from above thirteen steps of one stone are one slope. */
+  const [top, edge] = [0xd6d1c4, 0x8f887b].map((hex): Skin => ({
+    kind: SF_LANDMARK_SURFACE.plain,
+    paint: paint(hex),
+  })) as [Skin, Skin];
+  const slab = (from: number, to: number, up: number): Ring =>
+    rectangle((to - from) / 2, between, up, [(from + to) / 2, 0]);
   for (let step = 0; step < count; step++) {
     const up = -step * rise;
-    const box = (at: number): Ring => {
-      const half = (landing + step * tread - POLK_M + 1) / 2;
-      return rectangle(half, 9.2 + step * 0.12, at, [POLK_M - 1 + half, 0]);
-    };
+    const front = landing + step * tread;
+    const back = step === 0 ? POLK_M - 1 : front - tread;
+    const box = (at: number): Ring => slab(POLK_M - 1, front, at);
     model.walls([box(up - rise - 0.02), box(up)], stone(SF_DRESS.ashlar, 40));
-    model.lid(box(up), { kind: SF_LANDMARK_SURFACE.plain, paint: paint(0xcfcabd) });
+    model.lid(slab(back, front - 0.07, up), top);
+    model.lid(slab(front - 0.07, front, up), edge);
   }
   for (const side of [1, -1]) {
     const at: [number, number] = [POLK_M + 2.1, side * 11.6];
