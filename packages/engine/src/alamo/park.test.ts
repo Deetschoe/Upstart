@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
+import { decodeFurniture, SF_FURNITURE, slotOf } from '../world/sf-furniture.js';
 import { buildPark } from './park.js';
 import {
   COURT,
@@ -16,7 +19,8 @@ import {
   SHOES,
 } from './park-plan.js';
 import { stepAt, stepsOf } from './park-steps.js';
-import { inPark, PLANTED } from './trees.js';
+import { isBeforeGarage } from './plots.js';
+import { inPark, PLANTED, trimAt } from './trees.js';
 
 /** A hill as steep as the real one is at its steepest. */
 const hill = (x: number, z: number): number => 76 - 0.16 * Math.hypot(x + 1366, z - 281);
@@ -25,6 +29,17 @@ const isThrough = (blockers: ReturnType<typeof parkBlockers>, [x, z]: Place): bo
   blockers.every(({ minX, maxX, minZ, maxZ }) => x < minX || x > maxX || z < minZ || z > maxZ);
 
 describe('Alamo Square', () => {
+  it('has the seven clipped figs before the painted houses, and none before a garage', async () => {
+    const furniture = await decodeFurniture(
+      Uint8Array.from(readFileSync('content/sf/furniture.bin')).buffer,
+    );
+    const { first, x, z, cols, rows } = furniture;
+    const end = first[slotOf(furniture, SF_FURNITURE.streetTree, cols - 1, rows - 1) + 1]!;
+    const figs = Array.from({ length: end }, (_, i) => i).filter((i) => trimAt(x[i]!, z[i]!) < 1);
+    expect(figs).toHaveLength(7);
+    for (const i of figs) expect(isBeforeGarage(x[i]!, z[i]!)).toBe(false);
+  });
+
   it('keeps everything inside of the park and out of the trees', () => {
     const things: Place[] = [
       ...LAMPS,

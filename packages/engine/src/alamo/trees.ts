@@ -76,6 +76,17 @@ export function isMapped(x: number, z: number): boolean {
   return outOf(x, z).every((outM, edge) => outM < (MAPPED_M[edge] ?? 0));
 }
 
+/** The strip of pavement before the painted houses, corner to corner. */
+const FIGS = Object.freeze({ minX: -1216, maxX: -1200, minZ: 262, maxZ: 332 });
+
+/**
+ * How much of its size a tree is let grow to. The figs before the painted houses are cut back to the
+ * height of the first floor, or nobody would see the houses.
+ */
+export function trimAt(x: number, z: number): number {
+  return x > FIGS.minX && x < FIGS.maxX && z > FIGS.minZ && z < FIGS.maxZ ? 0.62 : 1;
+}
+
 export function inPark(x: number, z: number, marginM = 0): boolean {
   return outOf(x, z).every((outM) => outM < -marginM);
 }

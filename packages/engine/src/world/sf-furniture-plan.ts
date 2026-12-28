@@ -9,6 +9,7 @@
  * Nothing here is drawn from a random number: `chanceAt` belongs to the place.
  */
 
+import { isBeforeGarage } from '../alamo/plots.js';
 import { Stoops } from '../alamo/stoops.js';
 import { inPark as inAlamoSquare, isMapped, PLANTED } from '../alamo/trees.js';
 import { SF_SURFACE } from '../render/sf-shader.js';
@@ -406,8 +407,11 @@ export function planFurniture(
     !site.has(x, z, 0.45, ROAD) &&
     !site.has(x, z, 0.3, PATH) &&
     !site.has(x, z, 0.4, BUILT);
+  // Those of the pavement stand at the kerb, between the ways out of the garages.
+  const isKerb = (x: number, z: number): boolean =>
+    isFree(x, z, 0.14, 1.6) && site.has(x, z, 1.1, ROAD) && !isBeforeGarage(x, z);
   const known = PLANTED.flatMap((plant) => {
-    const spot = besides(plant, 2.6, isGround);
+    const spot = besides(plant, 2.6, plant.sort === 'streetTree' ? isKerb : isGround);
     return spot === null ? [] : [{ ...plant, ...spot }];
   });
   for (const { kind, x, y, z } of settle(

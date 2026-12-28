@@ -115,7 +115,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
   { x: -1254.5, z: 326, turn: 1.9, people: 3, blanket: 0x3c7a89 },
   { x: -1246.5, z: 330.5, turn: 1.85, people: 2, blanket: null },
   { x: -1263, z: 334, turn: 1.9, people: 2, blanket: 0xe6b84a },
-  { x: -1366, z: 270, turn: 2.6, people: 2, blanket: 0x7a5ea8 },
+  { x: -1366, z: 267.8, turn: 2.6, people: 2, blanket: 0x7a5ea8 },
   { x: -1386, z: 318, turn: 0.3, people: 1, blanket: null },
   { x: -1331, z: 239, turn: -2.8, people: 3, blanket: 0xd97b8f },
 ]);
@@ -123,7 +123,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 /** Dogs of theirs, and the ones that run about on the west side of the hill where they may. */
 export const DOGS: readonly (readonly [x: number, z: number, turn: number])[] = Object.freeze([
   [-1252.4, 324.2, -0.9],
-  [-1364.4, 272.1, 1.1],
+  [-1363.6, 269, 1.1],
   [-1423, 279, 2.2],
   [-1420.6, 280.4, -1.2],
   [-1431, 290, 0.4],

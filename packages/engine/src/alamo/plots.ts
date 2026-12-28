@@ -96,3 +96,14 @@ export function groundOf(plot: Plot, u: number, w: number): number {
   const path = pathL + (pathR - pathL) * across;
   return wall + (path - wall) * out;
 }
+
+/** How far in from the side of a lot its garage begins, at the least. */
+const BESIDE_GARAGE_M = 1.7;
+
+/** Whether a spot on the pavement is where a car would come out of a house. */
+export function isBeforeGarage(x: number, z: number): boolean {
+  return PLOTS.some((plot) => {
+    const { u, w } = onPlot(plot, x, z);
+    return w > 0 && w < plot.roadM + 1 && Math.min(u, plot.widthM - u) > BESIDE_GARAGE_M;
+  });
+}
