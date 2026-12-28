@@ -77,6 +77,10 @@ function harness(first: readonly PhoneRow[]) {
       names.set(2, 'Robin');
       version += 1;
     },
+    leave(): void {
+      names.delete(2);
+      version += 1;
+    },
   };
 }
 
@@ -133,6 +137,14 @@ describe('the conversations on the phone', () => {
     expect(talks.unread).toBe(0);
     friend('On my way', true);
     expect(talks.unread).toBe(0);
+  });
+
+  it('keep the name of a friend who has gone on what they said', () => {
+    const { talks, enter, leave, friend } = harness([]);
+    enter();
+    friend('Hey');
+    leave();
+    expect(talks.list).toMatchObject([{ id: FRIENDS_TALK, name: 'Robin', canWrite: false }]);
   });
 
   it('have what the city writes, with the place it is about', () => {

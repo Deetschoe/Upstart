@@ -241,6 +241,8 @@ export function createPhoneTalks(options: PhoneTalksOptions): PhoneTalks {
   function friendsTalk(): { talk: Talk; at: number } | null {
     if (friends === null || (friends.names.size === 0 && friends.lines.length === 0)) return null;
     const names = [...friends.names.values()];
+    // Whoever has gone keeps their name on what they said.
+    const wrote = [...new Set(friends.lines.flatMap((line) => (line.isMine ? [] : [line.from])))];
     const all = pins();
     const isPair = isOneToOne(friends);
     const lines = friends.lines.map((line): TalkLine => {
@@ -263,7 +265,7 @@ export function createPhoneTalks(options: PhoneTalksOptions): PhoneTalks {
       at: isHere ? Infinity : came(`friend ${String(last?.id ?? 0)}`),
       talk: {
         id: FRIENDS_TALK,
-        name: isHere ? names.join(', ') : 'Friends',
+        name: (isHere ? names : wrote).join(', ') || 'Friends',
         role: '',
         face: { kind: 'icon', icon: 'people', colour: '#a8436a' },
         lines,

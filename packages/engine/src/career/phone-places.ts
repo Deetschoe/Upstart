@@ -76,8 +76,8 @@ const STYLE = `
 .gfp .gpm-go[data-on]{background:${WAYPOINT_COLOUR};color:${INK};box-shadow:0 0 0 1.5px ${INK}}
 .gpm-icons{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px;justify-items:center}
 .gfp .gpm-icons .gpa-round{width:42px;height:42px}
-.gfp .gpm-icons .gpa-round[aria-checked=true]{background:${PIN_COLOURS.home};color:#fff}
-@media (max-height:640px){.gpm-sheet{padding:8px 0 42px}.gpm-do,.gpm-icons{margin-top:8px}.gfp .gpm-do .gpa-round,.gfp .gpm-go{height:42px}.gfp .gpm-do .gpa-round{width:42px}.gfp .gpm-icons .gpa-round{width:36px;height:36px}.gpm-to i{width:44px;height:44px}.gfp .gpa-tools .gpm-zoom{display:none}}
+.gfp .gpm-icons .gpa-round[aria-pressed=true]{background:${PIN_COLOURS.home};color:#fff}
+@media (max-height:640px){.gpm-sheet{padding:8px 0 48px}.gpm-do,.gpm-icons{margin-top:8px}.gfp .gpm-do .gpa-round,.gfp .gpm-go{height:42px}.gfp .gpm-do .gpa-round{width:42px}.gfp .gpm-icons .gpa-round{width:36px;height:36px}.gpm-to i{width:44px;height:44px}.gfp .gpa-tools .gpm-zoom{display:none}}
 @media (prefers-reduced-motion:no-preference){
 .gpm-sheet[data-new]{animation:gpm-up .28s cubic-bezier(.2,.9,.25,1)}
 .gpm-found[data-new] .gpm-hit{animation:gph-row .22s cubic-bezier(.2,.85,.25,1) backwards}
@@ -439,7 +439,9 @@ export function createPhonePlaces(options: PhonePlacesOptions): PhoneAppView {
     const [isStarred, isHome] = [saved.isStarred(pin.id), saved.isHome(pin.id)];
     const top = el('div', 'gpm-name');
     let badge = badgeOf(pin);
-    if (isStarred) {
+    // Home has its own picture, whatever was chosen for the place before.
+    const canDress = isStarred && !isHome;
+    if (canDress) {
       const dress = el('button', 'gpm-badge');
       dress.type = 'button';
       dress.dataset['stop'] = 'dress';
@@ -509,13 +511,14 @@ export function createPhonePlaces(options: PhonePlacesOptions): PhoneAppView {
       row.append(send);
     }
     card.append(top, row);
-    if (isStarred && isDressing) card.append(wardrobe(pin));
+    if (canDress && isDressing) card.append(wardrobe(pin));
     return card;
   }
 
   function wardrobe(pin: MapPin): HTMLElement {
     const icons = el('div', 'gpm-icons');
-    icons.setAttribute('role', 'radiogroup');
+    // Not a radio group: a menu takes that as one stop, and down would pass the second row.
+    icons.setAttribute('role', 'group');
     icons.setAttribute('aria-label', 'Picture');
     const now = saved.starred.find(({ id }) => id === pin.id)?.icon;
     icons.append(
@@ -527,9 +530,8 @@ export function createPhonePlaces(options: PhonePlacesOptions): PhoneAppView {
           const badge = sheet.querySelector<HTMLElement>('[data-stop=dress]');
           if (badge !== null) popIn(badge);
         });
-        button.setAttribute('role', 'radio');
         button.dataset['stop'] = `icon ${name}`;
-        button.setAttribute('aria-checked', String(name === now));
+        button.setAttribute('aria-pressed', String(name === now));
         return button;
       }),
     );
