@@ -14,15 +14,20 @@ import {
 } from 'three';
 
 import { SKY_INK } from '../render/sky-paint.js';
-import { shoreAt } from './coast-plan.js';
+import { SAND_Y, shoreAt } from './coast-plan.js';
 import { chance, mix, smooth } from './part.js';
 
 const GLINTS = 230;
-const NEAR_M = 22;
+const NEAR_M = 7;
+/** Under the glints a glow, in rows from the eye to the horizon, three corners to a row. */
+const ROWS = 16;
+const GLOW = ROWS * 3;
 const FAR_M = 14_000;
 /** The camera draws nothing farther out. What lies there is held up closer by, in the same line of sight. */
 const DRAWN_M = 3200;
 const SEA_Y = 0.02;
+/** The sand that shines, up from the edge of the sea. */
+const WET_M = 13;
 /** How high the sun is, as a sine: nothing above, all of it below, gone under. */
 const BEGINS = 0.42;
 const FULL = 0.14;
@@ -34,14 +39,22 @@ export interface SunPath {
 }
 
 export function createSunPath(smoke: Material): SunPath {
-  const at = new Float32Array(GLINTS * 4 * 3);
-  const up = new Float32Array(GLINTS * 4 * 3);
-  const ink = new Float32Array(GLINTS * 4 * 4);
+  const corners = GLINTS * 4 + GLOW;
+  const at = new Float32Array(corners * 3);
+  const up = new Float32Array(corners * 3);
+  const ink = new Float32Array(corners * 4);
   const index: number[] = [];
   for (let n = 0; n < GLINTS; n += 1) {
     for (let k = 0; k < 4; k += 1) up[(n * 4 + k) * 3 + 1] = 1;
     // Seen from above whichever way it is turned: the corners go round it to the left.
     index.push(n * 4, n * 4 + 1, n * 4 + 2, n * 4, n * 4 + 2, n * 4 + 3);
+  }
+  for (let n = 0; n < GLOW; n += 1) up[(GLINTS * 4 + n) * 3 + 1] = 1;
+  for (let row = 0; row + 1 < ROWS; row += 1) {
+    for (let k = 0; k < 2; k += 1) {
+      const a = GLINTS * 4 + row * 3 + k;
+      index.push(a, a + 1, a + 4, a, a + 4, a + 3);
+    }
   }
   const places = new BufferAttribute(at, 3).setUsage(DynamicDrawUsage);
   const inks = new BufferAttribute(ink, 4).setUsage(DynamicDrawUsage);
@@ -54,7 +67,8 @@ export function createSunPath(smoke: Material): SunPath {
   mesh.name = 'coast-sun-path';
   mesh.frustumCulled = false;
   mesh.matrixAutoUpdate = false;
-  mesh.renderOrder = 4;
+  // Over the wet sand and the foam, which shine too.
+  mesh.renderOrder = 6;
   mesh.visible = false;
 
   return {
@@ -84,11 +98,11 @@ export function createSunPath(smoke: Material): SunPath {
         const deep = Math.min(away * 0.24, ((away * away) / high) * 0.0024 + 0.16);
         const x = eye.x + ax * away - az * off;
         const z = eye.z + az * away + ax * off;
-        const isSea = x < shoreAt(z) - 3;
-        const alpha = isSea ? strength * smooth(-0.9, 0.7, blink) * mix(0.55, 0.95, t) : 0;
+        const inland = x - shoreAt(z);
+        const alpha = shines(inland) * strength * smooth(-0.9, 0.7, blink) * mix(0.55, 0.95, t);
         const c = n * 4;
         const held = Math.min(1, DRAWN_M / away);
-        const y = eye.y + (SEA_Y - eye.y) * held;
+        const y = eye.y + (heightOf(inland) - eye.y) * held;
         const put = (k: number, along: number, across: number, share: number): void => {
           at[(c + k) * 3] = eye.x + (x + ax * along - az * across - eye.x) * held;
           at[(c + k) * 3 + 1] = y;
@@ -104,11 +118,36 @@ export function createSunPath(smoke: Material): SunPath {
         put(2, 0, wide, 0.2);
         put(3, deep, 0, 1);
       }
+      const glow = GLINTS * 4;
+      for (let row = 0; row < ROWS; row += 1) {
+        const away = 3 * (FAR_M / 3) ** (row / (ROWS - 1));
+        const held = Math.min(1, DRAWN_M / away);
+        for (let k = 0; k < 3; k += 1) {
+          const off = (k - 1) * (away * 0.075 + 1.3);
+          const [dx, dz] = [ax * away - az * off, az * away + ax * off];
+          const inland = eye.x + dx - shoreAt(eye.z + dz);
+          const c = glow + row * 3 + k;
+          at[c * 3] = eye.x + dx * held;
+          at[c * 3 + 1] = eye.y + (heightOf(inland) - eye.y) * held;
+          at[c * 3 + 2] = eye.z + dz * held;
+          ink[c * 4] = r;
+          ink[c * 4 + 1] = g;
+          ink[c * 4 + 2] = b;
+          ink[c * 4 + 3] = k === 1 ? 0.42 * strength * shines(inland) * smooth(2, 12, away) : 0;
+        }
+      }
       places.needsUpdate = true;
       inks.needsUpdate = true;
     },
   };
 }
+
+/** The sea all of it, wet sand less and less. */
+const shines = (inland: number): number =>
+  inland < -2 ? 1 : 0.6 * (1 - smooth(WET_M * 0.45, WET_M, inland));
+/** The sand begins flat and then climbs. */
+const heightOf = (inland: number): number =>
+  inland < -2 ? SEA_Y : SAND_Y + 0.07 + Math.max(0, inland - 6) * 0.03;
 
 /** What of the fog on the ocean is taken down in the evening, and put back for everybody else. */
 export interface OceanFog {

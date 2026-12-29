@@ -48,6 +48,9 @@ const WET = Object.freeze([
   [-7, 0], [1, 0.62], [9, 0.55], [16, 0.34], [21, 0],
 ] as const); // prettier-ignore
 
+/** So near to the edge of the water every line moves in every frame. */
+const CLOSE_M = 75;
+
 /** Linear, as the city paints its own water (`render/sf-shader.ts`). */
 const WATER = Object.freeze([0.0497, 0.2423, 0.2961] as const);
 /** Where light comes through the top of a wave that is about to break. */
@@ -194,10 +197,12 @@ export function createSurf(
   /** Of the sand at each station, every four metres up from the water. */
   const sand = new Float32Array(STATIONS * HEIGHTS);
   let middle = Number.NaN;
+  let turn = 0;
 
-  function moveTo(z: number): void {
+  /** Whether it has moved, and every line has to come along. */
+  function moveTo(z: number): boolean {
     const want = Math.round(z / (STEP_M * 2)) * STEP_M * 2;
-    if (want === middle) return;
+    if (want === middle) return false;
     middle = want;
     for (let k = 0; k < STATIONS; k += 1) {
       const n = k - SIDE;
@@ -209,6 +214,7 @@ export function createSurf(
         sand[k * HEIGHTS + j] = Math.max(SAND_Y - 0.05, groundAt(shores[k]! + j * STRIDE_M, place));
       }
     }
+    return true;
   }
   const sandAt = (k: number, inland: number): number => {
     const t = Math.min(HEIGHTS - 1.001, Math.max(0, inland / STRIDE_M));
@@ -318,9 +324,14 @@ export function createSurf(
 
   return {
     meshes: [wave, white],
-    step(elapsedS, _x, z, sky, level): void {
-      moveTo(z);
-      for (let line = 0; line < LINES; line += 1) writeLine(line, elapsedS);
+    step(elapsedS, x, z, sky, level): void {
+      const hasMoved = moveTo(z);
+      // From the cliffs nobody sees that a line moves only in every second frame.
+      const every = hasMoved || Math.abs(x - washAt(z)) < CLOSE_M ? 1 : 2;
+      turn = (turn + 1) % 2;
+      for (let line = every === 1 ? 0 : turn; line < LINES; line += every) {
+        writeLine(line, elapsedS);
+      }
       writeWet(sky, level);
       wavePlaces.needsUpdate = true;
       waveInks.needsUpdate = true;

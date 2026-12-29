@@ -159,7 +159,7 @@ function face(steel: Steel, row: number, faces: 1 | -1, foot: number): void {
 const daylight = (z: number): number =>
   Math.min(
     1,
-    0.24 +
+    0.36 +
       0.85 * Math.exp(-(TUNNEL.z0 - z) / 5.5) +
       0.85 * Math.exp(-(z - TUNNEL.z1 + 3) / 6) +
       0.5 * Math.exp(-(((z - TUNNEL.cleftZ) / 3.2) ** 2)),
@@ -188,25 +188,56 @@ function bore(steel: Steel): void {
     const last = here.length - 1;
     steel.quad(place(from, [here[0]![0], 0]), place(from, [here[last]![0], 0]), place(z, [there[last]![0], 0]), place(z, [there[0]![0], 0]), wet); // prettier-ignore
   });
-  cleft(steel);
+  cleft(steel, place);
 }
 
 /** A crack in the west side that goes down to the water, with the day at the end of it. */
 export const CLEFT = Object.freeze({ far: 6.5, half: 1.65 });
-function cleft(steel: Steel): void {
+function cleft(steel: Steel, place: (z: number, at: readonly [number, number]) => Point): void {
   const { floorY } = TUNNEL;
-  // Where the lining has its gap, a hand wider than that.
-  const z = TUNNEL.cleftZ + 0.5;
+  // Where the lining has its gap, from the edge of that on both sides.
+  const cell = Math.floor((HEADLAND.z1 - TUNNEL.cleftZ) / 3);
+  const south = HEADLAND.z1 - cell * 3;
+  const north = south - 3;
+  const z = (south + north) / 2;
   const x = tunnelX(z) - TUNNEL.half;
   const [far, half] = [x - CLEFT.far, CLEFT.half];
-  const [low, roof] = [-0.6, floorY + 2.4];
+  const low = -0.6;
   const [near, dim, day] = [0x4a4037, 0x71655a, 0xbfd3dc];
-  // Its two sides, the way down, and the roof that comes lower towards the sea.
-  steel.quad([far, low, z - half * 0.5], [x + 0.1, low, z - half], [x + 0.1, roof, z - half], [far, floorY + 1, z - half * 0.5], dim); // prettier-ignore
-  steel.quad([x + 0.1, low, z + half], [far, low, z + half * 0.5], [far, floorY + 1, z + half * 0.5], [x + 0.1, roof, z + half], near); // prettier-ignore
-  steel.quad([far, floorY + 1, z + half * 0.5], [far, floorY + 1, z - half * 0.5], [x + 0.1, roof, z - half], [x + 0.1, roof, z + half], near); // prettier-ignore
+  // Three corners up each side of the gap, and three of the hole at the end, broken like the rock.
+  const gap = (at: number): Point[] =>
+    profile(at)
+      .slice(0, 3)
+      .map((p) => place(at, p));
+  const [s, n] = [gap(south), gap(north)];
+  const hole = (way: number): Point[] => [
+    [far, floorY - 0.1, z + way * half * 0.5],
+    [far + 0.7, floorY + 0.9, z + way * half * 0.62],
+    [far + 0.3, floorY + 1.5 + way * 0.18, z + way * half * 0.2],
+  ];
+  const [hs, hn] = [hole(1), hole(-1)];
+  for (let k = 1; k < 3; k += 1) {
+    steel.quad(hn[k - 1]!, n[k - 1]!, n[k]!, hn[k]!, shade(dim, 0.72 + 0.24 * k));
+    steel.quad(s[k - 1]!, hs[k - 1]!, hs[k]!, s[k]!, shade(near, 0.7 + 0.3 * k));
+  }
+  steel.quad(hs[2]!, hn[2]!, n[2]!, s[2]!, near);
+  // The ground of the city goes on under the rock, so the sea stands a hand under the floor.
+  const sea = floorY - 0.07;
+  const strips = 7;
+  for (let strip = 0; strip < strips; strip += 1) {
+    const [a, b] = [strip / strips, (strip + 1) / strips];
+    const wide = (t: number): number => mix(half, half * 0.5, t);
+    const px = (t: number): number => mix(x + 0.15, far, t);
+    const isFoam = strip === 0 || strip === 3 || strip === 6;
+    const ink = shade(
+      blend(isFoam ? 0xb9ccd0 : 0x23505f, 0x3b7484, chance(strip + 60) * 0.6),
+      0.55 + 0.45 * b,
+    );
+    steel.quad([px(a), sea, z + wide(a)], [px(a), sea, z - wide(a)], [px(b), sea, z - wide(b)], [px(b), sea, z + wide(b)], ink); // prettier-ignore
+  }
   steel.quad([x + 0.1, low, z + half], [x + 0.1, low, z - half], [x + 0.1, floorY, z - half], [x + 0.1, floorY, z + half], near); // prettier-ignore
-  steel.quad([far, low, z + half * 0.5], [far, low, z - half * 0.5], [far, floorY + 1, z - half * 0.5], [far, floorY + 1, z + half * 0.5], day); // prettier-ignore
+  // The day outside, a step behind the hole.
+  steel.quad([far - 0.1, low, z + 1.4], [far - 0.1, low, z - 1.4], [far - 0.1, floorY + 2, z - 1.4], [far - 0.1, floorY + 2, z + 1.4], day); // prettier-ignore
 }
 
 export function buildHeadland(steel: Steel): Blocker[] {
@@ -267,15 +298,22 @@ export function tunnelRoom(): Room {
     minX: TUNNEL.x - 3, maxX: TUNNEL.x + 3,
     minZ: TUNNEL.z1 - 4.4, maxZ: TUNNEL.z1 - 3.4, maxY: TUNNEL.floorY + 3,
   }; // prettier-ignore
-  const isOpen = (x: number, y: number, z: number): boolean => {
-    if (y < TUNNEL.floorY + 0.15) return false;
-    if (z > HEADLAND.z1 || z < HEADLAND.z0) return true;
-    return Math.abs(x - tunnelX(z)) < TUNNEL.half - 0.25 && y < TUNNEL.floorY + TUNNEL.high * 0.8;
-  };
+  // A lens so near to the rock would look through it. Whoever leans on it is let be.
+  const isOpen =
+    (free: number) =>
+    (x: number, y: number, z: number): boolean => {
+      if (y < TUNNEL.floorY + 0.15) return false;
+      const off = Math.abs(x - tunnelX(z));
+      if (z > HEADLAND.z1 + 0.6 || z < HEADLAND.z0 - 0.6) return true;
+      return off < free && y < TUNNEL.floorY + TUNNEL.high * 0.72;
+    };
   return {
     id: 'coast-tunnel',
     floorAt: (x, z) => (z > TUNNEL.z0 + 1.5 && Math.abs(x - TUNNEL.x) < 9 ? null : TUNNEL.floorY),
     blockers: [side(1), side(-1), sill],
-    armClear: (from, to) => armThrough(from, to, isOpen),
+    armClear: (from, to) => {
+      const leans = Math.abs(from.x - tunnelX(from.z)) + 0.03;
+      return armThrough(from, to, isOpen(Math.max(TUNNEL.half - 0.62, leans)));
+    },
   };
 }

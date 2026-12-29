@@ -8,6 +8,7 @@ import {
   LANDS_END_WAYS,
   SAND_Y,
   VIEWER,
+  VIEW_M,
   shoreAt,
   type Box,
 } from '../../coast/coast-plan.js';
@@ -48,6 +49,16 @@ function dunes(from: number, to: number): Corners {
   ]);
 }
 
+/** What somebody at a telescope has before him, and the place he stands on. */
+function before(x: number, z: number, headingRad: number): Corners {
+  const at = (out: number, aside: number): readonly [number, number] => [
+    x + Math.sin(headingRad) * out + Math.cos(headingRad) * aside,
+    z + Math.cos(headingRad) * out - Math.sin(headingRad) * aside,
+  ];
+  const far = 6 + VIEW_M * 0.3;
+  return outline(at(-12, -9), at(-12, 9), at(0, 9), at(VIEW_M, far), at(VIEW_M, -far), at(0, -9));
+}
+
 const { body, wing, terrace } = CLIFF_HOUSE;
 /** From the rocks by the tunnel to the slope under the Cliff House. */
 const BOWL = outline(
@@ -71,7 +82,7 @@ export const COAST: OuterArea = Object.freeze({
     outline([-7646, -1040], [-7580, -1040], [-7580, -972], [-7646, -972]),
     // No lamps and letter boxes on a trail over the cliffs, and nothing before its two views.
     ...LANDS_END_WAYS.flatMap((way) => way.slice(1).map((to, n) => strip(way[n]!, to, 6))),
-    ...LANDS_END_VIEWS.map(({ x, z }) => outline([x - 16, z - 16], [x + 16, z - 16], [x + 16, z + 16], [x - 16, z + 16])), // prettier-ignore
+    ...LANDS_END_VIEWS.map(({ x, z, headingRad }) => before(x, z, headingRad)),
   ]),
   level: Object.freeze([
     // The survey has the sand end in a step as high as a man. The sea runs up it and back.

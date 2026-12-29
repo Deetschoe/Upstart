@@ -128,11 +128,20 @@ export const LANDS_END_WAYS: readonly Corners[] = Object.freeze([
   [[-8009, -198], [-8063, -281], [-8130, -382], [-8145, -432], [-8127, -483], [-8106, -499], [-8046, -513], [-7992, -525], [-7940, -570], [-7931, -574], [-7822, -622], [-7785, -643], [-7720, -623], [-7633, -639], [-7598, -672], [-7560, -706], [-7556, -791], [-7566, -837], [-7510, -881], [-7365, -918]],
   [[-7626, -905], [-7620, -932], [-7613, -958], [-7614, -986]],
 ] as const); // prettier-ignore
-/** Where one looks down at the strait, and the bridge stands in the middle of the picture. */
+/** Where the hill stands out of the way, and the bridge in the middle of the picture. */
 export const LANDS_END_VIEWS = Object.freeze([
-  Object.freeze({ x: -8146, z: -446, headingRad: 2.2 }),
-  Object.freeze({ x: -7718, z: -634, headingRad: 1.9 }),
+  Object.freeze({ x: -8119, z: -494.6, headingRad: 2.52 }),
+  Object.freeze({ x: -7805.2, z: -636, headingRad: 2.55 }),
 ]);
+/** Whether something would stand in that picture, or on the place itself. */
+export const isInView = (x: number, z: number): boolean =>
+  LANDS_END_VIEWS.some((view) => {
+    const [dx, dz] = [x - view.x, z - view.z];
+    const out = dx * Math.sin(view.headingRad) + dz * Math.cos(view.headingRad);
+    const aside = Math.abs(dx * Math.cos(view.headingRad) - dz * Math.sin(view.headingRad));
+    return Math.hypot(dx, dz) < 12 || (out > 0 && out < VIEW_M && aside < 6 + out * 0.3);
+  });
+export const VIEW_M = 110;
 
 /** The brass viewer at the head of the path, and the bench beside it. */
 export const VIEWER = Object.freeze({ x: -8262, z: -42, headingRad: -2.66 });

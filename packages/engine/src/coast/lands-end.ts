@@ -11,7 +11,7 @@ import type { Building, Spot } from '../sights/scene.js';
 import { playSound, sound } from '../sights/sounds.js';
 import { createTelescope } from '../sights/telescope.js';
 import type { Blocker } from '../world/blockers.js';
-import { LANDS_END_VIEWS, LANDS_END_WAYS } from './coast-plan.js';
+import { LANDS_END_VIEWS, LANDS_END_WAYS, isInView } from './coast-plan.js';
 import { cypress, deadTree } from './cypress.js';
 import { MIDDLE, labyrinthStones } from './labyrinth.js';
 import { bench, eyepiece } from './lookout.js';
@@ -49,7 +49,7 @@ export function* landsEndPart(host: WorldHost, _scene: Scene): Building<CoastPar
       const side = chance(tree) < 0.68 ? 1 : -1;
       const off = side * (3.6 + chance(tree + 9) * 11);
       const [x, z] = [a[0] + ux * s - uz * off, a[2] + uz * s + ux * off];
-      if (VIEWS.some((view) => Math.hypot(view.x - x, view.z - z) < 21)) continue;
+      if (isInView(x, z)) continue;
       const y = groundAt(x, z);
       if (y < 9) continue;
       cypress(steel, [x, y, z], 6.5 + chance(tree + 3) * 5.5, tree * 17);
