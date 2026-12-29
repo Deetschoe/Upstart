@@ -7,7 +7,7 @@ import type { Blocker } from '../world/blockers.js';
 import { Onlooker } from '../world/sf-near.js';
 
 import type { Actor } from './folk.js';
-import { createFolk } from './folk.js';
+import { createFolk, type Folk } from './folk.js';
 import { createRiders } from './riders.js';
 import { scenesOf } from './scenes.js';
 import { Stage, type Now, type Playing, type Scene } from './stage.js';
@@ -18,6 +18,8 @@ const SEEN_M = 70;
 const LOST_M = 84;
 /** Nobody gets up and vanishes with the player looking on. */
 const UNSEEN_M = 34;
+/** How much nearer somebody has to be to be given the room of somebody else. */
+const NEARER_M = 12;
 const PERSON_M = 0.3;
 
 export interface Out {
@@ -47,11 +49,19 @@ export function createOut(
   const { budget } = host;
   const material = host.materials.get('sights');
   const folk = createFolk(material, shift);
-  folk.mesh.castShadow = true;
+  /** A second mesh, for whoever brings so many that the street has no room for them. */
+  let crowd: Folk | null = null;
   // In the scene before them, so that nobody is a picture late.
-  const onlooker = new Onlooker((camera) => { folk.look(camera); }); // prettier-ignore
+  const onlooker = new Onlooker((camera) => {
+    folk.look(camera);
+    crowd?.look(camera);
+  });
   host.scene.add(onlooker);
-  budget.addMergedStatic('valencia-folk', folk.mesh, 'everybody out on Valencia Street');
+  const hang = (name: string, who: Folk, what: string): void => {
+    who.mesh.castShadow = true;
+    budget.addMergedStatic(name, who.mesh, what);
+  };
+  hang('valencia-folk', folk, 'everybody out on Valencia Street');
   const strings = createStrings(material, place, shift);
   budget.addMergedStatic('valencia-strings', strings.mesh, 'the lamps over the parklets');
 
@@ -59,7 +69,21 @@ export function createOut(
     place.isHere(...toWorld(u, v)),
   );
   const open = new Map<Scene, Open>();
+  const helped = new Set<Scene>();
   const stageOf = (): Stage => new Stage(folk, place, host);
+  function crowdStage(): Stage {
+    if (crowd === null) {
+      crowd = createFolk(material, shift);
+      hang('valencia-crowd', crowd, 'the line at the telescope');
+    }
+    return new Stage(crowd, place, host);
+  }
+  function sendCrowdHome(): void {
+    if (crowd === null) return;
+    budget.remove(crowd.mesh.name);
+    crowd.dispose();
+    crowd = null;
+  }
   const riders = createRiders(stageOf, (u, v) => {
     const [x, z] = toWorld(u, v);
     host.mixer.cue('bikeBell', { at: { x: x + shift.x, z: z + shift.z } });
@@ -73,20 +97,45 @@ export function createOut(
     one.playing?.close?.();
     one.stage.clear();
     open.delete(scene);
+    if (scene.isCrowd === true) sendCrowdHome();
+  }
+
+  /**
+   * Whoever came when the street was full, and is nearer by now, gets the room of whoever is
+   * furthest: both are let go of, and the nearer one is the first to be brought again. Once and
+   * no more, or two of unlike size would take turns for ever.
+   */
+  function makeRoom(away: (scene: Scene) => number): void {
+    let near: Scene | null = null;
+    let far: Scene | null = null;
+    for (const [scene, { stage }] of open) {
+      if (scene.isCrowd === true) continue;
+      if (!stage.isShort) {
+        if (far === null || away(scene) > away(far)) far = scene;
+      } else if (!helped.has(scene) && (near === null || away(scene) < away(near))) near = scene;
+    }
+    if (near === null || far === null) return;
+    if (away(near) < UNSEEN_M || away(far) < away(near) + NEARER_M) return;
+    helped.add(near);
+    close(far);
+    close(near);
   }
 
   function choose({ u, v, minutes }: Now): void {
     const away = (scene: Scene): number => Math.hypot(scene.u - u, scene.v - v);
     for (const scene of open.keys()) {
-      if (away(scene) > (scene.isOn(minutes) ? LOST_M : UNSEEN_M)) close(scene);
+      if (away(scene) <= (scene.isOn(minutes) ? LOST_M : UNSEEN_M)) continue;
+      close(scene);
+      helped.delete(scene);
     }
+    makeRoom(away);
     let best: Scene | null = null;
     for (const scene of scenes) {
       if (open.has(scene) || away(scene) > SEEN_M || !scene.isOn(minutes)) continue;
       if (best === null || away(scene) < away(best)) best = scene;
     }
     if (best === null) return;
-    const stage = stageOf();
+    const stage = best.isCrowd === true ? crowdStage() : stageOf();
     open.set(best, { stage, work: best.open(stage), playing: null });
   }
 
@@ -140,7 +189,9 @@ export function createOut(
       strings.shine(lamp, now.minutes);
       for (const { playing } of open.values()) playing?.step(now);
       riders.step(now);
-      folk.write(...toWorld(now.u, now.v));
+      const [x, z] = toWorld(now.u, now.v);
+      folk.write(x, z);
+      crowd?.write(x, z);
     },
     prompt(): string | null {
       for (const { playing } of open.values()) {

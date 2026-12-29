@@ -496,20 +496,19 @@ function bamboo(kit: RoomKit, x: number, z: number): void {
   kit.solid(x - 0.24, z - 0.24, x + 0.24, z + 0.24, 0.6);
 }
 
-function furnish(kit: RoomKit): void {
+function seats(kit: RoomKit): void {
   const { b } = kit;
-  walls(kit);
-  kitchenWall(kit);
-  bar(kit);
-  fishCase(kit);
-  cutting(kit);
   STOOLS.forEach((x) => {
     stool(kit, x);
   });
   luckyCat(b);
   kit.till(1.4, BAR.y + 0.005, 5.08, Math.PI);
   noren(kit);
-  // A table for two under the window, for people who came to talk.
+}
+
+/** A table for two under the window, for people who came to talk. */
+function byTheWindow(kit: RoomKit): void {
+  const { b } = kit;
   kit.table(-2.5, 1.62, { w: 0.8, d: 0.66, hex: 0xffdca6 });
   kit.chair(-2.5, 0.95, 0, INDIGO);
   kit.chair(-2.5, 2.29, Math.PI, INDIGO);
@@ -517,11 +516,17 @@ function furnish(kit: RoomKit): void {
   kit.leaves(-2.5, 0.88, 1.62, 0.26, 6);
   barrels(kit, 3.05, 0.62);
   bamboo(kit, 3.1, 3.7);
+}
+
+function lanterns(kit: RoomKit): void {
   for (let i = 0; i < 6; i += 1)
     lantern(kit, -3 + i * 1, 4.05, 2.13, i % 2 === 0 ? 0xff7a4a : 0xffe2b0);
   lantern(kit, -2.5, 1.62, 2.05, 0xffe2b0);
-  // Beams, and a plank ceiling between them.
-  for (const z of [1.1, 2.9, 5.9]) b.box(0, HEIGHT - 0.16, z, WIDTH, 0.16, 0.14, cedar);
+}
+
+/** Beams, a plank ceiling between them, and the floor. */
+function aboveAndBelow(kit: RoomKit): void {
+  for (const z of [1.1, 2.9, 5.9]) kit.b.box(0, HEIGHT - 0.16, z, WIDTH, 0.16, 0.14, cedar);
   kit.ceiling(0x6b4632);
   kit.floor(1, { region: 'tile', hex: 0x59606c });
 }
@@ -586,5 +591,16 @@ export const RAW_DATA: CafePlan = Object.freeze({
       ],
     }),
   ]),
-  furnish,
+  furnish: walls,
+  // In pieces: the street door is one that people drive past.
+  furnishMore: Object.freeze([
+    kitchenWall,
+    bar,
+    fishCase,
+    cutting,
+    seats,
+    byTheWindow,
+    lanterns,
+    aboveAndBelow,
+  ]),
 });
