@@ -108,6 +108,15 @@ describe('createKeyboard', () => {
     expect(keyboard.sample().edges).toMatchObject({ greet: false, tease: true });
   });
 
+  it('slows time on F, once a press, and never while somebody is typing', () => {
+    down('KeyF');
+    expect(keyboard.sample().edges.slowTime).toBe(true);
+    expect(keyboard.sample().edges.slowTime).toBe(false);
+    keyboard.setCaptured(true);
+    down('KeyF');
+    expect(keyboard.sample().edges.slowTime).toBe(false);
+  });
+
   describe('sprint', () => {
     it('follows the key while held, by default', () => {
       down('ShiftLeft');

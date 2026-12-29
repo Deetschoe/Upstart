@@ -73,6 +73,8 @@ export interface InputEdges {
   readonly greet: boolean;
   /** `H`: say something cheeky to them instead. */
   readonly tease: boolean;
+  /** `F`, or both sticks of a pad pressed at once: slow time down, or let it go again. */
+  readonly slowTime: boolean;
 }
 
 export interface MoveIntent {
@@ -173,6 +175,7 @@ export const STILL_INTENT: MoveIntent = Object.freeze({
     buildRemove: false,
     greet: false,
     tease: false,
+    slowTime: false,
   }),
   slot: null,
 });
@@ -295,6 +298,8 @@ const CODE_BUILD_BIGGER = 'Equal';
 const CODE_BUILD_REMOVE = 'KeyX';
 const CODE_GREET = 'KeyG';
 const CODE_TEASE = 'KeyH';
+/** Beside `D`, for the finger that is on it: one tap, walking or at the wheel. */
+const CODE_SLOW_TIME = 'KeyF';
 /** Not a `code` any key has, so it can sit in the same set as those that do. */
 const RIGHT_MOUSE = 'MouseRight';
 const RIGHT_MOUSE_BUTTON = 2;
@@ -455,6 +460,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
       const buildRemove = pressedThisFrame.has(CODE_BUILD_REMOVE);
       const greet = pressedThisFrame.has(CODE_GREET);
       const tease = pressedThisFrame.has(CODE_TEASE);
+      const slowTime = pressedThisFrame.has(CODE_SLOW_TIME);
       const slot = readSlot();
       pressedThisFrame.clear();
 
@@ -510,6 +516,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
           buildRemove,
           greet,
           tease,
+          slowTime,
         },
         slot,
       };
