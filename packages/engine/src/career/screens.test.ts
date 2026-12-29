@@ -21,7 +21,11 @@ class FakeElement {
   innerHTML = '';
   tabIndex = 0;
   scrollTop = 0;
-  readonly style: Record<string, string> = {};
+  readonly style = {
+    setProperty(name: string, value: string): void {
+      Object.assign(this, { [name]: value });
+    },
+  };
   readonly dataset: Record<string, string> = {};
   readonly attributes = new Map<string, string>();
   readonly listeners = new Map<string, (event: unknown) => void>();

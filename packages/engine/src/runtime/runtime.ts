@@ -3451,7 +3451,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     canvas: renderer.domElement,
     follow,
     isStill: () => accessibility.reduceMotion,
-    skin: wornLook.skin,
+    look: () => wornLook,
     body: () => ({
       root: player,
       mode,

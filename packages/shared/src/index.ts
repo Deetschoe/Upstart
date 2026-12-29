@@ -308,6 +308,8 @@ export {
 
 export type {
   ChatEvent,
+  DirectEvent,
+  DirectLostEvent,
   ChatRefusedEvent,
   ClientEventMessage,
   GameEvent,
@@ -321,7 +323,10 @@ export {
   NET_EVENT_RATE_LIMIT_PER_S,
   NET_MAX_CHAT_LENGTH,
   SWING_CLIPS,
+  DIRECT_KIND,
   isChatEvent,
+  isDirectEvent,
+  isDirectLostEvent,
   isChatRefusedEvent,
   isClientEventMessage,
   isGameEvent,

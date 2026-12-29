@@ -141,6 +141,54 @@ describe('a room of friends', () => {
     expect(ana.last('event')?.['event']).toEqual({ kind: 'chat', text: 'hey you' });
   });
 
+  it('hands a line for one friend to that friend and back, and to nobody else', () => {
+    const { enter } = open();
+    const [ana, bo, cy] = ['Ana', 'Bo', 'Cy'].map((name) => enter(name));
+    const outside = { kind: 'direct', to: 1, name: 'Bo', text: 'psst\u202e  you', from: 2 };
+    ana?.say({ type: 'event', event: outside });
+    const got = { senderId: 0, event: { kind: 'direct', to: 1, name: 'Bo', text: 'psst you' } };
+    expect(bo?.last('event')).toMatchObject(got);
+    expect(ana?.last('event')).toEqual(bo?.last('event'));
+    expect(Object.keys(bo?.last('event')?.['event'] ?? {})).not.toContain('from');
+    expect(cy?.last('event')).toBeUndefined();
+  });
+
+  it('gives a line for somebody who has gone to nobody, whoever has their number now', () => {
+    const { enter } = open();
+    const ana = enter('Ana');
+    enter('Bo').guest.closed();
+    const lost = { senderId: 0, event: { kind: 'direct_lost' } };
+    ana.say({ type: 'event', event: { kind: 'direct', to: 1, name: 'Bo', text: 'still there?' } });
+    expect(ana.last('event')).toMatchObject(lost);
+    const cy = enter('Cy');
+    expect(cy.last('ack')?.['playerId']).toBe(1);
+    ana.say({ type: 'event', event: { kind: 'direct', to: 1, name: 'Bo', text: 'still there?' } });
+    expect(cy.last('event')).toBeUndefined();
+    expect(ana.heard.filter(({ type }) => type === 'event')).toHaveLength(2);
+  });
+
+  it('counts lines for one friend and lines for all of them together', () => {
+    const { enter, clock } = open();
+    const ana = enter('Ana');
+    const bo = enter('Bo');
+    const secret = { type: 'event', event: { kind: 'direct', to: 1, name: 'Bo', text: 'hi' } };
+    ana.say(secret);
+    ana.say({ type: 'event', event: { kind: 'chat', text: 'hi' } });
+    ana.say(secret);
+    ana.say(secret);
+    expect(bo.heard.filter(({ type }) => type === 'event')).toHaveLength(3);
+    expect(ana.last('event')).toMatchObject({ event: { kind: 'chat_refused' } });
+    clock.ms += 5000;
+    ana.say(secret);
+    expect(bo.heard.filter(({ type }) => type === 'event')).toHaveLength(4);
+    // Garbled, empty, or to themselves: nothing at all.
+    const before = ana.heard.length;
+    ana.say({ type: 'event', event: { kind: 'direct', name: 'Bo', text: 'hi' } });
+    ana.say({ type: 'event', event: { kind: 'direct', to: 1, name: 'Bo', text: '\u200b' } });
+    ana.say({ type: 'event', event: { kind: 'direct', to: 0, name: 'Ana', text: 'me' } });
+    expect(ana.heard).toHaveLength(before);
+  });
+
   it('is full at eight, and has room again when one leaves', () => {
     const { enter, room } = open();
     const friends = Array.from({ length: 8 }, (_, i) => enter(`Friend ${String(i)}`));

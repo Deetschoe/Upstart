@@ -16,21 +16,22 @@ export type PhoneScreen = PhoneApp | 'startups' | 'camera' | 'photos' | 'friends
 export interface PhoneTile {
   readonly label: string;
   readonly icon: IconName;
+  /** Under its picture, and what the screen of the app grows out of. */
   readonly colour: string;
 }
 
 export const TILES: Readonly<Record<PhoneScreen, PhoneTile>> = Object.freeze({
-  messages: { label: 'Messages', icon: 'message', colour: '#1d6a47' },
-  map: { label: 'Maps', icon: 'map', colour: '#2f7f92' },
-  startups: { label: 'Startups', icon: 'company', colour: '#b23a24' },
-  jobs: { label: 'Jobs', icon: 'work', colour: '#2b5c8a' },
-  camera: { label: 'Camera', icon: 'camera', colour: '#55617a' },
-  photos: { label: 'Photos', icon: 'picture', colour: '#9a5b12' },
-  bank: { label: 'Bank', icon: 'bank', colour: '#0f6668' },
-  calendar: { label: 'Calendar', icon: 'calendar', colour: '#7a3b6d' },
-  company: { label: 'Company', icon: 'star', colour: '#5b4a9c' },
-  friends: { label: 'Friends', icon: 'people', colour: '#a8436a' },
-  settings: { label: 'Settings', icon: 'gear', colour: '#6b6152' },
+  messages: { label: 'Messages', icon: 'message', colour: '#24a15a' },
+  map: { label: 'Maps', icon: 'map', colour: '#8cc4f0' },
+  startups: { label: 'Companies', icon: 'company', colour: '#d9603a' },
+  jobs: { label: 'Jobs', icon: 'work', colour: '#2f6fd6' },
+  camera: { label: 'Camera', icon: 'camera', colour: '#5c6474' },
+  photos: { label: 'Photos', icon: 'picture', colour: '#7fc4f2' },
+  bank: { label: 'Bank', icon: 'bank', colour: '#11857d' },
+  calendar: { label: 'Calendar', icon: 'calendar', colour: '#f1f2f6' },
+  company: { label: 'My company', icon: 'star', colour: '#6a55cf' },
+  friends: { label: 'Friends', icon: 'people', colour: '#d24a85' },
+  settings: { label: 'Settings', icon: 'gear', colour: '#737b8a' },
 });
 
 /** The order they stand in, which is also what their numbers and Q and E go by. */
@@ -60,10 +61,9 @@ export interface PhoneAppView {
   dispose(): void;
 }
 
-/** What an app's title stands on: its own colour, from the top of the phone down. */
+/** An app's name, in large, at the top of its screen. */
 export function bandOf(app: PhoneScreen, title: string = TILES[app].label): HTMLElement {
   const band = el('div', 'gfc-top gph-band');
-  band.style.background = TILES[app].colour;
   const heading = el('div');
   heading.append(el('h2', '', title));
   band.append(heading);

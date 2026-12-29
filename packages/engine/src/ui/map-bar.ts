@@ -66,7 +66,7 @@ export function createMapBar(options: MapBarOptions): MapBar {
   groups.setAttribute('aria-label', 'Show only');
   const types = make('div', 'upm-bar upm-types');
   types.setAttribute('role', 'group');
-  types.setAttribute('aria-label', 'Kinds of startup');
+  types.setAttribute('aria-label', 'Kinds of company');
   bars.append(groups, types);
 
   const groupChips = new Map(

@@ -15,7 +15,7 @@ export type MapGroup = 'startups' | 'cafes' | 'shops' | 'parks' | 'sights' | 'ho
 
 /** In the order of the buttons, with their names. */
 export const MAP_GROUPS: Readonly<Record<MapGroup, string>> = Object.freeze({
-  startups: 'Startups',
+  startups: 'Companies',
   cafes: 'Cafes',
   shops: 'Shops',
   parks: 'Parks',

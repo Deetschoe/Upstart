@@ -1,58 +1,50 @@
 /**
- * The picture on each app's tile, in its own colour.
+ * The picture on each app's tile, on a square of 64 that is the whole tile.
  *
- * Little printed things rather than signs: paper, one dark line, and one or two flat colours, on
- * a square of 64. The line drawings of `ui/icons.ts` stand for the same apps where there is only
- * room for a line.
+ * A plain shape in white on the colour of the app, except for the three that are themselves
+ * something to look at: a piece of map, a photo, and the day on a calendar. The line drawings of
+ * `ui/icons.ts` stand for the same apps where there is only room for a line.
  */
 
-import { BRIDGE, INK, PAPER } from '../ui/paper.js';
 import type { PhoneScreen } from './phone-app.js';
 
-const GOLD = '#ffcf4a';
-const SEA = '#8cc6d3';
-const LEAF = '#7fb27d';
-
-const L = `stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
+const W = 'fill="#fff"';
+const line = (width: number, colour = '#fff'): string =>
+  `fill="none" stroke="${colour}" stroke-width="${String(width)}" stroke-linecap="round" stroke-linejoin="round"`;
+/** One tooth of the gear, twelve times. */
+const TEETH = Array.from(
+  { length: 12 },
+  (_, at) =>
+    `<rect x="29.200" y="10" width="5.600" height="9" rx="2" transform="rotate(${String(at * 30)} 32 32)" ${W}/>`,
+).join('');
 
 const PICTURES: Readonly<Record<PhoneScreen, string>> = Object.freeze({
-  messages: `<path d="M29 14C39 12.600 49 13 55 15C57 21 57 27 55 33L55 41L48 35.500C42 36 35 36 29 35C27 28 27 20 29 14Z" fill="${GOLD}" ${L}/>
-<path d="M9 23C19 21.500 30 21.500 41 23C43 30 43 37 41 44C35 45.500 28 46 22 45.500L12 53L13 45C11 45 10 44.500 9 44C7 37 7 30 9 23Z" fill="${PAPER}" ${L}/>
-<circle cx="17" cy="34" r="2.700" fill="${INK}"/><circle cx="25" cy="34" r="2.700" fill="${INK}"/><circle cx="33" cy="34" r="2.700" fill="${INK}"/>`,
-  map: `<path d="M8 17L24 11L41 17L56 11V47L41 53L24 47L8 53Z" fill="${PAPER}" ${L}/>
-<path d="M24 11L41 17V32C35 36 29 34 24 38Z" fill="${LEAF}"/><path d="M8 40C16 36 20 42 24 38V47L8 53Z" fill="${SEA}"/>
-<path d="M41 45C46 42 51 44 56 40V47L41 53Z" fill="${SEA}"/>
-<path d="M8 17L24 11L41 17L56 11V47L41 53L24 47L8 53ZM24 11V47M41 17V53" fill="none" ${L}/>
-<path d="M42 41C34 32 31 27 31 21.500A11 11 0 0 1 53 21.500C53 27 50 32 42 41Z" fill="${BRIDGE}" ${L}/><circle cx="42" cy="21.500" r="4" fill="${PAPER}"/>`,
-  startups: `<path d="M11 54V25L31 18V54Z" fill="${PAPER}" ${L}/><path d="M31 54V11L53 20V54Z" fill="${GOLD}" ${L}/>
-<path d="M17 31H25M17 38.500H25M17 46H25M38 26H46M38 34H46" fill="none" ${L}/><path d="M38 54V43H46V54" fill="${INK}"/><path d="M7 54H57" ${L}/>`,
-  jobs: `<path d="M24 21V15C24 12 40 12 40 15V21" fill="none" stroke="${INK}" stroke-width="3.400"/>
-<path d="M9 22C24 20.500 40 20.500 55 22C56 32 56 42 55 51C40 52.500 24 52.500 9 51C8 42 8 32 9 22Z" fill="${PAPER}" ${L}/>
-<path d="M9 22C24 20.500 40 20.500 55 22C55.500 27 55.600 31 55.600 35C40 39.500 24 39.500 8.400 35C8.400 31 8.500 27 9 22Z" fill="${GOLD}" ${L}/>
-<path d="M28 33H36V42H28Z" fill="${BRIDGE}" ${L}/>`,
-  camera: `<path d="M22 19L26 12H38L42 19" fill="${GOLD}" ${L}/>
-<path d="M8 20C24 18.500 40 18.500 56 20C57 30 57 41 56 51C40 52.500 24 52.500 8 51C7 41 7 30 8 20Z" fill="${PAPER}" ${L}/>
-<circle cx="32" cy="35" r="12" fill="${INK}"/><circle cx="32" cy="35" r="7.500" fill="${SEA}"/><circle cx="29.500" cy="32" r="2.400" fill="#fff"/><circle cx="49" cy="27" r="2.400" fill="${BRIDGE}"/>`,
-  photos: `<path d="M21 10L56 17L49 49L14 42Z" fill="${GOLD}" ${L}/><path d="M8 18L44 14L48 50L12 54Z" fill="${PAPER}" ${L}/>
-<path d="M13 22.500L40 19.500L42.500 41L15.500 44Z" fill="${SEA}"/><path d="M15 40L23 31L30 37.500L35 32L42 38.500L42.500 41L15.500 44Z" fill="${LEAF}"/><circle cx="33.500" cy="26" r="3.200" fill="${GOLD}"/>
-<path d="M13 22.500L40 19.500L42.500 41L15.500 44Z" fill="none" ${L}/>`,
-  bank: `<path d="M9 45C9 41 37 41 37 45V51C37 56 9 56 9 51Z" fill="${GOLD}" ${L}/><path d="M9 37C9 33 37 33 37 37V43C37 48 9 48 9 43Z" fill="${GOLD}" ${L}/>
-<ellipse cx="23" cy="36" rx="14" ry="4.800" fill="#ffe28d" ${L}/><circle cx="41" cy="23" r="14" fill="${PAPER}" ${L}/>
-<path d="M45.500 18.500C43 15.500 36 16 36 20C36 24.500 46 22 46 26.500C46 30.500 38.500 30.500 36 27.500M41 13.500V32.500" fill="none" ${L}/>`,
-  calendar: `<path d="M10 16C25 14.500 39 14.500 54 16C55 28 55 41 54 53C39 54.500 25 54.500 10 53C9 41 9 28 10 16Z" fill="${PAPER}" ${L}/>
-<path d="M10 16C25 14.500 39 14.500 54 16L54.500 27H9.500Z" fill="${BRIDGE}" ${L}/><path d="M21 10V19M43 10V19" ${L}/>`,
-  company: `<path d="M32 8L39 23L55 25L43 36L46 53L32 45L18 53L21 36L9 25L25 23Z" fill="${GOLD}" ${L}/>`,
-  friends: `<circle cx="43" cy="22" r="9.500" fill="${GOLD}" ${L}/><path d="M28 53C28 40 35 36 43 36C52 36 58 41 58 53Z" fill="${GOLD}" ${L}/>
-<circle cx="23" cy="26" r="10.500" fill="${PAPER}" ${L}/><path d="M6 54C6 45 13 40.500 23 40.500C33 40.500 40 45 40 54Z" fill="${PAPER}" ${L}/>
-<path d="M19 25V26.500M27 25V26.500M19 30.500C21 33 25 33 27 30.500" fill="none" ${L}/>`,
-  settings: `<path d="M28 8H36L37.500 15L43 17.500L49.500 13.500L54.500 19.500L50.500 25.500L52 31.500L58 34L56 42L49 42.500L45.500 47L47 54L39.500 57L35 51.500H29L24.500 57L17 54L18.500 47L15 42.500L8 42L6 34L12 31.500L13.500 25.500L9.500 19.500L14.500 13.500L21 17.500L26.500 15Z" fill="${PAPER}" ${L}/><circle cx="32" cy="34" r="8.500" fill="${GOLD}" ${L}/>`,
+  messages: `<path d="M32 13.500C19.800 13.500 10.500 21.200 10.500 31C10.500 36.300 13.300 41 17.800 44.200C17.600 47.300 16.300 50 14 52C18.500 51.900 22.500 50.400 25.400 47.800C27.500 48.300 29.700 48.500 32 48.500C44.200 48.500 53.500 40.800 53.500 31S44.200 13.500 32 13.500Z" ${W}/>`,
+  map: `<rect width="64" height="64" fill="#eef1ea"/><path d="M0 0H26L0 34Z" fill="#9ad3a4"/><path d="M64 34V64H30Z" fill="#8cc4f0"/>
+<path d="M-4 48L50 -6M14 70L70 14" ${line(9, '#fff')}/><path d="M-6 14L56 72" ${line(12, '#dfa51c')}/><path d="M-6 14L56 72" ${line(8.5, '#ffcf4a')}/>
+<path d="M41 47C32 37 28.500 31.500 28.500 25A12.500 12.500 0 0 1 53.500 25C53.500 31.500 50 37 41 47Z" fill="#e2412f"/><circle cx="41" cy="25" r="4.800" ${W}/>`,
+  startups: `<path d="M13 50V24.500C13 23 14 22 15.500 22H27V50Z" ${W} opacity=".72"/><path d="M27 50V15.500C27 14 28 13 29.500 13H48.500C50 13 51 14 51 15.500V50H43V42.500H35V50Z" ${W}/>
+<path d="M18 29.500H22M18 36.500H22M18 43.500H22" ${line(3.4, '#c4502f')}/><path d="M34 21H37M41 21H44M34 28H37M41 28H44M34 35H37M41 35H44" ${line(3.4, '#d9603a')}/>
+<path d="M45.5 57C38.5 49.5 35.5 45 35.5 40A10 10 0 0 1 55.5 40C55.5 45 52.5 49.5 45.5 57Z" fill="#23508f" stroke="#d9603a" stroke-width="3"/><circle cx="45.5" cy="40" r="3.8" ${W}/>`,
+  jobs: `<path d="M24.500 21V17.500C24.500 15.300 26 14 28 14H36C38 14 39.500 15.300 39.500 17.500V21" ${line(3.8)}/>
+<path d="M10 25.500C10 22.700 11.700 21 14.500 21H49.500C52.300 21 54 22.700 54 25.500V33.500C40 38.500 24 38.500 10 33.500Z" ${W}/><path d="M10 37C16 39.100 22 40.300 28 40.600V42.500C28 44 29 45 30.500 45H33.500C35 45 36 44 36 42.500V40.600C42 40.300 48 39.100 54 37V45.500C54 48.300 52.300 50 49.500 50H14.500C11.700 50 10 48.300 10 45.500Z" ${W} opacity=".82"/>`,
+  camera: `<path d="M23.500 18.500L26 14.900C26.700 13.900 27.500 13.500 28.700 13.500H35.300C36.500 13.500 37.300 13.900 38 14.900L40.500 18.500H48.500C52 18.500 54 20.500 54 24V44.500C54 48 52 50 48.500 50H15.500C12 50 10 48 10 44.500V24C10 20.500 12 18.500 15.500 18.500Z" ${W}/>
+<circle cx="32" cy="34" r="11.200" fill="#424956"/><circle cx="32" cy="34" r="7.600" fill="#6f7f9d"/><circle cx="29.200" cy="31" r="2.300" ${W} opacity=".85"/><circle cx="47.500" cy="25" r="2" fill="#f0a020"/>`,
+  photos: `<rect width="64" height="64" fill="#7fc4f2"/><circle cx="45" cy="18" r="7" fill="#ffd95e"/><path d="M-2 46L18 24C19.500 22.400 21.500 22.400 23 24L46 50V66H-2Z" fill="#3f9e78"/><path d="M22 66L43 39C44.500 37.200 46.500 37.200 48 39L68 62V66Z" fill="#2b7a63"/><path d="M-2 56C14 50 30 55 40 58S58 60 66 57V66H-2Z" fill="#1f5f55"/>`,
+  bank: `<path d="M30.600 12.600C31.500 12.100 32.500 12.100 33.400 12.600L51 22C52.200 22.700 52.400 23.300 52.400 24.300C52.400 25.500 51.700 26.200 50.500 26.200H13.500C12.300 26.200 11.600 25.500 11.600 24.300C11.600 23.300 11.800 22.700 13 22Z" ${W}/>
+<path d="M18.500 31V41.500M27.500 31V41.500M36.500 31V41.500M45.500 31V41.500" ${line(4.6)}/><path d="M13.500 49H50.500" ${line(4.6)}/>`,
+  calendar: `<rect width="64" height="64" fill="#fbfbfd"/><path d="M0 0H64V18H0Z" fill="#e2412f"/><path d="M20 9H44" ${line(3.4)} opacity=".9"/>`,
+  company: `<path d="M32 11.500L37.900 24.100L51.600 25.900L41.500 35.400L44.100 49L32 42.300L19.900 49L22.500 35.400L12.400 25.900L26.100 24.100Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`,
+  friends: `<circle cx="42" cy="23.500" r="7.200" ${W} opacity=".7"/><path d="M40 33.500C49 33 54.500 38 54.500 45.500C54.500 47 53.700 48 52 48H43Z" ${W} opacity=".7"/>
+<circle cx="25" cy="22.500" r="8.800" ${W}/><path d="M25 34C34.500 34 41 39.300 41 47C41 49 40 50 38 50H12C10 50 9 49 9 47C9 39.300 15.500 34 25 34Z" ${W}/>`,
+  settings: `${TEETH}<circle cx="32" cy="32" r="13.500" ${line(6)}/><circle cx="32" cy="32" r="4.200" ${W}/>`,
 });
 
-/** On the wallpaper the date is the picture, as it is on the wall. */
+/** The day it is, as it is on the wall. */
 function dayOn(day: number): string {
-  return `<text x="32" y="47" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="20" font-weight="800" letter-spacing="-1" fill="${INK}">${String(day)}</text>`;
+  return `<text x="32" y="51" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="32" font-weight="500" letter-spacing="-1" fill="#1d2230">${String(day)}</text>`;
 }
-const NO_DAY = `<path d="M18 36H24M29 36H35M40 36H46M18 45H24M29 45H35" fill="none" ${L}/>`;
+const NO_DAY = `<path d="M16 30H18M27 30H29M38 30H40M48 30H49M16 41H18M27 41H29M38 41H40M48 41H49M16 52H18M27 52H29" ${line(5, '#4a5163')}/>`;
 
 /** `day` is the day of the month, for the one that shows it. */
 export function appPicture(app: PhoneScreen, day: number | null = null): string {

@@ -13,13 +13,14 @@ import { createPhoneCamera } from './phone-camera.js';
 import { createPhoneFriends } from './phone-friends.js';
 import { createPhoneJobs } from './phone-jobs.js';
 import type { CompanySign, PhoneLife } from './phone-life.js';
+import { skyOf } from './phone-light.js';
 import { createPhoneMessages } from './phone-messages.js';
 import type { PhoneViews } from './phone-panel.js';
 import { createPhonePhotos } from './phone-photos.js';
 import { createPhonePlaces } from './phone-places.js';
 import { createPhoneSettings } from './phone-settings.js';
 import { createPhoneStartups, createStartupsMemory } from './phone-startups.js';
-import { FRIENDS_TALK } from './phone-talks.js';
+import { FRIENDS_TALK, friendTalk } from './phone-talks.js';
 import type { Startup } from './startup-list.js';
 
 export interface CareerPhoneViewsOptions {
@@ -103,6 +104,7 @@ export function careerPhoneViews(options: CareerPhoneViewsOptions): PhoneViews {
         talks,
         director,
         prefs,
+        friends: home === null ? (friends ?? null) : null,
         lens,
         player,
         pins: life.pins,
@@ -123,7 +125,7 @@ export function careerPhoneViews(options: CareerPhoneViewsOptions): PhoneViews {
     settings: ({ refresh }) =>
       createPhoneSettings({
         prefs,
-        isNight: () => dialFace(host.skyMs?.() ?? Date.now()).isNight,
+        sky: () => skyOf(host.skyMs?.() ?? Date.now()),
         onChange: refresh,
       }),
     ...(places === undefined
@@ -142,7 +144,7 @@ export function careerPhoneViews(options: CareerPhoneViewsOptions): PhoneViews {
                 home !== null || friends === undefined || friends.names.size === 0
                   ? null
                   : (pin) => {
-                      if (!talks.say(placeText(pin))) {
+                      if (!talks.say(FRIENDS_TALK, placeText(pin))) {
                         playPhoneSound('error');
                         return;
                       }
@@ -161,8 +163,8 @@ export function careerPhoneViews(options: CareerPhoneViewsOptions): PhoneViews {
             createPhoneFriends({
               friends,
               player,
-              onMessage: () => {
-                open('messages', FRIENDS_TALK);
+              onMessage: (name) => {
+                open('messages', friendTalk(name));
               },
               close,
               focus,

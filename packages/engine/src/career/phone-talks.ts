@@ -9,13 +9,18 @@
 
 import { pinOfPlace, readPlaceText } from '../gameplay/place-text.js';
 import type { PersonId } from '../people/cast-ids.js';
-import type { FriendsHost } from '../runtime/world-layer.js';
+import type { FriendLine, FriendsHost } from '../runtime/world-layer.js';
 import type { IconName } from '../ui/icons.js';
 import type { MapPin } from '../ui/map-pins.js';
 import type { CityLine } from './city-messages.js';
 import type { CareerDirector, CareerTarget, PhoneAction, PhoneRow } from './contract.js';
 
 export const FRIENDS_TALK = 'friends';
+const FRIEND = 'friend ';
+/** The conversation with one friend. By name, which is theirs alone in a room; a number is not. */
+export const friendTalk = (name: string): string => `${FRIEND}${name}`;
+/** Whoever is at the other end of it is a person at a keyboard. */
+export const isLiveTalk = (id: string): boolean => id === FRIENDS_TALK || id.startsWith(FRIEND);
 /** One bell for everything the city says. */
 export const CITY_HUSH = 'city';
 const MOST_CITY_TALKS = 12;
@@ -24,6 +29,7 @@ const SAME_PLACE_M = 4;
 
 export type TalkFace =
   | { readonly kind: 'person'; readonly who: PersonId }
+  | { readonly kind: 'friend'; readonly name: string }
   | { readonly kind: 'company'; readonly pinId: string; readonly colour: string }
   | { readonly kind: 'icon'; readonly icon: IconName; readonly colour: string };
 
@@ -81,8 +87,10 @@ export interface PhoneTalks {
   /** Everything in it has been seen. */
   read(id: string): void;
   fromCity(line: CityLine): void;
-  /** To the friends. False where there is nobody to hear it. */
-  say(text: string): boolean;
+  /** One of them, and the one with a friend who is here before a word has been said in it. */
+  find(id: string): Talk | undefined;
+  /** To everybody in the room, or to one of them. False where there is nobody to hear it. */
+  say(id: string, text: string): boolean;
   /** What has come since this was last asked, the newest of it. */
   take(): Arrival | null;
 }
@@ -102,9 +110,13 @@ export function colourOfName(name: string): string {
   return PEOPLE[sum % PEOPLE.length] ?? '#2b5c8a';
 }
 
+const linesWith = ({ lines }: FriendsHost, name: string | null): readonly FriendLine[] =>
+  lines.filter(({ withName }) => withName === name);
+
 /** With one friend there is no need to say each time which of them it was. */
-function isOneToOne({ names, lines }: FriendsHost): boolean {
-  const theirs = lines.filter(({ isMine }) => !isMine).map(({ from }) => from);
+function isOneToOne(friends: FriendsHost): boolean {
+  const { names } = friends;
+  const theirs = linesWith(friends, null).flatMap(({ from, isMine }) => (isMine ? [] : [from]));
   return new Set([...names.values(), ...theirs]).size <= 1;
 }
 
@@ -112,6 +124,8 @@ export function createPhoneTalks(options: PhoneTalksOptions): PhoneTalks {
   const { director, friends, pins, clock, signOf } = options;
   let version = 0;
   let list: readonly Talk[] = [];
+  /** With friends who are here, and nothing said yet. */
+  let blank: readonly Talk[] = [];
   let rulesAt = NaN;
   let friendsAt = -1;
   let rows: readonly PhoneRow[] = [];
@@ -119,7 +133,8 @@ export function createPhoneTalks(options: PhoneTalksOptions): PhoneTalks {
   /** When each line was first seen, so that three sources can be put in one order. */
   const cameAt = new Map<string, number>();
   let count = 0;
-  let friendsRead = 0;
+  /** The last line that was seen, by conversation. */
+  const readTo = new Map<string, number>();
   let isFirst = true;
   let isStale = true;
   let coming: { readonly id: string; readonly text: string; readonly isShown: boolean } | null =
@@ -150,6 +165,10 @@ export function createPhoneTalks(options: PhoneTalksOptions): PhoneTalks {
       for (const line of friends.lines) {
         if (!note(`friend ${String(line.id)}`) || line.isMine) continue;
         const words = readPlaceText(line.text)?.name ?? line.text;
+        if (line.withName !== null) {
+          coming = { id: friendTalk(line.withName), text: words, isShown: false };
+          continue;
+        }
         const text = isOneToOne(friends) ? words : `${line.from}: ${words}`;
         coming = { id: FRIENDS_TALK, text, isShown: true };
       }
@@ -172,8 +191,11 @@ export function createPhoneTalks(options: PhoneTalksOptions): PhoneTalks {
     }
     for (const [id, some] of theirs) all.push(storyTalk(id, some));
     for (const one of city) all.push({ talk: cityTalk(one), at: one.at });
-    const room = friendsTalk();
+    const room = roomTalk();
     if (room !== null) all.push(room);
+    const pairs = pairTalks();
+    all.push(...pairs.filter(({ talk }) => talk.lines.length > 0));
+    blank = pairs.flatMap(({ talk }) => (talk.lines.length > 0 ? [] : [talk]));
     return all.sort((a, b) => b.at - a.at).map(({ talk }) => talk);
   }
 
@@ -238,14 +260,9 @@ export function createPhoneTalks(options: PhoneTalksOptions): PhoneTalks {
   }
 
   const whens = new Map<number, string>();
-  function friendsTalk(): { talk: Talk; at: number } | null {
-    if (friends === null || (friends.names.size === 0 && friends.lines.length === 0)) return null;
-    const names = [...friends.names.values()];
-    // Whoever has gone keeps their name on what they said.
-    const wrote = [...new Set(friends.lines.flatMap((line) => (line.isMine ? [] : [line.from])))];
+  function friendLines(lines: readonly FriendLine[], isNamed: boolean): readonly TalkLine[] {
     const all = pins();
-    const isPair = isOneToOne(friends);
-    const lines = friends.lines.map((line): TalkLine => {
+    return lines.map((line): TalkLine => {
       const place = readPlaceText(line.text);
       const when = whens.get(line.id) ?? clock();
       whens.set(line.id, when);
@@ -253,29 +270,68 @@ export function createPhoneTalks(options: PhoneTalksOptions): PhoneTalks {
         id: `friend ${String(line.id)}`,
         text: place?.name ?? line.text,
         isMine: line.isMine,
-        by: isPair ? null : line.from,
+        by: isNamed ? line.from : null,
         when,
         place: place === null ? null : pinOfPlace(place, all, SAME_PLACE_M),
       };
     });
-    const last = friends.lines.at(-1);
+  }
+
+  function unreadOf(id: string, lines: readonly FriendLine[]): number {
+    const seen = readTo.get(id) ?? 0;
+    return lines.filter((line) => !line.isMine && line.id > seen).length;
+  }
+
+  function roomTalk(): { talk: Talk; at: number } | null {
+    if (friends === null) return null;
+    const lines = linesWith(friends, null);
+    const names = [...friends.names.values()];
     const isHere = names.length > 0;
+    if (!isHere && lines.length === 0) return null;
+    // Whoever has gone keeps their name on what they said.
+    const wrote = [...new Set(lines.flatMap((line) => (line.isMine ? [] : [line.from])))];
     return {
       // Somebody who is in the room is at the top, whether or not they have said a word.
-      at: isHere ? Infinity : came(`friend ${String(last?.id ?? 0)}`),
+      at: isHere ? Infinity : came(`friend ${String(lines.at(-1)?.id ?? 0)}`),
       talk: {
         id: FRIENDS_TALK,
-        name: (isHere ? names : wrote).join(', ') || 'Friends',
-        role: '',
+        name: 'Everyone',
+        role: (isHere ? names : wrote).join(', '),
         face: { kind: 'icon', icon: 'people', colour: '#a8436a' },
-        lines,
-        unread: friends.lines.filter(({ id, isMine }) => !isMine && id > friendsRead).length,
+        lines: friendLines(lines, !isOneToOne(friends)),
+        unread: unreadOf(FRIENDS_TALK, lines),
         replies: [],
         target: null,
         canWrite: isHere,
         hushId: FRIENDS_TALK,
       },
     };
+  }
+
+  function pairTalks(): readonly { talk: Talk; at: number }[] {
+    if (friends === null) return [];
+    const here = new Set(friends.names.values());
+    const wrote = friends.lines.flatMap(({ withName }) => (withName === null ? [] : [withName]));
+    return [...new Set([...here, ...wrote])].map((name) => {
+      const id = friendTalk(name);
+      const lines = linesWith(friends, name);
+      const isHere = here.has(name);
+      return {
+        at: came(`friend ${String(lines.at(-1)?.id ?? 0)}`),
+        talk: {
+          id,
+          name,
+          role: isHere ? 'Only you two' : 'Not here now',
+          face: { kind: 'friend', name },
+          lines: friendLines(lines, false),
+          unread: unreadOf(id, lines),
+          replies: [],
+          target: null,
+          canWrite: isHere,
+          hushId: id,
+        },
+      };
+    });
   }
 
   return {
@@ -294,7 +350,7 @@ export function createPhoneTalks(options: PhoneTalksOptions): PhoneTalks {
     read(id): void {
       look();
       if ((list.find((talk) => talk.id === id)?.unread ?? 0) === 0) return;
-      if (id === FRIENDS_TALK) friendsRead = friends?.lines.at(-1)?.id ?? 0;
+      if (isLiveTalk(id)) readTo.set(id, friends?.lines.at(-1)?.id ?? 0);
       const written = city.find(({ line }) => `city ${line.from}` === id);
       if (written !== undefined) written.isRead = true;
       for (const row of rows) if (row.talk?.id === id && row.unread) director.read(row.id);
@@ -307,7 +363,16 @@ export function createPhoneTalks(options: PhoneTalksOptions): PhoneTalks {
       coming = { id: `city ${line.from}`, text: line.text, isShown: false };
       isStale = true;
     },
-    say: (text) => friends?.say(text) === true,
+    find(id): Talk | undefined {
+      look();
+      return [...list, ...blank].find((talk) => talk.id === id);
+    },
+    say(id, text): boolean {
+      if (friends === null) return false;
+      if (id === FRIENDS_TALK) return friends.say(text);
+      const to = [...friends.names].find(([, name]) => friendTalk(name) === id);
+      return to !== undefined && friends.tell(to[0], text);
+    },
     take(): Arrival | null {
       look();
       if (coming === null) return null;

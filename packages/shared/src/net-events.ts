@@ -12,7 +12,8 @@
  * joined member, **sender included**, and the sender applies its own event when the echo
  * arrives. Parts that need local prediction (combat) must say so explicitly. The one
  * deliberate variation: `vehicle_deny` (see `vehicle-events.ts`) is sent to the requester
- * alone rather than broadcast — a refusal is not a fact the room needs.
+ * alone rather than broadcast — a refusal is not a fact the room needs. And a
+ * {@link DirectEvent} is no fact for the room at all: it goes to one player and its sender.
  *
  * ## Versioning
  *
@@ -100,6 +101,50 @@ export interface ChatRefusedEvent extends GameEvent {
 export function isChatRefusedEvent(value: unknown): value is ChatRefusedEvent {
   if (!isRecord(value)) return false;
   return value['kind'] === 'chat_refused';
+}
+
+/**
+ * One line for one player, and for nobody else in the room.
+ *
+ * C → S it says who it is for, twice: `to` is where it goes, and `name` who the sender believes
+ * is there. Ids are handed out again, so between somebody leaving and the sender hearing of it
+ * the same number can already be a stranger; where the two disagree it goes nowhere. S → C the
+ * server has rebuilt it around {@link sanitiseChatText}, and sends it to that player and back to
+ * the sender, whose echo it is. It counts against {@link NET_CHAT_RATE_LIMIT} together with
+ * {@link ChatEvent}, and over that is answered with the same {@link ChatRefusedEvent}.
+ *
+ * A server that forwards kinds it does not know must never see this as one of them: whatever has
+ * this `kind` and is not a {@link isDirectEvent} is dropped.
+ */
+export interface DirectEvent extends GameEvent {
+  readonly kind: typeof DIRECT_KIND;
+  readonly to: PlayerId;
+  readonly name: string;
+  readonly text: string;
+}
+
+export const DIRECT_KIND = 'direct';
+
+export function isDirectEvent(value: unknown): value is DirectEvent {
+  if (!isRecord(value)) return false;
+  const to = value['to'];
+  return (
+    value['kind'] === DIRECT_KIND &&
+    isNonNegativeInteger(to) &&
+    to <= 0xffff &&
+    isNonEmptyString(value['name']) &&
+    isNonEmptyString(value['text'])
+  );
+}
+
+/** S → C, to the sender alone: whoever a {@link DirectEvent} was for is not there any more. */
+export interface DirectLostEvent extends GameEvent {
+  readonly kind: 'direct_lost';
+}
+
+export function isDirectLostEvent(value: unknown): value is DirectLostEvent {
+  if (!isRecord(value)) return false;
+  return value['kind'] === 'direct_lost';
 }
 
 /**

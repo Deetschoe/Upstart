@@ -413,6 +413,7 @@ the one from `packages/game`. See `docs/CAREER.md`.
 A layer can ask for the player's own eyes with `WorldLayer.phoneOut`, and the runtime then owns the camera
 through `runtime/phone-in-hand.ts`; the layer gets `WorldHost.phone` for looking about, braking, the
 waypoint and a copy of the frame just drawn. The phone is a page over the canvas and adds no draw call.
+It is handed the look of the player as a question, not as a value, because clothes change during play.
 `career/phone-life.ts` is what goes on on it while it is in the pocket, and the apps are looks at that. The
 friends in the room come to it as `WorldHost.friends`.
 
@@ -933,6 +934,12 @@ pause, Invite, and open the link in another window.
   where it stands, so whoever opens the link finds the friend who is still busy sending it.
 - A look goes over the wire as fixed choices and colours (`look.ts`). A pasted picture never leaves the
   computer: friends see a plain shirt.
+- A message to one friend is a `direct` event with the id and the name it is for
+  (`packages/shared/src/net-events.ts`). The room cleans it like the chat, counts it against the same
+  limit, and sends it to that one and back to the sender, whose own line appears when it returns. When
+  nobody by that id and name is there it answers `direct_lost`, so a line never lands with whoever was
+  given the id next. Both hosts run the same room. A client without it ignores the event, and a server
+  without it drops it, so the rooms are deployed before, or with, the page.
 - `runtime.company` is "connected"; a server that owns the cars is a different thing. Taking a car,
   travelling and jobs ask for the second one only.
 - Opening a link passes the Online Mode lock for that visit and writes nothing to the save.

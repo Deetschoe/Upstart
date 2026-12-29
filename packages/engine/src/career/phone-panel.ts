@@ -10,7 +10,7 @@
 
 import { PHONE_CODES } from '../input/keyboard.js';
 import { el, openPanel, type PlacePanel } from '../places/panel.js';
-import type { PhoneOut, WorldHost } from '../runtime/world-layer.js';
+import type { HandLook, PhoneOut, WorldHost } from '../runtime/world-layer.js';
 import { playPhoneSound } from '../audio/phone-sound.js';
 import { icon, iconMarkup } from '../ui/icons.js';
 import { keyPicture } from '../ui/key-picture.js';
@@ -25,8 +25,9 @@ import {
   type PhoneAppView,
   type PhoneScreen,
 } from './phone-app.js';
-import { fingersDrawing, palmDrawing, thumbsDrawing } from './phone-drawing.js';
+import { fingersDrawing, palmDrawing } from './phone-drawing.js';
 import { appPicture } from './phone-icons.js';
+import { lightStyle, phoneLight, skyOf } from './phone-light.js';
 import { growFrom, isCalm, popIn, shrinkInto, slidePast } from './phone-motion.js';
 import { createNoticeSlip, type PhoneNotice } from './phone-notice.js';
 import type { PhonePrefs } from './phone-prefs.js';
@@ -38,7 +39,9 @@ import { addCareerStyle, setText } from './screens-style.js';
 /** Where the line under the title is what the page is for: a balance, how a company ended. */
 const SHOWS_SUMMARY: ReadonlySet<PhoneScreen> = new Set(['bank', 'company']);
 const PLAIN: PhoneOut = Object.freeze({ view: 'phone', zoom: 1, pose: 0 });
-const DEFAULT_SKIN = '#d9a27c';
+/** The light on the phone goes with the sun and with whoever turns round, and not every frame. */
+const LIGHT_S = 0.2;
+const DEFAULT_HAND: HandLook = Object.freeze({ skin: '#d9a27c', sleeve: null });
 /** These stay with the legs and the wheel. */
 const WALK_CODES = Object.freeze(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
 /** A drag beside the phone, and a stick pushed all the way, turn the head this fast. */
@@ -46,8 +49,6 @@ const DRAG_RAD_PX = 0.0042;
 const STICK_RAD_S = 2.2;
 /** The status bar counts minutes. */
 const STATUS_S = 0.5;
-/** The whole screen is one of these: nothing of the app is above or beside it. */
-const FULL: ReadonlySet<PhoneScreen> = new Set(['map', 'camera']);
 const SOUNDS = Object.freeze({
   move: 'tick',
   confirm: 'tap',
@@ -55,6 +56,9 @@ const SOUNDS = Object.freeze({
   back: 'back',
   denied: 'error',
 } as const) satisfies Readonly<Record<MenuFeedback, string>>;
+const IN_DOCK = 4;
+/** Two for the sound, one for silence, and the one it is woken with. */
+const SIDE_KEYS = 4;
 const SIGNAL_BARS = 4;
 const SIGNAL_INDOORS = 2;
 /** Off the charger at seven, and nearly empty by the time it is back on it. */
@@ -124,6 +128,7 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
   let last = options.app;
   let revision = NaN;
   let statusS = Infinity;
+  let lightS = 0;
   const made = new Map<PhoneScreen, PhoneAppView>();
   const stops = new Map<string, HTMLElement>();
   const viewOf = (app: PhoneScreen | null): PhoneAppView | undefined =>
@@ -238,11 +243,40 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
   });
   const aside = el('div', 'gph-away');
   aside.append(close, away);
-  hold.append(palm, phone, fingers, aside);
+  const edge = el('div', 'gph-frame');
+  const keys = el('div', 'gph-keys');
+  keys.append(...Array.from({ length: SIDE_KEYS }, () => el('i')));
+  const shine = el('div', 'gph-shine');
+  for (const node of [edge, keys, shine]) node.setAttribute('aria-hidden', 'true');
+  hold.append(palm, keys, phone, shine, edge, fingers, aside);
   frame.root.append(hold);
-  const skin = lens?.skin ?? DEFAULT_SKIN;
-  palm.innerHTML = palmDrawing(skin);
-  fingers.innerHTML = fingersDrawing(skin);
+
+  /** What was drawn last, and each colour as it was written last. */
+  let drawnHand = '';
+  const written = new Map<string, string>();
+
+  function drawHand(): void {
+    const { sleeve } = lens?.hand ?? DEFAULT_HAND;
+    const isWide = hold.dataset['wide'] !== undefined;
+    const is = `${String(isWide)} ${String(sleeve !== null)}`;
+    if (is === drawnHand) return;
+    drawnHand = is;
+    palm.innerHTML = palmDrawing(sleeve !== null, isWide);
+    fingers.innerHTML = fingersDrawing(isWide);
+  }
+
+  /** Every fifth of a second, and only what is another colour than it was. */
+  function drawLight(): void {
+    const isIn = (host.room?.() ?? null) !== null;
+    const light = phoneLight(host.skyMs?.() ?? Date.now(), lens?.headingRad ?? 0, isIn);
+    for (const [name, value] of lightStyle(light, lens?.hand ?? DEFAULT_HAND)) {
+      if (written.get(name) === value) continue;
+      written.set(name, value);
+      hold.style.setProperty(name, value);
+    }
+    drawHand();
+  }
+  drawLight();
 
   if (lens !== undefined) {
     let held: number | null = null;
@@ -271,7 +305,10 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
   const tiles = el('div', 'gph-tiles');
   tiles.setAttribute('role', 'group');
   tiles.setAttribute('aria-label', 'Apps');
-  homes.append(wall, now, tiles);
+  const dock = el('div', 'gph-dock');
+  dock.setAttribute('role', 'group');
+  dock.setAttribute('aria-label', 'Used most');
+  homes.append(wall, now, tiles, dock);
   screen.append(homes);
   // It has just come out of the pocket: the time comes up, and the apps after it.
   homes.dataset['new'] = '';
@@ -341,15 +378,13 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
     phone.dataset['at'] = open ?? 'home';
     // There is nowhere to go from here, and a controller would stop on it for nothing.
     home.disabled = open === null;
-    if (open === null || isWide || FULL.has(open)) delete phone.dataset['band'];
-    else phone.dataset['band'] = '';
     if (isWide === (hold.dataset['wide'] !== undefined)) return;
     hold.dataset['turned'] = isWide ? 'over' : 'back';
     for (const node of [hold, frame.root]) {
       if (isWide) node.dataset['wide'] = '';
       else delete node.dataset['wide'];
     }
-    fingers.innerHTML = isWide ? thumbsDrawing(skin) : fingersDrawing(skin);
+    drawHand();
   }
 
   // --- Drawing -----------------------------------------------------------------------------------
@@ -389,7 +424,9 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
 
   function drawHome(): void {
     tileNodes.clear();
-    tiles.replaceChildren(...apps.map(tileOf));
+    // The first ones are at the foot, where the thumb is.
+    dock.replaceChildren(...apps.slice(0, IN_DOCK).map(tileOf));
+    tiles.replaceChildren(...apps.slice(IN_DOCK).map(tileOf));
   }
 
   /** The app's name, and the line that says how things stand. */
@@ -492,7 +529,8 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
   }
 
   function drawStatus(): void {
-    const face = dialFace(host.skyMs?.() ?? Date.now());
+    const skyMs = host.skyMs?.() ?? Date.now();
+    const face = dialFace(skyMs);
     const time = face.clock.replace(/ [AP]M$/, '');
     setText(clock, time);
     setText(bigClock, time);
@@ -504,10 +542,10 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
     const left = batteryAt(face.clock);
     charge.style.transform = `scaleX(${left.toFixed(2)})`;
     battery.dataset['low'] = String(left < BATTERY_LOW);
-    const sky = face.isNight ? 'night' : 'day';
+    const sky = skyOf(skyMs);
     if (phone.dataset['sky'] === sky) return;
     phone.dataset['sky'] = sky;
-    wall.innerHTML = wallpaper(options.prefs?.wallpaper ?? 'bridge', face.isNight);
+    wall.innerHTML = wallpaper(options.prefs?.wallpaper ?? 'bridge', sky);
   }
 
   function redraw(): void {
@@ -537,6 +575,11 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
       if (statusS >= STATUS_S) {
         statusS = 0;
         drawStatus();
+      }
+      lightS += deltaS;
+      if (lightS >= LIGHT_S) {
+        lightS = 0;
+        drawLight();
       }
       viewOf(open)?.update?.(deltaS);
       slip.update(deltaS);

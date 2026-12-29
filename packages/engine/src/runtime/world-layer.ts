@@ -185,12 +185,21 @@ export interface PreviewWay {
   readonly xz: ArrayLike<number> | null;
 }
 
+/** What is seen of the player when they look at their own hand. */
+export interface HandLook {
+  readonly skin: string;
+  /** The cloth at the wrist, or `null` where the arm is bare. */
+  readonly sleeve: string | null;
+}
+
 /** What the runtime lends whoever has a phone in the player's hand. */
 export interface PhoneHost {
   /** Not while falling, flying fast or being knocked about. */
   readonly mayBeOut: boolean;
-  /** The colour of the hand that holds it. */
-  readonly skin: string;
+  /** The hand that holds it, as its owner is dressed at the moment. */
+  readonly hand: HandLook;
+  /** The way they look, clockwise from north, for the light on it. */
+  readonly headingRad: number;
   /** Nobody to be seen behind the glass of some vehicles. */
   readonly canSelfie: boolean;
   /** Turns the head, or the whole person on foot. Up is positive, and so is left. */
@@ -217,6 +226,8 @@ export interface FriendLine {
   readonly from: string;
   readonly text: string;
   readonly isMine: boolean;
+  /** The friend it is between the player and, or `null` for what everybody in the room gets. */
+  readonly withName: string | null;
 }
 
 /** The friends in the same city, for whoever has a phone to reach them with. */
@@ -226,8 +237,10 @@ export interface FriendsHost {
   readonly names: ReadonlyMap<PlayerId, string>;
   /** The oldest first. */
   readonly lines: readonly FriendLine[];
-  /** Sends a line. False where nobody would hear it. */
+  /** Sends a line to all of them. False where nobody would hear it. */
   say(text: string): boolean;
+  /** The same to one of them, which the others never get. */
+  tell(playerId: PlayerId, text: string): boolean;
   pins(): readonly MapPin[];
   /** Inviting and talking, as the pause menu has them. */
   entries(): readonly PauseEntry[];

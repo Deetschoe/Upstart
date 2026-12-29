@@ -80,6 +80,29 @@ describe('createCompany', () => {
     expect(company.look().topColour).toBe('#112233');
   });
 
+  it('tells one friend only while they are here and somebody carries it', () => {
+    const { company } = harness();
+    const tell = vi.fn(() => true);
+    company.setFriends(new Map([[ADA, 'Ada']]));
+    expect(company.friends.tell(ADA, 'Hey')).toBe(false);
+    company.setTelling(tell);
+    expect(company.friends.tell(BO, 'Hey')).toBe(false);
+    expect(company.friends.tell(ADA, 'Hey')).toBe(true);
+    expect(tell).toHaveBeenCalledExactlyOnceWith(ADA, 'Hey');
+    company.setTelling(null);
+    expect(company.friends.tell(ADA, 'Hey')).toBe(false);
+  });
+
+  it('keeps what one friend wrote however much the room says', () => {
+    const { company } = harness();
+    company.heard('Ada', 'Only for you', false, 'Ada');
+    for (let at = 0; at < 200; at += 1) company.heard('Bo', `Line ${String(at)}`, false);
+    const { lines } = company.friends;
+    expect(lines.length).toBeLessThan(200);
+    expect(lines[0]).toMatchObject({ text: 'Only for you', withName: 'Ada' });
+    expect(lines.at(-1)).toMatchObject({ text: 'Line 199', withName: null });
+  });
+
   it('says a name as it is, whatever is in it', () => {
     const note = vi.fn();
     harness({ note }).company.say('person', '⟨door|x⟩Ada is here');
