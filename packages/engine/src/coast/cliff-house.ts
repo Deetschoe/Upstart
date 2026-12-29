@@ -220,9 +220,9 @@ function stairs(steel: Steel): Blocker[] {
 
 /** The white wall that stands up through the roof, the lift, and the little windmill for power. */
 function extras(steel: Steel): Blocker[] {
-  const top = floorY + 8;
+  const top = floorY + 6.4;
   block(steel, [wing.x0 - 0.8, 14, 13.4], [wing.x1 + 1.4, top + 5.4, 14.6], TRIM);
-  block(steel, [-8327.4, floorY - 2, -3], [-8323.6, floorY + 6.4, 1], CREAM, ROOF);
+  block(steel, [-8327.4, floorY - 2, -3], [-8323.6, floorY + 4.6, 1], CREAM, ROOF);
   steel.lit(
     () => 1,
     EVENING,
@@ -252,8 +252,8 @@ function extras(steel: Steel): Blocker[] {
 
 export function buildCliffHouse(steel: Steel): Blocker[] {
   cliff(steel);
-  house(steel, body, [5, 8, 5, 9], [[18.2, 20.9], [22.2, 25], [26.8, 30.2], [31.2, 34]], [[26.9, 30.2], [31.2, 34]], [12, floorY + 8.6], GLASS); // prettier-ignore
-  house(steel, wing, [4, 6, 4, 6], [[17, 24.6], [26.6, 33]], [[26.8, 32.6]], [11, floorY + 7.4], BLUE); // prettier-ignore
+  house(steel, body, [5, 8, 5, 9], [[18.2, 20.9], [22.2, 25], [26.6, 31]], [[27.4, 31]], [12, floorY + 6.4], GLASS); // prettier-ignore
+  house(steel, wing, [4, 6, 4, 6], [[17, 21.4], [22.4, 25.6], [26.8, 31]], [[28, 30.8]], [11, floorY + 5.8], BLUE); // prettier-ignore
   const solids = [...extras(steel), ...parapets(steel), ...stairs(steel)];
   camera(steel);
   // The arches the road to the beach goes over are a low wall from above.

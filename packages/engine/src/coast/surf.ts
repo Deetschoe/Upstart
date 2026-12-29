@@ -52,7 +52,8 @@ const WET = Object.freeze([
 const WATER = Object.freeze([0.0497, 0.2423, 0.2961] as const);
 /** Where light comes through the top of a wave that is about to break. */
 const GLASS = Object.freeze([0.16, 0.5, 0.44] as const);
-const FOAM = 0.94;
+/** Warm, because half of the light on it is the blue of the sky. */
+const FOAM = Object.freeze([1.04, 1, 0.9] as const);
 
 export interface WaveNow {
   /** Metres from the water's edge to the crest, less than nought when it runs up the sand. */
@@ -215,7 +216,7 @@ export function createSurf(
         const shadow = j < 3 ? 1.05 : 0.86;
         for (let p = 0; p < 3; p += 1) {
           const water = mix(WATER[p]! * shadow, GLASS[p]!, thin * 0.75);
-          ink[c * 3 + p] = mix(water, FOAM, whites);
+          ink[c * 3 + p] = mix(water, FOAM[p]!, whites);
         }
       }
       writeFoam(line, k, reach, crest, shore, z, broken);
@@ -251,7 +252,7 @@ export function createSurf(
       foamAt[c * 3] = x;
       foamAt[c * 3 + 1] = y;
       foamAt[c * 3 + 2] = z;
-      foamInk[c * 4] = foamInk[c * 4 + 1] = foamInk[c * 4 + 2] = FOAM;
+      foamInk.set(FOAM, c * 4);
       foamInk[c * 4 + 3] = alpha;
     }
   }

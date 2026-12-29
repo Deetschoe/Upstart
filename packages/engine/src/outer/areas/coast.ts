@@ -9,6 +9,7 @@ import {
   shoreAt,
   type Box,
 } from '../../coast/coast-plan.js';
+import { roadX } from '../../coast/park-road.js';
 import { NOTHING, type Corners, type OuterArea } from './area.js';
 
 const cornersOf = ({ x0, z0, x1, z1 }: Box): Corners =>
@@ -26,6 +27,15 @@ function along(west: number, east: number, from: number, to: number): Corners {
   return Object.freeze([
     ...stops.map((z) => [shoreAt(z) + west, z] as const),
     ...stops.reverse().map((z) => [shoreAt(z) + east, z] as const),
+  ]);
+}
+
+/** From above the reach of the sea to the edge of the road, where the dunes are. */
+function dunes(from: number, to: number): Corners {
+  const stops = Array.from({ length: 17 }, (_, n) => from + ((to - from) * n) / 16);
+  return Object.freeze([
+    ...stops.map((z) => [shoreAt(z) + 10, z] as const),
+    ...stops.reverse().map((z) => [roadX(z) + 12, z] as const),
   ]);
 }
 
@@ -71,6 +81,7 @@ export const COAST: OuterArea = Object.freeze({
     Object.freeze({ within: cornersOf(wing), kind: 'paving' as const }),
     Object.freeze({ within: cornersOf(terrace), kind: 'paving' as const }),
     Object.freeze({ within: BOWL, kind: 'dirt' as const }),
+    Object.freeze({ within: dunes(1600, 2520), kind: 'sand' as const }),
   ]),
   places: Object.freeze([
     Object.freeze({
