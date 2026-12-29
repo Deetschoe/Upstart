@@ -72,12 +72,12 @@ export const PORT_YARD: readonly Spot2[] = Object.freeze([
   [68, 222],
   [94, 222],
 ] as const);
-/** Where the bluff is held up, from the gate round to the pier in the east. */
+/** Where the grass of the bluff is kept off the tar, from the gate round to the pier in the east. */
 export const BLUFF: readonly Spot2[] = Object.freeze([
   [28, -104],
   [27, -88],
   [-38, -44],
-  [-66, -31],
+  [-56, -35.6],
 ] as const);
 export const BLUFF_EAST: readonly Spot2[] = Object.freeze([
   [-84, -21],

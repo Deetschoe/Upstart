@@ -28,13 +28,16 @@ export const PORT_ROLES: readonly Role[] = Object.freeze([
   { doing: 'stroll', path: [[-3, 14], [-3, -28], [34, -34], [34, 60]], yaw: 0 }, // prettier-ignore
 ] as const);
 
-export const flagsOverPort = (laid: Laid): readonly Flag[] =>
+export const flagsOverPort = (
+  laid: Laid,
+  rise: (x: number, z: number) => number,
+): readonly Flag[] =>
   FLAG_POLES.map(([px, pz, high], i) => {
     const [x, z] = laid.out(px, pz);
     return {
       x,
       z,
-      y: QUAY_Y + high - 0.1,
+      y: QUAY_Y + rise(px, pz) + high - 0.1,
       wide: 2.4,
       high: 1.3,
       hexes: i === 1 ? ([0xc4392c, 0xf6f1e4, 0xc4392c] as const) : ([0x2a5a92, 0xf6f1e4, 0xe0a52c] as const), // prettier-ignore

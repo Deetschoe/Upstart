@@ -323,18 +323,30 @@ const CARS: readonly Parked[] = (() => {
   );
 })();
 
+/** How far the ground is above the tar somewhere, on the axes of the port. */
+type Rise = (x: number, z: number) => number;
+/** Things that stand on the ground, which climbs from the lot to the gate. */
+function standing(b: PlaceBuilder, rise: Rise, x: number, z: number, build: () => void): void {
+  b.at(0, rise(x, z), 0, 0, build);
+}
+const GATE = Object.freeze({ posts: [36, 62], z: -103, under: 4.2 } as const);
+
 /** Everything flat or low between the houses. */
-function* lot(b: PlaceBuilder, night: boolean): Building<void> {
+function* lot(b: PlaceBuilder, night: boolean, rise: Rise): Building<void> {
   const y = 0.035;
-  for (const [x, z, yaw, count] of ROWS) parkingRow(b, x, z, yaw, count, y);
-  for (const one of CARS) parkedCar(b, one.x, one.z, one.yaw, one.hex, one.isTall);
+  for (const [x, z, yaw, count] of ROWS) parkingRow(b, x, z, yaw, count, y, rise);
+  for (const one of CARS)
+    standing(b, rise, one.x, one.z, () => {
+      parkedCar(b, one.x, one.z, one.yaw, one.hex, one.isTall);
+    });
   yield;
   // The rails that once took freight out onto the piers.
-  const track: readonly Spot2[] = [[50, -101], [58, -80], [65, -50], [67.6, -10], [68, 40], [68, 84]]; // prettier-ignore
+  const track: readonly Spot2[] = [[50, -101], [54, -90.5], [58, -80], [60.3, -70], [62.7, -60], [65, -50], [67.6, -10], [68, 40], [68, 84]]; // prettier-ignore
   for (let i = 0; i + 1 < track.length; i += 1) {
     const [p, q] = [track[i] ?? [0, 0], track[i + 1] ?? [0, 0]];
+    const [py, qy] = [rise(p[0], p[1]) + y, rise(q[0], q[1]) + y];
     for (const s of [-0.72, 0.72])
-      b.quad([p[0] + s - 0.05, y, p[1]], [p[0] + s + 0.05, y, p[1]], [q[0] + s + 0.05, y, q[1]], [q[0] + s - 0.05, y, q[1]], IRON); // prettier-ignore
+      b.quad([p[0] + s - 0.05, py, p[1]], [p[0] + s + 0.05, py, p[1]], [q[0] + s + 0.05, qy, q[1]], [q[0] + s - 0.05, qy, q[1]], IRON); // prettier-ignore
   }
   // The road along the water: a line down its middle, and stripes to walk over it on.
   for (let x = -90; x < 66; x += 6)
@@ -343,16 +355,17 @@ function* lot(b: PlaceBuilder, night: boolean): Building<void> {
     for (let k = -4; k <= 4; k += 1)
       b.quad([cx - 1.6, y, cz + k + 0.25], [cx + 1.6, y, cz + k + 0.25], [cx + 1.6, y, cz + k - 0.25], [cx - 1.6, y, cz + k - 0.25], LINE); // prettier-ignore
   const islands = [[-30.5, -20], [26.5, -20], [-20, -44.6], [31.8, -44.6], [28.6, -70.6], [55.6, -70.6]] as const; // prettier-ignore
-  for (const [x, z] of islands) {
-    b.box(x, 0, z, 1.6, 0.16, 6, { hex: 0xb1463a });
-    b.box(x, 0.16, z, 1.2, 0.05, 5.4, { hex: 0x5c7a42 });
-    b.tin(x, 0.2, z, 0.1, 0.07, 2.4, { hex: 0x6a5342 }, { sides: 5, top: null });
-    b.tin(x, 2.2, z, 1.1, 1.5, 1.2, { hex: 0x4c6b3a }, { sides: 7 });
-    b.tin(x, 3.4, z, 1.5, 0.5, 1.2, { hex: 0x557642 }, { sides: 7 });
-  }
+  for (const [x, z] of islands)
+    standing(b, rise, x, z, () => {
+      b.box(x, 0, z, 1.6, 0.16, 6, { hex: 0xb1463a });
+      b.box(x, 0.16, z, 1.2, 0.05, 5.4, { hex: 0x5c7a42 });
+      b.tin(x, 0.2, z, 0.1, 0.07, 2.4, { hex: 0x6a5342 }, { sides: 5, top: null });
+      b.tin(x, 2.2, z, 1.1, 1.5, 1.2, { hex: 0x4c6b3a }, { sides: 7 });
+      b.tin(x, 3.4, z, 1.5, 0.5, 1.2, { hex: 0x557642 }, { sides: 7 });
+    });
   yield;
   for (const hut of HUTS)
-    b.at(hut.x, 0, hut.z, 0, () => {
+    b.at(hut.x, rise(hut.x, hut.z), hut.z, 0, () => {
       block(b, 0, hut.wide, hut.high, hut.deep, 4, STUCCO);
       for (let i = 0; i < 4; i += 1) {
         const out = i % 2 === 0 ? hut.deep / 2 : hut.wide / 2;
@@ -374,20 +387,22 @@ function* lot(b: PlaceBuilder, night: boolean): Building<void> {
     [66, 20, -1.57],
   ] as const)
     // prettier-ignore
-    roadLamp(b, x, z, yaw);
-  // The gate.
-  for (const x of [36, 62]) {
-    b.at(x, 0, -103, 0, () => {
-      block(b, 0, 2.2, 5.2, 2.2, 3, STUCCO);
-      hipRoof(b, 5.2, 2.2, 2.2, 0.8, 0.3, 2);
+    roadLamp(b, x, z, yaw, rise(x, z));
+  // The gate, level from post to post however the road under it lies.
+  const lintel = Math.max(...GATE.posts.map((x) => rise(x, GATE.z))) + GATE.under;
+  for (const x of GATE.posts) {
+    const foot = rise(x, GATE.z) - 0.5;
+    b.at(x, foot, GATE.z, 0, () => {
+      block(b, 0, 2.2, lintel + 0.8 - foot, 2.2, 3, STUCCO);
+      hipRoof(b, lintel + 0.8 - foot, 2.2, 2.2, 0.8, 0.3, 2);
     });
   }
-  b.at(49, 4.4, -103, Math.PI, () => {
+  b.at(49, lintel, GATE.z, Math.PI, () => {
     board(b, 0, 0, 0.1, 12.8, 1.6, ART.center, true);
     b.box(0, 1.75, 0, 24, 0.25, 0.3, MAROON);
     b.box(0, -0.35, 0, 24, 0.22, 0.3, MAROON);
   });
-  b.at(49, 4.4, -103, 0, () => {
+  b.at(49, lintel, GATE.z, 0, () => {
     board(b, 0, 0, 0.1, 12.8, 1.6, ART.center, true);
   });
 }
@@ -409,25 +424,34 @@ function square(b: PlaceBuilder): void {
   stringLights(b, at(1), at(3), 1.3);
 }
 
-/** The wall that holds the bluff up, with green spilling over it. */
-function bluff(b: PlaceBuilder, line: readonly Spot2[]): void {
-  const wall: Paint = { hex: 0xa39c8c };
-  for (let i = 0; i + 1 < line.length; i += 1) {
-    const [p, q] = [line[i] ?? [0, 0], line[i + 1] ?? [0, 0]];
-    const [mx, mz] = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-    // The lot is on the side of the middle of the port.
+const WALL_THICK = 0.5;
+/** Pieces of the low wall along the foot of the bluff, each as high as the ground behind it. */
+function footWall(line: readonly Spot2[], rise: Rise) {
+  return line.slice(1).flatMap((q, i) => {
+    const p = line[i] ?? q;
     const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const pieces = Math.max(1, Math.round(long / 6));
     let yaw = Math.atan2(q[1] - p[1], -(q[0] - p[0]));
-    if (Math.sin(yaw) * (0 - mx) + Math.cos(yaw) * (10 - mz) < 0) yaw += Math.PI;
-    b.at(mx, 0, mz, yaw, () => {
-      const high = 4.6;
-      patch(b, [[-long / 2, -1, 0], [long / 2, -1, 0], [long / 2, high, 0], [-long / 2, high, 0]], long / 6, 1, wall); // prettier-ignore
-      b.box(0, high, -0.2, long, 0.25, 0.7, CONCRETE);
-      for (let x = -long / 2 + 3; x < long / 2; x += 6)
-        b.box(x, -1, 0.12, 0.5, high + 1, 0.3, CONCRETE);
-      b.quad([-long / 2, high + 0.1, -0.4], [long / 2, high + 0.1, -0.4], [long / 2, high + 2.4, -7], [-long / 2, high + 2.4, -7], { hex: 0x5a6f3c }); // prettier-ignore
-      for (let x = -long / 2 + 1.5; x < long / 2 - 1; x += 3.4)
-        b.tin(x, high - 0.9 + Math.sin(x) * 0.3, -0.5, 0.5, 1.5, 1.4, { hex: x % 2 > 0.6 ? 0x55703a : 0x486434 }, { sides: 5 }); // prettier-ignore
+    // The lot is on the side of the middle of the port.
+    if (Math.sin(yaw) * -(p[0] + q[0]) + Math.cos(yaw) * (20 - p[1] - q[1]) < 0) yaw += Math.PI;
+    return Array.from({ length: pieces }, (_, k) => {
+      const at = (t: number): Spot2 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      const [from, to, [x, z]] = [at(k / pieces), at((k + 1) / pieces), at((k + 0.5) / pieces)];
+      const behind = [from, to].map(([ex, ez]) => rise(ex - Math.sin(yaw), ez - Math.cos(yaw)));
+      return { from, to, x, z, yaw, long: long / pieces, high: Math.max(0.7, ...behind) + 0.45 };
+    });
+  });
+}
+
+/** It keeps the grass off the tar, with green spilling over it. */
+function bluff(b: PlaceBuilder, line: readonly Spot2[], rise: Rise): void {
+  for (const { x, z, yaw, long, high } of footWall(line, rise)) {
+    b.at(x, 0, z, yaw, () => {
+      b.box(0, -1, 0, long + 0.1, high + 1, WALL_THICK, { hex: 0xa39c8c });
+      b.box(0, high, 0, long + 0.1, 0.16, WALL_THICK + 0.24, CONCRETE);
+      b.box(-long / 2, -1, 0.1, 0.5, high + 1.24, WALL_THICK + 0.16, CONCRETE);
+      const hex = Math.round(x) % 2 === 0 ? 0x55703a : 0x486434;
+      b.tin(long * 0.1, high - 0.45, -0.1, 0.35, 0.95, 0.8, { hex }, { sides: 5 });
     });
   }
 }
@@ -436,7 +460,7 @@ function bluff(b: PlaceBuilder, line: readonly Spot2[]): void {
 const QUAY_FROM = 8;
 const QUAY_TO = 17;
 
-export function* raisePort(b: PlaceBuilder, night: boolean): Building<void> {
+export function* raisePort(b: PlaceBuilder, night: boolean, rise: Rise): Building<void> {
   const roll = dice(77);
   for (const name of ['A', 'B', 'C', 'D', 'E'] as const) {
     house(b, name, night, roll);
@@ -446,11 +470,11 @@ export function* raisePort(b: PlaceBuilder, night: boolean): Building<void> {
     yield* shed(b, i, rect, night);
     yield;
   }
-  yield* lot(b, night);
+  yield* lot(b, night, rise);
   yield;
   square(b);
-  bluff(b, BLUFF);
-  bluff(b, BLUFF_EAST);
+  bluff(b, BLUFF, rise);
+  bluff(b, BLUFF_EAST, rise);
   yield;
   underneath(b, PORT_YARD, QUAY_FROM - 1, QUAY_TO, WATER_Y - QUAY_Y);
   for (let i = QUAY_FROM - 1; i < QUAY_TO; i += 1) {
@@ -459,7 +483,7 @@ export function* raisePort(b: PlaceBuilder, night: boolean): Building<void> {
   }
   yield;
   for (const [x, z] of QUAY_LAMPS) lampPost(b, x, z, 0, 4.4);
-  for (const [x, z, high] of FLAG_POLES) pole(b, x, 0, z, high);
+  for (const [x, z, high] of FLAG_POLES) pole(b, x, rise(x, z), z, high);
   // By the door people wait for, two pots and the name in plain letters over it.
   const [fx, fz] = [FOUNDERS_DOOR.x, FOUNDERS_DOOR.z];
   b.at(fx - 0.12, 5.35, fz, -Math.PI / 2, () => {
@@ -507,7 +531,7 @@ export const FLAG_POLES: readonly (readonly [number, number, number])[] = Object
 ]);
 
 /** What of all this can be bumped into. `laid` is the port's own axes. */
-export function portSolids(laid: Laid): readonly Blocker[] {
+export function portSolids(laid: Laid, rise: Rise): readonly Blocker[] {
   const box = ([x0, z0, x1, z1]: Rect, high: number): Blocker => laid.solid(x0, z0, x1, z1, high);
   const round = (x: number, z: number, wide: number, deep: number, high: number): Blocker =>
     box([x - wide / 2, z - deep / 2, x + wide / 2, z + deep / 2], high);
@@ -523,10 +547,9 @@ export function portSolids(laid: Laid): readonly Blocker[] {
     );
   });
   const walls = [BLUFF, BLUFF_EAST].flatMap((line) =>
-    line.slice(1).map(([x, z], i) => {
-      const [px, pz] = line[i] ?? [x, z];
-      return laid.fence(px, pz, x, z, 4.6, 0.6);
-    }),
+    footWall(line, rise).map(({ from, to, high }) =>
+      laid.fence(from[0], from[1], to[0], to[1], high + 0.2, WALL_THICK),
+    ),
   );
   const rails = PORT_YARD.slice(QUAY_FROM - 1, QUAY_TO).map((from, i) => {
     const [p, q] = [inward(from), inward(PORT_YARD[QUAY_FROM + i] ?? from)];
@@ -536,11 +559,11 @@ export function portSolids(laid: Laid): readonly Blocker[] {
     ...Object.values(HOUSES).map((rect) => box(rect, 14)),
     ...docks,
     ...PIER_SHEDS.map((rect) => box(rect, 12)),
-    ...HUTS.map((one) => round(one.x, one.z, one.wide, one.deep, 5)),
+    ...HUTS.map((one) => round(one.x, one.z, one.wide, one.deep, 5 + rise(one.x, one.z))),
     ...CARS.map((one) =>
       Math.abs(Math.sin(one.yaw)) > 0.5
-        ? round(one.x, one.z, 4.6, 1.8, 1.4)
-        : round(one.x, one.z, 1.8, 4.6, 1.4),
+        ? round(one.x, one.z, 4.6, 1.8, 1.4 + rise(one.x, one.z))
+        : round(one.x, one.z, 1.8, 4.6, 1.4 + rise(one.x, one.z)),
     ),
     ...TRUCK_SPOTS.map((one) =>
       Math.abs(Math.sin(one.yaw)) > 0.5
@@ -549,8 +572,7 @@ export function portSolids(laid: Laid): readonly Blocker[] {
     ),
     ...TABLES.map(([x, z]) => round(x, z, 1.9, 1.7, 0.75)),
     ...LIGHT_POLES.map(([x, z]) => round(x, z, 0.25, 0.25, 5)),
-    round(36, -103, 2.2, 2.2, 5),
-    round(62, -103, 2.2, 2.2, 5),
+    ...GATE.posts.map((x) => round(x, GATE.z, 2.2, 2.2, 5 + rise(x, GATE.z))),
     ...walls,
     ...rails,
   ];

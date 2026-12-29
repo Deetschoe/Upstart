@@ -49,8 +49,13 @@ function* yard({ host }: SightHost, night: boolean): Building<Yard> {
     const y = host.groundAt(x, z);
     return y > 5 && y < 40 ? y : LAWN_Y;
   };
+  /** How far the ground is above the quay, on the axes of the port. */
+  const rise = (x: number, z: number): number => {
+    const y = host.groundAt(...laid.out(x, z));
+    return y > QUAY_Y && y < 40 ? y - QUAY_Y : 0;
+  };
   const b = new PlaceBuilder();
-  yield* turnedBy(b, [0, 0, 0], PORT.yawRad, raisePort(b, night));
+  yield* turnedBy(b, [0, 0, 0], PORT.yawRad, raisePort(b, night, rise));
   b.at(-HERE.x, -HERE.y, -HERE.z, 0, () => {
     raiseMeadow(b, ground);
   });
@@ -76,7 +81,7 @@ function* yard({ host }: SightHost, night: boolean): Building<Yard> {
   const flagY = ground(MEADOW_POLE.x, MEADOW_POLE.z) + 12.9;
   const lively = createLively(host, 'fort-mason-lively', HERE, {
     flags: [
-      ...flagsOverPort(laid),
+      ...flagsOverPort(laid, rise),
       { x: MEADOW_POLE.x, y: flagY, z: MEADOW_POLE.z, wide: 3, high: 1.7, hexes: [0xe0a52c, 0xf6f1e4, 0x2f7f86] }, // prettier-ignore
     ],
     pots: TRUCK_SPOTS.slice(0, 2).map(({ x, z }) => {
@@ -88,7 +93,7 @@ function* yard({ host }: SightHost, night: boolean): Building<Yard> {
   });
   const gulls = createGulls(host, 'fort-mason-gulls', HERE, PORT_GULLS);
   yield;
-  const solids: readonly Blocker[] = [...portSolids(laid), ...meadowSolids(ground)];
+  const solids: readonly Blocker[] = [...portSolids(laid, rise), ...meadowSolids(ground)];
 
   let feetY = QUAY_Y;
   let boosted = 1;

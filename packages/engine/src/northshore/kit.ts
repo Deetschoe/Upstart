@@ -401,11 +401,15 @@ export function parkingRow(
   yaw: number,
   count: number,
   y: number,
+  rise: (x: number, z: number) => number,
 ): void {
   b.at(x, y, z, yaw, () => {
+    const [s, c] = [Math.sin(yaw) * 2.5, Math.cos(yaw) * 2.5];
     for (let i = 0; i <= count; i += 1) {
       const at = (i - count / 2) * 2.7;
-      b.quad([at - 0.06, 0, 2.5], [at + 0.06, 0, 2.5], [at + 0.06, 0, -2.5], [at - 0.06, 0, -2.5], LINE); // prettier-ignore
+      const [mx, mz] = [x + at * Math.cos(yaw), z - at * Math.sin(yaw)];
+      const [f, r] = [rise(mx + s, mz + c), rise(mx - s, mz - c)];
+      b.quad([at - 0.06, f, 2.5], [at + 0.06, f, 2.5], [at + 0.06, r, -2.5], [at - 0.06, r, -2.5], LINE); // prettier-ignore
     }
   });
 }
