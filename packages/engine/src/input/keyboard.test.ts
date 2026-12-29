@@ -302,6 +302,17 @@ describe('createKeyboard', () => {
     expect(keyboard.sample().skipHeld).toBe(false);
   });
 
+  it('holds the horn for as long as its key is down, and not while somebody types', () => {
+    down('KeyH');
+    expect(keyboard.sample().hornHeld).toBe(true);
+    expect(keyboard.sample().hornHeld).toBe(true);
+    keyboard.setCaptured(true);
+    expect(keyboard.sample().hornHeld).toBe(false);
+    keyboard.setCaptured(false);
+    up('KeyH');
+    expect(keyboard.sample().hornHeld).toBe(false);
+  });
+
   it('neither jumps nor punches from a chair, and still gets up', () => {
     down('Space');
     down('KeyQ');

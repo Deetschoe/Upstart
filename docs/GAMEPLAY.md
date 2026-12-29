@@ -119,7 +119,7 @@ pad in use, and go back to keys at the next key press.
 | R2                  | Punch. Hold for the combo          | Rise                       | Accelerate, analogue                                                 |
 | L2                  | **Focus** on somebody, held        | Descend                    | Brake and reverse, analogue                                          |
 | R2 and L2 together  | —                                  | —                          | **Burnout**, or **drift**                                            |
-| L3                  | Sprint until the stick is released | —                          | —                                                                    |
+| L3                  | Sprint until the stick is released | —                          | **Horn**, held. The bell on a bicycle                                |
 | L1, R1              | Previous / next slot, or the phone | The same                   | R1 is the handbrake too. L1 held: **skip the freeway**, when offered |
 | D-pad left / right  | Previous / next building           | Previous / next building   | —                                                                    |
 | D-pad up / down     | Place / turn a building            | Place / turn a building    | Down: inventory                                                      |

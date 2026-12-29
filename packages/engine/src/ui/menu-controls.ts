@@ -61,6 +61,7 @@ export const CONTROL_SECTIONS: readonly ControlSection[] = Object.freeze([
       row('Boost', '{east}', '{Space}'),
       row('Burnout, or drift while moving', '{leftTrigger} and {rightTrigger}', '{W} and {S}'),
       row('Handbrake, to drift around corners', '{south} or {rightShoulder}', '{Shift}'),
+      row('Horn, or the bell on a bicycle', '{leftStickClick}', '{H}'),
       row('Look around', '{rightStick}', 'Mouse'),
       row('Look behind you', 'Hold {rightStickClick}', 'Hold {Z}'),
       row('Skip the rest of the freeway, when offered', 'Hold {leftShoulder}', 'Hold {G}'),

@@ -123,6 +123,8 @@ export interface MoveIntent {
    * long drive, when that is on offer.
    */
   readonly skipHeld: boolean;
+  /** `H` or L3 still down at the wheel: the horn, or the bell of a bicycle. */
+  readonly hornHeld: boolean;
   /** The right mouse button still down over the world: focus on the person ahead. */
   readonly focusHeld: boolean;
   /**
@@ -151,6 +153,7 @@ export const STILL_INTENT: MoveIntent = Object.freeze({
   descendHeld: false,
   lookBackHeld: false,
   skipHeld: false,
+  hornHeld: false,
   focusHeld: false,
   bothPedals: 0,
   edges: Object.freeze({
@@ -295,6 +298,8 @@ const CODE_BUILD_BIGGER = 'Equal';
 const CODE_BUILD_REMOVE = 'KeyX';
 const CODE_GREET = 'KeyG';
 const CODE_TEASE = 'KeyH';
+/** The same key as the cheeky word, which nobody can say from behind a windscreen. */
+const CODE_HORN = CODE_TEASE;
 /** Not a `code` any key has, so it can sit in the same set as those that do. */
 const RIGHT_MOUSE = 'MouseRight';
 const RIGHT_MOUSE_BUTTON = 2;
@@ -488,6 +493,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
         descendHeld: held.has(CODE_DESCEND),
         lookBackHeld: held.has(CODE_LOOK_BACK),
         skipHeld: held.has(CODE_GREET),
+        hornHeld: held.has(CODE_HORN),
         focusHeld: held.has(RIGHT_MOUSE),
         bothPedals: held.has(CODE_BACK) && (held.has(CODE_FORWARD) || held.has(CODE_JUMP)) ? 1 : 0,
         edges: {
