@@ -17,10 +17,11 @@ import type { PhoneHost, PhoneOut } from '../runtime/world-layer.js';
 import { develop, FILM_LOOKS } from '../ui/film-looks.js';
 import { icon, type IconName } from '../ui/icons.js';
 import { keyPicture } from '../ui/key-picture.js';
-import { BRIDGE, INK, PAPER, addStyle } from '../ui/paper.js';
+import { addStyle } from '../ui/paper.js';
 import { SNAPSHOT_HEIGHT, SNAPSHOT_WIDTH, type SnapshotAlbum } from '../ui/snapshot-album.js';
 import type { PhoneAppView } from './phone-app.js';
 import { addStampStyle, stampOf } from './phone-stamp.js';
+import { ALERT, GLASS, SCREEN, TEXT } from './phone-paint.js';
 
 const STYLE_ID = 'upstart-phone-camera-style';
 const ASPECT = SNAPSHOT_WIDTH / SNAPSHOT_HEIGHT;
@@ -52,35 +53,35 @@ const AIM: Readonly<Record<string, readonly [left: number, up: number]>> = Objec
 });
 
 const STYLE = `
-.gph-case[data-at=camera] :is(.gph-status,.gph-foot){background:${INK};color:${PAPER}}
-.gph-case[data-at=camera] .gph-status::after{background:#070b14}
-.gph-case[data-at=camera] .up-key{background:${PAPER};color:${INK};box-shadow:none}
+.gph-case[data-at=camera] :is(.gph-status,.gph-foot){color:${SCREEN}}
+.gph-case[data-at=camera] .up-key{background:rgba(255,255,255,.2);color:#fff}
 .gpc-key>span{display:flex;flex-direction:column;align-items:center;gap:3px}
-.gph-hold[data-wide] .gph-case{box-shadow:0 0 0 1.5px ${PAPER},0 0 0 200vmax rgba(9,14,25,.52)}
-.gpc{flex:1;min-height:0;display:flex;color:${PAPER}}
-.gpc-bar{flex:none;width:90px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4px 0 2px;background:${INK}}
-.gfp .gpc-key{display:flex;flex-direction:column;align-items:center;gap:4px;width:78px;padding:5px 0;border-radius:14px;background:none;color:${PAPER};font-size:14px;font-weight:700;line-height:1.1}
-.gpc-key>i{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;box-shadow:inset 0 0 0 2px ${PAPER};line-height:0}
-.gfp .gpc-key:hover>i{background:${PAPER};color:${INK}}
+.gph-hold[data-wide] .gph-case{box-shadow:0 0 0 1px ${GLASS},0 18px 40px rgba(6,10,20,.4)}
+.gpc{flex:1;min-height:0;display:flex;color:${SCREEN}}
+.gpc-bar{flex:none;width:122px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:44px 0;background:${GLASS}}
+.gpc-bar:first-child{padding-left:14px}
+.gfp .gpc-key{display:flex;flex-direction:column;align-items:center;gap:4px;width:78px;padding:5px 0;border-radius:14px;background:none;color:${SCREEN};font-size:14px;font-weight:600;line-height:1.1}
+.gpc-key>i{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.16);line-height:0}
+.gfp .gpc-key:hover>i{background:${SCREEN};color:${TEXT}}
 .gpc-key[hidden]{display:flex!important;visibility:hidden}
-.gfp .gpc-shoot{position:relative;display:grid;place-items:center;width:74px;height:74px;border-radius:50%;background:${PAPER};box-shadow:0 0 0 3px ${INK},0 0 0 6px ${PAPER}}
-.gpc-shoot i{width:56px;height:56px;border-radius:50%;background:${BRIDGE};transition:transform .08s}
+.gfp .gpc-shoot{position:relative;display:grid;place-items:center;width:74px;height:74px;border-radius:50%;background:${SCREEN};box-shadow:0 0 0 3px ${GLASS},0 0 0 6px ${SCREEN}}
+.gpc-shoot i{width:56px;height:56px;border-radius:50%;background:${ALERT};transition:transform .08s}
 .gpc-shoot:active i,.gpc-shoot[data-busy] i{transform:scale(.82)}
 .gpc-shoot .up-key{position:absolute;bottom:-13px;left:50%;transform:translateX(-50%)}
-.gfp .gpc-last{width:72px;height:50px;padding:0;overflow:hidden;border-radius:9px;background:rgba(247,240,223,.14);box-shadow:inset 0 0 0 2px ${PAPER};color:${PAPER};line-height:0;display:grid;place-items:center}
+.gfp .gpc-last{width:72px;height:50px;padding:0;overflow:hidden;border-radius:9px;background:rgba(255,255,255,.14);color:${SCREEN};line-height:0;display:grid;place-items:center}
 .gpc-last canvas{width:72px;height:50px;object-fit:cover}
 .gpc-view{position:relative;flex:1;min-width:0;overflow:hidden;cursor:grab;touch-action:none}
 .gpc-view:active{cursor:grabbing}
 .gpc-film,.gpc-flash{position:absolute;inset:0;pointer-events:none}
-.gpc-flash{background:#fffdf6;opacity:0}
-.gpc-thirds{position:absolute;inset:0;pointer-events:none;opacity:.26;background:linear-gradient(90deg,transparent 33.2%,${PAPER} 33.2% 33.4%,transparent 33.4% 66.6%,${PAPER} 66.6% 66.8%,transparent 66.8%),linear-gradient(transparent 33.1%,${PAPER} 33.1% 33.4%,transparent 33.4% 66.6%,${PAPER} 66.6% 66.9%,transparent 66.9%)}
-.gpc-seen{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:5px 12px 5px 9px;border-radius:15px;background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK};font-size:15px;font-weight:750;white-space:nowrap}
-.gpc-zoom{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:3px;border-radius:20px;background:rgba(16,24,42,.72);font-size:15px;font-weight:750;font-variant-numeric:tabular-nums}
+.gpc-flash{background:#fff;opacity:0}
+.gpc-thirds{position:absolute;inset:0;pointer-events:none;opacity:.26;background:linear-gradient(90deg,transparent 33.2%,${SCREEN} 33.2% 33.4%,transparent 33.4% 66.6%,${SCREEN} 66.6% 66.8%,transparent 66.8%),linear-gradient(transparent 33.1%,${SCREEN} 33.1% 33.4%,transparent 33.4% 66.6%,${SCREEN} 66.6% 66.9%,transparent 66.9%)}
+.gpc-seen{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:5px 12px 5px 9px;border-radius:15px;background:${SCREEN};color:${TEXT};box-shadow:0 2px 10px rgba(6,10,20,.3);font-size:15px;font-weight:650;white-space:nowrap}
+.gpc-zoom{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:3px;border-radius:20px;background:rgba(8,10,16,.62);font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
 .gpc-zoom b{min-width:44px;text-align:center}
-.gfp .gpc-zoom button{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:none;color:${PAPER};line-height:0}
-.gfp .gpc-zoom button:hover{background:${PAPER};color:${INK}}
-.gfp .gpc :is(.gpc-key,.gpc-last,.gpc-zoom button):focus-visible{outline:3px solid ${PAPER};outline-offset:2px}
-.gfp .gpc-shoot:focus-visible{outline:3px solid ${BRIDGE};outline-offset:7px}
+.gfp .gpc-zoom button{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:none;color:${SCREEN};line-height:0}
+.gfp .gpc-zoom button:hover{background:${SCREEN};color:${TEXT}}
+.gfp .gpc :is(.gpc-key,.gpc-last,.gpc-zoom button):focus-visible{outline:3px solid ${SCREEN};outline-offset:2px}
+.gfp .gpc-shoot:focus-visible{outline:3px solid ${ALERT};outline-offset:7px}
 .gpc-view .gpz{position:absolute;right:26px;top:22px;width:124px;height:124px}
 @media (prefers-reduced-motion:no-preference){
 .gpc-seen{animation:gpc-seen .18s ease-out}

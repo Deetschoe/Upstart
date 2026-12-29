@@ -13,27 +13,28 @@ import { el } from '../places/panel.js';
 import type { FriendsHost } from '../runtime/world-layer.js';
 import { icon, type IconName } from '../ui/icons.js';
 import type { PauseEntry } from '../ui/pause-menu.js';
-import { INK, INK_SOFT, PAPER, PARK, addStyle } from '../ui/paper.js';
+import { addStyle } from '../ui/paper.js';
 import { bandOf, roundButton, type PhoneAppView } from './phone-app.js';
 import { popIn, shake } from './phone-motion.js';
 import { colourOfName } from './phone-talks.js';
+import { FIELD, GO, SCREEN, TEXT_SOFT, TINT } from './phone-paint.js';
 
 const STYLE_ID = 'upstart-phone-friends-style';
 const LOOK_S = 0.5;
 
 const STYLE = `
-.gpr{position:absolute;inset:0;padding:32px 0 42px;display:flex;flex-direction:column}
+.gpr{position:absolute;inset:0;padding:var(--gph-top) 0 var(--gph-foot);display:flex;flex-direction:column}
 .gpr-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:10px 12px 18px;scrollbar-width:none}
 .gpr-one{flex:none;display:grid;grid-template-columns:50px minmax(0,1fr) auto auto;align-items:center;gap:0 9px;min-height:70px;padding:0 4px}
-.gpr-face{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;color:#fff;font-size:23px;font-weight:850;box-shadow:0 0 0 1.5px ${INK}}
-.gpr-one b{display:block;font-size:17px;line-height:1.2;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gpr-one small{font-size:14px;font-weight:650;color:${INK_SOFT};font-variant-numeric:tabular-nums}
+.gpr-face{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;color:#fff;font-size:23px;font-weight:700;background-image:linear-gradient(rgba(255,255,255,.2),rgba(0,0,0,.1))}
+.gpr-one b{display:block;font-size:17px;line-height:1.2;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gpr-one small{font-size:14px;font-weight:550;color:${TEXT_SOFT};font-variant-numeric:tabular-nums}
 .gfp .gpr-one .gpa-round{width:44px;height:44px}
-.gpr-none{margin:auto;color:${INK_SOFT};opacity:.45}
+.gpr-none{margin:auto;color:${TEXT_SOFT};opacity:.45}
 .gpr-does{flex:none;display:flex;flex-wrap:wrap;gap:9px;padding:9px 14px 12px}
-.gfp .gpr-do{flex:1 1 44%;display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 13px;border-radius:25px;background:none;box-shadow:inset 0 0 0 1.5px ${INK};font-size:16px;font-weight:800}
-.gfp .gpr-do[data-main]{flex-basis:100%;background:${PARK};color:${PAPER};box-shadow:none}
-.gfp .gpr-do:hover{filter:brightness(1.1)}
+.gfp .gpr-do{flex:1 1 44%;display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 13px;border-radius:25px;background:${FIELD};color:${TINT};font-size:16px;font-weight:700}
+.gfp .gpr-do[data-main]{flex-basis:100%;background:${GO};color:${SCREEN}}
+.gfp .gpr-do:hover{filter:brightness(.95)}
 .gpr-do .up-icon{line-height:0}
 `;
 

@@ -1,6 +1,7 @@
 import { Group, Object3D, PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
+import { DEFAULT_LOOK, type CharacterLook } from '../character/look.js';
 import { STILL_INTENT } from '../input/keyboard.js';
 import { driveInputFromAxes } from '../vehicle/drive-input.js';
 import {
@@ -23,7 +24,8 @@ function setUp(over: Partial<PhoneBody> = {}) {
   head.position.set(0, 1.6, 0);
   root.add(head);
   root.position.set(10, 0, 5);
-  const now: { body: PhoneBody } = {
+  const now: { body: PhoneBody; look: CharacterLook } = {
+    look: DEFAULT_LOOK,
     body: {
       root,
       mode: 'onFoot',
@@ -62,7 +64,7 @@ function setUp(over: Partial<PhoneBody> = {}) {
       },
     },
     isStill: () => true,
-    skin: '#a87',
+    look: () => now.look,
     body: () => now.body,
     face,
     waypoint: { at: null, toggle: vi.fn(), clear: vi.fn() },
@@ -147,6 +149,27 @@ describe('a phone in the hand', () => {
     const looking = camera.getWorldDirection(new Vector3());
     const toHead = new Vector3(10, 1.6, 5).sub(camera.position).normalize();
     expect(looking.dot(toHead)).toBeGreaterThan(0.8);
+  });
+
+  it('is held by the hand of whoever they are dressed as now', () => {
+    const { phone, now } = setUp();
+    expect(phone.host.hand).toEqual({ skin: DEFAULT_LOOK.skin, sleeve: null });
+    now.look = { ...now.look, skin: '#633c27', top: 'hoodie', topColour: '#4b5260' };
+    expect(phone.host.hand).toEqual({ skin: '#633c27', sleeve: '#4b5260' });
+    now.look = { ...now.look, top: 'tee' };
+    expect(phone.host.hand).toEqual({ skin: '#633c27', sleeve: null });
+    // A vest has no arms: what shows is the shirt under it, which is never the vest's colour.
+    now.look = { ...now.look, top: 'vest', topColour: '#3b4668' };
+    expect(phone.host.hand.sleeve).toMatch(/^#[0-9a-f]{6}$/);
+    expect(phone.host.hand.sleeve).not.toBe('#3b4668');
+  });
+
+  it('knows which way they look, clockwise from north', () => {
+    const { phone, camera } = setUp();
+    camera.lookAt(camera.position.x + 10, camera.position.y, camera.position.z);
+    expect(phone.host.headingRad).toBeCloseTo(Math.PI / 2);
+    camera.lookAt(camera.position.x, camera.position.y, camera.position.z - 10);
+    expect(phone.host.headingRad).toBeCloseTo(0);
   });
 
   it('puts the phone away for a fall or a blow', () => {

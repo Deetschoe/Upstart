@@ -21,11 +21,12 @@ import { icon, type IconName } from '../ui/icons.js';
 import { keyPicture } from '../ui/key-picture.js';
 import { iconNamed, PIN_COLOURS, WAYPOINT_COLOUR } from '../ui/map-look.js';
 import { pinIcon, type MapPin } from '../ui/map-pins.js';
-import { BRIDGE, INK, INK_SOFT, PAPER, PAPER_SHADE, addStyle } from '../ui/paper.js';
+import { addStyle } from '../ui/paper.js';
 import type { PlaceFinder, PlaceHit } from '../world/place-search.js';
 import { isTyping, roundButton, type PhoneAppView } from './phone-app.js';
 import { createPhoneMap } from './phone-map.js';
 import { popIn, shake } from './phone-motion.js';
+import { FIELD, SCREEN, TEXT, TEXT_SOFT, TINT } from './phone-paint.js';
 
 const STYLE_ID = 'upstart-phone-places-style';
 const DISTANCE_S = 0.4;
@@ -37,26 +38,26 @@ const ROOM_COLOUR = '#5b4a9c';
 const STYLE = `
 .gpm{position:absolute;inset:0;overflow:hidden;overflow:clip}
 .gpm .gpa-map{position:absolute;inset:0}
-.gpm::before{content:'';position:absolute;z-index:1;left:0;right:0;top:0;height:32px;background:${PAPER};pointer-events:none}
-.gpm .gpa-search{position:absolute;z-index:3;left:12px;right:12px;top:39px;height:44px;margin:0;border-radius:22px;background:${PAPER};box-shadow:0 0 0 1.5px ${INK},0 3px 0 1px rgba(23,35,58,.4)}
-.gpm .gpa-search:focus-within{box-shadow:0 0 0 3px ${BRIDGE}}
-.gfp .gpm .gpa-search button{display:grid;place-items:center;width:32px;height:32px;padding:0;margin-right:-3px;border-radius:50%;background:${PAPER_SHADE};line-height:0}
-.gpm .gpa-tools{z-index:2;top:97px}
-.gpm-found{position:absolute;z-index:2;inset:32px 0 0;padding:60px 10px 48px;overflow-y:auto;background:${PAPER}}
+.gpm::before{content:'';position:absolute;z-index:1;left:0;right:0;top:0;height:calc(var(--gph-top) + 30px);background:linear-gradient(${SCREEN} 40%,rgba(255,255,255,0));pointer-events:none}
+.gpm .gpa-search{position:absolute;z-index:3;left:12px;right:12px;top:calc(var(--gph-top) + 5px);height:44px;margin:0;border-radius:16px;background:${SCREEN};box-shadow:0 2px 12px rgba(10,20,40,.26)}
+.gpm .gpa-search:focus-within{box-shadow:0 0 0 2.5px ${TINT}}
+.gfp .gpm .gpa-search button{display:grid;place-items:center;width:32px;height:32px;padding:0;margin-right:-3px;border-radius:50%;background:${FIELD};line-height:0}
+.gpm .gpa-tools{z-index:2;top:calc(var(--gph-top) + 60px)}
+.gpm-found{position:absolute;z-index:2;inset:var(--gph-top) 0 0;padding:60px 10px 48px;overflow-y:auto;background:${SCREEN}}
 .gfp .gpm-hit{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:0 11px;width:100%;min-height:56px;padding:6px 8px;border-radius:12px;background:none;text-align:left;scroll-margin:60px 0 48px}
-.gfp .gpm-hit:hover{background:${PAPER_SHADE}}
+.gfp .gpm-hit:hover{background:${FIELD}}
 .gpm-badge{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;color:#fff;line-height:0}
-.gpm-hit b{font-size:16px;line-height:1.2;font-weight:750;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.gpm-hit small{display:block;font-size:13px;font-weight:600;color:${INK_SOFT};overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gpm-hit>span:last-child{font-size:14px;font-weight:700;color:${INK_SOFT};font-variant-numeric:tabular-nums}
-.gpm-none{display:flex;justify-content:center;padding:44px 0;color:${INK_SOFT}}
-.gpm-sheet{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:12px 0 44px;border-radius:24px 24px 0 0;background:${PAPER};box-shadow:0 0 0 1.5px ${INK}}
+.gpm-hit b{font-size:16px;line-height:1.2;font-weight:650;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.gpm-hit small{display:block;font-size:13px;font-weight:500;color:${TEXT_SOFT};overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gpm-hit>span:last-child{font-size:14px;font-weight:600;color:${TEXT_SOFT};font-variant-numeric:tabular-nums}
+.gpm-none{display:flex;justify-content:center;padding:44px 0;color:${TEXT_SOFT}}
+.gpm-sheet{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:12px 0 44px;border-radius:24px 24px 0 0;background:${SCREEN};box-shadow:0 -4px 20px rgba(10,20,40,.2)}
 .gpm-sheet[hidden],.gpm-found[hidden]{display:none}
 .gpm-row{display:flex;gap:4px;padding:4px 12px 2px;overflow-x:auto;scrollbar-width:none}
 .gpm-row::-webkit-scrollbar{display:none}
-.gfp .gpm-to{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;width:68px;padding:3px 0 2px;border-radius:14px;background:none;font-size:13px;line-height:1.15;font-weight:700;scroll-margin:20px}
-.gpm-to i{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;color:${PAPER};box-shadow:0 0 0 1.5px ${INK};line-height:0}
-.gpm-to i[data-none]{color:${INK};background:none;box-shadow:none;border:2px dashed ${INK}}
+.gfp .gpm-to{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;width:68px;padding:3px 0 2px;border-radius:14px;background:none;font-size:13px;line-height:1.15;font-weight:600;scroll-margin:20px}
+.gpm-to i{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;color:#fff;background-image:linear-gradient(rgba(255,255,255,.18),rgba(0,0,0,.08));line-height:0}
+.gpm-to i[data-none]{color:${TEXT_SOFT};background:${FIELD}}
 .gpm-to span{max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gfp .gpm-to:hover i{filter:brightness(1.12)}
 .gfp.gph .gpm-to:is(:focus-visible,:focus){outline-offset:-3px}
@@ -64,16 +65,16 @@ const STYLE = `
 .gpm-name{display:grid;grid-template-columns:48px minmax(0,1fr) 38px;align-items:center;gap:0 12px}
 .gpm-name .gpm-badge{width:48px;height:48px;border-radius:16px;padding:0}
 .gfp button.gpm-badge{position:relative;color:#fff}
-.gfp button.gpm-badge::after{content:'';position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;background:${PAPER};box-shadow:0 0 0 1.5px ${INK},inset 0 0 0 3px ${PAPER},inset 0 0 0 7px ${INK}}
-.gpm-name h3{margin:0;font-size:18px;line-height:1.18;font-weight:800;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.gpm-name p{margin:2px 0 0;font-size:15px;font-weight:700;color:${INK_SOFT};font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gfp button.gpm-badge::after{content:'';position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;background:${TINT};box-shadow:0 0 0 2.5px ${SCREEN}}
+.gpm-name h3{margin:0;font-size:18px;line-height:1.18;font-weight:700;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.gpm-name p{margin:2px 0 0;font-size:15px;font-weight:600;color:${TEXT_SOFT};font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gpm-do{display:flex;gap:9px;margin-top:12px}
 .gfp .gpm-do .gpa-round{width:48px;height:48px}
 .gfp .gpm-do .gpa-round[aria-pressed=true]{background:${PIN_COLOURS.home};color:#fff}
 .gpm-do .gpa-round[data-fill][aria-pressed=true] svg{fill:currentColor}
-.gfp .gpm-go{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:24px;background:${INK};color:${WAYPOINT_COLOUR};font-size:18px;font-weight:800}
-.gfp .gpm-go:hover{background:#26375a}
-.gfp .gpm-go[data-on]{background:${WAYPOINT_COLOUR};color:${INK};box-shadow:0 0 0 1.5px ${INK}}
+.gfp .gpm-go{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:24px;background:${TINT};color:#fff;font-size:18px;font-weight:700}
+.gfp .gpm-go:hover{background:#1755ab}
+.gfp .gpm-go[data-on]{background:${WAYPOINT_COLOUR};color:${TEXT};}
 .gpm-icons{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px;justify-items:center}
 .gfp .gpm-icons .gpa-round{width:42px;height:42px}
 .gfp .gpm-icons .gpa-round[aria-pressed=true]{background:${PIN_COLOURS.home};color:#fff}

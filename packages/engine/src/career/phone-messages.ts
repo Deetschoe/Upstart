@@ -12,16 +12,17 @@ import { formatDistance } from '../hud/objective.js';
 import { el } from '../places/panel.js';
 import type { PhoneHost } from '../runtime/world-layer.js';
 import { icon, type IconName } from '../ui/icons.js';
-import { PIN_COLOURS, WAYPOINT_COLOUR } from '../ui/map-look.js';
+import { PIN_COLOURS } from '../ui/map-look.js';
 import { pinIcon, type MapPin } from '../ui/map-pins.js';
-import { BRIDGE, INK, INK_SOFT, PAPER, PAPER_SHADE, PARK, addStyle } from '../ui/paper.js';
+import { addStyle } from '../ui/paper.js';
 import type { CareerDirector, CareerTarget } from './contract.js';
 import { actionButton } from './page-panel.js';
-import { bandOf, isTyping, roundButton, TILES, type PhoneAppView } from './phone-app.js';
+import { bandOf, isTyping, roundButton, type PhoneAppView } from './phone-app.js';
 import { faceOf } from './phone-faces.js';
 import { isCalm, popIn, shake, slidePast } from './phone-motion.js';
 import type { PhonePrefs } from './phone-prefs.js';
 import { FRIENDS_TALK, type PhoneTalks, type Talk, type TalkLine } from './phone-talks.js';
+import { ALERT, FIELD, HAIR, SCREEN, TEXT, TEXT_SOFT, TINT } from './phone-paint.js';
 
 const STYLE_ID = 'upstart-phone-messages-style';
 /** As long as somebody who knows what to say takes to type it. */
@@ -33,56 +34,54 @@ const NEAR_M = 45;
 
 const STYLE = `
 .gms{position:absolute;inset:0;overflow:hidden}
-.gms-page{position:absolute;inset:0;padding:32px 0 42px;display:flex;flex-direction:column;background:${PAPER}}
+.gms-page{position:absolute;inset:0;padding:var(--gph-top) 0 var(--gph-foot);display:flex;flex-direction:column;background:${SCREEN}}
 .gms-list{flex:1;min-height:0;overflow-y:auto;padding:6px 9px 14px;scrollbar-width:none}
 .gfp .gms-talk{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:1px 12px;width:100%;min-height:70px;padding:9px 8px;border-radius:14px;background:none;text-align:left;scroll-margin:10px}
-.gfp .gms-talk:hover{background:${PAPER_SHADE}}
+.gfp .gms-talk:hover{background:${FIELD}}
 .gms-talk .gpf{grid-row:1/3}
-.gms-talk b{align-self:end;font-size:17px;line-height:1.2;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gms-talk>span{grid-column:2;align-self:start;font-size:15px;line-height:1.3;color:${INK_SOFT};overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gms-talk[data-new] b{font-weight:850}
-.gms-talk[data-new]>span{color:${INK};font-weight:650}
-.gms-talk time{align-self:end;font-size:13px;font-weight:650;color:${INK_SOFT};white-space:nowrap}
-.gms-talk em{grid-column:3;grid-row:2;justify-self:end;align-self:start;display:flex;gap:5px;font-style:normal;line-height:0;color:${INK_SOFT}}
-.gms-dot{display:block;width:13px;height:13px;margin:3px 1px;border-radius:50%;background:${BRIDGE}}
-.gph .gms-head{display:grid;grid-template-columns:38px 44px minmax(0,1fr) 38px;align-items:center;gap:0 10px;padding:36px 12px 9px;min-height:0}
-.gms-head .gpf{width:44px;height:44px;box-shadow:0 0 0 2px ${PAPER}}
+.gms-talk b{align-self:end;font-size:17px;line-height:1.2;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gms-talk>span{grid-column:2;align-self:start;font-size:15px;line-height:1.3;color:${TEXT_SOFT};overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gms-talk[data-new] b{font-weight:700}
+.gms-talk[data-new]>span{color:${TEXT};font-weight:550}
+.gms-talk time{align-self:end;font-size:13px;font-weight:550;color:${TEXT_SOFT};white-space:nowrap}
+.gms-talk em{grid-column:3;grid-row:2;justify-self:end;align-self:start;display:flex;gap:5px;font-style:normal;line-height:0;color:${TEXT_SOFT}}
+.gms-dot{display:block;width:12px;height:12px;margin:3px 1px;border-radius:50%;background:${TINT}}
+.gph .gms-head{display:grid;grid-template-columns:38px 44px minmax(0,1fr) 38px;align-items:center;gap:0 10px;padding:calc(var(--gph-top) + 3px) 12px 9px;min-height:0}
+.gms-head .gpf{width:44px;height:44px}
 .gph .gms-head h2{font-size:19px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gph .gms-head p{margin:0;font-size:13.5px;line-height:1.25;font-weight:600;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gfp .gms-head .gpa-round{background:rgba(247,240,223,.2);color:${PAPER}}
-.gfp .gms-head .gpa-round:hover,.gfp .gms-head .gpa-round[aria-pressed=true]{background:${PAPER};color:${INK}}
+.gph .gms-head p{margin:0;font-size:13.5px;line-height:1.25;font-weight:500;letter-spacing:0;color:${TEXT_SOFT};overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gms-said{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:10px 12px 12px;scrollbar-width:none}
 .gms-said>:first-child{margin-top:auto}
-.gms-said time{align-self:center;margin:9px 0 3px;font-size:13px;font-weight:700;color:${INK_SOFT}}
-.gms-said small{margin:6px 0 0 13px;font-size:13px;font-weight:700;color:${INK_SOFT}}
-.gms-line{align-self:flex-start;max-width:82%;padding:9px 14px 10px;border-radius:20px 20px 20px 6px;background:${PAPER_SHADE};font-size:16px;line-height:1.32;font-weight:550;overflow-wrap:anywhere;white-space:pre-line;transform-origin:0 100%}
-.gms-line[data-mine]{align-self:flex-end;border-radius:20px 20px 6px 20px;background:${PARK};color:${PAPER};transform-origin:100% 100%}
+.gms-said time{align-self:center;margin:9px 0 3px;font-size:13px;font-weight:600;color:${TEXT_SOFT}}
+.gms-said small{margin:6px 0 0 13px;font-size:13px;font-weight:600;color:${TEXT_SOFT}}
+.gms-line{align-self:flex-start;max-width:82%;padding:9px 14px 10px;border-radius:20px 20px 20px 6px;background:${FIELD};font-size:16px;line-height:1.32;font-weight:450;overflow-wrap:anywhere;white-space:pre-line;transform-origin:0 100%}
+.gms-line[data-mine]{align-self:flex-end;border-radius:20px 20px 6px 20px;background:${TINT};color:#fff;transform-origin:100% 100%}
 .gms-typing{display:flex;gap:5px;padding:15px 16px}
-.gms-typing i{width:8px;height:8px;border-radius:50%;background:${INK_SOFT}}
-.gfp .gms-place{align-self:flex-start;flex:none;width:228px;padding:0;border-radius:20px 20px 20px 6px;overflow:hidden;background:${PAPER};box-shadow:0 0 0 1.5px ${INK};text-align:left;margin:2px 1.5px}
+.gms-typing i{width:8px;height:8px;border-radius:50%;background:${TEXT_SOFT}}
+.gfp .gms-place{align-self:flex-start;flex:none;width:228px;padding:0;border-radius:20px 20px 20px 6px;overflow:hidden;background:${FIELD};text-align:left;margin:2px 0}
 .gfp .gms-place[data-mine]{align-self:flex-end;border-radius:20px 20px 6px 20px}
 .gms-map{position:relative;display:block;height:92px;background:#d9dcc6;overflow:hidden}
 .gms-map svg{display:block;width:100%;height:100%}
-.gms-map i{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:42px;height:42px;margin:-23px 0 0 -21px;border-radius:50% 50% 50% 8px;rotate:-45deg;color:#fff;box-shadow:0 0 0 2px ${PAPER},0 0 0 3.5px ${INK};line-height:0}
+.gms-map i{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:42px;height:42px;margin:-23px 0 0 -21px;border-radius:50% 50% 50% 8px;rotate:-45deg;color:#fff;box-shadow:0 0 0 2px ${SCREEN},0 2px 8px rgba(10,20,40,.4);line-height:0}
 .gms-map .up-icon{rotate:45deg}
 .gms-place>span{display:grid;grid-template-columns:minmax(0,1fr) 34px;align-items:center;gap:0 8px;padding:8px 10px 9px 13px}
-.gms-place b{font-size:15.5px;line-height:1.2;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gms-place small{grid-row:2;margin:0;font-size:13.5px;font-weight:650;color:${INK_SOFT};font-variant-numeric:tabular-nums}
+.gms-place b{font-size:15.5px;line-height:1.2;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gms-place small{grid-row:2;margin:0;font-size:13.5px;font-weight:550;color:${TEXT_SOFT};font-variant-numeric:tabular-nums}
 .gfp.gph .gms-said:focus-visible{outline-offset:-5px;border-radius:14px}
-.gms-place em{grid-row:1/3;grid-column:2;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:${INK};color:${WAYPOINT_COLOUR};line-height:0}
-.gms-answers{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:7px;max-height:46%;overflow-y:auto;padding:8px 12px 10px;border-top:1.5px dashed rgba(23,35,58,.3);scrollbar-width:none}
+.gms-place em{grid-row:1/3;grid-column:2;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:${TINT};color:#fff;line-height:0}
+.gms-answers{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:7px;max-height:46%;overflow-y:auto;padding:8px 12px 10px;border-top:1px solid ${HAIR};scrollbar-width:none}
 .gfp .gms-answers .gfc-do{width:auto;max-width:100%;min-height:44px;padding:8px 15px 8px 11px;border-radius:22px;text-align:left;scroll-margin:8px}
 .gfp .gms-answers .gfc-do b{font-size:15.5px;line-height:1.25}
 .gfp .gms-answers .gfc-do[data-main]{box-shadow:none}
-.gms-why{align-self:stretch;margin:0;text-align:center;font-size:14px;font-weight:650;color:${BRIDGE}}
+.gms-why{align-self:stretch;margin:0;text-align:center;font-size:14px;font-weight:550;color:${ALERT}}
 .gms-quick{flex:none;display:flex;gap:6px;padding:7px 12px 6px;overflow-x:auto;scrollbar-width:none}
-.gfp .gms-quick button{flex:none;display:flex;align-items:center;gap:6px;height:36px;padding:0 13px 0 9px;border-radius:18px;background:none;box-shadow:inset 0 0 0 1.5px ${INK};font-size:14.5px;font-weight:700;scroll-margin:12px}
-.gfp .gms-quick button:hover{background:${INK};color:${PAPER}}
+.gfp .gms-quick button{flex:none;display:flex;align-items:center;gap:6px;height:36px;padding:0 13px 0 9px;border-radius:18px;background:${FIELD};color:${TINT};font-size:14.5px;font-weight:600;scroll-margin:12px}
+.gfp .gms-quick button:hover{background:#e1e5ec}
 .gms-write{flex:none;display:flex;gap:8px;padding:2px 12px 9px}
-.gfp .gms-write input{flex:1;min-width:0;height:42px;border:0;padding:0 16px;border-radius:21px;background:none;box-shadow:inset 0 0 0 1.5px ${INK};color:${INK};font:inherit;font-size:16px;font-weight:600;outline:none;user-select:text;-webkit-user-select:text}
-.gfp.gph .gms-write input:focus{outline:none!important;box-shadow:inset 0 0 0 3px ${BRIDGE}}
-.gfp .gms-write .gpa-round{width:42px;height:42px;background:${PARK};color:${PAPER}}
-.gms-none{margin:auto;color:${INK_SOFT};opacity:.45}
+.gfp .gms-write input{flex:1;min-width:0;height:42px;border:0;padding:0 16px;border-radius:21px;background:none;box-shadow:inset 0 0 0 1px rgba(20,23,31,.3);color:${TEXT};font:inherit;font-size:16px;font-weight:500;outline:none;user-select:text;-webkit-user-select:text}
+.gfp.gph .gms-write input:focus{outline:none!important;box-shadow:inset 0 0 0 2px ${TINT}}
+.gfp .gms-write .gpa-round{width:42px;height:42px;background:${TINT};color:#fff}
+.gms-none{margin:auto;color:${TEXT_SOFT};opacity:.45}
 @media (max-height:640px){.gfp .gms-talk{min-height:60px;padding:5px 8px}.gms-answers{max-height:54%}.gms-map{height:72px}}
 @media (prefers-reduced-motion:no-preference){
 .gms-list[data-new] .gms-talk{animation:gph-row .24s cubic-bezier(.2,.85,.25,1) backwards}
@@ -101,7 +100,7 @@ const QUICK: readonly (readonly [IconName, string])[] = Object.freeze([
 ]);
 
 /** The streets on the card of a place: a few blocks, and not any in particular. */
-const BLOCKS = `<svg viewBox="0 0 228 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path d="M-10 30L240 6M-10 74L240 50M34 -10L52 104M104 -10L122 104M172 -10L190 104" fill="none" stroke="${PAPER}" stroke-width="9"/><path d="M128 57L181 52L188 92H133Z" fill="#a9c48f"/></svg>`;
+const BLOCKS = `<svg viewBox="0 0 228 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path d="M-10 30L240 6M-10 74L240 50M34 -10L52 104M104 -10L122 104M172 -10L190 104" fill="none" stroke="${SCREEN}" stroke-width="9"/><path d="M128 57L181 52L188 92H133Z" fill="#a9c48f"/></svg>`;
 
 export interface PhoneMessagesOptions {
   readonly talks: PhoneTalks;
@@ -209,7 +208,6 @@ export function createPhoneMessages(options: PhoneMessagesOptions): PhoneAppView
 
   function headOf(talk: Talk): HTMLElement {
     const head = el('div', 'gfc-top gph-band gms-head');
-    head.style.background = TILES.messages.colour;
     const words = el('div');
     words.append(el('h2', '', talk.name));
     if (talk.role !== '') words.append(el('p', '', talk.role));

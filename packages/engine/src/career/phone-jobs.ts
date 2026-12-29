@@ -9,56 +9,56 @@
 import { formatDistance } from '../hud/objective.js';
 import { el } from '../places/panel.js';
 import { icon, type IconName } from '../ui/icons.js';
-import { WAYPOINT_COLOUR } from '../ui/map-look.js';
-import { BRIDGE, INK, INK_SOFT, PAPER, PARK, addStyle } from '../ui/paper.js';
+import { addStyle } from '../ui/paper.js';
 import type { CareerDirector, CareerTarget, JobStamp, PhoneJob, PhoneRow } from './contract.js';
 import { actionButton } from './page-panel.js';
 import { bandOf, type PhoneAppView } from './phone-app.js';
 import { companyPlate, iconFace } from './phone-faces.js';
 import { popIn } from './phone-motion.js';
 import type { Startup } from './startup-list.js';
+import { ALERT, FIELD, GO, HAIR, SCREEN, TEXT_SOFT, TINT } from './phone-paint.js';
 
 const STYLE_ID = 'upstart-phone-jobs-style';
 const DISTANCE_S = 1;
 
 const STYLE = `
-.gpj{position:absolute;inset:0;padding:32px 0 42px;display:flex;flex-direction:column}
-.gpj-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:11px;padding:13px 13px 18px;scrollbar-width:none}
-.gpj-card{position:relative;flex:none;border-radius:18px;background:${PAPER};box-shadow:0 0 0 1.5px ${INK},0 3px 0 1px rgba(23,35,58,.28)}
-.gfp .gpj-top{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:2px 12px;width:100%;min-height:76px;padding:11px 13px 11px 11px;border-radius:18px;background:none;text-align:left;scroll-margin:14px}
-.gfp .gpj-top:hover{background:#fbf6ea}
+.gpj{position:absolute;inset:0;padding:var(--gph-top) 0 var(--gph-foot);background:${FIELD};display:flex;flex-direction:column}
+.gpj-list{flex:1;min-height:0;background:${FIELD};overflow-y:auto;display:flex;flex-direction:column;gap:11px;padding:13px 13px 18px;scrollbar-width:none}
+.gpj-card{position:relative;flex:none;border-radius:20px;background:${SCREEN};box-shadow:0 0 0 .5px ${HAIR},0 1px 5px rgba(20,30,60,.1)}
+.gfp .gpj-top{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:2px 12px;width:100%;min-height:76px;padding:11px 13px 11px 11px;border-radius:20px;background:none;text-align:left;scroll-margin:14px}
+.gfp .gpj-top:hover{background:#fafbfd}
 .gpj-top .gpf{grid-row:1/3;width:52px;height:52px}
-.gpj-top b{align-self:end;font-size:17px;line-height:1.2;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gpj-role{grid-column:2;align-self:start;display:flex;align-items:center;gap:5px;font-size:14.5px;line-height:1.3;font-weight:600;color:${INK_SOFT};white-space:nowrap;overflow:hidden}
+.gpj-top b{align-self:end;font-size:17px;line-height:1.2;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gpj-role{grid-column:2;align-self:start;display:flex;align-items:center;gap:5px;font-size:14.5px;line-height:1.3;font-weight:500;color:${TEXT_SOFT};white-space:nowrap;overflow:hidden}
 .gpj-role .up-icon,.gpj-stamp .up-icon,.gpj-step .up-icon{display:block;line-height:0}
-.gpj-top em{align-self:end;justify-self:end;font-style:normal;font-size:19px;font-weight:850;color:${PARK};font-variant-numeric:tabular-nums}
-.gpj-top small{grid-column:3;align-self:start;justify-self:end;font-size:14px;font-weight:650;color:${INK_SOFT};font-variant-numeric:tabular-nums}
-.gpj-night{position:absolute;z-index:1;left:47px;top:7px;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#1d2a4d;color:#ffe9a8;box-shadow:0 0 0 2px ${PAPER};pointer-events:none}
+.gpj-top em{align-self:end;justify-self:end;font-style:normal;font-size:19px;font-weight:700;color:${GO};font-variant-numeric:tabular-nums}
+.gpj-top small{grid-column:3;align-self:start;justify-self:end;font-size:14px;font-weight:550;color:${TEXT_SOFT};font-variant-numeric:tabular-nums}
+.gpj-night{position:absolute;z-index:1;left:47px;top:7px;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#1d2a4d;color:#ffe9a8;box-shadow:0 0 0 2px ${SCREEN};pointer-events:none}
 .gpj-night .up-icon{display:block;line-height:0}
 .gpj-card:has(.gpj-stamp) .gpj-night{top:15px}
-.gpj-card[data-stamp=locked] :is(b,em){color:${INK_SOFT}}
+.gpj-card[data-stamp=locked] :is(b,em){color:${TEXT_SOFT}}
 .gpj-card[data-stamp=locked] .gpf{opacity:.6}
-.gpj-stamp{position:absolute;z-index:1;right:9px;top:-8px;display:flex;align-items:center;gap:4px;padding:2px 9px 2px 6px;border-radius:7px;background:${PAPER};box-shadow:inset 0 0 0 2px currentColor;font-size:13px;font-weight:850;letter-spacing:.01em;rotate:-4deg;pointer-events:none}
+.gpj-stamp{position:absolute;z-index:1;right:9px;top:-8px;display:flex;align-items:center;gap:4px;padding:2px 9px 2px 6px;border-radius:11px;background:${SCREEN};box-shadow:0 0 0 1.5px currentColor;font-size:13px;font-weight:650;pointer-events:none}
 .gpj-card:has(.gpj-stamp) .gpj-top{padding-top:19px}
-.gpj-stamp[data-is=hired]{color:${PARK}}
+.gpj-stamp[data-is=hired]{color:${GO}}
 .gpj-stamp[data-is=applied]{color:#2b5c8a}
 .gpj-stamp[data-is=interview]{color:#7a3b6d}
-.gpj-stamp[data-is=refused]{color:${BRIDGE}}
-.gpj-stamp[data-is=locked]{color:${INK_SOFT}}
+.gpj-stamp[data-is=refused]{color:${ALERT}}
+.gpj-stamp[data-is=locked]{color:${TEXT_SOFT}}
 .gpj-more{display:flex;flex-direction:column;gap:11px;padding:3px 13px 13px}
 .gpj-steps{display:flex;align-items:center;margin:7px 0 0;padding:0;list-style:none}
 .gpj-step{position:relative;flex:1;display:grid;place-items:center}
-.gpj-step+.gpj-step::before{content:'';position:absolute;right:calc(50% + 21px);left:calc(-50% + 21px);top:50%;height:2px;margin-top:-1px;background:rgba(23,35,58,.3)}
-.gpj-step i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(23,35,58,.38);color:${INK_SOFT}}
-.gpj-step[data-state=done] i{background:${PARK};color:${PAPER};box-shadow:none}
-.gpj-step[data-state=now] i{width:44px;height:44px;background:#ffd23f;color:${INK};box-shadow:0 0 0 2px ${INK}}
-.gpj-more p{margin:0;font-size:15.5px;line-height:1.35;font-weight:700}
-.gpj-more p+p{margin-top:-5px;font-size:14px;font-weight:550;color:${INK_SOFT}}
-.gfp .gpj-go{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;border-radius:23px;background:${INK};color:${PAPER};font-size:17px;font-weight:800;scroll-margin:16px}
-.gfp .gpj-go:hover{background:#26375a}
-.gpj-go .up-icon{line-height:0;color:${WAYPOINT_COLOUR}}
+.gpj-step+.gpj-step::before{content:'';position:absolute;right:calc(50% + 21px);left:calc(-50% + 21px);top:50%;height:2px;margin-top:-1px;background:${HAIR}}
+.gpj-step i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;box-shadow:inset 0 0 0 1.5px ${HAIR};color:${TEXT_SOFT}}
+.gpj-step[data-state=done] i{background:${GO};color:${SCREEN};box-shadow:none}
+.gpj-step[data-state=now] i{width:44px;height:44px;background:${TINT};color:#fff;box-shadow:0 0 0 4px rgba(27,98,196,.2)}
+.gpj-more p{margin:0;font-size:15.5px;line-height:1.35;font-weight:600}
+.gpj-more p+p{margin-top:-5px;font-size:14px;font-weight:450;color:${TEXT_SOFT}}
+.gfp .gpj-go{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;border-radius:23px;background:${TINT};color:#fff;font-size:17px;font-weight:700;scroll-margin:16px}
+.gfp .gpj-go:hover{background:#1755ab}
+.gpj-go .up-icon{line-height:0}
 .gpj-more .gfc-does{padding:0}
-.gpj-none{margin:auto;color:${INK_SOFT};opacity:.45}
+.gpj-none{margin:auto;color:${TEXT_SOFT};opacity:.45}
 @media (max-height:640px){.gfp .gpj-top{min-height:64px;padding-top:7px;padding-bottom:7px}.gpj-list{gap:10px;padding-top:12px}}
 @media (prefers-reduced-motion:no-preference){.gpj-list[data-new] .gpj-card{animation:gph-row .26s cubic-bezier(.2,.85,.25,1) backwards}
 .gpj-step[data-state=now] i{animation:gpj-lit 1.8s ease-in-out infinite}}

@@ -13,6 +13,7 @@ import { createPhoneCamera } from './phone-camera.js';
 import { createPhoneFriends } from './phone-friends.js';
 import { createPhoneJobs } from './phone-jobs.js';
 import type { CompanySign, PhoneLife } from './phone-life.js';
+import { skyOf } from './phone-light.js';
 import { createPhoneMessages } from './phone-messages.js';
 import type { PhoneViews } from './phone-panel.js';
 import { createPhonePhotos } from './phone-photos.js';
@@ -123,7 +124,7 @@ export function careerPhoneViews(options: CareerPhoneViewsOptions): PhoneViews {
     settings: ({ refresh }) =>
       createPhoneSettings({
         prefs,
-        isNight: () => dialFace(host.skyMs?.() ?? Date.now()).isNight,
+        sky: () => skyOf(host.skyMs?.() ?? Date.now()),
         onChange: refresh,
       }),
     ...(places === undefined

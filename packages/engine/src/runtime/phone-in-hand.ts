@@ -15,6 +15,9 @@ import {
   SELFIE_REACH_SEATED_M,
   type PhoneSafety,
 } from '../camera/phone-view.js';
+import { CUTS } from '../character/clothes-mesh.js';
+import { shirtUnderVest } from '../character/clothing-texture.js';
+import type { CharacterLook } from '../character/look.js';
 import { clamp } from '../core/math.js';
 import { STILL_INTENT, type MoveIntent } from '../input/keyboard.js';
 import type { MapLand, MapSource } from '../ui/map-land.js';
@@ -66,7 +69,8 @@ export interface PhoneInHandOptions {
   readonly canvas: HTMLCanvasElement;
   readonly follow: { readonly yawRad: number; setYaw(yawRad: number): void };
   readonly isStill: () => boolean;
-  readonly skin: string;
+  /** What they have on now: it is asked for again whenever it is drawn. */
+  readonly look: () => CharacterLook;
   readonly body: () => PhoneBody;
   /** Turns whoever stands there round, for a picture of their face. */
   readonly face: (headingRad: number) => void;
@@ -133,7 +137,16 @@ export function createPhoneInHand(options: PhoneInHandOptions): PhoneInHand {
   }
 
   const host: PhoneHost = {
-    skin: options.skin,
+    get hand() {
+      const { skin, top, topColour } = options.look();
+      if (CUTS[top].sleeveM !== null) return { skin, sleeve: null };
+      // A vest has no arms of its own.
+      return { skin, sleeve: top === 'vest' ? shirtUnderVest(topColour) : topColour };
+    },
+    get headingRad() {
+      camera.getWorldDirection(forward);
+      return Math.atan2(forward.x, -forward.z);
+    },
     get mayBeOut() {
       return mayHoldPhone(body().safety);
     },

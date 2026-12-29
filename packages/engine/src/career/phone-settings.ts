@@ -3,30 +3,32 @@
 import { PHONE_RINGS, playPhoneSound, playRing, type PhoneRing } from '../audio/phone-sound.js';
 import { el } from '../places/panel.js';
 import { icon, type IconName } from '../ui/icons.js';
-import { INK, PAPER, PAPER_SHADE, PARK, addStyle } from '../ui/paper.js';
+import { addStyle } from '../ui/paper.js';
 import { bandOf, type PhoneAppView } from './phone-app.js';
 import { popIn } from './phone-motion.js';
 import { WALLPAPERS, type PhonePrefs } from './phone-prefs.js';
 import { wallpaper, WALLPAPER_NAMES } from './phone-wallpapers.js';
+import type { WallSky } from './phone-light.js';
+import { FIELD, HAIR, SCREEN, TINT } from './phone-paint.js';
 
 const STYLE_ID = 'upstart-phone-settings-style';
 
 const STYLE = `
-.gps{position:absolute;inset:0;padding:32px 0 42px;display:flex;flex-direction:column}
+.gps{position:absolute;inset:0;padding:var(--gph-top) 0 var(--gph-foot);display:flex;flex-direction:column}
 .gps-body{flex:1;min-height:0;overflow-y:auto;padding:16px 16px 20px;scrollbar-width:none}
-.gps-body h3{display:flex;align-items:center;gap:8px;margin:0 0 11px;font-size:16px;font-weight:800}
+.gps-body h3{display:flex;align-items:center;gap:8px;margin:0 0 11px;font-size:16px;font-weight:700}
 .gps-body h3 .up-icon{line-height:0}
 .gps-walls{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:24px}
-.gfp .gps-wall{position:relative;aspect-ratio:9/17;padding:0;border-radius:13px;overflow:hidden;background:${PAPER_SHADE};box-shadow:0 0 0 1.5px ${INK};line-height:0}
+.gfp .gps-wall{position:relative;aspect-ratio:9/17;padding:0;border-radius:13px;overflow:hidden;background:${FIELD};box-shadow:0 0 0 1px ${HAIR};line-height:0}
 .gps-wall svg{width:100%;height:100%}
-.gfp .gps-wall[aria-checked=true]{box-shadow:0 0 0 3px ${PAPER},0 0 0 6px ${PARK}}
-.gps-wall em{position:absolute;left:50%;bottom:7px;display:none;place-items:center;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:${PARK};color:${PAPER}}
+.gfp .gps-wall[aria-checked=true]{box-shadow:0 0 0 3px ${SCREEN},0 0 0 6px ${TINT}}
+.gps-wall em{position:absolute;left:50%;bottom:7px;display:none;place-items:center;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:${TINT};color:${SCREEN}}
 .gps-wall[aria-checked=true] em{display:grid}
 .gps-rings{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.gfp .gps-ring{display:flex;flex-direction:column;align-items:center;gap:6px;padding:2px 0;border-radius:14px;background:none;font-size:13.5px;font-weight:700}
-.gps-ring i{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:${PAPER_SHADE};line-height:0}
-.gps-ring:hover i{box-shadow:inset 0 0 0 1.5px ${INK}}
-.gps-ring[aria-checked=true] i{background:${PARK};color:${PAPER}}
+.gfp .gps-ring{display:flex;flex-direction:column;align-items:center;gap:6px;padding:2px 0;border-radius:14px;background:none;font-size:13.5px;font-weight:600}
+.gps-ring i{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:${FIELD};line-height:0}
+.gps-ring:hover i{background:#e1e5ec}
+.gps-ring[aria-checked=true] i{background:${TINT};color:#fff}
 @media (max-height:640px){.gps-body{padding-top:11px}.gps-body h3{margin-bottom:8px}.gps-walls{margin-bottom:14px}.gfp .gps-wall{aspect-ratio:9/13}}
 `;
 
@@ -40,7 +42,7 @@ const RINGS: Readonly<Record<PhoneRing, { readonly icon: IconName; readonly labe
 
 export interface PhoneSettingsOptions {
   readonly prefs: PhonePrefs;
-  readonly isNight: () => boolean;
+  readonly sky: () => WallSky;
   /** The wallpaper is another. */
   readonly onChange: () => void;
 }
@@ -50,7 +52,7 @@ export function addSettingsStyle(): void {
 }
 
 export function createPhoneSettings(options: PhoneSettingsOptions): PhoneAppView {
-  const { prefs, isNight, onChange } = options;
+  const { prefs, sky, onChange } = options;
   addSettingsStyle();
   const root = el('div', 'gps');
   const body = el('div', 'gps-body');
@@ -77,7 +79,7 @@ export function createPhoneSettings(options: PhoneSettingsOptions): PhoneAppView
 
   const walls = WALLPAPERS.map((name) => {
     const button = radio('gps-wall', WALLPAPER_NAMES[name]);
-    button.innerHTML = wallpaper(name, isNight());
+    button.innerHTML = wallpaper(name, sky());
     const tick = el('em');
     tick.append(icon('check', 18));
     button.append(tick);

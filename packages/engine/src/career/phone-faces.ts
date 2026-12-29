@@ -7,7 +7,7 @@ import { personById } from '../people/cast.js';
 import { drawPortrait } from '../people/portrait.js';
 import { el } from '../places/panel.js';
 import { icon, type IconName } from '../ui/icons.js';
-import { INK, addStyle } from '../ui/paper.js';
+import { addStyle } from '../ui/paper.js';
 import { markOf, paintMark, streetColour } from './entrance-marks.js';
 import type { TalkFace } from './phone-talks.js';
 
@@ -18,7 +18,7 @@ const PIXELS = 112;
 const DOOR = /^building /;
 
 const STYLE = `
-.gpf{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;box-shadow:0 0 0 1.5px ${INK};color:#fff;line-height:0;overflow:hidden}
+.gpf{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(20,23,31,.1);color:#fff;line-height:0;overflow:hidden}
 canvas.gpf{display:block}
 .gpf[data-plate]{border-radius:14px}
 `;

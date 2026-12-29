@@ -183,12 +183,21 @@ export interface PreviewWay {
   readonly xz: ArrayLike<number> | null;
 }
 
+/** What is seen of the player when they look at their own hand. */
+export interface HandLook {
+  readonly skin: string;
+  /** The cloth at the wrist, or `null` where the arm is bare. */
+  readonly sleeve: string | null;
+}
+
 /** What the runtime lends whoever has a phone in the player's hand. */
 export interface PhoneHost {
   /** Not while falling, flying fast or being knocked about. */
   readonly mayBeOut: boolean;
-  /** The colour of the hand that holds it. */
-  readonly skin: string;
+  /** The hand that holds it, as its owner is dressed at the moment. */
+  readonly hand: HandLook;
+  /** The way they look, clockwise from north, for the light on it. */
+  readonly headingRad: number;
   /** Nobody to be seen behind the glass of some vehicles. */
   readonly canSelfie: boolean;
   /** Turns the head, or the whole person on foot. Up is positive, and so is left. */
