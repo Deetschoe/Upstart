@@ -3,9 +3,10 @@
  * houses, and what closes 101 to the south. Drawn and bumped into from the same list.
  */
 
+import { FOOT_Z } from '../outer/ground.js';
 import type { Blocker } from '../world/blockers.js';
 
-import { SEAM_Z, type Land } from './land.js';
+import type { Land } from './land.js';
 import type { RoadPoint, Route, Routes } from './routes.js';
 import type { Town } from './town.js';
 
@@ -69,8 +70,8 @@ export function createFences(land: Land, routes: Routes, town: Town): Fences {
     });
     const xs = corners.map(([x]) => x);
     const zs = corners.map(([, z]) => z);
-    const ay = land.groundAt(ax, Math.max(SEAM_Z, az));
-    const by = land.groundAt(bx, Math.max(SEAM_Z, bz));
+    const ay = land.groundAt(ax, az);
+    const by = land.groundAt(bx, bz);
     const box: Blocker = Object.freeze({
       minX: Math.min(...xs),
       maxX: Math.max(...xs),
@@ -90,7 +91,7 @@ export function createFences(land: Land, routes: Routes, town: Town): Fences {
   for (let n = 0; n + 1 < freeway.points.length; n += 1) {
     const a = freeway.points[n];
     const b = freeway.points[n + 1];
-    if (a === undefined || b === undefined) continue;
+    if (a === undefined || b === undefined || a.z < FOOT_Z) continue;
     if (hasDivider(a, freeway)) put('divider', a.x, a.z, b.x, b.z, 0.6, 1, 1.1);
     if (a.s < 260) continue;
     for (const side of [-1, 1]) {

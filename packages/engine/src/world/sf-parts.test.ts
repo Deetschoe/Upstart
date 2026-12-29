@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { SF_SURFACE } from '../render/sf-shader.js';
-import { SF_PARTS, isDistant, markParts, sortByPart } from './sf-parts.js';
+import { SF_PARTS, markParts, sortByPart } from './sf-parts.js';
 
 const WALL = SF_SURFACE.home;
 const ROAD = SF_SURFACE.road;
@@ -68,14 +68,20 @@ describe('the parts of a square', () => {
 
   it('are one for a distant square, and stay one in its shorter lists', () => {
     const square = faces([WALL, ROAD, WALL]);
-    sortByPart(square, true);
+    sortByPart(square, 'far');
     expect(square.groups).toEqual([
       { start: 0, count: 9, materialIndex: SF_PARTS.indexOf('distant') },
     ]);
-    expect(isDistant(square)).toBe(true);
-    const near = faces([WALL, ROAD]);
-    sortByPart(near);
-    expect(isDistant(near)).toBe(false);
+  });
+
+  it('keep the windows of a square half a kilometre off, and draw its ground in one go', () => {
+    const square = faces([ROAD, WALL, SF_SURFACE.ground, GLASS]);
+    sortByPart(square, 'middle');
+    expect(square.groups.map((g) => [SF_PARTS[g.materialIndex ?? -1], g.count])).toEqual([
+      ['houses', 3],
+      ['landmarks', 3],
+      ['distant', 6],
+    ]);
   });
 
   it('draws a mesh with no list and no surfaces whole', () => {

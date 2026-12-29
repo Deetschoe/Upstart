@@ -11,10 +11,10 @@
  */
 import { BufferAttribute, BufferGeometry, Color, ShapeUtils, Vector2, Vector3 } from 'three';
 
-import { FRAME_SPARE_M } from '../render/sf-ground-shader.js';
+import { FENCE_MARK, FRAME_SPARE_M, LOTS_MARK, YARDS_MARK } from '../render/sf-ground-shader.js';
 import { SF_SURFACE } from '../render/sf-shader.js';
 import type { LandKind } from './sf-land-use.js';
-import type { LandMap, Region } from './sf-land-map.js';
+import { FORECOURT, LOTS, YARDS, type LandMap, type Region } from './sf-land-map.js';
 import { heightAt, pointOf, topOf, type Survey } from './sf-land.js';
 import type { MapPoint } from './sf-streets.js';
 import { LAND } from './sf-surface.js';
@@ -30,8 +30,17 @@ const QUAY_FOOT_M = -0.5;
 const SLACK = 1.05;
 /** The same for the copy that is seen from a few streets away, where two metres are a pixel. */
 export const FAR_SLACK = 3.5;
+/** Where one ends and another begins behind a front door, under the house, hardly matters. */
+const HIDDEN_SLACK = 2;
 /** A square that is bent by less than this is flat. */
 const BENT_M = 0.02;
+/** A fence, and how much of it goes in behind the house it ends at. */
+const FENCE_M = 1.8;
+const FENCE_IN_M = 0.4;
+/** A slit between two houses needs none: it is dark, and nobody fits through. */
+const LEAST_FENCE_M = 1.2;
+/** One that is only walked against has a post this often, for the grid of heights to find. */
+const POST_M = 1.4;
 const CM = 100;
 const MAX_CM = 65_535;
 
@@ -57,6 +66,8 @@ interface Paint {
 
 const PLAIN: Paint = Object.freeze({ kind: SF_SURFACE.ground, seed: 0, color: LAND });
 
+const NOTHING: Region = Object.freeze({ kind: null, detail: 0, frame: null });
+
 /** Gathers the pieces. Corners that are the same are shared later, when the city is cut up. */
 class Sheet {
   private readonly positions: number[] = [];
@@ -67,7 +78,8 @@ class Sheet {
 
   constructor(private readonly horizontalScale: number) {}
 
-  corner(x: number, y: number, z: number, normal: Vector3, paint: Paint, { frame }: Region): void {
+  corner(x: number, y: number, z: number, normal: Vector3, paint: Paint, region: Region): void {
+    const { frame } = region;
     this.positions.push(x, y, z);
     this.normals.push(normal.x, normal.y, normal.z);
     this.colors.push(
@@ -77,17 +89,29 @@ class Sheet {
     );
     this.surface.push(paint.kind, paint.seed, 0, 0);
     if (frame === null) {
-      this.facade.push(0, 0, 0, 0);
+      const isForecourt = region.kind === 'paving' && region.detail === FORECOURT;
+      const isLots = region.kind === null && region.detail === LOTS;
+      this.facade.push(0, 0, isForecourt ? 1 : isLots ? LOTS_MARK : 0, 0);
       return;
     }
     const awayX = x * this.horizontalScale - frame.x;
     const awayY = y * this.horizontalScale - frame.y;
+    const isYard = region.kind === null && region.detail === YARDS;
+    const measured = isYard ? tenths : centimetres;
     this.facade.push(
-      centimetres(awayX * frame.ux + awayY * frame.uy + FRAME_SPARE_M),
-      centimetres(awayY * frame.ux - awayX * frame.uy + FRAME_SPARE_M),
-      halfMetres(frame.longM) * 256 + halfMetres(frame.wideM),
+      measured(awayX * frame.ux + awayY * frame.uy + FRAME_SPARE_M),
+      measured(awayY * frame.ux - awayX * frame.uy + FRAME_SPARE_M),
+      isYard
+        ? YARDS_MARK + halfMetres(frame.wideM)
+        : halfMetres(frame.longM) * 256 + halfMetres(frame.wideM),
       0,
     );
+  }
+
+  /** A corner of a fence, by how far along it and how high up it is. */
+  board(x: number, y: number, z: number, normal: Vector3, alongM: number, highM: number): void {
+    this.corner(x, y, z, normal, PLAIN, NOTHING);
+    this.facade.splice(-4, 4, tenths(alongM), tenths(highM), FENCE_MARK, 0);
   }
 
   build(): BufferGeometry {
@@ -112,6 +136,11 @@ function centimetres(metres: number): number {
   return Math.min(MAX_CM, Math.max(0, Math.round(metres * CM)));
 }
 
+/** Centimetres again, to the nearest ten: enough for grass and boards, and shorter to write down. */
+function tenths(metres: number): number {
+  return centimetres(Math.round(metres * 10) / 10);
+}
+
 function halfMetres(metres: number): number {
   return Math.min(255, Math.round(metres * 2));
 }
@@ -121,6 +150,7 @@ function halfMetres(metres: number): number {
  *
  * @param horizontalScale What `x` and `y` are multiplied by to be metres. `z` already is.
  * @param slack How many cells a line may move for the sake of a corner less.
+ * @param isWalked For the ground that is measured, not drawn: fences get posts to run into.
  */
 export function cutLand(
   terrain: BufferGeometry,
@@ -128,11 +158,13 @@ export function cutLand(
   map: LandMap,
   horizontalScale: number,
   slack = SLACK,
+  isWalked = false,
 ): BufferGeometry {
   const sheet = new Sheet(horizontalScale);
   const paints = map.regions.map(({ kind, detail }, label): Paint => {
     if (kind === null) {
-      return PLAIN;
+      // Which yard has what in it is picked from the number, so that no two blocks are the same.
+      return detail === YARDS ? { ...PLAIN, seed: (label * 37) % 251 } : PLAIN;
     }
     const [code, hex] = KIND[kind];
     return {
@@ -171,6 +203,8 @@ export function cutLand(
     }
   }
 
+  lightTheRim(lights, survey);
+
   const flat = new Vector3(0, 0, 1);
   for (let row = 0; row < survey.rows - 1; row += 1) {
     for (let col = 0; col < survey.cols - 1; col += 1) {
@@ -196,7 +230,13 @@ export function cutLand(
       ): readonly (readonly MapPoint[])[] =>
         isBent ? [side(outline, map, 1), side(outline, map, -1)] : [outline];
 
-      const { pieces, quays } = takeApart(squareOf(map, col, row), isWet, slack);
+      const { pieces, quays, fences } = takeApart(
+        squareOf(map, col, row),
+        isWet,
+        slack,
+        (label, other) => map.fences?.between(label, other) ?? false,
+        (label, other) => (map.fences?.isHidden(label, other) === true ? HIDDEN_SLACK : 1),
+      );
       for (const { label, triangles } of pieces) {
         const wet = isWet(label);
         for (const triangle of triangles) {
@@ -236,9 +276,74 @@ export function cutLand(
           }
         }
       }
+      const isBuilt = ({ x, y }: MapPoint): boolean => {
+        const [cellCol, cellRow] = [col * map.perCol + x, row * map.perRow + y].map(Math.floor);
+        return map.fences?.isBuilt(cellRow! * map.width + cellCol!) ?? false;
+      };
+      for (const edge of fences) {
+        for (const [from, to] of bends(...edge, map, isBent)) {
+          const [near, far] = [place(from), place(to)];
+          const long = Math.hypot(far.x - near.x, far.y - near.y);
+          const longM = long * horizontalScale;
+          const sides = [1, -1].map(
+            (way) =>
+              new Vector3(((far.y - near.y) / long) * way, ((near.x - far.x) / long) * way, 0),
+          );
+          for (const [first, last] of openParts([from, to], longM, isBuilt)) {
+            const spans = isWalked ? Math.ceil(((last - first) * longM) / POST_M) : 1;
+            const post = (n: number): { x: number; y: number; z: number; alongM: number } => {
+              const share = first + ((last - first) * n) / spans;
+              const x = near.x + (far.x - near.x) * share;
+              const y = near.y + (far.y - near.y) * share;
+              return { x, y, z: heightAt(survey, x, y), alongM: share * longM };
+            };
+            for (let n = 0; n < spans; n += 1) {
+              const [a, b] = [post(n), post(n + 1)];
+              const wall = [[a, 0], [b, 0], [b, FENCE_M], [a, FENCE_M]] as const; // prettier-ignore
+              for (const [light, order] of [
+                [sides[0]!, [0, 1, 2, 0, 2, 3]],
+                [sides[1]!, [0, 2, 1, 0, 3, 2]],
+              ] as const) {
+                for (const corner of order) {
+                  const [{ x, y, z, alongM }, high] = wall[corner]!;
+                  sheet.board(x, y, z + high, light, alongM, high);
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
   return sheet.build();
+}
+
+/** The parts of an edge that no house stands on, as shares of it, a hand longer at either end. */
+function openParts(
+  [from, to]: readonly [MapPoint, MapPoint],
+  longM: number,
+  isBuilt: (point: MapPoint) => boolean,
+): readonly (readonly [number, number])[] {
+  const looks = Math.max(2, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) * 2));
+  const parts: (readonly [number, number])[] = [];
+  let begun: number | null = null;
+  for (let look = 0; look <= looks; look += 1) {
+    const share = (look + 0.5) / looks;
+    const isOpen =
+      look < looks &&
+      !isBuilt({ x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share });
+    if (isOpen) {
+      begun ??= look / looks;
+    } else if (begun !== null) {
+      const end = look / looks;
+      if ((end - begun) * longM >= LEAST_FENCE_M) {
+        const more = FENCE_IN_M / longM;
+        parts.push([Math.max(0, begun - more), Math.min(1, end + more)]);
+      }
+      begun = null;
+    }
+  }
+  return parts;
 }
 
 /** How far a point is on the south east side of the line a square is folded along. */
@@ -312,6 +417,8 @@ export interface Pieces {
   readonly pieces: readonly { readonly label: number; readonly triangles: readonly Triangle[] }[];
   /** The edges with water on their right and land on their left. */
   readonly quays: readonly (readonly [MapPoint, MapPoint])[];
+  /** The edges where a fence stands, with what it is round on their left. */
+  readonly fences: readonly (readonly [MapPoint, MapPoint])[];
 }
 
 /** East, north, west, south: where the next corner is, and the cells on either hand. */
@@ -344,6 +451,9 @@ export function takeApart(
   square: Square,
   isWet: (label: number) => boolean,
   slack = SLACK,
+  isFenced: (label: number, other: number) => boolean = () => false,
+  /** How many times the slack a line between two regions has. The same whichever comes first. */
+  looseness: (label: number, other: number) => number = () => 1,
 ): Pieces {
   const { cols, rows } = square;
   const inside = (col: number, row: number): number =>
@@ -385,6 +495,7 @@ export function takeApart(
 
   const loops: Loop[] = [];
   const quays: (readonly [MapPoint, MapPoint])[] = [];
+  const fences: (readonly [MapPoint, MapPoint])[] = [];
   const used = new Uint8Array((cols + 1) * (rows + 1) * 4);
   for (let startY = 0; startY <= rows; startY += 1) {
     for (let startX = 0; startX <= cols; startX += 1) {
@@ -409,12 +520,19 @@ export function takeApart(
             .find((to) => leftOf(x, y, to) === label)!;
         } while (x !== startX || y !== startY || way !== startWay);
 
-        const line = simplified(raw, isFixed, slack);
+        // Where the region on the right changes is a fixed point, so there is one to every line.
+        const line = simplified(raw, isFixed, ({ at }) => {
+          const other = rights[at]!;
+          return other < 0 ? slack : slack * looseness(label, other);
+        });
         if (!isWet(label)) {
           line.forEach((from, i) => {
             const to = line[(i + 1) % line.length]!;
-            if (isWet(rights[from.at]!)) {
+            const other = rights[from.at]!;
+            if (isWet(other)) {
               quays.push([from, to]);
+            } else if (other >= 0 && other !== label && isFenced(label, other)) {
+              fences.push([from, to]);
             }
           });
         }
@@ -450,6 +568,7 @@ export function takeApart(
       ),
     })),
     quays,
+    fences,
   };
 }
 
@@ -461,7 +580,8 @@ interface Kept extends MapPoint {
 function simplified(
   raw: readonly MapPoint[],
   isFixed: (x: number, y: number) => boolean,
-  slack: number,
+  /** By the step a line starts with, seen from the region it goes round. */
+  slackFrom: (step: Kept) => number,
 ): readonly Kept[] {
   const points = raw.map((point, at): Kept => ({ ...point, at }));
   let fixed = points.filter(({ x, y }) => isFixed(x, y));
@@ -487,7 +607,7 @@ function simplified(
     }
     // Always from the same end, or the region on the other side would keep other corners.
     const isTurned = isBefore(to, from);
-    const kept = plainer(isTurned ? [...arc].reverse() : arc, slack);
+    const kept = plainer(isTurned ? [...arc].reverse() : arc, slackFrom(from));
     return (isTurned ? [...kept].reverse() : kept).slice(0, -1);
   });
 }
@@ -606,6 +726,23 @@ export function sinkWalls(
         if (isFoot && map.isSea(x * horizontalScale, y * horizontalScale)) {
           position.setZ(vertex, QUAY_FOOT_M);
         }
+      }
+    }
+  }
+}
+
+/**
+ * The points round the outside lean over the sides of the slab, and would draw a dark line of
+ * shade round the model. They take the light of the point beside them instead.
+ */
+function lightTheRim(lights: Vector3[], { rows, cols }: Survey): void {
+  const inside = (at: number, count: number): number => Math.min(Math.max(at, 1), count - 2);
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      const beside = inside(row, rows) * cols + inside(col, cols);
+      const light = lights[beside];
+      if (beside !== row * cols + col && light !== undefined) {
+        lights[row * cols + col] = light.clone();
       }
     }
   }

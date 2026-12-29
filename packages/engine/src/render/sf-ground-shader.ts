@@ -32,6 +32,14 @@ export const SF_GROUND_SURFACE = Object.freeze({
 /** What there is room for round a pitch in the numbers of its corners. See `sf-cut.ts`. */
 export const FRAME_SPARE_M = 10;
 
+/**
+ * What the third number of a corner says where there is no more to say of the ground than that it
+ * is a lot, a fence, or gardens. For gardens the depth of a row of lots is added, in half metres.
+ */
+export const LOTS_MARK = 100;
+export const FENCE_MARK = 50;
+export const YARDS_MARK = 256;
+
 /** How far past the edge of Alamo Square its paving goes: over the streets, up to the houses. */
 const SQUARE_M = 22;
 const squareEdges = PARK_RING.map(([ax, az], i) => {
@@ -48,11 +56,23 @@ bool sfPavedSquare(vec2 at) {
   return ${squareEdges.join(' && ')};
 }
 
-// Where there are gardens behind the houses. Not downtown, not among the sheds south of Market, and
-// not along the Bay, where the land was railway until it was laboratories.
+// Where there are gardens behind the houses. Not downtown or in Chinatown, not among the sheds south
+// of Market or in the north-east of the Mission, and not along the Bay, where the land was railway until it was
+// laboratories.
 bool sfHasYards(vec2 at) {
-  return distance(at, vec2(1650.0, -1200.0)) > 1100.0 && distance(at, vec2(1150.0, 200.0)) > 950.0
-    && distance(at, vec2(20.0, -60.0)) > 420.0 && at.x < 2250.0;
+  return distance(at, vec2(1650.0, -1200.0)) > 1500.0 && distance(at, vec2(1150.0, 200.0)) > 950.0
+    && distance(at, vec2(20.0, -60.0)) > 420.0 && at.x < 2080.0
+    && (at.x < 330.0 || at.x > 1010.0 || at.y < 1150.0 || at.y > 2180.0);
+}
+
+// How much of the land is meadow. The peninsula is one long one, see MEADOW in airport/chunk.ts, and
+// so is the ground district/mesh.ts lays round Dolores Park: the yards run out before either. The
+// pavements north of the park are put back on it by sfMission.
+float sfMeadow(vec2 at) {
+  float ragged = 70.0 * (cityNoise(at * 0.021) - 0.5);
+  float park = smoothstep(1690.0, 1868.0, at.y + ragged) * step(at.y, 1880.0)
+    * (1.0 - smoothstep(470.0, 520.0, abs(at.x + 500.0)));
+  return max(park, smoothstep(3380.0, 3490.0, at.y + ragged));
 }
 `;
 
@@ -78,10 +98,69 @@ void sfLots(inout vec3 colour, vec2 at, float px) {
   colour = mix(lot, vec3(0.23, 0.205, 0.21), smoothstep(4.0, 14.0, px));
 }
 
-// The last streets before the peninsula, whose land is one long meadow: see MEADOW in airport/chunk.ts.
-// The ground district/mesh.ts lays is the same, and the pavements are put back on it by sfMission.
+// The gardens inside a block, two rows of them back to back. 'p' runs along the block and across
+// it from its corner, and a row is 'deep' metres. What is in one is picked for each lot alone, as
+// its owner did.
+void sfGardens(inout vec3 colour, vec2 p, float deep, float seed, vec2 at, float px) {
+  const float LOT = 7.6;
+  vec2 lot = floor(p / vec2(LOT, deep));
+  vec2 q = p - lot * vec2(LOT, deep);
+  float back = mod(lot.y, 2.0) < 0.5 ? deep - q.y : q.y;
+  float side = min(q.x, LOT - q.x);
+  float pick = cityHash(lot + seed * 91.0 + 0.5);
+  float other = cityHash(lot.yx + seed * 57.0 + 4.5);
+  float near = 1.0 - smoothstep(0.05, 0.4, px);
+  float mid = 1.0 - smoothstep(0.3, 1.6, px);
+  float soft = cityNoise(at * 0.9);
+  float fine = cityNoise(at * 5.3 + 3.0);
+  vec3 earth = vec3(0.30, 0.225, 0.16) * (0.8 + 0.4 * soft + 0.3 * near * (fine - 0.5));
+  vec3 bush = mix(vec3(0.075, 0.17, 0.075), vec3(0.17, 0.29, 0.10), smoothstep(0.3, 0.8, fine * mid + soft * (1.0 - mid)));
+  vec3 bed = mix(earth, bush, smoothstep(0.35, 0.5, soft * 0.6 + fine * 0.4));
+  vec3 lawn = mix(vec3(0.15, 0.31, 0.13), vec3(0.27, 0.32, 0.14), other * 0.7) * (0.84 + 0.32 * soft);
+  vec3 slabs = mix(vec3(0.36, 0.32, 0.30), vec3(0.34, 0.215, 0.165), step(0.6, other)) * (0.9 + 0.2 * soft);
+  slabs *= 1.0 - 0.22 * near * max(stripes(q.x, 0.9, 0.05, px), stripes(q.y, 0.9, 0.05, px));
+  vec3 boards = mix(vec3(0.31, 0.21, 0.135), vec3(0.33, 0.30, 0.275), other) * (0.9 + 0.2 * soft);
+  boards *= 1.0 - 0.3 * near * stripes(q.x, 0.18, 0.03, px);
+  // The end by the house is always hard, and how far that goes is the owner's business.
+  float line = 5.0 + 5.0 * other;
+  float in_ = band(back, 0.0, line, px);
+  vec3 yard = pick < 0.34 ? mix(slabs, lawn, in_)
+    : pick < 0.56 ? slabs
+    : pick < 0.72 ? mix(boards, bed, in_)
+    : pick < 0.86 ? mix(slabs, earth, in_)
+    : mix(slabs, bush, band(back, 0.0, line + 3.0, px));
+  // Beds along the fences, ragged on the side of the lawn.
+  float ragged = 0.35 + 1.5 * cityNoise(at * 0.6 + 11.0) * step(0.25, fract(pick * 7.0));
+  float edge = min(side, back);
+  yard = mix(yard, bed, band(edge, -1.0, ragged, max(px, 0.12)) * (pick < 0.56 && pick > 0.4 ? 0.0 : 1.0));
+  // A shed in the corner that is farthest from the kitchen.
+  if (fract(pick * 13.0) < 0.3) {
+    vec2 s = vec2(fract(pick * 29.0) < 0.5 ? q.x : LOT - q.x, back);
+    float shade = box(s, vec2(0.3), vec2(3.2, 3.0), vec2(px));
+    float roof = box(s, vec2(0.3), vec2(2.8, 2.5), vec2(px));
+    yard = mix(yard * (1.0 - 0.55 * shade), mix(vec3(0.24, 0.235, 0.24), vec3(0.36, 0.25, 0.19), other) * (1.0 - 0.2 * near * stripes(s.y, 0.4, 0.05, px)), roof);
+  }
+  // The fences: pale along the top, and dark on the ground at either side.
+  yard *= 1.0 - 0.45 * band(edge, -1.0, 0.45, max(px, 0.1));
+  yard = mix(yard, vec3(0.37, 0.29, 0.215), band(edge, -1.0, 0.07, px));
+  colour = mix(yard, vec3(0.235, 0.245, 0.165), smoothstep(3.0, 9.0, px));
+}
+
+// A fence of boards, 'on.x' along it and 'on.y' up it. Every few metres it is someone else's.
+vec3 sfFence(vec2 on, vec2 w) {
+  float whose = floor(on.x / 3.4);
+  float pick = cityHash(vec2(whose, 7.0));
+  vec3 wood = pick < 0.45 ? vec3(0.33, 0.215, 0.135) : pick < 0.8 ? vec3(0.30, 0.27, 0.24) : vec3(0.43, 0.40, 0.35);
+  float board = floor(on.x / 0.145);
+  float close = 1.0 - smoothstep(0.03, 0.12, w.x);
+  wood *= 1.0 + 0.22 * close * (cityHash(vec2(board, 3.0)) - 0.5);
+  wood *= 1.0 - 0.5 * stripes(on.x, 0.145, 0.014, w.x);
+  wood *= 0.72 + 0.28 * smoothstep(0.0, 0.7, on.y);
+  return mix(wood, wood * 1.25, band(on.y, 1.7, 2.0, w.y));
+}
+
 void sfSouth(inout vec3 colour, vec2 at, float px) {
-  float on = smoothstep(1690.0, 1868.0, at.y + 70.0 * (cityNoise(at * 0.021) - 0.5));
+  float on = sfMeadow(at);
   if (on <= 0.0) return;
   vec3 turf = vec3(0.14, 0.31, 0.15);
   cityTurf(turf, at, px);
@@ -226,7 +305,8 @@ void sfGround(inout vec3 colour, vec2 at, float px) {
     float brick = max(stripes(slab.x, 9.6, 1.2, px), stripes(slab.y, 9.6, 1.2, px));
     vec3 clay = vec3(0.32, 0.17, 0.12) * (0.85 + 0.3 * cityNoise(at * 2.0));
     clay *= 1.0 - 0.25 * near * max(stripes(slab.x, 0.2, 0.02, px), stripes(slab.y, 0.1, 0.02, px));
-    colour = mix(stone, clay, 0.75 * brick);
+    // In front of a house it is the pavement that goes on to the wall. See pave in world/sf-land-map.ts.
+    colour = packed_ > 0.5 ? stone : mix(stone, clay, 0.75 * brick);
   } else if (kind < 23.5) {
     colour = cityAsphalt(at, px) * 1.12;
     if (packed_ > 0.5 && size.y > 8.0) {

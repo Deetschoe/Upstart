@@ -7,7 +7,7 @@
 
 import { BufferAttribute, type BufferGeometry } from 'three';
 
-import { SF_SURFACE, sfPartOf, type SfPart } from '../render/sf-shader.js';
+import { SF_SURFACE, sfPartOf, type SfAway, type SfPart } from '../render/sf-shader.js';
 
 /** In drawing order. A group's `materialIndex` is a place in this list. */
 export const SF_PARTS: readonly SfPart[] = Object.freeze([
@@ -20,10 +20,10 @@ export const SF_PARTS: readonly SfPart[] = Object.freeze([
 ]);
 
 /** Sorts a square's triangles by part, each part in the order it was in, and marks the parts. */
-export function sortByPart(geometry: BufferGeometry, distant = false): void {
+export function sortByPart(geometry: BufferGeometry, away: SfAway = 'close'): void {
   const index = geometry.getIndex();
   const count = index?.count ?? geometry.getAttribute('position').count;
-  const partOf = partReader(geometry, distant);
+  const partOf = partReader(geometry, away);
   // Of the list's own width: a copy in 32 bits would be twice the download on the card.
   const sorted =
     index?.array instanceof Uint16Array ? new Uint16Array(count) : new Uint32Array(count);
@@ -40,23 +40,17 @@ export function sortByPart(geometry: BufferGeometry, distant = false): void {
     }
   }
   geometry.setIndex(new BufferAttribute(sorted, 1));
-  markParts(geometry, distant);
-}
-
-/** Whether a square was sorted as a distant one, which its shorter lists then are too. */
-export function isDistant(geometry: BufferGeometry): boolean {
-  const distant = SF_PARTS.indexOf('distant');
-  return geometry.groups.some((group) => group.materialIndex === distant);
+  markParts(geometry, away);
 }
 
 /** Finds the parts again in a list that is already in order, such as one with triangles left out. */
-export function markParts(geometry: BufferGeometry, distant = false): void {
+export function markParts(geometry: BufferGeometry, away: SfAway = 'close'): void {
   geometry.clearGroups();
   const index = geometry.getIndex();
   if (index === null) {
     return;
   }
-  const partOf = partReader(geometry, distant);
+  const partOf = partReader(geometry, away);
   let start = 0;
   for (let i = 0; i < index.count; i += 3) {
     const part = partOf(index.getX(i));
@@ -68,9 +62,9 @@ export function markParts(geometry: BufferGeometry, distant = false): void {
 }
 
 /** Which part the triangle that starts at a corner is in. A mesh without surfaces is all houses'. */
-function partReader(geometry: BufferGeometry, distant: boolean): (corner: number) => number {
+function partReader(geometry: BufferGeometry, away: SfAway): (corner: number) => number {
   if (!geometry.hasAttribute('surface')) {
-    return () => SF_PARTS.indexOf(sfPartOf(0, distant));
+    return () => SF_PARTS.indexOf(sfPartOf(0, away));
   }
   const surface = geometry.getAttribute('surface');
   // A pavement is stored as ground with the numbers of its street, see `sf-roads.ts`. Drawn with
@@ -79,6 +73,6 @@ function partReader(geometry: BufferGeometry, distant: boolean): (corner: number
   return (corner) => {
     const kind = surface.getX(corner);
     const isPavement = kind === SF_SURFACE.ground && facade !== null && facade.getW(corner) > 5;
-    return SF_PARTS.indexOf(sfPartOf(isPavement ? SF_SURFACE.road : kind, distant));
+    return SF_PARTS.indexOf(sfPartOf(isPavement ? SF_SURFACE.road : kind, away));
   };
 }

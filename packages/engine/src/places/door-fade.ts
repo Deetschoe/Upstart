@@ -8,8 +8,8 @@ const UP_S = 0.25;
 export interface DoorFade {
   /** Going dark or dark. Lifting does not count: the player is there and can move. */
   readonly busy: boolean;
-  /** Goes dark, calls `atDark` once, and comes back. */
-  run(atDark: () => void): void;
+  /** Goes dark, calls `atDark` once, and comes back. It stays dark until `isReady` says so. */
+  run(atDark: () => void, isReady?: () => boolean): void;
   /** Forgets what was to happen in the dark. The dark itself still lifts by itself. */
   forget(): void;
   /** True on the frame `atDark` was called. */
@@ -24,18 +24,20 @@ export function createDoorFade(container: HTMLElement): DoorFade {
   container.append(cover);
   let atS = Number.POSITIVE_INFINITY;
   let act: (() => void) | null = null;
+  let mayAct: () => boolean = () => true;
 
   return {
     get busy(): boolean {
       return atS < DOWN_S + DARK_S;
     },
-    run(atDark): void {
+    run(atDark, isReady = () => true): void {
       // Straight back through the same door: from however dark it still is, without a flash.
       const dark = cover.style.display === 'none' ? 0 : Number(cover.style.opacity);
       cover.style.opacity = String(dark);
       cover.style.display = 'block';
       atS = dark * DOWN_S;
       act = atDark;
+      mayAct = isReady;
     },
     forget(): void {
       act = null;
@@ -44,6 +46,7 @@ export function createDoorFade(container: HTMLElement): DoorFade {
       if (atS === Number.POSITIVE_INFINITY) return false;
       // A long frame is usually the one that built the room. It does not get to skip the dark.
       atS += Math.min(deltaS, 0.05);
+      if (act !== null && atS >= DOWN_S && !mayAct()) atS = DOWN_S - 0.001;
       const up = (atS - DOWN_S - DARK_S) / UP_S;
       cover.style.opacity = String(Math.min(1, atS / DOWN_S, 1 - up));
       if (up >= 1) {

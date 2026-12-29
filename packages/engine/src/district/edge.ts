@@ -21,14 +21,16 @@ const BLOCKS: Bounds = Object.freeze({ minX: -498, maxX: 248, minZ: 1252, maxZ: 
 const DISTRICT: Bounds = Object.freeze({ minX: -946, maxX: -34, minZ: 1924, maxZ: 2992 });
 export const WORLD_PARTS: readonly Bounds[] = Object.freeze([BLOCKS, DISTRICT]);
 /**
- * The full city ends the same way at its last street in the west, in the bank `bay/fog.ts` lays
- * there. On the other sides there is water, and somebody who flies or wades out over it comes round
- * while the far shores are still far: up close they are only painted (`bay/far-land.ts`). The first
- * part stops short of Oakland, the second of Alcatraz and Treasure Island.
+ * The full city ends in water on three sides, and somebody who flies or wades out over it comes
+ * round while the far shores are still far: up close they are only painted (`bay/far-land.ts`). The
+ * first part stops short of Oakland, the second of Alcatraz and Treasure Island, and the third is
+ * the west, out over the ocean as far as the headlands of Marin, which ends in the south in the bank
+ * `bay/fog.ts` lays over the hills behind the Sunset.
  */
 export const CITY_PARTS: readonly Bounds[] = Object.freeze([
   Object.freeze({ minX: -3027, maxX: 6600, minZ: -2700, maxZ: 22_400 }),
   Object.freeze({ minX: -3027, maxX: 3800, minZ: -4800, maxZ: 22_400 }),
+  Object.freeze({ minX: -9250, maxX: 0, minZ: -4420, maxZ: 2330 }),
   // The Golden Gate: the bridge, as far as the fog on the headland, and the water round it.
   Object.freeze({ minX: -5900, maxX: -2900, minZ: -5560, maxZ: -2880 }),
 ]);

@@ -11,6 +11,7 @@
 
 import { LOD, Mesh, type BufferGeometry, type Object3D } from 'three';
 
+import type { NearSquares } from '../outer/city.js';
 import { CitySquare } from '../world/sf-facing.js';
 
 const CELL_M = 8;
@@ -61,21 +62,18 @@ function squaresOf(root: Object3D): Square[] {
     const { parent } = node;
     if (parent instanceof LOD && parent.levels[0]?.object !== node) return;
     const whole = parent instanceof CitySquare ? parent.wholeOf(node) : node.geometry;
-    whole.computeBoundingBox();
-    const box = whole.boundingBox?.clone().applyMatrix4(node.matrixWorld);
-    if (box === undefined) return;
-    const { min, max } = box;
-    squares.push({
-      mesh: node,
-      whole,
-      minX: min.x,
-      minZ: min.z,
-      maxX: max.x,
-      maxZ: max.z,
-      cells: null,
-    });
+    const square = squareOf(node, whole);
+    if (square !== null) squares.push(square);
   });
   return squares;
+}
+
+function squareOf(mesh: Mesh, whole: BufferGeometry): Square | null {
+  if (whole.boundingBox === null) whole.computeBoundingBox();
+  const box = whole.boundingBox?.clone().applyMatrix4(mesh.matrixWorld);
+  if (box === undefined) return null;
+  const { min, max } = box;
+  return { mesh, whole, minX: min.x, minZ: min.z, maxX: max.x, maxZ: max.z, cells: null };
 }
 
 /** Every corner of a square, where it stands in the world. */
@@ -209,17 +207,41 @@ function heightIn(corners: Float32Array, from: number, x: number, z: number): nu
   return ay + u * ((corners[from + 4] ?? 0) - ay) + v * ((corners[from + 7] ?? 0) - ay);
 }
 
-/** @param city Whatever is drawn right now, or null while there is no such city. */
-export function createRoadSurface(city: () => Object3D | null): RoadSurface {
+/**
+ * @param city Whatever is drawn right now, or null while there is no such city.
+ * @param streamed What has been put up round it so far. See `outer/city.ts`.
+ */
+export function createRoadSurface(
+  city: () => Object3D | null,
+  streamed: () => NearSquares | null = () => null,
+): RoadSurface {
   let known: Object3D | null = null;
+  let fixed: Square[] = [];
   let squares: Square[] = [];
+  const passing = new Map<Mesh, Square>();
+  let version = 0;
 
   /** Whatever city there is by now. */
   function look(): void {
     const root = city();
-    if (root === known) return;
+    const near = streamed();
+    if (root === known && (near?.version ?? 0) === version) return;
+    if (root !== known) fixed = root === null ? [] : squaresOf(root);
     known = root;
-    squares = root === null ? [] : squaresOf(root);
+    version = near?.version ?? 0;
+    for (const mesh of passing.keys()) {
+      if (near?.meshes.has(mesh) !== true) passing.delete(mesh);
+    }
+    for (const mesh of near?.meshes ?? []) {
+      if (passing.has(mesh)) continue;
+      const { parent } = mesh;
+      const square = squareOf(
+        mesh,
+        parent instanceof CitySquare ? parent.wholeOf(mesh) : mesh.geometry,
+      );
+      if (square !== null) passing.set(mesh, square);
+    }
+    squares = [...fixed, ...passing.values()];
   }
 
   return {

@@ -21,13 +21,11 @@ import { BAY_DRIFT, BAY_FOG_GLSL } from './fog.js';
 const NEAR_FROM_M = 500;
 const NEAR_TO_M = 1150;
 /**
- * West of the last streets there is none, and they stay up. South of the city the game's own coast
+ * In the headlands of Marin and behind the Sunset there is none, and they stay up. South of the city the game's own coast
  * wanders, and the triangles beside it are so long that one with a corner a kilometre off is a slope
  * right in front of whoever stands there: those go down sooner.
  */
-const WILD_X = Object.freeze({ from: -3150, to: -3500 });
-/** South of this is San Francisco, and north of it the headlands. */
-const GATE_SHORE = -4200;
+const WILD = Object.freeze({ fromX: -3150, toX: -3500, southZ: 2500, northZ: -4500, overM: 300 });
 /** The headland at the north end of the bridge, which has a shore of its own (`../bridge/site.ts`). */
 const HEADLAND = Object.freeze({ minX: -6700, maxX: -4300, minZ: -7300, maxZ: -5100, lowM: 9 });
 const COAST = Object.freeze({ fromZ: 4500, minX: -3900, maxX: -2500, nearM: 1200, toM: 2300 });
@@ -78,9 +76,8 @@ void main() {
   float flatM = length(away.xz);
   float stand = isBehind ? smoothstep(${NEAR_FROM_M.toFixed(1)}, ${NEAR_TO_M.toFixed(1)}, flatM) : 1.0;
   if (kind < 0.5 && at.z < ${COAST.fromZ.toFixed(1)}) {
-    // From the bridge the shore south of it is close by, and is not this one.
-    float beside = at.z > ${GATE_SHORE.toFixed(1)} ? smoothstep(3300.0, 3700.0, -cameraPosition.x) * smoothstep(2500.0, 2800.0, -cameraPosition.z) : 0.0;
-    stand = max(stand, (1.0 - beside) * smoothstep(${(-WILD_X.from).toFixed(1)}, ${(-WILD_X.to).toFixed(1)}, -at.x));
+    stand = max(stand, smoothstep(${(-WILD.fromX).toFixed(1)}, ${(-WILD.toX).toFixed(1)}, -at.x)
+      * smoothstep(0.0, ${WILD.overM.toFixed(1)}, max(at.z - ${WILD.southZ.toFixed(1)}, ${WILD.northZ.toFixed(1)} - at.z)));
   } else if (kind < 0.5 && at.x > ${COAST.minX.toFixed(1)} && at.x < ${COAST.maxX.toFixed(1)}) {
     stand = smoothstep(${COAST.nearM.toFixed(1)}, ${COAST.toM.toFixed(1)}, flatM);
   }

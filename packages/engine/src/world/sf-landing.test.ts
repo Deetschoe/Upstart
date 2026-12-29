@@ -7,6 +7,7 @@ import { LAND_MAX_X, LAND_MAX_Z, GRID_X0 } from '../airport/land.js';
 import { STAND_M } from '../places/doors.js';
 import { PLACE_PINS } from '../places/place-pins.js';
 import { landingFor } from './map-landing.js';
+import { wholeGround } from '../outer/whole-ground.js';
 import { decodeSfGround } from './sf-ground.js';
 import { SF_STEP_M } from './sf-heightfield.js';
 import {
@@ -23,6 +24,7 @@ import { LANDMARKS, PARKS } from './sf-sights.js';
 import { SIGHT_PINS } from './sight-pins.js';
 
 const GROUND = new URL('../../../../content/sf/ground.bin', import.meta.url);
+const OUTER = new URL('../../../../content/sf/outer/', import.meta.url);
 const COMPANIES = new URL('../../../../content/companies/companies.json', import.meta.url);
 
 /** A street along `z`, pavement at both sides, and one big house on the plot beside it. */
@@ -84,10 +86,10 @@ function dice(seed: number): () => number {
 }
 
 describe.skipIf(!existsSync(GROUND))('coming down in San Francisco', async () => {
-  const file = readFileSync(GROUND);
-  const sf = await decodeSfGround(
-    file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength),
-  );
+  const read = (file: URL): ArrayBuffer => new Uint8Array(readFileSync(file)).buffer;
+  const model = await decodeSfGround(read(GROUND));
+  const whole = await wholeGround(model, (name) => read(new URL(name, OUTER)));
+  const sf = { heightfield: whole.field, isRoad: whole.isRoad };
   const field = withSfSea(sf.heightfield, sf.isRoad);
   const south = createGround();
   const surfaceAt: LandingGround['surfaceAt'] = (x, z) =>
@@ -103,7 +105,7 @@ describe.skipIf(!existsSync(GROUND))('coming down in San Francisco', async () =>
   const west = Math.min(GRID_X0, minX);
 
   it('does not take the frame round the model for land', () => {
-    expect(field.heightAt(1908, -2966)).toBeGreaterThan(5);
+    expect(model.heightfield.heightAt(1908, -2966)).toBeGreaterThan(5);
     expect(surfaceAt(1908, -2966)).toBe('sea');
   });
 
@@ -154,7 +156,8 @@ describe.skipIf(!existsSync(GROUND))('coming down in San Francisco', async () =>
     const roll = dice(7);
     let kerbs = 0;
     let hides = 0;
-    for (let press = 0; press < 200; press += 1) {
+    // Nearly half of it is water, with no kerb anywhere near.
+    for (let press = 0; press < 340; press += 1) {
       const spot = findLanding(
         city,
         minX + roll() * (field.cols * cellM),
@@ -203,7 +206,7 @@ describe.skipIf(!existsSync(GROUND))('coming down in San Francisco', async () =>
       const spot = landingFor(pin, city, airport);
       expect(spot, pin.id).not.toBeNull();
       // Neither stands on the model's ground. For the bridge see `bridge/bridge-plan.test.ts`.
-      const isBesideModel = pin.kind === 'airport' || pin.id === 'landmark golden-gate-bridge';
+      const isBesideModel = pin.kind === 'airport' || pin.id === 'landmark Golden Gate Bridge';
       if (spot === null || isBesideModel) continue;
       expectSafe(spot, pin.id, pin.headingRad === undefined ? 1.5 : 0.3);
       if (pin.headingRad === undefined) continue;

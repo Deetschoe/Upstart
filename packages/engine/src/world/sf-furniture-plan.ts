@@ -14,6 +14,7 @@ import { Stoops } from '../alamo/stoops.js';
 import { inPark as inAlamoSquare, isMapped, PLANTED } from '../alamo/trees.js';
 import { SF_SURFACE } from '../render/sf-shader.js';
 import { chanceAt, SF_FURNITURE, type FurnitureItem } from './sf-furniture.js';
+import { FORECOURT } from './sf-land-map.js';
 import { FLAG_CM, MOUTH_ZERO_M, ROAD_FLAG } from './sf-roads.js';
 
 /** Triangles as the city stores them, one after another. */
@@ -115,7 +116,7 @@ function paintSite(city: DrawnCity): Site {
     let sort: number;
     if (kind === SF_SURFACE.road) sort = ROAD;
     else if (kind === SF_SURFACE.ground) sort = isRibbon(city, t) ? PATH : 0;
-    else if (kind >= LAND_FROM) sort = (kind - LAND_FROM + 1) << 4;
+    else if (kind >= LAND_FROM) sort = isForecourt(city, t) ? 0 : (kind - LAND_FROM + 1) << 4;
     else sort = kind === SF_SURFACE.shop ? BUILT | SHOP : BUILT;
     if (sort === 0) continue;
 
@@ -179,6 +180,11 @@ const LAND_FROM = SF_SURFACE.grass;
 /** Whether a piece of ground is a pavement or a path, which carry numbers the bare land does not. */
 function isRibbon(city: DrawnCity, t: number): boolean {
   return city.marks[t * 12 + 3]! > 5;
+}
+
+/** The stone between a pavement and the houses, which is no square to set trees out on. */
+function isForecourt(city: DrawnCity, t: number): boolean {
+  return city.kinds[t] === SF_SURFACE.paving && city.marks[t * 12 + 2] === FORECOURT;
 }
 
 /** Everything standing so far, for keeping it apart. */

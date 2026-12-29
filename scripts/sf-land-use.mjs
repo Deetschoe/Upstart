@@ -14,7 +14,10 @@
  * each corner as the step from the one before. What is inside an odd number of rings is inside.
  * Read by `world/sf-land-use.ts`, which says what the letters mean.
  *
- *   node scripts/sf-land-use.mjs [answer.json]   an Overpass answer already on disk, or a new one
+ *   node scripts/sf-land-use.mjs [--outer] [answer.json]   an answer already on disk, or a new one
+ *
+ * With `--outer` it is the ground of the whole city, for `scripts/outer/bake.mjs`, and goes to
+ * `content/osm/outer-land.txt`.
  *
  * Map data (c) OpenStreetMap contributors, ODbL.
  */
@@ -23,9 +26,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const OUTPUT = join(ROOT, 'content/osm/san-francisco-land.txt');
+const isOuter = process.argv.includes('--outer');
+const [saved] = process.argv.slice(2).filter((word) => word !== '--outer');
+const OUTPUT = join(ROOT, `content/osm/${isOuter ? 'outer' : 'san-francisco'}-land.txt`);
 const SERVER = 'https://overpass-api.de/api/interpreter';
-const WHERE = '(37.733,-122.464,37.814,-122.370)';
+const WHERE = isOuter ? '(37.735,-122.530,37.840,-122.360)' : '(37.733,-122.464,37.814,-122.370)';
 const QUERY = `[out:json][timeout:170];(${[
   '["leisure"~"^(park|garden|pitch|playground|golf_course|dog_park|nature_reserve|recreation_ground|common|track)$"]',
   '["landuse"~"^(grass|recreation_ground|cemetery|village_green|construction|brownfield|greenfield|railway|flowerbed|meadow|forest)$"]',
@@ -43,8 +48,10 @@ const QUERY = `[out:json][timeout:170];(${[
 const ORIGIN = { x: -13_627_020.152, y: 4_548_809.86 };
 const EARTH_M = 6_378_137;
 const SCALE = 0.7901985237203235;
-/** The model's land, with a little to spare, in its own units. The rest of the city is not kept. */
-const MODEL = { minX: -4500, maxX: 4150, minY: -3000, maxY: 3250 };
+/** The land that is baked, with a little to spare, in the model's units. The rest is not kept. */
+const KEPT = isOuter
+  ? { minX: -12500, maxX: 5300, minY: -5400, maxY: 7000 }
+  : { minX: -4500, maxX: 4150, minY: -3000, maxY: 3250 };
 /** How far a line may move for the sake of a corner less. */
 const SLACK_M = 0.5;
 /** A lawn on a traffic island or a bed under one tree is not worth cutting the land for. */
@@ -283,7 +290,6 @@ function piersOf(elements) {
 }
 
 async function answer() {
-  const [saved] = process.argv.slice(2);
   if (saved !== undefined) return JSON.parse(await readFile(saved, 'utf8'));
   const response = await fetch(SERVER, {
     method: 'POST',
@@ -353,10 +359,10 @@ const lines = shapes.flatMap(({ kind, detail, rings }) => {
       const xs = ring.map(([x]) => x / 10);
       const ys = ring.map(([, y]) => y / 10);
       return (
-        Math.max(...xs) > MODEL.minX &&
-        Math.min(...xs) < MODEL.maxX &&
-        Math.max(...ys) > MODEL.minY &&
-        Math.min(...ys) < MODEL.maxY
+        Math.max(...xs) > KEPT.minX &&
+        Math.min(...xs) < KEPT.maxX &&
+        Math.max(...ys) > KEPT.minY &&
+        Math.min(...ys) < KEPT.maxY
       );
     });
   if (kept.length === 0) return [];

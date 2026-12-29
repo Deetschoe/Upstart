@@ -7,7 +7,7 @@
 
 import type { RoadLine } from '../runtime/world-layer.js';
 
-import { seamHeightAt, smoothstep, wildHeight, SEAM_Z, type Grading } from './land.js';
+import { smoothstep, wildHeight, type Grading } from './land.js';
 import { JOINT, RING, RING_HALF } from './site.js';
 
 export interface RoadPoint {
@@ -33,8 +33,8 @@ export interface Route {
 type Spot = readonly [number, number];
 
 const FREEWAY: readonly Spot[] = Object.freeze([
-  [1209, 1814], [1180, 1868], [1135, 1960], [1085, 2120], [1040, 2520], [1010, 3300],
-  [1010, 4000], [1080, 4640], [1320, 5260], [1660, 5880], [1930, 6500], [2060, 7250],
+  [1320, 3440], [1298, 3530], [1272, 3620], [1243, 3745], [1193, 3870], [1092, 4032],
+  [1012, 4190], [1000, 4380], [1080, 4700], [1320, 5260], [1660, 5880], [1930, 6500], [2060, 7250],
   [2190, 8100], [2340, 9000], [2420, 9910], [2540, 10900], [2560, 11650], [2350, 12330],
   [1980, 12930], [1690, 13560], [1430, 14350], [1330, 15200], [1370, 16000], [1490, 16700],
   [1760, 17400], [2030, 17860], [2190, 18030], [2280, 18080], [2360, 18080],
@@ -115,7 +115,7 @@ function survey(spots: readonly Spot[], halfAt: (s: number, total: number) => nu
     lengths.push((lengths[i - 1] ?? 0) + Math.hypot(b[0] - a[0], b[1] - a[1]));
   }
   const total = lengths[lengths.length - 1] ?? 0;
-  const wild = spots.map(([x, z]) => (z < SEAM_Z ? seamHeightAt(x) : wildHeight(x, z)));
+  const wild = spots.map(([x, z]) => wildHeight(x, z));
   return spots.map(([x, z], i) => {
     const before = spots[Math.max(0, i - 1)] ?? [x, z];
     const after = spots[Math.min(spots.length - 1, i + 1)] ?? [x, z];

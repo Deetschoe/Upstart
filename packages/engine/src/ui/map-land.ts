@@ -19,13 +19,13 @@
  */
 
 import { mapArt } from '../airport/map-art.js';
-import { SEAM_Z } from '../airport/land.js';
 import { insideReach, paintRound, paintRoundFog } from '../bay/round-map.js';
 import { paintNames, ROUND_NAMES } from '../bay/round-names.js';
 import { paintTransit, stopNames } from '../bay/transit.js';
+import { FOOT_Z } from '../outer/ground.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
-import { PARKS } from '../world/sf-sights.js';
+import { ALL_PARKS } from '../outer/parks.js';
 import { LAND } from './map-look.js';
 import { INK_SOFT } from './paper.js';
 import {
@@ -67,6 +67,11 @@ export interface MapSource {
   readonly heightAt: ((x: number, z: number) => number) | null;
   /** What the ground is. `null` to colour it by its height alone. */
   readonly surfaceAt: ((x: number, z: number) => LandSurface) | null;
+  /**
+   * Whether those two know all of the world yet. What is sampled is kept, so nothing is until they
+   * do. `null` where there is nothing to wait for.
+   */
+  readonly isHere: (() => boolean) | null;
   /** Building footprints, drawn as rectangles. `null` for a world with a heightfield. */
   readonly boxes: (() => Iterable<Blocker>) | null;
   /** Grid spacing in metres, the tile lattice, or `0` for none. */
@@ -213,7 +218,7 @@ function sample(target: Picture, source: MapSource, untilMs: number): boolean {
     // north-west of the markers drawn on top of it.
     const z = bounds.minZ + (target.row + 0.5) * stepZ;
     const inZ = world === null || (z >= world.minZ && z <= world.maxZ);
-    const isPlain = !hasStreets && z > SEAM_Z;
+    const isPlain = !hasStreets && z > FOOT_Z;
     const until = Math.min(wide, target.col + CRUMB);
     for (let { col } = target; col < until; col += 1) {
       const x = bounds.minX + (col + 0.5) * stepX;
@@ -312,14 +317,14 @@ export function createMapLand(): MapLand {
       city = rough = sharp = growing = null;
     }
     if (!isWhole(world)) return !sample(world, source, untilMs);
-    city ??= picture({ ...bounds, maxZ: Math.min(bounds.maxZ, SEAM_Z) }, CITY_M);
+    city ??= picture({ ...bounds, maxZ: Math.min(bounds.maxZ, FOOT_Z) }, CITY_M);
     return !isWhole(city) && !sample(city, source, untilMs);
   }
 
   return {
     prepare(source): void {
       const { bounds, heightAt } = source;
-      if (heightAt === null || bounds === null) return;
+      if (heightAt === null || bounds === null || source.isHere?.() === false) return;
       if (key === source.key && isWhole(city)) return;
       growWorld(source, bounds, performance.now() + AHEAD_MS);
       inSpareTime((untilMs) => {
@@ -330,6 +335,7 @@ export function createMapLand(): MapLand {
     grow(source, look, { wide, high }, stillMs, forMs): boolean {
       const { bounds, heightAt } = source;
       if (heightAt === null || bounds === null) return false;
+      if (source.isHere?.() === false) return true;
       const untilMs = performance.now() + forMs;
       if (key !== source.key || !isWhole(world)) {
         growWorld(source, bounds, untilMs);
@@ -402,7 +408,7 @@ function paintParks(ctx: CanvasRenderingContext2D, view: MapView, ratio: number)
   ctx.strokeStyle = PARK_EDGE;
   ctx.lineWidth = ratio;
   ctx.lineJoin = 'round';
-  for (const { outlines } of PARKS) {
+  for (const { outlines } of ALL_PARKS) {
     for (const ring of outlines) {
       ctx.beginPath();
       for (let at = 0; at < ring.length; at += 2) {

@@ -64,7 +64,7 @@ export const SF_LODS: readonly SfLod[] = Object.freeze([
   },
 ]);
 
-interface SfLod extends SfGap {
+export interface SfLod extends SfGap {
   readonly errorM: number;
   /** A shed with less roof than this is left out altogether. */
   readonly leastAreaM2: number;
@@ -76,6 +76,15 @@ interface SfLod extends SfGap {
 }
 /** Two walls this close are touching, and neither can be seen by anybody. */
 const TOUCHING = Object.freeze({ gapM: 0.05, shortM: 0.02 });
+
+/** What even the copy for close by leaves out. */
+export interface SfClose {
+  /** How near two walls that face each other are when neither is worth drawing. */
+  readonly touching: SfGap;
+  /** What the corners of houses are rounded to: whole steps of {@link SF_GRID_M}. */
+  readonly houseStepM: number;
+}
+const CLOSE: SfClose = Object.freeze({ touching: TOUCHING, houseStepM: SF_GRID_M });
 
 /** Two points closer than this are the same point. */
 const SAME_M = 0.02;
@@ -102,7 +111,7 @@ export interface SfChunk {
   readonly name: string;
   /** Engine metres, on the grid. */
   readonly centre: readonly [number, number, number];
-  /** The true one, then a simpler one for each of {@link SF_LODS}. */
+  /** The true one, then a simpler one for each of the levels asked for. */
   readonly levels: readonly SfPart[];
 }
 
@@ -128,6 +137,12 @@ interface Layer {
   readonly origin: Vector3;
   /** The land and every landmark come twice: as they are, and as they look from far away. */
   readonly only: 'near' | 'far' | null;
+  /** Where these houses belong, for a bake that has shared them out itself. See `scripts/outer/`. */
+  readonly square: string | null;
+}
+
+function squareOf(x: number, z: number): string {
+  return `${String(Math.floor(x / SF_CHUNK_M))}_${String(Math.floor(z / SF_CHUNK_M))}`;
 }
 
 function layersOf(root: Object3D): Layer[] {
@@ -187,6 +202,7 @@ function layerOf(node: Mesh, geometry: BufferGeometry, only: Layer['only']): Lay
         ? Uint32Array.from({ length: position.count }, (_, corner) => corner)
         : Uint32Array.from(index.array),
     only,
+    square: typeof node.userData['square'] === 'string' ? node.userData['square'] : null,
   };
 }
 
@@ -356,14 +372,17 @@ export function wallsFacing(
 }
 
 /** A layer's triangles, sorted into squares. A block of houses goes whole to one of them. */
-function sortIntoSquares(layer: Layer, into: Map<string, Map<Layer, number[]>>): void {
-  const { positions } = layer;
-  const { indices } = layer;
-  const squareOf = (x: number, z: number): string =>
-    `${String(Math.floor(x / SF_CHUNK_M))}_${String(Math.floor(z / SF_CHUNK_M))}`;
+function sortIntoSquares(
+  layer: Layer,
+  into: Map<string, Map<Layer, number[]>>,
+  nameAt: typeof squareOf,
+): void {
+  const { positions, indices, square: given } = layer;
 
   let place: (triangle: number) => string;
-  if (layer.building) {
+  if (given !== null) {
+    place = () => given;
+  } else if (layer.building) {
     const island = islandsOf(indices, weld(layer.local, SAME_M));
     const sums = new Map<number, [number, number, number]>();
     for (const vertex of indices) {
@@ -376,11 +395,11 @@ function sortIntoSquares(layer: Layer, into: Map<string, Map<Layer, number[]>>):
     }
     place = (triangle) => {
       const [x, z, count] = sums.get(island(indices[triangle]!)) ?? [0, 0, 1];
-      return squareOf(x / count, z / count);
+      return nameAt(x / count, z / count);
     };
   } else if (layer.name.startsWith(SF_LANDMARK_PREFIX)) {
     // Whole, or half a tower would turn into its copy before the other half.
-    const home = squareOf(layer.origin.x, layer.origin.z);
+    const home = nameAt(layer.origin.x, layer.origin.z);
     place = () => home;
   } else {
     place = (triangle) => {
@@ -390,7 +409,7 @@ function sortIntoSquares(layer: Layer, into: Map<string, Map<Layer, number[]>>):
         x += positions[indices[triangle + corner]! * 3]! / 3;
         z += positions[indices[triangle + corner]! * 3 + 2]! / 3;
       }
-      return squareOf(x, z);
+      return nameAt(x, z);
     };
   }
 
@@ -575,13 +594,20 @@ function withoutFacing(layer: Layer, gap: SfGap): Uint32Array {
 }
 
 /** The whole city, in squares, each at every level of detail. */
-export function cutSfChunks(root: Object3D, simplify: Simplify): SfChunk[] {
+export function cutSfChunks(
+  root: Object3D,
+  simplify: Simplify,
+  nameAt: (x: number, z: number) => string = squareOf,
+  lods: readonly SfLod[] = SF_LODS,
+  close: SfClose = CLOSE,
+): SfChunk[] {
   const squares = new Map<string, Map<Layer, number[]>>();
   // The export cuts its biggest layer wherever a buffer filled up, which can be mid-house.
   for (const layer of joinBuildings(layersOf(root))) {
     sortIntoSquares(
-      layer.building ? { ...layer, indices: withoutFacing(layer, TOUCHING) } : layer,
+      layer.building ? { ...layer, indices: withoutFacing(layer, close.touching) } : layer,
       squares,
+      nameAt,
     );
   }
 
@@ -605,11 +631,11 @@ export function cutSfChunks(root: Object3D, simplify: Simplify): SfChunk[] {
     const exact = new PartBuilder(centre, square.keys());
     for (const [layer, indices] of square) {
       if (layer.only !== 'far') {
-        exact.add(layer, indices);
+        exact.add(layer, indices, 0, layer.building ? close.houseStepM : SF_GRID_M);
       }
     }
     const levels = [exact.build()];
-    for (const lod of SF_LODS) {
+    for (const lod of lods) {
       const part = new PartBuilder(centre, square.keys(), lod.stepM);
       for (const [layer, indices] of square) {
         if (layer.building) {
@@ -632,21 +658,27 @@ export function cutSfChunks(root: Object3D, simplify: Simplify): SfChunk[] {
   return chunks;
 }
 
-/** One layer out of the thirty the houses arrive in. */
+/** One layer out of the thirty the houses arrive in, or one for every square they are sorted by. */
 function joinBuildings(layers: readonly Layer[]): Layer[] {
-  const houses = layers.filter((layer) => layer.building);
-  const [first] = houses;
-  if (first === undefined) {
-    return [...layers];
+  const houses = new Map<string | null, Layer[]>();
+  for (const layer of layers) {
+    if (layer.building) {
+      houses.set(layer.square, [...(houses.get(layer.square) ?? []), layer]);
+    }
   }
+  return [...layers.filter((layer) => !layer.building), ...[...houses.values()].map(joined)];
+}
+
+function joined(houses: readonly Layer[]): Layer {
+  const first = houses[0]!;
   const vertices = houses.reduce((sum, layer) => sum + layer.local.length / 3, 0);
   const positions = new Float64Array(vertices * 3);
   const local = new Float32Array(vertices * 3);
   const indices = new Uint32Array(houses.reduce((sum, layer) => sum + layer.indices.length, 0));
   const attributes = new Map<string, SfAttribute>();
   for (const [name, { size, normalized, array }] of first.attributes) {
-    const joined = likeOf(array, new Array<number>(vertices * size).fill(0));
-    attributes.set(name, { size, normalized, array: joined });
+    const all = likeOf(array, new Array<number>(vertices * size).fill(0));
+    attributes.set(name, { size, normalized, array: all });
   }
   let vertex = 0;
   let corner = 0;
@@ -664,6 +696,5 @@ function joinBuildings(layers: readonly Layer[]): Layer[] {
     }
     vertex += layer.local.length / 3;
   }
-  const joined = { ...first, positions, local, attributes, indices };
-  return [...layers.filter((layer) => !layer.building), joined];
+  return { ...first, positions, local, attributes, indices };
 }

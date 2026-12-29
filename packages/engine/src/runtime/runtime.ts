@@ -690,6 +690,8 @@ const SF_EDGE_MARGIN_M = 400;
  */
 const SF_CAMERA_NEAR_M = 0.5;
 const SF_CAMERA_FAR_M = 3600;
+/** Longer than this nobody is kept in the dark for the ground of a street. */
+const GROUND_WAIT_MS = 10_000;
 
 /**
  * Where the haze starts and ends, in metres, and what colour it is.
@@ -1367,7 +1369,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return probeHeightAt(x, z, isDrivableSurface);
   }
 
-  const roadSurface = createRoadSurface(() => sfPreview?.root ?? null);
+  const roadSurface = createRoadSurface(
+    () => sfPreview?.root ?? null,
+    () => sfPreview?.outer?.near ?? null,
+  );
   /** When the roads ahead were last seen to. */
   let roadsReadyMs = 0;
 
@@ -2061,6 +2066,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const laid = withLaidGround(heightfield, (x, z) => layers?.landAt(x, z) ?? null);
     sfPreview = { ...preview, heightfield, laid };
     scene.add(preview.root);
+    if (preview.outer !== null) scene.add(preview.outer.root);
 
     sfCameraNear = camera.near;
     sfCameraFar = camera.far;
@@ -3413,6 +3419,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
   });
   const mapTrip = createDoorFade(container);
+  /** When somebody last had to wait for the ground under them. */
+  let waitedMs = -Infinity;
   const phoneHand = createPhoneInHand({
     camera,
     clearance: (from, to) => cameraClearance(from, to),
@@ -3465,64 +3473,126 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return layers?.surfaceAt(x, z) ?? sfLandAt(heightfield, isRoad, x, z);
   }
 
+  /** The same for the map, which shows all of the city and not only what has been fetched. */
+  function drawnInSf(
+    drawn: Pick<SfPreview, 'heightfield' | 'isRoad'>,
+    x: number,
+    z: number,
+  ): LandSurface {
+    // prettier-ignore
+    const map = sfPreview?.outer?.map;
+    return map?.covers(x, z) === true
+      ? (layers?.surfaceAt(x, z) ?? map.surfaceAt(x, z))
+      : landInSf(drawn, x, z);
+  }
+  function mapHeightAt(x: number, z: number): number {
+    const map = sfPreview?.outer?.map;
+    return map?.covers(x, z) === true
+      ? (layers?.landAt(x, z) ?? map.heightAt(x, z))
+      : sfHeightAt(x, z);
+  }
+
   /**
    * To a place on the map, in the blink of a door. Whatever the player was in or doing stays
    * behind, and the car comes along where there is a kerb for it.
    */
-  function goThere(pin: MapPin): void {
+  function goThere(to: MapPin): void {
     if (!mayGoThere()) return;
+    // Out of the water first, by the map: the ground of a far shore has not been fetched yet.
+    const ashore = sfPreview?.outer?.map?.ashore(to.x, to.z);
+    const pin =
+      ashore === undefined || layers?.landAt(to.x, to.z) != null ? to : { ...to, ...ashore };
     map.close();
     haptics.play('menuConfirm');
     mixer.cue('travel');
-    mapTrip.run(() => {
-      const preview = sfPreview;
-      if (preview === null || health <= 0) return;
-      const landing = (x: number, z: number): Pose | null => {
-        landingBlockers.refresh(x, z);
-        const isWalled = blockedBy(landingBlockers.list);
-        return landingFor(
-          { ...pin, x, z },
-          {
-            heightAt: sfHeightAt,
-            isSea: (atX, atZ) => landInSf(preview, atX, atZ) === 'sea',
-            surfaceAt: (atX, atZ) => landInSf(preview, atX, atZ),
-            isBlocked: (atX, atZ) => isWalled(atX, atZ) || company.isStoodOn(atX, atZ),
-          },
-          layers?.arrival('airport') ?? null,
-        );
-      };
-      let spot = landing(pin.x, pin.z);
-      // Brought ashore from far out, past the walls that were asked for: once more, from there.
-      if (
-        spot !== null &&
-        (pin.kind === 'spot' || pin.kind === 'friend') &&
-        Math.hypot(spot.x - pin.x, spot.z - pin.z) > LANDING_REACH_M / 2
-      ) {
-        spot = landing(spot.x, spot.z);
-      }
-      if (spot === null) return;
-      // Not before there is somewhere to go: a room that was left is not there to stay in.
-      layers?.vacate();
-      if (mode === 'driving') {
-        exitVehicle();
-        releaseSharedDrive();
-      } else if (mode === 'passenger') {
-        exitPassenger(true);
-      }
-      flight.cancel();
-      controller.flying = false;
-      animator?.hold(null);
-      placePlayer(spot);
-      if (vehicleNet === null) {
-        const kerb = findKerbBeside(preview.heightfield, spot, preview.isRoad);
-        if (kerb !== null && layers?.landAt(spot.x, spot.z) == null) {
-          car.park(kerb.x, kerb.z, kerb.headingRad);
-          car.groundY = drivableHeightAt(kerb.x, kerb.z);
+    mapTrip.run(
+      () => {
+        const preview = sfPreview;
+        if (preview === null || health <= 0) return;
+        const landing = (x: number, z: number): Pose | null => {
+          landingBlockers.refresh(x, z);
+          const isWalled = blockedBy(landingBlockers.list);
+          return landingFor(
+            { ...pin, x, z },
+            {
+              heightAt: sfHeightAt,
+              isSea: (atX, atZ) => landInSf(preview, atX, atZ) === 'sea',
+              surfaceAt: (atX, atZ) => landInSf(preview, atX, atZ),
+              isBlocked: (atX, atZ) => isWalled(atX, atZ) || company.isStoodOn(atX, atZ),
+            },
+            layers?.arrival('airport') ?? null,
+          );
+        };
+        let spot = landing(pin.x, pin.z);
+        // Brought ashore from far out, past the walls that were asked for: once more, from there.
+        if (
+          spot !== null &&
+          (pin.kind === 'spot' || pin.kind === 'friend') &&
+          Math.hypot(spot.x - pin.x, spot.z - pin.z) > LANDING_REACH_M / 2
+        ) {
+          spot = landing(spot.x, spot.z);
         }
-      }
-      moveTrashTo(spot.x, spot.z);
-      applyCameraOwner();
-    });
+        if (spot === null) return;
+        // Not before there is somewhere to go: a room that was left is not there to stay in.
+        layers?.vacate();
+        if (mode === 'driving') {
+          exitVehicle();
+          releaseSharedDrive();
+        } else if (mode === 'passenger') {
+          exitPassenger(true);
+        }
+        flight.cancel();
+        controller.flying = false;
+        animator?.hold(null);
+        placePlayer(spot);
+        if (vehicleNet === null) {
+          const kerb = findKerbBeside(preview.heightfield, spot, preview.isRoad);
+          if (kerb !== null && layers?.landAt(spot.x, spot.z) == null) {
+            car.park(kerb.x, kerb.z, kerb.headingRad);
+            car.groundY = drivableHeightAt(kerb.x, kerb.z);
+          }
+        }
+        moveTrashTo(spot.x, spot.z);
+        applyCameraOwner();
+      },
+      groundComesAt(pin.x, pin.z, LANDING_REACH_M),
+    );
+  }
+
+  /** For a fade: whether the ground of a far part of town has come, or is not going to. */
+  function groundComesAt(x: number, z: number, roundM?: number): () => boolean {
+    const outer = sfPreview?.outer ?? null;
+    const askedMs = performance.now();
+    return () =>
+      outer === null || outer.isReady(x, z, roundM) || performance.now() - askedMs > GROUND_WAIT_MS;
+  }
+
+  /**
+   * Fetches the city ahead of the player. Whoever is somewhere before its ground is, which takes a
+   * leap across town or a very bad line, waits in the dark and is then stood on it.
+   */
+  function stepOuterCity(): void {
+    const outer = sfPreview?.outer ?? null;
+    if (outer === null) return;
+    const { x, z } = player.position;
+    outer.step(x, z, held);
+    if (mapTrip.busy || travelling || outer.isReady(x, z)) return;
+    // Not again and again on a line that has gone dead: the survey underneath is walkable.
+    if (performance.now() - waitedMs < 2 * GROUND_WAIT_MS) return;
+    waitedMs = performance.now();
+    mapTrip.run(
+      () => {
+        // What is driven finds its own height every frame, and what flies has no need of one.
+        if (sfPreview?.outer !== outer || mode === 'driving' || controller.flying) return;
+        if ((layers?.room ?? null) !== null) return;
+        controller.teleport(
+          player.position.x,
+          feetHeightAt(player.position.x, player.position.z),
+          player.position.z,
+        );
+      },
+      groundComesAt(x, z),
+    );
   }
 
   /**
@@ -3556,6 +3626,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     followM: CITY_MAP_WINDOW_M,
     heightAt: null,
     surfaceAt: null,
+    isHere: null,
     boxes: cityBlockers,
     gridM: TILE_SIZE_M,
   });
@@ -3584,8 +3655,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       bounds: withLand(sfPreview.bounds),
       around: ROUND_BOUNDS,
       followM: 0,
-      heightAt: sfHeightAt,
-      surfaceAt: (x: number, z: number) => landInSf(drawn, x, z),
+      heightAt: mapHeightAt,
+      surfaceAt: (x: number, z: number) => drawnInSf(drawn, x, z),
+      isHere: () => sfPreview?.outer?.isMapHere !== false,
       boxes: null,
       gridM: SF_MAP_GRID_M,
     });
@@ -5427,6 +5499,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
     }
 
+    stepOuterCity();
     mapTrip.step(deltaS);
     loan?.report();
     stepLayers(deltaS);

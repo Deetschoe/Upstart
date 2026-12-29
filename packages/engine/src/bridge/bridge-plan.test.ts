@@ -121,7 +121,7 @@ describe('the railing', () => {
 });
 
 describe('the bridge on the map', () => {
-  const pin = SIGHT_PINS.find(({ id }) => id === 'landmark golden-gate-bridge');
+  const pin = SIGHT_PINS.find(({ id }) => id === 'landmark Golden Gate Bridge');
 
   it('puts people on the walk, looking along it, with nothing in their way', () => {
     const at = onBridge(WALK_START.x, WALK_START.z);

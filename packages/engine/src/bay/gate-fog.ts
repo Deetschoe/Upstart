@@ -1,14 +1,14 @@
 /**
  * The fog at the Golden Gate, which is not that of the hills (`./fog.ts`).
  *
- * The bank in the west stands in front of streets that are not there. Whoever is out on the bridge
- * is past it, and from the walk the city and the ocean are clear ({@link gateClearAt}). What there
- * is out here lies on the headland, over the north end of the road: it is let in as one comes up
- * to the north tower, so that from the city and from the middle of the span the hills of Marin stand
- * there as they do on a good day, and nobody who walks on sees where the road ends.
+ * Whoever is out on the bridge sees the city and the ocean clear, without the mist that lies where
+ * the streets end for everybody else ({@link gateClearAt}). What fog there is out here lies on the
+ * headland, over the north end of the road: it is let in as one comes up to the north tower, so that
+ * from the city and from the middle of the span the hills of Marin stand there as they do on a good
+ * day, and nobody who walks on sees where the road ends.
  */
 
-/** Going west and going north, between which numbers the bank of the hills is left behind. */
+/** Going west and going north, between which numbers one is out on the bridge. */
 const CLEAR = Object.freeze({ west: 3300, wholly: 3700, south: -2700, north: -2950 });
 /** Where it starts, going north, and where it is all there. The north tower stands at 5190. */
 export const NORTH_BANK = Object.freeze({ from: 5225, thick: 5545 });
@@ -21,7 +21,7 @@ const f = (value: number): string => (Number.isInteger(value) ? value.toFixed(1)
 
 /** After `bayPassed` and before `bayVeil`, both of `./fog.ts`. */
 export const GATE_FOG_GLSL = /* glsl */ `
-/** How far the camera is out of the fog of the hills, on the bridge or over the water round it. */
+/** How far the camera is out on the bridge or over the water round it. */
 float gateClear() {
   return smoothstep(${f(CLEAR.west)}, ${f(CLEAR.wholly)}, -cameraPosition.x) * smoothstep(${f(-CLEAR.south)}, ${f(-CLEAR.north)}, -cameraPosition.z);
 }

@@ -87,6 +87,24 @@ describe('planStreets', () => {
     }
   });
 
+  it('leaves the end of a narrow strip between two streets square, and turns round a wide one', () => {
+    /** Two halves of a street this far apart, and one that ends in both. */
+    const divided = (apartM: number): readonly Way[] => [
+      way([[0, 0], [0, -200]]),
+      way([[0, 0], [0, apartM]]),
+      way([[0, apartM], [0, 200]]),
+      way([[0, 0], [200, 0]]),
+      way([[0, apartM], [200, apartM]]),
+    ]; // prettier-ignore
+    const wide = planStreets(divided(40), () => 8);
+    const narrow = planStreets(divided(12), () => 8);
+    const between = (y: number, apartM: number): boolean => y > 0 && y < apartM;
+    expect(wide.corners.filter(({ corner }) => between(corner.y, 40))).toHaveLength(2);
+    expect(narrow.corners.filter(({ corner }) => between(corner.y, 12))).toHaveLength(0);
+    // The corner on the outside of the lower half is as it was.
+    expect(narrow.corners.filter(({ corner }) => corner.y < 0)).toHaveLength(1);
+  });
+
   it('takes the word of the map for what is a street, and not the room round it', () => {
     for (const room of [4, 7, 40]) {
       expect(planStreets([across(0)], () => room).streets.filter(isDriven)).toHaveLength(1);

@@ -14,31 +14,21 @@
  * All of it is in the game's metres.
  */
 
-import { GATE_FOG_GLSL, GATE_NEAR_GLSL, gateClearAt, gateInsideAt } from './gate-fog.js';
+import { GATE_FOG_GLSL, GATE_NEAR_GLSL, gateInsideAt } from './gate-fog.js';
 
 /** Where the southern bank starts, is all there, starts to thin and is gone, going south. */
-export const SOUTH_BANK = Object.freeze({ from: 3060, thick: 3700, thins: 5500, to: 6700 });
+export const SOUTH_BANK = Object.freeze({ from: 3700, thick: 4300, thins: 5500, to: 6700 });
 /**
- * The same for the west, going west from the middle of the map. The last streets of the model lie in
- * the first of it. Past them there are no streets, and it is thick enough to say so.
+ * West of Twin Peaks it lies farther north, over the hills behind the Sunset, where the streets of
+ * the game end sooner. Between `from` and `to`, going west, it draws up this much, and stands higher,
+ * because so do those hills. The streets of the Sunset and the whole of the park are clear of it.
  */
-export const WEST_BANK = Object.freeze({ from: 2350, edge: 3035, closed: 3170 });
-/** North of this is the strait, which keeps a low sheet of its own. */
-export const STRAIT_Z = -3300;
+export const SUNSET_BANK = Object.freeze({ from: 2750, to: 3450, northM: 1850, topM: 250 });
 
 /** How far one sees in the thick of it, as the way light loses two thirds on. */
 export const SOUTH_SIGHT_M = 170;
-const WEST_SIGHT_M = 750;
-/**
- * It stands on the last of the model's ground, this far in from the edge, or that would be cut out
- * of it along a ruler. Nobody loses sight of their own feet in it.
- */
-const LAST_GROUND_M = 80;
-const CLOSED_SIGHT_M = 60;
-
 /** Where the top is, and how far it rises and falls. */
 export const SOUTH_TOP_M = 112;
-export const WEST_TOP_M = 128;
 
 /**
  * Streets and roofs are as deep in it as each other: told apart, every row of houses is a streak.
@@ -78,9 +68,9 @@ float bayPassed(float at, float from, float to) {
 float baySouth(float z) {
   return bayPassed(z, ${f(SOUTH_BANK.from)}, ${f(SOUTH_BANK.thick)}) - bayPassed(z, ${f(SOUTH_BANK.thins)}, ${f(SOUTH_BANK.to)});
 }
-float bayWest(float x) {
-  return bayPassed(-x, ${f(WEST_BANK.from)}, ${f(WEST_BANK.edge)}) * ${f(1 / WEST_SIGHT_M)}
-    + bayPassed(-x, ${f(WEST_BANK.edge)}, ${f(WEST_BANK.closed)}) * ${f(1 / CLOSED_SIGHT_M)};
+/** How much of the bank behind the Sunset there is at a place, from 0 to 1. */
+float baySunset(float x) {
+  return smoothstep(${f(SUNSET_BANK.from)}, ${f(SUNSET_BANK.to)}, -x);
 }
 ${GATE_FOG_GLSL}
 /** The fog's own colour, out of the horizon's: whiter by day, apricot late, lit by the town at night. */
@@ -101,54 +91,46 @@ float baySwell(vec2 at, float now) {
 float bayTongue(vec3 at, float now) {
   float reach = 0.62 * bayWave(at.z * ${per(0.0083)} + ${wave(70)}) + 0.38 * bayWave(at.z * ${per(0.019)} + at.x * ${per(0.002)} - ${wave(110)});
   // The farther south, the farther it has come: there it runs into the bank at the foot of the hills.
-  float edge = -1790.0 + 340.0 * reach + 0.24 * clamp(at.z - 2700.0, 0.0, 2200.0);
+  float edge = -2010.0 + 340.0 * reach + 0.24 * clamp(at.z - 2700.0, 0.0, 2200.0);
   // It pours over the saddles, and only the tops and the mast are clear of it.
   float top = 243.0 + 24.0 * bayWave(at.z * ${per(0.011)} + at.x * ${per(0.004)} - ${wave(190)});
   return (1.0 - smoothstep(edge - 330.0, edge + 70.0, at.x)) * (1.0 - smoothstep(top - 34.0, top + 8.0, at.y))
-    * smoothstep(1100.0, 2100.0, at.z);
+    * smoothstep(1900.0, 2800.0, at.z);
 }
 vec4 bayVeil(vec3 at, float away, float now, vec3 air) {
   // Most of the city is not in it and does not look through it. This runs for every pixel, so each
   // part is worked out only by what can be in it.
-  bool isSouth = max(at.z + 190.0, cameraPosition.z) > ${f(SOUTH_BANK.from)};
-  bool isWest = min(at.x - 95.0, cameraPosition.x) < ${f(-WEST_BANK.from)};
-  bool isUnderTongue = at.x < -850.0 && at.z > 1100.0 && at.y < 281.0;
+  // The one of the two places that lies farther west says which bank it is: neither end of a look
+  // into it is ever clear of it.
+  float sunset = baySunset(min(at.x, cameraPosition.x));
+  float north = sunset * ${f(SUNSET_BANK.northM)};
+  bool isSouth = max(at.z + 190.0, cameraPosition.z) + north > ${f(SOUTH_BANK.from)};
+  bool isUnderTongue = at.x < -950.0 && at.z > 1900.0 && at.y < 281.0;
   bool isGate = ${GATE_NEAR_GLSL};
-  if (!isSouth && !isWest && !isUnderTongue && !isGate) return vec4(0.0);
-  float hills = isWest ? 1.0 - gateClear() : 0.0;
+  if (!isSouth && !isUnderTongue && !isGate) return vec4(0.0);
   float swell = baySwell(at.xz, now);
-  float strait = 1.0 - smoothstep(${f(STRAIT_Z - 500)}, ${f(STRAIT_Z)}, at.z);
-  float atY = max(at.y, ${f(STREETS_M)});
-  float eyeY = max(cameraPosition.y, ${f(STREETS_M)});
-  float low = min(atY, eyeY);
-  float tall = max(abs(atY - eyeY), 1.0);
-  // Its front is no straight line either: it reaches into some streets and not yet into others.
-  float worn = 190.0 * swell * smoothstep(250.0, 1000.0, away);
-  float south = 0.0;
+  float clear = 1.0;
   if (isSouth) {
+    float atY = max(at.y, ${f(STREETS_M)});
+    float eyeY = max(cameraPosition.y, ${f(STREETS_M)});
+    // Its front is no straight line either: it reaches into some streets and not yet into others.
+    float worn = 190.0 * swell * smoothstep(250.0, 1000.0, away);
     float way = at.z - cameraPosition.z;
     way = abs(way) < 1.0 ? 1.0 : way;
-    south = (baySouth(cameraPosition.z + way + worn) - baySouth(cameraPosition.z)) / way * ${f(1 / SOUTH_SIGHT_M)};
-    south *= clamp((${f(SOUTH_TOP_M)} + 20.0 * swell - low) / tall, 0.0, 1.0);
+    float from = cameraPosition.z + north;
+    float south = (baySouth(from + way + worn) - baySouth(from)) / way * ${f(1 / SOUTH_SIGHT_M)};
+    float top = mix(${f(SOUTH_TOP_M)}, ${f(SUNSET_BANK.topM)}, sunset) + 20.0 * swell;
+    south *= clamp((top - min(atY, eyeY)) / max(abs(atY - eyeY), 1.0), 0.0, 1.0);
+    clear = exp(-away * south);
   }
-  float west = 0.0;
-  if (hills > 0.0) {
-    float way = at.x - cameraPosition.x;
-    way = abs(way) < 1.0 ? -1.0 : way;
-    west = -(bayWest(cameraPosition.x + way - 0.5 * worn) - bayWest(cameraPosition.x)) / way;
-    west = abs(west) * clamp((mix(${f(WEST_TOP_M)}, 46.0, strait) + mix(26.0, 14.0, strait) * swell - low) / tall, 0.0, 1.0) * hills;
-  }
-  float north = isGate ? gateNorth(at, swell) : 0.0;
-  float clear = exp(-away * (south + west * mix(1.0, 0.06, strait) + north));
-  if (at.x < ${f(-WEST_BANK.edge + LAST_GROUND_M + 14)})
-    clear *= 1.0 - (1.0 - smoothstep(${f(-WEST_BANK.edge + 15)}, ${f(-WEST_BANK.edge + LAST_GROUND_M)}, at.x + 14.0 * swell)) * smoothstep(4.0, 45.0, away)
-      * (1.0 - smoothstep(${f(WEST_TOP_M - 30)}, ${f(WEST_TOP_M + 26)}, at.y)) * (1.0 - strait) * hills;
+  if (isGate) clear *= exp(-away * gateNorth(at, swell));
   if (isUnderTongue) clear *= 1.0 - 0.9 * bayTongue(at, now) * away / (away + 650.0);
   float fog = 1.0 - clear;
   if (fog < 0.002) return vec4(0.0);
   // Whoever is in it sees nothing else, and then it is the sky as well.
-  float inside = clamp((baySouth(cameraPosition.z + 1.0) - baySouth(cameraPosition.z)) + smoothstep(${f(WEST_BANK.edge)}, ${f(WEST_BANK.closed)}, -cameraPosition.x) * hills, 0.0, 1.0)
-    * (1.0 - smoothstep(${f(OUT_M.from)}, ${f(OUT_M.to)}, cameraPosition.y));
+  float stands = cameraPosition.z + baySunset(cameraPosition.x) * ${f(SUNSET_BANK.northM)};
+  float inside = clamp(baySouth(stands + 1.0) - baySouth(stands), 0.0, 1.0)
+    * (1.0 - smoothstep(${f(OUT_M.from)}, ${f(OUT_M.to)}, cameraPosition.y - baySunset(cameraPosition.x) * ${f(SUNSET_BANK.topM - SOUTH_TOP_M)}));
   if (isGate) inside = max(inside, gateInside());
   // Light catches the top of it, and it has a lit side to every swell, cut like the clouds'.
   vec3 ink = bayInk(air) * (0.9 + 0.09 * smoothstep(20.0, 170.0, at.y) + 0.075 * smoothstep(-0.06, 0.06, swell) * smoothstep(300.0, 900.0, away));
@@ -165,12 +147,11 @@ vec3 bayWater(vec3 colour, float away, vec3 air, float night) {
 export function fogRoundAt(x: number, y: number, z: number): number {
   const ramp = (at: number, from: number, to: number): number =>
     Math.min(1, Math.max(0, (at - from) / (to - from)));
+  const sunset = ramp(-x, SUNSET_BANK.from, SUNSET_BANK.to);
+  const at = z + sunset * SUNSET_BANK.northM;
   const south =
-    ramp(z, SOUTH_BANK.from, SOUTH_BANK.thick) - ramp(z, SOUTH_BANK.thins, SOUTH_BANK.to);
-  const west =
-    ramp(-x, WEST_BANK.edge, WEST_BANK.closed) *
-    ramp(z, STRAIT_Z - 500, STRAIT_Z) *
-    (1 - gateClearAt(x, z));
-  const hills = Math.min(1, south + west) * (1 - ramp(y, OUT_M.from, OUT_M.to));
+    ramp(at, SOUTH_BANK.from, SOUTH_BANK.thick) - ramp(at, SOUTH_BANK.thins, SOUTH_BANK.to);
+  const topM = sunset * (SUNSET_BANK.topM - SOUTH_TOP_M);
+  const hills = Math.min(1, south) * (1 - ramp(y - topM, OUT_M.from, OUT_M.to));
   return Math.max(hills, gateInsideAt(x, y, z));
 }

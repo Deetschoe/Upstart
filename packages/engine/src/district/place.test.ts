@@ -12,7 +12,7 @@ import {
   wallPieces,
 } from './park-plan.js'; // prettier-ignore
 import { deckOf, onParklet, parklets, parkletSolids } from './parklets.js';
-import { createPlace, OUTER_LIFT_M } from './place.js';
+import { createPlace } from './place.js';
 import {
   ALLEY, bareHeightAt, CROSSINGS, inPark, inRegion, kindAt, lotsOf, PARK, STREETS_EW, STREETS_NS, toPlan, toWorld,
   VALENCIA_U,
@@ -192,11 +192,10 @@ describe('what is drawn and what is stood on', () => {
     expect(BLANKETS.length).toBeGreaterThan(30);
   });
 
-  it('runs out over the lattice only a hand above it', () => {
+  it('leaves its streets to the real ones past its own ground', () => {
     const [x, z] = toWorld(-195, 1095);
     expect(inRegion(x, z)).toBe(false);
-    const at = city.heightAt(x, z);
-    if (at !== null) expect(at - ground.land.groundAt(x, z)).toBeLessThan(OUTER_LIFT_M + 0.05);
+    expect(city.heightAt(x, z)).toBeNull();
   });
 });
 

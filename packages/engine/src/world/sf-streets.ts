@@ -444,7 +444,7 @@ export function planStreets(
     return { ...survey, halfM, pavementM: pavementFor(room, halfM) };
   });
 
-  const corners: KerbCorner[] = [];
+  const turns: Turn[] = [];
   const mouths = new Map<string, Mouth>();
   const arms = new Map<number, Arm[]>();
   drafts.forEach(({ chain: { nodes }, points, halfM }, id) => {
@@ -460,6 +460,7 @@ export function planStreets(
         x: (to.x - from.x) / length,
         y: (to.y - from.y) / length,
         halfM,
+        longM: lengthOf(points),
       };
       const list = arms.get(node);
       if (list === undefined) {
@@ -471,7 +472,13 @@ export function planStreets(
   });
   for (const [node, list] of arms) {
     if (list.length > 1) {
-      joinArms(network.nodes[node]!, list, mouths, corners);
+      findTurns(network.nodes[node]!, list, turns);
+    }
+  }
+  const tight = tightTurns(turns);
+  for (const list of arms.values()) {
+    if (list.length > 1) {
+      joinArms(list, tight, mouths);
     }
   }
 
@@ -538,6 +545,9 @@ export function planStreets(
     rest.filter(({ footpath }) => !footpath),
     isKerb,
   );
+  const corners = turns
+    .filter((turn) => !tight.has(turn))
+    .map(({ corner, from, to }): KerbCorner => ({ corner, from, to }));
   return { corners, streets: [...streets, ...alleys, ...rest.filter(({ footpath }) => footpath)] };
 }
 
@@ -655,50 +665,114 @@ interface Arm extends MapPoint {
   readonly key: string;
   readonly atEnd: boolean;
   readonly halfM: number;
+  /** To the junction at its other end. */
+  readonly longM: number;
 }
 
-function joinArms(
-  middle: MapPoint,
-  arms: Arm[],
-  mouths: Map<string, Mouth>,
-  corners: KerbCorner[],
-): void {
+/** A corner between two arms, on the left of the first and on the right of the second. */
+interface Turn extends KerbCorner {
+  readonly right: Arm;
+  readonly left: Arm;
+  /** How far out along the first and along the second their kerbs meet. */
+  readonly rightM: number;
+  readonly leftM: number;
+}
+
+/** How far out along two arms, the second anticlockwise from the first, their kerbs meet. */
+function reachOf(arm: Arm, next: Arm): readonly [number, number] | null {
+  const sine = arm.x * next.y - arm.y * next.x;
+  const cosine = arm.x * next.x + arm.y * next.y;
+  return sine < CORNER_SINE
+    ? null
+    : [
+        Math.max(0, (next.halfM + arm.halfM * cosine) / sine),
+        Math.max(0, (arm.halfM + next.halfM * cosine) / sine),
+      ];
+}
+
+/** Sorts the arms anticlockwise, and adds the corners between them. */
+function findTurns(middle: MapPoint, arms: Arm[], turns: Turn[]): void {
   arms.sort((one, other) => Math.atan2(one.y, one.x) - Math.atan2(other.y, other.x));
-  /** How far out along each arm the kerb on its left and right meets the neighbour's. */
-  const reach = arms.map(() => ({ left: -1, right: -1 }));
   arms.forEach((arm, index) => {
-    const nextIndex = (index + 1) % arms.length;
-    const next = arms[nextIndex]!;
-    // Anticlockwise from this arm, so the corner is on its left and on the next one's right.
-    const sine = arm.x * next.y - arm.y * next.x;
-    const cosine = arm.x * next.x + arm.y * next.y;
-    if (sine < CORNER_SINE) {
-      return;
-    }
-    const mine = Math.max(0, (next.halfM + arm.halfM * cosine) / sine);
-    const theirs = Math.max(0, (arm.halfM + next.halfM * cosine) / sine);
-    reach[index]!.left = Math.min(MAX_REACH_M, mine);
-    reach[nextIndex]!.right = Math.min(MAX_REACH_M, theirs);
+    const next = arms[(index + 1) % arms.length]!;
+    const [mine, theirs] = reachOf(arm, next) ?? [Infinity, Infinity];
     if (mine < MAX_REACH_M && theirs < MAX_REACH_M) {
       const corner = {
         x: middle.x + arm.x * mine - arm.y * arm.halfM,
         y: middle.y + arm.y * mine + arm.x * arm.halfM,
       };
-      corners.push({
+      turns.push({
         corner,
         from: { x: corner.x + arm.x * CORNER_M, y: corner.y + arm.y * CORNER_M },
         to: { x: corner.x + next.x * CORNER_M, y: corner.y + next.y * CORNER_M },
+        right: arm,
+        left: next,
+        rightM: mine,
+        leftM: theirs,
       });
     }
   });
+}
+
+/**
+ * The corners that have no room to turn. Between the halves of a divided street is a strip
+ * a step wide, and a curve cut off either side of its end leaves a fin standing in the crossing.
+ */
+function tightTurns(turns: readonly Turn[]): ReadonlySet<Turn> {
+  /** By the arm and by which side of its street, seen along it, the corner is on. */
+  const reaches = new Map<string, number>();
+  const sideOf = ({ key, atEnd }: Arm, isLeft: boolean): string =>
+    `${key}:${isLeft === atEnd ? 'right' : 'left'}`;
+  const acrossFrom = (arm: Arm, isLeft: boolean): string =>
+    sideOf({ ...arm, key: arm.key.replace(/start|end/, arm.atEnd ? 'start' : 'end') }, isLeft);
+  for (const { right, left, rightM, leftM } of turns) {
+    reaches.set(sideOf(right, true), rightM);
+    reaches.set(sideOf(left, false), leftM);
+  }
+  const hasRoom = (arm: Arm, isLeft: boolean, reachM: number): boolean => {
+    const other = reaches.get(acrossFrom(arm, isLeft));
+    return other === undefined || arm.longM - reachM - other >= 2 * CORNER_M;
+  };
+  return new Set(
+    turns.filter(
+      ({ right, left, rightM, leftM }) =>
+        !hasRoom(right, true, rightM) || !hasRoom(left, false, leftM),
+    ),
+  );
+}
+
+/** Says of each arm how far out its junction reaches, and on which side its kerb turns away. */
+function joinArms(
+  arms: readonly Arm[],
+  tight: ReadonlySet<Turn>,
+  mouths: Map<string, Mouth>,
+): void {
+  /** How far out along each arm the kerb on its left and right meets the neighbour's. */
+  const reach = arms.map(() => ({ left: -1, right: -1, isLeftTight: false, isRightTight: false }));
   arms.forEach((arm, index) => {
-    const { left, right } = reach[index]!;
+    const nextIndex = (index + 1) % arms.length;
+    const next = arms[nextIndex]!;
+    const met = reachOf(arm, next);
+    if (met === null) {
+      return;
+    }
+    const isTight = [...tight].some(({ right, left }) => right === arm && left === next);
+    const [mine, theirs] = [reach[index]!, reach[nextIndex]!];
+    mine.left = Math.min(MAX_REACH_M, met[0]);
+    mine.isLeftTight = isTight;
+    theirs.right = Math.min(MAX_REACH_M, met[1]);
+    theirs.isRightTight = isTight;
+  });
+  arms.forEach((arm, index) => {
+    const { left, right, isLeftTight, isRightTight } = reach[index]!;
     const others = arms.filter((other) => other !== arm).map((other) => other.halfM);
+    const turnsLeft = left >= 0 && !isLeftTight;
+    const turnsRight = right >= 0 && !isRightTight;
     mouths.set(arm.key, {
       reachM: Math.max(0, left, right),
       // Seen along the street and not out from the junction, so its far end is turned about.
-      turnsLeft: (arm.atEnd ? right : left) >= 0,
-      turnsRight: (arm.atEnd ? left : right) >= 0,
+      turnsLeft: arm.atEnd ? turnsRight : turnsLeft,
+      turnsRight: arm.atEnd ? turnsLeft : turnsRight,
       overrunM: Math.min(arm.halfM, ...others) * 0.5,
     });
   });
