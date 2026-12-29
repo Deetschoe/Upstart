@@ -309,8 +309,8 @@ function rigs(b: PlaceBuilder): void {
       });
     });
   });
-  // A couch to wait on.
-  b.at(5.7, 0, 27.3, 2.2, () => {
+  // A couch to wait on, out of the way between the seats and the gym.
+  b.at(8.6, 0, 27.4, 2.9, () => {
     const cloth: Paint = { hex: 0x4a6b5c };
     b.box(0, 0.12, 0, 2, 0.32, 0.85, cloth);
     b.box(0, 0.4, -0.36, 2, 0.45, 0.2, cloth);
@@ -513,7 +513,7 @@ export function* foundersHall({ host }: SightHost, at: Origin, night: boolean): 
     box(POOL.x, POOL.z, POOL.wide + 0.4, POOL.long + 0.4, POOL.rim),
     ...RIGS.z.map((z) => box(RIGS.x + 0.8, z, 2.4, 0.8)),
     ...RIGS.z.map((z) => box(RIGS.screen, z, 0.4, 2.7)),
-    box(5.7, 27.3, 1.7, 1.7, 0.9),
+    box(8.6, 27.4, 2.3, 1.3, 0.9),
     box(GYM.x + 0.4, GYM.lift, 1.7, 1.4),
     box(GYM.x + 0.4, GYM.bag, 0.5, 0.5),
     box(HALF_W - 0.4, GYM.lift + 1.9, 0.5, 1.6),

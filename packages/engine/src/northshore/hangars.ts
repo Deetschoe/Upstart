@@ -15,7 +15,8 @@ import { HANGAR_Y, HANGARS, type HangarPlan } from './shore-plan.js';
 const SKIN: Paint = painted(ART.tin, 0xeee8d8);
 const INSIDE: Paint = painted(ART.tin, 0xd9cfb8);
 const ROOF: Paint = painted(ART.tin, 0xc2513a);
-const UNDER: Paint = Object.freeze({ hex: 0x8c7f6d });
+/** Light, because nothing but the floor lights it. */
+const UNDER: Paint = Object.freeze({ hex: 0xd8c9ae });
 const TRIM: Paint = Object.freeze({ hex: 0x51635c });
 const FLOOR: Paint = Object.freeze({ hex: 0xd5cab4 });
 
@@ -164,6 +165,15 @@ function floorOfTheHangar(b: PlaceBuilder, plan: HangarPlan, night: boolean): vo
         for (let i = 0; i < 7; i += 1)
           b.panel((i - 3) * 6.4, eaves * 0.34, 0.05, 4.6, eaves * 0.46, painted(night ? ART.sash : ART.sashLit, 0xf6f1e2)); // prettier-ignore
       });
+    });
+  // The band of glass between the two roofs: the sky by day.
+  for (const s of [1, -1])
+    b.at(-s * (nave - 0.03), 0, 0, (s * Math.PI) / 2, () => {
+      const pane = painted(night ? ART.clerestory : ART.clerestoryLit, 0xf6f1e2);
+      const build = (): void =>
+        bays(b, aisle - 0.1, 0, [-long, long], clere - aisle + 0.1, 6, [pane, pane], () => false);
+      if (night) build();
+      else b.shining(build);
     });
   b.at(0, 0, long - 0.1, Math.PI, () => {
     const out: Paint = INSIDE;

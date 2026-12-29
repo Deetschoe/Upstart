@@ -50,8 +50,9 @@ export function boardwalk(b: PlaceBuilder): void {
   }
 }
 
-const REEDS = [0x8f9a55, 0x7c8a48, 0xb09a58, 0x9a8a4c] as const;
-/** A handful of stalks that fan out, each seen from either side. */
+const REEDS = [0xa9b45c, 0x8fa04c, 0xc9b670, 0xb7ad5e] as const;
+const BLADES = 8;
+/** A clump of stalks that fan out, each seen from either side. */
 export function reeds(
   b: PlaceBuilder,
   x: number,
@@ -60,14 +61,15 @@ export function reeds(
   high: number,
   seed: number,
 ): void {
-  // prettier-ignore
-  for (let i = 0; i < 4; i += 1) {
-    const turn = seed * 1.7 + i * 1.6;
+  for (let i = 0; i < BLADES; i += 1) {
+    const turn = seed * 1.7 + i * 2.4;
     const [ux, uz] = [Math.sin(turn), Math.cos(turn)];
     const paint: Paint = { hex: REEDS[(seed + i) % 4] ?? REEDS[0] };
-    const wide = 0.55 + (i % 2) * 0.25;
-    const [px, pz] = [x + ux * 0.4, z + uz * 0.4];
-    const top: Point = [px + ux * high * 0.35, y + high * (0.8 + (i % 3) * 0.14), pz + uz * high * 0.35]; // prettier-ignore
+    const wide = 0.07 + (i % 3) * 0.02;
+    const out = 0.12 + (i % 4) * 0.13;
+    const [px, pz] = [x + ux * out, z + uz * out];
+    const lean = high * (0.12 + (i % 3) * 0.1);
+    const top: Point = [px + ux * lean, y + high * (0.7 + ((seed + i) % 4) * 0.13), pz + uz * lean];
     const [p, q]: [Point, Point] = [
       [px - uz * wide, y - 0.3, pz + ux * wide],
       [px + uz * wide, y - 0.3, pz - ux * wide],
@@ -116,11 +118,13 @@ export function* pointsOn(
 export function* raiseMarsh(b: PlaceBuilder, ground: Ground): Generator<void, void, void> {
   boardwalk(b);
   yield;
-  for (const [x, z, i] of pointsOn(MARSH, 7, true)) {
-    const [ox, oz] = [Math.sin(i * 5.3) * 5, Math.cos(i * 3.7) * 5];
+  for (const [x, z, i] of pointsOn(MARSH, 2.1, true)) {
+    // They stand together, with open water between one lot and the next.
+    if (Math.sin(i * 0.23) + Math.sin(i * 0.071) < -0.35) continue;
+    const [ox, oz] = [Math.sin(i * 5.3) * 2.6, Math.cos(i * 3.7) * 2.6];
     if (walkAt(x + ox, z + oz) !== null) continue;
-    reeds(b, x + ox, Math.max(-0.4, ground(x + ox, z + oz)), z + oz, 1.1 + (i % 4) * 0.25, i);
-    if (i % 40 === 0) yield;
+    reeds(b, x + ox, Math.max(-0.4, ground(x + ox, z + oz)), z + oz, 1.3 + (i % 4) * 0.25, i);
+    if (i % 60 === 0) yield;
   }
   for (const [x, z, yaw] of [
     [-3134, -2930, 1.2],
