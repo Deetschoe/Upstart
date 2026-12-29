@@ -40,6 +40,8 @@ const PORCH = Object.freeze({ half: 3.4, front: 15.2, wall: 3.4, top: 5.8 });
 const FLOOR = 0.12;
 const SIDES = 16;
 const DOOR = 1.5;
+/** How far down the lawn the two beds of flowers lie. */
+const BEDS_Z = 70;
 
 const GLASS = [paint(0xdbe8e4), paint(0xe6eeea), paint(0xcfe0de), paint(0xe2ebe4)] as const;
 const LIT = [paint(0xdcecd8), paint(0xe9f2dd), paint(0xcfe4d2)] as const;
@@ -231,11 +233,11 @@ function* jungle(b: PlaceBuilder, roll: () => number): Building<void> {
     shrub(b, x, y, z, 0.7, 6, roll, FRESH_LEAF);
     shrub(b, x, y - 0.5, z, 0.6, 4, roll, LEAF);
   });
-  // Against the wall, between the doors.
-  round(16, 8.6, (x, z, _turn, i) => {
+  // Against the wall, between the doors, and no nearer than the longest blade is long.
+  round(16, 7.7, (x, z, _turn, i) => {
     if (i % 4 === 0) return;
     if (i === 8) return;
-    shrub(b, x, FLOOR, z, 1.6 + roll(), 6, roll, i % 2 === 0 ? LEAF : DARK_LEAF);
+    shrub(b, x, FLOOR, z, 1.2 + roll() * 0.8, 6, roll, i % 2 === 0 ? LEAF : DARK_LEAF);
   });
 }
 
@@ -244,8 +246,8 @@ const PETALS = [paint(0xe25f9c), paint(0xf2c4dc), paint(0xf4f0fa), paint(0xe88a2
 /** Beds of flowers either side of the path, and orchids on stems in the west. */
 function* flowers(b: PlaceBuilder, roll: () => number, side: 1 | -1): Building<void> {
   for (let x = 10.5; x < 27; x += 1.5) {
-    for (const z of [-3.1, 3.1]) {
-      shrub(b, side * x, FLOOR, z + (roll() - 0.5), 0.9 + roll() * 0.8, 6, roll, roll() < 0.5 ? LEAF : FRESH_LEAF); // prettier-ignore
+    for (const z of [-2.9, 2.9]) {
+      shrub(b, side * x, FLOOR, z + (roll() - 0.5) * 0.5, 0.9 + roll() * 0.8, 6, roll, roll() < 0.5 ? LEAF : FRESH_LEAF); // prettier-ignore
       for (let k = 0; k < 4; k += 1) {
         const [px, pz] = [side * x + (roll() - 0.5) * 1.4, z + (roll() - 0.5) * 2 - Math.sign(z) * 0.7]; // prettier-ignore
         const high = 0.5 + roll() * 0.7;
@@ -365,10 +367,10 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   for (const x of [-34.5, -29.5]) for (let z = 2; z < 13; z += 1.6) shrub(b, x, FLOOR, z, 1.5 + roll(), 6, roll, PETALS[Math.floor(roll() * 6)]!); // prettier-ignore
   // Along the back of both end houses, higher than whoever stands before them.
   for (const s of [1, -1]) {
-    for (let x = 28; x < 36.5; x += 1.4)
-      shrub(b, s * x, FLOOR, -3.6 - roll() * 0.5, 1.3 + roll() * 1.3, 6, roll, roll() < 0.5 ? LEAF : FRESH_LEAF); // prettier-ignore
-    palm(b, s * 30, FLOOR, -3.4, 3.6, 8, 1.9, roll, FRESH_LEAF);
-    palm(b, s * 34.4, FLOOR, -3.2, 4.2, 8, 2, roll);
+    for (let x = 28.7; x < 35.5; x += 1.1)
+      shrub(b, s * x, FLOOR, -2.9 - roll() * 0.3, 1.2 + roll() * 0.8, 6, roll, roll() < 0.5 ? LEAF : FRESH_LEAF); // prettier-ignore
+    palm(b, s * 30, FLOOR, -2.4, 3.6, 8, 1.9, roll, FRESH_LEAF);
+    palm(b, s * 34.2, FLOOR, -2.3, 4.2, 8, 2, roll);
   }
   bench(b, -35.6, FLOOR, 0.5, Math.PI / 2);
   b.shining(() => {
@@ -383,7 +385,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   // The lawn before it: two round beds with a star each, and a long one along the drive.
   const beds = parkBuilder();
   const groundY = (x: number, z: number): number => host.groundAt(x + at.x, z + at.z) - at.y;
-  const middles = [outOf(at, -27, 70), outOf(at, 24, 69)] as const;
+  const middles = [outOf(at, -27, BEDS_Z), outOf(at, 24, BEDS_Z - 1)] as const;
   for (const [mx, mz] of middles) {
     const [cx, cz] = [mx - at.x, mz - at.z];
     flowerBed(beds, groundY, (x, z) => {
@@ -452,8 +454,8 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
     step(now): void {
       const [lx, lz] = laid.into(now.x, now.z);
       const wasIn = isIn;
-      // The beds are behind so much white glass that from the lawn nobody can tell.
-      garden.mesh.visible = Math.hypot(lx, lz) < 75;
+      // Counted from the beds, not from the house: they lie as far from it as the drive does.
+      garden.mesh.visible = Math.hypot(lx, lz - BEDS_Z) < 110;
       isIn = isIndoors(lx, lz) && now.y < at.y + 6;
       // From inside only the light through the panes is seen, and whatever is before the camera.
       outside.mesh.visible = !isIn;
