@@ -104,6 +104,9 @@ function* boathouse(host: WorldHost): Building<ParkPlace> {
     return { x0, x1, z1, wide, starts };
   });
   for (const { x0, x1, z1, wide, starts } of decks) {
+    // What the boards lie on: it is dark between them, and not the blue of the lake.
+    const from = Math.max(...starts);
+    b.quad([x0, py - 0.12, z1], [x1, py - 0.12, z1], [x1, py - 0.12, from], [x0, py - 0.12, from], DARK_WOOD); // prettier-ignore
     for (const [i, z0] of starts.entries()) {
       const x = x0 + ((i + 0.5) / wide) * (x1 - x0);
       b.box(x, py - 0.14, (z0 + z1) / 2, ((x1 - x0) / wide) * 0.96, 0.14, z1 - z0, i % 3 === 0 ? BOARD : i % 3 === 1 ? paint(0x9c805c) : paint(0xb39870)); // prettier-ignore

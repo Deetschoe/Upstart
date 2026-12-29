@@ -43,6 +43,8 @@ const DOOR = 1.5;
 
 const GLASS = [paint(0xdbe8e4), paint(0xe6eeea), paint(0xcfe0de), paint(0xe2ebe4)] as const;
 const LIT = [paint(0xdcecd8), paint(0xe9f2dd), paint(0xcfe4d2)] as const;
+/** The same where the sun stands full on it, which would leave nothing of it but white. */
+const SUNLIT = [paint(0x8fa58c), paint(0x9caf92), paint(0x869d8a)] as const;
 const RIB = WHITE;
 const TILE = [paint(0xb9654a), paint(0xd8c7a6)] as const;
 const MOULD = paint(0x59402c);
@@ -99,7 +101,7 @@ function gable(
   isInside: boolean,
   hole = 0,
 ): void {
-  const pane = isInside ? LIT : GLASS;
+  const pane = !isInside ? GLASS : side > 0 ? SUNLIT : LIT;
   for (let i = 0; i + 1 < profile.length; i += 1) {
     const [za, ya] = profile[i]!;
     const [zb, yb] = profile[i + 1]!;
@@ -109,6 +111,11 @@ function gable(
     if (side > 0) b.quad(quad[0], quad[1], quad[2], quad[3], pane[i % 3]!);
     else b.quad(quad[1], quad[0], quad[3], quad[2], pane[i % 3]!);
     strut(b, [x + side * 0.04, parts, za], [x + side * 0.04, ya, za], 0.12, RIB, 3);
+    // Halfway along each pane, and across them.
+    const [zm, ym] = [(za + zb) / 2, (ya + yb) / 2];
+    strut(b, [x + side * 0.04, parts, zm], [x + side * 0.04, ym, zm], 0.06, RIB, 3);
+    for (const y of [0.9, 2.7, 4.3])
+      if (y >= parts && y < Math.min(ya, yb)) strut(b, [x + side * 0.05, y, za], [x + side * 0.05, y, zb], 0.09, RIB, 3); // prettier-ignore
   }
 }
 
@@ -356,6 +363,13 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   yield* flowers(b, roll, 1);
   pond(b, roll);
   for (const x of [-34.5, -29.5]) for (let z = 2; z < 13; z += 1.6) shrub(b, x, FLOOR, z, 1.5 + roll(), 6, roll, PETALS[Math.floor(roll() * 6)]!); // prettier-ignore
+  // Along the back of both end houses, higher than whoever stands before them.
+  for (const s of [1, -1]) {
+    for (let x = 28; x < 36.5; x += 1.4)
+      shrub(b, s * x, FLOOR, -3.6 - roll() * 0.5, 1.3 + roll() * 1.3, 6, roll, roll() < 0.5 ? LEAF : FRESH_LEAF); // prettier-ignore
+    palm(b, s * 30, FLOOR, -3.4, 3.6, 8, 1.9, roll, FRESH_LEAF);
+    palm(b, s * 34.4, FLOOR, -3.2, 4.2, 8, 2, roll);
+  }
   bench(b, -35.6, FLOOR, 0.5, Math.PI / 2);
   b.shining(() => {
     round(8, 6.4, (x, z) => { ball(b, x, 8.6, z, [0.14, 0.14, 0.14], LAMP, 5, 3); }); // prettier-ignore

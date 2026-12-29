@@ -48,6 +48,15 @@ export function hull(b: PlaceBuilder, hex: number): void {
   strut(b, [0, 0.4, 0.5], [0, 0.75, 0.35], 0.05, paint(0x8d9498), 3);
 }
 
+/** Him who took one out, as he looks in the game. */
+const HIM = Object.freeze({
+  skin: 0xc98f62,
+  top: 0x17697a,
+  legs: 0x2a3c66,
+  hair: 0x3b2318,
+  pack: 0xd8452a,
+});
+
 function boatBody(hex: number, riders: number, roll: () => number): Body {
   const seats = riders === 1 ? [0.3] : [0.34, -0.34];
   const [up, back] = [-0.33, -0.3];
@@ -65,7 +74,12 @@ function boatBody(hex: number, riders: number, roll: () => number): Body {
       mark();
       for (const x of seats)
         b.at(x, up, back, 0, () => {
-          buildVisitor(b, roll, { size: 1, hasPhone: false, isSeated: true }, mark);
+          buildVisitor(
+            b,
+            roll,
+            { size: 1, hasPhone: false, isSeated: true, ...(riders === 1 ? { wears: HIM } : {}) },
+            mark,
+          );
         });
     },
   };
