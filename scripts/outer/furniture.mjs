@@ -24,6 +24,32 @@ const OUT = join(ROOT, FOLDER, 'furniture.bin');
 /** What it may cost to download. It comes in the background, after the city can be played in. */
 const MOST_BYTES = 700_000;
 const BLOCK = 3;
+/** What two things keep from one another where one plan ends and the next begins. */
+const APART_M = 1.5;
+const LAMPS_APART_M = 14;
+
+/** Remembers what stands already, for no plan knows what the one beside it has put up. */
+function createStanding(lamp) {
+  const cells = new Map();
+  const cellOf = (at) => Math.floor(at / LAMPS_APART_M);
+  return {
+    add(item) {
+      const key = `${cellOf(item.x)}_${cellOf(item.z)}`;
+      cells.set(key, [...(cells.get(key) ?? []), item]);
+    },
+    hasRoomFor({ kind, x, z }) {
+      for (let col = cellOf(x) - 1; col <= cellOf(x) + 1; col += 1) {
+        for (let row = cellOf(z) - 1; row <= cellOf(z) + 1; row += 1) {
+          for (const other of cells.get(`${col}_${row}`) ?? []) {
+            const apartM = kind === lamp && other.kind === lamp ? LAMPS_APART_M : APART_M;
+            if (Math.hypot(other.x - x, other.z - z) < apartM) return false;
+          }
+        }
+      }
+      return true;
+    },
+  };
+}
 
 const vite = await createServer({
   root: ROOT,
@@ -50,16 +76,30 @@ try {
     blocks.set(key, [...(blocks.get(key) ?? []), { col, row }]);
   }
   const items = [];
+  const standing = createStanding(codec.SF_FURNITURE.lamp);
+  const model = await readFile(join(ROOT, 'content/sf/furniture.bin'));
+  const theirs = await codec.decodeFurniture(new Uint8Array(model).buffer);
+  const slots = theirs.cols * theirs.rows;
+  for (let slot = 0; slot + 1 < theirs.first.length; slot += 1) {
+    for (let index = theirs.first[slot]; index < theirs.first[slot + 1]; index += 1) {
+      const kind = Math.floor(slot / slots);
+      standing.add({ kind, x: theirs.x[index], z: theirs.z[index] });
+    }
+  }
   for (const block of blocks.values()) {
     const files = block.map((square) => `${FOLDER}/${squareName(square)}.bin`);
     const city = await readCity(ROOT, files);
     if (city.count === 0) continue;
     const boxes = new Map(block.map((square) => [squareName(square), boxOf(square)]));
+    const placed = [];
     for (const item of [...planFurniture(city, [], []), ...plantYards(city)]) {
       const box = boxes.get(squareName(squareAt(item.x, item.z)));
       if (box === undefined || !isInBox(box, item.x, item.z)) continue;
-      if (!isKeptBare(item.x, item.z)) items.push(item);
+      if (isKeptBare(item.x, item.z) || !standing.hasRoomFor(item)) continue;
+      placed.push(item);
     }
+    for (const item of placed) standing.add(item);
+    items.push(...placed);
   }
   const bytes = Buffer.from(await codec.encodeFurniture(items));
   const counts = Object.entries(codec.SF_FURNITURE).map(

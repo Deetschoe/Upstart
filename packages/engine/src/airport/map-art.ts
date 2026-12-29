@@ -1,9 +1,6 @@
 /** What the map draws on top of the land south of the model: the road, the airport, the names. */
 
-import {
-  PARK, REGION, STREETS_EW, STREETS_NS, STREETS, toWorld, type Street,
-} from '../district/plan.js'; // prettier-ignore
-
+import { PARK, toWorld } from '../district/plan.js';
 import { FOOT_Z } from '../outer/ground.js';
 import { LAND_MAX_Z } from './land.js';
 import { createRoutes, FREEWAY_HALF } from './routes.js';
@@ -42,20 +39,6 @@ export interface MapArt {
 const name = (text: string, x: number, z: number, toM: number, soft = false, fromM = 0): MapName =>
   Object.freeze({ text, x, z, fromM, toM, soft });
 
-/** What somebody finds their way in the south Mission by. All of its streets would be a grey mesh. */
-const SHOWN: ReadonlySet<string> = new Set(['Valencia', 'Dolores', 'Church', '18th', '20th']);
-
-function stroke({ axis, at, half }: Street): MapStroke {
-  const ends =
-    axis === 'ns'
-      ? [toWorld(at, 0), toWorld(at, STREETS.maxZ - STREETS.minZ)]
-      : [toWorld(-700, at), toWorld(150, at)];
-  return {
-    points: ends.map(([x, z]) => ({ x, z: Math.max(z, REGION.minZ - 8) })),
-    wideM: half * 2,
-  };
-}
-
 /** The park, near enough to square with the map to be drawn so. */
 function park(): MapArea {
   const [x, z] = toWorld((PARK.minU + PARK.maxU) / 2, (PARK.minV + PARK.maxV) / 2);
@@ -74,7 +57,6 @@ export function mapArt(): MapArt {
     roads: Object.freeze([
       { points: routes.freeway.points, wideM: FREEWAY_HALF * 2 },
       { points: routes.ring.points, wideM: 16 },
-      ...[...STREETS_NS, ...STREETS_EW].filter((each) => SHOWN.has(each.name)).map(stroke),
     ]),
     areas: Object.freeze([
       green,

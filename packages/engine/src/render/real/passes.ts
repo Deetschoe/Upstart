@@ -140,7 +140,9 @@ void main() {
       float under = smoothstep(-soft, soft, drop);
       // Back from the pool on the ground to how far from the post this is.
       float wide = 0.28 + max(drop, 0.0) * 0.62;
-      float out2 = -30.0 * log(max(lamp.r, 1e-3));
+      // Under two lanterns there is more light than any one of them gives. Taken for a distance that
+      // would be less than none, and the light of it more than the picture has numbers for.
+      float out2 = -30.0 * log(clamp(lamp.r, 1e-3, 1.0));
       float cone = under * exp(-out2 / (wide * wide)) / (0.5 + 0.22 * (drop * drop + soft * soft));
       float ahead = lamp.g * exp(-pow((h - 0.75) / 0.42, 2.0));
       float damp = (thick * 0.6 + 0.0016) * realNight;

@@ -185,3 +185,21 @@ describe.skipIf(!existsSync(content('furniture.bin')) || !existsSync(content('gr
     });
   },
 );
+
+describe.skipIf(!existsSync(content('outer/furniture.bin')))('the lamps round the model', () => {
+  it('stand clear of those of the model, which go on along the same streets', async () => {
+    const lamps = async (name: string): Promise<readonly (readonly [number, number])[]> => {
+      const { cols, rows, first, x, z } = await decodeFurniture(read(name));
+      const from = first[SF_FURNITURE.lamp * cols * rows]!;
+      const to = first[(SF_FURNITURE.lamp + 1) * cols * rows]!;
+      return Array.from({ length: to - from }, (_, at) => [x[from + at]!, z[from + at]!] as const);
+    };
+    const [model, outer] = [await lamps('furniture.bin'), await lamps('outer/furniture.bin')];
+    expect(model.length).toBeGreaterThan(1000);
+    expect(outer.length).toBeGreaterThan(5000);
+    const tooClose = outer.filter(([ax, az]) =>
+      model.some(([bx, bz]) => Math.abs(bx - ax) < 14 && Math.hypot(bx - ax, bz - az) < 13.9),
+    );
+    expect(tooClose).toEqual([]);
+  });
+});
