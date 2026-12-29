@@ -127,6 +127,12 @@ function cliff(steel: Steel): void {
     const z = mix(58, 132, (n + chance(n + 41) * 0.7) / 11);
     boulder(steel, [mix(-8378, -8352, Math.min(1, (z - 58) / 50)), -1.2, z], 2.6 + chance(n + 43) * 2.4, 3.4 + chance(n + 47) * 3, blend(STONE, 0x5a4c3a, chance(n + 49)), n * 17, 0.85); // prettier-ignore
   }
+  // Its corner to the sea is the highest step, so rock leans against it nearly to the top.
+  for (let n = 0; n < 9; n += 1) {
+    const k = n / 8;
+    const [x, z] = k < 0.45 ? [-8374.5, mix(64, 84, k / 0.45)] : [mix(-8372, -8346, (k - 0.45) / 0.55), 86.5]; // prettier-ignore
+    boulder(steel, [x, -1.2, z], 3.6 + chance(n + 61), mix(14.5, 9, k) * (0.86 + chance(n + 63) * 0.16), blend(STONE, 0x5a4c3a, chance(n + 67)), n * 23, 0.86); // prettier-ignore
+  }
   for (let n = 0; n < 16; n += 1) {
     const z = mix(-12, 50, n / 15);
     boulder(steel, [-8350.5 - chance(n) * 3, 8, z], 4.5, 8 + chance(n + 1) * 3.5, blend(STONE, 0x8a7657, chance(n + 4)), n * 13); // prettier-ignore

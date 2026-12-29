@@ -10,6 +10,7 @@ import { Mesh, type PerspectiveCamera } from 'three';
 import { wispsAt } from '../bridge/wisps.js';
 import { Steel, type Point } from '../bridge/steel.js';
 import type { WorldHost } from '../runtime/world-layer.js';
+import { onlyInMirror } from '../sights/mirror.js';
 import type { Building, Spot } from '../sights/scene.js';
 import { playSound } from '../sights/sounds.js';
 import { createTelescope } from '../sights/telescope.js';
@@ -20,6 +21,7 @@ import { bathersOf1896 } from './bathers.js';
 import { BATHS, VIEWER, isIn } from './coast-plan.js';
 import { buildHall, hallGlass } from './hall-1896.js';
 import { mix, smooth, type CoastNow } from './part.js';
+import { facesOf } from './slices.js';
 import { createTroupe } from './troupe.js';
 
 const { deckY, bottomY, waterY, hall } = BATHS;
@@ -30,6 +32,7 @@ const LEFT_BEHIND_M = 190;
 /** The fog brings it once while it lasts. */
 const FOG = Object.freeze({ from: 1090, to: 1240, enough: 0.35, nearM: 220 });
 const EYES_M = 1.2;
+const MIRRORED_Y = 13;
 
 /** A way through the air that takes the player along. False when he is in the water. */
 type Ride = (deltaS: number, camera: PerspectiveCamera) => boolean;
@@ -38,6 +41,8 @@ export interface OldBaths {
   readonly meshes: readonly Mesh[];
   /** True from the moment its deck is there to stand on. */
   readonly isUp: boolean;
+  /** Somebody is inside, with walls round him. */
+  readonly isIn: boolean;
   readonly inSeat: boolean;
   readonly solids: readonly Blocker[];
   floorAt(x: number, z: number): number | null;
@@ -69,6 +74,12 @@ export function* oldBaths(
     mesh.matrixAutoUpdate = false;
   }
   iron.receiveShadow = true;
+  // What stands over the tanks is all one sees in them.
+  const above = onlyInMirror(
+    facesOf(work.geometry, (_x, y) => y > MIRRORED_Y),
+    iron,
+  );
+  above.name = 'coast-baths-above';
   yield;
   const troupe = createTroupe(host, 'coast-bathers', bathersOf1896(), 96);
   for (let n = 0; n < BARS; n += 1) {
@@ -83,6 +94,7 @@ export function* oldBaths(
   let isWanted = false;
   let isShown = false;
   let there = 0;
+  let isInside = false;
   let leftS = 0;
   let hasFogCome = false;
   let glow = 0;
@@ -232,10 +244,13 @@ export function* oldBaths(
     Math.hypot(now.x - x, now.z - z) < m;
 
   return {
-    meshes: [iron, glass, troupe.mesh],
+    meshes: [iron, above, glass, troupe.mesh],
     solids,
     get isUp() {
       return there > 0.12;
+    },
+    get isIn() {
+      return isInside;
     },
     get inSeat() {
       return ride !== null || viewer.isOn;
@@ -253,9 +268,10 @@ export function* oldBaths(
       leftS -= deltaS;
       if (isWanted && ride === null && (leftS < 0 || away > LEFT_BEHIND_M)) send();
       there = Math.min(1, Math.max(0, there + deltaS / (isWanted ? COMES_S : -GOES_S)));
-      const isInside = there > 0.5 && isIn(hall, x, z);
+      isInside = there > 0.5 && isIn(hall, x, z);
       iron.visible = isShown && there > 0;
       glass.visible = isShown && there > 0.78;
+      above.visible = isShown && there === 1;
       troupe.mesh.visible = isShown && there > 0.9;
       if (!iron.visible) {
         sounds.stop();
@@ -287,7 +303,8 @@ export function* oldBaths(
     setShown(want): void {
       isShown = want;
       if (want) return;
-      for (const mesh of [iron, glass, troupe.mesh]) mesh.visible = false;
+      for (const mesh of [iron, above, glass, troupe.mesh]) mesh.visible = false;
+      isInside = false;
     },
     leave(): void {
       ride = null;

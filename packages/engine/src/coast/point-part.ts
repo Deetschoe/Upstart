@@ -123,9 +123,10 @@ function scrub(steel: Steel, groundAt: (x: number, z: number) => number): void {
 export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   const groundAt = (x: number, z: number): number => host.groundAt(x, z);
   const steel = new Steel(POINT_ORIGIN);
-  const solids: Blocker[] = [...buildHeadland(steel)];
+  const cliffs = new Steel(POINT_ORIGIN);
+  const solids: Blocker[] = [...buildHeadland(cliffs)];
   yield;
-  seaRocks(steel);
+  seaRocks(cliffs);
   buildMileRock(steel);
   yield;
   solids.push(...buildCliffHouse(steel));
@@ -152,7 +153,10 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   };
   const paint = host.materials.get('landmarks');
   const rockWork = steel.build();
-  const rock = stand(new Mesh(rockWork.geometry, paint));
+  const slope = stand(new Mesh(rockWork.geometry, paint));
+  slope.name = 'coast-slope';
+  yield;
+  const rock = stand(new Mesh(cliffs.build().geometry, paint));
   rock.name = 'coast-rock';
   yield;
   const ruin = stand(new Mesh(old.build().geometry, paint));
@@ -164,7 +168,8 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   const baths = yield* oldBaths(host, POINT_ORIGIN, groundAt(VIEWER.x, VIEWER.z), (x, z) => {
     mirror.ring(x, z);
   });
-  const seen: Object3D[] = [rock, ruin, baths.meshes[0]!];
+  // The house and the scrub on the slope are too high up to be in the water.
+  const seen: Object3D[] = [rock, ruin];
   const obscura = createObscura(host);
   const gulls = createGulls(host, 'coast-gulls', GULLS_AT, birds());
   const withRuin = [...solids, ...ruinSolids];
@@ -175,7 +180,7 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   let isShownNow = false;
   let isRuin = true;
   return {
-    meshes: [rock, ruin, mirror.mesh, gulls.mesh, ...baths.meshes, ...obscura.meshes],
+    meshes: [slope, rock, ruin, mirror.mesh, gulls.mesh, ...baths.meshes, ...obscura.meshes],
     get inSeat() {
       return baths.inSeat;
     },
@@ -188,7 +193,8 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
     step(now): void {
       isInside = now.onFoot && isInTunnel(now.x, now.z) && now.y < TUNNEL.floorY + 2.5;
       obscura.step(now);
-      gulls.step(now);
+      gulls.mesh.visible = isShownNow && !baths.isIn;
+      if (gulls.mesh.visible) gulls.step(now);
       baths.step(now, isInside);
       if (baths.isUp === isRuin) {
         isRuin = !baths.isUp;
@@ -233,7 +239,7 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
       baths.leave();
     },
     setShown(isShown): void {
-      rock.visible = isShown;
+      slope.visible = rock.visible = isShown;
       ruin.visible = isShown && isRuin;
       isShownNow = isShown;
       gulls.mesh.visible = isShown;

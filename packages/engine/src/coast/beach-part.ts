@@ -15,6 +15,7 @@ import { createCoastSounds } from './coast-sounds.js';
 import { createDuneGrass } from './dune-grass.js';
 import { buildFireRings, createFires } from './fires.js';
 import { isInTunnel } from './headland.js';
+import { slicesOf } from './slices.js';
 import { smooth, type CoastPart } from './part.js';
 import { createSunPath, oceanFog } from './sun-path.js';
 import { createSurf } from './surf.js';
@@ -22,6 +23,11 @@ import { createTroupe } from './troupe.js';
 
 /** From farther south nobody makes out the rocks under the Cliff House. */
 const BREAK_Z = 900;
+/** North of the first the grass is only a colour, and of the second a shadow is only a dot. */
+const GRASS_Z = 400;
+const SHADOWS_Z = 90;
+/** Behind the headland of the Cliff House nobody sees who is on the beach. */
+const PEOPLE_Z = -40;
 const ORIGIN = Object.freeze([-8120, 0, 1400] as const);
 
 export function* beachPart(host: WorldHost, scene: Scene): Building<CoastPart> {
@@ -41,6 +47,7 @@ export function* beachPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   front.matrixAutoUpdate = false;
   front.castShadow = true;
   front.receiveShadow = true;
+  const pieces = slicesOf(front, 'z', [250, 750, 1200, 1660, 2100, 2560], 330);
   yield;
   const life = beachLife(host);
   const troupe = createTroupe(host, 'coast-people', life.cast, 71);
@@ -52,11 +59,12 @@ export function* beachPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   const path = createSunPath(smoke);
   const fog = oceanFog(scene);
   const sky = new Color();
-  const steady = [...surf.meshes, breakers.mesh, front, troupe.mesh, grass.mesh];
+  const steady = [...surf.meshes, breakers.mesh, troupe.mesh, grass.mesh];
   let level = 1;
   let checkS = 0;
+  let isUp = false;
   return {
-    meshes: [...steady, fires.mesh, path.mesh],
+    meshes: [...steady, ...pieces.meshes, fires.mesh, path.mesh],
     solids,
     get isSittingDown() {
       return fires.isSitting;
@@ -74,14 +82,21 @@ export function* beachPart(host: WorldHost, scene: Scene): Building<CoastPart> {
       breakers.mesh.visible = now.z < BREAK_Z;
       sounds.step(now);
       path.step(now.elapsedS, now.camera, level);
-      troupe.step(now);
-      grass.step(now.z);
+      troupe.mesh.visible = now.z > PEOPLE_Z;
+      troupe.mesh.castShadow = now.z > SHADOWS_Z;
+      if (troupe.mesh.visible) troupe.step(now);
+      grass.mesh.visible = now.z > GRASS_Z;
+      if (grass.mesh.visible) grass.step(now.z);
+      pieces.near(now.z, isUp);
       fires.step(now, level);
     },
     offer: (now) => fires.offer(now) ?? life.offer(now),
     setShown(isShown): void {
+      isUp = isShown;
       for (const mesh of steady) mesh.visible = isShown;
-      if (!isShown) path.mesh.visible = fires.mesh.visible = false;
+      if (isShown) return;
+      pieces.near(0, false);
+      path.mesh.visible = fires.mesh.visible = false;
     },
     leave(): void {
       sounds.stop();

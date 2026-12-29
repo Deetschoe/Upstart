@@ -17,6 +17,7 @@ import { MIDDLE, labyrinthStones } from './labyrinth.js';
 import { bench, eyepiece } from './lookout.js';
 import { boulder } from './masonry.js';
 import { blend, chance, mix, shade, smooth, type CoastPart } from './part.js';
+import { slicesOf } from './slices.js';
 import { pathDown, type Way } from './trail.js';
 
 export const LANDS_END: Point = Object.freeze([-7850, 0, -650]);
@@ -115,6 +116,9 @@ export function* landsEndPart(host: WorldHost, _scene: Scene): Building<CoastPar
   mesh.matrixAutoUpdate = false;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
+  // Under five hundred metres of cypresses nobody sees both ends.
+  const pieces = slicesOf(mesh, 'x', [-8170, -7990, -7800, -7350], 85);
+  let isUp = false;
   const places = work.geometry.getAttribute('position');
   const lie = (n: number, up: number): void => {
     const first = firstCorner + n * each;
@@ -129,12 +133,13 @@ export function* landsEndPart(host: WorldHost, _scene: Scene): Building<CoastPar
   const glass = createTelescope(host);
   let view: (typeof VIEWS)[number] | null = null;
   return {
-    meshes: [mesh],
+    meshes: pieces.meshes,
     solids,
     get inSeat() {
       return glass.isOn;
     },
     step(now): void {
+      pieces.near(now.x, isUp);
       if (glass.isOn && view !== null) {
         if (Math.hypot(view.x - now.x, view.z - now.z) > 4) glass.stop();
         else glass.step(now);
@@ -180,8 +185,10 @@ export function* landsEndPart(host: WorldHost, _scene: Scene): Building<CoastPar
       return null;
     },
     setShown(isShown): void {
-      mesh.visible = isShown;
-      if (!isShown) glass.stop();
+      isUp = isShown;
+      if (isShown) return;
+      pieces.near(0, false);
+      glass.stop();
     },
     leave: glass.stop,
   };

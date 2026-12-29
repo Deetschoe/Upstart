@@ -230,6 +230,12 @@ export function createSurf(
       const first = line * STATIONS;
       // Steeper and steeper until it falls.
       const lean = mix(1.5, 0.75, smooth(0.5, 1.7, high) * (1 - broken));
+      // It never falls over all at once: stretches of a line are still green, or already spent.
+      const torn = smooth(
+        -0.75,
+        0.35,
+        Math.sin(z * 0.047 + line * 2.3) + 0.6 * Math.sin(z * 0.113 + line * 5),
+      );
       const lip = Math.sin(Math.PI * Math.min(1, broken * 1.6));
       for (let j = 0; j < ACROSS; j += 1) {
         const c = (first + k) * ACROSS + j;
@@ -241,9 +247,9 @@ export function createSurf(
         at[c * 3 + 1] = high < 0.03 ? -0.6 : Math.max(-0.35, mix(sy, by, broken) * high + boils - 0.03); // prettier-ignore
         at[c * 3 + 2] = z;
         // White where it has broken, first along the top, and green light through what stands up.
-        const top = j === 3 || j === 4 ? 1 : j === 5 || j === 2 ? 0.86 : j === 6 ? 0.7 : 0.25;
+        const top = j === 3 || j === 4 ? 1 : j === 5 ? 0.86 : j === 6 ? 0.7 : j === 2 ? 0.42 : 0.08;
         const spots = 0.72 + 0.28 * chance(k * 5 + j * 11 + line);
-        const whites = Math.min(1, broken * 2.4 * top) * spots;
+        const whites = Math.min(1, broken * 2.4 * top * mix(0.3, 1, torn)) * spots;
         const thin = j > 2 && j < 6 ? smooth(0.7, 1.7, high) * (1 - broken) : 0;
         const shadow = j < 3 ? 1.05 : 0.86;
         for (let p = 0; p < 3; p += 1) {
@@ -251,7 +257,7 @@ export function createSurf(
           ink[c * 3 + p] = mix(water, FOAM[p]!, whites);
         }
       }
-      writeFoam(line, k, reach, crest, shore, z, broken);
+      writeFoam(line, k, reach, crest, shore, z, broken * mix(0.25, 1, torn));
     }
   }
 
@@ -265,6 +271,8 @@ export function createSurf(
     broken: number,
   ): void {
     const torn = 0.55 + 0.45 * chance(line * 31 + k * 7);
+    // Behind the front it lies in rags, not in a carpet.
+    const lacy = torn * (0.35 + 0.65 * smooth(0.25, 0.75, chance(line * 13 + k * 3)));
     for (let j = 0; j < TRAIL; j += 1) {
       const c = (line * STATIONS + k) * TRAIL + j;
       let x: number;
@@ -277,9 +285,9 @@ export function createSurf(
         y = sandAt(k, x - shore) + 0.05;
         alpha = [0, 0.32, 0.26 + 0.3 * torn, 0.95, 0.7][j]! * sandy(z);
       } else {
-        x = crest + [-34, -20, -9, -3, 3.4][j]!;
+        x = crest + [-24, -13 - torn * 5, -6 - torn * 2, -2.6, 3.4][j]!;
         y = 0.03;
-        alpha = [0, 0.26 * torn, 0.55 * torn, 0.8, 0][j]! * broken;
+        alpha = [0, 0.16 * lacy, 0.4 * lacy, 0.8, 0][j]! * broken;
       }
       foamAt[c * 3] = x;
       foamAt[c * 3 + 1] = y;
