@@ -464,6 +464,9 @@ export function buildFlat(kind: BedKind, origin: Origin, hour: Hour): Flat {
     kit.onWall(side, () => {
       const accent = side === 'west' && kind !== 'bad' ? 0xd9e2d2 : WALL;
       b.tiledPanel(0, 0, 0, SIZE.depth, SIZE.height, 1, { hex: accent });
+      // On past the wall with the door, as the floor does.
+      const back = (side === 'west' ? 1 : -1) * ((SIZE.depth + APRON_M) / 2);
+      b.tiledPanel(back, 0, 0, APRON_M, SIZE.height, 1, { hex: accent });
       b.box(0, 0, 0.02, SIZE.depth, 0.12, 0.04, { hex: TRIM });
       b.box(0, SIZE.height - 0.1, 0.03, SIZE.depth, 0.1, 0.06, { hex: TRIM });
     });

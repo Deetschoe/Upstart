@@ -38,9 +38,13 @@ const HEAD_ROOM_M = 1.7;
 /** How thick a landing and a flight are, for the camera, which must not end up inside of one. */
 const SLAB_M = 0.34;
 const RAIL_M = 0.92;
+/** The side walls go on past the front one, for a camera with its back through it. */
+const BEHIND_M = 1.6;
 
+/** The street door is on the side of the flight up, so that straight on is the way home. */
+export const STREET_DOOR_X = -0.52;
 /** In at the street door. */
-export const STAIRS_IN: Spot = Object.freeze({ x: 0, z: 0.95, headingRad: 0 });
+export const STAIRS_IN: Spot = Object.freeze({ x: -0.62, z: 0.95, headingRad: 0 });
 /** Out of the flat, at the top, with the way down in front. */
 export const STAIRS_TOP: Spot = Object.freeze({ x: LANE_X, z: 0.95, headingRad: 0 });
 /** The flat's door, straight ahead of whoever comes up. */
@@ -365,11 +369,11 @@ export function buildStairs(origin: Origin, night: boolean, feet: () => number):
 
   // -- The shell: walls, a dark band to the height of a hand that climbs with the stairs ---------
   const [w, d, h] = [SIZE.width, SIZE.depth, SIZE.height];
-  b.at(-HALF, 0, d / 2, Math.PI / 2, () => {
-    b.tiledPanel(0, 0, 0, d, h, 1, { hex: WALL });
+  b.at(-HALF, 0, (d - BEHIND_M) / 2, Math.PI / 2, () => {
+    b.tiledPanel(0, 0, 0, d + BEHIND_M, h, 1, { hex: WALL });
   });
-  b.at(HALF, 0, d / 2, -Math.PI / 2, () => {
-    b.tiledPanel(0, 0, 0, d, h, 1, { hex: WALL });
+  b.at(HALF, 0, (d - BEHIND_M) / 2, -Math.PI / 2, () => {
+    b.tiledPanel(0, 0, 0, d + BEHIND_M, h, 1, { hex: WALL });
   });
   b.at(0, 0, 0, 0, () => {
     b.tiledPanel(0, 0, 0, w, h, 1, { hex: WALL });
@@ -377,21 +381,21 @@ export function buildStairs(origin: Origin, night: boolean, feet: () => number):
   b.at(0, 0, d, Math.PI, () => {
     b.tiledPanel(0, 0, 0, w, h, 1, { hex: WALL });
   });
-  b.tiledFloor(0, h, d / 2, w, d, 1, { hex: 0xefe6d2 }, 'down');
+  b.tiledFloor(0, h, (d - BEHIND_M) / 2, w, d + BEHIND_M, 1, { hex: 0xefe6d2 }, 'down');
   const lower: Record<'west' | 'east', readonly (readonly [number, number])[]> = {
     west: [
-      [0, 0],
+      [-BEHIND_M, 0],
       [FOOT_Z, 0],
       [LANDING_Z, STOREY],
       [d, STOREY],
     ],
     east: [
-      [0, 0],
+      [-BEHIND_M, 0],
       [d, 0],
     ],
   };
   const upper: readonly (readonly [number, number])[] = [
-    [0, TOP_M],
+    [-BEHIND_M, TOP_M],
     [FOOT_Z, TOP_M],
     [LANDING_Z, STOREY],
     [d, STOREY],
@@ -405,7 +409,7 @@ export function buildStairs(origin: Origin, night: boolean, feet: () => number):
   wainscot(1, lower.east);
   wainscot(1, upper);
   wainscot(-1, [
-    [0, TOP_M],
+    [-BEHIND_M, TOP_M],
     [FOOT_Z, TOP_M],
   ]);
 
@@ -439,7 +443,7 @@ export function buildStairs(origin: Origin, night: boolean, feet: () => number):
   }
 
   // -- The hall ----------------------------------------------------------------------------------
-  b.at(0, 0, 0, 0, () => {
+  b.at(STREET_DOOR_X, 0, 0, 0, () => {
     addDoor(b, 0xb4452f, 0.96, 2.2, 1);
     b.panel(0, 1.3, 0.04, 0.56, 0.74, {
       hex: night ? 0x3a4a6c : 0xd6ecf4,
@@ -453,7 +457,7 @@ export function buildStairs(origin: Origin, night: boolean, feet: () => number):
     for (const x of [-0.24, 0, 0.24]) b.box(x, 2.38, 0.03, 0.025, 0.36, 0.03, { hex: TRIM });
     b.box(0, 2.74, 0.035, 1.2, 0.08, 0.09, { hex: TRIM });
   });
-  b.box(0, 0.002, 0.72, 0.95, 0.018, 0.6, { hex: 0x5b4a35 });
+  b.box(STREET_DOOR_X, 0.002, 0.72, 0.95, 0.018, 0.6, { hex: 0x5b4a35 });
   b.at(-HALF, 0, 1.18, Math.PI / 2, () => {
     addMailboxes(b);
   });

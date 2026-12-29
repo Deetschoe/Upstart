@@ -32,12 +32,14 @@ import { createOwnClock, isBedtime } from './own-clock.js';
 import { HOME_PIN } from './pin.js';
 import { FRONT, HOME_DOOR } from './site.js';
 import { playHomeSound } from './sounds.js';
-import { buildStairs, FLAT_DOOR, STAIRS_IN, STAIRS_TOP, TOP_M, type Stairs } from './stairs.js';
+import { buildStairs, FLAT_DOOR, STAIRS_IN, STAIRS_TOP, STREET_DOOR_X, TOP_M, type Stairs } from './stairs.js';
 import { hourOf, type Hour } from './view.js';
 
 /** Past the far end of the sky that is painted outside the window. */
 const INDOOR_FAR_M = 62;
 const REACH_M = 1.8;
+/** The front of the house stands a little proud of its wall, which keeps people off it. */
+const REACH_OUTSIDE_M = 2.5;
 const FACING_RAD = 0.9;
 const WALKING_MPS = 0.5;
 const THROUGH_IN_M = 0.62;
@@ -317,7 +319,7 @@ function createLayer(host: WorldHost, options: HomeOptions): WorldLayer {
     const { player } = frame;
     if (at.where === 'stairs') {
       const isUp = player.y - at.origin.y > TOP_M - 1;
-      const door = atDoor(at, frame, isUp ? FLAT_DOOR.x : 0);
+      const door = atDoor(at, frame, isUp ? FLAT_DOOR.x : STREET_DOOR_X);
       if (door === null || (!isUp && player.y - at.origin.y > 1)) return null;
       if (door === 'through') take(isUp ? 'up' : 'street', true);
       return isUp ? 'up' : 'street';
@@ -362,7 +364,7 @@ function createLayer(host: WorldHost, options: HomeOptions): WorldLayer {
     // In somebody else's room, which is under a street like any other.
     if (frame.world !== 'city' || (host.room?.() ?? null) !== null) return null;
     const { along, out } = fromDoor(HOME_DOOR, x, z);
-    return out > -0.6 && Math.hypot(along, out) < REACH_M + 0.3 ? 'keypad' : null;
+    return out > -0.6 && Math.hypot(along, out) < REACH_OUTSIDE_M ? 'keypad' : null;
   }
 
   return {
