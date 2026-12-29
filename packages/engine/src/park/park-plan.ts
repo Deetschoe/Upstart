@@ -387,7 +387,8 @@ export const PARK_OWNS = Object.freeze({
     ],
   ]),
   level: LEVELS,
-  sheds: Object.freeze([]),
+  // Nobody lives in the park: what the survey has left are the nursery and the workshops.
+  sheds: Object.freeze([PARK_EDGE]),
   ground: Object.freeze([
     { within: BOWL, kind: 'paving' as const },
     { within: RINK_EDGE, kind: 'paving' as const },
