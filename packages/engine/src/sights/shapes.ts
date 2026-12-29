@@ -160,8 +160,30 @@ export function archedWall(
   }
 }
 
-/** A bar with a square section from one point to another, for trusses, ropes and rails. */
-export function strut(b: PlaceBuilder, from: Point, to: Point, thick: number, paint: Paint): void {
+const SQUARE = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+] as const;
+const THREE = [
+  [-1, -0.7],
+  [1, -0.7],
+  [0, 1],
+] as const;
+
+/**
+ * A bar with a square section from one point to another, for trusses, ropes and rails. Three
+ * sides are enough for one too thin to tell.
+ */
+export function strut(
+  b: PlaceBuilder,
+  from: Point,
+  to: Point,
+  thick: number,
+  paint: Paint,
+  sides: 3 | 4 = 4,
+): void {
   const [dx, dy, dz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
   const long = Math.hypot(dx, dy, dz) || 1;
   // Any two directions square to it and to each other.
@@ -179,15 +201,10 @@ export function strut(b: PlaceBuilder, from: Point, to: Point, thick: number, pa
     at[1] + (side[1] * s + up[1] * u) * h,
     at[2] + (side[2] * s + up[2] * u) * h,
   ];
-  const ring = [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ] as const;
-  for (let i = 0; i < 4; i += 1) {
+  const ring = sides === 3 ? THREE : SQUARE;
+  for (let i = 0; i < sides; i += 1) {
     const [s0, u0] = ring[i] ?? [0, 0];
-    const [s1, u1] = ring[(i + 1) % 4] ?? [0, 0];
+    const [s1, u1] = ring[(i + 1) % sides] ?? [0, 0];
     b.quad(
       corner(from, s1, u1),
       corner(from, s0, u0),

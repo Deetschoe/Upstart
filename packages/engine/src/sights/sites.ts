@@ -3,6 +3,7 @@
 import { BALLPARK } from '../world/landmarks/ballpark-plan.js';
 import { COIT } from '../world/landmarks/coit-plan.js';
 import { PALACE_PLAN } from '../world/landmarks/palace-plan.js';
+import { WHARF } from '../wharf/wharf-plan.js';
 import { MARY } from './mary/mary-plan.js';
 import type { Sight, SightHost } from './scene.js';
 
@@ -54,5 +55,14 @@ export const SIGHT_SITES: readonly SightSite[] = Object.freeze([
     z: BALLPARK.z,
     nearM: 420,
     load: async () => (await import('./ball/ball-park.js')).ballPark,
+  },
+  {
+    // Pier 39, its sea lions and Fisherman's Wharf: from far off, for one hears them first.
+    id: 'wharf',
+    x: WHARF.x,
+    z: WHARF.z,
+    nearM: 660,
+    isFine: true,
+    load: async () => (await import('../wharf/wharf.js')).wharf,
   },
 ]);

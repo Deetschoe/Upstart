@@ -20,6 +20,7 @@ import {
 } from '../runtime/world-layer.js';
 import { pushOut, type Blocker } from '../world/blockers.js';
 import { LANDMARKS, PARKS } from '../world/sf-sights.js';
+import { SIGHT_PINS } from '../world/sight-pins.js';
 import { FOOT, onDiamond } from './ball/ball-plan.js';
 import { createMirror } from './mirror.js';
 import type { Building, Hall, Sight, SightHost } from './scene.js';
@@ -127,7 +128,9 @@ afterEach(() => {
 describe('the famous places', () => {
   it('are all on the map, with a sign of their own', () => {
     const signs = SIGHT_SITES.map(
-      ({ id }) => [...PARKS, ...LANDMARKS].find((sight) => sight.id === id)?.sign,
+      ({ id }) =>
+        [...PARKS, ...LANDMARKS].find((sight) => sight.id === id)?.sign ??
+        SIGHT_PINS.find((pin) => pin.id === `landmark ${id}`)?.sign,
     );
     expect(signs).not.toContain(undefined);
     expect(new Set(signs).size).toBe(SIGHT_SITES.length);

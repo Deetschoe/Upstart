@@ -1,5 +1,7 @@
 /** What a place that is built by hand can ask of the open data round it. See `index.ts`. */
 
+import type { LandKind } from '../../world/sf-land-use.js';
+
 /** Corners in the game's metres, `[x, z]`, in either direction. The last joins the first. */
 export type Corners = readonly (readonly [x: number, z: number])[];
 
@@ -8,6 +10,11 @@ export interface LevelGround {
   readonly y: number;
   /** How far outside the outline the ground takes to get back to what it was. */
   readonly fadeM: number;
+}
+
+export interface CoveredGround {
+  readonly within: Corners;
+  readonly kind: LandKind;
 }
 
 export interface OuterPlace {
@@ -28,6 +35,10 @@ export interface OuterArea {
   readonly furniture: readonly Corners[];
   /** Ground that is made flat. Points of it are 26 m by 19 m apart, so not for steps or kerbs. */
   readonly level: readonly LevelGround[];
+  /** Where whatever is not a shop is a shed: tar round it, and no garden behind it. */
+  readonly sheds: readonly Corners[];
+  /** What the ground is where the map has no word for it. Its own words, and water, go over this. */
+  readonly ground: readonly CoveredGround[];
   /** For the map's list and its search. */
   readonly places: readonly OuterPlace[];
 }
@@ -37,5 +48,7 @@ export const NOTHING: OuterArea = Object.freeze({
   streets: [],
   furniture: [],
   level: [],
+  sheds: [],
+  ground: [],
   places: [],
 });

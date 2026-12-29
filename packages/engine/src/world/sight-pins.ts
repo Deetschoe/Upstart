@@ -29,6 +29,35 @@ function doloresPark(): MapPin {
   });
 }
 
+/**
+ * On the northern shore, which is not in the city's model either: the numbers are those of
+ * `wharf/wharf-plan.ts`, which comes with the place itself, and the test holds them against it.
+ */
+const WATERFRONT: readonly MapPin[] = Object.freeze([
+  Object.freeze({
+    id: 'landmark wharf',
+    name: 'Pier 39',
+    kind: 'landmark' as const,
+    sign: 'seaLion' as const,
+    x: 774.8,
+    z: -3450.1,
+    // Under the big letters, with the shops ahead.
+    stand: Object.freeze({ x: 818.1, z: -3314.8, headingRad: -2.8 }),
+    nearM: 60,
+  }),
+  Object.freeze({
+    id: 'landmark fishermans-wharf',
+    name: "Fisherman's Wharf",
+    kind: 'landmark' as const,
+    sign: 'shipWheel' as const,
+    x: 303,
+    z: -3281,
+    // Before the ship's wheel, with the crab stands behind it.
+    stand: Object.freeze({ x: 308, z: -3271.6, headingRad: -2.66 }),
+    nearM: LANDMARK_NEAR_M,
+  }),
+]);
+
 export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
   ...ALL_PARKS.map(({ id, name, x, z, stand, sign }) =>
     Object.freeze({
@@ -55,6 +84,7 @@ export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
       ...(sign && { sign }),
     }),
   ),
+  ...WATERFRONT,
   ...Object.values(AREAS).flatMap(({ places }) =>
     places.map((place) =>
       Object.freeze({

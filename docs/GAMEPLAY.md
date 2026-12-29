@@ -2138,7 +2138,9 @@ doors are shop doors: the same light, mat and sign, walk at them or press Circle
   Ferry Building's tower shows the game's time. The lagoon mirrors the Palace (`sights/mirror.ts`).
 - A round of bread, a chord or a hit is seen by whoever did it: friends in a room are not told.
 
-**The Golden Gate Bridge** can be walked and driven, from the toll plaza to beyond the north tower. The map puts
+### The Golden Gate Bridge
+
+The bridge can be walked and driven, from the toll plaza to beyond the north tower. The map puts
 people down at the head of the east walk.
 
 - **The railings hold.** Nobody walks or jumps off by accident, though one can climb over the low rail to the road,
@@ -2149,6 +2151,20 @@ people down at the head of the east walk.
   day the air is clear, and the city is in sight from all of the walk.
 - **North of the north tower the fog is thick** at any hour, and whoever goes on is brought round.
 - The tyres knock on the joints of the road, a ship passes below and sounds its horn, and the foghorns answer in fog.
+
+### Pier 39 and Fisherman's Wharf
+
+Both are on the map: a sea lion and a ship's wheel. Open and free, day and night, in every mode in which
+the city is open.
+
+- **58 sea lions live on the floats west of the pier.** Each goes by what it wants: warm, dry, rested, left
+  alone. So they sleep in heaps, bark, scratch, quarrel, slide in, swim, leap and climb out again. They are
+  heard before they are seen, less at night. Step onto a float and they are gone; they come back.
+- **The button**: ride the carousel and the great wheel, get off again, buy a crab or chowder in a
+  bread bowl, climb out of the water. The first stairs on the pier are a piano.
+- **The arcade in the shed of Pier 45** has four machines for $1: the laughing lady, the fortune teller,
+  the arm wrestler (press fast) and the piano.
+- Friends in a room each see their own animals.
 
 ## The laptop
 

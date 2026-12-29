@@ -464,7 +464,11 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
 
   return {
     id: 'sights',
-    standIns: () => placeStandIns([material, host.materials.get('mirror')]),
+    standIns: () => [
+      ...placeStandIns([material, host.materials.get('mirror')]),
+      // The people at the wharf stand in the sun, and the sea lions lie in it.
+      ...placeStandIns([material, host.materials.get('people')], true),
+    ],
     update(frame): void {
       frameNow = frame;
       const isMoved = fade.step(frame.held ? 0 : frame.deltaS);

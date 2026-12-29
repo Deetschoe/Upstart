@@ -268,7 +268,14 @@ fetches its code when the player comes near; `sights/scene.ts` says what one is 
 out of doors, and halls. They are generators, and the layer gives them 1.6 ms of a frame, so nothing is
 put up in one go. Only the nearest place is in memory and all of it goes when the player has left. A
 hall whose `light` is `null` is out of doors in the real city: the top of Coit Tower, the seats of the
-ballpark. All five paint on one canvas over the one `sights` material.
+ballpark. They all paint on one canvas over the one `sights` material.
+
+**Pier 39 and Fisherman's Wharf** are the sixth of these places, in `wharf/`. All measures are numbers in
+`wharf/wharf-plan.ts`, from OpenStreetMap and the city's outlines. The sea lions are `lion-mind.ts` (what
+each wants, no three, with tests) and `lion-body.ts` (one mesh for all of them, bent in code). They stand
+still when nobody is within 170 m. `pieces.ts` cuts the long meshes into lengths that share their corners,
+so that what is behind the camera is not drawn. The land and the streets are those of the squares round the model:
+`WHARF_OWNS`, which is the slot `outer/areas/pier.ts`, says what the open data leaves out there.
 
 **Round Alamo Square the houses are built in code too**, 341 of them in `alamo/`. The model's boxes
 give where each stands, its outline, its height and how the ground lies in front of it:
@@ -368,6 +375,8 @@ the first two scripts: after either changes, bake the model first and then the s
   outside ends at the line. `furniture`: no tree, lamp or bench.
 - `level`: ground made flat at `y`, back to what it was over `fadeM`. The points of the ground are 26 m by 19 m
   apart, so stairs, walls and kerbs are for the area's own meshes.
+- `sheds`: what the city lists as a home inside is a shed, with tar round it instead of gardens. `ground`: what the
+  ground is where the map has no word for it, such as `paving` or `parking`.
 - `places`: names for the map's list and its search.
 
 Then `node scripts/outer/bake.mjs --area NAME`, which redoes the blocks of nine squares it touches, and the three scripts above.
