@@ -135,7 +135,7 @@ export const LANDS_END_VIEWS = Object.freeze([
 ]);
 
 /** The brass viewer at the head of the path, and the bench beside it. */
-export const VIEWER = Object.freeze({ x: -8246, z: -92, headingRad: -1.9 });
+export const VIEWER = Object.freeze({ x: -8262, z: -42, headingRad: -2.66 });
 
 /** The road along the ocean south of Lincoln Way, which is a park now. */
 export const DUNES_Z = Object.freeze({ from: 1665, to: 2500 });

@@ -9,6 +9,7 @@ import { Steel, type Point } from '../bridge/steel.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { createMirror } from '../sights/mirror.js';
+import { createGulls, type Flight } from '../sights/gulls.js';
 import type { Building } from '../sights/scene.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
@@ -44,7 +45,30 @@ function seaRocks(steel: Steel): void {
       const hex = blend(STONE, LIME, white * (k === 0 ? 0.75 : 0.25));
       boulder(steel, at, wide, tall + 1, hex, n * 31 + k * 5, 0.9);
     }
+    // Cormorants stand along the top with their backs to the wind, and gulls among them.
+    if (n > 4) return;
+    for (let k = 0; k < 16; k += 1) {
+      const [a, off] = [k * 2.4 + n, 0.08 + 0.3 * chance(n * 9 + k)];
+      const [bx, bz] = [x + Math.cos(a) * rx * off, z + Math.sin(a) * rz * off];
+      const y = high * (1 - off * 0.55);
+      const isGull = k % 3 === 0;
+      steel.bar([bx, y - 0.6, bz], [bx + 0.12, y + (isGull ? 0.4 : 0.75), bz], isGull ? 0.34 : 0.28, isGull ? 0xf2f2ea : 0x23262a, 4); // prettier-ignore
+    }
   });
+}
+
+const GULLS_AT = Object.freeze({ x: -8411, y: 0, z: -86 });
+/** Round the rocks, and some over the pools. */
+function birds(): Flight[] {
+  const out: Flight[] = [];
+  const fly = (x: number, y: number, z: number, r: number, turn: number): void => {
+    out.push({ x: x - GULLS_AT.x, y, z: z - GULLS_AT.z, r, mps: 8, turn });
+  };
+  SEA_ROCKS.slice(0, 5).forEach(({ x, z, high }, n) => {
+    for (let k = 0; k < 2; k += 1) fly(x, high + 5 + k * 4, z, 16 + k * 9, k * 2 + n);
+  });
+  for (let k = 0; k < 4; k += 1) fly(-8345 + k * 9, 11 + k * 3, -100 - k * 14, 14 + k * 5, k * 1.9);
+  return out;
 }
 
 /** The sheets of still water, seen from above. `share` of the mirror is in the colour. */
@@ -142,6 +166,7 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   });
   const seen: Object3D[] = [rock, ruin, baths.meshes[0]!];
   const obscura = createObscura(host);
+  const gulls = createGulls(host, 'coast-gulls', GULLS_AT, birds());
   const withRuin = [...solids, ...ruinSolids];
   const withBaths = [...solids, ...baths.solids];
   let glow = 0;
@@ -150,7 +175,7 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   let isShownNow = false;
   let isRuin = true;
   return {
-    meshes: [rock, ruin, mirror.mesh, ...baths.meshes, ...obscura.meshes],
+    meshes: [rock, ruin, mirror.mesh, gulls.mesh, ...baths.meshes, ...obscura.meshes],
     get inSeat() {
       return baths.inSeat;
     },
@@ -163,6 +188,7 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
     step(now): void {
       isInside = now.onFoot && isInTunnel(now.x, now.z) && now.y < TUNNEL.floorY + 2.5;
       obscura.step(now);
+      gulls.step(now);
       baths.step(now, isInside);
       if (baths.isUp === isRuin) {
         isRuin = !baths.isUp;
@@ -210,6 +236,7 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
       rock.visible = isShown;
       ruin.visible = isShown && isRuin;
       isShownNow = isShown;
+      gulls.mesh.visible = isShown;
       baths.setShown(isShown);
       mirror.mesh.visible = isShown;
       if (!isShown) obscura.leave();

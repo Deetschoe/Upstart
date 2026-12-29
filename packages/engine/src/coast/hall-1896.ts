@@ -253,6 +253,64 @@ function frame(steel: Steel, z: number, isEnd: boolean): void {
 }
 const archY = (t: number): number => SPRING_Y + RISE_M * Math.sin(Math.PI * t) ** 0.72;
 
+/** Windows and a cornice on the side of the hill, the boiler house with its chimney, and flags. */
+function outside(steel: Steel): void {
+  const { x1, z0, z1 } = hall;
+  const wide = 2.2;
+  for (let z = z0 + 27; z < z1 - 3; z += 5.2) {
+    steel.quad([x1 + 0.24, 12.2, z + wide / 2 + 0.3], [x1 + 0.24, 12.2, z - wide / 2 - 0.3], [x1 + 0.24, 15.7, z - wide / 2 - 0.3], [x1 + 0.24, 15.7, z + wide / 2 + 0.3], WHITE);
+    steel.quad([x1 + 0.28, 12.5, z + wide / 2], [x1 + 0.28, 12.5, z - wide / 2], [x1 + 0.28, 15.4, z - wide / 2], [x1 + 0.28, 15.4, z + wide / 2], 0x6f8f97);
+    steel.bar([x1 + 0.3, 12.5, z], [x1 + 0.3, 15.4, z], 0.12, WHITE, 3);
+  }
+  steel.bar([x1 + 0.2, SPRING_Y, z0], [x1 + 0.2, SPRING_Y, z1], 0.7, WHITE, 4, 0.5);
+  // The house of the boilers has a tower with a red roof, and its chimney is as high as the hill.
+  const [hx, hz, r] = [-8283, -211, 3.4];
+  block(steel, [hx - r, 4, hz - r], [hx + r, 23, hz + r], CREAM);
+  for (const s of [-1, 1]) steel.quad([hx + s * 1.4 - 0.7, 18.6, hz + r + 0.04], [hx + s * 1.4 + 0.7, 18.6, hz + r + 0.04], [hx + s * 1.4 + 0.7, 21.6, hz + r + 0.04], [hx + s * 1.4 - 0.7, 21.6, hz + r + 0.04], 0x6f8f97);
+  const eaves: Point[] = [[hx - r - 0.6, 23, hz + r + 0.6], [hx + r + 0.6, 23, hz + r + 0.6], [hx + r + 0.6, 23, hz - r - 0.6], [hx - r - 0.6, 23, hz - r - 0.6]];
+  eaves.forEach((a, n) => {
+    steel.tri(a, eaves[(n + 1) % 4]!, [hx, 28.5, hz], shade(0xa8462f, 1 - n * 0.06));
+  });
+  steel.bar([-8272, 8, -212], [-8272, 36, -212], 2.6, BRICK, 8);
+  steel.bar([-8272, 36, -212], [-8272, 37.6, -212], 3.2, shade(BRICK, 0.85), 8);
+  for (let row = 1; row < ROWS.length; row += 1) {
+    const x = (ROWS[row - 1]! + ROWS[row]!) / 2;
+    for (const z of [z0 + 6, z1 - 6]) flag(steel, x, SPRING_Y + RISE_M + 1.8, z);
+  }
+} // prettier-ignore
+
+/** In a wind from the sea, as there always is one here. */
+function flag(steel: Steel, x: number, y: number, z: number): void {
+  const top = y + 6;
+  steel.bar([x, y, z], [x, top, z], 0.14, WHITE, 4);
+  const at = (k: number, up: number): Point => [x + k * 0.85, top - 1.9 + up - k * 0.08, z + Math.sin(k * 1.7) * 0.28]; // prettier-ignore
+  for (let k = 0; k < 4; k += 1) {
+    for (let stripe = 0; stripe < 5; stripe += 1) {
+      const [low, high] = [stripe * 0.38, (stripe + 1) * 0.38];
+      const hex = k < 2 && stripe > 1 ? 0x3c4a78 : stripe % 2 === 0 ? 0xc6483a : 0xf6f0e0;
+      steel.quad(at(k, low), at(k + 1, low), at(k + 1, high), at(k, high), hex);
+      steel.quad(at(k + 1, low), at(k, low), at(k, high), at(k + 1, high), shade(hex, 0.85));
+    }
+  }
+}
+
+/** Two poles with a red band wound round them and a lamp on top. */
+const BARBER = Object.freeze([-152, -118]);
+function poles(steel: Steel): Blocker[] {
+  return BARBER.map((z) => {
+    const x = -8305.8;
+    steel.bar([x, deckY, z], [x, deckY + 0.5, z], 0.6, WHITE, 6);
+    for (let k = 0; k < 9; k += 1) {
+      const y = deckY + 0.5 + k * 0.42;
+      steel.bar([x, y, z], [x, y + 0.42, z], 0.26, k % 2 === 0 ? 0xc6483a : WHITE, 6);
+    }
+    steel.lit(() => 1.6, 0xffe2a8, () => {
+      steel.bar([x, deckY + 4.3, z], [x, deckY + 4.8, z], 0.46, 0xfff6dc, 6, 0.46, 1.4);
+    }); // prettier-ignore
+    return { minX: x - 0.3, maxX: x + 0.3, minZ: z - 0.3, maxZ: z + 0.3, maxY: deckY + 5 };
+  });
+}
+
 /** Stops for breath, for it is much: what one bumps into comes back at the end. */
 export function* buildHall(steel: Steel): Building<Blocker[]> {
   const { x0, z0, x1, z1 } = hall;
@@ -278,8 +336,8 @@ export function* buildHall(steel: Steel): Building<Blocker[]> {
       if (n === 1 && k === 3) return;
       // The long tank and its foot are one water.
       const [from, to] = n === 0 && k === 1 ? [az, -96] : [az, bz];
-      steel.quad([bx, bottomY, to], [ax, bottomY, from], [ax, waterY + 0.5, from], [bx, waterY + 0.5, to], TILE); // prettier-ignore
-      steel.quad([bx, waterY + 0.5, to], [ax, waterY + 0.5, from], [ax, deckY, from], [bx, deckY, to], WHITE); // prettier-ignore
+      steel.quad([ax, bottomY, from], [bx, bottomY, to], [bx, waterY + 0.5, to], [ax, waterY + 0.5, from], TILE); // prettier-ignore
+      steel.quad([ax, waterY + 0.5, from], [bx, waterY + 0.5, to], [bx, deckY, to], [ax, deckY, from], WHITE); // prettier-ignore
     });
   }
   for (const { box, high } of FLIGHTS) {
@@ -348,6 +406,7 @@ export function* buildHall(steel: Steel): Building<Blocker[]> {
   yield;
   houseFront(steel);
   bandstand(steel);
+  solids.push(...poles(steel));
   railing(steel, [-8331.7, deckY, -191], [-8331.7, deckY, -166.4]);
   railing(steel, [-8331.7, deckY, -160.4], [-8331.7, deckY, -142]);
   railing(steel, [-8331.7, deckY, -135], [-8331.7, deckY, -120.4]);
@@ -429,29 +488,39 @@ export function* buildHall(steel: Steel): Building<Blocker[]> {
       );
     }
   }
-  // Outside, the chimney of the boilers.
-  steel.bar([-8290, 10, -60.4], [-8290, 33, -60.4], 2.4, BRICK, 8);
-  steel.bar([-8290, 33, -60.4], [-8290, 34.4, -60.4], 3, shade(BRICK, 0.85), 8);
+  outside(steel);
   return solids;
 }
 
-/** The glass itself, seen from both sides, `from` some origin. */
+/**
+ * The glass itself, seen from both sides, `from` some origin. From outside it is milky and white
+ * with the sky on it, as in every photograph; from inside one looks through.
+ */
 export function hallGlass([ox, oy, oz]: Point): BufferGeometry {
   const at: number[] = [];
   const up: number[] = [];
   const ink: number[] = [];
-  const pane = (a: Point, b: Point, c: Point, d: Point, seed: number): void => {
+  const pane = (
+    a: Point,
+    b: Point,
+    c: Point,
+    d: Point,
+    seed: number,
+    thick = 0.4,
+    out = 1,
+  ): void => {
     const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     const [vx, vy, vz] = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
     const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx] as const;
     const long = Math.hypot(...n) || 1;
-    const alpha = 0.13 + chance(seed) * 0.13;
     for (const side of [1, -1]) {
+      const isOut = side === out;
+      const alpha = isOut ? thick + chance(seed) * 0.12 : 0.1 + chance(seed) * 0.1;
       const ring = side > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c];
       for (const [x, y, z] of ring) {
         at.push(x - ox, y - oy, z - oz);
         up.push((n[0] / long) * side, (n[1] / long) * side, (n[2] / long) * side);
-        ink.push(0.72, 0.95, 0.88, alpha);
+        ink.push(isOut ? 0.86 : 0.8, 0.96, isOut ? 0.93 : 0.92, alpha);
       }
     }
   };
@@ -467,7 +536,7 @@ export function hallGlass([ox, oy, oz]: Point): BufferGeometry {
       for (const z of [z0, z1]) {
         const foot = deckY + (row === 3 ? 12 : 1.3);
         const [q, r] = [p(n, z), p(n + 1, z)];
-        pane([q[0], foot, z], [r[0], foot, z], r, q, row * 90 + n + z);
+        pane([q[0], foot, z], [r[0], foot, z], r, q, row * 90 + n + z, 0.62, z === z1 ? 1 : -1);
       }
     }
   }

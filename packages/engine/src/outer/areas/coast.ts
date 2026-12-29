@@ -63,7 +63,7 @@ export const COAST: OuterArea = Object.freeze({
   furniture: Object.freeze([
     // Nothing but scrub grows round the ruins, and the view from the path is open.
     BOWL,
-    outline([-8274, -200], [-8216, -150], [-8216, -60], [-8274, -50]),
+    outline([-8274, -200], [-8216, -150], [-8216, -60], [-8240, -28], [-8274, -28]),
     outline([-8390, -34], [-8300, -34], [-8300, 100], [-8390, 90]),
     // The road along the ocean has dunes on both sides of it, and no wood.
     outline([-8130, 1580], [-7905, 1580], [-7850, 2520], [-8130, 2520]),

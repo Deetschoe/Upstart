@@ -29,7 +29,7 @@ const FROM_M = 235;
 const SIDE = 36;
 const STATIONS = SIDE * 2 + 1;
 const STEP_M = 5;
-const AROUND_FROM_Z = BEACH.fromZ - 25;
+const AROUND_FROM_Z = -335;
 const AROUND_TO_Z = BEACH.toZ + 70;
 
 /** Across a wave, from behind its back to in front of its foot: metres from the crest, and height. */
@@ -65,17 +65,47 @@ export interface WaveNow {
   up: number;
 }
 
+/** Where the lines end north of the beach, on walls and rocks instead of sand. */
+const ROCKS = Object.freeze([
+  [-335, -8332], [-290, -8372], [-262, -8413], [-228, -8397], [-200, -8384], [-180, -8363],
+  [-80, -8368], [-60, -8358], [-20, -8364], [20, -8379], [60, -8383], [82, -8376], [104, -8340],
+] as const); // prettier-ignore
+export function washAt(z: number): number {
+  const last = ROCKS.at(-1)!;
+  if (z >= last[0]) return shoreAt(z);
+  const n = Math.max(
+    1,
+    ROCKS.findIndex(([at]) => at > z),
+  );
+  const [[z0, x0], [z1, x1]] = [ROCKS[n - 1]!, ROCKS[n]!];
+  return mix(x0, x1, Math.max(0, (z - z0) / (z1 - z0)));
+}
+/** How much of a beach there is for the water to run up on. */
+const sandy = (z: number): number => smooth(BEACH.fromZ - 25, BEACH.fromZ + 30, z);
+
 /** Out here the bottom comes up, and the line falls over. */
 const breaksAt = (z: number, line: number): number =>
   92 + 24 * Math.sin(z * 0.0118 + line * 2.1) + 12 * Math.sin(z * 0.037 + line);
+
+// No line is straight, and none comes in square to the beach.
+const lateAt = (line: number, z: number): number =>
+  2.3 * Math.sin(z * 0.0131 + line * 1.7) + 1.1 * Math.sin(z * 0.043 + line * 4) + z * 0.0012;
+
+/** Seconds since a line came by at `out` metres from its end. Less than nought before it does. */
+export function sinceAt(line: number, z: number, out: number, elapsedS: number): number {
+  const clock = elapsedS + line * EVERY_S;
+  const s = clock - Math.floor(clock / ROUND_S) * ROUND_S - 2.4 - lateAt(line, z);
+  return s - COMES_S * (1 - (Math.min(FROM_M, out) / FROM_M) ** (1 / 1.12));
+}
+/** The same since it fell over. */
+export const brokeAt = (line: number, z: number, elapsedS: number): number =>
+  sinceAt(line, z, breaksAt(z, line) - 6, elapsedS);
 
 /** One line at a place along the beach. Writes into `now`. */
 export function waveAt(line: number, z: number, elapsedS: number, now: WaveNow): WaveNow {
   const clock = elapsedS + line * EVERY_S;
   const round = Math.floor(clock / ROUND_S);
-  // No line is straight, and none comes in square to the beach.
-  const late =
-    2.3 * Math.sin(z * 0.0131 + line * 1.7) + 1.1 * Math.sin(z * 0.043 + line * 4) + z * 0.0012;
+  const late = lateAt(line, z);
   const s = Math.min(ROUND_S, Math.max(0, clock - round * ROUND_S - 2.4 - late));
   const bar = breaksAt(z, line);
   const out = s < COMES_S ? FROM_M * (1 - s / COMES_S) ** 1.12 : 0;
@@ -174,7 +204,7 @@ export function createSurf(
       const far = STEP_M * n + 0.42 * n * Math.abs(n);
       const place = Math.min(AROUND_TO_Z, Math.max(AROUND_FROM_Z, middle + far));
       zs[k] = place;
-      shores[k] = shoreAt(place);
+      shores[k] = washAt(place);
       for (let j = 0; j < HEIGHTS; j += 1) {
         sand[k * HEIGHTS + j] = Math.max(SAND_Y - 0.05, groundAt(shores[k]! + j * STRIDE_M, place));
       }
@@ -194,8 +224,7 @@ export function createSurf(
       const shore = shores[k]!;
       waveAt(line, z, elapsedS, now);
       const { out, up: reach } = now;
-      // Under the Cliff House there is no beach for it to come up on.
-      const end = smooth(AROUND_FROM_Z, AROUND_FROM_Z + 55, z);
+      const end = smooth(AROUND_FROM_Z, AROUND_FROM_Z + 50, z);
       const [high, broken] = [now.high * end, now.broken * end];
       const crest = shore - out;
       const first = line * STATIONS;
@@ -222,7 +251,7 @@ export function createSurf(
           ink[c * 3 + p] = mix(water, FOAM[p]!, whites);
         }
       }
-      writeFoam(line, k, reach, crest, shore, z, broken, end);
+      writeFoam(line, k, reach, crest, shore, z, broken);
     }
   }
 
@@ -234,7 +263,6 @@ export function createSurf(
     shore: number,
     z: number,
     broken: number,
-    end: number,
   ): void {
     const torn = 0.55 + 0.45 * chance(line * 31 + k * 7);
     for (let j = 0; j < TRAIL; j += 1) {
@@ -247,7 +275,7 @@ export function createSurf(
         const front = shore + reach;
         x = j === 4 ? front : j === 3 ? front - 0.8 - torn : j === 2 ? front - 2.4 - torn * 2 : j === 1 ? shore + reach * 0.3 : shore - 5; // prettier-ignore
         y = sandAt(k, x - shore) + 0.05;
-        alpha = [0, 0.32, 0.26 + 0.3 * torn, 0.95, 0.7][j]! * end;
+        alpha = [0, 0.32, 0.26 + 0.3 * torn, 0.95, 0.7][j]! * sandy(z);
       } else {
         x = crest + [-34, -20, -9, -3, 3.4][j]!;
         y = 0.03;
@@ -275,7 +303,7 @@ export function createSurf(
         foamInk[c * 4] = r * lift;
         foamInk[c * 4 + 1] = g * lift;
         foamInk[c * 4 + 2] = b * lift;
-        foamInk[c * 4 + 3] = alpha * smooth(AROUND_FROM_Z, AROUND_FROM_Z + 55, zs[k]!);
+        foamInk[c * 4 + 3] = alpha * sandy(zs[k]!);
       });
     }
   }
