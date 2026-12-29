@@ -43,13 +43,16 @@ vec2 slowAt(vec2 uv) {
 vec3 slowed(vec3 shown, vec2 uv) {
   if (slow.x + slow.z <= 0.0) return shown;
   float grey = dot(shown, vec3(0.2126, 0.7152, 0.0722));
-  float red = smoothstep(0.2, 0.42, shown.r - max(shown.g, shown.b));
+  // How red for how bright it is, so that a red car is one at night as well, and brick never is.
+  float over = shown.r - max(shown.g, shown.b);
+  float red = smoothstep(0.52, 0.7, over / max(shown.r, 0.05)) * smoothstep(0.05, 0.16, over);
   // Silver rather than ash: the shade a little blue, as on a day before rain.
   vec3 drained = mix(vec3(grey), shown, 0.24) + vec3(-0.012, 0.0, 0.016) * (1.0 - grey);
   vec3 seen = clamp(mix(drained, shown, red), 0.0, 1.0);
-  seen = mix(seen, seen * seen * (3.0 - 2.0 * seen), 0.42);
+  // Contrast from the lights down to the middle. The dark is dark enough at night.
+  seen = mix(seen, seen * seen * (3.0 - 2.0 * seen), 0.42 * smoothstep(0.05, 0.5, grey));
   vec2 off = (uv - 0.5) * vec2(mix(1.0, slow.w, 0.35), 1.0);
-  seen *= 1.0 - 0.62 * smoothstep(0.16, 0.95, dot(off, off) * 1.6);
+  seen *= 1.0 - 0.52 * smoothstep(0.16, 0.95, dot(off, off) * 1.6);
   return mix(shown, seen, slow.x) + slowRing(uv) * 0.09;
 }`;
 
