@@ -30,6 +30,11 @@ export interface UiSound {
   play(name: CueName): boolean;
   /** The same, for a sound that is made rather than kept: `make` puts it into `out`, now. */
   synth(make: (context: BaseAudioContext, out: AudioNode) => void): void;
+  /**
+   * Whether it is running already. The first sound of all costs a frame, which an answer to a
+   * press may and a sound nobody asked for may not.
+   */
+  isAwake(): boolean;
   menu(kind: MenuSound): void;
   /** Fetches the menu sounds, once, a moment from now. */
   prepare(): void;
@@ -106,6 +111,7 @@ function createUiSound(): UiSound {
         make(awake, out);
       });
     },
+    isAwake: () => context?.state === 'running',
     menu(kind) {
       play(MENU_CUES[kind]);
     },

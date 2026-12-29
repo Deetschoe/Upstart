@@ -1,3 +1,4 @@
+import { createNamesLayer } from '../names/names-layer.js';
 import type { WorldLayerFactory } from '../runtime/world-layer.js';
 import { createSfFurnitureLayer } from '../world/sf-furniture-layer.js';
 
@@ -30,4 +31,5 @@ export const WORLD_LAYERS: readonly WorldLayerFactory[] = Object.freeze([
   createSfFurnitureLayer,
   createStreetLifeLayer,
   createSoundLayer,
+  createNamesLayer,
 ]);

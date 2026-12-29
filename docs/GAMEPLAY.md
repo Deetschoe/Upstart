@@ -730,6 +730,13 @@ meter (hidden at zero), the quick-bar strip with the phone at its end — the qu
 never the whole bag; see _Inventory_ — and a one-line context prompt that is almost always empty.
 While the police are after you there are also four stars in the top right: see _Being wanted_.
 
+**The street you are on is a street sign** in the bottom right corner (`names/corner-post.ts`): the street on
+the large plate, the next one that crosses it on the small one, turned the other way. A plate flips with a
+tick when you have turned into another street, never for one you only cross (`names/street-sense.ts`). In a
+park it is green with the park's name, on a freeway the number in its shield. It goes down indoors, high in the
+air, and while the phone, a panel or a conversation is up. The same plates stand on the corners around you; a car knocks
+them over.
+
 **The prompt line used to be a control legend and is not one any more.** It cycled through
 how to punch a bag, how to eat, how to fly and how to board a car — each true, each taught in
 the first thirty seconds, and each still on screen an hour later. That is the failure mode of
@@ -830,6 +837,10 @@ near as it was; zooming out shows the rest. All of the city down to Cesar Chavez
 are few. A press there puts the flag on the nearest place that can be reached. The phone's map has the same
 land.
 
+**Streets carry their names** (`names/map-names.ts`), along the street, the widest first and more of them the
+closer one is, never over a sign or another name. Highways have their shields. The street you are on is
+marked and its name stands on a plate. The phone's map does the same.
+
 **BART** is a blue line under Market Street and the bay to Berkeley, with a round stop at each station.
 The ones in the city take a waypoint like any place. Those outside it carry a small clock, and pressing one
 shows a train and **Coming soon**. There is no ride yet.
@@ -846,10 +857,11 @@ sights, friends, saved places and addresses, with the best on top and a letter o
 anything is typed it offers what was found last and what is near. Everything typed stays in the field.
 
 **An address** needs no service on the net. `content/sf/addresses.txt` holds the house numbers of 771
-streets, downloaded when the search is first opened, and `world/sf-addresses.ts` puts a number on its
+streets, downloaded when the search is first opened, and
+`addresses-outer.txt` those of the rest of the city. `world/sf-addresses.ts` puts a number on its
 side of the street, on the pavement in front of the nearest house. Half of them are within 1.3 m of the
-city's own point for that address and nine in ten within 5 m. One outside the model is "Not on this
-map".
+city's own point for that address and nine in ten within 5 m. A number
+the street does not have is "Not on this map".
 
 **Home and starred places** (`gameplay/saved-places.ts`) are kept in this browser under
 `upstart.places`, are on the map under every filter, and are sent to nobody. Any place on the map can be

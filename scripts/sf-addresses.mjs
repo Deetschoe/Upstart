@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * Writes down which house numbers are where on the streets of the San Francisco model, so that the
- * game's map can find an address without asking anybody.
+ * Writes down what the streets of San Francisco are called, where they run and which house numbers
+ * are where on them, so that the game can say which street somebody is on and find an address
+ * without asking anybody.
  *
- * Two lists of the city's own, both public domain (Open Data Commons PDDL, DataSF, City and County
- * of San Francisco), and both fetched whole:
+ * Four lists of the city's own, all public domain (Open Data Commons PDDL, DataSF, City and County
+ * of San Francisco), and all fetched whole:
  *
  * - "Streets - Active and Retired", 3psu-pn9h: every stretch of street between two corners, with
  *   the numbers it may have on its left and on its right.
@@ -12,25 +13,44 @@
  *   are. A block whose numbers may run to 1099 often stops at 1060, so a number placed by the first
  *   list alone is up to half a block out. Of the second only a few points a side are kept, those
  *   that a straight line between the others would miss.
+ * - "Recreation and Parks Properties", gtr9-ntp6: the outlines of the parks.
+ * - "Analysis Neighborhoods", j2bu-swwd: of it only the
+ *   Presidio, which is a national park and not the city's.
  *
- * Writes `content/sf/addresses.txt`, which is committed. A line with a letter in it is a street,
+ * Writes three files, which are committed, for the city from the ocean to the bay and from the
+ * northern piers to the foot of Bernal Heights.
+ *
+ * `content/sf/addresses.txt` is the numbers inside the model and `content/sf/addresses-outer.txt`
+ * those round it, in one form. A line with a letter in it is a street,
  * and the lines of nothing but numbers under it are its stretches, parts apart by a space: the left
  * side, the right side, each as `number:at` with commas between, `at` in hundredths of the stretch
  * and every number after the first as the step from the one before; then its corners in decimetres
  * of the engine's own frame, x and z, as such steps too. A side with nothing on it is a single `-`.
  * Read by `world/sf-addresses.ts`.
  *
- *   node scripts/sf-addresses.mjs [streets.json addresses.csv]    from disk, or fetched anew
+ * `content/sf/street-names.txt` is the names alone, small enough to be there from the start. A line
+ * with a letter in it is a street, one that starts with `~` a park or a place, and one that starts
+ * with `#` and a number a freeway. Under each are its lines: first how large a street it is, as the
+ * city counts it (2 major, 3 arterial, 4 collector, 5 residential, 6 anything less; 0 for an
+ * outline), then its corners in metres, each as the step from the one before. Every stretch that
+ * goes on into the next under the same name is one line with it. Read by `names/street-book.ts`.
+ *
+ *   node scripts/sf-addresses.mjs [streets.json addresses.csv parks.json areas.json]
+ *
+ * With files it reads them, and without it fetches them anew.
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const OUTPUT = join(ROOT, 'content/sf/addresses.txt');
+const CONTENT = join(ROOT, 'content/sf');
 const STREETS = 'https://data.sf.gov/resource/3psu-pn9h.json?$limit=50000';
 const ADDRESSES =
   'https://data.sf.gov/resource/3mea-di5p.csv?$select=address_number,cnn,longitude,latitude&$limit=500000';
+const PARKS =
+  'https://data.sf.gov/resource/gtr9-ntp6.json?$select=property_name,acres,shape&$limit=2000';
+const AREAS = 'https://data.sf.gov/resource/j2bu-swwd.json?nhood=Presidio';
 
 /** The model's zero in web mercator, as `sf-ways.mjs` found it. */
 const ORIGIN = { x: -13_627_020.152, y: 4_548_809.86 };
@@ -41,13 +61,14 @@ const { transform, engineBounds } = JSON.parse(
 
 /** Streets nobody lives on, and those only on paper. */
 const LEFT_OUT = /FREEWAY|PAPER|_TI$|_YBI$/;
-const NOT_A_STREET = new Set(['RAMP', 'HWY', 'XING']);
+const NOT_A_STREET = new Set(['RAMP', 'XING']);
+/** The one along the ocean is a street with houses, whatever it is called. */
+const isStreet = ({ street, st_type: type }) =>
+  !NOT_A_STREET.has(type) && (type !== 'HWY' || street === 'GREAT');
 /** A stretch is straight enough when no corner of it is further off than this. */
 const SLACK_M = 0.6;
 /** A narrow house, which is as near as a number has to be. */
 const PLACE_SLACK_M = 6;
-
-const round10 = (value) => Math.round(value * 10);
 
 function toEngine([lon, lat]) {
   const rad = Math.PI / 180;
@@ -57,8 +78,11 @@ function toEngine([lon, lat]) {
   return [x * s + offsetX, -y * s + offsetZ];
 }
 
-const isInside = ([x, z]) =>
-  x > engineBounds.minX && x < engineBounds.maxX && z > engineBounds.minZ && z < engineBounds.maxZ;
+const within = ({ minX, maxX, minZ, maxZ }, [x, z]) => x > minX && x < maxX && z > minZ && z < maxZ;
+const isInside = (point) => within(engineBounds, point);
+/** What there is to walk on round the model: the ocean, the bay, the piers, and Bernal Heights. */
+const AROUND = Object.freeze({ minX: -8600, maxX: 5400, minZ: -6200, maxZ: 3700 });
+const isAround = (point) => within(AROUND, point);
 
 const TYPES = {
   ST: 'St',
@@ -82,6 +106,7 @@ const TYPES = {
   STWY: 'Stairway',
   PSGE: 'Passage',
   PATH: 'Path',
+  HWY: 'Hwy',
   HL: 'Hill',
   // Only Stockton's has houses, on the street that goes over it.
   TUNL: 'St',
@@ -108,7 +133,7 @@ function nameOf({ street, st_type: type }) {
 }
 
 /** Leaves out the corners a straight line does as well without. */
-function thin(points) {
+function thin(points, slackM = SLACK_M) {
   if (points.length < 3) return points;
   const [a, b] = [points[0], points.at(-1)];
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
@@ -118,8 +143,8 @@ function thin(points) {
     const off = Math.abs((x - a[0]) * (b[1] - a[1]) - (z - a[1]) * (b[0] - a[0])) / long;
     if (off > worst) [worst, at] = [off, i];
   });
-  if (worst <= SLACK_M) return [a, b];
-  return [...thin(points.slice(0, at + 1)), ...thin(points.slice(at)).slice(1)];
+  if (worst <= slackM) return [a, b];
+  return [...thin(points.slice(0, at + 1), slackM), ...thin(points.slice(at), slackM).slice(1)];
 }
 
 /** How far along a line a point is, from 0 to 1, and which side of it: more than 0 is the right. */
@@ -187,19 +212,40 @@ function anchors(from, to, houses, lengthM) {
 }
 
 async function read() {
-  const [streets, addresses] = process.argv.slice(2);
-  if (streets !== undefined && addresses !== undefined) {
-    return [JSON.parse(await readFile(streets, 'utf8')), await readFile(addresses, 'utf8')];
-  }
-  const get = async (url) => {
+  const files = process.argv.slice(2);
+  const get = async (url, i) => {
+    if (files[i] !== undefined) return readFile(files[i], 'utf8');
     const response = await fetch(url, { headers: { 'user-agent': 'map-tool/1.0' } });
     if (!response.ok) throw new Error(`${url} answered ${response.status}.`);
-    return response;
+    return response.text();
   };
-  return [await (await get(STREETS)).json(), await (await get(ADDRESSES)).text()];
+  const [streets, csv, parks, areas] = await Promise.all(
+    [STREETS, ADDRESSES, PARKS, AREAS].map(get),
+  );
+  return [JSON.parse(streets), csv, JSON.parse(parks), JSON.parse(areas)];
 }
 
-const [segments, csv] = await read();
+/** Corners as the step from the one before, in whole units of `perM` to the metre. */
+function steps(points, perM) {
+  const whole = points.map(([x, z]) => [Math.round(x * perM), Math.round(z * perM)]);
+  return whole.flatMap(([x, z], i) => {
+    const [fromX, fromZ] = whole[i - 1] ?? [0, 0];
+    return i > 0 && x === fromX && z === fromZ ? [] : [x - fromX, z - fromZ];
+  });
+}
+
+const byName = ([a], [b]) => (a < b ? -1 : 1);
+
+async function save(file, head, lines) {
+  const text = [...head.map((line) => `# ${line}`), ...lines, ''].join('\n');
+  await writeFile(join(CONTENT, file), text);
+  console.log(`${file}: ${(Buffer.byteLength(text) / 1000).toFixed(0)} kB`);
+}
+
+const [segments, csv, parks, areas] = await read();
+
+// ---------------------------------------------------------------- the house numbers
+
 const housesOf = new Map();
 const [head, ...rows] = csv.split('\n').map((row) => row.replaceAll('"', '').split(','));
 const column = Object.fromEntries(head.map((name, i) => [name.trim(), i]));
@@ -212,13 +258,13 @@ for (const row of rows) {
   housesOf.get(cnn).push({ number, at });
 }
 
-const streets = new Map();
-let stretches = 0;
+const [inside, outside] = [new Map(), new Map()];
 for (const segment of segments) {
-  const { active, layer = '', st_type: type, line } = segment;
-  if (!active || LEFT_OUT.test(layer) || NOT_A_STREET.has(type) || line === undefined) continue;
+  const { active, layer = '', line } = segment;
+  if (!active || LEFT_OUT.test(layer) || !isStreet(segment) || line === undefined) continue;
   const points = line.coordinates.map(toEngine);
-  if (!points.some(isInside)) continue;
+  const streets = points.some(isInside) ? inside : points.some(isAround) ? outside : null;
+  if (streets === null) continue;
   const range = (from, to) => [Number(from) || 0, Number(to) || 0].sort((a, b) => a - b);
   const sides = [
     range(segment.lf_fadd, segment.lf_toadd),
@@ -241,32 +287,170 @@ for (const segment of segments) {
       .map(([number, at], i, all) => `${number - (all[i - 1]?.[0] ?? 0)}:${at}`)
       .join(',');
   });
-  const steps = thin(points).map(([x, z]) => [round10(x), round10(z)]);
-  const line2 = steps.flatMap(([x, z], i) => {
-    const [fromX, fromZ] = steps[i - 1] ?? [0, 0];
-    return [x - fromX, z - fromZ];
-  });
   const name = nameOf(segment);
   if (!streets.has(name)) streets.set(name, []);
   streets.get(name).push({
     from: Math.min(...sides.filter(([, to]) => to > 0).map(([from]) => from)),
-    text: [...sideText, ...line2].join(' '),
+    text: [...sideText, ...steps(thin(points), 10)].join(' '),
   });
-  stretches += 1;
 }
 
-const text = [
-  '# House numbers of San Francisco streets. DataSF 3psu-pn9h and 3mea-di5p, Open Data Commons PDDL.',
-  '# Written by scripts/sf-addresses.mjs, read by world/sf-addresses.ts.',
-  ...[...streets]
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .flatMap(([name, list]) => [
+for (const [file, streets] of [
+  ['addresses.txt', inside],
+  ['addresses-outer.txt', outside],
+]) {
+  await save(
+    file,
+    [
+      'House numbers of San Francisco streets. DataSF 3psu-pn9h and 3mea-di5p, Open Data Commons PDDL.',
+      'Written by scripts/sf-addresses.mjs, read by world/sf-addresses.ts.',
+    ],
+    [...streets]
+      .sort(byName)
+      .flatMap(([name, list]) => [
+        name,
+        ...list.sort((a, b) => a.from - b.from).map(({ text }) => text),
+      ]),
+  );
+}
+
+// ---------------------------------------------------------------- the names
+
+/** Ways into a hospital or a yard, car parks, two lanes of a port, and what has no name at all. */
+const NOT_A_NAME =
+  /^UNNAMED|ACCESS|EASEMENT|PARKING|^PUBLIC PARK$|TUNNEL$|^SERVICE$|LONG BRIDGE VARA|^FIFTH$|^SIXTH$|^PIER|RAMP|OVERPASS|UNDERPASS/;
+/** Lines somebody drew for a street that was never made, and the lanes of a car park. */
+const NOT_THERE = /PAPER|_TI$|_YBI$|UPROW|PARKING/;
+/** A corner this far off its street is not missed on a sign or a map. */
+const NAME_SLACK_M = 2;
+const OUTLINE_SLACK_M = 20;
+/** Under this a park is a few benches. */
+const PARK_ACRES = 1.4;
+
+const lengthOf = (points) =>
+  points.slice(1).reduce((m, b, i) => m + Math.hypot(b[0] - points[i][0], b[1] - points[i][1]), 0);
+
+/** Which way a line leaves the end of it that is at `key`. */
+function leaving(points, isStart) {
+  const [a, b] = isStart ? points : [points.at(-1), points.at(-2)];
+  const m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  return [(b[0] - a[0]) / m, (b[1] - a[1]) / m];
+}
+
+/** The same for an outline, whose ends are one point: from there to the furthest corner and back. */
+function thinRing(ring, slackM) {
+  const away = ring.map(([x, z]) => Math.hypot(x - ring[0][0], z - ring[0][1]));
+  const far = away.indexOf(Math.max(...away));
+  const [there, back] = [ring.slice(0, far + 1), ring.slice(far)];
+  return [...thin(there, slackM), ...thin(back, slackM).slice(1, -1)];
+}
+
+const keyOf = ([x, z]) => `${Math.round(x)} ${Math.round(z)}`;
+
+/** Lines that go on into one another, put together: the straightest way on, at every corner. */
+function joined(list) {
+  const open = list.map(({ points, size }) => ({ points, by: [[size, lengthOf(points)]] }));
+  for (;;) {
+    const ends = new Map();
+    for (const line of open) {
+      for (const isStart of [true, false]) {
+        const key = keyOf(isStart ? line.points[0] : line.points.at(-1));
+        if (!ends.has(key)) ends.set(key, []);
+        ends.get(key).push({ line, isStart });
+      }
+    }
+    let best = null;
+    for (const there of ends.values()) {
+      there.forEach((a, i) => {
+        for (const b of there.slice(i + 1)) {
+          if (a.line === b.line) continue;
+          const [ax, az] = leaving(a.line.points, a.isStart);
+          const [bx, bz] = leaving(b.line.points, b.isStart);
+          const straight = -(ax * bx + az * bz);
+          if (straight > (best?.straight ?? 0)) best = { a, b, straight };
+        }
+      });
+    }
+    if (best === null) break;
+    const { a, b } = best;
+    const first = a.isStart ? [...a.line.points].reverse() : a.line.points;
+    const then = b.isStart ? b.line.points : [...b.line.points].reverse();
+    a.line.points = [...first, ...then.slice(1)];
+    a.line.by.push(...b.line.by);
+    open.splice(open.indexOf(b.line), 1);
+  }
+  return open.map(({ points, by }) => {
+    const metres = new Map();
+    for (const [size, m] of by) metres.set(size, (metres.get(size) ?? 0) + m);
+    return { points, size: [...metres].sort((a, b) => b[1] - a[1])[0][0] };
+  });
+}
+
+const names = new Map();
+for (const segment of segments) {
+  const { active, layer = '', line, street, st_type: type, classcode } = segment;
+  if (!active || line === undefined || NOT_THERE.test(layer) || type === 'RAMP') continue;
+  const points = line.coordinates.map(toEngine);
+  if (points.length < 2 || !points.some(isAround)) continue;
+  const freeway = /^(?:HWY |I-)(\d+)(?: |$)/.exec(street)?.[1];
+  if (freeway === undefined && (!isStreet(segment) || type === 'VLY' || NOT_A_NAME.test(street))) {
+    continue;
+  }
+  if (freeway !== undefined && / TO | RAMP/.test(street)) continue;
+  const name = freeway === undefined ? nameOf(segment) : `#${freeway}`;
+  const known = Number(classcode);
+  const size = freeway === undefined ? (known >= 2 && known <= 5 ? known : 6) : 1;
+  if (!names.has(name)) names.set(name, []);
+  names.get(name).push({ points, size });
+}
+
+/** What people say, where the list has a file name, and the seven sections of one park. */
+const SAID = Object.freeze([
+  [/^Golden Gate Park.*$/i, 'Golden Gate Park'],
+  [/^Mission Dolores Park$/, 'Dolores Park'],
+  [/^Yacht Harbor and Marina Green$/, 'Marina Green'],
+  [/^Telegraph Hill.*$/, 'Pioneer Park'],
+  [/^Collis P /, ''],
+  [/^Father Alfred /, ''],
+  [/^Joseph L Alioto.*$/, 'Civic Center Plaza'],
+  [/^UN Plaza$/, 'United Nations Plaza'],
+  [/^Interior Greenbelt$/, 'Mount Sutro'],
+  [/ Rec Center$/, ' Playground'],
+]);
+const parkName = (name) => SAID.reduce((said, [from, to]) => said.replace(from, to), name);
+/** On another island, beside a road, or a name nobody would know it by. */
+const NOT_A_PARK =
+  /^Rowing|^Clipper Cove|^Buckeye|^Treasure|^Signal|^Panorama|^Chapel|^Willow|^Rocky|^Cityside|^Hawk|^Park Presidio|^\d/;
+const places = new Map();
+const outlined = (name, { coordinates }) => {
+  for (const [outline] of coordinates) {
+    const points = thinRing(outline.map(toEngine), OUTLINE_SLACK_M);
+    if (points.length < 3 || !points.some(isAround)) continue;
+    if (!places.has(name)) places.set(name, []);
+    places.get(name).push(`0 ${steps(points, 1).join(' ')}`);
+  }
+};
+for (const { property_name: name, acres, shape } of parks) {
+  if (shape === undefined || Number(acres) < PARK_ACRES || NOT_A_PARK.test(name)) continue;
+  outlined(`~${parkName(name)}`, shape);
+}
+for (const { nhood, the_geom: shape } of areas) {
+  if (nhood === 'Presidio') outlined('~The Presidio', shape);
+}
+
+await save(
+  'street-names.txt',
+  [
+    'Names of San Francisco streets and parks. DataSF 3psu-pn9h, gtr9-ntp6 and j2bu-swwd, Open Data Commons PDDL.',
+    'Written by scripts/sf-addresses.mjs, read by names/street-book.ts.',
+  ],
+  [
+    ...[...names].sort(byName).flatMap(([name, list]) => [
       name,
-      ...list.sort((a, b) => a.from - b.from).map(({ text }) => text),
+      ...joined(list)
+        .sort((a, b) => lengthOf(b.points) - lengthOf(a.points))
+        .map(({ points, size }) => `${size} ${steps(thin(points, NAME_SLACK_M), 1).join(' ')}`),
     ]),
-  '',
-].join('\n');
-await writeFile(OUTPUT, text);
-console.log(
-  `${streets.size} streets, ${stretches} stretches, ${(Buffer.byteLength(text) / 1024).toFixed(0)} KB`,
+    ...[...places].sort(byName).flatMap(([name, list]) => [name, ...list]),
+  ],
 );

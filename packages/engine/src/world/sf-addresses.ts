@@ -12,6 +12,8 @@ import { STAND_M } from '../places/doors.js';
 import { nameFit, plainWords } from './fuzzy.js';
 
 export const ADDRESSES_URL = '/content/sf/addresses.txt';
+/** The rest of the city, round the model. Written in the same way. */
+export const OUTER_ADDRESSES_URL = '/content/sf/addresses-outer.txt';
 
 /** A place on a street, before it is known what is built there. */
 export interface StreetSpot {
@@ -104,6 +106,8 @@ const TYPES: Readonly<Record<string, string>> = Object.freeze({
   circle: 'cir',
   plaza: 'plaza',
   plz: 'plaza',
+  hwy: 'hwy',
+  highway: 'hwy',
 });
 const TYPE_WORDS = Object.freeze(Object.keys(TYPES));
 
@@ -279,9 +283,9 @@ function cornerOf(a: Street, b: Street, near: { readonly x: number; readonly z: 
   return best;
 }
 
-/** Reads the whole list once. Its stretches are only read of the streets somebody asks for. */
+/** Reads the whole list once, or both lists one after the other. Its stretches are only read of the streets somebody asks for. */
 export function createAddressBook(text: string): AddressBook {
-  const streets: Street[] = [];
+  const streets = new Map<string, Street & { readonly lines: string[] }>();
   let lines: string[] = [];
   for (const line of text.split('\n')) {
     if (line === '' || line.startsWith('#')) continue;
@@ -289,9 +293,14 @@ export function createAddressBook(text: string): AddressBook {
       lines.push(line);
       continue;
     }
-    lines = [];
-    const { name, type } = parts(wordsOf(line));
-    streets.push({ name: line, words: name, type, lines });
+    // A street that leaves the model goes on in the other list.
+    let street = streets.get(line);
+    if (street === undefined) {
+      const { name, type } = parts(wordsOf(line));
+      street = { name: line, words: name, type, lines: [] };
+      streets.set(line, street);
+    }
+    ({ lines } = street);
   }
 
   function streetsLike(
@@ -302,7 +311,7 @@ export function createAddressBook(text: string): AddressBook {
     // "steiner s" is somebody on the way to "steiner street".
     const isTyping =
       type === '' && name.length > 1 && TYPE_WORDS.some((word) => word.startsWith(last));
-    return streets
+    return [...streets.values()]
       .map((street) => {
         const whole = nameFit(name, street.words);
         const begun = isTyping ? nameFit(name.slice(0, -1), street.words) * 0.98 : 0;
@@ -405,13 +414,16 @@ export function frontOf(spot: StreetSpot, ground: FrontGround): Front {
 
 let book: Promise<AddressBook> | null = null;
 
+async function textAt(url: string): Promise<string> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url} answered ${response.status}.`);
+  return response.text();
+}
+
 /** Fetched the first time somebody searches, and once. A failure is forgotten, to be tried again. */
 export function loadAddressBook(): Promise<AddressBook> {
-  book ??= fetch(ADDRESSES_URL)
-    .then(async (response) => {
-      if (!response.ok) throw new Error(`${ADDRESSES_URL} answered ${response.status}.`);
-      return createAddressBook(await response.text());
-    })
+  book ??= Promise.all([ADDRESSES_URL, OUTER_ADDRESSES_URL].map(textAt))
+    .then((texts) => createAddressBook(texts.join('\n')))
     .catch((error: unknown) => {
       book = null;
       throw error;

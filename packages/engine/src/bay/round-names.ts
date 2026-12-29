@@ -1,6 +1,7 @@
 /** The names on the land round the game, and how names of any kind find room on a map. */
 
 import type { MapName } from '../airport/map-art.js';
+import type { MapBox } from '../names/map-names.js';
 import { FONT } from '../ui/map-look.js';
 import { mapScreenX, mapScreenY, type MapView } from '../ui/map-view.js';
 import { INK, INK_SOFT } from '../ui/paper.js';
@@ -51,23 +52,16 @@ export const ROUND_NAMES: readonly RoundName[] = Object.freeze([
   land('Walnut Creek', 31100, -14100, 70000, 9000),
 ]);
 
-interface Box {
-  readonly left: number;
-  readonly right: number;
-  readonly top: number;
-  readonly bottom: number;
-}
-
-/** Writes the names there is room for, the first ones first. */
+/** Writes the names there is room for, the first ones first, and says where they are. */
 export function paintNames(
   ctx: CanvasRenderingContext2D,
   view: MapView,
   ratio: number,
   spanM: number,
   names: readonly RoundName[],
-): void {
+): readonly MapBox[] {
   const { width, height } = ctx.canvas;
-  const taken: Box[] = [];
+  const taken: MapBox[] = [];
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   for (const each of names) {
@@ -105,4 +99,5 @@ export function paintNames(
     ctx.fillStyle = each.isWater === true ? '#2c5f77' : each.soft === true ? INK_SOFT : INK;
     ctx.fillText(each.text, left, py);
   }
+  return taken;
 }

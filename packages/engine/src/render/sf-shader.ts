@@ -14,10 +14,10 @@ import type { Material, WebGLProgramParametersWithUniforms } from 'three';
 
 import { SF_SHEET_Y, SF_SUNK_BRIDGE } from '../world/sf-sea.js';
 import { CITY_FRAGMENT_HEAD, CITY_UNIFORMS } from './city-shader.js';
-import { MODEL_BOX } from '../outer/ground.js';
+import { FOOT_Z, MODEL_BOX } from '../outer/ground.js';
 import { VICTORIAN_GLSL, VICTORIAN_UNIFORMS, VICTORIAN_VERTEX } from './victorian-shader.js';
 import { BAY_DRIFT, BAY_NOW_GLSL } from '../bay/fog.js';
-import { AIR_WASH, SKY_OVER } from './sky-paint.js';
+import { AIR_MOST, AIR_WASH, SKY_OVER } from './sky-paint.js';
 import {
   FRAME_SPARE_M,
   SF_GROUND_GLSL,
@@ -455,19 +455,22 @@ void sfLandmark(inout vec3 colour, inout vec3 glow, float gleam) {
 `;
 
 /**
- * three's own fog, less of it on the upper floors of a landmark. The haze over the airport land
- * comes down to a couple of kilometres (`airport/peninsula.ts`), and in it the tallest thing in the
- * city was a ghost paler than the sky. Real haze lies low, and the towers stand out of it.
+ * three's own fog, but reaching as far as the city can be seen however thick it lies over the land
+ * to the south. That one comes down to two kilometres (`airport/peninsula.ts`), and from the south
+ * Mission it stood across Market Street like a wall, with whatever was let off it hanging above.
+ * Here every storey of a house and every house of a street is as far gone as its distance says, so
+ * nothing is ever cut in two. Further south the city goes with the land in front of it.
  */
 const FRAGMENT_FOG = /* glsl */ `
 #ifdef USE_FOG
   vec3 bare = gl_FragColor.rgb;
-  float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
-  if (vSurfaceB.x > 9.5 && vSurfaceB.x < 19.5) {
-    // Gone all the same before the camera stops drawing.
-    float late = max(smoothstep(3050.0, 3550.0, vFogDepth), 0.25 * fogFactor);
-    fogFactor = mix(fogFactor, late, smoothstep(40.0, 280.0, vSurfaceA.y));
-  }${AIR_WASH}  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+  float seenM = mix(max(fogFar, 3500.0), fogFar, smoothstep(${(FOOT_Z - 100).toFixed(1)}, ${(FOOT_Z + 700).toFixed(1)}, cameraPosition.z));
+  // The land beside it keeps the thicker air, and seen from the hills the one would end in a line.
+  float beside = smoothstep(${(FOOT_Z - 900).toFixed(1)}, ${FOOT_Z.toFixed(1)}, vCityPosition.z);
+  beside *= 1.0 - smoothstep(${FOOT_Z.toFixed(1)}, ${(FOOT_Z + 450).toFixed(1)}, cameraPosition.z);
+  seenM = mix(seenM, fogFar, beside);
+  float fogFactor = ${AIR_MOST.toFixed(2)} * smoothstep(fogNear, seenM, vFogDepth);
+  fogFactor *= mix(1.0, ${(1 / AIR_MOST).toFixed(4)}, beside);${AIR_WASH}  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
   // The sheet of water in the model runs on into the one round it.
   if ((abs(vCityPosition.y - SF_SHEET_Y * 0.5) < 0.022 && vSurfaceB.x > 8.5 && vSurfaceB.x < 9.5) || sfSunk(vCityPosition)) {
     gl_FragColor.rgb = bayWater(bare, vFogDepth, fogColor, cityNight);

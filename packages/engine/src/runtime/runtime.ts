@@ -4121,7 +4121,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     groundAt: groundHeightAt,
     streetAt: drivableHeightAt,
     wheelAt: wheelHeightAt,
-    pavementAt: (x, z, nearY) => (sfPreview === null ? null : roadSurface.heightAt(x, z, nearY)),
+    pavementAt(x: number, z: number, nearY: number): number | null {
+      if (sfPreview === null) return null;
+      const drawn = roadSurface.heightAt(x, z, nearY);
+      if (drawn !== null || (layers?.laidAt(x, z) ?? null) === null) return drawn;
+      // A street that a layer has laid is drawn from the very heights it answers with.
+      return layers?.landAt(x, z) ?? null;
+    },
     isRoad(x: number, z: number): boolean | null {
       const laid = layers?.laidAt(x, z) ?? null;
       if (laid !== null) return laid === 'road';
@@ -4147,6 +4153,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     roads: () => layers?.roads() ?? [],
     room: () => layers?.room ?? null,
+    isCovered: () =>
+      map.open ||
+      inventoryScreen.open ||
+      (layers?.phoneOut ?? null) !== null ||
+      (layersBusy() && layers?.inSeat !== true),
     note(text: string): void {
       hud.note(text);
       mixer.cue('note');

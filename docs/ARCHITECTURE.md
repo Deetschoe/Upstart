@@ -136,6 +136,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
 | `alamo`    | `layers/alamo-layer.ts`    | `alamo/`       |
 | `sights`   | `layers/sights-layer.ts`   | `sights/`      |
 | `bridge`   | `layers/bridge-layer.ts`   | `bridge/`      |
+| `names`    | `names/names-layer.ts`     | `names/`       |
 | `sound`    | `layers/sound-layer.ts`    | `audio/`       |
 
 - `WorldHost` is what the runtime lends a layer: the scene, its budget and materials, sound,
@@ -187,7 +188,9 @@ they come near the far shores, which are only painted.
 **What is round the city is `bay/`.** `far-land.ts` is the hills, islands, bridges and lamps of the whole Bay
 Area: three draws and about 12,000 triangles, with their depth folded in behind the world's, so that the world
 always stands in front. The land comes right after the sky and its see-through sheets of fog after the world. `scripts/bay-round.mjs` makes its two data files, the hills
-from USGS 3DEP and the map from Census shore lines and roads, with the parks from OpenStreetMap. The fog over
+from USGS 3DEP and the map from Census shore lines and roads, with the parks from OpenStreetMap. The towers
+of downtown are in it a second time, for whoever is further from them than the camera draws. They and the real
+ones stop at the same share of air (`AIR_MOST`, `render/sky-paint.ts`), or one of the two hangs in the sky. The fog over
 the southern hills and Twin Peaks (`fog.ts`) is not a thing in the scene. It is a layer with a place, a depth and
 a top, and the shaders of the houses, the ground, the cars and the hills each work out how much of it lies
 before them. So it covers nothing twice, a hill taller than it is an island in it, and driving in is the same
@@ -209,15 +212,17 @@ there is depends on the quarter. `keepDoorsClean` keeps it off the companies' do
 ### City data
 
 The game does not load `san_francisco_california_usa.glb`. `scripts/optimise-sf.mjs` turns it into
-two files in `content/sf/`, `scripts/sf-furniture.mjs` adds a third and `scripts/sf-addresses.mjs` a
-fourth. They belong in the repository:
+two files in `content/sf/`, `scripts/sf-furniture.mjs` adds a third and `scripts/sf-addresses.mjs` the
+last three. They belong in the repository:
 
-| File            | Size    | Holds                                                                        |
-| --------------- | ------- | ---------------------------------------------------------------------------- |
-| `city.bin`      | 23.8 MB | The city in 500 m squares, each at three levels of detail, and the landmarks |
-| `ground.bin`    | 2.5 MB  | Heights every 2 m, and what each of those cells is                           |
-| `furniture.bin` | 0.2 MB  | Where the trees, lamps, benches, bins and shelters stand                     |
-| `addresses.txt` | 0.3 MB  | House numbers along the streets, downloaded when the map's search is opened  |
+| File                  | Size    | Holds                                                                                      |
+| --------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `city.bin`            | 23.8 MB | The city in 500 m squares, each at three levels of detail, and the landmarks               |
+| `ground.bin`          | 2.5 MB  | Heights every 2 m, and what each of those cells is                                         |
+| `furniture.bin`       | 0.2 MB  | Where the trees, lamps, benches, bins and shelters stand                                   |
+| `addresses.txt`       | 0.3 MB  | House numbers along the streets, downloaded when the map's search is opened                |
+| `addresses-outer.txt` | 0.3 MB  | The same for the rest of the city, from the ocean to the southern hills, right after it    |
+| `street-names.txt`    | 0.1 MB  | Every street of the city with its name, width and course, and the parks. 45 KB on the wire |
 
 **The streets have one plan.** The model has no usable ones, so they come from
 `content/osm/san-francisco-ways.txt`: OpenStreetMap's streets and paths in a compact form, 1.0 MB, which
@@ -228,8 +233,14 @@ city and to the one that makes the traffic lanes. `world/sf-land.ts` first level
 where the survey under the model had measured roofs, and lowers the towers with it.
 
 **House numbers** are the city's own: DataSF's street centrelines (`3psu-pn9h`) and its list of
-addresses (`3mea-di5p`), both Open Data Commons PDDL. The script turns them into metres and leaves out
-what is off the model. The game never asks a service where an address is.
+addresses (`3mea-di5p`), both Open Data Commons PDDL. The script turns them into metres and keeps
+the city from the ocean to the Bay, down to z 3600. The game never asks a service where an address is.
+
+**Street names have one book.** `names/street-book.ts` reads `street-names.txt`, and the sign on the screen,
+the signs on the corners and the names on the maps all ask it, so they cannot disagree. It needs nothing to be
+built: a street is known where there is no road yet. The signs on the corners (`names/corner-signs.ts`) are one
+mesh with one canvas for the names around, one draw call, and look for a free piece of pavement
+(`corner-spots.ts`) a corner at a time. The Mission's own world asks with `BAKE_SHIFT` taken off.
 
 **The land has a plan too.** `content/osm/san-francisco-land.txt`, which `node scripts/sf-land-use.mjs`
 fetches again, says what is park, square, car park, pier, beach or sea. `world/sf-cut.ts` cuts the

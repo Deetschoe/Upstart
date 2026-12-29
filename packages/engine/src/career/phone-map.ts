@@ -11,6 +11,8 @@ import { groupingScale, groupPins, type PinGroup } from '../ui/map-groups.js';
 import { createMapHand } from '../ui/map-hand.js';
 import type { MapCanvas } from '../ui/map-land.js';
 import {
+  coveredBy,
+  coveredKey,
   paintPins,
   paintPlayer,
   paintRoute,
@@ -25,6 +27,7 @@ import {
   mapViewFor,
   windowOf,
   zoomAbout,
+  type MapBounds,
   type MapLimits,
   type MapLook,
   type MapView,
@@ -108,6 +111,8 @@ export function createPhoneMap(options: PhoneMapOptions): PhoneMap {
   let groups: readonly PinGroup[] = [];
   let signs: readonly Sign[] = [];
   let isLandDirty = true;
+  let covered: readonly MapBounds[] = [];
+  let coveredFor = '';
   let groupedFor: readonly unknown[] = [];
   let paintedFor = '';
   let paintedWay: ArrayLike<number> | null = null;
@@ -332,7 +337,7 @@ export function createPhoneMap(options: PhoneMapOptions): PhoneMap {
         if (land.grow(source, look, landOn, stillMs, forMs)) isLandDirty = true;
         if (isLandDirty) {
           isLandDirty = false;
-          land.paint(source, look, view, landOn);
+          land.paint(source, look, view, landOn, covered);
         }
       }
       if (signsOn === null) return;
@@ -349,6 +354,10 @@ export function createPhoneMap(options: PhoneMapOptions): PhoneMap {
       signsOn.ctx.clearRect(0, 0, signsOn.wide, signsOn.high);
       if (leads !== null) paintRoute(signsOn, view, leads);
       signs = paintPins(signsOn, view, { groups, picked, hovered: null, waypoint });
+      covered = coveredBy(signs, view, ratio);
+      const covers = coveredKey(covered, view.scale / ratio);
+      if (covers !== coveredFor) isLandDirty = true;
+      coveredFor = covers;
       paintPlayer(signsOn, view, at);
     },
   };
