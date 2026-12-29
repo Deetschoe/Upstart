@@ -194,7 +194,12 @@ export interface Lot {
   readonly trade: number;
   /** The end walls, front to back on the `[0]` side and on the `[1]` side, are painted. */
   readonly murals: readonly [boolean, boolean];
+  /** Drawn by hand, and by whom: `home/facade.ts`. */
+  readonly landmark?: 'home';
 }
+
+/** The player's own house stands here on the east side of Valencia, half way down the block. */
+const HOME_AT_V = 671;
 
 const PAINTS: readonly number[] = Object.freeze([
   0xe8d9b5, 0xd7e3dc, 0xe9c7b0, 0xc9d6e6, 0xefe6d3, 0xd9c3d6, 0xc6d9b8, 0xf0d9a0, 0xdcb7a6, 0xbfd3d6,
@@ -304,6 +309,13 @@ function fillRow(
       Math.abs(southwards - ALLEY.v) < 16 &&
       corners.some(([u]) => u > ALLEY.minU - 1 && u < ALLEY.maxU + 1);
     const wide = to - from;
+    if (front === 'w' && street === 'Valencia') {
+      const [, northwards] = corners[1];
+      if (northwards <= HOME_AT_V && southwards > HOME_AT_V) {
+        lots.push(homeLot(corners, row, slot, wide, deep));
+        continue;
+      }
+    }
     lots.push(
       Object.freeze({
         corners: Object.freeze(corners),
@@ -326,6 +338,34 @@ function fillRow(
     );
   }
 }
+
+/**
+ * Three floors over a shop, in a colour nobody else on the street has. The seed is one the wall
+ * shader makes three bays of, with cream round the windows and no fire escape before them.
+ */
+const homeLot = (
+  corners: Lot['corners'],
+  row: number,
+  slot: number,
+  wide: number,
+  deep: number,
+): Lot =>
+  Object.freeze({
+    corners: Object.freeze(corners),
+    front: 'w',
+    street: 'Valencia',
+    row,
+    slot,
+    wide,
+    deep,
+    use: 'shop',
+    storeys: 3,
+    colour: 0x3f7f86,
+    seed: 0.36,
+    trade: 0,
+    murals: Object.freeze([false, false] as const),
+    landmark: 'home',
+  });
 
 const DEEP_M = 22;
 const SHORT_M = 15;

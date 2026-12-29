@@ -4,15 +4,11 @@ import { PLACE_SITES, type SiteId } from '../gameplay/place-sites.js';
 import type { WorldKind } from '../runtime/world-layer.js';
 import { CAFE_DOORS } from './cafe-doors.js';
 import { CAFE_SLOTS, hasPlan, type CafeId } from './cafe-registry.js';
+import { beside, type WallFoot } from './wall-foot.js';
+
+export { beside, fromDoor, type WallFoot } from './wall-foot.js';
 
 export type PlaceId = SiteId | CafeId;
-
-/** The foot of the wall in the middle of a door, facing out of it. Forward is `(sin θ, cos θ)`. */
-export interface WallFoot {
-  readonly x: number;
-  readonly z: number;
-  readonly headingRad: number;
-}
 
 export interface Door extends WallFoot {
   readonly id: PlaceId;
@@ -38,19 +34,6 @@ export const STAND_M = 1.35;
  * last step up to any wall is a square with the roof in it. `place-cafes.mjs` knows the number.
  */
 export const DOORSTEP_M = 2.3;
-
-/** A point beside a door: metres along the wall, and metres out from it. */
-export function beside(foot: WallFoot, alongM: number, outM: number): { x: number; z: number } {
-  const [sin, cos] = [Math.sin(foot.headingRad), Math.cos(foot.headingRad)];
-  return { x: foot.x + cos * alongM + sin * outM, z: foot.z - sin * alongM + cos * outM };
-}
-
-/** The other way round: where a point is, seen from a door. */
-export function fromDoor(foot: WallFoot, x: number, z: number): { along: number; out: number } {
-  const [sin, cos] = [Math.sin(foot.headingRad), Math.cos(foot.headingRad)];
-  const [dx, dz] = [x - foot.x, z - foot.z];
-  return { along: dx * cos - dz * sin, out: dx * sin + dz * cos };
-}
 
 function shopDoor(id: SiteId, name: string): Door {
   const site = PLACE_SITES[id];

@@ -10,10 +10,11 @@ import type { HeightGrid } from '../airport/land.js';
 import { lineWidth } from '../airport/lettering.js';
 import { Shape, SKIN, type Lay, type Plan } from '../airport/shape.js';
 import { writeOn } from '../airport/signs.js';
+import { drawHome } from '../home/facade.js';
 
 import {
   ALLEY, CROSSINGS, inPark, REGION, STRETCHES, toPlan, toWorld, TURN_RAD, VALENCIA,
-  VALENCIA_U,  type Street, type Stretch,
+  VALENCIA_U, type Street, type Stretch,
 } from './plan.js'; // prettier-ignore
 import { palms } from './park-plan.js';
 import { deckOf, drawParklet, parklets } from './parklets.js';
@@ -387,6 +388,10 @@ function front(shape: Shape, house: House): void {
     b[1] - dz * along - dx * out,
   ];
   const facing = Math.atan2(dz, -dx);
+  if (lot.landmark === 'home') {
+    drawHome(shape, house, at, facing);
+    return;
+  }
   const [cx, cz] = at(wide / 2, 0.12);
   shape.box(cx, topY - 0.5, cz, wide, 0.55, 0.62, 0xf2ede2, SKIN.plain, facing, true);
 
