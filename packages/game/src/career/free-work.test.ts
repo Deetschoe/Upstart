@@ -71,7 +71,8 @@ describe('work in free roam', () => {
     expect(none).toBeNull();
     expect(noWork).toBe(CLOSED_AT_NIGHT);
     const jobs = career.phone().find(({ app }) => app === 'jobs')?.rows ?? [];
-    expect(jobs.filter(({ job }) => job?.isNight === true)).toHaveLength(1);
+    expect(jobs.length).toBeGreaterThan(1);
+    expect(jobs.every(({ job }) => job?.isNight === true)).toBe(true);
 
     const { paidDollars } = career.finish({
       shiftId: work.shiftId,

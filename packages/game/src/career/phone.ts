@@ -14,7 +14,7 @@ import type {
   PhoneRowLook,
   PhoneTalk,
 } from '@upstart/engine';
-import type { CompanyRecord } from '@upstart/shared';
+import { CLOSED_AT_NIGHT, type CompanyRecord } from '@upstart/shared';
 
 import {
   DAYS_A_WEEK,
@@ -211,6 +211,8 @@ function ownJob(
 }
 
 function openJob(state: CareerState, opening: Opening): PhoneJob {
+  // Whoever is at the front still says yes. There is no interview, and no work before the morning.
+  const isNight = state.slot >= DAY_SPENT;
   const { company: where, role, missing, interview } = opening;
   const { title, payDollars } = ROLES[role];
   const isAsked = state.interview?.companyId === where.id;
@@ -226,10 +228,12 @@ function openJob(state: CareerState, opening: Opening): PhoneJob {
   const isLocked = stamp === 'locked';
   const steps = [
     ...(isLocked ? [step('lock', missing.join(' '))] : []),
+    ...(isNight && interview ? [step('moon', CLOSED_AT_NIGHT)] : []),
     step('pin', `Go to ${where.name}.`),
     step('person', `Ask ${frontOf(where).name} at the front desk.`),
     ...(interview ? [step('talk', 'An interview: two questions.')] : []),
     step('check', 'The desk is yours.'),
+    ...(isNight && !interview ? [step('moon', CLOSED_AT_NIGHT)] : []),
   ];
   return {
     companyId: where.id,
@@ -238,6 +242,7 @@ function openJob(state: CareerState, opening: Opening): PhoneJob {
     payDollars,
     stamp,
     steps: stepsFrom(isAsked ? 2 : 0, steps),
+    ...(isNight ? { isNight } : {}),
   };
 }
 

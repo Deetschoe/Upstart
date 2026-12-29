@@ -209,7 +209,7 @@ export interface PhoneJob {
     readonly says: string;
     readonly state: 'done' | 'now' | 'next';
   }[];
-  /** Theirs already, and closed until the morning. */
+  /** Closed until the morning: there is no work there before that. */
   readonly isNight?: boolean;
 }
 export interface PhoneRowLook {
