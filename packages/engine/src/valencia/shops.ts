@@ -9,9 +9,9 @@
  */
 
 export type Goods =
-  | 'bags' | 'bar' | 'bikes' | 'books' | 'bread' | 'burritos' | 'cards' | 'cats' | 'chocolate'
-  | 'clothes' | 'coffee' | 'curios' | 'curry' | 'dumplings' | 'eyewear' | 'film' | 'hardware'
-  | 'homeware' | 'icecream' | 'knives' | 'market' | 'music' | 'pirate' | 'pizza' | 'plants'
+  | 'bags' | 'bar' | 'bikes' | 'biryani' | 'books' | 'bread' | 'burritos' | 'cards' | 'cats'
+  | 'chocolate' | 'clothes' | 'coffee' | 'curios' | 'curry' | 'dosa' | 'dumplings' | 'eyewear'
+  | 'film' | 'hardware' | 'homeware' | 'icecream' | 'knives' | 'market' | 'music' | 'pirate' | 'pizza' | 'plants'
   | 'records' | 'sandwiches' | 'scent' | 'shoes' | 'stage' | 'tacos' | 'tea' | 'zines'; // prettier-ignore
 
 /** The hands the signs are lettered in: `lettering.ts`. */
@@ -42,6 +42,8 @@ export interface Shop {
   /** Minutes past midnight. Past 1440 is the small hours. */
   readonly open: number;
   readonly close: number;
+  /** Opens a second time, for dinner, after shutting for the afternoon. */
+  readonly again?: { readonly open: number; readonly close: number };
   /** A room of the game stands behind this front: its id among the cafés. */
   readonly room?: 'arizmendi' | 'dumpling-story';
   /** Two half-timbered gables on the wall over it. */
@@ -49,7 +51,9 @@ export interface Shop {
 }
 
 const h = (hours: number): number => hours * 60;
-type Rest = Partial<Pick<Shop, 'hangs' | 'room' | 'base' | 'gables'>>;
+type Rest = Partial<Pick<Shop, 'hangs' | 'room' | 'base' | 'gables'>> & {
+  readonly again?: readonly [number, number];
+};
 const shop = (
   at: number,
   name: string,
@@ -74,6 +78,9 @@ const shop = (
     open: h(open),
     close: h(close),
     hangs: rest.hangs ?? true,
+    ...(rest.again === undefined
+      ? {}
+      : { again: Object.freeze({ open: h(rest.again[0]), close: h(rest.again[1]) }) }),
     ...(rest.room === undefined ? {} : { room: rest.room }),
     ...(rest.gables === undefined ? {} : { gables: rest.gables }),
   });
@@ -124,6 +131,8 @@ export const SHOPS: readonly Shop[] = Object.freeze([
     null, 'left', [7, 19]),
   shop(1062, 'The Marsh', 'stage', [0x5a1d2c, 0xd6a24a], [0xffdf8f, 0x3b121d, 'inline'],
     cloth('flat', 0x3b121d), 'middle', [18, 23]),
+  shop(1142, 'NTR Biryani', 'biryani', [0x24201e, 0xf4c430], [0x24201e, 0xf4c430, 'block'],
+    cloth('flat', 0xb8281f), 'right', [11.5, 14.5], { base: 0xb8281f, again: [17, 22] }),
   shop(1146, 'U-Save Plumbing and Hardware', 'hardware', [0xf0d14a, 0x1d3f86], [0xffffff, 0x1d3f86, 'block'],
     null, 'middle', [8, 18]),
   shop(1186, 'Ceré Tea', 'tea', [0xdce6cf, 0x51684b], [0x3e5539, 0xf4f3e6, 'thin'],
@@ -151,14 +160,17 @@ export const SHOPS: readonly Shop[] = Object.freeze([
     cloth('slope', 0xc53b35, 0xfaf5e8), 'right', [11, 21]),
   shop(999, 'Valencia Whole Foods', 'market', [0x3f7d44, 0xf6ecc9], [0xfdf5d6, 0x3f7d44, 'slab'],
     cloth('slope', 0x3f7d44), 'left', [8, 21]),
-  shop(1007, 'Udupi Palace', 'curry', [0xe08a2c, 0x6d2434], [0xffe4a0, 0x6d2434, 'gilt'],
-    cloth('scallop', 0x6d2434, 0xe9a23f), 'middle', [11, 22]),
+  // Three Indian kitchens, and no two alike: dosas, curries, and biryani by the pot.
+  shop(1007, 'Udupi Palace', 'dosa', [0xec9a2a, 0x7a2531], [0xffefc2, 0x2c6b3b, 'round'],
+    null, 'middle', [9, 21], { base: 0x7a2531 }),
   shop(1031, 'The New Wheel', 'bikes', [0x20425f, 0xf2efe6], [0x20425f, 0xf4f1e8, 'grotesk'],
     null, 'right', [11, 18]),
   shop(1055, 'Stranded Records', 'records', [0x1c1d22, 0xf0a32c], [0xf0a32c, 0x1c1d22, 'inline'],
     null, 'left', [11, 20]),
   shop(1077, 'Valencia Cyclery', 'bikes', [0xb83a2a, 0xf4ecd9], [0xf9f0da, 0x1f4e8a, 'block'],
     cloth('slope', 0x1f4e8a, 0xf4ecd9), 'middle', [10, 18]),
+  shop(1101, 'Aditi Indian Cuisine', 'curry', [0x6a1f4e, 0xe0ae52], [0xffdc90, 0x4a1238, 'gilt'],
+    cloth('dome', 0x1f7a80, 0xe0ae52), 'middle', [11.5, 14.5], { again: [17, 22] }),
   shop(1109, 'Radio Habana', 'bar', [0xc2453a, 0xf0c35a], [0xffe3a1, 0x1d5b6b, 'brush'],
     null, 'left', [17, 26]),
   shop(1173, 'Needles and Pens', 'zines', [0xf0ece0, 0x26262b], [0x26262b, 0xf3e06a, 'condensed'],
@@ -170,6 +182,7 @@ export const SHOPS: readonly Shop[] = Object.freeze([
 ]); // prettier-ignore
 
 /** After two even the bars are shut. */
-export function isOpen({ open, close }: Shop, minutes: number): boolean {
+export function isOpen({ open, close, again }: Shop, minutes: number): boolean {
+  if (again !== undefined && minutes >= again.open && minutes < again.close) return true;
   return (minutes >= open && minutes < close) || minutes + 1440 < close;
 }

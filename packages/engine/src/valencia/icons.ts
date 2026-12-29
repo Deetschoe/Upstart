@@ -125,6 +125,17 @@ const DRAWN: Readonly<Record<Goods, Draw>> = Object.freeze({
   },
   bar: glass,
   bikes: wheel,
+  biryani: (c, ink, ground) => {
+    // The pot upside down on its plate, and the rice it leaves standing.
+    pill(c, ink, 14, 76, 72, 7, 3);
+    c.fillStyle = ink;
+    c.beginPath();
+    c.arc(50, 73, 30, Math.PI, 0);
+    c.fill();
+    for (const [x, y] of [[36, 64], [47, 54], [58, 63], [66, 68], [45, 69]] as const) line(c, ground, 3.5, [x - 3, y + 2], [x + 3, y - 2]); // prettier-ignore
+    shape(c, ink, [50, 41], [40, 34], [42, 22], [52, 30]);
+    shape(c, ink, [51, 41], [54, 26], [66, 22], [63, 35]);
+  },
   books: book,
   bread: loaf,
   burritos: (c, ink, ground) => {
@@ -166,10 +177,27 @@ const DRAWN: Readonly<Record<Goods, Draw>> = Object.freeze({
     pill(c, ink, 46, 30, 8, 36, 4);
   },
   curry: (c, ink, ground) => {
-    disc(c, ink, 50, 52, 32);
-    disc(c, ground, 50, 52, 27);
-    disc(c, ink, 50, 60, 13);
-    for (const [x, y] of [[34, 42], [50, 34], [66, 42]] as const) disc(c, ink, x, y, 7); // prettier-ignore
+    // A pot with two ears, and what is in it steaming.
+    shape(c, ink, [22, 48], [78, 48], [72, 72], [62, 82], [38, 82], [28, 72]);
+    pill(c, ink, 18, 42, 64, 9, 4);
+    ring(c, ink, 16, 56, 7, 5);
+    ring(c, ink, 84, 56, 7, 5);
+    fill(c, ground, 27, 55, 46, 3);
+    for (const x of [38, 50, 62]) line(c, ink, 4.5, [x, 35], [x - 4, 29], [x + 4, 22], [x, 15]);
+  },
+  dosa: (c, ink, ground) => {
+    // Rolled, longer than its plate, with three bowls before it.
+    disc(c, ink, 50, 50, 31);
+    disc(c, ground, 50, 50, 27);
+    c.save();
+    c.translate(50, 42);
+    c.rotate(-0.16);
+    pill(c, ground, -46, -13, 92, 26, 13);
+    pill(c, ink, -43, -10, 86, 20, 10);
+    disc(c, ground, 34, 0, 5.5);
+    for (const x of [-26, -8, 10]) line(c, ground, 2.5, [x, -7], [x + 7, 7]);
+    c.restore();
+    for (const x of [35, 50, 65]) disc(c, ink, x, 64, 5.6);
   },
   dumplings: (c, ink, ground) => {
     pill(c, ink, 20, 50, 60, 16, 4);

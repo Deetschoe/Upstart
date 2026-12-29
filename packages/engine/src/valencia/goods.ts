@@ -689,6 +689,116 @@ const diner: Dress = (b, w) => {
     lampShade(b, x, 0xc9a35a);
   });
 };
+const STEEL = 0xc9ced2;
+const BRASS = 0xd8a63c;
+/** Marigolds on a string between two points, hanging through in the middle. */
+function garland(
+  b: PlaceBuilder,
+  [x0, x1]: readonly [number, number],
+  y: number,
+  z: number,
+  sagM: number,
+): void {
+  const count = Math.max(4, Math.round((Math.abs(x1 - x0) + sagM) / 0.085));
+  for (let n = 0; n <= count; n += 1) {
+    const t = n / count;
+    const size = 0.047 + (n % 3) * 0.004;
+    const hex = [0xf59a1c, 0xf7c02c, 0xf0801a][Math.floor(n / 4) % 3] ?? 0xf59a1c;
+    ball(b, x0 + (x1 - x0) * t, y - sagM * 4 * t * (1 - t), z, [size, size, size], paint(hex), 6, 4); // prettier-ignore
+  }
+}
+/** A dosa rolled as long as an arm, on a leaf, with its three little bowls beside it. */
+const dosas: Dress = (b, w) => {
+  spread(w, 0.86, (x, n) => {
+    b.tin(x, 0, 0.27, 0.05, 0.14, 0.18, paint(BRASS), { sides: 9 });
+    b.box(x, 0.18, 0.28, 0.74, 0.014, 0.34, paint(n % 2 === 0 ? 0x3f8f45 : 0x357f3d));
+    b.box(x, 0.194, 0.28, 0.74, 0.006, 0.02, paint(0x8fc26a));
+    // Open at both ends, brown where the pan was hottest.
+    b.at(x + 0.02, 0.26, 0.21, 0, () => {
+      const long = 0.42;
+      for (let k = 0; k < 9; k += 1) {
+        const [p, q] = [(k / 9) * Math.PI * 2, ((k + 1) / 9) * Math.PI * 2];
+        const at = (side: number, turn: number, r: number): Point => [side * long, Math.sin(turn) * r, Math.cos(turn) * r]; // prettier-ignore
+        const hex = paint([0xe7ad54, 0xd8913a, 0xf0c070][k % 3] ?? 0xe7ad54);
+        b.quad(at(-1, p, 0.066), at(1, p, 0.066), at(1, q, 0.066), at(-1, q, 0.066), hex);
+        b.quad(at(-1, q, 0.052), at(1, q, 0.052), at(1, p, 0.052), at(-1, p, 0.052), paint(0xb9742c)); // prettier-ignore
+      }
+    });
+    [0xd9571f, 0xf6f1e2, 0x7fae4c].forEach((hex, k) => {
+      b.tin(x - 0.22 + k * 0.2, 0.2, 0.39, 0.045, 0.058, 0.05, paint(STEEL), { sides: 8, top: paint(hex) }); // prettier-ignore
+    });
+  });
+  // Brass lamps on their chains, and the flowers over all of it.
+  spread(w, 0.86, (x) => {
+    strut(b, [x, 2.38, 0.24], [x, 1.62, 0.24], 0.012, paint(BRASS));
+    lathe(b, x, 1.44, 0.24, [[0.02, 0], [0.1, 0.05], [0.13, 0.09], [0.03, 0.12], [0.015, 0.19]], paint(BRASS), 9); // prettier-ignore
+    for (const side of [-1, 1]) ball(b, x + side * 0.1, 1.57, 0.24, [0.014, 0.034, 0.014], paint(0xffe08a), 5, 4); // prettier-ignore
+  });
+  const swags = Math.max(1, Math.round(w / 0.8));
+  for (let n = 0; n < swags; n += 1) {
+    garland(b, [-w / 2 + (w * n) / swags, -w / 2 + (w * (n + 1)) / swags], 2.3, 0.36, 0.22);
+  }
+};
+/** Copper pots with the ladle in them, warm bread in a cloth, and coloured glass overhead. */
+const curries: Dress = (b, w) => {
+  const sauces = [0xd8642a, 0x4f7a35, 0xe3a02f, 0xa8331f];
+  shelf(b, w, 0.12, 0.2, 0.3, 0x5a2a3f);
+  spread(w, 0.5, (x, n) => {
+    lathe(b, x, 0.12, 0.21, [[0.07, 0], [0.15, 0.06], [0.16, 0.13], [0.12, 0.19], [0.14, 0.21]], paint(0xc77440), 11); // prettier-ignore
+    b.tin(x, 0.3, 0.21, 0.13, 0.13, 0.012, paint(0xe6ba8c), { sides: 11, top: paint(sauces[n % 4] ?? 0xd8642a) }); // prettier-ignore
+    for (const side of [-1, 1]) ball(b, x + side * 0.165, 0.27, 0.21, [0.03, 0.022, 0.022], paint(BRASS), 6, 4); // prettier-ignore
+    if (n % 2 === 0) strut(b, [x + 0.03, 0.31, 0.21], [x + 0.13, 0.56, 0.15], 0.014, paint(STEEL));
+    // In front of them the plates: rice, or a pile of naan.
+    b.tin(x + 0.1, 0, 0.41, 0.09, 0.11, 0.014, paint(0xf6efe0), { sides: 10 });
+    if (n % 2 === 0) ball(b, x + 0.1, 0.02, 0.41, [0.075, 0.05, 0.06], paint(0xfaf3dc), 8, 4);
+    else for (let k = 0; k < 3; k += 1) ball(b, x + 0.09 + k * 0.012, 0.022 + k * 0.018, 0.41, [0.092, 0.013, 0.062], paint(shaded(0xe5b877, 0.92 + k * 0.06)), 9, 4); // prettier-ignore
+  });
+  spread(w, 0.62, (x, n) => {
+    const glass = [0xd43f6a, 0x1f9aa0, 0xf0b03a, 0x7a4bb0][n % 4] ?? 0xd43f6a;
+    const y = 1.62 + (n % 2) * 0.24;
+    strut(b, [x, 2.38, 0.27], [x, y + 0.27, 0.27], 0.01, paint(0x2b2a28));
+    lathe(
+      b,
+      x,
+      y,
+      0.27,
+      [
+        [0.02, 0],
+        [0.09, 0.07],
+        [0.1, 0.13],
+        [0.05, 0.22],
+      ],
+      paint(glass),
+      9,
+    );
+    b.tin(x, y + 0.21, 0.27, 0.055, 0.02, 0.06, paint(BRASS), { sides: 8 });
+    b.tin(x, y - 0.02, 0.27, 0.02, 0.03, 0.025, paint(BRASS), { sides: 6 });
+  });
+};
+/** Rice by the pot: sealed ones in a stack, and one open and heaped. */
+const biryanis: Dress = (b, w, roll) => {
+  spread(w, 0.78, (x, n) => {
+    if (n % 2 === 0) {
+      lathe(b, x, 0, 0.27, [[0.16, 0], [0.25, 0.09], [0.26, 0.24], [0.2, 0.33], [0.23, 0.36]], paint(STEEL), 13); // prettier-ignore
+      ball(b, x, 0.35, 0.27, [0.2, 0.13, 0.19], paint(0xf3c65a), 11, 6);
+      for (let k = 0; k < 14; k += 1) {
+        const [turn, out] = [roll() * 6.28, 0.04 + roll() * 0.12];
+        const [px, pz] = [x + Math.cos(turn) * out, 0.27 + Math.sin(turn) * out * 0.95];
+        const py = 0.35 + 0.13 * Math.sqrt(Math.max(0, 1 - (out / 0.2) ** 2));
+        const [hex, size] = k % 7 === 0 ? [0xfdf8ec, 0.036] : k % 3 === 0 ? [0x9c4a22, 0.034] : k % 3 === 1 ? [0x4f9a43, 0.017] : [0xe8762a, 0.018]; // prettier-ignore
+        ball(b, px, py, pz, [size, size * 0.75, size], paint(hex), 6, 4);
+      }
+      return;
+    }
+    // Clay, with a lid of dough baked on.
+    for (let k = 0; k < 3; k += 1) {
+      const [px, py] = k < 2 ? [x - 0.13 + k * 0.26, 0] : [x, 0.235];
+      lathe(b, px, py, 0.27, [[0.07, 0], [0.12, 0.05], [0.125, 0.12], [0.09, 0.18], [0.1, 0.2]], paint(shaded(0xb4552c, 0.9 + k * 0.08)), 10); // prettier-ignore
+      ball(b, px, py + 0.195, 0.27, [0.1, 0.04, 0.1], paint(0xe3b676), 9, 4);
+    }
+  });
+  spread(w, 0.95, (x) => { lampShade(b, x, 0xb8281f); }); // prettier-ignore
+};
 /** Stacks of bamboo baskets, a tray of what is in them, and lamps over the lot. */
 const dumplings: Dress = (b, w, roll) => {
   const bamboo = (k: number): number => shaded(0xd9ad68, 0.86 + (k % 3) * 0.09);
@@ -779,8 +889,8 @@ const posters: Dress = (b, w, roll) => {
 const nothing: Dress = () => undefined;
 
 const DRESSED: Readonly<Record<Goods, Dress>> = Object.freeze({
-  bags, bar, bikes, books, bread, burritos, cards, cats, chocolate, clothes, coffee, curios,
-  curry: diner, dumplings, eyewear, film: nothing, hardware, homeware, icecream, knives,
+  bags, bar, bikes, biryani: biryanis, books, bread, burritos, cards, cats, chocolate, clothes,
+  coffee, curios, curry: curries, dosa: dosas, dumplings, eyewear, film: nothing, hardware, homeware, icecream, knives,
   market, music: posters, pirate, pizza: diner, plants, records, sandwiches, scent, shoes,
   stage: posters, tacos, tea, zines,
 }); // prettier-ignore
@@ -818,6 +928,22 @@ function outside(
       b.box(x, -0.1, z, 0.58, y + 0.1, 0.28, paint(shaded(WOOD, n < 3 ? 0.8 : 1)));
       for (let k = 0; k < 8; k += 1) ball(b, x - 0.2 + (k % 4) * 0.135, y + 0.04, z - 0.06 + Math.floor(k / 4) * 0.13, [0.066, 0.062, 0.066], paint(shaded(fruit[n] ?? 0xe07a2a, 0.9 + roll() * 0.2)), 6, 4); // prettier-ignore
     }
+  } else if (goods === 'dosa') {
+    // Flowers and mango leaves from post to post, the way a door is dressed for guests.
+    const last = windows[windows.length - 1] ?? first;
+    const [from, to] = [first.x0 - 0.1, last.x1 + 0.1];
+    const swags = Math.max(2, Math.round((to - from) / 1.1));
+    const wide = (to - from) / swags;
+    for (let n = 0; n < swags; n += 1) {
+      const x = from + wide * n;
+      garland(b, [x, x + wide], 2.86, OUT_M + 0.13, 0.2);
+      for (const leaf of [0.25, 0.5, 0.75]) {
+        const [lx, ly] = [x + wide * leaf, 2.84 - 0.8 * leaf * (1 - leaf)];
+        const green = paint(leaf === 0.5 ? 0x3f8f45 : 0x2f7438);
+        b.quad([lx, ly - 0.24, OUT_M + 0.12], [lx + 0.045, ly - 0.1, OUT_M + 0.13], [lx, ly, OUT_M + 0.12], [lx - 0.045, ly - 0.1, OUT_M + 0.13], green); // prettier-ignore
+      }
+    }
+    for (const x of [from, to]) for (let k = 0; k < 9; k += 1) ball(b, x, 2.84 - k * 0.1, OUT_M + 0.13, [0.052, 0.05, 0.052], paint(k % 3 === 2 ? 0xf7f1e0 : 0xf59a1c), 6, 4); // prettier-ignore
   } else if (goods === 'coffee' || goods === 'bread' || goods === 'sandwiches') {
     // A bench, and a board on the pavement.
     b.box(mid, 0.38, OUT_M + 0.26, 1.7, 0.06, 0.3, paint(shaded(trim, 0.95)));
