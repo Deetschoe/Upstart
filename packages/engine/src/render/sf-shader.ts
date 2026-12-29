@@ -471,9 +471,22 @@ const FRAGMENT_FOG = /* glsl */ `
   seenM = mix(seenM, fogFar, beside);
   float fogFactor = ${AIR_MOST.toFixed(2)} * smoothstep(fogNear, seenM, vFogDepth);
   fogFactor *= mix(1.0, ${(1 / AIR_MOST).toFixed(4)}, beside);${AIR_WASH}  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+  // Out on the bridge the air is clear, and the town painted behind this one (bay/far-shader.ts)
+  // has little of it. The nearer shore must not be the paler of the two.
+  // As far as it really is, and not only into the picture: that one paints by the same measure.
+  float away = length(vCityPosition - cameraPosition);
+  float clear = gateClear();
+  if (clear > 0.0) {
+    float airWash = (0.86 - 0.12 * cityNight) * (1.0 - exp(-max(away - 600.0, 0.0) / 9500.0));
+    vec3 hazy = gl_FragColor.rgb;
+    gl_FragColor.rgb = bare;
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, ${SKY_OVER}, airWash);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 0.94 * (1.0 - exp(-away / 42000.0)));
+    gl_FragColor.rgb = mix(hazy, gl_FragColor.rgb, clear);
+  }
   // The sheet of water in the model runs on into the one round it.
   if ((abs(vCityPosition.y - SF_SHEET_Y * 0.5) < 0.022 && vSurfaceB.x > 8.5 && vSurfaceB.x < 9.5) || sfSunk(vCityPosition)) {
-    gl_FragColor.rgb = bayWater(bare, vFogDepth, fogColor, cityNight);
+    gl_FragColor.rgb = bayWater(bare, away, fogColor, cityNight);
   }
   gl_FragColor.rgb = mix(gl_FragColor.rgb, overIt.rgb, overIt.a);
 #endif
