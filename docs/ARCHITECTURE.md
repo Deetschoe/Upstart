@@ -136,6 +136,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
 | `alamo`    | `layers/alamo-layer.ts`    | `alamo/`       |
 | `sights`   | `layers/sights-layer.ts`   | `sights/`      |
 | `bridge`   | `layers/bridge-layer.ts`   | `bridge/`      |
+| `park`     | `layers/park-layer.ts`     | `park/`        |
 | `names`    | `names/names-layer.ts`     | `names/`       |
 | `sound`    | `layers/sound-layer.ts`    | `audio/`       |
 
@@ -276,6 +277,14 @@ each wants, no three, with tests) and `lion-body.ts` (one mesh for all of them, 
 still when nobody is within 170 m. `pieces.ts` cuts the long meshes into lengths that share their corners,
 so that what is behind the camera is not drawn. The land and the streets are those of the squares round the model:
 `WHARF_OWNS`, which is the slot `outer/areas/pier.ts`, says what the open data leaves out there.
+
+**Golden Gate Park is `park/`.** `park-plan.ts` is all of it in numbers, without three: where each great place
+stands and which way it faces, the meadows, the woods, the promenade and what the bake leaves out or levels
+(`PARK_OWNS`, `ponds.ts`). `places.ts` lists the places. Each has a file that builds it, in steps, once the player
+is within its `seenM`; `near-park.ts` puts them up and takes them away. People (`folk.ts`), animals
+(`critters.ts`), ferns and the morning mist are one mesh each and go with the player. Which trees stand
+in the park, and how tall, is `woodsAt` and `grownAt`: the furniture layer asks them for the city's own trees. The bison are
+`bison-mind.ts`, without three and with tests. `park-weight.test.ts` holds what all of it may draw at any one spot.
 
 **Round Alamo Square the houses are built in code too**, 341 of them in `alamo/`. The model's boxes
 give where each stands, its outline, its height and how the ground lies in front of it:

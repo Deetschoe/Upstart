@@ -847,7 +847,8 @@ shows a train and **Coming soon**. There is no ride yet.
 
 **Parks and sights** are `world/sf-sights.ts`: the parks with their outlines, from OpenStreetMap and
 tested against it, 9 landmarks, and somewhere to stand in front of each. Those outside the model, from Golden
-Gate Park to Warm Water Cove, are in `outer/parks.ts`, and the Golden Gate Bridge is in `outer/areas/bridge.ts`.
+Gate Park to Warm Water Cove, are in `outer/parks.ts`, the Golden Gate Bridge is in `outer/areas/bridge.ts`,
+and the places in Golden Gate Park are in `park/park-plan.ts`.
 Only what is built is there. City Hall and the places that can be walked into have a drawing of their own (`sign` in the entry);
 the other landmarks share the tower. They stay under every other filter as well, small and pale, and
 give way to any sign they would touch.
@@ -2151,6 +2152,24 @@ people down at the head of the east walk.
   day the air is clear, and the city is in sight from all of the walk.
 - **North of the north tower the fog is thick** at any hour, and whoever goes on is brought round.
 - The tyres knock on the joints of the road, a ship passes below and sounds its horn, and the foghorns answer in fog.
+
+### Golden Gate Park
+
+The park can be walked from the Panhandle to the ocean, and its great places are on the map, each with a
+drawing of its own. John F. Kennedy Drive is a promenade: people walk, jog, skate and cycle on it. All of it is
+open and free, day and night, except tea ($4) and a pedal boat ($5).
+
+- **Go in and up**: the Conservatory of Flowers is a warm room with giant lily pads; a lift goes up the tower
+  of the de Young and one to the living roof of the Academy; the drum bridge can be climbed; so can the gallery of
+  the Dutch windmill.
+- **The button**: toss a coin, have tea, feed koi, ducks and squirrels, take out a pedal boat, ride
+  the carousel, borrow skates, drum on Hippie Hill, throw the disc for a dog, steer a model boat, throw hay to the
+  bison, smell the roses.
+- **By the hour**: a band plays in the shell from noon to four, mist lies in the hollows before sunrise and is gone
+  by nine, coyotes come out after dark. The people go home in the evening.
+- **Each bison goes by what it wants**: to graze, to lie down, to roll in the dust, to scratch, to be near the
+  others. Hay brings them to the fence.
+- Friends in a room each see their own people and animals.
 
 ### Pier 39 and Fisherman's Wharf
 
