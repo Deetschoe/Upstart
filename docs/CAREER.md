@@ -105,6 +105,9 @@ Neutral public facts, each with a source and a date. Offices, people, pay and ta
 the directory, the phone and the office sign say so: "The company is real. This office, its people
 and its work are invented." No logos, founders, employees or suggestion of endorsement.
 The shape and colour over a street door are made up too, one per building (`career/entrance-marks.ts`).
+Founders, Inc. at Fort Mason is not in the file: which house it has is not confirmed, and its street is not in the
+model the doors are measured on. It is a place on the map with a hall of its own (`northshore/founders-hall.ts`), and
+the same notice hangs inside its door.
 `withdrawn: true` takes a company off the map; a save that names it moves that job to an invented
 company and says so once.
 
