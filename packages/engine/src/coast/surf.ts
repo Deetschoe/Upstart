@@ -193,7 +193,10 @@ export function createSurf(
       const z = zs[k]!;
       const shore = shores[k]!;
       waveAt(line, z, elapsedS, now);
-      const { out, high, broken, up: reach } = now;
+      const { out, up: reach } = now;
+      // Under the Cliff House there is no beach for it to come up on.
+      const end = smooth(AROUND_FROM_Z, AROUND_FROM_Z + 55, z);
+      const [high, broken] = [now.high * end, now.broken * end];
       const crest = shore - out;
       const first = line * STATIONS;
       // Steeper and steeper until it falls.
@@ -219,7 +222,7 @@ export function createSurf(
           ink[c * 3 + p] = mix(water, FOAM[p]!, whites);
         }
       }
-      writeFoam(line, k, reach, crest, shore, z, broken);
+      writeFoam(line, k, reach, crest, shore, z, broken, end);
     }
   }
 
@@ -231,6 +234,7 @@ export function createSurf(
     shore: number,
     z: number,
     broken: number,
+    end: number,
   ): void {
     const torn = 0.55 + 0.45 * chance(line * 31 + k * 7);
     for (let j = 0; j < TRAIL; j += 1) {
@@ -243,7 +247,7 @@ export function createSurf(
         const front = shore + reach;
         x = j === 4 ? front : j === 3 ? front - 0.8 - torn : j === 2 ? front - 2.4 - torn * 2 : j === 1 ? shore + reach * 0.3 : shore - 5; // prettier-ignore
         y = sandAt(k, x - shore) + 0.05;
-        alpha = [0, 0.32, 0.26 + 0.3 * torn, 0.95, 0.7][j]!;
+        alpha = [0, 0.32, 0.26 + 0.3 * torn, 0.95, 0.7][j]! * end;
       } else {
         x = crest + [-34, -20, -9, -3, 3.4][j]!;
         y = 0.03;
@@ -259,16 +263,19 @@ export function createSurf(
 
   function writeWet(sky: Color, level: number): void {
     const lift = 0.62 / Math.max(0.05, level);
+    // At sunset the horizon is on fire, and wet sand is still sand.
+    const grey = (sky.r + sky.g + sky.b) / 3;
+    const [r, g, b] = [mix(sky.r, grey, 0.5), mix(sky.g, grey, 0.5), mix(sky.b, grey, 0.5)];
     for (let k = 0; k < STATIONS; k += 1) {
       WET.forEach(([inland, alpha], j) => {
         const c = wetFrom + k * WET.length + j;
         foamAt[c * 3] = shores[k]! + inland;
         foamAt[c * 3 + 1] = sandAt(k, inland) + 0.03;
         foamAt[c * 3 + 2] = zs[k]!;
-        foamInk[c * 4] = sky.r * lift;
-        foamInk[c * 4 + 1] = sky.g * lift;
-        foamInk[c * 4 + 2] = sky.b * lift;
-        foamInk[c * 4 + 3] = alpha;
+        foamInk[c * 4] = r * lift;
+        foamInk[c * 4 + 1] = g * lift;
+        foamInk[c * 4 + 2] = b * lift;
+        foamInk[c * 4 + 3] = alpha * smooth(AROUND_FROM_Z, AROUND_FROM_Z + 55, zs[k]!);
       });
     }
   }

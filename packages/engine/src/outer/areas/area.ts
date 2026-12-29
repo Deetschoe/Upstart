@@ -15,6 +15,8 @@ export interface LevelGround {
 export interface CoveredGround {
   readonly within: Corners;
   readonly kind: LandKind;
+  /** Over what the map says of a place, and not only where it says nothing. */
+  readonly isOver?: boolean;
 }
 
 export interface OuterPlace {

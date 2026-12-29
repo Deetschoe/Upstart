@@ -13,6 +13,7 @@ export function* pathDown(
   steel: Steel,
   groundAt: (x: number, z: number) => number,
   ways: readonly Way[],
+  hasTreads = true,
 ): Building<void> {
   for (const way of ways) {
     for (let n = 1; n < way.length; n += 1) {
@@ -26,7 +27,7 @@ export function* pathDown(
         const [px, pz] = [-uz * 1.35, ux * 1.35];
         const [l, r] = [groundAt(x + px, z + pz), groundAt(x - px, z - pz)];
         const ahead = groundAt(x + ux * 1.4, z + uz * 1.4);
-        const isSteep = Math.abs(ahead - y) > 0.2;
+        const isSteep = hasTreads && Math.abs(ahead - y) > 0.2;
         if (isSteep) {
           // One beam across, and the earth it holds.
           steel.bar([x + px, l + 0.03, z + pz], [x - px, r + 0.03, z - pz], 0.2, shade(TIMBER, 0.8 + chance(s + n) * 0.4), 4); // prettier-ignore

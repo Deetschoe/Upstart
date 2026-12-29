@@ -159,7 +159,7 @@ function face(steel: Steel, row: number, faces: 1 | -1, foot: number): void {
 const daylight = (z: number): number =>
   Math.min(
     1,
-    0.13 +
+    0.24 +
       0.85 * Math.exp(-(TUNNEL.z0 - z) / 5.5) +
       0.85 * Math.exp(-(z - TUNNEL.z1 + 3) / 6) +
       0.5 * Math.exp(-(((z - TUNNEL.cleftZ) / 3.2) ** 2)),
@@ -176,7 +176,7 @@ function bore(steel: Steel): void {
     const from = stops[n]!;
     const light = daylight((from + z) / 2);
     const [here, there] = [profile(from), profile(z)];
-    const isCleft = from > TUNNEL.cleftZ - 1.5 && z < TUNNEL.cleftZ + 1.5;
+    const isCleft = Math.abs((from + z) / 2 - TUNNEL.cleftZ) < 1.5;
     for (let k = 1; k < here.length; k += 1) {
       if (isCleft && (k === 1 || k === 2)) continue;
       steel.quad(
@@ -192,9 +192,11 @@ function bore(steel: Steel): void {
 }
 
 /** A crack in the west side that goes down to the water, with the day at the end of it. */
-export const CLEFT = Object.freeze({ far: 6.5, half: 1.5 });
+export const CLEFT = Object.freeze({ far: 6.5, half: 1.65 });
 function cleft(steel: Steel): void {
-  const { cleftZ: z, floorY } = TUNNEL;
+  const { floorY } = TUNNEL;
+  // Where the lining has its gap, a hand wider than that.
+  const z = TUNNEL.cleftZ + 0.5;
   const x = tunnelX(z) - TUNNEL.half;
   const [far, half] = [x - CLEFT.far, CLEFT.half];
   const [low, roof] = [-0.6, floorY + 2.4];

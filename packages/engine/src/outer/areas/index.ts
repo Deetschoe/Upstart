@@ -129,6 +129,17 @@ export function withAreas(data: OpenData): OpenData {
       : runs.filter((run) => run.length > 1).map((points) => ({ ...way, points }));
   });
 
+  const painted = Object.values(AREAS).flatMap(({ ground }) =>
+    ground.map(({ within, kind, isOver = false }) => ({
+      isOver,
+      shape: {
+        kind,
+        detail: 0,
+        rings: [within.map(([x, z]) => ({ x: x - offsetX, y: offsetZ - z }))],
+      },
+    })),
+  );
+
   const { cols, minX, minY, stepX, stepY } = data.survey;
   const heights = data.survey.heights.slice();
   for (const { within, y, fadeM } of Object.values(AREAS).flatMap(({ level }) => level)) {
@@ -153,14 +164,9 @@ export function withAreas(data: OpenData): OpenData {
           : house,
       ),
     shapes: [
-      ...Object.values(AREAS).flatMap(({ ground }) =>
-        ground.map(({ within, kind }) => ({
-          kind,
-          detail: 0,
-          rings: [within.map(([x, z]) => ({ x: x - offsetX, y: offsetZ - z }))],
-        })),
-      ),
+      ...painted.filter(({ isOver }) => !isOver).map(({ shape }) => shape),
       ...data.shapes,
+      ...painted.filter(({ isOver }) => isOver).map(({ shape }) => shape),
     ],
     survey: { ...data.survey, heights },
   };

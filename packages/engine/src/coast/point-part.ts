@@ -15,8 +15,11 @@ import type { LandSurface } from '../world/sf-landing.js';
 import { BATHS, RUIN_POOLS, SEA_ROCKS, TUNNEL, VIEWER, isIn, type Box } from './coast-plan.js';
 import { buildCliffHouse, cliffFloor } from './cliff-house.js';
 import { buildHeadland, isInTunnel, rockY, tunnelRoom } from './headland.js';
-import { boulder } from './masonry.js';
+import { bench, eyepiece } from './lookout.js';
+import { block, boulder } from './masonry.js';
 import { buildMileRock } from './mile-rock.js';
+import { TANKS, isTank } from './baths-plan.js';
+import { oldBaths } from './old-baths.js';
 import { createObscura } from './obscura.js';
 import { blend, chance, mix, smooth, type CoastPart } from './part.js';
 import { deadTree } from './cypress.js';
@@ -87,9 +90,9 @@ function scrub(steel: Steel, groundAt: (x: number, z: number) => number): void {
     const [x, z] = [mix(-8286, -8206, chance(n + 0.5)), mix(-206, -62, chance(n + 60.5))];
     const y = groundAt(x, z);
     if (y < 5.4 || isWay(x, z) || Math.hypot(x - VIEWER.x, z - VIEWER.z) < 9) continue;
-    const r = 0.9 + chance(n + 7) * 1.9;
+    const r = 0.5 + chance(n + 7) * 1.1;
     const ink = blend(0x55652f, 0x8a8148, chance(n + 11));
-    boulder(steel, [x, y - 0.5, z], r, r * 0.75 + 0.3, ink, n * 13);
+    boulder(steel, [x, y - 0.3, z], r, r * 0.65 + 0.3, ink, n * 13);
   }
 }
 
@@ -104,6 +107,13 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   solids.push(...buildCliffHouse(steel));
   yield* pathDown(steel, groundAt, WAYS);
   scrub(steel, groundAt);
+  const at = groundAt(VIEWER.x, VIEWER.z);
+  eyepiece(steel, VIEWER.x, at, VIEWER.z, VIEWER.headingRad, 0xc9973a);
+  block(steel, [VIEWER.x - 0.5, at - 0.6, VIEWER.z - 0.5], [VIEWER.x + 0.5, at + 0.06, VIEWER.z + 0.5], 0x9b8e7c); // prettier-ignore
+  solids.push(
+    { minX: VIEWER.x - 0.2, maxX: VIEWER.x + 0.2, minZ: VIEWER.z - 0.2, maxZ: VIEWER.z + 0.2, maxY: at + 1.5 },
+    bench(steel, VIEWER.x + 3.4, groundAt(VIEWER.x + 3.4, VIEWER.z + 2), VIEWER.z + 2, VIEWER.headingRad),
+  ); // prettier-ignore
   deadTree(steel, [-8213, groundAt(-8213, -92), -92]);
   yield;
   const old = new Steel(POINT_ORIGIN);
@@ -126,16 +136,26 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   yield;
   const mirror = createMirror(host, 'coast-water', waterOf(RUIN_POOLS, POINT_ORIGIN, 0.92), BATHS.waterY); // prettier-ignore
   stand(mirror.mesh);
-  const seen: Object3D[] = [rock, ruin];
+  const waters = [mirror.mesh.geometry, waterOf(TANKS, POINT_ORIGIN, 0.92)] as const;
+  const baths = yield* oldBaths(host, POINT_ORIGIN, groundAt(VIEWER.x, VIEWER.z), (x, z) => {
+    mirror.ring(x, z);
+  });
+  const seen: Object3D[] = [rock, ruin, baths.meshes[0]!];
   const obscura = createObscura(host);
+  const withRuin = [...solids, ...ruinSolids];
+  const withBaths = [...solids, ...baths.solids];
   let glow = 0;
   const tunnel = tunnelRoom();
   let isInside = false;
-  const isRuin = true;
+  let isShownNow = false;
+  let isRuin = true;
   return {
-    meshes: [rock, ruin, mirror.mesh, ...obscura.meshes],
+    meshes: [rock, ruin, mirror.mesh, ...baths.meshes, ...obscura.meshes],
+    get inSeat() {
+      return baths.inSeat;
+    },
     get solids() {
-      return isRuin ? [...solids, ...ruinSolids] : solids;
+      return isRuin ? withRuin : withBaths;
     },
     get room() {
       return isInside ? tunnel : obscura.isIn ? obscura.room : null;
@@ -143,6 +163,12 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
     step(now): void {
       isInside = now.onFoot && isInTunnel(now.x, now.z) && now.y < TUNNEL.floorY + 2.5;
       obscura.step(now);
+      baths.step(now, isInside);
+      if (baths.isUp === isRuin) {
+        isRuin = !baths.isUp;
+        ruin.visible = isShownNow && isRuin;
+        mirror.mesh.geometry = waters[isRuin ? 0 : 1];
+      }
       mirror.mesh.visible = !obscura.isIn;
       if (!obscura.isIn) mirror.step(now.elapsedS, scene, seen);
       const lit = now.boost * smooth(0.15, 0.7, CITY_UNIFORMS.night.value);
@@ -157,8 +183,7 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
       if (top !== null) return top;
       const stone = cliffFloor(x, z);
       if (stone !== null) return Math.max(stone, groundAt(x, z));
-      if (!isRuin) return null;
-      const floor = lostStairs(x, z) ?? ruinFloor(x, z);
+      const floor = isRuin ? (lostStairs(x, z) ?? ruinFloor(x, z)) : baths.floorAt(x, z);
       if (floor === null) return null;
       const ground = groundAt(x, z);
       return ground > floor ? null : floor;
@@ -166,20 +191,32 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
     surfaceAt(x, z): LandSurface | null {
       if (rockY(x, z) !== null) return 'yard';
       if (cliffFloor(x, z) !== null) return 'pavement';
-      if (!isRuin || ruinFloor(x, z) === null) return null;
+      if (!isRuin) {
+        const floor = baths.floorAt(x, z);
+        if (floor === null) return null;
+        return isTank(x, z) && floor < BATHS.waterY - 0.3 ? 'sea' : 'pavement';
+      }
+      if (ruinFloor(x, z) === null) return null;
       return RUIN_POOLS.some((pool) => isIn(pool, x, z)) &&
         (ruinFloor(x, z) ?? 9) < BATHS.waterY - 0.3
         ? 'sea'
         : 'pavement';
     },
+    offer: (now) => baths.offer(now),
+    leave(): void {
+      baths.leave();
+    },
     setShown(isShown): void {
       rock.visible = isShown;
       ruin.visible = isShown && isRuin;
+      isShownNow = isShown;
+      baths.setShown(isShown);
       mirror.mesh.visible = isShown;
       if (!isShown) obscura.leave();
     },
     dispose(): void {
       mirror.dispose();
+      for (const water of waters) water.dispose();
       obscura.dispose();
     },
   };

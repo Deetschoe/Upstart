@@ -4,6 +4,8 @@ import {
   BEACH,
   CLIFF_HOUSE,
   LABYRINTH,
+  LANDS_END_VIEWS,
+  LANDS_END_WAYS,
   SAND_Y,
   VIEWER,
   shoreAt,
@@ -20,6 +22,13 @@ const cornersOf = ({ x0, z0, x1, z1 }: Box): Corners =>
     [x0, z1],
   ]);
 const outline = (...corners: (readonly [number, number])[]): Corners => Object.freeze(corners);
+
+/** So far to each side of a line, and past its ends. */
+function strip([ax, az]: Corners[number], [bx, bz]: Corners[number], wide: number): Corners {
+  const long = Math.hypot(bx - ax, bz - az) || 1;
+  const [ux, uz] = [((bx - ax) / long) * wide, ((bz - az) / long) * wide];
+  return outline([ax - ux - uz, az - uz + ux], [bx + ux - uz, bz + uz + ux], [bx + ux + uz, bz + uz - ux], [ax - ux + uz, az - uz - ux]); // prettier-ignore
+}
 
 /** Between two distances from the water, for a stretch of the beach. */
 function along(west: number, east: number, from: number, to: number): Corners {
@@ -60,6 +69,9 @@ export const COAST: OuterArea = Object.freeze({
     outline([-8130, 1580], [-7905, 1580], [-7850, 2520], [-8130, 2520]),
     along(-30, 95, BEACH.fromZ, 1580),
     outline([-7646, -1040], [-7580, -1040], [-7580, -972], [-7646, -972]),
+    // No lamps and letter boxes on a trail over the cliffs, and nothing before its two views.
+    ...LANDS_END_WAYS.flatMap((way) => way.slice(1).map((to, n) => strip(way[n]!, to, 6))),
+    ...LANDS_END_VIEWS.map(({ x, z }) => outline([x - 16, z - 16], [x + 16, z - 16], [x + 16, z + 16], [x - 16, z + 16])), // prettier-ignore
   ]),
   level: Object.freeze([
     // The survey has the sand end in a step as high as a man. The sea runs up it and back.
@@ -81,7 +93,7 @@ export const COAST: OuterArea = Object.freeze({
     Object.freeze({ within: cornersOf(wing), kind: 'paving' as const }),
     Object.freeze({ within: cornersOf(terrace), kind: 'paving' as const }),
     Object.freeze({ within: BOWL, kind: 'dirt' as const }),
-    Object.freeze({ within: dunes(1600, 2520), kind: 'sand' as const }),
+    Object.freeze({ within: dunes(1600, 2520), kind: 'sand' as const, isOver: true }),
   ]),
   places: Object.freeze([
     Object.freeze({

@@ -122,6 +122,11 @@ function cliff(steel: Steel): void {
     const r = 5.5 - k * 2.4;
     boulder(steel, [mix(-8358, -8310, k) - chance(n + 1) * 3, -1.2, mix(80, 128, k)], r, mix(12, 3.5, k) * (0.8 + chance(n) * 0.35), blend(STONE, 0x4a4138, chance(n + 6)), n * 11, 0.8); // prettier-ignore
   }
+  // The survey ends in a step where the rock goes down to the beach: loose blocks lie along it.
+  for (let n = 0; n < 11; n += 1) {
+    const z = mix(58, 132, (n + chance(n + 41) * 0.7) / 11);
+    boulder(steel, [mix(-8378, -8352, Math.min(1, (z - 58) / 50)), -1.2, z], 2.6 + chance(n + 43) * 2.4, 3.4 + chance(n + 47) * 3, blend(STONE, 0x5a4c3a, chance(n + 49)), n * 17, 0.85); // prettier-ignore
+  }
   for (let n = 0; n < 16; n += 1) {
     const z = mix(-12, 50, n / 15);
     boulder(steel, [-8350.5 - chance(n) * 3, 8, z], 4.5, 8 + chance(n + 1) * 3.5, blend(STONE, 0x8a7657, chance(n + 4)), n * 13); // prettier-ignore

@@ -17,7 +17,8 @@ const coin = (): Float32Array =>
 
 export interface Telescope {
   readonly isOn: boolean;
-  start(x: number, y: number, z: number, headingRad: number, downM: number): void;
+  /** `narrow` is how much of the world is in it, in degrees. */
+  start(x: number, y: number, z: number, headingRad: number, downM: number, narrow?: number): void;
   step(now: Readonly<Step>): void;
   stop(): void;
 }
@@ -27,7 +28,7 @@ export function createTelescope(host: Pick<WorldHost, 'mixer' | 'container'>): T
   let ring: HTMLElement | null = null;
   let camera: PerspectiveCamera | null = null;
   let fovBefore = 0;
-  let from = { x: 0, y: 0, z: 0, headingRad: 0, downM: 0 };
+  let from = { x: 0, y: 0, z: 0, headingRad: 0, downM: 0, narrow: NARROW };
   let turned = 0;
   let last: number | null = null;
   let atS = 0;
@@ -44,9 +45,9 @@ export function createTelescope(host: Pick<WorldHost, 'mixer' | 'container'>): T
     get isOn() {
       return ring !== null;
     },
-    start(x, y, z, headingRad, downM): void {
+    start(x, y, z, headingRad, downM, narrow = NARROW): void {
       if (ring !== null) return;
-      from = { x, y, z, headingRad, downM };
+      from = { x, y, z, headingRad, downM, narrow };
       turned = 0;
       last = null;
       atS = 0;
@@ -87,7 +88,7 @@ export function createTelescope(host: Pick<WorldHost, 'mixer' | 'container'>): T
         from.z + Math.cos(heading) * 100,
       );
       const eased = 1 - Math.max(0, 1 - atS / 0.7) ** 3;
-      camera.fov = fovBefore + (NARROW - fovBefore) * eased;
+      camera.fov = fovBefore + (from.narrow - fovBefore) * eased;
       camera.updateProjectionMatrix();
     },
     stop,

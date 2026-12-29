@@ -123,6 +123,17 @@ export const MILE_ROCK = Object.freeze({ x: -8017, z: -1547 });
 /** The stone labyrinth on its point over the Golden Gate. */
 export const LABYRINTH = Object.freeze({ x: -7614, z: -1002, r: 6.4, y: 22.6 });
 
+/** The trail over the cliffs, and the way out to the labyrinth. */
+export const LANDS_END_WAYS: readonly Corners[] = Object.freeze([
+  [[-8009, -198], [-8063, -281], [-8130, -382], [-8145, -432], [-8127, -483], [-8106, -499], [-8046, -513], [-7992, -525], [-7940, -570], [-7931, -574], [-7822, -622], [-7785, -643], [-7720, -623], [-7633, -639], [-7598, -672], [-7560, -706], [-7556, -791], [-7566, -837], [-7510, -881], [-7365, -918]],
+  [[-7626, -905], [-7620, -932], [-7613, -958], [-7614, -986]],
+] as const); // prettier-ignore
+/** Where one looks down at the strait, and the bridge stands in the middle of the picture. */
+export const LANDS_END_VIEWS = Object.freeze([
+  Object.freeze({ x: -8146, z: -446, headingRad: 2.2 }),
+  Object.freeze({ x: -7718, z: -634, headingRad: 1.9 }),
+]);
+
 /** The brass viewer at the head of the path, and the bench beside it. */
 export const VIEWER = Object.freeze({ x: -8246, z: -92, headingRad: -1.9 });
 

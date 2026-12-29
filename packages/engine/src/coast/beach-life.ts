@@ -76,7 +76,7 @@ const RIDE = Object.freeze({ from: 29, to: 43.5 });
 /** Waits, sees his wave, rides it in along its face, and paddles out again. */
 function rider(n: number, isUp: boolean): Member {
   const line = (n * 2 + 1) % LINES;
-  const home = 45 + n * 118;
+  const home = 45 + n * 60;
   const way = n % 2 === 0 ? 1 : -1;
   const round = EVERY_S * LINES;
   return {
@@ -110,7 +110,7 @@ function rider(n: number, isUp: boolean): Member {
       const back = s >= RIDE.to ? s - RIDE.to : s + round - RIDE.to;
       const k = smooth(0, 34, back);
       const z = z0 + way * rideM * (1 - k);
-      const out = mix(34, 118 + (n % 3) * 8, k);
+      const out = mix(34, 98 + (n % 3) * 8, k);
       pose.x = shoreAt(z) - out;
       pose.z = z;
       let y = 0;
@@ -473,7 +473,7 @@ export function beachLife(host: WorldHost): BeachLife {
   });
 
   const cast: Member[] = [];
-  for (let n = 0; n < 4; n += 1) cast.push(rider(n, true), rider(n, false));
+  for (let n = 0; n < 7; n += 1) cast.push(rider(n, true), rider(n, false));
   for (let n = 0; n < 9; n += 1) cast.push(walker(host, n));
   for (let n = 0; n < 9; n += 1) cast.push(stroller(host, n));
   for (let n = 0; n < 4; n += 1) cast.push(cyclist(host, n));
