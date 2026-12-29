@@ -96,6 +96,8 @@ export function planked(
   low: number,
   strakes: readonly Strake[],
   deck: { readonly under: number; readonly paint: Paint } | null,
+  // Between these two ribs her right side stops at the deck, for a gangway to come aboard.
+  open: readonly [from: number, to: number] | null = null,
 ): void {
   const at = ([z, foot, half, up]: Rib, s: number, t: number): Point => {
     // Out quickly from the water and then straight up, the way iron ships are.
@@ -105,8 +107,11 @@ export function planked(
   for (let i = 0; i + 1 < ribs.length; i += 1) {
     const [p, q] = [ribs[i], ribs[i + 1]];
     if (p === undefined || q === undefined) continue;
+    const isOpen = open !== null && deck !== null && p[0] >= open[0] && q[0] <= open[1];
+    const sill = isOpen ? 1 - deck.under / (Math.max(p[3], q[3]) - low) : 1;
     for (const [from, to, paint] of strakes) {
-      b.quad(at(q, 1, from), at(p, 1, from), at(p, 1, to), at(q, 1, to), paint);
+      const top = Math.min(to, sill);
+      if (from < top) b.quad(at(q, 1, from), at(p, 1, from), at(p, 1, top), at(q, 1, top), paint);
       b.quad(at(p, -1, from), at(q, -1, from), at(q, -1, to), at(p, -1, to), paint);
     }
     const last = strakes[strakes.length - 1];
@@ -115,7 +120,7 @@ export function planked(
     b.quad(on(q, -1), on(q, 1), on(p, 1), on(p, -1), deck.paint);
     if (deck.under < 0.2) continue;
     // The inside of the bulwark.
-    b.quad(at(q, 1, 1), at(p, 1, 1), on(p, 1), on(q, 1), last[2]);
+    if (!isOpen) b.quad(at(q, 1, 1), at(p, 1, 1), on(p, 1), on(q, 1), last[2]);
     b.quad(at(p, -1, 1), at(q, -1, 1), on(q, -1), on(p, -1), last[2]);
   }
   for (const [rib, isBow] of [

@@ -30,11 +30,19 @@ const PLANKS: Paint = Object.freeze({ uv: ART.planks });
 const TEAK: Paint = Object.freeze({ hex: 0xb48a5a });
 const ROPE: Paint = Object.freeze({ hex: 0x2a2622 });
 
+/** Her deck where the gangway comes aboard, and where that is. */
+const GANG_Z = -8;
+const GANG_HALF = 1.1;
+const GANG_M = 15.6;
+
 /** The square-rigger from stern to bow, in metres from her middle and over the water. */
 const RIGGER: readonly Rib[] = Object.freeze([
   [-39, 0.5, 3, 7],
   [-34, 2.6, 4.7, 6.3],
   [-22, 4.8, 5.8, 5.6],
+  // Two more where her side is open for the gangway: straight between their neighbours.
+  [GANG_Z - GANG_HALF, 5.15, 5.86, 5.36],
+  [GANG_Z + GANG_HALF, 5.21, 5.87, 5.33],
   [0, 5.4, 5.9, 5.2],
   [20, 4.4, 5.7, 5.5],
   [31, 1.8, 3.9, 6.2],
@@ -42,9 +50,6 @@ const RIGGER: readonly Rib[] = Object.freeze([
   [39.5, 0.05, 0.1, 7.2],
 ] as const);
 const BULWARK = 1.05;
-/** Her deck where the gangway comes aboard, and where that is. */
-const GANG_Z = -6;
-const GANG_M = 15.6;
 const deckAt = (z: number): number => {
   for (let i = 0; i + 1 < RIGGER.length; i += 1) {
     const [p, q] = [RIGGER[i], RIGGER[i + 1]];
@@ -86,7 +91,7 @@ function mast(b: PlaceBuilder, z: number, high: number, yards: number): void {
 
 function squareRigger(b: PlaceBuilder): void {
   const low = -0.6;
-  planked(b, RIGGER, low, [[0, 0.24, RED], [0.24, 0.5, TAR], [0.5, 0.78, SHELL], [0.78, 1, TAR]], { under: BULWARK, paint: PLANKS }); // prettier-ignore
+  planked(b, RIGGER, low, [[0, 0.24, RED], [0.24, 0.5, TAR], [0.5, 0.78, SHELL], [0.78, 1, TAR]], { under: BULWARK, paint: PLANKS }, [GANG_Z - GANG_HALF, GANG_Z + GANG_HALF]); // prettier-ignore
   // The painted ports along the white, that once made pirates think twice.
   for (let z = -30; z <= 30; z += 4.4) {
     const [half, up] = [halfAt(RIGGER, z), deckAt(z) + BULWARK];
@@ -164,16 +169,16 @@ function squareRigger(b: PlaceBuilder): void {
   // The gangway across to the planks, on her right.
   const [y0, y1] = [SHIP_PIER_Y - WATER_Y, deckAt(GANG_Z)];
   const up: readonly [Point, Point, Point, Point] = [
-    [5.2, y1, GANG_Z + 1],
+    [5.6, y1, GANG_Z + 1],
     [GANG_M, y0 + 0.05, GANG_Z + 1],
     [GANG_M, y0 + 0.05, GANG_Z - 1],
-    [5.2, y1, GANG_Z - 1],
+    [5.6, y1, GANG_Z - 1],
   ];
   b.quad(...up, { hex: 0xa9a294 });
   b.quad(up[1], up[0], up[3], up[2], DARK);
   for (const s of [-1, 1])
     for (const over of [0.5, 1])
-      slat(b, [5.2, y1 + over, GANG_Z + s], [GANG_M, y0 + over, GANG_Z + s], 0.07, WHITE);
+      slat(b, [5.6, y1 + over, GANG_Z + s], [GANG_M, y0 + over, GANG_Z + s], 0.07, WHITE);
 }
 
 /** Her wheel round its hub, and her bell under what it hangs from: both move. */
@@ -470,7 +475,7 @@ export function deckOf(x: number, z: number): number | null {
   const half = halfAt(RIGGER, pz);
   if (half !== null && half > 1 && Math.abs(px) < half) return WATER_Y + deckAt(pz);
   if (px > 0 && px < GANG_M + 0.2 && Math.abs(pz - GANG_Z) < 1) {
-    const t = Math.min(1, Math.max(0, (px - 5.2) / (GANG_M - 5.2)));
+    const t = Math.min(1, Math.max(0, (px - 5.6) / (GANG_M - 5.6)));
     const top = WATER_Y + deckAt(GANG_Z);
     return top + (SHIP_PIER_Y - top) * t;
   }
@@ -518,18 +523,10 @@ export function shipSolids(): readonly Blocker[] {
   const ring = outlineOf(RIGGER, 0.15);
   ring.forEach((p, i) => {
     const q = ring[(i + 1) % ring.length] ?? p;
-    // Along her right the wall has a gap in it, where one comes aboard.
-    const pieces: (readonly [Spot2, Spot2])[] =
-      p[0] > 4 && Math.min(p[1], q[1]) < GANG_Z && Math.max(p[1], q[1]) > GANG_Z
-        ? [
-            [p, [5.6, GANG_Z + 1.1]],
-            [[5.6, GANG_Z - 1.1], q],
-          ]
-        : [[p, q]];
-    for (const [a, c] of pieces) {
-      const top = WATER_Y + Math.max(deckAt(a[1]), deckAt(c[1])) + BULWARK;
-      rails.push(thin(aboard(a[0], a[1]), aboard(c[0], c[1]), top));
-    }
+    // Between the two ribs at the gangway there is no wall: there one comes aboard.
+    if (p[0] > 4 && Math.min(p[1], q[1]) < GANG_Z && Math.max(p[1], q[1]) > GANG_Z) return;
+    const top = WATER_Y + Math.max(deckAt(p[1]), deckAt(q[1])) + BULWARK;
+    rails.push(thin(aboard(p[0], p[1]), aboard(q[0], q[1]), top));
   });
   const post = (x: number, z: number, half: number, top: number): Blocker => ({
     minX: x - half,

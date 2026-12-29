@@ -16,9 +16,12 @@ const SKIN: Paint = painted(ART.tin, 0xeee8d8);
 const INSIDE: Paint = painted(ART.tin, 0xd9cfb8);
 const ROOF: Paint = painted(ART.tin, 0xc2513a);
 /** Lifted above white, because nothing but the floor lights it and it would hang there dark. */
-const UNDER: Paint = Object.freeze({ hex: 0xe6ffb8, glow: 1.6 });
+const UNDER: Paint = Object.freeze({ ...painted(ART.tin, 0xe6f6bc), glow: 1.45 });
 const TRIM: Paint = Object.freeze({ hex: 0x51635c });
 const FLOOR: Paint = Object.freeze({ hex: 0xd5cab4 });
+/** The same under its own lamps: far over white, for the night that falls on it is dark and blue. */
+const FLOOR_LIT: Paint = Object.freeze({ hex: 0xffc478, glow: 3.4 });
+const INSIDE_LIT: Paint = Object.freeze({ ...painted(ART.tin, 0xf2f0a8), glow: 1.5 });
 
 /** Heights and half widths of the cut through one of them. */
 export function cutOf({ wide, high }: HangarPlan) {
@@ -150,17 +153,18 @@ const BENCHES: readonly (readonly [x: number, z: number])[] = [
 function floorOfTheHangar(b: PlaceBuilder, plan: HangarPlan, night: boolean): void {
   const { half, nave, eaves, aisle, clere, door } = cutOf(plan);
   const long = plan.deep / 2;
+  const walls = night ? INSIDE_LIT : INSIDE;
   const [w, l] = [half - 0.12, long - 0.1];
-  b.quad([-w, 0.03, l], [w, 0.03, l], [w, 0.03, -l], [-w, 0.03, -l], FLOOR);
+  b.quad([-w, 0.03, l], [w, 0.03, l], [w, 0.03, -l], [-w, 0.03, -l], night ? FLOOR_LIT : FLOOR);
   for (const x of [-nave + 0.4, nave - 0.4])
     b.quad([x - 0.08, 0.04, l], [x + 0.08, 0.04, l], [x + 0.08, 0.04, -l], [x - 0.08, 0.04, -l], { hex: 0xe5b23a }); // prettier-ignore
   // The walls from within.
   b.at(0, 0, -long + 0.1, 0, () => {
-    gable(b, plan, INSIDE, true);
+    gable(b, plan, walls, true);
   });
   for (const s of [1, -1])
     b.at(-s * w, 0, 0, (s * Math.PI) / 2, () => {
-      patch(b, [[-long, 0, 0], [long, 0, 0], [long, eaves, 0], [-long, eaves, 0]], (long * 2) / 4, eaves / 4, INSIDE); // prettier-ignore
+      patch(b, [[-long, 0, 0], [long, 0, 0], [long, eaves, 0], [-long, eaves, 0]], (long * 2) / 4, eaves / 4, walls); // prettier-ignore
       b.shining(() => {
         for (let i = 0; i < 7; i += 1)
           b.panel((i - 3) * 6.4, eaves * 0.34, 0.05, 4.6, eaves * 0.46, painted(night ? ART.sash : ART.sashLit, 0xf6f1e2)); // prettier-ignore
@@ -176,7 +180,7 @@ function floorOfTheHangar(b: PlaceBuilder, plan: HangarPlan, night: boolean): vo
       else b.shining(build);
     });
   b.at(0, 0, long - 0.1, Math.PI, () => {
-    const out: Paint = INSIDE;
+    const out: Paint = walls;
     for (const s of [-1, 1]) {
       const [x0, x1] = s < 0 ? [-half, -nave] : [nave, half];
       const [y0, y1] = s < 0 ? [eaves, aisle] : [aisle, eaves];
