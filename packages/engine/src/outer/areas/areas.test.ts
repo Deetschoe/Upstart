@@ -104,4 +104,23 @@ describe('what an area asks of the open data', () => {
     expect(isInside(inGame, 690, -3250)).toBe(true);
     expect(AREAS['pier']!.ground.length).toBeGreaterThan(0);
   });
+
+  it('leaves out a dock whose middle is in a harbour, and no pier beside it', () => {
+    const block = (kind: LandShape['kind'], x: number, z: number): LandShape => ({
+      kind,
+      detail: 0,
+      rings: [
+        ([[-9, -9], [9, -9], [9, 9], [-9, 9]] as const) // prettier-ignore
+          .map(([dx, dz]) => ({ x: x + dx - OFFSET_X, y: OFFSET_Z - z - dz })),
+      ],
+    });
+    const data = asked([]);
+    const dock = block('pier', -2234, -3047);
+    const lawn = block('grass', -2234, -3047);
+    const pier = block('pier', -560, -3500);
+    const { shapes } = withAreas({ ...data, shapes: [dock, lawn, pier] });
+    expect(shapes).not.toContain(dock);
+    expect(shapes).toContain(lawn);
+    expect(shapes).toContain(pier);
+  });
 });

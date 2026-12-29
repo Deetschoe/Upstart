@@ -54,7 +54,7 @@ export function awayFrom(corners: Corners, x: number, z: number): number {
   );
 }
 
-const listed = (what: 'houses' | 'streets' | 'furniture' | 'sheds'): readonly Corners[] =>
+const listed = (what: 'houses' | 'streets' | 'furniture' | 'piers' | 'sheds'): readonly Corners[] =>
   Object.values(AREAS).flatMap((area) => area[what]);
 
 /** Whether trees, lamps and the like are to stay away from here. */
@@ -68,10 +68,17 @@ export function isAtArea(x: number, z: number): boolean {
 }
 
 /** The names of the squares an area has something to say about, with a hand's breadth round it. */
-export function squaresOf({ houses, streets, level, sheds, ground }: OuterArea): readonly string[] {
+export function squaresOf({
+  houses,
+  streets,
+  piers,
+  level,
+  sheds,
+  ground,
+}: OuterArea): readonly string[] {
   const names = new Set<string>();
   const outlines = [
-    ...[...houses, ...streets, ...sheds].map((corners) => ({ corners, by: 40 })),
+    ...[...houses, ...streets, ...piers, ...sheds].map((corners) => ({ corners, by: 40 })),
     ...ground.map(({ within }) => ({ corners: within, by: 40 })),
     ...level.map(({ within, fadeM }) => ({ corners: within, by: fadeM + 40 })),
   ];
@@ -105,6 +112,15 @@ export function withAreas(data: OpenData): OpenData {
   const cleared = listed('houses');
   const unpaved = listed('streets');
   const works = listed('sheds');
+  const floating = listed('piers');
+  const isLaid = ({ kind, rings }: LandShape): boolean => {
+    const [outline = []] = rings;
+    if (kind !== 'pier' || floating.length === 0) return true;
+    const xs = outline.map(({ x }) => x + offsetX);
+    const zs = outline.map(({ y }) => offsetZ - y);
+    const middle = (all: readonly number[]): number => (Math.min(...all) + Math.max(...all)) / 2;
+    return isClear(floating, middle(xs), middle(zs));
+  };
 
   const ways = data.ways.flatMap((way) => {
     const runs: { x: number; y: number }[][] = [[]];
@@ -160,7 +176,7 @@ export function withAreas(data: OpenData): OpenData {
           rings: [within.map(([x, z]) => ({ x: x - offsetX, y: offsetZ - z }))],
         })),
       ),
-      ...data.shapes,
+      ...data.shapes.filter(isLaid),
     ],
     survey: { ...data.survey, heights },
   };
