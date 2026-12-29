@@ -177,13 +177,13 @@ export const PROMENADE: Ring = Object.freeze([
 /** The two bridges to the island of Blue Heron Lake: the ends of their roads, and how wide. */
 export const LAKE_BRIDGES = Object.freeze([
   Object.freeze({
-    name: 'rustic',
+    name: 'roman',
     from: [-5043, 1206] as Spot2,
     to: [-5033, 1230] as Spot2,
     wide: 3.4,
   }),
   Object.freeze({
-    name: 'roman',
+    name: 'rustic',
     from: [-4885.5, 1033] as Spot2,
     to: [-4873.5, 1059] as Spot2,
     wide: 4.6,
@@ -252,6 +252,13 @@ const BUILT: readonly Ring[] = Object.freeze([
 const [HILL_TOP_X, HILL_TOP_Z] = [-3404, 1003];
 
 /** What `outer/areas/park.ts` hands to the bake. */
+/** The open squares before the two museums, and the pool beside one of them. */
+const FORECOURTS: readonly Ring[] = Object.freeze([
+  boxAt(ACADEMY, -46, 0, 46, 24),
+  boxAt(DE_YOUNG, -44, 0, 8, 20),
+]);
+const POOL_OF_ENCHANTMENT = boxAt(site(-4266, 794, 0, 0), -12, -12, 12, 12);
+
 export const PARK_OWNS = Object.freeze({
   // The two kiosks before the glass house, and the ticket booth in the middle of its gate.
   houses: Object.freeze([...BUILT, TEA_GARDEN_EDGE, boxAt(CONSERVATORY, -16, 17, 18, 32)]),
@@ -273,12 +280,19 @@ export const PARK_OWNS = Object.freeze({
     ROSE_GARDEN,
     TULIP_GARDEN,
     boxAt(CONSERVATORY, -26, 17, 26, 100),
+    ...FORECOURTS,
+    // So that both are seen from the square, over the road.
+    boxAt(ACADEMY, -46, 24, 46, 34),
+    boxAt(DE_YOUNG, -44, 20, 40, 32),
+    boxAt(DE_YOUNG, 8, 0, 72, 20),
+    POOL_OF_ENCHANTMENT,
   ]),
   level: LEVELS,
   sheds: Object.freeze([]),
   ground: Object.freeze([
     { within: BOWL, kind: 'paving' as const },
     { within: RINK_EDGE, kind: 'paving' as const },
+    ...FORECOURTS.map((within) => ({ within, kind: 'paving' as const })),
     { within: TEA_CHANNEL, kind: 'pond' as const },
     { within: CAROUSEL_PLOT, kind: 'paving' as const },
   ]),
