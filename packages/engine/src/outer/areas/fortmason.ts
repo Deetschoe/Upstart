@@ -59,6 +59,6 @@ export const FORTMASON: OuterArea = Object.freeze({
       'aquatic-park',
     ),
     place('Wave Organ', 'horn', [ORGAN.x, ORGAN.z], [-1846, -3307, -2.98], 'marina'),
-    place('The Hangar', 'hangar', [hangar.x, hangar.z], [-4352, -3010, -1.6], 'crissy-hangar'),
+    place('The Hangar', 'hangar', [hangar.x, hangar.z], [-4352, -3010, -1.6], 'crissy-field'),
   ]),
 });
