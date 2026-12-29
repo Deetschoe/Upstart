@@ -7,15 +7,15 @@ import type { CafeId } from './cafe-registry.js';
 import type { WallFoot } from './doors.js';
 
 export const CAFE_DOORS: Partial<Readonly<Record<CafeId, WallFoot>>> = Object.freeze({
-  'fog-lamp': Object.freeze({ x: 749.445, z: -2203.124, headingRad: 1.7309 }),
-  switchback: Object.freeze({ x: 802.29, z: -2167.447, headingRad: -2.9783 }),
-  'dial-up': Object.freeze({ x: 454.034, z: -2168.584, headingRad: 1.7187 }),
+  'fog-lamp': Object.freeze({ x: 790.28, z: -2271.833, headingRad: -2.965 }),
+  switchback: Object.freeze({ x: 783.844, z: -2162.835, headingRad: -2.9843 }),
+  'dial-up': Object.freeze({ x: 454.255, z: -2167.1, headingRad: 1.7187 }),
   'paper-moon': Object.freeze({ x: -276.512, z: 1732.223, headingRad: 0.0668 }),
   'dulce-hora': Object.freeze({ x: -12.672, z: 1688.232, headingRad: -1.4955 }),
   terrarium: Object.freeze({ x: -477.238, z: 361.913, headingRad: -2.9737 }),
-  'low-tide': Object.freeze({ x: -1544.133, z: -2309.05, headingRad: -2.977 }),
-  'quiet-car': Object.freeze({ x: 2099.829, z: 208.122, headingRad: 0.7701 }),
+  'low-tide': Object.freeze({ x: -1545.471, z: -2308.83, headingRad: -2.9789 }),
+  'quiet-car': Object.freeze({ x: 2088.663, z: 218.947, headingRad: 0.7688 }),
   'gallery-nine': Object.freeze({ x: 1550.432, z: -882.419, headingRad: 0.7892 }),
-  'night-shift': Object.freeze({ x: -35.52, z: -604.583, headingRad: 1.739 }),
+  'night-shift': Object.freeze({ x: -37.026, z: -613.456, headingRad: 1.739 }),
   'nine-lives': Object.freeze({ x: -2218.833, z: 1066.858, headingRad: -2.9758 }),
 });

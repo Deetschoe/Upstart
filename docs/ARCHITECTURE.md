@@ -318,7 +318,10 @@ painted in.
 **A street that crosses the edge has one owner on each side.** `outer/bake/plan.ts` bends ours onto the end of the
 model's, and lays an _apron_ inside the edge where the model stops short. `outer/seams.test.ts` measures the drawn
 tar on both sides of the line. The model lost the houses along its cut edge, so `houses.mjs` lists those too, in
-`content/osm/rim-houses.txt`, and `optimise-sf.mjs` puts them up inside the model.
+`content/osm/rim-houses.txt`, and `optimise-sf.mjs` puts them up inside the model. A house that reaches over the
+line is drawn by the side its middle is on and is solid on both. The model's streets that run along the line lie on
+`skirtOf` in `outer/bake/sheet.ts`, a strip of the land outside. So `optimise-sf.mjs` reads the heights and houses of
+the first two scripts: after either changes, bake the model first and then the squares.
 
 **To build a place by hand out there**, each area has a file in `outer/areas/`: `pier`, `fortmason`, `bridge`, `park`,
 `coast` and `south`. It is lists of outlines in the game's metres:
