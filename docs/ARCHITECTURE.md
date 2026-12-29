@@ -182,6 +182,8 @@ doors and where a visit begins, `keypad.ts` the lock, `stairs.ts`, `flat.ts` and
 `work-hours.ts`, because the rules, the offices and the laptop all ask.
 Where the city model's last streets stop short of it, `sfMission` in `render/sf-ground-shader.ts` paints the
 missing road and pavement on the model's own land, and `BARE` in `plan.ts` lists the frontages it left empty.
+`yardsOf` in `plan.ts` says what lies behind the houses: `mesh.ts` lays one patch of ground for each garden, and
+puts floors, sheds and trees on it only close by.
 
 **Valencia Street is dressed by `valencia/`.** `shops.ts` lists the shops that are really there, by their number
 in the street, from OpenStreetMap and the city's register of businesses; `frontage.ts` finds the lot each one
@@ -212,6 +214,10 @@ the southern hills and Twin Peaks (`fog.ts`) is not a thing in the scene. It is 
 a top, and the shaders of the houses, the ground, the cars and the hills each work out how much of it lies
 before them. So it covers nothing twice, a hill taller than it is an island in it, and driving in is the same
 thing from closer.
+
+**What is behind the camera is not sent.** A square is one draw however little of it is in the picture. `world/sf-near.ts`
+sorts its triangles once by where they lie and which way they look, and draws only those that can be in view, for the squares
+close by and for `district/`. What casts a shadow is drawn whole. Further off, `world/sf-facing.ts` leaves out what faces away.
 
 **Street art is in the wall shader** (`render/street-art.ts`), picked by the wall's own number. How much
 there is depends on the quarter. `keepDoorsClean` keeps it off the companies' doors.

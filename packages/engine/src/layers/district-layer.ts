@@ -6,7 +6,7 @@
  * `district/` works in the city's metres. This is the one place that moves it over.
  */
 
-import { FogExp2, Mesh, type Fog } from 'three';
+import { FogExp2, Mesh, type BufferGeometry, type Camera, type Fog } from 'three';
 
 import { fogRoundAt } from '../bay/fog.js';
 import { bankAt } from '../district/edge.js';
@@ -29,6 +29,8 @@ import { SKY_INK } from '../render/sky-paint.js';
 import type { LaidSurface, WorldHost, WorldKind, WorldLayer } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
 import { doorways } from '../world/doorways.js';
+import { madeIn, mayMake } from '../world/sf-facing.js';
+import { NearList, Onlooker } from '../world/sf-near.js';
 
 const SLICE_MS = 2.5;
 const HURRY_MS = 5;
@@ -53,6 +55,9 @@ interface Part {
   readonly detailM: number;
   build(place: Place): Generator<void, TileGeometry>;
   mesh: Mesh | null;
+  whole: BufferGeometry | null;
+  /** Draws what can be seen of the whole, and nothing of it to the sun: see {@link SHADOW_M}. */
+  list: NearList | null;
   farCount: number;
   all: number;
   away: number;
@@ -60,7 +65,7 @@ interface Part {
 
 function allParts(): Part[] {
   const parts: Part[] = [];
-  const blank = { mesh: null, farCount: 0, all: 0, away: Infinity };
+  const blank = { mesh: null, whole: null, list: null, farCount: 0, all: 0, away: Infinity };
   for (let tile = 0; tile < TILE_COLS * TILE_ROWS; tile += 1) {
     const [x, z] = tileOrigin(tile);
     parts.push({
@@ -138,9 +143,12 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
     }
     if (part.mesh !== null) {
       budget.remove(part.name);
-      part.mesh.geometry.dispose();
     }
+    part.list?.dispose();
+    part.whole?.dispose();
     part.mesh = null;
+    part.whole = null;
+    part.list = null;
     part.all = 0;
   }
 
@@ -158,8 +166,32 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
     mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
     mesh.updateMatrix();
+    geometry.computeBoundingSphere();
+    part.whole = geometry;
     part.mesh = budget.addMergedStatic(part.name, mesh, 'a piece of the south Mission');
   }
+
+  /** Leaves out what is behind the camera, and the backs of the houses. */
+  function look(camera: Camera): void {
+    for (const part of parts) {
+      const { mesh, whole } = part;
+      if (mesh === null || whole === null || !mesh.visible) continue;
+      // The sun sees other sides of a house than the camera does.
+      if (mesh.castShadow) {
+        mesh.geometry = whole;
+        continue;
+      }
+      if (part.list === null) {
+        const nowMs = performance.now();
+        if (!mayMake(nowMs)) continue;
+        part.list = new NearList(whole, mesh.matrixWorld, [0, part.farCount]);
+        madeIn(performance.now() - nowMs);
+      }
+      part.list.look(camera, part.away < part.detailM ? 2 : 1);
+      mesh.geometry = part.list.geometry;
+    }
+  }
+  scene.add(new Onlooker(look));
 
   /** The bank round the player, on top of the one that is drawn at the edge of the world. */
   function thicken(now: Fog | FogExp2 | null, x: number, y: number, z: number): void {
@@ -228,8 +260,8 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
         const eye = reach(camera.position.x, camera.position.z);
         part.away = Math.min(eye, reach(player.x, player.z));
         play(part, elapsedS, shiftX, shiftZ);
-        const { mesh } = part;
-        if (mesh === null) {
+        const { mesh, whole } = part;
+        if (mesh === null || whole === null) {
           if (part.away < seen + 300 && (next === null || part.away < next.away)) next = part;
           continue;
         }
@@ -240,7 +272,7 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
         mesh.visible = eye < seen;
         mesh.castShadow = part.away < SHADOW_M;
         const count = part.away < part.detailM ? part.all : part.farCount;
-        if (mesh.geometry.drawRange.count !== count) mesh.geometry.setDrawRange(0, count);
+        if (whole.drawRange.count !== count) whole.setDrawRange(0, count);
       }
       if (job === null && next === null) return;
       const until = performance.now() + (held || (next?.away ?? 1e9) < 500 ? HURRY_MS : SLICE_MS);
