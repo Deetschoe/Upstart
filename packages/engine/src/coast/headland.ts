@@ -204,7 +204,7 @@ function cleft(steel: Steel): void {
   steel.quad([x + 0.1, low, z + half], [far, low, z + half * 0.5], [far, floorY + 1, z + half * 0.5], [x + 0.1, roof, z + half], near); // prettier-ignore
   steel.quad([far, floorY + 1, z + half * 0.5], [far, floorY + 1, z - half * 0.5], [x + 0.1, roof, z - half], [x + 0.1, roof, z + half], near); // prettier-ignore
   steel.quad([x + 0.1, low, z + half], [x + 0.1, low, z - half], [x + 0.1, floorY, z - half], [x + 0.1, floorY, z + half], near); // prettier-ignore
-  steel.quad([far, low, z + half * 0.5], [far, low, z - half * 0.5], [far, floorY + 1, z - half * 0.5], [far, floorY + 1, z + half * 0.5], day, 0.25); // prettier-ignore
+  steel.quad([far, low, z + half * 0.5], [far, low, z - half * 0.5], [far, floorY + 1, z - half * 0.5], [far, floorY + 1, z + half * 0.5], day); // prettier-ignore
 }
 
 export function buildHeadland(steel: Steel): Blocker[] {

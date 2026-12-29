@@ -6,15 +6,19 @@
 import { BufferAttribute, BufferGeometry, Mesh, type Object3D, type Scene } from 'three';
 
 import { Steel, type Point } from '../bridge/steel.js';
+import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { createMirror } from '../sights/mirror.js';
 import type { Building } from '../sights/scene.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
 import { BATHS, RUIN_POOLS, SEA_ROCKS, TUNNEL, VIEWER, isIn, type Box } from './coast-plan.js';
+import { buildCliffHouse, cliffFloor } from './cliff-house.js';
 import { buildHeadland, isInTunnel, rockY, tunnelRoom } from './headland.js';
 import { boulder } from './masonry.js';
-import { blend, chance, mix, shade, type CoastPart } from './part.js';
+import { buildMileRock } from './mile-rock.js';
+import { createObscura } from './obscura.js';
+import { blend, chance, mix, shade, smooth, type CoastPart } from './part.js';
 import { buildRuin, lostStairs, ruinFloor } from './ruin.js';
 
 export const POINT_ORIGIN: Point = Object.freeze([-8330, 0, -130]);
@@ -159,6 +163,9 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   const solids: Blocker[] = [...buildHeadland(steel)];
   yield;
   seaRocks(steel);
+  buildMileRock(steel);
+  yield;
+  solids.push(...buildCliffHouse(steel));
   yield* pathDown(steel, groundAt);
   scrub(steel, groundAt);
   deadTree(steel, [-8213, groundAt(-8213, -92), -92]);
@@ -174,7 +181,8 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
     return mesh;
   };
   const paint = host.materials.get('landmarks');
-  const rock = stand(new Mesh(steel.build().geometry, paint));
+  const rockWork = steel.build();
+  const rock = stand(new Mesh(rockWork.geometry, paint));
   rock.name = 'coast-rock';
   yield;
   const ruin = stand(new Mesh(old.build().geometry, paint));
@@ -183,25 +191,36 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   const mirror = createMirror(host, 'coast-water', waterOf(RUIN_POOLS, POINT_ORIGIN, 0.92), BATHS.waterY); // prettier-ignore
   stand(mirror.mesh);
   const seen: Object3D[] = [rock, ruin];
+  const obscura = createObscura(host);
+  let glow = 0;
   const tunnel = tunnelRoom();
   let isInside = false;
   const isRuin = true;
   return {
-    meshes: [rock, ruin, mirror.mesh],
+    meshes: [rock, ruin, mirror.mesh, ...obscura.meshes],
     get solids() {
       return isRuin ? [...solids, ...ruinSolids] : solids;
     },
     get room() {
-      return isInside ? tunnel : null;
+      return isInside ? tunnel : obscura.isIn ? obscura.room : null;
     },
     step(now): void {
       isInside = now.onFoot && isInTunnel(now.x, now.z) && now.y < TUNNEL.floorY + 2.5;
-      mirror.step(now.elapsedS, scene, seen);
+      obscura.step(now);
+      mirror.mesh.visible = !obscura.isIn;
+      if (!obscura.isIn) mirror.step(now.elapsedS, scene, seen);
+      const lit = now.boost * smooth(0.15, 0.7, CITY_UNIFORMS.night.value);
+      if (Math.abs(lit - glow) > 0.04) {
+        glow = lit;
+        rockWork.light(glow);
+      }
     },
     floorAt(x, z, y): number | null {
       if (isInTunnel(x, z) && y < TUNNEL.floorY + 2.6) return TUNNEL.floorY;
       const top = rockY(x, z);
       if (top !== null) return top;
+      const stone = cliffFloor(x, z);
+      if (stone !== null) return Math.max(stone, groundAt(x, z));
       if (!isRuin) return null;
       const floor = lostStairs(x, z) ?? ruinFloor(x, z);
       if (floor === null) return null;
@@ -210,6 +229,7 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
     },
     surfaceAt(x, z): LandSurface | null {
       if (rockY(x, z) !== null) return 'yard';
+      if (cliffFloor(x, z) !== null) return 'pavement';
       if (!isRuin || ruinFloor(x, z) === null) return null;
       return RUIN_POOLS.some((pool) => isIn(pool, x, z)) &&
         (ruinFloor(x, z) ?? 9) < BATHS.waterY - 0.3
@@ -220,9 +240,11 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
       rock.visible = isShown;
       ruin.visible = isShown && isRuin;
       mirror.mesh.visible = isShown;
+      if (!isShown) obscura.leave();
     },
     dispose(): void {
       mirror.dispose();
+      obscura.dispose();
     },
   };
 }
