@@ -19,6 +19,9 @@ const NEAR_TREE_M = 62;
 const SHADOW_M = 26;
 /** Shrinks into the ground over the last part of its reach, and so is never seen to go. */
 const SHRINK = 7;
+/** What a tree takes round its foot. The gums of the great park are the tall ones. */
+const TALLEST_M = 14;
+const FITTING_M = 8;
 
 /** How far off each kind is drawn, at the least and at the most. A place picks one between. */
 const REACH_M: readonly (readonly [number, number])[] = [
@@ -84,6 +87,7 @@ export function createPicker(furniture: SfFurniture): Picker {
   function look(kind: number, eye: Eye, inView: InView): void {
     const [, mostM] = REACH_M[kind]!;
     const isTree = kind <= SF_FURNITURE.cypress;
+    const roundM = isTree ? TALLEST_M : FITTING_M;
     const toCol = Math.min(cols - 1, Math.floor((eye.x + mostM - minX) / squareM));
     const toRow = Math.min(rows - 1, Math.floor((eye.z + mostM - minZ) / squareM));
     const fromCol = Math.max(0, Math.floor((eye.x - mostM - minX) / squareM));
@@ -105,7 +109,7 @@ export function createPicker(furniture: SfFurniture): Picker {
           const awayM = Math.hypot(x[i]! - eye.x, y[i]! - eye.y, z[i]! - eye.z);
           if (awayM >= reach[i]!) continue;
           const isShadow = isTree && awayM < SHADOW_M;
-          if (!isShadow && !inView(x[i]!, y[i]!, z[i]!, 8)) continue;
+          if (!isShadow && !inView(x[i]!, y[i]!, z[i]!, roundM)) continue;
           away[i] = awayM;
           if (!isTree) fittings.push(i);
           else if (awayM < NEAR_TREE_M) near.push(i);

@@ -28,6 +28,7 @@ import {
 
 import { trimAt } from '../alamo/trees.js';
 import { BIKE_KG, CAR_KG, givesWay } from '../gameplay/knock.js';
+import { grownAt } from '../park/park-plan.js';
 import { triangleCount } from '../render/scene-budget.js';
 import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
 import type { Blocker } from './blockers.js';
@@ -187,12 +188,19 @@ function createStand(host: WorldHost, furniture: SfFurniture): Stand {
   let shown: readonly number[] = [];
   let hidden = new Set<number>();
 
-  const placed = (index: number, scale: number): Matrix4 =>
+  const placed = (index: number, scale: number, highScale = scale): Matrix4 =>
     matrix.compose(
       at.set(x[index]!, y[index]!, z[index]!),
       turn.setFromAxisAngle(up, headingRad[index]!),
-      size.setScalar(scale),
+      size.set(scale, highScale, scale),
     );
+  /** The trees of the great park are old and tall: see `park/park-plan.ts`. */
+  const planted = (index: number, kind: number, share: number): Matrix4 => {
+    const [px, pz] = [x[index]!, z[index]!];
+    const scale = sizeOf(kind, px, pz) * share;
+    const [wide, high] = grownAt(px, pz, kind === SF_FURNITURE.cypress);
+    return placed(index, scale * wide, scale * high);
+  };
 
   function send(mesh: InstancedMesh, count: number): void {
     mesh.count = count;
@@ -218,7 +226,7 @@ function createStand(host: WorldHost, furniture: SfFurniture): Stand {
     let cypressCount = 0;
     for (const index of picked.near) {
       const kind = kindOf(furniture, index);
-      placed(index, sizeOf(kind, x[index]!, z[index]!));
+      planted(index, kind, 1);
       if (kind === SF_FURNITURE.cypress) cypresses.setMatrixAt(cypressCount++, matrix);
       else broad.setMatrixAt(broadCount++, matrix);
     }
@@ -227,7 +235,7 @@ function createStand(host: WorldHost, furniture: SfFurniture): Stand {
 
     picked.far.forEach((index, i) => {
       const kind = kindOf(furniture, index);
-      placed(index, sizeOf(kind, x[index]!, z[index]!) * picked.farSize[i]!);
+      planted(index, kind, picked.farSize[i]!);
       distant.setMatrixAt(i, matrix);
       const { r, g, b } = paint[kind]!;
       colours.setXYZ(i, r, g, b);
@@ -342,11 +350,12 @@ export function collectSolid(
         for (let i = first[slot]!; i < first[slot + 1]!; i += 1) {
           if (Math.hypot(x[i]! - atX, z[i]! - atZ) > reachM) continue;
           if (!isSolid(i, kind)) continue;
+          const [wide, high] = grownAt(x[i]!, z[i]!, kind === SF_FURNITURE.cypress);
           const solid = SOLID[kind] ?? {
             along: [0],
-            halfM: 0.17 * sizeOf(kind, x[i]!, z[i]!),
+            halfM: 0.17 * wide * sizeOf(kind, x[i]!, z[i]!),
             outM: 0,
-            highM: 3 * sizeOf(kind, x[i]!, z[i]!),
+            highM: 3 * high * sizeOf(kind, x[i]!, z[i]!),
           };
           const [sin, cos] = [Math.sin(headingRad[i]!), Math.cos(headingRad[i]!)];
           for (const along of solid.along) {

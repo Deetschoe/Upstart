@@ -1,4 +1,5 @@
-/** Golden Gate Park. */
-import { NOTHING, type OuterArea } from './area.js';
+/** Golden Gate Park, whose great places are built by hand in `park/`: its plan says where. */
+import { PARK_OWNS } from '../../park/park-plan.js';
+import type { OuterArea } from './area.js';
 
-export const PARK: OuterArea = Object.freeze({ ...NOTHING });
+export const PARK: OuterArea = PARK_OWNS;
