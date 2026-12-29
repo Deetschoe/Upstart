@@ -204,7 +204,9 @@ frame, and hides the other. Its small parts are one buffer in the order in which
 ground. Its towers are where the real ones are and as tall (`tall-houses.ts`). The sea covers nothing, it is
 painted behind, so the shore is cut off where the water begins and gets its foam and its boulders there (`site.ts`,
 `riprap.ts`). The fog has a part of its own at the bridge (`bay/gate-fog.ts`): none as far as the north tower, thick beyond.
-`south-hill.ts` is the ground at the toll plaza, and is left out as soon as another layer has ground there.
+The hill it starts from is the outer city's, levelled for the toll plaza in `outer/areas/bridge.ts`, and the city's
+streets end where the plaza begins. Its two carriageways are two one-way `roads()` of three lanes, so the city's
+traffic goes on over it.
 
 **Street art is in the wall shader** (`render/street-art.ts`), picked by the wall's own number. How much
 there is depends on the quarter. `keepDoorsClean` keeps it off the companies' doors.

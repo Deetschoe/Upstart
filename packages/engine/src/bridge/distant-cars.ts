@@ -6,13 +6,14 @@
 
 import { Color, DynamicDrawUsage, InstancedMesh, Matrix4, type Material } from 'three';
 
-import { ROAD_S, headingAt, on } from './bridge-plan.js';
+import { ROAD_S, headingAt, on, wayAt } from './bridge-plan.js';
 import { Steel, type Point, type SteelWork } from './steel.js';
 
 const COUNT = 46;
 /** Where the traffic's own begin and end. */
 const REAL_M = 206;
-const LANES = Object.freeze([1.55, 4.6, 7.65]);
+/** From the middle of the three that go the same way, the one on the left first. */
+const LANES = Object.freeze([-3.05, 0, 3.05]);
 const PAINTS = Object.freeze([0xf2f2ef, 0xd9dcdf, 0x9aa2aa, 0x4a5058, 0x33547c, 0xb0403a, 0xe9e4d6, 0x6d7f73]); // prettier-ignore
 
 function oneCar(): SteelWork {
@@ -47,7 +48,7 @@ export function createDistantCars(material: Material): DistantCars {
   const paint = new Color();
   const cars = Array.from({ length: COUNT }, (_, n) => {
     mesh.setColorAt(n, paint.setHex(PAINTS[(n * 5 + 2) % PAINTS.length] ?? 0));
-    const way = n % 2 === 0 ? 1 : -1;
+    const way: 1 | -1 = n % 2 === 0 ? 1 : -1;
     const lane = Math.floor(n / 2) % 3;
     return {
       way,
@@ -70,7 +71,7 @@ export function createDistantCars(material: Material): DistantCars {
         const isReal = Math.hypot(car.s - s, awayM) < REAL_M;
         if (isReal) matrix.makeScale(0, 0, 0);
         else {
-          const [x, y, z] = on(car.s, car.off, 0.02);
+          const [x, y, z] = on(car.s, wayAt(car.s, car.way) + car.off, 0.02);
           matrix.makeRotationY(headingAt(car.s) + (car.way < 0 ? Math.PI : 0)).setPosition(x, y, z);
         }
         mesh.setMatrixAt(n, matrix);

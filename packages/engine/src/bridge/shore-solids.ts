@@ -1,12 +1,28 @@
 /** What is solid on the shores: the pylons, the fort, the block the cables hold on to, the booths. */
 
 import type { Blocker } from '../world/blockers.js';
-import { ARCH, SPAN, TOLL_S, deckY, onBridge, wall } from './bridge-plan.js';
+import {
+  ARCH,
+  DECK,
+  PASSAGE,
+  SOUTH_LAND_S,
+  SPAN,
+  TOLL_S,
+  apronAt,
+  deckY,
+  onBridge,
+  wall,
+} from './bridge-plan.js';
 import { FORT_WALL } from './fort.js';
 import { BOOTHS, CAFE } from './site.js';
 
 /** One walks on the fort's roof, inside of its parapet. */
 export const FORT_ROOF_Y = 17;
+
+/** From here on north the ground lies lower than a step under the road. */
+const BANK_FROM_S = -686;
+/** Its top is this far under the road, so that nobody on it is held up by what they stand on. */
+const BANK_TOP_M = 0.5;
 
 const box = (s0: number, s1: number, o0: number, o1: number, top: number): Blocker =>
   wall([[s0, o0], [s0, o1], [s1, o1], [s1, o0]], top); // prettier-ignore
@@ -17,6 +33,20 @@ export function shoreSolids(): readonly Blocker[] {
     all.push(box(s - 5.1, s + 5.1, 14.1, 19.6, deckY(s) + 11));
     all.push(box(s - 5.1, s + 5.1, -19.6, -14.1, deckY(s) + 11));
   }
+  // The bank under the road, on both sides of the way through it. One walks over the top of it.
+  const low = BANK_FROM_S;
+  all.push(
+    wall(
+      [
+        [low, -(apronAt(low, -1) ?? DECK.side)],
+        [low, apronAt(low, 1) ?? DECK.side],
+        [PASSAGE.from, DECK.side],
+        [PASSAGE.from, -DECK.side],
+      ],
+      deckY(low) - BANK_TOP_M,
+    ),
+    box(PASSAGE.to, SOUTH_LAND_S, -DECK.side, DECK.side, deckY(PASSAGE.to) - BANK_TOP_M),
+  );
   for (const off of BOOTHS) {
     all.push(box(TOLL_S - 4, TOLL_S + 4, off - 1.1, off + 1.1, deckY(TOLL_S) + 4));
   }

@@ -11,11 +11,11 @@ import { cityView } from './city-view.js';
 import { deck } from './deck.js';
 import { createDistantCars } from './distant-cars.js';
 import { farBridge, nearLines } from './far-bridge.js';
+import { landHeight } from './land.js';
 import { createMovers } from './movers.js';
 import { TRIM_M } from './near-bridge.js';
 import { createRails } from './rails.js';
 import { site } from './site.js';
-import { southHeight, southHill } from './south-hill.js';
 import { Steel } from './steel.js';
 import { stretchOf } from './stretch.js';
 import { towers } from './towers.js';
@@ -73,7 +73,7 @@ describe.skipIf(!existsSync(GROUND))('the triangles of the bridge', async () => 
     run(towers(steel));
     const shores = new Steel(ORIGIN);
     // With all of the rocks along the water.
-    run(site(shores, (x, z) => southHeight(x, z) ?? 20));
+    run(site(shores, landHeight));
     const trim = small.build().geometry;
     const stretch = stretchOf(trim, ORIGIN[2], TRIM_M);
     let window = 0;
@@ -83,14 +83,10 @@ describe.skipIf(!existsSync(GROUND))('the triangles of the bridge', async () => 
     }
     const paint = new MeshBasicMaterial();
     const rails = createRails(paint).mesh;
-    // Only there for as long as the city has no ground of its own at the plaza.
-    const hill = new Steel(ORIGIN);
-    run(southHill(hill));
     const near =
       steel.triangles +
       window +
       shores.triangles +
-      hill.triangles +
       nearLines().triangles +
       city.triangles +
       createDistantCars(paint).triangles +

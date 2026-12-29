@@ -78,6 +78,27 @@ describe('street data', () => {
     expect(road?.points.every((point) => point.y === 7)).toBe(true);
     expect(createLaneGraph(joined).lanes.filter((lane) => lane.speedMps === 20)).toHaveLength(4);
   });
+
+  it('lays the lanes of a one-way road on both sides of its line', () => {
+    const line = (points: { x: number; z: number }[]) => ({
+      points,
+      lanesEachWay: 3,
+      oneWay: true,
+      laneWidthM: 3,
+      speedMps: 20,
+    });
+    const [start, end] = [{ x: 110, z: 5 }, { x: 400, z: 5 }]; // prettier-ignore
+    const joined = withRoadLines(
+      cross,
+      [line([start, end]), line([end, { x: 260, z: 60 }, start])],
+      () => 7,
+    );
+    const lanes = createLaneGraph(joined).lanes.filter((lane) => lane.speedMps === 20);
+    expect(lanes).toHaveLength(6);
+    // Going east, the kerb is on the south side.
+    const out = lanes.slice(0, 3).map((lane) => Math.round(lane.zs[0] ?? NaN));
+    expect(out).toEqual([8, 5, 2]);
+  });
 });
 
 describe('lanes', () => {

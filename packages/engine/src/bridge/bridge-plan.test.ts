@@ -1,12 +1,15 @@
+import { readFileSync } from 'node:fs';
+
 import { PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { decodeStreets, withRoadLines } from '../traffic/streets.js';
 import { marksInShot, PHOTO_MARKS } from '../world/photo-marks.js';
 import { SIGHT_PINS } from '../world/sight-pins.js';
 import { resolveWalkerCollision } from '../world/blockers.js';
 import {
   ARCH,
-  BRIDGE_ROAD,
+  BRIDGE_ROADS,
   bridgeSolids,
   cableY,
   DECK,
@@ -20,6 +23,7 @@ import {
   ROPE_M,
   ROPES,
   SPAN,
+  TOLL_S,
   TOWER,
   WALK_S,
   WALK_START,
@@ -83,10 +87,53 @@ describe('a place on the bridge', () => {
     expect(partAt({ s: 60, off: 18.5 })).toBeNull();
   });
 
-  it('is in the lanes for all the traffic', () => {
-    const half = BRIDGE_ROAD.lanesEachWay * BRIDGE_ROAD.laneWidthM;
-    expect(half).toBeLessThan(DECK.road);
-    for (const { x, z } of BRIDGE_ROAD.points) expect(onBridge(x, z)?.off).toBeCloseTo(0, 0);
+  it('has its lanes run into the streets of the city', () => {
+    const file = new URL('../../../../content/sf/outer/lanes.txt', import.meta.url);
+    const { junctions, streets } = withRoadLines(
+      decodeStreets(readFileSync(file, 'utf8')),
+      BRIDGE_ROADS,
+      () => 0,
+    );
+    const [north, south] = streets.slice(-2);
+    expect(junctions[north?.from ?? 0]?.isOpen).toBeUndefined();
+    expect(junctions[south?.to ?? 0]?.isOpen).toBeUndefined();
+    // One street of the city brings cars to it, and one takes them on.
+    const city = streets.slice(0, -2).filter(({ oneWay }) => oneWay);
+    expect(city.some(({ to }) => to === north?.from)).toBe(true);
+    expect(city.some(({ from }) => from === south?.to)).toBe(true);
+  });
+
+  it('is in the lanes for all the traffic, from one end to the other', () => {
+    const ways = BRIDGE_ROADS.map((road) => {
+      const half = (road.lanesEachWay * road.laneWidthM) / 2;
+      expect(road.oneWay).toBe(true);
+      for (const { x, z } of road.points) {
+        const at = onBridge(x, z);
+        // Before the plaza the lanes are on the city's own tar.
+        if (at === null || at.s <= ROAD_S.from) continue;
+        for (const beside of [-half, 0, half]) {
+          expect(partAt({ s: at.s, off: at.off + beside }), `${at.s} ${beside}`).toBe('road');
+        }
+      }
+      return road.points
+        .flatMap(({ x, z }) => onBridge(x, z)?.s ?? [])
+        .filter((s) => s > ROAD_S.from - 1);
+    });
+    // North on the one and south on the other.
+    expect(ways[0]?.[0]).toBeCloseTo(ROAD_S.from, 0);
+    expect(ways[0]?.at(-1)).toBeCloseTo(ROAD_S.to, 0);
+    expect(ways[1]?.at(-1)).toBeCloseTo(ROAD_S.from, 0);
+    // They meet up there, so that nobody who drives into the fog is gone for good.
+    expect(BRIDGE_ROADS[1]?.points[0]).toEqual(BRIDGE_ROADS[0]?.points.at(-1));
+  });
+
+  it('opens out to the plaza, with grass between the two halves of the road at its end', () => {
+    expect(partAt({ s: TOLL_S, off: 30 })).toBe('road');
+    expect(partAt({ s: TOLL_S, off: -20 })).toBe('road');
+    expect(partAt({ s: ROAD_S.from + 1, off: 13 })).toBeNull();
+    // The way up to the walk from the paths on the hill.
+    expect(partAt({ s: -690, off: 16 })).toBe('pavement');
+    expect(partAt({ s: -676, off: 11.6 })).toBe('pavement');
   });
 });
 

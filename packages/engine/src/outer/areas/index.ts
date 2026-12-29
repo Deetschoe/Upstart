@@ -101,14 +101,16 @@ export function withAreas(data: OpenData): OpenData {
 
   const ways = data.ways.flatMap((way) => {
     const runs: { x: number; y: number }[][] = [[]];
-    for (const point of densely(way.points, unpaved.length > 0)) {
+    const line = densely(way.points, unpaved.length > 0);
+    for (const point of line) {
       if (isClear(unpaved, point.x + offsetX, offsetZ - point.y)) {
         runs.at(-1)!.push(point);
       } else if (runs.at(-1)!.length > 0) {
         runs.push([]);
       }
     }
-    return runs.length === 1
+    // One that begins inside is a single run as well, and one that never comes out an empty one.
+    return runs[0]?.length === line.length
       ? [way]
       : runs.filter((run) => run.length > 1).map((points) => ({ ...way, points }));
   });

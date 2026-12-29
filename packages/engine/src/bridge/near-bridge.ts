@@ -32,7 +32,6 @@ import { createMovers, shipX, type MoversNow } from './movers.js';
 import { createRails } from './rails.js';
 import { FORT_ROOF_Y, isOnFort, shoreSolids } from './shore-solids.js';
 import { northHeight, site } from './site.js';
-import { southHeight, southHill } from './south-hill.js';
 import { stretchOf } from './stretch.js';
 import { Steel, type Point, type SteelWork } from './steel.js';
 import { towers } from './towers.js';
@@ -56,11 +55,9 @@ export interface NearBridge {
   step(now: Readonly<Step>, at: Readonly<OnBridge> | null, wheelsMps: number): void;
   offer(now: Readonly<Step>, at: Readonly<OnBridge> | null): Spot | null;
   readonly inSeat: boolean;
-  /** The headland in the north, and the hill in the south while it is this one's. */
+  /** The headland in the north, and the roof of the fort. The rest is the city's. */
   groundAt(x: number, z: number): number | null;
   readonly solids: readonly Blocker[];
-  /** Somebody else has laid the ground in the south. */
-  dropHill(): void;
   setShown(isShown: boolean): void;
   leave(): void;
   dispose(): void;
@@ -71,7 +68,7 @@ const smooth = (from: number, to: number, at: number): number => {
   return t * t * (3 - 2 * t);
 };
 
-export function* nearBridge(host: WorldHost, wantsHill: boolean): Building<NearBridge> {
+export function* nearBridge(host: WorldHost): Building<NearBridge> {
   const { budget, materials, mixer } = host;
   const paint = materials.get('landmarks');
   const works: SteelWork[] = [];
@@ -89,8 +86,7 @@ export function* nearBridge(host: WorldHost, wantsHill: boolean): Building<NearB
     meshes.push(mesh);
     return mesh;
   };
-  const groundAt = (x: number, z: number): number =>
-    (wantsHill ? southHeight(x, z) : null) ?? Math.max(0, host.groundAt(x, z));
+  const groundAt = (x: number, z: number): number => Math.max(0, host.groundAt(x, z));
 
   const steel = new Steel(ORIGIN);
   const small = new Steel(ORIGIN);
@@ -105,13 +101,6 @@ export function* nearBridge(host: WorldHost, wantsHill: boolean): Building<NearB
   yield* site(ends, groundAt);
   const shores = put('bridge-shores', ends.build());
   yield;
-  let hill: Mesh | null = null;
-  if (wantsHill) {
-    const earth = new Steel(ORIGIN);
-    yield* southHill(earth);
-    hill = put('bridge-hill', earth.build());
-    yield;
-  }
   const lines = new Mesh(nearLines().geometry(false), materials.get('far-land'));
   lines.name = 'bridge-lines';
   lines.frustumCulled = false;
@@ -135,7 +124,6 @@ export function* nearBridge(host: WorldHost, wantsHill: boolean): Building<NearB
   budget.addMergedStatic(bridge.name, bridge, 'the Golden Gate Bridge');
   budget.addMergedStatic(trim.name, trim, 'lamp posts, lane lines and beams close by');
   budget.addMergedStatic(shores.name, shores, 'the headland, the fort and the toll plaza');
-  if (hill !== null) budget.addMergedStatic(hill.name, hill, 'the hill under the toll plaza');
   budget.addMergedStatic(lines.name, lines, 'ropes and lamps');
   budget.addMergedStatic(city.name, city, 'the city across the water');
   budget.addInstanced(rails.mesh.name, rails.mesh, 'the bars of the railings');
@@ -264,16 +252,9 @@ export function* nearBridge(host: WorldHost, wantsHill: boolean): Building<NearB
     groundAt(x, z): number | null {
       if (z < -5000) return northHeight(x, z);
       if (z < -3440 && z > -3560 && isOnFort(x, z)) return FORT_ROOF_Y;
-      return hill === null ? null : southHeight(x, z);
+      return null;
     },
     solids,
-    dropHill(): void {
-      if (hill === null) return;
-      budget.remove(hill.name);
-      hill.geometry.dispose();
-      meshes.splice(meshes.indexOf(hill), 1);
-      hill = null;
-    },
     setShown(want): void {
       if (isShown === want) return;
       isShown = want;

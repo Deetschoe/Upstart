@@ -13,6 +13,7 @@
  * No three in here, so that the map, the traffic and the tests can read it for nothing.
  */
 
+import type { RoadLine } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
 
 export type Flat = readonly [x: number, z: number];
@@ -118,20 +119,79 @@ function bendKnots(): readonly Knot[] {
 }
 const KNOTS = Object.freeze(bendKnots());
 
-/** Where the road of the bridge begins in the south, and where it is lost in the fog. */
-export const ROAD_S = Object.freeze({ from: KNOTS[KNOTS.length - 1]?.s ?? BEND_S, to: 1796 });
+/** Where the road of the bridge begins at the streets of the city, and where the fog takes it. */
+export const ROAD_S = Object.freeze({ from: -857, to: 1796 });
 /** The walk on the east side is open from here. */
 export const WALK_S = Object.freeze({ from: -672, to: 1700 });
 /** From here on both sides are earth, and the rails end. */
 export const NORTH_LAND_S = 1700;
-/** From here on, going south, the road lies on the hill. */
+/** The steel ends here, and going on south the road lies on a bank of earth between two walls. */
 export const SOUTH_LAND_S = -640;
+/** A way for walkers goes through that bank, from the one side of the road to the other. */
+export const PASSAGE = Object.freeze({ from: -669.5, to: -660.5 });
 export const TOLL_S = -800;
 
-const smooth = (from: number, to: number, at: number): number => {
-  const t = Math.min(1, Math.max(0, (at - from) / (to - from)));
-  return t * t * (3 - 2 * t);
-};
+/**
+ * The road opens out to the toll plaza, and there its two halves part. Southbound goes through the
+ * booths and northbound past them, and where the streets of the city take over there is grass
+ * between the two. Every row is one place along the road, in metres to the east of its middle: the
+ * western edge, the middle of the southbound lanes, the grass from and to, the middle of the
+ * northbound lanes, and the eastern edge.
+ */
+const PLAZA = Object.freeze([
+  [-672, -9.5, -4.575, 0, 0, 4.575, 9.5],
+  [-683, -9.5, -4.575, 1, 1, 6.9, 11.8],
+  [-694, -9.5, -4.575, 3, 3, 9.7, 14.6],
+  [-704, -9.5, -4.575, 5, 5, 12.5, 17.4],
+  [-715, -9.8, -4.575, 7, 7, 15.7, 20.6],
+  [-727, -12, -4.575, 9, 9, 19.2, 24.1],
+  [-739, -16, -4.575, 11, 11, 22.7, 27.6],
+  [-752, -20, -4.575, 12, 12, 25.3, 30.2],
+  [-766, -22.5, -4.575, 13, 13, 27.7, 32.6],
+  [-780, -22.5, -4.575, 13, 13, 29.2, 34.1],
+  [-794, -22.5, -4.575, 13, 13, 30.2, 35.2],
+  [-806, -22.5, -4.575, 13, 13, 30.8, 35.9],
+  [-818, -21, -4.575, 13, 13, 31, 36.4],
+  [-826, -17.5, -4.3, 13, 13, 31, 36.6],
+  [-840, -10.5, -2.6, 7.6, 19.4, 30, 37],
+  [-857, -6.2, 0, 6.2, 20, 28.4, 37],
+] as const);
+/** The places it is cut at to be drawn, going north. */
+export const PLAZA_CUTS: readonly number[] = Object.freeze(PLAZA.map(([s]) => s).reverse());
+
+/** One of the columns of {@link PLAZA}. On the bridge itself it is that of its first row. */
+function acrossAt(s: number, column: 1 | 2 | 3 | 4 | 5 | 6): number {
+  let north: (typeof PLAZA)[number] = PLAZA[0];
+  if (s >= north[0]) return north[column];
+  for (const south of PLAZA) {
+    if (s >= south[0]) {
+      const t = (north[0] - s) / (north[0] - south[0] || 1);
+      return north[column] + (south[column] - north[column]) * t;
+    }
+    north = south;
+  }
+  return north[column];
+}
+
+/** The two edges of the tar, as metres to the east. */
+export const westAt = (s: number): number => acrossAt(s, 1);
+export const eastAt = (s: number): number => acrossAt(s, 6);
+/** The grass between the two halves of the road. It has no width where they lie side by side. */
+export const grassAt = (s: number): readonly [from: number, to: number] => [
+  acrossAt(s, 3),
+  acrossAt(s, 4),
+];
+/** The middle of the three lanes that go north, `1`, or south, `-1`. */
+export const wayAt = (s: number, way: 1 | -1): number => acrossAt(s, way > 0 ? 5 : 2);
+
+/** The walks begin as wide as the paths that come up to them, beside the road. */
+const APRON = Object.freeze({ from: -694, east: 19.4, west: 13.4 });
+/** How far out the paving beside the road goes there, `null` where there is none. */
+export function apronAt(s: number, side: 1 | -1): number | null {
+  if (s < APRON.from || s > WALK_S.from) return null;
+  const t = (WALK_S.from - s) / (WALK_S.from - APRON.from);
+  return DECK.railing + ((side > 0 ? APRON.east : APRON.west) - DECK.railing) * t;
+}
 
 const PLAZA_Y = 54.9;
 const MID_S = SPAN.north / 2;
@@ -253,19 +313,19 @@ export function railingAt(s: number): number {
   return DECK.railing;
 }
 
-/** Beyond the bridge itself the road widens for the booths, and there is no walk along it. */
-export function roadHalfAt(s: number): number {
-  return DECK.road + 13 * smooth(-715, -770, s);
-}
-
 export type BridgePart = 'road' | 'pavement';
 
 /** What of the bridge is at a place, `null` beside it. */
 export function partAt({ s, off }: Readonly<OnBridge>): BridgePart | null {
   if (s < ROAD_S.from || s > ROAD_S.to) return null;
   const out = Math.abs(off);
-  if (out <= roadHalfAt(s)) return 'road';
-  return s >= WALK_S.from && s <= WALK_S.to && out <= railingAt(s) ? 'pavement' : null;
+  if (off >= westAt(s) && off <= eastAt(s)) {
+    if (s >= WALK_S.from) return 'road';
+    const [from, to] = grassAt(s);
+    return off > from && off < to ? null : 'road';
+  }
+  const outer = s < WALK_S.from ? apronAt(s, off > 0 ? 1 : -1) : railingAt(s);
+  return outer !== null && s <= WALK_S.to && out <= outer ? 'pavement' : null;
 }
 
 /** The height of what one stands on there. */
@@ -301,32 +361,61 @@ function spaced(from: number, to: number): number[] {
 /** The lamps stand in pairs, one on either side of the road. */
 export const LAMPS: readonly number[] = Object.freeze(
   Array.from({ length: Math.floor((1690 + 690) / LAMP_M) }, (_, n) => -690 + LAMP_M * n).filter(
-    (s) => [SPAN.south, SPAN.north].every((tower) => Math.abs(s - tower) > 9),
+    (s) => s > WALK_S.from && [SPAN.south, SPAN.north].every((tower) => Math.abs(s - tower) > 9),
   ),
 );
+/** Round the plaza they stand at the edge of the tar: `s`, and which side. */
+export const PLAZA_LAMPS: readonly (readonly [s: number, side: 1 | -1])[] = Object.freeze([
+  [-690, -1],
+  [-704, 1],
+  [-737, -1],
+  [-746, 1],
+  [-783, -1],
+  [-786, 1],
+  [-829, 1],
+] as const);
 
-/** The middle of the road, for the traffic. */
-export const BRIDGE_ROAD = Object.freeze({
-  points: Object.freeze(
-    [
-      ...Array.from(
-        { length: Math.floor((BEND_S - ROAD_S.from) / 12) },
-        (_, n) => ROAD_S.from + n * 12,
-      ),
-      ...Array.from(
-        { length: Math.floor((ROAD_S.to - BEND_S) / 60) + 1 },
-        (_, n) => BEND_S + n * 60,
-      ),
-    ].map((s) => {
-      const [x, z] = placeAt(s, 0);
-      return Object.freeze({ x, z });
-    }),
-  ),
-  lanesEachWay: 3,
-  laneWidthM: 3.05,
-  /** Forty-five miles an hour. */
-  speedMps: 20,
+/**
+ * Where the two carriageways go on over the city's tar, to the first junction each of them has
+ * there. The way from the plaza to it is too short to be a street of the city's own traffic.
+ */
+const TO_CITY = Object.freeze({
+  north: Object.freeze([[-4879.1, -3077.6], [-4886, -3087.1], [-4906.7, -3117]] as const), // prettier-ignore
+  south: Object.freeze([
+    [-4931.8, -3104.3],
+    [-4891.9, -3059.1],
+  ] as const),
 });
+
+/**
+ * The lanes of the traffic: three north and three south, each on a line of its own, because at the
+ * plaza they are thirty metres apart. In the fog in the north the one runs into the other, and
+ * whoever is lost in there comes back.
+ */
+function carriageway(way: 1 | -1): Readonly<RoadLine> {
+  const stops = [
+    ...Array.from(
+      { length: Math.floor((BEND_S - ROAD_S.from) / 10) },
+      (_, n) => ROAD_S.from + n * 10,
+    ),
+    ...Array.from({ length: Math.floor((ROAD_S.to - BEND_S) / 60) }, (_, n) => BEND_S + n * 60),
+  ];
+  const northwards = [...stops.map((s) => placeAt(s, wayAt(s, way))), placeAt(ROAD_S.to, 0)].map(
+    ([x, z]) => Object.freeze({ x, z }),
+  );
+  const inCity = (way > 0 ? TO_CITY.north : TO_CITY.south).map(([x, z]) => Object.freeze({ x, z }));
+  return Object.freeze({
+    points: Object.freeze(
+      way > 0 ? [...inCity, ...northwards] : [...northwards.reverse(), ...inCity],
+    ),
+    lanesEachWay: 3,
+    oneWay: true,
+    laneWidthM: 3.05,
+    /** Forty-five miles an hour. */
+    speedMps: 20,
+  });
+}
+export const BRIDGE_ROADS: readonly RoadLine[] = Object.freeze([carriageway(1), carriageway(-1)]);
 
 /** Where the map puts somebody down: at the head of the walk, looking along it. */
 export const WALK_START = Object.freeze(
@@ -356,6 +445,8 @@ export const GLASSES: readonly Glass[] = Object.freeze([
 
 /** How high a rail stops somebody. The outer one more than a jump, or people would be lost. */
 const RAILING_STOPS_M = 1.5;
+/** The rail beside the way up to the walk begins where the bank gets steep. */
+export const APRON_RAIL_S = -688;
 /** Over the rail along the road one can jump. */
 const GUARD_STOPS_M = 0.8;
 const PIECE_M = 24;
@@ -406,7 +497,9 @@ const along = (
 function solids(): readonly Blocker[] {
   const all: Blocker[] = [];
   const towers = [SPAN.south, SPAN.north];
-  for (const side of [-1, 1]) {
+  for (const side of [-1, 1] as const) {
+    // Beside the way up to the walk the ground falls away.
+    all.push(along([APRON_RAIL_S, side * (apronAt(APRON_RAIL_S, side) ?? 0)], [WALK_S.from, side * DECK.railing], 0.5, RAILING_STOPS_M)); // prettier-ignore
     for (let s = WALK_S.from; s < WALK_S.to; s += PIECE_M) {
       const to = Math.min(WALK_S.to, s + PIECE_M);
       // The straight railing stops where it goes out round a tower.

@@ -442,8 +442,10 @@ export function createLaneGraph(source: StreetMap, options: LaneOptions = {}): L
       for (let lane = 0; lane < each; lane += 1) {
         // Counted from the kerb inwards. One way or two, the kerb is on the right.
         let byM: number;
-        if (street.lanes !== undefined) byM = street.lanes.widthM * (each - lane - 0.5);
-        else if (street.oneWay) byM = each === 1 ? 0 : street.widthM * (lane === 0 ? 0.25 : -0.25);
+        if (street.lanes !== undefined) {
+          byM = street.lanes.widthM * ((street.oneWay ? each / 2 : each) - lane - 0.5);
+        } else if (street.oneWay)
+          byM = each === 1 ? 0 : street.widthM * (lane === 0 ? 0.25 : -0.25);
         else byM = Math.min(2.6, Math.max(1.5, street.widthM / 4));
         const built: Lane = {
           kind: 'lane',

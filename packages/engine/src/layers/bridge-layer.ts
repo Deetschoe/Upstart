@@ -8,7 +8,7 @@ import { Mesh, type Light } from 'three';
 
 import {
   BRIDGE_BOX,
-  BRIDGE_ROAD,
+  BRIDGE_ROADS,
   SPAN,
   bridgeSolids,
   deckY,
@@ -22,7 +22,7 @@ import { farBridge } from '../bridge/far-bridge.js';
 import type { NearBridge } from '../bridge/near-bridge.js';
 import { bridgeStandIns } from '../bridge/stand-ins.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
-import type { RoadLine, WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
+import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
 import type { Building, Spot, Step } from '../sights/scene.js';
 
@@ -39,10 +39,6 @@ const UNDER_M = 2.5;
 const UNDER_REACH_M = 130;
 /** Of the middle of the road. */
 const SOLID_WITHIN_M = 110;
-/** On the plaza, which nobody has to lay as long as the city does not get there. */
-const PLAZA = Object.freeze({ x: -4860, z: -3060, isLandM: 5 });
-
-const ROADS: readonly RoadLine[] = Object.freeze([BRIDGE_ROAD]);
 const TOWERS = Object.freeze([placeAt(SPAN.south, 0), placeAt(SPAN.north, 0)]);
 
 export function createBridgeLayer(host: WorldHost): WorldLayer {
@@ -56,8 +52,6 @@ export function createBridgeLayer(host: WorldHost): WorldLayer {
   let job: Building<NearBridge> | null = null;
   let isFetching = false;
   let isDisposed = false;
-  let isOurHill = true;
-  let isMeasuring = false;
   let checkS = 0;
   let now: Step | null = null;
   let offer: Spot | null = null;
@@ -68,24 +62,13 @@ export function createBridgeLayer(host: WorldHost): WorldLayer {
   const awayFrom = (x: number, z: number): number =>
     Math.min(...TOWERS.map(([tx, tz]) => Math.hypot(tx - x, tz - z)));
 
-  /** Whether the city itself has land where the bridge comes ashore. */
-  function isCityThere(): boolean {
-    isMeasuring = true;
-    try {
-      return host.groundAt(PLAZA.x, PLAZA.z) > PLAZA.isLandM;
-    } finally {
-      isMeasuring = false;
-    }
-  }
-
   function fetchNear(): void {
     isFetching = true;
     void import('../bridge/near-bridge.js')
       .then(({ nearBridge }) => {
         isFetching = false;
         if (isDisposed) return;
-        isOurHill = !isCityThere();
-        job = nearBridge(host, isOurHill);
+        job = nearBridge(host);
       })
       .catch((error: unknown) => {
         // The far one is still there to look at, and it is asked for again on the way.
@@ -117,10 +100,6 @@ export function createBridgeLayer(host: WorldHost): WorldLayer {
     const isNear = near !== null && away < (far.visible ? SHOWN_M : HIDDEN_M);
     near?.setShown(isNear);
     far.visible = !isNear && frame.world === 'city';
-    if (near !== null && isOurHill && isCityThere()) {
-      isOurHill = false;
-      near.dropHill();
-    }
   }
 
   const levelOf = (name: string): number => {
@@ -201,7 +180,7 @@ export function createBridgeLayer(host: WorldHost): WorldLayer {
       return true;
     },
     landAt(x, z): number | null {
-      if (isMeasuring || x < BRIDGE_BOX.minX - 1000 || x > BRIDGE_BOX.maxX + 300 || z > -2850) {
+      if (x < BRIDGE_BOX.minX - 1000 || x > BRIDGE_BOX.maxX + 300 || z > -2850) {
         return null;
       }
       const up = partOver(x, z);
@@ -232,7 +211,7 @@ export function createBridgeLayer(host: WorldHost): WorldLayer {
       if (last.isUnder && Math.hypot(x - last.x, z - last.z) < UNDER_REACH_M) return;
       bridgeSolids().forEach(add);
     },
-    roads: () => ROADS,
+    roads: () => BRIDGE_ROADS,
     get inSeat(): boolean {
       return near?.inSeat ?? false;
     },

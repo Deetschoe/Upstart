@@ -203,8 +203,8 @@ export function withRoadLines(
     streets.push({
       from,
       to,
-      widthM: road.lanesEachWay * road.laneWidthM * 2,
-      oneWay: false,
+      widthM: road.lanesEachWay * road.laneWidthM * (road.oneWay === true ? 1 : 2),
+      oneWay: road.oneWay === true,
       points,
       lanes: { each: road.lanesEachWay, widthM: road.laneWidthM, speedMps: road.speedMps },
     });

@@ -6,21 +6,29 @@
 
 import type { Building } from '../sights/scene.js';
 import {
+  APRON_RAIL_S,
   ARCH,
   BULGE,
   DECK,
   LAMPS,
   NORTH_LAND_S,
+  PASSAGE,
+  PLAZA_CUTS,
+  PLAZA_LAMPS,
   ROAD_S,
   SOUTH_LAND_S,
   SPAN,
   WALK_S,
+  apronAt,
   deckY,
+  eastAt,
+  grassAt,
   on,
   onBridge,
   over,
   placeAt,
-  roadHalfAt,
+  wayAt,
+  westAt,
 } from './bridge-plan.js';
 import { PAINT } from './paint.js';
 import type { Point, Shine, Steel } from './steel.js';
@@ -51,9 +59,23 @@ export function block(
   }
 }
 
+/** Where the lantern of a lamp at the plaza hangs. */
+const plazaLamp = (s: number, side: 1 | -1): number =>
+  (side > 0 ? eastAt(s) : westAt(s)) + 0.7 * side;
+
+function onPlaza(s: number, off: number): number {
+  let light = 0.3;
+  for (const [at, side] of PLAZA_LAMPS) {
+    const away = Math.hypot(at - s, plazaLamp(at, side) - 5 * side - off);
+    light += 2.4 * Math.max(0, 1 - away / 24) ** 1.5;
+  }
+  return light;
+}
+
 /** Pools of light on the road under every pair of lamps, and dusk between them. */
 const underLamps: Shine = (x, _y, z) => {
   const { s, off } = onBridge(x, z) ?? { s: 0, off: 0 };
+  if (s < WALK_S.from) return onPlaza(s, off);
   const nearest = LAMPS.reduce((best, lamp) => Math.min(best, Math.abs(lamp - s)), Infinity);
   // The lanterns hang over the outer lanes.
   const beside = Math.max(0, Math.abs(Math.abs(off) - 7) - 2) / 14;
@@ -72,25 +94,54 @@ function lampSteps(from: number, to: number, step = PANEL_M * 2): readonly numbe
 
 const LANE_LINES = [-0.655, -0.33, 0.33, 0.655] as const;
 
+/** Between the lanes on the plaza, which go apart there. */
+function dashes(small: Steel, from: number, to: number): void {
+  const p = from + (to - from) * 0.1;
+  const q = p + 3.6;
+  for (const way of [1, -1] as const) {
+    for (const beside of [-1.54, 1.54]) {
+      const [near, far] = [wayAt(p, way) + beside, wayAt(q, way) + beside];
+      small.quad(
+        on(p, near - 0.07, 0.03),
+        on(p, near + 0.07, 0.03),
+        on(q, far + 0.07, 0.03),
+        on(q, far - 0.07, 0.03),
+        PAINT.line,
+      );
+    }
+  }
+}
+
+/** The edges of the strips the tar is laid in, as metres to the east, for one place along it. */
+function strips(s: number): readonly (readonly [from: number, to: number])[] {
+  const [left, right] = s < WALK_S.from ? grassAt(s) : [0, 0];
+  const [west, east] = [westAt(s), eastAt(s)];
+  const [midWest, midEast] = [(west + left) * 0.49, right + (east - right) * 0.49];
+  return [[west, midWest], [midWest, left], [right, midEast], [midEast, east]]; // prettier-ignore
+}
+
 function road(steel: Steel, small: Steel): void {
-  const across = [-1, -0.49, 0, 0.49, 1];
-  const cuts = lampSteps(ROAD_S.from, ROAD_S.to);
+  const cuts = [...PLAZA_CUTS.slice(0, -1), ...lampSteps(WALK_S.from, ROAD_S.to)];
   const count = cuts.length - 1;
   const along = (n: number): number => cuts[n] ?? ROAD_S.to;
   steel.lit(underLamps, PAINT.lamplight, () => {
     for (let n = 0; n < count; n += 1) {
       const [a, b] = [along(n), along(n + 1)];
-      const [wa, wb] = [roadHalfAt(a), roadHalfAt(b)];
-      for (let k = 0; k + 1 < across.length; k += 1) {
-        const [l, r] = [across[k] ?? 0, across[k + 1] ?? 0];
-        const hex = n % 2 === 0 ? PAINT.asphalt : PAINT.asphaltWorn;
-        steel.quad(on(a, l * wa), on(a, r * wa), on(b, r * wb), on(b, l * wb), hex);
+      const far = strips(b);
+      const hex = n % 2 === 0 || a < WALK_S.from ? PAINT.asphalt : PAINT.asphaltWorn;
+      for (const [k, [l, r]] of strips(a).entries()) {
+        const [farL, farR] = far[k] ?? [l, r];
+        steel.quad(on(a, l), on(a, r), on(b, farR), on(b, farL), hex);
       }
     }
   });
   small.lit(underLamps, PAINT.lamplight, () => {
     for (let n = 0; n < count; n += 1) {
       const [a, b] = [along(n), along(n + 1)];
+      if (a < WALK_S.from) {
+        dashes(small, a, b);
+        continue;
+      }
       small.quad(
         on(a, -0.13, 0.03),
         on(a, 0.13, 0.03),
@@ -173,9 +224,108 @@ function walks(steel: Steel): void {
   });
 }
 
+/** How far down the walls under the road go. Always into the ground, which is steep there. */
+const WALL_M = 14;
+
+/**
+ * South of the steel the road lies on earth between two walls of concrete, with the way for walkers
+ * through under it. On the plaza there is only a kerb left of them.
+ */
+function bank(steel: Steel): void {
+  const face = (
+    a: readonly [number, number],
+    b: readonly [number, number],
+    down: number,
+    up: number,
+    hex: number,
+  ): void => {
+    steel.quad(on(a[0], a[1], -down), on(b[0], b[1], -down), on(b[0], b[1], up), on(a[0], a[1], up), hex); // prettier-ignore
+  };
+  const out = DECK.side + 0.1;
+  const { from, to } = PASSAGE;
+  for (const [s0, s1] of [
+    [WALK_S.from, from],
+    [to, SOUTH_LAND_S],
+  ] as const) {
+    face([s0, out], [s1, out], WALL_M, -0.95, PAINT.concrete);
+    face([s1, -out], [s0, -out], WALL_M, -0.95, PAINT.concrete);
+  }
+  // Under the first of the steel, and the two sides of the passage.
+  face([SOUTH_LAND_S, out], [SOUTH_LAND_S, -out], WALL_M + 4, -0.95, PAINT.concreteDeep);
+  face([from, out], [from, -out], WALL_M, -0.95, PAINT.concretePale);
+  face([to, -out], [to, out], WALL_M, -0.95, PAINT.concretePale);
+  for (const s of [from, to]) {
+    for (const side of [-1, 1]) {
+      const [low, high] = side > 0 ? [out - 0.3, out + 0.25] : [-out - 0.25, -out + 0.3];
+      block(steel, [s - 0.35, s + 0.35], [low, high], [deckY(s) - WALL_M, deckY(s) - 0.95], PAINT.concretePale); // prettier-ignore
+    }
+  }
+  block(steel, [from, to], [out, out + 0.2], [deckY(to) - 1.9, deckY(to) - 0.95], PAINT.concretePale); // prettier-ignore
+  block(steel, [from, to], [-out - 0.2, -out], [deckY(to) - 1.9, deckY(to) - 0.95], PAINT.concretePale); // prettier-ignore
+
+  // The path through it joins the two that end at its mouths, on the slope of the baked ground.
+  const across = (off: number, k: number): Point => {
+    const [x, , z] = on([-666.8, -665, -663.2][k] ?? 0, off);
+    const slope = Math.max(0, off + 5) * 0.032;
+    return [x, ([52.5, 51.96, 51.45][k] ?? 0) - slope + 0.07, z];
+  };
+  for (let off = -15; off < 16.5; off += 4.5) {
+    for (const k of [0, 1]) {
+      steel.quad(across(off, k), across(off, k + 1), across(off + 4.5, k + 1), across(off + 4.5, k), PAINT.walk); // prettier-ignore
+    }
+  }
+
+  const c = DECK.curb;
+  PLAZA_CUTS.forEach((a, n) => {
+    const b = PLAZA_CUTS[n + 1];
+    if (b === undefined) return;
+    const deep = a < -704 ? 2 : 7;
+    for (const side of [-1, 1] as const) {
+      const edge = side > 0 ? eastAt : westAt;
+      const [outA, outB] = [apronAt(a, side), apronAt(b, side)];
+      const [p, q] = [[a, outA ?? edge(a)], [b, outB ?? edge(b)]] as const; // prettier-ignore
+      const up = outA === null || outB === null ? 0 : c;
+      if (side > 0) face(p, q, deep, up, PAINT.concrete);
+      else face(q, p, deep, up, PAINT.concrete);
+      if (outA === null || outB === null) continue;
+      const [inA, inB] = [edge(a), edge(b)];
+      const lid = [on(a, inA, c), on(a, outA, c), on(b, outB, c), on(b, inB, c)] as const;
+      if (side > 0) {
+        steel.quad(...lid, PAINT.walk);
+        face([b, inB], [a, inA], 0, c, PAINT.curb);
+      } else {
+        steel.quad(lid[3], lid[2], lid[1], lid[0], PAINT.walk);
+        face([a, inA], [b, inB], 0, c, PAINT.curb);
+      }
+    }
+    const [[a0, a1], [b0, b1]] = [grassAt(a), grassAt(b)];
+    if (a1 - a0 < 0.1) return;
+    // Round the grass, looking in.
+    face([a, a0], [b, b0], 1, 0, PAINT.curb);
+    face([b, b1], [a, a1], 1, 0, PAINT.curb);
+  });
+}
+
+/** The rail beside the way up to the walk, where the bank falls away. */
+function apronRails(steel: Steel): void {
+  const [a, b] = [APRON_RAIL_S, WALK_S.from];
+  for (const side of [-1, 1] as const) {
+    const [low, high] = [apronAt(a, side) ?? 0, DECK.railing];
+    const at = (t: number, up: number): Point =>
+      on(a + (b - a) * t, side * (low + (high - low) * t - 0.12), up);
+    steel.bar(at(0, 1.38), at(1, 1.38), 0.2, PAINT.orangePale, 4, 0.13);
+    steel.bar(at(0, 0.34), at(1, 0.34), 0.1, PAINT.orange, 4, 0.16);
+    const count = side > 0 ? 52 : 13;
+    for (let n = 0; n <= count; n += 1) {
+      const isPost = n % 13 === 0;
+      steel.bar(at(n / count, 0.16), at(n / count, 1.36), isPost ? 0.18 : 0.05, PAINT.orange);
+    }
+  }
+}
+
 /** The edge of the road seen from beside and from below. */
 function edges(steel: Steel): void {
-  const [from, to] = [SOUTH_LAND_S - 8, NORTH_LAND_S + 6];
+  const [from, to] = [WALK_S.from, NORTH_LAND_S + 6];
   const count = Math.round((to - from) / (PANEL_M * 4));
   for (let n = 0; n < count; n += 1) {
     const [a, b] = [n, n + 1].map((k) => from + ((to - from) * k) / count) as [number, number];
@@ -420,9 +570,14 @@ function rails(steel: Steel, small: Steel): void {
 
 /** A post by the walk, whose arm reaches in over the road with a lantern at the end of it. */
 function lamps(steel: Steel): void {
-  for (const s of LAMPS) {
-    for (const side of [-1, 1]) {
-      const at = (off: number, up: number): Point => on(s, side * off, up);
+  const all = [
+    ...LAMPS.flatMap((s) => [-1, 1].map((side) => [s, side, 0] as const)),
+    // Those of the plaza stand as far from the middle as its edge does.
+    ...PLAZA_LAMPS.map(([s, side]) => [s, side, Math.abs(plazaLamp(s, side)) - 10.2] as const),
+  ];
+  for (const [s, side, beyond] of all) {
+    {
+      const at = (off: number, up: number): Point => on(s, side * (off + beyond), up);
       steel.lit(
         () => 0.4,
         PAINT.floodlight,
@@ -450,6 +605,8 @@ export function* deck(
   walks(steel);
   yield;
   edges(steel);
+  bank(steel);
+  apronRails(steel);
   yield;
   truss(steel, small, SPAN.southEnd + 6, SPAN.south);
   yield;
@@ -462,7 +619,7 @@ export function* deck(
   truss(steel, small, ARCH.from, ARCH.to);
   arch(steel);
   yield;
-  truss(steel, small, SOUTH_LAND_S + 40, ARCH.from - 12);
+  truss(steel, small, SOUTH_LAND_S + 2, ARCH.from - 12);
   const foot = (s: number): number => {
     const [x, z] = placeAt(s, 0);
     return Math.max(0, groundAt(x, z));

@@ -98,7 +98,7 @@ export function surfaceUnder(at: Underfoot): StepCue {
 export function roadDistanceM(roads: readonly RoadLine[], x: number, z: number): number {
   let nearest = Infinity;
   for (const road of roads) {
-    const half = road.lanesEachWay * road.laneWidthM;
+    const half = (road.lanesEachWay * road.laneWidthM) / (road.oneWay === true ? 2 : 1);
     let a = road.points[0];
     for (let i = 1; i < road.points.length; i += 1) {
       const b = road.points[i];

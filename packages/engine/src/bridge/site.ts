@@ -1,16 +1,17 @@
 /**
  * What stands round the two ends: the headland in the north, the fort under the arch, and the toll
- * plaza. The hill the plaza is on is laid only while nobody else lays one, see `./south-hill.ts`.
+ * plaza. The hill the plaza is on is the city's, see `../outer/`.
  */
 
 import type { Building } from '../sights/scene.js';
 import { LAND_GRID } from './land-data.js';
 import { landHeight } from './land.js';
-import { GLASSES, SPAN, TOLL_S, deckY, on, onBridge, placeAt, roadHalfAt } from './bridge-plan.js';
+import { GLASSES, SPAN, TOLL_S, deckY, on, onBridge, placeAt } from './bridge-plan.js';
 import { block } from './deck.js';
 import { fort } from './fort.js';
 import { PAINT } from './paint.js';
 import { riprap, shoreline } from './riprap.js';
+import { SHORE_ROCKS } from './shore-rocks.js';
 import type { Point, Steel } from './steel.js';
 import { twoGrid } from './two-grid.js';
 
@@ -169,9 +170,12 @@ function* headland(steel: Steel): Building<void> {
 /** Between the lanes there is a booth, and over all of them a long roof with a clock. */
 export const BOOTHS: readonly number[] = Object.freeze([-20.4, -16.8, -13.2, 13.2, 16.8, 20.4]);
 
+/** To either side of the middle of the road. Northbound goes past it, in the open. */
+const TOLL_ROOF_M = 23.1;
+
 function tollPlaza(steel: Steel): void {
   const s = TOLL_S;
-  const half = roadHalfAt(s) + 0.6;
+  const half = TOLL_ROOF_M;
   const y = deckY(s);
   steel.lit(
     (_x, high) => (high < y + 5 ? 0.5 : 0.3),
@@ -316,11 +320,16 @@ function roundHouse(steel: Steel, groundAt: (x: number, z: number) => number): v
   steel.lid(ring(5.2, 5.9), PAINT.orange);
 }
 
-/** The shores one stands at: round the fort, and below the tower in the north. */
-const SHORES = Object.freeze({
-  south: Object.freeze({ minX: -5330, maxX: -4640, minZ: -3600, maxZ: -3080, everyM: 15 }),
-  north: Object.freeze({ minX: -5560, maxX: -4900, minZ: -5700, maxZ: -5150, everyM: 32 }),
+/** The shore below the tower in the north. */
+const NORTH_SHORE = Object.freeze({
+  minX: -5560,
+  maxX: -4900,
+  minZ: -5700,
+  maxZ: -5150,
+  everyM: 32,
 });
+/** The rocks in the south lie in the water. */
+const inWater = (): number => 0;
 
 export function* site(steel: Steel, groundAt: (x: number, z: number) => number): Building<void> {
   yield* headland(steel);
@@ -331,7 +340,6 @@ export function* site(steel: Steel, groundAt: (x: number, z: number) => number):
   yield;
   telescopes(steel);
   yield;
-  const { south, north } = SHORES;
-  yield* riprap(steel, groundAt, shoreline(groundAt, south, south.everyM));
-  yield* riprap(steel, northHeight, shoreline(northHeight, north, north.everyM));
+  yield* riprap(steel, inWater, SHORE_ROCKS);
+  yield* riprap(steel, northHeight, shoreline(northHeight, NORTH_SHORE, NORTH_SHORE.everyM));
 }
