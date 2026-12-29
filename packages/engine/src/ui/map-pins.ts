@@ -69,7 +69,8 @@ export type SightSign =
   | 'kite'
   | 'hangar'
   | 'wrench'
-  | 'horn';
+  | 'horn'
+  | 'mug';
 
 export interface MapPin {
   readonly id: string;

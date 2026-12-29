@@ -381,6 +381,14 @@ const PAD: Corners = Object.freeze(
 const beach = (line: readonly Spot2[], fadeM: number) =>
   Object.freeze({ within: along(line, 3, 3), y: 0.12, fadeM });
 
+/** Three lawns that are kept open: for a kite to fly over, a plane to land on, a view of the bridge. */
+// prettier-ignore
+const OPEN_LAWNS: readonly Corners[] = Object.freeze([
+  Object.freeze([[-2018, -3014], [-2024, -3071], [-1494, -3154], [-1485, -3100]] as const),
+  Object.freeze([[-3666, -2684], [-3617, -2728], [-3605, -2773], [-3620, -2823], [-3660, -2859], [-3716, -2871], [-3995, -2857], [-4117, -2879], [-4185, -2898], [-4286, -2976], [-4331, -2928], [-4304, -2866], [-4264, -2797], [-4232, -2766], [-4092, -2737]] as const),
+  Object.freeze([[-1120, -2909], [-1087, -2891], [-1047, -2896], [-1042, -2927], [-1005, -2935], [-1000, -2957], [-1050, -2990], [-1110, -2990]] as const),
+]);
+
 /** What the open data must leave out here, in the shape of an `OuterArea`. */
 export const NORTH_OWNS = Object.freeze({
   houses: Object.freeze([
@@ -396,7 +404,7 @@ export const NORTH_OWNS = Object.freeze({
     Object.freeze([[-4542, -3284], [-4526, -3284], [-4526, -3268], [-4542, -3268]] as const), // prettier-ignore
   ]),
   streets: Object.freeze([YARD]),
-  furniture: Object.freeze([YARD, PIER_HEAD, MARSH, BATH_WALK]),
+  furniture: Object.freeze([YARD, PIER_HEAD, MARSH, BATH_WALK, ...OPEN_LAWNS]),
   piers: Object.freeze([
     ...HARBOURS,
     // Hyde Street Pier, which is wider than the map has it, and the ferry, which is no pier.

@@ -126,7 +126,7 @@ export const COAST: OuterArea = Object.freeze({
       sign: 'labyrinth' as const,
       x: LABYRINTH.x,
       z: LABYRINTH.z,
-      stand: { x: LABYRINTH.x, z: LABYRINTH.z + 12, headingRad: Math.PI },
+      stand: { x: LABYRINTH.x + 6, z: LABYRINTH.z + 5.5, headingRad: -2.4 },
     }),
   ]),
 });

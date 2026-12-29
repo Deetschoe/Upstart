@@ -108,6 +108,7 @@ const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   hangar: 'hangar',
   wrench: 'wrench',
   horn: 'horn',
+  mug: 'cafe',
   airport: 'plane',
   home: 'rent',
   spot: 'pin',

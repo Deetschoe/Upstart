@@ -7,6 +7,7 @@ import {
   ORGAN,
   PORT,
   SHIP_PIER,
+  WARMING_HUT,
 } from '../../northshore/shore-plan.js';
 import type { SightSign } from '../../ui/map-pins.js';
 import { NOTHING, type OuterArea, type OuterPlace } from './area.js';
@@ -60,5 +61,6 @@ export const FORTMASON: OuterArea = Object.freeze({
     ),
     place('Wave Organ', 'horn', [ORGAN.x, ORGAN.z], [-1846, -3307, -2.98], 'marina'),
     place('The Hangar', 'hangar', [hangar.x, hangar.z], [-4352, -3010, -1.6], 'crissy-field'),
+    place('Warming Hut', 'mug', [WARMING_HUT.x, WARMING_HUT.z], [-4524, -3255, -2.7]),
   ]),
 });

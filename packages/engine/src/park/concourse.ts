@@ -260,6 +260,15 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   solids.push(shellAt.solid(-9, -5, 9, -1.6, 12));
   yield;
   const body = putUp(host, 'concourse', b.finish(), at);
+  // Before the shell the ground rises out of the floor, to the height the shell stands at.
+  const risen = new Set<string>();
+  const cellOf = (x: number, z: number): string => `${Math.floor(x / 3)} ${Math.floor(z / 3)}`;
+  for (let dx = -48; dx <= 48; dx += 3)
+    for (let dz = -48; dz <= 48; dz += 3) {
+      const [x, z] = [BANDSHELL.x + dx, BANDSHELL.z + dz];
+      if (host.groundAt(x, z) > at.y + FLOOR) risen.add(cellOf(x, z));
+    }
+  yield;
   const water = createSpray(host, 'concourse-water', at, jets, 170);
   yield;
   const tune = yield* tuneOf('band');
@@ -275,7 +284,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
       if (Math.abs(sx) < 25 && sz > -5.5 && sz < 6.5) return BANDSHELL.y + STAGE_Y;
       if (Math.abs(Math.abs(sx) - 15) < 2.5 && sz >= 6.5 && sz < 8.3)
         return BANDSHELL.y + STAGE_Y * (1 - (sz - 6.5) / 1.8);
-      if (holds(BOWL, x, z)) return at.y + FLOOR;
+      if (holds(BOWL, x, z) && !risen.has(cellOf(x, z))) return at.y + FLOOR;
       return null;
     },
     step(now): void {

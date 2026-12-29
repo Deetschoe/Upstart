@@ -403,7 +403,7 @@ export const PARK_OWNS = Object.freeze({
     sight('Japanese Tea Garden', 'pagoda', TEA_GARDEN, 36, 5),
     sight('Botanical Garden', 'leaf', GATE, 0, 14),
     sight('Blue Heron Lake', 'pedalo', BOATHOUSE, 0, 14),
-    sight('Huntington Falls', 'falls', FALLS, 4, 9),
+    sight('Huntington Falls', 'falls', FALLS, -18.2, 80.3),
     sight('Rose Garden', 'rose', ROSES, 0, 22),
     sight('Hippie Hill', 'drum', { x: HILL_TOP_X, z: HILL_TOP_Z, yawRad: 0 }, 3, 5),
     sight('Carousel', 'carousel', CAROUSEL, 4, 26),
