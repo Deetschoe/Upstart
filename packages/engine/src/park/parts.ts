@@ -17,15 +17,15 @@ import type { LandSurface } from '../world/sf-landing.js';
 import type { Spot2 } from './park-plan.js';
 
 /**
- * What hangs over somebody's head is lit by the floor beneath it, which the light of the game
- * leaves out: all it has there is the violet of the shade. So the more a face looks down, the
- * paler and the less violet its paint.
+ * A ceiling is lit by the floor beneath it, which the light of the game leaves out: all it has
+ * there is the violet of the shade. So the paint of one is paler and greener than it should look.
+ * Leaves and eaves, which slope, are well as they are.
  */
 const fromBelow: Bake = (_, normal, out) => {
-  const down = Math.max(0, -normal[1]) ** 1.5;
-  out.r = 1 + down * 0.6;
-  out.g = 1 + down * 1.9;
-  out.b = 1 + down * 0.3;
+  const isCeiling = normal[1] < -0.95;
+  out.r = isCeiling ? 1.6 : 1;
+  out.g = isCeiling ? 2.9 : 1;
+  out.b = isCeiling ? 1.3 : 1;
 };
 export const parkBuilder = (): PlaceBuilder => new PlaceBuilder(fromBelow);
 

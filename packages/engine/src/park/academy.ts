@@ -207,7 +207,7 @@ function* walls(b: PlaceBuilder, roll: () => number): Building<void> {
     ],
   ];
   for (const [p, q, r, s] of rim) {
-    const cells = 22;
+    const cells = 18;
     const at = (t: number, out: number, y: number): Point => {
       const f = t / cells;
       const [ax, az] = [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
@@ -217,9 +217,11 @@ function* walls(b: PlaceBuilder, roll: () => number): Building<void> {
     for (let i = 0; i < cells; i += 1) {
       b.quad(at(i, 0.06, h), at(i + 1, 0.06, h), at(i + 1, 0.6, h), at(i, 0.6, h), i % 2 === 0 ? paint(0x3a4c66) : paint(0x465a76)); // prettier-ignore
       b.quad(at(i, 0.6, h), at(i + 1, 0.6, h), at(i + 1, 1, h), at(i, 1, h), PALE_STONE);
-      // Bright from below, as the pale paving under it makes it.
+      // Lit along the wall in the evening, and less and less towards its edge.
+      const under = h - 0.3;
+      b.quad(at(i, 0.55, under), at(i + 1, 0.55, under), at(i + 1, 0, under), at(i, 0, under), paint(0xc9ccc6)); // prettier-ignore
       b.shining(() => {
-        b.quad(at(i, 1, h - 0.3), at(i + 1, 1, h - 0.3), at(i + 1, 0, h - 0.3), at(i, 0, h - 0.3), paint(0xc9ccc6)); // prettier-ignore
+        b.quad(at(i, 1, under), at(i + 1, 1, under), at(i + 1, 0.55, under), at(i, 0.55, under), paint(0xa39c8c)); // prettier-ignore
       });
       if (i % 2 === 0) strut(b, at(i, 0.08, 0), at(i, 0.08, h - 0.2), 0.16, WHITE, 4);
     }
