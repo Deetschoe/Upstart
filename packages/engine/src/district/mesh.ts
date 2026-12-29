@@ -21,7 +21,7 @@ import { deckOf, drawParklet, parklets } from './parklets.js';
 import { rampOf, type House, type Place } from './place.js';
 import { palmTree, planeTree, streetTree } from './planting.js';
 import { nameOver } from './shop-names.js';
-import { isTaken } from '../valencia/fronts.js';
+import { isBeforeDoor, isTaken } from '../valencia/fronts.js';
 
 export const TILE_COLS = 3;
 export const TILE_ROWS = 3;
@@ -221,7 +221,7 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
       if (n % (quiet ? 8 : 5) === 0) {
         lamp(x, y, z, street.axis === 'ns' ? -side : 0, street.axis === 'ns' ? 0 : -side);
       } else if (main && chance < 0.84) {
-        planeTree(near, x, y, z, chance);
+        if (!isBeforeDoor(side, along)) planeTree(near, x, y, z, chance);
       } else if (!main && chance < 0.42 && !(street.median !== undefined && chance > 0.3)) {
         streetTree(near, x, y, z, 0.8 + chance * 0.7, chance);
       } else if (main && chance > 0.9) {

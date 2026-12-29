@@ -69,3 +69,14 @@ export const shopLots = (): ReadonlyMap<Lot, Shop> => (dealt ??= deal());
 
 /** Whether a house has a real shop in it, which then brings its own awning and its own sign. */
 export const isTaken = (lot: Lot): boolean => shopLots().has(lot);
+
+/** Clear pavement either side of the middle of a shop that can be walked into. */
+const CLEAR_M = 4;
+/** Whether something on the kerb here would stand between the street and such a shop's door. */
+export const isBeforeDoor = (side: number, v: number): boolean =>
+  [...shopLots()].some(
+    ([lot, { room }]) =>
+      room !== undefined &&
+      (lot.corners[0]?.[0] ?? 0) > VALENCIA_U === side > 0 &&
+      Math.abs(middleOf(lot) - v) < CLEAR_M,
+  );
