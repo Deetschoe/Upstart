@@ -44,8 +44,8 @@ export function hornOf(ride: FriendRideKind | undefined): HornKind {
 
 /** The houses across the street, and the ones behind them. */
 const ECHOES: readonly { readonly afterS: number; readonly gain: number }[] = [
-  { afterS: 0.13, gain: 0.2 },
-  { afterS: 0.29, gain: 0.11 },
+  { afterS: 0.13, gain: 0.32 },
+  { afterS: 0.29, gain: 0.18 },
 ];
 const ECHO_CUTOFF_HZ = 1100;
 const RELEASE_S = 0.07;
