@@ -71,12 +71,15 @@ const NEAR_M = 14;
 const FAR_M = 34;
 /** The mesh is moved along with whoever looks at it, so that metres keep their millimetres. */
 const REBASE_M = 80;
+/** Further off nobody's shadow is made out, and leaving it out saves drawing them twice. */
+const SHADE_M = 24;
 
 interface Slot {
   readonly actor: Actor;
   readonly figure: Figure;
   readonly from: number;
   wasShown: boolean;
+  hasShade: boolean;
 }
 
 /** Three rows of four: a turn and a move. */
@@ -133,12 +136,19 @@ export function createFolk(
   geometry.setAttribute('color', colour);
   geometry.setAttribute('uv', uv);
   geometry.setAttribute('normal', normal);
+  // Who is out and close by comes first in here, so that a part of it is everybody with a shadow.
+  const order = new BufferAttribute(new Uint16Array(MOST_CORNERS), 1).setUsage(DynamicDrawUsage);
+  geometry.setIndex(order);
   geometry.setDrawRange(0, 0);
   geometry.boundingSphere = new Sphere(new Vector3(), 1);
   const mesh = new Mesh(geometry, material);
   mesh.receiveShadow = true;
   mesh.matrixAutoUpdate = false;
   const slots: Slot[] = [];
+  let [drawn, shaded] = [0, 0];
+  let isSorted = true;
+  mesh.onBeforeShadow = () => { geometry.setDrawRange(0, shaded); }; // prettier-ignore
+  mesh.onAfterShadow = () => { geometry.setDrawRange(0, drawn); }; // prettier-ignore
   let tick = 0;
   let lowest = MOST_CORNERS;
   let highest = 0;
@@ -252,15 +262,28 @@ export function createFolk(
     const sphere = geometry.boundingSphere;
     if (sphere === null) return;
     let far = 1;
-    let last = 0;
-    for (const { actor, from, figure } of slots) {
-      if (!actor.isShown) continue;
-      far = Math.max(far, Math.hypot(actor.x - ox, actor.z - oz));
-      last = Math.max(last, from + figure.position.length / 3);
+    for (const { actor } of slots) {
+      if (actor.isShown) far = Math.max(far, Math.hypot(actor.x - ox, actor.z - oz));
     }
     sphere.radius = far + 12;
-    geometry.setDrawRange(0, last);
-    mesh.visible = last > 0;
+  }
+
+  function sort(): void {
+    isSorted = true;
+    drawn = 0;
+    for (const isNear of [true, false]) {
+      for (const { actor, from, figure, hasShade } of slots) {
+        if (!actor.isShown || hasShade !== isNear) continue;
+        const end = from + figure.position.length / 3;
+        for (let corner = from; corner < end; corner += 1) order.array[drawn++] = corner;
+      }
+      if (isNear) shaded = drawn;
+    }
+    order.clearUpdateRanges();
+    order.addUpdateRange(0, drawn);
+    order.needsUpdate = true;
+    geometry.setDrawRange(0, drawn);
+    mesh.visible = drawn > 0;
   }
 
   return {
@@ -280,7 +303,7 @@ export function createFolk(
       }
       if (from + need > MOST_CORNERS) return null;
       const actor: Actor = { x: 0, y: 0, z: 0, yawRad: 0, size, pose: straight(), isShown: false };
-      const slot: Slot = { actor, figure, from, wasShown: false };
+      const slot: Slot = { actor, figure, from, wasShown: false, hasShade: false };
       slots.splice(at, 0, slot);
       colour.array.set(figure.colour, from * 3);
       uv.array.set(figure.uv, from * 2);
@@ -309,6 +332,7 @@ export function createFolk(
       if (slot === undefined) return;
       hide(slot);
       slots.splice(at, 1);
+      isSorted = false;
     },
     write(x, z): void {
       tick += 1;
@@ -324,15 +348,23 @@ export function createFolk(
       slots.forEach((slot, n) => {
         const { actor } = slot;
         if (!actor.isShown) {
-          if (slot.wasShown) hide(slot);
+          if (slot.wasShown) {
+            hide(slot);
+            isSorted = false;
+          }
           slot.wasShown = false;
           return;
         }
         const away = Math.hypot(actor.x - x, actor.z - z);
         const every = away < NEAR_M ? 1 : away < FAR_M ? 2 : 4;
         if (isMoved || !slot.wasShown || (tick + n) % every === 0) put(slot);
+        // A step more to lose it than to get it, or somebody on the line would flicker.
+        const hasShade = away < SHADE_M + (slot.hasShade ? 1.5 : 0);
+        if (!slot.wasShown || hasShade !== slot.hasShade) isSorted = false;
+        slot.hasShade = hasShade;
         slot.wasShown = true;
       });
+      if (!isSorted) sort();
       if (highest <= lowest) return;
       position.clearUpdateRanges();
       position.addUpdateRange(lowest * 3, (highest - lowest) * 3);
