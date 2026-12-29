@@ -4741,8 +4741,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       padGreeted = true;
       hintUntilS = elapsedS + CONTROL_HINT_MS / 1000;
       const { east, options: pauseButton } = gamepad.labels;
+      // At the wheel and in the air that button is something else.
+      const bag = mode !== 'onFoot' || controller.flying ? '' : `${key(east)}Bag`;
       hud.note(
-        `${picture('pad', 'Controller ready')}${key(east)}Bag${key(pauseButton)}Pause`,
+        `${picture('pad', 'Controller ready')}${bag}${key(pauseButton)}Pause`,
         CONTROL_HINT_MS,
       );
     }
