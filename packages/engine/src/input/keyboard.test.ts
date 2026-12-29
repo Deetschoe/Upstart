@@ -9,7 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { QUICK_SLOTS } from '../gameplay/inventory.js';
-import { SLOT_CODES, createKeyboard, onAChair, type Keyboard } from './keyboard.js';
+import { SLOT_CODES, createKeyboard, inALine, onAChair, type Keyboard } from './keyboard.js';
 
 /** Records what was registered, so a test fires the handler the keyboard actually installed. */
 function recorder(): {
@@ -289,5 +289,18 @@ describe('createKeyboard', () => {
     const seated = onAChair(keyboard.sample());
     expect(seated).toMatchObject({ jumpHeld: false, punchHeld: false, z: 1 });
     expect(seated.edges).toMatchObject({ jump: false, punch: false });
+  });
+
+  it('walks up a line by itself, and lets a hand on the keys go first', () => {
+    // Looking along -z, so ahead is +z of the sticks.
+    const up = inALine(keyboard.sample(), { x: 0, z: -2 }, 0);
+    expect(up.x).toBeCloseTo(0);
+    expect(up.z).toBeGreaterThan(0.3);
+    const side = inALine(keyboard.sample(), { x: 2, z: 0 }, 0);
+    expect(side.x).toBeGreaterThan(0.3);
+    expect(side.z).toBeCloseTo(0);
+    expect(inALine(keyboard.sample(), { x: 0.05, z: 0 }, 0)).toMatchObject({ x: 0, z: 0 });
+    down('KeyS');
+    expect(inALine(keyboard.sample(), { x: 0, z: -2 }, 0)).toMatchObject({ x: 0, z: -1 });
   });
 });

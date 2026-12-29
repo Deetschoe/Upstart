@@ -67,7 +67,9 @@ export class PlaceBuilder {
   private readonly plain = noCorners();
   private readonly pictures = noCorners();
   private placement: Placement = HOME;
-  private readonly tint = new Color();
+  private readonly colour = new Color(1, 1, 1);
+  /** The hex that is in it. */
+  private mixed = 0xffffff;
   private readonly light = { r: 1, g: 1, b: 1 };
 
   /** @param page Where the café's own pictures are, see `cafe-art.ts`. */
@@ -139,37 +141,63 @@ export class PlaceBuilder {
     window: readonly [number, number, number, number] = [0, 0, 1, 1],
   ): void {
     const { u0, v0, u1, v1 } = this.uvOf(paint);
-    const u = (t: number): number => u0 + (u1 - u0) * t;
-    const v = (t: number): number => v0 + (v1 - v0) * t;
     const [left, low, right, high] = window;
-    const corners = [
-      { at: this.toWorld(a), u: u(left), v: v(low) },
-      { at: this.toWorld(b), u: u(right), v: v(low) },
-      { at: this.toWorld(c), u: u(right), v: v(high) },
-      { at: this.toWorld(d), u: u(left), v: v(high) },
-    ] as const;
-    const normal = normalOf(corners[0].at, corners[1].at, corners[3].at);
-    for (const index of [0, 1, 2, 0, 2, 3] as const) {
-      const corner = corners[index];
-      this.corner(corner.at, normal, corner.u, corner.v, paint);
+    const [ul, ur] = [u0 + (u1 - u0) * left, u0 + (u1 - u0) * right];
+    const [vl, vh] = [v0 + (v1 - v0) * low, v0 + (v1 - v0) * high];
+    const [pa, pb, pc, pd] = [this.toWorld(a), this.toWorld(b), this.toWorld(c), this.toWorld(d)];
+    const normal = normalOf(pa, pb, pd);
+    this.pick(paint);
+    this.corner(pa, normal, ul, vl, paint);
+    this.corner(pb, normal, ur, vl, paint);
+    this.corner(pc, normal, ur, vh, paint);
+    // The second triangle shares two of them, and light is dear to work out twice.
+    const to = this.cornersFor(paint);
+    this.again(to, 3);
+    this.again(to, 2);
+    this.corner(pd, normal, ul, vh, paint);
+  }
+
+  private cornersFor(paint: Paint): Corners {
+    return paint.art === undefined && paint.uv === undefined ? this.plain : this.pictures;
+  }
+
+  /** Mixes the paint once for a whole face: from a hex to light is most of the work. */
+  private pick(paint: Paint): void {
+    const hex = paint.hex ?? 0xffffff;
+    if (hex !== this.mixed) {
+      this.mixed = hex;
+      this.colour.set(hex);
     }
   }
 
+  /** The corner added `back` ago, once more. */
+  private again({ positions, normals, colours, uvs }: Corners, back: number): void {
+    for (const list of [positions, normals, colours]) {
+      const from = list.length - back * 3;
+      list.push(list[from] ?? 0, list[from + 1] ?? 0, list[from + 2] ?? 0);
+    }
+    const from = uvs.length - back * 2;
+    uvs.push(uvs[from] ?? 0, uvs[from + 1] ?? 0);
+  }
+
+  /** In the colour that {@link pick} mixed. */
   private corner(at: Point, normal: Point, u: number, v: number, paint: Paint): void {
-    const to = paint.art === undefined && paint.uv === undefined ? this.plain : this.pictures;
-    to.positions.push(...at);
-    to.normals.push(...normal);
+    const to = this.cornersFor(paint);
+    to.positions.push(at[0], at[1], at[2]);
+    to.normals.push(normal[0], normal[1], normal[2]);
     to.uvs.push(u, v);
-    this.tint.set(paint.hex ?? 0xffffff);
+    let { r, g, b } = this.colour;
     if (paint.glow !== undefined) {
-      this.tint.multiplyScalar(paint.glow);
+      r *= paint.glow;
+      g *= paint.glow;
+      b *= paint.glow;
     } else if (this.bake !== null) {
       this.bake(at, normal, this.light);
-      this.tint.r *= this.light.r;
-      this.tint.g *= this.light.g;
-      this.tint.b *= this.light.b;
+      r *= this.light.r;
+      g *= this.light.g;
+      b *= this.light.b;
     }
-    to.colours.push(this.tint.r, this.tint.g, this.tint.b);
+    to.colours.push(r, g, b);
   }
 
   /** A picture standing up, facing local +z, its bottom edge centred on the point given. */
@@ -325,6 +353,7 @@ export class PlaceBuilder {
       [u1, v0],
       [u1, v1],
     ] as const;
+    this.pick(paint);
     for (const index of [0, 1, 2] as const) {
       this.corner(corners[index], normal, ...uv[index], paint);
     }

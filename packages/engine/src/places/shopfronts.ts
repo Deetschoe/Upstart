@@ -23,6 +23,8 @@ export interface FrontLook {
   /** Posts in each window. Two or three make small panes, none one sheet of glass. */
   readonly posts: 0 | 1 | 2 | 3;
   readonly planters: boolean;
+  /** Only the view through the doorway: the rest of the front is part of its street. */
+  readonly bare?: true;
 }
 
 interface Pictures {
@@ -69,6 +71,23 @@ const BOARD = Object.freeze({ along: -2.3, out: 0.78 });
 const HANGING = Object.freeze({ wide: 0.88, tall: 1.05, low: 2.3 });
 const PLANTER = Object.freeze({ along: DOOR_W / 2 + 0.5, out: PROUD_M + 0.42 });
 
+/** The room, seen through the doorway. The door hangs in front of it. */
+function doorway(b: PlaceBuilder, pictures: Pictures, id: PlaceId): void {
+  b.shining(() => {
+    const [halfW, z] = [DOOR_W / 2, PROUD_M / 2 + 0.03];
+    const own = id === 'cafe' || pictures === OWN_ART;
+    b.quad(
+      [-halfW, 0.02, z],
+      [halfW, 0.02, z],
+      [halfW, DOOR_H, z],
+      [-halfW, DOOR_H, z],
+      { ...(own ? { art: 'doorway' } : pictures.window), glow: 0.9 },
+      // A shop without a picture of it: a door's worth of the window, not all of it squeezed.
+      own ? [0, 0, 1, 1] : [0.36, 0, 0.64, 1],
+    );
+  });
+}
+
 function front(b: PlaceBuilder, look: FrontLook, pictures: Pictures, id: PlaceId): void {
   const { width: w, trim } = look;
   const body: Paint = { hex: look.body };
@@ -94,20 +113,7 @@ function front(b: PlaceBuilder, look: FrontLook, pictures: Pictures, id: PlaceId
       b.box(at, SILL, PROUD_M / 2 + 0.05, 0.06, HEAD - SILL, 0.08, { hex: trim });
     }
   }
-  // The room, seen through the doorway. The door hangs in front of it.
-  b.shining(() => {
-    const [halfW, z] = [DOOR_W / 2, PROUD_M / 2 + 0.03];
-    const own = id === 'cafe' || pictures === OWN_ART;
-    b.quad(
-      [-halfW, 0.02, z],
-      [halfW, 0.02, z],
-      [halfW, DOOR_H, z],
-      [-halfW, DOOR_H, z],
-      { ...(own ? { art: 'doorway' } : pictures.window), glow: 0.9 },
-      // A shop without a picture of it: a door's worth of the window, not all of it squeezed.
-      own ? [0, 0, 1, 1] : [0.36, 0, 0.64, 1],
-    );
-  });
+  doorway(b, pictures, id);
   b.box(0, DOOR_H, PROUD_M / 2 + 0.05, DOOR_W, HEAD - DOOR_H, 0.1, body);
   b.box(0, -FOOTING, PROUD_M + 0.25, DOOR_W + 0.5, FOOTING + 0.03, 0.7, { hex: 0x8f8a80 });
   if (pictures === OWN_ART) {
@@ -199,7 +205,9 @@ function front(b: PlaceBuilder, look: FrontLook, pictures: Pictures, id: PlaceId
 export function buildFront(id: PlaceId, look: FrontLook, page: number): Built {
   // Outside there is a real sun, so nothing is baked in.
   const b = new PlaceBuilder(null, page);
-  front(b, look, ON_THE_SHEET[id] ?? OWN_ART, id);
+  const pictures = ON_THE_SHEET[id] ?? OWN_ART;
+  if (look.bare === true) doorway(b, pictures, id);
+  else front(b, look, pictures, id);
   return b.finish();
 }
 
@@ -235,6 +243,7 @@ export function wallBlocker(look: FrontLook, foot: WallFoot, y: number): Blocker
 
 /** What stands on the pavement in front of it. `y` is the height of that pavement. */
 export function frontBlockers(look: FrontLook, foot: WallFoot, y: number): Blocker[] {
+  if (look.bare === true) return [];
   const stand = (alongM: number, outM: number, halfM: number, tallM: number): Blocker => {
     const { x, z } = beside(foot, alongM, outM);
     return { minX: x - halfM, maxX: x + halfM, minZ: z - halfM, maxZ: z + halfM, maxY: y + tallM };

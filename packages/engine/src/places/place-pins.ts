@@ -4,7 +4,13 @@ import type { WorldKind } from '../runtime/world-layer.js';
 import type { MapPin } from '../ui/map-pins.js';
 import { DOORS, type PlaceId } from './doors.js';
 
-const SHOPS: ReadonlySet<PlaceId> = new Set(['corner-store', 'clothes-shop', 'raw-data']);
+const SHOPS: ReadonlySet<PlaceId> = new Set([
+  'corner-store',
+  'clothes-shop',
+  'raw-data',
+  'arizmendi',
+  'dumpling-story',
+]);
 
 const pinsIn = (world: WorldKind): readonly MapPin[] =>
   Object.freeze(

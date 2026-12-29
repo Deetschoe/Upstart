@@ -5,11 +5,12 @@ import { SUSHI_DOOR } from '../home/site.js';
 import type { WorldKind } from '../runtime/world-layer.js';
 import { CAFE_DOORS } from './cafe-doors.js';
 import { CAFE_SLOTS, hasPlan, type CafeId } from './cafe-registry.js';
+import { EATERIES, type EateryId } from './eateries.js';
 import { beside, type WallFoot } from './wall-foot.js';
 
 export { beside, fromDoor, type WallFoot } from './wall-foot.js';
 
-export type PlaceId = SiteId | CafeId | 'raw-data';
+export type PlaceId = SiteId | CafeId | EateryId | 'raw-data';
 
 export interface Door extends WallFoot {
   readonly id: PlaceId;
@@ -68,6 +69,15 @@ export const DOORS: readonly Door[] = Object.freeze([
     const stand = Object.freeze(beside(foot, 0, STAND_M));
     return [Object.freeze({ id, name, world, ...foot, stand })];
   }),
+  ...EATERIES.map(({ id, name, foot }) =>
+    Object.freeze({
+      id,
+      name,
+      world: 'city' as const,
+      ...foot,
+      stand: Object.freeze(beside(foot, 0, STAND_M)),
+    }),
+  ),
 ]);
 
 const byId = new Map(DOORS.map((door) => [door.id, door]));

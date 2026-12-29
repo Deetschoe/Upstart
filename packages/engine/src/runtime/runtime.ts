@@ -134,6 +134,7 @@ import { createHold } from '../input/hold.js';
 import { createHaptics, type Haptics, type HapticSources } from '../input/haptics.js';
 import {
   createKeyboard,
+  inALine,
   onAChair,
   STILL_INTENT,
   type Keyboard,
@@ -2884,7 +2885,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   // Narrower than `ItemKind` on purpose: a building is carried in the same slots and is not
   // food, and the `else` branch below would otherwise quietly pour one down the player.
-  function consume(item: 'food' | 'drink' | 'coffee' | 'sushi'): void {
+  function consume(item: 'food' | 'drink' | 'coffee' | 'sushi', isNamed = true): void {
     // Good for exactly what a burrito is, and the story does not mind which it was.
     const kind = item === 'sushi' ? 'food' : item;
     // No clip plays. Neither pack ships an eat or a drink animation — the closest Mixamo
@@ -2898,11 +2899,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const before = health;
     heal(kind === 'food' ? FOOD_HEALTH : DRINK_HEALTH);
     const gained = Math.round(health - before);
-    hud.note(
-      gained > 0
-        ? `${picture('heart', 'health')}+${String(gained)}`
-        : pictured('check', ITEM_NAMES[item]),
-    );
+    if (gained > 0) hud.note(`${picture('heart', 'health')}+${String(gained)}`);
+    else if (isNamed) hud.note(pictured('check', ITEM_NAMES[item]));
     if (kind === 'coffee') {
       // Not a cure, whatever anybody says, but it helps.
       drunkenness.coffee();
@@ -4230,8 +4228,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       drunkenness.sober();
       timeOfDay.set(null);
     },
-    eat: () => {
-      consume('sushi');
+    eat: (outOfBag) => {
+      // From a plate, not from the bag: there is no item to name.
+      consume(outOfBag ?? 'food', outOfBag !== undefined);
     },
     lessMotion: () => accessibility.reduceMotion,
     bagWithinM: (x, z, headingRad) => trash.nearestBagDistanceM(x, z, headingRad),
@@ -4865,6 +4864,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (typed.edges.phone) {
       openPhone();
     }
+    const walksTo = mode === 'onFoot' ? (layers?.walksTo ?? null) : null;
     const intent =
       detached || inventoryScreen.open || health <= 0
         ? STILL_INTENT
@@ -4872,7 +4872,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           ? onAChair(typed)
           : map.open
             ? besideTheMap(typed)
-            : typed;
+            : walksTo !== null
+              ? inALine(
+                  typed,
+                  { x: walksTo.x - player.position.x, z: walksTo.z - player.position.z },
+                  follow.yawRad,
+                )
+              : typed;
     if (typed.edges.jump && mayRespawn()) {
       respawn();
     }

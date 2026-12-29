@@ -22,6 +22,10 @@ export async function loadPlan(id: PlaceId): Promise<RoomPlan | null> {
   if (id === 'corner-store') return (await import('./corner-store.js')).CORNER_STORE;
   if (id === 'clothes-shop') return (await import('./clothes-shop.js')).CLOTHES_SHOP;
   if (id === 'raw-data') return (await import('./sushi/raw-data.js')).RAW_DATA;
+  if (id === 'arizmendi') return (await import('./eateries/arizmendi.js')).ARIZMENDI;
+  if (id === 'dumpling-story') {
+    return (await import('./eateries/dumpling-story.js')).DUMPLING_STORY;
+  }
   return loadCafePlan(id);
 }
 
@@ -41,18 +45,41 @@ export interface BuiltRoom {
 /** Outside every room, so a gap between two walls is dusk and not the underside of the city. */
 export const SHELL_M = 24;
 
-export function buildRoom(
+export interface Origin {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** The whole room at once. */
+export function buildRoom(plan: RoomPlan, origin: Origin, night: boolean, page = 0): BuiltRoom {
+  const work = roomWork(plan, origin, night, page);
+  for (;;) {
+    const step = work.next();
+    if (step.done === true) return step.value;
+  }
+}
+
+/** The same in pieces, so that somebody driving past a door does not feel the room go up. */
+export function* roomWork(
   plan: RoomPlan,
-  origin: { readonly x: number; readonly y: number; readonly z: number },
+  origin: Origin,
   night: boolean,
   page = 0,
-): BuiltRoom {
+): Generator<undefined, BuiltRoom> {
   const kit = new RoomKit(plan, origin, night, page);
   plan.furnish(kit);
+  yield;
+  for (const more of plan.furnishMore ?? []) {
+    more(kit);
+    yield;
+  }
   const { b } = kit;
   addShell(b, plan.size.depth / 2);
+  const built = b.finish();
+  yield;
   return {
-    built: b.finish(),
+    built,
     leaf: buildLeaf(plan.front.door, { region: 'open' }),
     pavement: buildPavement(night),
     blockers: kit.blockers,

@@ -130,6 +130,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
 | `people`   | `layers/people-layer.ts`   | `people/`      |
 | `places`   | `layers/places-layer.ts`   | `places/`      |
 | `district` | `layers/district-layer.ts` | `district/`    |
+| `valencia` | `layers/valencia-layer.ts` | `valencia/`    |
 | `airport`  | `layers/airport-layer.ts`  | `airport/`     |
 | `traffic`  | `layers/traffic-layer.ts`  | `traffic/`     |
 | `police`   | `layers/police-layer.ts`   | `wanted/`      |
@@ -181,6 +182,17 @@ doors and where a visit begins, `keypad.ts` the lock, `stairs.ts`, `flat.ts` and
 `work-hours.ts`, because the rules, the offices and the laptop all ask.
 Where the city model's last streets stop short of it, `sfMission` in `render/sf-ground-shader.ts` paints the
 missing road and pavement on the model's own land, and `BARE` in `plan.ts` lists the frontages it left empty.
+
+**Valencia Street is dressed by `valencia/`.** `shops.ts` lists the shops that are really there, by their number
+in the street, from OpenStreetMap and the city's register of businesses; `frontage.ts` finds the lot each one
+stands on. `shopfront.ts` builds the fronts, one mesh for each two blocks, and `goods.ts` a window full of what
+is sold, only for the few that are close. No sign copies one: the lettering is `lettering.ts`. Everybody
+out there is one mesh, `folk.ts`, written piece by piece as they move; `scenes.ts` says who does what and when.
+All of it is painted with the shared `sights` material. The two rooms are in `places/eateries/`, and
+`valencia/indoors.ts` is who works and sits in them.
+
+A layer that puts something down in the road for a while marks it `isSetDown` in `collectMovers`. Traffic goes
+round that at once, and does not wait for it as it does for somebody on foot.
 
 **The Mission ends in fog.** `district/edge.ts` says where, and turns walkers, flyers and cars back round.
 `render/edge-fog.ts` adds the bank to three's own fog chunks, so it is not a thing in the scene and costs

@@ -97,7 +97,13 @@ export interface RoomPlan {
   readonly front: FrontLook;
   /** What does not keep still. One draw each, so a room has one or none. */
   readonly moving?: readonly MovingPart[];
+  /** Minutes of the day it opens and closes at. Without them it never closes. */
+  readonly hours?: readonly [open: number, close: number];
+  /** Somebody who has sat down is looked after by `valencia/indoors.ts`, not by a laptop. */
+  readonly servesAtTable?: true;
   furnish(kit: RoomKit): void;
+  /** What a full room adds after that, in pieces of a millisecond or two. The floor is last. */
+  readonly furnishMore?: readonly ((kit: RoomKit) => void)[];
 }
 
 /** What the kit itself needs to know, for rooms that sell nothing and have no page of art. */

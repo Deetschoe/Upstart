@@ -8,6 +8,7 @@ import { SKIN, type Plan, type Shape } from '../airport/shape.js';
 import type { Blocker } from '../world/blockers.js';
 
 import { CROSSINGS, lotsOf, toWorld, TURN_RAD, VALENCIA, VALENCIA_U } from './plan.js';
+import { tuft } from './planting.js';
 import { standing, turnedBox } from './solids.js';
 
 export interface Parklet {
@@ -30,7 +31,7 @@ const APART_M = 34;
 
 const WOOD = 0x9a6b42;
 const DARK = 0x3a332c;
-const LEAF: readonly number[] = Object.freeze([0x4f7347, 0x6b8f55, 0x5f8450]);
+const LEAF: readonly number[] = Object.freeze([0x5c8450, 0x7fa35c, 0x8a3b45, 0x6b8f55]);
 const PAINT: readonly number[] = Object.freeze([
   0x2f6f6a, 0xd9713a, 0x37508c, 0xe0b13c, 0xb8412f, 0x9a6b42,
 ]);
@@ -110,14 +111,22 @@ export function drawParklet(
 
   for (const [u, along, du, dv] of planters(parklet)) {
     put(u, along, -0.2, du, HIGH_M, dv, paint);
-    // Bushes, of uneven height: a hedge cut level reads as a green plank.
+    // Long grasses and red flax, the way half the street plants them.
     const long = Math.max(du, dv);
-    const count = Math.max(2, Math.round(long / 1.1));
+    const count = Math.max(2, Math.round(long / 0.42));
     for (let k = 0; k < count; k += 1) {
       const off = ((k + 0.5) / count - 0.5) * long;
       const wild = hash2(k + n, Math.round(along * 3));
-      const [w, d] = du > dv ? [long / count - 0.12, 0.3] : [0.3, long / count - 0.12];
-      put(du > dv ? u + off : u, du > dv ? along : along + off, HIGH_M - 0.2, w, 0.18 + wild * 0.34, d, LEAF[k % 3] ?? 0x4f7347); // prettier-ignore
+      const [x, z] = toWorld(du > dv ? u + off : u, du > dv ? along : along + off);
+      tuft(
+        shape,
+        x,
+        groundAt(x, z) + HIGH_M - 0.22,
+        z,
+        0.34 + wild * 0.3,
+        LEAF[k % 4] ?? 0x4f7347,
+        wild * 6,
+      );
     }
   }
   const inner = VALENCIA_U + side * (INNER_M + PLANTER_M + 0.95);

@@ -41,6 +41,8 @@ export interface Blocker {
    * `(dz, -dx)` points to. They close, but need not be in order. See `./footprint.ts`.
    */
   readonly outline?: Float64Array;
+  /** Put down in the road to be driven round, like a cone: nobody waits for it to step aside. */
+  readonly isSetDown?: true;
 }
 
 /** Below this, a push direction is numerically meaningless rather than merely small. */

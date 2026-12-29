@@ -328,8 +328,11 @@ export interface WorldHost {
    * is let go of, for whoever had put the clock at an hour of their own.
    */
   restUp?(): void;
-  /** What a meal does for whoever had it. The layer has already taken it out of the bag. */
-  eat?(): void;
+  /**
+   * What a meal does for whoever had it. Given the item if it came out of the bag, from which
+   * the layer has already taken it, and nothing if it was eaten where it was bought.
+   */
+  eat?(outOfBag?: 'sushi'): void;
   /** They have asked for less movement on the screen. */
   lessMotion?(): boolean;
   /** How far the nearest rubbish bag is that a punch from here would land on, `null` for none. */
@@ -433,6 +436,8 @@ export interface WorldLayer {
   readonly inSeat?: boolean;
   /** On a chair indoors: a step gets up, and there is nothing to jump over or punch. */
   readonly isSittingDown?: boolean;
+  /** Where the player walks to by themselves, up a line they stand in. `null` when in none. */
+  readonly walksTo?: { readonly x: number; readonly z: number } | null;
   roads?(): readonly RoadLine[];
   /** How far this layer's land reaches, so the map can be drawn to include it. City only. */
   readonly landBounds?: {
@@ -500,6 +505,7 @@ export interface LayerStack {
   readonly busy: boolean;
   readonly inSeat: boolean;
   readonly isSittingDown: boolean;
+  readonly walksTo: { readonly x: number; readonly z: number } | null;
   roads(): readonly RoadLine[];
   landBounds(): NonNullable<WorldLayer['landBounds']> | null;
   openPhone(): boolean;
@@ -582,6 +588,9 @@ export function createLayerStack(
     },
     get isSittingDown() {
       return layers.some((layer) => !failed.has(layer) && layer.isSittingDown === true);
+    },
+    get walksTo() {
+      return first((layer) => layer.walksTo);
     },
     get inSeat() {
       return layers.some((layer) => !failed.has(layer) && layer.inSeat === true);
