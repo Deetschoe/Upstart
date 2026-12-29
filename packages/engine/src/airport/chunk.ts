@@ -169,7 +169,7 @@ export function* buildChunk(
         });
       }
       if (owns(cx, cz, x, z + STREET_DZ / 2) && town.aliveNS(i, k)) {
-        const north = Math.max(z + STREET_HALF, FOOT_Z);
+        const north = z + STREET_HALF;
         const south = z + STREET_DZ - STREET_HALF;
         const how: Lay = { x, z, dx: 0, dz: 1, half: STREET_HALF };
         strip(far, x - STREET_HALF, x + STREET_HALF, north, south, SKIN.road, how);
@@ -189,21 +189,62 @@ export function* buildChunk(
         const west = x + STREET_HALF;
         const east = x + STREET_DX - STREET_HALF;
         strip(far, west, east, z - STREET_HALF, z + STREET_HALF, SKIN.road, how);
-        strip(near, x + out, x + STREET_DX - out, z - out, z - STREET_HALF, SKIN.pavement, {
-          ...how,
-          kerb: STREET_HALF,
-        });
+        // The first street has no lattice north of it to leave corners for, only the city's streets.
+        const isFirst = k === FIRST_ROW + 1;
+        const inset = isFirst ? 0 : out;
+        let from = x + inset;
+        const pave = (to: number): void => {
+          if (to - from < 0.1) return;
+          strip(near, from, to, z - out, z - STREET_HALF, SKIN.pavement, {
+            ...how,
+            kerb: STREET_HALF,
+          });
+        };
+        for (const end of isFirst ? town.ends : []) {
+          const middle = end.x + end.turn * (z - STREET_HALF - PAVEMENT_M / 2 - FOOT_Z);
+          const reach = end.outX + (Math.abs(end.turn) * PAVEMENT_M) / 2;
+          if (middle + reach < from || middle - reach > x + STREET_DX) continue;
+          pave(middle - reach);
+          from = middle + reach;
+        }
+        pave(x + STREET_DX - inset);
         strip(near, x + out, x + STREET_DX - out, z + STREET_HALF, z + out, SKIN.pavement, {
           ...how,
           kerb: STREET_HALF,
         });
       }
-      if (owns(cx, cz, x + STREET_DX / 2, z + STREET_DZ / 2)) {
+      // Half of the first row is the city's, and with it the middle.
+      if (owns(cx, cz, x + STREET_DX / 2, Math.max(FOOT_Z, z + STREET_DZ / 2))) {
         for (const lot of town.lots(i, k)) building(far, near, lot);
       }
     }
     yield;
   }
+
+  // --- The city's own streets, as far as the first of these ----------------------------------------
+  for (const { x, turn, halfX, outX } of town.ends) {
+    if (!owns(cx, cz, x, FOOT_Z)) continue;
+    const long = Math.hypot(1, turn);
+    const to = streetZ(FIRST_ROW + 1) - STREET_HALF;
+    const drift = turn * (to - FOOT_Z);
+    const how: Lay = { x, z: FOOT_Z, dx: turn / long, dz: 1 / long, half: halfX / long };
+    const lay = (shape: Shape, west: number, east: number, skin: number, kerb?: number): void => {
+      const plan: Plan = [
+        [x + west + drift, to],
+        [x + east + drift, to],
+        [x + east, FOOT_Z],
+        [x + west, FOOT_Z],
+      ];
+      const hex = skin === SKIN.pavement ? PAVING : TAR;
+      const side: Lay = kerb === undefined ? how : { ...how, kerb };
+      shape.drape(land.main, plan, () => STREET_LIFT, hex, skin, side);
+    };
+    lay(far, -halfX, halfX, SKIN.road);
+    lay(near, -outX, -halfX, SKIN.pavement, halfX / long);
+    lay(near, halfX, outX, SKIN.pavement, halfX / long);
+    lampAt(x + drift / 2 - halfX - 0.6, (FOOT_Z + to) / 2, 1, 0);
+  }
+  yield;
 
   // --- The freeway and its friends ---------------------------------------------------------------
   for (const route of routes.all) {
@@ -436,7 +477,8 @@ export function* buildChunk(
 function building(far: Shape, near: Shape, lot: Lot): void {
   const { minX, maxX, minZ, maxZ } = lot.box;
   const { baseY, topY, colour, seed } = lot;
-  const west = lot.front === 'west';
+  const { front } = lot;
+  const west = front === 'west';
   const face = lot.use === 'works' ? SKIN.side : lot.use === 'shop' ? SKIN.shop : SKIN.home;
   const back = lot.use === 'works' ? SKIN.side : SKIN.home;
   const trade = 1 + Math.floor(seed * 2.99);
@@ -448,7 +490,7 @@ function building(far: Shape, near: Shape, lot: Lot): void {
     baseY,
     topY,
     colour,
-    west ? face : back,
+    front === 'west' ? face : front === 'south' ? SKIN.side : back,
     seed,
     baseY + 0.4,
     trade,
@@ -461,28 +503,35 @@ function building(far: Shape, near: Shape, lot: Lot): void {
     baseY,
     topY,
     colour,
-    west ? back : face,
+    front === 'east' ? face : front === 'south' ? SKIN.side : back,
     seed,
     baseY + 0.4,
     trade,
   );
-  far.wall(minX, minZ, maxX, minZ, baseY, topY, colour, SKIN.side, seed, baseY + 0.4);
-  far.wall(maxX, maxZ, minX, maxZ, baseY, topY, colour, SKIN.side, seed, baseY + 0.4);
+  const [north, south] = front === 'south' ? [back, face] : [SKIN.side, SKIN.side];
+  far.wall(maxX, maxZ, minX, maxZ, baseY, topY, colour, south, seed, baseY + 0.4, trade);
+  far.wall(minX, minZ, maxX, minZ, baseY, topY, colour, north, seed, baseY + 0.4, trade);
   far.slab(minX, maxX, minZ, maxZ, topY, lot.use === 'works' ? 0xa9aba6 : 0x7c7770, SKIN.roof);
+  const midX = (minX + maxX) / 2;
   const midZ = (minZ + maxZ) / 2;
+  const wide = front === 'south' ? maxX - minX : maxZ - minZ;
+  const faceX = front === 'south' ? midX : west ? minX : maxX;
+  const faceZ = front === 'south' ? maxZ : midZ;
+  const outward = front === 'south' ? 0 : west ? -Math.PI / 2 : Math.PI / 2;
+  const [outX, outZ] = [Math.sin(outward), Math.cos(outward)];
   if (lot.use === 'works') {
-    near.box((minX + maxX) / 2, topY, midZ, 5, 2.2, 4, 0x8f9698);
+    near.box(midX, topY, midZ, 5, 2.2, 4, 0x8f9698);
     if (seed > 0.35) {
       const name = WORKS_NAMES[Math.floor(seed * 991) % WORKS_NAMES.length] ?? 'WORKS';
-      const size = Math.min(2.2, (maxZ - minZ - 6) / lineWidth(name));
+      const size = Math.min(2.2, (wide - 6) / lineWidth(name));
       writeOn(
         near,
         name,
-        west ? minX - 0.08 : maxX + 0.08,
+        faceX + outX * 0.08,
         topY - 3.4,
-        midZ,
+        faceZ + outZ * 0.08,
         size,
-        west ? -Math.PI / 2 : Math.PI / 2,
+        outward,
         0x26323d,
       );
     }
@@ -490,12 +539,12 @@ function building(far: Shape, near: Shape, lot: Lot): void {
   }
   // A cornice over the street, which is what makes a box a San Francisco box.
   near.box(
-    west ? minX - 0.15 : maxX + 0.15,
+    faceX + outX * 0.15,
     topY - 0.45,
-    midZ,
+    faceZ + outZ * 0.15,
+    front === 'south' ? wide : 0.6,
     0.6,
-    0.6,
-    maxZ - minZ,
+    front === 'south' ? 0.6 : wide,
     0xf2ede2,
     SKIN.plain,
     0,
