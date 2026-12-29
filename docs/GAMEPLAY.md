@@ -2072,8 +2072,8 @@ the airport ask for particular people through `host.stage`.
 
 ## Home
 
-A house with bays on Valencia Street, between 21st and 22nd: the same place in Online Mode and Story
-Mode (`packages/engine/src/home/`). Whoever chose another Home on the map keeps it.
+A house with bays on Valencia Street, the same place in Online Mode and Story Mode
+(`packages/engine/src/home/`). Whoever chose another Home on the map keeps it.
 
 - **The door** has a keypad, as large as the screen while it is used: keys, mouse or pad. The landlady
   sends the code by phone, and after two wrong tries there is a note beside the keys. It is asked for
@@ -2082,7 +2082,7 @@ Mode (`packages/engine/src/home/`). Whoever chose another Home on the map keeps 
   quick way down. Missed rent leaves less in the flat (`home/flat.ts`).
 - **Sleep** makes well and sober. In Story Mode it ends the day. In Online Mode it puts only one's own
   clock on to 8 in the morning; when the real one gets there the two are one again, without a jump
-  (`home/own-clock.ts`). Nobody sleeps while wanted, and friends in a room keep their hour.
+  (`home/own-clock.ts`), and a reload remembers it. Nobody sleeps while wanted, and friends in a room keep their hour.
 
 ## Money and shops
 

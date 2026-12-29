@@ -65,11 +65,13 @@ export function createStorySky(): StorySky {
         headingMs = toMs;
         return;
       }
-      if (toMs !== headingMs) {
+      // A running clock that was let go of, by a tab nobody looked at or a lid that was shut, has a
+      // long way to catch up, and is still running while it does.
+      if (Math.abs(toMs - headingMs) >= RUNNING_MS) {
         fromMs = nowMs;
-        headingMs = toMs;
         passed = 0;
       }
+      headingMs = toMs;
       if (passed >= 1) return;
       passed = Math.min(1, passed + deltaS / PASSING_S);
       const eased = passed * passed * (3 - 2 * passed);

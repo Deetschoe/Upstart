@@ -14,6 +14,7 @@ import { isWorkHour, type CompanyCatalogue } from '@upstart/shared';
 
 import { beside, STAND_M } from '../places/doors.js';
 import { utcMsToClockMinutes } from '../gameplay/city-clock.js';
+import { defaultStoryStorage } from '../gameplay/story-save.js';
 import { createHomeLayer } from '../home/home-layer.js';
 import { HOME_PIN } from '../home/pin.js';
 import { pictured } from '../hud/prompt-text.js';
@@ -171,6 +172,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
     })(host);
     const home = createHomeLayer({
       director: isCareer ? director : null,
+      storage: defaultStoryStorage(),
       // Ahead of the night, or a shift from yesterday would be paid tomorrow. The real night of
       // Online Mode ends nothing.
       beforeSleep: () => {

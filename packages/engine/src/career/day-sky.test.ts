@@ -53,6 +53,18 @@ describe('createStorySky', () => {
     }
   });
 
+  it('catches up with a clock that ran on while nobody looked', () => {
+    const sky = createStorySky();
+    let atMs = daySkyMs(0);
+    sky.update(0.016, atMs);
+    atMs += 2 * 60 * 60_000;
+    for (let step = 0; step < 400; step += 1) {
+      atMs += 16;
+      sky.update(0.016, atMs);
+    }
+    expect(sky.nowMs).toBe(atMs);
+  });
+
   it('does not run a night backwards into the next morning', () => {
     const sky = createStorySky();
     sky.update(1, daySkyMs(3));
