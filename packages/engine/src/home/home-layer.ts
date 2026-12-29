@@ -97,11 +97,16 @@ export function flicker(atS: number): number {
   return Math.sin(t * 47) + Math.sin(t * 83) > 0.35 ? 0.66 : 0.97;
 }
 
-export function createHomeLayer(options: HomeOptions): (host: WorldHost) => WorldLayer {
+export interface HomeLayer extends WorldLayer {
+  /** Slept here to the end of a day in Story Mode, and not been out of the house since. */
+  readonly isJustUp: boolean;
+}
+
+export function createHomeLayer(options: HomeOptions): (host: WorldHost) => HomeLayer {
   return (host) => createLayer(host, options);
 }
 
-function createLayer(host: WorldHost, options: HomeOptions): WorldLayer {
+function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
   const { director } = options;
   const { budget, materials, mixer } = host;
   const fade = createDoorFade(host.container);
@@ -114,6 +119,7 @@ function createLayer(host: WorldHost, options: HomeOptions): WorldLayer {
   let panel: PlacePanel | null = null;
   let isPanelDone = false;
   let isWalkingThrough = false;
+  let isJustUp = false;
   let frameNow: WorldFrame | null = null;
   /** Two storeys lie over one another, so the stairs have to know which the player is on. */
   let feetY = 0;
@@ -290,6 +296,7 @@ function createLayer(host: WorldHost, options: HomeOptions): WorldLayer {
     asleep.start({ eye: at(PILLOW.eye), to: at(PILLOW.to) }, host.lessMotion?.() === true, () => {
       options.beforeSleep?.();
       director?.sleep();
+      isJustUp = director !== null;
       clock?.sleep();
       host.restUp?.();
       if (inside !== null) placeAt(inside, BEDSIDE);
@@ -392,6 +399,7 @@ function createLayer(host: WorldHost, options: HomeOptions): WorldLayer {
       panel?.update(deltaS);
       if (asleep.isOn && !frame.player.alive) asleep.stop();
       asleep.update(deltaS, frame.detached ? null : frame.camera);
+      if (inside === null) isJustUp = false;
       lookOut(frame);
       const up = inside === null ? 0 : frame.player.y - inside.origin.y;
       const isByTheLamp = inside?.where === 'stairs' && up > 1.4 && up < 4.6;
@@ -424,6 +432,9 @@ function createLayer(host: WorldHost, options: HomeOptions): WorldLayer {
     },
     get skyMs() {
       return clock?.nowMs ?? null;
+    },
+    get isJustUp() {
+      return isJustUp;
     },
     pins: [HOME_PIN],
 

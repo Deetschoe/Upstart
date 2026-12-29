@@ -10,6 +10,8 @@
  * player's own until they go to bed.
  */
 
+import { WORK_OPENS_HOUR } from '@upstart/shared';
+
 import { clockMinutesToUtcMs } from '../gameplay/city-clock.js';
 
 /** Noon in the city on Monday 4 January 2027. */
@@ -30,6 +32,9 @@ const MOMENTS = Object.freeze([
 export function daySkyMs(used: number): number {
   return MOMENTS[Math.min(MOMENTS.length - 1, Math.max(0, Math.trunc(used)))] ?? FIRST_DAY_MS;
 }
+
+/** When whoever slept at home wakes up, which is when the offices open. Breakfast takes the rest. */
+export const WAKING_SKY_MS = clockMinutesToUtcMs(WORK_OPENS_HOUR * 60, FIRST_DAY_MS);
 
 /** How long the sun takes from one part of the day to the next, for who is standing under it. */
 const PASSING_S = 5;

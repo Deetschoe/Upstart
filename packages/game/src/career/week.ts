@@ -28,7 +28,11 @@ export function sleepOn(
   if (day % DAYS_A_WEEK === 0) {
     next = founder.endWeek(payWeek(next, isInCell), world);
   } else if (day === 1 && !isInCell) {
-    next = withNotice(next, { title: 'Monday is over', lines: firstNight(state), button: 'Sleep' });
+    next = withNotice(next, {
+      title: 'Monday is over',
+      lines: firstNight(state),
+      button: 'Good morning',
+    });
   }
   next = { ...next, day: day + 1, slot: 0, interview: null };
   // One day's warning. Less is a trap, more is nagging.
@@ -86,7 +90,7 @@ function payWeek(state: CareerState, isInCell: boolean): CareerState {
     );
   }
   const title = `Week ${weekOf(state.day)}`;
-  return withNotice(paid, isInCell ? { title, lines } : { title, lines, button: 'Sleep' });
+  return withNotice(paid, isInCell ? { title, lines } : { title, lines, button: 'Good morning' });
 }
 
 /** For the prompt at the bed. */

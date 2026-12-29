@@ -271,6 +271,15 @@ describe('a night at home', () => {
     expect(sleep).toHaveBeenCalledTimes(1);
     expect(meshes.get('home-flat')).not.toBe(before);
     expect(layer.skyMs).toBeNull();
+    // Just up until out of the house, and the stairs are still the house.
+    expect(layer.isJustUp).toBe(true);
+    stand(0, 0.9);
+    layer.interact?.();
+    step(40);
+    expect(layer.isJustUp).toBe(true);
+    layer.vacate?.();
+    step();
+    expect(layer.isJustUp).toBe(false);
   });
 
   it('is over at once when the player is taken elsewhere', () => {

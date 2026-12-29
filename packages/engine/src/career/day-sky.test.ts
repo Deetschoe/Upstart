@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { utcMsToClockMinutes } from '../gameplay/city-clock.js';
 import { solarPosition } from '../render/solar.js';
-import { createStorySky, daySkyMs } from './day-sky.js';
+import { createStorySky, daySkyMs, WAKING_SKY_MS } from './day-sky.js';
 
 const DEG = 180 / Math.PI;
 const altitudeDeg = (used: number): number => solarPosition(daySkyMs(used)).altitudeRad * DEG;
@@ -17,6 +17,12 @@ describe('daySkyMs', () => {
     expect(altitudeDeg(2)).toBeGreaterThan(0);
     expect(altitudeDeg(2)).toBeLessThan(6);
     expect(altitudeDeg(3)).toBeLessThan(-12);
+  });
+
+  it('wakes whoever slept at home when the offices open, with the sun already up', () => {
+    expect(utcMsToClockMinutes(WAKING_SKY_MS)).toBe(8 * 60);
+    expect(WAKING_SKY_MS).toBeLessThan(daySkyMs(0));
+    expect(solarPosition(WAKING_SKY_MS).altitudeRad * DEG).toBeGreaterThan(2);
   });
 
   it('stays at the night for a count past the end', () => {

@@ -35,7 +35,8 @@ Three slots: morning, afternoon, evening, and then the night. Nothing runs down 
 story scene that says so takes one slot; walking, talking, driving and the phone take none. The
 sky and every clock stand at one hour for each part of the day (`career/day-sky.ts`). Going to
 bed ends the day from wherever it stands. With the evening used up it is night: no paid work, no clock,
-the whole city to walk in, until the player sleeps at home. Rent ($350) and living ($150) fall due every seventh day.
+the whole city to walk in, until the player sleeps at home. Whoever wakes there does so at 8, and it is 9:20 once they are out of
+the house. Rent ($350) and living ($150) fall due every seventh day.
 An arrest ends the day too, exactly as going to bed early does, after the $50: no rent, day or shift is
 skipped by it. The slip is all there is to read then, but for the bill when a week is over. Missing rent moves the player to a worse bed, costs reputation at home and is owed; it never ends
 the game.
@@ -168,7 +169,7 @@ memory and says so once. Later versions step forward one at a time in `save.ts`.
 - Working at a café table pays nothing in a career. The job is at the desk that hired the player.
 - Nobody flies in a career: a round would be over in seconds.
 - Four invented companies were renamed because real ones had their first names. The ids stayed.
-- Home is on Valencia Street. Piano By Noon is on Mission Street near 18th, 780 m
+- Home is on Valencia Street. Piano By Noon is on San Carlos Street near 18th, 780 m
   from the bed as the crow flies, and the player's own car stands at the kerb: the first way to work is short.
 
 ## Sixty days, two hundred players of each kind

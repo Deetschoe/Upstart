@@ -25,7 +25,7 @@ import { createPhoneLife, type CompanySign } from './phone-life.js';
 import { careerPhoneViews } from './phone-views.js';
 import { createCompaniesLayer } from './companies-layer.js';
 import type { CareerDirector, CareerTarget } from './contract.js';
-import { daySkyMs } from './day-sky.js';
+import { daySkyMs, WAKING_SKY_MS } from './day-sky.js';
 import { createCareerScreens, type TargetPlace } from './screens.js';
 import { createSharedMoney } from './shared-money.js';
 import { isInCustody, whenArrested } from '../wanted/bus.js';
@@ -98,7 +98,8 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
     const locate = (target: CareerTarget): TargetPlace | null => {
       switch (target.kind) {
         case 'home':
-          return HOME_PIN;
+          // No way to show to whoever is there already.
+          return home.room == null ? HOME_PIN : null;
         case 'spot':
           return target;
         case 'company':
@@ -218,6 +219,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
         watchClock(frame.deltaS);
         companies.update(frame);
         home.update(frame);
+        if (shown?.kind === 'home' && home.room != null) shown = null;
         const asked = shown === null ? null : locate(shown);
         const { x, z } = frame.player;
         if (asked !== null && Math.hypot(asked.x - x, asked.z - z) < ARRIVED_M) shown = null;
@@ -259,7 +261,8 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       get skyMs() {
         if (!isCareer) return home.skyMs ?? null;
         const used = director.card()?.day?.slot;
-        return used === undefined ? null : daySkyMs(used);
+        if (used === undefined) return null;
+        return used === 0 && home.isJustUp ? WAKING_SKY_MS : daySkyMs(used);
       },
 
       vacate(): void {
