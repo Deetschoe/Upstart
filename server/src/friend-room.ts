@@ -30,6 +30,7 @@ import {
   friendName,
   isChatEvent,
   isClientEventMessage,
+  isDirectEvent,
   isJoinMessage,
   isPingMessage,
   isPresenceMessage,
@@ -40,6 +41,7 @@ import {
   rollRoomKey,
   sanitiseChatText,
   type ChatEvent,
+  type DirectEvent,
   type FillRandom,
   type FriendRide,
   type GameEvent,
@@ -328,17 +330,31 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
   }
 
   function onEvent(guest: Guest, friend: SavedFriend, event: GameEvent, chat: Limit): void {
-    let said: ChatEvent | SwingEvent;
-    if (isChatEvent(event)) {
+    let said: ChatEvent | DirectEvent | SwingEvent;
+    let to: readonly Guest[] = inside().map(({ guest: other }) => other);
+    /** Whatever became of it is only for whoever sent it. */
+    const answer = (kind: 'chat_refused' | 'direct_lost'): void => {
+      seq += 1;
+      tell(guest, { type: 'event', seq, senderId: friend.playerId, event: { kind } });
+    };
+    if (isChatEvent(event) || isDirectEvent(event)) {
       const text = sanitiseChatText(event.text);
       if (text === null) return;
       if (!chat.allows()) {
-        seq += 1;
-        const refused = { kind: 'chat_refused' };
-        tell(guest, { type: 'event', seq, senderId: friend.playerId, event: refused });
+        answer('chat_refused');
         return;
       }
-      said = { kind: 'chat', text };
+      if (isDirectEvent(event)) {
+        const { to: playerId, name } = event;
+        const target = inside().find(({ friend: other }) => other.playerId === playerId);
+        if (target?.guest === guest) return;
+        if (target?.friend.name !== name) {
+          answer('direct_lost');
+          return;
+        }
+        to = [target.guest, guest];
+        said = { kind: 'direct', to: playerId, name, text };
+      } else said = { kind: 'chat', text };
     } else if (isSwingEvent(event)) {
       said = { kind: 'swing', clip: event.clip };
     } else return;
@@ -350,7 +366,7 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
       event: said,
     });
     // The one who said it as well: their own line comes back in the order everybody saw it.
-    for (const other of guests) if (other.friend !== null) other.socket.send(envelope);
+    for (const other of to) other.socket.send(envelope);
   }
 
   function onText(

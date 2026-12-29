@@ -38,7 +38,10 @@ import {
   NET_SNAPSHOT_RATE_HZ,
   WORLD_SENDER_ID,
   isAvatarAppearance,
+  DIRECT_KIND,
   isChatEvent,
+  isDirectEvent,
+  isDirectLostEvent,
   isClientEventMessage,
   isJoinMessage,
   isPingMessage,
@@ -50,6 +53,8 @@ import type {
   AckMessage,
   ChatEvent,
   ChatRefusedEvent,
+  DirectEvent,
+  DirectLostEvent,
   ErrorMessage,
   GameEvent,
   GameEventEnvelope,
@@ -474,7 +479,7 @@ export function createRelay(
    * socket's id. Over the chat rate the message is dropped and the sender alone gets a
    * `chat_refused`: a lost punch is a lost punch, but an eaten chat line reads as a bug.
    */
-  const handleChat = (member: Member, event: ChatEvent): void => {
+  const handleChat = (member: Member, event: ChatEvent | DirectEvent): void => {
     const text = sanitiseChatText(event.text);
     if (text === null) return;
     if (!withinChatRateLimit(member)) {
@@ -482,15 +487,33 @@ export function createRelay(
       send(member, stampFact(refused));
       return;
     }
-    const bounded: ChatEvent = { kind: 'chat', text };
-    const envelope: GameEventEnvelope = {
-      type: 'event',
-      seq: nextEventSeq,
-      senderId: member.playerId,
-      event: bounded,
+    const stamped = (bounded: ChatEvent | DirectEvent): GameEventEnvelope => {
+      const envelope: GameEventEnvelope = {
+        type: 'event',
+        seq: nextEventSeq,
+        senderId: member.playerId,
+        event: bounded,
+      };
+      nextEventSeq += 1;
+      return envelope;
     };
-    nextEventSeq += 1;
-    broadcast(envelope);
+    if (!isDirectEvent(event)) {
+      broadcast(stamped({ kind: 'chat', text }));
+      return;
+    }
+    // For one player: to them and back to the sender, and to nobody else. The name has to be
+    // theirs still, because an id is given to somebody new as soon as its owner has left.
+    const { to, name } = event;
+    if (to === member.playerId) return;
+    const target = members.get(to);
+    if (target === undefined || target.name !== name) {
+      const lost: DirectLostEvent = { kind: 'direct_lost' };
+      send(member, stampFact(lost));
+      return;
+    }
+    const envelope = stamped({ kind: 'direct', to, name, text });
+    send(target, envelope);
+    send(member, envelope);
   };
 
   const handleEvent = (member: Member, value: unknown): void => {
@@ -498,10 +521,13 @@ export function createRelay(
     // identity to stamp — and a malformed event is dropped, never a reason for a close.
     if (member.name === null || !isClientEventMessage(value)) return;
     if (!withinEventRateLimit(member)) return;
-    if (isChatEvent(value.event)) {
+    if (isChatEvent(value.event) || isDirectEvent(value.event)) {
       handleChat(member, value.event);
       return;
     }
+    // Meant for one player, and garbled, or an answer only a server gives: the broadcast at the
+    // end is no place for either.
+    if (value.event.kind === DIRECT_KIND || isDirectLostEvent(value.event)) return;
     // World-object kinds are arbitrated, never blind-relayed: the arbiter consumes them
     // and broadcasts its own facts — a forged server fact dies in there too.
     if (world.handleEvent(member.playerId, member.snapshot?.position ?? null, value.event)) {

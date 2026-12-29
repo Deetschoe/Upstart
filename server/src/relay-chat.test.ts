@@ -10,8 +10,14 @@ import type { Server } from 'node:http';
 
 import { connectRelay } from '@upstart/net';
 import type { RelayClient } from '@upstart/net';
-import { NET_CHAT_RATE_LIMIT, isChatEvent, isChatRefusedEvent } from '@upstart/shared';
-import type { ChatEvent, GameEventEnvelope } from '@upstart/shared';
+import {
+  NET_CHAT_RATE_LIMIT,
+  isChatEvent,
+  isChatRefusedEvent,
+  isDirectEvent,
+  isDirectLostEvent,
+} from '@upstart/shared';
+import type { ChatEvent, DirectEvent, GameEvent, GameEventEnvelope } from '@upstart/shared';
 import { afterEach, expect, it } from 'vitest';
 
 import { createHttpServer } from './http.js';
@@ -139,4 +145,47 @@ it(`drops the ${String(NET_CHAT_RATE_LIMIT + 1)}th line in 5 s with a targeted r
     (seen) => isChatEvent(seen.event) && seen.event.text === `line ${String(NET_CHAT_RATE_LIMIT)}`,
   );
   expect(overflowed).toBe(false);
+});
+
+function direct(to: RelayClient, name: string, text: string): DirectEvent {
+  return { kind: 'direct', to: to.playerId, name, text };
+}
+
+it('carries a line for one player to that player and back, and never to the room', async () => {
+  const { wsUrl } = await start();
+  const a = await join(wsUrl, 'Ada');
+  const b = await join(wsUrl, 'Bob');
+  const c = await join(wsUrl, 'Cat');
+  const [seenByA, seenByB, seenByC] = [collect(a), collect(b), collect(c)];
+  const garbled: GameEvent & { readonly text: string } = { kind: 'direct', text: 'to whom?' };
+  a.sendEvent(garbled);
+  a.sendEvent(direct(b, 'Bob', '  psst\u202e  Bob '));
+  // To an id that somebody else has by now, as far as the server knows.
+  a.sendEvent(direct(b, 'Bea', 'not for Bob'));
+  await waitUntil(() => seenByA.some(({ event }) => isDirectLostEvent(event)), 'the answer');
+  // Behind all of them, so that whatever C was going to get is there.
+  a.sendEvent(chat('everybody'));
+  await waitUntil(() => seenByC.some(({ event }) => isChatEvent(event)), 'the line for all');
+  await waitUntil(() => seenByB.some(({ event }) => isChatEvent(event)), 'the line for all');
+
+  const got = seenByB.filter(({ event }) => isDirectEvent(event));
+  expect(got).toMatchObject([
+    { senderId: a.playerId, event: { to: b.playerId, name: 'Bob', text: 'psst Bob' } },
+  ]);
+  expect(seenByA.filter(({ event }) => isDirectEvent(event))).toEqual(got);
+  expect(JSON.stringify(seenByC)).not.toMatch(/direct|psst|whom/u);
+  expect(JSON.stringify(seenByB)).not.toMatch(/whom|not for Bob/u);
+});
+
+it('counts a line for one player against the chat limit', async () => {
+  const { wsUrl } = await start();
+  const a = await join(wsUrl, 'Ada');
+  const b = await join(wsUrl, 'Bob');
+  const [seenByA, seenByB] = [collect(a), collect(b)];
+  for (let index = 0; index <= NET_CHAT_RATE_LIMIT; index += 1) {
+    a.sendEvent(direct(b, 'Bob', `line ${String(index)}`));
+  }
+  await waitUntil(() => seenByA.some(({ event }) => isChatRefusedEvent(event)), 'the refusal');
+  await delay(50);
+  expect(seenByB.filter(({ event }) => isDirectEvent(event))).toHaveLength(NET_CHAT_RATE_LIMIT);
 });

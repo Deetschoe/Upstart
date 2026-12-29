@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   isChatEvent,
   isChatRefusedEvent,
+  isDirectEvent,
+  isDirectLostEvent,
   isClientEventMessage,
   isGameEvent,
   isGameEventEnvelope,
@@ -118,6 +120,34 @@ describe('chat event guards', () => {
   it('recognises the targeted refusal', () => {
     expect(isChatRefusedEvent({ kind: 'chat_refused' })).toBe(true);
     expect(isChatRefusedEvent({ kind: 'chat' })).toBe(false);
+  });
+});
+
+describe('a line for one player', () => {
+  const line = { kind: 'direct', to: 1, name: 'Bo', text: 'hi' };
+
+  it('says who it is for, by number and by name', () => {
+    expect(isDirectEvent(line)).toBe(true);
+    for (const wrong of [
+      { ...line, to: undefined },
+      { ...line, to: -1 },
+      { ...line, to: 1.5 },
+      { ...line, to: 0x1_0000 },
+      { ...line, to: '1' },
+      { ...line, name: '' },
+      { ...line, name: undefined },
+      { ...line, text: '' },
+      { ...line, kind: 'chat' },
+      null,
+    ]) {
+      expect(isDirectEvent(wrong)).toBe(false);
+    }
+  });
+
+  it('is not a line of the chat, which everybody gets', () => {
+    expect(isChatEvent(line)).toBe(false);
+    expect(isDirectLostEvent({ kind: 'direct_lost' })).toBe(true);
+    expect(isDirectLostEvent(line)).toBe(false);
   });
 });
 

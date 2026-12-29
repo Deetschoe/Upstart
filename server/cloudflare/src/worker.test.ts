@@ -253,6 +253,19 @@ describe('rooms on Cloudflare', () => {
     expect(first.socket.last('event')).toBeUndefined();
   });
 
+  it('still knows after a sleep who a line for one friend is for', async () => {
+    const code = newCode();
+    const ada = await come(code, 'Ada');
+    const bo = await come(code, 'Bo');
+    const cy = await come(code, 'Cy');
+    ada.room.sleep();
+    const event = { kind: 'direct', to: 1, name: 'Bo', text: 'psst' };
+    await ada.room.say(ada.socket, { type: 'event', event });
+    expect(bo.socket.last('event')).toMatchObject({ senderId: 0, event });
+    expect(ada.socket.last('event')).toMatchObject({ senderId: 0, event });
+    expect(cy.socket.last('event')).toBeUndefined();
+  });
+
   it('answers a friend who stands still without waking up', async () => {
     const { room } = await come(newCode(), 'Ada');
     expect(room.autoResponse).toMatchObject({
