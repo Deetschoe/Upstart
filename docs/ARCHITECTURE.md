@@ -160,6 +160,8 @@ never imports the runtime, and the runtime never learns what a layer is about.
   what it has and what was done; no layer imports another for it.
 - `host.stage(owner, people)` asks for people from the cast in particular places. When two owners
   want the same person, the story gets them.
+  A layer may also say where the player's `hands` are this frame, for something the clips know nothing
+  of (chopsticks), and is told with `enter` that the world has changed, before anybody is stood in it.
 
 **Two worlds, one coordinate frame.** `mission` is the detailed bake. `city` is the San Francisco
 model and the land south of it, down to the airport, which the airport layer lays through `landAt`.
