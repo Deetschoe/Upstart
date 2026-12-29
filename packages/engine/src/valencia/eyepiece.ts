@@ -150,7 +150,7 @@ export function createEyepiece(host: WorldHost): Eyepiece {
     }
     hint = document.createElement('div');
     hint.className = 'upv-hint';
-    hint.append(keyPicture(host.padLabels()?.east ?? 'F'), icon('leave', 22));
+    hint.append(keyPicture(host.padLabels()?.north ?? 'E'), icon('leave', 22));
     container.append(hint);
     hintTimer = window.setTimeout(() => {
       if (hint !== null) hint.style.opacity = '0';

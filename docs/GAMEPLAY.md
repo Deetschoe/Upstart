@@ -77,10 +77,10 @@ Until somebody is invited there is no connection at all.
 | `Space`   | Jump. Driving: accelerate, and **boost** while the meter lasts                                             |
 | `W` + `S` | Driving: **burnout** at a standstill, **drift** while moving. `Space` with `S` does the same               |
 | `Q`       | **Punch.** Tap to jab; taps queue. Hold to chain the combo                                                 |
-| `F`       | **Do what the prompt says**: talk, enter, buy, ride, get in / out. Otherwise **use** the selected item     |
+| `E`       | **Do what the prompt says**: talk, enter, buy, ride, get in / out. Otherwise **use** the selected item     |
 | `G` / `H` | **Say hello** / something cheeky to whoever is ahead. Hold the right mouse button to pick them first       |
 | `G`       | Driving, held: **skip the rest of the freeway**, when the line at the bottom offers it — see _The airport_ |
-| `E`       | **Inventory.** Twenty-two slots, crafting, and your own character                                          |
+| `Tab`     | **Inventory.** Twenty-two slots, crafting, and your own character                                          |
 | `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it                                                 |
 | `/`       | Chat, with the slash already typed. Straight to a command                                                  |
 | `Z`       | **Look behind you**, held. On foot, flying, driving, and in a Waymore — see below                          |
@@ -93,7 +93,7 @@ Until somebody is invited there is no connection at all.
 | `X`       | Remove the nearest placed building                                                                         |
 | `1`–`7`   | Select a quick slot — the seven the strip draws. `8` is the phone beside them                              |
 | `F3`      | Debug overlay. **Off on load.** Also a switch in the settings                                              |
-| `F4`      | Settings panel, top-right. Also the gear button — see below                                                |
+| `F4`      | A quick settings panel, top-right. A player's way in is `Escape`, then Settings — see below                |
 | `Escape`  | Closes what is open. With the pointer free: the **pause menu**                                             |
 | `/help`   | **Every command, listed.** The only discovery surface there is                                             |
 | `/build`  | Toggle builder mode. A chat command, never a key — see below                                               |
@@ -110,17 +110,17 @@ pad in use, and go back to keys at the next key press.
 | ------------------- | ---------------------------------- | -------------------------- | -------------------------------------------------------------------- |
 | Left stick          | Move. A part push is a slower walk | Move. Flick twice to boost | Steer                                                                |
 | Right stick         | Camera                             | Camera                     | Camera; recentres at rest                                            |
-| Cross               | Jump. Creative: twice to fly       | Rise                       | **Boost**, held                                                      |
-| Square              | Use what is held                   | Use what is held           | Handbrake                                                            |
-| Triangle            | Inventory                          | Inventory                  | Inventory                                                            |
-| Circle              | Talk, enter, buy, ride or get in   | Descend                    | Get out                                                              |
+| Cross               | Jump. Creative: twice to fly       | Rise                       | **Handbrake**: drift round a corner                                  |
+| Square              | Use what is held                   | Use what is held           | —                                                                    |
+| Triangle            | Talk, enter, buy, ride or get in   | Inventory                  | Get out                                                              |
+| Circle              | Inventory                          | Descend                    | **Boost**, held                                                      |
 | R2                  | Punch. Hold for the combo          | Rise                       | Accelerate, analogue                                                 |
 | L2                  | **Focus** on somebody, held        | Descend                    | Brake and reverse, analogue                                          |
 | R2 and L2 together  | —                                  | —                          | **Burnout**, or **drift**                                            |
 | L3                  | Sprint until the stick is released | —                          | —                                                                    |
-| L1, R1              | Previous / next slot, or the phone | The same                   | R1 is the **handbrake**. L1 held: **skip the freeway**, when offered |
+| L1, R1              | Previous / next slot, or the phone | The same                   | R1 is the handbrake too. L1 held: **skip the freeway**, when offered |
 | D-pad left / right  | Previous / next building           | Previous / next building   | —                                                                    |
-| D-pad up / down     | Place / turn a building            | Place / turn a building    | —                                                                    |
+| D-pad up / down     | Place / turn a building            | Place / turn a building    | Down: inventory                                                      |
 | R3, tapped          | Remove a building                  | Remove a building          | —                                                                    |
 | R3, held            | Look behind you                    | Look behind you            | Look behind you                                                      |
 | Options             | Pause menu                         | Pause menu                 | Pause menu                                                           |
@@ -147,7 +147,7 @@ is jumped over or eaten while it is held. See _Talking to people_. It was the he
 is now L3 alone on foot. Inside rooms, where there is nobody to focus on, L2 still sprints.
 
 In menus the D-pad or left stick moves and repeats while held, Cross confirms, Circle backs out
-and L1 / R1 switch sections. Triangle also closes the inventory and Options the pause menu. A
+and L1 / R1 switch sections. Options closes the pause menu too. A
 button held while the context changes does nothing until it is let go and pressed again, so the
 Cross that closes a menu is not also a jump. In a chair the jump and punch buttons do nothing, and
 while the player is down the bag and the map stay shut, so Cross only gets them up. The one exception is the pedals: R2 or L2 held through
@@ -189,16 +189,16 @@ the stick, in a city where a block is 100 m. Landing drops it too, so a takeoff 
 already boosted. The boost spends no stamina, because a stamina bar that empties mid-air over
 the Bay drops you into it.
 
-**`F` is the contextual key, and `Space` is not.** `Space` used to board a car when one was in
+**`E` is the contextual key, and `Space` is not.** Triangle is the same button on a controller. `Space` used to board a car when one was in
 reach, which cost it the jump next to every parked car and — once driving arrived — left one
 key meaning jump, rise, and board depending on three unrelated pieces of state. `Space` is now
-the accelerator and nothing else, and boarding moved onto `F`, next to the car, which is where
-the rest of the genre puts it.
+the accelerator and nothing else, and boarding is on `E`, under the finger
+that is already on `W`.
 
-`F` therefore has two meanings, and the keyboard does not choose between them: it raises
+`E` therefore has two meanings, and the keyboard does not choose between them: it raises
 `edges.consume` and `edges.vehicle` from the same press and lets the runtime pick, because only
 the runtime knows whether a car is within `VEHICLE_ENTER_REACH_M`. Boarding wins when it is.
-While driving, `F` gets out, and the edge is **spent** — a flag stops the same press from also
+While driving, `E` gets out, and the edge is **spent** — a flag stops the same press from also
 eating the item you were holding on the frame you land back on foot. `V` was an alias for
 boarding and is now unbound; it existed only because `Space` could not be trusted to board.
 
@@ -447,17 +447,17 @@ Built, in `gameplay/trash.ts`, with the drawing in `trash-visuals.ts`, the shape
 - **Twenty-two slots, of which the first seven are the quick bar.** Still no weight and no
   stacking — those are design constraints, not unfinished work. `gameplay/inventory.ts`, pure
   data with no Three.js in it.
-- `1`–`7` selects a **quick slot**, `F` consumes what is in it, `E` opens the screen. On a
-  controller L1 / R1 step through the slots, Square consumes and Triangle opens the screen.
+- `1`–`7` selects a **quick slot**, `E` consumes what is in it, `Tab` opens the screen. On a
+  controller L1 / R1 step through the slots, Square consumes and Circle opens the screen.
 - **The phone is the last tile of the bar and not a slot.** It stands a little apart, wherever there
   is a phone, with its key on it and a red dot while something on it is unread. `8`, `P`, a click with
   a free pointer, or Create held opens it. L1 / R1 stop at it as well, and on foot Square opens it
-  then; at a wheel Square is the handbrake, so the tile goes on showing Create.
+  then; at a wheel Square does nothing, so the tile goes on showing Create.
   Nothing can be put in its place and it cannot be dropped, eaten or crafted with, because the bag
   does not know it exists: `gameplay/quick-bar.ts` is where the two meet. While it is in hand no slot
   is, so Square never eats what is not lit.
 - **`select` is bounded by the quick bar, not by the slot count, and that is the invariant
-  the HUD rests on.** The strip along the bottom draws exactly the seven slots `F` can reach,
+  the HUD rests on.** The strip along the bottom draws exactly the seven slots `E` can reach,
   so there is no state in which the player consumes something they were never shown. Storage
   is reached by opening the screen and moving an item down into the bar — dragged, clicked, or
   picked up and put down with `Enter`.
@@ -470,16 +470,18 @@ Built, in `gameplay/trash.ts`, with the drawing in `trash-visuals.ts`, the shape
 
 ## The inventory screen
 
-`E`, in **every** mode — on foot, driving, creative, survival, builder mode. It is a piece of
+`Tab`, in **every** mode — on foot, driving, creative, survival, builder mode. It is a piece of
 UI rather than a gameplay verb, so nothing about the world decides whether it opens. The one
-thing it does not do is fire while chat has the keyboard, which is the ordinary capture path.
+things it does not do are fire while chat has the keyboard, which is the ordinary capture path, and
+open over the map, where `Tab` is the next filter. The browser's own use of the key is stopped only
+while nothing on the page has the focus.
 
 - **Click and drag, or the keyboard — the same one rule.** Clicking a slot takes what is in it
   onto the cursor; clicking another puts it down, exchanging if that one is occupied. Dragging
   is those two halves without letting go in between: a press picks up, a release over a
   _different_ cell puts down, a release over the same one leaves the item on the cursor.
-  `Enter` is a click on whichever cell the keyboard cursor is on, arrows move it, `Tab` crosses
-  to the crafting grid, `1`–`7` choose the quick slot the HUD highlights, `E` or `Escape`
+  `Enter` is a click on whichever cell the keyboard cursor is on, arrows move it, `Q` crosses
+  to the crafting grid, `1`–`7` choose the quick slot the HUD highlights, `Tab` or `Escape`
   closes.
 - **The mouse costs pointer lock, and that is the trade.** The follow camera holds the lock,
   and a locked pointer has no position to click a slot with — so opening the screen releases
@@ -541,14 +543,14 @@ data, so every rule below is a Node assertion rather than a thing you have to pl
   the arrangement is the puzzle. There are three item kinds. A recipe is a multiset: what is in
   the grid, in any order, in any cells — and it must be _exactly_ that, so three drinks make
   nothing and three drinks plus a sandwich make nothing.
-- Drag items into the grid, or `Tab` across and use `Enter` — a craft cell is a cell like any
+- Drag items into the grid, or `Q` across and use `Enter` — a craft cell is a cell like any
   other. The **output** is the one exception: it yields to an empty cursor only, and taking it
   spends the whole grid. A decision, not an automatic thing, because a grid that emptied itself
   the moment a recipe matched would craft what you were halfway through arranging — and
   exchanging _into_ the output would need somewhere to put what came off the cursor, which
   there is not.
 - **The grid is not the bag.** An item on it is out of the bag: it does not count against
-  capacity, `F` cannot consume it, and the HUD never draws it. `Inventory.exchange` is the one
+  capacity, `E` cannot consume it, and the HUD never draws it. `Inventory.exchange` is the one
   call that crosses the boundary, and it hands back what it refuses so a bad index loses
   nothing. Closing the screen empties the grid back into the bag, so there is no way to leave
   four drinks stranded in a panel.
@@ -590,13 +592,12 @@ something. `/building` drops one in front of you.
 
 ## Consuming
 
-**Eating and drinking are the same action for now.** One `consume` verb, on `F`. Food restores
+**Eating and drinking are the same action for now.** One `consume` verb, on `E`. Food restores
 28 HP; a drink restores 10 and adds 0.34 to drunkenness. A `building` in the selected slot is
-not consumed and not lost — `F` simply does nothing with it.
+not consumed and not lost — `E` simply does nothing with it.
 
-**It moved off `E` when `E` became the inventory screen.** `F` is where every other game in
-this idiom puts "interact with the thing in front of me", so it is where a hand already
-reaches — and it now carries boarding as well, resolved by reach rather than by a second key.
+**It is `E` because `E` is "interact with the thing in front of me"**, and the inventory screen,
+which had that key for a while, is on `Tab`. `E` carries boarding as well, resolved by reach rather than by a second key.
 Consuming is far the more frequent of the two: the loop is punch trash, eat what falls out,
 and boarding a car happens once a minute at most, so the car only takes the key when it is
 close enough that "get in" is obviously what you meant.
@@ -760,7 +761,7 @@ anything right now", which is the one question the HUD can answer better than th
 - **`Enter` Send, `Esc` Close.** The keys are captured while chat is open, so there
   is no way out the player can guess: `T` opened it and `T` cannot close it, because it is a
   letter they are trying to type.
-- **Click or drag to move items · `Enter` picks up and puts down · `Tab` to crafting · `E`
+- **Click or drag to move items · `Enter` picks up and puts down · `Q` to crafting · `Tab`
   closes** — replaced, while something is on the cursor, by what that something is. The same
   case as chat: the screen suppresses the character, and the keys it wants are not the keys the
   game uses.
@@ -768,8 +769,8 @@ anything right now", which is the one question the HUD can answer better than th
 The other three are instructions, and each earns it by being scoped to the moment it applies.
 **The building line** (`B` Place Shed, `[` `]` Change, `R` Turn, `−` `=` Size, `X` Remove) is
 seven bindings that nothing else could teach, and it is shown only to a player who is already
-in creative or already holding a building. **`F` and "Get in"** appears only inside boarding reach
-of a car, which is also exactly the state in which `F` stops meaning "eat" — so the line that
+in creative or already holding a building. **`E` and "Get in"** appears only inside boarding reach
+of a car, which is also exactly the state in which `E` stops meaning "eat" — so the line that
 teaches the binding is the same line that warns the key has changed hands. **The driving line**
 carries the boost meter as a bar, because a spendable resource with no gauge, no
 gear and no engine note is otherwise invisible — and a meter the player cannot see is one they
@@ -1276,10 +1277,11 @@ the clock.
 
 ### The settings panel
 
-`ui/settings.ts`, top-right, closed on load, opened with the gear or `F4`. It is a **third**
+`ui/settings.ts`, top-right, closed on load, opened with `F4`. Nothing on the screen offers it: a
+player presses `Escape` and picks Settings, and the street stays clear. It is a **third**
 overlay on purpose: `hud/hud.ts` is the game and is always on, `debug/overlay.ts` is F3
 diagnostics and is meant to be off, and this is the per-person knobs you want while testing.
-The pause and main menus show the player's half of it: camera, picture, vibration, sound and the chase music, with other people's voices in the pause menu's.
+The pause and main menus show the player's half of it: camera, picture, vibration, sound and the chase music, with the time of day and other people's voices in the pause menu's.
 **Picture** is Automatic, Sharp or Fast; Automatic lowers the resolution a little within
 two seconds of the game running below 60 frames a second, and the choice is remembered. **Look** is two small pictures of
 one street: the printed city, which is the default, and a photographed one that is on trial
@@ -1630,7 +1632,7 @@ cannot describe in metres per second, so there is nothing for the gait to blend 
 
 **`Space` no longer boards, which is what made flight simple.** It was jump, and enter/exit a
 car, and then rise — three meanings resolved from unrelated state, and the mode-dependent
-fallback to a `V` alias existed only to untangle them. Boarding is `F` in every mode now, so
+fallback to a `V` alias existed only to untangle them. Boarding is `E` in every mode now, so
 none of that is needed: `Space` in the air means rise, on the ground means jump, in a car means
 accelerate, and `V` is unbound. `edges.vehicleAlias` is gone with it.
 
@@ -1652,8 +1654,8 @@ still get drunk, still get the gait, and simply do not die of it.
 
 ## Driving
 
-One car spawns at `(6, 4)` so driving is reachable without a spawn system. **`F` gets in when
-you are within `VEHICLE_ENTER_REACH_M` of the body, and `F` gets out.** While driving,
+One car spawns at `(6, 4)` so driving is reachable without a spawn system. **`E` gets in when
+you are within `VEHICLE_ENTER_REACH_M` of the body, and `E` gets out.** While driving,
 `W` accelerates, `S` brakes, `A`/`D` steer, and `Shift` is the handbrake — Shift because
 `Space` took the throttle, and a car has no use for a sprint. **`Space` accelerates too, and
 spends the boost meter while it is held**: one gesture, "go as fast as this thing goes", with
@@ -1963,8 +1965,8 @@ where the companies on the map come from. What the player does with it:
   (`character/selfie-pose.ts`). Landmarks are stamped on a picture they are in, the bridge too
   (`world/photo-marks.ts`). **Photos** keeps the last twelve in this browser and nowhere else
   (`ui/snapshot-album.ts`); a right-click on one saves it.
-- **The card top left** is a transfer ticket: the day on its stub, with a punched hole for each part of
-  the day used up, the sun or moon where it stands in the game's own sky (`career/day-dial.ts`), the
+- **The card top left** has no card behind it. Pale letters stand on the city, and step back a few seconds
+  after something new, so the street is what a player sees. It has the day, with a dot filled for each part of it used up, the sun or moon where it stands in the game's own sky (`career/day-dial.ts`), the
   clock, one short line for what to do now with its distance, and the money beside how much of the
   next rent is saved. What has just happened appears under it for a moment.
 - **Online Mode has the same work** without days, rent or a story: pay goes into the ordinary wallet,
@@ -2006,7 +2008,8 @@ scene. Seen ones are kept, and the pause menu then offers "Choose another ending
 
 **The card top left** shows the chapter, the objective, how far or how many, and the time if there is
 a limit. It never quotes anybody. What you must know is in the objective; what people say is in the
-conversation panel. After half a minute it adds one line of help. An amber column marks the place, and
+conversation panel. After half a minute it adds one line of help. It has no plate either and steps back the same way
+(`hud/objective.ts`). An amber column marks the place, and
 the compass at the top of the screen points to it: see _The map_. What the company is worth is shown on
 the card between chapters and on the laptop.
 
@@ -2056,7 +2059,7 @@ ends up inside a building, off the road or out of reach after a new bake.
 who say one line. About twelve are on the street around you in the Mission (eight at night) and six
 in the city, appearing out of sight and forgotten once they are far behind.
 
-- **Talking.** Circle or `F` within 2.3 m. Lines appear one at a time; answers are chosen with the
+- **Talking.** Triangle or `E` within 2.3 m. Lines appear one at a time; answers are chosen with the
   D-pad, the arrow keys or their numbers. Walking away ends it.
 - **They speak gibberish.** Everybody but the player says cheerful nonsense syllables, made in
   `audio/gibberish.ts`; see _Sound_. The text appears in time with it, and skipping a line stops it.
@@ -2106,7 +2109,7 @@ There are more cafés, in the Mission and in the city, each with its own room, p
 All of them sell the same **$6 latte**.
 
 They are always open, in every mode. **Walk at the door**: it swings open and you go through, with half a second of dark. You keep
-the direction you were going in, both ways. Circle or `F` at the door does the same, and at the counter
+the direction you were going in, both ways. Triangle or `E` at the door does the same, and at the counter
 opens the shop. If something has been parked at the door meanwhile you come out beside it.
 
 A room is built 120 m under its own front door when you come within 25 m of it, and is only drawn while
@@ -2140,7 +2143,7 @@ node scripts/places/place-cafes.mjs --check   # only says whether they do
 ### Famous places
 
 Five sights of the city can be walked into, in Online Mode and in Story Mode, always open and free. The
-doors are shop doors: the same light, mat and sign, walk at them or press Circle or `F`.
+doors are shop doors: the same light, mat and sign, walk at them or press Triangle or `E`.
 
 | Place               | Inside                                                   | The button                               |
 | ------------------- | -------------------------------------------------------- | ---------------------------------------- |
@@ -2191,7 +2194,7 @@ the city is open.
 
 It starts in quick slot 5, and opens in one situation only: sitting down in a café, with a latte bought
 since you came in (`places/laptop-rule.ts`). Any free chair in any café will do. Sitting down opens it;
-so does Square or `F`. Without the latte, or anywhere else, the game says what is missing. Any step
+so does Square or `E`. Without the latte, or anywhere else, the game says what is missing. Any step
 stands you up.
 The rule is the same in every mode but Story Mode, where the work is on the phone. In the Mission's
 story the laptop also shows what the company is worth and your share.
@@ -2252,7 +2255,7 @@ another street is all they do. Nobody pulls into a street of under 20 m that is 
 queue would stand in the junction behind. Cars never appear in a house or off the road.
 
 **You can take any of them.** Walk up to a car or a cyclist that is standing or slow, by the driver's
-door or the saddle, and press Circle or `F`. The driver comes out on to the road and either runs or comes after
+door or the saddle, and press Triangle or `E`. The driver comes out on to the road and either runs or comes after
 you. It is the person who sat there: `traffic/driver-looks.ts` gives everybody at a wheel or on a saddle the
 look they have on foot. You drive that very vehicle: its shape, its colour, its size and its handling
 (`traffic/handling.ts`). It takes about a second, and walking off in the meantime lets go.
@@ -2274,7 +2277,7 @@ look they have on foot. You drive that very vehicle: its shape, its colour, its 
 The rules are in `traffic/taking.ts`; `traffic/kerb.ts` parks the parked ones. The world lends a vehicle
 to the player as a `LoanedRide` (`vehicle/loaned.ts`), and `runtime.ts` drives it like any other.
 
-**A Waymore is a taxi with no driver.** Stand at the kerb and one stops. Circle or `F` opens the list of
+**A Waymore is a taxi with no driver.** Stand at the kerb and one stops. Triangle or `E` opens the list of
 places. The ride goes along real streets for about a quarter of a minute, then skips to the end; Cross
 or the Skip button skips sooner.
 
@@ -2361,7 +2364,7 @@ fastest loop is standing on a corner, switching to builder, fixing the corner, s
 back.
 
 **`/build` is a chat command, not a keybind.** `B` is too close to typing reflexes and
-`Tab` is spoken for by the browser, but the real argument is that a key that silently
+`Tab` is the bag, but the real argument is that a key that silently
 detaches the camera is a key someone hits by accident. Typing seven characters is a
 deliberate act, and it costs nothing in a mode you enter once and stay in for an hour.
 
@@ -2389,7 +2392,7 @@ the mode. That is the entire input surface:
 | `Delete`          | Delete the selection                                            |
 | `Ctrl`/`Cmd`+`D`  | Duplicate the selection                                         |
 | `Ctrl`/`Cmd`+`Z`  | Undo. `Shift` to redo                                           |
-| `E`               | Open the bag. Suspends the camera until closed                  |
+| `Tab`             | Open the bag. Suspends the camera until closed                  |
 | `/save`           | Write this session's edits to `content/deltas/`                 |
 
 The camera looks _down at a point on the ground_ and orbits it: `WASD` moves that point,
@@ -2707,7 +2710,7 @@ place. A jacked bike stays jacked across tile reloads — the street-props layer
 the instance whenever the delta layer re-applies.
 
 Only one rideable bike exists at a time; jacking a second replaces the first. Boarding
-is the vehicle key (`F`, or Circle) within the same 2.6 m, resolved after the car —
+is the vehicle key (`E`, or Triangle) within the same 2.6 m, resolved after the car —
 the car is bigger and wins a tie. Riding poses the character on the saddle and holds
 the `driving` clip; the same key hops off 0.8 m to the side.
 

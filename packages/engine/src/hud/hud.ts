@@ -11,14 +11,14 @@
  *
  * ## Why the prompt line exists
  *
- * A car you can drive is worthless if nothing tells you `F` opens it. The first version of
+ * A car you can drive is worthless if nothing tells you `E` opens it. The first version of
  * driving shipped with no prompt, and the result was a car that looked broken because there
  * was no way to discover the binding. Every contextual verb goes here.
  */
 
 import type { ItemKind } from '../gameplay/inventory.js';
 import { iconMarkup, type IconName } from '../ui/icons.js';
-import { BRIDGE, PAPER, PARK, PLATE, addPaperStyle } from '../ui/paper.js';
+import { BRIDGE, PAPER, PARK, PLATE, addPaperStyle, addStyle } from '../ui/paper.js';
 import { itemPicture } from './item-art.js';
 import { createPhoneTile, type PhoneTile, type PhoneTileState } from './phone-tile.js';
 import { promptNodes } from './prompt-text.js';
@@ -99,9 +99,13 @@ const ITEM_COLOUR: Readonly<Record<ItemKind, string>> = Object.freeze({
   sushi: 'rgba(122,150,220,0.45)',
 });
 
-const HEALTHY = '#5ec27a';
-/** Below this the health bar turns red. Purely cosmetic; no mechanic reads it. */
+const HEALTH = '#dd3b36';
+/** Below this the heart beats. Purely cosmetic; no mechanic reads it. */
 const LOW_HEALTH = 0.3;
+const HEART_STYLE = `
+.gf-heart[data-low=true]{animation:gf-heart-low 1s ease-in-out infinite}
+@keyframes gf-heart-low{0%,45%,100%{transform:none}15%{transform:scale(1.22)}30%{transform:scale(1.04)}}
+`;
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -187,6 +191,7 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
   root.append(chatMount);
 
   addPaperStyle();
+  addStyle('gf-hud-style', HEART_STYLE);
   const prompt = element('div', `${STRIP_STYLE};display:none`);
   root.append(prompt);
 
@@ -194,20 +199,21 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
     name: IconName,
     says: string,
     colour: string,
-  ): { readonly row: HTMLElement; readonly fill: HTMLElement } => {
+  ): { readonly row: HTMLElement; readonly mark: HTMLElement; readonly fill: HTMLElement } => {
     const row = element('div', BAR_STYLE);
     row.setAttribute('role', 'img');
     row.setAttribute('aria-label', says);
     const mark = element('span', `color:${PAPER};filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))`);
+    mark.className = 'gf-heart';
     mark.innerHTML = iconMarkup(name, 20);
     const track = element('div', BAR_TRACK_STYLE);
     const fill = element('div', `height:100%;width:100%;background:${colour}`);
     track.append(fill);
     row.append(mark, track);
     root.append(row);
-    return { row, fill };
+    return { row, mark, fill };
   };
-  const health = meter('heart', 'Health', HEALTHY);
+  const health = meter('heart', 'Health', HEALTH);
   const drunk = meter('drink', 'Drunk', '#b07de0');
   drunk.row.style.display = 'none';
 
@@ -338,7 +344,10 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
       if (healthPercent !== healthDrawn) {
         healthDrawn = healthPercent;
         health.fill.style.width = `${String(healthPercent)}%`;
-        health.fill.style.background = state.health <= LOW_HEALTH ? '#e0574f' : HEALTHY;
+        // The bar is red to begin with, so what changes is the heart.
+        const isLow = healthPercent > 0 && state.health <= LOW_HEALTH;
+        health.mark.style.color = isLow ? HEALTH : PAPER;
+        health.mark.dataset['low'] = String(isLow && !still());
         health.row.setAttribute('aria-label', `Health ${String(healthPercent)}%`);
       }
 

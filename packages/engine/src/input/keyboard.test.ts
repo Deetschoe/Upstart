@@ -37,9 +37,9 @@ describe('createKeyboard', () => {
   let keyboard: Keyboard;
   let preventDefault: ReturnType<typeof vi.fn>;
 
-  function down(code: string, repeat = false): void {
+  function down(code: string, repeat = false, target: { tagName: string } | null = null): void {
     preventDefault = vi.fn();
-    keys.handlers.get('keydown')?.({ code, repeat, preventDefault });
+    keys.handlers.get('keydown')?.({ code, repeat, target, preventDefault });
   }
 
   function up(code: string): void {
@@ -208,11 +208,31 @@ describe('createKeyboard', () => {
     });
   });
 
+  describe('inventory', () => {
+    it('is Tab, and the browser does not get it while somebody is playing', () => {
+      down('Tab', false, { tagName: 'BODY' });
+      expect(preventDefault).toHaveBeenCalled();
+      expect(keyboard.sample().edges.inventory).toBe(true);
+      down('KeyE');
+      expect(keyboard.sample().edges.inventory).toBe(false);
+    });
+
+    it('leaves Tab to the browser on a button, and to whoever is typing', () => {
+      down('Tab', false, { tagName: 'BUTTON' });
+      expect(preventDefault).not.toHaveBeenCalled();
+      keyboard.sample();
+      keyboard.setCaptured(true);
+      down('Tab');
+      expect(preventDefault).not.toHaveBeenCalled();
+      expect(keyboard.sample().edges.inventory).toBe(false);
+    });
+  });
+
   describe('vehicle', () => {
-    it('rises together with consume, because `F` is one key with two meanings', () => {
+    it('rises together with consume, because `E` is one key with two meanings', () => {
       // The runtime decides which: a car within reach wins, otherwise the held item is used.
       // If these ever came apart, one of the two verbs would silently stop being reachable.
-      down('KeyF');
+      down('KeyE');
       const intent = keyboard.sample();
 
       expect(intent.edges.vehicle).toBe(true);
@@ -229,14 +249,14 @@ describe('createKeyboard', () => {
       expect(intent.edges.jump).toBe(true);
     });
 
-    it('fires for one frame only, so holding `F` does not board and leave repeatedly', () => {
-      down('KeyF');
+    it('fires for one frame only, so holding `E` does not board and leave repeatedly', () => {
+      down('KeyE');
       keyboard.sample();
 
       expect(keyboard.sample().edges.vehicle).toBe(false);
 
-      up('KeyF');
-      down('KeyF');
+      up('KeyE');
+      down('KeyE');
       expect(keyboard.sample().edges.vehicle).toBe(true);
     });
   });

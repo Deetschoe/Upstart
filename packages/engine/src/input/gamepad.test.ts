@@ -92,14 +92,20 @@ describe('mapPad', () => {
     // R2 climbs up there, so it must not also swing.
     expect(intent.punchHeld || intent.edges.punch).toBe(false);
     expect(mapPad(state({ 6: 1 }), state(), 'flying', false).intent.descendHeld).toBe(true);
-    expect(mapPad(state({ 1: 1 }), state(), 'flying', false).intent.edges.vehicle).toBe(false);
+    expect(mapPad(state({ 3: 1 }), state(), 'flying', false).intent.edges).toEqual({
+      ...STILL_INTENT.edges,
+      inventory: true,
+    });
+    // Circle is the way down, and nothing but the way down.
+    const circle = mapPad(state({ 1: 1 }), state(), 'flying', false).intent;
+    expect([circle.descendHeld, circle.edges]).toEqual([true, STILL_INTENT.edges]);
   });
 
   it.each([
     [0, 'jump'],
-    [1, 'vehicle'],
+    [1, 'inventory'],
     [2, 'consume'],
-    [3, 'inventory'],
+    [3, 'vehicle'],
     [7, 'punch'],
     [8, 'map'],
     [12, 'build'],
@@ -123,7 +129,7 @@ describe('mapPad', () => {
     // Neither a jump now nor one owed when the trigger comes up.
     expect(focus(0).jumpHeld).toBe(false);
     expect(focus(2).edges).toEqual({ ...STILL_INTENT.edges, tease: true });
-    expect(focus(1).edges.vehicle).toBe(true);
+    expect(focus(3).edges.vehicle).toBe(true);
     expect(mapPad(state({ 6: 1 }), state(), 'onFoot', false).intent.sprint).toBe(false);
     expect(mapPad(state({ 6: 1 }), state(), 'onFoot', true).intent.sprint).toBe(true);
   });
@@ -165,18 +171,30 @@ describe('mapPad', () => {
       expect(frame.pause).toBe(true);
       expect(frame.intent.edges).toEqual(STILL_INTENT.edges);
       expect(mapPad(state({ 9: 1 }), state({ 9: 1 }), context, false).pause).toBe(false);
-      expect(mapPad(state({ 3: 1 }), state(), context, false).intent.edges.inventory).toBe(true);
     },
   );
 
-  it('drives with Cross to boost, R1 or Square to slide and Circle to get out', () => {
+  it('opens the bag from everywhere, and in a menu not with the button that leaves it', () => {
+    const bag = (button: number, context: PadContext): boolean =>
+      mapPad(state({ [button]: 1 }), state(), context, false).intent.edges.inventory;
+    expect(bag(1, 'onFoot') && bag(1, 'indoors') && bag(3, 'flying') && bag(13, 'driving')).toBe(
+      true,
+    );
+    // Circle is Escape in there, and the bag would be shut and opened again by one press.
+    expect(bag(1, 'menu')).toBe(false);
+    expect(bag(16, 'menu')).toBe(true);
+  });
+
+  it('drives with Circle to boost, Cross or R1 to slide and Triangle to get out', () => {
     const drive = (button: number) => mapPad(state({ [button]: 1 }), state(), 'driving', false);
-    expect(drive(0).intent.jumpHeld).toBe(true);
+    expect(drive(1).intent.jumpHeld).toBe(true);
+    expect(drive(1).intent.edges).toEqual(STILL_INTENT.edges);
     // Also the way back up for somebody who died in the seat.
     expect(drive(0).intent.edges.jump).toBe(true);
-    expect(drive(5).intent.sprintHeld && drive(2).intent.sprintHeld).toBe(true);
-    expect(drive(1).intent.edges.vehicle).toBe(true);
-    expect(drive(1).intent.sprintHeld).toBe(false);
+    expect(drive(5).intent.sprintHeld && drive(0).intent.sprintHeld).toBe(true);
+    expect(drive(0).intent.jumpHeld).toBe(false);
+    expect(drive(3).intent.edges.vehicle).toBe(true);
+    expect(drive(3).intent.sprintHeld || drive(3).intent.jumpHeld).toBe(false);
     expect(drive(5).slotStep).toBe(0);
   });
 
@@ -251,7 +269,7 @@ describe('createGamepad', () => {
 
     at.held = {};
     pad.sample('driving');
-    at.held = { 1: 1 };
+    at.held = { 3: 1 };
     expect(pad.sample('driving').intent.edges.vehicle).toBe(true);
     expect(pad.sample('onFoot').intent.edges.vehicle).toBe(false);
     expect(pad.sample('onFoot').intent.edges.vehicle).toBe(false);
@@ -338,10 +356,10 @@ describe('createGamepad', () => {
     expect(back.x).toBeGreaterThan(0.5);
     expect(back.jumpHeld).toBe(false);
     // Something else pressed before Cross is up is a press.
-    at.held = { 0: 1, 1: 1, 7: 1 };
+    at.held = { 0: 1, 3: 1, 7: 1 };
     const next = pad.sample('driving').intent;
     expect(next.edges.vehicle).toBe(true);
-    expect(next.jumpHeld).toBe(false);
+    expect(next.sprintHeld).toBe(false);
   });
 
   it('does not throw a punch with an R2 held right through a menu on foot', () => {

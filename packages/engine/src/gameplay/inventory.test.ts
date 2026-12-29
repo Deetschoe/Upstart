@@ -67,7 +67,7 @@ describe('inventory', () => {
   it('refuses to select storage, so the strip always shows what F will consume', () => {
     // The invariant the whole quick-bar split exists for. Slot 7 holds something, and there
     // must be no way to point `take` at it without first swapping it into the bar — otherwise
-    // `F` consumes an item the HUD never drew.
+    // `E` consumes an item the HUD never drew.
     const inventory = createInventory();
     for (let index = 0; index < 8; index += 1) {
       inventory.add('food');

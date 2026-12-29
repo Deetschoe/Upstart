@@ -11,7 +11,8 @@ import { addPaperStyle, addStyle, BRIDGE, INK, PLATE } from '../ui/paper.js';
 import { MOST_STARS, type Phase } from './rules.js';
 
 const STYLE = `
-.up-wanted{position:absolute;top:16px;right:60px;z-index:20;display:flex;align-items:center;gap:1px;box-sizing:border-box;height:34px;padding:0 7px;pointer-events:none;${PLATE};transition:transform .22s cubic-bezier(.2,.9,.3,1.2),opacity .22s}
+.up-wanted{position:absolute;top:16px;right:16px;z-index:20;display:flex;align-items:center;gap:1px;box-sizing:border-box;height:34px;padding:0 7px;pointer-events:none;${PLATE};transition:transform .22s cubic-bezier(.2,.9,.3,1.2),opacity .22s}
+@media (min-width:700px) and (max-width:1059px){.up-wanted{top:88px}}
 .up-wanted[data-is-off]{transform:translateY(-54px);opacity:0;visibility:hidden;transition:transform .3s ease-in,opacity .3s,visibility 0s .3s}
 .up-wanted span{position:relative;display:grid;place-items:center;width:22px;height:22px;color:${INK}}
 .up-wanted span .up-icon{opacity:.26}

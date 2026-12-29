@@ -22,6 +22,11 @@ export const PARK = '#1d6a47';
 /** The day on the little dial, and the night. */
 export const DAY_SKY = '#a8d3ea';
 export const NIGHT_SKY = '#23304f';
+/** The green and the red of the page, light enough for letters that stand on the street itself. */
+export const ON_STREET_GOOD = '#a5e3b4';
+export const ON_STREET_BAD = '#ffb08c';
+/** Tight for the edge of a letter, wide for a bright sky behind a whole line. */
+export const ON_STREET_SHADOW = '0 1px 2px rgba(8,12,20,.9),0 0 7px rgba(8,12,20,.55)';
 
 const FONT = "ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif";
 

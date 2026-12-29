@@ -12,7 +12,7 @@ export interface InputEdges {
   readonly punch: boolean;
   readonly consume: boolean;
   /**
-   * `E`: open or close the inventory screen.
+   * `Tab`: open or close the inventory screen.
    *
    * Unlike every other edge here it survives a captured keyboard being irrelevant — the screen
    * is not a gameplay verb, it is a piece of UI, and the runtime opens it in every mode
@@ -35,7 +35,7 @@ export interface InputEdges {
    * Enter or leave the nearest vehicle.
    *
    * The same physical key as {@link InputEdges.consume}, and the two edges rise together on
-   * every press. `F` is one verb — "use the thing in front of me" — and which thing that is
+   * every press. `E` is one verb — "use the thing in front of me" — and which thing that is
    * depends on whether a car is within reach, which is world geometry and therefore not
    * something this module can know. The runtime picks; boarding wins.
    */
@@ -225,24 +225,22 @@ const CODE_LEFT = 'KeyA';
 const CODE_RIGHT = 'KeyD';
 const CODE_PUNCH = 'KeyQ';
 /**
- * Eat, drink, **and** get in and out of the car. This was `E` until `E` became the inventory
- * screen, and it took boarding off `Space` on the way past.
+ * Eat, drink, open doors, talk, **and** get in and out of the car.
  *
- * `F` is the key every game in this idiom uses for "interact with the thing in front of me",
- * and that is exactly one verb rather than two that happen to share a key. Standing at a car
- * door there is nothing else `F` could usefully mean, and away from one there is no car to get
+ * `E` is "interact with the thing in front of me", under the finger that is already on `W`,
+ * and that is exactly one verb rather than several that happen to share a key. Standing at a car
+ * door there is nothing else `E` could usefully mean, and away from one there is no car to get
  * into — so the runtime resolves it by reach and the player never has to know there was a
  * decision. {@link InputEdges.vehicle} rises on the same press for that reason.
  */
-const CODE_CONSUME = 'KeyF';
+const CODE_CONSUME = 'KeyE';
 /**
  * Open or close the inventory screen.
  *
- * `E` gives up consuming to do this, which is the trade Minecraft made and for the same
- * reason: once the inventory is a screen rather than a strip of slots, opening it is the
- * action a player performs most, and it wants the key their hand is already resting near.
+ * `Tab` is also how the browser moves the focus, so the page's own handling of it is stopped
+ * while the player is playing and left alone wherever there is a panel to move around in.
  */
-const CODE_INVENTORY = 'KeyE';
+const CODE_INVENTORY = 'Tab';
 const CODE_CHAT = 'KeyT';
 /**
  * The other way into chat. `Slash` is the physical key, so this is `/` on a US layout and
@@ -324,6 +322,12 @@ export interface Keyboard {
   dispose(): void;
 }
 
+/** Whether a key went to the game rather than to a field or a button that has the focus. */
+function isOverPicture(target: EventTarget | null): boolean {
+  const tag = target !== null && 'tagName' in target ? target.tagName : 'BODY';
+  return tag === 'BODY' || tag === 'CANVAS';
+}
+
 export function createKeyboard(target: Window | HTMLElement = window): Keyboard {
   const held = new Set<string>();
   const pressedThisFrame = new Set<string>();
@@ -344,6 +348,9 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
     held.add(event.code);
     if (event.code === CODE_JUMP) {
       event.preventDefault(); // Space scrolls the page otherwise.
+    }
+    if (event.code === CODE_INVENTORY && !captured && isOverPicture(event.target)) {
+      event.preventDefault(); // The focus would leave for the browser's own buttons.
     }
     if (event.code === CODE_CHAT_COMMAND) {
       // Firefox opens quick-find on `/`, which steals every following keystroke into a search

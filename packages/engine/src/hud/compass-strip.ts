@@ -89,7 +89,7 @@ const TURN = Math.PI * 2;
 const STYLE = `
 .upc{position:absolute;left:50%;top:18px;width:${String(WIDE_PX)}px;height:30px;margin-left:-${String(WIDE_PX / 2)}px;pointer-events:none;color:${INK};font:750 13px/1 ${FONT};transition:opacity .18s,transform .25s cubic-bezier(.2,1.3,.5,1)}
 .upc[hidden]{display:none}
-.upc[data-size=narrow]{width:${String(NARROW_PX)}px;margin-left:0;left:auto;right:74px}
+.upc[data-size=narrow]{width:${String(NARROW_PX)}px;margin-left:0;left:auto;right:16px}
 .upc[data-size=stack]{width:${String(NARROW_PX)}px;margin-left:-${String(NARROW_PX / 2)}px;top:148px}
 .upc-slip{position:absolute;inset:0;${PLATE};transition:box-shadow .2s,background-color .2s}
 .upc[data-on=true] .upc-slip{background:#e4efd9;box-shadow:0 0 0 1.5px ${INK},inset 0 0 0 3px ${PARK},0 0 0 5px rgba(79,224,208,.55),0 0 22px 6px rgba(79,224,208,.5)}

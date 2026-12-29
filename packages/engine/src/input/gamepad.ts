@@ -368,7 +368,6 @@ export function mapPad(
   const lookX = lookCurve(right.x);
   const lookY = lookCurve(right.y);
   const pause = pressed(OPTIONS);
-  const inventory = pressed(NORTH) || pressed(HOME);
   const map = create === 'tap' || pressed(TOUCHPAD);
   const phone = create === 'hold';
   const shoulderStep = (pressed(RIGHT_SHOULDER) ? 1 : 0) - (pressed(LEFT_SHOULDER) ? 1 : 0);
@@ -381,7 +380,13 @@ export function mapPad(
     if (shoulderStep !== 0) menuKeys.push('Tab');
     return {
       ...IDLE_FRAME,
-      intent: { ...STILL_INTENT, lookBackHeld, edges: { ...STILL_INTENT.edges, inventory, map } },
+      intent: {
+        ...STILL_INTENT,
+        lookBackHeld,
+        // Circle is `Escape` here, which closes the bag by itself. Were it also the bag's own
+        // button, the one press would close it and open it again.
+        edges: { ...STILL_INTENT.edges, inventory: pressed(HOME), map },
+      },
       menuKeys,
       sectionStep: shoulderStep,
       pause,
@@ -399,8 +404,8 @@ export function mapPad(
         // cannot also lean on the throttle.
         x: left.x,
         z: trigger(value(RIGHT_TRIGGER)) - trigger(value(LEFT_TRIGGER)),
-        jumpHeld: down(SOUTH),
-        sprintHeld: down(RIGHT_SHOULDER) || down(WEST),
+        jumpHeld: down(EAST),
+        sprintHeld: down(SOUTH) || down(RIGHT_SHOULDER),
         lookBackHeld,
         skipHeld: down(LEFT_SHOULDER),
         bothPedals: bothPedals(trigger(value(RIGHT_TRIGGER)), trigger(value(LEFT_TRIGGER))),
@@ -408,8 +413,9 @@ export function mapPad(
           ...STILL_INTENT.edges,
           // Nothing jumps in a car. It is how a player who died at the wheel stands up again.
           jump: pressed(SOUTH),
-          vehicle: pressed(EAST),
-          inventory,
+          vehicle: pressed(NORTH),
+          // Circle is the boost, so the bag moves to the one part of the pad a driver has free.
+          inventory: pressed(DPAD_DOWN) || pressed(HOME),
           map,
           phone,
         },
@@ -446,8 +452,10 @@ export function mapPad(
         tease: focus && pressed(WEST),
         punch: !flying && pressed(RIGHT_TRIGGER),
         consume: !focus && pressed(WEST),
-        vehicle: !flying && pressed(EAST),
-        inventory,
+        // One button to use whatever is in front of you: a door, a person, a car. In the air
+        // there is nothing to use and Circle is the way down, so there it is the bag's.
+        vehicle: !flying && pressed(NORTH),
+        inventory: pressed(flying ? NORTH : EAST) || pressed(HOME),
         map,
         phone,
         // A flick of the stick is the `W` tap; two of them are the flight boost.

@@ -6,6 +6,9 @@ import {
   INK,
   INK_SOFT,
   NIGHT_SKY,
+  ON_STREET_BAD,
+  ON_STREET_GOOD,
+  ON_STREET_SHADOW,
   PAPER,
   PAPER_SHADE,
   PARK,
@@ -120,33 +123,36 @@ const STYLE = `
 .gfc-hud{position:absolute;top:16px;left:16px;width:min(272px,calc(100% - 96px));display:flex;flex-direction:column;gap:10px;font:600 14px/1.3 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;color:${INK};pointer-events:none}
 .gfc-hud[hidden],.gfc-hud [hidden]{display:none!important}
 .gfc-panel{${PLATE}}
-.gfc-ticket>div:not(.gfc-sr):not(.gfc-today){margin:0 11px;border-top:1.5px dashed rgba(23,35,58,.38)}
-.gfc-today{display:flex;align-items:center;gap:12px;min-height:58px;padding:0 13px 0 0}
-.gfc-stub{align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;width:62px;padding:7px 0 6px;border-radius:7px 0 0 0;background:${BRIDGE};color:${PAPER}}
-.gfc-stub b{font-size:11.5px;line-height:1;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
-.gfc-stub strong{font-size:25px;line-height:1.05;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.gfc-ticket{color:${PAPER};text-shadow:${ON_STREET_SHADOW};transition:opacity .6s}
+.gfc-ticket svg{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.7))}
+.gfc-hud[data-read=true] .gfc-ticket{opacity:.72}
+@media (prefers-contrast:more){.gfc-hud[data-read=true] .gfc-ticket{opacity:1}}
+.gfc-today{display:flex;align-items:center;gap:12px;min-height:44px}
+.gfc-stub{display:flex;flex-direction:column;align-items:center;width:36px}
+.gfc-stub b{font-size:11px;line-height:1;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
+.gfc-stub strong{font-size:21px;line-height:1.05;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .gfc-punches{display:flex;gap:4px;margin-top:2px}
-.gfc-punches i{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px ${PAPER}}
+.gfc-punches i{width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px ${PAPER},0 0 2px rgba(0,0,0,.6)}
 .gfc-punches i[data-used=true]{background:${PAPER}}
-.gfc-dial{position:relative;width:62px;height:34px;margin-left:2px;border-radius:31px 31px 3px 3px;background:${DAY_SKY};box-shadow:inset 0 0 0 1.5px ${INK};overflow:hidden}
+.gfc-dial{position:relative;width:62px;height:34px;border-radius:31px 31px 3px 3px;background:${DAY_SKY};box-shadow:inset 0 0 0 1.5px ${INK};overflow:hidden}
 .gfc-dial[data-sky=night]{background:${NIGHT_SKY}}
 .gfc-orb{position:absolute;left:23px;bottom:0;width:16px;height:16px;line-height:0;color:${INK}}
 .gfc-orb svg{display:block}
 [data-sky=day] .gfc-orb svg{fill:#ffd23f}
 [data-sky=night] .gfc-orb{color:#fff3c4}
-.gfc-clock{margin-left:auto;font-size:19px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.gfc-todo{display:flex;align-items:center;gap:9px;padding:9px 0}
+.gfc-clock{font-size:17px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gfc-todo{display:flex;align-items:center;gap:8px;padding:7px 0 0}
 .gfc-what,.gfc-coin,.gfc-house,.gfc-arrow{flex:none;display:block;line-height:0}
-.gfc-goal{flex:1;min-width:0;font-size:15px;line-height:1.2;font-weight:700}
-.gfc-way{flex:none;display:flex;align-items:center;gap:3px;color:${BRIDGE};font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
-.gfc-news{padding:7px 0;font-size:13.5px;color:${PARK};font-weight:700}
-.gfc-purse{display:flex;align-items:center;gap:6px;padding:8px 0 10px;font-variant-numeric:tabular-nums}
-.gfc-purse b{font-size:17px;font-weight:800;letter-spacing:-.01em}
-.gfc-due{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:13px;color:${INK_SOFT};white-space:nowrap}
-.gfc-saved{width:44px;height:8px;border-radius:2px;background:rgba(23,35,58,.16);box-shadow:inset 0 0 0 1px rgba(23,35,58,.45);overflow:hidden}
-.gfc-saved i{display:block;height:100%;background:${BRIDGE};transform-origin:left}
-[data-state=covered] .gfc-saved i{background:${PARK}}
-.gfc-due[data-state=late]{color:${BRIDGE};font-weight:750}
+.gfc-goal{min-width:0;font-size:14.5px;line-height:1.2;font-weight:700}
+.gfc-way{flex:none;display:flex;align-items:center;gap:3px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gfc-news{padding:5px 0 0;font-size:13.5px;color:${ON_STREET_GOOD};font-weight:700}
+.gfc-purse{display:flex;align-items:center;gap:6px;padding:7px 0 0;font-variant-numeric:tabular-nums}
+.gfc-purse b{font-size:16px;font-weight:800;letter-spacing:-.01em}
+.gfc-due{display:flex;align-items:center;gap:6px;margin-left:8px;font-size:13px;white-space:nowrap}
+.gfc-saved{width:44px;height:6px;border-radius:3px;background:rgba(0,0,0,.38);overflow:hidden}
+.gfc-saved i{display:block;height:100%;background:${PAPER};transform-origin:left}
+[data-state=covered] .gfc-saved i{background:${ON_STREET_GOOD}}
+.gfc-due[data-state=late]{color:${ON_STREET_BAD};font-weight:750}
 .gfc-round{padding:9px 13px 11px}
 .gfc-small{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
 .gfc-drop{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1.5px dashed rgba(23,35,58,.3);font-variant-numeric:tabular-nums;color:${INK_SOFT}}

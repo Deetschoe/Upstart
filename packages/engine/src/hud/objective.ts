@@ -6,6 +6,9 @@
  * own the top right. Draws a {@link StoryView} and decides nothing. Which way it is, is on the compass:
  * see `hud/compass-strip.ts`.
  *
+ * Letters on the street and no card behind them, and once it has been read it steps back: it is
+ * the picture the player is here for. Anything new on it brings it forward again.
+ *
  * The view arrives sixty times a second and is almost always the same as last time, so every
  * write goes through a check first. Rewriting text that has not changed is not free: it
  * invalidates layout, and in a live region it can make a screen reader start the sentence again.
@@ -13,7 +16,7 @@
 
 import { fillStoryText, storyTextParts, type StoryLabels } from '../gameplay/story-labels.js';
 import type { StoryView } from '../gameplay/story.js';
-import { BRIDGE, INK, INK_SOFT, PAPER, PARK, PLATE } from '../ui/paper.js';
+import { INK, ON_STREET_BAD, ON_STREET_GOOD, ON_STREET_SHADOW, PAPER } from '../ui/paper.js';
 
 export interface ObjectiveHud {
   update(view: StoryView, labels: StoryLabels): void;
@@ -24,18 +27,20 @@ export interface ObjectiveHud {
 const HURRY_S = 30;
 
 const FONT = "ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif";
-const PANEL = `${PLATE};padding:12px 15px`;
+/** How long something new stays at full strength. */
+const FRESH_MS = 9000;
 
 const CSS = `
-.gf-story{position:absolute;top:16px;left:16px;width:min(320px,calc(100% - 96px));display:flex;flex-direction:column;gap:8px;pointer-events:none;font:500 14px/1.45 ${FONT};color:${INK}}
+.gf-story{position:absolute;top:16px;left:16px;width:min(280px,calc(100% - 32px));display:flex;flex-direction:column;gap:6px;pointer-events:none;font:600 13px/1.4 ${FONT};color:${PAPER};text-shadow:${ON_STREET_SHADOW};transition:opacity .8s}
+.gf-story[data-read=true]{opacity:.68}
+@media (prefers-contrast:more){.gf-story[data-read=true]{opacity:1}}
 .gf-story[hidden],.gf-story [hidden]{display:none}
-.gf-story-panel{${PANEL}}
-.gf-story-small{font-size:12.5px;color:${INK_SOFT}}
-.gf-story-row{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
-.gf-story-goal{font-size:15px;font-weight:700;margin:2px 0 6px}
-.gf-story-note{margin-top:6px;color:${PARK};font-weight:600}
-.gf-story-clock[data-hurry=true]{color:${BRIDGE};font-weight:700}
-.gf-story-key{display:inline-block;padding:0 6px;border-radius:5px;background:${INK};color:${PAPER};font-size:0.9em;white-space:nowrap}
+.gf-story-small{font-size:11.5px;opacity:.85}
+.gf-story-row{display:flex;gap:14px;font-variant-numeric:tabular-nums}
+.gf-story-goal{font-size:14px;font-weight:700;margin:1px 0 3px}
+.gf-story-note{margin-top:4px;color:${ON_STREET_GOOD}}
+.gf-story-clock[data-hurry=true]{color:${ON_STREET_BAD};font-weight:700}
+.gf-story-key{display:inline-block;padding:0 6px;border-radius:5px;background:${PAPER};color:${INK};text-shadow:none;font-size:0.9em;white-space:nowrap}
 .gf-story-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 `;
 
@@ -132,6 +137,18 @@ export function createObjectiveHud(container: HTMLElement): ObjectiveHud {
 
   let spokenGoal = '';
   let spokenBanner = '';
+  let noteDrawn = '';
+  let reading: ReturnType<typeof setTimeout> | null = null;
+
+  /** Full strength for as long as it takes to read. Distance and clocks are not news. */
+  function bringForward(): void {
+    root.dataset['read'] = 'false';
+    if (reading !== null) clearTimeout(reading);
+    reading = setTimeout(() => {
+      reading = null;
+      root.dataset['read'] = 'true';
+    }, FRESH_MS);
+  }
 
   function speak(line: string): void {
     const node = document.createElement('div');
@@ -151,6 +168,11 @@ export function createObjectiveHud(container: HTMLElement): ObjectiveHud {
         spokenBanner = '';
         return;
       }
+      const noteText = view.note ?? '';
+      if (view.objective !== spokenGoal || noteText !== noteDrawn) {
+        noteDrawn = noteText;
+        bringForward();
+      }
       card.hidden = view.objective === '';
       const { chapter } = view;
       write(
@@ -164,7 +186,7 @@ export function createObjectiveHud(container: HTMLElement): ObjectiveHud {
       write(distance, view.distanceM === null ? '' : formatDistance(view.distanceM));
       write(clock, view.remainingS === null ? '' : `${formatClock(view.remainingS)} left`);
       clock.dataset['hurry'] = String(view.remainingS !== null && view.remainingS < HURRY_S);
-      writeRich(note, view.note ?? '', labels);
+      writeRich(note, noteText, labels);
 
       const result =
         view.banner === null
@@ -185,6 +207,7 @@ export function createObjectiveHud(container: HTMLElement): ObjectiveHud {
       if (result !== spokenBanner) {
         spokenBanner = result;
         if (result !== '') {
+          bringForward();
           speak(result);
         }
       }
@@ -198,6 +221,7 @@ export function createObjectiveHud(container: HTMLElement): ObjectiveHud {
       }
     },
     dispose() {
+      if (reading !== null) clearTimeout(reading);
       style.remove();
       root.remove();
     },

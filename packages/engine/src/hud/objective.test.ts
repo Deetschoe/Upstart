@@ -108,6 +108,23 @@ describe('the story card', () => {
   const create = (): ReturnType<typeof createObjectiveHud> =>
     createObjectiveHud(container as unknown as HTMLElement);
 
+  it('steps back once it has been read, and comes forward for something new', () => {
+    vi.useFakeTimers();
+    const hud = create();
+    const read = (): string | undefined => container.find('gf-story').dataset['read'];
+    hud.update(VIEW, KEYBOARD_STORY_LABELS);
+    expect(read()).toBe('false');
+    vi.advanceTimersByTime(10_000);
+    expect(read()).toBe('true');
+    // Walking there is not news. The next thing to do is.
+    hud.update({ ...VIEW, distanceM: 3 }, KEYBOARD_STORY_LABELS);
+    expect(read()).toBe('true');
+    hud.update({ ...VIEW, objective: 'Go home' }, KEYBOARD_STORY_LABELS);
+    expect(read()).toBe('false');
+    hud.dispose();
+    vi.useRealTimers();
+  });
+
   it('names the control that is in the player’s hands', () => {
     const hud = create();
     hud.update(VIEW, KEYBOARD_STORY_LABELS);
