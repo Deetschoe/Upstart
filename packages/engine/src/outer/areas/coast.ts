@@ -98,18 +98,21 @@ export const COAST: OuterArea = Object.freeze({
   places: Object.freeze([
     Object.freeze({
       name: 'Sutro Baths',
+      sign: 'glassHall' as const,
       x: -8322,
       z: -130,
       stand: { x: VIEWER.x + 1.4, z: VIEWER.z + 0.6, headingRad: VIEWER.headingRad },
     }),
     Object.freeze({
       name: 'Cliff House',
+      sign: 'cliffHouse' as const,
       x: (body.x0 + body.x1) / 2,
       z: (body.z0 + body.z1) / 2,
       stand: { x: -8312, z: 52, headingRad: -2.2 },
     }),
     Object.freeze({
       name: 'Labyrinth',
+      sign: 'labyrinth' as const,
       x: LABYRINTH.x,
       z: LABYRINTH.z,
       stand: { x: LABYRINTH.x, z: LABYRINTH.z + 12, headingRad: Math.PI },

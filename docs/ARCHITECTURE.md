@@ -136,6 +136,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
 | `alamo`    | `layers/alamo-layer.ts`    | `alamo/`       |
 | `sights`   | `layers/sights-layer.ts`   | `sights/`      |
 | `bridge`   | `layers/bridge-layer.ts`   | `bridge/`      |
+| `coast`    | `layers/coast-layer.ts`    | `coast/`       |
 | `names`    | `names/names-layer.ts`     | `names/`       |
 | `sound`    | `layers/sound-layer.ts`    | `audio/`       |
 
@@ -209,6 +210,14 @@ painted behind, so the shore is cut off where the water begins and gets its foam
 The hill it starts from is the outer city's, levelled for the toll plaza in `outer/areas/bridge.ts`, and the city's
 streets end where the plaza begins. Its two carriageways are two one-way `roads()` of three lanes, so the city's
 traffic goes on over it.
+
+**The ocean coast is `coast/`.** `coast-plan.ts` and `baths-plan.ts` are the places in numbers, without three. From the bridge
+it is one draw (`far-coast.ts`). `near-coast.ts` is fetched within 1.9 kilometres and puts up three stretches, each only
+while somebody is near it and a little every frame: `point-part.ts` (the baths, the Cliff House, Mile Rock), `beach-part.ts` and
+`lands-end.ts`. Long meshes are cut by `slices.ts` into pieces that share their corners, and only those within reach are drawn.
+The surf (`surf.ts`) has no state: where each wave is follows from the clock, so the sound, the foam and the surfers ask the
+same function. The ruin and the hall of 1896 (`old-baths.ts`) stand on the same outlines and are never drawn both, but
+for the seconds in which one becomes the other. The ground there is the outer city's, levelled in `outer/areas/coast.ts`.
 
 **What is behind the camera is not sent.** A square is one draw however little of it is in the picture. `world/sf-near.ts`
 sorts its triangles once by where they lie and which way they look, and draws only those that can be in view, for the squares
@@ -376,8 +385,9 @@ the first two scripts: after either changes, bake the model first and then the s
 - `level`: ground made flat at `y`, back to what it was over `fadeM`. The points of the ground are 26 m by 19 m
   apart, so stairs, walls and kerbs are for the area's own meshes.
 - `sheds`: what the city lists as a home inside is a shed, with tar round it instead of gardens. `ground`: what the
-  ground is where the map has no word for it, such as `paving` or `parking`.
-- `places`: names for the map's list and its search.
+  ground is where the map has no word for it, such as `paving` or `parking`. With `isOver` it goes over the map's words
+  too, as the dunes do where the map still has the Great Highway.
+- `places`: names for the map's list and its search, with a `sign` where one has a drawing of its own.
 
 Then `node scripts/outer/bake.mjs --area NAME`, which redoes the blocks of nine squares it touches, and the three scripts above.
 Whatever stands there after that is a world layer like any other: a folder of its own, walls through `collectBlockers`,
