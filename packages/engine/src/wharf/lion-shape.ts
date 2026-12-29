@@ -193,14 +193,14 @@ export interface Look {
 
 export const LOOKS: Readonly<Record<Kind, Look>> = Object.freeze({
   bull: {
-    dry: [0x523d30, 0x634a3a, 0x3f312a],
+    dry: [0x573c2a, 0x6a4a34, 0x412f26],
     wet: 0x2c211d,
     neck: 1.46,
     crown: 0.03,
     stout: 1.1,
   },
   cow: {
-    dry: [0x957b5f, 0x735d4b, 0xab9575, 0x806650],
+    dry: [0xa3835e, 0x7b604a, 0xb99e77, 0x8a6b4e],
     wet: 0x4a3830,
     neck: 1.02,
     crown: 0,

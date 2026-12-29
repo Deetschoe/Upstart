@@ -94,12 +94,12 @@ function shed(b: PlaceBuilder, rect: Rect, index: number): void {
       });
       if (index === 0 && side === 2) {
         // High enough for the round sign of the door to hang clear below it.
-        b.box(0, 5.75, 0.1, 13, 1.75, 0.2, { hex: 0x3a2a1c });
+        b.box(0, 5.75, 0.1, 9.6, 2.6, 0.2, { hex: 0x3a2a1c });
         b.shining(() => {
-          b.panel(0, 5.85, 0.22, 6.4, 1.6, { uv: ART.arcade });
+          b.panel(0, 6, 0.22, 8.6, 2.1, { uv: ART.arcade });
           for (let i = 0; i < 18; i += 1) {
-            const at = -6.2 + (i % 9) * 1.55;
-            ball(b, at, i < 9 ? 5.83 : 7.43, 0.26, [0.09, 0.09, 0.09], WARM, 5, 3);
+            const at = -4.6 + (i % 9) * 1.15;
+            ball(b, at, i < 9 ? 5.87 : 8.23, 0.26, [0.09, 0.09, 0.09], WARM, 5, 3);
           }
         });
         for (const x of [-9.4, 9.4]) b.panel(x, 4.2, 0.14, 4, 2, { uv: ART.number });

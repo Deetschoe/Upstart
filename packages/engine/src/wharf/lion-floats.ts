@@ -9,9 +9,9 @@ import { meshOf, strut, type Origin } from '../sights/shapes.js';
 import type { Raft } from './lion-mind.js';
 import { FLOAT, FLOATS, WATER_Y } from './wharf-plan.js';
 
-const BOARD = [0x9a9084, 0x877d72, 0xa79d90, 0x8f8579, 0x7b7268] as const;
+const BOARD = [0xc8bda9, 0xb1a591, 0xd8cebb, 0xbdb19c, 0xa39785] as const;
 const BOARDS = 9;
-const EDGE: Paint = Object.freeze({ hex: 0x4a4038 });
+const EDGE: Paint = Object.freeze({ hex: 0x6e5d4c });
 const TAR: Paint = Object.freeze({ hex: 0x2c2723 });
 const PILE: Paint = Object.freeze({ hex: 0x51453a });
 /** The float with the sign that says where one is, for the photographs. */
