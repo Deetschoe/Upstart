@@ -40,6 +40,29 @@ const ALL_DOCKS: readonly Dock[] = Object.freeze([...DOCKS, ...LAGOON_DOCKS]);
 /** Docks nobody can get down to except from the water. */
 const CUT_OFF: ReadonlySet<number> = new Set([4, 7]);
 
+/** A harbour of any place: its docks, and what is moored at them. */
+export interface Harbour {
+  readonly docks: readonly Dock[];
+  readonly cutOff: ReadonlySet<number>;
+  /** How high the street is where the gangway of a dock begins. */
+  topOf(index: number): number;
+  /** How many berths of a dock are taken, out of one. */
+  shareOf(index: number): number;
+  /** Whether those are the old boats that go out for crab. */
+  isForCrab(index: number): boolean;
+  readonly walls: readonly (readonly Spot2[])[];
+  readonly seed: number;
+}
+const WHARF_HARBOUR: Harbour = Object.freeze({
+  docks: ALL_DOCKS,
+  cutOff: CUT_OFF,
+  topOf: (index: number) => (index >= DOCKS.length ? SHORE_Y : DECK_Y),
+  shareOf: (index: number) => (index >= DOCKS.length ? 0.7 : 0.42),
+  isForCrab: (index: number) => index >= DOCKS.length,
+  walls: BREAKWATERS,
+  seed: 1978,
+});
+
 interface Way {
   readonly long: number;
   /** Along it, and to the left of that. */
@@ -58,18 +81,18 @@ export const GANGWAYS: readonly Spot2[] = Object.freeze(
 );
 
 /** The boards of a dock or a gangway under a point, or null. */
-export function dockAt(x: number, z: number): number | null {
-  for (let i = 0; i < ALL_DOCKS.length; i += 1) {
-    const one = ALL_DOCKS[i];
+export function dockAt(x: number, z: number, harbour = WHARF_HARBOUR): number | null {
+  for (let i = 0; i < harbour.docks.length; i += 1) {
+    const one = harbour.docks[i];
     if (one === undefined) continue;
     const { long, ux, uz } = wayOf(one);
     const [dx, dz] = [x - one.from[0], z - one.from[1]];
     const along = dx * ux + dz * uz;
     if (along < -0.6 || along > long) continue;
     const off = dx * uz - dz * ux;
-    const isCut = CUT_OFF.has(i);
+    const isCut = harbour.cutOff.has(i);
     if (!isCut && along < GANG_M && Math.abs(off) <= GANG_HALF) {
-      const top = i >= DOCKS.length ? SHORE_Y : DECK_Y;
+      const top = harbour.topOf(i);
       return top + (DOCK_Y - top) * Math.min(1, Math.max(0, along / GANG_M));
     }
     if (along < GANG_M - 0.8) continue;
@@ -110,9 +133,9 @@ function hull(
       : [(s * w * wide) / 2, up * high, z * long];
   };
   for (let i = 0; i + 1 < STATIONS.length; i += 1) {
-    b.quad(at(i + 1, -1, true), at(i, -1, true), at(i, -1, false), at(i + 1, -1, false), side);
-    b.quad(at(i, 1, true), at(i + 1, 1, true), at(i + 1, 1, false), at(i, 1, false), side);
-    b.quad(at(i, -1, false), at(i, 1, false), at(i + 1, 1, false), at(i + 1, -1, false), deck);
+    b.quad(at(i, -1, true), at(i + 1, -1, true), at(i + 1, -1, false), at(i, -1, false), side);
+    b.quad(at(i + 1, 1, true), at(i, 1, true), at(i, 1, false), at(i + 1, 1, false), side);
+    b.quad(at(i + 1, -1, false), at(i + 1, 1, false), at(i, 1, false), at(i, -1, false), deck);
   }
   b.quad(at(0, 1, true), at(0, -1, true), at(0, -1, false), at(0, 1, false), side);
 }
@@ -243,11 +266,17 @@ export interface Marina {
   step(now: Readonly<Step>): void;
 }
 
-function dock(b: PlaceBuilder, one: Dock, index: number, at: Origin): void {
+function dock(
+  b: PlaceBuilder,
+  one: Dock,
+  { cutOff, topOf }: Harbour,
+  index: number,
+  at: Origin,
+): void {
   const { long, ux, uz } = wayOf(one);
   const boards: Paint = { hex: 0xa9a294 };
   b.at(one.from[0] - at.x, -at.y, one.from[1] - at.z, Math.atan2(ux, uz), () => {
-    const isCut = CUT_OFF.has(index);
+    const isCut = cutOff.has(index);
     const pieces = Math.ceil((long - GANG_M) / 14);
     for (let i = 0; i < pieces; i += 1) {
       const [n, f] = [0, 1].map((k) => GANG_M + ((long - GANG_M) * (i + k)) / pieces) as [
@@ -287,7 +316,7 @@ function dock(b: PlaceBuilder, one: Dock, index: number, at: Origin): void {
       }
     }
     if (isCut) return;
-    const top = index >= DOCKS.length ? SHORE_Y : DECK_Y;
+    const top = topOf(index);
     const [h, z1] = [GANG_HALF, GANG_M + 0.4];
     b.quad(
       [-h, DOCK_Y + 0.04, z1],
@@ -341,14 +370,19 @@ function breakwater(
   }
 }
 
-export function* buildMarina(host: WorldHost, name: string, at: Origin): Building<Marina> {
+export function* buildMarina(
+  host: WorldHost,
+  name: string,
+  at: Origin,
+  harbour = WHARF_HARBOUR,
+): Building<Marina> {
   const docks = new PlaceBuilder();
-  const roll = dice(1978);
-  for (const [i, one] of ALL_DOCKS.entries()) {
-    dock(docks, one, i, at);
+  const roll = dice(harbour.seed);
+  for (const [i, one] of harbour.docks.entries()) {
+    dock(docks, one, harbour, i, at);
     yield;
   }
-  for (const one of BREAKWATERS) breakwater(docks, one, at, roll);
+  for (const one of harbour.walls) breakwater(docks, one, at, roll);
   yield;
 
   const b = new PlaceBuilder();
@@ -358,8 +392,8 @@ export function* buildMarina(host: WorldHost, name: string, at: Origin): Buildin
     b.at(x - at.x, WATER_Y - at.y, z - at.z, yaw, build);
     berths.push({ x: x - at.x, z: z - at.z, yaw, from, to: b.triangles * 3, beat: roll() * 9 });
   };
-  for (const [index, one] of ALL_DOCKS.entries()) {
-    const isLagoon = index >= DOCKS.length;
+  for (const [index, one] of harbour.docks.entries()) {
+    const isLagoon = harbour.isForCrab(index);
     const { long, ux, uz } = wayOf(one);
     for (
       let along = Math.ceil((GANG_M + 2) / one.everyM) * one.everyM;
@@ -370,7 +404,7 @@ export function* buildMarina(host: WorldHost, name: string, at: Origin): Buildin
         [1, one.left],
         [-1, one.right],
       ] as const) {
-        if (reach <= 0 || roll() > (isLagoon ? 0.7 : 0.42)) continue;
+        if (reach <= 0 || roll() > harbour.shareOf(index)) continue;
         const size = Math.min(reach - 2, 7.4 + roll() * 5.4);
         const off = s * (WALK_HALF + 0.7 + size / 2);
         const mid = along + one.everyM / 2;

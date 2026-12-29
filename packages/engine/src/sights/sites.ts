@@ -80,4 +80,11 @@ export const SIGHT_SITES: readonly SightSite[] = Object.freeze([
     isFine: true,
     load: async () => (await import('../northshore/aquatic.js')).aquaticPark,
   },
+  {
+    // The Marina Green, the yacht harbours beside it, the houses and the organ of the waves.
+    id: 'marina',
+    ...NORTH_SITES.marina,
+    isFine: true,
+    load: async () => (await import('../northshore/marina-green.js')).marinaGreen,
+  },
 ]);

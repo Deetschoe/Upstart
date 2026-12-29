@@ -134,13 +134,13 @@ const BATH_PAD: Corners = Object.freeze([
 /** The walk in front of it, where the map has trees. */
 const BATH_WALK: Corners = Object.freeze([
   [-490, -3056],
-  [-486, -3080],
-  [-352, -3101],
+  [-486, -3100],
+  [-352, -3121],
   [-350, -3070],
 ]);
 /** Sand from that walk down to the water, where the map has the lawn go on. */
 const COVE_SAND: Corners = Object.freeze([
-  [-492, -3072],
+  [-492, -3064],
   [-488, -3094],
   [-439, -3095],
   [-372, -3118],
@@ -220,22 +220,25 @@ export const GREEN: readonly Spot2[] = Object.freeze([
   [-1485, -3100],
 ] as const);
 
-/** The docks of both yacht harbours. The first ten metres of each are its gangway. */
-export const HARBOUR_DOCKS: readonly Dock[] = Object.freeze([
-  // The western one, by the houses of the yacht clubs.
-  { from: [-2404, -2964], to: [-2190, -2999], everyM: 9, left: 0, right: 12 },
-  { from: [-2336, -3047], to: [-2150, -3017], everyM: 9.4, left: 12, right: 0 },
-  { from: [-2334, -3108], to: [-2165, -3172], everyM: 9.6, left: 13, right: 13 },
-  { from: [-2062, -3078], to: [-2220, -3051], everyM: 9.4, left: 12, right: 0 },
-  { from: [-2031, -3118], to: [-1872, -3142], everyM: 11.4, left: 14, right: 0 },
-  { from: [-1981, -3120], to: [-1990, -3172], everyM: 10, left: 13, right: 13 },
-  { from: [-1929, -3130], to: [-1937, -3182], everyM: 10, left: 13, right: 13 },
-  // The eastern one, between the green and Fort Mason.
-  { from: [-1452, -3155], to: [-1272, -3186], everyM: 9.2, left: 12, right: 12 },
-  { from: [-1440, -3119], to: [-1226, -3154], everyM: 9.2, left: 12, right: 12 },
-  { from: [-1428, -3083], to: [-1212, -3115], everyM: 9.2, left: 12, right: 12 },
-  { from: [-1400, -3051], to: [-1207, -3082], everyM: 9.2, left: 12, right: 12 },
-  { from: [-1372, -3021], to: [-1201, -3048], everyM: 9.2, left: 11, right: 11 },
+/** A dock, and how high the quay is where its gangway begins; `null` where none goes down. */
+export type Mooring = Dock & { readonly top: number | null };
+/** The western yacht harbour, by the houses of the clubs. */
+export const WEST_DOCKS: readonly Mooring[] = Object.freeze([
+  { from: [-2396, -2961], to: [-2190, -2999], everyM: 9, left: 0, right: 12, top: 2.2 },
+  { from: [-2336, -3047], to: [-2150, -3017], everyM: 9.4, left: 12, right: 0, top: null },
+  { from: [-2334, -3108], to: [-2165, -3172], everyM: 9.6, left: 13, right: 13, top: null },
+  { from: [-2055.6, -3079.1], to: [-2220, -3051], everyM: 9.4, left: 12, right: 0, top: 4.2 },
+  { from: [-2041.4, -3116.4], to: [-1872, -3142], everyM: 11.4, left: 14, right: 0, top: 2.9 },
+  { from: [-1979.2, -3109.7], to: [-1990, -3172], everyM: 10, left: 13, right: 13, top: 2.8 },
+  { from: [-1926.9, -3117.7], to: [-1937, -3182], everyM: 10, left: 13, right: 13, top: 2.9 },
+] as const);
+/** The eastern one, between the green and Fort Mason. */
+export const EAST_DOCKS: readonly Mooring[] = Object.freeze([
+  { from: [-1456.4, -3154.2], to: [-1272, -3186], everyM: 9.2, left: 12, right: 12, top: 2.9 },
+  { from: [-1450.4, -3117.3], to: [-1226, -3154], everyM: 9.2, left: 12, right: 0, top: 3.1 },
+  { from: [-1315.3, -3099.7], to: [-1212, -3115], everyM: 9.2, left: 12, right: 12, top: 2.7 },
+  { from: [-1309.2, -3065.6], to: [-1207, -3082], everyM: 9.2, left: 12, right: 12, top: 2.6 },
+  { from: [-1303.8, -3031.8], to: [-1201, -3048], everyM: 9.2, left: 11, right: 11, top: 3 },
 ] as const);
 /** Where the map has those docks as blocks of stone, which these float in place of. */
 const HARBOURS: readonly Corners[] = Object.freeze([
