@@ -288,19 +288,18 @@ export function createSurf(
     const lacy = torn * (0.35 + 0.65 * smooth(0.25, 0.75, chance(line * 13 + k * 3)));
     for (let j = 0; j < TRAIL; j += 1) {
       const c = (line * STATIONS + k) * TRAIL + j;
-      let x: number;
-      let y: number;
-      let alpha: number;
-      if (reach > 0.05) {
-        // A thin sheet of water with a white hem.
+      let x = crest + [-24, -13 - torn * 5, -6 - torn * 2, -2.6, 3.4][j]!;
+      let y = 0.03;
+      let alpha = [0, 0.16 * lacy, 0.4 * lacy, 0.8, 0][j]! * broken;
+      if (reach > 0) {
+        // A thin sheet of water with a white hem. The line gives way to it over the first metres,
+        // or there is a straight cut in the water between who has arrived and who has not.
+        const come = smooth(0, 8, reach);
         const front = shore + reach;
-        x = j === 4 ? front : j === 3 ? front - 0.8 - torn : j === 2 ? front - 2.4 - torn * 2 : j === 1 ? shore + reach * 0.3 : shore - 5; // prettier-ignore
-        y = sandAt(k, x - shore) + 0.05;
-        alpha = [0, 0.32, 0.26 + 0.3 * torn, 0.95, 0.7][j]! * sandy(z);
-      } else {
-        x = crest + [-24, -13 - torn * 5, -6 - torn * 2, -2.6, 3.4][j]!;
-        y = 0.03;
-        alpha = [0, 0.16 * lacy, 0.4 * lacy, 0.8, 0][j]! * broken;
+        const to = j === 4 ? front : j === 3 ? front - 0.8 - torn : j === 2 ? front - 2.4 - torn * 2 : j === 1 ? shore + reach * 0.3 : shore - 5; // prettier-ignore
+        x = mix(x, to, come);
+        y = mix(y, sandAt(k, x - shore) + 0.05, come);
+        alpha = mix(alpha, [0, 0.32, 0.26 + 0.3 * torn, 0.95, 0.7][j]! * sandy(z), come);
       }
       foamAt[c * 3] = x;
       foamAt[c * 3 + 1] = y;
