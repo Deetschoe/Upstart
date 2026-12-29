@@ -54,12 +54,18 @@ export function awayFrom(corners: Corners, x: number, z: number): number {
   );
 }
 
-const listed = (what: 'houses' | 'streets' | 'furniture' | 'piers' | 'sheds'): readonly Corners[] =>
-  Object.values(AREAS).flatMap((area) => area[what]);
+const listed = (
+  what: 'houses' | 'streets' | 'furniture' | 'treeless' | 'piers' | 'sheds',
+): readonly Corners[] => Object.values(AREAS).flatMap((area) => area[what]);
 
 /** Whether trees, lamps and the like are to stay away from here. */
 export function isKeptBare(x: number, z: number): boolean {
   return listed('furniture').some((corners) => isInside(corners, x, z));
+}
+
+/** Whether the land is open here: benches and lamps may stand, and trees not. */
+export function isTreeless(x: number, z: number): boolean {
+  return listed('treeless').some((corners) => isInside(corners, x, z));
 }
 
 /** Whether a way that ends here ends at something an area has built, which carries it on. */

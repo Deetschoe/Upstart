@@ -43,6 +43,8 @@ export interface OuterArea {
   readonly streets: readonly Corners[];
   /** No tree, lamp, bench or parked car is put here. */
   readonly furniture: readonly Corners[];
+  /** Open land: no tree is planted here, but benches and lamps may stand. */
+  readonly treeless: readonly Corners[];
   /** No pier or dock of the map whose middle is inside is built. */
   readonly piers: readonly Corners[];
   /** Ground that is made flat. Points of it are 26 m by 19 m apart, so not for steps or kerbs. */
@@ -59,6 +61,7 @@ export const NOTHING: OuterArea = Object.freeze({
   houses: [],
   streets: [],
   furniture: [],
+  treeless: [],
   piers: [],
   level: [],
   sheds: [],
