@@ -15,6 +15,8 @@ export interface LevelGround {
 export interface CoveredGround {
   readonly within: Corners;
   readonly kind: LandKind;
+  /** Over the lawns, woods and sand of the map as well. Its car parks and its water still go on top. */
+  readonly isOver?: boolean;
 }
 
 export interface OuterPlace {

@@ -72,10 +72,6 @@ export const PORT_YARD: readonly Spot2[] = Object.freeze([
   [68, 222],
   [94, 222],
 ] as const);
-/** The part of it that is not over the water. */
-export const PORT_LAND: readonly Spot2[] = Object.freeze(
-  PORT_YARD.filter(([, z]) => z < 80).concat([[-104, 86], [94, 86]]), // prettier-ignore
-);
 /** Where the bluff is held up, from the gate round to the pier in the east. */
 export const BLUFF: readonly Spot2[] = Object.freeze([
   [28, -104],
@@ -322,7 +318,6 @@ function along(line: readonly Spot2[], left: number, right: number): Corners {
 }
 
 const YARD: Corners = Object.freeze(PORT_YARD.map(([x, z]) => port(x, z)));
-const LAND: Corners = Object.freeze(PORT_LAND.map(([x, z]) => port(x, z)));
 /** The model's own ground begins a little south of this, and has to be met where it is. */
 const PAD: Corners = Object.freeze(
   ([[93, -60], [40, -56], [-38, -30], [-74, -14], [-86, 6], [-93, 86], [-136, 92], [-136, 268], [93, 268]] as const) // prettier-ignore
@@ -362,5 +357,6 @@ export const NORTH_OWNS = Object.freeze({
     Object.freeze([[-4440, -3040], [-4340, -3040], [-4240, -2740], [-4330, -2740]] as const), // prettier-ignore
     Object.freeze([[-4275, -3010], [-4110, -3080], [-4100, -2930], [-4200, -2930]] as const), // prettier-ignore
   ]),
-  ground: Object.freeze([Object.freeze({ within: LAND, kind: 'paving' as const })]),
+  // The map has the whole of the port as part of the park round it.
+  ground: Object.freeze([Object.freeze({ within: YARD, kind: 'paving' as const, isOver: true })]),
 });

@@ -158,6 +158,19 @@ export function withAreas(data: OpenData): OpenData {
       }
     });
   }
+  const covers = (over: boolean): LandShape[] =>
+    Object.values(AREAS).flatMap(({ ground }) =>
+      ground
+        .filter(({ isOver }) => (isOver === true) === over)
+        .map(({ within, kind }) => ({
+          kind,
+          detail: 0,
+          rings: [within.map(([x, z]) => ({ x: x - offsetX, y: offsetZ - z }))],
+        })),
+    );
+  const laid = data.shapes.filter(isLaid);
+  const firstLines = laid.findIndex(({ kind }) => !UNDER.has(kind));
+  const soft = firstLines < 0 ? laid.length : firstLines;
   return {
     ...data,
     ways,
@@ -168,20 +181,13 @@ export function withAreas(data: OpenData): OpenData {
           ? { ...house, use: 'shed' }
           : house,
       ),
-    shapes: [
-      ...Object.values(AREAS).flatMap(({ ground }) =>
-        ground.map(({ within, kind }) => ({
-          kind,
-          detail: 0,
-          rings: [within.map(([x, z]) => ({ x: x - offsetX, y: offsetZ - z }))],
-        })),
-      ),
-      ...data.shapes.filter(isLaid),
-    ],
+    shapes: [...covers(false), ...laid.slice(0, soft), ...covers(true), ...laid.slice(soft)],
     survey: { ...data.survey, heights },
   };
 }
 
+/** What the map says first, being only what grows or lies there: all else it says is on top. */
+const UNDER: ReadonlySet<LandShape['kind']> = new Set(['grass', 'wood', 'sand', 'dirt', 'paving']);
 /** Half the distance between points of the ground: those just outside a flat bit are part of it. */
 const POINT_M = 16;
 const STEP_M = 4;

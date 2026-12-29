@@ -105,6 +105,16 @@ describe('what an area asks of the open data', () => {
     expect(AREAS['pier']!.ground.length).toBeGreaterThan(0);
   });
 
+  it('covers a lawn where it asks to, and neither a car park nor the water', () => {
+    const plain = (kind: LandShape['kind']): LandShape => ({ kind, detail: 0, rings: [] });
+    const known = [plain('grass'), plain('parking'), plain('water')];
+    const { shapes } = withAreas({ ...asked([]), shapes: known });
+    const [lawn, cars, sea] = known.map((shape) => shapes.indexOf(shape));
+    expect(cars! - lawn!).toBeGreaterThan(1);
+    expect(shapes[lawn! + 1]?.kind).toBe('paving');
+    expect(sea! - cars!).toBe(1);
+  });
+
   it('leaves out a dock whose middle is in a harbour, and no pier beside it', () => {
     const block = (kind: LandShape['kind'], x: number, z: number): LandShape => ({
       kind,
