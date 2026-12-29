@@ -79,23 +79,10 @@ function figure(b: PlaceBuilder, y: number): void {
   const stone: Paint = { hex: 0xb9b2a4 };
   b.at(STATUE.x, y, STATUE.z, STATUE.yawRad, () => {
     lathe(b, 0, -0.6, 0, [[3.4, 0], [3.4, 0.95], [2.6, 0.95], [2.6, 1.35], [0, 1.35]], CONCRETE, 16); // prettier-ignore
-    lathe(b, 0, 0.72, 0, [[0.98, 0], [0.9, 1.1], [0.98, 2.3], [1.02, 3.1], [0.74, 3.9], [0.44, 4.25]], stone, 14); // prettier-ignore
-    lathe(
-      b,
-      0,
-      4.8,
-      0,
-      [
-        [0.4, 0],
-        [0.56, 0.4],
-        [0.55, 0.85],
-        [0.34, 1.25],
-        [0, 1.4],
-      ],
-      stone,
-      12,
-    );
-    ball(b, 0, 5.4, 0.34, [0.28, 0.42, 0.26], { hex: 0xcfc6b4 }, 8, 6);
+    // One robe from the ground to the tip of the hood, without a neck to it.
+    lathe(b, 0, 0.72, 0, [[1.05, 0], [0.86, 1.1], [0.92, 2.3], [1.04, 3], [0.92, 3.5], [0.62, 3.95], [0.57, 4.3], [0.62, 4.75], [0.5, 5.2], [0.24, 5.5], [0, 5.62]], stone, 14); // prettier-ignore
+    ball(b, 0, 5.24, 0.36, [0.36, 0.5, 0.3], { hex: 0x857d70 }, 8, 6);
+    ball(b, 0, 5.2, 0.46, [0.25, 0.37, 0.24], { hex: 0xcfc6b4 }, 8, 6);
     for (const s of [-1, 1]) strut(b, [s * 0.95, 3.7, 0.1], [s * 0.12, 2.9, 0.95], 0.42, stone);
     b.box(0, 0.7, 1.08, 1.1, 1.7, 0.12, stone, { uv: ART.mosaic });
   });
@@ -106,7 +93,7 @@ export function raiseMeadow(b: PlaceBuilder, ground: (x: number, z: number) => n
   stairs(b);
   figure(b, ground(STATUE.x, STATUE.z));
   PALMS.forEach(([x, z], i) => {
-    palm(b, x, ground(x, z), z, 9 + ((i * 7) % 4));
+    palm(b, x, ground(x, z), z, 6.4 + ((i * 7) % 4) * 0.7);
   });
   for (const [x, z, yaw] of BENCHES)
     b.at(0, ground(x, z), 0, 0, () => {

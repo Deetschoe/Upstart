@@ -5,12 +5,13 @@
 
 import type { BufferAttribute, Mesh } from 'three';
 
-import { type Paint, PlaceBuilder, type Point } from '../places/place-builder.js';
+import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Spot, Step } from '../sights/scene.js';
-import { ball, meshOf, strut, type Origin } from '../sights/shapes.js';
+import { ball, strut, type Origin } from '../sights/shapes.js';
 import { playSound, sound } from '../sights/sounds.js';
 import { DARK, IRON, WARM, WHITE } from '../wharf/decking.js';
+import { placed } from './props.js';
 
 /** Where things are in the hall: metres from the way in, +z into it, +x to the left hand. */
 export const LAB = Object.freeze({ x: -9.7, printers: 10.2, laser: 16.4, solder: 20.6 });
@@ -59,25 +60,6 @@ const sizzle = (): Float32Array =>
     };
   });
 
-function placed(
-  host: WorldHost,
-  at: Origin,
-  name: string,
-  [x, y, z]: Point,
-  build: (b: PlaceBuilder) => void,
-  yaw = 0,
-): Mesh {
-  const own = new PlaceBuilder();
-  build(own);
-  const mesh = meshOf(host, `founders-${name}`, own.build(), {
-    x: at.x + x,
-    y: at.y + y,
-    z: at.z + z,
-  });
-  mesh.rotation.set(0, yaw, 0, 'YXZ');
-  return mesh;
-}
-
 // -- The pool --------------------------------------------------------------------------------------
 
 function submersible(b: PlaceBuilder): void {
@@ -104,12 +86,12 @@ const RINGS: readonly (readonly [x: number, z: number, hex: number])[] = Object.
 
 export function createPool(host: WorldHost, at: Origin): Play {
   const floorY = POOL.deep + 0.14;
-  const sub = placed(host, at, 'sub', [POOL.x, 0.95, POOL.z], submersible);
-  const shade = placed(host, at, 'sub-shade', [POOL.x, floorY + 0.01, POOL.z], (b) => {
+  const sub = placed(host, at, 'founders-sub', [POOL.x, 0.95, POOL.z], submersible);
+  const shade = placed(host, at, 'founders-sub-shade', [POOL.x, floorY + 0.01, POOL.z], (b) => {
     b.tin(0, 0, 0, 0.2, 0.2, 0.012, { hex: 0x176078 }, { sides: 10 });
   });
   const rings = RINGS.map(([x, z, hex], i) =>
-    placed(host, at, `ring-${String(i)}`, [POOL.x + x, floorY + 0.03, POOL.z + z], (b) => {
+    placed(host, at, `founders-ring-${String(i)}`, [POOL.x + x, floorY + 0.03, POOL.z + z], (b) => {
       const on = (a: number): Point => [Math.sin(a) * 0.17, 0.05, Math.cos(a) * 0.17];
       for (let k = 0; k < 10; k += 1)
         strut(b, on((k / 10) * 6.2832), on(((k + 1) / 10) * 6.2832), 0.07, { hex, glow: 1.2 });
@@ -243,7 +225,7 @@ export function createRace(host: WorldHost, at: Origin): Play {
   const screen = placed(
     host,
     at,
-    'race',
+    'founders-race',
     [RIGS.screen - 0.04, 0.82, rigZ],
     (b) => {
       // Every corner says for now which segment, strip, side and end it is.
@@ -355,7 +337,7 @@ const SOLDER_S = 2.4;
 
 export function createLab(host: WorldHost, at: Origin): Play {
   const { x, printers, laser, solder } = LAB;
-  const heads = placed(host, at, 'print-heads', [x, 0, printers], (b) => {
+  const heads = placed(host, at, 'founders-print-heads', [x, 0, printers], (b) => {
     for (const up of [0, 1]) {
       for (let i = 0; i < 4; i += 1) {
         const [y, z] = [1.26 + up * 0.78, (i - 1.5) * 1.02 - 0.12];
@@ -365,7 +347,7 @@ export function createLab(host: WorldHost, at: Origin): Play {
     }
   });
   // A small bridge with two towers, which is what everybody here prints first.
-  const made = placed(host, at, 'print', [x + 0.05, 0.97, printers + 0.51], (b) => {
+  const made = placed(host, at, 'founders-print', [x + 0.05, 0.97, printers + 0.51], (b) => {
     const red: Paint = { hex: 0xd9502f };
     b.box(0, 0.06, 0, 0.09, 0.02, 0.5, red);
     for (const z of [-0.13, 0.13]) {
@@ -377,11 +359,11 @@ export function createLab(host: WorldHost, at: Origin): Play {
       strut(b, [s, 0.1, 0], [s, 0.23, 0.13], 0.01, red, 3);
     }
   });
-  const spark = placed(host, at, 'spark', [x + 0.1, 1.09, laser], (b) => {
+  const spark = placed(host, at, 'founders-spark', [x + 0.1, 1.09, laser], (b) => {
     ball(b, 0, 0, 0, [0.035, 0.035, 0.035], { hex: 0xfff2c8, glow: 2.6 }, 6, 4);
     b.tin(0, 0.03, 0, 0.012, 0.03, 0.24, { hex: 0xff6a4a, glow: 2 }, { sides: 4 });
   });
-  const tip = placed(host, at, 'tip', [x + 0.32, 1.02, solder], (b) => {
+  const tip = placed(host, at, 'founders-tip', [x + 0.32, 1.02, solder], (b) => {
     strut(b, [0, 0, 0], [0.2, 0.22, 0.05], 0.03, { hex: 0x2f6fa8 });
     ball(b, 0, 0, 0, [0.02, 0.02, 0.02], { hex: 0xffb050, glow: 2.4 }, 5, 4);
   });
@@ -473,7 +455,7 @@ export function createLab(host: WorldHost, at: Origin): Play {
 export function createGym(host: WorldHost, at: Origin): Play {
   const { x, lift, bag } = GYM;
   const low = 1.08;
-  const bar = placed(host, at, 'bar', [x + 0.55, low, lift], (b) => {
+  const bar = placed(host, at, 'founders-bar', [x + 0.55, low, lift], (b) => {
     strut(b, [0, 0, -1.05], [0, 0, 1.05], 0.045, IRON);
     for (const s of [-1, 1]) {
       b.at(0, 0, s * 0.84, 0, () => {
@@ -495,7 +477,7 @@ export function createGym(host: WorldHost, at: Origin): Play {
       });
     }
   });
-  const sack = placed(host, at, 'bag', [x + 0.4, 3.1, bag], (b) => {
+  const sack = placed(host, at, 'founders-bag', [x + 0.4, 3.1, bag], (b) => {
     strut(b, [0, 0, 0], [0, -0.75, 0], 0.04, IRON, 3);
     b.tin(0, -1.95, 0, 0.2, 0.21, 1.2, { hex: 0x23262a }, { sides: 10, under: DARK });
     b.tin(0, -1.45, 0, 0.215, 0.215, 0.22, { hex: 0xc23b32 }, { sides: 10, top: null });
@@ -550,7 +532,7 @@ const DEMO_S = 9;
 export function createStage(host: WorldHost, at: Origin, cheer: () => void): Play {
   // The robot that walks up and down there: four legs, and a head that is one eye.
   const legs = [0, 1].map((k) =>
-    placed(host, at, `robot-legs-${String(k)}`, [0, STAGE.high + 0.42, STAGE.z], (b) => {
+    placed(host, at, `founders-robot-legs-${String(k)}`, [0, STAGE.high + 0.42, STAGE.z], (b) => {
       for (const [x, z] of k === 0
         ? [
             [0.12, 0.24],
@@ -566,7 +548,7 @@ export function createStage(host: WorldHost, at: Origin, cheer: () => void): Pla
       }
     }),
   );
-  const robot = placed(host, at, 'robot', [0, STAGE.high + 0.42, STAGE.z], (b) => {
+  const robot = placed(host, at, 'founders-robot', [0, STAGE.high + 0.42, STAGE.z], (b) => {
     b.box(0, -0.05, 0, 0.25, 0.17, 0.66, { hex: 0xf4b52c });
     b.box(0, 0.12, -0.1, 0.17, 0.07, 0.3, DARK);
     b.box(0, 0.02, 0.42, 0.17, 0.15, 0.2, WHITE);

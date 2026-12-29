@@ -114,7 +114,10 @@ function house(b: PlaceBuilder, name: HouseName, night: boolean, roll: () => num
         b.box(0, high - 0.5, out + 0.05, half * 2 + 0.3, 0.42, 0.24, STUCCO);
         if (!isLong) {
           if (!isLow) fireStair(b, out);
-          b.panel(-half + 1.6, 5.4, out + 0.04, 1.5, 1.5, { uv: LETTERS[name] });
+          // Between the first window and the second.
+          b.panel(-half + (half * 2) / Math.round((half * 2) / BAY_M), 5.4, out + 0.04, 1.5, 1.5, {
+            uv: LETTERS[name],
+          });
           return;
         }
         if (isLow) {

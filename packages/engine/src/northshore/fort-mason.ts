@@ -77,7 +77,7 @@ function* yard({ host }: SightHost, night: boolean): Building<Yard> {
   const lively = createLively(host, 'fort-mason-lively', HERE, {
     flags: [
       ...flagsOverPort(laid),
-      { x: MEADOW_POLE.x, y: flagY, z: MEADOW_POLE.z, wide: 3, high: 1.7, hexes: [0xb8392f, 0xf6f1e4, 0x2a4a7a] }, // prettier-ignore
+      { x: MEADOW_POLE.x, y: flagY, z: MEADOW_POLE.z, wide: 3, high: 1.7, hexes: [0xe0a52c, 0xf6f1e4, 0x2f7f86] }, // prettier-ignore
     ],
     pots: TRUCK_SPOTS.slice(0, 2).map(({ x, z }) => {
       const [wx, wz] = laid.out(x, z);

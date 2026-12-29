@@ -38,6 +38,8 @@ export interface Role {
   readonly isChild?: boolean;
   /** On a stool, at a bench. Only for somebody who stays. */
   readonly isSeated?: boolean;
+  /** How fast somebody goes who strolls; a runner takes three times a walker's. */
+  readonly mps?: number;
 }
 
 interface Visitor {
@@ -46,11 +48,13 @@ interface Visitor {
   readonly long: number;
   readonly size: number;
   readonly beat: number;
+  readonly mps: number;
   /** Where in the mesh his parts end. */
   readonly ends: readonly number[];
   readonly from: number;
   readonly piece: number;
   x: number;
+  y: number;
   z: number;
   yaw: number;
   walkedM: number;
@@ -84,6 +88,8 @@ export function* createCrowd(
   roles: readonly Role[],
   /** Who is drawn together: those who keep to the same stretch, so that they go out of view together. */
   pieceOf: (role: Role) => number = () => 0,
+  /** How high the ground is under them, in metres of the city. Left out, all of it is level. */
+  floorAt: (x: number, z: number) => number = () => laid.at.y,
 ): Building<Crowd> {
   const roll = dice(808);
   const b = new PlaceBuilder();
@@ -100,6 +106,7 @@ export function* createCrowd(
         ends.push(b.triangles * 3);
       },
     );
+    const beat = roll() * 20;
     const path = role.path.map(([x, z]) => laid.out(x, z));
     const [x, z] = path[0] ?? [at.x, at.z];
     people.push({
@@ -107,11 +114,13 @@ export function* createCrowd(
       path,
       long: lengthOf(path),
       size,
-      beat: roll() * 20,
+      beat,
+      mps: role.mps ?? 0.95 + (beat % 1) * 0.4,
       ends,
       from,
       piece: pieceOf(role),
       x: x - at.x,
+      y: floorAt(x, z) - at.y,
       z: z - at.z,
       yaw: role.yaw + laid.yawRad,
       walkedM: roll() * lengthOf(path),
@@ -143,8 +152,10 @@ export function* createCrowd(
     const [xs, zs] = [spots.map(([x]) => x), spots.map(([, z]) => z)];
     const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
     const [z0, z1] = [Math.min(...zs), Math.max(...zs)];
-    p.set((x0 + x1) / 2, laid.at.y - at.y + 1, (z0 + z1) / 2);
-    one.geometry.boundingSphere?.set(p, Math.hypot(x1 - x0, z1 - z0) / 2 + 2);
+    const ys = people.filter(({ piece }) => piece === numbers[i]).map(({ y }) => y);
+    const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+    p.set((x0 + x1) / 2, (y0 + y1) / 2 + 1, (z0 + z1) / 2);
+    one.geometry.boundingSphere?.set(p, Math.hypot(x1 - x0, y1 - y0 + 2, z1 - z0) / 2 + 2);
   });
   const turns = new Float32Array(PARTS);
   const seen = new Set<number>();
@@ -206,7 +217,7 @@ export function* createCrowd(
           z = z * bodyCos + over * bodySin;
         }
         out[k * 3] = one.x + x * c + z * s;
-        out[k * 3 + 1] = laid.at.y - at.y + y + bob;
+        out[k * 3 + 1] = one.y + y + bob;
         out[k * 3 + 2] = one.z - x * s + z * c;
       }
     }
@@ -229,7 +240,7 @@ export function* createCrowd(
     const isStopped = away < POLITE_M && ahead;
     one.raised = isStopped ? 0 : 1;
     if (isStopped) return;
-    one.walkedM += deltaS * (0.95 + (one.beat % 1) * 0.4);
+    one.walkedM += deltaS * one.mps;
     if (one.walkedM > one.long) {
       one.walkedM = 0;
       one.isBack = !one.isBack;
@@ -245,6 +256,7 @@ export function* createCrowd(
       const s = Math.min(1, left / long);
       one.x = p[0] + (q[0] - p[0]) * s - at.x;
       one.z = p[1] + (q[1] - p[1]) * s - at.z;
+      one.y = floorAt(one.x + at.x, one.z + at.z) - at.y;
       const heading = Math.atan2(q[0] - p[0], q[1] - p[1]) + (one.isBack ? Math.PI : 0);
       const off = Math.atan2(Math.sin(heading - one.yaw), Math.cos(heading - one.yaw));
       one.yaw += off * Math.min(1, deltaS * 5);
@@ -277,7 +289,7 @@ export function* createCrowd(
         const [ox, oz] = [one.x + at.x, one.z + at.z];
         if (Math.abs(ox - x) > radiusM + 0.3 || Math.abs(oz - z) > radiusM + 0.3) continue;
         const [minX, maxX, minZ, maxZ] = [ox - 0.22, ox + 0.22, oz - 0.22, oz + 0.22];
-        out.push({ minX, maxX, minZ, maxZ, maxY: laid.at.y + 1.75 });
+        out.push({ minX, maxX, minZ, maxZ, maxY: at.y + one.y + 1.75 });
       }
     },
     step(now): void {

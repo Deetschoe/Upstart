@@ -122,7 +122,33 @@ export const PIER_END = Object.freeze({ x: -470, z: -3533, r: 17 });
 export const CURVED_Y = 3.1;
 
 /** The white house like a ship: its middle, and which way its bow points. */
-export const BATHHOUSE = Object.freeze({ x: -416, z: -3064.5, yawRad: 1.405, long: 77, wide: 19 });
+export const BATHHOUSE = Object.freeze({ x: -416, z: -3064.5, yawRad: 1.73, long: 77, wide: 19 });
+/** Its lowest floor, and the walk between it and the sand. */
+export const BATH_Y = 2.4;
+const BATH_PAD: Corners = Object.freeze([
+  [-486, -3079],
+  [-358, -3094],
+  [-358, -3077],
+  [-486, -3071],
+]);
+/** The walk in front of it, where the map has trees. */
+const BATH_WALK: Corners = Object.freeze([
+  [-490, -3056],
+  [-486, -3080],
+  [-352, -3101],
+  [-350, -3070],
+]);
+/** Sand from that walk down to the water, where the map has the lawn go on. */
+const COVE_SAND: Corners = Object.freeze([
+  [-492, -3072],
+  [-488, -3094],
+  [-439, -3095],
+  [-372, -3118],
+  [-265, -3196],
+  [-248, -3182],
+  [-324, -3112],
+  [-358, -3091],
+]);
 /** The two round towers that once spoke to the swimmers. */
 export const TOWERS: readonly Spot2[] = Object.freeze([
   [-300, -3100],
@@ -139,6 +165,12 @@ export const COVE_BEACH: readonly Spot2[] = Object.freeze([
 ] as const);
 /** The steps to sit on over the beach, from end to end. */
 export const BLEACHERS = Object.freeze({ from: [-356, -3083], to: [-318, -3099] } as const);
+const BLEACHER_PAD: Corners = Object.freeze([
+  [-358, -3082],
+  [-318, -3098],
+  [-328, -3120],
+  [-368, -3104],
+]);
 
 /** Hyde Street Pier: the planks, all round. */
 export const SHIP_PIER: readonly Spot2[] = Object.freeze([
@@ -158,7 +190,16 @@ export const SHIP_PIER_Y = 3.1;
 export const SQUARE_RIGGER = Object.freeze({ x: -279, z: -3424, yawRad: 0.83, long: 78 });
 export const FERRY_BOAT = Object.freeze({ x: -222, z: -3462, yawRad: 0.82, long: 83 });
 /** The table that turns the cable cars, at the foot of Hyde Street. */
-export const TURNTABLE = Object.freeze({ x: -182, z: -3134, r: 5.4 });
+export const TURNTABLE = Object.freeze({ x: -182, z: -3134, r: 5.4, y: 8.4 });
+/** The rails up from it to the street, and where they meet it. */
+export const CAR_TRACK: readonly Spot2[] = Object.freeze([
+  [-177.7, -3130.9],
+  [-172, -3130.4],
+  [-159, -3121],
+  [-138, -3105.5],
+  [-126, -3094.5],
+  [-121, -3084],
+] as const);
 /** Homes on the map, which are the sheds at the head of the pier. */
 const PIER_HEAD: Corners = Object.freeze([
   [-172, -3346],
@@ -297,12 +338,14 @@ export interface HangarPlan {
   readonly deep: number;
   readonly high: number;
 }
-export const HANGARS: readonly HangarPlan[] = Object.freeze([
+export const HANGARS = Object.freeze([
   // The one by the bridge is The Hangar, open on its long side to the field.
   { x: -4396, z: -3010.5, yawRad: 1.34, wide: 35, deep: 49, high: 8.2 },
   { x: -4365, z: -2895, yawRad: 1.21, wide: 40, deep: 50, high: 8.2 },
   { x: -4327, z: -2833, yawRad: 1.13, wide: 58, deep: 36, high: 8.6 },
-] as const);
+] as const) satisfies readonly HangarPlan[];
+/** The concrete the open one stands on. */
+export const HANGAR_Y = 3.6;
 export const WARMING_HUT = Object.freeze({ x: -4534, z: -3276.5, yawRad: 0.4, long: 26, wide: 10 });
 
 /** A strip along a line, as an outline: so far to its left and so far to its right. */
@@ -316,6 +359,14 @@ function along(line: readonly Spot2[], left: number, right: number): Corners {
     });
   return Object.freeze([...side(left), ...side(-right).reverse()]);
 }
+
+const square = (x: number, z: number, half: number): Corners =>
+  Object.freeze([
+    [x - half, z - half],
+    [x + half, z - half],
+    [x + half, z + half],
+    [x - half, z + half],
+  ]);
 
 const YARD: Corners = Object.freeze(PORT_YARD.map(([x, z]) => port(x, z)));
 /** The model's own ground begins a little south of this, and has to be met where it is. */
@@ -342,8 +393,14 @@ export const NORTH_OWNS = Object.freeze({
     Object.freeze([[-4542, -3284], [-4526, -3284], [-4526, -3268], [-4542, -3268]] as const), // prettier-ignore
   ]),
   streets: Object.freeze([YARD]),
-  furniture: Object.freeze([YARD, PIER_HEAD, MARSH]),
-  piers: HARBOURS,
+  furniture: Object.freeze([YARD, PIER_HEAD, MARSH, BATH_WALK]),
+  piers: Object.freeze([
+    ...HARBOURS,
+    // Hyde Street Pier, which is wider than the map has it, and the ferry, which is no pier.
+    square(-241, -3410, 5),
+    square(-291, -3467, 5),
+    square(-187, -3435, 5),
+  ]),
   level: Object.freeze([
     // The dunes first: where two of these meet, the later one has the last word.
     beach(CRISSY_SHORE, 30),
@@ -351,12 +408,24 @@ export const NORTH_OWNS = Object.freeze({
     beach(COVE_BEACH, 14),
     Object.freeze({ within: MARSH, y: 0.35, fadeM: 16 }),
     Object.freeze({ within: PAD, y: QUAY_Y, fadeM: 12 }),
+    // The bathhouse stands into the foot of the hill, and its walk along the sand is level. Both
+    // of these are steep at the back: the street above is only two points of the ground away.
+    Object.freeze({ within: BATH_PAD, y: BATH_Y, fadeM: 3 }),
+    Object.freeze({ within: BLEACHER_PAD, y: 2, fadeM: 3 }),
+    // The rails end on the slope of Hyde Street, round a table that has to be flat.
+    Object.freeze({ within: square(TURNTABLE.x, TURNTABLE.z, 15), y: TURNTABLE.y, fadeM: 10 }),
+    Object.freeze({ within: square(HANGARS[0].x, HANGARS[0].z, 30), y: HANGAR_Y, fadeM: 10 }),
   ]),
-  // Workshops and offices of the old airfield, none of which has a back garden.
+  // Workshops and offices, none of which has a back garden.
   sheds: Object.freeze([
+    // The kiosks round the turntable.
+    square(-172, -3116, 24),
     Object.freeze([[-4440, -3040], [-4340, -3040], [-4240, -2740], [-4330, -2740]] as const), // prettier-ignore
     Object.freeze([[-4275, -3010], [-4110, -3080], [-4100, -2930], [-4200, -2930]] as const), // prettier-ignore
   ]),
   // The map has the whole of the port as part of the park round it.
-  ground: Object.freeze([Object.freeze({ within: YARD, kind: 'paving' as const, isOver: true })]),
+  ground: Object.freeze([
+    Object.freeze({ within: YARD, kind: 'paving' as const, isOver: true }),
+    Object.freeze({ within: COVE_SAND, kind: 'sand' as const, isOver: true }),
+  ]),
 });

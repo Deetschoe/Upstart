@@ -73,4 +73,11 @@ export const SIGHT_SITES: readonly SightSite[] = Object.freeze([
     isFine: true,
     load: async () => (await import('../northshore/fort-mason.js')).fortMason,
   },
+  {
+    // The cove with the bathhouse, the old ships at Hyde Street Pier and the turntable.
+    id: 'aquatic-park',
+    ...NORTH_SITES.aquatic,
+    isFine: true,
+    load: async () => (await import('../northshore/aquatic.js')).aquaticPark,
+  },
 ]);

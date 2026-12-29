@@ -4,7 +4,7 @@
  */
 
 import { choose, dice, disc, fill, HAND, pill, SANS, write, type Brush } from '../places/sheet.js';
-import { uvOf, type Picture } from '../sights/picture.js';
+import { PICTURE_PX, uvOf, type Picture } from '../sights/picture.js';
 import type { Building, Uv } from '../sights/scene.js';
 
 const at = (x: number, y: number, w: number, h: number): Uv => uvOf(x, y, w, h);
@@ -86,6 +86,31 @@ export const SCREENS: readonly Uv[] = Object.freeze([
   at(800, 704, 96, 64),
 ]);
 
+const pane = (x: number, y: number, w: number, h: number): Uv => [
+  x / PICTURE_PX,
+  1 - (y + h) / PICTURE_PX,
+  (x + w) / PICTURE_PX,
+  1 - y / PICTURE_PX,
+];
+/**
+ * Where there is glass in the walls with a light on. Only this shines at night: a wall that shone
+ * along with its windows would be a white slab.
+ */
+export const LIT_PANES: readonly Uv[] = Object.freeze([
+  pane(342, 16, 20, 32),
+  pane(337, 148, 30, 12),
+  pane(654, 26, 44, 16),
+  pane(714, 26, 44, 16),
+  pane(720, 72, 32, 30),
+  pane(643, 146, 122, 32),
+  pane(259, 263, 250, 17),
+  pane(102, 336, 24, 58),
+  pane(132, 336, 24, 58),
+  pane(162, 336, 24, 58),
+  pane(268, 334, 40, 68),
+  pane(483, 195, 26, 42),
+]);
+
 type Hues = readonly [string, string, string];
 
 const MAROON = '#7b2b26';
@@ -136,7 +161,6 @@ function drawTiles(c: Brush): void {
 /** Three storeys of a port house: a door of the dock or a window below, sashes above. */
 function drawBay(c: Brush, isLit: boolean): void {
   fill(c, CREAM, 0, 0, 64, 192);
-  for (let y = 4; y < 192; y += 5) fill(c, 'rgba(120,96,64,0.07)', 0, y, 64, 1);
   fill(c, 'rgba(120,96,64,0.22)', 0, 126, 64, 2);
   fill(c, '#fbf5e6', 0, 123, 64, 3);
   bars(c, [22, 16, 20, 32], [3, 4], MAROON, isLit ? LIT : GLASS);
@@ -151,7 +175,6 @@ function drawBay(c: Brush, isLit: boolean): void {
 
 function drawShed(c: Brush, isLit: boolean): void {
   fill(c, '#ece4cd', 0, 0, 128, 128);
-  for (let y = 6; y < 128; y += 7) fill(c, 'rgba(120,96,64,0.07)', 0, y, 128, 1);
   fill(c, 'rgba(110,90,60,0.25)', 0, 0, 4, 128);
   fill(c, '#fbf5e6', 4, 0, 2, 128);
   bars(c, [14, 26, 44, 16], [6, 2], '#8d8874', isLit ? LIT : '#6d7472');

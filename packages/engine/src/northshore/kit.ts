@@ -5,7 +5,7 @@ import { ball, strut } from '../sights/shapes.js';
 import type { Uv } from '../sights/scene.js';
 import { DARK, IRON, lay, patch, slat, WARM, WHITE } from '../wharf/decking.js';
 import type { Spot2 } from '../wharf/wharf-plan.js';
-import { ART, TRUCKS } from './north-art.js';
+import { ART, LIT_PANES, TRUCKS } from './north-art.js';
 
 export const TILES: Paint = Object.freeze({ uv: ART.tiles });
 export const STUCCO: Paint = Object.freeze({ uv: ART.stucco });
@@ -106,6 +106,32 @@ export function gableRoof(
   }
 }
 
+/** A piece of wall at night, facing +z: the wall as it is by day, and the glass in it shining. */
+export function litPanel(
+  b: PlaceBuilder,
+  x: number,
+  y: number,
+  z: number,
+  wide: number,
+  high: number,
+  [day, lit]: readonly [Paint, Paint],
+): void {
+  const [u0, v0, u1, v1] = lit.uv ?? [0, 0, 1, 1];
+  const panes = LIT_PANES.filter(
+    ([a, c, d, e]) => a >= u0 - 0.002 && d <= u1 + 0.002 && c >= v0 - 0.002 && e <= v1 + 0.002,
+  );
+  if (panes.length > 0) b.panel(x, y, z, wide, high, day);
+  b.shining(() => {
+    if (panes.length === 0) b.panel(x, y, z, wide, high, lit);
+    for (const uv of panes) {
+      const [left, right] = [(uv[0] - u0) / (u1 - u0), (uv[2] - u0) / (u1 - u0)];
+      const [low, top] = [(uv[1] - v0) / (v1 - v0), (uv[3] - v0) / (v1 - v0)];
+      const mid = x + ((left + right) / 2 - 0.5) * wide;
+      b.panel(mid, y + low * high, z + 0.04, (right - left) * wide, (top - low) * high, { uv });
+    }
+  });
+}
+
 /** A wall of so many metres facing +z at its middle, in bays, some of which have a light on. */
 export function bays(
   b: PlaceBuilder,
@@ -121,11 +147,8 @@ export function bays(
   const each = (to - from) / count;
   for (let i = 0; i < count; i += 1) {
     const x = from + (i + 0.5) * each;
-    if (isLit(i)) {
-      b.shining(() => {
-        b.panel(x, y, z, each, high, lit);
-      });
-    } else b.panel(x, y, z, each, high, day);
+    if (isLit(i)) litPanel(b, x, y, z, each, high, [day, lit]);
+    else b.panel(x, y, z, each, high, day);
   }
 }
 
@@ -154,21 +177,21 @@ export function block(
 /** A tall date palm of the Canaries: a scarred trunk and a full round head. */
 export function palm(b: PlaceBuilder, x: number, y: number, z: number, high: number): void {
   const trunk: Paint = { hex: 0x7a6248 };
-  b.tin(x, y - 0.6, z, 0.62, 0.44, 1.4, trunk, { sides: 7, top: null });
-  b.tin(x, y + 0.8, z, 0.44, 0.4, high - 0.8, trunk, { sides: 7, top: null });
-  ball(b, x, y + high, z, [0.72, 0.8, 0.72], { hex: 0x8a6a35 }, 7, 4);
+  b.tin(x, y - 0.6, z, 0.8, 0.56, 1.4, trunk, { sides: 7, top: null });
+  b.tin(x, y + 0.8, z, 0.56, 0.52, high - 0.8, trunk, { sides: 7, top: null });
+  ball(b, x, y + high, z, [0.95, 0.9, 0.95], { hex: 0x8a6a35 }, 7, 4);
   const greens = [0x4f7038, 0x5f8142, 0x43622f] as const;
   for (let i = 0; i < 26; i += 1) {
     const ring = i % 3;
     const turn = i * 2.399 + x;
-    const [up, reach, drop] = [[2.4, 2.3, 1.2], [1.3, 3.4, -0.2], [0.3, 3.1, -2.1]][ring] ?? [1, 3, 0]; // prettier-ignore
+    const [up, reach, drop] = [[2.7, 2.8, 1.7], [1.5, 4.3, -0.1], [0.3, 3.9, -2.3]][ring] ?? [1, 3, 0]; // prettier-ignore
     b.at(x, y + high + 0.4, z, turn, () => {
       const paint: Paint = { hex: greens[i % 3] ?? greens[0] };
       const mid: Point = [0, up ?? 0, (reach ?? 3) * 0.55];
       const tip: Point = [0, drop ?? 0, reach ?? 3];
       // A frond is folded along its rib, which is what keeps it from being a flat leaf.
       for (const s of [-1, 1]) {
-        const out: Point = [s * 0.52, mid[1] - 0.34, mid[2] + 0.1];
+        const out: Point = [s * 0.7, mid[1] - 0.36, mid[2] + 0.1];
         b.triangle([0, 0.1, 0.2], s < 0 ? mid : out, s < 0 ? out : mid, paint);
         b.triangle(mid, s < 0 ? tip : out, s < 0 ? out : tip, paint);
         b.triangle([0, 0.1, 0.2], s < 0 ? out : mid, s < 0 ? mid : out, paint);
