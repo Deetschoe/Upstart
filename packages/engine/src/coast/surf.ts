@@ -43,15 +43,17 @@ const BORE = Object.freeze([
 const ACROSS = SWELL.length;
 /** Of the foam: what trails behind a line, or the sheet that runs up the sand. */
 const TRAIL = 5;
-/** Of the sand that is wet, from the water up. */
+/** Of the sand that is wet, from the water up. Thickest where the ground ends in small steps, which it hides. */
 const WET = Object.freeze([
-  [-7, 0], [1, 0.62], [9, 0.55], [16, 0.34], [21, 0],
+  [-7, 0], [-1.5, 0.88], [3, 0.8], [10, 0.38], [20, 0],
 ] as const); // prettier-ignore
 
 /** So near to the edge of the water every line moves in every frame, */
 const CLOSE_M = 75;
 /** as far as this many stations to each side, some eighty metres. */
 const CLOSE = 9;
+/** Beyond this many, a quarter of a kilometre along the beach, only every fourth frame. */
+const MIDDLE = 20;
 
 /** Linear, as the city paints its own water (`render/sf-shader.ts`). */
 const WATER = Object.freeze([0.0497, 0.2423, 0.2961] as const);
@@ -145,7 +147,10 @@ export function createSurf(
   const foamAt = new Float32Array(foamCorners * 3);
   const foamInk = new Float32Array(foamCorners * 4);
   const up = new Float32Array(foamCorners * 3);
-  for (let n = 0; n < foamCorners; n += 1) up[n * 3 + 1] = 1;
+  for (let n = 0; n < foamCorners; n += 1) {
+    up[n * 3 + 1] = 1;
+    foamInk.set(FOAM, n * 4);
+  }
 
   /** Seen from above: along the beach to the south, and in to the land. */
   const sheet = (first: number, across: number, index: number[]): void => {
@@ -300,7 +305,6 @@ export function createSurf(
       foamAt[c * 3] = x;
       foamAt[c * 3 + 1] = y;
       foamAt[c * 3 + 2] = z;
-      foamInk.set(FOAM, c * 4);
       foamInk[c * 4 + 3] = alpha;
     }
   }
@@ -330,9 +334,10 @@ export function createSurf(
       const hasMoved = moveTo(z);
       // From farther off nobody sees that a line moves only in every second frame.
       const isClose = Math.abs(x - washAt(z)) < CLOSE_M;
-      turn = (turn + 1) % 2;
+      turn = (turn + 1) % 4;
       for (let line = 0; line < LINES; line += 1) {
-        if (hasMoved || line % 2 === turn) writeLine(line, elapsedS, SIDE);
+        if (hasMoved || line % 4 === turn) writeLine(line, elapsedS, SIDE);
+        else if (line % 2 === turn % 2) writeLine(line, elapsedS, MIDDLE);
         else if (isClose) writeLine(line, elapsedS, CLOSE);
       }
       writeWet(sky, level);
