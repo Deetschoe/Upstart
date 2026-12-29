@@ -475,7 +475,7 @@ const homeware: Dress = (b, w, roll) => {
   });
 };
 const eyewear: Dress = (b, w, roll) => {
-  for (const y of [0.18, 0.56, 0.94, 1.32, 1.7]) {
+  for (const y of [0.22, 0.68, 1.14, 1.6]) {
     shelf(b, w, y, 0.14, 0.18, 0xf0ede6);
     spread(w, 0.3, (x) => {
       const hex = paint(pickOf(roll, [0x222326, 0xa4552c, 0xe2553d, 0x2f6b6a, 0xc9a35a, 0x37508c], 0x222326)); // prettier-ignore
@@ -492,8 +492,8 @@ const eyewear: Dress = (b, w, roll) => {
           hex,
           8,
         );
-        for (let k = 0; k < 8; k += 1) {
-          const [p, q] = [(k * Math.PI) / 4, ((k + 1) * Math.PI) / 4];
+        for (let k = 0; k < 6; k += 1) {
+          const [p, q] = [(k * Math.PI) / 3, ((k + 1) * Math.PI) / 3];
           strut(b, [x + side * 0.055 + Math.sin(p) * 0.043, y + 0.065 + Math.cos(p) * 0.036, 0.19], [x + side * 0.055 + Math.sin(q) * 0.043, y + 0.065 + Math.cos(q) * 0.036, 0.19], 0.012, hex); // prettier-ignore
         }
       }

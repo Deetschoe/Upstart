@@ -89,6 +89,8 @@ export interface RoomPlan {
   /** Somebody who has sat down is looked after by `valencia/indoors.ts`, not by a laptop. */
   readonly servesAtTable?: true;
   furnish(kit: RoomKit): void;
+  /** What a full room adds after that, in pieces of a millisecond or two. The floor is last. */
+  readonly furnishMore?: readonly ((kit: RoomKit) => void)[];
 }
 
 /** What the kit itself needs to know, for rooms that sell nothing and have no page of art. */

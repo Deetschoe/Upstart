@@ -190,7 +190,10 @@ function furnish(kit: RoomKit): void {
     kit.poster(1.8, 1.3, 'posterMeetup', 0.6);
     kit.poster(2.6, 1.4, 'posterFog', 0.5);
   });
+}
 
+const counters = (kit: RoomKit): void => {
+  const { b } = kit;
   for (const [at, isCase] of [[COUNTER, true], [SLICES, false]] as const) {
     b.at(at.x, 0, at.z, Math.PI, () => {
       kit.counter(at.w, 0.7, HIGH, { region: 'tile', hex: 0xf0e6cc }, 0xc89a5c);
@@ -206,25 +209,31 @@ function furnish(kit: RoomKit): void {
     });
     kit.solid(at.x - at.w / 2, at.z - 0.36, at.x + at.w / 2, at.z + 0.36);
   } // prettier-ignore
+};
 
-  // The shelves you see first: across the gap beside the slices, and along the wall behind the till.
-  b.at(-4.3, 0, 5.2, Math.PI, () => {
-    rack(b, 1.3, 0);
-  });
-  kit.solid(-5, 4.9, -3.6, 5.5);
-  for (const [k, z] of [6.4, 7.9].entries()) {
-    b.at(4.68, 0, z, -Math.PI / 2, () => {
-      rack(b, 1.36, 4 + k * 3);
+/** The shelves you see first: across the gap beside the slices, and behind the till. */
+const RACKS: readonly ((kit: RoomKit) => void)[] = Object.freeze([
+  (kit: RoomKit): void => {
+    kit.b.at(-4.3, 0, 5.2, Math.PI, () => {
+      rack(kit.b, 1.3, 0);
     });
-  }
-  kit.solid(4.35, 5.6, 5, 8.7);
+    kit.solid(-5, 4.9, -3.6, 5.5);
+    kit.solid(4.35, 5.6, 5, 8.7);
+  },
+  ...[6.4, 7.9].map((z, k) => (kit: RoomKit): void => {
+    kit.b.at(4.68, 0, z, -Math.PI / 2, () => {
+      rack(kit.b, 1.36, 4 + k * 3);
+    });
+  }),
+]);
+
+function tables(kit: RoomKit): void {
+  const { b } = kit;
   // The big board, hung over the counter so that it is read from the door.
   b.at(1.6, 0, 5.9, Math.PI, () => {
     b.box(0, 2.42, -0.04, 1.94, 1.24, 0.05, { hex: 0x8d6233 });
     b.panel(0, 2.46, 0, 1.86, 1.16, { art: 'menu', glow: 1 });
   });
-
-  bakery(kit);
 
   for (const z of [1.7, 3.35]) {
     kit.table(-4.15, z, { w: 0.72, d: 0.62 });
@@ -247,7 +256,10 @@ function furnish(kit: RoomKit): void {
   }
 
   morning(kit);
-  kit.shopfront(plaster);
+}
+
+function around(kit: RoomKit): void {
+  kit.shopfront({ hex: CREAM });
   kit.ceiling(0xf3ecda);
   kit.floor(1.2, { region: 'tile', hex: 0xd3a184 });
 }
@@ -383,4 +395,5 @@ export const ARIZMENDI: CafePlan = Object.freeze({
   } as const),
   art: Object.freeze({ menu, mural }),
   furnish,
+  furnishMore: Object.freeze([counters, ...RACKS, bakery, tables, around]),
 });

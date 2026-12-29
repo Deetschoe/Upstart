@@ -21,7 +21,7 @@ import type { PlacePanel } from '../places/panel.js';
 import { PlaceBuilder } from '../places/place-builder.js';
 import { addLaptop, bakeFor, type RoomPlan, type Seat } from '../places/room-kit.js';
 import { armInRoom, armUnderLamps } from '../places/room-camera.js';
-import { buildRoom, onFloor, type BuiltRoom } from '../places/rooms.js';
+import { onFloor, roomWork, type BuiltRoom } from '../places/rooms.js';
 import { createShopPanel } from '../places/shop-panel.js';
 import { createStreetFronts } from '../places/street-fronts.js';
 import { createWardrobe } from '../places/wardrobe.js';
@@ -35,6 +35,8 @@ const DOOR_REACH_M = 1.7;
 const SEAT_REACH_M = 1.15;
 /** The room behind a door is built from this far, which is five seconds at a run. */
 const PREPARE_M = 25;
+/** Of a frame, for putting that room up while there is still a way to go to its door. */
+const BUILD_MS = 1.5;
 /** Farther than any wall of any room and nearer than the city overhead. */
 const INDOOR_FAR_M = 60;
 /** Off the floor by more than this and the player has been moved by somebody else. */
@@ -60,6 +62,10 @@ interface Prepared {
   readonly page: number;
   readonly origin: { readonly x: number; readonly y: number; readonly z: number };
   readonly room: BuiltRoom;
+}
+
+interface Building extends Omit<Prepared, 'room'> {
+  readonly work: Generator<undefined, BuiltRoom>;
 }
 
 interface Inside extends Prepared {
@@ -105,6 +111,8 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
   const indoorWarm = new Color(1, 0.985, 0.96);
 
   let prepared: Prepared | null = null;
+  /** One that is going up a little every frame. */
+  let building: Building | null = null;
   let inside: Inside | null = null;
   let offer: Offer | null = null;
   let panel: PlacePanel | null = null;
@@ -134,6 +142,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
   // -- Going in and out --------------------------------------------------------------------------
 
   function forgetPrepared(): void {
+    building = null;
     if (prepared === null) return;
     prepared.room.built.body.dispose();
     prepared.room.built.art?.dispose();
@@ -142,19 +151,34 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     prepared = null;
   }
 
-  /** The room behind a door, built if it is not there yet. `null` until its plan has come. */
-  function prepare(door: Door): Prepared | null {
+  /**
+   * The room behind a door, built if it is not there yet. `null` until its plan has come, and
+   * while there is more to build than `forMs` allows.
+   */
+  function prepare(door: Door, forMs = Number.POSITIVE_INFINITY): Prepared | null {
     const plan = fronts.planOf(door.id);
     if (plan === null) return null;
     const night = isNight();
     const page = Math.max(0, fronts.pageOf(door.id));
-    const same = prepared?.door === door && prepared.night === night && prepared.page === page;
-    if (prepared !== null && same) return prepared;
-    forgetPrepared();
-    fronts.paint(door.id, night);
-    const origin = { x: door.x, y: ROOM_Y, z: door.z };
-    prepared = { door, plan, night, page, origin, room: buildRoom(plan, origin, night, page) };
-    return prepared;
+    const isIt = (one: Omit<Prepared, 'room'> | null): boolean =>
+      one !== null && one.door === door && one.night === night && one.page === page;
+    if (prepared !== null && isIt(prepared)) return prepared;
+    if (building === null || !isIt(building)) {
+      forgetPrepared();
+      fronts.paint(door.id, night);
+      const origin = { x: door.x, y: ROOM_Y, z: door.z };
+      building = { door, plan, night, page, origin, work: roomWork(plan, origin, night, page) };
+    }
+    const until = performance.now() + forMs;
+    do {
+      const step = building.work.next();
+      if (step.done !== true) continue;
+      const { origin } = building;
+      building = null;
+      prepared = { door, plan, night, page, origin, room: step.value };
+      return prepared;
+    } while (performance.now() < until);
+    return null;
   }
 
   /** The nearest door in this world, and how far away it is. */
@@ -339,7 +363,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     const nearest = nearestDoor(frame);
     if (nearest === null || nearest.away > PREPARE_M) return;
     const { door } = nearest;
-    if (prepare(door) === null) return;
+    if (prepare(door, BUILD_MS) === null) return;
     const { along, out } = fromDoor(door, player.x, player.z);
     if (
       canWalk(frame, onFoot) &&

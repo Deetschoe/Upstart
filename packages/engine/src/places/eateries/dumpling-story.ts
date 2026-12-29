@@ -38,9 +38,10 @@ export const TABLES = Object.freeze([
   { x: 3.75, z: 3.5, chair: -1 },
 ] as const);
 
+const steel: Paint = Object.freeze({ hex: 0xaab1b5 });
+
 function kitchen(kit: RoomKit): void {
   const { b } = kit;
-  const steel: Paint = { hex: 0xaab1b5 };
   // The wall of the box: red up to the hip, then panes with thin bars, then a red header.
   const [x0, x1] = [-WIDTH / 2, 2.1];
   const middle = (x0 + x1) / 2;
@@ -71,8 +72,11 @@ function kitchen(kit: RoomKit): void {
   for (let k = 0; k < 5; k += 1) {
     b.tin(f.x + 0.62 + (k % 3) * 0.15, 0.9 + k * 0.002, f.z - 0.24, 0.055, 0.004, 0.055, { hex: 0xf7ecd4 }, { sides: 9, top: { hex: 0xfdf5e2 } }); // prettier-ignore
   }
+}
 
-  // The stove with its stacks.
+/** The stove with its stacks. */
+function stove(kit: RoomKit): void {
+  const { b } = kit;
   b.box(1, 0, GLASS_Z + 0.9, 1.7, STOVE_Y - 0.06, 1, { hex: 0x4a5054 });
   b.box(1, STOVE_Y - 0.06, GLASS_Z + 0.9, 1.74, 0.06, 1.04, steel);
   for (const { x, z, high } of STACKS) {
@@ -86,7 +90,11 @@ function kitchen(kit: RoomKit): void {
       b.panel(x, 0.55, 0.03, 0.2, 0.05, { hex: 0x5fa8ff, glow: 1.4 });
     }
   });
-  // At the back: a shelf of pans and baskets waiting, and a hood over the stove.
+}
+
+/** A shelf of pans and baskets waiting, and a hood over the stove. */
+function shelves(kit: RoomKit): void {
+  const { b } = kit;
   b.box(1, 2.45, GLASS_Z + 1, 1.9, 0.5, 1.3, steel);
   b.box(-1.6, 1.55, DEPTH - 0.25, 4.6, 0.05, 0.42, steel);
   for (let k = 0; k < 7; k += 1) {
@@ -160,10 +168,10 @@ function furnish(kit: RoomKit): void {
   kit.onWall('west', () => {
     b.panel(2.05, 1.35, 0.02, 1.9, 1.19, { art: 'menu', glow: 1 });
   });
+}
 
-  kitchen(kit);
-  till(kit);
-
+function tables(kit: RoomKit): void {
+  const { b } = kit;
   TABLES.forEach(({ x, z, chair }, n) => {
     kit.table(x, z, { w: 0.9, d: 0.72, hex: 0xe0a868 });
     kit.chair(x + chair * 0.72, z, -chair * (Math.PI / 2), RED);
@@ -178,8 +186,10 @@ function furnish(kit: RoomKit): void {
   });
   for (const [x, z, y, r] of [[-3.7, 1.7, 2, 0.24], [-3.7, 3.5, 2.15, 0.3], [-3.7, 5.3, 2, 0.24], [3.7, 1.7, 2.1, 0.28], [3.7, 3.5, 2, 0.24], [0, 3, 2.45, 0.36]] as const) lantern(kit, x, z, y, r); // prettier-ignore
   kit.plant(-4.3, 6.5, 1.5, 0x23262a);
+}
 
-  kit.shopfront(wall);
+function around(kit: RoomKit): void {
+  kit.shopfront({ hex: COAL });
   kit.ceiling(0x2a2726);
   kit.floor(1.6, { region: 'wood', hex: 0xb08a68 });
 }
@@ -320,4 +330,5 @@ export const DUMPLING_STORY: CafePlan = Object.freeze({
   } as const),
   art: Object.freeze({ strip, mural, menu }),
   furnish,
+  furnishMore: Object.freeze([kitchen, stove, shelves, till, tables, around]),
 });
