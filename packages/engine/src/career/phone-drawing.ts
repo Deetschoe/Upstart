@@ -7,7 +7,7 @@
  */
 
 const drawing = (box: string, inside: string): string =>
-  `<svg viewBox="${box}" aria-hidden="true" focusable="false">${inside}</svg>`;
+  `<svg viewBox="${box}" aria-hidden="true" focusable="false"><defs>${nailPaint()}</defs>${inside}</svg>`;
 
 /** In the pixels of the phone, which stands on the lower edge of the box. */
 const UPRIGHT = '0 0 344 640';
@@ -37,8 +37,31 @@ const [CLOTH, CLOTH_LIT, CLOTH_DIM] = [
   'var(--gph-cloth-lit)',
   'var(--gph-cloth-dim)',
 ];
+/**
+ * Nails are painted with a gradient of one colour, as the skin is with one of three. An add-on that
+ * darkens web pages looks for a plain `fill` and `stroke`, and gave the hand black nails.
+ */
+const NAIL = 'fill="url(#gph-nail)"';
+const EDGE = 'stroke="url(#gph-line)"';
 /** The screen after dark, on whatever is next to it. */
 const GLOW = '#c3d9ff';
+const nailPaint = (): string =>
+  run(
+    'gph-nail',
+    [0, 0, 1, 0],
+    [
+      [0, 'var(--gph-nail)'],
+      [1, 'var(--gph-nail)'],
+    ],
+  ) +
+  run(
+    'gph-line',
+    [0, 0, 1, 0],
+    [
+      [0, DIM],
+      [1, DIM],
+    ],
+  );
 const by = (property: string): string => `style="opacity:var(${property})"`;
 
 /** What is seen of a hand past the end of a phone on its side. `side` is the light on it. */
@@ -80,7 +103,7 @@ function heelDrawing(hasSleeve: boolean, side: string): string {
       ],
     )}</defs>
 <path d="${heel}" fill="url(#gph-heel)"/>
-<path d="M-40 122C-24 108 -8 104 8 106M-50 168C-32 150 -14 144 6 146M-64 214C-42 194 -20 188 4 190" fill="none" stroke="${DIM}" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+<path d="M-40 122C-24 108 -8 104 8 106M-50 168C-32 150 -14 144 6 146M-64 214C-42 194 -20 188 4 190" fill="none" ${EDGE} stroke-width="3" stroke-linecap="round" opacity=".6"/>
 <path d="${heel}" fill="url(#gph-heel-far)" ${by(side)}/><path d="${heel}" fill="url(#gph-heel-near)"/>${
       hasSleeve
         ? `<path d="${cuff}" fill="url(#gph-end)"/><path d="M-146 276C-108 302 -74 336 -48 376" fill="none" stroke="${CLOTH_DIM}" stroke-width="2.500"/>`
@@ -121,8 +144,8 @@ function thumbDrawing(side: string): string {
       ],
     )}<mask id="gph-pad-on" maskUnits="userSpaceOnUse" x="-100" y="140" width="200" height="210"><path d="M-100 140H100V350H-100Z" fill="url(#gph-pad-in)"/></mask></defs>
 <g mask="url(#gph-pad-on)"><path d="${thumb}" fill="url(#gph-pad)"/><path d="${thumb}" fill="url(#gph-pad-far)" ${by(side)}/></g>
-<path d="M8 180C14 188 16 198 12 210M16 177C21 185 23 194 20 204" fill="none" stroke="${DIM}" stroke-width="2" stroke-linecap="round" opacity=".55"/>
-<path d="${nail}" fill="var(--gph-nail)" stroke="${DIM}" stroke-width="1.200"/>
+<path d="M8 180C14 188 16 198 12 210M16 177C21 185 23 194 20 204" fill="none" ${EDGE} stroke-width="2" stroke-linecap="round" opacity=".55"/>
+<path d="${nail}" ${NAIL} ${EDGE} stroke-width="1.200"/>
 <path d="M44 171C52 168 60 171 61 177" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" opacity=".4"/>`,
   );
 }
@@ -178,11 +201,11 @@ export function palmDrawing(hasSleeve: boolean, isWide: boolean): string {
       ],
     )}</defs>
 <path d="${arm}" fill="url(#gph-arm)"/>
-<path d="M404 690C426 684 452 682 470 684M330 716C348 708 366 704 384 702" fill="none" stroke="${DIM}" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+<path d="M404 690C426 684 452 682 470 684M330 716C348 708 366 704 384 702" fill="none" ${EDGE} stroke-width="2" stroke-linecap="round" opacity=".55"/>
 <path d="${arm}" fill="url(#gph-day-l)" ${by('--gph-left')}/><path d="${arm}" fill="url(#gph-day-r)" ${by('--gph-right')}/>
 <path d="${arm}" fill="url(#gph-under)"/>${
       hasSleeve
-        ? `<path d="M280 712C340 692 420 678 488 676L494 694C430 694 350 710 286 730Z" fill="${DIM}" opacity=".8"/>
+        ? `<path d="M280 712C340 692 420 678 488 676L494 694C430 694 350 710 286 730Z" fill="url(#gph-line)" opacity=".8"/>
 <path d="${cuff}" fill="url(#gph-cuff)"/>
 <path d="M290 742C350 722 430 708 502 708" fill="none" stroke="${CLOTH_DIM}" stroke-width="2.500"/>
 <path d="M284 716C344 696 424 682 494 682" fill="none" stroke="${CLOTH_LIT}" stroke-width="2" opacity=".8"/>
@@ -220,7 +243,7 @@ export function fingersDrawing(isWide: boolean): string {
       ],
     )}</defs>
 <path d="${finger}" fill="url(#${id})"/><path d="${finger}" fill="url(#gph-round)"/>
-<path d="${nail}" fill="var(--gph-nail)"/><path d="${nail}" fill="none" stroke="${DIM}" stroke-width="1.200" opacity=".55"/>
+<path d="${nail}" ${NAIL}/><path d="${nail}" fill="none" ${EDGE} stroke-width="1.200" opacity=".55"/>
 <path d="M-14 ${n(y - wide + 5)}C-6 ${n(y - wide + 3)} 0 ${n(y - wide + 5)} ${n(reach - 8)} ${n(y - 5)}" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" opacity=".38"/>
 <path d="${finger}" fill="url(#gph-round-l)" ${by('--gph-left')}/><path d="${finger}" fill="url(#gph-lamp-l)" ${by('--gph-glow')}/>`;
   }).join('');
@@ -311,8 +334,8 @@ export function fingersDrawing(isWide: boolean): string {
     )}<mask id="gph-into" maskUnits="userSpaceOnUse" x="300" y="240" width="220" height="420"><path d="M300 240H520V660H300Z" fill="url(#gph-shade)"/></mask><mask id="gph-end-only" maskUnits="userSpaceOnUse" x="300" y="240" width="220" height="420"><path d="M300 240H520V660H300Z" fill="url(#gph-fold)"/></mask></defs>
 ${tips}
 <g mask="url(#gph-into)"><path d="${thumb}" fill="url(#gph-thumb)"/></g><g mask="url(#gph-end-only)"><path d="${thumb}" fill="url(#gph-tip)"/></g>
-<path d="M352 384C364 378 380 376 394 380M358 394C370 389 384 388 396 391" fill="none" stroke="${DIM}" stroke-width="2" stroke-linecap="round" opacity=".6"/>
-<path d="${nail}" fill="var(--gph-nail)"/><path d="${nail}" fill="url(#gph-shine)"/><path d="${nail}" fill="none" stroke="${DIM}" stroke-width="1.300" opacity=".6"/>
+<path d="M352 384C364 378 380 376 394 380M358 394C370 389 384 388 396 391" fill="none" ${EDGE} stroke-width="2" stroke-linecap="round" opacity=".6"/>
+<path d="${nail}" ${NAIL}/><path d="${nail}" fill="url(#gph-shine)"/><path d="${nail}" fill="none" ${EDGE} stroke-width="1.300" opacity=".6"/>
 <g mask="url(#gph-into)"><path d="${thumb}" fill="url(#gph-thumb-r)" ${by('--gph-right')}/><path d="${thumb}" fill="url(#gph-lamp-r)" ${by('--gph-glow')}/></g>`,
   );
 }
