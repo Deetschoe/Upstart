@@ -70,6 +70,19 @@ describe('one-shot effects', () => {
     expect(peak(run(mixer, 0.1, STANDING), 'strong')).toBeGreaterThan(0.6);
   });
 
+  it('waits longer for a fist in slowed time, and buzzes as long as ever', () => {
+    const slowed = createHapticMixer(() => 0.4);
+    slowed.play('punchHit', { delayS: 0.3 });
+    expect(peak(run(slowed, 0.7, STANDING), 'strong')).toBe(0);
+    const late = run(slowed, 1, STANDING);
+    const usual = createHapticMixer();
+    usual.play('punchHit');
+    const now = run(usual, 1, STANDING);
+    const felt = (all: typeof now): number => all.filter((one) => one.strong > 0).length;
+    expect(peak(late, 'strong')).toBeCloseTo(peak(now, 'strong'), 1);
+    expect(Math.abs(felt(late) - felt(now))).toBeLessThanOrEqual(1);
+  });
+
   it('does not let a scrape cut off the crash it follows', () => {
     const mixer = createHapticMixer();
     mixer.play('crash', { strength: 1 });

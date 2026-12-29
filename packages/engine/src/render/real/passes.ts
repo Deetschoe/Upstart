@@ -16,6 +16,7 @@
  * frame, which is what gives such effects away, and nothing has to remember the frame before.
  */
 
+import { SLOW_GLSL } from '../slow-look.js';
 import { DISTANCE_GLSL, FOUND_GLSL, LIGHT_GLSL, PLACE_GLSL, SHADE_GLSL, SKY_GLSL } from './glsl.js';
 
 const AIR_STEPS = 12;
@@ -334,7 +335,7 @@ void main() {
   gl_FragColor = vec4(vec3(open), follow);
 }`;
 
-export const DEVELOP = /* glsl */ `${PLACE_GLSL}${DISTANCE_GLSL}
+export const DEVELOP = /* glsl */ `${PLACE_GLSL}${DISTANCE_GLSL}${SLOW_GLSL}
 uniform sampler2D picture;
 uniform highp sampler2D depth;
 uniform sampler2D corners;
@@ -369,7 +370,8 @@ vec3 film(vec3 x) {
 }
 
 void main() {
-  vec3 seen = max(texture2D(picture, vUv).rgb, 0.0);
+  // The ring only bends the picture: the air and the corners are too soft to show that they stay.
+  vec3 seen = max(texture2D(picture, slowAt(vUv)).rgb, 0.0);
   float here = metres(texture2D(depth, vUv).r);
   if (parts.x > 0.0) {
     float open = mix(1.0, texture2D(corners, vUv).r, parts.x);
@@ -402,6 +404,7 @@ void main() {
   shown = max(mix(vec3(grey), shown, 1.24 - 0.26 * loud), 0.0);
   shown = mix(shown, shown * shown * (3.0 - 2.0 * shown), 0.22);
   shown = shown * 0.975 + vec3(0.017, 0.018, 0.021);
+  shown = slowed(shown, vUv);
   // Grain, as fine as a pixel and strongest in the middle tones. It stands still: moving, it is noise.
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))
     + fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 1.0;

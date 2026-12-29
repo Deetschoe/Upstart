@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { PLAYER_PACE, SLOW_EASE_S, WORLD_PACE, createSlowTime } from './slow-time.js';
+import {
+  PLAYER_PACE,
+  SLOW_EASE_S,
+  WORLD_PACE,
+  createSlowTime,
+  maySlowTime,
+  type SlowMoment,
+} from './slow-time.js';
 
 function run(time: ReturnType<typeof createSlowTime>, seconds: number, fps = 60): void {
   for (let i = 0; i < Math.round(seconds * fps); i += 1) time.step(1 / fps);
@@ -85,5 +92,35 @@ describe('slow time', () => {
     time.toggle();
     expect(time.end()).toBe(true);
     expect(time.on).toBe(false);
+  });
+});
+
+describe('where time may be slow', () => {
+  const street: SlowMoment = {
+    alive: true,
+    hasFocus: true,
+    held: false,
+    busy: false,
+    inSeat: false,
+    inRoom: false,
+    phoneOut: false,
+  };
+
+  it('may on the street, in a room, in a ride and with the phone out', () => {
+    expect(maySlowTime(street)).toBe(true);
+    expect(maySlowTime({ ...street, inRoom: true })).toBe(true);
+    expect(maySlowTime({ ...street, busy: true, inSeat: true })).toBe(true);
+    expect(maySlowTime({ ...street, busy: true, phoneOut: true })).toBe(true);
+  });
+
+  it.each<[string, Partial<SlowMoment>]>([
+    ['dead', { alive: false }],
+    ['in another window', { hasFocus: false }],
+    ['in the menu', { held: true }],
+    ['being arrested, in a doorway or at a panel', { busy: true }],
+    ['asleep at home', { busy: true, inSeat: true, inRoom: true }],
+    ['dead with the phone out', { alive: false, busy: true, phoneOut: true }],
+  ])('may not %s', (_, change) => {
+    expect(maySlowTime({ ...street, ...change })).toBe(false);
   });
 });

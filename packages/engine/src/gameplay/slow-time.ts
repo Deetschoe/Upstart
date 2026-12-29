@@ -99,3 +99,26 @@ export function createSlowTime(): SlowTime {
     },
   };
 }
+
+/** What is going on, as far as slowed time has to care. */
+export interface SlowMoment {
+  readonly alive: boolean;
+  readonly hasFocus: boolean;
+  /** The first card, the pause menu, a trip between places, the overhead view for building. */
+  readonly held: boolean;
+  /** Something has the controls: a panel, a doorway, an arrest. */
+  readonly busy: boolean;
+  /** That something is a ride, with a street to look at. */
+  readonly inSeat: boolean;
+  readonly inRoom: boolean;
+  /** That something is the phone in their hand, with the street still there behind it. */
+  readonly phoneOut: boolean;
+}
+
+/** Whether time may be slow now. Where it may not it ends by itself, and is not kept for later. */
+export function maySlowTime(moment: SlowMoment): boolean {
+  const { alive, hasFocus, held, busy, inSeat, inRoom, phoneOut } = moment;
+  if (!alive || !hasFocus || held) return false;
+  // A seat with a room round it is a bed, and somebody asleep has no use for more time.
+  return !busy || phoneOut || (inSeat && !inRoom);
+}

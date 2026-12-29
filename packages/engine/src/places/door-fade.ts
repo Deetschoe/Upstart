@@ -1,4 +1,10 @@
-/** The blink of dark in a doorway, while the street is swapped for a room or back. */
+/**
+ * The blink of dark in a doorway, while the street is swapped for a room or back.
+ *
+ * It is a cut in the picture and not a thing in the world, so slowed time does not stretch it.
+ */
+
+import { SLOW_LOOK } from '../render/slow-look.js';
 
 const DOWN_S = 0.22;
 /** Two frames: long enough for the first picture of the room to be drawn unseen. */
@@ -45,7 +51,7 @@ export function createDoorFade(container: HTMLElement): DoorFade {
     step(deltaS): boolean {
       if (atS === Number.POSITIVE_INFINITY) return false;
       // A long frame is usually the one that built the room. It does not get to skip the dark.
-      atS += Math.min(deltaS, 0.05);
+      atS += Math.min(deltaS / SLOW_LOOK.pace, 0.05);
       if (act !== null && atS >= DOWN_S && !mayAct()) atS = DOWN_S - 0.001;
       const up = (atS - DOWN_S - DARK_S) / UP_S;
       cover.style.opacity = String(Math.min(1, atS / DOWN_S, 1 - up));

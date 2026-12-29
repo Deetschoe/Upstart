@@ -595,7 +595,9 @@ function without(state: PadState, ...indices: readonly number[]): PadState {
   return {
     ...state,
     buttons: state.buttons.map((value, index) => (indices.includes(index) ? 0 : value)),
-    held: state.held?.map((value, index) => value && !indices.includes(index)),
+    ...(state.held === undefined
+      ? {}
+      : { held: state.held.map((value, index) => value && !indices.includes(index)) }),
   };
 }
 

@@ -20,13 +20,23 @@ import {
   type WebGLRenderer,
 } from 'three';
 
+import { SLOW_GLSL, SLOW_LOOK } from './slow-look.js';
+
 export interface PlainCopy {
   /** Fills whatever the renderer is set to draw into: the canvas, or a rectangle of it. */
   draw(from: Texture): void;
   dispose(): void;
 }
 
-export function createPlainCopy(renderer: WebGLRenderer): PlainCopy {
+export interface PlainCopyOptions {
+  /** It is the street that is shown, which loses its colour while time is slowed. */
+  readonly slows?: boolean;
+}
+
+export function createPlainCopy(
+  renderer: WebGLRenderer,
+  { slows = false }: PlainCopyOptions = {},
+): PlainCopy {
   const picture: IUniform<Texture | null> = { value: null };
   const material = new ShaderMaterial({
     name: 'plain-copy',
@@ -36,13 +46,21 @@ void main() {
   vUv = position.xy * 0.5 + 0.5;
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`,
-    fragmentShader: /* glsl */ `
+    fragmentShader: slows
+      ? /* glsl */ `${SLOW_GLSL}
+varying vec2 vUv;
+uniform sampler2D picture;
+void main() {
+  vec3 shown = sRGBTransferOETF(vec4(texture2D(picture, slowAt(vUv)).rgb, 1.0)).rgb;
+  gl_FragColor = vec4(slowed(shown, vUv), 1.0);
+}`
+      : /* glsl */ `
 varying vec2 vUv;
 uniform sampler2D picture;
 void main() {
   gl_FragColor = sRGBTransferOETF(vec4(texture2D(picture, vUv).rgb, 1.0));
 }`,
-    uniforms: { picture },
+    uniforms: slows ? { picture, slow: SLOW_LOOK.slow } : { picture },
     depthTest: false,
     depthWrite: false,
     toneMapped: false,
