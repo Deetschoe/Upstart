@@ -19,6 +19,10 @@ export const MAP_KINDS = Object.freeze({ sea: 0, road: 1, land: 2, house: 3 });
 const ROOF_M = 7;
 /** As wide as a pavement is taken to be in the model (`../world/sf-arrival.ts`). */
 const PAVEMENT_M = 3.4;
+/** Over the knee in the middle of a lake, and a slope down to there that one can walk out of. */
+const LAKE_M = 0.6;
+/** A lake is a hill's, not the sea's, whose shore the heights know to the metre. */
+const LAKE_OVER_M = 2;
 const ASHORE_STEP_M = 24;
 const ASHORE_REACH_M = 9000;
 const WAYS = 48;
@@ -28,6 +32,8 @@ export interface OuterMapLand {
   covers(x: number, z: number): boolean;
   heightAt(x: number, z: number): number;
   surfaceAt(x: number, z: number): LandSurface;
+  /** How deep the water of a lake is here, metres. Nought on land, and in the sea. */
+  lakeDepthAt(x: number, z: number): number;
   /** The place itself, or the nearest one to it that is not water. */
   ashore(x: number, z: number): { readonly x: number; readonly z: number };
 }
@@ -72,6 +78,12 @@ export function createOuterMapLand(cells: Uint8Array, coarse: CoarseGround): Out
         isRoad(x, z + PAVEMENT_M) ||
         isRoad(x, z - PAVEMENT_M);
       return beside ? 'pavement' : 'yard';
+    },
+    lakeDepthAt(x, z): number {
+      if (!isInBox(OUTER_BOX, x, z) || isInBox(MODEL_BOX, x, z)) return 0;
+      const wet = share(x, z, MAP_KINDS.sea);
+      if (wet <= 0.5 || coarseHeight(coarse, x, z) < LAKE_OVER_M) return 0;
+      return LAKE_M * (wet * 2 - 1);
     },
     ashore(x, z): { readonly x: number; readonly z: number } {
       const isDry = (atX: number, atZ: number): boolean =>

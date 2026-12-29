@@ -6,6 +6,7 @@ import { decodeStreets } from '../traffic/streets.js';
 import { decodeSfGround } from '../world/sf-ground.js';
 import { AREAS, isInside, isKeptBare } from './areas/index.js';
 import { coarseHeight } from './height-tiles.js';
+import { createOuterMapLand } from './map-land.js';
 import { isOuter, MODEL_BOX, OUTER_BOX, squareAt, squareName } from './ground.js';
 import type { OuterIndex } from './city.js';
 import { wholeGround } from './whole-ground.js';
@@ -62,6 +63,33 @@ describe('the ground of the whole city', async () => {
     ).arrayBuffer(),
   );
   const coarse = { ...index.coarse, heights };
+
+  it('has the lakes of the big park on its map, to wade in, and no puddle in a street', async () => {
+    const unpacked = new Blob([read('outer/map.bin')])
+      .stream()
+      .pipeThrough(new DecompressionStream('gzip'));
+    const cells = new Uint8Array(await new Response(unpacked).arrayBuffer());
+    const map = createOuterMapLand(cells, coarse);
+    for (const [x, z] of [
+      [-6600, 865],
+      [-5100, 1120],
+    ] as const) {
+      expect(map.surfaceAt(x, z)).toBe('sea');
+      expect(map.lakeDepthAt(x, z)).toBeCloseTo(0.6);
+      const { x: dryX, z: dryZ } = map.ashore(x, z);
+      expect(Math.hypot(dryX - x, dryZ - z)).toBeLessThan(150);
+      expect(map.lakeDepthAt(dryX, dryZ)).toBeLessThan(0.3);
+    }
+    // The ocean is not a lake, and its floor is another's business.
+    expect(map.lakeDepthAt(-8900, 900)).toBe(0);
+    let wetStreets = 0;
+    for (let x = OUTER_BOX.minX + 3; x < OUTER_BOX.maxX; x += 9) {
+      for (let z = OUTER_BOX.minZ + 3; z < OUTER_BOX.maxZ; z += 9) {
+        if (isOuter(x, z) && isRoad(x, z) && map.lakeDepthAt(x, z) > 0.3) wetStreets += 1;
+      }
+    }
+    expect(wetStreets).toBe(0);
+  });
 
   it('has no hole in it anywhere a player can get to', () => {
     const holes: string[] = [];
