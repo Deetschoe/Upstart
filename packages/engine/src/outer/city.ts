@@ -250,7 +250,7 @@ export function createOuterCity(
     mesh.updateMatrixWorld(true);
     // Its block draws it, as soon as all nine are here.
     if (isFarthest(mesh)) mesh.layers.disableAll();
-    else lod.settle([mesh]);
+    else lod.settle([mesh], level === 0 ? mesh : null);
     // Two copies on screen for a frame would flicker through each other.
     for (const { object } of lod.levels) object.visible = object === lod.levels[0]?.object;
   };
