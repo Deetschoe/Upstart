@@ -10,7 +10,8 @@
  */
 
 import { clamp } from '../core/math.js';
-import type { PadDevice } from '../input/gamepad.js';
+import type { PadDevice, PadLabels } from '../input/gamepad.js';
+import { createTriggerPull } from '../input/trigger-pull.js';
 import { SELFIE_POSES } from '../character/selfie-pose.js';
 import { el } from '../places/panel.js';
 import type { PhoneHost, PhoneOut } from '../runtime/world-layer.js';
@@ -30,8 +31,8 @@ const MOST_ZOOM = 5;
 const MOST_ZOOM_SELFIE = 1.8;
 const ZOOM_STEP = 1.35;
 const ZOOM_RATE = 14;
-/** A trigger pulled all the way doubles it in a little over half a second. */
-const TRIGGER_RATE = 1.2;
+/** Less of the zoom trigger than this is a finger resting on it. */
+const TRIGGER_SLACK = 0.06;
 const WHEEL_RATE = 0.0016;
 const DRAG_RAD_PX = 0.0036;
 const KEY_RAD_S = 1.1;
@@ -43,7 +44,7 @@ const LOOK_FOR_S = 0.35;
 const STAMP_S = 1.9;
 const FLASH_MS = 260;
 /** On the standard pad. */
-const [WEST, NORTH] = [2, 3];
+const [WEST, NORTH, LEFT_TRIGGER, RIGHT_TRIGGER] = [2, 3, 6, 7];
 
 const AIM: Readonly<Record<string, readonly [left: number, up: number]>> = Object.freeze({
   ArrowLeft: [1, 0],
@@ -67,7 +68,7 @@ const STYLE = `
 .gfp .gpc-shoot{position:relative;display:grid;place-items:center;width:74px;height:74px;border-radius:50%;background:${SCREEN};box-shadow:0 0 0 3px ${GLASS},0 0 0 6px ${SCREEN}}
 .gpc-shoot i{width:56px;height:56px;border-radius:50%;background:${ALERT};transition:transform .08s}
 .gpc-shoot:active i,.gpc-shoot[data-busy] i{transform:scale(.82)}
-.gpc-shoot .up-key{position:absolute;bottom:-13px;left:50%;transform:translateX(-50%)}
+.gph-case[data-at=camera] .gpc-shoot .up-key{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);background:${TEXT};box-shadow:0 0 0 2px ${SCREEN}}
 .gfp .gpc-last{width:72px;height:50px;padding:0;overflow:hidden;border-radius:9px;background:rgba(255,255,255,.14);color:${SCREEN};line-height:0;display:grid;place-items:center}
 .gpc-last canvas{width:72px;height:50px;object-fit:cover}
 .gpc-view{position:relative;flex:1;min-width:0;overflow:hidden;cursor:grab;touch-action:none}
@@ -77,6 +78,8 @@ const STYLE = `
 .gpc-thirds{position:absolute;inset:0;pointer-events:none;opacity:.26;background:linear-gradient(90deg,transparent 33.2%,${SCREEN} 33.2% 33.4%,transparent 33.4% 66.6%,${SCREEN} 66.6% 66.8%,transparent 66.8%),linear-gradient(transparent 33.1%,${SCREEN} 33.1% 33.4%,transparent 33.4% 66.6%,${SCREEN} 66.6% 66.9%,transparent 66.9%)}
 .gpc-seen{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:5px 12px 5px 9px;border-radius:15px;background:${SCREEN};color:${TEXT};box-shadow:0 2px 10px rgba(6,10,20,.3);font-size:15px;font-weight:650;white-space:nowrap}
 .gpc-zoom{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:3px;border-radius:20px;background:rgba(8,10,16,.62);font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+.gpc-pull:empty{display:none}
+.gpc-pull{margin:0 2px 0 5px}
 .gpc-zoom b{min-width:44px;text-align:center}
 .gfp .gpc-zoom button{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:none;color:${SCREEN};line-height:0}
 .gfp .gpc-zoom button:hover{background:${SCREEN};color:${TEXT}}
@@ -100,7 +103,10 @@ export interface PhoneCameraOptions {
   readonly when: () => string;
   readonly feedback: (what: 'shot' | 'stamp' | 'turn' | 'denied') => void;
   /** The buttons of the pad in hand, `null` for a keyboard. */
-  readonly padLabels: () => { readonly west: string; readonly north: string } | null;
+  readonly padLabels: () => Pick<
+    PadLabels,
+    'west' | 'north' | 'leftTrigger' | 'rightTrigger'
+  > | null;
   readonly readPad: () => Pick<PadDevice, 'buttons'> | null;
   readonly onPhotos: () => void;
 }
@@ -141,6 +147,7 @@ export function createPhoneCamera(options: PhoneCameraOptions): PhoneAppView {
     [WEST, true],
     [NORTH, true],
   ]);
+  const shutterPull = createTriggerPull();
 
   const root = el('div', 'gpc');
   const [left, right] = [el('div', 'gpc-bar'), el('div', 'gpc-bar')];
@@ -168,7 +175,8 @@ export function createPhoneCamera(options: PhoneCameraOptions): PhoneAppView {
   const shoot = el('button', 'gpc-shoot');
   shoot.type = 'button';
   shoot.setAttribute('aria-label', 'Take the picture');
-  shoot.append(el('i'));
+  const shootKey = el('span');
+  shoot.append(el('i'), shootKey);
   shoot.addEventListener('click', shutter);
   left.append(filmKey, poseKey, last);
   // The thumb is on the shutter, with one thing above it and nothing below.
@@ -184,6 +192,7 @@ export function createPhoneCamera(options: PhoneCameraOptions): PhoneAppView {
   const seenName = el('span');
   seen.append(icon('eye', 19), seenName);
   const zoomBox = el('div', 'gpc-zoom');
+  const zoomPull = el('span', 'gpc-pull');
   const readout = el('b');
   const zoomKey = (name: 'minus' | 'plus', says: string, by: number): HTMLButtonElement => {
     const button = el('button');
@@ -196,6 +205,7 @@ export function createPhoneCamera(options: PhoneCameraOptions): PhoneAppView {
     return button;
   };
   zoomBox.append(
+    zoomPull,
     zoomKey('minus', 'Zoom out', 1 / ZOOM_STEP),
     readout,
     zoomKey('plus', 'Zoom in', ZOOM_STEP),
@@ -204,8 +214,17 @@ export function createPhoneCamera(options: PhoneCameraOptions): PhoneAppView {
 
   const isSelfie = (): boolean => out.view === 'selfie';
 
+  const mostZoom = (): number => (isSelfie() ? MOST_ZOOM_SELFIE : MOST_ZOOM);
+
   function zoomBy(factor: number): void {
-    zoomTo = clamp(zoomTo * factor, 1, isSelfie() ? MOST_ZOOM_SELFIE : MOST_ZOOM);
+    zoomTo = clamp(zoomTo * factor, 1, mostZoom());
+  }
+
+  /** The zoom trigger goes the rest of the way in for as long as it is held, and back again. */
+  function zoomNow(): number {
+    const pulled = readPad()?.buttons[LEFT_TRIGGER]?.value ?? 0;
+    const pull = clamp((pulled - TRIGGER_SLACK) / (1 - TRIGGER_SLACK), 0, 1);
+    return zoomTo * (mostZoom() / zoomTo) ** pull;
   }
 
   function relabel(): void {
@@ -217,6 +236,8 @@ export function createPhoneCamera(options: PhoneCameraOptions): PhoneAppView {
     name(filmName, labels === null ? 'C' : labels.north, FILM_LOOKS[film]?.name ?? '');
     name(poseName, labels === null ? 'V' : null, SELFIE_POSES[out.pose] ?? '');
     poseKey.hidden = !isSelfie();
+    shootKey.replaceChildren(...(labels === null ? [] : [keyPicture(labels.rightTrigger)]));
+    zoomPull.replaceChildren(...(labels === null ? [] : [keyPicture(labels.leftTrigger, true)]));
   }
 
   function flip(): void {
@@ -341,6 +362,7 @@ export function createPhoneCamera(options: PhoneCameraOptions): PhoneAppView {
       if (isDown && wasDown.get(index) === false) press();
       wasDown.set(index, isDown);
     }
+    if (shutterPull.step(pad?.buttons[RIGHT_TRIGGER]?.value ?? 0)) shutter();
   }
 
   const aim = (yaw: number, pitch: number): void => {
@@ -391,8 +413,9 @@ export function createPhoneCamera(options: PhoneCameraOptions): PhoneAppView {
     first: () => shoot,
     relabel,
     update(deltaS): void {
-      out.zoom += (zoomTo - out.zoom) * (1 - Math.exp(-deltaS * ZOOM_RATE));
-      if (Math.abs(out.zoom - zoomTo) < 0.002) out.zoom = zoomTo;
+      const zoom = zoomNow();
+      out.zoom += (zoom - out.zoom) * (1 - Math.exp(-deltaS * ZOOM_RATE));
+      if (Math.abs(out.zoom - zoom) < 0.002) out.zoom = zoom;
       const text = `${out.zoom.toFixed(1)}×`;
       if (readout.textContent !== text) readout.textContent = text;
       for (const code of held) {
@@ -448,14 +471,13 @@ export function createPhoneCamera(options: PhoneCameraOptions): PhoneAppView {
           return false;
       }
     },
-    onSticks({ right: aimed, leftTrigger, rightTrigger, deltaS }): boolean {
+    onSticks({ right: aimed, deltaS }): boolean {
       aim(-aimed.x * STICK_RAD_S * deltaS, -aimed.y * STICK_RAD_S * deltaS);
-      const pull = rightTrigger - leftTrigger;
-      if (Math.abs(pull) > 0.05) zoomBy(Math.exp(pull * TRIGGER_RATE * deltaS));
       return true;
     },
     hide(): void {
       letAllGo();
+      shutterPull.hold();
       // The rest of it at once: nobody would be there to finish it.
       while (exposed !== null && exposed.row < SNAPSHOT_HEIGHT) developStrip(exposed);
       if (exposed !== null) finish(exposed);
