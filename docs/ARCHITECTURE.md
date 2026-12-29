@@ -308,6 +308,9 @@ the coarse ground, the index and the far files round the player first, near squa
 them back at 1450 m. The ground of a square is asked for before its houses (`outer/height-tiles.ts` keeps the last few), and a jump on the map waits behind the fade until it is there. Where
 none is loaded the coarse ground answers, so there is a floor everywhere.
 
+Only the index, the coarse ground and the ground beside the player load behind the loading screen. The map's file,
+`lanes.txt` and the outer furniture come once the game is open, so a layer that needs one of them must do without at first.
+
 **What is inside a block** is `layYards` in `outer/bake/yards.ts`: stone from the kerb to the front doors, gardens
 behind homes, lots behind sheds, turf where nobody built. It writes them on the land map of `world/sf-land-map.ts`,
 and `cutLand` puts a fence wherever a garden meets a pavement. The beds, decks and lots are painted by

@@ -56,11 +56,11 @@ bool sfPavedSquare(vec2 at) {
   return ${squareEdges.join(' && ')};
 }
 
-// Where there are gardens behind the houses. Not downtown, not among the sheds south of Market or
-// in the north-east of the Mission, and not along the Bay, where the land was railway until it was
+// Where there are gardens behind the houses. Not downtown or in Chinatown, not among the sheds south
+// of Market or in the north-east of the Mission, and not along the Bay, where the land was railway until it was
 // laboratories.
 bool sfHasYards(vec2 at) {
-  return distance(at, vec2(1650.0, -1200.0)) > 1100.0 && distance(at, vec2(1150.0, 200.0)) > 950.0
+  return distance(at, vec2(1650.0, -1200.0)) > 1500.0 && distance(at, vec2(1150.0, 200.0)) > 950.0
     && distance(at, vec2(20.0, -60.0)) > 420.0 && at.x < 2080.0
     && (at.x < 330.0 || at.x > 1010.0 || at.y < 1150.0 || at.y > 2180.0);
 }

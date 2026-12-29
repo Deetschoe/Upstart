@@ -577,15 +577,17 @@ const LAND_COLOUR = /* glsl */ `${ON_THE_GROUND}
         float on = step(yard, 0.55) * max(open, box(fract(lot), vec2(0.03), vec2(0.97), edge));
         on = mix(on, 0.45, smoothstep(0.25, 0.7, max(edge.x, edge.y)));
         if (on > 0.0 && !sfPavedSquare(at)) {
-          vec3 turf = yard < 0.47 ? vec3(0.13, 0.32, 0.15) : yard < 0.51 ? vec3(0.21, 0.36, 0.18) : vec3(0.42, 0.36, 0.33);
-          if (yard < 0.47) {
-            cityTurf(turf, at, px);
-          } else {
-            turf *= 0.72 + 0.5 * cityNoise(at * 0.8) + 0.3 * near * (cityNoise(at * 9.0) - 0.5);
-          }
+          // Nobody here mows: a yard is concrete with beds in it, or bare earth with a few. The houses
+          // of the model stand a step back from their pavements, and that step looks like this too.
+          vec3 earth = vec3(0.42, 0.36, 0.33) * (0.72 + 0.5 * cityNoise(at * 0.8) + 0.3 * near * (cityNoise(at * 9.0) - 0.5));
+          vec3 turf = yard < 0.5 ? diffuseColor.rgb : earth;
+          float leaf = cityNoise(at * 5.3 + 3.0);
+          float bed = cityNoise(at * 0.42 + 5.0) + 0.18 * near * (leaf - 0.5) + 0.6 * (0.44 - yard);
+          vec3 bush = mix(vec3(0.085, 0.19, 0.085), vec3(0.18, 0.30, 0.11), mix(0.5, smoothstep(0.3, 0.8, leaf), near));
+          turf = mix(turf, bush, smoothstep(0.59, 0.62, bed));
           diffuseColor.rgb = mix(diffuseColor.rgb, turf, on);
         }
-        near *= sfPavedSquare(at) ? 1.0 : 1.0 - on;
+        near *= sfPavedSquare(at) || yard < 0.5 ? 1.0 : 1.0 - on;
       } else {
         sfLots(diffuseColor.rgb, at, px);
         near = 0.0;
@@ -639,7 +641,7 @@ const DISTANT_GROUND_COLOUR = /* glsl */ `
         diffuseColor.rgb *= 0.96;
       } else if (sfHasYards(at)) {
         float yard = cityNoise(at * vec2(0.038, 0.026) + 7.3);
-        vec3 turf = mix(vec3(0.13, 0.32, 0.15), vec3(0.42, 0.36, 0.33), smoothstep(0.45, 0.52, yard));
+        vec3 turf = mix(vec3(0.24, 0.27, 0.19), vec3(0.36, 0.33, 0.28), smoothstep(0.42, 0.52, yard));
         diffuseColor.rgb = mix(diffuseColor.rgb, turf, 0.6 * (1.0 - smoothstep(0.52, 0.58, yard)));
       } else {
         diffuseColor.rgb = vec3(0.23, 0.205, 0.21) * (0.9 + 0.2 * cityHash(floor(at / vec2(26.0, 19.0))));
