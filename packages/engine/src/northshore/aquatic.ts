@@ -317,6 +317,7 @@ export function aquaticPark(sight: SightHost): Sight {
     doors: [],
     paint: () => paintNorth(sight.picture),
     yard: (night) => yard(sight, night),
+    isLitByNight: true,
     halls: {},
   };
 }

@@ -206,6 +206,7 @@ export function fortMason(sight: SightHost): Sight {
     doors,
     paint: () => paintNorth(sight.picture),
     yard: (night) => yard(sight, night),
+    isLitByNight: true,
     halls: { founders: (night) => foundersHall(sight, hall, night) },
   };
 }

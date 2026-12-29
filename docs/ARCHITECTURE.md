@@ -401,7 +401,7 @@ the first two scripts: after either changes, bake the model first and then the s
 `coast` and `south`. It is lists of outlines in the game's metres:
 
 - `houses`: no building whose middle is inside is put up. `streets`: no street or path is laid inside, and one from
-  outside ends at the line. `furniture`: no tree, lamp or bench.
+  outside ends at the line. `furniture`: no tree, lamp or bench. `treeless`: open land with benches and lamps.
 - `level`: ground made flat at `y`, back to what it was over `fadeM`. The points of the ground are 26 m by 19 m
   apart, so stairs, walls and kerbs are for the area's own meshes.
 - `sheds`: what the city lists as a home inside is a shed, with tar round it instead of gardens. `ground`: what the

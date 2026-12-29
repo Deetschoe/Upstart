@@ -54,6 +54,7 @@ interface Live {
   job: Building<void> | null;
   isPainted: boolean;
   yard: Yard | null;
+  isYardByNight: boolean;
   doors: StreetDoors | null;
 }
 
@@ -94,6 +95,8 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
   /** Where the player last had the floor of a hall under him. */
   const footing = { x: 0, z: 0 };
   let isMeasuring = false;
+  /** A new yard is measured on the bare ground, not on the floors of the one it replaces. */
+  let isYardIgnored = false;
   let isWalking = false;
   let frameNow: WorldFrame | null = null;
   let streetBefore: number | null = null;
@@ -135,11 +138,46 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
       yield;
     }
     if (at.yard === null && at.sight.yard !== undefined) {
-      const yard = yield* at.sight.yard(isNight());
+      at.isYardByNight = isNight();
+      const yard = yield* at.sight.yard(at.isYardByNight);
       at.yard = yard;
       if (inside === null) show(yard, `round ${at.site.id}`);
       else for (const mesh of yard.meshes) budget.addMergedStatic(mesh.name, mesh, at.site.id);
     }
+  }
+
+  const isYardInUse = (yard: Yard): boolean =>
+    yard.inSeat === true || yard.isSteering === true || yard.busy === true;
+
+  /** The lamps come on, and go out, for whoever stands there while it happens too. */
+  function* changeYard(at: Live, before: Yard, build: NonNullable<Sight['yard']>): Building<void> {
+    const night = isNight();
+    const work = build(night);
+    const next = (): IteratorResult<void, Yard> => {
+      isYardIgnored = true;
+      try {
+        return work.next();
+      } finally {
+        isYardIgnored = false;
+      }
+    };
+    let piece = next();
+    while (piece.done !== true) {
+      yield;
+      piece = next();
+    }
+    const yard = piece.value;
+    // Nobody has the thing he sits on taken away: there is another try once he is up.
+    if (isYardInUse(before)) {
+      scrap(yard);
+      return;
+    }
+    hide(before);
+    scrap(before);
+    at.yard = yard;
+    at.isYardByNight = night;
+    if (inside === null) show(yard, `round ${at.site.id}`);
+    else for (const mesh of yard.meshes) budget.addMergedStatic(mesh.name, mesh, at.site.id);
   }
 
   function* putUpHall(at: Live, name: string): Building<void> {
@@ -161,6 +199,15 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
   /** The next thing worth building, if there is one. */
   function nextJob(at: Live, frame: WorldFrame): Building<void> | null {
     if (!at.isPainted || (at.yard === null && at.sight.yard !== undefined)) return putUp(at);
+    const { yard, sight } = at;
+    if (
+      sight.isLitByNight === true &&
+      sight.yard !== undefined &&
+      yard !== null &&
+      at.isYardByNight !== isNight() &&
+      !isYardInUse(yard)
+    )
+      return changeYard(at, yard, sight.yard);
     const { x, z } = frame.player;
     const isNear =
       inside !== null ||
@@ -241,6 +288,7 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
           job: null,
           isPainted: false,
           yard: null,
+          isYardByNight: false,
           doors: null,
         };
       })
@@ -583,7 +631,8 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
       if (live === null || isMeasuring) return null;
       isMeasuring = true;
       try {
-        return live.doors?.landAt(x, z) ?? live.yard?.landAt?.(x, z) ?? null;
+        const laid = live.doors?.landAt(x, z) ?? null;
+        return laid ?? (isYardIgnored ? null : (live.yard?.landAt?.(x, z) ?? null));
       } finally {
         isMeasuring = false;
       }

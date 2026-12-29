@@ -132,5 +132,7 @@ export interface Sight {
   /** What is painted, one stretch at a time. Before anything else. */
   paint(): Building<void>;
   readonly yard?: (night: boolean) => Building<Yard>;
+  /** The yard by night is another than by day, so it is built again at dusk and at dawn. */
+  readonly isLitByNight?: boolean;
   readonly halls: Readonly<Record<string, (night: boolean) => Building<Hall>>>;
 }

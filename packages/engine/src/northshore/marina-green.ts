@@ -237,12 +237,15 @@ const facing = ([x, z]: Spot2, [tx, tz]: Spot2, more: Partial<Role> = {}): Role 
 });
 const beside = (path: readonly Spot2[], by: number): Spot2[] => path.map(([x, z]) => [x, z + by]);
 
-const ROLES: readonly Role[] = Object.freeze([
+/** They go home when it is dark, and take the kites and the disc with them. */
+const PLAYERS: readonly Role[] = Object.freeze([
   ...FLYERS.map(([x, z], i) => facing([x, z], [x + 5, z - 1], { isChild: i % 3 === 1 })),
   facing([-1814.6, -3087], [-1780, -3094]),
   facing([-1652.4, -3109], [-1620, -3116]),
   facing(THROWERS[0], THROWERS[1]),
   facing(THROWERS[1], THROWERS[0]),
+]);
+const ROLES: readonly Role[] = Object.freeze([
   // They run along the water, and others walk there.
   { doing: 'stroll', path: PATH, yaw: 0, mps: 3.1 },
   { doing: 'stroll', path: [...beside(PATH, 2)].reverse(), yaw: 0, mps: 3.4 },
@@ -336,8 +339,7 @@ function* yard({ host }: SightHost, night: boolean): Building<Yard> {
     'marina-movers',
     HERE,
     [
-      ...kites,
-      disc(ground),
+      ...(night ? [] : [...kites, disc(ground)]),
       ...dog([-1824, -3090], [13, 4], 0xb98a4e, 0.5, 2, ground),
       ...dog([-1582, -3115], [15, 5], 0x3a332e, 0.58, 8, ground),
       ...dog([-1690, -3112], [18, 6], 0xe6dcc8, 0.44, 11, ground),
@@ -345,7 +347,7 @@ function* yard({ host }: SightHost, night: boolean): Building<Yard> {
       sailor([-1250, -3600], [-1950, -3390], 260, 120, WATER_Y),
       sailor([-2300, -3700], [-1700, -3480], 230, 60, WATER_Y),
     ],
-    strings,
+    night ? [] : strings,
   );
   yield;
   const court = ground(...COURT);
@@ -365,7 +367,7 @@ function* yard({ host }: SightHost, night: boolean): Building<Yard> {
     companies: [
       {
         laid: layOut({ x: 0, y: 0, z: 0 }, 0),
-        roles: ROLES,
+        roles: night ? ROLES : [...PLAYERS, ...ROLES],
         pieceOf: ({ path }) => {
           const part = partAt(path[0]?.[0] ?? 0, path[0]?.[1] ?? 0);
           return part === 3 ? 1 : 0;
@@ -399,6 +401,7 @@ export function marinaGreen(sight: SightHost): Sight {
     doors: [],
     paint: () => paintNorth(sight.picture),
     yard: (night) => yard(sight, night),
+    isLitByNight: true,
     halls: {},
   };
 }

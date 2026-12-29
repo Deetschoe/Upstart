@@ -327,7 +327,8 @@ function* yard({ host }: SightHost, night: boolean): Building<Yard> {
   const known = (x: number, z: number): number =>
     z < -3180 ? 3.4 : x < -4300 ? 3.6 : z > -2895 ? 3.9 : 2.2;
   const ground: Ground = (x, z) => groundOr(host, x, z, known(x, z), 4);
-  const { movers, lines } = surfers();
+  // Nobody is out on the water behind a kite after dark.
+  const { movers, lines } = night ? { movers: [], lines: [] } : surfers();
   const moving = createMovers(
     host,
     'crissy-movers',
@@ -397,6 +398,7 @@ export function crissyField(sight: SightHost): Sight {
     doors: [],
     paint: () => paintNorth(sight.picture),
     yard: (night) => yard(sight, night),
+    isLitByNight: true,
     halls: {},
   };
 }
