@@ -197,8 +197,18 @@ describe.skipIf(!existsSync(content('outer/furniture.bin')))('the lamps round th
     const [model, outer] = [await lamps('furniture.bin'), await lamps('outer/furniture.bin')];
     expect(model.length).toBeGreaterThan(1000);
     expect(outer.length).toBeGreaterThan(5000);
+    // Only those in the same 14 m strip or in one beside it can be under 14 m away.
+    const strips = new Map<number, (readonly [number, number])[]>();
+    for (const lamp of model) {
+      const strip = Math.floor(lamp[0] / 14);
+      strips.set(strip, [...(strips.get(strip) ?? []), lamp]);
+    }
     const tooClose = outer.filter(([ax, az]) =>
-      model.some(([bx, bz]) => Math.abs(bx - ax) < 14 && Math.hypot(bx - ax, bz - az) < 13.9),
+      [-1, 0, 1].some((side) =>
+        strips
+          .get(Math.floor(ax / 14) + side)
+          ?.some(([bx, bz]) => Math.hypot(bx - ax, bz - az) < 13.9),
+      ),
     );
     expect(tooClose).toEqual([]);
   });

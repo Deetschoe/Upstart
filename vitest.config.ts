@@ -14,6 +14,9 @@ export default defineConfig({
       '{src,packages/*/src,pipeline/src,server/src,server/cloudflare/src,scripts}/**/*.test.ts',
     ],
     environment: 'node',
+    // Several tests play hours of the game through. They take seconds here and a few times
+    // that on a busy or slower machine, where the default of 5 s says nothing about the code.
+    testTimeout: 30_000,
     // Scaffold packages legitimately have no tests yet. The shared contracts do,
     // and CI would notice if that suite vanished.
     passWithNoTests: true,
