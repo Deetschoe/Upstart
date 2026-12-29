@@ -20,6 +20,7 @@ import { palms } from './park-plan.js';
 import { deckOf, drawParklet, parklets } from './parklets.js';
 import { rampOf, type House, type Place } from './place.js';
 import { palmTree, planeTree, streetTree } from './planting.js';
+import { nameOver } from './shop-names.js';
 import { isTaken } from '../valencia/fronts.js';
 
 export const TILE_COLS = 3;
@@ -37,13 +38,6 @@ const BIKE_GREEN = 0x3f8f63;
 const STEEL = 0x4b5054;
 const LAMP = 0xffe2ad;
 
-/** Invented, every one. Painted over the shops, and short enough to be read from a car. */
-const NAMES: readonly string[] = Object.freeze([
-  'FOG & SONS', 'TWO PLUMS', 'EL PATO AZUL', 'MOTH BOOKS', 'NIGHT BREAD', 'LUCKY SOCK', 'CASA LIMON',
-  'VINYL HOUR', 'THE SLOW CUP', 'PAPER FOX', 'HILL & HULL', 'TACO COMET', 'SOFT SERVE', 'OLD KEYS',
-  'BIKE ODDITY', 'FERN HOUSE', 'KARL WASH', 'LA PALOMA', 'SECOND LAMP', 'PIE COUNTRY', 'DR. CACTUS',
-  'GOOD CHAIR', 'MARIPOSA', 'TINY OVEN',
-]); // prettier-ignore
 const CLOTH: readonly number[] = Object.freeze([
   0xb8412f, 0x2f6f6a, 0xe0b13c, 0x37508c, 0x7a3b5e, 0x3f7a45, 0xe8dfc8, 0xd9713a,
 ]);
@@ -428,8 +422,8 @@ function front(shape: Shape, house: House): void {
         0xefe6d3,
       );
     }
-    if (n % 5 < 3) {
-      const name = pick(NAMES, Math.floor(n / 3) + lot.slot, 'TWO PLUMS');
+    const name = nameOver(lot);
+    if (name !== null) {
       const high = Math.min(0.42, (wide - 1.6) / lineWidth(name));
       const [bx, bz] = at(wide / 2, 0.08);
       const board = high * lineWidth(name) + 0.7;
