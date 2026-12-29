@@ -33,6 +33,7 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 
+import { BIKEWAY_GLSL, DIVISION, MARK } from './bikeway.js';
 import { MAX_LAMPS } from './city-lamps.js';
 import { BAY_DRIFT, BAY_NOW_GLSL } from '../bay/fog.js';
 import { AIR_WASH, SKY_OVER } from './sky-paint.js';
@@ -239,6 +240,7 @@ float stripes(float x, float period, float on, float w) {
 }
 
 ${STREET_GLSL}
+${BIKEWAY_GLSL}
 ${WALL_GLSL}
 // The windows of one storey: x across the bay, y above the floor.
 void cityWindow(
@@ -721,14 +723,19 @@ void cityStreet(inout vec3 colour) {
   // Seen from above, which is the only way to see a street, this says which side is on the right.
   float hand = sign(dFdx(mouth) * dFdy(across) - dFdy(mouth) * dFdx(across));
 
+  bool divided = kind < 6.5 && vSurfaceB.y > ${(MARK - 0.05).toFixed(2)};
+
   if (kind < 5.5) {
-    cityCarriageway(colour, across, along, width, mouth, across * hand, step(0.0, mouth), 0.0, w, at, px);
+    cityCarriageway(colour, across, along, width, mouth, across * hand, step(0.0, mouth), 0.0,
+      divided ? ${(DIVISION.kerbM - DIVISION.bikeM).toFixed(2)} : 2.3, w, at, px);
+    if (divided) cityBikeway(colour, across, along, mouth, sign(across) * sign(vSurfaceB.z), w, at, px);
   } else if (kind < 6.5 || (kind > 7.5 && mouth < 0.0 && other > 2.9)) {
     // Including a footpath that was mapped straight over a junction.
     colour = cityAsphalt(at, px);
+    if (divided) cityBikeway(colour, across, along, -1.0, 1.0, w, at, px);
   } else if (kind < 7.5 && mouth < 0.0) {
     // Where a pavement runs on across the mouth of a side street it is that street's crossing.
-    cityCarriageway(colour, vSurfaceB.z, along, other, max(across, 0.01), 0.0, 0.0, 0.0, vec2(cw, w.x), at, px);
+    cityCarriageway(colour, vSurfaceB.z, along, other, max(across, 0.01), 0.0, 0.0, 0.0, 2.3, vec2(cw, w.x), at, px);
   } else {
     vec2 p = vec2(along, across);
     colour = cityConcrete(colour, p, at, w.yx, 1.5, px);

@@ -25,6 +25,16 @@ const CORNER_M = 13;
 const APART_M = 9;
 const KINDS: readonly VehicleKind[] = ['sedan', 'hatch', 'sedan', 'hatch', 'pickup'];
 
+/** A painted space, and the way a car stands in it. */
+export interface Space {
+  readonly x: number;
+  readonly z: number;
+  readonly headingRad: number;
+}
+/** Every other car looks for one of these first, and wants this much of it empty. */
+const SPACE_SHARE = 0.5;
+const SPACE_FREE_M = 3.4;
+
 export interface Kerb {
   step(
     deltaS: number,
@@ -40,6 +50,7 @@ export function createKerb(
   isRoadAt: (x: number, z: number) => boolean,
   heightAt: (x: number, z: number) => number,
   random: () => number = Math.random,
+  spacesNear: (x: number, z: number, withinM: number) => readonly Space[] = () => [],
 ): Kerb {
   const near: Lane[] = [];
   const at = { x: 0, y: 0, z: 0 };
@@ -54,6 +65,11 @@ export function createKerb(
   ): void {
     near.length = 0;
     graph.near(watcher.x, watcher.z, WITHIN_M, near);
+    const spaces = spacesNear(watcher.x, watcher.z, WITHIN_M);
+    if (spaces.length > 0 && random() < SPACE_SHARE) {
+      trySpace(spaces, watcher, drive, obstacles);
+      return;
+    }
     const roomy = near.filter(
       ({ index, kerbM, lengthM, speedMps }) =>
         index === 0 && kerbM >= PARKING_KERB_M && lengthM > CORNER_M * 2.5 && speedMps < 16,
@@ -77,6 +93,32 @@ export function createKerb(
     car.x -= Math.cos(car.headingRad) * side;
     car.z += Math.sin(car.headingRad) * side;
     if (!isRoadAt(car.x, car.z)) return;
+    stand(car);
+    taking.park(car);
+  }
+
+  /** Into the middle of a painted space, where the street has them. */
+  function trySpace(
+    spaces: readonly Space[],
+    watcher: Watcher,
+    drive: Drive,
+    obstacles: readonly Obstacle[],
+  ): void {
+    const space = spaces[Math.floor(random() * spaces.length)];
+    const kind = KINDS[Math.floor(random() * KINDS.length)];
+    const [lane] = near;
+    if (space === undefined || kind === undefined || lane === undefined) return;
+    const { x, z, headingRad } = space;
+    const away = Math.hypot(x - watcher.x, z - watcher.z);
+    if (away < 20 || (away < SEEN_M && watcher.sees(x, heightAt(x, z) + 1, z, 5))) return;
+    if (taking.cars.some((car) => Math.hypot(car.x - x, car.z - z) < APART_M)) return;
+    if (obstacles.some((one) => Math.hypot(one.x - x, one.z - z) < SPACE_FREE_M + one.radiusM))
+      return;
+    if (!isRoadAt(x, z)) return;
+    looks += 1;
+    const car = drive.add(kind, lane, 0, looks + Math.floor(random() * 90));
+    drive.remove(car);
+    Object.assign(car, { x, z, headingRad });
     stand(car);
     taking.park(car);
   }

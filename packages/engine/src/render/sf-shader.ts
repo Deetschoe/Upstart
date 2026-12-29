@@ -162,7 +162,7 @@ void sfStreet(inout vec3 colour, vec2 at, float px) {
   float mouth = min(behind, ahead);
   if (behind + ahead < 16.0) mouth = min(mouth, 0.0);
   cityCarriageway(colour, across, behind, half_, mouth, starts ? across : -across, 1.0 - turned,
-    sfFlag(flags, 1.0), w, at, px);
+    sfFlag(flags, 1.0), 2.3, w, at, px);
 }
 
 // The model has no lamp posts, and a street lit evenly from end to end looks like it is indoors. So

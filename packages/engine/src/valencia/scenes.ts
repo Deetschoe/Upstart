@@ -4,7 +4,7 @@
  */
 
 import { hash2 } from '../airport/hash.js';
-import { parklets } from '../district/parklets.js';
+import { PARKLET_TABLE_M, parklets } from '../district/parklets.js';
 import type { Place } from '../district/place.js';
 import { toPlan } from '../district/plan.js';
 import { ball } from '../sights/shapes.js';
@@ -29,7 +29,7 @@ const between = (minutes: number, from: number, to: number): boolean => {
 // --- Tables --------------------------------------------------------------------------------------
 
 /** The middle of a table on a deck, from the middle of the road, and its three places along it. */
-const TABLE_U = 6.52;
+const TABLE_U = PARKLET_TABLE_M;
 const TABLES: readonly number[] = Object.freeze([-1.9, 0.2, 2.1]);
 const SEAT_M = 0.68;
 

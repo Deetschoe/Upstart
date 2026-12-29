@@ -1533,7 +1533,8 @@ behind the fade until the ground is there.
 
 ### Dolores Park and the edge of the Mission
 
-South of 17th, Valencia goes on to 24th: bike lanes, parklets, painted side walls, and some forty of the shops
+South of 17th, Valencia goes on to 24th: a green lane for bicycles each way with a hatched strip to the painted
+parking spaces, parklets, painted side walls, and some forty of the shops
 that are really there, each with its own front and its window full of what it sells. They light up in the evening
 and close at their own hours. People eat in the parklets under strings of lamps, somebody plays the guitar, dogs are
 walked, and in the morning there is a line outside the bakery. After two at night it is quiet. Dolores Street has palms down its middle, and between 18th, 20th, Dolores and Church is

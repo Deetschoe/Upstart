@@ -9,6 +9,7 @@
  */
 
 import { hash2 } from '../airport/hash.js';
+import { DIVISION } from '../render/bikeway.js';
 
 /** Where Valencia crosses the model's southern edge. */
 export const ORIGIN = Object.freeze({ x: -217, z: 1867 });
@@ -85,7 +86,7 @@ const HILL_V = 668.5;
 
 const CHURCH = ns('Church', CHURCH_U, 6.2, 3.6);
 const DOLORES: Street = { ...ns('Dolores', DOLORES_U, 10.6, 4), median: 2.4 };
-export const VALENCIA = ns('Valencia', VALENCIA_U, 7.4, 4.4);
+export const VALENCIA = ns('Valencia', VALENCIA_U, DIVISION.kerbM, 4.4);
 
 export const STREETS_NS: readonly Street[] = Object.freeze([
   { ...ns('Sanchez', SANCHEZ_U, 5, 3), lane: true },

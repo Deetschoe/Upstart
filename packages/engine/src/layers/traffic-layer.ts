@@ -8,6 +8,7 @@ import { Frustum, Matrix4, Vector3, Sphere } from 'three';
 import { FRIEND_ROOM_CAPACITY } from '@upstart/shared';
 
 import { clamp } from '../core/math.js';
+import { spacesNear } from '../district/bays.js';
 import { insideM } from '../district/edge.js';
 import { besideRoads } from '../district/roads.js';
 import { pedestrians, reportCars, reportLeftCars } from '../people/presence.js';
@@ -803,6 +804,8 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     taking,
     isOpenRoad,
     (x, z) => host.wheelAt?.(x, z) ?? host.streetAt(x, z),
+    Math.random,
+    (x, z, withinM) => (world === null ? [] : spacesNear(world === 'mission', x, z, withinM)),
   );
 
   // ---- solid -----------------------------------------------------------------

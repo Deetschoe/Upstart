@@ -185,6 +185,9 @@ doors and where a visit begins, `keypad.ts` the lock, `stairs.ts`, `flat.ts` and
 `work-hours.ts`, because the rules, the offices and the laptop all ask.
 Where the city model's last streets stop short of it, `sfMission` in `render/sf-ground-shader.ts` paints the
 missing road and pavement on the model's own land, and `BARE` in `plan.ts` lists the frontages it left empty.
+How Valencia is divided, lane, green lane, buffer and parking, is `DIVISION` in `render/bikeway.ts`, which also
+paints it: in the material of the road, not as geometry on top. The traffic, the riders, the parklets and the
+spaces in `district/bays.ts` read the same numbers, and cars left at that kerb stand in those spaces.
 `yardsOf` in `plan.ts` says what lies behind the houses: `mesh.ts` lays one patch of ground for each garden, and
 puts floors, sheds and trees on it only close by.
 

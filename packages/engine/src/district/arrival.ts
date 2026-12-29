@@ -9,6 +9,8 @@ import type { RoadLine } from '../runtime/world-layer.js';
 import { pushOut, type Blocker } from '../world/blockers.js';
 import { streetSpot } from '../world/spawn.js';
 
+import { baysBeside } from './bays.js';
+
 export interface Stood {
   readonly x: number;
   readonly z: number;
@@ -26,11 +28,13 @@ export interface Start {
 const KERB_REACH_M = 8;
 const KERB_STEP_M = 0.25;
 /** From the kerb to the middle of a parked car, and half of one with room to spare. */
-const CAR_IN_M = 1.4;
+const CAR_IN_M = 1.2;
 const CAR_HALF_WIDTH_M = 1;
 /** Along the street from the player: beside them, or a car's length up or down. */
 const CAR_ALONG_M = [2.5, -2.5, 6, -6] as const;
 const CAR_CORNERS_M = [-1.9, 0, 1.9] as const;
+/** On Valencia the car goes into a painted space, and this far along the street for one. */
+const BAY_REACH_M = 9;
 
 /** A body with air round it, and how far from the middle of a road its pavement can be. */
 const BODY_M = 0.6;
@@ -97,6 +101,16 @@ export function kerbBeside(
     x: at.x + cos * across + sin * along,
     z: at.z - sin * across + cos * along,
   });
+  const hasRoom = (x: number, z: number): boolean =>
+    CAR_CORNERS_M.every((nose) => {
+      const p = { x: x + sin * nose, z: z + cos * nose };
+      return (
+        surfaceAt(p.x, p.z) === 'road' &&
+        blockers.every((blocker) => pushOut(p.x, p.z, CAR_HALF_WIDTH_M, blocker) === null)
+      );
+    });
+  const bay = baysBeside(at.x, at.z, BAY_REACH_M).find(({ x, z }) => hasRoom(x, z));
+  if (bay !== undefined) return { x: bay.x, z: bay.z, headingRad: bay.headingRad };
   for (const side of [1, -1]) {
     for (const along of CAR_ALONG_M) {
       let kerb = 0;
@@ -106,15 +120,8 @@ export function kerbBeside(
       };
       while (kerb < KERB_REACH_M && !isRoad()) kerb += KERB_STEP_M;
       if (kerb === 0 || kerb >= KERB_REACH_M) continue;
-      const across = side * (kerb + CAR_IN_M);
-      const hasRoom = CAR_CORNERS_M.every((nose) => {
-        const p = spot(across, along + nose);
-        return (
-          surfaceAt(p.x, p.z) === 'road' &&
-          blockers.every((blocker) => pushOut(p.x, p.z, CAR_HALF_WIDTH_M, blocker) === null)
-        );
-      });
-      if (hasRoom) return { ...spot(across, along), headingRad };
+      const { x, z } = spot(side * (kerb + CAR_IN_M), along);
+      if (hasRoom(x, z)) return { x, z, headingRad };
     }
   }
   return null;
