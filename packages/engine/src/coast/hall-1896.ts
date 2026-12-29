@@ -294,6 +294,24 @@ function flag(steel: Steel, x: number, y: number, z: number): void {
   }
 }
 
+/** How much of the light of the lamps gets to a place under the roof. */
+function lampLight(x: number, y: number, z: number): number {
+  if (x < hall.x0 || x > hall.x1 || z < hall.z0 || z > hall.z1 || y > SPRING_Y + RISE_M) return 0;
+  const bay = (z - hall.z0) / BAY_M;
+  const along = (bay - Math.min(BAYS - 1, Math.max(1, Math.round(bay)))) * BAY_M;
+  const across = Math.min(...[1, 2].map((row) => Math.abs(x - (ROWS[row - 1]! + ROWS[row]!) / 2)));
+  return 0.17 + 0.5 * Math.exp(-(along * along + across * across) / 60);
+}
+/** The hall, with the evening in it as well. */
+export function* litHall(steel: Steel): Building<Blocker[]> {
+  const work = buildHall(steel);
+  for (;;) {
+    const step = steel.lit(lampLight, 0xffc27a, () => work.next());
+    if (step.done === true) return step.value;
+    yield;
+  }
+}
+
 /** Two poles with a red band wound round them and a lamp on top. */
 const BARBER = Object.freeze([-152, -118]);
 function poles(steel: Steel): Blocker[] {
@@ -312,7 +330,7 @@ function poles(steel: Steel): Blocker[] {
 }
 
 /** Stops for breath, for it is much: what one bumps into comes back at the end. */
-export function* buildHall(steel: Steel): Building<Blocker[]> {
+function* buildHall(steel: Steel): Building<Blocker[]> {
   const { x0, z0, x1, z1 } = hall;
   const solids: Blocker[] = tankEdges();
   const wall = (a: readonly [number, number], b: readonly [number, number], foot: number, top: number, hex: number): void => {

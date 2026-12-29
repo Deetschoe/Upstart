@@ -27,6 +27,43 @@ export function block(
   steel.quad(head[0]!, head[1]!, head[2]!, head[3]!, top, glow);
 }
 
+/** A round bar with both its ends, for what is looked at from close by. */
+export function rod(
+  steel: Steel,
+  from: Point,
+  to: Point,
+  thick: number,
+  hex: number,
+  sides = 6,
+  ends = hex,
+): void {
+  steel.bar(from, to, thick, hex, sides);
+  const [dx, dy, dz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+  const long = Math.hypot(dx, dy, dz) || 1;
+  const flat = Math.hypot(dx, dz);
+  // The same corners as `Steel.bar` has.
+  const side: Point = flat < 1e-3 ? [1, 0, 0] : [-dz / flat, 0, dx / flat];
+  const [fx, fy, fz] = [dx / long, dy / long, dz / long];
+  const up: Point = [
+    side[1] * fz - side[2] * fy,
+    side[2] * fx - side[0] * fz,
+    side[0] * fy - side[1] * fx,
+  ];
+  const reach = (sides === 4 ? Math.SQRT1_2 : 0.5) * thick;
+  const ring = (at: Point): Point[] =>
+    Array.from({ length: sides }, (_, n): Point => {
+      const turn = ((n + 0.5) / sides) * Math.PI * 2;
+      const [a, b] = [Math.cos(turn) * reach, Math.sin(turn) * reach];
+      return [
+        at[0] + side[0] * a + up[0] * b,
+        at[1] + side[1] * a + up[1] * b,
+        at[2] + side[2] * a + up[2] * b,
+      ];
+    });
+  steel.lid(ring(from), ends);
+  steel.lid(ring(to).reverse(), ends);
+}
+
 /** A piece of wall between two places, with a top that can slope. Solid up to its lower end. */
 export function wallPiece(
   steel: Steel,

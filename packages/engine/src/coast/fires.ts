@@ -11,7 +11,7 @@ import type { Spot } from '../sights/scene.js';
 import { noise, playSound, sound } from '../sights/sounds.js';
 import type { Blocker } from '../world/blockers.js';
 import { shoreAt } from './coast-plan.js';
-import { boulder } from './masonry.js';
+import { boulder, rod } from './masonry.js';
 import { chance, mix, smooth, type CoastNow } from './part.js';
 
 export const FIRES = Object.freeze({
@@ -63,8 +63,18 @@ export function buildFireRings(
     for (const a of [0.9, 2.15, 3.4, 4.9]) {
       const at = a + z;
       const [lx, lz] = [x + Math.sin(at) * (FIRES.seatM + 0.08), z + Math.cos(at) * (FIRES.seatM + 0.08)]; // prettier-ignore
+      // The free one is the thickest, as high as the player's knees when he sits.
+      const [wide, high] = a > 4 ? [0.56, 0.23] : [0.4, 0.18];
       const [ux, uz] = [Math.cos(at) * 0.75, -Math.sin(at) * 0.75];
-      steel.bar([lx - ux, y + 0.18, lz - uz], [lx + ux, y + 0.18, lz + uz], 0.4, 0x9b8a74, 6);
+      rod(
+        steel,
+        [lx - ux, y + high, lz - uz],
+        [lx + ux, y + high, lz + uz],
+        wide,
+        0x9b8a74,
+        6,
+        0xc9b592,
+      );
     }
     solids.push({ minX: x - 0.75, maxX: x + 0.75, minZ: z - 0.75, maxZ: z + 0.75, maxY: y + 0.7 });
   }
@@ -224,7 +234,9 @@ export function createFires(host: WorldHost, smoke: Material): FirePart {
         run(): void {
           // The fourth log is always free, and has the ocean behind the flames.
           const a = 4.9 + fire.z;
-          const [x, z] = [fire.x + Math.sin(a) * FIRES.seatM, fire.z + Math.cos(a) * FIRES.seatM];
+          // He sits in front of where he stands.
+          const back = FIRES.seatM + 0.36;
+          const [x, z] = [fire.x + Math.sin(a) * back, fire.z + Math.cos(a) * back];
           host.movePlayer({ x, z, headingRad: a + Math.PI }, fire.y);
           isSitting = true;
           host.sit?.(true);

@@ -8,7 +8,7 @@ import type { Point, Steel } from '../bridge/steel.js';
 import type { Building } from '../sights/scene.js';
 import type { Blocker } from '../world/blockers.js';
 import { DUNES_Z, shoreAt } from './coast-plan.js';
-import { boulder, wallPiece } from './masonry.js';
+import { boulder, rod, wallPiece } from './masonry.js';
 import { chance, mix, shade } from './part.js';
 import { LANE_M, roadX } from './park-road.js';
 
@@ -194,7 +194,7 @@ function parkThing(
   const dark = shade(LOG, 0.55);
   if (kind === 0) {
     // Half a trunk on two short ones.
-    steel.bar([x, y + 0.42, z - 1.6], [x, y + 0.42, z + 1.6], 0.5, LOG, 7);
+    rod(steel, [x, y + 0.42, z - 1.6], [x, y + 0.42, z + 1.6], 0.5, LOG, 7);
     steel.lid(Array.from({ length: 7 }, (_, n): Point => [x + Math.cos((n / 7) * 6.283) * 0.24, y + 0.42 + Math.sin((n / 7) * 6.283) * 0.24, z + 1.6]), 0xd3bd94); // prettier-ignore
     steel.lid(Array.from({ length: 7 }, (_, n): Point => [x - Math.cos((n / 7) * 6.283) * 0.24, y + 0.42 + Math.sin((n / 7) * 6.283) * 0.24, z - 1.6]), 0xd3bd94); // prettier-ignore
     for (const s of [-1, 1]) steel.bar([x - 0.35, y + 0.1, z + s], [x + 0.35, y + 0.1, z + s], 0.3, dark, 5); // prettier-ignore
@@ -203,7 +203,7 @@ function parkThing(
   if (kind === 1) {
     // Hammocks between posts.
     const inks = [0xe4704a, 0x2f8a98, 0xf2c14e];
-    for (let k = 0; k < 4; k += 1) steel.bar([x, y - 0.3, z + (k - 1.5) * 3], [x, y + 2, z + (k - 1.5) * 3], 0.2, dark, 6); // prettier-ignore
+    for (let k = 0; k < 4; k += 1) rod(steel, [x, y - 0.3, z + (k - 1.5) * 3], [x, y + 2, z + (k - 1.5) * 3], 0.2, dark, 6); // prettier-ignore
     for (let k = 0; k < 3; k += 1) {
       const from = z + (k - 1.5) * 3;
       const sag = (t: number): number => y + 1.45 - Math.sin(t * Math.PI) * 0.85;

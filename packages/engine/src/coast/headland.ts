@@ -172,6 +172,7 @@ function bore(steel: Steel): void {
   const place = (z: number, [off, up]: readonly [number, number]): Point => [
     tunnelX(z) + off, TUNNEL.floorY + up, z,
   ]; // prettier-ignore
+  const thick = ([off, up]: readonly [number, number]): readonly [number, number] => [off * 1.55, up < 0 ? up : up * 1.2]; // prettier-ignore
   stops.slice(1).forEach((z, n) => {
     const from = stops[n]!;
     const light = daylight((from + z) / 2);
@@ -184,10 +185,30 @@ function bore(steel: Steel): void {
         shade(blend(OCHRE, DARK, 0.5 + 0.5 * chance(n * 7 + k)), light * (0.8 + 0.3 * chance(n + k * 3))),
       ); // prettier-ignore
     }
+    // And rock behind it, for a lens that is pressed against the wall.
+    for (let k = 1; k < here.length; k += 1) {
+      if (Math.abs((from + z) / 2 - TUNNEL.cleftZ) < 4 && k < 4) continue;
+      steel.quad(
+        place(from, thick(here[k - 1]!)), place(z, thick(there[k - 1]!)), place(z, thick(there[k]!)), place(from, thick(here[k]!)),
+        shade(DARK, light * 0.5),
+      ); // prettier-ignore
+    }
     const wet = shade(blend(0x5d5347, 0x6f7f86, chance(n * 3) * 0.7), light);
     const last = here.length - 1;
-    steel.quad(place(from, [here[0]![0], 0]), place(from, [here[last]![0], 0]), place(z, [there[last]![0], 0]), place(z, [there[0]![0], 0]), wet); // prettier-ignore
+    // Under the rock behind the lining too, but for the side where the sea comes in.
+    const [west, east] = [Math.abs((from + z) / 2 - TUNNEL.cleftZ) < 4 ? 1 : 1.55, 1.55];
+    steel.quad(place(from, [here[0]![0] * west, 0]), place(from, [here[last]![0] * east, 0]), place(z, [there[last]![0] * east, 0]), place(z, [there[0]![0] * west, 0]), wet); // prettier-ignore
   });
+  // Between the two, at either mouth: closed, whichever side the lens is on.
+  for (const z of [stops[0]! - 0.15, HEADLAND.z0 + 0.15]) {
+    const edge = profile(z);
+    for (let k = 1; k < edge.length; k += 1) {
+      const [a, b] = [place(z, edge[k - 1]!), place(z, edge[k]!)];
+      const [c, d] = [place(z, thick(edge[k]!)), place(z, thick(edge[k - 1]!))];
+      steel.quad(a, b, c, d, shade(DARK, 0.5));
+      steel.quad(d, c, b, a, shade(DARK, 0.5));
+    }
+  }
   cleft(steel, place);
 }
 

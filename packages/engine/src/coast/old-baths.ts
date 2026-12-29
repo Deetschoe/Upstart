@@ -5,7 +5,7 @@
  * the slides, off the board and on the trapeze, and then it goes the way it came.
  */
 
-import { Mesh, type PerspectiveCamera } from 'three';
+import { type BufferAttribute, Mesh, type PerspectiveCamera } from 'three';
 
 import { wispsAt } from '../bridge/wisps.js';
 import { Steel, type Point } from '../bridge/steel.js';
@@ -19,7 +19,7 @@ import { BARS, chime, createBathsSounds, waltzBar } from './baths-sounds.js';
 import { BOARD, SLIDES, TRAPEZE, hallFloor, isTank, onSlide } from './baths-plan.js';
 import { bathersOf1896 } from './bathers.js';
 import { BATHS, VIEWER, isIn } from './coast-plan.js';
-import { buildHall, hallGlass } from './hall-1896.js';
+import { litHall, hallGlass } from './hall-1896.js';
 import { mix, smooth, type CoastNow } from './part.js';
 import { facesOf } from './slices.js';
 import { createTroupe } from './troupe.js';
@@ -59,7 +59,7 @@ export function* oldBaths(
   ring: (x: number, z: number) => void,
 ): Building<OldBaths> {
   const steel = new Steel(origin);
-  const solids = yield* buildHall(steel);
+  const solids = yield* litHall(steel);
   yield;
   const work = steel.build();
   yield;
@@ -90,6 +90,17 @@ export function* oldBaths(
   const panes = glass.geometry.getAttribute('position').count;
   const sounds = createBathsSounds(host.mixer);
   const viewer = createTelescope(host);
+  const panesInk = glass.geometry.getAttribute('color') as BufferAttribute;
+  const milk = Float32Array.from(panesInk.array);
+  /** At night the panes have the lamps behind them, and it is one great lantern. */
+  const warm = (k: number): void => {
+    const share = smooth(0.2, 1.2, k) * 0.75;
+    for (let n = 0; n < panesInk.count; n += 1) {
+      const [r, g, b] = [milk[n * 4]!, milk[n * 4 + 1]!, milk[n * 4 + 2]!];
+      panesInk.setXYZ(n, mix(r, 0.62 * k, share), mix(g, 0.36 * k, share), mix(b, 0.13 * k, share));
+    }
+    panesInk.needsUpdate = true;
+  };
 
   let isWanted = false;
   let isShown = false;
@@ -281,10 +292,11 @@ export function* oldBaths(
         glass.geometry.setDrawRange(0, Math.floor((smooth(0.78, 1, there) * panes) / 3) * 3);
         if (troupe.mesh.visible) troupe.step(now);
         if (there > 0.9 && !now.held) sounds.step(deltaS, x, z, isInside);
-        const lit = Math.max(isFog ? 1.4 : 0.35, now.night ? now.boost : 0);
-        if (Math.abs(lit - glow) > 0.04) {
+        const lit = now.night ? now.boost : isFog ? 0.7 : 0.12;
+        if (Math.abs(lit - glow) > 0.08) {
           glow = lit;
           work.light(glow);
+          warm(glow);
         }
       }
       viewer.step(now);

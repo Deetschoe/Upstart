@@ -2,6 +2,7 @@
 
 import type { Point, Steel } from '../bridge/steel.js';
 import type { Blocker } from '../world/blockers.js';
+import { rod } from './masonry.js';
 import { shade } from './part.js';
 
 const STEEL = 0x9a9d9a;
@@ -16,13 +17,13 @@ export function eyepiece(
   metal = STEEL,
 ): void {
   const [ux, uz] = [Math.sin(headingRad), Math.cos(headingRad)];
-  steel.bar([x, y - 0.3, z], [x, y + 1.15, z], 0.16, metal, 6);
-  steel.bar([x, y + 0.02, z], [x, y + 0.1, z], 0.6, shade(metal, 0.8), 7);
-  steel.bar([x - ux * 0.3, y + 1.42, z - uz * 0.3], [x + ux * 0.3, y + 1.4, z + uz * 0.3], 0.46, metal === STEEL ? 0x3d6a86 : metal, 7); // prettier-ignore
+  steel.bar([x, y - 0.3, z], [x, y + 1.24, z], 0.16, metal, 6);
+  rod(steel, [x, y + 0.02, z], [x, y + 0.1, z], 0.6, shade(metal, 0.8), 7);
+  rod(steel, [x - ux * 0.3, y + 1.42, z - uz * 0.3], [x + ux * 0.3, y + 1.4, z + uz * 0.3], 0.46, metal === STEEL ? 0x3d6a86 : metal, 7, shade(metal, 0.75)); // prettier-ignore
   for (const s of [-1, 1]) {
     const [ox, oz] = [uz * 0.1 * s, -ux * 0.1 * s];
-    steel.bar([x + ox + ux * 0.28, y + 1.42, z + oz + uz * 0.28], [x + ox + ux * 0.42, y + 1.41, z + oz + uz * 0.42], 0.14, 0x20262c, 6); // prettier-ignore
-    steel.bar([x + ox - ux * 0.42, y + 1.43, z + oz - uz * 0.42], [x + ox - ux * 0.28, y + 1.43, z + oz - uz * 0.28], 0.08, 0x20262c, 5); // prettier-ignore
+    rod(steel, [x + ox + ux * 0.28, y + 1.42, z + oz + uz * 0.28], [x + ox + ux * 0.42, y + 1.41, z + oz + uz * 0.42], 0.17, 0x20262c, 6, 0x6f8c9a); // prettier-ignore
+    rod(steel, [x + ox - ux * 0.42, y + 1.43, z + oz - uz * 0.42], [x + ox - ux * 0.28, y + 1.43, z + oz - uz * 0.28], 0.11, 0x20262c, 5); // prettier-ignore
   }
 }
 

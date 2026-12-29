@@ -6,7 +6,7 @@ import type { Building } from '../sights/scene.js';
 import { beachFront } from './beach-front.js';
 import { buildCliffHouse } from './cliff-house.js';
 import { farCoast } from './far-coast.js';
-import { buildHall, hallGlass } from './hall-1896.js';
+import { litHall, hallGlass } from './hall-1896.js';
 import { buildHeadland } from './headland.js';
 import { buildMileRock } from './mile-rock.js';
 import { buildRuin } from './ruin.js';
@@ -78,7 +78,7 @@ describe('the triangles of the coast', () => {
     });
     const hall =
       count((steel) => {
-        run(buildHall(steel));
+        run(litHall(steel));
       }) +
       hallGlass(ORIGIN).getAttribute('position').count / 3;
     expect(rocks).toBeLessThan(9000);

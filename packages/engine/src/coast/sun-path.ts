@@ -23,8 +23,15 @@ const NEAR_M = 7;
 const ROWS = 16;
 const GLOW = ROWS * 3;
 const FAR_M = 14_000;
-/** The camera draws nothing farther out. What lies there is held up closer by, in the same line of sight. */
-const DRAWN_M = 3200;
+/** The long shadow of whoever stands there and looks: rows from the feet, three corners to a row. */
+const CAST = 7;
+const TALL_M = 1.75;
+/**
+ * Beyond this the haze takes every colour, and in the south the bank of fog behind the Sunset, which
+ * begins at about z 1700, does so sooner. What lies there is held up closer by, in the same line of
+ * sight. Nothing but the sea lies between.
+ */
+export const clearM = (z: number): number => Math.min(2700, Math.max(280, 1430 - z));
 const SEA_Y = 0.02;
 /** The sand that shines, up from the edge of the sea. */
 const WET_M = 13;
@@ -33,13 +40,23 @@ const BEGINS = 0.42;
 const FULL = 0.14;
 const DROWNED = -0.03;
 
-export interface SunPath {
-  readonly mesh: Mesh;
-  step(elapsedS: number, camera: PerspectiveCamera, level: number): void;
+interface Stander {
+  readonly x: number;
+  readonly z: number;
 }
 
-export function createSunPath(smoke: Material): SunPath {
-  const corners = GLINTS * 4 + GLOW;
+export interface SunPath {
+  readonly mesh: Mesh;
+  /** `who` stands on the sand, or null: then nobody throws a shadow. */
+  step(elapsedS: number, camera: PerspectiveCamera, level: number, who: Readonly<Stander> | null): void; // prettier-ignore
+}
+
+export function createSunPath(
+  smoke: Material,
+  groundAt: (x: number, z: number) => number,
+): SunPath {
+  const cast = GLINTS * 4 + GLOW;
+  const corners = cast + CAST * 3;
   const at = new Float32Array(corners * 3);
   const up = new Float32Array(corners * 3);
   const ink = new Float32Array(corners * 4);
@@ -49,11 +66,17 @@ export function createSunPath(smoke: Material): SunPath {
     // Seen from above whichever way it is turned: the corners go round it to the left.
     index.push(n * 4, n * 4 + 1, n * 4 + 2, n * 4, n * 4 + 2, n * 4 + 3);
   }
-  for (let n = 0; n < GLOW; n += 1) up[(GLINTS * 4 + n) * 3 + 1] = 1;
+  for (let n = 0; n < GLOW + CAST * 3; n += 1) up[(GLINTS * 4 + n) * 3 + 1] = 1;
   for (let row = 0; row + 1 < ROWS; row += 1) {
     for (let k = 0; k < 2; k += 1) {
       const a = GLINTS * 4 + row * 3 + k;
       index.push(a, a + 1, a + 4, a, a + 4, a + 3);
+    }
+  }
+  for (let row = 0; row + 1 < CAST; row += 1) {
+    for (let k = 0; k < 2; k += 1) {
+      const a = cast + row * 3 + k;
+      index.push(a, a + 4, a + 1, a, a + 3, a + 4);
     }
   }
   const places = new BufferAttribute(at, 3).setUsage(DynamicDrawUsage);
@@ -73,7 +96,7 @@ export function createSunPath(smoke: Material): SunPath {
 
   return {
     mesh,
-    step(elapsedS, camera, level): void {
+    step(elapsedS, camera, level, who): void {
       const { x: sx, y: height, z: sz } = SKY_INK.sunward.value;
       const strength = smooth(BEGINS, FULL, height) * smooth(DROWNED, 0.015, height);
       // In the morning it stands over the houses.
@@ -83,6 +106,7 @@ export function createSunPath(smoke: Material): SunPath {
       const [ax, az] = [sx / flat, sz / flat];
       const eye = camera.position;
       const high = Math.max(1.6, eye.y);
+      const drawnM = clearM(eye.z);
       const { sunColour } = SKY_INK;
       const lift = (1.9 * strength) / Math.max(0.12, level);
       const [r, g, b] = [sunColour.value.r * lift, sunColour.value.g * lift, sunColour.value.b * lift]; // prettier-ignore
@@ -101,7 +125,7 @@ export function createSunPath(smoke: Material): SunPath {
         const inland = x - shoreAt(z);
         const alpha = shines(inland) * strength * smooth(-0.9, 0.7, blink) * mix(0.55, 0.95, t);
         const c = n * 4;
-        const held = Math.min(1, DRAWN_M / away);
+        const held = Math.min(1, drawnM / away);
         const y = eye.y + (heightOf(inland) - eye.y) * held;
         const put = (k: number, along: number, across: number, share: number): void => {
           at[(c + k) * 3] = eye.x + (x + ax * along - az * across - eye.x) * held;
@@ -121,7 +145,7 @@ export function createSunPath(smoke: Material): SunPath {
       const glow = GLINTS * 4;
       for (let row = 0; row < ROWS; row += 1) {
         const away = 3 * (FAR_M / 3) ** (row / (ROWS - 1));
-        const held = Math.min(1, DRAWN_M / away);
+        const held = Math.min(1, drawnM / away);
         for (let k = 0; k < 3; k += 1) {
           const off = (k - 1) * (away * 0.075 + 1.3);
           const [dx, dz] = [ax * away - az * off, az * away + ax * off];
@@ -134,6 +158,27 @@ export function createSunPath(smoke: Material): SunPath {
           ink[c * 4 + 1] = g;
           ink[c * 4 + 2] = b;
           ink[c * 4 + 3] = k === 1 ? 0.42 * strength * shines(inland) * smooth(2, 12, away) : 0;
+        }
+      }
+      // The city's own shadow is let go of when the sun is this low, just when it is the longest.
+      const long = Math.min(17, TALL_M / Math.max(0.05, height));
+      const dark = who === null ? 0 : 0.5 * smooth(0.3, 0.16, height) * smooth(-0.02, 0.03, height);
+      for (let row = 0; row < CAST; row += 1) {
+        const t = row / (CAST - 1);
+        const [px, pz] = [(who?.x ?? 0) - ax * long * t, (who?.z ?? 0) - az * long * t];
+        for (let k = 0; k < 3; k += 1) {
+          // Two legs and a coat, then a head: narrow, wide, narrow.
+          const off = (k - 1) * (0.2 + 0.22 * Math.sin(Math.min(1, t * 1.15) * Math.PI) + 0.12 * t);
+          const [x, z] = [px - az * off, pz + ax * off];
+          const c = cast + row * 3 + k;
+          at[c * 3] = x;
+          at[c * 3 + 1] =
+            Math.max(dark > 0 ? groundAt(x, z) : 0, heightOf(Math.min(9, x - shoreAt(z)))) + 0.03;
+          at[c * 3 + 2] = z;
+          ink[c * 4] = 0.1;
+          ink[c * 4 + 1] = 0.06;
+          ink[c * 4 + 2] = 0.15;
+          ink[c * 4 + 3] = k === 1 ? dark * (1 - 0.75 * t) : 0;
         }
       }
       places.needsUpdate = true;
@@ -157,6 +202,11 @@ export interface OceanFog {
 
 /** The sheet is told by where it stands: farther out than any other (`bay/far-land.ts`). */
 const OUT_X = -13_000;
+/**
+ * And the end of the southern bank that reaches out over the water, where the winter sun goes down:
+ * from `x` on it slopes away, and at `outX` it is gone.
+ */
+const SOUTH_END = Object.freeze({ x: -7100, outX: -8900, z: 1500 });
 export function oceanFog(scene: Scene): OceanFog | null {
   const mesh = scene.getObjectByName('far-land-fog');
   if (!(mesh instanceof Mesh)) return null;
@@ -164,9 +214,17 @@ export function oceanFog(scene: Scene): OceanFog | null {
   const places = geometry.getAttribute('position');
   const kinds = geometry.getAttribute('far');
   if (!(places instanceof BufferAttribute) || !(kinds instanceof BufferAttribute)) return null;
-  const mine: { readonly n: number; readonly y: number; readonly swell: number }[] = [];
+  const mine: {
+    readonly n: number;
+    readonly y: number;
+    readonly swell: number;
+    readonly share: number;
+  }[] = [];
   for (let n = 0; n < places.count; n += 1) {
-    if (places.getX(n) < OUT_X) mine.push({ n, y: places.getY(n), swell: kinds.getZ(n) });
+    const x = places.getX(n);
+    const slope = places.getZ(n) > SOUTH_END.z ? smooth(SOUTH_END.x, SOUTH_END.outX, x) : 0;
+    const share = x < OUT_X ? 1 : slope;
+    if (share > 0) mine.push({ n, y: places.getY(n), swell: kinds.getZ(n), share });
   }
   let before = 0;
   return {
@@ -174,9 +232,9 @@ export function oceanFog(scene: Scene): OceanFog | null {
       if (Math.abs(down - before) < 0.004 && down !== 0) return;
       if (down === before) return;
       before = down;
-      for (const { n, y, swell } of mine) {
-        places.setY(n, y > 0 ? mix(y, -20, down) : y);
-        kinds.setZ(n, swell * (1 - down));
+      for (const { n, y, swell, share } of mine) {
+        places.setY(n, y > 0 ? mix(y, -20, down * share) : y);
+        kinds.setZ(n, swell * (1 - down * share));
       }
       places.needsUpdate = true;
       kinds.needsUpdate = true;

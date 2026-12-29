@@ -2,6 +2,7 @@
 
 import type { Point, Steel } from '../bridge/steel.js';
 import type { Building } from '../sights/scene.js';
+import { rod } from './masonry.js';
 import { chance, shade } from './part.js';
 
 const TIMBER = 0x7b6a52;
@@ -38,7 +39,7 @@ export function* pathDown(
         if (Math.round(s / 1.4) % 3 !== 0) continue;
         const [qx, qz] = [x - px * 1.25, z - pz * 1.25];
         const foot = groundAt(qx, qz);
-        steel.bar([qx, foot - 0.2, qz], [qx, foot + 1.05, qz], 0.13, TIMBER, 4);
+        rod(steel, [qx, foot - 0.2, qz], [qx, foot + 1.05, qz], 0.13, TIMBER, 4);
         const top: Point = [qx, foot + 0.98, qz];
         if (rope !== null) {
           const mid: Point = [(rope[0] + top[0]) / 2, (rope[1] + top[1]) / 2 - 0.13, (rope[2] + top[2]) / 2]; // prettier-ignore
