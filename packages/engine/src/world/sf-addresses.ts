@@ -17,7 +17,7 @@ export const OUTER_ADDRESSES_URL = '/content/sf/addresses-outer.txt';
 
 /** A place on a street, before it is known what is built there. */
 export interface StreetSpot {
-  /** "1059 Steiner St", "Steiner St" or "16th St & Valencia St". */
+  /** "1025 Steiner St", "Steiner St" or "16th St & Valencia St". */
   readonly label: string;
   /** On the middle of the street, engine metres. */
   readonly x: number;

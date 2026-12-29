@@ -176,7 +176,7 @@ describe('the addresses of San Francisco', async () => {
 
   it('forgives a slip', () => {
     for (const [typed, label] of [
-      ['1059 stiener', '1059 Steiner St'],
+      ['1025 stiener', '1025 Steiner St'],
       ['600 valenca st', '600 Valencia St'],
       ['200 ofarrell', "200 O'Farrell St"],
       ['300 mcalister street', '300 McAllister St'],

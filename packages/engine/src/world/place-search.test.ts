@@ -51,19 +51,19 @@ describe('searching the map', () => {
       loadBook: async () => Promise.resolve(createAddressBook(TEXT)),
       frontOf: ({ x, z, outRad }) => ({ x, z, headingRad: outRad ?? 0 }),
     });
-    expect(finder.find('1059 steiner', HERE).hits).toEqual([]);
+    expect(finder.find('1025 steiner', HERE).hits).toEqual([]);
     await finder.open();
   });
 
   it('finds an address however it is written', () => {
     for (const text of [
-      '1059 Steiner',
-      '1059 steiner street',
-      '1059 STEINER ST.',
-      '1059 stiener',
+      '1025 Steiner',
+      '1025 steiner street',
+      '1025 STEINER ST.',
+      '1025 stiener',
     ]) {
       const [hit] = finder.find(text, HERE).hits;
-      expect(hit?.name).toBe('1059 Steiner St');
+      expect(hit?.name).toBe('1025 Steiner St');
       expect(hit?.pin).toMatchObject({ kind: 'spot' });
       expect(hit?.pin.headingRad).toBeDefined();
       expect(hit?.awayM).toBeLessThan(400);
@@ -93,13 +93,13 @@ describe('searching the map', () => {
   });
 
   it('starts with home, the last ones and what is near', () => {
-    saved.setHome({ id: 'at 1059 Steiner St', name: '1059 Steiner St', x: -1200, z: 100 });
+    saved.setHome({ id: 'at 1025 Steiner St', name: '1025 Steiner St', x: -1200, z: 100 });
     finder.picked(PINS.find(({ id }) => id === 'building b') ?? PINS[0]!);
     const names = finder.find('', HERE).hits.map(({ name }) => name);
     expect(names.slice(0, 2)).toEqual(['Home', 'Anthropic']);
     expect(names).toContain('Alamo Square');
     expect(first('home')).toBe('Home');
-    expect(first('1059 steiner')).toMatch(/Home|1059 Steiner St/);
+    expect(first('1025 steiner')).toMatch(/Home|1025 Steiner St/);
     saved.setHome(null);
   });
 
