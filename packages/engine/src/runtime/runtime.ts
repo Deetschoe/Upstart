@@ -2077,6 +2077,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const heightfield = withSfSea(preview.heightfield, preview.isRoad);
     const laid = withLaidGround(heightfield, (x, z) => layers?.landAt(x, z) ?? null);
     sfPreview = { ...preview, heightfield, laid };
+    layers?.enter('city');
     scene.add(preview.root);
     if (preview.outer !== null) scene.add(preview.outer.root);
 
@@ -2330,6 +2331,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     tyreSmoke.clear();
     sfPreview.dispose();
     sfPreview = null;
+    layers?.enter('mission');
 
     if (sfCameraNear !== null && sfCameraFar !== null) {
       camera.near = sfCameraNear;

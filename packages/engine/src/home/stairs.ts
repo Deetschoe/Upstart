@@ -342,7 +342,8 @@ function addDoor(b: PlaceBuilder, hex: number, w: number, h: number, knobSide: -
     for (const side of [-1, 1]) {
       const at = side * w * 0.215;
       b.panel(at, y, 0.022, w * 0.31, tall, { hex: deep, glow: 0.05 });
-      b.box(at, y + 0.02, 0.026, w * 0.28, tall - 0.04, 0.012, { hex });
+      // Flat, for a box has a back: just inside the door the camera stands behind it.
+      b.panel(at, y + 0.02, 0.03, w * 0.28, tall - 0.04, { hex });
     }
   }
   for (const side of [-1, 1])
@@ -449,7 +450,7 @@ export function buildStairs(origin: Origin, night: boolean, feet: () => number):
       hex: night ? 0x3a4a6c : 0xd6ecf4,
       glow: night ? 0.9 : 1.15,
     });
-    b.box(0, 1.64, 0.045, 0.58, 0.03, 0.02, { hex: 0x8d3322 });
+    b.panel(0, 1.64, 0.045, 0.58, 0.03, { hex: 0x8d3322 });
     b.panel(0, 2.38, 0.02, 0.96, 0.36, {
       hex: night ? 0x3a4a6c : 0xd6ecf4,
       glow: night ? 0.9 : 1.15,

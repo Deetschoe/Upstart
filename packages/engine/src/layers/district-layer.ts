@@ -195,14 +195,18 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
     return kind === 'road' ? 'road' : kind === 'park' || kind === 'yard' ? 'yard' : 'pavement';
   }
 
+  function enter(now: WorldKind): void {
+    if (now === world) return;
+    for (const part of parts) drop(part);
+    job = null;
+    world = now;
+  }
+
   return {
     id: 'district',
+    enter,
     update({ world: now, camera, player, held, elapsedS }): void {
-      if (now !== world) {
-        for (const part of parts) drop(part);
-        job = null;
-        world = now;
-      }
+      enter(now);
       if (frame++ % DOORS_EVERY === 0) {
         keepDoorsClean(now === 'city' ? doorways() : [], camera.position.x, camera.position.z);
       }

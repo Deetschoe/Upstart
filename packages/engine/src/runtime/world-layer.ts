@@ -383,6 +383,11 @@ export type LaidSurface = 'road' | 'pavement' | 'yard';
 
 export interface WorldLayer {
   readonly id: string;
+  /**
+   * The world has just changed. A player is stood in the new one before its first frame, and the
+   * streets are asked for in between.
+   */
+  enter?(world: WorldKind): void;
   /** Every frame, after the player and the car have moved and before the picture is drawn. */
   update(frame: WorldFrame): void;
   /** What the interact button would do here, e.g. "to talk to Gus". `null` for nothing. */
@@ -473,6 +478,7 @@ const NO_MARKS: readonly CompassMark[] = Object.freeze([]);
 
 /** All the layers, asked as one. First to answer wins, in the order they were given. */
 export interface LayerStack {
+  enter(world: WorldKind): void;
   update(frame: WorldFrame): void;
   prompt(): string | null;
   interact(): boolean;
@@ -522,6 +528,11 @@ export function createLayerStack(
   }
 
   return {
+    enter(world): void {
+      for (const layer of layers) {
+        if (!failed.has(layer)) layer.enter?.(world);
+      }
+    },
     update(frame): void {
       for (const layer of layers) {
         if (failed.has(layer)) continue;
