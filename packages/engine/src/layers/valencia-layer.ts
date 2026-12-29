@@ -10,9 +10,10 @@ import type { Light, Texture } from 'three';
 
 import { minutesOfDay } from '../career/day-dial.js';
 import { sharedPlace } from '../district/place.js';
-import { BAKE_SHIFT, toWorld } from '../district/plan.js';
+import { BAKE_SHIFT, toPlan, toWorld } from '../district/plan.js';
 import type { WorldHost, WorldKind, WorldLayer } from '../runtime/world-layer.js';
 import type { Picture } from '../sights/picture.js';
+import type { Out } from '../valencia/out.js';
 import type { ShopRow } from '../valencia/street.js';
 import type { Blocker } from '../world/blockers.js';
 
@@ -36,6 +37,7 @@ interface Live {
   readonly world: WorldKind;
   readonly picture: Picture;
   readonly row: ShopRow;
+  readonly out: Out;
   /** The picture is painted a piece at a time, before anything is seen. */
   paint: Generator<undefined, void> | null;
 }
@@ -51,6 +53,8 @@ export function createValenciaLayer(host: WorldHost): WorldLayer {
   let theirs: Texture | null = null;
   let checkS = 0;
   let boost = 1;
+  /** How long there has been a street. */
+  let streetS = 0;
 
   const levelOf = (name: string): number => {
     const light = scene.getObjectByName(name) as Light | undefined;
@@ -76,6 +80,7 @@ export function createValenciaLayer(host: WorldHost): WorldLayer {
   function forget(): void {
     if (live === null) return;
     live.row.dispose();
+    live.out.dispose();
     unhang(live.picture.texture);
     live.picture.dispose();
     live = null;
@@ -87,22 +92,21 @@ export function createValenciaLayer(host: WorldHost): WorldLayer {
       import('../valencia/street.js'),
       import('../valencia/page.js'),
       import('../sights/picture.js'),
+      import('../valencia/out.js'),
     ])
-      .then(([{ createShopRow }, { PAGE_PX, paintPage }, { createPicture }]) => {
+      .then(([{ createShopRow }, { PAGE_PX, paintPage }, { createPicture }, { createOut }]) => {
         isComing = false;
         if (isDisposed || wanted !== world) return;
         const picture = createPicture(PAGE_PX);
         const isBeside = world === 'mission';
+        const place = sharedPlace(isBeside);
+        const shift = isBeside ? BAKE_SHIFT : NO_SHIFT;
         live = {
           world,
           picture,
           paint: paintPage(picture),
-          row: createShopRow(
-            host,
-            sharedPlace(isBeside),
-            isBeside ? BAKE_SHIFT : NO_SHIFT,
-            () => false,
-          ),
+          row: createShopRow(host, place, shift, () => false),
+          out: createOut(host, place, shift),
         };
       })
       .catch((error: unknown) => {
@@ -135,6 +139,25 @@ export function createValenciaLayer(host: WorldHost): WorldLayer {
       ? {}
       : { outline: box.outline.map((at, n) => at + (n % 2 === 0 ? BAKE_SHIFT.x : BAKE_SHIFT.z)) }),
   });
+  function shifted(
+    { world }: Live,
+    collect: Out['movers'],
+    x: number,
+    z: number,
+    radiusM: number,
+    out: Blocker[],
+  ): void {
+    if (world === 'city') {
+      collect(x, z, radiusM, out);
+      return;
+    }
+    const from = out.length;
+    collect(x - BAKE_SHIFT.x, z - BAKE_SHIFT.z, radiusM, out);
+    for (let n = from; n < out.length; n += 1) {
+      const box = out[n];
+      if (box !== undefined) out[n] = moved(box);
+    }
+  }
   let solids: readonly Blocker[] = [];
   let solidsOf: ShopRow | null = null;
 
@@ -160,6 +183,17 @@ export function createValenciaLayer(host: WorldHost): WorldLayer {
       }
       const minutes = minutesOfDay(host.skyMs?.() ?? 0);
       live.row.step({ deltaS, x, z, held, minutes, boost });
+      const [u, v] = toPlan(x, z);
+      streetS += deltaS;
+      const isAfoot = player.mode === 'onFoot' && player.alive && !player.flying && host.room?.() == null; // prettier-ignore
+      const speed = Math.abs(player.speedMps);
+      const dark = Math.min(1, (boost - 1) / 1.6);
+      live.out.step({ deltaS, t: streetS, u, v, isAfoot, speed, minutes, dark }, boost);
+    },
+    prompt: () => live?.out.prompt() ?? null,
+    interact: () => live?.out.interact() ?? false,
+    collectMovers(x, z, radiusM, out): void {
+      if (live !== null) shifted(live, live.out.movers, x, z, radiusM, out);
     },
     collectBlockers(x, z, radiusM, out): void {
       if (live === null) return;
@@ -172,6 +206,7 @@ export function createValenciaLayer(host: WorldHost): WorldLayer {
         if (box.minZ - radiusM > z || box.maxZ + radiusM < z) continue;
         out.push(box);
       }
+      shifted(live, live.out.blockers, x, z, radiusM, out);
     },
     dispose(): void {
       isDisposed = true;

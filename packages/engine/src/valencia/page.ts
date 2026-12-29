@@ -14,7 +14,7 @@ import { BACKDROPS, backdropOf } from './backdrops.js';
 import { drawIcon } from './icons.js';
 import { css, letter } from './lettering.js';
 import { SHOPS, type Goods, type Shop } from './shops.js';
-import { drawArtwork, drawBoard, drawCover, drawMural, drawPoster, drawRecord, drawSpines } from './prints.js'; // prettier-ignore
+import { drawArtwork, drawBoard, drawCover, drawMural, drawPatch, drawPoster, drawRecord, drawSpines } from './prints.js'; // prettier-ignore
 
 /** Fine enough to read a name from the kerb. */
 export const PAGE_PX = 2048;
@@ -29,6 +29,8 @@ const POSTER = Object.freeze({ w: 44, h: 66, x: 256, y: 724, count: 6 });
 const BOARD = Object.freeze({ w: 44, h: 66, x: 520, y: 724, count: 2 });
 const MURAL = Object.freeze({ x: 608, y: 680, w: 256, h: 120 });
 const ART = Object.freeze({ x: 864, y: 680, w: 128, h: 96 });
+/** Sewn on an orange suit: nobody's space agency. */
+const PATCH = Object.freeze({ side: 64, x: 0, y: 820 });
 const WHITE = Object.freeze({ x: 1000, y: 1000, w: 16, h: 16 });
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -78,6 +80,19 @@ export const SPINES_UV: Uv = uvIn(SPINES);
 export const MURAL_UV: Uv = uvIn(MURAL);
 export const ART_UV: Uv = uvIn(ART);
 
+const patchBox = (n: number): Box => ({
+  x: PATCH.x + n * PATCH.side,
+  y: PATCH.y,
+  w: PATCH.side,
+  h: PATCH.side,
+});
+export const PATCH_UV = Object.freeze({
+  planet: uvIn(patchBox(0)),
+  comet: uvIn(patchBox(1)),
+  scope: uvIn(patchBox(2)),
+  name: uvIn({ ...patchBox(3), h: PATCH.side / 2 }),
+});
+
 /** A part of a picture, as fractions of it from its lower left. */
 export function partOf(
   [u0, v0, u1, v1]: Uv,
@@ -124,4 +139,5 @@ export function* paintPage(picture: Picture): Generator<undefined, void> {
   draw(MURAL, drawMural);
   yield;
   draw(ART, drawArtwork);
+  for (let n = 0; n < 4; n += 1) draw(patchBox(n), (c, w) => { drawPatch(c, w, n); }); // prettier-ignore
 }

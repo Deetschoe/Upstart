@@ -196,3 +196,70 @@ export function drawArtwork(c: Brush, w: number, h: number): void {
   disc(c, '#101216', w * 0.5, h * 0.52, 2.8);
   pill(c, 'rgba(255,255,255,0.12)', 6, 5, w - 12, 5, 2);
 }
+
+/** Round patches with a thick sewn rim: a ringed planet, a comet, an eye on the sky; and stars. */
+export function drawPatch(c: Brush, side: number, n: number): void {
+  const m = side / 2;
+  const disc = (x: number, y: number, r: number, hex: string): void => {
+    c.fillStyle = hex;
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fill();
+  };
+  const orange = '#e0702a';
+  c.fillStyle = orange;
+  c.fillRect(0, 0, side, side);
+  if (n === 3) {
+    // Three stars where others have their name.
+    c.fillStyle = '#1f2f4c';
+    c.fillRect(2, 2, side - 4, m - 4);
+    for (const x of [0.22, 0.5, 0.78]) {
+      c.fillStyle = '#f2c14a';
+      c.beginPath();
+      for (let k = 0; k < 10; k += 1) {
+        const r = k % 2 === 0 ? 8 : 3.4;
+        const turn = (k / 10) * Math.PI * 2 - Math.PI / 2;
+        c.lineTo(side * x + Math.cos(turn) * r, m / 2 + Math.sin(turn) * r);
+      }
+      c.closePath();
+      c.fill();
+    }
+    return;
+  }
+  disc(m, m, m - 1, '#f3ead2');
+  disc(m, m, m - 4, ['#22355a', '#2c6e6b', '#5a2f4a'][n] ?? '#22355a');
+  for (const [x, y] of [[0.3, 0.28], [0.72, 0.3], [0.26, 0.66], [0.62, 0.76]] as const) disc(side * x, side * y, 1.3, '#f3ead2'); // prettier-ignore
+  if (n === 0) {
+    disc(m, m, 12, '#e9b45a');
+    c.strokeStyle = '#f7dfae';
+    c.lineWidth = 3.4;
+    c.beginPath();
+    c.ellipse(m, m, 22, 7, -0.35, 0, Math.PI * 2);
+    c.stroke();
+    // The near half of the ring goes over the planet and the far half behind it.
+    c.fillStyle = '#e9b45a';
+    c.beginPath();
+    c.arc(m, m, 12, Math.PI - 0.35, Math.PI * 2 - 0.35);
+    c.fill();
+  } else if (n === 1) {
+    c.fillStyle = '#f3ead2';
+    c.beginPath();
+    c.moveTo(12, 16);
+    c.lineTo(46, 36);
+    c.lineTo(36, 46);
+    c.closePath();
+    c.fill();
+    disc(42, 42, 8, '#f2c14a');
+  } else {
+    c.save();
+    c.translate(m, m);
+    c.rotate(-0.7);
+    c.fillStyle = '#f3ead2';
+    c.fillRect(-16, -5, 26, 10);
+    c.fillStyle = '#f2c14a';
+    c.fillRect(10, -7, 7, 14);
+    c.restore();
+    c.fillStyle = '#f3ead2';
+    c.fillRect(m - 1.5, m + 4, 3, 16);
+  }
+}
