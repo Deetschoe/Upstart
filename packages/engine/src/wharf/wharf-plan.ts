@@ -259,6 +259,20 @@ const CAR_PARK: readonly Spot2[] = Object.freeze([
   [742, -3238],
   [600, -3218],
 ] as const);
+/** The other lot, between the crab stands and the wheel. */
+const TRIANGLE_LOT: readonly Spot2[] = Object.freeze([
+  [328, -3350],
+  [478, -3338],
+  [478, -3300],
+  [350, -3288],
+] as const);
+/** The bulge of the shore beyond that lot, where people stop to look at the boats. */
+const LOOKOUT: readonly Spot2[] = Object.freeze([
+  [328, -3395],
+  [510, -3395],
+  [510, -3344],
+  [328, -3352],
+] as const);
 
 /**
  * What the open data of the city must leave out here, in the shape of an `OuterArea`: no houses
@@ -281,6 +295,8 @@ export const WHARF_OWNS = Object.freeze({
     Object.freeze({ within: FISH_PIER, kind: 'paving' as const }),
     Object.freeze({ within: PROMENADE, kind: 'paving' as const }),
     Object.freeze({ within: CAR_PARK, kind: 'parking' as const }),
+    Object.freeze({ within: LOOKOUT, kind: 'paving' as const }),
+    Object.freeze({ within: TRIANGLE_LOT, kind: 'parking' as const }),
   ]),
   // Both are pins of the map already, see world/sight-pins.ts.
   places: Object.freeze([]),
