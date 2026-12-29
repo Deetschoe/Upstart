@@ -1,6 +1,6 @@
 /** What every place of the park is made of: how it is put up, stepped and taken down again. */
 
-import type { Mesh } from 'three';
+import type { BufferGeometry, Mesh } from 'three';
 
 import {
   PlaceBuilder,
@@ -12,22 +12,59 @@ import {
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot, Step } from '../sights/scene.js';
 import { ball, meshOf, strut, type Origin } from '../sights/shapes.js';
+import { pictureLook } from '../ui/picture-look.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
 import type { Spot2 } from './park-plan.js';
 
 /**
- * A ceiling is lit by the floor beneath it, which the light of the game leaves out: all it has
- * there is the violet of the shade. So the paint of one is paler and greener than it should look.
- * Leaves and eaves, which slope, are well as they are.
+ * A ceiling is lit by the floor beneath it, which the light of the printed look leaves out: all it
+ * has there is the violet of the shade. So the paint of one is paler and greener than it should
+ * look. Leaves and eaves, which slope, are well as they are, and so is all of it in the real look.
  */
+const FROM_BELOW = Object.freeze([1.6, 2.9, 1.3] as const);
+const isCeiling = (up: number): boolean => up < -0.95;
+
 const fromBelow: Bake = (_, normal, out) => {
-  const isCeiling = normal[1] < -0.95;
-  out.r = isCeiling ? 1.6 : 1;
-  out.g = isCeiling ? 2.9 : 1;
-  out.b = isCeiling ? 1.3 : 1;
+  const [r, g, b] = isCeiling(normal[1]) ? FROM_BELOW : ([1, 1, 1] as const);
+  Object.assign(out, { r, g, b });
 };
 export const parkBuilder = (): PlaceBuilder => new PlaceBuilder(fromBelow);
+
+/** Takes that paint off while the picture is a photograph. `redo` is for who changes it meanwhile. */
+function paintCeilings(geometry: BufferGeometry): { redo(change: () => void): void } {
+  const colours = geometry.getAttribute('color');
+  const normals = geometry.getAttribute('normal');
+  const ceilings: number[] = [];
+  for (let i = 0; i < normals.count; i += 1) if (isCeiling(normals.getY(i))) ceilings.push(i);
+  const look = pictureLook();
+  const [r, g, b] = FROM_BELOW;
+  let isPlain = false;
+  const turn = (toPlain: boolean): void => {
+    if (toPlain === isPlain) return;
+    isPlain = toPlain;
+    for (const i of ceilings) {
+      const [x, y, z] = [colours.getX(i), colours.getY(i), colours.getZ(i)];
+      if (toPlain) colours.setXYZ(i, x / r, y / g, z / b);
+      else colours.setXYZ(i, x * r, y * g, z * b);
+    }
+    colours.needsUpdate = true;
+  };
+  const obey = (): void => {
+    turn(look.name === 'real');
+  };
+  if (ceilings.length > 0) {
+    obey();
+    geometry.addEventListener('dispose', look.onChange(obey));
+  }
+  return {
+    redo(change): void {
+      turn(false);
+      change();
+      if (ceilings.length > 0) obey();
+    },
+  };
+}
 
 /** Somewhere of the park that has been put up. */
 export interface ParkPlace {
@@ -76,13 +113,16 @@ export function putUp(
   const mesh = meshOf(host, `park-${name}`, built.body, at);
   mesh.receiveShadow = true;
   mesh.castShadow = castShadow;
+  const ceilings = paintCeilings(built.body);
   let boosted = 1;
   return {
     mesh,
     light(boost): void {
       if (Math.abs(boost - boosted) < 0.04) return;
       boosted = boost;
-      built.light(boost);
+      ceilings.redo(() => {
+        built.light(boost);
+      });
     },
   };
 }
