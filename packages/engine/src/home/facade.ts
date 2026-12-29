@@ -23,6 +23,8 @@ const STONE = 0xa8a297;
 const STEEL = 0x8f979b;
 const LIT = 0xffd9a0;
 const KEYS = 0x9fe8d8;
+const IRON = 0x25272b;
+const LEAVES = 0x4f8a4c;
 
 /** As the wall shader cuts a shop of three floors: `cityWall` in render/city-shader.ts. */
 const GROUND_M = 4.1;
@@ -129,6 +131,39 @@ export function drawHome(shape: Shape, house: House, at: At, facing: number): vo
     skirt(middle, roof - 0.32, 0.05, roof - 0.12, 0.05, GOLD);
     skirt(middle, roof - 0.12, 0.12, roof + 0.08, 0.3, CREAM);
     skirt(middle, roof + 0.08, 0.3, roof + 0.2, 0.3, SHADE);
+  }
+
+  fireEscape();
+
+  /** In the middle, between the bays: a balcony on each floor and ladders, all of black iron. */
+  function fireEscape(): void {
+    const middle = wide / 2;
+    const [half, deep] = [1.08, 0.82];
+    for (const floor of [0, 1]) {
+      const y = GROUND_M + storey * floor + 0.16;
+      for (let n = 0; n < 5; n += 1) box(middle, y, 0.04 + n * 0.17, half * 2, 0.04, 0.1, IRON);
+      for (const rail of [0.4, 0.88]) {
+        box(middle, y + rail, deep, half * 2, 0.045, 0.045, IRON);
+        for (const side of [-1, 1]) {
+          box(middle + side * half, y + rail, 0.02, 0.045, 0.045, deep, IRON);
+        }
+      }
+      for (let n = 0; n <= 8; n += 1) {
+        const isPost = n % 8 === 0;
+        const w = isPost ? 0.055 : 0.026;
+        box(middle + (n / 4 - 1) * half, y, deep, w, 0.9, w, IRON);
+      }
+      // What holds it up, and a pot that somebody waters.
+      for (const side of [-1, 1]) box(middle + side * 0.9, y - 0.3, 0, 0.05, 0.3, 0.42, IRON);
+      box(middle - 0.74, y + 0.04, 0.5, 0.26, 0.22, 0.26, 0xb7643f);
+      box(middle - 0.74, y + 0.26, 0.47, 0.34, 0.26, 0.32, LEAVES);
+    }
+    // From the upper one to the lower, and what hangs under that until it is needed.
+    const ladder = (from: number, to: number): void => {
+      for (const side of [-0.17, 0.17]) box(middle + 0.72 + side, from, 0.56, 0.035, to - from, 0.035, IRON); // prettier-ignore
+      for (let y = from + 0.15; y < to; y += 0.3) box(middle + 0.72, y, 0.56, 0.34, 0.028, 0.028, IRON); // prettier-ignore
+    };
+    ladder(GROUND_M + 0.2, GROUND_M + storey + 1.06);
   }
 
   // The cornice: a frieze, a row of teeth, brackets, and the shelf they carry.
