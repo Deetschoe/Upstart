@@ -47,7 +47,7 @@ export interface Street {
   readonly to: number;
   /** Half the width of the grass down the middle. */
   readonly median?: number;
-  /** Too narrow for traffic. */
+  /** Too narrow or too quiet for traffic. */
   readonly lane?: true;
 }
 
@@ -75,13 +75,21 @@ export const DOLORES_U = -397;
 export const VALENCIA_U = 0;
 /** 18th to 24th. The last is the lattice's own street, which our cross streets run out on. */
 export const CROSS_V = Object.freeze([44, 222, 404, 585, 757, 936] as const);
-const [V18, , V20, V21] = CROSS_V;
+const [V18, , V20, V21, V22] = CROSS_V;
+/** The hill west of Church: its blocks are cut again, by streets that come down from the Castro. */
+const SANCHEZ_U = -795;
+const VICKSBURG_U = -693.5;
+const CUMBERLAND_V = 133;
+const LIBERTY_V = 490.5;
+const HILL_V = 668.5;
 
 const CHURCH = ns('Church', CHURCH_U, 6.2, 3.6);
 const DOLORES: Street = { ...ns('Dolores', DOLORES_U, 10.6, 4), median: 2.4 };
 export const VALENCIA = ns('Valencia', VALENCIA_U, 7.4, 4.4);
 
 export const STREETS_NS: readonly Street[] = Object.freeze([
+  { ...ns('Sanchez', SANCHEZ_U, 5, 3), lane: true },
+  { ...ns('Vicksburg', VICKSBURG_U, 4, 2.4, V22), lane: true },
   CHURCH,
   { ...ns('Chattanooga', -500, 4, 2.4, V20), lane: true },
   DOLORES,
@@ -93,10 +101,13 @@ export const STREETS_NS: readonly Street[] = Object.freeze([
 ]);
 export const STREETS_EW: readonly Street[] = Object.freeze([
   ew('18th', CROSS_V[0]),
+  { ...ew('Cumberland', CUMBERLAND_V, -FAR, CHURCH_U), lane: true },
   ew('19th', CROSS_V[1], DOLORES_U),
   ew('19th', CROSS_V[1], -FAR, CHURCH_U),
   ew('20th', CROSS_V[2]),
+  { ...ew('Liberty', LIBERTY_V, -FAR, CHURCH_U), lane: true },
   ew('21st', CROSS_V[3]),
+  { ...ew('Hill', HILL_V, -FAR, CHURCH_U), lane: true },
   ew('22nd', CROSS_V[4]),
   ew('23rd', CROSS_V[5]),
 ]);
@@ -235,10 +246,15 @@ export function bareHeightAt(u: number, v: number): number | null {
   return null;
 }
 
+/** How far west of our ground a house of ours may stand. */
+export const OVER_WEST_M = 12;
+
 /** Off the edges that our streets do not reach, so nothing stands across the lattice round us. */
 function fits(corner: readonly [number, number]): boolean {
   const [x, z] = toWorld(corner[0], corner[1]);
-  if (x <= REGION.minX + 20 || x >= REGION.maxX - 18 || z >= STREETS.maxZ - 13) return false;
+  // From 20th on the row on Sanchez is ours, though its fronts are over the edge at first.
+  const west = corner[0] > SANCHEZ_U && corner[1] > V20 ? -OVER_WEST_M : 20;
+  if (x <= REGION.minX + west || x >= REGION.maxX - 18 || z >= STREETS.maxZ - 13) return false;
   return z > REGION.minZ + 5 || bareHeightAt(corner[0], corner[1]) !== null;
 }
 
@@ -332,8 +348,70 @@ const SHORT_M = 15;
 /** Less than this between two rows of houses is a yard and not another row. */
 const GAP_M = 13;
 
-function allLots(): readonly Lot[] {
+/** What is left behind the houses of a block, as one household has it. */
+export interface Yard {
+  readonly minU: number;
+  readonly maxU: number;
+  readonly minV: number;
+  readonly maxV: number;
+  readonly seed: number;
+}
+
+/** About as wide as the house in front of it, and as deep as somebody would look after. */
+const YARD_WIDE_M = 8.6;
+const YARD_DEEP_M = 24;
+
+/** What the alley leaves of a yard: the side of it that has more, or `null` for a strip of no use. */
+function besideAlley(yard: Yard): Yard | null {
+  const [minV, maxV] = [ALLEY.v - ALLEY.half, ALLEY.v + ALLEY.half];
+  const isClear =
+    yard.maxU <= ALLEY.minU - 1 ||
+    yard.minU >= ALLEY.maxU + 1 ||
+    yard.maxV <= minV ||
+    yard.minV >= maxV;
+  if (isClear) return yard;
+  const isNorth = minV - yard.minV > yard.maxV - maxV;
+  const left = isNorth ? { ...yard, maxV: minV } : { ...yard, minV: maxV };
+  return left.maxV - left.minV < 3 ? null : left;
+}
+
+/** Shares the middle of a block out, from the two long sides of it inwards. */
+function shareOut(yards: Yard[], minU: number, maxU: number, minV: number, maxV: number): void {
+  const [wide, high] = [maxU - minU, maxV - minV];
+  if (wide < 3 || high < 3) return;
+  const isTall = high >= wide;
+  const [long, short] = isTall ? [high, wide] : [wide, high];
+  const count = Math.max(1, Math.round(long / YARD_WIDE_M));
+  const rows = short < 12 ? 1 : 2 * Math.max(1, Math.round(short / YARD_DEEP_M / 2));
+  const deep = short / rows;
+  for (let n = 0; n < count; n += 1) {
+    const [from, to] = [(n * long) / count, ((n + 1) * long) / count];
+    for (let start = 0; start < short - 1; start += deep) {
+      const seed = hash2(Math.round(minU + start) + n * 17, Math.round(minV) + n);
+      const yard: Yard = isTall
+        ? {
+            minU: minU + start,
+            maxU: minU + start + deep,
+            minV: minV + from,
+            maxV: minV + to,
+            seed,
+          }
+        : {
+            minU: minU + from,
+            maxU: minU + to,
+            minV: minV + start,
+            maxV: minV + start + deep,
+            seed,
+          };
+      const left = besideAlley(yard);
+      if (left !== null) yards.push(Object.freeze(left));
+    }
+  }
+}
+
+function allLots(): { readonly lots: readonly Lot[]; readonly yards: readonly Yard[] } {
   const lots: Lot[] = [];
+  const yards: Yard[] = [];
   let row = 0;
   const rows = [-140, ...CROSS_V, 1160];
   for (let k = 0; k + 1 < rows.length; k += 1) {
@@ -342,8 +420,13 @@ function allLots(): readonly Lot[] {
     const minV = north + 9.6;
     const maxV = k === rows.length - 2 ? south : south - 9.6;
     const alive = STREETS_NS.filter((each) => each.from <= north + 1 && each.to >= south - 1);
-    const edges = k === 0 ? STREETS_NS.filter((each) => each.lane === undefined) : alive;
-    for (let n = 0; n <= edges.length; n += 1) {
+    const edges = (k === 0 ? STREETS_NS.filter((each) => each.lane === undefined) : alive).filter(
+      (each) => each.at >= CHURCH_U,
+    );
+    if (k > 0) onTheHill(lots, yards, k, north, south);
+    // The rows it had before the hill was built keep their numbers, and so their houses.
+    if (k > 0) row += k + 2 === rows.length ? 2 : 3;
+    for (let n = k === 0 ? 0 : 1; n <= edges.length; n += 1) {
       const west = edges[n - 1];
       const east = edges[n];
       const minU = west === undefined ? -780 : west.at + west.half + west.pave;
@@ -361,9 +444,12 @@ function allLots(): readonly Lot[] {
       }
       const from = west === undefined ? minU : minU + deep;
       const to = east === undefined ? maxU : maxU - deep;
-      if (to - from < GAP_M) continue;
+      const isWide = to - from >= GAP_M;
       const northOf = STREETS_EW.find((each) => each.at === north);
       const southOf = STREETS_EW.find((each) => each.at === south);
+      const [head, foot] = [northOf, southOf].map((each) => (isWide && each ? SHORT_M : 0));
+      if (k > 0) shareOut(yards, from, to, minV + (head ?? 0), maxV - (foot ?? 0));
+      if (!isWide) continue;
       if (northOf !== undefined) {
         fillRow(lots, row, 'n', northOf.name, [from, minV], to - from, SHORT_M);
         row += 1;
@@ -374,12 +460,46 @@ function allLots(): readonly Lot[] {
       }
     }
   }
-  return Object.freeze(lots);
+  return Object.freeze({ lots: Object.freeze(lots), yards: Object.freeze(yards) });
 }
 
-let lotsMade: readonly Lot[] | null = null;
+/** The blocks between Sanchez and Church, which has streets the flat below it does not. */
+function onTheHill(lots: Lot[], yards: Yard[], k: number, north: number, south: number): void {
+  const down = STREETS_NS.filter((each) => each.at <= CHURCH_U && each.from <= north + 1);
+  const across = [
+    north,
+    ...STREETS_EW.filter((each) => each.at > north && each.at < south).map((each) => each.at),
+    south,
+  ];
+  // Far from the rows of the flat, whose numbers say what every house there looks like.
+  let row = 1000 + k * 40;
+  for (let j = 0; j + 1 < across.length; j += 1) {
+    const [head, foot] = [across[j] ?? 0, across[j + 1] ?? 0];
+    const minV = head + 9.6;
+    const maxV = STREETS_EW.some((each) => each.at === foot) ? foot - 9.6 : foot;
+    for (let i = 0; i + 1 < down.length; i += 1) {
+      const [west, east] = [down[i], down[i + 1]];
+      if (west === undefined || east === undefined) continue;
+      const minU = west.at + west.half + west.pave;
+      const maxU = east.at - east.half - east.pave;
+      const [from, to] = [minU + DEEP_M, maxU - DEEP_M];
+      fillRow(lots, row, 'w', west.name, [minU, maxV], maxV - minV, DEEP_M);
+      fillRow(lots, row + 1, 'e', east.name, [maxU, minV], maxV - minV, DEEP_M);
+      const name = (at: number): string => STREETS_EW.find((each) => each.at === at)?.name ?? '';
+      fillRow(lots, row + 2, 'n', name(head), [from, minV], to - from, SHORT_M);
+      const ends = name(foot) !== '';
+      if (ends) fillRow(lots, row + 3, 's', name(foot), [to, maxV], to - from, SHORT_M);
+      shareOut(yards, from, to, minV + SHORT_M, maxV - (ends ? SHORT_M : 0));
+      row += 4;
+    }
+  }
+}
+
+let made: ReturnType<typeof allLots> | null = null;
 /** Every house of the quarter. Worked out once, for whoever asks first. */
-export const lotsOf = (): readonly Lot[] => (lotsMade ??= allLots());
+export const lotsOf = (): readonly Lot[] => (made ??= allLots()).lots;
+/** And what is behind them. */
+export const yardsOf = (): readonly Yard[] => (made ??= allLots()).yards;
 
 export type GroundKind = 'road' | 'pavement' | 'median' | 'alley' | 'park' | 'yard';
 

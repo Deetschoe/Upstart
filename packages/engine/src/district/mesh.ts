@@ -13,7 +13,7 @@ import { writeOn } from '../airport/signs.js';
 
 import {
   ALLEY, CROSSINGS, inPark, REGION, STRETCHES, toPlan, toWorld, TURN_RAD, VALENCIA,
-  VALENCIA_U,  type Street, type Stretch,
+  VALENCIA_U, yardsOf, type Street, type Stretch, type Yard,
 } from './plan.js'; // prettier-ignore
 import { palms } from './park-plan.js';
 import { deckOf, drawParklet, parklets } from './parklets.js';
@@ -29,7 +29,15 @@ const TAR = 0x3a3b3e;
 const PAVING = 0xa5a196;
 const GRASS = 0x69976c;
 const LAWN = 0x6f9f63;
-const YARD = 0x8e9b77;
+/** What shows between two yards, where the fence is, and behind a house without one. */
+const EARTH = 0x6d6048;
+const BEDS = 0x5c6b45;
+/** Nobody mows much here: some lawns, and as many yards of slabs, boards, gravel or bushes. */
+const YARDS: readonly number[] = Object.freeze([
+  0x74905a, 0x9d978b, 0x8b6f52, 0x67824f, 0xa89f8c, 0x55703f, 0x8f8a80, 0x7f9263, 0x9c7a5a,
+  0x6b5e4b,
+]);
+const FLOORS: readonly number[] = Object.freeze([0x9d978b, 0x8b6f52, 0xa89f8c, 0x8f8a80]);
 const PAINT = 0xe6e4da;
 const BIKE_GREEN = 0x3f8f63;
 const STEEL = 0x4b5054;
@@ -290,6 +298,39 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
   }
   yield;
 
+  for (const yard of yardsOf()) {
+    const { minU, maxU, minV, maxV, seed } = yard;
+    const [u, v] = [(minU + maxU) / 2, (minV + maxV) / 2];
+    if (!mine(u, v)) continue;
+    const [x, z] = toWorld(u, v);
+    if (!inOurs(x, z)) continue;
+    garden(yard);
+    if (seed > 0.76) {
+      const [tx, tz] = toWorld(u + (seed - 0.88) * 18, v + (seed - 0.88) * 14);
+      streetTree(near, tx, place.groundAt(tx, tz), tz, 0.8 + (seed - 0.76) * 2, (seed * 9.7) % 1);
+    }
+  }
+  yield;
+
+  /** One yard: whatever they like on it, a hard floor at one end, and a shed for some. */
+  function garden({ minU, maxU, minV, maxV, seed }: Yard): void {
+    const isLong = maxU - minU > maxV - minV;
+    const n = Math.floor(seed * 9973);
+    const [a, b, c, d] = [minU + 0.16, maxU - 0.16, minV + 0.16, maxV - 0.16];
+    const put = (shape: Shape, plan: Plan, lift: number, hex: number): void => {
+      for (const piece of place.cut(plan)) {
+        shape.drape(grid, piece, () => lift, hex, SKIN.plain, layOf(VALENCIA));
+      }
+    };
+    put(far, oblong(a, b, c, d), 0.06, pick(YARDS, n, EARTH));
+    const share = 0.2 + ((seed * 31) % 1) * 0.3;
+    const [mu, mv] = isLong ? [a + (b - a) * share, d] : [b, c + (d - c) * share];
+    if (n % 3 !== 0) put(near, oblong(a, mu, c, mv), 0.1, pick(FLOORS, n, EARTH));
+    if (n % 4 !== 0 || b - a < 5 || d - c < 5) return;
+    const [x, z] = toWorld(b - 1.6, d - 1.6);
+    near.box(x, place.groundAt(x, z) - 0.8, z, 2.6, 3.1, 2.4, n % 8 === 0 ? 0x7c7770 : 0x86684c, SKIN.plain, TURN_RAD); // prettier-ignore
+  }
+
   // --- Houses ------------------------------------------------------------------------------------
   let count = 0;
   for (const house of place.houses) {
@@ -336,7 +377,7 @@ function cell(shape: Shape, grid: HeightGrid, i: number, j: number): void {
   const paint = (x: number, z: number): number => {
     const [u, v] = toPlan(x, z);
     if (inPark(u, v)) return LAWN;
-    return hash2(Math.round(x / 40), Math.round(z / 40)) > 0.5 ? YARD : GRASS;
+    return hash2(Math.round(x / 40), Math.round(z / 40)) > 0.5 ? EARTH : BEDS;
   };
   const nw = paint(west, north);
   const ne = paint(east, north);

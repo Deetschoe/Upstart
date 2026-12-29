@@ -16,7 +16,7 @@ import { bakeEdgeHeight, BAKE } from './bake-edge.js';
 import { parkSolids } from './park-plan.js';
 import { parkletSolids } from './parklets.js';
 import {
-  bareHeightAt, inRegion, kindAt, lotsOf, REGION, toPlan, toWorld, type GroundKind, type Lot,
+  bareHeightAt, inRegion, kindAt, lotsOf, OVER_WEST_M, REGION, toPlan, toWorld, type GroundKind, type Lot,
 } from './plan.js'; // prettier-ignore
 import { solid } from './solids.js';
 
@@ -194,7 +194,7 @@ export function createPlace(beside: boolean): Place {
       const onModel = lot.corners.map(([u, v]) => (beside ? null : bareHeightAt(u, v)));
       const clear = corners.every(
         ([x, z], n) =>
-          (isHere(x, z) || onModel[n] != null) &&
+          (isHere(x, z) || onModel[n] != null || (!beside && isHere(x + OVER_WEST_M, z))) &&
           !(beside && x > BAKE.minX - CLEAR_M && z < BAKE.maxZ + CLEAR_M),
       );
       const [a, b] = corners;
