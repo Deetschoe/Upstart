@@ -4207,6 +4207,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       rideKept *= kept;
     },
     wakeAt,
+    restUp: () => {
+      // Among friends it is the relay that says how anybody is.
+      if (vehicleNet === null) health = MAX_HEALTH;
+      drunkenness.sober();
+      timeOfDay.set(null);
+    },
     lessMotion: () => accessibility.reduceMotion,
     bagWithinM: (x, z, headingRad) => trash.nearestBagDistanceM(x, z, headingRad),
     padLabels: () => (padInUse ? gamepad.labels : null),

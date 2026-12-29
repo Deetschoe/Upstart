@@ -317,6 +317,11 @@ export interface WorldHost {
    * their own car at the kerb. Among friends the relay sees to the health and to the cars.
    */
   wakeAt?(x: number, z: number): void;
+  /**
+   * A night's sleep: sober again, and well again where the health is not the relay's. The sky
+   * is let go of, for whoever had put the clock at an hour of their own.
+   */
+  restUp?(): void;
   /** They have asked for less movement on the screen. */
   lessMotion?(): boolean;
   /** How far the nearest rubbish bag is that a punch from here would land on, `null` for none. */

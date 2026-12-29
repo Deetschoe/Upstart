@@ -1,8 +1,8 @@
 /**
- * Work in the city, as one layer: the buildings with companies in them, and the phone, the card
- * and the shifts that go with them.
+ * Work in the city, as one layer: the buildings with companies in them, the phone, the card and
+ * the shifts that go with them, and the home one sleeps in when they are done.
  *
- * The two halves were made apart and meet here, along with two things that neither can do alone:
+ * They were made apart and meet here, along with two things that none of them can do alone:
  *
  * - **One purse.** The career counts money in its own save, and shops and taxis take it from the
  *   wallet. Whichever moved since the last frame, the other follows: see `shared-money.ts`.
@@ -10,9 +10,12 @@
  *   card says, in that order.
  */
 
-import type { CompanyCatalogue } from '@upstart/shared';
+import { isWorkHour, type CompanyCatalogue } from '@upstart/shared';
 
 import { beside, STAND_M } from '../places/doors.js';
+import { utcMsToClockMinutes } from '../gameplay/city-clock.js';
+import { createHomeLayer } from '../home/home-layer.js';
+import { HOME_PIN } from '../home/pin.js';
 import { pictured } from '../hud/prompt-text.js';
 import type { LayerGoal, WorldFrame, WorldLayerFactory } from '../runtime/world-layer.js';
 import type { MapPin } from '../ui/map-pins.js';
@@ -22,32 +25,27 @@ import { careerPhoneViews } from './phone-views.js';
 import { createCompaniesLayer } from './companies-layer.js';
 import type { CareerDirector, CareerTarget } from './contract.js';
 import { daySkyMs } from './day-sky.js';
-import { CAREER_HOME } from './home.js';
 import { createCareerScreens, type TargetPlace } from './screens.js';
 import { createSharedMoney } from './shared-money.js';
 import { isInCustody, whenArrested } from '../wanted/bus.js';
 
 /** Whoever was shown the way to a door can see it from here. */
 const ARRIVED_M = 9;
+/** How often the clock is asked whether the offices are open. */
+const CLOCK_S = 1;
 
 export interface CareerLayerOptions {
   readonly catalogue: () => Promise<CompanyCatalogue>;
   readonly director: CareerDirector;
   /**
-   * `career`: a room to sleep in, the goal lit in the street, and the career's own money.
+   * `career`: days that end in bed, the goal lit in the street, and the career's own money.
    * `free`: work and nothing else. The player's own wallet, and a light only for a parcel or for
    * what they asked the phone to show.
    */
   readonly kind: 'career' | 'free';
+  /** In Free Roam the night is the one in the sky, and the rules cannot see that. */
+  readonly onNight?: (isNight: boolean) => void;
 }
-
-const HOME_PIN: MapPin = Object.freeze({
-  id: 'career-home',
-  name: 'Your room',
-  kind: 'home',
-  headingRad: CAREER_HOME.headingRad,
-  ...beside(CAREER_HOME, 0, STAND_M),
-});
 
 /** One pin a door, named after who is behind it. */
 export function companyPins(catalogue: CompanyCatalogue): readonly MapPin[] {
@@ -79,7 +77,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
   return (host) => {
     const { wallet } = host;
     const doors = new Map<string, TargetPlace>();
-    let pins: readonly MapPin[] = isCareer ? [HOME_PIN] : [];
+    let pins: readonly MapPin[] = [HOME_PIN];
     /** Everything about a company but what it offers, which the rules say. */
     let signs: ReadonlyMap<string, CompanySign> = new Map();
     let shown: CareerTarget | null = null;
@@ -124,7 +122,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       host,
       director,
       locate,
-      isCovered: () => companies.busy === true,
+      isCovered: () => companies.busy === true || home.busy === true,
       onTarget,
       phoneLife: life,
       phoneViews: careerPhoneViews({
@@ -145,7 +143,6 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
     });
     const companies = createCompaniesLayer({
       director,
-      home: isCareer,
       catalogue: async () => {
         const catalogue = await options.catalogue();
         for (const { id, name, buildingId, withdrawn } of catalogue.companies) {
@@ -163,7 +160,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
               : [[id, { name, type: companyTypeOf(industry), colour, pin }]];
           }),
         );
-        pins = Object.freeze([...(isCareer ? [HOME_PIN] : []), ...doorPins]);
+        pins = Object.freeze([HOME_PIN, ...doorPins]);
         return catalogue;
       },
       onWork: (job) => {
@@ -171,11 +168,24 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       },
       onVisit: life.visited,
       isWorking: () => screens.working,
-      // Ahead of the night, or a shift from yesterday would be paid tomorrow.
+    })(host);
+    const home = createHomeLayer({
+      director: isCareer ? director : null,
+      // Ahead of the night, or a shift from yesterday would be paid tomorrow. The real night of
+      // Online Mode ends nothing.
       beforeSleep: () => {
-        screens.stop();
+        if (isCareer) screens.stop();
       },
     })(host);
+
+    let clockS = CLOCK_S;
+    function watchClock(deltaS: number): void {
+      if (isCareer || options.onNight === undefined) return;
+      clockS += deltaS;
+      if (clockS < CLOCK_S) return;
+      clockS = 0;
+      options.onNight(!isWorkHour(utcMsToClockMinutes(host.skyMs?.() ?? Date.now())));
+    }
 
     const money = createSharedMoney(wallet, director, kind);
 
@@ -203,21 +213,25 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
 
       update(frame): void {
         frameNow = frame;
+        watchClock(frame.deltaS);
         companies.update(frame);
+        home.update(frame);
         const asked = shown === null ? null : locate(shown);
         const { x, z } = frame.player;
         if (asked !== null && Math.hypot(asked.x - x, asked.z - z) < ARRIVED_M) shown = null;
         life.update(frame);
         screens.update(frame);
         // Not over an elevator's buttons, in the middle of a door, or behind a menu.
-        if (!frame.held && frame.player.alive && companies.busy !== true && !isInCustody()) {
+        const isInADoor = companies.busy === true || home.busy === true;
+        if (!frame.held && frame.player.alive && !isInADoor && !isInCustody()) {
           screens.showPage();
         }
         money.share();
       },
-      prompt: () => screens.prompt() ?? companies.prompt?.() ?? null,
-      interact: () => screens.interact() || companies.interact?.() === true,
-      openPhone: () => companies.busy !== true && screens.openPhone(),
+      prompt: () => screens.prompt() ?? home.prompt?.() ?? companies.prompt?.() ?? null,
+      interact: () =>
+        screens.interact() || home.interact?.() === true || companies.interact?.() === true,
+      openPhone: () => companies.busy !== true && home.busy !== true && screens.openPhone(),
       get phoneHasNews() {
         return screens.phoneHasNews;
       },
@@ -226,10 +240,13 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       },
 
       get room() {
-        return companies.room ?? null;
+        return home.room ?? companies.room ?? null;
       },
       get busy() {
-        return screens.busy || companies.busy === true;
+        return screens.busy || companies.busy === true || home.busy === true;
+      },
+      get inSeat() {
+        return home.inSeat === true;
       },
       get goal() {
         return goalNow();
@@ -238,18 +255,21 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
         return pins;
       },
       get skyMs() {
-        const used = isCareer ? director.card()?.day?.slot : undefined;
+        if (!isCareer) return home.skyMs ?? null;
+        const used = director.card()?.day?.slot;
         return used === undefined ? null : daySkyMs(used);
       },
 
       vacate(): void {
         screens.closePhone();
         companies.vacate?.();
+        home.vacate?.();
       },
       dispose(): void {
         unwatchArrest();
         screens.dispose();
         companies.dispose();
+        home.dispose();
       },
     };
   };

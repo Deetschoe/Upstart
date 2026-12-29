@@ -29,7 +29,7 @@ export interface BuiltRoom {
 }
 
 /** Outside every room, so a gap between two walls is dusk and not the underside of the city. */
-const SHELL_M = 24;
+export const SHELL_M = 24;
 
 export function buildRoom(
   plan: RoomPlan,

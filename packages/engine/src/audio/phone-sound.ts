@@ -156,7 +156,8 @@ function sound(
 
 const around = (spread: number): number => 1 + (Math.random() * 2 - 1) * spread;
 
-function playNotes(notes: readonly PhoneNote[]): void {
+/** Whatever else is made of the same few notes: the keys of a street door, a dream. */
+export function playNotes(notes: readonly PhoneNote[]): void {
   if (notes.length === 0) return;
   uiSound.synth((context, out) => {
     // One hand plays the whole of it, so it is all sharp or all flat together.
