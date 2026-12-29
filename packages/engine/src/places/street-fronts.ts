@@ -42,6 +42,8 @@ interface Front {
   readonly built: Built;
   readonly meshes: readonly Mesh[];
   readonly leaf: Mesh;
+  /** The same door with the sign in its glass, and without it for the hours it is shut. */
+  readonly leaves: { readonly open: BufferGeometry; readonly shut: BufferGeometry };
   readonly blockers: readonly Blocker[];
   swungRad: number;
   boost: number;
@@ -147,7 +149,11 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
       mesh.position.set(door.x, y, door.z);
       mesh.rotation.y = door.headingRad;
     }
-    const leaf = add(`door-${door.id}`, buildLeaf(plan.front.door, { region: 'open' }), false);
+    const leaves = {
+      open: buildLeaf(plan.front.door, { region: 'open' }),
+      shut: buildLeaf(plan.front.door, null),
+    };
+    const leaf = add(`door-${door.id}`, leaves.open, false);
     const hinge = beside(door, HINGE.x, HINGE.z);
     leaf.position.set(hinge.x, y + 0.02, hinge.z);
     leaf.rotation.y = door.headingRad;
@@ -160,6 +166,7 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
       built,
       meshes,
       leaf,
+      leaves,
       blockers,
       swungRad: 0,
       boost: 1,
@@ -174,6 +181,8 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
       budget.remove(mesh.name);
       mesh.geometry.dispose();
     }
+    front.leaves.open.dispose();
+    front.leaves.shut.dispose();
   }
 
   /** Decides which fronts should stand, and builds at most one of them. */
@@ -219,6 +228,7 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
         for (const mesh of front.meshes) mesh.visible = seen && trades;
         front.isSeen = seen;
         front.leaf.visible = seen && away < LEAF_SEEN_M;
+        front.leaf.geometry = trades ? front.leaves.open : front.leaves.shut;
         if (!seen) continue;
         const { along, out } = fromDoor(door, player.x, player.z);
         const comes =

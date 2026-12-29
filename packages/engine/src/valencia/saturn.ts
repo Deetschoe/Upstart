@@ -83,7 +83,7 @@ export function saturnGeometry(): BufferGeometry {
   }
   for (const [x, y, r, hex] of MOONS) disc(x, y, r, hex, 1, 14);
 
-  const STEPS = 60;
+  const STEPS = 144;
   const half = (side: 1 | -1): void => {
     for (const [from, to, hex] of RINGS) {
       for (let n = 0; n < STEPS; n += 1) {
