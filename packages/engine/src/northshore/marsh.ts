@@ -120,7 +120,7 @@ export function* raiseMarsh(b: PlaceBuilder, ground: Ground): Generator<void, vo
   yield;
   for (const [x, z, i] of pointsOn(MARSH, 2.1, true)) {
     // They stand together, with open water between one lot and the next.
-    if (Math.sin(i * 0.23) + Math.sin(i * 0.071) < -0.35) continue;
+    if (Math.sin(i * 0.23) + Math.sin(i * 0.071) < -1.05) continue;
     const [ox, oz] = [Math.sin(i * 5.3) * 2.6, Math.cos(i * 3.7) * 2.6];
     if (walkAt(x + ox, z + oz) !== null) continue;
     reeds(b, x + ox, Math.max(-0.4, ground(x + ox, z + oz)), z + oz, 1.3 + (i % 4) * 0.25, i);

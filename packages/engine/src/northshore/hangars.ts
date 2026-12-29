@@ -15,8 +15,8 @@ import { HANGAR_Y, HANGARS, type HangarPlan } from './shore-plan.js';
 const SKIN: Paint = painted(ART.tin, 0xeee8d8);
 const INSIDE: Paint = painted(ART.tin, 0xd9cfb8);
 const ROOF: Paint = painted(ART.tin, 0xc2513a);
-/** Light, because nothing but the floor lights it. */
-const UNDER: Paint = Object.freeze({ hex: 0xd8c9ae });
+/** Lifted above white, because nothing but the floor lights it and it would hang there dark. */
+const UNDER: Paint = Object.freeze({ hex: 0xe6ffb8, glow: 1.6 });
 const TRIM: Paint = Object.freeze({ hex: 0x51635c });
 const FLOOR: Paint = Object.freeze({ hex: 0xd5cab4 });
 

@@ -2179,7 +2179,8 @@ From the foot of Hyde Street to the bridge, in every mode in which the city is o
 | Crissy Field   | The airfield of grass, the marsh, the beach, hangars    | A cocoa at the Warming Hut                               |
 
 - **At Founders, Inc.** one can print, cut with the laser, solder, steer a submersible round the pool, lift, hit the bag,
-  sit down in a racing seat, show something on the stage and take lunch. All of it is free and changes nothing.
+  sit down in a racing seat, show something on the stage and take lunch. All of it is free, and only the lunch
+  stays with you: one thing to eat a visit.
 - **The submersible and the race take the movement keys or the stick** until Circle or `F` puts them down.
 - **The Hangar** by the bridge is open at the front: a lit floor to walk in on, with nothing to press.
 - The Wave Organ hums with the swell, louder near the pipes.
