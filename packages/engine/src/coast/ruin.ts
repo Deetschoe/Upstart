@@ -1,0 +1,319 @@
+/**
+ * The Sutro Baths as they are: concrete outlines of the pools with still water in them, walls the
+ * sea has been at since the fire of 1966, and a flat place between the hill and the surf.
+ */
+
+import type { Point, Steel } from '../bridge/steel.js';
+import { outlined } from '../sights/shapes.js';
+import type { Blocker } from '../world/blockers.js';
+import { BATHS, RUIN_POOLS, isIn, type Box } from './coast-plan.js';
+import { block, boulder, brokenWall, wallPiece } from './masonry.js';
+import { blend, chance, mix, shade } from './part.js';
+
+const { bottomY, waterY, deckY, deck } = BATHS;
+const CONCRETE = 0xa79a83;
+const PALE = 0xbcae93;
+const SAND = 0xb49c72;
+const MOSS = 0x7d8152;
+const DARK = 0x5c554b;
+const RUST = 0x7a4a2e;
+const REED = 0x71813f;
+const STONE = 0x6b6156;
+
+/** The wall along the sea, whose top one can walk on from one end to the other. */
+const SEA_WALL = Object.freeze({ x: -8352.4, z0: -86, z1: -199, thick: 1.15, y: deckY + 1.05 });
+
+/** Low walls whose top is walked on, and what they stand in. Along x or along z. */
+interface Beam {
+  readonly box: Box;
+  readonly y: number;
+}
+const beam = (x0: number, z0: number, x1: number, z1: number, y: number): Beam =>
+  Object.freeze({ box: Object.freeze({ x0, z0, x1, z1 }), y });
+const BEAMS: readonly Beam[] = Object.freeze([
+  beam(-8344, -127.6, -8319, -127, 4.3),
+  beam(-8344, -110.6, -8333, -110, 4.2),
+  beam(-8328.6, -110.6, -8319, -110, 4.2),
+  beam(-8331.6, -127, -8331, -94, 4.26),
+  beam(-8319, -137.4, -8309, -136.8, 4.32),
+]);
+
+/** Ways into the water and out of it: from the deck down along x, `way` is towards the pool. */
+interface Steps {
+  readonly box: Box;
+  readonly way: 1 | -1;
+}
+const STEPS: readonly Steps[] = Object.freeze([
+  { box: { x0: -8323, z0: -106, x1: -8319, z1: -102.6 }, way: -1 },
+  { box: { x0: -8344, z0: -148, x1: -8340, z1: -144.6 }, way: 1 },
+  { box: { x0: -8332, z0: -180, x1: -8328, z1: -177 }, way: -1 },
+]);
+const FLIGHT = 6;
+
+/** Up to the wall by the sea: rubble with the sand blown over it. */
+const RAMPS: readonly { readonly box: Box; readonly high: 'z0' | 'z1' }[] = Object.freeze([
+  { box: { x0: -8353, z0: -86, x1: -8351, z1: -80 }, high: 'z0' },
+  { box: { x0: -8353, z0: -205, x1: -8351, z1: -199 }, high: 'z1' },
+]);
+
+const isPool = (x: number, z: number): boolean => RUIN_POOLS.some((pool) => isIn(pool, x, z));
+
+/** What one stands on in the ruin, or `null` where it is the hill or the sea. */
+export function ruinFloor(x: number, z: number): number | null {
+  if (!isIn(deck, x, z, 0.6)) return null;
+  if (Math.abs(x - SEA_WALL.x) < SEA_WALL.thick / 2 && z < SEA_WALL.z0 && z > SEA_WALL.z1) {
+    return SEA_WALL.y;
+  }
+  for (const { box, high } of RAMPS) {
+    if (!isIn(box, x, z)) continue;
+    const t = (z - box.z0) / (box.z1 - box.z0);
+    return mix(deckY, SEA_WALL.y, high === 'z0' ? 1 - t : t);
+  }
+  for (const { box, y } of BEAMS) if (isIn(box, x, z)) return y;
+  for (const { box, way } of STEPS) {
+    if (!isIn(box, x, z)) continue;
+    const t = way > 0 ? (x - box.x0) / (box.x1 - box.x0) : (box.x1 - x) / (box.x1 - box.x0);
+    return mix(deckY, bottomY + 0.1, Math.min(1, t));
+  }
+  if (isPool(x, z)) return bottomY + 0.1;
+  return deckY;
+}
+
+/** The deck, cut where the pools are, and the hill's own ground coming through at its edge. */
+function floor(steel: Steel): void {
+  const cuts = (from: number, to: number, edges: readonly number[]): number[] => {
+    const all = [from, ...edges.filter((at) => at > from && at < to), to].sort((a, b) => a - b);
+    return all.flatMap((at, n) => {
+      const next = all[n + 1];
+      if (next === undefined) return [at];
+      const parts = Math.max(1, Math.round((next - at) / 7));
+      return Array.from({ length: parts }, (_, k) => at + ((next - at) * k) / parts);
+    });
+  };
+  const xs = cuts(deck.x0, deck.x1, [...new Set(RUIN_POOLS.flatMap(({ x0, x1 }) => [x0, x1]))]);
+  const zs = cuts(deck.z0, deck.z1, [...new Set(RUIN_POOLS.flatMap(({ z0, z1 }) => [z0, z1]))]);
+  const tone = (x: number, z: number): number => {
+    const seat = x * 3.7 + z * 1.9;
+    const green = Math.max(0, (x + 8318) / 34) * 0.9;
+    return shade(
+      blend(
+        blend(PALE, SAND, chance(seat)),
+        MOSS,
+        Math.min(0.85, green * (0.5 + chance(seat + 5))),
+      ),
+      0.88 + chance(seat + 9) * 0.18,
+    );
+  };
+  for (let i = 0; i + 1 < xs.length; i += 1) {
+    for (let j = 0; j + 1 < zs.length; j += 1) {
+      const [x0, x1, z0, z1] = [xs[i]!, xs[i + 1]!, zs[j]!, zs[j + 1]!];
+      if (isPool((x0 + x1) / 2, (z0 + z1) / 2)) continue;
+      steel.quad([x0, deckY, z1], [x1, deckY, z1], [x1, deckY, z0], [x0, deckY, z0], tone(x0, z0));
+    }
+  }
+  // Towards the sea and to both ends it is a wall of its own.
+  const [low, west] = [-1.2, deck.x0];
+  for (let z = deck.z0; z < deck.z1; z += 6) {
+    const to = Math.min(deck.z1, z + 6);
+    steel.quad([west, low, z], [west, low, to], [west, deckY, to], [west, deckY, z], shade(DARK, 0.8 + chance(z) * 0.4)); // prettier-ignore
+  }
+  steel.quad([deck.x0, low, deck.z1], [deck.x1, low, deck.z1], [deck.x1, deckY, deck.z1], [deck.x0, deckY, deck.z1], DARK); // prettier-ignore
+}
+
+/** The sides of a pool, dark up to where the water has stood. */
+function sides(steel: Steel, { x0, z0, x1, z1 }: Box): Blocker[] {
+  const ring = [[x0, z0], [x0, z1], [x1, z1], [x1, z0]] as const; // prettier-ignore
+  const line = waterY + 0.16;
+  const solids: Blocker[] = [];
+  ring.forEach(([ax, az], n) => {
+    const [bx, bz] = ring[(n + 1) % 4]!;
+    const mid = [(ax + bx) / 2, (az + bz) / 2] as const;
+    // Two pools side by side are one water.
+    const [ox, oz] = [Math.sign(mid[0] - (x0 + x1) / 2), Math.sign(mid[1] - (z0 + z1) / 2)];
+    const isAlongX = n === 1 || n === 3;
+    const out = isAlongX ? ([0, oz] as const) : ([ox, 0] as const);
+    const parts = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 4));
+    for (let k = 0; k < parts; k += 1) {
+      const p = [mix(ax, bx, k / parts), mix(az, bz, k / parts)] as const;
+      const q = [mix(ax, bx, (k + 1) / parts), mix(az, bz, (k + 1) / parts)] as const;
+      const at = [(p[0] + q[0]) / 2 + out[0], (p[1] + q[1]) / 2 + out[1]] as const;
+      if (isPool(at[0], at[1])) continue;
+      const seat = p[0] * 2.3 + p[1];
+      const face = (y0: number, y1: number, hex: number): void =>
+        steel.quad([p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]], hex);
+      face(bottomY - 0.2, line, shade(0x3f3d33, 0.8 + chance(seat) * 0.4));
+      face(line, deckY, shade(CONCRETE, 0.72 + chance(seat + 1) * 0.3));
+      if (STEPS.some(({ box }) => isIn(box, at[0] - out[0] * 1.4, at[1] - out[1] * 1.4))) continue;
+      solids.push({
+        minX: Math.min(p[0], q[0], at[0]), maxX: Math.max(p[0], q[0], at[0]),
+        minZ: Math.min(p[1], q[1], at[1]), maxZ: Math.max(p[1], q[1], at[1]),
+        maxY: deckY - 0.05,
+      }); // prettier-ignore
+    }
+  });
+  return solids;
+}
+
+function beams(steel: Steel): Blocker[] {
+  return BEAMS.flatMap(({ box: { x0, z0, x1, z1 }, y }, n) => {
+    const isAlongX = x1 - x0 > z1 - z0;
+    const parts = Math.round(Math.max(x1 - x0, z1 - z0) / 2.4);
+    for (let k = 0; k < parts; k += 1) {
+      const [a, b] = [k / parts, (k + 1) / parts];
+      const worn = chance(n * 9 + k) * 0.09;
+      const ink = shade(CONCRETE, 0.76 + chance(n + k * 3) * 0.34);
+      if (isAlongX) {
+        block(steel, [mix(x0, x1, a), bottomY, z0 + worn], [mix(x0, x1, b), y, z1 - worn], ink, shade(ink, 1.14)); // prettier-ignore
+      } else {
+        block(steel, [x0 + worn, bottomY, mix(z0, z1, a)], [x1 - worn, y, mix(z0, z1, b)], ink, shade(ink, 1.14)); // prettier-ignore
+      }
+    }
+    return [{ minX: x0, maxX: x1, minZ: z0, maxZ: z1, maxY: y - 0.05 }];
+  });
+}
+
+function steps(steel: Steel): void {
+  for (const { box, way } of STEPS) {
+    for (let k = 0; k < FLIGHT; k += 1) {
+      const wide = (box.x1 - box.x0) / FLIGHT;
+      const x0 = way > 0 ? box.x0 + k * wide : box.x1 - (k + 1) * wide;
+      const y = mix(deckY, bottomY + 0.1, (k + 0.5) / FLIGHT);
+      block(steel, [x0, bottomY - 0.2, box.z0], [x0 + wide, y, box.z1], shade(CONCRETE, 0.8 + chance(k + box.z0) * 0.25)); // prettier-ignore
+    }
+  }
+}
+
+/** Rooms without a roof at the north end, with holes where the windows were. */
+function rooms(steel: Steel): Blocker[] {
+  const solids: Blocker[] = [];
+  const add = (
+    from: readonly [number, number],
+    to: readonly [number, number],
+    high: number,
+    worn: number,
+    gaps: number,
+    seed: number,
+  ): void => {
+    solids.push(...brokenWall(steel, { from, to, thick: 0.45, foot: deckY - 0.2, high, worn, gaps, hex: CONCRETE, seed, pieceM: 1.7 })); // prettier-ignore
+  };
+  add([-8324, -200], [-8302, -200], 3.4, 0.3, 0.14, 3);
+  add([-8324, -188], [-8302, -188], 3.1, 0.45, 0.3, 8);
+  add([-8324, -200], [-8324, -188], 3.3, 0.35, 0.22, 13);
+  add([-8313, -200], [-8313, -188], 3, 0.5, 0.25, 21);
+  add([-8302, -200], [-8302, -172], 3.6, 0.35, 0.1, 34);
+  add([-8318, -172], [-8302, -172], 2.6, 0.7, 0.25, 55);
+  add([-8318, -188], [-8318, -172], 2.3, 0.7, 0.34, 61);
+  // The wall that held the hill, and what is left of the ones between the pools and the machines.
+  add([-8289, -168], [-8289, -92], 2.8, 0.75, 0.16, 71);
+  add([-8316, -116], [-8294, -116], 1.5, 0.8, 0.3, 83);
+  add([-8316, -92], [-8296, -92], 1.8, 0.8, 0.25, 97);
+  add([-8346, -165], [-8322, -165], 0.9, 0.8, 0.3, 101);
+  return solids;
+}
+
+function seaWall(steel: Steel): Blocker[] {
+  const { x, z0, z1, thick, y } = SEA_WALL;
+  const solids: Blocker[] = [];
+  for (let z = z0; z > z1; z -= 4) {
+    const ink = shade(CONCRETE, 0.8 + chance(z) * 0.3);
+    const to = Math.max(z1, z - 4);
+    solids.push(wallPiece(steel, [x, z], [x, to], thick, deckY - 0.3, [y, y], ink));
+    // Rust runs out of it where the iron has begun to show.
+    if (chance(z + 2) > 0.6) {
+      const bar: Point = [x - 0.2 + chance(z) * 0.4, y - 0.05, z - 2];
+      steel.bar(bar, [bar[0] - 0.2, y + 0.5 + chance(z + 1) * 0.4, bar[2] + 0.3], 0.05, RUST);
+    }
+  }
+  for (const { box, high } of RAMPS) {
+    const [a, b] = high === 'z0' ? [y, deckY] : [deckY, y];
+    const { x0, x1, z0: from, z1: to } = box;
+    steel.quad([x0, b, to], [x1, b, to], [x1, a, from], [x0, a, from], SAND);
+    const flank: Point[] = [[x1, deckY - 0.2, to], [x1, deckY - 0.2, from], [x1, a, from], [x1, b, to]]; // prettier-ignore
+    steel.quad(flank[0]!, flank[1]!, flank[2]!, flank[3]!, shade(SAND, 0.8));
+  }
+  return solids;
+}
+
+/** Stairs that led to a gallery, and now to nothing. */
+const LOST_STAIRS = Object.freeze({
+  x0: -8312,
+  x1: -8309,
+  z0: -84,
+  steps: 9,
+  rise: 0.3,
+  run: 0.62,
+});
+export function lostStairs(x: number, z: number): number | null {
+  const { x0, x1, z0, steps: count, rise, run } = LOST_STAIRS;
+  if (x < x0 || x > x1) return null;
+  const n = Math.floor((z0 - z) / run);
+  return n >= 0 && n < count ? deckY + rise * (n + 1) : null;
+}
+function flight(steel: Steel): Blocker[] {
+  const { x0, x1, z0, steps: count, rise, run } = LOST_STAIRS;
+  return Array.from({ length: count }, (_, n) => {
+    const [from, to] = [z0 - (n + 1) * run, z0 - n * run];
+    const top = deckY + rise * (n + 1);
+    const ink = shade(CONCRETE, 0.8 + chance(n + 40) * 0.3);
+    block(steel, [x0, deckY - 0.1, from], [x1, top, to], ink, shade(ink, 1.1));
+    // Nobody gets up on it from the side, only one step at a time.
+    return { minX: x0, maxX: x1, minZ: from, maxZ: to, maxY: top - rise - 0.02 };
+  });
+}
+
+/** Tall green at the edge of the pool on the side of the hill. */
+function reeds(steel: Steel): void {
+  const pool = RUIN_POOLS[1]!;
+  for (let n = 0; n < 260; n += 1) {
+    const isEast = n % 3 !== 0;
+    const x = isEast ? pool.x1 - chance(n) ** 2 * 3.4 : mix(pool.x0 + 3, pool.x1, chance(n));
+    const z = isEast
+      ? mix(pool.z0, pool.z1, chance(n + 300))
+      : pool.z0 + chance(n + 300) ** 2 * 2.6;
+    const high = 0.7 + chance(n + 600) * 1.1;
+    const [lean, wide] = [(chance(n + 900) - 0.5) * 0.6, 0.09 + chance(n + 50) * 0.07];
+    const turn = chance(n + 77) * Math.PI;
+    const [cx, cz] = [Math.cos(turn) * wide, Math.sin(turn) * wide];
+    const ink = shade(blend(REED, 0xa99a55, chance(n + 5) * 0.6), 0.85 + chance(n + 8) * 0.3);
+    const tip: Point = [x + lean, waterY + high, z + lean * 0.5];
+    steel.tri([x - cx, waterY - 0.1, z - cz], [x + cx, waterY - 0.1, z + cz], tip, ink);
+    steel.tri([x + cx, waterY - 0.1, z + cz], [x - cx, waterY - 0.1, z - cz], tip, shade(ink, 0.8));
+  }
+}
+
+/** Rocks the wall was laid behind, and what has come off it. */
+function rubble(steel: Steel): void {
+  for (let n = 0; n < 64; n += 1) {
+    const z = mix(-70, -206, (n + chance(n) * 0.8) / 64);
+    const r = 1.1 + chance(n + 9) * 1.7;
+    boulder(steel, [-8354.6 - chance(n + 4) * 7, -0.9, z], r, r * (1.1 + chance(n + 2) * 0.7), STONE, n * 11, 0.8); // prettier-ignore
+  }
+  for (let n = 0; n < 46; n += 1) {
+    const x = mix(deck.x0 + 3, deck.x1 - 2, chance(n + 200));
+    const z = mix(deck.z0 + 3, deck.z1 - 3, chance(n + 260));
+    if (isPool(x, z)) continue;
+    const r = 0.22 + chance(n + 210) * 0.4;
+    boulder(steel, [x, deckY - 0.08, z], r, r * 0.9, blend(CONCRETE, STONE, chance(n + 1)), n * 7);
+  }
+}
+
+/** The feet of the columns that stood round the big pool. */
+function stumps(steel: Steel): Blocker[] {
+  const solids: Blocker[] = [];
+  for (let n = 0; n < 7; n += 1) {
+    const [x, z] = [-8347.6, -160 + n * 10.6];
+    const high = 0.25 + chance(n + 31) * 0.75;
+    block(steel, [x - 0.4, deckY - 0.1, z - 0.4], [x + 0.4, deckY + high, z + 0.4], shade(CONCRETE, 0.85 + chance(n) * 0.2)); // prettier-ignore
+    solids.push(outlined([[x - 0.4, z + 0.4], [x - 0.4, z - 0.4], [x + 0.4, z - 0.4], [x + 0.4, z + 0.4]], deckY + high)); // prettier-ignore
+  }
+  return solids;
+}
+
+export function buildRuin(steel: Steel): Blocker[] {
+  floor(steel);
+  const solids = RUIN_POOLS.flatMap((pool) => sides(steel, pool));
+  steps(steel);
+  reeds(steel);
+  rubble(steel);
+  return [...solids, ...beams(steel), ...rooms(steel), ...seaWall(steel), ...flight(steel), ...stumps(steel)]; // prettier-ignore
+}
