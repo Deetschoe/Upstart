@@ -689,6 +689,21 @@ const diner: Dress = (b, w) => {
     lampShade(b, x, 0xc9a35a);
   });
 };
+/** Stacks of bamboo baskets, a tray of what is in them, and lamps over the lot. */
+const dumplings: Dress = (b, w, roll) => {
+  const bamboo = (k: number): number => shaded(0xd9ad68, 0.86 + (k % 3) * 0.09);
+  spread(w, 0.62, (x, n) => {
+    if (n % 3 === 1) {
+      b.box(x, 0, 0.27, 0.5, 0.03, 0.3, paint(WOOD));
+      for (let k = 0; k < 8; k += 1) ball(b, x - 0.18 + (k % 4) * 0.12, 0.05, 0.2 + Math.floor(k / 4) * 0.13, [0.048, 0.042, 0.048], paint(k % 2 === 0 ? 0xfbf3e2 : 0xefe2c6), 7, 4); // prettier-ignore
+    } else {
+      const high = 3 + Math.floor(roll() * 5);
+      for (let k = 0; k < high; k += 1) b.tin(x, k * 0.1, 0.27, 0.17, 0.17, 0.088, paint(bamboo(k + n)), { sides: 10, top: paint(0x9a6c38) }); // prettier-ignore
+      b.tin(x, high * 0.1 - 0.012, 0.27, 0.178, 0.1, 0.05, paint(0xe6bb78), { sides: 10, top: paint(0xc99652) }); // prettier-ignore
+    }
+    lampShade(b, x, 0xb8332a);
+  });
+};
 const sandwiches: Dress = (b, w) => {
   spread(w, 0.62, (x, n) => {
     b.box(x, 0, 0.28, 0.44, 0.03, 0.26, paint(WOOD));
@@ -765,7 +780,7 @@ const nothing: Dress = () => undefined;
 
 const DRESSED: Readonly<Record<Goods, Dress>> = Object.freeze({
   bags, bar, bikes, books, bread, burritos, cards, cats, chocolate, clothes, coffee, curios,
-  curry: diner, dumplings: diner, eyewear, film: nothing, hardware, homeware, icecream, knives,
+  curry: diner, dumplings, eyewear, film: nothing, hardware, homeware, icecream, knives,
   market, music: posters, pirate, pizza: diner, plants, records, sandwiches, scent, shoes,
   stage: posters, tacos, tea, zines,
 }); // prettier-ignore

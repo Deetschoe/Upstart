@@ -87,7 +87,7 @@ const clack = (): Float32Array =>
 const WHITES = Object.freeze({ under: 0xf4efe2, legs: 0x39424d, shoes: 0x23262a, shortSleeves: true }); // prettier-ignore
 const BAKER: Clothes = { ...WHITES, skin: 0x9a6440, hair: 0x1c1a1c, cut: 'bun', top: 0xf4efe2, scarf: 0xb5382a }; // prettier-ignore
 const OVENS: Clothes = { ...WHITES, skin: 0xe0ac7e, hair: 0x8a5a30, cut: 'beanie', hat: 0x2f6b4c, beard: true, top: 0xf4efe2 }; // prettier-ignore
-const FOLDER: Clothes = { ...WHITES, skin: 0xf0c8a0, hair: 0x2a1d18, cut: 'bun', top: 0x3b3634, scarf: 0xb3271f }; // prettier-ignore
+const FOLDER: Clothes = { ...WHITES, skin: 0xf0c8a0, hair: 0x2a1d18, cut: 'bun', top: 0xf4efe2, scarf: 0xb3271f }; // prettier-ignore
 const STEAMS: Clothes = { ...WHITES, skin: 0xe0ac7e, hair: 0x1c1a1c, cut: 'cap', hat: 0xb3271f, top: 0xf4efe2 }; // prettier-ignore
 
 const peel = (): Figure =>

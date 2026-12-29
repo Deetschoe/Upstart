@@ -2872,7 +2872,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   // Narrower than `ItemKind` on purpose: a building is carried in the same slots and is not
   // food, and the `else` branch below would otherwise quietly pour one down the player.
-  function consume(kind: 'food' | 'drink' | 'coffee'): void {
+  function consume(kind: 'food' | 'drink' | 'coffee', isNamed = true): void {
     // No clip plays. Neither pack ships an eat or a drink animation — the closest Mixamo
     // clips ("Drinking", "Drinking Fountain") were never downloaded — so consuming is still
     // instant. It is no longer silent, and the sound is currently carrying the whole beat.
@@ -2884,11 +2884,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const before = health;
     heal(kind === 'food' ? FOOD_HEALTH : DRINK_HEALTH);
     const gained = Math.round(health - before);
-    hud.note(
-      gained > 0
-        ? `${picture('heart', 'health')}+${String(gained)}`
-        : pictured('check', ITEM_NAMES[kind]),
-    );
+    if (gained > 0) hud.note(`${picture('heart', 'health')}+${String(gained)}`);
+    else if (isNamed) hud.note(pictured('check', ITEM_NAMES[kind]));
     if (kind === 'coffee') {
       // Not a cure, whatever anybody says, but it helps.
       drunkenness.coffee();
@@ -4209,7 +4206,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     wakeAt,
     eat: () => {
-      consume('food');
+      // From a plate, not from the bag: there is no item to name.
+      consume('food', false);
     },
     lessMotion: () => accessibility.reduceMotion,
     bagWithinM: (x, z, headingRad) => trash.nearestBagDistanceM(x, z, headingRad),

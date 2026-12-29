@@ -103,7 +103,7 @@ export function stargazerOf(host: WorldHost): Scene {
     },
     *open(stage: Stage) {
       const things = [scopeFigure(), conesFigure()].map((figure) => {
-        const actor = stage.add(figure, 1, false, 0.3);
+        const actor = stage.add(figure, 1, false, 0.17);
         if (actor !== null) {
           stage.put(actor, AT.u, AT.v);
           actor.yawRad = yawOf(0, 1);
@@ -119,13 +119,13 @@ export function stargazerOf(host: WorldHost): Scene {
       stage.block(AT.u + CASE.x, AT.v + CASE.z, 0.34, 0.6);
       for (const [x, z] of CONES) stage.block(AT.u + x, AT.v + z, 0.16, 0.6);
       yield;
-      const him = stage.add(buildFigure(suit()), 1.03, false, 0.34);
+      const him = stage.add(buildFigure(suit()), 1.03, false, 0.2);
       yield;
       const line = createLine(PEOPLE, RULES);
       const actors: (Actor | null)[] = [];
       for (let n = 0; n < line.people.length; n += 1) {
         const clothes = somebody(300 + n * 5, n % 4 === 1 ? { holds: 'cup' } : {});
-        actors.push(stage.add(buildFigure(clothes), 0.94 + ((n * 7) % 10) * 0.012, false, 0.24));
+        actors.push(stage.add(buildFigure(clothes), 0.94 + ((n * 7) % 10) * 0.012, false, 0.19));
         yield;
       }
       return playing(host, stage, line, actors, him);

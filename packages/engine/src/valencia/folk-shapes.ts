@@ -392,7 +392,9 @@ const CUTS: readonly Hair[] = ['short', 'long', 'bun', 'curls', 'beanie', 'cap',
  * @param isSitting In trousers and with nothing on their back, for a chair or a saddle.
  */
 export function somebody(seed: number, extra: Partial<Clothes> = {}, isSitting = false): Clothes {
-  const roll = dice(seed * 7 + 3);
+  // Neighbouring numbers would begin alike, and stand next to each other in the same shirt.
+  const roll = dice(Math.imul(seed + 1, 0x9e3779b1) ^ 0x5bd1e995);
+  roll();
   const of = (from: readonly number[]): number =>
     from[Math.floor(roll() * from.length)] ?? 0x888888;
   const cut = CUTS[Math.floor(roll() * CUTS.length)] ?? 'short';

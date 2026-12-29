@@ -110,10 +110,10 @@ function wedge(b: PlaceBuilder, half: number, n: number): void {
   const middle: Point = [0, 0.016, -inner * 0.6];
   const rim: Point = [0, 0.016, -inner * 1.02];
   const cheese = (k: number): Paint => ({ hex: CHEESE[(n + k) % 3] ?? 0xf3dc9a });
-  b.triangle(at(inner, -1, 0.014), rim, middle, cheese(0));
-  b.triangle(middle, rim, at(inner, 1, 0.014), cheese(1));
-  b.triangle(tip, at(inner, -1, 0.014), middle, cheese(2));
-  b.triangle(tip, middle, at(inner, 1, 0.014), cheese(0));
+  b.triangle(at(inner, -1, 0.014), middle, rim, cheese(0));
+  b.triangle(middle, at(inner, 1, 0.014), rim, cheese(1));
+  b.triangle(tip, middle, at(inner, -1, 0.014), cheese(2));
+  b.triangle(tip, at(inner, 1, 0.014), middle, cheese(0));
   // The crust: a fat edge, blistered here and there.
   const outer: Point = [0, 0.03, -PIZZA_R * 1.03];
   for (const [from, to, dark] of [[-1, 0, n % 3 === 0], [0, 1, n % 3 === 1]] as const) {

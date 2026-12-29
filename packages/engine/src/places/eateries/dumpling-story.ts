@@ -152,7 +152,7 @@ function furnish(kit: RoomKit): void {
     });
   }
   kit.onWall('back', () => {
-    b.tiledPanel(0, 0, 0, WIDTH, HEIGHT, 1, { region: 'tile', hex: 0xf2efe6 });
+    b.tiledPanel(0, 0, 0, WIDTH, HEIGHT, 1, { region: 'tile', hex: 0xd3cbbb });
   });
   kit.onWall('east', () => {
     b.panel(-2, 1.35, 0.02, 2.4, 1.5, { art: 'mural', glow: 1 });
@@ -263,8 +263,8 @@ export const DUMPLING_STORY: CafePlan = Object.freeze({
   lamps: Object.freeze([
     ...TABLES.map(({ x, z }) => ({ x, y: 1.95, z, reachM: 1.9, power: 0.75, tint: WARM })),
     { x: 0, y: 2.4, z: 3, reachM: 3, power: 0.45, tint: WARM },
-    { x: FOLDING_X, y: 2.3, z: GLASS_Z + 1, reachM: 2.8, power: 0.75, tint: WHITE },
-    { x: 1, y: 2.3, z: GLASS_Z + 1, reachM: 2.4, power: 0.65, tint: WHITE },
+    { x: FOLDING_X, y: 2.3, z: GLASS_Z + 1, reachM: 2.8, power: 0.42, tint: WHITE },
+    { x: 1, y: 2.3, z: GLASS_Z + 1, reachM: 2.4, power: 0.38, tint: WHITE },
     { x: 3.5, y: 2.2, z: 6.9, reachM: 2.2, power: 0.6, tint: WARM },
   ]),
   counter: Object.freeze({ x: 3.2, z: 6.3, reachM: 1.4 }),

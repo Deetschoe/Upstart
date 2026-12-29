@@ -69,13 +69,18 @@ const someone = (
   skin: string,
   coat: string,
   hair: string,
+  size = 1,
 ): void => {
-  pill(c, coat, x - 6, y, 12, 26, 5);
-  disc(c, skin, x, y - 5, 4.6);
+  c.save();
+  c.translate(x, y);
+  c.scale(size, size);
+  pill(c, coat, -6, 0, 12, 26, 5);
+  disc(c, skin, 0, -5, 4.6);
   c.fillStyle = hair;
   c.beginPath();
-  c.arc(x, y - 6, 4.9, Math.PI, 0);
+  c.arc(0, -6, 4.9, Math.PI, 0);
   c.fill();
+  c.restore();
 };
 const tables: Paint = (c, w, h) => {
   for (const x of [0.16, 0.5, 0.84]) {
@@ -84,8 +89,8 @@ const tables: Paint = (c, w, h) => {
     disc(c, '#fff6df', w * x - 3, h * 0.69, 2.6, 0.5);
     disc(c, '#fff6df', w * x + 4, h * 0.69, 2.6, 0.5);
   }
-  someone(c, w * 0.3, h * 0.6, '#c98f66', '#40607a', '#2a201c');
-  someone(c, w * 0.66, h * 0.61, '#8a5a3c', '#a4503e', '#1c1614');
+  someone(c, w * 0.3, h * 0.6, '#c98f66', '#40607a', '#2a201c', 0.6);
+  someone(c, w * 0.66, h * 0.61, '#8a5a3c', '#a4503e', '#1c1614', 0.6);
 };
 const rail =
   (coats: readonly string[]): Paint =>
