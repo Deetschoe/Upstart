@@ -14,6 +14,7 @@ import { BAKE_SHIFT, toPlan, toWorld } from '../district/plan.js';
 import type { WorldHost, WorldKind, WorldLayer } from '../runtime/world-layer.js';
 import type { Picture } from '../sights/picture.js';
 import { eyepieceStandIn } from '../valencia/eyepiece-stand-in.js';
+import type { Indoors } from '../valencia/indoors.js';
 import type { Out } from '../valencia/out.js';
 import type { ShopRow } from '../valencia/street.js';
 import type { Blocker } from '../world/blockers.js';
@@ -39,6 +40,8 @@ interface Live {
   readonly picture: Picture;
   readonly row: ShopRow;
   readonly out: Out;
+  /** Its two rooms, which have no doors in the Mission's own world. */
+  readonly indoors: Indoors;
   /** The picture is painted a piece at a time, before anything is seen. */
   paint: Generator<undefined, void> | null;
 }
@@ -82,6 +85,7 @@ export function createValenciaLayer(host: WorldHost): WorldLayer {
     if (live === null) return;
     live.row.dispose();
     live.out.dispose();
+    live.indoors.dispose();
     unhang(live.picture.texture);
     live.picture.dispose();
     live = null;
@@ -94,22 +98,32 @@ export function createValenciaLayer(host: WorldHost): WorldLayer {
       import('../valencia/page.js'),
       import('../sights/picture.js'),
       import('../valencia/out.js'),
+      import('../valencia/indoors.js'),
     ])
-      .then(([{ createShopRow }, { PAGE_PX, paintPage }, { createPicture }, { createOut }]) => {
-        isComing = false;
-        if (isDisposed || wanted !== world) return;
-        const picture = createPicture(PAGE_PX);
-        const isBeside = world === 'mission';
-        const place = sharedPlace(isBeside);
-        const shift = isBeside ? BAKE_SHIFT : NO_SHIFT;
-        live = {
-          world,
-          picture,
-          paint: paintPage(picture),
-          row: createShopRow(host, place, shift, () => false),
-          out: createOut(host, place, shift),
-        };
-      })
+      .then(
+        ([
+          { createShopRow },
+          { PAGE_PX, paintPage },
+          { createPicture },
+          { createOut },
+          { createIndoors },
+        ]) => {
+          isComing = false;
+          if (isDisposed || wanted !== world) return;
+          const picture = createPicture(PAGE_PX);
+          const isBeside = world === 'mission';
+          const place = sharedPlace(isBeside);
+          const shift = isBeside ? BAKE_SHIFT : NO_SHIFT;
+          live = {
+            world,
+            picture,
+            paint: paintPage(picture),
+            row: createShopRow(host, place, shift, world === 'city'),
+            out: createOut(host, place, shift),
+            indoors: createIndoors(host),
+          };
+        },
+      )
       .catch((error: unknown) => {
         // Not fetched: the street has its houses all the same, and the next look asks again.
         isComing = false;
@@ -190,9 +204,10 @@ export function createValenciaLayer(host: WorldHost): WorldLayer {
       const speed = Math.abs(player.speedMps);
       const dark = Math.min(1, (boost - 1) / 1.6);
       live.out.step({ deltaS, t: streetS, u, v, isAfoot, speed, minutes, dark, camera: frame.camera }, boost); // prettier-ignore
+      live.indoors.step({ deltaS, held, x: player.x, y: player.y, z: player.z, headingRad: player.headingRad, camera: frame.camera, boost }); // prettier-ignore
     },
-    prompt: () => live?.out.prompt() ?? null,
-    interact: () => live?.out.interact() ?? false,
+    prompt: () => live?.indoors.prompt() ?? live?.out.prompt() ?? null,
+    interact: () => live?.indoors.interact() === true || live?.out.interact() === true,
     get walksTo() {
       const to = live?.out.walksTo ?? null;
       if (to === null || live?.world !== 'mission') return to;

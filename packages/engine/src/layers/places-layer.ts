@@ -79,6 +79,7 @@ interface Lamps {
 
 type Offer =
   | { readonly kind: 'enter'; readonly door: Door }
+  | { readonly kind: 'closed'; readonly door: Door }
   | { readonly kind: 'exit' }
   | { readonly kind: 'counter' }
   | { readonly kind: 'laptop' }
@@ -305,6 +306,13 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     });
   }
 
+  /** A rattle at the handle, and when it will be otherwise. */
+  function tryClosed({ id }: Door): void {
+    host.mixer.play('placeItem', { rate: 0.7, gain: 0.5 });
+    const opens = fronts.planOf(id)?.hours?.[0];
+    if (opens !== undefined) host.note(pictured('clock', clockText(opens)));
+  }
+
   /** Opens the door from inside, and takes whoever walks through one out or in. */
   function stepDoors(frame: WorldFrame): void {
     const { player } = frame;
@@ -450,7 +458,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     );
     host.sit?.(true);
     host.mixer.play('placeItem', { rate: 0.8, gain: 0.6 });
-    tryLaptop();
+    if (sellsLattes(at.plan)) tryLaptop();
   }
 
   function standUp(): void {
@@ -533,14 +541,17 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
         if (door.world !== frame.world) continue;
         const away = Math.hypot(player.x - door.stand.x, player.z - door.stand.z);
         // Asking for the plan is what fetches it, so only for a door he is at.
-        if (away < DOOR_REACH_M && fronts.planOf(door.id) !== null) {
+        if (away >= DOOR_REACH_M || fronts.planOf(door.id) === null) continue;
+        if (fronts.isTrading(door.id)) {
           return { kind: 'enter', door };
         }
+        return { kind: 'closed', door };
       }
       return null;
     }
     if (sitting !== null) {
       seatM = 0;
+      if (inside.plan.servesAtTable === true) return null;
       return { kind: 'laptop' };
     }
     const { x, z } = toRoom(inside, player);
@@ -607,6 +618,8 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       switch (offer?.kind) {
         case 'enter':
           return `to enter ${offer.door.name}`;
+        case 'closed':
+          return 'to try the door';
         case 'exit':
           return 'to go outside';
         case 'counter':
@@ -629,6 +642,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       const taken = offer;
       offer = null;
       if (taken.kind === 'enter') useDoor(taken.door, false);
+      else if (taken.kind === 'closed') tryClosed(taken.door);
       else if (taken.kind === 'exit') useDoor(null, false);
       else if (taken.kind === 'laptop') tryLaptop();
       else if (inside !== null) {
@@ -683,6 +697,16 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     },
   };
 }
+
+/** Minutes of the day as a sign on a door has them: 7 am, 8:30 am. */
+function clockText(minutes: number): string {
+  const [hour, past] = [Math.floor(minutes / 60) % 24, minutes % 60];
+  const shown = `${String(hour % 12 === 0 ? 12 : hour % 12)}${past === 0 ? '' : `:${String(past).padStart(2, '0')}`}`;
+  return `${shown} ${hour < 12 ? 'am' : 'pm'}`;
+}
+
+/** Where there is no coffee there is no office either. */
+const sellsLattes = (plan: RoomPlan): boolean => plan.menu.some(({ latte }) => latte === true);
 
 function toRoom(
   at: { readonly origin: Inside['origin'] },

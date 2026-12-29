@@ -4208,6 +4208,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       rideKept *= kept;
     },
     wakeAt,
+    eat: () => {
+      consume('food');
+    },
     lessMotion: () => accessibility.reduceMotion,
     bagWithinM: (x, z, headingRad) => trash.nearestBagDistanceM(x, z, headingRad),
     padLabels: () => (padInUse ? gamepad.labels : null),

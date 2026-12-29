@@ -83,7 +83,7 @@ const cloth = (cut: Awning['cut'], colour: number, stripe?: number): Awning =>
 export const SHOPS: readonly Shop[] = Object.freeze([
   // West side, 18th to 24th.
   shop(694, 'Dumpling Story', 'dumplings', [0x2b2724, 0xb8332a], [0xffe9c2, 0xa92c25, 'brush'],
-    null, 'right', [11, 22], { room: 'dumpling-story' }),
+    null, 'middle', [11, 22], { room: 'dumpling-story' }),
   shop(696, 'Botanic Panic', 'plants', [0x24513d, 0xd9e4c8], [0xf4f1de, 0x24513d, 'round'],
     cloth('slope', 0xf0ead6, 0x5d8f63), 'left', [10, 19]),
   shop(714, 'Valencia Street Vintage', 'clothes', [0xd9622b, 0xf6e3c0], [0xf6e3c0, 0x5a2a4a, 'inline'],
@@ -133,7 +133,7 @@ export const SHOPS: readonly Shop[] = Object.freeze([
   shop(1266, 'KitTea Cat Lounge', 'cats', [0xf6d9dc, 0x6b4a52], [0x6b3a48, 0xfdf3ee, 'round'],
     cloth('scallop', 0xfdf3ee, 0xe9a3ae), 'right', [11, 20]),
   shop(1268, 'Arizmendi Bakery', 'bread', [0x2f6b4a, 0xb93a2b], [0xfff4d8, 0x2f6b4a, 'round'],
-    null, 'right', [7, 19], { room: 'arizmendi' }),
+    null, 'middle', [7, 19], { room: 'arizmendi' }),
   // East side.
   shop(699, 'Taqueria El Buen Sabor', 'burritos', [0xf2b632, 0x2f7f4f], [0xfff3c4, 0xc23b2c, 'brush'],
     cloth('slope', 0x2f7f4f, 0xf5efdc), 'right', [10, 22]),

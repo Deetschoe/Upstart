@@ -317,6 +317,8 @@ export interface WorldHost {
    * their own car at the kerb. Among friends the relay sees to the health and to the cars.
    */
   wakeAt?(x: number, z: number): void;
+  /** Something eaten where it was bought, which does what food out of the bag does. */
+  eat?(): void;
   /** They have asked for less movement on the screen. */
   lessMotion?(): boolean;
   /** How far the nearest rubbish bag is that a punch from here would land on, `null` for none. */

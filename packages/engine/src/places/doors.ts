@@ -4,8 +4,9 @@ import { PLACE_SITES, type SiteId } from '../gameplay/place-sites.js';
 import type { WorldKind } from '../runtime/world-layer.js';
 import { CAFE_DOORS } from './cafe-doors.js';
 import { CAFE_SLOTS, hasPlan, type CafeId } from './cafe-registry.js';
+import { EATERIES, type EateryId } from './eateries.js';
 
-export type PlaceId = SiteId | CafeId;
+export type PlaceId = SiteId | CafeId | EateryId;
 
 /** The foot of the wall in the middle of a door, facing out of it. Forward is `(sin θ, cos θ)`. */
 export interface WallFoot {
@@ -77,6 +78,15 @@ export const DOORS: readonly Door[] = Object.freeze([
     const stand = Object.freeze(beside(foot, 0, STAND_M));
     return [Object.freeze({ id, name, world, ...foot, stand })];
   }),
+  ...EATERIES.map(({ id, name, foot }) =>
+    Object.freeze({
+      id,
+      name,
+      world: 'city' as const,
+      ...foot,
+      stand: Object.freeze(beside(foot, 0, STAND_M)),
+    }),
+  ),
 ]);
 
 const byId = new Map(DOORS.map((door) => [door.id, door]));

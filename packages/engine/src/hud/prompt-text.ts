@@ -129,6 +129,13 @@ const VERBS: readonly {
   { starts: 'to break into the ', icon: 'fist', says: 'break into the' },
   { starts: 'to ring the bell', icon: 'doorBell', says: 'ring the bell', alone: '' },
   { starts: 'to look at the sky', icon: 'eye', says: 'look at the sky', alone: '' },
+  { starts: 'to try the door', icon: 'lock', says: 'try the door', alone: '' },
+  { starts: 'to pat the dog', icon: 'heart', says: 'pat the dog', alone: '' },
+  { starts: 'to give a dollar', icon: 'coin', says: 'give', alone: '$1' },
+  { starts: 'to have a slice ', icon: 'slice', says: 'have a slice for' },
+  { starts: 'to have a basket ', icon: 'basket', says: 'have a basket for' },
+  { starts: 'to lift the lid', icon: 'basket', says: 'lift the lid', alone: '' },
+  { starts: 'to eat one', icon: 'heart', says: 'eat one', alone: '' },
   { starts: 'to order', icon: 'drink', says: '', alone: 'Order' },
 ]);
 

@@ -23,6 +23,10 @@ const TOP_M = 3.62;
 const TRANSOM_M = 2.36;
 const POST_M = 0.26;
 const DOOR_M = 1.12;
+/** Wide enough for the leaf of a room, which hangs in it: see `places/street-fronts.ts`. */
+const ROOM_DOOR_M = 1.28;
+
+const doorOf = (shop: Shop): number => (shop.room === undefined ? DOOR_M : ROOM_DOOR_M);
 
 export const paint = (hex: number): Paint => ({ uv: BLANK, hex });
 export const picture = (uv: NonNullable<Paint['uv']>, hex = 0xffffff): Paint => ({ uv, hex });
@@ -46,13 +50,14 @@ export interface Plan {
 /** Where the door and the windows are in a front of a width. */
 export function planOf(shop: Shop, wide: number): Plan {
   const half = wide / 2 - POST_M;
-  const d = DOOR_M / 2;
+  const wideM = doorOf(shop);
+  const d = wideM / 2;
   if (shop.door === 'middle') {
     return { doorX: 0, windows: [{ x0: -half, x1: -d }, { x0: d, x1: half }] }; // prettier-ignore
   }
   const side = shop.door === 'left' ? -1 : 1;
   const doorX = side * (half - d);
-  return { doorX, windows: [side < 0 ? { x0: -half + DOOR_M, x1: half } : { x0: -half, x1: half - DOOR_M }] }; // prettier-ignore
+  return { doorX, windows: [side < 0 ? { x0: -half + wideM, x1: half } : { x0: -half, x1: half - wideM }] }; // prettier-ignore
 }
 
 /** What of a front shines after dark: the first and the last triangle of it. */
@@ -61,8 +66,17 @@ export interface Lit {
   readonly to: number;
 }
 
-/** @returns The triangles that are lit from inside. */
-export function buildFront(b: PlaceBuilder, shop: Shop, wide: number, upTo: number): Lit[] {
+/**
+ * @param isHung The door is hung by the room behind it, which also shows what is through it.
+ * @returns The triangles that are lit from inside.
+ */
+export function buildFront(
+  b: PlaceBuilder,
+  shop: Shop,
+  wide: number,
+  upTo: number,
+  isHung = false,
+): Lit[] {
   const lit: Lit[] = [];
   const shine = (make: () => void): void => {
     const from = b.triangles;
@@ -112,7 +126,7 @@ export function buildFront(b: PlaceBuilder, shop: Shop, wide: number, upTo: numb
     }
     b.box(mid, TRANSOM_M, OUT_M - 0.03, w, 0.05, 0.05, trim);
   }
-  door(b, shop, doorX, shine, behind);
+  door(b, shop, doorX, shine, behind, isHung);
   if (shop.awning !== null) awning(b, shop.awning, wide);
   if (shop.hangs) hanging(b, shop, wide, shine);
   if (shop.goods === 'pirate') above(b, wide, upTo);
@@ -129,8 +143,10 @@ function door(
   x: number,
   shine: (make: () => void) => void,
   behind: (x0: number, x1: number, y0: number, y1: number) => Paint,
+  isHung: boolean,
 ): void {
-  const half = DOOR_M / 2;
+  const wide = doorOf(shop);
+  const half = wide / 2;
   const jamb = paint(shaded(shop.body, 0.8));
   const leaf = paint(shop.trim);
   for (const side of [-1, 1]) {
@@ -139,11 +155,20 @@ function door(
     const [near, far] = side < 0 ? [0.04, OUT_M] : [OUT_M, 0.04];
     b.quad([at, FOOT_M, far], [at, FOOT_M, near], [at, HEAD_M, near], [at, HEAD_M, far], jamb);
   }
-  b.box(x, FOOT_M, OUT_M / 2, DOOR_M, 0.03 - FOOT_M, OUT_M, paint(0x8d877b));
-  b.box(x, 0.03, 0.08, DOOR_M - 0.1, 2.2, 0.06, leaf);
+  b.box(x, FOOT_M, OUT_M / 2, wide, 0.03 - FOOT_M, OUT_M, paint(0x8d877b));
+  if (isHung) {
+    // Dark, for when nobody is in: by day the picture of the room hangs in front of it.
+    b.panel(x, 0.03, 0.1, wide, 2.33, paint(shaded(shop.body, 0.3)));
+    b.box(x, 2.32, 0.31, wide, 0.07, 0.08, leaf);
+    shine(() => {
+      b.panel(x, 2.39, 0.29, wide, HEAD_M - 2.39, behind(x - half, x + half, 2.3, HEAD_M));
+    });
+    return;
+  }
+  b.box(x, 0.03, 0.08, wide - 0.1, 2.2, 0.06, leaf);
   shine(() => {
-    b.panel(x, 0.85, 0.12, DOOR_M - 0.4, 1.22, behind(x - 0.36, x + 0.36, 0.85, 2.07));
-    b.panel(x, 2.3, 0.06, DOOR_M - 0.1, HEAD_M - 2.36, behind(x - 0.5, x + 0.5, 2.3, HEAD_M));
+    b.panel(x, 0.85, 0.12, wide - 0.4, 1.22, behind(x - 0.36, x + 0.36, 0.85, 2.07));
+    b.panel(x, 2.3, 0.06, wide - 0.1, HEAD_M - 2.36, behind(x - 0.5, x + 0.5, 2.3, HEAD_M));
   });
   b.box(x + half - 0.24, 0.95, 0.14, 0.035, 0.42, 0.05, paint(0xd8c27a));
 }

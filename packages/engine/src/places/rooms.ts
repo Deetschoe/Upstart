@@ -13,6 +13,10 @@ import { FLOOR_MARGIN_M, RoomKit, type Hung, type RoomPlan, type Seat } from './
 export async function loadPlan(id: PlaceId): Promise<RoomPlan | null> {
   if (id === 'corner-store') return (await import('./corner-store.js')).CORNER_STORE;
   if (id === 'clothes-shop') return (await import('./clothes-shop.js')).CLOTHES_SHOP;
+  if (id === 'arizmendi') return (await import('./eateries/arizmendi.js')).ARIZMENDI;
+  if (id === 'dumpling-story') {
+    return (await import('./eateries/dumpling-story.js')).DUMPLING_STORY;
+  }
   return loadCafePlan(id);
 }
 

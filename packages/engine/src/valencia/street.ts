@@ -54,16 +54,16 @@ export interface ShopRow {
   dispose(): void;
 }
 
-/** @param isElsewhere Shops whose front is put up by the room behind it. */
+/** @param hasRooms Whether there are rooms behind the doors that lead somewhere, to hang them. */
 export function createShopRow(
   host: WorldHost,
   place: Place,
   shift: Shift,
-  isElsewhere: (shop: Shop) => boolean,
+  hasRooms: boolean,
 ): ShopRow {
   const { budget } = host;
   const material = host.materials.get('sights');
-  const all = frontagesOf(place).filter(({ shop }) => !isElsewhere(shop));
+  const all = frontagesOf(place);
   const rows: Piece[] = [];
   const dressed = new Map<Frontage, Piece>();
   let job: { readonly work: Generator<undefined, void>; readonly of: Frontage | null } | null = {
@@ -91,7 +91,10 @@ export function createShopRow(
       const shops: { readonly shop: Shop; readonly spans: readonly Lit[] }[] = [];
       for (const { shop, x, y, z, yawRad, wide, high } of row) {
         b.at(x - ox, y, z - oz, yawRad, () => {
-          shops.push({ shop, spans: buildFront(b, shop, wide, high) });
+          shops.push({
+            shop,
+            spans: buildFront(b, shop, wide, high, hasRooms && shop.room !== undefined),
+          });
         });
         yield;
       }

@@ -84,6 +84,10 @@ export interface RoomPlan {
   readonly menu: readonly Ware[];
   /** The street side, whose door and windows are also the ones in the front wall. */
   readonly front: FrontLook;
+  /** Minutes of the day it opens and closes at. Without them it never closes. */
+  readonly hours?: readonly [open: number, close: number];
+  /** Somebody who has sat down is looked after by `valencia/indoors.ts`, not by a laptop. */
+  readonly servesAtTable?: true;
   furnish(kit: RoomKit): void;
 }
 

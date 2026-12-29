@@ -6,6 +6,7 @@ import type { CafePlan } from './cafe-plan.js';
 import { CAFE_SLOTS, hasPlan, loadCafePlan, type CafeId } from './cafe-registry.js';
 import { GARMENTS, isWorn, LATTE, putOn, takeOff } from './catalogue.js';
 import { DOORS, type PlaceId } from './doors.js';
+import { EATERIES } from './eateries.js';
 import type { RoomPlan } from './room-kit.js';
 import { buildRoom, loadPlan, onFloor } from './rooms.js';
 import { REGIONS, SHEET_PX } from './sheet.js';
@@ -22,6 +23,7 @@ const CAFES = CAFE_SLOTS.filter(({ id }) => hasPlan(id));
 const PLACES: readonly PlaceId[] = [
   'corner-store',
   'clothes-shop',
+  ...EATERIES.map(({ id }) => id),
   ...CAFES.map(({ id }) => id as CafeId),
 ];
 
