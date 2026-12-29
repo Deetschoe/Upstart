@@ -18,7 +18,8 @@ import {
 import { palms } from './park-plan.js';
 import { deckOf, drawParklet, parklets } from './parklets.js';
 import { rampOf, type House, type Place } from './place.js';
-import { palmTree, streetTree } from './planting.js';
+import { palmTree, planeTree, streetTree } from './planting.js';
+import { isTaken } from '../valencia/fronts.js';
 
 export const TILE_COLS = 3;
 export const TILE_ROWS = 3;
@@ -197,6 +198,12 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
       if (crossing === null) continue;
       const [a, b] = nearIsStart ? [start, start + 13] : [end - 13, end];
       lay(near, across(...band(3.62, 5), a, b), BIKE_GREEN, SKIN.plain, how, 0.02);
+      // Its other edge, and a dash of green now and then on the way to the next crossing.
+      lay(near, across(...band(5.04, 5.14), a, b), PAINT, SKIN.plain, how, 0.02);
+      for (let k = 1; k * 9 + 13 < end - start; k += 1) {
+        const at = nearIsStart ? start + 13 + k * 9 : end - 13 - k * 9;
+        lay(near, across(...band(3.62, 5), at - 1.5, at + 1.5), BIKE_GREEN, SKIN.plain, how, 0.02);
+      }
     }
   }
 
@@ -218,7 +225,9 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
       const y = place.groundAt(x, z) + place.lift(z);
       if (n % (quiet ? 8 : 5) === 0) {
         lamp(x, y, z, street.axis === 'ns' ? -side : 0, street.axis === 'ns' ? 0 : -side);
-      } else if (chance < (main ? 0.7 : 0.42) && !(street.median !== undefined && chance > 0.3)) {
+      } else if (main && chance < 0.84) {
+        planeTree(near, x, y, z, chance);
+      } else if (!main && chance < 0.42 && !(street.median !== undefined && chance > 0.3)) {
         streetTree(near, x, y, z, 0.8 + chance * 0.7, chance);
       } else if (main && chance > 0.9) {
         cabinet(x, y, z, chance);
@@ -391,6 +400,8 @@ function front(shape: Shape, house: House): void {
   shape.box(cx, topY - 0.5, cz, wide, 0.55, 0.62, 0xf2ede2, SKIN.plain, facing, true);
 
   if (lot.use === 'shop') {
+    // A real shop has an awning and a sign of its own: `valencia/shopfront.ts`.
+    if (isTaken(lot)) return;
     const n = Math.floor(seed * 7919);
     const cloth = pick(CLOTH, n, 0xb8412f);
     const half = wide / 2 - 0.35;

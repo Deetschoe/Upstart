@@ -19,7 +19,7 @@ import {
   TILE_ROWS,
   type TileGeometry,
 } from '../district/mesh.js';
-import { createPlace, type Place } from '../district/place.js';
+import { sharedPlace, type Place } from '../district/place.js';
 import { onParklet } from '../district/parklets.js';
 import { BAKE_SHIFT, REGION, toPlan } from '../district/plan.js';
 import { districtRoads } from '../district/roads.js';
@@ -107,8 +107,7 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
   const { budget, materials, scene } = host;
   const parts = allParts();
   /** Made when it is first asked about, which is behind the loading screen of either world. */
-  const places: Partial<Record<WorldKind, Place>> = {};
-  const placeIn = (kind: WorldKind): Place => (places[kind] ??= createPlace(kind === 'mission'));
+  const placeIn = (kind: WorldKind): Place => sharedPlace(kind === 'mission');
   const beside = new Map<Blocker, Blocker>();
   const scratch: Blocker[] = [];
   let world: WorldKind | null = null;
