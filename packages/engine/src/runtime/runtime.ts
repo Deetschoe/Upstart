@@ -3499,7 +3499,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   function goThere(to: MapPin): void {
     if (!mayGoThere()) return;
     // Out of the water first, by the map: the ground of a far shore has not been fetched yet.
-    const ashore = sfPreview?.outer?.map.ashore(to.x, to.z);
+    const ashore = sfPreview?.outer?.map?.ashore(to.x, to.z);
     const pin =
       ashore === undefined || layers?.landAt(to.x, to.z) != null ? to : { ...to, ...ashore };
     map.close();
@@ -3575,7 +3575,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const outer = sfPreview?.outer ?? null;
     if (outer === null) return;
     const { x, z } = player.position;
-    outer.step(x, z);
+    outer.step(x, z, held);
     if (mapTrip.busy || travelling || outer.isReady(x, z)) return;
     // Not again and again on a line that has gone dead: the survey underneath is walkable.
     if (performance.now() - waitedMs < 2 * GROUND_WAIT_MS) return;
@@ -3626,6 +3626,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     followM: CITY_MAP_WINDOW_M,
     heightAt: null,
     surfaceAt: null,
+    isHere: null,
     boxes: cityBlockers,
     gridM: TILE_SIZE_M,
   });
@@ -3656,6 +3657,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       followM: 0,
       heightAt: mapHeightAt,
       surfaceAt: (x: number, z: number) => drawnInSf(drawn, x, z),
+      isHere: () => sfPreview?.outer?.isMapHere !== false,
       boxes: null,
       gridM: SF_MAP_GRID_M,
     });

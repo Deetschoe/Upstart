@@ -440,12 +440,18 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
   }
 
   let roadsInS = 0;
+  let isAsked = false;
   function prepare(frame: WorldFrame): Streets | null {
     if (frame.world !== world) {
       world = frame.world;
       map = null;
       taking.clear();
       clear();
+      isAsked = false;
+    }
+    // Nobody waits for the streets of the whole city behind a loading screen, and nothing drives.
+    if (!isAsked && !(frame.held && world === 'city')) {
+      isAsked = true;
       void load(world);
     }
     if (map === null) return null;

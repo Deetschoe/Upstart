@@ -110,6 +110,41 @@ function solidAt(layer: WorldLayer, x: number, z: number, radiusM = 5): readonly
 }
 
 describe('the furniture layer', () => {
+  it('opens with the first file and joins the second on once nobody is waiting', async () => {
+    const files = await Promise.all(
+      [lampAt(3, 0), lampAt(80, 0)].map(
+        async (item) => new Uint8Array(await encodeFurniture([item])).buffer,
+      ),
+    );
+    const asked: number[] = [];
+    const host = { scene: new Scene(), materials: { get: () => new MeshBasicMaterial() } };
+    const layer = createSfFurnitureLayer(
+      { ...host, budget: new SceneBudget(host.scene) } as unknown as WorldHost,
+      files.map((file, i) => () => {
+        asked.push(i);
+        return Promise.resolve(file);
+      }),
+    );
+    const step = (held: boolean): void => {
+      const camera = new PerspectiveCamera(60, 1, 0.1, 4000);
+      const player = { x: 0, y: 0, z: 0 };
+      layer.update({ world: 'city', camera, player, held } as unknown as WorldFrame);
+    };
+    await vi.waitFor(() => {
+      step(true);
+      expect(solidAt(layer, 0, 0)).toHaveLength(1);
+    });
+    step(true);
+    expect(asked).toEqual([0]);
+    expect(solidAt(layer, 80, 0)).toHaveLength(0);
+    await vi.waitFor(() => {
+      step(false);
+      expect(solidAt(layer, 80, 0)).toHaveLength(1);
+    });
+    expect(solidAt(layer, 0, 0)).toHaveLength(1);
+    layer.dispose();
+  });
+
   it('stays within six draw calls and sixty thousand triangles in the thickest of woods', async () => {
     const { look, scene, shown } = await bench(forest());
     for (const yawRad of [0, 0.8, 2.4, 4]) {

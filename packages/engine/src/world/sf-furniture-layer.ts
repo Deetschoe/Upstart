@@ -103,7 +103,7 @@ const WIDEST_M = 2.5;
 
 export type FurnitureLoader = (signal: AbortSignal) => Promise<ArrayBuffer | null>;
 
-/** The model's first, which there has to be, and then what stands round it. */
+/** The model's first, which the world opens with, and then what stands round it. */
 const DOWNLOADS: readonly FurnitureLoader[] = [FURNITURE_URL, OUTER_FURNITURE_URL].map(
   (url) => (signal) => fetchBytes(url, signal, () => undefined),
 );
@@ -386,7 +386,9 @@ export function createSfFurnitureLayer(
   const abort = new AbortController();
   let furniture: SfFurniture | null = null;
   let stand: Stand | null = null;
-  let isAsked = false;
+  /** How many of the files have been asked for. */
+  let askedFor = 0;
+  let isFetching = false;
   let inCity = false;
   const asked: Asked[] = [];
   /** A bit for each kind that whatever is being driven would go straight through. */
@@ -407,20 +409,38 @@ export function createSfFurnitureLayer(
     return bits;
   }
 
-  async function fetchFurniture(): Promise<void> {
-    // All of it at once: a thing is known by its place in the list, and that has to stay the same.
-    const files = await Promise.all(loads.map((load) => load(abort.signal)));
+  async function fetchFurniture(load: FurnitureLoader): Promise<void> {
+    const file = await load(abort.signal);
     // A city without its furniture is still a city: a server may answer with a page instead.
-    const found = files.filter((file) => file !== null).filter(isSfFurniture);
-    if (found.length < files.length) {
+    if (file === null || !isSfFurniture(file)) {
       console.warn(
         '[upstart] Street furniture missing: run scripts/sf-furniture.mjs, scripts/outer/furniture.mjs',
       );
+      return;
     }
-    const decoded = await Promise.all(found.map(decodeFurniture));
-    if (abort.signal.aborted || decoded.length === 0) return;
-    furniture = decoded.reduce(joinFurniture);
+    const decoded = await decodeFurniture(file);
+    if (abort.signal.aborted) return;
+    furniture = furniture === null ? decoded : joinFurniture(furniture, decoded);
+    // A thing is known by its place in the list, and in the joined one that is another.
+    stand?.dispose();
+    stand = null;
+    for (const one of asked) one.x = Infinity;
     reportFurniture(furniture);
+  }
+
+  /** One file after the other, and only the first of them while somebody waits for the world. */
+  function fetchNext(isHeld: boolean): void {
+    const load = loads[askedFor];
+    if (load === undefined || isFetching || (isHeld && askedFor > 0)) return;
+    askedFor += 1;
+    isFetching = true;
+    fetchFurniture(load)
+      .catch((error: unknown) => {
+        if (!abort.signal.aborted) console.error('[upstart] The street furniture:', error);
+      })
+      .finally(() => {
+        isFetching = false;
+      });
   }
 
   return {
@@ -432,12 +452,7 @@ export function createSfFurnitureLayer(
         stand?.hide();
         return;
       }
-      if (!isAsked) {
-        isAsked = true;
-        fetchFurniture().catch((error: unknown) => {
-          if (!abort.signal.aborted) console.error('[upstart] The street furniture:', error);
-        });
-      }
+      fetchNext(frame.held);
       if (furniture === null) return;
       stand ??= createStand(host, furniture);
       stand.update(frame);

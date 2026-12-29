@@ -41,6 +41,11 @@ const AGAIN_MS = 15_000;
 
 /** Whose ground has to be there for somebody to stand somewhere. */
 const UNDERFOOT_M = 60;
+/**
+ * Behind the loading screen only what the player will stand beside: everybody waits for that, and
+ * the rest of the city can come while they look round.
+ */
+const FIRST_M = 160;
 
 /** What `scripts/outer/bake.mjs` says it made. The first number of each is its size in bytes. */
 export interface OuterIndex {
@@ -61,10 +66,15 @@ export interface OuterCity {
   readonly root: Object3D;
   readonly ground: Pick<HeightTiles, 'field' | 'isRoad'>;
   readonly near: NearSquares;
-  /** What a map shows of all of it, whether it has been fetched or not. */
-  readonly map: OuterMapLand;
-  /** Fetches what is wanted here and puts up a piece of what has come. Once a frame. */
-  step(x: number, z: number): void;
+  /** What a map shows of all of it, whether it has been fetched or not. It comes after the start. */
+  readonly map: OuterMapLand | null;
+  /** Whether there is anything to be gained by waiting for the map. */
+  readonly isMapHere: boolean;
+  /**
+   * Fetches what is wanted here and puts up a piece of what has come. Once a frame. `isHeld` while
+   * somebody waits for the world to open, who then does not wait for what is far off.
+   */
+  step(x: number, z: number, isHeld?: boolean): void;
   /** Whether the ground here is what it will stay. Asks for it if it is not. */
   isReady(x: number, z: number, roundM?: number): boolean;
   dispose(): void;
@@ -146,27 +156,21 @@ export async function openOuterCity(
 ): Promise<OuterCity | null> {
   const get = (name: string, by?: AbortSignal): Promise<Response> =>
     fetch(FOLDER + name, by === undefined ? {} : { signal: by });
-  const [listed, survey, drawn] = await Promise.all(
-    ['index.json', 'coarse.bin', 'map.bin'].map((name) => get(name, signal)),
-  );
-  if (listed === undefined || survey === undefined || drawn === undefined) return null;
+  const [listed, survey] = await Promise.all([
+    get('index.json', signal),
+    get('coarse.bin', signal),
+  ]);
   const isThere = listed.headers.get('content-type')?.includes('json') === true;
-  if (!listed.ok || !survey.ok || !drawn.ok || !isThere) return null;
+  if (!listed.ok || !survey.ok || !isThere) return null;
   const index = (await listed.json()) as OuterIndex;
   const coarse = { ...index.coarse, heights: new Int16Array(await unpacked(survey)) };
-  return createOuterCity(
-    index,
-    createHeightTiles(model, coarse),
-    createOuterMapLand(new Uint8Array(await unpacked(drawn)), coarse),
-    materials,
-    get,
-  );
+  return createOuterCity(index, createHeightTiles(model, coarse), coarse, materials, get);
 }
 
 export function createOuterCity(
   index: OuterIndex,
   tiles: HeightTiles,
-  map: OuterMapLand,
+  coarse: CoarseGround,
   materials: Material[],
   get: (name: string, signal: AbortSignal) => Promise<Response>,
 ): OuterCity {
@@ -201,6 +205,7 @@ export function createOuterCity(
 
   const underway = new Set<string>();
   const failedMs = new Map<string, number>();
+  let map: OuterMapLand | null = null;
   /** What has come and waits for its frame. */
   const landed: (() => void)[] = [];
 
@@ -330,9 +335,19 @@ export function createOuterCity(
     },
   });
 
+  const mapErrand: Errand = {
+    url: 'map.bin',
+    // Before the skyline: a small map is on the screen all the time.
+    awayM: 0,
+    async land(bytes) {
+      map = createOuterMapLand(new Uint8Array(await unpacked(new Response(bytes))), coarse);
+      return null;
+    },
+  };
+
   /** Everything that ought to be here and is not, the most pressing first. */
   const missing = (x: number, z: number): Errand[] => {
-    const errands: Errand[] = [];
+    const errands: Errand[] = map === null ? [mapErrand] : [];
     for (const place of places.values()) {
       const edgeM = outside(place.box, x, z);
       if (edgeM < GROUND_M && !tiles.use(place.name)) {
@@ -368,9 +383,10 @@ export function createOuterCity(
   };
 
   let lookedMs = -Infinity;
-  const look = (x: number, z: number): void => {
+  const look = (x: number, z: number, isHeld: boolean): void => {
     lookedMs = performance.now();
     for (const errand of missing(x, z)) {
+      if (isHeld && (errand === mapErrand || errand.awayM > FIRST_M)) continue;
       if (underway.size >= AT_ONCE) break;
       if (underway.has(errand.url)) continue;
       if (lookedMs - (failedMs.get(errand.url) ?? -Infinity) < AGAIN_MS) continue;
@@ -382,10 +398,15 @@ export function createOuterCity(
     root,
     ground: tiles,
     near,
-    map,
-    step(x, z): void {
+    get map() {
+      return map;
+    },
+    get isMapHere() {
+      return map !== null || failedMs.has(mapErrand.url);
+    },
+    step(x, z, isHeld = false): void {
       landed.shift()?.();
-      if (performance.now() - lookedMs > 100) look(x, z);
+      if (performance.now() - lookedMs > 100) look(x, z, isHeld);
     },
     isReady(x, z, roundM = UNDERFOOT_M): boolean {
       let isReady = true;

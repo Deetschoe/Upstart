@@ -67,6 +67,11 @@ export interface MapSource {
   readonly heightAt: ((x: number, z: number) => number) | null;
   /** What the ground is. `null` to colour it by its height alone. */
   readonly surfaceAt: ((x: number, z: number) => LandSurface) | null;
+  /**
+   * Whether those two know all of the world yet. What is sampled is kept, so nothing is until they
+   * do. `null` where there is nothing to wait for.
+   */
+  readonly isHere: (() => boolean) | null;
   /** Building footprints, drawn as rectangles. `null` for a world with a heightfield. */
   readonly boxes: (() => Iterable<Blocker>) | null;
   /** Grid spacing in metres, the tile lattice, or `0` for none. */
@@ -319,7 +324,7 @@ export function createMapLand(): MapLand {
   return {
     prepare(source): void {
       const { bounds, heightAt } = source;
-      if (heightAt === null || bounds === null) return;
+      if (heightAt === null || bounds === null || source.isHere?.() === false) return;
       if (key === source.key && isWhole(city)) return;
       growWorld(source, bounds, performance.now() + AHEAD_MS);
       inSpareTime((untilMs) => {
@@ -330,6 +335,7 @@ export function createMapLand(): MapLand {
     grow(source, look, { wide, high }, stillMs, forMs): boolean {
       const { bounds, heightAt } = source;
       if (heightAt === null || bounds === null) return false;
+      if (source.isHere?.() === false) return true;
       const untilMs = performance.now() + forMs;
       if (key !== source.key || !isWhole(world)) {
         growWorld(source, bounds, untilMs);
