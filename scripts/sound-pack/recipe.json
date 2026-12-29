@@ -594,6 +594,9 @@
     "mapNotch": { "maxS": 0.1, "takes": ["S:notch 1", "S:notch 2", "S:notch 3"] },
     "filterPop": { "maxS": 0.15, "takes": ["S:bubble 1", "S:bubble 2", "S:bubble 3"] },
     "cardSlide": { "maxS": 0.25, "takes": ["S:card up", "S:card down"] },
-    "friendPing": { "maxS": 0.8, "takes": ["S:ping"] }
+    "friendPing": { "maxS": 0.8, "takes": ["S:ping"] },
+    "focusIn": { "maxS": 2.4, "takes": ["S:slow in"] },
+    "focusOut": { "maxS": 1.5, "takes": ["S:slow out"] },
+    "focusHum": { "loop": true, "maxS": 4.8, "takes": ["S:slow hum"] }
   }
 }

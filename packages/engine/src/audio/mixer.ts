@@ -24,6 +24,10 @@
  * when they are given a place. `cues.ts` lists them; `cue-player.ts` plays them, into the same
  * master level and the same outputs.
  *
+ * **Two ways out.** What belongs to the world goes into `world`, on the tape of `tape.ts` and
+ * through the air of `slow-room.ts`, so that slowed time is heard on all of it at once. Jingles
+ * and the menus go past both.
+ *
  * What other people say is made on the spot, and `voices.ts` works out how loud and from which
  * side: this file is only told a gain and a pan.
  */
@@ -35,7 +39,9 @@ import { createCuePlayer, type CueLoop, type CueOptions } from './cue-player.js'
 import type { Listener } from './cue-choice.js';
 import { CUES, type CueGroup, type CueName } from './cues.js';
 import { FETCHED_LATE, SFX, SOUND_NAMES, type SoundName } from './sfx.js';
+import { createSlowRoom } from './slow-room.js';
 import { loadSpeechLevel } from './speech-level.js';
+import { createTape } from './tape.js';
 import { uiSound } from './ui-sound.js';
 
 export interface PlayOptions {
@@ -143,6 +149,11 @@ export interface Mixer {
   chase(stars: number): void;
   /** Quieter, behind a menu that does not stop the world. */
   duckChase(isDucked: boolean): void;
+  /**
+   * Slows the world's sound to `rate`, with its pitch, and dulls it, with a heartbeat under it.
+   * `1` lets it go. Jingles and menus keep their speed.
+   */
+  slow(rate: number): void;
   dispose(): void;
 }
 
@@ -156,6 +167,8 @@ export interface SpeechSound {
   place(gain: number, pan: number): void;
   /** At once, which is a fade too short to hear as one. */
   stop(fadeS?: number): void;
+  /** How much of it has been heard, which is less than the clock says while time is slowed. */
+  playedS?(): number;
 }
 
 /** A recording the caller keeps. Dropping it frees it. */
@@ -178,9 +191,11 @@ export interface ControllerRoute {
   readonly computerToo: boolean;
 }
 
-/** How quickly a rate change glides by default, as a `setTargetAtTime` time constant. */
+/** How long the pitch of the world takes to fall, a little after the world itself. */
+const SLOW_S = 0.45;
 /** One over the 1.546 a browser gives back to a compressor set like the one below. */
 const CEILING_TRIM = 0.647;
+/** How quickly a rate change glides by default, as a `setTargetAtTime` time constant. */
 const RATE_SMOOTH_S = 0.06;
 
 /** A gain ramp of exactly zero is a step, and a step on a running buffer clicks. */
@@ -226,6 +241,7 @@ export function createSilentMixer(): Mixer {
     setPaused: () => {},
     chase: () => {},
     duckChase: () => {},
+    slow: () => {},
     dispose: () => {},
   };
 }
@@ -254,8 +270,15 @@ export function createMixer(): Mixer {
   const trim = context.createGain();
   trim.gain.value = CEILING_TRIM;
   ceiling.connect(trim).connect(master);
-  const cues = createCuePlayer(context, ceiling, CUE_BANK);
-  const chase = createChaseMusic(context, ceiling, { hasOwnTracks: hasOwnChaseMusic });
+  const tape = createTape(context);
+  const slowRoom = createSlowRoom(context, ceiling, tape);
+  const world = slowRoom.input;
+  const cues = createCuePlayer(context, world, CUE_BANK, tape);
+  /** For what the world does not play: an objective done sounds the same at any speed. */
+  const jingles = createCuePlayer(context, ceiling, CUE_BANK);
+  let slowRate = 1;
+  let heartbeat: CueLoop | null = null;
+  const chase = createChaseMusic(context, world, { hasOwnTracks: hasOwnChaseMusic, tape });
   chase.setGain(CHASE_SETTINGS.gain);
   const unwatchChase = CHASE_SETTINGS.watch(() => {
     chase.setGain(CHASE_SETTINGS.gain);
@@ -266,7 +289,7 @@ export function createMixer(): Mixer {
   const talk = context.createGain();
   let speechLevel = loadSpeechLevel();
   talk.gain.value = speechLevel;
-  talk.connect(ceiling);
+  talk.connect(world);
 
   let masterGain = 1;
   let muted = false;
@@ -400,7 +423,7 @@ export function createMixer(): Mixer {
 
     const gain = context.createGain();
     const target = level(name, options.gain);
-    const at = context.currentTime + (options.delayS ?? 0);
+    const at = context.currentTime + (options.delayS ?? 0) / tape.rate;
     const fadeInS = options.fadeInS ?? 0;
     if (fadeInS > 0) {
       gain.gain.setValueAtTime(0, at);
@@ -410,7 +433,8 @@ export function createMixer(): Mixer {
     }
 
     source.connect(gain);
-    gain.connect(ceiling);
+    gain.connect(world);
+    tape.hold(source);
     source.start(at);
 
     let live = true;
@@ -565,21 +589,24 @@ export function createMixer(): Mixer {
         return;
       }
       const now = context.currentTime;
+      const slower = 1 / tape.rate;
       // Two notes a major third apart, short decay: a shop-door bell, not a doorbell.
-      for (const [note, at] of [
+      for (const [note, atS] of [
         [1318.5, 0], // E6
         [1661.2, 0.12], // G#6
       ] as const) {
+        const at = atS * slower;
         const osc = context.createOscillator();
         const gain = context.createGain();
         osc.type = 'sine';
         osc.frequency.value = note;
         gain.gain.setValueAtTime(0.0001, now + at);
         gain.gain.exponentialRampToValueAtTime(0.12, now + at + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + at + 0.7);
-        osc.connect(gain).connect(ceiling);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + at + 0.7 * slower);
+        osc.connect(gain).connect(world);
+        tape.hold(osc);
         osc.start(now + at);
-        osc.stop(now + at + 0.8);
+        osc.stop(now + at + 0.8 * slower);
         osc.onended = (): void => {
           gain.disconnect();
         };
@@ -589,13 +616,15 @@ export function createMixer(): Mixer {
     musicBox(notes): void {
       if (disposed || notes.length === 0) return;
       const from = context.currentTime;
+      const slower = 1 / tape.rate;
       // A comb of steel in a wooden box, heard through a door.
       const box = context.createBiquadFilter();
       box.type = 'lowpass';
       box.frequency.value = 5200;
-      box.connect(ceiling);
+      box.connect(world);
       let ringing = 0;
-      const strike = (hz: number, atS: number, loudness: number, ringS: number): void => {
+      const strike = (hz: number, onS: number, loudness: number, ringForS: number): void => {
+        const [atS, ringS] = [onS * slower, ringForS * slower];
         const osc = context.createOscillator();
         const gain = context.createGain();
         osc.type = 'sine';
@@ -604,6 +633,7 @@ export function createMixer(): Mixer {
         gain.gain.exponentialRampToValueAtTime(loudness, from + atS + 0.006);
         gain.gain.exponentialRampToValueAtTime(0.0001, from + atS + ringS);
         osc.connect(gain).connect(box);
+        tape.hold(osc);
         osc.start(from + atS);
         osc.stop(from + atS + ringS + 0.02);
         ringing += 1;
@@ -633,12 +663,13 @@ export function createMixer(): Mixer {
       const tone = context.createBiquadFilter();
       tone.type = 'lowpass';
       tone.frequency.value = isBell ? 9000 : 2100;
-      tone.connect(ceiling);
-      const rests = lengthS + 0.09;
+      tone.connect(world);
+      const slower = 1 / tape.rate;
+      const rests = (lengthS + 0.09) * slower;
       let playing = beeps * 2;
       for (let beep = 0; beep < beeps; beep += 1) {
         const from = context.currentTime + beep * rests;
-        const ringS = isBell ? 0.5 : lengthS;
+        const ringS = (isBell ? 0.5 : lengthS) * slower;
         // Two reeds a third apart, as on a car. Alone, either one is a kazoo.
         for (const note of [hz, hz * (isBell ? 2.76 : 1.26)]) {
           const osc = context.createOscillator();
@@ -650,6 +681,7 @@ export function createMixer(): Mixer {
           if (!isBell) gain.gain.setValueAtTime(loudness * 0.5, from + ringS);
           gain.gain.exponentialRampToValueAtTime(0.0001, from + ringS + 0.06);
           osc.connect(gain).connect(tone);
+          tape.hold(osc);
           osc.start(from);
           osc.stop(from + ringS + 0.08);
           osc.onended = (): void => {
@@ -673,7 +705,9 @@ export function createMixer(): Mixer {
       gain.gain.value = at.gain;
       side.pan.value = at.pan;
       source.connect(gain).connect(side).connect(talk);
+      tape.hold(source);
       source.start();
+      const from = tape.playedS;
       let live = true;
       source.onended = (): void => {
         live = false;
@@ -697,6 +731,7 @@ export function createMixer(): Mixer {
           gain.gain.linearRampToValueAtTime(0, now + over);
           source.stop(now + over);
         },
+        playedS: () => tape.playedS - from,
       };
     },
 
@@ -718,7 +753,8 @@ export function createMixer(): Mixer {
         return uiSound.play(name);
       }
       // Stopped, or not started yet: whatever this is would come out late and all at once.
-      return context.state !== 'running' || cues.play(name, options);
+      const player = CUES[name].group === 'story' ? jingles : cues;
+      return context.state !== 'running' || player.play(name, options);
     },
 
     cueLoop(name: CueName, options?: CueOptions & { readonly fadeInS?: number }): CueLoop {
@@ -735,6 +771,7 @@ export function createMixer(): Mixer {
     listen(next: Listener): void {
       ear = next;
       cues.listen(next);
+      jingles.listen(next);
     },
 
     earshot(awayM: number): { readonly x: number; readonly z: number } {
@@ -768,10 +805,20 @@ export function createMixer(): Mixer {
       chase.duck(isDucked);
     },
 
+    slow(rate): void {
+      if (disposed || rate === slowRate) return;
+      slowRate = rate;
+      slowRoom.set(rate, SLOW_S);
+      heartbeat?.stop(0.35);
+      heartbeat = rate < 1 ? jingles.loop('focusHum', { fadeInS: 0.8 }) : null;
+    },
+
     dispose(): void {
       closeController();
       unwatchChase();
       chase.dispose();
+      heartbeat?.stop();
+      tape.dispose();
       disposed = true;
       window.removeEventListener('pointerdown', wake);
       window.removeEventListener('keydown', wake);

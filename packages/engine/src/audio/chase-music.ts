@@ -10,6 +10,7 @@
  */
 
 import { MOST_STARS } from '../wanted/rules.js';
+import type { Tape } from './tape.js';
 
 const LAYERS = '/content/sounds/chase/layer-';
 const TRACKS = '/local/wanted-music/star-';
@@ -36,6 +37,8 @@ export interface ChaseMusic {
 
 export interface ChaseMusicOptions {
   readonly hasOwnTracks: () => boolean;
+  /** Slows it with everything else. */
+  readonly tape?: Tape;
   /** Injected for tests. */
   readonly decode?: (url: string) => Promise<AudioBuffer | null>;
 }
@@ -71,7 +74,7 @@ interface Voice {
 export function createChaseMusic(
   context: AudioContext,
   output: AudioNode,
-  { hasOwnTracks, decode = fetchLoop }: ChaseMusicOptions,
+  { hasOwnTracks, tape, decode = fetchLoop }: ChaseMusicOptions,
 ): ChaseMusic {
   const master = context.createGain();
   master.gain.value = 0;
@@ -83,9 +86,12 @@ export function createChaseMusic(
   let isDucked = false;
   /** Not settled until the first track has been asked for. */
   let isOwn: boolean | null = null;
-  /** When the layers would have begun, so that a late one comes in on the beat. */
+  /** When the layers would have begun, in {@link playedS}, so a late one comes in on the beat. */
   let begunS = 0;
   let disposed = false;
+
+  /** How far any layer has got: slowed, they are behind the clock. */
+  const playedS = (): number => tape?.playedS ?? context.currentTime;
 
   function load(url: string): Promise<AudioBuffer | null> {
     let loading = loops.get(url);
@@ -123,8 +129,8 @@ export function createChaseMusic(
     source.loopEnd = buffer.duration - PAD_S;
     source.connect(one.gain);
     const lengthS = Math.max(0.01, buffer.duration - 2 * PAD_S);
-    const now = context.currentTime;
-    source.start(now, PAD_S + ((now - begunS) % lengthS));
+    tape?.hold(source);
+    source.start(context.currentTime, PAD_S + ((playedS() - begunS) % lengthS));
     one.source = source;
   }
 
@@ -150,10 +156,10 @@ export function createChaseMusic(
     if (!wantedNow().has(url)) return true;
     if (one.source === null) {
       if ([...voices.values()].every(({ source }) => source === null)) {
-        begunS = context.currentTime;
+        begunS = playedS();
       }
       // Each of their own tracks from its beginning, which is where it has been cut to.
-      if (isOwn === true) begunS = context.currentTime;
+      if (isOwn === true) begunS = playedS();
       start(one, buffer);
     }
     ramp(one.gain.gain, target, CROSS_S);

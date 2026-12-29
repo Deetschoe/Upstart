@@ -162,6 +162,7 @@ const MANIFEST = {
     vary: STEADY,
     when: 'officers getting out, and having you',
   },
+  focusHum: { ...AMBIENT, gain: 0.6, when: 'as long as time is slowed' },
   siren: { ...AMBIENT, gain: 0.6, rangeM: 170, when: 'a police car after you' },
   radioSquawk: { group: 'car', takes: 3, gain: 0.3, rangeM: 40, gapS: 3, when: 'their radio' },
   cuffs: { group: 'car', takes: 1, gain: 0.55, when: 'being arrested' },
@@ -289,6 +290,8 @@ const MANIFEST = {
   mapNotch: { ...UI, takes: 3, gain: 0.14, gapS: 0.07, when: 'the map one step nearer or further' },
   filterPop: { ...UI, takes: 3, gain: 0.22, when: 'showing or hiding a kind of place' },
   cardSlide: { ...UI, takes: 2, gain: 0.2, gapS: 0.08, when: 'another card on the first screen' },
+  focusIn: { ...UI, takes: 1, gain: 0.6, vary: STEADY, when: 'slowing time down' },
+  focusOut: { ...UI, takes: 1, gain: 0.42, vary: STEADY, when: 'letting time go again' },
   friendPing: { ...UI, takes: 1, gain: 0.25, when: 'a friend coming into the room' },
   chatOpen: { ...UI, takes: 1, gain: 0.25, when: 'opening the chat' },
 } as const satisfies Readonly<Record<string, CueSpec>>;
