@@ -247,6 +247,82 @@ export const COUNTERS: readonly Person[] = Object.freeze([
     },
   },
   {
+    id: 'sushiChef',
+    name: 'Umeko',
+    role: 'Twenty years with one knife',
+    colour: '#ffb59a',
+    look: dressed({
+      skin: '#eebf9c',
+      build: 0.36,
+      height: 0.42,
+      hair: 'bun',
+      hairColour: '#1f1a1b',
+      eyeShape: 'almond',
+      eyeColour: '#4a2f1e',
+      browWeight: 0.7,
+      mouth: 'smile',
+      top: 'long-sleeve',
+      topColour: '#f4f4f0',
+      bottom: 'trousers',
+      bottomColour: '#263556',
+      shoeColour: '#2a2c33',
+      extra: 'apron',
+    }),
+    mood: 'neutral',
+    haunt: { kind: 'staged' },
+    serves: true,
+    voice: {
+      first: [
+        'Sit. Not there, he cries when a deploy fails. There.',
+        'Umeko. The cat is Series B. Do not touch the cat.',
+      ],
+      again: [
+        'You again. The salmon remembers you.',
+        'Wash your hands. I saw what you were holding.',
+      ],
+      topics: [
+        topic(
+          'robot',
+          [
+            'A man wants to sell me a robot that cuts fish. It cut the counter. What do I tell him?',
+          ],
+          [
+            reply(
+              'Hire the robot.',
+              ['It can start with the dishes. Everybody starts there.'],
+              'robot',
+            ),
+            reply('Show him the knife.', ['...I did. He sells to somebody else now.'], 'knife'),
+          ],
+        ),
+        topic('name', [
+          'Raw Data. My nephew chose it. He said it would bring in engineers. Look around. I owe him.',
+        ]),
+        topic('rice', [
+          'Everybody asks about the fish. Nobody asks about the rice. The rice took me nine years.',
+        ]),
+        topic('soy', ["Fish side down in the soy, never the rice. You're not putting out a fire."]),
+        topic('cat', [
+          'The cat waves people in. Conversion is up eleven percent. I pay her in batteries.',
+        ]),
+        topic('boat', [
+          'The boat is for two people. I have only ever sold it to one. I never say anything.',
+        ]),
+        topic('late', ['After midnight nobody pitches. They just eat. That is when I like them.']),
+      ],
+      bye: ['Go. Eat it before it gets warm.', 'Good night. Or morning. Up to you.'],
+      bumped: ['Knife! KNIFE! I am holding a KNIFE!'],
+      punched: ['I have a very SHARP opinion about that!', 'No wasabi for you! EVER!'],
+      missed: ['You move like FROZEN fish!'],
+      hitByCar: ['I have RICE on! RICE does not WAIT!'],
+      hitByBike: ['Look where you ROLL!'],
+      grudge: ['For you there is the tray by the door. It says yesterday on it.'],
+      drunk: ['Tea first. Then we talk about uni.'],
+      night: ['Best hour. The fish is awake, the investors are not.'],
+      fog: ['Fog is good for fish. Bad for scooters. I sell fish.'],
+    },
+  },
+  {
     id: 'ticketAgent',
     name: 'Marguerite',
     role: 'Karl Air, tickets',

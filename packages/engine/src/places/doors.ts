@@ -1,18 +1,16 @@
-/** Every door that can be walked through, in one list: the three story shops and the cafés. */
+/** Every door that can be walked through, in one list: the story shops, the sushi, the cafés. */
 
 import { PLACE_SITES, type SiteId } from '../gameplay/place-sites.js';
+import { SUSHI_DOOR } from '../home/site.js';
 import type { WorldKind } from '../runtime/world-layer.js';
 import { CAFE_DOORS } from './cafe-doors.js';
 import { CAFE_SLOTS, hasPlan, type CafeId } from './cafe-registry.js';
+import { EATERIES, type EateryId } from './eateries.js';
+import { beside, type WallFoot } from './wall-foot.js';
 
-export type PlaceId = SiteId | CafeId;
+export { beside, fromDoor, type WallFoot } from './wall-foot.js';
 
-/** The foot of the wall in the middle of a door, facing out of it. Forward is `(sin θ, cos θ)`. */
-export interface WallFoot {
-  readonly x: number;
-  readonly z: number;
-  readonly headingRad: number;
-}
+export type PlaceId = SiteId | CafeId | EateryId | 'raw-data';
 
 export interface Door extends WallFoot {
   readonly id: PlaceId;
@@ -39,19 +37,6 @@ export const STAND_M = 1.35;
  */
 export const DOORSTEP_M = 2.3;
 
-/** A point beside a door: metres along the wall, and metres out from it. */
-export function beside(foot: WallFoot, alongM: number, outM: number): { x: number; z: number } {
-  const [sin, cos] = [Math.sin(foot.headingRad), Math.cos(foot.headingRad)];
-  return { x: foot.x + cos * alongM + sin * outM, z: foot.z - sin * alongM + cos * outM };
-}
-
-/** The other way round: where a point is, seen from a door. */
-export function fromDoor(foot: WallFoot, x: number, z: number): { along: number; out: number } {
-  const [sin, cos] = [Math.sin(foot.headingRad), Math.cos(foot.headingRad)];
-  const [dx, dz] = [x - foot.x, z - foot.z];
-  return { along: dx * cos - dz * sin, out: dx * sin + dz * cos };
-}
-
 function shopDoor(id: SiteId, name: string): Door {
   const site = PLACE_SITES[id];
   const { headingRad, wallM } = DRAWN_WALL[id] ?? site;
@@ -71,12 +56,28 @@ export const DOORS: readonly Door[] = Object.freeze([
   shopDoor('cafe', 'Cold Start'),
   shopDoor('corner-store', 'Runway Market'),
   shopDoor('clothes-shop', 'Down Round'),
+  Object.freeze({
+    id: 'raw-data',
+    name: 'Raw Data',
+    world: 'city',
+    ...SUSHI_DOOR,
+    stand: Object.freeze(beside(SUSHI_DOOR, 0, STAND_M)),
+  }),
   ...CAFE_SLOTS.flatMap(({ id, name, world }) => {
     const foot = id === 'cafe' || !hasPlan(id) ? undefined : CAFE_DOORS[id];
     if (foot === undefined) return [];
     const stand = Object.freeze(beside(foot, 0, STAND_M));
     return [Object.freeze({ id, name, world, ...foot, stand })];
   }),
+  ...EATERIES.map(({ id, name, foot }) =>
+    Object.freeze({
+      id,
+      name,
+      world: 'city' as const,
+      ...foot,
+      stand: Object.freeze(beside(foot, 0, STAND_M)),
+    }),
+  ),
 ]);
 
 const byId = new Map(DOORS.map((door) => [door.id, door]));

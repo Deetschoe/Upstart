@@ -14,7 +14,7 @@ import type {
   PhoneRowLook,
   PhoneTalk,
 } from '@upstart/engine';
-import type { CompanyRecord } from '@upstart/shared';
+import { CLOSED_AT_NIGHT, type CompanyRecord } from '@upstart/shared';
 
 import {
   DAYS_A_WEEK,
@@ -187,7 +187,12 @@ const step = (icon: Step['icon'], says: string): Omit<Step, 'state'> => ({ icon,
 const stepsFrom = (now: number, all: readonly Omit<Step, 'state'>[]): readonly Step[] =>
   all.map((one, at) => ({ ...one, state: at < now ? 'done' : at === now ? 'now' : 'next' }));
 
-function ownJob(role: RoleId, where: CompanyRecord, closed: string | null): PhoneJob {
+function ownJob(
+  role: RoleId,
+  where: CompanyRecord,
+  closed: string | null,
+  isNight: boolean,
+): PhoneJob {
   const { title, payDollars } = ROLES[role];
   const day = [
     step('pin', `Go to ${where.name}.`),
@@ -200,11 +205,14 @@ function ownJob(role: RoleId, where: CompanyRecord, closed: string | null): Phon
     icon: ROLE_ICONS[role],
     payDollars,
     stamp: 'hired',
-    steps: stepsFrom(0, closed === null ? day : [step('clock', closed), ...day]),
+    steps: stepsFrom(0, closed === null ? day : [step(isNight ? 'moon' : 'clock', closed), ...day]),
+    ...(isNight && closed !== null ? { isNight } : {}),
   };
 }
 
 function openJob(state: CareerState, opening: Opening): PhoneJob {
+  // Whoever is at the front still says yes. There is no interview, and no work before the morning.
+  const isNight = state.slot >= DAY_SPENT;
   const { company: where, role, missing, interview } = opening;
   const { title, payDollars } = ROLES[role];
   const isAsked = state.interview?.companyId === where.id;
@@ -220,10 +228,12 @@ function openJob(state: CareerState, opening: Opening): PhoneJob {
   const isLocked = stamp === 'locked';
   const steps = [
     ...(isLocked ? [step('lock', missing.join(' '))] : []),
+    ...(isNight && interview ? [step('moon', CLOSED_AT_NIGHT)] : []),
     step('pin', `Go to ${where.name}.`),
     step('person', `Ask ${frontOf(where).name} at the front desk.`),
     ...(interview ? [step('talk', 'An interview: two questions.')] : []),
     step('check', 'The desk is yours.'),
+    ...(isNight && !interview ? [step('moon', CLOSED_AT_NIGHT)] : []),
   ];
   return {
     companyId: where.id,
@@ -232,6 +242,7 @@ function openJob(state: CareerState, opening: Opening): PhoneJob {
     payDollars,
     stamp,
     steps: stepsFrom(isAsked ? 2 : 0, steps),
+    ...(isNight ? { isNight } : {}),
   };
 }
 
@@ -251,7 +262,7 @@ function jobsPage(context: PhoneContext): PhonePage {
         meta: money(ROLES[role].payDollars),
         target: company(id),
         look: { icon: ROLE_ICONS[role], short: where.name },
-        job: ownJob(role, where, shift ? null : noWorkAt(state, where)),
+        job: ownJob(role, where, shift ? null : noWorkAt(state, where), state.slot >= DAY_SPENT),
       }),
     ];
   });
@@ -353,17 +364,14 @@ function mapPage({ state, world }: PhoneContext): PhonePage {
     empty: 'Nothing on it.',
     unread: 0,
     rows: [
-      ...(isFreeWork(state)
-        ? []
-        : [
-            row({
-              id: 'place-home',
-              title: 'Home',
-              text: BED_FACTS[state.bed].line,
-              target: { kind: 'home' },
-              look: { icon: 'rent' },
-            }),
-          ]),
+      row({
+        id: 'place-home',
+        title: 'Home',
+        // Nobody pays rent in Free Roam, so there is nothing to say about the bed there.
+        text: isFreeWork(state) ? 'Valencia Street, third floor.' : BED_FACTS[state.bed].line,
+        target: { kind: 'home' },
+        look: { icon: 'rent' },
+      }),
       ...listed.map(({ where }) => {
         const door = doorOf(state, where, world.nameOf);
         return row({

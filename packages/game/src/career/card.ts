@@ -2,6 +2,8 @@
 
 import type { CareerCard, CareerTarget } from '@upstart/engine';
 
+import { CLOSED_AT_NIGHT } from '@upstart/shared';
+
 import { DAY_SPENT, dayOfMonth, nextRentDay, slotOf, weekdayOf, whenOf } from './calendar.js';
 import { frontOf } from './cast.js';
 import { weekDollars } from './economy.js';
@@ -65,13 +67,19 @@ function freeWorkCard(context: PhoneContext, lately: string | null): CareerCard 
     dollars: state.dollars,
     note: lately ?? nextLock(context),
     isNews: lately !== null,
-    ...(interviewGoal(context) ?? (best ? workGoal(context) : null) ?? first),
+    ...(interviewGoal(context) ??
+      (state.slot >= DAY_SPENT ? NIGHT : null) ??
+      (best ? workGoal(context) : null) ??
+      first),
   };
 }
 
 const at = (companyId: string): CareerTarget => ({ kind: 'company', companyId });
 const HOME: CareerTarget = Object.freeze({ kind: 'home' });
 const SLEEP: Goal = Object.freeze({ goal: 'Go home and sleep.', short: 'Sleep', target: HOME });
+
+/** Free Roam has a clock, so its night has an end that can be named. */
+const NIGHT: Goal = Object.freeze({ goal: CLOSED_AT_NIGHT, short: 'Sleep', target: HOME });
 
 function goalFor(context: PhoneContext): Goal {
   const { state } = context;

@@ -5,7 +5,7 @@
  */
 
 import type { WorkKind } from '@upstart/engine';
-import type { CompanyRecord, OfficeTemplate } from '@upstart/shared';
+import { CLOSED_AT_NIGHT, type CompanyRecord, type OfficeTemplate } from '@upstart/shared';
 
 import type { Weekday } from './calendar.js';
 import type { Need } from './needs.js';
@@ -128,8 +128,14 @@ export function closedFor(
   weekday: Weekday,
   slot: 0 | 1 | 2 | 3,
 ): string | null {
-  if (slot === 3) return 'That was the day. Go home and sleep.';
-  if (ALWAYS_OPEN.includes(company.id)) return null;
+  const isAlwaysOpen = ALWAYS_OPEN.includes(company.id);
+  if (slot === 3) {
+    // The night before a day off is not over at eight.
+    return isAlwaysOpen || !['Friday', 'Saturday'].includes(weekday)
+      ? CLOSED_AT_NIGHT
+      : 'Closed for the night, and tomorrow. Opens on Monday.';
+  }
+  if (isAlwaysOpen) return null;
   if (CLOSED_ON.includes(weekday))
     return 'There is no work here at the weekend. Come back on Monday.';
   if (slot < 2) return null;

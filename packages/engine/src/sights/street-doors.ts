@@ -80,7 +80,7 @@ export function hangDoors(
     const pavement = pavementOf(groundY === undefined ? host : { streetAt: () => groundY }, door);
     const y = pavement.doorY;
     b.at(door.x - base.x, y, door.z - base.z, door.headingRad, () => {
-      addEntrance(b, { hex: door.hex, roof: 'round', night, ground: pavement });
+      addEntrance(b, { hex: door.hex, light: night ? 'night' : 'day', ground: pavement });
       const { headroom, roofOut, edge, sign, width } = ENTRANCE;
       b.panel(0, 0.02, 0.1, width - 0.2, 2.5, { uv: door.view, glow: night ? 1.9 : 1 });
       b.panel(0, headroom + (edge - NAME.h) / 2, roofOut + 0.012, NAME.w, NAME.h, {

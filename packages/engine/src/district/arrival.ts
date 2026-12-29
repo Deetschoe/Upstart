@@ -15,6 +15,13 @@ export interface Stood {
   readonly headingRad: number;
 }
 
+/** Somewhere to begin, and which way to look, for whoever has thought about it. */
+export interface Start {
+  readonly x: number;
+  readonly z: number;
+  readonly headingRad?: number;
+}
+
 /** How far across the street the kerb is looked for, and how finely. */
 const KERB_REACH_M = 8;
 const KERB_STEP_M = 0.25;
@@ -113,14 +120,25 @@ export function kerbBeside(
   return null;
 }
 
-/** The nearest pavement, looking along it, and a car at its kerb where there is room for one. */
+/**
+ * The nearest pavement, looking along it, and a car at its kerb where there is room for one. A
+ * place that says which way to look was chosen by somebody, and is left alone while it is free.
+ */
 export function besideStreet(
-  at: { readonly x: number; readonly z: number },
+  at: Start,
   roads: readonly RoadLine[],
   blockers: readonly Blocker[],
   surfaceAt: SurfaceProbe,
 ): { readonly player: Stood; readonly car: Stood | null } {
-  const { x, z } = offRoad(streetSpot(at, blockers, surfaceAt), blockers, surfaceAt);
-  const player: Stood = { x, z, headingRad: headingBeside(roads, x, z) };
+  const isFree =
+    surfaceAt(at.x, at.z) === 'pavement' &&
+    blockers.every((blocker) => pushOut(at.x, at.z, BODY_M, blocker) === null);
+  let player: Stood;
+  if (at.headingRad !== undefined && isFree) {
+    player = { x: at.x, z: at.z, headingRad: at.headingRad };
+  } else {
+    const { x, z } = offRoad(streetSpot(at, blockers, surfaceAt), blockers, surfaceAt);
+    player = { x, z, headingRad: headingBeside(roads, x, z) };
+  }
   return { player, car: kerbBeside(player, roads, blockers, surfaceAt) };
 }

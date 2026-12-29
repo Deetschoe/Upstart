@@ -130,6 +130,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
 | `people`   | `layers/people-layer.ts`   | `people/`      |
 | `places`   | `layers/places-layer.ts`   | `places/`      |
 | `district` | `layers/district-layer.ts` | `district/`    |
+| `valencia` | `layers/valencia-layer.ts` | `valencia/`    |
 | `airport`  | `layers/airport-layer.ts`  | `airport/`     |
 | `traffic`  | `layers/traffic-layer.ts`  | `traffic/`     |
 | `police`   | `layers/police-layer.ts`   | `wanted/`      |
@@ -153,6 +154,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
   ignores the second kind.
 - A `Room` replaces the ground and the walls while the player is in it. Its `armClear` says how far the
   camera may reach, and its `seatM` how near a chair is: a chair nearer than a person wins the button.
+  `nearM` is for narrow ones, which the near plane of a whole city would cut open.
 - A layer whose `update` throws is dropped for the rest of the session and the game goes on.
 - `goal` is where the layer sends the player, and `compass` what else belongs on the strip at the top of
   the screen. `world/waypoint.ts` draws both, so a layer never draws an arrow of its own.
@@ -160,6 +162,8 @@ never imports the runtime, and the runtime never learns what a layer is about.
   what it has and what was done; no layer imports another for it.
 - `host.stage(owner, people)` asks for people from the cast in particular places. When two owners
   want the same person, the story gets them.
+  A layer may also say where the player's `hands` are this frame, for something the clips know nothing
+  of (chopsticks), and is told with `enter` that the world has changed, before anybody is stood in it.
 
 **Two worlds, one coordinate frame.** `mission` is the detailed bake. `city` is the San Francisco
 model and the land south of it, down to the airport, which the airport layer lays through `landAt`.
@@ -173,10 +177,25 @@ The city has it where its model ends and answers with `landAt`; the Mission has 
 blocks, `BAKE_SHIFT` further over, and answers with `besideAt`. `laidAt` says what its streets are made of, and `surfaceAt` what any laid land is, for the map.
 The model's own search for a street knows none of this, so `arrival.ts` finds the pavement and the kerb here.
 It is nine squares and the park, one mesh each, in the shared `buildings` material.
+One lot on Valencia is the player's **home**, and `home/` has all of it: `facade.ts` the house, `site.ts` its
+doors and where a visit begins, `keypad.ts` the lock, `stairs.ts`, `flat.ts` and `view.ts` what is inside, and
+`own-clock.ts` the morning that only its sleeper has. The hours of paid work are in `packages/shared`,
+`work-hours.ts`, because the rules, the offices and the laptop all ask.
 Where the city model's last streets stop short of it, `sfMission` in `render/sf-ground-shader.ts` paints the
 missing road and pavement on the model's own land, and `BARE` in `plan.ts` lists the frontages it left empty.
 `yardsOf` in `plan.ts` says what lies behind the houses: `mesh.ts` lays one patch of ground for each garden, and
 puts floors, sheds and trees on it only close by.
+
+**Valencia Street is dressed by `valencia/`.** `shops.ts` lists the shops that are really there, by their number
+in the street, from OpenStreetMap and the city's register of businesses; `frontage.ts` finds the lot each one
+stands on. `shopfront.ts` builds the fronts, one mesh for each two blocks, and `goods.ts` a window full of what
+is sold, only for the few that are close. No sign copies one: the lettering is `lettering.ts`. Everybody
+out there is one mesh, `folk.ts`, written piece by piece as they move; `scenes.ts` says who does what and when.
+All of it is painted with the shared `sights` material. The two rooms are in `places/eateries/`, and
+`valencia/indoors.ts` is who works and sits in them.
+
+A layer that puts something down in the road for a while marks it `isSetDown` in `collectMovers`. Traffic goes
+round that at once, and does not wait for it as it does for somebody on foot.
 
 **The Mission ends in fog.** `district/edge.ts` says where, and turns walkers, flyers and cars back round.
 `render/edge-fog.ts` adds the bank to three's own fog chunks, so it is not a thing in the scene and costs

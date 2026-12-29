@@ -11,6 +11,7 @@ import { Mesh, type BufferGeometry, type Material, type Texture } from 'three';
 import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
 import { ART_PAGES, createCafeSheet, type CafeSheet } from './cafe-art.js';
+import { minutesOfDay } from '../career/day-dial.js';
 import type { CafePlan } from './cafe-plan.js';
 import { buildLeaf, swing } from './door-leaf.js';
 import { beside, DOORS, DOORSTEP_M, fromDoor, type Door, type PlaceId } from './doors.js';
@@ -41,9 +42,12 @@ interface Front {
   readonly built: Built;
   readonly meshes: readonly Mesh[];
   readonly leaf: Mesh;
+  /** The same door with the sign in its glass, and without it for the hours it is shut. */
+  readonly leaves: { readonly open: BufferGeometry; readonly shut: BufferGeometry };
   readonly blockers: readonly Blocker[];
   swungRad: number;
   boost: number;
+  isSeen: boolean;
 }
 
 export interface StreetFronts {
@@ -57,6 +61,8 @@ export interface StreetFronts {
   paint(id: PlaceId, night: boolean): void;
   /** See `WorldLayer.standIns`. */
   standIns(): readonly Mesh[];
+  /** Whether a place lets anybody in at this time of day. */
+  isTrading(id: PlaceId): boolean;
   /** Whether a door is far enough open to walk through. */
   isOpen(id: PlaceId): boolean;
   collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
@@ -121,6 +127,12 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
     return mesh;
   }
 
+  function isTrading(plan: RoomPlan): boolean {
+    if (plan.hours === undefined || host.skyMs === undefined) return true;
+    const now = minutesOfDay(host.skyMs());
+    return now >= plan.hours[0] && now < plan.hours[1];
+  }
+
   /** False while the street under it is still on its way. */
   function build(door: Door, plan: RoomPlan, page: number, night: boolean): boolean {
     const before = beside(door, 0, door.world === 'city' ? PAST_STEP_M : STREET_M);
@@ -129,13 +141,19 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
     claimMaterials();
     if (isCafe(plan)) cafeSheet?.paint(page, plan, night);
     const built = buildFront(door.id, plan.front, page);
-    const meshes = [add(`front-${door.id}`, built.body, false)];
+    // A bare front is a picture in a doorway and nothing else.
+    const hasBody = (built.body.getAttribute('position') as { count: number } | undefined)?.count;
+    const meshes = (hasBody ?? 0) > 0 ? [add(`front-${door.id}`, built.body, false)] : [];
     if (built.art !== null) meshes.push(add(`front-art-${door.id}`, built.art, true));
     for (const mesh of meshes) {
       mesh.position.set(door.x, y, door.z);
       mesh.rotation.y = door.headingRad;
     }
-    const leaf = add(`door-${door.id}`, buildLeaf(plan.front.door, { region: 'open' }), false);
+    const leaves = {
+      open: buildLeaf(plan.front.door, { region: 'open' }),
+      shut: buildLeaf(plan.front.door, null),
+    };
+    const leaf = add(`door-${door.id}`, leaves.open, false);
     const hinge = beside(door, HINGE.x, HINGE.z);
     leaf.position.set(hinge.x, y + 0.02, hinge.z);
     leaf.rotation.y = door.headingRad;
@@ -148,9 +166,11 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
       built,
       meshes,
       leaf,
+      leaves,
       blockers,
       swungRad: 0,
       boost: 1,
+      isSeen: true,
     });
     return true;
   }
@@ -161,6 +181,8 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
       budget.remove(mesh.name);
       mesh.geometry.dispose();
     }
+    front.leaves.open.dispose();
+    front.leaves.shut.dispose();
   }
 
   /** Decides which fronts should stand, and builds at most one of them. */
@@ -201,11 +223,16 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
         const { door, plan } = front;
         const away = Math.hypot(door.x - player.x, door.z - player.z);
         const seen = !indoors && door.world === frame.world && away < SEEN_M;
-        for (const mesh of front.meshes) mesh.visible = seen;
+        const trades = isTrading(plan);
+        // Nobody left the light on: a closed place has the dark of its own front behind the door.
+        for (const mesh of front.meshes) mesh.visible = seen && trades;
+        front.isSeen = seen;
         front.leaf.visible = seen && away < LEAF_SEEN_M;
+        front.leaf.geometry = trades ? front.leaves.open : front.leaves.shut;
         if (!seen) continue;
         const { along, out } = fromDoor(door, player.x, player.z);
         const comes =
+          trades &&
           player.alive &&
           player.mode === 'onFoot' &&
           !player.flying &&
@@ -232,10 +259,14 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
       findFonts();
       return placeStandIns([materials.get('interiors'), materials.get('cafe-signs')]);
     },
+    isTrading(id): boolean {
+      const plan = planOf(id);
+      return plan !== null && isTrading(plan);
+    },
     isOpen: (id) => (fronts.get(id)?.swungRad ?? 0) > 0.9,
     collectBlockers(x, z, radiusM, out): void {
       for (const front of fronts.values()) {
-        if (!(front.meshes[0]?.visible ?? false)) continue;
+        if (!front.isSeen) continue;
         for (const box of front.blockers) {
           if (
             box.minX < x + radiusM &&

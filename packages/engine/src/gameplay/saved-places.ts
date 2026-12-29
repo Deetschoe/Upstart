@@ -50,12 +50,15 @@ export type SavedStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 export interface SavedPlaces {
   readonly home: SavedPlace | null;
+  /** They said so themselves. Otherwise it is where the game has given them a bed. */
+  readonly isHomeChosen: boolean;
   /** Those with a star, the newest first. */
   readonly starred: readonly SavedPlace[];
   /** What was picked in a search, the last first. */
   readonly recent: readonly SavedPlace[];
   /** Counts up with every change. */
   readonly version: number;
+  /** `null` goes back to the home everybody has, where there is one. */
   setHome(place: SavedPlace | null): void;
   /** Adds a star, or takes it away again. True when it has one now. */
   toggleStar(place: SavedPlace): boolean;
@@ -155,7 +158,11 @@ function browserStorage(): SavedStorage {
   }
 }
 
-export function createSavedPlaces(storage: SavedStorage = browserStorage()): SavedPlaces {
+/** @param given The home of whoever has not said that they live anywhere else. Never stored. */
+export function createSavedPlaces(
+  storage: SavedStorage = browserStorage(),
+  given: SavedPlace | null = null,
+): SavedPlaces {
   let kept = NOTHING;
   try {
     kept = readSavedPlaces(storage.getItem(SAVED_PLACES_KEY));
@@ -178,9 +185,14 @@ export function createSavedPlaces(storage: SavedStorage = browserStorage()): Sav
   const without = (list: readonly SavedPlace[], id: string): readonly SavedPlace[] =>
     list.filter((place) => place.id !== id);
 
+  const homeNow = (): SavedPlace | null => kept.home ?? given;
+
   return {
     get home() {
-      return kept.home;
+      return homeNow();
+    },
+    get isHomeChosen() {
+      return kept.home !== null;
     },
     get starred() {
       return kept.starred;
@@ -208,7 +220,7 @@ export function createSavedPlaces(storage: SavedStorage = browserStorage()): Sav
       if (kept.recent[0]?.id === place.id) return;
       keep({ recent: [place, ...without(kept.recent, place.id)].slice(0, MOST_RECENT) });
     },
-    isHome: (id) => kept.home?.id === id,
+    isHome: (id) => homeNow()?.id === id,
     isStarred: (id) => kept.starred.some((place) => place.id === id),
     subscribe(listener): () => void {
       listeners.add(listener);
@@ -240,7 +252,11 @@ export function withSavedPins(
   if (home === null && starred.length === 0) return pins;
   const stars = new Map(starred.map((place) => [place.id, place]));
   const all = pins.map((pin): MapPin => {
-    if (pin.id === home?.id) return { ...pin, mark: 'home' };
+    if (pin.id === home?.id) {
+      // A cafe somebody lives in is still that cafe. The player's own flat is just home.
+      const called = pin.kind === 'home' ? { name: 'Home', note: pin.name } : {};
+      return { ...pin, ...called, mark: 'home' };
+    }
     const star = stars.get(pin.id);
     if (star === undefined) return pin;
     stars.delete(pin.id);

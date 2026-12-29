@@ -273,6 +273,7 @@ const ITEM_LABEL: Readonly<Record<ItemKind, string>> = Object.freeze({
   laptop: 'Laptop',
   coffee: 'Coffee',
   boardingPass: 'Pass',
+  sushi: 'Sushi',
 });
 
 const ITEM_COLOUR: Readonly<Record<ItemKind, string>> = Object.freeze({
@@ -282,6 +283,7 @@ const ITEM_COLOUR: Readonly<Record<ItemKind, string>> = Object.freeze({
   laptop: '#7f8794',
   coffee: '#8a5a38',
   boardingPass: '#3f88a0',
+  sushi: '#2f4a80',
 });
 
 /** Cell geometry, in CSS pixels. Everything else in the panel is laid out from these. */

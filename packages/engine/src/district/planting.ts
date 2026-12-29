@@ -1,9 +1,13 @@
 /** Trees and palms made of a few triangles each, for the streets and the park of the south Mission. */
 
-import type { Shape } from '../airport/shape.js';
+import { SKIN, type Shape } from '../airport/shape.js';
+
+import { TURN_RAD } from './plan.js';
 
 const TRUNK = 0x5d4a38;
 const LEAVES: readonly number[] = Object.freeze([0x4f7347, 0x5f8450, 0x6b8f55, 0x43653f]);
+
+const PLANE_LEAVES: readonly number[] = Object.freeze([0x46683c, 0x5a7f45, 0x6b9250, 0x7ba05a]);
 
 type Ring = readonly (readonly [number, number, number])[];
 
@@ -45,6 +49,66 @@ export function streetTree(
     shape.tri(c, d, crown, light);
   }
 }
+
+/**
+ * The plane trees of a shopping street: a trunk that forks over people's heads, and three crowns
+ * grown into one another, clear of the boards of the shops and up to the third floor.
+ */
+export function planeTree(shape: Shape, x: number, y: number, z: number, seed: number): void {
+  const high = 7.6 + seed * 2.4;
+  const turn = seed * 11;
+  const bark = 0x7b6f5d;
+  shape.box(x, y - 0.3, z, 0.26, 3.5, 0.26, bark, SKIN.plain, turn);
+  // The square of iron round its foot.
+  shape.box(x, y - 0.1, z, 1.15, 0.115, 1.15, 0x4b4742, SKIN.plain, TURN_RAD);
+  const crowns: readonly (readonly [number, number, number, number])[] = [
+    // Out from the trunk, the turn, the height of the middle, and how wide.
+    [0.75, 0, high * 0.56, 1.75 + seed * 0.35],
+    [0.8, 2.2, high * 0.63, 1.6],
+    [0.35, 4.4, high * 0.8, 1.45 + seed * 0.3],
+  ];
+  crowns.forEach(([out, by, up, wide], k) => {
+    const cx = x + Math.sin(turn + by) * out;
+    const cz = z + Math.cos(turn + by) * out;
+    const n = Math.floor(seed * 40) + k;
+    if (k < 2) {
+      const [fx, fz] = [(cx - x) * 0.12, (cz - z) * 0.12];
+      shape.quad([x - fz, y + 2.9, z + fx], [x + fz, y + 2.9, z - fx], [cx + fz, y + up, cz - fx], [cx - fz, y + up, cz + fx], bark); // prettier-ignore
+      shape.quad([x + fz, y + 2.9, z - fx], [x - fz, y + 2.9, z + fx], [cx - fz, y + up, cz + fx], [cx + fz, y + up, cz - fx], bark); // prettier-ignore
+    }
+    crown(shape, cx, y + up, cz, wide, 1.35 + seed * 0.3, turn + k, n);
+  });
+}
+
+/** A ball of leaves: dark underneath, light where the sky is on it. */
+function crown(shape: Shape, x: number, y: number, z: number, wide: number, tall: number, turn: number, n: number): void {
+  const SIDES = 6;
+  const under = PLANE_LEAVES[n % 3] ?? TRUNK;
+  const over = PLANE_LEAVES[(n % 3) + 1] ?? TRUNK;
+  const low = ring(x, y - tall * 0.35, z, wide * 0.9, SIDES, turn);
+  const high = ring(x, y + tall * 0.42, z, wide * 0.78, SIDES, turn + 0.5);
+  for (let k = 0; k < SIDES; k += 1) {
+    const [a, b] = [low[k], low[(k + 1) % SIDES]];
+    const [c, d] = [high[k], high[(k + 1) % SIDES]];
+    if (a === undefined || b === undefined || c === undefined || d === undefined) continue;
+    shape.tri(b, a, [x, y - tall * 0.85, z], under);
+    shape.tri(a, b, d, k % 2 === 0 ? under : over);
+    shape.tri(a, d, c, over);
+    shape.tri(c, d, [x, y + tall, z], over);
+  }
+} // prettier-ignore
+
+/** Long grass in a planter: a few blades that lean apart, seen from both sides. */
+export function tuft(shape: Shape, x: number, y: number, z: number, high: number, hex: number, turn: number): void {
+  for (let k = 0; k < 5; k += 1) {
+    const angle = turn + (k / 5) * Math.PI * 2;
+    const [s, c] = [Math.sin(angle), Math.cos(angle)];
+    const tip = [x + s * high * 0.55, y + high * (0.8 + (k % 2) * 0.35), z + c * high * 0.55] as const;
+    const [a, b] = [[x - c * 0.13, y, z + s * 0.13] as const, [x + c * 0.13, y, z - s * 0.13] as const];
+    shape.tri(a, b, tip, hex);
+    shape.tri(b, a, tip, hex);
+  }
+} // prettier-ignore
 
 /** A tall fan palm: a thin trunk, a skirt of dead leaves, and fronds that hang at their ends. */
 export function palmTree(shape: Shape, x: number, y: number, z: number, seed: number): void {

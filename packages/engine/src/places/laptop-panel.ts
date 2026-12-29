@@ -6,6 +6,8 @@
  * not something to do against a clock.
  */
 
+import { CLOSED_AT_NIGHT } from '@upstart/shared';
+
 import type { ReviewJob, WorkResult } from '../career/contract.js';
 import { browserPads } from '../input/gamepad.js';
 import type { StoryCompany } from '../gameplay/story.js';
@@ -47,6 +49,8 @@ export interface LaptopPanelOptions {
     readonly job: ReviewJob;
     readonly done: (result: WorkResult, shipped: boolean) => void;
   };
+  /** The hours in which nobody pays: jobs with money in them cannot be begun. */
+  readonly isClosed?: boolean;
   readonly onClose: () => void;
 }
 
@@ -248,8 +252,9 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
       guide.replaceChildren(
         ...howItGoes({ merge: onPad ? labels.south : 'D', reject: onPad ? labels.west : 'A' }),
       );
+      const canTake = pick.querySelector('button:enabled') !== null;
       keys.replaceChildren(
-        keyHint(onPad ? labels.south : 'Enter', 'Take the job'),
+        ...(canTake ? [keyHint(onPad ? labels.south : 'Enter', 'Take the job')] : []),
         keyHint(onPad ? labels.east : 'Esc', 'Close the laptop'),
       );
     };
@@ -275,6 +280,14 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
       dots.append(dot);
     }
     pay.append(dots);
+    const isShut = options.isClosed === true && payDollars > 0;
+    if (isShut) {
+      button.disabled = true;
+      const moon = el('i', 'gfl-moon');
+      moon.append(icon('moon', 24));
+      button.append(moon, heading, el('span', '', CLOSED_AT_NIGHT), pay);
+      return button;
+    }
     button.append(picture, heading, el('span', '', pitch), pay);
     button.addEventListener('click', () => {
       startRun({

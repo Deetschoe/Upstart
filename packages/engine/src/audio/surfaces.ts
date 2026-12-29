@@ -21,7 +21,7 @@ export type StepCue =
 export const LANDING_HARD_MPS = 9;
 
 /** Room floors by the id the room gives itself. Anything else is tiled. */
-const WOODEN: ReadonlySet<string> = new Set(['cafe', 'clothes-shop']);
+const WOODEN: ReadonlySet<string> = new Set(['cafe', 'clothes-shop', 'home', 'home-stairs']);
 /** Off the street this far up, you are on somebody's roof. */
 const ROOF_M = 2.2;
 /** Tar and gravel on the low ones, sheet metal on the towers. */

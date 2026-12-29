@@ -52,6 +52,7 @@ import { createFollowCamera, type FollowCamera } from '../camera/follow-camera.j
 import { stairSpots } from '../alamo/stoops.js';
 import { createAnimator, type Animator } from '../character/animator.js';
 import { dressCharacter, type DressedCharacter } from '../character/dresser.js';
+import { createHandPose } from '../character/hand-pose.js';
 import { createSelfiePose, selfieFace } from '../character/selfie-pose.js';
 import {
   DEFAULT_LOOK,
@@ -133,6 +134,7 @@ import { createHold } from '../input/hold.js';
 import { createHaptics, type Haptics, type HapticSources } from '../input/haptics.js';
 import {
   createKeyboard,
+  inALine,
   onAChair,
   STILL_INTENT,
   type Keyboard,
@@ -143,7 +145,7 @@ import { createRemotePlayers, remotesCommand, type RemotePlayers } from '../net/
 import { createRemoteVehicles, type RemoteVehicles } from '../net/remote-vehicles.js';
 import { passingCars, punchable } from '../people/presence.js';
 import { keepInView } from '../render/city-shader.js';
-import { besideStreet, kerbBeside } from '../district/arrival.js';
+import { besideStreet, kerbBeside, type Start } from '../district/arrival.js';
 import { CITY_PARTS, keptInside, turnedBack, WORLD_PARTS } from '../district/edge.js';
 import { districtRoads } from '../district/roads.js';
 import { createMaterialRegistry, PALETTE, type MaterialRegistry } from '../render/materials.js';
@@ -177,7 +179,8 @@ import { PLACE_PINS } from '../places/place-pins.js';
 import { landingFor } from '../world/map-landing.js';
 import { SIGHT_PINS } from '../world/sight-pins.js';
 import { straightRoads } from '../ui/map-streets.js';
-import { createSavedPlaces, withSavedPins } from '../gameplay/saved-places.js';
+import { HOME_PIN } from '../home/pin.js';
+import { createSavedPlaces, placeOf, withSavedPins } from '../gameplay/saved-places.js';
 import { createPlaceFinder } from '../world/place-search.js';
 import { frontOf, loadAddressBook } from '../world/sf-addresses.js';
 import { createWaypoint, type SentTo, type WaypointCue } from '../world/waypoint.js';
@@ -362,7 +365,7 @@ export interface RuntimeOptions {
    */
   readonly session?: SessionMode;
   /** Where a visit to the city begins, on the nearest street. Defaults to the usual start. */
-  readonly cityStart?: { readonly x: number; readonly z: number };
+  readonly cityStart?: Start;
   /** Starts with every input ignored, while a menu is still on top. See {@link Runtime.setHeld}. */
   readonly held?: boolean;
   /** "Quit to main menu". Defaults to loading the page again, which is the surest clean slate. */
@@ -916,6 +919,7 @@ const ITEM_NAMES: Readonly<Record<ItemKind, string>> = Object.freeze({
   laptop: 'Laptop',
   coffee: 'Coffee',
   boardingPass: 'Boarding pass',
+  sushi: 'Sushi',
 });
 /** Standing on food with a full bag says so again this often, not sixty times a second. */
 const FULL_NOTE_EVERY_S = 3;
@@ -1965,6 +1969,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let sfLoad: AbortController | null = null;
   /** The frustum and the fog the preview borrowed, held so leaving gives them back exactly. */
   let sfCameraNear: number | null = null;
+  /** The near plane the last room asked for, so that it is only touched at a door. */
+  let roomNearM = SF_CAMERA_NEAR_M;
   let sfCameraFar: number | null = null;
   let sfFog: Scene['fog'] = null;
   /** Where the character was standing before `/sf`, so `/sf off` puts them back on it. */
@@ -2060,6 +2066,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     deltaLayer?.setVisible(visible);
   }
 
+  /** A narrow room is not cut open by the near plane of a city. */
+  function fitNearToRoom(): void {
+    const nearM = layers?.room?.nearM ?? SF_CAMERA_NEAR_M;
+    if (sfPreview === null || nearM === roomNearM) return;
+    camera.near = roomNearM = nearM;
+    camera.updateProjectionMatrix();
+  }
+
   function showSfPreview(preview: SfPreview, street = false): void {
     tyreSmoke.clear();
     const heightfield = withSfSea(
@@ -2070,12 +2084,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     );
     const laid = withLaidGround(heightfield, (x, z) => layers?.landAt(x, z) ?? null);
     sfPreview = { ...preview, heightfield, laid };
+    layers?.enter('city');
     scene.add(preview.root);
     if (preview.outer !== null) scene.add(preview.outer.root);
 
     sfCameraNear = camera.near;
     sfCameraFar = camera.far;
-    camera.near = SF_CAMERA_NEAR_M;
+    camera.near = roomNearM = SF_CAMERA_NEAR_M;
     camera.far = SF_CAMERA_FAR_M;
     camera.updateProjectionMatrix();
 
@@ -2118,7 +2133,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const x = clampToRange(player.position.x, bounds.minX, bounds.maxX, SF_EDGE_MARGIN_M);
     const z = clampToRange(player.position.z, bounds.minZ, bounds.maxZ, SF_EDGE_MARGIN_M);
     if (street) {
-      arriveInSf(cityStart.x, cityStart.z);
+      arriveInSf(cityStart);
       return;
     }
     controller.teleport(x, sfHeightAt(x, z) + SF_ARRIVAL_HEIGHT_M, z);
@@ -2149,16 +2164,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    *
    * Beside the road rather than in it: the longest view is down the middle, and so is the traffic.
    */
-  function streetInSf(
-    x: number,
-    z: number,
-  ): SfKerbside | { readonly player: SfArrival; readonly car: null } {
+  function streetInSf(at: Start): SfKerbside | { readonly player: SfArrival; readonly car: null } {
+    const { x, z } = at;
     const nowhere: SfArrival = { x, z, headingRad: 0 };
     if (sfPreview === null) return { player: nowhere, car: null };
     if (layers !== null && layers.laidAt(x, z) !== null) {
       // Streets the model knows nothing of: it would send them to the last of its own.
       carBlockers.refresh(x, z);
-      return besideStreet(nowhere, districtRoads(), carBlockers.list, surfaceAt);
+      return besideStreet(at, districtRoads(), carBlockers.list, surfaceAt);
     }
     const { heightfield, isRoad } = sfPreview;
     const found = findSfArrival(heightfield, x, z, isRoad) ?? findSfArrival(heightfield, x, z);
@@ -2172,8 +2185,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * On foot rather than in the air: a car at your elbow and a hill in front of it says what to
    * do next, and flying is two presses away from anywhere.
    */
-  function arriveInSf(x: number, z: number): void {
-    const { player: spot, car: kerb } = streetInSf(x, z);
+  function arriveInSf(at: Start): void {
+    const { player: spot, car: kerb } = streetInSf(at);
     placePlayer(spot);
     flight.cancel();
     animator?.hold(null);
@@ -2325,6 +2338,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     tyreSmoke.clear();
     sfPreview.dispose();
     sfPreview = null;
+    layers?.enter('mission');
 
     if (sfCameraNear !== null && sfCameraFar !== null) {
       camera.near = sfCameraNear;
@@ -2782,7 +2796,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     layers?.vacate();
     if (sfPreview !== null) {
       // The nearest street to wherever that was. Back to the first one would be an hour's walk.
-      arriveInSf(at.x, at.z);
+      arriveInSf(at);
     } else {
       placePlayer({ x: spawnX, z: spawnZ, headingRad: MISSION_START.headingRad });
     }
@@ -2815,7 +2829,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     flight.cancel();
     animator?.hold(null);
-    const { player: spot } = streetInSf(x, z);
+    const { player: spot } = streetInSf({ x, z });
     placePlayer(spot);
     moveTrashTo(spot.x, spot.z);
     applyCameraOwner();
@@ -2876,7 +2890,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   // Narrower than `ItemKind` on purpose: a building is carried in the same slots and is not
   // food, and the `else` branch below would otherwise quietly pour one down the player.
-  function consume(kind: 'food' | 'drink' | 'coffee'): void {
+  function consume(item: 'food' | 'drink' | 'coffee' | 'sushi', isNamed = true): void {
+    // Good for exactly what a burrito is, and the story does not mind which it was.
+    const kind = item === 'sushi' ? 'food' : item;
     // No clip plays. Neither pack ships an eat or a drink animation — the closest Mixamo
     // clips ("Drinking", "Drinking Fountain") were never downloaded — so consuming is still
     // instant. It is no longer silent, and the sound is currently carrying the whole beat.
@@ -2888,11 +2904,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const before = health;
     heal(kind === 'food' ? FOOD_HEALTH : DRINK_HEALTH);
     const gained = Math.round(health - before);
-    hud.note(
-      gained > 0
-        ? `${picture('heart', 'health')}+${String(gained)}`
-        : pictured('check', ITEM_NAMES[kind]),
-    );
+    if (gained > 0) hud.note(`${picture('heart', 'health')}+${String(gained)}`);
+    else if (isNamed) hud.note(pictured('check', ITEM_NAMES[item]));
     if (kind === 'coffee') {
       // Not a cure, whatever anybody says, but it helps.
       drunkenness.coffee();
@@ -3391,7 +3404,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (cue === 'onTrack') haptics.play('menuMove');
     },
   });
-  const savedPlaces = createSavedPlaces();
+  // Only a city has the flat in it.
+  const savedPlaces = createSavedPlaces(undefined, isCitySession ? placeOf(HOME_PIN) : null);
   const finder = createPlaceFinder({
     pins: pinsNow,
     own: savedPlaces,
@@ -3457,6 +3471,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     landSource: currentMapSource,
   });
   const selfiePose = createSelfiePose();
+  const handPose = createHandPose();
   /** Everything solid that could be landed on, which is only asked for when somebody lands. */
   const landingBlockers = createBlockerCache(LANDING_REACH_M, 0);
 
@@ -3899,7 +3914,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           description: 'For when you are stuck, or on a roof',
           run: () => {
             layers?.vacate();
-            arriveInSf(player.position.x, player.position.z);
+            arriveInSf({ x: player.position.x, z: player.position.z });
           },
         });
       }
@@ -4044,7 +4059,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       if (to === 'city') {
         // Put down in a street already, if the city was only just loaded.
-        if (!wasInMission) arriveInSf(cityStart.x, cityStart.z);
+        if (!wasInMission) arriveInSf(cityStart);
         return true;
       }
       const pose = layers?.arrival(to) ?? (to === 'mission' ? MISSION_START : null);
@@ -4212,6 +4227,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       rideKept *= kept;
     },
     wakeAt,
+    restUp: () => {
+      // Among friends it is the relay that says how anybody is.
+      if (vehicleNet === null) health = MAX_HEALTH;
+      drunkenness.sober();
+      timeOfDay.set(null);
+    },
+    eat: (outOfBag) => {
+      // From a plate, not from the bag: there is no item to name.
+      consume(outOfBag ?? 'food', outOfBag !== undefined);
+    },
     lessMotion: () => accessibility.reduceMotion,
     bagWithinM: (x, z, headingRad) => trash.nearestBagDistanceM(x, z, headingRad),
     padLabels: () => (padInUse ? gamepad.labels : null),
@@ -4354,6 +4379,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       laptop: 0,
       coffee: 0,
       boardingPass: 0,
+      sushi: 0,
       free: 0,
     };
     for (const slot of inventory.slots) {
@@ -4843,6 +4869,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (typed.edges.phone) {
       openPhone();
     }
+    const walksTo = mode === 'onFoot' ? (layers?.walksTo ?? null) : null;
     const intent =
       detached || inventoryScreen.open || health <= 0
         ? STILL_INTENT
@@ -4850,7 +4877,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           ? onAChair(typed)
           : map.open
             ? besideTheMap(typed)
-            : typed;
+            : walksTo !== null
+              ? inALine(
+                  typed,
+                  { x: walksTo.x - player.position.x, z: walksTo.z - player.position.z },
+                  follow.yawRad,
+                )
+              : typed;
     if (typed.edges.jump && mayRespawn()) {
       respawn();
     }
@@ -5279,6 +5312,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         }
       }
       selfiePose.release();
+      handPose.release();
       // Seated modes report zero: a passenger at 20 m/s is sitting still, and the
       // controller's number is stale while it is not being stepped.
       animator.update(deltaS, mode === 'onFoot' ? controller.speedMps : 0);
@@ -5306,7 +5340,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
               ? 'drunk'
               : 'neutral',
       );
+      const hands = layers?.hands ?? null;
       if (posed !== null) selfiePose.hold(player, posed);
+      else if (hands !== null) handPose.hold(player, hands);
       dressed?.update(deltaS);
     }
 
@@ -5411,6 +5447,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (mode === 'passenger') {
       seatLocalPassenger();
     }
+    fitNearToRoom();
     // Over whatever the arm behind the back has just drawn, and from the seat as it is now.
     phoneHand.update(deltaS, phoneOut);
 
@@ -6351,9 +6388,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       wakeSpot = null;
       carBlockers.refresh(at.x, at.z);
       const spot =
-        sfPreview === null
-          ? streetSpot(at, carBlockers.list, surfaceAt)
-          : streetInSf(at.x, at.z).player;
+        sfPreview === null ? streetSpot(at, carBlockers.list, surfaceAt) : streetInSf(at).player;
       controller.teleport(spot.x, drivableHeightAt(spot.x, spot.z), spot.z);
       // Stand up: `death` clamps and holds, and this is the moment it stops being right.
       animator?.release();

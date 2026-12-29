@@ -1,18 +1,11 @@
 /**
- * The companies of the city: a street door, a lobby, an elevator and an office upstairs, and the
- * room the player goes home to. One room exists at a time, a long way under its own door, and
- * nothing of it is left when the player is outside again.
+ * The companies of the city: a street door, a lobby, an elevator and an office upstairs. One room
+ * exists at a time, a long way under its own door, and nothing of it is left when the player is
+ * outside again.
  */
 
 import type { CompanyBuilding, CompanyCatalogue, CompanyRecord } from '@upstart/shared';
-import {
-  Color,
-  Mesh,
-  type DirectionalLight,
-  type HemisphereLight,
-  type Light,
-  type PerspectiveCamera,
-} from 'three';
+import { Mesh } from 'three';
 
 import { createDoorFade } from '../places/door-fade.js';
 import { DOOR_W } from '../places/door-leaf.js';
@@ -37,7 +30,7 @@ import type { CareerDoor, CompaniesOptions, WorkJob } from './contract.js';
 import { parcelStandIn } from './courier-parcel.js';
 import { createElevatorPanel, elevatorStops } from './elevator-panel.js';
 import { markOf, streetColour } from './entrance-marks.js';
-import { buildHome, CAREER_HOME, type BedKind, type HomeRoom } from './home.js';
+import { createIndoorLight } from './indoor-light.js';
 import { createStreetDoors, type Entrance } from './lobby-doors.js';
 import { buildLobby, LOBBY_ARRIVAL, LOBBY_ELEVATOR } from './lobby.js';
 import { staffLobby, staffOffice, stagePerson } from './office-people.js';
@@ -63,18 +56,16 @@ const THROUGH_OUT_M = 1.15;
 const INSIDE_M = 0.95;
 /** The next chair is closer than it looks: somebody at his own desk means the desk. */
 const DESK_FIRST = 0.6;
-/** The red of the bridge, which no company has. */
-const HOME_HEX = 0xb23a24;
 /**
  * Who comes out looks along the pavement: looking straight out puts the camera in the doorway.
  * And towards the hinge, for from there the open door would stand between the camera and them.
  */
 const ALONG_RAD = -1.55;
-const HOME_ID = 'home';
+/** What is left of the light in an office at night: the street, and somebody's screen. */
+const LIGHTS_OUT = 0.34;
 const OPEN: CareerDoor = Object.freeze({ open: true, missing: [] });
 
 type Where =
-  | { readonly kind: 'home'; readonly bed: BedKind }
   | { readonly kind: 'lobby'; readonly building: CompanyBuilding }
   | {
       readonly kind: 'office';
@@ -88,7 +79,6 @@ interface Inside {
   readonly origin: Origin;
   readonly built: CareerRoom;
   readonly office: Office | null;
-  readonly home: HomeRoom | null;
   readonly meshes: readonly Mesh[];
   readonly room: Room;
 }
@@ -97,8 +87,7 @@ type Offer =
   | { readonly kind: 'enter'; readonly entrance: Entrance }
   | { readonly kind: 'exit' }
   | { readonly kind: 'elevator' }
-  | { readonly kind: 'work'; readonly job: WorkJob | null; readonly noWork: string }
-  | { readonly kind: 'sleep' };
+  | { readonly kind: 'work'; readonly job: WorkJob | null; readonly noWork: string };
 
 /** Into (-pi, pi]. */
 const turned = (rad: number): number => Math.atan2(Math.sin(rad), Math.cos(rad));
@@ -127,12 +116,12 @@ export function createCompaniesLayer(options: CompaniesOptions): WorldLayerFacto
 }
 
 function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
-  const { director, home: hasHome = director !== null } = options;
-  const { budget, materials, scene, mixer } = host;
+  const { director } = options;
+  const { budget, materials, mixer } = host;
   const signs = createSigns();
   const doors = createStreetDoors(host, signs);
   const fade = createDoorFade(host.container);
-  const indoorWarm = new Color(1, 0.985, 0.96);
+  const indoor = createIndoorLight(host.scene, INDOOR_FAR_M);
 
   const buildings = new Map<string, CompanyBuilding>();
   const tenants = new Map<string, readonly CompanyRecord[]>();
@@ -151,10 +140,10 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
   /** What the people on stage were put there for. */
   let stagedFor: string | null = null;
   let hasStaged = false;
-  let farBefore: { readonly camera: PerspectiveCamera; readonly far: number } | null = null;
-  let streetBefore: number | null = null;
 
   const isNight = (): boolean => CITY_UNIFORMS.night.value > 0.5;
+  /** Nobody works at night, whatever the sky does by then. */
+  const isClosed = (): boolean => director?.isNight?.() === true;
 
   // -- The companies -----------------------------------------------------------------------------
 
@@ -172,18 +161,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       foot: door,
       hex: streetColour(colourOf(id)),
       mark: markOf(id),
-      roof: 'round',
     }));
-    if (hasHome) {
-      entrances.push({
-        id: HOME_ID,
-        sign: 'Rooms by the month',
-        foot: CAREER_HOME,
-        hex: HOME_HEX,
-        mark: 'house',
-        roof: 'pointed',
-      });
-    }
     doors.setEntrances(entrances);
     setOfficeDoorways(entrances.map(({ foot }) => foot));
   }
@@ -232,11 +210,8 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
     clear();
     const night = isNight();
     let office: Office | null = null;
-    let home: HomeRoom | null = null;
     let built: CareerRoom;
-    if (where.kind === 'home') {
-      built = home = buildHome(where.bed, origin, night);
-    } else if (where.kind === 'lobby') {
+    if (where.kind === 'lobby') {
       signs.directory(where.building.name, tenants.get(where.building.id) ?? []);
       built = buildLobby(where.building, origin, night);
     } else {
@@ -265,7 +240,6 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       origin,
       built,
       office,
-      home,
       meshes,
       room: {
         id: where.kind === 'office' ? where.company.id : entrance.id,
@@ -309,7 +283,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
   function stage(): void {
     const isCity = frameNow?.world === 'city';
     const place = inside === null ? (isCity ? 'street' : 'nowhere') : inside.room.id;
-    const key = `${place} ${String(director?.revision ?? 0)}`;
+    const key = `${place} ${String(director?.revision ?? 0)} ${String(isClosed())}`;
     if (key === stagedFor) return;
     let people: readonly StagedPerson[] = [];
     if (inside === null) {
@@ -327,54 +301,16 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
     host.stage(OWNER, people);
   }
 
-  // -- Light -------------------------------------------------------------------------------------
-
-  function lightRoom(frame: WorldFrame | null): void {
-    const street = scene.getObjectByName('street-light') as Light | undefined;
-    if (inside === null || frame === null) {
-      if (streetBefore !== null && street !== undefined) street.intensity = streetBefore;
-      streetBefore = null;
-      if (farBefore !== null && farBefore.camera.far === INDOOR_FAR_M) {
-        farBefore.camera.far = farBefore.far;
-        farBefore.camera.updateProjectionMatrix();
-      }
-      farBefore = null;
-      return;
-    }
-    // The sky sets these again on every frame out of doors, so there is nothing to put back.
-    const sun = scene.getObjectByName('sun') as DirectionalLight | undefined;
-    const sky = scene.getObjectByName('sky-fill') as HemisphereLight | undefined;
-    if (sky !== undefined) {
-      sky.intensity = 2.55;
-      sky.color.copy(indoorWarm);
-      sky.groundColor.setRGB(0.8, 0.74, 0.68);
-    }
-    if (sun !== undefined) {
-      sun.intensity = 0.7;
-      sun.color.copy(indoorWarm);
-    }
-    if (street !== undefined) {
-      streetBefore ??= street.intensity;
-      street.intensity = 0;
-    }
-    const { camera } = frame;
-    if (!frame.detached && camera.far !== INDOOR_FAR_M) {
-      farBefore = { camera, far: camera.far };
-      camera.far = INDOOR_FAR_M;
-      camera.updateProjectionMatrix();
-    }
-  }
-
   // -- Going in, up and out ----------------------------------------------------------------------
 
   /** Into the dark and out of it, unless something has happened to the player on the way. */
   function go(
-    sound: 'street' | 'elevator' | 'none',
+    sound: 'street' | 'elevator',
     isWalking: boolean,
     atDark: (frame: WorldFrame) => void,
   ): void {
     isWalkingThrough = sound === 'street' && isWalking;
-    if (sound === 'elevator' || (sound === 'street' && !mixer.cue('shopBell'))) mixer.doorChime();
+    if (sound === 'elevator' || !mixer.cue('shopBell')) mixer.doorChime();
     fade.run(() => {
       if (frameNow === null || !frameNow.player.alive || frameNow.player.mode !== 'onFoot') return;
       atDark(frameNow);
@@ -391,15 +327,9 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
   function enter(entrance: Entrance, isWalking: boolean): void {
     go('street', isWalking, (frame) => {
       const building = buildings.get(entrance.id);
-      const where: Where | null =
-        entrance.id === HOME_ID
-          ? { kind: 'home', bed: director?.bed?.() ?? 'plain' }
-          : building === undefined
-            ? null
-            : { kind: 'lobby', building };
-      if (where === null) return;
+      if (building === undefined) return;
       const { along } = fromDoor(entrance.foot, frame.player.x, frame.player.z);
-      const { origin } = show(where, entrance, roomOrigin(entrance.foot));
+      const { origin } = show({ kind: 'lobby', building }, entrance, roomOrigin(entrance.foot));
       const facing = isWalking
         ? through(frame, -(entrance.foot.headingRad + Math.PI))
         : { headingRad: 0, lookRad: 0 };
@@ -428,7 +358,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
 
   function ride(company: CompanyRecord | null): void {
     go('elevator', false, () => {
-      if (inside === null || inside.where.kind === 'home') return;
+      if (inside === null) return;
       const { entrance, origin, where } = inside;
       // It may have been locked again since the panel was opened.
       if (company !== null && !doorOf(company.id).open) return;
@@ -446,7 +376,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
   }
 
   function openElevator(): void {
-    if (inside === null || inside.where.kind === 'home') return;
+    if (inside === null) return;
     const { where } = inside;
     const { building } = where;
     const here = where.kind === 'office' ? where.company : null;
@@ -463,21 +393,6 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       onClose: () => {
         isPanelDone = true;
       },
-    });
-  }
-
-  function sleep(): void {
-    if (director === null) return;
-    go('none', false, () => {
-      if (inside === null) return;
-      options.beforeSleep?.();
-      director.sleep();
-      options.onSleep?.();
-      const bed = director.bed?.() ?? 'plain';
-      const { where, entrance, origin } = inside;
-      // Paid for, or not: it is there in the morning.
-      if (where.kind === 'home' && where.bed !== bed) show({ kind: 'home', bed }, entrance, origin);
-      if (inside.home !== null) placeAt(inside, inside.home.bedside);
     });
   }
 
@@ -515,8 +430,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       if (isWalkingOut) leave(true);
       return { kind: 'exit' };
     }
-    if (at.where.kind === 'lobby') return isNear(LOBBY_ELEVATOR, 1.5) ? { kind: 'elevator' } : null;
-    return at.home !== null && isNear(at.home.bedside, 1.4) ? { kind: 'sleep' } : null;
+    return isNear(LOBBY_ELEVATOR, 1.5) ? { kind: 'elevator' } : null;
   }
 
   function outdoorOffer(frame: WorldFrame): Offer | null {
@@ -553,11 +467,15 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       if (!isAsked && frame.world === 'city') load();
       const isMoved = fade.step(frame.held ? 0 : frame.deltaS);
       if (!isMoved && inside !== null && !isStillInside(inside, frame)) abandon();
-      lightRoom(frame);
+      const isDark = inside?.where.kind === 'office' && isClosed();
+      indoor.light(inside === null ? null : frame, isDark ? LIGHTS_OUT : 1);
       if (panel !== null && (isPanelDone || !frame.player.alive || inside === null)) closePanel();
       panel?.update(frame.held ? 0 : frame.deltaS);
       const isOutside = inside === null && (host.room?.() ?? null) === null;
-      doors.update(frame, { shown: isOutside && frame.world === 'city', night: isNight() });
+      doors.update(frame, {
+        shown: isOutside && frame.world === 'city',
+        light: isClosed() ? 'closed' : isNight() ? 'night' : 'day',
+      });
       stage();
       // On the frame of a move the frame still says where the player was.
       offer = isMoved ? null : findOffer(frame);
@@ -566,15 +484,13 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
     prompt(): string | null {
       switch (offer?.kind) {
         case 'enter':
-          return offer.entrance.id === HOME_ID ? 'to go home' : `to enter ${offer.entrance.sign}`;
+          return `to enter ${offer.entrance.sign}`;
         case 'exit':
           return 'to go outside';
         case 'elevator':
           return 'to call the elevator';
         case 'work':
           return offer.job === null ? 'to ask about work' : `to start: ${offer.job.title}`;
-        case 'sleep':
-          return director?.sleepPrompt() ?? null;
         case undefined:
           return null;
       }
@@ -586,7 +502,6 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       if (kind === 'enter') enter(offer.entrance, false);
       else if (kind === 'exit') leave(false);
       else if (kind === 'elevator') openElevator();
-      else if (kind === 'sleep') sleep();
       else if (offer.job !== null && options.onWork !== undefined) options.onWork(offer.job);
       else host.note(offer.noWork);
       offer = null;
@@ -609,7 +524,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       fade.forget();
       closePanel();
       abandon();
-      lightRoom(null);
+      indoor.light(null);
       offer = null;
     },
 
@@ -618,7 +533,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       fade.dispose();
       closePanel();
       clear();
-      lightRoom(null);
+      indoor.light(null);
       if (hasStaged) host.stage(OWNER, []);
       doors.dispose();
       setOfficeDoorways([]);

@@ -335,6 +335,8 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   function live(): void {
     if (saved === undefined || chosen === null || chosen.transit === 'soon') return;
     const isIt = saved.isHome(chosen.id);
+    // The home everybody has is given up by choosing another.
+    if (isIt && !saved.isHomeChosen) return;
     saved.setHome(isIt ? null : placeOf(chosen));
     onSound?.(isIt ? 'back' : 'save');
   }
@@ -788,7 +790,11 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       own:
         saved === undefined || chosen === null || chosen.kind === 'friend' || source?.key !== 'sf'
           ? null
-          : { isHome: saved.isHome(chosen.id), isStarred: saved.isStarred(chosen.id) },
+          : {
+              isHome: saved.isHome(chosen.id),
+              isGiven: !saved.isHomeChosen,
+              isStarred: saved.isStarred(chosen.id),
+            },
       keys:
         hand === 'mouse'
           ? null

@@ -209,6 +209,8 @@ export interface PhoneJob {
     readonly says: string;
     readonly state: 'done' | 'now' | 'next';
   }[];
+  /** Closed until the morning: there is no work there before that. */
+  readonly isNight?: boolean;
 }
 export interface PhoneRowLook {
   readonly icon: IconName;
@@ -301,6 +303,8 @@ export interface CareerDirector {
   read(rowId: string): void;
   /** Something to be read before going on, or `null`. */
   page(): CareerPage | null;
+  /** Between midnight and the morning, when nothing that pays can be begun. */
+  isNight?(): boolean;
   /** The rest of the day is over: in the player's own bed, or in a cell for the night. */
   sleep(isInCell?: boolean): void;
   /** What sleeping now would mean, for the prompt: "to end Monday". */
@@ -312,23 +316,20 @@ export interface CareerDirector {
    */
   moved(dollars: number, text: string, isRefund?: boolean): void;
   /** Which bed the rent has paid for. Left out, it is the plain one. */
-  bed?(): 'good' | 'plain' | 'bad';
+  bed?(): BedKind;
 }
+
+/** How much is in the player's flat, by what the rent has paid for. */
+export type BedKind = 'good' | 'plain' | 'bad';
 
 /** What the layer is given. Without a director anybody may visit and nobody hires. */
 export interface CompaniesOptions {
   readonly catalogue: () => Promise<CompanyCatalogue>;
   readonly director: CareerDirector | null;
-  /** Whether the player has a room to sleep in. In Free Roam there is work but there are no days. */
-  readonly home?: boolean;
   /** The player sat down at a desk where a shift was waiting. */
   readonly onWork?: (job: WorkJob) => void;
   /** The player has come out of the elevator at a company. */
   readonly onVisit?: (company: CompanyRecord) => void;
   /** A shift is on already, so the desk has nothing more to offer. */
   readonly isWorking?: () => boolean;
-  /** The player goes to bed, before {@link CareerDirector.sleep} is told. */
-  readonly beforeSleep?: () => void;
-  /** The player went to bed, after {@link CareerDirector.sleep} was told. */
-  readonly onSleep?: () => void;
 }

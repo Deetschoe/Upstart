@@ -260,3 +260,9 @@ export function createPlace(beside: boolean): Place {
 /** The part of a plan that is on the ramps, which lie before the seam. */
 export const rampOf = (plan: Plan): Plan =>
   inside(plan, REGION.minX, REGION.maxX, REGION.minZ - RAMP_M, REGION.minZ);
+
+const shared: { [beside in 'yes' | 'no']?: Place } = {};
+/** The one everybody who builds on this street works from, made when it is first asked for. */
+export function sharedPlace(beside: boolean): Place {
+  return (shared[beside ? 'yes' : 'no'] ??= createPlace(beside));
+}

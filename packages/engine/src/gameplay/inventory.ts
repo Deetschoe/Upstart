@@ -27,7 +27,15 @@
  * drunk. A `building` is not consumed at all — it is placed, and the runtime is what knows
  * the difference.
  */
-export type ItemKind = 'food' | 'drink' | 'building' | 'laptop' | 'coffee' | 'boardingPass';
+export type ItemKind =
+  | 'food'
+  | 'drink'
+  | 'building'
+  | 'laptop'
+  | 'coffee'
+  | 'boardingPass'
+  /** Food that comes on a board and is eaten a piece at a time. See `places/sushi/`. */
+  | 'sushi';
 
 /** Every slot the player owns, quick bar included. */
 export const INVENTORY_SLOTS = 22;
@@ -168,7 +176,7 @@ export function createInventory(
  */
 export function addToHand(inventory: Inventory, kind: ItemKind): void {
   const quick = inventory.slots.slice(0, inventory.quickSlots);
-  const snack = quick.findIndex((slot) => slot === 'food' || slot === 'drink');
+  const snack = quick.findIndex((slot) => slot === 'food' || slot === 'drink' || slot === 'sushi');
   const spare = snack === -1 ? quick.findIndex((slot) => slot === 'coffee') : snack;
   if (quick.includes(null) || spare === -1) {
     inventory.add(kind);

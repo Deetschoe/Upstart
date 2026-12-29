@@ -6,6 +6,9 @@
  */
 
 import type { ItemKind } from '../gameplay/inventory.js';
+import type { SushiKind } from '../places/sushi/kinds.js';
+import { FOOD_SHAPES, type Baked } from './food-art.js';
+import { SUSHI_SHAPES } from './sushi-art.js';
 
 const INK = '#1a2130';
 
@@ -13,9 +16,10 @@ const INK = '#1a2130';
  * Food is one thing in the bag, but nobody sells a bun with a picture of a burrito on it. The phone
  * is on the bar and never in the bag.
  */
-export type Drawing = ItemKind | 'bun' | 'toast' | 'chips' | 'phone';
+export type Drawing = ItemKind | SushiKind | 'bun' | 'toast' | 'chips' | 'phone' | Baked;
 
 const SHAPES: Readonly<Record<Drawing, string>> = Object.freeze({
+  ...SUSHI_SHAPES,
   food:
     '<g transform="rotate(-38 24 24)"><rect x="6" y="15" width="36" height="18" rx="9" fill="#e9c48c"/>' +
     '<path d="M33 15h0a9 9 0 0 1 0 18h-3V15z" fill="#f4dcae"/><circle cx="37" cy="21" r="2" fill="#5ea24c"/>' +
@@ -70,6 +74,7 @@ const SHAPES: Readonly<Record<Drawing, string>> = Object.freeze({
     '<path d="M18.500 29h11M18.500 33h7" stroke="#9aa5b3" stroke-width="2"/>' +
     '<path d="M22 7.500h4" stroke="#9aa5b3" stroke-width="1.500"/>' +
     '<rect x="13" y="5" width="22" height="38" rx="4.500"/></g>',
+  ...FOOD_SHAPES,
 });
 
 /** An `<svg>` as text, for a caller that wants the drawing rather than a background. */

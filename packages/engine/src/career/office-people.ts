@@ -113,6 +113,9 @@ export function staffOffice(
       stagePerson(person, inWorld(place.spot), director, { y: origin.y, seated: place.seated }),
     );
   }
+  // Gone home, and only whoever waits for the player is still there.
+  if (director?.isNight?.() === true) return people;
+
   const taken = new Set(own.map(({ id }) => id));
   // Another order for every company, the same one every time.
   const staff = STAFF.filter((id) => !taken.has(id))

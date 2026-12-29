@@ -5,6 +5,15 @@ import type { Scene } from './scenes.js';
 
 const FIRST_WEEKS_END = 14;
 
+/** On the first morning, before anybody can stand at the door without it. */
+export const DOOR_CODE: Scene = Object.freeze<Scene>({
+  id: 'door-code',
+  who: 'dolores',
+  where: { at: 'phone', to: 'home' },
+  when: {},
+  lines: ['Dolores. The door is 1234. Third floor, top of the stairs.'],
+});
+
 export const ACT_1: readonly Scene[] = Object.freeze<Scene[]>([
   {
     id: 'arrival',
@@ -14,6 +23,7 @@ export const ACT_1: readonly Scene[] = Object.freeze<Scene[]>([
     // One line, because the street behind it says the rest: his door, the way to walk, the card.
     lines: ['The airport bus has left. You have a laptop and a visitor badge.'],
   },
+  DOOR_CODE,
   {
     id: 'house-rules',
     who: 'dolores',

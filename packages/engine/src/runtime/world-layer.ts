@@ -13,6 +13,7 @@ import type { Mesh, PerspectiveCamera, Scene } from 'three';
 
 import type { Mixer } from '../audio/mixer.js';
 import type { Situation } from '../audio/voice-lines.js';
+import type { HandsAt } from '../character/hand-pose.js';
 import type { LoadedCharacter } from '../character/loader.js';
 import type { CharacterLook } from '../character/look.js';
 import type { Inventory, ItemKind } from '../gameplay/inventory.js';
@@ -23,6 +24,7 @@ import type { PadLabels } from '../input/gamepad.js';
 import type { Haptics } from '../input/haptics.js';
 import type { PersonId } from '../people/cast-ids.js';
 import type { Tone } from '../people/greeting.js';
+import type { Gesture } from '../people/pose.js';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 import type { LoanedRide } from '../vehicle/loaned.js';
@@ -118,6 +120,8 @@ export interface StagedPerson {
   readonly seated?: boolean;
   /** Behind a counter: once they have said what they had to say, the button is the counter's. */
   readonly serves?: boolean;
+  /** What their hands are at while nobody is talking to them. */
+  readonly hands?: Gesture;
   /** Who they are this time, over their bubble, in place of what the cast calls them. */
   readonly name?: string;
   readonly role?: string;
@@ -133,6 +137,8 @@ export interface Room {
   readonly blockers: readonly Blocker[];
   /** How far a chair he could take is, `0` in one. Whoever else wants the button is nearer. */
   readonly seatM?: number;
+  /** Where walls are close, how near to the camera the picture begins. Half a metre otherwise. */
+  readonly nearM?: number;
   /** How much of the camera's arm stays inside, `0`–`1`. */
   armClear?(
     from: { readonly x: number; readonly y: number; readonly z: number },
@@ -319,6 +325,16 @@ export interface WorldHost {
    * their own car at the kerb. Among friends the relay sees to the health and to the cars.
    */
   wakeAt?(x: number, z: number): void;
+  /**
+   * A night's sleep: sober again, and well again where the health is not the relay's. The sky
+   * is let go of, for whoever had put the clock at an hour of their own.
+   */
+  restUp?(): void;
+  /**
+   * What a meal does for whoever had it. Given the item if it came out of the bag, from which
+   * the layer has already taken it, and nothing if it was eaten where it was bought.
+   */
+  eat?(outOfBag?: 'sushi'): void;
   /** They have asked for less movement on the screen. */
   lessMotion?(): boolean;
   /** How far the nearest rubbish bag is that a punch from here would land on, `null` for none. */
@@ -373,6 +389,11 @@ export type LaidSurface = 'road' | 'pavement' | 'yard';
 
 export interface WorldLayer {
   readonly id: string;
+  /**
+   * The world has just changed. A player is stood in the new one before its first frame, and the
+   * streets are asked for in between.
+   */
+  enter?(world: WorldKind): void;
   /** Every frame, after the player and the car have moved and before the picture is drawn. */
   update(frame: WorldFrame): void;
   /** What the interact button would do here, e.g. "to talk to Gus". `null` for nothing. */
@@ -406,6 +427,8 @@ export interface WorldLayer {
   /** Adds what is solid and moves: cars, people. The camera ignores these. */
   collectMovers?(x: number, z: number, radiusM: number, out: Blocker[]): void;
   readonly room?: Room | null;
+  /** Where the player's hands are wanted this frame, for something the clips know nothing of. */
+  readonly hands?: HandsAt | null;
   /** True while a panel of this layer's owns the controls: the body stands still. */
   readonly busy?: boolean;
   /**
@@ -415,6 +438,8 @@ export interface WorldLayer {
   readonly inSeat?: boolean;
   /** On a chair indoors: a step gets up, and there is nothing to jump over or punch. */
   readonly isSittingDown?: boolean;
+  /** Where the player walks to by themselves, up a line they stand in. `null` when in none. */
+  readonly walksTo?: { readonly x: number; readonly z: number } | null;
   roads?(): readonly RoadLine[];
   /** How far this layer's land reaches, so the map can be drawn to include it. City only. */
   readonly landBounds?: {
@@ -463,6 +488,7 @@ const NO_MARKS: readonly CompassMark[] = Object.freeze([]);
 
 /** All the layers, asked as one. First to answer wins, in the order they were given. */
 export interface LayerStack {
+  enter(world: WorldKind): void;
   update(frame: WorldFrame): void;
   prompt(): string | null;
   interact(): boolean;
@@ -477,9 +503,11 @@ export interface LayerStack {
   collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   collectMovers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   readonly room: Room | null;
+  readonly hands: HandsAt | null;
   readonly busy: boolean;
   readonly inSeat: boolean;
   readonly isSittingDown: boolean;
+  readonly walksTo: { readonly x: number; readonly z: number } | null;
   roads(): readonly RoadLine[];
   landBounds(): NonNullable<WorldLayer['landBounds']> | null;
   openPhone(): boolean;
@@ -512,6 +540,11 @@ export function createLayerStack(
   }
 
   return {
+    enter(world): void {
+      for (const layer of layers) {
+        if (!failed.has(layer)) layer.enter?.(world);
+      }
+    },
     update(frame): void {
       for (const layer of layers) {
         if (failed.has(layer)) continue;
@@ -546,6 +579,9 @@ export function createLayerStack(
         if (!failed.has(layer)) layer.collectMovers?.(x, z, radiusM, out);
       }
     },
+    get hands() {
+      return first((layer) => layer.hands);
+    },
     get room() {
       return first((layer) => layer.room);
     },
@@ -554,6 +590,9 @@ export function createLayerStack(
     },
     get isSittingDown() {
       return layers.some((layer) => !failed.has(layer) && layer.isSittingDown === true);
+    },
+    get walksTo() {
+      return first((layer) => layer.walksTo);
     },
     get inSeat() {
       return layers.some((layer) => !failed.has(layer) && layer.inSeat === true);

@@ -2,11 +2,11 @@ import { isCompanyCatalogue, OFFICE_TEMPLATES, type CompanyRecord } from '@upsta
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { AT_WINDOW, BEDSIDE, buildFlat } from '../home/flat.js';
 import type { Spot } from '../places/room-kit.js';
 import { dice } from '../places/sheet.js';
 import type { Blocker } from '../world/blockers.js';
 import { elevatorStops } from './elevator-panel.js';
-import { buildHome } from './home.js';
 import { buildLobby, LOBBY_ARRIVAL, LOBBY_ELEVATOR } from './lobby.js';
 import { companyReplies, staffOffice } from './office-people.js';
 import { FROM_ELEVATOR, type CareerRoom } from './office-room.js';
@@ -155,15 +155,16 @@ describe('offices', () => {
   });
 });
 
-describe('the lobby and the room at home', () => {
+describe('the lobby and the flat at home', () => {
   it('can be walked through', () => {
     const lobby = buildLobby(building, ORIGIN, false);
     const inLobby = reachable(lobby, { x: 0, z: 0.95, headingRad: 0 });
     expect(inLobby({ ...LOBBY_ELEVATOR, headingRad: 0 }, 0.5)).toBe(true);
     expect(inLobby(LOBBY_ARRIVAL, 0.2)).toBe(true);
     for (const bed of ['good', 'plain', 'bad'] as const) {
-      const home = buildHome(bed, ORIGIN, true);
-      expect(reachable(home, { x: 0, z: 0.95, headingRad: 0 })(home.bedside, 0.2)).toBe(true);
+      const canReach = reachable(buildFlat(bed, ORIGIN, 'night'), { x: 0, z: 0.95, headingRad: 0 });
+      expect(canReach(BEDSIDE, 0.2)).toBe(true);
+      expect(canReach(AT_WINDOW, 0.2)).toBe(true);
     }
   });
 });

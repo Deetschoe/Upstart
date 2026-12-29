@@ -37,7 +37,12 @@ export interface CardState {
   readonly canGo: boolean;
   readonly isWaypoint: boolean;
   /** Whether it is the player's home and whether it has a star. `null` where neither can be. */
-  readonly own?: { readonly isHome: boolean; readonly isStarred: boolean } | null;
+  readonly own?: {
+    readonly isHome: boolean;
+    /** It is their home without their having said so, and there is nothing to take back. */
+    readonly isGiven?: boolean;
+    readonly isStarred: boolean;
+  } | null;
   /** The keys that do the same, or `null` for a hand on the mouse. */
   readonly keys: { readonly go: string; readonly way: string } | null;
 }
@@ -111,6 +116,7 @@ export function createMapCard(options: {
               canGo,
               isWaypoint,
               mine?.isHome,
+              mine?.isGiven,
               mine?.isStarred,
               pin.kind,
               keys === null ? '' : keys.go + keys.way,
@@ -122,6 +128,7 @@ export function createMapCard(options: {
       own.style.display = mine === null || pin.transit === 'soon' ? 'none' : '';
       star.setAttribute('aria-pressed', String(mine?.isStarred === true));
       live.setAttribute('aria-pressed', String(mine?.isHome === true));
+      live.style.display = mine?.isHome === true && mine.isGiven === true ? 'none' : '';
       badge.innerHTML = mapIcon(iconOf(pin), 20);
       badge.style.background = pin.transit === undefined ? PIN_COLOURS[pin.kind] : LINE_BLUE;
       // A place nobody can go to yet: what it is, and nothing to press.

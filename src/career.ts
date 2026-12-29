@@ -7,9 +7,10 @@
  */
 
 import {
-  CAREER_HOME,
   createCareerLayer,
+  createHomeLayer,
   defaultStoryStorage,
+  HOME_SPAWN,
   type WorldLayerFactory,
 } from '@upstart/engine';
 import { createCareer } from '@upstart/game';
@@ -19,8 +20,8 @@ const COMPANIES_URL = '/content/companies/companies.json';
 
 export interface CityWork {
   readonly layer: WorldLayerFactory;
-  /** A career begins every visit outside the player's own door. */
-  readonly startsAt?: { readonly x: number; readonly z: number };
+  /** Every visit begins outside the player's own door. */
+  readonly startsAt: typeof HOME_SPAWN;
   startOver(): void;
   /** The player is in: from here on it is saved. */
   keep(): void;
@@ -35,31 +36,37 @@ async function fetchCompanies(signal: AbortSignal): Promise<CompanyCatalogue> {
   return catalogue;
 }
 
-/**
- * `null` when the companies are missing and the mode is as good without them, which is so for
- * Free Roam and not for a career.
- */
+/** Without the companies there is no career, but Free Roam still has a home to go to. */
 export async function openCityWork(
   mode: 'career' | 'free',
   signal: AbortSignal,
-): Promise<CityWork | null> {
+): Promise<CityWork> {
   let catalogue: CompanyCatalogue;
   try {
     catalogue = await fetchCompanies(signal);
   } catch (error) {
     if (signal.aborted) throw error;
     console.warn('The companies did not load:', error);
-    if (mode === 'free') return null;
+    if (mode === 'free') {
+      return {
+        layer: createHomeLayer({ director: null, storage: defaultStoryStorage() }),
+        startsAt: HOME_SPAWN,
+        startOver: () => undefined,
+        keep: () => undefined,
+      };
+    }
     throw new Error('The companies could not be loaded. Check the connection and try again.', {
       cause: error,
     });
   }
   signal.throwIfAborted();
+  let isNight = false;
   const director = createCareer({
     storage: defaultStoryStorage(),
     catalogue,
     seed: Math.floor(Math.random() * 2 ** 31),
     freeWork: mode === 'free',
+    isNight: () => isNight,
     // Or a load cancelled from here on would leave the first morning of a career nobody began.
     held: true,
   });
@@ -68,8 +75,11 @@ export async function openCityWork(
       catalogue: () => Promise.resolve(catalogue),
       director,
       kind: mode,
+      onNight: (is) => {
+        isNight = is;
+      },
     }),
-    ...(mode === 'career' ? { startsAt: { x: CAREER_HOME.x, z: CAREER_HOME.z } } : {}),
+    startsAt: HOME_SPAWN,
     startOver: () => {
       director.startOver();
     },

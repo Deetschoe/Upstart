@@ -7,8 +7,10 @@
  * walks up to it, so that going through is a blink; only the one he is in is ever drawn.
  */
 
+import { isWorkHour } from '@upstart/shared';
 import { Color, Mesh, type Light } from 'three';
 
+import { utcMsToClockMinutes } from '../gameplay/city-clock.js';
 import type { ItemKind } from '../gameplay/inventory.js';
 import { pictured } from '../hud/prompt-text.js';
 import { createDoorFade } from '../places/door-fade.js';
@@ -18,12 +20,20 @@ import { freeSpot } from '../places/free-spot.js';
 import { createLaptopPanel } from '../places/laptop-panel.js';
 import { canUseLaptop } from '../places/laptop-rule.js';
 import type { PlacePanel } from '../places/panel.js';
-import { PlaceBuilder } from '../places/place-builder.js';
-import { addLaptop, bakeFor, type RoomPlan, type Seat } from '../places/room-kit.js';
+import { PlaceBuilder, type Point } from '../places/place-builder.js';
+import {
+  addLaptop,
+  bakeFor,
+  type MovingPart,
+  type RoomPlan,
+  type Seat,
+} from '../places/room-kit.js';
 import { armInRoom, armUnderLamps } from '../places/room-camera.js';
-import { buildRoom, onFloor, type BuiltRoom } from '../places/rooms.js';
+import { onFloor, roomWork, type BuiltRoom } from '../places/rooms.js';
 import { createShopPanel } from '../places/shop-panel.js';
 import { createStreetFronts } from '../places/street-fronts.js';
+import { createSushiMeal } from '../places/sushi/eating.js';
+import { BAR, isSushi } from '../places/sushi/kinds.js';
 import { createWardrobe } from '../places/wardrobe.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { Room, WorldFrame, WorldHost, WorldLayer, WorldPose } from '../runtime/world-layer.js';
@@ -35,6 +45,8 @@ const DOOR_REACH_M = 1.7;
 const SEAT_REACH_M = 1.15;
 /** The room behind a door is built from this far, which is five seconds at a run. */
 const PREPARE_M = 25;
+/** Of a frame, for putting that room up while there is still a way to go to its door. */
+const BUILD_MS = 1.5;
 /** Farther than any wall of any room and nearer than the city overhead. */
 const INDOOR_FAR_M = 60;
 /** Off the floor by more than this and the player has been moved by somebody else. */
@@ -62,10 +74,15 @@ interface Prepared {
   readonly room: BuiltRoom;
 }
 
+interface Building extends Omit<Prepared, 'room'> {
+  readonly work: Generator<undefined, BuiltRoom>;
+}
+
 interface Inside extends Prepared {
   readonly meshes: readonly Mesh[];
   readonly leaf: Mesh;
   readonly pavement: Mesh;
+  readonly moving: readonly { readonly mesh: Mesh; readonly part: MovingPart }[];
   readonly floor: Room;
   swungRad: number;
   latteBought: boolean;
@@ -79,9 +96,11 @@ interface Lamps {
 
 type Offer =
   | { readonly kind: 'enter'; readonly door: Door }
+  | { readonly kind: 'closed'; readonly door: Door }
   | { readonly kind: 'exit' }
   | { readonly kind: 'counter' }
   | { readonly kind: 'laptop' }
+  | { readonly kind: 'eat' }
   | { readonly kind: 'seat'; readonly seat: Seat };
 
 const byName = (host: WorldHost, name: string): Light | null => {
@@ -101,9 +120,12 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
   const { scene, budget, materials, inventory } = host;
   const fade = createDoorFade(host.container);
   const fronts = createStreetFronts(host);
+  const meal = createSushiMeal(host);
   const indoorWarm = new Color(1, 0.985, 0.96);
 
   let prepared: Prepared | null = null;
+  /** One that is going up a little every frame. */
+  let building: Building | null = null;
   let inside: Inside | null = null;
   let offer: Offer | null = null;
   let panel: PlacePanel | null = null;
@@ -133,27 +155,44 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
   // -- Going in and out --------------------------------------------------------------------------
 
   function forgetPrepared(): void {
+    building = null;
     if (prepared === null) return;
     prepared.room.built.body.dispose();
     prepared.room.built.art?.dispose();
     prepared.room.leaf.dispose();
     prepared.room.pavement.dispose();
+    for (const { geometry } of prepared.room.moving) geometry.dispose();
     prepared = null;
   }
 
-  /** The room behind a door, built if it is not there yet. `null` until its plan has come. */
-  function prepare(door: Door): Prepared | null {
+  /**
+   * The room behind a door, built if it is not there yet. `null` until its plan has come, and
+   * while there is more to build than `forMs` allows.
+   */
+  function prepare(door: Door, forMs = Number.POSITIVE_INFINITY): Prepared | null {
     const plan = fronts.planOf(door.id);
     if (plan === null) return null;
     const night = isNight();
     const page = Math.max(0, fronts.pageOf(door.id));
-    const same = prepared?.door === door && prepared.night === night && prepared.page === page;
-    if (prepared !== null && same) return prepared;
-    forgetPrepared();
-    fronts.paint(door.id, night);
-    const origin = { x: door.x, y: ROOM_Y, z: door.z };
-    prepared = { door, plan, night, page, origin, room: buildRoom(plan, origin, night, page) };
-    return prepared;
+    const isIt = (one: Omit<Prepared, 'room'> | null): boolean =>
+      one !== null && one.door === door && one.night === night && one.page === page;
+    if (prepared !== null && isIt(prepared)) return prepared;
+    if (building === null || !isIt(building)) {
+      forgetPrepared();
+      fronts.paint(door.id, night);
+      const origin = { x: door.x, y: ROOM_Y, z: door.z };
+      building = { door, plan, night, page, origin, work: roomWork(plan, origin, night, page) };
+    }
+    const until = performance.now() + forMs;
+    do {
+      const step = building.work.next();
+      if (step.done !== true) continue;
+      const { origin } = building;
+      building = null;
+      prepared = { door, plan, night, page, origin, room: step.value };
+      return prepared;
+    } while (performance.now() < until);
+    return null;
   }
 
   /** The nearest door in this world, and how far away it is. */
@@ -180,7 +219,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     plan,
     origin,
     room,
-  }: Prepared): Pick<Inside, 'meshes' | 'leaf' | 'pavement'> {
+  }: Prepared): Pick<Inside, 'meshes' | 'leaf' | 'pavement' | 'moving'> {
     const hang = (name: string, geometry: Mesh['geometry'], art: boolean): Mesh => {
       const mesh = new Mesh(geometry, materials.get(art ? 'cafe-signs' : 'interiors'));
       mesh.name = name;
@@ -195,7 +234,14 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     const leaf = hang('places-room-door', room.leaf, false);
     leaf.position.x += 0.59;
     leaf.rotation.y = Math.PI;
-    return { meshes, leaf, pavement: hang('places-room-pavement', room.pavement, false) };
+    const moving = room.moving.map(({ part, geometry }) => {
+      const mesh = hang(`places-room-${part.name}`, geometry, false);
+      const [x, y, z] = part.at;
+      mesh.position.set(origin.x + x, origin.y + y, origin.z + z);
+      return { mesh, part };
+    });
+    const pavement = hang('places-room-pavement', room.pavement, false);
+    return { meshes, leaf, pavement, moving };
   }
 
   /** It got dark, or light, while he was in here: the same room with the other street outside. */
@@ -208,7 +254,8 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
   }
 
   function takeDown(at: Inside): void {
-    for (const mesh of [...at.meshes, at.leaf, at.pavement]) budget.remove(mesh.name);
+    const moving = at.moving.map(({ mesh }) => mesh);
+    for (const mesh of [...at.meshes, at.leaf, at.pavement, ...moving]) budget.remove(mesh.name);
   }
 
   function goIn(door: Door, frame: WorldFrame): void {
@@ -255,6 +302,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
         y: origin.y,
         ...(person.says === undefined ? {} : { says: person.says }),
         ...(person.seated === undefined ? {} : { seated: person.seated }),
+        ...(person.hands === undefined ? {} : { hands: person.hands }),
       })),
     );
     host.emit({ kind: 'enter', place: door.id });
@@ -280,6 +328,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     if (inside === null) return;
     standUp();
     closePanel();
+    meal.stop();
     takeDown(inside);
     inside = null;
     host.stage('places', []);
@@ -303,6 +352,13 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       if (door === null) goOut(now);
       else if (door.world === now.world) goIn(door, now);
     });
+  }
+
+  /** A rattle at the handle, and when it will be otherwise. */
+  function tryClosed({ id }: Door): void {
+    host.mixer.play('placeItem', { rate: 0.7, gain: 0.5 });
+    const opens = fronts.planOf(id)?.hours?.[0];
+    if (opens !== undefined) host.note(pictured('clock', clockText(opens)));
   }
 
   /** Opens the door from inside, and takes whoever walks through one out or in. */
@@ -331,7 +387,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     const nearest = nearestDoor(frame);
     if (nearest === null || nearest.away > PREPARE_M) return;
     const { door } = nearest;
-    if (prepare(door) === null) return;
+    if (prepare(door, BUILD_MS) === null) return;
     const { along, out } = fromDoor(door, player.x, player.z);
     if (
       canWalk(frame, onFoot) &&
@@ -394,6 +450,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
 
   function closePanel(): void {
     panelDone = false;
+    meal.takeUp();
     panel?.dispose();
     panel = null;
     if (laptop !== null) {
@@ -416,6 +473,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       wardrobe,
       onSold: (ware) => {
         if (ware.latte === true) at.latteBought = true;
+        if (ware.item === 'sushi' && isSushi(ware.art)) meal.serve(ware.art, dishSpot(at));
       },
       onClose: () => {
         panelDone = true;
@@ -450,13 +508,31 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     );
     host.sit?.(true);
     host.mixer.play('placeItem', { rate: 0.8, gain: 0.6 });
-    tryLaptop();
+    if (sellsLattes(at.plan)) tryLaptop();
   }
 
   function standUp(): void {
     if (sitting === null) return;
     sitting = null;
     host.sit?.(false);
+  }
+
+  /** Out of the bag and onto a board, wherever he is. */
+  function eatSushi(): boolean {
+    if (meal.busy) return true;
+    const slot = inventory.slots.indexOf('sushi');
+    if (slot < 0 || frameNow === null) return false;
+    inventory.exchange(slot, null);
+    const { player } = frameNow;
+    const table = sitting !== null && inside !== null ? sitting.seat.table : null;
+    const at = inside?.origin;
+    meal.start(
+      // At the wheel it is gone in one go, and nobody wants to see how.
+      player.mode === 'onFoot' && !player.flying,
+      table === null || at === undefined ? null : [at.x + table.x, at.y + table.y, at.z + table.z],
+    );
+    host.eat?.('sushi');
+    return true;
   }
 
   /** Opens it, or says what is missing. */
@@ -494,6 +570,11 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       coffee,
       ...(story?.job === undefined ? {} : { job: story.job }),
       ...(story?.company === undefined ? {} : { company: story.company }),
+      // The neighbourhood story has its own idea of when its people are up.
+      isClosed:
+        story === null &&
+        host.skyMs !== undefined &&
+        !isWorkHour(utcMsToClockMinutes(host.skyMs())),
       onClose: () => {
         panelDone = true;
       },
@@ -533,15 +614,20 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
         if (door.world !== frame.world) continue;
         const away = Math.hypot(player.x - door.stand.x, player.z - door.stand.z);
         // Asking for the plan is what fetches it, so only for a door he is at.
-        if (away < DOOR_REACH_M && fronts.planOf(door.id) !== null) {
+        if (away >= DOOR_REACH_M || fronts.planOf(door.id) === null) continue;
+        if (fronts.isTrading(door.id)) {
           return { kind: 'enter', door };
         }
+        return { kind: 'closed', door };
       }
       return null;
     }
     if (sitting !== null) {
       seatM = 0;
-      return { kind: 'laptop' };
+      if (inside.plan.servesAtTable === true) return null;
+      if (sellsLattes(inside.plan)) return { kind: 'laptop' };
+      if (meal.busy) return null;
+      return { kind: inventory.slots.includes('sushi') ? 'eat' : 'counter' };
     }
     const { x, z } = toRoom(inside, player);
     const { counter } = inside.plan;
@@ -592,6 +678,10 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
         fronts.update(frame, { indoors: true, level: 1 });
       }
       lightRoom(frame);
+      meal.step(frame);
+      if (inside !== null) {
+        for (const { mesh, part } of inside.moving) mesh.rotation.set(...part.turn(frame.elapsedS));
+      }
       if (panel !== null && (panelDone || !frame.player.alive)) closePanel();
       panel?.update(frame.held ? 0 : frame.deltaS);
       if (!moved) {
@@ -607,6 +697,8 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       switch (offer?.kind) {
         case 'enter':
           return `to enter ${offer.door.name}`;
+        case 'closed':
+          return 'to try the door';
         case 'exit':
           return 'to go outside';
         case 'counter':
@@ -615,6 +707,8 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
           return inside?.latteBought === true && host.isCareer !== true
             ? 'to sit down and open your laptop'
             : 'to sit down';
+        case 'eat':
+          return 'to eat';
         case 'laptop':
           // Nothing is offered that the next press would refuse.
           if (host.isCareer === true) return null;
@@ -629,8 +723,10 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       const taken = offer;
       offer = null;
       if (taken.kind === 'enter') useDoor(taken.door, false);
+      else if (taken.kind === 'closed') tryClosed(taken.door);
       else if (taken.kind === 'exit') useDoor(null, false);
       else if (taken.kind === 'laptop') tryLaptop();
+      else if (taken.kind === 'eat') eatSushi();
       else if (inside !== null) {
         if (taken.kind === 'seat') sitDown(inside, taken.seat, frameNow);
         else openShop(inside);
@@ -639,6 +735,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     },
 
     useItem(kind: ItemKind): boolean {
+      if (kind === 'sushi') return eatSushi();
       if (kind !== 'laptop') return false;
       if (panel === null && !fade.busy) tryLaptop();
       return true;
@@ -652,6 +749,10 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
 
     get room(): Room | null {
       return inside?.floor ?? null;
+    },
+
+    get hands() {
+      return meal.hands;
     },
 
     get isSittingDown(): boolean {
@@ -676,6 +777,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       clearInside();
       closePanel();
       forgetPrepared();
+      meal.dispose();
       if (frameNow !== null) lightRoom(frameNow);
       fronts.dispose();
       fade.dispose();
@@ -683,6 +785,23 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     },
   };
 }
+
+/** Minutes of the day as a sign on a door has them: 7 am, 8:30 am. */
+function clockText(minutes: number): string {
+  const [hour, past] = [Math.floor(minutes / 60) % 24, minutes % 60];
+  const shown = `${String(hour % 12 === 0 ? 12 : hour % 12)}${past === 0 ? '' : `:${String(past).padStart(2, '0')}`}`;
+  return `${shown} ${hour < 12 ? 'am' : 'pm'}`;
+}
+
+/** Where there is no coffee there is no office either. */
+const sellsLattes = (plan: RoomPlan): boolean => plan.menu.some(({ latte }) => latte === true);
+
+/** On the counter in front of whoever is ordering. */
+const dishSpot = ({ origin, plan }: Pick<Inside, 'origin' | 'plan'>): Point => [
+  origin.x + plan.counter.x - 0.42,
+  origin.y + BAR.ledgeY + 0.01,
+  origin.z + BAR.ledgeZ,
+];
 
 function toRoom(
   at: { readonly origin: Inside['origin'] },

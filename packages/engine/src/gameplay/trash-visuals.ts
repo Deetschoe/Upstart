@@ -103,6 +103,7 @@ const RING_COLOUR: Readonly<Record<ItemKind, number>> = Object.freeze({
   laptop: 0xd5dbe4,
   coffee: 0xc98d5e,
   boardingPass: 0x7fd0e8,
+  sushi: 0xff9a6a,
 });
 
 /** From the middle of a cart to the middle of the bag beside it. */
@@ -340,6 +341,7 @@ export function createTrashVisuals(): TrashVisuals {
     'laptop',
     'coffee',
     'boardingPass',
+    'sushi',
   ];
   const glow = batchOf(
     'trash-pickups',

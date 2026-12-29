@@ -10,7 +10,6 @@ import type { Blocker } from '../world/blockers.js';
 import { createCompaniesLayer, roomOrigin } from './companies-layer.js';
 import type { CareerDirector, OfficeState, WorkJob } from './contract.js';
 import type * as ElevatorPanel from './elevator-panel.js';
-import { CAREER_HOME } from './home.js';
 import { buildOffice } from './offices.js';
 
 interface PanelOptions {
@@ -191,7 +190,7 @@ function createBench(
     expect(layer.interact?.()).toBe(true);
     step(40);
   };
-  const origin = roomOrigin(at.z === 1.4 && at.x === 0 ? { x: 0, z: 0 } : CAREER_HOME);
+  const origin = roomOrigin({ x: 0, z: 0 });
   const stand = (x: number, z: number): void => {
     Object.assign(player, { x: origin.x + x, z: origin.z + z });
     step();
@@ -413,35 +412,8 @@ describe('the companies of the city', () => {
   });
 });
 
-describe('home', () => {
-  it('has a bed to end the day in, and a better one when it is paid for', async () => {
-    const { director, sleep } = createDirector();
-    const onSleep = vi.fn();
-    const out = {
-      x: CAREER_HOME.x + Math.sin(CAREER_HOME.headingRad) * 1.4,
-      z: CAREER_HOME.z + Math.cos(CAREER_HOME.headingRad) * 1.4,
-    };
-    const { layer, step, press, player, meshes, origin } = createBench(
-      { catalogue: () => Promise.resolve(CATALOGUE), director, onSleep },
-      out,
-    );
-    step();
-    await settle();
-    step(10);
-    expect(layer.prompt?.()).toBe('to go home');
-    press();
-    Object.assign(player, { x: origin.x + 1, z: origin.z + 4.4 });
-    step();
-    expect(layer.prompt?.()).toBe('to end Monday');
-    const bad = meshes.get('company-room');
-    press();
-    expect(sleep).toHaveBeenCalledTimes(1);
-    expect(onSleep).toHaveBeenCalledTimes(1);
-    expect(meshes.get('company-room')).not.toBe(bad);
-    expect(layer.room?.id).toBe('home');
-  });
-
-  it('and every room is out of reach of the doors of the shops above', () => {
+describe('the rooms under the street', () => {
+  it('are out of reach of the doors of the shops above', () => {
     for (const door of DOORS) {
       if (door.world !== 'city') continue;
       const at = roomOrigin(door);

@@ -1528,8 +1528,10 @@ behind the fade until the ground is there.
 
 ### Dolores Park and the edge of the Mission
 
-South of 17th, Valencia goes on to 24th: shops with awnings and names, bike lanes, parklets, painted
-side walls. Dolores Street has palms down its middle, and between 18th, 20th, Dolores and Church is
+South of 17th, Valencia goes on to 24th: bike lanes, parklets, painted side walls, and some forty of the shops
+that are really there, each with its own front and its window full of what it sells. They light up in the evening
+and close at their own hours. People eat in the parklets under strings of lamps, somebody plays the guitar, dogs are
+walked, and in the morning there is a line outside the bakery. After two at night it is quiet. Dolores Street has palms down its middle, and between 18th, 20th, Dolores and Church is
 **Dolores Park**: a playground, tennis courts, people on blankets, dogs, a few carts, the J on its
 tracks. It climbs to the corner of 20th and Church, where the towers of downtown stand over the lawn.
 Walkers get in at the gates; cars do not.
@@ -2069,6 +2071,20 @@ The lines are data, in `people/cast-*.ts`. `street-life.ts` decides who is where
 `talk.ts` holds the rules of a conversation and `dialogue-panel.ts` shows it. The story, the shops and
 the airport ask for particular people through `host.stage`.
 
+## Home
+
+A house with bays on Valencia Street, the same place in Online Mode and Story Mode
+(`packages/engine/src/home/`). Whoever chose another Home on the map keeps it.
+
+- **The door** has a keypad, as large as the screen while it is used: keys, mouse or pad. The landlady
+  sends the code by phone, and after two wrong tries there is a note beside the keys. It is asked for
+  every time.
+- **Two flights of stairs** lead to the flat on the third floor. The fire escape at the bay window is the
+  quick way down. Missed rent leaves less in the flat (`home/flat.ts`).
+- **Sleep** makes well and sober. In Story Mode it ends the day. In Online Mode it puts only one's own
+  clock on to 8 in the morning; when the real one gets there the two are one again, without a jump
+  (`home/own-clock.ts`), and a reload remembers it. Nobody sleeps while wanted, and friends in a room keep their hour.
+
 ## Money and shops
 
 You start with **$240**, kept in `localStorage` under `upstart.wallet`. Story mode has its own wallet
@@ -2080,6 +2096,11 @@ and tickets spend it. Only a fine can take it below nothing: see _Being wanted_.
 | Cold Start    | 16th and Valencia, corner | Coffee and food. Seats where the laptop opens   |
 | Runway Market | Across Valencia from it   | Food, drinks and building kits                  |
 | Down Round    | 16th, near the lane       | Clothes. What you own stays, `upstart.wardrobe` |
+| Raw Data      | Under Home, on Valencia   | Sushi, on a board and eaten with chopsticks     |
+
+Two shops on Valencia Street can be gone into as well, in Online Mode and Story Mode. **Arizmendi Bakery**, a bakery
+its workers own, near 23rd, sells rolls, bread and the pizza of the day by the slice. **Dumpling Story**, near 18th, folds
+dumplings behind glass and brings them in a steamer to the table: lift the lid and eat them one at a time.
 
 There are more cafés, in the Mission and in the city, each with its own room, people and menu.
 All of them sell the same **$6 latte**.

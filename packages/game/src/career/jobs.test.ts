@@ -86,7 +86,8 @@ describe('the shift on the desk', () => {
     expect(noWorkAt(at(5, 2), loft)).toMatch(/Monday/);
     expect(noWorkAt(at(6, 0), loft)).toMatch(/Monday/);
     expect(noWorkAt(at(6, 2), boxes)).toBeNull();
-    expect(noWorkAt(at(6, 3), boxes)).toMatch(/sleep/);
+    expect(noWorkAt(at(6, 3), boxes)).toMatch(/Opens at 8/);
+    expect(noWorkAt(at(6, 3), loft)).toMatch(/Monday/);
   });
 
   it('is only for whoever works there', () => {

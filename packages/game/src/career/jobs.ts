@@ -9,11 +9,11 @@
 import type { CourierDrop, WorkFeedback, WorkJob, WorkKind, WorkResult } from '@upstart/engine';
 import type { CompanyRecord } from '@upstart/shared';
 
-import { weekdayOf } from './calendar.js';
 import { frontOf } from './cast.js';
 import { pick, roll, shuffled } from './chance.js';
 import { payFor, takePay } from './economy.js';
-import { closedFor, ROLE_IDS, ROLES, type RoleId } from './ladder.js';
+import { closedNow } from './hiring.js';
+import { ROLE_IDS, ROLES, type RoleId } from './ladder.js';
 import { isMet, money } from './needs.js';
 import {
   afterShift,
@@ -90,12 +90,7 @@ export function shiftAt(
 
 /** Why nobody has work for the player here now, or `null`. */
 export function noWorkAt(state: CareerState, company: CompanyRecord): string | null {
-  const { slot } = state;
-  const closed = closedFor(
-    company,
-    weekdayOf(state.day),
-    slot === 0 || slot === 1 || slot === 2 ? slot : 3,
-  );
+  const closed = closedNow(state, company);
   if (closed !== null) return closed;
   return Object.hasOwn(state.jobs, company.id)
     ? null

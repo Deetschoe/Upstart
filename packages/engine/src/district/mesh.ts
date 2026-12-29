@@ -10,6 +10,7 @@ import type { HeightGrid } from '../airport/land.js';
 import { lineWidth } from '../airport/lettering.js';
 import { Shape, SKIN, type Lay, type Plan } from '../airport/shape.js';
 import { writeOn } from '../airport/signs.js';
+import { drawHome } from '../home/facade.js';
 
 import {
   ALLEY, CROSSINGS, inPark, REGION, STRETCHES, toPlan, toWorld, TURN_RAD, VALENCIA,
@@ -18,7 +19,9 @@ import {
 import { palms } from './park-plan.js';
 import { deckOf, drawParklet, parklets } from './parklets.js';
 import { rampOf, type House, type Place } from './place.js';
-import { palmTree, streetTree } from './planting.js';
+import { palmTree, planeTree, streetTree } from './planting.js';
+import { nameOver } from './shop-names.js';
+import { isBeforeDoor, isTaken } from '../valencia/fronts.js';
 
 export const TILE_COLS = 3;
 export const TILE_ROWS = 3;
@@ -43,13 +46,6 @@ const BIKE_GREEN = 0x3f8f63;
 const STEEL = 0x4b5054;
 const LAMP = 0xffe2ad;
 
-/** Invented, every one. Painted over the shops, and short enough to be read from a car. */
-const NAMES: readonly string[] = Object.freeze([
-  'FOG & SONS', 'TWO PLUMS', 'EL PATO AZUL', 'MOTH BOOKS', 'NIGHT BREAD', 'LUCKY SOCK', 'CASA LIMON',
-  'VINYL HOUR', 'THE SLOW CUP', 'PAPER FOX', 'HILL & HULL', 'TACO COMET', 'SOFT SERVE', 'OLD KEYS',
-  'BIKE ODDITY', 'FERN HOUSE', 'KARL WASH', 'LA PALOMA', 'SECOND LAMP', 'PIE COUNTRY', 'DR. CACTUS',
-  'GOOD CHAIR', 'MARIPOSA', 'TINY OVEN',
-]); // prettier-ignore
 const CLOTH: readonly number[] = Object.freeze([
   0xb8412f, 0x2f6f6a, 0xe0b13c, 0x37508c, 0x7a3b5e, 0x3f7a45, 0xe8dfc8, 0xd9713a,
 ]);
@@ -205,6 +201,12 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
       if (crossing === null) continue;
       const [a, b] = nearIsStart ? [start, start + 13] : [end - 13, end];
       lay(near, across(...band(3.62, 5), a, b), BIKE_GREEN, SKIN.plain, how, 0.02);
+      // Its other edge, and a dash of green now and then on the way to the next crossing.
+      lay(near, across(...band(5.04, 5.14), a, b), PAINT, SKIN.plain, how, 0.02);
+      for (let k = 1; k * 9 + 13 < end - start; k += 1) {
+        const at = nearIsStart ? start + 13 + k * 9 : end - 13 - k * 9;
+        lay(near, across(...band(3.62, 5), at - 1.5, at + 1.5), BIKE_GREEN, SKIN.plain, how, 0.02);
+      }
     }
   }
 
@@ -226,7 +228,9 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
       const y = place.groundAt(x, z) + place.lift(z);
       if (n % (quiet ? 8 : 5) === 0) {
         lamp(x, y, z, street.axis === 'ns' ? -side : 0, street.axis === 'ns' ? 0 : -side);
-      } else if (chance < (main ? 0.7 : 0.42) && !(street.median !== undefined && chance > 0.3)) {
+      } else if (main && chance < 0.84) {
+        if (!isBeforeDoor(side, along)) planeTree(near, x, y, z, chance);
+      } else if (!main && chance < 0.42 && !(street.median !== undefined && chance > 0.3)) {
         streetTree(near, x, y, z, 0.8 + chance * 0.7, chance);
       } else if (main && chance > 0.9) {
         cabinet(x, y, z, chance);
@@ -428,10 +432,16 @@ function front(shape: Shape, house: House): void {
     b[1] - dz * along - dx * out,
   ];
   const facing = Math.atan2(dz, -dx);
+  if (lot.landmark === 'home') {
+    drawHome(shape, house, at, facing);
+    return;
+  }
   const [cx, cz] = at(wide / 2, 0.12);
   shape.box(cx, topY - 0.5, cz, wide, 0.55, 0.62, 0xf2ede2, SKIN.plain, facing, true);
 
   if (lot.use === 'shop') {
+    // A real shop has an awning and a sign of its own: `valencia/shopfront.ts`.
+    if (isTaken(lot)) return;
     const n = Math.floor(seed * 7919);
     const cloth = pick(CLOTH, n, 0xb8412f);
     const half = wide / 2 - 0.35;
@@ -453,8 +463,8 @@ function front(shape: Shape, house: House): void {
         0xefe6d3,
       );
     }
-    if (n % 5 < 3) {
-      const name = pick(NAMES, Math.floor(n / 3) + lot.slot, 'TWO PLUMS');
+    const name = nameOver(lot);
+    if (name !== null) {
       const high = Math.min(0.42, (wide - 1.6) / lineWidth(name));
       const [bx, bz] = at(wide / 2, 0.08);
       const board = high * lineWidth(name) + 0.7;

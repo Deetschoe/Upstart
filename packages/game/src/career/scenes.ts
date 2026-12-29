@@ -45,7 +45,7 @@ export type SceneWhere =
   /** Anywhere outdoors, in local metres. */
   | { readonly at: 'spot'; readonly x: number; readonly z: number; readonly headingRad: number }
   /** A message on the phone. Replies are buttons under it. */
-  | { readonly at: 'phone' }
+  | { readonly at: 'phone'; readonly to?: string }
   /** A page over the game. Without replies it has one button. */
   | { readonly at: 'page'; readonly title: string };
 
@@ -253,6 +253,7 @@ export function deliverMessages(
       from: personOf(scene).name,
       text: scene.lines.join(' '),
       scene: asks ? scene.id : null,
+      to: scene.where.to ?? null,
     });
     if (!asks) next = playScene(next, world, scene, null)?.state ?? next;
   }
