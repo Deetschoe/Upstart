@@ -6,8 +6,9 @@
  * the city allocates nothing.
  */
 
-import { BatchedMesh, Color, Euler, Matrix4, Vector3, type Material } from 'three';
+import { BatchedMesh, Color, Euler, Matrix4, Vector3, Vector4, type Material } from 'three';
 
+import { wearOf, wornColour } from '../render/car-finish.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 import { gapToPoint, type Touch } from './contact.js';
 import { JACKETS, personIn } from './driver-looks.js';
@@ -21,6 +22,8 @@ import { VEHICLE_KINDS, type VehicleKind } from './vehicles.js';
 
 /** Past this a car is its simple self: no turning wheels, no seats, no words on the side. */
 const NEAR_M = 62;
+/** Nearer than this somebody could read a number plate. */
+const READABLE_M = 26;
 const FAR_M = 260;
 
 /** Where a signal or a stop sign stands, and which way it looks. */
@@ -82,6 +85,17 @@ export function paintOf(kind: VehicleKind, look: number): Color {
   return from(kind === 'cyclist' ? JACKET_PAINTS : PAINTS);
 }
 
+/** Those that belong to somebody who has them washed. */
+const AGELESS: ReadonlySet<VehicleKind> = new Set(['waymore', 'police', 'bus', 'cyclist']);
+
+/** The paint of one car, a little off that of the next one from the same tin. */
+function coatOf(paint: Color, kind: VehicleKind, look: number, into: Color): void {
+  into.copy(paint);
+  if (AGELESS.has(kind)) return;
+  const of = (step: number): number => ((Math.abs(look) * step) % 17) / 16 - 0.5;
+  into.offsetHSL(of(5) * 0.024, of(7) * 0.08, of(11) * 0.05);
+}
+
 const touch: Touch = { gapM: 0, nx: 0, nz: 0 };
 const around = { x: 0, z: 0, headingRad: 0, halfWidthM: 0, halfLengthM: 0 };
 
@@ -109,7 +123,9 @@ const BRAKE = 8;
 const LEFT = 9;
 const RIGHT = 10;
 const DRIVER = 11;
-const PARTS = 12;
+/** What is written on the plates, front and rear. */
+const PLATES = 12;
+const PARTS = 14;
 
 interface KindIds {
   readonly paint: number;
@@ -192,6 +208,7 @@ export function createFleetView(
   const postId = solid(shapes.signalPost);
   const stopId = solid(shapes.stopSign);
   const lensIds = shapes.lenses.map(solid);
+  const numberIds = shapes.numbers.map(solid);
 
   const matrix = new Matrix4();
   const batch = (from: readonly Shape[], instances: number, material: Material): BatchedMesh => {
@@ -202,7 +219,7 @@ export function createFleetView(
     mesh.perObjectFrustumCulled = true;
     mesh.sortObjects = false;
     for (const shape of from) {
-      const geometry = shape.build();
+      const geometry = shape.build(material === solidMaterial);
       mesh.addGeometry(geometry);
       geometry.dispose();
     }
@@ -256,6 +273,8 @@ export function createFleetView(
   const shell = new Matrix4();
   const local = new Matrix4();
   const size = new Vector3();
+  const colour = new Color();
+  const coat = new Vector4();
   const turn = new Euler(0, 0, 0, 'YXZ');
   let shown = 0;
 
@@ -331,7 +350,12 @@ export function createFleetView(
     const id = ids[kind];
     if (slot.wearing !== car.id) {
       slot.wearing = car.id;
-      body.setColorAt(slot.parts[PAINT] ?? 0, paintOf(kind, car.look));
+      const age = AGELESS.has(kind) ? 0.08 : wearOf(car.look);
+      coatOf(paintOf(kind, car.look), kind, car.look, colour);
+      body.setColorAt(slot.parts[PAINT] ?? 0, wornColour(colour, age, coat));
+      wornColour(WHITE, age, coat);
+      for (const part of [TRIM, WHEELS, WHEELS + 1, WHEELS + 2, WHEELS + 3])
+        body.setColorAt(slot.parts[part] ?? 0, coat);
     }
     turn.set(car.pitchRad, car.headingRad, car.bankRad);
     chassis.makeRotationFromEuler(turn).setPosition(car.x, car.y, car.z);
@@ -349,7 +373,7 @@ export function createFleetView(
       local.makeRotationFromEuler(turn).setPosition(0.38, 1.02, 0.66);
       show(slot.parts[SIGN] ?? 0, helmId, matrix.multiplyMatrices(shell, local));
       body.setVisibleAt(slot.parts[PAINT] ?? 0, false);
-      hide(slot, WHEELS, DRIVER);
+      hide(slot, WHEELS, PARTS - 1);
       glass.setVisibleAt(slot.glass, false);
       return;
     }
@@ -363,6 +387,14 @@ export function createFleetView(
     const sign = id.signs[car.look % Math.max(1, id.signs.length)];
     if (isNear && sign !== undefined) show(slot.parts[SIGN] ?? 0, sign, shell);
     else body.setVisibleAt(slot.parts[SIGN] ?? 0, false);
+    const { plates } = shapes.vehicles[kind];
+    if (plates !== null && awayM < READABLE_M) {
+      const number = numberIds[Math.abs(car.look * 7 + (car.look >> 2)) % numberIds.length] ?? 0;
+      local.makeTranslation(0, plates.front[1], plates.front[0]);
+      show(slot.parts[PLATES] ?? 0, number, matrix.multiplyMatrices(shell, local));
+      local.makeRotationY(Math.PI).setPosition(0, plates.rear[1], plates.rear[0]);
+      show(slot.parts[PLATES + 1] ?? 0, number, matrix.multiplyMatrices(shell, local));
+    } else hide(slot, PLATES, PLATES + 1);
     if (isNear) drawWheels(slot, car);
     else hide(slot, WHEELS, WHEELS + 3);
     if (isNear && kind === 'waymore') {

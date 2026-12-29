@@ -20,6 +20,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 
+import { PRINTED_COAT, PRINTED_GLASS } from '../car-finish.js';
 import { SKY_OVER } from '../sky-paint.js';
 import { LIGHT_GLSL, SHADE_GLSL, SKY_GLSL } from './glsl.js';
 
@@ -35,7 +36,8 @@ const STUFF: Readonly<Record<string, Stuff>> = Object.freeze({
   'sf-places': 'ground',
   'city-detail': 'wall',
   foliage: 'leaves',
-  'car-lamps': 'paint',
+  'car-finish': 'paint',
+  'car-glass': 'paint',
 });
 
 /** By the key its program goes by, which every patched material of the game has. */
@@ -250,12 +252,12 @@ const LIT = /* glsl */ `#include <lights_fragment_end>
 `;
 
 /** Clear lacquer over paint, and glass: next to nothing seen straight on, a mirror at an edge. */
-const GLOSS = /* glsl */ `{
-  vec3 n = inverseTransformDirection(normal, viewMatrix);
+const gloss = (shine: string, normal: string): string => /* glsl */ `{
+  vec3 n = ${normal};
   vec3 ray = normalize(vRealRay);
   float edge = 1.0 - clamp(-dot(ray, n), 0.0, 1.0);
   float edge2 = edge * edge;
-  float gloss = 0.05 + 0.6 * edge2 * edge2 * edge;
+  float gloss = min(${shine} * (0.05 + 0.6 * edge2 * edge2 * edge), 0.85);
   // The shade under a car is a pane of black glass lying on the road, and has nothing to shine with.
   if (diffuseColor.a < 1.0 && max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) < 0.002) gloss = 0.0;
   outgoingLight = mix(outgoingLight, realMirror(reflect(ray, n)), gloss);
@@ -300,7 +302,13 @@ export function realFragment(original: string, stuff: Stuff): string {
       'varying vec3 vRealRay;\nvarying vec3 vRealLeaf;',
     );
   }
-  if (stuff === 'paint') text = text.replace('#include <opaque_fragment>', GLOSS);
+  if (stuff === 'paint') {
+    // One mirror is enough, and this one knows which houses stand there.
+    text = replaced(replaced(text, PRINTED_COAT, ''), PRINTED_GLASS, '');
+    const flat = 'inverseTransformDirection(normal, viewMatrix)';
+    const coat = text.includes('float carShine') ? gloss('carShine', `carCrown(${flat})`) : gloss('1.0', flat);
+    text = text.replace('#include <opaque_fragment>', coat);
+  }
   if (stuff === 'street') {
     // Lanterns stand where the map of light has them. Further off it is the pattern again.
     text = text.replace(
@@ -352,7 +360,7 @@ export function createSurfaces(uniforms: Readonly<Record<string, IUniform>>): Su
     const key = material.customProgramCacheKey();
     const hadKey = Object.hasOwn(material, 'customProgramCacheKey');
     const { customProgramCacheKey } = material;
-    const stuff = stuffOf(material.name === 'car-glass' ? 'car-lamps' : key);
+    const stuff = stuffOf(key);
     material.onBeforeCompile = (
       shader: WebGLProgramParametersWithUniforms,
       renderer: WebGLRenderer,

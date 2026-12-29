@@ -8,6 +8,7 @@
 
 import { Color, type BufferGeometry } from 'three';
 
+import { FINISH } from '../render/car-finish.js';
 import { PALETTE } from '../render/materials.js';
 import { Shape, type Point } from '../traffic/shape.js';
 
@@ -20,6 +21,16 @@ const TAIL_LAMP = new Color(PALETTE.carTailLamp);
 /** The indicators. Unlit: the car has no way to say that it is turning. */
 export const INDICATOR_HEX = 0xd98a24;
 const AMBER = new Color(INDICATOR_HEX);
+
+const FINISHES: ReadonlyMap<Color, number> = new Map([
+  [PLASTIC, FINISH.plastic],
+  [CHROME, FINISH.chrome],
+  // Stripes go under the lacquer like the rest of the paint.
+  [CREAM, FINISH.paint],
+  [AMBER, FINISH.prisms],
+  [HEAD_LAMP, FINISH.lens],
+  [TAIL_LAMP, FINISH.prisms],
+]);
 
 /** The plate is 32 cm wide, which is five letters. */
 const PLATE = 'FUN 1';
@@ -39,7 +50,7 @@ export interface CarPanels {
 const MIRRORED = Object.freeze([1, -1] as const);
 
 export function buildCarDetails(panels: CarPanels): BufferGeometry {
-  const shape = new Shape();
+  const shape = new Shape((colour) => FINISHES.get(colour) ?? FINISH.none);
   const onSide = (side: number, y: number, z: number, offM: number): Point => [
     side * (panels.sideX(y) + offM),
     y,
@@ -80,7 +91,7 @@ export function buildCarDetails(panels: CarPanels): BufferGeometry {
   nose(shape);
   tail(shape);
   roof(shape);
-  return shape.build();
+  return shape.build(true);
 }
 
 type Strip = (

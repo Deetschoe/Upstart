@@ -10,6 +10,7 @@
 
 import { Color } from 'three';
 
+import { FINISH } from '../render/car-finish.js';
 import { PALETTE } from '../render/materials.js';
 import { createDriverShapes, SEATS, type DriverShapes } from './driver-shapes.js';
 import { Shape, type Point } from './shape.js';
@@ -17,6 +18,8 @@ import { VEHICLES, type VehicleKind } from './vehicles.js';
 
 const WHITE = new Color(0xffffff);
 const DARK = new Color(0x17191d);
+/** As dark, with slats in it. */
+const GRILLE = new Color(0x17191d);
 const PLASTIC = new Color(PALETTE.carPlastic);
 const GAP = new Color(0x55585e);
 const PANE = new Color(0x20262d);
@@ -32,6 +35,25 @@ const BRAKE = new Color(0xff2a18);
 const AMBER = new Color(0xff9a1c);
 const BLUE = new Color(0x2a55ff);
 
+const FINISHES: ReadonlyMap<Color, number> = new Map([
+  // Only what is sprayed is white on a car: doors, roof, the top of a van.
+  [WHITE, FINISH.paint],
+  [CHROME, FINISH.chrome],
+  [HEAD, FINISH.lens],
+  [TAIL, FINISH.prisms],
+  [GRILLE, FINISH.grille],
+  [PLASTIC, FINISH.plastic],
+  [PANE, FINISH.pane],
+]);
+const finishOf = (colour: Color): number => FINISHES.get(colour) ?? FINISH.none;
+/** Bodywork, whose faces know what they are made of. */
+const bodywork = (): Shape => new Shape(finishOf);
+const WHEEL_FINISHES: ReadonlyMap<Color, number> = new Map([
+  [TYRE, FINISH.tyre],
+  [PLASTIC, FINISH.brake],
+  [CHROME, FINISH.chrome],
+]);
+
 export interface VehicleShape {
   readonly paint: Shape;
   readonly trim: Shape;
@@ -41,8 +63,16 @@ export interface VehicleShape {
   readonly brake: Shape;
   /** Its left, then its right. */
   readonly blinkers: readonly [Shape, Shape];
+  /** Where a number goes, if it has one. */
+  readonly plates: Plates | null;
   /** Lettering, one of which each car wears. */
   readonly signs: readonly Shape[];
+}
+
+/** The middle of either plate, as [z, y]. */
+interface Plates {
+  readonly front: readonly [number, number];
+  readonly rear: readonly [number, number];
 }
 
 /** The same with nobody in it, or on it. `null` where there is nothing to see. */
@@ -378,6 +408,36 @@ interface Lights {
   readonly tailH: number;
 }
 
+const PLATE_HALF_M = 0.165;
+
+/**
+ * Three letters among digits, as California has them. The state never starts the three with an I, an
+ * O or a Q, which could be read as numbers, so none of these is on a real car.
+ */
+const NUMBERS = Object.freeze([
+  '7MOAT42',
+  '8OAK316',
+  '6INK204',
+  '9OWL125',
+  '7IVY608',
+  '8QUA738',
+  '5OAT951',
+  '9ICE470',
+  '6OPT293',
+  '4IPO000',
+  '8OFF404',
+  '7QED314',
+]);
+
+/** What is written on a plate, about its own middle and facing +z. */
+function number(what: string): Shape {
+  const shape = new Shape();
+  shape.text(what, [0, -0.011, 0.003], [1, 0, 0], [0, 0, 1], 0.041, INK);
+  badge(shape, 0.003, -0.05, 0.05, 0.034, 0.042, TAIL);
+  for (const side of [-1, 1]) badge(shape, 0.003, 0.125 * side, 0.15 * side, 0.03, 0.044, AMBER);
+  return shape;
+}
+
 /** Lamps, plates and bumpers, and the lit copies that come and go. */
 function ends(
   profile: Profile,
@@ -385,12 +445,16 @@ function ends(
   trim: Shape,
   isFine: boolean,
   bumper = PLASTIC,
-): Pick<VehicleShape, 'brake' | 'blinkers'> {
+): Pick<VehicleShape, 'brake' | 'blinkers' | 'plates'> {
   const { front, rear } = profile;
   const edge = halfAt(profile, front);
   const f = front + 0.006;
   const b = rear - 0.006;
   const { headY, tailY, headW, headH, tailW, tailH } = lights;
+  const plates: Plates = {
+    front: [f + 0.036, profile.sill + 0.085],
+    rear: [b - 0.036, profile.sill + 0.205],
+  };
   const brake = new Shape();
   const left = new Shape();
   const right = new Shape();
@@ -449,11 +513,11 @@ function ends(
     const wide = edge * 2 + 0.02;
     trim.box([0, profile.sill + 0.07, front - 0.02], [wide, 0.16, 0.1], bumper);
     trim.box([0, profile.sill + 0.07, rear + 0.02], [wide, 0.16, 0.1], bumper);
-    badge(trim, b - 0.03, -0.17, 0.17, profile.sill + 0.17, profile.sill + 0.27, PLATE);
-    trim.text('7MOAT42', [0, profile.sill + 0.22, b - 0.034], [-1, 0, 0], [0, 0, -1], 0.055, INK);
-    badge(trim, f + 0.03, -0.17, 0.17, profile.sill + 0.03, profile.sill + 0.12, PLATE);
+    for (const [z, y] of [plates.rear, plates.front]) {
+      badge(trim, z, -PLATE_HALF_M, PLATE_HALF_M, y - 0.055, y + 0.055, PLATE);
+    }
   }
-  return { brake, blinkers: [left, right] };
+  return { brake, blinkers: [left, right], plates };
 }
 
 /** Wheels as part of the car, for when they are too far off to be seen turning. */
@@ -500,8 +564,8 @@ function car(
   extra?: (paint: Shape, trim: Shape, isFine: boolean) => void,
 ): VehicleShape {
   const { profile, house, lights } = plan;
-  const paint = new Shape();
-  const trim = new Shape();
+  const paint = bodywork();
+  const trim = bodywork();
   const glass = new Shape();
   loft(paint, profile, WHITE, true);
   greenhouse(house, paint, glass, WHITE);
@@ -544,8 +608,38 @@ function car(
     for (const side of [-1, 1]) strip(house.z1 + 0.06, bonnet, lip * side, lip * side + 0.014);
   }
 
-  const farPaint = new Shape();
-  const farTrim = new Shape();
+  // Where the petrol goes, on the side away from the kerb. What drives itself has a socket there.
+  // Behind the arch and between two bends of the flank, so that it lies flat.
+  const flap = Math.max(profile.rear + 0.2, rearWheel - gap - 0.11);
+  const rows = section(profile, flap, false);
+  const flapY = ((rows[2]?.[1] ?? 0) + (rows[3]?.[1] ?? 0)) / 2;
+  for (const [reach, colour, proud] of [
+    [0.076, GAP, 0.004],
+    [0.068, WHITE, 0.007],
+  ] as const) {
+    const z = [flap - reach, flap + reach] as const;
+    const y = [flapY - reach * 0.85, flapY + reach * 0.85] as const;
+    flankPatch(paint, profile, z[0], z[1], y[0], y[1], colour, proud, [1]);
+  }
+  // A maker nobody has heard of: a bar through a diamond, on the bonnet's lip and between the lamps.
+  for (const [z, y] of [
+    [profile.front + 0.012, lights.headY + 0.02],
+    [profile.rear - 0.012, lights.tailY + 0.02],
+  ] as const) {
+    trim.around([0, y, 0]);
+    trim.face(
+      [
+        [-0.05, y, z],
+        [0, y - 0.028, z],
+        [0.05, y, z],
+        [0, y + 0.028, z],
+      ],
+      CHROME,
+    );
+  }
+
+  const farPaint = bodywork();
+  const farTrim = bodywork();
   loft(farPaint, profile, WHITE, false);
   greenhouse(house, null, farTrim, PANE);
   const { r0, r1, roofY, roofHalf } = house;
@@ -635,7 +729,7 @@ function waymore(): VehicleShape {
 
 /** The spinning part of the hat. */
 function dome(): Shape {
-  const shape = new Shape();
+  const shape = bodywork();
   shape.drum([0, 0.07, 0], 'y', 0.2, 0.14, 16, WHITE, WHITE);
   shape.drum([0, 0.2, 0], 'y', 0.2, 0.12, 16, DARK, DARK);
   shape.drum([0, 0.3, 0], 'y', 0.2, 0.08, 16, WHITE, WHITE, 0, 0.15);
@@ -686,7 +780,7 @@ function saloon(
 
 const sedan = (who?: 'player'): VehicleShape =>
   saloon('sedan', who, (_paint, trim) => {
-    badge(trim, 2.305, -0.36, 0.36, 0.42, 0.6, DARK);
+    badge(trim, 2.305, -0.36, 0.36, 0.42, 0.6, GRILLE);
   });
 
 /** Where the saloon's flank bends, from above the sill to under the glass. */
@@ -774,7 +868,7 @@ function hatch(who?: 'player'): VehicleShape {
       who,
     },
     (_paint, trim, isFine) => {
-      badge(trim, 1.956, -0.3, 0.3, 0.4, 0.48, DARK);
+      badge(trim, 1.956, -0.3, 0.3, 0.4, 0.48, GRILLE);
       // A surfboard-shaped thing on the roof. It has not been in the water.
       if (isFine) trim.box([-0.2, 1.56, -0.6], [0.4, 0.05, 1.9], new Color(0xd8c48a), 0, 0.86);
     },
@@ -825,7 +919,7 @@ function pickup(who?: 'player'): VehicleShape {
         ],
         DARK,
       );
-      badge(trim, 2.656, -0.5, 0.5, 0.62, 0.9, DARK);
+      badge(trim, 2.656, -0.5, 0.5, 0.62, 0.9, GRILLE);
       if (!isFine) return;
       // Hauling: one single oat-milk crate.
       trim.box([0.25, 1.2, -1.2], [0.5, 0.3, 0.4], new Color(0xa88554));
@@ -905,7 +999,7 @@ function van(): VehicleShape {
     badge(trim, -2.658, -0.72, -0.06, 1.35, 1.95, PANE);
     badge(trim, -2.658, 0.06, 0.72, 1.35, 1.95, PANE);
     if (!isFine) return;
-    badge(trim, 2.656, -0.5, 0.5, 0.56, 0.74, DARK);
+    badge(trim, 2.656, -0.5, 0.5, 0.56, 0.74, GRILLE);
     shutLine(trim, profile, 0.58, 0.36, 2.02);
     shutLine(trim, profile, 1.72, 0.36, 1.2);
     shutLine(trim, profile, -0.62, 0.36, 2.02);
@@ -984,7 +1078,7 @@ function truck(): VehicleShape {
       }
       for (let i = 0; i < 6; i += 1)
         badge(trim, -3.606, -0.98, 0.98, 0.98 + i * 0.36, 0.99 + i * 0.36, GAP);
-      badge(trim, 3.606, -0.6, 0.6, 0.66, 0.86, DARK);
+      badge(trim, 3.606, -0.6, 0.6, 0.66, 0.86, GRILLE);
       paint.box([0, 2.45, 1.75], [1.7, 0.36, 0.8], WHITE, 0, 0.75);
       mirrors(trim, cab, 2.72, 1.75);
       shutLine(trim, cab, 1.5, 0.5, 1.4);
@@ -1148,8 +1242,8 @@ function boxy(
   cab: Cab,
   tail = profile.rear,
 ): VehicleShape {
-  const paint = new Shape();
-  const trim = new Shape();
+  const paint = bodywork();
+  const trim = bodywork();
   const glass = new Shape();
   // Close to, the front of the box is cut down to the belt and a glasshouse stands on it.
   const { house } = cab;
@@ -1175,8 +1269,8 @@ function boxy(
   chassis(trim, profile);
   const lit = ends({ ...profile, rear: tail }, lights, trim, true);
   detail(paint, trim, true);
-  const farPaint = new Shape();
-  const farTrim = new Shape();
+  const farPaint = bodywork();
+  const farTrim = bodywork();
   loft(farPaint, profile, WHITE, false);
   ends({ ...profile, rear: tail }, lights, farTrim, false);
   farWheels(farTrim, profile);
@@ -1261,7 +1355,7 @@ function cyclist(): VehicleShape {
   farTrim.box([0, 1.66, 0.08], [0.2, 0.3, 0.22], WHITE);
   const farPaint = new Shape();
   farPaint.bar([0, 1, -0.24], [0, 1.45, 0.02], 0.32, WHITE);
-  return { paint, trim, glass: null, farPaint, farTrim, ...lit, signs: [] };
+  return { paint, trim, glass: null, farPaint, farTrim, ...lit, plates: null, signs: [] };
 }
 
 function riderless(): VacantShape {
@@ -1288,7 +1382,7 @@ const pedal = (): Shape => new Shape().box([0, 0, 0], [0.09, 0.025, 0.08], DARK)
 
 /** One wheel of radius 1, its face towards +x. */
 function wheel(): Shape {
-  const shape = new Shape();
+  const shape = new Shape((colour) => WHEEL_FINISHES.get(colour) ?? FINISH.none);
   const wide = 0.62;
   shape.drum([-wide / 2, 0, 0], 'x', 1, wide, 18, TYRE, TYRE);
   shape.drum([0.008, 0, 0], 'x', 0.7, 0.012, 18, PLASTIC, PLASTIC);
@@ -1464,6 +1558,7 @@ export interface TrafficShapes {
   readonly helm: Shape;
   /** One metre square, for the shade under a car. */
   readonly patch: Shape;
+  readonly numbers: readonly Shape[];
 }
 
 export function createTrafficShapes(): TrafficShapes {
@@ -1498,5 +1593,6 @@ export function createTrafficShapes(): TrafficShapes {
     cabin: cabin(),
     helm: helm(),
     patch: patch(),
+    numbers: NUMBERS.map(number),
   };
 }

@@ -65,6 +65,7 @@ import {
   Vector3,
 } from 'three';
 
+import { FINISH } from '../render/car-finish.js';
 import { PALETTE, type MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 import { buildCarDetails } from './car-details.js';
@@ -105,6 +106,20 @@ const TAIL_LAMP_COLOUR = new Color(PALETTE.carTailLamp);
 const RIM_COLOUR = new Color(PALETTE.carRim);
 const PLATE_COLOUR = new Color(PALETTE.carPlate);
 const SEAT_COLOUR = new Color(PALETTE.carSeat);
+
+const FINISHES: ReadonlyMap<Color, number> = new Map([
+  [BODY_COLOUR, FINISH.paint],
+  [RIM_COLOUR, FINISH.chrome],
+  [HEAD_LAMP_COLOUR, FINISH.lens],
+  [TAIL_LAMP_COLOUR, FINISH.prisms],
+  [PLASTIC_COLOUR, FINISH.plastic],
+]);
+const finishOfPart = (colour: Color): number => FINISHES.get(colour) ?? FINISH.none;
+const WHEEL_FINISHES: ReadonlyMap<Color, number> = new Map([
+  [TYRE_COLOUR, FINISH.tyre + WHEEL_RADIUS_M],
+  [PLASTIC_COLOUR, FINISH.brake + WHEEL_RADIUS_M],
+  [RIM_COLOUR, FINISH.chrome],
+]);
 
 /**
  * The belt line: where the bodywork stops and the glazing starts.
@@ -190,6 +205,9 @@ interface Buffers {
   readonly colours: number[];
   /** How brightly the vertex glows after dark: 0 for everything that is not a lamp. */
   readonly lamps: number[];
+  /** What each vertex is made of, see `render/car-finish.ts`. */
+  readonly finishes: number[];
+  readonly finishOf: (colour: Color) => number;
 }
 
 /**
@@ -260,11 +278,13 @@ function pushTriangle(buffers: Buffers, a: Point, b: Point, c: Point, colour: Co
   const nz = crossZ * scale;
 
   const lamp = colour === HEAD_LAMP_COLOUR ? 1 : colour === TAIL_LAMP_COLOUR ? 0.9 : 0;
+  const finish = buffers.finishOf(colour);
   buffers.positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
   for (let corner = 0; corner < 3; corner += 1) {
     buffers.normals.push(nx, ny, nz);
     buffers.colours.push(colour.r, colour.g, colour.b);
     buffers.lamps.push(lamp);
+    buffers.finishes.push(finish);
   }
 }
 
@@ -965,11 +985,12 @@ function append(buffers: Buffers, from: BufferGeometry): void {
   add('normal', buffers.normals);
   add('color', buffers.colours);
   add('lamp', buffers.lamps);
+  add('finish', buffers.finishes);
   from.dispose();
 }
 
-function emptyBuffers(): Buffers {
-  return { positions: [], normals: [], colours: [], lamps: [] };
+function emptyBuffers(finishOf: Buffers['finishOf'] = finishOfPart): Buffers {
+  return { positions: [], normals: [], colours: [], lamps: [], finishes: [], finishOf };
 }
 
 /** The attributes every geometry here carries, in the one layout all three meshes share. */
@@ -979,6 +1000,7 @@ function toGeometry(buffers: Buffers): BufferGeometry {
   geometry.setAttribute('normal', new Float32BufferAttribute(buffers.normals, 3));
   geometry.setAttribute('color', new Float32BufferAttribute(buffers.colours, 3));
   geometry.setAttribute('lamp', new Float32BufferAttribute(buffers.lamps, 1));
+  geometry.setAttribute('finish', new Float32BufferAttribute(buffers.finishes, 1));
   return geometry;
 }
 
@@ -990,7 +1012,7 @@ function toGeometry(buffers: Buffers): BufferGeometry {
  * the inner face of a right one. Mirroring the instances instead would flip their winding.
  */
 function buildWheelGeometry(): BufferGeometry {
-  const buffers = emptyBuffers();
+  const buffers = emptyBuffers((colour) => WHEEL_FINISHES.get(colour) ?? FINISH.none);
   const ring = (x: number, radius: number, step: number, steps: number): Point => {
     const angle = (step / steps) * Math.PI * 2;
     return [x, Math.cos(angle) * radius, Math.sin(angle) * radius];
@@ -1118,7 +1140,7 @@ export function createCarMesh(budget: SceneBudget, materials: MaterialRegistry):
 
   const wheels = budget.addInstanced(
     `car-wheels-${String(ordinal)}`,
-    new InstancedMesh(buildWheelGeometry(), materials.get('landmarks'), WHEEL_PLACEMENTS.length),
+    new InstancedMesh(buildWheelGeometry(), materials.get('car-body'), WHEEL_PLACEMENTS.length),
     'Four spoked wheels from one geometry, re-posed every frame for steer and spin.',
   );
   // The matrices change every frame, so the GPU driver is told that up front rather than
