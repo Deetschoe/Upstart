@@ -134,7 +134,7 @@ function mackerel(b: PlaceBuilder, x: number, z: number, yaw: number): void {
       b.triangle([-0.16, 0.004, 0], [-0.26, 0.012, s * 0.07], [-0.21, 0.008, 0], { hex: 0x5f90a8 });
       b.triangle([-0.21, 0.008, 0], [-0.26, 0.012, s * 0.07], [-0.16, 0.004, 0], { hex: 0x5f90a8 });
     }
-    b.tin(0.145, 0.024, -0.008, 0.014, 0.013, 0.006, { hex: 0xfdf6e0 }, { sides: 8, top: INK });
+    b.tin(0.145, 0.024, -0.008, 0.014, 0.013, 0.006, { hex: 0xe9e1cd }, { sides: 8, top: INK });
   });
 }
 
@@ -265,7 +265,7 @@ function cutting(kit: RoomKit): void {
   const { b } = kit;
   const { x, z } = CUTTING;
   const y = BAR.y + 0.005;
-  b.box(x, y, z, 0.66, 0.05, 0.42, { hex: 0xf6dfb4 });
+  b.box(x, y, z, 0.66, 0.05, 0.42, { hex: 0xe6cda0 });
   b.at(0, 0.02, 0, 0, () => {
     fillet(b, x - 0.15, z, 0xff8245, 0xffcda8);
   });
@@ -275,7 +275,7 @@ function cutting(kit: RoomKit): void {
     });
   }
   // Rice in its tub with the paddle standing in it, and a wet cloth folded exactly.
-  b.tin(x + 0.62, y, z + 0.1, 0.17, 0.19, 0.13, hinoki, { sides: 14, top: { hex: 0xfdf8ec } });
+  b.tin(x + 0.62, y, z + 0.1, 0.17, 0.19, 0.13, hinoki, { sides: 14, top: { hex: 0xe9e1cd } });
   b.tin(x + 0.62, y + 0.035, z + 0.1, 0.182, 0.186, 0.018, GOLD, { sides: 14, top: null });
   limb(b, [x + 0.66, y + 0.12, z + 0.12], [x + 0.8, y + 0.32, z + 0.18], [0.024, 0.012], hinoki);
   b.box(x + 0.44, y, z - 0.16, 0.13, 0.03, 0.09, { hex: 0xf7f7f2 });
@@ -283,7 +283,7 @@ function cutting(kit: RoomKit): void {
 
 /** Everything of the cat but the arm it waves with. */
 function luckyCat(b: PlaceBuilder): void {
-  const white: Paint = { hex: 0xfffaf0 };
+  const white: Paint = { hex: 0xe8dfcf };
   const [x, y, z] = CAT;
   // It looks at whoever comes in.
   b.at(x, y, z, Math.PI, () => {
@@ -322,7 +322,7 @@ function luckyCat(b: PlaceBuilder): void {
 
 /** The other arm, hung at its shoulder. */
 function paw(b: PlaceBuilder): void {
-  const white: Paint = { hex: 0xfffaf0 };
+  const white: Paint = { hex: 0xe8dfcf };
   limb(b, [0, 0, 0], [0, 0.13, 0.012], [0.026, 0.028], white, 8);
   ball(b, 0, 0.145, 0.016, [0.034, 0.034, 0.03], white, 8, 5);
   ball(b, 0, 0.14, 0.04, [0.014, 0.014, 0.01], { hex: 0xf08a7a }, 6, 3);

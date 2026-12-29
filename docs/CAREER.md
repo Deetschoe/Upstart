@@ -31,10 +31,11 @@ and the numbers, the engine only the drawing.
 
 ## A day
 
-Three slots: morning, afternoon, evening. Nothing runs down in real time. A shift, an interview or a
+Three slots: morning, afternoon, evening, and then the night. Nothing runs down in real time. A shift, an interview or a
 story scene that says so takes one slot; walking, talking, driving and the phone take none. The
 sky and every clock stand at one hour for each part of the day (`career/day-sky.ts`). Going to
-bed ends the day from wherever it stands. Rent ($350) and living ($150) fall due every seventh day.
+bed ends the day from wherever it stands. With the evening used up it is night: no paid work, no clock,
+the whole city to walk in, until the player sleeps at home. Rent ($350) and living ($150) fall due every seventh day.
 An arrest ends the day too, exactly as going to bed early does, after the $50: no rent, day or shift is
 skipped by it. The slip is all there is to read then, but for the bill when a week is over. Missing rent moves the player to a worse bed, costs reputation at home and is owed; it never ends
 the game.
@@ -82,9 +83,13 @@ and friend kept.
 
 ## Work in Online Mode
 
-The same companies, jobs and locks, without days, rent, a home or a story. Errands are open to
+The same companies, jobs and locks, without days, rent or a story, and with the same home. Errands are open to
 anyone and pay $90; good shifts open the better paid work and the locked buildings. Pay goes into the
 wallet Online Mode already has. It is saved under `upstart.freework`, apart from the career.
+
+**Paid work begins between 8 and midnight, in both modes** (`isWorkHour` in `packages/shared`). What was
+begun before midnight may be finished and is paid. After that offices are dark, with a moon at the
+door and on every row of jobs, and one short line says when they open.
 
 ## Invented companies
 
@@ -163,7 +168,8 @@ memory and says so once. Later versions step forward one at a time in `save.ts`.
 - Working at a café table pays nothing in a career. The job is at the desk that hired the player.
 - Nobody flies in a career: a round would be over in seconds.
 - Four invented companies were renamed because real ones had their first names. The ids stayed.
-- Piano By Noon is on Pacific Avenue, 440 m from the player's bed, so that the first walk is short.
+- Home is on Valencia Street, between 21st and 22nd. Piano By Noon is on Mission Street near 18th, 780 m
+  from the bed as the crow flies, and the player's own car stands at the kerb: the first way to work is short.
 
 ## Sixty days, two hundred players of each kind
 

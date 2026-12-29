@@ -2068,6 +2068,20 @@ The lines are data, in `people/cast-*.ts`. `street-life.ts` decides who is where
 `talk.ts` holds the rules of a conversation and `dialogue-panel.ts` shows it. The story, the shops and
 the airport ask for particular people through `host.stage`.
 
+## Home
+
+A house with bays on Valencia Street, between 21st and 22nd: the same place in Online Mode and Story
+Mode (`packages/engine/src/home/`). Whoever chose another Home on the map keeps it.
+
+- **The door** has a keypad, as large as the screen while it is used: keys, mouse or pad. The landlady
+  sends the code by phone, and after two wrong tries there is a note beside the keys. It is asked for
+  every time.
+- **Two flights of stairs** lead to the flat on the third floor. The fire escape at the bay window is the
+  quick way down. Missed rent leaves less in the flat (`home/flat.ts`).
+- **Sleep** makes well and sober. In Story Mode it ends the day. In Online Mode it puts only one's own
+  clock on to 8 in the morning; when the real one gets there the two are one again, without a jump
+  (`home/own-clock.ts`). Nobody sleeps while wanted, and friends in a room keep their hour.
+
 ## Money and shops
 
 You start with **$240**, kept in `localStorage` under `upstart.wallet`. Story mode has its own wallet
@@ -2079,6 +2093,7 @@ and tickets spend it. Only a fine can take it below nothing: see _Being wanted_.
 | Cold Start    | 16th and Valencia, corner | Coffee and food. Seats where the laptop opens   |
 | Runway Market | Across Valencia from it   | Food, drinks and building kits                  |
 | Down Round    | 16th, near the lane       | Clothes. What you own stays, `upstart.wardrobe` |
+| Raw Data      | Under Home, on Valencia   | Sushi, on a board and eaten with chopsticks     |
 
 There are more cafés, in the Mission and in the city, each with its own room, people and menu.
 All of them sell the same **$6 latte**.

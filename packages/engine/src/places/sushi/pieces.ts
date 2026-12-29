@@ -9,7 +9,7 @@ import type { Paint, PlaceBuilder, Point } from '../place-builder.js';
 import { ball } from '../../sights/shapes.js';
 import type { SushiKind } from './kinds.js';
 
-const RICE: Paint = { hex: 0xfbf6e9 };
+const RICE: Paint = { hex: 0xe9e1cd };
 const NORI: Paint = { hex: 0x1f3029 };
 const SALMON: Paint = { hex: 0xff8a4c };
 const SALMON_FAT: Paint = { hex: 0xffd2ae };
