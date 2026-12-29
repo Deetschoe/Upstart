@@ -35,6 +35,33 @@ const house: MapPin = {
   headingRad: 1,
 };
 
+describe('the home everybody has', () => {
+  const flat = { ...placeOf(house), id: 'flat', name: 'Your flat' };
+
+  it('is home until another one is chosen, and again when that one is given up', () => {
+    const storage = memory();
+    const places = createSavedPlaces(storage, flat);
+    expect(places.home?.id).toBe('flat');
+    expect(places.isHomeChosen).toBe(false);
+    expect(storage.text).toBeNull();
+
+    places.setHome(placeOf(cafe));
+    expect(places.isHomeChosen).toBe(true);
+    expect(createSavedPlaces(storage, flat).home?.id).toBe('cafe a');
+
+    places.setHome(null);
+    expect(places.home?.id).toBe('flat');
+  });
+
+  it('is called Home on the map, in place of its own name', () => {
+    const pin: MapPin = { id: 'flat', name: 'Your flat', kind: 'home', x: 1, z: 2 };
+    const places = createSavedPlaces(memory(), flat);
+    expect(withSavedPins([pin], places).find(({ id }) => id === 'flat')?.name).toBe('Home');
+    places.setHome(placeOf(cafe));
+    expect(withSavedPins([pin], places).find(({ id }) => id === 'flat')?.name).toBe('Your flat');
+  });
+});
+
 describe('saved places', () => {
   it('can have a picture of their own, which is still there the next time', () => {
     const storage = memory();

@@ -114,10 +114,45 @@ export function pavementOf(
   };
 }
 
-/** A company's is round and the player's own comes to a point. */
-export type RoofShape = 'round' | 'pointed';
+/** What is lit: nothing by day, the whole door by night, and only a moon while it is closed. */
+export type DoorLight = 'day' | 'night' | 'closed';
 
-function addRoof(b: PlaceBuilder, hex: number, roof: RoofShape, night: boolean): void {
+const MOON_SIDES = 18;
+
+/** A lit moon on the front of the roof: everybody has gone home, and it needs no words. */
+function addMoon(b: PlaceBuilder): void {
+  const { headroom, edge, roofOut, roofRise } = ENTRANCE;
+  const middle = headroom + edge + roofRise * 0.47;
+  const radius = roofRise * 0.34;
+  const z = roofOut - 0.03;
+  const around = (r: number, at: number, dx = 0, out = z): Point => {
+    const angle = (at / MOON_SIDES) * Math.PI * 2;
+    return [dx + Math.cos(angle) * r, middle + Math.sin(angle) * r, out];
+  };
+  // The shadow of the moon is the night around it, a little to the side and in front.
+  const cut = { r: radius * 0.86, dx: radius * 0.42 };
+  for (let i = 0; i < MOON_SIDES; i += 1) {
+    b.triangle([0, middle, z], around(radius * 1.5, i), around(radius * 1.5, i + 1), {
+      hex: 0x1d2a4d,
+      glow: 1.2,
+    });
+    const on = z + 0.012;
+    b.triangle([0, middle, on], around(radius, i, 0, on), around(radius, i + 1, 0, on), {
+      hex: 0xffe9a8,
+      glow: 2.8,
+    });
+    const over = z + 0.024;
+    b.triangle(
+      [cut.dx, middle, over],
+      around(cut.r, i, cut.dx, over),
+      around(cut.r, i + 1, cut.dx, over),
+      { hex: 0x1d2a4d, glow: 1.2 },
+    );
+  }
+}
+
+function addRoof(b: PlaceBuilder, hex: number, light: DoorLight): void {
+  const night = light === 'night';
   const { width, headroom, roofOut, roofRise, edge } = ENTRANCE;
   const half = width / 2 + 0.04;
   // Street lamps are far apart, and this is what the player is looking for.
@@ -143,13 +178,10 @@ function addRoof(b: PlaceBuilder, hex: number, roof: RoofShape, night: boolean):
     [half, headroom + 0.03, 0],
     [half, headroom + 0.03, roofOut],
     [-half, headroom + 0.03, roofOut],
-    {
-      hex: 0xffe2a6,
-      glow: night ? 2.8 : 1.5,
-    },
+    light === 'closed' ? { hex: 0x4c4a48 } : { hex: 0xffe2a6, glow: night ? 2.8 : 1.5 },
   );
 
-  const pieces = roof === 'round' ? 10 : 2;
+  const pieces = 10;
   const rim = (index: number, out: number, grow: number): Point => {
     const angle = Math.PI * (1 - index / pieces);
     return [Math.cos(angle) * (half + grow), eaves + Math.sin(angle) * (roofRise + grow), out];
@@ -259,12 +291,12 @@ export function addEntrance(
   b: PlaceBuilder,
   how: {
     readonly hex: number;
-    readonly roof: RoofShape;
-    readonly night: boolean;
+    readonly light: DoorLight;
     readonly ground: Pavement;
   },
 ): void {
-  const { hex, roof, night, ground } = how;
+  const { hex, light, ground } = how;
+  const night = light === 'night';
   const { width, headroom, sign, pot, step } = ENTRANCE;
   const half = width / 2;
   const jamb = DOOR_W / 2 + 0.07;
@@ -290,7 +322,8 @@ export function addEntrance(
   }
   b.box(0, DOOR_H - 0.03, 0.12, width - 0.3, headroom - DOOR_H + 0.06, 0.24, FRAME);
   b.box(0, -0.6, step / 2, width, 0.615, step, { hex: STONE });
-  addRoof(b, hex, roof, night);
+  addRoof(b, hex, light);
+  if (light === 'closed') addMoon(b);
   addMat(b, hex, ground, night);
 
   // The case of the sign across the pavement, and the two arms that carry it.

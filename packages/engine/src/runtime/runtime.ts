@@ -177,7 +177,8 @@ import { PLACE_PINS } from '../places/place-pins.js';
 import { landingFor } from '../world/map-landing.js';
 import { SIGHT_PINS } from '../world/sight-pins.js';
 import { straightRoads } from '../ui/map-streets.js';
-import { createSavedPlaces, withSavedPins } from '../gameplay/saved-places.js';
+import { HOME_PIN } from '../home/pin.js';
+import { createSavedPlaces, placeOf, withSavedPins } from '../gameplay/saved-places.js';
 import { createPlaceFinder } from '../world/place-search.js';
 import { frontOf, loadAddressBook } from '../world/sf-addresses.js';
 import { createWaypoint, type SentTo, type WaypointCue } from '../world/waypoint.js';
@@ -3386,7 +3387,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (cue === 'onTrack') haptics.play('menuMove');
     },
   });
-  const savedPlaces = createSavedPlaces();
+  // Only a city has the flat in it.
+  const savedPlaces = createSavedPlaces(undefined, isCitySession ? placeOf(HOME_PIN) : null);
   const finder = createPlaceFinder({
     pins: pinsNow,
     own: savedPlaces,

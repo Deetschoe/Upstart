@@ -488,8 +488,11 @@ export function createPhonePlaces(options: PhonePlacesOptions): PhoneAppView {
         if (isOn && now !== null) popIn(now);
       });
       star.dataset['fill'] = '';
+      row.append(stop(star, 'star', isStarred));
+    }
+    // The home everybody has is given up by choosing another.
+    if (pin.kind !== 'friend' && (!isHome || saved.isHomeChosen)) {
       row.append(
-        stop(star, 'star', isStarred),
         stop(
           roundButton('rent', isHome ? 'No longer home' : 'This is my home', () => {
             setHome(pin);

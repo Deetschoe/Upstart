@@ -10,7 +10,8 @@ const altitudeDeg = (used: number): number => solarPosition(daySkyMs(used)).alti
 describe('daySkyMs', () => {
   it('has a morning, an afternoon, a last light and a night, in that order', () => {
     const hours = [0, 1, 2, 3].map((used) => Math.floor(utcMsToClockMinutes(daySkyMs(used)) / 60));
-    expect(hours).toEqual([9, 13, 16, 19]);
+    expect(hours).toEqual([9, 13, 16, 0]);
+    expect(daySkyMs(3)).toBeGreaterThan(daySkyMs(2));
     expect(altitudeDeg(0)).toBeGreaterThan(10);
     expect(altitudeDeg(1)).toBeGreaterThan(20);
     expect(altitudeDeg(2)).toBeGreaterThan(0);
@@ -42,6 +43,14 @@ describe('createStorySky', () => {
       last = sky.nowMs ?? 0;
     }
     expect(sky.nowMs).toBe(daySkyMs(1));
+  });
+
+  it('keeps up with a clock that runs', () => {
+    const sky = createStorySky();
+    for (let atMs = daySkyMs(0); atMs < daySkyMs(0) + 5000; atMs += 16) {
+      sky.update(0.016, atMs);
+      expect(sky.nowMs).toBe(atMs);
+    }
   });
 
   it('does not run a night backwards into the next morning', () => {

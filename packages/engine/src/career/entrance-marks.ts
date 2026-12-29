@@ -24,8 +24,7 @@ export const COMPANY_MARKS = Object.freeze([
   'diamond',
   'dots',
 ] as const);
-/** `house` is the player's own, and no company has it. */
-export type DoorMark = (typeof COMPANY_MARKS)[number] | 'house';
+export type DoorMark = (typeof COMPANY_MARKS)[number];
 
 /** Always the same one for the same building. */
 export function markOf(id: string): DoorMark {
@@ -190,19 +189,6 @@ const DRAW: Readonly<Record<DoorMark, (c: Brush, behind: string) => void>> = Obj
     for (const x of [-31, 0, 31]) {
       for (const y of [-31, 0, 31]) disc(c, PAPER, x, y, 12.5);
     }
-  },
-  house: (c, behind) => {
-    shape(c, [
-      [0, -50],
-      [52, -4],
-      [36, -4],
-      [36, 46],
-      [-36, 46],
-      [-36, -4],
-      [-52, -4],
-    ]);
-    c.fillStyle = behind;
-    c.fillRect(-11, 10, 22, 36);
   },
 });
 

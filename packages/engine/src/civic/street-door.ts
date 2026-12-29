@@ -265,7 +265,7 @@ export function createHallStreetDoors(host: WorldHost): HallStreetDoors {
       const pavement = pavementOf({ streetAt: () => groundY }, door);
       const y = pavement.doorY;
       b.at(door.x - first.x, y - first.groundY, door.z - first.z, door.headingRad, () => {
-        addEntrance(b, { hex: NAVY, roof: 'round', night, ground: pavement });
+        addEntrance(b, { hex: NAVY, light: night ? 'night' : 'day', ground: pavement });
         drawInside(b, night);
         const { headroom, roofOut, edge, sign } = ENTRANCE;
         write(b, 'CITY HALL', headroom + (edge - 0.25) / 2 + 0.01, roofOut + 0.014, 0.25, gold);

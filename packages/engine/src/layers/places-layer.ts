@@ -7,8 +7,10 @@
  * walks up to it, so that going through is a blink; only the one he is in is ever drawn.
  */
 
+import { isWorkHour } from '@upstart/shared';
 import { Color, Mesh, type Light } from 'three';
 
+import { utcMsToClockMinutes } from '../gameplay/city-clock.js';
 import type { ItemKind } from '../gameplay/inventory.js';
 import { pictured } from '../hud/prompt-text.js';
 import { createDoorFade } from '../places/door-fade.js';
@@ -494,6 +496,11 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       coffee,
       ...(story?.job === undefined ? {} : { job: story.job }),
       ...(story?.company === undefined ? {} : { company: story.company }),
+      // The neighbourhood story has its own idea of when its people are up.
+      isClosed:
+        story === null &&
+        host.skyMs !== undefined &&
+        !isWorkHour(utcMsToClockMinutes(host.skyMs())),
       onClose: () => {
         panelDone = true;
       },

@@ -1,6 +1,5 @@
 /**
- * The street doors of the buildings with companies in them, and the player's own. Only the few
- * nearest are drawn, all in one mesh, with one mesh for the names over them and one door that is
+ * The street doors of the buildings with companies in them. Only the few nearest are drawn, all in one mesh, with one mesh for the names over them and one door that is
  * hung wherever the player is: three draw calls, however many buildings there are.
  */
 
@@ -20,8 +19,8 @@ import {
   entranceSigns,
   PAST_STEP_M,
   pavementOf,
+  type DoorLight,
   type Pavement,
-  type RoofShape,
 } from './entrance.js';
 import { buildSigns, STREET_SIGNS, type Signs, type SignSpot } from './office-signs.js';
 
@@ -49,7 +48,6 @@ export interface Entrance {
   readonly foot: WallFoot;
   readonly hex: number;
   readonly mark: DoorMark;
-  readonly roof: RoofShape;
 }
 
 interface Standing {
@@ -65,7 +63,7 @@ interface Standing {
 export interface StreetDoors {
   /** Every door there is. Only the near ones are ever drawn. */
   setEntrances(entrances: readonly Entrance[]): void;
-  update(frame: WorldFrame, how: { readonly shown: boolean; readonly night: boolean }): void;
+  update(frame: WorldFrame, how: { readonly shown: boolean; readonly light: DoorLight }): void;
   /** Built and in front of the player, or `null` while the street under it is still coming. */
   nearest(x: number, z: number): Entrance | null;
   isOpen(id: string): boolean;
@@ -105,7 +103,7 @@ export function createStreetDoors(host: WorldHost, signs: Signs): StreetDoors {
     return mesh;
   }
 
-  function check(x: number, z: number, night: boolean): void {
+  function check(x: number, z: number, light: DoorLight): void {
     const near = entrances
       .map((entrance) => ({
         entrance,
@@ -134,7 +132,7 @@ export function createStreetDoors(host: WorldHost, signs: Signs): StreetDoors {
     });
     // In the order of their names, so walking past two of them is not a reason to build again.
     next.sort((a, b) => a.entrance.id.localeCompare(b.entrance.id));
-    const key = `${String(night)} ${next.map(({ entrance, y }) => `${entrance.id}@${y.toFixed(2)}`).join(' ')}`;
+    const key = `${light} ${next.map(({ entrance, y }) => `${entrance.id}@${y.toFixed(2)}`).join(' ')}`;
     if (key === (built?.key ?? null)) return;
     const before = hung?.entrance.id;
     const wasRad = swungRad;
@@ -147,16 +145,23 @@ export function createStreetDoors(host: WorldHost, signs: Signs): StreetDoors {
     const spots: SignSpot[] = [];
     const base = { x: first.entrance.foot.x, y: first.y, z: first.entrance.foot.z };
     const places = signs.street(
-      next.map(({ entrance: { sign, mark, hex } }) => ({ name: sign, mark, hex, night })),
+      next.map(({ entrance: { sign, mark, hex } }) => ({
+        name: sign,
+        mark,
+        hex,
+        night: light === 'night',
+      })),
     );
     next.forEach(({ entrance, y, pavement }, index) => {
-      const { foot, hex, roof } = entrance;
+      const { foot, hex } = entrance;
       const [dx, dy, dz] = [foot.x - base.x, y - base.y, foot.z - base.z];
       b.at(dx, dy, dz, foot.headingRad, () => {
-        addEntrance(b, { hex, roof, night, ground: pavement });
+        addEntrance(b, { hex, light, ground: pavement });
       });
       const { name, mark } = places[index] ?? { name: 'street0', mark: 'mark0' };
       for (const spot of entranceSigns(name, mark)) {
+        // The picture behind the glass is of a lobby with its lights on.
+        if (light === 'closed' && spot.name === 'inside') continue;
         const { x, z } = beside(foot, spot.x, spot.z);
         spots.push({
           ...spot,
@@ -195,12 +200,12 @@ export function createStreetDoors(host: WorldHost, signs: Signs): StreetDoors {
       entrances = next;
       checkS = 0;
     },
-    update(frame, { shown, night }): void {
+    update(frame, { shown, light }): void {
       const { player } = frame;
       checkS -= frame.deltaS;
       if (checkS <= 0 && shown) {
         checkS = CHECK_S;
-        check(player.x, player.z, night);
+        check(player.x, player.z, light);
       }
       if (built === null) return;
       for (const mesh of [built.body, built.names, built.leaf]) mesh.visible = shown;

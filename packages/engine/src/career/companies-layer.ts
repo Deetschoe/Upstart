@@ -61,6 +61,8 @@ const DESK_FIRST = 0.6;
  * And towards the hinge, for from there the open door would stand between the camera and them.
  */
 const ALONG_RAD = -1.55;
+/** What is left of the light in an office at night: the street, and somebody's screen. */
+const LIGHTS_OUT = 0.34;
 const OPEN: CareerDoor = Object.freeze({ open: true, missing: [] });
 
 type Where =
@@ -140,6 +142,8 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
   let hasStaged = false;
 
   const isNight = (): boolean => CITY_UNIFORMS.night.value > 0.5;
+  /** Nobody works at night, whatever the sky does by then. */
+  const isClosed = (): boolean => director?.isNight?.() === true;
 
   // -- The companies -----------------------------------------------------------------------------
 
@@ -157,7 +161,6 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       foot: door,
       hex: streetColour(colourOf(id)),
       mark: markOf(id),
-      roof: 'round',
     }));
     doors.setEntrances(entrances);
     setOfficeDoorways(entrances.map(({ foot }) => foot));
@@ -280,7 +283,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
   function stage(): void {
     const isCity = frameNow?.world === 'city';
     const place = inside === null ? (isCity ? 'street' : 'nowhere') : inside.room.id;
-    const key = `${place} ${String(director?.revision ?? 0)}`;
+    const key = `${place} ${String(director?.revision ?? 0)} ${String(isClosed())}`;
     if (key === stagedFor) return;
     let people: readonly StagedPerson[] = [];
     if (inside === null) {
@@ -464,11 +467,15 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       if (!isAsked && frame.world === 'city') load();
       const isMoved = fade.step(frame.held ? 0 : frame.deltaS);
       if (!isMoved && inside !== null && !isStillInside(inside, frame)) abandon();
-      indoor.light(inside === null ? null : frame);
+      const isDark = inside?.where.kind === 'office' && isClosed();
+      indoor.light(inside === null ? null : frame, isDark ? LIGHTS_OUT : 1);
       if (panel !== null && (isPanelDone || !frame.player.alive || inside === null)) closePanel();
       panel?.update(frame.held ? 0 : frame.deltaS);
       const isOutside = inside === null && (host.room?.() ?? null) === null;
-      doors.update(frame, { shown: isOutside && frame.world === 'city', night: isNight() });
+      doors.update(frame, {
+        shown: isOutside && frame.world === 'city',
+        light: isClosed() ? 'closed' : isNight() ? 'night' : 'day',
+      });
       stage();
       // On the frame of a move the frame still says where the player was.
       offer = isMoved ? null : findOffer(frame);

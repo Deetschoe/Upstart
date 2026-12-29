@@ -15,6 +15,9 @@ const STYLE = `
 .gfp .gfl-job{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:0 14px;align-items:center;padding:10px 16px 10px 12px;border-radius:9px;background:#161c28}
 .gfp .gfl-job:hover{background:#222b3d}
 .gfl-job>i{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:${PAPER};color:${INK}}
+.gfp .gfl-job:disabled{background:#121724;cursor:default}
+.gfl-job:disabled b,.gfl-job:disabled em{opacity:.5}
+.gfl-job>i.gfl-moon{background:#1d2a4d;color:#ffe9a8}
 .gfl-job b{font-size:16px;font-weight:700}
 .gfl-job b small{margin-left:9px;font-size:14px;font-weight:500;color:${SOFT}}
 .gfl-job>span{grid-column:2;color:${SOFT};font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

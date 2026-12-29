@@ -12,6 +12,7 @@ import {
   entranceBlockers,
   entranceSigns,
   pavementOf,
+  type DoorLight,
   type Pavement,
 } from './entrance.js';
 
@@ -22,9 +23,9 @@ const uneven = (x: number, z: number): number =>
   10 + (x - FOOT.x) * 0.08 + (z - FOOT.z > 1.3 ? 0.09 : 0);
 const pavement = (): Pavement => pavementOf({ streetAt: uneven, pavementAt: uneven }, FOOT);
 
-function corners(night: boolean): (readonly [number, number, number])[] {
+function corners(light: DoorLight): (readonly [number, number, number])[] {
   const b = new PlaceBuilder(null);
-  addEntrance(b, { hex: 0x2f6f74, roof: 'round', night, ground: pavement() });
+  addEntrance(b, { hex: 0x2f6f74, light, ground: pavement() });
   const geometry = b.build();
   const at = geometry.getAttribute('position');
   const found = Array.from(
@@ -44,7 +45,7 @@ function catalogue(): CompanyCatalogue {
 
 describe('a door that is seen from down the street', () => {
   it('stays over the pavement, over heads and on its own wall', () => {
-    for (const [x, y, z] of corners(true)) {
+    for (const [x, y, z] of corners('night')) {
       // The kerb is nowhere nearer than 2.4 m, and every wall goes up 6.5 m at least.
       expect(z).toBeLessThan(2.35);
       expect(z).toBeGreaterThan(-0.05);
@@ -91,7 +92,6 @@ describe('what tells one door from the next', () => {
     const used = buildings.map(({ id }) => markOf(id));
     expect(buildings.map(({ id }) => markOf(id))).toEqual(used);
     expect(new Set(used).size).toBe(COMPANY_MARKS.length);
-    expect(used).not.toContain('house');
   });
 
   it('is a colour that is neither grey nor so pale that the shape on it is lost', () => {
