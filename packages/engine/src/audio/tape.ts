@@ -59,8 +59,7 @@ export function createTape(
         : slide.from + (slide.to - slide.from) * (slidS / slide.overS);
     return {
       cents: at,
-      played:
-        slide.played + runS(slide.from, at, slidS) + runS(slide.to, slide.to, sinceS - slidS),
+      played: slide.played + runS(slide.from, at, slidS) + runS(slide.to, slide.to, sinceS - slidS),
     };
   }
 
