@@ -2,6 +2,9 @@
 
 import type { WorldPose } from '../runtime/world-layer.js';
 
+/** How far in from the edge: behind the rail of a quay, or in the middle of a narrow float. */
+const INWARD_M = Object.freeze([2.4, 0.9]);
+
 /** Somewhere dry to climb out onto from the water, no farther than an arm and a leg. */
 export function wayOut(
   dryAt: (x: number, z: number) => number | null,
@@ -13,10 +16,15 @@ export function wayOut(
     for (let i = 0; i < 16; i += 1) {
       const turn = (i / 16) * Math.PI * 2;
       const [ox, oz] = [x + Math.sin(turn) * reach, z + Math.cos(turn) * reach];
-      const [ix, iz] = [ox + Math.sin(turn) * 0.9, oz + Math.cos(turn) * 0.9];
-      const y = dryAt(ix, iz);
-      if (dryAt(ox, oz) === null || y === null || (best !== null && best.y <= y)) continue;
-      best = { to: { x: ix, z: iz, headingRad: turn }, y };
+      const edgeY = dryAt(ox, oz);
+      if (edgeY === null) continue;
+      for (const inward of INWARD_M) {
+        const [ix, iz] = [ox + Math.sin(turn) * inward, oz + Math.cos(turn) * inward];
+        const y = dryAt(ix, iz);
+        if (y === null || Math.abs(y - edgeY) > 0.5) continue;
+        if (best === null || y < best.y) best = { to: { x: ix, z: iz, headingRad: turn }, y };
+        break;
+      }
     }
   }
   return best;

@@ -47,8 +47,8 @@ import {
 /** Everything along the street is built round here. */
 const STREET: Origin = Object.freeze({ x: 480, y: WATER_Y, z: -3400 });
 const PLANKS: Origin = Object.freeze({ x: PIER.x, y: DECK_Y, z: PIER.z });
-/** Feet this low are wet. */
-const WET_Y = WATER_Y - 0.35;
+/** Feet this low are wet: the bed of the bay is 0.35 m down, and whoever wades stands on it. */
+const WET_Y = WATER_Y - 0.15;
 const HALL_Y = -400;
 /** The white keys, for stairs that are a keyboard. */
 const SCALE = Object.freeze([0, 2, 4, 5, 7, 9, 11]);
@@ -175,6 +175,10 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
     return null;
   };
 
+  /** The same, and the shore round it, which is the city's: walls to climb and streets to stand on. */
+  const dryAt = (x: number, z: number): number | null =>
+    landAt(x, z) ?? host.pavementAt?.(x, z, SHORE_Y) ?? null;
+
   /** The first stairs are the keys of a piano, and every one of them is in tune. */
   function playStairs(now: Readonly<Step>): void {
     const [stairs] = STAIRS;
@@ -220,7 +224,7 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
       climbS -= now.deltaS;
       if (climbS <= 0) {
         climbS = 0.2;
-        climb = now.y < WET_Y ? wayOut(landAt, now.x, now.z) : null;
+        climb = now.y < WET_Y ? wayOut(dryAt, now.x, now.z) : null;
         if (landAt(now.x, now.z) !== null) water ??= host.mixer.cueLoop('ambWater', { fadeInS: 1 });
         else hush();
       }
