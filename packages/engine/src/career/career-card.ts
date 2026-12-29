@@ -1,10 +1,10 @@
 /**
  * The card at the top left: the day, the time, what is going on, and the money.
  *
- * It is cut like a Muni transfer. The stub on the left is the day, with a hole punched for every
- * part of it that is used up; beside it the sky as it is now. Under the perforation is the one
- * thing to do next, with an arrow towards it, and under the next one what is in the bank against
- * what Sunday will take.
+ * It has no plate: pale letters stand straight on the city, so that the city is what is seen, and
+ * they step back once they have been read. First the day, with a dot filled for every part of it
+ * that is used up, and the sky as it is now. Under it the one thing to do next, with an arrow
+ * towards it, and then what is in the bank against what Sunday will take.
  *
  * It says little and a screen reader still hears all of it: the sentences the pictures stand for
  * are in the card, out of sight. Nothing anybody says is written here; that is over their heads.
@@ -17,7 +17,7 @@ import { el } from '../places/panel.js';
 import { iconMarkup, type IconName } from '../ui/icons.js';
 import type { CareerCard } from './contract.js';
 import { dialFace } from './day-dial.js';
-import { BRIDGE } from '../ui/paper.js';
+import { ON_STREET_BAD } from '../ui/paper.js';
 import { addCareerStyle, dollarsText, setText } from './screens-style.js';
 
 export interface CareerCardHud {
@@ -74,7 +74,7 @@ export function createCareerCard(
   const root = el('section', 'gfc-hud');
   root.setAttribute('aria-label', 'Story Mode');
   root.hidden = true;
-  const card = el('div', 'gfc-panel gfc-ticket');
+  const card = el('div', 'gfc-ticket');
 
   const top = drawn('div', 'gfc-today');
   const stub = drawn('div', 'gfc-stub');
@@ -131,6 +131,7 @@ export function createCareerCard(
   let isShown = false;
   let newsText = '';
   let newsUntil = 0;
+  let readAt = 0;
   let dialAt = -Infinity;
   let dialKey = '';
   let turned: number | null | undefined;
@@ -168,7 +169,7 @@ export function createCareerCard(
     what.innerHTML = iconMarkup(GOAL_ICONS[shown.target?.kind ?? 'none'], 22);
     setText(goalShort, shown.short ?? shown.goal);
     setText(cash, dollarsText(shown.dollars));
-    cash.style.color = shown.dollars < 0 ? BRIDGE : '';
+    cash.style.color = shown.dollars < 0 ? ON_STREET_BAD : '';
     show(due, rent !== undefined);
     if (rent !== undefined) {
       const share = Math.min(1, Math.max(0, shown.dollars / Math.max(1, rent.dollars)));
@@ -188,6 +189,7 @@ export function createCareerCard(
     const speech = [shown.goal, shown.note ?? ''].join(' ').trim();
     if (speech !== spoken) {
       spoken = speech;
+      readAt = nowMs() + NEWS_MS;
       live.textContent = speech;
     }
   }
@@ -213,6 +215,8 @@ export function createCareerCard(
         }
       }
       show(news, newsText !== '' && now < newsUntil);
+      const isRead = String(now >= readAt);
+      if (root.dataset['read'] !== isRead) root.dataset['read'] = isRead;
       show(way, distanceM !== null);
       setText(distance, distanceM === null ? '' : formatDistance(distanceM));
       if (turnDeg !== turned) {

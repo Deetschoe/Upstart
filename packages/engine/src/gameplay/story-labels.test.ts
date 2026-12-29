@@ -29,7 +29,7 @@ const PAD = padStoryLabels({
 describe('naming the controls', () => {
   it('says what is printed on whatever the player is holding', () => {
     expect(fillStoryText('Press {punch}, then {use}.', KEYBOARD_STORY_LABELS)).toBe(
-      'Press Q, then F.',
+      'Press Q, then E.',
     );
     expect(fillStoryText('Press {punch}, then {use}.', PAD)).toBe('Press R2, then Square.');
   });

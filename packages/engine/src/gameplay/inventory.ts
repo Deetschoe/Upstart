@@ -11,10 +11,10 @@
  *
  * **The first {@link QUICK_SLOTS} are special, and everything else is storage.** `1`–`7`
  * select a quick slot, the HUD strip draws exactly those seven, and `take` can only ever
- * empty one of them. The other fifteen are reached by opening the screen on `E` and swapping
+ * empty one of them. The other fifteen are reached by opening the screen on `Tab` and swapping
  * something into the quick bar. This is the one rule that keeps the HUD honest: what is drawn
  * along the bottom of the screen is precisely what the player can use, so there is no state
- * where `F` consumes something invisible.
+ * where `E` consumes something invisible.
  *
  * Pure data — no Three.js, no DOM — so the rules can be asserted in Node.
  */
@@ -22,7 +22,7 @@
 /**
  * What a broken trash bag drops, plus what a builder places.
  *
- * Eating and drinking are one verb (`F`), because the only thing that distinguishes them is
+ * Eating and drinking are one verb (`E`), because the only thing that distinguishes them is
  * what happens afterwards: food restores health, drink restores less of it and makes you
  * drunk. A `building` is not consumed at all — it is placed, and the runtime is what knows
  * the difference.

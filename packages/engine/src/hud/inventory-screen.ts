@@ -2,7 +2,7 @@
  * The inventory screen: twenty-two slots, a 2×2 crafting grid, and the player's own character
  * turning in a window between them.
  *
- * `E` opens it in every mode, driving included, because it is a piece of UI rather than a
+ * `Tab` opens it in every mode, driving included, because it is a piece of UI rather than a
  * gameplay verb — the one thing it must not do is fire while chat owns the keyboard.
  *
  * ## The panel has no background, and that is the entire portrait bug
@@ -66,10 +66,14 @@ export const SCREEN_KEYS = Object.freeze([
   'ArrowRight',
   'Enter',
   'Escape',
+  'KeyQ',
   'Tab',
 ]);
 
-/** Which half of the screen the cursor is in. `Tab` swaps them. */
+/** Swaps the bag for the crafting grid and back. Next to `Tab`, which opened the screen. */
+export const SECTION_KEY = 'KeyQ';
+
+/** Which half of the screen the cursor is in. {@link SECTION_KEY} swaps them. */
 export type ScreenRegion = 'bag' | 'craft';
 
 /**
@@ -235,7 +239,7 @@ export interface InventoryScreenHandlers {
    * yields to an empty hand only, and spends the grid when it does.
    */
   readonly onActivate: (region: CellRegion, index: number) => void;
-  /** Choose the quick slot the HUD highlights and `F` consumes from. */
+  /** Choose the quick slot the HUD highlights and `E` consumes from. */
   readonly onSelect: (index: number) => void;
 }
 
@@ -776,6 +780,11 @@ export function createInventoryScreen(
         return true;
       }
       if (code === 'Tab') {
+        // The runtime shuts the screen, on the same press that opened it. Claimed here only so
+        // that the browser does not take it for a step to its next button.
+        return true;
+      }
+      if (code === SECTION_KEY) {
         region = region === 'bag' ? 'craft' : 'bag';
         return true;
       }
@@ -846,7 +855,7 @@ export function createInventoryScreen(
       } else {
         line =
           state.carried === null
-            ? 'Click or drag to move items · Enter picks up and puts down · Tab to crafting · E closes'
+            ? 'Click or drag to move items · Enter picks up and puts down · Q to crafting · Tab closes'
             : `Holding ${ITEM_LABEL[state.carried]} — click a slot to put it down`;
       }
       if (hint.textContent !== line) {

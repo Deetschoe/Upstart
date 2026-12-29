@@ -1,5 +1,8 @@
 /**
- * The settings panel: top-right, closed by default, opened with the gear or `F4`.
+ * The settings panel: top-right, closed by default, opened with `F4`.
+ *
+ * Nothing on the screen says so. A player's way in is Escape and then Settings; this is the
+ * quick one, for whoever is trying something out and wants to see the street while doing it.
  *
  * Deliberately a third overlay rather than a section of either existing one. `hud/hud.ts` is
  * the game — health, items, the prompt line — and is always on. `debug/overlay.ts` is F3
@@ -37,7 +40,6 @@ import {
   MIN_LOOK_SENSITIVITY,
   type AccessibilityState,
 } from './accessibility.js';
-import { iconMarkup } from './icons.js';
 import { INK, INK_SOFT, PAPER, PAPER_SHADE, PLATE } from './paper.js';
 import type { SoundOutput } from '../audio/controller-speaker.js';
 import type { ControllerSettings, VibrationStrength } from '../input/controller-settings.js';
@@ -92,23 +94,8 @@ const ROOT_STYLE = [
   "font:500 13px/1.4 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif",
   'color:#e8edf7',
   'user-select:none',
-  // The column itself must not eat clicks meant for the world behind it; the two controls
-  // below opt back in individually.
+  // The corner itself must not eat clicks meant for the world behind it; the panel opts back in.
   'pointer-events:none',
-].join(';');
-
-const BUTTON_STYLE = [
-  'pointer-events:auto',
-  'cursor:pointer',
-  'width:34px',
-  'height:34px',
-  'border:0',
-  PLATE,
-  'padding:0',
-  'line-height:0',
-  'display:flex',
-  'align-items:center',
-  'justify-content:center',
 ].join(';');
 
 const PANEL_STYLE = [
@@ -353,13 +340,6 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
 
   const root = element('div', ROOT_STYLE);
 
-  const button = element('button', BUTTON_STYLE);
-  button.type = 'button';
-  button.innerHTML = iconMarkup('gear', 20);
-  button.title = 'Settings (F4)';
-  button.setAttribute('aria-label', 'Settings');
-  root.append(button);
-
   const panel = element('div', PANEL_STYLE);
   panel.style.display = 'none';
   root.append(panel);
@@ -469,13 +449,7 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
       document.exitPointerLock();
     }
     panel.style.display = next ? 'flex' : 'none';
-    button.style.background = next ? INK : PAPER;
-    button.style.color = next ? PAPER : INK;
   }
-
-  const onButton = (): void => {
-    setOpen(!open);
-  };
 
   function onKeyDown(event: KeyboardEvent): void {
     if (event.metaKey || event.ctrlKey || event.altKey) {
@@ -495,7 +469,6 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
     setOpen(!open);
   }
 
-  button.addEventListener('click', onButton);
   liveButton.addEventListener('click', onLive);
   fixedButton.addEventListener('click', onFixed);
   slider.addEventListener('input', onSlider);

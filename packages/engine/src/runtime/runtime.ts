@@ -118,7 +118,11 @@ import { createControlHints, type ControlHint } from '../hud/control-hints.js';
 import { createHud, type Hud } from '../hud/hud.js';
 import { defaultStoryStorage } from '../gameplay/story-save.js';
 import { gauge, key, picture, pictured, pressTo } from '../hud/prompt-text.js';
-import { createInventoryScreen, type InventoryScreen } from '../hud/inventory-screen.js';
+import {
+  createInventoryScreen,
+  SECTION_KEY,
+  type InventoryScreen,
+} from '../hud/inventory-screen.js';
 import type { CompassMark } from '../hud/compass-strip.js';
 import { createObjectiveHud, type ObjectiveHud } from '../hud/objective.js';
 import { createControllerSettings } from '../input/controller-settings.js';
@@ -190,6 +194,7 @@ import type { GameMode as SessionMode, LoadProgress } from '../ui/main-menu.js';
 import { menuPadOwnsInput } from '../ui/menu-pad.js';
 import { standardMenuSettings } from '../ui/menu-view.js';
 import { speechMenuRow } from '../ui/speech-menu.js';
+import { timeMenuRow } from '../ui/time-menu.js';
 import { chaseMenuRows } from '../ui/chase-menu.js';
 import { isInCustody, policePins, wantedStars } from '../wanted/bus.js';
 import { voiceMenuRows } from '../ui/voice-menu.js';
@@ -373,7 +378,7 @@ export interface RuntimeOptions {
 }
 
 /** Where the player's input is going this frame. `passenger` is a seat in a shared car
- * someone else drives: input is ignored except `F`, and the ride is the driver's stream. */
+ * someone else drives: input is ignored except `E`, and the ride is the driver's stream. */
 export type PlayerMode = 'onFoot' | 'driving' | 'passenger';
 
 /**
@@ -1835,7 +1840,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * The crafting grid, which is neither the bag nor the world.
    *
    * It lives here rather than inside `Inventory` because an item on the grid is out of the
-   * bag: it does not count against capacity, `F` cannot consume it, and the HUD never draws
+   * bag: it does not count against capacity, `E` cannot consume it, and the HUD never draws
    * it. Emptied back into the bag on close, so there is no way to leave the game with four
    * drinks stranded in a panel.
    */
@@ -1931,7 +1936,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    *
    * Its own listener rather than more edges on the keyboard, following `ui/settings.ts`: the
    * one window listener in `input/keyboard.ts` samples *gameplay* intent, and menu navigation
-   * is not that. `E` stays on the keyboard's edge so the toggle is sampled with everything
+   * is not that. `Tab` stays on the keyboard's edge so the toggle is sampled with everything
    * else and cannot fire twice in a frame.
    */
   const onInventoryKey = (event: KeyboardEvent): void => {
@@ -3778,6 +3783,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         haptics.play('sample');
       },
       extra: [
+        timeMenuRow(timeOfDay),
         speechMenuRow(mixer),
         ...chaseMenuRows(),
         ...voiceMenuRows(voiceSettings, () => {
@@ -4729,9 +4735,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (sampled.active && !padGreeted && elapsedS >= hintUntilS) {
       padGreeted = true;
       hintUntilS = elapsedS + CONTROL_HINT_MS / 1000;
-      const { north, options: pauseButton } = gamepad.labels;
+      const { east, options: pauseButton } = gamepad.labels;
       hud.note(
-        `${picture('pad', 'Controller ready')}${key(north)}Bag${key(pauseButton)}Pause`,
+        `${picture('pad', 'Controller ready')}${key(east)}Bag${key(pauseButton)}Pause`,
         CONTROL_HINT_MS,
       );
     }
@@ -4742,7 +4748,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         const isMove = code.startsWith('Arrow') || code === 'Tab';
         haptics.play(isMove ? 'menuMove' : 'menuConfirm');
         mixer.cue(isMove ? 'uiMove' : 'uiSelect');
-        inventoryScreen.handleKey(code);
+        // The shoulders are `Tab` in every other menu, and here `Tab` is the bag's own key.
+        inventoryScreen.handleKey(code === 'Tab' ? SECTION_KEY : code);
       }
     }
     if (pad.pause) {
@@ -4814,11 +4821,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     // Read off `typed`, like chat and the map: the bag is a thing you open, not a thing the
     // character does, so it opens while driving and in builder mode too. A captured keyboard
-    // has already zeroed this, which is what stops the `e` in a chat message opening it.
+    // has already zeroed this, so `Tab` out of the chat field opens nothing.
     // Dead, it shuts and stays shut: the button that picks things up in it is the one that
     // starts again.
-    // On the map that button opens the search, and one press does one thing.
-    const isForMap = map.open && pad.intent.edges.inventory;
+    // On the map `Tab` is the next filter and Circle the way back, and one press does one thing.
+    // The map hears it between two frames, so one that has only just shut still counts as open.
+    const isForMap = map.open || mapWasOpen;
     if (health <= 0 ? inventoryScreen.open : typed.edges.inventory && !isForMap) {
       inventoryScreen.setOpen(!inventoryScreen.open);
     }
@@ -4940,7 +4948,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     loan?.settle(deltaS);
     stepRolling(deltaS);
 
-    // `F` eats, boards and leaves, and one press must do exactly one of them. Boarding is
+    // `E` eats, boards and leaves, and one press must do exactly one of them. Boarding is
     // self-limiting — `enterCar` moves the mode out of `onFoot`, and the consume block below
     // never runs — but *leaving* moves it the other way, so without this the press that got
     // the player out of the car would also eat whatever they were holding as they landed.
@@ -5055,11 +5063,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         retuneCar();
       }
     } else {
-      // Boarding is `F` and nothing else, which is what makes this three lines instead of the
+      // Boarding is `E` and nothing else, which is what makes this three lines instead of the
       // fifteen it used to be. `Space` boarded until the accelerator wanted it, and it was
       // never a good fit: it already meant jump, and in creative it also meant "fly up", so
       // the runtime had to tell three meanings apart from one key and withdraw the losers
-      // before the controller saw them. `F` collides with nothing that can happen at a car
+      // before the controller saw them. `E` collides with nothing that can happen at a car
       // door, so the only question left is whether one is in reach.
       //
       // San Francisco is 6.8 km of city with no bake under it, and you arrive over the middle
@@ -5569,7 +5577,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     // The strip draws the quick bar and nothing else. Twenty-two boxes along the bottom of the
     // screen would be the inventory rather than a hint of it, and the seven drawn here are
-    // exactly the seven `F` can reach — see `gameplay/inventory.ts` for that invariant.
+    // exactly the seven `E` can reach — see `gameplay/inventory.ts` for that invariant.
     quickView.length = inventory.quickSlots;
     for (let index = 0; index < inventory.quickSlots; index += 1) {
       quickView[index] = inventory.slots[index] ?? null;
@@ -5622,7 +5630,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
             confirm: gamepad.labels.south,
             crafting: gamepad.labels.rightShoulder,
             bag: gamepad.labels.leftShoulder,
-            close: gamepad.labels.north,
+            close: gamepad.labels.east,
           }
         : null,
     });
@@ -6010,7 +6018,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   function currentPrompt(): string | null {
     // Named as they are printed on whatever the player is holding.
     const held = padInUse ? gamepad.labels : null;
-    const useKey = held?.east ?? 'F';
+    const useKey = held?.north ?? 'E';
     if (health <= 0) {
       // Two deaths, two truths: a server-sequenced death ends in a respawn the server has
       // already scheduled, and telling that player to reload would have them skip it.
@@ -6046,10 +6054,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (mode === 'driving') {
       if (riding === 'bike') {
         return held === null
-          ? `${key('W')}${picture('bike', 'pedal')} ${key('S')}${picture('brake', 'brake')} ${key('F')}${picture('leave', 'hop off')}`
-          : `${key(held.rightTrigger)}${picture('bike', 'pedal')} ${key(held.leftTrigger)}${picture('brake', 'brake')} ${key(held.east)}${picture('leave', 'hop off')}`;
+          ? `${key('W')}${picture('bike', 'pedal')} ${key('S')}${picture('brake', 'brake')} ${key(useKey)}${picture('leave', 'hop off')}`
+          : `${key(held.rightTrigger)}${picture('bike', 'pedal')} ${key(held.leftTrigger)}${picture('brake', 'brake')} ${key(useKey)}${picture('leave', 'hop off')}`;
       }
-      const boostKey = `${key(held?.south ?? 'Space')}${picture('boost', 'boost')}`;
+      const boostKey = `${key(held?.east ?? 'Space')}${picture('boost', 'boost')}`;
       const shortcut = shortcutHere();
       const skip =
         shortcut === null
@@ -6060,7 +6068,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // The offer takes the handbrake's place, so that the line stays one line.
       const rest =
         skip === null
-          ? `${key(held?.rightShoulder ?? 'Shift')}${picture('brake', 'handbrake')} ${leave}`
+          ? `${key(held?.south ?? 'Shift')}${picture('brake', 'handbrake')} ${leave}`
           : `${leave} ${skip}`;
       // The meter is something the player is spending, and nothing else on the screen or in the
       // engine's note carries it, so the prompt line is the gauge.
@@ -6079,7 +6087,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (focusing !== null) {
       return focusing;
     }
-    // `F` means two things and the player is never told which, because they never have to
+    // `E` means two things and the player is never told which, because they never have to
     // choose: within reach of a car it boards, and this line is how they find that out.
     // Boarding wins over eating, so the prompt has to win over the building hint below it.
     // Online the reach is measured against the shared cars; offline against the local one.
