@@ -4,6 +4,7 @@ import { PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { decodeStreets, withRoadLines } from '../traffic/streets.js';
+import { resolveCarCollision } from '../vehicle/collision.js';
 import { marksInShot, PHOTO_MARKS } from '../world/photo-marks.js';
 import { SIGHT_PINS } from '../world/sight-pins.js';
 import { resolveWalkerCollision } from '../world/blockers.js';
@@ -15,6 +16,7 @@ import {
   DECK,
   deckY,
   GLASSES,
+  isInTheWay,
   onBridge,
   partAt,
   placeAt,
@@ -27,7 +29,9 @@ import {
   TOWER,
   WALK_S,
   WALK_START,
+  wayAt,
 } from './bridge-plan.js';
+import { shoreSolids } from './shore-solids.js';
 
 /** Every few metres of the walk. */
 const WALK = Array.from({ length: 236 }, (_, n) => WALK_S.from + 5 + n * 10);
@@ -164,6 +168,34 @@ describe('the railing', () => {
         expect(Math.abs(end.off), `${s} ${side}`).toBeLessThan(railingAt(end.s) + 0.05);
       }
     }
+  });
+});
+
+describe('the six lanes', () => {
+  it('are free from end to end for a car, which does not ask how high a thing is', () => {
+    const solid = [...bridgeSolids(), ...shoreSolids()];
+    const held: string[] = [];
+    for (let s = ROAD_S.from + 6; s < ROAD_S.to - 6; s += 1) {
+      for (const way of [1, -1] as const) {
+        for (const lane of [-3.05, 0, 3.05]) {
+          const [x, z] = placeAt(s, wayAt(s, way) + lane);
+          const [nextX, nextZ] = placeAt(s + 1, wayAt(s + 1, way) + lane);
+          const pose = { x, z, headingRad: Math.atan2(nextX - x, nextZ - z), speedMps: 20 };
+          const near = solid.filter(
+            (one) =>
+              isInTheWay(one, deckY(s)) &&
+              one.minX < x + 5 &&
+              one.maxX > x - 5 &&
+              one.minZ < z + 5 &&
+              one.maxZ > z - 5,
+          );
+          if (resolveCarCollision(pose, { halfWidthM: 0.95, halfLengthM: 2.2 }, near) !== pose) {
+            held.push(`${s} ${way} ${lane}`);
+          }
+        }
+      }
+    }
+    expect(held).toEqual([]);
   });
 });
 

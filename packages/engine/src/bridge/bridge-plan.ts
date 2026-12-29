@@ -574,5 +574,12 @@ export function bridgeSolids(): readonly Blocker[] {
   return made;
 }
 
+/**
+ * A car asks only where a thing stands and not how high it is, so what ends below the floor it
+ * is on, as the bank under the road does, would be a wall across the road. `null` off the bridge.
+ */
+export const isInTheWay = (one: Blocker, floor: number | null): boolean =>
+  floor === null || one.maxY > floor;
+
 /** Along the bridge, for somebody over the water beside it. */
 export const nearestS = (z: number): number => (z - SOUTH.z) / NORTHWARD.z;

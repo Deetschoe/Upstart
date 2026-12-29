@@ -13,6 +13,7 @@ import {
   bridgeSolids,
   deckY,
   floorY,
+  isInTheWay,
   onBridge,
   partAt,
   placeAt,
@@ -202,7 +203,9 @@ export function createBridgeLayer(host: WorldHost): WorldLayer {
     collectBlockers(x, z, radiusM, out): void {
       const at = onBridge(x, z);
       if (at === null || Math.abs(at.off) > SOLID_WITHIN_M) return;
+      const floor = partOver(x, z);
       const add = (one: Blocker): void => {
+        if (!isInTheWay(one, floor)) return;
         if (one.minX > x + radiusM || one.maxX < x - radiusM) return;
         if (one.minZ > z + radiusM || one.maxZ < z - radiusM) return;
         out.push(one);
