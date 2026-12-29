@@ -713,6 +713,10 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       return inside?.floor ?? null;
     },
 
+    get hands() {
+      return meal.hands;
+    },
+
     get isSittingDown(): boolean {
       return sitting !== null;
     },

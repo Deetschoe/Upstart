@@ -6,6 +6,7 @@
 import type { BufferGeometry, Mesh } from 'three';
 
 import { playNotes, type PhoneNote } from '../../audio/phone-sound.js';
+import type { HandsAt } from '../../character/hand-pose.js';
 import type { WorldFrame, WorldHost } from '../../runtime/world-layer.js';
 import { meshOf } from '../../sights/shapes.js';
 import { PlaceBuilder, type Point } from '../place-builder.js';
@@ -19,6 +20,15 @@ const SLOW_UP_TO = 2;
 /** Of the time a piece takes: down to the board, up to the mouth, and gone. */
 const TAKEN = 0.3;
 const EATEN = 0.78;
+/** How high a mouth is over the feet, standing and on a stool. */
+const MOUTH_M = 1.5;
+const SEATED_MOUTH_M = 1.2;
+/** A board that is held, from the feet: to the right, or the camera behind sees only his back. */
+const HELD = Object.freeze({ rightM: 0.3, upM: 1.08, aheadM: 0.38 });
+/** Under the near end of it, for the hand that holds it. */
+const HOLDS = Object.freeze({ rightM: 0.12, upM: 1.06, aheadM: 0.32 });
+/** Where the sticks are gripped, from their tips. */
+const GRIP = Object.freeze({ rightM: 0.11, upM: 0.085, aheadM: -0.05 });
 
 const click = (atS: number, hz: number, gain: number): PhoneNote => ({
   of: 'wood',
@@ -37,6 +47,8 @@ const TAKEN_NOTES = Object.freeze([click(0, 2100, 0.07), click(0.035, 2500, 0.05
 
 export interface SushiMeal {
   readonly busy: boolean;
+  /** On the sticks, and on the board when there is no table for it. */
+  readonly hands: HandsAt | null;
   /** It is put on the counter, and will be the next thing out of the bag but for those before. */
   serve(kind: SushiKind, at: Point): void;
   /** Off the counter: whoever bought it has it now. */
@@ -74,6 +86,7 @@ export function createSushiMeal(host: WorldHost): SushiMeal {
   let board: Mesh | null = null;
   let sticks: Mesh | null = null;
   let meal: Meal | null = null;
+  let hands: HandsAt | null = null;
 
   const show = (name: string, geometry: BufferGeometry): Mesh => {
     const mesh = meshOf(host, name, geometry, { x: 0, y: 0, z: 0 });
@@ -97,11 +110,15 @@ export function createSushiMeal(host: WorldHost): SushiMeal {
     clear(sticks);
     board = sticks = null;
     meal = null;
+    hands = null;
   };
 
   return {
     get busy(): boolean {
       return meal !== null;
+    },
+    get hands(): HandsAt | null {
+      return hands;
     },
 
     serve(kind, at): void {
@@ -158,10 +175,13 @@ export function createSushiMeal(host: WorldHost): SushiMeal {
       const t = meal.atS / meal.eachS - index;
       const [sin, cos] = [Math.sin(player.headingRad), Math.cos(player.headingRad)];
       const { x, y, z, headingRad } = player;
-      // Out to the right of him, or the camera behind would see his back and no sushi.
-      if (meal.table === null) {
-        board.position.set(x + sin * 0.34 - cos * 0.44, y + 1.08, z + cos * 0.34 + sin * 0.44);
-      } else board.position.set(...meal.table);
+      const offBy = (at: Point, rightM: number, upM: number, aheadM: number): Point => [
+        at[0] + sin * aheadM - cos * rightM,
+        at[1] + upM,
+        at[2] + cos * aheadM + sin * rightM,
+      ];
+      const feet: Point = [x, y, z];
+      board.position.set(...(meal.table ?? offBy(feet, HELD.rightM, HELD.upM, HELD.aheadM)));
       board.rotation.y = headingRad + Math.PI;
       board.visible = true;
 
@@ -179,7 +199,7 @@ export function createSushiMeal(host: WorldHost): SushiMeal {
         board.position.y + by,
         board.position.z - bx * bs + bz * bc,
       ];
-      const mouth: Point = [x + sin * 0.22 - cos * 0.2, y + 1.52, z + cos * 0.22 + sin * 0.2];
+      const mouth = offBy(feet, 0.05, meal.table === null ? MOUTH_M : SEATED_MOUTH_M, 0.2);
       // Down with nothing in them, then up with it.
       const up = t < TAKEN ? 1 - ease(t / TAKEN) : ease(Math.min(1, (t - TAKEN) / (EATEN - TAKEN)));
       const arc = Math.sin(up * Math.PI) * 0.07;
@@ -189,6 +209,11 @@ export function createSushiMeal(host: WorldHost): SushiMeal {
         from[2] + (mouth[2] - from[2]) * up,
       );
       sticks.rotation.y = headingRad + Math.PI;
+      const { x: tipX, y: tipY, z: tipZ } = sticks.position;
+      hands = {
+        right: offBy([tipX, tipY, tipZ], GRIP.rightM, GRIP.upM, GRIP.aheadM),
+        left: meal.table === null ? offBy(feet, HOLDS.rightM, HOLDS.upM, HOLDS.aheadM) : null,
+      };
       sticks.visible = true;
       const isHeld = t > TAKEN && t < EATEN;
       const bare = STICKS_VERTICES;

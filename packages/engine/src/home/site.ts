@@ -44,13 +44,13 @@ export const HOME_DOOR: WallFoot = footAt(FRONT.door);
 export const SUSHI_DOOR: WallFoot = footAt(FRONT.shop);
 
 /**
- * On the pavement past the door, looking back at the house: the first picture has the door, the
- * keypad and the shop in it, and the camera is out over the street instead of in an awning.
+ * On the pavement in front of the house and looking at it: the first picture has the shop, the
+ * door and the keypad in it, and the camera is out over the street, clear of parklet and awning.
  */
-const START_ALONG_M = 3;
+const START_ALONG_M = -1.5;
 const START_OUT_M = 3.1;
 export const HOME_SPAWN = Object.freeze({
   ...beside(HOME_DOOR, START_ALONG_M, START_OUT_M),
-  // Out of the wall is the way the door looks; this is a good way round, towards the shop.
-  headingRad: HOME_DOOR.headingRad + Math.PI + 0.95,
+  // Out of the wall is the way the door looks. A little past straight, or he hides the door.
+  headingRad: HOME_DOOR.headingRad + Math.PI - 0.15,
 });

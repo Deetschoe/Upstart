@@ -13,6 +13,7 @@ import type { Mesh, PerspectiveCamera, Scene } from 'three';
 
 import type { Mixer } from '../audio/mixer.js';
 import type { Situation } from '../audio/voice-lines.js';
+import type { HandsAt } from '../character/hand-pose.js';
 import type { LoadedCharacter } from '../character/loader.js';
 import type { CharacterLook } from '../character/look.js';
 import type { Inventory, ItemKind } from '../gameplay/inventory.js';
@@ -421,6 +422,8 @@ export interface WorldLayer {
   /** Adds what is solid and moves: cars, people. The camera ignores these. */
   collectMovers?(x: number, z: number, radiusM: number, out: Blocker[]): void;
   readonly room?: Room | null;
+  /** Where the player's hands are wanted this frame, for something the clips know nothing of. */
+  readonly hands?: HandsAt | null;
   /** True while a panel of this layer's owns the controls: the body stands still. */
   readonly busy?: boolean;
   /**
@@ -493,6 +496,7 @@ export interface LayerStack {
   collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   collectMovers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   readonly room: Room | null;
+  readonly hands: HandsAt | null;
   readonly busy: boolean;
   readonly inSeat: boolean;
   readonly isSittingDown: boolean;
@@ -566,6 +570,9 @@ export function createLayerStack(
       for (const layer of layers) {
         if (!failed.has(layer)) layer.collectMovers?.(x, z, radiusM, out);
       }
+    },
+    get hands() {
+      return first((layer) => layer.hands);
     },
     get room() {
       return first((layer) => layer.room);

@@ -52,6 +52,7 @@ import { createFollowCamera, type FollowCamera } from '../camera/follow-camera.j
 import { stairSpots } from '../alamo/stoops.js';
 import { createAnimator, type Animator } from '../character/animator.js';
 import { dressCharacter, type DressedCharacter } from '../character/dresser.js';
+import { createHandPose } from '../character/hand-pose.js';
 import { createSelfiePose, selfieFace } from '../character/selfie-pose.js';
 import {
   DEFAULT_LOOK,
@@ -3467,6 +3468,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     landSource: currentMapSource,
   });
   const selfiePose = createSelfiePose();
+  const handPose = createHandPose();
   /** Everything solid that could be landed on, which is only asked for when somebody lands. */
   const landingBlockers = createBlockerCache(LANDING_REACH_M, 0);
 
@@ -5299,6 +5301,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         }
       }
       selfiePose.release();
+      handPose.release();
       // Seated modes report zero: a passenger at 20 m/s is sitting still, and the
       // controller's number is stale while it is not being stepped.
       animator.update(deltaS, mode === 'onFoot' ? controller.speedMps : 0);
@@ -5326,7 +5329,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
               ? 'drunk'
               : 'neutral',
       );
+      const hands = layers?.hands ?? null;
       if (posed !== null) selfiePose.hold(player, posed);
+      else if (hands !== null) handPose.hold(player, hands);
       dressed?.update(deltaS);
     }
 
