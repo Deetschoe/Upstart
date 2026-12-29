@@ -2200,6 +2200,25 @@ the city is open.
   South of Lincoln Way the Great Highway is a park with no cars.
 - Friends in a room each see the hall only if they called it up themselves.
 
+### The northern shore
+
+From the foot of Hyde Street to the bridge, in every mode in which the city is open. Each has its sign on the map.
+
+| Place          | There                                                   | The button                                               |
+| -------------- | ------------------------------------------------------- | -------------------------------------------------------- |
+| Aquatic Park   | The curved pier, the bathhouse, swimmers, two old ships | Push the cable car round; the ship's bell and wheel      |
+| Fort Mason     | Five long houses, three piers, the stairs to the Meadow | Food trucks, under strings of lamps at night: buy a bite |
+| Founders, Inc. | One hall to walk into, at Fort Mason                    | Below                                                    |
+| Marina         | The Green, kites, two harbours, the houses              | An ear to a pipe of the Wave Organ                       |
+| Crissy Field   | The airfield of grass, the marsh, the beach, hangars    | A cocoa at the Warming Hut                               |
+
+- **At Founders, Inc.** one can print, cut with the laser, solder, steer a submersible round the pool, lift, hit the bag,
+  sit down in a racing seat, show something on the stage and take lunch. All of it is free, and only the lunch
+  stays with you: one thing to eat a visit.
+- **The submersible and the race take the movement keys or the stick** until Circle or `F` puts them down.
+- **The Hangar** by the bridge is open at the front: a lit floor to walk in on, with nothing to press.
+- The Wave Organ hums with the swell, louder near the pipes.
+
 ## The laptop
 
 It starts in quick slot 5, and opens in one situation only: sitting down in a café, with a latte bought

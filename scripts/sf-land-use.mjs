@@ -130,7 +130,12 @@ function kindOf(tags) {
   if (/^(wood|scrub)$/.test(tags.natural ?? '') || tags.landuse === 'forest') return 'wood';
   if (/^(construction|brownfield|greenfield|railway)$/.test(tags.landuse ?? '')) return 'dirt';
   if (tags.place === 'square' && tags.leisure !== 'park') return 'paving';
-  if (tags.leisure === 'common') return 'paving';
+  // A common in the middle of town is a square, and one with a lawn on it is an airfield of old.
+  if (tags.leisure === 'common') {
+    return tags.landuse === 'grass' || tags.surface === 'grass' ? 'grass' : 'paving';
+  }
+  // The tide goes in and out of Crissy Marsh, and the map of the shore stops at the beach.
+  if (tags.wetland === 'tidalflat' && tags.tidal === 'yes') return 'water';
   if (tags.leisure === 'park' && PAVED_PARK.test(tags.name ?? '') && !GREEN_PLAZA.test(tags.name)) {
     return 'paving';
   }

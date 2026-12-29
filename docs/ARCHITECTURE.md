@@ -297,6 +297,15 @@ is within its `seenM`; `near-park.ts` puts them up and takes them away. People (
 in the park, and how tall, is `woodsAt` and `grownAt`: the furniture layer asks them for the city's own trees. The bison are
 `bison-mind.ts`, without three and with tests. `park-weight.test.ts` holds what all of it may draw at any one spot.
 
+**The northern shore** is `northshore/`: four more of these places, Fort Mason, Aquatic Park, the Marina and
+Crissy Field, listed in `sites-plan.ts`, with every measure in `shore-plan.ts` (`NORTH_OWNS` is the slot
+`outer/areas/fortmason.ts`). They lie side by side, so `siteAt` in `layers/sights-layer.ts` takes the one with the
+smallest share of its own reach, and the one that is up keeps its place until another is clearly nearer. `shore-yard.ts`
+puts together what is out of doors; whatever moves (dogs, kites, sails) is one mesh in `movers.ts`. `afar.ts` is all four
+in a few big shapes, one mesh each, drawn within 2.6 km while the real one is not up. The yacht harbours use the hulls of
+`wharf/marina.ts`. The hall of Founders, Inc. is `founders-hall.ts` and what can be done in it `founders-plays.ts`.
+Which house at Fort Mason it has is not confirmed: `FOUNDERS_HOUSE` is a guess, and one line to change.
+
 **Round Alamo Square the houses are built in code too**, 341 of them in `alamo/`. The model's boxes
 give where each stands, its outline, its height and how the ground lies in front of it:
 `scripts/sf-victorians.mjs` measures that and writes `alamo/plan.ts`. `alamo/styles.ts` picks a style, a
@@ -396,9 +405,11 @@ the first two scripts: after either changes, bake the model first and then the s
 - `level`: ground made flat at `y`, back to what it was over `fadeM`. The points of the ground are 26 m by 19 m
   apart, so stairs, walls and kerbs are for the area's own meshes.
 - `sheds`: what the city lists as a home inside is a shed, with tar round it instead of gardens. `ground`: what the
-  ground is where the map has no word for it, such as `paving` or `parking`. With `isOver` it goes over the map's words
-  too, as the dunes do where the map still has the Great Highway.
-- `places`: names for the map's list and its search, with a `sign` where one has a drawing of its own.
+  ground is where the map has no word for it, such as `paving` or `parking`; with `over: 'growth'` it covers the map's
+  lawns, woods and sand too, and with `'all'` everything, as the dunes do where the map still has the Great Highway.
+- `piers`: no pier of the open data whose middle is inside is put up.
+- `places`: names for the map's list and its search, with a `sign` where one has a drawing of its own, where to
+  stand, and an `id` where a park has the name.
 
 Then `node scripts/outer/bake.mjs --area NAME`, which redoes the blocks of nine squares it touches, and the three scripts above.
 Whatever stands there after that is a world layer like any other: a folder of its own, walls through `collectBlockers`,

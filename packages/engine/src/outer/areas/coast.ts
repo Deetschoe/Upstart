@@ -104,7 +104,7 @@ export const COAST: OuterArea = Object.freeze({
     Object.freeze({ within: cornersOf(wing), kind: 'paving' as const }),
     Object.freeze({ within: cornersOf(terrace), kind: 'paving' as const }),
     Object.freeze({ within: BOWL, kind: 'dirt' as const }),
-    Object.freeze({ within: dunes(1600, 2520), kind: 'sand' as const, isOver: true }),
+    Object.freeze({ within: dunes(1600, 2520), kind: 'sand' as const, over: 'all' as const }),
   ]),
   places: Object.freeze([
     Object.freeze({

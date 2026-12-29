@@ -62,7 +62,14 @@ export type SightSign =
   | 'glassHall'
   | 'cliffHouse'
   | 'labyrinth'
-  | 'wave';
+  | 'wave'
+  | 'portHouse'
+  | 'tallShip'
+  | 'swim'
+  | 'kite'
+  | 'hangar'
+  | 'wrench'
+  | 'horn';
 
 export interface MapPin {
   readonly id: string;

@@ -15,6 +15,8 @@ import { fromDoor } from '../places/doors.js';
 import { freeSpot } from '../places/free-spot.js';
 import { placeStandIns } from '../places/stand-ins.js';
 import { CITY_UNIFORMS, setTowerClocks } from '../render/city-shader.js';
+import type { FarShore } from '../northshore/afar.js';
+import { NORTH_SITES } from '../northshore/sites-plan.js';
 import type { Room, WorldFrame, WorldHost, WorldLayer, WorldPose } from '../runtime/world-layer.js';
 import { bayBridge, type BayBridge } from '../sights/bay-bridge.js';
 import { createPicture, PICTURE_PX, type Picture } from '../sights/picture.js';
@@ -28,6 +30,10 @@ const BUILD_MS = 1.6;
 /** Halls are built from this far from the door, twelve seconds at a run. */
 const HALLS_M = 75;
 const FORGOTTEN = 1.25;
+/** How much nearer, as a share of its reach, another place has to be to take over. */
+const HANDOVER = 0.16;
+/** From this far off the northern shore can be made out, and its stand-ins are fetched. */
+const SHORE_SEEN_M = 2600;
 const DOOR_REACH_M = 1.7;
 const DOORWAY_HALF_M = 1;
 const THROUGH_OUT_M = 1.15;
@@ -55,6 +61,19 @@ interface Inside {
   readonly name: string;
   hall: Hall;
   night: boolean;
+}
+
+const shareOf = (one: SightSite, x: number, z: number): number =>
+  Math.hypot(one.x - x, one.z - z) / one.nearM;
+
+/** Of all the places in reach, the one that is nearest for its size. */
+export function siteAt(x: number, z: number): SightSite | undefined {
+  let best: SightSite | undefined;
+  for (const one of SIGHT_SITES) {
+    const share = shareOf(one, x, z);
+    if (share < 1 && (best === undefined || share < shareOf(best, x, z))) best = one;
+  }
+  return best;
 }
 
 const turned = (rad: number): number => Math.atan2(Math.sin(rad), Math.cos(rad));
@@ -86,6 +105,9 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
   let now: Step | null = null;
   let bridge: BayBridge | null = null;
   const bridgeWork = bayBridge(host);
+  let shore: FarShore | null = null;
+  let shoreWork: Building<FarShore> | null = null;
+  let isShoreAsked = false;
 
   const isNight = (): boolean => CITY_UNIFORMS.night.value > 0.5;
   const lightOf = (name: string): Light | undefined =>
@@ -170,6 +192,30 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
     budget.addMergedStatic(bridge.mesh.name, bridge.mesh, 'the bridge across the bay');
   }
 
+  /** What stands on the northern shore for those who are not near it, fetched once it can be seen. */
+  function raiseShore(x: number, z: number): void {
+    if (!isShoreAsked) {
+      const isSeen = Object.values(NORTH_SITES).some(
+        (one) => Math.hypot(one.x - x, one.z - z) < SHORE_SEEN_M,
+      );
+      if (!isSeen) return;
+      isShoreAsked = true;
+      void import('../northshore/afar.js')
+        .then(({ farShore }) => {
+          if (!isDisposed) shoreWork = farShore(host);
+        })
+        .catch((error: unknown) => {
+          console.warn('[upstart] the northern shore could not be fetched:', error);
+        });
+      return;
+    }
+    const piece = shoreWork?.next();
+    if (piece?.done !== true) return;
+    shoreWork = null;
+    shore = piece.value;
+    for (const mesh of shore.meshes) budget.addMergedStatic(mesh.name, mesh, 'the northern shore');
+  }
+
   function fetchSight(site: SightSite): void {
     coming = site;
     const picture = createPicture(site.isFine === true ? PICTURE_PX * 2 : PICTURE_PX);
@@ -227,11 +273,18 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
     const isCity = frame.world === 'city';
     if (live !== null) {
       const away = Math.hypot(live.site.x - x, live.site.z - z);
-      if (inside === null && (!isCity || away > live.site.nearM * FORGOTTEN)) forget();
+      const next = isCity ? siteAt(x, z) : undefined;
+      // Two places can be in reach at once, along the water. The nearer one has it, but not on
+      // the first step over the middle, or somebody who stands there would see them take turns.
+      const isBetter =
+        next !== undefined &&
+        next !== live.site &&
+        shareOf(next, x, z) < away / live.site.nearM - HANDOVER;
+      if (inside === null && (!isCity || isBetter || away > live.site.nearM * FORGOTTEN)) forget();
       return;
     }
     if (!isCity || coming !== null) return;
-    const site = SIGHT_SITES.find((one) => Math.hypot(one.x - x, one.z - z) < one.nearM);
+    const site = siteAt(x, z);
     if (site !== undefined) fetchSight(site);
   }
 
@@ -453,6 +506,8 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
       headingRad: player.headingRad,
       speedMps: player.speedMps,
       onFoot: player.mode === 'onFoot' && player.alive && !player.flying,
+      steerX: frame.steerX ?? 0,
+      steerZ: frame.steerZ ?? 0,
       night: isNight(),
       boost: now?.boost ?? 1,
       skyMs: host.skyMs?.() ?? 0,
@@ -493,6 +548,12 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
       else if (inside === null || inside.hall.light === null) {
         bridge.step(step.x, step.z, step.boost);
       } else bridge.mesh.visible = false;
+      const isOutside = inside === null || inside.hall.light === null;
+      if (shore === null) raiseShore(step.x, step.z);
+      else if (isOutside) {
+        const standing = live !== null && live.yard !== null ? live.site.id : null;
+        shore.step(step.x, step.z, standing, step.night, step.boost);
+      } else for (const mesh of shore.meshes) mesh.visible = false;
       const at = live;
       if (at !== null) {
         build(at, frame);
@@ -537,6 +598,9 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
     get inSeat(): boolean {
       return (inside?.hall ?? live?.yard)?.inSeat === true;
     },
+    get isSteering(): boolean {
+      return (inside?.hall ?? live?.yard)?.isSteering === true;
+    },
     get busy(): boolean {
       return (inside?.hall ?? live?.yard)?.busy === true || (fade.busy && !isWalking);
     },
@@ -553,6 +617,10 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
       if (bridge !== null) {
         budget.remove(bridge.mesh.name);
         bridge.mesh.geometry.dispose();
+      }
+      if (shore !== null) {
+        for (const mesh of shore.meshes) budget.remove(mesh.name);
+        shore.dispose();
       }
       if (frameNow !== null) lightHall(frameNow);
       blank.dispose();

@@ -1,6 +1,5 @@
 /** What a place that is built by hand can ask of the open data round it. See `index.ts`. */
 
-import type { SightSign } from '../../ui/map-pins.js';
 import type { LandKind } from '../../world/sf-land-use.js';
 import type { SightSign } from '../../ui/map-pins.js';
 
@@ -17,21 +16,24 @@ export interface LevelGround {
 export interface CoveredGround {
   readonly within: Corners;
   readonly kind: LandKind;
-  /** Over what the map says of a place, and not only where it says nothing. */
-  readonly isOver?: boolean;
+  /**
+   * Over what the map says of a place, and not only where it says nothing. `growth`: over its lawns, woods and
+   * sand, but its car parks and its water still go on top. `all`: over everything.
+   */
+  readonly over?: 'growth' | 'all';
 }
 
 export interface OuterPlace {
   /** As the map lists it. */
   readonly name: string;
+  /** Of the sight that stands there, if one does. See `sights/sites.ts`. */
+  readonly id?: string;
+  /** Its own drawing on the map. Without one it is a landmark like any other. */
+  readonly sign?: SightSign;
   readonly x: number;
   readonly z: number;
-  /** Its own drawing on the map. */
-  readonly sign?: SightSign;
   /** Where somebody who comes to see it is put down, and which way they look. Without it, near by. */
   readonly stand?: { readonly x: number; readonly z: number; readonly headingRad: number };
-  /** A drawing of its own on the map. */
-  readonly sign?: SightSign;
 }
 
 export interface OuterArea {
@@ -41,6 +43,8 @@ export interface OuterArea {
   readonly streets: readonly Corners[];
   /** No tree, lamp, bench or parked car is put here. */
   readonly furniture: readonly Corners[];
+  /** No pier or dock of the map whose middle is inside is built. */
+  readonly piers: readonly Corners[];
   /** Ground that is made flat. Points of it are 26 m by 19 m apart, so not for steps or kerbs. */
   readonly level: readonly LevelGround[];
   /** Where whatever is not a shop is a shed: tar round it, and no garden behind it. */
@@ -55,6 +59,7 @@ export const NOTHING: OuterArea = Object.freeze({
   houses: [],
   streets: [],
   furniture: [],
+  piers: [],
   level: [],
   sheds: [],
   ground: [],

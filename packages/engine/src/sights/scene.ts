@@ -28,6 +28,9 @@ export interface Step {
   headingRad: number;
   speedMps: number;
   onFoot: boolean;
+  /** The stick, for what `isSteering`: to the right, and ahead. */
+  steerX: number;
+  steerZ: number;
   night: boolean;
   /** How many times brighter a lamp in the street has to be painted now than at noon. */
   boost: number;
@@ -56,6 +59,8 @@ export interface SightScene {
   offer?(now: Readonly<Step>): Spot | null;
   /** The player is brought along in something, or looks through something. */
   readonly inSeat?: boolean;
+  /** He stays where he is, and the stick moves something else. */
+  readonly isSteering?: boolean;
   /** The controls are held for a moment. */
   readonly busy?: boolean;
   /** He has gone, or been taken away: whatever still sounds or moves stops now. */

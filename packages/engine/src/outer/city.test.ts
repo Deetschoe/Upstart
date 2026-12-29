@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
+import { LOD, Mesh, PerspectiveCamera, type BufferGeometry } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createOuterCity, type OuterIndex } from './city.js';
@@ -32,6 +34,49 @@ const { minX, maxX, maxZ } = boxOf({ col: 0, row: -7 });
 const [x, z] = [(minX + maxX) / 2, maxZ + 40];
 
 describe('the city round the model', () => {
+  it('keeps the simple copies whole for its blocks, whoever looks at them first', async () => {
+    const names = ['-9_-6', '-8_-6', '-7_-6'];
+    const city = createOuterCity(
+      {
+        squares: Object.fromEntries(names.map((name) => [name, [1, 1]])),
+        far: { '-3_-2': [1, ...names] },
+        coarse: index.coarse,
+      },
+      { use: () => true, put: () => undefined } as unknown as HeightTiles,
+      { ...index.coarse, heights: new Int16Array(4) },
+      [],
+      (name) =>
+        name.startsWith('far')
+          ? Promise.resolve(
+              new Response(
+                readFileSync(new URL(`../../../../content/sf/outer/${name}`, import.meta.url)),
+              ),
+            )
+          : new Promise(() => undefined),
+    );
+    const camera = new PerspectiveCamera(60, 1, 1, 9000);
+    camera.position.set(-3500, 200, -1500);
+    camera.updateMatrixWorld();
+    const whole = new Map<Mesh, BufferGeometry>();
+    const skyline = city.root.children[1]!;
+    await vi.waitFor(() => {
+      city.step(-3500, -1500);
+      city.root.traverse((node) => {
+        if (!(node instanceof LOD) || node.parent === skyline) return;
+        for (const { object } of node.levels) {
+          if (object instanceof Mesh && !whole.has(object)) {
+            whole.set(object, object.geometry as BufferGeometry);
+          }
+        }
+        node.update(camera);
+      });
+      expect(skyline.children).toHaveLength(1);
+    }, 20_000);
+    expect(whole.size).toBe(6);
+    for (const [mesh, geometry] of whole) expect(mesh.geometry).toBe(geometry);
+    city.dispose();
+  }, 30_000);
+
   it('fetches only what is beside the player while they wait for the world to open', () => {
     const { city, asked } = bench();
     city.step(x, z, true);
