@@ -66,6 +66,9 @@ const bakeFor =
 function shell(b: PlaceBuilder, night: boolean): void {
   b.tiledFloor(0, 0, DEEP / 2, HALF_W * 2, DEEP, 4, { uv: ART.floor });
   innerDoor(b, { half: HALF_W, top: TOP, paint: PALE, mat: 0x2f3a44 }, night);
+  // By the door, at the height of the eyes, as in every real company's office in the game.
+  b.box(2.1, 1.42, 0.02, 1.5, 0.4, 0.04, { hex: 0x3a3430 });
+  b.panel(2.1, 1.45, 0.05, 1.44, 0.34, { uv: ART.notice });
   const day: Paint = { hex: night ? 0x25324a : 0xe6f2f8, glow: night ? 1 : 1.3 };
   for (const s of [-1, 1])
     b.at(s * HALF_W, 0, DEEP / 2, (-s * Math.PI) / 2, () => {

@@ -65,9 +65,20 @@ export const HOUSE_ROW: readonly Front[] = Object.freeze(
       const [ux, uz] = [(to[0] - from[0]) / long, (to[1] - from[1]) / long];
       // The row is measured along the front, which lies square to the road's right.
       const t = (mid - from[0]) / (to[0] - from[0]);
-      all.push({
+      const front = {
         x: mid - uz * FRONTS.backM,
         z: from[1] + (to[1] - from[1]) * t + ux * FRONTS.backM,
+      };
+      // Where the road bends towards the houses their fronts come closer together than it says.
+      const last = all.at(-1);
+      const apart = last === undefined ? Infinity : Math.hypot(front.x - last.x, front.z - last.z);
+      const short = ((last?.wide ?? 0) + wide / ux) / 2 - apart;
+      if (short > 0.05) {
+        x += short;
+        continue;
+      }
+      all.push({
+        ...front,
         yaw: Math.atan2(uz, -ux),
         wide: wide / ux,
         style: STYLES[style % STYLES.length] ?? 'bay',

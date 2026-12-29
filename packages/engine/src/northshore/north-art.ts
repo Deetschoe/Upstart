@@ -62,6 +62,7 @@ export const ART = Object.freeze({
   lawn: at(0, 720, 128, 128),
   rubber: at(128, 720, 128, 128),
   cobbles: at(256, 720, 128, 128),
+  notice: at(0, 856, 256, 56),
 });
 
 export const LETTERS: Readonly<Record<'A' | 'B' | 'C' | 'D' | 'E', Uv>> = Object.freeze({
@@ -690,6 +691,14 @@ export function* paintNorth(p: Picture): Building<void> {
     fill(c, '#5f8a3a', 0, 0, 128, 128);
     stain(c, 6, 128, 128, 40, 'rgba(120,160,70,0.16)');
     stain(c, 7, 128, 128, 40, 'rgba(40,70,20,0.12)');
+  });
+  p.draw(0, 856, 256, 56, (c) => {
+    fill(c, '#f7f1e2', 0, 0, 256, 56);
+    ['The company is real. This place, its people', 'and their work are invented.'].forEach(
+      (line, i) => {
+        write(c, line, 128, 18 + i * 20, { font: `600 12.5px ${SANS}`, colour: '#3a3430', align: 'center' }); // prettier-ignore
+      },
+    );
   });
   p.draw(128, 720, 128, 128, (c) => {
     fill(c, '#2a2e31', 0, 0, 128, 128);
