@@ -252,8 +252,9 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
       guide.replaceChildren(
         ...howItGoes({ merge: onPad ? labels.south : 'D', reject: onPad ? labels.west : 'A' }),
       );
+      const canTake = pick.querySelector('button:enabled') !== null;
       keys.replaceChildren(
-        keyHint(onPad ? labels.south : 'Enter', 'Take the job'),
+        ...(canTake ? [keyHint(onPad ? labels.south : 'Enter', 'Take the job')] : []),
         keyHint(onPad ? labels.east : 'Esc', 'Close the laptop'),
       );
     };
