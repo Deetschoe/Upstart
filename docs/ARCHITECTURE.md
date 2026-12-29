@@ -242,7 +242,8 @@ ballpark. They all paint on one canvas over the one `sights` material.
 **Pier 39 and Fisherman's Wharf** are the sixth of these places, in `wharf/`. All measures are numbers in
 `wharf/wharf-plan.ts`, from OpenStreetMap and the city's outlines. The sea lions are `lion-mind.ts` (what
 each wants, no three, with tests) and `lion-body.ts` (one mesh for all of them, bent in code). They stand
-still when nobody is within 170 m. The land and the streets are those of the squares round the model:
+still when nobody is within 170 m. `pieces.ts` cuts the long meshes into lengths that share their corners,
+so that what is behind the camera is not drawn. The land and the streets are those of the squares round the model:
 `WHARF_OWNS`, which is the slot `outer/areas/pier.ts`, says what the open data leaves out there.
 
 **Round Alamo Square the houses are built in code too**, 341 of them in `alamo/`. The model's boxes
