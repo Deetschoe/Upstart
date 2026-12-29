@@ -12,6 +12,7 @@ import { BufferAttribute, BufferGeometry, Mesh, Vector3, type Object3D } from 't
 
 import { simplifyHouses } from './sf-houses.js';
 import { SF_LANDMARK_PREFIX } from './sf-landmarks.js';
+import { landOf, seatWalls } from './sf-seat.js';
 import { paintLayer } from './sf-surface.js';
 
 /** The side of a square. Two or three blocks, so a street view holds a few dozen of them. */
@@ -593,6 +594,18 @@ function withoutFacing(layer: Layer, gap: SfGap): Uint32Array {
   return layer.indices.filter((_, corner) => !facing(Math.floor(corner / 3), gap));
 }
 
+/** With the ground floors of its houses on the pavement of that same square. */
+function seated(part: SfPart, stepCm: number): SfPart {
+  const [positions, surface, facade] = ['position', 'surface', 'facade'].map(
+    (name) => part.attributes.get(name)?.array,
+  );
+  if (positions !== undefined && surface !== undefined && facade instanceof Uint16Array) {
+    const mesh = { indices: part.indices, positions, stepM: SF_GRID_M, surface };
+    seatWalls(mesh, facade, landOf(mesh), stepCm);
+  }
+  return part;
+}
+
 /** The whole city, in squares, each at every level of detail. */
 export function cutSfChunks(
   root: Object3D,
@@ -634,7 +647,7 @@ export function cutSfChunks(
         exact.add(layer, indices, 0, layer.building ? close.houseStepM : SF_GRID_M);
       }
     }
-    const levels = [exact.build()];
+    const levels = [seated(exact.build(), 1)];
     for (const lod of lods) {
       const part = new PartBuilder(centre, square.keys(), lod.stepM);
       for (const [layer, indices] of square) {
@@ -651,7 +664,7 @@ export function cutSfChunks(
           part.add(layer, indices, 0, SF_GRID_M);
         }
       }
-      levels.push(part.build());
+      levels.push(seated(part.build(), lod.facadeCm));
     }
     chunks.push({ name, centre, levels });
   }

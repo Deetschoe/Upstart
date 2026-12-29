@@ -348,6 +348,12 @@ of City Hall itself; `scripts/sf-furniture.mjs` plants from it, and `plaza.ts` m
 **Trees and street furniture** are planned by `world/sf-furniture-plan.ts` and drawn by
 `world/sf-furniture-layer.ts` as instances near the camera.
 
+**The ground floor starts at the pavement.** The model stands a house on one flat foot, as deep as the
+lowest ground beside it, and the painter used to count storeys from there, so on a slope whole shopfronts
+were under the street. `world/sf-seat.ts` looks up the ground before every wall and has the painter begin
+there; what is below becomes a stone base. The bake does it for `city.bin`, and `outer/city.ts` for the
+squares outside as they load.
+
 Run `optimise-sf.mjs` again after changing any of the files its header lists, the street or land file, or the fit in
 `content/georef/`. After it, in this order: `scripts/traffic/bake-lanes.mjs`,
 `scripts/places/place-cafes.mjs`, `node pipeline/tools/run.mjs companies build`,

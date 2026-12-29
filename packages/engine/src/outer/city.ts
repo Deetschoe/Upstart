@@ -20,6 +20,7 @@ import {
 } from '../world/sf-squares.js';
 import { SkylineBlock } from '../world/sf-skyline.js';
 import { SF_GRID_M } from '../world/sf-chunks.js';
+import { seatWalls } from '../world/sf-seat.js';
 import { SQUARE_M, boxOf, type Box, type Square } from './ground.js';
 import { createHeightTiles, type CoarseGround, type HeightTiles } from './height-tiles.js';
 import { createOuterMapLand, type OuterMapLand } from './map-land.js';
@@ -133,13 +134,9 @@ function withWalls(geometry: BufferGeometry): void {
     points[vertex * 3 + 1] = position.getY(vertex);
     points[vertex * 3 + 2] = position.getZ(vertex);
   }
-  measureWalls({
-    indices: index.array,
-    positions: points,
-    stepM: SF_GRID_M,
-    surface: kinds,
-    facade: measured,
-  });
+  const mesh = { indices: index.array, positions: points, stepM: SF_GRID_M, surface: kinds };
+  measureWalls({ ...mesh, facade: measured });
+  seatWalls(mesh, measured);
   geometry.setAttribute('facade', new BufferAttribute(measured, 4));
 }
 
