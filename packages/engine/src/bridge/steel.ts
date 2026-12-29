@@ -42,13 +42,14 @@ export class Steel {
   constructor(private readonly origin: Point = [0, 0, 0]) {}
 
   /** Everything built in here is seen at night by a light of this colour. */
-  lit(shine: Shine, hex: number, build: () => void): void {
+  lit<T>(shine: Shine, hex: number, build: () => T): T {
     const [before, inkBefore] = [this.shine, this.shineInk];
     this.shine = shine;
     this.shineInk = inkOf(hex);
-    build();
+    const made = build();
     this.shine = before;
     this.shineInk = inkBefore;
+    return made;
   }
 
   private corner(at: Point, ink: readonly [number, number, number], glow: number): number {

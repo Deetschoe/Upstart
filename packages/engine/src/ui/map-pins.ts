@@ -58,7 +58,11 @@ export type SightSign =
   | 'bandshell'
   | 'falls'
   | 'leaf'
-  | 'mallet';
+  | 'mallet'
+  | 'glassHall'
+  | 'cliffHouse'
+  | 'labyrinth'
+  | 'wave';
 
 export interface MapPin {
   readonly id: string;

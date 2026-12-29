@@ -21,12 +21,15 @@ void main() {
 }`,
     fragmentShader: /* glsl */ `
 varying vec3 vTo;
+uniform vec3 realDisc;
 ${SKY_GLSL}
 void main() {
   vec3 to = normalize(vTo);
   vec3 sky = realSky(to);
-  // The sun itself, half a degree wide and as bright as the format holds before it is print.
-  float disc = smoothstep(0.99994, 0.99997, dot(to, realSunward));
+  // The sun itself, half a degree wide and as bright as the format holds before it is print. Low
+  // down it looks twice as large, as it does to everybody who watches it set.
+  float wide = mix(4.0, 1.0, smoothstep(0.02, 0.3, realDisc.y));
+  float disc = smoothstep(6.0 * wide, 3.0 * wide, (1.0 - dot(to, realDisc)) * 1.0e5);
   sky += realSun * disc * 6.0 * (1.0 - realCloud(to).x);
   gl_FragColor = vec4(sky, 1.0);
 }`,

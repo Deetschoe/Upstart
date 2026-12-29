@@ -2185,6 +2185,21 @@ the city is open.
   the arm wrestler (press fast) and the piano.
 - Friends in a room each see their own animals.
 
+### The ocean coast
+
+The Sutro Baths, the Cliff House, Lands End and Ocean Beach are on the map. Open and free in every mode in which
+the city is open.
+
+- **The brass viewer above the ruin shows the baths as they were in 1896.** The hall grows out of the ruin and stays
+  for a little over four minutes. One can walk in, swim, go down the seven slides, dive from the board and swing out on
+  the trapeze. On foggy evenings, from about six to nine, it comes by itself for whoever is near.
+- **The tunnel** goes through the rock to the surf, and the sea booms in the crack at its side.
+- **The camera obscura** behind the Cliff House shows a live picture of the coast that turns once in 84 seconds.
+- **Lands End** has a trail under cypresses, two telescopes and a labyrinth, in the middle of which one can lay a stone.
+- **The beach**: throw the stick for a dog, sit by a driftwood fire after dark. The surf is louder the nearer one is.
+  South of Lincoln Way the Great Highway is a park with no cars.
+- Friends in a room each see the hall only if they called it up themselves.
+
 ## The laptop
 
 It starts in quick slot 5, and opens in one situation only: sitting down in a café, with a latte bought

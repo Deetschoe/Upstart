@@ -98,7 +98,14 @@ describe('what an area asks of the open data', () => {
 
   it('lays its ground where it said, under what the map knows of', () => {
     const { shapes } = asked([]);
-    expect(shapes.at(-1)).toBe(pond);
+    const areas = Object.values(AREAS).flatMap(({ ground }) => ground);
+    // Only what says so of itself lies over the map's own words.
+    const over = areas.filter(({ isOver }) => isOver === true);
+    expect(shapes).toHaveLength(areas.length + 1);
+    expect(shapes.at(-1 - over.length)).toBe(pond);
+    expect(shapes.slice(-over.length).map(({ kind }) => kind)).toEqual(
+      over.map(({ kind }) => kind),
+    );
     const cars = shapes.find(({ kind }) => kind === 'parking')!;
     const inGame = cars.rings[0]!.map(({ x, y }) => [x + OFFSET_X, OFFSET_Z - y] as const);
     expect(isInside(inGame, 690, -3250)).toBe(true);
