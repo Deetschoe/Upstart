@@ -307,10 +307,17 @@ function joined(plan: StreetPlan, anchors: readonly Anchor[], frame: Frame): Out
   const pulls: Pull[] = [];
   const widths = new Map<Street, Anchor>();
   const ends: { readonly street: Street; readonly anchor: Anchor }[] = [];
+  // One that never leaves the model is the model's to draw, and leads nowhere here.
+  const leaving = plan.streets.filter(({ points }) =>
+    points.some((point) => {
+      const { x, z } = frame.toWorld(point);
+      return !isInBox(MODEL_BOX, x, z);
+    }),
+  );
   for (const anchor of anchors) {
     const at = frame.toMap(anchor);
     let best: { street: Street; to: MapPoint; away: number } | null = null;
-    for (const street of plan.streets) {
+    for (const street of leaving) {
       if (street.footpath !== anchor.footpath) {
         continue;
       }
@@ -418,6 +425,14 @@ function isOnTar(driven: readonly Driven[], { x, z }: Spot): boolean {
   });
 }
 
+/** Whether a street this wide that ends at a spot touches one of these. */
+function isBesideTar(driven: readonly Driven[], { x, z }: Spot, halfM: number): boolean {
+  return driven.some(([ax, az, bx, bz, otherM]) => {
+    const away = awayFrom({ x, y: z }, { x: ax, y: az }, { x: bx, y: bz });
+    return away < halfM + otherM;
+  });
+}
+
 /**
  * A street of the model that stops short of another, inside the edge, where we have none to meet it:
  * the bit between is laid straight on. The one it was cut off from is ours, or the model's own.
@@ -479,7 +494,11 @@ function reaching(plan: OuterPlan, frame: Frame, driven: readonly Driven[]): rea
     const line = street.points.map((point) => frame.toWorld(point));
     return [line, [...line].reverse()].flatMap((points) => {
       const way = inwards(points);
-      const met = way.findIndex(isDriven);
+      const crossed = way.findIndex(isDriven);
+      // Theirs may lie a little to the side of where ours ends, and the two touch all the same.
+      const last = way.length * WALK_M < LED_M ? way.at(-1) : undefined;
+      const isBeside = last !== undefined && isBesideTar(driven, last, street.halfM);
+      const met = crossed < 0 && isBeside ? way.length - 1 : crossed;
       // One that is there at the edge already needs no help, and one that is nowhere is a dead end.
       if (met * WALK_M < 2 || laid.some(({ within }) => isWithin(within, frame.toMap(way[0]!)))) {
         return [];
