@@ -338,7 +338,7 @@ export function* arcadeHall({ host }: SightHost, at: Origin, night: boolean): Bu
     { doing: 'watch', path: [[4.9, DEEP - 1.75]], yaw: 0 },
   ];
   const crowd = yield* createCrowd(host, 'wharf-arcade-people', at, layOut(at, 0), guests);
-  meshes.push(crowd.mesh);
+  meshes.push(...crowd.meshes);
 
   // ---- What they do.
   const roll = dice(25);

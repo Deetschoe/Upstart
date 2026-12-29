@@ -79,6 +79,7 @@ export function* createLions({ host }: SightHost): Building<Lions> {
   for (let i = 0; i < 40; i += 1) herd.step(0.1, null, 0, i * 0.1);
   floats.step(herd.rafts);
   const meshes = [floats.mesh, bodies.mesh, spray.mesh];
+  let isAlive = false;
   bodies.mesh.castShadow = true;
   bodies.mesh.receiveShadow = true;
   floats.mesh.receiveShadow = true;
@@ -119,7 +120,9 @@ export function* createLions({ host }: SightHost): Building<Lions> {
         now.night,
       );
       voices.murmur(now.deltaS, HAULOUT.x, HAULOUT.z, herd.chorus);
-      if (away > ALIVE_M) return;
+      // Once more on the way out, so that nobody is left lying there with every whisker drawn.
+      if (away > ALIVE_M && !isAlive) return;
+      isAlive = away <= ALIVE_M;
       const deltaS = Math.min(0.1, now.deltaS);
       const visitor = away < 70 ? { x: now.x, y: now.y, z: now.z } : null;
       herd.step(deltaS, visitor, now.night ? 1 : 0, now.elapsedS);

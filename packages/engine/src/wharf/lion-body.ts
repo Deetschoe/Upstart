@@ -59,6 +59,8 @@ import {
 
 /** How many are drawn with everything they have. */
 const CLOSE = 16;
+/** And nobody is who is looked at from farther off than this: there he is a few points long. */
+const FINE_M = 70;
 /** From so near one sees them move in every picture; from farther off every second one does. */
 const NIGH_M = 9;
 /** Whoever is close stays so until another is closer by this much, or they would flicker. */
@@ -180,7 +182,7 @@ export function createBodies(
   const [closeUp, afar] = [stitch(true), stitch(false)];
   const near = Math.min(CLOSE, lions.length);
   const corners = new Uint32Array(near * closeUp.length + (lions.length - near) * afar.length);
-  const isClose: boolean[] = lions.map((_, i) => i < near);
+  const isClose: boolean[] = lions.map(() => false);
 
   const geometry = new BufferGeometry();
   const position = new BufferAttribute(positions, 3).setUsage(DynamicDrawUsage);
@@ -203,13 +205,15 @@ export function createBodies(
     isClose.forEach((close, i) => {
       for (const k of close ? closeUp : afar) corners[to++] = i * EACH + k;
     });
+    geometry.setDrawRange(0, to);
     index.needsUpdate = true;
   }
   join();
 
   const isNigh: boolean[] = lions.map(() => false);
-  /** Who is near enough to be drawn in full: always the same number of them. */
+  /** Who is near enough to be drawn in full: never more than so many of them. */
   const aways = lions.map((_, i) => i);
+  const metresTo = new Float32Array(lions.length);
   function rank(eyeX: number, eyeZ: number): void {
     const far = (i: number): number => {
       const lion = lions[i];
@@ -217,13 +221,17 @@ export function createBodies(
       // A bull shows his corners from farther off than a pup does.
       const metres = Math.hypot(lion.x - eyeX, lion.z - eyeZ);
       isNigh[i] = metres < NIGH_M;
+      metresTo[i] = metres;
       return (metres - (isClose[i] === true ? LOYAL_M : 0)) / lion.long;
     };
     aways.sort((a, b) => far(a) - far(b));
-    if (aways.every((i, place) => isClose[i] === place < near)) return;
+    const isFine = (i: number, place: number): boolean =>
+      place < near && (metresTo[i] ?? 0) < FINE_M + (isClose[i] === true ? LOYAL_M : 0);
+    if (aways.every((i, place) => isClose[i] === isFine(i, place))) return;
     aways.forEach((i, place) => {
-      if (isClose[i] !== place < near) isStale[i] = true;
-      isClose[i] = place < near;
+      const fine = isFine(i, place);
+      if (isClose[i] !== fine) isStale[i] = true;
+      isClose[i] = fine;
     });
     join();
   }

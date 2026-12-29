@@ -2,10 +2,11 @@
  * The people of the wharf: they hang over the railing and take pictures of the sea lions, laugh
  * when one goes in, stroll up and down the planks, and stand round whoever performs.
  *
- * One mesh. Those near the camera move every frame, the others take turns.
+ * One set of corners, drawn in as many pieces as the caller asks for. Those near the camera move
+ * every frame, the others take turns.
  */
 
-import { type BufferAttribute, DynamicDrawUsage, type Mesh } from 'three';
+import { type BufferAttribute, DynamicDrawUsage, type Mesh, Vector3 } from 'three';
 
 import { PlaceBuilder } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
@@ -14,6 +15,7 @@ import type { Building, Step } from '../sights/scene.js';
 import { meshOf, type Laid, type Origin } from '../sights/shapes.js';
 import type { Blocker } from '../world/blockers.js';
 import { buildVisitor, JOINTS, PART, PARTS } from './folk.js';
+import { inPieces } from './pieces.js';
 import type { Spot2 } from './wharf-plan.js';
 
 const SEEN_M = 170;
@@ -45,6 +47,7 @@ interface Visitor {
   /** Where in the mesh his parts end. */
   readonly ends: readonly number[];
   readonly from: number;
+  readonly piece: number;
   x: number;
   z: number;
   yaw: number;
@@ -58,7 +61,7 @@ interface Visitor {
 }
 
 export interface Crowd {
-  readonly mesh: Mesh;
+  readonly meshes: readonly Mesh[];
   /** Something funny happened over there. */
   laugh(x: number, z: number): void;
   collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
@@ -77,6 +80,8 @@ export function* createCrowd(
   at: Origin,
   laid: Laid,
   roles: readonly Role[],
+  /** Who is drawn together: those who keep to the same stretch, so that they go out of view together. */
+  pieceOf: (role: Role) => number = () => 0,
 ): Building<Crowd> {
   const roll = dice(808);
   const b = new PlaceBuilder();
@@ -103,6 +108,7 @@ export function* createCrowd(
       beat: roll() * 20,
       ends,
       from,
+      piece: pieceOf(role),
       x: x - at.x,
       z: z - at.z,
       yaw: role.yaw + laid.yawRad,
@@ -120,8 +126,26 @@ export function* createCrowd(
   const flat = Float32Array.from(position.array);
   const mesh = meshOf(host, name, geometry, at);
   mesh.castShadow = true;
-  mesh.frustumCulled = false;
+  yield;
+  const pieceAt = people.flatMap((one) =>
+    Array<number>(((one.ends.at(-1) ?? one.from) - one.from) / 3).fill(one.piece),
+  );
+  const numbers = [...new Set(people.map((one) => one.piece))].sort((one, two) => one - two);
+  const meshes = inPieces(mesh, (_x, _y, _z, triangle) => pieceAt[triangle] ?? 0);
+  const p = new Vector3();
+  meshes.forEach((one, i) => {
+    // They walk about, so what counts is everywhere they go and not where they are.
+    const spots = people
+      .filter(({ piece }) => piece === numbers[i])
+      .flatMap(({ path }) => path.map(([x, z]) => [x - at.x, z - at.z] as const));
+    const [xs, zs] = [spots.map(([x]) => x), spots.map(([, z]) => z)];
+    const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+    const [z0, z1] = [Math.min(...zs), Math.max(...zs)];
+    p.set((x0 + x1) / 2, laid.at.y - at.y + 1, (z0 + z1) / 2);
+    one.geometry.boundingSphere?.set(p, Math.hypot(x1 - x0, z1 - z0) / 2 + 2);
+  });
   const turns = new Float32Array(PARTS);
+  const seen = new Set<number>();
   let frame = 0;
   let laughS = 0;
 
@@ -233,7 +257,7 @@ export function* createCrowd(
   position.clearUpdateRanges();
 
   return {
-    mesh,
+    meshes,
     laugh(x, z): void {
       let isHeard = false;
       for (const one of people) {
@@ -258,20 +282,22 @@ export function* createCrowd(
       laughS = Math.max(0, laughS - now.deltaS);
       const eye = now.camera.position;
       frame = (frame + 1) % TURNS;
-      let isNearAny = false;
       let isAny = false;
+      seen.clear();
       position.clearUpdateRanges();
       people.forEach((one, i) => {
         const away = Math.hypot(one.x + at.x - eye.x, one.z + at.z - eye.z);
         if (away > SEEN_M) return;
-        isNearAny = true;
+        seen.add(one.piece);
         const isLively = away < LIVELY_M;
         if (!isLively && i % TURNS !== frame) return;
         live(one, now, isLively ? now.deltaS : now.deltaS * TURNS);
         pose(one, now.elapsedS);
         isAny = true;
       });
-      mesh.visible = isNearAny;
+      meshes.forEach((mesh, i) => {
+        mesh.visible = seen.has(numbers[i] ?? 0);
+      });
       if (isAny) position.needsUpdate = true;
     },
   };

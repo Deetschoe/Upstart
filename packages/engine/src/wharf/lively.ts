@@ -9,6 +9,7 @@ import { PlaceBuilder } from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Step } from '../sights/scene.js';
 import { ball, meshOf, type Origin } from '../sights/shapes.js';
+import { inPieces } from './pieces.js';
 
 /** Everything in metres of the city, and `y` over the sea. */
 export interface Flag {
@@ -33,7 +34,7 @@ export interface Hung {
   readonly farM: number;
 }
 export interface Lively {
-  readonly mesh: Mesh;
+  readonly meshes: readonly Mesh[];
   step(now: Readonly<Step>): void;
 }
 
@@ -42,6 +43,7 @@ const PUFF_S = 2.6;
 const COLUMNS = 4;
 const FLAG_M = 190;
 const POT_M = 70;
+const JUGGLER_M = 60;
 const BALLS = 4;
 /** The wind comes in from the ocean, all day long. */
 const WIND_RAD = 1.75;
@@ -156,7 +158,7 @@ export function createLively(
       add(
         juggler.x,
         juggler.z,
-        POT_M,
+        JUGGLER_M,
         (flat, out, from, to, t) => {
           // From one hand up and over into the other, and back again underneath.
           const way = (t * 0.95 + i / BALLS) % 1;
@@ -202,21 +204,30 @@ export function createLively(
   const out = position.array as Float32Array;
   const flat = Float32Array.from(out);
   const mesh = meshOf(host, name, geometry, at);
-  // It reaches from one end of the wharf to the other.
-  mesh.frustumCulled = false;
+  // The steam of the pots is nothing from afar, so it can be left out by itself.
+  const isSteam = (triangle: number): boolean =>
+    pieces.some(
+      ({ from, to, farM }) => farM === POT_M && triangle * 3 >= from && triangle * 3 < to,
+    );
+  const meshes = inPieces(mesh, (_x, _y, _z, triangle) => (isSteam(triangle) ? 1 : 0));
+  const steam = meshes[1];
+  // They reach from one end of the wharf to the other.
+  for (const one of meshes) one.frustumCulled = false;
   for (const one of pieces) one.move(flat, out, one.from, one.to, 0);
 
   return {
-    mesh,
+    meshes,
     step(now): void {
       const eye = now.camera.position;
       let isAny = false;
+      if (steam !== undefined) steam.visible = false;
       position.clearUpdateRanges();
       for (const one of pieces) {
         if (Math.abs(one.x - eye.x) > one.farM || Math.abs(one.z - eye.z) > one.farM) continue;
         one.move(flat, out, one.from, one.to, now.elapsedS);
         position.addUpdateRange(one.from * 3, (one.to - one.from) * 3);
         isAny = true;
+        if (steam !== undefined && one.farM === POT_M) steam.visible = true;
       }
       if (isAny) position.needsUpdate = true;
     },

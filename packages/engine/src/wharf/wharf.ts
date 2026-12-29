@@ -12,13 +12,14 @@ import { arcadeHall } from './arcade.js';
 import { CARS_HUNG, createBigWheel, standWheel } from './big-wheel.js';
 import { createCarousel } from './carousel.js';
 import { flagsOn, GULLS, PIER_ROLES, POLE_SPOTS, raisePoles } from './company.js';
-import { createCrowd } from './crowd.js';
+import { createCrowd, type Role } from './crowd.js';
 import { turnedBy } from './decking.js';
 import { addPiles } from './lion-floats.js';
 import { createLions, HAULOUT } from './lions.js';
 import { createLively } from './lively.js';
 import { buildMarina, dockAt, GANGWAYS } from './marina.js';
 import { arcadeFoot, pier45Solids, raisePier45 } from './pier45.js';
+import { inPieces } from './pieces.js';
 import { wayOut } from './shore.js';
 import {
   ARCH_FLAG,
@@ -41,6 +42,7 @@ import {
   PIER_43,
   PIER_45,
   SHORE_Y,
+  STANDS,
   WATER_Y,
 } from './wharf-plan.js';
 
@@ -50,8 +52,23 @@ const PLANKS: Origin = Object.freeze({ x: PIER.x, y: DECK_Y, z: PIER.z });
 /** Feet this low are wet: the bed of the bay is 0.35 m down, and whoever wades stands on it. */
 const WET_Y = WATER_Y - 0.15;
 const HALL_Y = -400;
+/** The pier is drawn in lengths of so many metres. */
+const LENGTH_M = 75;
+/** Whoever walks farther than this up and down is drawn with others who do. */
+const FAR_WALK_M = 90;
 /** The white keys, for stairs that are a keyboard. */
 const SCALE = Object.freeze([0, 2, 4, 5, 7, 9, 11]);
+
+/** The room over the counter of a crab stand: the pots, the claws in them and the loaves. */
+const GOODS = Object.freeze({ out: 0, deep: 0.85, up: 1.3, high: 0.42, seenM: 130 });
+
+/** Which visitors are drawn together: those near the street, those near the end, those who walk. */
+function companyOf({ path }: Role): number {
+  const along = path.map(([, z]) => z);
+  const [from, to] = [Math.min(...along), Math.max(...along)];
+  if (to - from > FAR_WALK_M) return 2;
+  return (from + to) / 2 < 2 * LENGTH_M ? 0 : 1;
+}
 
 function* yard(sight: SightHost, night: boolean): Building<Yard> {
   const { host } = sight;
@@ -86,7 +103,7 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
   const carousel = yield* createCarousel(host, 'wharf-carousel', { x: hx, y: DECK_Y, z: hz });
   const bigWheel = yield* createBigWheel(host, 'wharf-wheel');
   yield;
-  const onPier = yield* createCrowd(host, 'wharf-visitors', PLANKS, pier, PIER_ROLES);
+  const onPier = yield* createCrowd(host, 'wharf-visitors', PLANKS, pier, PIER_ROLES, companyOf);
   const here: Origin = { x: STREET.x, y: SHORE_Y, z: STREET.z };
   const inStreet = yield* createCrowd(
     host,
@@ -113,23 +130,45 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
   yield;
 
   const lit = [villageBuilt, streetBuilt, quayBuilt];
+  /** East of the pier is one marina, west of it the other. */
+  const sideOf = (x: number, _y: number, z: number): number =>
+    pier.into(x + STREET.x, z + STREET.z)[0] < 0 ? 0 : 1;
+  const alongPier = (x: number, _y: number, z: number): number =>
+    Math.min(3, Math.max(0, Math.floor(pier.into(x + PLANKS.x, z + PLANKS.z)[1] / LENGTH_M)));
+  /** What lies on the counters of the crab stands is a mesh by itself, for it is small. */
+  const isGoods = (x: number, y: number, z: number): boolean =>
+    Math.abs(x + STREET.x - STANDS.x - GOODS.out) < GOODS.deep &&
+    Math.abs(y + STREET.y - SHORE_Y - GOODS.up) < GOODS.high &&
+    STANDS.at.some((at) => Math.abs(z + STREET.z - at) < STANDS.wide / 2);
+  const [streetBody, ...streetArt] = meshesOf(host, 'wharf-street', streetBuilt, STREET);
+  const streetPieces =
+    streetBody === undefined ? [] : inPieces(streetBody, (x, y, z) => (isGoods(x, y, z) ? 1 : 0));
+  const goods = streetPieces[1];
+  const streetMeshes = [...streetPieces, ...streetArt];
   const buildings = [
-    ...meshesOf(host, 'wharf-village', villageBuilt, PLANKS),
-    ...meshesOf(host, 'wharf-street', streetBuilt, STREET),
+    ...meshesOf(host, 'wharf-village', villageBuilt, PLANKS).flatMap((one) =>
+      inPieces(one, alongPier),
+    ),
+    ...streetMeshes,
     ...meshesOf(host, 'wharf-quay', quayBuilt, STREET),
   ];
-  const ground = meshesOf(host, 'wharf-ground', groundBuilt, STREET);
+  yield;
+  const ground = meshesOf(host, 'wharf-ground', groundBuilt, STREET).flatMap((one) =>
+    inPieces(one, sideOf),
+  );
+  const boats = inPieces(marina.boats, sideOf);
+  yield;
   for (const mesh of [...buildings, ...ground]) mesh.receiveShadow = true;
   const meshes: Mesh[] = [
     ...lions.meshes,
     ...buildings,
     ...ground,
-    marina.boats,
+    ...boats,
     ...carousel.meshes,
     ...bigWheel.meshes,
-    onPier.mesh,
-    inStreet.mesh,
-    lively.mesh,
+    ...onPier.meshes,
+    ...inStreet.meshes,
+    ...lively.meshes,
     gulls.mesh,
   ];
 
@@ -227,6 +266,10 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
         climb = now.y < WET_Y ? wayOut(dryAt, now.x, now.z) : null;
         if (landAt(now.x, now.z) !== null) water ??= host.mixer.cueLoop('ambWater', { fadeInS: 1 });
         else hush();
+      }
+      if (goods !== undefined) {
+        const { x, z } = now.camera.position;
+        goods.visible = Math.hypot(x - STANDS.x, z - (STANDS.at[0] ?? 0)) < GOODS.seenM;
       }
       lions.step(now);
       // Somebody always finds it funny when one goes in.
