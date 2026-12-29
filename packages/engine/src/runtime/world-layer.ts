@@ -224,6 +224,8 @@ export interface FriendLine {
   readonly from: string;
   readonly text: string;
   readonly isMine: boolean;
+  /** The friend it is between the player and, or `null` for what everybody in the room gets. */
+  readonly withName: string | null;
 }
 
 /** The friends in the same city, for whoever has a phone to reach them with. */
@@ -233,8 +235,10 @@ export interface FriendsHost {
   readonly names: ReadonlyMap<PlayerId, string>;
   /** The oldest first. */
   readonly lines: readonly FriendLine[];
-  /** Sends a line. False where nobody would hear it. */
+  /** Sends a line to all of them. False where nobody would hear it. */
   say(text: string): boolean;
+  /** The same to one of them, which the others never get. */
+  tell(playerId: PlayerId, text: string): boolean;
   pins(): readonly MapPin[];
   /** Inviting and talking, as the pause menu has them. */
   entries(): readonly PauseEntry[];

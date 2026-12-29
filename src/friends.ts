@@ -12,9 +12,17 @@
 import { createNameTags, createVoiceChat, readPlaceText } from '@upstart/engine';
 import type { PauseEntry, PlayerIdentity, Runtime, VoiceChat } from '@upstart/engine';
 import type { RelayClient } from '@upstart/net';
-import { isChatEvent, isChatRefusedEvent, isSwingEvent, parseRoomCode } from '@upstart/shared';
+import {
+  isChatEvent,
+  isChatRefusedEvent,
+  isDirectEvent,
+  isDirectLostEvent,
+  isSwingEvent,
+  parseRoomCode,
+} from '@upstart/shared';
 import type {
   ChatEvent,
+  DirectEvent,
   FriendRide,
   LocalPosition,
   PlainLook,
@@ -314,6 +322,16 @@ export function startFriends(
         // A place is a line of the chat like any other, and only the phone has a map to show it on.
         runtime.announce(`${name}: ${readPlaceText(event.text)?.name ?? event.text}`, 'say');
         company.heard(name, event.text, isMine);
+      } else if (isDirectEvent(event)) {
+        // Not in the chat over the street: it is on the phone, which says that it has come.
+        if (senderId === connected.playerId) {
+          company.heard(connected.name, event.text, true, event.name);
+        } else {
+          const name = friends.get(senderId);
+          if (name !== undefined) company.heard(name, event.text, false, name);
+        }
+      } else if (isDirectLostEvent(event)) {
+        company.say('leave', 'They have left');
       } else if (isChatRefusedEvent(event)) {
         runtime.announce('Not so fast', 'error');
       } else if (isSwingEvent(event) && senderId !== connected.playerId) {
@@ -323,6 +341,13 @@ export function startFriends(
     runtime.setChatDelivery((text) => {
       if (friends.size === 0) return false;
       const line: ChatEvent = { kind: 'chat', text };
+      connected.sendEvent(line);
+      return true;
+    });
+    company.setTelling((playerId, text) => {
+      const name = friends.get(playerId);
+      if (name === undefined) return false;
+      const line: DirectEvent = { kind: 'direct', to: playerId, name, text };
       connected.sendEvent(line);
       return true;
     });
@@ -337,6 +362,7 @@ export function startFriends(
     company.setFriends(friends);
     remotePlayers.setRoster([]);
     runtime.setChatDelivery(null);
+    company.setTelling(null);
     if (microphone !== null) stopTalking();
   }
 
@@ -471,6 +497,7 @@ export function startFriends(
       stopTalking();
       connection?.dispose();
       company.setPauseEntries(() => []);
+      company.setTelling(null);
       runtime.setChatDelivery(null);
       runtime.setPingSource(null);
       tags.dispose();

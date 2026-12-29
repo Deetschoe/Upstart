@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { PlayerId } from '@upstart/shared';
 import type { FriendLine, FriendsHost } from '../runtime/world-layer.js';
 import type { MapPin } from '../ui/map-pins.js';
 import type { PhonePage, PhoneRow } from './contract.js';
-import { createPhoneTalks, FRIENDS_TALK } from './phone-talks.js';
+import { createPhoneTalks, FRIENDS_TALK, friendTalk } from './phone-talks.js';
 
 const CAFE: MapPin = { id: 'cafe a', name: 'A Cafe', kind: 'cafe', x: 10, z: 20 };
 
@@ -34,7 +35,8 @@ function harness(first: readonly PhoneRow[]) {
     revision += 1;
   });
   const said: FriendLine[] = [];
-  const names = new Map();
+  const names = new Map<PlayerId, string>();
+  const tell = vi.fn((playerId: PlayerId) => names.has(playerId));
   let version = 1;
   const friends: FriendsHost = {
     get version() {
@@ -43,6 +45,7 @@ function harness(first: readonly PhoneRow[]) {
     names,
     lines: said,
     say: () => names.size > 0,
+    tell,
     pins: () => [],
     entries: () => [],
     goTo: () => false,
@@ -65,20 +68,21 @@ function harness(first: readonly PhoneRow[]) {
   return {
     talks,
     read,
+    tell,
     comes(row: PhoneRow): void {
       rows = [row, ...rows];
       revision += 1;
     },
-    friend(text: string, isMine = false): void {
-      said.push({ id: said.length + 1, from: 'Robin', text, isMine });
+    friend(text: string, isMine = false, withName: string | null = null): void {
+      said.push({ id: said.length + 1, from: isMine ? 'Me' : 'Robin', text, isMine, withName });
       version += 1;
     },
-    enter(): void {
-      names.set(2, 'Robin');
+    enter(id = 2, name = 'Robin'): void {
+      names.set(id, name);
       version += 1;
     },
-    leave(): void {
-      names.delete(2);
+    leave(id = 2): void {
+      names.delete(id);
       version += 1;
     },
   };
@@ -125,11 +129,11 @@ describe('the conversations on the phone', () => {
   it('have the friends at the top while they are here, and know a place when they get one', () => {
     const { talks, enter, friend } = harness([letter('a', 'June', false)]);
     expect(talks.list).toHaveLength(1);
-    expect(talks.say('Hey')).toBe(false);
+    expect(talks.say(FRIENDS_TALK, 'Hey')).toBe(false);
     enter();
     friend('A Cafe @10,21');
     const [room] = talks.list;
-    expect(room).toMatchObject({ id: FRIENDS_TALK, name: 'Robin', unread: 1, canWrite: true });
+    expect(room).toMatchObject({ id: FRIENDS_TALK, role: 'Robin', unread: 1, canWrite: true });
     expect(room?.lines[0]).toMatchObject({ text: 'A Cafe', when: '9:41', place: CAFE });
     // The chat over the street has said it.
     expect(talks.take()).toMatchObject({ isShown: true, text: 'A Cafe' });
@@ -144,7 +148,42 @@ describe('the conversations on the phone', () => {
     enter();
     friend('Hey');
     leave();
-    expect(talks.list).toMatchObject([{ id: FRIENDS_TALK, name: 'Robin', canWrite: false }]);
+    expect(talks.list).toMatchObject([{ id: FRIENDS_TALK, role: 'Robin', canWrite: false }]);
+  });
+
+  it('are one with each friend, apart from the one with everybody', () => {
+    const { talks, enter, friend, tell } = harness([]);
+    enter();
+    enter(3, 'Sam');
+    expect(talks.list.map(({ id }) => id)).toEqual([FRIENDS_TALK]);
+    expect(talks.find(friendTalk('Robin'))).toMatchObject({ lines: [], canWrite: true });
+    friend('Only for you', false, 'Robin');
+    expect(talks.list.map(({ id, unread }) => [id, unread])).toEqual([
+      [FRIENDS_TALK, 0],
+      [friendTalk('Robin'), 1],
+    ]);
+    // Nothing over the street has said it, so the phone does.
+    expect(talks.take()).toMatchObject({ isShown: false, text: 'Only for you' });
+    friend('Hello all');
+    talks.read(friendTalk('Robin'));
+    expect(talks.list.map(({ unread }) => unread)).toEqual([1, 0]);
+    expect(talks.say(friendTalk('Sam'), 'Hi')).toBe(true);
+    expect(tell.mock.calls).toEqual([[3, 'Hi']]);
+  });
+
+  it('never carry a line for a friend who has gone to whoever has their number now', () => {
+    const { talks, enter, leave, friend, tell } = harness([]);
+    enter();
+    friend('Hey', false, 'Robin');
+    leave();
+    enter(2, 'Sam');
+    expect(talks.find(friendTalk('Robin'))).toMatchObject({ canWrite: false });
+    expect(talks.say(friendTalk('Robin'), 'Still there?')).toBe(false);
+    expect(tell).not.toHaveBeenCalled();
+    leave();
+    enter(5);
+    talks.say(friendTalk('Robin'), 'Back again');
+    expect(tell.mock.calls).toEqual([[5, 'Back again']]);
   });
 
   it('have what the city writes, with the place it is about', () => {

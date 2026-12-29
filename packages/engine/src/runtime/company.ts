@@ -36,8 +36,13 @@ export interface Company {
   say(icon: IconName, text: string): void;
   /** Down on the pavement near a friend. False while there is no way to go there yet. */
   goTo(playerId: PlayerId): boolean;
-  /** Somebody in the room said something, the player among them. */
-  heard(from: string, text: string, isMine: boolean): void;
+  /**
+   * Somebody in the room said something, the player among them. `withName` is the friend it is
+   * between, for what only the two of them get.
+   */
+  heard(from: string, text: string, isMine: boolean, withName?: string | null): void;
+  /** Who takes what the player says to one friend, or `null` while nobody does. */
+  setTelling(tell: ((playerId: PlayerId, text: string) => boolean) | null): void;
 }
 
 export interface CompanyHost {
@@ -96,6 +101,7 @@ export function createCompany(host: CompanyHost): CompanyInside {
   let version = 0;
   let lines: readonly FriendLine[] = [];
   let deliver: ((text: string) => boolean) | null = null;
+  let tell: ((playerId: PlayerId, text: string) => boolean) | null = null;
 
   const company: CompanyInside = {
     friends: {
@@ -109,6 +115,7 @@ export function createCompany(host: CompanyHost): CompanyInside {
         return lines;
       },
       say: (text) => deliver?.(text) === true,
+      tell: (playerId, text) => friends.has(playerId) && tell?.(playerId, text) === true,
       pins: () => company.pins(performance.now()),
       entries: () => entries(),
       goTo: (playerId) => company.goTo(playerId),
@@ -118,9 +125,17 @@ export function createCompany(host: CompanyHost): CompanyInside {
       deliver = next;
     },
 
-    heard(from, text, isMine): void {
+    setTelling(next): void {
+      tell = next;
+    },
+
+    heard(from, text, isMine, withName = null): void {
       version += 1;
-      lines = [...lines, { id: version, from, text, isMine }].slice(-MOST_LINES);
+      const next = [...lines, { id: version, from, text, isMine, withName }];
+      // Each conversation has its own end: a busy room does not push out what one friend wrote.
+      const same = next.filter((line) => line.withName === withName);
+      const oldest = same.length > MOST_LINES ? same[0] : undefined;
+      lines = oldest === undefined ? next : next.filter((line) => line !== oldest);
     },
 
     get isHere() {

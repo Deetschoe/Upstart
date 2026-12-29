@@ -14,9 +14,10 @@ import type { FriendsHost } from '../runtime/world-layer.js';
 import { icon, type IconName } from '../ui/icons.js';
 import type { PauseEntry } from '../ui/pause-menu.js';
 import { addStyle } from '../ui/paper.js';
+import { nobodyHere } from './phone-alone.js';
 import { bandOf, roundButton, type PhoneAppView } from './phone-app.js';
 import { popIn, shake } from './phone-motion.js';
-import { colourOfName } from './phone-talks.js';
+import { letterFace } from './phone-faces.js';
 import { FIELD, GO, SCREEN, TEXT_SOFT, TINT } from './phone-paint.js';
 
 const STYLE_ID = 'upstart-phone-friends-style';
@@ -26,11 +27,9 @@ const STYLE = `
 .gpr{position:absolute;inset:0;padding:var(--gph-top) 0 var(--gph-foot);display:flex;flex-direction:column}
 .gpr-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:10px 12px 18px;scrollbar-width:none}
 .gpr-one{flex:none;display:grid;grid-template-columns:50px minmax(0,1fr) auto auto;align-items:center;gap:0 9px;min-height:70px;padding:0 4px}
-.gpr-face{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;color:#fff;font-size:23px;font-weight:700;background-image:linear-gradient(rgba(255,255,255,.2),rgba(0,0,0,.1))}
 .gpr-one b{display:block;font-size:17px;line-height:1.2;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gpr-one small{font-size:14px;font-weight:550;color:${TEXT_SOFT};font-variant-numeric:tabular-nums}
 .gfp .gpr-one .gpa-round{width:44px;height:44px}
-.gpr-none{margin:auto;color:${TEXT_SOFT};opacity:.45}
 .gpr-does{flex:none;display:flex;flex-wrap:wrap;gap:9px;padding:9px 14px 12px}
 .gfp .gpr-do{flex:1 1 44%;display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 13px;border-radius:25px;background:${FIELD};color:${TINT};font-size:16px;font-weight:700}
 .gfp .gpr-do[data-main]{flex-basis:100%;background:${GO};color:${SCREEN}}
@@ -48,7 +47,7 @@ const ICONS: Readonly<Record<string, IconName>> = Object.freeze({
 export interface PhoneFriendsOptions {
   readonly friends: FriendsHost;
   readonly player: () => { readonly x: number; readonly z: number };
-  readonly onMessage: () => void;
+  readonly onMessage: (name: string) => void;
   readonly close: () => void;
   readonly focus: (node: HTMLElement) => void;
 }
@@ -71,15 +70,13 @@ export function createPhoneFriends(options: PhoneFriendsOptions): PhoneAppView {
 
   function rowOf([playerId, name]: readonly [PlayerId, string]): HTMLElement {
     const row = el('div', 'gpr-one');
-    const face = el('i', 'gpr-face', [...name][0]?.toUpperCase() ?? '');
-    face.setAttribute('aria-hidden', 'true');
-    face.style.background = colourOfName(name);
-    face.style.fontStyle = 'normal';
     const words = el('div');
     const far = el('small');
     off.set(playerId, far);
     words.append(el('b', '', name), far);
-    const message = roundButton('message', `Write to ${name}`, onMessage);
+    const message = roundButton('message', `Write to ${name}`, () => {
+      onMessage(name);
+    });
     const go = roundButton('run', `Go to ${name}`, () => {
       if (friends.goTo(playerId)) close();
       else {
@@ -89,7 +86,7 @@ export function createPhoneFriends(options: PhoneFriendsOptions): PhoneAppView {
     });
     stops.set(`message ${playerId}`, message);
     stops.set(`go ${playerId}`, go);
-    row.append(face, words, message, go);
+    row.append(letterFace(name), words, message, go);
     return row;
   }
 
@@ -133,9 +130,7 @@ export function createPhoneFriends(options: PhoneFriendsOptions): PhoneAppView {
     stops = new Map();
     body.replaceChildren(...[...friends.names].map(rowOf));
     if (friends.names.size === 0) {
-      const none = el('div', 'gpr-none');
-      none.append(icon('people', 84), el('span', 'gfc-sr', 'Nobody else is here yet.'));
-      body.append(none);
+      body.append(nobodyHere());
     }
     does.replaceChildren(...entries.map(doOf));
     measure();

@@ -9,7 +9,7 @@ import { el } from '../places/panel.js';
 import { icon, type IconName } from '../ui/icons.js';
 import { addStyle } from '../ui/paper.js';
 import { markOf, paintMark, streetColour } from './entrance-marks.js';
-import type { TalkFace } from './phone-talks.js';
+import { colourOfName, type TalkFace } from './phone-talks.js';
 
 const STYLE_ID = 'upstart-phone-faces-style';
 /** Sharp on a screen with two pixels to one, at the biggest any of them is drawn. */
@@ -21,6 +21,7 @@ const STYLE = `
 .gpf{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(20,23,31,.1);color:#fff;line-height:0;overflow:hidden}
 canvas.gpf{display:block}
 .gpf[data-plate]{border-radius:14px}
+.gpf[data-letter]{font-size:23px;font-style:normal;font-weight:700;line-height:1;background-image:linear-gradient(rgba(255,255,255,.2),rgba(0,0,0,.1))}
 `;
 
 function sheet(): {
@@ -57,11 +58,23 @@ export function iconFace(name: IconName, colour: string): HTMLElement {
   return face;
 }
 
+/** A friend as the phone knows them: the letter they begin with, in a colour of their own. */
+export function letterFace(name: string): HTMLElement {
+  addFacesStyle();
+  const face = el('i', 'gpf', [...name][0]?.toUpperCase() ?? '');
+  face.dataset['letter'] = '';
+  face.setAttribute('aria-hidden', 'true');
+  face.style.backgroundColor = colourOfName(name);
+  return face;
+}
+
 export function faceOf(face: TalkFace): HTMLElement {
   addFacesStyle();
   switch (face.kind) {
     case 'company':
       return companyPlate(face.pinId, face.colour);
+    case 'friend':
+      return letterFace(face.name);
     case 'icon':
       return iconFace(face.icon, face.colour);
     case 'person': {
