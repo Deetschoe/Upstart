@@ -325,6 +325,10 @@ the coarse ground and the index first, then near squares within 1150 m, which it
 files within 4300 m. The ground of a square is asked for before its houses (`outer/height-tiles.ts` keeps the last few), and a jump on the map waits behind the fade until it is there. Where
 none is loaded the coarse ground answers, so there is a floor everywhere.
 
+At `FOOT_Z` the city's streets go over into those of the next town. Where they cross that line is written
+down in `airport/street-ends.ts`, and a test holds it against `lanes.txt`. On the other borders `furniture.mjs`
+leaves out what would stand on top of the model's lamps and trees.
+
 Only the index, the coarse ground and the ground beside the player load behind the loading screen. The far files, the map's file,
 `lanes.txt` and the outer furniture come once the game is open, so a layer that needs one of them must do without at first.
 
