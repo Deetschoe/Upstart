@@ -39,6 +39,7 @@ export function createCoastLayer(host: WorldHost): WorldLayer {
   let now: Step | null = null;
   let offer: Spot | null = null;
   let feetY = 0;
+  let isAsking = false;
 
   const awayFrom = (x: number, z: number): number => {
     const along = Math.min(SOUTH_Z, Math.max(NORTH_Z, z));
@@ -117,7 +118,14 @@ export function createCoastLayer(host: WorldHost): WorldLayer {
       run();
       return true;
     },
-    landAt: (x, z) => near?.floorAt(x, z, feetY) ?? null,
+    landAt(x, z): number | null {
+      // Its floors ask what the hill is there, and that question comes round to here again.
+      if (near === null || isAsking) return null;
+      isAsking = true;
+      const floor = near.floorAt(x, z, feetY);
+      isAsking = false;
+      return floor;
+    },
     surfaceAt: (x, z) => near?.surfaceAt(x, z) ?? null,
     collectBlockers(x, z, radiusM, out): void {
       near?.collectBlockers(x, z, radiusM, out);

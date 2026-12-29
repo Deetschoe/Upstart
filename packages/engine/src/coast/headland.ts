@@ -95,16 +95,13 @@ function mouth(
 ): void {
   const [x0, x1] = [TUNNEL.x - CELL_M / 2, TUNNEL.x + CELL_M / 2];
   const arch = profile(z);
+  // Down both sides, then over the top from corner to corner.
   const rim = arch.map(([off, up], n): Point => {
-    if (n === 0) return [x0, foot, z];
-    if (n === arch.length - 1) return [x1, foot, z];
-    const across = Math.min(1, Math.max(0, (off + 2) / 4));
-    const isSide = up < 2;
-    return [
-      off < 0 && isSide ? x0 : off > 0 && isSide ? x1 : x0 + 4 * across,
-      isSide ? TUNNEL.floorY + up : mix(tops[0], tops[1], across),
-      z,
-    ];
+    const isWest = n < 3;
+    if (n === 3) return [TUNNEL.x, (tops[0] + tops[1]) / 2, z];
+    const x = isWest ? x0 : x1;
+    if (n === 0 || n === arch.length - 1) return [x, foot, z];
+    return [x, Math.abs(off) > TUNNEL.half ? TUNNEL.floorY + up : tops[isWest ? 0 : 1], z];
   });
   const hole = arch.map(([off, up]): Point => [TUNNEL.x + off, TUNNEL.floorY + up, z]);
   for (let n = 1; n < arch.length; n += 1) {
@@ -140,9 +137,8 @@ function face(steel: Steel, row: number, faces: 1 | -1, foot: number): void {
     const steps = Math.max(1, Math.round((Math.max(...tops) - foot) / 2.6));
     const at = (c: number, step: number): Point => {
       const top = c === col ? tops[0] : tops[1];
-      const isFree =
-        step > 0 && step < steps && Math.abs(HEADLAND.x0 + c * CELL_M - TUNNEL.x) > 2.1;
-      const out = isFree ? chance(c * 13 + step * 5 + row) * 1.7 : step === 0 ? 0.9 * chance(c) : 0;
+      const isFree = step < steps && Math.abs(HEADLAND.x0 + c * CELL_M - TUNNEL.x) > 2.1;
+      const out = isFree ? chance(c * 13 + step * 5 + row) * (step === 0 ? 0.9 : 1.7) : 0;
       return [c === col ? x0 : x1, mix(foot, Math.max(foot, top), step / steps), z + out * faces];
     };
     for (let step = 0; step < steps; step += 1) {
@@ -171,7 +167,7 @@ const daylight = (z: number): number =>
 
 function bore(steel: Steel): void {
   const stops: number[] = [];
-  for (let z: number = TUNNEL.z0; z > TUNNEL.z1 - 3.9; z -= 3) stops.push(z);
+  for (let z: number = HEADLAND.z1; z > HEADLAND.z0 + 1; z -= 3) stops.push(z);
   stops.push(HEADLAND.z0);
   const place = (z: number, [off, up]: readonly [number, number]): Point => [
     tunnelX(z) + off, TUNNEL.floorY + up, z,
@@ -239,14 +235,19 @@ export function buildHeadland(steel: Steel): Blocker[] {
   return rockSolids();
 }
 
-/** The south face is a wall for whoever stands under it, with a gap where the tunnel begins. */
+/** Its faces are walls for whoever stands under them, with a gap where the tunnel begins. */
 function rockSolids(): Blocker[] {
-  const z = HEADLAND.z1;
+  return [
+    ...faceSolids(ROWS - 1, HEADLAND.z1 - 2, HEADLAND.z1, BATHS.deckY),
+    ...faceSolids(0, HEADLAND.z0, HEADLAND.z0 + 2, 1),
+  ];
+}
+function faceSolids(row: number, minZ: number, maxZ: number, over: number): Blocker[] {
   return Array.from({ length: COLS - 1 }, (_, col) => {
     const [x0, x1] = [HEADLAND.x0 + col * CELL_M, HEADLAND.x0 + (col + 1) * CELL_M];
-    const maxY = Math.min(cornerY(col, ROWS - 1), cornerY(col + 1, ROWS - 1)) - 0.4;
-    return { minX: x0, maxX: x1, minZ: z - 2, maxZ: z, maxY };
-  }).filter(({ minX, maxX, maxY }) => maxY > BATHS.deckY && !(minX < TUNNEL.x && maxX > TUNNEL.x));
+    const maxY = Math.min(cornerY(col, row), cornerY(col + 1, row)) - 0.4;
+    return { minX: x0, maxX: x1, minZ, maxZ, maxY };
+  }).filter(({ minX, maxX, maxY }) => maxY > over && !(minX < TUNNEL.x && maxX > TUNNEL.x));
 }
 
 /** The tunnel from inside. */

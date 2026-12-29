@@ -11,7 +11,7 @@ import { createMirror } from '../sights/mirror.js';
 import type { Building } from '../sights/scene.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
-import { BATHS, RUIN_POOLS, SEA_ROCKS, TUNNEL, isIn, type Box } from './coast-plan.js';
+import { BATHS, RUIN_POOLS, SEA_ROCKS, TUNNEL, VIEWER, isIn, type Box } from './coast-plan.js';
 import { buildHeadland, isInTunnel, rockY, tunnelRoom } from './headland.js';
 import { boulder } from './masonry.js';
 import { blend, chance, mix, shade, type CoastPart } from './part.js';
@@ -105,6 +105,28 @@ function* pathDown(steel: Steel, groundAt: (x: number, z: number) => number): Bu
   }
 }
 
+/** Low scrub on the slopes of the bowl, and earth where nothing holds. */
+function scrub(steel: Steel, groundAt: (x: number, z: number) => number): void {
+  const isWay = (x: number, z: number): boolean =>
+    WAYS.some((way) =>
+      way.some((b, n) => {
+        const a = way[n - 1];
+        if (a === undefined) return false;
+        const [ux, uz] = [b[0] - a[0], b[2] - a[2]];
+        const t = Math.min(1, Math.max(0, ((x - a[0]) * ux + (z - a[2]) * uz) / (ux * ux + uz * uz))); // prettier-ignore
+        return Math.hypot(x - a[0] - ux * t, z - a[2] - uz * t) < 4.4;
+      }),
+    );
+  for (let n = 0; n < 190; n += 1) {
+    const [x, z] = [mix(-8286, -8206, chance(n + 0.5)), mix(-206, -62, chance(n + 60.5))];
+    const y = groundAt(x, z);
+    if (y < 5.4 || isWay(x, z) || Math.hypot(x - VIEWER.x, z - VIEWER.z) < 9) continue;
+    const r = 0.9 + chance(n + 7) * 1.9;
+    const ink = blend(0x55652f, 0x8a8148, chance(n + 11));
+    boulder(steel, [x, y - 0.5, z], r, r * 0.75 + 0.3, ink, n * 13);
+  }
+}
+
 /** A cypress the wind has killed, over the path. */
 function deadTree(steel: Steel, [x, y, z]: Point): void {
   const grow = (
@@ -138,6 +160,7 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   yield;
   seaRocks(steel);
   yield* pathDown(steel, groundAt);
+  scrub(steel, groundAt);
   deadTree(steel, [-8213, groundAt(-8213, -92), -92]);
   yield;
   const old = new Steel(POINT_ORIGIN);
