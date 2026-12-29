@@ -15,8 +15,12 @@ interface Manner {
   readonly rank: number;
   /** Seconds before this happening again is worth another remark. Asked for, always. */
   readonly restS: number;
+  /** How often it is worth one at all, of the times it happens. Always, unless it says so. */
+  readonly odds?: number;
 }
 
+/** A catchphrase is funny now and then. After every single jump it is not. */
+const NOW_AND_THEN = 0.3;
 const ASKED: Manner = { rank: 2, restS: 0 };
 const MANNERS: Readonly<Record<Situation, Manner>> = Object.freeze({
   hello: ASKED,
@@ -24,16 +28,16 @@ const MANNERS: Readonly<Record<Situation, Manner>> = Object.freeze({
   reply: ASKED,
   cheeky: ASKED,
   compliment: ASKED,
-  bump: { rank: 1, restS: 12 },
-  nearMiss: { rank: 1, restS: 25 },
+  bump: { rank: 1, restS: 12, odds: NOW_AND_THEN },
+  nearMiss: { rank: 1, restS: 25, odds: NOW_AND_THEN },
   hit: { rank: 3, restS: 7 },
   fightWon: { rank: 3, restS: 6 },
   fightLost: { rank: 4, restS: 6 },
   steal: { rank: 2, restS: 4 },
-  crash: { rank: 1, restS: 15 },
-  coffee: { rank: 1, restS: 20 },
-  money: { rank: 1, restS: 45 },
-  landing: { rank: 1, restS: 20 },
+  crash: { rank: 1, restS: 15, odds: NOW_AND_THEN },
+  coffee: { rank: 1, restS: 20, odds: NOW_AND_THEN },
+  money: { rank: 1, restS: 45, odds: NOW_AND_THEN },
+  landing: { rank: 1, restS: 20, odds: NOW_AND_THEN },
 });
 
 /** Between two remarks nobody asked for, whatever they are about. */
@@ -167,14 +171,16 @@ export function createPlayerVoice(options: PlayerVoiceOptions): PlayerVoice {
     say(situation) {
       if (disposed) return 0;
       const at = now();
-      const { rank, restS } = MANNERS[situation];
+      const { rank, restS, odds = 1 } = MANNERS[situation];
       if (speaking !== null && at < speaking.untilS && rank <= speaking.rank) return 0;
       const asked = restS === 0;
       if (!asked) {
         if (at - (saidAt.get(situation) ?? -Infinity) < restS) return 0;
         // Somebody being hit may say so however chatty they have been.
         if (rank < 3 && at - unaskedAt < QUIET_S) return 0;
+        // Letting it pass counts as well: a near miss lasts for frames, and each would ask again.
         saidAt.set(situation, at);
+        if (odds < 1 && random() >= odds) return 0;
         unaskedAt = at;
       }
       return speak(situation, rank, asked ? LATE_ASKED_S : LATE_S);

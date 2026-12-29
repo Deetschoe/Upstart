@@ -11,7 +11,7 @@ import { createVoiceSettings } from './voice-settings.js';
 const SITUATIONS = Object.keys(VOICE_LINES) as Situation[];
 const settle = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
 
-function rig(loadClip?: (url: string) => Promise<Clip | null>) {
+function rig(loadClip?: (url: string) => Promise<Clip | null>, random?: () => number) {
   const at = { s: 100 };
   const played: string[] = [];
   const stopped = vi.fn();
@@ -30,6 +30,7 @@ function rig(loadClip?: (url: string) => Promise<Clip | null>) {
     settings,
     now: () => at.s,
     onSpeak,
+    ...(random === undefined ? {} : { random }),
   });
   return { at, played, stopped, settings, load, voice, onSpeak, clipOf };
 }
@@ -49,13 +50,33 @@ describe('createPlayerVoice', () => {
   it('never says the same line twice running, and gets round to all of them', async () => {
     const { voice, at, played } = rig();
     for (let time = 0; time < 60; time += 1) {
-      voice.say('bump');
+      voice.say('hit');
       await settle();
       at.s += 30;
     }
     expect(played).toHaveLength(60);
     expect(played.some((url, index) => url === played[index - 1])).toBe(false);
-    expect(new Set(played).size).toBe(VOICE_LINES.bump.length);
+    expect(new Set(played).size).toBe(VOICE_LINES.hit.length);
+  });
+
+  it('has a catchphrase for about three landings in ten, and an ow for every punch', () => {
+    let seed = 7;
+    const random = (): number => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
+    const { voice, at } = rig(undefined, random);
+    const share = (situation: Situation): number => {
+      let said = 0;
+      for (let time = 0; time < 1000; time += 1) {
+        if (voice.say(situation) > 0) said += 1;
+        at.s += 60;
+      }
+      return said / 1000;
+    };
+    for (const situation of ['landing', 'nearMiss', 'bump', 'crash', 'coffee', 'money'] as const) {
+      expect(share(situation)).toBeGreaterThan(0.24);
+      expect(share(situation)).toBeLessThan(0.36);
+    }
+    expect(share('hit')).toBe(1);
+    expect(share('hello')).toBe(1);
   });
 
   it('finishes one line before another, unless the second matters more', async () => {
@@ -73,7 +94,7 @@ describe('createPlayerVoice', () => {
   });
 
   it('does not remark on everything', async () => {
-    const { voice, at } = rig();
+    const { voice, at } = rig(undefined, () => 0);
     expect(voice.say('crash')).toBeGreaterThan(0);
     await settle();
     at.s += 5;
