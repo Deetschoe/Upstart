@@ -304,11 +304,11 @@ that the shaders, the walls, the lanes and the map treat them alike. `scripts/ou
 | `furniture.mjs`, `map.mjs` | Trees, lamps and benches in one file; what the map draws in another                      |
 
 After a bake come `furniture.mjs`, `map.mjs` and `scripts/traffic/bake-lanes.mjs whole`, in this order. `outer/city.ts` fetches
-the coarse ground, the index and the far files round the player first, near squares within 1150 m, and gives
-them back at 1450 m. The ground of a square is asked for before its houses (`outer/height-tiles.ts` keeps the last few), and a jump on the map waits behind the fade until it is there. Where
+the coarse ground and the index first, then near squares within 1150 m, which it gives back at 1450 m, and far
+files within 4300 m. The ground of a square is asked for before its houses (`outer/height-tiles.ts` keeps the last few), and a jump on the map waits behind the fade until it is there. Where
 none is loaded the coarse ground answers, so there is a floor everywhere.
 
-Only the index, the coarse ground and the ground beside the player load behind the loading screen. The map's file,
+Only the index, the coarse ground and the ground beside the player load behind the loading screen. The far files, the map's file,
 `lanes.txt` and the outer furniture come once the game is open, so a layer that needs one of them must do without at first.
 
 **What is inside a block** is `layYards` in `outer/bake/yards.ts`: stone from the kerb to the front doors, gardens
