@@ -223,7 +223,7 @@ function stairs(steel: Steel): Blocker[] {
   for (const z of [z0 - 0.15, z1 + 0.15]) {
     for (let n = 0; n < 7; n += 1) {
       const [a, b] = [mix(x0, x1, n / 7), mix(x0, x1, (n + 1) / 7)];
-      solids.push(wallPiece(steel, [a, z], [b, z], 0.3, stairsY(a) - 2.6, [stairsY(a) + 0.95, stairsY(b) + 0.95], CREAM)); // prettier-ignore
+      solids.push(wallPiece(steel, [a, z], [b, z], 0.3, stairsY(a) - 7.5, [stairsY(a) + 0.95, stairsY(b) + 0.95], CREAM)); // prettier-ignore
     }
   }
   return solids;
