@@ -5,8 +5,8 @@
  * Three draws. The first two are everything that is behind the city from wherever one stands: the
  * land, drawn right after the sky, and the fog on it, drawn after the world. Their depth is folded
  * in behind the world's (`./far-shader.ts`), so that whatever is in the world comes in front of
- * them. The last is what stands in the water close by, the islands and the bridges, and takes its
- * place among the houses like any house.
+ * them. The last is what stands in the water close by, the islands and the bridges, and the mast on
+ * its hill, and takes its place among the houses like any house.
  *
  * Where the game has land of its own the hills in here sink away as one gets near (`./far-shader.ts`).
  */
@@ -244,8 +244,8 @@ export function drawFarLand(): {
   for (const { line, topM, swellM } of SHEETS) fog.fog(line, topM, swellM, 95);
   drawFarTowns(behind);
   drawDowntown(behind);
-  drawMast(behind);
   drawBridges(near);
+  drawMast(near);
   return { behind, fog, near };
 }
 

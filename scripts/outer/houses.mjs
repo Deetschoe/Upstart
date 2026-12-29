@@ -29,6 +29,12 @@ const STRAIGHT_M = 0.55;
 const LEAST_M2 = 14;
 const LEAST_YARD_M2 = 80;
 const LEAST_HIGH_M = 2.2;
+/**
+ * The survey has masts, chimneys and lift shafts for houses too. As a block with windows the one on
+ * the hill over the Castro was a tower of sixty floors; `bay/far-places.ts` draws the mast it is.
+ */
+const MOST_HIGH_M = 100;
+const MOST_SLENDER = 3.5;
 /** As far in from the model's edge as `seams.mjs` notes its roofs, less the longest house. */
 const RIM_M = 95;
 /** A house the model has none of has less than this of it under a roof of the model. */
@@ -193,6 +199,7 @@ for (let page = 0; ; page += 1) {
       );
       const area = Math.abs(areaOf(ring));
       if (ring.length < 3 || area < LEAST_M2) continue;
+      if (high > MOST_HIGH_M || high > MOST_SLENDER * Math.sqrt(area)) continue;
       const centre = centreOf(ring);
       const isRim = isMissing(ring, centre);
       if (!isRim) {

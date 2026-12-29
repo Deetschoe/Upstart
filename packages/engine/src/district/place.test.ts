@@ -15,7 +15,7 @@ import { deckOf, onParklet, parklets, parkletSolids } from './parklets.js';
 import { createPlace } from './place.js';
 import {
   ALLEY, bareHeightAt, CROSSINGS, inPark, inRegion, kindAt, lotsOf, PARK, STREETS_EW, STREETS_NS, toPlan, toWorld,
-  VALENCIA_U,
+  VALENCIA_U, yardsOf,
 } from './plan.js'; // prettier-ignore
 
 const city = createPlace(false);
@@ -44,6 +44,25 @@ describe('the plan of the south Mission', () => {
     expect(PARK.maxV).toBeLessThan(street('20th'));
     // 19th stops at the park on both sides and does not run through it.
     expect(kindAt((PARK.minU + PARK.maxU) / 2, street('19th'))).toBe('park');
+  });
+
+  it("leaves something behind the houses that is nobody else's", () => {
+    const yards = yardsOf();
+    expect(yards.length).toBeGreaterThan(200);
+    const middles = lotsOf().map(({ corners }) => [
+      corners.reduce((sum, corner) => sum + corner[0], 0) / 4,
+      corners.reduce((sum, corner) => sum + corner[1], 0) / 4,
+    ]);
+    for (const { minU, maxU, minV, maxV } of yards) {
+      const inU = (part: number): number => minU + (maxU - minU) * part;
+      const inV = (part: number): number => minV + (maxV - minV) * part;
+      for (const [u, v] of [[0.5, 0.5], [0.05, 0.05], [0.95, 0.05], [0.05, 0.95], [0.95, 0.95]] as const) {
+        expect(kindAt(inU(u), inV(v))).toBe('yard');
+      } // prettier-ignore
+      expect(middles.some(([u = 0, v = 0]) => u > minU && u < maxU && v > minV && v < maxV)).toBe(
+        false,
+      );
+    }
   });
 
   it('puts no house on a street, in the park or into another', () => {

@@ -175,6 +175,8 @@ The model's own search for a street knows none of this, so `arrival.ts` finds th
 It is nine squares and the park, one mesh each, in the shared `buildings` material.
 Where the city model's last streets stop short of it, `sfMission` in `render/sf-ground-shader.ts` paints the
 missing road and pavement on the model's own land, and `BARE` in `plan.ts` lists the frontages it left empty.
+`yardsOf` in `plan.ts` says what lies behind the houses: `mesh.ts` lays one patch of ground for each garden, and
+puts floors, sheds and trees on it only close by.
 
 **The Mission ends in fog.** `district/edge.ts` says where, and turns walkers, flyers and cars back round.
 `render/edge-fog.ts` adds the bank to three's own fog chunks, so it is not a thing in the scene and costs
@@ -207,6 +209,10 @@ painted behind, so the shore is cut off where the water begins and gets its foam
 The hill it starts from is the outer city's, levelled for the toll plaza in `outer/areas/bridge.ts`, and the city's
 streets end where the plaza begins. Its two carriageways are two one-way `roads()` of three lanes, so the city's
 traffic goes on over it.
+
+**What is behind the camera is not sent.** A square is one draw however little of it is in the picture. `world/sf-near.ts`
+sorts its triangles once by where they lie and which way they look, and draws only those that can be in view, for the squares
+close by and for `district/`. What casts a shadow is drawn whole. Further off, `world/sf-facing.ts` leaves out what faces away.
 
 **Street art is in the wall shader** (`render/street-art.ts`), picked by the wall's own number. How much
 there is depends on the quarter. `keepDoorsClean` keeps it off the companies' doors.

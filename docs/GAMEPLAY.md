@@ -1506,8 +1506,8 @@ low flight. The pause menu adds **Bring the car here**, which parks it in the ro
 kerb, and **Go to the nearest street**. Nothing the player reads there mentions a command.
 
 The export has no water, only a flat sheet where the Bay is. `world/sf-sea.ts` makes the sheet, and
-everything past the edge of the model, waist-deep sea. You can wade or fly; vehicles stop at the
-shore. There is no swimming.
+everything past the edge of the model, waist-deep sea. The lakes outside the model are knee-deep
+(`outer/map-land.ts`). You can wade or fly; vehicles stop at the shore. There is no swimming.
 
 The static build ships the city files, so Online Mode works there as well. If they cannot be fetched
 the loading screen says Online Mode is unavailable and offers the way back.

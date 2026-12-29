@@ -6,7 +6,8 @@
  * hundred metres off, the side a square is seen from hardly changes, so they can be left out
  * beforehand: one list of triangles for each of {@link SIDES} directions and {@link RINGS_M}
  * distances, made the first time the square is seen from there. It leaves out only what faces away
- * from *everywhere* on that side, so the picture is the same to the pixel.
+ * from *everywhere* on that side, so the picture is the same to the pixel. The copy for close by has
+ * a list that follows the camera instead, see `sf-near.ts`.
  */
 
 import {
@@ -22,6 +23,8 @@ import {
   type GeometryGroup,
   type Mesh,
 } from 'three';
+
+import { letGo, NearList } from './sf-near.js';
 
 /** Directions a square is seen from. More would leave out a little more and keep more lists. */
 export const SIDES = 24;
@@ -209,6 +212,9 @@ interface Copy {
   readonly made: Map<number, BufferGeometry>;
   /** What the mesh is drawn from now: a view, or `null` for the whole copy. */
   view: number | null;
+  /** The copy for close by, and its list as long as it is the one that is shown. */
+  readonly isClose: boolean;
+  near: NearList | null;
 }
 
 /** Tells how long a list took that {@link mayMake} allowed. */
@@ -233,8 +239,12 @@ export function mayMake(nowMs: number): boolean {
 export class CitySquare extends LOD {
   private readonly copies: Copy[] = [];
 
-  /** Takes the copies in hand, once the square stands where it will stay. */
-  settle(meshes: readonly Mesh[]): void {
+  /**
+   * Takes the copies in hand, once the square stands where it will stay.
+   *
+   * @param close Which of them is the one for close by.
+   */
+  settle(meshes: readonly Mesh[], close: Mesh | null = null): void {
     for (const mesh of meshes) {
       const whole = mesh.geometry;
       whole.computeBoundingSphere();
@@ -242,7 +252,8 @@ export class CitySquare extends LOD {
       if (whole.boundingSphere !== null) {
         middle.copy(whole.boundingSphere.center).applyMatrix4(mesh.matrixWorld);
       }
-      this.copies.push({ mesh, whole, middle, made: new Map(), view: null });
+      const isClose = mesh === close;
+      this.copies.push({ mesh, whole, middle, made: new Map(), view: null, isClose, near: null });
     }
   }
 
@@ -262,7 +273,9 @@ export class CitySquare extends LOD {
     super.update(camera);
     eye.setFromMatrixPosition(camera.matrixWorld);
     for (const copy of this.copies) {
-      if (copy.mesh.visible) {
+      if (copy.isClose) {
+        follow(copy, camera);
+      } else if (copy.mesh.visible) {
         const view = viewOf(copy.middle, eye);
         if (view !== copy.view) {
           draw(copy, view);
@@ -279,7 +292,32 @@ export class CitySquare extends LOD {
   }
 }
 
+/** Draws the close copy without what is behind the camera, and lets the list go with the square. */
+function follow(copy: Copy, camera: Camera): void {
+  const { mesh, whole } = copy;
+  if (!mesh.visible) {
+    dropNear(copy);
+    return;
+  }
+  if (copy.near === null) {
+    const nowMs = performance.now();
+    if (!mayMake(nowMs)) return;
+    copy.near = new NearList(whole, mesh.matrixWorld);
+    mesh.geometry = copy.near.geometry;
+    madeIn(performance.now() - nowMs);
+  }
+  copy.near.look(camera);
+}
+
+function dropNear(copy: Copy): void {
+  if (copy.near === null) return;
+  copy.mesh.geometry = copy.whole;
+  copy.near.dispose();
+  copy.near = null;
+}
+
 function freeLists(copy: Copy): void {
+  dropNear(copy);
   draw(copy, null);
   for (const geometry of copy.made.values()) {
     letGo(geometry);
@@ -313,14 +351,6 @@ function draw(copy: Copy, view: number | null): void {
       break;
     }
   }
-}
-
-/** Frees a list and only the list: three frees whatever the geometry still has in hand. */
-function letGo(geometry: BufferGeometry): void {
-  for (const name of Object.keys(geometry.attributes)) {
-    geometry.deleteAttribute(name);
-  }
-  geometry.dispose();
 }
 
 /** The same corners as the whole copy, which stay on the graphics card once, and a shorter list. */

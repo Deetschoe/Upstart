@@ -30,6 +30,21 @@ describe('the sea round San Francisco', () => {
     expect(sea.isSea?.(-30, 20)).toBe(true);
   });
 
+  it('is up on a hill as well, where there is a lake, and the shore of it slopes', () => {
+    const depthAt = (x: number): number => Math.max(0, Math.min(0.6, (10 - x) / 5));
+    const lake = withSfSea(land, () => false, depthAt);
+    expect(lake.heightAt(2, 20)).toBeCloseTo(39.4);
+    expect(lake.isSea?.(2, 20)).toBe(true);
+    expect(lake.heightAt(15, 20)).toBe(40);
+    expect(lake.isSea?.(15, 20)).toBe(false);
+    let at = { x: 3, z: 20 };
+    for (let step = 0; step < 100; step += 1) {
+      const to = { x: at.x + 0.1, z: at.z };
+      at = resolveSfWalk(lake, at, to, lake.heightAt(at.x, at.z), 0.35);
+    }
+    expect(at.x).toBeGreaterThan(12);
+  });
+
   it('lets a wader out over a low shore, and not up a high quay', () => {
     const wade = (field: SfHeightfield): number => {
       let at = { x: 70, z: 20 };

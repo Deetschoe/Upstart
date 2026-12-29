@@ -115,10 +115,12 @@ vec4 bayVeil(vec3 at, float away, float now, vec3 air) {
     float eyeY = max(cameraPosition.y, ${f(STREETS_M)});
     // Its front is no straight line either: it reaches into some streets and not yet into others.
     float worn = 190.0 * swell * smoothstep(250.0, 1000.0, away);
-    float way = at.z - cameraPosition.z;
+    // Over the way that is asked about, worn front and all: over the bare one it grew without end
+    // where somebody looks due east or west, and the bank had a cut from top to bottom there.
+    float way = at.z - cameraPosition.z + worn;
     way = abs(way) < 1.0 ? 1.0 : way;
     float from = cameraPosition.z + north;
-    float south = (baySouth(from + way + worn) - baySouth(from)) / way * ${f(1 / SOUTH_SIGHT_M)};
+    float south = (baySouth(from + way) - baySouth(from)) / way * ${f(1 / SOUTH_SIGHT_M)};
     float top = mix(${f(SOUTH_TOP_M)}, ${f(SUNSET_BANK.topM)}, sunset) + 20.0 * swell;
     south *= clamp((top - min(atY, eyeY)) / max(abs(atY - eyeY), 1.0), 0.0, 1.0);
     clear = exp(-away * south);

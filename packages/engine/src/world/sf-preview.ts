@@ -46,6 +46,7 @@ import {
   disposeOf,
   inSquares,
   isFarthest,
+  levelOf,
   restyle,
   unpackCity,
 } from './sf-squares.js';
@@ -298,9 +299,10 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
   const victorians = raiseVictorians(root);
   const squares = root.children.filter((square) => square instanceof CitySquare);
   for (const square of squares) {
-    square.settle(
-      square.children.filter((copy) => copy instanceof Mesh && !isFarthest(copy)) as Mesh[],
-    );
+    const copies = square.children.filter(
+      (copy) => copy instanceof Mesh && !isFarthest(copy),
+    ) as Mesh[];
+    square.settle(copies, copies.find(({ name }) => levelOf(name) === 0) ?? null);
   }
   const box = new Box3();
   let triangles = 0;

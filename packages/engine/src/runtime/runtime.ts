@@ -2062,7 +2062,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   function showSfPreview(preview: SfPreview, street = false): void {
     tyreSmoke.clear();
-    const heightfield = withSfSea(preview.heightfield, preview.isRoad);
+    const heightfield = withSfSea(
+      preview.heightfield,
+      preview.isRoad,
+      // The map comes some time after the first ground does. Till then a lake is as firm as a lawn.
+      (x, z) => preview.outer?.map?.lakeDepthAt(x, z) ?? 0,
+    );
     const laid = withLaidGround(heightfield, (x, z) => layers?.landAt(x, z) ?? null);
     sfPreview = { ...preview, heightfield, laid };
     scene.add(preview.root);

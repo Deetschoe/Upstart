@@ -45,8 +45,17 @@ export function isSunkBridge(x: number, z: number): boolean {
   return x > minX && Math.abs(off) < halfM;
 }
 
-/** The same city, with somewhere to get wet. */
-export function withSfSea(field: SfHeightfield, isRoad: SfRoadTest): SfHeightfield {
+/**
+ * The same city, with somewhere to get wet.
+ *
+ * @param lakeDepthAt How deep the water of a lake is, metres. It lies on a hill and is painted on it,
+ *   so the heights know nothing of it. Nought where there is none.
+ */
+export function withSfSea(
+  field: SfHeightfield,
+  isRoad: SfRoadTest,
+  lakeDepthAt: (x: number, z: number) => number = () => 0,
+): SfHeightfield {
   const maxX = field.minX + field.cols * field.cellM;
   const maxZ = field.minZ + field.rows * field.cellM;
   const isOutside = (x: number, z: number): boolean =>
@@ -64,10 +73,10 @@ export function withSfSea(field: SfHeightfield, isRoad: SfRoadTest): SfHeightfie
     isLowShore(x, z + field.cellM);
   return {
     ...field,
-    isSea: (x, z) => isOutside(x, z) || isSheet(x, z),
+    isSea: (x, z) => isOutside(x, z) || isSheet(x, z) || lakeDepthAt(x, z) > 0,
     heightAt(x, z): number {
       if (isOutside(x, z)) return OPEN_SEA_FLOOR_Y;
-      if (!isSheet(x, z)) return field.heightAt(x, z);
+      if (!isSheet(x, z)) return field.heightAt(x, z) - lakeDepthAt(x, z);
       return hasStones(x, z) ? STONES_Y : SF_SEA_FLOOR_Y;
     },
   };
