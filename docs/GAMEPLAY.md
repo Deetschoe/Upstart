@@ -64,6 +64,7 @@ Until somebody is invited there is no connection at all.
 - Traffic, jobs, money and your car are your own. A friend cannot get into it or knock you down.
 - Write to one of them, or to everybody, from **Messages** on the phone, or press the bubble beside a
   friend in **Friends**. What is written to one friend reaches nobody else.
+- Slowing time slows your own city and nobody else's: see _Slowed time_.
 - **Talk** turns the microphone on for friends near you, **New link** closes the old link to newcomers.
 - When the connection goes, one line says so and the city goes on. It comes back by itself.
 
@@ -86,6 +87,7 @@ Until somebody is invited there is no connection at all.
 | `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it                                                 |
 | `/`       | Chat, with the slash already typed. Straight to a command                                                  |
 | `Z`       | **Look behind you**, held. On foot, flying, driving, and in a Waymore — see below                          |
+| `F`       | **Focus**: slow time down, and up again — see below                                                        |
 | `M`       | **Map.** Drag it, zoom it, search it, and in Online Mode go where you click — see below                    |
 | `P`, `8`  | **Phone**, in Story Mode and Online Mode — see _Story Mode and work in the city_                           |
 | `B`       | **Place a building** in front of you — see _Building_ below                                                |
@@ -125,6 +127,7 @@ pad in use, and go back to keys at the next key press.
 | D-pad up / down     | Place / turn a building            | Place / turn a building    | Down: inventory                                                      |
 | R3, tapped          | Remove a building                  | Remove a building          | —                                                                    |
 | R3, held            | Look behind you                    | Look behind you            | Look behind you                                                      |
+| L3 and R3 together  | **Slow time** down, and up again   | The same                   | The same                                                             |
 | Options             | Pause menu                         | Pause menu                 | Pause menu                                                           |
 | Create, or touchpad | Map. Create held: the **phone**    | Map                        | Map. Create held: the phone                                          |
 
@@ -143,6 +146,37 @@ before, the mouse and right stick are ignored until it ends, and traffic and peo
   over the roof instead of into the car. In a Waymore it is the view out of the back.
 - Pause, the bag, chat, any panel, builder mode, dying and losing the window end it, and it stays
   ended until the button is pressed again (`camera/look-back.ts`).
+
+### Slowed time
+
+Press `F`, or L3 and R3 together, and the city goes at a quarter of its speed until you press it
+again. There is no meter and no wait. It works on foot, flying, at the wheel, in rooms and in the
+back of a Waymore. In the controls it is called Focus; in code it is `slowTime`, because focus was
+already the word for looking at one person.
+
+| Clock  | Pace | What goes by it                                                                                                    |
+| ------ | ---- | ------------------------------------------------------------------------------------------------------------------ |
+| World  | 0.25 | People, traffic, police, animals, weather, things thrown and knocked over, the Story clock, the timers of missions |
+| Player | 0.4  | You, what you drive, boost, punches, getting sober                                                                  |
+| Real   | 1    | The camera, menus, map, phone, hints, friends, the network, San Francisco's own time in Online Mode                |
+
+- Both ease in and out over `SLOW_EASE_S`, 0.35 s (`gameplay/slow-time.ts`). The frame hands out
+  shorter steps, never fewer, so physics is finer in there and the picture as smooth as before.
+- **Two sticks are three buttons.** Both down within `CHORD_MS`, 200 ms, slow time, and neither
+  does its own thing: no building is removed, nobody looks back, and a sprint that L3 had begun is
+  over. Nothing more happens until both are up.
+- **The picture** loses its colour, all but the reds: brake lights, signals, sirens. The edges
+  close in, and a ring runs out from the middle, or back into it. It is a few lines in the step
+  that finishes the picture anyway (`render/slow-look.ts`), so it costs no pass and the HUD keeps
+  its colours. Reduced motion has no ring.
+- **A small stopwatch** at the bottom says that it is on (`hud/slow-sign.ts`). A hint names the
+  keys once ever: after a minute of play or when the police are first after you, and not at all to
+  somebody who has already done it.
+- **It ends by itself** when you die, are arrested, sleep, go through a door that takes you
+  somewhere, travel, build from above, open the pause menu or leave the window. It does not come
+  back on its own. The bag, the map and the phone leave it on.
+- **With friends** only your own city slows. They see you move slowly and are not slowed
+  themselves; you see them at their own speed. What is sent says how fast you really get along.
 
 **Holding L2 on foot changes two buttons.** Cross says hello and Square something cheeky; nothing
 is jumped over or eaten while it is held. See _Talking to people_. It was the held sprint, which
@@ -1125,11 +1159,17 @@ Voice chat does not follow; only the game's own sounds do.
 
 **Two sets of sounds.** The dozen in the table below came first and ship with the first load, except
 the engine loop (`content/sounds/early/car-driving.mp3`), fetched when the first car is near. The
-other 310 are **cues**: `audio/cues.ts` names 144 of them, each with how many takes it has, how
+other 313 are **cues**: `audio/cues.ts` names 147 of them, each with how many takes it has, how
 loud, how far it carries and, in words, what sets it off. That file is the list to read. A take is
 an mp3 in `content/sounds/`. Playing one is `mixer.cue('punch', { at: { x, z } })`, and
 `mixer.cueLoop('burnout')` hands back something to turn up, down and off. `cue` answers whether it
 played, so a caller can fall back on the older sound: `if (!mixer.cue('x')) mixer.play('y')`.
+
+**Slowed time slows the sound with it.** Everything of the world goes through one tape
+(`audio/tape.ts`, `audio/slow-room.ts`): engines, feet, voices, the street and the music of a chase
+run at the player's 0.4, so they drop in pitch as well, behind a low-pass and with a large room round
+them. Over it are three cues of its own: `focusIn` sinks, `focusOut` rises, and `focusHum` is a low
+hum with a heartbeat for as long as it lasts. Menus sound as always.
 
 **None of it is in the first load.** `layers/sound-layer.ts` asks for the groups two seconds after
 the first frame, the airport's only near the airport, and the loops only while heard. Until a group
