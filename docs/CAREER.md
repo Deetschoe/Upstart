@@ -168,7 +168,7 @@ memory and says so once. Later versions step forward one at a time in `save.ts`.
 - Working at a café table pays nothing in a career. The job is at the desk that hired the player.
 - Nobody flies in a career: a round would be over in seconds.
 - Four invented companies were renamed because real ones had their first names. The ids stayed.
-- Home is on Valencia Street, between 21st and 22nd. Piano By Noon is on Mission Street near 18th, 780 m
+- Home is on Valencia Street. Piano By Noon is on Mission Street near 18th, 780 m
   from the bed as the crow flies, and the player's own car stands at the kerb: the first way to work is short.
 
 ## Sixty days, two hundred players of each kind
