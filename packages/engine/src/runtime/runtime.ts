@@ -4277,6 +4277,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     world: 'mission',
     held: false,
     detached: false,
+    steerX: 0,
+    steerZ: 0,
     player: layerPlayer,
     ride: null,
     car: null,
@@ -4848,9 +4850,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         ? STILL_INTENT
         : layers?.isSittingDown === true
           ? onAChair(typed)
-          : map.open
-            ? besideTheMap(typed)
-            : typed;
+          : layers?.isSteering === true
+            ? { ...onAChair(typed), x: 0, z: 0 }
+            : map.open
+              ? besideTheMap(typed)
+              : typed;
+    const isStuck = detached || inventoryScreen.open || health <= 0 || map.open;
+    layerFrame.steerX = isStuck ? 0 : typed.x;
+    layerFrame.steerZ = isStuck ? 0 : typed.z;
     if (typed.edges.jump && mayRespawn()) {
       respawn();
     }

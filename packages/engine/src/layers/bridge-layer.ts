@@ -134,6 +134,8 @@ export function createBridgeLayer(host: WorldHost): WorldLayer {
       boost: now?.boost ?? 1,
       skyMs: host.skyMs?.() ?? 0,
       camera: frame.camera,
+      steerX: 0,
+      steerZ: 0,
     };
     now = now === null ? next : Object.assign(now, next);
     return now;

@@ -36,6 +36,8 @@ export interface Role {
   /** Which way somebody faces who stands. */
   readonly yaw: number;
   readonly isChild?: boolean;
+  /** On a stool, at a bench. Only for somebody who stays. */
+  readonly isSeated?: boolean;
 }
 
 interface Visitor {
@@ -93,7 +95,7 @@ export function* createCrowd(
     buildVisitor(
       b,
       roll,
-      { size, hasPhone: role.doing === 'rail' && roll() < 0.7, isSeated: false },
+      { size, hasPhone: role.doing === 'rail' && roll() < 0.7, isSeated: role.isSeated === true },
       () => {
         ends.push(b.triangles * 3);
       },

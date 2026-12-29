@@ -57,6 +57,9 @@ export interface WorldFrame {
   readonly held: boolean;
   /** The overhead builder camera is in charge. */
   readonly detached: boolean;
+  /** Where the stick is, `-1`–`1`: x to the right, z ahead. Nought while anything else has it. */
+  readonly steerX?: number;
+  readonly steerZ?: number;
   readonly player: {
     readonly x: number;
     readonly y: number;
@@ -415,6 +418,8 @@ export interface WorldLayer {
   readonly inSeat?: boolean;
   /** On a chair indoors: a step gets up, and there is nothing to jump over or punch. */
   readonly isSittingDown?: boolean;
+  /** The stick steers something of this layer's, which reads it off the frame. The body waits. */
+  readonly isSteering?: boolean;
   roads?(): readonly RoadLine[];
   /** How far this layer's land reaches, so the map can be drawn to include it. City only. */
   readonly landBounds?: {
@@ -480,6 +485,7 @@ export interface LayerStack {
   readonly busy: boolean;
   readonly inSeat: boolean;
   readonly isSittingDown: boolean;
+  readonly isSteering: boolean;
   roads(): readonly RoadLine[];
   landBounds(): NonNullable<WorldLayer['landBounds']> | null;
   openPhone(): boolean;
@@ -554,6 +560,9 @@ export function createLayerStack(
     },
     get isSittingDown() {
       return layers.some((layer) => !failed.has(layer) && layer.isSittingDown === true);
+    },
+    get isSteering() {
+      return layers.some((layer) => !failed.has(layer) && layer.isSteering === true);
     },
     get inSeat() {
       return layers.some((layer) => !failed.has(layer) && layer.inSeat === true);

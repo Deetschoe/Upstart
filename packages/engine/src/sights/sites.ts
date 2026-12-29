@@ -4,6 +4,7 @@ import { BALLPARK } from '../world/landmarks/ballpark-plan.js';
 import { COIT } from '../world/landmarks/coit-plan.js';
 import { PALACE_PLAN } from '../world/landmarks/palace-plan.js';
 import { WHARF } from '../wharf/wharf-plan.js';
+import { NORTH_SITES } from '../northshore/sites-plan.js';
 import { MARY } from './mary/mary-plan.js';
 import type { Sight, SightHost } from './scene.js';
 
@@ -64,5 +65,12 @@ export const SIGHT_SITES: readonly SightSite[] = Object.freeze([
     nearM: 660,
     isFine: true,
     load: async () => (await import('../wharf/wharf.js')).wharf,
+  },
+  {
+    // Fort Mason Center, with Founders, Inc. in one of its houses, and the meadow above.
+    id: 'fort-mason',
+    ...NORTH_SITES.fortMason,
+    isFine: true,
+    load: async () => (await import('../northshore/fort-mason.js')).fortMason,
   },
 ]);
