@@ -92,9 +92,19 @@ function* boathouse(host: WorldHost): Building<ParkPlace> {
   }
   yield;
   const py = PIER_Y - at.y;
-  for (const { x0, x1, z0, z1 } of [PIER, QUAY]) {
+  /** Where a board begins: at the bank, however far back that is, so that no water shows between. */
+  const bankOf = (x: number, z0: number): number => {
+    let z = z0;
+    while (z > z0 - 4 && ground(x, z) < py + 0.02) z -= 0.25;
+    return z;
+  };
+  const decks = [PIER, QUAY].map(({ x0, x1, z0, z1 }) => {
     const wide = Math.round((x1 - x0) / 1.05);
-    for (let i = 0; i < wide; i += 1) {
+    const starts = Array.from({ length: wide }, (_, i) => bankOf(x0 + ((i + 0.5) / wide) * (x1 - x0), z0)); // prettier-ignore
+    return { x0, x1, z1, wide, starts };
+  });
+  for (const { x0, x1, z1, wide, starts } of decks) {
+    for (const [i, z0] of starts.entries()) {
       const x = x0 + ((i + 0.5) / wide) * (x1 - x0);
       b.box(x, py - 0.14, (z0 + z1) / 2, ((x1 - x0) / wide) * 0.96, 0.14, z1 - z0, i % 3 === 0 ? BOARD : i % 3 === 1 ? paint(0x9c805c) : paint(0xb39870)); // prettier-ignore
       if (i % 3 === 0) b.tin(x, py - 2, z1 - 0.2, 0.12, 0.12, 2.35, DARK_WOOD, { sides: 6 });
@@ -165,8 +175,10 @@ function* boathouse(host: WorldHost): Building<ParkPlace> {
     leave: ashore,
     landAt(x, z, y): number | null {
       const [lx, lz] = laid.into(x, z);
-      for (const { x0, x1, z0, z1 } of [PIER, QUAY])
-        if (lx > x0 && lx < x1 && lz > z0 && lz < z1 && y > PIER_Y - 1.6) return PIER_Y;
+      for (const { x0, x1, z1, wide, starts } of decks) {
+        const z0 = starts[Math.floor(((lx - x0) / (x1 - x0)) * wide)];
+        if (z0 !== undefined && lz > z0 && lz < z1 && y > PIER_Y - 1.6) return PIER_Y;
+      }
       return Math.abs(lx) < 14.5 && lz > 3.5 && lz < 5.2 ? at.y + floor : null;
     },
     step(now): void {

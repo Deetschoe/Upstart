@@ -90,7 +90,9 @@ function* roof(b: PlaceBuilder, roll: () => number): Building<void> {
       const [mx, , mz] = at(i + 0.5, k + 0.5);
       if (Math.max(Math.abs(mx - PIAZZA[0]), Math.abs(mz - PIAZZA[1])) < PIAZZA_HALF) continue;
       b.quad(at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1), meadowAt(mx, mz, roll)); // prettier-ignore
-      if (roll() < 0.24) {
+      const { x0, x1, z0, z1 } = TERRACE;
+      const isPaved = mx > x0 - 0.5 && mx < x1 + 0.5 && mz > z0 - 0.5 && mz < z1 + 0.5;
+      if (roll() < 0.24 && !isPaved) {
         const y = roofY(mx, mz);
         ball(b, mx, y + 0.14, mz, [0.4, 0.2, 0.4], roll() < 0.5 ? BLOOMS[Math.floor(roll() * 4)]! : MEADOW[2]!, 5, 3); // prettier-ignore
       }
@@ -267,7 +269,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   yield* roof(b, roll);
   terrace(b);
   yield;
-  laidFloor(b, (x, z) => host.groundAt(...laid.out(x, z)) - at.y, [-46, 0.2, 46, 23.4], 2, (i, k) => (((i >> 1) + (k >> 1)) % 2 === 0 ? PALE_STONE : paint(0xd5cab0)), 0.07); // prettier-ignore
+  laidFloor(b, (x, z) => host.groundAt(...laid.out(x, z)) - at.y, [-46, -8.8, 46, 23.4], 2, (i, k) => (((i >> 1) + (k >> 1)) % 2 === 0 ? PALE_STONE : paint(0xd5cab0)), 0.07); // prettier-ignore
   yield;
   const body = putUp(host, 'academy', b.finish(), at);
   body.mesh.rotation.y = at.yawRad;

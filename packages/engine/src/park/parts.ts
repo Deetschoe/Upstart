@@ -23,8 +23,8 @@ import type { Spot2 } from './park-plan.js';
  */
 const fromBelow: Bake = (_, normal, out) => {
   const down = Math.max(0, -normal[1]) ** 1.5;
-  out.r = 1 + down * 0.7;
-  out.g = 1 + down * 1.5;
+  out.r = 1 + down * 0.6;
+  out.g = 1 + down * 1.9;
   out.b = 1 + down * 0.3;
 };
 export const parkBuilder = (): PlaceBuilder => new PlaceBuilder(fromBelow);

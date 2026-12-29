@@ -406,10 +406,11 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   }
   const { x0, x1, z0, z1 } = POND;
   solids.push(laid.solid(x0, z0, x1, z1, 1.4));
+  // The round bed under the dome, as six sides: a fence is as much longer at each end as half its thickness.
   for (let i = 0; i < 3; i += 1) {
-    const a = (i / 6) * Math.PI;
-    const [s, c] = [Math.sin(a) * 5.2, Math.cos(a) * 5.2];
-    solids.push(laid.fence(-s, -c, s, c, 3, 5.6));
+    const a = (i / 3) * Math.PI;
+    const [s, c] = [Math.sin(a) * 2.35, Math.cos(a) * 2.35];
+    solids.push(laid.fence(-s, -c, s, c, 3, 6));
   }
 
   const murmur = createMurmur(host.mixer, [['ambWater', 0.12]]);
