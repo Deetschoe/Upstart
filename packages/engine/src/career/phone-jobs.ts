@@ -1,6 +1,10 @@
 /**
- * The Jobs app: a card for every job there is, with the plate of the company, what the work is,
- * what it pays, how far it is, and how the two of them stand as a stamp across the corner.
+ * The Jobs app: the player's own work first, under its own heading and with the way there, and then
+ * the few jobs that are something for them now.
+ *
+ * Each is a card with the plate of the company, what the work is, what it pays, how far it is, and
+ * how the two of them stand as a stamp across the corner. Every company there is, hiring or not, is
+ * in the Companies app.
  *
  * Which jobs those are, what each needs and what happens at the door is all the rules'. A card
  * only opens to show it as a row of pictures, with the one that is next lit.
@@ -58,6 +62,13 @@ const STYLE = `
 .gfp .gpj-go:hover{background:#1755ab}
 .gpj-go .up-icon{line-height:0}
 .gpj-more .gfc-does{padding:0}
+.gpj-head{flex:none;display:flex;align-items:center;gap:7px;margin:3px 4px -1px;font-size:14.5px;font-weight:700;color:${TEXT_SOFT}}
+.gpj-card~.gpj-head,.gpj-idle~.gpj-head{margin-top:11px}
+.gpj-head .up-icon{line-height:0}
+.gpj-head[data-mine]{color:${GO}}
+.gpj-card[data-stamp=hired]{box-shadow:0 0 0 2px ${GO},0 3px 12px rgba(25,122,72,.2)}
+.gpj-idle{flex:none;display:grid;grid-template-columns:52px 1fr;align-items:center;gap:12px;min-height:76px;padding:11px;border-radius:20px;border:2px dashed rgba(86,93,109,.38);color:${TEXT_SOFT};font-size:16.5px;font-weight:650}
+.gpj-idle .up-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:rgba(86,93,109,.13);line-height:0}
 .gpj-none{margin:auto;color:${TEXT_SOFT};opacity:.45}
 @media (max-height:640px){.gfp .gpj-top{min-height:64px;padding-top:7px;padding-bottom:7px}.gpj-list{gap:10px;padding-top:12px}}
 @media (prefers-reduced-motion:no-preference){.gpj-list[data-new] .gpj-card{animation:gph-row .26s cubic-bezier(.2,.85,.25,1) backwards}
@@ -75,6 +86,26 @@ const STAMPS: Readonly<
   locked: { icon: 'lock', says: 'Not yet' },
   open: null,
 });
+
+/** Somebody has written, or is about to: what is under way comes before what could be. */
+const UNDER_WAY: ReadonlySet<JobStamp | undefined> = new Set(['interview', 'applied'] as const);
+
+export interface JobShelves {
+  readonly mine: readonly PhoneRow[];
+  readonly others: readonly PhoneRow[];
+}
+
+/** The player's own work apart from the rest, which stays in the order the rules gave it. */
+export function shelve(rows: readonly PhoneRow[]): JobShelves {
+  const others = rows.filter(({ job }) => job?.stamp !== 'hired');
+  return {
+    mine: rows.filter(({ job }) => job?.stamp === 'hired'),
+    others: [
+      ...others.filter(({ job }) => UNDER_WAY.has(job?.stamp)),
+      ...others.filter(({ job }) => !UNDER_WAY.has(job?.stamp)),
+    ],
+  };
+}
 
 export interface PhoneJobsOptions {
   readonly director: Pick<CareerDirector, 'revision' | 'phone' | 'act' | 'page' | 'read'>;
@@ -178,16 +209,17 @@ export function createPhoneJobs(options: PhoneJobsOptions): PhoneAppView {
       card.append(night);
     }
     const nodes = [off];
-    if (isOpen) card.append(moreOf(row, nodes));
+    // The way to work is there without opening anything.
+    if (isOpen || job?.stamp === 'hired') card.append(moreOf(row, nodes, isOpen));
     if (target !== null) away.push({ target, nodes });
     return card;
   }
 
-  function moreOf(row: PhoneRow, nodes: HTMLElement[]): HTMLElement {
+  function moreOf(row: PhoneRow, nodes: HTMLElement[], isOpen: boolean): HTMLElement {
     const { job, target, actions, text } = row;
     const more = el('div', 'gpj-more');
-    if (job !== undefined) more.append(...stepsOf(job));
-    const isSaid = job?.steps.some(({ says }) => says === text) === true;
+    if (job !== undefined && isOpen) more.append(...stepsOf(job));
+    const isSaid = isOpen && job?.steps.some(({ says }) => says === text) === true;
     if (text !== '' && !isSaid) more.append(el('p', '', text));
     if (actions.length > 0) {
       const does = el('div', 'gfc-does');
@@ -227,6 +259,20 @@ export function createPhoneJobs(options: PhoneJobsOptions): PhoneAppView {
     }
   }
 
+  function headOf(name: IconName, says: string, isMine: boolean): HTMLElement {
+    const head = el('h3', 'gpj-head');
+    if (isMine) head.dataset['mine'] = '';
+    head.append(icon(name, 17), says);
+    return head;
+  }
+
+  /** The place where the player's work will be. */
+  function idle(): HTMLElement {
+    const slot = el('div', 'gpj-idle');
+    slot.append(icon('work', 28), 'No job yet');
+    return slot;
+  }
+
   function draw(): void {
     const held = [...stops].find(([, node]) => node === document.activeElement)?.[0];
     const isNew = Number.isNaN(revision);
@@ -235,7 +281,16 @@ export function createPhoneJobs(options: PhoneJobsOptions): PhoneAppView {
     away = [];
     const rows = director.phone().find(({ app }) => app === 'jobs')?.rows ?? [];
     const { scrollTop } = list;
-    list.replaceChildren(...rows.map(cardOf));
+    const { mine, others } = shelve(rows);
+    // Whoever has founded a company has their work there, and is not without any.
+    const isIdle = mine.length === 0 && !director.phone().some(({ app }) => app === 'company');
+    list.replaceChildren(
+      ...(mine.length > 0 || isIdle ? [headOf('check', 'Your work now', true)] : []),
+      ...mine.map(cardOf),
+      ...(isIdle ? [idle()] : []),
+      ...(others.length > 0 ? [headOf('search', 'Jobs for you', false)] : []),
+      ...others.map(cardOf),
+    );
     if (rows.length === 0) {
       const none = el('div', 'gpj-none');
       none.append(icon('work', 84), el('span', 'gfc-sr', 'Nothing today.'));

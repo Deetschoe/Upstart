@@ -1,5 +1,6 @@
 /**
- * The Startups app: who is hiring, for what, for how much and how far away, as a list or a map.
+ * The Companies app: every company in the city, as a list or a map, hiring or not. What the player
+ * works on is in Jobs, and this is where to look somebody up.
  *
  * One press on a company puts the waypoint at its door and opens the row, a second takes it away
  * again. There is no other button to learn.
@@ -45,17 +46,18 @@ const STYLE = `
 .gfp .gpa-chips button[aria-pressed=true]{background:${TINT};color:#fff}
 .gfp .gpa-chips button[data-hiring][aria-pressed=true]{background:${GO}}
 .gpa .up-icon{display:block;line-height:0}
-.gpa .gfc-rows{padding-top:2px}
+.gpa .gfc-rows{padding-top:6px}
 .gfp .gpa-row{position:relative;flex:none;display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:1px 11px;width:100%;min-height:62px;padding:8px 9px;border-radius:9px;background:none;scroll-margin:10px}
 .gfp .gpa-row:hover{background:${FIELD}}
 .gfp .gpa-row[aria-pressed=true]{background:#e4eefb}
 .gpa-sign{grid-row:1/3;display:grid;place-items:center;width:42px;height:42px;border-radius:11px;color:#fff;font-size:21px;font-weight:700;background-image:linear-gradient(rgba(255,255,255,.2),rgba(0,0,0,.1));text-shadow:0 1px 2px rgba(0,0,0,.45)}
 .gpa-row b{font-size:16px;line-height:1.2;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gpa-row .gpa-role{grid-column:2;display:flex;align-items:center;gap:5px;font-size:14px;line-height:1.25;color:${TEXT_SOFT};white-space:nowrap;overflow:hidden}
-.gpa-row .gpa-pay{grid-column:3;grid-row:1;text-align:right;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;color:${GO}}
+.gpa-row .gpa-pay{grid-column:3;grid-row:1;display:flex;align-items:center;justify-content:end;gap:5px;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;color:${GO}}
 .gpa-row[data-state=locked] .gpa-pay{color:${TEXT_SOFT}}
 .gpa-row .gpa-off{grid-column:3;grid-row:2;text-align:right;font-size:14px;font-weight:500;color:${TEXT_SOFT};font-variant-numeric:tabular-nums}
 .gpa-row .gpa-says{grid-column:1/4;padding:6px 0 3px;font-size:14.5px;line-height:1.36;font-weight:450}
+.gpa-job{display:flex;align-items:center;gap:6px;margin-bottom:3px;font-weight:650}
 .gfp .gpa-row[aria-pressed=true] .gpa-off{color:${TINT};font-weight:650}
 .gpa-here{position:absolute;left:8px;right:8px;bottom:8px;max-height:60%;overflow-y:auto;border-radius:13px;background:${SCREEN};box-shadow:0 4px 18px rgba(10,20,40,.3);padding:4px}
 .gpa-here .gpa-none{padding:10px 0;gap:8px}
@@ -68,7 +70,8 @@ const ORDERS: readonly (readonly [StartupOrder, string, IconName | null])[] = Ob
   ['pay', 'Pay', 'coin'],
   ['name', 'A to Z', null],
 ]);
-const STATE_ICON = Object.freeze({ mine: 'star', hiring: null, locked: 'lock', none: 'cross' });
+/** Beside what they pay. The briefcase is that of the Jobs app: there is work here. */
+const STATE_ICON = Object.freeze({ mine: 'star', hiring: 'work', locked: 'lock', none: null });
 
 /** What the app remembers for as long as the game runs: how it was left. */
 export interface StartupsMemory {
@@ -131,7 +134,7 @@ export function createPhoneStartups(options: PhoneStartupsOptions): PhoneAppView
   const field = el('input');
   field.type = 'search';
   field.placeholder = 'Name or job';
-  field.setAttribute('aria-label', 'Search the startups');
+  field.setAttribute('aria-label', 'Search the companies');
   field.autocomplete = 'off';
   field.spellcheck = false;
   field.maxLength = 40;
@@ -183,7 +186,7 @@ export function createPhoneStartups(options: PhoneStartupsOptions): PhoneAppView
   chips.append(hiring, ...types.map(([, button]) => button));
 
   const list = el('div', 'gfc-rows');
-  list.setAttribute('aria-label', 'Startups');
+  list.setAttribute('aria-label', 'Companies');
   const body = el('div', 'gpa');
   root.append(top, search, by, chips, body);
 
@@ -226,7 +229,7 @@ export function createPhoneStartups(options: PhoneStartupsOptions): PhoneAppView
   function rowOf(startup: Startup): { readonly row: HTMLElement; readonly off: HTMLElement } {
     const before = rows.get(startup);
     if (before !== undefined) return before;
-    const { name, role, payDollars, state, colour, text, icon: picture } = startup;
+    const { name, role, payDollars, state, colour, text, type, icon: picture } = startup;
     const row = el('button', 'gpa-row');
     row.type = 'button';
     row.dataset['state'] = state;
@@ -234,21 +237,27 @@ export function createPhoneStartups(options: PhoneStartupsOptions): PhoneAppView
     sign.style.background = colour;
     sign.style.fontStyle = 'normal';
     sign.setAttribute('aria-hidden', 'true');
-    const job = el('span', 'gpa-role');
-    const face = STATE_ICON[state] ?? picture;
-    if (face !== null) job.append(icon(face, 16));
-    job.append(role ?? 'No job', el('span', 'gfc-sr', `, ${spokenState(state)}`));
+    // What they do is what they are listed by. What they are looking for is in the open row.
+    const does = el('span', 'gpa-role');
+    const kind = el('span', 'up-icon');
+    kind.setAttribute('aria-hidden', 'true');
+    kind.innerHTML = mapIcon(type, 16);
+    does.append(kind, COMPANY_TYPES[type], el('span', 'gfc-sr', `, ${spokenState(state)}`));
+    const pay = el('span', 'gpa-pay');
+    const face = STATE_ICON[state];
+    if (face !== null) pay.append(icon(face, 16));
+    if (payDollars > 0) pay.append(`$${String(payDollars)}`);
     const off = el('span', 'gpa-off', formatDistance(awayFrom(player(), startup)));
-    const says = el('span', 'gpa-says', text);
+    const says = el('span', 'gpa-says');
+    if (role !== null) {
+      const job = el('span', 'gpa-job');
+      if (picture !== null) job.append(icon(picture, 17));
+      job.append(role);
+      says.append(job);
+    }
+    says.append(text);
     says.hidden = true;
-    row.append(
-      sign,
-      el('b', '', name),
-      el('span', 'gpa-pay', payDollars > 0 ? `$${String(payDollars)}` : ''),
-      job,
-      off,
-      says,
-    );
+    row.append(sign, el('b', '', name), pay, does, off, says);
     row.setAttribute('aria-pressed', 'false');
     row.addEventListener('click', () => {
       toggle({ ...startup.pin, name });

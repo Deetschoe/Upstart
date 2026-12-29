@@ -23,13 +23,13 @@ export interface PhoneTile {
 export const TILES: Readonly<Record<PhoneScreen, PhoneTile>> = Object.freeze({
   messages: { label: 'Messages', icon: 'message', colour: '#24a15a' },
   map: { label: 'Maps', icon: 'map', colour: '#8cc4f0' },
-  startups: { label: 'Startups', icon: 'company', colour: '#d9603a' },
+  startups: { label: 'Companies', icon: 'company', colour: '#d9603a' },
   jobs: { label: 'Jobs', icon: 'work', colour: '#2f6fd6' },
   camera: { label: 'Camera', icon: 'camera', colour: '#5c6474' },
   photos: { label: 'Photos', icon: 'picture', colour: '#7fc4f2' },
   bank: { label: 'Bank', icon: 'bank', colour: '#11857d' },
   calendar: { label: 'Calendar', icon: 'calendar', colour: '#f1f2f6' },
-  company: { label: 'Company', icon: 'star', colour: '#6a55cf' },
+  company: { label: 'My company', icon: 'star', colour: '#6a55cf' },
   friends: { label: 'Friends', icon: 'people', colour: '#d24a85' },
   settings: { label: 'Settings', icon: 'gear', colour: '#737b8a' },
 });

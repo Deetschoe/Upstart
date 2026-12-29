@@ -8,7 +8,7 @@ import { INK } from './paper.js';
 import { iconOf, type MapPin } from './map-pins.js';
 
 const KINDS: Readonly<Record<MapPin['kind'], string>> = Object.freeze({
-  company: 'Startups',
+  company: 'Companies',
   cafe: 'Cafe',
   shop: 'Shop',
   park: 'Park',
@@ -27,9 +27,9 @@ export function kindOf(pin: MapPin): string {
   if (pin.kind === 'home' && pin.mark === 'home') return '';
   const [only, ...more] = pin.within ?? [];
   if (only === undefined) return KINDS[pin.kind];
-  if (more.length > 0) return `${String(more.length + 1)} startups`;
+  if (more.length > 0) return `${String(more.length + 1)} companies`;
   // "Other" is an answer to "which kinds?", and none to "what is this?".
-  return only.type === 'other' ? 'Startup' : COMPANY_TYPES[only.type];
+  return only.type === 'other' ? 'Company' : COMPANY_TYPES[only.type];
 }
 
 export interface CardState {

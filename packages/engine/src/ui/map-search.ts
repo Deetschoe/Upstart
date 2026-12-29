@@ -38,7 +38,7 @@ export function createMapSearch(options: MapSearchOptions): MapSearch {
   line.innerHTML = mapIcon('search', 20);
   const field = make('input');
   field.type = 'text';
-  field.placeholder = 'Startup, cafe, address';
+  field.placeholder = 'Company, cafe, address';
   field.maxLength = 60;
   field.autocomplete = 'off';
   field.spellcheck = false;
