@@ -96,7 +96,7 @@ const STYLE = `
 .gfp .gms-new.gpa-round:hover{background:#174f9f}
 .gph .gms-pick.gms-head{grid-template-columns:38px minmax(0,1fr)}
 .gfp .gms-to .gms-talk{grid-template-columns:48px minmax(0,1fr) 26px;min-height:66px}
-.gms-to .gms-talk>.up-icon{grid-row:1/3;grid-column:3;color:${TINT};line-height:0}
+.gms-to .gms-talk>.up-icon{grid-row:1/3;grid-column:3;align-self:center;color:${TINT};line-height:0}
 .gms-to .gms-talk b:only-of-type:nth-last-child(2){grid-row:1/3;align-self:center}
 .gfp .gms-invite{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 24px;border-radius:25px;background:${GO};color:${SCREEN};font-size:16.5px;font-weight:700}
 .gfp .gms-invite:hover{filter:brightness(1.07)}
@@ -165,6 +165,7 @@ export function createPhoneMessages(options: PhoneMessagesOptions): PhoneAppView
   let openId: string | null = null;
   /** Something new is being written, and to whom is not said yet. */
   let isPicking = false;
+  const drafts = new Map<string, string>();
   let version = NaN;
   /** The lines of the open conversation that are on the screen. */
   let shown = new Set<string>();
@@ -558,6 +559,8 @@ export function createPhoneMessages(options: PhoneMessagesOptions): PhoneAppView
       const begins = [...stops].filter(([id]) => id !== 'new' && id !== 'back');
       return begins[0]?.[1] ?? [...stops.values()][0] ?? page;
     }
+    // Nothing has been said yet, so whoever came here came to say something.
+    if (talk.canWrite && talk.lines.length === 0 && field.isConnected) return field;
     const answer = [...stops].find(
       ([id, node]) =>
         (id.startsWith('act:') && node.getAttribute('aria-disabled') !== 'true') || id === 'show',
@@ -566,13 +569,20 @@ export function createPhoneMessages(options: PhoneMessagesOptions): PhoneAppView
     return answer?.[1] ?? stops.get('quick:I am here') ?? card ?? said;
   }
 
+  /** What was begun for one of them is never in the field for another. */
+  function keepDraft(): void {
+    if (openId !== null) drafts.set(openId, field.value);
+  }
+
   function enter(id: string): void {
+    keepDraft();
     openId = id;
     const talk = talkNow();
     if (talk === undefined) {
       openId = null;
       return;
     }
+    field.value = drafts.get(id) ?? '';
     isPicking = false;
     shown = new Set(talk.lines.map((line) => line.id));
     waitS = 0;
@@ -582,6 +592,7 @@ export function createPhoneMessages(options: PhoneMessagesOptions): PhoneAppView
   }
 
   function leave(): void {
+    keepDraft();
     const was = openId ?? 'new';
     openId = null;
     isPicking = false;
