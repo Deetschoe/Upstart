@@ -32,7 +32,15 @@ import { createOwnClock, isBedtime } from './own-clock.js';
 import { HOME_PIN } from './pin.js';
 import { FRONT, HOME_DOOR } from './site.js';
 import { playHomeSound } from './sounds.js';
-import { buildStairs, FLAT_DOOR, STAIRS_IN, STAIRS_TOP, STREET_DOOR_X, TOP_M, type Stairs } from './stairs.js';
+import {
+  buildStairs,
+  FLAT_DOOR,
+  STAIRS_IN,
+  STAIRS_TOP,
+  STREET_DOOR_X,
+  TOP_M,
+  type Stairs,
+} from './stairs.js';
 import { hourOf, type Hour } from './view.js';
 
 /** Past the far end of the sky that is painted outside the window. */
@@ -172,6 +180,7 @@ function createLayer(host: WorldHost, options: HomeOptions): WorldLayer {
         floorAt: (x, z) =>
           onFloor({ size: FLAT_SIZE }, x - origin.x, z - origin.z) ? origin.y : null,
         blockers: flat.blockers,
+        nearM: 0.2,
         armClear: (from, to) => armInRoom(FLAT_SIZE, origin, from, to),
       },
     };

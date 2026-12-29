@@ -152,6 +152,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
   ignores the second kind.
 - A `Room` replaces the ground and the walls while the player is in it. Its `armClear` says how far the
   camera may reach, and its `seatM` how near a chair is: a chair nearer than a person wins the button.
+  `nearM` is for narrow ones, which the near plane of a whole city would cut open.
 - A layer whose `update` throws is dropped for the rest of the session and the game goes on.
 - `goal` is where the layer sends the player, and `compass` what else belongs on the strip at the top of
   the screen. `world/waypoint.ts` draws both, so a layer never draws an arrow of its own.
@@ -172,6 +173,10 @@ The city has it where its model ends and answers with `landAt`; the Mission has 
 blocks, `BAKE_SHIFT` further over, and answers with `besideAt`. `laidAt` says what its streets are made of, and `surfaceAt` what any laid land is, for the map.
 The model's own search for a street knows none of this, so `arrival.ts` finds the pavement and the kerb here.
 It is nine squares and the park, one mesh each, in the shared `buildings` material.
+One lot on Valencia is the player's **home**, and `home/` has all of it: `facade.ts` the house, `site.ts` its
+doors and where a visit begins, `keypad.ts` the lock, `stairs.ts`, `flat.ts` and `view.ts` what is inside, and
+`own-clock.ts` the morning that only its sleeper has. The hours of paid work are in `packages/shared`,
+`work-hours.ts`, because the rules, the offices and the laptop all ask.
 Where the city model's last streets stop short of it, `sfMission` in `render/sf-ground-shader.ts` paints the
 missing road and pavement on the model's own land, and `BARE` in `plan.ts` lists the frontages it left empty.
 

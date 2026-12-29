@@ -136,6 +136,8 @@ export interface Room {
   readonly blockers: readonly Blocker[];
   /** How far a chair he could take is, `0` in one. Whoever else wants the button is nearer. */
   readonly seatM?: number;
+  /** Where walls are close, how near to the camera the picture begins. Half a metre otherwise. */
+  readonly nearM?: number;
   /** How much of the camera's arm stays inside, `0`–`1`. */
   armClear?(
     from: { readonly x: number; readonly y: number; readonly z: number },

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { HOME_SPAWN } from '../home/site.js';
 import { pushOut, type Blocker } from '../world/blockers.js';
 
 import { besideStreet } from './arrival.js';
@@ -46,5 +47,24 @@ describe('besideStreet', () => {
     const { player, car } = besideStreet({ x, z }, districtRoads(), near(x, z), surfaceAt);
     expect(player).toMatchObject({ x, z });
     expect(car).toBeNull();
+  });
+
+  it('begins a visit exactly where and how the home says, with the car at the kerb', () => {
+    const { x, z, headingRad } = HOME_SPAWN;
+    const { player, car } = besideStreet(HOME_SPAWN, districtRoads(), near(x, z), surfaceAt);
+    expect(player).toEqual({ x, z, headingRad });
+    expect(car).not.toBeNull();
+  });
+
+  it('does not put anybody into a wall because of the way they would look', () => {
+    const [x, z] = toWorld(24, 300);
+    const { player } = besideStreet(
+      { x, z, headingRad: 0 },
+      districtRoads(),
+      near(x, z),
+      surfaceAt,
+    );
+    expect(surfaceAt(player.x, player.z)).toBe('pavement');
+    for (const one of near(x, z)) expect(pushOut(player.x, player.z, 0.35, one)).toBeNull();
   });
 });

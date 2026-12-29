@@ -75,7 +75,7 @@ export function stairFloorAt(x: number, z: number, y: number): number | null {
 
 /** Whether a point is in the air of the stairwell and not in a wall, a landing or a flight. */
 export function isStairAir(x: number, y: number, z: number): boolean {
-  if (Math.abs(x) > HALF - 0.16 || z < 0.16 || z > SIZE.depth - 0.16) return false;
+  if (Math.abs(x) > HALF - 0.24 || z < 0.16 || z > SIZE.depth - 0.16) return false;
   if (y < 0.12 || y > SIZE.height - 0.2) return false;
   const inSlab = (top: number): boolean => y < top + 0.1 && y > top - SLAB_M;
   if (z > LANDING_Z) return !inSlab(STOREY);
@@ -584,6 +584,7 @@ export function buildStairs(origin: Origin, night: boolean, feet: () => number):
       get blockers() {
         return solids(origin, Math.max(0, feet() - origin.y), walls);
       },
+      nearM: 0.12,
       armClear: (from, to) =>
         armThrough(from, to, (x, y, z) => isStairAir(x - origin.x, y - origin.y, z - origin.z)),
     },

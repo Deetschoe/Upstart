@@ -204,16 +204,22 @@ function addBed(kit: RoomKit, kind: BedKind): void {
   b.tin(sx, 0.55, sz, 0.12, 0.075, 0.15, { hex: 0xffdf9c, glow: 1.2 }, { sides: 10 });
   kit.solid(sx - 0.16, sz - 0.16, sx + 0.16, sz + 0.16, 0.5);
 
-  // A wardrobe between the bed and the door, with a hat on it.
+  // Drawers between the bed and the door. No taller, or the camera at the bedside is behind them.
   if (kind === 'bad') return;
-  b.box(x + 0.1, 0, 0.4, 1.7, 2.15, 0.62, { hex: 0x4d807a });
-  for (const side of [-1, 1]) {
-    b.box(x + 0.1 + side * 0.41, 0.12, 0.72, 0.76, 1.92, 0.025, { hex: 0x5d938c });
-    b.box(x + 0.1 + side * 0.07, 1.05, 0.745, 0.025, 0.17, 0.03, { hex: 0xd6a94a });
+  b.box(x + 0.1, 0.08, 0.36, 1.6, 0.84, 0.54, { hex: 0x4d807a });
+  b.box(x + 0.1, 0.92, 0.37, 1.68, 0.045, 0.6, { region: 'wood', hex: 0xc98f55 });
+  for (let row = 0; row < 3; row += 1) {
+    for (const side of [-1, 1]) {
+      b.box(x + 0.1 + side * 0.39, 0.13 + row * 0.26, 0.64, 0.74, 0.23, 0.025, { hex: 0x5d938c });
+      b.box(x + 0.1 + side * 0.39, 0.235 + row * 0.26, 0.665, 0.16, 0.025, 0.03, { hex: 0xd6a94a });
+    }
   }
-  b.box(x - 0.3, 2.15, 0.42, 0.62, 0.3, 0.42, { hex: 0xb98a58 });
-  b.box(x + 0.42, 2.15, 0.42, 0.5, 0.2, 0.42, { hex: 0xcdb48a });
-  kit.solid(x - 0.75, 0, x + 1, 0.72);
+  // One of them never shuts, and it is always the socks.
+  b.box(x + 0.49, 0.6, 0.68, 0.6, 0.06, 0.05, { hex: 0xe9e0cc });
+  b.box(x + 0.42, 0.965, 0.36, 0.5, 0.2, 0.36, { hex: 0xcdb48a });
+  b.box(x - 0.36, 0.965, 0.36, 0.3, 0.05, 0.22, { hex: 0xc2543f });
+  b.box(x - 0.35, 1.015, 0.36, 0.27, 0.04, 0.2, { hex: 0xe8d9b0 });
+  kit.solid(x - 0.75, 0, x + 1, 0.7);
 }
 
 function addKitchen(kit: RoomKit, kind: BedKind): void {

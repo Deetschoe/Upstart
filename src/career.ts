@@ -21,7 +21,7 @@ const COMPANIES_URL = '/content/companies/companies.json';
 export interface CityWork {
   readonly layer: WorldLayerFactory;
   /** Every visit begins outside the player's own door. */
-  readonly startsAt: { readonly x: number; readonly z: number };
+  readonly startsAt: typeof HOME_SPAWN;
   startOver(): void;
   /** The player is in: from here on it is saved. */
   keep(): void;

@@ -43,8 +43,14 @@ function footAt(along: number): WallFoot {
 export const HOME_DOOR: WallFoot = footAt(FRONT.door);
 export const SUSHI_DOOR: WallFoot = footAt(FRONT.shop);
 
-/** On the pavement in front of the door, looking down the street. */
+/**
+ * On the pavement past the door, looking back at the house: the first picture has the door, the
+ * keypad and the shop in it, and the camera is out over the street instead of in an awning.
+ */
+const START_ALONG_M = 3;
+const START_OUT_M = 3.1;
 export const HOME_SPAWN = Object.freeze({
-  ...beside(HOME_DOOR, 0, 2.6),
-  headingRad: HOME_DOOR.headingRad,
+  ...beside(HOME_DOOR, START_ALONG_M, START_OUT_M),
+  // Out of the wall is the way the door looks; this is a good way round, towards the shop.
+  headingRad: HOME_DOOR.headingRad + Math.PI + 0.95,
 });
