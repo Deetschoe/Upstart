@@ -157,7 +157,7 @@ already the word for looking at one person.
 | Clock  | Pace | What goes by it                                                                                                    |
 | ------ | ---- | ------------------------------------------------------------------------------------------------------------------ |
 | World  | 0.25 | People, traffic, police, animals, weather, things thrown and knocked over, the Story clock, the timers of missions |
-| Player | 0.4  | You, what you drive, boost, punches, getting sober                                                                  |
+| Player | 0.4  | You, what you drive, boost, punches, getting sober                                                                 |
 | Real   | 1    | The camera, menus, map, phone, hints, friends, the network, San Francisco's own time in Online Mode                |
 
 - Both ease in and out over `SLOW_EASE_S`, 0.35 s (`gameplay/slow-time.ts`). The frame hands out
