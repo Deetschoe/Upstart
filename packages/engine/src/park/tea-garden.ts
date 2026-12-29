@@ -12,7 +12,7 @@ import { noise, playSound, sound } from '../sights/sounds.js';
 import type { Blocker } from '../world/blockers.js';
 import type { Post, Trail } from './folk.js';
 import { createShoal } from './koi.js';
-import { curledRoof, curved, laidPath } from './laid.js';
+import { curledRoof, curved, laidPath, laidSheet } from './laid.js';
 import { TEA_CHANNEL, TEA_GARDEN, TEA_GARDEN_EDGE, type Spot2 } from './park-plan.js';
 import {
   DARK_STONE,
@@ -324,6 +324,8 @@ function* garden(
   // prettier-ignore
   for (const line of WALKS) laidPath(b, groundY, curved(line, 4), 1.9, GRAVEL);
   yield;
+  // The arm of the pond that the drum bridge is over is too small for the map's own water.
+  laidSheet(b, TEA_CHANNEL.map(([x, z]) => here(x, z)), (x, z) => groundY(x, z) + 0.045, paint(0x39758a)); // prettier-ignore
   // Boulders and clipped azaleas along the water.
   for (const ring of [POND, TEA_CHANNEL]) {
     for (let i = 0; i < ring.length; i += 1) {
@@ -442,7 +444,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   yield;
   const body = putUp(host, 'tea-garden', b.finish(), at);
   yield;
-  const waterY = at.y;
+  const waterY = at.y + 0.045;
   const shoal = createShoal(host, TEA_CHANNEL, waterY);
   yield;
 

@@ -190,6 +190,39 @@ export const LAKE_BRIDGES = Object.freeze([
   }),
 ]);
 
+/** Blue Heron Lake, and what stands in it. */
+// prettier-ignore
+export const LAKE_SHORE: Ring = Object.freeze([
+  [-5138, 984.5], [-5137.3, 953.1], [-5119.8, 936.1], [-5084.8, 933.1], [-5051, 918.3], [-5042.7, 924],
+  [-5037.6, 963.8], [-5027.3, 975.3], [-4944.1, 989.8], [-4885.1, 1033.1], [-4834, 1053.4],
+  [-4800.6, 1054.6], [-4657.8, 1029.8], [-4620.1, 1016.4], [-4610.3, 1031.4], [-4674.1, 1080.9],
+  [-4705.9, 1117.8], [-4726.4, 1158.3], [-4742.5, 1252.6], [-4763.5, 1281.1], [-4791.9, 1281.2],
+  [-4821.7, 1263.4], [-4897.1, 1270.4], [-4989.4, 1248.9], [-5053.4, 1222.9], [-5091.4, 1226.7],
+  [-5109.1, 1263.4], [-5117.9, 1254.8], [-5128.8, 1207.5], [-5119.6, 1106.5], [-5132.7, 1067.8],
+  [-5126.2, 1030.5],
+]);
+// prettier-ignore
+export const STRAWBERRY_HILL: Ring = Object.freeze([
+  [-4996.1, 1230.4], [-4897.2, 1251.3], [-4844, 1243.9], [-4814.2, 1228.7], [-4781.5, 1188.1],
+  [-4798.8, 1087.4], [-4881, 1050.5], [-4963.2, 1040.8], [-5013.4, 1021.5], [-5039.7, 1020.5],
+  [-5066.2, 1030.3], [-5091.7, 1089.9], [-5094.5, 1122.5], [-5087.2, 1156.2], [-5060.4, 1196.1],
+]);
+/** The small islands, by their middles. */
+export const ISLETS = Object.freeze([
+  Object.freeze({ x: -4754, z: 1085, r: 18 }),
+  Object.freeze({ x: -5090, z: 980, r: 21 }),
+  Object.freeze({ x: -5110, z: 1200, r: 8 }),
+]);
+export const LAKE_Y = 87;
+/** The falls come down the side of Strawberry Hill to the lake. Their z is downstream. */
+export const FALLS: Site = Object.freeze({ x: -4787, y: LAKE_Y, z: 1113.9, yawRad: 1.707 });
+/** Where the survey saw the bridges, and made hills of them in the water. */
+// prettier-ignore
+const NARROWS: readonly Ring[] = Object.freeze([
+  [[-4925, 1006], [-4886, 1035], [-4836, 1056], [-4815, 1073], [-4881, 1049], [-4940, 1041]],
+  [[-5072, 1199], [-5061, 1199], [-4997, 1233], [-4985, 1247], [-4990, 1247], [-5052, 1220], [-5082, 1223]],
+]);
+
 /** The pond of the tea garden, with the arm of it that the drum bridge goes over. */
 // prettier-ignore
 export const TEA_CHANNEL: Ring = Object.freeze([
@@ -235,6 +268,7 @@ export const LEVELS: readonly {
   { within: DUTCH_PLOT, y: DUTCH_MILL.y, fadeM: 24 },
   { within: MURPHY_PLOT, y: MURPHY_MILL.y, fadeM: 24 },
   { within: BANDSHELL_PLOT, y: BANDSHELL.y, fadeM: 14 },
+  ...NARROWS.map((within) => ({ within, y: LAKE_Y - 0.1, fadeM: 7 })),
 ]);
 
 const BUILT: readonly Ring[] = Object.freeze([
@@ -272,7 +306,7 @@ export const PARK_OWNS = Object.freeze({
     boxAt(DUTCH_MILL, -7, -7, 7, 7),
     boxAt(MURPHY_MILL, -7, -7, 7, 7),
   ]),
-  furniture: Object.freeze([
+  furniture: Object.freeze<Ring[]>([
     ...BUILT,
     BOWL,
     TEA_POND_AND_BRIDGES,
@@ -286,6 +320,26 @@ export const PARK_OWNS = Object.freeze({
     boxAt(DE_YOUNG, -44, 20, 40, 32),
     boxAt(DE_YOUNG, 8, 0, 72, 20),
     POOL_OF_ENCHANTMENT,
+    boxAt(FALLS, -7, -60, 7, 8),
+    // Before the gate of the tea garden, and round the ends of the bridges.
+    [
+      [-4438, 956],
+      [-4418, 955],
+      [-4410, 978],
+      [-4426, 984],
+    ],
+    [
+      [-5050, 1198],
+      [-5038, 1194],
+      [-5026, 1238],
+      [-5038, 1242],
+    ],
+    [
+      [-4894, 1024],
+      [-4882, 1020],
+      [-4866, 1066],
+      [-4880, 1070],
+    ],
   ]),
   level: LEVELS,
   sheds: Object.freeze([]),

@@ -1,5 +1,7 @@
 /** What is laid on the ground of the park and built over it: paths, floors, tiled roofs. */
 
+import { ShapeUtils, Vector2 } from 'three';
+
 import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
 import type { Spot2 } from './park-plan.js';
 
@@ -123,4 +125,21 @@ export function curledRoof(
     }
   if (top[0] > 0.05 && top[1] > 0.05)
     b.box(x, y + rise - 0.02, z, top[0] * 2, 0.05, top[1] * 2, paint);
+}
+
+/** A sheet over any ring, however it bends, on the ground or level. */
+export function laidSheet(
+  b: PlaceBuilder,
+  ring: readonly Spot2[],
+  yAt: GroundY,
+  wears: Paint,
+): void {
+  const points = ring.map(([x, z]) => new Vector2(x, z));
+  for (const [i, j, k] of ShapeUtils.triangulateShape(points, [])) {
+    const [p, q, r] = [ring[i!]!, ring[j!]!, ring[k!]!];
+    const at = ([x, z]: Spot2): Point => [x, yAt(x, z), z];
+    const turn = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    if (turn > 0) b.triangle(at(p), at(r), at(q), wears);
+    else b.triangle(at(p), at(q), at(r), wears);
+  }
 }
