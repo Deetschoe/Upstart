@@ -201,7 +201,7 @@ class Kitchen {
     for (const actor of this.actors) this.folk.tint(actor, boost, boost, boost);
     // A head at a table is lower than one in the street.
     const y = now.y - (isSeated ? 0.34 : 0);
-    this.tasting.step({ deltaS, elapsedS: this.t, held, x, y, z, headingRad, speedMps: 0, onFoot: true, night: false, boost, skyMs: 0, camera: camera as never }); // prettier-ignore
+    this.tasting.step({ deltaS, elapsedS: this.t, held, x, y, z, headingRad, steerX: 0, steerZ: 0, speedMps: 0, onFoot: true, night: false, boost, skyMs: 0, camera: camera as never }); // prettier-ignore
     this.steam.step(deltaS, camera);
     this.folk.write(x, z);
   }

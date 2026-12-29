@@ -65,9 +65,12 @@ try {
   const { planFurniture } = await load('world/sf-furniture-plan.ts');
   const { plantYards } = await load('outer/bake/yard-trees.ts');
   const codec = await load('world/sf-furniture.ts');
-  const { isKeptBare } = await load('outer/areas/index.ts');
+  const { isKeptBare, isTreeless } = await load('outer/areas/index.ts');
   const { boxOf, isInBox, squareAt, squareName } = await load('outer/ground.ts');
   const { squares } = JSON.parse(await readFile(join(ROOT, FOLDER, 'index.json'), 'utf8'));
+
+  const { streetTree, parkTree, cypress } = codec.SF_FURNITURE;
+  const trees = new Set([streetTree, parkTree, cypress]);
 
   const blocks = new Map();
   for (const name of Object.keys(squares)) {
@@ -96,6 +99,7 @@ try {
       const box = boxes.get(squareName(squareAt(item.x, item.z)));
       if (box === undefined || !isInBox(box, item.x, item.z)) continue;
       if (isKeptBare(item.x, item.z) || !standing.hasRoomFor(item)) continue;
+      if (trees.has(item.kind) && isTreeless(item.x, item.z)) continue;
       placed.push(item);
     }
     for (const item of placed) standing.add(item);

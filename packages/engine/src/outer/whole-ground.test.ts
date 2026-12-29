@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { decodeStreets } from '../traffic/streets.js';
 import { decodeSfGround } from '../world/sf-ground.js';
-import { AREAS, isInside, isKeptBare } from './areas/index.js';
+import { AREAS, isInside, isKeptBare, isTreeless } from './areas/index.js';
 import { coarseHeight } from './height-tiles.js';
 import { createOuterMapLand } from './map-land.js';
 import { isOuter, MODEL_BOX, OUTER_BOX, squareAt, squareName } from './ground.js';
@@ -172,6 +172,8 @@ describe('the ground of the whole city', async () => {
 describe('the areas somebody builds by hand', () => {
   it('are kept bare where their lists say so, and nowhere else', () => {
     expect(isKeptBare(-4000, 1200)).toBe(false);
+    expect(isTreeless(-4000, 1200)).toBe(false);
+    expect(isTreeless(-3850, -2800)).toBe(true);
     for (const { furniture } of Object.values(AREAS)) {
       for (const corners of furniture) {
         const middle = corners.reduce(([sx, sz], [x, z]) => [sx + x, sz + z], [0, 0]);

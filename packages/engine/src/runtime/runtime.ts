@@ -182,6 +182,8 @@ import { createDoorFade } from '../places/door-fade.js';
 import { PLACE_PINS } from '../places/place-pins.js';
 import { landingFor } from '../world/map-landing.js';
 import { SIGHT_PINS } from '../world/sight-pins.js';
+import { isInAPark } from '../outer/parks.js';
+import { onBridge } from '../bridge/bridge-plan.js';
 import { straightRoads } from '../ui/map-streets.js';
 import { HOME_PIN } from '../home/pin.js';
 import { createSavedPlaces, placeOf, withSavedPins } from '../gameplay/saved-places.js';
@@ -1789,7 +1791,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const trash: TrashField = createTrashField({
     centreX: spawnX,
     centreZ: spawnZ,
-    surfaceAt,
+    // Nobody wheels his cart onto the footpaths of a park, along a beach or over the bridge.
+    surfaceAt: (x, z) =>
+      sfPreview !== null && (isInAPark(x, z) || onBridge(x, z) !== null) ? 'yard' : surfaceAt(x, z),
     keepFree: [...STORY_POSTS, ...stairSpots()],
   });
   // Contact is felt when the clip's fist gets there, which is when it is heard.
@@ -2525,8 +2529,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           // hillside or drops it from the sky.
           controller.teleport(x, feetHeightAt(x, z), z);
         },
+        // The whole city has ground and houses everywhere, long before one gets there.
         built: (x, z) =>
-          city !== null && city.tile(tileIdFromCoord(tileCoordFromLocal({ x, y: 0, z }))) !== null,
+          sfPreview !== null ||
+          (city !== null &&
+            city.tile(tileIdFromCoord(tileCoordFromLocal({ x, y: 0, z }))) !== null),
       },
     }),
     builderCommand(builder),
@@ -4308,6 +4315,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     world: 'mission',
     held: false,
     detached: false,
+    steerX: 0,
+    steerZ: 0,
     player: layerPlayer,
     ride: null,
     car: null,
@@ -4885,15 +4894,20 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         ? STILL_INTENT
         : layers?.isSittingDown === true
           ? onAChair(typed)
-          : map.open
-            ? besideTheMap(typed)
-            : walksTo !== null
-              ? inALine(
-                  typed,
-                  { x: walksTo.x - player.position.x, z: walksTo.z - player.position.z },
-                  follow.yawRad,
-                )
-              : typed;
+          : layers?.isSteering === true
+            ? { ...onAChair(typed), x: 0, z: 0 }
+            : map.open
+              ? besideTheMap(typed)
+              : walksTo !== null
+                ? inALine(
+                    typed,
+                    { x: walksTo.x - player.position.x, z: walksTo.z - player.position.z },
+                    follow.yawRad,
+                  )
+                : typed;
+    const isStuck = detached || inventoryScreen.open || health <= 0 || map.open;
+    layerFrame.steerX = isStuck ? 0 : typed.x;
+    layerFrame.steerZ = isStuck ? 0 : typed.z;
     if (typed.edges.jump && mayRespawn()) {
       respawn();
     }

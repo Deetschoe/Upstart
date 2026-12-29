@@ -850,7 +850,8 @@ shows a train and **Coming soon**. There is no ride yet.
 
 **Parks and sights** are `world/sf-sights.ts`: the parks with their outlines, from OpenStreetMap and
 tested against it, 9 landmarks, and somewhere to stand in front of each. Those outside the model, from Golden
-Gate Park to Warm Water Cove, are in `outer/parks.ts`, and the Golden Gate Bridge is in `outer/areas/bridge.ts`.
+Gate Park to Warm Water Cove, are in `outer/parks.ts`, the Golden Gate Bridge is in `outer/areas/bridge.ts`,
+and the places in Golden Gate Park are in `park/park-plan.ts`.
 Only what is built is there. City Hall and the places that can be walked into have a drawing of their own (`sign` in the entry);
 the other landmarks share the tower. They stay under every other filter as well, small and pale, and
 give way to any sign they would touch.
@@ -2185,12 +2186,30 @@ people down at the head of the east walk.
 
 - **The railings hold.** Nobody walks or jumps off by accident, though one can climb over the low rail to the road,
   and somebody who flies can leave as they like. Under the south tower the walk goes round the leg.
-- **Three coin telescopes** (Circle or `F`), two at the south tower and one in the middle, look at Alcatraz and the
+- **Three coin telescopes** (`E` or Triangle), two at the south tower and one in the middle, look at Alcatraz and the
   city. Any step puts them down.
 - **Fog blows through the cables** from about six to half past nine, in the morning and in the evening. The rest of the
   day the air is clear, and the city is in sight from all of the walk.
 - **North of the north tower the fog is thick** at any hour, and whoever goes on is brought round.
 - The tyres knock on the joints of the road, a ship passes below and sounds its horn, and the foghorns answer in fog.
+
+### Golden Gate Park
+
+The park can be walked from the Panhandle to the ocean, and its great places are on the map, each with a
+drawing of its own. John F. Kennedy Drive is a promenade: people walk, jog, skate and cycle on it. All of it is
+open and free, day and night, except tea ($4) and a pedal boat ($5).
+
+- **Go in and up**: the Conservatory of Flowers is a warm room with giant lily pads; a lift goes up the tower
+  of the de Young and one to the living roof of the Academy; the drum bridge can be climbed; so can the gallery of
+  the Dutch windmill.
+- **The button**: toss a coin, have tea, feed koi, ducks and squirrels, take out a pedal boat, ride
+  the carousel, borrow skates, drum on Hippie Hill, throw the disc for a dog, steer a model boat, throw hay to the
+  bison, smell the roses.
+- **By the hour**: a band plays in the shell from noon to four, mist lies in the hollows before sunrise and is gone
+  by nine, coyotes come out after dark. The people go home in the evening.
+- **Each bison goes by what it wants**: to graze, to lie down, to roll in the dust, to scratch, to be near the
+  others. Hay brings them to the fence.
+- Friends in a room each see their own people and animals.
 
 ### Pier 39 and Fisherman's Wharf
 
@@ -2205,6 +2224,40 @@ the city is open.
 - **The arcade in the shed of Pier 45** has four machines for $1: the laughing lady, the fortune teller,
   the arm wrestler (press fast) and the piano.
 - Friends in a room each see their own animals.
+
+### The ocean coast
+
+The Sutro Baths, the Cliff House, Lands End and Ocean Beach are on the map. Open and free in every mode in which
+the city is open.
+
+- **The brass viewer above the ruin shows the baths as they were in 1896.** The hall grows out of the ruin and stays
+  for a little over four minutes. One can walk in, swim, go down the seven slides, dive from the board and swing out on
+  the trapeze. On foggy evenings, from about six to nine, it comes by itself for whoever is near.
+- **The tunnel** goes through the rock to the surf, and the sea booms in the crack at its side.
+- **The camera obscura** behind the Cliff House shows a live picture of the coast that turns once in 84 seconds.
+- **Lands End** has a trail under cypresses, two telescopes and a labyrinth, in the middle of which one can lay a stone.
+- **The beach**: throw the stick for a dog, sit by a driftwood fire after dark. The surf is louder the nearer one is.
+  South of Lincoln Way the Great Highway is a park with no cars.
+- Friends in a room each see the hall only if they called it up themselves.
+
+### The northern shore
+
+From the foot of Hyde Street to the bridge, in every mode in which the city is open. Each has its sign on the map.
+
+| Place          | There                                                   | The button                                               |
+| -------------- | ------------------------------------------------------- | -------------------------------------------------------- |
+| Aquatic Park   | The curved pier, the bathhouse, swimmers, two old ships | Push the cable car round; the ship's bell and wheel      |
+| Fort Mason     | Five long houses, three piers, the stairs to the Meadow | Food trucks, under strings of lamps at night: buy a bite |
+| Founders, Inc. | One hall to walk into, at Fort Mason                    | Below                                                    |
+| Marina         | The Green, kites, two harbours, the houses              | An ear to a pipe of the Wave Organ                       |
+| Crissy Field   | The airfield of grass, the marsh, the beach, hangars    | A cocoa at the Warming Hut                               |
+
+- **At Founders, Inc.** one can print, cut with the laser, solder, steer a submersible round the pool, lift, hit the bag,
+  sit down in a racing seat, show something on the stage and take lunch. All of it is free, and only the lunch
+  stays with you: one thing to eat a visit.
+- **The submersible and the race take the movement keys or the stick** until `E` or Triangle puts them down.
+- **The Hangar** by the bridge is open at the front: a lit floor to walk in on, with nothing to press.
+- The Wave Organ hums with the swell, louder near the pipes.
 
 ## The laptop
 

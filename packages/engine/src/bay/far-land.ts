@@ -42,6 +42,11 @@ const SUNSET_X = MODEL_BOX.minX;
  * coarse there that single triangles of it lay out on the water.
  */
 const SHORE = Object.freeze({ reachM: 650, lowM: 8 });
+/**
+ * Where Ocean Beach ends. The next hill is a kilometre inland and its slope runs out over the surf,
+ * a roof over the head of whoever stands in it: its foot is laid down, the fog behind it stays.
+ */
+const BEACH_END = Object.freeze({ minX: -10_000, maxX: -7000, minZ: 1500, maxZ: 2700 });
 /** What stands in the water within sight of the piers. */
 const ISLANDS = Object.freeze([
   { minX: 3950, maxX: 5450, minZ: -6100, maxZ: -3000 }, // Yerba Buena and Treasure Island
@@ -95,6 +100,7 @@ const isIn = (
 
 /** How high a corner of the hills is put. What the game has ground of its own for goes under it. */
 function heightAt(x: number, h: number, z: number): number {
+  if (isIn(BEACH_END, x, z)) return Math.min(0, h - HOME_DROP_M);
   if (isIn(HOME, x, z) && (x > SUNSET_X || z < SUNSET_FOOT_Z)) return h - HOME_DROP_M;
   const isBeside =
     x > HOME.minX && x < HOME.maxX + SHORE.reachM && z > HOME.minZ - SHORE.reachM && z < HOME.maxZ;

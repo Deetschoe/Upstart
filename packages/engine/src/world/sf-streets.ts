@@ -82,6 +82,8 @@ const HALF_SERVICE_M = 2.8;
 const MIN_HALF_SERVICE_M = 1.7;
 const HALF_PATH_M = 1.2;
 const HALF_MALL_M = 3;
+/** A road that was given to those on foot is as wide as it was, up to this. */
+const MOST_HALF_MALL_M = 5.5;
 const PAVEMENT_M = 4;
 const MIN_PAVEMENT_M = 1;
 /** With houses this near the kerb the pavement goes all the way to them. */
@@ -522,8 +524,9 @@ export function planStreets(
       const rooms = samplesOf(points, -1, roomM).map((sample) => sample.room);
       const tight = Math.min(...rooms);
       const wanted = Math.max(HALF_SERVICE_M, way.lanes * HALF_RAMP_LANE_M);
+      const mallM = Math.min(MOST_HALF_MALL_M, Math.max(HALF_MALL_M, way.lanes * HALF_RAMP_LANE_M + 0.8)); // prettier-ignore
       const halfM = onFoot
-        ? Math.min(way.kind === 'mall' ? HALF_MALL_M : HALF_PATH_M, Math.max(0.8, tight))
+        ? Math.min(way.kind === 'mall' ? mallM : HALF_PATH_M, Math.max(0.8, tight))
         : Math.max(MIN_HALF_SERVICE_M, Math.min(wanted, tight - 0.6));
       const room = quantile(rooms, 0.35);
       return {

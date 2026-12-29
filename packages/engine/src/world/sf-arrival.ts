@@ -119,6 +119,34 @@ function openRunM(field: SfHeightfield, x: number, z: number, y: number, heading
 
 export type SfRoadTest = (x: number, z: number) => boolean;
 
+const spots = new Map<number, Int32Array>();
+
+/**
+ * Every place within {@link SEARCH_M} as `dx, dz, n`, the nearest first, with `n` its turn in rows. Where no road is
+ * near, as in the middle of a park, going outward ends the search after a few metres and not after all of them.
+ */
+function spotsAround(step: number): Int32Array {
+  const known = spots.get(step);
+  if (known !== undefined) return known;
+  const wide = Math.floor((2 * SEARCH_M) / step) + 1;
+  const keys: number[] = [];
+  for (let n = 0; n < wide * wide; n += 1) {
+    const dx = -SEARCH_M + Math.floor(n / wide) * step;
+    const dz = -SEARCH_M + (n % wide) * step;
+    const away2 = dx * dx + dz * dz;
+    if (away2 <= SEARCH_M * SEARCH_M) keys.push(away2 * wide * wide + n);
+  }
+  const all = new Int32Array(keys.length * 3);
+  Float64Array.from(keys)
+    .sort()
+    .forEach((key, at) => {
+      const n = key % (wide * wide);
+      all.set([-SEARCH_M + Math.floor(n / wide) * step, -SEARCH_M + (n % wide) * step, n], at * 3);
+    });
+  spots.set(step, all);
+  return all;
+}
+
 /**
  * The best street near a point, or `null` when there is none within {@link SEARCH_M}.
  *
@@ -137,40 +165,42 @@ export function findSfArrival(
   const longest = RUN_MAX_M * (isRoad === undefined ? 1 : 1 + ROAD_BONUS);
   let best: SfArrival | null = null;
   let bestScore = -Infinity;
-  for (let dx = -SEARCH_M; dx <= SEARCH_M; dx += step) {
-    for (let dz = -SEARCH_M; dz <= SEARCH_M; dz += step) {
-      const away = Math.hypot(dx, dz);
-      // Nothing this far out can beat what is already in hand, so do not measure it.
-      if (away > SEARCH_M || longest - away * DISTANCE_COST <= bestScore) {
+  let bestAt = Infinity;
+  const around = spotsAround(step);
+  for (let next = 0; next < around.length; next += 3) {
+    const [dx = 0, dz = 0, at = 0] = [around[next], around[next + 1], around[next + 2]];
+    const away = Math.hypot(dx, dz);
+    // Nothing this far out can beat what is already in hand, and all the rest is farther still.
+    if (longest - away * DISTANCE_COST < bestScore) break;
+    const x = nearX + dx;
+    const z = nearZ + dz;
+    const y = field.heightAt(x, z);
+    if (isRoad !== undefined && !isRoad(x, z)) {
+      continue;
+    }
+    if (!isClear(field, x, z, y) || isRoof(field, x, z, y)) {
+      continue;
+    }
+    const headings = isRoad === undefined ? HEADINGS : ROAD_HEADINGS;
+    for (let index = 0; index < headings; index += 1) {
+      const headingRad = (index * Math.PI * 2) / headings;
+      const run = openRunM(field, x, z, y, headingRad);
+      if (run < RUN_MIN_M) {
         continue;
       }
-      const x = nearX + dx;
-      const z = nearZ + dz;
-      const y = field.heightAt(x, z);
-      if (isRoad !== undefined && !isRoad(x, z)) {
-        continue;
+      let onRoadM = 0;
+      for (let along = RUN_STEP_M; isRoad !== undefined && along <= run; along += RUN_STEP_M) {
+        onRoadM += isRoad(x + Math.sin(headingRad) * along, z + Math.cos(headingRad) * along)
+          ? RUN_STEP_M
+          : 0;
       }
-      if (!isClear(field, x, z, y) || isRoof(field, x, z, y)) {
-        continue;
-      }
-      const headings = isRoad === undefined ? HEADINGS : ROAD_HEADINGS;
-      for (let index = 0; index < headings; index += 1) {
-        const headingRad = (index * Math.PI * 2) / headings;
-        const run = openRunM(field, x, z, y, headingRad);
-        if (run < RUN_MIN_M) {
-          continue;
-        }
-        let onRoadM = 0;
-        for (let along = RUN_STEP_M; isRoad !== undefined && along <= run; along += RUN_STEP_M) {
-          onRoadM += isRoad(x + Math.sin(headingRad) * along, z + Math.cos(headingRad) * along)
-            ? RUN_STEP_M
-            : 0;
-        }
-        const score = run + onRoadM * ROAD_BONUS - away * DISTANCE_COST;
-        if (score > bestScore && hasCameraRoom(field, x, z, y, headingRad)) {
-          bestScore = score;
-          best = { x, z, headingRad };
-        }
+      const score = run + onRoadM * ROAD_BONUS - away * DISTANCE_COST;
+      // Of two just as good the one whose turn came first, so that a place always leads to the same street.
+      const isBetter = score > bestScore || (score === bestScore && at < bestAt);
+      if (isBetter && hasCameraRoom(field, x, z, y, headingRad)) {
+        bestScore = score;
+        bestAt = at;
+        best = { x, z, headingRad };
       }
     }
   }

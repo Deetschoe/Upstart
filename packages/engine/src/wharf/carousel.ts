@@ -82,7 +82,13 @@ export interface Carousel {
   stop(): void;
 }
 
-export function* createCarousel(host: WorldHost, name: string, at: Origin): Building<Carousel> {
+/** `boards` in place of the pictures of the pier, for one that stands somewhere else. */
+export function* createCarousel(
+  host: WorldHost,
+  name: string,
+  at: Origin,
+  boards: readonly Paint[] | null = null,
+): Building<Carousel> {
   const b = new PlaceBuilder();
   const roll = dice(1905);
   const r = CAROUSEL.r;
@@ -145,7 +151,7 @@ export function* createCarousel(host: WorldHost, name: string, at: Origin): Buil
       at2(i + 1, r + 0.22, EAVES - 0.25),
       at2(i + 1, r + 0.42, EAVES + 0.85),
       at2(i, r + 0.42, EAVES + 0.85),
-      { uv },
+      boards?.[i % boards.length] ?? { uv },
     );
     b.quad(
       at2(i + 1, r + 0.2, EAVES - 0.25),

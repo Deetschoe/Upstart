@@ -30,32 +30,36 @@ export interface Looks {
   /** Something in the right hand to take pictures with. */
   readonly hasPhone: boolean;
   readonly isSeated: boolean;
+  /** Somebody in particular, and not whoever the dice make. */
+  readonly wears?: Readonly<Record<'skin' | 'top' | 'legs' | 'hair' | 'pack', number>>;
 }
 
 /** One visitor facing +z with his feet at nought. `mark` hears where each part ends. */
 export function buildVisitor(
   b: PlaceBuilder,
   roll: () => number,
-  { size, hasPhone, isSeated }: Looks,
+  { size, hasPhone, isSeated, wears }: Looks,
   mark: (part: number) => void,
 ): void {
   const s = size;
-  const skin: Paint = { hex: choose(roll, SKIN, SKIN[0]) };
-  const top: Paint = { hex: choose(roll, TOPS, TOPS[0]) };
-  const legs: Paint = { hex: choose(roll, LEGS, LEGS[0]) };
-  const hair: Paint = { hex: choose(roll, HAIR, HAIR[0]) };
+  const skin: Paint = { hex: wears?.skin ?? choose(roll, SKIN, SKIN[0]) };
+  const top: Paint = { hex: wears?.top ?? choose(roll, TOPS, TOPS[0]) };
+  const legs: Paint = { hex: wears?.legs ?? choose(roll, LEGS, LEGS[0]) };
+  const hair: Paint = { hex: wears?.hair ?? choose(roll, HAIR, HAIR[0]) };
   const shoe: Paint = { hex: roll() < 0.5 ? 0xf0ede6 : 0x2b2724 };
   const isBare = roll() < 0.45;
 
   b.tin(0, 0.84 * s, 0, 0.165 * s, 0.215 * s, 0.6 * s, top, { sides: 6 });
   b.tin(0, 0.8 * s, 0, 0.17 * s, 0.17 * s, 0.09 * s, legs, { sides: 6, top: null });
-  if (roll() < 0.35)
-    b.box(0, 0.98 * s, -0.24 * s, 0.3 * s, 0.4 * s, 0.17 * s, { hex: choose(roll, TOPS, TOPS[1]) });
+  if (wears || roll() < 0.35)
+    b.box(0, 0.98 * s, -0.24 * s, 0.3 * s, 0.4 * s, 0.17 * s, {
+      hex: wears?.pack ?? choose(roll, TOPS, TOPS[1]),
+    });
   mark(PART.body);
 
   b.tin(0, 1.42 * s, 0, 0.06 * s, 0.06 * s, 0.1 * s, skin, { sides: 5, top: null });
   ball(b, 0, 1.62 * s, 0.01, [0.105 * s, 0.135 * s, 0.118 * s], skin, 6, 4);
-  const style = roll();
+  const style = wears ? 0.5 : roll();
   ball(b, 0, 1.68 * s, -0.025 * s, [0.12 * s, 0.105 * s, 0.125 * s], hair, 5, 3);
   if (style < 0.4)
     b.tin(0, 1.4 * s, -0.075 * s, 0.1 * s, 0.11 * s, 0.26 * s, hair, { sides: 4, top: null });

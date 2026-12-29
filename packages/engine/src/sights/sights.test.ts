@@ -18,6 +18,7 @@ import {
   type WorldFrame,
   type WorldHost,
 } from '../runtime/world-layer.js';
+import { CITY_UNIFORMS } from '../render/city-shader.js';
 import { pushOut, type Blocker } from '../world/blockers.js';
 import { LANDMARKS, PARKS } from '../world/sf-sights.js';
 import { SIGHT_PINS } from '../world/sight-pins.js';
@@ -178,6 +179,8 @@ interface Bench {
   readonly camera: PerspectiveCamera;
   readonly at: { x: number; y: number; z: number };
   readonly meshes: Set<string>;
+  /** Everything that was ever put up, in turn. */
+  readonly raised: string[];
   readonly staged: Map<string, readonly StagedPerson[]>;
   frames(count: number): void;
 }
@@ -188,10 +191,14 @@ function bench(): Bench {
   const camera = new PerspectiveCamera(60, 1, 0.1, FAR_M);
   const at = { x: 0, y: STREET_Y, z: 0 };
   const meshes = new Set<string>();
+  const raised: string[] = [];
   const staged = new Map<string, readonly StagedPerson[]>();
   const host = hostOf({
     budget: {
-      addMergedStatic: (name: string) => meshes.add(name),
+      addMergedStatic: (name: string) => {
+        meshes.add(name);
+        raised.push(name);
+      },
       remove: (name: string) => meshes.delete(name),
     },
     stage: (owner: string, people: readonly StagedPerson[]) => staged.set(owner, people),
@@ -205,6 +212,7 @@ function bench(): Bench {
     camera,
     at,
     meshes,
+    raised,
     staged,
     frames(count): void {
       for (let i = 0; i < count; i += 1) {
@@ -289,6 +297,34 @@ describe('createSightsLayer', () => {
     frames(8);
     expect(layers.prompt()).not.toBe('to swing');
   }, 30_000);
+
+  it('lights the shore for somebody who is there when it gets dark, once', async () => {
+    const { at, meshes, raised, frames } = bench();
+    const timesUp = (): number => raised.filter((name) => name === 'crissy-movers').length;
+    Object.assign(at, { x: -4352, z: -3010 });
+    const before = CITY_UNIFORMS.night.value;
+    try {
+      for (const [times, night] of [
+        [1, 0],
+        [2, 1],
+        [3, 0],
+      ] as const) {
+        CITY_UNIFORMS.night.value = night;
+        await vi.waitFor(
+          () => {
+            frames(4);
+            expect(timesUp()).toBe(times);
+          },
+          { timeout: 20_000 },
+        );
+        frames(60);
+        expect(timesUp()).toBe(times);
+        expect(meshes.has('crissy-movers')).toBe(true);
+      }
+    } finally {
+      CITY_UNIFORMS.night.value = before;
+    }
+  }, 60_000);
 
   it('lets go of the ballpark when the player is put down somewhere else', async () => {
     const { layers, at, frames } = bench();

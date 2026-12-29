@@ -83,7 +83,8 @@ void main() {
   }
   if (kind > 1.5 && kind < 2.5 && far.z > 0.5) stand = smoothstep(far.z, far.z + 120.0, flatM);
   if (kind < 0.5) {
-    at.y *= stand;
+    // What lies under the game's own ground stays there: lifted to the sea it was a roof over the beach.
+    at.y = min(at.y, at.y * stand);
   } else if (kind > 1.5 && kind < 2.5) {
     vec3 across = normalize(cross(run, away) + 1e-5);
     float wide = max(abs(far.y), 0.62 * farPixel * length(away));

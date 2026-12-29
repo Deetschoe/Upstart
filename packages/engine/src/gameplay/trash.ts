@@ -75,6 +75,8 @@ const RESPAWN_AFTER_S = 45;
 const RESITE_AFTER_S = 3;
 /** How far the player moves before the street he stands on is looked for again. */
 const STREET_STALE_M = 6;
+/** Candidates looked at in a frame while carts are owed to a street just arrived in. */
+const BARE_STREET_LOOKS = 4;
 /** One respawn try in this many may settle for a road or open ground. */
 const FALLBACK_EVERY = 8;
 /** Seconds between two tries at a respawn. Each costs a few rays, so they are rationed. */
@@ -185,7 +187,10 @@ interface Pickup {
 
 /** The search for a better spot for one cart, spread over frames. */
 interface Siting {
-  readonly bag: Bag;
+  /** None yet after a jump across town, where nobody should see it stand on a lawn meanwhile. */
+  readonly bag: Bag | null;
+  readonly x: number;
+  readonly z: number;
   attempt: number;
   fallback: { readonly x: number; readonly z: number } | null;
 }
@@ -522,14 +527,11 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
   };
 
   const site = (bag: Bag): void => {
-    sitings.push({ bag, attempt: 0, fallback: null });
+    sitings.push({ bag, x: bag.x, z: bag.z, attempt: 0, fallback: null });
   };
 
-  const scatter = (x: number, z: number, y: number): void => {
-    // `y` is an option and not a probe, because at construction there is no ground yet: the
-    // field is built before the first tile has finished streaming, so a probe would answer
-    // zero and pretend it had asked.
-    const spots = scatterTrashRing({
+  const ringAround = (x: number, z: number): ReturnType<typeof scatterTrashRing> =>
+    scatterTrashRing({
       count,
       centreX: x,
       centreZ: z,
@@ -537,7 +539,12 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
       outerRadiusM,
       rng,
     });
-    for (const spot of spots) {
+
+  const scatter = (x: number, z: number, y: number): void => {
+    // `y` is an option and not a probe, because at construction there is no ground yet: the
+    // field is built before the first tile has finished streaming, so a probe would answer
+    // zero and pretend it had asked.
+    for (const spot of ringAround(x, z)) {
       addBag(spot.x, spot.z, y, true);
     }
   };
@@ -601,11 +608,14 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
       return;
     }
     const { bag } = siting;
+    const settleAt = (x: number, z: number): void => {
+      place(bag ?? addBag(x, z, heightAt(x, z), true), x, z, heightAt);
+    };
     // From where the player really is, once known. The ring's own centre is the asked-for
     // spawn, and in the Mission that point is inside a building.
     const fromX = viewer?.x ?? homeX;
     const fromZ = viewer?.z ?? homeZ;
-    const spot = siteCandidate(bag.x, bag.z, siting.attempt);
+    const spot = siteCandidate(siting.x, siting.z, siting.attempt);
     siting.attempt += 1;
     // Not on top of whoever is standing in the middle of the ring.
     const roomy = Math.hypot(spot.x - fromX, spot.z - fromZ) >= innerRadiusM * 0.5;
@@ -619,7 +629,7 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
       );
       if (verdict === 'good') {
         sitings.shift();
-        place(bag, spot.x, spot.z, heightAt);
+        settleAt(spot.x, spot.z);
         return;
       }
       if (verdict === 'fallback') {
@@ -631,12 +641,12 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
     }
     sitings.shift();
     if (siting.fallback !== null) {
-      place(bag, siting.fallback.x, siting.fallback.z, heightAt);
+      settleAt(siting.fallback.x, siting.fallback.z);
       return;
     }
     // Nowhere within reach, usually because the next tile has not arrived. Better no cart
     // for a few seconds than one on a roof.
-    removeBagAt(bags.indexOf(bag));
+    if (bag !== null) removeBagAt(bags.indexOf(bag));
     owed.push({ dueS: clockS + RESITE_AFTER_S, unseen: true });
   };
 
@@ -880,7 +890,11 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
       if (probe !== null && remote === null) {
         clearNewDoorways();
         if (sitings.length > 0) {
-          stepSiting(probe, viewer ?? null);
+          // One look a frame, but several while the street is still without any, and none where
+          // whoever arrived stands on a pier or in the air, which want no carts.
+          const isBare = sitings[0]?.bag === null;
+          const looks = !isBare ? 1 : viewer === undefined ? 0 : BARE_STREET_LOOKS;
+          for (let look = 0; look < looks; look += 1) stepSiting(probe, viewer ?? null);
         } else if (clockS >= nextTryS) {
           nextTryS = clockS + RESPAWN_TRY_EVERY_S;
           stepRespawn(probe, viewer ?? null);
@@ -910,11 +924,12 @@ export function createTrashField(options: TrashFieldOptions = {}): TrashField {
       visuals.clear();
       homeX = x;
       homeZ = z;
-      scatter(x, z, y);
-      if (probe !== null) {
-        for (const bag of bags) {
-          site(bag);
-        }
+      if (probe === null) {
+        scatter(x, z, y);
+        return true;
+      }
+      for (const spot of ringAround(x, z)) {
+        sitings.push({ bag: null, x: spot.x, z: spot.z, attempt: 0, fallback: null });
       }
       return true;
     },

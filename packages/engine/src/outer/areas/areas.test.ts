@@ -98,10 +98,46 @@ describe('what an area asks of the open data', () => {
 
   it('lays its ground where it said, under what the map knows of', () => {
     const { shapes } = asked([]);
-    expect(shapes.at(-1)).toBe(pond);
+    const areas = Object.values(AREAS).flatMap(({ ground }) => ground);
+    // Only what asks for it lies over the map's own words.
+    const onTop = areas.filter(({ over }) => over === 'all');
+    expect(shapes).toHaveLength(areas.length + 1);
+    expect(shapes.at(-1 - onTop.length)).toBe(pond);
+    expect(shapes.slice(-onTop.length).map(({ kind }) => kind)).toEqual(
+      onTop.map(({ kind }) => kind),
+    );
     const cars = shapes.find(({ kind }) => kind === 'parking')!;
     const inGame = cars.rings[0]!.map(({ x, y }) => [x + OFFSET_X, OFFSET_Z - y] as const);
     expect(isInside(inGame, 690, -3250)).toBe(true);
     expect(AREAS['pier']!.ground.length).toBeGreaterThan(0);
+  });
+
+  it('covers a lawn where it asks to, and neither a car park nor the water', () => {
+    const plain = (kind: LandShape['kind']): LandShape => ({ kind, detail: 0, rings: [] });
+    const known = [plain('grass'), plain('parking'), plain('water')];
+    const { shapes } = withAreas({ ...asked([]), shapes: known });
+    const [lawn, cars, sea] = known.map((shape) => shapes.indexOf(shape));
+    expect(cars! - lawn!).toBeGreaterThan(1);
+    expect(shapes[lawn! + 1]?.kind).toBe('paving');
+    expect(sea! - cars!).toBe(1);
+  });
+
+  it('leaves out a dock whose middle is in a harbour, and no pier beside it', () => {
+    const block = (kind: LandShape['kind'], x: number, z: number): LandShape => ({
+      kind,
+      detail: 0,
+      rings: [
+        ([[-9, -9], [9, -9], [9, 9], [-9, 9]] as const) // prettier-ignore
+          .map(([dx, dz]) => ({ x: x + dx - OFFSET_X, y: OFFSET_Z - z - dz })),
+      ],
+    });
+    const data = asked([]);
+    const dock = block('pier', -2234, -3047);
+    const lawn = block('grass', -2234, -3047);
+    const pier = block('pier', -560, -3500);
+    const { shapes } = withAreas({ ...data, shapes: [dock, lawn, pier] });
+    expect(shapes).not.toContain(dock);
+    expect(shapes).toContain(lawn);
+    expect(shapes).toContain(pier);
   });
 });

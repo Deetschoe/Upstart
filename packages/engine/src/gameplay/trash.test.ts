@@ -641,4 +641,19 @@ describe('respawn', () => {
     expect(field.carts.every((cart) => Math.hypot(cart.x - 500, cart.z) <= 34)).toBe(true);
     expect(field.pickups.map((pickup) => pickup.kind)).toEqual(['building']);
   });
+
+  it('shows none on a lawn after a jump, only where one may stay', () => {
+    const field = createTrashField({
+      count: 6,
+      rng: createRng(4).next,
+      surfaceAt: (x) => (Math.abs(x - 510) < 2 ? 'pavement' : 'yard'),
+    });
+    field.settle(() => 0);
+    field.rescatter(500, 0, 0);
+    for (let frame = 0; frame < 600; frame += 1) {
+      field.update(1 / 60, frame / 60, { x: 500, z: 0, headingRad: 0 });
+      expect(field.carts.every((cart) => Math.abs(cart.x - 510) < 2)).toBe(true);
+    }
+    expect(field.carts.length).toBeGreaterThan(0);
+  });
 });

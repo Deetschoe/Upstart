@@ -248,9 +248,11 @@ export function createOuterCity(
     const level = levelOf(mesh.name);
     lod.addLevel(mesh, AWAY_M[level] ?? 0, FAR_SLACK);
     mesh.updateMatrixWorld(true);
-    // Its block draws it, as soon as all nine are here.
+    // Its block draws it, as soon as all nine are here. The other simple copy goes into that block as
+    // well, so the square must not thin it out for whoever looks at it first: what faced away from
+    // them would be missing from every other side, and one saw the bay through the ground.
     if (isFarthest(mesh)) mesh.layers.disableAll();
-    else lod.settle([mesh], level === 0 ? mesh : null);
+    else if (level === 0) lod.settle([mesh], mesh);
     // Two copies on screen for a frame would flicker through each other.
     for (const { object } of lod.levels) object.visible = object === lod.levels[0]?.object;
   };

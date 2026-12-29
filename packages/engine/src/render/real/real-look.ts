@@ -30,6 +30,7 @@ import {
   UnsignedInt101111Type,
   UnsignedIntType,
   Vector2,
+  Vector3,
   Vector4,
   WebGLRenderTarget,
   type Camera,
@@ -47,6 +48,7 @@ import {
 import { damp } from '../../core/math.js';
 import { CITY_UNIFORMS } from '../city-shader.js';
 import type { FilmLook } from '../film.js';
+import { CLEAR_AIR } from '../clear-air.js';
 import type { Sky } from '../sun.js';
 import { SKY_INK } from '../sky-paint.js';
 import { createAirOfDay, setAirOfDay } from './air-of-day.js';
@@ -160,6 +162,8 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
   const lens = { value: new Vector4() };
   const toWorld = { value: new Matrix3() };
   const eye = { value: air.sunward.clone() };
+  /** Where the sun is seen. What it lights is lit as if it never sank below `MIN_ALTITUDE`. */
+  const disc = new Vector3(0, 1, 0);
   const source: IUniform<Texture | null> = { value: null };
   const along = { value: new Vector2() };
   const texel = { value: new Vector2() };
@@ -176,6 +180,7 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
     realSunward: { value: air.sunward },
     realGround: SKY_INK.ground,
     realSun: { value: air.sun },
+    realDisc: { value: disc },
     realTimeS: timeS,
     realNight: night,
   };
@@ -350,8 +355,13 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
       Math.sin(up),
       -Math.cos(azimuthRad) * Math.cos(up),
     );
+    disc.set(
+      Math.sin(azimuthRad) * Math.cos(altitudeRad),
+      Math.sin(altitudeRad),
+      -Math.cos(azimuthRad) * Math.cos(altitudeRad),
+    );
     night.value = air.night;
-    mist.value = air.mist;
+    mist.value = air.mist * (1 - CLEAR_AIR.share);
     exposure.value = air.exposure;
     wet.value = CITY_UNIFORMS.wet.value;
     // An hour is a whole number of the noise's own turns at none of the speeds, but nobody looks

@@ -10,7 +10,7 @@ import type { SfPlacement } from '../../world/sf-source.js';
 import type { Way } from '../../world/sf-ways.js';
 import type { Footprint } from '../bake/houses.js';
 import { squareAt, squareName } from '../ground.js';
-import type { Corners, OuterArea } from './area.js';
+import type { Corners, CoveredGround, OuterArea } from './area.js';
 import { BRIDGE } from './bridge.js';
 import { COAST } from './coast.js';
 import { FORTMASON } from './fortmason.js';
@@ -54,12 +54,18 @@ export function awayFrom(corners: Corners, x: number, z: number): number {
   );
 }
 
-const listed = (what: 'houses' | 'streets' | 'furniture' | 'sheds'): readonly Corners[] =>
-  Object.values(AREAS).flatMap((area) => area[what]);
+const listed = (
+  what: 'houses' | 'streets' | 'furniture' | 'treeless' | 'piers' | 'sheds',
+): readonly Corners[] => Object.values(AREAS).flatMap((area) => area[what]);
 
 /** Whether trees, lamps and the like are to stay away from here. */
 export function isKeptBare(x: number, z: number): boolean {
   return listed('furniture').some((corners) => isInside(corners, x, z));
+}
+
+/** Whether the land is open here: benches and lamps may stand, and trees not. */
+export function isTreeless(x: number, z: number): boolean {
+  return listed('treeless').some((corners) => isInside(corners, x, z));
 }
 
 /** Whether a way that ends here ends at something an area has built, which carries it on. */
@@ -68,10 +74,17 @@ export function isAtArea(x: number, z: number): boolean {
 }
 
 /** The names of the squares an area has something to say about, with a hand's breadth round it. */
-export function squaresOf({ houses, streets, level, sheds, ground }: OuterArea): readonly string[] {
+export function squaresOf({
+  houses,
+  streets,
+  piers,
+  level,
+  sheds,
+  ground,
+}: OuterArea): readonly string[] {
   const names = new Set<string>();
   const outlines = [
-    ...[...houses, ...streets, ...sheds].map((corners) => ({ corners, by: 40 })),
+    ...[...houses, ...streets, ...piers, ...sheds].map((corners) => ({ corners, by: 40 })),
     ...ground.map(({ within }) => ({ corners: within, by: 40 })),
     ...level.map(({ within, fadeM }) => ({ corners: within, by: fadeM + 40 })),
   ];
@@ -105,6 +118,15 @@ export function withAreas(data: OpenData): OpenData {
   const cleared = listed('houses');
   const unpaved = listed('streets');
   const works = listed('sheds');
+  const floating = listed('piers');
+  const isLaid = ({ kind, rings }: LandShape): boolean => {
+    const [outline = []] = rings;
+    if (kind !== 'pier' || floating.length === 0) return true;
+    const xs = outline.map(({ x }) => x + offsetX);
+    const zs = outline.map(({ y }) => offsetZ - y);
+    const middle = (all: readonly number[]): number => (Math.min(...all) + Math.max(...all)) / 2;
+    return isClear(floating, middle(xs), middle(zs));
+  };
 
   const ways = data.ways.flatMap((way) => {
     const runs: { x: number; y: number }[][] = [[]];
@@ -142,6 +164,19 @@ export function withAreas(data: OpenData): OpenData {
       }
     });
   }
+  const covers = (order: CoveredGround['over']): LandShape[] =>
+    Object.values(AREAS).flatMap(({ ground }) =>
+      ground
+        .filter(({ over }) => over === order)
+        .map(({ within, kind }) => ({
+          kind,
+          detail: 0,
+          rings: [within.map(([x, z]) => ({ x: x - offsetX, y: offsetZ - z }))],
+        })),
+    );
+  const laid = data.shapes.filter(isLaid);
+  const firstLines = laid.findIndex(({ kind }) => !UNDER.has(kind));
+  const soft = firstLines < 0 ? laid.length : firstLines;
   return {
     ...data,
     ways,
@@ -153,19 +188,18 @@ export function withAreas(data: OpenData): OpenData {
           : house,
       ),
     shapes: [
-      ...Object.values(AREAS).flatMap(({ ground }) =>
-        ground.map(({ within, kind }) => ({
-          kind,
-          detail: 0,
-          rings: [within.map(([x, z]) => ({ x: x - offsetX, y: offsetZ - z }))],
-        })),
-      ),
-      ...data.shapes,
+      ...covers(undefined),
+      ...laid.slice(0, soft),
+      ...covers('growth'),
+      ...laid.slice(soft),
+      ...covers('all'),
     ],
     survey: { ...data.survey, heights },
   };
 }
 
+/** What the map says first, being only what grows or lies there: all else it says is on top. */
+const UNDER: ReadonlySet<LandShape['kind']> = new Set(['grass', 'wood', 'sand', 'dirt', 'paving']);
 /** Half the distance between points of the ground: those just outside a flat bit are part of it. */
 const POINT_M = 16;
 const STEP_M = 4;
