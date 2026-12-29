@@ -187,7 +187,12 @@ const step = (icon: Step['icon'], says: string): Omit<Step, 'state'> => ({ icon,
 const stepsFrom = (now: number, all: readonly Omit<Step, 'state'>[]): readonly Step[] =>
   all.map((one, at) => ({ ...one, state: at < now ? 'done' : at === now ? 'now' : 'next' }));
 
-function ownJob(role: RoleId, where: CompanyRecord, closed: string | null): PhoneJob {
+function ownJob(
+  role: RoleId,
+  where: CompanyRecord,
+  closed: string | null,
+  isNight: boolean,
+): PhoneJob {
   const { title, payDollars } = ROLES[role];
   const day = [
     step('pin', `Go to ${where.name}.`),
@@ -200,7 +205,8 @@ function ownJob(role: RoleId, where: CompanyRecord, closed: string | null): Phon
     icon: ROLE_ICONS[role],
     payDollars,
     stamp: 'hired',
-    steps: stepsFrom(0, closed === null ? day : [step('clock', closed), ...day]),
+    steps: stepsFrom(0, closed === null ? day : [step(isNight ? 'moon' : 'clock', closed), ...day]),
+    ...(isNight && closed !== null ? { isNight } : {}),
   };
 }
 
@@ -251,7 +257,7 @@ function jobsPage(context: PhoneContext): PhonePage {
         meta: money(ROLES[role].payDollars),
         target: company(id),
         look: { icon: ROLE_ICONS[role], short: where.name },
-        job: ownJob(role, where, shift ? null : noWorkAt(state, where)),
+        job: ownJob(role, where, shift ? null : noWorkAt(state, where), state.slot >= DAY_SPENT),
       }),
     ];
   });
@@ -353,17 +359,14 @@ function mapPage({ state, world }: PhoneContext): PhonePage {
     empty: 'Nothing on it.',
     unread: 0,
     rows: [
-      ...(isFreeWork(state)
-        ? []
-        : [
-            row({
-              id: 'place-home',
-              title: 'Home',
-              text: BED_FACTS[state.bed].line,
-              target: { kind: 'home' },
-              look: { icon: 'rent' },
-            }),
-          ]),
+      row({
+        id: 'place-home',
+        title: 'Home',
+        // Nobody pays rent in Free Roam, so there is nothing to say about the bed there.
+        text: isFreeWork(state) ? 'Valencia Street, third floor.' : BED_FACTS[state.bed].line,
+        target: { kind: 'home' },
+        look: { icon: 'rent' },
+      }),
       ...listed.map(({ where }) => {
         const door = doorOf(state, where, world.nameOf);
         return row({

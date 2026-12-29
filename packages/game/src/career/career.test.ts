@@ -99,7 +99,8 @@ describe('the first three days', () => {
       goal: 'Go home and sleep, or stay for another shift.',
       target: { kind: 'home' },
     });
-    expect(pageOf(career, 'messages').unread).toBe(1);
+    // The code of the street door, from the morning, and what the room costs.
+    expect(pageOf(career, 'messages').unread).toBe(2);
     expect(career.sleepPrompt()).toBe('to end Monday early');
     career.sleep();
     expect(closePage(career)).toBe('Monday is over');
@@ -320,8 +321,10 @@ describe('the phone', () => {
     const career = careerAt({ shifts: 1 });
     const [message] = pageOf(career, 'messages').rows;
     expect(message?.unread).toBe(true);
+    const before = pageOf(career, 'messages').unread;
     career.read(message?.id ?? '');
-    expect(pageOf(career, 'messages').unread).toBe(0);
+    expect(pageOf(career, 'messages').unread).toBe(before - 1);
+    expect(pageOf(career, 'messages').rows[0]?.unread).toBe(false);
   });
 });
 

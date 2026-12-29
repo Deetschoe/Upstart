@@ -33,6 +33,9 @@ const STYLE = `
 .gpj-role .up-icon,.gpj-stamp .up-icon,.gpj-step .up-icon{display:block;line-height:0}
 .gpj-top em{align-self:end;justify-self:end;font-style:normal;font-size:19px;font-weight:850;color:${PARK};font-variant-numeric:tabular-nums}
 .gpj-top small{grid-column:3;align-self:start;justify-self:end;font-size:14px;font-weight:650;color:${INK_SOFT};font-variant-numeric:tabular-nums}
+.gpj-night{position:absolute;z-index:1;left:47px;top:7px;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#1d2a4d;color:#ffe9a8;box-shadow:0 0 0 2px ${PAPER};pointer-events:none}
+.gpj-night .up-icon{display:block;line-height:0}
+.gpj-card:has(.gpj-stamp) .gpj-night{top:15px}
 .gpj-card[data-stamp=locked] :is(b,em){color:${INK_SOFT}}
 .gpj-card[data-stamp=locked] .gpf{opacity:.6}
 .gpj-stamp{position:absolute;z-index:1;right:9px;top:-8px;display:flex;align-items:center;gap:4px;padding:2px 9px 2px 6px;border-radius:7px;background:${PAPER};box-shadow:inset 0 0 0 2px currentColor;font-size:13px;font-weight:850;letter-spacing:.01em;rotate:-4deg;pointer-events:none}
@@ -169,6 +172,11 @@ export function createPhoneJobs(options: PhoneJobsOptions): PhoneAppView {
     stops.set(row.id, top);
     const stamp = job === undefined ? null : stampOf(row, job);
     card.append(top, ...(stamp === null ? [] : [stamp]));
+    if (job?.isNight === true) {
+      const night = el('span', 'gpj-night');
+      night.append(icon('moon', 15), el('span', 'gfc-sr', 'Closed for the night'));
+      card.append(night);
+    }
     const nodes = [off];
     if (isOpen) card.append(moreOf(row, nodes));
     if (target !== null) away.push({ target, nodes });

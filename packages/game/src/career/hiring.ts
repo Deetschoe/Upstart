@@ -9,7 +9,7 @@ import type { CareerDoor } from '@upstart/engine';
 import type { CompanyRecord } from '@upstart/shared';
 
 import { endingOf, nudged } from './business.js';
-import { weekdayOf, weekOf } from './calendar.js';
+import { slotOf, weekdayOf, weekOf } from './calendar.js';
 import { frontOf } from './cast.js';
 import { pick, roll, shuffled } from './chance.js';
 import { KEPT_JOB, QUIT } from './flags.js';
@@ -356,6 +356,14 @@ export function wantsInterview(state: CareerState, role: RoleId, nameOf: NameOf)
   );
 }
 
+/** Why there is no work at this company now, or `null`. */
+export function closedNow(state: CareerState, company: CompanyRecord): string | null {
+  const { slot } = state;
+  const part = slot === 0 || slot === 1 || slot === 2 ? slot : 3;
+  // In Free Roam every day is followed by a working one.
+  return closedFor(company, isFreeWork(state) ? 'Monday' : weekdayOf(state.day), part);
+}
+
 function interviewOffer(
   state: CareerState,
   company: CompanyRecord,
@@ -364,20 +372,14 @@ function interviewOffer(
 ): DeskTalk {
   const id = `desk:${company.id}:interview`;
   const says = [...greeting, OFFERS[role], 'There is an interview. Two questions, no whiteboard.'];
-  const { slot } = state;
-  const closed = closedFor(
-    company,
-    weekdayOf(state.day),
-    slot === 0 || slot === 1 || slot === 2 ? slot : 3,
-  );
-  if (closed !== null) {
+  if (closedNow(state, company) !== null) {
     return {
       id: `${id}:closed`,
       says: [...says, 'Come by in office hours for that.'],
       replies: [],
     };
   }
-  const part = (['morning', 'afternoon', 'evening'] as const)[slot] ?? 'evening';
+  const part = slotOf(state.slot) ?? 'evening';
   return {
     id,
     says,

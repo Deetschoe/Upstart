@@ -28,17 +28,17 @@ export interface BedFacts {
  */
 export const BED_FACTS: Readonly<Record<Bed, BedFacts>> = Object.freeze({
   bay: {
-    name: 'the room with the bay window',
+    name: 'the whole flat',
     rentDollars: 550,
     practice: 1.5,
-    line: 'Two windows and a table. The table is only a table.',
+    line: 'A bay window, a big bed and a table. The table is only a table.',
     looks: 'good',
   },
   room: {
     name: 'your own room',
     rentDollars: 350,
     practice: 1,
-    line: 'A door, a window and a desk that is also the wardrobe.',
+    line: 'A bed, a bay window and a desk that is also the wardrobe.',
     looks: 'plain',
   },
   bunk: {
@@ -49,7 +49,7 @@ export const BED_FACTS: Readonly<Record<Bed, BedFacts>> = Object.freeze({
     looks: 'bad',
   },
   couch: {
-    name: 'the couch in the hall',
+    name: 'the couch by the window',
     rentDollars: 70,
     practice: 0,
     line: 'It is a short couch. There is nowhere to practise.',

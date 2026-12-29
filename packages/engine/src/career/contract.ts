@@ -209,6 +209,8 @@ export interface PhoneJob {
     readonly says: string;
     readonly state: 'done' | 'now' | 'next';
   }[];
+  /** Theirs already, and closed until the morning. */
+  readonly isNight?: boolean;
 }
 export interface PhoneRowLook {
   readonly icon: IconName;
@@ -301,6 +303,8 @@ export interface CareerDirector {
   read(rowId: string): void;
   /** Something to be read before going on, or `null`. */
   page(): CareerPage | null;
+  /** Between midnight and the morning, when nothing that pays can be begun. */
+  isNight?(): boolean;
   /** The rest of the day is over: in the player's own bed, or in a cell for the night. */
   sleep(isInCell?: boolean): void;
   /** What sleeping now would mean, for the prompt: "to end Monday". */

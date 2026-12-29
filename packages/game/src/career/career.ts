@@ -15,6 +15,7 @@ import type {
 } from '@upstart/engine';
 import type { CompanyCatalogue, CompanyRecord } from '@upstart/shared';
 
+import { DAY_SPENT } from './calendar.js';
 import { careerCard } from './card.js';
 import { CAST, frontOf, isPersonaKey, OFFICE_CAST, type PersonaKey } from './cast.js';
 import { pick, roll } from './chance.js';
@@ -65,7 +66,7 @@ import {
   type CareerState,
 } from './state.js';
 import { startupOffers } from './startups.js';
-import { STORY } from './story.js';
+import { DOOR_CODE, STORY } from './story.js';
 import { GIVEN_BACK, sleepOn, sleepPromptOf } from './week.js';
 import { courierShifts, reviewShifts, supportShifts } from './work/index.js';
 import { createWorld, DISCLAIMER, type World } from './world.js';
@@ -85,6 +86,11 @@ export interface CareerOptions {
    * without days, rent, a story or a company to start.
    */
   readonly freeWork?: boolean;
+  /**
+   * Whether it is between midnight and the morning, for work in Free Roam, which has a clock.
+   * A career has none: its night is what comes after the evening.
+   */
+  readonly isNight?: () => boolean;
   /** Writes nothing until {@link Career.keep}: a load can still be cancelled, or fail. */
   readonly held?: boolean;
 }
@@ -160,8 +166,8 @@ const PRACTICE: readonly string[] = Object.freeze([
 
 export function createCareer(options: CareerOptions): Career {
   const { catalogue, seed = 1, work: book = WORK, freeWork = false, held = false } = options;
-  const { scenes: story = freeWork ? [] : STORY } = options;
-  const { founder = freeWork ? NO_FOUNDER : FOUNDER } = options;
+  const { scenes: story = freeWork ? [DOOR_CODE] : STORY } = options;
+  const { founder = freeWork ? NO_FOUNDER : FOUNDER, isNight = () => false } = options;
   const storage = freeWork && options.storage ? freeWorkStorage(options.storage) : options.storage;
   const world = createWorld(catalogue);
   const scenes = [...story, ...founder.scenes];
@@ -170,6 +176,7 @@ export function createCareer(options: CareerOptions): Career {
   /** What the last talk changed, for the card. */
   let lately: string | null = null;
   let playing: WorkJob | null = null;
+  let wasNight = freeWork && isNight();
   /** `told` once the player knows that nothing is kept. */
   // Free Roam's wallet says nothing about it either, and there is little to lose.
   let memoryOnly: 'no' | 'say' | 'told' = freeWork ? 'told' : 'no';
@@ -213,7 +220,19 @@ export function createCareer(options: CareerOptions): Career {
     if (!writeCareer(storage, state) && memoryOnly === 'no') memoryOnly = 'say';
   }
 
-  const context = (): PhoneContext => ({ state, world, book, scenes, founder });
+  /** The clock may have struck since anybody last asked. */
+  function clocked(): number {
+    if (freeWork && isNight() !== wasNight) {
+      wasNight = !wasNight;
+      revision += 1;
+    }
+    return revision;
+  }
+  /** What the hours are read from. Free Roam's one day is spent for as long as it is night. */
+  const byNow = (): CareerState =>
+    clocked() >= 0 && wasNight ? { ...state, slot: DAY_SPENT } : state;
+
+  const context = (): PhoneContext => ({ state: byNow(), world, book, scenes, founder });
   // The card and the phone are asked for every frame and change with the revision only.
   const cardNow = sinceChange(() => careerCard(context(), lately));
   const phoneNow = sinceChange(() => phonePages(context()));
@@ -222,7 +241,8 @@ export function createCareer(options: CareerOptions): Career {
   function sinceChange<T>(make: () => T): () => T {
     let kept: { readonly at: number; readonly value: T } | null = null;
     return () => {
-      if (kept?.at !== revision) kept = { at: revision, value: make() };
+      const at = clocked();
+      if (kept?.at !== at) kept = { at, value: make() };
       return kept.value;
     };
   }
@@ -260,7 +280,7 @@ export function createCareer(options: CareerOptions): Career {
     }
     const front = frontOf(company);
     if (!people.some(({ id }) => id === front.id)) {
-      const { id, says, replies } = deskTalk(state, company, world.nameOf);
+      const { id, says, replies } = deskTalk(byNow(), company, world.nameOf);
       people.push({
         id: front.id,
         name: front.name,
@@ -292,8 +312,8 @@ export function createCareer(options: CareerOptions): Career {
     if (!company) return { people: [], work: null, noWork: 'There is nobody here.' };
     return {
       people: peopleAt(company),
-      work: shiftAt(state, world, book, company),
-      noWork: noWorkAt(state, company) ?? 'The desk is empty today.',
+      work: shiftAt(byNow(), world, book, company),
+      noWork: noWorkAt(byNow(), company) ?? 'The desk is empty today.',
     };
   }
 
@@ -328,7 +348,7 @@ export function createCareer(options: CareerOptions): Career {
     }
     const company = world.company(id);
     if (!company) return;
-    const talk = deskTalk(state, company, world.nameOf);
+    const talk = deskTalk(byNow(), company, world.nameOf);
     const reply = choice === null ? undefined : talk.replies[choice];
     if (talk.id !== talkId || (talk.replies.length > 0 && !reply)) return;
     const { key } = frontOf(company);
@@ -343,7 +363,7 @@ export function createCareer(options: CareerOptions): Career {
     for (const id of Object.keys(state.jobs)) {
       if (!shiftId.startsWith(`${state.shifts + 1}-${id}-`)) continue;
       const company = world.company(id);
-      const job = company && shiftAt(state, world, book, company);
+      const job = company && shiftAt(byNow(), world, book, company);
       if (job?.shiftId === shiftId) return job;
     }
     return null;
@@ -444,7 +464,7 @@ export function createCareer(options: CareerOptions): Career {
 
   return {
     get revision() {
-      return revision;
+      return clocked();
     },
     get dollars() {
       return state.dollars;
@@ -520,6 +540,7 @@ export function createCareer(options: CareerOptions): Career {
       });
     },
     page,
+    isNight: () => byNow().slot >= DAY_SPENT,
     sleep(isInCell) {
       lately = null;
       playing = null;
