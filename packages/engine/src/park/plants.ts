@@ -110,9 +110,9 @@ export function pollard(
     const end: Point = [top[0] + Math.sin(a) * out, top[1] + 0.75 + roll() * 0.4, top[2] + Math.cos(a) * out]; // prettier-ignore
     strut(b, top, end, 0.2, BARK, 3);
     const r = 0.95 + roll() * 0.3;
-    ball(b, end[0], end[1] + 0.35, end[2], [r, r * 0.8, r], wears, 6, 4);
+    ball(b, end[0], end[1] + 0.35, end[2], [r, r * 0.86, r], wears, 6, 3);
   }
-  ball(b, top[0], top[1] + 1.5, top[2], [1.25, 0.95, 1.25], wears, 7, 4);
+  ball(b, top[0], top[1] + 1.5, top[2], [1.3, 1, 1.3], wears, 6, 3);
 }
 
 /** Beds of flowers that lie on ground which is not flat: `groundY` is asked for every plant. */

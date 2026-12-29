@@ -25,10 +25,10 @@ const [BODY, HEAD, TAIL, FORE_L, FORE_R, HIND_L, HIND_R] = [0, 1, 2, 3, 4, 5, 6]
 
 function bodyOf(kind: Kind): Body {
   const isCalf = kind === 'calf';
-  const wool = paint(isCalf ? 0xa0643a : 0x3a281d);
-  const cape = paint(isCalf ? 0xac6f42 : 0x4b3322);
-  const hide = paint(isCalf ? 0xb57a4a : 0x6e4a30);
-  const horn = paint(0xcabfa8);
+  const wool = paint(isCalf ? 0xb07042 : 0x5a3d2a);
+  const cape = paint(isCalf ? 0xbd7c4b : 0x735036);
+  const hide = paint(isCalf ? 0xc78a55 : 0x946844);
+  const horn = paint(0x4b443d);
   const hump = isCalf ? 0.8 : 1;
   return {
     joints: [[0, 1.05, 0], [0, 1.18, 0.98], [0, 1.35, -1.3], [0.27, 0.92, 0.62], [-0.27, 0.92, 0.62], [0.24, 0.98, -0.95], [-0.24, 0.98, -0.95]], // prettier-ignore
@@ -40,13 +40,13 @@ function bodyOf(kind: Kind): Body {
       ball(b, 0, 0.86, 0.72, [0.36, 0.42, 0.42], wool, 7, 4);
       mark();
       ball(b, 0, 1.12, 1.24, [0.31, 0.38, 0.38], wool, 7, 5);
-      ball(b, 0, 0.86, 1.44, [0.19, 0.28, 0.24], paint(isCalf ? 0x8a5432 : 0x2b1e17), 6, 4);
+      ball(b, 0, 0.86, 1.44, [0.19, 0.28, 0.24], paint(isCalf ? 0x8a5432 : 0x3b2a20), 6, 4);
       if (!isCalf) strut(b, [0, 0.8, 1.2], [0, 0.42, 1.3], 0.2, wool, 4);
       ball(b, 0, 1.4, 1.2, [0.24, 0.16, 0.22], cape, 6, 3);
       for (const s of [-1, 1]) {
         if (!isCalf) {
-          strut(b, [s * 0.24, 1.3, 1.2], [s * 0.42, 1.38, 1.22], 0.09, horn, 4);
-          strut(b, [s * 0.42, 1.38, 1.22], [s * 0.4, 1.58, 1.24], 0.055, horn, 3);
+          strut(b, [s * 0.16, 1.3, 1.22], [s * 0.42, 1.37, 1.24], 0.12, horn, 4);
+          strut(b, [s * 0.41, 1.34, 1.24], [s * 0.37, 1.58, 1.26], 0.075, horn, 4);
         }
         ball(b, s * 0.33, 1.2, 1.1, [0.1, 0.05, 0.08], cape, 4, 3);
         ball(b, s * 0.24, 1.1, 1.47, [0.035, 0.035, 0.035], paint(0x0f0c0a), 4, 3);

@@ -35,7 +35,30 @@ export { WAYPOINT_COLOUR };
 
 /** Buildings with an outline everybody knows have a drawing of their own. */
 export type SightSign =
-  'dome' | 'clockTower' | 'column' | 'rotunda' | 'sails' | 'ballpark' | 'seaLion' | 'shipWheel';
+  | 'dome'
+  | 'clockTower'
+  | 'column'
+  | 'rotunda'
+  | 'sails'
+  | 'ballpark'
+  | 'seaLion'
+  | 'shipWheel'
+  | 'glasshouse'
+  | 'windmill'
+  | 'bison'
+  | 'carousel'
+  | 'pagoda'
+  | 'rose'
+  | 'skate'
+  | 'pedalo'
+  | 'twist'
+  | 'livingRoof'
+  | 'drum'
+  | 'portal'
+  | 'bandshell'
+  | 'falls'
+  | 'leaf'
+  | 'mallet';
 
 export interface MapPin {
   readonly id: string;

@@ -422,13 +422,13 @@ const racer = (hex: number): Body => ({
     strut(b, [0, 0.2, -0.4], [0, 0.55, -0.5], 0.015, IRON, 3);
     mark();
     for (const s of [1, -1]) {
-      const [p, q, r]: Point[] = [[s * 0.16, 0.02, 0.35], [s * 0.6, 0.02, -1.3], [s * 0.34, 0.34, -0.55]]; // prettier-ignore
+      const [p, q, r]: Point[] = [[s * 0.16, 0.02, 0.35], [s * 0.42, 0.02, -0.75], [s * 0.27, 0.16, -0.25]]; // prettier-ignore
       b.triangle(p!, q!, r!, WHITE);
       b.triangle(q!, p!, r!, WHITE);
       const [u, v, w]: Point[] = [
         [0, 0.03, -0.6],
-        [s * 0.4, 0.03, -2.6],
-        [s * 0.1, 0.05, -2.4],
+        [s * 0.26, 0.03, -1.7],
+        [s * 0.14, 0.03, -1.6],
       ];
       b.triangle(u!, v!, w!, paint(0xe6f0f0));
       b.triangle(v!, u!, w!, paint(0xe6f0f0));
@@ -576,8 +576,13 @@ function* spreckels(host: WorldHost): Building<ParkPlace> {
       return isOn;
     },
     leave: off,
+    surface: 'pavement',
+    landAt(x, z): number | null {
+      const [lx, lz] = [x - DOCK[0], z - DOCK[1]];
+      return lx > 4.9 && lx < 7.1 && lz > -8.95 && lz < -0.2 ? water + 0.38 : null;
+    },
     step(now): void {
-      body.light(now.night ? Math.min(2, now.boost) : 1.05);
+      body.light(now.night ? Math.min(2, now.boost) : 1.12);
       const t = now.elapsedS;
       for (let i = 1; i < 6; i += 1) {
         if (now.night) {

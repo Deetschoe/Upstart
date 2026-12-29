@@ -58,7 +58,7 @@ function* rink(host: WorldHost): Building<ParkPlace> {
     const n = 36;
     const p = (a: number, r: number, up = 0): readonly [number, number, number] => {
       const [x, z] = [cx + Math.sin(a) * r, cz + Math.cos(a) * r];
-      return [x, y(x, z) + up, z];
+      return [x, y(x, z) + up + 0.06, z];
     };
     for (let i = 0; i < n; i += 1) {
       const [a, c] = [(i / n) * Math.PI * 2, ((i + 1) / n) * Math.PI * 2];

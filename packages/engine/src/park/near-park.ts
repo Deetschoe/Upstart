@@ -10,7 +10,9 @@ import type { Building, Spot, Step } from '../sights/scene.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
 import { createCritters, type Critters } from './critters.js';
+import { createFerns } from './ferns.js';
 import { createFolk, type Folk } from './folk.js';
+import { createMist, mistAt } from './mist.js';
 import type { ParkPlace, ParkSite, ParkTools } from './parts.js';
 import { PARK_POSTS, PARK_SITES, PARK_TRAILS } from './places.js';
 import { createTosser } from './toss.js';
@@ -61,6 +63,12 @@ export function* nearPark(host: WorldHost, moveTo: ParkTools['moveTo']): Buildin
   const critters: Critters = yield* createCritters(host, folk, tools);
   budget.addMergedStatic(critters.puppets.mesh.name, critters.puppets.mesh, 'its animals');
   yield;
+  const ferns = createFerns(host);
+  budget.addInstanced(ferns.mesh.name, ferns.mesh, 'ferns under the trees of the park');
+  const mist = createMist(host.materials.get('tyre-smoke'), (x, z) => host.groundAt(x, z));
+  budget.addMergedStatic(mist.mesh.name, mist.mesh, 'mist in the park before the sun is up');
+  let mistNow = 0;
+  yield;
   const lots: readonly Lot[] = PARK_SITES.map((site) => ({
     site,
     place: null,
@@ -92,6 +100,7 @@ export function* nearPark(host: WorldHost, moveTo: ParkTools['moveTo']): Buildin
   function lookRound(now: Readonly<Step>): void {
     const minute = minutesOfDay(now.skyMs);
     isMusic = minute >= MUSIC.from && minute < MUSIC.to;
+    mistNow = mistAt(minute);
     for (const lot of lots) {
       const { site } = lot;
       lot.away = Math.hypot(site.x - now.x, site.z - now.z);
@@ -137,6 +146,8 @@ export function* nearPark(host: WorldHost, moveTo: ParkTools['moveTo']): Buildin
       build();
       folk.step(now);
       critters.step(now);
+      ferns.step(now);
+      mist.step(now.elapsedS, mistNow, now.x, now.z, now.camera);
       tosser.step(now);
       for (const lot of lots) if (lot.isShown) lot.place?.step?.(now);
     },
@@ -186,6 +197,10 @@ export function* nearPark(host: WorldHost, moveTo: ParkTools['moveTo']): Buildin
       folk.puppets.dispose();
       budget.remove(critters.puppets.mesh.name);
       critters.puppets.dispose();
+      budget.remove(ferns.mesh.name);
+      ferns.dispose();
+      budget.remove(mist.mesh.name);
+      mist.mesh.geometry.dispose();
       for (const mesh of tosser.meshes) {
         budget.remove(mesh.name);
         mesh.geometry.dispose();

@@ -1,5 +1,6 @@
 /** What a place that is built by hand can ask of the open data round it. See `index.ts`. */
 
+import type { SightSign } from '../../ui/map-pins.js';
 import type { LandKind } from '../../world/sf-land-use.js';
 
 /** Corners in the game's metres, `[x, z]`, in either direction. The last joins the first. */
@@ -24,6 +25,8 @@ export interface OuterPlace {
   readonly z: number;
   /** Where somebody who comes to see it is put down, and which way they look. Without it, near by. */
   readonly stand?: { readonly x: number; readonly z: number; readonly headingRad: number };
+  /** A drawing of its own on the map. */
+  readonly sign?: SightSign;
 }
 
 export interface OuterArea {

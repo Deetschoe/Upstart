@@ -4,6 +4,8 @@
  * draws, so the bake and the tests can read it too.
  */
 
+import type { OuterPlace } from '../outer/areas/area.js';
+import type { SightSign } from '../ui/map-pins.js';
 import { chanceAt } from '../world/sf-furniture.js';
 
 export type Spot2 = readonly [x: number, z: number];
@@ -43,6 +45,10 @@ export const DUTCH_MILL = site(-7938, 10.1, 940, 2.2);
 export const MURPHY_MILL = site(-7875.4, 8.6, 1544.6, -1.9);
 /** The brick house of whoever minded that mill. */
 export const COTTAGE = site(-7853, 0, 1526, -0.42);
+/** Six columns of a house that the fire of 1906 left standing, by Lloyd Lake. */
+export const PORTALS = site(-5570, 60, 902, 0.5);
+/** The Rose Garden: twelve beds in rows, between two hedges. */
+export const ROSES = site(-4586, 68, 757, 0.42);
 /** The way into the Botanical Garden. */
 export const GATE = site(-4500, 73, 1096, Math.PI);
 
@@ -51,7 +57,9 @@ export const DE_YOUNG_SIZE = Object.freeze({ half: 72, deep: 76, high: 13 });
 export const TOWER = Object.freeze({ x: 67, z: -60, high: 44, floor: 37.6 });
 export const ACADEMY_SIZE = Object.freeze({ half: 77.5, deep: 96, high: 11 });
 
-export function outOf(at: Site, x: number, z: number): Spot2 {
+type Axes = Pick<Site, 'x' | 'z' | 'yawRad'>;
+
+export function outOf(at: Axes, x: number, z: number): Spot2 {
   const [s, c] = [Math.sin(at.yawRad), Math.cos(at.yawRad)];
   return [at.x + x * c + z * s, at.z - x * s + z * c];
 }
@@ -298,7 +306,6 @@ export const isWild = (x: number, z: number): boolean =>
 
 const [HILL_TOP_X, HILL_TOP_Z] = [-3404, 1003];
 
-/** What `outer/areas/park.ts` hands to the bake. */
 /** The open squares before the two museums, and the pool beside one of them. */
 const FORECOURTS: readonly Ring[] = Object.freeze([
   boxAt(ACADEMY, -46, 0, 46, 24),
@@ -306,6 +313,20 @@ const FORECOURTS: readonly Ring[] = Object.freeze([
 ]);
 const POOL_OF_ENCHANTMENT = boxAt(site(-4266, 794, 0, 0), -12, -12, 12, 12);
 
+/** A great place on the map, and where somebody who comes to see it is put: before its front. */
+function sight(name: string, sign: SightSign, at: Axes, sx: number, sz: number): OuterPlace {
+  const [x, z] = outOf(at, sx, sz);
+  const headingRad = Math.atan2(at.x - x, at.z - z);
+  return Object.freeze({
+    name,
+    x: at.x,
+    z: at.z,
+    stand: Object.freeze({ x, z, headingRad }),
+    sign,
+  });
+}
+
+/** What `outer/areas/park.ts` hands to the bake and to the map. */
 export const PARK_OWNS = Object.freeze({
   // The two kiosks before the glass house, and the ticket booth in the middle of its gate.
   houses: Object.freeze([
@@ -344,6 +365,7 @@ export const PARK_OWNS = Object.freeze({
     boxAt(DUTCH_MILL, -28, -16, 28, 52),
     boxAt(MURPHY_MILL, -26, -16, 26, 46),
     boxAt(GATE, -8, -14, 8, 14),
+    boxAt(PORTALS, -9, -7, 9, 16),
     // Before the gate of the tea garden, and round the ends of the bridges.
     [
       [-4438, 956],
@@ -373,8 +395,26 @@ export const PARK_OWNS = Object.freeze({
     { within: TEA_CHANNEL, kind: 'pond' as const },
     { within: CAROUSEL_PLOT, kind: 'paving' as const },
   ]),
-  // All of them are pins of the map, see world/sf-sights.ts.
-  places: Object.freeze([]),
+  places: Object.freeze([
+    sight('Conservatory of Flowers', 'glasshouse', CONSERVATORY, 0, 40),
+    sight('Music Concourse', 'bandshell', BANDSHELL, 0, 26),
+    sight('de Young Museum', 'twist', DE_YOUNG, -20, 24),
+    sight('Academy of Sciences', 'livingRoof', ACADEMY, 0, 40),
+    sight('Japanese Tea Garden', 'pagoda', TEA_GARDEN, 36, 5),
+    sight('Botanical Garden', 'leaf', GATE, 0, 14),
+    sight('Blue Heron Lake', 'pedalo', BOATHOUSE, 0, 14),
+    sight('Huntington Falls', 'falls', FALLS, 4, 9),
+    sight('Rose Garden', 'rose', ROSES, 0, 22),
+    sight('Hippie Hill', 'drum', { x: HILL_TOP_X, z: HILL_TOP_Z, yawRad: 0 }, 3, 5),
+    sight('Carousel', 'carousel', CAROUSEL, 4, 26),
+    sight("Skatin' Place", 'skate', RINK, 9, 13),
+    sight('Portals of the Past', 'portal', PORTALS, 16, 2),
+    sight('Bison Paddock', 'bison', { x: -6908, z: 942, yawRad: Math.PI }, -6, 41),
+    sight('Spreckels Lake', 'pedalo', { x: -6640, z: 872, yawRad: -0.98 }, 0, 72),
+    sight('Polo Field', 'mallet', { x: -6470, z: 1196, yawRad: 0 }, 0, 40),
+    sight('Dutch Windmill', 'windmill', DUTCH_MILL, 4, 22),
+    sight('Murphy Windmill', 'windmill', MURPHY_MILL, 4, 22),
+  ]),
 });
 
 /** Where the drummers sit, near the top of their hill. */

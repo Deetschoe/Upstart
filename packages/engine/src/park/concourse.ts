@@ -297,6 +297,6 @@ export const CONCOURSE_SITE: ParkSite = Object.freeze({
   name: 'concourse',
   x: CONCOURSE.x,
   z: CONCOURSE.z,
-  seenM: 420,
+  seenM: 215,
   build,
 });

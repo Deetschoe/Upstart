@@ -303,7 +303,7 @@ function* pavilion(host: WorldHost): Building<ParkPlace> {
   };
 }
 
-const ROCKS = [0x8d8c86, 0x7d7b76, 0x9a978e, 0x6f6d69, 0xa39f94].map(paint);
+const ROCKS = [0xa49a86, 0x938874, 0xb3a893, 0x867b69, 0xbdb29c].map(paint);
 const FALL = [0xf4fafa, 0xd4e8ec, 0xe6f2f4, 0xbfdde4].map(paint);
 
 function* falls(host: WorldHost): Building<ParkPlace> {
@@ -342,7 +342,7 @@ function* falls(host: WorldHost): Building<ParkPlace> {
     const next = z + 8;
     const y = z === -18 ? Math.max(LIP, level(z)) : level(z);
     if (above !== null) drop(z, 1.5, above, y, 0.45);
-    b.quad([-1.7, y, next], [1.7, y, next], [1.7, y, z], [-1.7, y, z], paint(0x5f95a0));
+    b.quad([-1.7, y, next], [1.7, y, next], [1.7, y, z], [-1.7, y, z], paint(0x5c9a94));
     b.quad([-0.5, y + 0.02, next], [0.7, y + 0.02, next], [0.4, y + 0.02, z], [-0.3, y + 0.02, z], paint(0xa9ced4)); // prettier-ignore
     for (let s = z; s < next; s += 1.5)
       for (const side of [1, -1]) {
@@ -397,7 +397,7 @@ function* falls(host: WorldHost): Building<ParkPlace> {
       isNear = false;
     },
     step(now): void {
-      glow = ease(glow, now.night ? Math.min(now.boost, 1.5) : 1.1, 2, now.deltaS);
+      glow = ease(glow, now.night ? Math.min(now.boost, 1.5) : 1.25, 2, now.deltaS);
       body.light(glow);
       spray.step(now);
       const [x, z] = laid.into(now.x, now.z);

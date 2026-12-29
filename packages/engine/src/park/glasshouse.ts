@@ -436,6 +436,8 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
     step(now): void {
       const [lx, lz] = laid.into(now.x, now.z);
       const wasIn = isIn;
+      // The beds are behind so much white glass that from the lawn nobody can tell.
+      garden.mesh.visible = Math.hypot(lx, lz) < 75;
       isIn = isIndoors(lx, lz) && now.y < at.y + 6;
       // From inside only the light through the panes is seen, and whatever is before the camera.
       outside.mesh.visible = !isIn;

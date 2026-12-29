@@ -11,6 +11,7 @@ import { LAKE_POSTS, LAKE_SITES, LAKE_TRAIL } from './lake.js';
 import { MEADOW_POSTS, MEADOW_SITES, MEADOW_TRAIL } from './meadows.js';
 import { PROMENADE } from './park-plan.js';
 import type { ParkSite } from './parts.js';
+import { PORTALS_POSTS, PORTALS_SITE } from './portals.js';
 import { RINK_POSTS, RINK_SITE } from './rink.js';
 import { TEA_GARDEN_SITE, TEA_POSTS, TEA_TRAIL } from './tea-garden.js';
 import { POLO_TRAIL, WEST_POSTS, WEST_SITES } from './west.js';
@@ -27,6 +28,7 @@ export const PARK_SITES: readonly ParkSite[] = Object.freeze([
   ...MEADOW_SITES,
   ...WEST_SITES,
   BISON_SITE,
+  PORTALS_SITE,
 ]);
 export const PARK_POSTS: readonly Post[] = Object.freeze([
   ...GLASSHOUSE_POSTS,
@@ -39,6 +41,7 @@ export const PARK_POSTS: readonly Post[] = Object.freeze([
   ...MEADOW_POSTS,
   ...WEST_POSTS,
   ...BISON_POSTS,
+  ...PORTALS_POSTS,
 ]);
 export const PARK_TRAILS: readonly Trail[] = Object.freeze([
   { line: PROMENADE, isClosed: false, halfM: 4.6, hasWheels: true },

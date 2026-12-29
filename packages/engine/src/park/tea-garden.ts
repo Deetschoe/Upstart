@@ -370,6 +370,7 @@ const kettle = (): Float32Array =>
       Math.sin(t * Math.PI * 2 * 1900) * Math.exp(-Math.max(0, t - 0.95) * 18) * (t > 0.95 ? 0.18 : 0); // prettier-ignore
   });
 const TEA_COST = 4;
+const INSIDE_M = 105;
 
 const spotAt = (x: number, z: number, yaw: number, doing: Post['doing']): Post => ({ x, z, yaw, doing, when: 'day' }); // prettier-ignore
 export const TEA_POSTS: readonly Post[] = Object.freeze([
@@ -404,10 +405,12 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   const roll = dice(1894);
   const groundY = (x: number, z: number): number => host.groundAt(at.x + x, at.z + z) - at.y;
   const b = new PlaceBuilder();
-  yield* garden(b, groundY, roll);
+  // What lies behind the fence, which nobody sees who is not in the garden or at its gate.
+  const low = new PlaceBuilder();
+  yield* garden(low, groundY, roll);
   yield;
-  bridge(b, DRUM, 18, paint(0x6b3423), paint(0x7c4430));
-  bridge(b, LONG, 16, WOOD, paint(0x8a6846));
+  bridge(low, DRUM, 18, paint(0x6b3423), paint(0x7c4430));
+  bridge(low, LONG, 16, WOOD, paint(0x8a6846));
   pagoda(b);
   yield;
   gate(b, GATE.at, GATE.yaw, TIMBER, 3.6, 2);
@@ -415,7 +418,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   gate(b, TEMPLE_GATE.at, TEMPLE_GATE.yaw, VERMILION, 3.7, 2.1);
   yield;
   teaHouse(b);
-  buddha(b);
+  buddha(low);
   yield;
   for (const [x, z, high] of CLOUDS) cloudPine(b, x, z, high, roll);
   for (const [x, z, high, wears] of TREES) tree(b, x, z, high, wears, roll);
@@ -443,6 +446,8 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   }
   yield;
   const body = putUp(host, 'tea-garden', b.finish(), at);
+  yield;
+  const inside = putUp(host, 'tea-garden-in', low.finish(), at);
   yield;
   const waterY = at.y + 0.045;
   const shoal = createShoal(host, TEA_CHANNEL, waterY);
@@ -531,7 +536,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
     },
   };
   return {
-    meshes: [body.mesh, shoal.puppets.mesh],
+    meshes: [body.mesh, inside.mesh, shoal.puppets.mesh],
     solids,
     surface: 'pavement',
     landAt(x, z, y): number | null {
@@ -541,8 +546,12 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
     step(now): void {
       glow = ease(glow, now.night ? now.boost : 1.25, 2, now.deltaS);
       body.light(glow);
+      inside.light(glow);
       sippedS += now.deltaS;
-      if (Math.hypot(now.x - at.x, now.z - at.z) < 90) shoal.step(now);
+      const isNear = Math.hypot(now.x - at.x, now.z - at.z) < INSIDE_M;
+      inside.mesh.visible = isNear;
+      shoal.puppets.mesh.visible = isNear;
+      if (isNear) shoal.step(now);
       const isUp = now.y > at.y + DRUM.rise - 0.35 && deckAt(DRUM, now.x - at.x, now.z - at.z) !== null; // prettier-ignore
       // From the top there is the whole garden, and a chime for having come up.
       if (isUp && !isHigh) host.mixer.cue('windChime', { strength: 0.5 });

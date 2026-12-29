@@ -13,7 +13,7 @@ import { createCarousel } from '../wharf/carousel.js';
 import type { Blocker } from '../world/blockers.js';
 import type { Post, Trail } from './folk.js';
 import { createPlayer, tuneOf } from './music.js';
-import { CAROUSEL, DRUMMERS, GATE, holds, ROSE_GARDEN, sideOf, type Site, type Spot2 } from './park-plan.js'; // prettier-ignore
+import { CAROUSEL, DRUMMERS, GATE, holds, ROSE_GARDEN, ROSES, sideOf, type Site, type Spot2 } from './park-plan.js'; // prettier-ignore
 import {
   ease,
   IRON,
@@ -292,7 +292,6 @@ function* carousel(host: WorldHost): Building<ParkPlace> {
   };
 }
 
-const ROSES: Site = Object.freeze({ x: -4586, y: 68, z: 757, yawRad: 0.42 });
 const BLOOMS = [0xd2324a, 0xf0a8b8, 0xf6e6c8, 0xe8683a, 0xf0c94a, 0xb02a5a, 0xf4f0ea] as const;
 
 interface Bed {
@@ -346,6 +345,12 @@ function* roses(host: WorldHost): Building<ParkPlace> {
       return [x - at.x, ends[0]! + ((ends[1]! - ends[0]!) * (u + half)) / (half * 2) + over + up, z - at.z]; // prettier-ignore
     };
     b.quad(spot(-half, deep, 0.13), spot(half, deep, 0.13), spot(half, -deep, 0.13), spot(-half, -deep, 0.13), soil); // prettier-ignore
+    // Its sides go down into the lawn, wherever that falls away under it.
+    const rim = [[-half, deep], [half, deep], [half, -deep], [-half, -deep]] as const; // prettier-ignore
+    rim.forEach(([u, v], n) => {
+      const [p, q] = rim[(n + 1) % 4]!;
+      b.quad(spot(u, v, -0.9), spot(p, q, -0.9), spot(p, q, 0.13), spot(u, v, 0.13), PALE_STONE);
+    });
     for (const v of [deep, -deep]) strut(b, spot(-half, v, 0.02), spot(half, v, 0.02), 0.32, PALE_STONE); // prettier-ignore
     for (const u of [half, -half]) strut(b, spot(u, deep, 0.02), spot(u, -deep, 0.02), 0.32, PALE_STONE); // prettier-ignore
     const [bloom, pale] = [paint(bed.hex), paint(lighter(bed.hex))];
@@ -355,15 +360,19 @@ function* roses(host: WorldHost): Building<ParkPlace> {
       const [x, y, z] = spot(-half + along * half * 2, (k % 2 === 0 ? -0.42 : 0.42) + (roll() - 0.5) * 0.2, 0.1); // prettier-ignore
       const high = 0.55 + roll() * 0.55;
       const wide = 0.3 + roll() * 0.12;
-      for (let n = 0; n < 2; n += 1)
-        strut(b, [x, y, z], [x + (roll() - 0.5) * 0.4, y + high * 0.7, z + (roll() - 0.5) * 0.4], 0.04, dark, 3); // prettier-ignore
+      strut(b, [x, y, z], [x + (roll() - 0.5) * 0.4, y + high * 0.7, z + (roll() - 0.5) * 0.4], 0.04, dark, 3); // prettier-ignore
       ball(b, x, y + high * 0.72, z, [wide, high * 0.36, wide], roll() < 0.55 ? green : dark, 5, 3);
       for (let n = 0; n < 7; n += 1) {
         const a = (n + roll() * 0.7) * 2.4;
         const up = 0.1 + (n / 7) * 0.9;
         const r = wide * Math.sqrt(1 - (up * 0.8) ** 2) + 0.02;
         const size = 0.055 + roll() * 0.035;
-        ball(b, x + Math.sin(a) * r, y + high * (0.72 + 0.34 * up), z + Math.cos(a) * r, [size, size * 0.85, size], n % 3 === 0 ? pale : bloom, 4, 2); // prettier-ignore
+        const [bx, by, bz] = [x + Math.sin(a) * r, y + high * (0.72 + 0.34 * up), z + Math.cos(a) * r]; // prettier-ignore
+        const wears = n % 3 === 0 ? pale : bloom;
+        for (let side = 0; side < 4; side += 1) {
+          const [e, f] = [side * 1.571, (side + 1) * 1.571];
+          b.triangle([bx, by + size, bz], [bx + Math.sin(e) * size * 1.3, by - size * 0.3, bz + Math.cos(e) * size * 1.3], [bx + Math.sin(f) * size * 1.3, by - size * 0.3, bz + Math.cos(f) * size * 1.3], wears); // prettier-ignore
+        }
       }
     }
     if (i % 3 === 2) yield;
