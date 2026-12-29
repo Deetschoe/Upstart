@@ -98,6 +98,7 @@ export class Stage {
       minZ: z - radiusM,
       maxZ: z + radiusM,
       maxY: (this.place.heightAt(x, z) ?? this.place.groundAt(x, z)) + highM,
+      isSetDown: true,
     });
   }
 

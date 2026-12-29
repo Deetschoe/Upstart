@@ -15,10 +15,12 @@ import { CASE, CONES, conesFigure, EYE, lanternFigure, scopeFigure } from './sco
 import { yawOf, type Playing, type Scene, type Stage } from './stage.js';
 
 /** Where the foot of the telescope is: between the lanes, uphill of 21st, looking south. */
-const AT: Spot = Object.freeze({ u: 0, v: 630 });
+export const AT: Spot = Object.freeze({ u: 0.2, v: 630 });
 const VIEWER: Spot = Object.freeze({ u: AT.u + EYE.x - 0.36, v: AT.v + EYE.z });
-const HIM: Spot = Object.freeze({ u: AT.u + 0.95, v: AT.v + 0.75 });
+export const HIM: Spot = Object.freeze({ u: 0.88, v: AT.v + 0.75 });
 const PEOPLE = 12;
+/** Only the tip counts: nobody minds the wing of a car over the foot of a cone. */
+export const CONE_M = 0.03;
 /** Metres of the way for a left and a right. */
 const STRIDE_M = 1.35;
 /** How near the line somebody has to be to stand in it. */
@@ -26,17 +28,17 @@ const JOIN_M = 1.9;
 /** At the telescope the player is let go of when they step away this far. */
 const STEP_AWAY_M = 0.75;
 
-const RULES: LineRules = Object.freeze({
+export const RULES: LineRules = Object.freeze({
   eye: VIEWER,
-  first: { u: -0.55, v: AT.v - 1.35 },
+  first: { u: -0.45, v: AT.v - 1.35 },
   stepM: 0.95,
-  marvel: { u: VIEWER.u - 0.5, v: VIEWER.v + 1.15 },
+  marvel: { u: VIEWER.u - 0.12, v: VIEWER.v + 1.15 },
   talk: [
-    { u: -0.75, v: AT.v + 3.6 },
-    { u: 0.35, v: AT.v + 3.35 },
-    { u: 0.8, v: AT.v + 4.4 },
-    { u: -0.3, v: AT.v + 4.75 },
-    { u: -1.0, v: AT.v + 5.3 },
+    { u: -0.65, v: AT.v + 3.7 },
+    { u: 0.4, v: AT.v + 3.4 },
+    { u: 0.7, v: AT.v + 4.5 },
+    { u: -0.25, v: AT.v + 5 },
+    { u: -0.7, v: AT.v + 6 },
   ],
   round: [
     { u: 5.4, v: AT.v + 6.4 },
@@ -102,10 +104,10 @@ export function stargazerOf(host: WorldHost): Scene {
       return isOutLate(minutes) && isHisEvening(eveningOf(host.skyMs?.() ?? 0));
     },
     *open(stage: Stage) {
-      const things = [scopeFigure(), conesFigure()].map((figure) => {
+      const things = [scopeFigure(), conesFigure()].map((figure, n) => {
         const actor = stage.add(figure, 1, false, 0.17);
         if (actor !== null) {
-          stage.put(actor, AT.u, AT.v);
+          stage.put(actor, n === 0 ? AT.u : 0, AT.v);
           actor.yawRad = yawOf(0, 1);
         }
         return actor;
@@ -116,8 +118,8 @@ export function stargazerOf(host: WorldHost): Scene {
       } // prettier-ignore
       stage.block(AT.u, AT.v + 0.1, 0.38, 1);
       stage.block(AT.u, AT.v + 0.85, 0.34, 1.7);
-      stage.block(AT.u + CASE.x, AT.v + CASE.z, 0.34, 0.6);
-      for (const [x, z] of CONES) stage.block(AT.u + x, AT.v + z, 0.16, 0.6);
+      stage.block(AT.u + CASE.x, AT.v + CASE.z, 0.26, 0.6);
+      for (const [u, z] of CONES) stage.block(u, AT.v + z, CONE_M, 0.6);
       yield;
       const him = stage.add(buildFigure(suit()), 1.03, false, 0.2);
       yield;
@@ -243,7 +245,7 @@ function playing(
       if (spot === null || eyepiece.isOpen) return null;
       // Down the side of the line first, and not through everybody in it.
       if (!line.isPlayersTurn && player.v - spot.v > 0.75) {
-        return { u: (player.u < spot.u ? -1 : 1) * 1.05, v: spot.v - 0.2 };
+        return { u: (player.u < spot.u ? -1 : 1) * 0.64, v: spot.v - 0.2 };
       }
       return spot;
     },

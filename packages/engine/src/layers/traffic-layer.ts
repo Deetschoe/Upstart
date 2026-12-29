@@ -193,18 +193,26 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       isAsking = false;
     }
     peopleCount = 0;
-    const add = (px: number, pz: number, radiusM: number): void => {
+    const add = (
+      px: number,
+      pz: number,
+      radiusM: number,
+      kind: Obstacle['kind'] = 'person',
+    ): void => {
       const person = (people[peopleCount] ??= blank());
       person.x = px;
       person.z = pz;
       person.radiusM = radiusM;
+      person.kind = kind;
       peopleCount += 1;
     };
     for (const box of peopleFound) {
+      const radiusM = Math.max(box.maxX - box.minX, box.maxZ - box.minZ) / 2;
       add(
         (box.minX + box.maxX) / 2,
         (box.minZ + box.maxZ) / 2,
-        clamp(Math.max(box.maxX - box.minX, box.maxZ - box.minZ) / 2, 0.3, 2),
+        box.isSetDown === true ? radiusM : clamp(radiusM, 0.3, 2),
+        box.isSetDown === true ? 'parked' : 'person',
       );
     }
     if (host.moversNear === undefined) {
@@ -330,7 +338,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     }
     for (let i = 0; i < peopleCount; i += 1) {
       const person = people[i];
-      if (person !== undefined) put(person.x, person.z, person.radiusM, 0, 0, 'person');
+      if (person !== undefined) put(person.x, person.z, person.radiusM, 0, 0, person.kind);
     }
     // Whoever is only out for a walk is solid to nobody, so nothing above has heard of them.
     for (const { x, z, headingRad, speedMps } of pedestrians()) {

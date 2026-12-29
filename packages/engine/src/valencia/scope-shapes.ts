@@ -119,16 +119,15 @@ function cone(b: PlaceBuilder, x: number, z: number): void {
   });
 }
 
-/** From the middle of the telescope's foot. Whoever drives sees the outer ones first. */
+/**
+ * From the middle of the road at the telescope's foot: a row to each side, so that whoever drives
+ * keeps to the kerb all the way past and does not come back in between two of them. No further
+ * out than this, or a truck does not get by.
+ */
 export const CONES: readonly (readonly [x: number, z: number])[] = Object.freeze([
-  [-0.75, -15.2],
-  [0.75, -15.2],
-  [1.35, -1.6],
-  [-1.2, 6.6],
-  [1.2, 6.6],
-  [0, 7.6],
+  ...[-15.2, -9.4, -3.6, 2.9, 7.4].flatMap((z) => [[-0.95, z] as const, [0.95, z] as const]),
 ]);
-export const CASE = Object.freeze({ x: 0.78, z: -1.05 });
+export const CASE = Object.freeze({ x: 0.5, z: -1.05 });
 
 function luggage(b: PlaceBuilder): void {
   const shell = paint(0x3a4658);
