@@ -126,6 +126,15 @@ const TURN_RATE = 5.5;
 const CHAT_REACH_M = 3.4;
 const CHAT_APART_M = 1.05;
 const SEE_WALLS_M = 9;
+/** How far ahead they look for a wall, how near one may pass, and how often they look. */
+const FEEL_M = 1.4;
+const FEEL_MARGIN_M = 0.18;
+const FEEL_EVERY_S = 0.16;
+/** The ways round one, the smallest first. */
+const DODGES: readonly number[] = [Math.PI / 6, Math.PI / 3, Math.PI / 2];
+/** Against a wall this long they notice, and going round one this long they give it up. */
+const NOTICED_S = 0.5;
+const ROUND_S = 7;
 const RISE_S = 1.35;
 /** A gap in the traffic worth stepping into, the far kerb, and how long they wait for one. */
 const GAP_S = 2.6;
@@ -291,10 +300,24 @@ export function createStreetLife(
     who.doing = 'walk';
     // Wherever they ended up, the pavement starts again at the nearest corner.
     if (walks !== null && (who.to < 0 || distanceToCorner(who) > 30)) {
-      who.to = walks.nearest(who.x, who.z, 60);
+      who.to = cornerInSight(who);
       who.from = -1;
       who.linkKind = PAVEMENT;
     }
+  }
+
+  /** The nearest corner they can walk straight to, or the nearest if there is none. */
+  function cornerInSight(who: Walker): number {
+    if (walks === null) return -1;
+    const graph = walks;
+    graph.near(who.x, who.z, 30, found);
+    const away = (point: number): number =>
+      Math.hypot(graph.x(point) - who.x, graph.z(point) - who.z);
+    found.sort((a, b) => away(a) - away(b));
+    const open = found
+      .slice(0, 8)
+      .find((point) => isClear(who.x, who.z, graph.x(point), graph.z(point)));
+    return open ?? graph.nearest(who.x, who.z, 60);
   }
 
   const distanceToCorner = (who: Walker): number =>
@@ -336,6 +359,15 @@ export function createStreetLife(
   const isLoaded = (x: number, z: number): boolean => host.streetAt(x, z) !== 0;
 
   const settle = (who: Walker): void => {
+    // Nobody starts out inside a wall. Whoever has a place of their own was put there on purpose.
+    if (who.spot === null) {
+      for (const wall of host.footprintsNear(who.x, who.z, 1)) {
+        const push = pushOut(who.x, who.z, RADIUS_M, wall);
+        if (push === null) continue;
+        who.x += push.x;
+        who.z += push.z;
+      }
+    }
     who.streetY = host.streetAt(who.x, who.z);
     who.y = who.spot?.y ?? who.streetY;
     walkers.push(who);
@@ -502,7 +534,8 @@ export function createStreetLife(
         score += 1;
       }
       score -= Math.abs(off) * 0.35;
-      if (score > bestScore) {
+      // There may be pavement on the far side of a wall too.
+      if (score > bestScore && isOpen(who, heading, 2.4)) {
         bestScore = score;
         best = heading;
       }
@@ -517,7 +550,7 @@ export function createStreetLife(
         const angle = who.headingRad + (turn * Math.PI) / 6;
         const x = who.x + Math.sin(angle) * away;
         const z = who.z + Math.cos(angle) * away;
-        if (!isPavement(x, z)) continue;
+        if (!isPavement(x, z) || !isClear(who.x, who.z, x, z)) continue;
         who.homeX = x;
         who.homeZ = z;
         who.leftS = 0.4 + away / who.paceMps;
@@ -659,7 +692,9 @@ export function createStreetLife(
     // Off the graph there are no footprints either: what stands up out of the street is a wall.
     if (walks === null && who.spot?.y === undefined && (dx !== 0 || dz !== 0)) {
       const y = host.groundAt(who.x, who.z);
-      if (host.groundAt(who.x + dx, who.z + dz) - y > CLIMB_M) return;
+      // From their front, not their middle: half of them would be in the wall by then.
+      const reach = 1 + RADIUS_M / Math.hypot(dx, dz);
+      if (host.groundAt(who.x + dx * reach, who.z + dz * reach) - y > CLIMB_M) return;
     }
     who.x += dx;
     who.z += dz;
@@ -688,7 +723,58 @@ export function createStreetLife(
     if (who.tumble === null) who.y += (who.streetY - who.y) * (1 - Math.exp(-14 * deltaS));
   };
 
-  /** One step towards somewhere, round other people. Returns how far is left. */
+  /** Whether nothing solid stands in the next few steps that way. */
+  function isOpen(who: Walker, heading: number, metres: number): boolean {
+    const sin = Math.sin(heading);
+    const cos = Math.cos(heading);
+    if (walks === null) {
+      let y = host.groundAt(who.x, who.z);
+      const long = metres + RADIUS_M;
+      const steps = Math.ceil(long / 0.6);
+      for (let step = 1; step <= steps; step += 1) {
+        const far = (long * step) / steps;
+        const next = host.groundAt(who.x + sin * far, who.z + cos * far);
+        if (next - y > CLIMB_M) return false;
+        y = next;
+      }
+    }
+    const to = { x: who.x + sin * metres, z: who.z + cos * metres };
+    return wallsFor(who, 0).every((wall) => wallAhead(who, to, FEEL_MARGIN_M, wall) > 1);
+  }
+
+  /** How far off the straight line to go because there is a wall on it. */
+  const wayRound = (who: Walker, heading: number, left: number, deltaS: number): number => {
+    who.feelS -= deltaS;
+    if (who.feelS <= 0) {
+      who.feelS = FEEL_EVERY_S * (0.8 + who.seed * 0.4);
+      // Not as far as the place itself, which may well be beside a wall.
+      const metres = Math.min(FEEL_M, left - RADIUS_M);
+      const wasRound = who.dodgeRad;
+      who.dodgeRad = 0;
+      if (metres > 0.05 && who.spot?.y === undefined && !isOpen(who, heading, metres)) {
+        const side = Math.sign(wasRound || angleTo(heading, who.headingRad) || who.seed - 0.5) || 1;
+        const same = DODGES.map((off) => off * side);
+        const other = same.map((off) => -off);
+        // Once round one side they stay with it, or they would dither in front of it.
+        const ways = wasRound === 0 ? same.flatMap((off) => [off, -off]) : [...same, ...other];
+        who.dodgeRad = ways.find((off) => isOpen(who, heading + off, metres)) ?? 0;
+      }
+    }
+    who.dodgeS = who.dodgeRad === 0 ? Math.max(0, who.dodgeS - deltaS * 2) : who.dodgeS + deltaS;
+    return who.dodgeRad;
+  };
+
+  /** Seen that this leads nowhere: a moment to take it in, and then some other way. */
+  const thinkAgain = (who: Walker, waitS: number): void => {
+    who.stuckS = 0;
+    who.pressedS = 0;
+    who.dodgeS = 0;
+    who.dodgeRad = 0;
+    who.doing = 'linger';
+    who.leftS = waitS + random() * 0.6;
+  };
+
+  /** One step towards somewhere, round walls and other people. Returns how far is left. */
   const walkTo = (
     who: Walker,
     x: number,
@@ -730,16 +816,28 @@ export function createStreetLife(
     dz += sideZ;
     const length = Math.hypot(dx, dz);
     if (length < 0.05) return left;
-    turnTo(who, Math.atan2(dx, dz), deltaS);
+    const straight = Math.atan2(dx, dz);
+    const heading = straight + wayRound(who, straight, left, deltaS);
+    turnTo(who, heading, deltaS);
     // Feet follow the face, so nobody slides sideways.
-    const facing = Math.max(0, Math.cos(angleTo(who.headingRad, Math.atan2(dx, dz))));
+    const facing = Math.max(0, Math.cos(angleTo(who.headingRad, heading)));
     const pace = paceMps * Math.min(1, length) * facing;
     who.speedMps += (pace - who.speedMps) * (1 - Math.exp(-6 * deltaS));
     const beforeX = who.x;
     const beforeZ = who.z;
     const step = Math.min(who.speedMps * deltaS, left);
-    shift(who, Math.sin(who.headingRad) * step, Math.cos(who.headingRad) * step, deltaS);
+    const stepX = Math.sin(who.headingRad) * step;
+    const stepZ = Math.cos(who.headingRad) * step;
+    shift(who, stepX, stepZ, deltaS);
     const got = Math.hypot(who.x - beforeX, who.z - beforeZ);
+    const lost = Math.hypot(beforeX + stepX - who.x, beforeZ + stepZ - who.z);
+    if (step > 1e-4 && lost > step * 0.5) {
+      who.pressedS += deltaS;
+      // The legs go by this, and nobody walks on the spot.
+      who.speedMps = Math.min(who.speedMps, got / deltaS);
+    } else {
+      who.pressedS = Math.max(0, who.pressedS - deltaS * 2);
+    }
     who.stuckS =
       got < paceMps * deltaS * 0.25 ? who.stuckS + deltaS : Math.max(0, who.stuckS - deltaS * 2);
     return Math.hypot(x - who.x, z - who.z);
@@ -780,7 +878,7 @@ export function createStreetLife(
       return;
     }
     if (who.to < 0) {
-      who.to = walks.nearest(who.x, who.z, 60);
+      who.to = cornerInSight(who);
       if (who.to < 0) {
         stop(who, deltaS);
         return;
@@ -794,18 +892,28 @@ export function createStreetLife(
     dirX /= long;
     dirZ /= long;
     const crossing = who.linkKind !== PAVEMENT;
-    const right = crossing ? 0 : KEEP_RIGHT_M;
+    let right = crossing ? 0 : KEEP_RIGHT_M;
+    // To the right of a corner there may be a house, and nobody gets there.
+    if (wallsFor(who, 0).some((w) => pushOut(tx - dirZ * right, tz + dirX * right, RADIUS_M, w)))
+      right = 0;
     const pace =
       who.linkKind === STREET
         ? Math.max(1.6, who.paceMps * 1.15)
         : who.paceMps * (who.distracted ? 0.8 : 1);
     // Their right as they walk: the heading turned a quarter clockwise seen from above.
     const left = walkTo(who, tx - dirZ * right, tz + dirX * right, pace, deltaS, view);
-    if (who.stuckS > 3.5 && who.from >= 0) {
+    const isWalled = who.pressedS > NOTICED_S || who.dodgeS > ROUND_S;
+    if ((who.stuckS > 3.5 || isWalled) && who.from >= 0) {
       const back = who.from;
       who.from = who.to;
       who.to = back;
       who.stuckS = 0;
+      if (isWalled) thinkAgain(who, 0.4);
+      return;
+    }
+    if (isWalled) {
+      who.to = cornerInSight(who);
+      thinkAgain(who, 1);
       return;
     }
     const beyond = (who.x - tx) * dirX + (who.z - tz) * dirZ > -0.15;
@@ -836,7 +944,8 @@ export function createStreetLife(
 
   const roamOn = (who: Walker, deltaS: number, view: StreetView): void => {
     who.leftS -= deltaS;
-    if (who.leftS <= 0) {
+    if (who.leftS <= 0 || who.pressedS > NOTICED_S) {
+      who.pressedS = 0;
       who.leftS = 0.55;
       const heading = roamHeading(who);
       if (heading === null) {
@@ -894,11 +1003,11 @@ export function createStreetLife(
     }
     const off = Math.hypot(spot.x - who.x, spot.z - who.z);
     // Thrown over a fence, say, with no way round it. Best done while nobody is looking.
+    const lostS = Math.max(who.stuckS, who.dodgeS);
     const lost =
-      who.stuckS > LOST_S &&
-      (who.stuckS > LOST_IN_SIGHT_S ||
-        (isHidden(who.x, who.z, view) && isHidden(spot.x, spot.z, view)));
-    if (lost) who.stuckS = 0;
+      lostS > LOST_S &&
+      (lostS > LOST_IN_SIGHT_S || (isHidden(who.x, who.z, view) && isHidden(spot.x, spot.z, view)));
+    if (lost) who.stuckS = who.dodgeS = 0;
     else if (off > 0.12) {
       walkTo(who, spot.x, spot.z, Math.min(1.5, 0.5 + off), deltaS, view);
       if (Math.hypot(spot.x - who.x, spot.z - who.z) > 0.12) return;
@@ -929,6 +1038,7 @@ export function createStreetLife(
       for (const b of walkers) {
         if (b === a || b.doing !== 'walk' || b.chatCoolS > 0 || b.linkKind !== PAVEMENT) continue;
         if (Math.hypot(a.x - b.x, a.z - b.z) > CHAT_REACH_M) continue;
+        if (!isClear(a.x, a.z, b.x, b.z)) continue;
         startChat(a, b, 9 + random() * 9);
         return;
       }
@@ -957,7 +1067,7 @@ export function createStreetLife(
   // ---- the player --------------------------------------------------------------
 
   /** Whether the way between two points is open, for somebody who has to walk it. */
-  const isClear = (fromX: number, fromZ: number, toX: number, toZ: number): boolean => {
+  function isClear(fromX: number, fromZ: number, toX: number, toZ: number): boolean {
     const from = { x: fromX, z: fromZ };
     const to = { x: toX, z: toZ };
     const long = Math.hypot(toX - fromX, toZ - fromZ);
@@ -970,12 +1080,11 @@ export function createStreetLife(
         if (next - y > CLIMB_M) return false;
         y = next;
       }
-      return true;
     }
     return !host
       .footprintsNear((fromX + toX) / 2, (fromZ + toZ) / 2, long / 2 + 1)
       .some((wall) => wallAhead(from, to, RADIUS_M * 0.8, wall) <= 1);
-  };
+  }
 
   const brawl = createBrawl(
     {
@@ -1155,7 +1264,7 @@ export function createStreetLife(
           turnTo(who, Math.atan2(partner.x - who.x, partner.z - who.z), deltaS);
         }
         who.leftS -= deltaS;
-        if (who.leftS <= 0) leaveChat(who);
+        if (who.leftS <= 0 || who.pressedS > NOTICED_S) leaveChat(who);
         break;
       }
       case 'keep':

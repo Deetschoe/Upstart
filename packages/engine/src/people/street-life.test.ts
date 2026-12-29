@@ -336,3 +336,96 @@ describe('street life', () => {
     expect(who.doing).not.toBe('kerb');
   });
 });
+
+describe('people and walls', () => {
+  /** How much of the time spent walking went into a wall, and the longest anybody kept at it. */
+  function watch(life: ReturnType<typeof setUp>['life'], run: ReturnType<typeof setUp>['run']) {
+    const pressing = new Map<Walker, number>();
+    let walking = 0;
+    let pressed = 0;
+    let longest = 0;
+    let metres = 0;
+    const last = new Map<Walker, { x: number; z: number }>();
+    run(180, () => {
+      for (const who of life.walkers) {
+        const before = last.get(who);
+        last.set(who, { x: who.x, z: who.z });
+        if (who.doing !== 'walk' || before === undefined) {
+          pressing.delete(who);
+          continue;
+        }
+        const moved = Math.hypot(who.x - before.x, who.z - before.z);
+        metres += Math.min(1, moved);
+        walking += 1;
+        // Nearly still, with a wall that keeps them there.
+        const isPressed = who.pressedS > 0 && moved < 0.01;
+        if (isPressed) pressed += 1;
+        const heldS = isPressed ? (pressing.get(who) ?? 0) + 1 / 30 : 0;
+        pressing.set(who, heldS);
+        longest = Math.max(longest, heldS);
+        // Whoever stands still has still legs.
+        if (moved < 0.002) expect(who.speedMps).toBeLessThan(0.7);
+      }
+    });
+    return { share: pressed / walking, longest, metresPerS: metres / (walking / 30) };
+  }
+
+  it('looks where it is going on the pavement, with houses over half the corners', () => {
+    const walls: Blocker[] = [];
+    for (let row = -4; row < 4; row += 1) {
+      for (let column = -4; column < 4; column += 1) {
+        const x = -100 + column * 14;
+        const z = 1620 + row * 14;
+        // Right up to the line people walk on, and a wall across some of the ways.
+        walls.push({ minX: x + 0.4, maxX: x + 13.6, minZ: z + 0.4, maxZ: z + 13.6, maxY: 9 });
+        if ((row + column) % 3 === 0) {
+          walls.push({ minX: x + 6, maxX: x + 7, minZ: z - 0.8, maxZ: z + 0.8, maxY: 9 });
+        }
+      }
+    }
+    const { life, run } = setUp({
+      footprintsNear: (x, z, r) =>
+        walls.filter((w) => w.minX < x + r && w.maxX > x - r && w.minZ < z + r && w.maxZ > z - r),
+    });
+    const { share, longest } = watch(life, run);
+    expect(share).toBeLessThan(0.04);
+    expect(longest).toBeLessThan(0.8);
+  });
+
+  it('goes round something in the way instead of up to it', () => {
+    // A kiosk in the middle of every way up and down.
+    const boxes: Blocker[] = [];
+    for (let row = -4; row < 4; row += 1) {
+      for (let column = -4; column <= 4; column += 1) {
+        const x = -100 + column * 14;
+        const z = 1627 + row * 14;
+        boxes.push({ minX: x - 1, maxX: x + 1, minZ: z - 2, maxZ: z + 2, maxY: 9 });
+      }
+    }
+    const { life, run } = setUp({ footprintsNear: () => boxes });
+    const { share, longest, metresPerS } = watch(life, run);
+    expect(share).toBeLessThan(0.02);
+    expect(longest).toBeLessThan(0.8);
+    expect(metresPerS).toBeGreaterThan(0.8);
+  });
+
+  it('turns away from houses, stairs and garden walls in the city too', () => {
+    // Stoops stick out over the pavement every few metres on both sides of the road.
+    const heightAt = (x: number, z: number): number => {
+      const off = Math.abs(x + 100);
+      if (off > 10) return 26;
+      return off > 8 && ((z % 9) + 9) % 9 < 2.5 ? 22 : 20;
+    };
+    const { life, view, run } = setUp({
+      isRoad: (x) => Math.abs(x + 100) < 6,
+      groundAt: heightAt,
+      streetAt: heightAt,
+    });
+    view.world = 'city';
+    view.y = 20;
+    const { share, longest, metresPerS } = watch(life, run);
+    expect(share).toBeLessThan(0.02);
+    expect(longest).toBeLessThan(0.8);
+    expect(metresPerS).toBeGreaterThan(0.8);
+  });
+});

@@ -116,6 +116,13 @@ export interface Walker {
   streetS: number;
   /** For noticing that they are getting nowhere. */
   stuckS: number;
+  /** Up against something that will not step aside, for this long. */
+  pressedS: number;
+  /** Off the straight line because a wall is on it, which way, and for how long by now. */
+  dodgeRad: number;
+  dodgeS: number;
+  /** Until they look where they are going again. */
+  feelS: number;
   unseenS: number;
 }
 
@@ -184,6 +191,10 @@ export function createWalker(
     streetY: 0,
     streetS: 0,
     stuckS: 0,
+    pressedS: 0,
+    dodgeRad: 0,
+    dodgeS: 0,
+    feelS: 0,
     unseenS: 0,
   };
 }

@@ -1097,6 +1097,7 @@ player's line short.
 `audio/player-voice.ts` speaks on other occasions as well: bumping into somebody, a near miss,
 being hit, a won fight, a lost one (killed by a blow, not by a car), taking a vehicle, a crash, coffee, money coming in, a hard landing. Each has a cooldown,
 nothing said unasked comes within 3.5 s of the last line, and no line comes twice running.
+The everyday ones are said about three times in ten (`NOW_AND_THEN`), or they would wear out.
 Anything else can use `Runtime.playPlayerLine(situation)`; `VOICE_LINES` lists the situations.
 Four voices and _Off_ are in the settings of the main and pause menus, with captions for the
 player's own lines, off by default. Where the files come from is in `content/voice/README.md`.
@@ -2086,6 +2087,10 @@ in the city, appearing out of sight and forgotten once they are far behind.
   again and hold it against you. Punched, most of them fight back (see Fist fights). Nobody dies.
 - They walk on the Mission's own pavements (`people/mission-walks.ts`), wait at kerbs and stop to talk
   to each other. Traffic waits for them.
+- **They look where they are going.** A few times a second each of them feels the next 1.4 m for walls,
+  steps and houses, goes round what is there and stays with the side they chose. Whoever still ends up
+  against something for half a second stands a moment, turns round and goes another way, and nobody's
+  legs walk on the spot. `street-life.test.ts` walks whole crowds past houses and stoops and times it.
 
 The lines are data, in `people/cast-*.ts`. `street-life.ts` decides who is where, `body.ts` draws them,
 `talk.ts` holds the rules of a conversation and `dialogue-panel.ts` shows it. The story, the shops and
