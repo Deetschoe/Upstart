@@ -20,6 +20,8 @@ const LOST_M = 84;
 const UNSEEN_M = 34;
 /** How much nearer somebody has to be to be given the room of somebody else. */
 const NEARER_M = 12;
+/** What the scenes may take of the one mesh. The rest is for the people on bicycles. */
+const SCENES_CORNERS = 60_000;
 const PERSON_M = 0.3;
 
 export interface Out {
@@ -69,7 +71,6 @@ export function createOut(
     place.isHere(...toWorld(u, v)),
   );
   const open = new Map<Scene, Open>();
-  const helped = new Set<Scene>();
   const stageOf = (): Stage => new Stage(folk, place, host);
   function crowdStage(): Stage {
     if (crowd === null) {
@@ -101,40 +102,36 @@ export function createOut(
   }
 
   /**
-   * Whoever came when the street was full, and is nearer by now, gets the room of whoever is
-   * furthest: both are let go of, and the nearer one is the first to be brought again. Once and
-   * no more, or two of unlike size would take turns for ever.
+   * Whether there is room for one more scene. Somebody near by gets that of whoever is a good way
+   * further off, and somebody far off waits until they are not.
    */
-  function makeRoom(away: (scene: Scene) => number): void {
-    let near: Scene | null = null;
-    let far: Scene | null = null;
-    for (const [scene, { stage }] of open) {
-      if (scene.isCrowd === true) continue;
-      if (!stage.isShort) {
-        if (far === null || away(scene) > away(far)) far = scene;
-      } else if (!helped.has(scene) && (near === null || away(scene) < away(near))) near = scene;
+  function makeRoom(best: Scene, away: (scene: Scene) => number): boolean {
+    if (best.isCrowd === true) return true;
+    const others = [...open].filter(([scene]) => scene.isCrowd !== true);
+    let room = SCENES_CORNERS - others.reduce((sum, [, { stage }]) => sum + stage.corners, 0);
+    const least = Math.max(UNSEEN_M, away(best) + NEARER_M);
+    const leaving: Scene[] = [];
+    for (const [scene, { stage }] of others.sort(([a], [b]) => away(b) - away(a))) {
+      if (room >= best.corners || away(scene) < least) break;
+      leaving.push(scene);
+      room += stage.corners;
     }
-    if (near === null || far === null) return;
-    if (away(near) < UNSEEN_M || away(far) < away(near) + NEARER_M) return;
-    helped.add(near);
-    close(far);
-    close(near);
+    if (room < best.corners) return false;
+    leaving.forEach(close);
+    return true;
   }
 
   function choose({ u, v, minutes }: Now): void {
     const away = (scene: Scene): number => Math.hypot(scene.u - u, scene.v - v);
     for (const scene of open.keys()) {
-      if (away(scene) <= (scene.isOn(minutes) ? LOST_M : UNSEEN_M)) continue;
-      close(scene);
-      helped.delete(scene);
+      if (away(scene) > (scene.isOn(minutes) ? LOST_M : UNSEEN_M)) close(scene);
     }
-    makeRoom(away);
     let best: Scene | null = null;
     for (const scene of scenes) {
       if (open.has(scene) || away(scene) > SEEN_M || !scene.isOn(minutes)) continue;
       if (best === null || away(scene) < away(best)) best = scene;
     }
-    if (best === null) return;
+    if (best === null || !makeRoom(best, away)) return;
     const stage = best.isCrowd === true ? crowdStage() : stageOf();
     open.set(best, { stage, work: best.open(stage), playing: null });
   }

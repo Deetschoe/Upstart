@@ -37,6 +37,8 @@ export interface Scene {
   readonly v: number;
   /** So many come for it that they are drawn by themselves. */
   readonly isCrowd?: boolean;
+  /** The most corners its people and their things have, for whoever has to find them room. */
+  readonly corners: number;
   isOn(minutes: number): boolean;
   /** Brings its people one at a time, so that no frame has to make them all. */
   open(stage: Stage): Generator<undefined, Playing>;
@@ -68,8 +70,8 @@ export class Stage {
   readonly seated: Actor[] = [];
   /** Things in the road that have to be gone round. In the city's metres. */
   readonly solids: Blocker[] = [];
-  /** Somebody did not get in, because the street was full. */
-  isShort = false;
+  /** Of the mesh, taken by whoever is on. */
+  corners = 0;
   private readonly light: (readonly [actor: Actor, share: number])[] = [];
 
   constructor(
@@ -86,10 +88,8 @@ export class Stage {
    */
   add(figure: Figure, size = 1, isSeated = false, share = isSeated ? 0.42 : 0.16): Actor | null {
     const actor = this.folk.add(figure, size);
-    if (actor === null) {
-      this.isShort = true;
-      return null;
-    }
+    if (actor === null) return null;
+    this.corners += figure.position.length / 3;
     this.actors.push(actor);
     this.light.push([actor, share]);
     if (figure.rig !== 'thing') (isSeated ? this.seated : this.standing).push(actor);
@@ -129,6 +129,7 @@ export class Stage {
   clear(): void {
     for (const actor of this.actors) this.folk.remove(actor);
     this.actors.length = 0;
+    this.corners = 0;
     this.standing.length = this.seated.length = this.solids.length = this.light.length = 0;
   }
 }

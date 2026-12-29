@@ -4,8 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Place } from '../district/place.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 
+import { createFolk } from './folk.js';
 import { createOut } from './out.js';
-import type { Now } from './stage.js';
+import { scenesOf } from './scenes.js';
+import { Stage, type Now } from './stage.js';
 
 const NIGHT = 22 * 60 + 30;
 
@@ -53,6 +55,19 @@ afterEach(() => {
 });
 
 describe('everybody out on the street', () => {
+  it('finds each scene as much room as it takes, and no table is left half laid', () => {
+    const { host, place } = street();
+    for (const scene of scenesOf(place)) {
+      const folk = createFolk(new MeshBasicMaterial(), { x: 0, z: 0 });
+      const stage = new Stage(folk, place, host);
+      const work = scene.open(stage);
+      while (work.next().done !== true);
+      expect(stage.corners).toBeGreaterThan(0);
+      expect(stage.corners).toBeLessThanOrEqual(scene.corners);
+      folk.dispose();
+    }
+  });
+
   it('has room for the whole line at the telescope, whoever sat down before it came', () => {
     vi.stubGlobal('location', { search: '?stargazer=on' });
     vi.stubGlobal('window', { clearTimeout });

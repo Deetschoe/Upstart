@@ -67,14 +67,14 @@ export interface Folk {
   dispose(): void;
 }
 
-/** Corners there is room for: some two dozen people. */
-const MOST_CORNERS = 48_000;
+/** Corners there is room for: some three dozen people. */
+const MOST_CORNERS = 80_000;
 const NEAR_M = 14;
 const FAR_M = 34;
 /** The mesh is moved along with whoever looks at it, so that metres keep their millimetres. */
 const REBASE_M = 80;
 /** Further off nobody's shadow is made out, and leaving it out saves drawing them twice. */
-const SHADE_M = 24;
+const SHADE_M = 18;
 /** Round the middle of somebody, with their arms out and a bicycle under them. */
 const REACH_M = 2.4;
 
@@ -147,7 +147,7 @@ export function createFolk(
   geometry.setAttribute('normal', normal);
   // First whoever is out of the picture with a shadow that may be in it, then who has both, then
   // who is only seen. So either is one piece of this.
-  const order = new BufferAttribute(new Uint16Array(MOST_CORNERS), 1).setUsage(DynamicDrawUsage);
+  const order = new BufferAttribute(new Uint32Array(MOST_CORNERS), 1).setUsage(DynamicDrawUsage);
   geometry.setIndex(order);
   geometry.setDrawRange(0, 0);
   geometry.boundingSphere = new Sphere(new Vector3(), 1);

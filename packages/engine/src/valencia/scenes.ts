@@ -38,9 +38,9 @@ function busyAt(minutes: number): number {
   const h = lateOf(minutes) / HOUR;
   if (h < 8 || h > 26) return 0;
   if (h < 10) return 0.45;
-  if (h < 14.5) return 0.8;
+  if (h < 14.5) return 0.65;
   if (h < 17) return 0.5;
-  if (h < 23) return 0.85;
+  if (h < 23) return 0.7;
   return 0.4;
 }
 
@@ -67,6 +67,7 @@ function table(v: number, side: 1 | -1, seed: number): Scene {
   return {
     u: side * TABLE_U,
     v,
+    corners: 8_600,
     isOn: (minutes) => share < busyAt(minutes),
     *open(stage: Stage) {
       const pair: { readonly actor: Actor; readonly seed: number; readonly cup: boolean }[] = [];
@@ -158,6 +159,7 @@ function pluck(half: number): Float32Array {
 
 const busker = (): Scene => ({
   ...BUSKER,
+  corners: 20_000,
   isOn: (minutes) => between(minutes, 11, 23),
   *open(stage) {
     const { host } = stage;
@@ -274,6 +276,7 @@ function bakery(place: Place): Scene | null {
   return {
     u,
     v: doorV,
+    corners: 24_000,
     isOn: (minutes) => between(minutes, 7, 11),
     *open(stage) {
       const line: { readonly actor: Actor; at: number; isIn: boolean }[] = [];
@@ -347,6 +350,7 @@ function stroll(u: number, from: number, to: number, seed: number): Scene {
     get v() {
       return v;
     },
+    corners: 6_000,
     isOn: (minutes) => between(minutes, 7, 23),
     *open(stage) {
       const { host } = stage;

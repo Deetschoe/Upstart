@@ -104,6 +104,7 @@ export function stargazerOf(host: WorldHost): Scene {
   return {
     ...AT,
     isCrowd: true,
+    corners: 60_000,
     isOn(minutes): boolean {
       if (isAsked) return true;
       return isOutLate(minutes) && isHisEvening(eveningOf(host.skyMs?.() ?? 0));
