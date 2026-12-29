@@ -8,6 +8,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 
 import { createServer } from 'vite';
 
@@ -18,8 +19,11 @@ const GEOREF = join(ROOT, 'content/georef/san_francisco_california_usa.json');
 const WAYS = join(ROOT, 'content/osm/san-francisco-ways.txt');
 /** Written by `sf-land-use.mjs`. */
 const LAND_USE = join(ROOT, 'content/osm/san-francisco-land.txt');
-/** Written by `outer/houses.mjs`. */
+/** Both written by `outer/houses.mjs`. */
 const RIM = join(ROOT, 'content/osm/rim-houses.txt');
+const OUTER = join(ROOT, 'content/osm/outer-houses.txt');
+/** Written by `outer/terrain.mjs`. */
+const HEIGHTS = join(ROOT, 'content/osm/outer-heights.bin');
 /** A git-lfs pointer is about 130 bytes; the real model is tens of megabytes. */
 const LFS_POINTER_MAX_BYTES = 1024;
 
@@ -43,8 +47,17 @@ export async function withCity(use) {
   try {
     const load = (path) => vite.ssrLoadModule(`/packages/engine/src/${path}`);
     const { prepareSfSource } = await load('world/sf-source.ts');
-    const { buildHouses, readHouses } = await load('outer/bake/houses.ts');
+    const { buildHouses, readHouses, reaches } = await load('outer/bake/houses.ts');
+    const { insideOf, readHeights, withModel } = await load('outer/bake/survey.ts');
+    const { skirtOf } = await load('outer/bake/sheet.ts');
+    const { MODEL_BOX, isInBox } = await load('outer/ground.ts');
     const rim = readHouses(await readFile(RIM, 'utf8'));
+    const beside = readHouses(await readFile(OUTER, 'utf8')).filter((house) =>
+      reaches(house, (x, z) => isInBox(MODEL_BOX, x, z)),
+    );
+    const heights = readHeights(
+      new Int16Array(new Uint8Array(gunzipSync(await readFile(HEIGHTS))).buffer),
+    );
     const { transform } = JSON.parse(await readFile(GEOREF, 'utf8'));
     const file = await readFile(MODEL);
     const source = await prepareSfSource(
@@ -52,7 +65,14 @@ export async function withCity(use) {
       await readFile(WAYS, 'utf8'),
       await readFile(LAND_USE, 'utf8'),
       transform,
-      (survey, placement) => buildHouses(rim, survey, placement),
+      (survey, placement) => {
+        const around = withModel(heights, insideOf(survey));
+        return {
+          rim: buildHouses(rim, around, placement),
+          beside: buildHouses(beside, around, placement),
+          skirt: skirtOf(around),
+        };
+      },
     );
     return await use({ source, transform, load });
   } finally {

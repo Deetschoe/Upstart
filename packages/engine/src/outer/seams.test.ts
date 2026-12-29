@@ -102,7 +102,6 @@ it('goes from the model’s streets to those round it without a step or a cut', 
   const steps: string[] = [];
   let crossed = 0;
   let cut = 0;
-  let sagging = 0;
   for (const { inside, outside } of sides) {
     inside.forEach((here, n) => {
       const there = outside[n]!;
@@ -111,16 +110,13 @@ it('goes from the model’s streets to those round it without a step or a cut', 
       if (here.y === -Infinity || there.y === -Infinity) return;
       crossed += 1;
       const step = there.y - here.y;
-      if (Math.abs(step) > 0.1) sagging += 1;
-      if (Math.abs(step) > 0.22) {
+      if (Math.abs(step) > 0.1) {
         steps.push(`${here.x.toFixed(0)}, ${here.z.toFixed(0)}: ${step.toFixed(2)}`);
       }
     });
   }
   expect(crossed).toBeGreaterThan(1000);
   // Mouths of drives and corners: a street of the model that ended at the line would be twenty.
-  expect(cut).toBeLessThan(40);
+  expect(cut).toBeLessThan(10);
   expect(steps).toEqual([]);
-  // Ten centimetres everywhere but in one street by the freeway, where the model's own tar sags.
-  expect(sagging).toBeLessThan(20);
 }, 120_000);

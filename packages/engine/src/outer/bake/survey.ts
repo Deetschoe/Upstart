@@ -47,7 +47,7 @@ export function readHeights(steps: Int16Array): Survey {
  * With the model's own heights where the grid runs across it. The bits of our streets that go on to
  * the first of the model's lie on its land there, not on ours.
  *
- * @param inside Whole centimetres, a point for every one of the model's.
+ * @param inside Whole centimetres, a point for every one of the model's: see {@link insideOf}.
  */
 export function withModel(whole: Survey, inside: readonly number[]): Survey {
   const { minX, minY, stepX, stepY, cells } = MODEL_SURVEY;
@@ -71,6 +71,11 @@ export function withModel(whole: Survey, inside: readonly number[]): Survey {
     }
   }
   return { ...whole, heights };
+}
+
+/** The heights of the model as `withModel` wants them. */
+export function insideOf({ heights }: Survey): readonly number[] {
+  return Array.from(heights, (y) => Math.round(y * 100));
 }
 
 /** The part of a survey that holds a box given in its own units, with `margin` more squares. */

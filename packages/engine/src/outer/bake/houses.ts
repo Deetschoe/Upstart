@@ -64,6 +64,11 @@ export function readHouses(text: string): readonly Footprint[] {
   return houses;
 }
 
+/** Whether a corner of the house is somewhere, such as over the edge of the ground it belongs to. */
+export function reaches({ rings }: Footprint, isThere: (x: number, z: number) => boolean): boolean {
+  return rings[0]!.some(({ x, z }) => isThere(x, z));
+}
+
 /** Walls run with the house on their left, seen on a map with north up. */
 function turned(ring: readonly Vector2[], left: boolean): readonly Vector2[] {
   return ShapeUtils.area([...ring]) > 0 === left ? ring : [...ring].reverse();

@@ -7,17 +7,18 @@
  * they exist to avoid. Both go through the same few functions, so they cannot disagree about
  * where a street is.
  */
-import { Mesh, type BufferGeometry, type Material, type Object3D } from 'three';
+import { Box3, BufferGeometry, Matrix4, Mesh, type Material, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 import { SLIP_ROAD } from '../traffic/streets.js';
-import { bakeSfHeightfield, bakeSfRoads, type SfHeightfield } from './sf-heightfield.js';
+import { SF_CELL_M, bakeSfHeightfield, bakeSfRoads, type SfHeightfield } from './sf-heightfield.js';
 import { FAR_SLACK, LAND_FLOOR_M, cutLand, sinkWalls } from './sf-cut.js';
 import { mapLand } from './sf-land-map.js';
 import { readLandUse, type LandShape } from './sf-land-use.js';
 import { settleLand, surveyOf, type Survey } from './sf-land.js';
 import { raiseLandmarks } from './sf-landmarks.js';
-import { layRoads, turnOver } from './sf-roads.js';
+import { layPlan, layRoads, turnOver } from './sf-roads.js';
 import { clearStations } from './sf-stations.js';
 import type { MapPoint, StreetPlan } from './sf-streets.js';
 import { paintLayer } from './sf-surface.js';
@@ -45,11 +46,23 @@ export interface SfSource {
 /** What the mesh of the houses the model lacks is called, see {@link RaiseHouses}. */
 export const RIM_HOUSES = 'Buildings_rim';
 
+/** Where the grid of heights has always begun, which places measured on it count from. */
+const GRID_CORNER = Object.freeze({ x: -3042.104200662937, z: -2971.273245599937 });
+
 /**
  * Puts up houses the model lacks, in its own units and on its land. Where the model was cut out of
- * the world most of the houses within a hundred metres of the cut are missing.
+ * the world most of the houses within a hundred metres of the cut are missing: those are its `rim`.
+ * The ones `beside` it stand in the squares round it and are drawn there, but reach into it.
+ * The `skirt` is the land there, a strip of it all round the edge.
  */
-export type RaiseHouses = (survey: Survey, placement: SfPlacement) => BufferGeometry;
+export type RaiseHouses = (
+  survey: Survey,
+  placement: SfPlacement,
+) => {
+  readonly rim: BufferGeometry;
+  readonly beside: BufferGeometry;
+  readonly skirt: BufferGeometry;
+};
 
 /**
  * The way up from the airport, which no map has: it leaves the freeway where the model stops. Laid
@@ -98,6 +111,17 @@ export function openWater(
   return (x, y) => isSea(x, y) && !isUnderBridge(x, y);
 }
 
+/** One land of several that lie side by side, of which only the shape matters. */
+function joinedLand(parts: readonly BufferGeometry[]): BufferGeometry {
+  const corners = parts.map((part) => {
+    const flat = part.getIndex() === null ? part : part.toNonIndexed();
+    const bare = new BufferGeometry();
+    bare.setAttribute('position', flat.getAttribute('position'));
+    return bare;
+  });
+  return mergeGeometries(corners);
+}
+
 /**
  * Turns the land right way out, swaps the standing bars the model has for streets for ribbons on
  * the ground, and cuts the ground into what it is. See `layRoads` and `cutLand`.
@@ -108,7 +132,7 @@ function flattenStreets(
   shapes: readonly LandShape[],
   placement: SfPlacement,
   raise: RaiseHouses | null,
-): Pick<SfSource, 'plan' | 'survey'> {
+): Pick<SfSource, 'plan' | 'survey'> & { readonly beside: Mesh<BufferGeometry> | null } {
   const { horizontalScale } = placement;
   const bars: Mesh<BufferGeometry>[] = [];
   const buildings: BufferGeometry[] = [];
@@ -138,7 +162,7 @@ function flattenStreets(
   const [ground] = terrain;
   const [roads, paths, ...spare] = bars;
   if (ground === undefined || roads === undefined || paths === undefined) {
-    return { plan: null, survey: null };
+    return { plan: null, survey: null, beside: null };
   }
   clearStations(buildings, ways, horizontalScale);
   tidyHouses(buildings, horizontalScale);
@@ -148,15 +172,26 @@ function flattenStreets(
   if (survey === null) {
     throw new Error('The land of the model is not an even grid any more, and cannot be cut.');
   }
-  if (raise !== null) {
-    const rim = new Mesh(raise(survey, placement));
+  const raised = raise?.(survey, placement) ?? null;
+  const beside = raised === null ? null : new Mesh(raised.beside);
+  if (raised !== null) {
+    const rim = new Mesh(raised.rim);
     rim.name = RIM_HOUSES;
     ground.parent?.add(rim);
     buildings.push(rim.geometry);
   }
   const map = mapLand(survey, shapes, horizontalScale);
-  const ribbons = layRoads(ways, land, buildings, horizontalScale, openWater(ways, map.isSea));
-  for (const { points, halfM, pavementM } of ribbons.plan.streets) {
+  const { plan, ...ribbons } = layRoads(ways, land, buildings, horizontalScale, openWater(ways, map.isSea)); // prettier-ignore
+  if (raised !== null) {
+    // Streets that run along the edge hang over it, and have to fall or climb with the hill there.
+    ribbons.roads.dispose();
+    ribbons.paths.dispose();
+    const wide = joinedLand([land, raised.skirt]);
+    Object.assign(ribbons, layPlan(plan, wide, horizontalScale));
+    wide.dispose();
+    raised.skirt.dispose();
+  }
+  for (const { points, halfM, pavementM } of plan.streets) {
     map.bridge(points, halfM + pavementM);
   }
   sinkWalls(buildings, map, horizontalScale);
@@ -173,7 +208,24 @@ function flattenStreets(
   for (const bar of spare) {
     bar.removeFromParent();
   }
-  return { plan: ribbons.plan, survey };
+  // Turned as the model's own meshes are, wherever it is put.
+  beside?.applyMatrix4(new Matrix4().copy(root.matrixWorld).invert().multiply(ground.matrixWorld));
+  return { plan, survey, beside };
+}
+
+/**
+ * What the grid of heights covers: all of the city, in whole cells from where the grid of the model
+ * as it was bought begins. A house on the rim that hangs over the edge would otherwise move every
+ * cell of the city by a part of itself, and with them the ground at each doorstep and kerb that was
+ * measured on the grid.
+ */
+export function gridFrame(root: Object3D): Box3 {
+  const box = new Box3().setFromObject(root);
+  for (const axis of ['x', 'z'] as const) {
+    const cells = Math.ceil((GRID_CORNER[axis] - box.min[axis]) / SF_CELL_M);
+    box.min[axis] = GRID_CORNER[axis] - cells * SF_CELL_M;
+  }
+  return box;
 }
 
 /**
@@ -181,7 +233,7 @@ function flattenStreets(
  *
  * @param ways What is in `content/osm/`, see `sf-ways.ts`.
  * @param landUse The other file there, see `sf-land-use.ts`.
- * @param raise What stands on the model's rim and is not in it. The game does without.
+ * @param raise What stands on the model's rim and beside it, and is not in it. The game does without.
  */
 export async function prepareSfSource(
   bytes: ArrayBuffer,
@@ -199,7 +251,7 @@ export async function prepareSfSource(
   const { horizontalScale } = placement;
   const lines = [...readWays(ways, horizontalScale), slipRoad(placement)];
   const shapes = readLandUse(landUse, horizontalScale);
-  const { plan, survey } = flattenStreets(root, lines, shapes, placement, raise);
+  const { plan, survey, beside } = flattenStreets(root, lines, shapes, placement, raise);
   const spent = new Set<Material>();
   root.traverse((node) => {
     if (node instanceof Mesh) {
@@ -217,6 +269,13 @@ export async function prepareSfSource(
   }
 
   raiseLandmarks(root);
-  const heightfield = bakeSfHeightfield(root);
-  return { root, heightfield, isRoad: bakeSfRoads(root, heightfield), plan, survey };
+  // Walls that nobody sees from in here are walked into all the same.
+  if (beside !== null) {
+    root.add(beside);
+  }
+  const heightfield = bakeSfHeightfield(root, SF_CELL_M, gridFrame(root));
+  const isRoad = bakeSfRoads(root, heightfield);
+  beside?.removeFromParent();
+  beside?.geometry.dispose();
+  return { root, heightfield, isRoad, plan, survey };
 }

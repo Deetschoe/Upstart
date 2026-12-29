@@ -16,7 +16,8 @@ const read = (name) => readFile(new URL(`content/osm/${name}`, ROOT));
 export async function readOuter(load) {
   const { withAreas } = await load('outer/areas/index.ts');
   const { readHeights, withModel } = await load('outer/bake/survey.ts');
-  const { buildHouses, readHouses } = await load('outer/bake/houses.ts');
+  const { buildHouses, readHouses, reaches } = await load('outer/bake/houses.ts');
+  const { MODEL_BOX, isInBox } = await load('outer/ground.ts');
   const { planOuter } = await load('outer/bake/plan.ts');
   const { frameOf } = await load('outer/bake/frame.ts');
   const { readWays } = await load('world/sf-ways.ts');
@@ -27,6 +28,9 @@ export async function readOuter(load) {
   const source = withAreas({
     survey: withModel(readHeights(new Int16Array(new Uint8Array(heights).buffer)), seams.inside),
     houses: readHouses(String(await read('outer-houses.txt'))),
+    rim: readHouses(String(await read('rim-houses.txt'))).filter((house) =>
+      reaches(house, (x, z) => !isInBox(MODEL_BOX, x, z)),
+    ),
     shapes: readLandUse(String(await read('outer-land.txt')), SCALE),
     ways: readWays(String(await read('outer-ways.txt')), SCALE),
     placement: PLACEMENT,
