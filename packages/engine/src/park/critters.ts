@@ -40,25 +40,30 @@ const HERONS = 2;
 const DUCKS = 8;
 const COYOTES = 2;
 
-/** Where the ducks go round, and how wide. */
-export const DUCK_WATERS: readonly (readonly [x: number, z: number, r: number])[] = Object.freeze([
+type DuckWater = readonly [x: number, z: number, r: number, y: number];
+
+/**
+ * Where the ducks go round, how wide, and how high the water lies: asked for the ground there, the
+ * city gives the bed somebody wades on, and the ducks swam under the water.
+ */
+export const DUCK_WATERS: readonly DuckWater[] = Object.freeze([
   // Blue Heron Lake: off the boathouse, under the hill in the north, by the pavilion, the west.
-  [-5062, 948, 14],
-  [-4960, 1012, 9],
-  [-4740, 1120, 10],
-  [-4770, 1232, 9],
-  [-5110, 1090, 7],
+  [-5062, 948, 14, LAKE_Y],
+  [-4960, 1012, 9, LAKE_Y],
+  [-4740, 1120, 10, LAKE_Y],
+  [-4770, 1232, 9, LAKE_Y],
+  [-5110, 1090, 7, LAKE_Y],
   // Spreckels Lake, the Lily Pond, Lloyd Lake, Mallard Lake, Middle Lake and North Lake.
-  [-6680, 850, 14],
-  [-6490, 850, 12],
-  [-3778, 888, 6],
-  [-3684, 909.3, 4.5],
-  [-5487, 905, 10],
-  [-5850, 1392, 9],
-  [-7090, 1262, 8],
-  [-7000, 1372, 9],
-  [-7405, 915, 9],
-  [-7270, 1062, 8],
+  [-6680, 850, 14, 40.9],
+  [-6490, 850, 12, 40.9],
+  [-3778, 888, 6, 75.3],
+  [-3684, 909.3, 4.5, 75.3],
+  [-5487, 905, 10, 59.6],
+  [-5850, 1392, 9, 44.7],
+  [-7090, 1262, 8, 22],
+  [-7000, 1372, 9, 22],
+  [-7405, 915, 9, 18.3],
+  [-7270, 1062, 8, 18.3],
 ]);
 /** Where a heron stands in the shallows, on the two shores of its lake. */
 export const HERON_POSTS: readonly Spot2[] = Object.freeze([
@@ -537,7 +542,7 @@ export function* createCritters(host: WorldHost, folk: Folk, tools: ParkTools): 
 
   // ------------------------------------------------ mallards
   const ducks = Array.from({ length: DUCKS }, (_, i) => ({ ...beast(), a: (i / DUCKS) * 6.28 }));
-  let raft: readonly [x: number, z: number, r: number] | null = null;
+  let raft: DuckWater | null = null;
   let raftY = 0;
   let raftS = 0;
   let treatS = 0;
@@ -573,7 +578,7 @@ export function* createCritters(host: WorldHost, folk: Folk, tools: ParkTools): 
       }
       if (raft !== null && raft !== before) {
         const [x, z] = raft;
-        raftY = holds(LAKE_SHORE, x, z) ? LAKE_Y : host.groundAt(x, z);
+        raftY = raft[3];
         ducks.forEach((one) => {
           one.x = x + Math.sin(one.a) * raft![2];
           one.z = z + Math.cos(one.a) * raft![2];
