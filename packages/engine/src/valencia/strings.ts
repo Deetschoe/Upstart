@@ -10,9 +10,9 @@ import { strut } from '../sights/shapes.js';
 
 import { paint } from './shopfront.js';
 
-/** Corner to corner of a frame of `parklets.ts`, and once down its middle. */
+/** From corner to corner of a frame of `parklets.ts`. */
 const [NEAR_U, FAR_U, HALF_M, TOP_M] = [5.4, 7.2, 3.5, 2.5];
-const LAMPS = 10;
+const LAMPS = 8;
 const WARM: readonly [number, number, number] = [1, 0.72, 0.36];
 const OFF: readonly [number, number, number] = [0.9, 0.87, 0.78];
 
@@ -38,15 +38,14 @@ export function createStrings(
       const [x, z] = toWorld(side * u, v + along);
       return [x - ox, place.groundAt(x, z) + place.lift(z) + up, z - oz];
     };
-    for (const [u0, u1] of [[NEAR_U, FAR_U], [FAR_U, NEAR_U], [6.3, 6.3]] as const) {
+    for (const [u0, u1] of [[NEAR_U, FAR_U], [FAR_U, NEAR_U]] as const) {
       const point = (t: number, below = 0): Point =>
         at(u0 + (u1 - u0) * t, (t * 2 - 1) * HALF_M, TOP_M - 0.34 * (1 - (2 * t - 1) ** 2) - below);
-      for (let k = 0; k < 5; k += 1) strut(b, point(k / 5), point((k + 1) / 5), 0.012, paint(0x26231f));
+      for (let k = 0; k < 4; k += 1) strut(b, point(k / 4), point((k + 1) / 4), 0.012, paint(0x26231f));
       const from = b.triangles;
       for (let k = 0; k < LAMPS; k += 1) {
         const [x, y, z] = point((k + 0.5) / LAMPS, 0.02);
-        b.tin(x, y - 0.1, z, 0.022, 0.045, 0.055, paint(0xffffff), { sides: 5, under: paint(0xffffff) });
-        b.tin(x, y - 0.045, z, 0.045, 0.014, 0.05, paint(0xffffff), { sides: 5 });
+        b.tin(x, y - 0.1, z, 0.026, 0.05, 0.07, paint(0xffffff), { sides: 4, top: null, under: paint(0xffffff) });
       }
       glass.push({ from, to: b.triangles });
     }

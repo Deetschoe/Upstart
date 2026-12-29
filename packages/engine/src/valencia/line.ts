@@ -45,7 +45,7 @@ export interface LineRules {
   readonly at: Spot;
 }
 
-export const LOOK_S = 6.4;
+export const LOOK_S = 5.4;
 const MARVEL_S = 2.8;
 const WALK_MPS = 1.2;
 /** The player may stand this far from their place before it is somebody else's. */

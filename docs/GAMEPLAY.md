@@ -1527,8 +1527,10 @@ behind the fade until the ground is there.
 
 ### Dolores Park and the edge of the Mission
 
-South of 17th, Valencia goes on to 24th: shops with awnings and names, bike lanes, parklets, painted
-side walls. Dolores Street has palms down its middle, and between 18th, 20th, Dolores and Church is
+South of 17th, Valencia goes on to 24th: bike lanes, parklets, painted side walls, and some forty of the shops
+that are really there, each with its own front and its window full of what it sells. They light up in the evening
+and close at their own hours. People eat in the parklets under strings of lamps, somebody plays the guitar, dogs are
+walked, and in the morning there is a line outside the bakery. After two at night it is quiet. Dolores Street has palms down its middle, and between 18th, 20th, Dolores and Church is
 **Dolores Park**: a playground, tennis courts, people on blankets, dogs, a few carts, the J on its
 tracks. It climbs to the corner of 20th and Church, where the towers of downtown stand over the lawn.
 Walkers get in at the gates; cars do not.
@@ -2079,6 +2081,10 @@ and tickets spend it. Only a fine can take it below nothing: see _Being wanted_.
 | Cold Start    | 16th and Valencia, corner | Coffee and food. Seats where the laptop opens   |
 | Runway Market | Across Valencia from it   | Food, drinks and building kits                  |
 | Down Round    | 16th, near the lane       | Clothes. What you own stays, `upstart.wardrobe` |
+
+Two shops on Valencia Street can be gone into as well, in Online Mode and Story Mode. **Arizmendi Bakery**, a bakery
+its workers own, near 23rd, sells rolls, bread and the pizza of the day by the slice. **Dumpling Story**, near 18th, folds
+dumplings behind glass and brings them in a steamer to the table: lift the lid and eat them one at a time.
 
 There are more cafés, in the Mission and in the city, each with its own room, people and menu.
 All of them sell the same **$6 latte**.

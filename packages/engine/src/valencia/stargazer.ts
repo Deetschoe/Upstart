@@ -8,7 +8,7 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import { createEyepiece } from './eyepiece.js';
 import { buildFigure, somebody } from './folk-shapes.js';
 import type { Actor } from './folk.js';
-import { createLine, LOST_M, type LineRules, type Spot, type Waiting } from './line.js';
+import { createLine, LOOK_S, LOST_M, type LineRules, type Spot, type Waiting } from './line.js';
 import { eveningOf, isAskedFor, isHisEvening, isOutLate } from './night.js';
 import { hold, marvel, peer, point, reach, smooth, stand, tell, walk } from './poses.js';
 import { CASE, CONES, conesFigure, EYE, lanternFigure, scopeFigure } from './scope-shapes.js';
@@ -30,7 +30,7 @@ const STEP_AWAY_M = 0.75;
 
 export const RULES: LineRules = Object.freeze({
   eye: VIEWER,
-  first: { u: -0.45, v: AT.v - 1.35 },
+  first: { u: -0.58, v: AT.v - 1.35 },
   stepM: 0.95,
   marvel: { u: VIEWER.u - 0.12, v: VIEWER.v + 1.15 },
   talk: [
@@ -51,18 +51,22 @@ export const RULES: LineRules = Object.freeze({
 });
 
 const suit = (): ReturnType<typeof somebody> =>
-  somebody(77, {
-    skin: 0xd9a27c,
-    hair: 0xc9c4bc,
-    cut: 'curls',
-    beard: true,
-    top: 0xe8702a,
-    legs: 0xe8702a,
-    shoes: 0xf1ede2,
-    glasses: true,
-    shortSleeves: false,
-    isSuit: true,
-  });
+  somebody(
+    77,
+    {
+      skin: 0xd9a27c,
+      hair: 0xc9c4bc,
+      cut: 'curls',
+      beard: true,
+      top: 0xe8702a,
+      legs: 0xe8702a,
+      shoes: 0xf1ede2,
+      glasses: true,
+      shortSleeves: false,
+      isSuit: true,
+    },
+    true,
+  );
 
 function pose(actor: Actor, one: Waiting, n: number, t: number): void {
   const { pose: body } = actor;
@@ -80,7 +84,7 @@ function pose(actor: Actor, one: Waiting, n: number, t: number): void {
       else if (n % 3 === 0) tell(body, t, n, Math.max(0, Math.sin(t * 0.4 + n)) * 0.6);
       return;
     case 'looks':
-      peer(body, t, Math.min(one.forS / 0.8, (6.4 - one.forS) / 0.5), EYE.y);
+      peer(body, t, Math.min(one.forS / 0.8, (LOOK_S - one.forS) / 0.5), EYE.y);
       return;
     case 'marvels':
       marvel(body, t, one.forS / 0.45);
@@ -116,7 +120,7 @@ export function stargazerOf(host: WorldHost): Scene {
       if (lantern !== null) {
         stage.put(lantern, AT.u + CASE.x - 0.1, AT.v + CASE.z + 0.27, things[0] === null ? 0 : 0.445);
       } // prettier-ignore
-      stage.block(AT.u, AT.v + 0.1, 0.38, 1);
+      stage.block(AT.u, AT.v + 0.1, 0.3, 1);
       stage.block(AT.u, AT.v + 0.85, 0.34, 1.7);
       stage.block(AT.u + CASE.x, AT.v + CASE.z, 0.26, 0.6);
       for (const [u, z] of CONES) stage.block(u, AT.v + z, CONE_M, 0.6);
@@ -146,6 +150,7 @@ function playing(
   const player = { u: 0, v: 0 };
   let isAfoot = false;
   let leashM = LOST_M;
+  let wasTurn = false;
   /** Since the player looked through it. */
   let nodS = Infinity;
 
@@ -171,6 +176,9 @@ function playing(
     const spot = line.playerSpot;
     if (spot === null) return;
     const away = Math.hypot(player.u - spot.u, player.v - spot.v);
+    // Called up, they have further to go than they may otherwise be away.
+    if (line.isPlayersTurn && !wasTurn) leashM = Math.max(leashM, away + 1.2);
+    wasTurn = line.isPlayersTurn;
     if (!isAfoot) leave();
     else if (eyepiece.isOpen) {
       if (away > STEP_AWAY_M) leave();

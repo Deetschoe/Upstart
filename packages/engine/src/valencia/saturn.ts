@@ -96,12 +96,8 @@ export function saturnGeometry(): BufferGeometry {
         const isDark = side > 0 && middle[0] < 0.62 && middle[0] > -1.13;
         const by = isDark ? 0.035 : 1;
         const [a, b, c, d] = [point(from, n), point(to, n), point(to, n + 1), point(from, n + 1)];
-        put(...a, hex, by);
-        put(...b, hex, by);
-        put(...c, hex, by);
-        put(...a, hex, by);
-        put(...c, hex, by);
-        put(...d, hex, by);
+        // The near half runs the other way round, and would be seen from behind.
+        for (const one of side > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]) put(...one, hex, by);
       }
     }
   };
