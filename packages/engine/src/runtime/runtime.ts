@@ -4740,6 +4740,20 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     controlHints.learnt('slowTime');
   }
 
+  /** What it does to the picture, and the sign that it is on. Before every picture. */
+  function drawSlowTime(realS: number): void {
+    const isStill = accessibility.reduceMotion;
+    slowLook.update({
+      realS,
+      on: slowTime.on,
+      amount: slowTime.amount,
+      pace: slowTime.worldPace,
+      aspect: camera.aspect,
+      still: isStill,
+    });
+    slowSign.update(slowTime.amount, slowTime.worldS, isStill);
+  }
+
   /** Once the player has been moved, so a car is looked back from where it is now. */
   function aimLookBack(): void {
     if (!isLookingBack) {
@@ -4850,6 +4864,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       const wasLookingBack = isLookingBack;
       updateLookBack(keys.lookBackHeld || padLookBack);
       updateSlowTime(false);
+      // It has just ended, and is not left standing behind the menu.
+      if (slowTime.amount > 0) slowTime.step(deltaS);
+      drawSlowTime(deltaS);
       if (wasLookingBack) {
         follow.update(0, lastFocus);
       }
@@ -5735,16 +5752,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       roadSurface.prepare(player.position.x, player.position.z);
     }
 
-    const isStill = accessibility.reduceMotion;
-    slowLook.update({
-      realS: deltaS,
-      on: slowTime.on,
-      amount: slowTime.amount,
-      pace: slowTime.worldPace,
-      aspect: camera.aspect,
-      still: isStill,
-    });
-    slowSign.update(slowTime.amount, slowTime.worldS, isStill);
+    drawSlowTime(deltaS);
     film.render(scene, camera);
     phoneHand.afterDraw();
     // After the world, into a scissored rectangle of the same canvas, and only while the
