@@ -299,6 +299,13 @@ export const AIR_WASH = /* glsl */ `
   gl_FragColor.rgb = mix(gl_FragColor.rgb, ${SKY_OVER}, airWash);
 `;
 
+/**
+ * The most the air ever takes of a street or a tower, however far off. What it took all of was
+ * paper cut-outs before the hills, and a tower behind them hung in the sky without a foot. The real
+ * ones and those painted behind them (`bay/far-shader.ts`) stop at the same.
+ */
+export const AIR_MOST = 0.72;
+
 /** Gives each cloud one lit side and one shaded one with a clean line between. Same object back. */
 export function withPaperClouds<T extends Material>(material: T): T {
   const bind = uniformsOf({

@@ -99,7 +99,6 @@ export function mapArt(): MapArt {
       name('San Francisco', 300, -500, 40000, false, 9000),
       name('San Bruno Mountain', -1400, 10386, 30000),
       name('South San Francisco', 700, 12400, 30000),
-      name('US 101', 2050, 9300, 9000, true),
     ]),
     airport: Object.freeze({ x: FRONT_X, z: DOOR_Z }),
   });

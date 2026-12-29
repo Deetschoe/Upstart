@@ -271,6 +271,8 @@ export interface WorldHost {
   staged(): readonly StagedPerson[];
   /** The room the player is in, whichever layer it belongs to. */
   room?(): Room | null;
+  /** Something of the game's lies over the picture: a map, a bag, the phone, somebody's panel. */
+  isCovered?(): boolean;
   /** Fades out, changes world if it has to, and arrives. Resolves false if it could not. */
   travel(to: Destination): Promise<boolean>;
   /** Free roam: the whole city is home, so the Mission needs a way back to it. */

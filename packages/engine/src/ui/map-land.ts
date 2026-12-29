@@ -22,6 +22,9 @@ import { mapArt } from '../airport/map-art.js';
 import { insideReach, paintRound, paintRoundFog } from '../bay/round-map.js';
 import { paintNames, ROUND_NAMES } from '../bay/round-names.js';
 import { paintTransit, stopNames } from '../bay/transit.js';
+import { BAKE_SHIFT } from '../district/plan.js';
+import { currentStreet, streetBook } from '../names/load.js';
+import { paintCurrentStreet, paintStreetNames, type MapBox } from '../names/map-names.js';
 import { FOOT_Z } from '../outer/ground.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
@@ -295,7 +298,14 @@ export interface MapLand {
     stillMs: number,
     forMs: number,
   ): boolean;
-  paint(source: MapSource, look: MapLook, view: MapView, canvas: MapCanvas): void;
+  /** @param kept Where signs will stand on it, in metres, so that no street's name is under one. */
+  paint(
+    source: MapSource,
+    look: MapLook,
+    view: MapView,
+    canvas: MapCanvas,
+    kept?: readonly MapBounds[],
+  ): void;
 }
 
 export function createMapLand(): MapLand {
@@ -369,7 +379,7 @@ export function createMapLand(): MapLand {
       return false;
     },
 
-    paint(source, look, view, canvas): void {
+    paint(source, look, view, canvas, kept = []): void {
       const { ctx, wide, high, ratio } = canvas;
       ctx.fillStyle = cssColour(source.heightAt === null ? LAND.road : LAND.nothing);
       ctx.fillRect(0, 0, wide, high);
@@ -387,6 +397,14 @@ export function createMapLand(): MapLand {
       }
       if (source.gridM > 0 && source.boxes !== null) paintGrid(canvas, source.gridM, view);
       if (source.boxes !== null) paintBoxes(ctx, source, source.boxes(), view);
+      const book = streetBook();
+      const here = currentStreet();
+      const taken = kept.map((each): MapBox => ({
+        left: mapScreenX(view, each.minX),
+        right: mapScreenX(view, each.maxX),
+        top: mapScreenY(view, each.minZ),
+        bottom: mapScreenY(view, each.maxZ),
+      }));
       if (source.key === 'sf') {
         paintParks(ctx, view, ratio);
         paintSouth(ctx, view, ratio);
@@ -394,10 +412,18 @@ export function createMapLand(): MapLand {
           paintRoundFog(ctx, view, ratio);
           paintTransit(ctx, view, ratio, look.spanM);
         }
+        if (book !== null) paintCurrentStreet(ctx, view, ratio, book, here);
         // The city's own names first: whatever comes later has to find room.
         const { names } = mapArt();
         const more = source.around === null ? [] : [...stopNames(), ...ROUND_NAMES];
-        paintNames(ctx, view, ratio, look.spanM, [...names, ...more]);
+        taken.push(...paintNames(ctx, view, ratio, look.spanM, [...names, ...more]));
+        if (book !== null) paintStreetNames(ctx, view, ratio, book, here, taken);
+      } else if (book !== null) {
+        // The baked Mission has the same streets, but its zero is somewhere else.
+        const { x, z } = BAKE_SHIFT;
+        const shifted = { ...view, originX: view.originX - x, originZ: view.originZ - z };
+        paintCurrentStreet(ctx, shifted, ratio, book, here);
+        paintStreetNames(ctx, shifted, ratio, book, here, taken);
       }
     },
   };

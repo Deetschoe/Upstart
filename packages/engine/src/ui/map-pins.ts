@@ -21,7 +21,15 @@ import {
 } from './map-look.js';
 import type { IconName } from './icons.js';
 import { INK, INK_SOFT, PAPER } from './paper.js';
-import { clampToEdge, mapScreenX, mapScreenY, type MapView } from './map-view.js';
+import {
+  clampToEdge,
+  mapScreenX,
+  mapScreenY,
+  mapWorldX,
+  mapWorldZ,
+  type MapBounds,
+  type MapView,
+} from './map-view.js';
 
 export { WAYPOINT_COLOUR };
 
@@ -146,7 +154,38 @@ export interface Sign {
   /** Canvas pixels. */
   readonly px: number;
   readonly py: number;
+  /** Where its name is, if there was room for it. */
+  named?: Box;
 }
+
+/** What the signs and their names cover, in metres, for the names of the streets to keep off. */
+export function coveredBy(
+  signs: readonly Sign[],
+  view: MapView,
+  ratio: number,
+): readonly MapBounds[] {
+  return signs
+    .flatMap(({ px, py, named }) => {
+      const sign = boxAround(px, py, 26 * ratio, 24 * ratio);
+      return named === undefined ? [sign] : [sign, named];
+    })
+    .map(({ left, right, top, bottom }) => ({
+      minX: mapWorldX(view, left),
+      maxX: mapWorldX(view, right),
+      minZ: mapWorldZ(view, top),
+      maxZ: mapWorldZ(view, bottom),
+    }));
+}
+
+/** Changes when the names of the streets have to make way somewhere else. */
+export const coveredKey = (covered: readonly MapBounds[], pxPerM: number): string =>
+  covered
+    .map(({ minX, minZ, maxX }) =>
+      [minX, minZ, maxX].map((m) => Math.round((m * pxPerM) / COVER_STEP_PX)).join(),
+    )
+    .join(' ');
+/** A friend on the map walks about, and the land is not painted again for every step. */
+const COVER_STEP_PX = 14;
 
 export function paintPins(
   { ctx, wide, high, ratio }: MapCanvas,
@@ -228,7 +267,8 @@ export function paintPins(
   ctx.lineWidth = 3.5 * ratio;
   ctx.strokeStyle = 'rgba(247,240,223,.92)';
   const byRank = [...signs].reverse().sort((a, b) => Number(isHush(a)) - Number(isHush(b)));
-  for (const { group, px, py } of byRank) {
+  for (const each of byRank) {
+    const { group, px, py } = each;
     const [first] = group.pins;
     // The picked one and the one under the pointer are named beside them, and in larger letters.
     if (first === undefined || group.pins.length > 1 || rankOf(group) < 2) continue;
@@ -240,7 +280,8 @@ export function paintPins(
     const width = ctx.measureText(first.name).width + 4 * ratio;
     const y = nameHeight(taken, px, py, (isSmall ? 16 : 21) * ratio, width, 14 * ratio);
     if (y === null) continue;
-    taken.push(boxAround(px, y, width, 14 * ratio));
+    each.named = boxAround(px, y, width, 14 * ratio);
+    taken.push(each.named);
     ctx.strokeText(first.name, px, y);
     ctx.fillStyle = first.kind === 'park' ? PIN_COLOURS.park : isSmall ? INK_SOFT : INK;
     ctx.fillText(first.name, px, y);
