@@ -413,6 +413,8 @@ export interface WorldLayer {
   readonly inSeat?: boolean;
   /** On a chair indoors: a step gets up, and there is nothing to jump over or punch. */
   readonly isSittingDown?: boolean;
+  /** Where the player walks to by themselves, up a line they stand in. `null` when in none. */
+  readonly walksTo?: { readonly x: number; readonly z: number } | null;
   roads?(): readonly RoadLine[];
   /** How far this layer's land reaches, so the map can be drawn to include it. City only. */
   readonly landBounds?: {
@@ -478,6 +480,7 @@ export interface LayerStack {
   readonly busy: boolean;
   readonly inSeat: boolean;
   readonly isSittingDown: boolean;
+  readonly walksTo: { readonly x: number; readonly z: number } | null;
   roads(): readonly RoadLine[];
   landBounds(): NonNullable<WorldLayer['landBounds']> | null;
   openPhone(): boolean;
@@ -552,6 +555,9 @@ export function createLayerStack(
     },
     get isSittingDown() {
       return layers.some((layer) => !failed.has(layer) && layer.isSittingDown === true);
+    },
+    get walksTo() {
+      return first((layer) => layer.walksTo);
     },
     get inSeat() {
       return layers.some((layer) => !failed.has(layer) && layer.inSeat === true);

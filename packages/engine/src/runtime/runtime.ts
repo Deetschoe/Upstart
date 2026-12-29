@@ -133,6 +133,7 @@ import { createHold } from '../input/hold.js';
 import { createHaptics, type Haptics, type HapticSources } from '../input/haptics.js';
 import {
   createKeyboard,
+  inALine,
   onAChair,
   STILL_INTENT,
   type Keyboard,
@@ -4838,6 +4839,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (typed.edges.phone) {
       openPhone();
     }
+    const walksTo = mode === 'onFoot' ? (layers?.walksTo ?? null) : null;
     const intent =
       detached || inventoryScreen.open || health <= 0
         ? STILL_INTENT
@@ -4845,7 +4847,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           ? onAChair(typed)
           : map.open
             ? besideTheMap(typed)
-            : typed;
+            : walksTo !== null
+              ? inALine(
+                  typed,
+                  { x: walksTo.x - player.position.x, z: walksTo.z - player.position.z },
+                  follow.yawRad,
+                )
+              : typed;
     if (typed.edges.jump && mayRespawn()) {
       respawn();
     }

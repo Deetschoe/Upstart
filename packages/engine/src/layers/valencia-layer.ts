@@ -13,6 +13,7 @@ import { sharedPlace } from '../district/place.js';
 import { BAKE_SHIFT, toPlan, toWorld } from '../district/plan.js';
 import type { WorldHost, WorldKind, WorldLayer } from '../runtime/world-layer.js';
 import type { Picture } from '../sights/picture.js';
+import { eyepieceStandIn } from '../valencia/eyepiece-stand-in.js';
 import type { Out } from '../valencia/out.js';
 import type { ShopRow } from '../valencia/street.js';
 import type { Blocker } from '../world/blockers.js';
@@ -188,10 +189,19 @@ export function createValenciaLayer(host: WorldHost): WorldLayer {
       const isAfoot = player.mode === 'onFoot' && player.alive && !player.flying && host.room?.() == null; // prettier-ignore
       const speed = Math.abs(player.speedMps);
       const dark = Math.min(1, (boost - 1) / 1.6);
-      live.out.step({ deltaS, t: streetS, u, v, isAfoot, speed, minutes, dark }, boost);
+      live.out.step({ deltaS, t: streetS, u, v, isAfoot, speed, minutes, dark, camera: frame.camera }, boost); // prettier-ignore
     },
     prompt: () => live?.out.prompt() ?? null,
     interact: () => live?.out.interact() ?? false,
+    get walksTo() {
+      const to = live?.out.walksTo ?? null;
+      if (to === null || live?.world !== 'mission') return to;
+      return { x: to.x + BAKE_SHIFT.x, z: to.z + BAKE_SHIFT.z };
+    },
+    get isSittingDown() {
+      return live?.out.isBent === true;
+    },
+    standIns: () => [eyepieceStandIn(host.materials)],
     collectMovers(x, z, radiusM, out): void {
       if (live !== null) shifted(live, live.out.movers, x, z, radiusM, out);
     },

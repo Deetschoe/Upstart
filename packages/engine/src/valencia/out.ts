@@ -10,6 +10,7 @@ import { createFolk } from './folk.js';
 import { createRiders } from './riders.js';
 import { scenesOf } from './scenes.js';
 import { Stage, type Now, type Playing, type Scene } from './stage.js';
+import { stargazerOf } from './stargazer.js';
 import { createStrings } from './strings.js';
 
 const SEEN_M = 70;
@@ -22,6 +23,9 @@ export interface Out {
   step(now: Now, lamp: number): void;
   prompt(): string | null;
   interact(): boolean;
+  /** See `WorldLayer.walksTo`, in the city's metres. */
+  readonly walksTo: { readonly x: number; readonly z: number } | null;
+  readonly isBent: boolean;
   /** In the city's metres, as everything here. */
   blockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   movers(x: number, z: number, radiusM: number, out: Blocker[]): void;
@@ -47,7 +51,9 @@ export function createOut(
   const strings = createStrings(material, place, shift);
   budget.addMergedStatic('valencia-strings', strings.mesh, 'the lamps over the parklets');
 
-  const scenes = scenesOf(place).filter(({ u, v }) => place.isHere(...toWorld(u, v)));
+  const scenes = [...scenesOf(place), stargazerOf(host)].filter(({ u, v }) =>
+    place.isHere(...toWorld(u, v)),
+  );
   const open = new Map<Scene, Open>();
   const stageOf = (): Stage => new Stage(folk, place, host);
   const riders = createRiders(stageOf, (u, v) => {
@@ -143,11 +149,29 @@ export function createOut(
       for (const { playing } of open.values()) if (playing?.interact?.() === true) return true;
       return false;
     },
+    get walksTo() {
+      for (const { playing } of open.values()) {
+        const to = playing?.walksTo?.() ?? null;
+        if (to === null) continue;
+        const [x, z] = toWorld(to.u, to.v);
+        return { x, z };
+      }
+      return null;
+    },
+    get isBent() {
+      for (const { playing } of open.values()) if (playing?.isBent?.() === true) return true;
+      return false;
+    },
     blockers(x, z, radiusM, out): void {
       for (const { stage } of open.values()) near(stage.seated, x, z, radiusM, out);
     },
     movers(x, z, radiusM, out): void {
-      for (const { stage } of open.values()) near(stage.standing, x, z, radiusM, out);
+      for (const { stage } of open.values()) {
+        near(stage.standing, x, z, radiusM, out);
+        for (const box of stage.solids) {
+          if (box.maxX > x - radiusM && box.minX < x + radiusM && box.maxZ > z - radiusM && box.minZ < z + radiusM) out.push(box); // prettier-ignore
+        }
+      }
       near(riders.actors, x, z, radiusM, out);
     },
     dispose(): void {

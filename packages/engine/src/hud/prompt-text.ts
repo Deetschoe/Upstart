@@ -128,6 +128,7 @@ const VERBS: readonly {
   { starts: 'to take the ', icon: 'car', says: 'take the' },
   { starts: 'to break into the ', icon: 'fist', says: 'break into the' },
   { starts: 'to ring the bell', icon: 'doorBell', says: 'ring the bell', alone: '' },
+  { starts: 'to look at the sky', icon: 'eye', says: 'look at the sky', alone: '' },
   { starts: 'to order', icon: 'drink', says: '', alone: 'Order' },
 ]);
 

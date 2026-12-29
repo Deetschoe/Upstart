@@ -187,6 +187,33 @@ export function onAChair(intent: MoveIntent): MoveIntent {
   };
 }
 
+/** Closer than this somebody in a line is where they should be. */
+const IN_PLACE_M = 0.14;
+
+/**
+ * Walks `ahead` along with a line while the hands are off the sticks. Any step of the player's own
+ * goes first, and nobody jumps or punches in a line either.
+ *
+ * @param ahead How far it is still to go, in metres of the world.
+ */
+export function inALine(
+  intent: MoveIntent,
+  ahead: { readonly x: number; readonly z: number },
+  cameraYawRad: number,
+): MoveIntent {
+  const still = onAChair(intent);
+  const farM = Math.hypot(ahead.x, ahead.z);
+  if (intent.x !== 0 || intent.z !== 0 || farM < IN_PLACE_M) return still;
+  const push = Math.min(0.6, 0.15 + farM * 0.6) / farM;
+  const [sin, cos] = [Math.sin(cameraYawRad), Math.cos(cameraYawRad)];
+  return {
+    ...still,
+    sprint: false,
+    x: (ahead.x * cos - ahead.z * sin) * push,
+    z: (-ahead.x * sin - ahead.z * cos) * push,
+  };
+}
+
 /**
  * Codes, not `key`. `event.key` changes with keyboard layout and with modifiers held —
  * on AZERTY `KeyW` reports "z" — while `code` is the physical key, which is what a

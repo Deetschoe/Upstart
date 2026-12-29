@@ -3,9 +3,12 @@
  * and lets somebody be taken off again. One little scene owns one stage.
  */
 
+import type { Camera } from 'three';
+
 import type { Place } from '../district/place.js';
 import { toWorld } from '../district/plan.js';
 import type { WorldHost } from '../runtime/world-layer.js';
+import type { Blocker } from '../world/blockers.js';
 
 import type { Figure } from './folk-shapes.js';
 import type { Actor, Folk } from './folk.js';
@@ -25,6 +28,7 @@ export interface Now {
   readonly minutes: number;
   /** 0 by day, 1 at night. */
   readonly dark: number;
+  readonly camera: Camera;
 }
 
 /** Something that goes on in one spot. */
@@ -41,6 +45,10 @@ export interface Playing {
   /** What the button would do here. */
   prompt?(): string | null;
   interact?(): boolean;
+  /** Where the player goes by themselves, up a line they stand in. */
+  walksTo?(): { readonly u: number; readonly v: number } | null;
+  /** The player is bent over something: no jumping, no punching. */
+  isBent?(): boolean;
   close?(): void;
 }
 
@@ -56,6 +64,8 @@ export class Stage {
   /** Whoever can be walked into on the pavement, and whoever sits where nobody drives. */
   readonly standing: Actor[] = [];
   readonly seated: Actor[] = [];
+  /** Things in the road that have to be gone round. In the city's metres. */
+  readonly solids: Blocker[] = [];
   private readonly light: (readonly [actor: Actor, share: number])[] = [];
 
   constructor(
@@ -68,14 +78,27 @@ export class Stage {
    * `null` when the street is full.
    *
    * @param isSeated At a table with a candle on it and a string of lamps over it.
+   * @param share Of the way from what the night makes of them to what they are by day.
    */
-  add(figure: Figure, size = 1, isSeated = false): Actor | null {
+  add(figure: Figure, size = 1, isSeated = false, share = isSeated ? 0.42 : 0.16): Actor | null {
     const actor = this.folk.add(figure, size);
     if (actor === null) return null;
     this.actors.push(actor);
-    this.light.push([actor, isSeated ? 0.42 : 0.16]);
+    this.light.push([actor, share]);
     if (figure.rig !== 'thing') (isSeated ? this.seated : this.standing).push(actor);
     return actor;
+  }
+
+  /** Something round and low in the road, `radiusM` to every side. */
+  block(u: number, v: number, radiusM: number, highM: number): void {
+    const [x, z] = toWorld(u, v);
+    this.solids.push({
+      minX: x - radiusM,
+      maxX: x + radiusM,
+      minZ: z - radiusM,
+      maxZ: z + radiusM,
+      maxY: (this.place.heightAt(x, z) ?? this.place.groundAt(x, z)) + highM,
+    });
   }
 
   put(actor: Actor, u: number, v: number, up = 0): void {
@@ -98,6 +121,6 @@ export class Stage {
   clear(): void {
     for (const actor of this.actors) this.folk.remove(actor);
     this.actors.length = 0;
-    this.standing.length = this.seated.length = this.light.length = 0;
+    this.standing.length = this.seated.length = this.solids.length = this.light.length = 0;
   }
 }
