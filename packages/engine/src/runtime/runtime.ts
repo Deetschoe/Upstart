@@ -917,6 +917,7 @@ const ITEM_NAMES: Readonly<Record<ItemKind, string>> = Object.freeze({
   laptop: 'Laptop',
   coffee: 'Coffee',
   boardingPass: 'Boarding pass',
+  sushi: 'Sushi',
 });
 /** Standing on food with a full bag says so again this often, not sixty times a second. */
 const FULL_NOTE_EVERY_S = 3;
@@ -2872,7 +2873,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   // Narrower than `ItemKind` on purpose: a building is carried in the same slots and is not
   // food, and the `else` branch below would otherwise quietly pour one down the player.
-  function consume(kind: 'food' | 'drink' | 'coffee'): void {
+  function consume(item: 'food' | 'drink' | 'coffee' | 'sushi'): void {
+    // Good for exactly what a burrito is, and the story does not mind which it was.
+    const kind = item === 'sushi' ? 'food' : item;
     // No clip plays. Neither pack ships an eat or a drink animation — the closest Mixamo
     // clips ("Drinking", "Drinking Fountain") were never downloaded — so consuming is still
     // instant. It is no longer silent, and the sound is currently carrying the whole beat.
@@ -2887,7 +2890,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     hud.note(
       gained > 0
         ? `${picture('heart', 'health')}+${String(gained)}`
-        : pictured('check', ITEM_NAMES[kind]),
+        : pictured('check', ITEM_NAMES[item]),
     );
     if (kind === 'coffee') {
       // Not a cure, whatever anybody says, but it helps.
@@ -4215,6 +4218,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       drunkenness.sober();
       timeOfDay.set(null);
     },
+    eat: () => {
+      consume('sushi');
+    },
     lessMotion: () => accessibility.reduceMotion,
     bagWithinM: (x, z, headingRad) => trash.nearestBagDistanceM(x, z, headingRad),
     padLabels: () => (padInUse ? gamepad.labels : null),
@@ -4357,6 +4363,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       laptop: 0,
       coffee: 0,
       boardingPass: 0,
+      sushi: 0,
       free: 0,
     };
     for (const slot of inventory.slots) {

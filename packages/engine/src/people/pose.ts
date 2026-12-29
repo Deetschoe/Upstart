@@ -25,7 +25,8 @@ export type Gesture =
   | 'explain'
   | 'wave'
   | 'furious'
-  | 'shield';
+  | 'shield'
+  | 'cut';
 
 /** Both arms, as directions: x to their left, y up, z ahead. A zero weight leaves the clip be. */
 interface Arms {
@@ -78,6 +79,8 @@ const GESTURES: Readonly<Record<Exclude<Gesture, 'none'>, Arms>> = Object.freeze
   wave: arms([-0.72, 0.42, 0.2], [-0.12, 1, 0.12], null, null),
   furious: arms([-0.55, -0.2, 0.72], [-0.05, 0.95, 0.3]),
   shield: arms([-0.3, 0.25, 0.85], [0.35, 0.75, 0.5]),
+  // One hand has the knife, the other what it is about to go through.
+  cut: arms([-0.12, -0.9, 0.34], [0.2, -0.22, 0.95], [0.12, -0.9, 0.38], [-0.42, -0.34, 0.85]),
 });
 
 /** Sitting: thighs out in front and a little apart, shins straight down. */
@@ -204,6 +207,12 @@ export function createPoser(root: Object3D, phase: number): Poser {
       } else if (gesture === 'paint') {
         rx = Math.sin(clock * 1.7) * 0.34;
         ry = Math.sin(clock * 2.6) * 0.3;
+      } else if (gesture === 'cut') {
+        // A few strokes, then a look at what came of them.
+        const at = clock % 3.4;
+        ry = at < 2.3 ? Math.abs(Math.sin(at * 6.8)) * 0.42 - 0.12 : 0.1;
+        rx = at < 2.3 ? -at * 0.05 : 0.1;
+        lx = at < 2.3 ? at * 0.03 : 0;
       } else if (gesture === 'phone') {
         ry = Math.max(0, Math.sin(clock * 6.5)) * 0.03;
       }

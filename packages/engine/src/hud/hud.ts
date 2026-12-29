@@ -85,6 +85,7 @@ const ITEM_LABEL: Readonly<Record<ItemKind, string>> = Object.freeze({
   laptop: 'Laptop',
   coffee: 'Coffee',
   boardingPass: 'Pass',
+  sushi: 'Sushi',
 });
 
 /** Behind the drawing: enough of a tint to tell two boxes apart from the corner of an eye. */
@@ -95,6 +96,7 @@ const ITEM_COLOUR: Readonly<Record<ItemKind, string>> = Object.freeze({
   laptop: 'rgba(120,150,190,0.45)',
   coffee: 'rgba(196,140,98,0.45)',
   boardingPass: 'rgba(111,179,201,0.42)',
+  sushi: 'rgba(122,150,220,0.45)',
 });
 
 const HEALTHY = '#5ec27a';

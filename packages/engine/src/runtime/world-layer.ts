@@ -23,6 +23,7 @@ import type { PadLabels } from '../input/gamepad.js';
 import type { Haptics } from '../input/haptics.js';
 import type { PersonId } from '../people/cast-ids.js';
 import type { Tone } from '../people/greeting.js';
+import type { Gesture } from '../people/pose.js';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 import type { LoanedRide } from '../vehicle/loaned.js';
@@ -118,6 +119,8 @@ export interface StagedPerson {
   readonly seated?: boolean;
   /** Behind a counter: once they have said what they had to say, the button is the counter's. */
   readonly serves?: boolean;
+  /** What their hands are at while nobody is talking to them. */
+  readonly hands?: Gesture;
   /** Who they are this time, over their bubble, in place of what the cast calls them. */
   readonly name?: string;
   readonly role?: string;
@@ -322,6 +325,8 @@ export interface WorldHost {
    * is let go of, for whoever had put the clock at an hour of their own.
    */
   restUp?(): void;
+  /** What a meal does for whoever had it. The layer has already taken it out of the bag. */
+  eat?(): void;
   /** They have asked for less movement on the screen. */
   lessMotion?(): boolean;
   /** How far the nearest rubbish bag is that a punch from here would land on, `null` for none. */

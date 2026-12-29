@@ -12,6 +12,7 @@ export const PERSON_IDS = Object.freeze([
   'barista',
   'grocer',
   'tailor',
+  'sushiChef',
   'busDriver',
   'ticketAgent',
   'securityOfficer',

@@ -2,12 +2,14 @@
 
 import type { WorldKind } from '../runtime/world-layer.js';
 import type { MapPin } from '../ui/map-pins.js';
-import { DOORS } from './doors.js';
+import { DOORS, type PlaceId } from './doors.js';
+
+const SHOPS: ReadonlySet<PlaceId> = new Set(['corner-store', 'clothes-shop', 'raw-data']);
 
 const pinsIn = (world: WorldKind): readonly MapPin[] =>
   Object.freeze(
     DOORS.filter((door) => door.world === world).map(({ id, name, stand, headingRad }) => {
-      const kind = id === 'corner-store' || id === 'clothes-shop' ? 'shop' : 'cafe';
+      const kind = SHOPS.has(id) ? 'shop' : 'cafe';
       return Object.freeze({ id, name, kind, x: stand.x, z: stand.z, headingRad });
     }),
   );

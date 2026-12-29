@@ -6,13 +6,22 @@ import type { Blocker } from '../world/blockers.js';
 import { loadCafePlan } from './cafe-registry.js';
 import { buildLeaf, buildPavement } from './door-leaf.js';
 import type { PlaceId } from './doors.js';
-import type { Built, PlaceBuilder } from './place-builder.js';
-import { FLOOR_MARGIN_M, RoomKit, type Hung, type RoomPlan, type Seat } from './room-kit.js';
+import { PlaceBuilder, type Built } from './place-builder.js';
+import {
+  bakeFor,
+  FLOOR_MARGIN_M,
+  RoomKit,
+  type Hung,
+  type MovingPart,
+  type RoomPlan,
+  type Seat,
+} from './room-kit.js';
 
 /** `null` for a place nobody has built. Nothing about a room is downloaded before this. */
 export async function loadPlan(id: PlaceId): Promise<RoomPlan | null> {
   if (id === 'corner-store') return (await import('./corner-store.js')).CORNER_STORE;
   if (id === 'clothes-shop') return (await import('./clothes-shop.js')).CLOTHES_SHOP;
+  if (id === 'raw-data') return (await import('./sushi/raw-data.js')).RAW_DATA;
   return loadCafePlan(id);
 }
 
@@ -26,6 +35,7 @@ export interface BuiltRoom {
   readonly blockers: readonly Blocker[];
   readonly hung: readonly Hung[];
   readonly seats: readonly Seat[];
+  readonly moving: readonly { readonly part: MovingPart; readonly geometry: BufferGeometry }[];
 }
 
 /** Outside every room, so a gap between two walls is dusk and not the underside of the city. */
@@ -48,7 +58,19 @@ export function buildRoom(
     blockers: kit.blockers,
     hung: kit.hung,
     seats: kit.freeSeats(),
+    moving: (plan.moving ?? []).map((part) => ({ part, geometry: buildMoving(plan, part) })),
   };
+}
+
+/** Round its own origin, in the light of the place where it hangs. */
+function buildMoving(plan: RoomPlan, part: MovingPart): BufferGeometry {
+  const bake = bakeFor(plan, []);
+  const [x, y, z] = part.at;
+  const b = new PlaceBuilder((at, normal, out) => {
+    bake([at[0] + x, at[1] + y, at[2] + z], normal, out);
+  });
+  part.build(b);
+  return b.build();
 }
 
 /** @param middle How far into the room its middle is. */

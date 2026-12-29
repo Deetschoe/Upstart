@@ -22,6 +22,7 @@ const CAFES = CAFE_SLOTS.filter(({ id }) => hasPlan(id));
 const PLACES: readonly PlaceId[] = [
   'corner-store',
   'clothes-shop',
+  'raw-data',
   ...CAFES.map(({ id }) => id as CafeId),
 ];
 

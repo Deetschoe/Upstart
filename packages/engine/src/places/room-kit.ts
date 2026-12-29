@@ -11,11 +11,12 @@
  */
 
 import type { PersonId } from '../people/cast-ids.js';
+import type { Gesture } from '../people/pose.js';
 import type { Blocker } from '../world/blockers.js';
 import type { Ware } from './catalogue.js';
 import { ACROSS_THE_STREET_M, DOOR_H, DOOR_W, HEAD, SILL } from './door-leaf.js';
 import type { PlaceId } from './doors.js';
-import { PlaceBuilder, type Bake, type Paint } from './place-builder.js';
+import { PlaceBuilder, type Bake, type Paint, type Point } from './place-builder.js';
 import type { FrontLook } from './shopfronts.js';
 
 /** Above the player's centre and below the camera's arm, which starts at the shoulder. */
@@ -47,6 +48,16 @@ export interface RoomPerson extends Spot {
   readonly id: PersonId;
   readonly seated?: boolean;
   readonly says?: readonly string[];
+  /** What their hands are at while nobody is talking to them. */
+  readonly hands?: Gesture;
+}
+
+/** Something hung in the room by one point, and how far it is turned about it by now. */
+export interface MovingPart {
+  readonly name: string;
+  readonly at: Point;
+  build(b: PlaceBuilder): void;
+  turn(seconds: number): Point;
 }
 
 export interface Hung {
@@ -84,6 +95,8 @@ export interface RoomPlan {
   readonly menu: readonly Ware[];
   /** The street side, whose door and windows are also the ones in the front wall. */
   readonly front: FrontLook;
+  /** What does not keep still. One draw each, so a room has one or none. */
+  readonly moving?: readonly MovingPart[];
   furnish(kit: RoomKit): void;
 }
 

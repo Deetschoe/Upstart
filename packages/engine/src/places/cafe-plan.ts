@@ -1,7 +1,10 @@
-/** What a café is made of: everything `places/cafes/<id>.ts` has to say about one. */
+/**
+ * What a café is made of: everything `places/cafes/<id>.ts` has to say about one. The sushi shop
+ * has a page of art too and is made of the same.
+ */
 
 import type { ArtName, ArtPainter } from './cafe-art.js';
-import type { CafeId } from './cafe-registry.js';
+import type { PlaceId } from './doors.js';
 import type { RoomPlan } from './room-kit.js';
 import type { FrontLook } from './shopfronts.js';
 
@@ -13,7 +16,7 @@ export interface CafeFront extends FrontLook {
 }
 
 export interface CafePlan extends RoomPlan {
-  readonly id: CafeId;
+  readonly id: PlaceId;
   readonly front: CafeFront;
   /** Pictures of its own, in place of the ones drawn from what is above. */
   readonly art?: Partial<Readonly<Record<ArtName, ArtPainter>>>;

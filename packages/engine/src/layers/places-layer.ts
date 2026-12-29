@@ -20,12 +20,20 @@ import { freeSpot } from '../places/free-spot.js';
 import { createLaptopPanel } from '../places/laptop-panel.js';
 import { canUseLaptop } from '../places/laptop-rule.js';
 import type { PlacePanel } from '../places/panel.js';
-import { PlaceBuilder } from '../places/place-builder.js';
-import { addLaptop, bakeFor, type RoomPlan, type Seat } from '../places/room-kit.js';
+import { PlaceBuilder, type Point } from '../places/place-builder.js';
+import {
+  addLaptop,
+  bakeFor,
+  type MovingPart,
+  type RoomPlan,
+  type Seat,
+} from '../places/room-kit.js';
 import { armInRoom, armUnderLamps } from '../places/room-camera.js';
 import { buildRoom, onFloor, type BuiltRoom } from '../places/rooms.js';
 import { createShopPanel } from '../places/shop-panel.js';
 import { createStreetFronts } from '../places/street-fronts.js';
+import { createSushiMeal } from '../places/sushi/eating.js';
+import { BAR, isSushi } from '../places/sushi/kinds.js';
 import { createWardrobe } from '../places/wardrobe.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { Room, WorldFrame, WorldHost, WorldLayer, WorldPose } from '../runtime/world-layer.js';
@@ -68,6 +76,7 @@ interface Inside extends Prepared {
   readonly meshes: readonly Mesh[];
   readonly leaf: Mesh;
   readonly pavement: Mesh;
+  readonly moving: readonly { readonly mesh: Mesh; readonly part: MovingPart }[];
   readonly floor: Room;
   swungRad: number;
   latteBought: boolean;
@@ -84,6 +93,7 @@ type Offer =
   | { readonly kind: 'exit' }
   | { readonly kind: 'counter' }
   | { readonly kind: 'laptop' }
+  | { readonly kind: 'eat' }
   | { readonly kind: 'seat'; readonly seat: Seat };
 
 const byName = (host: WorldHost, name: string): Light | null => {
@@ -103,6 +113,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
   const { scene, budget, materials, inventory } = host;
   const fade = createDoorFade(host.container);
   const fronts = createStreetFronts(host);
+  const meal = createSushiMeal(host);
   const indoorWarm = new Color(1, 0.985, 0.96);
 
   let prepared: Prepared | null = null;
@@ -140,6 +151,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     prepared.room.built.art?.dispose();
     prepared.room.leaf.dispose();
     prepared.room.pavement.dispose();
+    for (const { geometry } of prepared.room.moving) geometry.dispose();
     prepared = null;
   }
 
@@ -182,7 +194,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     plan,
     origin,
     room,
-  }: Prepared): Pick<Inside, 'meshes' | 'leaf' | 'pavement'> {
+  }: Prepared): Pick<Inside, 'meshes' | 'leaf' | 'pavement' | 'moving'> {
     const hang = (name: string, geometry: Mesh['geometry'], art: boolean): Mesh => {
       const mesh = new Mesh(geometry, materials.get(art ? 'cafe-signs' : 'interiors'));
       mesh.name = name;
@@ -197,7 +209,14 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     const leaf = hang('places-room-door', room.leaf, false);
     leaf.position.x += 0.59;
     leaf.rotation.y = Math.PI;
-    return { meshes, leaf, pavement: hang('places-room-pavement', room.pavement, false) };
+    const moving = room.moving.map(({ part, geometry }) => {
+      const mesh = hang(`places-room-${part.name}`, geometry, false);
+      const [x, y, z] = part.at;
+      mesh.position.set(origin.x + x, origin.y + y, origin.z + z);
+      return { mesh, part };
+    });
+    const pavement = hang('places-room-pavement', room.pavement, false);
+    return { meshes, leaf, pavement, moving };
   }
 
   /** It got dark, or light, while he was in here: the same room with the other street outside. */
@@ -210,7 +229,8 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
   }
 
   function takeDown(at: Inside): void {
-    for (const mesh of [...at.meshes, at.leaf, at.pavement]) budget.remove(mesh.name);
+    const moving = at.moving.map(({ mesh }) => mesh);
+    for (const mesh of [...at.meshes, at.leaf, at.pavement, ...moving]) budget.remove(mesh.name);
   }
 
   function goIn(door: Door, frame: WorldFrame): void {
@@ -257,6 +277,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
         y: origin.y,
         ...(person.says === undefined ? {} : { says: person.says }),
         ...(person.seated === undefined ? {} : { seated: person.seated }),
+        ...(person.hands === undefined ? {} : { hands: person.hands }),
       })),
     );
     host.emit({ kind: 'enter', place: door.id });
@@ -282,6 +303,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     if (inside === null) return;
     standUp();
     closePanel();
+    meal.stop();
     takeDown(inside);
     inside = null;
     host.stage('places', []);
@@ -396,6 +418,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
 
   function closePanel(): void {
     panelDone = false;
+    meal.takeUp();
     panel?.dispose();
     panel = null;
     if (laptop !== null) {
@@ -418,6 +441,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       wardrobe,
       onSold: (ware) => {
         if (ware.latte === true) at.latteBought = true;
+        if (ware.item === 'sushi' && isSushi(ware.art)) meal.serve(ware.art, dishSpot(at));
       },
       onClose: () => {
         panelDone = true;
@@ -452,13 +476,31 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     );
     host.sit?.(true);
     host.mixer.play('placeItem', { rate: 0.8, gain: 0.6 });
-    tryLaptop();
+    if (sellsLattes(at.plan)) tryLaptop();
   }
 
   function standUp(): void {
     if (sitting === null) return;
     sitting = null;
     host.sit?.(false);
+  }
+
+  /** Out of the bag and onto a board, wherever he is. */
+  function eatSushi(): boolean {
+    if (meal.busy) return true;
+    const slot = inventory.slots.indexOf('sushi');
+    if (slot < 0 || frameNow === null) return false;
+    inventory.exchange(slot, null);
+    const { player } = frameNow;
+    const table = sitting !== null && inside !== null ? sitting.seat.table : null;
+    const at = inside?.origin;
+    meal.start(
+      // At the wheel it is gone in one go, and nobody wants to see how.
+      player.mode === 'onFoot' && !player.flying,
+      table === null || at === undefined ? null : [at.x + table.x, at.y + table.y, at.z + table.z],
+    );
+    host.eat?.();
+    return true;
   }
 
   /** Opens it, or says what is missing. */
@@ -548,7 +590,9 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     }
     if (sitting !== null) {
       seatM = 0;
-      return { kind: 'laptop' };
+      if (sellsLattes(inside.plan)) return { kind: 'laptop' };
+      if (meal.busy) return null;
+      return { kind: inventory.slots.includes('sushi') ? 'eat' : 'counter' };
     }
     const { x, z } = toRoom(inside, player);
     const { counter } = inside.plan;
@@ -599,6 +643,10 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
         fronts.update(frame, { indoors: true, level: 1 });
       }
       lightRoom(frame);
+      meal.step(frame);
+      if (inside !== null) {
+        for (const { mesh, part } of inside.moving) mesh.rotation.set(...part.turn(frame.elapsedS));
+      }
       if (panel !== null && (panelDone || !frame.player.alive)) closePanel();
       panel?.update(frame.held ? 0 : frame.deltaS);
       if (!moved) {
@@ -622,6 +670,8 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
           return inside?.latteBought === true && host.isCareer !== true
             ? 'to sit down and open your laptop'
             : 'to sit down';
+        case 'eat':
+          return 'to eat';
         case 'laptop':
           // Nothing is offered that the next press would refuse.
           if (host.isCareer === true) return null;
@@ -638,6 +688,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       if (taken.kind === 'enter') useDoor(taken.door, false);
       else if (taken.kind === 'exit') useDoor(null, false);
       else if (taken.kind === 'laptop') tryLaptop();
+      else if (taken.kind === 'eat') eatSushi();
       else if (inside !== null) {
         if (taken.kind === 'seat') sitDown(inside, taken.seat, frameNow);
         else openShop(inside);
@@ -646,6 +697,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     },
 
     useItem(kind: ItemKind): boolean {
+      if (kind === 'sushi') return eatSushi();
       if (kind !== 'laptop') return false;
       if (panel === null && !fade.busy) tryLaptop();
       return true;
@@ -683,6 +735,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       clearInside();
       closePanel();
       forgetPrepared();
+      meal.dispose();
       if (frameNow !== null) lightRoom(frameNow);
       fronts.dispose();
       fade.dispose();
@@ -690,6 +743,16 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     },
   };
 }
+
+/** Where there is no coffee there is no office either. */
+const sellsLattes = (plan: RoomPlan): boolean => plan.menu.some(({ latte }) => latte === true);
+
+/** On the counter in front of whoever is ordering. */
+const dishSpot = ({ origin, plan }: Pick<Inside, 'origin' | 'plan'>): Point => [
+  origin.x + plan.counter.x - 0.42,
+  origin.y + BAR.ledgeY + 0.01,
+  origin.z + BAR.ledgeZ,
+];
 
 function toRoom(
   at: { readonly origin: Inside['origin'] },

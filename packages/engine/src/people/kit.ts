@@ -225,6 +225,12 @@ export const BRUSH: readonly Part[] = Object.freeze([
   [0, 0.28, 0.03, 0.05, 0.07, 0.03, '#e36f9c'],
 ]);
 
+/** Long and thin, for pulling through a fish in one go. */
+export const KNIFE: readonly Part[] = Object.freeze([
+  [0, 0.1, 0.035, 0.026, 0.13, 0.03, WOOD],
+  [0, 0.29, 0.045, 0.01, 0.27, 0.05, '#dfe7ec'],
+]);
+
 /** Six points of a cartoon star, standing up. For somebody who has just been hit. */
 export const STAR: readonly Part[] = Object.freeze([
   [0, 0, 0, 0.13, 0.035, 0.03, '#ffd23f'],

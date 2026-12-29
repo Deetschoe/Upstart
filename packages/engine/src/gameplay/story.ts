@@ -94,6 +94,7 @@ export interface StoryFrame {
     readonly laptop?: number;
     readonly coffee?: number;
     readonly boardingPass?: number;
+    readonly sushi?: number;
     /** Empty slots. */
     readonly free: number;
   };
@@ -305,7 +306,12 @@ const ELSEWHERE_OBJECTIVE: Readonly<Record<WorldKind, string>> = Object.freeze({
 const ELSEWHERE_NOTE =
   'Take a Waymore. Or press {pause} and choose “Restart this step”, and we will send one.';
 
-const SHOPS: readonly string[] = Object.freeze(['corner-store', 'clothes-shop', 'airport']);
+const SHOPS: readonly string[] = Object.freeze([
+  'corner-store',
+  'clothes-shop',
+  'raw-data',
+  'airport',
+]);
 
 /** Any café will do. They have names of their own, and there are more of them every year. */
 function isCafe(place: string | null): boolean {

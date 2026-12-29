@@ -934,6 +934,24 @@ function crateGeometry(): BufferGeometry {
   return shape.build(true);
 }
 
+/** Two of them on a plank. Only the street-side version: the shop's own are in `places/sushi/`. */
+function nigiriGeometry(): BufferGeometry {
+  const shape = new ShapeBuilder();
+  const slab = (y: number, z: number, w: number, h: number, d: number, hex: number): void => {
+    const at = (x: number, up: number, out: number): Point => [x * w, y + up * h, z + out * d];
+    const low = [at(-0.5, 0, -0.5), at(0.5, 0, -0.5), at(0.5, 0, 0.5), at(-0.5, 0, 0.5)];
+    const high = [at(-0.46, 1, -0.4), at(0.46, 1, -0.4), at(0.46, 1, 0.4), at(-0.46, 1, 0.4)];
+    shape.band(low, high, hex);
+    shape.face(high, [0, y, z], hex);
+  };
+  slab(-0.12, 0, 0.42, 0.04, 0.36, 0xe8bf86);
+  for (const z of [-0.085, 0.085]) {
+    slab(-0.08, z, 0.24, 0.07, 0.11, 0xfbf6e9);
+    slab(-0.01, z, 0.3, 0.04, 0.13, 0xff8a4c);
+  }
+  return shape.build(true);
+}
+
 export function pickupGeometry(kind: ItemKind): BufferGeometry {
   switch (kind) {
     case 'food':
@@ -948,6 +966,8 @@ export function pickupGeometry(kind: ItemKind): BufferGeometry {
       return coffeeGeometry();
     case 'boardingPass':
       return boardingPassGeometry();
+    case 'sushi':
+      return nigiriGeometry();
   }
 }
 

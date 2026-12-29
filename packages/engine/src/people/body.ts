@@ -25,7 +25,7 @@ import type { LoadedCharacter } from '../character/loader.js';
 import { BONE_PREFIX, LOADED_BONE_PREFIX } from '../character/rig.js';
 import type { Mouth } from './bubbles.js';
 import { isFighting, WINDUP_S } from './fight.js';
-import { BRUSH, CARRIED, IN_HAND, PHONE, STAR, WARES, WORN, type Kit } from './kit.js';
+import { BRUSH, CARRIED, IN_HAND, KNIFE, PHONE, STAR, WARES, WORN, type Kit } from './kit.js';
 import { createPoser, type Gesture, type Poser } from './pose.js';
 import { pivotHeight } from './tumble.js';
 import { isFloored, type Doing, type Walker } from './walker.js';
@@ -176,6 +176,7 @@ function gestureOf(who: Walker, scenery: Scenery): Gesture {
   }
   if (who.waveS > 0) return 'wave';
   if (scenery.isSpeaking(who)) return 'explain';
+  if (who.staged?.hands !== undefined && who.doing === 'keep') return who.staged.hands;
   const companion = who.person?.with;
   if (companion === 'clipboard' || companion === 'bouquet') return 'carry';
   if (companion === 'camera') return 'photograph';
@@ -382,6 +383,7 @@ export function createCrowd(
     if (hand !== null) {
       if (poser.gesture === 'phone') kit.hold(PHONE, hand.matrixWorld);
       else if (poser.gesture === 'paint') kit.hold(BRUSH, hand.matrixWorld);
+      else if (poser.gesture === 'cut') kit.hold(KNIFE, hand.matrixWorld);
     }
     if (person?.with === undefined || isFloored(who)) return;
     if (person.with !== 'dog') {
