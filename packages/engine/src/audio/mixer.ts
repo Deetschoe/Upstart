@@ -28,6 +28,7 @@
  * side: this file is only told a gain and a pan.
  */
 
+import { HORN_VOICES, startHorn, type HeldHorn, type HornKind } from './car-horn.js';
 import { createChaseMusic, hasOwnChaseMusic } from './chase-music.js';
 import { CHASE_SETTINGS } from './chase-settings.js';
 import { CUE_BANK } from './cue-bank.js';
@@ -99,6 +100,8 @@ export interface Mixer {
   musicBox(notes: readonly { readonly hz: number; readonly atS: number }[]): void;
   /** A car horn, or at the top of its range a bicycle bell. Synthesised for the same reason. */
   horn(options: HornOptions): void;
+  /** The horn of whatever somebody is driving, until it is let go of. The player's own is at 0. */
+  holdHorn(kind: HornKind, gain: number, pan?: number): HeldHorn;
   /**
    * Somebody talking, from samples made on the spot. One channel, and never a loop.
    *
@@ -193,6 +196,11 @@ const NOOP_SOUND: CueLoop = Object.freeze({
   stop(): void {},
 });
 
+const NOOP_HORN: HeldHorn = Object.freeze({
+  place(): void {},
+  stop(): void {},
+});
+
 /**
  * A mixer that makes no sound and never fails.
  *
@@ -212,6 +220,7 @@ export function createSilentMixer(): Mixer {
     doorChime: () => {},
     musicBox: () => {},
     horn: () => {},
+    holdHorn: () => NOOP_HORN,
     speech: () => null,
     speechLevel: 1,
     setSpeechLevel: () => {},
@@ -659,6 +668,12 @@ export function createMixer(): Mixer {
           };
         }
       }
+    },
+
+    holdHorn(kind, gain, pan = 0): HeldHorn {
+      // Not started yet: it would come out late, and there may be nobody left to let go of it.
+      if (disposed || context.state !== 'running') return NOOP_HORN;
+      return startHorn(context, ceiling, HORN_VOICES[kind], gain, pan);
     },
 
     speech(samples, rateHz, at): SpeechSound | null {

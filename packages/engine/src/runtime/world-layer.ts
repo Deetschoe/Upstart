@@ -27,6 +27,7 @@ import type { Tone } from '../people/greeting.js';
 import type { Gesture } from '../people/pose.js';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
+import type { Honk } from '../vehicle/horn.js';
 import type { LoanedRide } from '../vehicle/loaned.js';
 import type { MapLand, MapSource } from '../ui/map-land.js';
 import type { CompassMark } from '../hud/compass-strip.js';
@@ -427,6 +428,11 @@ export interface WorldLayer {
   useItem?(kind: ItemKind): boolean;
   /** A punch landed in front of the player. True when somebody or something took it. */
   punch?(x: number, z: number, headingRad: number): boolean;
+  /**
+   * The player sounds the horn of what they drive. Everybody hears it, whoever answers. Once when
+   * it begins and about once a second for as long as it goes on, never every frame.
+   */
+  hear?(honk: Honk): void;
   /** Ground this layer has laid, or `null` where it has none. City world only. */
   landAt?(x: number, z: number): number | null;
   /** The same beside the baked blocks, where the bake has no ground. Mission world only. */
@@ -514,6 +520,7 @@ export interface LayerStack {
   address(tone: Tone, afterS: number): boolean;
   useItem(kind: ItemKind): boolean;
   punch(x: number, z: number, headingRad: number): boolean;
+  hear(honk: Honk): void;
   landAt(x: number, z: number): number | null;
   surfaceAt(x: number, z: number): LandSurface | null;
   besideAt(x: number, z: number): number | null;
@@ -584,6 +591,11 @@ export function createLayerStack(
     useItem: (kind) => first((layer) => (layer.useItem?.(kind) === true ? true : null)) ?? false,
     punch: (x, z, headingRad) =>
       first((layer) => (layer.punch?.(x, z, headingRad) === true ? true : null)) ?? false,
+    hear(honk): void {
+      for (const layer of layers) {
+        if (!failed.has(layer)) layer.hear?.(honk);
+      }
+    },
     landAt: (x, z) => first((layer) => layer.landAt?.(x, z)),
     besideAt: (x, z) => first((layer) => layer.besideAt?.(x, z)),
     laidAt: (x, z) => first((layer) => layer.laidAt?.(x, z)),

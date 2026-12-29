@@ -44,6 +44,13 @@ const STYLE = `
 .up-gauge{display:inline-block;flex:none;width:72px;height:10px;border-radius:3px;background:rgba(23,35,58,.16);box-shadow:inset 0 0 0 1.5px ${INK};overflow:hidden}
 .up-gauge i{display:block;height:100%;background:${BRIDGE};transform-origin:left}
 .up-key[data-hold]{box-shadow:inset 0 -3px 0 #ffb347}
+.up-sounding{color:${BRIDGE}}
+.up-sounding svg{overflow:visible;animation:up-toot .13s linear infinite}
+.up-sounding path:nth-child(n+2){animation:up-wave .42s ease-out infinite}
+.up-sounding path:nth-child(3){animation-delay:.12s}
+@keyframes up-toot{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(4deg) scale(1.06)}}
+@keyframes up-wave{0%{opacity:.15}45%{opacity:1}100%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.up-sounding svg,.up-sounding path:nth-child(n+2){animation:none}}
 `;
 
 /** Once a page, however many panels ask for it. */

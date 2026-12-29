@@ -36,6 +36,9 @@ export function gauge(share: number): string {
   return `⟨=${String(percent)}⟩`;
 }
 
+/** Drawn lit and shaking: it is making that noise at this moment. */
+const SOUNDING: ReadonlySet<IconName> = new Set<IconName>(['carHornSounding', 'bellRinging']);
+
 const PART = /⟦([^⟧]+)⟧|⟨=(\d+)⟩|⟨([^|⟩]+)\|([^⟩]*)⟩|([^⟦⟨]+)/gu;
 
 export function promptParts(prompt: string): readonly PromptPart[] {
@@ -84,7 +87,7 @@ export function promptNodes(prompt: string): readonly HTMLElement[] {
       case 'key':
         return keyPicture(part.name);
       case 'icon':
-        return icon(part.name, 22);
+        return icon(part.name, 22, SOUNDING.has(part.name) ? 'up-icon up-sounding' : 'up-icon');
       case 'gauge': {
         const track = document.createElement('span');
         track.className = 'up-gauge';
