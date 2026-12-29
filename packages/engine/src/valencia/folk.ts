@@ -4,7 +4,7 @@
  * every picture, the ones far off in every third.
  */
 
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, Sphere, Vector3, type Material } from 'three'; // prettier-ignore
+import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Frustum, Matrix4, Mesh, Sphere, Vector3, type Camera, type Material } from 'three'; // prettier-ignore
 
 import { BONES, type Figure } from './folk-shapes.js';
 import { DOG_BONES } from './beasts.js';
@@ -61,6 +61,8 @@ export interface Folk {
   remove(actor: Actor): void;
   /** Writes whoever has to be. `x` and `z` are where they are looked at from. */
   write(x: number, z: number): void;
+  /** Leaves out whoever `camera` cannot see, but for their shadow. Until then all are drawn. */
+  look(camera: Camera): void;
   readonly count: number;
   dispose(): void;
 }
@@ -73,6 +75,8 @@ const FAR_M = 34;
 const REBASE_M = 80;
 /** Further off nobody's shadow is made out, and leaving it out saves drawing them twice. */
 const SHADE_M = 24;
+/** Round the middle of somebody, with their arms out and a bicycle under them. */
+const REACH_M = 2.4;
 
 interface Slot {
   readonly actor: Actor;
@@ -80,6 +84,7 @@ interface Slot {
   readonly from: number;
   wasShown: boolean;
   hasShade: boolean;
+  isSeen: boolean;
 }
 
 /** Three rows of four: a turn and a move. */
@@ -114,6 +119,10 @@ const aboutX = (m: Turn, by: number): void => { spin(m, 1, 2, by); }; // prettie
 const aboutY = (m: Turn, by: number): void => { spin(m, 2, 0, by); }; // prettier-ignore
 const aboutZ = (m: Turn, by: number): void => { spin(m, 0, 1, by); }; // prettier-ignore
 
+const lens = new Matrix4();
+const view = new Frustum();
+const round = new Sphere(new Vector3(), REACH_M);
+
 const root = turn();
 const chest = turn();
 const joint = turn();
@@ -136,7 +145,8 @@ export function createFolk(
   geometry.setAttribute('color', colour);
   geometry.setAttribute('uv', uv);
   geometry.setAttribute('normal', normal);
-  // Who is out and close by comes first in here, so that a part of it is everybody with a shadow.
+  // First whoever is out of the picture with a shadow that may be in it, then who has both, then
+  // who is only seen. So either is one piece of this.
   const order = new BufferAttribute(new Uint16Array(MOST_CORNERS), 1).setUsage(DynamicDrawUsage);
   geometry.setIndex(order);
   geometry.setDrawRange(0, 0);
@@ -145,10 +155,10 @@ export function createFolk(
   mesh.receiveShadow = true;
   mesh.matrixAutoUpdate = false;
   const slots: Slot[] = [];
-  let [drawn, shaded] = [0, 0];
+  let [first, drawn, shaded] = [0, 0, 0];
   let isSorted = true;
   mesh.onBeforeShadow = () => { geometry.setDrawRange(0, shaded); }; // prettier-ignore
-  mesh.onAfterShadow = () => { geometry.setDrawRange(0, drawn); }; // prettier-ignore
+  mesh.onAfterShadow = () => { geometry.setDrawRange(first, drawn - first); }; // prettier-ignore
   let tick = 0;
   let lowest = MOST_CORNERS;
   let highest = 0;
@@ -271,18 +281,22 @@ export function createFolk(
   function sort(): void {
     isSorted = true;
     drawn = 0;
-    for (const isNear of [true, false]) {
-      for (const { actor, from, figure, hasShade } of slots) {
-        if (!actor.isShown || hasShade !== isNear) continue;
+    const lay = (isNear: boolean, isIn: boolean): void => {
+      for (const { actor, from, figure, hasShade, isSeen } of slots) {
+        if (!actor.isShown || hasShade !== isNear || isSeen !== isIn) continue;
         const end = from + figure.position.length / 3;
         for (let corner = from; corner < end; corner += 1) order.array[drawn++] = corner;
       }
-      if (isNear) shaded = drawn;
-    }
+    };
+    lay(true, false);
+    first = drawn;
+    lay(true, true);
+    shaded = drawn;
+    lay(false, true);
     order.clearUpdateRanges();
     order.addUpdateRange(0, drawn);
     order.needsUpdate = true;
-    geometry.setDrawRange(0, drawn);
+    geometry.setDrawRange(first, drawn - first);
     mesh.visible = drawn > 0;
   }
 
@@ -303,7 +317,7 @@ export function createFolk(
       }
       if (from + need > MOST_CORNERS) return null;
       const actor: Actor = { x: 0, y: 0, z: 0, yawRad: 0, size, pose: straight(), isShown: false };
-      const slot: Slot = { actor, figure, from, wasShown: false, hasShade: false };
+      const slot: Slot = { actor, figure, from, wasShown: false, hasShade: false, isSeen: true };
       slots.splice(at, 0, slot);
       colour.array.set(figure.colour, from * 3);
       uv.array.set(figure.uv, from * 2);
@@ -372,6 +386,20 @@ export function createFolk(
       lowest = MOST_CORNERS;
       highest = 0;
       fit();
+    },
+    look(camera): void {
+      view.setFromProjectionMatrix(
+        lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      );
+      for (const slot of slots) {
+        const { x, y, z, isShown } = slot.actor;
+        if (!isShown) continue;
+        round.center.set(x + shift.x, y + 0.9, z + shift.z);
+        const isSeen = view.intersectsSphere(round);
+        if (isSeen !== slot.isSeen) isSorted = false;
+        slot.isSeen = isSeen;
+      }
+      if (!isSorted) sort();
     },
     dispose(): void {
       slots.length = 0;

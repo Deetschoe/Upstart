@@ -1,4 +1,4 @@
-import { MeshBasicMaterial, type Mesh } from 'three';
+import { MeshBasicMaterial, PerspectiveCamera, type Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { buildFigure, somebody } from './folk-shapes.js';
@@ -35,6 +35,32 @@ describe('the people of the street', () => {
     folk.write(0, 0);
     expect(drawn(folk.mesh, false)).toBe(corners[0]);
     expect(drawn(folk.mesh, true)).toBe(corners[0]);
+    folk.dispose();
+  });
+
+  it('leaves out who is behind the camera, but not the shadow they throw', () => {
+    const folk = createFolk(new MeshBasicMaterial(), { x: 100, z: 0 });
+    const figures = [1, 2, 3].map((seed) => buildFigure(somebody(seed)));
+    const corners = figures.map(({ position }) => position.length / 3);
+    const people = figures.map((figure) => folk.add(figure));
+    // Before it, just behind it, and a long way behind it.
+    for (const [n, z] of [-10, 8, 60].entries()) {
+      const actor = people[n];
+      if (!actor) throw new Error('no room for three');
+      [actor.z, actor.isShown] = [z, true];
+    }
+    folk.write(0, 0);
+    const camera = new PerspectiveCamera(60, 1.6, 0.1, 500);
+    camera.position.set(100, 1.6, 0);
+    camera.updateMatrixWorld();
+    folk.look(camera);
+    expect(drawn(folk.mesh, false)).toBe(corners[0]);
+    expect(folk.mesh.geometry.drawRange.start).toBe(corners[1]);
+    expect(drawn(folk.mesh, true)).toBe((corners[0] ?? 0) + (corners[1] ?? 0));
+    camera.rotation.y = Math.PI;
+    camera.updateMatrixWorld();
+    folk.look(camera);
+    expect(drawn(folk.mesh, false)).toBe((corners[1] ?? 0) + (corners[2] ?? 0));
     folk.dispose();
   });
 });

@@ -4,6 +4,7 @@ import type { Place } from '../district/place.js';
 import { toWorld } from '../district/plan.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
+import { Onlooker } from '../world/sf-near.js';
 
 import type { Actor } from './folk.js';
 import { createFolk } from './folk.js';
@@ -47,6 +48,9 @@ export function createOut(
   const material = host.materials.get('sights');
   const folk = createFolk(material, shift);
   folk.mesh.castShadow = true;
+  // In the scene before them, so that nobody is a picture late.
+  const onlooker = new Onlooker((camera) => { folk.look(camera); }); // prettier-ignore
+  host.scene.add(onlooker);
   budget.addMergedStatic('valencia-folk', folk.mesh, 'everybody out on Valencia Street');
   const strings = createStrings(material, place, shift);
   budget.addMergedStatic('valencia-strings', strings.mesh, 'the lamps over the parklets');
@@ -178,6 +182,7 @@ export function createOut(
       for (const scene of [...open.keys()]) close(scene);
       riders.dispose();
       strings.dispose();
+      onlooker.removeFromParent();
       for (const { mesh } of [folk, strings]) budget.remove(mesh.name);
       folk.dispose();
     },
