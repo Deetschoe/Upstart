@@ -184,7 +184,8 @@ function tables(kit: RoomKit): void {
     steamer(b, x + 0.02, 0.757, z - 0.02, { full: 4 });
     chilliDish(b, x + 0.22, 0.757, z + 0.2);
   });
-  for (const [x, z, y, r] of [[-3.7, 1.7, 2, 0.24], [-3.7, 3.5, 2.15, 0.3], [-3.7, 5.3, 2, 0.24], [3.7, 1.7, 2.1, 0.28], [3.7, 3.5, 2, 0.24], [0, 3, 2.45, 0.36]] as const) lantern(kit, x, z, y, r); // prettier-ignore
+  // The one over the aisle hangs higher than a camera that follows somebody down it.
+  for (const [x, z, y, r] of [[-3.7, 1.7, 2, 0.24], [-3.7, 3.5, 2.15, 0.3], [-3.7, 5.3, 2, 0.24], [3.7, 1.7, 2.1, 0.28], [3.7, 3.5, 2, 0.24], [0, 3, 2.96, 0.32]] as const) lantern(kit, x, z, y, r); // prettier-ignore
   kit.plant(-4.3, 6.5, 1.5, 0x23262a);
 }
 

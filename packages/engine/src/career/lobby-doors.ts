@@ -1,6 +1,7 @@
 /**
- * The street doors of the buildings with companies in them. Only the few nearest are drawn, all in one mesh, with one mesh for the names over them and one door that is
- * hung wherever the player is: three draw calls, however many buildings there are.
+ * The street doors of the buildings with companies in them. Only the few nearest are drawn, all in
+ * one mesh, with one mesh for the names over them and one door that is hung wherever the player is:
+ * three draw calls, however many buildings there are.
  */
 
 import { Mesh, type BufferGeometry } from 'three';

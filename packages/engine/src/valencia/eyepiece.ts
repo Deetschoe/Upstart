@@ -17,8 +17,12 @@ import { keyPicture } from '../ui/key-picture.js';
 
 import { saturnGeometry } from './saturn.js';
 
-/** Metres before the eye. The phone in the hand is nearer, and stays in the picture. */
-const SHEET_M = 0.62;
+/**
+ * How far before the eye it hangs, by the nearest that eye sees at all. The phone's own eye is
+ * right beside the tube, which would be in the picture if there were any room between the two.
+ */
+const SHEET = 1.04;
+const EDGE = 1.02;
 /** The round picture's radius by half the height of the screen. */
 const ROUND = 0.8;
 const SIDES = 72;
@@ -30,6 +34,8 @@ const DRIFT = Object.freeze({ x: 0.021, y: -0.007 });
 const NUDGE = 2.4;
 /** The camera was put somewhere else: nobody moved the telescope. */
 const JUMP = 0.16;
+/** Nor while a phone is raised to it or put away, which turns the camera a little at a time. */
+const RAISE_S = 0.7;
 const HINT_MS = 4200;
 const QUIET = 'upv-quiet';
 
@@ -65,6 +71,10 @@ function sheet(corners: number): BufferGeometry {
   return geometry;
 }
 
+function nearOf({ projectionMatrix: { elements } }: Camera): number {
+  return (elements[14] ?? -1) / ((elements[10] ?? -1) - 1);
+}
+
 export function createEyepiece(host: WorldHost): Eyepiece {
   const { scene, container, mixer } = host;
   const back = sheet(6);
@@ -82,7 +92,7 @@ export function createEyepiece(host: WorldHost): Eyepiece {
     material: Material,
     name: string,
     order: number,
-    aheadM: number,
+    ahead: number,
     isSky: boolean,
   ): Mesh {
     // prettier-ignore
@@ -93,7 +103,9 @@ export function createEyepiece(host: WorldHost): Eyepiece {
     mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false;
     mesh.visible = false;
     mesh.onBeforeRender = (_renderer, _scene, camera) => {
-      const scale = (aheadM / (camera.projectionMatrix.elements[5] ?? 1)) * ROUND;
+      const { elements } = camera.projectionMatrix;
+      const aheadM = nearOf(camera) * ahead;
+      const scale = (aheadM / (elements[5] ?? 1)) * ROUND;
       mesh.matrixWorld.makeScale(scale, scale, scale);
       mesh.matrixWorld.setPosition(
         isSky ? offset.x * scale : 0,
@@ -108,15 +120,16 @@ export function createEyepiece(host: WorldHost): Eyepiece {
   const black = host.materials.get('sights');
   const night = host.materials.get('sun-disc');
   // After the sky and before everything else, one over the other.
-  const sheetMesh = hang(back, black, 'valencia-eyepiece-sheet', -901, SHEET_M, false);
-  const skyMesh = hang(saturn, night, 'valencia-eyepiece-sky', -900, SHEET_M, true);
-  const edgeMesh = hang(surround, black, 'valencia-eyepiece-edge', -899, SHEET_M - 0.01, false);
+  const sheetMesh = hang(back, black, 'valencia-eyepiece-sheet', -901, SHEET, false);
+  const skyMesh = hang(saturn, night, 'valencia-eyepiece-sky', -900, SHEET, true);
+  const edgeMesh = hang(surround, black, 'valencia-eyepiece-edge', -899, EDGE, false);
 
   /** `street` closes over the street, `sky` opens on Saturn, and `back` lets the street in again. */
   let state: 'none' | 'street' | 'sky' | 'back' = 'none';
   let forS = 0;
   const looks = new Quaternion();
-  const before = { yaw: 0, pitch: 0, isKnown: false };
+  const before = { yaw: 0, pitch: 0, nearM: 0, isKnown: false };
+  let raisingS = 0;
   const ahead = new Vector3();
   let hint: HTMLElement | null = null;
   let hintTimer = 0;
@@ -181,19 +194,23 @@ export function createEyepiece(host: WorldHost): Eyepiece {
     position.needsUpdate = true;
   }
 
-  function nudge(camera: Camera): void {
+  function nudge(camera: Camera, deltaS: number): void {
+    const nearM = nearOf(camera);
+    const isOtherEye = before.isKnown && Math.abs(nearM - before.nearM) > 0.01;
+    raisingS = isOtherEye ? RAISE_S : Math.max(0, raisingS - deltaS);
     camera.getWorldQuaternion(looks);
     ahead.set(0, 0, -1).applyQuaternion(looks);
     const yaw = Math.atan2(ahead.x, ahead.z);
     const pitch = Math.asin(Math.max(-1, Math.min(1, ahead.y)));
     const dYaw = Math.atan2(Math.sin(yaw - before.yaw), Math.cos(yaw - before.yaw));
     const dPitch = pitch - before.pitch;
-    if (before.isKnown && Math.abs(dYaw) < JUMP && Math.abs(dPitch) < JUMP) {
+    const isTurned = before.isKnown && raisingS === 0;
+    if (isTurned && Math.abs(dYaw) < JUMP && Math.abs(dPitch) < JUMP) {
       // Turning right is a smaller yaw, and sends what is in the picture to the left.
       offset.x += dYaw * NUDGE;
       offset.y -= dPitch * NUDGE;
     }
-    Object.assign(before, { yaw, pitch, isKnown: true });
+    Object.assign(before, { yaw, pitch, nearM, isKnown: true });
   }
 
   const show = (isSky: boolean, isEdge: boolean): void => {
@@ -237,7 +254,7 @@ export function createEyepiece(host: WorldHost): Eyepiece {
       if (state === 'sky') {
         show(true, true);
         edge(ease(Math.min(1, Math.max(0, forS - 0.15) / OPEN_S)), t);
-        nudge(camera);
+        nudge(camera, deltaS);
         offset.x += DRIFT.x * deltaS;
         offset.y += DRIFT.y * deltaS;
         // It can be lost, but not so far that nobody finds it again.
