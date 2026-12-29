@@ -15,6 +15,7 @@ import type { Building, Spot, Step } from '../sights/scene.js';
 import { createTelescope } from '../sights/telescope.js';
 import {
   GLASSES,
+  ROAD_S,
   SPAN,
   floorY,
   headingAt,
@@ -190,13 +191,15 @@ export function* nearBridge(host: WorldHost): Building<NearBridge> {
       if (!isShown) return;
       const s = at?.s ?? 0;
       light(now.boost);
-      const near = Math.min(SPAN.northEnd, Math.max(SPAN.southEnd, at?.s ?? nearestS(now.z)));
-      rails.step(near);
-      stretch.step(near);
+      const along = Math.min(SPAN.northEnd, Math.max(ROAD_S.from, at?.s ?? nearestS(now.z)));
+      // Birds, bicycles and fog stay with the bridge itself.
+      const near = Math.max(SPAN.southEnd, along);
+      rails.step(along);
+      stretch.step(along);
       cars.step(
         now.deltaS,
-        near,
-        at === null ? Math.hypot(now.x - on(near, 0)[0], now.y - on(near, 0)[1]) : 0,
+        along,
+        at === null ? Math.hypot(now.x - on(along, 0)[0], now.y - on(along, 0)[1]) : 0,
       );
       birds.elapsedS += now.deltaS;
       birds.deltaS = now.deltaS;

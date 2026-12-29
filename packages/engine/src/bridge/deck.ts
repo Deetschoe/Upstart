@@ -226,6 +226,8 @@ function walks(steel: Steel): void {
 
 /** How far down the walls under the road go. Always into the ground, which is steep there. */
 const WALL_M = 14;
+/** As wide as the city lays its own. */
+const PATH_HALF_M = 1.2;
 
 /**
  * South of the steel the road lies on earth between two walls of concrete, with the way for walkers
@@ -264,15 +266,15 @@ function bank(steel: Steel): void {
   block(steel, [from, to], [-out - 0.2, -out], [deckY(to) - 1.9, deckY(to) - 0.95], PAINT.concretePale); // prettier-ignore
 
   // The path through it joins the two that end at its mouths, on the slope of the baked ground.
-  const across = (off: number, k: number): Point => {
-    const [x, , z] = on([-666.8, -665, -663.2][k] ?? 0, off);
-    const slope = Math.max(0, off + 5) * 0.032;
-    return [x, ([52.5, 51.96, 51.45][k] ?? 0) - slope + 0.07, z];
+  const across = (off: number, side: -1 | 1): Point => {
+    const at = -665.5 + off / 28 + side * PATH_HALF_M;
+    const [x, , z] = on(at, off);
+    return [x, 51.96 - (at + 665) * 0.292 - Math.max(0, off + 5) * 0.032 + 0.07, z];
   };
-  for (let off = -15; off < 16.5; off += 4.5) {
-    for (const k of [0, 1]) {
-      steel.quad(across(off, k), across(off, k + 1), across(off + 4.5, k + 1), across(off + 4.5, k), PAINT.walk); // prettier-ignore
-    }
+  const long = (DECK.side * 2 + 3.6) / 6;
+  for (let n = -3; n < 3; n += 1) {
+    const [a, b] = [n * long, (n + 1) * long];
+    steel.quad(across(a, -1), across(b, -1), across(b, 1), across(a, 1), PAINT.walk);
   }
 
   const c = DECK.curb;

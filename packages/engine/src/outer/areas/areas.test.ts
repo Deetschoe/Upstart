@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { placeAt } from '../../bridge/bridge-plan.js';
+import { eastAt, placeAt } from '../../bridge/bridge-plan.js';
 import type { Way } from '../../world/sf-ways.js';
-import { withAreas, type OpenData } from './index.js';
+import { isAtArea, withAreas, type OpenData } from './index.js';
 
 /** A way along the road of the bridge, whose tar is laid by the bridge itself. */
 function wayAlong(from: number, to: number): Way {
@@ -35,6 +35,19 @@ describe('a street that comes to a place built by hand', () => {
         expect(Math.hypot((end?.x ?? x) - x, -(end?.y ?? -z) - z)).toBeGreaterThan(100);
       }
     }
+  });
+
+  it('comes right up to the line, and counts as having got somewhere', () => {
+    const across = Array.from({ length: 9 }, (_, n) => {
+      const [x, z] = placeAt(-818, 100 - n * 11);
+      return { x, y: -z };
+    });
+    const end = waysLeftOf({ points: across } as unknown as Way)[0]?.points.at(-1);
+    const [x, z] = placeAt(-818, eastAt(-818));
+    expect(Math.hypot((end?.x ?? 0) - x, -(end?.y ?? 0) - z)).toBeLessThan(0.6);
+    expect(isAtArea(end?.x ?? 0, -(end?.y ?? 0))).toBe(true);
+    const [farX, farZ] = placeAt(-818, 60);
+    expect(isAtArea(farX, farZ)).toBe(false);
   });
 
   it('is gone where all of it lies inside, and whole where none of it does', () => {
