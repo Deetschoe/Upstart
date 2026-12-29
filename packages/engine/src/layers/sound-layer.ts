@@ -15,6 +15,7 @@ import {
   roadDistanceM,
   stepStrength,
   strideM,
+  SEA_FEET_Y,
   surfaceUnder,
   type StepCue,
 } from '../audio/surfaces.js';
@@ -27,7 +28,8 @@ import {
   type Place,
 } from '../audio/surroundings.js';
 import { FRONT_X, DOOR_Z } from '../airport/site.js';
-import { SEAM_Z, WATER_Y } from '../airport/land.js';
+import { WATER_Y } from '../airport/land.js';
+import { FOOT_Z } from '../outer/ground.js';
 import { CUE_BANK } from '../audio/cue-bank.js';
 import { isNight, solarPosition } from '../render/solar.js';
 import type {
@@ -127,7 +129,7 @@ export function createSoundLayer(host: WorldHost): WorldLayer {
    */
   function streetUnder(world: WorldKind, x: number, y: number, z: number): number {
     const street = host.streetAt(x, z);
-    if (world !== 'city' || z > SEAM_Z || y - street > 2 || inPark(world, x, z)) return street;
+    if (world !== 'city' || z > FOOT_Z || y - street > 2 || inPark(world, x, z)) return street;
     const road = roadAround(host.isRoad, x, z);
     if (road === null) return street;
     return street - roofM(street, host.streetAt(road.x, road.z), road.awayM);
@@ -151,7 +153,9 @@ export function createSoundLayer(host: WorldHost): WorldLayer {
     const isWalking =
       player.mode === 'onFoot' && player.alive && !player.flying && player.speedMps > 0.4;
     const inWater =
-      frame.world === 'city' && player.z > SEAM_Z && player.y < WATER_Y + 0.4 && !player.flying;
+      frame.world === 'city' &&
+      player.y < (player.z > FOOT_Z ? WATER_Y + 0.4 : SEA_FEET_Y) &&
+      !player.flying;
     if (inWater && !isWet && player.mode === 'onFoot') mixer.cue('splash');
     isWet = inWater;
     if (!isWalking) {

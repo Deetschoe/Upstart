@@ -14,10 +14,17 @@ import type { Material, WebGLProgramParametersWithUniforms } from 'three';
 
 import { SF_SHEET_Y, SF_SUNK_BRIDGE } from '../world/sf-sea.js';
 import { CITY_FRAGMENT_HEAD, CITY_UNIFORMS } from './city-shader.js';
+import { MODEL_BOX } from '../outer/ground.js';
 import { VICTORIAN_GLSL, VICTORIAN_UNIFORMS, VICTORIAN_VERTEX } from './victorian-shader.js';
 import { BAY_DRIFT, BAY_NOW_GLSL } from '../bay/fog.js';
 import { AIR_WASH, SKY_OVER } from './sky-paint.js';
-import { SF_GROUND_GLSL, SF_YARDS_GLSL, SF_GROUND_SURFACE } from './sf-ground-shader.js';
+import {
+  FRAME_SPARE_M,
+  SF_GROUND_GLSL,
+  SF_GROUND_SURFACE,
+  SF_YARDS_GLSL,
+  YARDS_MARK,
+} from './sf-ground-shader.js';
 import { KEPT_DOOR_UNIFORM } from './street-art.js';
 import { SF_STONE_GLSL } from './sf-stone-shader.js';
 import { wetStreetGlsl } from './wet-street-shader.js';
@@ -32,6 +39,9 @@ export const SF_SURFACE = Object.freeze({
   ground: 9,
   ...SF_GROUND_SURFACE,
 });
+
+/** How a low building in a quarter of sheds says that it is one: a share of all the seeds. */
+export const SF_SHED = Object.freeze({ spread: 61, share: 0.62 });
 
 /**
  * What a face of a landmark is, see `world/sf-landmarks.ts`. Above every other kind, so that one
@@ -112,7 +122,9 @@ float sfFlag(float flags, float bit) {
 float sfDistrict(float run, float top, float seed) {
   vec2 at = vCityPosition.xz;
   if (top > 26.0 && (distance(at, vec2(1650.0, -1200.0)) < 1100.0 || top > 60.0)) return 1.0;
-  return top < 22.0 && fract(seed * 61.0) < 0.62 && distance(at, vec2(1150.0, 200.0)) < 950.0 ? 2.0 : 0.0;
+  // Round the model the seeds were dealt out by what each building is. See outer/districts.ts.
+  bool dealt = at.y > ${MODEL_BOX.maxZ.toFixed(1)} || at.y < ${MODEL_BOX.minZ.toFixed(1)} || at.x < ${MODEL_BOX.minX.toFixed(1)};
+  return top < 22.0 && fract(seed * ${SF_SHED.spread.toFixed(2)}) < ${SF_SHED.share.toFixed(2)} && (dealt || distance(at, vec2(1150.0, 200.0)) < 950.0) ? 2.0 : 0.0;
 }
 
 // Streets and pavements. A mesh without the ribbon's numbers reads as open road, and is only tar.
@@ -449,17 +461,7 @@ const FRAGMENT_FOG = /* glsl */ `
     // Gone all the same before the camera stops drawing.
     float late = max(smoothstep(3050.0, 3550.0, vFogDepth), 0.25 * fogFactor);
     fogFactor = mix(fogFactor, late, smoothstep(40.0, 280.0, vSurfaceA.y));
-  }${AIR_WASH}  // The bank that comes over the hills from the ocean: two sheets with level tops, so the peaks
-  // stand out of it like islands. It keeps to the far side of town, and is never over the player.
-  float bank = smoothstep(900.0, 2000.0, vFogDepth) * smoothstep(-500.0, -1900.0, vCityPosition.x);
-  if (bank > 0.0) {
-    float swell = 9.0 * sin(vCityPosition.z * 0.0041) + 5.0 * sin(vCityPosition.z * 0.0113 + vCityPosition.x * 0.004);
-    // Level, but not cut with a knife: a hard top was torn into teeth by every roof that crossed it.
-    float sheets = 0.5 * (1.0 - smoothstep(38.0, 74.0, vCityPosition.y - swell))
-      + 0.32 * (1.0 - smoothstep(70.0, 118.0, vCityPosition.y + swell));
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, vec3(1.0, 0.94, 0.86), 0.45 - 0.42 * cityNight), sheets * bank);
-  }
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+  }${AIR_WASH}  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
   // The sheet of water in the model runs on into the one round it.
   if ((abs(vCityPosition.y - SF_SHEET_Y * 0.5) < 0.022 && vSurfaceB.x > 8.5 && vSurfaceB.x < 9.5) || sfSunk(vCityPosition)) {
     gl_FragColor.rgb = bayWater(bare, vFogDepth, fogColor, cityNight);
@@ -537,7 +539,9 @@ const LAND_COLOUR = /* glsl */ `${ON_THE_GROUND}
     vec2 w = max(fwidth(slab), vec2(1e-4));
     vec3 face = normalize(cross(dFdx(vCityPosition), dFdy(vCityPosition)));
     diffuseColor.rgb *= 0.88 + 0.24 * cityNoise(at * 0.07);
-    if (abs(face.y) < 0.5) {
+    if (abs(face.y) < 0.5 && vSurfaceA.y < -0.25) {
+      diffuseColor.rgb = sfFence(vSurfaceA.xz, max(fwidth(vSurfaceA.xz), vec2(1e-4)));
+    } else if (abs(face.y) < 0.5) {
       // Where the land was cut for a road it stands as a wall. A pattern laid out on the plan
       // would run down it in streaks, so it is concrete, cast in lifts and stained from the top.
       vec2 on = vec2(dot(at, normalize(vec2(-face.z, face.x) + 1e-5)), vCityPosition.y);
@@ -550,7 +554,15 @@ const LAND_COLOUR = /* glsl */ `${ON_THE_GROUND}
       // Back yards, where people live: grass, bare earth or gravel, lot by lot between the
       // concrete. Which it is changes slowly from lot to lot, so lawns lie together in groups;
       // picked for each lot alone they are a chequerboard.
-      if (abs(at.x + 2518.0) < 88.0 && abs(at.y + 2650.0) < 100.0) {
+      if (vSurfaceA.y < -2.5) {
+        // The city round the model has it written down, see outer/bake/yards.ts.
+        float deep = (-vSurfaceA.y * 100.0 - ${YARDS_MARK.toFixed(1)}) * 0.5;
+        sfGardens(diffuseColor.rgb, vSurfaceA.xz - ${FRAME_SPARE_M.toFixed(1)}, max(deep, 8.0), vSurfaceB.y, at, px);
+        near = 0.0;
+      } else if (vSurfaceA.y < -0.9) {
+        sfLots(diffuseColor.rgb, at, px);
+        near = 0.0;
+      } else if (abs(at.x + 2518.0) < 88.0 && abs(at.y + 2650.0) < 100.0) {
         // Round the lagoon at the Palace of Fine Arts nobody has a garden: it is a gravel walk.
         diffuseColor.rgb = vec3(0.47, 0.39, 0.285) * (0.86 + 0.28 * cityNoise(at * 0.7));
         diffuseColor.rgb *= 1.0 + 0.35 * near * (cityNoise(at * 14.0) - 0.5);
@@ -565,15 +577,17 @@ const LAND_COLOUR = /* glsl */ `${ON_THE_GROUND}
         float on = step(yard, 0.55) * max(open, box(fract(lot), vec2(0.03), vec2(0.97), edge));
         on = mix(on, 0.45, smoothstep(0.25, 0.7, max(edge.x, edge.y)));
         if (on > 0.0 && !sfPavedSquare(at)) {
-          vec3 turf = yard < 0.47 ? vec3(0.13, 0.32, 0.15) : yard < 0.51 ? vec3(0.21, 0.36, 0.18) : vec3(0.42, 0.36, 0.33);
-          if (yard < 0.47) {
-            cityTurf(turf, at, px);
-          } else {
-            turf *= 0.72 + 0.5 * cityNoise(at * 0.8) + 0.3 * near * (cityNoise(at * 9.0) - 0.5);
-          }
+          // Nobody here mows: a yard is concrete with beds in it, or bare earth with a few. The houses
+          // of the model stand a step back from their pavements, and that step looks like this too.
+          vec3 earth = vec3(0.42, 0.36, 0.33) * (0.72 + 0.5 * cityNoise(at * 0.8) + 0.3 * near * (cityNoise(at * 9.0) - 0.5));
+          vec3 turf = yard < 0.5 ? diffuseColor.rgb : earth;
+          float leaf = cityNoise(at * 5.3 + 3.0);
+          float bed = cityNoise(at * 0.42 + 5.0) + 0.18 * near * (leaf - 0.5) + 0.6 * (0.44 - yard);
+          vec3 bush = mix(vec3(0.085, 0.19, 0.085), vec3(0.18, 0.30, 0.11), mix(0.5, smoothstep(0.3, 0.8, leaf), near));
+          turf = mix(turf, bush, smoothstep(0.59, 0.62, bed));
           diffuseColor.rgb = mix(diffuseColor.rgb, turf, on);
         }
-        near *= sfPavedSquare(at) ? 1.0 : 1.0 - on;
+        near *= sfPavedSquare(at) || yard < 0.5 ? 1.0 : 1.0 - on;
       } else {
         sfLots(diffuseColor.rgb, at, px);
         near = 0.0;
@@ -610,22 +624,29 @@ const DISTANT_GROUND_COLOUR = /* glsl */ `
       air = 0.0;
       lit = 0.0;
       dim = 0.0;
+    } else if (vSurfaceA.w > 0.05) {
+      // A pavement, which has the numbers of its street.
+      diffuseColor.rgb = vec3(0.36, 0.315, 0.3) * (0.88 + 0.24 * broad);
+      lit = 0.3 * sfPools();
     } else {
       diffuseColor.rgb *= 0.88 + 0.24 * broad;
       vec3 face = normalize(cross(dFdx(vCityPosition), dFdy(vCityPosition)));
       if (abs(face.y) < 0.5) {
         diffuseColor.rgb = vec3(0.32, 0.31, 0.28) * (0.84 + 0.32 * broad);
+      } else if (vSurfaceA.y < -2.5) {
+        diffuseColor.rgb = mix(vec3(0.235, 0.245, 0.165), vec3(0.33, 0.29, 0.26), 0.4 * cityHash(floor(at / 23.0)));
+      } else if (vSurfaceA.y < -0.9) {
+        diffuseColor.rgb = vec3(0.23, 0.205, 0.21) * (0.9 + 0.2 * cityHash(floor(at / vec2(26.0, 19.0))));
       } else if (sfPavedSquare(at)) {
         diffuseColor.rgb *= 0.96;
       } else if (sfHasYards(at)) {
         float yard = cityNoise(at * vec2(0.038, 0.026) + 7.3);
-        vec3 turf = mix(vec3(0.13, 0.32, 0.15), vec3(0.42, 0.36, 0.33), smoothstep(0.45, 0.52, yard));
+        vec3 turf = mix(vec3(0.24, 0.27, 0.19), vec3(0.36, 0.33, 0.28), smoothstep(0.42, 0.52, yard));
         diffuseColor.rgb = mix(diffuseColor.rgb, turf, 0.6 * (1.0 - smoothstep(0.52, 0.58, yard)));
       } else {
         diffuseColor.rgb = vec3(0.23, 0.205, 0.21) * (0.9 + 0.2 * cityHash(floor(at / vec2(26.0, 19.0))));
       }
-      float south = smoothstep(1690.0, 1868.0, at.y + 70.0 * (cityNoise(at * 0.021) - 0.5));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.14, 0.31, 0.15), south);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.14, 0.31, 0.15), sfMeadow(at));
     }
     cityGlow = diffuseColor.rgb * (lamp * lit + NIGHT_AIR * air * cityNight);
     diffuseColor.rgb *= 1.0 - dim * cityNight;
@@ -650,6 +671,11 @@ const SUNK_COLOUR = /* glsl */ `
  * `distant` is for the squares over a kilometre away, some forty of them in one look: houses and
  * ground in one go, because four goes each is more draw calls than the whole game may have.
  */
+/**
+ * How far off a copy of a square is meant for. Half a kilometre away the houses still have windows,
+ * while a kerb or a lane line is less than a pixel.
+ */
+export type SfAway = 'close' | 'middle' | 'far';
 export type SfPart = 'houses' | 'landmarks' | 'streets' | 'land' | 'places' | 'distant';
 
 /** Those, and what is built over the model in the same light: see `alamo/victorians.ts`. */
@@ -685,9 +711,11 @@ const PARTS: Readonly<
 });
 
 /** Which part a face belongs to, from the first number of its `surface`. */
-export function sfPartOf(surface: number, distant = false): SfPart {
+export function sfPartOf(surface: number, away: SfAway = 'close'): SfPart {
   const landmark = surface >= SF_LANDMARK_SURFACE.plain && surface <= SF_LANDMARK_SURFACE.seats;
-  if (distant && !landmark) return 'distant';
+  if (!landmark && (away === 'far' || (away === 'middle' && surface >= SF_SURFACE.road))) {
+    return 'distant';
+  }
   if (surface < SF_SURFACE.road) return 'houses';
   if (surface < SF_SURFACE.ground) return 'streets';
   if (surface < SF_LANDMARK_SURFACE.plain) return 'land';

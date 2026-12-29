@@ -16,14 +16,12 @@ import { bakeEdgeHeight, BAKE } from './bake-edge.js';
 import { parkSolids } from './park-plan.js';
 import { parkletSolids } from './parklets.js';
 import {
-  bareHeightAt, inRegion, isOurs, kindAt, lotsOf, REGION, STREETS, toPlan, toWorld, type GroundKind, type Lot,
+  bareHeightAt, inRegion, kindAt, lotsOf, REGION, toPlan, toWorld, type GroundKind, type Lot,
 } from './plan.js'; // prettier-ignore
 import { solid } from './solids.js';
 
 /** How far a street stands over the ground it is laid on. */
 export const LIFT_M = 0.1;
-/** Where our streets run out over ground that others have laid theirs on. */
-export const OUTER_LIFT_M = 0.12;
 /** The model draws its ground three metres further than it is solid: `airport/ground.ts`. */
 const OVER_MODEL_M = 0.22;
 /** How far from the bake its own ground has become the hill's. */
@@ -50,8 +48,6 @@ export interface House {
 
 export interface Place {
   readonly grid: HeightGrid;
-  /** The ground others laid round ours, which our streets run out on. `null` for none. */
-  readonly outer: HeightGrid | null;
   readonly houses: readonly House[];
   /** Whether the ground here is ours to draw and to stand on. */
   isHere(x: number, z: number): boolean;
@@ -174,7 +170,7 @@ export function createPlace(beside: boolean): Place {
   const within = (x: number, z: number): boolean =>
     x >= minX && x <= maxX && z >= minZ && z <= maxZ;
   const isHere = (x: number, z: number): boolean =>
-    beside ? within(x, z) && !inBake(x, z) : inRegion(x, z) || isOurs(x, z);
+    beside ? within(x, z) && !inBake(x, z) : inRegion(x, z);
   const groundAt = (x: number, z: number): number =>
     within(x, z) ? gridHeight(grid, x, z) : land.groundAt(x, Math.max(SEAM_Z, z));
   const lift = (z: number): number =>
@@ -232,7 +228,6 @@ export function createPlace(beside: boolean): Place {
 
   return {
     grid,
-    outer: beside ? null : land.main,
     ramp,
     houses,
     isHere,
@@ -247,10 +242,6 @@ export function createPlace(beside: boolean): Place {
         const y = gridHeight(ramp, x, z);
         return x > REGION.minX && x < REGION.maxX && y > groundAt(x, z) ? y : null;
       }
-      if (!beside && !inRegion(x, z))
-        return land.main.z0 <= z
-          ? gridHeight(land.main, x, z) + OUTER_LIFT_M
-          : groundAt(x, z) + OUTER_LIFT_M;
       if (kind === 'yard' || kind === 'park') return groundAt(x, z) + (kind === 'park' ? 0.04 : 0);
       return groundAt(x, z) + lift(z);
     },
@@ -269,12 +260,3 @@ export function createPlace(beside: boolean): Place {
 /** The part of a plan that is on the ramps, which lie before the seam. */
 export const rampOf = (plan: Plan): Plan =>
   inside(plan, REGION.minX, REGION.maxX, REGION.minZ - RAMP_M, REGION.minZ);
-
-/** The strips past our own ground, west, east and south, that our streets still cross. */
-export function outerStrips(plan: Plan): readonly Plan[] {
-  return [
-    inside(plan, STREETS.minX, REGION.minX, GRID_Z0, REGION.maxZ),
-    inside(plan, REGION.maxX, STREETS.maxX, GRID_Z0, REGION.maxZ),
-    inside(plan, REGION.minX, REGION.maxX, REGION.maxZ, STREETS.maxZ),
-  ].filter((piece) => piece.length > 0);
-}

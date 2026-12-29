@@ -36,6 +36,15 @@ export interface Region {
   readonly frame: Frame | null;
 }
 
+export interface Fences {
+  /** Whether one stands where the first of these ends and the second begins. */
+  between(label: number, other: number): boolean;
+  /** Whether the line between the two runs under the houses, where a metre more or less is nothing. */
+  isHidden(label: number, other: number): boolean;
+  /** Whether a cell has a house on it, which is fence enough. */
+  isBuilt(cell: number): boolean;
+}
+
 export interface LandMap {
   /** Cells to a square of the survey, each way. */
   readonly perCol: number;
@@ -45,11 +54,33 @@ export interface LandMap {
   /** Row by row from the south, an index into `regions`. */
   readonly cells: Uint16Array;
   readonly regions: readonly Region[];
+  /** What a wooden fence is put up round, or null. */
+  readonly fences: Fences | null;
+  /** The cell a point, in metres, is in, or -1 off the map. */
+  cellAt(x: number, y: number): number;
+  /** The middle of a cell, in metres. */
+  placeOf(cell: number): MapPoint;
+  /** Visits every cell inside an odd number of the rings, which are in metres. */
+  cover(rings: readonly (readonly MapPoint[])[], visit: (cell: number) => void): void;
+  /** Makes room for one more thing the ground can be, and says its number. */
+  add(region: Region): number;
   /** Whether a point, in metres, is in the sea. */
   isSea(x: number, y: number): boolean;
   /** Puts a deck in the water under a street. */
   bridge(line: readonly MapPoint[], halfM: number): void;
+  /** Makes a forecourt along a street of what nothing is known of, up to `halfM` from its middle. */
+  pave(line: readonly MapPoint[], halfM: number): void;
 }
+
+/** The `detail` of paving that is only the pavement going on to the house. */
+export const FORECOURT = 1;
+/**
+ * And the `detail` of what the map has nothing to say of, where `outer/bake/yards.ts` has worked
+ * it out: a block's back yards, with a frame round the block as wide as two rows of lots, or tar
+ * and concrete with no garden. 0 is for the shader to guess, as it does all over the model.
+ */
+export const YARDS = 1;
+export const LOTS = 2;
 
 const PLAIN: Region = Object.freeze({ kind: null, detail: 0, frame: null });
 
@@ -99,7 +130,32 @@ export function mapLand(
   }
   sweep(cells, width, height, LEAST_M2 / (cellX * cellY));
 
+  /** Visits every cell within `halfM` of a line, and a bit past its ends. */
+  const along = (line: readonly MapPoint[], halfM: number, visit: (cell: number) => void): void => {
+    line.slice(1).forEach((to, index) => {
+      const from = line[index]!;
+      const length = Math.hypot(to.x - from.x, to.y - from.y);
+      if (length === 0) {
+        return;
+      }
+      // Half a width past either end, so that no wedge is left out at a bend.
+      const [ux, uy] = [((to.x - from.x) / length) * halfM, ((to.y - from.y) / length) * halfM];
+      const ring = [
+        { x: colOf(from.x - ux + uy), y: rowOf(from.y - uy - ux) },
+        { x: colOf(to.x + ux + uy), y: rowOf(to.y + uy - ux) },
+        { x: colOf(to.x + ux - uy), y: rowOf(to.y + uy + ux) },
+        { x: colOf(from.x - ux - uy), y: rowOf(from.y - uy + ux) },
+      ];
+      fill([ring], width, height, visit);
+    });
+  };
+  const cellAt = (x: number, y: number): number => {
+    const col = Math.floor(colOf(x));
+    const row = Math.floor(rowOf(y));
+    return col >= 0 && col < width && row >= 0 && row < height ? row * width + col : -1;
+  };
   const deck = regionOf({ kind: 'pier', detail: 0, rings: [] });
+  const forecourt = regions.push({ kind: 'paving', detail: FORECOURT, frame: null }) - 1;
   return {
     perCol,
     perRow,
@@ -107,31 +163,29 @@ export function mapLand(
     height,
     cells,
     regions,
+    fences: null,
+    cellAt,
+    placeOf: (cell) => ({
+      x: survey.minX * horizontalScale + ((cell % width) + 0.5) * cellX,
+      y: survey.minY * horizontalScale + (Math.floor(cell / width) + 0.5) * cellY,
+    }),
+    cover: (rings, visit) => {
+      const inCells = rings.map((ring) => ring.map(({ x, y }) => ({ x: colOf(x), y: rowOf(y) })));
+      fill(inCells, width, height, visit);
+    },
+    add: (region) => regions.push(region) - 1,
     isSea(x, y) {
-      const col = Math.floor(colOf(x));
-      const row = Math.floor(rowOf(y));
-      return col >= 0 && col < width && row >= 0 && row < height && isWet(row * width + col);
+      const cell = cellAt(x, y);
+      return cell >= 0 && isWet(cell);
     },
     bridge(line, halfM) {
-      line.slice(1).forEach((to, index) => {
-        const from = line[index]!;
-        const length = Math.hypot(to.x - from.x, to.y - from.y);
-        if (length === 0) {
-          return;
-        }
-        // Half a width past either end, so that no wedge of water is left at a bend.
-        const [ux, uy] = [((to.x - from.x) / length) * halfM, ((to.y - from.y) / length) * halfM];
-        const ring = [
-          { x: colOf(from.x - ux + uy), y: rowOf(from.y - uy - ux) },
-          { x: colOf(to.x + ux + uy), y: rowOf(to.y + uy - ux) },
-          { x: colOf(to.x + ux - uy), y: rowOf(to.y + uy + ux) },
-          { x: colOf(from.x - ux - uy), y: rowOf(from.y - uy + ux) },
-        ];
-        fill([ring], width, height, (cell) => {
-          if (isWet(cell)) {
-            cells[cell] = deck;
-          }
-        });
+      along(line, halfM, (cell) => {
+        if (isWet(cell)) cells[cell] = deck;
+      });
+    },
+    pave(line, halfM) {
+      along(line, halfM, (cell) => {
+        if (cells[cell] === 0) cells[cell] = forecourt;
       });
     },
   };

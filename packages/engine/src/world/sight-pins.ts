@@ -3,8 +3,10 @@
 import { mapArt } from '../airport/map-art.js';
 import { VIEW_TURN } from '../district/park-plan.js';
 import { PARK, toWorld } from '../district/plan.js';
+import { AREAS } from '../outer/areas/index.js';
+import { ALL_PARKS } from '../outer/parks.js';
 import type { MapPin } from '../ui/map-pins.js';
-import { LANDMARKS, PARKS } from './sf-sights.js';
+import { LANDMARKS } from './sf-sights.js';
 
 /** A park begins at its first tree, and a tower is seen from the other side of the street. */
 const PARK_NEAR_M = 25;
@@ -57,7 +59,7 @@ const WATERFRONT: readonly MapPin[] = Object.freeze([
 ]);
 
 export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
-  ...PARKS.map(({ id, name, x, z, stand, sign }) =>
+  ...ALL_PARKS.map(({ id, name, x, z, stand, sign }) =>
     Object.freeze({
       id: `park ${id}`,
       name,
@@ -83,6 +85,16 @@ export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
     }),
   ),
   ...WATERFRONT,
+  ...Object.values(AREAS).flatMap(({ places }) =>
+    places.map((place) =>
+      Object.freeze({
+        ...place,
+        id: `landmark ${place.name}`,
+        kind: 'landmark' as const,
+        nearM: LANDMARK_NEAR_M,
+      }),
+    ),
+  ),
   Object.freeze({
     id: 'airport',
     name: 'SFO Airport',

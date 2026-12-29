@@ -68,6 +68,8 @@ const GUTTER_M = 0.7;
 const SEAM_LAP_M = 0.6;
 /** And how far above the highest tar, which has to outlast the rounding of `city.bin`. */
 const SEAM_LIFT_M = 0.03;
+/** And a corner over the two streets it lies between, or their edges show as a line round it. */
+const CORNER_LAP_M = 0.03;
 /** Looked at this often, to see whether a kerb has run out into another street. */
 const SEAM_M = 1;
 const TAR_CELL_M = 16;
@@ -142,7 +144,8 @@ export function layRoads(
   isSea?: (x: number, y: number) => boolean,
 ): SfRibbons {
   const ground = groundOf(terrain);
-  const clearanceM = clearanceOf(buildings, terrain, horizontalScale);
+  terrain.computeBoundingBox();
+  const clearanceM = clearanceOf(buildings, terrain.boundingBox!, horizontalScale);
   const normal = new Vector3();
   const isWet =
     isSea ??
@@ -153,6 +156,30 @@ export function layRoads(
       ? 0
       : clearanceM(x / horizontalScale, y / horizontalScale),
   );
+  return { plan, ...ribbonsOf(plan, ground, horizontalScale) };
+}
+
+/**
+ * Lays a plan that has been worked out already, on as much of the land as is passed in. What runs
+ * past its edge is cut off there, so a plan can be laid a piece of land at a time.
+ *
+ * @param isNear Which streets to bother with. The rest still count for how high the others lie.
+ */
+export function layPlan(
+  plan: StreetPlan,
+  terrain: BufferGeometry,
+  horizontalScale: number,
+  isNear: (street: Street) => boolean = () => true,
+): Omit<SfRibbons, 'plan'> {
+  return ribbonsOf(plan, groundOf(terrain), horizontalScale, isNear);
+}
+
+function ribbonsOf(
+  plan: StreetPlan,
+  ground: Ground,
+  horizontalScale: number,
+  isNear: (street: Street) => boolean = () => true,
+): Omit<SfRibbons, 'plan'> {
   const surface: Ground = {
     at: (x, y, into) => ground.at(x / horizontalScale, y / horizontalScale, into),
     cut: (outer) => {
@@ -171,6 +198,9 @@ export function layRoads(
   const paths = new Ribbon(horizontalScale);
 
   plan.streets.forEach((street, order) => {
+    if (!isNear(street)) {
+      return;
+    }
     const layer = (order % LAYERS) * LAYER_M;
     const line = centreLine(street);
     if (street.footpath) {
@@ -226,7 +256,7 @@ export function layRoads(
     flags: ROAD_FLAG.divided,
   };
   for (const street of plan.streets) {
-    if (street.footpath) {
+    if (street.footpath || !isNear(street)) {
       continue;
     }
     for (const section of centreLine(street)) {
@@ -245,6 +275,9 @@ export function layRoads(
   // The tar between a square corner and the curve its kerb really takes.
   for (const { corner, from, to } of plan.corners) {
     const cut = Math.hypot(from.x + to.x - corner.x * 2, from.y + to.y - corner.y * 2) / 4;
+    const lap = CORNER_LAP_M / CORNER_M;
+    const [alongX, alongY] = [(from.x - corner.x) * lap, (from.y - corner.y) * lap];
+    const [upX, upY] = [(to.x - corner.x) * lap, (to.y - corner.y) * lap];
     const lift = ROAD_LIFT_M + LAYERS * LAYER_M;
     const add = (x: number, y: number, acrossM: number): Corner => ({
       x,
@@ -258,15 +291,17 @@ export function layRoads(
       },
     });
     roads.begin();
-    const middle = add(corner.x, corner.y, CORNER_HALF_M - cut);
+    const middle = add(corner.x - alongX - upX, corner.y - alongY - upY, CORNER_HALF_M - cut);
     let last: Corner | undefined;
     for (let step = 0; step <= CORNER_STEPS; step += 1) {
       const t = step / CORNER_STEPS;
       const near = (1 - t) ** 2;
       const far = t ** 2;
+      // The two ends slide out over the tar, and all between stays where the kerb is.
+      const [isFirst, isLast] = [step === 0 ? 1 : 0, step === CORNER_STEPS ? 1 : 0];
       const here = add(
-        corner.x + (from.x - corner.x) * near + (to.x - corner.x) * far,
-        corner.y + (from.y - corner.y) * near + (to.y - corner.y) * far,
+        corner.x + (from.x - corner.x) * near + (to.x - corner.x) * far - upX * isFirst - alongX * isLast, // prettier-ignore
+        corner.y + (from.y - corner.y) * near + (to.y - corner.y) * far - upY * isFirst - alongY * isLast, // prettier-ignore
         CORNER_HALF_M,
       );
       if (last !== undefined) {
@@ -275,7 +310,7 @@ export function layRoads(
       last = here;
     }
   }
-  return { plan, roads: roads.build(), paths: paths.build() };
+  return { roads: roads.build(), paths: paths.build() };
 }
 
 /** Says how far inside the tar of any street but one a point is, or less than 0. */
@@ -862,12 +897,11 @@ function leftOf(outline: readonly MapPoint[], from: MapPoint, to: MapPoint): rea
 }
 
 /** How far a point is from the nearest building, or 0 inside one and off the edge of the land. */
-function clearanceOf(
+export function clearanceOf(
   buildings: readonly BufferGeometry[],
-  terrain: BufferGeometry,
+  { min, max }: { readonly min: MapPoint; readonly max: MapPoint },
   horizontalScale: number,
 ): (x: number, y: number) => number {
-  const { min, max } = terrain.boundingBox!;
   const cell = CLEARANCE_CELL_M / horizontalScale;
   const cols = Math.ceil((max.x - min.x) / cell) + 1;
   const rows = Math.ceil((max.y - min.y) / cell) + 1;

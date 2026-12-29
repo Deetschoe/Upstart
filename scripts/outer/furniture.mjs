@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+/**
+ * Plants the streets and parks round the bought model, and stands their lamps and benches.
+ *
+ *   node scripts/outer/furniture.mjs            write content/sf/outer/furniture.bin
+ *   node scripts/outer/furniture.mjs --check    write nothing, and fail if that is out of date
+ *
+ * The same rules as `scripts/sf-furniture.mjs`, over the squares `bake.mjs` made, nine at a time.
+ * The gardens inside the blocks get their trees from `outer/bake/yard-trees.ts`.
+ * What an area of `outer/areas/` keeps bare stays bare. Run it after every bake of the squares.
+ */
+import { readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { createServer } from 'vite';
+
+import { readCity } from '../sf-read-city.mjs';
+
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
+const FOLDER = 'content/sf/outer';
+const OUT = join(ROOT, FOLDER, 'furniture.bin');
+/** What it may cost to download. It comes in the background, after the city can be played in. */
+const MOST_BYTES = 700_000;
+const BLOCK = 3;
+
+const vite = await createServer({
+  root: ROOT,
+  configFile: false,
+  appType: 'custom',
+  logLevel: 'error',
+  cacheDir: join(tmpdir(), 'upstart-outer-furniture'),
+  optimizeDeps: { noDiscovery: true },
+  server: { middlewareMode: true, hmr: false, ws: false },
+});
+try {
+  const load = (path) => vite.ssrLoadModule(`/packages/engine/src/${path}`);
+  const { planFurniture } = await load('world/sf-furniture-plan.ts');
+  const { plantYards } = await load('outer/bake/yard-trees.ts');
+  const codec = await load('world/sf-furniture.ts');
+  const { isKeptBare } = await load('outer/areas/index.ts');
+  const { boxOf, isInBox, squareAt, squareName } = await load('outer/ground.ts');
+  const { squares } = JSON.parse(await readFile(join(ROOT, FOLDER, 'index.json'), 'utf8'));
+
+  const blocks = new Map();
+  for (const name of Object.keys(squares)) {
+    const [col, row] = name.split('_').map(Number);
+    const key = `${Math.floor(col / BLOCK)}_${Math.floor(row / BLOCK)}`;
+    blocks.set(key, [...(blocks.get(key) ?? []), { col, row }]);
+  }
+  const items = [];
+  for (const block of blocks.values()) {
+    const files = block.map((square) => `${FOLDER}/${squareName(square)}.bin`);
+    const city = await readCity(ROOT, files);
+    if (city.count === 0) continue;
+    const boxes = new Map(block.map((square) => [squareName(square), boxOf(square)]));
+    for (const item of [...planFurniture(city, [], []), ...plantYards(city)]) {
+      const box = boxes.get(squareName(squareAt(item.x, item.z)));
+      if (box === undefined || !isInBox(box, item.x, item.z)) continue;
+      if (!isKeptBare(item.x, item.z)) items.push(item);
+    }
+  }
+  const bytes = Buffer.from(await codec.encodeFurniture(items));
+  const counts = Object.entries(codec.SF_FURNITURE).map(
+    ([name, kind]) => `${items.filter((item) => item.kind === kind).length} ${name}`,
+  );
+  console.log(`${counts.join(', ')}: ${(bytes.byteLength / 1000).toFixed(0)} kB`);
+  if (bytes.byteLength > MOST_BYTES) {
+    throw new Error(`furniture.bin would be ${bytes.byteLength} bytes, over ${MOST_BYTES}.`);
+  }
+  if (process.argv.includes('--check')) {
+    const old = await readFile(OUT).catch(() => null);
+    if (old === null || !old.equals(bytes)) {
+      console.error(
+        `${FOLDER}/furniture.bin is out of date. Run: node scripts/outer/furniture.mjs`,
+      );
+      process.exitCode = 1;
+    }
+  } else {
+    await writeFile(OUT, bytes);
+  }
+} finally {
+  await vite.close();
+}

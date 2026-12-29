@@ -4,7 +4,8 @@
  * The shapes are the real ones (`./map-data.ts`), packed as small steps from corner to corner.
  */
 
-import { EAST_COAST, SEAM_Z, SOUTH_COAST_Z, WEST_COAST } from '../airport/land.js';
+import { EAST_COAST, SOUTH_COAST_Z, WEST_COAST } from '../airport/land.js';
+import { FOOT_Z, MODEL_BOX, OUTER_BOX, SUNSET_FOOT_Z } from '../outer/ground.js';
 import { bytesOf } from './relief.js';
 import { ROUND_SHAPES, ROUND_STEP_M } from './map-data.js';
 
@@ -56,25 +57,32 @@ export function readRound(packed = ROUND_SHAPES): readonly RoundShape[] {
   return shapes;
 }
 
-/** The model of the city, and how far in from its edge there is something to stand on. */
-const CITY = Object.freeze({ minX: -3031, maxX: 3733, minZ: -2957 });
+/** How far in from the edge of the city there is something to stand on. */
 const INSIDE_M = 45;
+/** Behind the Sunset the fog turns everybody round (`../district/edge.ts`). */
+const SUNSET_EDGE_Z = 2250;
 
 type Coast = readonly (readonly [number, number])[];
 
-/** The ground one can go to, as a ring of `x, z`: the model, and the land down to the airport. */
+const isSouth = ([, z]: readonly [number, number]): boolean => z > FOOT_Z && z < SOUTH_COAST_Z;
+
+/**
+ * The ground one can go to, as a ring of `x, z`: the city from the ocean to the Bay, and the land
+ * down to the airport. In the north, the east and the west it runs over water, which is painted
+ * alike on both sides of it.
+ */
 export const REACH: readonly number[] = Object.freeze([
-  CITY.minX, CITY.minZ, CITY.maxX, CITY.minZ, CITY.maxX, SEAM_Z,
-  ...EAST_COAST.filter(([, z]) => z < SOUTH_COAST_Z).flat(),
+  OUTER_BOX.minX, OUTER_BOX.minZ, OUTER_BOX.maxX, OUTER_BOX.minZ, OUTER_BOX.maxX, FOOT_Z,
+  coastAt(EAST_COAST, FOOT_Z), FOOT_Z, ...EAST_COAST.filter(isSouth).flat(),
   coastAt(EAST_COAST), SOUTH_COAST_Z, coastAt(WEST_COAST), SOUTH_COAST_Z,
-  ...WEST_COAST.filter(([, z]) => z < SOUTH_COAST_Z).reverse().flat(),
-  CITY.minX, SEAM_Z,
+  ...WEST_COAST.filter(isSouth).reverse().flat(),
+  MODEL_BOX.minX, FOOT_Z, MODEL_BOX.minX, SUNSET_FOOT_Z, OUTER_BOX.minX, SUNSET_FOOT_Z,
 ]); // prettier-ignore
 
-/** The side of it where land goes on, down the west and along the south: there it fades out. */
+/** The side of it where land goes on, behind the Sunset and along the south: there it fades out. */
 export const REACH_FADES: readonly number[] = Object.freeze([
-  CITY.minX, CITY.minZ, CITY.minX, SEAM_Z,
-  ...WEST_COAST.filter(([, z]) => z > SEAM_Z && z < SOUTH_COAST_Z).flat(),
+  -7900, SUNSET_FOOT_Z, MODEL_BOX.minX, SUNSET_FOOT_Z, MODEL_BOX.minX, FOOT_Z,
+  ...WEST_COAST.filter(isSouth).flat(),
   coastAt(WEST_COAST), SOUTH_COAST_Z, coastAt(EAST_COAST), SOUTH_COAST_Z,
 ]); // prettier-ignore
 
@@ -93,10 +101,10 @@ const clamp = (value: number, min: number, max: number): number =>
 /** The place itself, or the nearest one to it that can be gone to. */
 export function reachableNear(x: number, z: number): { readonly x: number; readonly z: number } {
   const inCity = {
-    x: clamp(x, CITY.minX + INSIDE_M, CITY.maxX - INSIDE_M),
-    z: clamp(z, CITY.minZ + INSIDE_M, SEAM_Z),
+    x: clamp(x, OUTER_BOX.minX + INSIDE_M, OUTER_BOX.maxX - INSIDE_M),
+    z: clamp(z, OUTER_BOX.minZ + INSIDE_M, x < MODEL_BOX.minX ? SUNSET_EDGE_Z : FOOT_Z),
   };
-  if (z <= SEAM_Z) return inCity;
+  if (z <= FOOT_Z) return inCity;
   const southZ = Math.min(z, SOUTH_COAST_Z - INSIDE_M);
   return {
     x: clamp(

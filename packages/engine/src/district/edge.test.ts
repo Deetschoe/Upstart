@@ -123,14 +123,14 @@ describe('the water round the city', () => {
 });
 
 describe('the west of the city', () => {
-  it('brings round whoever leaves by it, and nobody anywhere else', () => {
+  it('goes on to the ocean, and brings round whoever leaves the land there', () => {
     let at = { x: -2950, z: 300 };
     let heading = -Math.PI / 2;
     let least = Infinity;
-    for (let t = 0; t < 30; t += HOUR_STEP) {
+    for (let t = 0; t < 300; t += HOUR_STEP) {
       at = {
-        x: at.x + Math.sin(heading) * 6 * HOUR_STEP,
-        z: at.z + Math.cos(heading) * 6 * HOUR_STEP,
+        x: at.x + Math.sin(heading) * 30 * HOUR_STEP,
+        z: at.z + Math.cos(heading) * 30 * HOUR_STEP,
       };
       const turned = turnedBack(at.x, at.z, heading, HOUR_STEP, false, CITY_PARTS);
       if (turned !== null) {
@@ -139,10 +139,23 @@ describe('the west of the city', () => {
       }
       least = Math.min(least, at.x);
     }
-    expect(least).toBeGreaterThan(-3027);
-    expect(at.x).toBeGreaterThan(-2950);
-    // The freeway, the water front, and the laid streets behind Dolores Park.
-    for (const [x, z] of [[1010, 9000], [3700, -900], [-900, 2900], [0, -2950]] as const) {
+    // Past the end of the land, which is at -8300, and not out of sight of it.
+    expect(least).toBeLessThan(-8700);
+    expect(least).toBeGreaterThan(-9250);
+    // The freeway, the water front, the laid streets behind Dolores Park, the park and the piers.
+    const free = [
+      [1010, 9000],
+      [3700, -900],
+      [-900, 2900],
+      [0, -2950],
+      [-5000, 1100],
+      [-7900, 900],
+      [-8300, -200],
+      [-5150, -3200],
+      [400, -3400],
+      [3000, 3300],
+    ] as const;
+    for (const [x, z] of free) {
       expect(turnedBack(x, z, 0, HOUR_STEP, false, CITY_PARTS)).toBeNull();
       expect(keptInside({ x, z }, CITY_PARTS)).toEqual({ x, z });
     } // prettier-ignore

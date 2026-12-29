@@ -178,15 +178,15 @@ missing road and pavement on the model's own land, and `BARE` in `plan.ts` lists
 `render/edge-fog.ts` adds the bank to three's own fog chunks, so it is not a thing in the scene and costs
 no draw call. That bank is only in the exponential fog, the Mission's; the city's is linear and has the one in
 `bay/fog.ts`, worked out first, so that what is lost in it is not shaded. In the bank the
-low sky goes too (`SKY_INK.haze`), or the roofs it hides would stand out against the blue. The west of the
-city ends the same way (`CITY_PARTS`). Out on the water people are brought round too, with no fog, before they
-come near the far shores, which are only painted.
+low sky goes too (`SKY_INK.haze`), or the roofs it hides would stand out against the blue. The city ends the
+same way in the south (`CITY_PARTS`); in the west and north it ends at the water. Out there people are brought round
+too, with no fog, before they come near the far shores, which are only painted.
 
 **What is round the city is `bay/`.** `far-land.ts` is the hills, islands, bridges and lamps of the whole Bay
 Area: three draws and about 12,000 triangles, with their depth folded in behind the world's, so that the world
 always stands in front. The land comes right after the sky and its see-through sheets of fog after the world. `scripts/bay-round.mjs` makes its two data files, the hills
 from USGS 3DEP and the map from Census shore lines and roads, with the parks from OpenStreetMap. The fog over
-the southern and western hills (`fog.ts`) is not a thing in the scene. It is a layer with a place, a depth and
+the southern hills and Twin Peaks (`fog.ts`) is not a thing in the scene. It is a layer with a place, a depth and
 a top, and the shaders of the houses, the ground, the cars and the hills each work out how much of it lies
 before them. So it covers nothing twice, a hill taller than it is an island in it, and driving in is the same
 thing from closer.
@@ -280,7 +280,8 @@ The city is drawn by several small programs, not one large one: houses, landmark
 places (`SfPart` in `render/sf-shader.ts`; `world/sf-parts.ts` sorts each square's triangles by
 part). As one program it took about 150 ms a frame downtown at 2880x1800 on an M2 Pro, as five about
 11 ms, with the same picture. Squares from 1.5 km away are drawn in one go by a sixth, `distant`,
-because every part is a draw call for every square in view.
+and twelve of them at a time (`world/sf-skyline.ts`), because every part is a draw call for every square in
+view.
 
 `world/sf-files.ts` downloads them, starting from the menu when Online Mode is chosen, and
 `world/sf-preview.ts` puts them in the scene. If they are missing or were made for another
@@ -289,9 +290,61 @@ Mission never asks for any of this.
 
 Traffic lanes come from `scripts/traffic/bake-lanes.mjs`, which writes `traffic/lanes-mission.ts` (from
 OpenStreetMap) and `traffic/lanes-city.ts` (from the plan the city's streets are drawn by). Each is its own chunk and only the
-one for the world on screen is loaded. `traffic/lanes-city.test.ts` holds the lanes against `city.bin`
+one for the world on screen is loaded. The streets round the model are in `content/sf/outer/lanes.txt` with
+the model's own, joined into one net, and take its place when the city's outer files are there. `traffic/lanes-city.test.ts` holds the lanes against `city.bin`
 itself: at least 99.5% of their length on drawn tar for the whole width of a car, none of it in a
 house, and every junction reachable. It fails when one script is run without the other.
+
+### The rest of the city
+
+The model ends at Fort Mason, the Panhandle and 17th Street. What lies round it, to the piers, the ocean and Cesar
+Chavez, is `outer/`: 290 more squares of 500 m, made from open data by the same code that dresses the model, so
+that the shaders, the walls, the lanes and the map treat them alike. `scripts/outer/` makes them:
+
+| Script                     | Does                                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| `terrain.mjs`              | Heights from USGS 3DEP, on the model's own grid cut in four, equal to it along its edges |
+| `houses.mjs`               | Outlines and heights of buildings from DataSF (`ynuv-fyni`), less the ones the model has |
+| `seams.mjs`                | Where the model's streets stop, and how high and wide they are there                     |
+| `bake.mjs`                 | `content/sf/outer/`: a near file and a ground file per square, a far file for every nine |
+| `furniture.mjs`, `map.mjs` | Trees, lamps and benches in one file; what the map draws in another                      |
+
+After a bake come `furniture.mjs`, `map.mjs` and `scripts/traffic/bake-lanes.mjs whole`, in this order. `outer/city.ts` fetches
+the coarse ground and the index first, then near squares within 1150 m, which it gives back at 1450 m, and far
+files within 4300 m. The ground of a square is asked for before its houses (`outer/height-tiles.ts` keeps the last few), and a jump on the map waits behind the fade until it is there. Where
+none is loaded the coarse ground answers, so there is a floor everywhere.
+
+Only the index, the coarse ground and the ground beside the player load behind the loading screen. The far files, the map's file,
+`lanes.txt` and the outer furniture come once the game is open, so a layer that needs one of them must do without at first.
+
+**What is inside a block** is `layYards` in `outer/bake/yards.ts`: stone from the kerb to the front doors, gardens
+behind homes, lots behind sheds, turf where nobody built. It writes them on the land map of `world/sf-land-map.ts`,
+and `cutLand` puts a fence wherever a garden meets a pavement. The beds, decks and lots are painted by
+`render/sf-ground-shader.ts` from the number on the land (`YARDS_MARK`, `LOTS_MARK`, `FENCE_MARK`), at no draw call.
+The trees behind the houses are `outer/bake/yard-trees.ts`. `outer/districts.ts` says what colours a part of town is
+painted in.
+
+**A street that crosses the edge has one owner on each side.** `outer/bake/plan.ts` bends ours onto the end of the
+model's, and lays an _apron_ inside the edge where the model stops short. `outer/seams.test.ts` measures the drawn
+tar on both sides of the line. The model lost the houses along its cut edge, so `houses.mjs` lists those too, in
+`content/osm/rim-houses.txt`, and `optimise-sf.mjs` puts them up inside the model. A house that reaches over the
+line is drawn by the side its middle is on and is solid on both. The model's streets that run along the line lie on
+`skirtOf` in `outer/bake/sheet.ts`, a strip of the land outside. So `optimise-sf.mjs` reads the heights and houses of
+the first two scripts: after either changes, bake the model first and then the squares.
+
+**To build a place by hand out there**, each area has a file in `outer/areas/`: `pier`, `fortmason`, `bridge`, `park`,
+`coast` and `south`. It is lists of outlines in the game's metres:
+
+- `houses`: no building whose middle is inside is put up. `streets`: no street or path is laid inside, and one from
+  outside ends at the line. `furniture`: no tree, lamp or bench.
+- `level`: ground made flat at `y`, back to what it was over `fadeM`. The points of the ground are 26 m by 19 m
+  apart, so stairs, walls and kerbs are for the area's own meshes.
+- `places`: names for the map's list and its search.
+
+Then `node scripts/outer/bake.mjs --area NAME`, which redoes the blocks of nine squares it touches, and the three scripts above.
+Whatever stands there after that is a world layer like any other: a folder of its own, walls through `collectBlockers`,
+ground through `landAt` where it is not the ground of the squares, and a line in the table of layers. Two areas
+must not list the same ground. `content/sf/outer/` is the output of the bake: never merge it, run the bake again.
 
 ### Companies
 

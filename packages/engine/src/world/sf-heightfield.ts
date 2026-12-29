@@ -123,9 +123,16 @@ export interface SfWalkPoint {
  *   cells it touches. Dropping it instead would punch a hole wherever the model is detailed,
  *   and a hole in the floor is a worse error than a decimetre of over-report.
  */
-export function bakeSfHeightfield(root: Object3D, cellM: number = SF_CELL_M): SfHeightfield {
+export function bakeSfHeightfield(
+  root: Object3D,
+  cellM: number = SF_CELL_M,
+  frame?: {
+    readonly min: { readonly x: number; readonly z: number };
+    readonly max: { readonly x: number; readonly z: number };
+  },
+): SfHeightfield {
   root.updateMatrixWorld(true);
-  const box = new Box3().setFromObject(root);
+  const box = frame ?? new Box3().setFromObject(root);
   const minX = box.min.x;
   const minZ = box.min.z;
   // `+ 1` so a point exactly on the far edge has a cell rather than falling off the end.

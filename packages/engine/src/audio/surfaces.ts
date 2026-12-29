@@ -1,6 +1,7 @@
 /** What is underfoot, and how often a foot comes down on it. */
 
-import { AIRPORT_Y, inlandAt, SEAM_Z, WATER_Y } from '../airport/land.js';
+import { AIRPORT_Y, inlandAt, WATER_Y } from '../airport/land.js';
+import { FOOT_Z } from '../outer/ground.js';
 import { isAirport } from '../airport/site.js';
 import { inverseLerpClamped, clamp } from '../core/math.js';
 import type { RoadLine, WorldKind } from '../runtime/world-layer.js';
@@ -72,10 +73,13 @@ export interface Underfoot {
   readonly roadM: number;
 }
 
+/** Lower than any street of the city, and what somebody stands on in the sea round it is lower. */
+export const SEA_FEET_Y = -0.5;
+
 export function surfaceUnder(at: Underfoot): StepCue {
   if (at.room !== null) return WOODEN.has(at.room) ? 'stepWood' : 'stepTile';
-  const isSouth = at.world === 'city' && at.z > SEAM_Z;
-  if (isSouth && at.y < WATER_Y + 0.6) return 'wade';
+  const isSouth = at.world === 'city' && at.z > FOOT_Z;
+  if (at.world === 'city' && at.y < (isSouth ? WATER_Y + 0.6 : SEA_FEET_Y)) return 'wade';
   const up = at.y - at.streetY;
   if (up > HIGH_ROOF_M) return 'stepMetal';
   if (up > ROOF_M) return 'stepGravel';

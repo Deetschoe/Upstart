@@ -8,6 +8,7 @@
 
 import { Mesh, type Fog, type PerspectiveCamera, type Scene } from 'three';
 
+import { FOOT_Z, OUTER_BOX } from '../outer/ground.js';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 
@@ -21,7 +22,7 @@ import {
   type ChunkGeometry,
 } from './chunk.js';
 import type { Ground } from './ground.js';
-import { GRID_X0, LAND_MAX_X, LAND_MAX_Z, SEAM_Z, smoothstep, WATER_Y } from './land.js';
+import { GRID_X0, LAND_MAX_X, LAND_MAX_Z, smoothstep, WATER_Y } from './land.js';
 import { Shape, SKIN } from './shape.js';
 
 /** The haze south of the city. Nearer than the model's own, because there is less to see. */
@@ -42,10 +43,10 @@ const HURRY_MS = 4;
 const HURRY_M = 700;
 const WATER = 0x3f8794;
 /**
- * The block the city model stands on, a metre inside its own walls. It comes without any sea, so
- * the water goes round it; under it there is none, because its low streets would be flooded.
+ * The city from the ocean to the Bay, which has its own sea where it has one (`outer/`), so the
+ * water goes round it; under it there is none, because its low streets would be flooded.
  */
-const CITY = Object.freeze({ minX: -3030, maxX: 3732, minZ: -2956, maxZ: SEAM_Z + 4 });
+const CITY = Object.freeze({ maxX: OUTER_BOX.maxX, minZ: OUTER_BOX.minZ, maxZ: FOOT_Z });
 /**
  * To the west there is none. The city goes on there, the Presidio and the Sunset and Daly City:
  * `bay/far-land.ts` has the land of it, under the fog, and the ocean that is really beyond it.
@@ -109,6 +110,7 @@ export function createPeninsula(
 ): Peninsula {
   const squares: Square[] = [];
   for (let cz = 0; cz < CHUNK_ROWS; cz += 1) {
+    if (chunkZ(cz + 1) <= FOOT_Z) continue;
     for (let cx = 0; cx < CHUNK_COLS; cx += 1) {
       squares.push({ cx, cz, mesh: null, farCount: 0, all: 0, distance: Infinity });
     }
@@ -166,7 +168,7 @@ export function createPeninsula(
   /** Distance from the camera to the nearest edge of a square. */
   function reach(square: Square, x: number, z: number): number {
     const minX = chunkX(square.cx);
-    const minZ = square.cz === 0 ? SEAM_Z : chunkZ(square.cz);
+    const minZ = Math.max(FOOT_Z, chunkZ(square.cz));
     const dx = Math.max(minX - x, 0, x - minX - CHUNK_M);
     const dz = Math.max(minZ - z, 0, z - chunkZ(square.cz) - CHUNK_M);
     return Math.hypot(dx, dz);
@@ -209,7 +211,7 @@ export function createPeninsula(
       const seen = haze(scene, x, z);
       water ??= layWater();
       water.visible = true;
-      if (z < SEAM_Z - seen - 300) {
+      if (z < FOOT_Z - seen - 300) {
         for (const square of squares) drop(square);
         job = null;
         return;

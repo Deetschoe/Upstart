@@ -4,7 +4,8 @@ import {
   PARK, REGION, STREETS_EW, STREETS_NS, STREETS, toWorld, type Street,
 } from '../district/plan.js'; // prettier-ignore
 
-import { LAND_MAX_Z, SEAM_Z } from './land.js';
+import { FOOT_Z } from '../outer/ground.js';
+import { LAND_MAX_Z } from './land.js';
 import { createRoutes, FREEWAY_HALF } from './routes.js';
 import { GARAGE, DOOR_Z, FRONT_X, RUNWAY_HALF, RUNWAYS } from './site.js';
 
@@ -106,4 +107,4 @@ export function mapArt(): MapArt {
 }
 
 /** Whether a point is on the added land's half of the world. */
-export const isSouth = (z: number): boolean => z > SEAM_Z && z <= LAND_MAX_Z;
+export const isSouth = (z: number): boolean => z > FOOT_Z && z <= LAND_MAX_Z;

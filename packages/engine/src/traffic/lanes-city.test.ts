@@ -13,13 +13,15 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { createRoutes } from '../airport/routes.js';
 import { SF_SURFACE } from '../render/sf-shader.js';
 import { decodeSfGround, type SfGround } from '../world/sf-ground.js';
 import { createLaneGraph } from './lanes.js';
 import { LANES } from './lanes-city.js';
-import { decodeStreets, SLIP_ROAD, withRoadLines, type StreetMap } from './streets.js';
+import { decodeStreets, FREEWAY_JOIN, withRoadLines, type StreetMap } from './streets.js';
 
 const CITY = new URL('../../../../content/sf/city.bin', import.meta.url);
+const WHOLE = new URL('../../../../content/sf/outer/lanes.txt', import.meta.url);
 const GROUND = new URL('../../../../content/sf/ground.bin', import.meta.url);
 /** Half as wide as a car. */
 const HALF_M = 0.9;
@@ -159,13 +161,22 @@ describe('the streets of San Francisco', () => {
     expect(houses / all).toBeGreaterThan(0.1);
   });
 
-  it('is one network, with the way to the airport on it', () => {
-    const city = reachOf(map);
-    expect(city.reached).toBe(city.all);
-    const joined = withRoadLines(map, [SLIP_ROAD], ground.heightfield.heightAt);
-    const whole = reachOf(joined);
-    expect(whole.reached).toBe(whole.all);
-    expect(whole.all).toBeGreaterThan(city.all);
+  it('is one network', () => {
+    const { all, reached } = reachOf(map);
+    expect(reached).toBe(all);
+  });
+
+  it('is one network with the city round it, and the way to the airport on it', () => {
+    const { lines } = createRoutes();
+    const whole = withRoadLines(
+      decodeStreets(readFileSync(WHOLE, 'utf8')),
+      [...lines, FREEWAY_JOIN],
+      () => 0,
+    );
+    const { all, reached } = reachOf(whole);
+    expect(all).toBeGreaterThan(1.5 * reachOf(map).all);
+    // All but the few that are on a pier or behind a gate.
+    expect(reached).toBeGreaterThan(0.99 * all);
   });
 
   it('lets every lane go on to another', () => {

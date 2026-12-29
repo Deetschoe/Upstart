@@ -4,14 +4,29 @@
  */
 
 import type { RoadLine, WorldKind } from '../runtime/world-layer.js';
-import { decodeStreets, SLIP_ROAD, withRoadLines, type StreetMap } from './streets.js';
+import { decodeStreets, FREEWAY_JOIN, withRoadLines, type StreetMap } from './streets.js';
 
 const unpacked = new Map<WorldKind, Promise<StreetMap>>();
 
+/** The model's streets and all that lie round it, as one map. Too much to be in the game's code. */
+export const WHOLE_CITY_URL = '/content/sf/outer/lanes.txt';
+
+async function wholeCity(): Promise<StreetMap | null> {
+  try {
+    const response = await fetch(WHOLE_CITY_URL);
+    // A server without the file may well answer with a page, and that does not unpack.
+    return response.ok ? decodeStreets(await response.text()) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function unpack(world: WorldKind): Promise<StreetMap> {
-  const { LANES } =
-    world === 'mission' ? await import('./lanes-mission.js') : await import('./lanes-city.js');
-  return decodeStreets(LANES);
+  if (world === 'mission') {
+    return decodeStreets((await import('./lanes-mission.js')).LANES);
+  }
+  // The streets of the model alone are better than none.
+  return (await wholeCity()) ?? decodeStreets((await import('./lanes-city.js')).LANES);
 }
 
 export function loadStreetMap(world: WorldKind): Promise<StreetMap> {
@@ -70,7 +85,7 @@ export function createStreetsHere(
         streets:
           roads.length === 0
             ? bare.streets
-            : withRoadLines(bare.streets, [...roads, SLIP_ROAD], () => 0),
+            : withRoadLines(bare.streets, [...roads, FREEWAY_JOIN], () => 0),
       };
     }
     return joined.streets;

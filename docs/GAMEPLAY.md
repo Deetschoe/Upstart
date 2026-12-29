@@ -825,8 +825,8 @@ company list into; a new one fails its test until it has a type. What was chosen
 overlap become one with a number, parks and sights only when most of the city is in view, and pressing
 one goes closer. The companies of one building share one sign and its card lists them.
 
-**The map goes on past the game** to the Pacific, Marin, the East Bay and the airport. The first look is as
-near as it was; zooming out shows the rest. Where one cannot go is paler, under drawn fog, and its names
+**The map goes on past the game** to Marin, the East Bay and the airport. The first look is as
+near as it was; zooming out shows the rest. All of the city down to Cesar Chavez can be walked, out to the ocean. Where one cannot go is paler, under drawn fog, and its names
 are few. A press there puts the flag on the nearest place that can be reached. The phone's map has the same
 land.
 
@@ -834,9 +834,9 @@ land.
 The ones in the city take a waypoint like any place. Those outside it carry a small clock, and pressing one
 shows a train and **Coming soon**. There is no ride yet.
 
-**Parks and sights** are `world/sf-sights.ts`: 32 parks with their outlines, from OpenStreetMap and
-tested against it, 9 landmarks, and somewhere to stand in front of each. Only what the model has is
-there. City Hall and the places that can be walked into have a drawing of their own (`sign` in the entry);
+**Parks and sights** are `world/sf-sights.ts`: the parks with their outlines, from OpenStreetMap and
+tested against it, 9 landmarks, and somewhere to stand in front of each. Those outside the model, from Golden
+Gate Park to Warm Water Cove, are in `outer/parks.ts`. Only what is built is there. City Hall and the places that can be walked into have a drawing of their own (`sign` in the entry);
 the other landmarks share the tower. They stay under every other filter as well, small and pale, and
 give way to any sign they would touch.
 
@@ -1504,6 +1504,15 @@ Mission or to the airport. Cafés are spread over it, three of them near where y
 them, and here a place on the map can be gone to at once — see _The map_. The two other shops are only in the Mission. From there **Back to
 the whole city** in the pause menu, or a Waymore, returns you; from the airport, a Waymore or BART.
 
+### All of San Francisco
+
+Past the model the city goes on: the piers, Fort Mason and the Marina, the Presidio, the Richmond, Golden Gate
+Park, the Sunset down to the beach, Twin Peaks, the inner Mission, Potrero Hill and Dogpatch. Streets, houses and hills are
+where they are, from open data, and each district has its own walls: stucco over garages in the Sunset, bays and
+murals in the Mission, brick and sheds by the water in Dogpatch. It is one city, with no line to cross: cars, Waymores,
+walkers, the map and **Go here** work all over it. It is loaded as you come near, and going far at once waits
+behind the fade until the ground is there.
+
 ### Dolores Park and the edge of the Mission
 
 South of 17th, Valencia goes on to 24th: shops with awnings and names, bike lanes, parklets, painted
@@ -1520,8 +1529,8 @@ gently, on foot, in the air or at the wheel. There is no wall and no message.
 **In the city the fog is weather.** It comes over Twin Peaks and Mount Davidson, runs down this side of
 them in slow tongues and lies in the south, white by day, apricot at sunset and lit from below at night. The
 mast on the hill and the tops of the hills stand out of it. The freeway goes through it and comes out on the
-other side before the airport. At the last street in the west it closes, and turns people round as the
-Mission's does. Out over the Bay, flyers are brought round before they reach the islands or the far shores,
+other side before the airport. It closes past Cesar Chavez and the south of the Sunset, and turns people round as
+the Mission's does. In the west and north there is none: the city ends at the ocean and at the Golden Gate. Out over the Bay, flyers are brought round before they reach the islands or the far shores,
 which are there to be looked at. By day there is a frisbee going on the slope of the park, and a dog that never gets it.
 
 **Street art** hangs on the bare parts of side walls, on shutters and on roller doors: posters, letters,

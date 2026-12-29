@@ -31,8 +31,6 @@ export const PARKS: readonly Park[] = Object.freeze([
     outlines: [[-1486,392, -1483,395, -1217,353, -1250,166, -1514,209]] },
   { id: 'panhandle', name: 'The Panhandle', x: -2482, z: 727, stand: { x: -2481.5, z: 727.2, headingRad: 3.34 },
     outlines: [[-3031,766, -2968,755, -2920,755, -1925,595, -1911,678, -2926,841, -2943,840, -2945,853, -3031,867]] },
-  { id: 'golden-gate-park', name: 'Golden Gate Park', x: -3018, z: 1282, stand: { x: -3012, z: 1240, headingRad: 0.39 },
-    outlines: [[-3031,1367, -2992,1363, -3031,1116]] },
   { id: 'washington-square', name: 'Washington Square', x: 804, z: -2446, stand: { x: 803.7, z: -2445.8, headingRad: 5.11 },
     outlines: [[727,-2473, 730,-2452, 792,-2398, 864,-2409, 853,-2492]] },
   { id: 'yerba-buena', name: 'Yerba Buena Gardens', x: 1471, z: -650, stand: { x: 1471.2, z: -649.4, headingRad: 3.73 },
@@ -89,8 +87,6 @@ export const PARKS: readonly Park[] = Object.freeze([
     outlines: [[2897,1033, 2904,1028, 2965,1025, 3002,1126, 2975,1221, 2975,1282, 2939,1352, 2921,1346]] },
   { id: 'kimbell', name: 'Raymond Kimbell Park', x: -1408, z: -453, stand: { x: -1407.7, z: -452.2, headingRad: 1.77 },
     outlines: [[-1468,-543, -1361,-562, -1331,-373, -1458,-352, -1473,-393, -1480,-437, -1489,-443, -1491,-455, -1465,-459, -1472,-499, -1460,-501]] },
-  { id: 'presidio', name: 'The Presidio', x: -2771, z: -2105, stand: { x: -2700, z: -2250, headingRad: 2.36 },
-    outlines: [[-3031,-1318, -2403,-1476, -2431,-1709, -2460,-1709, -2459,-1796, -2442,-1795, -2530,-2510, -2585,-2523, -2628,-2554, -2681,-2619, -2698,-2666, -2693,-2733, -2671,-2784, -2646,-2817, -2577,-2880, -2585,-2957, -3031,-2957]] },
 ] as const);
 
 /** The ones `sf-landmarks.ts` builds, where it builds them. */

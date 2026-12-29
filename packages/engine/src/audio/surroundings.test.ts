@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SEAM_Z } from '../airport/land.js';
+import { FOOT_Z } from '../outer/ground.js';
 import { CAFE_SLOTS } from '../places/cafe-registry.js';
 import {
   AMBIENT_LOOPS,
@@ -64,7 +64,7 @@ describe('surfaceUnder', () => {
   });
 
   it('is wet at the bottom of the south shore', () => {
-    const shore = { ...street, world: 'city', z: SEAM_Z + 4000, y: -0.4, streetY: -0.4 } as const;
+    const shore = { ...street, world: 'city', z: FOOT_Z + 4000, y: -0.4, streetY: -0.4 } as const;
     expect(surfaceUnder({ ...shore, roadM: 500 })).toBe('wade');
   });
 });

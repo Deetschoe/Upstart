@@ -11,7 +11,8 @@
 
 import { reliefAt, reliefShare } from '../district/relief.js';
 
-import { FREEWAY_JOIN, SEAM_HEIGHTS, SEAM_STEP, SEAM_X0, STREET_JOINS, type Join } from './edge.js';
+import { FOOTHILLS } from './foothills.js';
+import { SEAM_HEIGHTS, SEAM_STEP, SEAM_X0 } from './edge.js';
 import { hash2 } from './hash.js';
 
 export { hash2 };
@@ -145,7 +146,21 @@ export function wildHeight(x: number, z: number): number {
   h += (AIRPORT_Y - h) * levelled(x, z);
   const inland = inlandAt(x, z);
   if (inland < 90) h = SEA_FLOOR_Y + (Math.max(h, 1.4) - SEA_FLOOR_Y) * smoothstep(-25, 90, inland);
-  return h;
+  const real = smoothstep(3300, 3500, z) * (1 - smoothstep(3760, 4060, z));
+  return real > 0 ? h + (foothillAt(x, z) - h) * real : h;
+}
+
+/** The true hills, where the city that was laid from open data ends. See `outer/`. */
+function foothillAt(x: number, z: number): number {
+  const { stepM, minX, minZ, cols, heights } = FOOTHILLS;
+  const rows = heights.length / cols;
+  const across = Math.min(cols - 1.001, Math.max(0, (x - minX) / stepM));
+  const down = Math.min(rows - 1.001, Math.max(0, (z - minZ) / stepM));
+  const at = Math.floor(down) * cols + Math.floor(across);
+  const [u, v] = [across % 1, down % 1];
+  const top = (heights[at] ?? 0) * (1 - u) + (heights[at + 1] ?? 0) * u;
+  const low = (heights[at + cols] ?? 0) * (1 - u) + (heights[at + cols + 1] ?? 0) * u;
+  return top * (1 - v) + low * v;
 }
 
 /** A road cut through the hills: how much of the ground here is its own, and at what height. */
@@ -183,22 +198,8 @@ export function gridHeight(grid: HeightGrid, x: number, z: number): number {
 export interface Land {
   readonly main: HeightGrid;
   readonly seam: HeightGrid;
-  readonly freewayJoin: HeightGrid;
-  readonly streetJoins: readonly HeightGrid[];
   /** Bare ground south of the seam, roads left out. */
   groundAt(x: number, z: number): number;
-}
-
-function joinGrid(join: Join): HeightGrid {
-  return {
-    x0: join.x0,
-    z0: join.z0,
-    dx: 10,
-    dz: 10,
-    cols: join.cols - 1,
-    rows: join.rows - 1,
-    node: (i, j) => join.heights[j * join.cols + i] ?? 0,
-  };
 }
 
 export function createLand(grade: Grading): Land {
@@ -247,8 +248,6 @@ export function createLand(grade: Grading): Land {
   return {
     main,
     seam,
-    freewayJoin: joinGrid(FREEWAY_JOIN),
-    streetJoins: STREET_JOINS.map(joinGrid),
     groundAt: (x, z) => gridHeight(z < GRID_Z0 ? seam : main, x, z),
   };
 }
