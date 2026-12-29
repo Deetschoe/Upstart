@@ -1,6 +1,7 @@
 /** Everything of the park that there is to be put up, and who is to be found where. */
 
 import { ACADEMY_POSTS, ACADEMY_SITE } from './academy.js';
+import { BISON_POSTS, BISON_SITE } from './bison.js';
 import { CONCOURSE_POSTS, CONCOURSE_SITE } from './concourse.js';
 import { DE_YOUNG_POSTS, DE_YOUNG_SITE } from './de-young.js';
 import type { Post, Trail } from './folk.js';
@@ -25,6 +26,7 @@ export const PARK_SITES: readonly ParkSite[] = Object.freeze([
   ...LAKE_BRIDGE_SITES,
   ...MEADOW_SITES,
   ...WEST_SITES,
+  BISON_SITE,
 ]);
 export const PARK_POSTS: readonly Post[] = Object.freeze([
   ...GLASSHOUSE_POSTS,
@@ -36,6 +38,7 @@ export const PARK_POSTS: readonly Post[] = Object.freeze([
   ...LAKE_POSTS,
   ...MEADOW_POSTS,
   ...WEST_POSTS,
+  ...BISON_POSTS,
 ]);
 export const PARK_TRAILS: readonly Trail[] = Object.freeze([
   { line: PROMENADE, isClosed: false, halfM: 4.6, hasWheels: true },

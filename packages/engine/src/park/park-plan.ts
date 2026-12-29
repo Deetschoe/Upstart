@@ -41,6 +41,10 @@ export const CAROUSEL = site(-3418.5, 74.8, 1221, 0);
 export const RINK = site(-3944, 73.6, 682, 0.3);
 export const DUTCH_MILL = site(-7938, 10.1, 940, 2.2);
 export const MURPHY_MILL = site(-7875.4, 8.6, 1544.6, -1.9);
+/** The brick house of whoever minded that mill. */
+export const COTTAGE = site(-7853, 0, 1526, -0.42);
+/** The way into the Botanical Garden. */
+export const GATE = site(-4500, 73, 1096, Math.PI);
 
 export const DE_YOUNG_SIZE = Object.freeze({ half: 72, deep: 76, high: 13 });
 /** Where its tower stands on the axes of the building. */
@@ -283,6 +287,15 @@ const BUILT: readonly Ring[] = Object.freeze([
   PAVILION_PLOT,
 ]);
 
+/** Where there is grass or a wood underfoot, as far as an animal minds. */
+export const isWild = (x: number, z: number): boolean =>
+  inThePark(x, z) &&
+  !BUILT.some((ring) => holds(ring, x, z)) &&
+  !holds(BOWL, x, z) &&
+  !holds(TEA_GARDEN_EDGE, x, z) &&
+  (!holds(LAKE_SHORE, x, z) || holds(STRAWBERRY_HILL, x, z)) &&
+  sideOf(PROMENADE, x, z) > 9;
+
 const [HILL_TOP_X, HILL_TOP_Z] = [-3404, 1003];
 
 /** What `outer/areas/park.ts` hands to the bake. */
@@ -295,7 +308,12 @@ const POOL_OF_ENCHANTMENT = boxAt(site(-4266, 794, 0, 0), -12, -12, 12, 12);
 
 export const PARK_OWNS = Object.freeze({
   // The two kiosks before the glass house, and the ticket booth in the middle of its gate.
-  houses: Object.freeze([...BUILT, TEA_GARDEN_EDGE, boxAt(CONSERVATORY, -16, 17, 18, 32)]),
+  houses: Object.freeze([
+    ...BUILT,
+    TEA_GARDEN_EDGE,
+    boxAt(CONSERVATORY, -16, 17, 18, 32),
+    boxAt(COTTAGE, -11, -12, 11, 12),
+  ]),
   streets: Object.freeze([
     CONSERVATORY_PLOT,
     boxAt(DE_YOUNG, -DE_YOUNG_SIZE.half, -DE_YOUNG_SIZE.deep, DE_YOUNG_SIZE.half, 0),
@@ -321,6 +339,11 @@ export const PARK_OWNS = Object.freeze({
     boxAt(DE_YOUNG, 8, 0, 72, 20),
     POOL_OF_ENCHANTMENT,
     boxAt(FALLS, -7, -60, 7, 8),
+    boxAt(FALLS, -14, -12, 14, 60),
+    // The mills need the wind, and are to be seen from the sea.
+    boxAt(DUTCH_MILL, -28, -16, 28, 52),
+    boxAt(MURPHY_MILL, -26, -16, 26, 46),
+    boxAt(GATE, -8, -14, 8, 14),
     // Before the gate of the tea garden, and round the ends of the bridges.
     [
       [-4438, 956],

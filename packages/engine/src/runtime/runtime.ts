@@ -103,6 +103,7 @@ import { createDrunkenness } from '../gameplay/drunk.js';
 import { headingToTarget, nearestInArc } from '../gameplay/melee.js';
 import { spawnItemCommands, type SpawnKind } from '../gameplay/spawn-item.js';
 import { createTrashField, type TrashField } from '../gameplay/trash.js';
+import { inThePark } from '../park/park-plan.js';
 import { createTileSurfaceProbe, type SurfaceProbe } from '../gameplay/trash-site.js';
 import { createWallet } from '../gameplay/wallet.js';
 import { createStory, EMPTY_VIEW, type Story, type StoryEvent } from '../gameplay/story.js';
@@ -1780,7 +1781,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const trash: TrashField = createTrashField({
     centreX: spawnX,
     centreZ: spawnZ,
-    surfaceAt,
+    // Nobody wheels his cart onto the footpaths of Golden Gate Park.
+    surfaceAt: (x, z) => (inThePark(x, z) ? 'yard' : surfaceAt(x, z)),
     keepFree: [...STORY_POSTS, ...stairSpots()],
   });
   // Contact is felt when the clip's fist gets there, which is when it is heard.

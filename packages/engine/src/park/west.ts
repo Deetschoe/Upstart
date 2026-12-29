@@ -15,7 +15,7 @@ import type { Blocker } from '../world/blockers.js';
 import type { Post, Trail } from './folk.js';
 import { createHelm, follow, lookedAt } from './helm.js';
 import { curved } from './laid.js';
-import { DUTCH_MILL, holds, MURPHY_MILL, outOf, POLO_FIELD, sideOf, TULIP_GARDEN, type Ring, type Site, type Spot2 } from './park-plan.js'; // prettier-ignore
+import { COTTAGE, DUTCH_MILL, holds, MURPHY_MILL, outOf, sideOf, TULIP_GARDEN, type Ring, type Site, type Spot2 } from './park-plan.js'; // prettier-ignore
 import {
   bench,
   ease,
@@ -321,7 +321,6 @@ function onGround(
   return [x, ground(x, z), z];
 }
 
-const COTTAGE: Site = Object.freeze({ x: -7853, y: 0, z: 1526, yawRad: -0.42 });
 const COTTAGE_WALLS: readonly Blocker[] = Object.freeze([
   layOut(COTTAGE, COTTAGE.yawRad).solid(-5, -7, 5, 7, 40),
 ]);
@@ -364,9 +363,13 @@ function* cottage(
 
 // prettier-ignore
 export const SPRECKELS: Ring = Object.freeze([
-  [-6578, 941.5], [-6535, 906], [-6523, 885.5], [-6484, 870], [-6466, 843], [-6448, 829], [-6454, 813],
-  [-6551, 821], [-6623, 810], [-6659, 817], [-6711, 814], [-6717, 826.5], [-6715, 860], [-6690.5, 878],
-  [-6710, 895], [-6707, 908], [-6655, 914], [-6639, 937], [-6626, 943.5],
+  [-6578.1, 941.5], [-6565.5, 933], [-6535.1, 905.7], [-6523, 885.5], [-6501.7, 881], [-6490.4, 875.4],
+  [-6483.8, 869.7], [-6473, 855.7], [-6466.4, 842.8], [-6451.7, 833.6], [-6448.2, 829.3], [-6448, 822],
+  [-6453.7, 812.9], [-6463.3, 810.1], [-6506, 816.5], [-6550.7, 820.9], [-6579.6, 819.1], [-6623.2, 810.4],
+  [-6658.7, 816.7], [-6699.1, 811.6], [-6706, 812], [-6710.8, 814.3], [-6716.7, 826.5], [-6715.1, 859.8],
+  [-6710.4, 865.3], [-6692.8, 873.2], [-6690.5, 878.3], [-6693.9, 884.5], [-6710.4, 894.8], [-6710.9, 900.7],
+  [-6706.6, 907.9], [-6702, 911.2], [-6694.6, 913.2], [-6667, 911.4], [-6655.1, 913.7], [-6647.5, 920.2],
+  [-6638.7, 936.8], [-6626.1, 943.5], [-6602, 945.1],
 ]);
 const YARD: Site = Object.freeze({ x: -6640, y: 41, z: 872, yawRad: 0 });
 const isOnSpreckels = (x: number, z: number): boolean =>
@@ -457,15 +460,35 @@ function* spreckels(host: WorldHost): Building<ParkPlace> {
     }
   });
   yield;
-  // The low rim of stone round the water, and the float that the turtles have for themselves.
-  for (let i = 0; i < SPRECKELS.length; i += 1) {
-    const [[ax, az], [bx, bz]] = [SPRECKELS[i]!, SPRECKELS[(i + 1) % SPRECKELS.length]!];
-    const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 7));
-    for (let k = 0; k < n; k += 1) {
-      const p = (t: number): Point => [ax + (bx - ax) * t - at.x, water - at.y + 0.02, az + (bz - az) * t - at.z]; // prettier-ignore
-      strut(b, p(k / n), p((k + 1) / n), 0.42, k % 2 === 0 ? PALE_STONE : paint(0xcfc4aa), 4);
+  // The low wall of stone round the water, broad enough to sit on.
+  const n = SPRECKELS.length;
+  const rim = SPRECKELS.map(([x, z], i): readonly [Point, Point] => {
+    const [p, q] = [SPRECKELS[(i + n - 1) % n]!, SPRECKELS[(i + 1) % n]!];
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    const [sx, sz] = [(q[1] - p[1]) / long, (p[0] - q[0]) / long];
+    const isIn = holds(SPRECKELS, x + sx, z + sz);
+    const [w, e] = isIn ? [-1, 1] : [1, -1];
+    const up = Math.min(water + 0.7, Math.max(water, host.groundAt(x + sx * w, z + sz * w)));
+    return [
+      [x + sx * w * 1.3 - at.x, up - at.y + 0.16, z + sz * w * 1.3 - at.z],
+      [x + sx * e * 0.5 - at.x, up - at.y + 0.16, z + sz * e * 0.5 - at.z],
+    ];
+  });
+  const sunk = ([x, y, z]: Point): Point => [x, y - 0.9, z];
+  rim.forEach(([p, q], i) => {
+    const [r, t] = rim[(i + 1) % n]!;
+    const wears = i % 2 === 0 ? PALE_STONE : paint(0xcfc4aa);
+    for (const [a, c, d, e] of [
+      [p, q, t, r],
+      [sunk(p), sunk(r), r, p],
+      [sunk(t), sunk(q), q, t],
+    ] as const) {
+      // prettier-ignore
+      // Whichever way round the shore was drawn, one of the two is to be seen.
+      b.quad(a, c, d, e, wears);
+      b.quad(e, d, c, a, wears);
     }
-  }
+  });
   const [fx, fz, fy] = [-6600 - at.x, 880 - at.z, water - at.y];
   b.tin(fx, fy - 0.1, fz, 1.9, 1.6, 0.34, paint(0x9a8f7c), { sides: 11 });
   for (let i = 0; i < 9; i += 1) {
@@ -477,10 +500,26 @@ function* spreckels(host: WorldHost): Building<ParkPlace> {
   }
   // The landing for the boats.
   const [dx, dz] = [DOCK[0] - at.x, DOCK[1] - at.z];
-  b.box(dx + 2, water - at.y + 0.02, dz - 5, 7, 0.16, 2, WOOD);
+  const wet = water - at.y;
+  for (let i = 0; i < 14; i += 1)
+    b.box(dx + 6, wet + 0.3, dz - 8.6 + i * 0.62, 2.2, 0.08, 0.55, i % 3 === 0 ? paint(0x8a6648) : WOOD); // prettier-ignore
+  for (const s of [-1, 1]) for (const z of [-8.6, -4.6, -0.8]) b.tin(dx + 6 + s * 1.1, wet - 0.5, dz + z, 0.11, 0.1, 1.5, paint(0x5a4433), { sides: 6 }); // prettier-ignore
   bench(b, dx - 3, ground(DOCK[0] - 3, DOCK[1] + 3), dz + 3, Math.PI);
   bench(b, dx + 9, ground(DOCK[0] + 9, DOCK[1] + 5), dz + 5, Math.PI);
-  b.box(dx + 4, ground(DOCK[0] + 4, DOCK[1] + 1), dz + 1, 1.6, 0.6, 0.6, paint(0x2f6fa8));
+  // A trestle with two boats on it that are waiting for their turn.
+  b.at(dx + 1.6, ground(DOCK[0] + 1.6, DOCK[1] + 1.4), dz + 1.4, 0.2, () => {
+    for (const s of [-0.7, 0.7])
+      for (const z of [-0.25, 0.25]) strut(b, [s, 0, z], [s, 0.72, -z * 0.4], 0.06, WOOD, 3);
+    b.box(0, 0.7, 0, 1.9, 0.06, 0.62, WOOD);
+    for (const [z, hex] of [
+      [-0.14, 0x1f4f7a],
+      [0.16, 0xd0342c],
+    ] as const) {
+      // prettier-ignore
+      ball(b, 0, 0.86, z, [0.62, 0.1, 0.12], paint(hex), 7, 4);
+      strut(b, [0, 0.9, z], [0, 1.7, z], 0.025, WHITE, 3);
+    }
+  });
   const body = putUp(host, 'spreckels', b.finish(), at);
   yield;
   const fleet = createPuppets(host, 'model-boats', [
@@ -507,7 +546,7 @@ function* spreckels(host: WorldHost): Building<ParkPlace> {
   const take: Spot = {
     prompt: 'to steer a model boat',
     run: () => {
-      Object.assign(helm.at, { x: DOCK[0] + 6, z: DOCK[1] - 14, yaw: Math.PI * 0.8, mps: 1 });
+      Object.assign(helm.at, { x: DOCK[0] + 6, z: DOCK[1] - 12, yaw: Math.PI * 0.8, mps: 1 });
       isOn = true;
       buzz.start();
       host.mixer.cue('splash', { strength: 0.2, rate: 1.6 });
@@ -526,6 +565,7 @@ function* spreckels(host: WorldHost): Building<ParkPlace> {
     const boat = fleet.all[i]!;
     const heel = Math.sin(t * 0.7 + i) * 0.06;
     Object.assign(boat, { x, z, yaw, y: water + 0.02 + Math.sin(t * 2 + i) * 0.02, tilt: heel, lean: -Math.min(0.12, mps * 0.014) }); // prettier-ignore
+    boat.size = 1.45;
     boat.out[1] = i === 1 || i === 2 || i === 4 ? 0.16 + heel : 0;
     fleet.pose(i);
   }
@@ -564,7 +604,7 @@ function* spreckels(host: WorldHost): Building<ParkPlace> {
           putterS = 1;
           host.mixer.cue('wade', { strength: 0.12, rate: 1.7 });
         }
-      } else pose(0, DOCK[0] + 6, DOCK[1] - 8.4, Math.PI * 0.8, 0, t);
+      } else pose(0, DOCK[0] + 7.8, DOCK[1] - 7, Math.PI, 0, t);
       fleet.send();
     },
     offer(now): Spot | null {
@@ -575,14 +615,23 @@ function* spreckels(host: WorldHost): Building<ParkPlace> {
   };
 }
 
-const FIELD: Site = Object.freeze({ x: -6470, y: 41.5, z: 1196, yawRad: -0.35 });
-/** The cinder track round the field, a few metres in from its edge. */
+const FIELD: Site = Object.freeze({ x: -6470, y: 41.5, z: 1196, yawRad: 0.358 });
+/** The pitches as they are marked out on its grass, by their middles, and one across the others. */
+// prettier-ignore
+const PITCHES: readonly (readonly [x: number, z: number, isAcross: boolean])[] = Object.freeze([
+  [-6572.3, 1265.6, false], [-6598.2, 1196.8, false], [-6504, 1161.7, false],
+  [-6478.4, 1230.4, false], [-6409.8, 1126.8, false], [-6384.1, 1195.4, false], [-6317.2, 1131.4, true],
+]);
+/** The track round the field, where the city trains for its long bicycle rides. */
 export const POLO_TRAIL: Trail = Object.freeze({
-  line: Object.freeze(POLO_FIELD.map(([x, z]): Spot2 => {
-    const [dx, dz] = [FIELD.x - x, FIELD.z - z];
-    const away = Math.hypot(dx, dz) || 1;
-    return [x + (dx / away) * 9, z + (dz / away) * 9];
-  })), // prettier-ignore
+  // prettier-ignore
+  line: Object.freeze([
+    [-6359.6, 1065.1], [-6500, 1117.4], [-6640.4, 1169.6], [-6660.5, 1180.2], [-6676.2, 1195.6],
+    [-6687.2, 1214.9], [-6692.6, 1243.3], [-6686.7, 1273.6], [-6675.1, 1293.2], [-6657.8, 1308.9],
+    [-6637.5, 1318.8], [-6612, 1321.9], [-6584.7, 1316.1], [-6444.7, 1263.8], [-6304.7, 1211.5],
+    [-6276.3, 1191.6], [-6264.3, 1173.9], [-6256.5, 1148.1], [-6258.7, 1119.1], [-6269.4, 1095.3],
+    [-6288.4, 1075.6], [-6304.6, 1066.5], [-6332.1, 1060.9],
+  ]) as readonly Spot2[],
   isClosed: true,
   halfM: 2.6,
   hasWheels: true,
@@ -593,59 +642,37 @@ function* polo(host: WorldHost): Building<ParkPlace> {
   const laid = layOut(at, at.yawRad);
   const b = new PlaceBuilder();
   const y = (x: number, z: number): number => host.groundAt(...laid.out(x, z)) - at.y;
-  const line = curved(POLO_TRAIL.line, 3, true);
-  // Tan cinders, with a kerb on the inside.
-  const track = paint(0xb59a78);
-  for (let i = 0; i + 1 < line.length; i += 1) {
-    const edge = (k: number, side: number): Point => {
-      const [p, q, r] = [line[(k + line.length - 2) % (line.length - 1)]!, line[k]!, line[(k + 1) % (line.length - 1)]!]; // prettier-ignore
-      const long = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1;
-      const [wx, wz] = [q[0] + ((r[1] - p[1]) / long) * side, q[1] - ((r[0] - p[0]) / long) * side];
-      const [x, z] = laid.into(wx, wz);
-      return [x, y(x, z) + 0.06, z];
-    };
-    b.quad(edge(i, 3), edge(i, -3), edge(i + 1, -3), edge(i + 1, 3), track);
-    if (i % 24 === 0) yield;
-  }
   const white = paint(0xf1f0ea);
-  const chalk = (x0: number, z0: number, x1: number, z1: number): void => {
-    const steps = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 12));
-    const [nx, nz] = z0 === z1 ? [0, 0.07] : [0.07, 0];
-    for (let k = 0; k < steps; k += 1) {
-      const p = (t: number, s: number): Point => { const [x, z] = [x0 + (x1 - x0) * t + nx * s, z0 + (z1 - z0) * t + nz * s]; return [x, y(x, z) + 0.05, z]; }; // prettier-ignore
-      const [t, u] = [k / steps, (k + 1) / steps];
-      b.quad(p(t, 1), p(u, 1), p(u, -1), p(t, -1), white);
-      b.quad(p(u, 1), p(t, 1), p(t, -1), p(u, -1), white);
-    }
-  };
   const solids: Blocker[] = [];
-  // Football pitches side by side, with their goals.
-  for (const cx of [-110, 0, 110]) {
-    const [w, d] = [45, 32];
-    chalk(cx - w, -d, cx + w, -d);
-    chalk(cx - w, d, cx + w, d);
-    chalk(cx, -d, cx, d);
+  // The goals, at either end of every pitch.
+  for (const [px, pz, isAcross] of PITCHES) {
+    const [mx, mz] = laid.into(px, pz);
     for (const s of [-1, 1]) {
-      chalk(cx + s * w, -d, cx + s * w, d);
-      const x = cx + s * w;
-      const gy = y(x, 0);
-      for (const z of [-3.6, 3.6]) {
-        strut(b, [x, gy, z], [x, gy + 2.4, z], 0.12, white);
-        strut(b, [x, gy + 2.4, z], [x + s * 1.9, gy, z], 0.06, white, 3);
+      // On the axes of one goal: its mouth along v, and its net behind it along u.
+      const spot = (u: number, up: number, v: number): Point => {
+        const out = s * (45.2 + u);
+        const [x, z] = isAcross ? [mx + v, mz + out] : [mx + out, mz + v];
+        return [x, y(x, z) + up, z];
+      };
+      for (const v of [-3.6, 3.6]) {
+        strut(b, spot(0, -0.1, v), spot(0, 2.4, v), 0.13, white);
+        strut(b, spot(0, 2.4, v), spot(1.9, 0, v), 0.06, white, 3);
       }
-      strut(b, [x, gy + 2.4, -3.6], [x, gy + 2.4, 3.6], 0.12, white);
-      strut(b, [x + s * 1.9, gy + 0.05, -3.6], [x + s * 1.9, gy + 0.05, 3.6], 0.06, white, 3);
-      for (let n = -8; n <= 8; n += 1) strut(b, [x + s * 0.05, gy + 2.35, n * 0.44], [x + s * 1.88, gy, n * 0.44], 0.014, paint(0xd8dcdc), 3); // prettier-ignore
-      solids.push(laid.fence(x, -3.6, x + s * 0.2, 3.6, gy + 2.4, 0.2));
+      strut(b, spot(0, 2.4, -3.6), spot(0, 2.4, 3.6), 0.13, white);
+      strut(b, spot(1.9, 0.05, -3.6), spot(1.9, 0.05, 3.6), 0.06, white, 3);
+      for (let k = -6; k <= 6; k += 1) strut(b, spot(0.05, 2.35, k * 0.6), spot(1.88, 0.02, k * 0.6), 0.016, paint(0xd8dcdc), 3); // prettier-ignore
+      for (const t of [0.25, 0.5, 0.75]) strut(b, spot(1.9 * t, 2.4 * (1 - t), -3.6), spot(1.9 * t, 2.4 * (1 - t), 3.6), 0.016, paint(0xd8dcdc), 3); // prettier-ignore
+      const [[x0, y0, z0], [x1, , z1]] = [spot(0, 2.4, -3.6), spot(0.2, 2.4, 3.6)];
+      solids.push(laid.fence(x0, z0, x1, z1, y0, 0.2));
     }
     yield;
   }
   // The steps of concrete along the northern side, from the days of the horse races.
-  for (let i = 0; i < 7; i += 1) {
-    const z = -112 - i * 0.95;
-    b.box(20, y(20, -112) - 0.4, z, 84, 0.4 + 0.45 * (i + 1), 0.95, i % 2 === 0 ? paint(0xb9b3a6) : paint(0xaaa497)); // prettier-ignore
-  }
-  solids.push(laid.solid(-22, -118.2, 62, -111.5, y(20, -112) + 3));
+  const [sx, sz] = laid.into(-6536.2, 1119.8);
+  const foot = Math.min(y(sx - 34, sz + 4), y(sx + 34, sz + 4), y(sx, sz + 4));
+  for (let i = 0; i < 10; i += 1)
+    b.box(sx, foot - 0.6, sz + 4.3 - i * 0.95, 72, 1 + 0.4 * i, 0.95, i % 2 === 0 ? paint(0xb9b3a6) : paint(0xaaa497)); // prettier-ignore
+  solids.push(laid.solid(sx - 36, sz - 4.8, sx + 36, sz + 4.8, foot + 3));
   const body = putUp(host, 'polo-field', b.finish(), at, false);
   body.mesh.rotation.y = at.yawRad;
   return { meshes: [body.mesh], solids };
@@ -663,7 +690,7 @@ export const WEST_POSTS: readonly Post[] = Object.freeze([
   at2(DOCK[0] - 3.4, DOCK[1] + 3, Math.PI, 'sit'),
   at2(DOCK[0] + 9.4, DOCK[1] + 5, Math.PI, 'sit'),
   // A game that is never quite a game, in the middle field.
-  ...[[-14, -6], [-4, 5], [6, -10], [15, 7], [24, -3], [-24, 9]].map(([x, z], i): Post => {
+  ...[[-26, 24], [-16, 35], [-6, 20], [3, 37], [12, 27], [-36, 39]].map(([x, z], i): Post => {
     const [wx, wz] = outOf(FIELD, x!, z!);
     return at2(wx, wz, i * 1.1, i % 2 === 0 ? 'stand' : 'look');
   }), // prettier-ignore

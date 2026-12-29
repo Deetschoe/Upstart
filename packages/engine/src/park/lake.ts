@@ -28,6 +28,7 @@ import {
   type ParkSite,
 } from './parts.js';
 import { shrub } from './plants.js';
+import { boulder } from './rocks.js';
 import { createSpray, type Jet } from './spray.js';
 
 const RED = paint(0xb8322a);
@@ -311,8 +312,12 @@ function* falls(host: WorldHost): Building<ParkPlace> {
   const roll = dice(1894);
   const b = new PlaceBuilder();
   const ground = (x: number, z: number): number => host.groundAt(...laid.out(x, z)) - at.y;
+  const shade = (): readonly [Paint, Paint] => {
+    const i = Math.floor(roll() * ROCKS.length);
+    return [ROCKS[i]!, ROCKS[(i + 1) % ROCKS.length]!];
+  };
   const rock = (x: number, z: number, r: number, tall = 0.8, lift = 0): void => {
-    ball(b, x, ground(x, z) + r * tall * 0.3 + lift, z, [r, r * tall, r * (0.8 + roll() * 0.4)], ROCKS[Math.floor(roll() * 5)]!, 6, 4); // prettier-ignore
+    boulder(b, x, ground(x, z) + r * tall * 0.3 + lift, z, [r, r * tall, r * (0.8 + roll() * 0.4)], shade(), roll); // prettier-ignore
   };
   const jets: Jet[] = [];
   /** One sheet of falling water, in strands. */
@@ -354,17 +359,16 @@ function* falls(host: WorldHost): Building<ParkPlace> {
   jets.push({ from: [0, 0.2, last + 0.3], mps: [0, 2.6, 1.2], lastsS: 0.9, drops: 40, size: 0.16, loose: 3.4 }); // prettier-ignore
   for (const side of [1, -1])
     for (let i = 0; i < 6; i += 1) {
-      const x = side * (2.5 + i * 1.55);
-      const tall = lip + 0.9 - i * 0.62;
-      const z = last - 1.2 + i * 0.75;
-      const wears = ROCKS[(i * 2 + (side > 0 ? 1 : 0)) % 5]!;
-      // Pillars of it, cracked and worn round at the top.
-      b.at(x, -0.6, z, side * (0.1 + i * 0.12), () => {
-        b.tin(0, 0, 0, 1.15, 0.95, tall, wears, { sides: 6, top: null });
-        ball(b, 0, tall, 0, [0.98, 0.55, 0.98], wears, 6, 4);
-        b.tin(0.1 * side, 0, 1.1, 0.8, 0.6, tall * 0.55, ROCKS[(i + 3) % 5]!, { sides: 5, top: null }); // prettier-ignore
-        ball(b, 0.1 * side, tall * 0.55, 1.1, [0.62, 0.35, 0.62], ROCKS[(i + 3) % 5]!, 5, 3);
-      });
+      const x = side * (2.7 + i * 1.5);
+      const tall = lip + 0.9 - i * 0.7;
+      const z = last - 1.4 + i * 0.6;
+      // Heaped up, each a little back from the one under it.
+      let up = -0.4;
+      for (let k = 0; up < tall; k += 1) {
+        const r = 1.55 - k * 0.12 + roll() * 0.35;
+        boulder(b, x + (roll() - 0.5) * 0.7, up + r * 0.5, z + 0.9 - k * 0.42 + roll() * 0.4, [r, r * 0.82, r], shade(), roll); // prettier-ignore
+        up += r * 1.05;
+      }
       if (i % 2 === 1) shrub(b, x, tall * 0.62, z + 1.4, 0.6, 6, roll);
     }
   yield;
@@ -372,7 +376,7 @@ function* falls(host: WorldHost): Building<ParkPlace> {
   round(14, 1, (x, z) => pool.push([x * 5.4, last + 5 + z * 4.8]));
   laidSheet(b, pool, () => 0.03, paint(0x3f7a6c));
   for (const [x, z] of pool) if (z < last + 8.2) rock(x * 1.08, z, 0.6 + roll() * 0.5, 0.7);
-  for (const [x, z, r] of [[-1.6, last + 3, 0.7], [1.9, last + 4.6, 0.95], [0.2, last + 1.9, 0.55], [2.7, last + 2.2, 0.6]] as const) ball(b, x, 0.1, z, [r, r * 0.5, r * 0.8], ROCKS[Math.floor(roll() * 5)]!, 7, 4); // prettier-ignore
+  for (const [x, z, r] of [[-1.6, last + 3, 0.7], [1.9, last + 4.6, 0.95], [0.2, last + 1.9, 0.55], [2.7, last + 2.2, 0.6]] as const) boulder(b, x, 0.1, z, [r, r * 0.6, r * 0.8], shade(), roll); // prettier-ignore
   const body = putUp(host, 'falls', b.finish(), at);
   body.mesh.rotation.y = at.yawRad;
   yield;

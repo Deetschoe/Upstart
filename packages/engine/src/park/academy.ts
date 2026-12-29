@@ -214,7 +214,10 @@ function* walls(b: PlaceBuilder, roll: () => number): Building<void> {
     for (let i = 0; i < cells; i += 1) {
       b.quad(at(i, 0.06, h), at(i + 1, 0.06, h), at(i + 1, 0.6, h), at(i, 0.6, h), i % 2 === 0 ? paint(0x3a4c66) : paint(0x465a76)); // prettier-ignore
       b.quad(at(i, 0.6, h), at(i + 1, 0.6, h), at(i + 1, 1, h), at(i, 1, h), PALE_STONE);
-      b.quad(at(i, 1, h - 0.3), at(i + 1, 1, h - 0.3), at(i + 1, 0, h - 0.3), at(i, 0, h - 0.3), paint(0xe4e8e6)); // prettier-ignore
+      // Bright from below, as the pale paving under it makes it.
+      b.shining(() => {
+        b.quad(at(i, 1, h - 0.3), at(i + 1, 1, h - 0.3), at(i + 1, 0, h - 0.3), at(i, 0, h - 0.3), paint(0xc9ccc6)); // prettier-ignore
+      });
       if (i % 2 === 0) strut(b, at(i, 0.08, 0), at(i, 0.08, h - 0.2), 0.16, WHITE, 4);
     }
     b.quad([p[0], h - 0.3, p[1]], [q[0], h - 0.3, q[1]], [q[0], h + 0.1, q[1]], [p[0], h + 0.1, p[1]], WHITE); // prettier-ignore
@@ -263,7 +266,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   yield* roof(b, roll);
   terrace(b);
   yield;
-  laidFloor(b, (x, z) => host.groundAt(...laid.out(x, z)) - at.y, [-46, 0.2, 46, 23.4], 4, (i, k) => ((i + k) % 2 === 0 ? PALE_STONE : paint(0xd5cab0)), 0.07); // prettier-ignore
+  laidFloor(b, (x, z) => host.groundAt(...laid.out(x, z)) - at.y, [-46, 0.2, 46, 23.4], 2, (i, k) => (((i >> 1) + (k >> 1)) % 2 === 0 ? PALE_STONE : paint(0xd5cab0)), 0.07); // prettier-ignore
   yield;
   const body = putUp(host, 'academy', b.finish(), at);
   body.mesh.rotation.y = at.yawRad;

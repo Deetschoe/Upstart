@@ -111,6 +111,8 @@ const TYPES = {
   // Only Stockton's has houses, on the street that goes over it.
   TUNL: 'St',
 };
+/** The lake has a new name, and the list does not say so yet. */
+const RENAMED = { 'Stow Lake': 'Blue Heron Lake' };
 /** Written without their sign in the list. */
 const SPELT = { OFARRELL: "O'Farrell", OSHAUGHNESSY: "O'Shaughnessy", OREILLY: "O'Reilly" };
 
@@ -127,9 +129,9 @@ function nameOf({ street, st_type: type }) {
           })),
     );
   const said = TYPES[type];
-  return said === undefined || words.at(-1) === said
-    ? words.join(' ')
-    : `${words.join(' ')} ${said}`;
+  const plain = words.join(' ');
+  const name = RENAMED[plain] ?? plain;
+  return said === undefined || words.at(-1) === said ? name : `${name} ${said}`;
 }
 
 /** Leaves out the corners a straight line does as well without. */

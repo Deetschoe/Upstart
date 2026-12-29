@@ -159,7 +159,10 @@ function* house(b: PlaceBuilder, roll: () => number): Building<void> {
   rim.forEach((from, i) => {
     panels(b, from, rim[(i + 1) % 4]!, HIGH - 0.9, HIGH + 0.05, 12, 1, COPPER, roll);
   });
-  b.quad([-HALF, HIGH - 0.9, -DEEP], [-HALF + 18, HIGH - 0.9, -DEEP], [-HALF + 18, HIGH - 0.9, 0], [-HALF, HIGH - 0.9, 0], paint(0x9a7a60)); // prettier-ignore
+  // Lit from below, by the terrace in the sun.
+  b.shining(() => {
+    b.quad([-HALF, HIGH - 0.9, -DEEP], [-HALF + 18, HIGH - 0.9, -DEEP], [-HALF + 18, HIGH - 0.9, 0], [-HALF, HIGH - 0.9, 0], paint(0x8a6c55)); // prettier-ignore
+  });
   b.box(-HALF + 3, 0, -DEEP + 8, 1.2, HIGH - 0.9, 14, COPPER[2]!);
   for (const cut of CUTS) {
     sheetOf(b, cut, HIGH + 0.16, DARK);
@@ -252,7 +255,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   const b = new PlaceBuilder();
   yield* house(b, roll);
   yield* tower(b, roll);
-  laidFloor(b, (x, z) => host.groundAt(...laid.out(x, z)) - at.y, [-44, 0.2, 8, 19.4], 4, (i, k) => ((i * 3 + k) % 4 === 0 ? paint(0xcbbd9f) : PALE_STONE), 0.07); // prettier-ignore
+  laidFloor(b, (x, z) => host.groundAt(...laid.out(x, z)) - at.y, [-44, 0.2, 8, 19.4], 2, (i, k) => (((i >> 1) * 3 + (k >> 1)) % 4 === 0 ? paint(0xcbbd9f) : PALE_STONE), 0.07); // prettier-ignore
   laidFloor(
     b,
     () => 0,

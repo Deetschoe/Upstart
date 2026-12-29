@@ -13,7 +13,7 @@ import { createCarousel } from '../wharf/carousel.js';
 import type { Blocker } from '../world/blockers.js';
 import type { Post, Trail } from './folk.js';
 import { createPlayer, tuneOf } from './music.js';
-import { CAROUSEL, DRUMMERS, holds, ROSE_GARDEN, sideOf, type Site, type Spot2 } from './park-plan.js'; // prettier-ignore
+import { CAROUSEL, DRUMMERS, GATE, holds, ROSE_GARDEN, sideOf, type Site, type Spot2 } from './park-plan.js'; // prettier-ignore
 import {
   ease,
   IRON,
@@ -112,8 +112,8 @@ function* hill(host: WorldHost): Building<ParkPlace> {
   const b = new PlaceBuilder();
   const ground = (x: number, z: number): number => host.groundAt(x + at.x, z + at.z) - at.y;
   // The log that the drummers sit on.
-  const [p, q] = [place(-0.7, -2.7), place(-0.7, 2.7)].map(([x, z]): Point => [x - at.x, ground(x - at.x, z - at.z) + 0.24, z - at.z]) as [Point, Point]; // prettier-ignore
-  strut(b, p, q, 0.44, WOOD, 4);
+  const [p, q] = [place(-0.7, -2.7), place(-0.7, 2.7)].map(([x, z]): Point => [x - at.x, ground(x - at.x, z - at.z) + 0.08, z - at.z]) as [Point, Point]; // prettier-ignore
+  strut(b, p, q, 0.56, WOOD, 4);
   for (const [i, [bx, bz, yaw, hex]] of BLANKETS.entries()) {
     const [x, z] = [bx - at.x, bz - at.z];
     const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
@@ -319,6 +319,13 @@ const BEDS: readonly Bed[] = Object.freeze(
   }).filter(({ x, z, half }) => holds(ROSE_GARDEN, x, z) && sideOf(ROSE_GARDEN, x, z) > half),
 );
 
+/** The same, as its outer petals are. */
+const lighter = (hex: number): number =>
+  [16, 8, 0].reduce(
+    (sum, by) => sum | (Math.round(((hex >> by) & 255) * 0.72 + 255 * 0.28) << by),
+    0,
+  );
+
 function* roses(host: WorldHost): Building<ParkPlace> {
   const at = ROSES;
   const roll = dice(1961);
@@ -326,30 +333,37 @@ function* roses(host: WorldHost): Building<ParkPlace> {
   const [s, c] = [Math.sin(at.yawRad), Math.cos(at.yawRad)];
   const [green, dark, soil] = [paint(0x4c7038), paint(0x3a5a30), paint(0x5a4433)];
   for (const [i, bed] of BEDS.entries()) {
-    const spot = (u: number, v: number, up: number): Point => {
-      const [x, z] = [bed.x + u * c + v * s, bed.z - u * s + v * c];
-      return [x - at.x, host.groundAt(x, z) - at.y + up, z - at.z];
-    };
     const { half, deep } = bed;
-    const steps = 3;
-    for (let k = 0; k < steps; k += 1) {
-      const [u, w] = [-half + (k / steps) * half * 2, -half + ((k + 1) / steps) * half * 2];
-      b.quad(spot(u, deep, 0.07), spot(w, deep, 0.07), spot(w, -deep, 0.07), spot(u, -deep, 0.07), soil); // prettier-ignore
-      for (const v of [deep, -deep]) strut(b, spot(u, v, 0.05), spot(w, v, 0.05), 0.16, PALE_STONE);
-    }
-    for (const u of [half, -half]) strut(b, spot(u, deep, 0.05), spot(u, -deep, 0.05), 0.16, PALE_STONE); // prettier-ignore
-    const bloom = paint(bed.hex);
-    const count = Math.round(half * 1.8);
-    for (let k = 0; k < count; k += 1) {
-      const [x, y, z] = spot(-half + ((k + 0.5) / count) * half * 2, (roll() - 0.5) * 0.7, 0);
-      const high = 0.85 + roll() * 0.6;
-      strut(b, [x, y, z], [x, y + high * 0.6, z], 0.07, dark, 3);
-      ball(b, x, y + high * 0.72, z, [0.5, high * 0.42, 0.46], k % 2 === 0 ? green : dark, 6, 4);
-      for (let n = 0; n < 6; n += 1) {
-        const a = roll() * Math.PI * 2;
-        const up = 0.35 + roll() * 0.65;
-        const out = 0.5 * Math.sqrt(1 - (up * 0.85) ** 2) + 0.05;
-        ball(b, x + Math.sin(a) * out, y + high * (0.72 + 0.42 * up), z + Math.cos(a) * out, [0.1, 0.09, 0.1], bloom, 5, 3); // prettier-ignore
+    const out = (u: number, v: number): Spot2 => [bed.x + u * c + v * s, bed.z - u * s + v * c];
+    const ends = [-half, half].map((u) =>
+      Math.max(...[-deep, 0, deep].map((v) => host.groundAt(...out(u, v)) - at.y)),
+    );
+    const crest = host.groundAt(bed.x, bed.z) - at.y;
+    const over = Math.max(0, crest - (ends[0]! + ends[1]!) / 2);
+    // A bed is as level as whoever dug it could make it, whatever the lawn does.
+    const spot = (u: number, v: number, up: number): Point => {
+      const [x, z] = out(u, v);
+      return [x - at.x, ends[0]! + ((ends[1]! - ends[0]!) * (u + half)) / (half * 2) + over + up, z - at.z]; // prettier-ignore
+    };
+    b.quad(spot(-half, deep, 0.13), spot(half, deep, 0.13), spot(half, -deep, 0.13), spot(-half, -deep, 0.13), soil); // prettier-ignore
+    for (const v of [deep, -deep]) strut(b, spot(-half, v, 0.02), spot(half, v, 0.02), 0.32, PALE_STONE); // prettier-ignore
+    for (const u of [half, -half]) strut(b, spot(u, deep, 0.02), spot(u, -deep, 0.02), 0.32, PALE_STONE); // prettier-ignore
+    const [bloom, pale] = [paint(bed.hex), paint(lighter(bed.hex))];
+    const count = Math.round(half * 1.9);
+    for (let k = 0; k < count * 2; k += 1) {
+      const along = ((k >> 1) + 0.5 + (roll() - 0.5) * 0.4) / count;
+      const [x, y, z] = spot(-half + along * half * 2, (k % 2 === 0 ? -0.42 : 0.42) + (roll() - 0.5) * 0.2, 0.1); // prettier-ignore
+      const high = 0.55 + roll() * 0.55;
+      const wide = 0.3 + roll() * 0.12;
+      for (let n = 0; n < 2; n += 1)
+        strut(b, [x, y, z], [x + (roll() - 0.5) * 0.4, y + high * 0.7, z + (roll() - 0.5) * 0.4], 0.04, dark, 3); // prettier-ignore
+      ball(b, x, y + high * 0.72, z, [wide, high * 0.36, wide], roll() < 0.55 ? green : dark, 5, 3);
+      for (let n = 0; n < 7; n += 1) {
+        const a = (n + roll() * 0.7) * 2.4;
+        const up = 0.1 + (n / 7) * 0.9;
+        const r = wide * Math.sqrt(1 - (up * 0.8) ** 2) + 0.02;
+        const size = 0.055 + roll() * 0.035;
+        ball(b, x + Math.sin(a) * r, y + high * (0.72 + 0.34 * up), z + Math.cos(a) * r, [size, size * 0.85, size], n % 3 === 0 ? pale : bloom, 4, 2); // prettier-ignore
       }
     }
     if (i % 3 === 2) yield;
@@ -384,8 +398,6 @@ function* roses(host: WorldHost): Building<ParkPlace> {
     },
   };
 }
-
-const GATE: Site = Object.freeze({ x: -4500, y: 73, z: 1096, yawRad: Math.PI });
 
 /** The edge of the Botanical Garden, with the gate that stands open to friends. */
 function* gate(host: WorldHost): Building<ParkPlace> {

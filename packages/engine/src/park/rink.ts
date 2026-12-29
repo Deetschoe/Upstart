@@ -8,6 +8,7 @@ import { ball, layOut } from '../sights/shapes.js';
 import { buildVisitor, JOINTS } from '../wharf/folk.js';
 import type { Post } from './folk.js';
 import { createHelm, follow, lookedAt } from './helm.js';
+import { laidPath, laidSheet } from './laid.js';
 import { createPlayer, tuneOf } from './music.js';
 import { holds, outOf, RINK, RINK_EDGE, sideOf, type Spot2 } from './park-plan.js';
 import { bench, ease, IRON, LAMP, paint, putUp, WHITE, type ParkPlace, type ParkSite } from './parts.js'; // prettier-ignore
@@ -43,6 +44,11 @@ function* rink(host: WorldHost): Building<ParkPlace> {
   const laid = layOut(at, at.yawRad);
   const b = new PlaceBuilder();
   const y = (x: number, z: number): number => host.groundAt(...laid.out(x, z)) - at.y + 0.05;
+  // The square itself, of new asphalt with a white line round it.
+  const edge = RINK_EDGE.map(([x, z]) => laid.into(x, z));
+  laidSheet(b, edge, (x, z) => y(x, z) - 0.02, paint(0x55585c));
+  laidPath(b, (x, z) => y(x, z) - 0.05, [...edge, edge[0]!], 0.16, WHITE, 0.045);
+  yield;
   // Two suns on the asphalt, with their rays: painted by whoever skates here.
   for (const [cx, cz, big] of [
     [0, 9, 8.2],

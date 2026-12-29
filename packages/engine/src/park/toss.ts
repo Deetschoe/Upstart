@@ -10,6 +10,8 @@ import { noise, playSound, sound } from '../sights/sounds.js';
 import { paint, type Tossed } from './parts.js';
 
 const FLIGHT_S = 0.75;
+/** A disc hangs in the air, for a dog to get there first. */
+const GLIDE_S = 1.7;
 const RIPPLE_S = 1.1;
 
 const plop = (): Float32Array =>
@@ -29,7 +31,8 @@ const LOOKS: Readonly<Record<Tossed, { hex: number; r: number; count: number }>>
   coin: { hex: 0xf2c14a, r: 0.06, count: 1 },
   crumbs: { hex: 0xe6cf9a, r: 0.045, count: 7 },
   nut: { hex: 0xb07a3e, r: 0.05, count: 1 },
-  disc: { hex: 0xf2f2ee, r: 0.14, count: 1 },
+  disc: { hex: 0xf2603a, r: 0.15, count: 1 },
+  hay: { hex: 0xd8b65e, r: 0.12, count: 9 },
 };
 
 export interface Tosser {
@@ -66,6 +69,7 @@ export function createTosser(host: WorldHost): Tosser {
   let to: Origin = from;
   let done: (() => void) | undefined;
   let isWet = false;
+  let isDisc = false;
   let ringS = RIPPLE_S;
   let hand: Origin = from;
 
@@ -78,6 +82,7 @@ export function createTosser(host: WorldHost): Tosser {
       from = hand;
       to = goal;
       done = land;
+      isDisc = what === 'disc';
       isWet = what === 'coin' || what === 'crumbs';
       host.mixer.cue('swing', { strength: 0.25, rate: 1.4 });
     },
@@ -96,18 +101,18 @@ export function createTosser(host: WorldHost): Tosser {
       }
       if (thing === null) return;
       atS += now.deltaS;
-      const t = Math.min(1, atS / FLIGHT_S);
+      const t = Math.min(1, atS / (isDisc ? GLIDE_S : FLIGHT_S));
       thing.visible = true;
       thing.position.set(
         from.x + (to.x - from.x) * t,
-        from.y + (to.y - from.y) * t + Math.sin(t * Math.PI) * 1.1,
+        from.y + (to.y - from.y) * t + Math.sin(t * Math.PI) * (isDisc ? 2.2 : 1.1),
         from.z + (to.z - from.z) * t,
       );
-      thing.rotation.set(atS * 9, atS * 13, 0);
+      thing.rotation.set(isDisc ? 0.2 : atS * 9, atS * 13, 0);
       if (t < 1) return;
       thing.visible = false;
       thing = null;
-      playSound(host.mixer, isWet ? plop() : patter(), 0.4);
+      if (!isDisc) playSound(host.mixer, isWet ? plop() : patter(), 0.4);
       if (isWet) {
         ringS = 0;
         ripple.position.set(to.x, to.y + 0.03, to.z);

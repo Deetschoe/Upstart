@@ -34,7 +34,7 @@ export interface ParkSite {
   build(host: WorldHost, tools: ParkTools): Building<ParkPlace>;
 }
 
-export type Tossed = 'coin' | 'crumbs' | 'nut' | 'disc';
+export type Tossed = 'coin' | 'crumbs' | 'nut' | 'disc' | 'hay';
 
 /** What every place may use, there being only one of each. */
 export interface ParkTools {

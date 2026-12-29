@@ -9,6 +9,7 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot, Step } from '../sights/scene.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
+import { createCritters, type Critters } from './critters.js';
 import { createFolk, type Folk } from './folk.js';
 import type { ParkPlace, ParkSite, ParkTools } from './parts.js';
 import { PARK_POSTS, PARK_SITES, PARK_TRAILS } from './places.js';
@@ -56,6 +57,9 @@ export function* nearPark(host: WorldHost, moveTo: ParkTools['moveTo']): Buildin
   yield;
   const folk: Folk = yield* createFolk(host, PARK_POSTS, PARK_TRAILS, tools.isMusic);
   budget.addMergedStatic(folk.puppets.mesh.name, folk.puppets.mesh, 'the people of the park');
+  yield;
+  const critters: Critters = yield* createCritters(host, folk, tools);
+  budget.addMergedStatic(critters.puppets.mesh.name, critters.puppets.mesh, 'its animals');
   yield;
   const lots: readonly Lot[] = PARK_SITES.map((site) => ({
     site,
@@ -132,6 +136,7 @@ export function* nearPark(host: WorldHost, moveTo: ParkTools['moveTo']): Buildin
       }
       build();
       folk.step(now);
+      critters.step(now);
       tosser.step(now);
       for (const lot of lots) if (lot.isShown) lot.place?.step?.(now);
     },
@@ -142,7 +147,7 @@ export function* nearPark(host: WorldHost, moveTo: ParkTools['moveTo']): Buildin
         const spot = lot.isShown ? lot.place?.offer?.(now) : null;
         if (spot !== null && spot !== undefined) return spot;
       }
-      return null;
+      return critters.offer(now);
     },
     get inSeat() {
       return seated() !== null;
@@ -179,6 +184,8 @@ export function* nearPark(host: WorldHost, moveTo: ParkTools['moveTo']): Buildin
       for (const lot of lots) takeDown(lot);
       budget.remove(folk.puppets.mesh.name);
       folk.puppets.dispose();
+      budget.remove(critters.puppets.mesh.name);
+      critters.puppets.dispose();
       for (const mesh of tosser.meshes) {
         budget.remove(mesh.name);
         mesh.geometry.dispose();
