@@ -19,7 +19,7 @@ import { createLions, HAULOUT } from './lions.js';
 import { createLively } from './lively.js';
 import { buildMarina, dockAt, GANGWAYS } from './marina.js';
 import { arcadeFoot, pier45Solids, raisePier45 } from './pier45.js';
-import { isBare, layShore, wayOut } from './shore.js';
+import { wayOut } from './shore.js';
 import {
   ARCH_FLAG,
   createStalls,
@@ -55,7 +55,6 @@ const SCALE = Object.freeze([0, 2, 4, 5, 7, 9, 11]);
 
 function* yard(sight: SightHost, night: boolean): Building<Yard> {
   const { host } = sight;
-  const isAlone = isBare(host);
   const lions = yield* createLions(sight);
   const pier = layOut(PLANKS, PIER.yawRad);
   const rails = deckRails(GANGWAYS.map(([x, z]) => pier.into(x, z)));
@@ -70,7 +69,6 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
 
   const marina = yield* buildMarina(host, 'wharf-boats', STREET);
   addPiles(marina.docks, STREET);
-  const shore = isAlone ? yield* layShore(host, marina.docks, STREET) : null;
   const groundBuilt = marina.docks.finish();
   yield;
 
@@ -174,7 +172,7 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
     if (low !== null) return low;
     if (isWithin(PIER_41, x, z) || isWithin(PIER_43, x, z) || isWithin(PIER_45, x, z))
       return SHORE_Y;
-    return shore?.landAt(x, z) ?? null;
+    return null;
   };
 
   /** The first stairs are the keys of a piano, and every one of them is in tune. */
@@ -198,10 +196,7 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
   return {
     meshes,
     landAt,
-    surfaceAt: (x, z) => {
-      if (shore?.isRoad(x, z) === true) return 'road';
-      return landAt(x, z) === null ? null : 'pavement';
-    },
+    surfaceAt: (x, z) => (landAt(x, z) === null ? null : 'pavement'),
     collectBlockers(x, z, radiusM, into): void {
       const add = (list: readonly Blocker[]): void => {
         for (const one of list) if (isNear(one, x, z, radiusM)) into.push(one);
@@ -226,9 +221,7 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
       if (climbS <= 0) {
         climbS = 0.2;
         climb = now.y < WET_Y ? wayOut(landAt, now.x, now.z) : null;
-        const isOnLand = (shore?.landAt(now.x, now.z) ?? null) !== null;
-        if (landAt(now.x, now.z) !== null && !isOnLand)
-          water ??= host.mixer.cueLoop('ambWater', { fadeInS: 1 });
+        if (landAt(now.x, now.z) !== null) water ??= host.mixer.cueLoop('ambWater', { fadeInS: 1 });
         else hush();
       }
       lions.step(now);

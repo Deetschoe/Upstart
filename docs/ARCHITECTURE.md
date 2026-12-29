@@ -242,8 +242,8 @@ ballpark. They all paint on one canvas over the one `sights` material.
 **Pier 39 and Fisherman's Wharf** are the sixth of these places, in `wharf/`. All measures are numbers in
 `wharf/wharf-plan.ts`, from OpenStreetMap and the city's outlines. The sea lions are `lion-mind.ts` (what
 each wants, no three, with tests) and `lion-body.ts` (one mesh for all of them, bent in code). They stand
-still when nobody is within 170 m. `shore.ts` puts land under the wharf only while the city has none
-there, and `WHARF_OWNS` says what the open data has to leave out.
+still when nobody is within 170 m. The land and the streets are those of the squares round the model:
+`WHARF_OWNS`, which is the slot `outer/areas/pier.ts`, says what the open data leaves out there.
 
 **Round Alamo Square the houses are built in code too**, 341 of them in `alamo/`. The model's boxes
 give where each stands, its outline, its height and how the ground lies in front of it:
@@ -339,6 +339,8 @@ the first two scripts: after either changes, bake the model first and then the s
   outside ends at the line. `furniture`: no tree, lamp or bench.
 - `level`: ground made flat at `y`, back to what it was over `fadeM`. The points of the ground are 26 m by 19 m
   apart, so stairs, walls and kerbs are for the area's own meshes.
+- `sheds`: what the city lists as a home inside is a shed, with tar round it instead of gardens. `ground`: what the
+  ground is where the map has no word for it, such as `paving` or `parking`.
 - `places`: names for the map's list and its search.
 
 Then `node scripts/outer/bake.mjs --area NAME`, which redoes the blocks of nine squares it touches, and the three scripts above.

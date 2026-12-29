@@ -54,7 +54,7 @@ export function awayFrom(corners: Corners, x: number, z: number): number {
   );
 }
 
-const listed = (what: 'houses' | 'streets' | 'furniture'): readonly Corners[] =>
+const listed = (what: 'houses' | 'streets' | 'furniture' | 'sheds'): readonly Corners[] =>
   Object.values(AREAS).flatMap((area) => area[what]);
 
 /** Whether trees, lamps and the like are to stay away from here. */
@@ -63,10 +63,11 @@ export function isKeptBare(x: number, z: number): boolean {
 }
 
 /** The names of the squares an area has something to say about, with a hand's breadth round it. */
-export function squaresOf({ houses, streets, level }: OuterArea): readonly string[] {
+export function squaresOf({ houses, streets, level, sheds, ground }: OuterArea): readonly string[] {
   const names = new Set<string>();
   const outlines = [
-    ...[...houses, ...streets].map((corners) => ({ corners, by: 40 })),
+    ...[...houses, ...streets, ...sheds].map((corners) => ({ corners, by: 40 })),
+    ...ground.map(({ within }) => ({ corners: within, by: 40 })),
     ...level.map(({ within, fadeM }) => ({ corners: within, by: fadeM + 40 })),
   ];
   for (const { corners, by } of outlines) {
@@ -98,6 +99,7 @@ export function withAreas(data: OpenData): OpenData {
     !outlines.some((corners) => isInside(corners, x, z));
   const cleared = listed('houses');
   const unpaved = listed('streets');
+  const works = listed('sheds');
 
   const ways = data.ways.flatMap((way) => {
     const runs: { x: number; y: number }[][] = [[]];
@@ -129,7 +131,23 @@ export function withAreas(data: OpenData): OpenData {
   return {
     ...data,
     ways,
-    houses: data.houses.filter(({ centre: { x, z } }) => isClear(cleared, x, z)),
+    houses: data.houses
+      .filter(({ centre: { x, z } }) => isClear(cleared, x, z))
+      .map((house) =>
+        house.use === 'home' && !isClear(works, house.centre.x, house.centre.z)
+          ? { ...house, use: 'shed' }
+          : house,
+      ),
+    shapes: [
+      ...Object.values(AREAS).flatMap(({ ground }) =>
+        ground.map(({ within, kind }) => ({
+          kind,
+          detail: 0,
+          rings: [within.map(([x, z]) => ({ x: x - offsetX, y: offsetZ - z }))],
+        })),
+      ),
+      ...data.shapes,
+    ],
     survey: { ...data.survey, heights },
   };
 }

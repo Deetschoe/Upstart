@@ -189,12 +189,8 @@ export const ARCADE = Object.freeze({ x: 27, z: 45 });
 /** Where the fishing boats lie. */
 export const LAGOON: Rect = Object.freeze([120, -3338, 246, -3262] as const);
 
-/** The edge of the land, west to east, from Jones Street to the piers of the east. */
+/** The edge of the land, west to east, from the fishing boats to the piers of the east. */
 export const SHORE: readonly Spot2[] = Object.freeze([
-  [-140, -3310],
-  [-68, -3366],
-  [70, -3376],
-  [101, -3364],
   [118, -3318],
   [118, -3262],
   [256, -3262],
@@ -217,15 +213,9 @@ export const SHORE: readonly Spot2[] = Object.freeze([
   [992, -3252],
   [1012, -3240],
 ] as const);
-/** As far south as the ground reaches that is put down when there is nothing else there. */
-export const SHORE_BACK_Z = -2962;
 
 /** Out over the water from the shore, as far as anything here goes. */
-const OFF_SHORE: readonly Spot2[] = Object.freeze([
-  ...SHORE.filter(([x]) => x > 110),
-  [1012, -3820],
-  [118, -3820],
-] as const);
+const OFF_SHORE: readonly Spot2[] = Object.freeze([...SHORE, [1012, -3820], [118, -3820]] as const);
 /** From the south side of the road along the water, where the city begins, out to its end. */
 const NORTH_OF_THE_ROAD: readonly Spot2[] = Object.freeze([
   [118, -3820],
@@ -240,6 +230,36 @@ const NORTH_OF_THE_ROAD: readonly Spot2[] = Object.freeze([
   [1012, -3820],
 ] as const);
 
+/** Where the catch is landed and packed, west of the boats. */
+const FISH_ALLEY: readonly Spot2[] = Object.freeze([
+  [-112, -3375],
+  [118, -3375],
+  [118, -3240],
+  [-112, -3212],
+] as const);
+const FISH_PIER: readonly Spot2[] = Object.freeze([
+  [-80, -3375],
+  [118, -3375],
+  [118, -3334],
+  [-80, -3326],
+] as const);
+/** Along the water from the ferries to the pier. */
+const PROMENADE: readonly Spot2[] = Object.freeze([
+  [575, -3420],
+  [900, -3420],
+  [900, -3272],
+  [737, -3286],
+  [663, -3300],
+  [575, -3317],
+] as const);
+/** The three-cornered lot across the road, where the coaches wait. */
+const CAR_PARK: readonly Spot2[] = Object.freeze([
+  [592, -3292],
+  [742, -3262],
+  [742, -3238],
+  [600, -3218],
+] as const);
+
 /**
  * What the open data of the city must leave out here, in the shape of an `OuterArea`: no houses
  * and no trees where the wharf puts its own, no streets on the piers, and the ground as flat as
@@ -251,15 +271,16 @@ export const WHARF_OWNS = Object.freeze({
   furniture: Object.freeze([NORTH_OF_THE_ROAD]),
   level: Object.freeze([
     Object.freeze({
-      within: Object.freeze([
-        ...SHORE.filter(([x]) => x > 110),
-        [1012, -3185],
-        [893, -3230],
-        [118, -3230],
-      ] as const),
+      within: Object.freeze([...SHORE, [1012, -3185], [893, -3230], [118, -3230]] as const),
       y: SHORE_Y,
       fadeM: 70,
     }),
+  ]),
+  sheds: Object.freeze([FISH_ALLEY]),
+  ground: Object.freeze([
+    Object.freeze({ within: FISH_PIER, kind: 'paving' as const }),
+    Object.freeze({ within: PROMENADE, kind: 'paving' as const }),
+    Object.freeze({ within: CAR_PARK, kind: 'parking' as const }),
   ]),
   // Both are pins of the map already, see world/sight-pins.ts.
   places: Object.freeze([]),
