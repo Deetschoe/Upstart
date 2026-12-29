@@ -4,7 +4,7 @@
  * which a brass band plays.
  */
 
-import { PlaceBuilder, type Point } from '../places/place-builder.js';
+import type { PlaceBuilder, Point } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building } from '../sights/scene.js';
@@ -14,6 +14,7 @@ import type { Post } from './folk.js';
 import { createPlayer, tuneOf } from './music.js';
 import { BANDSHELL, BOWL, CONCOURSE, holds, outOf, type Spot2 } from './park-plan.js';
 import {
+  parkBuilder,
   bench,
   DARK_STONE,
   GRAVEL,
@@ -218,7 +219,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   const at = CONCOURSE;
   const laid = layOut(at, at.yawRad);
   const roll = dice(1900);
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   const solids: Blocker[] = [];
   // The floor, a little lighter down the middle.
   b.at(0, 0, 0, at.yawRad, () => {

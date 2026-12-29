@@ -2,7 +2,6 @@
 
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Paint, Point } from '../places/place-builder.js';
-import { PlaceBuilder } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
 import type { Building, Spot } from '../sights/scene.js';
 import { ball, layOut, strut } from '../sights/shapes.js';
@@ -11,7 +10,7 @@ import type { Blocker } from '../world/blockers.js';
 import { createHerd, type Bison, type Kind } from './bison-mind.js';
 import type { Post } from './folk.js';
 import { holds, PADDOCK, sideOf, type Site, type Spot2 } from './park-plan.js';
-import { DARK_WOOD, paint, putUp, WOOD, type ParkPlace, type ParkSite, type ParkTools } from './parts.js'; // prettier-ignore
+import { parkBuilder, DARK_WOOD, paint, putUp, WOOD, type ParkPlace, type ParkSite, type ParkTools } from './parts.js'; // prettier-ignore
 import { createPuppets, type Body } from './puppets.js';
 
 const YARD: Site = Object.freeze({ x: -6912, y: 34, z: 960, yawRad: 0 });
@@ -94,7 +93,7 @@ const whistle = (): Float32Array =>
 
 function* paddock(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   const at = YARD;
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   const y = (x: number, z: number): number => host.groundAt(x, z) - at.y;
   const [steel, wire] = [paint(0x59645a), paint(0x7d877c)];
   // The fence: posts, and four wires that hang between them.
@@ -151,7 +150,7 @@ function* paddock(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   });
   const body = putUp(host, 'paddock', b.finish(), at, false);
   yield;
-  const heap = new PlaceBuilder();
+  const heap = parkBuilder();
   for (let i = 0; i < 6; i += 1)
     ball(heap, Math.sin(i * 2.4) * 0.5, 0.1, Math.cos(i * 2.4) * 0.4, [0.5, 0.24, 0.4], paint(i % 2 === 0 ? 0xd8b65e : 0xc7a24c), 6, 3); // prettier-ignore
   const pile = putUp(host, 'hay', heap.finish(), at, false);

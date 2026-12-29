@@ -4,7 +4,7 @@
  * the streets of the city. One goes up for the view.
  */
 
-import { type Paint, PlaceBuilder, type Point } from '../places/place-builder.js';
+import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot } from '../sights/scene.js';
@@ -15,6 +15,7 @@ import { laidFloor } from './laid.js';
 import { createLift } from './lift.js';
 import { DE_YOUNG, DE_YOUNG_SIZE, intoSite, outOf, TOWER, type Spot2 } from './park-plan.js';
 import {
+  parkBuilder,
   ease,
   LAMP,
   paint,
@@ -252,7 +253,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   const at = DE_YOUNG;
   const laid = layOut(at, at.yawRad);
   const roll = dice(2005);
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   yield* house(b, roll);
   yield* tower(b, roll);
   laidFloor(b, (x, z) => host.groundAt(...laid.out(x, z)) - at.y, [-44, 0.2, 8, 19.4], 2, (i, k) => (((i >> 1) * 3 + (k >> 1)) % 4 === 0 ? paint(0xcbbd9f) : PALE_STONE), 0.07); // prettier-ignore
@@ -309,7 +310,8 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
     prompt: 'to go up the tower',
     run: () => {
       lift.go(true, () => {
-        const [x, z] = upHere(0, 4.6);
+        // Clear of the lift behind him, or the camera would be inside it.
+        const [x, z] = upHere(0, 9.2);
         tools.moveTo(x, z, upYaw, at.y + FLOOR);
       });
     },
@@ -318,7 +320,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
     prompt: 'to go down',
     run: () => {
       lift.go(false, () => {
-        const [x, z] = laid.out((ENTRY.x0 + ENTRY.x1) / 2, -ENTRY.deep + 2.4);
+        const [x, z] = laid.out((ENTRY.x0 + ENTRY.x1) / 2, 1.5);
         tools.moveTo(x, z, at.yawRad, at.y);
       });
     },

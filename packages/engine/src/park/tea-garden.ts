@@ -3,7 +3,7 @@
  * feet, past the pagoda, and a cup of tea by the water.
  */
 
-import { type Paint, PlaceBuilder, type Point } from '../places/place-builder.js';
+import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot } from '../sights/scene.js';
@@ -15,6 +15,7 @@ import { createShoal } from './koi.js';
 import { curledRoof, curved, laidPath, laidSheet } from './laid.js';
 import { TEA_CHANNEL, TEA_GARDEN, TEA_GARDEN_EDGE, type Spot2 } from './park-plan.js';
 import {
+  parkBuilder,
   DARK_STONE,
   DARK_WOOD,
   ease,
@@ -404,9 +405,9 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   const at = TEA_GARDEN;
   const roll = dice(1894);
   const groundY = (x: number, z: number): number => host.groundAt(at.x + x, at.z + z) - at.y;
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   // What lies behind the fence, which nobody sees who is not in the garden or at its gate.
-  const low = new PlaceBuilder();
+  const low = parkBuilder();
   yield* garden(low, groundY, roll);
   yield;
   bridge(low, DRUM, 18, paint(0x6b3423), paint(0x7c4430));

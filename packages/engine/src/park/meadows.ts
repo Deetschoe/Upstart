@@ -3,7 +3,7 @@
  * and frisbees, the old carousel, and the Rose Garden a walk to the west.
  */
 
-import { PlaceBuilder, type Point } from '../places/place-builder.js';
+import type { Point } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot } from '../sights/scene.js';
@@ -15,6 +15,8 @@ import type { Post, Trail } from './folk.js';
 import { createPlayer, tuneOf } from './music.js';
 import { CAROUSEL, DRUMMERS, GATE, holds, ROSE_GARDEN, ROSES, sideOf, type Site, type Spot2 } from './park-plan.js'; // prettier-ignore
 import {
+  parkBuilder,
+  DARK_WOOD,
   ease,
   IRON,
   paint,
@@ -109,11 +111,22 @@ const discBody = (hex: number): Body => ({
 function* hill(host: WorldHost): Building<ParkPlace> {
   const at = HILL;
   const roll = dice(1967);
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   const ground = (x: number, z: number): number => host.groundAt(x + at.x, z + at.z) - at.y;
   // The log that the drummers sit on.
   const [p, q] = [place(-0.7, -2.7), place(-0.7, 2.7)].map(([x, z]): Point => [x - at.x, ground(x - at.x, z - at.z) + 0.08, z - at.z]) as [Point, Point]; // prettier-ignore
-  strut(b, p, q, 0.56, WOOD, 4);
+  const long = Math.hypot(q[0] - p[0], q[2] - p[2]);
+  const [lx, lz] = [(q[0] - p[0]) / long, (q[2] - p[2]) / long];
+  const bark = (end: Point, k: number): Point => {
+    const a = (k / 9) * Math.PI * 2;
+    const r = 0.29 + (k % 3) * 0.025;
+    return [end[0] - lz * Math.cos(a) * r, end[1] + Math.sin(a) * r, end[2] + lx * Math.cos(a) * r];
+  };
+  for (let k = 0; k < 9; k += 1) {
+    b.quad(bark(p, k), bark(q, k), bark(q, k + 1), bark(p, k + 1), k % 2 === 0 ? WOOD : DARK_WOOD);
+    b.triangle(p, bark(p, k), bark(p, k + 1), PALE_STONE);
+    b.triangle(q, bark(q, k + 1), bark(q, k), PALE_STONE);
+  }
   for (const [i, [bx, bz, yaw, hex]] of BLANKETS.entries()) {
     const [x, z] = [bx - at.x, bz - at.z];
     const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
@@ -223,7 +236,7 @@ const HALL = Object.freeze({ step: 11.2, columns: 9.5, count: 16, high: 5.1 });
 /** The round hall of 1914, in which the carousel turns. */
 function* carousel(host: WorldHost): Building<ParkPlace> {
   const at = CAROUSEL;
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   const { step, columns, count, high } = HALL;
   lathe(b, 0, 0, 0, [[step, -1.4], [step, 0.1], [7, 0.1], [7, 0.06], [0, 0.06]], (ring) => (ring === 1 ? PALE_STONE : ring > 1 ? paint(0xb08a5c) : CREAM_SHADE), 32); // prettier-ignore
   round(count, columns, (x, z) => {
@@ -328,7 +341,7 @@ const lighter = (hex: number): number =>
 function* roses(host: WorldHost): Building<ParkPlace> {
   const at = ROSES;
   const roll = dice(1961);
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   const [s, c] = [Math.sin(at.yawRad), Math.cos(at.yawRad)];
   const [green, dark, soil] = [paint(0x4c7038), paint(0x3a5a30), paint(0x5a4433)];
   for (const [i, bed] of BEDS.entries()) {
@@ -368,11 +381,20 @@ function* roses(host: WorldHost): Building<ParkPlace> {
         const r = wide * Math.sqrt(1 - (up * 0.8) ** 2) + 0.02;
         const size = 0.055 + roll() * 0.035;
         const [bx, by, bz] = [x + Math.sin(a) * r, y + high * (0.72 + 0.34 * up), z + Math.cos(a) * r]; // prettier-ignore
-        const wears = n % 3 === 0 ? pale : bloom;
-        for (let side = 0; side < 4; side += 1) {
-          const [e, f] = [side * 1.571, (side + 1) * 1.571];
-          b.triangle([bx, by + size, bz], [bx + Math.sin(e) * size * 1.3, by - size * 0.3, bz + Math.cos(e) * size * 1.3], [bx + Math.sin(f) * size * 1.3, by - size * 0.3, bz + Math.cos(f) * size * 1.3], wears); // prettier-ignore
-        }
+        // Every one looks out from its bush, open like a cup, with a petal light and a petal dark.
+        const [ox, oy, oz] = [Math.sin(a) * r, high * 0.34 * up + 0.05, Math.cos(a) * r];
+        const long = Math.hypot(ox, oy, oz);
+        const axis = [ox / long, oy / long, oz / long] as const;
+        const flat = Math.hypot(axis[0], axis[2]) || 1;
+        const side = [axis[2] / flat, 0, -axis[0] / flat] as const;
+        const rise = [axis[1] * side[2], axis[2] * side[0] - axis[0] * side[2], -axis[1] * side[0]] as const; // prettier-ignore
+        const petal = (turn: number): Point => {
+          const [u, v] = [Math.cos(turn) * size * 1.35, Math.sin(turn) * size * 1.35];
+          return [bx + side[0] * u + rise[0] * v, by + rise[1] * v, bz + side[2] * u + rise[2] * v];
+        };
+        const heart: Point = [bx + axis[0] * size * 0.55, by + axis[1] * size * 0.55, bz + axis[2] * size * 0.55]; // prettier-ignore
+        for (let k5 = 0; k5 < 5; k5 += 1)
+          b.triangle(heart, petal(k5 * 1.2566), petal((k5 + 1) * 1.2566), (k5 + n) % 2 === 0 ? pale : bloom); // prettier-ignore
       }
     }
     if (i % 3 === 2) yield;
@@ -411,7 +433,7 @@ function* roses(host: WorldHost): Building<ParkPlace> {
 /** The edge of the Botanical Garden, with the gate that stands open to friends. */
 function* gate(host: WorldHost): Building<ParkPlace> {
   const at = GATE;
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   const ground = (x: number, z: number): number => host.groundAt(x + at.x, z + at.z) - at.y;
   // prettier-ignore
   const sides: readonly (readonly Spot2[])[] = [

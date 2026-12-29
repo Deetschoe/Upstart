@@ -3,13 +3,13 @@
  * that the fire of 1906 left of it. Six columns, a beam over them, and nothing behind.
  */
 
-import { PlaceBuilder } from '../places/place-builder.js';
+import type { PlaceBuilder } from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building } from '../sights/scene.js';
 import { ball, layOut } from '../sights/shapes.js';
 import type { Post } from './folk.js';
 import { outOf, PORTALS } from './park-plan.js';
-import { ease, paint, putUp, type ParkPlace, type ParkSite } from './parts.js';
+import { parkBuilder, ease, paint, putUp, type ParkPlace, type ParkSite } from './parts.js';
 import { shrub } from './plants.js';
 
 const MARBLE = paint(0xf1eee6);
@@ -35,7 +35,7 @@ function column(b: PlaceBuilder, x: number, y: number, z: number, isGrey: boolea
 function* build(host: WorldHost): Building<ParkPlace> {
   const at = PORTALS;
   const laid = layOut(at, at.yawRad);
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   const { half, deep, floor, column: high } = PORCH;
   // The floor and its steps go down into the bank as far as the bank falls away.
   b.box(0, -1.4, 0, half * 2, floor + 1.4, deep, MARBLE);

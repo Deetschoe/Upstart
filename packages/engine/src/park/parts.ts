@@ -2,13 +2,32 @@
 
 import type { Mesh } from 'three';
 
-import type { Built, Paint, PlaceBuilder, Point } from '../places/place-builder.js';
+import {
+  PlaceBuilder,
+  type Bake,
+  type Built,
+  type Paint,
+  type Point,
+} from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot, Step } from '../sights/scene.js';
 import { ball, meshOf, strut, type Origin } from '../sights/shapes.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
 import type { Spot2 } from './park-plan.js';
+
+/**
+ * What hangs over somebody's head is lit by the floor beneath it, which the light of the game
+ * leaves out: all it has there is the violet of the shade. So the more a face looks down, the
+ * paler and the less violet its paint.
+ */
+const fromBelow: Bake = (_, normal, out) => {
+  const down = Math.max(0, -normal[1]) ** 1.5;
+  out.r = 1 + down * 0.7;
+  out.g = 1 + down * 1.5;
+  out.b = 1 + down * 0.3;
+};
+export const parkBuilder = (): PlaceBuilder => new PlaceBuilder(fromBelow);
 
 /** Somewhere of the park that has been put up. */
 export interface ParkPlace {

@@ -299,7 +299,8 @@ export function* createCritters(host: WorldHost, folk: Folk, tools: ParkTools): 
       const [s, c] = [Math.sin(now.headingRad), Math.cos(now.headingRad)];
       const [x, z] = isNear ? [now.x + s * 1.3 + c * 0.4, now.z + c * 1.3 - s * 0.4] : HOME;
       if (goTo(fetcher, x, z, 6, now) < 0.5) duty = 'wait';
-    } else if (isNear && toHim > 5 && toHim < 26) {
+    } else if (isNear && toHim > (fetcher.mps > 0.2 ? 2.4 : 5) && toHim < 26) {
+      // Once on its way it comes right up to him, where the disc can be taken.
       goTo(fetcher, now.x + ((fetcher.x - now.x) / toHim) * 2, now.z + ((fetcher.z - now.z) / toHim) * 2, 3.2, now); // prettier-ignore
     } else {
       fetcher.mps = ease(fetcher.mps, 0, 8, now.deltaS);

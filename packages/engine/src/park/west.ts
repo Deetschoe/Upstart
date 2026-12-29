@@ -5,7 +5,7 @@
 
 import type { Mesh } from 'three';
 
-import { type Paint, PlaceBuilder, type Point } from '../places/place-builder.js';
+import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot } from '../sights/scene.js';
@@ -17,6 +17,7 @@ import { createHelm, follow, lookedAt } from './helm.js';
 import { curved } from './laid.js';
 import { COTTAGE, DUTCH_MILL, holds, MURPHY_MILL, outOf, sideOf, TULIP_GARDEN, type Ring, type Site, type Spot2 } from './park-plan.js'; // prettier-ignore
 import {
+  parkBuilder,
   bench,
   ease,
   IRON,
@@ -119,7 +120,7 @@ function* mill(
   const { at, foot, waist, neck, gallery, galleryR, high } = look;
   const laid = layOut(at, at.yawRad);
   const roll = dice(1903);
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   const pick = (from: readonly Paint[]): Paint => from[Math.floor(roll() * from.length)]!;
   const SIDES = 16;
   // Course upon course, no two shingles of one shade.
@@ -192,7 +193,7 @@ function* mill(
   const body = putUp(host, look.name, b.finish(), at);
   body.mesh.rotation.y = at.yawRad;
   yield;
-  const s = new PlaceBuilder();
+  const s = parkBuilder();
   sails(s, look.sail);
   const [hx, hz] = laid.out(0, neck + 1.6);
   const wheel: Mesh = meshOf(host, `park-${look.name}-sails`, s.build(), { x: hx, y: at.y + hubY, z: hz }); // prettier-ignore
@@ -439,7 +440,7 @@ const racer = (hex: number): Body => ({
 
 function* spreckels(host: WorldHost): Building<ParkPlace> {
   const at = YARD;
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   const roll = dice(1904);
   const ground = (x: number, z: number): number => host.groundAt(x, z) - at.y;
   const near = SPRECKELS.map(([x, z]) => host.groundAt(x, z)).sort((p, q) => p - q);
@@ -645,7 +646,7 @@ export const POLO_TRAIL: Trail = Object.freeze({
 function* polo(host: WorldHost): Building<ParkPlace> {
   const at = FIELD;
   const laid = layOut(at, at.yawRad);
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   const y = (x: number, z: number): number => host.groundAt(...laid.out(x, z)) - at.y;
   const white = paint(0xf1f0ea);
   const solids: Blocker[] = [];

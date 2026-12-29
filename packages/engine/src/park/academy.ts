@@ -4,7 +4,7 @@
  * One goes up to the terrace on it.
  */
 
-import { type Paint, PlaceBuilder, type Point } from '../places/place-builder.js';
+import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot } from '../sights/scene.js';
@@ -15,6 +15,7 @@ import { laidFloor } from './laid.js';
 import { createLift } from './lift.js';
 import { ACADEMY, ACADEMY_SIZE, intoSite, outOf, type Spot2 } from './park-plan.js';
 import {
+  parkBuilder,
   bench,
   ease,
   IRON,
@@ -261,7 +262,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   const at = ACADEMY;
   const laid = layOut(at, at.yawRad);
   const roll = dice(1853);
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   yield* walls(b, roll);
   yield* roof(b, roll);
   terrace(b);
@@ -310,7 +311,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
     prompt: 'to go down',
     run: () => {
       lift.go(false, () => {
-        const [px, pz] = laid.out(0, -6);
+        const [px, pz] = laid.out(0, 1.5);
         tools.moveTo(px, pz, at.yawRad, at.y);
       });
     },

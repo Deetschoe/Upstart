@@ -1,6 +1,5 @@
 /** The skaters' square at Sixth Avenue: a painted floor, a tall speaker, and a pair to borrow. */
 
-import { PlaceBuilder } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot } from '../sights/scene.js';
@@ -11,7 +10,7 @@ import { createHelm, follow, lookedAt } from './helm.js';
 import { laidPath, laidSheet } from './laid.js';
 import { createPlayer, tuneOf } from './music.js';
 import { holds, outOf, RINK, RINK_EDGE, sideOf, type Spot2 } from './park-plan.js';
-import { bench, ease, IRON, LAMP, paint, putUp, WHITE, type ParkPlace, type ParkSite } from './parts.js'; // prettier-ignore
+import { parkBuilder, bench, ease, IRON, LAMP, paint, putUp, WHITE, type ParkPlace, type ParkSite } from './parts.js'; // prettier-ignore
 import { createPuppets } from './puppets.js';
 
 const [SPEAKER_X, SPEAKER_Z] = outOf(RINK, 0, -19);
@@ -42,7 +41,7 @@ export const RINK_POSTS: readonly Post[] = Object.freeze([
 function* rink(host: WorldHost): Building<ParkPlace> {
   const at = RINK;
   const laid = layOut(at, at.yawRad);
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   const y = (x: number, z: number): number => host.groundAt(...laid.out(x, z)) - at.y + 0.05;
   // The square itself, of new asphalt with a white line round it.
   const edge = RINK_EDGE.map(([x, z]) => laid.into(x, z));

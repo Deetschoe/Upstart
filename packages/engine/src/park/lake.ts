@@ -1,6 +1,6 @@
 /** Blue Heron Lake: the boathouse and its boats, the falls, and the pavilion with the jade roof. */
 
-import { type Paint, PlaceBuilder, type Point } from '../places/place-builder.js';
+import { type Paint, type Point } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot } from '../sights/scene.js';
@@ -13,6 +13,7 @@ import { follow, lookedAt } from './helm.js';
 import { laidSheet } from './laid.js';
 import { BOATHOUSE, FALLS, LAKE_Y, outOf, PAVILION, type Site, type Spot2 } from './park-plan.js';
 import {
+  parkBuilder,
   DARK_WOOD,
   ease,
   LAMP,
@@ -44,7 +45,7 @@ function* boathouse(host: WorldHost): Building<ParkPlace> {
   const at = BOATHOUSE;
   const laid = layOut(at, at.yawRad);
   const roll = dice(55);
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   const ground = (x: number, z: number): number => host.groundAt(...laid.out(x, z)) - at.y;
   const base = Math.min(ground(-14, -5), ground(14, -5), ground(-14, 5), ground(14, 5));
   const floor = Math.max(ground(-14, 5), ground(14, 5), ground(0, 5)) + 0.06;
@@ -199,7 +200,7 @@ function* boathouse(host: WorldHost): Building<ParkPlace> {
 function* pavilion(host: WorldHost): Building<ParkPlace> {
   const at = PAVILION;
   const laid = layOut(at, at.yawRad);
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   const [R, up] = [4.7, 0.55];
   const corner = (i: number, r: number, y: number): Point => {
     const a = ((i + 0.5) / 8) * Math.PI * 2;
@@ -310,7 +311,7 @@ function* falls(host: WorldHost): Building<ParkPlace> {
   const at = FALLS;
   const laid = layOut(at, at.yawRad);
   const roll = dice(1894);
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   const ground = (x: number, z: number): number => host.groundAt(...laid.out(x, z)) - at.y;
   const shade = (): readonly [Paint, Paint] => {
     const i = Math.floor(roll() * ROCKS.length);

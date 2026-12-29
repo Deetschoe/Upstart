@@ -4,7 +4,7 @@
  * the lily pads that carry a child.
  */
 
-import { PlaceBuilder, type Point } from '../places/place-builder.js';
+import type { PlaceBuilder, Point } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot } from '../sights/scene.js';
@@ -14,6 +14,7 @@ import type { Blocker } from '../world/blockers.js';
 import type { Post } from './folk.js';
 import { CONSERVATORY, outOf } from './park-plan.js';
 import {
+  parkBuilder,
   bench,
   DEEP_WATER,
   ease,
@@ -330,7 +331,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   const at = CONSERVATORY;
   const laid = layOut(at, at.yawRad);
   const roll = dice(1879);
-  const out = new PlaceBuilder();
+  const out = parkBuilder();
   out.shining(() => {
     shell(out, false);
   });
@@ -343,7 +344,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   outside.mesh.rotation.y = at.yawRad;
   yield;
 
-  const b = new PlaceBuilder();
+  const b = parkBuilder();
   // Seen against the sky, so it is never darker than what is under it.
   b.shining(() => {
     shell(b, true);
@@ -366,7 +367,7 @@ function* build(host: WorldHost, tools: ParkTools): Building<ParkPlace> {
   yield;
 
   // The lawn before it: two round beds with a star each, and a long one along the drive.
-  const beds = new PlaceBuilder();
+  const beds = parkBuilder();
   const groundY = (x: number, z: number): number => host.groundAt(x + at.x, z + at.z) - at.y;
   const middles = [outOf(at, -27, 70), outOf(at, 24, 69)] as const;
   for (const [mx, mz] of middles) {

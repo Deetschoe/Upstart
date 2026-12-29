@@ -1,12 +1,12 @@
 /** The two bridges to Strawberry Hill: the rough one of boulders, and the smooth one. */
 
-import { type Paint, PlaceBuilder, type Point } from '../places/place-builder.js';
+import { type Paint, type Point } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building } from '../sights/scene.js';
 import { ball, layOut } from '../sights/shapes.js';
 import { LAKE_BRIDGES, LAKE_Y, type Site } from './park-plan.js';
-import { DARK_STONE, ease, GRAVEL, paint, PALE_STONE, putUp, STONE, type ParkPlace, type ParkSite } from './parts.js'; // prettier-ignore
+import { parkBuilder, DARK_STONE, ease, GRAVEL, paint, PALE_STONE, putUp, STONE, type ParkPlace, type ParkSite } from './parts.js'; // prettier-ignore
 
 interface Look {
   /** Middles of the arches along the bridge, as shares of it, and half of what each is wide. */
@@ -51,7 +51,7 @@ function siteOf({ name, from, to, wide }: (typeof LAKE_BRIDGES)[number]): ParkSi
 
   function* build(host: WorldHost): Building<ParkPlace> {
     const roll = dice(name.length * 97);
-    const b = new PlaceBuilder();
+    const b = parkBuilder();
     const half = wide / 2;
     const ground = (x: number, z: number): number => host.groundAt(...laid.out(x, z)) - at.y;
     const [first, last] = [ground(0, -0.6) + 0.05, ground(0, long + 0.6) + 0.05];
