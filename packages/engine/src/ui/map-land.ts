@@ -18,10 +18,11 @@
  * one catches up, and a map left open costs nothing.
  */
 
-import { mapArt } from '../airport/map-art.js';
+import { mapArt, type MapArt } from '../airport/map-art.js';
 import { insideReach, paintRound, paintRoundFog } from '../bay/round-map.js';
 import { paintNames, ROUND_NAMES } from '../bay/round-names.js';
 import { paintTransit, stopNames } from '../bay/transit.js';
+import { DECK, placeAt, ROAD_S, SPAN } from '../bridge/bridge-plan.js';
 import { BAKE_SHIFT } from '../district/plan.js';
 import { currentStreet, streetBook } from '../names/load.js';
 import { paintCurrentStreet, paintStreetNames, type MapBox } from '../names/map-names.js';
@@ -409,6 +410,7 @@ export function createMapLand(): MapLand {
         paintParks(ctx, view, ratio);
         paintSouth(ctx, view, ratio);
         if (source.around !== null) {
+          paintRoads(ctx, view, ratio, [GATE_ROAD]);
           paintRoundFog(ctx, view, ratio);
           paintTransit(ctx, view, ratio, look.spanM);
         }
@@ -447,9 +449,18 @@ function paintParks(ctx: CanvasRenderingContext2D, view: MapView, ratio: number)
   }
 }
 
+/** One road over the Golden Gate. The bitmap of the city ends halfway, and the page round it goes on. */
+const GATE_ROAD = Object.freeze({
+  points: [SPAN.southEnd, ROAD_S.to].map((s) => {
+    const [x, z] = placeAt(s, 0);
+    return { x, z };
+  }),
+  wideM: 2 * DECK.railing,
+});
+
 /** The freeway, the runways, and the park of the south Mission. */
 function paintSouth(ctx: CanvasRenderingContext2D, view: MapView, ratio: number): void {
-  const { roads, areas } = mapArt();
+  const { areas } = mapArt();
   for (const area of areas) {
     ctx.fillStyle = area.colour;
     ctx.fillRect(
@@ -459,6 +470,15 @@ function paintSouth(ctx: CanvasRenderingContext2D, view: MapView, ratio: number)
       Math.max(ratio, (area.maxZ - area.minZ) * view.scale),
     );
   }
+  paintRoads(ctx, view, ratio, mapArt().roads);
+}
+
+function paintRoads(
+  ctx: CanvasRenderingContext2D,
+  view: MapView,
+  ratio: number,
+  roads: MapArt['roads'],
+): void {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   for (const road of roads) {

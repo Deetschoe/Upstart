@@ -14,6 +14,8 @@
  * All of it is in the game's metres.
  */
 
+import { GATE_FOG_GLSL, GATE_NEAR_GLSL, gateInsideAt } from './gate-fog.js';
+
 /** Where the southern bank starts, is all there, starts to thin and is gone, going south. */
 export const SOUTH_BANK = Object.freeze({ from: 3700, thick: 4300, thins: 5500, to: 6700 });
 /**
@@ -70,6 +72,7 @@ float baySouth(float z) {
 float baySunset(float x) {
   return smoothstep(${f(SUNSET_BANK.from)}, ${f(SUNSET_BANK.to)}, -x);
 }
+${GATE_FOG_GLSL}
 /** The fog's own colour, out of the horizon's: whiter by day, apricot late, lit by the town at night. */
 vec3 bayInk(vec3 air) {
   float most = max(air.r, max(air.g, air.b));
@@ -103,7 +106,8 @@ vec4 bayVeil(vec3 at, float away, float now, vec3 air) {
   float north = sunset * ${f(SUNSET_BANK.northM)};
   bool isSouth = max(at.z + 190.0, cameraPosition.z) + north > ${f(SOUTH_BANK.from)};
   bool isUnderTongue = at.x < -950.0 && at.z > 1900.0 && at.y < 281.0;
-  if (!isSouth && !isUnderTongue) return vec4(0.0);
+  bool isGate = ${GATE_NEAR_GLSL};
+  if (!isSouth && !isUnderTongue && !isGate) return vec4(0.0);
   float swell = baySwell(at.xz, now);
   float clear = 1.0;
   if (isSouth) {
@@ -121,6 +125,7 @@ vec4 bayVeil(vec3 at, float away, float now, vec3 air) {
     south *= clamp((top - min(atY, eyeY)) / max(abs(atY - eyeY), 1.0), 0.0, 1.0);
     clear = exp(-away * south);
   }
+  if (isGate) clear *= exp(-away * gateNorth(at, swell));
   if (isUnderTongue) clear *= 1.0 - 0.9 * bayTongue(at, now) * away / (away + 650.0);
   float fog = 1.0 - clear;
   if (fog < 0.002) return vec4(0.0);
@@ -128,6 +133,7 @@ vec4 bayVeil(vec3 at, float away, float now, vec3 air) {
   float stands = cameraPosition.z + baySunset(cameraPosition.x) * ${f(SUNSET_BANK.northM)};
   float inside = clamp(baySouth(stands + 1.0) - baySouth(stands), 0.0, 1.0)
     * (1.0 - smoothstep(${f(OUT_M.from)}, ${f(OUT_M.to)}, cameraPosition.y - baySunset(cameraPosition.x) * ${f(SUNSET_BANK.topM - SOUTH_TOP_M)}));
+  if (isGate) inside = max(inside, gateInside());
   // Light catches the top of it, and it has a lit side to every swell, cut like the clouds'.
   vec3 ink = bayInk(air) * (0.9 + 0.09 * smoothstep(20.0, 170.0, at.y) + 0.075 * smoothstep(-0.06, 0.06, swell) * smoothstep(300.0, 900.0, away));
   return vec4(mix(ink, air, inside), fog);
@@ -148,5 +154,6 @@ export function fogRoundAt(x: number, y: number, z: number): number {
   const south =
     ramp(at, SOUTH_BANK.from, SOUTH_BANK.thick) - ramp(at, SOUTH_BANK.thins, SOUTH_BANK.to);
   const topM = sunset * (SUNSET_BANK.topM - SOUTH_TOP_M);
-  return Math.min(1, south) * (1 - ramp(y - topM, OUT_M.from, OUT_M.to));
+  const hills = Math.min(1, south) * (1 - ramp(y - topM, OUT_M.from, OUT_M.to));
+  return Math.max(hills, gateInsideAt(x, y, z));
 }

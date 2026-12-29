@@ -135,6 +135,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
 | `police`   | `layers/police-layer.ts`   | `wanted/`      |
 | `alamo`    | `layers/alamo-layer.ts`    | `alamo/`       |
 | `sights`   | `layers/sights-layer.ts`   | `sights/`      |
+| `bridge`   | `layers/bridge-layer.ts`   | `bridge/`      |
 | `names`    | `names/names-layer.ts`     | `names/`       |
 | `sound`    | `layers/sound-layer.ts`    | `audio/`       |
 
@@ -182,8 +183,9 @@ puts floors, sheds and trees on it only close by.
 no draw call. That bank is only in the exponential fog, the Mission's; the city's is linear and has the one in
 `bay/fog.ts`, worked out first, so that what is lost in it is not shaded. In the bank the
 low sky goes too (`SKY_INK.haze`), or the roofs it hides would stand out against the blue. The city ends the
-same way in the south (`CITY_PARTS`); in the west and north it ends at the water. Out there people are brought round
-too, with no fog, before they come near the far shores, which are only painted.
+same way in the south (`CITY_PARTS`), and so does the road north of the Golden Gate Bridge (`bay/gate-fog.ts`);
+elsewhere in the west and north it ends at the water. Out there people are brought round too, with no fog, before
+they come near the far shores, which are only painted.
 
 **What is round the city is `bay/`.** `far-land.ts` is the hills, islands, bridges and lamps of the whole Bay
 Area: three draws and about 12,000 triangles, with their depth folded in behind the world's, so that the world
@@ -195,6 +197,18 @@ the southern hills and Twin Peaks (`fog.ts`) is not a thing in the scene. It is 
 a top, and the shaders of the houses, the ground, the cars and the hills each work out how much of it lies
 before them. So it covers nothing twice, a hill taller than it is an island in it, and driving in is the same
 thing from closer.
+
+**The Golden Gate Bridge is `bridge/`.** `bridge-plan.ts` is all of it in numbers, without three: metres along the
+road from the south tower and metres to the east of it, for the map, the traffic, the walls and the tests. From the
+city it is one draw in the bay's material. Within three kilometres `near-bridge.ts` is fetched and put up a little every
+frame, and hides the other. Its small parts are one buffer in the order in which they stand, of which a window is drawn
+(`stretch.ts`). The city is too far off out there to be drawn by the model, so `city-view.ts` paints it on the same
+ground. Its towers are where the real ones are and as tall (`tall-houses.ts`). The sea covers nothing, it is
+painted behind, so the shore is cut off where the water begins and gets its foam and its boulders there (`site.ts`,
+`riprap.ts`). The fog has a part of its own at the bridge (`bay/gate-fog.ts`): none as far as the north tower, thick beyond.
+The hill it starts from is the outer city's, levelled for the toll plaza in `outer/areas/bridge.ts`, and the city's
+streets end where the plaza begins. Its two carriageways are two one-way `roads()` of three lanes, so the city's
+traffic goes on over it.
 
 **What is behind the camera is not sent.** A square is one draw however little of it is in the picture. `world/sf-near.ts`
 sorts its triangles once by where they lie and which way they look, and draws only those that can be in view, for the squares

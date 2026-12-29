@@ -144,6 +144,8 @@ export interface Room {
 export interface RoadLine {
   readonly points: readonly { readonly x: number; readonly z: number }[];
   readonly lanesEachWay: number;
+  /** Only from the first point to the last, with the lanes to both sides of the line. */
+  readonly oneWay?: boolean;
   readonly laneWidthM: number;
   readonly speedMps: number;
 }

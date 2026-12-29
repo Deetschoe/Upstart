@@ -16,6 +16,7 @@ import {
   type StreetPlan,
 } from '../../world/sf-streets.js';
 import type { Way } from '../../world/sf-ways.js';
+import { isAtArea } from '../areas/index.js';
 import { DISTRICT_BOX, isInBox, MODEL_BOX, OUTER_BOX, type Box } from '../ground.js';
 import type { Outline } from './clip.js';
 import { grown, type Frame } from './frame.js';
@@ -110,6 +111,7 @@ export function planOuter(
   const isDone = (at: MapPoint): boolean => {
     const place = frame.toWorld(at);
     return (
+      isAtArea(place.x, place.z) ||
       !isInBox(grown(OUTER_BOX, -EDGE_M), place.x, place.z) ||
       [MODEL_BOX, DISTRICT_BOX].some((box) => isInBox(grown(box, EDGE_M), place.x, place.z)) ||
       clearanceM(at.x / horizontalScale, at.y / horizontalScale) < DOOR_M ||

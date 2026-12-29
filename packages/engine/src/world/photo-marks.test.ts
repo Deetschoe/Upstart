@@ -25,10 +25,13 @@ const namesOf = (
 
 describe('what is in the picture', () => {
   it('knows every landmark there is, at the height it was built', () => {
-    expect(PHOTO_MARKS.map(({ name }) => name).sort()).toEqual(
+    // The bridge is laid by numbers of its own and held against them in `bridge/bridge-plan.test.ts`.
+    const stood = PHOTO_MARKS.filter(({ name }) => name !== 'Golden Gate Bridge');
+    expect(PHOTO_MARKS.length - stood.length).toBe(1);
+    expect(stood.map(({ name }) => name).sort()).toEqual(
       SF_LANDMARKS.map(({ name }) => name).sort(),
     );
-    for (const { name, x, z, heightM } of PHOTO_MARKS) {
+    for (const { name, x, z, heightM } of stood) {
       const built = SF_LANDMARKS.find((one) => one.name === name);
       expect(built?.heightM).toBe(heightM);
       expect(Math.hypot((built?.x ?? 0) - x, (built?.z ?? 0) - z)).toBeLessThan(60);

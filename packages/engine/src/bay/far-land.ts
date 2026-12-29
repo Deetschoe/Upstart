@@ -129,13 +129,13 @@ const SHEETS: readonly { readonly line: readonly Point[]; topM: number; swellM: 
       topM: 152,
       swellM: 52,
     },
-    // In through the Golden Gate, low on the water.
+    // On its way in through the Golden Gate, low on the water, and still outside of the bridge.
     {
       line: [
         [-9800, 0, -5400],
-        [-7400, 0, -4700],
-        [-5900, 0, -4500],
-        [-4700, 0, -4650],
+        [-7800, 0, -4750],
+        [-6900, 0, -4600],
+        [-6450, 0, -4600],
       ],
       topM: 60,
       swellM: 30,

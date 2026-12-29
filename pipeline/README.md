@@ -70,6 +70,8 @@ different questions, and the second has to stay answerable while the first is st
 | `census-tiger`         | US Census TIGER/Line shore lines and main roads round the bay, on the map | public domain |
 
 `scripts/bay-round.mjs` uses the elevation, TIGER/Line and the parks of OpenStreetMap for the land round the city.
+The line of the Golden Gate Bridge (`packages/engine/src/bridge/bridge-plan.ts`) is from OpenStreetMap and the hills
+at its ends (`land-data.ts` there) are from the elevation.
 
 No photogrammetry, no scraped imagery, no Google data, no textures of any provenance. The
 only colour in the bake is per-vertex bytes chosen from `src/config/palette.ts`.

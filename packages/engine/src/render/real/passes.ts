@@ -96,6 +96,9 @@ void main() {
   float far = isSky ? 9000.0 : ahead_ * stretch;
   // The Bay goes on to the horizon there, and a look down on it ends at the water.
   if (to.y < 0.0) far = mix(far, min(9000.0, max(eye.y, 1.0) / -to.y), shore);
+  // As much of it as lies nearer than the lens can draw is the same water as the city's own sheet,
+  // which gets the blue air as well: without, that one ended in a line across the sea.
+  float painted = shore * smoothstep(lens.y, 2.3 * lens.y, far);
   // By night it is for the lamps, whose map ends sooner.
   float near = min(far, mix(360.0, 150.0, realNight));
   // Mist lies on the ground. In the street that is just under the eye, and from the top of a tower or
@@ -164,7 +167,7 @@ void main() {
     float sum = abs(climb * rest) < 1e-3 ? rest : (1.0 - exp(-clamp(climb * rest, -8.0, 60.0))) / climb;
     // And over all of it the clear blue air of any distance. It never closes: across the Bay the
     // hills bring a haze of their own.
-    float left = exp(-min(thick * max(sum, 0.0) + (1.0 - shore) * rest * 0.00016 / (1.0 + rest * 0.0004), 30.0));
+    float left = exp(-min(thick * max(sum, 0.0) + (1.0 - painted) * rest * 0.00016 / (1.0 + rest * 0.0004), 30.0));
     vec3 there = realHorizon + realGlare(to) * 0.8;
     light += there * (1.0 - left) * through;
     through *= left;

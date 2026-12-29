@@ -62,6 +62,11 @@ export function isKeptBare(x: number, z: number): boolean {
   return listed('furniture').some((corners) => isInside(corners, x, z));
 }
 
+/** Whether a way that ends here ends at something an area has built, which carries it on. */
+export function isAtArea(x: number, z: number): boolean {
+  return listed('streets').some((corners) => awayFrom(corners, x, z) < AT_M);
+}
+
 /** The names of the squares an area has something to say about, with a hand's breadth round it. */
 export function squaresOf({ houses, streets, level }: OuterArea): readonly string[] {
   const names = new Set<string>();
@@ -101,14 +106,23 @@ export function withAreas(data: OpenData): OpenData {
 
   const ways = data.ways.flatMap((way) => {
     const runs: { x: number; y: number }[][] = [[]];
-    for (const point of densely(way.points, unpaved.length > 0)) {
-      if (isClear(unpaved, point.x + offsetX, offsetZ - point.y)) {
+    const line = densely(way.points, unpaved.length > 0);
+    const isOut = ({ x, y }: { readonly x: number; readonly y: number }): boolean =>
+      isClear(unpaved, x + offsetX, offsetZ - y);
+    line.forEach((point, n) => {
+      const before = line[n - 1];
+      if (isOut(point)) {
+        if (runs.at(-1)!.length === 0 && before !== undefined) {
+          runs.at(-1)!.push(edgeBetween(point, before, isOut));
+        }
         runs.at(-1)!.push(point);
       } else if (runs.at(-1)!.length > 0) {
+        runs.at(-1)!.push(edgeBetween(before!, point, isOut));
         runs.push([]);
       }
-    }
-    return runs.length === 1
+    });
+    // One that begins inside is a single run as well, and one that never comes out an empty one.
+    return runs[0]?.length === line.length
       ? [way]
       : runs.filter((run) => run.length > 1).map((points) => ({ ...way, points }));
   });
@@ -137,6 +151,27 @@ export function withAreas(data: OpenData): OpenData {
 /** Half the distance between points of the ground: those just outside a flat bit are part of it. */
 const POINT_M = 16;
 const STEP_M = 4;
+/** What a path that is laid next to an outline may still fall short of it. */
+const AT_M = 3;
+
+/** The last place on the way from one that is out of an outline to one in it, to a hand's breadth. */
+function edgeBetween(
+  out: { readonly x: number; readonly y: number },
+  within: { readonly x: number; readonly y: number },
+  isOut: (at: { readonly x: number; readonly y: number }) => boolean,
+): { x: number; y: number } {
+  let [from, to] = [0, 1];
+  const at = (share: number): { x: number; y: number } => ({
+    x: out.x + (within.x - out.x) * share,
+    y: out.y + (within.y - out.y) * share,
+  });
+  while (to - from > 0.02) {
+    const middle = (from + to) / 2;
+    if (isOut(at(middle))) from = middle;
+    else to = middle;
+  }
+  return at(from);
+}
 
 /** Points close enough together for a line to be cut where it has to be. */
 function densely(

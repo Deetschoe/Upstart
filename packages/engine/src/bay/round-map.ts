@@ -29,6 +29,9 @@ const VEIL = 'rgba(220,217,206,.24)';
 const FADE_M = Object.freeze([1500, 1220, 960, 720, 500, 300, 130]);
 const FOG_LINE = 'rgba(74,85,107,.34)';
 
+/** The page's own line over the Golden Gate is a rough one. The map of the city draws the bridge there. */
+const GATE = Object.freeze({ minX: -5700, minZ: -5690, wide: 900, deep: 2000 });
+
 interface Paths {
   readonly by: Readonly<Record<RoundKind, Path2D>>;
   readonly reach: Path2D;
@@ -38,6 +41,8 @@ interface Paths {
   /** The page with a scalloped edge, and everything outside of it. */
   readonly edge: Path2D;
   readonly outside: Path2D;
+  /** Everywhere but in the {@link GATE}. */
+  readonly ashore: Path2D;
 }
 
 function trace(path: Path2D, points: readonly number[], isClosed: boolean): void {
@@ -134,12 +139,15 @@ function paths(): Paths {
   const { minX, maxX, minZ, maxZ } = ROUND_BOUNDS;
   outside.rect(minX - 90_000, minZ - 90_000, maxX - minX + 180_000, maxZ - minZ + 180_000);
   outside.addPath(edge);
-  return (known = { by, reach, fades, curls, edge, outside });
+  const ashore = new Path2D();
+  ashore.rect(minX - 90_000, minZ - 90_000, maxX - minX + 180_000, maxZ - minZ + 180_000);
+  ashore.rect(GATE.minX, GATE.minZ, GATE.wide, GATE.deep);
+  return (known = { by, reach, fades, curls, edge, outside, ashore });
 }
 
 /** The page, with nothing on it yet of the game's own. */
 export function paintRound(ctx: CanvasRenderingContext2D, view: MapView, ratio: number): void {
-  const { by } = paths();
+  const { by, ashore } = paths();
   const { scale, originX, originZ } = view;
   /** A width on the screen, in metres of the map. */
   const px = (wide: number): number => (wide * ratio) / scale;
@@ -175,6 +183,7 @@ export function paintRound(ctx: CanvasRenderingContext2D, view: MapView, ratio: 
   ctx.strokeStyle = QUIET.road;
   ctx.lineWidth = Math.max(px(1.5), 18);
   ctx.stroke(by.road);
+  ctx.clip(ashore, 'evenodd');
   ctx.strokeStyle = 'rgba(74,85,107,.3)';
   ctx.lineWidth = Math.max(px(3.4), 34);
   ctx.stroke(by.freeway);

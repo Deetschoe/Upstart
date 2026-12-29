@@ -832,7 +832,7 @@ const WATER_AND_FOG = /* glsl */ `
 #include <fog_fragment>
 #if defined( USE_FOG ) && !defined( FOG_EXP2 )
   if (abs(vFogAt.y + 0.35) < 0.02) {
-    gl_FragColor.rgb = mix(bayWater(bare, vFogDepth, fogColor, cityNight), overIt.rgb, overIt.a);
+    gl_FragColor.rgb = mix(bayWater(bare, length(vFogAt - cameraPosition), fogColor, cityNight), overIt.rgb, overIt.a);
   }
 #endif
 `;
