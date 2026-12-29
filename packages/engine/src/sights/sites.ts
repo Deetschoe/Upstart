@@ -87,4 +87,11 @@ export const SIGHT_SITES: readonly SightSite[] = Object.freeze([
     isFine: true,
     load: async () => (await import('../northshore/marina-green.js')).marinaGreen,
   },
+  {
+    // Crissy Field: the hangars by the bridge, the hut, the beach and the marsh.
+    id: 'crissy-field',
+    ...NORTH_SITES.crissy,
+    isFine: true,
+    load: async () => (await import('../northshore/crissy.js')).crissyField,
+  },
 ]);

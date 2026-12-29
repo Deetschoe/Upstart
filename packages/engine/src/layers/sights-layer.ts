@@ -15,6 +15,8 @@ import { fromDoor } from '../places/doors.js';
 import { freeSpot } from '../places/free-spot.js';
 import { placeStandIns } from '../places/stand-ins.js';
 import { CITY_UNIFORMS, setTowerClocks } from '../render/city-shader.js';
+import type { FarShore } from '../northshore/afar.js';
+import { NORTH_SITES } from '../northshore/sites-plan.js';
 import type { Room, WorldFrame, WorldHost, WorldLayer, WorldPose } from '../runtime/world-layer.js';
 import { bayBridge, type BayBridge } from '../sights/bay-bridge.js';
 import { createPicture, PICTURE_PX, type Picture } from '../sights/picture.js';
@@ -30,6 +32,8 @@ const HALLS_M = 75;
 const FORGOTTEN = 1.25;
 /** How much nearer, as a share of its reach, another place has to be to take over. */
 const HANDOVER = 0.16;
+/** From this far off the northern shore can be made out, and its stand-ins are fetched. */
+const SHORE_SEEN_M = 2600;
 const DOOR_REACH_M = 1.7;
 const DOORWAY_HALF_M = 1;
 const THROUGH_OUT_M = 1.15;
@@ -101,6 +105,9 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
   let now: Step | null = null;
   let bridge: BayBridge | null = null;
   const bridgeWork = bayBridge(host);
+  let shore: FarShore | null = null;
+  let shoreWork: Building<FarShore> | null = null;
+  let isShoreAsked = false;
 
   const isNight = (): boolean => CITY_UNIFORMS.night.value > 0.5;
   const lightOf = (name: string): Light | undefined =>
@@ -183,6 +190,30 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
     if (piece.done !== true) return;
     bridge = piece.value;
     budget.addMergedStatic(bridge.mesh.name, bridge.mesh, 'the bridge across the bay');
+  }
+
+  /** What stands on the northern shore for those who are not near it, fetched once it can be seen. */
+  function raiseShore(x: number, z: number): void {
+    if (!isShoreAsked) {
+      const isSeen = Object.values(NORTH_SITES).some(
+        (one) => Math.hypot(one.x - x, one.z - z) < SHORE_SEEN_M,
+      );
+      if (!isSeen) return;
+      isShoreAsked = true;
+      void import('../northshore/afar.js')
+        .then(({ farShore }) => {
+          if (!isDisposed) shoreWork = farShore(host);
+        })
+        .catch((error: unknown) => {
+          console.warn('[upstart] the northern shore could not be fetched:', error);
+        });
+      return;
+    }
+    const piece = shoreWork?.next();
+    if (piece?.done !== true) return;
+    shoreWork = null;
+    shore = piece.value;
+    for (const mesh of shore.meshes) budget.addMergedStatic(mesh.name, mesh, 'the northern shore');
   }
 
   function fetchSight(site: SightSite): void {
@@ -517,6 +548,12 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
       else if (inside === null || inside.hall.light === null) {
         bridge.step(step.x, step.z, step.boost);
       } else bridge.mesh.visible = false;
+      const isOutside = inside === null || inside.hall.light === null;
+      if (shore === null) raiseShore(step.x, step.z);
+      else if (isOutside) {
+        const standing = live !== null && live.yard !== null ? live.site.id : null;
+        shore.step(step.x, step.z, standing, step.night, step.boost);
+      } else for (const mesh of shore.meshes) mesh.visible = false;
       const at = live;
       if (at !== null) {
         build(at, frame);
@@ -580,6 +617,10 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
       if (bridge !== null) {
         budget.remove(bridge.mesh.name);
         bridge.mesh.geometry.dispose();
+      }
+      if (shore !== null) {
+        for (const mesh of shore.meshes) budget.remove(mesh.name);
+        shore.dispose();
       }
       if (frameNow !== null) lightHall(frameNow);
       blank.dispose();

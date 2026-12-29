@@ -7,7 +7,7 @@ import { type BufferAttribute, DynamicDrawUsage } from 'three';
 
 import { type Paint, PlaceBuilder, type Point } from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
-import { ball, meshOf, type Origin } from '../sights/shapes.js';
+import { ball, meshOf, type Origin, strut } from '../sights/shapes.js';
 import type { Extra } from './shore-yard.js';
 
 /** Where something is, in metres of the city, and how it is held. One object, rewritten. */
@@ -125,16 +125,18 @@ export function createMovers(
 }
 
 /** A diamond of cloth with a tail, seen from either side; +z is the way it looks. */
-export function kite(hexes: readonly [number, number]): (b: PlaceBuilder) => void {
+export function kite(hexes: readonly [number, number], size = 1): (b: PlaceBuilder) => void {
   return (b) => {
-    const [n, e, s, w]: Point[] = [
-      [0, 1.3, 0],
-      [1.05, 0.35, -0.16],
-      [0, -1.5, 0],
-      [-1.05, 0.35, -0.16],
-    ];
+    const [n, e, s, w]: Point[] = (
+      [
+        [0, 1.3, 0],
+        [1.05, 0.35, -0.16],
+        [0, -1.5, 0],
+        [-1.05, 0.35, -0.16],
+      ] as const
+    ).map(([x, y, z]): Point => [x * size, y * size, z * size]);
     if (n === undefined || e === undefined || s === undefined || w === undefined) return;
-    const c: Point = [0, 0.35, 0.07];
+    const c: Point = [0, 0.35 * size, 0.07 * size];
     const sails = [
       [w, c, n],
       [c, e, n],
@@ -147,7 +149,7 @@ export function kite(hexes: readonly [number, number]): (b: PlaceBuilder) => voi
       b.triangle(q, p, r, paint);
     });
     for (let i = 0; i < 5; i += 1) {
-      const y = -1.95 - i * 0.6;
+      const y = (-1.95 - i * 0.6) * size;
       const x = Math.sin(i * 1.4) * 0.22;
       const paint: Paint = { hex: hexes[(i + 1) % 2] ?? hexes[0] };
       const wide = 0.27 - i * 0.03;
@@ -220,22 +222,39 @@ export function dog(
   ];
 }
 
-/** A sail out on the bay, going to and fro. */
+/** Somebody in a black suit on a board, who hangs back against the pull of a kite. */
+function rider(b: PlaceBuilder): void {
+  const suit: Paint = { hex: 0x23303a };
+  const skin: Paint = { hex: 0xb9825a };
+  b.box(0, 0.22, 0, 0.42, 0.08, 1.7, { hex: 0xf0a53a });
+  b.box(0, 0.16, -1.25, 0.5, 0.14, 0.9, { hex: 0xf4f6f2 });
+  for (const s of [-0.34, 0.34]) strut(b, [0, 0.3, s], [-0.12, 1, s * 0.4], 0.16, suit, 4);
+  strut(b, [-0.1, 0.95, 0], [-0.34, 1.6, 0], 0.32, suit, 4);
+  ball(b, -0.4, 1.8, 0, [0.14, 0.17, 0.14], skin, 6, 4);
+  for (const s of [-0.16, 0.16]) strut(b, [-0.3, 1.5, s], [0.3, 1.6, s], 0.1, suit, 3);
+  b.box(0.34, 1.57, 0, 0.05, 0.05, 0.6, { hex: 0xe4574a });
+}
+
+/** A sail out on the bay, or somebody on a board, going to and fro. */
 export function sailor(
   [ax, az]: readonly [number, number],
   [bx, bz]: readonly [number, number],
   lapS: number,
   beat: number,
   waterY: number,
-  isSmall = false,
+  isBoard = false,
 ): Mover {
-  const long = isSmall ? 2.2 : 9;
-  const mast = isSmall ? 4.4 : 12.5;
+  const long = 9;
+  const mast = 12.5;
   return {
     farM: 900,
     build: (b) => {
-      const white: Paint = { hex: isSmall ? 0xf0a53a : 0xf7f5ee };
-      const deck: Paint = { hex: isSmall ? 0x2a2f33 : 0xf1ede0 };
+      if (isBoard) {
+        rider(b);
+        return;
+      }
+      const white: Paint = { hex: 0xf7f5ee };
+      const deck: Paint = { hex: 0xf1ede0 };
       const w = long * 0.15;
       b.quad([-w, 0.7, -long / 2], [w, 0.7, -long / 2], [w, 0.7, long * 0.2], [-w, 0.7, long * 0.2], deck); // prettier-ignore
       b.quad([-w, 0.7, long * 0.2], [w, 0.7, long * 0.2], [w, 0.7, -long / 2], [-w, 0.7, -long / 2], deck); // prettier-ignore
@@ -266,9 +285,8 @@ export function sailor(
         const tack: Point = [0, 1.2, long * 0.06];
         const jib: Point = [0, 1.1, long * 0.48];
         b.triangle(foot, s > 0 ? tack : peak, s > 0 ? peak : tack, white);
-        if (!isSmall) b.triangle(jib, s > 0 ? peak : tack, s > 0 ? tack : peak, white);
+        b.triangle(jib, s > 0 ? peak : tack, s > 0 ? tack : peak, white);
       }
-      if (isSmall) ball(b, 0.3, 1.7, -0.2, [0.22, 0.85, 0.22], { hex: 0x23303a }, 5, 4);
     },
     pose: (out, t) => {
       const way = ((t + beat) / lapS) * Math.PI * 2;
