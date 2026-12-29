@@ -1,12 +1,17 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import { FOOT_Z } from '../outer/ground.js';
 import type { RoadLine } from '../runtime/world-layer.js';
+import { decodeStreets } from '../traffic/streets.js';
 
 import { buildChunk, CHUNK_M, chunkX, chunkZ } from './chunk.js';
 import { createGround } from './ground.js';
 import { GRID_X0, GRID_Z0, SEAM_Z, seamHeightAt } from './land.js';
 import { DOOR_Z, FRONT_X, padAt } from './site.js';
+import { STREET_ENDS } from './street-ends.js';
+import { FIRST_ROW, STREET_DX, STREET_X0, streetX, streetZ } from './town.js';
 
 const ground = createGround();
 const EDGE_M = 110;
@@ -52,6 +57,8 @@ describe('the ground south of the city', () => {
   it.each([
     ['where the freeway leaves the real streets', 1300, 3900],
     ['a neighbourhood', 700, 4600],
+    ['the last streets of the city, west', -1200, 3600],
+    ['the last streets of the city, east', 600, 3600],
     ['the bend by the bay', 2500, 11800],
     ['the terminal', FRONT_X - 60, DOOR_Z - 60],
   ])('is drawn exactly where it is stood on: %s', (_name, x, z) => {
@@ -198,5 +205,56 @@ describe('the roads', () => {
       }
     }
     expect(checked).toBeGreaterThan(100);
+  });
+});
+
+describe('where the city ends', () => {
+  const { town } = ground;
+  const inBox = (x: number, z: number) => (lot: (typeof lots)[number]) =>
+    x > lot.box.minX && x < lot.box.maxX && z > lot.box.minZ && z < lot.box.maxZ;
+  const lots = Array.from({ length: 70 }, (_, n) => town.lots(n - 30, FIRST_ROW)).flat();
+
+  it('knows every street that comes to the line', () => {
+    const { streets } = decodeStreets(
+      readFileSync(new URL('../../../../content/sf/outer/lanes.txt', import.meta.url), 'utf8'),
+    );
+    const found = streets.flatMap(({ points, widthM }) =>
+      [points[0], points[points.length - 1]]
+        .filter((point) => point !== undefined && Math.abs(point.z - FOOT_Z) < 0.2)
+        .map((point) => ({ x: point?.x ?? 0, widthM })),
+    );
+    expect(found).toHaveLength(STREET_ENDS.length);
+    for (const { x, widthM } of STREET_ENDS) {
+      const same = found.find((each) => Math.abs(each.x - x) < 0.3);
+      expect(same?.widthM).toBeCloseTo(widthM, 1);
+    }
+  });
+
+  it('carries them on to the first street of the next town, with no house in the way', () => {
+    expect(town.ends.length).toBeGreaterThan(12);
+    const to = streetZ(FIRST_ROW + 1);
+    for (const { x, turn, outX } of town.ends) {
+      for (let z = FOOT_Z + 0.5; z <= to; z += 1) {
+        const middle = x + turn * (z - FOOT_Z);
+        expect(ground.surfaceAt(middle, z)).toBe('road');
+        for (const side of [-outX, outX]) {
+          expect(lots.some(inBox(middle + side * 0.99, z))).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('draws every house there is to walk into', () => {
+    expect(lots.length).toBeGreaterThan(80);
+    const seen = new Map<number, ReturnType<typeof drawnUnder>>();
+    for (const { box } of lots) {
+      const x = (box.minX + box.maxX) / 2;
+      const z = (box.minZ + box.maxZ) / 2;
+      const column = streetX(Math.floor((x - STREET_X0) / STREET_DX)) + STREET_DX / 2;
+      const cx = Math.floor((column - GRID_X0) / CHUNK_M);
+      const under = seen.get(cx) ?? drawnUnder(cx, Math.floor((FOOT_Z - GRID_Z0) / CHUNK_M));
+      seen.set(cx, under);
+      expect(under(x, z).some((y) => Math.abs(y - box.maxY) < 0.05)).toBe(true);
+    }
   });
 });

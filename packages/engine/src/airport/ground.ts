@@ -8,16 +8,7 @@ import { createLand, WATER_Y, type Land } from './land.js';
 import { createFences, type Fences } from './barriers.js';
 import { createRoutes, type Routes } from './routes.js';
 import { padAt } from './site.js';
-import {
-  createTown,
-  STREET_DX,
-  STREET_DZ,
-  STREET_HALF,
-  STREET_LIFT,
-  STREET_X0,
-  STREET_Z0,
-  type Town,
-} from './town.js';
+import { createTown, STREET_LIFT, type Town } from './town.js';
 
 export interface Ground {
   readonly land: Land;
@@ -28,12 +19,6 @@ export interface Ground {
   heightAt(x: number, z: number): number | null;
   /** What it is, or `null` in the city, which has a ground of its own. */
   surfaceAt(x: number, z: number): LandSurface | null;
-}
-
-/** How far a point is from the nearest of a row of streets. */
-function fromLine(value: number, first: number, apart: number): number {
-  const at = (value - first) / apart;
-  return Math.abs(at - Math.round(at)) * apart;
 }
 
 export function createGround(): Ground {
@@ -65,11 +50,7 @@ export function createGround(): Ground {
       }
       if (padAt(x, z) !== null) return 'yard';
       if (land.groundAt(x, z) < WATER_Y) return 'sea';
-      if (!town.streetAt(x, z)) return 'yard';
-      const isTar =
-        fromLine(x, STREET_X0, STREET_DX) <= STREET_HALF ||
-        fromLine(z, STREET_Z0, STREET_DZ) <= STREET_HALF;
-      return isTar ? 'road' : 'pavement';
+      return town.partAt(x, z) ?? 'yard';
     },
   };
 }
