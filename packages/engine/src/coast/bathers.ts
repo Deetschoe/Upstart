@@ -321,19 +321,19 @@ const musician = (n: number): Member => ({
 
 export function bathersOf1896(): Member[] {
   const inWater = waterY - 1.12;
-  const row = Array.from({ length: 6 }, (_, k) =>
+  const row = Array.from({ length: 4 }, (_, k) =>
     idler(k, -8325.5 + k * 1.7 + (k > 2 ? 9.5 : 0), -76.8, Math.PI, deckY),
   );
   return [
     slider(0, 0), slider(1, 1), slider(2, 2), slider(3, 3), slider(5, 5), slider(6, 0), slider(8, 6),
     ...[0, 1, 2, 3, 5].map(swimmer),
     ...row,
-    idler(7, -8321, -89, 0.4, inWater), idler(10, -8318.8, -87.6, 3.6, inWater), idler(12, -8320, -91, 5, inWater),
-    idler(4, -8317, -150, 2, inWater), idler(9, -8318.6, -148, 5, inWater), idler(11, -8315, -133, 1, inWater),
+    idler(7, -8321, -89, 0.4, inWater), idler(10, -8318.8, -87.6, 3.6, inWater),
+    idler(4, -8317, -150, 2, inWater), idler(11, -8315, -133, 1, inWater),
     sitter(3, -8309.2, -146, -Math.PI / 2), sitter(4, -8309.2, -144.6, -Math.PI / 2), sitter(8, -8331.8, -152, -Math.PI / 2), sitter(1, -8331.8, -150.7, -Math.PI / 2),
     diver(6, 14, 0), diver(2, 14, 7),
     swinger(5, -108, false), swinger(3, -122, true),
-    ...Array.from({ length: 6 }, (_, n) => walker(n)),
+    ...Array.from({ length: 4 }, (_, n) => walker(n)),
     ...[0, 1, 2, 3].map(musician),
   ]; // prettier-ignore
 }

@@ -48,8 +48,10 @@ const WET = Object.freeze([
   [-7, 0], [1, 0.62], [9, 0.55], [16, 0.34], [21, 0],
 ] as const); // prettier-ignore
 
-/** So near to the edge of the water every line moves in every frame. */
+/** So near to the edge of the water every line moves in every frame, */
 const CLOSE_M = 75;
+/** as far as this many stations to each side, some eighty metres. */
+const CLOSE = 9;
 
 /** Linear, as the city paints its own water (`render/sf-shader.ts`). */
 const WATER = Object.freeze([0.0497, 0.2423, 0.2961] as const);
@@ -224,8 +226,8 @@ export function createSurf(
 
   const now: WaveNow = { out: 0, high: 0, broken: 0, up: 0 };
 
-  function writeLine(line: number, elapsedS: number): void {
-    for (let k = 0; k < STATIONS; k += 1) {
+  function writeLine(line: number, elapsedS: number, reachK: number): void {
+    for (let k = SIDE - reachK; k <= SIDE + reachK; k += 1) {
       const z = zs[k]!;
       const shore = shores[k]!;
       waveAt(line, z, elapsedS, now);
@@ -326,11 +328,12 @@ export function createSurf(
     meshes: [wave, white],
     step(elapsedS, x, z, sky, level): void {
       const hasMoved = moveTo(z);
-      // From the cliffs nobody sees that a line moves only in every second frame.
-      const every = hasMoved || Math.abs(x - washAt(z)) < CLOSE_M ? 1 : 2;
+      // From farther off nobody sees that a line moves only in every second frame.
+      const isClose = Math.abs(x - washAt(z)) < CLOSE_M;
       turn = (turn + 1) % 2;
-      for (let line = every === 1 ? 0 : turn; line < LINES; line += every) {
-        writeLine(line, elapsedS);
+      for (let line = 0; line < LINES; line += 1) {
+        if (hasMoved || line % 2 === turn) writeLine(line, elapsedS, SIDE);
+        else if (isClose) writeLine(line, elapsedS, CLOSE);
       }
       writeWet(sky, level);
       wavePlaces.needsUpdate = true;
