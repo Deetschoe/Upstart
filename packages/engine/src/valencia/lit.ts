@@ -18,9 +18,12 @@ export interface Evening {
   readonly boost: number;
 }
 
+const BY_DAY = 1.1;
+
 export function glowOf(shop: Shop, { minutes, boost }: Evening): Glow {
   const dark = Math.min(1, (boost - 1) / 1.6);
-  if (isOpen(shop, minutes)) return { by: 1.1 + (boost * 0.92 - 1.1) * dark, warm: 0.13 * dark };
+  if (isOpen(shop, minutes))
+    return { by: BY_DAY + (boost * 0.92 - BY_DAY) * dark, warm: 0.13 * dark };
   // One lamp left on at the back.
   return { by: 0.72 + (boost * 0.2 - 0.72) * dark, warm: -0.06 * dark };
 }
@@ -47,10 +50,11 @@ export class Lamps {
       if (Math.abs(by - one.by) < by * 0.04) continue;
       one.by = by;
       isChanged = true;
-      const rgb = [by * (1 + warm), by, by * (1 - warm)];
-      for (const { from, to } of one.spans) {
+      for (const { from, to, share = 1 } of one.spans) {
+        const its = by <= BY_DAY ? by : BY_DAY + (by - BY_DAY) * share;
+        const rgb = [its * (1 + warm), its, its * (1 - warm)];
         for (let i = from * 9; i < to * 9; i += 1) {
-          colour.array[i] = (this.painted[i] ?? 1) * (rgb[i % 3] ?? by);
+          colour.array[i] = (this.painted[i] ?? 1) * (rgb[i % 3] ?? its);
         }
       }
     }

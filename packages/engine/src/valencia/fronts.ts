@@ -1,6 +1,6 @@
 /** Which house of the district belongs to which real shop of Valencia Street. */
 
-import { CROSS_V, lotsOf, VALENCIA_U, type Lot } from '../district/plan.js';
+import { CROSS_V, lotsOf, REGION, toWorld, VALENCIA_U, type Lot } from '../district/plan.js';
 
 import { SHOPS, type Shop } from './shops.js';
 
@@ -25,13 +25,18 @@ export function numberAt(number: number): number {
 const middleOf = (lot: Lot): number =>
   ((lot.corners[0]?.[1] ?? 0) + (lot.corners[1]?.[1] ?? 0)) / 2;
 
+/** The last house may reach over the edge of our ground, and then nobody builds it. */
+const isBuilt = ({ corners }: Lot): boolean =>
+  corners.every(([u, v]) => toWorld(u, v)[1] <= REGION.maxZ);
+
 function deal(): ReadonlyMap<Lot, Shop> {
   const taken = new Map<Lot, Shop>();
   for (const side of [0, 1]) {
     const lots = lotsOf()
-      .filter(({ street, use, corners }) => {
+      .filter((lot) => {
+        const { street, use, corners } = lot;
         const isEast = (corners[0]?.[0] ?? 0) > VALENCIA_U;
-        return street === 'Valencia' && use === 'shop' && isEast === (side === 1);
+        return street === 'Valencia' && use === 'shop' && isEast === (side === 1) && isBuilt(lot);
       })
       .filter((lot) => side === 0 || Math.abs(middleOf(lot) - KEPT.v) > KEPT.halfM)
       .sort((a, b) => middleOf(a) - middleOf(b));

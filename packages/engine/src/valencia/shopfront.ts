@@ -64,7 +64,17 @@ export function planOf(shop: Shop, wide: number): Plan {
 export interface Lit {
   readonly from: number;
   readonly to: number;
+  /** The share of the lamplight it takes. Something pale would burn out in all of it. */
+  readonly share?: number;
 }
+
+/** How much light a thing takes that is painted like this: all of it when dark, a third when white. */
+function shareOf(hex: number): number {
+  const light = ((hex >> 16) & 255) * 0.3 + ((hex >> 8) & 255) * 0.59 + (hex & 255) * 0.11;
+  return 1 - 0.68 * Math.max(0, Math.min(1, (light - 90) / 140));
+}
+/** Rooms with white walls. */
+const PALE_ROOMS: ReadonlySet<Shop['goods']> = new Set(['icecream', 'bikes', 'eyewear', 'shoes']);
 
 /**
  * @param isHung The door is hung by the room behind it, which also shows what is through it.
@@ -78,10 +88,11 @@ export function buildFront(
   isHung = false,
 ): Lit[] {
   const lit: Lit[] = [];
-  const shine = (make: () => void): void => {
+  const room = PALE_ROOMS.has(shop.goods) ? 0.5 : 1;
+  const shine = (make: () => void, share = room): void => {
     const from = b.triangles;
     make();
-    lit.push({ from, to: b.triangles });
+    lit.push({ from, to: b.triangles, share });
   };
   const { windows, doorX } = planOf(shop, wide);
   const body = paint(shop.body);
@@ -95,13 +106,17 @@ export function buildFront(
     b.box(x, FOOT_M, OUT_M / 2 + 0.03, POST_M, HEAD_M - FOOT_M, OUT_M + 0.06, body);
     b.box(x, 0.05, OUT_M + 0.075, POST_M * 0.6, HEAD_M - 0.35, 0.03, trim);
   }
+  // The face of the board is what a box lays first. It is lit along with the name on it, or the
+  // name would stand on a patch of another colour.
+  const board = shareOf(shop.sign.ground);
+  lit.push({ from: b.triangles, to: b.triangles + 2, share: board });
   b.box(0, HEAD_M, OUT_M / 2 + 0.02, wide, TOP_M - HEAD_M, OUT_M + 0.04, paint(shop.sign.ground));
   b.box(0, TOP_M, OUT_M / 2 + 0.06, wide + 0.1, 0.1, OUT_M + 0.16, trim);
   b.box(0, HEAD_M - 0.07, OUT_M / 2 + 0.05, wide, 0.07, OUT_M + 0.1, trim);
   const high = Math.min(0.6, (wide - 0.7) / 8);
   shine(() => {
     b.panel(0, (HEAD_M + TOP_M - high) / 2, OUT_M + 0.05, high * 8, high, picture(signUv(shop)));
-  });
+  }, board); // prettier-ignore
 
   const back = backUv(shop.goods);
   const whole = wide - 2 * POST_M;
@@ -180,7 +195,7 @@ function awning(b: PlaceBuilder, { cut, cloth, stripe }: Awning, wide: number): 
   const w = wide - 0.3;
   const strips =
     stripe === undefined && cut !== 'scallop' ? 1 : Math.round(w / STRIP_M / 2) * 2 + 1;
-  const [out, drop] = cut === 'flat' ? [1.15, 0.05] : cut === 'dome' ? [1.05, 0.62] : [1.25, 0.52];
+  const [out, drop] = cut === 'flat' ? [0.5, 0.05] : cut === 'dome' ? [1.05, 0.62] : [1.25, 0.52];
   const wing = cut === 'flat' ? 0.16 : 0.24;
   const front = OUT_M + out;
   const [top, low] = [AWNING_TOP_M, AWNING_TOP_M - drop];
