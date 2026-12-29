@@ -18,6 +18,8 @@ const GEOREF = join(ROOT, 'content/georef/san_francisco_california_usa.json');
 const WAYS = join(ROOT, 'content/osm/san-francisco-ways.txt');
 /** Written by `sf-land-use.mjs`. */
 const LAND_USE = join(ROOT, 'content/osm/san-francisco-land.txt');
+/** Written by `outer/houses.mjs`. */
+const RIM = join(ROOT, 'content/osm/rim-houses.txt');
 /** A git-lfs pointer is about 130 bytes; the real model is tens of megabytes. */
 const LFS_POINTER_MAX_BYTES = 1024;
 
@@ -41,6 +43,8 @@ export async function withCity(use) {
   try {
     const load = (path) => vite.ssrLoadModule(`/packages/engine/src/${path}`);
     const { prepareSfSource } = await load('world/sf-source.ts');
+    const { buildHouses, readHouses } = await load('outer/bake/houses.ts');
+    const rim = readHouses(await readFile(RIM, 'utf8'));
     const { transform } = JSON.parse(await readFile(GEOREF, 'utf8'));
     const file = await readFile(MODEL);
     const source = await prepareSfSource(
@@ -48,6 +52,7 @@ export async function withCity(use) {
       await readFile(WAYS, 'utf8'),
       await readFile(LAND_USE, 'utf8'),
       transform,
+      (survey, placement) => buildHouses(rim, survey, placement),
     );
     return await use({ source, transform, load });
   } finally {

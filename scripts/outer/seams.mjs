@@ -23,6 +23,7 @@ const round = (value, steps = 100) => Math.round(value * steps) / steps;
 
 await withCity(async ({ source, load }) => {
   const { MODEL_BOX, DISTRICT_BOX, isInBox } = await load('outer/ground.ts');
+  const { RIM_HOUSES } = await load('world/sf-source.ts');
   const { createPlace } = await load('district/place.ts');
   const { createLand } = await load('airport/land.ts');
   const { createRoutes } = await load('airport/routes.ts');
@@ -134,7 +135,8 @@ await withCity(async ({ source, load }) => {
     south: Array.from({ length: count(minX, maxX) }, (_, n) => groundAt(minX + n * STEP, maxZ)),
   };
 
-  // The roofs of the model that reach over its edge, or stand against it, as triangles.
+  // The roofs of the model that reach over its edge, or stand against it, as triangles. Not those
+  // of `houses.mjs`, which asks here which are missing.
   const roofs = [];
   const inner = {
     minX: MODEL_BOX.minX + NEAR_M,
@@ -144,7 +146,7 @@ await withCity(async ({ source, load }) => {
   };
   root.updateMatrixWorld(true);
   root.traverse((node) => {
-    if (!node.isMesh || !/building/i.test(node.name)) return;
+    if (!node.isMesh || !/building/i.test(node.name) || node.name === RIM_HOUSES) return;
     const position = node.geometry.getAttribute('position');
     const normal = node.geometry.getAttribute('normal');
     const index = node.geometry.getIndex();

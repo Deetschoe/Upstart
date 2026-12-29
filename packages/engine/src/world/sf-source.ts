@@ -42,6 +42,15 @@ export interface SfSource {
   readonly survey: Survey | null;
 }
 
+/** What the mesh of the houses the model lacks is called, see {@link RaiseHouses}. */
+export const RIM_HOUSES = 'Buildings_rim';
+
+/**
+ * Puts up houses the model lacks, in its own units and on its land. Where the model was cut out of
+ * the world most of the houses within a hundred metres of the cut are missing.
+ */
+export type RaiseHouses = (survey: Survey, placement: SfPlacement) => BufferGeometry;
+
 /**
  * The way up from the airport, which no map has: it leaves the freeway where the model stops. Laid
  * like any back way, so only where there is no street already.
@@ -97,8 +106,10 @@ function flattenStreets(
   root: Object3D,
   ways: readonly Way[],
   shapes: readonly LandShape[],
-  horizontalScale: number,
+  placement: SfPlacement,
+  raise: RaiseHouses | null,
 ): Pick<SfSource, 'plan' | 'survey'> {
+  const { horizontalScale } = placement;
   const bars: Mesh<BufferGeometry>[] = [];
   const buildings: BufferGeometry[] = [];
   const terrain: Mesh<BufferGeometry>[] = [];
@@ -137,6 +148,12 @@ function flattenStreets(
   if (survey === null) {
     throw new Error('The land of the model is not an even grid any more, and cannot be cut.');
   }
+  if (raise !== null) {
+    const rim = new Mesh(raise(survey, placement));
+    rim.name = RIM_HOUSES;
+    ground.parent?.add(rim);
+    buildings.push(rim.geometry);
+  }
   const map = mapLand(survey, shapes, horizontalScale);
   const ribbons = layRoads(ways, land, buildings, horizontalScale, openWater(ways, map.isSea));
   for (const { points, halfM, pavementM } of ribbons.plan.streets) {
@@ -164,12 +181,14 @@ function flattenStreets(
  *
  * @param ways What is in `content/osm/`, see `sf-ways.ts`.
  * @param landUse The other file there, see `sf-land-use.ts`.
+ * @param raise What stands on the model's rim and is not in it. The game does without.
  */
 export async function prepareSfSource(
   bytes: ArrayBuffer,
   ways: string,
   landUse: string,
   placement: SfPlacement,
+  raise: RaiseHouses | null = null,
 ): Promise<SfSource> {
   const gltf = await new GLTFLoader().parseAsync(bytes, '');
   const root = gltf.scene;
@@ -180,7 +199,7 @@ export async function prepareSfSource(
   const { horizontalScale } = placement;
   const lines = [...readWays(ways, horizontalScale), slipRoad(placement)];
   const shapes = readLandUse(landUse, horizontalScale);
-  const { plan, survey } = flattenStreets(root, lines, shapes, horizontalScale);
+  const { plan, survey } = flattenStreets(root, lines, shapes, placement, raise);
   const spent = new Set<Material>();
   root.traverse((node) => {
     if (node instanceof Mesh) {

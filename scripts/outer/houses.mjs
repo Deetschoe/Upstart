@@ -9,6 +9,9 @@
 // decimetres, and its outline in decimetres of the game, west to east and north to south, each
 // corner from the one before. A `/` starts the outline of a yard inside it.
 //
+// The model was cut out of the world, and most houses near the cut fell out of it. Those are written
+// to `content/osm/rim-houses.txt` in the same way, for `optimise-sf.mjs` to put up.
+//
 // Wants `model-roofs.json` in SOURCES, which `seams.mjs` leaves there.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -26,6 +29,10 @@ const STRAIGHT_M = 0.55;
 const LEAST_M2 = 14;
 const LEAST_YARD_M2 = 80;
 const LEAST_HIGH_M = 2.2;
+/** As far in from the model's edge as `seams.mjs` notes its roofs, less the longest house. */
+const RIM_M = 95;
+/** A house the model has none of has less than this of it under a roof of the model. */
+const FREE_SHARE = 0.12;
 /** Big and low, and where things are made or kept. */
 const SHED = { leastM2: 650, mostM: 15 };
 
@@ -36,7 +43,9 @@ const vite = await createServer({
   appType: 'custom',
   logLevel: 'error',
 });
-const { isOuter } = await vite.ssrLoadModule('/packages/engine/src/outer/ground.ts');
+const { isInBox, isOuter, DISTRICT_BOX, MODEL_BOX } = await vite.ssrLoadModule(
+  '/packages/engine/src/outer/ground.ts',
+);
 await vite.close();
 
 const areaOf = (ring) =>
@@ -107,6 +116,23 @@ for (const [ax, az, bx, bz, cx, cz] of JSON.parse(
 }
 const isModel = ([x, z]) => covered.has(`${Math.floor(x / 2)},${Math.floor(z / 2)}`);
 
+/** Whether it stands near the model's edge, on ground where the model has nothing. */
+function isMissing(ring, [x, z]) {
+  const { minX, maxX, minZ, maxZ } = MODEL_BOX;
+  const off = Math.min(x - minX, maxX - x, z - minZ, maxZ - z);
+  if (!isInBox(MODEL_BOX, x, z) || isInBox(DISTRICT_BOX, x, z) || off > RIM_M) return false;
+  const [xs, zs] = [0, 1].map((axis) => ring.map((corner) => corner[axis]));
+  let [all, under] = [0, 0];
+  for (let atX = Math.min(...xs) + 0.5; atX < Math.max(...xs); atX += 1) {
+    for (let atZ = Math.min(...zs) + 0.5; atZ < Math.max(...zs); atZ += 1) {
+      if (!isInside(ring, atX, atZ)) continue;
+      all += 1;
+      if (isModel([atX, atZ])) under += 1;
+    }
+  }
+  return under < all * FREE_SHARE;
+}
+
 const osm = (name) => JSON.parse(readFileSync(`${sources}/osm/${name}.json`, 'utf8')).elements;
 const CELL = 40;
 const near = new Map();
@@ -148,6 +174,7 @@ function notedOn(ring, reach) {
 
 mkdirSync(`${sources}/houses`, { recursive: true });
 const lines = [];
+const rim = [];
 const counts = { h: 0, s: 0, w: 0 };
 for (let page = 0; ; page += 1) {
   const query = new URLSearchParams({
@@ -167,8 +194,11 @@ for (let page = 0; ; page += 1) {
       const area = Math.abs(areaOf(ring));
       if (ring.length < 3 || area < LEAST_M2) continue;
       const centre = centreOf(ring);
-      if (!isOuter(...centre)) continue;
-      if (isModel(centre) || ring.filter(isModel).length * 3 >= ring.length) continue;
+      const isRim = isMissing(ring, centre);
+      if (!isRim) {
+        if (!isOuter(...centre)) continue;
+        if (isModel(centre) || ring.filter(isModel).length * 3 >= ring.length) continue;
+      }
       const noted = notedOn(ring, 5);
       const isWorks = noted.has('shed') || (centre[1] > 1875 && centre[0] > 150);
       const isShed = isWorks && area > SHED.leastM2 && high < SHED.mostM;
@@ -190,15 +220,28 @@ for (let page = 0; ; page += 1) {
       });
       // Sorted by where they are, so that the file packs well and the bake is the same every time.
       const square = Math.floor(centre[1] / 500) * 100 + Math.floor(centre[0] / 500);
-      lines.push([square, `${use} ${Math.round(high * 10)} ${outlines.join(' / ')}`]);
+      (isRim ? rim : lines).push([
+        square,
+        `${use} ${Math.round(high * 10)} ${outlines.join(' / ')}`,
+      ]);
     }
   }
   if (rows.length < PAGE) break;
 }
-lines.sort(([a, one], [b, other]) => a - b || (one < other ? -1 : 1));
-const text = `# Building footprints of the City and County of San Francisco (DataSF ynuv-fyni, PDDL).
+const textOf = (
+  houses,
+) => `# Building footprints of the City and County of San Francisco (DataSF ynuv-fyni, PDDL).
 # Written by scripts/outer/houses.mjs, which says what a line means.
-${lines.map(([, line]) => line).join('\n')}
+${houses
+  .sort(([a, one], [b, other]) => a - b || (one < other ? -1 : 1))
+  .map(([, line]) => line)
+  .join('\n')}
 `;
+const text = textOf(lines);
 writeFileSync(new URL('content/osm/outer-houses.txt', ROOT), text);
-console.log(`${lines.length} houses`, counts, `${(text.length / 1e6).toFixed(1)} MB`);
+writeFileSync(new URL('content/osm/rim-houses.txt', ROOT), textOf(rim));
+console.log(
+  `${lines.length} houses, ${rim.length} more on the model's rim`,
+  counts,
+  `${(text.length / 1e6).toFixed(1)} MB`,
+);

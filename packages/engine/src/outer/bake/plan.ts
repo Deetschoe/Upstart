@@ -67,6 +67,8 @@ const WALK_M = 0.5;
 const BY_EDGE_M = 25;
 /** And one of the model's this far out of it. */
 const ON_M = 24;
+/** One that is beside the edge for less than this only crosses it. */
+const ALONG_M = 20;
 
 /** A path has got somewhere when it ends this near a street, a door or the edge of the ground. */
 const MEET_M = 2.5;
@@ -122,6 +124,7 @@ export function planOuter(
       ...whole.aprons,
       ...reaching(whole, frame, driven),
       ...carriedOn(whole, anchors, frame, driven),
+      ...beside(whole, frame, driven),
     ],
   };
 }
@@ -523,6 +526,59 @@ function reaching(plan: OuterPlan, frame: Frame, driven: readonly Driven[]): rea
       return [{ street, within: outlineOf(box, frame), from: strip[0]! }];
     });
   });
+}
+
+/**
+ * A street of ours that runs along the edge has its far kerb, or half its tar, on the other side of
+ * it, where the model knows nothing of it.
+ */
+function beside(plan: OuterPlan, frame: Frame, driven: readonly Driven[]): readonly Apron[] {
+  return plan.streets.flatMap((street) => {
+    if (street.footpath) {
+      return [];
+    }
+    const wide = street.halfM + street.pavementM;
+    const line = street.points.map((point) => frame.toWorld(point));
+    const runs: Spot[][] = [];
+    line.slice(1).forEach((to, index) => {
+      const from = line[index]!;
+      const edge = alongEdge(from, to, wide);
+      const at = { x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 };
+      if (!edge || isOnTar(driven, at)) {
+        return;
+      }
+      if (runs.at(-1)?.at(-1) === from) {
+        runs.at(-1)!.push(to);
+      } else {
+        runs.push([from, to]);
+      }
+    });
+    return runs.flatMap((run) => {
+      const [xs, zs] = [run.map(({ x }) => x), run.map(({ z }) => z)];
+      const box = {
+        minX: Math.max(MODEL_BOX.minX, Math.min(...xs) - wide),
+        maxX: Math.min(MODEL_BOX.maxX, Math.max(...xs) + wide),
+        minZ: Math.max(MODEL_BOX.minZ, Math.min(...zs) - wide),
+        maxZ: Math.min(MODEL_BOX.maxZ, Math.max(...zs) + wide),
+      };
+      const longM = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
+      return longM < ALONG_M ? [] : [{ street, within: outlineOf(box, frame), from: run[0]! }];
+    });
+  });
+}
+
+/** Whether a bit of street goes along an edge of the model, near enough to lie over it. */
+function alongEdge(from: Spot, to: Spot, wide: number): boolean {
+  const long = lengthOf(to.x - from.x, to.z - from.z) || 1;
+  const isNear = (a: number, b: number, edges: readonly number[]): boolean =>
+    Math.abs(b - a) / long < 0.5 &&
+    edges.some((edge) => Math.abs(a - edge) < wide && Math.abs(b - edge) < wide);
+  return (
+    insideM(from) > -wide &&
+    insideM(to) > -wide &&
+    (isNear(from.x, to.x, [MODEL_BOX.minX, MODEL_BOX.maxX]) ||
+      isNear(from.z, to.z, [MODEL_BOX.minZ, MODEL_BOX.maxZ]))
+  );
 }
 
 interface Spot {
