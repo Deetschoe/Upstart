@@ -14,6 +14,7 @@
  * All of it is in the game's metres.
  */
 
+import { CITY_PARTS, type Bounds } from '../district/edge.js';
 import { GATE_FOG_GLSL, GATE_NEAR_GLSL, gateInsideAt } from './gate-fog.js';
 
 /** Where the southern bank starts, is all there, starts to thin and is gone, going south. */
@@ -38,6 +39,19 @@ const STREETS_M = 58;
 /** Between these heights a camera comes out of the top of it. */
 const OUT_M = Object.freeze({ from: 90, to: 165 });
 
+/**
+ * Where the world ends the air itself thickens, over this much of the way there, whatever one looks
+ * at. It goes by where the camera is: from inside the city the far shores stand as clear as ever, and
+ * from out there the city is what fades.
+ */
+export const END_M = 520;
+/** How far one sees in the last of it, as the way light loses two thirds on. */
+const END_SIGHT_M = 34;
+/** On the road north of the Golden Gate the fog of the headland does this, and does it alone. */
+const END_PARTS: readonly Bounds[] = CITY_PARTS.map((part) =>
+  part.minZ < -5000 ? { ...part, minZ: part.minZ - 2 * END_M } : part,
+);
+
 /** Everything that moves in it comes round again after this long. */
 export const DRIFT_WRAP_S = 3600;
 
@@ -51,6 +65,8 @@ const f = (value: number): string => (Number.isInteger(value) ? value.toFixed(1)
 
 /** How a clock of seconds moves a wave on, in whole turns to the wrap so that nothing ever jumps. */
 const wave = (turns: number): string => `now * ${(turns / DRIFT_WRAP_S).toFixed(7)}`;
+const roomGlsl = ({ minX, maxX, minZ, maxZ }: Bounds): string =>
+  `min(min(p.x - ${f(minX)}, ${f(maxX)} - p.x), min(p.y - ${f(minZ)}, ${f(maxZ)} - p.y))`;
 /** Radians a metre, as turns a metre. */
 const per = (radians: number): string => (radians / (2 * Math.PI)).toFixed(6);
 
@@ -97,6 +113,12 @@ float bayTongue(vec3 at, float now) {
   return (1.0 - smoothstep(edge - 330.0, edge + 70.0, at.x)) * (1.0 - smoothstep(top - 34.0, top + 8.0, at.y))
     * smoothstep(1900.0, 2800.0, at.z);
 }
+/** How near whoever looks is to the end of the world, from 0 to 1. */
+float bayEnd() {
+  vec2 p = cameraPosition.xz;
+  float room = ${END_PARTS.map(roomGlsl).reduce((all, one) => `max(${all}, ${one})`)};
+  return clamp(1.0 - room * ${f(Number((1 / END_M).toFixed(6)))}, 0.0, 1.0);
+}
 vec4 bayVeil(vec3 at, float away, float now, vec3 air) {
   // Most of the city is not in it and does not look through it. This runs for every pixel, so each
   // part is worked out only by what can be in it.
@@ -107,7 +129,8 @@ vec4 bayVeil(vec3 at, float away, float now, vec3 air) {
   bool isSouth = max(at.z + 190.0, cameraPosition.z) + north > ${f(SOUTH_BANK.from)};
   bool isUnderTongue = at.x < -950.0 && at.z > 1900.0 && at.y < 281.0;
   bool isGate = ${GATE_NEAR_GLSL};
-  if (!isSouth && !isUnderTongue && !isGate) return vec4(0.0);
+  float end = bayEnd();
+  if (!isSouth && !isUnderTongue && !isGate && end <= 0.0) return vec4(0.0);
   float swell = baySwell(at.xz, now);
   float clear = 1.0;
   if (isSouth) {
@@ -127,6 +150,7 @@ vec4 bayVeil(vec3 at, float away, float now, vec3 air) {
   }
   if (isGate) clear *= exp(-away * gateNorth(at, swell));
   if (isUnderTongue) clear *= 1.0 - 0.9 * bayTongue(at, now) * away / (away + 650.0);
+  clear *= exp(-away * end * end * end * ${f(Number((1 / END_SIGHT_M).toFixed(5)))});
   float fog = 1.0 - clear;
   if (fog < 0.002) return vec4(0.0);
   // Whoever is in it sees nothing else, and then it is the sky as well.
@@ -134,6 +158,7 @@ vec4 bayVeil(vec3 at, float away, float now, vec3 air) {
   float inside = clamp(baySouth(stands + 1.0) - baySouth(stands), 0.0, 1.0)
     * (1.0 - smoothstep(${f(OUT_M.from)}, ${f(OUT_M.to)}, cameraPosition.y - baySunset(cameraPosition.x) * ${f(SUNSET_BANK.topM - SOUTH_TOP_M)}));
   if (isGate) inside = max(inside, gateInside());
+  inside = max(inside, smoothstep(0.1, 0.65, end));
   // Light catches the top of it, and it has a lit side to every swell, cut like the clouds'.
   vec3 ink = bayInk(air) * (0.9 + 0.09 * smoothstep(20.0, 170.0, at.y) + 0.075 * smoothstep(-0.06, 0.06, swell) * smoothstep(300.0, 900.0, away));
   return vec4(mix(ink, air, inside), fog);
@@ -155,5 +180,15 @@ export function fogRoundAt(x: number, y: number, z: number): number {
     ramp(at, SOUTH_BANK.from, SOUTH_BANK.thick) - ramp(at, SOUTH_BANK.thins, SOUTH_BANK.to);
   const topM = sunset * (SUNSET_BANK.topM - SOUTH_TOP_M);
   const hills = Math.min(1, south) * (1 - ramp(y - topM, OUT_M.from, OUT_M.to));
-  return Math.max(hills, gateInsideAt(x, y, z));
+  const end = ramp(endAt(x, z), 0.1, 0.65);
+  return Math.max(hills, gateInsideAt(x, y, z), end * end * (3 - 2 * end));
+}
+
+/** How near a camera is to the end of the world, `0`–`1`. The sum is the shader's. */
+export function endAt(x: number, z: number): number {
+  let room = -Infinity;
+  for (const { minX, maxX, minZ, maxZ } of END_PARTS) {
+    room = Math.max(room, Math.min(x - minX, maxX - x, z - minZ, maxZ - z));
+  }
+  return Math.min(1, Math.max(0, 1 - room / END_M));
 }

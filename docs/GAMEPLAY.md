@@ -1543,15 +1543,16 @@ Walkers get in at the gates; cars do not.
 
 It is the same place in the whole city and in the Mission. In the city it is a neighborhood like any other
 and nothing stops you there. **The Mission ends past it, in fog**, and so it does on its other sides. The
-fog thickens over about 40 m until there is nothing to see, and whoever keeps going is turned round
-gently, on foot, in the air or at the wheel. There is no wall and no message.
+fog thickens over about 40 m until there is nothing to see. **Nobody is turned round**, on foot, in the air or at
+the wheel: the camera is always the player's. One can go on in it, only that the steps get one less and
+less far. There is no wall and no message.
 
 **In the city the fog is weather.** It comes over Twin Peaks and Mount Davidson, runs down this side of
 them in slow tongues and lies in the south, white by day, apricot at sunset and lit from below at night. The
 mast on the hill and the tops of the hills stand out of it. The freeway goes through it and comes out on the
-other side before the airport. It closes past Cesar Chavez and the south of the Sunset, and turns people round as
-the Mission's does. In the west and north there is none: the city ends at the ocean and at the Golden Gate. Out over the Bay, flyers are brought round before they reach the islands or the far shores,
-which are there to be looked at. By day there is a frisbee going on the slope of the park, and a dog that never gets it.
+other side before the airport. Where the world really ends, in the south of the Sunset, out over the ocean and over the
+Bay, the air gets hazy and blurry over the last half kilometre, and one can go on in that as well. The islands and
+the far shores are there to be looked at. By day there is a frisbee going on the slope of the park, and a dog that never gets it.
 
 **Street art** hangs on the bare parts of side walls, on shutters and on roller doors: posters, letters,
 tags, stencils and a few big murals. The Mission has the most, the warehouses less, the quiet hills
@@ -2190,7 +2191,7 @@ people down at the head of the east walk.
   city. Any step puts them down.
 - **Fog blows through the cables** from about six to half past nine, in the morning and in the evening. The rest of the
   day the air is clear, and the city is in sight from all of the walk.
-- **North of the north tower the fog is thick** at any hour, and whoever goes on is brought round.
+- **North of the north tower the fog is thick** at any hour. One can go on into it and look back at the tower.
 - The tyres knock on the joints of the road, a ship passes below and sounds its horn, and the foghorns answer in fog.
 
 ### Golden Gate Park

@@ -59,7 +59,7 @@ export function readRound(packed = ROUND_SHAPES): readonly RoundShape[] {
 
 /** How far in from the edge of the city there is something to stand on. */
 const INSIDE_M = 45;
-/** Behind the Sunset the fog turns everybody round (`../district/edge.ts`). */
+/** Behind the Sunset one is put down before the haze gets thick (`./fog.ts`). */
 const SUNSET_EDGE_Z = 2250;
 
 type Coast = readonly (readonly [number, number])[];

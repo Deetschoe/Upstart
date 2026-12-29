@@ -199,14 +199,15 @@ All of it is painted with the shared `sights` material. The two rooms are in `pl
 A layer that puts something down in the road for a while marks it `isSetDown` in `collectMovers`. Traffic goes
 round that at once, and does not wait for it as it does for somebody on foot.
 
-**The Mission ends in fog.** `district/edge.ts` says where, and turns walkers, flyers and cars back round.
+**The world ends in haze, and nobody is turned round.** `district/edge.ts` says where. It only ever makes a step or a
+speed shorter, by how much room is left, so nobody arrives at the end and no camera is touched: it has no word for a heading.
 `render/edge-fog.ts` adds the bank to three's own fog chunks, so it is not a thing in the scene and costs
 no draw call. That bank is only in the exponential fog, the Mission's; the city's is linear and has the one in
 `bay/fog.ts`, worked out first, so that what is lost in it is not shaded. In the bank the
 low sky goes too (`SKY_INK.haze`), or the roofs it hides would stand out against the blue. The city ends the
-same way in the south (`CITY_PARTS`), and so does the road north of the Golden Gate Bridge (`bay/gate-fog.ts`);
-elsewhere in the west and north it ends at the water. Out there people are brought round too, with no fog, before
-they come near the far shores, which are only painted.
+same way on every side (`CITY_PARTS`), over land and over water: `bayEnd()` in `bay/fog.ts` thickens the air by where the
+camera is, over the last 520 m, and `endAt` is the same for the sky. North of the Golden Gate Bridge the fog
+of the bridge does it alone (`bay/gate-fog.ts`).
 
 **What is round the city is `bay/`.** `far-land.ts` is the hills, islands, bridges and lamps of the whole Bay
 Area: three draws and about 12,000 triangles, with their depth folded in behind the world's, so that the world

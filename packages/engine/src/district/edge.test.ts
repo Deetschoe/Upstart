@@ -1,50 +1,50 @@
 import { describe, expect, it } from 'vitest';
 
-import { headingAt, on, onBridge, placeAt, ROAD_S, SPAN } from '../bridge/bridge-plan.js';
+import { endAt, fogRoundAt } from '../bay/fog.js';
 import { gateInsideAt } from '../bay/gate-fog.js';
+import { headingAt, on, onBridge, placeAt, ROAD_S, SPAN } from '../bridge/bridge-plan.js';
+import { SUNSET_FOOT_Z } from '../outer/ground.js';
 import {
   bankAt,
   BANK_M,
+  type Bounds,
   CITY_PARTS,
+  easedSpeed,
+  easedStep,
   insideM,
   keptInside,
-  turnedBack,
   WORLD_PARTS,
 } from './edge.js';
 
-const HOUR_STEP = 1 / 30;
+const FRAME_S = 1 / 30;
 
-/** Somebody who only ever goes straight on. */
-function walk(
-  x: number,
-  z: number,
+/** Somebody who only ever goes straight on, and where that gets them. */
+function goOn(
+  from: { readonly x: number; readonly z: number },
   headingRad: number,
   mps: number,
-  wheels: boolean,
   seconds: number,
+  parts: readonly Bounds[] = CITY_PARTS,
 ) {
-  let at = { x, z };
-  let heading = headingRad;
-  let least = Infinity;
-  let deepS = 0;
-  let longestS = 0;
-  for (let t = 0; t < seconds; t += HOUR_STEP) {
-    at = {
-      x: at.x + Math.sin(heading) * mps * HOUR_STEP,
-      z: at.z + Math.cos(heading) * mps * HOUR_STEP,
+  let at = from;
+  for (let t = 0; t < seconds; t += FRAME_S) {
+    const to = {
+      x: at.x + Math.sin(headingRad) * mps * FRAME_S,
+      z: at.z + Math.cos(headingRad) * mps * FRAME_S,
     };
-    const turned = turnedBack(at.x, at.z, heading, HOUR_STEP, wheels);
-    if (turned !== null) {
-      at = { x: turned.x, z: turned.z };
-      heading += turned.turnRad;
-    }
-    const inside = insideM(at.x, at.z);
-    least = Math.min(least, inside);
-    deepS = inside < 8 ? deepS + HOUR_STEP : 0;
-    longestS = Math.max(longestS, deepS);
+    at = easedStep(at, to, FRAME_S, parts);
   }
-  return { least, longestS };
+  return at;
 }
+
+const isInside = (at: { readonly x: number; readonly z: number }, parts = CITY_PARTS): boolean =>
+  parts.some(({ minX, maxX, minZ, maxZ }) => at.x > minX && at.x < maxX && at.z > minZ && at.z < maxZ); // prettier-ignore
+
+/** Out over the water, over the hills in the west and the south, and up the road to the north. */
+const WAYS = [
+  [6000, -1000, Math.PI / 2], [1000, -4000, Math.PI], [-8800, 300, -Math.PI / 2],
+  [-3400, 2100, 0], [-4100, 2200, 0], [-7000, 2200, -0.4], [-6000, -4000, Math.PI], [1000, 21_800, 0],
+] as const; // prettier-ignore
 
 describe('the edge of the Mission', () => {
   it('is clear air inside, and nothing at all to be seen at the end', () => {
@@ -61,142 +61,116 @@ describe('the edge of the Mission', () => {
     }
   });
 
-  it('brings everybody round, whichever way and however fast they leave', () => {
-    const ways = [[200, 1500, Math.PI / 2], [0, 1300, Math.PI], [-450, 1500, -Math.PI / 2],
-      [-900, 2300, -Math.PI / 2], [-400, 2940, 0], [200, 1950, Math.PI / 4], [-80, 2500, Math.PI / 2],
-    ] as const; // prettier-ignore
-    for (const [x, z, heading] of ways) {
-      for (const [mps, wheels] of [
-        [1.5, false],
-        [6, false],
-        [22, false],
-        [9, true],
-        [16, true],
-      ] as const) {
-        for (const lean of [-0.4, 0, 0.4]) {
-          const end = walk(x, z, heading + lean, mps, wheels, 90);
-          expect(end.least).toBeGreaterThan(1.9);
-          // Nobody is left walking about in it: a stroll out again is the slowest there is.
-          expect(end.longestS).toBeLessThan(mps < 2 ? 14 : 5);
-        }
+  it('lets nobody past, and stops nobody with a jolt', () => {
+    for (const mps of [1.5, 6, 22]) {
+      for (const [x, z, heading] of [[200, 1500, Math.PI / 2], [0, 1300, Math.PI], [-900, 2300, -Math.PI / 2], [-400, 2940, 0]] as const) {
+        expect(insideM(...pair(goOn({ x, z }, heading, mps, 90, WORLD_PARTS)))).toBeGreaterThan(1.9);
       }
-    }
-  });
-
-  it('leaves alone whoever is well inside or on the way in', () => {
-    expect(turnedBack(0, 1600, 1, HOUR_STEP, true)).toBeNull();
-    expect(turnedBack(240, 1600, -Math.PI / 2, HOUR_STEP, false)?.turnRad).toBe(0);
-  });
-
-  it('never lets anything past, not even something that was put there', () => {
-    const { x, z } = keptInside({ x: 900, z: 1600 });
-    expect(insideM(x, z)).toBeCloseTo(2, 5);
-    for (const { minX, maxX, minZ, maxZ } of WORLD_PARTS) {
-      expect(maxX - minX).toBeGreaterThan(700);
-      expect(maxZ - minZ).toBeGreaterThan(700);
-    }
-  });
-});
-
-describe('the water round the city', () => {
-  it('brings round whoever flies out over it, long before the painted shores', () => {
-    const shores = [[-300, -5000], [4000, -3200], [7760, -3500], [0, 24_000]] as const; // prettier-ignore
-    for (const [shoreX, shoreZ] of shores) {
-      let at = { x: 1000, z: shoreZ > 9000 ? 20_000 : -1500 };
-      let heading = Math.atan2(shoreX - at.x, shoreZ - at.z);
-      const from = Math.hypot(shoreX - at.x, shoreZ - at.z);
-      let nearest = from;
-      for (let t = 0; t < 400; t += HOUR_STEP) {
-        at = {
-          x: at.x + Math.sin(heading) * 30 * HOUR_STEP,
-          z: at.z + Math.cos(heading) * 30 * HOUR_STEP,
-        };
-        const turned = turnedBack(at.x, at.z, heading, HOUR_STEP, false, CITY_PARTS);
-        if (turned !== null) {
-          at = { x: turned.x, z: turned.z };
-          heading += turned.turnRad;
-        }
-        nearest = Math.min(nearest, Math.hypot(shoreX - at.x, shoreZ - at.z));
-      }
-      expect(nearest).toBeGreaterThan(140);
-      expect(nearest).toBeLessThan(from);
-    }
-  });
-});
-
-describe('the west of the city', () => {
-  it('goes on to the ocean, and brings round whoever leaves the land there', () => {
-    let at = { x: -2950, z: 300 };
-    let heading = -Math.PI / 2;
-    let least = Infinity;
-    for (let t = 0; t < 300; t += HOUR_STEP) {
-      at = {
-        x: at.x + Math.sin(heading) * 30 * HOUR_STEP,
-        z: at.z + Math.cos(heading) * 30 * HOUR_STEP,
-      };
-      const turned = turnedBack(at.x, at.z, heading, HOUR_STEP, false, CITY_PARTS);
-      if (turned !== null) {
-        at = { x: turned.x, z: turned.z };
-        heading += turned.turnRad;
-      }
-      least = Math.min(least, at.x);
-    }
-    // Past the end of the land, which is at -8300, and not out of sight of it.
-    expect(least).toBeLessThan(-8700);
-    expect(least).toBeGreaterThan(-9250);
-    // The freeway, the water front, the laid streets behind Dolores Park, the park and the piers.
-    const free = [
-      [1010, 9000],
-      [3700, -900],
-      [-900, 2900],
-      [0, -2950],
-      [-5000, 1100],
-      [-7900, 900],
-      [-8300, -200],
-      [-5150, -3200],
-      [400, -3400],
-      [3000, 3300],
-    ] as const;
-    for (const [x, z] of free) {
-      expect(turnedBack(x, z, 0, HOUR_STEP, false, CITY_PARTS)).toBeNull();
-      expect(keptInside({ x, z }, CITY_PARTS)).toEqual({ x, z });
     } // prettier-ignore
+    expect(insideM(...pair(keptInside({ x: 900, z: 1600 })))).toBeCloseTo(2, 5);
+  });
+});
+
+const pair = ({ x, z }: { readonly x: number; readonly z: number }) => [x, z] as const;
+
+describe('the end of the world', () => {
+  it('hands nothing back that could turn anybody', () => {
+    for (const [x, z, heading] of WAYS) {
+      const to = { x: x + Math.sin(heading), z: z + Math.cos(heading) };
+      expect(Object.keys(easedStep({ x, z }, to, FRAME_S, CITY_PARTS)).sort()).toEqual(['x', 'z']);
+      expect(typeof easedSpeed({ x, z, headingRad: heading, speedMps: 9 }, CITY_PARTS)).toBe('number'); // prettier-ignore
+    }
+  });
+
+  it('is never reached, only the steps get shorter, and the way back is as long as ever', () => {
+    for (const [x, z, heading] of WAYS) {
+      for (const mps of [1.5, 6, 40]) {
+        let at: { readonly x: number; readonly z: number } = { x, z };
+        let before = Infinity;
+        for (let n = 0; n < 60; n += 1) {
+          const next = goOn(at, heading, mps, 10);
+          const gone = Math.hypot(next.x - at.x, next.z - at.z);
+          expect(gone).toBeLessThanOrEqual(before + 0.01);
+          before = gone;
+          at = next;
+        }
+        expect(isInside(at)).toBe(true);
+        const back = goOn(at, heading + Math.PI, 6, 10);
+        expect(Math.hypot(back.x - at.x, back.z - at.z)).toBeCloseTo(60, 0);
+      }
+    }
+  });
+
+  it('is in haze so thick that nobody sees they are getting nowhere', () => {
+    for (const [x, z, heading] of WAYS) {
+      const at = goOn({ x, z }, heading, 40, 120);
+      expect(endAt(at.x, at.z)).toBeGreaterThan(0.95);
+      expect(fogRoundAt(at.x, 60, at.z)).toBeGreaterThan(0.95);
+    }
+  });
+
+  it('thickens over hundreds of metres, and never by a step', () => {
+    let before = endAt(-6000, SUNSET_FOOT_Z - 700);
+    expect(before).toBe(0);
+    for (let z = SUNSET_FOOT_Z - 700; z < SUNSET_FOOT_Z; z += 10) {
+      const now = endAt(-6000, z);
+      expect(now - before).toBeGreaterThanOrEqual(0);
+      expect(now - before).toBeLessThan(0.03);
+      before = now;
+    }
+  });
+
+  it('slows whatever has wheels as if in thick air, and lets it go backwards out of it', () => {
+    const parts = CITY_PARTS;
+    const end = { x: -4100, z: SUNSET_FOOT_Z - 40 };
+    expect(easedSpeed({ ...end, headingRad: 0, speedMps: 20 }, parts)).toBeLessThan(5);
+    expect(easedSpeed({ ...end, headingRad: 0, speedMps: -20 }, parts)).toBe(-20);
+    expect(easedSpeed({ ...end, headingRad: Math.PI, speedMps: 20 }, parts)).toBe(20);
+    expect(easedSpeed({ ...end, headingRad: Math.PI / 2, speedMps: 20 }, parts)).toBeCloseTo(20, 5);
+  });
+
+  it('puts whoever was set down beyond it at the nearest place there is', () => {
+    const put = easedStep({ x: 0, z: 0 }, { x: -20_000, z: 0 }, FRAME_S, CITY_PARTS);
+    expect(isInside(put)).toBe(true);
+    expect(put.x).toBeLessThan(-9000);
+  });
+
+  it('is nowhere on the way through the city', () => {
+    // The freeway, the water front, the laid streets behind Dolores Park, the park and the piers, and
+    // where the west of the city meets the rest of it.
+    const free = [
+      [1010, 9000], [3000, -900], [-900, 2900], [0, -2950], [-5000, 1100], [-7900, 900], [-8300, -200],
+      [-5150, -3200], [400, -3400], [3000, 3300], [-3027, 300], [-3030, 1400],
+    ] as const; // prettier-ignore
+    for (const [x, z] of free) {
+      expect(endAt(x, z), `${x} ${z}`).toBe(0);
+      for (const heading of [0, 1, 2, 3, 4, 5, 6]) {
+        const to = { x: x + Math.sin(heading), z: z + Math.cos(heading) };
+        expect(easedStep({ x, z }, to, FRAME_S, CITY_PARTS)).toBe(to);
+        expect(easedSpeed({ x, z, headingRad: heading, speedMps: 30 }, CITY_PARTS)).toBe(30);
+      }
+    }
   });
 });
 
 describe('the far end of the Golden Gate Bridge', () => {
-  it('brings round whoever goes on into the fog, on foot and on wheels', () => {
-    for (const [mps, wheels] of [[1.5, false], [6, false], [16, true], [30, true]] as const) {
-      const [x, z] = placeAt(SPAN.north + 100, wheels ? 6 : 11.6);
-      let at = { x, z };
-      let heading = headingAt(SPAN.north);
-      let most = 0;
-      for (let t = 0; t < 400; t += HOUR_STEP) {
-        at = {
-          x: at.x + Math.sin(heading) * mps * HOUR_STEP,
-          z: at.z + Math.cos(heading) * mps * HOUR_STEP,
-        };
-        const turned = turnedBack(at.x, at.z, heading, HOUR_STEP, wheels, CITY_PARTS);
-        if (turned !== null) {
-          at = { x: turned.x, z: turned.z };
-          heading += turned.turnRad;
-        }
-        most = Math.max(most, onBridge(at.x, at.z)?.s ?? 0);
-        // Round, and out of it again.
-        if (Math.cos(heading) > 0.7 && at.z > z) break;
-      }
-      expect(Math.cos(heading)).toBeGreaterThan(0.7);
-      expect(at.z).toBeGreaterThan(z);
-      // There is road wherever they get to, and nothing to be seen of its end.
-      expect(most).toBeLessThan(ROAD_S.to - 100);
-      expect(gateInsideAt(...on(most, 0, 2))).toBeGreaterThan(0.9);
-    } // prettier-ignore
+  it('lets everybody go on into the fog, and there is road wherever they get to', () => {
+    for (const mps of [1.5, 6, 30]) {
+      const [x, z] = placeAt(SPAN.north + 100, 6);
+      const at = goOn({ x, z }, headingAt(SPAN.north), mps, 300 / mps);
+      const s = onBridge(at.x, at.z)?.s ?? 0;
+      expect(s).toBeGreaterThan(SPAN.north + 220);
+      expect(s).toBeLessThan(ROAD_S.to - 60);
+      expect(gateInsideAt(...on(s, 0, 2))).toBeGreaterThan(0.9);
+    }
   });
 
-  it('lets people walk all of it before that', () => {
-    for (let s = -800; s <= SPAN.northEnd; s += 20) {
+  it('is walked at the pace of the rest of it, in the fog that is there and no other', () => {
+    for (let s = -800; s <= SPAN.northEnd - 40; s += 20) {
       const [x, z] = placeAt(s, 11.6);
-      expect(turnedBack(x, z, Math.PI, 0, false, CITY_PARTS)?.turnRad ?? 0).toBe(0);
+      const to = { x, z: z - 1.5 * FRAME_S };
+      expect(easedStep({ x, z }, to, FRAME_S, CITY_PARTS)).toBe(to);
+      expect(endAt(x, z), String(s)).toBe(0);
     }
   });
 });

@@ -1,12 +1,16 @@
 /**
- * Where the Mission of the story ends: in fog, and on nobody's face.
+ * Where the world ends: in haze, and on nobody's face.
  *
- * The world is two rectangles, the baked blocks and the district laid beside them. Fog thickens
- * over the last stretch of either (`render/edge-fog.ts` paints it), and whoever keeps going is
- * brought round by it, so that the way on and the way back turn out to be the same way.
+ * The air thickens over the last stretch of it and one goes on walking, driving and flying in it, only
+ * that the steps get one less and less far. Nobody is turned round, and nobody's view is touched: these
+ * are the rules for that, and there is not a word about headings to be given back in them.
  *
- * All of it is in the Mission's own metres.
+ * The Mission of the story is two rectangles in its own metres, the baked blocks and the district laid
+ * beside them, and its bank is painted by `render/edge-fog.ts`. The full city has several in the
+ * metres of the game, and its haze is in `bay/fog.ts`.
  */
+
+import { SUNSET_FOOT_Z } from '../outer/ground.js';
 
 export interface Bounds {
   readonly minX: number;
@@ -21,30 +25,36 @@ const BLOCKS: Bounds = Object.freeze({ minX: -498, maxX: 248, minZ: 1252, maxZ: 
 const DISTRICT: Bounds = Object.freeze({ minX: -946, maxX: -34, minZ: 1924, maxZ: 2992 });
 export const WORLD_PARTS: readonly Bounds[] = Object.freeze([BLOCKS, DISTRICT]);
 /**
- * The full city ends in water on three sides, and somebody who flies or wades out over it comes
- * round while the far shores are still far: up close they are only painted (`bay/far-land.ts`). The
- * first part stops short of Oakland, the second of Alcatraz and Treasure Island, and the third is
- * the west, out over the ocean as far as the headlands of Marin, which ends in the south in the bank
- * `bay/fog.ts` lays over the hills behind the Sunset.
+ * The full city ends in water on three sides, long before the far shores: up close those are only
+ * painted (`bay/far-land.ts`). The first part stops short of Oakland, the second of Alcatraz and
+ * Treasure Island, and the third is the west, out over the ocean as far as the headlands of Marin and
+ * south to the last of the land that is built there.
  */
 export const CITY_PARTS: readonly Bounds[] = Object.freeze([
   Object.freeze({ minX: -3027, maxX: 6600, minZ: -2700, maxZ: 22_400 }),
   Object.freeze({ minX: -3027, maxX: 3800, minZ: -4800, maxZ: 22_400 }),
-  Object.freeze({ minX: -9250, maxX: 0, minZ: -4420, maxZ: 2330 }),
+  Object.freeze({ minX: -9250, maxX: 0, minZ: -4420, maxZ: SUNSET_FOOT_Z - 25 }),
   // The Golden Gate: the bridge, as far as the fog on the headland, and the water round it.
   Object.freeze({ minX: -5900, maxX: -2900, minZ: -5560, maxZ: -2880 }),
 ]);
 
 /** How deep the bank is, from the first of it to nothing at all. */
 export const BANK_M = 44;
-/** Where it starts to bring people round. A car needs more room to turn in than a walker. */
-const TURN_M = 13;
-const CAR_TURN_M = 24;
 /** As far as anybody gets. */
 const STOP_M = 2;
-const TURN_RAD_PER_S = 2.6;
-/** This close to facing the way back is facing it. */
-const FACING_RAD = 0.3;
+/**
+ * How fast one can still get away from the middle of things, in metres a second for every metre that
+ * is left. A walker notices nothing until the last few metres, whoever flies is slowed from farther
+ * off, and nobody ever arrives: there is no wall to run into.
+ */
+const PACE_PER_S = 0.25;
+/** Nobody goes this far in one step. Whoever did was put there. */
+const LEAP_M = 12;
+
+interface Spot {
+  readonly x: number;
+  readonly z: number;
+}
 
 const depthIn = (part: Bounds, x: number, z: number): number =>
   Math.min(x - part.minX, part.maxX - x, z - part.minZ, part.maxZ - z);
@@ -66,30 +76,8 @@ export function bankAt(x: number, z: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** Which way is back in, as a heading, or `null` well inside. A corner is left along its middle. */
-export function wayBack(x: number, z: number, withinM: number, parts = WORLD_PARTS): number | null {
-  const part = partAt(x, z, parts);
-  const lean = (metres: number): number => Math.max(0, withinM - metres);
-  const dx = lean(x - part.minX) - lean(part.maxX - x);
-  const dz = lean(z - part.minZ) - lean(part.maxZ - z);
-  return dx === 0 && dz === 0 ? null : Math.atan2(dx, dz);
-}
-
-export interface Turned {
-  readonly x: number;
-  readonly z: number;
-  /** How much further round they face now. */
-  readonly turnRad: number;
-}
-
 /** As far out as anybody gets, whatever carried them there. */
-export function keptInside(
-  at: { readonly x: number; readonly z: number },
-  parts = WORLD_PARTS,
-): {
-  readonly x: number;
-  readonly z: number;
-} {
+export function keptInside(at: Spot, parts = WORLD_PARTS): Spot {
   const part = partAt(at.x, at.z, parts);
   if (depthIn(part, at.x, at.z) >= STOP_M) return at;
   return {
@@ -98,35 +86,44 @@ export function keptInside(
   };
 }
 
-const wrapped = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle));
+/** Metres to the end of the world straight along one axis. Where two parts meet nothing ends. */
+function roomM(at: Spot, dx: number, dz: number, parts: readonly Bounds[]): number {
+  let most = 0;
+  for (const part of parts) {
+    if (depthIn(part, at.x, at.z) < 0) continue;
+    const along = dx > 0 ? part.maxX - at.x : dx < 0 ? at.x - part.minX : Infinity;
+    const across = dz > 0 ? part.maxZ - at.z : dz < 0 ? at.z - part.minZ : Infinity;
+    most = Math.max(most, Math.min(along, across));
+  }
+  return Math.max(0, most - STOP_M);
+}
 
-/**
- * One step of being brought round: nothing well inside or on the way in, and more the further out.
- * `null` where there is nothing to do.
- */
-export function turnedBack(
-  x: number,
-  z: number,
-  headingRad: number,
-  deltaS: number,
-  wheels: boolean,
+/** Where a step really ends. Along the edge and back in it is as long as ever. */
+export function easedStep(from: Spot, to: Spot, deltaS: number, parts = WORLD_PARTS): Spot {
+  const inside = keptInside(from, parts);
+  const step = (by: number, room: number): number =>
+    Math.sign(by) * Math.min(Math.abs(by), room * PACE_PER_S * deltaS);
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  if (Math.hypot(dx, dz) > LEAP_M) return keptInside(to, parts);
+  const x = inside.x + step(dx, roomM(inside, dx, 0, parts));
+  const z = inside.z + step(dz, roomM({ x, z: inside.z }, 0, dz, parts));
+  // Not a hair's breadth of difference for whoever is nowhere near it.
+  return Math.abs(x - to.x) < 1e-9 && Math.abs(z - to.z) < 1e-9 ? to : { x, z };
+}
+
+/** How fast something on wheels can still go there. It slows down as if in thick air. */
+export function easedSpeed(
+  at: Spot & { readonly headingRad: number; readonly speedMps: number },
   parts = WORLD_PARTS,
-): Turned | null {
-  const within = wheels ? CAR_TURN_M : TURN_M;
-  const back = wayBack(x, z, within, parts);
-  if (back === null) return null;
-  const part = partAt(x, z, parts);
-  const share = Math.min(1, (within - depthIn(part, x, z)) / (within - STOP_M));
-  const off = wrapped(back - headingRad);
-  // Whoever faces inwards already is on their way, and is left alone. Nobody is let go sooner:
-  // halfway round in a street is with their nose against a house.
-  const need = Math.max(0, (Math.abs(off) - FACING_RAD) / FACING_RAD);
-  const step = Math.min(
-    Math.abs(off),
-    TURN_RAD_PER_S * deltaS * (0.25 + share) * Math.min(1, need),
+): number {
+  const vx = Math.sin(at.headingRad) * at.speedMps;
+  const vz = Math.cos(at.headingRad) * at.speedMps;
+  const inside = keptInside(at, parts);
+  const share = (speed: number, room: number): number =>
+    Math.abs(speed) < 1e-6 ? 1 : Math.min(1, (room * PACE_PER_S) / Math.abs(speed));
+  return (
+    at.speedMps *
+    Math.min(share(vx, roomM(inside, vx, 0, parts)), share(vz, roomM(inside, 0, vz, parts)))
   );
-  return {
-    ...keptInside({ x, z }, parts),
-    turnRad: Math.sign(off || 1) * step,
-  };
 }

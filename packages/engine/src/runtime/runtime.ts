@@ -150,7 +150,7 @@ import { createRemoteVehicles, type RemoteVehicles } from '../net/remote-vehicle
 import { passingCars, punchable } from '../people/presence.js';
 import { keepInView } from '../render/city-shader.js';
 import { besideStreet, kerbBeside, type Start } from '../district/arrival.js';
-import { CITY_PARTS, keptInside, turnedBack, WORLD_PARTS } from '../district/edge.js';
+import { CITY_PARTS, easedSpeed, easedStep, keptInside, WORLD_PARTS } from '../district/edge.js';
 import { districtRoads } from '../district/roads.js';
 import { createMaterialRegistry, PALETTE, type MaterialRegistry } from '../render/materials.js';
 import { createFilm, type Film } from '../render/film.js';
@@ -1328,7 +1328,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * `laid` is what walls are looked for in: the grid, under whatever the layers put on it.
    */
   let sfPreview: (SfPreview & { readonly laid: SfHeightfield }) | null = null;
-  /** Where the world the player is in ends in fog: the baked Mission all round, the city in the west. */
+  /** Where the world the player is in ends in haze. */
   const fogParts = (): typeof WORLD_PARTS | null =>
     sfPreview !== null ? CITY_PARTS : city !== null ? WORLD_PARTS : null;
   /** People, traffic, shops, the airport. Declared here for the reason `sfPreview` is. */
@@ -1590,22 +1590,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   /** What is left of the speed after something in the street gave way. Taken once. */
   let rideKept = 1;
-  /** How long the frame being stepped is, for the vehicles the edge of the Mission turns round. */
+  /** How long the frame being stepped is, for how far one still gets where the world ends. */
   let stepS = 0;
   function slowed(at: CarPose): CarPose {
     const parts = fogParts();
-    const turned = parts && turnedBack(at.x, at.z, at.headingRad, stepS, true, parts);
-    const headingRad = at.headingRad + (turned?.turnRad ?? 0);
-    const pose = turned === null ? at : { ...at, x: turned.x, z: turned.z, headingRad };
-    // The view stays where a mouse put it, so it is brought round along with the wheels. Before the
-    // first frame there is nobody driving yet, nor anything to ask it of.
-    if (turned !== null && stepS > 0 && mode === 'driving') {
-      follow.setYaw(follow.yawRad + turned.turnRad);
-    }
-    if (rideKept === 1) return pose;
-    const speedMps = pose.speedMps * rideKept;
+    const inside = parts === null ? at : keptInside(at, parts);
+    const speedMps = (parts === null ? at.speedMps : easedSpeed(at, parts)) * rideKept;
     rideKept = 1;
-    return { ...pose, speedMps };
+    if (inside === at && speedMps === at.speedMps) return at;
+    return { ...at, x: inside.x, z: inside.z, speedMps };
   }
 
   const car: Vehicle = createVehicle(sceneBudget, materials, {
@@ -1716,14 +1709,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // ...and around buildings rather than up them. The cache is refreshed here rather than in
   // the frame loop because the controller is the only thing that reads it, and refreshing it
   // from the pose it is about to resolve keeps the two from drifting by a frame.
-  controller.resolveWalls = (pose, feetY) => {
+  controller.resolveWalls = (asked, feetY) => {
     const room = layers?.room ?? null;
     if (room !== null) {
       roomBlockers.length = 0;
       roomBlockers.push(...room.blockers);
-      layers?.collectMovers(pose.x, pose.z, 6, roomBlockers);
-      return resolveWalkerCollision(pose, feetY, PLAYER_RADIUS_M, roomBlockers);
+      layers?.collectMovers(asked.x, asked.z, 6, roomBlockers);
+      return resolveWalkerCollision(asked, feetY, PLAYER_RADIUS_M, roomBlockers);
     }
+    // Where the world ends their steps get them less and less far, and that is all.
+    const parts = fogParts();
+    const pose = parts === null ? asked : easedStep(sfWalkFrom, asked, stepS, parts);
     // Land a layer has laid has footprints of its own, and the model's grid does not reach it.
     if (sfPreview !== null && layers?.landAt(pose.x, pose.z) == null) {
       // San Francisco has no baked footprints — the blockers come from tiles and there is no
@@ -1740,20 +1736,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // is far enough under the grid for the next cell to look like a wall.
       const { x, z } = sfWalkFrom;
       const gridY = feetY + groundHeightAt(x, z) - feetHeightAt(x, z);
-      const walked = resolveSfWalk(
-        sfPreview.laid,
-        sfWalkFrom,
-        keptInside(pose, CITY_PARTS),
-        gridY,
-        PLAYER_RADIUS_M,
-      );
+      const walked = resolveSfWalk(sfPreview.laid, sfWalkFrom, pose, gridY, PLAYER_RADIUS_M);
       playerBlockers.refresh(walked.x, walked.z);
       return resolveWalkerCollision(walked, feetY, PLAYER_RADIUS_M, playerBlockers.list);
     }
-    const parts = fogParts();
-    const kept = parts === null ? pose : keptInside(pose, parts);
-    playerBlockers.refresh(kept.x, kept.z);
-    return resolveWalkerCollision(kept, feetY, PLAYER_RADIUS_M, playerBlockers.list);
+    playerBlockers.refresh(pose.x, pose.z);
+    return resolveWalkerCollision(pose, feetY, PLAYER_RADIUS_M, playerBlockers.list);
   };
   // Placed before the first frame so the streamer's very first `update` is already centred
   // on the Mission and ring 0 loads under the player rather than around the origin.
@@ -5170,13 +5158,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
       const fallingMps = Math.abs(controller.verticalMps);
       controller.update(deltaS, intent, follow.yawRad);
-      const fogged = controller.speedMps > 0.5 ? fogParts() : null;
-      if (fogged !== null) {
-        // Their legs go where they look, so it is the look that the fog brings round.
-        const { x, z } = player.position;
-        const turned = turnedBack(x, z, controller.headingRad, deltaS, false, fogged);
-        if (turned !== null) follow.setYaw(follow.yawRad + turned.turnRad);
-      }
       // Coming down until there is ground underneath is landing, and needs no second gesture.
       // Only while asking to descend: skimming a roof at speed must not end the flight.
       if (
