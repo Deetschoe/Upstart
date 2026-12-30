@@ -52,6 +52,8 @@ export const OUTER_PARKS: readonly Park[] = Object.freeze([
     outlines: [[-5871,3005, -5510,2985, -5492,3376, -5845,3401]] },
   { id: 'west-sunset', name: 'West Sunset Playground', x: -6940, z: 3267, stand: { x: -6903.5, z: 3158.2, headingRad: -1.74 },
     outlines: [[-6824,3453, -7071,3467, -7083,3257, -6969,3250, -6978,3070, -6907,3066, -6895,3274, -6797,3273, -6798,3279, -6830,3281, -6830,3293, -6810,3292, -6804,3409]] },
+  { id: 'stern-grove', name: 'Stern Grove', x: -5240, z: 4650, stand: { x: -5272.0, z: 4652.0, headingRad: -0.30 },
+    outlines: [[-5495,4714, -5510,4715, -5515,4808, -5219,4908, -4938,4897, -4951,4620, -5498,4638]] },
   { id: 'garfield-square', name: 'Garfield Square', x: 609, z: 3190, stand: { x: 604.1, z: 3180.5, headingRad: 3.05 },
     outlines: [[565,3114, 640,3108, 652,3266, 576,3271]] },
   { id: 'precita', name: 'Precita Park', x: 627, z: 3540, stand: { x: 648.1, z: 3536.5, headingRad: 1.57 },
