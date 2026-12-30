@@ -20,7 +20,7 @@ import type { Blocker } from '../world/blockers.js';
 import { CROSSOVER, PLATFORMS, PLATFORM_UP_M, type Platform } from './bay-plan.js';
 import { underLamps } from './lamplight.js';
 import { textWide, write } from './letters.js';
-import { dense, lineOf, onLine } from './line.js';
+import { dense, lineOf, nearestTo, onLine, type Line } from './line.js';
 import { layOver } from './over-street.js';
 import { LOOP, NORTHBOUND, SOUTHBOUND } from './rails.js';
 
@@ -80,44 +80,101 @@ function evened(groundY: (x: number, z: number) => number, line: readonly Spot2[
   return out;
 }
 
+const ACROSS = [-BED_HALF, -GAUGE_HALF, GAUGE_HALF, BED_HALF] as const;
+/** Where one bed lies over another, a rail asks this often which of them is the higher. */
+const CROSSING_STEP_M = 0.5;
+
+interface BedSpot {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly rightX: number;
+  readonly rightZ: number;
+}
+
+interface Bed {
+  readonly line: Line;
+  /** At each point of the line, what lies at `ACROSS` from it. */
+  readonly rows: readonly (readonly BedSpot[])[];
+}
+
 /**
- * The bed and its two rails. They ask for the ground at the same places, or a kerb between those of
- * the one and those of the other would bury a rail.
+ * The bed and its two rails ask for the ground at the same places, or a kerb between those of the
+ * one and those of the other would bury a rail.
  */
-function layRails(
-  b: PlaceBuilder,
-  groundY: (x: number, z: number) => number,
-  line: readonly Spot2[],
-  from: { readonly x: number; readonly z: number },
-): void {
-  const across = [-BED_HALF, -GAUGE_HALF, GAUGE_HALF, BED_HALF];
+function bedOf(groundY: (x: number, z: number) => number, line: readonly Spot2[]): Bed {
   const rows = line.map(([x, z], i) => {
     const [before, after] = [line[Math.max(0, i - 1)]!, line[Math.min(line.length - 1, i + 1)]!];
     const [dx, dz] = [after[0] - before[0], after[1] - before[1]];
     const long = Math.hypot(dx, dz) || 1;
     const [ux, uz] = [dx / long, dz / long];
-    return across.map((side) => {
+    return ACROSS.map((side): BedSpot => {
       const [px, pz] = [x - uz * side, z + ux * side];
       // The higher of what lies just before and just behind, so that no edge of a kerb looks out.
       const y = Math.max(...[-0.4, 0, 0.4].map((off) => groundY(px + ux * off, pz + uz * off)));
-      return { x: px - from.x, y, z: pz - from.z, rightX: -uz, rightZ: ux };
+      return { x: px, y, z: pz, rightX: -uz, rightZ: ux };
     });
   });
-  type Spot = (typeof rows)[number][number];
-  const spot = ({ x, y, z, rightX, rightZ }: Spot, off: number, lift: number): Point => [
-    x + rightX * off,
+  return { line: lineOf(line), rows };
+}
+
+const between = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+/** How high a bed lies at a place, or null beside it. */
+function heightOn({ line, rows }: Bed, x: number, z: number): number | null {
+  const { s, awayM } = nearestTo(line, x, z);
+  if (awayM > BED_HALF + RAIL_HALF) return null;
+  let i = 0;
+  while (i < rows.length - 2 && line.at[i + 1]! <= s) i += 1;
+  const t = (s - line.at[i]!) / (line.at[i + 1]! - line.at[i]! || 1);
+  const { rightX, rightZ } = rows[i]![0]!;
+  const [cx, cz] = line.points[i]!;
+  const side = Math.min(BED_HALF, Math.max(-BED_HALF, (x - cx) * rightX + (z - cz) * rightZ));
+  const n = side < ACROSS[1] ? 0 : side < ACROSS[2] ? 1 : 2;
+  const over = (side - ACROSS[n]!) / (ACROSS[n + 1]! - ACROSS[n]!);
+  const [here, next] = [rows[i]!, rows[i + 1]!];
+  return between(between(here[n]!.y, here[n + 1]!.y, over), between(next[n]!.y, next[n + 1]!.y, over), t); // prettier-ignore
+}
+
+function layRails(
+  b: PlaceBuilder,
+  { rows }: Bed,
+  others: readonly Bed[],
+  from: { readonly x: number; readonly z: number },
+): void {
+  const spot = ({ x, y, z, rightX, rightZ }: BedSpot, off: number, lift: number): Point => [
+    x + rightX * off - from.x,
     y + lift,
-    z + rightZ * off,
+    z + rightZ * off - from.z,
   ];
   for (let i = 0; i + 1 < rows.length; i += 1) {
     const [here, next] = [rows[i]!, rows[i + 1]!];
-    for (let n = 0; n + 1 < across.length; n += 1) {
+    for (let n = 0; n + 1 < ACROSS.length; n += 1) {
       const [left, right, farLeft, farRight] = [here[n]!, here[n + 1]!, next[n]!, next[n + 1]!];
       b.quad(spot(left, 0, 0.035), spot(right, 0, 0.035), spot(farRight, 0, 0.035), spot(farLeft, 0, 0.035), BED); // prettier-ignore
     }
     for (const n of [1, 2]) {
       const [a, z] = [here[n]!, next[n]!];
-      b.quad(spot(a, -RAIL_HALF, 0.075), spot(a, RAIL_HALF, 0.075), spot(z, RAIL_HALF, 0.075), spot(z, -RAIL_HALF, 0.075), RAIL); // prettier-ignore
+      const parts = Math.max(1, Math.ceil(Math.hypot(z.x - a.x, z.z - a.z) / CROSSING_STEP_M));
+      let isCrossing = false;
+      const along = Array.from({ length: parts + 1 }, (_, k): BedSpot => {
+        const t = k / parts;
+        const [x, z_] = [between(a.x, z.x, t), between(a.z, z.z, t)];
+        let y = between(a.y, z.y, t);
+        for (const other of others) {
+          const over = heightOn(other, x, z_);
+          if (over === null || over <= y) continue;
+          isCrossing = true;
+          y = over;
+        }
+        const { rightX, rightZ } = k === parts ? z : a;
+        return { x, y, z: z_, rightX, rightZ };
+      });
+      const kept = isCrossing ? along : [a, z];
+      for (let k = 0; k + 1 < kept.length; k += 1) {
+        const [near, far] = [kept[k]!, kept[k + 1]!];
+        b.quad(spot(near, -RAIL_HALF, 0.075), spot(near, RAIL_HALF, 0.075), spot(far, RAIL_HALF, 0.075), spot(far, -RAIL_HALF, 0.075), RAIL); // prettier-ignore
+      }
     }
   }
 }
@@ -153,11 +210,19 @@ function* lay(host: WorldHost, name: string, pieces: readonly Piece[]): Building
   const point = { x: 0, z: 0, yaw: 0 };
   const north = lineOf(NORTHBOUND);
   let done = 0;
-  for (const { line, hasPoles } of pieces) {
-    const all = lineOf(line);
-    const fine = evened(groundY, line);
+  const beds: Bed[] = [];
+  for (const { line } of pieces) {
+    beds.push(bedOf(groundY, evened(groundY, line)));
     yield;
-    layRails(b, groundY, fine, at);
+  }
+  for (const [i, { line, hasPoles }] of pieces.entries()) {
+    const all = lineOf(line);
+    layRails(
+      b,
+      beds[i]!,
+      beds.filter((_, n) => n !== i),
+      at,
+    );
     yield;
     // The wire, and it hangs a little between two poles.
     let last: Point | null = null;
