@@ -66,6 +66,7 @@ const JACKET_PAINTS = Object.freeze(JACKETS.map((hex) => new Color(hex)));
 const WHITE = new Color(0xffffff);
 const WAYMORE_WHITE = new Color(0xf4f5f3);
 const BUS_CREAM = new Color(0xe9e4d6);
+const TOUR_PAINTS = Object.freeze([0xc8412f, 0x2f8f86, 0xe3a72f].map((hex) => new Color(hex)));
 /** Brighter than white, so that a lamp reads as lit at noon. */
 const LIT = new Color(2.6, 2.6, 2.6);
 const SHADE = new Color(0x000000);
@@ -82,6 +83,7 @@ export function paintOf(kind: VehicleKind, look: number): Color {
   if (kind === 'van') return from(VAN_PAINTS);
   if (kind === 'truck') return from(CAB_PAINTS);
   if (kind === 'bus') return BUS_CREAM;
+  if (kind === 'tourbus') return from(TOUR_PAINTS);
   return from(kind === 'cyclist' ? JACKET_PAINTS : PAINTS);
 }
 
@@ -309,6 +311,19 @@ export function createFleetView(
   function drawWheels(slot: Slot, car: Car): void {
     const { spec, kind } = car;
     const axle = spec.lengthM / 2 - spec.noseM;
+    if (kind === 'motorbike') {
+      for (let i = 0; i < 2; i += 1) {
+        turn.set(car.spinRad, i === 0 ? car.steerRad : 0, 0);
+        local
+          .makeRotationFromEuler(turn)
+          .setPosition(-0.045 * spec.wheelRadiusM, spec.wheelRadiusM, axle - i * spec.wheelBaseM);
+        // The wheel of a car, a third as wide.
+        local.scale(size.set(spec.wheelRadiusM * 0.6, spec.wheelRadiusM, spec.wheelRadiusM));
+        show(slot.parts[WHEELS + i] ?? 0, wheelId, matrix.multiplyMatrices(shell, local));
+      }
+      hide(slot, WHEELS + 2, DOME);
+      return;
+    }
     if (kind === 'cyclist') {
       for (let i = 0; i < 2; i += 1) {
         turn.set(car.spinRad, i === 0 ? car.steerRad : 0, 0);
@@ -407,7 +422,7 @@ export function createFleetView(
     const seat = SEATS[kind];
     if (isNear && !car.isTaken && !car.isVacant && seat !== null) {
       const people =
-        kind === 'cyclist'
+        kind === 'cyclist' || kind === 'motorbike'
           ? riderIds
           : kind === 'police'
             ? policeIds
@@ -517,6 +532,7 @@ export function signalOf(car: Car): -1 | 0 | 1 {
     const left = car.path.kind === 'turn' ? 0 : car.path.lengthM - car.s;
     if (left < 32) return turn.bendRad > 0 ? -1 : 1;
   }
+  if (car.isChangingLane) return car.sideTarget > car.side ? -1 : 1;
   if (car.passingM > 0 && Math.abs(car.sideTarget - car.side) > 0.3) {
     return car.sideTarget > car.side ? -1 : 1;
   }

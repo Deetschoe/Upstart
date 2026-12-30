@@ -1,7 +1,8 @@
 /** What drives about: sizes and manners, for the driving and for the drawing. */
 
 export type VehicleKind =
-  'waymore' | 'sedan' | 'hatch' | 'pickup' | 'van' | 'truck' | 'bus' | 'cyclist' | 'police';
+  | 'waymore' | 'sedan' | 'hatch' | 'pickup' | 'van' | 'truck' | 'bus' | 'cyclist' | 'police'
+  | 'tourbus' | 'motorbike'; // prettier-ignore
 
 export interface VehicleSpec {
   readonly lengthM: number;
@@ -130,13 +131,38 @@ export const VEHICLES: Readonly<Record<VehicleKind, VehicleSpec>> = Object.freez
     pace: 2,
     share: 0,
   },
+  /** Two decks and no roof. This and the next are only out on the highway, see `highway.ts`. */
+  tourbus: {
+    lengthM: 9.8,
+    widthM: 2.46,
+    heightM: 3.9,
+    wheelBaseM: 5.2,
+    noseM: 2.2,
+    wheelRadiusM: 0.48,
+    trackM: 1.02,
+    accelMps2: 1,
+    pace: 0.86,
+    share: 0,
+  },
+  motorbike: {
+    lengthM: 2.15,
+    widthM: 0.8,
+    heightM: 1.6,
+    wheelBaseM: 1.45,
+    noseM: 0.35,
+    wheelRadiusM: 0.33,
+    trackM: 0,
+    accelMps2: 3.4,
+    pace: 1.12,
+    share: 0,
+  },
 });
 
 export const VEHICLE_KINDS = Object.freeze(Object.keys(VEHICLES)) as readonly VehicleKind[];
 
 /** Kinds that need a full-width street. */
 export function isLarge(kind: VehicleKind): boolean {
-  return kind === 'truck' || kind === 'bus';
+  return kind === 'truck' || kind === 'bus' || kind === 'tourbus';
 }
 
 export function pickKind(random: number, allowLarge: boolean): VehicleKind {

@@ -9,7 +9,6 @@ import { withSfSea } from '../world/sf-sea.js';
 import { placeAt, ROAD_S } from './bridge-plan.js';
 import { cityView } from './city-view.js';
 import { deck } from './deck.js';
-import { createDistantCars } from './distant-cars.js';
 import { farBridge, nearLines } from './far-bridge.js';
 import { landHeight } from './land.js';
 import { createMovers } from './movers.js';
@@ -89,7 +88,6 @@ describe.skipIf(!existsSync(GROUND))('the triangles of the bridge', async () => 
       shores.triangles +
       nearLines().triangles +
       city.triangles +
-      createDistantCars(paint).triangles +
       createMovers(paint, ORIGIN).triangles +
       trianglesOf(createWisps(paint).mesh) +
       trianglesOf(rails) * rails.instanceMatrix.count;

@@ -13,7 +13,7 @@ import type { WorldFrame } from '../runtime/world-layer.js';
 import type { LoanedPose, LoanedRide } from '../vehicle/loaned.js';
 import { driverLook } from './driver-looks.js';
 import type { Car, Drive } from './driving.js';
-import { rideOf } from './handling.js';
+import { isTakeable, rideOf } from './handling.js';
 
 /** From a front door, or from the saddle. */
 const DOOR_REACH_M = 2.2;
@@ -177,7 +177,7 @@ export function createTaking(hooks: TakingHooks): Taking {
     let found: Car | null = null;
     let best = Infinity;
     const look = (car: Car): void => {
-      if (car.kind === 'waymore' || car.speedMps > SLOW_MPS || car === driven) return;
+      if (!isTakeable(car.kind) || car.speedMps > SLOW_MPS || car === driven) return;
       if (Math.hypot(car.x - player.x, car.z - player.z) > car.spec.lengthM) return;
       if (Math.abs(car.y - player.y) > 1.5) return;
       const awayM = awayFrom(car, player.x, player.z);

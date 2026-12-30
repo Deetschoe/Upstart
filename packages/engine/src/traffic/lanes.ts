@@ -7,7 +7,7 @@
  * city has two thousand of them and a visit sees thirty.
  */
 
-import type { StreetMap, StreetPoint } from './streets.js';
+import type { StreetLanes, StreetMap, StreetPoint } from './streets.js';
 
 /** Who goes first where a lane meets a junction. */
 export type Control = 'free' | 'yield' | 'stop' | 'signal';
@@ -38,6 +38,8 @@ export interface Lane extends Path {
   /** 0 beside the kerb. */
   readonly index: number;
   readonly control: Control;
+  /** Part of a highway, where nobody turns round or stops for a junction. */
+  readonly isHighway: boolean;
   /** Which half of the signal's cycle is this lane's. */
   readonly phase: 0 | 1;
 }
@@ -99,6 +101,8 @@ export interface PathPoint {
 const CELL_M = 64;
 /** What a car will take sideways before it slows for the bend. */
 const SIDEWAYS_MPS2 = 2.4;
+/** The bends of a highway are laid for its speed. What is sharper than that is only the map. */
+const HIGHWAY_SIDEWAYS_MPS2 = 5;
 
 /** The point `s` metres along. Past either end it goes straight on. */
 /** The piece of the path `s` metres along falls in, by its first point. */
@@ -125,7 +129,11 @@ export function pointAlong(path: Path, s: number, out: PathPoint): void {
   out.z = (zs[low] ?? 0) + ((zs[high] ?? 0) - (zs[low] ?? 0)) * t;
 }
 
-function toPath(points: readonly StreetPoint[], fastest: number): Path {
+function toPath(
+  points: readonly StreetPoint[],
+  fastest: number,
+  sidewaysMps2 = SIDEWAYS_MPS2,
+): Path {
   const count = points.length;
   const xs = new Float32Array(count);
   const ys = new Float32Array(count);
@@ -150,14 +158,18 @@ function toPath(points: readonly StreetPoint[], fastest: number): Path {
     if (bend < 0.02) continue;
     // A kink is rounded over the shorter side of it, never over less than a car's length.
     const over = Math.max(4, Math.min(Math.hypot(inX, inZ), Math.hypot(outX, outZ), 25));
-    limits[i] = Math.min(fastest, Math.max(2.4, Math.sqrt((SIDEWAYS_MPS2 * over) / bend)));
+    limits[i] = Math.min(fastest, Math.max(2.4, Math.sqrt((sidewaysMps2 * over) / bend)));
   }
   return { xs, ys, zs, at, limits, lengthM: at[count - 1] ?? 0 };
 }
 
 /** The line shifted to the driver's right, mitred at its corners. */
-function shifted(points: readonly StreetPoint[], byM: number): StreetPoint[] {
+function shifted(
+  points: readonly StreetPoint[],
+  by: number | ((point: number) => number),
+): StreetPoint[] {
   return points.map((point, i) => {
+    const byM = typeof by === 'number' ? by : by(i);
     const before = points[i - 1] ?? point;
     const after = points[i + 1] ?? point;
     const inM = Math.hypot(point.x - before.x, point.z - before.z);
@@ -421,10 +433,36 @@ function passable(map: StreetMap): StreetMap {
   return { junctions: map.junctions, streets };
 }
 
+/** How far right of the middle each point of a lane is, where the lanes come together at one end. */
+function tapered(
+  points: readonly StreetPoint[],
+  lane: number,
+  ownM: number,
+  { at, offsets, overM }: NonNullable<StreetLanes['taper']>,
+): (point: number) => number {
+  const { at: along, lengthM } = toPath(points, 1);
+  const there = offsets[lane] ?? ownM;
+  return (point) => {
+    const s = along[point] ?? 0;
+    const t = Math.min(1, Math.max(0, (at === 'start' ? s : lengthM - s) / overM));
+    return there + (ownM - there) * t * t * (3 - 2 * t);
+  };
+}
+
+/** A highway goes first. Nobody on it stops, and what meets it waits for a gap. */
+function giveWay(map: StreetMap, arms: readonly Arm[], rule: Rule): Rule {
+  const isHighway = (arm: Arm): boolean => map.streets[arm.street]?.lanes?.isHighway === true;
+  if (!arms.some(isHighway)) return rule;
+  const control = new Map(
+    arms.map((arm): [number, Control] => [arm.street, isHighway(arm) ? 'free' : 'yield']),
+  );
+  return { signal: false, control, phase: rule.phase };
+}
+
 export function createLaneGraph(source: StreetMap, options: LaneOptions = {}): LaneGraph {
   const map = passable(source);
   const arms = armsOf(map);
-  const rules = arms.map(ruleFor);
+  const rules = arms.map((there, index) => giveWay(map, there, ruleFor(there, index)));
   const lanes: Lane[] = [];
   const arriving: Lane[][] = map.junctions.map(() => []);
   const leaving: Lane[][] = map.junctions.map(() => []);
@@ -433,6 +471,7 @@ export function createLaneGraph(source: StreetMap, options: LaneOptions = {}): L
     const each = street.lanes?.each ?? (street.oneWay && street.widthM >= 6 ? 2 : 1);
     const speedMps =
       street.lanes?.speedMps ?? (street.widthM < 5 ? 5 : street.widthM >= 9 ? 11.5 : 9.5);
+    const isHighway = street.lanes?.isHighway === true;
     const forward = trimmed(
       rounded(street.points),
       setbackFor(arms[street.from] ?? [], index),
@@ -447,6 +486,8 @@ export function createLaneGraph(source: StreetMap, options: LaneOptions = {}): L
         } else if (street.oneWay)
           byM = each === 1 ? 0 : street.widthM * (lane === 0 ? 0.25 : -0.25);
         else byM = Math.min(2.6, Math.max(1.5, street.widthM / 4));
+        const taper = street.lanes?.taper;
+        const by = taper === undefined ? byM : tapered(points, lane, byM, taper);
         const built: Lane = {
           kind: 'lane',
           id: lanes.length,
@@ -459,7 +500,12 @@ export function createLaneGraph(source: StreetMap, options: LaneOptions = {}): L
           passM: street.oneWay && each === 1 ? 0 : street.widthM / 2 + byM,
           control: rules[to]?.control.get(index) ?? 'free',
           phase: rules[to]?.phase.get(index) ?? 0,
-          ...toPath(relaxed(untied(shifted(points, byM), points)), speedMps),
+          isHighway,
+          ...toPath(
+            relaxed(untied(shifted(points, by), points)),
+            speedMps,
+            isHighway ? HIGHWAY_SIDEWAYS_MPS2 : SIDEWAYS_MPS2,
+          ),
         };
         lanes.push(built);
         leaving[from]?.push(built);
@@ -667,7 +713,11 @@ function buildTurn(
     bendRad,
     crosses: [],
     keepsRoad,
-    ...toPath(points, back ? 2.6 : top),
+    ...toPath(
+      points,
+      back ? 2.6 : top,
+      from.isHighway && to.isHighway ? HIGHWAY_SIDEWAYS_MPS2 : SIDEWAYS_MPS2,
+    ),
   };
 }
 

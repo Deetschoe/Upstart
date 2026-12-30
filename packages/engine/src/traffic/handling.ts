@@ -13,8 +13,12 @@ import { DEFAULT_VEHICLE_TUNING, type VehicleTuning } from '../vehicle/vehicle-m
 import type { Car } from './driving.js';
 import { VEHICLES, type VehicleKind } from './vehicles.js';
 
-/** Everything but the robotaxi, which nobody can take, and the police, who would mind. */
-export type TakeableKind = Exclude<VehicleKind, 'waymore' | 'police'>;
+/** What nobody can take: the robotaxi, the police, who would mind, and what never stops. */
+const KEPT = Object.freeze(['waymore', 'police', 'tourbus', 'motorbike'] as const);
+export type TakeableKind = Exclude<VehicleKind, (typeof KEPT)[number]>;
+
+export const isTakeable = (kind: VehicleKind): kind is TakeableKind =>
+  !(KEPT as readonly VehicleKind[]).includes(kind);
 
 interface Manner {
   /** Next to the player's own car. */
@@ -167,7 +171,7 @@ export function rideOf(
   hooks: Pick<LoanedRide, 'follow' | 'giveBack' | 'isOpen'>,
 ): LoanedRide | null {
   const { kind, spec } = car;
-  if (kind === 'waymore' || kind === 'police') return null;
+  if (!isTakeable(kind)) return null;
   const isBike = kind === 'cyclist';
   return {
     kind: isBike ? 'bike' : 'car',

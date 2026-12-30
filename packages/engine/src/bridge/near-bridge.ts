@@ -17,6 +17,7 @@ import {
   GLASSES,
   ROAD_S,
   SPAN,
+  deckY,
   floorY,
   headingAt,
   nearestS,
@@ -27,9 +28,10 @@ import {
 import { cityView } from './city-view.js';
 import { createBridgeSounds } from './bridge-sounds.js';
 import { deck } from './deck.js';
-import { createDistantCars } from './distant-cars.js';
 import { nearLines } from './far-bridge.js';
 import { createMovers, shipX, type MoversNow } from './movers.js';
+import { createPathFolk } from './path-folk.js';
+import { createPathLife, type InTheWay } from './path-life.js';
 import { createRails } from './rails.js';
 import { FORT_ROOF_Y, isOnFort, shoreSolids } from './shore-solids.js';
 import { northHeight, site } from './site.js';
@@ -50,6 +52,8 @@ export const TRIM_M = 316;
 const RUNNER_MPS = 2.9;
 /** Staged people are only there within seventy-five metres. */
 const RUNNER_M = 68;
+/** From farther off than this nobody on the walks is even a dot. */
+const FOLK_M = 1100;
 
 export interface NearBridge {
   /** `at` is where on the bridge the player is, `null` beside and under it. */
@@ -59,6 +63,8 @@ export interface NearBridge {
   /** The headland in the north, and the roof of the fort. The rest is the city's. */
   groundAt(x: number, z: number): number | null;
   readonly solids: readonly Blocker[];
+  /** Whoever is on the walks round a place. */
+  movers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   setShown(isShown: boolean): void;
   leave(): void;
   dispose(): void;
@@ -114,8 +120,11 @@ export function* nearBridge(host: WorldHost): Building<NearBridge> {
   yield;
   const rails = createRails(paint);
   yield;
-  const cars = createDistantCars(paint);
   const movers = createMovers(paint, ORIGIN);
+  yield;
+  const life = createPathLife();
+  yield;
+  const folk = createPathFolk(host, paint);
   yield;
   const wisps = createWisps(materials.get('tyre-smoke'));
   const sounds = createBridgeSounds(mixer);
@@ -128,10 +137,9 @@ export function* nearBridge(host: WorldHost): Building<NearBridge> {
   budget.addMergedStatic(lines.name, lines, 'ropes and lamps');
   budget.addMergedStatic(city.name, city, 'the city across the water');
   budget.addInstanced(rails.mesh.name, rails.mesh, 'the bars of the railings');
-  budget.addInstanced(cars.mesh.name, cars.mesh, 'cars on the far part of the bridge');
-  budget.addMergedStatic(movers.mesh.name, movers.mesh, 'birds, bicycles and ships');
+  budget.addMergedStatic(movers.mesh.name, movers.mesh, 'birds and ships');
   budget.addMergedStatic(wisps.mesh.name, wisps.mesh, 'fog between the cables');
-  const moving = [lines, city, rails.mesh, cars.mesh, movers.mesh];
+  const moving = [lines, city, rails.mesh, movers.mesh];
   for (const mesh of moving) mesh.visible = false;
 
   let isShown = false;
@@ -151,7 +159,20 @@ export function* nearBridge(host: WorldHost): Building<NearBridge> {
     { id: 'funemployed' as const, at: { ...runner }, lead: runner },
   ]);
   let isStaged = false;
+  /** The player, the photographer and the runner, for the others on the walk to go round. */
+  const self = { x: 0, z: 0, halfM: 0.3, vx: 0, vz: 0 };
+  const photographer = { x: photoX, z: photoZ, halfM: 0.3, vx: 0, vz: 0 };
+  const jogger = { x: 0, z: 0, halfM: 0.3, vx: 0, vz: 0 };
+  const alone: readonly InTheWay[] = [];
+  const onWalk: readonly InTheWay[] = [self, photographer, jogger];
   const birds = { elapsedS: 0, deltaS: 0, s: 0, off: 0, x: 0, y: 0, z: 0 } satisfies MoversNow;
+
+  /** From the nearest point of the road. */
+  function nearestAway({ x, y, z }: Readonly<Step>): number {
+    const s = Math.min(SPAN.northEnd, Math.max(ROAD_S.from, nearestS(z)));
+    const [rx, rz] = placeAt(s, 0);
+    return Math.hypot(x - rx, y - deckY(s), z - rz);
+  }
 
   function placeOf(s: number, off: number): { x: number; z: number } {
     const [x, z] = placeAt(s, off);
@@ -173,13 +194,33 @@ export function* nearBridge(host: WorldHost): Building<NearBridge> {
     runner.headingRad = headingAt(runnerS) + (runnerWay < 0 ? Math.PI : 0);
   }
 
+  function walks(now: Readonly<Step>, isOn: boolean): void {
+    if (nearestAway(now) > FOLK_M) {
+      folk.setShown(false);
+      return;
+    }
+    folk.setShown(true);
+    if (isOn) {
+      self.x = now.x;
+      self.z = now.z;
+      self.halfM = now.onFoot ? 0.3 : 0.6;
+      self.vx = Math.sin(now.headingRad) * now.speedMps;
+      self.vz = Math.cos(now.headingRad) * now.speedMps;
+      jogger.x = runner.x;
+      jogger.z = runner.z;
+      jogger.vx = Math.sin(runner.headingRad) * RUNNER_MPS;
+      jogger.vz = Math.cos(runner.headingRad) * RUNNER_MPS;
+    }
+    life.step(now.deltaS, minutesOfDay(now.skyMs), now, isOn ? onWalk : alone);
+    folk.step(life.goers, now);
+  }
+
   /** Its lamps come on with those of the city. A grey noon is dark too, but not for them. */
   function light(boost: number): void {
     const glow = boost * smooth(0.15, 0.7, CITY_UNIFORMS.night.value);
     if (Math.abs(glow - litBy) > LIGHT_STEP) {
       litBy = glow;
       toLight = works.length + 1;
-      cars.light(glow);
     }
     if (toLight === 0) return;
     toLight -= 1;
@@ -192,15 +233,10 @@ export function* nearBridge(host: WorldHost): Building<NearBridge> {
       const s = at?.s ?? 0;
       light(now.boost);
       const along = Math.min(SPAN.northEnd, Math.max(ROAD_S.from, at?.s ?? nearestS(now.z)));
-      // Birds, bicycles and fog stay with the bridge itself.
+      // Birds and fog stay with the bridge itself.
       const near = Math.max(SPAN.southEnd, along);
       rails.step(along);
       stretch.step(along);
-      cars.step(
-        now.deltaS,
-        along,
-        at === null ? Math.hypot(now.x - on(along, 0)[0], now.y - on(along, 0)[1]) : 0,
-      );
       birds.elapsedS += now.deltaS;
       birds.deltaS = now.deltaS;
       birds.s = near;
@@ -219,6 +255,7 @@ export function* nearBridge(host: WorldHost): Building<NearBridge> {
         Math.abs(shipX(birds.elapsedS) + 5228),
       );
       if (at !== null) run(now.deltaS, s);
+      walks(now, at !== null);
       if (isStaged !== (at !== null)) {
         isStaged = at !== null;
         host.stage('bridge', isStaged ? people : []);
@@ -232,7 +269,8 @@ export function* nearBridge(host: WorldHost): Building<NearBridge> {
       const glass = GLASSES.find(
         (one) => Math.hypot(one.s - at.s, one.off - at.off) < GLASS_REACH_M,
       );
-      if (glass === undefined) return null;
+      if (glass === undefined)
+        return folk.canTalk ? { prompt: 'to say hello', run: folk.talk } : null;
       return {
         prompt: 'to look through it',
         run: () => {
@@ -258,12 +296,14 @@ export function* nearBridge(host: WorldHost): Building<NearBridge> {
       return null;
     },
     solids,
+    movers: folk.movers,
     setShown(want): void {
       if (isShown === want) return;
       isShown = want;
       for (const mesh of [...meshes, ...moving]) mesh.visible = want;
       if (want) return;
       wisps.mesh.visible = false;
+      folk.setShown(false);
       this.leave();
     },
     leave(): void {
@@ -274,12 +314,12 @@ export function* nearBridge(host: WorldHost): Building<NearBridge> {
     },
     dispose(): void {
       this.leave();
+      folk.dispose();
       for (const mesh of [...meshes, ...moving, wisps.mesh]) {
         budget.remove(mesh.name);
         mesh.geometry.dispose();
       }
       rails.mesh.dispose();
-      cars.mesh.dispose();
     },
   };
 }

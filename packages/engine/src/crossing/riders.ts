@@ -5,8 +5,8 @@
 
 import { type BufferAttribute, DynamicDrawUsage, Mesh, type Material } from 'three';
 
-import { LEG_LEFT, LEG_RIGHT, STILL, cyclist } from '../bridge/movers.js';
 import { Steel, type Point } from '../bridge/steel.js';
+import { LEG_LEFT, LEG_RIGHT, STILL, cyclist } from './cyclist.js';
 import { FOOT_S, SPAN, WAY_LONG_M, onWay } from './plan.js';
 
 /** The streets at both ends, from the bridge away. */

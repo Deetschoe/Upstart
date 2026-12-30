@@ -133,7 +133,7 @@ function any(list: readonly string[], random: Pick): string {
 export function lineFor(kind: VehicleKind, occasion: Occasion, random: Pick = Math.random): string {
   if (kind === 'waymore') return any(WAYMORE[occasion], random);
   if (kind === 'cyclist') return any(CYCLIST[occasion], random);
-  if (kind === 'bus' && occasion === 'waiting') return any(BIG, random);
+  if ((kind === 'bus' || kind === 'tourbus') && occasion === 'waiting') return any(BIG, random);
   return any(DRIVERS[occasion], random);
 }
 

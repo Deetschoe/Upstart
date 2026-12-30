@@ -216,6 +216,9 @@ export function createBridgeLayer(host: WorldHost): WorldLayer {
       if (last.isUnder && Math.hypot(x - last.x, z - last.z) < UNDER_REACH_M) return;
       bridgeSolids().forEach(add);
     },
+    collectMovers(x, z, radiusM, out): void {
+      if (!last.isUnder) near?.movers(x, z, radiusM, out);
+    },
     roads: () => BRIDGE_ROADS,
     get inSeat(): boolean {
       return near?.inSeat ?? false;

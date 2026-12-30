@@ -91,6 +91,16 @@ export interface Car {
   passingM: number;
   /** Road still to back up over, to get out of a jam. */
   backM: number;
+  /** On its way from one lane of a highway to the next. */
+  isChangingLane: boolean;
+  /** How far ahead the nearest thing in its way was when it last looked, and how fast that goes. */
+  aheadM: number;
+  aheadMps: number;
+  /** One of the many on the highway, and `highway.ts` finds it its lane. */
+  isFlowing: boolean;
+  /** Room to the one in front of it there, where that is too far off to be driven like this one. */
+  leadM: number;
+  leadMps: number;
 
   x: number;
   y: number;
@@ -180,6 +190,12 @@ export function createCar(id: number, kind: VehicleKind, look: number, path: Seg
     sideTarget: 0,
     passingM: 0,
     backM: 0,
+    isChangingLane: false,
+    aheadM: Infinity,
+    aheadMps: 0,
+    isFlowing: false,
+    leadM: Infinity,
+    leadMps: 0,
     x: 0,
     y: 0,
     z: 0,
@@ -218,7 +234,10 @@ export function createCar(id: number, kind: VehicleKind, look: number, path: Seg
 
 export interface Drive {
   readonly cars: readonly Car[];
-  add(kind: VehicleKind, lane: Lane, s: number, look: number): Car;
+  /** @param speedMps Of one already on its way. Left out, a little under what the street allows. */
+  add(kind: VehicleKind, lane: Lane, s: number, look: number, speedMps?: number): Car;
+  /** Puts a car in the lane beside its own, at `s` there. It steers over as it drives on. */
+  changeLane(car: Car, to: Lane, s: number): void;
   remove(car: Car): void;
   /** Sends a car along these lanes, starting with the next turn if it has not begun it. */
   send(car: Car, route: readonly Lane[]): void;
@@ -249,6 +268,8 @@ const PUT_AWAY_M = 0.4;
 const BARRED_S = 4;
 /** Nobody is that calm for ever. */
 const CALM_S = 12;
+/** On the highway they leave the room to pull out into the next lane. */
+export const FLOWING_STANDOFF_M = 4.4;
 /** Bumper to bumper, standing. */
 const STANDOFF_M = 2.6;
 /** And behind something parked in the road, with room left to swing out round it, and for whoever
@@ -293,7 +314,11 @@ const RAM_REACH_M = 12;
 const SWEEP = 0.45;
 const DRIFT = 0.3;
 
-const slant = (car: Car): number => (car.speedMps < 3 ? LOCK : DRIFT);
+/** Metres a second sideways from one lane to the next: two seconds and a half for a lane. */
+const CHANGE_MPS = 1.25;
+
+const slant = (car: Car): number =>
+  car.speedMps < 3 ? LOCK : car.isChangingLane ? Math.min(DRIFT, CHANGE_MPS / car.speedMps) : DRIFT;
 
 export const isWaiting = (car: Car): boolean => car.pauseS > 0;
 
@@ -307,6 +332,7 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
 
   const front: PathPoint = { x: 0, y: 0, z: 0 };
   const rear: PathPoint = { x: 0, y: 0, z: 0 };
+  const pushedOn: PathPoint = { x: 0, y: 0, z: 0 };
   const pushed = { x: 0, z: 0 };
   const touch: Touch = { gapM: 0, nx: 0, nz: 0 };
   const hull = { x: 0, z: 0, headingRad: 0, halfWidthM: 0, halfLengthM: 0 };
@@ -342,6 +368,7 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     const weight = (turn: Turn): number => {
       const straight = Math.abs(turn.bendRad) < 0.5;
       if (graph.isDeadEnd(turn.to)) return 0.001;
+      if (turn.to.isHighway && car.kind === 'cyclist') return 0.0001;
       // Something long keeps to the wide streets, and off the sharp corners.
       if (isLong && (turn.to.kerbM + turn.to.passM < 7 || !straight)) return straight ? 0.2 : 0.05;
       return straight ? 3 : 1;
@@ -382,12 +409,22 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     found.what = null;
     const half = car.spec.widthM / 2;
     const reach = lookM + 8;
+    // A highway bends so little that whatever is well to the side of it stays there.
+    const isStraight = car.path.kind === 'lane' ? car.path.isHighway : car.path.to.isHighway;
+    const headX = Math.sin(car.headingRad);
+    const headZ = Math.cos(car.headingRad);
+    const isAside = (dx: number, dz: number, sizeM: number): boolean => {
+      const along = dx * headX + dz * headZ;
+      if (along < -sizeM) return true;
+      return Math.abs(dz * headX - dx * headZ) > sizeM + 1 + (along * along) / 400;
+    };
     for (const other of cars) {
       if (other === car || other === ignore) continue;
       const dx = other.x - car.x;
       const dz = other.z - car.z;
       const far = reach + other.spec.lengthM / 2;
       if (dx * dx + dz * dz > far * far) continue;
+      if (isStraight && isAside(dx, dz, other.spec.lengthM)) continue;
       const fx = Math.sin(other.headingRad);
       const fz = Math.cos(other.headingRad);
       const r = other.spec.widthM / 2;
@@ -405,6 +442,7 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
       const dx = thing.x - car.x;
       const dz = thing.z - car.z;
       if (dx * dx + dz * dz > reach * reach) continue;
+      if (isStraight && isAside(dx, dz, thing.radiusM + 3)) continue;
       hit(car, thing.x, thing.z, thing.radiusM, thing.vx, thing.vz, half, side, lookM, thing);
     }
     return found.what !== null;
@@ -688,6 +726,8 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     let isBarred = false;
 
     if (car.pauseS > 0) accel = Math.min(accel, -2.6);
+    if (car.leadM < Infinity)
+      accel = Math.min(accel, follow(car, wantMps, car.leadM, car.leadMps, STANDOFF_M));
 
     // The next line to stop at. It counts from inside the turn before it already: some of these
     // streets are over before anybody could brake on them.
@@ -723,8 +763,12 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
 
     const lookM =
       (car.speedMps * car.speedMps) / (2 * BRAKE_MPS2) + car.speedMps * HEADWAY_S + SWING_M + 3;
+    const isOnHighway = lane.isHighway;
+    car.aheadM = Infinity;
     if (probe(car, car.sideTarget, lookM, obstacles) && found.what !== null) {
       const what = found.what;
+      car.aheadM = found.gapM;
+      car.aheadMps = found.speedMps;
       const isPerson = !('spec' in what) && (what.kind === 'player' || what.kind === 'person');
       const isParked = !('spec' in what) && what.kind === 'parked' && car.passingM <= 0;
       // Somebody coming the other way round something, who needs the room to get back in.
@@ -740,7 +784,9 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
           ? standOffM(car.angerS, patienceOf(car.id))
           : isParked || isFacing
             ? SWING_M
-            : STANDOFF_M;
+            : car.isFlowing
+              ? FLOWING_STANDOFF_M
+              : STANDOFF_M;
       const pull = follow(car, wantMps, found.gapM, found.speedMps, standM);
       if (pull < accel) {
         accel = pull;
@@ -758,7 +804,8 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
           isBarred = car.speedMps < 1 && Math.cos(what.headingRad - car.headingRad) > 0.7;
       }
       // Halfway past and stopped again: there is more in the way than there looked to be.
-      if (car.passingM <= 0 || car.stillS > 3) {
+      // On a highway it takes the lane beside it instead, see `highway.ts`.
+      if (!car.isFlowing && (car.passingM <= 0 || car.stillS > 3)) {
         // Somebody losing their temper takes an easy way past and no other.
         considerPassing(car, obstacles, isMad ? EASY_M : Infinity);
       }
@@ -796,7 +843,7 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
 
     car.blockedS = blockedBy !== null && blockedBy === car.blockedBy ? car.blockedS + deltaS : 0;
     car.blockedBy = blockedBy;
-    if (car.stillS > GIVE_UP_S || car.barredS > BARRED_S) giveUp(car, obstacles);
+    if (!isOnHighway && (car.stillS > GIVE_UP_S || car.barredS > BARRED_S)) giveUp(car, obstacles);
     // A brake pedal is pressed over a moment, not in one frame.
     const target = clamp(accel, -PANIC_MPS2, spec.accelMps2);
     const rate = (target < car.accelMps2 ? 30 : 6) * deltaS;
@@ -1524,6 +1571,8 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     const most = moved * slant(car);
     const drift = clamp(car.sideTarget - car.side, -most, most);
     car.side += drift;
+    if (car.isChangingLane && Math.abs(car.side - car.sideTarget) < 0.05)
+      car.isChangingLane = false;
     car.rearSide += (car.side - car.rearSide) * Math.min(1, moved / car.spec.wheelBaseM);
     const wear = Math.min(1, moved / 5);
     car.offX -= car.offX * wear;
@@ -1582,7 +1631,7 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     car.pitchRad += (-Math.atan(rise) - car.pitchRad) * (1 - Math.exp(-deltaS * 16));
     car.diveRad += (dive - car.diveRad) * ease;
     const lean = clamp(turnRate * car.speedMps * 0.011, -0.055, 0.055);
-    const isBike = car.kind === 'cyclist';
+    const isBike = car.kind === 'cyclist' || car.kind === 'motorbike';
     car.rollRad += ((isBike ? -lean * 4.5 : lean) - car.rollRad) * ease;
     if (car.speedMps > 0.4) {
       const steer = clamp(Math.atan((turnRate * spec.wheelBaseM) / car.speedMps), -0.6, 0.6);
@@ -1729,21 +1778,42 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     walls: null,
     ground: null,
 
-    add(kind, lane, s, look): Car {
+    add(kind, lane, s, look, speedMps): Car {
       const spec = VEHICLES[kind];
       ids += 1;
       const car: Car = {
         ...createCar(ids, kind, look, lane),
         s,
-        speedMps: Math.min(
-          lane.speedMps * spec.pace * 0.8,
-          Math.sqrt(3.2 * Math.max(0, lane.lengthM - s - 2)),
-        ),
+        speedMps:
+          speedMps ??
+          Math.min(
+            lane.speedMps * spec.pace * 0.8,
+            Math.sqrt(3.2 * Math.max(0, lane.lengthM - s - 2)),
+          ),
       };
       planTurns(car, lane);
       pose(car, 0);
       cars.push(car);
       return car;
+    },
+
+    changeLane(car, to, s): void {
+      while (car.holds[0] !== undefined) release(car, car.holds[0]);
+      pointAlong(car.path, car.s, front);
+      pointAlong(to, s, rear);
+      pointAlong(to, s + 1, pushedOn);
+      const across =
+        (front.z - rear.z) * (pushedOn.x - rear.x) - (front.x - rear.x) * (pushedOn.z - rear.z);
+      car.path = to;
+      car.s = s;
+      car.trail.length = 0;
+      car.side += across;
+      car.rearSide += across;
+      car.sideTarget = 0;
+      car.passingM = 0;
+      car.isChangingLane = true;
+      car.hasStopped = false;
+      planTurns(car, to);
     },
 
     remove(car): void {

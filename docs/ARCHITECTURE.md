@@ -250,8 +250,12 @@ ground. Its towers are where the real ones are and as tall (`tall-houses.ts`). T
 painted behind, so the shore is cut off where the water begins and gets its foam and its boulders there (`site.ts`,
 `riprap.ts`). The fog has a part of its own at the bridge (`bay/gate-fog.ts`): none as far as the north tower, thick beyond.
 The hill it starts from is the outer city's, levelled for the toll plaza in `outer/areas/bridge.ts`, and the city's
-streets end where the plaza begins. Its two carriageways are two one-way `roads()` of three lanes, so the city's
-traffic goes on over it.
+streets end where the plaza begins. Its two carriageways are two one-way `roads()` of three lanes, and
+`traffic/highway-map.ts` joins them to the city's streets as six streams from the Marina to the fog. `traffic/highway.ts`
+runs those apart from the city's cars: within 112 m of the player a car is one of the traffic's own, further off it is a
+number on a lane, drawn in bulk by `highway-view.ts` in the same shape and paint, so nobody sees one turn into the other.
+The walks are lines too (`path-line.ts`), metres along and metres to the right. `path-life.ts` is who is out on them, without
+three, and `path-folk.ts` draws them: whole people near by, small ones further off.
 
 **The walking bridge over US-101 at 18th Street is `crossing/`**, with the freeway below it. `plan.ts` is both in
 numbers, without three: the road by station and metres across, the way by metres along it, which passes over its own

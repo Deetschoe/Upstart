@@ -51,6 +51,7 @@ const NOWHERE: Lane = Object.freeze({
   passM: 0,
   index: 0,
   control: 'free',
+  isHighway: false,
   phase: 0,
   xs: NONE,
   ys: NONE,

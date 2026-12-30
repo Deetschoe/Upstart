@@ -1217,6 +1217,155 @@ function bus(): VehicleShape {
   });
 }
 
+/** The top deck: where it is, and who has a seat up there. */
+const TOP_Y = 2.42;
+const TOURISTS = Object.freeze([
+  0xe9e6dc, 0xd8402f, 0x3f7fae, 0xe3b23c, 0x5c9c64, 0xc8637f, 0x2f3d52, 0xe0702c,
+] as const); // prettier-ignore
+
+/** Seven rows of benches in the wind, and more than half of the seats taken. */
+function topDeck(paint: Shape, trim: Shape, half: number, isFine: boolean): void {
+  const [back, front] = [-4.6, 4.5];
+  const middle = (front + back) / 2;
+  const [low, high] = [TOP_Y - 0.02, TOP_Y + 0.6];
+  const wall = (on: Shape, a: Point, b: Point, colour: Color): void => {
+    on.face([a, [b[0], a[1], b[2]], b, [a[0], b[1], a[2]]], colour);
+  };
+  // Seen from outside, and from inside over the other side.
+  for (const [inset, isIn] of [
+    [0.02, false],
+    [0.09, true],
+  ] as const) {
+    // prettier-ignore
+    const x = half - inset;
+    const [z0, z1] = [back - 0.09 + inset, front + 0.09 - inset];
+    if (!isIn) paint.around([0, TOP_Y, middle]);
+    for (const side of [-1, 1]) {
+      if (isIn) paint.around([x * side * 3, TOP_Y, middle]);
+      wall(paint, [x * side, low, z0], [x * side, high, z1], WHITE);
+    }
+    for (const z of [z0, z1]) {
+      if (isIn) paint.around([0, TOP_Y, middle + (z - middle) * 3]);
+      wall(paint, [-x, low, z], [x, high, z], WHITE);
+    }
+  }
+  trim.around([0, 0, middle]);
+  const wide = half - 0.09;
+  trim.face([[-wide, TOP_Y + 0.02, back], [wide, TOP_Y + 0.02, back], [wide, TOP_Y + 0.02, front], [-wide, TOP_Y + 0.02, front]], SEAT); // prettier-ignore
+  if (isFine) {
+    const rail = new Color(0xe9e4d6);
+    for (const side of [-1, 1]) {
+      trim.box(
+        [(half - 0.05) * side, TOP_Y + 0.63, middle],
+        [0.09, 0.06, front - back + 0.1],
+        rail,
+      );
+    }
+    // Against the worst of the fog.
+    trim.box([0, TOP_Y + 0.84, front], [half * 2 - 0.2, 0.42, 0.04], PANE);
+  }
+  for (let row = 0; row < 7; row += 1) {
+    const z = 3.4 - row * 1.14;
+    for (const side of [-1, 1]) {
+      const from = row * 4 + (side < 0 ? 0 : 2);
+      if (isFine) {
+        const at = z - 0.2;
+        trim.around([0.64 * side, TOP_Y, z]);
+        wall(trim, [0.24 * side, TOP_Y, at], [1.04 * side, TOP_Y + 0.7, at], INK);
+        trim.around([0.64 * side, TOP_Y, at - 1]);
+        wall(trim, [0.24 * side, TOP_Y, at - 0.02], [1.04 * side, TOP_Y + 0.7, at - 0.02], INK);
+      }
+      const taken = [from, from + 1].filter((n) => (n * 7) % 10 >= 4);
+      for (const n of isFine ? taken : taken.slice(0, 1)) {
+        const x = (n - from === 0 ? 0.42 : 0.86) * side;
+        const shirt = new Color(TOURISTS[(n * 5) % TOURISTS.length] ?? 0xe9e6dc);
+        if (!isFine) {
+          // Two of them in one, and every other pair.
+          if ((row + (side < 0 ? 0 : 1)) % 2 === 0 && row < 6) trim.box([0.64 * side, TOP_Y + 0.68, z], [0.84, 0.8, 0.24], shirt, 0, 0.6); // prettier-ignore
+          continue;
+        }
+        const skin = new Color([0xf0c8a4, 0xc99a78, 0x8a5a3c, 0xe0ac84][(n * 3) % 4] ?? 0xc99a78);
+        const hair = new Color([0x2b211c, 0x6b4a2f, 0xb98a4a, 0xe9e6dc][(n * 11) % 4] ?? 0x2b211c);
+        trim.box([x, TOP_Y + 0.6, z], [0.38, 0.52, 0.24], shirt, 0, 0.82);
+        trim.box([x, TOP_Y + 1, z], [0.2, 0.28, 0.2], hair, 0, 0.9);
+        trim.around([x, TOP_Y + 1, z]);
+        wall(
+          trim,
+          [x - 0.085, TOP_Y + 0.87, z + 0.106],
+          [x + 0.085, TOP_Y + 1.06, z + 0.106],
+          skin,
+        );
+        // One in five is filming it.
+        if (n % 5 !== 0) continue;
+        trim.bar(
+          [x + 0.16, TOP_Y + 0.72, z + 0.05],
+          [x + 0.08, TOP_Y + 1.02, z + 0.34],
+          0.07,
+          shirt,
+        );
+        trim.box([x + 0.06, TOP_Y + 1.06, z + 0.37], [0.14, 0.08, 0.02], DARK);
+      }
+    }
+  }
+}
+
+function tourbus(): VehicleShape {
+  const profile = profileOf('tourbus', {
+    sill: 0.34,
+    tuck: 0.1,
+    shoulder: 0.1,
+    deck: [
+      [-4.9, TOP_Y - 0.1],
+      [-4.7, TOP_Y],
+      [4.65, TOP_Y],
+      [4.9, TOP_Y - 0.14],
+    ],
+  });
+  const lights: Lights = {
+    headY: 0.78, tailY: 1, headW: 0.34, headH: 0.18, tailW: 0.16, tailH: 0.4,
+  }; // prettier-ignore
+  const signs = ['SEE IT ALL', 'BRIDGE AND BACK', 'HOLD YOUR HAT'].map((what) => {
+    const sign = new Shape();
+    const size = what.length > 10 ? 0.3 : 0.36;
+    for (const side of [-1, 1]) {
+      const x = (profile.half - 0.01) * side;
+      sign.text(what, [x, TOP_Y + 0.3, -0.4], [0, 0, -side], [side, 0, 0], size, WHITE);
+    }
+    return sign;
+  });
+  const detail = (paint: Shape, trim: Shape, isFine: boolean): void => {
+    if (!isFine) badge(trim, 4.912, -1.02, 1.02, 1.2, 2.2, PANE);
+    badge(trim, -4.912, -0.85, 0.85, 1.4, 2.1, PANE);
+    trim.around(axisHeart(1.6));
+    for (const side of [-1, 1]) {
+      const x = (profile.half + 0.006) * side;
+      const count = isFine ? 6 : 1;
+      const long = isFine ? 1.24 : 7.6;
+      for (let i = 0; i < count; i += 1) {
+        const z0 = -4.5 + i * long;
+        const z1 = z0 + long - 0.12;
+        trim.face([[x, 1.32, z0], [x, 1.32, z1], [x, 2.12, z1], [x, 2.12, z0]], PANE); // prettier-ignore
+      }
+    }
+    topDeck(paint, trim, profile.half, isFine);
+    if (isFine) mirrors(trim, profile, 4.8, 2);
+  };
+  return boxy(profile, lights, signs, detail, {
+    kind: 'tourbus',
+    house: {
+      z0: 3.02,
+      z1: 4.89,
+      r0: 3.02,
+      r1: 4.86,
+      y: 1.2,
+      roofY: TOP_Y - 0.06,
+      half: profile.half - 0.03,
+      roofHalf: profile.half - 0.03,
+      posts: [],
+    },
+  });
+}
+
 /** The part of a box on wheels that has somebody in it. */
 interface Cab {
   readonly kind: VehicleKind;
@@ -1355,6 +1504,55 @@ function cyclist(): VehicleShape {
   farTrim.box([0, 1.66, 0.08], [0.2, 0.3, 0.22], WHITE);
   const farPaint = new Shape();
   farPaint.bar([0, 1, -0.24], [0, 1.45, 0.02], 0.32, WHITE);
+  return { paint, trim, glass: null, farPaint, farTrim, ...lit, plates: null, signs: [] };
+}
+
+/** A big one, with somebody in leathers on it. The head is one of `driver-shapes.ts`. */
+function motorbike(): VehicleShape {
+  const [paint, trim] = [new Shape(), new Shape()];
+  const leather = new Color(0x2b2e35);
+  const boot = new Color(0x1b1d22);
+  const [front, back] = [0.725, -0.725];
+  const r = VEHICLES.motorbike.wheelRadiusM;
+  // Fork, engine and pipes.
+  for (const side of [-1, 1]) {
+    trim.bar([0.1 * side, r, front], [0.12 * side, 0.92, front - 0.27], 0.05, CHROME);
+    trim.bar([0.12 * side, r, back], [0.12 * side, 0.46, -0.1], 0.06, GAP);
+    trim.bar([0.17 * side, 0.3, 0.16], [0.19 * side, 0.36, -0.86], 0.085, CHROME);
+    trim.bar([0.12 * side, 0.95, 0.42], [0.37 * side, 1, 0.27], 0.035, DARK);
+  }
+  trim.box([0, 0.46, 0.04], [0.3, 0.38, 0.5], GAP, 0, 0.8);
+  trim.box([0, 0.8, -0.42], [0.28, 0.1, 0.66], DARK, 0, 0.85);
+  trim.box([0, 0.9, 0.58], [0.18, 0.18, 0.1], HEAD, 1);
+  trim.box([0, 0.78, -0.84], [0.14, 0.08, 0.05], TAIL, 0.32);
+  paint.around([0, 0.8, 0]);
+  paint.box([0, 0.84, 0.14], [0.32, 0.24, 0.48], WHITE, 0, 0.72);
+  paint.box([0, 0.72, back + 0.02], [0.18, 0.05, 0.5], WHITE);
+  paint.box([0, 0.69, front], [0.14, 0.04, 0.4], WHITE);
+  // Whoever rides it sits further back than on a bicycle, with the knees up.
+  trim.bar([0, 0.92, -0.34], [0, 1.36, -0.06], 0.36, leather);
+  for (const side of [-1, 1]) {
+    trim.bar([0.12 * side, 0.92, -0.3], [0.22 * side, 0.8, 0.14], 0.16, leather);
+    trim.bar([0.22 * side, 0.8, 0.14], [0.2 * side, 0.36, -0.08], 0.12, leather);
+    trim.box([0.2 * side, 0.3, 0], [0.1, 0.1, 0.27], boot);
+    trim.bar([0.19 * side, 1.33, -0.05], [0.27 * side, 1.1, 0.14], 0.11, leather);
+    trim.bar([0.27 * side, 1.1, 0.14], [0.22 * side, 0.98, 0.32], 0.085, leather);
+  }
+  const lit = { brake: new Shape(), blinkers: [new Shape(), new Shape()] as const };
+  lit.brake.box([0, 0.78, -0.87], [0.17, 0.1, 0.03], BRAKE, 1);
+  for (const [i, blinker] of lit.blinkers.entries()) {
+    const x = i === 0 ? 0.24 : -0.24;
+    blinker.box([x, 0.84, 0.52], [0.06, 0.05, 0.05], AMBER, 1);
+    blinker.box([x, 0.78, -0.8], [0.06, 0.05, 0.05], AMBER, 1);
+  }
+  const farPaint = new Shape();
+  farPaint.box([0, 0.8, 0], [0.3, 0.3, 0.9], WHITE, 0, 0.8);
+  const farTrim = new Shape();
+  farTrim.box([0, 0.36, 0], [0.12, 0.62, 2], DARK);
+  farTrim.bar([0, 0.9, -0.34], [0, 1.38, -0.06], 0.4, leather);
+  farTrim.box([0, 1.68, 0.06], [0.24, 0.28, 0.26], CHROME);
+  farTrim.box([0, 0.9, 0.6], [0.18, 0.18, 0.06], HEAD, 1);
+  farTrim.box([0, 0.78, -0.86], [0.16, 0.1, 0.05], TAIL, 0.32);
   return { paint, trim, glass: null, farPaint, farTrim, ...lit, plates: null, signs: [] };
 }
 
@@ -1573,6 +1771,8 @@ export function createTrafficShapes(): TrafficShapes {
       bus: bus(),
       cyclist: cyclist(),
       police: police(),
+      tourbus: tourbus(),
+      motorbike: motorbike(),
     },
     vacant: {
       sedan: sedan('player'),

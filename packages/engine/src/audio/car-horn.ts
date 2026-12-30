@@ -34,6 +34,8 @@ export const HORN_VOICES: Readonly<Record<HornKind, HornVoice>> = Object.freeze(
   bus: { hz: 233, apart: 1.26, cutoffHz: 1500, attackS: 0.06 },
   cyclist: { hz: 1568, apart: 2.76, cutoffHz: 9000, attackS: 0.012 },
   police: { hz: 415, apart: 1.335, cutoffHz: 2700, attackS: 0.02 },
+  tourbus: { hz: 247, apart: 1.26, cutoffHz: 1500, attackS: 0.06 },
+  motorbike: { hz: 494, apart: 1.12, cutoffHz: 3200, attackS: 0.012 },
 });
 
 /** What somebody is in, as friends are told it. Their own car and bicycle have names of their own. */

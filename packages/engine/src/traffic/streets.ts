@@ -32,7 +32,21 @@ export interface Street {
   readonly oneWay: boolean;
   readonly points: readonly StreetPoint[];
   /** Set for a road some layer declared, which says these for itself. */
-  readonly lanes?: { readonly each: number; readonly widthM: number; readonly speedMps: number };
+  readonly lanes?: StreetLanes;
+}
+
+export interface StreetLanes {
+  readonly each: number;
+  readonly widthM: number;
+  readonly speedMps: number;
+  /** Nobody on it stops at a junction, and whoever crosses it waits. See `highway-map.ts`. */
+  readonly isHighway?: boolean;
+  /** Where the lanes lie at one end of it, and over how much road they come back to their own. */
+  readonly taper?: {
+    readonly at: 'start' | 'end';
+    readonly offsets: readonly number[];
+    readonly overM: number;
+  };
 }
 
 export interface StreetMap {
