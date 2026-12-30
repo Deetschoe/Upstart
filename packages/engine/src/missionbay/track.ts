@@ -291,13 +291,13 @@ function* platform(
     });
     yield;
   }
-  // The name, to be read from the train and from the street.
+  // The name, to be read from the train and from the street, and over the eye that follows a player.
   for (const z of [-h * 0.86, h * 0.02, h * 0.86]) {
     const y = topAt(z);
     const signX = backX === 0 ? 0 : backX * (w - 0.2);
-    b.tin(signX, y, z, 0.05, 0.05, 2.5, STEEL, { sides: 5, top: null });
+    b.tin(signX, y, z, 0.05, 0.05, 3.35, STEEL, { sides: 5, top: null });
     for (const s of [-1, 1])
-      b.at(signX, y + 2.05, z, (s * Math.PI) / 2, () => {
+      b.at(signX, y + 3, z, (s * Math.PI) / 2, () => {
         b.panel(0, -0.08, 0.055, textWide(name, 0.24) + 0.9, 0.5, DARK);
         b.shining(() => {
           b.at(0.16, 0.05, 0.07, 0, () => {
