@@ -3,10 +3,16 @@
 import type { ParkSite } from '../park/parts.js';
 import { BRIDGE_SITES } from './bridges.js';
 import { HOME_SITES } from './homes.js';
+import { LOT_SITES } from './lots.js';
+import { PLAZA_SITES } from './plaza.js';
+import { SPHERE_SITES } from './spheres.js';
 import { TRACK_SITES } from './track.js';
 
 export const BAY_SITES: readonly ParkSite[] = Object.freeze([
   ...TRACK_SITES,
   ...BRIDGE_SITES,
   ...HOME_SITES,
+  ...PLAZA_SITES,
+  ...SPHERE_SITES,
+  ...LOT_SITES,
 ]);
