@@ -11,6 +11,8 @@ import { Box3, BufferGeometry, Matrix4, Mesh, type Material, type Object3D } fro
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+import { inPark as inAlamoSquare } from '../alamo/trees.js';
+import { buildStairs } from '../outer/bake/stairs.js';
 import { SLIP_ROAD } from '../traffic/streets.js';
 import { SF_CELL_M, bakeSfHeightfield, bakeSfRoads, type SfHeightfield } from './sf-heightfield.js';
 import { FAR_SLACK, LAND_FLOOR_M, cutLand, sinkWalls } from './sf-cut.js';
@@ -218,6 +220,29 @@ function flattenStreets(
 }
 
 /**
+ * Steps on the ways that are stairs. Only drawn, and so put there once the ground is measured: feet
+ * go by the ribbon under them, which is a slope. Those of Alamo Square are `alamo/park-steps.ts`'s.
+ */
+function layStairs(
+  root: Object3D,
+  plan: StreetPlan | null,
+  survey: Survey | null,
+  { horizontalScale, offsetX, offsetZ }: SfPlacement,
+): void {
+  const paths = root.getObjectByName('Ways:footway');
+  if (plan === null || survey === null || paths === undefined) return;
+  const flights = plan.streets.filter(
+    ({ points }) => !points.some(({ x, y }) => inAlamoSquare(x + offsetX, offsetZ - y, 3)),
+  );
+  const steps = buildStairs(flights, survey, horizontalScale);
+  if (steps === null) return;
+  const stairs = new Mesh(steps);
+  stairs.name = 'Ways:footway:stairs';
+  paintLayer(stairs.name, steps, horizontalScale);
+  paths.parent?.add(stairs);
+}
+
+/**
  * What the grid of heights covers: all of the city, in whole cells from where the grid of the model
  * as it was bought begins. A house on the rim that hangs over the edge would otherwise move every
  * cell of the city by a part of itself, and with them the ground at each doorstep and kerb that was
@@ -281,5 +306,6 @@ export async function prepareSfSource(
   const isRoad = bakeSfRoads(root, heightfield);
   beside?.removeFromParent();
   beside?.geometry.dispose();
+  layStairs(root, plan, survey, placement);
   return { root, heightfield, isRoad, plan, survey };
 }
