@@ -8,12 +8,13 @@
  *
  * {@link mapPad} is pure — a snapshot of buttons in, meanings out — and is where the bindings
  * are. {@link createGamepad} is the part with memory: which pad, what was down last frame,
- * whether the sprint is latched, whether both sticks went down at once, and which buttons are being held over from something that has
- * since ended.
+ * whether the sprint is latched, and which buttons are being held over from something that has
+ * since ended. What the sticks amount to when they are pressed is up to `stick-chord.ts`.
  */
 
 import { clamp } from '../core/math.js';
 import { STILL_INTENT, type InputEdges, type MoveIntent } from './keyboard.js';
+import { createStickChord, type StickClick } from './stick-chord.js';
 
 /**
  * What the buttons currently mean. One pad has too few of them to mean one thing each.
@@ -112,17 +113,6 @@ const DPAD_LEFT = 14;
 const DPAD_RIGHT = 15;
 /** The PS or Xbox button. Most systems keep it for themselves, so it only ever duplicates. */
 const HOME = 16;
-/**
- * R3 let go before this was a tap; still down after it, a look behind. Short enough that the
- * view answers the thumb, long enough that nobody taps slower.
- */
-export const STICK_TAP_MS = 250;
-/** L3 and R3 this close together were pressed at once. Under {@link STICK_TAP_MS} on purpose. */
-export const CHORD_MS = 200;
-
-/** What R3 amounts to this frame. It takes a clock, so {@link createGamepad} decides. */
-export type StickClick = 'none' | 'tap' | 'hold';
-
 /** Create held this long is the phone. Let go sooner, it is the map. */
 export const CREATE_TAP_MS = 350;
 
@@ -615,52 +605,13 @@ export function createGamepad(
   let menuParked = false;
   let direction: MenuDirection | null = null;
   let repeatAtMs = 0;
-  /** When R3 went down, or `null` while it is up or belongs to a context that has ended. */
-  let clickedAtMs: number | null = null;
-  /** When L3 went down, or `null` as above, and whether a sprint was on before it did. */
-  let leftClickedAtMs: number | null = null;
+  const sticks = createStickChord();
+  /** Whether a sprint was on before L3 was last pressed. */
   let latchedBefore = false;
-  /** The same for Create, and `null` once a hold has been told. */
+  /** When Create went down, or `null` once a hold has been told. */
   let createAtMs: number | null = null;
 
-  /** R3 is two buttons, told apart by how long it is down since {@link readChord} noted it. */
-  function readClick(state: PadState): StickClick {
-    const isDown = isHeld(state, RIGHT_STICK);
-    if (clickedAtMs === null) {
-      return 'none';
-    }
-    const isLong = now() - clickedAtMs >= STICK_TAP_MS;
-    if (isDown) {
-      return isLong ? 'hold' : 'none';
-    }
-    clickedAtMs = null;
-    return isLong ? 'none' : 'tap';
-  }
-
-  /**
-   * Both sticks pressed at once are a third thing, which is neither a sprint nor R3. It is known
-   * before R3 alone can be anything, because a tap waits for the release and a hold for longer
-   * than {@link CHORD_MS}. L3 has already been believed by then, and is taken back.
-   */
-  function readChord(state: PadState, before: PadState): boolean {
-    if (!isHeld(state, LEFT_STICK)) {
-      leftClickedAtMs = null;
-    } else if (!isHeld(before, LEFT_STICK)) {
-      leftClickedAtMs = now();
-      latchedBefore = sprintLatched;
-    }
-    if (isHeld(state, RIGHT_STICK) && !isHeld(before, RIGHT_STICK)) clickedAtMs = now();
-    if (!isHeld(state, RIGHT_STICK)) return false;
-    if (leftClickedAtMs === null || clickedAtMs === null) return false;
-    if (Math.abs(leftClickedAtMs - clickedAtMs) > CHORD_MS) return false;
-    leftClickedAtMs = null;
-    clickedAtMs = null;
-    sprintLatched = latchedBefore;
-    stale.add(LEFT_STICK).add(RIGHT_STICK);
-    return true;
-  }
-
-  /** Create is two buttons as well, except in a menu, where it is the map on the press. */
+  /** Create is two buttons, except in a menu, where it is the map on the press. */
   function readCreate(state: PadState, before: PadState, context: PadContext): CreatePress {
     const isDown = isHeld(state, CREATE);
     const isFresh = isDown && !isHeld(before, CREATE);
@@ -678,8 +629,7 @@ export function createGamepad(
 
   function park(): void {
     // Going stale reads as being let go, and must not count as a tap.
-    clickedAtMs = null;
-    leftClickedAtMs = null;
+    sticks.reset();
     createAtMs = null;
     current?.buttons.forEach((button, index) => {
       if (travel(button, index) >= LET_GO_THRESHOLD) {
@@ -794,11 +744,17 @@ export function createGamepad(
         ),
       };
       const before = previous ?? read;
-      const slowTime = readChord(read, before);
-      const state = slowTime ? without(read, LEFT_STICK, RIGHT_STICK) : read;
+      const pressed = sticks.step(now(), isHeld(read, LEFT_STICK), isHeld(read, RIGHT_STICK));
+      if (pressed.both) {
+        stale.add(LEFT_STICK).add(RIGHT_STICK);
+        // An L3 that came first has already been believed, and is taken back.
+        if (isHeld(before, LEFT_STICK)) sprintLatched = latchedBefore;
+      }
+      const state = pressed.both ? without(read, LEFT_STICK, RIGHT_STICK) : read;
       previous = state;
 
       const clicked = isHeld(state, LEFT_STICK) && !isHeld(before, LEFT_STICK);
+      if (clicked) latchedBefore = sprintLatched;
       const push = stick(state.axes[0] ?? 0, state.axes[1] ?? 0);
       const walking = context === 'onFoot' || context === 'indoors';
       if (!walking || (push.x === 0 && push.y === 0)) {
@@ -814,14 +770,14 @@ export function createGamepad(
         context,
         sprintLatched,
         menuStep,
-        readClick(state),
+        pressed.right,
         readCreate(state, before, context),
       );
-      if (!slowTime) return frame;
+      if (!pressed.both) return frame;
       const { intent } = frame;
       return {
         ...frame,
-        intent: { ...intent, edges: { ...intent.edges, slowTime } },
+        intent: { ...intent, edges: { ...intent.edges, slowTime: true } },
         active: true,
       };
     },
