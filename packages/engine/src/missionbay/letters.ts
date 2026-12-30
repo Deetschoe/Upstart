@@ -55,7 +55,6 @@ const LIFTS: Readonly<Record<string, readonly number[]>> = Object.freeze({
   X: [2],
   Y: [2, 4],
   1: [3],
-  4: [2],
 });
 
 const WIDE = 0.6;

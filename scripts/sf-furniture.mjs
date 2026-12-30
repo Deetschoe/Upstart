@@ -43,7 +43,7 @@ try {
     { SF_LANDMARKS },
     { SF_START },
     { CIVIC_CENTER },
-    { isOnTramway },
+    { BAY_PLANTING },
     city,
     companies,
   ] = await Promise.all([
@@ -53,7 +53,7 @@ try {
     load('world/sf-landmarks.ts'),
     load('world/sf-arrival.ts'),
     load('civic/plaza-plan.ts'),
-    load('missionbay/tramway.ts'),
+    load('missionbay/planting.ts'),
     readCity(ROOT),
     readFile(join(ROOT, 'content/companies/companies.json'), 'utf8').then(JSON.parse),
   ]);
@@ -62,13 +62,11 @@ try {
     ...companies.buildings.map(({ door }) => door),
     ...SF_LANDMARKS.flatMap((landmark) => landmark.doors),
   ];
-  // Nothing is planted between the rails of the T.
-  const tramway = { items: [], has: isOnTramway };
   const items = plan.planFurniture(
     city,
     doors,
     [SF_START, { x: 634, z: -2258 }],
-    [CIVIC_CENTER, tramway],
+    [CIVIC_CENTER, BAY_PLANTING],
   );
   const bytes = Buffer.from(await codec.encodeFurniture(items));
   const counts = Object.entries(codec.SF_FURNITURE).map(

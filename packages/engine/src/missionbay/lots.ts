@@ -94,11 +94,11 @@ function car(b: PlaceBuilder, kind: Kind, body: Paint): void {
     for (const along of [z - 0.86, -z + 0.84]) {
       const rim = (i: number): Point => {
         const turn = (i / 7) * Math.PI * 2;
-        return at(0.33 + Math.cos(turn) * 0.33, along - Math.sin(turn) * 0.33 * side, x + 0.015);
+        return at(0.33 + Math.cos(turn) * 0.33, along + Math.sin(turn) * 0.33 * side, x + 0.015);
       };
       const hub = (i: number): Point => {
         const turn = (i / 4) * Math.PI * 2;
-        return at(0.33 + Math.cos(turn) * 0.17, along - Math.sin(turn) * 0.17 * side, x + 0.025);
+        return at(0.33 + Math.cos(turn) * 0.17, along + Math.sin(turn) * 0.17 * side, x + 0.025);
       };
       const round = (p: Point, q: Point, r: Point, wears: Paint): void => {
         b.triangle(p, q, r, wears);

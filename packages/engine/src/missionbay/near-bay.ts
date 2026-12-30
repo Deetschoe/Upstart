@@ -9,6 +9,7 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot, Step } from '../sights/scene.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
+import { createCrowd } from './crowd.js';
 import { BAY_SITES } from './places.js';
 import { createTrams } from './trams.js';
 
@@ -46,6 +47,9 @@ export function* nearBay(host: WorldHost, moveTo: ParkTools['moveTo']): Building
   const tools: ParkTools = { toss: () => undefined, isMusic: () => false, moveTo };
   const trams = yield* createTrams(host, moveTo);
   budget.addInstanced(trams.mesh.name, trams.mesh, 'the trains of the T-Third');
+  yield;
+  const crowd = yield* createCrowd(host);
+  budget.addMergedStatic(crowd.mesh.name, crowd.mesh, 'who is about in Mission Bay');
   yield;
   const lots: readonly Lot[] = BAY_SITES.map((site) => ({
     site,
@@ -120,6 +124,7 @@ export function* nearBay(host: WorldHost, moveTo: ParkTools['moveTo']): Building
       }
       build();
       trams.step(now);
+      crowd.step(now);
       for (const lot of lots) if (lot.isShown) lot.place?.step?.(now);
     },
     offer(now): Spot | null {
@@ -148,6 +153,7 @@ export function* nearBay(host: WorldHost, moveTo: ParkTools['moveTo']): Building
     },
     collectBlockers(x, z, _y, radiusM, out): void {
       trams.collectBlockers(x, z, radiusM, out);
+      crowd.collectBlockers(x, z, radiusM, out);
       for (const { place, away, site } of lots) {
         if (place === null || away > site.seenM) continue;
         for (const one of place.solids ?? []) {
@@ -169,6 +175,8 @@ export function* nearBay(host: WorldHost, moveTo: ParkTools['moveTo']): Building
       for (const lot of lots) takeDown(lot);
       budget.remove(trams.mesh.name);
       trams.dispose();
+      budget.remove(crowd.mesh.name);
+      crowd.dispose();
     },
   };
 }
