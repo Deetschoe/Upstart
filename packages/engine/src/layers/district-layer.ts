@@ -37,7 +37,7 @@ import { NearList, Onlooker } from '../world/sf-near.js';
 const SLICE_MS = 2.5;
 const HURRY_MS = 5;
 /** Closer than this a part shows its awnings, names, trees and lamps, and its people. */
-const DETAIL_M = 380;
+const DETAIL_M = 260;
 const PARK_DETAIL_M = 300;
 /** Two small meshes, for whoever is close enough to see a disc in the air. */
 const GAME_M = 90;
