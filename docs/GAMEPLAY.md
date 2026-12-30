@@ -1295,8 +1295,9 @@ phone is that sky's.
 **It looks like a printed travel poster, on purpose.** The sky is a few flat bands with brushed edges:
 turquoise by day, apricot under violet at sunset, navy at night. Clouds are cut paper, the sun is a
 plain disc with rings, and the city's fog lies in level sheets over the hills to the west. Shade is
-violet or blue, never grey or brown, and what is far off steps back into the sky's colour. A new
-thing in the world should keep to that: flat colour, coloured shade, no beams of light in the air.
+cool by day, violet at sunset and blue at night, never brown, and what is far off steps back into the
+sky's colour. By day it is only a little cooler than the light: a cream wall in shade is still cream.
+A new thing in the world should keep to that: flat colour, no beams of light in the air.
 
 **Night is lit by the city, not by lights.** Windows, shopfronts, porches, car lamps and an even
 street-lamp wash on roads and pavements are all emission in the shared shaders, scaled by one

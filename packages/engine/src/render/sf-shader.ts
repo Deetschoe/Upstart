@@ -13,7 +13,12 @@
 import type { Material, WebGLProgramParametersWithUniforms } from 'three';
 
 import { SF_SHEET_Y, SF_SUNK_BRIDGE } from '../world/sf-sea.js';
-import { CITY_FRAGMENT_HEAD, CITY_UNIFORMS } from './city-shader.js';
+import {
+  CITY_FRAGMENT_HEAD,
+  CITY_UNIFORMS,
+  PRINTED_UNDERFOOT,
+  UNDERFOOT_VERTEX,
+} from './city-shader.js';
 import { FOOT_Z, MODEL_BOX } from '../outer/ground.js';
 import { VICTORIAN_GLSL, VICTORIAN_UNIFORMS, VICTORIAN_VERTEX } from './victorian-shader.js';
 import { BAY_DRIFT, BAY_NOW_GLSL } from '../bay/fog.js';
@@ -78,7 +83,7 @@ varying vec3 vCityRay;
 varying vec4 vSurfaceA;
 varying vec4 vSurfaceB;
 varying vec3 vCityPosition;
-`;
+${UNDERFOOT_VERTEX.head}`;
 
 const VERTEX_BODY = /* glsl */ `
 // Centimetres: along the wall, its length, down from its top, and its height off the pavement.
@@ -108,8 +113,7 @@ if (vCityPosition.y < -0.6 && cameraPosition.x < -3500.0) {
   vCityPosition.y = -0.6;
 }
 vCityWorld = vCityPosition;
-vCityRay = transpose(mat3(viewMatrix)) * mvPosition.xyz;
-`;
+vCityRay = transpose(mat3(viewMatrix)) * mvPosition.xyz;${UNDERFOOT_VERTEX.body}`;
 
 const FRAGMENT_HEAD = /* glsl */ `
 // The water round the model, airport/peninsula.ts's own colour, in the light's terms.
@@ -541,12 +545,14 @@ const ON_THE_GROUND = /* glsl */ `
 
 const PLACES_COLOUR = /* glsl */ `${ON_THE_GROUND}
   sfGround(diffuseColor.rgb, at, px);
+  ${PRINTED_UNDERFOOT}
   cityGlow = diffuseColor.rgb * (lamp * 0.04 + NIGHT_AIR * 0.6 * cityNight);
   diffuseColor.rgb *= 1.0 - 0.6 * cityNight;
 `;
 
 const STREETS_COLOUR = /* glsl */ `${ON_THE_GROUND}
   sfStreet(diffuseColor.rgb, at, px);
+  ${PRINTED_UNDERFOOT}
   cityGlow = diffuseColor.rgb * (lamp * 0.62 * sfPools() + NIGHT_AIR * cityNight);
   diffuseColor.rgb *= 1.0 - 0.5 * cityNight;
   if (vSurfaceB.x < 6.5) {
@@ -626,6 +632,7 @@ const LAND_COLOUR = /* glsl */ `${ON_THE_GROUND}
       diffuseColor.rgb *= 1.0 - 0.12 * near * max(stripes(slab.x, 3.0, 0.04, w.x), stripes(slab.y, 3.0, 0.04, w.y));
       sfSouth(diffuseColor.rgb, at, px);
       sfMission(diffuseColor.rgb, at, px);
+      ${PRINTED_UNDERFOOT}
     }
     cityGlow = diffuseColor.rgb * (lamp * 0.04 + NIGHT_AIR * 0.6 * cityNight);
     diffuseColor.rgb *= 1.0 - 0.6 * cityNight;
@@ -763,6 +770,7 @@ export function withSfDetail<T extends Material>(material: T, part: Page): T {
     shader.uniforms['cityNight'] = CITY_UNIFORMS.night;
     shader.uniforms['cityLamps'] = CITY_UNIFORMS.lamps;
     shader.uniforms['cityWet'] = CITY_UNIFORMS.wet;
+    shader.uniforms['cityFollowed'] = CITY_UNIFORMS.followed;
     shader.uniforms['cityDoors'] = KEPT_DOOR_UNIFORM;
     if (part === 'victorian') shader.uniforms['victorianShow'] = VICTORIAN_UNIFORMS.show;
     shader.uniforms['cityHands'] = CITY_UNIFORMS.hands;

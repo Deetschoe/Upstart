@@ -251,6 +251,27 @@ export const PRINTED_GLASS = /* glsl */ `{
 }
 `;
 
+/**
+ * The shade under a car is a black pane as large as the car. It is drawn {@link SHADE_REACH_M} larger
+ * all round and thins out over that, so a car stands on the road and not on a black card. `vUnder`
+ * is where on it this is, in metres from its middle, and half its size: nothing on a window.
+ */
+const SHADE_REACH_M = 0.45;
+const SHADE_SPREAD = /* glsl */ `#include <begin_vertex>
+vUnder = vec4(0.0);
+#ifdef USE_BATCHING_COLOR
+if (max(vColor.r, max(vColor.g, vColor.b)) < 0.002) {
+  vec2 size = vec2(length(batchingMatrix[0].xyz), length(batchingMatrix[2].xyz));
+  transformed.xz = sign(position.xz) * (0.5 + ${SHADE_REACH_M.toFixed(2)} / size);
+  vUnder = vec4(transformed.xz * size, size * 0.5);
+}
+#endif`;
+const SHADE_EDGE = /* glsl */ `#include <color_fragment>
+if (vUnder.z > 0.0) {
+  vec2 past = max(abs(vUnder.xy) - vUnder.zw + 0.3, 0.0);
+  diffuseColor.a = 0.62 * (1.0 - smoothstep(0.0, ${(SHADE_REACH_M + 0.3).toFixed(2)}, length(past)));
+}`;
+
 function bindSky(shader: WebGLProgramParametersWithUniforms): void {
   Object.assign(shader.uniforms, {
     cityNight: CITY_UNIFORMS.night,
@@ -289,8 +310,15 @@ export function withCarFinish<T extends Material>(material: T): T {
 export function withCarGlass<T extends Material>(material: T): T {
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms): void => {
     bindSky(shader);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec4 vUnder;')
+      .replace('#include <begin_vertex>', SHADE_SPREAD);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float cityNight;${MIRROR}`)
+      .replace(
+        '#include <common>',
+        `#include <common>\nvarying vec4 vUnder;\nuniform float cityNight;${MIRROR}`,
+      )
+      .replace('#include <color_fragment>', SHADE_EDGE)
       .replace('#include <opaque_fragment>', `${PRINTED_GLASS}#include <opaque_fragment>`);
   };
   material.customProgramCacheKey = (): string => 'car-glass';

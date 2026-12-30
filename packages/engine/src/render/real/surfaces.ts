@@ -21,6 +21,7 @@ import {
 } from 'three';
 
 import { PRINTED_COAT, PRINTED_GLASS } from '../car-finish.js';
+import { PRINTED_LEAVES, PRINTED_STREET_TREES, PRINTED_UNDERFOOT } from '../city-shader.js';
 import { SKY_OVER } from '../sky-paint.js';
 import { LIGHT_GLSL, SHADE_GLSL, SKY_GLSL } from './glsl.js';
 
@@ -86,6 +87,10 @@ vec3 realMirror(vec3 to) {
   float lit = 1.0 - smoothstep(-1.0, 4.0, cell.r - high - 3.0);
   vec3 wall = realHorizon * 0.2 + realSun * 0.07 * lit * max(dot(-way, realSunward.xz) + 0.2, 0.0);
   return mix(air, wall, front);
+}
+
+float realShare(float pick) {
+  return 0.15;
 }
 
 vec3 realPane() {
@@ -287,6 +292,12 @@ function replaced(text: string, from: string, to: string): string {
 export function realFragment(original: string, stuff: Stuff): string {
   let text = original.replace('#include <fog_pars_fragment>', HEAD);
   text = text.replace('#include <clipping_planes_fragment>', FACE);
+  // His pane knows the angle and the houses across the street without being told.
+  text = replaced(text, `1.25 * ${SKY_OVER} * cityPane(`, 'realPane() * realShare(');
+  text = replaced(text, ' * cityPaneTall()', '');
+  // Together a millisecond here at night, and the first is what the corners pass is for.
+  text = replaced(text, PRINTED_UNDERFOOT, '');
+  text = replaced(text, PRINTED_STREET_TREES, '');
   text = replaced(text, `1.25 * ${SKY_OVER}`, 'realPane()');
   // What the air does to the distance is worked out by the pass that knows of the mist.
   text = replaced(text, `gl_FragColor.rgb = mix(gl_FragColor.rgb, ${SKY_OVER}, airWash);`, '');
@@ -294,7 +305,7 @@ export function realFragment(original: string, stuff: Stuff): string {
   text = replaced(text, 'bayWater(bare,', 'bayWater(vec3(0.0497, 0.2423, 0.2961) * realGround,');
   text = replaced(
     text,
-    'const vec3 CITY_TAR = vec3(0.125, 0.12, 0.155);',
+    'const vec3 CITY_TAR = vec3(0.12, 0.118, 0.13);',
     'const vec3 CITY_TAR = vec3(0.098, 0.095, 0.093);',
   );
   text = text.replace(
@@ -311,6 +322,7 @@ export function realFragment(original: string, stuff: Stuff): string {
   if (WEAR[stuff].includes('realRough'))
     text = text.replace('#include <normal_fragment_maps>', BUMP);
   if (stuff === 'leaves') {
+    text = replaced(text, PRINTED_LEAVES, '');
     text = text.replace('#include <normal_fragment_maps>', CROWN);
     text = text.replace(
       'varying vec3 vRealRay;',

@@ -10,12 +10,17 @@ import { describe, expect, it } from 'vitest';
 import {
   CITY_UNIFORMS,
   MAX_LAMPS,
+  PRINTED_LEAVES,
+  PRINTED_STREET_TREES,
+  PRINTED_UNDERFOOT,
   setStreetLamps,
   withCarLamps,
   withCityDetail,
   withFoliage,
   withStreetLight,
 } from './city-shader.js';
+import { realFragment, realVertex } from './real/surfaces.js';
+import { withSfDetail } from './sf-shader.js';
 
 /** Runs a patch over three's own Lambert source, as the renderer would. */
 function patched(material: MeshLambertMaterial): { vertex: string; fragment: string } {
@@ -67,6 +72,41 @@ describe('city shader patches', () => {
       expect(lamplit.fragment).toContain('float cityLamplight()');
     }
   });
+
+  it('rounds the crowns of the printed look, and leaves the other its own', () => {
+    const leaves = patched(withFoliage(new MeshLambertMaterial()));
+    expect(leaves.vertex).toContain('vLeaf = mat3(instanceMatrix) * vLeaf');
+    expect(leaves.fragment).toContain(PRINTED_LEAVES);
+    // After the flat normal is there, and before the light from above is let through.
+    expect(leaves.fragment.indexOf(PRINTED_LEAVES)).toBeLessThan(
+      leaves.fragment.indexOf('normal + 0.75'),
+    );
+    expect(realFragment(leaves.fragment, 'leaves')).not.toContain(PRINTED_LEAVES);
+    expect(realVertex(leaves.vertex, 'leaves')).toContain('vRealLeaf');
+  });
+
+  it('gives the trees in the houses their leaves in the printed look only', () => {
+    const { fragment } = patched(withCityDetail(new MeshLambertMaterial()));
+    expect(fragment).toContain(PRINTED_STREET_TREES);
+    const real = realFragment(fragment, 'plain');
+    expect(real).not.toContain(PRINTED_STREET_TREES);
+    expect(real).not.toContain('cityTuft');
+  });
+
+  it.each(['streets', 'land', 'places'] as const)(
+    'stands whoever is followed on the %s',
+    (part) => {
+      const shader = {
+        uniforms: {} as Record<string, unknown>,
+        vertexShader: ShaderLib.lambert.vertexShader,
+        fragmentShader: ShaderLib.lambert.fragmentShader,
+      } as unknown as WebGLProgramParametersWithUniforms;
+      withSfDetail(new MeshLambertMaterial(), part).onBeforeCompile(shader, undefined as never);
+      expect(shader.fragmentShader).toContain(PRINTED_UNDERFOOT);
+      expect(realFragment(shader.fragmentShader, 'street')).not.toContain(PRINTED_UNDERFOOT);
+      expect(shader.uniforms['cityFollowed']).toBe(CITY_UNIFORMS.followed);
+    },
+  );
 
   it('lights only the lamps that stand, and puts out those that went', () => {
     const lit = (): number => CITY_UNIFORMS.lamps.value.filter((lamp) => lamp.w === 1).length;

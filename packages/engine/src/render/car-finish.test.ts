@@ -44,6 +44,16 @@ describe('the finish of a car', () => {
     expect(real.includes('carCrown(inverse')).toBe(key === 'car-body');
   });
 
+  it('thins the shade under a car out over the road, and nothing else that is glass', () => {
+    const { vertexShader, fragmentShader } = written(materials.get('car-glass'));
+    expect(vertexShader).toContain('vUnder = vec4(transformed.xz * size, size * 0.5);');
+    // Which corner belongs to it is told by its colour, which has to be known by then.
+    expect(vertexShader.indexOf('#include <color_vertex>')).toBeLessThan(
+      vertexShader.indexOf('vUnder = vec4(0.0);'),
+    );
+    expect(fragmentShader).toContain('if (vUnder.z > 0.0) {');
+  });
+
   it.each(KEYS)('spends no texture unit on %s', (key) => {
     const samplers = (text: string): number => text.split('sampler2D').length;
     const { fragmentShader } = written(materials.get(key));

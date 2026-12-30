@@ -85,6 +85,25 @@ vec2 citySlope = vec2(0.0);
 // Which part of town: 0 is houses, 1 the towers downtown, 2 the sheds south of them.
 float cityDistrict = 0.0;
 
+// Where a wall stands on the pavement neither sun nor sky gets into the corner.
+float cityFoot(float v) {
+  return 0.68 + 0.32 * smoothstep(-0.05, 0.7, v);
+}
+
+// How much of the sky a pane gives back: little straight on and more the flatter one looks along
+// it, and above the line where the houses across the street end. No two panes hang quite true.
+float cityPane(float pick) {
+  float slant = dot(citySlope, citySlope);
+  float rise = vSurfaceA.y + 20.0 * citySlope.y + 5.0 * pick;
+  return (0.15 + 0.6 * slant / (slant + 5.0)) * (0.4 + 0.9 * smoothstep(8.0, 15.0, rise));
+}
+
+// The same on a tower, whose own share grows with the storey.
+float cityPaneTall() {
+  float slant = dot(citySlope, citySlope);
+  return 0.8 + 1.3 * slant / (slant + 5.0);
+}
+
 vec2 citySight(float u) {
   // From the lens and not from the middle of the city, or a float has too few digits left for the
   // step between two pixels.
@@ -400,7 +419,7 @@ void cityTower(inout vec3 colour, inout vec3 glow, float u, float v, float run, 
   glow += vec3(1.0, 0.78, 0.5) * 0.4 * lights * share * cityNight * (1.0 - fade);
 #ifdef USE_FOG
   float up = clamp(v / 120.0, 0.0, 1.0);
-  glow += 1.25 * ${SKY_OVER} * mix(0.24 * share, 0.27 * sky * pane, fade) * (0.55 + 0.6 * up) * (1.0 - lit) * (curtain ? 1.25 : 0.8);
+  glow += 1.25 * ${SKY_OVER} * mix(0.24 * share, 0.27 * sky * pane, fade) * (0.55 + 0.6 * up) * cityPaneTall() * (1.0 - lit) * (curtain ? 1.25 : 0.8);
 #endif
   if (v > crown) {
     float louvre = stripes(v, 0.4, 0.2, w.y);
@@ -426,7 +445,7 @@ void cityTower(inout vec3 colour, inout vec3 glow, float u, float v, float run, 
     glow += 1.25 * ${SKY_OVER} * 0.12 * open * (1.0 - bar) * (1.0 - cityNight);
 #endif
   }
-  colour *= 0.82 + 0.18 * smoothstep(-0.2, 3.0, v);
+  colour *= (0.82 + 0.18 * smoothstep(-0.2, 3.0, v)) * cityFoot(v);
 }
 
 // What stands below the front door on a hill, which can be three storeys of it: stone courses with
@@ -506,7 +525,7 @@ void cityShed(inout vec3 colour, inout vec3 glow, float u, float v, float run, f
     float tube = 1.0 - smoothstep(0.05, 0.22, abs(fract(s.x / 1.8) - 0.5) * 1.8);
     glow += vec3(0.95, 0.9, 0.68) * lit * pane * (1.0 - bars) * (0.2 + 0.5 * tube * step(2.0, s.y)) * fade;
 #ifdef USE_FOG
-    glow += 1.25 * ${SKY_OVER} * 0.16 * pane * (1.0 - bars) * (0.6 + 0.7 * one) * (1.0 - lit) * fade;
+    glow += 1.25 * ${SKY_OVER} * cityPane(one) * pane * (1.0 - bars) * (1.0 - lit) * fade;
 #endif
   }
   colour = mix(mix(plain, vec3(0.1, 0.12, 0.13), 0.34), colour, fade);
@@ -517,7 +536,7 @@ void cityShed(inout vec3 colour, inout vec3 glow, float u, float v, float run, f
   float coping = band(v, walls + 0.45, top + 1.0, w.y);
   colour = mix(colour, vec3(0.5, 0.48, 0.43), coping);
   colour *= 1.0 - 0.3 * band(v, walls + 0.3, walls + 0.45, w.y);
-  colour *= 0.78 + 0.22 * smoothstep(-0.2, 2.2, v);
+  colour *= (0.78 + 0.22 * smoothstep(-0.2, 2.2, v)) * cityFoot(v);
 }
 
 // Felt laid in strips, gravel, the ponds that dry on it, pipes, and here and there a skylight.

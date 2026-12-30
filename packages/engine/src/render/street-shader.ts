@@ -11,7 +11,7 @@
  * the ground in metres, before it can crawl.
  */
 export const STREET_GLSL = /* glsl */ `
-const vec3 CITY_TAR = vec3(0.125, 0.12, 0.155);
+const vec3 CITY_TAR = vec3(0.12, 0.118, 0.13);
 const vec3 CITY_PAINT = vec3(0.66, 0.65, 0.61);
 const vec3 CITY_YELLOW = vec3(0.66, 0.4, 0.05);
 const vec3 CITY_KERB = vec3(0.5, 0.485, 0.45);
