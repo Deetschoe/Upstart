@@ -123,6 +123,12 @@ export const PARK = Object.freeze({
 export const inPark = (u: number, v: number): boolean =>
   u > PARK.minU && u < PARK.maxU && v > PARK.minV && v < PARK.maxV;
 
+/** Mission High School has the whole block on 18th across from the park: `./mission-high.ts`. */
+export const SCHOOL = Object.freeze({ minU: -590.2, maxU: -411.4, minV: -27, maxV: 34.4 });
+
+export const onSchool = (u: number, v: number): boolean =>
+  u > SCHOOL.minU - 0.1 && u < SCHOOL.maxU + 0.1 && v > SCHOOL.minV - 0.1 && v < SCHOOL.maxV + 0.1;
+
 /** A lane off Valencia whose walls are painted from end to end. */
 export const ALLEY = Object.freeze({ v: 133, half: 3.1, minU: 11.8, maxU: 62.6 });
 
@@ -501,7 +507,9 @@ function allLots(): { readonly lots: readonly Lot[]; readonly yards: readonly Ya
       }
     }
   }
-  return Object.freeze({ lots: Object.freeze(lots), yards: Object.freeze(yards) });
+  // Taken out at the end, so that the houses round it are the ones they were.
+  const kept = lots.filter(({ corners }) => !corners.some(([u, v]) => onSchool(u, v)));
+  return Object.freeze({ lots: Object.freeze(kept), yards: Object.freeze(yards) });
 }
 
 /** The blocks between Sanchez and Church, which has streets the flat below it does not. */

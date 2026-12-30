@@ -10,6 +10,7 @@ import { FogExp2, Mesh, Vector3, type BufferGeometry, type Camera, type Fog } fr
 
 import { fogRoundAt } from '../bay/fog.js';
 import { bankAt } from '../district/edge.js';
+import { buildSchool, SCHOOL_ORIGIN } from '../district/mission-high.js';
 import { createParkGame, type ParkGame } from '../district/park-game.js';
 import { buildPark, PARK_ORIGIN } from '../district/park-mesh.js';
 import {
@@ -90,6 +91,17 @@ function allParts(): Part[] {
     halfZ: 170,
     detailM: PARK_DETAIL_M,
     build: buildPark,
+    ...blank,
+  });
+  const [schoolX, schoolZ] = SCHOOL_ORIGIN;
+  parts.push({
+    name: 'district-school',
+    x: schoolX,
+    z: schoolZ,
+    halfX: 88,
+    halfZ: 30,
+    detailM: DETAIL_M,
+    build: buildSchool,
     ...blank,
   });
   return parts;
