@@ -101,13 +101,7 @@ function yacht(steel: Steel, hull: number, sail: number): void {
   cloth([0.1, 12.6, 0.6], [0.8, 1.6, 0.9], [0, 1.4, 5.1]);
 }
 
-function crate(
-  steel: Steel,
-  at: Point,
-  size: Point,
-  hex: number,
-  top: number | null = hex,
-): void {
+function crate(steel: Steel, at: Point, size: Point, hex: number, top: number | null = hex): void {
   const [x, y, z] = at;
   const [w, h, d] = [size[0] / 2, size[1], size[2] / 2];
   const ring = (up: number): Point[] => [[x - w, up, z + d], [x + w, up, z + d], [x + w, up, z - d], [x - w, up, z - d]]; // prettier-ignore
