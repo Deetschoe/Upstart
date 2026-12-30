@@ -71,6 +71,8 @@ export interface Yard extends SightScene {
   landAt?(x: number, z: number): number | null;
   surfaceAt?(x: number, z: number): LandSurface | null;
   collectBlockers?(x: number, z: number, radiusM: number, out: Blocker[]): void;
+  /** A car's horn, from there. */
+  hear?(x: number, z: number): void;
 }
 
 export interface Hall extends SightScene {

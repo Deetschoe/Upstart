@@ -107,8 +107,8 @@ export interface Herd {
   /** 0..1, how much of a chorus is going on. */
   readonly chorus: number;
   step(deltaS: number, visitor: Visitor | null, night: number, elapsedS: number): void;
-  /** Something loud: heads up. */
-  startle(x: number, z: number): void;
+  /** Something loud: heads up, and some have an answer. */
+  startle(x: number, z: number, radiusM: number): void;
 }
 
 const HERD: readonly (readonly [kind: Kind, count: number, from: number, to: number])[] =
@@ -775,12 +775,13 @@ export function createHerd(
         } else afloat(lion, deltaS, visitor);
       }
     },
-    startle(x, z): void {
+    startle(x, z, radiusM): void {
       for (const lion of lions) {
         const away = Math.hypot(x - lion.x, z - lion.z);
-        if (lion.raft < 0 || away > 20) continue;
+        if (lion.raft < 0 || away > radiusM) continue;
         look(lion, x, z, 2 + roll() * 3);
         if (lion.act === 'sleep' || lion.act === 'side') begin(lion, 'sit', 2 + roll() * 4);
+        else if (lion.act === 'sit' && roll() < 0.35) begin(lion, 'bark', 1.2 + roll() * 1.6);
       }
     },
   };
