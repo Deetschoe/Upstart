@@ -64,8 +64,13 @@ const ROUND_THE_SQUARES: readonly PhotoMark[] = Object.freeze([
   { name: 'Asian Art Museum', x: 278.9, z: -151.7, heightM: 29, reachM: 64 },
   { name: 'Bill Graham Civic Auditorium', x: 161.3, z: 92.2, heightM: 32, reachM: 80 },
   { name: 'Davies Symphony Hall', x: -128.1, z: 140.4, heightM: 31.8, reachM: 78 },
+  { name: 'Grace Cathedral', x: 498.8, z: -1442.9, heightM: 75, reachM: 50 },
+  { name: 'Pacific-Union Club', x: 683.2, z: -1484.6, heightM: 14.6, reachM: 32 },
   { name: 'Palace of Fine Arts', x: -2571, z: -2676, heightM: 49, reachM: 145 },
+  { name: 'Saint Patrick Church', x: 1373.6, z: -745.1, heightM: 41, reachM: 28 },
+  { name: 'Saints Peter and Paul Church', x: 787.3, z: -2528, heightM: 58.4, reachM: 30 },
   { name: 'San Francisco Main Library', x: 298.8, z: -27.2, heightM: 32, reachM: 64 },
+  { name: 'Salesforce Transit Center', x: 1961.5, z: -1140, heightM: 28, reachM: 216 },
   { name: 'War Memorial Opera House', x: -155.4, z: 29.6, heightM: 43, reachM: 78 },
   { name: 'War Memorial Veterans Building', x: -164.1, z: -77.3, heightM: 30.4, reachM: 62 },
 ]);

@@ -779,6 +779,56 @@ function withCorners(triangle: Triangle, points: readonly MapPoint[]): readonly 
   return [triangle];
 }
 
+/** How far under the ground a wall ends, and how often along it the ground is asked for. */
+const FOOTING_M = 0.4;
+const ASKED_M = 3;
+
+/**
+ * Lets down to the ground the foot of every wall that ends over it. The model's houses are flat
+ * underneath, and where the land was moved or falls away below one it stood in the air: people
+ * looked through under the block at Fulton and Hyde.
+ */
+export function groundWalls(
+  buildings: readonly BufferGeometry[],
+  survey: Survey,
+  horizontalScale: number,
+): void {
+  for (const building of buildings) {
+    const position = building.getAttribute('position');
+    const index = building.getIndex();
+    if (index === null) continue;
+    const nameOf = (vertex: number): string =>
+      `${position.getX(vertex)},${position.getY(vertex)},${position.getZ(vertex)}`;
+    const feet = new Map<string, number>();
+    for (let i = 0; i + 2 < index.count; i += 3) {
+      const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)] as const;
+      const top = Math.max(...corners.map((vertex) => position.getZ(vertex)));
+      const [from, to] = corners.filter((vertex) => position.getZ(vertex) < top - 0.01);
+      if (from === undefined || to === undefined) continue;
+      const [x0, y0, z0] = [position.getX(from), position.getY(from), position.getZ(from)];
+      const [dx, dy, dz] = [position.getX(to) - x0, position.getY(to) - y0, position.getZ(to) - z0];
+      const looks = Math.max(1, Math.ceil((Math.hypot(dx, dy) * horizontalScale) / ASKED_M));
+      let gap = 0;
+      for (let look = 0; look <= looks; look += 1) {
+        const share = look / looks;
+        const land = heightAt(survey, x0 + dx * share, y0 + dy * share);
+        gap = Math.max(gap, z0 + dz * share - land);
+      }
+      if (gap <= 0) continue;
+      for (const vertex of [from, to]) {
+        const foot = position.getZ(vertex) - gap - FOOTING_M;
+        const name = nameOf(vertex);
+        feet.set(name, Math.min(feet.get(name) ?? Infinity, foot));
+      }
+    }
+    if (feet.size === 0) continue;
+    for (let vertex = 0; vertex < position.count; vertex += 1) {
+      const foot = feet.get(nameOf(vertex));
+      if (foot !== undefined) position.setZ(vertex, foot);
+    }
+  }
+}
+
 /** Lets down into the water the foot of every wall that stands in it. */
 export function sinkWalls(
   buildings: readonly BufferGeometry[],

@@ -29,7 +29,7 @@ import { withinPunchArc } from '../gameplay/melee.js';
 import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import type { Blocker } from './blockers.js';
 import { doorways, isInDoorway } from './doorways.js';
-import { planKerbside, type Kerbside } from './kerbside.js';
+import { planKerbside, type Kerbside, type KerbsideItem } from './kerbside.js';
 import { chanceAt, SF_FURNITURE, slotOf, type SfFurniture } from './sf-furniture.js';
 import { shapeOf, type StreetBatch, type StreetShape } from './street-batch.js';
 import type { StreetBits } from './street-bits.js';
@@ -45,6 +45,8 @@ import {
 
 /** Things of the kerb are numbered on from here, those of the file by their place in it. */
 const KERB = 1_000_000;
+/** What stands at a kerb has a road no further off than this, on one side of it. */
+const KERB_REACH_M = [1.2, 2.4, 3.6, 5];
 /** How far off the things of the kerb are drawn, and how many of them. */
 const DRAWN_M = 62;
 const GROWS_M = 8;
@@ -264,13 +266,29 @@ export function createStreetKnocks(options: KnocksOptions): StreetKnocks {
     spot.headingRad = furniture!.headingRad[id]!;
   }
 
+  const isByRoad = ({ x, z, headingRad }: KerbsideItem): boolean => {
+    const [sin, cos] = [Math.sin(headingRad), Math.cos(headingRad)];
+    return KERB_REACH_M.some((m) =>
+      [m, -m].some(
+        (by) =>
+          host.isRoad(x + sin * by, z + cos * by) === true ||
+          host.isRoad(x + cos * by, z - sin * by) === true,
+      ),
+    );
+  };
+
   function kerbHeight(index: number): number {
     const known = kerbY[index]!;
     if (!Number.isNaN(known)) return known;
     const { x, z } = kerb!.items[index]!;
     const y = surfaceAt(x, z);
-    // In the mouth of a side street, in somebody's front room, or in the way to a door.
-    const cannot = host.isRoad(x, z) !== false || host.groundAt(x, z) > y + 1 || isInDoorway(x, z);
+    // In the mouth of a side street, in somebody's front room, in the way to a door, or by a
+    // footpath, whose lamps and bins look the same but where nobody parks.
+    const cannot =
+      host.isRoad(x, z) !== false ||
+      host.groundAt(x, z) > y + 1 ||
+      isInDoorway(x, z) ||
+      !isByRoad(kerb!.items[index]!);
     kerbY[index] = cannot ? Infinity : y;
     return kerbY[index]!;
   }

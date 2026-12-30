@@ -11,11 +11,14 @@ import { Box3, BufferGeometry, Matrix4, Mesh, type Material, type Object3D } fro
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+import { KNOWN_HOUSES } from '../squares/squares-plan.js';
 import { SLIP_ROAD } from '../traffic/streets.js';
 import { SF_CELL_M, bakeSfHeightfield, bakeSfRoads, type SfHeightfield } from './sf-heightfield.js';
-import { FAR_SLACK, LAND_FLOOR_M, cutLand, sinkWalls } from './sf-cut.js';
+import { FAR_SLACK, LAND_FLOOR_M, cutLand, groundWalls, sinkWalls } from './sf-cut.js';
+import { isOnTerminal } from './landmarks/terminal-plan.js';
 import { mapLand } from './sf-land-map.js';
 import { readLandUse, type LandShape } from './sf-land-use.js';
+import { settleParkHouses } from './sf-park-houses.js';
 import { settleLand, surveyOf, type Survey } from './sf-land.js';
 import { raiseLandmarks } from './sf-landmarks.js';
 import { layPlan, layRoads, turnOver } from './sf-roads.js';
@@ -141,6 +144,17 @@ function joinedLand(parts: readonly BufferGeometry[]): BufferGeometry {
 }
 
 /**
+ * Seven squares given over to walking (Portsmouth Square, Saint Mary's Square, the Peace Plaza, the
+ * Children's Garden at Yerba Buena and three forecourts), each a few flat triangles from corner to
+ * corner. Named like a street, they were tar, and stood up to sixteen metres out of the hill. What
+ * is there is in the land use as well, which lies on the ground.
+ *
+ * The other mesh that goes is the shoreline of the bay side, drawn as the streets were: a bar ten
+ * metres tall that walls off every road down to the water. The rest of the coast never had one.
+ */
+const SQUARES_OF_THE_MODEL = /^areas.*highway/i;
+
+/**
  * Turns the land right way out, swaps the standing bars the model has for streets for ribbons on
  * the ground, and cuts the ground into what it is. See `layRoads` and `cutLand`.
  */
@@ -158,7 +172,7 @@ function flattenStreets(
   const bars: Mesh<BufferGeometry>[] = [];
   const buildings: BufferGeometry[] = [];
   const terrain: Mesh<BufferGeometry>[] = [];
-  const shores: Mesh<BufferGeometry>[] = [];
+  const spoilt: Mesh<BufferGeometry>[] = [];
   root.traverse((node) => {
     if (!(node instanceof Mesh)) {
       return;
@@ -169,15 +183,13 @@ function flattenStreets(
       buildings.push(node.geometry);
     } else if (/topo/i.test(node.name)) {
       terrain.push(node);
-    } else if (/natural/i.test(node.name)) {
-      shores.push(node);
+    } else if (/natural/i.test(node.name) || SQUARES_OF_THE_MODEL.test(node.name)) {
+      spoilt.push(node);
     }
   });
-  // The shoreline of the bay side, drawn as the streets were: a bar ten metres tall that walls
-  // off every road down to the water. The rest of the coast never had one.
-  for (const shore of shores) {
-    shore.geometry.dispose();
-    shore.removeFromParent();
+  for (const mesh of spoilt) {
+    mesh.geometry.dispose();
+    mesh.removeFromParent();
   }
   terrain.forEach(({ geometry }) => turnOver(geometry));
   const [ground] = terrain;
@@ -193,6 +205,11 @@ function flattenStreets(
   if (survey === null) {
     throw new Error('The land of the model is not an even grid any more, and cannot be cut.');
   }
+  const known = KNOWN_HOUSES.map(({ x, z, highM }) => ({
+    ...{ x: x - placement.offsetX, y: placement.offsetZ - z },
+    highM,
+  }));
+  settleParkHouses(buildings, survey, shapes, horizontalScale, known);
   const raised = raise?.(survey, placement) ?? null;
   const beside = raised === null ? null : new Mesh(raised.beside);
   if (raised !== null) {
@@ -222,6 +239,7 @@ function flattenStreets(
   for (const { points, halfM, pavementM } of plan.streets) {
     map.bridge(points, halfM + pavementM);
   }
+  groundWalls(buildings, survey, horizontalScale);
   sinkWalls(buildings, map, horizontalScale);
   ground.geometry = cutLand(land, survey, map, horizontalScale);
   // Beside the true one, as a landmark's is. `sf-chunks.ts` takes it from there.
@@ -257,6 +275,11 @@ export function gridFrame(root: Object3D): Box3 {
   return box;
 }
 
+/** The map has the park on top of the bus terminal with its lawns and paths, and streets go through below. */
+const isOnRoof = (points: readonly MapPoint[], { offsetX, offsetZ }: SfPlacement): boolean =>
+  isOnTerminal(points.map(({ x, y }) => [x + offsetX, offsetZ - y]));
+const ON_FOOT: ReadonlySet<Way['kind']> = new Set(['path', 'steps', 'mall']);
+
 /**
  * Parses, places, relays the streets, paints, and measures the ground. Materials are the caller's.
  *
@@ -278,8 +301,15 @@ export async function prepareSfSource(
   root.updateMatrixWorld(true);
 
   const { horizontalScale } = placement;
-  const lines = [...readWays(ways, horizontalScale), slipRoad(placement)];
-  const shapes = readLandUse(landUse, horizontalScale);
+  const lines = [
+    ...readWays(ways, horizontalScale).filter(
+      ({ kind, points }) => !ON_FOOT.has(kind) || !isOnRoof(points, placement),
+    ),
+    slipRoad(placement),
+  ];
+  const shapes = readLandUse(landUse, horizontalScale).filter(
+    ({ rings: [ring = []] }) => !isOnRoof(ring, placement),
+  );
   const { plan, survey, beside, quarter } = flattenStreets(root, lines, shapes, placement, raise);
   const spent = new Set<Material>();
   root.traverse((node) => {

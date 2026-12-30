@@ -78,6 +78,8 @@ const CORNER_CLEAR_M = 9;
 const SHELTER_FROM_CORNER_M = 17;
 const SHELTERS_APART_M = 230;
 const PARK_EVERY_M = 7;
+/** So far over the ground something stands in the air. */
+const FLOATS_M = 0.6;
 
 const DOWNTOWN = Object.freeze({ x: 1650, z: -1200, radiusM: 1300 });
 
@@ -182,6 +184,15 @@ const LAND_FROM = SF_SURFACE.grass;
 /** Whether a piece of ground is a pavement or a path, which carry numbers the bare land does not. */
 function isRibbon(city: DrawnCity, t: number): boolean {
   return city.marks[t * 12 + 3]! > 5;
+}
+
+/** Pavement that hangs down over the edge of a quay, steeper than any street. */
+function isCliff({ corners }: DrawnCity, t: number): boolean {
+  const from = (corner: number, axis: number): number =>
+    corners[t * 9 + corner * 3 + axis]! - corners[t * 9 + axis]!;
+  const [bx, by, bz] = [from(1, 0), from(1, 1), from(1, 2)];
+  const [cx, cy, cz] = [from(2, 0), from(2, 1), from(2, 2)];
+  return Math.hypot(by * cz - bz * cy, bx * cy - by * cx) > Math.abs(bz * cx - bx * cz);
 }
 
 /** The stone between a pavement and the houses, which is no square to set trees out on. */
@@ -405,7 +416,7 @@ export function planFurniture(
   /** Goes along every pavement, or every path, of the city. */
   function along(ribbon: 'pavement' | 'path', rhythm: Rhythm, use: (spot: KerbSpot) => void): void {
     for (let t = 0; t < city.count; t += 1) {
-      if (city.kinds[t] !== SF_SURFACE.ground || !isRibbon(city, t)) continue;
+      if (city.kinds[t] !== SF_SURFACE.ground || !isRibbon(city, t) || isCliff(city, t)) continue;
       const flags = Math.floor(city.marks[t * 12 + 3]! / FLAG_CM);
       const isPavement = (flags & ROAD_FLAG.kerbside) !== 0;
       if (isPavement === (ribbon === 'pavement')) onTriangle(city, t, rhythm, use);
@@ -546,7 +557,9 @@ export function planFurniture(
     if (!isFree(x, z, inPark ? 0.4 : 0.9, inPark ? 3.2 : 2) || isMapped(x, z)) continue;
     standing.add({ kind, x, y, z, headingRad });
   }
-  return standing.items;
+  // A pavement that hangs down over the edge of a quay is high up in its own corners.
+  const land = landUnder(city, standing.items);
+  return standing.items.filter(({ y }, i) => y < land[i]! + FLOATS_M);
 }
 
 const isLamp = (kind: number): boolean => kind === SF_FURNITURE.lamp;
@@ -624,6 +637,14 @@ function isGreen(land: number): boolean {
 
 /** Puts things down on the highest land that is drawn under them. */
 function settle(city: DrawnCity, plants: readonly Planted[]): readonly FurnitureItem[] {
+  const heights = landUnder(city, plants);
+  return plants.flatMap((plant, i) =>
+    Number.isFinite(heights[i]) ? [{ ...plant, y: heights[i]! }] : [],
+  );
+}
+
+/** How high the highest land is at each of them, or `-Infinity` where none is drawn. */
+function landUnder(city: DrawnCity, plants: readonly Spot[]): Float64Array {
   const squareM = 8;
   const waiting = new Map<number, number[]>();
   const keyOf = (i: number, j: number): number => (i + 32_768) * 65_536 + j + 32_768;
@@ -658,7 +679,5 @@ function settle(city: DrawnCity, plants: readonly Planted[]): readonly Furniture
       }
     }
   }
-  return plants.flatMap((plant, i) =>
-    Number.isFinite(heights[i]) ? [{ ...plant, y: heights[i]! }] : [],
-  );
+  return heights;
 }

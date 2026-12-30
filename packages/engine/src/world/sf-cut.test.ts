@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { SF_SURFACE } from '../render/sf-shader.js';
-import { cutLand, FAR_SLACK, sinkWalls, takeApart, type Square } from './sf-cut.js';
+import { cutLand, FAR_SLACK, groundWalls, sinkWalls, takeApart, type Square } from './sf-cut.js';
 import { mapLand } from './sf-land-map.js';
 import type { LandShape } from './sf-land-use.js';
 import { surveyOf } from './sf-land.js';
@@ -235,5 +235,28 @@ describe('sinkWalls', () => {
     const heights = Array.from({ length: 6 }, (_, vertex) => position.getZ(vertex));
     expect(heights.slice(0, 2).every((z) => z < 0)).toBe(true);
     expect(heights.slice(2)).toEqual([9, 2, 2, 9]);
+  });
+});
+
+describe('groundWalls', () => {
+  it('lets a wall that ends in the air down into the hill, all of it alike', () => {
+    const survey = surveyOf(land((x) => x / 10))!;
+    const wall = (y: number, foot: number): number[] =>
+      [20, y, foot, 60, y, foot, 60, y, 20, 20, y, foot, 60, y, 20, 20, y, 20]; // prettier-ignore
+    const building = new BufferGeometry();
+    building.setAttribute(
+      'position',
+      new BufferAttribute(new Float32Array([...wall(20, 5), ...wall(40, 1)]), 3),
+    );
+    building.setIndex(Array.from({ length: 12 }, (_, vertex) => vertex));
+    groundWalls([building], survey, 1);
+    const position = building.getAttribute('position');
+    const feet = [0, 1, 3].map((vertex) => position.getZ(vertex));
+    expect(new Set(feet).size).toBe(1);
+    expect(feet[0]).toBeLessThan(2);
+    expect(feet[0]).toBeGreaterThan(1);
+    expect(position.getZ(2)).toBe(20);
+    // The other one goes into the ground at both ends already.
+    expect(position.getZ(6)).toBe(1);
   });
 });

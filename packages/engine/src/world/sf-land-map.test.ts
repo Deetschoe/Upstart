@@ -50,6 +50,18 @@ describe('mapLand', () => {
     expect(map.isSea(-5, 5)).toBe(false);
   });
 
+  it('paves the holes of a plaza, but for those something is known of', () => {
+    const plaza: LandShape = {
+      kind: 'paving',
+      detail: 0,
+      rings: [box(10, 10, 60, 60), box(20, 20, 12, 12), box(45, 45, 12, 12)],
+    };
+    const map = mapLand(survey, [plaza, shape('grass', box(45, 45, 12, 12))], 1);
+    expect(kindAt(map, 26, 26)).toBe('paving');
+    expect(kindAt(map, 51, 51)).toBe('grass');
+    expect(kindAt(map, 80, 80)).toBeNull();
+  });
+
   it('leaves out what is too small to be seen', () => {
     const map = mapLand(survey, [shape('grass', box(10, 10, 3, 3))], 1);
     expect(kindAt(map, 11.5, 11.5)).toBeNull();

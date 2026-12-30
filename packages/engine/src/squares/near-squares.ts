@@ -1,0 +1,192 @@
+/**
+ * What stands in the squares of downtown, North Beach and the waterfront, fetched on the way there.
+ * Every square is one draw, put up in small pieces of work and taken down again behind the player.
+ */
+
+import type { Mesh } from 'three';
+
+import { parkBuilder, putUp } from '../park/parts.js';
+import { dice } from '../places/sheet.js';
+import type { WorldHost } from '../runtime/world-layer.js';
+import type { Origin } from '../sights/shapes.js';
+import type { Building, Spot, Step } from '../sights/scene.js';
+import type { Blocker } from '../world/blockers.js';
+import type { Site } from './kit.js';
+import { COIT, DRAVES, HUNTINGTON, PALM_PLAZA, PATRICIA, PLAZA, PORTSMOUTH, RINCON, SOUTH_PARK, SYDNEY, UNION, WASHINGTON, type Spot2 } from './squares-plan.js'; // prettier-ignore
+import { ballparkPlaza, ballparkSeal } from './ballpark.js';
+import { dravesPark, patriciasGreen, southPark, sydneyWalton } from './neighbourhood.js';
+import { coitPedestal, huntingtonPark, portsmouthSquare, washingtonSquare } from './northbeach.js';
+import { yerbaBuena } from './gardens.js';
+import { SALESFORCE_PARK, salesforcePark } from './salesforce-park.js';
+import { unionSquare } from './union.js';
+import { embarcaderoPlaza, rincon } from './waterfront.js';
+
+/** What a square may use beyond the ground it stands on. */
+export interface SquareTools {
+  readonly host: WorldHost;
+  /** Puts him on a floor that he has not walked to. */
+  moveTo(x: number, z: number, headingRad: number, y: number): void;
+}
+
+/** What a square does that has a floor of its own, high over the streets. */
+export interface SquareLife {
+  /** In the way only of who has his feet higher than `fromY`. */
+  readonly above: { readonly solids: readonly Blocker[]; readonly fromY: number };
+  readonly inSeat: boolean;
+  landAt(x: number, z: number, who: Origin): number | null;
+  step(now: Readonly<Step>): void;
+  offer(now: Readonly<Step>): Spot | null;
+  leave(): void;
+}
+
+export interface Square {
+  readonly name: string;
+  readonly note: string;
+  readonly x: number;
+  readonly z: number;
+  readonly seenM: number;
+  build(site: Site, tools: SquareTools): Building<SquareLife | void>;
+}
+
+const square = (
+  name: string,
+  [x, z]: Spot2,
+  seenM: number,
+  note: string,
+  build: Square['build'],
+): Square => ({ name, note, x, z, seenM, build });
+
+export const SQUARES: readonly Square[] = Object.freeze([
+  square('union-square', [UNION.x, UNION.z], 420, 'the column, palms and hearts of Union Square', unionSquare),
+  square('rincon-park', RINCON.bow, 600, 'the bow and arrow in Rincon Park', rincon),
+  square('embarcadero-plaza', [PLAZA.x, PLAZA.z], 340, 'the statues and courts of Embarcadero Plaza', embarcaderoPlaza),
+  square('salesforce-park', SALESFORCE_PARK, 480, 'the gardens on the roof of the bus terminal', salesforcePark),
+  square('washington-square', WASHINGTON.flag, 260, 'the statues and playground of Washington Square', washingtonSquare),
+  square('huntington-park', HUNTINGTON.tortoises, 230, 'the fountains of Huntington Park', huntingtonPark),
+  square('portsmouth-square', PORTSMOUTH.goddess, 230, 'the pavilion and card tables of Portsmouth Square', portsmouthSquare),
+  square('yerba-buena', [1535, -590], 320, 'the falls, dancers and carousel of Yerba Buena Gardens', yerbaBuena),
+  square('south-park', [SOUTH_PARK.x, SOUTH_PARK.z], 240, 'the path and playground of South Park', southPark),
+  square('patricias-green', [PATRICIA.x, PATRICIA.z], 240, 'the art and climbing dome of Patricia’s Green', patriciasGreen),
+  square('sydney-walton', SYDNEY.fountain, 220, 'the arch and fountain of Sydney Walton Square', sydneyWalton),
+  square('draves-park', DRAVES.playground, 230, 'the court and playground of Victoria Manalo Draves Park', dravesPark),
+  square('ballpark-plaza', PALM_PLAZA.batter, 340, 'the palms and the bronze players at the ballpark', ballparkPlaza),
+  square('ballpark-seal', PALM_PLAZA.seal, 200, 'the seal with a baseball by the water', ballparkSeal),
+  square('coit-pedestal', COIT.pedestal, 200, 'the empty pedestal by Coit Tower', coitPedestal),
+]); // prettier-ignore
+
+const FORGET = 1.2;
+
+interface Up {
+  readonly mesh: Mesh;
+  readonly solids: readonly Blocker[];
+  readonly life: SquareLife | null;
+  light(boost: number): void;
+}
+
+export interface NearSquares {
+  /** Where the player is. */
+  lookRound(x: number, z: number, isInCity: boolean): void;
+  build(untilMs: number): void;
+  light(boost: number): void;
+  collectBlockers(x: number, y: number, z: number, radiusM: number, out: Blocker[]): void;
+  readonly inSeat: boolean;
+  /** The floor of a square that has its own, for somebody who is on it. */
+  landAt(x: number, z: number, who: Origin): number | null;
+  step(now: Readonly<Step>): void;
+  offer(now: Readonly<Step>): Spot | null;
+  leave(): void;
+  dispose(): void;
+}
+
+export function nearSquares(host: WorldHost, moveTo: SquareTools['moveTo']): NearSquares {
+  const up = new Map<Square, Up>();
+  let job: { readonly square: Square; readonly steps: Building<Up> } | null = null;
+  let boosted = 1;
+
+  function* raise(square: Square): Building<Up> {
+    const b = parkBuilder();
+    const solids: Blocker[] = [];
+    const site: Site = { b, ground: host.groundAt, solids, roll: dice(1849) };
+    const life = (yield* square.build(site, { host, moveTo })) ?? null;
+    const { mesh, light } = putUp(host, square.name, b.finish(), { x: 0, y: 0, z: 0 });
+    return { mesh, solids, life, light };
+  }
+
+  const down = (square: Square, { mesh, life }: Up): void => {
+    life?.leave();
+    host.budget.remove(mesh.name);
+    mesh.geometry.dispose();
+    up.delete(square);
+  };
+
+  return {
+    lookRound(x, z, isInCity): void {
+      const awayFrom = (square: Square): number =>
+        isInCity ? Math.hypot(x - square.x, z - square.z) : Infinity;
+      for (const [square, it] of up) if (awayFrom(square) > square.seenM * FORGET) down(square, it);
+      if (job !== null) return;
+      const next = SQUARES.filter((one) => !up.has(one) && awayFrom(one) < one.seenM).sort(
+        (one, other) => awayFrom(one) - awayFrom(other),
+      )[0];
+      if (next !== undefined) job = { square: next, steps: raise(next) };
+    },
+    build(untilMs): void {
+      while (job !== null && performance.now() < untilMs) {
+        const piece = job.steps.next();
+        if (piece.done !== true) continue;
+        const { square } = job;
+        job = null;
+        up.set(square, piece.value);
+        host.budget.addMergedStatic(piece.value.mesh.name, piece.value.mesh, square.note);
+        piece.value.light(boosted);
+      }
+    },
+    light(boost): void {
+      boosted = boost;
+      for (const it of up.values()) it.light(boost);
+    },
+    collectBlockers(x, y, z, radiusM, out): void {
+      const add = (solids: readonly Blocker[]): void => {
+        for (const solid of solids)
+          if (
+            solid.minX < x + radiusM &&
+            solid.maxX > x - radiusM &&
+            solid.minZ < z + radiusM &&
+            solid.maxZ > z - radiusM
+          )
+            out.push(solid);
+      };
+      for (const { solids, life } of up.values()) {
+        const isAbove = life !== null && y > life.above.fromY;
+        add(isAbove ? life.above.solids : solids);
+      }
+    },
+    get inSeat() {
+      return [...up.values()].some(({ life }) => life?.inSeat === true);
+    },
+    landAt(x, z, who): number | null {
+      for (const { life } of up.values()) {
+        const y = life?.landAt(x, z, who) ?? null;
+        if (y !== null) return y;
+      }
+      return null;
+    },
+    step(now): void {
+      for (const { life } of up.values()) life?.step(now);
+    },
+    offer(now): Spot | null {
+      for (const { life } of up.values()) {
+        const spot = life?.offer(now) ?? null;
+        if (spot !== null) return spot;
+      }
+      return null;
+    },
+    leave(): void {
+      for (const { life } of up.values()) life?.leave();
+    },
+    dispose(): void {
+      job = null;
+      for (const [square, it] of up) down(square, it);
+    },
+  };
+}
