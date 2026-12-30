@@ -96,7 +96,11 @@ export function openWater(
     });
   const bridges = ways.filter(
     ({ kind, level, points }) =>
-      kind !== 'path' && level > 0 && isByLand(points[0]!) && isByLand(points.at(-1)!),
+      kind !== 'path' &&
+      kind !== 'steps' &&
+      level > 0 &&
+      isByLand(points[0]!) &&
+      isByLand(points.at(-1)!),
   );
   const isUnderBridge = (x: number, y: number): boolean =>
     bridges.some(({ points }) =>

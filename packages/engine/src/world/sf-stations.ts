@@ -62,7 +62,7 @@ export function clearStations(
   }
 
   for (const { kind, level, points } of ways) {
-    if (kind === 'path' || kind === 'mall' || kind === 'service' || level < 0) {
+    if (['path', 'steps', 'mall', 'service'].includes(kind) || level < 0) {
       continue;
     }
     points.slice(1).forEach((to, index) => {

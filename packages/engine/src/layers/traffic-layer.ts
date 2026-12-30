@@ -8,6 +8,7 @@ import { Frustum, Matrix4, Vector3, Sphere } from 'three';
 import { FRIEND_ROOM_CAPACITY } from '@upstart/shared';
 
 import { clamp } from '../core/math.js';
+import { withoutFreeway } from '../crossing/plan.js';
 import { spacesNear } from '../district/bays.js';
 import { insideM } from '../district/edge.js';
 import { besideRoads } from '../district/roads.js';
@@ -413,7 +414,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
             // A street that stops at the edge of the world goes on, in the fog.
             openAt: (x, z) => insideM(x, z) < 12,
           })
-        : createLaneGraph(withRoadLines(source, cityRoads(), host.streetAt));
+        : createLaneGraph(withRoadLines(withoutFreeway(source), cityRoads(), host.streetAt));
     const drive = createDrive(graph);
     reportCars(drive.cars);
     if (kind === 'city') {

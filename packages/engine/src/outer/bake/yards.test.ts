@@ -114,4 +114,32 @@ describe('layYards', () => {
     expect(regionAt(map, 102.4, 150)).toEqual(PAVED);
     expect(regionAt(map, 106, 150)).toEqual(['grass', 0]);
   });
+
+  describe('at the end of a street that stops short of the next', () => {
+    // The hill is too steep between the end at y = 58 and the pavement at y = 90.
+    const start = { reachM: 7, turnsLeft: true, turnsRight: true, overrunM: 0 };
+    const dead = street({ x: 100, y: 30 }, { x: 100, y: 58 }, { start, end: null });
+    const beside: readonly Plot[] = [66, 76, 115, 125].map((x) => ({
+      use: 'home' as const,
+      rings: [box(x, 74, 9, 15)],
+    }));
+
+    it('leaves the hillside open, and fences the gardens beside it only', () => {
+      const { map, fences } = laid(beside, [...STREETS, dead]);
+      for (let y = 70; y < 87; y += 1.3) {
+        expect(regionAt(map, 100, y)).toEqual(['grass', 0]);
+      }
+      const label = (x: number, y: number): number => map.cells[map.cellAt(x, y)]!;
+      expect(fences!.between(label(100, 80), 0)).toBe(false);
+      expect(regionAt(map, 80, 68)).toEqual(GARDEN);
+    });
+
+    it('has gardens there if a house stands in the way', () => {
+      const { map } = laid(
+        [...beside, { use: 'home' as const, rings: [box(88, 74, 24, 15)] }],
+        [...STREETS, dead],
+      );
+      expect(regionAt(map, 100, 71)).toEqual(GARDEN);
+    });
+  });
 });

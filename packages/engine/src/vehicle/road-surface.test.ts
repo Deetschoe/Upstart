@@ -54,6 +54,20 @@ describe('the road as drawn', () => {
     expect(surface.heightAt(0, 0, 1.2)).toBeCloseTo(1);
   });
 
+  it('follows a square that is drawn from other ground', () => {
+    const mesh = plate(() => 1);
+    const square = new CitySquare();
+    square.addLevel(mesh, 0);
+    square.settle([mesh], mesh);
+    const city = new Group().add(square);
+    const surface = createRoadSurface(() => city);
+    expect(surface.heightAt(0, 0, 1)).toBeCloseTo(1);
+    const old = square.replace(mesh, plate(() => 1.5).geometry);
+    expect(surface.heightAt(0, 0, 1.5)).toBeCloseTo(1.5);
+    square.replace(mesh, old);
+    expect(surface.heightAt(0, 0, 1)).toBeCloseTo(1);
+  });
+
   it('has the street of a square that is drawn without it', () => {
     const mesh = plate(() => 1);
     const square = new CitySquare();

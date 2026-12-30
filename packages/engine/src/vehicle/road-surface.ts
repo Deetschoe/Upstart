@@ -12,7 +12,7 @@
 import { LOD, Mesh, type BufferGeometry, type Object3D } from 'three';
 
 import type { NearSquares } from '../outer/city.js';
-import { CitySquare } from '../world/sf-facing.js';
+import { CitySquare, squaresReplaced } from '../world/sf-facing.js';
 
 const CELL_M = 8;
 /** What stands this far over the street is a roof or a car park, and this far under it a cellar. */
@@ -220,11 +220,25 @@ export function createRoadSurface(
   let squares: Square[] = [];
   const passing = new Map<Mesh, Square>();
   let version = 0;
+  let replaced = squaresReplaced();
+
+  /** Measures anew what is drawn from other triangles than it was. */
+  function follow(square: Square): Square {
+    const { parent } = square.mesh;
+    const whole = parent instanceof CitySquare ? parent.wholeOf(square.mesh) : square.whole;
+    return whole === square.whole ? square : (squareOf(square.mesh, whole) ?? square);
+  }
 
   /** Whatever city there is by now. */
   function look(): void {
     const root = city();
     const near = streamed();
+    if (replaced !== squaresReplaced()) {
+      replaced = squaresReplaced();
+      fixed = fixed.map(follow);
+      for (const [mesh, square] of passing) passing.set(mesh, follow(square));
+      squares = [...fixed, ...passing.values()];
+    }
     if (root === known && (near?.version ?? 0) === version) return;
     if (root !== known) fixed = root === null ? [] : squaresOf(root);
     known = root;

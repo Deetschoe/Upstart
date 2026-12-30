@@ -23,6 +23,7 @@ import { frameOf, grown, type Frame } from './frame.js';
 import { buildHouses, type Footprint } from './houses.js';
 import { outlineOf, type OuterPlan } from './plan.js';
 import { sheetOf } from './sheet.js';
+import { buildStairs } from './stairs.js';
 import { partOf } from './survey.js';
 import { layYards, type Wild } from './yards.js';
 
@@ -204,6 +205,13 @@ export function bakeOuterBlock(source: OuterSource, box: Box): OuterBlock {
         add(drawn, `${name}:${String(n)}`, bit);
         add(measured, `${name}:${String(n)}`, bit.clone());
       });
+  }
+
+  // Only drawn: the grid that feet are measured by takes the ribbon under them for a slope.
+  const stairs = buildStairs(plan.streets.filter(isNear), part, horizontalScale);
+  if (stairs !== null) {
+    const cut = clipped(stairs, others, within);
+    if (cut.getAttribute('position').count > 0) add(drawn, 'Ways:footway:stairs', cut);
   }
 
   const squares = new Map<string, Footprint[]>();

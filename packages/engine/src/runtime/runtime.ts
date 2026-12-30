@@ -78,6 +78,7 @@ import {
   type LoadedCharacter,
 } from '../character/loader.js';
 import { damp } from '../core/math.js';
+import { onFreeway } from '../crossing/plan.js';
 import { createDebugOverlay } from '../debug/overlay.js';
 import type { DebugOverlay, EditorMaterialBudget, SceneDebugStats } from '../debug/overlay.js';
 import { builderCommand, createBuilderState, type BuilderState } from '../gameplay/builder.js';
@@ -4214,7 +4215,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (sfPreview === null) {
         return city === null ? null : surfaceAt(x, z) === 'road';
       }
-      return layers?.landAt(x, z) == null ? sfPreview.isRoad(x, z) : null;
+      if (layers?.landAt(x, z) != null || onFreeway(x, z)) return null;
+      return sfPreview.isRoad(x, z);
     },
     footprintsNear(x: number, z: number, radiusM: number): readonly Blocker[] {
       nearbyScratch.refresh(x, z);

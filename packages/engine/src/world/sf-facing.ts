@@ -206,7 +206,7 @@ export function facingIndex(
 
 interface Copy {
   readonly mesh: Mesh;
-  readonly whole: BufferGeometry;
+  whole: BufferGeometry;
   readonly middle: Vector3;
   /** The lists made so far by view, the one used longest ago first. */
   readonly made: Map<number, BufferGeometry>;
@@ -233,6 +233,12 @@ export function mayMake(nowMs: number): boolean {
     spentMs = 0;
   }
   return spentMs < MAKING_MS;
+}
+
+let replacedCount = 0;
+/** Another number every time a square is drawn from something else, for whoever has measured it. */
+export function squaresReplaced(): number {
+  return replacedCount;
 }
 
 /** One square of the city: its copies by distance, each without the walls behind it. */
@@ -267,6 +273,23 @@ export class CitySquare extends LOD {
   /** All of a copy, whatever part of it is being drawn right now. */
   wholeOf(mesh: Mesh): BufferGeometry {
     return this.copies.find((copy) => copy.mesh === mesh)?.whole ?? mesh.geometry;
+  }
+
+  /**
+   * Draws a copy from another list of corners from here on, such as one with a hole in it.
+   *
+   * @returns What it was drawn from until now. It is the caller's to put back or to free.
+   */
+  replace(mesh: Mesh, geometry: BufferGeometry): BufferGeometry {
+    const copy = this.copies.find((one) => one.mesh === mesh);
+    const old = copy?.whole ?? mesh.geometry;
+    if (copy !== undefined) {
+      freeLists(copy);
+      copy.whole = geometry;
+    }
+    mesh.geometry = geometry;
+    replacedCount += 1;
+    return old;
   }
 
   override update(camera: Camera): void {

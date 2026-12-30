@@ -2264,6 +2264,15 @@ people down at the head of the east walk.
 - **North of the north tower the fog is thick** at any hour, and whoever goes on is brought round.
 - The tyres knock on the joints of the road, a ship passes below and sounds its horn, and the foghorns answer in fog.
 
+### The bridge over 101
+
+A blue footbridge leads from San Bruno Avenue over the eight lanes of US-101 and down a loop to the foot of 18th
+Street. It can be walked, cycled and driven with anything narrow enough.
+
+- **The fence holds.** Nobody walks or jumps off it, and the traffic below is out of reach.
+- People cross it on foot and by bicycle, and one stands and looks at the city.
+- **The freeway drives.** Its cars brake for whoever stands in front of them. Being hit by one costs health.
+
 ### Golden Gate Park
 
 The park can be walked from the Panhandle to the ocean, and its great places are on the map, each with a

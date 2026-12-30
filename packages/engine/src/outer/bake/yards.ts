@@ -44,6 +44,10 @@ const OPEN_M = 2.5;
 const VERGE_M = 1;
 /** From this big on a building is a hall or a works, whatever is in it. */
 const HALL_M2 = 1500;
+/** A street that stops short of the next one goes on to it as open hillside, if it is this near. */
+const ONWARDS_M = 45;
+/** That is, if so much of its width gets there. */
+const THROUGH_SHARE = 0.4;
 /** Less than this inside a block is paved as well. */
 const LEAST_M2 = 14;
 /** A block with less than this of it built on is open land, with yards only near the houses. */
@@ -78,6 +82,8 @@ export function layYards(
     ({ kind, detail }) => kind === 'paving' && detail === FORECOURT,
   );
 
+  const wilds: Partial<Record<Wild, number>> = {};
+
   // Where streets and their pavements lie, whatever is under them.
   const street = new Uint8Array(cells.length);
   for (const { points, halfM, pavementM } of streets) {
@@ -99,6 +105,7 @@ export function layYards(
       }
     }
   }
+  openEnds();
   fillBlocks();
   return {
     between: (label, other) => {
@@ -150,12 +157,61 @@ export function layYards(
     });
   }
 
+  /**
+   * Leaves what lies between the end of a street and the next one open. The hill was too steep to
+   * lay the street, but the ground is still the city's: it is planted, or has stairs, and nobody's
+   * yard is there to be fenced.
+   */
+  function openEnds(): void {
+    for (const { points, halfM, pavementM, footpath, start, end } of streets) {
+      if (footpath || pavementM === 0) continue;
+      for (const [mouth, at, before] of [
+        [start, points[0]!, points[1]!],
+        [end, points.at(-1)!, points.at(-2)!],
+      ] as const) {
+        if (mouth !== null) continue;
+        const long = Math.hypot(at.x - before.x, at.y - before.y);
+        const [ux, uy] = [(at.x - before.x) / long, (at.y - before.y) / long];
+        const reach = halfM + pavementM;
+        const lanes: number[][] = [];
+        let count = 0;
+        for (let across = -reach; across <= reach; across += STEP_M) {
+          count += 1;
+          const lane: number[] = [];
+          for (let away = reach + STEP_M; away <= ONWARDS_M; away += STEP_M) {
+            const cell = map.cellAt(at.x + ux * away - uy * across, at.y + uy * away + ux * across);
+            if (cell < 0 || built[cell] !== 0) break;
+            if (street[cell] === 1) {
+              lanes.push(lane);
+              break;
+            }
+            lane.push(cell);
+          }
+        }
+        if (lanes.length < count * THROUGH_SHARE) continue;
+        const open = lanes.flat().filter((cell) => cells[cell] === 0);
+        if (open.length === 0) continue;
+        const label = wildOf(wildAt(map.placeOf(open[Math.floor(open.length / 2)]!)));
+        for (const cell of open) cells[cell] = label;
+      }
+    }
+  }
+
+  /** The number of open land of one kind or the other. */
+  function wildOf(wild: Wild): number {
+    wilds[wild] ??= map.add(
+      wild === 'grass'
+        ? { kind: 'grass', detail: 0, frame: null }
+        : { kind: null, detail: LOTS, frame: null },
+    );
+    return wilds[wild];
+  }
+
   /** Says of each patch that is left what it is. */
   function fillBlocks(): void {
     const seen = new Uint8Array(cells.length);
     const near = nearHomes();
     const cellM2 = areaOfCell();
-    let [grass, lots] = [-1, -1];
     for (let start = 0; start < cells.length; start += 1) {
       if (cells[start] !== 0 || seen[start] === 1) {
         continue;
@@ -194,12 +250,8 @@ export function layYards(
           : [];
       if (gardens.length < patch.length) {
         const wild = isOpen ? wildAt(map.placeOf(patch[Math.floor(patch.length / 2)]!)) : 'lots';
-        if (wild === 'grass' && grass < 0) {
-          grass = map.add({ kind: 'grass', detail: 0, frame: null });
-        } else if (wild === 'lots' && lots < 0) {
-          lots = map.add({ kind: null, detail: LOTS, frame: null });
-        }
-        for (const cell of patch) cells[cell] = wild === 'grass' ? grass : lots;
+        const label = wildOf(wild);
+        for (const cell of patch) cells[cell] = label;
       }
       if (gardens.length * cellM2 >= LEAST_M2) {
         const yards = map.add({ kind: null, detail: YARDS, frame: rowsOf(gardens) });

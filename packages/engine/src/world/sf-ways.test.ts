@@ -23,6 +23,11 @@ describe('readWays', () => {
     expect(tunnel?.oneWay).toBe(false);
   });
 
+  it('tells stairs from other paths', () => {
+    const ways = readWays('P 0 0 0 0 0 10 0\nT 0 0 0 0 0 10 0\n', 1);
+    expect(ways.map(({ kind }) => kind)).toEqual(['path', 'steps']);
+  });
+
   it('refuses a file that is something else', () => {
     expect(() => readWays('<!doctype html>', 1)).toThrow(/street file/);
     expect(() => readWays('S 0 0 0 1 2 3', 1)).toThrow(/street file/);

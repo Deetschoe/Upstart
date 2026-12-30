@@ -225,6 +225,7 @@ function createStand(host: WorldHost, furniture: SfFurniture): Stand {
     let broadCount = 0;
     let cypressCount = 0;
     for (const index of picked.near) {
+      if (isAway(index)) continue;
       const kind = kindOf(furniture, index);
       planted(index, kind, 1);
       if (kind === SF_FURNITURE.cypress) cypresses.setMatrixAt(cypressCount++, matrix);
@@ -235,7 +236,7 @@ function createStand(host: WorldHost, furniture: SfFurniture): Stand {
 
     picked.far.forEach((index, i) => {
       const kind = kindOf(furniture, index);
-      planted(index, kind, picked.farSize[i]!);
+      planted(index, kind, isAway(index) ? 0 : picked.farSize[i]!);
       distant.setMatrixAt(i, matrix);
       const { r, g, b } = paint[kind]!;
       colours.setXYZ(i, r, g, b);

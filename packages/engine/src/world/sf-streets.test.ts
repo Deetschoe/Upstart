@@ -138,6 +138,38 @@ describe('planStreets', () => {
     expect(halfM(4)).toBeGreaterThan(halfM(2));
   });
 
+  it('keeps the stairs that go on from the end of a street, but not a pavement beside it', () => {
+    const beside = (kind: WayKind): readonly Street[] =>
+      planStreets(
+        [
+          way([
+            [-400, 0],
+            [100, 0],
+          ]),
+          way([
+            [160, -300],
+            [160, 300],
+          ]),
+          way(
+            [
+              [10, 5],
+              [100, 5],
+              [148, 2],
+            ],
+            kind,
+          ),
+        ],
+        () => 20,
+      ).streets.filter(({ footpath }) => footpath);
+    expect(beside('path')).toEqual([]);
+    const [stairs, ...others] = beside('steps');
+    expect(others).toEqual([]);
+    expect(stairs).toMatchObject({ stairs: true, traffic: null, pavementM: 0 });
+    // From past the end of the street, as far as the pavement of the next.
+    expect(stairs!.points[0]!.x).toBeGreaterThan(95);
+    expect(stairs!.points.at(-1)!.x).toBeGreaterThan(140);
+  });
+
   it('leaves out a tunnel, which has nowhere to be drawn', () => {
     expect(planStreets([across(0, 'street', { level: -1 })], () => 16).streets).toHaveLength(0);
   });

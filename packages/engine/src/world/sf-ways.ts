@@ -19,7 +19,9 @@ export type WayKind =
   | 'service'
   /** A street given over to walking. */
   | 'mall'
-  | 'path';
+  | 'path'
+  /** Stairs, often all there is of a street where the hill is too steep for one. */
+  | 'steps';
 
 export interface Way {
   readonly kind: WayKind;
@@ -40,6 +42,7 @@ const KINDS: Readonly<Record<string, WayKind>> = Object.freeze({
   V: 'service',
   Q: 'mall',
   P: 'path',
+  T: 'steps',
 });
 const HEAD = 4;
 

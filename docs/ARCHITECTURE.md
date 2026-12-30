@@ -137,6 +137,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
 | `alamo`    | `layers/alamo-layer.ts`    | `alamo/`       |
 | `sights`   | `layers/sights-layer.ts`   | `sights/`      |
 | `bridge`   | `layers/bridge-layer.ts`   | `bridge/`      |
+| `crossing` | `layers/crossing-layer.ts` | `crossing/`    |
 | `park`     | `layers/park-layer.ts`     | `park/`        |
 | `coast`    | `layers/coast-layer.ts`    | `coast/`       |
 | `names`    | `names/names-layer.ts`     | `names/`       |
@@ -251,6 +252,14 @@ painted behind, so the shore is cut off where the water begins and gets its foam
 The hill it starts from is the outer city's, levelled for the toll plaza in `outer/areas/bridge.ts`, and the city's
 streets end where the plaza begins. Its two carriageways are two one-way `roads()` of three lanes, so the city's
 traffic goes on over it.
+
+**The walking bridge over US-101 at 18th Street is `crossing/`**, with the freeway below it. `plan.ts` is both in
+numbers, without three: the road by station and metres across, the way by metres along it, which passes over its own
+foot in a loop, so `floorAt` is asked with the height of whoever asks. The survey has one height per cell and lays the
+freeway as a hillside. Within half a kilometre `near-crossing.ts` waits for the city's squares to hang, reads how high
+the edges are (`ground.ts`), lays road, wall and banks between them, and takes the old skin out of the squares in the
+same frame (`squares.ts`, `cut.ts`). `solids.ts` is what stops whom at which height. The freeway's cars are its own
+(`flow.ts`): eight lanes in two draws, and the city's traffic leaves that street to them (`withoutFreeway`).
 
 **The ocean coast is `coast/`.** `coast-plan.ts` and `baths-plan.ts` are the places in numbers, without three. From the bridge
 it is one draw (`far-coast.ts`). `near-coast.ts` is fetched within 1.9 kilometres and puts up three stretches, each only
@@ -437,6 +446,7 @@ Only the index, the coarse ground and the ground beside the player load behind t
 behind homes, lots behind sheds, turf where nobody built. It writes them on the land map of `world/sf-land-map.ts`,
 and `cutLand` puts a fence wherever a garden meets a pavement. The beds, decks and lots are painted by
 `render/sf-ground-shader.ts` from the number on the land (`YARDS_MARK`, `LOTS_MARK`, `FENCE_MARK`), at no draw call.
+Where a street ends below a slope the strip beyond stays open hillside, with the city's public stairs on it.
 The trees behind the houses are `outer/bake/yard-trees.ts`. `outer/districts.ts` says what colours a part of town is
 painted in.
 
