@@ -36,7 +36,7 @@ import {
   type Floor,
   type OnRoad,
 } from './plan.js';
-import { createRiders } from './riders.js';
+import { createRiders, type OnWay } from './riders.js';
 import { freeway } from './road.js';
 import { crossingSolids, solidsNear } from './solids.js';
 import { createSquares } from './squares.js';
@@ -51,6 +51,8 @@ const LIGHT_STEP = 0.04;
 /** Farther than this nobody can tell a wire. */
 const WIRES_M = 110;
 const BODY_M = 0.42;
+/** So far before a car left on the bridge people turn round. */
+const TURN_M = 1.4;
 /** Whoever has just been run into is left in peace for so long. */
 const PEACE_S = 1.6;
 /** Where the road is not laid anew its height is kept for these places across it. */
@@ -101,7 +103,11 @@ function createHum(mixer: Mixer): { step(x: number, z: number, upM: number): voi
 }
 
 /** People who walk to and fro over the bridge, and one who looks at the city. */
-function createWalkers(): { readonly people: readonly StagedPerson[]; step(deltaS: number): void } {
+function createWalkers(groundAt: (x: number, z: number) => number): {
+  readonly people: readonly StagedPerson[];
+  step(deltaS: number, car: OnWay | null): void;
+} {
+  // prettier-ignore
   const walkers = [
     { id: 'biohacker' as const, s: 70, way: 1, mps: 1.35, restS: 0 },
     { id: 'dogWalker' as const, s: 104, way: -1, mps: 1.15, restS: 0 },
@@ -116,7 +122,8 @@ function createWalkers(): { readonly people: readonly StagedPerson[]; step(delta
     one.pose.headingRad = at.headingRad + (one.way < 0 ? Math.PI : 0);
   };
   walkers.forEach(place);
-  const looker = onWay(87, -1.02);
+  // Between the benches, not on the bridge: a car has no room to pass anybody.
+  const looker = onWay(122.2, -3);
   return {
     people: [
       ...walkers.map((one): StagedPerson => ({
@@ -130,11 +137,11 @@ function createWalkers(): { readonly people: readonly StagedPerson[]; step(delta
       {
         id: 'fogWatcher',
         at: { x: looker.x, z: looker.z, headingRad: looker.headingRad + Math.PI / 2 },
-        y: looker.y,
+        y: groundAt(looker.x, looker.z),
         says: ['Eight lanes, and all of them late.', 'On a clear day you see right downtown from here.'], // prettier-ignore
       },
     ],
-    step(deltaS): void {
+    step(deltaS, car): void {
       for (const one of walkers) {
         one.restS -= deltaS;
         if (one.restS > 0) continue;
@@ -143,6 +150,12 @@ function createWalkers(): { readonly people: readonly StagedPerson[]; step(delta
           one.s = Math.min(WAY_LONG_M - 2.5, Math.max(FOOT_S + 1.5, one.s));
           one.way = -one.way;
           one.restS = 3;
+        }
+        const gap = car === null ? -1 : (car.s - one.s) * one.way;
+        if (gap > 0 && gap < (car?.halfLongM ?? 0) + TURN_M) {
+          // There is no way round a car up here, and nobody pushes one along.
+          one.way = -one.way;
+          one.restS = 1;
         }
         place(one);
       }
@@ -252,7 +265,7 @@ export function* nearCrossing(host: WorldHost): Generator<unknown, NearCrossing,
   const cars = yield* freewayCars(materials.get('car-body'), materials.get('car-glass'), roadAt);
   yield;
   const riders = createRiders(paint, ORIGIN, (x, z) => host.streetAt(x, z));
-  const walkers = createWalkers();
+  const walkers = createWalkers(below);
   const hum = createHum(mixer);
   const [body, glass] = cars.meshes;
 
@@ -280,6 +293,7 @@ export function* nearCrossing(host: WorldHost): Generator<unknown, NearCrossing,
   const mine: OnRoad = { s: 0, u: 0 };
   const floor: Floor = { y: 0, s: 0, off: 0 };
   const inWay: InWay[] = [];
+  const onBridge: OnWay[] = [];
 
   /** Trees and lamps of the city that stood where the ground is another now. */
   function clear(): void {
@@ -370,9 +384,14 @@ export function* nearCrossing(host: WorldHost): Generator<unknown, NearCrossing,
         }
       }
 
+      onBridge.length = 0;
+      const its = car === null ? null : floorAt(car.x, car.z, y, floor);
+      const left = its === null ? null : { s: its.s, off: its.off, halfLongM: 2.3, halfWideM: 1 };
+      if (left !== null) onBridge.push(left);
       const on = isFlying ? null : floorAt(x, z, y, floor);
-      riders.step(deltaS, x, z, on);
-      walkers.step(deltaS);
+      if (on !== null) onBridge.push({ s: on.s, off: on.off, halfLongM: 0.4, halfWideM: 0.4 });
+      riders.step(deltaS, x, z, onBridge);
+      walkers.step(deltaS, left);
       const isNear = awayFromWay(x, z) < 140;
       if (isNear !== isStaged) {
         isStaged = isNear;

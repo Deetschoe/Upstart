@@ -64,11 +64,31 @@ const RIDERS = Object.freeze([
   { way: -1, at: 190, mps: 4.8, jacket: 0x5c9c64 },
 ]);
 
+/** Somebody or something that stands on the way: how far along it, how far off its middle. */
+export interface OnWay {
+  readonly s: number;
+  readonly off: number;
+  readonly halfLongM: number;
+  readonly halfWideM: number;
+}
+
+const HALF_RIDER_M = 0.55;
+/** So far before it they are standing. */
+const STOP_M = 4.6;
+/** And so far behind the wheel of whoever waits there already. */
+const BEHIND_M = 2.6;
+
+/** Whether a rider at `s`, going `way`, has to wait for one of these. */
+export const mustWait = (s: number, way: number, off: number, inWay: readonly OnWay[]): boolean =>
+  inWay.some((it) => {
+    const gap = (it.s - s) * way;
+    return gap > 0 && gap < STOP_M + it.halfLongM && Math.abs(it.off - off) < HALF_RIDER_M + it.halfWideM; // prettier-ignore
+  });
+
 export interface Riders {
   readonly mesh: Mesh;
   readonly triangles: number;
-  /** `inWay` is where along the way somebody stands, `null` if nobody does. */
-  step(deltaS: number, x: number, z: number, inWay: { readonly s: number; readonly off: number } | null): void; // prettier-ignore
+  step(deltaS: number, x: number, z: number, inWay: readonly OnWay[]): void;
 }
 
 export function createRiders(material: Material, origin: Point, streetAt: StreetAt): Riders {
@@ -106,8 +126,11 @@ export function createRiders(material: Material, origin: Point, streetAt: Street
       for (const rider of riders) {
         const { way } = rider;
         const off = way * OFF_M;
-        const gap = inWay === null ? Infinity : (inWay.s - rider.at) * way;
-        const isBlocked = gap > 0 && gap < 5 && Math.abs((inWay?.off ?? 9) - off) < 0.95;
+        const isBehind = riders.some((other) => {
+          const gap = (other.at - rider.at) * way;
+          return other.way === way && gap > 0 && gap < BEHIND_M;
+        });
+        const isBlocked = isBehind || mustWait(rider.at, way, off, inWay);
         const onRamp = rider.at > 4 && rider.at < SPAN.from;
         const want = isBlocked ? 0 : onRamp ? rider.mps * (way > 0 ? 0.6 : 0.85) : rider.mps;
         rider.pace += (want - rider.pace) * Math.min(1, deltaS * 2.4);

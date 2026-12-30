@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { resolveCarCollision } from '../vehicle/collision.js';
 import type { Blocker } from '../world/blockers.js';
-import { SOLID_UNDER_M } from './deck.js';
+import { COLUMNS, SOLID_UNDER_M } from './deck.js';
 import { layCutting } from './ground.js';
 import {
   FOOT_S,
@@ -62,6 +63,26 @@ describe('what one runs into at the bridge', () => {
         const at = onWay(s, off);
         expect(hits(at.x, at.z, at.y), `${s.toFixed(2)} ${String(off)}`).toBe(false);
       }
+    }
+  });
+
+  it('leaves the way free for a car, which knows no heights', () => {
+    const size = { halfWidthM: 0.9, halfLengthM: 2.1 };
+    for (let s = SPAN.from + 3; s < SPAN.to - 3; s += 0.25) {
+      const [at, to] = [onWay(s), onWay(s + 0.5)];
+      const near: Blocker[] = [];
+      solidsNear(solids, at.x, at.z, 40, at.y, near);
+      const headingRad = Math.atan2(to.x - at.x, to.z - at.z);
+      const pose = { x: at.x, z: at.z, headingRad, speedMps: 5 };
+      expect(resolveCarCollision(pose, size, near).speedMps, s.toFixed(2)).toBeGreaterThan(4.9);
+    }
+    for (const s of COLUMNS) {
+      const { x, y, z } = onWay(s);
+      const near: Blocker[] = [];
+      solidsNear(solids, x, z, 0.1, y, near);
+      expect(near, s.toFixed(1)).toHaveLength(0);
+      solidsNear(solids, x, z, 0.1, below(x, z), near);
+      expect(near.length, s.toFixed(1)).toBeGreaterThan(0);
     }
   });
 

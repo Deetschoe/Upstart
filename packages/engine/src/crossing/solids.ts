@@ -25,12 +25,16 @@ export interface Solid {
   readonly blocker: Blocker;
   /** Nobody whose head is lower than this can touch it. */
   readonly bottomY: number;
+  /** Nor anybody whose feet are higher than this. */
+  readonly clearY: number;
 }
 
 /** Of a railing, thicker outwards than it is drawn, so that nobody is through it in one step. */
 const RAIL_THICK_M = 0.46;
 const RAIL_LONG_M = 2;
 const HEAD_M = 1.75;
+/** Further up than a jump, so that one can still come down on a bench. */
+const CLEAR_M = 2.2;
 
 type Corner = readonly [x: number, z: number];
 
@@ -53,12 +57,24 @@ export function blockerOf(corners: readonly Corner[], maxY: number): Blocker {
 
 export function crossingSolids(cutting: Cutting, below: Below): readonly Solid[] {
   const solids: Solid[] = [];
-  const add = (corners: readonly Corner[], maxY: number, bottomY = -Infinity): void => {
-    solids.push({ blocker: blockerOf(corners, maxY), bottomY });
+  const add = (
+    corners: readonly Corner[],
+    maxY: number,
+    bottomY = -Infinity,
+    clearY = maxY + CLEAR_M,
+  ): void => {
+    solids.push({ blocker: blockerOf(corners, maxY), bottomY, clearY });
   };
-  const post = (x: number, z: number, half: number, maxY: number): void => {
-    add([[x - half, z - half], [x + half, z - half], [x + half, z + half], [x - half, z + half]], maxY); // prettier-ignore
+  /** What holds the bridge up is done with as soon as somebody is on it. */
+  const hold = (corners: readonly Corner[], maxY: number): void => {
+    add(corners, maxY, -Infinity, maxY);
   };
+  const post = (x: number, z: number, half: number): readonly Corner[] => [
+    [x - half, z - half],
+    [x + half, z - half],
+    [x + half, z + half],
+    [x - half, z + half],
+  ];
   const on = (s: number, off: number): Corner => {
     const { x, z } = onWay(s, off);
     return [x, z];
@@ -76,11 +92,11 @@ export function crossingSolids(cutting: Cutting, below: Below): readonly Solid[]
     }
   }
   for (const { from, to, half } of ABUTMENTS) {
-    add([on(from, -half), on(to, -half), on(to, half), on(from, half)], onWay(from).y - 0.2);
+    hold([on(from, -half), on(to, -half), on(to, half), on(from, half)], onWay(from).y - 0.2);
   }
   for (const s of COLUMNS) {
     const { x, y, z } = onWay(s);
-    post(x, z, COLUMN_HALF_M, y - 0.45);
+    hold(post(x, z, COLUMN_HALF_M), y - 0.45);
   }
   for (const [s, off] of BENCHES) {
     const [x, z] = on(s, off);
@@ -100,15 +116,19 @@ export function crossingSolids(cutting: Cutting, below: Below): readonly Solid[]
   }
   for (const { i, side } of LAMPS) {
     const u = side < 0 ? ROAD.west - 0.45 : ROAD.east + 0.15;
-    post(...placeAt(i, u), 0.14, cutting.heightOn({ s: i, u }) + 10);
+    add(post(...placeAt(i, u), 0.14), cutting.heightOn({ s: i, u }) + 10);
   }
   for (const { i, u, high } of TREES) {
-    post(...placeAt(i, u), 0.2, cutting.heightOn({ s: i, u }) + high * 0.5);
+    add(post(...placeAt(i, u), 0.2), cutting.heightOn({ s: i, u }) + high * 0.5);
   }
   return solids;
 }
 
-/** Those near a place that somebody with their feet at `y` can touch. */
+/**
+ * Those near a place that somebody with their feet at `y` can touch. What is far below is left out
+ * here because a car asks no blocker how high it is: the barrier of the freeway stopped it on the
+ * bridge. A `y` of `Infinity` is a height nobody knows, and gets them all.
+ */
 export function solidsNear(
   solids: readonly Solid[],
   x: number,
@@ -117,8 +137,8 @@ export function solidsNear(
   y: number,
   out: Blocker[],
 ): void {
-  for (const { blocker, bottomY } of solids) {
-    if (y + HEAD_M < bottomY) continue;
+  for (const { blocker, bottomY, clearY } of solids) {
+    if (y + HEAD_M < bottomY || (y > clearY && y < Infinity)) continue;
     if (blocker.minX > x + radiusM || blocker.maxX < x - radiusM) continue;
     if (blocker.minZ > z + radiusM || blocker.maxZ < z - radiusM) continue;
     out.push(blocker);
