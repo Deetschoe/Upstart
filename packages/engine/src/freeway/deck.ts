@@ -133,9 +133,15 @@ function shineOf({ road, from, to }: Span): (x: number, y: number, z: number) =>
   };
 }
 
+/** Between the last lane and the wall, at most. */
+const SHOULDER_M = 1.55;
+/** From the middle to the line along the edge. A road that gets another lane widens towards it. */
+const paintedHalf = ({ lanes, half }: Station): number =>
+  Math.max((lanes * LANE_M) / 2, half - SHOULDER_M);
+
 /** The top of the deck: the lanes, and what is left beside them. */
 function top(steel: Steel, a: Station, b: Station): void {
-  const lanesHalf = (at: Station): number => (at.lanes * LANE_M) / 2 + 0.12;
+  const lanesHalf = (at: Station): number => paintedHalf(at) + 0.12;
   const clip = (at: Station, u: number): number => Math.min(at.right, Math.max(-at.left, u));
   const us = [
     [-a.left, -b.left],
@@ -174,7 +180,7 @@ function mark(
 function lines(steel: Steel, road: Road, a: Station, b: Station): void {
   const isSame = a.lanes === b.lanes;
   for (const side of [-1, 1]) {
-    const u = (at: Station): number => (side * at.lanes * LANE_M) / 2;
+    const u = (at: Station): number => side * paintedHalf(at);
     if (edgeOf(a, b, side) === EDGE.open) continue;
     mark(steel, a, b, [u(a), u(b)], LINE_HALF_M, side < 0 ? PAINT.yellow : PAINT.line);
   }
