@@ -1,8 +1,8 @@
 /**
  * The Friends app: who is in the city, how far off, and the link that brings somebody else.
  *
- * Inviting and talking are what the pause menu has. Here they are the same few buttons with a
- * picture on each.
+ * Inviting and talking are what the pause menu has: the same card with the link, and the same few
+ * buttons with a picture on each.
  */
 
 import type { PlayerId } from '@upstart/shared';
@@ -18,6 +18,7 @@ import { nobodyHere } from './phone-alone.js';
 import { bandOf, roundButton, type PhoneAppView } from './phone-app.js';
 import { popIn, shake } from './phone-motion.js';
 import { letterFace } from './phone-faces.js';
+import { createPhoneInvite } from './phone-invite.js';
 import { FIELD, GO, SCREEN, TEXT_SOFT, TINT } from './phone-paint.js';
 
 const STYLE_ID = 'upstart-phone-friends-style';
@@ -39,7 +40,6 @@ const STYLE = `
 
 const ICONS: Readonly<Record<string, IconName>> = Object.freeze({
   invite: 'link',
-  'new-link': 'lock',
   talk: 'talk',
   hush: 'cross',
 });
@@ -67,6 +67,7 @@ export function createPhoneFriends(options: PhoneFriendsOptions): PhoneAppView {
   let lookS = 0;
   let off = new Map<PlayerId, HTMLElement>();
   let stops = new Map<string, HTMLElement>();
+  const card = createPhoneInvite();
 
   function rowOf([playerId, name]: readonly [PlayerId, string]): HTMLElement {
     const row = el('div', 'gpr-one');
@@ -90,7 +91,12 @@ export function createPhoneFriends(options: PhoneFriendsOptions): PhoneAppView {
     return row;
   }
 
-  function doOf({ id, label, description, run }: PauseEntry): HTMLElement {
+  function doOf(entry: PauseEntry): HTMLElement {
+    const { id, label, description, run } = entry;
+    if (card.isOpen && entry.invite !== undefined) {
+      stops.set(id, card.open(entry.invite).first);
+      return card.open(entry.invite).root;
+    }
     const button = el('button', 'gpr-do');
     button.type = 'button';
     button.title = description;
@@ -100,7 +106,15 @@ export function createPhoneFriends(options: PhoneFriendsOptions): PhoneAppView {
     button.addEventListener('click', () => {
       run();
       playPhoneSound('mark');
-      popIn(picture);
+      if (entry.invite === undefined) {
+        popIn(picture);
+        return;
+      }
+      const { root: opened, first: link } = card.open(entry.invite);
+      stops.set(id, link);
+      button.replaceWith(opened);
+      popIn(opened);
+      focus(link);
     });
     stops.set(id, button);
     return button;
@@ -151,6 +165,7 @@ export function createPhoneFriends(options: PhoneFriendsOptions): PhoneAppView {
       measure();
     },
     dispose(): void {
+      card.dispose();
       root.remove();
     },
   };

@@ -12,6 +12,17 @@ import { SUSHI_SHAPES } from './sushi-art.js';
 
 const INK = '#1a2130';
 
+/** Under the drawing: enough of a tint on the paper to tell two boxes apart from the corner of an eye. */
+export const ITEM_TINT: Readonly<Record<ItemKind, string>> = Object.freeze({
+  food: '#dcebcf',
+  drink: '#f6e2b8',
+  building: '#d5e0ea',
+  laptop: '#dbe0e8',
+  coffee: '#ead9c8',
+  boardingPass: '#cfe5ec',
+  sushi: '#d3dcf1',
+});
+
 /**
  * Food is one thing in the bag, but nobody sells a bun with a picture of a burrito on it. The phone
  * is on the bar and never in the bag.

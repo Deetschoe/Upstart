@@ -77,18 +77,10 @@ export function sessionOf(storage: Pick<Storage, 'getItem' | 'setItem'> | null):
   }
 }
 
-/**
- * Has to be called while the press that asked for it is still being handled. What to copy may
- * come later: that is what a `ClipboardItem` takes a promise for.
- */
-export async function copyText(text: string | Promise<string>): Promise<boolean> {
+/** Has to be called while the press that asked for it is still being handled. */
+export async function copyText(text: string): Promise<boolean> {
   try {
-    if (typeof text === 'string') {
-      await navigator.clipboard.writeText(text);
-    } else {
-      const blob = text.then((late) => new Blob([late], { type: 'text/plain' }));
-      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
-    }
+    await navigator.clipboard.writeText(text);
     return true;
   } catch {
     return false;

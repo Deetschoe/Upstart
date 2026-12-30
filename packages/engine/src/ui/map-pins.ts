@@ -20,7 +20,7 @@ import {
   type MapIcon,
 } from './map-look.js';
 import type { IconName } from './icons.js';
-import { INK, INK_SOFT, PAPER } from './paper.js';
+import { INK, INK_SOFT, PAPER, paperVeil } from './paper.js';
 import {
   clampToEdge,
   mapScreenX,
@@ -301,7 +301,7 @@ export function paintPins(
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   ctx.lineWidth = 3.5 * ratio;
-  ctx.strokeStyle = 'rgba(247,240,223,.92)';
+  ctx.strokeStyle = paperVeil(0.92);
   const byRank = [...signs].reverse().sort((a, b) => Number(isHush(a)) - Number(isHush(b)));
   for (const each of byRank) {
     const { group, px, py } = each;

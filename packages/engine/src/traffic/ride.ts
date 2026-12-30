@@ -15,6 +15,7 @@ import type { Car, Drive } from './driving.js';
 import { faresFrom, type Fare } from './fares.js';
 import type { LaneGraph } from './lanes.js';
 import { findRoute } from './routes.js';
+import { FOCUS, INK, INK_SOFT, inkVeil, PAPER, paperVeil, PARK } from '../ui/paper.js';
 
 const FADE_S = 0.3;
 const TRIP_S = 14;
@@ -26,16 +27,16 @@ const STYLE_ID = 'upstart-ride-style';
 const STYLE = `
 .gfr-cover{position:absolute;inset:0;z-index:30;background:#10141b;opacity:0;pointer-events:none;transition:opacity ${String(FADE_S)}s}
 .gfr-cover[data-on]{opacity:1}
-.gfr{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));z-index:31;transform:translateX(-50%);box-sizing:border-box;width:min(520px,calc(100% - 32px));padding:14px 16px 14px 18px;border-radius:16px;
-display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;color:#e8edf7;background:rgba(10,14,22,.86);font:500 16px/1.4 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif}
-.gfr-to{font-size:14px;color:#aeb9cc}
+.gfr{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));z-index:31;transform:translateX(-50%);box-sizing:border-box;width:min(520px,calc(100% - 32px));padding:14px 16px 14px 18px;border-radius:12px;
+display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;color:${INK};background:${PAPER};box-shadow:0 0 0 1.5px ${INK};font:500 16px/1.4 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif}
+.gfr-to{font-size:14px;color:${INK_SOFT}}
 .gfr-line{min-height:1.4em}
-.gfr button{grid-row:1/3;grid-column:2;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#2b3140;color:inherit;font:600 15px/1 inherit;font-family:inherit;cursor:pointer}
-.gfr kbd{margin-left:9px;padding:2px 7px;border-radius:5px;background:rgba(232,237,247,.16);box-shadow:inset 0 0 0 1px rgba(232,237,247,.22);font:600 12px/1.4 inherit;font-family:inherit}
-.gfr button:hover{background:#384054}
-.gfr button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.gfr-track{grid-column:1/3;height:4px;margin-top:6px;border-radius:2px;background:#ffffff26;overflow:hidden}
-.gfr-bar{height:100%;border-radius:2px;background:#5ec27a;transform-origin:0 0;transform:scaleX(0)}
+.gfr button{grid-row:1/3;grid-column:2;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:${INK};color:${PAPER};font:600 15px/1 inherit;font-family:inherit;cursor:pointer}
+.gfr kbd{margin-left:9px;padding:2px 7px;border-radius:5px;background:${paperVeil(0.2)};font:600 12px/1.4 inherit;font-family:inherit}
+.gfr button:hover{background:#26355a}
+.gfr button:focus-visible{outline:3px solid ${FOCUS};outline-offset:2px}
+.gfr-track{grid-column:1/3;height:4px;margin-top:6px;border-radius:2px;background:${inkVeil(0.16)};overflow:hidden}
+.gfr-bar{height:100%;border-radius:2px;background:${PARK};transform-origin:0 0;transform:scaleX(0)}
 @media (prefers-reduced-motion:reduce){.gfr-cover{transition:none}}
 `;
 

@@ -10,7 +10,7 @@
  */
 
 import { createNameTags, createVoiceChat, readPlaceText } from '@upstart/engine';
-import type { PauseEntry, PlayerIdentity, Runtime, VoiceChat } from '@upstart/engine';
+import type { InviteLink, PauseEntry, PlayerIdentity, Runtime, VoiceChat } from '@upstart/engine';
 import type { RelayClient } from '@upstart/net';
 import {
   isChatEvent,
@@ -105,8 +105,10 @@ export function startFriends(
   let landBeforeMs = Infinity;
   let sentLook: PlainLook | null = null;
   let sentRide: FriendRide | null = null;
-  /** Whoever asked for a new link and is waiting to copy it. */
-  let onNewCode: ((code: string) => void) | null = null;
+  /** Whoever asked for a new link and is waiting for it. */
+  let onNewCode: (() => void) | null = null;
+  /** Whoever shows the link, or what may be done with it. */
+  const watchers = new Set<() => void>();
 
   // ---- the link ---------------------------------------------------------------
 
@@ -121,58 +123,61 @@ export function startFriends(
     );
   }
 
-  // A browser wants a key or a click for the clipboard, and a controller's button is neither.
-  const byAddress = 'The link is this page’s address';
+  function tellWatchers(): void {
+    for (const tell of watchers) tell();
+  }
 
   function invite(): void {
-    const code = room ?? newRoom();
-    setRoom(code);
-    void copyText(linkTo(code, window.location)).then((isCopied) => {
-      company.say('link', isCopied ? 'Link copied. Send it to a friend' : byAddress);
-    });
+    setRoom(room ?? newRoom());
     connect();
+    tellWatchers();
   }
 
-  function closeLink(): void {
+  function renewLink(): Promise<boolean> {
+    if (room === null) {
+      invite();
+      return Promise.resolve(true);
+    }
     const connected = client;
-    if (connected === null) return;
-    const renewed = new Promise<string>((resolve, reject) => {
+    if (connected === null) return Promise.resolve(false);
+    return new Promise((resolve) => {
       const timer = setTimeout(() => {
-        reject(new Error('The room gave no new link.'));
+        onNewCode = null;
+        resolve(false);
       }, NEW_LINK_WITHIN_MS);
-      onNewCode = (code) => {
+      onNewCode = () => {
         clearTimeout(timer);
-        resolve(linkTo(code, window.location));
+        resolve(true);
       };
+      connected.renewRoom();
     });
-    void copyText(renewed).then(async (isCopied) => {
-      const isRenewed = await renewed.then(
-        () => true,
-        () => false,
-      );
-      if (!isRenewed) company.say('cross', 'No new link. The old one still works');
-      else company.say('link', isCopied ? 'New link copied. The old one is closed' : byAddress);
-    });
-    connected.renewRoom();
   }
+
+  const inviteLink: InviteLink = {
+    get link() {
+      return room === null ? '' : linkTo(room, window.location);
+    },
+    get canRenew() {
+      return room === null || (client !== null && host === client.playerId);
+    },
+    copy: () => copyText(inviteLink.link),
+    renew: renewLink,
+    onChange(listener) {
+      watchers.add(listener);
+      return () => watchers.delete(listener);
+    },
+  };
 
   company.setPauseEntries(() => {
     const entries: PauseEntry[] = [
       {
         id: 'invite',
         label: 'Invite friends',
-        description: 'Copies the link to this city',
+        description: 'Whoever opens this link is in your city',
         run: invite,
+        invite: inviteLink,
       },
     ];
-    if (client !== null && host === client.playerId) {
-      entries.push({
-        id: 'new-link',
-        label: 'New link',
-        description: 'The old link lets nobody in any more. Whoever is here stays',
-        run: closeLink,
-      });
-    }
     if (friends.size > 0) {
       entries.push(
         microphone === null
@@ -276,9 +281,10 @@ export function startFriends(
     const isNew = code !== room;
     setRoom(code);
     if (isNew) {
-      onNewCode?.(code);
+      onNewCode?.();
       onNewCode = null;
     }
+    tellWatchers();
   }
 
   function onClient(connected: RelayClient): void {
@@ -364,6 +370,7 @@ export function startFriends(
     runtime.setChatDelivery(null);
     company.setTelling(null);
     if (microphone !== null) stopTalking();
+    tellWatchers();
   }
 
   function onApart(why: Apart): void {
@@ -376,6 +383,7 @@ export function startFriends(
     isApart = false;
     isLanding = false;
     if (why === 'closed') setRoom(null);
+    tellWatchers();
   }
 
   function connect(): void {

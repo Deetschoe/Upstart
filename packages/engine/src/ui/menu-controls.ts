@@ -47,6 +47,11 @@ export const CONTROL_SECTIONS: readonly ControlSection[] = Object.freeze([
       row('Change what you hold', '{leftShoulder} {rightShoulder}', '{1} to {7}'),
       row('Map', '{share} or {touchpad}', '{M}'),
       row('Phone, in Story Mode and Online Mode', 'Hold {share}', '{P} or {8}'),
+      row(
+        'With the phone camera: take the photo, zoom',
+        '{rightTrigger}, {leftTrigger}',
+        '{Space}, wheel',
+      ),
       row('On the map: next café, then mark the way', '{dpadUp}, {south}', '{N}, {Enter}'),
       row('Pause', '{options}', '{Esc}'),
       row('Chat', '', '{T}'),

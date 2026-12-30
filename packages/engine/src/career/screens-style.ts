@@ -1,10 +1,15 @@
 /** How the career's screens look. They sit on the frame every panel over the game shares. */
 
 import {
+  addPaperStyle,
+  addStyle,
   BRIDGE,
   DAY_SKY,
+  HAIR,
   INK,
   INK_SOFT,
+  inkVeil,
+  MIST,
   NIGHT_SKY,
   ON_STREET_BAD,
   ON_STREET_GOOD,
@@ -13,8 +18,6 @@ import {
   PAPER_SHADE,
   PARK,
   PLATE,
-  addPaperStyle,
-  addStyle,
 } from '../ui/paper.js';
 
 const STYLE_ID = 'upstart-career-style';
@@ -78,7 +81,7 @@ const STYLE = `
 .gfp .gfc-tab[aria-selected=true]{color:${PAPER};background:${INK}}
 .gfc-badge{position:absolute;top:-1px;left:calc(50% + 5px);min-width:18px;padding:0 5px;border-radius:9px;background:${BRIDGE};color:${PAPER};font-size:12px;font-weight:750;line-height:18px;text-align:center}
 
-.gfc-dim{background:rgba(8,11,18,.42)}
+.gfc-dim{background:${MIST}}
 .gfp .gfc-paper{${PLATE}}
 .gfc-paper .gfp-muted,.gfc-paper .gfp-ware span{color:${INK_SOFT}}
 .gfp .gfc-paper .gfp-ware{background:none;border-radius:7px}
@@ -95,27 +98,27 @@ const STYLE = `
 .gfc-page .gfp-big{display:flex;align-items:center;gap:9px;color:${PARK}}
 
 .gfc-queue{flex:1;min-height:0;display:grid;grid-template-columns:232px minmax(0,1fr)}
-.gfc-line-up{padding:14px 12px;background:#111827;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
-.gfp .gfc-who{flex:none;min-height:62px;padding:9px 12px 10px;border-radius:11px;background:#1c2434}
-.gfp .gfc-who:hover{background:#273147}
-.gfp .gfc-who[aria-current=true]{background:#2f3d5a;box-shadow:inset 3px 0 0 #6fb1ff}
+.gfc-line-up{padding:14px 12px;background:${inkVeil(0.05)};display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+.gfp .gfc-who{flex:none;min-height:62px;padding:9px 12px 10px;border-radius:11px;background:${PAPER}}
+.gfp .gfc-who:hover{background:#fff}
+.gfp .gfc-who[aria-current=true]{background:#fff;box-shadow:0 0 0 1.5px ${INK}}
 .gfc-who b{display:block;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gfc-who small{display:block;font-size:13px;color:#b4bfd2}
-.gfc-mood{display:block;height:6px;margin-top:6px;border-radius:3px;background:rgba(232,237,247,.14);overflow:hidden}
-.gfc-mood i{display:block;height:100%;border-radius:3px;background:#5ec27a;transform-origin:left}
-[data-mood=restless] .gfc-mood i{background:#f0b95a}
-[data-mood=leaving] .gfc-mood i{background:#e8604c}
-[data-mood=leaving] small{color:#ffb9a8}
-.gfc-coming{display:flex;align-items:center;gap:6px;margin-top:auto;font-size:13px;color:#b4bfd2}
+.gfc-who small{display:block;font-size:13px;color:${INK_SOFT}}
+.gfc-mood{display:block;height:6px;margin-top:6px;border-radius:3px;background:${inkVeil(0.14)};overflow:hidden}
+.gfc-mood i{display:block;height:100%;border-radius:3px;background:${PARK};transform-origin:left}
+[data-mood=restless] .gfc-mood i{background:#d98a22}
+[data-mood=leaving] .gfc-mood i{background:${BRIDGE}}
+[data-mood=leaving] small{color:${BRIDGE}}
+.gfc-coming{display:flex;align-items:center;gap:6px;margin-top:auto;font-size:13px;color:${INK_SOFT}}
 .gfc-talk{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0;padding:20px 24px 16px;overflow-y:auto}
-.gfc-bubble{max-width:88%;align-self:flex-start;padding:13px 17px;border-radius:18px 18px 18px 5px;background:#26304a;font-size:19px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
-.gfc-bubble[data-mine]{align-self:flex-end;border-radius:18px 18px 5px 18px;background:#2c5f9e;font-size:16px}
-.gfc-bubble[data-tone=wrong]{background:#6a3034}
-.gfc-bubble[data-tone=best]{background:#275a3d}
+.gfc-bubble{max-width:88%;align-self:flex-start;padding:13px 17px;border-radius:18px 18px 18px 5px;background:${PAPER};box-shadow:0 0 0 1px ${HAIR};font-size:19px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
+.gfc-bubble[data-mine]{align-self:flex-end;border-radius:18px 18px 5px 18px;background:#2c5f9e;color:#fff;font-size:16px}
+.gfc-bubble[data-tone=wrong]{background:#f3d3c8}
+.gfc-bubble[data-tone=best]{background:#cfe6d0}
 .gfc-answers{margin-top:auto;display:flex;flex-direction:column;gap:8px}
-.gfp .gfc-answer{display:flex;align-items:center;gap:8px;min-height:46px;padding:10px 14px;border-radius:11px;background:#2b3549;font-size:15.5px;font-weight:600}
-.gfp .gfc-answer:hover:not([aria-disabled=true]){background:#394560}
-.gfp .gfc-answer[aria-disabled=true]{background:#1a2130;color:#9aa6bb;text-decoration:line-through}
+.gfp .gfc-answer{display:flex;align-items:center;gap:8px;min-height:46px;padding:10px 14px;border-radius:11px;background:${PAPER};box-shadow:0 0 0 1.5px ${INK};font-size:15.5px;font-weight:600}
+.gfp .gfc-answer:hover:not([aria-disabled=true]){background:${INK};color:${PAPER}}
+.gfp .gfc-answer[aria-disabled=true]{background:none;box-shadow:0 0 0 1.5px ${inkVeil(0.35)};color:${INK_SOFT};text-decoration:line-through}
 .gfc-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:22px}
 .gfc-step{display:flex;align-items:center;gap:6px}
 .gfc-foot>b{font-weight:700}

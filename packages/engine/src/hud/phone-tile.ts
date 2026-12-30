@@ -36,7 +36,7 @@ export interface PhoneTile {
 
 /** With the bar's own gap, enough to read as "and this" rather than as an eighth slot. */
 const GAP_PX = 8;
-const TINT = 'rgba(214,196,150,0.45)';
+const TINT = '#f3e6c0';
 
 const TILE_STYLE = [
   'position:relative',

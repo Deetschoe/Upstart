@@ -36,6 +36,7 @@
 
 import { uiSound } from '../audio/ui-sound.js';
 import type { Keyboard, MoveIntent } from '../input/keyboard.js';
+import { BRIDGE, INK, PAPER, paperVeil, PARK } from './paper.js';
 
 /** How a printed line reads: what the player said, what the game answered, what went wrong. */
 export type ChatTone = 'say' | 'system' | 'error';
@@ -164,9 +165,9 @@ const LOG_LINGER_MS = 6000;
 const MAX_MESSAGE_CHARS = 140;
 
 const TONE_COLOUR: Readonly<Record<ChatTone, string>> = Object.freeze({
-  say: '#e8edf7',
-  system: '#8fbcbb',
-  error: '#e0574f',
+  say: INK,
+  system: PARK,
+  error: BRIDGE,
 });
 
 /**
@@ -277,7 +278,8 @@ const LOG_STYLE = [
 const LINE_STYLE = [
   'padding:3px 9px',
   'border-radius:5px',
-  'background:rgba(10,14,22,0.62)',
+  'text-shadow:none',
+  `background:${paperVeil(0.9)}`,
   'max-width:100%',
   'overflow-wrap:anywhere',
   'white-space:pre-wrap',
@@ -297,10 +299,10 @@ const FIELD_STYLE = [
   'border:none',
   'border-radius:6px',
   'outline:none',
-  'background:rgba(10,14,22,0.84)',
-  'box-shadow:inset 0 0 0 1px rgba(232,237,247,0.28)',
-  'color:#e8edf7',
-  'caret-color:#8fbcbb',
+  `background:${PAPER}`,
+  `box-shadow:0 0 0 1.5px ${INK}`,
+  `color:${INK}`,
+  `caret-color:${BRIDGE}`,
   'font:inherit',
   'pointer-events:auto',
   'user-select:text',

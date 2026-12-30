@@ -64,11 +64,13 @@ export type {
   SharedVehicles,
   VehicleNetPort,
 } from './runtime/runtime.js';
+export type { InviteLink } from './ui/invite-card.js';
 export type { PauseEntry } from './ui/pause-menu.js';
 export type { Company } from './runtime/company.js';
 export { createNameTags } from './net/name-tags.js';
 export type { NameTags } from './net/name-tags.js';
 export { icon } from './ui/icons.js';
+export { BRIDGE, INK, inkVeil, PAPER, paperVeil, PARK } from './ui/paper.js';
 
 export {
   MAX_VISIBLE_REMOTE_PLAYERS,
