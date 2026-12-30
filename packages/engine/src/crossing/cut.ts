@@ -13,6 +13,7 @@ import {
   Vector3,
 } from 'three';
 
+import type { Building } from '../sights/scene.js';
 import { markParts } from '../world/sf-parts.js';
 
 /** Four corners east and south, clockwise or not, that bulge nowhere inwards. */
@@ -27,6 +28,8 @@ interface Corner {
 }
 
 const THIN_M2 = 1e-5;
+/** Corners looked at between two chances to stop. Divisible by three. */
+const BREATH = 6000;
 
 function areaOf(piece: readonly Corner[]): number {
   let sum = 0;
@@ -93,12 +96,12 @@ function outside(piece: readonly Corner[], hole: Hole): readonly (readonly Corne
  * @param isKept By the number of a triangle's first corner: whether it stays whatever it covers.
  * @returns The same city with the holes in it, `null` where nothing was in them.
  */
-export function cutOut(
+export function* cutting(
   whole: BufferGeometry,
   toWorld: Matrix4,
   holes: readonly Hole[],
   isKept: (corner: number) => boolean,
-): BufferGeometry | null {
+): Building<BufferGeometry | null> {
   const position = whole.getAttribute('position');
   const index = whole.getIndex();
   const count = index?.count ?? position.count;
@@ -120,6 +123,7 @@ export function cutOut(
     at.fromBufferAttribute(position, i).applyMatrix4(toWorld);
     placeX[i] = at.x;
     placeZ[i] = at.z;
+    if (i % BREATH === BREATH - 1) yield;
   }
 
   const kept: number[] = [];
@@ -127,6 +131,7 @@ export function cutOut(
   const made: { readonly of: readonly [number, number, number]; readonly share: Share }[] = [];
   let isCut = false;
   for (let i = 0; i + 2 < count; i += 3) {
+    if (i % BREATH === 0) yield;
     const of = [0, 1, 2].map((n) => index?.getX(i + n) ?? i + n) as [number, number, number];
     const xs = of.map((corner) => placeX[corner] ?? 0) as [number, number, number];
     const zs = of.map((corner) => placeZ[corner] ?? 0) as [number, number, number];
@@ -165,6 +170,7 @@ export function cutOut(
     }
   }
   if (!isCut) return null;
+  yield;
 
   const cut = new BufferGeometry();
   const corners = position.count + made.length;
@@ -191,6 +197,7 @@ export function cutOut(
       }
     });
     cut.setAttribute(name, next);
+    yield;
   }
   cut.setIndex(
     new BufferAttribute(corners > 65535 ? new Uint32Array(kept) : new Uint16Array(kept), 1),
@@ -199,4 +206,13 @@ export function cutOut(
   cut.boundingBox = whole.boundingBox?.clone() ?? null;
   cut.boundingSphere = whole.boundingSphere?.clone() ?? null;
   return cut;
+}
+
+/** The same in one go. */
+export function cutOut(...asked: Parameters<typeof cutting>): BufferGeometry | null {
+  const job = cutting(...asked);
+  for (;;) {
+    const piece = job.next();
+    if (piece.done === true) return piece.value;
+  }
 }

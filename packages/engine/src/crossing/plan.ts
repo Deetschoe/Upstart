@@ -234,13 +234,15 @@ export interface WayPoint {
 
 /** `s` in metres and the height of the floor. The road is ten parts under it at the middle. */
 const FLOOR: readonly (readonly [number, number])[] = Object.freeze([
-  [0, 31.45], [3, 31.88], [7.5, 32.24], [12, 32.55], [18, 32.95], [21, 33.24], [66, 39.55],
-  [72, 39.86], [97, 40.32], [114, 40.27], [117, 40.8], [120, 41.22], [123, 41.7], [126, 41.95],
-  [129, 42.02],
+  [0, 31.1], [11, 32.08], [14, 32.44], [18, 32.95], [21, 33.24], [66, 39.55],
+  [72, 39.86], [97, 40.32], [114, 40.24], [117, 40.68], [120, 41.06], [123, 41.45], [126, 41.76],
+  [129, 41.84],
 ] as const); // prettier-ignore
 
 /** Metres along the way where the steel begins and ends. */
-export const SPAN = Object.freeze({ from: 72, to: 112 });
+export const SPAN = Object.freeze({ from: 64, to: 112 });
+/** It begins behind the pavement of Utah Street, so many metres along. */
+export const FOOT_S = 11;
 /** Where there is a railing. Before and after it one is on the ground. */
 export const RAIL = Object.freeze({ from: 19, to: 119 });
 /** From the middle of the floor to the railing, and to the edge of the slab. */
@@ -318,6 +320,22 @@ export function onWay(s: number, off = 0): { x: number; y: number; z: number; he
   };
 }
 
+const asked: OnRoad = { s: 0, u: 0 };
+
+/** The eight lanes and their shoulders, where the way may well be overhead. No place for walkers. */
+export function onFreeway(x: number, z: number): boolean {
+  if (Math.abs(x - SITE.x) > 160 || Math.abs(z - SITE.z) > 320) return false;
+  const at = locate(x, z, asked);
+  return at !== null && isLaid(at) && at.u > ROAD.west - 0.5 && at.u < ROAD.east + 0.5;
+}
+
+/** Metres from a place to the middle of the bridge or of its ramp. */
+export function awayFromWay(x: number, z: number): number {
+  let least = Infinity;
+  for (const at of WAY.slice(FOOT_S)) least = Math.min(least, Math.hypot(at.x - x, at.z - z));
+  return least;
+}
+
 /** A floor of the bridge at a place: how high, and how far along. */
 export interface Floor {
   y: number;
@@ -336,7 +354,7 @@ export function floorAt(x: number, z: number, y: number, out: Floor): Floor | nu
   if (x < WAY_BOX.minX || x > WAY_BOX.maxX || z < WAY_BOX.minZ || z > WAY_BOX.maxZ) return null;
   let found = false;
   let bestOff = Infinity;
-  for (let i = 0; i + 1 < WAY.length; i += 1) {
+  for (let i = FOOT_S; i + 1 < WAY.length; i += 1) {
     const [a, b] = [WAY[i], WAY[i + 1]];
     if (a === undefined || b === undefined) break;
     const [dx, dz] = [b.x - a.x, b.z - a.z];

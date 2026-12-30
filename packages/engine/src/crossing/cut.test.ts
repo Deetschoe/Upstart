@@ -19,7 +19,11 @@ function slope(): BufferGeometry {
 }
 
 /** What is left, seen from above, and whether each corner still lies on the slope. */
-function measure(ground: BufferGeometry): { m2: number; isTrue: boolean; hits(x: number, z: number): number } {
+function measure(ground: BufferGeometry): {
+  m2: number;
+  isTrue: boolean;
+  hits(x: number, z: number): number;
+} {
   const position = ground.getAttribute('position');
   const paint = ground.getAttribute('paint');
   const index = ground.getIndex();

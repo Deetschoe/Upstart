@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
 import { NODE, layCutting, roadY } from './ground.js';
-import { LAID, ROAD, STATIONS, WAY, between, endsOf, floorAt, onWay, placeAt, type Floor } from './plan.js';
+import {
+  FOOT_S,
+  LAID,
+  ROAD,
+  STATIONS,
+  WAY,
+  between,
+  endsOf,
+  floorAt,
+  onFreeway,
+  onWay,
+  placeAt,
+  type Floor,
+} from './plan.js';
 
 /** About what the city has under all of this. */
 const CITY = [[1640, 27.4], [1740, 32], [1786, 34], [1830, 36.4], [2130, 36.6]] as const; // prettier-ignore
@@ -13,7 +26,11 @@ describe('the ground in the cutting', () => {
   it('meets the city at both lines beside it', () => {
     for (let i = LAID.from; i < LAID.to; i += 1) {
       const [ax, az, bx, bz] = endsOf(i);
-      for (const [x, z] of [[ax, az], [bx, bz]] as const) { // prettier-ignore
+      for (const [x, z] of [
+        [ax, az],
+        [bx, bz],
+      ] as const) {
+        // prettier-ignore
         expect(Math.abs((cutting.heightAt(x, z) ?? hill(x, z)) - hill(x, z))).toBeLessThan(0.05);
       }
     }
@@ -44,11 +61,21 @@ describe('the ground in the cutting', () => {
   });
 });
 
+describe('the freeway', () => {
+  it('is known as one before anything is laid, and ends where the banks begin', () => {
+    expect(onFreeway(...placeAt(56, 0))).toBe(true);
+    expect(onFreeway(...placeAt(40, -17))).toBe(true);
+    expect(onFreeway(...placeAt(56, 24))).toBe(false);
+    expect(onFreeway(...placeAt(56, -25))).toBe(false);
+    expect(onFreeway(0, 0)).toBe(false);
+  });
+});
+
 describe('the way over the freeway', () => {
   const floor: Floor = { s: 0, off: 0, y: 0 };
   it('climbs without a step and is high enough over the cars', () => {
     let before: number | null = null;
-    for (let s = 0.2; s < WAY.length - 1.2; s += 0.5) {
+    for (let s = FOOT_S + 0.2; s < WAY.length - 1.2; s += 0.5) {
       const { x, y, z } = onWay(s);
       const at = floorAt(x, z, y, floor);
       if (at === null) throw new Error(`no floor at ${String(s)}`);
