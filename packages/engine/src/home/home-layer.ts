@@ -27,7 +27,6 @@ import { wantedStars } from '../wanted/bus.js';
 import { createFallingAsleep } from './falling-asleep.js';
 import { HINGE } from './bathroom.js';
 import { AT_WINDOW, BEDSIDE, buildFlat, PILLOW } from './flat.js';
-import { HOME_CODE } from './keypad.js';
 import { createKeypadPanel } from './keypad-panel.js';
 import { createOwnClock, isBedtime } from './own-clock.js';
 import { HOME_PIN } from './pin.js';
@@ -86,8 +85,7 @@ interface Inside {
 type Offer = 'keypad' | 'street' | 'up' | 'down' | 'bed' | 'window';
 
 const PROMPTS: Readonly<Record<Exclude<Offer, 'bed'>, string>> = Object.freeze({
-  // It is meant to be read before the keys come up.
-  keypad: `to enter Home, code ${HOME_CODE}`,
+  keypad: 'to enter Home',
   street: 'to go outside',
   up: 'to go in',
   down: 'to go to the stairs',

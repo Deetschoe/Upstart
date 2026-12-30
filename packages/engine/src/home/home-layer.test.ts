@@ -155,8 +155,8 @@ describe('the way home', () => {
   it('is a code at the street door, two flights of stairs and a door at the top', () => {
     const { layer, step, press, stand, player, meshes, origin } = createBench();
     step();
-    // Whoever stands here knows that this is a door, and what it wants.
-    expect(layer.prompt?.()).toBe('to enter Home, code 1234');
+    // Whoever stands here knows that this is a door. The code is not for the whole street.
+    expect(layer.prompt?.()).toBe('to enter Home');
     press();
     expect(pads.open).toBe(1);
     expect(layer.busy).toBe(true);

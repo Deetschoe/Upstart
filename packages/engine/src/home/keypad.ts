@@ -1,9 +1,9 @@
 /**
  * The lock of a street door: four digits, tried as soon as the fourth is down.
  *
- * It remembers nothing. Whoever comes home types them, every time, as one does. They are no
- * secret either: the prompt at the door says them, so does a note beside the keys, and the key
- * to press next glows.
+ * It remembers nothing. Whoever comes home types them, every time, as one does. Nothing at the
+ * door says them, because the whole street would read along: they are in a message on the phone.
+ * The key to press next glows only once a try was wrong.
  */
 
 /** Everybody in the house has the same, and the landlady texts it to whoever moves in. */
@@ -57,9 +57,10 @@ export function pressKeypad(
 export const settleKeypad = (state: KeypadState): KeypadState =>
   state.light === 'wrong' ? { ...state, typed: '', light: 'idle' } : state;
 
-/** The key that gets one closer to being in: the one that glows. `null` once it is open. */
-export function nextKey({ typed, light }: KeypadState, code: string = HOME_CODE): KeypadKey | null {
-  if (light === 'open') return null;
+/** The key that glows, as it gets one closer to being in. `null` before a wrong try and once open. */
+export function nextKey(state: KeypadState, code: string = HOME_CODE): KeypadKey | null {
+  const { typed, light, wrong } = state;
+  if (wrong === 0 || light === 'open') return null;
   // After a wrong try the next digit is the first of a new one.
   const before = light === 'wrong' ? '' : typed;
   if (!code.startsWith(before)) return 'clear';

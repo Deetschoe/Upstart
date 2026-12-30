@@ -1,7 +1,7 @@
 /**
  * The keypad beside the residents' door, held up to the face: a steel plate with twelve keys that
- * go down and a small red or green light. Somebody has taped the code up beside it, and the key
- * to press next glows, so that nobody has to know anything to come home.
+ * go down and a small red or green light. The code is in the landlady's message on the phone. After a
+ * wrong try the key to press next glows, so that nobody is left standing outside.
  */
 
 import { el, openPanel, type PlacePanel } from '../places/panel.js';
@@ -35,18 +35,13 @@ const STYLE = `
 .ghk .ghk-key[data-down],.ghk .ghk-key:active{transform:translateY(5px);box-shadow:0 1px 0 #7b8384,0 2px 1px 1px #434a4b,inset 0 2px 4px rgba(0,0,0,.25);background:linear-gradient(#ffeec6,#e8d5a5)}
 .ghk .ghk-key:focus-visible,.ghk[data-menu-device=pad] .ghk-key:focus,.ghk[data-menu-device=keyboard] .ghk-key:focus{outline:3px solid #ffc45e;outline-offset:4px}
 .ghk-key svg{position:absolute;inset:0;margin:auto;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.ghk-tape{position:absolute;left:50%;top:-13px;width:58px;height:24px;margin-left:-29px;transform:rotate(-3deg);background:rgba(238,232,208,.72);box-shadow:0 1px 2px rgba(0,0,0,.18)}
-.ghk-note{position:absolute;left:calc(100% + 26px);top:92px;width:136px;height:132px;display:grid;place-items:center;transform:rotate(5deg);background:linear-gradient(178deg,#f2d95c,#fbe983 22%,#f9e574);color:#273a68;font:700 45px/1 'Marker Felt','Segoe Print','Chalkboard SE',cursive;letter-spacing:.03em;box-shadow:0 1px 1px rgba(0,0,0,.25),6px 14px 18px rgba(0,0,0,.34);border-bottom-right-radius:26px 7px}
-@media (max-width:700px){.ghk-note{left:auto;right:-14px;top:-76px;width:112px;height:92px;font-size:36px}}
 @media (max-height:560px){.ghk-plate{zoom:.72}}
 @media (prefers-reduced-motion:no-preference){
 .ghk-plate{animation:ghk-in .16s ease-out}
-.ghk-note{animation:ghk-note .3s .1s cubic-bezier(.2,1.3,.5,1) backwards}
 .ghk .ghk-key[data-next]:not([data-down]){animation:ghk-next 1.5s ease-in-out infinite}
 }
 .ghk-shake{animation:ghk-shake .36s ease-in-out}
 @keyframes ghk-in{from{opacity:0;transform:scale(.9)}}
-@keyframes ghk-note{from{opacity:0;transform:rotate(-9deg) translateY(-26px) scale(1.15)}}
 @keyframes ghk-next{50%{box-shadow:0 6px 0 #a88444,0 7px 1px 1px #434a4b,0 10px 9px rgba(0,0,0,.3),0 0 9px 1px rgba(255,190,80,.35),inset 0 1px 0 #fff}}
 @keyframes ghk-shake{15%{transform:translateX(-9px)}35%{transform:translateX(8px)}55%{transform:translateX(-6px)}75%{transform:translateX(4px)}}
 `;
@@ -113,12 +108,9 @@ export function createKeypadPanel(options: KeypadPanelOptions): PlacePanel {
   const keys = el('div', 'ghk-keys');
   const buttons = new Map(KEYPAD_KEYS.map((key) => [key, keyButton(key)]));
   keys.append(...buttons.values());
-  // Read out with the panel, for whoever does not see it.
-  const note = el('div', 'ghk-note', HOME_CODE);
-  note.append(el('span', 'ghk-tape'));
-  plate.append(strip, keys, note);
+  plate.append(strip, keys);
 
-  const frame = openPanel(host, `Keypad at the street door. The code is ${HOME_CODE}`, 'ghk', {
+  const frame = openPanel(host, 'Keypad at the street door', 'ghk', {
     onBack: onClose,
     // The keys make their own.
     sound: (kind) => {

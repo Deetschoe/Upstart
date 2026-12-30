@@ -40,10 +40,15 @@ describe('the lock of the street door', () => {
     expect(pressKeypad(type(HOME_CODE), '5').light).toBe('open');
   });
 
-  it('leads whoever follows the glowing key inside, wherever they start from', () => {
-    expect(nextKey(FRESH_KEYPAD)).toBe('1');
+  it('gives nothing away before a wrong try', () => {
+    for (const start of ['', '1', '12', '19']) expect(nextKey(type(start))).toBeNull();
+  });
+
+  it('then leads whoever follows the glowing key inside, wherever they start from', () => {
+    const again = settleKeypad(type('1235'));
+    expect(nextKey(again)).toBe('1');
     for (const start of ['', '1', '12', '19', '0000', '77']) {
-      let state = type(start);
+      let state = type(start, again);
       for (let presses = 0; presses < 5; presses += 1) {
         const key = nextKey(state);
         if (key !== null) state = pressKeypad(state, key);
@@ -54,7 +59,7 @@ describe('the lock of the street door', () => {
   });
 
   it('asks for a clean start once a digit is wrong', () => {
-    expect(nextKey(type('13'))).toBe('clear');
+    expect(nextKey(type('13', settleKeypad(type('1235'))))).toBe('clear');
     expect(nextKey(type('1235'))).toBe('1');
   });
 

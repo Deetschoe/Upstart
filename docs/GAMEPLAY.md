@@ -2165,8 +2165,8 @@ the airport ask for particular people through `host.stage`.
 A house with bays on Valencia Street, the same place in Online Mode and Story Mode
 (`packages/engine/src/home/`). Whoever chose another Home on the map keeps it.
 
-- **The door** wants a code, and the game says which: **1234**. It is in the prompt at the door, on the note
-  over the lock and on the one taped beside the keys, and the key to press next glows. The keypad is as
+- **The door** wants a code, **1234**. Nothing outside shows it: it is in the landlady's message on the phone.
+  After a wrong try the key to press next glows. The keypad is as
   large as the screen while it is used, with keys, mouse or pad, and asks every time.
 - **Two flights of stairs** lead to the flat on the third floor. The fire escape at the bay window is the
   quick way down. Missed rent leaves less in the flat (`home/flat.ts`).

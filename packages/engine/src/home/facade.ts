@@ -23,8 +23,6 @@ const STONE = 0xa8a297;
 const STEEL = 0x8f979b;
 const LIT = 0xffd9a0;
 const KEYS = 0x9fe8d8;
-const PAPER = 0xf9e06a;
-const INK = 0x273a68;
 const IRON = 0x25272b;
 const LEAVES = 0x4f8a4c;
 
@@ -32,22 +30,6 @@ const LEAVES = 0x4f8a4c;
 const GROUND_M = 4.1;
 const PARAPET_M = 0.95;
 const COLUMNS = 3;
-/** 1234 in somebody's hand, as strokes from corner to corner: `u` over the note, `v` up it. */
-const CODE_STROKES: readonly (readonly [number, number, number, number])[] = Object.freeze([
-  [0.09, 0.66, 0.15, 0.82],
-  [0.15, 0.82, 0.14, 0.18],
-  [0.28, 0.68, 0.36, 0.82],
-  [0.36, 0.82, 0.44, 0.66],
-  [0.44, 0.66, 0.28, 0.2],
-  [0.28, 0.2, 0.46, 0.22],
-  [0.53, 0.8, 0.68, 0.78],
-  [0.68, 0.78, 0.6, 0.54],
-  [0.6, 0.54, 0.69, 0.36],
-  [0.69, 0.36, 0.53, 0.2],
-  [0.8, 0.82, 0.76, 0.44],
-  [0.76, 0.44, 0.94, 0.46],
-  [0.88, 0.72, 0.87, 0.16],
-]);
 /** Half of a bay at the wall and at its face, and how far that stands out. */
 const BAY = Object.freeze({ half: 1.34, inner: 0.8, out: 0.86 });
 
@@ -267,27 +249,6 @@ export function drawHome(shape: Shape, house: House, at: At, facing: number): vo
     box(middle + 0.8, 2.3, 0.4, 0.26, 0.07, 0.26, TIMBER);
     box(middle + 0.8, 1.94, 0.4, 0.24, 0.05, 0.24, TIMBER);
     keypad(middle + KEYPAD.along);
-    note(middle + KEYPAD.along);
-  }
-
-  /** Over the keys, so that the code is read from the pavement before anybody asks for it. */
-  function note(along: number): void {
-    const [w, h, y] = [0.4, 0.22, KEYPAD.y + 0.25];
-    box(along, y, 0.34, w, h, 0.02, PAPER, SKIN.sign);
-    const pen = 0.011;
-    for (const [u0, v0, u1, v1] of CODE_STROKES) {
-      const [x0, y0] = [along + (u0 - 0.5) * w, y + v0 * h];
-      const [x1, y1] = [along + (u1 - 0.5) * w, y + v1 * h];
-      const long = Math.hypot(x1 - x0, y1 - y0);
-      const [dx, dy] = [((x1 - x0) / long) * pen, ((y1 - y0) / long) * pen];
-      shape.quad(
-        point(x0 - dx + dy, y0 - dy - dx, 0.368),
-        point(x1 + dx + dy, y1 + dy - dx, 0.368),
-        point(x1 + dx - dy, y1 + dy + dx, 0.368),
-        point(x0 - dx - dy, y0 - dy + dx, 0.368),
-        INK,
-      );
-    }
   }
 
   function keypad(along: number): void {
