@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DOORS } from '../places/doors.js';
 import { SF_SURFACE } from '../render/sf-shader.js';
-import { planFurniture, type Doorway, type DrawnCity } from './sf-furniture-plan.js';
+import { isOnTar, planFurniture, type Doorway, type DrawnCity } from './sf-furniture-plan.js';
 import { decodeFurniture, SF_FURNITURE, type FurnitureItem } from './sf-furniture.js';
 import { decodeSfGround } from './sf-ground.js';
 import { FLAG_CM, MOUTH_ZERO_M, ROAD_FLAG } from './sf-roads.js';
@@ -145,6 +145,13 @@ describe('planFurniture', () => {
         expect(Math.hypot(tree.x - other.x, tree.z - other.z)).toBeGreaterThanOrEqual(4.6);
       }
     });
+  });
+
+  it('leaves out what stands well in the road, and not what stands at its kerb', () => {
+    const isRoad = (x: number): boolean => Math.abs(x) < HALF_M;
+    expect(isOnTar(isRoad, 0, 0)).toBe(true);
+    expect(isOnTar(isRoad, HALF_M - 0.5, 0)).toBe(false);
+    expect(isOnTar(isRoad, HALF_M + 0.5, 0)).toBe(false);
   });
 
   it('comes to the same every time', () => {

@@ -62,11 +62,18 @@ const vite = await createServer({
 });
 try {
   const load = (path) => vite.ssrLoadModule(`/packages/engine/src/${path}`);
-  const { planFurniture } = await load('world/sf-furniture-plan.ts');
+  const { isOnTar, planFurniture } = await load('world/sf-furniture-plan.ts');
   const { plantYards } = await load('outer/bake/yard-trees.ts');
   const codec = await load('world/sf-furniture.ts');
   const { isKeptBare, isTreeless } = await load('outer/areas/index.ts');
   const { boxOf, isInBox, squareAt, squareName } = await load('outer/ground.ts');
+  const { decodeSfGround } = await load('world/sf-ground.ts');
+  const { wholeGround } = await load('outer/whole-ground.ts');
+  const bufferOf = async (path) => new Uint8Array(await readFile(join(ROOT, path))).buffer;
+  const { isRoad } = await wholeGround(
+    await decodeSfGround(await bufferOf('content/sf/ground.bin')),
+    (name) => bufferOf(`${FOLDER}/${name}`),
+  );
   const { squares } = JSON.parse(await readFile(join(ROOT, FOLDER, 'index.json'), 'utf8'));
 
   const { streetTree, parkTree, cypress } = codec.SF_FURNITURE;
@@ -100,6 +107,7 @@ try {
       if (box === undefined || !isInBox(box, item.x, item.z)) continue;
       if (isKeptBare(item.x, item.z) || !standing.hasRoomFor(item)) continue;
       if (trees.has(item.kind) && isTreeless(item.x, item.z)) continue;
+      if (isOnTar(isRoad, item.x, item.z)) continue;
       placed.push(item);
     }
     for (const item of placed) standing.add(item);

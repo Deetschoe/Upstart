@@ -15,6 +15,7 @@ import { inPark as inAlamoSquare, isMapped, PLANTED } from '../alamo/trees.js';
 import { woodsAt } from '../park/park-plan.js';
 import { SF_SURFACE } from '../render/sf-shader.js';
 import { chanceAt, SF_FURNITURE, type FurnitureItem } from './sf-furniture.js';
+import { isOpenLawn } from './open-lawns.js';
 import { FORECOURT } from './sf-land-map.js';
 import { FLAG_CM, MOUTH_ZERO_M, ROAD_FLAG } from './sf-roads.js';
 
@@ -64,6 +65,8 @@ const SHOP_CLEAR_M = 3;
 /** Out from a door, and past its jambs to either side. */
 const DOOR_OUT_M = 6;
 const DOOR_SIDE_M = 1.6;
+/** The mask of the roads is in cells of two metres, and a kerb goes through some of them. */
+const ON_TAR_M = 1;
 const START_CLEAR_M = 9;
 
 /** The shader lights the kerbs in pools this far apart, first one side and then the other. */
@@ -488,6 +491,7 @@ export function planFurniture(
     const spot = steppedOff(edge, 0.55);
     if (inAlamoSquare(spot.x, spot.z)) return;
     if (!isFree(spot.x, spot.z, 0.15, 1.5) || site.has(spot.x, spot.z, 0.2, PATH)) return;
+    if (isInUse(site.landAt(spot.x, spot.z))) return;
     if (standing.near(spot.x, spot.z, 22, isLamp)) return;
     put(SF_FURNITURE.lamp, spot, spot.toRoadRad);
   });
@@ -495,6 +499,7 @@ export function planFurniture(
     const spot = steppedOff(edge, 0.9);
     if (inAlamoSquare(spot.x, spot.z)) return;
     if (!isFree(spot.x, spot.z, 0.7, 1.5) || site.has(spot.x, spot.z, 0.45, PATH)) return;
+    if (isInUse(site.landAt(spot.x, spot.z))) return;
     if (standing.near(spot.x, spot.z, 9)) return;
     if (chanceAt(spot.x, spot.z, 11) < 0.75) put(SF_FURNITURE.bench, spot, spot.toRoadRad);
     else put(SF_FURNITURE.bin, spot, spot.toRoadRad);
@@ -590,7 +595,7 @@ function plantLand(city: DrawnCity, site: Site): readonly Planted[] {
         else if (chance < 0.23) plants.push({ kind: SF_FURNITURE.bench, x, z, headingRad });
         continue;
       }
-      if (!isGreen(land) || site.has(x, z, 1.2, PATH)) continue;
+      if (!isGreen(land) || site.has(x, z, 1.2, PATH) || isOpenLawn(x, z)) continue;
       const ring = [0, 1, 2, 3, 4, 5, 6, 7].map((turn) => (turn * Math.PI) / 4);
       const beside = (radiusM: number): number =>
         ring.filter(
@@ -615,6 +620,30 @@ function plantLand(city: DrawnCity, site: Site): readonly Planted[] {
     }
   }
   return plants;
+}
+
+/**
+ * Whether a spot is out in the road, by the ground people walk on. A plan sees the streets of its
+ * own squares alone, and at the edge of the model it would plant the ones beyond.
+ */
+export function isOnTar(isRoad: (x: number, z: number) => boolean, x: number, z: number): boolean {
+  return (
+    isRoad(x, z) &&
+    isRoad(x - ON_TAR_M, z) &&
+    isRoad(x + ON_TAR_M, z) &&
+    isRoad(x, z - ON_TAR_M) &&
+    isRoad(x, z + ON_TAR_M)
+  );
+}
+
+/** A court, a car park, a playground or a pond: a path goes by it, and its lamps stand elsewhere. */
+function isInUse(land: number): boolean {
+  return (
+    land === SF_SURFACE.pitch ||
+    land === SF_SURFACE.parking ||
+    land === SF_SURFACE.play ||
+    land === SF_SURFACE.pond
+  );
 }
 
 function isGreen(land: number): boolean {
