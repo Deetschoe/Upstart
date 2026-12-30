@@ -291,7 +291,9 @@ same frame (`squares.ts`, `cut.ts`). `solids.ts` is what stops whom at which hei
 **The freeways on columns are `freeway/`**: the skyway from US-101 to the Bay Bridge, I-280 to King Street, the Central
 Freeway to Octavia and their ramps. `plan.ts` is all of it in numbers, without three: 24 one-way roads by station and metres
 across, with columns, joints and signs. `scripts/freeway/lay.mjs` lays the lines (`lines.ts`) and the lots below
-(`lots-laid.ts`) from OpenStreetMap, the ground and the houses, and both are committed. `below.ts` takes the flat motorway and
+(`lots-laid.ts`) from OpenStreetMap, the ground and the houses, and both are committed. `decks.mjs` there says which edge
+has a wall: a merge is open until the ramp runs out, and gets a station at that spot. `noses.ts` puts barrels only where a way
+really leaves (`edges.test.ts`). `below.ts` takes the flat motorway and
 the few houses in the way out of the model when that is baked. `spans.ts` is the decks and what is seen of them from afar,
 `under.ts` the lots, fences, murals and masts, fetched and built by `near-freeway.ts`; `underside.ts` lights the ceilings by what is
 under them. **There are two floors**, so whoever asks for the ground says from where: `aloft.ts` holds the level that is asked
