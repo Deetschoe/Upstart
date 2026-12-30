@@ -774,6 +774,15 @@ Built since Phase 0, and therefore no longer deferred:
   At night the lower half of the second one is warm, for lamplight off the pavement: without it the
   people in the street are darker than the street.
   No picture, pass or light was added.
+- **Cars with a surface.** `render/car-finish.ts` works out lacquer, chrome, lamp glass, tyres, dust
+  and wear per pixel, inside `car-body` and `car-glass`. A vertex says what it is made of with one
+  number, `finish`; people and street furniture share the material, read 0 and stay as they were.
+  What the lacquer mirrors is the painted sky's own colours and a made-up row of roofs, so there is
+  no texture, no pass and no extra material or draw call. Each pattern turns into its own average
+  before its lines are a pixel wide. How old a car is comes from its `look` and travels in the alpha
+  of its batch colour, which solid bodywork has no other use for. The other look takes the painted
+  mirror out and puts its own in. The numbers on the plates begin their letters with I, O or Q,
+  which California never does, and are drawn within 26 m.
 - **The picture's last step.** `render/film.ts` draws the world into a target instead of the canvas,
   spreads what is bright (lit windows, lamps, headlights) and puts one colour grade over it: six
   screen triangles, nothing drawn twice, and no `EffectComposer`. At night the tar is damp:

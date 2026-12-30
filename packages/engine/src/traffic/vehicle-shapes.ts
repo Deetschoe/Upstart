@@ -414,8 +414,8 @@ const PLATE_HALF_M = 0.165;
  * Three letters among digits, as California has them. The state never starts the three with an I, an
  * O or a Q, which could be read as numbers, so none of these is on a real car.
  */
-const NUMBERS = Object.freeze([
-  '7MOAT42',
+export const NUMBERS = Object.freeze([
+  '7OWN042',
   '8OAK316',
   '6INK204',
   '9OWL125',

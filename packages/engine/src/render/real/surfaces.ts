@@ -306,7 +306,8 @@ export function realFragment(original: string, stuff: Stuff): string {
     // One mirror is enough, and this one knows which houses stand there.
     text = replaced(replaced(text, PRINTED_COAT, ''), PRINTED_GLASS, '');
     const flat = 'inverseTransformDirection(normal, viewMatrix)';
-    const coat = text.includes('float carShine') ? gloss('carShine', `carCrown(${flat})`) : gloss('1.0', flat);
+    const isBody = text.includes('float carShine');
+    const coat = isBody ? gloss('1.6 * carShine', `carCrown(${flat})`) : gloss('2.4', flat);
     text = text.replace('#include <opaque_fragment>', coat);
   }
   if (stuff === 'street') {
