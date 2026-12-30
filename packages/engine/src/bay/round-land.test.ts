@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { FOOT_Z } from '../outer/ground.js';
 import { mapScreenX, mapScreenY, mapViewFor } from '../ui/map-view.js';
 
 import { ROUND_BOUNDS } from './map-data.js';
 import { REACH, reachableNear, readRound } from './round-land.js';
+import { CURL_M, CURLS } from './round-map.js';
 import { paintNames, ROUND_NAMES, type RoundName } from './round-names.js';
 import { stopAt, stopNames, stopPin, STOPS } from './transit.js';
 
@@ -72,6 +74,29 @@ const WIDE = 1400;
 const HIGH = 900;
 const view = mapViewFor({ minX: -9000, maxX: 19_000, minZ: -13_000, maxZ: 5000 }, WIDE, HIGH);
 const SPAN_M = WIDE / view.scale;
+
+describe('the edge of what one can go to', () => {
+  it('takes in the city down to its foot, and west of the airport land nothing south of that', () => {
+    for (const [x, z] of [[-7000, FOOT_Z - 60], [-4000, FOOT_Z - 60], [3900, FOOT_Z - 60], [-3000, FOOT_Z + 60]] as const) {
+      expect(isIn(REACH, x, z), `${String(x)} ${String(z)}`).toBe(true);
+    } // prettier-ignore
+    for (const [x, z] of [[-8000, FOOT_Z + 60], [-5000, FOOT_Z + 60], [-3600, FOOT_Z + 300]] as const) {
+      expect(isIn(REACH, x, z), `${String(x)} ${String(z)}`).toBe(false);
+    } // prettier-ignore
+  });
+
+  it('has no fog drawn on the streets of the city', () => {
+    for (const [x, z, size] of CURLS) {
+      for (const along of [-1.5, -0.75, 0, 0.75, 1.4]) {
+        for (const down of [-0.75, 0, 0.46]) {
+          const [atX, atZ] = [x + along * CURL_M * size, z + down * CURL_M * size];
+          const isOnStreets = atZ < FOOT_Z && isIn(REACH, atX, atZ);
+          expect(isOnStreets, `${String(x)} ${String(z)}`).toBe(false);
+        }
+      }
+    }
+  });
+});
 
 describe('the stops', () => {
   it('are open in the city and coming outside it', () => {

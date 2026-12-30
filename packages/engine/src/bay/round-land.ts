@@ -76,7 +76,7 @@ export const REACH: readonly number[] = Object.freeze([
   coastAt(EAST_COAST, FOOT_Z), FOOT_Z, ...EAST_COAST.filter(isSouth).flat(),
   coastAt(EAST_COAST), SOUTH_COAST_Z, coastAt(WEST_COAST), SOUTH_COAST_Z,
   ...WEST_COAST.filter(isSouth).reverse().flat(),
-  OUTER_BOX.minX, FOOT_Z,
+  coastAt(WEST_COAST, FOOT_Z), FOOT_Z, OUTER_BOX.minX, FOOT_Z,
 ]); // prettier-ignore
 
 /** The side of it where land goes on, along the south: there it fades out. */
