@@ -8,6 +8,7 @@
 
 import type { PlaceBuilder } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
+import { DIVISION, EDGE_M } from '../render/bikeway.js';
 
 /** The hours that look different from up here. */
 export type Hour = 'morning' | 'day' | 'dusk' | 'night';
@@ -322,7 +323,19 @@ export function addView(b: PlaceBuilder, hour: Hour): void {
     };
     line((NEAR_KERB + FAR_KERB) / 2 - 0.12, 0.1, shade(0xf2c14a));
     line((NEAR_KERB + FAR_KERB) / 2 + 0.12, 0.1, shade(0xf2c14a));
-    for (const z of [NEAR_KERB + 2.3, FAR_KERB - 3.9]) line(z, 1.5, shade(0x3f8f63, 0.9));
+    // Divided as the street outside is, from the middle to either kerb.
+    const crown = (NEAR_KERB + FAR_KERB) / 2;
+    const toKerb = (FAR_KERB - NEAR_KERB) / 2 / DIVISION.kerbM;
+    for (const side of [-1, 1] as const) {
+      const stripe = (from: number, to: number, hex: number): void => {
+        const ends = [crown + side * from * toKerb, crown + side * to * toKerb] as const;
+        line(Math.min(...ends), Math.abs(ends[1] - ends[0]), hex);
+      };
+      stripe(DIVISION.bikeM, DIVISION.bikeM + EDGE_M, shade(0xf4f0e6));
+      stripe(DIVISION.bikeM + EDGE_M, DIVISION.bufferM - EDGE_M, shade(0x1f8a50));
+      stripe(DIVISION.bufferM - EDGE_M, DIVISION.bufferM, shade(0xf4f0e6));
+      stripe(DIVISION.parkM - EDGE_M, DIVISION.parkM, shade(0xf4f0e6));
+    }
 
     // Somebody lives up there: tubs of green, a line of washing, and a hut to come up by.
     const addRoofGarden = (x: number, y: number, w: number): void => {
