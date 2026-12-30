@@ -10,6 +10,9 @@ import { FRIEND_ROOM_CAPACITY } from '@upstart/shared';
 import { minutesOfDay } from '../career/day-dial.js';
 import { clamp } from '../core/math.js';
 import { withoutFreeway } from '../crossing/plan.js';
+import { carHeight, isAloft, isUnderDeck } from '../freeway/aloft.js';
+import { reportTown } from '../freeway/let-out.js';
+import { isDeck, withoutDecks } from '../freeway/plan.js';
 import { spacesNear } from '../district/bays.js';
 import { insideM } from '../district/edge.js';
 import { besideRoads } from '../district/roads.js';
@@ -61,6 +64,7 @@ import { loadStreetMap } from '../traffic/street-maps.js';
 import { FREEWAY_JOIN, withRoadLines, type StreetMap } from '../traffic/streets.js';
 import { createTrafficShapes } from '../traffic/vehicle-shapes.js';
 import { policeCars, reportCrime, reportPoliceStreets, wantedStars } from '../wanted/bus.js';
+import { VEHICLES } from '../traffic/vehicles.js';
 import { MOST_POLICE_CARS } from '../wanted/rules.js';
 import type { Blocker } from '../world/blockers.js';
 
@@ -75,6 +79,8 @@ const CAPACITY = 32 + MOST_REAL + MOST_POLICE_CARS + FRIEND_ROOM_CAPACITY;
 const JUMP_M = 60;
 const PEOPLE_EVERY_S = 0.15;
 const PEOPLE_WITHIN_M = 75;
+/** A car from a ramp goes on in a lane that begins within this, metres. */
+const TAKEN_WITHIN_M = 9;
 const ROADS_EVERY_S = 1;
 const WHEELS_WITHIN_M = 140;
 /** Above the street by this much is a roof, not a road. */
@@ -261,9 +267,13 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     return one;
   }
 
+  let isUp = false;
   function gather(frame: WorldFrame): void {
     obstacles.length = 0;
-    const { player, ride, car, bike } = frame;
+    const { player, car, bike } = frame;
+    // Whoever is up on a freeway is in nobody's way down here.
+    isUp = isAloft(player.x, player.y, player.z);
+    const ride = isUp ? null : frame.ride;
     const mayPush = host.mayLend === true;
     const seated =
       ride === null || !mayPush
@@ -277,7 +287,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
             : ownBike;
     if (ride !== null)
       seated?.see(ride.x, ride.z, ride.headingRad, Math.abs(ride.speedMps), 'ride');
-    if (isOnFoot(frame)) {
+    if (!isUp && isOnFoot(frame)) {
       put(
         player.x,
         player.z,
@@ -312,7 +322,8 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
         );
       }
     }
-    if (car !== null && (ride?.kind !== 'car' || ride.loan != null)) {
+    const isCarBelow = car !== null && !isAloft(car.x, carHeight(), car.z);
+    if (isCarBelow && (ride?.kind !== 'car' || ride.loan != null)) {
       ownCar.see(car.x, car.z, car.headingRad, 0, 'car');
       putCar(
         car.x,
@@ -344,6 +355,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       const { x, z, headingRad, spec, speedMps } = other;
       if (ride !== null && ride.loan != null && Math.hypot(ride.x - x, ride.z - z) < 0.5) continue;
       if (Math.hypot(player.x - x, player.z - z) > PEOPLE_WITHIN_M * 2) continue;
+      if (isAloft(x, other.y, z)) continue;
       // Where a friend's car goes is up to the friend, whoever leans on it here.
       const standing = other.id < 0 ? null : standingOf(other);
       standing?.see(x, z, headingRad, speedMps, other);
@@ -397,6 +409,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     streets = null;
     reportCars([]);
     reportPoliceStreets(null);
+    reportTown(null);
     peopleCount = 0;
     pulledOver = null;
     taxi.drop();
@@ -429,12 +442,21 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     const drive = createDrive(graph);
     reportCars(drive.cars);
     if (kind === 'city') {
+      let onDecks: LaneGraph | null = null;
       reportPoliceStreets({
-        graph,
+        get graph() {
+          if (!isUp || map === null) return graph;
+          const { junctions, streets } = map.streets;
+          // Nobody gets there until the player does, and by then most never have.
+          return (onDecks ??= createLaneGraph({ junctions, streets: streets.filter(isDeck) }, { openAt: () => true, isPart: true })); // prettier-ignore
+        },
+        get isUp() {
+          return isUp;
+        },
         traffic: drive.cars,
         obstacles,
         sees: watcher.sees,
-        isOpenRoad,
+        isOpenRoad: (x, z) => isUp || isOpenRoad(x, z),
         confiscate: taking.confiscate,
       });
     }
@@ -442,10 +464,32 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       moveClear(x, z, radiusM, host.footprintsNear(x, z, radiusM), out);
     if (kind === 'city') {
       // Past that a wheel is smaller than a pixel, and the line will do.
+      // Nor under a freeway, where for whoever is up there the deck is the ground.
       drive.ground = (x, z) =>
-        Math.hypot(x - watcher.x, z - watcher.z) < WHEELS_WITHIN_M
+        Math.hypot(x - watcher.x, z - watcher.z) < WHEELS_WITHIN_M && !isUnderDeck(x, z)
           ? (host.wheelAt?.(x, z) ?? null)
           : null;
+      reportTown(({ kind: what, look, x, z, headingRad, mps }) => {
+        const place = nearestLane(graph, x, z, TAKEN_WITHIN_M);
+        if (place === null) return false;
+        const { lane } = place;
+        const s = Math.max(place.s, VEHICLES[what].wheelBaseM + 1.5);
+        const [along, ahead] = [
+          { x: 0, y: 0, z: 0 },
+          { x: 0, y: 0, z: 0 },
+        ];
+        pointAlong(lane, s, along);
+        pointAlong(lane, s + 2, ahead);
+        const cos = Math.sin(headingRad) * (ahead.x - along.x) + Math.cos(headingRad) * (ahead.z - along.z); // prettier-ignore
+        if (
+          cos < 1.2 ||
+          drive.cars.length > CAPACITY - 8 ||
+          !drive.isFree(lane, s, what, obstacles)
+        )
+          return false;
+        drive.add(what, lane, s, look, mps);
+        return true;
+      });
     }
     return {
       world: kind,
@@ -486,7 +530,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       // Not from under somebody in the back seat.
       if (streets === null || (streets.roads !== roads && !taxi.busy)) {
         clear();
-        const laid = map.world === 'city' ? withoutFreeway(map.streets) : map.streets;
+        const laid = map.world === 'city' ? withoutDecks(withoutFreeway(map.streets)) : map.streets; // prettier-ignore
         streets = build(laid, map.world, roads);
         lastX = Infinity;
       }

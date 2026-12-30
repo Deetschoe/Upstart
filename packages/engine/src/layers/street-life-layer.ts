@@ -6,6 +6,7 @@
 import { Vector3 } from 'three';
 
 import type { CueLoop } from '../audio/cue-player.js';
+import { onStreet } from '../freeway/aloft.js';
 import { passingCars } from '../people/presence.js';
 import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
 import { createStreetBatch, type StreetBatch } from '../world/street-batch.js';
@@ -33,9 +34,10 @@ interface Street {
 }
 
 export function createStreetLifeLayer(
-  host: WorldHost,
+  world: WorldHost,
   rng: () => number = Math.random,
 ): WorldLayer {
+  const host = onStreet(world);
   let street: Street | null = null;
   let water: CueLoop | null = null;
   let isHere = false;

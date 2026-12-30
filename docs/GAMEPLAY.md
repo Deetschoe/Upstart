@@ -2315,6 +2315,17 @@ and a boat yard. All of it is open, day and night.
   kayaks on the creek. The anglers at Agua Vista are there at any hour.
 - The docks of the floating homes and of the boat yard can be walked on.
 
+### The freeways
+
+I-80 from US-101 to the Bay Bridge, I-280 to King and 6th Street and the Central Freeway to Octavia stand on columns over the
+city. Every ramp can be driven, up and down, and the streets go through below.
+
+- **The traffic up there is heavy and fast**, in both directions. Its cars brake for whoever is in front of them. A touch from
+  behind costs only the difference in speed.
+- **The Bay Bridge is not open to the player.** Whoever drives out on it finds themselves on the other deck, coming back into the city.
+- **The police come up too**, from behind on the same road.
+- Below are fenced parking lots, a skate park, a dog run and a lot full of self-driving cars. What is parked there cannot be taken.
+
 ### Golden Gate Park
 
 The park can be walked from the Panhandle to the ocean, and its great places are on the map, each with a

@@ -903,7 +903,11 @@ function withoutIslands(network: Network, chains: readonly Chain[]): readonly Ch
   for (const { nodes } of chains) {
     lengths[find(nodes[0]!)]! += lengthOf(nodes.map((node) => network.nodes[node]!));
   }
-  return chains.filter(({ nodes }) => lengths[find(nodes[0]!)]! >= ISLAND_M);
+  // A freeway that comes down from its columns goes on beyond the edge of this map.
+  return chains.filter(
+    ({ nodes, edges }) =>
+      network.edges[edges[0]!]!.kind === 'freeway' || lengths[find(nodes[0]!)]! >= ISLAND_M,
+  );
 }
 
 /** Runs of edges between the nodes where a street ends, meets others or changes direction. */

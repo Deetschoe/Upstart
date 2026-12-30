@@ -150,9 +150,10 @@ export interface Vehicle {
    * `reset` with an argument, and separate from it for the same reason `reset` has no
    * argument: the start pose is where the car belongs and this is where a player has asked
    * for it. Speed, lean and steer all go to zero — a car that arrives carrying the momentum
-   * it had when it was summoned is a car that drives off without you.
+   * it had when it was summoned is a car that drives off without you. `speedMps` is for one that
+   * was driving all along, and only goes on somewhere else.
    */
-  park(x: number, z: number, headingRad: number): void;
+  park(x: number, z: number, headingRad: number, speedMps?: number): void;
   /**
    * Shoved by something else: moved and turned as far as `resolvePose` lets it, and rocked on
    * its springs by `joltRad`. Speed and steering are left as they were.
@@ -327,8 +328,8 @@ export function createVehicle(
       applyPose();
     },
 
-    park(x: number, z: number, headingRad: number): void {
-      state = createVehicleState(x, z, headingRad);
+    park(x: number, z: number, headingRad: number, speedMps = 0): void {
+      state = { ...createVehicleState(x, z, headingRad), speedMps };
       rollRad = 0;
       pitchRad = 0;
       wheelRollRad = 0;

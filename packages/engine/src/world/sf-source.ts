@@ -12,6 +12,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 import { KNOWN_HOUSES } from '../squares/squares-plan.js';
+import { clearDecks, onGround } from '../freeway/below.js';
 import { SLIP_ROAD } from '../traffic/streets.js';
 import { SF_CELL_M, bakeSfHeightfield, bakeSfRoads, type SfHeightfield } from './sf-heightfield.js';
 import { FAR_SLACK, LAND_FLOOR_M, cutLand, groundWalls, sinkWalls } from './sf-cut.js';
@@ -199,6 +200,7 @@ function flattenStreets(
   }
   clearStations(buildings, ways, horizontalScale);
   tidyHouses(buildings, horizontalScale);
+  clearDecks(buildings, horizontalScale, placement);
   const land = ground.geometry;
   settleLand(land, buildings, LAND_FLOOR_M);
   const survey = surveyOf(land);
@@ -302,7 +304,7 @@ export async function prepareSfSource(
 
   const { horizontalScale } = placement;
   const lines = [
-    ...readWays(ways, horizontalScale).filter(
+    ...onGround(readWays(ways, horizontalScale), placement).filter(
       ({ kind, points }) => !ON_FOOT.has(kind) || !isOnRoof(points, placement),
     ),
     slipRoad(placement),

@@ -78,7 +78,7 @@ export interface RemoteVehiclesOptions {
   /** Car roots are parented here. The runtime passes the scene. */
   readonly parent: Object3D;
   /** The street-only probe — a parked car belongs on the road, never on a roof. */
-  readonly groundHeightAt: (x: number, z: number) => number;
+  readonly groundHeightAt: (x: number, z: number, nearY: number) => number;
 }
 
 export interface RemoteVehicles extends RemoteSeatAnchors {
@@ -219,7 +219,7 @@ export function createRemoteVehicles(options: RemoteVehiclesOptions): RemoteVehi
     record.x = x;
     // The stated `y` is advisory everywhere in this game; the street under the car wins.
     // When no tile is resident yet the probe answers 0 and the next sweep corrects it.
-    record.y = groundHeightAt(x, z);
+    record.y = groundHeightAt(x, z, y);
     record.z = z;
     record.headingRad = headingRad;
     record.nextProbeAtMs = 0;
@@ -349,7 +349,7 @@ export function createRemoteVehicles(options: RemoteVehiclesOptions): RemoteVehi
         // Driven cars ride their driver's stream; only parked ones consult the ground.
         if (record.driverId !== null || nowMs < record.nextProbeAtMs) continue;
         record.nextProbeAtMs = nowMs + PARKED_PROBE_INTERVAL_MS;
-        const groundY = groundHeightAt(record.x, record.z);
+        const groundY = groundHeightAt(record.x, record.z, record.y);
         if (groundY !== record.y) {
           record.y = groundY;
           applyPose(record);

@@ -15,8 +15,10 @@ import { gapBetween, type Body, type Touch } from '../traffic/contact.js';
 import { createCar, type Car } from '../traffic/driving.js';
 import { pointAlong, type Lane } from '../traffic/lanes.js';
 import { createBelief } from './belief.js';
+import { atLevel, deckCarsNow, isAloft } from '../freeway/aloft.js';
 import { policeOfficers, policeStreets, reportCrime, type PoliceStreets } from './bus.js';
 import { createPursuer, type Hazard, type Pursuer, type Quarry, type Terrain } from './pursuit.js';
+import { lanesOfTheRoad } from './same-road.js';
 import { MOST_POLICE_CARS, MOST_STARS, WANTED, type Phase } from './rules.js';
 import { isSightClear } from './sight.js';
 import { standOnStreet } from './stand.js';
@@ -59,6 +61,7 @@ export interface PoliceMark {
 /** The middle of the strip, and which way whoever drives into it is going. */
 export interface Blockade {
   readonly x: number;
+  readonly y: number;
   readonly z: number;
   readonly headingRad: number;
 }
@@ -147,6 +150,8 @@ const BLOCK_FAR_M = 230;
 /** From the middle of the strip to the middle of the car beside it. */
 const BESIDE_STRIP_M = STRIP_HALF_M + 2.9;
 const ASIDE_M = 45;
+/** So far above or below, something is on another road. */
+const LEVEL_M = 7;
 const TOUCH_M = 0.25;
 /** A tap while parking is nothing. */
 const RAM_MPS = 5;
@@ -176,6 +181,7 @@ function bodyOf(car: Car, into: Solid): Solid {
 
 interface MutableHazard {
   x: number;
+  y: number;
   z: number;
   radiusM: number;
   vx: number;
@@ -253,12 +259,14 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
     const { suspect } = view;
     const speed = Math.hypot(known.vx, known.vz);
     // Ahead of somebody who is driving off, or it would never be anything but behind them.
-    const lead = suspect.ride === null ? 0 : Math.min(4.5, (speed / 12) * 3);
+    // Not on a freeway, where nobody comes from the front, and faster ones come from behind.
+    const lead = suspect.ride === null || streets.isUp ? 0 : Math.min(4.5, (speed / 12) * 3);
     // Round where they are believed to be: a car that started next to somebody hidden would find them.
     const x = known.x + known.vx * lead;
     const z = known.z + known.vz * lead;
     lanes.length = 0;
-    streets.graph.near(x, z, START_FAR_M, lanes);
+    if (streets.isUp) lanesOfTheRoad(streets.graph, suspect, START_NEAR_M, START_FAR_M, lanes);
+    else streets.graph.near(x, z, START_FAR_M, lanes);
     if (lanes.length === 0) return false;
     for (let i = 0; i < 7; i += 1) {
       const lane = lanes[Math.floor(random() * lanes.length)];
@@ -269,15 +277,16 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
       if (awayM < START_NEAR_M || awayM > START_FAR_M) continue;
       const fromM = Math.hypot(point.x - suspect.x, point.z - suspect.z);
       if (fromM < START_NEAR_M * 0.7) continue;
-      const { x: atX, z: atZ } = point;
-      if (!streets.isOpenRoad(atX, atZ) || isWatched(streets, view, atX, atZ)) continue;
+      const { x: atX, y: atY, z: atZ } = point;
+      if (!streets.isOpenRoad(atX, atZ)) continue;
+      if (atLevel(atY + 1, () => isWatched(streets, view, atX, atZ))) continue;
       if (streets.traffic.some((car) => Math.hypot(car.x - atX, car.z - atZ) < 9)) continue;
       if (cars.some((car) => car !== unit?.car && Math.hypot(car.x - atX, car.z - atZ) < 12)) {
         continue;
       }
       pointAlong(lane, s + 3, point);
       const headingRad = Math.atan2(point.x - atX, point.z - atZ);
-      put(unit ?? recruit(lane), atX, atZ, headingRad, 9);
+      put(unit ?? recruit(lane), atX, atY, atZ, headingRad, streets.isUp ? Math.max(9, speed) : 9);
       return true;
     }
     return false;
@@ -306,12 +315,21 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
     return unit;
   }
 
-  function put(unit: Unit, x: number, z: number, headingRad: number, speedMps: number): void {
+  function put(
+    unit: Unit,
+    x: number,
+    y: number,
+    z: number,
+    headingRad: number,
+    speedMps: number,
+  ): void {
     unit.pursuer.place(x, z, headingRad, speedMps);
     unit.lostS = 0;
     unit.searchS = 0;
     unit.isBarrier = false;
-    standOnStreet(unit.car, wheelAt, 0, true);
+    atLevel(y + 1, () => {
+      standOnStreet(unit.car, wheelAt, 0, true);
+    });
   }
 
   function recall(unit: Unit, one: Crew): void {
@@ -417,14 +435,16 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
 
   function hazard(
     x: number,
+    y: number,
     z: number,
     radiusM: number,
     vx: number,
     vz: number,
     isPerson: boolean,
   ): void {
-    const one = (hazards[hazardCount] ??= { x, z, radiusM, vx, vz, isPerson });
+    const one = (hazards[hazardCount] ??= { x, y, z, radiusM, vx, vz, isPerson });
     one.x = x;
+    one.y = y;
     one.z = z;
     one.radiusM = radiusM;
     one.vx = vx;
@@ -438,33 +458,51 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
     for (const { x, z, radiusM, vx, vz, kind } of streets.obstacles) {
       // Whatever the player is in is what they are after.
       if (kind === 'ride' && suspect.ride !== null) continue;
-      hazard(x, z, radiusM, vx, vz, kind === 'person' || kind === 'player');
+      hazard(
+        x,
+        streets.isUp ? -Infinity : suspect.y,
+        z,
+        radiusM,
+        vx,
+        vz,
+        kind === 'person' || kind === 'player',
+      );
     }
-    for (const { x, z, headingRad, speedMps, spec } of streets.traffic) {
+    for (const { x, y, z, headingRad, speedMps, spec } of streets.traffic) {
       const fx = Math.sin(headingRad);
       const fz = Math.cos(headingRad);
       const radiusM = spec.widthM / 2;
       const out = spec.lengthM / 2 - radiusM;
-      hazard(x + fx * out, z + fz * out, radiusM, fx * speedMps, fz * speedMps, false);
-      hazard(x - fx * out, z - fz * out, radiusM, fx * speedMps, fz * speedMps, false);
+      hazard(x + fx * out, y, z + fz * out, radiusM, fx * speedMps, fz * speedMps, false);
+      hazard(x - fx * out, y, z - fz * out, radiusM, fx * speedMps, fz * speedMps, false);
     }
     for (const unit of units) {
-      const { x, z, headingRad, speedMps } = unit.car;
+      const { x, y, z, headingRad, speedMps } = unit.car;
       const fx = Math.sin(headingRad);
       const fz = Math.cos(headingRad);
-      hazard(x + fx * 1.3, z + fz * 1.3, 0.95, fx * speedMps, fz * speedMps, false);
-      hazard(x - fx * 1.3, z - fz * 1.3, 0.95, fx * speedMps, fz * speedMps, false);
+      hazard(x + fx * 1.3, y, z + fz * 1.3, 0.95, fx * speedMps, fz * speedMps, false);
+      hazard(x - fx * 1.3, y, z - fz * 1.3, 0.95, fx * speedMps, fz * speedMps, false);
     }
   }
 
-  function hazardsFor({ car }: Unit): readonly Hazard[] {
+  /** And whoever else is up on the freeway, while they are. */
+  function gatherDeck({ suspect }: ForceView): void {
+    for (const { x, y, z, headingRad, mps, isAway } of deckCarsNow()) {
+      if (isAway || Math.hypot(x - suspect.x, z - suspect.z) > 130) continue;
+      const fx = Math.sin(headingRad);
+      const fz = Math.cos(headingRad);
+      for (const out of [1.4, -1.4]) hazard(x + fx * out, y, z + fz * out, 1, fx * mps, fz * mps, false); // prettier-ignore
+    }
+  }
+
+  function hazardsFor({ car }: Unit, isUp: boolean): readonly Hazard[] {
     nearby.length = 0;
     for (let i = 0; i < hazardCount; i += 1) {
       const one = hazards[i];
       if (one === undefined) continue;
       const awayM = Math.hypot(one.x - car.x, one.z - car.z);
       // Its own shape is in there too, under more than one name.
-      if (awayM > 60 || awayM < 1.75) continue;
+      if (awayM > 60 || awayM < 1.75 || (isUp && Math.abs(one.y - car.y) > LEVEL_M)) continue;
       nearby.push(one);
     }
     return nearby;
@@ -555,13 +593,14 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
       // Whatever the player drives, they are not simply driven away from.
       topMps = Math.min(FASTEST_MPS, Math.max(topMps, theirsMps + 3 + awayM / 16));
     }
-    pursuer.step(deltaS, quarry, topMps, terrain, hazardsFor(unit));
+    pursuer.step(deltaS, quarry, topMps, terrain, hazardsFor(unit, streets.isUp));
   }
 
   /** Two that got into each other are pushed apart, and the player's car is run into. */
   function collide(unit: Unit, view: ForceView): void {
     const { car, pursuer } = unit;
     const { suspect, stars } = view;
+    if (Math.abs(suspect.y - car.y) > LEVEL_M) return;
     for (const other of units) {
       if (other === unit || other.car.id > car.id) continue;
       if (Math.hypot(other.car.x - car.x, other.car.z - car.z) > 5) continue;
@@ -708,6 +747,7 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
     const { car, pursuer } = unit;
     const awayM = Math.hypot(suspect.x - car.x, suspect.z - car.z);
     const speed = Math.hypot(suspect.vx, suspect.vz);
+    if (Math.abs(suspect.y - car.y) > LEVEL_M) return false;
     if (suspect.ride !== null && speed > 1.6) return false;
     if (car.speedMps > OUT_AT_MPS || unit.sawAgoS > 1.2) return false;
     return awayM < OUT_WITHIN_M || (pursuer.isStranded && awayM < BACK_IN_M);
@@ -780,21 +820,25 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
           sinceCarS = findStart(streets, view, null) ? 0 : NEXT_CAR_S - 0.4;
         }
         gather(streets, view);
+        if (streets.isUp) gatherDeck(view);
         const terrain: Terrain = { graph: streets.graph, isOpen };
         planner = units.length === 0 ? 0 : (planner + 1) % units.length;
         for (const [index, unit] of [...units].entries()) {
-          driveOne(unit, index, view, streets, terrain);
-          collide(unit, view);
           const { car } = unit;
-          const isNear = Math.hypot(car.x - suspect.x, car.z - suspect.z) < 110;
-          standOnStreet(car, isNear ? wheelAt : world.streetAt, deltaS);
-          // What the lights on the roof go by.
-          car.hazardsS = isLeaving ? 0 : 1;
-          if (isLeaving) leave(unit, view, streets);
-          else {
-            keepUp(unit, view, streets);
-            if (mayGetOut(unit, view)) getOut(unit, view);
-          }
+          // Its own ground, which up on a freeway is not that of somebody below.
+          atLevel(car.y, () => {
+            driveOne(unit, index, view, streets, terrain);
+            collide(unit, view);
+            const isNear = Math.hypot(car.x - suspect.x, car.z - suspect.z) < 110;
+            standOnStreet(car, isNear ? wheelAt : world.streetAt, deltaS);
+            // What the lights on the roof go by.
+            car.hazardsS = isLeaving ? 0 : 1;
+            if (isLeaving) leave(unit, view, streets);
+            else {
+              keepUp(unit, view, streets);
+              if (mayGetOut(unit, view)) getOut(unit, view);
+            }
+          });
         }
         clearTheWay(streets, deltaS);
         command(view);
@@ -818,7 +862,7 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
         if (lane === undefined || lane.lengthM < 20) continue;
         const s = 8 + random() * (lane.lengthM - 16);
         pointAlong(lane, s, point);
-        const { x, z } = point;
+        const { x, y, z } = point;
         const dx = x - suspect.x;
         const dz = z - suspect.z;
         const along = dx * ux + dz * uz;
@@ -829,16 +873,22 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
         const sin = Math.sin(headingRad);
         const cos = Math.cos(headingRad);
         if (sin * ux + cos * uz < 0.6) continue;
-        if (!streets.isOpenRoad(x, z) || isWatched(streets, view, x, z)) continue;
+        if (!streets.isOpenRoad(x, z)) continue;
+        if (atLevel(y + 1, () => isWatched(streets, view, x, z))) continue;
         if (streets.traffic.some((car) => Math.hypot(car.x - x, car.z - z) < 10)) continue;
         const besideX = x + cos * BESIDE_STRIP_M;
         const besideZ = z - sin * BESIDE_STRIP_M;
-        const unit = streets.isOpenRoad(besideX, besideZ) ? spare(streets, view) : null;
+        const wallX = besideX + cos * 2.6;
+        const wallZ = besideZ - sin * 2.6;
+        const hasRoom = streets.isUp
+          ? isAloft(besideX, y, besideZ) && isAloft(wallX, y, wallZ)
+          : streets.isOpenRoad(besideX, besideZ);
+        const unit = hasRoom ? spare(streets, view) : null;
         if (unit !== null && !isWatched(streets, view, besideX, besideZ)) {
-          put(unit, besideX, besideZ, headingRad + Math.PI / 2, 0);
+          put(unit, besideX, y, besideZ, headingRad + Math.PI / 2, 0);
           unit.isBarrier = true;
         }
-        return { x, z, headingRad };
+        return { x, y, z, headingRad };
       }
       return null;
     },

@@ -79,6 +79,8 @@ import {
 } from '../character/loader.js';
 import { damp } from '../core/math.js';
 import { onFreeway } from '../crossing/plan.js';
+import { atLevel, isAloft } from '../freeway/aloft.js';
+import { ceilingAt } from '../freeway/plan.js';
 import { createDebugOverlay } from '../debug/overlay.js';
 import type { DebugOverlay, EditorMaterialBudget, SceneDebugStats } from '../debug/overlay.js';
 import { builderCommand, createBuilderState, type BuilderState } from '../gameplay/builder.js';
@@ -1526,9 +1528,23 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     const addLayers = (x: number, z: number): void => {
       list.length = fromWorld;
+      // Up on a freeway, what stands and drives in the streets below is in nobody's way.
+      const floorY = layers?.landAt(x, z) ?? null;
+      const isUp = floorY !== null && isAloft(x, floorY, z);
+      const dropBelow = (from: number): void => {
+        if (!isUp) return;
+        let kept = from;
+        for (let i = from; i < list.length; i += 1) {
+          const box = list[i];
+          if (box !== undefined && box.maxY > floorY - 1) list[kept++] = box;
+        }
+        list.length = kept;
+      };
       layers?.collectBlockers(x, z, radiusM, list);
+      dropBelow(fromWorld);
       standing = list.length;
       layers?.collectMovers(x, z, radiusM, list);
+      dropBelow(standing);
     };
 
     /** Keeps `blocker` if any part of it is within `radiusM` of the origin. */
@@ -1727,7 +1743,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     budget: sceneBudget,
     materials,
     parent: scene,
-    groundHeightAt: (x, z) => drivableHeightAt(x, z),
+    // One that was left up on a freeway stays there.
+    groundHeightAt: (x, z, nearY) => atLevel(nearY, () => drivableHeightAt(x, z)),
   });
 
   // The character now walks on terrain rather than on an assumed plane at zero.
@@ -3522,7 +3539,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return layers?.surfaceAt(x, z) ?? sfLandAt(heightfield, isRoad, x, z);
   }
 
-  /** The same for the map, which shows all of the city and not only what has been fetched. */
+  /**
+   * The same for the map, which shows all of the city and not only what has been fetched, and sees
+   * it from above: a freeway and not the street under it.
+   */
   function drawnInSf(
     drawn: Pick<SfPreview, 'heightfield' | 'isRoad'>,
     x: number,
@@ -3531,14 +3551,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // prettier-ignore
     const map = sfPreview?.outer?.map;
     return map?.covers(x, z) === true
-      ? (layers?.surfaceAt(x, z) ?? map.surfaceAt(x, z))
-      : landInSf(drawn, x, z);
+      ? (atLevel(Infinity, () => layers?.surfaceAt(x, z)) ?? map.surfaceAt(x, z))
+      : atLevel(Infinity, () => landInSf(drawn, x, z));
   }
   function mapHeightAt(x: number, z: number): number {
     const map = sfPreview?.outer?.map;
-    return map?.covers(x, z) === true
-      ? (layers?.landAt(x, z) ?? map.heightAt(x, z))
-      : sfHeightAt(x, z);
+    return atLevel(Infinity, () =>
+      map?.covers(x, z) === true ? (layers?.landAt(x, z) ?? map.heightAt(x, z)) : sfHeightAt(x, z),
+    );
   }
 
   function landingGround(preview: SfPreview, walls: readonly Blocker[]): LandingGround {
@@ -4282,6 +4302,25 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       else prepareRide(it.state);
       return it.nudge(dx, dz, turnRad, joltRad);
     },
+    whisk(pose, y, onThere) {
+      if (mapTrip.busy || travelling) return;
+      mapTrip.run(() => {
+        onThere();
+        const { x, z, headingRad } = pose;
+        // A bicycle stays behind. Nobody may cycle over there anyway.
+        if (drivenBike() !== null) exitVehicle();
+        if (mode === 'driving') {
+          const driven = drivenCar();
+          driven.park(x, z, headingRad, driven.state.speedMps);
+          driven.groundY = y;
+        } else if (mode === 'onFoot') {
+          controller.teleport(x, y, z);
+          controller.face(headingRad);
+        }
+        follow.setYaw(headingRad + Math.PI);
+        follow.snap();
+      });
+    },
     slowRide(kept) {
       rideKept *= kept;
     },
@@ -4641,9 +4680,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (heightAt(from.x, from.z) > from.y) {
         return 1;
       }
-      const isClear = (t: number): boolean =>
-        heightAt(from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t) + CAMERA_MARGIN_M <
-        from.y + (to.y - from.y) * t;
+      const isClear = (t: number): boolean => {
+        const [x, z] = [from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t];
+        const y = from.y + (to.y - from.y) * t;
+        return (
+          heightAt(x, z) + CAMERA_MARGIN_M < y && y + CAMERA_MARGIN_M < ceilingAt(x, z, from.y)
+        );
+      };
       let safe = 0;
       for (let step = 1; step <= CAMERA_STEPS; step += 1) {
         const t = step / CAMERA_STEPS;
@@ -5091,7 +5134,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // it: that hook runs mid-integration, and gathering geometry from inside it would make the
     // dynamics depend on when the streamer happened to finish a tile.
     carBlockers.refresh(car.state.x, car.state.z);
-    carStance.settle(car.state.x, car.state.z, car.state.headingRad, playerDeltaS);
+    const settle = (): void => {
+      carStance.settle(car.state.x, car.state.z, car.state.headingRad, playerDeltaS);
+    };
+    // Left up on a freeway it stays there, wherever they have gone since.
+    if (mode === 'driving' && loan === null && drivenBike() === null) settle();
+    else atLevel(car.groundY, settle);
     car.groundY = carStance.y;
     car.slope(carStance.pitchRad, carStance.rollRad);
     loan?.settle(playerDeltaS);
@@ -6047,7 +6095,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   /** On the street and in line with it. Never on a roof, whatever it is leaning against. */
   function standBike(on: Bike, deltaS: number): void {
-    bikeStance.settle(on.state.x, on.state.z, on.state.headingRad, deltaS);
+    const settle = (): void => {
+      bikeStance.settle(on.state.x, on.state.z, on.state.headingRad, deltaS);
+    };
+    if (drivenBike() === on) settle();
+    else atLevel(bikeStance.y, settle);
     on.stand(bikeStance.y, bikeStance.pitchRad);
   }
 

@@ -15,6 +15,8 @@
  *
  *   node scripts/traffic/bake-lanes.mjs [mission] [city] [whole]
  *
+ * The freeways that stand on columns come from `freeway/plan.ts` with heights of their own.
+ *
  * Map data (c) OpenStreetMap contributors, ODbL. City model CC-BY-4.0, see `content/georef`.
  */
 import { readFile, readdir, writeFile } from 'node:fs/promises';
@@ -22,6 +24,7 @@ import { join } from 'node:path';
 
 import { readOuter } from '../outer/source.mjs';
 import { ROOT, withCity } from '../sf-city.mjs';
+import { addDecks } from './deck-lanes.mjs';
 
 const OUT = join(ROOT, 'packages/engine/src/traffic');
 const OUTER = join(ROOT, 'content/sf/outer');
@@ -174,7 +177,7 @@ function joinChains(spots, given) {
   pieces.forEach(link);
   for (const spot of [...at.keys()]) {
     const here = [...at.get(spot)];
-    if (here.length !== 2) continue;
+    if (here.length !== 2 || spots[spot].isFoot) continue;
     let [a, b] = here;
     if (a.oneWay !== b.oneWay || a.path[0] === a.path.at(-1) || b.path[0] === b.path.at(-1))
       continue;
@@ -271,9 +274,14 @@ function withHeights(path, heightAt, stepM) {
     const b = path[i];
     const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / stepM));
     for (let s = i === 1 ? 0 : 1; s <= steps; s += 1)
-      out.push({ x: a.x + ((b.x - a.x) * s) / steps, z: a.z + ((b.z - a.z) * s) / steps, y: null });
+      out.push({
+        x: a.x + ((b.x - a.x) * s) / steps,
+        z: a.z + ((b.z - a.z) * s) / steps,
+        // On a deck the heights are known, and what is on the ground there is far below.
+        y: a.y === undefined || b.y === undefined ? null : a.y + ((b.y - a.y) * s) / steps,
+      });
   }
-  for (const point of out) point.y = heightAt(point.x, point.z);
+  for (const point of out) point.y ??= heightAt(point.x, point.z);
   const known = out.filter((point) => point.y !== null);
   if (known.length === 0) return null;
   out.forEach((point, i) => {
@@ -611,6 +619,7 @@ function surfaceHeight(root) {
 async function city() {
   await withCity(async ({ source, transform, load }) => {
     const { drivenWidthM } = await load('world/sf-streets.ts');
+    const { ROADS } = await load('freeway/plan.ts');
     const heightAt = surfaceHeight(source.root);
     const spots = [];
     const ends = new Map();
@@ -637,6 +646,7 @@ async function city() {
         { ...piece, path: path.slice(half) },
       ];
     });
+    addDecks(spots, pieces, ROADS, heightAt);
     const graph = roundTrips(groupNodes(spots, pieces));
     for (const edge of graph.edges) {
       const points = withHeights(
@@ -690,6 +700,7 @@ function stretches(points, isHere) {
 async function whole() {
   await withCity(async ({ source, transform, load }) => {
     const { drivenWidthM } = await load('world/sf-streets.ts');
+    const { ROADS } = await load('freeway/plan.ts');
     const { MODEL_BOX, isInBox, isOuter } = await load('outer/ground.ts');
     const { wholeGround } = await load('outer/whole-ground.ts');
     const { decodeSfGround } = await load('world/sf-ground.ts');
@@ -772,7 +783,18 @@ async function whole() {
       key.startsWith('model') && uses.get(id) === 1 ? [id] : [],
     );
     const same = new Map();
+    // What goes on inside along an apron may end right on a crossing of the model, uncut.
+    const [inside, crossings] = ['outer', 'model'].map((side) =>
+      [...ends].flatMap(([key, id]) => (key.startsWith(side) ? [id] : [])),
+    );
+    for (const id of inside.filter((one) => isInBox(MODEL_BOX, spots[one].x, spots[one].z))) {
+      const there = crossings.find(
+        (other) => Math.hypot(spots[other].x - spots[id].x, spots[other].z - spots[id].z) < 0.5,
+      );
+      if (there !== undefined) same.set(id, there);
+    }
     for (const id of cuts.outer) {
+      if (same.has(id)) continue;
       const near = [...cuts.model, ...stops]
         .map((other) => [
           other,
@@ -816,6 +838,7 @@ async function whole() {
     for (const piece of pieces) piece.path = piece.path.map((id) => same.get(id) ?? id);
     console.log(`whole: ${same.size} of ${cuts.outer.length} streets go on over the seam`);
 
+    addDecks(spots, pieces, ROADS, heightAt);
     const graph = roundTrips(groupNodes(spots, joinChains(spots, pieces)));
     for (const edge of graph.edges) {
       const points = withHeights(

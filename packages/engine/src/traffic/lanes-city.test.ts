@@ -17,6 +17,7 @@ import { createRoutes } from '../airport/routes.js';
 import { SF_SURFACE } from '../render/sf-shader.js';
 import { isUnderTerminal } from '../world/landmarks/terminal-plan.js';
 import { decodeSfGround, type SfGround } from '../world/sf-ground.js';
+import { withoutDecks } from '../freeway/plan.js';
 import { createLaneGraph } from './lanes.js';
 import { LANES } from './lanes-city.js';
 import { decodeStreets, FREEWAY_JOIN, withRoadLines, type StreetMap } from './streets.js';
@@ -115,7 +116,7 @@ describe('the streets of San Francisco', () => {
     let underRoof = 0;
     let offGround = 0;
     const walls: string[] = [];
-    for (const { xs, zs, ys } of createLaneGraph(map).lanes) {
+    for (const { xs, zs, ys } of createLaneGraph(withoutDecks(map)).lanes) {
       for (let at = 1; at < xs.length; at += 1) {
         const [x, z, y] = [xs[at - 1]!, zs[at - 1]!, ys[at - 1]!];
         const [east, south, up] = [xs[at]! - x, zs[at]! - z, ys[at]! - y];

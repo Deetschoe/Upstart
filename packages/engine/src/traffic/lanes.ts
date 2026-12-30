@@ -89,6 +89,8 @@ export interface LaneGraph {
 export interface LaneOptions {
   /** Whether a street that stops here goes on somewhere we cannot see. */
   readonly openAt?: (x: number, z: number) => boolean;
+  /** Only some roads of a map, so one that leads nowhere here is still one way. */
+  readonly isPart?: true;
 }
 
 /** Where a pose lands when a point on a path is asked for. */
@@ -460,7 +462,7 @@ function giveWay(map: StreetMap, arms: readonly Arm[], rule: Rule): Rule {
 }
 
 export function createLaneGraph(source: StreetMap, options: LaneOptions = {}): LaneGraph {
-  const map = passable(source);
+  const map = options.isPart === true ? source : passable(source);
   const arms = armsOf(map);
   const rules = arms.map((there, index) => giveWay(map, there, ruleFor(there, index)));
   const lanes: Lane[] = [];

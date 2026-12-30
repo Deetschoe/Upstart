@@ -668,7 +668,7 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
       forget();
       if (bridge !== null) {
         budget.remove(bridge.mesh.name);
-        bridge.mesh.geometry.dispose();
+        bridge.dispose();
       }
       if (shore !== null) {
         for (const mesh of shore.meshes) budget.remove(mesh.name);

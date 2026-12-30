@@ -59,6 +59,16 @@ function walk(spots: readonly Spot[], speedMps: number, names = book): string[] 
 }
 
 describe('which street one is on', () => {
+  it('goes by the deck where there is one', () => {
+    const says = (level: 'up' | 'under'): string | undefined => {
+      const sense = createStreetSense(real);
+      // Where the skyway goes over 5th Street, driving along the street on both levels.
+      const at = { x: 1600, z: 52, lookX: 0.7, lookZ: 0.7, speedMps: 20, riding: true, level };
+      return sense.update({ ...at, deltaS: 0.2 }).street?.name;
+    };
+    expect(says('under')).toBe('5th St');
+    expect(says('up')).toBe('80');
+  });
   it('does not change when a corner is crossed', () => {
     expect(walk([[-80, 6], [90, 6]], 1.6)).toEqual(['Oak St']); // prettier-ignore
     expect(walk([[-80, 3], [90, 3]], 14)).toEqual(['Oak St']); // prettier-ignore

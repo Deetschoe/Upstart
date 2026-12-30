@@ -22,6 +22,8 @@ export interface SenseInput {
   readonly lookZ: number;
   readonly speedMps: number;
   readonly riding: boolean;
+  /** Up on a freeway, or under one. Left out where there is none, or it lies on the ground. */
+  readonly level?: 'up' | 'under' | null;
   readonly deltaS: number;
 }
 
@@ -95,7 +97,10 @@ function badness(
   const isUp = (): boolean =>
     input.riding &&
     (near.street === was || (fast && along > ALONG && !isBesideStreet(near, nears)));
-  if (near.street.isFreeway && !isUp()) bad += UNDER_M;
+  const { level = null } = input;
+  const isOther =
+    level === null ? near.street.isFreeway && !isUp() : near.street.isFreeway !== (level === 'up');
+  if (isOther) bad += UNDER_M;
   // Driving over a crossing, the street one crosses is nearer for a moment.
   if (fast && along < ALONG) bad += 30;
   return bad;
@@ -160,6 +165,11 @@ export function createStreetSense(book: StreetBook): StreetSense {
       sinceLookS = 0;
 
       const nears = book.near(input.x, input.z, FAR_REACH_M);
+      const isUp = input.level === 'up';
+      const isFreeway = ({ street, distanceM }: StreetNear): boolean =>
+        street.isFreeway && distanceM <= FREEWAY_REACH_M;
+      // The book leaves out the ramps between two of them.
+      if (isUp && now.street?.isFreeway === true && !nears.some(isFreeway)) return now;
       let best: StreetNear | null = null;
       let bestBad = Infinity;
       let nowBad = Infinity;
@@ -173,7 +183,7 @@ export function createStreetSense(book: StreetBook): StreetSense {
       }
 
       // On a path through a park the park is the answer, but not on the pavement round it.
-      const place = bestBad > 0 ? book.placeAt(input.x, input.z) : null;
+      const place = bestBad > 0 && !isUp ? book.placeAt(input.x, input.z) : null;
       const answer: Street | string | null = place ?? best?.street ?? null;
       const said: Street | string | null = now.place ?? now.street;
       if (answer === said) {
