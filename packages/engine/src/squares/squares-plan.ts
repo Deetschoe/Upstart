@@ -228,3 +228,17 @@ export const COIT = Object.freeze({
   /** Whoever stood on it was taken away in 2020, and the stone is still there. */
   pedestal: [1159.7, -2668.3] as Spot2,
 });
+
+/** The plaza before the gate of the ballpark, and what stands round the outside of it. */
+export const PALM_PLAZA = Object.freeze({
+  outline: [
+    [2475, 54], [2481, 56], [2480, 72], [2477, 88], [2464, 106], [2453, 119], [2433, 100], [2452, 78],
+  ] as readonly Spot2[],
+  batter: [2444.6, 94.1] as Spot2,
+  pitcher: [2527.4, 178.7] as Spot2,
+  seal: [2772.8, 52.4] as Spot2,
+  /** Two dozen of them, in rows along the street. */
+  palms: [
+    [2446.7, 88.5], [2450.5, 84.7], [2454.3, 80.9], [2458.1, 77.1], [2461.9, 73.2], [2465.7, 69.4], [2442.8, 103.7], [2446.6, 99.9], [2450.4, 96.1], [2454.2, 92.3], [2458, 88.4], [2461.9, 84.6], [2465.7, 80.8], [2469.5, 77], [2473.3, 73.2], [2477.1, 69.4], [2446.5, 111.3], [2450.3, 107.5], [2454.1, 103.6], [2458, 99.8], [2461.8, 96], [2465.6, 92.2], [2469.4, 88.4], [2473.2, 84.6],
+  ] as readonly Spot2[],
+}); // prettier-ignore

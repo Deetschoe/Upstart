@@ -12,7 +12,8 @@ import type { Origin } from '../sights/shapes.js';
 import type { Building, Spot, Step } from '../sights/scene.js';
 import type { Blocker } from '../world/blockers.js';
 import type { Site } from './kit.js';
-import { COIT, DRAVES, HUNTINGTON, PATRICIA, PLAZA, PORTSMOUTH, RINCON, SOUTH_PARK, SYDNEY, UNION, WASHINGTON, type Spot2 } from './squares-plan.js'; // prettier-ignore
+import { COIT, DRAVES, HUNTINGTON, PALM_PLAZA, PATRICIA, PLAZA, PORTSMOUTH, RINCON, SOUTH_PARK, SYDNEY, UNION, WASHINGTON, type Spot2 } from './squares-plan.js'; // prettier-ignore
+import { ballparkPlaza, ballparkSeal } from './ballpark.js';
 import { dravesPark, patriciasGreen, southPark, sydneyWalton } from './neighbourhood.js';
 import { coitPedestal, huntingtonPark, portsmouthSquare, washingtonSquare } from './northbeach.js';
 import { yerbaBuena } from './gardens.js';
@@ -68,6 +69,8 @@ export const SQUARES: readonly Square[] = Object.freeze([
   square('patricias-green', [PATRICIA.x, PATRICIA.z], 240, 'the art and climbing dome of Patricia’s Green', patriciasGreen),
   square('sydney-walton', SYDNEY.fountain, 220, 'the arch and fountain of Sydney Walton Square', sydneyWalton),
   square('draves-park', DRAVES.playground, 230, 'the court and playground of Victoria Manalo Draves Park', dravesPark),
+  square('ballpark-plaza', PALM_PLAZA.batter, 340, 'the palms and the bronze players at the ballpark', ballparkPlaza),
+  square('ballpark-seal', PALM_PLAZA.seal, 200, 'the seal with a baseball by the water', ballparkSeal),
   square('coit-pedestal', COIT.pedestal, 200, 'the empty pedestal by Coit Tower', coitPedestal),
 ]); // prettier-ignore
 

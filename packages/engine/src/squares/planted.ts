@@ -6,7 +6,7 @@
 
 import { SF_FURNITURE, type FurnitureItem } from '../world/sf-furniture.js';
 import {
-  BIERMAN, COIT, DRAVES, HUNTINGTON, PATRICIA, PLAZA, PORTSMOUTH, RINCON, SOUTH_PARK, SYDNEY, UNION, WASHINGTON, YERBA, type Spot2,
+  BIERMAN, COIT, DRAVES, HUNTINGTON, PALM_PLAZA, PATRICIA, PLAZA, PORTSMOUTH, RINCON, SOUTH_PARK, SYDNEY, UNION, WASHINGTON, YERBA, type Spot2,
 } from './squares-plan.js'; // prettier-ignore
 
 type Item = Omit<FurnitureItem, 'y'>;
@@ -67,7 +67,8 @@ const round =
     spots.some(([[sx, sz], radiusM]) => Math.hypot(sx - x, sz - z) < radiusM);
 
 export const PLANTED_PARKS: readonly PlantedPark[] = Object.freeze([
-  // The palms of Union Square are drawn with it.
+  // The palms of Union Square and of the ballpark are drawn with them.
+  { items: [], has: inside(PALM_PLAZA.outline) },
   { items: seats(UNION.benches, () => UNION.column), has: inside(UNION.outline) },
   {
     items: [...trees(PLAZA.trees, streetTree), ...seats(PLAZA.benches, () => PLAZA.woman)],
@@ -107,6 +108,7 @@ export const PLANTED_PARKS: readonly PlantedPark[] = Object.freeze([
     items: [],
     has: round(
       [RINCON.bow, 26],
+      ...[PALM_PLAZA.pitcher, PALM_PLAZA.seal].map((at) => [at, 5] as const),
       ...[WASHINGTON.statue, WASHINGTON.firemen, WASHINGTON.flag].map((at) => [at, 6] as const),
       ...[WASHINGTON.playground, WASHINGTON.pond].map((at) => [at, 11] as const),
       ...[SYDNEY.fountain, SYDNEY.arch].map((at) => [at, 8] as const),
