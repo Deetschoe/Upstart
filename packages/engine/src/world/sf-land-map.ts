@@ -118,6 +118,7 @@ export function mapLand(
   };
   const isWet = (cell: number): boolean => regions[cells[cell]!]!.kind === 'water';
 
+  const holes = new Set<number>();
   for (const shape of shapes) {
     const label = regionOf(shape);
     const rings = shape.rings.map((ring) => ring.map(({ x, y }) => ({ x: colOf(x), y: rowOf(y) })));
@@ -127,7 +128,17 @@ export function mapLand(
         cells[cell] = label;
       }
     });
+    // What is cut out of a plaza is a bed or a flight of steps that somebody forgot to map. Where
+    // nothing else says what it is, it is paved like the rest: it would be bare tar otherwise.
+    if (shape.kind !== 'paving') continue;
+    for (const hole of rings.slice(1)) {
+      fill([hole], width, height, (cell) => {
+        if (cells[cell] === 0) holes.add(cell);
+      });
+    }
   }
+  const paving = byKind.get('paving');
+  if (paving !== undefined) for (const cell of holes) if (cells[cell] === 0) cells[cell] = paving;
   sweep(cells, width, height, LEAST_M2 / (cellX * cellY));
 
   /** Visits every cell within `halfM` of a line, and a bit past its ends. */

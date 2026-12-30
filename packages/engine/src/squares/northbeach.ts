@@ -5,14 +5,12 @@ import { paint, round } from '../park/parts.js';
 import { ball, lathe, strut } from '../sights/shapes.js';
 import type { Building } from '../sights/scene.js';
 import {
-  basin, BRONZE, bronze, CONCRETE, DARK_GRANITE, disc, flagPole, GRANITE, GREEN_BRONZE, jet, LINE, pillar, playground, plinth, POOL, STEEL, TIN_RED, under, WOOD, type Site,
+  basin, BRONZE, bronze, CONCRETE, DARK_GRANITE, disc, flagPole, GRANITE, GREEN_BRONZE, jet, LINE, pillar, playground, plinth, POOL, STEEL, TIN_RED, turned, under, WOOD, type Site,
 } from './kit.js'; // prettier-ignore
 import { COIT, HUNTINGTON, NORTH_RAD, PORTSMOUTH, WASHINGTON, type Spot2 } from './squares-plan.js';
 
 const STARS = [0xb8323a, 0xf2efe6, 0xb8323a, 0xf2efe6, 0xb8323a].map(paint);
 const BEAR = [0xf2efe6, 0xf2efe6, 0xf2efe6, 0xb8323a].map(paint);
-const SOFT = paint(0x5b8f86);
-const SAND = paint(0xc9b183);
 const YELLOW = paint(0xe5b13a);
 const BLUE = paint(0x2f6fa8);
 
@@ -63,7 +61,7 @@ export function* washingtonSquare(site: Site): Building<void> {
   }
   flagPole(site, WASHINGTON.flag, 16, STARS);
   yield;
-  playground(site, WASHINGTON.playground, NORTH_RAD, [14, 17], SOFT, [BLUE, YELLOW]);
+  playground(site, WASHINGTON.playground, NORTH_RAD, 14, [BLUE, YELLOW]);
   yield;
   // The little pond in the corner over Columbus Avenue, with somebody kneeling to drink from it.
   {
@@ -185,7 +183,7 @@ export function* huntingtonPark(site: Site): Building<void> {
   }
   flagPole(site, HUNTINGTON.flag, 11, STARS);
   yield;
-  playground(site, HUNTINGTON.playground, NORTH_RAD, [28, 11], SAND, [TIN_RED, YELLOW]);
+  playground(site, HUNTINGTON.playground, NORTH_RAD, 26, [TIN_RED, YELLOW]);
 }
 
 const JADE = paint(0x2e7d6b);
@@ -323,12 +321,13 @@ export function* portsmouthSquare(site: Site): Building<void> {
     }); // prettier-ignore
   }
   yield;
-  playground(site, PORTSMOUTH.playground, -0.14, [16, 13], SAND, [LACQUER, JADE]);
+  const along = Math.PI / 2 - 0.14;
+  playground(site, PORTSMOUTH.playground, along, 14, [LACQUER, JADE]);
   // The animals of the year to ride on, on springs.
-  round(5, 5, (dx, dz, turn, i) => {
-    const [x, z] = [PORTSMOUTH.playground[0] + dx * 0.9, PORTSMOUTH.playground[1] + dz];
+  for (let i = 0; i < 5; i += 1) {
+    const [x, z] = turned(PORTSMOUTH.playground, along, (i - 2) * 2.5, 3.6);
     const y = ground(x, z);
-    b.at(x, y, z, turn + 1.2, () => {
+    b.at(x, y, z, along + Math.PI, () => {
       const wears = [YELLOW, LACQUER, BLUE, JADE, LINE][i] ?? YELLOW;
       b.tin(0, 0, 0, 0.12, 0.12, 0.35, STEEL, { sides: 6 });
       ball(b, 0, 0.6, 0, [0.22, 0.27, 0.5], wears, 7, 5);
@@ -336,7 +335,7 @@ export function* portsmouthSquare(site: Site): Building<void> {
       for (const side of [-1, 1]) strut(b, [side * 0.08, 1.05, 0.4], [side * 0.12, 1.25, 0.34], 0.07, wears, 3); // prettier-ignore
       strut(b, [-0.3, 0.85, 0.15], [0.3, 0.85, 0.15], 0.05, WOOD, 3);
     });
-  });
+  }
   flagPole(site, [1229, -1779], 12, BEAR);
 }
 

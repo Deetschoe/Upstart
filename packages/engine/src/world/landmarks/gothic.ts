@@ -1,6 +1,5 @@
 /** What churches are put together from: lancets, a rose, pinnacles, spires and steep roofs. */
 import { SF_LANDMARK_SURFACE } from '../../render/sf-shader.js';
-import { SF_DRESS } from '../../render/sf-stone-shader.js';
 import {
   paint,
   rectangle,
@@ -39,13 +38,8 @@ export function plot(place: Place, [p0, p1]: Span, [q0, q1]: Span): (up: number)
   return (up) => [place(p1, q0, up), place(p1, q1, up), place(p0, q1, up), place(p0, q0, up)];
 }
 
-/** Leaded glass: dark by day, and by night with the lamps of the church behind it. */
-export const STAINED: Skin = {
-  kind: SF_LANDMARK_SURFACE.plain,
-  paint: paint(0x3d5a84),
-  dress: SF_DRESS.lantern,
-  pitchM: 0.7,
-};
+/** Leaded glass, which from outside is dark and blue at any hour. */
+export const STAINED: Skin = { kind: SF_LANDMARK_SURFACE.plain, paint: paint(0x35507a) };
 /** Slats of a belfry, or a doorway nobody is standing in. */
 export const DARK: Skin = { kind: SF_LANDMARK_SURFACE.plain, paint: paint(0x2b2a30) };
 

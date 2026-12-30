@@ -5,7 +5,7 @@ import { paint, round } from '../park/parts.js';
 import { ball, facingOut, outlined, strut } from '../sights/shapes.js';
 import type { Building } from '../sights/scene.js';
 import {
-  cage, CONCRETE, cloth, DARK_GRANITE, disc, fence, LINE, pillar, plinth, seatWall, slab, STEEL, tube, turned, under, type Site,
+  cage, CONCRETE, court, DARK_GRANITE, disc, fence, LINE, pillar, plinth, seatWall, slab, STEEL, tube, turned, under, type Site,
 } from './kit.js'; // prettier-ignore
 import { PLAZA, RINCON, type Spot2 } from './squares-plan.js';
 
@@ -177,12 +177,10 @@ function dubuffet(site: Site): void {
   }); // prettier-ignore
 }
 
-/** Two boards and a net: the courts that brought the plaza back to life. */
-function court(site: Site, at: Spot2, yaw: number): void {
+/** One of the pickleball courts that brought the plaza back to life. */
+function pickleball(site: Site, at: Spot2, yaw: number): void {
   const { b, ground } = site;
-  cloth(site, at, yaw, [-9, -4.6, 9, 4.6], COURT_EDGE, 0.1, 1.5);
-  cloth(site, at, yaw, [-6.7, -3.05, 6.7, 3.05], COURT, 0.125, 1.5);
-  for (const [x0, z0, x1, z1] of [
+  const lines = [
     [-6.7, -3.05, 6.7, -2.97],
     [-6.7, 2.97, 6.7, 3.05],
     [-6.7, -3.05, -6.62, 3.05],
@@ -191,17 +189,28 @@ function court(site: Site, at: Spot2, yaw: number): void {
     [2.12, -3.05, 2.2, 3.05],
     [-6.7, -0.04, -2.2, 0.04],
     [2.2, -0.04, 6.7, 0.04],
-  ] as const)
-    // prettier-ignore
-    cloth(site, at, yaw, [x0, z0, x1, z1], LINE, 0.15, 1.5);
+  ] as const;
+  court(
+    site,
+    at,
+    yaw,
+    [
+      [[-9, -4.6, 9, 4.6], COURT_EDGE],
+      [[-6.7, -3.05, 6.7, 3.05], COURT],
+      ...lines.map((line) => [line, LINE] as const),
+    ],
+    0.1,
+  );
+  // The net hangs in one line over the highest ground under it.
   const [near, far] = [turned(at, yaw, 0, -3.3), turned(at, yaw, 0, 3.3)];
-  const [y0, y1] = [ground(...near), ground(...far)];
-  for (const [[x, z], y] of [[near, y0], [far, y1]] as const) b.tin(x, y, z, 0.04, 0.04, 0.95, BLACK, { sides: 5 }); // prettier-ignore
-  const [p, q]: [Point, Point] = [[near[0], y0 + 0.1, near[1]], [far[0], y1 + 0.1, far[1]]]; // prettier-ignore
+  const y = Math.max(...[-3, -1.5, 0, 1.5, 3].map((out) => ground(...turned(at, yaw, 0, out)))) + 0.1; // prettier-ignore
+  for (const [x, z] of [near, far]) b.tin(x, ground(x, z), z, 0.04, 0.04, y + 0.95 - ground(x, z), BLACK, { sides: 5 }); // prettier-ignore
+  const [p, q]: [Point, Point] = [[near[0], y + 0.06, near[1]], [far[0], y + 0.06, far[1]]]; // prettier-ignore
   const net = paint(0x4a5257);
-  b.quad(p, q, [q[0], y1 + 0.86, q[2]], [p[0], y0 + 0.86, p[2]], net);
-  b.quad(q, p, [p[0], y0 + 0.86, p[2]], [q[0], y1 + 0.86, q[2]], net);
-  strut(b, [p[0], y0 + 0.9, p[2]], [q[0], y1 + 0.9, q[2]], 0.09, LINE, 3);
+  const top = y + 0.86;
+  b.quad(p, q, [q[0], top, q[2]], [p[0], top, p[2]], net);
+  b.quad(q, p, [p[0], top, p[2]], [q[0], top, q[2]], net);
+  strut(b, [p[0], y + 0.9, p[2]], [q[0], y + 0.9, q[2]], 0.09, LINE, 3);
   slab(site, at, yaw, 0.2, 6.4, 0.9);
 }
 
@@ -235,7 +244,7 @@ export function* embarcaderoPlaza(site: Site): Building<void> {
   wireWoman(site);
   yield;
   dubuffet(site);
-  for (const [x, z, yaw] of PLAZA.courts) court(site, [x, z], yaw);
+  for (const [x, z, yaw] of PLAZA.courts) pickleball(site, [x, z], yaw);
   yield;
   // Boules are played on two strips of sand by the trees.
   PLAZA.boules.forEach((at, n) => {

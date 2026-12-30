@@ -11,7 +11,7 @@ import { chessTable } from './northbeach.js';
 import { YERBA, type Spot2 } from './squares-plan.js';
 
 const SLATE = paint(0x6e7276);
-const SHEET = paint(0xb9d8dc);
+const SHEET = paint(0xcfe4e6);
 const GOLD = paint(0xe0ae45);
 const BLUE = paint(0x2560a8);
 const RED = paint(0xc92f2a);
@@ -39,7 +39,7 @@ function falls(site: Site): void {
       for (let i = 0; i < strips; i += 1) {
         const [a, c] = [from + ((to - from) * i) / strips, from + ((to - from) * (i + 1)) / strips];
         const out = 0.85 + roll() * 0.35;
-        const wears = i % 3 === 0 ? FOAM : SHEET;
+        const wears = roll() < 0.3 ? FOAM : SHEET;
         const foot = 0.3 + roll() * 0.3;
         const [p, q]: [Point, Point] = [[a, foot, out + 0.35], [c, foot, out + 0.35]]; // prettier-ignore
         const [r, s]: [Point, Point] = [[c, top, 0.75], [a, top, 0.75]]; // prettier-ignore

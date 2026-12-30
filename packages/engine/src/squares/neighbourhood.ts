@@ -6,7 +6,7 @@ import { paint, round, WHITE } from '../park/parts.js';
 import { archedWall, ball, lathe, strut } from '../sights/shapes.js';
 import type { Building } from '../sights/scene.js';
 import {
-  AT_REST, basin, BRONZE, bronze, carpet, cloth, CONCRETE, fence, GRANITE, GREEN_BRONZE, jet, LINE, picnic, pillar, playground, plinth, seatWall, slab, STEEL, TIN_RED, under, WOOD, type Site,
+  AT_REST, basin, BRONZE, bronze, cloth, CONCRETE, court, fence, GRANITE, GREEN_BRONZE, jet, LINE, picnic, pillar, playground, plinth, seatWall, slab, STEEL, TIN_RED, under, WOOD, type Site,
 } from './kit.js'; // prettier-ignore
 import { DRAVES, PATRICIA, SOUTH_PARK, SYDNEY, type Spot2 } from './squares-plan.js';
 
@@ -59,7 +59,6 @@ export function* southPark(site: Site): Building<void> {
   {
     const [x, z] = SOUTH_PARK.play;
     const y = ground(x, z);
-    carpet(site, (px, pz) => Math.hypot(px - x, pz - z) < 8, [x - 8, z - 8, x + 8, z + 8], () => SOFT, 0.07, 1.6); // prettier-ignore
     const hoop = (lean: number, turn: number, r: number): readonly Point[] =>
       Array.from({ length: 25 }, (_, i): Point => {
         const a = (i / 24) * Math.PI * 2;
@@ -83,9 +82,7 @@ export function* southPark(site: Site): Building<void> {
         }
     }
     slab(site, [x, z], heading, 5, 3, 4);
-    const arc: Spot2[] = [];
-    round(9, 8.2, (dx, dz) => arc.push([x + dx, z + dz]), 0.4);
-    seatWall(site, arc.slice(0, 5), CONCRETE);
+    seatWall(site, [[2179.5, -276], [2183.4, -281.4], [2192.6, -287.8]], CONCRETE); // prettier-ignore
   }
   yield;
   for (const at of SOUTH_PARK.tables) picnic(site, at, heading, STEEL);
@@ -208,12 +205,14 @@ export function* sydneyWalton(site: Site): Building<void> {
   yield;
   // A family of penguins holds together against the wind.
   {
-    const y = plinth(site, SYDNEY.penguins, 0.4, [[1.9, 0.35]], GRANITE);
+    const y = plinth(site, SYDNEY.penguins, 0.4, [[2.4, 0.35]], CONCRETE);
     const [x, z] = SYDNEY.penguins;
-    round(5, 0.5, (dx, dz, turn, i) => {
-      const m = 0.85 + (i % 3) * 0.16;
-      b.at(x + dx, y, z + dz, turn + Math.PI, () => {
+    round(5, 0.68, (dx, dz, turn, i) => {
+      const m = 0.9 + (i % 3) * 0.2;
+      b.at(x + dx, y, z + dz, turn, () => {
         lathe(b, 0, 0, 0, [[0.2 * m, 0], [0.27 * m, 0.35 * m], [0.22 * m, 0.75 * m], [0.1 * m, 0.95 * m]], BRONZE, 7); // prettier-ignore
+        ball(b, 0, 0.42 * m, 0.09 * m, [0.18 * m, 0.33 * m, 0.19 * m], GRANITE, 7, 5);
+        for (const side of [-1, 1]) strut(b, [side * 0.2 * m, 0.72 * m, 0], [side * 0.32 * m, 0.34 * m, -0.04], 0.08, BRONZE, 3); // prettier-ignore
         ball(b, 0, 1.02 * m, 0.04, [0.12 * m, 0.13 * m, 0.15 * m], BRONZE, 6, 4);
         strut(b, [0, 1.02 * m, 0.12], [0, 0.94 * m, 0.32 * m], 0.05, BRONZE, 3);
       });
@@ -227,9 +226,7 @@ export function* dravesPark(site: Site): Building<void> {
   {
     const at = DRAVES.court;
     const yaw = 0.785;
-    cloth(site, at, yaw, [-13, -7.7, 13, 7.7], paint(0x3f8a63), 0.09, 2);
-    cloth(site, at, yaw, [-11.6, -6.6, 11.6, 6.6], BLUE, 0.115, 2);
-    for (const box of [
+    const lines = [
       [-11.6, -6.6, 11.6, -6.5],
       [-11.6, 6.5, 11.6, 6.6],
       [-11.6, -6.6, -11.5, 6.6],
@@ -237,13 +234,23 @@ export function* dravesPark(site: Site): Building<void> {
       [-0.05, -6.6, 0.05, 6.6],
       [-7, -1.9, -6.9, 1.9],
       [6.9, -1.9, 7, 1.9],
-      [-11.6, -1.95, -7, -1.85],
-      [-11.6, 1.85, -7, 1.95],
-      [7, -1.95, 11.6, -1.85],
-      [7, 1.85, 11.6, 1.95],
-    ] as const)
-      // prettier-ignore
-      cloth(site, at, yaw, box, LINE, 0.14, 2);
+      [-11.6, -2, -7, -1.9],
+      [-11.6, 1.9, -7, 2],
+      [7, -2, 11.6, -1.9],
+      [7, 1.9, 11.6, 2],
+    ] as const;
+    court(
+      site,
+      at,
+      yaw,
+      [
+        [[-13, -7.7, 13, 7.7], paint(0x3f8a63)],
+        [[-11.6, -6.6, 11.6, 6.6], BLUE],
+        ...lines.map((line) => [line, LINE] as const),
+      ],
+      0.1,
+      2,
+    );
     for (const side of [-1, 1]) {
       const [x, z]: Spot2 = [
         at[0] + Math.cos(yaw) * 12.4 * side,
@@ -264,7 +271,7 @@ export function* dravesPark(site: Site): Building<void> {
     }
   }
   yield;
-  playground(site, DRAVES.playground, 0.785, [17, 12], SOFT, [BLUE, YELLOW]);
+  playground(site, DRAVES.playground, -0.785, 16, [BLUE, YELLOW]);
   yield;
   // Beds of planks, in which the neighbours grow what they eat.
   for (let i = 0; i < 4; i += 1)

@@ -92,6 +92,47 @@ export function cloth(
       b.quad(point(i, k + 1), point(i + 1, k + 1), point(i + 1, k), point(i, k), wears);
 }
 
+type Plot = readonly [x0: number, z0: number, x1: number, z1: number];
+
+/**
+ * The painted ground of a court. Of the colours the last one that covers a spot is seen. They all
+ * lie in one sheet, cut along every edge of any of them: sheets over one another, each cut its own
+ * way, would come through each other wherever the ground bends.
+ */
+export function court(
+  { b, ground }: Site,
+  at: Spot2,
+  yaw: number,
+  colours: readonly (readonly [Plot, Paint])[],
+  liftM: number,
+  everyM = 1.6,
+): void {
+  const cuts = (low: 0 | 1): readonly number[] => {
+    const edges = colours.flatMap(([plot]) => [plot[low], plot[low + 2]!]);
+    const sorted = [...new Set(edges)].sort((m, n) => m - n);
+    return sorted.flatMap((from, i) => {
+      const to = sorted[i + 1] ?? from;
+      const steps = Math.max(1, Math.ceil((to - from) / everyM));
+      return Array.from({ length: steps }, (_, step) => from + ((to - from) * step) / steps);
+    });
+  };
+  const [xs, zs] = [cuts(0), cuts(1)];
+  const point = (along: number, out: number): Point => {
+    const [x, z] = turned(at, yaw, along, out);
+    return [x, ground(x, z) + liftM, z];
+  };
+  for (const [i, x] of xs.slice(0, -1).entries())
+    for (const [k, z] of zs.slice(0, -1).entries()) {
+      const [xx, zz] = [xs[i + 1]!, zs[k + 1]!];
+      const [mx, mz] = [(x + xx) / 2, (z + zz) / 2];
+      let wears: Paint | null = null;
+      for (const [[x0, z0, x1, z1], colour] of colours)
+        if (mx > x0 && mx < x1 && mz > z0 && mz < z1) wears = colour;
+      if (wears === null) continue;
+      b.quad(point(x, zz), point(xx, zz), point(xx, z), point(x, z), wears);
+    }
+}
+
 /** The same for a shape of any corners, cut into squares no wider than `everyM`. */
 export function carpet(
   { b, ground }: Site,
@@ -377,18 +418,16 @@ export function fence(
   }
 }
 
-/** A slide, a tower and swings, on soft ground of its own colour. */
+/** A slide, a tower and swings on the soft ground that the model of the city has there, `w` metres along. */
 export function playground(
   site: Site,
   at: Spot2,
   yaw: number,
-  [w, d]: readonly [number, number],
-  floor: Paint,
+  w: number,
   colours: readonly [Paint, Paint],
 ): void {
   const { b, ground } = site;
   const [main, other] = colours;
-  cloth(site, at, yaw, [-w / 2, -d / 2, w / 2, d / 2], floor, 0.05, 3);
   const [tx, tz] = turned(at, yaw, -w * 0.22, 0);
   b.at(tx, ground(tx, tz), tz, yaw, () => {
     for (const x of [-0.9, 0.9]) for (const z of [-0.9, 0.9]) b.box(x, 0, z, 0.12, 2.9, 0.12, main);
