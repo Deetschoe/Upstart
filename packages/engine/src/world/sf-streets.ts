@@ -34,6 +34,8 @@ export interface Street {
   /** Width of the pavement on each side. 0 for a footpath, which is one. */
   readonly pavementM: number;
   readonly footpath: boolean;
+  /** A footpath that is stairs. */
+  readonly stairs?: boolean;
   /** Its traffic all goes from the first point to the last. */
   readonly oneWay: boolean;
   /** The junctions at its ends, or null for what traffic keeps off: footpaths and back ways. */
@@ -81,6 +83,7 @@ const HALF_RAMP_LANE_M = 1.9;
 const HALF_SERVICE_M = 2.8;
 const MIN_HALF_SERVICE_M = 1.7;
 const HALF_PATH_M = 1.2;
+const HALF_STAIRS_M = 1.5;
 const HALF_MALL_M = 3;
 /** A road that was given to those on foot is as wide as it was, up to this. */
 const MOST_HALF_MALL_M = 5.5;
@@ -411,7 +414,7 @@ export function planStreets(
   roomM: (x: number, y: number) => number,
 ): StreetPlan {
   const isDriven = ({ kind }: Way): boolean =>
-    kind !== 'service' && kind !== 'mall' && kind !== 'path';
+    kind !== 'service' && kind !== 'mall' && kind !== 'path' && kind !== 'steps';
   const isLaid = ({ level, points }: Way): boolean => level >= 0 || lengthOf(points) < UNDERPASS_M;
   const network = new Network(ways.filter((way) => isDriven(way) && isLaid(way)));
 
@@ -513,7 +516,9 @@ export function planStreets(
     const onFoot = way.kind !== 'service';
     const samples = samplesOf(way.points, -1, roomM);
     const along = samples.filter(({ x, y }) => insideM(x, y, true) > -KERBSIDE_M).length;
-    if (samples.length === 0 || (onFoot && along > samples.length * KERBSIDE_SHARE)) {
+    // Stairs are never a pavement drawn twice. Where they set out along a street, they go on from it.
+    const isStairs = way.kind === 'steps';
+    if (samples.length === 0 || (onFoot && !isStairs && along > samples.length * KERBSIDE_SHARE)) {
       return [];
     }
     const isClear = (x: number, y: number): boolean =>
@@ -526,7 +531,10 @@ export function planStreets(
       const wanted = Math.max(HALF_SERVICE_M, way.lanes * HALF_RAMP_LANE_M);
       const mallM = Math.min(MOST_HALF_MALL_M, Math.max(HALF_MALL_M, way.lanes * HALF_RAMP_LANE_M + 0.8)); // prettier-ignore
       const halfM = onFoot
-        ? Math.min(way.kind === 'mall' ? mallM : HALF_PATH_M, Math.max(0.8, tight))
+        ? Math.min(
+            way.kind === 'mall' ? mallM : isStairs ? HALF_STAIRS_M : HALF_PATH_M,
+            Math.max(0.8, tight),
+          )
         : Math.max(MIN_HALF_SERVICE_M, Math.min(wanted, tight - 0.6));
       const room = quantile(rooms, 0.35);
       return {
@@ -535,6 +543,7 @@ export function planStreets(
         // An alley is paved from wall to wall, and a way across open ground has no pavement.
         pavementM: onFoot || room > halfM + MAX_PAVEMENT_M ? 0 : pavementFor(room, halfM),
         footpath: onFoot,
+        ...(isStairs ? { stairs: true } : {}),
         oneWay: way.oneWay,
         traffic: null,
         start: null,

@@ -58,7 +58,7 @@ const KINDS = {
   pedestrian: 'Q',
   footway: 'P',
   path: 'P',
-  steps: 'P',
+  steps: 'T',
   cycleway: 'P',
   track: 'P',
 };
@@ -73,7 +73,7 @@ function kindOf(tags) {
     return null;
   }
   if (kind === 'V' && (YARDS.has(tags.service) || tags.access === 'private')) return null;
-  const onFoot = kind === 'P' || kind === 'Q';
+  const onFoot = kind === 'P' || kind === 'T' || kind === 'Q';
   if (onFoot && (KERBSIDE.has(tags.footway) || KERBSIDE.has(tags.path) || tags.crossing)) {
     return null;
   }
