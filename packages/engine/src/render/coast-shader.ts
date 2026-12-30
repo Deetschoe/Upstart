@@ -294,7 +294,8 @@ void coastRock(inout vec3 c, vec3 at, vec2 p, float grown, float up, float px) {
   vec3 turf = ${TURF};
   cityTurf(turf, at.xz, px);
   // On a face it hangs in tufts, drier than on the top.
-  turf = mix(mix(turf, ${ink(0x8f8a50)}, 0.3) * (0.78 + 0.4 * cityNoise(p * vec2(5.0, 2.2))), turf, smoothstep(0.55, 1.0, grown));
+  vec3 hung = mix(${TURF}, ${ink(0x8f8a50)}, 0.3) * (0.6 + 0.4 * cityNoise(p * vec2(5.0, 2.2)) + 0.3 * cityNoise(p * 0.45 + 3.0));
+  turf = mix(hung, turf, smoothstep(0.55, 1.0, grown) * up);
   float mats = smoothstep(0.54, 0.6, cityNoise(at.xz * 0.14 + 80.0) + 0.24 * (cityNoise(at.xz * 0.9) - 0.5)) * (1.0 - smoothstep(0.75, 0.92, grown));
   float was = coastRise;
   vec3 fig = coastIcePlant(at.xz + 0.7 * at.y, px);

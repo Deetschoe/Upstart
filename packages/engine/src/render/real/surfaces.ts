@@ -187,7 +187,13 @@ const WEAR: Readonly<Record<Stuff, string>> = Object.freeze({
 `,
   // Its turf has to meet the lawn of the hill beside it. All the rest of it knows its own wear.
   coast: /* glsl */ `#ifdef USE_COLOR_ALPHA
-{${PLACE}${LAWN}}
+{${PLACE}
+  float turf = smoothstep(1.02, 1.2, diffuseColor.g / max(max(diffuseColor.r, diffuseColor.b), 1e-3));
+  ${LAWN}
+  vec3 loud = diffuseColor.rgb;
+  ${quieter(0.66, 'vec3(1.04, 1.0, 0.94)')}
+  diffuseColor.rgb = mix(loud, diffuseColor.rgb, turf);
+}
 #endif
 `,
   paint: '',

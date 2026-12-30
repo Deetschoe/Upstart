@@ -400,6 +400,12 @@ function rubble(steel: Steel): void {
       boulder(steel, [-8354.6 - chance(n + 4) * 7, -0.9, z], r, r * (1.1 + chance(n + 2) * 0.7), STONE, n * 11, 0.8); // prettier-ignore
     }
   });
+  // Where no wall parts the rock from the sand, stones have rolled over the edge.
+  for (let n = 0; n < 11; n += 1) {
+    const z = mix(DIP.z1 + 0.8, SEA_WALL.z1 - 0.6, (n + chance(n + 310) * 0.7) / 11);
+    const r = 0.3 + chance(n + 320) ** 2 * 0.7;
+    boulder(steel, [deck.x0 - 0.5 + chance(n + 330) * 1.1, deckY - 0.12, z], r, r * 0.6, shade(STONE, 1.1), n * 5, 0.4); // prettier-ignore
+  }
   for (let n = 0; n < 46; n += 1) {
     const x = mix(deck.x0 + 3, deck.x1 - 2, chance(n + 200));
     const z = mix(deck.z0 + 3, deck.z1 - 3, chance(n + 260));
