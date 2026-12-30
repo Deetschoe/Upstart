@@ -1,6 +1,6 @@
 /** Lamps on a string under the frames of the parklets, warm from dusk until the street is empty. */
 
-import { Mesh, type Material } from 'three';
+import { Box3, Mesh, type Vector3, type Material } from 'three';
 
 import { parklets } from '../district/parklets.js';
 import type { Place } from '../district/place.js';
@@ -13,6 +13,8 @@ import { paint } from './shopfront.js';
 /** From corner to corner of a frame of `parklets.ts`. */
 const [NEAR_U, FAR_U, HALF_M, TOP_M] = [5.4, 7.2, 3.5, 2.5];
 const LAMPS = 8;
+/** From farther than this a lamp is a fifth of a pixel, metres. */
+const SEEN_M = 260;
 const WARM: readonly [number, number, number] = [1, 0.72, 0.36];
 const OFF: readonly [number, number, number] = [0.9, 0.87, 0.78];
 
@@ -20,6 +22,8 @@ export interface Strings {
   readonly mesh: Mesh;
   /** @param lamp What paint has to be multiplied with to look lit, 1 by day. */
   shine(lamp: number, minutes: number): void;
+  /** Takes them out of the picture for somebody too far off to see them. */
+  look(eye: Vector3): void;
   dispose(): void;
 }
 
@@ -56,9 +60,13 @@ export function createStrings(
   mesh.position.set(ox + shift.x, 0, oz + shift.z);
   mesh.matrixAutoUpdate = false;
   mesh.updateMatrix();
+  const round = new Box3().setFromObject(mesh);
   let before = '';
   return {
     mesh,
+    look(eye): void {
+      mesh.visible = round.distanceToPoint(eye) < SEEN_M;
+    },
     shine(lamp, minutes): void {
       if (art === null) return;
       const isOn = lamp > 1.25 && !(minutes > 125 && minutes < 5 * 60);

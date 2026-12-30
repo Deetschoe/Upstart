@@ -19,6 +19,9 @@ export const ORIGIN: Point = Object.freeze([1650, 0, 300]);
 /** Nearer than this a stretch is whole, and stays so until it is farther than the second. */
 const WHOLE_M = 280;
 const PLAIN_M = 330;
+/** From farther than this it is one box without its columns, and with them again from the second. */
+const DIM_M = 1400;
+const CLEAR_M = 1300;
 /** Over the ground, and so over the highest lamps. */
 const HIGH_M = 45;
 /** Those within this are built, the nearest first. */
@@ -35,12 +38,14 @@ const PAPER_CORNERS = 40_000;
 interface Piece {
   readonly span: Span;
   readonly far: number;
+  readonly dim: number;
   near: number | null;
   paper: number | null;
   work: SteelWork | null;
   ceilings: Ceilings;
   litBy: number;
   isNear: boolean;
+  isDim: boolean;
 }
 
 interface Made {
@@ -61,7 +66,7 @@ const awayFrom = ({ x, z, radiusM }: Span, px: number, pz: number): number =>
   Math.max(0, Math.hypot(x - px, z - pz) - radiusM);
 
 function batchOf(name: string, corners: number, index: number, paint: Material): BatchedMesh {
-  const mesh = new BatchedMesh(SPANS.length, corners, index, paint);
+  const mesh = new BatchedMesh(SPANS.length * 2, corners, index, paint);
   mesh.name = name;
   mesh.frustumCulled = false;
   mesh.perObjectFrustumCulled = true;
@@ -75,11 +80,13 @@ function batchOf(name: string, corners: number, index: number, paint: Material):
 
 export function* layFreeways(paint: Material): Generator<void, Spans, void> {
   const works: SteelWork[] = [];
-  for (const span of SPANS) {
-    const steel = new Steel(ORIGIN);
-    farSpan(steel, span);
-    works.push(steel.build());
-    yield;
+  for (const isDim of [false, true]) {
+    for (const span of SPANS) {
+      const steel = new Steel(ORIGIN);
+      farSpan(steel, span, isDim);
+      works.push(steel.build());
+      yield;
+    }
   }
   const count = (of: (work: SteelWork) => number): number => works.reduce((sum, work) => sum + of(work), 0); // prettier-ignore
   const corners = count(({ geometry }) => geometry.getAttribute('position').count);
@@ -102,9 +109,11 @@ export function* layFreeways(paint: Material): Generator<void, Spans, void> {
   };
   const pieces: Piece[] = [];
   for (const [n, span] of SPANS.entries()) {
-    const work = works[n];
-    if (work === undefined) continue;
-    pieces.push({ span, far: put(far, work.geometry), near: null, paper: null, work: null, ceilings: new Map(), litBy: 0, isNear: false }); // prettier-ignore
+    const [work, plain] = [works[n], works[n + SPANS.length]];
+    if (work === undefined || plain === undefined) continue;
+    const dim = put(far, plain.geometry);
+    far.setVisibleAt(dim, false);
+    pieces.push({ span, far: put(far, work.geometry), dim, near: null, paper: null, work: null, ceilings: new Map(), litBy: 0, isNear: false, isDim: false }); // prettier-ignore
     if (n % 12 === 0) yield;
   }
 
@@ -204,12 +213,19 @@ export function* layFreeways(paint: Material): Generator<void, Spans, void> {
       // From high above, joints and bolts are lost sooner than from beside them.
       const highM = Math.max(0, y - HIGH_M) * 2;
       for (const piece of pieces) {
-        const away = Math.hypot(awayFrom(piece.span, x, z), highM);
+        const flatM = awayFrom(piece.span, x, z);
+        const away = Math.hypot(flatM, highM);
+        const isDim = flatM > (piece.isDim ? CLEAR_M : DIM_M);
+        if (isDim !== piece.isDim) {
+          piece.isDim = isDim;
+          far.setVisibleAt(piece.dim, isDim);
+          far.setVisibleAt(piece.far, !isDim && !piece.isNear);
+        }
         const isNear = piece.near !== null && away < (piece.isNear ? PLAIN_M : WHOLE_M);
         if (isNear === piece.isNear || piece.near === null) continue;
         piece.isNear = isNear;
         near.setVisibleAt(piece.near, isNear);
-        far.setVisibleAt(piece.far, !isNear);
+        far.setVisibleAt(piece.far, !isNear && !isDim);
         if (piece.paper !== null) paper.setVisibleAt(piece.paper, isNear);
       }
     },

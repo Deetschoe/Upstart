@@ -5864,7 +5864,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // Last thing before the draw, because the dome, the disc and the stars are pinned to the
     // camera and both cameras have now had their say about where it is. A frame late here is
     // a visible seam: the sky would swing behind a fast car rather than staying put.
-    sky.draw(worldDeltaS, camera.position);
+    sky.draw(worldDeltaS, camera.position, camera);
 
     // One square of road at a time, and only now and then: each takes a millisecond or two.
     if (sfPreview !== null && timestampMs - roadsReadyMs > ROADS_EVERY_MS) {

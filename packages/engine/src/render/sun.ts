@@ -54,6 +54,7 @@ import {
   FogExp2,
   HemisphereLight,
   PCFSoftShadowMap,
+  type PerspectiveCamera,
   type Scene,
   type Vector3,
   type WebGLRenderer,
@@ -274,8 +275,9 @@ export interface Sky {
    * frame's delta, because clouds drift, and the camera's position, because the dome and the
    * disc are pinned to it. And a caller with no scene to draw into — the bench, every test in
    * `sun.test.ts` — can drive the lighting without it. Call it after `update`, once per frame.
+   * With a `lens`, clouds outside its picture are left out.
    */
-  draw(deltaS: number, cameraPosition: Vector3): void;
+  draw(deltaS: number, cameraPosition: Vector3, lens?: PerspectiveCamera): void;
   /**
    * Freezes the sky at `utcMs`, or hands it back to the real clock with `null`.
    *
@@ -503,12 +505,12 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
       applyTime(timeOverrideMs ?? nowMs ?? Date.now());
     },
 
-    draw(deltaS: number, cameraPosition: Vector3): void {
+    draw(deltaS: number, cameraPosition: Vector3, lens?: PerspectiveCamera): void {
       advanceWind(deltaS);
       dome?.update(state, deltaS, cameraPosition);
       celestial?.update(state, deltaS, cameraPosition);
       farLand?.update(state, deltaS);
-      clouds?.update(state, deltaS, cameraPosition);
+      clouds?.update(state, deltaS, cameraPosition, lens);
     },
 
     setTimeOverride(utcMs: number | null): void {

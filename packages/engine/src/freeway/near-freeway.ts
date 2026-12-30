@@ -99,7 +99,7 @@ export function* nearFreeway(host: WorldHost): Generator<void, NearFreeway, void
   const { budget, materials, mixer, scene } = host;
   const spans = yield* layFreeways(materials.get('landmarks'));
   const [far, near, paper] = spans.meshes;
-  budget.addBatched(far.name, far, { triangles: 18_400, instances: 99 }, 'the freeways from afar');
+  budget.addBatched(far.name, far, { triangles: 18_400, instances: 198 }, 'the freeways from afar');
   budget.addBatched(near.name, near, { triangles: 30_000, instances: 20 }, 'the freeways near by');
   budget.addBatched(paper.name, paper, { triangles: 1200, instances: 20 }, 'their signs, fences and murals'); // prettier-ignore
   yield;

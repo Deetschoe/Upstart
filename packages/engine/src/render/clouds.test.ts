@@ -1,4 +1,15 @@
-import { Color, InstancedMesh, Matrix4, Object3D, Quaternion, Vector3, type Material } from 'three';
+import {
+  Color,
+  Frustum,
+  InstancedMesh,
+  Matrix4,
+  Object3D,
+  PerspectiveCamera,
+  Quaternion,
+  Sphere,
+  Vector3,
+  type Material,
+} from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -568,5 +579,41 @@ describe('Clouds.dispose', () => {
     expect(clouds.object.parent).toBeNull();
 
     materials.dispose();
+  });
+});
+
+describe('Clouds.update — with a lens', () => {
+  it('leaves out most of the field, and nothing that is in the picture', () => {
+    const [clouds, whole] = [newClouds(), newClouds()];
+    const lens = new PerspectiveCamera(60, 16 / 9, 0.1, 9000);
+    lens.position.set(420, 30, -1300);
+    const at = new Vector3();
+    let most = 0;
+    for (let turn = 0; turn < 24; turn += 1) {
+      for (const pitchRad of [-1.2, -0.3, 0, 0.25, 0.6, 1.4]) {
+        lens.rotation.set(pitchRad, (turn * Math.PI) / 12, 0, 'YXZ');
+        lens.updateMatrixWorld();
+        const picture = new Frustum().setFromProjectionMatrix(
+          new Matrix4().multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse),
+        );
+        clouds.update(skyState(1), 5, lens.position, lens);
+        whole.update(skyState(1), 5, lens.position);
+        const drawn = new Set<string>();
+        const { count } = instancedMesh(clouds.object);
+        for (let i = 0; i < count; i += 1) {
+          drawn.add(worldPosition(clouds, i, at).toArray().map(Math.round).join());
+        }
+        for (let i = 0; i < DEFAULT_CLOUD_COUNT; i += 1) {
+          worldPosition(whole, i, at);
+          if (!picture.intersectsSphere(new Sphere(at, 300))) continue;
+          expect(drawn).toContain(at.toArray().map(Math.round).join());
+        }
+        if (Math.abs(pitchRad) < 0.3) most = Math.max(most, count);
+      }
+    }
+    expect(most).toBeLessThan(DEFAULT_CLOUD_COUNT * 0.6);
+
+    clouds.dispose();
+    whole.dispose();
   });
 });

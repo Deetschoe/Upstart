@@ -53,6 +53,7 @@ import {
   Sphere,
   Vector3,
   type Object3D,
+  type PerspectiveCamera,
 } from 'three';
 
 import { clamp } from '../core/math.js';
@@ -267,6 +268,25 @@ const CLOUD_BLOBS: readonly Blob[] = Object.freeze([
   Object.freeze({ x: -0.22, z: -0.07, radius: 0.13, rise: 1.2, lift: 0.22 }),
 ]);
 
+/**
+ * How far beside the picture a puff still counts as in it, metres: its own reach, and what a turn
+ * of the head uncovers in the frame between this and the drawing.
+ */
+const BESIDE_M = 450;
+
+/**
+ * Half the picture's width at one metre ahead, counted along the ground, or null where the picture
+ * goes past straight up or down and every heading is in it.
+ *
+ * Along the ground rather than in space, because then it holds for the water's mirror as well: that
+ * camera looks the same way with its pitch turned over.
+ */
+function spreadOf(lens: PerspectiveCamera, forward: Vector3): number | null {
+  const up = Math.tan((lens.fov * Math.PI) / 360) / lens.zoom;
+  const ahead = Math.hypot(forward.x, forward.z) - up * Math.abs(forward.y);
+  return ahead > 0.05 ? (up * lens.aspect) / ahead : null;
+}
+
 export interface CloudsOptions {
   readonly materials: MaterialRegistry;
   /** Puffs in the field. Defaults to {@link DEFAULT_CLOUD_COUNT}. */
@@ -285,11 +305,14 @@ export interface Clouds {
   /**
    * Advances the wind, re-centres the field on the camera and re-tints for the time of day.
    *
+   * With a `lens`, only the puffs it can see are drawn: most of the field is always beside or
+   * behind whoever looks.
+   *
    * Allocates nothing — every vector, matrix and colour it touches is scratch built at
    * construction. It runs every frame against ENGINE.md's ~0 MB/min heap-growth budget, and
    * a single `new Vector3` in here is 60 objects a second.
    */
-  update(state: SkyState, deltaS: number, cameraPosition: Vector3): void;
+  update(state: SkyState, deltaS: number, cameraPosition: Vector3, lens?: PerspectiveCamera): void;
   dispose(): void;
 }
 
@@ -534,6 +557,11 @@ export function createClouds(options: CloudsOptions): Clouds {
   const scaling = new Vector3();
   const upAxis = new Vector3(0, 1, 0);
   const instanceColour = new Color();
+  /** Each puff's turn and size, and its shade, by its own number and not by its place in the draw. */
+  const shapes = new Float32Array(count * 16);
+  const shades = new Float32Array(count);
+  /** Which puff is drawn in which place. */
+  const order = Array.from({ length: count }, (_, index) => index);
 
   // A square lattice, filled evenly however many puffs were asked for: puff `i` takes cell
   // `floor(i * cells / count)`, which spreads a partial count across the whole field instead
@@ -566,8 +594,10 @@ export function createClouds(options: CloudsOptions): Clouds {
     translation.set(baseX, baseY, baseZ);
     matrix.compose(translation, rotation, scaling);
     mesh.setMatrixAt(index, matrix);
+    matrix.toArray(shapes, index * 16);
 
-    instanceColour.setScalar(rng.range(INSTANCE_BRIGHTNESS_MIN, INSTANCE_BRIGHTNESS_MAX));
+    shades[index] = rng.range(INSTANCE_BRIGHTNESS_MIN, INSTANCE_BRIGHTNESS_MAX);
+    instanceColour.setScalar(shades[index] ?? 1);
     mesh.setColorAt(index, instanceColour);
   }
 
@@ -599,18 +629,28 @@ export function createClouds(options: CloudsOptions): Clouds {
   const dayTint = new Color().setHex(COLOUR_TINT_DAY, SRGBColorSpace);
   const nightTint = new Color().setHex(COLOUR_TINT_NIGHT, SRGBColorSpace);
   const vertexCount = colourAttribute.count;
+  const forward = new Vector3();
 
   return {
     object: mesh,
     drawCalls: 1,
     triangles: trianglesPerCloud * count,
 
-    update(state: SkyState, deltaS: number, cameraPosition: Vector3): void {
+    update(
+      state: SkyState,
+      deltaS: number,
+      cameraPosition: Vector3,
+      lens?: PerspectiveCamera,
+    ): void {
       driftX = (driftX + CLOUD_WIND.east * CLOUD_WIND.speedMps * deltaS) % CLOUD_FIELD_SPAN_M;
       driftZ = (driftZ + CLOUD_WIND.south * CLOUD_WIND.speedMps * deltaS) % CLOUD_FIELD_SPAN_M;
 
       mesh.position.set(cameraPosition.x, 0, cameraPosition.z);
 
+      const spread = lens === undefined ? null : spreadOf(lens, lens.getWorldDirection(forward));
+      forward.setY(0).normalize();
+      const reachM = BESIDE_M * Math.hypot(1, spread ?? 0);
+      let shown = 0;
       for (let index = 0; index < count; index += 1) {
         const relativeX = (basePositions[index * 3] ?? 0) + driftX - cameraPosition.x;
         const relativeZ = (basePositions[index * 3 + 2] ?? 0) + driftZ - cameraPosition.z;
@@ -619,13 +659,22 @@ export function createClouds(options: CloudsOptions): Clouds {
         const localX = relativeX - CLOUD_FIELD_SPAN_M * Math.round(relativeX / CLOUD_FIELD_SPAN_M);
         const localZ = relativeZ - CLOUD_FIELD_SPAN_M * Math.round(relativeZ / CLOUD_FIELD_SPAN_M);
 
-        // Read back rather than kept alongside: the rotation and scale in the matrix are
-        // fixed at construction, so only the translation columns need rewriting and there
-        // is no second copy of the transform to fall out of step.
-        mesh.getMatrixAt(index, matrix);
+        if (spread !== null) {
+          const ahead = localX * forward.x + localZ * forward.z;
+          const beside = Math.abs(localX * forward.z - localZ * forward.x);
+          if (beside > ahead * spread + reachM) continue;
+        }
+        matrix.fromArray(shapes, index * 16);
         matrix.setPosition(localX, basePositions[index * 3 + 1] ?? altitudeM, localZ);
-        mesh.setMatrixAt(index, matrix);
+        mesh.setMatrixAt(shown, matrix);
+        if (order[shown] !== index) {
+          order[shown] = index;
+          mesh.setColorAt(shown, instanceColour.setScalar(shades[index] ?? 1));
+          if (mesh.instanceColor !== null) mesh.instanceColor.needsUpdate = true;
+        }
+        shown += 1;
       }
+      mesh.count = shown;
       mesh.instanceMatrix.needsUpdate = true;
 
       const daylight = clamp(state.daylight, 0, 1);

@@ -417,15 +417,20 @@ export function* nearSpan(steel: Steel, span: Span): Generator<void, void, void>
 
 /** Longer than this a stretch is not one straight piece, even from far away. */
 const FAR_STEP_M = 34;
+const DIM_STEP_M = 70;
 
-/** What is left of it on the horizon: the box and what it stands on. */
-export function farSpan(steel: Steel, { road, from, to }: Span): void {
+/**
+ * What is left of it on the horizon: the box and what it stands on. Farther still, `isDim`, a column
+ * is as thin as a hair, and so are the walls from inside.
+ */
+export function farSpan(steel: Steel, { road, from, to }: Span, isDim = false): void {
+  const stepM = isDim ? DIM_STEP_M : FAR_STEP_M;
   const at = road.stations;
   let i = from;
   while (i < to) {
     const a = at[i] as Station;
     let j = i + 1;
-    while (j < to && (at[j + 1]?.s ?? Infinity) - a.s < FAR_STEP_M && isWalled(at[j] as Station) === isWalled(a)) j += 1; // prettier-ignore
+    while (j < to && (at[j + 1]?.s ?? Infinity) - a.s < stepM && isWalled(at[j] as Station) === isWalled(a)) j += 1; // prettier-ignore
     const b = at[j] as Station;
     i = j;
     if (Math.max(a.left + a.right, b.left + b.right) < 1) continue;
@@ -441,12 +446,14 @@ export function farSpan(steel: Steel, { road, from, to }: Span): void {
       const [p, q, r, s] = [side(a, n, low(a), slope), side(b, n, low(b), slope), side(b, n, up), side(a, n, up)]; // prettier-ignore
       if (n > 0) steel.quad(p, q, r, s, PAINT.fascia);
       else steel.quad(q, p, s, r, PAINT.fascia);
+      if (isDim) continue;
       // The parapet from inside, or one looks through it from above.
       if (up > 0 && n > 0) steel.quad(side(b, n, 0), side(a, n, 0), side(a, n, up), side(b, n, up), PAINT.barrier); // prettier-ignore
       if (up > 0 && n < 0) steel.quad(side(a, n, 0), side(b, n, 0), side(b, n, up), side(a, n, up), PAINT.barrier); // prettier-ignore
     }
     if (!isLow) steel.quad(side(a, 1, low(a), 1.2), side(a, -1, low(a), 1.2), side(b, -1, low(b), 1.2), side(b, 1, low(b), 1.2), PAINT.soffit); // prettier-ignore
   }
+  if (isDim) return;
   const [first, last] = [at[from]?.s ?? 0, at[to]?.s ?? 0];
   for (const { s, columns } of road.bents) {
     if (s < first || s >= last) continue;

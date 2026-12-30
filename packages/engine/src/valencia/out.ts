@@ -191,6 +191,7 @@ export function createOut(
         riders.shine(lamp);
       }
       strings.shine(lamp, now.minutes);
+      strings.look(now.camera.position);
       for (const { playing } of open.values()) playing?.step(now);
       riders.step(now);
       const [x, z] = toWorld(now.u, now.v);
