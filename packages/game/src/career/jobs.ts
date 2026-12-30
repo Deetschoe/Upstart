@@ -95,7 +95,7 @@ export function noWorkAt(state: CareerState, company: CompanyRecord): string | n
   if (closed !== null) return closed;
   return Object.hasOwn(state.jobs, company.id)
     ? null
-    : `None of these desks is yours. Ask ${frontOf(company).name} at the front.`;
+    : `None of these ${isLab(company) ? 'benches' : 'desks'} is yours. Ask ${frontOf(company).name} at the front.`;
 }
 
 /** So many different shifts there are at every level before one comes round again. */

@@ -1,11 +1,12 @@
-/** A company's floor: one of six kinds of office, made its own by its record and its id. */
+/** A company's floor: one of seven kinds of office, made its own by its record and its id. */
 
 import type { CompanyRecord } from '@upstart/shared';
 
 import { addLaptop, type RoomKit, type Spot } from '../places/room-kit.js';
 import { addShell } from '../places/rooms.js';
 import { dice } from '../places/sheet.js';
-import { benchTop, furnishLab, isLabExtra } from './lab-room.js';
+import { armPose, buildArm } from './lab-arm.js';
+import { armSpot, benchTop, furnishLab, isLabExtra } from './lab-room.js';
 import {
   layoutOffice,
   NAME_WALL_M,
@@ -381,6 +382,9 @@ export function buildOffice(company: CompanyRecord, origin: Origin, night: boole
   ] as const;
   return {
     ...finishRoom(kit, signs),
+    ...(look.extras.includes('robot-bench')
+      ? { moving: { geometry: buildArm(accent), at: armSpot(size.depth), pose: armPose } }
+      : {}),
     layout,
     workDesk,
     seats: nearest.slice(1),

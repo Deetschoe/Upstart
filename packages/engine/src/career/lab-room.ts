@@ -2,12 +2,15 @@
  * What makes a floor a laboratory: benches with a shelf of bottles down the middle, fume hoods,
  * freezers, a robot that pipettes, and glass between all that and the sofas.
  *
- * Everything goes into the one mesh of the room, like the desks of any other office.
+ * Everything goes into the one mesh of the room, like the desks of any other office, but for the arm
+ * of the robot, which moves.
  */
 
 import { addLaptop, type RoomKit } from '../places/room-kit.js';
 import type { PlaceBuilder } from '../places/place-builder.js';
+import { ARM_AT } from './lab-arm.js';
 import type { OfficeLayout } from './office-layout.js';
+import type { MovingPart } from './office-room.js';
 import type { OfficeLook } from './office-templates.js';
 
 const LAB_EXTRAS = Object.freeze([
@@ -42,6 +45,7 @@ const GLASS_Z = 4.62;
 const GLASS_TOP_M = 2.5;
 /** Half the way through it: there is no door, or everybody would have to be let in. */
 const WAY_M = 0.95;
+const ROBOT_M = Object.freeze({ w: 1.5, d: 0.8 });
 
 type Random = () => number;
 const pick = (list: readonly number[], random: Random): number =>
@@ -338,10 +342,17 @@ function minusEighty(b: PlaceBuilder, x: number, y: number, z: number, hex: numb
   }
 }
 
-/** The arm that does the pipetting, in its cage, caught on the way to the next plate. */
+/** Where the arm of a room this deep turns, for whoever moves it. */
+export const armSpot = (depth: number): MovingPart['at'] => ({
+  x: -ARM_AT.x,
+  y: ARM_AT.y,
+  z: depth - ROBOT_M.d / 2 - ARM_AT.z,
+});
+
+/** The bench of the robot that does the pipetting, in its cage. */
 function robotBench(kit: RoomKit, wall: number, { accent, random, look }: How): void {
   const { b } = kit;
-  const [w, d] = [1.5, 0.8];
+  const { w, d } = ROBOT_M;
   kit.solid(-w / 2, wall - d, w / 2, wall);
   b.at(0, 0, wall - d / 2, Math.PI, () => {
     b.box(0, 0, 0, w, 0.76, d - 0.04, { hex: WHITE_ENAMEL });
@@ -357,20 +368,14 @@ function robotBench(kit: RoomKit, wall: number, { accent, random, look }: How): 
     b.box(0, 1.97, 0, w - 0.3, 0.025, 0.16, { hex: 0xf3fbff, glow: 1.2 });
     for (let i = 0; i < 8; i += 1) {
       const [column, row] = [i % 4, Math.floor(i / 4)];
-      plate(b, -0.5 + column * 0.17, 0.8, 0.02 + row * 0.18, random);
+      plate(b, -0.5 + column * 0.18, 0.8, 0.02 + row * 0.2, random);
     }
-    // Two joints and a wrist with one very small job.
-    b.tin(0.46, 0.8, -0.06, 0.13, 0.1, 0.14, { hex: DARK }, { sides: 10 });
-    b.tin(0.46, 0.94, -0.06, 0.07, 0.07, 0.42, { hex: accent }, { sides: 8 });
-    b.tin(0.46, 1.36, -0.06, 0.085, 0.085, 0.12, { hex: DARK }, { sides: 8 });
-    b.at(0.46, 1.4, -0.06, 0.35, () => {
-      b.box(-0.24, 0, 0, 0.5, 0.075, 0.08, { hex: PAPER });
-      b.tin(-0.5, -0.04, 0, 0.065, 0.065, 0.16, { hex: DARK }, { sides: 8 });
-      b.box(-0.5, -0.36, 0, 0.05, 0.32, 0.05, { hex: accent });
-      for (const tip of [-1, 0, 1])
-        b.box(-0.5 + tip * 0.022, -0.45, 0, 0.012, 0.1, 0.012, { hex: GLASS });
-    });
-    b.box(-0.6, 0.8, -0.18, 0.16, 0.24, 0.16, { hex: 0xe3b23c });
+    // Dark behind the arm, which is white, or nobody would see it work.
+    b.panel(0, 0.8, -d / 2 + 0.03, w - 0.1, 1.2, { hex: 0x6f8791 });
+    // Only what the arm turns on. The arm is a mesh of its own, see lab-arm.ts.
+    b.tin(ARM_AT.x, 0.8, ARM_AT.z, 0.13, 0.1, 0.14, { hex: DARK }, { sides: 10 });
+    b.tin(ARM_AT.x, 0.94, ARM_AT.z, 0.06, 0.06, 0.62, { hex: STEEL }, { sides: 8 });
+    b.box(-0.13, 0.8, -0.26, 0.17, 0.12, 0.17, { hex: 0xe3b23c });
   });
 }
 

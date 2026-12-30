@@ -80,6 +80,8 @@ interface Inside {
   readonly built: CareerRoom;
   readonly office: Office | null;
   readonly meshes: readonly Mesh[];
+  /** What moves by itself in here, if anything does. */
+  readonly arm: Mesh | null;
   readonly room: Room;
 }
 
@@ -129,6 +131,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
   let isGone = false;
 
   let inside: Inside | null = null;
+  let workedS = 0;
   let offer: Offer | null = null;
   /** How far the desk with work on it is, so that a neighbour does not answer for it. */
   let deskM = Number.POSITIVE_INFINITY;
@@ -218,7 +221,8 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       signs.office(where.company);
       built = office = buildOffice(where.company, origin, night);
     }
-    const body = new Mesh(built.body, materials.get('interiors'));
+    const paint = materials.get('interiors');
+    const body = new Mesh(built.body, paint);
     body.name = 'company-room';
     const meshes = [body];
     if (built.signs !== null) {
@@ -233,7 +237,17 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       mesh.receiveShadow = false;
       budget.addMergedStatic(mesh.name, mesh, 'the office, lobby or room the player is in');
     }
-    const { size, blockers } = built;
+    const { size, blockers, moving } = built;
+    let arm: Mesh | null = null;
+    if (moving !== undefined) {
+      const robot = new Mesh(moving.geometry, paint);
+      robot.name = 'company-room-arm';
+      robot.castShadow = robot.receiveShadow = false;
+      robot.position.set(origin.x + moving.at.x, origin.y + moving.at.y, origin.z + moving.at.z);
+      budget.addMergedStatic(robot.name, robot, 'the robot of the lab the player is in');
+      meshes.push(robot);
+      arm = robot;
+    }
     inside = {
       where,
       entrance,
@@ -241,6 +255,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       built,
       office,
       meshes,
+      arm,
       room: {
         id: where.kind === 'office' ? where.company.id : entrance.id,
         floorAt: (x, z) => (onFloor({ size }, x - origin.x, z - origin.z) ? origin.y : null),
@@ -265,6 +280,17 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       at.origin.y,
     );
   };
+
+  /** The robot goes on while the player talks, and stops when the game does. */
+  function work(deltaS: number): void {
+    const moving = inside?.built.moving;
+    if (inside === null || inside.arm === null || moving === undefined) return;
+    workedS += deltaS;
+    const { turnRad, downM } = moving.pose(workedS);
+    // Everything along the back wall is built facing it.
+    inside.arm.rotation.y = Math.PI + turnRad;
+    inside.arm.position.y = inside.origin.y + moving.at.y - downM;
+  }
 
   /** The player has been taken somewhere else, or the world has. */
   function abandon(): void {
@@ -471,6 +497,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       indoor.light(inside === null ? null : frame, isDark ? LIGHTS_OUT : 1);
       if (panel !== null && (isPanelDone || !frame.player.alive || inside === null)) closePanel();
       panel?.update(frame.held ? 0 : frame.deltaS);
+      work(frame.held ? 0 : frame.deltaS);
       const isOutside = inside === null && (host.room?.() ?? null) === null;
       doors.update(frame, {
         shown: isOutside && frame.world === 'city',
