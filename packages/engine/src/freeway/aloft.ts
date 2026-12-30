@@ -25,6 +25,22 @@ export function atLevel<T>(y: number, ask: () => T): T {
 /** The height that is being asked for, or `null` for the player's own. */
 export const levelAsked = (): number | null => level;
 
+interface Ground {
+  groundAt(x: number, z: number): number;
+  streetAt(x: number, z: number): number;
+  wheelAt?(x: number, z: number): number;
+}
+/** The same host for what belongs to the street: people, birds, bins. None of it goes up with the player. */
+export function onStreet<H extends Ground>(host: H): H {
+  const below = Object.create(host) as H;
+  const ground: Ground = {
+    groundAt: (x, z) => atLevel(-Infinity, () => host.groundAt(x, z)),
+    streetAt: (x, z) => atLevel(-Infinity, () => host.streetAt(x, z)),
+    wheelAt: (x, z) => atLevel(-Infinity, () => (host.wheelAt ?? host.streetAt)(x, z)),
+  };
+  return Object.assign(below, ground);
+}
+
 /** Said by `layers/freeway-layer.ts`, which remembers where the player has left it. */
 export function reportCarHeight(y: number | null): void {
   carY = y;

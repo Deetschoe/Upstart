@@ -3553,9 +3553,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   }
   function mapHeightAt(x: number, z: number): number {
     const map = sfPreview?.outer?.map;
-    return map?.covers(x, z) === true
-      ? (layers?.landAt(x, z) ?? map.heightAt(x, z))
-      : sfHeightAt(x, z);
+    return atLevel(Infinity, () =>
+      map?.covers(x, z) === true ? (layers?.landAt(x, z) ?? map.heightAt(x, z)) : sfHeightAt(x, z),
+    );
   }
 
   function landingGround(preview: SfPreview, walls: readonly Blocker[]): LandingGround {

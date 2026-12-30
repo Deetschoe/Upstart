@@ -92,7 +92,8 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
       host.note(BACK[trips % BACK.length] ?? '');
       trips += 1;
     }
-    if (acrossS > 0 || held || !player.alive || player.flying || player.mode === 'passenger') return;
+    if (acrossS > 0 || held || !player.alive || player.flying || player.mode === 'passenger')
+      return;
     const { road, s } = floorAt(player.x, player.z, player.y, deck) ?? {};
     if (road === undefined || s === undefined || (road !== EAST && road !== WEST)) return;
     const { hx, hz } = placeOn(road, s);
