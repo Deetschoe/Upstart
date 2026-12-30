@@ -64,7 +64,7 @@ Until somebody is invited there is no connection at all.
 - Traffic, jobs, money and your car are your own. A friend cannot get into it or knock you down.
 - Write to one of them, or to everybody, from **Messages** on the phone, or press the bubble beside a
   friend in **Friends**. What is written to one friend reaches nobody else.
-- Slowing time slows your own city and nobody else's: see _Slowed time_.
+- Time cannot be slowed here: see _Slowed time_.
 - **Talk** turns the microphone on for friends near you, **New link** closes the old link to newcomers.
 - When the connection goes, one line says so and the city goes on. It comes back by itself.
 
@@ -87,7 +87,7 @@ Until somebody is invited there is no connection at all.
 | `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it                                                 |
 | `/`       | Chat, with the slash already typed. Straight to a command                                                  |
 | `Z`       | **Look behind you**, held. On foot, flying, driving, and in a Waymore — see below                          |
-| `F`       | **Focus**: slow time down, and up again — see below                                                        |
+| `F`       | **Focus**, in the stories: slow time down, and up again — see below                                        |
 | `M`       | **Map.** Drag it, zoom it, search it, and in Online Mode go where you click — see below                    |
 | `P`, `8`  | **Phone**, in Story Mode and Online Mode — see _Story Mode and work in the city_                           |
 | `B`       | **Place a building** in front of you — see _Building_ below                                                |
@@ -154,11 +154,14 @@ again. There is no meter and no wait. It works on foot, flying, at the wheel, in
 back of a Waymore. In the controls it is called Focus; in code it is `slowTime`, because focus was
 already the word for looking at one person.
 
+**Story Mode and the neighborhood story only.** Online Mode is a city shared with friends and has one
+speed for everybody, so there the keys do nothing and no hint names them.
+
 | Clock  | Pace | What goes by it                                                                                                    |
 | ------ | ---- | ------------------------------------------------------------------------------------------------------------------ |
 | World  | 0.25 | People, traffic, police, animals, weather, things thrown and knocked over, the Story clock, the timers of missions |
 | Player | 0.4  | You, what you drive, boost, punches, getting sober                                                                 |
-| Real   | 1    | The camera, menus, map, phone, hints, friends, the network, San Francisco's own time in Online Mode                |
+| Real   | 1    | The camera, menus, map, phone, hints                                                                               |
 
 - Both ease in and out over `SLOW_EASE_S`, 0.35 s (`gameplay/slow-time.ts`). The frame hands out
   shorter steps, never fewer, so physics is finer in there and the picture as smooth as before.
@@ -175,8 +178,6 @@ already the word for looking at one person.
 - **It ends by itself** when you die, are arrested, sleep, go through a door that takes you
   somewhere, travel, build from above, open the pause menu or leave the window. It does not come
   back on its own. The bag, the map and the phone leave it on.
-- **With friends** only your own city slows. They see you move slowly and are not slowed
-  themselves; you see them at their own speed. What is sent says how fast you really get along.
 
 **Holding L2 on foot changes two buttons.** Cross says hello and Square something cheeky; nothing
 is jumped over or eaten while it is held. See _Talking to people_. It was the held sprint, which

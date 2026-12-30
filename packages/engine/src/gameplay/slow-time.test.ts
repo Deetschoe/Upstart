@@ -97,6 +97,7 @@ describe('slow time', () => {
 
 describe('where time may be slow', () => {
   const street: SlowMoment = {
+    inStory: true,
     alive: true,
     hasFocus: true,
     held: false,
@@ -114,6 +115,8 @@ describe('where time may be slow', () => {
   });
 
   it.each<[string, Partial<SlowMoment>]>([
+    ['in a city shared with friends', { inStory: false }],
+    ['in a ride there', { inStory: false, busy: true, inSeat: true }],
     ['dead', { alive: false }],
     ['in another window', { hasFocus: false }],
     ['in the menu', { held: true }],

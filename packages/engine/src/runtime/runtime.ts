@@ -1116,6 +1116,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const session: SessionMode = options.session ?? 'mission';
   /** The two that are played in the whole city rather than on the Mission block. */
   const isCitySession = session === 'free' || session === 'career';
+  /** The two that are played alone, from beginning to end. Only there can time be slowed. */
+  const isStorySession = session === 'story' || session === 'career';
   const cityStart = options.cityStart ?? SF_START;
   /** Work, and the phone it comes in on, is something the shell adds to a session in the city. */
   const hasPhone = isCitySession && options.extraLayers !== undefined;
@@ -4719,6 +4721,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   function updateSlowTime(pressed: boolean): void {
     const may = maySlowTime({
+      inStory: isStorySession,
       alive: health > 0,
       hasFocus: document.hasFocus(),
       held: held || pauseMenu.open || travelling || mapTrip.busy || builder.active,
@@ -5671,7 +5674,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     // Not behind the card a career opens with: it would be counted, and nobody would have read it.
     if (
-      (arrivalHint !== null || !hinted.has('slowTime')) &&
+      (arrivalHint !== null || (isStorySession && !hinted.has('slowTime'))) &&
       elapsedS >= hintUntilS &&
       // Space is the shutter while the phone is out, and a hint would be in the picture's way.
       phoneOut === null &&
@@ -6384,11 +6387,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         const cycled = drivenBike()?.state;
         const { headingRad, speedMps } = cycled ?? drivenCar().state;
         const course = headingRad + (cycled === undefined ? drivenCar().state.slipRad : 0);
-        // How far they get in a second of everybody else's, who are not slowed.
-        const seenMps = speedMps * slowTime.playerPace;
-        out.velocity.x = Math.sin(course) * seenMps;
+        out.velocity.x = Math.sin(course) * speedMps;
         out.velocity.y = 0;
-        out.velocity.z = Math.cos(course) * seenMps;
+        out.velocity.z = Math.cos(course) * speedMps;
         out.state = 'driving';
         out.airborne = false;
         // The byte finally means something: while this is set, our seated transform *is*
@@ -6405,10 +6406,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         out.airborne = false;
         out.vehicleId = sharedPassengerId;
       } else {
-        const pace = slowTime.playerPace;
-        out.velocity.x = Math.sin(controller.headingRad) * controller.speedMps * pace;
-        out.velocity.y = controller.verticalMps * pace;
-        out.velocity.z = Math.cos(controller.headingRad) * controller.speedMps * pace;
+        out.velocity.x = Math.sin(controller.headingRad) * controller.speedMps;
+        out.velocity.y = controller.verticalMps;
+        out.velocity.z = Math.cos(controller.headingRad) * controller.speedMps;
         out.state = 'walking';
         // Not grounded, flying included: creative flight must read as airborne even while
         // hovering, where the controller has not yet cleared `grounded`.

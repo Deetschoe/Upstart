@@ -4,8 +4,9 @@
  * There are three clocks while it is on. The **world** is people, traffic, police, animals,
  * weather, things that were thrown and the timers of whatever is being played. The **player** is
  * their body and what they drive, slowed as well but less, which is the advantage. Everything
- * else is **real** and is not in here: the camera, menus, the network, time of day as San
- * Francisco has it.
+ * else is **real** and is not in here: the camera and the menus.
+ *
+ * The stories only. A city that friends share has one speed for everybody in it.
  *
  * Called `slowTime` in code, because "focus" was already the control that looks at one person.
  */
@@ -102,6 +103,8 @@ export function createSlowTime(): SlowTime {
 
 /** What is going on, as far as slowed time has to care. */
 export interface SlowMoment {
+  /** One of the stories, which are played alone. */
+  readonly inStory: boolean;
   readonly alive: boolean;
   readonly hasFocus: boolean;
   /** The first card, the pause menu, a trip between places, the overhead view for building. */
@@ -117,8 +120,8 @@ export interface SlowMoment {
 
 /** Whether time may be slow now. Where it may not it ends by itself, and is not kept for later. */
 export function maySlowTime(moment: SlowMoment): boolean {
-  const { alive, hasFocus, held, busy, inSeat, inRoom, phoneOut } = moment;
-  if (!alive || !hasFocus || held) return false;
+  const { inStory, alive, hasFocus, held, busy, inSeat, inRoom, phoneOut } = moment;
+  if (!inStory || !alive || !hasFocus || held) return false;
   // A seat with a room round it is a bed, and somebody asleep has no use for more time.
   return !busy || phoneOut || (inSeat && !inRoom);
 }

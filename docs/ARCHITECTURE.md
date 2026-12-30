@@ -980,9 +980,7 @@ pause, Invite, and open the link in another window.
   nobody by that id and name is there it answers `direct_lost`, so a line never lands with whoever was
   given the id next. Both hosts run the same room. A client without it ignores the event, and a server
   without it drops it, so the rooms are deployed before, or with, the page.
-- Slowed time stops at the edge of a player's own city. Timestamps, interpolation and heartbeats stay
-  on the real clock; `localSnapshot` multiplies its speeds by the player's pace, because whoever
-  receives them reckons in real metres a second.
+- Time cannot be slowed in Online Mode (`maySlowTime`), so nothing on the wire has to know about it.
 - `runtime.company` is "connected"; a server that owns the cars is a different thing. Taking a car,
   travelling and jobs ask for the second one only.
 - Opening a link passes the Online Mode lock for that visit and writes nothing to the save.
