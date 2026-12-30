@@ -143,8 +143,8 @@ export const POSTS: readonly Post[] = Object.freeze([
   ...ring(2700, 1012, 2, TALK, 0.55),
   ...ring(2552, 902, 2, TALK, 0.55),
   // At the end of the pier at Agua Vista.
-  { x: 2931.5, z: 1423.2, yaw: EAST, doing: 'fish', by: 'angler', place: 'creek', when: 'any' },
-  { x: 2931.6, z: 1426, yaw: EAST, doing: 'fish', by: 'angler', place: 'creek', when: 'any' },
+  { x: 2930.9, z: 1424, yaw: EAST, doing: 'fish', by: 'angler', place: 'creek', when: 'any' },
+  { x: 2931.1, z: 1426.3, yaw: EAST, doing: 'fish', by: 'angler', place: 'creek', when: 'any' },
   { x: 2924.6, z: 1422.7, yaw: Math.PI, doing: 'fish', by: 'angler', place: 'creek', when: 'day' },
 ]); // prettier-ignore
 

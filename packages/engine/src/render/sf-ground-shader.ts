@@ -66,8 +66,9 @@ bool sfHasYards(vec2 at) {
 }
 
 // Mission Bay, from King Street to Mariposa and from the freeway to the Bay. It is all new: what is
-// not a building, a park or a street there is pale paving with beds in it.
+// not a building, a park or a street there is pale paving with beds in it, but for the boat yard.
 bool sfCampus(vec2 at) {
+  if (at.y > 1514.0 && at.x > 2795.0 - 0.3 * (at.y - 1550.0)) return false;
   return at.x + 1.13 * at.y > 2560.0 && at.y < 1628.0 && at.x < 2905.0
     && at.x > 1922.0 + 0.342 * (at.y - 777.0) && at.x > 2062.0 + 0.62 * (at.y - 1186.0);
 }

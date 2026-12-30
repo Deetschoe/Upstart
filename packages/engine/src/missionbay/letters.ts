@@ -53,7 +53,6 @@ const LIFTS: Readonly<Record<string, readonly number[]>> = Object.freeze({
   K: [2],
   T: [2],
   X: [2],
-  Y: [2, 4],
   1: [3],
 });
 

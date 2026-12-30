@@ -2284,6 +2284,19 @@ Street. It can be walked, cycled and driven with anything narrow enough.
 - People cross it on foot and by bicycle, and one stands and looks at the city.
 - **The freeway drives.** Its cars brake for whoever stands in front of them. Being hit by one costs health.
 
+### Mission Bay
+
+The new quarter between Mission Creek and Mariposa Street: labs, the campus, the arena, a dock of floating homes
+and a boat yard. All of it is open, day and night.
+
+- **The T runs in the middle of 3rd and 4th Street.** `E` on a platform is a ride for $3, and the button again gets
+  off at the next stop.
+- **The arena's plaza**: a hoop to shoot at (three in a row and somebody notices), pretzels for $14, and a big
+  screen. Fans in blue and gold come at five.
+- **By day** there are scientists with badges, joggers, prams, dogs and scooters, lunch on the campus lawn, and
+  kayaks on the creek. The anglers at Agua Vista are there at any hour.
+- The docks of the floating homes and of the boat yard can be walked on.
+
 ### Golden Gate Park
 
 The park can be walked from the Panhandle to the ocean, and its great places are on the map, each with a

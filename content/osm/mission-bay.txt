@@ -361,6 +361,8 @@ b w266673467 2 | Mission Rock Resort | 817 Terry A Francois Boulevard
 v S 4f7f8d n 1 21 0 80 28729 14735 118 71 -36 60 -39 -23 -156 261 -84 -51
 b w257724988 1 | Boat yard | 835 Terry A Francois Boulevard
 v S c9ccc6 n 0 50 0 70 28608 15175 19 310 -242 14 -13 -230 63 -4 -5 -79
+b w288656671 1 | The Ramp | 855 Terry A Francois Boulevard
+v S b9c4b4 n 1 50 0 50 27712 16450 528 -42 0 -15 118 -10 -1 -8 15 -1 -5 -73 35 -2 6 72 26 -2 2 25 67 -6 7 83 -790 64
 b w110348080 2 | Bayview Boathouse | 401 Terry A Francois Boulevard
 v S 5a7587 n 1 21 0 80 28326 6285 160 469 -141 49 -161 -469
 b w695040124 2 | Yacht Club | 405 Terry A Francois Boulevard
