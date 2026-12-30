@@ -269,16 +269,21 @@ describe('where the city ends', () => {
       Math.floor((first.x - GRID_X0) / CHUNK_M),
       Math.floor((FOOT_Z - GRID_Z0) / CHUNK_M),
     );
-    for (const across of [-0.8, -0.4, 0.05, 0.4, 0.8]) {
-      for (const along of [1, 6, 11, 16]) {
-        const x = first.x + first.dx * along - first.dz * across * first.half;
-        const z = first.z + first.dz * along + first.dx * across * first.half;
-        if (z <= FOOT_Z) continue;
-        expect(ground.surfaceAt(x, z)).toBe('freeway');
+    let asked = 0;
+    for (let x = first.x - 40; x <= first.x + 40; x += 1) {
+      for (const south of [0.2, 1, 3, 6, 9, 14]) {
+        const z = FOOT_Z + south;
+        const road = ground.routes.near(x, z);
+        if (road === null || road.distance > road.half - 0.2) continue;
+        asked += 1;
         const y = ground.heightAt(x, z) ?? Number.NaN;
-        expect(under(x, z).some((each) => Math.abs(each - y) < 0.03)).toBe(true);
+        expect(
+          under(x, z).some((each) => Math.abs(each - y) < 0.03),
+          `${x} ${z}`,
+        ).toBe(true);
       }
     }
+    expect(asked).toBeGreaterThan(100);
   });
 
   it('draws every house there is to walk into', () => {

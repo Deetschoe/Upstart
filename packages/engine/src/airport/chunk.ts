@@ -278,8 +278,9 @@ export function* buildChunk(
     for (let n = 0; n + 1 < route.points.length; n += 1) {
       const a = route.points[n];
       const b = route.points[n + 1];
-      if (a === undefined || b === undefined || b.z < FOOT_Z) continue;
-      if (!owns(cx, cz, (a.x + b.x) / 2, (a.z + b.z) / 2)) continue;
+      // One end of its slanted front lies past the line where the city ends before its middle does.
+      if (a === undefined || b === undefined || b.z + Math.abs(b.dx) * b.half < FOOT_Z) continue;
+      if (!owns(cx, cz, (a.x + b.x) / 2, Math.max(FOOT_Z, (a.z + b.z) / 2))) continue;
       ribbon(route, a, b);
       if (n % 6 === 0) yield;
     }

@@ -293,7 +293,7 @@ export class Shape {
     }
     const fromI = Math.max(0, Math.floor((minX - grid.x0) / grid.dx));
     const toI = Math.min(grid.cols - 1, Math.floor((maxX - grid.x0) / grid.dx));
-    const fromJ = Math.max(0, Math.floor((minZ - grid.z0) / grid.dz));
+    const fromJ = Math.max(grid.firstRow ?? 0, Math.floor((minZ - grid.z0) / grid.dz));
     const toJ = Math.min(grid.rows - 1, Math.floor((maxZ - grid.z0) / grid.dz));
     for (let j = fromJ; j <= toJ; j += 1) {
       for (let i = fromI; i <= toI; i += 1) {

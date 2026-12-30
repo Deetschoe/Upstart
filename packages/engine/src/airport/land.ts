@@ -10,6 +10,7 @@
  */
 
 import { reliefAt, reliefShare } from '../district/relief.js';
+import { FOOT_Z } from '../outer/ground.js';
 
 import { FOOTHILLS } from './foothills.js';
 import { SEAM_HEIGHTS, SEAM_STEP, SEAM_X0 } from './edge.js';
@@ -177,6 +178,8 @@ export interface HeightGrid {
   readonly dz: number;
   readonly cols: number;
   readonly rows: number;
+  /** Nothing is laid on the cells before this row: that ground is somebody else's. */
+  readonly firstRow?: number;
   node(i: number, j: number): number;
 }
 
@@ -212,6 +215,7 @@ export function createLand(grade: Grading): Land {
     dz: CELL_M,
     cols: GRID_COLS,
     rows: GRID_ROWS,
+    firstRow: Math.round((FOOT_Z - GRID_Z0) / CELL_M),
     node(i, j): number {
       const at = j * stride + i;
       const known = heights[at] ?? 0;
