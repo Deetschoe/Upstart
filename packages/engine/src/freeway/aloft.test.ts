@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { levelAsked, onStreet } from './aloft.js';
+import { isRampAt, levelAsked, onStreet } from './aloft.js';
+import { ROADS, depthOf } from './plan.js';
 
 describe('onStreet', () => {
   it('asks for the street under a deck, and leaves everything else of the host as it is', () => {
@@ -25,5 +26,24 @@ describe('onStreet', () => {
     expect(asked).toEqual([null]);
     host.name = 'later';
     expect(street.now).toBe('later');
+  });
+});
+
+describe('isRampAt', () => {
+  it('keeps people off every ramp as long as they would hit their heads under it', () => {
+    let low = 0;
+    for (const { stations } of ROADS) {
+      for (const at of stations) {
+        if (at.left + at.right < 3 || at.y - depthOf(at) - at.ground > 2) continue;
+        low += 1;
+        expect(isRampAt(at.x, at.z)).toBe(true);
+      }
+    }
+    expect(low).toBeGreaterThan(40);
+  });
+
+  it('lets them walk under the skyway and beside it', () => {
+    expect(isRampAt(1459, 170)).toBe(false);
+    expect(isRampAt(1690, 376)).toBe(false);
   });
 });

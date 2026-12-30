@@ -10,7 +10,7 @@ import { MeshLambertMaterial, Vector3 } from 'three';
 import { createVoices, heardFrom } from '../audio/voices.js';
 import { IMPACTS } from '../audio/sfx.js';
 import type { LoadedCharacter } from '../character/loader.js';
-import { onStreet } from '../freeway/aloft.js';
+import { atLevel, isRampAt, onStreet } from '../freeway/aloft.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { FocusTarget, WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
 import { playSound } from '../sights/sounds.js';
@@ -190,8 +190,9 @@ export function createPeople(host: WorldHost): WorldLayer {
     // The street as drawn. The grid is up to a third of a metre over it.
     streetAt: (x, z) => (street.wheelAt ?? street.streetAt)(x, z),
     groundAt: (x, z) => street.groundAt(x, z),
-    isRoad: (x, z) => host.isRoad(x, z),
-    footprintsNear: (x, z, radiusM) => host.footprintsNear(x, z, radiusM),
+    // What is left of the pavement under a ramp is not one.
+    isRoad: (x, z) => (isRampAt(x, z) ? null : host.isRoad(x, z)),
+    footprintsNear: (x, z, radiusM) => atLevel(-Infinity, () => host.footprintsNear(x, z, radiusM)),
     cars: passingCars,
     say,
     struck(who, by, speedMps) {
