@@ -734,11 +734,7 @@ export function groundWalls(
       const [from, to] = corners.filter((vertex) => position.getZ(vertex) < top - 0.01);
       if (from === undefined || to === undefined) continue;
       const [x0, y0, z0] = [position.getX(from), position.getY(from), position.getZ(from)];
-      const [dx, dy, dz] = [
-        position.getX(to) - x0,
-        position.getY(to) - y0,
-        position.getZ(to) - z0,
-      ];
+      const [dx, dy, dz] = [position.getX(to) - x0, position.getY(to) - y0, position.getZ(to) - z0];
       const looks = Math.max(1, Math.ceil((Math.hypot(dx, dy) * horizontalScale) / ASKED_M));
       let gap = 0;
       for (let look = 0; look <= looks; look += 1) {
