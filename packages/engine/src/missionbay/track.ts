@@ -12,7 +12,7 @@ import {
   type ParkSite,
 } from '../park/parts.js';
 import type { Spot2 } from '../park/park-plan.js';
-import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
+import type { PlaceBuilder, Point } from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building } from '../sights/scene.js';
 import { layOut, strut } from '../sights/shapes.js';
@@ -44,28 +44,81 @@ const GAUGE_HALF = 0.57;
 const WIRE_UP = 5.3;
 const POLE_EVERY_M = 34;
 
-/** Something long and flat along the street, seen from above whichever way it runs. */
-function strip(
+/** Half the bed, and how much closer it asks for the ground where that is not even. */
+const BED_HALF = 1.25;
+const FINE_M = 1;
+const UNEVEN_M = 0.03;
+const RAIL_HALF = 0.065;
+
+/** The line with more points where a kerb or a kink in the ground lies between two of its own. */
+function evened(groundY: (x: number, z: number) => number, line: readonly Spot2[]): Spot2[] {
+  const all = lineOf(line);
+  const at = { x: 0, z: 0, yaw: 0 };
+  const yAt = (s: number, side: number): number => {
+    onLine(all, s, side, at);
+    return groundY(at.x, at.z);
+  };
+  const out: Spot2[] = [];
+  for (let i = 0; i + 1 < line.length; i += 1) {
+    out.push(line[i]!);
+    const [from, to] = [all.at[i]!, all.at[i + 1]!];
+    const parts = Math.ceil((to - from) / FINE_M);
+    const isEven = [-GAUGE_HALF, GAUGE_HALF].every((side) => {
+      const [a, b] = [yAt(from, side), yAt(to, side)];
+      for (let n = 1; n < parts; n += 1) {
+        if (Math.abs(yAt(from + ((to - from) * n) / parts, side) - a - ((b - a) * n) / parts) > UNEVEN_M) return false; // prettier-ignore
+      }
+      return true;
+    });
+    if (isEven) continue;
+    for (let n = 1; n < parts; n += 1) {
+      onLine(all, from + ((to - from) * n) / parts, 0, at);
+      out.push([at.x, at.z]);
+    }
+  }
+  out.push(line.at(-1)!);
+  return out;
+}
+
+/**
+ * The bed and its two rails. They ask for the ground at the same places, or a kerb between those of
+ * the one and those of the other would bury a rail.
+ */
+function layRails(
   b: PlaceBuilder,
   groundY: (x: number, z: number) => number,
   line: readonly Spot2[],
-  wide: number,
-  wears: Paint,
-  lift: number,
+  from: { readonly x: number; readonly z: number },
 ): void {
-  const edges = line.map(([x, z], i): readonly [Point, Point] => {
-    const from = line[Math.max(0, i - 1)]!;
-    const to = line[Math.min(line.length - 1, i + 1)]!;
-    const long = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
-    const [sx, sz] = [((to[1] - from[1]) / long) * wide * 0.5, (-(to[0] - from[0]) / long) * wide * 0.5]; // prettier-ignore
-    return [
-      [x + sx, groundY(x + sx, z + sz) + lift, z + sz],
-      [x - sx, groundY(x - sx, z - sz) + lift, z - sz],
-    ];
+  const across = [-BED_HALF, -GAUGE_HALF, GAUGE_HALF, BED_HALF];
+  const rows = line.map(([x, z], i) => {
+    const [before, after] = [line[Math.max(0, i - 1)]!, line[Math.min(line.length - 1, i + 1)]!];
+    const [dx, dz] = [after[0] - before[0], after[1] - before[1]];
+    const long = Math.hypot(dx, dz) || 1;
+    const [ux, uz] = [dx / long, dz / long];
+    return across.map((side) => {
+      const [px, pz] = [x - uz * side, z + ux * side];
+      // The higher of what lies just before and just behind, so that no edge of a kerb looks out.
+      const y = Math.max(...[-0.4, 0, 0.4].map((off) => groundY(px + ux * off, pz + uz * off)));
+      return { x: px - from.x, y, z: pz - from.z, rightX: -uz, rightZ: ux };
+    });
   });
-  for (let i = 0; i + 1 < edges.length; i += 1) {
-    const [[left, right], [farLeft, farRight]] = [edges[i]!, edges[i + 1]!];
-    b.quad(left, right, farRight, farLeft, wears);
+  type Spot = (typeof rows)[number][number];
+  const spot = ({ x, y, z, rightX, rightZ }: Spot, off: number, lift: number): Point => [
+    x + rightX * off,
+    y + lift,
+    z + rightZ * off,
+  ];
+  for (let i = 0; i + 1 < rows.length; i += 1) {
+    const [here, next] = [rows[i]!, rows[i + 1]!];
+    for (let n = 0; n + 1 < across.length; n += 1) {
+      const [left, right, farLeft, farRight] = [here[n]!, here[n + 1]!, next[n]!, next[n + 1]!];
+      b.quad(spot(left, 0, 0.035), spot(right, 0, 0.035), spot(farRight, 0, 0.035), spot(farLeft, 0, 0.035), BED); // prettier-ignore
+    }
+    for (const n of [1, 2]) {
+      const [a, z] = [here[n]!, next[n]!];
+      b.quad(spot(a, -RAIL_HALF, 0.075), spot(a, RAIL_HALF, 0.075), spot(z, RAIL_HALF, 0.075), spot(z, -RAIL_HALF, 0.075), RAIL); // prettier-ignore
+    }
   }
 }
 
@@ -102,17 +155,10 @@ function* lay(host: WorldHost, name: string, pieces: readonly Piece[]): Building
   let done = 0;
   for (const { line, hasPoles } of pieces) {
     const all = lineOf(line);
-    const own = line.map(([x, z]): Spot2 => [x - at.x, z - at.z]);
-    const localY = (x: number, z: number): number => groundY(x + at.x, z + at.z);
-    strip(b, localY, own, 2.5, BED, 0.035);
-    for (const side of [GAUGE_HALF, -GAUGE_HALF]) {
-      const rail = own.map((_, i): Spot2 => {
-        onLine(all, all.at[i]!, side, point);
-        return [point.x - at.x, point.z - at.z];
-      });
-      strip(b, localY, rail, 0.13, RAIL, 0.075);
-      yield;
-    }
+    const fine = evened(groundY, line);
+    yield;
+    layRails(b, groundY, fine, at);
+    yield;
     // The wire, and it hangs a little between two poles.
     let last: Point | null = null;
     for (let s = 0; s <= all.longM + 0.1; s += POLE_EVERY_M / 2) {
