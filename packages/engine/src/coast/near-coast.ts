@@ -16,6 +16,7 @@ import { beachPart } from './beach-part.js';
 import { landsEndPart } from './lands-end.js';
 import { pointPart } from './point-part.js';
 import type { CoastNow, CoastPart } from './part.js';
+import { createWings } from './wings.js';
 
 export interface NearCoast {
   step(now: Readonly<Step>): void;
@@ -56,6 +57,9 @@ export function nearCoast(host: WorldHost): NearCoast {
     { name: 'beach', away: (x, z) => Math.hypot(x + 8180, Math.max(0, 90 - z, z - 2500)), build: beachPart, part: null, job: null, isShown: false },
     { name: 'lands-end', away: (x, z) => Math.hypot(Math.max(0, -8150 - x, x + 7360), Math.max(0, -1010 - z, z + 200)), build: landsEndPart, part: null, job: null, isShown: false },
   ]; // prettier-ignore
+  // Seen from one end of the coast to the other, so they belong to none of the stretches.
+  const wings = createWings(host);
+  budget.addMergedStatic(wings.mesh.name, wings.mesh, 'the coast: paragliders');
   let now: CoastNow | null = null;
 
   const show = (stretch: Stretch, want: boolean): void => {
@@ -98,6 +102,7 @@ export function nearCoast(host: WorldHost): NearCoast {
       now.sunX = x;
       now.sunZ = z;
       for (const part of shown()) part.step?.(now);
+      wings.step(now);
     },
     offer(): Spot | null {
       if (now === null) return null;
@@ -142,6 +147,7 @@ export function nearCoast(host: WorldHost): NearCoast {
     },
     collectMovers(x, z, radiusM, out): void {
       for (const { part } of stretches) part?.collectMovers?.(x, z, radiusM, out);
+      wings.collectMovers(x, z, radiusM, out);
     },
     lookRound(x, z, isInCity): boolean {
       for (const stretch of stretches) {
@@ -170,6 +176,8 @@ export function nearCoast(host: WorldHost): NearCoast {
     },
     dispose(): void {
       stretches.forEach(drop);
+      budget.remove(wings.mesh.name);
+      wings.dispose();
     },
   };
 }
