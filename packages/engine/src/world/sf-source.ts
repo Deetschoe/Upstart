@@ -11,11 +11,13 @@ import { Box3, BufferGeometry, Matrix4, Mesh, type Material, type Object3D } fro
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+import { KNOWN_HOUSES } from '../squares/squares-plan.js';
 import { SLIP_ROAD } from '../traffic/streets.js';
 import { SF_CELL_M, bakeSfHeightfield, bakeSfRoads, type SfHeightfield } from './sf-heightfield.js';
 import { FAR_SLACK, LAND_FLOOR_M, cutLand, groundWalls, sinkWalls } from './sf-cut.js';
 import { mapLand } from './sf-land-map.js';
 import { readLandUse, type LandShape } from './sf-land-use.js';
+import { settleParkHouses } from './sf-park-houses.js';
 import { settleLand, surveyOf, type Survey } from './sf-land.js';
 import { raiseLandmarks } from './sf-landmarks.js';
 import { layPlan, layRoads, turnOver } from './sf-roads.js';
@@ -185,6 +187,11 @@ function flattenStreets(
   if (survey === null) {
     throw new Error('The land of the model is not an even grid any more, and cannot be cut.');
   }
+  const known = KNOWN_HOUSES.map(({ x, z, highM }) => ({
+    ...{ x: x - placement.offsetX, y: placement.offsetZ - z },
+    highM,
+  }));
+  settleParkHouses(buildings, survey, shapes, horizontalScale, known);
   const raised = raise?.(survey, placement) ?? null;
   const beside = raised === null ? null : new Mesh(raised.beside);
   if (raised !== null) {

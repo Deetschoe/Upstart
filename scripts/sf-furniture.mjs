@@ -43,6 +43,7 @@ try {
     { SF_LANDMARKS },
     { SF_START },
     { CIVIC_CENTER },
+    { PLANTED_PARKS },
     city,
     companies,
   ] = await Promise.all([
@@ -52,6 +53,7 @@ try {
     load('world/sf-landmarks.ts'),
     load('world/sf-arrival.ts'),
     load('civic/plaza-plan.ts'),
+    load('squares/planted.ts'),
     readCity(ROOT),
     readFile(join(ROOT, 'content/companies/companies.json'), 'utf8').then(JSON.parse),
   ]);
@@ -60,7 +62,8 @@ try {
     ...companies.buildings.map(({ door }) => door),
     ...SF_LANDMARKS.flatMap((landmark) => landmark.doors),
   ];
-  const items = plan.planFurniture(city, doors, [SF_START, { x: 634, z: -2258 }], [CIVIC_CENTER]);
+  const known = [CIVIC_CENTER, ...PLANTED_PARKS];
+  const items = plan.planFurniture(city, doors, [SF_START, { x: 634, z: -2258 }], known);
   const bytes = Buffer.from(await codec.encodeFurniture(items));
   const counts = Object.entries(codec.SF_FURNITURE).map(
     ([name, kind]) => `${items.filter((item) => item.kind === kind).length} ${name}`,

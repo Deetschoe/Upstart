@@ -31,7 +31,7 @@ const INSET = 0.02;
 
 type Face = readonly [number, number, number, number, number, number];
 
-interface Roof {
+export interface Roof {
   readonly building: BufferGeometry;
   readonly top: number;
   readonly faces: Face[];
@@ -104,7 +104,7 @@ function cell(metres: number): number {
  * One entry for every run of level triangles of one height, with how far down its walls go. The
  * model has roofs and walls apart, by their paint, so a wall is looked up by the edge it hangs from.
  */
-function roofsOf(buildings: readonly BufferGeometry[], scale: number): Roof[] {
+export function roofsOf(buildings: readonly BufferGeometry[], scale: number): Roof[] {
   const roofs: Roof[] = [];
   const holding = new Map<string, Roof>();
   for (const building of buildings) {
@@ -146,7 +146,7 @@ function touches({ faces }: Roof, face: Face): boolean {
   });
 }
 
-function remove(
+export function remove(
   buildings: readonly BufferGeometry[],
   scale: number,
   roofs: readonly Roof[],
@@ -240,7 +240,7 @@ function endsOf(edge: string): string[] {
   return ends.split('>').map((end) => `${top}|${end}`);
 }
 
-function eachFace(
+export function eachFace(
   building: BufferGeometry,
   scale: number,
   visit: (face: Face, top: number, low: number, edges: readonly string[]) => void,
@@ -296,7 +296,7 @@ function shareInside(roof: Roof, other: Roof): number {
 }
 
 /** Whether another house stands against this one: a step out from a corner of it is under a roof. */
-function isInRow(roof: Roof, roofsAt: (x: number, y: number) => Iterable<Roof>): boolean {
+export function isInRow(roof: Roof, roofsAt: (x: number, y: number) => Iterable<Roof>): boolean {
   const corners = roof.faces.flatMap(([ax, ay, bx, by, cx, cy]) => [
     [ax, ay],
     [bx, by],
@@ -332,7 +332,7 @@ function twiceArea([ax, ay, bx, by, cx, cy]: Face): number {
   return (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
 }
 
-function isOver(face: Face, x: number, y: number): boolean {
+export function isOver(face: Face, x: number, y: number): boolean {
   const [ax, ay, bx, by, cx, cy] = face;
   const area = twiceArea(face);
   const wb = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / area;
