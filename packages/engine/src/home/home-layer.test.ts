@@ -12,6 +12,7 @@ import * as bus from '../wanted/bus.js';
 import { BEDSIDE, AT_WINDOW } from './flat.js';
 import { createHomeLayer, flicker } from './home-layer.js';
 import type { KeypadPanelOptions } from './keypad-panel.js';
+import { ACROSS_Z, DOOR_X } from './plan.js';
 import { HOME_DOOR } from './site.js';
 import { FLAT_DOOR, TOP_M } from './stairs.js';
 
@@ -154,7 +155,8 @@ describe('the way home', () => {
   it('is a code at the street door, two flights of stairs and a door at the top', () => {
     const { layer, step, press, stand, player, meshes, origin } = createBench();
     step();
-    expect(layer.prompt?.()).toBe('to go home');
+    // Whoever stands here knows that this is a door, and what it wants.
+    expect(layer.prompt?.()).toBe('to enter Home, code 1234');
     press();
     expect(pads.open).toBe(1);
     expect(layer.busy).toBe(true);
@@ -170,10 +172,10 @@ describe('the way home', () => {
     expect(layer.prompt?.()).toBe('to go in');
     press();
     expect(layer.room?.id).toBe('home');
-    expect([...meshes.keys()]).toEqual(['home-flat', 'home-view']);
+    expect([...meshes.keys()]).toEqual(['home-bath-door', 'home-flat', 'home-view']);
 
     // And all the way down again.
-    stand(0, 0.9);
+    stand(DOOR_X, 0.9);
     expect(layer.prompt?.()).toBe('to go to the stairs');
     press();
     expect(player.y).toBeCloseTo(origin.y + TOP_M);
@@ -195,6 +197,25 @@ describe('the way home', () => {
     expect(layer.room).toBeNull();
     press();
     expect(pads.open).toBe(1);
+  });
+
+  it('leads on to a bathroom, whose door opens for whoever comes near', () => {
+    const { step, stand, goHome, meshes } = createBench();
+    goHome();
+    const door = meshes.get('home-bath-door');
+    stand(DOOR_X, 0.7);
+    step(60);
+    expect(door?.rotation.y).toBeCloseTo(0);
+    stand(DOOR_X, ACROSS_Z - 1.2);
+    step(60);
+    expect(door?.rotation.y).toBeLessThan(-1.4);
+    // It does not fall shut behind anybody.
+    stand(2.4, 5.4);
+    step(60);
+    expect(door?.rotation.y).toBeLessThan(-1.4);
+    stand(-1.4, 3);
+    step(60);
+    expect(door?.rotation.y).toBeCloseTo(0);
   });
 
   it('has a quick way down, past the window', () => {
@@ -273,7 +294,7 @@ describe('a night at home', () => {
     expect(layer.skyMs).toBeNull();
     // Just up until out of the house, and the stairs are still the house.
     expect(layer.isJustUp).toBe(true);
-    stand(0, 0.9);
+    stand(DOOR_X, 0.9);
     layer.interact?.();
     step(40);
     expect(layer.isJustUp).toBe(true);

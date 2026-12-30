@@ -33,6 +33,12 @@ const SOUNDS = Object.freeze({
   ],
   /** The door at the top of the stairs, which has a bolt and nothing else. */
   door: [wood(0, 420, 0.03, 0.16), wood(0.06, 128, 0.09, 0.26, 84)],
+  /** The one to the bathroom: a latch, and hinges that somebody means to oil. */
+  bathDoor: [
+    wood(0, 940, 0.02, 0.07),
+    wood(0.05, 310, 0.16, 0.035, 390),
+    wood(0.22, 380, 0.14, 0.022, 340),
+  ],
   /** Springs, and then the blanket. */
   bed: [
     wood(0, 210, 0.12, 0.1, 260),
@@ -50,8 +56,6 @@ const SOUNDS = Object.freeze({
   ],
   /** Light on the ceiling. */
   morning: [bell(0, 784, 0.7, 0.04), bell(0.16, 1175, 1.1, 0.04)],
-  /** Paper off the back of a note. */
-  note: [air(0, 2400, 900, 0.12, 0.08)],
 });
 
 export type HomeSound = keyof typeof SOUNDS;
