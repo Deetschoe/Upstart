@@ -1,51 +1,62 @@
-/** How the laptop looks: a dark screen, with the agent's changes lying on it as paper. */
+/** How the laptop looks: a light desk, with the agent's changes lying on it as paper. */
 
-import { addStyle, BRIDGE, INK, INK_SOFT, PAPER, PAPER_SHADE, PARK } from '../ui/paper.js';
-
-const GOOD = '#8fe0a6';
-const BAD = '#ffb3a1';
-const SOFT = 'rgba(232,237,247,.8)';
+import {
+  ON_STREET_BAD,
+  ON_STREET_GOOD,
+  addStyle,
+  BRIDGE,
+  FOCUS,
+  HAIR,
+  INK,
+  INK_SOFT,
+  inkVeil,
+  PAPER,
+  PAPER_SHADE,
+  paperVeil,
+  PARK,
+  WELL,
+} from '../ui/paper.js';
 
 const STYLE = `
 .gfl-pick{flex:1;min-height:0;overflow-y:auto;padding:20px 26px;display:flex;flex-direction:column;gap:8px}
 .gfl-how{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 8px;padding:0;list-style:none}
-.gfl-how li{display:flex;align-items:center;justify-content:center;gap:9px;padding:11px 8px;border-radius:9px;background:#11151d;font-weight:700;font-size:15px}
+.gfl-how li{display:flex;align-items:center;justify-content:center;gap:9px;padding:11px 8px;border-radius:9px;background:${WELL};font-weight:700;font-size:15px}
 .gfl-how li svg{flex:none}
 .gfl-how .gfp-key{margin:0}
-.gfp .gfl-job{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:0 14px;align-items:center;padding:10px 16px 10px 12px;border-radius:9px;background:#161c28}
-.gfp .gfl-job:hover{background:#222b3d}
+.gfp .gfl-job{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:0 14px;align-items:center;padding:10px 16px 10px 12px;border-radius:9px;background:${PAPER};box-shadow:0 0 0 1px ${HAIR}}
+.gfp .gfl-job:hover{background:#fff;box-shadow:0 0 0 1.5px ${INK}}
 .gfl-job>i{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:${PAPER};color:${INK}}
-.gfp .gfl-job:disabled{background:#121724;cursor:default}
+.gfp .gfl-job:disabled{background:${WELL};cursor:default}
 .gfl-job:disabled b,.gfl-job:disabled em{opacity:.5}
 .gfl-job>i.gfl-moon{background:#1d2a4d;color:#ffe9a8}
 .gfl-job b{font-size:16px;font-weight:700}
-.gfl-job b small{margin-left:9px;font-size:14px;font-weight:500;color:${SOFT}}
-.gfl-job>span{grid-column:2;color:${SOFT};font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gfl-job b small{margin-left:9px;font-size:14px;font-weight:500;color:${INK_SOFT}}
+.gfl-job>span{grid-column:2;color:${INK_SOFT};font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gfl-job>i,.gfl-job em{grid-row:1/3}
-.gfl-job em{grid-column:3;font-style:normal;font-weight:800;font-size:22px;color:${GOOD};text-align:right;font-variant-numeric:tabular-nums}
+.gfl-job em{grid-column:3;font-style:normal;font-weight:800;font-size:22px;color:${PARK};text-align:right;font-variant-numeric:tabular-nums}
 .gfl-dots{display:flex;gap:4px;justify-content:flex-end;margin-top:3px}
-.gfl-dots i{width:8px;height:8px;border-radius:50%;background:rgba(232,237,247,.2)}
-.gfl-dots i[data-on]{background:#f0b95a}
+.gfl-dots i{width:8px;height:8px;border-radius:50%;background:${inkVeil(0.2)}}
+.gfl-dots i[data-on]{background:#d98a22}
 
 .gfl-run{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 22px 16px;gap:10px}
 .gfl-goal{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 20px;align-items:end}
-.gfl-pay{display:flex;align-items:center;gap:8px;min-width:112px;font-size:32px;font-weight:800;line-height:1;color:${GOOD};font-variant-numeric:tabular-nums}
-.gfl-pay small{font-size:14px;font-weight:650;color:${SOFT}}
+.gfl-pay{display:flex;align-items:center;gap:8px;min-width:112px;font-size:32px;font-weight:800;line-height:1;color:${PARK};font-variant-numeric:tabular-nums}
+.gfl-pay small{font-size:14px;font-weight:650;color:${INK_SOFT}}
 .gfl-track{position:relative;padding-top:23px}
 .gfl-cells{display:grid;grid-template-columns:repeat(50,1fr);gap:2px}
-.gfl-cells i{display:block;height:17px;border-radius:3px;background:#3a2b33}
-.gfl-cells i[data-on]{background:#5ec27a}
-.gfl-flag{position:absolute;top:0;bottom:-3px;border-left:2px solid ${PAPER};color:${PAPER};display:flex;align-items:flex-start;gap:4px;padding-left:5px;font-size:14px;line-height:18px;font-weight:700;white-space:nowrap}
-.gfl-flag[data-on]{color:${GOOD};border-color:${GOOD}}
+.gfl-cells i{display:block;height:17px;border-radius:3px;background:${inkVeil(0.14)}}
+.gfl-cells i[data-on]{background:${PARK}}
+.gfl-flag{position:absolute;top:0;bottom:-3px;border-left:2px solid ${INK};display:flex;align-items:flex-start;gap:4px;padding-left:5px;font-size:14px;line-height:18px;font-weight:700;white-space:nowrap}
+.gfl-flag[data-on]{color:${PARK};border-color:${PARK}}
 .gfl-green{position:absolute;left:0;top:0;font-size:14px;line-height:18px;font-weight:700}
 .gfl-tally{display:flex;gap:14px;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
 .gfl-tally span{display:flex;align-items:center;gap:5px}
-.gfl-tally [data-kind=streak]{color:#f0b95a}
-.gfl-tally [data-kind=slop]{color:${BAD}}
+.gfl-tally [data-kind=streak]{color:#8a5410}
+.gfl-tally [data-kind=slop]{color:${BRIDGE}}
 .gfl-tally [data-none]{opacity:.45}
 
 .gfl-desk{flex:1;min-height:0;display:grid;grid-template-columns:148px minmax(0,1fr) 148px;gap:18px;align-items:stretch}
-.gfp .gfl-say{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border-radius:14px;text-align:center;font-weight:800;font-size:19px;transition:transform .09s,background-color .15s}
+.gfp .gfl-say{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border-radius:14px;text-align:center;color:#fff;font-weight:800;font-size:19px;transition:transform .09s,background-color .15s}
 .gfl-say .gfp-key{margin:0}
 .gfl-say[data-kind=no]{background:#74302f}
 .gfl-say[data-kind=no]:hover{background:#8c3b39}
@@ -53,15 +64,15 @@ const STYLE = `
 .gfl-say[data-kind=yes]:hover{background:#2c7350}
 .gfl-say:active,.gfl-say[data-hit]{transform:scale(.955)}
 .gfl-desk:has([data-try]) .gfl-say:not([data-try]){opacity:.4;outline:none!important}
-.gfl-say[data-try]{box-shadow:0 0 0 4px #fff}
+.gfl-say[data-try]{box-shadow:0 0 0 4px ${FOCUS}}
 .gfl-say dl{margin:5px 0 0;display:grid;grid-template-columns:auto auto;gap:2px 8px;font-size:14px;line-height:1.35;font-weight:650;text-align:left}
 .gfl-say dt{color:rgba(255,255,255,.86)}
 .gfl-say dd{margin:0;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
 .gfl-say dd[data-tone=good]{color:#b5f0c4}
 .gfl-say dd[data-tone=bad]{color:#ffd0c4}
 .gfl-pile{position:relative;min-height:0}
-.gfl-card{position:absolute;inset:0 0 auto;max-height:100%;border-radius:5px;background:${PAPER};color:${INK};box-shadow:0 8px 26px rgba(0,0,0,.45);overflow:hidden}
-.gfl-card[data-under]{transform:translateY(9px) rotate(1.1deg) scale(.985);filter:brightness(.72);box-shadow:none}
+.gfl-card{position:absolute;inset:0 0 auto;max-height:100%;border-radius:5px;background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK};overflow:hidden}
+.gfl-card[data-under]{transform:translateY(9px) rotate(1.1deg) scale(.985);filter:brightness(.93);box-shadow:none}
 .gfl-card header{display:flex;align-items:center;gap:8px;padding:9px 18px;background:${PAPER_SHADE};font:700 14px/1.4 ui-monospace,Menlo,Consolas,monospace}
 .gfl-card h3{margin:0;padding:14px 18px 0;display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;color:${INK_SOFT}}
 .gfl-card p{padding:3px 18px 0;font-size:23px;line-height:1.3;font-weight:750;letter-spacing:-.01em}
@@ -73,26 +84,26 @@ const STYLE = `
 .gfl-fuse span{display:block;height:100%;background:#d98a22;transform-origin:left}
 .gfl-fuse[data-calm] span{background:#3c87b8}
 .gfl-fuse[data-low] span{background:${BRIDGE}}
-.gfl-stamp{position:absolute;right:20px;top:52px;padding:5px 14px;border:4px solid;border-radius:7px;font-size:30px;font-weight:850;letter-spacing:.04em;line-height:1.1;transform:rotate(-9deg);background:rgba(247,240,223,.86)}
+.gfl-stamp{position:absolute;right:20px;top:52px;padding:5px 14px;border:4px solid;border-radius:7px;font-size:30px;font-weight:850;letter-spacing:.04em;line-height:1.1;transform:rotate(-9deg);background:${paperVeil(0.86)}}
 .gfl-stamp[data-tone=good]{color:${PARK}}
 .gfl-stamp[data-tone=bad]{color:${BRIDGE}}
 .gfl-gain{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:flex;gap:10px;padding:6px 16px;border-radius:7px;background:${INK};font-size:21px;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
-.gfl-gain[data-tone=good]{color:${GOOD}}
-.gfl-gain[data-tone=bad]{color:${BAD}}
+.gfl-gain[data-tone=good]{color:${ON_STREET_GOOD}}
+.gfl-gain[data-tone=bad]{color:${ON_STREET_BAD}}
 .gfl-said{display:flex;align-items:center;justify-content:center;gap:9px;min-height:28px;font-size:16px;line-height:1.35;font-weight:650;text-align:center}
 .gfl-said svg{flex:none}
-.gfl-said[data-tone=good] svg{color:${GOOD}}
-.gfl-said[data-tone=bad]{color:${BAD}}
+.gfl-said[data-tone=good] svg{color:${PARK}}
+.gfl-said[data-tone=bad]{color:${BRIDGE}}
 .gfl-foot{display:grid;grid-template-columns:1fr 1.7fr;gap:14px}
-.gfp .gfl-foot button,.gfp .gfl-end button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:9px 14px;border-radius:11px;background:#262e3f;font-weight:750;font-size:16px;text-align:center}
+.gfp .gfl-foot button,.gfp .gfl-end button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:9px 14px;border-radius:11px;background:${PAPER};box-shadow:0 0 0 1.5px ${INK};font-weight:750;font-size:16px;text-align:center}
 .gfl-foot .gfp-key{margin:0}
-.gfp .gfl-foot button:hover:not([aria-disabled=true]),.gfp .gfl-end button:hover{background:#354058}
-.gfp .gfl-foot button[aria-disabled=true]{color:rgba(232,237,247,.66);cursor:default}
-.gfp .gfl-foot [data-kind=ship]:not([aria-disabled=true]){background:#5ec27a;color:#0b1a12;font-size:18px;font-weight:850}
-.gfp .gfl-foot [data-kind=ship]:hover:not([aria-disabled=true]){background:#74d68f}
+.gfp .gfl-foot button:hover:not([aria-disabled=true]),.gfp .gfl-end button:hover{background:${PAPER_SHADE}}
+.gfp .gfl-foot button[aria-disabled=true]{color:${INK_SOFT};cursor:default}
+.gfp .gfl-foot [data-kind=ship]:not([aria-disabled=true]){background:${PARK};color:${PAPER};font-size:18px;font-weight:850}
+.gfp .gfl-foot [data-kind=ship]:hover:not([aria-disabled=true]){background:#17573a}
 
 .gfl-end{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;overflow:hidden}
-.gfl-slip{width:min(390px,100%);padding:20px 26px 24px;background:${PAPER};color:${INK};box-shadow:0 12px 34px rgba(0,0,0,.5);
+.gfl-slip{width:min(390px,100%);padding:20px 26px 24px;background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK};
 clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),95% 100%,90% calc(100% - 8px),85% 100%,80% calc(100% - 8px),75% 100%,70% calc(100% - 8px),65% 100%,60% calc(100% - 8px),55% 100%,50% calc(100% - 8px),45% 100%,40% calc(100% - 8px),35% 100%,30% calc(100% - 8px),25% 100%,20% calc(100% - 8px),15% 100%,10% calc(100% - 8px),5% 100%,0 calc(100% - 8px))}
 .gfl-slip h2{display:flex;align-items:center;gap:10px;font-size:29px;font-weight:850;letter-spacing:-.02em}
 .gfl-slip[data-tone=good] h2{color:${PARK}}
@@ -124,12 +135,12 @@ clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),95% 100%,90% calc(100% - 8px)
 .gfl-slip{animation:gfl-print .42s ease-out}
 .gfl-slip dt:not([data-wait]),.gfl-slip dd:not([data-wait]){animation:gfl-line .16s ease-out}
 }
-@keyframes gfl-deal{from{transform:translateY(9px) rotate(1.1deg) scale(.985);filter:brightness(.72)}}
+@keyframes gfl-deal{from{transform:translateY(9px) rotate(1.1deg) scale(.985);filter:brightness(.93)}}
 @keyframes gfl-yes{35%{transform:none;opacity:1}to{transform:translate(62%,-14px) rotate(7deg);opacity:0}}
 @keyframes gfl-no{35%{transform:none;opacity:1}to{transform:translate(-62%,22px) rotate(-8deg);opacity:0}}
 @keyframes gfl-stamp{from{transform:rotate(-3deg) scale(1.9);opacity:0}}
 @keyframes gfl-gain{0%{opacity:0;transform:translate(-50%,16px)}14%,70%{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-14px)}}
-@keyframes gfl-glow{to{box-shadow:0 0 0 6px rgba(143,224,166,.4)}}
+@keyframes gfl-glow{to{box-shadow:0 0 0 6px rgba(29,106,71,.35)}}
 @keyframes gfl-print{from{transform:translateY(-60px);opacity:0}}
 @keyframes gfl-line{from{transform:translateX(-8px);opacity:0}}
 `;

@@ -51,7 +51,8 @@
 
 import { CRAFT_SLOTS } from '../gameplay/crafting.js';
 import { INVENTORY_SLOTS, QUICK_SLOTS, type ItemKind } from '../gameplay/inventory.js';
-import { itemPicture } from './item-art.js';
+import { ITEM_TINT, itemPicture } from './item-art.js';
+import { FOCUS, INK, INK_SOFT, inkVeil, PAPER_SHADE, PLATE } from '../ui/paper.js';
 
 /** Rows of storage above the quick bar. */
 const STORAGE_ROWS = 3;
@@ -280,16 +281,6 @@ const ITEM_LABEL: Readonly<Record<ItemKind, string>> = Object.freeze({
   sushi: 'Sushi',
 });
 
-const ITEM_COLOUR: Readonly<Record<ItemKind, string>> = Object.freeze({
-  food: '#5aa049',
-  drink: '#c98a20',
-  building: '#5d81ab',
-  laptop: '#7f8794',
-  coffee: '#8a5a38',
-  boardingPass: '#3f88a0',
-  sushi: '#2f4a80',
-});
-
 /** Cell geometry, in CSS pixels. Everything else in the panel is laid out from these. */
 const CELL_PX = 40;
 const CELL_GAP_PX = 4;
@@ -330,19 +321,14 @@ const HINT_LINE_PX = 17;
 const HINT_LINES = 2;
 
 /**
- * The panel's greys, and the bevel.
+ * The panel's paper, and the line round each cell.
  *
- * Two-tone insets — light top-left, dark bottom-right for a raised block, and reversed for a
- * sunken cell — rather than borders and radii. It is the oldest trick in game UI and it is
- * here because it is the one that survives being drawn at 40 px: a 1px translucent ring on a
- * dark panel, which is what this screen used to be, disappears entirely against a bright
- * street behind it, and the player reports that they cannot see any boxes at all.
+ * The paper of every other panel, and a line of ink round each place in it. The line is solid
+ * enough to count the places by from a sofa: a faint one disappears at 40 px, and the player
+ * reports that they cannot see any boxes at all.
  */
-const PANEL_GREY = '#c6c6c6';
-const CELL_GREY = '#8b8b8b';
-const SHADE = '#565656';
-const DEEP_SHADE = '#373737';
-const INK = '#2b2b2b';
+const CELL = PAPER_SHADE;
+const PLAIN_RING = `inset 0 0 0 1.5px ${inkVeil(0.42)}`;
 
 const ROOT_STYLE = [
   'position:absolute',
@@ -378,21 +364,14 @@ const PANEL_STYLE = [
   'background:transparent',
 ].join(';');
 
-/** A raised grey block: the crafting box, the bag box, the hint strip. */
-const BLOCK_STYLE = [
-  `padding:${String(BLOCK_PAD_PX)}px`,
-  'box-sizing:border-box',
-  'background:' + PANEL_GREY,
-  `box-shadow:inset 3px 3px 0 #ffffff,inset -3px -3px 0 ${SHADE},0 10px 30px rgba(0,0,0,0.45)`,
-].join(';');
+/** A sheet of paper: the crafting box, the bag box, the hint strip. */
+const BLOCK_STYLE = [`padding:${String(BLOCK_PAD_PX)}px`, 'box-sizing:border-box', PLATE].join(';');
 
 /**
  * The portrait's window.
  *
- * Transparent, and this time actually transparent all the way down to the canvas. The bevel is
- * an *inset* shadow, so it paints over the outer three pixels of the render rather than behind
- * it, which is what makes it read as a recess cut into the panel rather than a picture stuck
- * on top.
+ * Transparent, and this time actually transparent all the way down to the canvas. The line
+ * goes round it and not over it, so nothing of the render is lost under its frame.
  */
 const PREVIEW_STYLE = [
   // Taller than it is wide, because the thing in it is a standing person. Sized in cells so
@@ -403,7 +382,8 @@ const PREVIEW_STYLE = [
   // that shrank it by one pixel would put the render out of register with its own window.
   'flex-shrink:0',
   'background:transparent',
-  `box-shadow:inset 3px 3px 0 ${DEEP_SHADE},inset -3px -3px 0 #ffffff`,
+  'border-radius:7px',
+  `box-shadow:0 0 0 1.5px ${INK}`,
 ].join(';');
 
 const gridStyle = (columns: number): string =>
@@ -422,8 +402,9 @@ const CELL_STYLE = [
   'font-size:10px',
   'font-weight:600',
   'text-align:center',
-  'background:' + CELL_GREY,
-  `box-shadow:inset 2px 2px 0 ${DEEP_SHADE},inset -2px -2px 0 #ffffff`,
+  'border-radius:6px',
+  'background:' + CELL,
+  'box-shadow:' + PLAIN_RING,
 ].join(';');
 
 const LABEL_STYLE = [
@@ -431,7 +412,7 @@ const LABEL_STYLE = [
   'letter-spacing:0.06em',
   'text-transform:uppercase',
   'font-weight:700',
-  'color:' + SHADE,
+  'color:' + INK_SOFT,
   'margin-bottom:6px',
 ].join(';');
 
@@ -455,16 +436,14 @@ const ARROW_STYLE = [
   'justify-content:center',
   `width:${String(CELL_PX)}px`,
   'font-size:18px',
-  'color:' + SHADE,
+  'color:' + INK_SOFT,
 ].join(';');
 
 /** The cell the cursor is on, and the quick slot `Enter` will exchange with. */
-const PLAIN_RING = `inset 2px 2px 0 ${DEEP_SHADE},inset -2px -2px 0 #ffffff`;
-// Seen from a sofa, on grey, green, amber and blue cells alike: dark, 3 px of colour, dark.
-const CURSOR_RING =
-  'inset 0 0 0 1px #101317,inset 0 0 0 4px #ff5a1f,inset 0 0 0 5px #101317,0 0 0 2px #101317';
+// Seen from a sofa, on every tint alike: ink, then the colour of whatever is chosen.
+const CURSOR_RING = `inset 0 0 0 1.5px ${INK},0 0 0 3.5px ${FOCUS}`;
 // A bar along the bottom, because two rings look like two cursors.
-const SELECTED_RING = `inset 0 -4px 0 ${DEEP_SHADE},${PLAIN_RING}`;
+const SELECTED_RING = `inset 0 -4px 0 ${INK},${PLAIN_RING}`;
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -491,8 +470,8 @@ export function padHint(
  * One slot, painted. Shared by the bag, the crafting grid and the output.
  *
  * Guarded by a signature on the element rather than by comparing the styles back, because a
- * style read does not return what was written: `background: #8b8b8b` reads back as
- * `rgb(139, 139, 139)`, so every such comparison fails and the "skip if unchanged" is a
+ * style read does not return what was written: `background: #ece8de` reads back as
+ * `rgb(236, 232, 222)`, so every such comparison fails and the "skip if unchanged" is a
  * write every frame plus the cost of formatting the string to check. Twenty-seven cells,
  * sixty times a second, against a ~0 MB/min heap budget.
  */
@@ -508,7 +487,7 @@ function paintCell(
   cell.dataset['paint'] = signature;
   // A background and not an element: whatever is in it, a click still lands on the cell.
   cell.style.background =
-    kind === null ? CELL_GREY : `${ITEM_COLOUR[kind]} center/36px no-repeat ${itemPicture(kind)}`;
+    kind === null ? CELL : `${ITEM_TINT[kind]} center/36px no-repeat ${itemPicture(kind)}`;
   cell.title = kind === null ? '' : ITEM_LABEL[kind];
   cell.style.boxShadow =
     ring === 'cursor' ? CURSOR_RING : ring === 'selected' ? SELECTED_RING : PLAIN_RING;

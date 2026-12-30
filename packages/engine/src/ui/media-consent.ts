@@ -24,6 +24,7 @@
 
 import { createFaceTracker } from '../face/face-tracker.js';
 import type { FaceTracker } from '../face/face-tracker.js';
+import { BRIDGE, INK, PAPER, PARK, WELL_OVER } from './paper.js';
 
 const STORAGE_KEY = 'upstart.media';
 
@@ -129,7 +130,7 @@ export function createMediaPanel(container: HTMLElement): MediaPanel {
       'pointer-events:none',
       'z-index:12',
       "font:500 13px/1.5 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif",
-      'color:#e8edf7',
+      `color:${INK}`,
     ].join(';'),
   );
 
@@ -139,7 +140,7 @@ export function createMediaPanel(container: HTMLElement): MediaPanel {
     'div',
     'position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px',
   );
-  const camPill = element('div', `${PILL_BASE};background:#3f9d63;color:#08130c;display:none`);
+  const camPill = element('div', `${PILL_BASE};background:${PARK};color:${PAPER};display:none`);
   camPill.textContent = 'CAM';
   const micPill = element('div', `${PILL_BASE};display:none`);
   pillRow.append(camPill, micPill);
@@ -153,9 +154,9 @@ export function createMediaPanel(container: HTMLElement): MediaPanel {
     micPill.style.display = 'block';
     const live = transmitting();
     micPill.textContent = live ? 'MIC LIVE' : 'MIC muted';
-    micPill.style.background = live ? '#d94b3f' : 'rgba(15,20,32,0.75)';
-    micPill.style.color = live ? '#1a0605' : '#e8edf7';
-    micPill.style.boxShadow = live ? 'none' : 'inset 0 0 0 1px rgba(232,237,247,0.4)';
+    micPill.style.background = live ? BRIDGE : PAPER;
+    micPill.style.color = live ? PAPER : INK;
+    micPill.style.boxShadow = live ? 'none' : `0 0 0 1.5px ${INK}`;
   };
 
   // --- the notice line (named errors, dismissible) -------------------------
@@ -170,7 +171,8 @@ export function createMediaPanel(container: HTMLElement): MediaPanel {
       'max-width:420px',
       'padding:6px 10px',
       'border-radius:6px',
-      'background:rgba(15,20,32,0.8)',
+      `background:${PAPER}`,
+      `box-shadow:0 0 0 1.5px ${INK}`,
       'pointer-events:auto',
       'cursor:pointer',
       'display:none',
@@ -194,9 +196,9 @@ export function createMediaPanel(container: HTMLElement): MediaPanel {
       'padding:8px 12px',
       'border-radius:8px',
       'border:0',
-      'background:rgba(15,20,32,0.75)',
-      'box-shadow:inset 0 0 0 1px rgba(232,237,247,0.25)',
-      'color:#e8edf7',
+      `background:${PAPER}`,
+      `box-shadow:0 0 0 1.5px ${INK}`,
+      `color:${INK}`,
       'font:inherit',
       'cursor:pointer',
       'pointer-events:auto',
@@ -214,8 +216,8 @@ export function createMediaPanel(container: HTMLElement): MediaPanel {
       'width:340px',
       'padding:14px',
       'border-radius:10px',
-      'background:rgba(15,20,32,0.94)',
-      'box-shadow:0 8px 32px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(232,237,247,0.15)',
+      `background:${PAPER}`,
+      `box-shadow:0 0 0 1.5px ${INK}`,
       'pointer-events:auto',
       'display:none',
       'flex-direction:column',
@@ -272,7 +274,7 @@ export function createMediaPanel(container: HTMLElement): MediaPanel {
       'padding:8px 12px',
       'border-radius:6px',
       'border:0',
-      'background:rgba(232,237,247,0.12)',
+      `background:${WELL_OVER}`,
       'color:inherit',
       'font:inherit',
       'font-weight:600',

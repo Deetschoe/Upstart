@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MODE_NAMES, entryLook, type MenuProgress } from './main-menu.js';
 import { padLabels } from '../input/gamepad.js';
 import { keyFace } from './key-picture.js';
-import { BRIDGE, INK, INK_SOFT, PAPER, PAPER_SHADE, PARK } from './paper.js';
+import { BRIDGE, FOCUS, FOG, INK, INK_SOFT, PAPER, PAPER_SHADE, PARK, WELL_OVER } from './paper.js';
 import { pauseLook } from './pause-menu.js';
 
 function luminance(hex: string): number {
@@ -18,6 +18,17 @@ function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
+/** The colour of a veil, `rgba(r,g,b,a)`, with a plain ground behind it. */
+function over(veil: string, ground: string): string {
+  const parts = (veil.match(/[\d.]+/g) ?? []).map(Number);
+  const alpha = parts[3] ?? 1;
+  const mixed = [1, 3, 5].map((at, index) => {
+    const behind = Number.parseInt(ground.slice(at, at + 2), 16);
+    return Math.round((parts[index] ?? 0) * alpha + behind * (1 - alpha));
+  });
+  return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+}
+
 describe('the paper', () => {
   it('can be read in every ink that is used on it', () => {
     for (const ink of [INK, INK_SOFT, BRIDGE, PARK]) {
@@ -25,6 +36,21 @@ describe('the paper', () => {
     }
     for (const ink of [INK, INK_SOFT]) {
       expect(contrast(ink, PAPER_SHADE)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('stays readable where the paper is thin, over the darkest night and the brightest day', () => {
+    for (const street of ['#000000', '#ffffff']) {
+      expect(contrast(INK, over(FOG, street))).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const ink of [INK, INK_SOFT]) {
+      expect(contrast(ink, over(WELL_OVER, PAPER))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('shows what is in focus on either ground, and on the ink', () => {
+    for (const ground of [PAPER, PAPER_SHADE, INK]) {
+      expect(contrast(FOCUS, ground)).toBeGreaterThanOrEqual(3);
     }
   });
 });
@@ -88,7 +114,7 @@ describe('the choices as pictures', () => {
     for (const id of ['settings', 'character', 'controls']) {
       expect(entryLook(id, NEW)).toMatchObject({ kind: 'tool' });
     }
-    for (const id of ['resume', 'phone', 'car', 'street', 'controls', 'settings', 'quit']) {
+    for (const id of ['resume', 'invite', 'talk', 'car', 'city', 'controls', 'settings', 'quit']) {
       const look = pauseLook(id, 'What it used to say');
       expect('name' in look && look.name.split(' ').length).toBeLessThanOrEqual(2);
     }

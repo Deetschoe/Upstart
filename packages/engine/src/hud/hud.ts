@@ -18,8 +18,18 @@
 
 import type { ItemKind } from '../gameplay/inventory.js';
 import { iconMarkup, type IconName } from '../ui/icons.js';
-import { BRIDGE, PAPER, PARK, PLATE, addPaperStyle, addStyle } from '../ui/paper.js';
-import { itemPicture } from './item-art.js';
+import {
+  addPaperStyle,
+  addStyle,
+  BRIDGE,
+  INK,
+  inkVeil,
+  PAPER,
+  paperVeil,
+  PARK,
+  PLATE,
+} from '../ui/paper.js';
+import { ITEM_TINT, itemPicture } from './item-art.js';
 import { createPhoneTile, type PhoneTile, type PhoneTileState } from './phone-tile.js';
 import { promptNodes } from './prompt-text.js';
 
@@ -88,17 +98,6 @@ const ITEM_LABEL: Readonly<Record<ItemKind, string>> = Object.freeze({
   sushi: 'Sushi',
 });
 
-/** Behind the drawing: enough of a tint to tell two boxes apart from the corner of an eye. */
-const ITEM_COLOUR: Readonly<Record<ItemKind, string>> = Object.freeze({
-  food: 'rgba(123,201,111,0.4)',
-  drink: 'rgba(217,164,65,0.4)',
-  building: 'rgba(143,169,196,0.42)',
-  laptop: 'rgba(120,150,190,0.45)',
-  coffee: 'rgba(196,140,98,0.45)',
-  boardingPass: 'rgba(111,179,201,0.42)',
-  sushi: 'rgba(122,150,220,0.45)',
-});
-
 const HEALTH = '#dd3b36';
 /** Below this the heart beats. Purely cosmetic; no mechanic reads it. */
 const LOW_HEALTH = 0.3;
@@ -136,8 +135,8 @@ const BAR_TRACK_STYLE = [
   'width:132px',
   'height:10px',
   'border-radius:3px',
-  'background:rgba(10,14,22,0.66)',
-  `box-shadow:0 0 0 1.5px ${PAPER}`,
+  `background:${PAPER}`,
+  `box-shadow:0 0 0 1.5px ${INK}`,
   'overflow:hidden',
 ].join(';');
 /** A strip of the same paper as the card at the top. */
@@ -165,9 +164,9 @@ const SLOT_STYLE = [
 ].join(';');
 
 /** Nothing in it: enough to see that there is a place, and no more. */
-const EMPTY_SLOT = 'rgba(10,14,22,0.28)';
-const SLOT_IN_HAND = `0 0 0 2.5px ${PAPER}`;
-const SLOT_WAITING = 'inset 0 0 0 1.5px rgba(247,240,223,0.45)';
+const EMPTY_SLOT = paperVeil(0.5);
+const SLOT_IN_HAND = `0 0 0 2.5px ${INK},0 0 0 4.5px ${PAPER}`;
+const SLOT_WAITING = `0 0 0 1.5px ${inkVeil(0.5)}`;
 const WALLET_MS = 4000;
 
 /**
@@ -380,7 +379,7 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
         const paint = kind ?? 'empty';
         if (node.dataset['paint'] !== paint) {
           node.dataset['paint'] = paint;
-          node.style.backgroundColor = kind === null ? EMPTY_SLOT : ITEM_COLOUR[kind];
+          node.style.backgroundColor = kind === null ? EMPTY_SLOT : ITEM_TINT[kind];
           node.style.backgroundImage = kind === null ? 'none' : itemPicture(kind);
           node.setAttribute('role', 'img');
           node.setAttribute(

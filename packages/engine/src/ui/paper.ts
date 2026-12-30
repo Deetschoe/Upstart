@@ -8,17 +8,22 @@
  * street that is mostly dark at the edges, so nothing needs a shadow or a blur to be read.
  */
 
-/** Off-white. Ink on it is 13:1. */
-export const PAPER = '#f7f0df';
+/**
+ * The ground of every panel, menu, card and sign. This and the shade under it are the one place to
+ * make all of them warmer, cooler or darker: the veil and the wells below are mixed from the two.
+ */
+export const PAPER = '#fcfaf5';
 /** For the part of a slip that is torn off, and for whatever is pressed. */
-export const PAPER_SHADE = '#e9dfc7';
+export const PAPER_SHADE = '#ece8de';
 export const INK = '#17233a';
-/** The second colour of anything written small. 6.5:1 on paper. */
+/** The second colour of anything written small. 7:1 on paper. */
 export const INK_SOFT = '#4a556b';
-/** The bridge, for what matters now. 5.6:1 on paper, and paper on it the same. */
+/** The bridge, for what matters now. 5.8:1 on paper, and paper on it the same. */
 export const BRIDGE = '#b23a24';
-/** Paid, open, done. 5.8:1 on paper. */
+/** Paid, open, done, and the button that goes on. 6.3:1 on paper. */
 export const PARK = '#1d6a47';
+/** Round whatever the stick or the keys stand on. Over 3:1 on paper, on ink and on the street. */
+export const FOCUS = '#d45812';
 /** The day on the little dial, and the night. */
 export const DAY_SKY = '#a8d3ea';
 export const NIGHT_SKY = '#23304f';
@@ -27,6 +32,30 @@ export const ON_STREET_GOOD = '#a5e3b4';
 export const ON_STREET_BAD = '#ffb08c';
 /** Tight for the edge of a letter, wide for a bright sky behind a whole line. */
 export const ON_STREET_SHADOW = '0 1px 2px rgba(8,12,20,.9),0 0 7px rgba(8,12,20,.55)';
+
+function mixed(hex: string, alpha: number): string {
+  const [r, g, b] = [1, 3, 5].map((at) => String(parseInt(hex.slice(at, at + 2), 16)));
+  return `rgba(${r!},${g!},${b!},${String(alpha)})`;
+}
+
+/** Paper that something shows through: 0 is clear, 1 is paper. */
+export function paperVeil(alpha: number): string {
+  return mixed(PAPER, alpha);
+}
+
+export function inkVeil(alpha: number): string {
+  return mixed(INK, alpha);
+}
+
+/** Over the street while a menu is up: the fog that comes in. Ink on it is over 7:1 at night. */
+export const FOG = paperVeil(0.88);
+/** Behind a panel that leaves the street to be seen. Nothing is written on it. */
+export const MIST = paperVeil(0.34);
+/** A choice on a panel that is not the one taken, and the same under the mouse. */
+export const WELL = inkVeil(0.07);
+export const WELL_OVER = inkVeil(0.13);
+/** Between one row and the next. */
+export const HAIR = inkVeil(0.16);
 
 const FONT = "ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif";
 

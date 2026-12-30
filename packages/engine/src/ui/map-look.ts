@@ -31,8 +31,8 @@ export const GOAL_COLOUR = '#ffb347';
 export const LAND = Object.freeze({
   sea: 0xa9cbd6,
   road: 0xfffdf6,
-  pavement: 0xf4ecda,
-  yard: 0xe4d9be,
+  pavement: 0xf4f1e9,
+  yard: 0xe5e1d5,
   freeway: 0xf6d58a,
   /** Beyond what has been built: water, or a peninsula would lie in a field. */
   nothing: 0xa9cbd6,
