@@ -412,7 +412,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
             // A street that stops at the edge of the world goes on, in the fog.
             openAt: (x, z) => insideM(x, z) < 12,
           })
-        : createLaneGraph(withRoadLines(withoutFreeway(source), cityRoads(), host.streetAt));
+        : createLaneGraph(withRoadLines(source, cityRoads(), host.streetAt));
     const drive = createDrive(graph);
     reportCars(drive.cars);
     if (kind === 'city') {
@@ -471,7 +471,8 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       // Not from under somebody in the back seat.
       if (streets === null || (streets.roads !== roads && !taxi.busy)) {
         clear();
-        streets = build(map.streets, map.world, roads);
+        const laid = map.world === 'city' ? withoutFreeway(map.streets) : map.streets;
+        streets = build(laid, map.world, roads);
         lastX = Infinity;
       }
     }
