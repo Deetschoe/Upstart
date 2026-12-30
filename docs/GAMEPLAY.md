@@ -2257,6 +2257,12 @@ doors are shop doors: the same light, mat and sign, walk at them or press Triang
   Ferry Building's tower shows the game's time. The lagoon mirrors the Palace (`sights/mirror.ts`).
 - A round of bread, a chord or a hit is seen by whoever did it: friends in a room are not told.
 
+### Salesforce Park
+
+The park on the roof of the Transit Center is open and free in the free city, day and night. A gondola goes up from the
+corner of Mission and Fremont Streets and escalators from the hall; both are taken with the button, and
+both go down again. The parapet is solid. First and Fremont Streets run under the building.
+
 ### The Golden Gate Bridge
 
 The bridge can be walked and driven, from the toll plaza to beyond the north tower. The map puts

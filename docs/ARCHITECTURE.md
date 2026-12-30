@@ -140,6 +140,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
 | `crossing` | `layers/crossing-layer.ts` | `crossing/`    |
 | `park`     | `layers/park-layer.ts`     | `park/`        |
 | `coast`    | `layers/coast-layer.ts`    | `coast/`       |
+| `squares`  | `layers/squares-layer.ts`  | `squares/`     |
 | `names`    | `names/names-layer.ts`     | `names/`       |
 | `sound`    | `layers/sound-layer.ts`    | `audio/`       |
 
@@ -370,6 +371,18 @@ in a few big shapes, one mesh each, drawn within 2.6 km while the real one is no
 `wharf/marina.ts`. The hall of Founders, Inc. is `founders-hall.ts` and what can be done in it `founders-plays.ts`.
 Which house at Fort Mason it has is not confirmed: `FOUNDERS_HOUSE` is a guess, and one line to change.
 
+**The squares of downtown, North Beach and the waterfront** are `squares/`. Their ground, paths and trees
+belong to the city; what makes each one known (a column, a bow, chess tables, a waterfall) is built here.
+`squares-plan.ts` has the places as numbers, `near-squares.ts` lists the squares and builds one, in steps, while the
+player is within its reach, and `kit.ts` has the shapes they share. `planted.ts` tells the furniture bake where the trees and
+benches really stand, so none is put there at random: change it and run `scripts/sf-furniture.mjs`.
+`squares-ground.test.ts` measures every wall round thirteen of the parks in `city.bin` against the ground.
+
+**Salesforce Transit Center** (`world/landmarks/transit-center.ts`, measures in `terminal-plan.ts`) stands across
+First and Fremont Streets, which run on under it: a landmark that carries `userData.standing` answers for its roof only
+to somebody who is up there. The park on it is `squares/salesforce-park.ts`, with its own floor, gondola and
+escalators.
+
 **Round Alamo Square the houses are built in code too**, 341 of them in `alamo/`. The model's boxes
 give where each stands, its outline, its height and how the ground lies in front of it:
 `scripts/sf-victorians.mjs` measures that and writes `alamo/plan.ts`. `alamo/styles.ts` picks a style, a
@@ -397,7 +410,10 @@ of City Hall itself; `scripts/sf-furniture.mjs` plants from it, and `plaza.ts` m
 lowest ground beside it, and the painter used to count storeys from there, so on a slope whole shopfronts
 were under the street. `world/sf-seat.ts` looks up the ground before every wall and has the painter begin
 there; what is below becomes a stone base. The bake does it for `city.bin`, and `outer/city.ts` for the
-squares outside as they load.
+squares outside as they load. Shop windows begin at the highest ground before their wall, and a wall whose foot
+hung in the air is drawn down to the land. `world/sf-park-houses.ts` gives a kiosk or lavatory in a park one floor, where the
+model had made everything of unknown height twenty metres tall. Paving with a hole in it keeps the hole, and lamps,
+trees and benches over a cliff or the water are left out (`FLOATS_M` in `world/sf-furniture-plan.ts`).
 
 Run `optimise-sf.mjs` again after changing any of the files its header lists, the street or land file, or the fit in
 `content/georef/`. After it, in this order: `scripts/traffic/bake-lanes.mjs`,
