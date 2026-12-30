@@ -31,10 +31,13 @@ describe('realFragment', () => {
     const text = realFragment(fragmentShader, stuff);
     expect(realVertex(vertexShader, stuff)).toContain('vRealRay = ');
     expect(text).toContain('vec3 realPane()');
+    // The angle of the glass is counted once, by the pane that knows the houses across the street.
+    expect(text).toContain('realPane() * realShare(pick)');
+    expect(text).not.toContain('* cityPaneTall()');
     expect(text).toContain('realFace = across / size;');
     expect(text).toContain('streetLight(at.xz)');
     expect(text).not.toContain('fogColor * vec3(0.6, 0.72, 0.98)');
-    expect(text).not.toContain('vec3(0.125, 0.12, 0.155)');
+    expect(text).not.toContain('vec3(0.12, 0.118, 0.13)');
     expect(text).not.toContain('bayWater(bare');
     if (stuff !== 'plain') expect(text).toContain('realRough = ');
     if (stuff === 'street') {

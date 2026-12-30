@@ -42,6 +42,7 @@ describe('withSfDetail', () => {
         'cityNight',
         'cityLamps',
         'cityWet',
+        'cityFollowed',
         'cityDoors',
         'cityHands',
         // The fog over the hills moves: bay/fog.ts.

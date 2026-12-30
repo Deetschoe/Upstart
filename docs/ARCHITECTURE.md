@@ -822,11 +822,19 @@ Built since Phase 0, and therefore no longer deferred:
   clouds of cut paper with a lit side and a shaded one. The lowest band is the horizon colour to the
   last bit, because the fog fades the city into it. The brush marks are one 1024x64 texture made in
   code, once. `AIR_WASH` in the same file tints whatever is far off with the sky, under the fog, and
-  every shader a far building can have includes it. `render/sun.ts` keeps shade violet by day and
+  every shader a far building can have includes it. `render/sun.ts` keeps shade cool by day and
   blue at night through the two hemisphere lights, so there is still one sun and one shadow caster.
   At night the lower half of the second one is warm, for lamplight off the pavement: without it the
   people in the street are darker than the street.
   No picture, pass or light was added.
+- **Where things touch.** No program, pass or draw call was added for any of this. `cityFoot` in
+  `render/wall-shader.ts` darkens the foot of every wall, and `cityPane` lets a window mirror more of
+  the sky the higher it is and the flatter one looks at it. `UNDERFOOT_VERTEX` in
+  `render/city-shader.ts` is the shade under whoever is followed; the distance to them is a varying,
+  because the same sum per pixel cost over a millisecond on Valencia Street. `SHADE_REACH_M` in
+  `render/car-finish.ts` grows the black pane under a car and thins it out to its edge. People other
+  than the player, and trees, have no such shade. `leafTufts` breaks up the flat faces of a crown; in
+  the baked streets it knows leaves by their green, since nothing there marks them.
 - **Cars with a surface.** `render/car-finish.ts` works out lacquer, chrome, lamp glass, tyres, dust
   and wear per pixel, inside `car-body` and `car-glass`. A vertex says what it is made of with one
   number, `finish`; people and street furniture share the material, read 0 and stay as they were.

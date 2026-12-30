@@ -171,6 +171,21 @@ float cityLamplight() {
 }
 `;
 
+/**
+ * How far everything is from the feet of whoever is followed. Worked out at the corners: the same
+ * sum at every pixel cost over a millisecond on Valencia Street. Far away for a driver, a car
+ * brings a shade of its own, see `car-finish.ts`. Needs `vCityRay`.
+ */
+export const UNDERFOOT_VERTEX = {
+  head: /* glsl */ `uniform vec4 cityFollowed;
+varying vec3 vUnder;
+`,
+  body: /* glsl */ `
+vUnder = cameraPosition + vCityRay - cityFollowed.xyz + vec3(0.0, ${CHEST_HEIGHT_M.toFixed(1)}, 0.0);
+if (cityFollowed.w > 1.0) vUnder.y += 100.0;
+`,
+} as const;
+
 const CITY_VERTEX_HEAD = /* glsl */ `
 varying vec3 vCityWorld;
 varying vec3 vCityRay;
@@ -179,15 +194,14 @@ attribute vec4 surfaceB;
 varying vec4 vSurfaceA;
 varying vec4 vSurfaceB;
 varying vec3 vCityPosition;
-`;
+${UNDERFOOT_VERTEX.head}`;
 
 const CITY_VERTEX_BODY = /* glsl */ `
 vSurfaceA = surfaceA;
 vSurfaceB = surfaceB;
 // Tile-relative, which is all the paving noise needs, and small enough to stay precise.
 vCityPosition = position;
-${LAMP_VERTEX}vCityRay = transpose(mat3(viewMatrix)) * mvPosition.xyz;
-// Footpaths are baked at exactly the road's height, so where one crosses the other they would
+${LAMP_VERTEX}vCityRay = transpose(mat3(viewMatrix)) * mvPosition.xyz;${UNDERFOOT_VERTEX.body}// Footpaths are baked at exactly the road's height, so where one crosses the other they would
 // fight. The road wins: it has its crossings where its junctions are.
 if (surfaceB.x > 7.5 && surfaceB.x < 8.5) {
   gl_Position.z += 0.00004 * gl_Position.w;
@@ -271,6 +285,13 @@ ${NOISE_GLSL}
 ${STREET_GLSL}
 ${BIKEWAY_GLSL}
 ${WALL_GLSL}
+// What light does not get between a pair of shoes and the ground, or under whoever is in the air
+// for as long as they are near it.
+varying vec3 vUnder;
+float cityUnderfoot() {
+  return 1.0 - 0.6 * exp(-dot(vUnder * vUnder, vec3(9.0, 1.6, 9.0)));
+}
+
 // The windows of one storey: x across the bay, y above the floor.
 void cityWindow(
   vec2 p, vec2 w, vec2 half_, float sill, vec3 trim, vec2 id, float lights, float fade,
@@ -324,7 +345,7 @@ void cityWindow(
   // Glass picks up the sky it faces, which is what separates a window from a dark square.
   glow = mix(glow, lamp * lit * (1.0 - bar * 0.85), pane * fade);
 #ifdef USE_FOG
-  glow += 1.25 * ${SKY_OVER} * 0.2 * (1.0 - lit) * (1.0 - up * 0.6) * (1.0 - bar) * (1.0 - blind) * pane * fade;
+  glow += 1.25 * ${SKY_OVER} * cityPane(pick) * (1.0 - lit) * (1.0 - bar) * (1.0 - blind) * pane * fade;
 #endif
 }
 
@@ -602,7 +623,7 @@ void cityWall(inout vec3 colour, inout vec3 glow) {
       }
       vec3 frontGlow = shine * pane * open * cityNight;
 #ifdef USE_FOG
-      frontGlow += 1.25 * ${SKY_OVER} * 0.07 * pane * (1.0 - cityNight) * (0.6 + 0.4 * v / glassTop);
+      frontGlow += 1.25 * ${SKY_OVER} * 0.5 * cityPane(0.5) * pane * (1.0 - cityNight);
 #endif
       if (trade > 0.5 && trade < 1.5 && mod(column, 3.0) < 0.5) {
         // The barber's pole, out in front of the glass and lit from within.
@@ -734,7 +755,7 @@ void cityWall(inout vec3 colour, inout vec3 glow) {
   // The plinth, which on a slope is however much wall there is below the front door, and the
   // grime and shade a wall collects where it meets the pavement.
   colour = mix(colour, body * 0.3 + 0.07, band(v, -50.0, shop ? 0.0 : 0.16, w.y) * step(v, 0.6));
-  colour *= 0.8 + 0.2 * smoothstep(-0.2, 2.6, v);
+  colour *= (0.8 + 0.2 * smoothstep(-0.2, 2.6, v)) * cityFoot(v);
 }
 
 void cityStreet(inout vec3 colour) {
@@ -797,6 +818,12 @@ void cityRoof(inout vec3 colour, inout vec3 glow) {
 }
 `;
 
+/** Light and dark tufts of leaves at `at`. Sines and no noise: there are a lot of leaves. */
+function leafTufts(at: string): string {
+  const bent = `(${at} * 3.1 + 1.3 * sin(${at}.yzx * 2.3))`;
+  return `(sin(${bent}) + 0.6 * sin(${bent}.zxy * 2.7))`;
+}
+
 const CITY_FRAGMENT_COLOUR = /* glsl */ `
 #include <color_fragment>
 vec3 cityGlow = vec3(0.0);
@@ -814,6 +841,7 @@ if (vSurfaceB.x > 0.5) {
     diffuseColor.rgb *= 1.0 - 0.8 * cityNight;
   } else if (vSurfaceB.x < 8.5) {
     cityStreet(diffuseColor.rgb);
+    diffuseColor.rgb *= cityUnderfoot();
     // Street lighting. It scales the surface's own colour, so paint and kerbs stand out in it,
     // and there is a little of it everywhere, with a pool under each lamp that stands there.
     // This is on top of the street light in sun.ts, which reaches people and cars as well.
@@ -825,6 +853,7 @@ if (vSurfaceB.x > 0.5) {
     }
   } else if (vSurfaceB.x < 9.5) {
     cityGround(diffuseColor.rgb);
+    diffuseColor.rgb *= cityUnderfoot();
     cityGlow = diffuseColor.rgb * LAMP_COLOUR * 0.6 * cityLamplight()
       + diffuseColor.rgb * NIGHT_AIR * 0.6 * cityNight;
   } else if (vSurfaceB.x > 10.5) {
@@ -835,6 +864,15 @@ if (vSurfaceB.x > 0.5) {
     // A sign is lit from the shop below it, evenly enough to read from across the street.
     cityGlow = diffuseColor.rgb * vec3(1.0, 0.86, 0.66) * 0.6 * cityNight;
   }
+} else if (
+  // The trees of Valencia Street and Dolores Park are in here with the houses. Nothing else that is
+  // plain paint has the green of a leaf: an awning or a bin has far less red in it.
+  diffuseColor.g > 1.6 * diffuseColor.r && diffuseColor.g < 3.0 * diffuseColor.r
+    && diffuseColor.g > 2.0 * diffuseColor.b
+) {
+  vec3 cityTuft = ${leafTufts('vCityPosition')};
+  diffuseColor.rgb *= 1.0 + 0.4 * (1.0 - smoothstep(25.0, 90.0, length(vCityRay)))
+    * clamp(cityTuft.x * cityTuft.y + cityTuft.z * 0.5, -1.0, 1.0);
 }
 `;
 
@@ -857,14 +895,13 @@ const WATER_AND_FOG = /* glsl */ `
 `;
 
 /**
- * Shade is violet by day (`sun.ts`), which suits asphalt and lawns. A wall that is painted lilac or
- * blue came out of it purple, and a blank one looked like a hole: a wall in shade is the wall's own
- * paint with less light on it, and only a little cooler.
+ * Shade is cool by day (`sun.ts`), which suits asphalt and lawns. A wall in shade is the wall's own
+ * paint with less light on it, and only a little cooler, or a lilac one comes out of it purple.
  */
 const WALLS_IN_SHADE = /* glsl */ `
 #include <lights_fragment_end>
 if (vSurfaceB.x > 0.5 && vSurfaceB.x < 3.5) {
-  reflectedLight.indirectDiffuse *= mix(vec3(1.08, 1.15, 0.74), vec3(1.0), cityNight);
+  reflectedLight.indirectDiffuse *= mix(vec3(1.05, 1.08, 0.9), vec3(1.0), cityNight);
 }
 `;
 
@@ -874,6 +911,7 @@ export function withCityDetail<T extends Material>(material: T): T {
     shader.uniforms['cityNight'] = CITY_UNIFORMS.night;
     shader.uniforms['cityLamps'] = CITY_UNIFORMS.lamps;
     shader.uniforms['cityWet'] = CITY_UNIFORMS.wet;
+    shader.uniforms['cityFollowed'] = CITY_UNIFORMS.followed;
     shader.uniforms['cityDoors'] = KEPT_DOOR_UNIFORM;
     shader.uniforms['bayNow'] = BAY_DRIFT;
     shader.vertexShader = shader.vertexShader
@@ -899,6 +937,21 @@ export function withCityDetail<T extends Material>(material: T): T {
 }
 
 /**
+ * The crowns of the printed look: planes still, but less of each and more of the round tree they
+ * stand for, with light and dark tufts across them.
+ * The other look has sprays of its own, see `real/surfaces.ts`.
+ */
+export const PRINTED_LEAVES = /* glsl */ `if (vSway > 0.0) {
+  vec3 tuft = ${leafTufts('vLeaf')};
+  float near = 1.0 - smoothstep(25.0, 90.0, length(vViewPosition));
+  float leaf = tuft.x * tuft.y + tuft.z * 0.5;
+  diffuseColor.rgb *= 1.0 + near * 0.3 * clamp(leaf, -1.0, 1.0);
+  vec3 round_ = vLeaf / max(length(vLeaf), 0.01) + near * 0.22 * tuft;
+  normal = normalize(mix(normal, (viewMatrix * vec4(round_, 0.0)).xyz, 0.6));
+}
+`;
+
+/**
  * Sways and tints instanced foliage.
  *
  * `sway` is up to 1 on a leaf and below 0 on a trunk, and a model without it reads 0: it stands
@@ -916,6 +969,7 @@ export function withFoliage<T extends Material>(material: T): T {
         /* glsl */ `#include <common>
 attribute float sway;
 varying float vSway;
+varying vec3 vLeaf;
 uniform float cityTime;${VIEW_WEDGE}
 
 // How much of a tree standing at 'root' to draw: none if it is between the camera and whoever it
@@ -948,7 +1002,10 @@ if (sway > 0.0) {
         /* glsl */ `#include <begin_vertex>
 vSway = sway;
 vShown = 1.0;
+// From the middle of the crown. What is lower than any crown is a bush, and grows from the ground.
+vLeaf = position - vec3(0.0, position.y > 2.0 ? 4.4 : -0.3, 0.0);
 #ifdef USE_INSTANCING
+vLeaf = mat3(instanceMatrix) * vLeaf;
 if (sway != 0.0) {
   vShown = treeShown((modelMatrix * instanceMatrix[3]).xyz, length(instanceMatrix[1].xyz));
 }
@@ -966,7 +1023,7 @@ if (sway > 0.0) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying float vSway;\nvarying float vShown;',
+        '#include <common>\nvarying float vSway;\nvarying float vShown;\nvarying vec3 vLeaf;',
       )
       .replace(
         '#include <clipping_planes_fragment>',
@@ -980,7 +1037,7 @@ if (vShown < 1.0) {
       .replace(
         '#include <normal_fragment_begin>',
         /* glsl */ `#include <normal_fragment_begin>
-if (vSway > 0.0) {
+${PRINTED_LEAVES}if (vSway > 0.0) {
   normal = normalize(normal + 0.75 * (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 }`,
       );
