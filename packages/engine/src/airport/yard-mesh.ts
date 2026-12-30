@@ -99,15 +99,15 @@ function runway(shape: Shape, r: Runway): void {
     // The lights that lead down to it, and the row of green over the edge.
     for (let n = 0; n <= 12; n += 1) {
       const [gx, gz] = at(from, (n / 6 - 1) * r.half);
-      shape.box(gx, AIRPORT_Y, gz, 0.5, 0.45, 0.5, 0x5fe08a, SKIN.sign);
+      shape.box(gx, AIRPORT_Y, gz, 0.9, 0.6, 0.9, 0x5fe08a, SKIN.sign);
     }
   }
   for (let along = 120; along < long - 110; along += 60) mark(along, 0, 36, 0.9);
   for (const side of [-1, 1]) {
     mark(long / 2, side * (r.half - 1.6), long, 0.9);
-    for (let along = 0; along <= long; along += 60) {
+    for (let along = 0; along <= long; along += 40) {
       const [x, z] = at(along, side * (r.half + 1));
-      shape.box(x, AIRPORT_Y, z, 0.45, 0.5, 0.45, along > long - 610 ? 0xffc25a : 0xfff0c4, SKIN.sign);
+      shape.box(x, AIRPORT_Y, z, 0.95, 0.65, 0.95, along > long - 610 ? 0xffc25a : 0xfff0c4, SKIN.sign);
     }
   }
 } // prettier-ignore
@@ -213,10 +213,10 @@ export function* drawYard(shape: Shape): Generator<void> {
     ribbon(shape, way.ax, way.az, way.bx, way.bz, way.half, y, 0x5c6166, SKIN.tar);
     ribbon(shape, way.ax, way.az, way.bx, way.bz, 0.35, y + 0.03, YELLOW);
     const { long, at } = painter(shape, way, y, YELLOW);
-    for (let along = 20; along < long; along += 60) {
+    for (let along = 20; along < long; along += 40) {
       for (const side of [-1, 1]) {
         const [x, z] = at(along, side * (way.half + 0.8));
-        shape.box(x, AIRPORT_Y, z, 0.35, 0.4, 0.35, 0x5b8cff, SKIN.sign);
+        shape.box(x, AIRPORT_Y, z, 0.7, 0.55, 0.7, 0x5b8cff, SKIN.sign);
       }
     }
   }
