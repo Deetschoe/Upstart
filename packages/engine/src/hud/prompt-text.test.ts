@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { padLabels } from '../input/gamepad.js';
 import { createControlHints, HINTS_KEY } from './control-hints.js';
 import { gauge, key, picture, pressTo, promptParts, promptSpeech } from './prompt-text.js';
 
@@ -66,6 +67,24 @@ describe('createControlHints', () => {
     expect(createControlHints(kept).take('fly', null)).not.toBeNull();
     expect(createControlHints(kept).take('fly', null)).toBeNull();
     expect(createControlHints(kept).take('flying', null)).not.toBeNull();
+  });
+
+  it('mentions slowed time once ever, in the keys or the sticks', () => {
+    const kept = storage();
+    expect(promptSpeech(createControlHints(kept).take('slowTime', null) ?? '')).toBe(
+      'F slow time down',
+    );
+    expect(createControlHints(kept).take('slowTime', null)).toBeNull();
+    const sticks =
+      createControlHints(null).take('slowTime', padLabels('DualSense Wireless Controller')) ?? '';
+    expect(promptParts(sticks).filter((part) => part.kind === 'key')).toHaveLength(2);
+  });
+
+  it('says nothing about it to somebody who has already done it', () => {
+    const kept = storage();
+    createControlHints(kept).learnt('slowTime');
+    expect(createControlHints(kept).take('slowTime', null)).toBeNull();
+    expect(createControlHints(kept).take('fly', null)).not.toBeNull();
   });
 
   it('says so when a button has to be held', () => {

@@ -146,6 +146,8 @@ never imports the runtime, and the runtime never learns what a layer is about.
   vibration, the bag, the wallet, ground heights, moving the player, and `travel`. `streetAt` is
   the ground people walk on; `wheelAt` is the road as drawn, which is what wheels rest on.
 - `WorldFrame` is one object rewritten every frame. A layer copies what it wants to keep.
+  Its `deltaS` and `elapsedS` are the world's, which slowed time slows (`gameplay/slow-time.ts`): what a
+  layer moves or counts down goes by those, never by `performance.now()`.
   `lookBack` says the camera only glances behind: nothing out of sight may be given up for it.
 - `inSeat` says the player rides in something of the layer's, which draws the picture itself. The
   runtime hides the body meanwhile.
@@ -978,6 +980,9 @@ pause, Invite, and open the link in another window.
   nobody by that id and name is there it answers `direct_lost`, so a line never lands with whoever was
   given the id next. Both hosts run the same room. A client without it ignores the event, and a server
   without it drops it, so the rooms are deployed before, or with, the page.
+- Slowed time stops at the edge of a player's own city. Timestamps, interpolation and heartbeats stay
+  on the real clock; `localSnapshot` multiplies its speeds by the player's pace, because whoever
+  receives them reckons in real metres a second.
 - `runtime.company` is "connected"; a server that owns the cars is a different thing. Taking a car,
   travelling and jobs ask for the second one only.
 - Opening a link passes the Online Mode lock for that visit and writes nothing to the save.

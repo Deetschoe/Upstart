@@ -115,6 +115,9 @@ import {
   type StoryLabels,
 } from '../gameplay/story-labels.js';
 import { createControlHints, type ControlHint } from '../hud/control-hints.js';
+import { createSlowSign, type SlowSign } from '../hud/slow-sign.js';
+import { createSlowLook, type SlowLook } from '../render/slow-look.js';
+import { createSlowTime, maySlowTime, PLAYER_PACE, type SlowTime } from '../gameplay/slow-time.js';
 import { createHud, type Hud } from '../hud/hud.js';
 import { defaultStoryStorage } from '../gameplay/story-save.js';
 import { gauge, key, picture, pictured, pressTo } from '../hud/prompt-text.js';
@@ -957,6 +960,8 @@ const SKIP_COVER_MS = 500;
 const SKIP_LONGEST_MS = 5000;
 /** A key and a picture, and the player is looking at a city rather than at them. */
 const CONTROL_HINT_MS = 7000;
+/** Seconds of play before slowed time is mentioned, to somebody nobody is after. */
+const SLOW_HINT_AFTER_S = 60;
 /** Twenty per cent per press, against the 0.4–4 clamp `placed-buildings.ts` enforces. */
 const BUILD_SCALE_STEP = 0.2;
 
@@ -1090,12 +1095,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // during the character load rather than starting the first time you throw a punch. It makes
   // no sound of its own until a gesture resumes the context — see `audio/mixer.ts`.
   const mixer: Mixer = createMixer();
+  const slowTime: SlowTime = createSlowTime();
   const handbrakeSound: HandbrakeSound = createHandbrakeSound();
   const voiceSettings = createVoiceSettings();
   const playerVoice: PlayerVoice = createPlayerVoice({
     mixer,
     settings: voiceSettings,
-    now: () => performance.now() / 1000,
+    now: () => slowTime.playerS,
     onSpeak: ({ text, durationS }) => {
       dressed?.setExpression('talking', durationS);
       if (voiceSettings.captions) {
@@ -1139,9 +1145,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const vibration: Haptics = createHaptics({
     device: () => gamepad.device,
     strength: () => gamepadSettings.vibration,
+    pace: () => slowTime.playerPace,
   });
   /** And everything they hear at the same moments. */
-  const haptics: Haptics = withEventSounds(vibration, mixer);
+  const haptics: Haptics = withEventSounds(vibration, mixer, () => slowTime.playerS);
   /**
    * Read from `localStorage` and from the OS's reduced-motion preference before anything is
    * built, so the first frame already obeys them. A player who needs the sway off must never
@@ -1822,6 +1829,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       openPhone();
     },
   });
+  const slowSign: SlowSign = createSlowSign(container);
+  const slowLook: SlowLook = createSlowLook();
   /** What the phone's tile shows. Rewritten in place each frame, like {@link quickView}. */
   const phoneTile = { key: '', isHeld: false, isNew: false, isInHand: false };
   const controlHints = createControlHints(defaultStoryStorage());
@@ -2687,6 +2696,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * range in one frame, which is the horizon *snapping* rather than the character speeding up.
    */
   let exertion = 0;
+  /** Seconds as whoever is playing has them. What time can be slowed for is on `slowTime`. */
   let elapsedS = 0;
   let lastPunchAtS = Number.NEGATIVE_INFINITY;
   let lastCarHitAtS = Number.NEGATIVE_INFINITY;
@@ -2873,7 +2883,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // protect, exactly as the jump's takeover reasons.
       combat.cancel();
     } else if (reaction) {
-      lastKnockAtS = elapsedS;
+      lastKnockAtS = slowTime.playerS;
       haptics.play('hurt');
       animator?.play('ribHit');
       dressed?.setExpression('hurt', HURT_FACE_S);
@@ -2965,7 +2975,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // A sober-looking player watching a horizon that still tips reads it as a broken camera.
     // Sober returns `NO_SWAY` by identity, so it costs nothing per frame.
     const sway = drunk && !accessibility.reduceMotion;
-    follow.setSway(sway ? dizzySway(elapsedS, drunkenness.level, exertion) : NO_SWAY);
+    follow.setSway(sway ? dizzySway(slowTime.playerS, drunkenness.level, exertion) : NO_SWAY);
   }
 
   /**
@@ -3471,7 +3481,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         grounded: mode !== 'onFoot' || controller.grounded,
         flying: mode === 'onFoot' && controller.flying,
         speedMps: mode === 'onFoot' ? controller.speedMps : 0,
-        sinceHurtS: elapsedS - lastKnockAtS,
+        sinceHurtS: slowTime.playerS - lastKnockAtS,
       },
     }),
     face: (headingRad) => {
@@ -4331,7 +4341,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   function stepLayers(deltaS: number): void {
     layerFrame.deltaS = deltaS;
-    layerFrame.elapsedS = elapsedS;
+    layerFrame.elapsedS = slowTime.worldS;
     layerFrame.world = sfPreview === null ? 'mission' : 'city';
     layerFrame.held = held || pauseMenu.open || travelling;
     layerFrame.detached = builder.active;
@@ -4701,6 +4711,49 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
   }
 
+  /**
+   * Focus: slowed time, on and off with one press. Before anything moves, like the look back.
+   *
+   * Read off the keys and the pad before anybody else has a say: a Waymore has the rest of the
+   * controls while the player rides in it, and there is a street to look at from there.
+   */
+  function updateSlowTime(pressed: boolean): void {
+    const may = maySlowTime({
+      alive: health > 0,
+      hasFocus: document.hasFocus(),
+      held: held || pauseMenu.open || travelling || mapTrip.busy || builder.active,
+      busy: layers?.busy ?? false,
+      inSeat: layers?.inSeat ?? false,
+      inRoom: (layers?.room ?? null) !== null,
+      phoneOut: (layers?.phoneOut ?? null) !== null,
+    });
+    if (!may) {
+      if (slowTime.end()) mixer.slow(1);
+      return;
+    }
+    // Under a panel it stays as it was, but the press is the panel's.
+    if (!pressed || inventoryScreen.open || map.open || (layers?.phoneOut ?? null) !== null) return;
+    const isOn = slowTime.toggle();
+    haptics.play(isOn ? 'focusIn' : 'focusOut');
+    mixer.slow(isOn ? PLAYER_PACE : 1);
+    hinted.add('slowTime');
+    controlHints.learnt('slowTime');
+  }
+
+  /** What it does to the picture, and the sign that it is on. Before every picture. */
+  function drawSlowTime(realS: number): void {
+    const isStill = accessibility.reduceMotion;
+    slowLook.update({
+      realS,
+      on: slowTime.on,
+      amount: slowTime.amount,
+      pace: slowTime.worldPace,
+      aspect: camera.aspect,
+      still: isStill,
+    });
+    slowSign.update(slowTime.amount, slowTime.worldS, isStill);
+  }
+
   /** Once the player has been moved, so a car is looked back from where it is now. */
   function aimLookBack(): void {
     if (!isLookingBack) {
@@ -4802,7 +4855,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const deltaS =
       previousMs === null ? 0 : Math.min((timestampMs - previousMs) / 1000, MAX_STEP_S);
     previousMs = timestampMs;
-    stepS = deltaS;
 
     const pad = readPad();
     const keys = keyboard.sample();
@@ -4811,6 +4863,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // the window can be resized and the menu is see-through.
       const wasLookingBack = isLookingBack;
       updateLookBack(keys.lookBackHeld || padLookBack);
+      updateSlowTime(false);
+      // It has just ended, and is not left standing behind the menu.
+      if (slowTime.amount > 0) slowTime.step(deltaS);
+      drawSlowTime(deltaS);
       if (wasLookingBack) {
         follow.update(0, lastFocus);
       }
@@ -4823,6 +4879,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     elapsedS += deltaS;
     updateLookBack(keys.lookBackHeld || padLookBack);
     const merged = mergeIntents(keys, hasPhone ? pad.intent : phoneAsMap(pad.intent));
+    updateSlowTime(merged.edges.slowTime);
+    slowTime.step(deltaS);
+    // Whatever moves in here takes one of these two. `deltaS` itself is for what only looks on:
+    // the camera, the menus, and friends, whose own computers say where they are.
+    const { worldDeltaS, playerDeltaS } = slowTime;
+    stepS = playerDeltaS;
     // A layer's phone holds the picture only as long as the layer is not also the driver.
     const phoneOut = layers?.inSeat === true || builder.active ? null : (layers?.phoneOut ?? null);
     const typed =
@@ -4915,7 +4977,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       updatePadCamera(pad, deltaS);
     }
     focusControl.update({
-      deltaS,
+      deltaS: playerDeltaS,
       allowed:
         mode === 'onFoot' &&
         !detached &&
@@ -4934,7 +4996,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     });
 
     // The city's own clock, the part of the day a career has got to, or the time somebody chose.
-    storySky.update(deltaS, layers?.skyMs ?? null);
+    storySky.update(worldDeltaS, layers?.skyMs ?? null);
     sky.update(skyMs());
 
     // The car has no suspension and no terrain of its own, so it is set on the ground each
@@ -4963,11 +5025,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // it: that hook runs mid-integration, and gathering geometry from inside it would make the
     // dynamics depend on when the streamer happened to finish a tile.
     carBlockers.refresh(car.state.x, car.state.z);
-    carStance.settle(car.state.x, car.state.z, car.state.headingRad, deltaS);
+    carStance.settle(car.state.x, car.state.z, car.state.headingRad, playerDeltaS);
     car.groundY = carStance.y;
     car.slope(carStance.pitchRad, carStance.rollRad);
-    loan?.settle(deltaS);
-    stepRolling(deltaS);
+    loan?.settle(playerDeltaS);
+    stepRolling(playerDeltaS);
 
     // `E` eats, boards and leaves, and one press must do exactly one of them. Boarding is
     // self-limiting — `enterCar` moves the mode out of `onFoot`, and the consume block below
@@ -4990,7 +5052,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         else prepareLoan(cycled.state);
         cycled.update(
           driveInputFromAxes(intent.z, intent.x, intent.sprintHeld, cycled.state.speedMps),
-          deltaS,
+          playerDeltaS,
         );
         const shed = speedBefore - Math.abs(cycled.state.speedMps);
         if (shed > CRASH_SPEED_DROP_MPS) {
@@ -5000,7 +5062,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           }
         }
         // Straddle the saddle: posed like the car seat, but centred and higher.
-        if (loan === null) standBike(cycled, deltaS);
+        if (loan === null) standBike(cycled, playerDeltaS);
         const saddle = loan?.ride.saddle;
         sitOn(cycled.frame, 0, saddle?.y ?? BIKE_SEAT_Y_M, saddle?.z ?? -BIKE_SEAT_BACK_M);
       } else {
@@ -5017,7 +5079,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // off at the moment it is being asked for hardest. Braking does not cancel it either:
         // what stops the boost is letting go of the key or running the meter out.
         // With the brake down as well it is a burnout, which goes nowhere and spends nothing.
-        boost = updateBoost(boost, intent.jumpHeld && intent.bothPedals === 0, deltaS);
+        boost = updateBoost(boost, intent.jumpHeld && intent.bothPedals === 0, playerDeltaS);
         retuneCar();
 
         // Shift is the handbrake here rather than sprint: it is the only key already
@@ -5038,7 +5100,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
             driven.state.speedMps,
             intent.bothPedals,
           ),
-          deltaS,
+          playerDeltaS,
         );
         // No brake sheds this much in one frame, so whatever did was a wall.
         const shed = speedBefore - Math.abs(driven.state.speedMps);
@@ -5056,7 +5118,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         const revsMps = Math.abs(speedMps) + wheelspinMps * WHEELSPIN_REVS;
         engine?.setRate(engineRate(revsMps) * (loan?.ride.enginePitch ?? 1));
         engine?.setGain(engineGain(revsMps), 0.1);
-        updateHandbrakeSound(deltaS, intent.sprintHeld);
+        updateHandbrakeSound(playerDeltaS, intent.sprintHeld);
         // Ride in the seat. The character is posed, not simulated, while driving.
         //
         // The `y` is the car's, plus the seat offset. `SEAT_OFFSET` is car-local — it is
@@ -5080,7 +5142,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // ~100 ms, 2 m at 20 m/s — which is the accepted physics of watching a stream.
         seatLocalPassenger();
         // The boost meter belongs to the driver-to-be and refills in any seat.
-        boost = updateBoost(boost, false, deltaS);
+        boost = updateBoost(boost, false, playerDeltaS);
         retuneCar();
       }
     } else {
@@ -5169,12 +5231,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
 
       const fallingMps = Math.abs(controller.verticalMps);
-      controller.update(deltaS, intent, follow.yawRad);
+      controller.update(playerDeltaS, intent, follow.yawRad);
       const fogged = controller.speedMps > 0.5 ? fogParts() : null;
       if (fogged !== null) {
         // Their legs go where they look, so it is the look that the fog brings round.
         const { x, z } = player.position;
-        const turned = turnedBack(x, z, controller.headingRad, deltaS, false, fogged);
+        const turned = turnedBack(x, z, controller.headingRad, playerDeltaS, false, fogged);
         if (turned !== null) follow.setYaw(follow.yawRad + turned.turnRad);
       }
       // Coming down until there is ground underneath is landing, and needs no second gesture.
@@ -5205,15 +5267,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // for ever instead of staying where you left it. The bike is let roll a little way, as a
       // bike does when somebody hops off it, but no further than they can still reach.
       prepareRide(car.state);
-      car.update(PARKED_INPUT, deltaS);
+      car.update(PARKED_INPUT, worldDeltaS);
       if (bike !== null) {
         prepareBike(bike.state);
-        bike.update(HOPPED_OFF_INPUT, deltaS);
+        bike.update(HOPPED_OFF_INPUT, worldDeltaS);
       }
       // The meter belongs to the driver, not to the car, so it goes on refilling while they
       // are out of it. Walking somewhere is not a reason to be punished for having boosted to
       // get there.
-      boost = updateBoost(boost, false, deltaS);
+      boost = updateBoost(boost, false, playerDeltaS);
       retuneCar();
 
       if (boardTarget !== null) {
@@ -5285,8 +5347,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         lastFullNoteS = elapsedS;
         hud.note(pictured('cross', 'Bag full'));
       }
-      if (!inRoom && carIsHittingPlayer() && elapsedS - lastCarHitAtS > CAR_HIT_COOLDOWN_S) {
-        lastCarHitAtS = elapsedS;
+      if (!inRoom && carIsHittingPlayer() && slowTime.worldS - lastCarHitAtS > CAR_HIT_COOLDOWN_S) {
+        lastCarHitAtS = slowTime.worldS;
         applyDamage(CAR_HIT_DAMAGE, true);
       } else if (
         !inRoom &&
@@ -5301,12 +5363,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         chime.update(player.position.x, player.position.z);
       }
     }
-    updateDrunk(deltaS);
+    updateDrunk(playerDeltaS);
 
     if (animator !== null) {
       // Compared before setting, because `setFighting` re-resolves the gait table and there
       // is no reason to do that sixty times a second to arrive at the same answer.
-      const stance = mode === 'onFoot' && elapsedS - lastPunchAtS < FIGHT_STANCE_TAIL_S;
+      const stance = mode === 'onFoot' && slowTime.playerS - lastPunchAtS < FIGHT_STANCE_TAIL_S;
       if (stance !== animator.fighting) {
         animator.setFighting(stance);
       }
@@ -5339,7 +5401,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       handPose.release();
       // Seated modes report zero: a passenger at 20 m/s is sitting still, and the
       // controller's number is stale while it is not being stepped.
-      animator.update(deltaS, mode === 'onFoot' ? controller.speedMps : 0);
+      animator.update(playerDeltaS, mode === 'onFoot' ? controller.speedMps : 0);
       const cycled = mode === 'driving' ? drivenBike() : null;
       if (cycled === null) {
         riderPose.release();
@@ -5367,7 +5429,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       const hands = layers?.hands ?? null;
       if (posed !== null) selfiePose.hold(player, posed);
       else if (hands !== null) handPose.hold(player, hands);
-      dressed?.update(deltaS);
+      dressed?.update(playerDeltaS);
     }
 
     // After the controller has moved, so the loop is paced by the speed on screen this frame
@@ -5398,8 +5460,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       (layers?.room ?? null) !== null ||
       (sfPreview !== null &&
         (layers?.landAt(player.position.x, player.position.z) ?? null) !== null);
-    trash.update(deltaS, elapsedS, noCarts ? undefined : trashViewer);
-    streetProps?.update(deltaS);
+    trash.update(worldDeltaS, slowTime.worldS, noCarts ? undefined : trashViewer);
+    streetProps?.update(worldDeltaS);
 
     if (detached) {
       // `WASD` slides the map, and that is the whole keyboard this camera has. Height is the
@@ -5463,7 +5525,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     tyreSource.spin = skidding.wheelspinMps / WHEELSPIN_FULL_MPS;
     tyreSource.slide =
       Math.abs(skidding.speedMps) < 4 ? 0 : (Math.abs(skidding.slipRad) - 0.15) * 1.6;
-    tyreSmoke.update(deltaS, mode === 'driving' && riding === 'car' ? tyreSource : null, camera);
+    tyreSmoke.update(
+      playerDeltaS,
+      mode === 'driving' && riding === 'car' ? tyreSource : null,
+      camera,
+    );
     remotePlayers.update(Date.now(), cameraPosition);
     // The local passenger re-snaps to the pose the car was just drawn at, so on screen
     // the body and the shell are one rigid unit — the earlier seat was last frame's, and
@@ -5484,7 +5550,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       ground.visible = false;
       grid.visible = false;
       if (bike !== null) {
-        standBike(bike, deltaS);
+        standBike(bike, worldDeltaS);
       }
     } else if (city !== null) {
       // Driven from the camera rather than the player: in builder mode there is no player
@@ -5508,7 +5574,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // The car's snap moved above the mode branch (see `car.groundY` up there); the bike
       // is still placed here, the way the car used to be — it has no suspension either.
       if (bike !== null) {
-        standBike(bike, deltaS);
+        standBike(bike, worldDeltaS);
       }
 
       // The placeholder plane is the floor only until there is a real one. Left visible it
@@ -5579,14 +5645,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     stepOuterCity();
     mapTrip.step(deltaS);
     loan?.report();
-    stepLayers(deltaS);
+    stepLayers(worldDeltaS);
     const shortcut = shortcutHere();
     if (skipHold.step(shortcut !== null, intent.skipHeld, deltaS) && shortcut !== null) {
       void skipDrive(shortcut);
     }
-    stepStory(deltaS);
+    stepStory(worldDeltaS);
     party?.update(
-      deltaS,
+      worldDeltaS,
       vehicleNet !== null || sfPreview !== null ? null : (story?.view ?? null),
       player.position,
       mode === 'driving',
@@ -5605,7 +5671,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     // Not behind the card a career opens with: it would be counted, and nobody would have read it.
     if (
-      arrivalHint !== null &&
+      (arrivalHint !== null || !hinted.has('slowTime')) &&
       elapsedS >= hintUntilS &&
       // Space is the shutter while the phone is out, and a hint would be in the picture's way.
       phoneOut === null &&
@@ -5615,8 +5681,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       !chat.open &&
       !layersBusy()
     ) {
-      hintOnce(arrivalHint);
-      arrivalHint = null;
+      if (arrivalHint !== null) {
+        hintOnce(arrivalHint);
+        arrivalHint = null;
+      } else if (elapsedS > SLOW_HINT_AFTER_S || wantedStars() > 0) {
+        // Once they know their way about, or at the moment they would give anything for it.
+        hintOnce('slowTime');
+      }
     }
     if (hasPhone) {
       const { create, west } = gamepad.labels;
@@ -5668,12 +5739,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
     }
 
-    stepWaypoint(deltaS);
+    stepWaypoint(worldDeltaS);
 
     // Last thing before the draw, because the dome, the disc and the stars are pinned to the
     // camera and both cameras have now had their say about where it is. A frame late here is
     // a visible seam: the sky would swing behind a fast car rather than staying put.
-    sky.draw(deltaS, camera.position);
+    sky.draw(worldDeltaS, camera.position);
 
     // One square of road at a time, and only now and then: each takes a millisecond or two.
     if (sfPreview !== null && timestampMs - roadsReadyMs > ROADS_EVERY_MS) {
@@ -5681,6 +5752,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       roadSurface.prepare(player.position.x, player.position.z);
     }
 
+    drawSlowTime(deltaS);
     film.render(scene, camera);
     phoneHand.afterDraw();
     // After the world, into a scissored rectangle of the same canvas, and only while the
@@ -5756,7 +5828,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * measure, not a thing to guess — and nothing else in the game reads hit timing yet.
    */
   function updateCombat(intent: MoveIntent): void {
-    const step = combat.step(elapsedS, intent.edges.punch, intent.punchHeld, {
+    const step = combat.step(slowTime.playerS, intent.edges.punch, intent.punchHeld, {
       punchS: animator?.durations.get('punch') ?? PUNCH_FALLBACK_S,
       comboS: animator?.durations.get('punchCombo') ?? null,
     });
@@ -5780,7 +5852,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       animator?.play(step.started.clip);
       dressed?.setExpression('angry', PUNCH_FACE_S);
-      lastPunchAtS = elapsedS;
+      lastPunchAtS = slowTime.playerS;
       lastSwing = step.started.clip;
       haptics.play('punchSwing');
       // One event per swing start — the combo's repeated contacts are the receiver's to
@@ -5848,7 +5920,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         player.position.x,
         player.position.z,
         controller.headingRad,
-        elapsedS,
+        slowTime.worldS,
       );
       const struck = street?.struck ?? null;
       if (struck?.kind === 'bike') {
@@ -6312,9 +6384,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         const cycled = drivenBike()?.state;
         const { headingRad, speedMps } = cycled ?? drivenCar().state;
         const course = headingRad + (cycled === undefined ? drivenCar().state.slipRad : 0);
-        out.velocity.x = Math.sin(course) * speedMps;
+        // How far they get in a second of everybody else's, who are not slowed.
+        const seenMps = speedMps * slowTime.playerPace;
+        out.velocity.x = Math.sin(course) * seenMps;
         out.velocity.y = 0;
-        out.velocity.z = Math.cos(course) * speedMps;
+        out.velocity.z = Math.cos(course) * seenMps;
         out.state = 'driving';
         out.airborne = false;
         // The byte finally means something: while this is set, our seated transform *is*
@@ -6331,9 +6405,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         out.airborne = false;
         out.vehicleId = sharedPassengerId;
       } else {
-        out.velocity.x = Math.sin(controller.headingRad) * controller.speedMps;
-        out.velocity.y = controller.verticalMps;
-        out.velocity.z = Math.cos(controller.headingRad) * controller.speedMps;
+        const pace = slowTime.playerPace;
+        out.velocity.x = Math.sin(controller.headingRad) * controller.speedMps * pace;
+        out.velocity.y = controller.verticalMps * pace;
+        out.velocity.z = Math.cos(controller.headingRad) * controller.speedMps * pace;
         out.state = 'walking';
         // Not grounded, flying included: creative flight must read as airborne even while
         // hovering, where the controller has not yet cleared `grounded`.
@@ -6527,6 +6602,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       film.dispose();
       placed.dispose();
       hud.dispose();
+      slowSign.dispose();
+      slowLook.dispose();
       trash.dispose();
       // Closes the `AudioContext`, which is a process-level resource: a page that mounts the
       // runtime twice without this leaks one per mount, and browsers cap them.

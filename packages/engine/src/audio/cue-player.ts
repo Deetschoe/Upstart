@@ -4,6 +4,7 @@ import type { CueBank } from './cue-bank.js';
 import { createCuePicker, placeCue, type Listener } from './cue-choice.js';
 import { CUES, cueFile, type CueName } from './cues.js';
 import type { Sound } from './mixer.js';
+import type { Tape } from './tape.js';
 
 export interface CueOptions {
   /** Where it is, for something in the world. Left out, it is the player's own. */
@@ -55,6 +56,8 @@ export function createCuePlayer(
   context: AudioContext,
   output: AudioNode,
   bank: CueBank,
+  /** What slows these with the world. Left out for the sounds of menus, which nothing slows. */
+  tape: Tape | null = null,
 ): CuePlayer {
   const picker = createCuePicker();
   let ear: Listener = { x: 0, z: 0, forwardX: 0, forwardZ: -1 };
@@ -117,7 +120,8 @@ export function createCuePlayer(
         gain.disconnect();
         pan?.disconnect();
       };
-      source.start(context.currentTime + (options.delayS ?? 0));
+      tape?.hold(source);
+      source.start(context.currentTime + (options.delayS ?? 0) / (tape?.rate ?? 1));
       count(name, choice.take);
       return true;
     },
@@ -153,6 +157,7 @@ export function createCuePlayer(
         source.loopEnd = buffer.duration - LOOP_PAD_S;
         source.playbackRate.value = rate;
         source.connect(gain);
+        tape?.hold(source);
         // From anywhere in it, so the same walk does not always open with the same bird.
         const lengthS = Math.max(0.01, buffer.duration - 2 * LOOP_PAD_S);
         source.start(0, LOOP_PAD_S + Math.random() * lengthS);

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  CHORD_MS,
   IDLE_STATE,
   MENU_REPEAT_DELAY_MS,
   MENU_REPEAT_MS,
@@ -312,6 +313,87 @@ describe('createGamepad', () => {
     expect(pad.sample('driving').intent.lookBackHeld).toBe(false);
     at.held = {};
     expect(pad.sample('driving').next).toBe(false);
+  });
+
+  describe('both sticks at once', () => {
+    const EVERYWHERE = ['onFoot', 'indoors', 'flying', 'driving', 'menu'] as const;
+    const L3 = 10;
+    const R3 = 11;
+
+    /** Walks with the left stick pushed, and says what each frame came to. */
+    function walk(context: PadContext) {
+      const { at, pad } = rig();
+      at.axes = context === 'menu' ? [0, 0, 0, 0] : [0, -1, 0, 0];
+      pad.sample(context);
+      return (ms: number, ...held: number[]) => {
+        at.ms = ms;
+        at.held = Object.fromEntries(held.map((index) => [index, 1]));
+        const { next, active, intent } = pad.sample(context);
+        return {
+          slow: intent.edges.slowTime,
+          stray: next || intent.edges.buildRemove || intent.lookBackHeld,
+          sprint: intent.sprint,
+          active,
+        };
+      };
+    }
+
+    describe.each(EVERYWHERE)('%s', (context) => {
+      it.each([
+        ['L3 first', L3],
+        ['R3 first', R3],
+      ])('is one press of its own, %s, and nothing is left of either', (_, first) => {
+        const step = walk(context);
+        expect(step(1000, first).slow).toBe(false);
+        expect(step(1000 + CHORD_MS, L3, R3)).toMatchObject({ slow: true, active: true });
+        const seen = [
+          step(1100 + CHORD_MS, L3, R3),
+          step(3000, L3, R3),
+          step(3010, L3 + R3 - first),
+          step(3020),
+          step(3400),
+        ];
+        for (const frame of seen) {
+          expect(frame).toMatchObject({ slow: false, stray: false, sprint: false });
+        }
+      });
+
+      it('works in one and the same frame, and again after both were let go', () => {
+        const step = walk(context);
+        expect(step(1000, L3, R3).slow).toBe(true);
+        step(1100);
+        expect(step(1200, L3, R3).slow).toBe(true);
+      });
+    });
+
+    it('is not a chord when the second came too late, or the first was already up', () => {
+      const late = walk('onFoot');
+      late(1000, L3);
+      expect(late(1000 + CHORD_MS + 1, L3, R3).slow).toBe(false);
+      const apart = walk('onFoot');
+      apart(1000, L3);
+      apart(1040);
+      expect(apart(1080, R3).slow).toBe(false);
+      expect(apart(1100)).toMatchObject({ slow: false, stray: true });
+    });
+
+    it('leaves a sprint that was already on as it was', () => {
+      const step = walk('onFoot');
+      step(500, L3);
+      expect(step(600).sprint).toBe(true);
+      step(1000, L3);
+      expect(step(1050, L3, R3)).toMatchObject({ slow: true, sprint: true });
+      expect(step(1300).sprint).toBe(true);
+    });
+
+    it('does not count sticks still down from something that has ended', () => {
+      const { at, pad } = rig();
+      at.held = { [L3]: 1 };
+      pad.sample('onFoot');
+      at.held = { [L3]: 1, [R3]: 1 };
+      expect(pad.sample('driving').intent.edges.slowTime).toBe(false);
+      expect(pad.sample('driving').intent.edges.slowTime).toBe(false);
+    });
   });
 
   it('keeps the throttle and the steering of a car that is being looked back from', () => {

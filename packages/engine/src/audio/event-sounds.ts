@@ -41,6 +41,8 @@ export const EFFECT_CUES: Readonly<Partial<Record<HapticEffect, readonly Cued[]>
   objectiveDone: [{ name: 'objectiveDone' }],
   chapterComplete: [{ name: 'chapterDone' }, { name: 'applause', delayS: 1.1 }],
   sample: [{ name: 'uiSample' }],
+  focusIn: [{ name: 'focusIn' }],
+  focusOut: [{ name: 'focusOut' }],
 });
 
 /** After a crash, how long a smaller one is only the same car still against the same wall. */

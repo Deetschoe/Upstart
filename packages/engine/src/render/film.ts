@@ -35,6 +35,7 @@ import {
 
 import { CITY_UNIFORMS } from './city-shader.js';
 import { createPlainCopy } from './plain-copy.js';
+import { SLOW_GLSL, SLOW_LOOK } from './slow-look.js';
 
 /** The only antialiasing there is: the canvas has none, being given one finished triangle. */
 const SAMPLES = 4;
@@ -75,14 +76,15 @@ void main() {
   gl_FragColor = vec4(around(1.0), 1.0);
 }`;
 
-const FINISH = /* glsl */ `
+const FINISH = /* glsl */ `${SLOW_GLSL}
 varying vec2 vUv;
 uniform sampler2D picture;
 uniform sampler2D glow;
 uniform float night;
 void main() {
-  vec3 seen = texture2D(picture, vUv).rgb;
-  seen += texture2D(glow, vUv).rgb * mix(0.05, 0.24, night);
+  vec2 at = slowAt(vUv);
+  vec3 seen = texture2D(picture, at).rgb;
+  seen += texture2D(glow, at).rgb * mix(0.05, 0.24, night);
   vec3 shown = sRGBTransferOETF(vec4(min(seen, vec3(1.0)), 1.0)).rgb;
   // The rest is done to what the eye gets, where a step is the same size at either end.
   float light = dot(shown, vec3(0.2126, 0.7152, 0.0722));
@@ -94,6 +96,7 @@ void main() {
   shown = mix(shown, shown * shown * (3.0 - 2.0 * shown), mix(0.3, 0.2, night));
   vec2 off = vUv - 0.5;
   shown *= 1.0 - 0.12 * dot(off, off);
+  shown = slowed(shown, vUv);
   // Less than one step of the screen's, so a dusk sky has no rings in it.
   shown += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
   gl_FragColor = vec4(shown, 1.0);
@@ -173,9 +176,10 @@ export function createFilm(renderer: WebGLRenderer): Film {
     picture: { value: picture.texture },
     glow: { value: levels[0]?.texture ?? null },
     night,
+    slow: SLOW_LOOK.slow,
   });
 
-  const plain = createPlainCopy(renderer);
+  const plain = createPlainCopy(renderer, { slows: true });
 
   // One triangle over the whole screen. Two would shade the pixels along their seam twice.
   const geometry = new BufferGeometry();

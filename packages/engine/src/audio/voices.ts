@@ -149,7 +149,8 @@ export function createVoices(mixer: Pick<Mixer, 'speech' | 'speechLevel'>): Voic
       for (let index = talking.length - 1; index >= 0; index -= 1) {
         const one = talking[index];
         if (one === undefined) continue;
-        if (one.sound !== null) one.ageS += deltaS;
+        // By what has been heard, where that is known: time may be slowed, and the lips with it.
+        if (one.sound !== null) one.ageS = one.sound.playedS?.() ?? one.ageS + deltaS;
         const { gain, pan } = heardFrom(one.who, ear);
         if (one.ageS >= one.lastsS || gain <= 0) drop(index);
         else one.sound?.place(gain, pan);

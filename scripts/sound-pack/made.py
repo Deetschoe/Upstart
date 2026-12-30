@@ -206,7 +206,70 @@ def sweep(up):
     return (low * (1 - path) + high * path) * np.sin(np.pi * t / 0.2) ** 1.4
 
 
+def slow_in():
+    """The air goes out of the street, and the floor of the sound drops away under it."""
+    t = seconds(1.5)
+    drop = tone(46 + 420 * np.exp(-t / 0.16)) * np.minimum(1, t / 0.03) * np.exp(-t / 0.42)
+    under = tone(23 + 210 * np.exp(-t / 0.16) + 0.6) * np.minimum(1, t / 0.05) * np.exp(-t / 0.5)
+    body = np.tanh(1.9 * drop + 0.9 * under)
+    # Drawn in, not blown: it swells towards the drop and is cut off by it.
+    draw = seconds(0.2)
+    breath = through(noise(0.2, 120), "band", (500, 5200)) * (draw / 0.2) ** 2.2
+    high, low = through(noise(1.5, 121), "band", (900, 3600)), through(noise(1.5, 121), "low", 520)
+    shut = np.exp(-t / 0.13)
+    air = (high * shut + low * (1 - shut) * 1.3) * np.exp(-t / 0.4)
+    # Something of glass in it that bends the same way, or it is only a bass drum.
+    glass = sum(tone(hz * (0.36 + 0.64 * np.exp(-t / 0.3))) for hz in (1244.5, 1864.7)) * np.exp(-t / 0.22)
+    return room(lay(1.75, (0, breath * 0.5), (0.17, body + 0.32 * air + 0.05 * glass)), 0.9, 0.22, 122)
+
+
+def slow_out():
+    """The same the other way round: it winds up, the air comes back, and it lets go."""
+    t = seconds(0.62)
+    way = t / 0.62
+    rise = tone(46 + 380 * way**2.6) * way**1.1 * np.minimum(1, (0.62 - t) / 0.02)
+    dull, open_ = through(noise(0.62, 130), "low", 520), through(noise(0.62, 130), "band", (900, 5200))
+    air = (dull * (1 - way) + open_ * way**2) * way**1.6 * np.minimum(1, (0.62 - t) / 0.03)
+    glass = sum(tone(hz * (0.36 + 0.64 * way**2)) for hz in (1244.5, 1864.7)) * way**3
+    glass *= np.minimum(1, (0.62 - t) / 0.02)
+    out = seconds(0.4)
+    breath = through(noise(0.4, 131), "band", (1200, 6500)) * decay(out, 0.07, 0.004)
+    let_go = bell(622.3, 0.12, 0.4, 0.2) * 0.12 + breath * 0.3 + thud(110, 0.05, 0.4) * 0.5
+    return room(lay(1.05, (0, np.tanh(1.6 * rise) + 0.45 * air + 0.05 * glass), (0.6, let_go)), 0.6, 0.18, 132)
+
+
+def slow_hum():
+    """Being in it: a low hum that beats against itself, and somebody's heart, four times round."""
+    body_s, over_s = 4.8, 1.0
+    t = seconds(body_s + over_s)
+    # Every one of these fits the loop a whole number of times.
+    hum = sum(level * np.sin(2 * np.pi * n / body_s * t) for n, level in ((264, 1), (265, 0.8), (528, 0.5), (793, 0.22)))
+    heart = np.zeros(len(t))
+    for beat in range(6):
+        for at_s, hz, level in ((beat * 1.2, 62, 1), (beat * 1.2 + 0.27, 74, 0.6)):
+            if at_s >= body_s + over_s:
+                continue
+            start = int(at_s * RATE)
+            # Heard from inside a chest: no edge on it at all.
+            x = through(np.tanh(2.2 * thud(hz, 0.075, 0.6)), "low", 240) * level
+            heart[start : start + len(x)] += x[: len(heart) - start]
+    # What rings into the loop from the beat before it.
+    whole = int(body_s * RATE)
+    heart[: int(over_s * RATE)] = heart[whole : whole + int(over_s * RATE)]
+    x = np.tanh(0.3 * hum) + 1.1 * heart
+    # build.py crosses the end over the beginning by equal power. These are the same sound, which
+    # would come out louder there, so it is taken off first.
+    over = int(over_s * RATE)
+    ramp = np.sqrt(np.linspace(0, 1, over))
+    x[:over] /= ramp + ramp[::-1]
+    x[whole : whole + over] /= ramp + ramp[::-1]
+    return x
+
+
 MAKE = {
+    "slow in": slow_in,
+    "slow out": slow_out,
+    "slow hum": slow_hum,
     "stamp": stamp,
     "siren": siren,
     "squawk 1": lambda: squawk(11, 7),

@@ -51,6 +51,7 @@ import type { FilmLook } from '../film.js';
 import { CLEAR_AIR } from '../clear-air.js';
 import type { Sky } from '../sun.js';
 import { SKY_INK } from '../sky-paint.js';
+import { SLOW_LOOK } from '../slow-look.js';
 import { createAirOfDay, setAirOfDay } from './air-of-day.js';
 import { createHeightField } from './height-field.js';
 import { createNoiseTexture } from './noise.js';
@@ -156,6 +157,7 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
   ];
 
   const timeS = { value: 0 };
+  let clockMs = 0;
   const night = { value: 0 };
   const depth: IUniform<Texture | null> = { value: picture.depthTexture };
   const seen: IUniform<Texture | null> = { value: picture.texture };
@@ -230,6 +232,7 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
     exposure,
     realNight: night,
     parts,
+    slow: SLOW_LOOK.slow,
   });
   const gather = screenMaterial('real-gather', SPREAD, { source, along });
   gather.blending = AdditiveBlending;
@@ -366,7 +369,10 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
     wet.value = CITY_UNIFORMS.wet.value;
     // An hour is a whole number of the noise's own turns at none of the speeds, but nobody looks
     // at one cloud for an hour, and a float that counts from page load loses its small steps.
-    timeS.value = (performance.now() / 1000) % 3600;
+    // Slowed time holds the clouds as well.
+    const hourMs = performance.now();
+    timeS.value = (timeS.value + ((hourMs - clockMs) / 1000) * SLOW_LOOK.pace) % 3600;
+    clockMs = hourMs;
     if (!isRoom) return;
     night.value = 0;
     mist.value = 0;

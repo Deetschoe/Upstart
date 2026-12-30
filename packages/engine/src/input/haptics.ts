@@ -201,6 +201,17 @@ export const HAPTIC_EFFECTS = Object.freeze({
     { at: 0.34, hold: 0.05, release: 0.05, weak: 0.46 },
     { at: 0.52, attack: 0.08, hold: 0.2, release: 0.45, strong: 0.7, weak: 0.2 },
   ),
+  // Time slowing down: a hit that sinks, each beat further from the last and heavier than light.
+  focusIn: ui(
+    { at: 0, hold: 0.03, release: 0.08, weak: 0.4 },
+    { at: 0.1, attack: 0.03, hold: 0.09, release: 0.5, strong: 0.72 },
+    { at: 0.86, hold: 0.04, release: 0.16, strong: 0.24 },
+  ),
+  // And let go: it winds up, and the last of it is a click.
+  focusOut: ui(
+    { at: 0, attack: 0.34, hold: 0.02, release: 0.05, strong: 0.36 },
+    { at: 0.38, hold: 0.035, release: 0.07, weak: 0.5 },
+  ),
   // A sample for the settings panel, played when the strength is changed: one of each motor.
   sample: ui(
     { at: 0, hold: 0.08, release: 0.12, strong: 0.7 },
@@ -367,7 +378,7 @@ const HEARTBEAT: readonly Beat[] = Object.freeze([
   { at: 0.2, hold: 0.04, release: 0.09, strong: 0.65 },
 ]);
 
-export function createHapticMixer(): HapticMixer {
+export function createHapticMixer(pace: () => number = () => 1): HapticMixer {
   let voices: Voice[] = [];
   let timeS = 0;
   let distanceM = 0;
@@ -513,7 +524,8 @@ export function createHapticMixer(): HapticMixer {
       let rightTrigger = 0;
       for (const voice of voices) {
         if (voice.delayS > 0) {
-          voice.delayS -= deltaS;
+          // It waits for a fist or a foot, and those may be slowed. The buzz itself is not.
+          voice.delayS -= deltaS * pace();
           if (voice.delayS > 1e-6) {
             continue;
           }
@@ -591,6 +603,8 @@ export interface HapticsOptions {
   readonly device: () => PadDevice | null;
   /** Usually `() => controllerSettings.vibration`. Read every frame. */
   readonly strength: () => VibrationStrength;
+  /** How fast the player's own time goes, for what is felt a moment after it is asked for. */
+  readonly pace?: () => number;
   /** Milliseconds. Injected for tests. */
   readonly now?: () => number;
   readonly page?: HapticPage | null;
@@ -621,9 +635,9 @@ function browserPage(): HapticPage | null {
 }
 
 export function createHaptics(options: HapticsOptions): Haptics {
-  const { device, strength, now = () => performance.now() } = options;
+  const { device, strength, pace = () => 1, now = () => performance.now() } = options;
   const page = options.page === undefined ? browserPage() : options.page;
-  const mixer = createHapticMixer();
+  const mixer = createHapticMixer(pace);
   let updatedMs: number | null = null;
   /** The motors last spoken to, kept so they can still be stopped once the pad has changed. */
   let actuator: PadActuator | null = null;
