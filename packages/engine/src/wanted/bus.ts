@@ -16,6 +16,8 @@ import type { Crime } from './rules.js';
 /** What the traffic lends the police. */
 export interface PoliceStreets {
   readonly graph: LaneGraph;
+  /** The player is up on a freeway, and so is {@link graph}. */
+  readonly isUp: boolean;
   /** Everybody else's cars. They are asked to make way. */
   readonly traffic: readonly Car[];
   /** Whatever stands or walks about near the player, this frame. */

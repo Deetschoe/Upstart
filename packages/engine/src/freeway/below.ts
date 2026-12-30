@@ -54,7 +54,9 @@ export function onGround(ways: readonly Way[], { offsetX, offsetZ }: Frame): rea
     });
     flush();
     if (!isCut) return [way];
-    return runs.filter((points) => lengthOf(points) > LEAST_M).map((points) => ({ ...way, points }));
+    return runs
+      .filter((points) => lengthOf(points) > LEAST_M)
+      .map((points) => ({ ...way, points }));
   });
 }
 

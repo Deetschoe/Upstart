@@ -120,7 +120,8 @@ export function layRoads(ways) {
       const run = Math.hypot(dx, dz) || 1;
       return { x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t), hx: dx / run, hz: dz / run, way: a.way };
     };
-    const turn = (a, b) => Math.abs(Math.atan2(a.hx * b.hz - a.hz * b.hx, a.hx * b.hx + a.hz * b.hz));
+    const turn = (a, b) =>
+      Math.abs(Math.atan2(a.hx * b.hz - a.hz * b.hx, a.hx * b.hx + a.hz * b.hz));
     const stations = [];
     let s = from;
     while (s < to - 0.5) {

@@ -23,7 +23,7 @@ const police = {
   known: { x: 0, z: 0 },
   views: [] as number[],
   update: (view: ForceView) => police.views.push(view.deltaS),
-  block: (): Blockade | null => (road.isOffered ? { x: 0, z: 120, headingRad: 0 } : null),
+  block: (): Blockade | null => (road.isOffered ? { x: 0, y: 0, z: 120, headingRad: 0 } : null),
   unblock: () => undefined,
   standDown: vi.fn(),
   clear: vi.fn(() => {

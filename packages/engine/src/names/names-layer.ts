@@ -4,6 +4,7 @@
  */
 
 import { BAKE_SHIFT } from '../district/plan.js';
+import { isAloft, isUnderDeck } from '../freeway/aloft.js';
 import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
 
 import { createCornerPost } from './corner-post.js';
@@ -30,7 +31,16 @@ export function createNamesLayer(host: WorldHost): WorldLayer {
   let clearS = 0;
   let world: WorldFrame['world'] | null = null;
   const signs = createCornerSigns(host, () => book);
-  const input = { x: 0, z: 0, lookX: 0, lookZ: 1, speedMps: 0, riding: false, deltaS: 0 };
+  const input = {
+    x: 0,
+    z: 0,
+    lookX: 0,
+    lookZ: 1,
+    speedMps: 0,
+    riding: false,
+    level: null as 'up' | 'under' | null,
+    deltaS: 0,
+  };
 
   function load(): void {
     isAsked = true;
@@ -76,6 +86,11 @@ export function createNamesLayer(host: WorldHost): WorldLayer {
       input.z = from.z - (shift?.z ?? 0);
       input.speedMps = Math.abs(from.speedMps);
       input.riding = ride !== null || player.mode === 'passenger';
+      input.level = null;
+      if (world !== 'mission') {
+        if (isAloft(from.x, player.y, from.z)) input.level = 'up';
+        else if (isUnderDeck(from.x, from.z)) input.level = 'under';
+      }
       if (input.speedMps > GOING_MPS) {
         input.lookX = Math.sin(from.headingRad);
         input.lookZ = Math.cos(from.headingRad);

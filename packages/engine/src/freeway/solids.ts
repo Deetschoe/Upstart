@@ -143,7 +143,12 @@ export function freewaySolids(
   const all = sorted();
   const reach = radiusM + LONGEST_M / 2;
   for (let cx = Math.floor((x - reach) / CELL_M); cx <= Math.floor((x + reach) / CELL_M); cx += 1) {
-    for (let cz = Math.floor((z - reach) / CELL_M); cz <= Math.floor((z + reach) / CELL_M); cz += 1) { // prettier-ignore
+    for (
+      let cz = Math.floor((z - reach) / CELL_M);
+      cz <= Math.floor((z + reach) / CELL_M);
+      cz += 1
+    ) {
+      // prettier-ignore
       for (const { blocker, bottomY, clearY } of all.get(keyOf(cx, cz)) ?? []) {
         if (y + HEAD_M + SLACK_M < bottomY || y > clearY) continue;
         if (blocker.minX > x + radiusM || blocker.maxX < x - radiusM) continue;

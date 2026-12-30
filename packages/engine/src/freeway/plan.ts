@@ -70,9 +70,13 @@ export interface Road {
   readonly isMain: boolean;
 }
 
+/** From here down a girder is thinner, so that a lorry still gets through below. Metres. */
+const LOW_M = 7.5;
 /** From the top of a deck to the bottom of its girder. */
-export const depthOf = ({ half }: Pick<Station, 'half'>): number =>
-  half > 5.4 ? 1.7 : half > 3.6 ? 1.35 : 1.15;
+export const depthOf = ({ half, y, ground }: Pick<Station, 'half' | 'y' | 'ground'>): number =>
+  half <= 3.6
+    ? 1.15
+    : (half > 5.4 ? 1.7 : 1.35) - 0.45 * Math.min(1, Math.max(0, (LOW_M - (y - ground)) / 1.2));
 
 function read(rows: string): number[][] {
   const last: number[] = [];
@@ -328,7 +332,10 @@ function awayFromLine(points: readonly Place[], { x, z }: Place): number {
     const b = points[i + 1];
     if (b === undefined) return;
     const [dx, dz] = [b.x - a.x, b.z - a.z];
-    const t = Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+    const t = Math.min(
+      1,
+      Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)),
+    );
     least = Math.min(least, Math.hypot(a.x + dx * t - x, a.z + dz * t - z));
   });
   return least;
@@ -356,6 +363,9 @@ export function isLifted(at: Place, hx: number, hz: number): boolean {
   return is || gone.some((line) => awayFromLine(line, at) < SAME_M);
 }
 
+/** Between the ends of the two decks at the Bay Bridge, one of which begins over the other. */
+export const BRIDGE = Object.freeze({ x: 2731, z: -1081 });
+
 /** Whether a street of the map runs on a deck, and not below it. */
 export function isDeck({ points }: Pick<Street, 'points'>): boolean {
   const [a, b] = [points[(points.length - 1) >> 1], points[points.length >> 1]];
@@ -363,7 +373,8 @@ export function isDeck({ points }: Pick<Street, 'points'>): boolean {
   let is = false;
   const [x, y, z] = [(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2];
   decksAt(x, z, (at) => (is ||= Math.abs(at.y - y) < 1.2 && at.y - at.ground > 0.4), SAME_M);
-  return is;
+  // Out over the bridge and back again, in no time.
+  return is || (y > 25 && Math.hypot(x - BRIDGE.x, z - BRIDGE.z) < 30);
 }
 
 /**

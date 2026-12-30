@@ -68,7 +68,8 @@ export async function readCity(root, roads, freeways) {
     if (!DRIVEN.has(way.kind) || way.level !== 0) continue;
     const points = way.points.map(({ x, y }) => ({ x: x + offsetX, z: offsetZ - y }));
     if (way.kind === 'link' && isOurs(points)) continue;
-    add(points, halfOf(way), way.kind, Math.max(1, way.lanes) * 1.75 + 0.3);
+    // The game drives two abreast even where the real street has one lane.
+    add(points, halfOf(way), way.kind, Math.max(3.9, way.lanes * 1.75 + 0.3));
   }
   for (const { isRail, points, level } of freeways.values()) {
     if (isRail && level === 0) add(points, 2, 'rail');
@@ -90,10 +91,22 @@ export async function readCity(root, roads, freeways) {
     for (const piece of cells.get(`${Math.floor(x / CELL)} ${Math.floor(z / CELL)}`) ?? []) {
       const { a, b, half, kind, driven } = piece;
       const [dx, dz] = [b.x - a.x, b.z - a.z];
-      const t = Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+      const t = Math.min(
+        1,
+        Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)),
+      );
       const at = { x: a.x + dx * t, z: a.z + dz * t };
       const gap = Math.hypot(at.x - x, at.z - z) - half;
-      if (gap < reach) found.push({ gap, kind, toLane: gap + half - driven, ...at, y: heightAt(at.x, at.z), dx, dz });
+      if (gap < reach)
+        found.push({
+          gap,
+          kind,
+          toLane: gap + half - driven,
+          ...at,
+          y: heightAt(at.x, at.z),
+          dx,
+          dz,
+        });
     }
     return found;
   };

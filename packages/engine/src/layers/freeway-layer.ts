@@ -6,8 +6,9 @@
 
 import type { Light } from 'three';
 
-import { reportCarHeight } from '../freeway/aloft.js';
-import { BOX, askDeck, floorAt } from '../freeway/plan.js';
+import { levelAsked, reportCarHeight } from '../freeway/aloft.js';
+import { laneAt } from '../freeway/lanes.js';
+import { BOX, ROADS, askDeck, floorAt, placeOn } from '../freeway/plan.js';
 import { freewaySolids } from '../freeway/solids.js';
 import type { NearFreeway, Now } from '../freeway/near-freeway.js';
 import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
@@ -19,6 +20,18 @@ const CHECK_S = 0.25;
 const SAME_M = 45;
 /** A ramp ahead of a fast car has climbed by this for each metre. */
 const CLIMB = 0.075;
+
+/** Where the decks go out over the bay, the way there and the way back. */
+const EAST = ROADS.find(({ name }) => name === 'E80');
+const WEST = ROADS.find(({ name }) => name === 'W80');
+/** The dark comes down this long after it is asked for, and the deck has to last until then. */
+const DARK_S = 0.45;
+const BACK_AT_M = 30;
+const BACK = Object.freeze([
+  'Oakland says hi.',
+  'You went to Oakland and back. The fog did not notice.',
+  'Lovely bridge. Same city.',
+]);
 
 export function createFreewayLayer(host: WorldHost): WorldLayer {
   const { scene } = host;
@@ -32,6 +45,8 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
   const last = { x: 0, y: -Infinity, z: 0 };
   /** Their car has no height of its own while they are away from it. */
   const car = { x: 0, y: 0, z: 0, headingRad: 0 };
+  /** Where they are about to be put down, while they are still elsewhere. */
+  let arrival: { readonly x: number; readonly y: number; readonly z: number } | null = null;
   const deck = askDeck();
 
   function fetchNear(): void {
@@ -64,6 +79,35 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
       ),
     );
 
+  /** Asked for, and not to be asked for again so soon. */
+  let acrossS = 0;
+  let trips = 0;
+  /** Out over the bridge and back again: what lies beyond it is not ours, and it is no wall either. */
+  function cross({ player, held, deltaS }: WorldFrame): void {
+    acrossS -= deltaS;
+    if (arrival !== null && Math.hypot(player.x - arrival.x, player.z - arrival.z) < SAME_M) {
+      arrival = null;
+      host.note(BACK[trips % BACK.length] ?? '');
+      trips += 1;
+    }
+    if (acrossS > 0 || held || !player.alive || player.flying || player.mode === 'passenger') return;
+    const { road, s } = floorAt(player.x, player.z, player.y, deck) ?? {};
+    if (road === undefined || s === undefined || (road !== EAST && road !== WEST)) return;
+    const { hx, hz } = placeOn(road, s);
+    const cos = Math.sin(player.headingRad) * hx + Math.cos(player.headingRad) * hz;
+    const mps = player.speedMps * cos;
+    const leftM = road === EAST ? road.longM - s : s;
+    const outMps = road === EAST ? mps : -mps;
+    if (outMps <= 0.2 || leftM > 3 + outMps * DARK_S || WEST === undefined) return;
+    const at = placeOn(WEST, BACK_AT_M);
+    const u = laneAt(1, at.lanes);
+    const there = { x: at.x - at.hz * u, y: at.y + 0.3, z: at.z + at.hx * u };
+    acrossS = 1.5;
+    host.whisk?.({ ...there, headingRad: Math.atan2(at.hx, at.hz) }, at.y, () => {
+      arrival = there;
+    });
+  }
+
   function nowOf(frame: WorldFrame): Now {
     const { player, camera } = frame;
     if (frame.car !== null) {
@@ -94,6 +138,9 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
 
   /** Feet that may stand at a place: the player's near them, and those of the street elsewhere. */
   function heightOf(x: number, z: number): number {
+    const level = levelAsked();
+    if (level !== null) return level;
+    if (arrival !== null && Math.hypot(x - arrival.x, z - arrival.z) < SAME_M) return arrival.y;
     const away = Math.hypot(x - last.x, z - last.z);
     return away < SAME_M ? last.y + away * CLIMB : -Infinity;
   }
@@ -116,6 +163,7 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
         if (isCity && near === null && job === null && !isFetching) fetchNear();
         boost = boostNow();
       }
+      if (isCity) cross(frame);
       const until = performance.now() + BUILD_MS;
       if (job !== null && isCity) {
         do {

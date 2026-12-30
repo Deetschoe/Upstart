@@ -12,7 +12,7 @@ import { clamp } from '../core/math.js';
 import { withoutFreeway } from '../crossing/plan.js';
 import { carHeight, isAloft, isUnderDeck } from '../freeway/aloft.js';
 import { reportTown } from '../freeway/let-out.js';
-import { withoutDecks } from '../freeway/plan.js';
+import { isDeck, withoutDecks } from '../freeway/plan.js';
 import { spacesNear } from '../district/bays.js';
 import { insideM } from '../district/edge.js';
 import { besideRoads } from '../district/roads.js';
@@ -266,11 +266,12 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     return one;
   }
 
+  let isUp = false;
   function gather(frame: WorldFrame): void {
     obstacles.length = 0;
     const { player, car, bike } = frame;
     // Whoever is up on a freeway is in nobody's way down here.
-    const isUp = isAloft(player.x, player.y, player.z);
+    isUp = isAloft(player.x, player.y, player.z);
     const ride = isUp ? null : frame.ride;
     const mayPush = host.mayLend === true;
     const seated =
@@ -440,12 +441,21 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     const drive = createDrive(graph);
     reportCars(drive.cars);
     if (kind === 'city') {
+      let onDecks: LaneGraph | null = null;
       reportPoliceStreets({
-        graph,
+        get graph() {
+          if (!isUp || map === null) return graph;
+          const { junctions, streets } = map.streets;
+          // Nobody gets there until the player does, and by then most never have.
+          return (onDecks ??= createLaneGraph({ junctions, streets: streets.filter(isDeck) }, { openAt: () => true })); // prettier-ignore
+        },
+        get isUp() {
+          return isUp;
+        },
         traffic: drive.cars,
         obstacles,
         sees: watcher.sees,
-        isOpenRoad,
+        isOpenRoad: (x, z) => isUp || isOpenRoad(x, z),
         confiscate: taking.confiscate,
       });
     }
@@ -470,7 +480,12 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
         pointAlong(lane, s, along);
         pointAlong(lane, s + 2, ahead);
         const cos = Math.sin(headingRad) * (ahead.x - along.x) + Math.cos(headingRad) * (ahead.z - along.z); // prettier-ignore
-        if (cos < 1.2 || drive.cars.length > CAPACITY - 8 || !drive.isFree(lane, s, what, obstacles)) return false;
+        if (
+          cos < 1.2 ||
+          drive.cars.length > CAPACITY - 8 ||
+          !drive.isFree(lane, s, what, obstacles)
+        )
+          return false;
         drive.add(what, lane, s, look, mps);
         return true;
       });

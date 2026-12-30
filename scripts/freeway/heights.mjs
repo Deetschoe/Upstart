@@ -29,7 +29,10 @@ export function relations(roads) {
   const links = [];
   for (const road of all) {
     const last = road.stations.length - 1;
-    for (const [end, isOpen] of [[0, road.from === 0], [last, road.to === 0]]) {
+    for (const [end, isOpen] of [
+      [0, road.from === 0],
+      [last, road.to === 0],
+    ]) {
       if (!isOpen) continue;
       const here = road.stations[end];
       const found = all
@@ -129,7 +132,11 @@ export function solve(roads, { ground, streets, heightAt, bankAt }) {
       station.y = station.fixed ?? Math.max(station.low, station.want ?? station.g + 8);
     });
   }
-  const other = ({ at, other: road }) => [road.stations[at.index], road.stations[at.index + 1], at.t];
+  const other = ({ at, other: road }) => [
+    road.stations[at.index],
+    road.stations[at.index + 1],
+    at.t,
+  ];
   for (let round = 0; round < ROUNDS; round++) {
     const share = round > ROUNDS * 0.9 ? 0 : round > ROUNDS * 0.6 ? 0.04 : 0.5;
     for (const { stations } of all) {
@@ -140,7 +147,8 @@ export function solve(roads, { ground, streets, heightAt, bankAt }) {
         const after = stations[i + 2] ?? c;
         // Straight as far as two either side, which bends less in one place than one either side.
         const t2 = after.s === before.s ? 0.5 : (b.s - before.s) / (after.s - before.s);
-        const straight = (a.y + (c.y - a.y) * t) * 0.6 + (before.y + (after.y - before.y) * t2) * 0.4;
+        const straight =
+          (a.y + (c.y - a.y) * t) * 0.6 + (before.y + (after.y - before.y) * t2) * 0.4;
         b.y += (straight - b.y) * share;
         if (b.want !== null && share > 0) b.y += (b.want - b.y) * EASE * 0.24 * share;
       }

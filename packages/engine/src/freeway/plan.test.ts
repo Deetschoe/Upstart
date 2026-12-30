@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { LANES } from '../traffic/lanes-city.js';
-import { createLaneGraph } from '../traffic/lanes.js';
+import { createLaneGraph, pointAlong } from '../traffic/lanes.js';
 import { decodeStreets } from '../traffic/streets.js';
 import { decodeSfGround } from '../world/sf-ground.js';
-import type { Heightfield } from '../world/sf-heightfield.js';
+import type { SfHeightfield } from '../world/sf-heightfield.js';
 import {
   EDGE,
   ROADS,
@@ -17,7 +17,8 @@ import {
   decksAt,
   depthOf,
   floorAt,
-  isLifted,
+  edgeOf,
+  isDeck,
   placeOn,
   roadOf,
   withoutDecks,
@@ -30,7 +31,7 @@ const FEET = Object.freeze({
 });
 const floor = askDeck();
 const streets = withoutDecks(decodeStreets(LANES));
-let ground: Heightfield;
+let ground: SfHeightfield;
 
 beforeAll(async () => {
   const file = readFileSync(new URL('../../../../content/sf/ground.bin', import.meta.url));
@@ -139,29 +140,40 @@ describe('under the decks', () => {
   });
 
   it('no column stands in a lane, in a house or through another deck', () => {
-    const lanes = createLaneGraph(streets).lanes;
+    /** The middle of every lane, metre by metre, by the square of 4 m it is in. */
+    const tarmac = new Map<string, { x: number; z: number }[]>();
+    const key = (x: number, z: number): string => `${Math.floor(x / 4)} ${Math.floor(z / 4)}`;
+    const { lanes, junctions } = createLaneGraph(streets);
+    expect(junctions.length).toBeGreaterThan(1000);
+    for (const lane of lanes) {
+      for (let s = 0; s <= lane.lengthM; s += 1) {
+        const at = { x: 0, y: 0, z: 0 };
+        pointAlong(lane, s, at);
+        const there = tarmac.get(key(at.x, at.z));
+        if (there === undefined) tarmac.set(key(at.x, at.z), [at]);
+        else there.push(at);
+      }
+    }
+    const bad: string[] = [];
     for (const road of ROADS) {
       for (const { s, columns } of road.bents) {
         for (const { x, z, footY } of columns) {
           const where = `${road.name} at ${s} m, ${x.toFixed(0)} ${z.toFixed(0)}`;
-          expect(ground.heightAt(x, z) - footY, where).toBeLessThan(2.4);
-          for (const lane of lanes) {
-            for (let n = 0; n + 3 < lane.points.length; n += 1) {
-              const [a, b] = [lane.points[n], lane.points[n + 1]];
-              if (a === undefined || b === undefined || Math.abs(a.x - x) > 60 || Math.abs(a.z - z) > 60) continue; // prettier-ignore
-              const [dx, dz] = [b.x - a.x, b.z - a.z];
-              const t = Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1))); // prettier-ignore
-              expect(Math.hypot(a.x + dx * t - x, a.z + dz * t - z), where).toBeGreaterThan(1.7);
+          if (ground.heightAt(x, z) - footY > 2.4) bad.push(`${where} in a house`);
+          for (const [dx, dz] of [[-4, -4], [0, -4], [4, -4], [-4, 0], [0, 0], [4, 0], [-4, 4], [0, 4], [4, 4]] as const) {
+            for (const lane of tarmac.get(key(x + dx, z + dz)) ?? []) {
+              if (Math.hypot(lane.x - x, lane.z - z) < 1.7) bad.push(`${where} in a lane`);
             }
           }
+          const top = placeOn(road, s).y;
           decksAt(x, z, (other) => {
-            const top = placeOn(road, s).y;
-            if (other.road !== road && other.y < top - 3) throw new Error(`${where} stands on ${other.road.name}`); // prettier-ignore
+            if (other.road !== road && other.y < top - 3) bad.push(`${where} on ${other.road.name}`);
           });
         }
       }
     }
-  });
+    expect([...new Set(bad)]).toEqual([]);
+  }); // prettier-ignore
 
   it('something holds up every stretch that no wall does', () => {
     for (const road of ROADS) {
@@ -172,7 +184,9 @@ describe('under the decks', () => {
           const { y, ground: low, left, right } = placeOn(road, m);
           if (y - low < WALLED_M || left + right < 3) last = m;
         }
-        expect(s - last, `${road.name} at ${s} m`).toBeLessThan(92);
+        // The longest is where the Central Freeway goes along over 13th Street, and in the city that
+        // stands on beams right across it.
+        expect(s - last, `${road.name} at ${s} m`).toBeLessThan(95);
         last = s;
       }
     }
@@ -181,27 +195,36 @@ describe('under the decks', () => {
 
 describe('their edges', () => {
   it('have a wall wherever there is no deck beside them', () => {
-    for (const { name, at } of along(3)) {
-      for (const side of [-1, 1]) {
-        const [edge, kind] = side < 0 ? [at.left, at.leftEdge] : [at.right, at.rightEdge];
-        if (kind !== EDGE.open || at.left + at.right < 0.4) continue;
-        const u = side * (edge + 0.9);
-        const [x, z] = [at.x - at.hz * u, at.z + at.hx * u];
-        const on = floorAt(x, z, at.y, floor);
-        expect(on !== null && Math.abs(on.y - at.y) < 1.4, `${name} at ${at.s.toFixed(0)} m, side ${side}`).toBe(true); // prettier-ignore
-      }
+    const open: string[] = [];
+    for (const { name, stations } of ROADS) {
+      stations.forEach((a, i) => {
+        const b = stations[i + 1];
+        if (b === undefined || a.left + a.right < 0.4 || b.left + b.right < 0.4) return;
+        for (const side of [-1, 1]) {
+          if (edgeOf(a, b, side) !== EDGE.open) continue;
+          const reach = (at: Station): number => (side < 0 ? at.left : at.right) + 0.9;
+          const [p, q] = [reach(a) * side, reach(b) * side];
+          const x = (a.x - a.hz * p + b.x - b.hz * q) / 2;
+          const z = (a.z + a.hx * p + b.z + b.hx * q) / 2;
+          const y = (a.y + b.y) / 2;
+          const on = floorAt(x, z, y, floor);
+          if (on === null || Math.abs(on.y - y) > 1.4) open.push(`${name} at ${a.s.toFixed(0)} m`);
+        }
+      });
     }
+    expect(open).toEqual([]);
   });
 });
 
 describe('the ground below', () => {
   it('has no freeway on it any more, and every street it had', () => {
     const before = decodeStreets(LANES);
-    expect(isLifted({ x: 1610, z: 60 })).toBe(isLifted({ x: 1610, z: 60 }));
-    for (const street of before.streets) {
-      if (street.oneWay) continue;
-      const on = street.points.filter(isLifted).length;
-      expect(on, `${street.points[0]?.x} ${street.points[0]?.z}`).toBeLessThanOrEqual(street.points.length * 0.7); // prettier-ignore
-    }
-  });
+    const decks = before.streets.filter(isDeck);
+    // Those that come up from US-101 are only in the map of the whole city.
+    expect(decks.length).toBeGreaterThan(30);
+    expect(decks.every(({ oneWay }) => oneWay)).toBe(true);
+    const twoWay = (list: typeof before.streets): number => list.filter(({ oneWay }) => !oneWay).length;
+    expect(twoWay(streets.streets)).toBe(twoWay(before.streets));
+    expect(streets.streets.some(isDeck)).toBe(false);
+  }); // prettier-ignore
 });

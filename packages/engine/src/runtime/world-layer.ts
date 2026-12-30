@@ -289,6 +289,11 @@ export interface WorldHost {
   emit(event: StoryEvent): void;
   /** Feet on the ground at a place, out of any vehicle. `y` for a floor that is not the street. */
   movePlayer(pose: WorldPose, y?: number): void;
+  /**
+   * In the blink of a door to somewhere else, still at the wheel if they are, and as fast. `onThere`
+   * is called in the dark, before the ground there is asked for.
+   */
+  whisk?(pose: WorldPose, y: number, onThere: () => void): void;
   hurt(amount: number): void;
   /** Who should be standing where, on behalf of `owner`. Replaces that owner's last request. */
   stage(owner: string, people: readonly StagedPerson[]): void;

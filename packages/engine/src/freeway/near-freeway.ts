@@ -10,6 +10,8 @@ import type { Blocker } from '../world/blockers.js';
 import { streetFurniture, takeAway } from '../world/street-standing.js';
 import type { SfFurniture } from '../world/sf-furniture.js';
 import { deckCars } from './cars.js';
+import { policeCars } from '../wanted/bus.js';
+import { reportDeckCars } from './aloft.js';
 import { createFlow, type InWay, type Viewer } from './flow.js';
 import { letOut } from './let-out.js';
 import { ROADS, askDeck, awayFrom, decksAt, depthOf, floorAt, placeOn } from './plan.js';
@@ -93,11 +95,17 @@ export function* nearFreeway(host: WorldHost): Generator<void, NearFreeway, void
   budget.addBatched(near.name, near, { triangles: 30_000, instances: 20 }, 'the freeways near by');
   yield;
   const flow = createFlow(letOut);
+  reportDeckCars(flow.cars);
   yield;
   const cars = yield* deckCars(materials.get('car-body'), materials.get('car-glass'), flow.cars);
   const [body, glass] = cars.meshes;
   budget.addBatched(body.name, body, cars.cost, 'cars on the freeways');
-  budget.addBatched(glass.name, glass, { triangles: 400, instances: 200 }, 'their glass and shades');
+  budget.addBatched(
+    glass.name,
+    glass,
+    { triangles: 400, instances: 200 },
+    'their glass and shades',
+  );
   const all = [far, near, body, glass];
   for (const mesh of all) if (mesh.parent === null) scene.add(mesh);
 
@@ -133,12 +141,18 @@ export function* nearFreeway(host: WorldHost): Generator<void, NearFreeway, void
 
   function gather(now: Now): void {
     inWay.length = 0;
-    const add = (at: { x: number; y: number; z: number }, mps: number, half: readonly [number, number]): void => { // prettier-ignore
+    const add = (
+      at: { x: number; y: number; z: number },
+      mps: number,
+      half: readonly [number, number],
+    ): void => {
+      // prettier-ignore
       if (floorAt(at.x, at.z, at.y, deck) === null || deck.y < at.y - 2.5) return;
       inWay.push({ x: at.x, y: at.y, z: at.z, halfLongM: half[0], halfWideM: half[1], mps });
     };
     if (now.isFlying) return;
     if (now.onFoot) add(now, 0, [0.4, 0.4]);
+    for (const police of policeCars()) add(police, police.speedMps, [2.4, 1]);
     const { car } = now;
     if (car === null) return;
     const isMine = !now.onFoot && Math.hypot(car.x - now.x, car.z - now.z) < 3;
@@ -185,6 +199,7 @@ export function* nearFreeway(host: WorldHost): Generator<void, NearFreeway, void
     },
     dispose(): void {
       hum.stop();
+      reportDeckCars([]);
       for (const mesh of all) {
         budget.remove(mesh.name);
         mesh.removeFromParent();

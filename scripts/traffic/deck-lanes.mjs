@@ -12,7 +12,10 @@ function nearestOn(line, { x, z }) {
   for (let i = 0; i + 1 < line.length; i += 1) {
     const [a, b] = [line[i], line[i + 1]];
     const [dx, dz] = [b.x - a.x, b.z - a.z];
-    const t = Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+    const t = Math.min(
+      1,
+      Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)),
+    );
     const away = Math.hypot(a.x + dx * t - x, a.z + dz * t - z);
     if (away < best[0]) best = [away, i, t];
   }
@@ -39,7 +42,8 @@ export function addDecks(spots, pieces, roads, heightAt) {
       const [a, b] = [line[i], line[i + 1]];
       const long = Math.hypot(b.x - a.x, b.z - a.z) || 1;
       const along = ((b.x - a.x) * hx + (b.z - a.z) * hz) / long;
-      if (piece.oneWay ? along > 0.7 : Math.abs(along) > 0.7) best = { away, piece, i, isBack: along < 0 };
+      if (piece.oneWay ? along > 0.7 : Math.abs(along) > 0.7)
+        best = { away, piece, i, isBack: along < 0 };
     }
     const id = add({ x, z, y, isFoot: true });
     if (best === null) {
@@ -64,7 +68,8 @@ export function addDecks(spots, pieces, roads, heightAt) {
           const [away, i, t] = nearestOn(other.stations, end);
           const [a, b] = [other.stations[i], other.stations[i + 1]];
           const y = a.y + (b.y - a.y) * t;
-          if (away > a.half + 3 || Math.abs(y - end.y) > 1 || away > (best?.away ?? Infinity)) continue;
+          if (away > a.half + 3 || Math.abs(y - end.y) > 1 || away > (best?.away ?? Infinity))
+            continue;
           best = { away, other, s: a.s + (b.s - a.s) * t, at: { x: a.x + (b.x - a.x) * t, y, z: a.z + (b.z - a.z) * t } }; // prettier-ignore
         }
         id = add(best?.at ?? { x: end.x, y: end.y, z: end.z });
@@ -73,6 +78,20 @@ export function addDecks(spots, pieces, roads, heightAt) {
       cuts.get(road).push({ s: end.s, id });
     }
   }
+
+  // Over the bay and back, which takes a car no time at all here (`layers/freeway-layer.ts`).
+  const endOf = (name, at) => {
+    const road = roads.find((one) => one.name === name);
+    return cuts.get(road).find(({ s }) => s === road.stations.at(at).s).id;
+  };
+  pieces.push({
+    width: LANE_M,
+    oneWay: true,
+    isDeck: true,
+    side: 'deck',
+    mouthsM: 0,
+    path: [endOf('E80', -1), endOf('W80', 0)],
+  });
 
   for (const [road, at] of cuts) {
     at.sort((a, b) => a.s - b.s);

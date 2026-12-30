@@ -7,12 +7,44 @@ const OVERHEAD_M = 3;
 const ON_IT_M = 1.6;
 
 let carY: number | null = null;
+let level: number | null = null;
+
+/**
+ * Asks for the ground as somebody at height `y` finds it, and not as the player does: a police car
+ * up on a deck, a car that was left there, a friend's.
+ */
+export function atLevel<T>(y: number, ask: () => T): T {
+  const before = level;
+  level = y;
+  try {
+    return ask();
+  } finally {
+    level = before;
+  }
+}
+/** The height that is being asked for, or `null` for the player's own. */
+export const levelAsked = (): number | null => level;
 
 /** Said by `layers/freeway-layer.ts`, which remembers where the player has left it. */
 export function reportCarHeight(y: number | null): void {
   carY = y;
 }
 export const carHeight = (): number | null => carY;
+
+/** What drives on the decks near the player, for whoever has to get past it. */
+export interface DeckCar {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly headingRad: number;
+  readonly mps: number;
+  readonly isAway: boolean;
+}
+let onDecks: readonly DeckCar[] = [];
+export function reportDeckCars(cars: readonly DeckCar[]): void {
+  onDecks = cars;
+}
+export const deckCarsNow = (): readonly DeckCar[] => onDecks;
 
 export function isAloft(x: number, y: number | null, z: number): boolean {
   if (y === null || y === -Infinity) return false;

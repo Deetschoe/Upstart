@@ -66,7 +66,12 @@ export function* layFreeways(paint: Material): Generator<void, Spans, void> {
   }
   const count = (of: (work: SteelWork) => number): number => works.reduce((sum, work) => sum + of(work), 0); // prettier-ignore
   const corners = count(({ geometry }) => geometry.getAttribute('position').count);
-  const far = batchOf('freeway-far', corners, count(({ triangles }) => triangles * 3), paint);
+  const far = batchOf(
+    'freeway-far',
+    corners,
+    count(({ triangles }) => triangles * 3),
+    paint,
+  );
   const near = batchOf('freeway-near', NEAR_CORNERS, NEAR_INDEX, paint);
   near.castShadow = true;
   const still = new Matrix4();

@@ -382,7 +382,8 @@ export function* nearSpan(steel: Steel, span: Span): Generator<void, void, void>
     if (i % 8 === 0) yield;
   }
   const [first, last] = [road.stations[from]?.s ?? 0, road.stations[to]?.s ?? 0];
-  const isMine = (s: number): boolean => s >= first && (s < last || to === road.stations.length - 1);
+  const isMine = (s: number): boolean =>
+    s >= first && (s < last || to === road.stations.length - 1);
   for (const one of road.bents) {
     if (!isMine(one.s)) continue;
     steel.of(CONCRETE, () => bent(steel, road, one));

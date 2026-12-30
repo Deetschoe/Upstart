@@ -6,6 +6,7 @@
  * of, so there is no second way of drawing a car or a person in here.
  */
 
+import { atLevel } from '../freeway/aloft.js';
 import { createDoorFade } from '../places/door-fade.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
@@ -279,7 +280,11 @@ export function createPoliceLayer(host: WorldHost): WorldLayer {
     ) {
       stripWaitS = STRIP_TRY_S;
       const at = force.block(view);
-      if (at !== null) strip.lay(at.x, at.z, at.headingRad, host.streetAt);
+      if (at !== null) {
+        atLevel(at.y + 1, () => {
+          strip.lay(at.x, at.z, at.headingRad, host.streetAt);
+        });
+      }
     }
   }
 

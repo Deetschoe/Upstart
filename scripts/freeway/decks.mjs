@@ -52,7 +52,8 @@ export function cutEdges(roads) {
         const rise = Math.abs(y - station.y);
         if (rise > SAME_M) {
           // Beside each other at different heights: each gives up half of what is not there.
-          if (rise < 5 && gap < 0.3) edge[side] = Math.min(edge[side], station.half + gap / 2 - 0.15);
+          if (rise < 5 && gap < 0.3)
+            edge[side] = Math.min(edge[side], station.half + gap / 2 - 0.15);
           continue;
         }
         const [mine, theirs] = [rankOf(road.name), rankOf(other.name)];
@@ -81,7 +82,10 @@ export function cutEdges(roads) {
   // Where a ramp has just begun or is about to end, there is a corner that belongs to neither.
   for (const road of all) {
     for (const station of road.stations) {
-      for (const [key, sign] of [['left', -1], ['right', 1]]) {
+      for (const [key, sign] of [
+        ['left', -1],
+        ['right', 1],
+      ]) {
         if (station[`${key}Kind`] !== EDGE.open || station.isGone) continue;
         const u = sign * (station[key] + 0.7);
         const isDeckAt = (other) => {
@@ -112,7 +116,13 @@ export function standColumns(roads, city) {
     const bottom = here.y - depthOf(here);
     const inWay = (way) => way[from] < COLUMN_M + (way.kind === 'rail' ? 1.2 : 0.55);
     if (city.near(x, z, 6).some(inWay)) return false;
-    for (const [dx, dz] of [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) {
+    for (const [dx, dz] of [
+      [0, 0],
+      [1.5, 0],
+      [-1.5, 0],
+      [0, 1.5],
+      [0, -1.5],
+    ]) {
       if (city.isHouse(x + dx, z + dz)) return false;
     }
     for (const other of all) {
@@ -155,7 +165,8 @@ export function standColumns(roads, city) {
       let cost = extra + 4 * at.filter((u) => inStreet.has(u)).length;
       // Out from under the deck it needs a longer beam, further in it leaves the edge hanging.
       for (const hang of [a + left, right - b]) {
-        cost += hang < 0 ? 1.5 - hang * 0.9 : hang < 0.9 ? 1.2 : Math.max(0, hang - wide * 0.3) * 0.9;
+        cost +=
+          hang < 0 ? 1.5 - hang * 0.9 : hang < 0.9 ? 1.2 : Math.max(0, hang - wide * 0.3) * 0.9;
         if (hang > 13) return;
       }
       if (best === null || cost < best.cost) best = { cost, at, inStreet: at.map((u) => inStreet.has(u)) }; // prettier-ignore
@@ -167,7 +178,10 @@ export function standColumns(roads, city) {
         const most = wide > 20 ? 19 : 12;
         if (b - a <= most) tryOut([a, b], 0.6);
         else {
-          const mid = free.reduce((m, u) => (Math.abs(u - (a + b) / 2) < Math.abs(m - (a + b) / 2) ? u : m), a);
+          const mid = free.reduce(
+            (m, u) => (Math.abs(u - (a + b) / 2) < Math.abs(m - (a + b) / 2) ? u : m),
+            a,
+          );
           if (Math.min(mid - a, b - mid) > 3) tryOut([a, mid, b], 0.9);
           else if (b - a < 38) tryOut([a, b], 1 + (b - a - most) * 0.25);
         }
@@ -189,7 +203,8 @@ export function standColumns(roads, city) {
       let best = null;
       for (let j = Math.max(0, k - SPAN.most / STEP); j < k; j++) {
         const span = (k - j) * STEP;
-        if (chain[j] === undefined || (span < SPAN.least && j > 0 && spots[k].at.length > 0)) continue;
+        if (chain[j] === undefined || (span < SPAN.least && j > 0 && spots[k].at.length > 0))
+          continue;
         const cost = chain[j].cost + spots[k].cost + ((span - SPAN.best) / 5) ** 2 * 0.4 + (spots[k].at.length ? 0.5 : 0); // prettier-ignore
         if (best === null || cost < best.cost) best = { cost, from: j };
       }
