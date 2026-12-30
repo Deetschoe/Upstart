@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildFlat, FLAT_SIZE } from './flat.js';
+import { buildFlat } from './flat.js';
 import { lidsAt, lyingAt } from './falling-asleep.js';
+import { FLAT_SIZE } from './plan.js';
 import { buildStairs, FLAT_DOOR, isStairAir, STAIRS_IN, stairFloorAt, TOP_M } from './stairs.js';
 import { hourOf, type Hour } from './view.js';
 

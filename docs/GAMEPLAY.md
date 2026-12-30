@@ -2151,11 +2151,14 @@ the airport ask for particular people through `host.stage`.
 A house with bays on Valencia Street, the same place in Online Mode and Story Mode
 (`packages/engine/src/home/`). Whoever chose another Home on the map keeps it.
 
-- **The door** has a keypad, as large as the screen while it is used: keys, mouse or pad. The landlady
-  sends the code by phone, and after two wrong tries there is a note beside the keys. It is asked for
-  every time.
+- **The door** wants a code, and the game says which: **1234**. It is in the prompt at the door, on the note
+  over the lock and on the one taped beside the keys, and the key to press next glows. The keypad is as
+  large as the screen while it is used, with keys, mouse or pad, and asks every time.
 - **Two flights of stairs** lead to the flat on the third floor. The fire escape at the bay window is the
   quick way down. Missed rent leaves less in the flat (`home/flat.ts`).
+- **The flat** is some 37 m² (400 square feet), cut up in `home/plan.ts`. Straight ahead of the front door is the
+  bathroom, whose door opens by itself: a tub under a window with Twin Peaks and Sutro Tower in it, by the
+  hour. On the left is a tiny kitchen. On the right is the room with the bay window, a desk and a little bed.
 - **Sleep** makes well and sober. In Story Mode it ends the day. In Online Mode it puts only one's own
   clock on to 8 in the morning; when the real one gets there the two are one again, without a jump
   (`home/own-clock.ts`), and a reload remembers it. Nobody sleeps while wanted, and friends in a room keep their hour.

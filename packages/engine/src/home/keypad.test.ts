@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   FRESH_KEYPAD,
-  hasNote,
   HOME_CODE,
   KEYPAD_KEYS,
   keypadKeyOf,
+  nextKey,
   pressKeypad,
   settleKeypad,
   type KeypadKey,
@@ -40,10 +40,22 @@ describe('the lock of the street door', () => {
     expect(pressKeypad(type(HOME_CODE), '5').light).toBe('open');
   });
 
-  it('has a note beside it after two wrong tries', () => {
-    const once = type('0000');
-    expect(hasNote(once)).toBe(false);
-    expect(hasNote(type('9999', once))).toBe(true);
+  it('leads whoever follows the glowing key inside, wherever they start from', () => {
+    expect(nextKey(FRESH_KEYPAD)).toBe('1');
+    for (const start of ['', '1', '12', '19', '0000', '77']) {
+      let state = type(start);
+      for (let presses = 0; presses < 5; presses += 1) {
+        const key = nextKey(state);
+        if (key !== null) state = pressKeypad(state, key);
+      }
+      expect(state.light).toBe('open');
+      expect(nextKey(state)).toBeNull();
+    }
+  });
+
+  it('asks for a clean start once a digit is wrong', () => {
+    expect(nextKey(type('13'))).toBe('clear');
+    expect(nextKey(type('1235'))).toBe('1');
   });
 
   it('reads both rows of digits on a keyboard, and nothing else', () => {

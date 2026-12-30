@@ -182,8 +182,9 @@ blocks, `BAKE_SHIFT` further over, and answers with `besideAt`. `laidAt` says wh
 The model's own search for a street knows none of this, so `arrival.ts` finds the pavement and the kerb here.
 It is nine squares and the park, one mesh each, in the shared `buildings` material.
 One lot on Valencia is the player's **home**, and `home/` has all of it: `facade.ts` the house, `site.ts` its
-doors and where a visit begins, `keypad.ts` the lock, `stairs.ts`, `flat.ts` and `view.ts` what is inside, and
-`own-clock.ts` the morning that only its sleeper has. The hours of paid work are in `packages/shared`,
+doors and where a visit begins, `keypad.ts` the lock, `stairs.ts` the way up, and `own-clock.ts` the morning that
+only its sleeper has. In the flat `plan.ts` has the walls, the openings and how far the camera's arm reaches
+between them, `flat.ts` and `bathroom.ts` furnish it, and `view.ts` is what the windows look out on. The hours of paid work are in `packages/shared`,
 `work-hours.ts`, because the rules, the offices and the laptop all ask.
 Where the city model's last streets stop short of it, `sfMission` in `render/sf-ground-shader.ts` paints the
 missing road and pavement on the model's own land, and `BARE` in `plan.ts` lists the frontages it left empty.

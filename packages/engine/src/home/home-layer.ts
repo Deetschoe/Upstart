@@ -15,21 +15,23 @@ import type { Origin } from '../career/office-room.js';
 import { utcMsToClockMinutes } from '../gameplay/city-clock.js';
 import type { SavedStorage } from '../gameplay/saved-places.js';
 import { createDoorFade } from '../places/door-fade.js';
-import { DOOR_W } from '../places/door-leaf.js';
+import { DOOR_W, swing } from '../places/door-leaf.js';
 import { fromDoor } from '../places/doors.js';
 import { freeSpot } from '../places/free-spot.js';
 import type { PlacePanel } from '../places/panel.js';
-import { armInRoom } from '../places/room-camera.js';
 import type { Spot } from '../places/room-kit.js';
 import { onFloor } from '../places/rooms.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { Room, WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
 import { wantedStars } from '../wanted/bus.js';
 import { createFallingAsleep } from './falling-asleep.js';
-import { AT_WINDOW, BEDSIDE, buildFlat, FLAT_SIZE, PILLOW } from './flat.js';
+import { HINGE } from './bathroom.js';
+import { AT_WINDOW, BEDSIDE, buildFlat, PILLOW } from './flat.js';
+import { HOME_CODE } from './keypad.js';
 import { createKeypadPanel } from './keypad-panel.js';
 import { createOwnClock, isBedtime } from './own-clock.js';
 import { HOME_PIN } from './pin.js';
+import { ACROSS_Z, armInFlat, BATH_DOOR, DOOR_X, FLAT_SIZE, INSIDE, SKIN_M } from './plan.js';
 import { FRONT, HOME_DOOR } from './site.js';
 import { playHomeSound } from './sounds.js';
 import {
@@ -55,7 +57,11 @@ const THROUGH_IN_M = 0.62;
 const ALONG_RAD = -1.55;
 /** How often the light outside is compared with the one that is painted. */
 const LOOK_OUT_S = 1;
-const INSIDE: Spot = Object.freeze({ x: 0, z: 0.95, headingRad: 0 });
+/** The bathroom door opens to somebody this near in front of it, and swings no faster than so. */
+const BATH_NEAR_M = 2.3;
+const BATH_SWING = 0.62;
+/** A second later the hinges have been heard once, whatever anybody does in the doorway. */
+const BATH_QUIET_S = 1.2;
 
 export interface HomeOptions {
   /** Where the days have an end. `null` in Online Mode, whose nights are real. */
@@ -71,6 +77,8 @@ interface Inside {
   readonly meshes: readonly Mesh[];
   readonly room: Room;
   readonly stairs: Stairs | null;
+  /** The bathroom door, in the flat. */
+  readonly door: Mesh | null;
   readonly bed: BedKind;
   readonly hour: Hour;
 }
@@ -78,7 +86,8 @@ interface Inside {
 type Offer = 'keypad' | 'street' | 'up' | 'down' | 'bed' | 'window';
 
 const PROMPTS: Readonly<Record<Exclude<Offer, 'bed'>, string>> = Object.freeze({
-  keypad: 'to go home',
+  // It is meant to be read before the keys come up.
+  keypad: `to enter Home, code ${HOME_CODE}`,
   street: 'to go outside',
   up: 'to go in',
   down: 'to go to the stairs',
@@ -124,6 +133,8 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
   /** Two storeys lie over one another, so the stairs have to know which the player is on. */
   let feetY = 0;
   let lookedS = 0;
+  let bathRad = 0;
+  let bathHeardS = 0;
 
   const minutesNow = (): number => utcMsToClockMinutes(host.skyMs?.() ?? Date.now());
   const hourNow = (): Hour => hourOf(minutesNow(), CITY_UNIFORMS.night.value);
@@ -165,21 +176,30 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
         bed,
         hour,
         stairs,
+        door: null,
         room: stairs.room,
         meshes: [put(new Mesh(stairs.body, material), 'home-stairs', origin)],
       };
       return inside;
     }
     const flat = buildFlat(bed, origin, hour);
+    const door = put(new Mesh(flat.door, material), 'home-bath-door', {
+      x: origin.x + HINGE.x,
+      y: origin.y,
+      z: origin.z + HINGE.z,
+    });
+    door.rotation.y = -bathRad;
     inside = {
       where,
       origin,
       bed,
       hour,
       stairs: null,
+      door,
       meshes: [
         put(new Mesh(flat.body, material), 'home-flat', origin),
         put(new Mesh(flat.view, material), 'home-view', origin),
+        door,
       ],
       room: {
         id: 'home',
@@ -187,7 +207,7 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
           onFloor({ size: FLAT_SIZE }, x - origin.x, z - origin.z) ? origin.y : null,
         blockers: flat.blockers,
         nearM: 0.2,
-        armClear: (from, to) => armInRoom(FLAT_SIZE, origin, from, to),
+        armClear: (from, to) => armInFlat(origin, from, to),
       },
     };
     return inside;
@@ -315,6 +335,26 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
     if (inside.hour !== hourNow() || inside.bed !== bedNow()) show('flat');
   }
 
+  /** Nobody has to do anything about the bathroom door. */
+  function swingBathDoor(frame: WorldFrame, deltaS: number): void {
+    bathHeardS += deltaS;
+    if (inside === null || inside.door === null) {
+      bathRad = 0;
+      return;
+    }
+    const [x, z] = [frame.player.x - inside.origin.x, frame.player.z - inside.origin.z];
+    const isIn = x > SKIN_M && z > ACROSS_Z;
+    const middle = (BATH_DOOR.from + BATH_DOOR.to) / 2;
+    const isOpen = isIn || (x > 0 && Math.hypot(x - middle, z - ACROSS_Z) < BATH_NEAR_M);
+    const next = swing(bathRad, isOpen, deltaS * BATH_SWING);
+    if (bathRad === 0 && next > 0 && bathHeardS > BATH_QUIET_S) {
+      playHomeSound('bathDoor');
+      bathHeardS = 0;
+    }
+    bathRad = next;
+    inside.door.rotation.y = -bathRad;
+  }
+
   // -- What the button would do ------------------------------------------------------------------
 
   /** A door in the wall at z = 0, its middle at `middle`. */
@@ -343,7 +383,8 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
     const isNear = (spot: Spot, reachM: number): boolean =>
       Math.hypot(at.origin.x + spot.x - player.x, at.origin.z + spot.z - player.z) < reachM;
     if (isNear(BEDSIDE, 1.15)) return 'bed';
-    const door = atDoor(at, frame, 0);
+    // Not through the wall beside it.
+    const door = player.x - at.origin.x < -0.1 ? null : atDoor(at, frame, DOOR_X);
     if (door === 'through') take('down', true);
     if (door !== null) return 'down';
     return isNear(AT_WINDOW, 1.1) ? 'window' : null;
@@ -401,6 +442,7 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
       asleep.update(deltaS, frame.detached ? null : frame.camera);
       if (inside === null) isJustUp = false;
       lookOut(frame);
+      swingBathDoor(frame, deltaS);
       const up = inside === null ? 0 : frame.player.y - inside.origin.y;
       const isByTheLamp = inside?.where === 'stairs' && up > 1.4 && up < 4.6;
       indoor.light(inside === null ? null : frame, isByTheLamp ? flicker(frame.elapsedS) : 1);

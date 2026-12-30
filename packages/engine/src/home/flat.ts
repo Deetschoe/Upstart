@@ -1,6 +1,7 @@
 /**
- * The flat on the third floor: one long room with a bed, a desk, a corner to cook in and a bay
- * window over the street. How much is in it is what the rent has paid for; the room is the same.
+ * The flat on the third floor. One comes in to a small hall with the bathroom door straight
+ * ahead, a kitchen on the left and, on the right, the room with the bed, the desk and the bay
+ * window over the street. How much is in it is what the rent has paid for; the rooms are the same.
  */
 
 import type { BufferGeometry } from 'three';
@@ -10,27 +11,53 @@ import { createKit, finishRoom, type CareerRoom, type Origin } from '../career/o
 import { PlaceBuilder, type Paint } from '../places/place-builder.js';
 import { WARM, WHITE, type Lamp, type RoomKit, type Spot } from '../places/room-kit.js';
 import { SHELL_M } from '../places/rooms.js';
+import { addBathroom, buildBathDoor } from './bathroom.js';
+import {
+  ACROSS_Z,
+  addBoards,
+  addDisc,
+  addFace,
+  addOpening,
+  ARCH,
+  BATH_DOOR,
+  BATH_WINDOW,
+  BAY,
+  COLOURS,
+  DOOR_X,
+  FLAT_SIZE,
+  HALF,
+  INNER_WALLS,
+  KITCHEN_X,
+  layFloor,
+  LOOKS,
+  SKIN_M,
+} from './plan.js';
 import { addView, type Hour } from './view.js';
 
-export const FLAT_SIZE = Object.freeze({ width: 6.4, depth: 7.8, height: 2.9 });
 const SIZE = FLAT_SIZE;
-const HALF = SIZE.width / 2;
-/** The bay: half its opening, half its front pane, how far it stands out, sill and lintel. */
-const BAY = Object.freeze({ half: 1.7, inner: 1.05, out: 0.95, sill: 0.52, head: 2.48 });
-/** As the kit lays it past the other walls, for the camera of somebody by the door. */
+/** The hall goes on past the front door, for a camera behind somebody who has just come in. */
 const APRON_M = 4.5;
+/** The middle of the big room, and of the wall in the hall on the far side of the arch. */
+const ROOM_X = -(HALF + SKIN_M) / 2;
+const HALL_END = ACROSS_Z - SKIN_M;
 
-const BED = Object.freeze({ x: 2.2, z: 1.9, w: 1.62, d: 2.06 });
+/** Along the wall, its head at the front of the flat. */
+const BED = Object.freeze({ x: -2.36, z: 1.12, w: 1.26, d: 1.98 });
+const DESK_Z = 4.32;
+const MUSIC_Z = 3.72;
 
 /** The bed as somebody lying in it sees the room: the eye, and what it is turned to. */
 export const PILLOW = Object.freeze({
-  eye: Object.freeze([2.12, 0.86, 1.18] as const),
-  to: Object.freeze([0.1, 1.42, 7.8] as const),
+  eye: Object.freeze([-2.3, 0.88, 0.5] as const),
+  to: Object.freeze([-1.6, 1.3, 6.1] as const),
 });
 /** Beside the bed, facing the window: where one lies down from and gets up to. */
-export const BEDSIDE: Spot = Object.freeze({ x: 0.98, z: 2.35, headingRad: 0 });
+export const BEDSIDE: Spot = Object.freeze({ x: -1.2, z: 1.7, headingRad: 0 });
 /** At the window seat. */
-export const AT_WINDOW: Spot = Object.freeze({ x: 0, z: 7.05, headingRad: 0 });
+export const AT_WINDOW: Spot = Object.freeze({ x: BAY.x, z: 5.4, headingRad: 0 });
+/** At the desk, and at the rings in the kitchen. */
+export const AT_DESK: Spot = Object.freeze({ x: -1.85, z: DESK_Z, headingRad: -Math.PI / 2 });
+export const AT_STOVE: Spot = Object.freeze({ x: 1.95, z: 1.7, headingRad: Math.PI / 2 });
 
 interface Light {
   readonly ambient: readonly [number, number, number];
@@ -46,41 +73,49 @@ const LIGHTS: Readonly<Record<Hour, Light>> = Object.freeze({
   night: { ambient: [0.27, 0.27, 0.34], lamps: 1, window: 0.2, tint: [0.62, 0.75, 1] },
 });
 
-const WALL = 0xefe3cc;
-const ACCENT = 0x3f6f6a;
-const TRIM = 0xf7f1e3;
-const WALNUT = 0x7b5234;
-const DARK = 0x2c2a2b;
+/** The pane in the bathroom door: the day behind it, or the lamp. */
+const FROSTED: Readonly<Record<Hour, Paint>> = Object.freeze({
+  morning: { hex: 0xffe6bd, glow: 1 },
+  day: { hex: 0xd9ebf1, glow: 1 },
+  dusk: { hex: 0xf6ad84, glow: 0.95 },
+  night: { hex: 0xf3d79c, glow: 0.92 },
+});
+
+const { wall: WALL, accent: ACCENT, trim: TRIM, walnut: WALNUT, dark: DARK } = COLOURS;
 
 export interface Flat extends CareerRoom {
   /** The street outside the window, a mesh of its own: it is far larger than the room. */
   readonly view: BufferGeometry;
+  /** The bathroom door, hinged at its own origin. */
+  readonly door: BufferGeometry;
 }
 
 /** The back wall, which has the window in it, and the window. */
 function addBay(kit: RoomKit, hour: Hour): void {
   const { b } = kit;
   const { half, inner, out, sill, head } = BAY;
-  const { width, height, depth } = SIZE;
+  const { height, depth } = SIZE;
   const wall: Paint = { hex: WALL };
   const trim: Paint = { hex: TRIM };
-  kit.onWall('back', () => {
-    const side = width / 2 - half;
-    for (const at of [-1, 1]) {
-      b.tiledPanel(at * (half + side / 2), 0, 0, side, height, 1, wall);
-      b.box(at * (half + side / 2), 0, 0.02, side, 0.12, 0.04, trim);
-      b.box(at * (half + 0.05), 0, 0.03, 0.12, head + 0.06, 0.08, trim);
-    }
+  for (const [from, to] of [
+    [-HALF, BAY.x - half],
+    [BAY.x + half, -SKIN_M],
+  ] as const) {
+    addFace(b, (from + to) / 2, depth, LOOKS.out, to - from, 0, height, wall);
+    addBoards(b, (from + to) / 2, depth, LOOKS.out, to - from);
+  }
+  b.at(BAY.x, 0, depth, LOOKS.out, () => {
+    for (const at of [-1, 1]) b.box(at * (half + 0.05), 0, 0.03, 0.12, head + 0.06, 0.08, trim);
     b.tiledPanel(0, head, 0, half * 2, height - head, 1, wall);
     b.box(0, head, 0.04, half * 2 + 0.34, 0.14, 0.1, trim);
     // The seat in the window, with a drawer in it and two cushions on it.
     b.panel(0, 0, 0, half * 2, sill, { hex: ACCENT });
-    for (const at of [-0.86, 0.86]) {
-      b.box(at, 0.09, 0.01, 1.52, sill - 0.17, 0.03, { hex: 0x4d807a });
+    for (const at of [-0.55, 0.55]) {
+      b.box(at, 0.09, 0.01, 1, sill - 0.17, 0.03, { hex: 0x4d807a });
       b.box(at, 0.24, 0.035, 0.16, 0.03, 0.03, { hex: 0xd6a94a });
     }
   });
-  b.at(0, 0, depth, 0, () => {
+  b.at(BAY.x, 0, depth, 0, () => {
     const cloth: Paint = { hex: 0xd9a94f };
     // Seen from above, so wound the other way round from a floor facing down.
     b.quad(
@@ -99,10 +134,10 @@ function addBay(kit: RoomKit, hour: Hour): void {
         hex: 0xbb8c3a,
       },
     );
-    b.at(-1.02, sill + 0.09, 0.34, 0.5, () => {
+    b.at(-0.66, sill + 0.09, 0.3, 0.5, () => {
       b.box(0, 0, 0, 0.46, 0.42, 0.15, { hex: 0xc2543f });
     });
-    b.at(1.02, sill + 0.09, 0.36, -0.55, () => {
+    b.at(0.66, sill + 0.09, 0.32, -0.55, () => {
       b.box(0, 0, 0, 0.42, 0.38, 0.14, { hex: 0x3b6b86 });
     });
     b.quad([-half, head, 0], [half, head, 0], [inner, head, out], [-inner, head, out], trim);
@@ -134,22 +169,31 @@ function addBay(kit: RoomKit, hour: Hour): void {
     }
     b.box(0, head + 0.05, -0.11, half * 2 + 0.7, 0.035, 0.035, { hex: DARK });
   });
-  if (hour === 'morning' || hour === 'dusk') addSun(b, hour === 'dusk' ? 0xf0915a : 0xffd694);
+  const sun = sunOf(hour);
+  if (sun === null) return;
+  addSun(b, BAY.x, 0.58, sun, [
+    [5.3, 4.36],
+    [4.25, 3.2],
+  ]);
 }
 
+const sunOf = (hour: Hour): number | null =>
+  hour === 'dusk' ? 0xf0915a : hour === 'morning' ? 0xffd694 : null;
+
 /** The window laid on the floor by a low sun, pane by pane. */
-function addSun(b: PlaceBuilder, hex: number): void {
-  for (const [x, w] of [
-    [-0.72, 0.6],
-    [0, 0.62],
-    [0.72, 0.6],
-  ] as const) {
-    for (const [z0, z1] of [
-      [6.95, 5.75],
-      [5.62, 4.35],
-    ] as const) {
+function addSun(
+  b: PlaceBuilder,
+  middle: number,
+  wide: number,
+  hex: number,
+  rows: readonly (readonly [number, number])[],
+): void {
+  for (const step of [-1, 0, 1]) {
+    const x = middle + step * wide;
+    const w = wide * 0.86;
+    for (const [z0, z1] of rows) {
       const slide = (z: number): number => (SIZE.depth - z) * 0.32;
-      const y = 0.022;
+      const y = 0.028;
       b.quad(
         [x - w / 2 + slide(z0), y, z0],
         [x + w / 2 + slide(z0), y, z0],
@@ -164,9 +208,9 @@ function addSun(b: PlaceBuilder, hex: number): void {
 function addBed(kit: RoomKit, kind: BedKind): void {
   const { b } = kit;
   const { x, z, d } = BED;
-  const w = kind === 'good' ? BED.w : 1.05;
+  const w = kind === 'good' ? BED.w : 0.96;
   const h = kind === 'bad' ? 0.2 : 0.46;
-  const at = x + (BED.w - w) / 2;
+  const at = x - (BED.w - w) / 2;
   if (kind !== 'bad') {
     b.box(at, 0.08, z, w + 0.06, 0.2, d + 0.04, { region: 'wood', hex: 0xc58a5a });
     b.box(at, 0, z - d / 2 - 0.05, w + 0.12, 1.02, 0.08, { region: 'wood', hex: 0xc58a5a });
@@ -180,13 +224,13 @@ function addBed(kit: RoomKit, kind: BedKind): void {
   b.box(at, h + 0.02, from + 0.13, w + 0.1, 0.06, 0.28, { hex: 0xf7f2e6 });
   if (kind === 'good') {
     b.box(at, h - 0.11, z + d / 2 - 0.32, w + 0.13, 0.2, 0.44, { hex: 0xd9a94f });
-    b.box(at - 0.2, h + 0.05, from + 0.8, 0.7, 0.035, 0.62, { hex: 0x3d7684 });
+    b.box(at + 0.14, h + 0.05, from + 0.8, 0.6, 0.035, 0.62, { hex: 0x3d7684 });
   }
-  const pillows = kind === 'good' ? [-0.4, 0.4] : [0];
+  const pillows = kind === 'good' ? [-0.3, 0.3] : [0];
   for (const px of pillows) {
-    b.at(at + px, h, z - d / 2 + 0.3, px * 0.16, () => {
-      b.box(0, 0, 0, 0.66, 0.1, 0.4, { hex: 0xfaf6ec });
-      b.box(0, 0.09, -0.02, 0.56, 0.05, 0.31, { hex: 0xfffcf4 });
+    b.at(at + px, h, z - d / 2 + 0.28, px * 0.2, () => {
+      b.box(0, 0, 0, 0.56, 0.1, 0.38, { hex: 0xfaf6ec });
+      b.box(0, 0.09, -0.02, 0.47, 0.05, 0.29, { hex: 0xfffcf4 });
     });
   }
   kit.solid(
@@ -198,85 +242,145 @@ function addBed(kit: RoomKit, kind: BedKind): void {
   );
 
   // Beside it a stool with a lamp and what is being read.
-  const [sx, sz] = [at - w / 2 - 0.28, z - d / 2 + 0.12];
+  const [sx, sz] = [at + w / 2 + 0.26, 0.24];
   b.tin(sx, 0, sz, 0.15, 0.18, 0.44, { hex: kind === 'bad' ? 0xb08a5a : WALNUT }, { sides: 9 });
   b.tin(sx, 0.44, sz, 0.055, 0.035, 0.13, { hex: 0xc2543f }, { sides: 8 });
   b.tin(sx, 0.55, sz, 0.12, 0.075, 0.15, { hex: 0xffdf9c, glow: 1.2 }, { sides: 10 });
   kit.solid(sx - 0.16, sz - 0.16, sx + 0.16, sz + 0.16, 0.5);
 
-  // Drawers between the bed and the door. No taller, or the camera at the bedside is behind them.
+  // Drawers past the foot of it.
   if (kind === 'bad') return;
-  b.box(x + 0.1, 0.08, 0.36, 1.6, 0.84, 0.54, { hex: 0x4d807a });
-  b.box(x + 0.1, 0.92, 0.37, 1.68, 0.045, 0.6, { region: 'wood', hex: 0xc98f55 });
-  for (let row = 0; row < 3; row += 1) {
-    for (const side of [-1, 1]) {
-      b.box(x + 0.1 + side * 0.39, 0.13 + row * 0.26, 0.64, 0.74, 0.23, 0.025, { hex: 0x5d938c });
-      b.box(x + 0.1 + side * 0.39, 0.235 + row * 0.26, 0.665, 0.16, 0.025, 0.03, { hex: 0xd6a94a });
+  b.at(-HALF, 0, 2.82, LOOKS.left, () => {
+    b.box(0, 0.08, 0.24, 0.98, 0.84, 0.46, { hex: 0x4d807a });
+    b.box(0, 0.92, 0.25, 1.04, 0.045, 0.5, { region: 'wood', hex: 0xc98f55 });
+    for (let row = 0; row < 3; row += 1) {
+      b.box(0, 0.13 + row * 0.26, 0.475, 0.9, 0.23, 0.025, { hex: 0x5d938c });
+      for (const side of [-0.24, 0.24]) {
+        b.box(side, 0.235 + row * 0.26, 0.5, 0.13, 0.025, 0.03, { hex: COLOURS.brass });
+      }
     }
-  }
-  // One of them never shuts, and it is always the socks.
-  b.box(x + 0.49, 0.6, 0.68, 0.6, 0.06, 0.05, { hex: 0xe9e0cc });
-  b.box(x + 0.42, 0.965, 0.36, 0.5, 0.2, 0.36, { hex: 0xcdb48a });
-  b.box(x - 0.36, 0.965, 0.36, 0.3, 0.05, 0.22, { hex: 0xc2543f });
-  b.box(x - 0.35, 1.015, 0.36, 0.27, 0.04, 0.2, { hex: 0xe8d9b0 });
-  kit.solid(x - 0.75, 0, x + 1, 0.7);
+    // One of them never shuts, and it is always the socks.
+    b.box(0.1, 0.6, 0.51, 0.5, 0.06, 0.05, { hex: 0xe9e0cc });
+    b.box(0.24, 0.965, 0.22, 0.4, 0.2, 0.32, { hex: 0xcdb48a });
+    b.box(-0.24, 0.965, 0.22, 0.28, 0.05, 0.22, { hex: COLOURS.red });
+    b.box(-0.23, 1.015, 0.22, 0.25, 0.04, 0.2, { hex: 0xe8d9b0 });
+  });
+  kit.solid(-HALF, 2.31, -HALF + 0.5, 3.33);
 }
 
+/** Two rings, a sink and a refrigerator, along two and a half metres of wall. */
 function addKitchen(kit: RoomKit, kind: BedKind): void {
   const { b } = kit;
-  b.at(-HALF + 0.34, 0, 2.1, Math.PI / 2, () => {
-    // x runs towards the door from here.
-    kit.counter(2.1, 0.62, 0.93, { hex: kind === 'bad' ? 0xbdb6a4 : 0xe8dcc0 }, 0x9a6b44);
-    for (const x of [-0.78, -0.26, 0.26, 0.78]) {
-      b.box(x, 0.13, 0.32, 0.47, 0.68, 0.015, { hex: kind === 'bad' ? 0xc9c3b2 : 0xf4ead2 });
-      b.box(x + 0.16, 0.7, 0.335, 0.03, 0.07, 0.02, { hex: 0xb98a3c });
+  const isBare = kind === 'bad';
+  const [from, to] = [0.8, HALL_END];
+  const long = to - from;
+  b.at(HALF - 0.33, 0, (from + to) / 2, LOOKS.right, () => {
+    // x runs away from the front door from here.
+    kit.counter(long, 0.62, 0.93, { hex: isBare ? 0xbdb6a4 : 0xe8dcc0 }, 0x9a6b44);
+    const doors = 5;
+    const w = long / doors;
+    for (let i = 0; i < doors; i += 1) {
+      const x = (i - (doors - 1) / 2) * w;
+      if (i === 1) {
+        // The oven, with somebody's tea towel over the handle.
+        b.box(x, 0.13, 0.32, w - 0.04, 0.72, 0.015, { hex: isBare ? 0xb8b6ae : 0xf3efe2 });
+        b.box(x, 0.24, 0.33, w - 0.16, 0.34, 0.012, { hex: 0x3a3d42 });
+        b.box(x, 0.68, 0.36, w - 0.14, 0.025, 0.03, { hex: COLOURS.chrome });
+        for (const knob of [-0.12, 0, 0.12]) {
+          b.box(x + knob, 0.76, 0.335, 0.04, 0.04, 0.03, { hex: DARK });
+        }
+        if (!isBare) b.box(x + 0.08, 0.4, 0.385, 0.16, 0.3, 0.015, { hex: COLOURS.red });
+        continue;
+      }
+      b.box(x, 0.13, 0.32, w - 0.05, 0.68, 0.015, { hex: isBare ? 0xc9c3b2 : 0x7fae9f });
+      b.box(x + 0.15, 0.66, 0.335, 0.03, 0.09, 0.02, { hex: COLOURS.brass });
     }
-    b.panel(0, 0.98, -0.32, 2.1, 0.62, { region: 'tile', hex: 0xdff0ea });
-    // Two rings, a kettle, a sink and yesterday's cup.
-    b.box(0.6, 0.945, 0.03, 0.56, 0.02, 0.44, { hex: DARK });
-    b.tin(0.46, 0.965, 0.03, 0.1, 0.1, 0.012, { hex: 0x5b5f63 }, { sides: 10 });
-    b.tin(0.74, 0.965, 0.03, 0.11, 0.075, 0.17, { hex: 0xc2543f }, { sides: 10 });
-    b.tin(0.74, 1.13, 0.03, 0.03, 0.02, 0.035, { hex: DARK }, { sides: 6 });
-    b.box(0.6, 0.93, 0.33, 0.52, 0.03, 0.02, { hex: DARK });
-    b.box(-0.35, 0.946, 0.03, 0.52, 0.008, 0.38, { hex: 0x9aa5aa });
-    b.box(-0.35, 0.95, -0.2, 0.03, 0.28, 0.03, { hex: 0xc9d0d4 });
-    b.box(-0.35, 1.21, -0.12, 0.03, 0.03, 0.19, { hex: 0xc9d0d4 });
-    b.tin(
-      -0.82,
-      0.943,
-      0.12,
-      0.035,
-      0.045,
-      0.1,
-      { hex: 0xf0b94c },
-      { sides: 8, top: { hex: 0x4a2c1a } },
-    );
-    if (kind === 'bad') return;
-    b.box(0, 1.66, -0.2, 2.1, 0.035, 0.24, { region: 'wood', hex: 0xd9a676 });
-    kit.goods(-0.55, 1.695, -0.2, 0.9, 0.24, 0.16, { region: 'jars' });
+    b.tiledPanel(0, 0.98, -0.325, long, 0.93, 0.62, { region: 'tile', hex: 0xdff0ea });
+    const rings = -w;
+    b.box(rings, 0.945, 0.02, 0.5, 0.02, 0.44, { hex: DARK });
+    b.tin(rings - 0.12, 0.965, 0.08, 0.09, 0.09, 0.012, { hex: 0x5b5f63 }, { sides: 10 });
+    b.tin(rings + 0.12, 0.965, -0.02, 0.11, 0.075, 0.17, { hex: COLOURS.red }, { sides: 10 });
+    b.tin(rings + 0.12, 1.13, -0.02, 0.03, 0.02, 0.035, { hex: DARK }, { sides: 6 });
+    const sink = w * 0.8;
+    b.box(sink, 0.946, 0.03, 0.5, 0.008, 0.38, { hex: 0x9aa5aa });
+    b.box(sink, 0.95, -0.2, 0.03, 0.28, 0.03, { hex: COLOURS.chrome });
+    b.box(sink, 1.21, -0.12, 0.03, 0.03, 0.19, { hex: COLOURS.chrome });
+    // Yesterday's cup.
+    const cup = { sides: 8, top: { hex: 0x4a2c1a } };
+    b.tin(0.05, 0.943, 0.14, 0.035, 0.045, 0.1, { hex: 0xf0b94c }, cup);
+    if (isBare) return;
+
+    b.box(long / 2 - 0.26, 0.945, -0.02, 0.36, 0.025, 0.24, { region: 'wood', hex: 0xd9a676 });
+    for (const [dx, dz, hex] of [
+      [-0.07, 0, 0xf0a030],
+      [0.06, 0.03, 0xf0a030],
+      [0, -0.07, 0xc9d15a],
+    ] as const) {
+      b.tin(long / 2 - 0.26 + dx, 0.97, dz, 0.045, 0.045, 0.07, { hex }, { sides: 7 });
+    }
+    // Over the head of whoever cooks, and over the camera behind them when they turn round.
+    b.box(0, 1.98, -0.2, long, 0.035, 0.24, { region: 'wood', hex: 0xd9a676 });
+    kit.goods(-0.62, 2.015, -0.2, 0.96, 0.24, 0.16, { region: 'jars' });
     for (let i = 0; i < 4; i += 1) {
       const hex = [0xf6f1e4, 0x7fb0a8, 0xf6f1e4, 0xd98a5c][i] ?? 0xf6f1e4;
-      b.tin(0.2 + i * 0.13, 1.695, -0.18, 0.035, 0.048, 0.1, { hex }, { sides: 8 });
+      b.tin(0.08 + i * 0.13, 2.015, -0.18, 0.035, 0.048, 0.1, { hex }, { sides: 8 });
     }
-    b.tin(0.88, 1.695, -0.19, 0.06, 0.08, 0.12, { hex: 0xb7643f }, { sides: 8 });
+    b.box(0.82, 2.015, -0.2, 0.44, 0.02, 0.2, { hex: 0xf6f1e4 });
+    for (const y of [2.035, 2.055, 2.075]) {
+      b.box(0.82, y, -0.2, 0.42 - (y - 2.035) * 2, 0.018, 0.19, { hex: 0xe9dfca });
+    }
+    if (kind !== 'good') return;
+    // Pans on a rail, biggest first, and a second shelf that nobody can reach.
+    b.box(-0.1, 1.76, -0.29, 1.5, 0.02, 0.02, { hex: COLOURS.brass });
+    for (const [dx, r] of [
+      [0.12, 0.15],
+      [0.42, 0.12],
+      [0.66, 0.09],
+    ] as const) {
+      b.box(dx, 1.61, -0.28, 0.025, 0.16, 0.015, { hex: DARK });
+      b.at(dx, 1.61 - r, -0.3, 0, () => {
+        addDisc(b, 0, 0, 0.03, r, { hex: 0xb8703f }, 14);
+        addDisc(b, 0, 0, 0.034, r * 0.84, { hex: 0xd08a52 }, 14);
+      });
+    }
+    b.box(0, 2.4, -0.2, long, 0.035, 0.24, { region: 'wood', hex: 0xd9a676 });
+    kit.goods(0.55, 2.435, -0.2, 0.9, 0.24, 0.16, { region: 'boxes' });
+    b.tin(-0.35, 2.435, -0.2, 0.07, 0.1, 0.16, { hex: 0x3f8f96 }, { sides: 9 });
+    b.tin(-0.62, 2.435, -0.2, 0.1, 0.07, 0.2, { hex: COLOURS.mustard }, { sides: 9 });
   });
-  kit.solid(-HALF, 1.03, -HALF + 0.7, 3.17, 0.95);
-  if (kind !== 'bad') kit.leaves(-HALF + 0.15, 1.8, 1.22, 0.42, 7);
+  kit.solid(HALF - 0.67, from, HALF, to, 0.95);
+  if (!isBare) {
+    b.tin(HALF - 0.14, 2.015, 3.16, 0.055, 0.075, 0.12, { hex: 0xb7643f }, { sides: 8 });
+    kit.leaves(HALF - 0.16, 2.12, 3.12, 0.42, 7);
+  }
   // The refrigerator hums by the door.
-  b.at(-HALF + 0.36, 0, 0.66, Math.PI / 2, () => {
-    const hex = kind === 'bad' ? 0xd2cec2 : 0x9fc9bf;
-    b.box(0, 0.05, 0, 0.64, 1.62, 0.66, { hex });
-    b.box(0, 1.1, 0.335, 0.62, 0.015, 0.02, { hex: 0x5f7c76 });
-    for (const y of [0.72, 1.2]) b.box(-0.24, y, 0.36, 0.03, 0.26, 0.04, { hex: 0xe9eef0 });
-    b.panel(0.1, 1.26, 0.34, 0.2, 0.2, { region: 'noteTwo' });
-    b.panel(0.12, 0.8, 0.34, 0.17, 0.17, { region: 'noteOne' });
+  b.at(HALF - 0.35, 0, 0.42, LOOKS.right, () => {
+    const hex = isBare ? 0xd2cec2 : 0x9fc9bf;
+    b.box(0, 0.05, 0, 0.66, 1.62, 0.66, { hex });
+    b.box(0, 1.1, 0.335, 0.64, 0.015, 0.02, { hex: 0x5f7c76 });
+    for (const y of [0.72, 1.2]) b.box(0.25, y, 0.36, 0.03, 0.26, 0.04, { hex: 0xe9eef0 });
+    b.panel(-0.08, 1.26, 0.34, 0.2, 0.2, { region: 'noteTwo' });
+    b.panel(-0.1, 0.8, 0.34, 0.17, 0.17, { region: 'noteOne' });
+    if (isBare) return;
+    b.box(0.08, 1.67, 0, 0.36, 0.2, 0.3, { hex: 0xcdb48a });
   });
-  kit.solid(-HALF, 0.3, -HALF + 0.72, 1.02, 1.45);
+  kit.solid(HALF - 0.72, 0, HALF, from, 1.45);
+  if (isBare) return;
+
+  // Breakfast for one, or two who like each other.
+  const [tx, tz] = [2.0, 2.98];
+  b.tin(tx, 0, tz, 0.17, 0.03, 0.03, { hex: DARK }, { sides: 12 });
+  b.tin(tx, 0.03, tz, 0.022, 0.022, 0.7, { hex: DARK }, { sides: 6 });
+  b.tin(tx, 0.72, tz, 0.27, 0.27, 0.03, { hex: 0xf7f2e6 }, { sides: 18 });
+  kit.cup(tx - 0.08, 0.75, tz - 0.05, 0x3b6b86);
+  b.tin(tx + 0.1, 0.75, tz + 0.08, 0.04, 0.03, 0.14, { hex: 0x7fb0a8 }, { sides: 8 });
+  kit.leaves(tx + 0.1, 0.86, tz + 0.08, 0.2, 6);
+  kit.solid(tx - 0.26, tz - 0.26, tx + 0.26, HALL_END, 0.75);
 }
 
 function addDesk(kit: RoomKit, kind: BedKind): void {
   const { b } = kit;
-  const [x, z] = [-HALF + 0.38, 5];
+  const [x, z] = [-HALF + 0.38, DESK_Z];
   const wood: Paint = { region: 'wood', hex: 0xe0b184 };
   if (kind === 'bad') {
     // Two boxes and a board do just as well.
@@ -293,7 +397,7 @@ function addDesk(kit: RoomKit, kind: BedKind): void {
   b.box(x, 0.7, z, 0.72, 0.045, 1.55, wood);
   kit.solid(x - 0.38, z - 0.8, x + 0.36, z + 0.8, 0.76);
   kit.tableTop(x, 0.745, z, 0.72, 1.55);
-  // He sits with his back to the room.
+  // One sits with one's back to the room.
   kit.laptop(x + 0.02, 0.745, z, -Math.PI / 2, 0xc9d0d4);
   kit.cup(x + 0.1, 0.745, z + 0.42, 0xc2543f);
   b.box(x - 0.18, 0.745, z - 0.52, 0.2, 0.05, 0.28, { hex: 0x3b6b86 });
@@ -312,12 +416,13 @@ function addDesk(kit: RoomKit, kind: BedKind): void {
   });
 }
 
-/** The long wall opposite the desk: records, or where they were. */
+/** The wall opposite the desk: records, or where they were. */
 function addMusic(kit: RoomKit, kind: BedKind): void {
   const { b } = kit;
-  const z = 5.1;
+  const z = MUSIC_Z;
+  const wall = -SKIN_M;
   if (kind === 'good') {
-    b.at(HALF - 0.24, 0, z, -Math.PI / 2, () => {
+    b.at(wall - 0.24, 0, z, -Math.PI / 2, () => {
       b.box(0, 0.06, 0, 1.9, 0.6, 0.44, { region: 'wood', hex: 0xc58a5a });
       b.panel(-0.47, 0.12, 0.224, 0.86, 0.46, { region: 'records' });
       b.panel(0.47, 0.12, 0.224, 0.86, 0.46, { region: 'records' });
@@ -335,28 +440,28 @@ function addMusic(kit: RoomKit, kind: BedKind): void {
         });
       }
     });
-    b.at(HALF, 0, z, -Math.PI / 2, () => {
+    b.at(wall, 0, z, -Math.PI / 2, () => {
       kit.poster(-0.42, 1.3, 'posterMeetup', 0.62);
       b.box(0.55, 1.42, 0.02, 0.62, 0.62, 0.04, { hex: 0xf4ead2 });
       b.panel(0.55, 1.46, 0.042, 0.54, 0.54, { hex: 0xe8a45c });
       b.panel(0.55, 1.46, 0.043, 0.54, 0.2, { hex: 0x2f5d7c });
       b.panel(0.66, 1.72, 0.044, 0.15, 0.15, { hex: 0xfff0c4 });
     });
-    kit.solid(HALF - 0.48, z - 0.97, HALF, z + 0.97, 1.1);
-    kit.armchair(1.95, 6.65, -2.45, 0xc9824a, 0xf0dcc0);
+    kit.solid(wall - 0.48, z - 0.97, wall, z + 0.97, 1.1);
+    kit.armchair(-0.6, 5.24, -2.2, 0xc9824a, 0xf0dcc0);
     return;
   }
   if (kind === 'plain') {
-    kit.table(2.3, z, { w: 0.85, d: 0.75 });
-    kit.chair(2.3, z - 0.67, 0, WALNUT);
+    kit.table(-0.56, z, { w: 0.85, d: 0.75 });
+    kit.chair(-0.56, z - 0.67, 0, WALNUT);
     return;
   }
   // Not unpacked. There was no point last month and there is none now.
   for (const [x, bz, tall] of [
-    [2.85, 5.3, 0.5],
-    [2.3, 5.4, 0.36],
-    [2.85, 5.32, 0.86],
-    [2.75, 6.4, 0.42],
+    [-0.36, 3.6, 0.5],
+    [-0.42, 4.14, 0.36],
+    [-0.35, 3.62, 0.86],
+    [-0.44, 5.5, 0.42],
   ] as const) {
     b.box(x, tall - 0.4, bz, 0.52, 0.4, 0.46, { hex: 0xb08a5a });
     b.box(x, tall, bz, 0.08, 0.004, 0.46, { hex: 0xd9c9a2 });
@@ -369,7 +474,7 @@ function addSurfboard(b: PlaceBuilder): void {
   const tall = 2.35;
   const parts = 12;
   const half = (t: number): number => 0.27 * Math.sin(Math.PI * (0.06 + t * 0.94)) ** 0.62;
-  b.at(-HALF + 0.42, 0.02, SIZE.depth - 0.3, 2.62, () => {
+  b.at(-0.44, 0.02, 0.4, -0.3, () => {
     for (let i = 0; i < parts; i += 1) {
       const [t0, t1] = [i / parts, (i + 1) / parts];
       const [y0, y1] = [t0 * tall, t1 * tall];
@@ -401,129 +506,225 @@ function addSurfboard(b: PlaceBuilder): void {
   });
 }
 
-/** Floor up to the window wall and past the others, and a ceiling likewise. */
-function addFloor(b: PlaceBuilder, kind: BedKind): void {
-  const { width, depth, height } = SIZE;
-  const [w, d] = [width + APRON_M * 2, depth + APRON_M];
-  const paint: Paint = { region: 'wood', hex: kind === 'bad' ? 0xa89c8a : 0xd9a676 };
-  b.tiledFloor(0, 0, depth - d / 2, w, d, 1, paint);
-  b.tiledFloor(
-    0,
-    height,
-    depth - d / 2,
-    w,
-    d,
-    1,
-    { hex: kind === 'bad' ? 0xd6d0c0 : 0xf3ecdc },
-    'down',
-  );
+/** The front door from inside, and what one takes off when one is through it. */
+function addHall(kit: RoomKit, kind: BedKind): void {
+  const { b } = kit;
+  kit.onWall('front', () => {
+    b.at(DOOR_X, 0, 0, 0, () => {
+      b.panel(0, 0, 0.05, 0.94, 2.12, { hex: 0x2f6f8c });
+      for (const y of [0.18, 1.1]) b.panel(0, y, 0.054, 0.66, 0.8, { hex: 0x3a7d9b });
+      for (const x of [-0.53, 0.53]) b.box(x, 0, 0.05, 0.12, 2.24, 0.1, { hex: TRIM });
+      b.box(0, 2.12, 0.05, 1.18, 0.12, 0.1, { hex: TRIM });
+      b.tin(0.37, 1, 0.08, 0.03, 0.03, 0.045, { hex: COLOURS.brass }, { sides: 7 });
+    });
+    // A row of hooks, a jacket on one of them.
+    b.at(1.96, 0, 0, 0, () => {
+      b.box(0, 1.62, 0.03, 0.56, 0.08, 0.03, { hex: WALNUT });
+      b.box(-0.12, 0.92, 0.09, 0.3, 0.72, 0.1, { hex: 0xd96a3c });
+      b.box(0.15, 1.2, 0.08, 0.2, 0.44, 0.06, { hex: 0x3b5a4c });
+      for (const x of [-0.18, -0.02]) b.box(x, 0, 0.2, 0.095, 0.1, 0.27, { hex: 0xf0ece2 });
+    });
+  });
+  b.box(DOOR_X, 0.002, 0.52, 0.86, 0.018, 0.56, { hex: 0x6e5b41 });
+  if (kind === 'bad') return;
+  b.at(SKIN_M, 0, (ARCH.to + HALL_END) / 2, LOOKS.left, () => {
+    kit.poster(-0.03, 1.32, 'posterCofounder', 0.42);
+  });
+  if (kind !== 'good') return;
+  // A runner from one door to the other.
+  b.box(DOOR_X, 0, 1.98, 0.78, 0.01, 2.1, { hex: 0xb8604f });
+  b.box(DOOR_X, 0.004, 1.98, 0.66, 0.009, 1.98, { hex: 0xefe2c8 });
+  for (let i = 0; i < 5; i += 1) {
+    b.box(DOOR_X, 0.008, 1.2 + i * 0.39, 0.5, 0.008, 0.12, { hex: i % 2 === 0 ? ACCENT : COLOURS.mustard }); // prettier-ignore
+  }
+}
+
+/** Walls, and the ways through them. The bathroom does its own. */
+interface Walls {
+  hall(): void;
+  room(): void;
+}
+function wallsOf(kit: RoomKit, kind: BedKind): Walls {
+  const { b } = kit;
+  const { height, depth } = SIZE;
+  const wall: Paint = { hex: WALL };
+  const accent: Paint = { hex: kind === 'bad' ? WALL : 0xd9e2d2 };
+  const face = (x: number, yaw: number, from: number, to: number, paint: Paint): void => {
+    addFace(b, x, (from + to) / 2, yaw, to - from, 0, height, paint, 1);
+    addBoards(b, x, (from + to) / 2, yaw, to - from);
+  };
+  const across = (z: number, yaw: number, from: number, to: number): void => {
+    addFace(b, (from + to) / 2, z, yaw, to - from, 0, height, wall, 1);
+    addBoards(b, (from + to) / 2, z, yaw, to - from);
+  };
+  return {
+    hall() {
+      across(0, LOOKS.in, SKIN_M, HALF);
+      across(HALL_END, LOOKS.out, SKIN_M, BATH_DOOR.from);
+      across(HALL_END, LOOKS.out, BATH_DOOR.to, HALF);
+      // On past the wall with the front door, as the floor does.
+      face(HALF, LOOKS.right, -APRON_M, HALL_END, wall);
+      face(SKIN_M, LOOKS.left, -APRON_M, ARCH.from, wall);
+      face(SKIN_M, LOOKS.left, ARCH.to, HALL_END, wall);
+      const bath: Paint = { hex: kind === 'bad' ? 0xe0d6c6 : 0xf1cdb6 };
+      const door = BATH_DOOR.to - BATH_DOOR.from;
+      addOpening(b, (BATH_DOOR.from + BATH_DOOR.to) / 2, ACROSS_Z, LOOKS.in, door, [bath, wall]);
+      addOpening(b, 0, (ARCH.from + ARCH.to) / 2, LOOKS.left, ARCH.to - ARCH.from, [wall, wall]);
+    },
+    room() {
+      across(0, LOOKS.in, -HALF, -SKIN_M);
+      face(-HALF, LOOKS.left, 0, depth, accent);
+      face(-SKIN_M, LOOKS.right, 0, ARCH.from, wall);
+      face(-SKIN_M, LOOKS.right, ARCH.to, depth, wall);
+    },
+  };
+}
+
+/** The dark to the sides and behind. Not in front of the windows. */
+function addDark(b: PlaceBuilder): void {
+  const dark: Paint = { hex: 0x15161d, glow: 1 };
+  const reach = SIZE.depth / 2 + 0.3;
+  b.at(0, -SHELL_M / 2, SIZE.depth / 2, 0, () => {
+    b.panel(0, 0, -SHELL_M, SHELL_M * 2, SHELL_M * 2, dark);
+    for (const side of [-1, 1]) {
+      b.at(0, 0, 0, (side * Math.PI) / 2, () => {
+        b.panel((side * (SHELL_M - reach)) / 2, 0, -8, SHELL_M + reach, SHELL_M * 2, dark);
+      });
+    }
+  });
 }
 
 export function buildFlat(kind: BedKind, origin: Origin, hour: Hour): Flat {
   const light = LIGHTS[hour];
-  const share = kind === 'bad' ? 0.72 : 1;
+  const { height, depth } = SIZE;
+  const isBare = kind === 'bad';
   const lamp = (x: number, y: number, z: number, power: number, reachM: number): Lamp => ({
     x,
     y,
     z,
-    power: power * light.lamps * share,
+    power: power * light.lamps * (isBare ? 0.72 : 1),
     reachM,
     tint: WARM,
   });
-  const kit = createKit(
-    'home',
-    SIZE,
-    {
-      ambient: light.ambient,
-      lamps: [
-        lamp(0, 2, 4.3, 0.95, 1.9),
-        lamp(1.1, 0.75, 1.05, 0.6, 0.9),
-        lamp(-2.7, 1.5, 1.8, 0.5, 1.1),
-        lamp(-2.7, 1.1, 5.5, 0.45, 0.8),
-        { x: 0, y: 1.9, z: SIZE.depth + 0.7, reachM: 2.6, power: light.window, tint: light.tint },
-      ],
-    },
-    origin,
-    hour === 'night',
-  );
+  const outside = (x: number, power: number): Lamp => ({
+    x,
+    y: 1.9,
+    z: depth + 0.7,
+    reachM: 2.6,
+    power: light.window * power,
+    tint: light.tint,
+  });
+  // Lamps shine through anything, so each room is built under its own.
+  const lamps: Lamp[] = [];
+  const under = (its: readonly Lamp[], build: () => void): void => {
+    lamps.splice(0, lamps.length, ...its);
+    build();
+  };
+  const kit = createKit('home', SIZE, { ambient: light.ambient, lamps }, origin, hour === 'night');
   const { b } = kit;
-  // Dusk to the sides and behind, where only a camera by the door would look. Not in front of
-  // the window.
-  b.at(0, -SHELL_M / 2, SIZE.depth / 2, 0, () => {
-    for (const yaw of [0, Math.PI / 2, -Math.PI / 2]) {
-      b.at(0, 0, 0, yaw, () => {
-        // Those at the sides end where the window begins.
-        if (yaw === 0)
-          b.panel(0, 0, -SHELL_M, SHELL_M * 2, SHELL_M * 2, { hex: 0x15161d, glow: 1 });
-        else {
-          const off = yaw > 0 ? 1 : -1;
-          b.panel((off * (SHELL_M - 4.2)) / 2, 0, -8, SHELL_M + 4.2, SHELL_M * 2, {
-            hex: 0x15161d,
-            glow: 1,
-          });
-        }
-      });
-    }
-  });
+  const walls = wallsOf(kit, kind);
+  for (const { x0, z0, x1, z1 } of INNER_WALLS) kit.solid(x0, z0, x1, z1, height);
+  // Behind the front door, where only the camera goes.
+  kit.solid(-SKIN_M, -APRON_M, SKIN_M, 0, height);
+  const ceiling: Paint = { hex: isBare ? 0xd6d0c0 : 0xf3ecdc };
+  const over = (x0: number, z0: number, x1: number, z1: number): void => {
+    b.tiledFloor((x0 + x1) / 2, height, (z0 + z1) / 2, x1 - x0, z1 - z0, 1, ceiling, 'down');
+  };
+  const bulb = (x: number, z: number): void => {
+    b.box(x, height - 0.5, z, 0.02, 0.5, 0.02, { hex: DARK });
+    b.tin(x, height - 0.62, z, 0.035, 0.055, 0.12, { hex: 0xffefc2, glow: 1.25 });
+  };
+  const boards: Paint = { region: 'wood', hex: isBare ? 0xa89c8a : 0xd9a676 };
+  addDark(b);
 
-  for (const side of ['west', 'east'] as const) {
-    kit.onWall(side, () => {
-      const accent = side === 'west' && kind !== 'bad' ? 0xd9e2d2 : WALL;
-      b.tiledPanel(0, 0, 0, SIZE.depth, SIZE.height, 1, { hex: accent });
-      // On past the wall with the door, as the floor does.
-      const back = (side === 'west' ? 1 : -1) * ((SIZE.depth + APRON_M) / 2);
-      b.tiledPanel(back, 0, 0, APRON_M, SIZE.height, 1, { hex: accent });
-      b.box(0, 0, 0.02, SIZE.depth, 0.12, 0.04, { hex: TRIM });
-      b.box(0, SIZE.height - 0.1, 0.03, SIZE.depth, 0.1, 0.06, { hex: TRIM });
-    });
-  }
-  kit.onWall('front', () => {
-    b.tiledPanel(0, 0, 0, SIZE.width, SIZE.height, 1, { hex: WALL });
-    b.box(0, 0, 0.02, SIZE.width, 0.12, 0.04, { hex: TRIM });
-    b.panel(0, 0, 0.05, 0.94, 2.12, { hex: 0x2f6f8c });
-    for (const y of [0.18, 1.1]) b.panel(0, y, 0.054, 0.66, 0.8, { hex: 0x3a7d9b });
-    for (const x of [-0.53, 0.53]) b.box(x, 0, 0.05, 0.12, 2.24, 0.1, { hex: TRIM });
-    b.box(0, 2.12, 0.05, 1.18, 0.12, 0.1, { hex: TRIM });
-    b.tin(0.37, 1, 0.08, 0.03, 0.03, 0.045, { hex: 0xd6a94a }, { sides: 7 });
-    // A row of hooks, a jacket on one of them.
-    b.box(-0.98, 1.62, 0.03, 0.56, 0.08, 0.03, { hex: WALNUT });
-    b.box(-1.1, 0.92, 0.09, 0.3, 0.72, 0.1, { hex: 0xd96a3c });
-    b.box(-0.84, 1.2, 0.08, 0.2, 0.44, 0.06, { hex: 0x3b5a4c });
-  });
-  addBay(kit, hour);
-  addBed(kit, kind);
-  addKitchen(kit, kind);
-  addDesk(kit, kind);
-  addMusic(kit, kind);
-  b.box(0, 0.002, 0.52, 0.86, 0.018, 0.56, { hex: 0x6e5b41 });
-  for (const [x, hex] of [
-    [-0.72, 0xf0ece2],
-    [-0.88, 0xf0ece2],
-  ] as const) {
-    b.box(x, 0, 0.26, 0.095, 0.1, 0.27, { hex });
-  }
-  if (kind === 'bad') {
-    b.box(0, SIZE.height - 0.5, 4.3, 0.02, 0.5, 0.02, { hex: DARK });
-    b.tin(0, SIZE.height - 0.62, 4.3, 0.035, 0.055, 0.12, { hex: 0xffefc2, glow: 1.25 });
-  } else {
-    addSurfboard(b);
-    kit.solid(-HALF, SIZE.depth - 0.62, -HALF + 0.85, SIZE.depth, 1.4);
-    kit.pendant(0, 4.3, SIZE.height - 0.85, 0xc2543f);
-    kit.plant(2.85, SIZE.depth - 0.42, 1.25, 0xb7643f);
-  }
-  if (kind === 'good') {
-    b.box(0, 0, 4.9, 2.5, 0.012, 2.9, { hex: 0xb8604f });
-    b.box(0, 0.006, 4.9, 2.26, 0.01, 2.66, { hex: 0xefe2c8 });
-    for (const z of [3.95, 4.9, 5.85]) {
-      b.box(0, 0.012, z, 1.9, 0.007, 0.34, { hex: 0x3f6f6a });
-      b.box(0, 0.016, z, 1.3, 0.006, 0.13, { hex: 0xd9a94f });
-    }
-    kit.bulbs([-1.62, 2.44, SIZE.depth - 0.06], [1.62, 2.44, SIZE.depth - 0.06], 0.16);
-    kit.plant(-2, SIZE.depth - 0.35, 0.8, 0x4d807a);
-  }
-  addFloor(b, kind);
+  under(
+    [
+      lamp(1, 2.4, 1.9, 0.75, 1.7),
+      lamp(2.3, 1.95, 1.95, 0.75, 1.3),
+      { ...outside(1, 0.4), z: ACROSS_Z + 0.6 },
+      { ...outside(-0.5, 0.45), z: 1.65 },
+    ],
+    () => {
+      walls.hall();
+      addHall(kit, kind);
+      addKitchen(kit, kind);
+      over(0, -APRON_M, HALF, ACROSS_Z);
+      if (isBare) bulb(1.7, 1.9);
+      else {
+        kit.pendant(2.16, 1.8, height - 0.72, COLOURS.mustard);
+        const globe: Paint = { hex: 0xfff0cd, glow: 1.15 };
+        b.tin(DOOR_X, height - 0.17, 1.75, 0.09, 0.15, 0.13, globe, { sides: 12, under: globe });
+      }
+      layFloor(b, [0, -APRON_M, KITCHEN_X, ACROSS_Z], 1, boards);
+      const check: Paint = { region: 'checker', hex: isBare ? 0xbdb8ac : 0xf2ead8 };
+      layFloor(b, [KITCHEN_X, -APRON_M, HALF, ACROSS_Z], 1, check);
+    },
+  );
+
+  under(
+    [
+      lamp(1.5, 2.45, 4.6, 0.95, 1.9),
+      lamp(HALF - 0.2, 1.6, 4.55, 0.4, 0.9),
+      outside(BATH_WINDOW.x, 1),
+    ],
+    () => {
+      addBathroom(kit, kind, FROSTED[hour]);
+      over(0, ACROSS_Z, HALF, depth);
+      const tiles: Paint = { region: 'tile', hex: isBare ? 0xb9c0ba : 0xb8d4cc };
+      const sun = sunOf(hour);
+      if (sun !== null) addSun(b, BATH_WINDOW.x, 0.5, sun, [[5.16, 4]]);
+      layFloor(b, [0, ACROSS_Z, HALF, depth], 0.8, tiles);
+    },
+  );
+
+  under(
+    [
+      lamp(-1.8, 2, 3.7, 0.95, 1.9),
+      lamp(BED.x + BED.w / 2 + 0.26, 0.75, 0.24, 0.6, 0.9),
+      lamp(-2.6, 1.1, DESK_Z + 0.6, 0.45, 0.8),
+      outside(BAY.x, 1),
+    ],
+    () => {
+      walls.room();
+      addBay(kit, hour);
+      addBed(kit, kind);
+      addDesk(kit, kind);
+      addMusic(kit, kind);
+      over(-HALF, 0, 0, depth);
+      if (isBare) bulb(ROOM_X, 3.4);
+      else {
+        addSurfboard(b);
+        kit.solid(-0.78, 0, -SKIN_M, 0.46, 1.4);
+        // Over the desk, out of the way of whoever looks at the window.
+        kit.pendant(-2.5, DESK_Z - 0.12, height - 0.74, COLOURS.red);
+        kit.plant(-0.3, 5.86, 1.15, 0xb7643f);
+      }
+      if (kind === 'good') {
+        const [rx, rz] = [-1.44, 3.62];
+        b.box(rx, 0, rz, 1.62, 0.012, 2.3, { hex: 0xb8604f });
+        b.box(rx, 0.006, rz, 1.44, 0.01, 2.12, { hex: 0xefe2c8 });
+        for (const dz of [-0.72, 0, 0.72]) {
+          b.box(rx, 0.012, rz + dz, 1.2, 0.007, 0.28, { hex: ACCENT });
+          b.box(rx, 0.016, rz + dz, 0.8, 0.006, 0.11, { hex: COLOURS.mustard });
+        }
+        const z = depth - 0.06;
+        kit.bulbs([BAY.x - 1.02, 2.46, z], [BAY.x + 1.02, 2.46, z], 0.14);
+        kit.plant(-2.84, 5.84, 0.72, 0x4d807a);
+      }
+      layFloor(b, [-HALF, 0, 0, depth], 1, boards);
+    },
+  );
 
   const view = new PlaceBuilder();
   addView(view, hour);
-  return { ...finishRoom(kit, []), view: view.build() };
+  const by = light.ambient.map((channel) => channel + 0.3 * light.lamps + 0.18) as [
+    number,
+    number,
+    number,
+  ];
+  return {
+    ...finishRoom(kit, []),
+    view: view.build(),
+    door: buildBathDoor(by, FROSTED[hour]),
+  };
 }

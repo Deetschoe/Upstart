@@ -28,8 +28,18 @@ const OPEN = 0.93;
 const BEFORE_M = 0.75;
 const ASIDE_M = 1.6;
 
-/** The share of the way from one point to another, `0`–`1`, that is clear of the walls. */
-export function armInRoom(size: RoomSize, origin: Point, from: Point, to: Point): number {
+/**
+ * The share of the way from one point to another, `0`–`1`, that is clear of the walls.
+ *
+ * @param doorX Where the door in the front wall is, or `null` where the player has none behind.
+ */
+export function armInRoom(
+  size: RoomSize,
+  origin: Point,
+  from: Point,
+  to: Point,
+  doorX: number | null = 0,
+): number {
   const reach = (start: number, end: number, low: number, high: number): number => {
     if (end > high) return Math.max(0, (high - start) / (end - start));
     if (end < low) return Math.max(0, (start - low) / (start - end));
@@ -51,7 +61,10 @@ export function armInRoom(size: RoomSize, origin: Point, from: Point, to: Point)
   const out = long === 0 ? 1 : (z0 - z1) / long;
   const share = (value: number): number => Math.min(1, Math.max(0, value));
   const ajar =
-    share((out - SHUT) / (OPEN - SHUT)) * share((ASIDE_M - Math.abs(x0)) / (ASIDE_M - BEFORE_M));
+    doorX === null
+      ? 0
+      : share((out - SHUT) / (OPEN - SHUT)) *
+        share((ASIDE_M - Math.abs(x0 - doorX)) / (ASIDE_M - BEFORE_M));
   return Math.min(sides, back, under, front + (1 - front) * ajar);
 }
 

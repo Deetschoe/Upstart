@@ -1,7 +1,9 @@
 /**
  * The lock of a street door: four digits, tried as soon as the fourth is down.
  *
- * It remembers nothing. Whoever comes home types them, every time, as one does.
+ * It remembers nothing. Whoever comes home types them, every time, as one does. They are no
+ * secret either: the prompt at the door says them, so does a note beside the keys, and the key
+ * to press next glows.
  */
 
 /** Everybody in the house has the same, and the landlady texts it to whoever moves in. */
@@ -23,9 +25,6 @@ export const KEYPAD_KEYS = Object.freeze([
   'enter',
 ] as const);
 export type KeypadKey = (typeof KEYPAD_KEYS)[number];
-
-/** After this many wrong tries somebody has pity, and has left a note. */
-const NOTE_AFTER = 2;
 
 export interface KeypadState {
   readonly typed: string;
@@ -58,7 +57,14 @@ export function pressKeypad(
 export const settleKeypad = (state: KeypadState): KeypadState =>
   state.light === 'wrong' ? { ...state, typed: '', light: 'idle' } : state;
 
-export const hasNote = ({ wrong }: KeypadState): boolean => wrong >= NOTE_AFTER;
+/** The key that gets one closer to being in: the one that glows. `null` once it is open. */
+export function nextKey({ typed, light }: KeypadState, code: string = HOME_CODE): KeypadKey | null {
+  if (light === 'open') return null;
+  // After a wrong try the next digit is the first of a new one.
+  const before = light === 'wrong' ? '' : typed;
+  if (!code.startsWith(before)) return 'clear';
+  return KEYPAD_KEYS.find((key) => key === code[before.length]) ?? null;
+}
 
 /** The key on the plate that a key of the keyboard stands for. */
 export function keypadKeyOf(code: string): KeypadKey | null {

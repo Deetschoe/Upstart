@@ -37,6 +37,12 @@ describe('the camera indoors', () => {
     expect(arm([2.4, 2], [2.4, -2])).toBeCloseTo(0.375);
   });
 
+  it('goes by where the front door is, or by there being none', () => {
+    const [from, to] = [at(2.4, 1), at(2.4, -3)];
+    expect(armInRoom(SIZE, ORIGIN, from, to, 2.4)).toBe(1);
+    expect(armInRoom(SIZE, ORIGIN, at(0, 1), at(0, -3), null)).toBeCloseTo(0.125);
+  });
+
   it('turns from one to the other without a jump', () => {
     let last = arm([0, 1], [0, -3]);
     for (let turn = 0.01; turn < 1.5; turn += 0.01) {
