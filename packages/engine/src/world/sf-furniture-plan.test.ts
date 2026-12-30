@@ -126,6 +126,36 @@ describe('planFurniture', () => {
     expect(arrived.every(({ x, z }) => Math.hypot(x - start.x, z - start.z) >= 9)).toBe(true);
   });
 
+  it('sets what stands beside a path down on the lawn there, which may slope away from it', () => {
+    const heightAt = (x: number): number => x * 0.4;
+    const corners: number[] = [];
+    const marks: number[] = [];
+    const kinds: number[] = [];
+    const strip = (kind: number, from: number, to: number, ribbon: boolean): void => {
+      const corner = (across: number, along: number): void => {
+        corners.push(across, ribbon ? 0.05 : heightAt(across), -along);
+        const mark = [(100 - across) * 100, (along + MOUTH_ZERO_M) * 100, (LONG_M - along + MOUTH_ZERO_M) * 100, 100]; // prettier-ignore
+        marks.push(...(ribbon ? mark : [0, 0, 0, 0]));
+      };
+      for (const [x, z] of [[from, 0], [to, 0], [to, LONG_M], [from, 0], [to, LONG_M], [from, LONG_M]] as const) corner(x, z); // prettier-ignore
+      kinds.push(kind, kind);
+    };
+    strip(SF_SURFACE.grass, -20, 20, false);
+    strip(SF_SURFACE.ground, -1, 1, true);
+    const set = planFurniture(
+      {
+        count: kinds.length,
+        corners: new Float32Array(corners),
+        marks: new Uint16Array(marks),
+        kinds: new Uint8Array(kinds),
+      },
+      [],
+      [],
+    ).filter(({ x, kind }) => Math.abs(x) < 2.5 && !isTree({ kind } as FurnitureItem));
+    expect(set.length).toBeGreaterThan(5);
+    for (const { x, y } of set) expect(y).toBeCloseTo(heightAt(x), 1);
+  });
+
   it('fills a park with groves and leaves lawns between them', () => {
     const trees = wide.filter((item) => inPark(item) && isTree(item));
     for (const { x, y, z } of trees) {

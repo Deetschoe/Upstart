@@ -43,7 +43,7 @@ describe('plantYards', () => {
     for (const { x, y, z } of trees) {
       expect(y).toBeCloseTo(5);
       expect(z).toBeLessThan(60);
-      expect(x > 78 && x < 122 && z > 18 && z < 22).toBe(false);
+      expect(x > 78 && x < 122 && z > 18 && z < 42).toBe(false);
     }
   });
 });

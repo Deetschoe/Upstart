@@ -483,21 +483,28 @@ export function planFurniture(
       put(SF_FURNITURE.lamp, spot, spot.toRoadRad);
     },
   );
+  // Beside a path the lawn has its own slope, so what stands there is set down on it at the end.
+  const onLawn = new Set<FurnitureItem>();
+  const putOnLawn = (kind: number, { x, y, z, toRoadRad }: KerbSpot): void => {
+    const item = { kind, x, y, z, headingRad: toRoadRad };
+    standing.add(item);
+    onLawn.add(item);
+  };
   // Paths have no pools painted along them, but a park with no lamp in it is no place to walk.
   along('path', { from: 'behind', everyM: 36, leftM: 12, rightM: null, outM: -0.05 }, (edge) => {
     const spot = steppedOff(edge, 0.55);
     if (inAlamoSquare(spot.x, spot.z)) return;
     if (!isFree(spot.x, spot.z, 0.15, 1.5) || site.has(spot.x, spot.z, 0.2, PATH)) return;
     if (standing.near(spot.x, spot.z, 22, isLamp)) return;
-    put(SF_FURNITURE.lamp, spot, spot.toRoadRad);
+    putOnLawn(SF_FURNITURE.lamp, spot);
   });
   along('path', { from: 'behind', everyM: 28, leftM: 8, rightM: 22, outM: -0.05 }, (edge) => {
     const spot = steppedOff(edge, 0.9);
     if (inAlamoSquare(spot.x, spot.z)) return;
     if (!isFree(spot.x, spot.z, 0.7, 1.5) || site.has(spot.x, spot.z, 0.45, PATH)) return;
     if (standing.near(spot.x, spot.z, 9)) return;
-    if (chanceAt(spot.x, spot.z, 11) < 0.75) put(SF_FURNITURE.bench, spot, spot.toRoadRad);
-    else put(SF_FURNITURE.bin, spot, spot.toRoadRad);
+    if (chanceAt(spot.x, spot.z, 11) < 0.75) putOnLawn(SF_FURNITURE.bench, spot);
+    else putOnLawn(SF_FURNITURE.bin, spot);
   });
 
   // The rest of a pavement. Bins stand by the shops, benches and planters where it is wide.
@@ -545,7 +552,12 @@ export function planFurniture(
     if (!isFree(x, z, inPark ? 0.4 : 0.9, inPark ? 3.2 : 2) || isMapped(x, z)) continue;
     standing.add({ kind, x, y, z, headingRad });
   }
-  return standing.items;
+  const laid = new Map(
+    settle(city, [...onLawn]).map((item) => [`${String(item.x)} ${String(item.z)}`, item]),
+  );
+  return standing.items.map((item) =>
+    onLawn.has(item) ? (laid.get(`${String(item.x)} ${String(item.z)}`) ?? item) : item,
+  );
 }
 
 const isLamp = (kind: number): boolean => kind === SF_FURNITURE.lamp;
