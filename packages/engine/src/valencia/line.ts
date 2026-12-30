@@ -8,18 +8,22 @@
 
 export type Doing = 'waits' | 'looks' | 'marvels' | 'talks' | 'strolls';
 
-export interface Waiting {
+/** Somebody on their feet. */
+export interface Walker {
   u: number;
   v: number;
   /** The way they look, along the plan. */
   du: number;
   dv: number;
-  doing: Doing;
-  /** Seconds they have been doing it. */
-  forS: number;
   /** Metres walked, for their legs. */
   walkedM: number;
   isWalking: boolean;
+}
+
+export interface Waiting extends Walker {
+  doing: Doing;
+  /** Seconds they have been doing it. */
+  forS: number;
   /** Which way along their way off the street, while they stroll. */
   leg: number;
   /** Where they stand and talk. */
@@ -47,7 +51,7 @@ export interface LineRules {
 
 export const LOOK_S = 5.4;
 const MARVEL_S = 2.8;
-const WALK_MPS = 1.2;
+export const WALK_MPS = 1.2;
 /** The player may stand this far from their place before it is somebody else's. */
 export const LOST_M = 2;
 /** They are not made to wait for whoever is behind them, nor whoever is behind them for ever. */
@@ -72,6 +76,34 @@ export interface Line {
   /** Out of the line, or away from the telescope. */
   leave(): void;
   step(deltaS: number, player: Spot | null): void;
+}
+
+/** Turns somebody that way, as quickly as people turn. */
+export function face(one: Walker, du: number, dv: number, deltaS: number): void {
+  const now = Math.atan2(one.du, one.dv);
+  const want = Math.atan2(du, dv);
+  const by = Math.atan2(Math.sin(want - now), Math.cos(want - now));
+  const next = now + by * Math.min(1, deltaS * 6);
+  one.du = Math.sin(next);
+  one.dv = Math.cos(next);
+}
+
+/** @returns Whether they are there. */
+export function go(one: Walker, to: Spot, deltaS: number, isBackwards = false): boolean {
+  const [du, dv] = [to.u - one.u, to.v - one.v];
+  const far = Math.hypot(du, dv);
+  if (far < 0.03) {
+    one.isWalking = false;
+    return true;
+  }
+  const by = Math.min(far, WALK_MPS * deltaS * (isBackwards ? 0.6 : 1));
+  one.u += (du / far) * by;
+  one.v += (dv / far) * by;
+  one.walkedM += isBackwards ? -by : by;
+  one.isWalking = true;
+  // A step to the side is taken looking the way they were.
+  if (!isBackwards && far > 0.25) face(one, du, dv, deltaS);
+  return false;
 }
 
 export function createLine(count: number, rules: LineRules): Line {
@@ -109,33 +141,6 @@ export function createLine(count: number, rules: LineRules): Line {
   let viewer: number | null = null;
   let turnS = 0;
   let isThere = false;
-
-  function face(one: Waiting, du: number, dv: number, deltaS: number): void {
-    const now = Math.atan2(one.du, one.dv);
-    const want = Math.atan2(du, dv);
-    const by = Math.atan2(Math.sin(want - now), Math.cos(want - now));
-    const next = now + by * Math.min(1, deltaS * 6);
-    one.du = Math.sin(next);
-    one.dv = Math.cos(next);
-  }
-
-  /** @returns Whether they are there. */
-  function go(one: Waiting, to: Spot, deltaS: number, isBackwards = false): boolean {
-    const [du, dv] = [to.u - one.u, to.v - one.v];
-    const far = Math.hypot(du, dv);
-    if (far < 0.03) {
-      one.isWalking = false;
-      return true;
-    }
-    const by = Math.min(far, WALK_MPS * deltaS * (isBackwards ? 0.6 : 1));
-    one.u += (du / far) * by;
-    one.v += (dv / far) * by;
-    one.walkedM += isBackwards ? -by : by;
-    one.isWalking = true;
-    // A step to the side is taken looking the way they were.
-    if (!isBackwards && far > 0.25) face(one, du, dv, deltaS);
-    return false;
-  }
 
   function start(one: Waiting, doing: Doing): void {
     one.doing = doing;

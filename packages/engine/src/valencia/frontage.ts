@@ -4,9 +4,10 @@ import type { House, Place } from '../district/place.js';
 import { outlined, facingOut } from '../sights/shapes.js';
 import type { Blocker } from '../world/blockers.js';
 
+import { CORNER, CORNER_WIDE_M, cornerWall, isCorner } from './corner.js';
 import { shopLots } from './fronts.js';
 import { OUT_M } from './shopfront.js';
-import type { Shop } from './shops.js';
+import { CREAMERY, type Shop } from './shops.js';
 
 export interface Frontage {
   readonly shop: Shop;
@@ -38,12 +39,22 @@ export function frontageOf({ lot, corners, floorY, topY }: House, shop: Shop): F
   });
 }
 
+/** The one shop that is not on Valencia Street. */
+function onTheCorner(house: House): Frontage | null {
+  const wall = isCorner(house.lot) ? cornerWall(house) : null;
+  if (wall === null) return null;
+  const { floorY, topY } = house;
+  return Object.freeze({
+    shop: CREAMERY, wide: CORNER_WIDE_M, ...wall, y: floorY, v: CORNER.v, high: topY - floorY,
+  }); // prettier-ignore
+}
+
 /** From north to south. */
 export function frontagesOf(place: Place): readonly Frontage[] {
   const found: Frontage[] = [];
   for (const house of place.houses) {
     const shop = shopLots().get(house.lot);
-    const one = shop === undefined ? null : frontageOf(house, shop);
+    const one = shop === undefined ? onTheCorner(house) : frontageOf(house, shop);
     if (one !== null) found.push(one);
   }
   return Object.freeze(found.sort((p, q) => p.v - q.v));

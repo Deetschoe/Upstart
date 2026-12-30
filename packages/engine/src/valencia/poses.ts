@@ -73,6 +73,30 @@ export function hold(pose: Pose, t: number, seed: number): void {
   pose.look *= 1 - sip;
 }
 
+/** An ice cream in the right hand, up to the mouth again before it runs. */
+export function lick(pose: Pose, t: number, seed: number): void {
+  const up = smooth(everySo(t + seed * 1.7, 3.4 + (seed % 5) * 0.35, 0.5));
+  pose.right.fore = 0.35 + up * 0.7;
+  pose.right.bend = 1.3 + up * 0.8;
+  pose.right.turn = 0.3 + up * 0.35;
+  pose.right.out = 0;
+  pose.look *= 1 - up;
+  pose.up += up * (0.02 + Math.sin(t * 7 + seed) * 0.05);
+}
+
+/** Come on, go through: a step back, and an arm out along the way. */
+export function wave(pose: Pose, t: number, much: number, isLeft: boolean): void {
+  const how = smooth(much);
+  const arm = isLeft ? pose.left : pose.right;
+  pose.look *= 1 - how;
+  pose.up += how * 0.08;
+  pose.lean += how * 0.07;
+  pose.twist += how * (isLeft ? 0.12 : -0.12);
+  arm.out += how * (0.95 + Math.sin(t * 3.4) * 0.16);
+  arm.fore += how * (0.45 + Math.sin(t * 3.4) * 0.12);
+  arm.bend += how * (0.35 - Math.sin(t * 3.4) * 0.2);
+}
+
 /** Hands that help with the telling. `much` is 0 while the other one has the word. */
 export function tell(pose: Pose, t: number, seed: number, much: number): void {
   if (much <= 0) return;

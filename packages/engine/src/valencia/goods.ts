@@ -6,6 +6,7 @@
  * {@link OUT_M} of depth to lay things out in.
  */
 
+import { FLAVOURS } from '../places/eateries/flavours.js';
 import { dice } from '../places/sheet.js';
 import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
 import { ball, lathe, strut } from '../sights/shapes.js';
@@ -560,6 +561,19 @@ const icecream: Dress = (b, w) => {
     ball(b, x, (n % 2 === 0 ? 0.73 : 0.57) + 0.12, 0.27, [0.025, 0.025, 0.025], paint(0xc8322f), 6, 4); // prettier-ignore
   });
 };
+/** The big cones of the shop round the corner, in what it really scoops. */
+const scoops: Dress = (b, w) => {
+  spread(w, 0.44, (x, n) => {
+    const [low, high] = [FLAVOURS[(n * 4 + 1) % FLAVOURS.length], FLAVOURS[(n * 5) % FLAVOURS.length]]; // prettier-ignore
+    if (low === undefined || high === undefined) return;
+    lathe(b, x, 0.02, 0.27, [[0.02, 0.1], [0.105, 0.46]], paint(0xd9a45a), 9); // prettier-ignore
+    strut(b, [x, 0, 0.27], [x, 0.12, 0.27], 0.03, paint(0xffffff));
+    b.tin(x, 0, 0.27, 0.09, 0.09, 0.015, paint(0xffffff), { sides: 9 });
+    ball(b, x, 0.53, 0.27, [0.125, 0.115, 0.125], paint(low.scoop), 9, 6);
+    ball(b, x, 0.53, 0.29, [0.127, 0.02, 0.112], paint(low.swirl), 9, 4);
+    if (n % 3 !== 1) ball(b, x, 0.7, 0.27, [0.105, 0.1, 0.105], paint(high.scoop), 9, 6);
+  });
+};
 const cats: Dress = (b, w, roll) => {
   const coats = [0x3a3431, 0xd98a3e, 0xe9e2d4, 0x8a8580, 0xb98a5c];
   const cat = (x: number, y: number, z: number, hex: number, isUp: boolean): void => {
@@ -891,7 +905,7 @@ const nothing: Dress = () => undefined;
 const DRESSED: Readonly<Record<Goods, Dress>> = Object.freeze({
   bags, bar, bikes, biryani: biryanis, books, bread, burritos, cards, cats, chocolate, clothes,
   coffee, curios, curry: curries, dosa: dosas, dumplings, eyewear, film: nothing, hardware, homeware, icecream, knives,
-  market, music: posters, pirate, pizza: diner, plants, records, sandwiches, scent, shoes,
+  market, music: posters, pirate, pizza: diner, plants, records, sandwiches, scent, scoops, shoes,
   stage: posters, tacos, tea, zines,
 }); // prettier-ignore
 

@@ -200,6 +200,24 @@ const ROOMS: readonly (readonly [readonly Goods[], Paint])[] = Object.freeze([
   [['music', 'stage'], curtain('#7c1f2c', 'rgba(255,220,150,0.55)')],
 ] as const); // prettier-ignore
 
+/** Behind the windows of the ice cream on the corner, and always somebody at the case. */
+export const SCOOPS: Paint = room(17, { wall: '#ffd9d2', floor: '#e9b9a0', lamp: '#fff6df', shelf: '#ffffff', rows: 1, counter: '#fff4e4',
+  things: ['#3f7d4b', '#f6d36b', '#8e6bbf', '#ffffff', '#e04b60'],
+  extra: (c, w, h) => {
+    ['#8e6bbf', '#f4e3b2', '#6f6a68', '#a9c97a', '#f29a4a', '#caa27a', '#ffffff', '#e77c8e'].forEach((scoop, n) => { disc(c, scoop, w * 0.24 + n * 9.4, h * 0.62, 4.4, 0.6); });
+    // The picture is drawn out over the whole front, so they are thin here to be people there.
+    const slim = (x: number, y: number, skin: string, coat: string, hair: string, size: number): void => {
+      c.save();
+      c.translate(x, 0);
+      c.scale(0.5, 1);
+      someone(c, 0, y, skin, coat, hair, size);
+      c.restore();
+    };
+    slim(w * 0.36, h * 0.44, '#c98f66', '#e04b60', '#16110f', 0.95);
+    slim(w * 0.64, h * 0.44, '#8d5636', '#e04b60', '#1c1614', 0.95);
+    [['#7a4d33', '#4d8fc7'], ['#e3b088', '#f0c445'], ['#a86f48', '#3f7d4b'], ['#e8c4a2', '#2b2f33'], ['#6e3f28', '#e9e6dc'], ['#d9a27a', '#7d5ba6'], ['#8d5636', '#e88f4a']].forEach(([skin, coat], n) => { slim(w * (0.07 + n * 0.143), h * (0.56 + (n % 3) * 0.02), skin ?? '#a86f48', coat ?? '#2b2f33', n % 2 === 0 ? '#231a16' : '#5a3a24', 1.05); });
+  } }); // prettier-ignore
+
 export const BACKDROPS: readonly Paint[] = Object.freeze(ROOMS.map(([, paint]) => paint));
 export const backdropOf = (goods: Goods): number =>
   Math.max(0, ROOMS.findIndex(([who]) => who.includes(goods))); // prettier-ignore

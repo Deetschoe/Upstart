@@ -69,6 +69,17 @@ const cone: Draw = (c, ink, ground) => {
   line(c, ground, 2.5, [59, 53], [45, 72]);
   line(c, ground, 2.5, [34, 50], [66, 50]);
 };
+/** Two scoops on one cone, and one of them on its way down. */
+const tower: Draw = (c, ink, ground) => {
+  shape(c, ink, [35, 53], [65, 53], [50, 91]);
+  disc(c, ink, 50, 42, 17);
+  disc(c, ink, 50, 21, 13);
+  pill(c, ink, 59, 42, 7, 19, 3.5);
+  line(c, ground, 2.5, [34, 53], [66, 53]);
+  line(c, ground, 2.5, [42, 55], [55, 76]);
+  line(c, ground, 2.5, [58, 55], [45, 76]);
+  line(c, ground, 2.5, [39, 31], [50, 34], [61, 31]);
+};
 const leaf: Draw = (c, ink) => {
   for (const [turn, long] of [
     [-0.9, 26],
@@ -227,6 +238,7 @@ const DRAWN: Readonly<Record<Goods, Draw>> = Object.freeze({
     pill(c, ink, 34, 76, 32, 7, 3);
   },
   icecream: cone,
+  scoops: tower,
   knives: (c, ink) => {
     c.save();
     c.translate(50, 50);

@@ -22,6 +22,7 @@ import { deckOf, drawParklet, parklets } from './parklets.js';
 import { rampOf, type House, type Place } from './place.js';
 import { palmTree, planeTree, streetTree } from './planting.js';
 import { nameOver } from './shop-names.js';
+import { CORNER_HEX, isCorner } from '../valencia/corner.js';
 import { isBeforeDoor, isTaken } from '../valencia/fronts.js';
 
 export const TILE_COLS = 3;
@@ -402,7 +403,8 @@ const MURAL = 9;
 
 function walls(shape: Shape, house: House): void {
   const { lot, corners, baseY, topY, floorY } = house;
-  const { colour, seed, use } = lot;
+  const { seed, use } = lot;
+  const colour = isCorner(lot) ? CORNER_HEX : lot.colour;
   const [a, b, c, d] = corners;
   if (a === undefined || b === undefined || c === undefined || d === undefined) return;
   const face = use === 'shop' ? SKIN.shop : SKIN.home;
@@ -486,7 +488,8 @@ function bays(
   { lot, topY, floorY }: House,
   at: (along: number, out: number) => readonly [number, number],
 ): void {
-  const { seed, colour } = lot;
+  const { seed } = lot;
+  const colour = isCorner(lot) ? CORNER_HEX : lot.colour;
   const run = lot.wide;
   const top = topY - floorY;
   const parapet = Math.min(0.95, top * 0.2);

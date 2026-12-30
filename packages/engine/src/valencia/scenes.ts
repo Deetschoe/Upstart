@@ -404,7 +404,7 @@ function stroll(u: number, from: number, to: number, seed: number): Scene {
 }
 
 /** Two small yaps, pleased. */
-const yap = (): Float32Array =>
+export const yap = (): Float32Array =>
   sound('valencia-yap', 0.42, () => {
     let turn = 0;
     return (t) => {

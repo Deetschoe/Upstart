@@ -196,8 +196,15 @@ in the street, from OpenStreetMap and the city's register of businesses; `fronta
 stands on. `shopfront.ts` builds the fronts, one mesh for each two blocks, and `goods.ts` a window full of what
 is sold, only for the few that are close. No sign copies one: the lettering is `lettering.ts`. Everybody
 out there is one mesh, `folk.ts`, written piece by piece as they move; `scenes.ts` says who does what and when.
-All of it is painted with the shared `sights` material. The two rooms are in `places/eateries/`, and
+All of it is painted with the shared `sights` material. The rooms are in `places/eateries/`, and
 `valencia/indoors.ts` is who works and sits in them.
+
+**Garden Creamery is always full.** It stands at 20th and Lexington, so its front goes round the corner
+(`valencia/round.ts`). `valencia/queue.ts` is a line that never ends and may bend: only where everybody is, and
+nothing about how they look. `creamery.ts` runs it on the pavement and `scoops-room.ts` in the room. The line
+outside is a scene with `isOn: () => true`, in the crowd's own mesh, seen from Valencia. A ware with `eatenHere`
+is never in the bag: it goes to the hand (`places/eateries/cone.ts`). The flavours are one list, `flavours.ts`;
+the case, the menu, the icons and the cones in the street are all coloured from it.
 
 A layer that puts something down in the road for a while marks it `isSetDown` in `collectMovers`. Traffic goes
 round that at once, and does not wait for it as it does for somebody on foot.

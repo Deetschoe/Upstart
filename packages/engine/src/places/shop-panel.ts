@@ -1,9 +1,10 @@
 /** The counter: a list, a price, and somebody's opinion of what you picked. */
 
-import { itemPicture } from '../hud/item-art.js';
+import { itemPicture, type Drawing } from '../hud/item-art.js';
 import { CAN_DOLLARS } from '../gameplay/wallet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { GARMENTS, isWorn, putOn, takeOff, type Garment, type Ware } from './catalogue.js';
+import { scoopOf, type Vessel } from './eateries/flavours.js';
 import { el, keyHint, openPanel, type PlacePanel } from './panel.js';
 import type { RoomPlan } from './room-kit.js';
 import type { Wardrobe } from './wardrobe.js';
@@ -60,16 +61,21 @@ export function createShopPanel(options: ShopPanelOptions): PlacePanel {
 
   const sell = (ware: Ware): void => {
     // There is always room for a latte: with a full bag it is drunk at the counter.
-    if (inventory.full && ware.latte !== true) {
+    if (inventory.full && ware.latte !== true && ware.eatenHere !== true) {
       say('Your bag is full. Eat something.', 'bad');
     } else if (!wallet.spend(ware.price)) {
       say(`That is $${String(ware.price - wallet.dollars)} past your runway.`, 'bad');
     } else {
-      if (!inventory.full) inventory.add(ware.item);
-      if (mixer.cue('till')) mixer.cue('bagged', { delayS: 0.5 });
-      else mixer.play('placeItem', { rate: 1.25 });
+      if (!inventory.full && ware.eatenHere !== true) inventory.add(ware.item);
+      if (mixer.cue('till')) {
+        if (ware.eatenHere !== true) mixer.cue('bagged', { delayS: 0.5 });
+      } else mixer.play('placeItem', { rate: 1.25 });
       host.emit({ kind: 'buy', item: ware.item, place });
       options.onSold?.(ware);
+      if (ware.eatenHere === true) {
+        options.onClose();
+        return;
+      }
       if (ware.latte === true) say('One latte. Any free chair is yours for the laptop.', 'good');
       else say(`${ware.name}, in the bag.`, 'good');
     }
@@ -163,12 +169,41 @@ export function createShopPanel(options: ShopPanelOptions): PlacePanel {
         art,
       ).addEventListener('click', handIn);
     }
+    const scoops = plan.menu.some(({ art }) => scoopOf(art) !== null);
+    let vessel: Vessel = 'cone';
+    /** As it is on the menu, or the same in a cup. */
+    const pictureOf = ({ art, item }: Ware): Drawing => {
+      const scoop = scoopOf(art);
+      return scoop === null ? (art ?? item) : `${vessel}-${scoop.flavour.id}`;
+    };
+    if (scoops) {
+      const art = el('i');
+      const button = row('', '', '', art);
+      const [name, line] = [button.querySelector('b'), button.querySelector('span')];
+      const show = (): void => {
+        const isCone = vessel === 'cone';
+        art.style.backgroundImage = itemPicture(`${vessel}-haupia`);
+        if (name !== null) name.textContent = isCone ? 'In a cone' : 'In a cup';
+        if (line !== null) line.textContent = isCone ? 'Or in a cup.' : 'Or in a cone.';
+        for (const again of refreshers) again();
+      };
+      button.addEventListener('click', () => {
+        vessel = vessel === 'cone' ? 'cup' : 'cone';
+        haptics.play('menuMove');
+        show();
+      });
+      show();
+    }
     for (const ware of plan.menu) {
       const art = el('i');
-      art.style.backgroundImage = itemPicture(ware.art ?? ware.item);
+      const draw = (): void => {
+        art.style.backgroundImage = itemPicture(pictureOf(ware));
+      };
+      refreshers.push(draw);
+      draw();
       const button = row(ware.name, ware.line, `$${String(ware.price)}`, art);
       button.addEventListener('click', () => {
-        sell(ware);
+        sell({ ...ware, art: pictureOf(ware) });
       });
     }
   }

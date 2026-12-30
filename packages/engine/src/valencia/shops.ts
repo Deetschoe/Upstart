@@ -12,7 +12,7 @@ export type Goods =
   | 'bags' | 'bar' | 'bikes' | 'biryani' | 'books' | 'bread' | 'burritos' | 'cards' | 'cats'
   | 'chocolate' | 'clothes' | 'coffee' | 'curios' | 'curry' | 'dosa' | 'dumplings' | 'eyewear'
   | 'film' | 'hardware' | 'homeware' | 'icecream' | 'knives' | 'market' | 'music' | 'pirate' | 'pizza' | 'plants'
-  | 'records' | 'sandwiches' | 'scent' | 'shoes' | 'stage' | 'tacos' | 'tea' | 'zines'; // prettier-ignore
+  | 'records' | 'sandwiches' | 'scent' | 'scoops' | 'shoes' | 'stage' | 'tacos' | 'tea' | 'zines'; // prettier-ignore
 
 /** The hands the signs are lettered in: `lettering.ts`. */
 export type Hand =
@@ -45,7 +45,7 @@ export interface Shop {
   /** Opens a second time, for dinner, after shutting for the afternoon. */
   readonly again?: { readonly open: number; readonly close: number };
   /** A room of the game stands behind this front: its id among the cafés. */
-  readonly room?: 'arizmendi' | 'dumpling-story';
+  readonly room?: 'arizmendi' | 'dumpling-story' | 'garden-creamery';
   /** Two half-timbered gables on the wall over it. */
   readonly gables?: true;
 }
@@ -180,6 +180,16 @@ export const SHOPS: readonly Shop[] = Object.freeze([
   shop(1299, 'Valencia Farmers Market', 'market', [0xe7742f, 0xfaf0d0], [0xffffff, 0x2f7d3f, 'block'],
     cloth('slope', 0xfaf0d0, 0x2f7d3f), 'left', [8, 22]),
 ]); // prettier-ignore
+
+/**
+ * One short block east of Valencia, on the corner of 20th and Lexington, and the reason most
+ * people turn that corner. Its number is of 20th Street, so it is no part of the row, and it never
+ * shuts: there has yet to be an hour without a line.
+ */
+export const CREAMERY: Shop = shop(
+  3566, 'Garden Creamery', 'scoops', [0xe04b60, 0xfff1de], [0xd8344e, 0xfff4e4, 'brush'],
+  null, 'middle', [0, 24], { room: 'garden-creamery', base: 0xc93a51 },
+); // prettier-ignore
 
 /** After two even the bars are shut. */
 export function isOpen({ open, close, again }: Shop, minutes: number): boolean {

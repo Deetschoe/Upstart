@@ -26,7 +26,7 @@ export const BONES = Object.freeze({
 });
 
 export type Hair = 'short' | 'long' | 'bun' | 'curls' | 'bald' | 'beanie' | 'cap';
-export type Holds = 'cup' | 'guitar' | 'phone' | 'bag' | 'loaf';
+export type Holds = 'cup' | 'guitar' | 'phone' | 'bag' | 'loaf' | 'cone';
 
 export interface Clothes {
   readonly skin: number;
@@ -43,6 +43,8 @@ export interface Clothes {
   readonly hat?: number;
   readonly pack?: number;
   readonly holds?: Holds;
+  /** What is in the cone. */
+  readonly scoop?: number;
   readonly glasses?: boolean;
   /** Bare from the elbow down. */
   readonly shortSleeves?: boolean;
@@ -300,6 +302,11 @@ function forearm(b: PlaceBuilder, c: Clothes, holds: Holds | undefined): void {
     strut(b, [0, -0.29, -0.02], [0, -0.29, 0.1], 0.075, paint(0xf4efe4));
     strut(b, [0, -0.29, 0.1], [0, -0.29, 0.112], 0.082, paint(0x3a332c));
     strut(b, [0, -0.29, 0.02], [0, -0.29, 0.06], 0.082, paint(0xb98a56));
+  }
+  if (holds === 'cone') {
+    strut(b, [0, -0.29, -0.07], [0, -0.29, -0.01], 0.026, paint(0xc48a45), 4);
+    strut(b, [0, -0.29, -0.01], [0, -0.29, 0.06], 0.062, paint(0xe0aa62), 4);
+    ball(b, 0, -0.29, 0.098, [0.05, 0.05, 0.055], paint(c.scoop ?? 0xfbf3e4), 7, 5);
   }
   if (holds === 'phone')
     b.box(0, -0.34, 0.03, 0.065, 0.13, 0.012, paint(0x202226), paint(0x9fd0e6));

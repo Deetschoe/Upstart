@@ -32,6 +32,8 @@ import { armInRoom, armUnderLamps } from '../places/room-camera.js';
 import { onFloor, roomWork, type BuiltRoom } from '../places/rooms.js';
 import { createShopPanel } from '../places/shop-panel.js';
 import { createStreetFronts } from '../places/street-fronts.js';
+import { createConeMeal } from '../places/eateries/cone.js';
+import { scoopOf } from '../places/eateries/flavours.js';
 import { createSushiMeal } from '../places/sushi/eating.js';
 import { BAR, isSushi } from '../places/sushi/kinds.js';
 import { createWardrobe } from '../places/wardrobe.js';
@@ -121,6 +123,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
   const fade = createDoorFade(host.container);
   const fronts = createStreetFronts(host);
   const meal = createSushiMeal(host);
+  const cone = createConeMeal(host);
   const indoorWarm = new Color(1, 0.985, 0.96);
 
   let prepared: Prepared | null = null;
@@ -474,6 +477,10 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       onSold: (ware) => {
         if (ware.latte === true) at.latteBought = true;
         if (ware.item === 'sushi' && isSushi(ware.art)) meal.serve(ware.art, dishSpot(at));
+        const scoop = scoopOf(ware.art);
+        if (scoop === null) return;
+        cone.start(`${scoop.vessel}-${scoop.flavour.id}`);
+        host.eat?.();
       },
       onClose: () => {
         panelDone = true;
@@ -679,6 +686,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       }
       lightRoom(frame);
       meal.step(frame);
+      cone.step(frame);
       if (inside !== null) {
         for (const { mesh, part } of inside.moving) mesh.rotation.set(...part.turn(frame.elapsedS));
       }
@@ -752,7 +760,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     },
 
     get hands() {
-      return meal.hands;
+      return meal.hands ?? cone.hands;
     },
 
     get isSittingDown(): boolean {
@@ -778,6 +786,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       closePanel();
       forgetPrepared();
       meal.dispose();
+      cone.stop();
       if (frameNow !== null) lightRoom(frameNow);
       fronts.dispose();
       fade.dispose();
