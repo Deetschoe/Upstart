@@ -2,8 +2,6 @@
 
 import type { WareId } from './wares.js';
 
-const LEAF = '#4d7a35';
-
 const ICONS: Readonly<Record<WareId, string>> = Object.freeze({
   tomato:
     '<ellipse cx="24" cy="28" rx="17" ry="14" fill="#a92a22"/><ellipse cx="17" cy="27" rx="9.5" ry="12" fill="#cf4434"/><ellipse cx="31" cy="27" rx="9.5" ry="12" fill="#c13a2d"/><ellipse cx="24" cy="28" rx="8" ry="12.5" fill="#dd5a41"/><ellipse cx="15" cy="22" rx="3.5" ry="2.3" fill="#ffd9c4"/><path d="M24 17l-9-4 7-1 1-6h3l1 6 7 1-8 4 3 5-5-3-6 3z" fill="#4d7a35"/>',
