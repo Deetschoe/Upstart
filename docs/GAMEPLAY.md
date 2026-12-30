@@ -54,7 +54,9 @@ The Mission is multiplayer, and Online Mode is with friends. Story Mode and the 
 
 ### Friends in Online Mode
 
-**Invite** in the pause menu copies a link. Whoever opens it, up to 8 in all, picks a character and lands on
+**Invite** in the pause menu shows the link in large; pressing it copies it, and **New link** under it makes
+another in its place, which closes the old one to newcomers. The phone has the same card in **Friends**
+(`ui/invite-card.ts`). Whoever opens the link, up to 8 in all, picks a character and lands on
 the pavement beside whoever sent it, even with Online Mode still locked; it is locked again the next time.
 Until somebody is invited there is no connection at all.
 
@@ -64,7 +66,7 @@ Until somebody is invited there is no connection at all.
 - Traffic, jobs, money and your car are your own. A friend cannot get into it or knock you down.
 - Write to one of them, or to everybody, from **Messages** on the phone, or press the bubble beside a
   friend in **Friends**. What is written to one friend reaches nobody else.
-- **Talk** turns the microphone on for friends near you, **New link** closes the old link to newcomers.
+- **Talk** turns the microphone on for friends near you.
 - When the connection goes, one line says so and the city goes on. It comes back by itself.
 
 ---
@@ -719,8 +721,9 @@ number or a bar says it, and the sentence it replaces is kept as an `aria-label`
 screen reader hears. Nothing is taken away from whoever is listening.
 
 - **Paper and ink** (`ui/paper.ts`). Menus, cards, the phone, the map and the dialogue box are one
-  material: a Muni transfer on cream stock, dark ink, a thin printed frame, bridge red for what is next
-  and park green for what is paid. A support queue is a laptop screen, and stays dark.
+  material: a Muni transfer on off-white stock, dark ink, a thin printed frame, bridge red for what is next
+  and park green for what is paid. `PAPER` and `PAPER_SHADE` there are
+  the one place to make every ground warmer, cooler or darker.
 - **One set of drawings** (`ui/icons.ts`). Inline SVG on a 24-unit grid with one stroke width. No font,
   no library, no emoji, no logos.
 - **Keys are drawn** (`ui/key-picture.ts`), and a pad's four symbols have their own colors.
@@ -878,6 +881,11 @@ café or home it is on the doorstep, facing the door, nearly always with the pro
 Whatever you were driving, riding or flying stays behind, and your car comes to a kerb nearby if there
 is one. In Story Mode, the Neighborhood story and the Mission it is not offered, a press on the map moves the
 waypoint, and two presses zoom: getting there is part of the game.
+
+**Nobody stays stuck** (`world/shut-in.ts`), in either mode and without a button. Whoever stands where no
+way leads out, such as a yard between houses, or pushes on for seconds without moving at all, finds
+themselves on the nearest pavement after a blink. It counts as a way out if it can be walked, jumped or
+dropped down, so a roof is not a trap. It never happens in a chase, a room, a vehicle or the air.
 
 **The waypoint** (`world/waypoint.ts`) is shown rather than told, by five things that agree:
 
@@ -1508,7 +1516,7 @@ under the export's road surfaces. Respawning uses the same search from where you
 Flight lands when you descend onto the ground. Carts, pickups, the car, the map and vibration all
 work as in the Mission. Vehicles stop at walls by the same height rule a walker does, and so does
 low flight. The pause menu adds **Bring the car here**, which parks it in the road at the nearest
-kerb, and **Go to the nearest street**. Nothing the player reads there mentions a command.
+kerb. Nothing the player reads there mentions a command.
 
 The export has no water, only a flat sheet where the Bay is. `world/sf-sea.ts` makes the sheet, and
 everything past the edge of the model, waist-deep sea. The lakes outside the model are knee-deep
@@ -1978,6 +1986,7 @@ where the companies on the map come from. What the player does with it:
   a search. A briefcase beside the pay says there is work, and the open row says which. A press sets the waypoint. What a row says about work and pay is
   worked out by `packages/game/src/career/startups.ts` from the rules of hiring themselves.
 - **Camera** takes the picture out of the frame the game has just drawn, so there is no second one.
+  On a controller R2 is the shutter, one picture a pull, and L2 zooms (`input/trigger-pull.ts`).
   It zooms, has four films (`ui/film-looks.ts`) and turns round for a selfie with four poses
   (`character/selfie-pose.ts`). Landmarks are stamped on a picture they are in, the bridge too
   (`world/photo-marks.ts`). **Photos** keeps the last twelve in this browser and nowhere else
@@ -2131,7 +2140,7 @@ opens the shop. If something has been parked at the door meanwhile you come out 
 
 A room is built 120 m under its own front door when you come within 25 m of it, and is only drawn while
 you are in it, so the street above stays loaded. Indoors you cannot fly, get into a car or reach
-anything outside. Dying, a trip or **Go to the nearest street** takes you out. **Bring the car
+anything outside. Dying or a trip takes you out. **Bring the car
 here** is only in the menu outdoors.
 
 The camera stays inside the walls and under the ceiling (`places/room-camera.ts`) and, while you sit, short of lampshades: a

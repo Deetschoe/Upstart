@@ -274,10 +274,13 @@ import { resolveSfWalk, withLaidGround, type SfHeightfield } from '../world/sf-h
 import {
   blockedBy,
   findKerbBeside,
+  findLanding,
   LANDING_REACH_M,
   sfLandAt,
+  type LandingGround,
   type LandSurface,
 } from '../world/sf-landing.js';
+import { CLIMB_M, createStuckWatch, isShutIn } from '../world/shut-in.js';
 import { isSfPond } from '../world/sf-ponds.js';
 import { withSfSea } from '../world/sf-sea.js';
 import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
@@ -1913,13 +1916,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * The character portrait, drawn into the hole in the panel.
    *
    * It has to paint its own background — the hole really is a hole, so without a clear the
-   * street the player is standing in shows through the model. Dark, against a panel that is
-   * now light grey: the window has to read as a recess, and a pale clear colour would make the
-   * portrait a pale rectangle with a pale character in it. This is also the number that used to
-   * be indistinguishable from the panel behind it, back when the panel was near-black — the
-   * portrait was invisible twice over.
+   * street the player is standing in shows through the model. A sky between light and dark:
+   * paler than any hair and darker than any shirt, so that whoever stands there is seen.
    */
-  const previewPass: PreviewPass = createPreviewPass(renderer, 0x1b2029);
+  const previewPass: PreviewPass = createPreviewPass(renderer, 0xa9c3d2);
   const film = createFilm(renderer);
   const looks = createLookSwitch({ renderer, film, scene, camera, sky });
   /** The loaded rig, for the portrait. `null` until the GLB arrives — the screen still opens. */
@@ -3524,6 +3524,52 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       : sfHeightAt(x, z);
   }
 
+  function landingGround(preview: SfPreview, walls: readonly Blocker[]): LandingGround {
+    const isWalled = blockedBy(walls);
+    return {
+      heightAt: sfHeightAt,
+      isSea: (x, z) => landInSf(preview, x, z) === 'sea',
+      surfaceAt: (x, z) => landInSf(preview, x, z),
+      isBlocked: (x, z) => isWalled(x, z) || company.isStoodOn(x, z),
+    };
+  }
+
+  const stuckWatch = createStuckWatch();
+
+  /** Whoever is where there is no way out of finds themselves on the nearest pavement. */
+  function stepRescue(deltaS: number, pushRad: number | null): void {
+    const preview = sfPreview;
+    const { x, y, z } = player.position;
+    // From a chase nobody is lifted out, and a room has a door.
+    if (
+      preview === null ||
+      controller.flying ||
+      wantedStars() > 0 ||
+      held ||
+      layersBusy() ||
+      (layers?.room ?? null) !== null
+    ) {
+      stuckWatch.reset();
+      return;
+    }
+    const says = stuckWatch.step(deltaS, x, z, pushRad);
+    if (says === 'fine') return;
+    if (says === 'ask') {
+      landingBlockers.refresh(x, z);
+      // What can be jumped on or over shuts nobody in.
+      const walls = landingBlockers.list.filter(({ maxY }) => maxY - y > CLIMB_M);
+      if (!isShutIn(landingGround(preview, walls), x, z)) return;
+    }
+    mapTrip.run(() => {
+      if (sfPreview !== preview || health <= 0 || mode !== 'onFoot') return;
+      landingBlockers.refresh(x, z);
+      const spot = findLanding(landingGround(preview, landingBlockers.list), x, z);
+      if (spot === null) return;
+      placePlayer(spot);
+      moveTrashTo(spot.x, spot.z);
+    });
+  }
+
   /**
    * To a place on the map, in the blink of a door. Whatever the player was in or doing stays
    * behind, and the car comes along where there is a kerb for it.
@@ -3543,15 +3589,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         if (preview === null || health <= 0) return;
         const landing = (x: number, z: number): Pose | null => {
           landingBlockers.refresh(x, z);
-          const isWalled = blockedBy(landingBlockers.list);
           return landingFor(
             { ...pin, x, z },
-            {
-              heightAt: sfHeightAt,
-              isSea: (atX, atZ) => landInSf(preview, atX, atZ) === 'sea',
-              surfaceAt: (atX, atZ) => landInSf(preview, atX, atZ),
-              isBlocked: (atX, atZ) => isWalled(atX, atZ) || company.isStoodOn(atX, atZ),
-            },
+            landingGround(preview, landingBlockers.list),
             layers?.arrival('airport') ?? null,
           );
         };
@@ -3881,17 +3921,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         },
       );
     }
-    if (hasPhone && health > 0) {
-      entries.push({
-        id: 'phone',
-        label: 'Phone',
-        description: 'Messages, jobs and the bank',
-        run: () => {
-          openPhone();
-        },
-      });
-    }
-    // Each of these is a way out of a chase, and none of them is running away.
+    // Either is a way out of a chase, and neither of them is running away.
     if (vehicleNet === null && health > 0 && wantedStars() === 0) {
       // From a shop it would be parked in the building overhead, where nobody could reach it.
       const inRoom = (layers?.room ?? null) !== null;
@@ -3917,17 +3947,6 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           description: 'Out of the Mission, to where you began',
           run: () => {
             void travel('city');
-          },
-        });
-      }
-      if (sfPreview !== null) {
-        entries.push({
-          id: 'street',
-          label: 'Go to the nearest street',
-          description: 'For when you are stuck, or on a roof',
-          run: () => {
-            layers?.vacate();
-            arriveInSf({ x: player.position.x, z: player.position.z });
           },
         });
       }
@@ -4657,7 +4676,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   }
 
   /**
-   * The phone, by its key, its tile, the use button or the pause menu. Not over something else
+   * The phone, by its key, its button held, its tile or the use button. Not over something else
    * that is open, nor for somebody who is dead or has left their body to build.
    */
   function openPhone(): void {
@@ -5170,6 +5189,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
       const fallingMps = Math.abs(controller.verticalMps);
       controller.update(deltaS, intent, follow.yawRad);
+      const isPushing = intent.x !== 0 || intent.z !== 0;
+      stepRescue(deltaS, isPushing ? follow.yawRad + Math.atan2(intent.x, intent.z) : null);
       const fogged = controller.speedMps > 0.5 ? fogParts() : null;
       if (fogged !== null) {
         // Their legs go where they look, so it is the look that the fog brings round.
