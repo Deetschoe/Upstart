@@ -5,6 +5,7 @@
  */
 
 import type { Point, Steel } from '../bridge/steel.js';
+import { COAST_SURFACE, coastCode } from '../render/coast-shader.js';
 import type { Blocker } from '../world/blockers.js';
 import { CLIFF_HOUSE, isIn, type Box } from './coast-plan.js';
 import { block, boulder, brokenWall, wallPiece } from './masonry.js';
@@ -62,7 +63,9 @@ function windows(
   const wide = long / bays;
   const face = (s0: number, s1: number, y0: number, y1: number, out: number, hex: number): void =>
     steel.quad(at(s0, y0, out), at(s1, y0, out), at(s1, y1, out), at(s0, y1, out), hex);
-  face(0, long, foot, head, 0, CREAM);
+  steel.of(coastCode(COAST_SURFACE.wall, 0.4), () => {
+    face(0, long, foot, head, 0, CREAM);
+  });
   for (let n = 0; n <= bays; n += 1) {
     const s = Math.min(long - 0.35, Math.max(0.35, n * wide));
     const [l, r] = [s - 0.35, s + 0.35];
@@ -262,13 +265,20 @@ function extras(steel: Steel): Blocker[] {
 }
 
 export function buildCliffHouse(steel: Steel): Blocker[] {
-  cliff(steel);
+  steel.of(coastCode(COAST_SURFACE.rock), () => {
+    cliff(steel);
+  });
   house(steel, body, [5, 8, 5, 9], [[18.2, 20.9], [22.2, 25], [26.6, 31]], [[27.4, 31]], [12, floorY + 6.4], GLASS); // prettier-ignore
   house(steel, wing, [4, 6, 4, 6], [[17, 21.4], [22.4, 25.6], [26.8, 31]], [[28, 30.8]], [11, floorY + 5.8], BLUE); // prettier-ignore
-  const solids = [...extras(steel), ...parapets(steel), ...stairs(steel)];
+  const solids = extras(steel);
+  steel.of(coastCode(COAST_SURFACE.concrete), () => {
+    solids.push(...parapets(steel), ...stairs(steel));
+  });
   camera(steel);
   // The arches the road to the beach goes over are a low wall from above.
-  solids.push(...brokenWall(steel, { from: [-8313, 74], to: [-8285, 121], thick: 0.5, foot: 10, high: 12.2, worn: 0.04, hex: 0xcfc3ab, seed: 4, pieceM: 5 })); // prettier-ignore
+  steel.of(coastCode(COAST_SURFACE.concrete), () => {
+    solids.push(...brokenWall(steel, { from: [-8313, 74], to: [-8285, 121], thick: 0.5, foot: 10, high: 12.2, worn: 0.04, hex: 0xcfc3ab, seed: 4, pieceM: 5 })); // prettier-ignore
+  });
   const { x, z } = obscura;
   const { half, high, thick, doorHalf } = CAMERA;
   const maxY = terraceY + high;

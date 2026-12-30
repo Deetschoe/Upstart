@@ -5,6 +5,7 @@
  */
 
 import type { Point, Steel } from '../bridge/steel.js';
+import { COAST_SURFACE, coastCode } from '../render/coast-shader.js';
 import type { Building } from '../sights/scene.js';
 import type { Blocker } from '../world/blockers.js';
 import { DUNES_Z, shoreAt } from './coast-plan.js';
@@ -15,7 +16,9 @@ import { LANE_M, roadX } from './park-road.js';
 type GroundAt = (x: number, z: number) => number;
 
 const WALL = Object.freeze({ fromZ: 300, toZ: 1634, panelM: 7, thick: 0.55, gapEvery: 8 });
-const CONCRETE = 0xc9bfae;
+const CONCRETE = 0xc2bbad;
+const BARE = coastCode(COAST_SURFACE.concrete);
+const WORN = coastCode(COAST_SURFACE.concrete, 0.32);
 /** How far from the water it runs, for places along it. */
 const wallX = (z: number): number => {
   const inland =
@@ -153,15 +156,21 @@ function* seaWall(steel: Steel, groundAt: GroundAt, solids: Blocker[]): Building
         [x1, z1, t1],
       ] as const) {
         // prettier-ignore
+        steel.of(BARE, () => {
         solids.push(wallPiece(steel, [x, z - 0.45], [x, z + 0.45], 0.9, foot, [t + 0.35, t + 0.35], CONCRETE)); // prettier-ignore
         wallPiece(steel, [x, z - 0.55], [x, z + 0.55], 1.1, t + 0.35, [t + 0.5, t + 0.5], shade(CONCRETE, 1.08)); // prettier-ignore
+        });
       }
       if (isGap) continue;
     }
-    const tint = shade(CONCRETE, 0.92 + chance(n) * 0.12);
-    solids.push(wallPiece(steel, [x0, z0], [x1, z1], WALL.thick, foot, [t0, t1], tint));
-    // The rounded head that throws the waves back.
-    wallPiece(steel, [x0 - 0.12, z0], [x1 - 0.12, z1], WALL.thick + 0.24, Math.min(t0, t1) - 0.16, [t0 + 0.02, t1 + 0.02], shade(tint, 1.06)); // prettier-ignore
+    const tint = shade(CONCRETE, 0.94 + chance(n) * 0.06);
+    steel.of(WORN, () => {
+      solids.push(
+        wallPiece(steel, [x0, z0], [x1, z1], WALL.thick, foot, [t0, t1], tint, ['a', 'b', 'top']),
+      );
+      // The rounded head that throws the waves back.
+      wallPiece(steel, [x0 - 0.12, z0], [x1 - 0.12, z1], WALL.thick + 0.24, [t0 - 0.16, t1 - 0.16], [t0 + 0.02, t1 + 0.02], shade(tint, 1.06), ['a', 'b']); // prettier-ignore
+    });
     if (chance(n * 3 + 2) < 0.14) continue;
     // From the sand at the foot of it to under the head, on the side of the ocean.
     const long = Math.hypot(x1 - x0, z1 - z0);
@@ -276,7 +285,9 @@ function paintedRoad(steel: Steel, z: number, seed: number, groundAt: GroundAt):
     for (let k = 0; k < 16; k += 1) {
       const [a, b] = [(k / 16) * Math.PI * 2, ((k + 1) / 16) * Math.PI * 2];
       if (ring % 2 === 1 && k % 2 === 0) continue;
-      steel.quad(on(r0, b), on(r1, b), on(r1, a), on(r0, a), inks[(ring + seed) % 5]!);
+      const ink = inks[(ring + seed) % 5]!;
+      if (ring === 0) steel.tri(on(0, a), on(r1, b), on(r1, a), ink);
+      else steel.quad(on(r0, b), on(r1, b), on(r1, a), on(r0, a), ink);
     }
   }
 }
@@ -325,7 +336,9 @@ export function* beachFront(steel: Steel, groundAt: GroundAt): Building<Blocker[
   // Where the cars have to turn off: big stones across the road.
   for (let k = -3; k <= 3; k += 1) {
     const [x, z] = [roadX(DUNES_Z.from) + k * 2.9, DUNES_Z.from - 4];
-    boulder(steel, [x, groundAt(x, z) - 0.1, z], 0.75, 0.9, 0xa59a88, k + 5);
+    steel.of(BARE, () => {
+      boulder(steel, [x, groundAt(x, z) - 0.1, z], 0.75, 0.9, 0xa59a88, k + 5);
+    });
     solids.push({ minX: x - 0.55, maxX: x + 0.55, minZ: z - 0.55, maxZ: z + 0.55, maxY: groundAt(x, z) + 0.9 }); // prettier-ignore
   }
   return solids;

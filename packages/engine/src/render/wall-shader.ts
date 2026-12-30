@@ -14,6 +14,71 @@
  */
 import { SKY_OVER } from './sky-paint.js';
 
+export const DISC_GLSL = /* glsl */ `// A disc with a soft edge a pixel wide.
+float disc(vec2 p, float r, float w) {
+  return 1.0 - smoothstep(r - w, r + w, length(p));
+}
+`;
+
+/** What comes out of a can: fat letters and tags. `coast-shader.ts` sprays with it too. */
+export const SPRAY_GLSL = /* glsl */ `
+// One of those letters: how far p is from the edge of its stroke. k is its place in the word.
+float cityLetter(vec2 p, float k, float pick) {
+  float h = cityHash(vec2(k, pick * 91.0));
+  vec2 q = p - vec2((k - 1.5) * 0.74, 0.08 * sin(k * 2.3 + pick * 9.0));
+  float a = (h - 0.5) * 0.7;
+  q = vec2(q.x + a * q.y, q.y);
+  // Each is a ring or a hook: a stroke bent round a middle that is open or not.
+  vec2 b = abs(q) - vec2(0.12, 0.26);
+  float ring = abs(length(max(b, 0.0)) + min(max(b.x, b.y), 0.0) - 0.1) - 0.13;
+  float form = fract(h * 13.0) * 6.0;
+  float flip = fract(h * 29.0) < 0.5 ? -1.0 : 1.0;
+  if (form < 1.5) {
+    // Open on one side, high or low.
+    ring = max(ring, -max(abs(q.y - (h > 0.5 ? 0.12 : -0.1)) - 0.09, -q.x * flip));
+  } else if (form < 2.5) {
+    // Two hooks back to back, with a bar between them.
+    ring = max(ring, -max(abs(q.y - 0.17 * flip) - 0.06, -q.x));
+    ring = max(ring, -max(abs(q.y + 0.17 * flip) - 0.06, q.x));
+    ring = min(ring, length(vec2(max(abs(q.x) - 0.12, 0.0), q.y)) - 0.11);
+  } else if (form < 3.5) {
+    // A post with two arms.
+    ring = min(length(vec2(q.x + 0.14, max(abs(q.y) - 0.27, 0.0))) - 0.13,
+      abs(q.x * 0.72 - abs(q.y) * 0.72 + 0.03) - 0.11);
+    ring = max(ring, max(abs(q.x) - 0.3, abs(q.y) - 0.42));
+  } else if (form < 4.5) {
+    // Open at the top or the foot.
+    ring = max(ring, -max(abs(q.x) - 0.09, -q.y * flip));
+  }
+  return ring;
+}
+
+// Fat letters nobody can read, filled, outlined and shaded: rounded strokes run together.
+void cityThrowUp(inout vec3 colour, vec2 p, float pick, vec2 w) {
+  if (abs(p.x) > 2.0 || abs(p.y) > 0.95) return;
+  p.y += 0.1 * p.x * (pick - 0.5);
+  float d = min(min(cityLetter(p, 0.0, pick), cityLetter(p, 1.0, pick)),
+    min(cityLetter(p, 2.0, pick), cityLetter(p, 3.0, pick)));
+  float e = max(w.x, w.y);
+  vec3 fill = 0.52 + 0.42 * cos(6.2831 * (fract(pick * 5.0) + vec3(0.0, 0.33, 0.6)));
+  fill = mix(fill, vec3(0.86), 0.55 * smoothstep(-0.1, 0.45, p.y));
+  colour = mix(colour, vec3(0.025, 0.025, 0.05), 0.92 * band(d, -9.0, 0.07, e));
+  colour = mix(colour, fill, 0.94 * band(d, -9.0, 0.0, e));
+}
+
+// One can, one line: a scrawl.
+void cityScrawl(inout vec3 colour, vec2 p, float pick, vec2 w) {
+  if (abs(p.x) > 0.8 || abs(p.y) > 0.5) return;
+  float x = p.x * 9.0 + pick * 40.0;
+  float y = 0.16 * sin(x) + 0.12 * sin(x * 1.7 + 1.0) * sin(x * 0.6);
+  float slope = length(vec2(1.0, 1.44 * cos(x) + 1.3 * cos(x * 1.7 + 1.0)));
+  float line = band(abs(p.y - y) / slope, 0.0, 0.022, max(w.x, w.y)) * band(abs(p.x), 0.0, 0.7, w.x);
+  line = max(line, box(p, vec2(-0.75, -0.36), vec2(0.6 * pick, -0.325), w));
+  vec3 ink = pick < 0.4 ? vec3(0.03) : pick < 0.65 ? vec3(0.5, 0.05, 0.12) : pick < 0.85 ? vec3(0.06, 0.12, 0.42) : vec3(0.8);
+  colour = mix(colour, ink, 0.85 * line);
+}
+`;
+
 export const WALL_GLSL = /* glsl */ `
 // Metres along and up the wall for each metre into it, along the line of sight. Set by cityWall.
 vec2 citySlope = vec2(0.0);
@@ -35,11 +100,7 @@ vec2 citySight(float u) {
   return vec2(dot(ray.xz, t), ray.y) / into;
 }
 
-// A disc with a soft edge a pixel wide.
-float disc(vec2 p, float r, float w) {
-  return 1.0 - smoothstep(r - w, r + w, length(p));
-}
-
+${DISC_GLSL}
 vec3 cityBrick(vec3 colour, vec2 p, vec2 w) {
   vec2 q = p / vec2(0.3, 0.1);
   float row = floor(q.y);
@@ -122,62 +183,7 @@ void cityPosters(inout vec3 colour, float u, float v, float seed, vec2 w) {
   colour = mix(colour * (1.0 - 0.3 * box(p, -half_ - 0.015, half_ + 0.015, w) * step(0.16, pick)), c * 0.8, paper);
 }
 
-// One of those letters: how far p is from the edge of its stroke. k is its place in the word.
-float cityLetter(vec2 p, float k, float pick) {
-  float h = cityHash(vec2(k, pick * 91.0));
-  vec2 q = p - vec2((k - 1.5) * 0.74, 0.08 * sin(k * 2.3 + pick * 9.0));
-  float a = (h - 0.5) * 0.7;
-  q = vec2(q.x + a * q.y, q.y);
-  // Each is a ring or a hook: a stroke bent round a middle that is open or not.
-  vec2 b = abs(q) - vec2(0.12, 0.26);
-  float ring = abs(length(max(b, 0.0)) + min(max(b.x, b.y), 0.0) - 0.1) - 0.13;
-  float form = fract(h * 13.0) * 6.0;
-  float flip = fract(h * 29.0) < 0.5 ? -1.0 : 1.0;
-  if (form < 1.5) {
-    // Open on one side, high or low.
-    ring = max(ring, -max(abs(q.y - (h > 0.5 ? 0.12 : -0.1)) - 0.09, -q.x * flip));
-  } else if (form < 2.5) {
-    // Two hooks back to back, with a bar between them.
-    ring = max(ring, -max(abs(q.y - 0.17 * flip) - 0.06, -q.x));
-    ring = max(ring, -max(abs(q.y + 0.17 * flip) - 0.06, q.x));
-    ring = min(ring, length(vec2(max(abs(q.x) - 0.12, 0.0), q.y)) - 0.11);
-  } else if (form < 3.5) {
-    // A post with two arms.
-    ring = min(length(vec2(q.x + 0.14, max(abs(q.y) - 0.27, 0.0))) - 0.13,
-      abs(q.x * 0.72 - abs(q.y) * 0.72 + 0.03) - 0.11);
-    ring = max(ring, max(abs(q.x) - 0.3, abs(q.y) - 0.42));
-  } else if (form < 4.5) {
-    // Open at the top or the foot.
-    ring = max(ring, -max(abs(q.x) - 0.09, -q.y * flip));
-  }
-  return ring;
-}
-
-// Fat letters nobody can read, filled, outlined and shaded: rounded strokes run together.
-void cityThrowUp(inout vec3 colour, vec2 p, float pick, vec2 w) {
-  if (abs(p.x) > 2.0 || abs(p.y) > 0.95) return;
-  p.y += 0.1 * p.x * (pick - 0.5);
-  float d = min(min(cityLetter(p, 0.0, pick), cityLetter(p, 1.0, pick)),
-    min(cityLetter(p, 2.0, pick), cityLetter(p, 3.0, pick)));
-  float e = max(w.x, w.y);
-  vec3 fill = 0.52 + 0.42 * cos(6.2831 * (fract(pick * 5.0) + vec3(0.0, 0.33, 0.6)));
-  fill = mix(fill, vec3(0.86), 0.55 * smoothstep(-0.1, 0.45, p.y));
-  colour = mix(colour, vec3(0.025, 0.025, 0.05), 0.92 * band(d, -9.0, 0.07, e));
-  colour = mix(colour, fill, 0.94 * band(d, -9.0, 0.0, e));
-}
-
-// One can, one line: a scrawl.
-void cityScrawl(inout vec3 colour, vec2 p, float pick, vec2 w) {
-  if (abs(p.x) > 0.8 || abs(p.y) > 0.5) return;
-  float x = p.x * 9.0 + pick * 40.0;
-  float y = 0.16 * sin(x) + 0.12 * sin(x * 1.7 + 1.0) * sin(x * 0.6);
-  float slope = length(vec2(1.0, 1.44 * cos(x) + 1.3 * cos(x * 1.7 + 1.0)));
-  float line = band(abs(p.y - y) / slope, 0.0, 0.022, max(w.x, w.y)) * band(abs(p.x), 0.0, 0.7, w.x);
-  line = max(line, box(p, vec2(-0.75, -0.36), vec2(0.6 * pick, -0.325), w));
-  vec3 ink = pick < 0.4 ? vec3(0.03) : pick < 0.65 ? vec3(0.5, 0.05, 0.12) : pick < 0.85 ? vec3(0.06, 0.12, 0.42) : vec3(0.8);
-  colour = mix(colour, ink, 0.85 * line);
-}
-
+${SPRAY_GLSL}
 vec3 cityInks(float pick, float which) {
   // Five palettes of three, all of them paint that has been out in the sun for a few summers.
   float k = floor(pick * 5.0);

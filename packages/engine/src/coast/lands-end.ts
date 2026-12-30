@@ -6,6 +6,7 @@
 import { Mesh, type Scene } from 'three';
 
 import { Steel, type Point } from '../bridge/steel.js';
+import { COAST_SURFACE, coastCode } from '../render/coast-shader.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot } from '../sights/scene.js';
 import { playSound, sound } from '../sights/sounds.js';
@@ -68,7 +69,9 @@ export function* landsEndPart(host: WorldHost, _scene: Scene): Building<CoastPar
     const x = mix(a[0], b[0], t) - ((b[2] - a[2]) / long) * off;
     const z = mix(a[2], b[2], t) + ((b[0] - a[0]) / long) * off;
     const r = 0.45 + chance(n + 5) * 0.75;
-    boulder(steel, [x, groundAt(x, z) - 0.3, z], r, r * 0.6 + 0.3, blend(0x4f6231, 0x8c7f4c, chance(n + 8)), n * 7); // prettier-ignore
+    steel.of(coastCode(COAST_SURFACE.scrub, chance(n + 17)), () => {
+      boulder(steel, [x, groundAt(x, z) - 0.3, z], r, r * 0.6 + 0.3, blend(0x4f6231, 0x8c7f4c, chance(n + 8)), n * 7); // prettier-ignore
+    });
   }
   yield;
   labyrinthStones(0.42).forEach(([x, z], n) => {

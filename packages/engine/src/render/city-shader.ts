@@ -199,14 +199,8 @@ if (surfaceB.x > 8.5 && surfaceB.x < 9.5) {
 }
 `;
 
-/** Everything the walls and ground are drawn with. `sf-shader.ts` draws the full city with it too. */
-export const CITY_FRAGMENT_HEAD = /* glsl */ `
-uniform float cityNight;
-${LAMP_FRAGMENT_HEAD}varying vec4 vSurfaceA;
-varying vec4 vSurfaceB;
-varying vec3 vCityPosition;
-varying vec3 vCityRay;
-
+/** Noise, and edges a pixel wide. */
+export const NOISE_GLSL = /* glsl */ `
 float cityHash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
   q += dot(q, q.yzx + 33.33);
@@ -237,7 +231,42 @@ float stripes(float x, float period, float on, float w) {
   float c = abs(fract(x / period) - 0.5) * period;
   return mix(band(c, 0.0, on * 0.5, w) , on / period, smoothstep(0.35, 0.8, w / period));
 }
+`;
 
+/** Needs {@link NOISE_GLSL} and a disc. */
+export const TURF_GLSL = /* glsl */ `
+// Grass that is watered in places. 'colour' is what it is on average.
+void cityTurf(inout vec3 colour, vec2 at, float px) {
+  float mid = 1.0 - smoothstep(0.1, 0.6, px);
+  float near = 1.0 - smoothstep(0.02, 0.09, px);
+  float broad = cityNoise(at * 0.13);
+  colour *= 0.82 + 0.34 * broad;
+  // Dry, not bare: any browner and from a roof a lawn was a map of puddles.
+  colour = mix(colour, vec3(0.27, 0.32, 0.13), 0.3 * smoothstep(0.5, 0.95, cityNoise(at * 0.31 + 8.0)));
+  if (mid <= 0.0) return;
+  colour *= 1.0 + 0.3 * mid * (cityNoise(at * 1.7) - 0.5);
+  if (near <= 0.0) return;
+  // Tufts, and blades within them. Stretching the noise to suggest a lie makes it look woven.
+  float blades = cityNoise(at * 7.0 + 4.0) + 0.9 * cityNoise(mat2(0.8, 0.6, -0.6, 0.8) * at * 29.0) - 0.95;
+  colour *= 1.0 + 0.28 * near * blades;
+  vec2 cell = floor(at / 0.55);
+  float bloom = cityHash(cell + 71.0);
+  if (bloom < 0.1 * smoothstep(0.4, 0.7, broad)) {
+    vec2 q = at - (cell + 0.3 + 0.4 * vec2(fract(bloom * 170.0), fract(bloom * 290.0))) * 0.55;
+    colour = mix(colour, bloom < 0.03 ? vec3(0.8, 0.6, 0.08) : vec3(0.8), near * disc(q, 0.035, px * 0.6));
+  }
+}
+`;
+
+/** Everything the walls and ground are drawn with. `sf-shader.ts` draws the full city with it too. */
+export const CITY_FRAGMENT_HEAD = /* glsl */ `
+uniform float cityNight;
+${LAMP_FRAGMENT_HEAD}varying vec4 vSurfaceA;
+varying vec4 vSurfaceB;
+varying vec3 vCityPosition;
+varying vec3 vCityRay;
+
+${NOISE_GLSL}
 ${STREET_GLSL}
 ${WALL_GLSL}
 // The windows of one storey: x across the bay, y above the floor.
@@ -742,28 +771,7 @@ void cityStreet(inout vec3 colour) {
   }
 }
 
-// Grass that is watered in places. 'colour' is what it is on average.
-void cityTurf(inout vec3 colour, vec2 at, float px) {
-  float mid = 1.0 - smoothstep(0.1, 0.6, px);
-  float near = 1.0 - smoothstep(0.02, 0.09, px);
-  float broad = cityNoise(at * 0.13);
-  colour *= 0.82 + 0.34 * broad;
-  // Dry, not bare: any browner and from a roof a lawn was a map of puddles.
-  colour = mix(colour, vec3(0.27, 0.32, 0.13), 0.3 * smoothstep(0.5, 0.95, cityNoise(at * 0.31 + 8.0)));
-  if (mid <= 0.0) return;
-  colour *= 1.0 + 0.3 * mid * (cityNoise(at * 1.7) - 0.5);
-  if (near <= 0.0) return;
-  // Tufts, and blades within them. Stretching the noise to suggest a lie makes it look woven.
-  float blades = cityNoise(at * 7.0 + 4.0) + 0.9 * cityNoise(mat2(0.8, 0.6, -0.6, 0.8) * at * 29.0) - 0.95;
-  colour *= 1.0 + 0.28 * near * blades;
-  vec2 cell = floor(at / 0.55);
-  float bloom = cityHash(cell + 71.0);
-  if (bloom < 0.1 * smoothstep(0.4, 0.7, broad)) {
-    vec2 q = at - (cell + 0.3 + 0.4 * vec2(fract(bloom * 170.0), fract(bloom * 290.0))) * 0.55;
-    colour = mix(colour, bloom < 0.03 ? vec3(0.8, 0.6, 0.08) : vec3(0.8), near * disc(q, 0.035, px * 0.6));
-  }
-}
-
+${TURF_GLSL}
 void cityGround(inout vec3 colour) {
   vec2 at = vCityPosition.xz;
   float px = max(length(fwidth(at)) * 0.7, 1e-4);

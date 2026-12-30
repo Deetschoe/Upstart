@@ -8,6 +8,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { SF_PARTS } from '../../world/sf-parts.js';
+import { withCoast } from '../coast-shader.js';
 import { withSfDetail } from '../sf-shader.js';
 import { createSurfaces, realFragment, realVertex, stuffOf } from './surfaces.js';
 
@@ -42,6 +43,20 @@ describe('realFragment', () => {
       expect(text).toContain('0.05 * near * crack');
       expect(text).toContain('glow += seen * mirror * wet * 0.35;');
     }
+  });
+});
+
+describe('the coast', () => {
+  it('has its turf coloured like the lawns, and nothing else of the landmarks', () => {
+    const material = withCoast(new MeshLambertMaterial());
+    const stuff = stuffOf(material.customProgramCacheKey());
+    expect(stuff).toBe('coast');
+    const text = realFragment(written(material).fragmentShader, stuff);
+    const lawn = text.indexOf('float lawn = ');
+    expect(lawn).toBeGreaterThan(0);
+    expect(text.lastIndexOf('#ifdef USE_COLOR_ALPHA', lawn)).toBeGreaterThan(
+      text.lastIndexOf('#endif', lawn),
+    );
   });
 });
 

@@ -24,7 +24,7 @@ import { SKY_OVER } from '../sky-paint.js';
 import { LIGHT_GLSL, SHADE_GLSL, SKY_GLSL } from './glsl.js';
 
 /** What a material is made of, as far as wear and gloss go. */
-export type Stuff = 'street' | 'wall' | 'ground' | 'leaves' | 'paint' | 'plain';
+export type Stuff = 'street' | 'wall' | 'ground' | 'leaves' | 'paint' | 'coast' | 'plain';
 
 const STUFF: Readonly<Record<string, Stuff>> = Object.freeze({
   'sf-houses': 'wall',
@@ -35,6 +35,7 @@ const STUFF: Readonly<Record<string, Stuff>> = Object.freeze({
   'sf-places': 'ground',
   'city-detail': 'wall',
   foliage: 'leaves',
+  'coast-paint': 'coast',
   'car-lamps': 'paint',
 });
 
@@ -184,6 +185,11 @@ const WEAR: Readonly<Record<Stuff, string>> = Object.freeze({
   realRough = 0.09 * spray.b + 0.03 * twig.b;
 }
 `,
+  // Its turf has to meet the lawn of the hill beside it. All the rest of it knows its own wear.
+  coast: /* glsl */ `#ifdef USE_COLOR_ALPHA
+{${PLACE}${LAWN}}
+#endif
+`,
   paint: '',
   plain: '',
 });
@@ -287,12 +293,14 @@ export function realFragment(original: string, stuff: Stuff): string {
     `#include <alphamap_fragment>\n${WEAR[stuff]}`,
   );
   // People have to be found at night, and what they walk past is mostly lit windows.
-  const alive = stuff === 'plain' || stuff === 'paint' ? '(1.0 + 1.6 * realNight)' : '1.0';
+  const alive =
+    stuff === 'plain' || stuff === 'coast' || stuff === 'paint' ? '(1.0 + 1.6 * realNight)' : '1.0';
   // The lantern hangs under or beside a crown, and most of its leaves are in the shade of others.
   const leaves = stuff === 'leaves' ? '0.4' : '1.0';
   const lit = LIT.replace('REAL_ALIVE', alive).replaceAll('REAL_LEAVES', leaves);
   text = text.replace('#include <lights_fragment_end>', lit);
-  if (WEAR[stuff] !== '') text = text.replace('#include <normal_fragment_maps>', BUMP);
+  if (WEAR[stuff].includes('realRough'))
+    text = text.replace('#include <normal_fragment_maps>', BUMP);
   if (stuff === 'leaves') {
     text = text.replace('#include <normal_fragment_maps>', CROWN);
     text = text.replace(
