@@ -417,6 +417,9 @@ diffuseColor.rgb *= 1.0 - 0.6 * cityNight * coastLawn;
 
 export function withCoast<T extends Material>(material: T): T {
   material.onBeforeCompile = (shader): void => {
+    // Parts drawn in one batch, each with a colour of its own, have `USE_COLOR_ALPHA` set for them too,
+    // but only in the fragment shader. Whether there is a fourth number is what three says here.
+    if ((shader as { readonly vertexAlphas?: boolean }).vertexAlphas !== true) return;
     shader.uniforms['cityNight'] = CITY_UNIFORMS.night;
     shader.vertexShader = shader.vertexShader
       .replace(

@@ -28,10 +28,18 @@ describe('the surfaces of the coast', () => {
     const material = withCoast(new MeshStandardMaterial());
     const chunks = ['common', 'color_fragment', 'normal_fragment_begin', 'emissivemap_fragment'];
     const fragmentShader = chunks.map((name) => `#include <${name}>`).join('\n');
-    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <project_vertex>', fragmentShader }; // prettier-ignore
+    const shader = { vertexAlphas: true, uniforms: {}, vertexShader: '#include <common>\n#include <project_vertex>', fragmentShader }; // prettier-ignore
     material.onBeforeCompile(shader as never, null as never);
     expect(shader.vertexShader).toContain('vCoastAt =');
     expect(shader.fragmentShader.match(/USE_COLOR_ALPHA/g)!.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('stay out of a batch of parts with a colour each, which has no fourth number', () => {
+    const material = withCoast(new MeshStandardMaterial());
+    const plain = { vertexShader: '#include <common>', fragmentShader: '#include <common>' };
+    const shader = { ...plain, vertexAlphas: false, batchingColor: true, uniforms: {} };
+    material.onBeforeCompile(shader as never, null as never);
+    expect(shader).toMatchObject(plain);
   });
 
   it('cost nothing where nobody asks for them', () => {
