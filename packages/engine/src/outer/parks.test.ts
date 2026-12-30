@@ -4,12 +4,14 @@ import { describe, expect, it } from 'vitest';
 
 import { fogRoundAt } from '../bay/fog.js';
 import { isInRing } from '../ui/map-view.js';
+import { decodeFurniture } from '../world/sf-furniture.js';
+import { isOnTar } from '../world/sf-furniture-plan.js';
 import { decodeSfGround } from '../world/sf-ground.js';
 import { SF_STEP_M } from '../world/sf-heightfield.js';
 import { LANDMARKS } from '../world/sf-sights.js';
 import type { OuterIndex } from './city.js';
 import { DISTRICT_BOX, isInBox, MODEL_BOX, squareAt, squareName } from './ground.js';
-import { ALL_PARKS, OUTER_PARKS } from './parks.js';
+import { ALL_PARKS, isInAPark, OUTER_PARKS } from './parks.js';
 import { coarseHeight } from './height-tiles.js';
 import { wholeGround } from './whole-ground.js';
 
@@ -18,6 +20,8 @@ const read = (name: string): ArrayBuffer => new Uint8Array(readFileSync(new URL(
 
 /** Over the water by more than the waves reach. */
 const DRY_M = 0.5;
+/** Places are rounded in the file, and may fall just over a corner of the kerb: looked for all round. */
+const CORNERS = [-1, 1].flatMap((x) => [-1, 1].map((z) => [x, z] as const));
 
 describe('the parks round the model', () => {
   it('are stood in, and pinned in, and each of them is there once', () => {
@@ -82,3 +86,25 @@ describe.skipIf(!existsSync(new URL('outer/index.json', SF)))('where they are se
     }
   });
 });
+
+describe.skipIf(!existsSync(new URL('outer/index.json', SF)))(
+  'the trees, lamps and benches',
+  () => {
+    it('stand beside the roads through the parks and never in them', async () => {
+      const model = await decodeSfGround(read('ground.bin'));
+      const { isRoad } = await wholeGround(model, (name) => read(`outer/${name}`));
+      const inTheRoad: string[] = [];
+      for (const file of ['furniture.bin', 'outer/furniture.bin']) {
+        const { x, z } = await decodeFurniture(read(file));
+        x.forEach((east, i) => {
+          const south = z[i] ?? 0;
+          if (!isOnTar(isRoad, east, south) || !isInAPark(east, south)) return;
+          if (!CORNERS.every(([dx, dz]) => isOnTar(isRoad, east + dx * 0.4, south + dz * 0.4)))
+            return;
+          inTheRoad.push(`${file} ${east.toFixed(0)}, ${south.toFixed(0)}`);
+        });
+      }
+      expect(inTheRoad).toEqual([]);
+    });
+  },
+);

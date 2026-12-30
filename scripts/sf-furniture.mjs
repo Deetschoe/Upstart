@@ -44,6 +44,7 @@ try {
     { SF_START },
     { CIVIC_CENTER },
     { decodeSfGround },
+    { wholeGround },
     city,
     companies,
   ] = await Promise.all([
@@ -54,6 +55,7 @@ try {
     load('world/sf-arrival.ts'),
     load('civic/plaza-plan.ts'),
     load('world/sf-ground.ts'),
+    load('outer/whole-ground.ts'),
     readCity(ROOT),
     readFile(join(ROOT, 'content/companies/companies.json'), 'utf8').then(JSON.parse),
   ]);
@@ -62,8 +64,12 @@ try {
     ...companies.buildings.map(({ door }) => door),
     ...SF_LANDMARKS.flatMap((landmark) => landmark.doors),
   ];
-  const ground = await readFile(join(ROOT, 'content/sf/ground.bin'));
-  const { isRoad } = await decodeSfGround(new Uint8Array(ground).buffer);
+  const bufferOf = async (name) =>
+    new Uint8Array(await readFile(join(ROOT, 'content/sf', name))).buffer;
+  // With the squares outside: a street along the edge of the model is theirs.
+  const { isRoad } = await wholeGround(await decodeSfGround(await bufferOf('ground.bin')), (name) =>
+    bufferOf(`outer/${name}`),
+  );
   const items = plan
     .planFurniture(city, doors, [SF_START, { x: 634, z: -2258 }], [CIVIC_CENTER])
     .filter(({ x, z }) => !plan.isOnTar(isRoad, x, z));
