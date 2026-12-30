@@ -56,6 +56,7 @@ const SIZES: Readonly<Record<string, readonly [heightM: number, reachM: number]>
   'coit-tower': [64, 25],
   'st-marys-cathedral': [74.5, 55],
   'oracle-park': [45, 160],
+  'chase-center': [38.1, 96],
 });
 
 /** Built like the landmarks, and on the map as part of a park or a square. */

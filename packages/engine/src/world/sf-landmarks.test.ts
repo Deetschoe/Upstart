@@ -1,6 +1,7 @@
 import { BoxGeometry, BufferGeometry, Group, Mesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { SF_LAB_SURFACE } from '../render/sf-lab-shader.js';
 import { SF_LANDMARK_SURFACE, SF_SURFACE } from '../render/sf-shader.js';
 import {
   SF_LANDMARKS,
@@ -96,7 +97,11 @@ describe.each(NAMES)('%s', (name) => {
   });
 
   it('is only made of surfaces the shader knows', () => {
-    const known = new Set<number>([...Object.values(SF_LANDMARK_SURFACE), SF_SURFACE.roof]);
+    const known = new Set<number>([
+      ...Object.values(SF_LANDMARK_SURFACE),
+      ...Object.values(SF_LAB_SURFACE),
+      SF_SURFACE.roof,
+    ]);
     const surface = near.getAttribute('surface');
     for (let i = 0; i < surface.count; i++) {
       expect(known.has(surface.getX(i))).toBe(true);
