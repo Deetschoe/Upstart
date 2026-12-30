@@ -2238,6 +2238,8 @@ the city is open.
 - **Lands End** has a trail under cypresses, two telescopes and a labyrinth, in the middle of which one can lay a stone.
 - **The beach**: throw the stick for a dog, sit by a driftwood fire after dark. The surf is louder the nearer one is.
   South of Lincoln Way the Great Highway is a park with no cars.
+- **Paragliders** soar along the bluffs from Lands End to the dunes in the south, by day and until the sun is down. One of them
+  lands on the beach north of Lincoln Way now and then and runs off again. Whoever comes near gets a wave.
 - Friends in a room each see the hall only if they called it up themselves.
 
 ### The northern shore
