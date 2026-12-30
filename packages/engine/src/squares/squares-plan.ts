@@ -17,7 +17,8 @@ export const KNOWN_HOUSES: readonly {
   { x: 975, z: -1011, highM: 0 },
   { x: 1072, z: -1004, highM: 0 },
   { x: 1061, z: -980, highM: 0 },
-  // The pavilion of Portsmouth Square, too.
+  // The carousel by Howard Street and the pavilion of Portsmouth Square, too.
+  { x: 1499, z: -496, highM: 0 },
   { x: 1201, z: -1796, highM: 0 },
   // In Sue Bierman Park and in Sydney Walton Square nothing stands there.
   { x: 1932, z: -1925, highM: 0 },
@@ -74,8 +75,8 @@ export const PLAZA = Object.freeze({
   woman: [2170.7, -1762.9] as Spot2,
   dubuffet: [2109.3, -1765.6] as Spot2,
   courts: [
-    [2094.3, -1820.7], [2116.8, -1817.8], [2097, -1802.5],
-  ] as readonly Spot2[],
+    [2094.3, -1820.7, -0.2], [2116.8, -1817.8, -0.98], [2097, -1808, -0.2],
+  ] as readonly (readonly [number, number, number])[],
   boules: [
     [2200.2, -1722.6], [2193.5, -1715.6],
   ] as readonly Spot2[],
@@ -99,7 +100,7 @@ export const BIERMAN = Object.freeze({
 export const RINCON = Object.freeze({
   bow: [2564, -1407.4] as Spot2,
   /** How far the bow is turned: it stands along the water. */
-  turnRad: 0.98,
+  turnRad: -1.31,
   mound: [2567.7, -1405, 17, 23] as readonly [number, number, number, number],
 });
 
@@ -215,7 +216,7 @@ export const DRAVES = Object.freeze({
   court: [1102.5, 166.1] as Spot2,
   playground: [1135.2, 195.4] as Spot2,
   garden: [1108.5, 180.6] as Spot2,
-  diamond: [1198.4, 267.9] as Spot2,
+  home: [1198.7, 288.1] as Spot2,
   tables: [
     [1174.3, 211.6], [1163.8, 222.8], [1180.3, 207.2], [1176.3, 197.6], [1181.5, 194.7], [1174.9, 191.5],
   ] as readonly Spot2[],

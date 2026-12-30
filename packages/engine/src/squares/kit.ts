@@ -411,3 +411,51 @@ export function playground(
     }
   });
 }
+
+/** A round or flat tube along a curve that lies in the plane of `x` and `y`: `half` is what it measures there and across. */
+export function tube(
+  b: PlaceBuilder,
+  curve: readonly Spot2[],
+  half: (t: number) => readonly [inPlane: number, across: number],
+  wears: (side: number) => Paint,
+  sides = 8,
+): void {
+  const rings = curve.map(([x, y], i): readonly Point[] => {
+    const [ax, ay] = curve[Math.max(0, i - 1)] ?? [x, y];
+    const [cx, cy] = curve[Math.min(curve.length - 1, i + 1)] ?? [x, y];
+    const long = Math.hypot(cx - ax, cy - ay) || 1;
+    const [nx, ny] = [-(cy - ay) / long, (cx - ax) / long];
+    const [inPlane, across] = half(i / (curve.length - 1));
+    return Array.from({ length: sides }, (_, k): Point => {
+      const a = (k / sides) * Math.PI * 2;
+      const [n, s] = [Math.cos(a) * inPlane, Math.sin(a) * across];
+      return [x + nx * n, y + ny * n, s];
+    });
+  });
+  for (let i = 0; i + 1 < rings.length; i += 1)
+    for (let k = 0; k < sides; k += 1) {
+      const next = (k + 1) % sides;
+      b.quad(rings[i]![k]!, rings[i]![next]!, rings[i + 1]![next]!, rings[i + 1]![k]!, wears(k));
+    }
+}
+
+/** A cage of thin bars round a body of rings, as a drawing on the computer has it. */
+export function cage(
+  b: PlaceBuilder,
+  rings: readonly (readonly [x: number, y: number, z: number, wide: number, deep: number])[],
+  sides: number,
+  thick: number,
+  wears: Paint,
+): void {
+  const point = (i: number, k: number): Point => {
+    const [x, y, z, wide, deep] = rings[i]!;
+    const a = (k / sides) * Math.PI * 2;
+    return [x + Math.sin(a) * wide, y, z + Math.cos(a) * deep];
+  };
+  rings.forEach((_, i) => {
+    for (let k = 0; k < sides; k += 1) {
+      strut(b, point(i, k), point(i, k + 1), thick, wears, 3);
+      if (i + 1 < rings.length) strut(b, point(i, k), point(i + 1, k), thick, wears, 3);
+    }
+  });
+}
