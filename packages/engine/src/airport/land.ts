@@ -37,7 +37,8 @@ type Line = readonly (readonly [number, number])[];
 
 /** x of the shore against z, north to south. */
 export const EAST_COAST: Line = Object.freeze([
-  [3500, 1872], [3450, 2600], [3000, 3500], [3600, 4200], [3829, 5112], [4500, 5600], [4200, 6300],
+  [3500, 1872], [3450, 2600], [3000, 3500], [3600, 4200], [3829, 5112], [3900, 5180], [4050, 5230], [4070, 5330], [4240, 5365], [4255, 5470],
+  [4450, 5505], [4500, 5600], [4200, 6300],
   [3300, 6900], [3150, 7700], [2700, 8200], [2750, 9000], [2700, 9900], [2900, 10900],
   [3000, 11700], [3500, 12500], [3300, 13300], [2650, 13900], [2650, 14800], [3300, 15400],
   [3850, 16300], [4300, 16500], [4480, 17300], [4480, 18550], [3950, 19150], [3850, 19700],
@@ -149,7 +150,9 @@ export function wildHeight(x: number, z: number): number {
   h += (AIRPORT_Y - h) * levelled(x, z);
   const inland = inlandAt(x, z);
   if (inland < 90) h = SEA_FLOOR_Y + (Math.max(h, 1.4) - SEA_FLOOR_Y) * smoothstep(-25, 90, inland);
-  const real = smoothstep(4900, 5100, z) * (1 - smoothstep(5360, 5660, z));
+  // The survey of them ends in the Bay. Drawn out past its last column it was a ridge in the water.
+  const real =
+    smoothstep(4900, 5100, z) * (1 - smoothstep(5360, 5660, z)) * (1 - smoothstep(3880, 4000, x));
   return real > 0 ? h + (foothillAt(x, z) - h) * real : h;
 }
 
