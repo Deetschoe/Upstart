@@ -105,6 +105,10 @@ interface Stand {
 }
 
 const PAVED_M = 1.32;
+const FLAGS = 7;
+const JOINT_M = 0.03;
+/** As grey as the city's own, in both looks. */
+const FLAG_HEXES: readonly number[] = Object.freeze([0xada79f, 0xa49e97, 0xb3ada4]);
 const CRATE_W = 0.98;
 const CRATE_OUT = 0.68;
 const STANDS: readonly Stand[] = Object.freeze([
@@ -122,12 +126,17 @@ const BUCKETS: readonly { readonly along: number; readonly out: number }[] = Obj
 ]);
 
 function pavement(b: PlaceBuilder): void {
-  // His own paving, up to where the city's begins.
-  const [west, east] = [-W / 2, W / 2];
+  // His own flags, up to where the city's begin: the road shows through between them and the wall.
   const at = (x: number, z: number): Point => [x, pavementAt(x) + 0.012, z];
-  b.quad(at(west, PAVED_M), at(east, PAVED_M), at(east, DEEP / 2), at(west, DEEP / 2), {
-    hex: 0xd8d3c8,
-  });
+  const strip = (from: number, to: number, hex: number): void => {
+    b.quad(at(from, PAVED_M), at(to, PAVED_M), at(to, DEEP / 2), at(from, DEEP / 2), { hex });
+  };
+  const flagM = W / FLAGS;
+  for (let n = 0; n < FLAGS; n++) {
+    const from = -W / 2 + n * flagM;
+    strip(from, from + JOINT_M, 0x77716c);
+    strip(from + JOINT_M, from + flagM, FLAG_HEXES[(n * 2) % FLAG_HEXES.length] ?? 0xada79f);
+  }
   STANDS.forEach(({ along, fruit, price }, n) => {
     b.at(along, pavementAt(along), CRATE_OUT, 0, () => {
       // A trestle: two ends and a board.
