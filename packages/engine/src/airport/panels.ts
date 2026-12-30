@@ -59,7 +59,6 @@ const STYLE = `
 .gfa-ray{margin:4px 22px 6px;padding:14px;border-radius:12px;background:#dfe9ea;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .gfa .gfa-thing{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px 7px;border-radius:9px;background:rgba(24,60,80,.08);color:#12313f;text-align:center;font-weight:650;font-size:13.5px}
 .gfa .gfa-thing:hover{background:rgba(24,60,80,.18)}
-.gfa .gfa-thing:focus,.gfa .gfa-thing:focus-visible{outline-color:#0b3a52!important}
 .gfa-thing svg{width:92px;height:60px;display:block}
 .gfa-thing[aria-disabled=true]{opacity:.38}
 .gfa-does{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;padding:4px 22px 6px}
