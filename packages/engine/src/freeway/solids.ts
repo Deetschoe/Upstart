@@ -9,7 +9,7 @@ import {
   EDGE,
   PARAPET,
   ROADS,
-  WALLED_M,
+  isWalled,
   columnHalfM,
   decksAt,
   depthOf,
@@ -47,7 +47,6 @@ type Add = (corners: readonly Corner[], maxY: number, bottomY: number, clearY: n
 
 function wallsOf(road: Road, add: Add): void {
   const { stations } = road;
-  const isWalled = (at: Station): boolean => at.y - at.ground < WALLED_M;
   stations.forEach((a, i) => {
     const b = stations[i + 1];
     const before = stations[i - 1];
@@ -104,18 +103,20 @@ function columnsOf(road: Road, add: Add): void {
 let squares: Map<number, Solid[]> | null = null;
 const keyOf = (cx: number, cz: number): number => (cx + 512) * 4096 + cz + 512;
 
+function sort(into: Map<number, Solid[]>, solid: Solid): void {
+  const { minX, maxX, minZ, maxZ } = solid.blocker;
+  // Once, in the square its middle is in. None is longer than the rim that is asked as well.
+  const key = keyOf(Math.floor((minX + maxX) / 2 / CELL_M), Math.floor((minZ + maxZ) / 2 / CELL_M));
+  const there = into.get(key);
+  if (there === undefined) into.set(key, [solid]);
+  else there.push(solid);
+}
+
 function sorted(): Map<number, Solid[]> {
   if (squares !== null) return squares;
   const made = new Map<number, Solid[]>();
-  const add: Add = (corners, maxY, bottomY, clearY) => {
-    const solid = { blocker: blockerOf(corners, maxY), bottomY, clearY };
-    const { minX, maxX, minZ, maxZ } = solid.blocker;
-    // Once, in the square its middle is in. None is longer than the rim that is asked as well.
-    const key = keyOf(Math.floor((minX + maxX) / 2 / CELL_M), Math.floor((minZ + maxZ) / 2 / CELL_M)); // prettier-ignore
-    const there = made.get(key);
-    if (there === undefined) made.set(key, [solid]);
-    else there.push(solid);
-  };
+  const add: Add = (corners, maxY, bottomY, clearY) =>
+    sort(made, { blocker: blockerOf(corners, maxY), bottomY, clearY });
   for (const road of ROADS) {
     wallsOf(road, add);
     columnsOf(road, add);
@@ -127,6 +128,14 @@ function sorted(): Map<number, Solid[]> {
   }
   squares = made;
   return made;
+}
+
+let more: readonly Solid[] | null = null;
+/** What stands in the lots below, once it is drawn. */
+export function addSolids(solids: readonly Solid[]): void {
+  if (more !== null) return;
+  more = solids;
+  for (const solid of solids) sort(sorted(), solid);
 }
 
 /** Longer than this none of them is, metres. */

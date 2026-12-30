@@ -59,7 +59,7 @@ export function addDecks(spots, pieces, roads, heightAt) {
   for (const road of roads) {
     const [first, last] = [road.stations[0], road.stations.at(-1)];
     for (const end of [first, last]) {
-      let id = null;
+      let id;
       if (end.y - heightAt(end.x, end.z) < FOOT_M) id = footAt(road, end);
       else {
         let best = null;

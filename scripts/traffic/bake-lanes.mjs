@@ -783,7 +783,18 @@ async function whole() {
       key.startsWith('model') && uses.get(id) === 1 ? [id] : [],
     );
     const same = new Map();
+    // What goes on inside along an apron may end right on a crossing of the model, uncut.
+    const [inside, crossings] = ['outer', 'model'].map((side) =>
+      [...ends].flatMap(([key, id]) => (key.startsWith(side) ? [id] : [])),
+    );
+    for (const id of inside.filter((one) => isInBox(MODEL_BOX, spots[one].x, spots[one].z))) {
+      const there = crossings.find(
+        (other) => Math.hypot(spots[other].x - spots[id].x, spots[other].z - spots[id].z) < 0.5,
+      );
+      if (there !== undefined) same.set(id, there);
+    }
     for (const id of cuts.outer) {
+      if (same.has(id)) continue;
       const near = [...cuts.model, ...stops]
         .map((other) => [
           other,

@@ -17,7 +17,7 @@ import {
   LANE_M,
   PARAPET,
   ROADS,
-  WALLED_M,
+  isWalled,
   ceilingAt,
   columnHalfM,
   decksAt,
@@ -86,7 +86,6 @@ const BURIED_M = 1.6;
 /** Less of a deck than this between two others is not drawn. */
 const LEAST_M = 0.12;
 
-const isWalled = (at: Station): boolean => at.y - at.ground < WALLED_M;
 const overhangOf = (at: Station): number => Math.min(OVERHANG_M, at.half * 0.3);
 
 /** Lamps stand on the parapet on the right, where there is one. */
@@ -286,6 +285,20 @@ function ringAt(
   });
 }
 
+/** How high a beam may reach that goes on under the deck next door: never up through its lanes. */
+function crownUnder(road: Road, at: Station, least: number, most: number): number {
+  let crown = at.y - SLAB_M - 0.1;
+  for (let u = least; u <= most; u += 0.5) {
+    if (u > -at.left && u < at.right) continue;
+    const [x, , z] = pointOn(at, u);
+    decksAt(x, z, (other) => {
+      const isBeside = other.road !== road && Math.abs(other.y - at.y) < 1.6;
+      if (isBeside) crown = Math.min(crown, other.y - SLAB_M - 0.1);
+    });
+  }
+  return crown;
+}
+
 function bent(steel: Steel, road: Road, { s, columns }: Bent): void {
   const at = placeOn(road, s);
   const under = at.y - depthOf(at);
@@ -297,9 +310,9 @@ function bent(steel: Steel, road: Road, { s, columns }: Bent): void {
   const isWide = us.length > 1 || Math.abs(us[0] ?? 0) > 1.2 || at.half > 4;
   // A beam out of the box across to columns that stand beside it.
   const isPortal = least < -at.left - 0.2 || most > at.right + 0.2;
-  const head = under - (isWide ? CAP_DROP_M : 0);
+  const crown = isPortal ? crownUnder(road, at, least, most) : under + 0.1;
+  const head = Math.min(under - (isWide ? CAP_DROP_M : 0), isPortal ? crown - 1.5 : Infinity);
   if (isWide) {
-    const crown = isPortal ? at.y - SLAB_M - 0.1 : under + 0.1;
     const box = (y: number, inset: number): Point[] =>
       ([[least + inset, -1], [most - inset, -1], [most - inset, 1], [least + inset, 1]] as const).map(
         ([u, f]): Point => {

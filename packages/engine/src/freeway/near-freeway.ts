@@ -15,6 +15,9 @@ import { reportDeckCars } from './aloft.js';
 import { createFlow, type InWay, type Viewer } from './flow.js';
 import { letOut } from './let-out.js';
 import { ROADS, askDeck, awayFrom, decksAt, depthOf, floorAt, placeOn } from './plan.js';
+import { isInLot, lots, solidsOf } from './lots.js';
+import { parkedPool } from './parked.js';
+import { addSolids } from './solids.js';
 import { layFreeways } from './spans.js';
 
 /** From farther than this nobody sees a car on them. */
@@ -90,14 +93,22 @@ function createHum(mixer: Mixer): { look(x: number, y: number, z: number): void;
 export function* nearFreeway(host: WorldHost): Generator<void, NearFreeway, void> {
   const { budget, materials, mixer, scene } = host;
   const spans = yield* layFreeways(materials.get('landmarks'));
-  const [far, near] = spans.meshes;
+  const [far, near, paper] = spans.meshes;
   budget.addBatched(far.name, far, { triangles: 18_400, instances: 99 }, 'the freeways from afar');
   budget.addBatched(near.name, near, { triangles: 30_000, instances: 20 }, 'the freeways near by');
+  budget.addBatched(paper.name, paper, { triangles: 1200, instances: 20 }, 'their signs, fences and murals'); // prettier-ignore
   yield;
   const flow = createFlow(letOut);
   reportDeckCars(flow.cars);
   yield;
-  const cars = yield* deckCars(materials.get('car-body'), materials.get('car-glass'), flow.cars);
+  addSolids(solidsOf(lots()));
+  yield;
+  const parked = parkedPool();
+  yield;
+  const cars = yield* deckCars(materials.get('car-body'), materials.get('car-glass'), [
+    ...flow.cars,
+    ...parked.cars,
+  ]);
   const [body, glass] = cars.meshes;
   budget.addBatched(body.name, body, cars.cost, 'cars on the freeways');
   budget.addBatched(
@@ -106,7 +117,7 @@ export function* nearFreeway(host: WorldHost): Generator<void, NearFreeway, void
     { triangles: 400, instances: 200 },
     'their glass and shades',
   );
-  const all = [far, near, body, glass];
+  const all = [far, near, paper, body, glass];
   for (const mesh of all) if (mesh.parent === null) scene.add(mesh);
 
   const hum = createHum(mixer);
@@ -135,7 +146,7 @@ export function* nearFreeway(host: WorldHost): Generator<void, NearFreeway, void
         },
         1.6,
       );
-      if (isBad) takeAway(i);
+      if (isBad || isInLot(px, pz)) takeAway(i);
     }
   }
 
@@ -172,8 +183,10 @@ export function* nearFreeway(host: WorldHost): Generator<void, NearFreeway, void
         isNear = awayFrom(x, z, FLOWS_M) < FLOWS_M;
         hum.look(x, y, z);
         clear();
+        parked.look(x, y, z);
       }
-      spans.light(now.boost * smooth(0.15, 0.7, CITY_UNIFORMS.night.value));
+      const night = smooth(0.15, 0.7, CITY_UNIFORMS.night.value);
+      spans.light(now.boost * night, night);
       spans.work(x, z, untilMs);
       body.visible = far.visible && isNear;
       glass.visible = body.visible;
@@ -205,6 +218,7 @@ export function* nearFreeway(host: WorldHost): Generator<void, NearFreeway, void
         mesh.removeFromParent();
         mesh.dispose();
       }
+      spans.dispose();
     },
   };
 }

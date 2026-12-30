@@ -2,7 +2,7 @@
  * Lays the freeways of the city: their lines from the map, their heights from the ground and the
  * streets below, where they end on either side and where their columns can stand.
  *
- *   node scripts/freeway/lay.mjs            writes packages/engine/src/freeway/lines.ts
+ *   node scripts/freeway/lay.mjs            writes lines.ts and lots-laid.ts of packages/engine/src/freeway
  *   node scripts/freeway/lay.mjs --check    says whether that is what lies there
  *
  * It reads content/osm/freeways.txt, content/osm/san-francisco-ways.txt and content/sf/ground.bin,
@@ -12,14 +12,17 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { format, resolveConfig } from 'prettier';
+
 import { readCity } from './city.mjs';
 import { cutEdges, standColumns } from './decks.mjs';
 import { solve } from './heights.mjs';
 import { layRoads, readFreeways } from './net.mjs';
 import { DROPPED } from './roads.mjs';
+import { lotsUnder } from './under.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const OUT = join(ROOT, 'packages/engine/src/freeway/lines.ts');
+const FREEWAY = join(ROOT, 'packages/engine/src/freeway');
 
 const freeways = readFreeways(ROOT);
 const roads = layRoads(freeways);
@@ -99,11 +102,39 @@ export const GONE: readonly string[] = Object.freeze([
 ${gone.join('\n')}
 ]);
 `;
-if (process.argv.includes('--check')) {
-  const same = readFileSync(OUT, 'utf8') === text;
-  console.log(same ? 'the freeways lie as laid' : 'the freeways would lie elsewhere now');
-  process.exitCode = same ? 0 : 1;
-} else {
-  writeFileSync(OUT, text);
-  console.log(`${Object.keys(roads).length} roads, ${(text.length / 1024).toFixed(0)} KB`);
+
+const lots = lotsUnder(roads, city).map(({ road, from, to, lo, hi, gate, heights }) => {
+  const flat = [from * 10, to * 10, lo * 10, hi * 10, gate?.side ?? -1, (gate?.at ?? 0) * 10];
+  return `  { road: '${road}', at: '${flat.map(Math.round).join(' ')}', heights: '${steps(heights.map((row) => row.map(cm)))}' },`; // prettier-ignore
+});
+const lotsText = `/**
+ * The lots under the freeways, found by \`scripts/freeway/lay.mjs\` between the streets, the
+ * houses and the columns. Do not change by hand. Read by \`./lots.ts\`.
+ */
+
+/**
+ * \`at\`: from and to along the road, from and to across it, the side of the gate (0 left, 1 right,
+ * 2 first end, 3 last end, -1 none) and where along that side, all in dm. \`heights\`: of the ground
+ * in cm, across and then along, as differences.
+ */
+export const LOTS_LAID: readonly {
+  readonly road: string;
+  readonly at: string;
+  readonly heights: string;
+}[] = Object.freeze([
+${lots.join('\n')}
+]);
+`;
+
+const files = { 'lines.ts': text, 'lots-laid.ts': lotsText };
+const isCheck = process.argv.includes('--check');
+for (const [name, content] of Object.entries(files)) {
+  const made = await format(content, { ...(await resolveConfig(FREEWAY)), parser: 'typescript' });
+  const path = join(FREEWAY, name);
+  if (!isCheck) writeFileSync(path, made);
+  else if (readFileSync(path, 'utf8') !== made) {
+    console.log(`${name} would be another one now`);
+    process.exitCode = 1;
+  }
 }
+console.log(`${Object.keys(roads).length} roads, ${(text.length / 1024).toFixed(0)} KB, ${lots.length} lots, ${(lotsText.length / 1024).toFixed(0)} KB`); // prettier-ignore

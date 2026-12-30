@@ -141,6 +141,9 @@ export const askSpot = (): Spot => ({
   leftEdge: 0, rightEdge: 0, lanes: 1, climb: 0,
 }); // prettier-ignore
 
+/** Whether it stands on a wall of concrete there, solid down to the ground. */
+export const isWalled = (at: Station): boolean => at.y - at.ground < WALLED_M;
+
 /** A place on a road, everything of a station but its lanes in between two of them. */
 export function placeOnto(road: Pick<Road, 'stations'>, s: number, out: Spot): Spot {
   const { stations } = road;

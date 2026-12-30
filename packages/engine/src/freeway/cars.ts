@@ -15,13 +15,32 @@ import { VEHICLES, type VehicleKind } from '../traffic/vehicles.js';
 import type { Blocker } from '../world/blockers.js';
 import type { FlowCar } from './flow.js';
 
+/** What is needed of a car to draw it and to run into it. */
+export type DrawnCar = Pick<
+  FlowCar,
+  | 'kind'
+  | 'look'
+  | 'x'
+  | 'y'
+  | 'z'
+  | 'headingRad'
+  | 'pitchRad'
+  | 'spinRad'
+  | 'mps'
+  | 'accelMps2'
+  | 'isAway'
+> & {
+  /** A parked one is looked at less: as if it were so many times as far away. */
+  readonly plainer?: number;
+};
+
 const KINDS = ['sedan', 'hatch', 'pickup', 'van', 'waymore', 'truck'] as const;
 type Kind = (typeof KINDS)[number];
 
 /** Nearer than these a car has everything, is whole, is a box with a dark one on it, is there. */
-const WHOLE_M = 46;
-const PLAIN_M = 130;
-const DOT_M = 330;
+const WHOLE_M = 42;
+const PLAIN_M = 110;
+const DOT_M = 300;
 const SEEN_M = 760;
 const SHADE_M = 110;
 const BRAKE_M = 280;
@@ -97,7 +116,7 @@ function* batch(
 export function* deckCars(
   solidOf: Material,
   glassOf: Material,
-  cars: readonly FlowCar[],
+  cars: readonly DrawnCar[],
 ): Generator<void, DeckCars, void> {
   const shapes = createTrafficShapes();
   yield;
@@ -157,7 +176,7 @@ export function* deckCars(
     mesh.setVisibleAt(id, true);
   };
 
-  function drawWheels(car: FlowCar, wheels: readonly number[]): void {
+  function drawWheels(car: DrawnCar, wheels: readonly number[]): void {
     const spec = VEHICLES[car.kind];
     const axle = spec.lengthM / 2 - spec.noseM;
     wheels.forEach((id, i) => {
@@ -177,7 +196,7 @@ export function* deckCars(
 
   const blockers: MovingBlocker[] = [];
   const theirs = { x: 0, z: 0, headingRad: 0, halfWidthM: 0, halfLengthM: 0 };
-  const isLevel = (car: FlowCar, y: number): boolean =>
+  const isLevel = (car: DrawnCar, y: number): boolean =>
     y < car.y + VEHICLES[car.kind].heightM + 0.4 && y > car.y - 2.2;
   const costs = KINDS.map((kind) => shapes.vehicles[kind].paint.triangles + shapes.vehicles[kind].trim.triangles); // prettier-ignore
 
@@ -198,6 +217,7 @@ export function* deckCars(
           return;
         }
         slot.isShown = true;
+        const seenM = awayM * (car.plainer ?? 1);
         const kind = car.kind as Kind;
         const id = ids[kind];
         if (slot.look !== car.look) {
@@ -206,11 +226,11 @@ export function* deckCars(
         }
         turn.set(car.pitchRad, car.headingRad, 0);
         chassis.makeRotationFromEuler(turn).setPosition(car.x, car.y, car.z);
-        const isWhole = awayM < WHOLE_M && wheels < WHEELED;
-        const paint = isWhole ? id.paint : awayM < PLAIN_M ? id.farPaint : awayM < DOT_M ? id.dotPaint : id.speck; // prettier-ignore
+        const isWhole = seenM < WHOLE_M && wheels < WHEELED;
+        const paint = isWhole ? id.paint : seenM < PLAIN_M ? id.farPaint : seenM < DOT_M ? id.dotPaint : id.speck; // prettier-ignore
         show(body, slot.paint, paint, chassis);
-        const trim = isWhole ? id.trim : awayM < PLAIN_M ? id.farTrim : awayM < DOT_M ? id.dotTrim : id.lamps; // prettier-ignore
-        if (awayM < DOT_M || isNight) show(body, slot.trim, trim, chassis);
+        const trim = isWhole ? id.trim : seenM < PLAIN_M ? id.farTrim : seenM < DOT_M ? id.dotTrim : id.lamps; // prettier-ignore
+        if (seenM < DOT_M || isNight) show(body, slot.trim, trim, chassis);
         else body.setVisibleAt(slot.trim, false);
         if (car.accelMps2 < -0.7 && awayM < BRAKE_M) show(body, slot.brake, id.brake, chassis);
         else body.setVisibleAt(slot.brake, false);
