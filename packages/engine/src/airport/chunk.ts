@@ -203,6 +203,7 @@ export function* buildChunk(
           });
         };
         for (const end of isFirst ? town.ends : []) {
+          if (end.isSlip) continue;
           const middle = end.x + end.turn * (z - STREET_HALF - PAVEMENT_M / 2 - FOOT_Z);
           const reach = end.outX + (Math.abs(end.turn) * PAVEMENT_M) / 2;
           if (middle + reach < from || middle - reach > x + STREET_DX) continue;
@@ -224,10 +225,10 @@ export function* buildChunk(
   }
 
   // --- The city's own streets, as far as the first of these ----------------------------------------
-  for (const { x, turn, halfX, outX } of town.ends) {
+  for (const { x, turn, halfX, outX, toZ, isSlip } of town.ends) {
     if (!owns(cx, cz, x, FOOT_Z)) continue;
     const long = Math.hypot(1, turn);
-    const to = streetZ(FIRST_ROW + 1) - STREET_HALF;
+    const to = isSlip ? toZ : toZ - STREET_HALF;
     const drift = turn * (to - FOOT_Z);
     const how: Lay = { x, z: FOOT_Z, dx: turn / long, dz: 1 / long, half: halfX / long };
     const lay = (
@@ -248,6 +249,7 @@ export function* buildChunk(
       shape.drape(land.main, plan, () => STREET_LIFT, hex, skin, side);
     };
     lay(far, [-halfX, halfX], [FOOT_Z, to], SKIN.road);
+    if (isSlip) continue;
     for (const [west, east] of [
       [-outX, -halfX],
       [halfX, outX],

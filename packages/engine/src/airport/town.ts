@@ -34,6 +34,8 @@ const EXIT_EVERY = 5;
 
 /** Sharper than this and a street would cross half a block before it got to the next. */
 const MOST_TURN = 0.6;
+/** How much faster than the freeway runs away from it a slip road comes up to it, across per metre south. */
+const SLIP_TURN = 0.9;
 
 export type BlockUse = 'none' | 'homes' | 'works';
 
@@ -49,7 +51,10 @@ export interface Lot {
   readonly seed: number;
 }
 
-/** A street of the city, on its way from where the open data stops to the first cross street. */
+/**
+ * A street of the city, on its way from where the open data stops to the first cross street, or to
+ * the freeway where that is in the way.
+ */
 export interface TownEnd {
   /** Its middle at `FOOT_Z`. */
   readonly x: number;
@@ -57,6 +62,10 @@ export interface TownEnd {
   /** Half its road and half of all of it, measured along x. */
   readonly halfX: number;
   readonly outX: number;
+  /** How far south it goes. */
+  readonly toZ: number;
+  /** It runs into the freeway, and has no pavement. */
+  readonly isSlip: boolean;
 }
 
 export interface Town {
@@ -156,19 +165,48 @@ export function createTown(land: Land, routes: Routes): Town {
     return aliveNS(i, k) || aliveNS(i, k - 1) || aliveEW(i, k) || aliveEW(i - 1, k);
   }
 
+  /** Where a street that turns so much is on the freeway, or `null` if it is not by `endZ`. */
+  function meetsFreeway(x: number, turn: number, endZ: number): number | null {
+    for (let z = FOOT_Z; z <= endZ; z += 1) {
+      const road = routes.near(x + turn * (z - FOOT_Z), z);
+      if (road?.route.id === 'freeway' && road.distance < road.half - 2) return z;
+    }
+    return null;
+  }
+
+  /** The way of a street onto the freeway beside it: its own, or else a turn towards it. */
+  function slipOf(x: number, found: number, endZ: number): { turn: number; toZ: number } | null {
+    const road = routes.near(x, FOOT_Z);
+    if (road === null) return null;
+    const { dx, dz } = road.route.points[road.index] ?? { dx: 0, dz: 1 };
+    // Going south its right-hand side is the west, from where one goes east to get to it.
+    const towards = dx / dz + SLIP_TURN * Math.sign(road.across);
+    for (const turn of [found, towards]) {
+      const toZ = meetsFreeway(x, turn, endZ);
+      if (toZ !== null) return { turn, toZ };
+    }
+    return null;
+  }
+
   const ends = Object.freeze(
     STREET_ENDS.flatMap(({ x, turn: found, widthM }): readonly TownEnd[] => {
-      const turn = Math.min(MOST_TURN, Math.max(-MOST_TURN, found));
-      const far = streetZ(FIRST_ROW + 1) - FOOT_Z;
-      const arrives = Math.floor((x + turn * far - STREET_X0) / STREET_DX);
-      if (!aliveEW(arrives, FIRST_ROW + 1)) return [];
-      for (let step = 0; step <= 4; step += 1) {
-        const south = (far * step) / 4;
-        if (!clearOfFreeway(x + turn * south, FOOT_Z + south, 12)) return [];
-      }
+      const firstZ = streetZ(FIRST_ROW + 1);
+      const own = Math.min(MOST_TURN, Math.max(-MOST_TURN, found));
+      const far = firstZ - FOOT_Z;
+      const isClear = [0, 1, 2, 3, 4].every((step) =>
+        clearOfFreeway(x + (own * far * step) / 4, FOOT_Z + (far * step) / 4, 12),
+      );
+      const arrives = Math.floor((x + own * far - STREET_X0) / STREET_DX);
+      const isStreet = isClear && aliveEW(arrives, FIRST_ROW + 1);
+      const slip = isStreet ? null : slipOf(x, found, firstZ - STREET_HALF);
+      if (!isStreet && slip === null) return [];
+      const turn = slip?.turn ?? own;
       const slant = Math.hypot(1, turn);
       const halfX = (widthM / 2) * slant;
-      return [Object.freeze({ x, turn, halfX, outX: halfX + PAVEMENT_M * slant })];
+      const outX = slip === null ? halfX + PAVEMENT_M * slant : halfX;
+      return [
+        Object.freeze({ x, turn, halfX, outX, toZ: slip?.toZ ?? firstZ, isSlip: slip !== null }),
+      ];
     }),
   );
 
@@ -289,6 +327,7 @@ export function createTown(land: Land, routes: Routes): Town {
       if (z < FOOT_Z) return null;
       let paved = false;
       for (const end of ends) {
+        if (z > end.toZ) continue;
         const off = Math.abs(x - end.x - end.turn * (z - FOOT_Z));
         // Where two of them run into each other the road of one goes through the pavement of the other.
         if (off <= end.halfX) return 'road';
