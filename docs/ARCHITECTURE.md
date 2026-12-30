@@ -242,6 +242,10 @@ for the seconds in which one becomes the other. The ground there is the outer ci
 The evening is the coast's own: `sun-path.ts` lays the light on the water and the long shadow on the sand, and in the realistic
 look `evening-sky.ts` paints the sky while `render/clear-air.ts` tells the renderer how much of its mist to leave out there.
 
+**The hills in the south are `hills/`.** `hills-plan.ts` is Sunset Reservoir and the top of Bernal Heights in numbers,
+`reservoir.ts` and `bernal.ts` build them, and `layers/hills-layer.ts` fetches `near-hills.ts` when somebody comes near one.
+The ground under them is the outer city's, levelled and paved in `outer/areas/south.ts`.
+
 **What is behind the camera is not sent.** A square is one draw however little of it is in the picture. `world/sf-near.ts`
 sorts its triangles once by where they lie and which way they look, and draws only those that can be in view, for the squares
 close by and for `district/`. What casts a shadow is drawn whole. Further off, `world/sf-facing.ts` leaves out what faces away.
@@ -253,7 +257,7 @@ there is depends on the quarter. `keepDoorsClean` keeps it off the companies' do
 
 The game does not load `san_francisco_california_usa.glb`. `scripts/optimise-sf.mjs` turns it into
 two files in `content/sf/`, `scripts/sf-furniture.mjs` adds a third and `scripts/sf-addresses.mjs` the
-last three. They belong in the repository:
+last four. They belong in the repository:
 
 | File                  | Size    | Holds                                                                                      |
 | --------------------- | ------- | ------------------------------------------------------------------------------------------ |
@@ -261,8 +265,9 @@ last three. They belong in the repository:
 | `ground.bin`          | 2.5 MB  | Heights every 2 m, and what each of those cells is                                         |
 | `furniture.bin`       | 0.2 MB  | Where the trees, lamps, benches, bins and shelters stand                                   |
 | `addresses.txt`       | 0.3 MB  | House numbers along the streets, downloaded when the map's search is opened                |
-| `addresses-outer.txt` | 0.3 MB  | The same for the rest of the city, from the ocean to the southern hills, right after it    |
-| `street-names.txt`    | 0.1 MB  | Every street of the city with its name, width and course, and the parks. 45 KB on the wire |
+| `addresses-outer.txt` | 0.3 MB  | The same for the rest of the city, from the ocean to Precita, right after it               |
+| `addresses-south.txt` | 0.2 MB  | The same from Bernal Heights and the reservoir on south                                    |
+| `street-names.txt`    | 0.1 MB  | Every street of the city with its name, width and course, and the parks. 54 KB on the wire |
 
 **The streets have one plan.** The model has no usable ones, so they come from
 `content/osm/san-francisco-ways.txt`: OpenStreetMap's streets and paths in a compact form, 1.0 MB, which
@@ -378,8 +383,8 @@ house, and every junction reachable. It fails when one script is run without the
 
 ### The rest of the city
 
-The model ends at Fort Mason, the Panhandle and 17th Street. What lies round it, to the piers, the ocean and Cesar
-Chavez, is `outer/`: 290 more squares of 500 m, made from open data by the same code that dresses the model, so
+The model ends at Fort Mason, the Panhandle and 17th Street. What lies round it, to the piers, the ocean and
+`FOOT_Z` in the south (Glen Park, Portola, Stern Grove), is `outer/`: 390 more squares of 500 m, made from open data by the same code that dresses the model, so
 that the shaders, the walls, the lanes and the map treat them alike. `scripts/outer/` makes them:
 
 | Script                     | Does                                                                                     |
