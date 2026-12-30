@@ -5012,18 +5012,954 @@
       "numbered": true
     },
     {
+      "id": "1800-owens-st",
+      "name": "1800 Owens Street",
+      "address": "1800 Owens Street",
+      "floors": null,
+      "at": {
+        "x": 2337.5,
+        "z": 1528.2
+      },
+      "street": {
+        "x": 2318.8,
+        "z": 1427.9,
+        "headingRad": 0.529
+      },
+      "reachM": null,
+      "plot": [
+        [
+          [2310.8, 1371.7],
+          [2311.2, 1371.7],
+          [2311.5, 1371.7],
+          [2311.8, 1371.6],
+          [2312.2, 1371.6],
+          [2312.5, 1371.6],
+          [2312.8, 1371.6],
+          [2313.2, 1371.6],
+          [2313.5, 1371.6],
+          [2313.8, 1371.6],
+          [2314.2, 1371.6],
+          [2314.5, 1371.6],
+          [2314.8, 1371.6],
+          [2315.2, 1371.6],
+          [2315.5, 1371.6],
+          [2315.8, 1371.6],
+          [2316.2, 1371.6],
+          [2316.5, 1371.6],
+          [2316.8, 1371.7],
+          [2317.2, 1371.7],
+          [2317.5, 1371.7],
+          [2317.8, 1371.7],
+          [2318.2, 1371.8],
+          [2318.5, 1371.8],
+          [2318.6, 1371.8],
+          [2318.7, 1371.8],
+          [2318.9, 1371.8],
+          [2319, 1371.9],
+          [2319.1, 1371.9],
+          [2319.2, 1371.9],
+          [2319.3, 1371.9],
+          [2319.4, 1372],
+          [2319.5, 1372],
+          [2319.6, 1372],
+          [2319.7, 1372.1],
+          [2319.8, 1372.1],
+          [2320, 1372.1],
+          [2320.1, 1372.2],
+          [2320.2, 1372.2],
+          [2320.3, 1372.3],
+          [2320.4, 1372.3],
+          [2320.5, 1372.4],
+          [2320.6, 1372.4],
+          [2320.7, 1372.5],
+          [2320.8, 1372.5],
+          [2320.9, 1372.6],
+          [2321, 1372.7],
+          [2321.1, 1372.7],
+          [2321.2, 1372.8],
+          [2321.3, 1372.9],
+          [2321.3, 1372.9],
+          [2321.4, 1373],
+          [2321.5, 1373.1],
+          [2321.6, 1373.2],
+          [2321.7, 1373.2],
+          [2321.8, 1373.3],
+          [2321.9, 1373.4],
+          [2321.9, 1373.5],
+          [2322, 1373.6],
+          [2322.1, 1373.6],
+          [2322.2, 1373.7],
+          [2322.2, 1373.8],
+          [2322.3, 1373.9],
+          [2322.4, 1374],
+          [2322.5, 1374.1],
+          [2322.5, 1374.2],
+          [2322.6, 1374.3],
+          [2322.6, 1374.4],
+          [2322.7, 1374.5],
+          [2322.8, 1374.6],
+          [2322.8, 1374.7],
+          [2322.9, 1374.8],
+          [2322.9, 1374.9],
+          [2323, 1375],
+          [2323, 1375.1],
+          [2323.1, 1375.2],
+          [2323.1, 1375.3],
+          [2323.1, 1375.4],
+          [2323.4, 1376.1],
+          [2323.6, 1376.8],
+          [2323.9, 1377.4],
+          [2324.1, 1378.1],
+          [2324.3, 1378.8],
+          [2324.6, 1379.5],
+          [2324.8, 1380.2],
+          [2325, 1380.8],
+          [2325.2, 1381.5],
+          [2325.5, 1382.2],
+          [2325.7, 1382.9],
+          [2325.9, 1383.6],
+          [2326.1, 1384.3],
+          [2326.3, 1384.9],
+          [2326.5, 1385.6],
+          [2326.7, 1386.3],
+          [2326.9, 1387],
+          [2327.1, 1387.7],
+          [2327.3, 1388.4],
+          [2327.5, 1389.1],
+          [2327.7, 1389.8],
+          [2327.9, 1390.5],
+          [2328.1, 1391.2],
+          [2334.1, 1413.1],
+          [2334.3, 1413.7],
+          [2334.4, 1414.2],
+          [2334.6, 1414.8],
+          [2334.7, 1415.4],
+          [2334.9, 1416],
+          [2335, 1416.6],
+          [2335.1, 1417.1],
+          [2335.3, 1417.7],
+          [2335.4, 1418.3],
+          [2335.6, 1418.9],
+          [2335.7, 1419.5],
+          [2335.8, 1420],
+          [2335.9, 1420.6],
+          [2336.1, 1421.2],
+          [2336.2, 1421.8],
+          [2336.3, 1422.4],
+          [2336.4, 1423],
+          [2336.6, 1423.5],
+          [2336.7, 1424.1],
+          [2336.8, 1424.7],
+          [2336.9, 1425.3],
+          [2337, 1425.9],
+          [2337.1, 1426.5],
+          [2337.2, 1427.1],
+          [2337.3, 1427.6],
+          [2337.4, 1428.2],
+          [2337.5, 1428.8],
+          [2337.6, 1429.4],
+          [2337.7, 1430],
+          [2337.8, 1430.6],
+          [2337.9, 1431.2],
+          [2337.9, 1431.8],
+          [2338, 1432.4],
+          [2338.1, 1433],
+          [2338.2, 1433.5],
+          [2338.3, 1434.1],
+          [2338.3, 1434.7],
+          [2338.4, 1435.3],
+          [2338.5, 1435.9],
+          [2338.5, 1436.5],
+          [2338.6, 1437.1],
+          [2338.7, 1437.7],
+          [2338.7, 1438.3],
+          [2338.8, 1438.9],
+          [2338.8, 1439.5],
+          [2338.9, 1440.1],
+          [2338.9, 1440.7],
+          [2339, 1441.3],
+          [2342.8, 1491.9],
+          [2344.3, 1512],
+          [2347.8, 1557.7],
+          [2330.2, 1559],
+          [2318, 1560],
+          [2317.5, 1558.8],
+          [2317, 1557.6],
+          [2316.5, 1556.5],
+          [2316, 1555.3],
+          [2315.6, 1554.2],
+          [2315.1, 1553],
+          [2314.6, 1551.9],
+          [2314.1, 1550.7],
+          [2313.6, 1549.6],
+          [2313.1, 1548.5],
+          [2312.6, 1547.3],
+          [2312.1, 1546.2],
+          [2311.6, 1545],
+          [2311.1, 1543.9],
+          [2310.6, 1542.7],
+          [2310, 1541.6],
+          [2309.5, 1540.5],
+          [2309, 1539.3],
+          [2308.5, 1538.2],
+          [2308, 1537.1],
+          [2307.5, 1535.9],
+          [2306.9, 1534.8],
+          [2306.4, 1533.7],
+          [2305.9, 1532.5],
+          [2305.3, 1531.4],
+          [2304.8, 1530.3],
+          [2304.3, 1529.1],
+          [2303.7, 1528],
+          [2303.2, 1526.9],
+          [2302.7, 1525.8],
+          [2302.1, 1524.6],
+          [2301.6, 1523.5],
+          [2301, 1522.4],
+          [2300.5, 1521.3],
+          [2299.9, 1520.1],
+          [2299.4, 1519],
+          [2298.8, 1517.9],
+          [2298.2, 1516.8],
+          [2297.7, 1515.7],
+          [2297.1, 1514.6],
+          [2296.6, 1513.4],
+          [2296, 1512.3],
+          [2295.4, 1511.2],
+          [2294.8, 1510.1],
+          [2294.3, 1509],
+          [2293.7, 1507.9],
+          [2293.1, 1506.8],
+          [2292.5, 1505.7],
+          [2292, 1504.6],
+          [2291.4, 1503.5],
+          [2290.8, 1502.4],
+          [2290.2, 1501.3],
+          [2289.6, 1500.2],
+          [2289, 1499.1],
+          [2288.4, 1498],
+          [2287.8, 1496.9],
+          [2287.2, 1495.8],
+          [2286.6, 1494.7],
+          [2286, 1493.6],
+          [2285.4, 1492.5],
+          [2284.8, 1491.4],
+          [2284.2, 1490.3],
+          [2283.6, 1489.2],
+          [2283, 1488.2],
+          [2282.3, 1487.1],
+          [2281.7, 1486],
+          [2281.1, 1484.9],
+          [2280.5, 1483.8],
+          [2279.9, 1482.7],
+          [2279.2, 1481.7],
+          [2278.6, 1480.6],
+          [2278, 1479.5],
+          [2277.3, 1478.4],
+          [2276.7, 1477.3],
+          [2276.1, 1476.3],
+          [2275.4, 1475.2],
+          [2274.8, 1474.1],
+          [2274.1, 1473.1],
+          [2273.5, 1472],
+          [2272.8, 1470.9],
+          [2272.2, 1469.9],
+          [2271.5, 1468.8],
+          [2270.9, 1467.7],
+          [2270.2, 1466.7],
+          [2269.6, 1465.6],
+          [2268.9, 1464.5],
+          [2268.3, 1463.5],
+          [2267.6, 1462.4],
+          [2266.9, 1461.4],
+          [2266.3, 1460.3],
+          [2265.6, 1459.3],
+          [2264.9, 1458.2],
+          [2264.2, 1457.2],
+          [2263.6, 1456.1],
+          [2262.9, 1455.1],
+          [2266.9, 1452.4],
+          [2261.7, 1444.5],
+          [2257.7, 1447.2],
+          [2257, 1446.1],
+          [2256.3, 1445.1],
+          [2255.6, 1444.1],
+          [2254.9, 1443],
+          [2254.2, 1442],
+          [2253.5, 1441],
+          [2252.8, 1439.9],
+          [2252.1, 1438.9],
+          [2251.4, 1437.9],
+          [2250.6, 1436.9],
+          [2249.9, 1435.9],
+          [2249.2, 1434.8],
+          [2248.5, 1433.8],
+          [2247.8, 1432.8],
+          [2247.1, 1431.8],
+          [2246.3, 1430.8],
+          [2245.6, 1429.8],
+          [2244.9, 1428.7],
+          [2244.2, 1427.7],
+          [2243.4, 1426.7],
+          [2242.7, 1425.7],
+          [2242, 1424.7],
+          [2241.2, 1423.7],
+          [2240.5, 1422.7],
+          [2239.7, 1421.7],
+          [2239, 1420.7],
+          [2238.2, 1419.7],
+          [2237.5, 1418.7],
+          [2236.8, 1417.7],
+          [2236, 1416.7],
+          [2235.3, 1415.7],
+          [2234.5, 1414.7],
+          [2233.7, 1413.7],
+          [2233, 1412.8],
+          [2232.2, 1411.8],
+          [2231.5, 1410.8],
+          [2230.7, 1409.8],
+          [2229.9, 1408.8],
+          [2229.2, 1407.8],
+          [2228.4, 1406.9],
+          [2227.6, 1405.9],
+          [2226.8, 1404.9],
+          [2226.1, 1403.9],
+          [2225.3, 1403],
+          [2224.5, 1402],
+          [2223.7, 1401],
+          [2223, 1400],
+          [2222.2, 1399.1],
+          [2221.4, 1398.1],
+          [2220.6, 1397.1],
+          [2219.8, 1396.2],
+          [2219, 1395.2],
+          [2218.2, 1394.3],
+          [2217.5, 1393.4],
+          [2216.7, 1392.4],
+          [2215.9, 1391.5],
+          [2215.1, 1390.6],
+          [2214.4, 1389.6],
+          [2213.6, 1388.7],
+          [2212.8, 1387.8],
+          [2212, 1386.9],
+          [2211.2, 1386],
+          [2210.4, 1385],
+          [2209.6, 1384.1],
+          [2208.8, 1383.2],
+          [2208, 1382.3],
+          [2230.2, 1380.6],
+          [2229.9, 1377.9],
+          [2310.5, 1371.7],
+          [2310.8, 1371.7]
+        ]
+      ],
+      "numbered": true
+    },
+    {
+      "id": "455-mission-bay-blvd",
+      "name": "455 Mission Bay Boulevard South",
+      "address": "455 Mission Bay Boulevard South",
+      "floors": null,
+      "at": {
+        "x": 2691.9,
+        "z": 935.2
+      },
+      "street": {
+        "x": 2670.2,
+        "z": 864.2,
+        "headingRad": 1.617
+      },
+      "reachM": null,
+      "plot": [
+        [
+          [2634.8, 965.9],
+          [2632.6, 935.9],
+          [2631.3, 919.3],
+          [2652.3, 917.7],
+          [2673.5, 916.1],
+          [2708.7, 913.4],
+          [2755, 909.9],
+          [2758.1, 951.8],
+          [2759, 962.6],
+          [2711.2, 966.2],
+          [2704.6, 966.7],
+          [2704.2, 960.6],
+          [2634.8, 965.9]
+        ]
+      ],
+      "numbered": true
+    },
+    {
+      "id": "1500-owens-st",
+      "name": "1500 Owens Street",
+      "address": "1500 Owens Street",
+      "floors": null,
+      "at": {
+        "x": 2058.7,
+        "z": 1116.3
+      },
+      "street": null,
+      "reachM": null,
+      "plot": [
+        [
+          [2007.2, 1099.7],
+          [2058.9, 1070.1],
+          [2059.3, 1070.9],
+          [2059.7, 1071.7],
+          [2060.1, 1072.4],
+          [2060.5, 1073.2],
+          [2060.8, 1074],
+          [2061.2, 1074.7],
+          [2061.6, 1075.5],
+          [2062, 1076.3],
+          [2062.4, 1077],
+          [2062.8, 1077.8],
+          [2063.2, 1078.5],
+          [2063.6, 1079.3],
+          [2064, 1080],
+          [2064.4, 1080.8],
+          [2064.8, 1081.5],
+          [2065.2, 1082.3],
+          [2065.6, 1083],
+          [2066.1, 1083.8],
+          [2066.5, 1084.5],
+          [2066.9, 1085.3],
+          [2067.3, 1086],
+          [2067.7, 1086.8],
+          [2068.1, 1087.5],
+          [2068.6, 1088.3],
+          [2069, 1089],
+          [2069.4, 1089.7],
+          [2069.9, 1090.5],
+          [2070.3, 1091.2],
+          [2070.7, 1091.9],
+          [2071.2, 1092.7],
+          [2071.6, 1093.4],
+          [2072.1, 1094.1],
+          [2072.5, 1094.9],
+          [2072.9, 1095.6],
+          [2073.4, 1096.3],
+          [2073.8, 1097.1],
+          [2074.3, 1097.8],
+          [2074.8, 1098.5],
+          [2075.2, 1099.2],
+          [2075.7, 1099.9],
+          [2076.1, 1100.7],
+          [2076.6, 1101.4],
+          [2077.1, 1102.1],
+          [2077.5, 1102.8],
+          [2078, 1103.5],
+          [2078.5, 1104.2],
+          [2078.9, 1105],
+          [2079.4, 1105.7],
+          [2079.9, 1106.4],
+          [2080.4, 1107.1],
+          [2080.9, 1107.8],
+          [2081.3, 1108.5],
+          [2081.8, 1109.2],
+          [2082.3, 1109.9],
+          [2082.8, 1110.6],
+          [2083.3, 1111.3],
+          [2083.8, 1112],
+          [2084.3, 1112.7],
+          [2084.8, 1113.4],
+          [2085.3, 1114.1],
+          [2085.8, 1114.8],
+          [2086.3, 1115.5],
+          [2086.8, 1116.2],
+          [2087.3, 1116.8],
+          [2087.8, 1117.5],
+          [2088.3, 1118.2],
+          [2088.8, 1118.9],
+          [2089.3, 1119.6],
+          [2089.9, 1120.3],
+          [2090.4, 1120.9],
+          [2090.9, 1121.6],
+          [2091.4, 1122.3],
+          [2091.9, 1123],
+          [2092.5, 1123.6],
+          [2093, 1124.3],
+          [2093.5, 1125],
+          [2094.1, 1125.6],
+          [2094.6, 1126.3],
+          [2095.1, 1127],
+          [2095.7, 1127.6],
+          [2096.2, 1128.3],
+          [2096.7, 1129],
+          [2097.3, 1129.6],
+          [2097.8, 1130.3],
+          [2098.4, 1130.9],
+          [2098.9, 1131.6],
+          [2099.5, 1132.3],
+          [2100, 1132.9],
+          [2100.6, 1133.6],
+          [2101.1, 1134.2],
+          [2101.7, 1134.8],
+          [2102.3, 1135.5],
+          [2102.8, 1136.1],
+          [2103.4, 1136.8],
+          [2103.9, 1137.4],
+          [2074.1, 1167.2],
+          [2007.2, 1099.7]
+        ]
+      ],
+      "numbered": true
+    },
+    {
+      "id": "1650-owens-st",
+      "name": "1650 Owens Street",
+      "address": "1650 Owens Street",
+      "floors": null,
+      "at": {
+        "x": 2186.2,
+        "z": 1253.6
+      },
+      "street": null,
+      "reachM": null,
+      "plot": [
+        [
+          [2245.1, 1281],
+          [2212.9, 1313.1],
+          [2151.7, 1251.3],
+          [2127.1, 1226.4],
+          [2159.4, 1194.1],
+          [2238.5, 1273.9],
+          [2241.6, 1277.1],
+          [2243.3, 1279],
+          [2245.1, 1281]
+        ]
+      ],
+      "numbered": true
+    },
+    {
+      "id": "499-illinois-st",
+      "name": "499 Illinois Street",
+      "address": "499 Illinois Street",
+      "floors": null,
+      "at": {
+        "x": 2760.5,
+        "z": 1435.6
+      },
+      "street": {
+        "x": 2734.9,
+        "z": 1524.5,
+        "headingRad": 3.077
+      },
+      "reachM": null,
+      "plot": [
+        [
+          [2751.9, 1485.2],
+          [2740.8, 1338.9],
+          [2842.5, 1331.2],
+          [2851.4, 1362.7],
+          [2856.7, 1433.2],
+          [2847, 1453.4],
+          [2834.8, 1478.9],
+          [2751.9, 1485.2]
+        ]
+      ],
+      "numbered": true
+    },
+    {
+      "id": "1700-owens-st",
+      "name": "1700 Owens Street",
+      "address": "1700 Owens Street",
+      "floors": null,
+      "at": {
+        "x": 2243.2,
+        "z": 1324.7
+      },
+      "street": {
+        "x": 2238.5,
+        "z": 1300.3,
+        "headingRad": 0.553
+      },
+      "reachM": null,
+      "plot": [
+        [
+          [2212.9, 1313.1],
+          [2245.1, 1281],
+          [2245.2, 1281.1],
+          [2245.3, 1281.2],
+          [2271.6, 1311.6],
+          [2274.9, 1315.3],
+          [2276.8, 1317.3],
+          [2278.7, 1319.2],
+          [2294, 1334.7],
+          [2294.1, 1334.8],
+          [2294.2, 1334.9],
+          [2294.3, 1335],
+          [2294.3, 1335],
+          [2294.4, 1335.1],
+          [2294.5, 1335.2],
+          [2294.5, 1335.3],
+          [2294.6, 1335.4],
+          [2294.7, 1335.5],
+          [2294.7, 1335.6],
+          [2294.8, 1335.6],
+          [2294.8, 1335.7],
+          [2294.9, 1335.8],
+          [2294.9, 1335.9],
+          [2295, 1336],
+          [2295.1, 1336.1],
+          [2295.1, 1336.2],
+          [2295.1, 1336.3],
+          [2295.2, 1336.4],
+          [2295.2, 1336.5],
+          [2295.3, 1336.6],
+          [2295.3, 1336.7],
+          [2295.4, 1336.8],
+          [2295.4, 1336.9],
+          [2295.4, 1337],
+          [2295.5, 1337.1],
+          [2295.5, 1337.2],
+          [2295.5, 1337.3],
+          [2295.6, 1337.4],
+          [2295.6, 1337.5],
+          [2295.6, 1337.6],
+          [2295.6, 1337.7],
+          [2295.7, 1337.8],
+          [2295.7, 1337.9],
+          [2295.7, 1338],
+          [2295.7, 1338.1],
+          [2295.7, 1338.2],
+          [2295.7, 1338.3],
+          [2295.7, 1338.4],
+          [2295.8, 1338.5],
+          [2295.8, 1338.7],
+          [2295.8, 1338.8],
+          [2295.8, 1338.9],
+          [2295.8, 1339],
+          [2295.8, 1339.1],
+          [2295.8, 1339.2],
+          [2295.8, 1339.3],
+          [2295.8, 1339.4],
+          [2295.7, 1339.5],
+          [2295.7, 1339.6],
+          [2295.7, 1339.7],
+          [2295.7, 1339.8],
+          [2295.7, 1339.9],
+          [2295.7, 1340],
+          [2295.7, 1340.1],
+          [2295.6, 1340.2],
+          [2295.6, 1340.3],
+          [2295.6, 1340.4],
+          [2295.6, 1340.6],
+          [2295.5, 1340.7],
+          [2295.5, 1340.8],
+          [2295.5, 1340.9],
+          [2295.4, 1341],
+          [2295.4, 1341.1],
+          [2295.4, 1341.2],
+          [2295.3, 1341.3],
+          [2295.3, 1341.4],
+          [2295.2, 1341.5],
+          [2295.2, 1341.6],
+          [2295.2, 1341.7],
+          [2295.1, 1341.7],
+          [2295.1, 1341.8],
+          [2295, 1341.9],
+          [2295, 1342],
+          [2294.9, 1342.1],
+          [2294.8, 1342.2],
+          [2294.8, 1342.3],
+          [2294.7, 1342.4],
+          [2294.7, 1342.5],
+          [2294.6, 1342.6],
+          [2294.5, 1342.7],
+          [2294.5, 1342.7],
+          [2294.4, 1342.8],
+          [2294.3, 1342.9],
+          [2294.3, 1343],
+          [2294.2, 1343.1],
+          [2294.1, 1343.1],
+          [2294.1, 1343.2],
+          [2294, 1343.3],
+          [2293.9, 1343.4],
+          [2293.8, 1343.4],
+          [2293.8, 1343.5],
+          [2293.7, 1343.6],
+          [2293.6, 1343.7],
+          [2293.5, 1343.7],
+          [2293.4, 1343.8],
+          [2293.3, 1343.9],
+          [2293.3, 1343.9],
+          [2293.2, 1344],
+          [2293.1, 1344],
+          [2293, 1344.1],
+          [2292.9, 1344.2],
+          [2292.8, 1344.2],
+          [2292.7, 1344.3],
+          [2292.6, 1344.3],
+          [2292.5, 1344.4],
+          [2292.5, 1344.4],
+          [2292.4, 1344.5],
+          [2292.3, 1344.5],
+          [2292.1, 1344.6],
+          [2292, 1344.6],
+          [2291.9, 1344.7],
+          [2291.8, 1344.7],
+          [2291.7, 1344.7],
+          [2291.6, 1344.8],
+          [2291.5, 1344.8],
+          [2291.4, 1344.8],
+          [2291.3, 1344.9],
+          [2291.2, 1344.9],
+          [2291.1, 1344.9],
+          [2291, 1344.9],
+          [2290.9, 1345],
+          [2290.8, 1345],
+          [2290.7, 1345],
+          [2290.6, 1345],
+          [2290.5, 1345],
+          [2290.4, 1345.1],
+          [2290.2, 1345.1],
+          [2290.1, 1345.1],
+          [2208.9, 1351.3],
+          [2191.9, 1334.1],
+          [2212.9, 1313.1]
+        ]
+      ],
+      "numbered": true
+    },
+    {
+      "id": "1405-minnesota-st",
+      "name": "1405 Minnesota Street",
+      "address": "1405 Minnesota Street",
+      "floors": null,
+      "at": {
+        "x": 2616.5,
+        "z": 3000.3
+      },
+      "street": {
+        "x": 2587.9,
+        "z": 2961.3,
+        "headingRad": 0.164
+      },
+      "reachM": null,
+      "plot": [
+        [
+          [2610.6, 3020.3],
+          [2607.7, 2981.6],
+          [2637.9, 2979.4],
+          [2639.9, 3005.9],
+          [2640.8, 3018.1],
+          [2610.6, 3020.3]
+        ],
+        [
+          [2610.6, 3020.3],
+          [2607.7, 2981.6],
+          [2637.9, 2979.4],
+          [2639.9, 3005.9],
+          [2640.8, 3018.1],
+          [2610.6, 3020.3]
+        ]
+      ],
+      "numbered": true
+    },
+    {
+      "id": "2122-bryant-st",
+      "name": "2122 Bryant Street",
+      "address": "2122 Bryant Street",
+      "floors": null,
+      "at": {
+        "x": 784.3,
+        "z": 2112.7
+      },
+      "street": {
+        "x": 814.4,
+        "z": 2143.3,
+        "headingRad": 0.042
+      },
+      "reachM": null,
+      "plot": [
+        [
+          [769.8, 2121.5],
+          [769.2, 2113.9],
+          [768.6, 2106.3],
+          [798.8, 2104],
+          [800, 2119.2],
+          [769.8, 2121.5]
+        ]
+      ],
+      "numbered": true
+    },
+    {
+      "id": "83-shotwell-st",
+      "name": "83 Shotwell Street",
+      "address": "83 Shotwell Street",
+      "floors": null,
+      "at": {
+        "x": 254.6,
+        "z": 1295.1
+      },
+      "street": {
+        "x": 216.7,
+        "z": 1335.3,
+        "headingRad": 0.103
+      },
+      "reachM": null,
+      "plot": [
+        [
+          [247.1, 1299.6],
+          [236.3, 1300.4],
+          [235.8, 1292.8],
+          [272.9, 1289.9],
+          [273.5, 1297.5],
+          [269.8, 1297.8],
+          [262.2, 1298.4],
+          [247.1, 1299.6]
+        ]
+      ],
+      "numbered": true
+    },
+    {
+      "id": "1301-folsom-st",
+      "name": "1301 Folsom Street",
+      "address": "1301 Folsom Street",
+      "floors": null,
+      "at": {
+        "x": 660.7,
+        "z": 594.1
+      },
+      "street": {
+        "x": 665.1,
+        "z": 582.2,
+        "headingRad": 2.416
+      },
+      "reachM": null,
+      "plot": [
+        [
+          [671.6, 638.6],
+          [668.6, 635.6],
+          [662.8, 629.7],
+          [642.4, 609.2],
+          [664, 587.6],
+          [693.2, 617],
+          [671.6, 638.6]
+        ]
+      ],
+      "numbered": true
+    },
+    {
+      "id": "165-10th-st",
+      "name": "165 10th Street",
+      "address": "165 10th Street",
+      "floors": null,
+      "at": {
+        "x": 382.9,
+        "z": 479.4
+      },
+      "street": {
+        "x": 382.6,
+        "z": 491.9,
+        "headingRad": 0.784
+      },
+      "reachM": null,
+      "plot": [
+        [
+          [390, 488.8],
+          [373.7, 472.3],
+          [398.6, 447.4],
+          [414.9, 463.9],
+          [390, 488.8]
+        ]
+      ],
+      "numbered": true
+    },
+    {
+      "id": "780-bryant-st",
+      "name": "780 Bryant Street",
+      "address": "780 Bryant Street",
+      "floors": null,
+      "at": {
+        "x": 1494.7,
+        "z": 264.8
+      },
+      "street": {
+        "x": 1509.5,
+        "z": 285.1,
+        "headingRad": 2.337
+      },
+      "reachM": null,
+      "plot": [
+        [
+          [1493.2, 269.3],
+          [1477.1, 253.1],
+          [1482.6, 247.5],
+          [1498.7, 263.8],
+          [1493.2, 269.3]
+        ]
+      ],
+      "numbered": true
+    },
+    {
+      "id": "780-brannan-st",
+      "name": "780 Brannan Street",
+      "address": "780 Brannan Street",
+      "floors": null,
+      "at": {
+        "x": 1418.4,
+        "z": 594
+      },
+      "street": {
+        "x": 1443.8,
+        "z": 599.1,
+        "headingRad": 2.241
+      },
+      "reachM": null,
+      "plot": [
+        [
+          [1404.3, 596.7],
+          [1398.9, 591.3],
+          [1416, 574.2],
+          [1434, 592.4],
+          [1438.4, 596.8],
+          [1435.5, 599.7],
+          [1421.4, 613.8],
+          [1404.3, 596.7]
+        ]
+      ],
+      "numbered": true
+    },
+    {
+      "id": "255-kansas-st",
+      "name": "255 Kansas Street",
+      "address": "255 Kansas Street",
+      "floors": null,
+      "at": {
+        "x": 1373,
+        "z": 1363.8
+      },
+      "street": {
+        "x": 1358.3,
+        "z": 1440.3,
+        "headingRad": 2.99
+      },
+      "reachM": null,
+      "plot": [
+        [
+          [1431.1, 1414.8],
+          [1376, 1418.9],
+          [1369.4, 1325.4],
+          [1431.1, 1414.8]
+        ]
+      ],
+      "numbered": true
+    },
+    {
       "id": "parcel-theory-door",
       "name": "San Carlos Street",
       "address": "San Carlos Street",
       "floors": null,
       "at": {
-        "x": -94,
-        "z": 1790
+        "x": -48.9,
+        "z": 1820.4
       },
       "street": {
-        "x": -68,
-        "z": 1790,
-        "headingRad": 3.13
+        "x": -25.8,
+        "z": 1835.3,
+        "headingRad": 0.106
       },
       "reachM": null,
       "plot": [],
@@ -8014,72 +8950,6 @@
       "registeredAtAddress": 12
     },
     {
-      "id": "yoneda-labs",
-      "name": "Yoneda Labs",
-      "kind": "real",
-      "line": "AI that plans chemical reactions",
-      "audience": "chemists who make medicines",
-      "industry": "Chemistry",
-      "size": "1-10",
-      "hiring": false,
-      "buildingId": "953-indiana-st",
-      "confidence": "verified",
-      "sharedAddress": false,
-      "tier": "standard",
-      "template": null,
-      "sources": [
-        {
-          "url": "https://www.yonedalabs.com/privacy-policy/",
-          "for": "address",
-          "retrieved": "2026-12-27"
-        },
-        {
-          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1375094-11-241",
-          "for": "registered address",
-          "retrieved": "2026-12-27"
-        },
-        {
-          "url": "https://yc-oss.github.io/api/companies/all.json",
-          "for": "size and hiring",
-          "retrieved": "2026-12-27"
-        }
-      ],
-      "registeredAtAddress": 54
-    },
-    {
-      "id": "1849-bio",
-      "name": "1849 Bio",
-      "kind": "real",
-      "line": "Microbes that help get metal out of ore",
-      "audience": "mining companies",
-      "industry": "Biotech",
-      "size": "1-10",
-      "hiring": false,
-      "buildingId": "953-indiana-st",
-      "confidence": "verified",
-      "sharedAddress": false,
-      "tier": "standard",
-      "template": null,
-      "sources": [
-        {
-          "url": "https://1849.bio/privacy-policy/",
-          "for": "address",
-          "retrieved": "2026-12-27"
-        },
-        {
-          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1367537-08-241",
-          "for": "registered address",
-          "retrieved": "2026-12-27"
-        },
-        {
-          "url": "https://yc-oss.github.io/api/companies/all.json",
-          "for": "size and hiring",
-          "retrieved": "2026-12-27"
-        }
-      ],
-      "registeredAtAddress": 54
-    },
-    {
       "id": "alixia",
       "name": "Alixia",
       "kind": "real",
@@ -10940,6 +11810,997 @@
       "registeredAtAddress": 74
     },
     {
+      "id": "vir-biotechnology",
+      "name": "Vir Biotechnology",
+      "kind": "real",
+      "line": "Medicines that point the immune system at viruses and tumors",
+      "audience": "people with an infection that will not leave",
+      "industry": "Biotech",
+      "size": "201-1000",
+      "hiring": null,
+      "buildingId": "1800-owens-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.vir.bio/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 22
+    },
+    {
+      "id": "nudge",
+      "name": "Nudge",
+      "kind": "real",
+      "line": "A helmet that reaches deep into the brain with ultrasound",
+      "audience": "people whose brain could use a gentle push",
+      "industry": "Health devices",
+      "size": "51-200",
+      "hiring": null,
+      "buildingId": "1800-owens-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://news.theregistrysf.com/biotech-startup-nudge-leases-62250-sqft-at-icona-labs-in-san-franciscos-mission-bay/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 22
+    },
+    {
+      "id": "nektar",
+      "name": "Nektar Therapeutics",
+      "kind": "real",
+      "line": "Medicines that calm an immune system down",
+      "audience": "people whose skin or hair is under attack from themselves",
+      "industry": "Biotech",
+      "size": "51-200",
+      "hiring": null,
+      "buildingId": "455-mission-bay-blvd",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.nektar.com/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 11
+    },
+    {
+      "id": "crispr-therapeutics",
+      "name": "CRISPR Therapeutics",
+      "kind": "real",
+      "line": "Gene editing for diseases of the blood",
+      "audience": "people with one wrong letter in their genes",
+      "industry": "Biotech",
+      "size": "201-1000",
+      "hiring": null,
+      "buildingId": "455-mission-bay-blvd",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://crisprtx.com/about-us/contact",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 11
+    },
+    {
+      "id": "rezo",
+      "name": "Rezo Therapeutics",
+      "kind": "real",
+      "line": "Maps which proteins stick together in a sick cell",
+      "audience": "researchers looking for the one that lets go",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "455-mission-bay-blvd",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://rezotx.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 11
+    },
+    {
+      "id": "xcell-biosciences",
+      "name": "Xcell Biosciences",
+      "kind": "real",
+      "line": "Incubators that squeeze cells the way a body does",
+      "audience": "labs that grow cells for patients",
+      "industry": "Lab tools",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "455-mission-bay-blvd",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.xcellbio.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 11
+    },
+    {
+      "id": "biological-computing",
+      "name": "The Biological Computing Company",
+      "kind": "real",
+      "line": "Learns from living brain cells how to compute",
+      "audience": "people who find their computer too dry",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "1500-owens-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://tbc.co/privacy-policy",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 18
+    },
+    {
+      "id": "gladstone",
+      "name": "Gladstone Institutes",
+      "kind": "real",
+      "line": "Nonprofit research on the heart, the brain and viruses",
+      "audience": "everybody, about ten years from now",
+      "industry": "Research institute",
+      "size": "201-1000",
+      "hiring": null,
+      "buildingId": "1650-owens-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://gladstone.org/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 3
+    },
+    {
+      "id": "biohub",
+      "name": "Biohub",
+      "kind": "real",
+      "line": "Nonprofit research that builds tools to see and model cells",
+      "audience": "scientists with more questions than microscopes",
+      "industry": "Research institute",
+      "size": "201-1000",
+      "hiring": null,
+      "buildingId": "499-illinois-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://submissions.apps.biohub.org/submissions/genomics/illumina/CZBSF/readme/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 12
+    },
+    {
+      "id": "immusoft",
+      "name": "Immusoft",
+      "kind": "real",
+      "line": "Teaches blood cells to make the medicine themselves",
+      "audience": "people who get an infusion every week",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "1700-owens-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.immusoft.com/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 13
+    },
+    {
+      "id": "cellsight",
+      "name": "CellSight Technologies",
+      "kind": "real",
+      "line": "A tracer that makes immune cells light up on a scan",
+      "audience": "doctors who want to know now and not in three months",
+      "industry": "Diagnostics",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "185-berry-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.cellsighttech.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 35
+    },
+    {
+      "id": "mbc-biolabs",
+      "name": "MBC BioLabs",
+      "kind": "real",
+      "line": "Lab benches by the month, with the freezers included",
+      "audience": "founders with a pipette and no landlord",
+      "industry": "Lab space",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://mbcbiolabs.com/our-labs/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 54
+    },
+    {
+      "id": "dispatch-bio",
+      "name": "Dispatch Biotherapeutics",
+      "kind": "real",
+      "line": "Puts a flag on a tumor so immune cells can find it",
+      "audience": "people with a solid tumor",
+      "industry": "Biotech",
+      "size": "51-200",
+      "hiring": null,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://dispatchbio.com/contact-us/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 54
+    },
+    {
+      "id": "siren-biotechnology",
+      "name": "Siren Biotechnology",
+      "kind": "real",
+      "line": "Gene therapy that calls for help inside a tumor",
+      "audience": "people with brain cancer",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://sirenbiotechnology.com/privacy-policy/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 54
+    },
+    {
+      "id": "deciduous",
+      "name": "Deciduous Therapeutics",
+      "kind": "real",
+      "line": "Wakes the immune cells that clear away worn-out ones",
+      "audience": "people with scars in their lungs",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.deciduoustx.com/contact-us/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 54
+    },
+    {
+      "id": "tippingpoint-bio",
+      "name": "TippingPoint Biosciences",
+      "kind": "real",
+      "line": "Drugs for DNA that is packed the wrong way",
+      "audience": "researchers who look at the box and not only at the letter",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.tippingpointbiosciences.com/contact",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 54
+    },
+    {
+      "id": "yoneda-labs",
+      "name": "Yoneda Labs",
+      "kind": "real",
+      "line": "Predicts a chemical reaction before anybody runs it",
+      "audience": "chemists with forty flasks and one afternoon",
+      "industry": "Chemistry",
+      "size": "1-10",
+      "hiring": false,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://yonedalabs.com/privacy-policy",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1375094-11-241",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "registeredAtAddress": 54
+    },
+    {
+      "id": "1849-bio",
+      "name": "1849 Bio",
+      "kind": "real",
+      "line": "Microbes that get more metal out of ore",
+      "audience": "mines with a lot of rock left over",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": false,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://1849.bio/privacy",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1367537-08-241",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "registeredAtAddress": 54
+    },
+    {
+      "id": "foundery",
+      "name": "Foundery Biosciences",
+      "kind": "real",
+      "line": "Starts companies from ideas about the immune system",
+      "audience": "professors who would rather stay professors",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://founderybiosciences.com/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 54
+    },
+    {
+      "id": "spacetime-bio",
+      "name": "Spacetime Bio",
+      "kind": "real",
+      "line": "Builds organs, one cell at a time",
+      "audience": "people on a very long waiting list",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.spacetimebio.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 54
+    },
+    {
+      "id": "futurehouse",
+      "name": "FutureHouse",
+      "kind": "real",
+      "line": "Nonprofit lab that builds AI scientists for biology",
+      "audience": "scientists who are behind with their reading",
+      "industry": "Research institute",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "1405-minnesota-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://futurehouse.org/privacy-policy",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 3
+    },
+    {
+      "id": "shennon",
+      "name": "Shennon Biotechnologies",
+      "kind": "real",
+      "line": "Tests immune cells one by one to find the useful one",
+      "audience": "people with a solid tumor",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "2325-3rd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.shennonbio.com/contact-us",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 59
+    },
+    {
+      "id": "avvio-medical",
+      "name": "Avvio Medical",
+      "kind": "real",
+      "line": "Breaks up kidney stones with tiny bubbles",
+      "audience": "people who would like to stay awake for it",
+      "industry": "Health devices",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "2325-3rd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://avviomedical.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 59
+    },
+    {
+      "id": "attune-neuro",
+      "name": "Attune Neurosciences",
+      "kind": "real",
+      "line": "A headset that helps with sleep through ultrasound",
+      "audience": "people who know what 4 am looks like",
+      "industry": "Health devices",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "2325-3rd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.sbir.gov/awards/219246",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 59
+    },
+    {
+      "id": "liberum",
+      "name": "Liberum Biotech",
+      "kind": "real",
+      "line": "Kits that make a protein in a tube, without a cell",
+      "audience": "labs that need one by tomorrow",
+      "industry": "Lab tools",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "2565-3rd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://cell-free.com/pages/contact-us",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 54
+    },
+    {
+      "id": "sosv-indiebio",
+      "name": "IndieBio",
+      "kind": "real",
+      "line": "Money, a bench and four busy months for new biology companies",
+      "audience": "scientists who just quit their job",
+      "industry": "Lab space",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "2565-3rd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://labs4rent.com/labs/indiebio",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 54
+    },
+    {
+      "id": "montara",
+      "name": "Montara Therapeutics",
+      "kind": "real",
+      "line": "Medicines that only switch on in the brain",
+      "audience": "people who get the side effects everywhere else",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "135-mississippi-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://montaratx.com/terms",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 27
+    },
+    {
+      "id": "therna",
+      "name": "Therna Biosciences",
+      "kind": "real",
+      "line": "Writes RNA medicines with the help of a model",
+      "audience": "people whose disease has no pill",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "135-mississippi-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.therna.com/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 27
+    },
+    {
+      "id": "opal-therapeutics",
+      "name": "Opal Therapeutics",
+      "kind": "real",
+      "line": "Grows small models of the uterus to test drugs on",
+      "audience": "people with endometriosis, and their doctors",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "135-mississippi-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.opaltherapeutics.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 27
+    },
+    {
+      "id": "cypre",
+      "name": "Cypre",
+      "kind": "real",
+      "line": "Tumor models in a gel, for trying drugs before a patient does",
+      "audience": "drug makers with too many candidates",
+      "industry": "Lab tools",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "135-mississippi-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.cypre.com/contact",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 27
+    },
+    {
+      "id": "cairn",
+      "name": "Cairn Biosciences",
+      "kind": "real",
+      "line": "Watches living cells to see what a drug really does",
+      "audience": "cancer researchers who do not trust a still picture",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "135-mississippi-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.cairnbio.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 27
+    },
+    {
+      "id": "rejoovenate",
+      "name": "Rejoovenate Bio",
+      "kind": "real",
+      "line": "Studies why egg cells age before everything else",
+      "audience": "people who would like more time to decide",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "135-mississippi-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://rejoovenatebio.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 27
+    },
+    {
+      "id": "tempo-bioscience",
+      "name": "Tempo Bioscience",
+      "kind": "real",
+      "line": "Human brain and liver cells, frozen and sent by the vial",
+      "audience": "labs that ran out of brain cells",
+      "industry": "Lab tools",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "665-3rd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.tempobioscience.com/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 34
+    },
+    {
+      "id": "reservoir-neuro",
+      "name": "Reservoir Neuroscience",
+      "kind": "real",
+      "line": "Drugs that mend the wall between blood and brain",
+      "audience": "people whose memory has a leak",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "665-3rd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.reservoirneuro.com/contact",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 34
+    },
+    {
+      "id": "immunebridge",
+      "name": "ImmuneBridge",
+      "kind": "real",
+      "line": "Immune cells grown from donated cord blood",
+      "audience": "cancer patients who cannot wait for their own",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "2122-bryant-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://immunebridge.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 5
+    },
+    {
+      "id": "monomer-bio",
+      "name": "Monomer Bio",
+      "kind": "real",
+      "line": "Watches cell cultures and feeds them on weekends",
+      "audience": "scientists with plans on a Sunday",
+      "industry": "Lab automation",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "83-shotwell-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.monomerbio.com/contact",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 3
+    },
+    {
+      "id": "medra",
+      "name": "Medra",
+      "kind": "real",
+      "line": "Robot arms that run lab instruments made for hands",
+      "audience": "labs with a hundred plates and two hands",
+      "industry": "Lab automation",
+      "size": "51-200",
+      "hiring": null,
+      "buildingId": "1301-folsom-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://medra.ai/privacy-policy",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 1
+    },
+    {
+      "id": "tetsuwan",
+      "name": "Tetsuwan Scientific",
+      "kind": "real",
+      "line": "A biology lab that is run from a browser",
+      "audience": "people who should not be let near a pipette",
+      "industry": "Lab automation",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "165-10th-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://tetsuwan.com/privacy",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 8
+    },
+    {
+      "id": "excepgen",
+      "name": "ExcepGen",
+      "kind": "real",
+      "line": "RNA vaccines that do not cost you the next day",
+      "audience": "people who booked the afternoon off for theirs",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": false,
+      "buildingId": "780-bryant-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.excepgen.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "registeredAtAddress": 2
+    },
+    {
+      "id": "nuvation-bio",
+      "name": "Nuvation Bio",
+      "kind": "real",
+      "line": "Pills against cancers with one known driver",
+      "audience": "people with a rare kind of lung cancer",
+      "industry": "Biotech",
+      "size": "201-1000",
+      "hiring": null,
+      "buildingId": "50-california-st",
+      "confidence": "verified",
+      "sharedAddress": true,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://nuvationbio.com/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 211
+    },
+    {
+      "id": "olema",
+      "name": "Olema Oncology",
+      "kind": "real",
+      "line": "A pill that shuts the door estrogen uses",
+      "audience": "people with breast cancer",
+      "industry": "Biotech",
+      "size": "51-200",
+      "hiring": null,
+      "buildingId": "780-brannan-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1750284/000119312526107169/olma-20251231.htm",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 1
+    },
+    {
+      "id": "theranova",
+      "name": "TheraNova",
+      "kind": "real",
+      "line": "Workshop that turns medical devices into companies",
+      "audience": "doctors with a sketch on a napkin",
+      "industry": "Health devices",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "255-kansas-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "template": null,
+      "sources": [
+        {
+          "url": "https://www.theranova.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "registeredAtAddress": 13
+    },
+    {
       "id": "parcel-theory",
       "name": "Piano By Noon",
       "line": "Same-day delivery for things that do not fit in a van",
@@ -11094,6 +12955,10 @@
     {
       "name": "Anglera",
       "reason": "Part of another company now"
+    },
+    {
+      "name": "Wildtype",
+      "reason": "Nobody is registered at its address or next to it, so it has no position"
     },
     {
       "name": "PlanGrid",
@@ -12254,6 +14119,86 @@
     {
       "name": "Airtable",
       "reason": "Part of another company now"
+    },
+    {
+      "name": "Nurix Therapeutics",
+      "reason": "Moved to Brisbane"
+    },
+    {
+      "name": "Arsenal Biosciences",
+      "reason": "Works in South San Francisco"
+    },
+    {
+      "name": "Tahoe Therapeutics",
+      "reason": "Works in South San Francisco"
+    },
+    {
+      "name": "Aether Biomachines",
+      "reason": "Works in South San Francisco"
+    },
+    {
+      "name": "ProLynx",
+      "reason": "Its own page now says Emeryville"
+    },
+    {
+      "name": "Parallel Bio",
+      "reason": "Works in Brisbane"
+    },
+    {
+      "name": "Perfuse Therapeutics",
+      "reason": "Part of another company now"
+    },
+    {
+      "name": "Marea Therapeutics",
+      "reason": "Part of another company now"
+    },
+    {
+      "name": "Invitae",
+      "reason": "Part of another company now"
+    },
+    {
+      "name": "Carmot Therapeutics",
+      "reason": "Part of another company now"
+    },
+    {
+      "name": "Loyal",
+      "reason": "The address is only a mailbox"
+    },
+    {
+      "name": "Verge Genomics",
+      "reason": "The address is only a mailbox"
+    },
+    {
+      "name": "Potrero Hill Therapeutics",
+      "reason": "Nothing recent says it is still there"
+    },
+    {
+      "name": "Particella",
+      "reason": "Nothing recent says it is still there"
+    },
+    {
+      "name": "Element Science",
+      "reason": "Its own page names the city and not the street"
+    },
+    {
+      "name": "Edison Scientific",
+      "reason": "Only the register names the address"
+    },
+    {
+      "name": "Echo Neurotechnologies",
+      "reason": "Its site now belongs to another name"
+    },
+    {
+      "name": "Pendulum Therapeutics",
+      "reason": "No page of its own could be read"
+    },
+    {
+      "name": "Revel Pharmaceuticals",
+      "reason": "No page of its own names the address"
+    },
+    {
+      "name": "Aelan Cell Technologies",
+      "reason": "Nothing recent says it is still there"
     }
   ],
   "forget": []

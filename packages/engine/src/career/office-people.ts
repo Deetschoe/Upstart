@@ -25,12 +25,31 @@ const STAFF: readonly PersonId[] = Object.freeze<PersonId[]>([
   'office11',
   'office12',
 ]);
+/** Whoever is at a bench is in a white coat, and so there are fewer of them to go round. */
+const LAB_STAFF: readonly PersonId[] = Object.freeze<PersonId[]>([
+  'lab1',
+  'lab2',
+  'lab3',
+  'lab4',
+  'lab5',
+]);
 /** People at desks who are only there to work. Every one of them is skinned every frame. */
 const MOST_STAFF = 5;
 
 type Reply = NonNullable<StagedPerson['replies']>[number];
 
 const sentence = (text: string): string => (/[.!?]$/.test(text) ? text : `${text}.`);
+
+/** About the room, which is ours, and never about what the company does in it. */
+const LAB_REPLIES: readonly Reply[] = Object.freeze([
+  {
+    say: 'What is that humming?',
+    answer: [
+      'The freezers. Minus eighty, day and night.',
+      'You stop hearing it. Then you go home.',
+    ],
+  },
+]);
 
 /** Only what the record says. Where it says nothing, so does whoever is asked. */
 export function companyReplies(company: CompanyRecord): readonly Reply[] {
@@ -48,6 +67,7 @@ export function companyReplies(company: CompanyRecord): readonly Reply[] {
     { say: 'What does the company do?', answer: [sentence(line)] },
     { say: 'Who is it for?', answer: [sentence(`It's for ${audience}`)] },
     { say: 'Is it hiring?', answer: [jobs] },
+    ...(company.template === 'wet-lab' ? LAB_REPLIES : []),
   ];
 }
 
@@ -118,10 +138,14 @@ export function staffOffice(
 
   const taken = new Set(own.map(({ id }) => id));
   // Another order for every company, the same one every time.
-  const staff = STAFF.filter((id) => !taken.has(id))
-    .map((id) => ({ id, order: random() }))
-    .sort((a, b) => a.order - b.order)
-    .map(({ id }) => id);
+  const dealt = (ids: readonly PersonId[]): PersonId[] =>
+    ids
+      .filter((id) => !taken.has(id))
+      .map((id) => ({ id, order: random() }))
+      .sort((a, b) => a.order - b.order)
+      .map(({ id }) => id);
+  const staff = dealt(STAFF);
+  const seated = company.template === 'wet-lab' ? dealt(LAB_STAFF) : staff;
 
   const front = reception.shift() ?? lounge.shift() ?? seats.shift();
   const guide = staff.shift();
@@ -144,7 +168,7 @@ export function staffOffice(
   );
   for (let i = 0; i < wanted; i += 1) {
     const [place] = seats.splice(Math.floor(random() * Math.min(seats.length, 10)), 1);
-    const id = staff.shift();
+    const id = seated.shift();
     if (place === undefined || id === undefined) break;
     people.push({ id, at: inWorld(place.spot), y: origin.y, seated: true });
   }

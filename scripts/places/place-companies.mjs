@@ -9,13 +9,15 @@
  *
  * Add `--why` to hear what was wrong with the walls that were passed over. Run it after anything
  * that moves a street, a wall or the ground, and after `place-cafes.mjs`, whose doors go first.
- * It reads the city the game downloads, `content/sf/`, and the shortlist that
- * `node pipeline/tools/run.mjs companies build` writes, so it needs no download of its own.
+ * It reads the city the game downloads, the model in `content/sf/` and the squares round it in
+ * `content/sf/outer/`, and the shortlist that `node pipeline/tools/run.mjs companies build` writes,
+ * so it needs no download of its own.
  *
  * The rule is the one of the cafés with a narrower front: a flat wall, level pavement with room
  * to walk past, in reach on foot, a road beyond it. Of those, the nearest to the address on its
  * own plot wins; when that plot has no such wall, the nearest next door on the same side of the
- * road. A building without one is left out, and `candidates.json` says why.
+ * road. A building without one is left out: the last lines of the output name it with everybody in
+ * it, and `candidates.json` says why.
  */
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -34,6 +36,7 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SHORTLIST = join(ROOT, 'pipeline/src/companies/shortlist.json');
 const OUT = join(ROOT, 'content/companies');
 const CATALOGUE = join(OUT, 'companies.json');
+const OUTER = join(ROOT, 'content/sf/outer');
 
 /** A pair of glass doors with their frame, and the sign over them. */
 const FRONT_M = 3.4;
@@ -115,12 +118,65 @@ function under(ground, x, z) {
 
 // -- The city --------------------------------------------------------------------------------------
 
-async function readCity(engine, wanted) {
+async function groundOf(engine, path) {
+  const bytes = await readFile(path);
+  return engine.ground.decodeSfGround(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+  );
+}
+
+/** The squares round the model that are near an address, and the ground of all of it, as one. */
+async function readOuter(engine, model, isNear) {
+  if (!existsSync(join(OUTER, 'index.json'))) return { files: [], ground: model };
+  const index = JSON.parse(await readFile(join(OUTER, 'index.json'), 'utf8'));
+  const survey = gunzipSync(await readFile(join(OUTER, 'coarse.bin')));
+  const heights = new Int16Array(new Uint8Array(survey).buffer);
+  const names = Object.keys(index.squares).filter((name) => {
+    const [col, row] = name.split('_').map(Number);
+    return isNear(engine.outer.boxOf({ col, row }));
+  });
+  const { createHeightTiles } = engine.tiles;
+  const tiles = createHeightTiles(model, { ...index.coarse, heights }, names.length);
+  for (const name of names) tiles.put(name, await groundOf(engine, join(OUTER, `${name}.ground`)));
+  return {
+    files: names.map((name) => join(OUTER, `${name}.bin`)),
+    ground: { heightfield: tiles.field, isRoad: tiles.isRoad },
+  };
+}
+
+async function readCity(engine, isNear) {
   await MeshoptDecoder.ready;
   const packed = join(ROOT, 'content/sf/city.bin');
   const measured = join(ROOT, 'content/sf/ground.bin');
   if (!existsSync(packed) || !existsSync(measured)) return null;
-  const file = gunzipSync(await readFile(packed));
+  const model = await groundOf(engine, measured);
+  const outer = await readOuter(engine, model, isNear);
+  const { heightfield, isRoad } = outer.ground;
+  const triangles = new Triangles();
+  const ground = new Triangles();
+  const wanted = (x, z) => isNear({ minX: x, maxX: x, minZ: z, maxZ: z });
+  for (const path of [packed, ...outer.files]) {
+    await readMesh(engine, path, wanted, triangles, ground);
+  }
+  return {
+    triangles,
+    isRoad,
+    drawnAt: (x, z) => Math.max(...under(ground, x, z).map(({ y }) => y), -Infinity),
+    groundAt: (x, z) => heightfield.heightAt(x, z),
+    // The city has no footprints: a cell too high to step onto is a wall.
+    openAt: (x, z, feetY) =>
+      [
+        [0, 0],
+        [BODY_M, 0],
+        [-BODY_M, 0],
+        [0, BODY_M],
+        [0, -BODY_M],
+      ].every(([dx, dz]) => heightfield.heightAt(x + dx, z + dz) < feetY + 0.5),
+  };
+}
+
+async function readMesh(engine, path, wanted, triangles, ground) {
+  const file = gunzipSync(await readFile(path));
   const end = 20 + file.readUInt32LE(12);
   // The same codec under the name glTF-Transform knows it by. See `optimise-sf.mjs`.
   const json = file.toString('latin1', 20, end);
@@ -138,8 +194,6 @@ async function readCity(engine, wanted) {
     // Grass, wood, paving and the other kinds of open land, in the order they are numbered.
     ...Array.from({ length: 10 }, (_, i) => SF_SURFACE.grass + i),
   ];
-  const triangles = new Triangles();
-  const ground = new Triangles();
   for (const node of document.getRoot().listNodes()) {
     // The squares, and not the simpler copies of them for the distance.
     if (node.getMesh() === null || !node.getName().endsWith('-0')) continue;
@@ -165,25 +219,6 @@ async function readCity(engine, wanted) {
       }
     }
   }
-  const bytes = await readFile(measured);
-  const { heightfield, isRoad } = await engine.ground.decodeSfGround(
-    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-  );
-  return {
-    triangles,
-    isRoad,
-    drawnAt: (x, z) => Math.max(...under(ground, x, z).map(({ y }) => y), -Infinity),
-    groundAt: (x, z) => heightfield.heightAt(x, z),
-    // The city has no footprints: a cell too high to step onto is a wall.
-    openAt: (x, z, feetY) =>
-      [
-        [0, 0],
-        [BODY_M, 0],
-        [-BODY_M, 0],
-        [0, BODY_M],
-        [0, -BODY_M],
-      ].every(([dx, dz]) => heightfield.heightAt(x + dx, z + dz) < feetY + 0.5),
-  };
 }
 
 // -- The rule --------------------------------------------------------------------------------------
@@ -355,6 +390,7 @@ function lentWall(world, foot, building) {
 function find(world, building, taken) {
   const { at } = building;
   const reachM = reachOf(building);
+  const strangerM = strangerReachOf(building);
   const walls = world.triangles
     .near(at.x, at.z, reachM)
     .filter(({ n, kind }) => Math.abs(n[1]) < 0.02 && (kind === 'home' || kind === 'shop'));
@@ -377,6 +413,7 @@ function find(world, building, taken) {
       if (awayM > reachM) continue;
       const foot = { x, z, headingRad };
       const lent = lentWall(world, foot, building);
+      if (lent.own !== true && awayM > strangerM) continue;
       const strangeM = lent.own === false ? NOT_ITS_OWN_M : 0;
       if (best !== null && awayM + strangeM >= best.score) continue;
       let verdict = lent;
@@ -398,10 +435,20 @@ function find(world, building, taken) {
   if (args.has('--why')) console.log(building.id, Object.fromEntries(why));
   if (best !== null) return best;
   const [most] = [...why].sort((a, b) => b[1] - a[1]);
-  return { fault: `${most?.[0] ?? 'no wall is in reach'}, within ${reachM} m` };
+  return { fault: `${most?.[0] ?? 'no wall is in reach'}, within ${reachM.toFixed(0)} m` };
 }
 
-const reachOf = ({ numbered, reachM }) => reachM ?? (numbered ? SEARCH_M : STREET_SEARCH_M);
+/** How far from its address a neighbour's wall may be. */
+const strangerReachOf = ({ numbered, reachM }) => reachM ?? (numbered ? SEARCH_M : STREET_SEARCH_M);
+
+/** And a wall of its own: a laboratory can fill a whole block, with its number on one corner. */
+const OWN_SEARCH_M = 160;
+const reachOf = (building) => {
+  const { x, z } = building.at;
+  const cornersM = building.plot.flat().map(([px, pz]) => Math.hypot(px - x, pz - z));
+  const ownM = Math.min(OWN_SEARCH_M, Math.max(0, ...cornersM));
+  return Math.max(ownM, strangerReachOf(building));
+};
 
 // -- Putting it together ---------------------------------------------------------------------------
 
@@ -419,6 +466,8 @@ try {
   const load = (path) => vite.ssrLoadModule(`/packages/engine/src/${path}`);
   engine.ground = await load('world/sf-ground.ts');
   engine.shader = await load('render/sf-shader.ts');
+  engine.outer = await load('outer/ground.ts');
+  engine.tiles = await load('outer/height-tiles.ts');
   engine.slots = (await load('places/cafe-registry.ts')).CAFE_SLOTS;
   engine.doors = (await load('places/cafe-doors.ts')).CAFE_DOORS;
   engine.assemble = (await vite.ssrLoadModule('/pipeline/src/companies/assemble.ts')).assemble;
@@ -428,10 +477,12 @@ try {
 
 const shortlist = JSON.parse(await readFile(SHORTLIST, 'utf8'));
 const before = existsSync(CATALOGUE) ? JSON.parse(await readFile(CATALOGUE, 'utf8')) : null;
-const world = await readCity(engine, (x, z) =>
-  shortlist.buildings.some(
-    (building) => Math.hypot(building.at.x - x, building.at.z - z) < reachOf(building) + 60,
-  ),
+const addresses = shortlist.buildings.map((one) => ({ ...one.at, reachM: reachOf(one) + 60 }));
+const world = await readCity(engine, ({ minX, maxX, minZ, maxZ }) =>
+  addresses.some(({ x, z, reachM }) => {
+    const [dx, dz] = [Math.max(minX - x, 0, x - maxX), Math.max(minZ - z, 0, z - maxZ)];
+    return dx * dx + dz * dz < reachM * reachM;
+  }),
 );
 if (world === null) {
   console.log('content/sf is not here, so there is no wall to hang a door on.');
@@ -531,3 +582,16 @@ console.log(
     `${sure('unverified')} unverified) and ${catalogue.companies.length - real.length} others ` +
     `behind ${catalogue.buildings.length} doors.`,
 );
+
+const lost = shortlist.buildings.filter(({ id }) => placed.get(id)?.fault !== undefined);
+if (lost.length > 0) {
+  console.log(`\n${lost.length} buildings have no door, so nobody can visit who is in them:`);
+  for (const { id, address, numbered } of lost) {
+    const inside = shortlist.companies.filter(({ buildingId }) => buildingId === id);
+    const had = before?.buildings.some((one) => one.id === id) ? ' IT HAD ONE BEFORE.' : '';
+    console.log(
+      `  ${address}${numbered ? '' : ' (a street without a number)'}: ${placed.get(id).fault}.` +
+        `${had} ${inside.map(({ name }) => name).join(', ')}`,
+    );
+  }
+}

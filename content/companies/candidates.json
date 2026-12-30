@@ -272,6 +272,15 @@
     },
     {
       "rank": 28,
+      "name": "Biohub",
+      "onTheMap": true,
+      "address": "499 Illinois Street",
+      "confidence": "verified",
+      "registeredAtAddress": 12,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 29,
       "name": "Canary Technologies",
       "onTheMap": true,
       "address": "275 Sacramento Street",
@@ -280,7 +289,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 29,
+      "rank": 30,
       "name": "Checkr",
       "onTheMap": true,
       "address": "1 Montgomery Street",
@@ -292,7 +301,16 @@
       ]
     },
     {
-      "rank": 30,
+      "rank": 31,
+      "name": "CRISPR Therapeutics",
+      "onTheMap": true,
+      "address": "455 Mission Bay Boulevard South",
+      "confidence": "verified",
+      "registeredAtAddress": 11,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 32,
       "name": "Deepgram",
       "onTheMap": true,
       "address": "505 Howard Street",
@@ -304,7 +322,7 @@
       ]
     },
     {
-      "rank": 31,
+      "rank": 33,
       "name": "Discord",
       "onTheMap": true,
       "address": "444 De Haro Street",
@@ -313,7 +331,16 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 32,
+      "rank": 34,
+      "name": "Gladstone Institutes",
+      "onTheMap": true,
+      "address": "1650 Owens Street",
+      "confidence": "verified",
+      "registeredAtAddress": 3,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 35,
       "name": "Human Interest",
       "onTheMap": true,
       "address": "655 Montgomery Street",
@@ -325,7 +352,7 @@
       ]
     },
     {
-      "rank": 33,
+      "rank": 36,
       "name": "Ironclad",
       "onTheMap": true,
       "address": "650 California Street",
@@ -338,7 +365,7 @@
       ]
     },
     {
-      "rank": 34,
+      "rank": 37,
       "name": "PagerDuty",
       "onTheMap": true,
       "address": "600 Townsend Street",
@@ -350,7 +377,7 @@
       ]
     },
     {
-      "rank": 35,
+      "rank": 38,
       "name": "Patreon",
       "onTheMap": true,
       "address": "600 Townsend Street",
@@ -359,7 +386,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 36,
+      "rank": 39,
       "name": "Planet",
       "onTheMap": true,
       "address": "645 Harrison Street",
@@ -368,7 +395,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 37,
+      "rank": 40,
       "name": "Retool",
       "onTheMap": true,
       "address": "1550 Bryant Street",
@@ -380,7 +407,7 @@
       ]
     },
     {
-      "rank": 38,
+      "rank": 41,
       "name": "Ripple",
       "onTheMap": true,
       "address": "600 Battery Street",
@@ -389,7 +416,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 39,
+      "rank": 42,
       "name": "Scale AI",
       "onTheMap": true,
       "address": "650 Townsend Street",
@@ -401,7 +428,7 @@
       ]
     },
     {
-      "rank": 40,
+      "rank": 43,
       "name": "Scribd",
       "onTheMap": true,
       "address": "460 Bryant Street",
@@ -413,7 +440,7 @@
       ]
     },
     {
-      "rank": 41,
+      "rank": 44,
       "name": "Sentry",
       "onTheMap": true,
       "address": "45 Fremont Street",
@@ -422,7 +449,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 42,
+      "rank": 45,
       "name": "Strava",
       "onTheMap": true,
       "address": "181 Fremont Street",
@@ -431,7 +458,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 43,
+      "rank": 46,
       "name": "Vanta",
       "onTheMap": true,
       "address": "655 Montgomery Street",
@@ -443,7 +470,16 @@
       ]
     },
     {
-      "rank": 44,
+      "rank": 47,
+      "name": "Vir Biotechnology",
+      "onTheMap": true,
+      "address": "1800 Owens Street",
+      "confidence": "verified",
+      "registeredAtAddress": 22,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 48,
       "name": "Webflow",
       "onTheMap": true,
       "address": "398 11th Street",
@@ -455,7 +491,7 @@
       ]
     },
     {
-      "rank": 45,
+      "rank": 49,
       "name": "Wikimedia Foundation",
       "onTheMap": true,
       "address": "1 Sansome Street",
@@ -467,7 +503,7 @@
       ]
     },
     {
-      "rank": 46,
+      "rank": 50,
       "name": "Zapier",
       "onTheMap": true,
       "address": "548 Market Street",
@@ -480,7 +516,7 @@
       ]
     },
     {
-      "rank": 47,
+      "rank": 51,
       "name": "Zip",
       "onTheMap": true,
       "address": "680 Folsom Street",
@@ -492,7 +528,61 @@
       ]
     },
     {
-      "rank": 48,
+      "rank": 52,
+      "name": "Medra",
+      "onTheMap": true,
+      "address": "1301 Folsom Street",
+      "confidence": "verified",
+      "registeredAtAddress": 1,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 53,
+      "name": "Nudge",
+      "onTheMap": true,
+      "address": "1800 Owens Street",
+      "confidence": "verified",
+      "registeredAtAddress": 22,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 54,
+      "name": "FutureHouse",
+      "onTheMap": true,
+      "address": "1405 Minnesota Street",
+      "confidence": "verified",
+      "registeredAtAddress": 3,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 55,
+      "name": "MBC BioLabs",
+      "onTheMap": true,
+      "address": "953 Indiana Street",
+      "confidence": "verified",
+      "registeredAtAddress": 54,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 56,
+      "name": "IndieBio",
+      "onTheMap": true,
+      "address": "2565 3rd Street",
+      "confidence": "verified",
+      "registeredAtAddress": 54,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 57,
+      "name": "Gusto",
+      "onTheMap": true,
+      "address": "525 20th Street",
+      "confidence": "likely",
+      "registeredAtAddress": 2,
+      "reasons": ["Registered there under exactly this name"]
+    },
+    {
+      "rank": 58,
       "name": "Emergent",
       "onTheMap": true,
       "address": "255 California Street",
@@ -501,7 +591,19 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 49,
+      "rank": 59,
+      "name": "Nuvation Bio",
+      "onTheMap": true,
+      "address": "50 California Street",
+      "confidence": "verified",
+      "registeredAtAddress": 211,
+      "reasons": [
+        "A page of its own, or an official one, names the address",
+        "211 registrations share the address, which may be a mailbox"
+      ]
+    },
+    {
+      "rank": 60,
       "name": "Povio",
       "onTheMap": true,
       "address": "1390 Market Street",
@@ -513,7 +615,7 @@
       ]
     },
     {
-      "rank": 50,
+      "rank": 61,
       "name": "Rescale",
       "onTheMap": true,
       "address": "981 Mission Street",
@@ -525,7 +627,7 @@
       ]
     },
     {
-      "rank": 51,
+      "rank": 62,
       "name": "Sift",
       "onTheMap": true,
       "address": "77 Geary Street",
@@ -534,7 +636,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 52,
+      "rank": 63,
       "name": "Snappr",
       "onTheMap": true,
       "address": "50 California Street",
@@ -547,7 +649,7 @@
       ]
     },
     {
-      "rank": 53,
+      "rank": 64,
       "name": "Ashby",
       "onTheMap": true,
       "address": "49 Geary Street",
@@ -559,7 +661,7 @@
       ]
     },
     {
-      "rank": 54,
+      "rank": 65,
       "name": "Bretton AI",
       "onTheMap": true,
       "address": "612 Howard Street",
@@ -571,7 +673,7 @@
       ]
     },
     {
-      "rank": 55,
+      "rank": 66,
       "name": "Cambly",
       "onTheMap": true,
       "address": "425 Market Street",
@@ -583,7 +685,7 @@
       ]
     },
     {
-      "rank": 56,
+      "rank": 67,
       "name": "ClassDojo",
       "onTheMap": true,
       "address": "735 Tehama Street",
@@ -595,7 +697,16 @@
       ]
     },
     {
-      "rank": 57,
+      "rank": 68,
+      "name": "Dispatch Biotherapeutics",
+      "onTheMap": true,
+      "address": "953 Indiana Street",
+      "confidence": "verified",
+      "registeredAtAddress": 54,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 69,
       "name": "Focal Systems",
       "onTheMap": true,
       "address": "98 Battery Street",
@@ -607,7 +718,7 @@
       ]
     },
     {
-      "rank": 58,
+      "rank": 70,
       "name": "Fours",
       "onTheMap": true,
       "address": "637 Howard Street",
@@ -619,7 +730,7 @@
       ]
     },
     {
-      "rank": 59,
+      "rank": 71,
       "name": "Latent",
       "onTheMap": true,
       "address": "703 Market Street",
@@ -628,7 +739,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 60,
+      "rank": 72,
       "name": "Lively",
       "onTheMap": true,
       "address": "77 Geary Street",
@@ -637,7 +748,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 61,
+      "rank": 73,
       "name": "Middesk",
       "onTheMap": true,
       "address": "85 2nd Street",
@@ -649,7 +760,7 @@
       ]
     },
     {
-      "rank": 62,
+      "rank": 74,
       "name": "Mintlify",
       "onTheMap": true,
       "address": "1 Post Street",
@@ -662,7 +773,25 @@
       ]
     },
     {
-      "rank": 63,
+      "rank": 75,
+      "name": "Nektar Therapeutics",
+      "onTheMap": true,
+      "address": "455 Mission Bay Boulevard South",
+      "confidence": "verified",
+      "registeredAtAddress": 11,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 76,
+      "name": "Olema Oncology",
+      "onTheMap": true,
+      "address": "780 Brannan Street",
+      "confidence": "verified",
+      "registeredAtAddress": 1,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 77,
       "name": "Osmind",
       "onTheMap": true,
       "address": "1857 Market Street",
@@ -671,7 +800,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 64,
+      "rank": 78,
       "name": "Padlet",
       "onTheMap": true,
       "address": "981 Mission Street",
@@ -683,7 +812,7 @@
       ]
     },
     {
-      "rank": 65,
+      "rank": 79,
       "name": "Poll Everywhere",
       "onTheMap": true,
       "address": "548 Market Street",
@@ -696,7 +825,19 @@
       ]
     },
     {
-      "rank": 66,
+      "rank": 80,
+      "name": "Pump",
+      "onTheMap": true,
+      "address": "1455 Market Street",
+      "confidence": "verified",
+      "registeredAtAddress": 38,
+      "reasons": [
+        "A page of its own, or an official one, names the address",
+        "Registered there under exactly this name"
+      ]
+    },
+    {
+      "rank": 81,
       "name": "Rootly",
       "onTheMap": true,
       "address": "1390 Market Street",
@@ -709,7 +850,19 @@
       ]
     },
     {
-      "rank": 67,
+      "rank": 82,
+      "name": "Salient",
+      "onTheMap": true,
+      "address": "1700 Montgomery Street",
+      "confidence": "verified",
+      "registeredAtAddress": 46,
+      "reasons": [
+        "A page of its own, or an official one, names the address",
+        "Registered there under exactly this name"
+      ]
+    },
+    {
+      "rank": 83,
       "name": "Synder",
       "onTheMap": true,
       "address": "1390 Market Street",
@@ -722,7 +875,7 @@
       ]
     },
     {
-      "rank": 68,
+      "rank": 84,
       "name": "Tempo",
       "onTheMap": true,
       "address": "346 9th Street",
@@ -731,7 +884,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 69,
+      "rank": 85,
       "name": "Tesorio",
       "onTheMap": true,
       "address": "548 Market Street",
@@ -744,7 +897,7 @@
       ]
     },
     {
-      "rank": 70,
+      "rank": 86,
       "name": "Trellis",
       "onTheMap": true,
       "address": "582 Market Street",
@@ -757,7 +910,7 @@
       ]
     },
     {
-      "rank": 71,
+      "rank": 87,
       "name": "Vouch",
       "onTheMap": true,
       "address": "250 Montgomery Street",
@@ -769,7 +922,7 @@
       ]
     },
     {
-      "rank": 72,
+      "rank": 88,
       "name": "AgentCollect",
       "onTheMap": true,
       "address": "490 Post Street",
@@ -782,7 +935,7 @@
       ]
     },
     {
-      "rank": 73,
+      "rank": 89,
       "name": "AgileMD",
       "onTheMap": true,
       "address": "301 Howard Street",
@@ -794,7 +947,7 @@
       ]
     },
     {
-      "rank": 74,
+      "rank": 90,
       "name": "Archil",
       "onTheMap": true,
       "address": "445 Bush Street",
@@ -806,7 +959,25 @@
       ]
     },
     {
-      "rank": 75,
+      "rank": 91,
+      "name": "Avvio Medical",
+      "onTheMap": true,
+      "address": "2325 3rd Street",
+      "confidence": "verified",
+      "registeredAtAddress": 59,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 92,
+      "name": "The Biological Computing Company",
+      "onTheMap": true,
+      "address": "1500 Owens Street",
+      "confidence": "verified",
+      "registeredAtAddress": 18,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 93,
       "name": "Bodyport",
       "onTheMap": true,
       "address": "120 2nd Street",
@@ -818,7 +989,16 @@
       ]
     },
     {
-      "rank": 76,
+      "rank": 94,
+      "name": "Cairn Biosciences",
+      "onTheMap": true,
+      "address": "135 Mississippi Street",
+      "confidence": "verified",
+      "registeredAtAddress": 27,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 95,
       "name": "Calltree",
       "onTheMap": true,
       "address": "221 Kearny Street",
@@ -830,7 +1010,7 @@
       ]
     },
     {
-      "rank": 77,
+      "rank": 96,
       "name": "CodeAnt AI",
       "onTheMap": true,
       "address": "355 Bryant Street",
@@ -842,7 +1022,7 @@
       ]
     },
     {
-      "rank": 78,
+      "rank": 97,
       "name": "Curtsy",
       "onTheMap": true,
       "address": "2255 Van Ness Avenue",
@@ -854,7 +1034,16 @@
       ]
     },
     {
-      "rank": 79,
+      "rank": 98,
+      "name": "Cypre",
+      "onTheMap": true,
+      "address": "135 Mississippi Street",
+      "confidence": "verified",
+      "registeredAtAddress": 27,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 99,
       "name": "Eloquent AI",
       "onTheMap": true,
       "address": "456 Montgomery Street",
@@ -866,7 +1055,7 @@
       ]
     },
     {
-      "rank": 80,
+      "rank": 100,
       "name": "Enhanced Radar",
       "onTheMap": true,
       "address": "1025 Battery Street",
@@ -875,7 +1064,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 81,
+      "rank": 101,
       "name": "Eventual",
       "onTheMap": true,
       "address": "1550 Bryant Street",
@@ -884,7 +1073,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 82,
+      "rank": 102,
       "name": "Farcast",
       "onTheMap": true,
       "address": "580 Market Street",
@@ -896,7 +1085,7 @@
       ]
     },
     {
-      "rank": 83,
+      "rank": 103,
       "name": "FleetWorks",
       "onTheMap": true,
       "address": "260 Townsend Street",
@@ -905,7 +1094,16 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 84,
+      "rank": 104,
+      "name": "Foundery Biosciences",
+      "onTheMap": true,
+      "address": "953 Indiana Street",
+      "confidence": "verified",
+      "registeredAtAddress": 54,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 105,
       "name": "FurtherAI",
       "onTheMap": true,
       "address": "180 Montgomery Street",
@@ -914,7 +1112,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 85,
+      "rank": 106,
       "name": "HockeyStack",
       "onTheMap": true,
       "address": "210 King Street",
@@ -923,7 +1121,25 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 86,
+      "rank": 107,
+      "name": "ImmuneBridge",
+      "onTheMap": true,
+      "address": "2122 Bryant Street",
+      "confidence": "verified",
+      "registeredAtAddress": 5,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 108,
+      "name": "Immusoft",
+      "onTheMap": true,
+      "address": "1700 Owens Street",
+      "confidence": "verified",
+      "registeredAtAddress": 13,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 109,
       "name": "Momentic",
       "onTheMap": true,
       "address": "177 Townsend Street",
@@ -935,7 +1151,37 @@
       ]
     },
     {
-      "rank": 87,
+      "rank": 110,
+      "name": "Monomer Bio",
+      "onTheMap": true,
+      "address": "83 Shotwell Street",
+      "confidence": "verified",
+      "registeredAtAddress": 3,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 111,
+      "name": "Montara Therapeutics",
+      "onTheMap": true,
+      "address": "135 Mississippi Street",
+      "confidence": "verified",
+      "registeredAtAddress": 27,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 112,
+      "name": "Overview",
+      "onTheMap": true,
+      "address": "1700 Montgomery Street",
+      "confidence": "verified",
+      "registeredAtAddress": 46,
+      "reasons": [
+        "A page of its own, or an official one, names the address",
+        "Registered there under exactly this name"
+      ]
+    },
+    {
+      "rank": 113,
       "name": "Probably Genetic",
       "onTheMap": true,
       "address": "665 3rd Street",
@@ -944,7 +1190,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 88,
+      "rank": 114,
       "name": "Reducto",
       "onTheMap": true,
       "address": "77 Geary Street",
@@ -956,7 +1202,34 @@
       ]
     },
     {
-      "rank": 89,
+      "rank": 115,
+      "name": "Rezo Therapeutics",
+      "onTheMap": true,
+      "address": "455 Mission Bay Boulevard South",
+      "confidence": "verified",
+      "registeredAtAddress": 11,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 116,
+      "name": "Shennon Biotechnologies",
+      "onTheMap": true,
+      "address": "2325 3rd Street",
+      "confidence": "verified",
+      "registeredAtAddress": 59,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 117,
+      "name": "Siren Biotechnology",
+      "onTheMap": true,
+      "address": "953 Indiana Street",
+      "confidence": "verified",
+      "registeredAtAddress": 54,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 118,
       "name": "Speak",
       "onTheMap": true,
       "address": "360 Spear Street",
@@ -968,7 +1241,34 @@
       ]
     },
     {
-      "rank": 90,
+      "rank": 119,
+      "name": "Tetsuwan Scientific",
+      "onTheMap": true,
+      "address": "165 10th Street",
+      "confidence": "verified",
+      "registeredAtAddress": 8,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 120,
+      "name": "TheraNova",
+      "onTheMap": true,
+      "address": "255 Kansas Street",
+      "confidence": "verified",
+      "registeredAtAddress": 13,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 121,
+      "name": "Therna Biosciences",
+      "onTheMap": true,
+      "address": "135 Mississippi Street",
+      "confidence": "verified",
+      "registeredAtAddress": 27,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 122,
       "name": "TrueVault",
       "onTheMap": true,
       "address": "201 Mission Street",
@@ -980,7 +1280,7 @@
       ]
     },
     {
-      "rank": 91,
+      "rank": 123,
       "name": "Ubicloud",
       "onTheMap": true,
       "address": "450 Townsend Street",
@@ -992,7 +1292,7 @@
       ]
     },
     {
-      "rank": 92,
+      "rank": 124,
       "name": "Upwave",
       "onTheMap": true,
       "address": "1160 Battery Street",
@@ -1005,7 +1305,7 @@
       ]
     },
     {
-      "rank": 93,
+      "rank": 125,
       "name": "Variance",
       "onTheMap": true,
       "address": "570 Pacific Avenue",
@@ -1017,7 +1317,7 @@
       ]
     },
     {
-      "rank": 94,
+      "rank": 126,
       "name": "Vooma",
       "onTheMap": true,
       "address": "330 Townsend Street",
@@ -1029,7 +1329,7 @@
       ]
     },
     {
-      "rank": 95,
+      "rank": 127,
       "name": "Weave",
       "onTheMap": true,
       "address": "717 California Street",
@@ -1038,7 +1338,40 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 96,
+      "rank": 128,
+      "name": "Xcell Biosciences",
+      "onTheMap": true,
+      "address": "455 Mission Bay Boulevard South",
+      "confidence": "verified",
+      "registeredAtAddress": 11,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 129,
+      "name": "1849 Bio",
+      "onTheMap": true,
+      "address": "953 Indiana Street",
+      "confidence": "verified",
+      "registeredAtAddress": 54,
+      "reasons": [
+        "A page of its own, or an official one, names the address",
+        "Registered there under exactly this name"
+      ]
+    },
+    {
+      "rank": 130,
+      "name": "Alixia",
+      "onTheMap": true,
+      "address": "953 Indiana Street",
+      "confidence": "verified",
+      "registeredAtAddress": 54,
+      "reasons": [
+        "A page of its own, or an official one, names the address",
+        "Registered there under exactly this name"
+      ]
+    },
+    {
+      "rank": 131,
       "name": "Asakana",
       "onTheMap": true,
       "address": "989 Market Street",
@@ -1047,7 +1380,16 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 97,
+      "rank": 132,
+      "name": "Attune Neurosciences",
+      "onTheMap": true,
+      "address": "2325 3rd Street",
+      "confidence": "verified",
+      "registeredAtAddress": 59,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 133,
       "name": "Avora",
       "onTheMap": true,
       "address": "576 Sacramento Street",
@@ -1059,7 +1401,7 @@
       ]
     },
     {
-      "rank": 98,
+      "rank": 134,
       "name": "Canary",
       "onTheMap": true,
       "address": "450 Townsend Street",
@@ -1068,7 +1410,16 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 99,
+      "rank": 135,
+      "name": "CellSight Technologies",
+      "onTheMap": true,
+      "address": "185 Berry Street",
+      "confidence": "verified",
+      "registeredAtAddress": 35,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 136,
       "name": "Clara",
       "onTheMap": true,
       "address": "50 California Street",
@@ -1080,7 +1431,7 @@
       ]
     },
     {
-      "rank": 100,
+      "rank": 137,
       "name": "Corvera",
       "onTheMap": true,
       "address": "535 Mission Street",
@@ -1093,7 +1444,7 @@
       ]
     },
     {
-      "rank": 101,
+      "rank": 138,
       "name": "Cotool",
       "onTheMap": true,
       "address": "149 Maiden Lane",
@@ -1102,7 +1453,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 102,
+      "rank": 139,
       "name": "CTGT",
       "onTheMap": true,
       "address": "550 California Street",
@@ -1111,7 +1462,28 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 103,
+      "rank": 140,
+      "name": "Datoric",
+      "onTheMap": true,
+      "address": "1395 22nd Street",
+      "confidence": "verified",
+      "registeredAtAddress": 14,
+      "reasons": [
+        "A page of its own, or an official one, names the address",
+        "Registered there under exactly this name"
+      ]
+    },
+    {
+      "rank": 141,
+      "name": "Deciduous Therapeutics",
+      "onTheMap": true,
+      "address": "953 Indiana Street",
+      "confidence": "verified",
+      "registeredAtAddress": 54,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 142,
       "name": "Dots",
       "onTheMap": true,
       "address": "1501 Mariposa Street",
@@ -1120,7 +1492,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 104,
+      "rank": 143,
       "name": "Durate",
       "onTheMap": true,
       "address": "1 Sutter Street",
@@ -1132,7 +1504,16 @@
       ]
     },
     {
-      "rank": 105,
+      "rank": 144,
+      "name": "ExcepGen",
+      "onTheMap": true,
+      "address": "780 Bryant Street",
+      "confidence": "verified",
+      "registeredAtAddress": 2,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 145,
       "name": "Fazeshift",
       "onTheMap": true,
       "address": "642 Harrison Street",
@@ -1144,7 +1525,16 @@
       ]
     },
     {
-      "rank": 106,
+      "rank": 146,
+      "name": "Freestyle",
+      "onTheMap": true,
+      "address": "1395 22nd Street",
+      "confidence": "verified",
+      "registeredAtAddress": 14,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 147,
       "name": "Frigade",
       "onTheMap": true,
       "address": "945 Market Street",
@@ -1156,7 +1546,7 @@
       ]
     },
     {
-      "rank": 107,
+      "rank": 148,
       "name": "Goodcover",
       "onTheMap": true,
       "address": "465 California Street",
@@ -1168,7 +1558,7 @@
       ]
     },
     {
-      "rank": 108,
+      "rank": 149,
       "name": "Guide Labs",
       "onTheMap": true,
       "address": "77 Geary Street",
@@ -1177,7 +1567,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 109,
+      "rank": 150,
       "name": "Hammr",
       "onTheMap": true,
       "address": "2 Embarcadero Center",
@@ -1190,7 +1580,7 @@
       ]
     },
     {
-      "rank": 110,
+      "rank": 151,
       "name": "Helium",
       "onTheMap": true,
       "address": "490 Post Street",
@@ -1202,7 +1592,7 @@
       ]
     },
     {
-      "rank": 111,
+      "rank": 152,
       "name": "InspectMind",
       "onTheMap": true,
       "address": "535 Mission Street",
@@ -1214,7 +1604,7 @@
       ]
     },
     {
-      "rank": 112,
+      "rank": 153,
       "name": "LemonLime",
       "onTheMap": true,
       "address": "209 9th Street",
@@ -1226,7 +1616,28 @@
       ]
     },
     {
-      "rank": 113,
+      "rank": 154,
+      "name": "Liberum Biotech",
+      "onTheMap": true,
+      "address": "2565 3rd Street",
+      "confidence": "verified",
+      "registeredAtAddress": 54,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 155,
+      "name": "Luthor",
+      "onTheMap": true,
+      "address": "660 York Street",
+      "confidence": "verified",
+      "registeredAtAddress": 16,
+      "reasons": [
+        "A page of its own, or an official one, names the address",
+        "Registered there under exactly this name"
+      ]
+    },
+    {
+      "rank": 156,
       "name": "Magnetic",
       "onTheMap": true,
       "address": "444 8th Street",
@@ -1238,7 +1649,7 @@
       ]
     },
     {
-      "rank": 114,
+      "rank": 157,
       "name": "Octave Wealth",
       "onTheMap": true,
       "address": "14 Mint Plaza",
@@ -1250,7 +1661,7 @@
       ]
     },
     {
-      "rank": 115,
+      "rank": 158,
       "name": "Ohm",
       "onTheMap": true,
       "address": "22 Battery Street",
@@ -1262,7 +1673,16 @@
       ]
     },
     {
-      "rank": 116,
+      "rank": 159,
+      "name": "Opal Therapeutics",
+      "onTheMap": true,
+      "address": "135 Mississippi Street",
+      "confidence": "verified",
+      "registeredAtAddress": 27,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 160,
       "name": "Osmosis",
       "onTheMap": true,
       "address": "143 2nd Street",
@@ -1271,7 +1691,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 117,
+      "rank": 161,
       "name": "Probo",
       "onTheMap": true,
       "address": "490 Post Street",
@@ -1283,7 +1703,7 @@
       ]
     },
     {
-      "rank": 118,
+      "rank": 162,
       "name": "ProvenMetal",
       "onTheMap": true,
       "address": "1230 Howard Street",
@@ -1292,7 +1712,25 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 119,
+      "rank": 163,
+      "name": "Rejoovenate Bio",
+      "onTheMap": true,
+      "address": "135 Mississippi Street",
+      "confidence": "verified",
+      "registeredAtAddress": 27,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 164,
+      "name": "Reservoir Neuroscience",
+      "onTheMap": true,
+      "address": "665 3rd Street",
+      "confidence": "verified",
+      "registeredAtAddress": 34,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 165,
       "name": "Sculpta",
       "onTheMap": true,
       "address": "135 Mississippi Street",
@@ -1304,7 +1742,7 @@
       ]
     },
     {
-      "rank": 120,
+      "rank": 166,
       "name": "Sherpa",
       "onTheMap": true,
       "address": "369 Pine Street",
@@ -1313,7 +1751,46 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 121,
+      "rank": 167,
+      "name": "Solidroad",
+      "onTheMap": true,
+      "address": "55 Francisco Street",
+      "confidence": "verified",
+      "registeredAtAddress": 21,
+      "reasons": [
+        "A page of its own, or an official one, names the address",
+        "Registered there under exactly this name"
+      ]
+    },
+    {
+      "rank": 168,
+      "name": "Spacetime Bio",
+      "onTheMap": true,
+      "address": "953 Indiana Street",
+      "confidence": "verified",
+      "registeredAtAddress": 54,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 169,
+      "name": "Tempo Bioscience",
+      "onTheMap": true,
+      "address": "665 3rd Street",
+      "confidence": "verified",
+      "registeredAtAddress": 34,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 170,
+      "name": "TippingPoint Biosciences",
+      "onTheMap": true,
+      "address": "953 Indiana Street",
+      "confidence": "verified",
+      "registeredAtAddress": 54,
+      "reasons": ["A page of its own, or an official one, names the address"]
+    },
+    {
+      "rank": 171,
       "name": "Traceforce",
       "onTheMap": true,
       "address": "166 Geary Street",
@@ -1326,7 +1803,7 @@
       ]
     },
     {
-      "rank": 122,
+      "rank": 172,
       "name": "Velvet",
       "onTheMap": true,
       "address": "650 California Street",
@@ -1338,7 +1815,19 @@
       ]
     },
     {
-      "rank": 123,
+      "rank": 173,
+      "name": "Yoneda Labs",
+      "onTheMap": true,
+      "address": "953 Indiana Street",
+      "confidence": "verified",
+      "registeredAtAddress": 54,
+      "reasons": [
+        "A page of its own, or an official one, names the address",
+        "Registered there under exactly this name"
+      ]
+    },
+    {
+      "rank": 174,
       "name": "Hightouch",
       "onTheMap": true,
       "address": "315 Montgomery Street",
@@ -1350,7 +1839,7 @@
       ]
     },
     {
-      "rank": 124,
+      "rank": 175,
       "name": "Instawork",
       "onTheMap": true,
       "address": "55 Hawthorne Street",
@@ -1359,7 +1848,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 125,
+      "rank": 176,
       "name": "Magic",
       "onTheMap": true,
       "address": "1000 Sansome Street",
@@ -1368,7 +1857,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 126,
+      "rank": 177,
       "name": "Snapdocs",
       "onTheMap": true,
       "address": "100 Montgomery Street",
@@ -1377,7 +1866,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 127,
+      "rank": 178,
       "name": "Airbyte",
       "onTheMap": true,
       "address": "100 California Street",
@@ -1386,7 +1875,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 128,
+      "rank": 179,
       "name": "Angle Health",
       "onTheMap": true,
       "address": "655 Montgomery Street",
@@ -1395,7 +1884,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 129,
+      "rank": 180,
       "name": "AtoB",
       "onTheMap": true,
       "address": "2 Harrison Street",
@@ -1404,7 +1893,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 130,
+      "rank": 181,
       "name": "Fountain",
       "onTheMap": true,
       "address": "625 Market Street",
@@ -1413,7 +1902,16 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 131,
+      "rank": 182,
+      "name": "HappyRobot",
+      "onTheMap": true,
+      "address": "2325 3rd Street",
+      "confidence": "likely",
+      "registeredAtAddress": 59,
+      "reasons": ["Registered there under exactly this name"]
+    },
+    {
+      "rank": 183,
       "name": "Modern Treasury",
       "onTheMap": true,
       "address": "77 Geary Street",
@@ -1422,7 +1920,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 132,
+      "rank": 184,
       "name": "Pave",
       "onTheMap": true,
       "address": "595 Market Street",
@@ -1431,7 +1929,16 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 133,
+      "rank": 185,
+      "name": "PostHog",
+      "onTheMap": true,
+      "address": "2360 3rd Street",
+      "confidence": "likely",
+      "registeredAtAddress": 3,
+      "reasons": ["Registered there under exactly this name"]
+    },
+    {
+      "rank": 186,
       "name": "Shef",
       "onTheMap": true,
       "address": "165 Jessie Street",
@@ -1440,7 +1947,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 134,
+      "rank": 187,
       "name": "Short Story",
       "onTheMap": true,
       "address": "27 Maiden Lane",
@@ -1449,7 +1956,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 135,
+      "rank": 188,
       "name": "Substack",
       "onTheMap": true,
       "address": "465 California Street",
@@ -1458,7 +1965,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 136,
+      "rank": 189,
       "name": "Treasury Prime",
       "onTheMap": true,
       "address": "450 Mission Street",
@@ -1467,7 +1974,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 137,
+      "rank": 190,
       "name": "AfterQuery",
       "onTheMap": true,
       "address": "101 2nd Street",
@@ -1476,7 +1983,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 138,
+      "rank": 191,
       "name": "Agave",
       "onTheMap": true,
       "address": "101 New Montgomery Street",
@@ -1485,7 +1992,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 139,
+      "rank": 192,
       "name": "Alex",
       "onTheMap": true,
       "address": "576 Folsom Street",
@@ -1494,7 +2001,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 140,
+      "rank": 193,
       "name": "Bunkerhill Health",
       "onTheMap": true,
       "address": "144 2nd Street",
@@ -1503,7 +2010,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 141,
+      "rank": 194,
       "name": "d_model",
       "onTheMap": true,
       "address": "201 3rd Street",
@@ -1512,7 +2019,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 142,
+      "rank": 195,
       "name": "General Proximity",
       "onTheMap": true,
       "address": "135 Mississippi Street",
@@ -1521,7 +2028,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 143,
+      "rank": 196,
       "name": "Hyperbound",
       "onTheMap": true,
       "address": "512 2nd Street",
@@ -1530,7 +2037,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 144,
+      "rank": 197,
       "name": "Imgix",
       "onTheMap": true,
       "address": "535 Mission Street",
@@ -1542,7 +2049,7 @@
       ]
     },
     {
-      "rank": 145,
+      "rank": 198,
       "name": "Medplum",
       "onTheMap": true,
       "address": "98 Battery Street",
@@ -1551,7 +2058,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 146,
+      "rank": 199,
       "name": "Multiply Labs",
       "onTheMap": true,
       "address": "1040 Mariposa Street",
@@ -1560,7 +2067,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 147,
+      "rank": 200,
       "name": "Polymath Robotics",
       "onTheMap": true,
       "address": "375 Alabama Street",
@@ -1569,7 +2076,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 148,
+      "rank": 201,
       "name": "SalesPatriot",
       "onTheMap": true,
       "address": "315 Montgomery Street",
@@ -1581,7 +2088,7 @@
       ]
     },
     {
-      "rank": 149,
+      "rank": 202,
       "name": "Sieve",
       "onTheMap": true,
       "address": "230 California Street",
@@ -1590,7 +2097,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 150,
+      "rank": 203,
       "name": "Tolmo",
       "onTheMap": true,
       "address": "28 2nd Street",
@@ -1599,7 +2106,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 151,
+      "rank": 204,
       "name": "Unsloth AI",
       "onTheMap": true,
       "address": "505 Montgomery Street",
@@ -1611,7 +2118,7 @@
       ]
     },
     {
-      "rank": 152,
+      "rank": 205,
       "name": "ArchiLabs",
       "onTheMap": true,
       "address": "128 King Street",
@@ -1620,7 +2127,16 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 153,
+      "rank": 206,
+      "name": "Artos",
+      "onTheMap": true,
+      "address": "185 Berry Street",
+      "confidence": "likely",
+      "registeredAtAddress": 35,
+      "reasons": ["Registered there under exactly this name"]
+    },
+    {
+      "rank": 207,
       "name": "Autumn Labs",
       "onTheMap": true,
       "address": "350 Townsend Street",
@@ -1629,7 +2145,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 154,
+      "rank": 208,
       "name": "David AI",
       "onTheMap": true,
       "address": "101 Montgomery Street",
@@ -1638,7 +2154,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 155,
+      "rank": 209,
       "name": "Evident Machines",
       "onTheMap": true,
       "address": "505 Montgomery Street",
@@ -1650,7 +2166,7 @@
       ]
     },
     {
-      "rank": 156,
+      "rank": 210,
       "name": "Janet AI",
       "onTheMap": true,
       "address": "351 California Street",
@@ -1659,7 +2175,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 157,
+      "rank": 211,
       "name": "Ossus",
       "onTheMap": true,
       "address": "989 Market Street",
@@ -1668,7 +2184,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 158,
+      "rank": 212,
       "name": "Pharos",
       "onTheMap": true,
       "address": "1885 Mission Street",
@@ -1677,7 +2193,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 159,
+      "rank": 213,
       "name": "Quilt Data",
       "onTheMap": true,
       "address": "595 Pacific Avenue",
@@ -1686,7 +2202,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 160,
+      "rank": 214,
       "name": "Rosebud AI",
       "onTheMap": true,
       "address": "101 Clay Street",
@@ -1695,7 +2211,34 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 161,
+      "rank": 215,
+      "name": "Rosebud Biosciences",
+      "onTheMap": true,
+      "address": "953 Indiana Street",
+      "confidence": "likely",
+      "registeredAtAddress": 54,
+      "reasons": ["Registered there under exactly this name"]
+    },
+    {
+      "rank": 216,
+      "name": "SafetyKit",
+      "onTheMap": true,
+      "address": "2727 Mariposa Street",
+      "confidence": "likely",
+      "registeredAtAddress": 8,
+      "reasons": ["Registered there under exactly this name"]
+    },
+    {
+      "rank": 217,
+      "name": "Steinmetz",
+      "onTheMap": true,
+      "address": "2565 3rd Street",
+      "confidence": "likely",
+      "registeredAtAddress": 54,
+      "reasons": ["Registered there under exactly this name"]
+    },
+    {
+      "rank": 218,
       "name": "Handle",
       "onTheMap": true,
       "address": "981 Mission Street",
@@ -1707,7 +2250,7 @@
       ]
     },
     {
-      "rank": 162,
+      "rank": 219,
       "name": "Algen Biotechnologies",
       "onTheMap": true,
       "address": "665 3rd Street",
@@ -1719,7 +2262,7 @@
       ]
     },
     {
-      "rank": 163,
+      "rank": 220,
       "name": "Contrario",
       "onTheMap": true,
       "address": "333 Kearny Street",
@@ -1731,7 +2274,7 @@
       ]
     },
     {
-      "rank": 164,
+      "rank": 221,
       "name": "Gumloop",
       "onTheMap": true,
       "address": "550 Montgomery Street",
@@ -1743,7 +2286,7 @@
       ]
     },
     {
-      "rank": 165,
+      "rank": 222,
       "name": "Lugg",
       "onTheMap": true,
       "address": "487 Bryant Street",
@@ -1755,7 +2298,7 @@
       ]
     },
     {
-      "rank": 166,
+      "rank": 223,
       "name": "Moichor",
       "onTheMap": true,
       "address": "555 De Haro Street",
@@ -1767,7 +2310,7 @@
       ]
     },
     {
-      "rank": 167,
+      "rank": 224,
       "name": "Reform",
       "onTheMap": true,
       "address": "965 Mission Street",
@@ -1779,7 +2322,7 @@
       ]
     },
     {
-      "rank": 168,
+      "rank": 225,
       "name": "Svix",
       "onTheMap": true,
       "address": "333 Bryant Street",
@@ -1791,7 +2334,7 @@
       ]
     },
     {
-      "rank": 169,
+      "rank": 226,
       "name": "Two Dots",
       "onTheMap": true,
       "address": "555 Mission Street",
@@ -1803,7 +2346,7 @@
       ]
     },
     {
-      "rank": 170,
+      "rank": 227,
       "name": "Bronco AI",
       "onTheMap": true,
       "address": "96 Jessie Street",
@@ -1815,7 +2358,19 @@
       ]
     },
     {
-      "rank": 171,
+      "rank": 228,
+      "name": "Halluminate",
+      "onTheMap": true,
+      "address": "610 22nd Street",
+      "confidence": "unverified",
+      "registeredAtAddress": 10,
+      "reasons": [
+        "Registered there under exactly this name",
+        "The registration does not say what kind of work is done there, or says another"
+      ]
+    },
+    {
+      "rank": 229,
       "name": "Nectar",
       "onTheMap": true,
       "address": "865 Market Street",
@@ -1827,7 +2382,7 @@
       ]
     },
     {
-      "rank": 172,
+      "rank": 230,
       "name": "One Robot",
       "onTheMap": true,
       "address": "1663 Mission Street",
@@ -1839,7 +2394,7 @@
       ]
     },
     {
-      "rank": 173,
+      "rank": 231,
       "name": "Penciled",
       "onTheMap": true,
       "address": "880 Harrison Street",
@@ -1851,7 +2406,7 @@
       ]
     },
     {
-      "rank": 174,
+      "rank": 232,
       "name": "primitive",
       "onTheMap": true,
       "address": "639 Howard Street",
@@ -1863,7 +2418,7 @@
       ]
     },
     {
-      "rank": 175,
+      "rank": 233,
       "name": "Thumbtack",
       "onTheMap": false,
       "address": "415 Natoma Street",
@@ -1872,52 +2427,16 @@
       "reasons": ["No usable door: it is across the road, within 60 m"]
     },
     {
-      "rank": 176,
-      "name": "Gusto",
-      "onTheMap": false,
-      "address": "525 20th Street",
-      "confidence": "likely",
-      "registeredAtAddress": 2,
-      "reasons": ["No usable door: the drawn city has no building there"]
-    },
-    {
-      "rank": 177,
+      "rank": 234,
       "name": "Infisical",
       "onTheMap": false,
       "address": "235 2nd Street",
       "confidence": "verified",
       "registeredAtAddress": 8,
-      "reasons": ["No usable door: it is across the road, within 60 m"]
+      "reasons": ["No usable door: it is across the road, within 83 m"]
     },
     {
-      "rank": 178,
-      "name": "Pump",
-      "onTheMap": false,
-      "address": "1455 Market Street",
-      "confidence": "verified",
-      "registeredAtAddress": 38,
-      "reasons": ["No usable door: the pavement is not level, within 60 m"]
-    },
-    {
-      "rank": 179,
-      "name": "Salient",
-      "onTheMap": false,
-      "address": "1700 Montgomery Street",
-      "confidence": "verified",
-      "registeredAtAddress": 46,
-      "reasons": ["No usable door: no wall is in reach, within 60 m"]
-    },
-    {
-      "rank": 180,
-      "name": "Overview",
-      "onTheMap": false,
-      "address": "1700 Montgomery Street",
-      "confidence": "verified",
-      "registeredAtAddress": 46,
-      "reasons": ["No usable door: no wall is in reach, within 60 m"]
-    },
-    {
-      "rank": 181,
+      "rank": 235,
       "name": "Zeal",
       "onTheMap": false,
       "address": "80 Langton Street",
@@ -1926,61 +2445,16 @@
       "reasons": ["No usable door: it is across the road, within 60 m"]
     },
     {
-      "rank": 182,
-      "name": "1849 Bio",
-      "onTheMap": false,
-      "address": "953 Indiana Street",
-      "confidence": "verified",
-      "registeredAtAddress": 54,
-      "reasons": ["No usable door: the drawn city has no building there"]
-    },
-    {
-      "rank": 183,
-      "name": "Alixia",
-      "onTheMap": false,
-      "address": "953 Indiana Street",
-      "confidence": "verified",
-      "registeredAtAddress": 54,
-      "reasons": ["No usable door: the drawn city has no building there"]
-    },
-    {
-      "rank": 184,
+      "rank": 236,
       "name": "Dataleap",
       "onTheMap": false,
       "address": "2 Marina Boulevard",
       "confidence": "verified",
       "registeredAtAddress": 33,
-      "reasons": ["No usable door: the drawn city has no building there"]
+      "reasons": ["No usable door: the pavement is not level, within 160 m"]
     },
     {
-      "rank": 185,
-      "name": "Datoric",
-      "onTheMap": false,
-      "address": "1395 22nd Street",
-      "confidence": "verified",
-      "registeredAtAddress": 14,
-      "reasons": ["No usable door: the drawn city has no building there"]
-    },
-    {
-      "rank": 186,
-      "name": "Freestyle",
-      "onTheMap": false,
-      "address": "1395 22nd Street",
-      "confidence": "verified",
-      "registeredAtAddress": 14,
-      "reasons": ["No usable door: the drawn city has no building there"]
-    },
-    {
-      "rank": 187,
-      "name": "Luthor",
-      "onTheMap": false,
-      "address": "660 York Street",
-      "confidence": "verified",
-      "registeredAtAddress": 16,
-      "reasons": ["No usable door: the drawn city has no building there"]
-    },
-    {
-      "rank": 188,
+      "rank": 237,
       "name": "Origami Robotics",
       "onTheMap": false,
       "address": "450 Bryant Street",
@@ -1989,34 +2463,7 @@
       "reasons": ["No usable door: the pavement is not level, within 60 m"]
     },
     {
-      "rank": 189,
-      "name": "Solidroad",
-      "onTheMap": false,
-      "address": "55 Francisco Street",
-      "confidence": "verified",
-      "registeredAtAddress": 21,
-      "reasons": ["No usable door: the drawn city has no building there"]
-    },
-    {
-      "rank": 190,
-      "name": "Yoneda Labs",
-      "onTheMap": false,
-      "address": "953 Indiana Street",
-      "confidence": "verified",
-      "registeredAtAddress": 54,
-      "reasons": ["No usable door: the drawn city has no building there"]
-    },
-    {
-      "rank": 191,
-      "name": "HappyRobot",
-      "onTheMap": false,
-      "address": "2325 3rd Street",
-      "confidence": "likely",
-      "registeredAtAddress": 59,
-      "reasons": ["No usable door: the drawn city has no building there"]
-    },
-    {
-      "rank": 192,
+      "rank": 238,
       "name": "PicnicAI",
       "onTheMap": false,
       "address": "850 Folsom Street",
@@ -2025,70 +2472,16 @@
       "reasons": ["No usable door: the pavement is not level, within 60 m"]
     },
     {
-      "rank": 193,
-      "name": "PostHog",
-      "onTheMap": false,
-      "address": "2360 3rd Street",
-      "confidence": "likely",
-      "registeredAtAddress": 3,
-      "reasons": ["No usable door: the drawn city has no building there"]
-    },
-    {
-      "rank": 194,
+      "rank": 239,
       "name": "Hedgehog",
       "onTheMap": false,
       "address": "499 Carolina Street",
       "confidence": "likely",
       "registeredAtAddress": 5,
-      "reasons": ["No usable door: it is on another building, within 60 m"]
+      "reasons": ["No usable door: the pavement is not level, within 60 m"]
     },
     {
-      "rank": 195,
-      "name": "Artos",
-      "onTheMap": false,
-      "address": "185 Berry Street",
-      "confidence": "likely",
-      "registeredAtAddress": 35,
-      "reasons": ["No usable door: it is across the road, within 60 m"]
-    },
-    {
-      "rank": 196,
-      "name": "Rosebud Biosciences",
-      "onTheMap": false,
-      "address": "953 Indiana Street",
-      "confidence": "likely",
-      "registeredAtAddress": 54,
-      "reasons": ["No usable door: the drawn city has no building there"]
-    },
-    {
-      "rank": 197,
-      "name": "SafetyKit",
-      "onTheMap": false,
-      "address": "2727 Mariposa Street",
-      "confidence": "likely",
-      "registeredAtAddress": 8,
-      "reasons": ["No usable door: it is across the road, within 60 m"]
-    },
-    {
-      "rank": 198,
-      "name": "Steinmetz",
-      "onTheMap": false,
-      "address": "2565 3rd Street",
-      "confidence": "likely",
-      "registeredAtAddress": 54,
-      "reasons": ["No usable door: the drawn city has no building there"]
-    },
-    {
-      "rank": 199,
-      "name": "Halluminate",
-      "onTheMap": false,
-      "address": "610 22nd Street",
-      "confidence": "unverified",
-      "registeredAtAddress": 10,
-      "reasons": ["No usable door: the drawn city has no building there"]
-    },
-    {
-      "rank": 200,
+      "rank": 240,
       "name": "Heap",
       "onTheMap": false,
       "address": null,
@@ -2097,7 +2490,7 @@
       "reasons": ["Part of another company now"]
     },
     {
-      "rank": 201,
+      "rank": 241,
       "name": "Nebia",
       "onTheMap": false,
       "address": null,
@@ -2106,7 +2499,7 @@
       "reasons": ["Part of another company now"]
     },
     {
-      "rank": 202,
+      "rank": 242,
       "name": "AthenaHQ",
       "onTheMap": false,
       "address": null,
@@ -2115,7 +2508,7 @@
       "reasons": ["Part of another company now"]
     },
     {
-      "rank": 203,
+      "rank": 243,
       "name": "Atmo",
       "onTheMap": false,
       "address": null,
@@ -2124,7 +2517,7 @@
       "reasons": ["Part of another company now"]
     },
     {
-      "rank": 204,
+      "rank": 244,
       "name": "Dashworks",
       "onTheMap": false,
       "address": null,
@@ -2133,7 +2526,7 @@
       "reasons": ["Part of another company now"]
     },
     {
-      "rank": 205,
+      "rank": 245,
       "name": "Woz",
       "onTheMap": false,
       "address": null,
@@ -2142,7 +2535,7 @@
       "reasons": ["Part of another company now"]
     },
     {
-      "rank": 206,
+      "rank": 246,
       "name": "Replicate",
       "onTheMap": false,
       "address": null,
@@ -2151,7 +2544,7 @@
       "reasons": ["Part of another company now"]
     },
     {
-      "rank": 207,
+      "rank": 247,
       "name": "Industrial Next",
       "onTheMap": false,
       "address": null,
@@ -2160,7 +2553,7 @@
       "reasons": ["Nobody is registered at its address or next to it, so it has no position"]
     },
     {
-      "rank": 208,
+      "rank": 248,
       "name": "Brex",
       "onTheMap": false,
       "address": null,
@@ -2169,7 +2562,7 @@
       "reasons": ["Part of another company now"]
     },
     {
-      "rank": 209,
+      "rank": 249,
       "name": "Fathom",
       "onTheMap": false,
       "address": null,
@@ -2178,7 +2571,7 @@
       "reasons": ["Part of another company now"]
     },
     {
-      "rank": 210,
+      "rank": 250,
       "name": "Courier",
       "onTheMap": false,
       "address": null,
@@ -2187,7 +2580,7 @@
       "reasons": ["Part of another company now"]
     },
     {
-      "rank": 211,
+      "rank": 251,
       "name": "Central",
       "onTheMap": false,
       "address": null,
@@ -2196,7 +2589,7 @@
       "reasons": ["Part of another company now"]
     },
     {
-      "rank": 212,
+      "rank": 252,
       "name": "Anglera",
       "onTheMap": false,
       "address": null,
@@ -2205,7 +2598,16 @@
       "reasons": ["Part of another company now"]
     },
     {
-      "rank": 213,
+      "rank": 253,
+      "name": "Wildtype",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Nobody is registered at its address or next to it, so it has no position"]
+    },
+    {
+      "rank": 254,
       "name": "PlanGrid",
       "onTheMap": false,
       "address": null,
@@ -2214,7 +2616,7 @@
       "reasons": ["Bought, and no longer under this name"]
     },
     {
-      "rank": 214,
+      "rank": 255,
       "name": "Realm",
       "onTheMap": false,
       "address": null,
@@ -2223,7 +2625,7 @@
       "reasons": ["Bought, and no longer under this name"]
     },
     {
-      "rank": 215,
+      "rank": 256,
       "name": "Compose",
       "onTheMap": false,
       "address": null,
@@ -2232,7 +2634,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 216,
+      "rank": 257,
       "name": "Tumult",
       "onTheMap": false,
       "address": null,
@@ -2241,7 +2643,7 @@
       "reasons": ["Its address is not clearly an office"]
     },
     {
-      "rank": 217,
+      "rank": 258,
       "name": "Hipmunk",
       "onTheMap": false,
       "address": null,
@@ -2250,7 +2652,7 @@
       "reasons": ["No longer trading"]
     },
     {
-      "rank": 218,
+      "rank": 259,
       "name": "Stripe",
       "onTheMap": false,
       "address": null,
@@ -2259,7 +2661,7 @@
       "reasons": ["Its own site names an office in South San Francisco"]
     },
     {
-      "rank": 219,
+      "rank": 260,
       "name": "Machine Zone",
       "onTheMap": false,
       "address": null,
@@ -2268,7 +2670,7 @@
       "reasons": ["Bought, and no longer under this name"]
     },
     {
-      "rank": 220,
+      "rank": 261,
       "name": "Dropbox",
       "onTheMap": false,
       "address": null,
@@ -2279,7 +2681,7 @@
       ]
     },
     {
-      "rank": 221,
+      "rank": 262,
       "name": "Disqus",
       "onTheMap": false,
       "address": null,
@@ -2288,7 +2690,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 222,
+      "rank": 263,
       "name": "FundersClub",
       "onTheMap": false,
       "address": null,
@@ -2297,7 +2699,7 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 223,
+      "rank": 264,
       "name": "Etleap",
       "onTheMap": false,
       "address": null,
@@ -2306,7 +2708,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 224,
+      "rank": 265,
       "name": "InfluxData",
       "onTheMap": false,
       "address": null,
@@ -2315,7 +2717,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 225,
+      "rank": 266,
       "name": "Wefunder",
       "onTheMap": false,
       "address": null,
@@ -2324,7 +2726,7 @@
       "reasons": ["Its site refused to be read, and the registration alone was not enough"]
     },
     {
-      "rank": 226,
+      "rank": 267,
       "name": "EasyPost",
       "onTheMap": false,
       "address": null,
@@ -2333,7 +2735,7 @@
       "reasons": ["Its only address is shared by 121 registrations and may be a mailbox"]
     },
     {
-      "rank": 227,
+      "rank": 268,
       "name": "Cruise",
       "onTheMap": false,
       "address": null,
@@ -2342,7 +2744,7 @@
       "reasons": ["No longer trading under this name"]
     },
     {
-      "rank": 228,
+      "rank": 269,
       "name": "One Degree",
       "onTheMap": false,
       "address": null,
@@ -2351,7 +2753,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 229,
+      "rank": 270,
       "name": "Theorem",
       "onTheMap": false,
       "address": null,
@@ -2360,7 +2762,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 230,
+      "rank": 271,
       "name": "Unbabel",
       "onTheMap": false,
       "address": null,
@@ -2369,7 +2771,7 @@
       "reasons": ["Its only address is shared by 121 registrations and may be a mailbox"]
     },
     {
-      "rank": 231,
+      "rank": 272,
       "name": "Product Hunt",
       "onTheMap": false,
       "address": null,
@@ -2378,7 +2780,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 232,
+      "rank": 273,
       "name": "SpotAngels",
       "onTheMap": false,
       "address": null,
@@ -2387,7 +2789,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 233,
+      "rank": 274,
       "name": "Qventus",
       "onTheMap": false,
       "address": null,
@@ -2396,7 +2798,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 234,
+      "rank": 275,
       "name": "Platzi",
       "onTheMap": false,
       "address": null,
@@ -2405,7 +2807,7 @@
       "reasons": ["Its only address is shared by 560 registrations and may be a mailbox"]
     },
     {
-      "rank": 235,
+      "rank": 276,
       "name": "Pachyderm",
       "onTheMap": false,
       "address": null,
@@ -2414,7 +2816,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 236,
+      "rank": 277,
       "name": "SigOpt",
       "onTheMap": false,
       "address": null,
@@ -2423,7 +2825,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 237,
+      "rank": 278,
       "name": "Spire Health",
       "onTheMap": false,
       "address": null,
@@ -2432,7 +2834,7 @@
       "reasons": ["Bought, and no longer under this name"]
     },
     {
-      "rank": 238,
+      "rank": 279,
       "name": "Shasqi",
       "onTheMap": false,
       "address": null,
@@ -2441,7 +2843,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 239,
+      "rank": 280,
       "name": "OpenInvest",
       "onTheMap": false,
       "address": null,
@@ -2450,7 +2852,7 @@
       "reasons": ["Bought, and no longer under this name"]
     },
     {
-      "rank": 240,
+      "rank": 281,
       "name": "Zeplin",
       "onTheMap": false,
       "address": null,
@@ -2459,7 +2861,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 241,
+      "rank": 282,
       "name": "Go1",
       "onTheMap": false,
       "address": null,
@@ -2468,7 +2870,7 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 242,
+      "rank": 283,
       "name": "Bitmovin",
       "onTheMap": false,
       "address": null,
@@ -2477,7 +2879,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 243,
+      "rank": 284,
       "name": "Embark Trucks",
       "onTheMap": false,
       "address": null,
@@ -2486,7 +2888,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 244,
+      "rank": 285,
       "name": "Outschool",
       "onTheMap": false,
       "address": null,
@@ -2495,7 +2897,7 @@
       "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
     },
     {
-      "rank": 245,
+      "rank": 286,
       "name": "Daily",
       "onTheMap": false,
       "address": null,
@@ -2504,7 +2906,7 @@
       "reasons": ["Part of another company now"]
     },
     {
-      "rank": 246,
+      "rank": 287,
       "name": "Copia",
       "onTheMap": false,
       "address": null,
@@ -2513,7 +2915,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 247,
+      "rank": 288,
       "name": "Revl",
       "onTheMap": false,
       "address": null,
@@ -2522,7 +2924,7 @@
       "reasons": ["No longer trading under this name"]
     },
     {
-      "rank": 248,
+      "rank": 289,
       "name": "Thunkable",
       "onTheMap": false,
       "address": null,
@@ -2531,7 +2933,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 249,
+      "rank": 290,
       "name": "Landed",
       "onTheMap": false,
       "address": null,
@@ -2540,7 +2942,7 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 250,
+      "rank": 291,
       "name": "Legalist",
       "onTheMap": false,
       "address": null,
@@ -2549,7 +2951,7 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 251,
+      "rank": 292,
       "name": "CrowdAI",
       "onTheMap": false,
       "address": null,
@@ -2558,7 +2960,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 252,
+      "rank": 293,
       "name": "Sleep Reset",
       "onTheMap": false,
       "address": null,
@@ -2567,7 +2969,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 253,
+      "rank": 294,
       "name": "Ambient.ai",
       "onTheMap": false,
       "address": null,
@@ -2576,7 +2978,7 @@
       "reasons": ["Its only address is shared by 130 registrations and may be a mailbox"]
     },
     {
-      "rank": 254,
+      "rank": 295,
       "name": "Token Transit",
       "onTheMap": false,
       "address": null,
@@ -2585,7 +2987,7 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 255,
+      "rank": 296,
       "name": "Collectly",
       "onTheMap": false,
       "address": null,
@@ -2594,7 +2996,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 256,
+      "rank": 297,
       "name": "Plane",
       "onTheMap": false,
       "address": null,
@@ -2603,7 +3005,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 257,
+      "rank": 298,
       "name": "AssemblyAI",
       "onTheMap": false,
       "address": null,
@@ -2612,7 +3014,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 258,
+      "rank": 299,
       "name": "Modern Fertility",
       "onTheMap": false,
       "address": null,
@@ -2621,7 +3023,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 259,
+      "rank": 300,
       "name": "Quantstamp",
       "onTheMap": false,
       "address": null,
@@ -2630,7 +3032,7 @@
       "reasons": ["Its only address is shared by 560 registrations and may be a mailbox"]
     },
     {
-      "rank": 260,
+      "rank": 301,
       "name": "Modern Health",
       "onTheMap": false,
       "address": null,
@@ -2639,7 +3041,7 @@
       "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
     },
     {
-      "rank": 261,
+      "rank": 302,
       "name": "Dear Brightly",
       "onTheMap": false,
       "address": null,
@@ -2648,7 +3050,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 262,
+      "rank": 303,
       "name": "SafetyWing",
       "onTheMap": false,
       "address": null,
@@ -2657,7 +3059,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 263,
+      "rank": 304,
       "name": "Memora Health",
       "onTheMap": false,
       "address": null,
@@ -2666,7 +3068,7 @@
       "reasons": ["Its only address is shared by 560 registrations and may be a mailbox"]
     },
     {
-      "rank": 264,
+      "rank": 305,
       "name": "ZBiotics",
       "onTheMap": false,
       "address": null,
@@ -2675,7 +3077,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 265,
+      "rank": 306,
       "name": "Meru Health",
       "onTheMap": false,
       "address": null,
@@ -2684,7 +3086,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 266,
+      "rank": 307,
       "name": "Kinside",
       "onTheMap": false,
       "address": null,
@@ -2693,7 +3095,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 267,
+      "rank": 308,
       "name": "Pachama",
       "onTheMap": false,
       "address": null,
@@ -2702,7 +3104,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 268,
+      "rank": 309,
       "name": "Convex",
       "onTheMap": false,
       "address": null,
@@ -2711,7 +3113,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 269,
+      "rank": 310,
       "name": "Dover",
       "onTheMap": false,
       "address": null,
@@ -2720,7 +3122,7 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 270,
+      "rank": 311,
       "name": "Beacons",
       "onTheMap": false,
       "address": null,
@@ -2729,7 +3131,7 @@
       "reasons": ["Its address is not clearly an office"]
     },
     {
-      "rank": 271,
+      "rank": 312,
       "name": "Bentocart",
       "onTheMap": false,
       "address": null,
@@ -2738,7 +3140,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 272,
+      "rank": 313,
       "name": "Glide",
       "onTheMap": false,
       "address": null,
@@ -2747,7 +3149,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 273,
+      "rank": 314,
       "name": "Numero",
       "onTheMap": false,
       "address": null,
@@ -2756,7 +3158,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 274,
+      "rank": 315,
       "name": "YourChoice Therapeutics",
       "onTheMap": false,
       "address": null,
@@ -2765,7 +3167,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 275,
+      "rank": 316,
       "name": "Memfault",
       "onTheMap": false,
       "address": null,
@@ -2774,7 +3176,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 276,
+      "rank": 317,
       "name": "ZeroDown",
       "onTheMap": false,
       "address": null,
@@ -2783,7 +3185,7 @@
       "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
     },
     {
-      "rank": 277,
+      "rank": 318,
       "name": "Pillar",
       "onTheMap": false,
       "address": null,
@@ -2792,7 +3194,7 @@
       "reasons": ["Its only address is shared by 1494 registrations and may be a mailbox"]
     },
     {
-      "rank": 278,
+      "rank": 319,
       "name": "Canix",
       "onTheMap": false,
       "address": null,
@@ -2801,7 +3203,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 279,
+      "rank": 320,
       "name": "Ramen VR",
       "onTheMap": false,
       "address": null,
@@ -2810,7 +3212,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 280,
+      "rank": 321,
       "name": "Freshpaint",
       "onTheMap": false,
       "address": null,
@@ -2819,7 +3221,7 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 281,
+      "rank": 322,
       "name": "Wonderly",
       "onTheMap": false,
       "address": null,
@@ -2828,7 +3230,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 282,
+      "rank": 323,
       "name": "Accord",
       "onTheMap": false,
       "address": null,
@@ -2837,7 +3239,7 @@
       "reasons": ["Its address is not clearly an office"]
     },
     {
-      "rank": 283,
+      "rank": 324,
       "name": "Phonic",
       "onTheMap": false,
       "address": null,
@@ -2846,7 +3248,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 284,
+      "rank": 325,
       "name": "Pulley",
       "onTheMap": false,
       "address": null,
@@ -2855,7 +3257,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 285,
+      "rank": 326,
       "name": "MindsDB",
       "onTheMap": false,
       "address": null,
@@ -2864,7 +3266,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 286,
+      "rank": 327,
       "name": "Fig",
       "onTheMap": false,
       "address": null,
@@ -2873,7 +3275,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 287,
+      "rank": 328,
       "name": "Response",
       "onTheMap": false,
       "address": null,
@@ -2882,7 +3284,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 288,
+      "rank": 329,
       "name": "Zynq",
       "onTheMap": false,
       "address": null,
@@ -2891,7 +3293,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 289,
+      "rank": 330,
       "name": "Tasker AI",
       "onTheMap": false,
       "address": null,
@@ -2900,7 +3302,7 @@
       "reasons": ["Its only address is shared by 130 registrations and may be a mailbox"]
     },
     {
-      "rank": 290,
+      "rank": 331,
       "name": "SuperTokens",
       "onTheMap": false,
       "address": null,
@@ -2909,7 +3311,7 @@
       "reasons": ["Its address is not clearly an office"]
     },
     {
-      "rank": 291,
+      "rank": 332,
       "name": "Zitara Technologies, Inc.",
       "onTheMap": false,
       "address": null,
@@ -2918,7 +3320,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 292,
+      "rank": 333,
       "name": "Balance",
       "onTheMap": false,
       "address": null,
@@ -2927,7 +3329,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 293,
+      "rank": 334,
       "name": "Ready",
       "onTheMap": false,
       "address": null,
@@ -2936,7 +3338,7 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 294,
+      "rank": 335,
       "name": "Fieldguide",
       "onTheMap": false,
       "address": null,
@@ -2945,7 +3347,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 295,
+      "rank": 336,
       "name": "Rarebird",
       "onTheMap": false,
       "address": null,
@@ -2954,7 +3356,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 296,
+      "rank": 337,
       "name": "Matter",
       "onTheMap": false,
       "address": null,
@@ -2963,7 +3365,7 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 297,
+      "rank": 338,
       "name": "Bristle",
       "onTheMap": false,
       "address": null,
@@ -2972,7 +3374,7 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 298,
+      "rank": 339,
       "name": "Tupelo",
       "onTheMap": false,
       "address": null,
@@ -2981,7 +3383,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 299,
+      "rank": 340,
       "name": "Camp",
       "onTheMap": false,
       "address": null,
@@ -2990,7 +3392,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 300,
+      "rank": 341,
       "name": "Compose.ai",
       "onTheMap": false,
       "address": null,
@@ -2999,7 +3401,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 301,
+      "rank": 342,
       "name": "Chatwoot",
       "onTheMap": false,
       "address": null,
@@ -3008,7 +3410,7 @@
       "reasons": ["Its only address is shared by 211 registrations and may be a mailbox"]
     },
     {
-      "rank": 302,
+      "rank": 343,
       "name": "Bloom",
       "onTheMap": false,
       "address": null,
@@ -3017,7 +3419,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 303,
+      "rank": 344,
       "name": "Openlayer",
       "onTheMap": false,
       "address": null,
@@ -3026,7 +3428,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 304,
+      "rank": 345,
       "name": "Legion Health",
       "onTheMap": false,
       "address": null,
@@ -3035,7 +3437,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 305,
+      "rank": 346,
       "name": "Level",
       "onTheMap": false,
       "address": null,
@@ -3044,7 +3446,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 306,
+      "rank": 347,
       "name": "Levro",
       "onTheMap": false,
       "address": null,
@@ -3053,7 +3455,7 @@
       "reasons": ["Its address is not clearly an office"]
     },
     {
-      "rank": 307,
+      "rank": 348,
       "name": "Tavus",
       "onTheMap": false,
       "address": null,
@@ -3062,7 +3464,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 308,
+      "rank": 349,
       "name": "Rinse",
       "onTheMap": false,
       "address": null,
@@ -3071,7 +3473,7 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 309,
+      "rank": 350,
       "name": "Cloudthread",
       "onTheMap": false,
       "address": null,
@@ -3080,7 +3482,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 310,
+      "rank": 351,
       "name": "Waterplan",
       "onTheMap": false,
       "address": null,
@@ -3089,7 +3491,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 311,
+      "rank": 352,
       "name": "Satsuma",
       "onTheMap": false,
       "address": null,
@@ -3098,7 +3500,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 312,
+      "rank": 353,
       "name": "Andi",
       "onTheMap": false,
       "address": null,
@@ -3107,7 +3509,7 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 313,
+      "rank": 354,
       "name": "Optery",
       "onTheMap": false,
       "address": null,
@@ -3116,7 +3518,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 314,
+      "rank": 355,
       "name": "Scout",
       "onTheMap": false,
       "address": null,
@@ -3125,7 +3527,7 @@
       "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
     },
     {
-      "rank": 315,
+      "rank": 356,
       "name": "Blaze",
       "onTheMap": false,
       "address": null,
@@ -3134,7 +3536,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 316,
+      "rank": 357,
       "name": "Dynamo AI",
       "onTheMap": false,
       "address": null,
@@ -3143,7 +3545,7 @@
       "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
     },
     {
-      "rank": 317,
+      "rank": 358,
       "name": "Invert",
       "onTheMap": false,
       "address": null,
@@ -3152,7 +3554,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 318,
+      "rank": 359,
       "name": "Unlayer",
       "onTheMap": false,
       "address": null,
@@ -3161,7 +3563,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 319,
+      "rank": 360,
       "name": "Sero",
       "onTheMap": false,
       "address": null,
@@ -3170,7 +3572,7 @@
       "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
     },
     {
-      "rank": 320,
+      "rank": 361,
       "name": "UNISON",
       "onTheMap": false,
       "address": null,
@@ -3179,7 +3581,7 @@
       "reasons": ["Its only address is shared by 162 registrations and may be a mailbox"]
     },
     {
-      "rank": 321,
+      "rank": 362,
       "name": "Nara",
       "onTheMap": false,
       "address": null,
@@ -3188,7 +3590,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 322,
+      "rank": 363,
       "name": "Truva",
       "onTheMap": false,
       "address": null,
@@ -3197,7 +3599,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 323,
+      "rank": 364,
       "name": "Blitz",
       "onTheMap": false,
       "address": null,
@@ -3206,7 +3608,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 324,
+      "rank": 365,
       "name": "Metriport",
       "onTheMap": false,
       "address": null,
@@ -3215,7 +3617,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 325,
+      "rank": 366,
       "name": "Cobbery",
       "onTheMap": false,
       "address": null,
@@ -3224,7 +3626,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 326,
+      "rank": 367,
       "name": "Firecrawl",
       "onTheMap": false,
       "address": null,
@@ -3233,7 +3635,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 327,
+      "rank": 368,
       "name": "Entvin",
       "onTheMap": false,
       "address": null,
@@ -3242,7 +3644,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 328,
+      "rank": 369,
       "name": "Chima",
       "onTheMap": false,
       "address": null,
@@ -3251,7 +3653,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 329,
+      "rank": 370,
       "name": "OneText",
       "onTheMap": false,
       "address": null,
@@ -3260,7 +3662,7 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 330,
+      "rank": 371,
       "name": "Linum",
       "onTheMap": false,
       "address": null,
@@ -3269,7 +3671,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 331,
+      "rank": 372,
       "name": "Versive",
       "onTheMap": false,
       "address": null,
@@ -3278,7 +3680,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 332,
+      "rank": 373,
       "name": "Narrative",
       "onTheMap": false,
       "address": null,
@@ -3287,7 +3689,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 333,
+      "rank": 374,
       "name": "coil inc.",
       "onTheMap": false,
       "address": null,
@@ -3296,7 +3698,7 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 334,
+      "rank": 375,
       "name": "Helicone",
       "onTheMap": false,
       "address": null,
@@ -3305,7 +3707,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 335,
+      "rank": 376,
       "name": "Fintool",
       "onTheMap": false,
       "address": null,
@@ -3314,7 +3716,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 336,
+      "rank": 377,
       "name": "Noya Software",
       "onTheMap": false,
       "address": null,
@@ -3323,7 +3725,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 337,
+      "rank": 378,
       "name": "Arroyo",
       "onTheMap": false,
       "address": null,
@@ -3332,377 +3734,8 @@
       "reasons": ["Its only address is shared by 1494 registrations and may be a mailbox"]
     },
     {
-      "rank": 338,
-      "name": "Conduit",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its own site names another address than the registry does"]
-    },
-    {
-      "rank": 339,
-      "name": "Berry",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
-      "rank": 340,
-      "name": "Edge",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 1494 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 341,
-      "name": "Scout",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
-    },
-    {
-      "rank": 342,
-      "name": "Lightski",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
-      "rank": 343,
-      "name": "LiteLLM",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its site could not be read, and the registration alone was not enough"]
-    },
-    {
-      "rank": 344,
-      "name": "Finta",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 560 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 345,
-      "name": "Automat",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Registered at 3 addresses, none of them clearly the current one"]
-    },
-    {
-      "rank": 346,
-      "name": "Every",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 347,
-      "name": "Outset",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 560 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 348,
-      "name": "Skyvern",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 349,
-      "name": "Numen",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its site could not be read, and the registration alone was not enough"]
-    },
-    {
-      "rank": 350,
-      "name": "Inari",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
-      "rank": 351,
-      "name": "Onyx",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
-      "rank": 352,
-      "name": "Cora",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
-      "rank": 353,
-      "name": "Greptile",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
-      "rank": 354,
-      "name": "Nuanced",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
-    },
-    {
-      "rank": 355,
-      "name": "Poka Labs",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 356,
-      "name": "Maia",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 357,
-      "name": "Andon Labs",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
-      "rank": 358,
-      "name": "ROE",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its own site names another address than the registry does"]
-    },
-    {
-      "rank": 359,
-      "name": "CloudCruise",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
-      "rank": 360,
-      "name": "Scout",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
-    },
-    {
-      "rank": 361,
-      "name": "Astro Mechanica",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
-      "rank": 362,
-      "name": "Tensorfuse",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 363,
-      "name": "Conduit",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its site could not be read, and the registration alone was not enough"]
-    },
-    {
-      "rank": 364,
-      "name": "Andy AI",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its own site names another address than the registry does"]
-    },
-    {
-      "rank": 365,
-      "name": "Ligo Biosciences",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
-    },
-    {
-      "rank": 366,
-      "name": "Focal",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its own site names another address than the registry does"]
-    },
-    {
-      "rank": 367,
-      "name": "Alai",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
-      "rank": 368,
-      "name": "Stacksync",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
-      "rank": 369,
-      "name": "Ocular AI",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
-      "rank": 370,
-      "name": "Deepnight",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Not chosen for the game"]
-    },
-    {
-      "rank": 371,
-      "name": "Fluently",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its own site names another address than the registry does"]
-    },
-    {
-      "rank": 372,
-      "name": "CommodityAI",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
-    },
-    {
-      "rank": 373,
-      "name": "Polar",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
-      "rank": 374,
-      "name": "Powder",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
-      "rank": 375,
-      "name": "Integuru",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its address is not clearly an office"]
-    },
-    {
-      "rank": 376,
-      "name": "Ångström AI",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
-    },
-    {
-      "rank": 377,
-      "name": "Random Labs",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 378,
-      "name": "VideoGen",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 560 registrations and may be a mailbox"]
-    },
-    {
       "rank": 379,
-      "name": "Sorcerer",
+      "name": "Conduit",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -3711,43 +3744,7 @@
     },
     {
       "rank": 380,
-      "name": "Decisional AI",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its address is not clearly an office"]
-    },
-    {
-      "rank": 381,
-      "name": "Unbound",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
-    },
-    {
-      "rank": 382,
-      "name": "Rewbi",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its address is not clearly an office"]
-    },
-    {
-      "rank": 383,
-      "name": "Dodo",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its own site names another address than the registry does"]
-    },
-    {
-      "rank": 384,
-      "name": "AutoPallet Robotics",
+      "name": "Berry",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -3755,26 +3752,62 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 385,
-      "name": "Substrate",
+      "rank": 381,
+      "name": "Edge",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its own site names another address than the registry does"]
+      "reasons": ["Its only address is shared by 1494 registrations and may be a mailbox"]
+    },
+    {
+      "rank": 382,
+      "name": "Scout",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
+    },
+    {
+      "rank": 383,
+      "name": "Lightski",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 384,
+      "name": "LiteLLM",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its site could not be read, and the registration alone was not enough"]
+    },
+    {
+      "rank": 385,
+      "name": "Finta",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its only address is shared by 560 registrations and may be a mailbox"]
     },
     {
       "rank": 386,
-      "name": "TaxGPT",
+      "name": "Automat",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its own site names another address than the registry does"]
+      "reasons": ["Registered at 3 addresses, none of them clearly the current one"]
     },
     {
       "rank": 387,
-      "name": "Benchify",
+      "name": "Every",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -3783,7 +3816,34 @@
     },
     {
       "rank": 388,
-      "name": "Anthrogen",
+      "name": "Outset",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its only address is shared by 560 registrations and may be a mailbox"]
+    },
+    {
+      "rank": 389,
+      "name": "Skyvern",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
+    },
+    {
+      "rank": 390,
+      "name": "Numen",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its site could not be read, and the registration alone was not enough"]
+    },
+    {
+      "rank": 391,
+      "name": "Inari",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -3791,17 +3851,35 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 389,
-      "name": "Aluna",
+      "rank": 392,
+      "name": "Onyx",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its site did not answer when it was checked"]
+      "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 390,
-      "name": "Planbase",
+      "rank": 393,
+      "name": "Cora",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 394,
+      "name": "Greptile",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 395,
+      "name": "Nuanced",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -3809,62 +3887,17 @@
       "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
     },
     {
-      "rank": 391,
-      "name": "Conductor Quantum",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 392,
-      "name": "Pinnacle",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its address is not clearly an office"]
-    },
-    {
-      "rank": 393,
-      "name": "Palmier",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 109 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 394,
-      "name": "Saldor",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 395,
-      "name": "Usul",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
       "rank": 396,
-      "name": "Mica AI",
+      "name": "Poka Labs",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its address is not clearly an office"]
+      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
       "rank": 397,
-      "name": "Affil.ai",
+      "name": "Maia",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -3873,16 +3906,7 @@
     },
     {
       "rank": 398,
-      "name": "Freestyle",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 216 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 399,
-      "name": "Onlook",
+      "name": "Andon Labs",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -3890,17 +3914,8 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 400,
-      "name": "HealthSpark",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its address is not clearly an office"]
-    },
-    {
-      "rank": 401,
-      "name": "RiskCube",
+      "rank": 399,
+      "name": "ROE",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -3908,17 +3923,17 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 402,
-      "name": "AutoComputer",
+      "rank": 400,
+      "name": "CloudCruise",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its site could not be read, and the registration alone was not enough"]
+      "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 403,
-      "name": "Alex",
+      "rank": 401,
+      "name": "Scout",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -3926,8 +3941,8 @@
       "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
     },
     {
-      "rank": 404,
-      "name": "Synth",
+      "rank": 402,
+      "name": "Astro Mechanica",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -3935,17 +3950,8 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 405,
-      "name": "Roundabout Technologies",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its address is not clearly an office"]
-    },
-    {
-      "rank": 406,
-      "name": "HumanLayer",
+      "rank": 403,
+      "name": "Tensorfuse",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -3953,8 +3959,44 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
+      "rank": 404,
+      "name": "Conduit",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its site could not be read, and the registration alone was not enough"]
+    },
+    {
+      "rank": 405,
+      "name": "Andy AI",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its own site names another address than the registry does"]
+    },
+    {
+      "rank": 406,
+      "name": "Ligo Biosciences",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
+    },
+    {
       "rank": 407,
-      "name": "Leaping AI",
+      "name": "Focal",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its own site names another address than the registry does"]
+    },
+    {
+      "rank": 408,
+      "name": "Alai",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -3962,17 +4004,8 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 408,
-      "name": "Flowtel",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its address is not clearly an office"]
-    },
-    {
       "rank": 409,
-      "name": "Partcl",
+      "name": "Stacksync",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -3981,7 +4014,7 @@
     },
     {
       "rank": 410,
-      "name": "Verbiflow",
+      "name": "Ocular AI",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -3990,34 +4023,34 @@
     },
     {
       "rank": 411,
-      "name": "A1Base",
+      "name": "Deepnight",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
+      "reasons": ["Not chosen for the game"]
     },
     {
       "rank": 412,
-      "name": "HUD",
+      "name": "Fluently",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its site could not be read, and the registration alone was not enough"]
+      "reasons": ["Its own site names another address than the registry does"]
     },
     {
       "rank": 413,
-      "name": "Bindwell",
+      "name": "CommodityAI",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its address is not clearly an office"]
+      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
     },
     {
       "rank": 414,
-      "name": "Cenote",
+      "name": "Polar",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4026,7 +4059,7 @@
     },
     {
       "rank": 415,
-      "name": "Lucidic AI",
+      "name": "Powder",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4035,70 +4068,88 @@
     },
     {
       "rank": 416,
-      "name": "Sennu AI",
+      "name": "Integuru",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
+      "reasons": ["Its address is not clearly an office"]
     },
     {
       "rank": 417,
-      "name": "Mastra",
+      "name": "Ångström AI",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its site could not be read, and the registration alone was not enough"]
+      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
     },
     {
       "rank": 418,
-      "name": "Butter",
+      "name": "Random Labs",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
+      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
       "rank": 419,
-      "name": "Browser Use",
+      "name": "VideoGen",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
+      "reasons": ["Its only address is shared by 560 registrations and may be a mailbox"]
     },
     {
       "rank": 420,
-      "name": "BitBoard",
+      "name": "Sorcerer",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
+      "reasons": ["Its own site names another address than the registry does"]
     },
     {
       "rank": 421,
-      "name": "PgDog",
+      "name": "Decisional AI",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
+      "reasons": ["Its address is not clearly an office"]
     },
     {
       "rank": 422,
-      "name": "Sixtyfour",
+      "name": "Unbound",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Not chosen for the game"]
+      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
     },
     {
       "rank": 423,
-      "name": "Casco",
+      "name": "Rewbi",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its address is not clearly an office"]
+    },
+    {
+      "rank": 424,
+      "name": "Dodo",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its own site names another address than the registry does"]
+    },
+    {
+      "rank": 425,
+      "name": "AutoPallet Robotics",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4106,26 +4157,8 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 424,
-      "name": "QualGent",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 425,
-      "name": "Third Chair",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
-    },
-    {
       "rank": 426,
-      "name": "Lapel",
+      "name": "Substrate",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4134,25 +4167,25 @@
     },
     {
       "rank": 427,
-      "name": "Theorem",
+      "name": "TaxGPT",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its address is not clearly an office"]
+      "reasons": ["Its own site names another address than the registry does"]
     },
     {
       "rank": 428,
-      "name": "Airweave",
+      "name": "Benchify",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
+      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
       "rank": 429,
-      "name": "Cascade Space",
+      "name": "Anthrogen",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4161,16 +4194,25 @@
     },
     {
       "rank": 430,
-      "name": "Dedalus Labs",
+      "name": "Aluna",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its own site names another address than the registry does"]
+      "reasons": ["Its site did not answer when it was checked"]
     },
     {
       "rank": 431,
-      "name": "The Prompting Company",
+      "name": "Planbase",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
+    },
+    {
+      "rank": 432,
+      "name": "Conductor Quantum",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4178,44 +4220,35 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 432,
-      "name": "BootLoop",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
       "rank": 433,
-      "name": "Normal",
+      "name": "Pinnacle",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its own site names another address than the registry does"]
+      "reasons": ["Its address is not clearly an office"]
     },
     {
       "rank": 434,
-      "name": "Phases",
+      "name": "Palmier",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
+      "reasons": ["Its only address is shared by 109 registrations and may be a mailbox"]
     },
     {
       "rank": 435,
-      "name": "Relling",
+      "name": "Saldor",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
+      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
       "rank": 436,
-      "name": "Risely AI",
+      "name": "Usul",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4224,34 +4257,34 @@
     },
     {
       "rank": 437,
-      "name": "Socratix AI",
+      "name": "Mica AI",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
+      "reasons": ["Its address is not clearly an office"]
     },
     {
       "rank": 438,
-      "name": "RealRoots",
+      "name": "Affil.ai",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 130 registrations and may be a mailbox"]
+      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
       "rank": 439,
-      "name": "Uplane",
+      "name": "Freestyle",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its site could not be read, and the registration alone was not enough"]
+      "reasons": ["Its only address is shared by 216 registrations and may be a mailbox"]
     },
     {
       "rank": 440,
-      "name": "Hyperspell",
+      "name": "Onlook",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4260,43 +4293,43 @@
     },
     {
       "rank": 441,
-      "name": "Locus",
+      "name": "HealthSpark",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
+      "reasons": ["Its address is not clearly an office"]
     },
     {
       "rank": 442,
-      "name": "Alder",
+      "name": "RiskCube",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
+      "reasons": ["Its own site names another address than the registry does"]
     },
     {
       "rank": 443,
-      "name": "Sunflower",
+      "name": "AutoComputer",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
+      "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
       "rank": 444,
-      "name": "Radius",
+      "name": "Alex",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 216 registrations and may be a mailbox"]
+      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
     },
     {
       "rank": 445,
-      "name": "Imagine AI",
+      "name": "Synth",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4305,43 +4338,7 @@
     },
     {
       "rank": 446,
-      "name": "General Astronautics",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 447,
-      "name": "Origin",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
-    },
-    {
-      "rank": 448,
-      "name": "BaseFrame",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its site could not be read, and the registration alone was not enough"]
-    },
-    {
-      "rank": 449,
-      "name": "Sponge",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its site could not be read, and the registration alone was not enough"]
-    },
-    {
-      "rank": 450,
-      "name": "Pax Historia",
+      "name": "Roundabout Technologies",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4349,17 +4346,62 @@
       "reasons": ["Its address is not clearly an office"]
     },
     {
-      "rank": 451,
-      "name": "Reframe",
+      "rank": 447,
+      "name": "HumanLayer",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 1494 registrations and may be a mailbox"]
+      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
+    },
+    {
+      "rank": 448,
+      "name": "Leaping AI",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 449,
+      "name": "Flowtel",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its address is not clearly an office"]
+    },
+    {
+      "rank": 450,
+      "name": "Partcl",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 451,
+      "name": "Verbiflow",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
     },
     {
       "rank": 452,
-      "name": "Pocket",
+      "name": "A1Base",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 453,
+      "name": "HUD",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4367,26 +4409,17 @@
       "reasons": ["Its site could not be read, and the registration alone was not enough"]
     },
     {
-      "rank": 453,
-      "name": "Ditto Biosciences",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
       "rank": 454,
-      "name": "Fort",
+      "name": "Bindwell",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
+      "reasons": ["Its address is not clearly an office"]
     },
     {
       "rank": 455,
-      "name": "Corelayer",
+      "name": "Cenote",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4395,25 +4428,7 @@
     },
     {
       "rank": 456,
-      "name": "Vela",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 133 registrations and may be a mailbox"]
-    },
-    {
-      "rank": 457,
-      "name": "Hedge",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its own site names another address than the registry does"]
-    },
-    {
-      "rank": 458,
-      "name": "Palette",
+      "name": "Lucidic AI",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4421,17 +4436,35 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 459,
-      "name": "Trellis",
+      "rank": 457,
+      "name": "Sennu AI",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its own site names another address than the registry does"]
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 458,
+      "name": "Mastra",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its site could not be read, and the registration alone was not enough"]
+    },
+    {
+      "rank": 459,
+      "name": "Butter",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
     },
     {
       "rank": 460,
-      "name": "Light Anchor",
+      "name": "Browser Use",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4440,16 +4473,16 @@
     },
     {
       "rank": 461,
-      "name": "Kinro",
+      "name": "BitBoard",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
+      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
       "rank": 462,
-      "name": "Madrone",
+      "name": "PgDog",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4458,7 +4491,16 @@
     },
     {
       "rank": 463,
-      "name": "Reason",
+      "name": "Sixtyfour",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Not chosen for the game"]
+    },
+    {
+      "rank": 464,
+      "name": "Casco",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4466,8 +4508,26 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 464,
-      "name": "flowscope",
+      "rank": 465,
+      "name": "QualGent",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
+    },
+    {
+      "rank": 466,
+      "name": "Third Chair",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
+    },
+    {
+      "rank": 467,
+      "name": "Lapel",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4475,80 +4535,53 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 465,
-      "name": "Fire Wallet",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
-    },
-    {
-      "rank": 466,
-      "name": "Studio",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
-    },
-    {
-      "rank": 467,
-      "name": "Prized",
+      "rank": 468,
+      "name": "Theorem",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
       "reasons": ["Its address is not clearly an office"]
-    },
-    {
-      "rank": 468,
-      "name": "Stoa",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
     },
     {
       "rank": 469,
-      "name": "LinkLane",
+      "name": "Airweave",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its address is not clearly an office"]
+      "reasons": ["Only the name ties it to the registration"]
     },
     {
       "rank": 470,
-      "name": "Lumeria",
+      "name": "Cascade Space",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Registered at 3 addresses, none of them clearly the current one"]
+      "reasons": ["Only the name ties it to the registration"]
     },
     {
       "rank": 471,
-      "name": "Dock",
+      "name": "Dedalus Labs",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 560 registrations and may be a mailbox"]
+      "reasons": ["Its own site names another address than the registry does"]
     },
     {
       "rank": 472,
-      "name": "HillStar",
+      "name": "The Prompting Company",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its only address is shared by 325 registrations and may be a mailbox"]
+      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
       "rank": 473,
-      "name": "Robocurve",
+      "name": "BootLoop",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4557,16 +4590,16 @@
     },
     {
       "rank": 474,
-      "name": "Neomatter",
+      "name": "Normal",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Its address is not clearly an office"]
+      "reasons": ["Its own site names another address than the registry does"]
     },
     {
       "rank": 475,
-      "name": "Hue",
+      "name": "Phases",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4575,7 +4608,7 @@
     },
     {
       "rank": 476,
-      "name": "Applied Kinetics",
+      "name": "Relling",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4584,16 +4617,16 @@
     },
     {
       "rank": 477,
-      "name": "Forward",
+      "name": "Risely AI",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Registered at 4 addresses, none of them clearly the current one"]
+      "reasons": ["Only the name ties it to the registration"]
     },
     {
       "rank": 478,
-      "name": "Raven",
+      "name": "Socratix AI",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4602,16 +4635,25 @@
     },
     {
       "rank": 479,
-      "name": "Praxis",
+      "name": "RealRoots",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Only the name ties it to the registration"]
+      "reasons": ["Its only address is shared by 130 registrations and may be a mailbox"]
     },
     {
       "rank": 480,
-      "name": "Obia",
+      "name": "Uplane",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its site could not be read, and the registration alone was not enough"]
+    },
+    {
+      "rank": 481,
+      "name": "Hyperspell",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4619,17 +4661,8 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 481,
-      "name": "Vorelios",
-      "onTheMap": false,
-      "address": null,
-      "confidence": null,
-      "registeredAtAddress": null,
-      "reasons": ["Its address is not clearly an office"]
-    },
-    {
       "rank": 482,
-      "name": "Native",
+      "name": "Locus",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4638,16 +4671,16 @@
     },
     {
       "rank": 483,
-      "name": "Latent",
+      "name": "Alder",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
-      "reasons": ["Registered at 3 addresses, none of them clearly the current one"]
+      "reasons": ["Only the name ties it to the registration"]
     },
     {
       "rank": 484,
-      "name": "Frontrunner",
+      "name": "Sunflower",
       "onTheMap": false,
       "address": null,
       "confidence": null,
@@ -4656,6 +4689,375 @@
     },
     {
       "rank": 485,
+      "name": "Radius",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its only address is shared by 216 registrations and may be a mailbox"]
+    },
+    {
+      "rank": 486,
+      "name": "Imagine AI",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 487,
+      "name": "General Astronautics",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
+    },
+    {
+      "rank": 488,
+      "name": "Origin",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
+    },
+    {
+      "rank": 489,
+      "name": "BaseFrame",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its site could not be read, and the registration alone was not enough"]
+    },
+    {
+      "rank": 490,
+      "name": "Sponge",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its site could not be read, and the registration alone was not enough"]
+    },
+    {
+      "rank": 491,
+      "name": "Pax Historia",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its address is not clearly an office"]
+    },
+    {
+      "rank": 492,
+      "name": "Reframe",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its only address is shared by 1494 registrations and may be a mailbox"]
+    },
+    {
+      "rank": 493,
+      "name": "Pocket",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its site could not be read, and the registration alone was not enough"]
+    },
+    {
+      "rank": 494,
+      "name": "Ditto Biosciences",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 495,
+      "name": "Fort",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 496,
+      "name": "Corelayer",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 497,
+      "name": "Vela",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its only address is shared by 133 registrations and may be a mailbox"]
+    },
+    {
+      "rank": 498,
+      "name": "Hedge",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its own site names another address than the registry does"]
+    },
+    {
+      "rank": 499,
+      "name": "Palette",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 500,
+      "name": "Trellis",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its own site names another address than the registry does"]
+    },
+    {
+      "rank": 501,
+      "name": "Light Anchor",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 502,
+      "name": "Kinro",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 503,
+      "name": "Madrone",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 504,
+      "name": "Reason",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 505,
+      "name": "flowscope",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its own site names another address than the registry does"]
+    },
+    {
+      "rank": 506,
+      "name": "Fire Wallet",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 507,
+      "name": "Studio",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Registered at 2 addresses, none of them clearly the current one"]
+    },
+    {
+      "rank": 508,
+      "name": "Prized",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its address is not clearly an office"]
+    },
+    {
+      "rank": 509,
+      "name": "Stoa",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 510,
+      "name": "LinkLane",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its address is not clearly an office"]
+    },
+    {
+      "rank": 511,
+      "name": "Lumeria",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Registered at 3 addresses, none of them clearly the current one"]
+    },
+    {
+      "rank": 512,
+      "name": "Dock",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its only address is shared by 560 registrations and may be a mailbox"]
+    },
+    {
+      "rank": 513,
+      "name": "HillStar",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its only address is shared by 325 registrations and may be a mailbox"]
+    },
+    {
+      "rank": 514,
+      "name": "Robocurve",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 515,
+      "name": "Neomatter",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its address is not clearly an office"]
+    },
+    {
+      "rank": 516,
+      "name": "Hue",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 517,
+      "name": "Applied Kinetics",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 518,
+      "name": "Forward",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Registered at 4 addresses, none of them clearly the current one"]
+    },
+    {
+      "rank": 519,
+      "name": "Raven",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 520,
+      "name": "Praxis",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 521,
+      "name": "Obia",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 522,
+      "name": "Vorelios",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its address is not clearly an office"]
+    },
+    {
+      "rank": 523,
+      "name": "Native",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 524,
+      "name": "Latent",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Registered at 3 addresses, none of them clearly the current one"]
+    },
+    {
+      "rank": 525,
+      "name": "Frontrunner",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the name ties it to the registration"]
+    },
+    {
+      "rank": 526,
       "name": "GrayPass",
       "onTheMap": false,
       "address": null,
@@ -4664,7 +5066,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 486,
+      "rank": 527,
       "name": "OpenHack",
       "onTheMap": false,
       "address": null,
@@ -4673,7 +5075,7 @@
       "reasons": ["Its only address is shared by 594 registrations and may be a mailbox"]
     },
     {
-      "rank": 487,
+      "rank": 528,
       "name": "Aikido Technologies",
       "onTheMap": false,
       "address": null,
@@ -4682,7 +5084,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 488,
+      "rank": 529,
       "name": "ChampionEffect",
       "onTheMap": false,
       "address": null,
@@ -4691,7 +5093,7 @@
       "reasons": ["Only the name ties it to the registration"]
     },
     {
-      "rank": 489,
+      "rank": 530,
       "name": "Render",
       "onTheMap": false,
       "address": null,
@@ -4700,7 +5102,7 @@
       "reasons": ["Its own site names another address than the registry does"]
     },
     {
-      "rank": 490,
+      "rank": 531,
       "name": "Uber",
       "onTheMap": false,
       "address": null,
@@ -4709,7 +5111,7 @@
       "reasons": ["Its site refused to be read"]
     },
     {
-      "rank": 491,
+      "rank": 532,
       "name": "Coinbase",
       "onTheMap": false,
       "address": null,
@@ -4718,7 +5120,7 @@
       "reasons": ["No address on a page that could be read"]
     },
     {
-      "rank": 492,
+      "rank": 533,
       "name": "Lyft",
       "onTheMap": false,
       "address": null,
@@ -4727,7 +5129,7 @@
       "reasons": ["No address on a page that could be read"]
     },
     {
-      "rank": 493,
+      "rank": 534,
       "name": "Reddit",
       "onTheMap": false,
       "address": null,
@@ -4736,7 +5138,7 @@
       "reasons": ["Its own pages gave no street address that could be confirmed"]
     },
     {
-      "rank": 494,
+      "rank": 535,
       "name": "Yelp",
       "onTheMap": false,
       "address": null,
@@ -4745,7 +5147,7 @@
       "reasons": ["The page that names an address is from 2020"]
     },
     {
-      "rank": 495,
+      "rank": 536,
       "name": "Cursor",
       "onTheMap": false,
       "address": null,
@@ -4754,7 +5156,7 @@
       "reasons": ["Its own pages give only a mailbox"]
     },
     {
-      "rank": 496,
+      "rank": 537,
       "name": "Perplexity",
       "onTheMap": false,
       "address": null,
@@ -4763,7 +5165,7 @@
       "reasons": ["No address on a page that could be read"]
     },
     {
-      "rank": 497,
+      "rank": 538,
       "name": "LinkedIn",
       "onTheMap": false,
       "address": null,
@@ -4772,7 +5174,7 @@
       "reasons": ["No San Francisco street address on its own pages"]
     },
     {
-      "rank": 498,
+      "rank": 539,
       "name": "Nextdoor",
       "onTheMap": false,
       "address": null,
@@ -4781,7 +5183,7 @@
       "reasons": ["No address on a page that could be read"]
     },
     {
-      "rank": 499,
+      "rank": 540,
       "name": "Chime",
       "onTheMap": false,
       "address": null,
@@ -4790,7 +5192,7 @@
       "reasons": ["No address on a page that could be read"]
     },
     {
-      "rank": 500,
+      "rank": 541,
       "name": "Twilio",
       "onTheMap": false,
       "address": null,
@@ -4799,7 +5201,7 @@
       "reasons": ["Its own pages name two different addresses"]
     },
     {
-      "rank": 501,
+      "rank": 542,
       "name": "Linear",
       "onTheMap": false,
       "address": null,
@@ -4808,13 +5210,193 @@
       "reasons": ["Its own pages give only a mailbox"]
     },
     {
-      "rank": 502,
+      "rank": 543,
       "name": "Airtable",
       "onTheMap": false,
       "address": null,
       "confidence": null,
       "registeredAtAddress": null,
       "reasons": ["Part of another company now"]
+    },
+    {
+      "rank": 544,
+      "name": "Nurix Therapeutics",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Moved to Brisbane"]
+    },
+    {
+      "rank": 545,
+      "name": "Arsenal Biosciences",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Works in South San Francisco"]
+    },
+    {
+      "rank": 546,
+      "name": "Tahoe Therapeutics",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Works in South San Francisco"]
+    },
+    {
+      "rank": 547,
+      "name": "Aether Biomachines",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Works in South San Francisco"]
+    },
+    {
+      "rank": 548,
+      "name": "ProLynx",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its own page now says Emeryville"]
+    },
+    {
+      "rank": 549,
+      "name": "Parallel Bio",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Works in Brisbane"]
+    },
+    {
+      "rank": 550,
+      "name": "Perfuse Therapeutics",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Part of another company now"]
+    },
+    {
+      "rank": 551,
+      "name": "Marea Therapeutics",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Part of another company now"]
+    },
+    {
+      "rank": 552,
+      "name": "Invitae",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Part of another company now"]
+    },
+    {
+      "rank": 553,
+      "name": "Carmot Therapeutics",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Part of another company now"]
+    },
+    {
+      "rank": 554,
+      "name": "Loyal",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["The address is only a mailbox"]
+    },
+    {
+      "rank": 555,
+      "name": "Verge Genomics",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["The address is only a mailbox"]
+    },
+    {
+      "rank": 556,
+      "name": "Potrero Hill Therapeutics",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Nothing recent says it is still there"]
+    },
+    {
+      "rank": 557,
+      "name": "Particella",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Nothing recent says it is still there"]
+    },
+    {
+      "rank": 558,
+      "name": "Element Science",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its own page names the city and not the street"]
+    },
+    {
+      "rank": 559,
+      "name": "Edison Scientific",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Only the register names the address"]
+    },
+    {
+      "rank": 560,
+      "name": "Echo Neurotechnologies",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Its site now belongs to another name"]
+    },
+    {
+      "rank": 561,
+      "name": "Pendulum Therapeutics",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["No page of its own could be read"]
+    },
+    {
+      "rank": 562,
+      "name": "Revel Pharmaceuticals",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["No page of its own names the address"]
+    },
+    {
+      "rank": 563,
+      "name": "Aelan Cell Technologies",
+      "onTheMap": false,
+      "address": null,
+      "confidence": null,
+      "registeredAtAddress": null,
+      "reasons": ["Nothing recent says it is still there"]
     }
   ]
 }

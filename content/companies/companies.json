@@ -608,6 +608,28 @@
       }
     },
     {
+      "id": "1700-montgomery-st",
+      "name": "1700 Montgomery Street",
+      "address": "1700 Montgomery Street",
+      "floors": 3,
+      "door": {
+        "x": 1304.82,
+        "z": -2910.089,
+        "headingRad": 0.1565
+      }
+    },
+    {
+      "id": "1455-market-st",
+      "name": "1455 Market Street",
+      "address": "1455 Market Street",
+      "floors": 11,
+      "door": {
+        "x": 134.57,
+        "z": 444.119,
+        "headingRad": -0.7891
+      }
+    },
+    {
       "id": "612-howard-st",
       "name": "612 Howard Street",
       "address": "612 Howard Street",
@@ -828,6 +850,28 @@
       }
     },
     {
+      "id": "660-york-st",
+      "name": "660 York Street",
+      "address": "660 York Street",
+      "floors": 2,
+      "door": {
+        "x": 876.303,
+        "z": 2010.185,
+        "headingRad": 1.6448
+      }
+    },
+    {
+      "id": "55-francisco-st",
+      "name": "55 Francisco Street",
+      "address": "55 Francisco Street",
+      "floors": 7,
+      "door": {
+        "x": 1196.737,
+        "z": -2973.328,
+        "headingRad": -2.9818
+      }
+    },
+    {
       "id": "135-mississippi-st",
       "name": "135 Mississippi Street",
       "address": "135 Mississippi Street",
@@ -894,6 +938,17 @@
       }
     },
     {
+      "id": "953-indiana-st",
+      "name": "953 Indiana Street",
+      "address": "953 Indiana Street",
+      "floors": 2,
+      "door": {
+        "x": 2467.44,
+        "z": 2235.741,
+        "headingRad": -1.492
+      }
+    },
+    {
       "id": "535-mission-st",
       "name": "535 Mission Street",
       "address": "535 Mission Street",
@@ -913,6 +968,17 @@
         "x": 978.405,
         "z": -395.942,
         "headingRad": 0.7813
+      }
+    },
+    {
+      "id": "1395-22nd-st",
+      "name": "1395 22nd Street",
+      "address": "1395 22nd Street",
+      "floors": 2,
+      "door": {
+        "x": 2225.538,
+        "z": 2500.809,
+        "headingRad": 1.645
       }
     },
     {
@@ -1114,6 +1180,17 @@
       }
     },
     {
+      "id": "2360-3rd-st",
+      "name": "2360 3rd Street",
+      "address": "2360 3rd Street",
+      "floors": 2,
+      "door": {
+        "x": 2683.094,
+        "z": 2134.415,
+        "headingRad": 1.657
+      }
+    },
+    {
       "id": "315-montgomery-st",
       "name": "315 Montgomery Street",
       "address": "315 Montgomery Street",
@@ -1177,6 +1254,17 @@
         "x": 2088.608,
         "z": -293.972,
         "headingRad": -2.3643
+      }
+    },
+    {
+      "id": "525-20th-st",
+      "name": "525 20th Street",
+      "address": "525 20th Street",
+      "floors": 3,
+      "door": {
+        "x": 2949.988,
+        "z": 2037.001,
+        "headingRad": -3.0626
       }
     },
     {
@@ -1367,6 +1455,28 @@
       }
     },
     {
+      "id": "2727-mariposa-st",
+      "name": "2727 Mariposa Street",
+      "address": "2727 Mariposa Street",
+      "floors": 2,
+      "door": {
+        "x": 751.671,
+        "z": 1775.849,
+        "headingRad": -3.065
+      }
+    },
+    {
+      "id": "2325-3rd-st",
+      "name": "2325 3rd Street",
+      "address": "2325 3rd Street",
+      "floors": 3,
+      "door": {
+        "x": 2718.328,
+        "z": 2109.015,
+        "headingRad": -1.5117
+      }
+    },
+    {
       "id": "550-montgomery-st",
       "name": "550 Montgomery Street",
       "address": "550 Montgomery Street",
@@ -1397,6 +1507,17 @@
         "x": 2333.171,
         "z": -537.642,
         "headingRad": -2.3488
+      }
+    },
+    {
+      "id": "185-berry-st",
+      "name": "185 Berry Street",
+      "address": "185 Berry Street",
+      "floors": 6,
+      "door": {
+        "x": 2375.556,
+        "z": 251.792,
+        "headingRad": -2.3585
       }
     },
     {
@@ -1477,6 +1598,17 @@
       }
     },
     {
+      "id": "2565-3rd-st",
+      "name": "2565 3rd Street",
+      "address": "2565 3rd Street",
+      "floors": 4,
+      "door": {
+        "x": 2741.274,
+        "z": 2441.892,
+        "headingRad": -1.4456
+      }
+    },
+    {
       "id": "333-kearny-st",
       "name": "333 Kearny Street",
       "address": "333 Kearny Street",
@@ -1496,6 +1628,17 @@
         "x": 1722.532,
         "z": -1016.793,
         "headingRad": -2.3522
+      }
+    },
+    {
+      "id": "610-22nd-st",
+      "name": "610 22nd Street",
+      "address": "610 22nd Street",
+      "floors": 3,
+      "door": {
+        "x": 2772.069,
+        "z": 2315.423,
+        "headingRad": 0.0707
       }
     },
     {
@@ -1551,6 +1694,160 @@
         "x": 1238.519,
         "z": -2024.693,
         "headingRad": -3.014
+      }
+    },
+    {
+      "id": "1800-owens-st",
+      "name": "1800 Owens Street",
+      "address": "1800 Owens Street",
+      "floors": 8,
+      "door": {
+        "x": 2342.983,
+        "z": 1528.672,
+        "headingRad": 1.6463
+      }
+    },
+    {
+      "id": "455-mission-bay-blvd",
+      "name": "455 Mission Bay Boulevard South",
+      "address": "455 Mission Bay Boulevard South",
+      "floors": 7,
+      "door": {
+        "x": 2692.127,
+        "z": 922.266,
+        "headingRad": -3.0626
+      }
+    },
+    {
+      "id": "1500-owens-st",
+      "name": "1500 Owens Street",
+      "address": "1500 Owens Street",
+      "floors": 6,
+      "door": {
+        "x": 2071.1,
+        "z": 1110.402,
+        "headingRad": 2.3718
+      }
+    },
+    {
+      "id": "1650-owens-st",
+      "name": "1650 Owens Street",
+      "address": "1650 Owens Street",
+      "floors": 10,
+      "door": {
+        "x": 2157.324,
+        "z": 1201.396,
+        "headingRad": 2.354
+      }
+    },
+    {
+      "id": "499-illinois-st",
+      "name": "499 Illinois Street",
+      "address": "499 Illinois Street",
+      "floors": 6,
+      "door": {
+        "x": 2744.862,
+        "z": 1438.289,
+        "headingRad": -1.4891
+      }
+    },
+    {
+      "id": "1700-owens-st",
+      "name": "1700 Owens Street",
+      "address": "1700 Owens Street",
+      "floors": 6,
+      "door": {
+        "x": 2241.458,
+        "z": 1346.995,
+        "headingRad": 0.0698
+      }
+    },
+    {
+      "id": "1405-minnesota-st",
+      "name": "1405 Minnesota Street",
+      "address": "1405 Minnesota Street",
+      "floors": 1,
+      "door": {
+        "x": 2610.61,
+        "z": 2985.398,
+        "headingRad": -1.4935
+      }
+    },
+    {
+      "id": "2122-bryant-st",
+      "name": "2122 Bryant Street",
+      "address": "2122 Bryant Street",
+      "floors": 1,
+      "door": {
+        "x": 798.657,
+        "z": 2112.579,
+        "headingRad": 1.645
+      }
+    },
+    {
+      "id": "83-shotwell-st",
+      "name": "83 Shotwell Street",
+      "address": "83 Shotwell Street",
+      "floors": 6,
+      "door": {
+        "x": 232.921,
+        "z": 1295.119,
+        "headingRad": -1.5059
+      }
+    },
+    {
+      "id": "1301-folsom-st",
+      "name": "1301 Folsom Street",
+      "address": "1301 Folsom Street",
+      "floors": 3,
+      "door": {
+        "x": 664.714,
+        "z": 590.401,
+        "headingRad": 2.3562
+      }
+    },
+    {
+      "id": "165-10th-st",
+      "name": "165 10th Street",
+      "address": "165 10th Street",
+      "floors": 4,
+      "door": {
+        "x": 390.951,
+        "z": 487.171,
+        "headingRad": -0.8117
+      }
+    },
+    {
+      "id": "780-bryant-st",
+      "name": "780 Bryant Street",
+      "address": "780 Bryant Street",
+      "floors": 1,
+      "door": {
+        "x": 1493.871,
+        "z": 264.443,
+        "headingRad": 0.7917
+      }
+    },
+    {
+      "id": "780-brannan-st",
+      "name": "780 Brannan Street",
+      "address": "780 Brannan Street",
+      "floors": 2,
+      "door": {
+        "x": 1427.12,
+        "z": 604.978,
+        "headingRad": 0.7762
+      }
+    },
+    {
+      "id": "255-kansas-st",
+      "name": "255 Kansas Street",
+      "address": "255 Kansas Street",
+      "floors": 1,
+      "door": {
+        "x": 1369.688,
+        "z": 1364.087,
+        "headingRad": -1.4809
       }
     },
     {
@@ -2416,6 +2713,33 @@
       "withdrawn": false
     },
     {
+      "id": "biohub",
+      "name": "Biohub",
+      "kind": "real",
+      "line": "Nonprofit research that builds tools to see and model cells",
+      "audience": "scientists with more questions than microscopes",
+      "industry": "Research institute",
+      "size": "201-1000",
+      "hiring": null,
+      "buildingId": "499-illinois-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "sources": [
+        {
+          "url": "https://submissions.apps.biohub.org/submissions/genomics/illumina/CZBSF/readme/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 5,
+      "template": "wet-lab",
+      "colour": "#4a5a94",
+      "desks": 22,
+      "people": 9,
+      "withdrawn": false
+    },
+    {
       "id": "canary-technologies",
       "name": "Canary Technologies",
       "kind": "real",
@@ -2485,6 +2809,33 @@
       "withdrawn": false
     },
     {
+      "id": "crispr-therapeutics",
+      "name": "CRISPR Therapeutics",
+      "kind": "real",
+      "line": "Gene editing for diseases of the blood",
+      "audience": "people with one wrong letter in their genes",
+      "industry": "Biotech",
+      "size": "201-1000",
+      "hiring": null,
+      "buildingId": "455-mission-bay-blvd",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "sources": [
+        {
+          "url": "https://crisprtx.com/about-us/contact",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 4,
+      "template": "wet-lab",
+      "colour": "#4a5a94",
+      "desks": 22,
+      "people": 9,
+      "withdrawn": false
+    },
+    {
       "id": "deepgram",
       "name": "Deepgram",
       "kind": "real",
@@ -2544,6 +2895,33 @@
       "floor": 4,
       "template": "loft",
       "colour": "#a05252",
+      "desks": 22,
+      "people": 9,
+      "withdrawn": false
+    },
+    {
+      "id": "gladstone",
+      "name": "Gladstone Institutes",
+      "kind": "real",
+      "line": "Nonprofit research on the heart, the brain and viruses",
+      "audience": "everybody, about ten years from now",
+      "industry": "Research institute",
+      "size": "201-1000",
+      "hiring": null,
+      "buildingId": "1650-owens-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "sources": [
+        {
+          "url": "https://gladstone.org/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 6,
+      "template": "wet-lab",
+      "colour": "#a2653a",
       "desks": 22,
       "people": 9,
       "withdrawn": false
@@ -2943,6 +3321,33 @@
       "withdrawn": false
     },
     {
+      "id": "vir-biotechnology",
+      "name": "Vir Biotechnology",
+      "kind": "real",
+      "line": "Medicines that point the immune system at viruses and tumors",
+      "audience": "people with an infection that will not leave",
+      "industry": "Biotech",
+      "size": "201-1000",
+      "hiring": null,
+      "buildingId": "1800-owens-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "sources": [
+        {
+          "url": "https://www.vir.bio/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 6,
+      "template": "wet-lab",
+      "colour": "#7a5c8e",
+      "desks": 22,
+      "people": 9,
+      "withdrawn": false
+    },
+    {
       "id": "webflow",
       "name": "Webflow",
       "kind": "real",
@@ -3078,6 +3483,173 @@
       "colour": "#4a5a94",
       "desks": 22,
       "people": 9,
+      "withdrawn": false
+    },
+    {
+      "id": "medra",
+      "name": "Medra",
+      "kind": "real",
+      "line": "Robot arms that run lab instruments made for hands",
+      "audience": "labs with a hundred plates and two hands",
+      "industry": "Lab automation",
+      "size": "51-200",
+      "hiring": null,
+      "buildingId": "1301-folsom-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "sources": [
+        {
+          "url": "https://medra.ai/privacy-policy",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#3f6f8f",
+      "desks": 16,
+      "people": 7,
+      "withdrawn": false
+    },
+    {
+      "id": "nudge",
+      "name": "Nudge",
+      "kind": "real",
+      "line": "A helmet that reaches deep into the brain with ultrasound",
+      "audience": "people whose brain could use a gentle push",
+      "industry": "Health devices",
+      "size": "51-200",
+      "hiring": null,
+      "buildingId": "1800-owens-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "sources": [
+        {
+          "url": "https://news.theregistrysf.com/biotech-startup-nudge-leases-62250-sqft-at-icona-labs-in-san-franciscos-mission-bay/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 7,
+      "template": "wet-lab",
+      "colour": "#3f6f8f",
+      "desks": 16,
+      "people": 7,
+      "withdrawn": false
+    },
+    {
+      "id": "futurehouse",
+      "name": "FutureHouse",
+      "kind": "real",
+      "line": "Nonprofit lab that builds AI scientists for biology",
+      "audience": "scientists who are behind with their reading",
+      "industry": "Research institute",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "1405-minnesota-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "sources": [
+        {
+          "url": "https://futurehouse.org/privacy-policy",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 1,
+      "template": "wet-lab",
+      "colour": "#94506a",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "mbc-biolabs",
+      "name": "MBC BioLabs",
+      "kind": "real",
+      "line": "Lab benches by the month, with the freezers included",
+      "audience": "founders with a pipette and no landlord",
+      "industry": "Lab space",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "sources": [
+        {
+          "url": "https://mbcbiolabs.com/our-labs/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#3f6f8f",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "sosv-indiebio",
+      "name": "IndieBio",
+      "kind": "real",
+      "line": "Money, a bench and four busy months for new biology companies",
+      "audience": "scientists who just quit their job",
+      "industry": "Lab space",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "2565-3rd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "sources": [
+        {
+          "url": "https://labs4rent.com/labs/indiebio",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 4,
+      "template": "wet-lab",
+      "colour": "#4f7a5b",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "gusto",
+      "name": "Gusto",
+      "kind": "real",
+      "line": "Payroll, benefits and hiring for small companies",
+      "audience": "small businesses",
+      "industry": "Payroll",
+      "size": "1000+",
+      "hiring": true,
+      "buildingId": "525-20th-st",
+      "confidence": "likely",
+      "sharedAddress": false,
+      "tier": "featured",
+      "sources": [
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1186672-04-181",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 3,
+      "template": "loft",
+      "colour": "#7a5c8e",
+      "desks": 28,
+      "people": 10,
       "withdrawn": false
     },
     {
@@ -3234,6 +3806,33 @@
       "floor": 6,
       "template": "startup-floor",
       "colour": "#5e6470",
+      "desks": 22,
+      "people": 9,
+      "withdrawn": false
+    },
+    {
+      "id": "nuvation-bio",
+      "name": "Nuvation Bio",
+      "kind": "real",
+      "line": "Pills against cancers with one known driver",
+      "audience": "people with a rare kind of lung cancer",
+      "industry": "Biotech",
+      "size": "201-1000",
+      "hiring": null,
+      "buildingId": "50-california-st",
+      "confidence": "verified",
+      "sharedAddress": true,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://nuvationbio.com/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 31,
+      "template": "wet-lab",
+      "colour": "#4a5a94",
       "desks": 22,
       "people": 9,
       "withdrawn": false
@@ -3525,6 +4124,33 @@
       "withdrawn": false
     },
     {
+      "id": "dispatch-bio",
+      "name": "Dispatch Biotherapeutics",
+      "kind": "real",
+      "line": "Puts a flag on a tumor so immune cells can find it",
+      "audience": "people with a solid tumor",
+      "industry": "Biotech",
+      "size": "51-200",
+      "hiring": null,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://dispatchbio.com/contact-us/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#4a5a94",
+      "desks": 16,
+      "people": 7,
+      "withdrawn": false
+    },
+    {
       "id": "focal-systems",
       "name": "Focal Systems",
       "kind": "real",
@@ -3737,6 +4363,60 @@
       "withdrawn": false
     },
     {
+      "id": "nektar",
+      "name": "Nektar Therapeutics",
+      "kind": "real",
+      "line": "Medicines that calm an immune system down",
+      "audience": "people whose skin or hair is under attack from themselves",
+      "industry": "Biotech",
+      "size": "51-200",
+      "hiring": null,
+      "buildingId": "455-mission-bay-blvd",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.nektar.com/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 5,
+      "template": "wet-lab",
+      "colour": "#4a5a94",
+      "desks": 16,
+      "people": 7,
+      "withdrawn": false
+    },
+    {
+      "id": "olema",
+      "name": "Olema Oncology",
+      "kind": "real",
+      "line": "A pill that shuts the door estrogen uses",
+      "audience": "people with breast cancer",
+      "industry": "Biotech",
+      "size": "51-200",
+      "hiring": null,
+      "buildingId": "780-brannan-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1750284/000119312526107169/olma-20251231.htm",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#7a5c8e",
+      "desks": 16,
+      "people": 7,
+      "withdrawn": false
+    },
+    {
       "id": "osmind",
       "name": "Osmind",
       "kind": "real",
@@ -3843,6 +4523,43 @@
       "withdrawn": false
     },
     {
+      "id": "pump",
+      "name": "Pump",
+      "kind": "real",
+      "line": "Group buying for cloud computing",
+      "audience": "startups with a cloud bill",
+      "industry": "Infrastructure",
+      "size": "51-200",
+      "hiring": true,
+      "buildingId": "1455-market-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.pump.co/",
+          "for": "address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1409715-02-261",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 5,
+      "template": "startup-floor",
+      "colour": "#7a5c8e",
+      "desks": 16,
+      "people": 7,
+      "withdrawn": false
+    },
+    {
       "id": "rootly",
       "name": "Rootly",
       "kind": "real",
@@ -3875,6 +4592,43 @@
       "floor": 4,
       "template": "startup-floor",
       "colour": "#5e6470",
+      "desks": 16,
+      "people": 7,
+      "withdrawn": false
+    },
+    {
+      "id": "salient",
+      "name": "Salient",
+      "kind": "real",
+      "line": "AI agents that make and take calls about loans",
+      "audience": "lenders",
+      "industry": "Finance",
+      "size": "51-200",
+      "hiring": true,
+      "buildingId": "1700-montgomery-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.trysalient.com/privacy",
+          "for": "address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1415528-03-261",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 3,
+      "template": "loft",
+      "colour": "#5d6b3c",
       "desks": 16,
       "people": 7,
       "withdrawn": false
@@ -4171,6 +4925,60 @@
       "withdrawn": false
     },
     {
+      "id": "avvio-medical",
+      "name": "Avvio Medical",
+      "kind": "real",
+      "line": "Breaks up kidney stones with tiny bubbles",
+      "audience": "people who would like to stay awake for it",
+      "industry": "Health devices",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "2325-3rd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://avviomedical.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#4f7a5b",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "biological-computing",
+      "name": "The Biological Computing Company",
+      "kind": "real",
+      "line": "Learns from living brain cells how to compute",
+      "audience": "people who find their computer too dry",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "1500-owens-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://tbc.co/privacy-policy",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 5,
+      "template": "wet-lab",
+      "colour": "#5d6b3c",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
       "id": "bodyport",
       "name": "Bodyport",
       "kind": "real",
@@ -4201,8 +5009,35 @@
         }
       ],
       "floor": 2,
-      "template": "lab",
+      "template": "wet-lab",
       "colour": "#94506a",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "cairn",
+      "name": "Cairn Biosciences",
+      "kind": "real",
+      "line": "Watches living cells to see what a drug really does",
+      "audience": "cancer researchers who do not trust a still picture",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "135-mississippi-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.cairnbio.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#a2653a",
       "desks": 10,
       "people": 5,
       "withdrawn": false
@@ -4314,6 +5149,33 @@
       "floor": 2,
       "template": "loft",
       "colour": "#a05252",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "cypre",
+      "name": "Cypre",
+      "kind": "real",
+      "line": "Tumor models in a gel, for trying drugs before a patient does",
+      "audience": "drug makers with too many candidates",
+      "industry": "Lab tools",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "135-mississippi-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.cypre.com/contact",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 3,
+      "template": "wet-lab",
+      "colour": "#5e6470",
       "desks": 10,
       "people": 5,
       "withdrawn": false
@@ -4489,6 +5351,33 @@
       "withdrawn": false
     },
     {
+      "id": "foundery",
+      "name": "Foundery Biosciences",
+      "kind": "real",
+      "line": "Starts companies from ideas about the immune system",
+      "audience": "professors who would rather stay professors",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://founderybiosciences.com/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#a05252",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
       "id": "furtherai",
       "name": "FurtherAI",
       "kind": "real",
@@ -4553,6 +5442,60 @@
       "withdrawn": false
     },
     {
+      "id": "immunebridge",
+      "name": "ImmuneBridge",
+      "kind": "real",
+      "line": "Immune cells grown from donated cord blood",
+      "audience": "cancer patients who cannot wait for their own",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "2122-bryant-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://immunebridge.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 1,
+      "template": "wet-lab",
+      "colour": "#8c7434",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "immusoft",
+      "name": "Immusoft",
+      "kind": "real",
+      "line": "Teaches blood cells to make the medicine themselves",
+      "audience": "people who get an infusion every week",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "1700-owens-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.immusoft.com/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 5,
+      "template": "wet-lab",
+      "colour": "#8a5a44",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
       "id": "momentic",
       "name": "Momentic",
       "kind": "real",
@@ -4585,6 +5528,97 @@
       "floor": 3,
       "template": "startup-floor",
       "colour": "#8c7434",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "monomer-bio",
+      "name": "Monomer Bio",
+      "kind": "real",
+      "line": "Watches cell cultures and feeds them on weekends",
+      "audience": "scientists with plans on a Sunday",
+      "industry": "Lab automation",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "83-shotwell-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.monomerbio.com/contact",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 3,
+      "template": "wet-lab",
+      "colour": "#8c7434",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "montara",
+      "name": "Montara Therapeutics",
+      "kind": "real",
+      "line": "Medicines that only switch on in the brain",
+      "audience": "people who get the side effects everywhere else",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "135-mississippi-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://montaratx.com/terms",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 3,
+      "template": "wet-lab",
+      "colour": "#5d6b3c",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "overview",
+      "name": "Overview",
+      "kind": "real",
+      "line": "Cameras that inspect parts on a production line",
+      "audience": "factories",
+      "industry": "Manufacturing",
+      "size": "11-50",
+      "hiring": true,
+      "buildingId": "1700-montgomery-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.overview.ai/",
+          "for": "address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1424398-06-261",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 2,
+      "template": "lab",
+      "colour": "#4f7a5b",
       "desks": 10,
       "people": 5,
       "withdrawn": false
@@ -4659,6 +5693,87 @@
       "withdrawn": false
     },
     {
+      "id": "rezo",
+      "name": "Rezo Therapeutics",
+      "kind": "real",
+      "line": "Maps which proteins stick together in a sick cell",
+      "audience": "researchers looking for the one that lets go",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "455-mission-bay-blvd",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://rezotx.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 7,
+      "template": "wet-lab",
+      "colour": "#a05252",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "shennon",
+      "name": "Shennon Biotechnologies",
+      "kind": "real",
+      "line": "Tests immune cells one by one to find the useful one",
+      "audience": "people with a solid tumor",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "2325-3rd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.shennonbio.com/contact-us",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 3,
+      "template": "wet-lab",
+      "colour": "#a2653a",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "siren-biotechnology",
+      "name": "Siren Biotechnology",
+      "kind": "real",
+      "line": "Gene therapy that calls for help inside a tumor",
+      "audience": "people with brain cancer",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://sirenbiotechnology.com/privacy-policy/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#5d6b3c",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
       "id": "speak",
       "name": "Speak",
       "kind": "real",
@@ -4691,6 +5806,87 @@
       "floor": 7,
       "template": "startup-floor",
       "colour": "#8c7434",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "tetsuwan",
+      "name": "Tetsuwan Scientific",
+      "kind": "real",
+      "line": "A biology lab that is run from a browser",
+      "audience": "people who should not be let near a pipette",
+      "industry": "Lab automation",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "165-10th-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://tetsuwan.com/privacy",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 3,
+      "template": "wet-lab",
+      "colour": "#a2653a",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "theranova",
+      "name": "TheraNova",
+      "kind": "real",
+      "line": "Workshop that turns medical devices into companies",
+      "audience": "doctors with a sketch on a napkin",
+      "industry": "Health devices",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "255-kansas-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.theranova.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 1,
+      "template": "wet-lab",
+      "colour": "#7a5c8e",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "therna",
+      "name": "Therna Biosciences",
+      "kind": "real",
+      "line": "Writes RNA medicines with the help of a model",
+      "audience": "people whose disease has no pill",
+      "industry": "Biotech",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "135-mississippi-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.therna.com/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 3,
+      "template": "wet-lab",
+      "colour": "#a05252",
       "desks": 10,
       "people": 5,
       "withdrawn": false
@@ -4913,6 +6109,107 @@
       "withdrawn": false
     },
     {
+      "id": "xcell-biosciences",
+      "name": "Xcell Biosciences",
+      "kind": "real",
+      "line": "Incubators that squeeze cells the way a body does",
+      "audience": "labs that grow cells for patients",
+      "industry": "Lab tools",
+      "size": "11-50",
+      "hiring": null,
+      "buildingId": "455-mission-bay-blvd",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.xcellbio.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#a05252",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "1849-bio",
+      "name": "1849 Bio",
+      "kind": "real",
+      "line": "Microbes that get more metal out of ore",
+      "audience": "mines with a lot of rock left over",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": false,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://1849.bio/privacy",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1367537-08-241",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#a2653a",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "alixia",
+      "name": "Alixia",
+      "kind": "real",
+      "line": "Researches medicines that act on what surrounds a tumour",
+      "audience": "cancer researchers",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": false,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.alixia.com/",
+          "for": "address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1304307-05-221",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#5d6b3c",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
       "id": "asakana",
       "name": "Asakana",
       "kind": "real",
@@ -4940,6 +6237,33 @@
       "floor": 7,
       "template": "shared-desk",
       "colour": "#3d7a78",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "attune-neuro",
+      "name": "Attune Neurosciences",
+      "kind": "real",
+      "line": "A headset that helps with sleep through ultrasound",
+      "audience": "people who know what 4 am looks like",
+      "industry": "Health devices",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "2325-3rd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.sbir.gov/awards/219246",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#3f6f8f",
       "desks": 6,
       "people": 3,
       "withdrawn": false
@@ -5009,6 +6333,33 @@
       "floor": 2,
       "template": "shared-desk",
       "colour": "#3d7a78",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "cellsight",
+      "name": "CellSight Technologies",
+      "kind": "real",
+      "line": "A tracer that makes immune cells light up on a scan",
+      "audience": "doctors who want to know now and not in three months",
+      "industry": "Diagnostics",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "185-berry-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.cellsighttech.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 3,
+      "template": "wet-lab",
+      "colour": "#5e6470",
       "desks": 6,
       "people": 3,
       "withdrawn": false
@@ -5147,6 +6498,70 @@
       "withdrawn": false
     },
     {
+      "id": "datoric",
+      "name": "Datoric",
+      "kind": "real",
+      "line": "Records training data for robots",
+      "audience": "teams that train robots",
+      "industry": "Robotics",
+      "size": "1-10",
+      "hiring": false,
+      "buildingId": "1395-22nd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.datoric.com/terms",
+          "for": "address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1432577-09-261",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 2,
+      "template": "lab",
+      "colour": "#a05252",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "deciduous",
+      "name": "Deciduous Therapeutics",
+      "kind": "real",
+      "line": "Wakes the immune cells that clear away worn-out ones",
+      "audience": "people with scars in their lungs",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.deciduoustx.com/contact-us/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#94506a",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
       "id": "dots",
       "name": "Dots",
       "kind": "real",
@@ -5216,6 +6631,38 @@
       "withdrawn": false
     },
     {
+      "id": "excepgen",
+      "name": "ExcepGen",
+      "kind": "real",
+      "line": "RNA vaccines that do not cost you the next day",
+      "audience": "people who booked the afternoon off for theirs",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": false,
+      "buildingId": "780-bryant-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.excepgen.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 1,
+      "template": "wet-lab",
+      "colour": "#94506a",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
       "id": "fazeshift",
       "name": "Fazeshift",
       "kind": "real",
@@ -5248,6 +6695,38 @@
       "floor": 5,
       "template": "shared-desk",
       "colour": "#a05252",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "freestyle-mail",
+      "name": "Freestyle",
+      "kind": "real",
+      "line": "An assistant for Gmail",
+      "audience": "people with too much email",
+      "industry": "Productivity",
+      "size": "1-10",
+      "hiring": false,
+      "buildingId": "1395-22nd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://freestyle.ai/terms",
+          "for": "address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 2,
+      "template": "shared-desk",
+      "colour": "#4a5a94",
       "desks": 6,
       "people": 3,
       "withdrawn": false
@@ -5497,6 +6976,70 @@
       "withdrawn": false
     },
     {
+      "id": "liberum",
+      "name": "Liberum Biotech",
+      "kind": "real",
+      "line": "Kits that make a protein in a tube, without a cell",
+      "audience": "labs that need one by tomorrow",
+      "industry": "Lab tools",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "2565-3rd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://cell-free.com/pages/contact-us",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#3d7a78",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "luthor",
+      "name": "Luthor",
+      "kind": "real",
+      "line": "Checks marketing texts against financial rules",
+      "audience": "financial advisers",
+      "industry": "Compliance",
+      "size": "1-10",
+      "hiring": true,
+      "buildingId": "660-york-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.luthor.ai/privacy-policy",
+          "for": "address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1419767-04-261",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 2,
+      "template": "shared-desk",
+      "colour": "#a05252",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
       "id": "magnetic",
       "name": "Magnetic",
       "kind": "real",
@@ -5608,6 +7151,33 @@
       "withdrawn": false
     },
     {
+      "id": "opal-therapeutics",
+      "name": "Opal Therapeutics",
+      "kind": "real",
+      "line": "Grows small models of the uterus to test drugs on",
+      "audience": "people with endometriosis, and their doctors",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "135-mississippi-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.opaltherapeutics.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 3,
+      "template": "wet-lab",
+      "colour": "#5d6b3c",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
       "id": "osmosis",
       "name": "Osmosis",
       "kind": "real",
@@ -5704,6 +7274,60 @@
       "withdrawn": false
     },
     {
+      "id": "rejoovenate",
+      "name": "Rejoovenate Bio",
+      "kind": "real",
+      "line": "Studies why egg cells age before everything else",
+      "audience": "people who would like more time to decide",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "135-mississippi-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://rejoovenatebio.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 3,
+      "template": "wet-lab",
+      "colour": "#5d6b3c",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "reservoir-neuro",
+      "name": "Reservoir Neuroscience",
+      "kind": "real",
+      "line": "Drugs that mend the wall between blood and brain",
+      "audience": "people whose memory has a leak",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "665-3rd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.reservoirneuro.com/contact",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 3,
+      "template": "wet-lab",
+      "colour": "#a2653a",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
       "id": "sculpta",
       "name": "Sculpta",
       "kind": "real",
@@ -5734,7 +7358,7 @@
         }
       ],
       "floor": 3,
-      "template": "lab",
+      "template": "wet-lab",
       "colour": "#3d7a78",
       "desks": 6,
       "people": 3,
@@ -5768,6 +7392,124 @@
       "floor": 8,
       "template": "shared-desk",
       "colour": "#94506a",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "solidroad",
+      "name": "Solidroad",
+      "kind": "real",
+      "line": "Trains support staff and reviews their conversations",
+      "audience": "support teams",
+      "industry": "Customer support",
+      "size": "1-10",
+      "hiring": true,
+      "buildingId": "55-francisco-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.solidroad.com/legal/terms-of-service",
+          "for": "address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1427367-07-261",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 4,
+      "template": "shared-desk",
+      "colour": "#4f7a5b",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "spacetime-bio",
+      "name": "Spacetime Bio",
+      "kind": "real",
+      "line": "Builds organs, one cell at a time",
+      "audience": "people on a very long waiting list",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.spacetimebio.com/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#7a5c8e",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "tempo-bioscience",
+      "name": "Tempo Bioscience",
+      "kind": "real",
+      "line": "Human brain and liver cells, frozen and sent by the vial",
+      "audience": "labs that ran out of brain cells",
+      "industry": "Lab tools",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "665-3rd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.tempobioscience.com/contact/",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 5,
+      "template": "wet-lab",
+      "colour": "#7a5c8e",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "tippingpoint-bio",
+      "name": "TippingPoint Biosciences",
+      "kind": "real",
+      "line": "Drugs for DNA that is packed the wrong way",
+      "audience": "researchers who look at the box and not only at the letter",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": null,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.tippingpointbiosciences.com/contact",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#5d6b3c",
       "desks": 6,
       "people": 3,
       "withdrawn": false
@@ -5837,6 +7579,43 @@
       "floor": 18,
       "template": "shared-desk",
       "colour": "#5d6b3c",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "yoneda-labs",
+      "name": "Yoneda Labs",
+      "kind": "real",
+      "line": "Predicts a chemical reaction before anybody runs it",
+      "audience": "chemists with forty flasks and one afternoon",
+      "industry": "Chemistry",
+      "size": "1-10",
+      "hiring": false,
+      "buildingId": "953-indiana-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://yonedalabs.com/privacy-policy",
+          "for": "address",
+          "retrieved": "2026-12-30"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1375094-11-241",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#5e6470",
       "desks": 6,
       "people": 3,
       "withdrawn": false
@@ -6098,6 +7877,38 @@
       "withdrawn": false
     },
     {
+      "id": "happyrobot",
+      "name": "HappyRobot",
+      "kind": "real",
+      "line": "AI agents that make phone calls about freight",
+      "audience": "freight companies",
+      "industry": "Logistics",
+      "size": "51-200",
+      "hiring": true,
+      "buildingId": "2325-3rd-st",
+      "confidence": "likely",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1381909-02-251",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 3,
+      "template": "loft",
+      "colour": "#7a5c8e",
+      "desks": 16,
+      "people": 7,
+      "withdrawn": false
+    },
+    {
       "id": "modern-treasury",
       "name": "Modern Treasury",
       "kind": "real",
@@ -6157,6 +7968,38 @@
       "floor": 7,
       "template": "startup-floor",
       "colour": "#a05252",
+      "desks": 16,
+      "people": 7,
+      "withdrawn": false
+    },
+    {
+      "id": "posthog",
+      "name": "PostHog",
+      "kind": "real",
+      "line": "Open source tools that show how a product is used",
+      "audience": "engineers who build products",
+      "industry": "Analytics",
+      "size": "51-200",
+      "hiring": true,
+      "buildingId": "2360-3rd-st",
+      "confidence": "likely",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1400719-09-251",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 2,
+      "template": "loft",
+      "colour": "#7a5c8e",
       "desks": 16,
       "people": 7,
       "withdrawn": false
@@ -6474,8 +8317,8 @@
           "retrieved": "2026-12-27"
         }
       ],
-      "floor": 2,
-      "template": "lab",
+      "floor": 3,
+      "template": "wet-lab",
       "colour": "#7a5c8e",
       "desks": 10,
       "people": 5,
@@ -6802,6 +8645,38 @@
       "withdrawn": false
     },
     {
+      "id": "artos",
+      "name": "Artos",
+      "kind": "real",
+      "line": "Drafts regulatory documents for medicines",
+      "audience": "life science companies",
+      "industry": "Biotech software",
+      "size": "1-10",
+      "hiring": true,
+      "buildingId": "185-berry-st",
+      "confidence": "likely",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1385963-04-251",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 6,
+      "template": "shared-desk",
+      "colour": "#a2653a",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
       "id": "autumn-labs",
       "name": "Autumn Labs",
       "kind": "real",
@@ -7058,6 +8933,102 @@
       "withdrawn": false
     },
     {
+      "id": "rosebud-biosciences",
+      "name": "Rosebud Biosciences",
+      "kind": "real",
+      "line": "Grows small organ models to test medicines",
+      "audience": "drug researchers",
+      "industry": "Biotech",
+      "size": "1-10",
+      "hiring": false,
+      "buildingId": "953-indiana-st",
+      "confidence": "likely",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1340104-08-231",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 2,
+      "template": "wet-lab",
+      "colour": "#8a5a44",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "safetykit",
+      "name": "SafetyKit",
+      "kind": "real",
+      "line": "AI agents that review listings and accounts",
+      "audience": "marketplaces and payment companies",
+      "industry": "Compliance",
+      "size": "1-10",
+      "hiring": true,
+      "buildingId": "2727-mariposa-st",
+      "confidence": "likely",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1427101-07-261",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 2,
+      "template": "shared-desk",
+      "colour": "#8a5a44",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "steinmetz",
+      "name": "Steinmetz",
+      "kind": "real",
+      "line": "Power electronics for vehicles and machines",
+      "audience": "makers of electric machines",
+      "industry": "Hardware",
+      "size": "1-10",
+      "hiring": true,
+      "buildingId": "2565-3rd-st",
+      "confidence": "likely",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1388989-05-251",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 3,
+      "template": "lab",
+      "colour": "#5e6470",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
       "id": "handle",
       "name": "Handle",
       "kind": "real",
@@ -7115,7 +9086,7 @@
         }
       ],
       "floor": 4,
-      "template": "lab",
+      "template": "wet-lab",
       "colour": "#94506a",
       "desks": 10,
       "people": 5,
@@ -7243,7 +9214,7 @@
         }
       ],
       "floor": 3,
-      "template": "lab",
+      "template": "wet-lab",
       "colour": "#5e6470",
       "desks": 10,
       "people": 5,
@@ -7373,6 +9344,38 @@
       "floor": 3,
       "template": "lab",
       "colour": "#5d6b3c",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "halluminate",
+      "name": "Halluminate",
+      "kind": "real",
+      "line": "Practice environments for AI agents",
+      "audience": "AI labs",
+      "industry": "Artificial intelligence",
+      "size": "1-10",
+      "hiring": true,
+      "buildingId": "610-22nd-st",
+      "confidence": "unverified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1429899-08-261",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 3,
+      "template": "shared-desk",
+      "colour": "#3d7a78",
       "desks": 6,
       "people": 3,
       "withdrawn": false

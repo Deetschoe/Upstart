@@ -2,16 +2,17 @@
  * What sort of company it is, for somebody who wants to see only some of them on the map.
  *
  * The catalogue says what a company does in about fifty different words. That many buttons is no
- * filter, so the words are sorted into eight kinds here, and a test fails when a new word is not.
+ * filter, so the words are sorted into nine kinds here, and a test fails when a new word is not.
  */
 
 export type CompanyType =
-  'ai' | 'tools' | 'health' | 'money' | 'hardware' | 'moving' | 'people' | 'other';
+  'ai' | 'tools' | 'science' | 'health' | 'money' | 'hardware' | 'moving' | 'people' | 'other';
 
 /** In the order of the buttons. The names are short enough for a button. */
 export const COMPANY_TYPES: Readonly<Record<CompanyType, string>> = Object.freeze({
   ai: 'AI',
   tools: 'Dev tools',
+  science: 'Life science',
   health: 'Health',
   money: 'Money',
   hardware: 'Hardware',
@@ -35,16 +36,20 @@ const INDUSTRIES: Readonly<Record<CompanyType, readonly string[]>> = Object.free
     'Security',
     'Software services',
   ],
-  health: [
+  // Whoever has a lab. Health is for those who help people from a desk.
+  science: [
     'Biotech',
-    'Biotech software',
+    'Cell-grown food',
+    'Chemistry',
     'Diagnostics',
-    'Fitness',
-    'Health',
     'Health devices',
-    'Health software',
+    'Lab automation',
+    'Lab space',
+    'Lab tools',
+    'Research institute',
   ],
-  money: ['Accounting', 'Finance', 'Insurance', 'Payments'],
+  health: ['Biotech software', 'Fitness', 'Health', 'Health software'],
+  money: ['Accounting', 'Finance', 'Insurance', 'Payments', 'Payroll'],
   hardware: [
     'Aviation',
     'Construction',

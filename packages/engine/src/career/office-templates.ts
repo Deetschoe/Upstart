@@ -1,7 +1,8 @@
-/** The five kinds of office, as numbers and colours. What is in a company's own comes on top. */
+/** The six kinds of office, as numbers and colours. What is in a company's own comes on top. */
 
 import type { OfficeTemplate } from '@upstart/shared';
 
+import type { LabExtra } from './lab-room.js';
 import { WARM, WHITE, type Lamp } from '../places/room-kit.js';
 
 export type OfficeExtra =
@@ -13,7 +14,8 @@ export type OfficeExtra =
   | 'beanbags'
   | 'stripe'
   | 'shelves'
-  | 'robots';
+  | 'robots'
+  | LabExtra;
 
 export interface OfficeLook {
   readonly heightM: number;
@@ -28,11 +30,14 @@ export interface OfficeLook {
   readonly pairs: boolean;
   /** Desks side by side before there is a gap. One of these is chosen. */
   readonly across: readonly number[];
-  readonly screen: 'laptop' | 'monitor';
+  /** A bench has none: it has glassware, and a shelf of bottles along its far edge. */
+  readonly screen: 'laptop' | 'monitor' | 'bench';
   readonly chair: 'chair' | 'stool';
   /** Glass on three sides, or a window here and there. */
   readonly glass: boolean;
   readonly extras: readonly OfficeExtra[];
+  /** Room behind the last row, for what is deeper than a shelf. */
+  readonly behindM?: number;
   readonly ambient: readonly [number, number, number];
   readonly lamp: Pick<Lamp, 'power' | 'reachM' | 'tint'>;
 }
@@ -104,6 +109,25 @@ export const OFFICE_LOOKS: Readonly<Record<OfficeTemplate, OfficeLook>> = Object
     glass: false,
     extras: ['shelves', 'robots', 'stripe'],
     ambient: [0.7, 0.72, 0.73],
+    lamp: { power: 0.44, reachM: 3.6, tint: WHITE },
+  },
+  'wet-lab': {
+    heightM: 3.5,
+    walls: [0xeff2f0, 0xe6eef0, 0xf1efe8],
+    floors: [0xc3cbc9, 0xb7c4c6, 0xcbc8bd],
+    ceiling: 0xe4e8e7,
+    trim: 0x6d7a80,
+    // Black resin: nothing that is spilled on it leaves a mark, or so they are told.
+    deskTop: 0x2b3034,
+    deskM: { w: 1.7, d: 0.85 },
+    pairs: true,
+    across: [2],
+    screen: 'bench',
+    chair: 'stool',
+    glass: false,
+    extras: ['glass-front', 'hoods', 'freezers', 'robot-bench', 'coats', 'elements', 'stripe'],
+    behindM: 2.5,
+    ambient: [0.72, 0.75, 0.76],
     lamp: { power: 0.44, reachM: 3.6, tint: WHITE },
   },
   tower: {
