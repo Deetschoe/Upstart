@@ -15,11 +15,13 @@ import {
   InstancedMesh,
   Matrix4,
   Vector3,
+  Vector4,
   type Material,
 } from 'three';
 
+import { FINISH } from '../render/car-finish.js';
 import type { SceneBudget } from '../render/scene-budget.js';
-import { paintOf } from './fleet-view.js';
+import { coatOf, tintOf } from './fleet-view.js';
 import type { FlowCar, HighwayFlow } from './highway.js';
 import { Shape } from './shape.js';
 import type { TrafficShapes } from './vehicle-shapes.js';
@@ -65,7 +67,7 @@ export interface HighwayView {
 
 /** A car a metre long, wide and high. */
 export function farCar(): Shape {
-  const shape = new Shape();
+  const shape = new Shape((colour) => (colour === PANE ? FINISH.pane : FINISH.paint));
   shape.around([0, 0.4, 0]);
   shape.box([0, 0.4, 0], [1, 0.44, 1], WHITE);
   shape.around([0, 0.7, -0.04]);
@@ -126,7 +128,7 @@ export function createHighwayView(
   middle.perObjectFrustumCulled = false;
   middle.sortObjects = false;
   for (const shape of from) {
-    const geometry = shape.build();
+    const geometry = shape.build(true);
     middle.addGeometry(geometry);
     geometry.dispose();
   }
@@ -142,7 +144,7 @@ export function createHighwayView(
   });
 
   const instanced = (name: string, shape: Shape, most: number): InstancedMesh => {
-    const mesh = new InstancedMesh(shape.build(), material, most);
+    const mesh = new InstancedMesh(shape.build(true), material, most);
     mesh.name = name;
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -168,6 +170,8 @@ export function createHighwayView(
 
   const turn = new Euler(0, 0, 0, 'YXZ');
   const size = new Vector3();
+  const coat = new Vector4();
+  const colour = new Color();
   let used = 0;
   let farCount = 0;
   let lampCount = 0;
@@ -181,7 +185,8 @@ export function createHighwayView(
       const [paint, trim] = ids[car.kind];
       middle.setGeometryIdAt(slot.paint, paint);
       middle.setGeometryIdAt(slot.trim, trim);
-      middle.setColorAt(slot.paint, paintOf(car.kind, car.look));
+      middle.setColorAt(slot.paint, coatOf(car.kind, car.look, 'paint', coat));
+      middle.setColorAt(slot.trim, coatOf(car.kind, car.look, 'trim', coat));
     }
     for (const id of [slot.paint, slot.trim]) {
       middle.setMatrixAt(id, matrix);
@@ -238,7 +243,7 @@ export function createHighwayView(
           drawShape(car);
         } else if (farCount < MOST_FAR) {
           far.setMatrixAt(farCount, matrix.scale(size.set(widthM, heightM, lengthM)));
-          far.setColorAt(farCount, paintOf(car.kind, car.look));
+          far.setColorAt(farCount, tintOf(car.kind, car.look, colour));
           farCount += 1;
         }
       });

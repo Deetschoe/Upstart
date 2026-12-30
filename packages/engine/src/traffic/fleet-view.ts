@@ -88,14 +88,33 @@ export function paintOf(kind: VehicleKind, look: number): Color {
 }
 
 /** Those that belong to somebody who has them washed. */
-const AGELESS: ReadonlySet<VehicleKind> = new Set(['waymore', 'police', 'bus', 'cyclist']);
+const AGELESS: ReadonlySet<VehicleKind> = new Set([
+  'waymore',
+  'police',
+  'bus',
+  'tourbus',
+  'cyclist',
+]);
 
 /** The paint of one car, a little off that of the next one from the same tin. */
-function coatOf(paint: Color, kind: VehicleKind, look: number, into: Color): void {
-  into.copy(paint);
-  if (AGELESS.has(kind)) return;
+export function tintOf(kind: VehicleKind, look: number, into: Color): Color {
+  into.copy(paintOf(kind, look));
+  if (AGELESS.has(kind)) return into;
   const of = (step: number): number => ((Math.abs(look) * step) % 17) / 16 - 0.5;
-  into.offsetHSL(of(5) * 0.024, of(7) * 0.08, of(11) * 0.05);
+  return into.offsetHSL(of(5) * 0.024, of(7) * 0.08, of(11) * 0.05);
+}
+
+const tint = new Color();
+
+/** What a car has on its bodywork and on the rest of it, with its age: the same near and far. */
+export function coatOf(
+  kind: VehicleKind,
+  look: number,
+  part: 'paint' | 'trim',
+  into: Vector4,
+): Vector4 {
+  const age = AGELESS.has(kind) ? 0.08 : wearOf(look);
+  return wornColour(part === 'paint' ? tintOf(kind, look, tint) : WHITE, age, into);
 }
 
 const touch: Touch = { gapM: 0, nx: 0, nz: 0 };
@@ -275,7 +294,6 @@ export function createFleetView(
   const shell = new Matrix4();
   const local = new Matrix4();
   const size = new Vector3();
-  const colour = new Color();
   const coat = new Vector4();
   const turn = new Euler(0, 0, 0, 'YXZ');
   let shown = 0;
@@ -365,10 +383,8 @@ export function createFleetView(
     const id = ids[kind];
     if (slot.wearing !== car.id) {
       slot.wearing = car.id;
-      const age = AGELESS.has(kind) ? 0.08 : wearOf(car.look);
-      coatOf(paintOf(kind, car.look), kind, car.look, colour);
-      body.setColorAt(slot.parts[PAINT] ?? 0, wornColour(colour, age, coat));
-      wornColour(WHITE, age, coat);
+      body.setColorAt(slot.parts[PAINT] ?? 0, coatOf(kind, car.look, 'paint', coat));
+      coatOf(kind, car.look, 'trim', coat);
       for (const part of [TRIM, WHEELS, WHEELS + 1, WHEELS + 2, WHEELS + 3])
         body.setColorAt(slot.parts[part] ?? 0, coat);
     }
