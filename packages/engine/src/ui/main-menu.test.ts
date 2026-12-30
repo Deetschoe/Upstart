@@ -29,8 +29,12 @@ describe('loadFigures', () => {
 const NEW: MenuProgress = { career: null, story: null, isFreeRoamOpen: false };
 
 describe('modeEntries', () => {
+  it('gives a new player one thing to press, and a line that says what it is', () => {
+    expect(modeEntries(NEW).map(({ id }) => id)).toEqual(['career']);
+  });
+
   it('offers Story Mode and Online Mode, and the older story after them', () => {
-    expect(modeEntries(NEW).map(({ label }) => label)).toEqual([
+    expect(modeEntries({ ...NEW, isFreeRoamOpen: true }).map(({ label }) => label)).toEqual([
       'Story Mode',
       'Online Mode',
       'Neighborhood story',
@@ -47,13 +51,6 @@ describe('modeEntries', () => {
     for (const { description } of [...open, ...modeEntries(NEW)]) {
       expect(description.length).toBeLessThan(56);
     }
-  });
-
-  it('locks only Online Mode, and says how to open it', () => {
-    const [career, free, story] = modeEntries(NEW);
-    expect([career?.isLocked, story?.isLocked, free?.isLocked]).toEqual([false, false, true]);
-    expect(free?.description).toMatch(/first pay in Story Mode/);
-    expect(modeEntries({ ...NEW, isFreeRoamOpen: true })[1]?.isLocked).toBe(false);
   });
 
   it('shows where both stories would go on', () => {

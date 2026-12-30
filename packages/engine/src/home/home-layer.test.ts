@@ -280,6 +280,7 @@ describe('a night at home', () => {
       sleep,
       sleepPrompt: () => 'to end Monday',
       bed: () => bed,
+      card: () => null,
     } as unknown as CareerDirector;
     const { layer, step, stand, goHome, meshes, asked } = createBench(director);
     asked.atMs = NOON;

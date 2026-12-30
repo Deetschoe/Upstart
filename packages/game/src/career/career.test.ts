@@ -75,13 +75,13 @@ describe('the first three days', () => {
     expect(career.card()).toEqual({
       when: 'Monday 4 January, morning',
       goal: 'Walk into Piano By Noon and ask Mara for work.',
-      note: 'Rent and food, $500, on Sunday 10 January.',
+      note: 'Rent, $1,000, on Sunday 31 January.',
       dollars: 240,
       target: { kind: 'company', companyId: 'parcel-theory' },
       short: 'Ask Mara, Piano By Noon',
       isNews: false,
       day: { weekday: 'Monday', date: 4, slot: 0 },
-      rent: { dollars: 500, inDays: 6 },
+      rent: { dollars: 1000, inDays: 27, by: 'Sunday 31 January' },
     });
     expect(career.door('parcel-theory')).toEqual({ open: true, missing: [] });
     career.visited('parcel-theory');
@@ -200,36 +200,62 @@ describe('the end of a week', () => {
   it('is paid for when there is enough', () => {
     const career = careerAt({ day: 7, dollars: 700 });
     career.sleep();
+    expect(career.page()?.lines).toEqual(['You made $0. Food was $150.', '$550 left.']);
+    expect(career.bed?.()).toBe('plain');
+  });
+
+  it('leaves the bed when there is not', () => {
+    const career = careerAt({ day: 7, dollars: 100 });
+    career.sleep();
+    expect(career.page()?.lines.join(' ')).toContain('$50 short');
+    expect(career.summary()).toMatchObject({ dollars: 0, owed: 50 });
+    expect(career.bed?.()).toBe('plain');
+  });
+});
+
+describe('the end of a month', () => {
+  it('is paid for when there is enough', () => {
+    const career = careerAt({ day: 28, dollars: 1200 });
+    career.sleep();
     expect(career.page()?.lines).toEqual([
-      'You made $0. Rent was $350 and food $150.',
-      '$200 left.',
+      'You made $0 this week. Rent was $1,000 and food $150.',
+      '$50 left.',
     ]);
     expect(career.bed?.()).toBe('plain');
   });
 
-  it('moves the bed when there is not, and there is a way back', () => {
-    const career = careerAt({ day: 7, dollars: 400, jobs: { 'parcel-theory': 'errands' } });
+  it('puts the player out of the room when there is not, and there is a way back', () => {
+    const career = careerAt({ day: 28, dollars: 990, jobs: { 'parcel-theory': 'errands' } });
     career.sleep();
-    expect(career.page()?.lines.join(' ')).toContain('a bunk in the front room');
-    expect(career.summary()).toMatchObject({ dollars: 0, owed: 100 });
+    expect(career.page()?.lines.join(' ')).toContain('out of the room');
+    expect(career.summary()).toMatchObject({ dollars: 0, owed: 160 });
     expect(career.bed?.()).toBe('bad');
     closePage(career);
     const blocked = actionsIn(career, 'bank').map((action) => action.blocked);
     expect(blocked.every((why) => why !== null && why !== '')).toBe(true);
-    for (let day = 0; day < 2; day += 1) {
+    for (let day = 0; day < 5; day += 1) {
       for (let i = 0; i < 3; i += 1) workAt(career, 'parcel-theory', 1);
       career.sleep();
     }
     career.act('pay-all');
     expect(career.summary().owed).toBe(0);
     career.act('move-up');
+    career.act('move-up');
     expect(career.bed?.()).toBe('plain');
   });
 
-  it('is announced a day ahead to whoever cannot pay', () => {
-    const career = careerAt({ day: 6, dollars: 100 });
-    career.sleep();
-    expect(pageOf(career, 'messages').rows[0]?.text).toContain('$500 tonight');
+  it('is announced a week ahead and on the day to whoever cannot pay, and to nobody else', () => {
+    const written = (day: number, dollars: number): string => {
+      const career = careerAt({ day, dollars });
+      career.sleep();
+      return pageOf(career, 'messages')
+        .rows.map(({ text }) => text)
+        .join(' ');
+    };
+    expect(written(20, 500)).toContain('next Sunday. $1,000');
+    expect(written(27, 100)).toContain('$1,000 tonight');
+    expect(written(27, 1000)).not.toContain('tonight');
+    expect(written(6, 100)).not.toContain('tonight');
   });
 
   it('never ends the game', () => {
@@ -449,7 +475,7 @@ describe('a fine from the police', () => {
 
   it('is no way round the rent', () => {
     const until = (dollars: number): Career => {
-      const career = careerAt({ day: 7, slot: 0, dollars, bed: 'bunk' });
+      const career = careerAt({ day: 28, slot: 0, dollars, bed: 'bunk' });
       career.sleep();
       return career;
     };

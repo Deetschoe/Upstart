@@ -1,8 +1,9 @@
 /**
  * The lock of a street door: four digits, tried as soon as the fourth is down.
  *
- * It remembers nothing. Whoever comes home types them, every time, as one does. Nothing at the
- * door says them, because the whole street would read along: they are in a message on the phone.
+ * It remembers nothing. Whoever comes home types them, every time, as one does. Nothing on the
+ * house says them, because the whole street would read along: they are in a message on the phone,
+ * and on the landlord's note that is in the player's hand while the plate is up.
  * The key to press next glows only once a try was wrong.
  */
 

@@ -504,7 +504,7 @@ export { SUMMON_DISTANCE_M, summonCarCommand, summonSpot } from './gameplay/summ
 export type { SummonCarCommandOptions, SummonSpot } from './gameplay/summon-car.js';
 
 export { createWallet } from './gameplay/wallet.js';
-export { showMainMenu } from './ui/main-menu.js';
+export { MODE_NAMES, showMainMenu } from './ui/main-menu.js';
 export type {
   GameMode as SessionMode,
   CareerProgress,

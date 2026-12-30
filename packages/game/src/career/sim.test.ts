@@ -7,15 +7,15 @@ const SEEDS = 200;
 /** Two hundred careers of sixty days take a few seconds, and longer on a busy machine. */
 const PLAY_MS = 60_000;
 
-const played = new Map<Habits['name'], readonly Played60[]>();
-/** Sixty days of one kind of player for every seed, once. */
-function careers(name: Habits['name']): readonly Played60[] {
-  const known = played.get(name);
+const played = new Map<string, readonly Played60[]>();
+/** Sixty days of one kind of player for every seed, once. Three rents take ninety. */
+function careers(name: Habits['name'], days = 60): readonly Played60[] {
+  const known = played.get(`${name} ${days}`);
   if (known) return known;
   const habits = PLAYERS.find((one) => one.name === name);
   if (!habits) throw new Error(`Nobody plays ${name}.`);
-  const all = Array.from({ length: SEEDS }, (_, seed) => playCareer(CITY, habits, seed + 1));
-  played.set(name, all);
+  const all = Array.from({ length: SEEDS }, (_, seed) => playCareer(CITY, habits, seed + 1, days));
+  played.set(`${name} ${days}`, all);
   return all;
 }
 
@@ -39,7 +39,8 @@ describe('sixty days', { timeout: PLAY_MS }, () => {
   });
 
   it('lets a careless player struggle, and get out of it again', () => {
-    const all = careers('careless');
+    // The second rent is on day 56. Four days are no time to pay it back in.
+    const all = careers('careless', 90);
     expect(median(all.map(({ missedWeeks }) => missedWeeks))).toBeGreaterThanOrEqual(1);
     expect(share(all, ({ missedWeeks }) => missedWeeks > 0)).toBeGreaterThan(0.9);
     const struggled = all.filter(({ missedWeeks }) => missedWeeks > 0);

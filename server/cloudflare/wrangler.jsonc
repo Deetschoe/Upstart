@@ -9,6 +9,6 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FriendRoomObject"] }],
   "vars": {
     // Where the game is served from. Pages from anywhere else are refused.
-    "ALLOWED_ORIGINS": "https://YOUR-GAME.vercel.app",
+    "ALLOWED_ORIGINS": "https://playupstart.pages.dev",
   },
 }

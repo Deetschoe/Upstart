@@ -33,7 +33,7 @@ import {
 import { loadCareerSummary, shortDateOf } from '@upstart/game';
 
 import { roomInLink, roomsUrl } from './friend-link.js';
-import { isFreeRoamOpen, noteFirstVisit } from './free-roam-lock.js';
+import { isFreeRoamOpen, isUnderWay, noteFirstVisit } from './free-roam-lock.js';
 import { bringOldSaves, browserStorage } from './old-saves.js';
 
 import type { Disposable, Game } from './game.js';
@@ -180,7 +180,7 @@ function menuProgress(): MenuProgress {
     story: storyProgress(),
     // A friend's link opens it for this visit and is written nowhere: leaving the city loads the
     // page without it, and then it has to be earned like everybody else's.
-    isFreeRoamOpen: isFreeRoamOpen(storage, career?.hasBeenPaid === true) || isInvited(),
+    isFreeRoamOpen: isFreeRoamOpen(storage, isUnderWay(career)) || isInvited(),
     // Only read. A wallet writes when money moves, and none does here.
     onlineMoney: inDollars(createWallet(storage).dollars),
   };

@@ -281,6 +281,7 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
   function openKeypad(): void {
     panel = createKeypadPanel({
       host,
+      rent: director?.card()?.rent ?? null,
       onOpen: () => {
         if (isPanelDone) return;
         isPanelDone = true;

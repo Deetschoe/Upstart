@@ -58,7 +58,7 @@ docs/stonemill-block/shots/
 content/models/meshy-raw/
 content/models/facade-raw/
 
-# The static deployment `scripts/build-static.mjs` assembles, and the Vercel project link in it.
+# The static deployment `scripts/build-static.mjs` assembles, and what a host keeps next to it.
 deploy/
 
 # Whoever runs the game puts recordings here that they own and may not hand on: the chase music in

@@ -1,11 +1,14 @@
 /**
  * The keypad beside the residents' door, held up to the face: a steel plate with twelve keys that
- * go down and a small red or green light. The code is in the landlady's message on the phone. After a
- * wrong try the key to press next glows, so that nobody is left standing outside.
+ * go down and a small red or green light. HOME stands over it, because it looks like the way into a
+ * bank otherwise. The code is on the note from the landlord in the corner, and in Story Mode so is
+ * what the room costs and until when it is paid. After a wrong try the key to press next glows.
  */
 
 import { el, openPanel, type PlacePanel } from '../places/panel.js';
 import type { WorldHost } from '../runtime/world-layer.js';
+import type { CareerCard } from '../career/contract.js';
+import { icon } from '../ui/icons.js';
 import { addStyle, spoken } from '../ui/paper.js';
 import {
   FRESH_KEYPAD,
@@ -35,7 +38,13 @@ const STYLE = `
 .ghk .ghk-key[data-down],.ghk .ghk-key:active{transform:translateY(5px);box-shadow:0 1px 0 #7b8384,0 2px 1px 1px #434a4b,inset 0 2px 4px rgba(0,0,0,.25);background:linear-gradient(#ffeec6,#e8d5a5)}
 .ghk .ghk-key:focus-visible,.ghk[data-menu-device=pad] .ghk-key:focus,.ghk[data-menu-device=keyboard] .ghk-key:focus{outline:3px solid #ffc45e;outline-offset:4px}
 .ghk-key svg{position:absolute;inset:0;margin:auto;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-@media (max-height:560px){.ghk-plate{zoom:.72}}
+.ghk-home{display:flex;align-items:center;justify-content:center;gap:9px;margin:-6px 0 14px;color:#1c2322;font:800 21px/1 'Avenir Next',ui-sans-serif,system-ui,sans-serif;letter-spacing:.16em;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.ghk-note{position:absolute;right:clamp(14px,5vw,80px);bottom:clamp(14px,8vh,80px);width:216px;min-height:196px;padding:26px 20px 20px;transform:rotate(-3deg);background:linear-gradient(172deg,#ffe97f,#ffdf5c 70%,#f5cf45);color:#2b2a1c;font:600 19px/1.28 'Bradley Hand','Segoe Print','Comic Sans MS',cursive;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 16px 22px -8px rgba(0,0,0,.5);border-radius:1px 1px 14px 2px/1px 1px 5px 2px}
+.ghk-note b{display:block;font-size:52px;line-height:1;letter-spacing:.06em}
+.ghk-note p{margin:4px 0 0}
+.ghk-note .ghk-rent{margin-top:13px;padding-top:11px;border-top:1.5px solid rgba(43,42,28,.35);font-size:17px}
+@media (max-width:760px){.ghk-note{width:164px;min-height:0;padding:14px 13px;font-size:15px}.ghk-note b{font-size:34px}.ghk-note .ghk-rent{margin-top:8px;padding-top:7px;font-size:14px}}
+@media (max-height:560px){.ghk-plate{zoom:.72}.ghk-note{zoom:.8}}
 @media (prefers-reduced-motion:no-preference){
 .ghk-plate{animation:ghk-in .16s ease-out}
 .ghk .ghk-key[data-next]:not([data-down]){animation:ghk-next 1.5s ease-in-out infinite}
@@ -73,14 +82,32 @@ function keyButton(key: KeypadKey): HTMLButtonElement {
   return button;
 }
 
+/** The code, and what happens to whoever does not pay. The same words the landlady uses. */
+export function landlordsNote(rent: CareerCard['rent'] | null): HTMLElement {
+  const note = el('div', 'ghk-note');
+  const from = el('p');
+  from.textContent = 'from your landlord';
+  const code = el('b');
+  code.textContent = HOME_CODE;
+  note.append(code, from);
+  if (rent != null) {
+    const due = el('p', 'ghk-rent');
+    due.textContent = `Rent: $${rent.dollars.toLocaleString('en-US')} by ${rent.by}, or you're out!`;
+    note.append(due);
+  }
+  return note;
+}
+
 export interface KeypadPanelOptions {
   readonly host: WorldHost;
+  /** What is due for the room, where anybody has to pay for it. */
+  readonly rent: CareerCard['rent'] | null;
   readonly onOpen: () => void;
   readonly onClose: () => void;
 }
 
 export function createKeypadPanel(options: KeypadPanelOptions): PlacePanel {
-  const { host, onOpen, onClose } = options;
+  const { host, rent, onOpen, onClose } = options;
   addStyle('upstart-keypad-style', STYLE);
   let state = FRESH_KEYPAD;
   let redS = 0;
@@ -100,6 +127,8 @@ export function createKeypadPanel(options: KeypadPanelOptions): PlacePanel {
     screw.style[edge] = '9px';
     plate.append(screw);
   }
+  const label = el('div', 'ghk-home');
+  label.append(icon('rent', 24), 'HOME');
   const strip = el('div', 'ghk-window');
   strip.setAttribute('role', 'status');
   const dots = [...HOME_CODE].map(() => el('i'));
@@ -108,9 +137,9 @@ export function createKeypadPanel(options: KeypadPanelOptions): PlacePanel {
   const keys = el('div', 'ghk-keys');
   const buttons = new Map(KEYPAD_KEYS.map((key) => [key, keyButton(key)]));
   keys.append(...buttons.values());
-  plate.append(strip, keys);
+  plate.append(label, strip, keys);
 
-  const frame = openPanel(host, 'Keypad at the street door', 'ghk', {
+  const frame = openPanel(host, 'Home: keypad at the street door', 'ghk', {
     onBack: onClose,
     // The keys make their own.
     sound: (kind) => {
@@ -127,7 +156,7 @@ export function createKeypadPanel(options: KeypadPanelOptions): PlacePanel {
       return true;
     },
   });
-  frame.root.append(plate);
+  frame.root.append(plate, landlordsNote(rent));
   frame.root.dataset['light'] = 'idle';
   frame.root.addEventListener('click', (event) => {
     if (event.target === frame.root) onClose();

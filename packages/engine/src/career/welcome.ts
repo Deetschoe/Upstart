@@ -1,0 +1,302 @@
+/**
+ * The introduction to Story Mode: the landlady says what the game is about and which key does what,
+ * while the player is already standing in the street and may do all of it.
+ *
+ * It takes nothing away. The steps follow one another by themselves, a key goes to the next one
+ * for whoever knows it already, and what has been done gets a tick. A minute and a half in all is
+ * as long as anybody listens, and `welcome.test.ts` holds that. What it opens is said at the end.
+ */
+
+import { key, picture, promptNodes } from '../hud/prompt-text.js';
+import type { PadLabels } from '../input/gamepad.js';
+import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
+import { icon, iconMarkup, type IconName } from '../ui/icons.js';
+import {
+  addPaperStyle,
+  addStyle,
+  BRIDGE,
+  INK,
+  INK_SOFT,
+  inkVeil,
+  PAPER,
+  PARK,
+  PLATE,
+  spoken,
+} from '../ui/paper.js';
+import type { CareerCard } from './contract.js';
+
+/** Long enough for a line and a look at the key. */
+export const STEP_S = 7.5;
+/** How long the last card stays. */
+export const UNLOCKED_S = 6;
+const NEXT_CODE = 'Enter';
+const WALKING_MPS = 0.8;
+const RUNNING_MPS = 5;
+
+/** What the player has just been seen doing. */
+export interface Seen {
+  readonly frame: WorldFrame;
+  readonly isPhoneUp: boolean;
+}
+
+export interface WelcomeStep {
+  readonly icon: IconName;
+  /** Keys and pictures, in the notation of `prompt-text.ts`. */
+  readonly keys: string;
+  /** One line, read once. */
+  readonly line: string;
+  readonly isDone?: (seen: Seen) => boolean;
+}
+
+function dollars(amount: number): string {
+  return `$${amount.toLocaleString('en-US')}`;
+}
+
+/** What is said, with the names of the keys the player has in hand. */
+export function welcomeSteps(
+  card: CareerCard | null,
+  code: string,
+  pad: PadLabels | null,
+): readonly WelcomeStep[] {
+  const rent = card?.rent;
+  const use = pad?.north ?? 'E';
+  return [
+    {
+      icon: 'coin',
+      keys: `${dollars(card?.dollars ?? 0)} → ${picture('work', 'work')} → ${picture('company', 'your own company')}`,
+      line: 'That is all you have. Find work, pay the rent, start a company.',
+    },
+    {
+      icon: 'person',
+      keys: pad
+        ? `${key(pad.leftStick)}Walk ${key(pad.rightStick)}Look`
+        : `${key('W')}${key('A')}${key('S')}${key('D')}Walk`,
+      line: pad ? 'Go on, try the street.' : 'The mouse looks around. Click the street first.',
+      isDone: ({ frame }) => frame.player.mode === 'onFoot' && frame.player.speedMps > WALKING_MPS,
+    },
+    {
+      icon: 'run',
+      keys: pad
+        ? `${key(pad.leftStickPress)}Run ${key(pad.south)}Jump`
+        : `${key('Shift')}Run ${key('Space')}Jump`,
+      line: 'The hills are steep. You will get used to them.',
+      isDone: ({ frame }) => frame.player.mode === 'onFoot' && frame.player.speedMps > RUNNING_MPS,
+    },
+    {
+      icon: 'door',
+      keys: `${key(use)}${picture('door', 'doors')}${picture('talk', 'people')}${picture('drink', 'food')}`,
+      line: 'One key for doors, people and food. It shows up when you are close.',
+    },
+    {
+      icon: 'car',
+      keys: `${key(use)}${picture('car', 'cars')}Take a car`,
+      line: 'Any car you stand next to. The police may mind.',
+      isDone: ({ frame }) => frame.ride !== null,
+    },
+    {
+      icon: 'phone',
+      keys: `${key(pad ? `Hold ${pad.create}` : 'P')}${picture('phone')}Phone`,
+      line: 'Messages, jobs, your bank and your company are on it.',
+      isDone: ({ isPhoneUp }) => isPhoneUp,
+    },
+    {
+      icon: 'map',
+      keys: `${key(pad?.create ?? 'M')}${picture('map')}Map`,
+      line: 'Pick a place on it, and the way there is drawn in the street.',
+    },
+    {
+      icon: 'bag',
+      keys: `${key(pad?.east ?? 'Tab')}${picture('bag')}Bag`,
+      line: 'What you find and buy. Eat something when you are hurt.',
+    },
+    {
+      icon: 'sun',
+      keys: `${picture('sun', 'morning')} → ${picture('clock', 'afternoon')} → ${picture('moon', 'evening')} → ${picture('bed', 'bed')}`,
+      line: 'A shift uses up a part of the day. Your bed ends it.',
+    },
+    {
+      icon: 'rent',
+      keys: `${picture('rent')}Home ${picture('lock', 'door code')}${code}`,
+      line:
+        rent === undefined
+          ? 'The red door by the sushi shop is yours.'
+          : `The red door by the sushi shop is yours. ${dollars(rent.dollars)} by ${rent.by}, or you are out.`,
+    },
+    {
+      icon: 'work',
+      keys: `${picture('work')}${card?.short ?? 'Ask for work'}`,
+      line: 'Your first job is where the marker is. Good luck.',
+    },
+  ];
+}
+
+const STYLE = `
+.up-welcome{position:absolute;left:50%;top:92px;width:min(430px,calc(100% - 32px));transform:translateX(-50%);display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;padding:14px 16px 12px;pointer-events:none;font:600 15px/1.35 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;${PLATE}}
+.up-welcome[hidden]{display:none}
+.up-welcome-face{grid-row:1/3;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:${INK};color:${PAPER}}
+.up-welcome[data-done] .up-welcome-face{background:${PARK}}
+.up-welcome-keys{display:flex;flex-wrap:wrap;align-items:center;gap:6px 7px;min-height:30px;font-size:19px;font-weight:760}
+.up-welcome-keys .up-icon{color:${BRIDGE}}
+.up-welcome-line{margin-top:4px;color:${INK_SOFT}}
+.up-welcome-foot{grid-column:1/3;display:flex;align-items:center;gap:10px;margin-top:11px;font-size:13px;color:${INK_SOFT}}
+.up-welcome-foot .up-key{min-width:0;height:22px;font-size:12px}
+.up-welcome-pips{flex:1;display:flex;gap:3px}
+.up-welcome-pips i{flex:1;height:5px;border-radius:2px;background:${inkVeil(0.17)};overflow:hidden}
+.up-welcome-pips i::after{content:'';display:block;height:100%;background:${PARK};transform:scaleX(var(--up-part,0));transform-origin:left}
+.up-welcome[data-unlocked]{align-items:center;padding:18px 20px}
+.up-welcome[data-unlocked] .up-welcome-face{background:#f0c34e;color:${INK};box-shadow:0 0 0 1.5px ${INK}}
+.up-welcome[data-unlocked] .up-welcome-foot{display:none}
+@media (max-height:560px){.up-welcome{top:64px;zoom:.82}}
+@media (prefers-reduced-motion:no-preference){.up-welcome[data-unlocked]{animation:up-welcome-in .4s cubic-bezier(.2,1.5,.5,1)}}
+@keyframes up-welcome-in{from{opacity:0;transform:translateX(-50%) scale(.8)}}
+`;
+
+export interface WelcomeOptions {
+  readonly host: WorldHost;
+  readonly card: () => CareerCard | null;
+  /** Of the street door. */
+  readonly code: string;
+  /** What finishing it opens, by name. Left out, it was open already and nothing is announced. */
+  readonly unlocks: string | null;
+  /** The last step is over, or was gone past. Called once. */
+  readonly onDone: () => void;
+}
+
+export interface Welcome {
+  /** @param isInTheWay Something else has the screen or the keys: it waits, out of sight. */
+  update(seen: Seen, isInTheWay: boolean): void;
+  /** Everything has been said and taken down again. */
+  readonly isOver: boolean;
+  dispose(): void;
+}
+
+function part(className: string): HTMLDivElement {
+  const node = document.createElement('div');
+  node.className = className;
+  return node;
+}
+
+export function createWelcome(options: WelcomeOptions): Welcome {
+  const { host, card, code, unlocks, onDone } = options;
+  addPaperStyle();
+  addStyle('upstart-welcome-style', STYLE);
+  let pad = host.padLabels();
+  let steps = welcomeSteps(card(), code, pad);
+  let at = 0;
+  let shownS = 0;
+  let isTicked = false;
+  let phase: 'telling' | 'unlocked' | 'over' = 'telling';
+
+  const root = part('up-welcome');
+  root.setAttribute('role', 'status');
+  root.hidden = true;
+  const face = part('up-welcome-face');
+  face.setAttribute('aria-hidden', 'true');
+  const keys = part('up-welcome-keys');
+  const line = part('up-welcome-line');
+  const foot = part('up-welcome-foot');
+  const pips = part('up-welcome-pips');
+  pips.setAttribute('aria-hidden', 'true');
+  const pip = steps.map(() => document.createElement('i'));
+  pips.append(...pip);
+  const next = document.createElement('span');
+  next.style.display = 'contents';
+  foot.append(pips, next);
+  root.append(face, keys, line, foot);
+  host.container.append(root);
+
+  function tell(): void {
+    const step = steps[at];
+    if (step === undefined) return;
+    face.innerHTML = iconMarkup(isTicked ? 'check' : step.icon, 34);
+    keys.replaceChildren(...promptNodes(step.keys));
+    line.textContent = step.line;
+    // A controller has no key to spare for it, and the steps go on by themselves.
+    next.replaceChildren(
+      ...(pad === null ? [...promptNodes(key(NEXT_CODE)), icon('skip', 18), spoken('next')] : []),
+    );
+    root.toggleAttribute('data-done', isTicked);
+    pip.forEach((one, i) => {
+      one.style.setProperty('--up-part', i < at ? '1' : '0');
+    });
+  }
+
+  function over(): void {
+    phase = 'over';
+    root.remove();
+    window.removeEventListener('keydown', onKey);
+  }
+
+  function goOn(): void {
+    if (phase === 'unlocked') {
+      over();
+      return;
+    }
+    at += 1;
+    shownS = 0;
+    isTicked = false;
+    if (at < steps.length) {
+      host.mixer.cue('note');
+      tell();
+      return;
+    }
+    onDone();
+    if (unlocks === null) {
+      over();
+      return;
+    }
+    phase = 'unlocked';
+    root.removeAttribute('data-done');
+    root.dataset['unlocked'] = '';
+    face.innerHTML = iconMarkup('star', 34);
+    keys.textContent = 'Achievement unlocked';
+    line.textContent = `${unlocks}. It is on the first screen, and friends can come too.`;
+    host.mixer.cue('chapterDone');
+    host.haptics.play('menuConfirm');
+  }
+
+  function onKey(event: KeyboardEvent): void {
+    if (event.code !== NEXT_CODE || event.repeat || event.defaultPrevented) return;
+    // Out of sight it is not what the key is for, and somebody may be in the middle of a line.
+    if (root.hidden || pad !== null) return;
+    if (event.target instanceof HTMLElement && event.target.closest('input,textarea') !== null) {
+      return;
+    }
+    goOn();
+  }
+  window.addEventListener('keydown', onKey);
+  tell();
+
+  return {
+    update(seen, isInTheWay): void {
+      if (phase === 'over') return;
+      if (root.hidden !== isInTheWay) root.hidden = isInTheWay;
+      if (isInTheWay) return;
+      if (phase === 'unlocked') {
+        shownS += seen.frame.deltaS;
+        if (shownS >= UNLOCKED_S) over();
+        return;
+      }
+      const inHand = host.padLabels();
+      if (inHand !== pad) {
+        pad = inHand;
+        steps = welcomeSteps(card(), code, pad);
+        tell();
+      }
+      if (!isTicked && steps[at]?.isDone?.(seen) === true) {
+        isTicked = true;
+        host.mixer.cue('uiSelect');
+        tell();
+      }
+      shownS += seen.frame.deltaS;
+      if (shownS >= STEP_S) goOn();
+      else pip[at]?.style.setProperty('--up-part', (shownS / STEP_S).toFixed(3));
+    },
+    get isOver() {
+      return phase === 'over';
+    },
+    dispose(): void {
+      if (phase !== 'over') over();
+    },
+  };
+}

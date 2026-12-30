@@ -219,7 +219,7 @@ describe('the founder stage', () => {
   });
 
   it('goes from a name to a finished week', () => {
-    let state = press(press(press(founded, 'arrow'), 'ines'), 'garage');
+    let state = press(press(press({ ...founded, dollars: 2000 }, 'arrow'), 'ines'), 'garage');
     const plan = FOUNDER.ask(state, world);
     expect(plan?.title).toBe('Nine Doors, week 1');
     expect(plan?.facts?.map(({ says }) => says).join(' ')).toContain('Product 0 of 100.');
@@ -243,8 +243,8 @@ describe('the founder stage', () => {
       'Week 4',
       'Nine Doors, end of week 1',
     ]);
-    // Rent went out and pay came in.
-    expect(state.dollars).toBe(1000 - 500 + 400);
+    // Rent and food went out and pay came in.
+    expect(state.dollars).toBe(2000 - 1150 + 400);
     const rows = FOUNDER.page(state, world)?.rows ?? [];
     expect(rows.find(({ id }) => id === 'company-product')?.meta).not.toBe('0 of 100');
     expect(FOUNDER.ask(state, world)?.title).toBe('Nine Doors, week 2');

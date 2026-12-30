@@ -16,6 +16,7 @@ import { beside, STAND_M } from '../places/doors.js';
 import { utcMsToClockMinutes } from '../gameplay/city-clock.js';
 import { defaultStoryStorage } from '../gameplay/story-save.js';
 import { createHomeLayer } from '../home/home-layer.js';
+import { HOME_CODE } from '../home/keypad.js';
 import { HOME_PIN } from '../home/pin.js';
 import { pictured } from '../hud/prompt-text.js';
 import type { LayerGoal, WorldFrame, WorldLayerFactory } from '../runtime/world-layer.js';
@@ -28,6 +29,7 @@ import type { CareerDirector, CareerTarget } from './contract.js';
 import { daySkyMs, WAKING_SKY_MS } from './day-sky.js';
 import { createCareerScreens, type TargetPlace } from './screens.js';
 import { createSharedMoney } from './shared-money.js';
+import { createWelcome } from './welcome.js';
 import { isInCustody, whenArrested } from '../wanted/bus.js';
 
 /** Whoever was shown the way to a door can see it from here. */
@@ -46,6 +48,13 @@ export interface CareerLayerOptions {
   readonly kind: 'career' | 'free';
   /** In Free Roam the night is the one in the sky, and the rules cannot see that. */
   readonly onNight?: (isNight: boolean) => void;
+  /** The introduction, for somebody who has not had it. Asked once, when the player is in. */
+  readonly welcome?: {
+    readonly isDue: () => boolean;
+    /** What it opens, by name, or `null` if that was open already. */
+    readonly unlocks: () => string | null;
+    readonly onDone: () => void;
+  };
 }
 
 /** One pin a door, named after who is behind it. */
@@ -190,6 +199,34 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       options.onNight(!isWorkHour(utcMsToClockMinutes(host.skyMs?.() ?? Date.now())));
     }
 
+    /** `undefined` until it is known whether there is one. It waits for the first page to be read. */
+    let welcome: ReturnType<typeof createWelcome> | null | undefined;
+    function introduce(frame: WorldFrame, isInADoor: boolean): void {
+      if (welcome === null) return;
+      const isInTheWay =
+        frame.held ||
+        !frame.player.alive ||
+        isInADoor ||
+        isInCustody() ||
+        (screens.busy && screens.phoneOut === null);
+      if (welcome === undefined) {
+        if (isInTheWay) return;
+        const asked = options.welcome;
+        welcome =
+          asked?.isDue() === true
+            ? createWelcome({
+                host,
+                card: () => director.card(),
+                code: HOME_CODE,
+                unlocks: asked.unlocks(),
+                onDone: asked.onDone,
+              })
+            : null;
+      }
+      welcome?.update({ frame, isPhoneUp: screens.phoneOut !== null }, isInTheWay);
+      if (welcome?.isOver === true) welcome = null;
+    }
+
     const money = createSharedMoney(wallet, director, kind);
 
     // A night in a cell is a night: the same rules as going to bed early, wherever that was.
@@ -230,6 +267,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
         if (!frame.held && frame.player.alive && !isInADoor && !isInCustody()) {
           screens.showPage();
         }
+        introduce(frame, isInADoor);
         money.share();
       },
       prompt: () => screens.prompt() ?? home.prompt?.() ?? companies.prompt?.() ?? null,
@@ -272,6 +310,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       },
       dispose(): void {
         unwatchArrest();
+        welcome?.dispose();
         screens.dispose();
         companies.dispose();
         home.dispose();

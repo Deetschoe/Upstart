@@ -40,8 +40,8 @@ export interface CareerCard {
   readonly isNews?: boolean;
   /** The leaf of the calendar. `slot` counts the parts of the day already used, up to three. */
   readonly day?: { readonly weekday: string; readonly date: number; readonly slot: number };
-  /** What the next rent takes, food included, and in how many days. */
-  readonly rent?: { readonly dollars: number; readonly inDays: number };
+  /** What the next rent takes, in how many days, and on which: "Sunday 31 January". */
+  readonly rent?: { readonly dollars: number; readonly inDays: number; readonly by: string };
 }
 
 /** Somebody in an office, a lobby or on a pavement, and what they have to say just now. */

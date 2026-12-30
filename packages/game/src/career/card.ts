@@ -4,9 +4,17 @@ import type { CareerCard, CareerTarget } from '@upstart/engine';
 
 import { CLOSED_AT_NIGHT } from '@upstart/shared';
 
-import { DAY_SPENT, dayOfMonth, nextRentDay, slotOf, weekdayOf, whenOf } from './calendar.js';
+import {
+  dateOf,
+  DAY_SPENT,
+  dayOfMonth,
+  nextRentDay,
+  slotOf,
+  weekdayOf,
+  whenOf,
+} from './calendar.js';
 import { frontOf } from './cast.js';
-import { weekDollars } from './economy.js';
+import { BED_FACTS } from './economy.js';
 import { canFound, hoursBlocked } from './founder.js';
 import { bestJob } from './hiring.js';
 import { noWorkAt, shiftAt } from './jobs.js';
@@ -26,7 +34,7 @@ interface Goal {
   readonly target: CareerTarget | null;
 }
 
-const RENT_IS_CLOSE_DAYS = 2;
+const RENT_IS_CLOSE_DAYS = 7;
 
 /** `lately` is what just changed, and is worth more than any other note while it is fresh. */
 export function careerCard(context: PhoneContext, lately: string | null): CareerCard | null {
@@ -38,7 +46,11 @@ export function careerCard(context: PhoneContext, lately: string | null): Career
     note: lately ?? noteFor(context),
     isNews: lately !== null,
     day: { weekday: weekdayOf(state.day), date: dayOfMonth(state.day), slot: state.slot },
-    rent: { dollars: weekDollars(state.bed), inDays: nextRentDay(state.day) - state.day },
+    rent: {
+      dollars: BED_FACTS[state.bed].rentDollars,
+      inDays: nextRentDay(state.day) - state.day,
+      by: dateOf(nextRentDay(state.day)),
+    },
     ...goalFor(context),
   };
 }
@@ -229,7 +241,7 @@ function noteFor(context: PhoneContext): string | null {
   const { state } = context;
   const rentIn = nextRentDay(state.day) - state.day;
   if (state.shifts === 0) return rentNote(state);
-  if (rentIn <= RENT_IS_CLOSE_DAYS && state.dollars < weekDollars(state.bed)) {
+  if (rentIn <= RENT_IS_CLOSE_DAYS && state.dollars < BED_FACTS[state.bed].rentDollars) {
     return rentNote(state);
   }
   return nextLock(context) ?? (slotOf(state.slot) === 'evening' ? rentNote(state) : null);

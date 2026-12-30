@@ -42,7 +42,7 @@ const gate = createGate(process.env['SITE_PASSWORD']);
 if (gate !== null) console.warn('SITE_PASSWORD is set. The site and the relay are gated.');
 
 const server = createHttpServer({ clientDir, bakeDir, faceDir, gate });
-// Only for a game that is served from somewhere else than its rooms, as on Vercel.
+// Only for a game that is served from somewhere else than its rooms, as on a static host.
 const allowedOrigins = (process.env['ALLOWED_ORIGINS'] ?? '').split(/[\s,]+/u).filter(Boolean);
 createRelay(server, gate, { allowedOrigins });
 

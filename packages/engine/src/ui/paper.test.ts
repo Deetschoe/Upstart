@@ -76,23 +76,17 @@ describe('keyFace', () => {
 describe('the choices as pictures', () => {
   const NEW: MenuProgress = { career: null, story: null, isFreeRoamOpen: false };
 
-  it('gives the two modes a card each, and only Online Mode a padlock', () => {
-    expect(entryLook('career', NEW)).toMatchObject({
-      kind: 'poster',
-      name: MODE_NAMES.career,
-      isLocked: false,
-    });
-    expect(entryLook('free', NEW)).toMatchObject({
-      kind: 'poster',
-      name: MODE_NAMES.free,
-      isLocked: true,
-      money: null,
-      foot: ['Opens with your first pay in Story Mode'],
-    });
-    expect(entryLook('free', { ...NEW, isFreeRoamOpen: true })).toMatchObject({
-      foot: [],
-      isLocked: false,
-    });
+  it('gives the two modes a card each', () => {
+    const open = { ...NEW, isFreeRoamOpen: true };
+    expect(entryLook('career', open)).toMatchObject({ kind: 'poster', name: MODE_NAMES.career });
+    expect(entryLook('free', open)).toMatchObject({ kind: 'poster', name: MODE_NAMES.free });
+    expect(entryLook('career', open)).not.toHaveProperty('action');
+  });
+
+  it('writes a button on the card that is there alone', () => {
+    expect(entryLook('career', NEW)).toMatchObject({ action: 'Start' });
+    const career = { when: 'Monday 4 January, morning', standing: 'Looking for work' };
+    expect(entryLook('career', { ...NEW, career })).toMatchObject({ action: 'Continue' });
   });
 
   it('keeps the older story as a smaller choice', () => {

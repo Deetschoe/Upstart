@@ -1,9 +1,9 @@
 /**
- * What a week costs, and what happens when it cannot be paid.
+ * What a week and a month cost, and what happens when they cannot be paid.
  *
- * Money is whole dollars and never below nothing. What is missing is owed instead, the room gets
- * worse and cheaper, and a quarter of every pay goes towards it. The way down is short and has a
- * floor; the way up is always open. None of it ends the career.
+ * Food is paid for every Sunday and the rent every fourth one. What is missing is owed, and a quarter of
+ * every pay goes towards it. Whoever is short of the rent is put out of the room, onto the couch
+ * by the window, and may have a room again once nothing is owed. None of it ends the career.
  */
 
 export const STARTING_CASH = 240;
@@ -23,34 +23,34 @@ export interface BedFacts {
 }
 
 /**
- * The couch costs so little that two bad shifts a week cover it: somebody who keeps turning up
- * gets out of debt whatever their scores are.
+ * Rent is for a month. The couch costs so little that a few bad shifts a week cover it: somebody who
+ * keeps turning up gets out of debt whatever their scores are.
  */
 export const BED_FACTS: Readonly<Record<Bed, BedFacts>> = Object.freeze({
   bay: {
     name: 'the whole flat',
-    rentDollars: 550,
+    rentDollars: 1600,
     practice: 1.5,
     line: 'A bay window, a bath with a view and a table. The table is only a table.',
     looks: 'good',
   },
   room: {
     name: 'your own room',
-    rentDollars: 350,
+    rentDollars: 1000,
     practice: 1,
     line: 'A bed, a bay window and a desk that is also the wardrobe.',
     looks: 'plain',
   },
   bunk: {
     name: 'a bunk in the front room',
-    rentDollars: 180,
+    rentDollars: 500,
     practice: 0.5,
     line: 'Four bunks, three alarms. Practice counts half.',
     looks: 'bad',
   },
   couch: {
     name: 'the couch by the window',
-    rentDollars: 70,
+    rentDollars: 200,
     practice: 0,
     line: 'It is a short couch. There is nowhere to practise.',
     looks: 'bad',
@@ -66,20 +66,22 @@ export interface Purse {
   readonly bed: Bed;
 }
 
-export function weekDollars(bed: Bed): number {
-  return BED_FACTS[bed].rentDollars + LIVING_DOLLARS;
-}
-
 export interface WeekBill extends Purse {
+  /** Nothing in the weeks between. */
   readonly rent: number;
   readonly living: number;
   readonly paid: number;
   readonly short: number;
+  readonly isPutOut: boolean;
 }
 
-/** The end of a week. Food first, then rent, then whatever is left over goes on the slate. */
-export function settleWeek(purse: Purse): WeekBill {
-  const rent = BED_FACTS[purse.bed].rentDollars;
+/**
+ * The end of a week. The rent first, where it is due, so that nobody loses the room over a dinner;
+ * then food; and what there is no money for goes on the slate.
+ */
+export function settleWeek(purse: Purse, isRentDue: boolean): WeekBill {
+  const rent = isRentDue ? BED_FACTS[purse.bed].rentDollars : 0;
+  const isPutOut = purse.dollars < rent;
   const due = rent + LIVING_DOLLARS;
   const paid = Math.max(0, Math.min(due, purse.dollars));
   const short = due - paid;
@@ -90,12 +92,9 @@ export function settleWeek(purse: Purse): WeekBill {
     short,
     dollars: purse.dollars - paid,
     owed: purse.owed + short,
-    bed: short > 0 ? worse(purse.bed) : purse.bed,
+    bed: isPutOut ? 'couch' : purse.bed,
+    isPutOut,
   };
-}
-
-function worse(bed: Bed): Bed {
-  return BEDS[Math.min(BEDS.length - 1, BEDS.indexOf(bed) + 1)] ?? bed;
 }
 
 export function betterBed(bed: Bed): Bed | null {

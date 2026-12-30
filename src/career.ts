@@ -11,10 +11,13 @@ import {
   createHomeLayer,
   defaultStoryStorage,
   HOME_SPAWN,
+  MODE_NAMES,
   type WorldLayerFactory,
 } from '@upstart/engine';
-import { createCareer } from '@upstart/game';
+import { createCareer, loadCareerSummary } from '@upstart/game';
 import { isCompanyCatalogue, type CompanyCatalogue } from '@upstart/shared';
+
+import { isFreeRoamOpen, isUnderWay, isWelcomeDue, noteWelcomed } from './free-roam-lock.js';
 
 const COMPANIES_URL = '/content/companies/companies.json';
 
@@ -61,8 +64,17 @@ export async function openCityWork(
   }
   signal.throwIfAborted();
   let isNight = false;
+  // Asked when the player is in, by when a career begun over is at its first morning.
+  const storage = defaultStoryStorage();
+  const welcome = {
+    isDue: () => isWelcomeDue(storage) && !isUnderWay(loadCareerSummary(storage)),
+    unlocks: () => (isFreeRoamOpen(storage, false) ? null : MODE_NAMES.free),
+    onDone: () => {
+      noteWelcomed(storage);
+    },
+  };
   const director = createCareer({
-    storage: defaultStoryStorage(),
+    storage,
     catalogue,
     seed: Math.floor(Math.random() * 2 ** 31),
     freeWork: mode === 'free',
@@ -78,6 +90,7 @@ export async function openCityWork(
       onNight: (is) => {
         isNight = is;
       },
+      ...(mode === 'career' ? { welcome } : {}),
     }),
     startsAt: HOME_SPAWN,
     startOver: () => {

@@ -6,7 +6,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import puppeteer from 'puppeteer-core';
 
-const base = process.argv[2] ?? 'https://grandfun.vercel.app/';
+const base = process.argv[2] ?? 'https://playupstart.pages.dev/';
 const stayS = Number(process.argv[3] ?? 40);
 const browser = await puppeteer.launch({
   executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',

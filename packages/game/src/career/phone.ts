@@ -17,16 +17,16 @@ import type {
 import { CLOSED_AT_NIGHT, type CompanyRecord } from '@upstart/shared';
 
 import {
-  DAYS_A_WEEK,
   DAY_SPENT,
   dateOf,
+  nextFoodDay,
   nextRentDay,
   shortDateOf,
   weekdayOf,
   whenOf,
 } from './calendar.js';
 import { frontOf, senderOf } from './cast.js';
-import { BED_FACTS, betterBed, moveUpDollars, weekDollars } from './economy.js';
+import { BED_FACTS, betterBed, LIVING_DOLLARS, moveUpDollars } from './economy.js';
 import type { FounderStage } from './founder.js';
 import { bestJob, doorOf, isTurnedDown, openingsFor, type Opening } from './hiring.js';
 import { noWorkAt, shiftAt, type WorkBook } from './jobs.js';
@@ -441,16 +441,28 @@ function placeOrder(state: CareerState, { id, kind }: CompanyRecord): number {
 
 function bankPage(state: CareerState): PhonePage {
   const bed = BED_FACTS[state.bed];
+  const rentDay = nextRentDay(state.day);
   const rows = [
     row({
-      id: 'bank-week',
-      title: 'Rent and food',
-      text: `${money(bed.rentDollars)} for ${bed.name}, ${money(weekDollars(state.bed) - bed.rentDollars)} for food. Due when you go to bed on Sunday.`,
-      meta: money(-weekDollars(state.bed)),
+      id: 'bank-rent',
+      title: 'Rent',
+      text: `For ${bed.name}. Due when you go to bed on ${dateOf(rentDay)}.`,
+      meta: money(-bed.rentDollars),
       look: {
         icon: 'rent',
+        short: shortDateOf(rentDay),
+        bar: { has: Math.max(0, state.dollars), of: bed.rentDollars },
+      },
+    }),
+    row({
+      id: 'bank-food',
+      title: 'Food',
+      text: 'For a week. Due when you go to bed on Sunday.',
+      meta: money(-LIVING_DOLLARS),
+      look: {
+        icon: 'cafe',
         short: 'Sunday',
-        bar: { has: Math.max(0, state.dollars), of: weekDollars(state.bed) },
+        bar: { has: Math.max(0, state.dollars), of: LIVING_DOLLARS },
       },
     }),
   ];
@@ -487,7 +499,7 @@ function bankPage(state: CareerState): PhonePage {
       row({
         id: 'bank-bed',
         title: `Move to ${BED_FACTS[next].name}`,
-        text: `${BED_FACTS[next].line} ${money(BED_FACTS[next].rentDollars)} a week, the difference up front.`,
+        text: `${BED_FACTS[next].line} ${money(BED_FACTS[next].rentDollars)} a month, the difference up front.`,
         meta: money(-moveUpDollars(state.bed)),
         look: { icon: 'bed', short: 'Better room' },
         actions: [{ id: MOVE_UP, label: 'Move', blocked: moveBlocked(state) }],
@@ -528,7 +540,8 @@ export function moveBlocked(state: CareerState): string | null {
 }
 
 function calendarPage({ state, scenes }: PhoneContext): PhonePage {
-  const rentDay = nextRentDay(state.day);
+  const [rentDay, foodDay] = [nextRentDay(state.day), nextFoodDay(state.day)];
+  const { rentDollars } = BED_FACTS[state.bed];
   const appointments = Object.entries(state.coming).flatMap(([id, day]) => {
     const scene = scenes.find((one) => one.id === id);
     return scene?.goal !== undefined && day > state.day
@@ -543,21 +556,26 @@ function calendarPage({ state, scenes }: PhoneContext): PhonePage {
     empty: 'Nothing planned.',
     unread: 0,
     rows: days.map((day) => {
+      const isRent = day === rentDay;
+      const isFood = day === foodDay;
       const things = [
         ...(day === state.day ? [slotsLeft(state.slot)] : []),
         ...appointments.filter((one) => one.day === day).map(({ text }) => text),
-        ...(day === rentDay || day === rentDay + DAYS_A_WEEK
-          ? [`Rent and food, ${money(weekDollars(state.bed))}.`]
-          : []),
+        ...(isRent ? [`Rent, ${money(rentDollars)}.`] : []),
+        ...(isFood ? [`Food, ${money(LIVING_DOLLARS)}.`] : []),
       ];
-      const isRent = day === rentDay || day === rentDay + DAYS_A_WEEK;
       const isExpected = appointments.some((one) => one.day === day);
       const weekend = weekdayOf(day) === 'Saturday' || weekdayOf(day) === 'Sunday';
       return row({
         id: `day-${day}`,
         title: dateOf(day),
         text: things.join(' ') || (weekend ? 'Most offices are closed.' : 'Nothing planned.'),
-        meta: isRent ? money(-weekDollars(state.bed)) : day === state.day ? 'today' : null,
+        meta:
+          isRent || isFood
+            ? money(-(isRent ? rentDollars : 0) - (isFood ? LIVING_DOLLARS : 0))
+            : day === state.day
+              ? 'today'
+              : null,
         look: {
           icon: isRent ? 'rent' : isExpected ? 'person' : day === state.day ? 'pin' : 'calendar',
           short: shortDateOf(day),

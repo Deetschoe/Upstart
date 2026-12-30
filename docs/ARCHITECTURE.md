@@ -578,7 +578,7 @@ one is built is in `career/entrance.ts`, and everything painted for it in `caree
 
 ### The static build
 
-`pnpm build:static` writes a site to `deploy/.vercel/output` that needs no server: the client, the
+`pnpm build:static` writes a site to `deploy/site` that needs no server: the client, the
 Mission bake, `content/models`, `content/sf`, `content/companies`, the calibration, an edit file for every tile and
 `credits.txt`. Of the sounds it takes only those `scripts/sound-pack/recipe.json` marks `library`, and
 the game plays those in place of the rest (`audio/public-sounds.ts`); `pnpm build:static:all-sounds`
@@ -586,6 +586,11 @@ takes them all. The chase music in `local/wanted-music/` is never taken, except 
 `VITE_ROOMS_URL` says where the rooms are: see section 8. `node scripts/check-bundle-budget.mjs`
 checks the 8 MB limit, which it counts as 8 MiB, on `dist/`. The city files are not in `dist/`, because
 only Story Mode, Online Mode and the airport download them.
+
+The site is published on Cloudflare Pages, where being visited costs nothing, with
+`npx wrangler pages deploy deploy/site --project-name playupstart --branch main`. Only files that changed
+are sent. `_headers` says how long each kind may be kept, `404.html` keeps a missing file from being answered with
+the start page, and the script stops at the limits of the free plan: 20,000 files, 25 MiB each.
 
 ---
 

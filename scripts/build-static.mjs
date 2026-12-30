@@ -6,8 +6,8 @@
  * documents and the prepared San Francisco are served by the dev server's middleware or the relay,
  * so a host with neither needs them laid out as files at the same paths.
  *
- * The output is Vercel's Build Output format rather than a bare folder, because Vercel treats a
- * top-level `api/` as server functions and the delta documents live under `/api/deltas/`. It
+ * The output is a plain folder with the two files Cloudflare Pages looks for in it: `_headers`, and
+ * `404.html`, without which every file that is missing would be answered with the game's own page. It
  * goes to `deploy/`, outside `dist/`, so the 8 MB client budget keeps measuring the client.
  *
  * Only what is listed here is copied. The authoring endpoints (`/api/script`, `/api/texture`)
@@ -17,15 +17,14 @@
  *   pnpm build:static:all-sounds   the ones from kits and loose folders as well
  *   pnpm build:static:own-music    the same as the first, with the chase music in local/wanted-music:
  *                                  only for whoever may publish those tracks
- *   cd deploy && vercel deploy --prebuilt --prod
+ *   npx wrangler pages deploy deploy/site --project-name playupstart --branch main
  */
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const OUTPUT = join(ROOT, 'deploy', '.vercel', 'output');
-const STATIC = join(OUTPUT, 'static');
+const STATIC = join(ROOT, 'deploy', 'site');
 /** The city, and the script that writes each part. The 88 MB original stays at home. */
 const SF_FILES = {
   'city.bin': 'optimise-sf.mjs',
@@ -34,6 +33,9 @@ const SF_FILES = {
 };
 /** A git-lfs pointer is about 130 bytes; the real files are megabytes. */
 const LFS_POINTER_MAX_BYTES = 1024;
+/** What Cloudflare Pages takes on the free plan. */
+const MOST_FILES = 20_000;
+const MOST_BYTES = 25 * 1024 * 1024;
 
 const FOLDERS = [
   ['dist', '.'],
@@ -59,7 +61,7 @@ for (const [file, script] of Object.entries(SF_FILES)) {
   }
 }
 
-await rm(OUTPUT, { recursive: true, force: true });
+await rm(STATIC, { recursive: true, force: true });
 await mkdir(STATIC, { recursive: true });
 /**
  * Sounds that nobody has yet said may be published. The game was built with `VITE_SOUNDS=public`
@@ -97,22 +99,20 @@ if (process.argv.includes('--own-music')) {
 
 const deltas = join(STATIC, 'api', 'deltas');
 await mkdir(deltas, { recursive: true });
-const overrides = {};
+const edited = new Set();
 for (const file of await readdir(join(ROOT, 'content', 'deltas'))) {
   if (!file.endsWith('.json')) continue;
   const tile = basename(file, '.json');
   await cp(join(ROOT, 'content', 'deltas', file), join(deltas, tile));
-  overrides[`api/deltas/${tile}`] = { contentType: 'application/json' };
+  edited.add(tile);
 }
 // The game asks for every tile's edits. The relay can answer "none"; a folder has to say it.
 const tileset = JSON.parse(await readFile(join(STATIC, 'bake', 'tileset.json'), 'utf8'));
 for (const { tileId } of tileset.tiles) {
-  const path = `api/deltas/${tileId}`;
-  if (path in overrides) continue;
+  if (edited.has(tileId)) continue;
   const { schemaVersion, contractVersion } = tileset;
   const none = { schemaVersion, contractVersion, tileId, deltas: [] };
   await writeFile(join(deltas, tileId), JSON.stringify(none));
-  overrides[path] = { contentType: 'application/json' };
 }
 
 await writeFile(
@@ -154,32 +154,42 @@ await writeFile(
   ].join('\n'),
 );
 
+const AN_HOUR = 'public, max-age=3600, stale-while-revalidate=86400';
+const HEADERS = {
+  '/assets/*': { 'Cache-Control': 'public, max-age=31536000, immutable' },
+  '/bake/*': { 'Cache-Control': AN_HOUR },
+  '/content/*': { 'Cache-Control': AN_HOUR },
+  '/models/*': { 'Cache-Control': AN_HOUR },
+  '/sfx/*': { 'Cache-Control': AN_HOUR },
+  // They have no ending to tell it by.
+  '/api/deltas/*': { 'Content-Type': 'application/json' },
+};
 await writeFile(
-  join(OUTPUT, 'config.json'),
-  `${JSON.stringify(
-    {
-      version: 3,
-      routes: [
-        {
-          src: '/assets/(.*)',
-          headers: { 'cache-control': 'public, max-age=31536000, immutable' },
-          continue: true,
-        },
-        {
-          src: '/(bake/.*|content/.*|models/.*|sfx/.*)',
-          headers: { 'cache-control': 'public, max-age=3600, stale-while-revalidate=86400' },
-          continue: true,
-        },
-        { handle: 'filesystem' },
-      ],
-      overrides,
-    },
-    null,
-    2,
-  )}\n`,
+  join(STATIC, '_headers'),
+  `${Object.entries(HEADERS)
+    .map(([path, headers]) =>
+      [path, ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`)].join('\n'),
+    )
+    .join('\n')}\n`,
+);
+await writeFile(
+  join(STATIC, '404.html'),
+  '<!doctype html><html lang="en"><title>Upstart</title><p>Nothing here. <a href="/">To the game</a></p></html>\n',
 );
 
-console.log(`Static deployment written to ${OUTPUT}`);
+const written = await readdir(STATIC, { recursive: true, withFileTypes: true });
+const files = written.filter((entry) => entry.isFile());
+if (files.length > MOST_FILES) {
+  throw new Error(`${files.length} files, and the host takes ${MOST_FILES}.`);
+}
+for (const { parentPath, name } of files) {
+  const { size } = await stat(join(parentPath, name));
+  if (size > MOST_BYTES) {
+    throw new Error(`${name} is ${size} bytes, and the host takes ${MOST_BYTES} a file.`);
+  }
+}
+
+console.log(`${files.length} files written to ${STATIC}`);
 console.log(
   hasAllSounds
     ? 'With every sound, those from kits and loose folders included.'

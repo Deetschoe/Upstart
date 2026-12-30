@@ -297,11 +297,6 @@ function isUsable(node: HTMLElement): boolean {
   );
 }
 
-/** Focus lands on it, so that its reason can be read. Pressing it is still refused. */
-function isLockedInSight(node: HTMLElement): boolean {
-  return node.matches('[data-locked]') && node.getClientRects().length > 0;
-}
-
 function membersOf(group: Element): HTMLElement[] {
   return [...group.querySelectorAll<HTMLElement>(MEMBERS)].filter(isUsable);
 }
@@ -313,7 +308,7 @@ function chosenOf(members: readonly HTMLElement[]): HTMLElement | undefined {
 /** Everything focus can land on, with each group standing in as its chosen member. */
 function stopsIn(root: HTMLElement, withText: boolean): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(CONTROLS)].filter((node) => {
-    if (!(isUsable(node) || isLockedInSight(node)) || (!withText && isTextField(node))) {
+    if (!isUsable(node) || (!withText && isTextField(node))) {
       return false;
     }
     const group = node.matches(MEMBERS) ? node.closest(GROUPS) : null;

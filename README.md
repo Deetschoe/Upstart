@@ -12,7 +12,7 @@ controller; keyboard works too.
 - **Story Mode:** arrive with $240, get hired in real companies' (made-up) offices, pay rent, start a company
 - **Neighborhood story:** a second story, in 13 chapters, that starts in the Mission
 - **Online Mode:** the whole city, no missions. Drive, fly, explore, and work your way up at 180
-  companies. New players open it with their first pay in Story Mode
+  companies. New players open it with the introduction to Story Mode
 
 ## Run it
 

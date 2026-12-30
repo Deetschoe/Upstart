@@ -159,8 +159,6 @@ export interface MenuItem {
   readonly minor?: boolean;
   /** Keeps the line on screen, for entries that have to be told apart before one is chosen. */
   readonly describe?: boolean;
-  /** Can be stood on and read, but not chosen yet. The line says what opens it. */
-  readonly isLocked?: boolean;
   /** Asked before `run`, for anything that cannot be taken back. */
   readonly confirm?: { readonly title: string; readonly body: string; readonly accept: string };
 }
@@ -536,7 +534,6 @@ export function createMenuShell(options: MenuShellOptions): MenuShell {
     let focus: HTMLButtonElement | undefined;
     items.forEach((item, index) => {
       const button = menuButton('', 'gfm-item', () => {
-        if (item.isLocked === true) return;
         lastItem = item.id;
         if (item.confirm === undefined) {
           item.run();
@@ -547,12 +544,6 @@ export function createMenuShell(options: MenuShellOptions): MenuShell {
       const name = menuElement('span', 'gfm-name', item.label);
       const line = menuElement('span', 'gfm-line', item.description);
       button.toggleAttribute('data-describe', item.describe === true);
-      // Not `disabled`, which would take it out of reach of whoever wants to know why.
-      if (item.isLocked === true) {
-        button.setAttribute('aria-disabled', 'true');
-        // The pad stops here too, for the same reason.
-        button.dataset['locked'] = '';
-      }
       // Most lines are on screen only for the item in hand, but a screen reader gets them always.
       name.id = `gfm-name-${item.id}`;
       line.id = `gfm-line-${item.id}`;

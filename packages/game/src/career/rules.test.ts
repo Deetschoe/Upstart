@@ -2,19 +2,27 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { dateOf, nextRentDay, shortDateOf, weekdayOf, weekOf, whenOf } from './calendar.js';
+import {
+  dateOf,
+  nextFoodDay,
+  nextRentDay,
+  shortDateOf,
+  weekdayOf,
+  weekOf,
+  whenOf,
+} from './calendar.js';
 import { pick, roll, shuffled } from './chance.js';
 import {
   BED_FACTS,
   BEDS,
   betterBed,
+  LIVING_DOLLARS,
   moveUpDollars,
   payDebt,
   payFor,
   settleWeek,
   STARTING_CASH,
   takePay,
-  weekDollars,
 } from './economy.js';
 import { CITY } from './fixture.js';
 import { doorOf } from './hiring.js';
@@ -38,9 +46,11 @@ describe('the calendar', () => {
     expect(shortDateOf(2)).toBe('Tue 5');
   });
 
-  it('has weeks of seven days, with rent on Sunday', () => {
+  it('has weeks of seven days, with food on Sunday and rent on every fourth', () => {
     expect([1, 7, 8, 14].map(weekOf)).toEqual([1, 1, 2, 2]);
-    expect([1, 7, 8].map(nextRentDay)).toEqual([7, 7, 14]);
+    expect([1, 7, 8].map(nextFoodDay)).toEqual([7, 7, 14]);
+    expect([1, 28, 29].map(nextRentDay)).toEqual([28, 28, 56]);
+    expect(dateOf(nextRentDay(1))).toBe('Sunday 31 January');
     expect(weekdayOf(nextRentDay(30))).toBe('Sunday');
   });
 });
@@ -62,24 +72,53 @@ describe('luck', () => {
 });
 
 describe('money', () => {
-  it('takes rent and food at the end of a week', () => {
-    expect(settleWeek({ dollars: 620, owed: 0, bed: 'room' })).toMatchObject({
-      rent: 350,
+  it('takes food at the end of a week, and the rent with it at the end of a month', () => {
+    const purse = { dollars: 1270, owed: 0, bed: 'room' } as const;
+    expect(settleWeek(purse, false)).toMatchObject({
+      rent: 0,
       living: 150,
-      paid: 500,
+      paid: 150,
+      short: 0,
+      dollars: 1120,
+      owed: 0,
+      bed: 'room',
+    });
+    expect(settleWeek(purse, true)).toMatchObject({
+      rent: 1000,
+      living: 150,
+      paid: 1150,
       short: 0,
       dollars: 120,
       owed: 0,
       bed: 'room',
+      isPutOut: false,
     });
   });
 
-  it('writes down what is missing and moves the bed one down, to a floor', () => {
-    const first = settleWeek({ dollars: 300, owed: 0, bed: 'room' });
-    expect(first).toMatchObject({ dollars: 0, owed: 200, short: 200, bed: 'bunk' });
-    const third = settleWeek(settleWeek(first));
-    expect(third.bed).toBe('couch');
-    expect(settleWeek(third).bed).toBe('couch');
+  it('writes down what is missing and puts whoever is short of the rent out onto the couch', () => {
+    for (const bed of ['bay', 'room', 'bunk', 'couch'] as const) {
+      const rent = BED_FACTS[bed].rentDollars;
+      expect(settleWeek({ dollars: rent - 1, owed: 0, bed }, true)).toMatchObject({
+        dollars: 0,
+        owed: 151,
+        short: 151,
+        bed: 'couch',
+        isPutOut: true,
+      });
+    }
+  });
+
+  it('puts nobody out for food, neither between the rents nor when there is just enough for one', () => {
+    expect(settleWeek({ dollars: 100, owed: 0, bed: 'room' }, false)).toMatchObject({
+      owed: 50,
+      bed: 'room',
+      isPutOut: false,
+    });
+    expect(settleWeek({ dollars: 1000, owed: 0, bed: 'room' }, true)).toMatchObject({
+      owed: 150,
+      bed: 'room',
+      isPutOut: false,
+    });
   });
 
   it('takes a quarter of every pay while something is owed, and no more than is owed', () => {
@@ -110,7 +149,8 @@ describe('money', () => {
 
   it('leaves a bed that three bad shifts a week can pay for', () => {
     expect(3 * payFor(ROLES.errands.payDollars, 0.6, true)).toBeGreaterThan(0);
-    expect(weekDollars('couch')).toBeLessThan(4 * payFor(ROLES.errands.payDollars, 0.5, true));
+    const aWeek = BED_FACTS.couch.rentDollars / 4 + LIVING_DOLLARS;
+    expect(aWeek).toBeLessThan(4 * payFor(ROLES.errands.payDollars, 0.5, true));
   });
 
   it('pays more for better, all of it for perfect, and little for walking out', () => {

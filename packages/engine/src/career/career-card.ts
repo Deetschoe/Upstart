@@ -4,7 +4,7 @@
  * It has no plate: pale letters stand straight on the city, so that the city is what is seen, and
  * they step back once they have been read. First the day, with a dot filled for every part of it
  * that is used up, and the sky as it is now. Under it the one thing to do next, with an arrow
- * towards it, and then what is in the bank against what Sunday will take.
+ * towards it, and then what is in the bank against the next rent.
  *
  * It says little and a screen reader still hears all of it: the sentences the pictures stand for
  * are in the card, out of sight. Nothing anybody says is written here; that is over their heads.
@@ -57,6 +57,11 @@ const GOAL_ICONS: Readonly<Record<NonNullable<CareerCard['target']>['kind'] | 'n
     spot: 'talk',
     none: 'phone',
   });
+
+function rentWhen(inDays: number): string {
+  if (inDays === 0) return 'today';
+  return inDays === 1 ? 'tomorrow' : `in ${String(inDays)} days`;
+}
 
 /** Hidden from a screen reader, which hears the sentence instead. */
 function drawn(tag: 'div' | 'span' | 'i', className: string): HTMLElement {
@@ -175,7 +180,7 @@ export function createCareerCard(
       const share = Math.min(1, Math.max(0, shown.dollars / Math.max(1, rent.dollars)));
       saved.style.transform = `scaleX(${share.toFixed(2)})`;
       due.dataset['state'] = share >= 1 ? 'covered' : rent.inDays === 0 ? 'late' : 'short';
-      setText(dueText, `${dollarsText(rent.dollars)} ${rent.inDays === 0 ? 'today' : 'Sun'}`);
+      setText(dueText, `${dollarsText(rent.dollars)} ${rentWhen(rent.inDays)}`);
     }
     setText(when, shown.when);
     setText(goal, shown.goal);
@@ -184,7 +189,7 @@ export function createCareerCard(
       wealth,
       rent === undefined
         ? `${dollarsText(shown.dollars)} in the bank.`
-        : `${dollarsText(shown.dollars)} in the bank. ${dollarsText(rent.dollars)} for rent and food on Sunday.`,
+        : `${dollarsText(shown.dollars)} in the bank. ${dollarsText(rent.dollars)} for rent ${rentWhen(rent.inDays)}.`,
     );
     const speech = [shown.goal, shown.note ?? ''].join(' ').trim();
     if (speech !== spoken) {

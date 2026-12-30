@@ -46,8 +46,8 @@ function walk(seed: number): Walk {
   let state = newCareer(seed);
   /** Half of them read the numbers of their company. The others go by feeling. */
   const looks = luck('looks') < 0.5;
-  /** And some spend the first week looking at bridges. */
-  const pay = (): number => (state.day < 8 && luck('bridges') < 0.2 ? 0 : 110);
+  /** And some spend the first week looking at bridges, and money on the way there. */
+  const pay = (): number => (state.day < 8 && luck('bridges') < 0.2 ? -20 : 110);
 
   /** Pages and people, until nobody has anything to say. `false` once the day is used up. */
   function settle(): void {

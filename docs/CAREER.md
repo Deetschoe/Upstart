@@ -36,10 +36,11 @@ story scene that says so takes one slot; walking, talking, driving and the phone
 sky and every clock stand at one hour for each part of the day (`career/day-sky.ts`). Going to
 bed ends the day from wherever it stands. With the evening used up it is night: no paid work, no clock,
 the whole city to walk in, until the player sleeps at home. Whoever wakes there does so at 8, and it is 9:20 once they are out of
-the house. Rent ($350) and living ($150) fall due every seventh day.
+the house. Food ($150) is paid every seventh day, and rent, $1,000 for the room of the first day, every
+28th: the first on Sunday 31 January, as the landlord's note at the door says (`calendar.ts`, `economy.ts`).
 An arrest ends the day too, exactly as going to bed early does, after the $50: no rent, day or shift is
-skipped by it. The slip is all there is to read then, but for the bill when a week is over. Missing rent moves the player to a worse bed, costs reputation at home and is owed; it never ends
-the game.
+skipped by it. The slip is all there is to read then, but for the bill when a week is over. Whoever cannot pay the rent is put out of the room and sleeps on a couch, loses reputation at home and owes
+it. Food that could not be paid is only owed. Neither ends the game.
 
 ## Ladder
 
@@ -181,7 +182,10 @@ memory and says so once. Later versions step forward one at a time in `save.ts`.
 
 - Career is played on the city map, not in the Mission. The owner asked for that.
 - Company data is served from `content/companies/` and is no part of `dist/`.
-- Online Mode opens at the first payday, for good. Whoever has any older save has it already.
+- A new player sees one button, Start. Story Mode begins with an introduction of 90 seconds at most
+  (`career/welcome.ts` in the engine): eleven steps that follow one another by themselves, Enter for the next
+  one. At its end it says "Achievement unlocked" and Online Mode is open, for good. Whoever has any older
+  save, a shift worked or a night slept has it already. A friend's link goes past the lock.
 - Story Mode has its own money. Shops and taxis take from it; the wallet of Online Mode is not touched, and
   the menu shows both, each on its own poster. `career/shared-money.ts` in the engine is the only join.
 - Working at a café table pays nothing in a career. The job is at the desk that hired the player.
@@ -194,10 +198,10 @@ memory and says so once. Later versions step forward one at a time in `save.ts`.
 
 From `sim.ts`. Three numbers are the 5th, 50th and 95th player in a hundred.
 
-| Player   | Money after 60 days       | Weeks missed | Can start a company on day |
-| -------- | ------------------------- | ------------ | -------------------------- |
-| Careful  | $29,651 / 32,131 / 33,092 | 0 / 0 / 0    | 18 / 18 / 18               |
-| Average  | $11,492 / 15,852 / 20,874 | 0 / 0 / 0    | 18 / 21 / 26               |
-| Careless | $408 / 759 / 1,071        | 1 / 2 / 4    | not within 60 days         |
+| Player   | Money after 60 days       | Rents or food missed | Can start a company on day |
+| -------- | ------------------------- | -------------------- | -------------------------- |
+| Careful  | $29,560 / 31,237 / 32,292 | 0 / 0 / 0            | 18 / 18 / 18               |
+| Average  | $10,129 / 14,695 / 19,741 | 0 / 0 / 0            | 18 / 20 / 24               |
+| Careless | $174 / 481 / 855          | 1 / 1 / 2            | not within 60 days         |
 
-98% of the careless miss a week and nearly all of those pay it back.
+All of the careless miss one, and all of them have paid it back within 90 days.

@@ -30,8 +30,8 @@ export const ACT_1: readonly Scene[] = Object.freeze<Scene[]>([
     where: { at: 'phone' },
     when: { shifts: 1 },
     lines: [
-      "It's Dolores, from the house. $350 for the room and $150 for food, every Sunday night.",
-      'If you cannot, say nothing, I will know. There is also a bunk.',
+      "It's Dolores, from the house. The room is $1,000 a month. Food is $150, every Sunday night.",
+      'If you cannot, say nothing, I will know. Then you are out of the room. There is a couch.',
     ],
   },
   // Friday Leftovers lets nobody start with errands, so the way in without a single shift is this.
@@ -312,7 +312,7 @@ export const ACT_1: readonly Scene[] = Object.freeze<Scene[]>([
     where: { at: 'phone' },
     when: { fromDay: 8, untilDay: 10, shifts: 1, owes: false, without: [RENT_SHORT] },
     lines: [
-      'You paid on Sunday, all of it, without a speech. The man before you did a speech.',
+      'You paid for the food on Sunday, all of it, without a speech. The man before you did a speech.',
       'There is a garage under the house. I mention it. I do not know why I mention it.',
     ],
   },

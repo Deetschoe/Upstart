@@ -204,7 +204,7 @@ export interface CareerSummary {
   readonly when: string;
   readonly dollars: number;
   readonly owed: number;
-  /** Whether any shift has been worked, and so paid. It opens Free Roam. */
+  /** Whether any shift has been worked, and so paid. It opens Online Mode. */
   readonly hasBeenPaid: boolean;
   /** "Support". "No job yet" before the first. */
   readonly role: string;

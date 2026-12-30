@@ -11,6 +11,8 @@ export const DAY_SLOTS: readonly DaySlot[] = Object.freeze(['morning', 'afternoo
 /** What `slot` counts up to. Three means that all of the day has been used. */
 export const DAY_SPENT = DAY_SLOTS.length;
 export const DAYS_A_WEEK = 7;
+/** Four whole weeks, so that the rent is always due on a Sunday. The first is 31 January. */
+export const DAYS_A_MONTH = 28;
 
 export type Weekday =
   'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
@@ -77,7 +79,12 @@ export function weekOf(day: number): number {
   return Math.ceil(day / DAYS_A_WEEK);
 }
 
+/** The next day on which food is paid for, today included. */
+export function nextFoodDay(day: number): number {
+  return weekOf(day) * DAYS_A_WEEK;
+}
+
 /** The next day on which rent falls due, today included. */
 export function nextRentDay(day: number): number {
-  return weekOf(day) * DAYS_A_WEEK;
+  return Math.ceil(day / DAYS_A_MONTH) * DAYS_A_MONTH;
 }

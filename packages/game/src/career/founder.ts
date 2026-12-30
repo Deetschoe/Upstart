@@ -317,7 +317,9 @@ function setupOptions(state: CareerState, business: Business): readonly Option[]
     const no: Readonly<Record<SpaceId, string | null>> = {
       kitchen: null,
       garage:
-        state.home < GARAGE_HOME ? 'Dolores says: ask again after a few Sundays with rent.' : null,
+        state.home < GARAGE_HOME
+          ? 'Dolores says: ask again after a few Sundays without a debt.'
+          : null,
       desk: null,
       corner:
         (state.companies['halfstack'] ?? 0) < CORNER_REPUTATION

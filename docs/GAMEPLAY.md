@@ -18,9 +18,10 @@ The game opens on a main menu with two ways to play, side by side as drawn poste
 (`career` in the code and in addresses, with its day on the poster once it has begun) and **Online
 Mode** (`free`: the whole city, no missions). Each poster carries a price tag with the money that mode
 has, read from its own save and never written there. The two purses never touch, and
-`src/two-balances.test.ts` holds that. Online Mode opens with the first pay in Story Mode. Until then
-its poster has a padlock and one short line saying so. Anybody who had played before the career existed
-keeps it (`src/free-roam-lock.ts`).
+`src/two-balances.test.ts` holds that. Whoever comes for the first time
+sees neither choice: one poster, Story Mode, with a green Start on it, and the settings. The introduction
+at the start of Story Mode (docs/CAREER.md, Decisions) opens Online Mode and everything else on this
+page. Anybody who had played before keeps it (`src/free-roam-lock.ts`).
 Under Story Mode hangs a smaller slip, **Neighborhood story**: the older Mission story, with its own
 save and a bar for its thirteen chapters. What a poster is, said in a sentence, is its accessible label.
 Settings, Your character and Controls are square icon buttons with a label and a tooltip. Starting
@@ -2170,8 +2171,9 @@ the airport ask for particular people through `host.stage`.
 A house with bays on Valencia Street, the same place in Online Mode and Story Mode
 (`packages/engine/src/home/`). Whoever chose another Home on the map keeps it.
 
-- **The door** wants a code, **1234**. Nothing outside shows it: it is in the landlady's message on the phone.
-  After a wrong try the key to press next glows. The keypad is as
+- **The door** wants a code, **1234**. Nothing outside shows it: it is in the landlady's message on the phone,
+  and on a yellow note from the landlord in the corner while the keypad is up. In Story Mode the note also says
+  what the next rent is and by when. HOME stands over the keys. After a wrong try the key to press next glows. The keypad is as
   large as the screen while it is used, with keys, mouse or pad, and asks every time.
 - **Two flights of stairs** lead to the flat on the third floor. The fire escape at the bay window is the
   quick way down. Missed rent leaves less in the flat (`home/flat.ts`).
