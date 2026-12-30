@@ -223,9 +223,12 @@ export const PRINTED_COAT = /* glsl */ `if (vFinish > 0.5 && carShine > 0.0) {
   vec3 ray = normalize(transpose(mat3(viewMatrix)) * -vViewPosition);
   vec3 n = carCrown(inverseTransformDirection(normal, viewMatrix));
   float edge = 1.0 - clamp(-dot(ray, n), 0.0, 1.0);
-  float gloss = min(carShine * (0.13 + 0.5 * edge * edge * edge), 0.72) * (1.0 - vLamp * cityNight);
+  float gloss = min(carShine * (0.11 + 0.36 * edge * edge * edge), 0.6) * (1.0 - vLamp * cityNight);
   vec3 to = reflect(ray, n);
-  outgoingLight = mix(outgoingLight, carMirror(to, 0.015 + carPixel), gloss);
+  // Paler than the sky is: a black and white under a teal sky is still black.
+  vec3 seen = carMirror(to, 0.015 + carPixel);
+  seen = mix(vec3(dot(seen, vec3(0.3, 0.55, 0.15))), seen, 0.45);
+  outgoingLight = mix(outgoingLight, seen, gloss);
   // No disc: on a flat face that would be a hard-edged ball. A soft gleam reads as a round panel.
   float sun = smoothstep(0.95, 1.0, dot(to, inkSunward));
   outgoingLight += inkSunColour * min(carShine, 1.5) * 0.4 * sun * sun;
