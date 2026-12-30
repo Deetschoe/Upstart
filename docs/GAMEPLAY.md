@@ -2186,6 +2186,10 @@ people down at the head of the east walk.
 
 - **The railings hold.** Nobody walks or jumps off by accident, though one can climb over the low rail to the road,
   and somebody who flies can leave as they like. Under the south tower the walk goes round the leg.
+- **Cyclists ride both walks**, more of them on the ocean's side, and people walk and jog there, more on the city's:
+  up to 220 at noon, a handful at night. Visitors on hired bikes ride in small groups, and some stop in the corner at a tower
+  for a picture. Whoever comes up behind you rings the bell, those in jerseys from further off. Everybody keeps to the right, goes round whoever
+  stands there, and waits at the towers for those who come the other way. Whoever stands still can be spoken to.
 - **Three coin telescopes** (`E` or Triangle), two at the south tower and one in the middle, look at Alcatraz and the
   city. Any step puts them down.
 - **Fog blows through the cables** from about six to half past nine, in the morning and in the evening. The rest of the
@@ -2293,6 +2297,11 @@ A sip gives you longer to think. Two are free, and coffee in your bag gives more
 stop at lights, give way at corners, wait behind your car and stop for people. They come from round a
 corner or the far end of the street, never into plain view close by. Being hit by one costs 4 to 12
 health; walking into the side of a moving one costs 3.
+
+The highway over the Golden Gate Bridge has its own on top of those, up to 58 near you and hundreds in sight: in every lane
+from the Marina to the fog, thickest into town at eight and out of it at five, thin but never empty at night. Open-top
+tour buses and motorbikes go there too, and neither can be taken. They keep their distance, brake for a slow car and
+change lanes round it.
 
 Nobody in a car speaks. They honk, and the Waymore's screen asks in plain words where to go.
 
