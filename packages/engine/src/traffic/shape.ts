@@ -53,6 +53,10 @@ export class Shape {
   private readonly normals: number[] = [];
   private readonly colours: number[] = [];
   private readonly lamps: number[] = [];
+  private readonly finishes: number[] = [];
+
+  /** @param finishOf What a face of a colour is made of, see `render/car-finish.ts`. */
+  constructor(private readonly finishOf: (colour: Color) => number = () => 0) {}
 
   /** Faces are turned to point away from here, so nothing below has to mind its winding. */
   private heart: (x: number, y: number, z: number) => Point = () => [0, 0, 0];
@@ -92,6 +96,7 @@ export class Shape {
     const outward = nx * (mx - heart[0]) + ny * (my - heart[1]) + nz * (mz - heart[2]) >= 0;
     const sign = outward ? 1 / size : -1 / size;
     const order = outward ? points : [...points].reverse();
+    const finish = this.finishOf(colour);
     for (let i = 1; i + 1 < order.length; i += 1) {
       for (const point of [order[0], order[i], order[i + 1]]) {
         if (point === undefined) continue;
@@ -99,6 +104,7 @@ export class Shape {
         this.normals.push(nx * sign, ny * sign, nz * sign);
         this.colours.push(colour.r, colour.g, colour.b);
         this.lamps.push(lamp);
+        this.finishes.push(finish);
       }
     }
     return this;
@@ -258,6 +264,7 @@ export class Shape {
       [other.normals, this.normals],
       [other.colours, this.colours],
       [other.lamps, this.lamps],
+      [other.finishes, this.finishes],
     ] as const) {
       for (const value of from) to.push(value);
     }
@@ -268,12 +275,15 @@ export class Shape {
     return this.positions.length / 9;
   }
 
-  build(): BufferGeometry {
+  /** @param hasFinish Only what is drawn next to a car needs the number that says what it is made of. */
+  build(hasFinish = false): BufferGeometry {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(this.positions), 3));
     geometry.setAttribute('normal', new BufferAttribute(new Float32Array(this.normals), 3));
     geometry.setAttribute('color', new BufferAttribute(new Float32Array(this.colours), 3));
     geometry.setAttribute('lamp', new BufferAttribute(new Float32Array(this.lamps), 1));
+    if (hasFinish)
+      geometry.setAttribute('finish', new BufferAttribute(new Float32Array(this.finishes), 1));
     return geometry;
   }
 }

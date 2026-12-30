@@ -18,7 +18,8 @@
  *
  * Three of them are extended rather than replaced: `terrain`, `buildings` and `props` run
  * `./city-shader.js`, which draws windows, lane lines and foliage tint inside the same Lambert
- * material. It adds no material, no texture and no draw call.
+ * material. It adds no material, no texture and no draw call. `car-body` and `car-glass` get their
+ * lacquer, chrome, rubber and dust the same way from `./car-finish.js`.
  *
  * **Exactly two materials are transparent**, `car-glass` and `clouds`, and adding a third
  * needs an argument this good. Transparency leaves the opaque pass and gets sorted
@@ -41,6 +42,7 @@ import {
 
 import { farFogMaterial, farMaterial } from '../bay/far-shader.js';
 
+import { withCarFinish, withCarGlass } from './car-finish.js';
 import { withCarLamps, withCityDetail, withFoliage, withStreetLight } from './city-shader.js';
 import { installEdgeFog } from './edge-fog.js';
 import { withMirror } from './mirror-shader.js';
@@ -157,20 +159,24 @@ function build(key: MaterialKey): Material {
     case 'landmarks':
       return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
     case 'car-body':
-      return withCarLamps(new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+      return withCarFinish(
+        withCarLamps(new MeshLambertMaterial({ vertexColors: true, flatShading: true })),
+      );
     case 'car-glass':
       // The one transparent material in the game, and it earns its place: you have to be
       // able to see the driver. `depthWrite` is off so the glazing never occludes what is
       // behind it — including the character in the seat, who is opaque and therefore drawn
       // first. Depth *testing* stays on, so the far window is still correctly hidden behind
       // him while the near one blends over him.
-      return new MeshLambertMaterial({
-        color: new Color(PALETTE.carGlass),
-        flatShading: true,
-        transparent: true,
-        opacity: 0.45,
-        depthWrite: false,
-      });
+      return withCarGlass(
+        new MeshLambertMaterial({
+          color: new Color(PALETTE.carGlass),
+          flatShading: true,
+          transparent: true,
+          opacity: 0.45,
+          depthWrite: false,
+        }),
+      );
     case 'tyre-smoke':
       // Blended, with its own alpha at every corner. Lit, so that it is not white at night.
       return new MeshLambertMaterial({
