@@ -264,6 +264,9 @@ export function* deckCars(
         blockers[used] = blocker;
         used += 1;
         placeBlocker(blocker, { x: car.x, y: car.y, z: car.z, headingRad: car.headingRad, spec: VEHICLES[car.kind] }); // prettier-ignore
+        blocker.goes ??= { x: 0, z: 0 };
+        blocker.goes.x = Math.sin(car.headingRad) * car.mps;
+        blocker.goes.z = Math.cos(car.headingRad) * car.mps;
         out.push(blocker);
       }
     },

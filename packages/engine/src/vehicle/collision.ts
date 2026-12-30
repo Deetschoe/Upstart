@@ -142,6 +142,9 @@ export function bounceFraction(closingMps: number): number {
  * `speed × (√(1 − into²) − into × bounce)` is that whole rule. At `into = 0` it is the
  * identity; at `into = 1` it is `−bounce × speed`, the textbook coefficient of restitution.
  *
+ * Something that drives the same way itself is a wall that moves: the rule then only counts for how
+ * much faster the car is, so a touch from behind on a freeway is a bump and not the end of the ride.
+ *
  * The nose also gives way. The rule runs every step, so a car still aimed into the wall pays it
  * sixty times a second, and one held there on the throttle crawled. Whatever pushed one end of
  * the car out also turned it, by that distance over the length it acts at, until it lies along
@@ -167,6 +170,10 @@ export function resolveCarCollision(
   let z = pose.z;
   let pushX = 0;
   let pushZ = 0;
+  const direction = Math.sign(pose.speedMps);
+  const speed = Math.abs(pose.speedMps);
+  /** How fast what is hit goes the same way itself. Anything that stands makes it 0. */
+  let alongMps = speed;
 
   for (let pass = 0; pass < BLOCKER_RESOLVE_PASSES; pass += 1) {
     let touched = false;
@@ -183,6 +190,9 @@ export function resolveCarCollision(
         z += push.z;
         pushX += push.x;
         pushZ += push.z;
+        const { goes } = blocker;
+        const same = goes === undefined ? 0 : (goes.x * sin + goes.z * cos) * direction;
+        alongMps = Math.min(alongMps, Math.max(0, same));
         touched = true;
       }
     }
@@ -198,12 +208,11 @@ export function resolveCarCollision(
 
   const normalX = pushX / pushLength;
   const normalZ = pushZ / pushLength;
-  const direction = Math.sign(pose.speedMps);
   // The push points away from the surface, so travel straight into it scores -1 here.
   const into = Math.max(0, -(sin * direction * normalX + cos * direction * normalZ));
   // Only the part of the speed actually aimed at the wall counts as the impact, so a car
   // scraping a face at 40 m/s does not get thrown off it the way a head-on hit does.
-  const restitution = bounceFraction(Math.abs(pose.speedMps) * into);
+  const restitution = bounceFraction((speed - alongMps) * into);
   const turnRad =
     into > SQUARE_HIT || reach === 0
       ? 0
@@ -215,6 +224,9 @@ export function resolveCarCollision(
     x,
     z,
     headingRad: pose.headingRad + side * turnRad,
-    speedMps: pose.speedMps * (Math.sqrt(Math.max(0, 1 - into * into)) - into * restitution),
+    speedMps:
+      direction *
+      (alongMps +
+        (speed - alongMps) * (Math.sqrt(Math.max(0, 1 - into * into)) - into * restitution)),
   };
 }

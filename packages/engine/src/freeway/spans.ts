@@ -4,13 +4,14 @@
  * evening comes.
  */
 
-import { BatchedMesh, Matrix4, Vector3, type BufferGeometry, type Material } from 'three';
+import { BatchedMesh, Matrix4, type BufferGeometry, type Material } from 'three';
 
 import { pictureLook } from '../ui/picture-look.js';
 import { Steel, type Point, type SteelWork } from '../bridge/steel.js';
 import { SPANS, farSpan, nearSpan, type Span } from './deck.js';
 import { signsOf } from './signs.js';
 import { Paper, createSheet } from './sheet.js';
+import { ceilingsOf, paintCeilings, type Ceilings } from './underside.js';
 import { underSpan } from './under.js';
 
 /** The buffers count from here, or a float would not do for a line on the deck. */
@@ -30,45 +31,6 @@ const LIGHT_STEP = 0.04;
 const NEAR_CORNERS = 330_000;
 const NEAR_INDEX = 500_000;
 const PAPER_CORNERS = 40_000;
-
-/**
- * The printed look has only the violet of the shade for a ceiling, and nothing of the light that the
- * ground throws up at it. So there the paint of one is greener than it should look, as in the parks.
- */
-const FROM_BELOW = Object.freeze([1.2, 2.2, 0.95] as const);
-
-/** Corners of faces that look down, each with how much it does, `0`–`1`. No two faces share one. */
-type Ceilings = ReadonlyMap<number, number>;
-
-function ceilingsOf(geometry: BufferGeometry): Ceilings {
-  const at = geometry.getAttribute('position');
-  const index = geometry.getIndex();
-  const found = new Map<number, number>();
-  const [p, q, r] = [new Vector3(), new Vector3(), new Vector3()];
-  for (let i = 0; index !== null && i < index.count; i += 3) {
-    const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)] as const;
-    p.fromBufferAttribute(at, corners[0]);
-    q.fromBufferAttribute(at, corners[1]).sub(p);
-    r.fromBufferAttribute(at, corners[2]).sub(p);
-    const down = -q.cross(r).normalize().y;
-    if (down > 0.1) for (const corner of corners) found.set(corner, down);
-  }
-  return found;
-}
-
-function paintCeilings(
-  colours: ReturnType<BufferGeometry['getAttribute']>,
-  first: number,
-  corners: Ceilings,
-  sign: 1 | -1,
-): void {
-  const [r, g, b] = FROM_BELOW;
-  for (const [corner, down] of corners) {
-    const i = first + corner;
-    const by = down * sign;
-    colours.setXYZ(i, colours.getX(i) * r ** by, colours.getY(i) * g ** by, colours.getZ(i) * b ** by); // prettier-ignore
-  }
-}
 
 interface Piece {
   readonly span: Span;

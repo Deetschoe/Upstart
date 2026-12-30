@@ -26,6 +26,8 @@ const EAST = ROADS.find(({ name }) => name === 'E80');
 const WEST = ROADS.find(({ name }) => name === 'W80');
 /** The dark comes down this long after it is asked for, and the deck has to last until then. */
 const DARK_S = 0.45;
+/** The bonnet of a car comes to the end of the deck before its middle does, metres. */
+const END_M = 8;
 const BACK_AT_M = 30;
 const BACK = Object.freeze([
   'Oakland says hi.',
@@ -83,7 +85,7 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
   let acrossS = 0;
   let trips = 0;
   /** Out over the bridge and back again: what lies beyond it is not ours, and it is no wall either. */
-  function cross({ player, held, deltaS }: WorldFrame): void {
+  function cross({ player, ride, held, deltaS }: WorldFrame): void {
     acrossS -= deltaS;
     if (arrival !== null && Math.hypot(player.x - arrival.x, player.z - arrival.z) < SAME_M) {
       arrival = null;
@@ -94,11 +96,11 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
     const { road, s } = floorAt(player.x, player.z, player.y, deck) ?? {};
     if (road === undefined || s === undefined || (road !== EAST && road !== WEST)) return;
     const { hx, hz } = placeOn(road, s);
-    const cos = Math.sin(player.headingRad) * hx + Math.cos(player.headingRad) * hz;
-    const mps = player.speedMps * cos;
+    const { headingRad, speedMps } = ride ?? player;
+    const mps = speedMps * (Math.sin(headingRad) * hx + Math.cos(headingRad) * hz);
     const leftM = road === EAST ? road.longM - s : s;
     const outMps = road === EAST ? mps : -mps;
-    if (outMps <= 0.2 || leftM > 3 + outMps * DARK_S || WEST === undefined) return;
+    if (outMps <= 0.2 || leftM > END_M + outMps * DARK_S || WEST === undefined) return;
     const at = placeOn(WEST, BACK_AT_M);
     const u = laneAt(1, at.lanes);
     const there = { x: at.x - at.hz * u, y: at.y + 0.3, z: at.z + at.hx * u };
@@ -109,7 +111,7 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
   }
 
   function nowOf(frame: WorldFrame): Now {
-    const { player, camera } = frame;
+    const { player, ride, camera } = frame;
     if (frame.car !== null) {
       const { x, z, headingRad } = frame.car;
       if (Math.hypot(x - player.x, z - player.z) < 3) car.y = player.y;
@@ -124,8 +126,8 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
       x: player.x,
       y: player.y,
       z: player.z,
-      headingRad: player.headingRad,
-      speedMps: player.speedMps,
+      headingRad: (ride ?? player).headingRad,
+      speedMps: (ride ?? player).speedMps,
       onFoot: player.mode === 'onFoot' && player.alive,
       isFlying: player.flying,
       boost,

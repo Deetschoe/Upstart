@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createFlow, type FlowCar, type InWay, type Viewer } from './flow.js';
+import { OVER_BAY } from './over-bay.js';
 import { decksAt, placeOn, roadOf } from './plan.js';
 
 /** Always the same luck, so that a run can be told from another. */
@@ -28,6 +29,7 @@ describe('the cars on the freeways', () => {
     expect(mean).toBeGreaterThan(17);
     expect(cars.filter(({ mps }) => mps < 1).length).toBeLessThan(cars.length * 0.03);
     const lost = main.filter((car) => {
+      if (car.road === OVER_BAY.out || car.road === OVER_BAY.back) return false;
       let isOn = false;
       decksAt(car.x, car.z, ({ y }) => (isOn ||= Math.abs(y - car.y) < 0.8), 0.5);
       return !isOn;
@@ -48,6 +50,32 @@ describe('the cars on the freeways', () => {
       }
     }
   });
+
+  it('go on over the bay and come from there, also when somebody looks on from the end', () => {
+    const flow = createFlow(() => false, dice(9));
+    const { out, back, arrives, leaves } = OVER_BAY;
+    const end = placeOn(leaves, leaves.longM - 20);
+    const there = { x: end.x, y: end.y, z: end.z, forwardX: end.hx, forwardZ: end.hz };
+    const met = new Map<FlowCar, Set<string>>();
+    let slow = 0;
+    let seen = 0;
+    for (let i = 0; i < 60 * 30; i += 1) {
+      flow.step(1 / 30, there, []);
+      for (const car of here(flow.cars)) {
+        const names = met.get(car) ?? new Set<string>();
+        met.set(car, names.add(car.road.name));
+        if (car.road !== leaves || car.s < leaves.longM - 150 || i < 300) continue;
+        seen += 1;
+        if (car.mps < 8) slow += 1;
+      }
+    }
+    const went = (a: string, b: string): number =>
+      [...met.values()].filter((names) => names.has(a) && names.has(b)).length;
+    expect(went(leaves.name, out.name)).toBeGreaterThan(15);
+    expect(went(back.name, arrives.name)).toBeGreaterThan(15);
+    expect(seen).toBeGreaterThan(1000);
+    expect(slow / seen).toBeLessThan(0.02);
+  }, 20_000);
 
   it('stop for somebody who stands in their lane', () => {
     const road = roadOf('N280');

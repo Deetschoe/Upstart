@@ -55,17 +55,15 @@ function tower(
 }
 
 function bayBridge(shape: FarShape): void {
-  const home: Point = [2751, 58, -1104];
+  const home: Point = [2751, 38, -1104];
   const island: Point = [4774, 58, -3494];
   const across: Point = [10.5, 0, 9];
   const at = (t: number, y: number): Point => between(home, island, t, y);
-  // It comes down into the streets, where the houses of Rincon Hill hide the end of it.
-  shape.stroke([2430, 26, -724], home, 10, STEEL);
   shape.stroke(home, island, 10, STEEL);
   shape.stroke(at(0.485, 0), at(0.485, 78), 26, PALE);
   for (const [a, b, start, end] of [
-    [0.16, 0.37, 0.02, 0.485],
-    [0.6, 0.81, 0.485, 0.98],
+    [0.145, 0.37, 0.031, 0.485],
+    [0.6, 0.825, 0.485, 0.94],
   ] as const) {
     for (const t of [a, b]) {
       tower(shape, at(t, 0), 158, across, 8, STEEL);
@@ -78,8 +76,8 @@ function bayBridge(shape: FarShape): void {
   // The lights on its cables, which are all of it that there is to see at night.
   for (let n = 0; n <= 56; n += 1) {
     const t = n / 56;
-    const [a, b] = t < 0.485 ? [0.16, 0.37] : [0.6, 0.81];
-    const [start, end] = t < 0.485 ? [0.02, 0.485] : [0.485, 0.98];
+    const [a, b] = t < 0.485 ? [0.145, 0.37] : [0.6, 0.825];
+    const [start, end] = t < 0.485 ? [0.031, 0.485] : [0.485, 0.94];
     const mid = (2 * (t - a)) / (b - a) - 1;
     const y =
       t < a
@@ -90,7 +88,10 @@ function bayBridge(shape: FarShape): void {
     shape.lamp(at(t, y), WHITE_LAMP, 1.8);
     if (n % 2 === 0) shape.lamp(at(t, 59), LAMP, 1.4);
   }
-  // Beyond the island it is another bridge: one white mast, and then a long low road.
+}
+
+/** Beyond the island it is another bridge: one white mast, and then a long low road. */
+function eastSpan(shape: FarShape): void {
   const leaves: Point = [5141, 52, -3923];
   const mast: Point = [5337, 0, -4043];
   const low: Point = [7500, 16, -4746];
@@ -214,5 +215,8 @@ export function drawMast(shape: FarShape): void {
  */
 export function drawBridges(shape: FarShape): void {
   alcatraz(shape);
-  bayBridge(shape);
+  eastSpan(shape);
 }
+
+/** Drawn last: from the city it is left out for the better one, see `../sights/bay-bridge.ts`. */
+export const drawBayBridge = bayBridge;

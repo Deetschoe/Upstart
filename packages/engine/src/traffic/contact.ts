@@ -96,6 +96,7 @@ export interface MovingBlocker extends Blocker {
   minZ: number;
   maxZ: number;
   maxY: number;
+  goes?: { x: number; z: number };
   readonly outline: Float64Array;
 }
 

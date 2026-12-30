@@ -8,8 +8,12 @@
  */
 
 import { VEHICLES, type VehicleKind } from '../traffic/vehicles.js';
+import { OVER_BAY } from './over-bay.js';
 import { ROADS, askSpot, decksAt, placeOn, placeOnto, type Road } from './plan.js';
 import { laneAt } from './lanes.js';
+
+/** The ones on columns, and on over the water as far as anybody sees a car. */
+const WAYS: readonly Road[] = [...ROADS, OVER_BAY.out, OVER_BAY.back];
 
 /** Of a lane, metres of road for each car. Ramps are emptier. */
 const SPACING_M = 72;
@@ -162,7 +166,7 @@ function linkFrom(road: Road, end: 0 | 1): Link | null {
 
 export const LINKS: ReadonlyMap<Road, Links> = (() => {
   const links = new Map<Road, Links>(
-    ROADS.map((road) => [
+    WAYS.map((road) => [
       road,
       { from: linkFrom(road, 0), into: linkFrom(road, 1), exits: [], joins: [] },
     ]),
@@ -172,6 +176,13 @@ export const LINKS: ReadonlyMap<Road, Links> = (() => {
     if (into !== null) links.get(into.road)?.joins.push(branch(into));
     if (from !== null) links.get(from.road)?.exits.push(branch(from));
   }
+  // The bridge is the same road by another name: nobody chooses, and no lane ends.
+  const goOn = (road: Road, next: Road): void => {
+    const own = links.get(road);
+    if (own !== undefined) links.set(road, { ...own, into: { at: road.longM - 0.5, road: next, s: 0, u: 0 } }); // prettier-ignore
+  };
+  goOn(OVER_BAY.leaves, OVER_BAY.out);
+  goOn(OVER_BAY.back, OVER_BAY.arrives);
   return links;
 })();
 
@@ -191,7 +202,7 @@ function kindOf(roll: number): VehicleKind {
 /** How sharply a road bends, for the speed on it: one over the radius, every ten metres. */
 const BEND_EVERY_M = 10;
 const bends = new Map(
-  ROADS.map((road) => [
+  WAYS.map((road) => [
     road,
     Float32Array.from({ length: Math.ceil(road.longM / BEND_EVERY_M) + 1 }, (_, n) => {
       const [a, b] = [placeOn(road, n * BEND_EVERY_M - 9), placeOn(road, n * BEND_EVERY_M + 9)];
@@ -212,13 +223,13 @@ export function createFlow(letOut: LetOut = () => false, random: () => number = 
   const cars: FlowCar[] = [];
   /** Written over by every question. */
   const at = askSpot();
-  const sources = ROADS.filter((road) => LINKS.get(road)?.from === null);
+  const sources = WAYS.filter((road) => LINKS.get(road)?.from === null && road !== OVER_BAY.out && road !== OVER_BAY.arrives); // prettier-ignore
   const rates = sources.map(({ isMain, stations }) => (stations[0]?.lanes ?? 1) * (isMain ? COMING : COMING_RAMP)); // prettier-ignore
   const due = rates.map(() => random());
   const grid = new Map<number, FlowCar | null>();
-  const load = new Map<Road, number>(ROADS.map((road) => [road, 0]));
+  const load = new Map<Road, number>(WAYS.map((road) => [road, 0]));
 
-  for (const road of ROADS) {
+  for (const road of WAYS) {
     const every = road.isMain ? SPACING_M : RAMP_SPACING_M;
     for (let lane = 0; lane < 6; lane += 1) {
       for (let s = every * random(); s < road.longM - 8; s += every * (0.55 + random() * 0.9)) {

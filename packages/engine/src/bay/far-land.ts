@@ -16,8 +16,9 @@ import { Group, Mesh } from 'three';
 import type { MaterialRegistry } from '../render/materials.js';
 import { OUTER_BOX } from '../outer/ground.js';
 import type { SkyState } from '../render/sky-state.js';
+import { isBayBridgeNear } from '../freeway/over-bay.js';
 
-import { drawBridges, drawDowntown, drawFarTowns, drawMast } from './far-places.js';
+import { drawBayBridge, drawBridges, drawDowntown, drawFarTowns, drawMast } from './far-places.js';
 import { FAR_UNIFORMS } from './far-shader.js';
 import { FAR, FarShape, type Point } from './far-shape.js';
 import { BAY_DRIFT, DRIFT_WRAP_S } from './fog.js';
@@ -189,6 +190,8 @@ export function drawFarLand(): {
   readonly behind: FarShape;
   readonly fog: FarShape;
   readonly near: FarShape;
+  /** So much of `near` is always drawn, and the rest where the Bay Bridge has no model. */
+  readonly withoutBridge: number;
 } {
   const behind = new FarShape();
   const fog = new FarShape();
@@ -246,12 +249,14 @@ export function drawFarLand(): {
   drawDowntown(behind);
   drawBridges(near);
   drawMast(near);
-  return { behind, fog, near };
+  const withoutBridge = near.triangles * 3;
+  drawBayBridge(near);
+  return { behind, fog, near, withoutBridge };
 }
 
 export function createFarLand(options: { readonly materials: MaterialRegistry }): FarLand {
   const { materials } = options;
-  const { behind, fog, near } = drawFarLand();
+  const { behind, fog, near, withoutBridge } = drawFarLand();
   const object = new Group();
   object.name = 'far-land';
 
@@ -266,6 +271,10 @@ export function createFarLand(options: { readonly materials: MaterialRegistry })
   sheets.name = 'far-land-fog';
   const front = new Mesh(near.geometry(false), materials.get('far-land'));
   front.name = 'far-land-bridges';
+  front.onBeforeRender = (_renderer, _scene, camera): void => {
+    const [, , , , , , , , , , , , x = 0, , z = 0] = camera.matrixWorld.elements;
+    front.geometry.setDrawRange(0, isBayBridgeNear(x, z) ? withoutBridge : Infinity);
+  };
   const meshes = [back, sheets, front];
   meshes.forEach((mesh, n) => {
     mesh.renderOrder = mesh === sheets ? SHEETS_ORDER : RENDER_ORDER + n * 0.1;

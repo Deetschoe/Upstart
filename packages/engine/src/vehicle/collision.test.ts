@@ -36,6 +36,17 @@ describe('resolveCarCollision', () => {
     expect(resolveCarCollision(clear, CAR, [BUILDING])).toBe(clear);
   });
 
+  it('only bumps into what drives the same way, and stops at what comes towards it', () => {
+    const at = pose({ z: -2, speedMps: 24 });
+    const hit = (z: number): number =>
+      resolveCarCollision(at, CAR, [{ ...BUILDING, goes: { x: 0, z } }]).speedMps;
+    expect(hit(20)).toBeCloseTo(20, 1);
+    expect(hit(26)).toBeCloseTo(24, 6);
+    expect(hit(-20)).toBe(resolveCarCollision(at, CAR, [BUILDING]).speedMps);
+    // Between it and a wall there is the wall.
+    expect(resolveCarCollision(at, CAR, [{ ...BUILDING, goes: { x: 0, z: 20 } }, BUILDING]).speedMps).toBeLessThan(1); // prettier-ignore
+  });
+
   it('does no work when nothing is built nearby', () => {
     const clear = pose({ z: 5 });
     expect(resolveCarCollision(clear, CAR, [])).toBe(clear);

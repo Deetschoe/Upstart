@@ -41,6 +41,8 @@ export interface Blocker {
    * `(dz, -dx)` points to. They close, but need not be in order. See `./footprint.ts`.
    */
   readonly outline?: Float64Array;
+  /** It drives itself, this fast, in metres per second: who runs into it from behind loses only the rest. */
+  readonly goes?: { readonly x: number; readonly z: number };
   /** Put down in the road to be driven round, like a cone: nobody waits for it to step aside. */
   readonly isSetDown?: true;
 }
