@@ -17,6 +17,7 @@ import {
   isChatRefusedEvent,
   isDirectEvent,
   isDirectLostEvent,
+  isHornEvent,
   isSwingEvent,
   parseRoomCode,
 } from '@upstart/shared';
@@ -28,6 +29,7 @@ import type {
   PlainLook,
   PlayerId,
   RoomMessage,
+  HornEvent,
   SwingEvent,
 } from '@upstart/shared';
 
@@ -37,6 +39,7 @@ import { copyText, linkTo, newRoom, searchWith, sessionOf } from './friend-link.
 /** Whoever invited may be on a screen of their own, or gone. The street here is fine too. */
 const LAND_WITHIN_MS = 25_000;
 const NEW_LINK_WITHIN_MS = 6000;
+const HORN_AGAIN_MS = 350;
 
 const APART: Readonly<Record<Apart, string>> = Object.freeze({
   lost: 'No connection. Playing alone',
@@ -342,6 +345,8 @@ export function startFriends(
         runtime.announce('Not so fast', 'error');
       } else if (isSwingEvent(event) && senderId !== connected.playerId) {
         remotePlayers.playSwing(senderId, event.clip);
+      } else if (isHornEvent(event) && senderId !== connected.playerId) {
+        runtime.friendHorn(senderId, event.isOn);
       }
     });
     runtime.setChatDelivery((text) => {
@@ -463,6 +468,19 @@ export function startFriends(
     const swing: SwingEvent = { kind: 'swing', clip };
     client?.sendEvent(swing);
   });
+  let hornSentMs = -Infinity;
+  let isHornOn = false;
+  const detachHorn = runtime.onHorn((_, isOn) => {
+    if (friends.size === 0 && !isHornOn) return;
+    const nowMs = performance.now();
+    // Whoever hammers on it is one long horn to the others, and not a flood in the room.
+    if (isOn && nowMs - hornSentMs < HORN_AGAIN_MS) return;
+    if (isOn) hornSentMs = nowMs;
+    else if (!isHornOn) return;
+    isHornOn = isOn;
+    const horn: HornEvent = { kind: 'horn', isOn };
+    client?.sendEvent(horn);
+  });
   runtime.setPingSource(() => client?.rttMs ?? null);
 
   const hurry = (): void => {
@@ -502,6 +520,7 @@ export function startFriends(
       document.removeEventListener('visibilitychange', onLook);
       detachFrame();
       detachSwing();
+      detachHorn();
       stopTalking();
       connection?.dispose();
       company.setPauseEntries(() => []);

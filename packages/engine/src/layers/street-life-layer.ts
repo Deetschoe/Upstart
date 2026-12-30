@@ -18,6 +18,9 @@ import { createStreetSpray, type StreetSpray } from '../world/street-spray.js';
 const LITTER_EVERY_M = 11;
 const LITTER_LEAST_M = 34;
 const LITTER_MOST_M = 52;
+/** Birds this near to a horn go up, and this near to a bell. */
+const HORN_SCARES_M = 22;
+const BELL_SCARES_M = 6;
 /** Running water is heard from this far. */
 const HEARD_M = 45;
 
@@ -124,6 +127,9 @@ export function createStreetLifeLayer(
       spray.update(frame.deltaS, frame.camera);
       hearWater(street, frame);
       batch.setVisible(true);
+    },
+    hear({ x, z, isBell }): void {
+      if (isHere) street?.birds.startle(x, z, isBell ? BELL_SCARES_M : HORN_SCARES_M);
     },
     punch: (x, z, headingRad) => (isHere && street?.knocks.punch(x, z, headingRad)) === true,
     collectBlockers(x, z, radiusM, out): void {

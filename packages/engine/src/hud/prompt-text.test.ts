@@ -15,6 +15,14 @@ describe('a prompt in pictures', () => {
     expect(promptSpeech(line)).toBe('F enter Piano By Noon');
   });
 
+  it('says the horn in the same words while it sounds', () => {
+    const quiet = `${key('H')}${picture('carHorn', 'horn')}`;
+    const loud = `${key('H')}${picture('carHornSounding', 'horn')}`;
+    expect(loud).not.toBe(quiet);
+    expect(promptSpeech(loud)).toBe('H horn');
+    expect(promptSpeech(loud)).toBe(promptSpeech(quiet));
+  });
+
   it('leaves plain words alone', () => {
     expect(promptParts('Your bag is full')).toEqual([{ kind: 'words', text: 'Your bag is full' }]);
     expect(promptParts('')).toEqual([]);

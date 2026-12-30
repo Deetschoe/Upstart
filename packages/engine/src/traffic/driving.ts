@@ -125,6 +125,8 @@ export interface Car {
   /** Standing by choice: thinking, waiting for a fare. Counts down. */
   pauseS: number;
   hazardsS: number;
+  /** Honked at from behind: gets a move on for this long. Lights still apply. */
+  pressedS: number;
   /** Seconds it has stood behind a vehicle somebody left in the road. Wears off again. */
   angerS: number;
   /** Seconds behind something in the road that this one is not going to push. */
@@ -198,6 +200,7 @@ export function createCar(id: number, kind: VehicleKind, look: number, path: Seg
     stillS: 0,
     pauseS: 0,
     hazardsS: 0,
+    pressedS: 0,
     angerS: 0,
     barredS: 0,
     isAngry: false,
@@ -677,7 +680,7 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     const { path, spec } = car;
     const laneSpeed = path.kind === 'lane' ? path.speedMps : path.to.speedMps;
     // Above the pace of a bicycle even a car in a hurry stays inside what the bend allows.
-    const wantMps = laneSpeed * spec.pace * (car.hurried ? 1.15 : 1);
+    const wantMps = laneSpeed * spec.pace * (car.hurried || car.pressedS > 0 ? 1.15 : 1);
     let accel = spec.accelMps2 * (1 - (car.speedMps / wantMps) ** 4);
     accel = Math.min(accel, limitAhead(car, wantMps));
     let blockedBy: BlockedBy = null;
@@ -1776,6 +1779,7 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
       for (const car of cars) {
         car.pauseS = Math.max(0, car.pauseS - deltaS);
         car.hazardsS = Math.max(0, car.hazardsS - deltaS);
+        car.pressedS = Math.max(0, car.pressedS - deltaS);
         if (car.loose !== null) {
           car.speedMps = 0;
           slide(car, car.loose, deltaS);

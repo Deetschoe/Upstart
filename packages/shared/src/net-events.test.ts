@@ -7,6 +7,7 @@ import {
   isClientEventMessage,
   isGameEvent,
   isGameEventEnvelope,
+  isHornEvent,
   isSwingEvent,
   NET_CHAT_RATE_LIMIT,
   NET_CHAT_RATE_WINDOW_MS,
@@ -46,6 +47,17 @@ describe('isSwingEvent', () => {
     expect(isSwingEvent({ kind: 'swing', clip: 7 })).toBe(false);
     expect(isSwingEvent({ kind: 'punch', clip: 'punch' })).toBe(false);
     expect(isSwingEvent(null)).toBe(false);
+  });
+});
+
+describe('isHornEvent', () => {
+  it('is on or off, and nothing in between', () => {
+    expect(isHornEvent({ kind: 'horn', isOn: true })).toBe(true);
+    expect(isHornEvent({ kind: 'horn', isOn: false })).toBe(true);
+    expect(isHornEvent({ kind: 'horn' })).toBe(false);
+    expect(isHornEvent({ kind: 'horn', isOn: 1 })).toBe(false);
+    expect(isHornEvent({ kind: 'swing', isOn: true })).toBe(false);
+    expect(isHornEvent(null)).toBe(false);
   });
 });
 

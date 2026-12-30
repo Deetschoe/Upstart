@@ -148,6 +148,27 @@ function answerOf(who: Walker): Gesture | null {
   }
 }
 
+/** With their hands free, for as long as the horn has their attention. */
+function heedGesture(who: Walker): Gesture {
+  const { heed } = who;
+  if (heed === null || heed.isGoing) return 'none';
+  switch (heed.act) {
+    case 'wave':
+      return 'wave';
+    case 'aside':
+      return who.seed < 0.5 ? 'shrug' : 'hands-on-hips';
+    case 'shrug':
+      return 'shrug';
+    case 'comeUp':
+      return heed.lookS > 2.2 ? 'furious' : 'arms-crossed';
+    case 'inspect':
+      // A hand over their eyes.
+      return 'look-up';
+    default:
+      return 'none';
+  }
+}
+
 function gestureOf(who: Walker, scenery: Scenery): Gesture {
   if (isFloored(who)) return 'none';
   const startled = who.doing === 'fuming' || who.doing === 'dodge' || who.doing === 'flinch';
@@ -161,6 +182,8 @@ function gestureOf(who: Walker, scenery: Scenery): Gesture {
       return who.hurtBy === 'punch' ? 'none' : 'shield';
     case 'dodge':
       return 'shield';
+    case 'heed':
+      return heedGesture(who);
     case 'hunt':
     case 'swing':
     case 'flee':
@@ -497,16 +520,17 @@ export function createCrowd(
     if (distance > FACE_M) return;
     let look = 0;
     let nod = 0;
-    if (poser.gesture === 'phone') nod = 0.42;
+    const isAlert = who.alertS > 0;
+    if (poser.gesture === 'phone' && !isAlert) nod = 0.42;
     else if (who.doing === 'chat' && who.partner !== null) nod = 0;
-    else if (poser.gesture === 'look-up') nod = -0.4;
+    else if (poser.gesture === 'look-up' && who.doing !== 'heed') nod = -0.4;
     else if (poser.gesture === 'carry' && who.person?.with === 'clipboard') nod = 0.2;
     else if (poser.gesture === 'photograph') nod = 0;
     else if (!isFloored(who)) {
       const dx = scenery.playerX - who.x;
       const dz = scenery.playerZ - who.z;
       const off = angleTo(who.headingRad, Math.atan2(dx, dz));
-      if (Math.hypot(dx, dz) < LOOK_M && Math.abs(off) < 1.9) {
+      if ((isAlert || Math.hypot(dx, dz) < LOOK_M) && Math.abs(off) < 1.9) {
         look = MathUtils.clamp(off, -MAX_LOOK_RAD, MAX_LOOK_RAD);
       }
       if (poser.seated) nod = -0.18;

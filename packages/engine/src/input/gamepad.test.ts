@@ -15,7 +15,7 @@ import {
   type PadState,
 } from './gamepad.js';
 import { STILL_INTENT } from './keyboard.js';
-import { CHORD_MS, STICK_TAP_MS } from './stick-chord.js';
+import { CHORD_MS, LEFT_WAIT_MS, STICK_TAP_MS } from './stick-chord.js';
 
 function state(buttons: Record<number, number> = {}, axes: number[] = [0, 0, 0, 0]): PadState {
   return { axes, buttons: Array.from({ length: 18 }, (_, index) => buttons[index] ?? 0) };
@@ -556,6 +556,72 @@ describe('createGamepad', () => {
     expect(() => {
       bare.rumble(1, 1, 100);
     }).not.toThrow();
+  });
+});
+
+describe('the horn', () => {
+  function driver() {
+    let atMs = 0;
+    let buttons: Record<number, number> = {};
+    const pad = createGamepad(
+      () => [device({}, buttons)],
+      () => atMs,
+    );
+    const step = (held: Record<number, number>, ms: number, context: PadContext = 'driving') => {
+      buttons = held;
+      atMs += ms;
+      return pad.sample(context).intent.hornHeld;
+    };
+    step({}, 16);
+    return step;
+  }
+
+  it('sounds for as long as L3 is held at the wheel, and nowhere else', () => {
+    const step = driver();
+    step({ 10: 1 }, 16);
+    expect(step({ 10: 1 }, LEFT_WAIT_MS)).toBe(true);
+    expect(step({ 10: 1 }, 3000)).toBe(true);
+    expect(step({}, 16)).toBe(false);
+    step({}, 16, 'onFoot');
+    step({ 10: 1 }, 16, 'onFoot');
+    expect(step({ 10: 1 }, 500, 'onFoot')).toBe(false);
+  });
+
+  it('makes a short beep of the shortest tap', () => {
+    const step = driver();
+    expect(step({ 10: 1 }, 16)).toBe(false);
+    expect(step({}, 16)).toBe(true);
+    expect(step({}, 16)).toBe(false);
+  });
+
+  it.each([
+    ['R3 a moment later', [{ 10: 1 }, { 10: 1, 11: 1 }]],
+    ['R3 first', [{ 11: 1 }, { 10: 1, 11: 1 }]],
+  ])('leaves L3 and R3 together to the pair: %s', (_, presses) => {
+    const step = driver();
+    for (const held of presses) expect(step(held, 30)).toBe(false);
+    expect(step({ 10: 1, 11: 1 }, 400)).toBe(false);
+    // One thumb is always up before the other, and that is not a horn either.
+    expect(step({ 10: 1 }, 30)).toBe(false);
+    expect(step({ 10: 1 }, 400)).toBe(false);
+    expect(step({}, 16)).toBe(false);
+    step({ 10: 1 }, 16);
+    expect(step({ 10: 1 }, LEFT_WAIT_MS)).toBe(true);
+  });
+
+  it('stays quiet for a sprint that ends in the driving seat', () => {
+    const step = driver();
+    step({ 10: 1 }, 16, 'onFoot');
+    expect(step({ 10: 1 }, 30)).toBe(false);
+    expect(step({ 10: 1 }, 500)).toBe(false);
+    expect(step({}, 16)).toBe(false);
+  });
+
+  it('reaches the wheel from either device', () => {
+    const pressed = { ...STILL_INTENT, hornHeld: true };
+    const steering = { ...STILL_INTENT, x: 1 };
+    expect(mergeIntents(pressed, steering).hornHeld).toBe(true);
+    expect(mergeIntents(steering, pressed).hornHeld).toBe(true);
   });
 });
 

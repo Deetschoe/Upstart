@@ -28,6 +28,7 @@ import {
   WebGLRenderer,
 } from 'three';
 
+import { hornOf, type HornKind } from '../audio/car-horn.js';
 import { withEventSounds } from '../audio/event-sounds.js';
 import { createHandbrakeSound, type HandbrakeSound } from '../audio/handbrake-sound.js';
 import type { CueName } from '../audio/cues.js';
@@ -255,6 +256,8 @@ import {
   WHEELSPIN_FULL_MPS,
   drunkTuning,
 } from '../vehicle/vehicle-math.js';
+import { createFriendHorns } from '../vehicle/friend-horns.js';
+import { createHorn, type Hooter } from '../vehicle/horn.js';
 import { createLoan, HOPPED_OFF_INPUT, type Loan, type LoanedRide } from '../vehicle/loaned.js';
 import { createRiderPose } from '../vehicle/rider-pose.js';
 import { createRoadSurface } from '../vehicle/road-surface.js';
@@ -494,6 +497,15 @@ export interface Runtime {
    * @returns An unsubscribe function.
    */
   onSwing(listener: (clip: SwingClip) => void): () => void;
+  /**
+   * Fires when the horn of what the player drives starts, and when it is let go of. For friends
+   * in the same city, who hear it from where that car is.
+   *
+   * @returns An unsubscribe function.
+   */
+  onHorn(listener: (kind: HornKind, isOn: boolean) => void): () => void;
+  /** A friend's horn starts, or is let go of. */
+  friendHorn(playerId: PlayerId, isOn: boolean): void;
   /**
    * Fires when a contact frame lands on a *remote player* — the nearest qualifying target
    * under the shared reach-and-arc rule, beating any bag standing further away. The shell
@@ -1982,6 +1994,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // exactly what the throw-detaches path below does.
   const frameListeners = new Set<(deltaS: number) => void>();
   const swingListeners = new Set<(clip: SwingClip) => void>();
+  const hornListeners = new Set<(kind: HornKind, isOn: boolean) => void>();
   const playerHitListeners = new Set<(targetId: PlayerId) => void>();
   const selfDamageListeners = new Set<(amount: number) => void>();
 
@@ -4360,6 +4373,35 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     ...(friendRides === null ? {} : { friendCars: friendRides }),
   };
 
+  const horn = createHorn(
+    mixer,
+    (honk) => layers?.hear(honk),
+    (kind, isOn) => {
+      for (const listener of hornListeners) listener(kind, isOn);
+    },
+  );
+
+  const hearing = { x: 0, z: 0, forwardX: 0, forwardZ: 1 };
+  const friendHorns = createFriendHorns(
+    (kind, gain, pan) => mixer.holdHorn(kind, gain, pan),
+    (playerId) => friendRides?.rideOf(playerId) ?? null,
+  );
+
+  /** What the player has a horn in front of them in. After `stepLayers`, which places it. */
+  function hooter(): Hooter | null {
+    const { ride } = layerFrame;
+    if (ride === null || health <= 0) return null;
+    return {
+      kind: ride.kind === 'bike' ? 'cyclist' : hornOf(loan?.ride.looks?.kind),
+      x: ride.x,
+      z: ride.z,
+      headingRad: ride.headingRad,
+      speedMps: ride.speedMps,
+      noseM:
+        loan?.ride.halfLengthM ?? (ride.kind === 'bike' ? OWN_BIKE_SIZE : OWN_CAR_SIZE).halfLengthM,
+    };
+  }
+
   function stepLayers(deltaS: number): void {
     layerFrame.deltaS = deltaS;
     layerFrame.elapsedS = slowTime.worldS;
@@ -5670,6 +5712,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     mapTrip.step(deltaS);
     loan?.report();
     stepLayers(worldDeltaS);
+    horn.step(intent.hornHeld && !layerFrame.held && !layersBusy(), hooter(), deltaS);
+    hearing.x = layerPlayer.x;
+    hearing.z = layerPlayer.z;
+    hearing.forwardX = layerFrame.forwardX;
+    hearing.forwardZ = layerFrame.forwardZ;
+    friendHorns.update(deltaS, hearing);
     const shortcut = shortcutHere();
     if (skipHold.step(shortcut !== null, intent.skipHeld, deltaS) && shortcut !== null) {
       void skipDrive(shortcut);
@@ -6169,10 +6217,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       return `${key('WASD')}Move ${key('Scroll')}Zoom ${key('Right drag')}Turn ${key('/build off')}Leave`;
     }
     if (mode === 'driving') {
+      const hornKey = key(held?.leftStickPress ?? 'H');
       if (riding === 'bike') {
-        return held === null
-          ? `${key('W')}${picture('bike', 'pedal')} ${key('S')}${picture('brake', 'brake')} ${key(useKey)}${picture('leave', 'hop off')}`
-          : `${key(held.rightTrigger)}${picture('bike', 'pedal')} ${key(held.leftTrigger)}${picture('brake', 'brake')} ${key(useKey)}${picture('leave', 'hop off')}`;
+        const bell = `${hornKey}${picture(horn.isSounding ? 'bellRinging' : 'bell', 'bell')}`;
+        return `${key(held?.rightTrigger ?? 'W')}${picture('bike', 'pedal')} ${key(held?.leftTrigger ?? 'S')}${picture('brake', 'brake')} ${bell} ${key(useKey)}${picture('leave', 'hop off')}`;
       }
       const boostKey = `${key(held?.east ?? 'Space')}${picture('boost', 'boost')}`;
       const shortcut = shortcutHere();
@@ -6185,7 +6233,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // The offer takes the handbrake's place, so that the line stays one line.
       const rest =
         skip === null
-          ? `${key(held?.south ?? 'Shift')}${picture('brake', 'handbrake')} ${leave}`
+          ? `${key(held?.south ?? 'Shift')}${picture('brake', 'handbrake')} ${hornKey}${picture(horn.isSounding ? 'carHornSounding' : 'carHorn', 'horn')} ${leave}`
           : `${leave} ${skip}`;
       // The meter is something the player is spending, and nothing else on the screen or in the
       // engine's note carries it, so the prompt line is the gauge.
@@ -6465,6 +6513,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       };
     },
 
+    onHorn(listener: (kind: HornKind, isOn: boolean) => void): () => void {
+      hornListeners.add(listener);
+      return () => {
+        hornListeners.delete(listener);
+      };
+    },
+
+    friendHorn(playerId: PlayerId, isOn: boolean): void {
+      friendHorns.set(playerId, isOn);
+    },
+
     onSwing(listener: (clip: SwingClip) => void): () => void {
       swingListeners.add(listener);
       return () => {
@@ -6601,6 +6660,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       document.removeEventListener('pointerlockchange', onPointerLockChange);
       frameListeners.clear();
       swingListeners.clear();
+      hornListeners.clear();
+      friendHorns.silence();
       playerHitListeners.clear();
       selfDamageListeners.clear();
       remotePlayers.dispose();

@@ -197,6 +197,20 @@ export function isSwingEvent(value: unknown): value is SwingEvent {
 }
 
 /**
+ * The sender's horn starts, or is let go of. Which horn that is, everybody knows from what the
+ * sender drives. Whoever does not know the event ignores it.
+ */
+export interface HornEvent extends GameEvent {
+  readonly kind: 'horn';
+  readonly isOn: boolean;
+}
+
+export function isHornEvent(value: unknown): value is HornEvent {
+  if (!isRecord(value)) return false;
+  return value['kind'] === 'horn' && typeof value['isOn'] === 'boolean';
+}
+
+/**
  * C → S. No `seq` and no `senderId` — the server owns both. A client that includes
  * either anyway is ignored on those fields: the relay stamps identity from the socket,
  * exactly as it does for snapshots.

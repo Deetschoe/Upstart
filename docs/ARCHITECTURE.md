@@ -154,6 +154,8 @@ never imports the runtime, and the runtime never learns what a layer is about.
 - `createLayerStack` asks the layers in the order of the table and the first answer wins, for the
   prompt, the interact button, the use button and a punch. So a person beside a shop door is talked
   to before the door is opened, and all of them come before getting into the player's own car.
+- `hear(honk)` goes to every layer, whoever answers: once when the player's horn starts and every 1.2 s
+  while it is held. It is an event with a place, so whoever reacts looks round once and not every frame.
 - Layers add walls with `collectBlockers` and things that move with `collectMovers`. The camera
   ignores the second kind.
 - A `Room` replaces the ground and the walls while the player is in it. Its `armClear` says how far the
@@ -992,6 +994,8 @@ pause, Invite, and open the link in another window.
   given the id next. Both hosts run the same room. A client without it ignores the event, and a server
   without it drops it, so the rooms are deployed before, or with, the page.
 - Time cannot be slowed in Online Mode (`maySlowTime`), so nothing on the wire has to know about it.
+- A horn is a `horn` event, on or off. Which horn it is follows from what the friend drives, and it stops by
+  itself after 6 s (`vehicle/friend-horns.ts`). Here too, an old client ignores it and an old server drops it.
 - `runtime.company` is "connected"; a server that owns the cars is a different thing. Taking a car,
   travelling and jobs ask for the second one only.
 - Opening a link passes the Online Mode lock for that visit and writes nothing to the save.

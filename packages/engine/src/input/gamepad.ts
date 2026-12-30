@@ -323,6 +323,7 @@ function freshDirection(state: PadState, previous: PadState): MenuDirection | nu
  * while the direction is held, which takes a clock and so cannot be decided here.
  * @param click What R3 amounts to, for the same reason. Without a clock it is nothing yet.
  * @param create What Create amounts to. Without a clock every press of it is a tap.
+ * @param horn Whether L3 is the horn. Without a clock it is for as long as R3 is up.
  */
 export function mapPad(
   state: PadState,
@@ -332,6 +333,7 @@ export function mapPad(
   menuStep: MenuDirection | null = freshDirection(state, previous),
   click: StickClick = 'none',
   create: CreatePress = isHeld(state, CREATE) && !isHeld(previous, CREATE) ? 'tap' : 'none',
+  horn = isHeld(state, LEFT_STICK) && !isHeld(state, RIGHT_STICK),
 ): PadFrame {
   const value = (index: number): number => state.buttons[index] ?? 0;
   const down = (index: number): boolean => isHeld(state, index);
@@ -344,6 +346,7 @@ export function mapPad(
   const active =
     // The frame a tap is let go has nothing down, and is the frame the tap happens on.
     next ||
+    horn ||
     create !== 'none' ||
     left.x !== 0 ||
     left.y !== 0 ||
@@ -400,6 +403,7 @@ export function mapPad(
         sprintHeld: down(SOUTH) || down(RIGHT_SHOULDER),
         lookBackHeld,
         skipHeld: down(LEFT_SHOULDER),
+        hornHeld: horn,
         bothPedals: bothPedals(trigger(value(RIGHT_TRIGGER)), trigger(value(LEFT_TRIGGER))),
         edges: {
           ...STILL_INTENT.edges,
@@ -499,6 +503,7 @@ export function mergeIntents(keys: MoveIntent, pad: MoveIntent): MoveIntent {
     descendHeld: keys.descendHeld || pad.descendHeld,
     lookBackHeld: keys.lookBackHeld || pad.lookBackHeld,
     skipHeld: keys.skipHeld || pad.skipHeld,
+    hornHeld: keys.hornHeld || pad.hornHeld,
     focusHeld: keys.focusHeld || pad.focusHeld,
     bothPedals: Math.max(keys.bothPedals, pad.bothPedals),
     edges,
@@ -772,6 +777,7 @@ export function createGamepad(
         menuStep,
         pressed.right,
         readCreate(state, before, context),
+        pressed.left,
       );
       if (!pressed.both) return frame;
       const { intent } = frame;

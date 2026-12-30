@@ -6,6 +6,7 @@ import type { StagedPerson } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
 import { STRANGER_VOICE } from './chatter.js';
 import { createBout, type Bout } from './fight.js';
+import type { Heed } from './heed.js';
 import type { Idle, Person, Voice } from './person.js';
 import type { Injury } from './talk.js';
 import type { Tumble } from './tumble.js';
@@ -32,7 +33,9 @@ export type Doing =
   | 'swing'
   | 'flee'
   /** In uniform, and wherever whoever sent them wants them. */
-  | 'duty';
+  | 'duty'
+  /** Taken up with a horn. What they are doing about it is in `heed`. */
+  | 'heed';
 
 /** Somewhere to be: a post on the pavement, or where a story step put them. */
 export interface Spot {
@@ -106,6 +109,12 @@ export interface Walker {
   /** Their answer to something the player said, and for how much longer it shows. */
   signal: Answer | null;
   signalS: number;
+
+  /** How annoyed the player's horn has made them, in seconds that run off by themselves. */
+  noiseS: number;
+  /** Has their head turned to the player, from further off than they would bother otherwise. */
+  alertS: number;
+  heed: Heed | null;
 
   /** Walls near them, and where they were looked up. */
   walls: readonly Blocker[];
@@ -184,6 +193,9 @@ export function createWalker(
     waveS: 0,
     signal: null,
     signalS: 0,
+    noiseS: 0,
+    alertS: 0,
+    heed: null,
     walls: [],
     wallsX: Infinity,
     wallsZ: Infinity,

@@ -35,6 +35,7 @@ import {
   isPingMessage,
   isPresenceMessage,
   isRenewRoomMessage,
+  isHornEvent,
   isSwingEvent,
   isVoiceSignalMessage,
   parseRoomCode,
@@ -48,6 +49,7 @@ import {
   type PlainLook,
   type PlayerId,
   type RosterEntry,
+  type HornEvent,
   type SwingEvent,
 } from '@upstart/shared';
 
@@ -330,7 +332,7 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
   }
 
   function onEvent(guest: Guest, friend: SavedFriend, event: GameEvent, chat: Limit): void {
-    let said: ChatEvent | DirectEvent | SwingEvent;
+    let said: ChatEvent | DirectEvent | HornEvent | SwingEvent;
     let to: readonly Guest[] = inside().map(({ guest: other }) => other);
     /** Whatever became of it is only for whoever sent it. */
     const answer = (kind: 'chat_refused' | 'direct_lost'): void => {
@@ -357,6 +359,8 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
       } else said = { kind: 'chat', text };
     } else if (isSwingEvent(event)) {
       said = { kind: 'swing', clip: event.clip };
+    } else if (isHornEvent(event)) {
+      said = { kind: 'horn', isOn: event.isOn };
     } else return;
     seq += 1;
     const envelope = JSON.stringify({

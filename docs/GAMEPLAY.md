@@ -85,6 +85,7 @@ Until somebody is invited there is no connection at all.
 | `E`       | **Do what the prompt says**: talk, enter, buy, ride, get in / out. Otherwise **use** the selected item     |
 | `G` / `H` | **Say hello** / something cheeky to whoever is ahead. Hold the right mouse button to pick them first       |
 | `G`       | Driving, held: **skip the rest of the freeway**, when the line at the bottom offers it — see _The airport_ |
+| `H`       | Driving: the **horn**, for as long as it is held. The bell on a bicycle — see _The horn_                   |
 | `Tab`     | **Inventory.** Twenty-two slots, crafting, and your own character                                          |
 | `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it                                                 |
 | `/`       | Chat, with the slash already typed. Straight to a command                                                  |
@@ -123,7 +124,7 @@ pad in use, and go back to keys at the next key press.
 | R2                  | Punch. Hold for the combo          | Rise                       | Accelerate, analogue                                                 |
 | L2                  | **Focus** on somebody, held        | Descend                    | Brake and reverse, analogue                                          |
 | R2 and L2 together  | —                                  | —                          | **Burnout**, or **drift**                                            |
-| L3                  | Sprint until the stick is released | —                          | —                                                                    |
+| L3                  | Sprint until the stick is released | —                          | **Horn**, held. The bell on a bicycle                                |
 | L1, R1              | Previous / next slot, or the phone | The same                   | R1 is the handbrake too. L1 held: **skip the freeway**, when offered |
 | D-pad left / right  | Previous / next building           | Previous / next building   | —                                                                    |
 | D-pad up / down     | Place / turn a building            | Place / turn a building    | Down: inventory                                                      |
@@ -2379,6 +2380,26 @@ hear it, and feel it if you sit in it, but it costs no health.
   (`traffic/standing.ts`). A driver has nine tries, and after two drivers have failed it stays put.
 - With others in the world nothing is pushed, and neither is a vehicle a chapter has locked. The hook is
   `WorldHost.push`.
+
+**The horn** (`vehicle/horn.ts`): a tap is a short beep, holding it is a long one, and every kind of
+vehicle has its own. The small horn at the bottom left lights up while it sounds. A honk counts once
+when it starts and again every 1.2 s, and the city within 24 m answers:
+
+- People turn round, jump, shrug, wave or have a word to say, never the same one twice in a row and at
+  most three of them at a time (`people/honk.ts`, `people/heed.ts`). Whoever is in front of the car steps
+  aside. Whoever is on the crossing trots over the rest of it.
+- It adds up. After about three in a row they are cross, and the hot-tempered ones come to the window, two
+  at most. Drive off and they wave a fist. It runs off by itself.
+- Whoever keeps a post out of doors starts, and may walk up to 7 m to see what it was. Then they go back.
+  Somebody with something to tell you stays where they are, and so does anybody in a chair, a room or
+  behind a counter: those only look up.
+- An officer looks, and then says so. Honking is never a crime and never starts a fight.
+- The driver in front gets a move on, gets annoyed and often honks back, but never rams anybody because of
+  it. A Waymore only puts its hazard lights on. (`traffic/honked.ts`)
+- Pigeons and gulls go up, dogs bark, and along the piers the sea lions answer.
+- In Online Mode friends hear it from your car. Nobody but you sees what your city makes of it.
+
+A bell is a request: it carries 11 m, and makes nobody cross in a hurry.
 
 **Nobody waits for ever.** After about seven seconds a car goes round somebody standing in the road, and
 sooner round something parked. Cars that meet beside it make room towards the kerb. One that has stood

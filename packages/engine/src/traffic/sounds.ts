@@ -1,5 +1,6 @@
 /** Traffic you can hear: the two nearest engines, and horns. All of it quieter than the player. */
 
+import { HORN_VOICES } from '../audio/car-horn.js';
 import type { Mixer, Sound } from '../audio/mixer.js';
 import { createTaxiHum } from '../audio/taxi-hum.js';
 import type { Car } from './driving.js';
@@ -20,17 +21,6 @@ const PITCH: Readonly<Record<VehicleKind, number>> = Object.freeze({
   bus: 0.56,
   cyclist: 0,
   police: 1.06,
-});
-const HORN_HZ: Readonly<Record<VehicleKind, number>> = Object.freeze({
-  waymore: 523,
-  sedan: 415,
-  hatch: 466,
-  pickup: 349,
-  van: 370,
-  truck: 220,
-  bus: 233,
-  cyclist: 1568,
-  police: 415,
 });
 
 /** 1 beside it, 0 at the edge of earshot. */
@@ -147,7 +137,7 @@ export function createTrafficSounds(mixer: Mixer): TrafficSounds {
       const isBell = car.kind === 'cyclist';
       if (isBell && mixer.cue(Math.random() < 0.75 ? 'bikeBell' : 'bikeHorn', { at: car })) return;
       mixer.horn({
-        hz: HORN_HZ[car.kind],
+        hz: HORN_VOICES[car.kind].hz,
         gain: isBell ? gain * 0.7 : gain,
         // Two small apologetic ones from the robot, one long one from everybody else.
         beeps: car.kind === 'waymore' || isBell ? 2 : 1,

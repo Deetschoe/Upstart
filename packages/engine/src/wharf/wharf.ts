@@ -56,6 +56,8 @@ const HALL_Y = -400;
 const LENGTH_M = 75;
 /** Whoever walks farther than this up and down is drawn with others who do. */
 const FAR_WALK_M = 90;
+/** Sound carries over water: a horn on the street along the piers wakes the floats. */
+const HORN_WAKES_M = 120;
 /** The white keys, for stairs that are a keyboard. */
 const SCALE = Object.freeze([0, 2, 4, 5, 7, 9, 11]);
 
@@ -258,6 +260,7 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
     },
     offer: (now) =>
       climb !== null ? out : (carousel.offer(now) ?? bigWheel.offer(now) ?? stalls(now)),
+    hear: (x, z) => lions.herd.startle(x, z, HORN_WAKES_M),
     step(now): void {
       feetY = now.y;
       climbS -= now.deltaS;

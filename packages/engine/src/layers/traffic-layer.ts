@@ -38,6 +38,7 @@ import {
   type LaneGraph,
   type Light,
 } from '../traffic/lanes.js';
+import { createHonked } from '../traffic/honked.js';
 import { createKerb } from '../traffic/kerb.js';
 import { createPosts, MOST_POSTS, type Posts } from '../traffic/posts.js';
 import { createRide } from '../traffic/ride.js';
@@ -530,6 +531,9 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     return true;
   }
 
+  /** Drivers taking the player's own horn personally. */
+  const honked = createHonked(Math.random);
+
   function grumble(drive: Drive): void {
     for (const car of drive.cars) {
       if (car.loose !== null || car.pauseS > 0 || car === taxi.car) continue;
@@ -876,6 +880,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
         bump(frame, fleet, deltaS);
         hail(frame, fleet, deltaS);
         grumble(fleet);
+        honked.update(deltaS, (car) => void honk(car, 0.5));
       }
       if (deltaS > 0) {
         taking.update(frame, fleet, isOnFoot(frame) && !taxi.busy, deltaS, watcher.sees);
@@ -940,6 +945,11 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
         return true;
       }
       return false;
+    },
+
+    hear(noise): void {
+      if (streets === null || isIndoors()) return;
+      honked.hear(noise, streets.drive.cars, keep);
     },
 
     vacate(): void {

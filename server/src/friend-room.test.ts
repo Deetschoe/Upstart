@@ -141,6 +141,17 @@ describe('a room of friends', () => {
     expect(ana.last('event')?.['event']).toEqual({ kind: 'chat', text: 'hey you' });
   });
 
+  it('passes on a horn, and nothing that was sent along with it', () => {
+    const { enter } = open();
+    const ana = enter('Ana');
+    const bo = enter('Bo');
+    bo.say({ type: 'event', event: { kind: 'horn', isOn: true, extra: 1 } });
+    expect(ana.last('event')?.['event']).toEqual({ kind: 'horn', isOn: true });
+    const before = ana.heard.length;
+    bo.say({ type: 'event', event: { kind: 'horn', isOn: 'yes' } });
+    expect(ana.heard).toHaveLength(before);
+  });
+
   it('hands a line for one friend to that friend and back, and to nobody else', () => {
     const { enter } = open();
     const [ana, bo, cy] = ['Ana', 'Bo', 'Cy'].map((name) => enter(name));

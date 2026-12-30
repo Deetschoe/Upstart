@@ -101,4 +101,17 @@ describe('the sea lions of K-Dock', () => {
     });
     expect(most).toBeGreaterThan(before / 3);
   });
+
+  it('lift their heads at a horn on the street, and some of them answer it', () => {
+    const { herd } = herdOf(5);
+    live(herd, 20);
+    const asleep = herd.lions.filter(({ act, raft }) => raft >= 0 && act === 'sleep');
+    expect(asleep.length).toBeGreaterThan(3);
+    herd.startle(RAIL[0], RAIL[1], 2);
+    expect(asleep.every(({ act }) => act === 'sleep')).toBe(true);
+    herd.startle(RAIL[0], RAIL[1], 120);
+    expect(asleep.every(({ act }) => act === 'sit')).toBe(true);
+    herd.startle(RAIL[0], RAIL[1], 120);
+    expect(herd.lions.some(({ act }) => act === 'bark')).toBe(true);
+  });
 });

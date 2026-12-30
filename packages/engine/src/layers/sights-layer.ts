@@ -626,6 +626,9 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
       taken.run();
       return true;
     },
+    hear({ x, z, isBell }): void {
+      if (inside === null && !isBell) live?.yard?.hear?.(x, z);
+    },
     landAt(x, z): number | null {
       // A yard measures the city under it with `host.groundAt`, which comes back here.
       if (live === null || isMeasuring) return null;
