@@ -19,7 +19,7 @@ const AIRPORT_M = 640;
 export function createAirportLayer(host: WorldHost): WorldLayer {
   const ground = createGround();
   const peninsula = createPeninsula(ground, host.budget, host.materials);
-  const terminal = createTerminalView(host.budget, host.materials, host.mixer);
+  const terminal = createTerminalView(host);
   const visit = createVisit(host);
   const { lines } = ground.routes;
   const skip = createSkipWatch(ground.routes, () => !peninsula.state.hurry);
@@ -47,7 +47,7 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
       peninsula.update(world, x, z, frame.camera, host.scene);
       visit.update(frame);
       skip.update(frame);
-      terminal.update(frame.deltaS, world === 'city', x, z, visit.view);
+      terminal.update(frame, visit.view);
     },
     prompt: () => visit.prompt(),
     interact: () => visit.interact(),

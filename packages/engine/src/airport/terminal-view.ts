@@ -2,12 +2,13 @@
 
 import { InstancedMesh, Mesh, Object3D } from 'three';
 
-import type { Mixer } from '../audio/mixer.js';
-import type { MaterialRegistry } from '../render/materials.js';
-import type { SceneBudget } from '../render/scene-budget.js';
+import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
+import type { Building } from '../sights/scene.js';
+import type { Crowd } from '../wharf/crowd.js';
 
 import { boardsKey, drawBoards, drawInside } from './hall-mesh.js';
 import { SHUT } from './hall-plan.js';
+import { peopleOf } from './passengers.js';
 import { createPlanes, drawParked, type Planes } from './planes.js';
 import { Shape, SKIN } from './shape.js';
 import { drawLeaf, drawShell } from './shell-mesh.js';
@@ -50,7 +51,7 @@ export interface ViewState {
 }
 
 export interface TerminalView {
-  update(deltaS: number, inCity: boolean, x: number, z: number, state: ViewState): void;
+  update(frame: WorldFrame, state: ViewState): void;
   dispose(): void;
 }
 
@@ -60,13 +61,12 @@ interface Built {
   readonly glass: Mesh;
   inside: Mesh | null;
   work: Generator<void, Shape> | null;
+  people: Crowd | null;
+  arriving: Building<Crowd> | null;
 }
 
-export function createTerminalView(
-  budget: SceneBudget,
-  materials: MaterialRegistry,
-  mixer: Mixer,
-): TerminalView {
+export function createTerminalView(host: WorldHost): TerminalView {
+  const { budget, materials, mixer } = host;
   let work: Generator<void> | null = null;
   let yard: Mesh | null = null;
   let planes: Planes | null = null;
@@ -128,7 +128,7 @@ export function createTerminalView(
       shell.receiveShadow = true;
       shell.castShadow = true;
       const panes = still(`airport-glass-${terminal.id}`, glass, `${terminal.name}, glazing`, terminal, 'car-glass');
-      built.push({ terminal, shell, glass: panes, inside: null, work: null });
+      built.push({ terminal, shell, glass: panes, inside: null, work: null, people: null, arriving: null });
       yield;
     }
     leaves = many('airport-doors', drawLeaf, 2, 'sliding doors');
@@ -230,6 +230,30 @@ export function createTerminalView(
     } while (performance.now() < until);
   }
 
+  /** Once the inside stands, those in it. They leave with it. */
+  function letIn(one: Built, until: number): void {
+    if (one.inside === null || one.people !== null) return;
+    one.arriving ??= peopleOf(host, one.terminal);
+    do {
+      const step = one.arriving.next();
+      if (step.done !== true) continue;
+      one.arriving = null;
+      one.people = step.value;
+      for (const mesh of step.value.meshes) {
+        // Under a roof, where the sun throws nothing of theirs on the floor.
+        mesh.castShadow = false;
+        budget.addMergedStatic(mesh.name, mesh, `passengers, ${one.terminal.name}`);
+      }
+      return;
+    } while (performance.now() < until);
+  }
+
+  function sendOut(one: Built): void {
+    for (const mesh of one.people?.meshes ?? []) drop(mesh.name, mesh);
+    one.people = null;
+    one.arriving = null;
+  }
+
   function moveTrain(deltaS: number): void {
     if (cars === null) return;
     train.update(deltaS);
@@ -251,14 +275,17 @@ export function createTerminalView(
       if (mesh !== null) mesh.visible = false;
     }
     for (const one of built) {
-      for (const mesh of [one.shell, one.glass, one.inside]) {
+      for (const mesh of [one.shell, one.glass, one.inside, ...(one.people?.meshes ?? [])]) {
         if (mesh !== null) mesh.visible = false;
       }
     }
   }
 
   return {
-    update(deltaS, inCity, x, z, state) {
+    update(frame, state) {
+      const { deltaS } = frame;
+      const { x, z } = frame.player;
+      const inCity = frame.world === 'city';
       const far = Math.hypot(x - FRONT_X + 80, z - DOOR_Z);
       if (!inCity || far > BUILD_M) {
         if (shown) {
@@ -286,12 +313,20 @@ export function createTerminalView(
         if (gap > PUT_AWAY_M && one.inside !== null) {
           drop(`airport-hall-${one.terminal.id}`, one.inside);
           one.inside = null;
+          sendOut(one);
         }
       }
       if (next !== null) current = next;
       const isNear = next !== null;
-      if (next !== null) lookIn(next, until);
+      if (next !== null) {
+        lookIn(next, until);
+        letIn(next, until);
+      }
       for (const one of built) if (one.inside !== null) one.inside.visible = one === current && isNear;
+      for (const one of built) {
+        if (one === next) one.people?.step({ deltaS: frame.held ? 0 : deltaS, elapsedS: frame.elapsedS, camera: frame.camera, x, z });
+        else for (const mesh of one.people?.meshes ?? []) mesh.visible = false;
+      }
       setBoards(deltaS, state);
       if (boards !== null) boards.visible = isNear && current?.inside != null;
       for (const mesh of [bars, doors, leaves]) if (mesh !== null) mesh.visible = isNear;
@@ -320,6 +355,7 @@ export function createTerminalView(
         drop(`airport-shell-${one.terminal.id}`, one.shell);
         drop(`airport-glass-${one.terminal.id}`, one.glass);
         drop(`airport-hall-${one.terminal.id}`, one.inside);
+        sendOut(one);
       }
       for (const [id, mesh] of [
         ['airport-doors', leaves],

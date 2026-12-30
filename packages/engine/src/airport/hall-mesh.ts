@@ -12,6 +12,8 @@ import {
   ARCH, BACK_ROOMS, BELT, benchesOf, CAFE, CHECK, DESK_A, DESKS, gateDesk, KIOSKS, OPEN_DESK, pierShops, PODIUM,
   RIDE_STAND, ropesOf, SHOP_FRONTS, TUNNEL, type Rope,
 } from './hall-plan.js'; // prettier-ignore
+import { passengersOf } from './passengers.js';
+import { planeOf } from './planes.js';
 import { SKIN, type Shape } from './shape.js';
 import type { TerminalId } from './site.js';
 import {
@@ -352,6 +354,10 @@ export function* drawInside(t: Terminal): Generator<void, Shape> {
   });
   yield;
   for (const plan of benchesOf(t)) bench(shape, plan, manner.main);
+  for (const { a, b, hex } of passengersOf(t).bags) {
+    put(shape, a, 0.06, b, 0.26, 0.6, 0.42, hex, SKIN.sign, 0, true);
+    put(shape, a, 0.66, b, 0.04, 0.3, 0.24, STEEL);
+  }
   for (const run of ropesOf(t)) rope(shape, run);
   art(shape, t, manner);
   yield;
@@ -406,9 +412,14 @@ export function drawBoards(t: Terminal, skyMs: number, held: string | null): Sha
   );
   for (const g of t.gates) {
     const one = here.get(g.id);
-    if (one === undefined) continue;
     const back = headingOut(g) + Math.PI;
     const [sa, sb] = atGate(g, -0.4, SCREEN_SIDE);
+    if (one === undefined) {
+      const whose = planeOf(t, g) ?? airlinesOf(t.id)[0];
+      if (whose !== undefined) label(shape, whose.name.toUpperCase(), sa, SCREEN_Y + 0.95, sb, 0.3, back);
+      label(shape, 'NO DEPARTURES', sa, SCREEN_Y + 0.45, sb, 0.22, back, 0x7d868c);
+      continue;
+    }
     label(shape, one.flight.to.name.toUpperCase(), sa, SCREEN_Y + 1.25, sb, 0.4, back);
     label(shape, `${one.flight.code}  ${clockOf(one.atMin)}`, sa, SCREEN_Y + 0.75, sb, 0.26, back, 0xb9c4c8);
     label(shape, one.status, sa, SCREEN_Y + 0.2, sb, 0.32, back, INKS[one.status]);

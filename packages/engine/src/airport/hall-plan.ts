@@ -43,7 +43,7 @@ export const SHOP_FRONTS: readonly (readonly [a0: number, a1: number])[] = Objec
 
 const BENCH_HIGH = 0.95;
 /** Back to back rows in the hall and the lounge. */
-const HALL_BENCHES: readonly Box[] = Object.freeze([
+export const HALL_BENCHES: readonly Box[] = Object.freeze([
   box(8, 9.4, 15, 22, BENCH_HIGH),
   box(16, 17.4, 15, 22, BENCH_HIGH),
   box(72, 73.4, 17, 28, BENCH_HIGH),
