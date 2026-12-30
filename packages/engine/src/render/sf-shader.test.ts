@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { farMaterial } from '../bay/far-shader.js';
 import { CORNER_M } from '../world/sf-streets.js';
+import { SF_LAB_SURFACE } from './sf-lab-shader.js';
 import { SF_PARTS } from '../world/sf-parts.js';
 import { SF_GROUND_SURFACE } from './sf-ground-shader.js';
 import { AIR_MOST } from './sky-paint.js';
@@ -65,6 +66,7 @@ describe('withSfDetail', () => {
       streets: 'sfStreet(diffuseColor.rgb',
       land: 'sfLots(diffuseColor.rgb',
       places: 'sfGround(diffuseColor.rgb',
+      labs: 'sfLabs(diffuseColor.rgb',
     };
     const near = SF_PARTS.filter((part) => part !== 'distant');
     for (const part of near) {
@@ -101,6 +103,9 @@ describe('withSfDetail', () => {
     expect(sfPartOf(SF_SURFACE.road)).toBe('streets');
     expect(sfPartOf(SF_SURFACE.ground)).toBe('land');
     for (const kind of Object.values(SF_GROUND_SURFACE)) expect(sfPartOf(kind)).toBe('places');
+    for (const kind of Object.values(SF_LAB_SURFACE)) {
+      expect([sfPartOf(kind), sfPartOf(kind, 'far')]).toEqual(['labs', 'distant']);
+    }
   });
 
   it('draws all of a distant square in one go, but for the landmarks', () => {

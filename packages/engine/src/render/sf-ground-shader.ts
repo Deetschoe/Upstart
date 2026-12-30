@@ -65,6 +65,13 @@ bool sfHasYards(vec2 at) {
     && (at.x < 330.0 || at.x > 1010.0 || at.y < 1150.0 || at.y > 2180.0);
 }
 
+// Mission Bay, from King Street to Mariposa and from the freeway to the Bay. It is all new: what is
+// not a building, a park or a street there is pale paving with beds in it.
+bool sfCampus(vec2 at) {
+  return at.x + 1.13 * at.y > 2560.0 && at.y < 1628.0 && at.x < 2905.0
+    && at.x > 1922.0 + 0.342 * (at.y - 777.0) && at.x > 2062.0 + 0.62 * (at.y - 1186.0);
+}
+
 // How much of the land is meadow. The peninsula is one long one, see MEADOW in airport/chunk.ts, and
 // so is the ground district/mesh.ts lays round Dolores Park: the yards run out before either. The
 // pavements north of the park are put back on it by sfMission.
@@ -77,9 +84,34 @@ float sfMeadow(vec2 at) {
 `;
 
 export const SF_GROUND_GLSL = /* glsl */ `${SF_YARDS_GLSL}
+// Slabs a stride wide in bands of two greys, and every so often a bed of long grass with a kerb.
+void sfCampusGround(inout vec3 colour, vec2 at, float px) {
+  vec2 p = mat2(0.997, -0.078, 0.078, 0.997) * at;
+  float near = 1.0 - smoothstep(0.1, 0.5, px);
+  float mid = 1.0 - smoothstep(1.0, 4.0, px);
+  float broad = cityNoise(at * 0.13);
+  vec3 slabs = vec3(0.43, 0.405, 0.37) * (0.9 + 0.16 * broad);
+  slabs *= 1.0 - 0.17 * mid * stripes(p.y, 9.6, 2.4, px);
+  slabs *= 1.0 - 0.2 * near * max(stripes(p.x, 1.6, 0.03, px), stripes(p.y, 0.8, 0.03, px));
+  slabs *= 1.0 + 0.1 * near * (cityNoise(at * 14.0) - 0.5);
+  vec2 cell = floor(p / vec2(13.0, 9.6));
+  vec2 q = p - cell * vec2(13.0, 9.6);
+  float pick = cityHash(cell + 41.0);
+  float bed = step(0.46, pick) * box(q, vec2(1.4, 2.4), vec2(5.0 + 6.8 * fract(pick * 17.0), 7.6), vec2(px));
+  float kerb = step(0.46, pick) * box(q, vec2(1.2, 2.2), vec2(5.2 + 6.8 * fract(pick * 17.0), 7.8), vec2(px)) - bed;
+  float blades = cityNoise(vec2(at.x * 5.1, at.y * 2.3));
+  vec3 grass = mix(vec3(0.115, 0.2, 0.085), vec3(0.33, 0.34, 0.16), smoothstep(0.25, 0.85, mix(0.5, blades, near) * 0.7 + 0.3 * pick));
+  grass = mix(grass, vec3(0.34, 0.17, 0.3), near * step(0.8, fract(pick * 5.0)) * smoothstep(0.6, 0.75, cityNoise(at * 7.7 + 9.0)));
+  colour = mix(mix(slabs, vec3(0.5, 0.48, 0.45), kerb), grass, bed);
+}
+
 // The lots without a garden: tar in some, concrete in the rest, squared to the streets round them,
 // which south of Market run at half a right angle to the others.
 void sfLots(inout vec3 colour, vec2 at, float px) {
+  if (sfCampus(at)) {
+    sfCampusGround(colour, at, px);
+    return;
+  }
   float beyond = at.x + at.y;
   bool slant = beyond > 410.0 && beyond < 2700.0 && at.x - at.y > 150.0;
   vec2 p = (slant ? mat2(0.7071, -0.7071, 0.7071, 0.7071) : mat2(0.997, -0.078, 0.078, 0.997)) * at;
