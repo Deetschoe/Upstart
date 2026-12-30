@@ -439,13 +439,25 @@ interface Loop {
   readonly inside: MapPoint;
 }
 
+/** Simplified as far as asked, then this much of it, until nothing is left out. */
+const CAREFUL = [1, 0.5, 0.25, 0] as const;
+/** Cells. Less than this missing is a sliver along a line, and rounding. */
+const HOLE_CELLS = 0.05;
+
+function coveredBy({ pieces }: Pieces): number {
+  return pieces.reduce(
+    (sum, { triangles }) => triangles.reduce((all, [a, b, c]) => all + turnOf(a, b, c) / 2, sum),
+    0,
+  );
+}
+
 /**
- * Turns the cells of a square into triangles, a set for each region.
+ * Turns the cells of a square into triangles, a set for each region, with no hole between them.
  *
- * Follows the line round each region with the region on its left. Where three meet, or something
- * meets the edge of the square, is a fixed point; between those a line is simplified from the same
- * end whichever region asks, so that two neighbours share every corner. Changes along the edge of
- * the square on the other side of it are fixed points as well, for the same reason.
+ * A line that is made plainer can end up on the wrong side of another one that it runs beside. A
+ * region with such an outline comes apart into fewer triangles than it should, or too many, and the
+ * sea showed through the car parks of Mission Bay. The whole square is then taken more carefully, so
+ * that its regions still share every corner.
  */
 export function takeApart(
   square: Square,
@@ -454,6 +466,41 @@ export function takeApart(
   isFenced: (label: number, other: number) => boolean = () => false,
   /** How many times the slack a line between two regions has. The same whichever comes first. */
   looseness: (label: number, other: number) => number = () => 1,
+): Pieces {
+  let whole = 0;
+  for (let row = 0; row < square.rows; row += 1) {
+    for (let col = 0; col < square.cols; col += 1) {
+      whole += square.at(col, row) < 0 ? 0 : 1;
+    }
+  }
+  let best: Pieces | null = null;
+  let left = Infinity;
+  for (const care of CAREFUL) {
+    const pieces = takenApart(square, isWet, slack * care, isFenced, looseness);
+    const missing = Math.abs(coveredBy(pieces) - whole);
+    if (missing < left) {
+      [best, left] = [pieces, missing];
+    }
+    if (left < HOLE_CELLS) {
+      break;
+    }
+  }
+  return best!;
+}
+
+/**
+ *
+ * Follows the line round each region with the region on its left. Where three meet, or something
+ * meets the edge of the square, is a fixed point; between those a line is simplified from the same
+ * end whichever region asks, so that two neighbours share every corner. Changes along the edge of
+ * the square on the other side of it are fixed points as well, for the same reason.
+ */
+function takenApart(
+  square: Square,
+  isWet: (label: number) => boolean,
+  slack: number,
+  isFenced: (label: number, other: number) => boolean,
+  looseness: (label: number, other: number) => number,
 ): Pieces {
   const { cols, rows } = square;
   const inside = (col: number, row: number): number =>
