@@ -10,9 +10,9 @@ import type { CompanyRecord } from '@upstart/shared';
 
 import { frontOf } from './cast.js';
 import { doorOf, wantsInterview } from './hiring.js';
-import { ROLES, rolesAt, type RoleId } from './ladder.js';
+import { ROLES, rolesAt, wordsFor, type RoleId } from './ladder.js';
 import { isMet, missing } from './needs.js';
-import { ROLE_ICONS, withDisclaimer } from './phone.js';
+import { iconFor, withDisclaimer } from './phone.js';
 import type { CareerState } from './state.js';
 import { sentence, type World } from './world.js';
 
@@ -30,8 +30,8 @@ function offerOf(state: CareerState, world: World, company: CompanyRecord): Star
   const offer = (is: StartupOffer['state'], role: RoleId | null, text: string): StartupOffer => ({
     companyId: company.id,
     state: is,
-    role: role === null ? null : ROLES[role].title,
-    icon: role === null ? null : ROLE_ICONS[role],
+    role: role === null ? null : wordsFor(company, role).title,
+    icon: role === null ? null : iconFor(company, role),
     payDollars: role === null ? 0 : ROLES[role].payDollars,
     text: withDisclaimer(text, company),
   });

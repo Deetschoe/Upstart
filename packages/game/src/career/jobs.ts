@@ -13,7 +13,7 @@ import { frontOf } from './cast.js';
 import { pick, roll, shuffled } from './chance.js';
 import { payFor, takePay } from './economy.js';
 import { closedNow } from './hiring.js';
-import { ROLE_IDS, ROLES, type RoleId } from './ladder.js';
+import { isLab, ROLE_IDS, ROLES, wordsFor, type RoleId } from './ladder.js';
 import { isMet, money } from './needs.js';
 import {
   afterShift,
@@ -40,8 +40,9 @@ import type {
 } from './work/types.js';
 import type { World } from './world.js';
 
-/** Everything there is to do, by kind. */
-export type WorkBook = { readonly [Kind in WorkKind]: readonly TemplateOf[Kind][] };
+type Shifts = { readonly [Kind in WorkKind]: readonly TemplateOf[Kind][] };
+/** Everything there is to do, by kind, and what there is instead where the desks are benches. */
+export type WorkBook = Shifts & { readonly lab?: Shifts };
 
 /** How far from the employer a delivery may go, and how near it had better not be. */
 export const FURTHEST_DROP_M = 900;
@@ -62,7 +63,7 @@ export function shiftAt(
   if (roleId === undefined || noWorkAt(state, company) !== null) return null;
   const role = ROLES[roleId];
   const kind = role.work[state.shifts % role.work.length] ?? 'courier';
-  const templates: readonly WorkTemplate[] = book[kind];
+  const templates: readonly WorkTemplate[] = (isLab(company) ? (book.lab ?? book) : book)[kind];
   const template = nextTemplate(state, templates, kind, role.level);
   if (!template) return null;
   const base = {
@@ -94,7 +95,7 @@ export function noWorkAt(state: CareerState, company: CompanyRecord): string | n
   if (closed !== null) return closed;
   return Object.hasOwn(state.jobs, company.id)
     ? null
-    : `None of these desks is yours. Ask ${frontOf(company).name} at the front.`;
+    : `None of these ${isLab(company) ? 'benches' : 'desks'} is yours. Ask ${frontOf(company).name} at the front.`;
 }
 
 /** So many different shifts there are at every level before one comes round again. */
@@ -205,7 +206,11 @@ export function settleShift(
   const pay = payFor(job.payDollars, score, result.finished);
   const { toDebt, owed } = takePay(before, pay);
 
-  let state = withMoney(before, pay, `${ROLES[roleId].title}, ${name}`);
+  let state = withMoney(
+    before,
+    pay,
+    `${(company ? wordsFor(company, roleId) : ROLES[roleId]).title}, ${name}`,
+  );
   if (toDebt > 0) state = withMoney({ ...state, owed }, -toDebt, 'Towards what you owe');
   const skill = SKILL_OF_WORK[job.kind];
   const by = reputationFor(score, result.finished);

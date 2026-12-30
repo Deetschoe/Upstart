@@ -221,5 +221,6 @@ describe('the published files', () => {
     expect(templateOf({ ...office, size: '1000+' }, 30)).toBe('tower');
     expect(templateOf({ ...office, size: '11-50' }, 3)).toBe('loft');
     expect(templateOf({ ...office, industry: 'Robotics', size: '11-50' }, 3)).toBe('lab');
+    expect(templateOf({ ...office, industry: 'Biotech', size: '11-50' }, 3)).toBe('wet-lab');
   });
 });

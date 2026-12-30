@@ -1,10 +1,12 @@
-/** A company's floor: one of five kinds of office, made its own by its record and its id. */
+/** A company's floor: one of six kinds of office, made its own by its record and its id. */
 
 import type { CompanyRecord } from '@upstart/shared';
 
 import { addLaptop, type RoomKit, type Spot } from '../places/room-kit.js';
 import { addShell } from '../places/rooms.js';
 import { dice } from '../places/sheet.js';
+import { armPose, buildArm } from './lab-arm.js';
+import { armSpot, benchTop, furnishLab, isLabExtra } from './lab-room.js';
 import {
   layoutOffice,
   NAME_WALL_M,
@@ -101,6 +103,10 @@ function desk(
       b.box(w / 2 - 0.17, 0.77, 0.12, 0.02, 0.36, 0.02, { hex: 0x2c2a2b });
       b.box(w / 2 - 0.24, 1.1, 0.08, 0.2, 0.06, 0.12, { hex: 0xffe3a0, glow: 1.25 });
     }
+    if (look.screen === 'bench') {
+      benchTop(b, look, { accent: how.accent, mine: how.mine, random });
+      return;
+    }
     if (look.screen === 'laptop' || how.mine) {
       b.at(0, 0.765, 0.02, Math.PI, () => {
         addLaptop(b, 0xc9d0d4, true);
@@ -145,6 +151,10 @@ function furnish(
   const { look, layout, accent, random } = how;
   const { width, depth, height } = layout.size;
   const choose = chooser(random);
+  if (isLabExtra(extra)) {
+    furnishLab(kit, extra, how);
+    return;
+  }
   switch (extra) {
     case 'lockers':
       for (let i = 0; i < 8; i += 1) {
@@ -372,6 +382,9 @@ export function buildOffice(company: CompanyRecord, origin: Origin, night: boole
   ] as const;
   return {
     ...finishRoom(kit, signs),
+    ...(look.extras.includes('robot-bench')
+      ? { moving: { geometry: buildArm(accent), at: armSpot(size.depth), pose: armPose } }
+      : {}),
     layout,
     workDesk,
     seats: nearest.slice(1),

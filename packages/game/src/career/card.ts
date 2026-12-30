@@ -10,9 +10,9 @@ import { weekDollars } from './economy.js';
 import { canFound, hoursBlocked } from './founder.js';
 import { bestJob } from './hiring.js';
 import { noWorkAt, shiftAt } from './jobs.js';
-import { ROLES } from './ladder.js';
+import { ROLES, wordsFor } from './ladder.js';
 import { missing, money } from './needs.js';
-import { advertised, practiceBlocked, type PhoneContext } from './phone.js';
+import { advertised, practiceBlocked, titleOf, type PhoneContext } from './phone.js';
 import { endingOf, isAtStage } from './business.js';
 import { openScenes, type Scene } from './scenes.js';
 import { isFreeWork, type CareerState } from './state.js';
@@ -63,7 +63,7 @@ function freeWorkCard(context: PhoneContext, lately: string | null): CareerCard 
         target: null,
       };
   return {
-    when: best ? ROLES[best.role].title : 'No job yet',
+    when: best ? titleOf(world, best) : 'No job yet',
     dollars: state.dollars,
     note: lately ?? nextLock(context),
     isNews: lately !== null,
@@ -133,7 +133,8 @@ function workGoal(context: PhoneContext): Goal | null {
       noHoursReason(context, company.id) === null,
   );
   if (step) {
-    const { title, payDollars } = ROLES[step.role];
+    const { title } = wordsFor(step.company, step.role);
+    const { payDollars } = ROLES[step.role];
     return {
       goal: `Ask ${frontOf(step.company).name} at ${step.company.name} about work: ${title}, ${money(payDollars)} a shift.`,
       short: `Ask ${frontOf(step.company).name}: ${title}, ${money(payDollars)}`,
@@ -240,6 +241,7 @@ function nextLock({ state, world }: PhoneContext): string | null {
     (opening) => opening.missing.length > 0 && !opening.interview,
   );
   if (!next) return null;
-  const { title, needs } = ROLES[next.role];
+  const { needs } = ROLES[next.role];
+  const { title } = wordsFor(next.company, next.role);
   return `Next, ${title}: ${missing(state, needs, world.nameOf)[0] ?? ''}`.trimEnd();
 }

@@ -371,6 +371,30 @@ describe('the companies of the city', () => {
     // A hundred rooms built for real, on a machine that may be busy with everything else.
   }, 30_000);
 
+  it('have a robot in a lab that works for as long as somebody is there', async () => {
+    const labs = CATALOGUE.companies.map((one) => ({ ...one, template: 'wet-lab' as const }));
+    const { step, press, stand, goUp, meshes } = createBench({
+      catalogue: () => Promise.resolve({ ...CATALOGUE, companies: labs }),
+      director: null,
+    });
+    step();
+    await settle();
+    step(10);
+    press();
+    expect(meshes.has('company-room-arm')).toBe(false);
+    goUp();
+    const arm = meshes.get('company-room-arm');
+    const before = arm?.rotation.y;
+    step(30);
+    expect(before).toBeDefined();
+    expect(arm?.rotation.y).not.toBe(before);
+    stand(0, 1);
+    press();
+    panels.last?.onGo(null);
+    step(40);
+    expect(meshes.has('company-room-arm')).toBe(false);
+  });
+
   it('have the people and the work of the director, and somebody to ask', async () => {
     const { director, state, heard, visited } = createDirector();
     const onWork = vi.fn();

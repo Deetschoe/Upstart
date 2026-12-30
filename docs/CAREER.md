@@ -63,6 +63,14 @@ always says what is missing.
 Reading changes (13 shifts), the support queue (11) and courier rounds (11). None repeats until all of
 its kind have been done. A drop is a real door within 900 m of the employer.
 
+## Labs
+
+A company with the template `wet-lab` is a life science company, about one in five. The steps of the
+ladder, their pay and their locks are the same, but `wordsFor` in `ladder.ts` gives them the names of a
+lab, from sample runner to research associate, and `work/lab-*.ts` has work, questions and
+rounds of its own. The shape of the save is as it was, with
+the same names for the steps, so what the summary in the menu calls the player is the ordinary name of the step.
+
 ## Story
 
 - **Act 1.** Arrival and the first weeks, different for each of the three first employers, up to the
@@ -121,8 +129,10 @@ company and says so once.
 
 `node pipeline/tools/run.mjs companies fetch|build|check` makes `content/companies/companies.json`, and
 `candidates.json` with every company considered, its rank and why it is in or out. Then
-`node scripts/places/place-companies.mjs` puts the doors on the drawn walls. A match is a candidate
-until something confirms it:
+`node scripts/places/place-companies.mjs` puts the doors on the drawn walls. At the end it
+lists every building without a door, why, whether it had one before, and which companies nobody can
+visit because of it; `--why` counts the reasons per wall. A match is a candidate until something
+confirms it:
 
 - **verified**: the company's own page, or another official one, names the address.
 - **likely**: registered there under the same name, in a fitting line of business.
@@ -136,6 +146,11 @@ until something confirms it:
 | DataSF land use `c5ge-t6pj`                       | parks and empty land  | CC0                                               |
 | `yc-oss.github.io/api`                            | names, size, activity | **No licence of its own.** See below              |
 | A company's own page                              | confirming an address | Read once. The link and the day are kept, no text |
+
+Life science companies are seldom in the public list of start-ups, so those are written by hand in
+`pipeline/src/companies/curated.json`, each with the page that names its address and the day it was
+read. Whoever moved, closed or could not be confirmed stands in the same file with the reason, so that
+nobody looks them up twice. Several share a house: it is one door and one lobby.
 
 **Before a commercial release:** Y Combinator's terms forbid scraping and commercial copying, and the
 public copy of its list gives no licence. Only bare facts are used here (name, city, size band,

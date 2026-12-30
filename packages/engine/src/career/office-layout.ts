@@ -93,7 +93,7 @@ export function layoutOffice(look: OfficeLook, wanted: number, random: () => num
   const loungeTable = { x: -side * 2.75, z: 2.4 };
   const inwards = side * (Math.PI / 2);
   return {
-    size: { width, depth: Math.max(9.5, backM + BEHIND_M), height: look.heightM },
+    size: { width, depth: Math.max(9.5, backM + (look.behindM ?? BEHIND_M)), height: look.heightM },
     side,
     desks,
     receptionDesk,

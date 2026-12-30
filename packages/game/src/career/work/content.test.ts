@@ -1,8 +1,19 @@
 import type { SupportTicket } from '@upstart/engine';
 import { describe, expect, it } from 'vitest';
 
-import { courierShifts, reviewShifts, supportShifts } from './index.js';
+import {
+  courierShifts as officeCourier,
+  labCourierShifts,
+  labReviewShifts,
+  labSupportShifts,
+  reviewShifts as officeReview,
+  supportShifts as officeSupport,
+} from './index.js';
 
+// A lab's shifts are held to the same rules, and nothing in them may be said anywhere else.
+const courierShifts = [...officeCourier, ...labCourierShifts];
+const reviewShifts = [...officeReview, ...labReviewShifts];
+const supportShifts = [...officeSupport, ...labSupportShifts];
 const all = [...reviewShifts, ...supportShifts, ...courierShifts];
 const tickets = supportShifts.flatMap((shift) => shift.tickets);
 const cards = reviewShifts.flatMap((shift) => shift.cards);
@@ -18,9 +29,9 @@ const bestAt = ({ answers }: SupportTicket): number =>
 describe('the shifts there are', () => {
   it('has enough of each kind, at the levels that kind is for', () => {
     for (const [shifts, least, most] of [
-      [reviewShifts, 2, 5],
-      [supportShifts, 2, 4],
-      [courierShifts, 1, 2],
+      [officeReview, 2, 5],
+      [officeSupport, 2, 4],
+      [officeCourier, 1, 2],
     ] as const) {
       expect(shifts.length).toBeGreaterThanOrEqual(10);
       const levels = new Set<number>(shifts.map(({ level }) => level));
@@ -30,6 +41,12 @@ describe('the shifts there are', () => {
       for (const level of levels) {
         expect(shifts.filter((shift) => shift.level === level).length).toBeGreaterThan(1);
       }
+    }
+  });
+
+  it('has five of each kind for a lab before one comes round again', () => {
+    for (const shifts of [labReviewShifts, labSupportShifts, labCourierShifts]) {
+      expect(shifts.length).toBeGreaterThanOrEqual(5);
     }
   });
 

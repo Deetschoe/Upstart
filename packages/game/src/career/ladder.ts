@@ -92,12 +92,36 @@ export const ROLES: Readonly<Record<RoleId, Role>> = Object.freeze({
   },
 });
 
+type Words = Pick<Role, 'title' | 'forWhat'>;
+
+/**
+ * The same ladder in a white coat. What a shift pays and what it takes to get it is the same as
+ * anywhere, so a save says `junior` and only the badge says what that is called here.
+ */
+const IN_A_LAB: Readonly<Record<RoleId, Words>> = Object.freeze({
+  errands: { title: 'Sample runner', forWhat: 'somebody to carry samples' },
+  support: { title: 'Lab coordinator', forWhat: 'somebody to run the lab desk' },
+  trial: { title: 'Lab assistant', forWhat: 'a pair of steady hands' },
+  junior: { title: 'Research associate', forWhat: 'a research associate' },
+  senior: { title: 'Scientist', forWhat: 'a scientist' },
+  lead: { title: 'Principal scientist', forWhat: 'somebody to lead the science' },
+});
+
+export const isLab = ({ template }: Pick<CompanyRecord, 'template'>): boolean =>
+  template === 'wet-lab';
+
+/** What a job is called at this company. */
+export function wordsFor(company: Pick<CompanyRecord, 'template'>, role: RoleId): Words {
+  return isLab(company) ? IN_A_LAB[role] : ROLES[role];
+}
+
 /** Who hires for what. The kind of office says it: a boat robot needs no support queue. */
 const HIRES: Readonly<Record<OfficeTemplate, readonly RoleId[]>> = Object.freeze({
   'startup-floor': ['errands', 'support', 'junior'],
   'shared-desk': ['errands', 'support'],
   loft: ['trial', 'junior', 'senior'],
   lab: ['errands', 'junior', 'senior'],
+  'wet-lab': ['errands', 'support', 'junior', 'senior'],
   tower: ['support', 'senior', 'lead'],
 });
 

@@ -189,6 +189,16 @@ describe('what is said about a company', () => {
     expect(people.some(({ replies }) => replies?.length === 3)).toBe(true);
     expect(new Set(people.map(({ id }) => id)).size).toBe(people.length);
   });
+
+  it('is about the freezers too in a lab, where whoever is at a bench wears a coat', () => {
+    const record = company({ template: 'wet-lab', industry: 'Biotech', desks: 12, people: 9 });
+    const people = staffOffice(record, buildOffice(record, ORIGIN, false), ORIGIN, null);
+    const coats = people.filter(({ id }) => id.startsWith('lab'));
+    expect(coats.length).toBeGreaterThan(1);
+    expect(people.some(({ replies }) => replies?.length === 4)).toBe(true);
+    expect(companyReplies(record).at(-1)?.answer.join(' ')).toMatch(/Minus eighty/);
+    expect(companyReplies(company({}))).toHaveLength(3);
+  });
 });
 
 describe('the names over the street doors', () => {

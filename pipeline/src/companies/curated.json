@@ -1342,32 +1342,6 @@
       "audience": "groups of dental practices"
     },
     {
-      "id": "yoneda-labs",
-      "yc": "yoneda-labs",
-      "name": "Yoneda Labs",
-      "size": null,
-      "address": "953 Indiana Street",
-      "evidence": "https://www.yonedalabs.com/privacy-policy/",
-      "checked": "2026-12-27",
-      "tier": "standard",
-      "industry": "Chemistry",
-      "line": "AI that plans chemical reactions",
-      "audience": "chemists who make medicines"
-    },
-    {
-      "id": "1849-bio",
-      "yc": "1849-bio",
-      "name": "1849 Bio",
-      "size": null,
-      "address": "953 Indiana Street",
-      "evidence": "https://1849.bio/privacy-policy/",
-      "checked": "2026-12-27",
-      "tier": "standard",
-      "industry": "Biotech",
-      "line": "Microbes that help get metal out of ore",
-      "audience": "mining companies"
-    },
-    {
       "id": "alixia",
       "yc": "alixia",
       "name": null,
@@ -2757,6 +2731,565 @@
       "industry": "Data",
       "line": "Version control for scientific data",
       "audience": "life science teams"
+    },
+    {
+      "id": "vir-biotechnology",
+      "yc": null,
+      "name": "Vir Biotechnology",
+      "size": "201-1000",
+      "address": "1800 Owens Street",
+      "evidence": "https://www.vir.bio/contact/",
+      "checked": "2026-12-30",
+      "tier": "featured",
+      "industry": "Biotech",
+      "line": "Medicines that point the immune system at viruses and tumors",
+      "audience": "people with an infection that will not leave"
+    },
+    {
+      "id": "nudge",
+      "yc": null,
+      "name": "Nudge",
+      "size": "51-200",
+      "address": "1800 Owens Street",
+      "evidence": "https://news.theregistrysf.com/biotech-startup-nudge-leases-62250-sqft-at-icona-labs-in-san-franciscos-mission-bay/",
+      "checked": "2026-12-30",
+      "tier": "featured",
+      "industry": "Health devices",
+      "line": "A helmet that reaches deep into the brain with ultrasound",
+      "audience": "people whose brain could use a gentle push"
+    },
+    {
+      "id": "nektar",
+      "yc": null,
+      "name": "Nektar Therapeutics",
+      "size": "51-200",
+      "address": "455 Mission Bay Boulevard South",
+      "evidence": "https://www.nektar.com/contact/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Medicines that calm an immune system down",
+      "audience": "people whose skin or hair is under attack from themselves"
+    },
+    {
+      "id": "crispr-therapeutics",
+      "yc": null,
+      "name": "CRISPR Therapeutics",
+      "size": "201-1000",
+      "address": "455 Mission Bay Boulevard South",
+      "evidence": "https://crisprtx.com/about-us/contact",
+      "checked": "2026-12-30",
+      "tier": "featured",
+      "industry": "Biotech",
+      "line": "Gene editing for diseases of the blood",
+      "audience": "people with one wrong letter in their genes"
+    },
+    {
+      "id": "rezo",
+      "yc": null,
+      "name": "Rezo Therapeutics",
+      "size": "11-50",
+      "address": "455 Mission Bay Boulevard South",
+      "evidence": "https://rezotx.com/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Maps which proteins stick together in a sick cell",
+      "audience": "researchers looking for the one that lets go"
+    },
+    {
+      "id": "xcell-biosciences",
+      "yc": null,
+      "name": "Xcell Biosciences",
+      "size": "11-50",
+      "address": "455 Mission Bay Boulevard South",
+      "evidence": "https://www.xcellbio.com/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Lab tools",
+      "line": "Incubators that squeeze cells the way a body does",
+      "audience": "labs that grow cells for patients"
+    },
+    {
+      "id": "biological-computing",
+      "yc": null,
+      "name": "The Biological Computing Company",
+      "size": "11-50",
+      "address": "1500 Owens Street",
+      "evidence": "https://tbc.co/privacy-policy",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Learns from living brain cells how to compute",
+      "audience": "people who find their computer too dry"
+    },
+    {
+      "id": "gladstone",
+      "yc": null,
+      "name": "Gladstone Institutes",
+      "size": "201-1000",
+      "address": "1650 Owens Street",
+      "evidence": "https://gladstone.org/contact/",
+      "checked": "2026-12-30",
+      "tier": "featured",
+      "industry": "Research institute",
+      "line": "Nonprofit research on the heart, the brain and viruses",
+      "audience": "everybody, about ten years from now"
+    },
+    {
+      "id": "biohub",
+      "yc": null,
+      "name": "Biohub",
+      "size": "201-1000",
+      "address": "499 Illinois Street",
+      "evidence": "https://submissions.apps.biohub.org/submissions/genomics/illumina/CZBSF/readme/",
+      "checked": "2026-12-30",
+      "tier": "featured",
+      "industry": "Research institute",
+      "line": "Nonprofit research that builds tools to see and model cells",
+      "audience": "scientists with more questions than microscopes"
+    },
+    {
+      "id": "immusoft",
+      "yc": null,
+      "name": "Immusoft",
+      "size": "11-50",
+      "address": "1700 Owens Street",
+      "evidence": "https://www.immusoft.com/contact/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Teaches blood cells to make the medicine themselves",
+      "audience": "people who get an infusion every week"
+    },
+    {
+      "id": "cellsight",
+      "yc": null,
+      "name": "CellSight Technologies",
+      "size": "1-10",
+      "address": "185 Berry Street",
+      "evidence": "https://www.cellsighttech.com/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Diagnostics",
+      "line": "A tracer that makes immune cells light up on a scan",
+      "audience": "doctors who want to know now and not in three months"
+    },
+    {
+      "id": "mbc-biolabs",
+      "yc": null,
+      "name": "MBC BioLabs",
+      "size": "11-50",
+      "address": "953 Indiana Street",
+      "evidence": "https://mbcbiolabs.com/our-labs/",
+      "checked": "2026-12-30",
+      "tier": "featured",
+      "industry": "Lab space",
+      "line": "Lab benches by the month, with the freezers included",
+      "audience": "founders with a pipette and no landlord"
+    },
+    {
+      "id": "dispatch-bio",
+      "yc": null,
+      "name": "Dispatch Biotherapeutics",
+      "size": "51-200",
+      "address": "953 Indiana Street",
+      "evidence": "https://dispatchbio.com/contact-us/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Puts a flag on a tumor so immune cells can find it",
+      "audience": "people with a solid tumor"
+    },
+    {
+      "id": "siren-biotechnology",
+      "yc": null,
+      "name": "Siren Biotechnology",
+      "size": "11-50",
+      "address": "953 Indiana Street",
+      "evidence": "https://sirenbiotechnology.com/privacy-policy/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Gene therapy that calls for help inside a tumor",
+      "audience": "people with brain cancer"
+    },
+    {
+      "id": "deciduous",
+      "yc": null,
+      "name": "Deciduous Therapeutics",
+      "size": "1-10",
+      "address": "953 Indiana Street",
+      "evidence": "https://www.deciduoustx.com/contact-us/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Wakes the immune cells that clear away worn-out ones",
+      "audience": "people with scars in their lungs"
+    },
+    {
+      "id": "tippingpoint-bio",
+      "yc": null,
+      "name": "TippingPoint Biosciences",
+      "size": "1-10",
+      "address": "953 Indiana Street",
+      "evidence": "https://www.tippingpointbiosciences.com/contact",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Drugs for DNA that is packed the wrong way",
+      "audience": "researchers who look at the box and not only at the letter"
+    },
+    {
+      "id": "yoneda-labs",
+      "yc": "yoneda-labs",
+      "name": "Yoneda Labs",
+      "size": null,
+      "address": "953 Indiana Street",
+      "evidence": "https://yonedalabs.com/privacy-policy",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Chemistry",
+      "line": "Predicts a chemical reaction before anybody runs it",
+      "audience": "chemists with forty flasks and one afternoon"
+    },
+    {
+      "id": "1849-bio",
+      "yc": "1849-bio",
+      "name": "1849 Bio",
+      "size": null,
+      "address": "953 Indiana Street",
+      "evidence": "https://1849.bio/privacy",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Microbes that get more metal out of ore",
+      "audience": "mines with a lot of rock left over"
+    },
+    {
+      "id": "foundery",
+      "yc": null,
+      "name": "Foundery Biosciences",
+      "size": "11-50",
+      "address": "953 Indiana Street",
+      "evidence": "https://founderybiosciences.com/contact/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Starts companies from ideas about the immune system",
+      "audience": "professors who would rather stay professors"
+    },
+    {
+      "id": "spacetime-bio",
+      "yc": null,
+      "name": "Spacetime Bio",
+      "size": "1-10",
+      "address": "953 Indiana Street",
+      "evidence": "https://www.spacetimebio.com/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Builds organs, one cell at a time",
+      "audience": "people on a very long waiting list"
+    },
+    {
+      "id": "futurehouse",
+      "yc": null,
+      "name": "FutureHouse",
+      "size": "11-50",
+      "address": "1405 Minnesota Street",
+      "evidence": "https://futurehouse.org/privacy-policy",
+      "checked": "2026-12-30",
+      "tier": "featured",
+      "industry": "Research institute",
+      "line": "Nonprofit lab that builds AI scientists for biology",
+      "audience": "scientists who are behind with their reading"
+    },
+    {
+      "id": "shennon",
+      "yc": null,
+      "name": "Shennon Biotechnologies",
+      "size": "11-50",
+      "address": "2325 3rd Street",
+      "evidence": "https://www.shennonbio.com/contact-us",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Tests immune cells one by one to find the useful one",
+      "audience": "people with a solid tumor"
+    },
+    {
+      "id": "avvio-medical",
+      "yc": null,
+      "name": "Avvio Medical",
+      "size": "11-50",
+      "address": "2325 3rd Street",
+      "evidence": "https://avviomedical.com/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Health devices",
+      "line": "Breaks up kidney stones with tiny bubbles",
+      "audience": "people who would like to stay awake for it"
+    },
+    {
+      "id": "attune-neuro",
+      "yc": null,
+      "name": "Attune Neurosciences",
+      "size": "1-10",
+      "address": "2325 3rd Street",
+      "evidence": "https://www.sbir.gov/awards/219246",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Health devices",
+      "line": "A headset that helps with sleep through ultrasound",
+      "audience": "people who know what 4 am looks like"
+    },
+    {
+      "id": "liberum",
+      "yc": null,
+      "name": "Liberum Biotech",
+      "size": "1-10",
+      "address": "2565 3rd Street",
+      "evidence": "https://cell-free.com/pages/contact-us",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Lab tools",
+      "line": "Kits that make a protein in a tube, without a cell",
+      "audience": "labs that need one by tomorrow"
+    },
+    {
+      "id": "sosv-indiebio",
+      "yc": null,
+      "name": "IndieBio",
+      "size": "11-50",
+      "address": "2565 3rd Street",
+      "evidence": "https://labs4rent.com/labs/indiebio",
+      "checked": "2026-12-30",
+      "tier": "featured",
+      "industry": "Lab space",
+      "line": "Money, a bench and four busy months for new biology companies",
+      "audience": "scientists who just quit their job"
+    },
+    {
+      "id": "wildtype",
+      "yc": null,
+      "name": "Wildtype",
+      "size": "51-200",
+      "address": "1150 Illinois Street",
+      "evidence": "https://wildtyperesearch.com/contact/",
+      "checked": "2026-12-30",
+      "tier": "featured",
+      "industry": "Cell-grown food",
+      "line": "Grows salmon from cells, without the fish",
+      "audience": "people who like sushi and also like fish"
+    },
+    {
+      "id": "montara",
+      "yc": null,
+      "name": "Montara Therapeutics",
+      "size": "11-50",
+      "address": "135 Mississippi Street",
+      "evidence": "https://montaratx.com/terms",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Medicines that only switch on in the brain",
+      "audience": "people who get the side effects everywhere else"
+    },
+    {
+      "id": "therna",
+      "yc": null,
+      "name": "Therna Biosciences",
+      "size": "11-50",
+      "address": "135 Mississippi Street",
+      "evidence": "https://www.therna.com/contact/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Writes RNA medicines with the help of a model",
+      "audience": "people whose disease has no pill"
+    },
+    {
+      "id": "opal-therapeutics",
+      "yc": null,
+      "name": "Opal Therapeutics",
+      "size": "1-10",
+      "address": "135 Mississippi Street",
+      "evidence": "https://www.opaltherapeutics.com/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Grows small models of the uterus to test drugs on",
+      "audience": "people with endometriosis, and their doctors"
+    },
+    {
+      "id": "cypre",
+      "yc": null,
+      "name": "Cypre",
+      "size": "11-50",
+      "address": "135 Mississippi Street",
+      "evidence": "https://www.cypre.com/contact",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Lab tools",
+      "line": "Tumor models in a gel, for trying drugs before a patient does",
+      "audience": "drug makers with too many candidates"
+    },
+    {
+      "id": "cairn",
+      "yc": null,
+      "name": "Cairn Biosciences",
+      "size": "11-50",
+      "address": "135 Mississippi Street",
+      "evidence": "https://www.cairnbio.com/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Watches living cells to see what a drug really does",
+      "audience": "cancer researchers who do not trust a still picture"
+    },
+    {
+      "id": "rejoovenate",
+      "yc": null,
+      "name": "Rejoovenate Bio",
+      "size": "1-10",
+      "address": "135 Mississippi Street",
+      "evidence": "https://rejoovenatebio.com/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Studies why egg cells age before everything else",
+      "audience": "people who would like more time to decide"
+    },
+    {
+      "id": "tempo-bioscience",
+      "yc": null,
+      "name": "Tempo Bioscience",
+      "size": "1-10",
+      "address": "665 3rd Street",
+      "evidence": "https://www.tempobioscience.com/contact/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Lab tools",
+      "line": "Human brain and liver cells, frozen and sent by the vial",
+      "audience": "labs that ran out of brain cells"
+    },
+    {
+      "id": "reservoir-neuro",
+      "yc": null,
+      "name": "Reservoir Neuroscience",
+      "size": "1-10",
+      "address": "665 3rd Street",
+      "evidence": "https://www.reservoirneuro.com/contact",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Drugs that mend the wall between blood and brain",
+      "audience": "people whose memory has a leak"
+    },
+    {
+      "id": "immunebridge",
+      "yc": null,
+      "name": "ImmuneBridge",
+      "size": "11-50",
+      "address": "2122 Bryant Street",
+      "evidence": "https://immunebridge.com/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Immune cells grown from donated cord blood",
+      "audience": "cancer patients who cannot wait for their own"
+    },
+    {
+      "id": "monomer-bio",
+      "yc": null,
+      "name": "Monomer Bio",
+      "size": "11-50",
+      "address": "83 Shotwell Street",
+      "evidence": "https://www.monomerbio.com/contact",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Lab automation",
+      "line": "Watches cell cultures and feeds them on weekends",
+      "audience": "scientists with plans on a Sunday"
+    },
+    {
+      "id": "medra",
+      "yc": null,
+      "name": "Medra",
+      "size": "51-200",
+      "address": "1301 Folsom Street",
+      "evidence": "https://medra.ai/privacy-policy",
+      "checked": "2026-12-30",
+      "tier": "featured",
+      "industry": "Lab automation",
+      "line": "Robot arms that run lab instruments made for hands",
+      "audience": "labs with a hundred plates and two hands"
+    },
+    {
+      "id": "tetsuwan",
+      "yc": null,
+      "name": "Tetsuwan Scientific",
+      "size": "11-50",
+      "address": "165 10th Street",
+      "evidence": "https://tetsuwan.com/privacy",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Lab automation",
+      "line": "A biology lab that is run from a browser",
+      "audience": "people who should not be let near a pipette"
+    },
+    {
+      "id": "excepgen",
+      "yc": "excepgen",
+      "name": "ExcepGen",
+      "size": "1-10",
+      "address": "780 Bryant Street",
+      "evidence": "https://www.excepgen.com/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "RNA vaccines that do not cost you the next day",
+      "audience": "people who booked the afternoon off for theirs"
+    },
+    {
+      "id": "nuvation-bio",
+      "yc": null,
+      "name": "Nuvation Bio",
+      "size": "201-1000",
+      "address": "50 California Street",
+      "evidence": "https://nuvationbio.com/contact/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "Pills against cancers with one known driver",
+      "audience": "people with a rare kind of lung cancer"
+    },
+    {
+      "id": "olema",
+      "yc": null,
+      "name": "Olema Oncology",
+      "size": "51-200",
+      "address": "780 Brannan Street",
+      "evidence": "https://www.sec.gov/Archives/edgar/data/1750284/000119312526107169/olma-20251231.htm",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Biotech",
+      "line": "A pill that shuts the door estrogen uses",
+      "audience": "people with breast cancer"
+    },
+    {
+      "id": "theranova",
+      "yc": null,
+      "name": "TheraNova",
+      "size": "11-50",
+      "address": "255 Kansas Street",
+      "evidence": "https://www.theranova.com/",
+      "checked": "2026-12-30",
+      "tier": "standard",
+      "industry": "Health devices",
+      "line": "Workshop that turns medical devices into companies",
+      "audience": "doctors with a sketch on a napkin"
     }
   ],
   "invented": [
@@ -3432,6 +3965,106 @@
       "yc": "tumult",
       "name": null,
       "reason": "Its address is not clearly an office"
+    },
+    {
+      "yc": null,
+      "name": "Nurix Therapeutics",
+      "reason": "Moved to Brisbane"
+    },
+    {
+      "yc": null,
+      "name": "Arsenal Biosciences",
+      "reason": "Works in South San Francisco"
+    },
+    {
+      "yc": null,
+      "name": "Tahoe Therapeutics",
+      "reason": "Works in South San Francisco"
+    },
+    {
+      "yc": null,
+      "name": "Aether Biomachines",
+      "reason": "Works in South San Francisco"
+    },
+    {
+      "yc": null,
+      "name": "ProLynx",
+      "reason": "Its own page now says Emeryville"
+    },
+    {
+      "yc": null,
+      "name": "Parallel Bio",
+      "reason": "Works in Brisbane"
+    },
+    {
+      "yc": null,
+      "name": "Perfuse Therapeutics",
+      "reason": "Part of another company now"
+    },
+    {
+      "yc": null,
+      "name": "Marea Therapeutics",
+      "reason": "Part of another company now"
+    },
+    {
+      "yc": null,
+      "name": "Invitae",
+      "reason": "Part of another company now"
+    },
+    {
+      "yc": null,
+      "name": "Carmot Therapeutics",
+      "reason": "Part of another company now"
+    },
+    {
+      "yc": null,
+      "name": "Loyal",
+      "reason": "The address is only a mailbox"
+    },
+    {
+      "yc": null,
+      "name": "Verge Genomics",
+      "reason": "The address is only a mailbox"
+    },
+    {
+      "yc": null,
+      "name": "Potrero Hill Therapeutics",
+      "reason": "Nothing recent says it is still there"
+    },
+    {
+      "yc": null,
+      "name": "Particella",
+      "reason": "Nothing recent says it is still there"
+    },
+    {
+      "yc": null,
+      "name": "Element Science",
+      "reason": "Its own page names the city and not the street"
+    },
+    {
+      "yc": null,
+      "name": "Edison Scientific",
+      "reason": "Only the register names the address"
+    },
+    {
+      "yc": null,
+      "name": "Echo Neurotechnologies",
+      "reason": "Its site now belongs to another name"
+    },
+    {
+      "yc": null,
+      "name": "Pendulum Therapeutics",
+      "reason": "No page of its own could be read"
+    },
+    {
+      "yc": null,
+      "name": "Revel Pharmaceuticals",
+      "reason": "No page of its own names the address"
+    },
+    {
+      "yc": null,
+      "name": "Aelan Cell Technologies",
+      "reason": "Nothing recent says it is still there"
     }
   ],
   "buildings": [

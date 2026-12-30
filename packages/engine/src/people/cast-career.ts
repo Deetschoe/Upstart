@@ -38,8 +38,59 @@ const KITCHEN: readonly Topic[] = Object.freeze([
   ),
 ]);
 
+/** The same kitchen, one door further in, where nobody is allowed to eat. */
+const BENCH: readonly Topic[] = Object.freeze([
+  topic('freezer', [
+    'Minus eighty. Three years of work in there, and a bag of peas nobody admits to.',
+  ]),
+  topic('control', [
+    'We always run one where nothing happens. It is the only one I would call reliable.',
+  ]),
+  topic(
+    'pipette',
+    ['Did you just touch my pipette?'],
+    [
+      reply('No.', ['Good. It is set to exactly me.']),
+      reply('It was in the way.', ['It was in its place. You were in the way.']),
+    ],
+  ),
+  topic('label', [
+    "Label everything. I have a tube here that says 'new'. It is from before the fog lifted. In May.",
+  ]),
+  topic('robot', [
+    'The robot does ninety-six at a time and never spills. We do not talk about it at lunch.',
+  ]),
+  topic('alarm', [
+    'If the freezer alarm goes, you run. If the fire alarm goes, you ask if it is the freezer.',
+  ]),
+  topic('cells', [
+    'The cells need feeding on Sundays. People have had relationships with less commitment.',
+  ]),
+  topic(
+    'result',
+    ['We got a beautiful result this morning.'],
+    [
+      reply('Congratulations.', ['Too early. Nobody has done it twice.']),
+      reply('Can you do it again?', ['That is the right question, and a rude one.']),
+    ],
+  ),
+  topic('ice', ['Dry ice comes on Mondays. It is gone by Wednesday. Nobody steals it. It leaves.']),
+  topic('coat', ['The coat stays in here. It has been through more than I have.']),
+  topic('centrifuge', [
+    'Balance it before you spin it. If it starts to walk, let it go. It knows the way.',
+  ]),
+  topic('notebook', [
+    "My notebook says 'as before'. I would give a week's pay to know as before what.",
+  ]),
+]);
+
 /** @param from Where in the kitchen talk they start. Six in a row from there. */
-function voice(from: number, first: readonly string[], own: readonly Topic[] = []): Voice {
+function voice(
+  from: number,
+  first: readonly string[],
+  own: readonly Topic[] = [],
+  talk: readonly Topic[] = KITCHEN,
+): Voice {
   const pick = <T>(list: readonly T[], count: number): T[] =>
     Array.from({ length: count }, (_, i) => list[(from + i) % list.length]).filter(
       (one) => one !== undefined,
@@ -47,7 +98,7 @@ function voice(from: number, first: readonly string[], own: readonly Topic[] = [
   return {
     first,
     again: pick(AGAIN, 2),
-    topics: [...own, ...pick(KITCHEN, 6)],
+    topics: [...own, ...pick(talk, 6)],
     bye: pick(BYE, 2),
     bumped: pick(['Oh! Sorry. Was that me?', 'Mind the coffee!', 'Whoa, walking here.'], 2),
     punched: pick(
@@ -728,6 +779,152 @@ export const CAREER: readonly Person[] = Object.freeze([
       facialHair: 'moustache',
       eyewear: 'none',
       extra: 'apron',
+    },
+  ),
+  worker(
+    {
+      id: 'lab1',
+      name: 'Ruth Adeyemi',
+      role: 'Cells, and their weekends',
+      colour: '#bfe0dc',
+      voice: voice(
+        0,
+        ['Ruth. Do not lean on that. It has been at 37 degrees since Friday, and so have I.'],
+        [],
+        BENCH,
+      ),
+    },
+    {
+      eyeColour: '#4a2f1e',
+      bottom: 'trousers',
+      shoeColour: '#e8e2d6',
+      top: 'jacket',
+      skin: '#633c27',
+      build: 0.45,
+      height: 0.5,
+      hair: 'bun',
+      hairColour: '#1f1a1b',
+      eyeShape: 'round',
+      mouth: 'neutral',
+      topColour: '#f4f5f2',
+      bottomColour: '#3a4a58',
+      eyewear: 'square',
+      extra: 'lanyard',
+    },
+  ),
+  worker(
+    {
+      id: 'lab2',
+      name: 'Anton Weiss',
+      role: 'Runs the robot, he says',
+      colour: '#d7e3a8',
+      voice: voice(
+        2,
+        ['Anton. I run the robot. Some days it is hard to say who started it.'],
+        [],
+        BENCH,
+      ),
+    },
+    {
+      eyeColour: '#4a2f1e',
+      bottom: 'trousers',
+      shoeColour: '#e8e2d6',
+      top: 'jacket',
+      skin: '#f6d5bd',
+      build: 0.55,
+      height: 0.7,
+      hair: 'buzz',
+      hairColour: '#a9a6a3',
+      eyeShape: 'sleepy',
+      mouth: 'smirk',
+      topColour: '#eef2f4',
+      bottomColour: '#4b4238',
+      facialHair: 'moustache',
+      eyewear: 'round',
+      extra: 'none',
+    },
+  ),
+  worker(
+    {
+      id: 'lab3',
+      name: 'Pilar Reyes',
+      role: 'Proteins, folded and otherwise',
+      colour: '#f3c1a5',
+      voice: voice(4, ['Pilar. I make proteins. They do what they like after that.'], [], BENCH),
+    },
+    {
+      eyeColour: '#4a2f1e',
+      bottom: 'trousers',
+      shoeColour: '#e8e2d6',
+      top: 'jacket',
+      skin: '#c68a5e',
+      build: 0.35,
+      height: 0.4,
+      hair: 'bob',
+      hairColour: '#4a2f20',
+      eyeShape: 'almond',
+      mouth: 'smile',
+      topColour: '#f7f4ec',
+      bottomColour: '#5a4a6b',
+      eyewear: 'square',
+      extra: 'none',
+    },
+  ),
+  worker(
+    {
+      id: 'lab4',
+      name: 'Kenji Mori',
+      role: 'Keeper of the freezers',
+      colour: '#a9cfe8',
+      voice: voice(7, ["Kenji. Freezers one to nine. We don't talk about ten."], [], BENCH),
+    },
+    {
+      eyeColour: '#4a2f1e',
+      bottom: 'trousers',
+      shoeColour: '#e8e2d6',
+      top: 'jacket',
+      skin: '#eebf9c',
+      build: 0.6,
+      height: 0.55,
+      hair: 'side-part',
+      hairColour: '#1f1a1b',
+      eyeShape: 'wide',
+      mouth: 'neutral',
+      topColour: '#e9eef0',
+      bottomColour: '#2f3340',
+      eyewear: 'none',
+      extra: 'lanyard',
+    },
+  ),
+  worker(
+    {
+      id: 'lab5',
+      name: 'Sunniva Dahl',
+      role: 'First week with a pipette',
+      colour: '#e8b7d0',
+      voice: voice(
+        9,
+        ['Sunniva. I started on Monday. I have labelled everything. I have labelled the labels.'],
+        [],
+        BENCH,
+      ),
+    },
+    {
+      eyeColour: '#4a2f1e',
+      bottom: 'trousers',
+      shoeColour: '#e8e2d6',
+      top: 'jacket',
+      skin: '#f6d5bd',
+      build: 0.35,
+      height: 0.6,
+      hair: 'curly',
+      hairColour: '#a8512c',
+      eyeShape: 'round',
+      mouth: 'grin',
+      topColour: '#f1f3ee',
+      bottomColour: '#6b5a44',
+      eyewear: 'round',
+      extra: 'none',
     },
   ),
 ]);

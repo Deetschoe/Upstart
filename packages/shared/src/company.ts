@@ -31,7 +31,15 @@ export type AddressConfidence = (typeof ADDRESS_CONFIDENCES)[number];
 export const COMPANY_TIERS = ['landmark', 'featured', 'standard'] as const;
 export type CompanyTier = (typeof COMPANY_TIERS)[number];
 
-export const OFFICE_TEMPLATES = ['shared-desk', 'loft', 'startup-floor', 'lab', 'tower'] as const;
+/** `lab` is a workshop with benches. `wet-lab` is where there are fume hoods and freezers. */
+export const OFFICE_TEMPLATES = [
+  'shared-desk',
+  'loft',
+  'startup-floor',
+  'lab',
+  'wet-lab',
+  'tower',
+] as const;
 export type OfficeTemplate = (typeof OFFICE_TEMPLATES)[number];
 
 /** Headcount as a band: an exact figure is out of date before it is written down. */

@@ -63,6 +63,12 @@ export const PERSON_IDS = Object.freeze([
   'office10',
   'office11',
   'office12',
+  // And in the ones with benches.
+  'lab1',
+  'lab2',
+  'lab3',
+  'lab4',
+  'lab5',
   // In City Hall.
   'bride',
   'groom',

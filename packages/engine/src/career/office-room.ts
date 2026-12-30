@@ -21,12 +21,20 @@ export interface Origin {
 }
 
 /** Meshes for the origin they were built for, and everything the layer has to know about them. */
+/** One piece that moves, turned and lowered about a point of the room. */
+export interface MovingPart {
+  readonly geometry: BufferGeometry;
+  readonly at: { readonly x: number; readonly y: number; readonly z: number };
+  readonly pose: (seconds: number) => { readonly turnRad: number; readonly downM: number };
+}
+
 export interface CareerRoom {
   readonly size: RoomSize;
   readonly body: BufferGeometry;
   readonly signs: BufferGeometry | null;
   readonly blockers: readonly Blocker[];
   readonly hung: readonly Hung[];
+  readonly moving?: MovingPart;
 }
 
 /** Only the front wall of a shop is asked about this, and none of these rooms has one. */

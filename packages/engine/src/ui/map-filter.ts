@@ -63,6 +63,7 @@ export function countPins(pins: readonly MapPin[]): MapCounts {
   const types = {
     ai: 0,
     tools: 0,
+    science: 0,
     health: 0,
     money: 0,
     hardware: 0,

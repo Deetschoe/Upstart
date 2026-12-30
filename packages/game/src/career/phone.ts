@@ -30,7 +30,7 @@ import { BED_FACTS, betterBed, moveUpDollars, weekDollars } from './economy.js';
 import type { FounderStage } from './founder.js';
 import { bestJob, doorOf, isTurnedDown, openingsFor, type Opening } from './hiring.js';
 import { noWorkAt, shiftAt, type WorkBook } from './jobs.js';
-import { ROLE_IDS, ROLES, type RoleId } from './ladder.js';
+import { isLab, ROLE_IDS, ROLES, wordsFor, type RoleId } from './ladder.js';
 import { lockedLook, money } from './needs.js';
 import { personOf, replyBlocked, replyLabel, type Scene, type SceneReply } from './scenes.js';
 import { isFreeWork, waits, type CareerState, type Message } from './state.js';
@@ -47,6 +47,7 @@ export const ANSWER = 'answer:';
 export const PAY_SOME_DOLLARS = 50;
 
 const OPENINGS_A_ROLE = 3;
+const LABS_LISTED = 3;
 const PLACES_ON_MAP = 20;
 const LINES_IN_BANK = 14;
 const DAYS_AHEAD = 6;
@@ -60,6 +61,12 @@ export const ROLE_ICONS: Readonly<Record<RoleId, PhoneRowLook['icon']>> = Object
   senior: 'laptop',
   lead: 'star',
 });
+
+/** In a lab the work is at a bench. Carrying and answering are the same anywhere. */
+export function iconFor(company: CompanyRecord, role: RoleId): PhoneRowLook['icon'] {
+  const icon = ROLE_ICONS[role];
+  return icon === 'laptop' && isLab(company) ? 'flask' : icon;
+}
 
 export interface PhoneContext {
   readonly state: CareerState;
@@ -193,16 +200,18 @@ function ownJob(
   closed: string | null,
   isNight: boolean,
 ): PhoneJob {
-  const { title, payDollars } = ROLES[role];
+  const { title } = wordsFor(where, role);
+  const { payDollars } = ROLES[role];
+  const icon = iconFor(where, role);
   const day = [
     step('pin', `Go to ${where.name}.`),
-    step(ROLE_ICONS[role], 'Sit down at the desk with the lamp.'),
+    step(icon, `Sit down at the ${isLab(where) ? 'bench' : 'desk'} with the lamp.`),
     step('coin', `${money(payDollars)} for a good shift.`),
   ];
   return {
     companyId: where.id,
     role: title,
-    icon: ROLE_ICONS[role],
+    icon,
     payDollars,
     stamp: 'hired',
     steps: stepsFrom(0, closed === null ? day : [step(isNight ? 'moon' : 'clock', closed), ...day]),
@@ -214,7 +223,8 @@ function openJob(state: CareerState, opening: Opening): PhoneJob {
   // Whoever is at the front still says yes. There is no interview, and no work before the morning.
   const isNight = state.slot >= DAY_SPENT;
   const { company: where, role, missing, interview } = opening;
-  const { title, payDollars } = ROLES[role];
+  const { title } = wordsFor(where, role);
+  const { payDollars } = ROLES[role];
   const isAsked = state.interview?.companyId === where.id;
   const stamp: JobStamp = isAsked
     ? 'applied'
@@ -238,7 +248,7 @@ function openJob(state: CareerState, opening: Opening): PhoneJob {
   return {
     companyId: where.id,
     role: title,
-    icon: ROLE_ICONS[role],
+    icon: iconFor(where, role),
     payDollars,
     stamp,
     steps: stepsFrom(isAsked ? 2 : 0, steps),
@@ -253,15 +263,17 @@ function jobsPage(context: PhoneContext): PhonePage {
     const where = world.company(id);
     if (!where) return [];
     const shift = shiftAt(state, world, context.book, where);
-    const text = shift ? `On your desk: ${shift.title}.` : (noWorkAt(state, where) ?? '');
+    const text = shift
+      ? `On your ${isLab(where) ? 'bench' : 'desk'}: ${shift.title}.`
+      : (noWorkAt(state, where) ?? '');
     return [
       row({
         id: `job-${id}`,
-        title: `${ROLES[role].title}, ${where.name}`,
+        title: `${wordsFor(where, role).title}, ${where.name}`,
         text: withDisclaimer(text, where),
         meta: money(ROLES[role].payDollars),
         target: company(id),
-        look: { icon: ROLE_ICONS[role], short: where.name },
+        look: { icon: iconFor(where, role), short: where.name },
         job: ownJob(role, where, shift ? null : noWorkAt(state, where), state.slot >= DAY_SPENT),
       }),
     ];
@@ -269,7 +281,9 @@ function jobsPage(context: PhoneContext): PhonePage {
   const rows = [
     ...(start ? [start] : []),
     ...mine,
-    ...advertised(state, world).map((opening) => openingRow(state, opening)),
+    ...withLabs(state, world, advertised(state, world)).map((opening) =>
+      openingRow(state, opening),
+    ),
     // Without days it would be skill for nothing, as fast as somebody can press a button.
     ...(isFreeWork(state) ? [] : [practiceRow(state)]),
   ];
@@ -277,7 +291,7 @@ function jobsPage(context: PhoneContext): PhonePage {
   return {
     app: 'jobs',
     title: 'Jobs',
-    summary: best ? `Best so far: ${ROLES[best.role].title}` : 'Looking for work',
+    summary: best ? `Best so far: ${titleOf(world, best)}` : 'Looking for work',
     empty: 'Nothing today.',
     unread: 0,
     rows,
@@ -302,6 +316,35 @@ export function advertised(state: CareerState, world: World): readonly Opening[]
   return locked ? [...open, locked] : open;
 }
 
+/** The best job there is in a lab too, so that whoever asks for one on the phone finds some. */
+function withLabs(
+  state: CareerState,
+  world: World,
+  listed: readonly Opening[],
+): readonly Opening[] {
+  const lacking = LABS_LISTED - listed.filter(({ company }) => isLab(company)).length;
+  const roles = [...new Set(listed.map(({ role }) => role))];
+  const known = new Set(listed.map(({ company }) => company.id));
+  const [best = []] = roles
+    .map((role) =>
+      openingsFor(state, world, role).filter(
+        ({ company, missing, interview }) =>
+          isLab(company) && !known.has(company.id) && (missing.length === 0 || interview),
+      ),
+    )
+    .filter((openings) => openings.length > 0);
+  return [...listed, ...best.slice(0, Math.max(0, lacking))];
+}
+
+/** What the player's job is called where they have it. */
+export function titleOf(
+  world: World,
+  { companyId, role }: { readonly companyId: string; readonly role: RoleId },
+): string {
+  const where = world.company(companyId);
+  return (where ? wordsFor(where, role) : ROLES[role]).title;
+}
+
 function openingRow(state: CareerState, opening: Opening): PhoneRow {
   const { company: where, role, missing, interview } = opening;
   const front = frontOf(where).name;
@@ -312,15 +355,15 @@ function openingRow(state: CareerState, opening: Opening): PhoneRow {
       : `${sentence(where.line)} Ask ${front} at the front desk.`;
   return row({
     id: `opening-${where.id}-${role}`,
-    title: `${ROLES[role].title}, ${where.name}`,
+    title: `${wordsFor(where, role).title}, ${where.name}`,
     text: withDisclaimer(text, where),
     meta: money(ROLES[role].payDollars),
     target: company(where.id),
     look:
       missing.length > 0 && !interview
         ? // The padlock is in the place of the picture that says which job it is.
-          lockedLook(ROLES[role].title, missing)
-        : { icon: ROLE_ICONS[role], short: where.name },
+          lockedLook(wordsFor(where, role).title, missing)
+        : { icon: iconFor(where, role), short: where.name },
     job: openJob(state, opening),
   });
 }

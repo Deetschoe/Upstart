@@ -13,7 +13,16 @@ import { slotOf, weekdayOf, weekOf } from './calendar.js';
 import { frontOf } from './cast.js';
 import { pick, roll, shuffled } from './chance.js';
 import { KEPT_JOB, QUIT } from './flags.js';
-import { closedFor, doorNeeds, INTERVIEWED, ROLES, rolesAt, type RoleId } from './ladder.js';
+import {
+  closedFor,
+  doorNeeds,
+  INTERVIEWED,
+  isLab,
+  ROLES,
+  rolesAt,
+  wordsFor,
+  type RoleId,
+} from './ladder.js';
 import { isMet, missing, money, type NameOf } from './needs.js';
 import { hasFlag, isFreeWork, spendSlot, withFlag, type CareerState } from './state.js';
 import { sentence, type World } from './world.js';
@@ -149,6 +158,40 @@ const PLAIN: readonly Omit<Welcome, 'first'>[] = Object.freeze([
   },
 ]);
 
+/** Whoever sits in front of a glass wall with benches behind it. As little a fact as the others. */
+const PLAIN_LAB: readonly Omit<Welcome, 'first'>[] = Object.freeze([
+  {
+    hired: [
+      'Good to have you. Coats are on the hooks. The bench with the lamp and the duck is yours.',
+      'The duck was here before us. We think it was here before the building.',
+    ],
+    works: [
+      'Your bench is free. The duck has kept it for you.',
+      'The hum is the freezers. You only have to worry when it stops.',
+      'Lunch is on this side of the glass. It is the one rule everybody can recite.',
+    ],
+  },
+  {
+    hired: [
+      'Then you are with us. Closed shoes, a coat, and no coffee past the glass.',
+      'Your bench is the one with the lamp on. Everything on it has a label. That was me.',
+    ],
+    works: [
+      'Take a coat. Not the one with the badge that says Greg. Nobody has met Greg.',
+      'The robot has been at it since four. It has asked for nothing.',
+      'Something worked last night. They are doing it again before they tell anybody.',
+    ],
+  },
+  {
+    hired: ['That was quick. In here that is a compliment and also a warning. The lamp is on.'],
+    works: [
+      'Freezer three is singing again. We have grown fond of it.',
+      'If somebody runs past you, let them. It will be the ice.',
+      'Nothing has bubbled over today. I am writing down the time.',
+    ],
+  },
+]);
+
 const OFFERS: Readonly<Record<RoleId, string>> = Object.freeze({
   errands: 'We need somebody for errands. Things have to get from here to there.',
   support: 'We need somebody who reads a message to the end before answering it.',
@@ -156,6 +199,15 @@ const OFFERS: Readonly<Record<RoleId, string>> = Object.freeze({
   junior: 'We could use a junior builder. You read what comes in and decide what goes out.',
   senior: 'We want a senior builder. The changes are bigger, and so is what they can break.',
   lead: 'We need somebody to lead. It is the same work, and it is your name on it.',
+});
+
+const LAB_OFFERS: Readonly<Record<RoleId, string>> = Object.freeze({
+  errands: 'We need somebody who carries boxes that must not be late, or warm, or upside down.',
+  support: 'We need somebody for the lab desk. Everybody here is clever and nobody has a calendar.',
+  trial: 'We need a pair of steady hands. The robot has one, and it is busy.',
+  junior: 'We could use a research associate. Most of it is reading a step twice before doing it.',
+  senior: 'We want a scientist. You decide what is tried next, and what has been tried enough.',
+  lead: 'We need somebody to lead the science. You say what is true, and then you sign it.',
 });
 
 /** One of the answers shows how somebody works. The other one shows that they would like the job. */
@@ -206,6 +258,54 @@ const QUESTIONS: readonly Question[] = Object.freeze([
     poorly: { say: 'It has been fine for a year.', answer: 'So had the roof.' },
   },
 ]);
+const LAB_QUESTIONS: readonly Question[] = Object.freeze([
+  {
+    asks: 'It worked on the first try. What do you do?',
+    well: {
+      say: 'I do it again.',
+      answer: 'Yes. Everybody says champagne. It is never champagne.',
+    },
+    poorly: { say: 'I tell everybody.', answer: 'They will ask if you did it again.' },
+  },
+  {
+    asks: 'There is a tube on your bench with no label. It looks like water.',
+    well: {
+      say: 'Then I do not know what it is, and it goes.',
+      answer: 'We had somebody who tasted one. He is fine. He works in sales.',
+    },
+    poorly: {
+      say: 'If it looks like water, it is water.',
+      answer: 'So does nearly everything here.',
+    },
+  },
+  {
+    asks: 'You notice at five that you skipped step three this morning.',
+    well: {
+      say: 'I write it down, and start again tomorrow.',
+      answer: 'That is a day lost. The other way it is a month.',
+    },
+    poorly: {
+      say: 'The other eight steps were very good.',
+      answer: 'They were. It is now a very good something else.',
+    },
+  },
+  {
+    asks: 'A freezer alarm goes off, and it is not your freezer.',
+    well: { say: 'It is now.', answer: 'You can start. I mean, one more question.' },
+    poorly: {
+      say: 'I look for whoever it belongs to.',
+      answer: 'He is in Lisbon. They are always in Lisbon.',
+    },
+  },
+  {
+    asks: 'What is a control for?',
+    well: {
+      say: 'So that I know what nothing looks like.',
+      answer: 'I am going to put that on the wall.',
+    },
+    poorly: { say: 'To be on the safe side.', answer: 'That is a railing.' },
+  },
+]);
 const QUESTIONS_ASKED = 2;
 
 /** What a job costs a company whose founder had said there would be no job. */
@@ -234,13 +334,19 @@ const askedAgain = (state: CareerState, companyId: string): CareerState => ({
 
 const same = (state: CareerState): CareerState => state;
 
+const offersOf = (company: CompanyRecord): Readonly<Record<RoleId, string>> =>
+  isLab(company) ? LAB_OFFERS : OFFERS;
+
 /** What whoever is at the front desk has to say to this player just now. */
 export function deskTalk(state: CareerState, company: CompanyRecord, nameOf: NameOf): DeskTalk {
   const { interview } = state;
   if (interview?.companyId === company.id) return questionTalk(state, company);
 
   const welcome = WELCOMES[company.id] ?? {
-    ...(pick(PLAIN, 0, 'plain', company.id) ?? { hired: [], works: [] }),
+    ...(pick(isLab(company) ? PLAIN_LAB : PLAIN, 0, 'plain', company.id) ?? {
+      hired: [],
+      works: [],
+    }),
     first: [`Hello. This is ${company.name}.`, sentence(company.line)],
   };
   const current = state.jobs[company.id];
@@ -268,7 +374,11 @@ export function deskTalk(state: CareerState, company: CompanyRecord, nameOf: Nam
     const { payDollars } = ROLES[best];
     return {
       id: `desk:${company.id}:${best}`,
-      says: [...greeting, OFFERS[best], `${money(payDollars)} a shift, paid the same day.`],
+      says: [
+        ...greeting,
+        offersOf(company)[best],
+        `${money(payDollars)} a shift, paid the same day.`,
+      ],
       replies: [
         {
           say: current ? "I'd like that." : "I'll take it.",
@@ -285,7 +395,7 @@ export function deskTalk(state: CareerState, company: CompanyRecord, nameOf: Nam
     says: locked
       ? [
           ...greeting,
-          `We are also looking for ${ROLES[locked].forWhat}.`,
+          `We are also looking for ${wordsFor(company, locked).forWhat}.`,
           ...missing(state, ROLES[locked].needs, nameOf),
         ]
       : greeting,
@@ -371,7 +481,11 @@ function interviewOffer(
   greeting: readonly string[],
 ): DeskTalk {
   const id = `desk:${company.id}:interview`;
-  const says = [...greeting, OFFERS[role], 'There is an interview. Two questions, no whiteboard.'];
+  const says = [
+    ...greeting,
+    offersOf(company)[role],
+    'There is an interview. Two questions, no whiteboard.',
+  ];
   if (closedNow(state, company) !== null) {
     return {
       id: `${id}:closed`,
@@ -404,7 +518,13 @@ function questionTalk(state: CareerState, company: CompanyRecord): DeskTalk {
   const well = interview?.well ?? 0;
   const role = interview?.role ?? 'junior';
   // A second try on another day gets other questions.
-  const questions = shuffled(QUESTIONS, state.seed, 'questions', company.id, state.day);
+  const questions = shuffled(
+    isLab(company) ? LAB_QUESTIONS : QUESTIONS,
+    state.seed,
+    'questions',
+    company.id,
+    state.day,
+  );
   const question = questions[asked] ?? questions[0];
   if (!question) return { id: `ask:${company.id}`, says: ['That was all.'], replies: [] };
   const last = asked + 1 >= QUESTIONS_ASKED;
@@ -414,7 +534,9 @@ function questionTalk(state: CareerState, company: CompanyRecord): DeskTalk {
     // One good answer in two is enough. Everybody has a sentence they would like back.
     const passed = total > 0;
     const verdict = passed
-      ? [`That was all. ${money(ROLES[role].payDollars)} a shift, and your desk is ready.`]
+      ? [
+          `That was all. ${money(ROLES[role].payDollars)} a shift, and your ${isLab(company) ? 'bench' : 'desk'} is ready.`,
+        ]
       : ["That was all. Not this time. Sleep on it and ask me again, I'm at this desk every day."];
     return {
       say: option.say,

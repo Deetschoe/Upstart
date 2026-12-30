@@ -71,16 +71,25 @@ const ROOM: Readonly<Record<CompanySize, { readonly desks: number; readonly peop
     '1000+': { desks: 28, people: 10 },
   });
 
-const LAB_WORK: ReadonlySet<string> = new Set([
-  'Biotech',
-  'Chemistry',
-  'Diagnostics',
+const WORKSHOPS: ReadonlySet<string> = new Set([
   'Farming',
   'Hardware',
-  'Health devices',
   'Manufacturing',
   'Robotics',
   'Space',
+]);
+
+/** Whoever works with cells, molecules or patients. The software for them is written in offices. */
+const LIFE_SCIENCE: ReadonlySet<string> = new Set([
+  'Biotech',
+  'Cell-grown food',
+  'Chemistry',
+  'Diagnostics',
+  'Health devices',
+  'Lab automation',
+  'Lab space',
+  'Lab tools',
+  'Research institute',
 ]);
 
 const TOWER_FROM_FLOORS = 20;
@@ -100,7 +109,8 @@ export function templateOf(
   floors: number,
 ): OfficeTemplate {
   if (template !== null) return template;
-  if (LAB_WORK.has(industry)) return 'lab';
+  if (LIFE_SCIENCE.has(industry)) return 'wet-lab';
+  if (WORKSHOPS.has(industry)) return 'lab';
   const large = size === '1000+' || size === '201-1000';
   if (large && floors >= TOWER_FROM_FLOORS) return 'tower';
   if (size === '1-10') return 'shared-desk';
