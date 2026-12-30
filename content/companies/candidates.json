@@ -221,15 +221,6 @@
     },
     {
       "rank": 23,
-      "name": "Samsara",
-      "onTheMap": true,
-      "address": "1 De Haro Street",
-      "confidence": "verified",
-      "registeredAtAddress": 6,
-      "reasons": ["A page of its own, or an official one, names the address"]
-    },
-    {
-      "rank": 24,
       "name": "Unity",
       "onTheMap": true,
       "address": "116 New Montgomery Street",
@@ -238,7 +229,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 25,
+      "rank": 24,
       "name": "Zendesk",
       "onTheMap": true,
       "address": "181 Fremont Street",
@@ -247,7 +238,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 26,
+      "rank": 25,
       "name": "Amplitude",
       "onTheMap": true,
       "address": "201 3rd Street",
@@ -259,7 +250,7 @@
       ]
     },
     {
-      "rank": 27,
+      "rank": 26,
       "name": "Benchling",
       "onTheMap": true,
       "address": "680 Folsom Street",
@@ -271,7 +262,7 @@
       ]
     },
     {
-      "rank": 28,
+      "rank": 27,
       "name": "Biohub",
       "onTheMap": true,
       "address": "499 Illinois Street",
@@ -280,7 +271,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 29,
+      "rank": 28,
       "name": "Canary Technologies",
       "onTheMap": true,
       "address": "275 Sacramento Street",
@@ -289,7 +280,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 30,
+      "rank": 29,
       "name": "Checkr",
       "onTheMap": true,
       "address": "1 Montgomery Street",
@@ -301,7 +292,7 @@
       ]
     },
     {
-      "rank": 31,
+      "rank": 30,
       "name": "CRISPR Therapeutics",
       "onTheMap": true,
       "address": "455 Mission Bay Boulevard South",
@@ -310,7 +301,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 32,
+      "rank": 31,
       "name": "Deepgram",
       "onTheMap": true,
       "address": "505 Howard Street",
@@ -322,7 +313,7 @@
       ]
     },
     {
-      "rank": 33,
+      "rank": 32,
       "name": "Discord",
       "onTheMap": true,
       "address": "444 De Haro Street",
@@ -331,7 +322,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 34,
+      "rank": 33,
       "name": "Gladstone Institutes",
       "onTheMap": true,
       "address": "1650 Owens Street",
@@ -340,7 +331,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 35,
+      "rank": 34,
       "name": "Human Interest",
       "onTheMap": true,
       "address": "655 Montgomery Street",
@@ -352,7 +343,7 @@
       ]
     },
     {
-      "rank": 36,
+      "rank": 35,
       "name": "Ironclad",
       "onTheMap": true,
       "address": "650 California Street",
@@ -365,7 +356,7 @@
       ]
     },
     {
-      "rank": 37,
+      "rank": 36,
       "name": "PagerDuty",
       "onTheMap": true,
       "address": "600 Townsend Street",
@@ -377,7 +368,7 @@
       ]
     },
     {
-      "rank": 38,
+      "rank": 37,
       "name": "Patreon",
       "onTheMap": true,
       "address": "600 Townsend Street",
@@ -386,7 +377,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 39,
+      "rank": 38,
       "name": "Planet",
       "onTheMap": true,
       "address": "645 Harrison Street",
@@ -395,7 +386,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 40,
+      "rank": 39,
       "name": "Retool",
       "onTheMap": true,
       "address": "1550 Bryant Street",
@@ -407,7 +398,7 @@
       ]
     },
     {
-      "rank": 41,
+      "rank": 40,
       "name": "Ripple",
       "onTheMap": true,
       "address": "600 Battery Street",
@@ -416,7 +407,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 42,
+      "rank": 41,
       "name": "Scale AI",
       "onTheMap": true,
       "address": "650 Townsend Street",
@@ -428,7 +419,7 @@
       ]
     },
     {
-      "rank": 43,
+      "rank": 42,
       "name": "Scribd",
       "onTheMap": true,
       "address": "460 Bryant Street",
@@ -440,7 +431,7 @@
       ]
     },
     {
-      "rank": 44,
+      "rank": 43,
       "name": "Sentry",
       "onTheMap": true,
       "address": "45 Fremont Street",
@@ -449,7 +440,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 45,
+      "rank": 44,
       "name": "Strava",
       "onTheMap": true,
       "address": "181 Fremont Street",
@@ -458,7 +449,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 46,
+      "rank": 45,
       "name": "Vanta",
       "onTheMap": true,
       "address": "655 Montgomery Street",
@@ -470,7 +461,7 @@
       ]
     },
     {
-      "rank": 47,
+      "rank": 46,
       "name": "Vir Biotechnology",
       "onTheMap": true,
       "address": "1800 Owens Street",
@@ -479,7 +470,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 48,
+      "rank": 47,
       "name": "Webflow",
       "onTheMap": true,
       "address": "398 11th Street",
@@ -491,7 +482,7 @@
       ]
     },
     {
-      "rank": 49,
+      "rank": 48,
       "name": "Wikimedia Foundation",
       "onTheMap": true,
       "address": "1 Sansome Street",
@@ -503,7 +494,7 @@
       ]
     },
     {
-      "rank": 50,
+      "rank": 49,
       "name": "Zapier",
       "onTheMap": true,
       "address": "548 Market Street",
@@ -516,7 +507,7 @@
       ]
     },
     {
-      "rank": 51,
+      "rank": 50,
       "name": "Zip",
       "onTheMap": true,
       "address": "680 Folsom Street",
@@ -528,7 +519,7 @@
       ]
     },
     {
-      "rank": 52,
+      "rank": 51,
       "name": "Medra",
       "onTheMap": true,
       "address": "1301 Folsom Street",
@@ -537,7 +528,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 53,
+      "rank": 52,
       "name": "Nudge",
       "onTheMap": true,
       "address": "1800 Owens Street",
@@ -546,7 +537,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 54,
+      "rank": 53,
       "name": "FutureHouse",
       "onTheMap": true,
       "address": "1405 Minnesota Street",
@@ -555,7 +546,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 55,
+      "rank": 54,
       "name": "MBC BioLabs",
       "onTheMap": true,
       "address": "953 Indiana Street",
@@ -564,7 +555,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 56,
+      "rank": 55,
       "name": "IndieBio",
       "onTheMap": true,
       "address": "2565 3rd Street",
@@ -573,7 +564,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 57,
+      "rank": 56,
       "name": "Gusto",
       "onTheMap": true,
       "address": "525 20th Street",
@@ -582,7 +573,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 58,
+      "rank": 57,
       "name": "Emergent",
       "onTheMap": true,
       "address": "255 California Street",
@@ -591,7 +582,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 59,
+      "rank": 58,
       "name": "Nuvation Bio",
       "onTheMap": true,
       "address": "50 California Street",
@@ -603,7 +594,7 @@
       ]
     },
     {
-      "rank": 60,
+      "rank": 59,
       "name": "Povio",
       "onTheMap": true,
       "address": "1390 Market Street",
@@ -615,7 +606,7 @@
       ]
     },
     {
-      "rank": 61,
+      "rank": 60,
       "name": "Rescale",
       "onTheMap": true,
       "address": "981 Mission Street",
@@ -627,7 +618,7 @@
       ]
     },
     {
-      "rank": 62,
+      "rank": 61,
       "name": "Sift",
       "onTheMap": true,
       "address": "77 Geary Street",
@@ -636,7 +627,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 63,
+      "rank": 62,
       "name": "Snappr",
       "onTheMap": true,
       "address": "50 California Street",
@@ -649,7 +640,7 @@
       ]
     },
     {
-      "rank": 64,
+      "rank": 63,
       "name": "Ashby",
       "onTheMap": true,
       "address": "49 Geary Street",
@@ -661,7 +652,7 @@
       ]
     },
     {
-      "rank": 65,
+      "rank": 64,
       "name": "Bretton AI",
       "onTheMap": true,
       "address": "612 Howard Street",
@@ -673,7 +664,7 @@
       ]
     },
     {
-      "rank": 66,
+      "rank": 65,
       "name": "Cambly",
       "onTheMap": true,
       "address": "425 Market Street",
@@ -685,7 +676,7 @@
       ]
     },
     {
-      "rank": 67,
+      "rank": 66,
       "name": "ClassDojo",
       "onTheMap": true,
       "address": "735 Tehama Street",
@@ -697,7 +688,7 @@
       ]
     },
     {
-      "rank": 68,
+      "rank": 67,
       "name": "Dispatch Biotherapeutics",
       "onTheMap": true,
       "address": "953 Indiana Street",
@@ -706,7 +697,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 69,
+      "rank": 68,
       "name": "Focal Systems",
       "onTheMap": true,
       "address": "98 Battery Street",
@@ -718,12 +709,24 @@
       ]
     },
     {
-      "rank": 70,
+      "rank": 69,
       "name": "Fours",
       "onTheMap": true,
       "address": "637 Howard Street",
       "confidence": "verified",
       "registeredAtAddress": 2,
+      "reasons": [
+        "A page of its own, or an official one, names the address",
+        "Registered there under exactly this name"
+      ]
+    },
+    {
+      "rank": 70,
+      "name": "Infisical",
+      "onTheMap": true,
+      "address": "235 2nd Street",
+      "confidence": "verified",
+      "registeredAtAddress": 8,
       "reasons": [
         "A page of its own, or an official one, names the address",
         "Registered there under exactly this name"
@@ -2419,21 +2422,21 @@
     },
     {
       "rank": 233,
+      "name": "Samsara",
+      "onTheMap": false,
+      "address": "1 De Haro Street",
+      "confidence": "verified",
+      "registeredAtAddress": 6,
+      "reasons": ["No usable door: it is across the road, within 95 m"]
+    },
+    {
+      "rank": 234,
       "name": "Thumbtack",
       "onTheMap": false,
       "address": "415 Natoma Street",
       "confidence": "verified",
       "registeredAtAddress": 5,
       "reasons": ["No usable door: it is across the road, within 60 m"]
-    },
-    {
-      "rank": 234,
-      "name": "Infisical",
-      "onTheMap": false,
-      "address": "235 2nd Street",
-      "confidence": "verified",
-      "registeredAtAddress": 8,
-      "reasons": ["No usable door: it is across the road, within 83 m"]
     },
     {
       "rank": 235,

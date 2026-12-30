@@ -78,11 +78,19 @@ describe('an address book', () => {
 describe('the addresses of San Francisco', async () => {
   const text = readFileSync(content('sf/addresses.txt'), 'utf8');
   const book = createAddressBook(text);
+  const outer = readFileSync(content('sf/addresses-outer.txt'), 'utf8');
+  const south = readFileSync(content('sf/addresses-south.txt'), 'utf8');
+  /** What the game looks in: a street whose first block is outside the model is in two lists. */
+  const whole = createAddressBook([text, outer, south].join('\n'));
   const file = readFileSync(content('sf/ground.bin'));
   const { isRoad, heightfield } = await decodeSfGround(
     file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength),
   );
   const ground: FrontGround = { heightAt: (x, z) => heightfield.heightAt(x, z), isRoad };
+  const { minX, minZ, cols, rows, cellM } = heightfield;
+  /** The fronts are found on the ground of the model, and there is none of it further out. */
+  const isOnModel = ({ x, z }: { readonly x: number; readonly z: number }): boolean =>
+    x > minX && z > minZ && x < minX + cols * cellM && z < minZ + rows * cellM;
   const centre = { x: 0, z: 0 };
 
   it('is small', () => {
@@ -98,9 +106,9 @@ describe('the addresses of San Francisco', async () => {
     };
     const off = buildings.flatMap(({ address, door }) => {
       const spot = /^\d+ \D|^\d+ \d+(?:st|nd|rd|th) /.test(address)
-        ? book.find(address, centre).spots[0]
+        ? whole.find(address, centre).spots[0]
         : undefined;
-      if (spot === undefined) return [];
+      if (spot === undefined || !isOnModel(spot)) return [];
       const front = frontOf(spot, ground);
       return [Math.hypot(front.x - door.x, front.z - door.z)];
     });
@@ -136,11 +144,8 @@ describe('the addresses of San Francisco', async () => {
   });
 
   it('goes on to the ocean and the southern hills with the list of the rest', () => {
-    const outer = readFileSync(content('sf/addresses-outer.txt'), 'utf8');
     expect(outer.length).toBeLessThan(330_000);
-    const south = readFileSync(content('sf/addresses-south.txt'), 'utf8');
     expect(south.length).toBeLessThan(330_000);
-    const whole = createAddressBook([text, outer, south].join('\n'));
     for (const [address, x, z] of [
       ['1090 Point Lobos Ave', -8339, 34],
       ['1500 Great Hwy', -7887, 2298],

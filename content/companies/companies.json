@@ -8,20 +8,20 @@
       "address": "415 Mission Street",
       "floors": 61,
       "door": {
-        "x": 1951.1,
-        "z": -1164.882,
-        "headingRad": -2.0927
+        "x": 1936.886,
+        "z": -1233.074,
+        "headingRad": -2.3562
       }
     },
     {
       "id": "1455-3rd-st",
       "name": "1455 3rd Street",
       "address": "1455 3rd Street",
-      "floors": 7,
+      "floors": 12,
       "door": {
-        "x": 2632.851,
-        "z": 944.13,
-        "headingRad": -1.4918
+        "x": 2635.442,
+        "z": 985.479,
+        "headingRad": -1.4941
       }
     },
     {
@@ -85,8 +85,8 @@
       "address": "101 Townsend Street",
       "floors": 4,
       "door": {
-        "x": 2502.532,
-        "z": -164.653,
+        "x": 2496.493,
+        "z": -158.672,
         "headingRad": -2.3611
       }
     },
@@ -165,17 +165,6 @@
         "x": 1641.564,
         "z": -1094.077,
         "headingRad": -0.7736
-      }
-    },
-    {
-      "id": "1-de-haro-st",
-      "name": "1 De Haro Street",
-      "address": "1 De Haro Street",
-      "floors": 5,
-      "door": {
-        "x": 1523.738,
-        "z": 969.643,
-        "headingRad": -2.8256
       }
     },
     {
@@ -468,11 +457,11 @@
       "id": "1-post-st",
       "name": "1 Post Street",
       "address": "1 Post Street",
-      "floors": 39,
+      "floors": 12,
       "door": {
-        "x": 1458.654,
-        "z": -1120.083,
-        "headingRad": -3.0007
+        "x": 1422.303,
+        "z": -1114.568,
+        "headingRad": -2.9807
       }
     },
     {
@@ -569,8 +558,8 @@
       "address": "250 Montgomery Street",
       "floors": 17,
       "door": {
-        "x": 1472.776,
-        "z": -1419.279,
+        "x": 1472.539,
+        "z": -1420.76,
         "headingRad": -1.4117
       }
     },
@@ -616,6 +605,17 @@
         "x": 1304.82,
         "z": -2910.089,
         "headingRad": 0.1565
+      }
+    },
+    {
+      "id": "235-2nd-st",
+      "name": "235 2nd Street",
+      "address": "235 2nd Street",
+      "floors": 7,
+      "door": {
+        "x": 1900.208,
+        "z": -830.995,
+        "headingRad": -0.7872
       }
     },
     {
@@ -778,8 +778,8 @@
       "address": "580 Market Street",
       "floors": 54,
       "door": {
-        "x": 1510.868,
-        "z": -1170.953,
+        "x": 1510.709,
+        "z": -1171.941,
         "headingRad": -1.4109
       }
     },
@@ -1053,8 +1053,8 @@
       "address": "260 Townsend Street",
       "floors": 5,
       "door": {
-        "x": 2165.986,
-        "z": 54.842,
+        "x": 2165.631,
+        "z": 54.49,
         "headingRad": 2.3583
       }
     },
@@ -1339,9 +1339,9 @@
       "address": "27 Maiden Lane",
       "floors": 8,
       "door": {
-        "x": 1314.913,
-        "z": -1050.568,
-        "headingRad": -2.9804
+        "x": 1329.819,
+        "z": -1014.98,
+        "headingRad": 0.1612
       }
     },
     {
@@ -1513,11 +1513,11 @@
       "id": "185-berry-st",
       "name": "185 Berry Street",
       "address": "185 Berry Street",
-      "floors": 6,
+      "floors": 7,
       "door": {
-        "x": 2375.556,
-        "z": 251.792,
-        "headingRad": -2.3585
+        "x": 2376.751,
+        "z": 252.051,
+        "headingRad": -2.3584
       }
     },
     {
@@ -1700,44 +1700,44 @@
       "id": "1800-owens-st",
       "name": "1800 Owens Street",
       "address": "1800 Owens Street",
-      "floors": 8,
+      "floors": 12,
       "door": {
-        "x": 2342.983,
-        "z": 1528.672,
-        "headingRad": 1.6463
+        "x": 2342.013,
+        "z": 1529.063,
+        "headingRad": 1.6389
       }
     },
     {
       "id": "455-mission-bay-blvd",
       "name": "455 Mission Bay Boulevard South",
       "address": "455 Mission Bay Boulevard South",
-      "floors": 7,
+      "floors": 8,
       "door": {
-        "x": 2692.127,
-        "z": 922.266,
-        "headingRad": -3.0626
+        "x": 2688.606,
+        "z": 920.426,
+        "headingRad": -3.0647
       }
     },
     {
       "id": "1500-owens-st",
       "name": "1500 Owens Street",
       "address": "1500 Owens Street",
-      "floors": 6,
+      "floors": 8,
       "door": {
-        "x": 2071.1,
-        "z": 1110.402,
-        "headingRad": 2.3718
+        "x": 2067.921,
+        "z": 1106.811,
+        "headingRad": 2.3723
       }
     },
     {
       "id": "1650-owens-st",
       "name": "1650 Owens Street",
       "address": "1650 Owens Street",
-      "floors": 10,
+      "floors": 8,
       "door": {
-        "x": 2157.324,
-        "z": 1201.396,
-        "headingRad": 2.354
+        "x": 2197.385,
+        "z": 1241.048,
+        "headingRad": 2.3542
       }
     },
     {
@@ -1746,19 +1746,19 @@
       "address": "499 Illinois Street",
       "floors": 6,
       "door": {
-        "x": 2744.862,
-        "z": 1438.289,
-        "headingRad": -1.4891
+        "x": 2745.575,
+        "z": 1434.5,
+        "headingRad": -1.489
       }
     },
     {
       "id": "1700-owens-st",
       "name": "1700 Owens Street",
       "address": "1700 Owens Street",
-      "floors": 6,
+      "floors": 7,
       "door": {
-        "x": 2241.458,
-        "z": 1346.995,
+        "x": 2248.975,
+        "z": 1346.977,
         "headingRad": 0.0698
       }
     },
@@ -1900,9 +1900,9 @@
       "address": "3rd Street",
       "floors": 5,
       "door": {
-        "x": 2686.335,
-        "z": 1687.59,
-        "headingRad": -1.4962
+        "x": 2686.338,
+        "z": 1685.362,
+        "headingRad": -1.4918
       }
     },
     {
@@ -1914,6 +1914,17 @@
         "x": 767.771,
         "z": 1379.916,
         "headingRad": -1.4944
+      }
+    },
+    {
+      "id": "1-de-haro-st",
+      "name": "1 De Haro Street",
+      "address": "1 De Haro Street",
+      "floors": 5,
+      "door": {
+        "x": 1523.738,
+        "z": 969.643,
+        "headingRad": -2.8256
       }
     }
   ],
@@ -2201,7 +2212,7 @@
           "retrieved": "2026-12-27"
         }
       ],
-      "floor": 5,
+      "floor": 9,
       "template": "startup-floor",
       "colour": "#7a5c8e",
       "desks": 28,
@@ -2558,33 +2569,6 @@
       "withdrawn": false
     },
     {
-      "id": "samsara",
-      "name": "Samsara",
-      "kind": "real",
-      "line": "Sensors and cameras for trucks and equipment",
-      "audience": "companies that run fleets",
-      "industry": "Logistics",
-      "size": "1000+",
-      "hiring": null,
-      "buildingId": "1-de-haro-st",
-      "confidence": "verified",
-      "sharedAddress": false,
-      "tier": "featured",
-      "sources": [
-        {
-          "url": "https://www.samsara.com/company/contact",
-          "for": "address",
-          "retrieved": "2026-12-27"
-        }
-      ],
-      "floor": 3,
-      "template": "startup-floor",
-      "colour": "#8a5a44",
-      "desks": 28,
-      "people": 10,
-      "withdrawn": false
-    },
-    {
       "id": "unity",
       "name": "Unity",
       "kind": "real",
@@ -2919,7 +2903,7 @@
           "retrieved": "2026-12-30"
         }
       ],
-      "floor": 6,
+      "floor": 7,
       "template": "wet-lab",
       "colour": "#a2653a",
       "desks": 22,
@@ -3340,7 +3324,7 @@
           "retrieved": "2026-12-30"
         }
       ],
-      "floor": 6,
+      "floor": 8,
       "template": "wet-lab",
       "colour": "#7a5c8e",
       "desks": 22,
@@ -3532,7 +3516,7 @@
           "retrieved": "2026-12-30"
         }
       ],
-      "floor": 7,
+      "floor": 10,
       "template": "wet-lab",
       "colour": "#3f6f8f",
       "desks": 16,
@@ -4225,6 +4209,43 @@
       "withdrawn": false
     },
     {
+      "id": "infisical",
+      "name": "Infisical",
+      "kind": "real",
+      "line": "Stores the passwords that programs use",
+      "audience": "software teams",
+      "industry": "Security",
+      "size": "51-200",
+      "hiring": true,
+      "buildingId": "235-2nd-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://infisical.com/about",
+          "for": "address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1413918-03-261",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 5,
+      "template": "startup-floor",
+      "colour": "#8c7434",
+      "desks": 16,
+      "people": 7,
+      "withdrawn": false
+    },
+    {
       "id": "latent",
       "name": "Latent",
       "kind": "real",
@@ -4355,7 +4376,7 @@
           "retrieved": "2026-12-27"
         }
       ],
-      "floor": 27,
+      "floor": 3,
       "template": "startup-floor",
       "colour": "#7a5c8e",
       "desks": 16,
@@ -4382,7 +4403,7 @@
           "retrieved": "2026-12-30"
         }
       ],
-      "floor": 5,
+      "floor": 2,
       "template": "wet-lab",
       "colour": "#4a5a94",
       "desks": 16,
@@ -4971,7 +4992,7 @@
           "retrieved": "2026-12-30"
         }
       ],
-      "floor": 5,
+      "floor": 3,
       "template": "wet-lab",
       "colour": "#5d6b3c",
       "desks": 10,
@@ -5488,7 +5509,7 @@
           "retrieved": "2026-12-30"
         }
       ],
-      "floor": 5,
+      "floor": 3,
       "template": "wet-lab",
       "colour": "#8a5a44",
       "desks": 10,
@@ -5712,7 +5733,7 @@
           "retrieved": "2026-12-30"
         }
       ],
-      "floor": 7,
+      "floor": 6,
       "template": "wet-lab",
       "colour": "#a05252",
       "desks": 10,
@@ -6128,7 +6149,7 @@
           "retrieved": "2026-12-30"
         }
       ],
-      "floor": 2,
+      "floor": 3,
       "template": "wet-lab",
       "colour": "#a05252",
       "desks": 10,
@@ -6357,7 +6378,7 @@
           "retrieved": "2026-12-30"
         }
       ],
-      "floor": 3,
+      "floor": 6,
       "template": "wet-lab",
       "colour": "#5e6470",
       "desks": 6,
@@ -8669,7 +8690,7 @@
           "retrieved": "2026-12-27"
         }
       ],
-      "floor": 6,
+      "floor": 7,
       "template": "shared-desk",
       "colour": "#a2653a",
       "desks": 6,
@@ -9507,6 +9528,33 @@
       "desks": 6,
       "people": 3,
       "withdrawn": false
+    },
+    {
+      "id": "samsara",
+      "name": "Samsara",
+      "kind": "real",
+      "line": "Sensors and cameras for trucks and equipment",
+      "audience": "companies that run fleets",
+      "industry": "Logistics",
+      "size": "1000+",
+      "hiring": null,
+      "buildingId": "1-de-haro-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "sources": [
+        {
+          "url": "https://www.samsara.com/company/contact",
+          "for": "address",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 3,
+      "template": "startup-floor",
+      "colour": "#8a5a44",
+      "desks": 28,
+      "people": 10,
+      "withdrawn": true
     }
   ]
 }
