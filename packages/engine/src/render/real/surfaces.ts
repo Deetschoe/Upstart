@@ -21,7 +21,7 @@ import {
 } from 'three';
 
 import { PRINTED_COAT, PRINTED_GLASS } from '../car-finish.js';
-import { PRINTED_LEAVES } from '../city-shader.js';
+import { PRINTED_LEAVES, PRINTED_STREET_TREES, PRINTED_UNDERFOOT } from '../city-shader.js';
 import { SKY_OVER } from '../sky-paint.js';
 import { LIGHT_GLSL, SHADE_GLSL, SKY_GLSL } from './glsl.js';
 
@@ -186,8 +186,7 @@ const WEAR: Readonly<Record<Stuff, string>> = Object.freeze({
   float leaf = spray.b * 0.8 + twig.b * 0.4 + spray.r * 0.25;
   // And no outline is a straight line: the further round the edge, the more sky between the leaves.
   float round_ = 1.0 - abs(dot(normalize(vRealRay), out_));
-  // None in the middle, where a gap is a white hole: there is nothing behind the face but the sky.
-  if (leaf < 0.7 * round_ * round_) discard;
+  if (leaf < 0.36 + 0.3 * round_ * round_) discard;
   diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))), diffuseColor.rgb, 0.7) * vec3(1.08, 1.0, 0.8);
   diffuseColor.rgb *= 0.25 + 1.25 * smoothstep(0.4, 1.0, leaf);
   realRough = 0.09 * spray.b + 0.03 * twig.b;
@@ -295,6 +294,9 @@ export function realFragment(original: string, stuff: Stuff): string {
   // His pane knows the angle and the houses across the street without being told.
   text = replaced(text, `1.25 * ${SKY_OVER} * cityPane(`, 'realPane() * realShare(');
   text = replaced(text, ' * cityPaneTall()', '');
+  // Together a millisecond here at night, and the first is what the corners pass is for.
+  text = replaced(text, PRINTED_UNDERFOOT, '');
+  text = replaced(text, PRINTED_STREET_TREES, '');
   text = replaced(text, `1.25 * ${SKY_OVER}`, 'realPane()');
   // What the air does to the distance is worked out by the pass that knows of the mist.
   text = replaced(text, `gl_FragColor.rgb = mix(gl_FragColor.rgb, ${SKY_OVER}, airWash);`, '');

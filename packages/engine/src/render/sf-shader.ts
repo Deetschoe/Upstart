@@ -13,7 +13,12 @@
 import type { Material, WebGLProgramParametersWithUniforms } from 'three';
 
 import { SF_SHEET_Y, SF_SUNK_BRIDGE } from '../world/sf-sea.js';
-import { CITY_FRAGMENT_HEAD, CITY_UNIFORMS, UNDERFOOT_VERTEX } from './city-shader.js';
+import {
+  CITY_FRAGMENT_HEAD,
+  CITY_UNIFORMS,
+  PRINTED_UNDERFOOT,
+  UNDERFOOT_VERTEX,
+} from './city-shader.js';
 import { FOOT_Z, MODEL_BOX } from '../outer/ground.js';
 import { VICTORIAN_GLSL, VICTORIAN_UNIFORMS, VICTORIAN_VERTEX } from './victorian-shader.js';
 import { BAY_DRIFT, BAY_NOW_GLSL } from '../bay/fog.js';
@@ -532,14 +537,14 @@ const ON_THE_GROUND = /* glsl */ `
 
 const PLACES_COLOUR = /* glsl */ `${ON_THE_GROUND}
   sfGround(diffuseColor.rgb, at, px);
-  diffuseColor.rgb *= cityUnderfoot();
+  ${PRINTED_UNDERFOOT}
   cityGlow = diffuseColor.rgb * (lamp * 0.04 + NIGHT_AIR * 0.6 * cityNight);
   diffuseColor.rgb *= 1.0 - 0.6 * cityNight;
 `;
 
 const STREETS_COLOUR = /* glsl */ `${ON_THE_GROUND}
   sfStreet(diffuseColor.rgb, at, px);
-  diffuseColor.rgb *= cityUnderfoot();
+  ${PRINTED_UNDERFOOT}
   cityGlow = diffuseColor.rgb * (lamp * 0.62 * sfPools() + NIGHT_AIR * cityNight);
   diffuseColor.rgb *= 1.0 - 0.5 * cityNight;
   if (vSurfaceB.x < 6.5) {
@@ -619,7 +624,7 @@ const LAND_COLOUR = /* glsl */ `${ON_THE_GROUND}
       diffuseColor.rgb *= 1.0 - 0.12 * near * max(stripes(slab.x, 3.0, 0.04, w.x), stripes(slab.y, 3.0, 0.04, w.y));
       sfSouth(diffuseColor.rgb, at, px);
       sfMission(diffuseColor.rgb, at, px);
-      diffuseColor.rgb *= cityUnderfoot();
+      ${PRINTED_UNDERFOOT}
     }
     cityGlow = diffuseColor.rgb * (lamp * 0.04 + NIGHT_AIR * 0.6 * cityNight);
     diffuseColor.rgb *= 1.0 - 0.6 * cityNight;

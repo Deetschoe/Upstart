@@ -2,7 +2,7 @@
  * The light of the day in the realistic look: how strong and what colour the sun, the sky and the
  * street give, what stands at the horizon, and how thick the mist lies.
  *
- * The other look paints its shade violet on purpose. Here the numbers follow what a camera meets:
+ * The other look paints its shade by eye. Here the numbers follow what a camera meets:
  * a sun four to six times as bright as the shade, shade lit by a blue sky from above and by warm
  * pavement from below, and a horizon that is haze.
  */

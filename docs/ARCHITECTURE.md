@@ -834,7 +834,9 @@ Built since Phase 0, and therefore no longer deferred:
   because the same sum per pixel cost over a millisecond on Valencia Street. `SHADE_REACH_M` in
   `render/car-finish.ts` grows the black pane under a car and thins it out to its edge. People other
   than the player, and trees, have no such shade. `leafTufts` breaks up the flat faces of a crown; in
-  the baked streets it knows leaves by their green, since nothing there marks them.
+  the baked streets it knows leaves by their green, since nothing there marks them. The other look takes
+  the leaves and the shade underfoot out again: together they cost it a millisecond at night, and its
+  corners pass finds the second by itself.
 - **Cars with a surface.** `render/car-finish.ts` works out lacquer, chrome, lamp glass, tyres, dust
   and wear per pixel, inside `car-body` and `car-glass`. A vertex says what it is made of with one
   number, `finish`; people and street furniture share the material, read 0 and stay as they were.

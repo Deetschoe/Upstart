@@ -11,6 +11,8 @@ import {
   CITY_UNIFORMS,
   MAX_LAMPS,
   PRINTED_LEAVES,
+  PRINTED_STREET_TREES,
+  PRINTED_UNDERFOOT,
   setStreetLamps,
   withCarLamps,
   withCityDetail,
@@ -83,6 +85,14 @@ describe('city shader patches', () => {
     expect(realVertex(leaves.vertex, 'leaves')).toContain('vRealLeaf');
   });
 
+  it('gives the trees in the houses their leaves in the printed look only', () => {
+    const { fragment } = patched(withCityDetail(new MeshLambertMaterial()));
+    expect(fragment).toContain(PRINTED_STREET_TREES);
+    const real = realFragment(fragment, 'plain');
+    expect(real).not.toContain(PRINTED_STREET_TREES);
+    expect(real).not.toContain('cityTuft');
+  });
+
   it.each(['streets', 'land', 'places'] as const)(
     'stands whoever is followed on the %s',
     (part) => {
@@ -92,7 +102,8 @@ describe('city shader patches', () => {
         fragmentShader: ShaderLib.lambert.fragmentShader,
       } as unknown as WebGLProgramParametersWithUniforms;
       withSfDetail(new MeshLambertMaterial(), part).onBeforeCompile(shader, undefined as never);
-      expect(shader.fragmentShader).toContain('diffuseColor.rgb *= cityUnderfoot();');
+      expect(shader.fragmentShader).toContain(PRINTED_UNDERFOOT);
+      expect(realFragment(shader.fragmentShader, 'street')).not.toContain(PRINTED_UNDERFOOT);
       expect(shader.uniforms['cityFollowed']).toBe(CITY_UNIFORMS.followed);
     },
   );

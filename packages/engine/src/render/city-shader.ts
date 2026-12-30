@@ -824,6 +824,22 @@ function leafTufts(at: string): string {
   return `(sin(${bent}) + 0.6 * sin(${bent}.zxy * 2.7))`;
 }
 
+/**
+ * The trees of Valencia Street and Dolores Park are in one mesh with the houses. Nothing else that is
+ * plain paint has the green of a leaf: an awning or a bin has far less red in it.
+ */
+export const PRINTED_STREET_TREES = /* glsl */ `} else if (
+  diffuseColor.g > 1.6 * diffuseColor.r && diffuseColor.g < 3.0 * diffuseColor.r
+    && diffuseColor.g > 2.0 * diffuseColor.b
+) {
+  vec3 cityTuft = ${leafTufts('vCityPosition')};
+  diffuseColor.rgb *= 1.0 + 0.4 * (1.0 - smoothstep(25.0, 90.0, length(vCityRay)))
+    * clamp(cityTuft.x * cityTuft.y + cityTuft.z * 0.5, -1.0, 1.0);
+`;
+
+/** The other look finds the corner between shoe and ground in its own depth, `real/passes.ts`. */
+export const PRINTED_UNDERFOOT = 'diffuseColor.rgb *= cityUnderfoot();';
+
 const CITY_FRAGMENT_COLOUR = /* glsl */ `
 #include <color_fragment>
 vec3 cityGlow = vec3(0.0);
@@ -841,7 +857,7 @@ if (vSurfaceB.x > 0.5) {
     diffuseColor.rgb *= 1.0 - 0.8 * cityNight;
   } else if (vSurfaceB.x < 8.5) {
     cityStreet(diffuseColor.rgb);
-    diffuseColor.rgb *= cityUnderfoot();
+    ${PRINTED_UNDERFOOT}
     // Street lighting. It scales the surface's own colour, so paint and kerbs stand out in it,
     // and there is a little of it everywhere, with a pool under each lamp that stands there.
     // This is on top of the street light in sun.ts, which reaches people and cars as well.
@@ -853,7 +869,7 @@ if (vSurfaceB.x > 0.5) {
     }
   } else if (vSurfaceB.x < 9.5) {
     cityGround(diffuseColor.rgb);
-    diffuseColor.rgb *= cityUnderfoot();
+    ${PRINTED_UNDERFOOT}
     cityGlow = diffuseColor.rgb * LAMP_COLOUR * 0.6 * cityLamplight()
       + diffuseColor.rgb * NIGHT_AIR * 0.6 * cityNight;
   } else if (vSurfaceB.x > 10.5) {
@@ -864,16 +880,7 @@ if (vSurfaceB.x > 0.5) {
     // A sign is lit from the shop below it, evenly enough to read from across the street.
     cityGlow = diffuseColor.rgb * vec3(1.0, 0.86, 0.66) * 0.6 * cityNight;
   }
-} else if (
-  // The trees of Valencia Street and Dolores Park are in here with the houses. Nothing else that is
-  // plain paint has the green of a leaf: an awning or a bin has far less red in it.
-  diffuseColor.g > 1.6 * diffuseColor.r && diffuseColor.g < 3.0 * diffuseColor.r
-    && diffuseColor.g > 2.0 * diffuseColor.b
-) {
-  vec3 cityTuft = ${leafTufts('vCityPosition')};
-  diffuseColor.rgb *= 1.0 + 0.4 * (1.0 - smoothstep(25.0, 90.0, length(vCityRay)))
-    * clamp(cityTuft.x * cityTuft.y + cityTuft.z * 0.5, -1.0, 1.0);
-}
+${PRINTED_STREET_TREES}}
 `;
 
 /**
