@@ -1,6 +1,5 @@
-/** Somebody on a bicycle on the footbridge, built of bars, with legs that can go round. */
+/** Somebody on a bicycle, in few triangles, for the cyclists on the bridge. */
 
-import { crate } from '../bridge/movers.js';
 import { PAINT } from '../bridge/paint.js';
 import type { Point, Steel } from '../bridge/steel.js';
 
@@ -9,7 +8,15 @@ export const STILL = 0;
 export const LEG_LEFT = 1;
 export const LEG_RIGHT = 2;
 
-/** Somebody on a bicycle, facing south. `mark` is told which corners go round with the pedals. */
+function crate(steel: Steel, at: Point, size: Point, hex: number): void {
+  const [x, y, z] = at;
+  const [w, h, d] = [size[0] / 2, size[1], size[2] / 2];
+  const ring = (up: number): Point[] => [[x - w, up, z + d], [x + w, up, z + d], [x + w, up, z - d], [x - w, up, z - d]]; // prettier-ignore
+  steel.walls(ring(y), ring(y + h), hex);
+  steel.lid(ring(y + h), hex);
+}
+
+/** Faces south. `mark` is told which corners go round with the pedals. */
 export function cyclist(
   steel: Steel,
   jacket: number,

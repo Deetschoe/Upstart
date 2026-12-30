@@ -101,8 +101,7 @@ function yacht(steel: Steel, hull: number, sail: number): void {
   cloth([0.1, 12.6, 0.6], [0.8, 1.6, 0.9], [0, 1.4, 5.1]);
 }
 
-/** A box, for whatever is one from this far. */
-export function crate(
+function crate(
   steel: Steel,
   at: Point,
   size: Point,
