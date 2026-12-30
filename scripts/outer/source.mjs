@@ -18,6 +18,7 @@ export async function readOuter(load) {
   const { readHeights, withModel } = await load('outer/bake/survey.ts');
   const { buildHouses, readHouses, reaches } = await load('outer/bake/houses.ts');
   const { MODEL_BOX, isInBox } = await load('outer/ground.ts');
+  const { besideQuarter, clearsAt, quarterPlots, readQuarter } = await load('world/quarter.ts');
   const { planOuter } = await load('outer/bake/plan.ts');
   const { frameOf } = await load('outer/bake/frame.ts');
   const { readWays } = await load('world/sf-ways.ts');
@@ -25,18 +26,24 @@ export async function readOuter(load) {
 
   const heights = gunzipSync(await read('outer-heights.bin'));
   const seams = JSON.parse(await read('outer-seams.json'));
+  const buildings = readQuarter(String(await read('mission-bay.txt')));
+  const isGone = clearsAt(buildings);
+  const isOurs = ({ centre: { x, z } }) => !isInBox(MODEL_BOX, x, z);
+  const plots = quarterPlots(buildings);
   const source = withAreas({
     survey: withModel(readHeights(new Int16Array(new Uint8Array(heights).buffer)), seams.inside),
-    houses: readHouses(String(await read('outer-houses.txt'))),
-    rim: readHouses(String(await read('rim-houses.txt'))).filter((house) =>
-      reaches(house, (x, z) => !isInBox(MODEL_BOX, x, z)),
-    ),
+    houses: besideQuarter(readHouses(String(await read('outer-houses.txt'))), isGone),
+    rim: [
+      ...besideQuarter(readHouses(String(await read('rim-houses.txt'))), isGone),
+      ...plots.filter((plot) => !isOurs(plot)),
+    ].filter((house) => reaches(house, (x, z) => !isInBox(MODEL_BOX, x, z))),
+    quarter: { buildings: buildings.filter(isOurs), plots: plots.filter(isOurs) },
     shapes: readLandUse(String(await read('outer-land.txt')), SCALE),
     ways: readWays(String(await read('outer-ways.txt')), SCALE),
     placement: PLACEMENT,
   });
   const anchors = [...seams.streets, ...seams.quarter];
-  const roofs = buildHouses(source.houses, null, PLACEMENT);
+  const roofs = buildHouses([...source.houses, ...source.quarter.plots], null, PLACEMENT);
   const frame = frameOf(PLACEMENT);
   const plan = planOuter(source.ways, source.shapes, roofs, anchors, frame, seams.driven);
   return { source, plan, frame, anchors };

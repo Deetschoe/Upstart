@@ -174,11 +174,14 @@ export class Model {
     this.triangle([a, c, d], [0, measure(c), measure(d)], run, skin);
   }
 
-  /** A roof over a ring of any shape, or with `under` the ceiling below one. */
-  lid(ring: Ring, skin: Skin, under = false): void {
-    const outline = ring.map(([along, across]) => new Vector2(along, across));
-    for (const [i = 0, j = 0, k = 0] of ShapeUtils.triangulateShape(outline, [])) {
-      const [a, b, c] = [ring[i], ring[j], ring[k]].map((corner) =>
+  /** A roof over a ring of any shape, less the yards in it, or with `under` the ceiling below one. */
+  lid(ring: Ring, skin: Skin, under = false, yards: readonly Ring[] = []): void {
+    const flat = (corners: Ring): Vector2[] =>
+      corners.map(([along, across]) => new Vector2(along, across));
+    const levelM = ring[0]?.[2] ?? 0;
+    const all = [...ring, ...yards.flatMap((yard) => yard.map(([a, b]): Corner => [a, b, levelM]))];
+    for (const [i = 0, j = 0, k = 0] of ShapeUtils.triangulateShape(flat(ring), yards.map(flat))) {
+      const [a, b, c] = [all[i], all[j], all[k]].map((corner) =>
         this.turned(corner ?? [0, 0, 0]),
       ) as [Vector3, Vector3, Vector3];
       const up = b.clone().sub(a).cross(c.clone().sub(a)).y > 0;

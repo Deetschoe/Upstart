@@ -1,0 +1,136 @@
+import { type Mesh, Object3D } from 'three';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+import { squareAt, squareName } from '../outer/ground.js';
+import { LAB_GROUND, SF_LAB_SURFACE, isLabSurface } from '../render/sf-lab-shader.js';
+import {
+  besideQuarter,
+  clearsAt,
+  insetRing,
+  quarterGeometry,
+  quarterPlots,
+  raiseQuarter,
+  readQuarter,
+} from './quarter.js';
+
+const TEXT = `# A laboratory of 30 by 20 metres with a screen on its roof, and a hall far from it.
+b w1 5 | Lab | 1 Main Street
+v R d9d4c7 l 1 46 0 238 30000 10000 300 0 0 200 -300 0
+v V b7bcbd n 0 30 229 265 30100 10050 80 0 0 80 -80 0
+b w2 1 | |
+v B 9c5a44 s 0 46 0 61 29000 20000 400 0 0 300 -400 0 / 29100 20100 0 100 100 0 0 -100
+`;
+const quarter = readQuarter(TEXT);
+const all = readQuarter(
+  readFileSync(new URL('../../../../content/osm/mission-bay.txt', import.meta.url), 'utf8'),
+);
+
+function topOf(mesh: Mesh): number {
+  mesh.geometry.computeBoundingBox();
+  return mesh.geometry.boundingBox?.max.y ?? 0;
+}
+
+describe('the quarter that is built anew', () => {
+  it('reads buildings with their name, address and blocks', () => {
+    expect(quarter).toHaveLength(2);
+    expect(quarter[0]).toMatchObject({
+      id: 'w1',
+      floors: 5,
+      name: 'Lab',
+      address: '1 Main Street',
+      centre: { x: 3015, z: 1010 },
+    });
+    expect(quarter[0]!.volumes[0]).toMatchObject({
+      look: 'R',
+      ground: LAB_GROUND.lobby,
+      toM: 23.8,
+    });
+    expect(() => readQuarter('b w1 5 | |\nv Q ffffff l 0 46 0 90 0 0 9 0 0 9')).toThrow(/quarter/);
+  });
+
+  it('turns every wall outwards, and every roof up', () => {
+    const geometry = quarterGeometry(quarter[0]!, quarter[0]!.centre);
+    const position = geometry.getAttribute('position');
+    const normal = geometry.getAttribute('normal');
+    const surface = geometry.getAttribute('surface');
+    let walls = 0;
+    for (let at = 0; at < position.count; at += 1) {
+      const kind = surface.getX(at);
+      expect(isLabSurface(kind)).toBe(true);
+      if (kind === SF_LAB_SURFACE.roof) expect(normal.getY(at)).toBeGreaterThan(0.99);
+      if (kind !== SF_LAB_SURFACE.ribbon) continue;
+      walls += 1;
+      expect(position.getX(at) * normal.getX(at) + position.getZ(at) * normal.getZ(at)).toBeGreaterThan(0); // prettier-ignore
+    }
+    expect(walls).toBe(24);
+  });
+
+  it('leaves a yard open to the sky, with walls that look into it', () => {
+    const geometry = quarterGeometry(quarter[1]!, { x: 2900, z: 2000 }, true);
+    const [position, normal, surface] = ['position', 'normal', 'surface'].map((name) =>
+      geometry.getAttribute(name),
+    );
+    let area = 0;
+    for (let at = 0; at < position!.count; at += 3) {
+      if (surface!.getX(at) !== SF_LAB_SURFACE.roof) continue;
+      const [ax, az, bx, bz, cx, cz] = [0, 1, 2].flatMap((n) => [
+        position!.getX(at + n),
+        position!.getZ(at + n),
+      ]) as [number, number, number, number, number, number];
+      area += Math.abs((bx - ax) * (cz - az) - (cx - ax) * (bz - az)) / 2;
+    }
+    expect(area).toBeCloseTo(40 * 30 - 10 * 10, 1);
+    let inward = 0;
+    for (let at = 0; at < position!.count; at += 1) {
+      const [x, z] = [position!.getX(at), position!.getZ(at)];
+      const isYard =
+        surface!.getX(at) === SF_LAB_SURFACE.brick && x > 5 && x < 25 && z > 5 && z < 25;
+      if (!isYard) continue;
+      inward += 1;
+      expect((15 - x) * normal!.getX(at) + (15 - z) * normal!.getZ(at)).toBeGreaterThan(0);
+    }
+    expect(inward).toBe(24);
+  });
+
+  it('stands on the highest ground along its walls, one mesh for a square', () => {
+    const root = new Object3D();
+    root.scale.set(0.79, 1, 0.79);
+    root.position.set(400, 0, -400);
+    root.updateMatrixWorld(true);
+    const meshes = raiseQuarter(root, quarter, (x) => (x - 3000) * 0.1);
+    expect(meshes.map((mesh) => mesh.userData['square'] as string)).toEqual(['6_2', '5_4']);
+    const [lab] = meshes;
+    expect(topOf(lab!)).toBeCloseTo(3 + 26.5 + 2.6, 1);
+    expect(lab!.getWorldPosition(lab!.position.clone()).x).toBeCloseTo(3015, 3);
+    expect(lab!.getWorldScale(lab!.scale.clone()).x).toBeCloseTo(1, 6);
+    expect(lab!.userData['far']).toBeDefined();
+  });
+
+  it('makes room for itself and for nothing else', () => {
+    const isGone = clearsAt(quarter);
+    expect(isGone(3015, 1010)).toBe(true);
+    expect(isGone(3040, 1010)).toBe(false);
+    // The old arena goes, the sheds on the piers stay.
+    expect(isGone(2794, 1225)).toBe(true);
+    expect(isGone(3140, 515)).toBe(false);
+    const plots = quarterPlots(quarter);
+    expect(besideQuarter(plots, isGone)).toHaveLength(0);
+  });
+
+  it('sets a coping in from the edge by its own width', () => {
+    const inner = insetRing([[0, 0, 5], [10, 0, 5], [10, 6, 5], [0, 6, 5]], 0.5)!; // prettier-ignore
+    expect(inner.map((corner) => corner.map((part) => Number(part.toFixed(6))))).toEqual([[0.5, 0.5, 5], [9.5, 0.5, 5], [9.5, 5.5, 5], [0.5, 5.5, 5]]); // prettier-ignore
+    expect(insetRing([[0, 0, 5], [0.4, 0, 5], [10, 6, 5]], 0.5)).toBeNull(); // prettier-ignore
+  });
+
+  it('has the whole of Mission Bay, each building in one square', () => {
+    expect(all.length).toBeGreaterThan(110);
+    for (const { volumes, centre, floors } of all) {
+      expect(floors).toBeGreaterThan(0);
+      expect(volumes[0]!.fromM).toBe(0);
+      expect(squareName(squareAt(centre.x, centre.z))).toMatch(/^[3-6]_[0-5]$/);
+      for (const { toM, fromM } of volumes) expect(toM).toBeGreaterThan(fromM);
+    }
+  });
+});

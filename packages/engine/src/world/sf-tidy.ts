@@ -96,6 +96,32 @@ export function tidyHouses(buildings: readonly BufferGeometry[], horizontalScale
   return { hidden, needles, roofless };
 }
 
+/**
+ * Removes the houses that stand where something else is put up: `share` of their roof or more is where
+ * `isGone` says. Places are in metres of the model, east and north. Says how many there were.
+ */
+export function clearHouses(
+  buildings: readonly BufferGeometry[],
+  horizontalScale: number,
+  isGone: (x: number, y: number) => boolean,
+  share: number,
+): number {
+  const roofs = roofsOf(buildings, horizontalScale);
+  const spent = new Set(
+    roofs.filter((roof) => {
+      let gone = 0;
+      for (const face of roof.faces) {
+        const spots = spotsOf(face);
+        const there = spots.filter(([x = 0, y = 0]) => isGone(x, y));
+        gone += (twiceArea(face) / 2) * (there.length / spots.length);
+      }
+      return gone / roof.area >= share;
+    }),
+  );
+  remove(buildings, horizontalScale, roofs, spent);
+  return spent.size;
+}
+
 function cell(metres: number): number {
   return Math.floor(metres / CELL_M);
 }
@@ -272,23 +298,28 @@ function edgesOf([ax, ay, bx, by, cx, cy]: Face, top: number): string[] {
   });
 }
 
+/** The middle of a face, and close to its corners and the middles of its sides. */
+function spotsOf([ax, ay, bx, by, cx, cy]: Face): number[][] {
+  const [mx, my] = [(ax + bx + cx) / 3, (ay + by + cy) / 3];
+  const spots = [[mx, my]];
+  for (const [x, y] of [
+    [ax, ay],
+    [bx, by],
+    [cx, cy],
+    [(ax + bx) / 2, (ay + by) / 2],
+    [(bx + cx) / 2, (by + cy) / 2],
+    [(cx + ax) / 2, (cy + ay) / 2],
+  ] as const) {
+    spots.push([x + (mx - x) * INSET, y + (my - y) * INSET]);
+  }
+  return spots;
+}
+
 /** How much of one roof is under the other, by its area. */
 function shareInside(roof: Roof, other: Roof): number {
   let inside = 0;
   for (const face of roof.faces) {
-    const [ax, ay, bx, by, cx, cy] = face;
-    const [mx, my] = [(ax + bx + cx) / 3, (ay + by + cy) / 3];
-    const spots = [[mx, my]];
-    for (const [x, y] of [
-      [ax, ay],
-      [bx, by],
-      [cx, cy],
-      [(ax + bx) / 2, (ay + by) / 2],
-      [(bx + cx) / 2, (by + cy) / 2],
-      [(cx + ax) / 2, (cy + ay) / 2],
-    ] as const) {
-      spots.push([x + (mx - x) * INSET, y + (my - y) * INSET]);
-    }
+    const spots = spotsOf(face);
     const under = spots.filter(([x = 0, y = 0]) => other.faces.some((lid) => isOver(lid, x, y)));
     inside += (Math.abs(twiceArea(face)) / 2) * (under.length / spots.length);
   }

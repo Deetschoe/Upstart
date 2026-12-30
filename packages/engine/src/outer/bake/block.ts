@@ -8,6 +8,7 @@
 import { Mesh, Object3D, type BufferGeometry } from 'three';
 
 import { SF_LODS, type SfClose, type SfLod } from '../../world/sf-chunks.js';
+import { raiseQuarter, type QuarterBuilding } from '../../world/quarter.js';
 import { cutLand, FAR_SLACK, sinkWalls } from '../../world/sf-cut.js';
 import { mapLand } from '../../world/sf-land-map.js';
 import { heightAt, type Survey } from '../../world/sf-land.js';
@@ -16,7 +17,7 @@ import { layPlan } from '../../world/sf-roads.js';
 import type { SfPlacement } from '../../world/sf-source.js';
 import type { MapPoint, Street } from '../../world/sf-streets.js';
 import { paintLayer } from '../../world/sf-surface.js';
-import { DISTRICT_BOX, MODEL_BOX, type Box } from '../ground.js';
+import { DISTRICT_BOX, MODEL_BOX, isInBox, type Box } from '../ground.js';
 import { districtAt } from '../districts.js';
 import { clipped, type Outline } from './clip.js';
 import { frameOf, grown, type Frame } from './frame.js';
@@ -75,6 +76,11 @@ export interface OuterSource {
   readonly houses: readonly Footprint[];
   /** Houses of the model that hang over its edge, and are drawn with it. */
   readonly rim: readonly Footprint[];
+  /** What is built by the piece, and as blocks, for the yards to be parted round. */
+  readonly quarter: {
+    readonly buildings: readonly QuarterBuilding[];
+    readonly plots: readonly Footprint[];
+  };
   readonly shapes: readonly LandShape[];
   readonly survey: Survey;
   readonly placement: SfPlacement;
@@ -116,7 +122,7 @@ function wildAt(survey: Survey, place: MapPoint, frame: Frame, horizontalScale: 
 
 /** @param box The nine squares, or as many as are wanted, in the game's metres. */
 export function bakeOuterBlock(source: OuterSource, box: Box): OuterBlock {
-  const { plan, houses, rim, shapes, survey, placement } = source;
+  const { plan, houses, rim, quarter, shapes, survey, placement } = source;
   const { horizontalScale, offsetX, offsetY, offsetZ } = placement;
   const frame = frameOf(placement);
   const unit = 1 / horizontalScale;
@@ -135,7 +141,7 @@ export function bakeOuterBlock(source: OuterSource, box: Box): OuterBlock {
   for (const street of plan.streets.filter(isNear)) {
     map.bridge(street.points, street.halfM + street.pavementM);
   }
-  const plots = [...houses, ...rim]
+  const plots = [...houses, ...rim, ...quarter.plots]
     .map(({ use, rings }) => ({ use, rings: rings.map((ring) => ring.map(frame.toMap)) }))
     .filter(({ rings }) => meets(rings[0]!, around, 0));
   const fences = layYards(map, plan.streets.filter(isNear), plots, (place) =>
@@ -224,6 +230,14 @@ export function bakeOuterBlock(source: OuterSource, box: Box): OuterBlock {
     for (const root of [drawn, measured]) {
       add(root, `Buildings_${square}`, geometry).userData['square'] = square;
     }
+  }
+  const built = quarter.buildings.filter(({ centre }) => isInBox(box, centre.x, centre.z));
+  for (const root of built.length === 0 ? [] : [drawn, measured]) {
+    root.updateMatrixWorld(true);
+    raiseQuarter(root.children[0]!, built, (x, z) => {
+      const { x: east, y: north } = frame.toMap({ x, z });
+      return heightAt(part, east / horizontalScale, north / horizontalScale);
+    });
   }
   const hanging = rim.filter(({ rings }) => meets(rings[0]!.map(frame.toMap), around, 0));
   if (hanging.length > 0) {
