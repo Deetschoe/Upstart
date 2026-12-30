@@ -13,6 +13,7 @@ import { paintOf } from '../traffic/fleet-view.js';
 import { Shape } from '../traffic/shape.js';
 import { createTrafficShapes } from '../traffic/vehicle-shapes.js';
 import { VEHICLES, type VehicleKind } from '../traffic/vehicles.js';
+import type { Side } from '../freeway/us-101.js';
 import type { Building } from '../sights/scene.js';
 import type { Blocker } from '../world/blockers.js';
 import { LAID } from './plan.js';
@@ -72,6 +73,8 @@ export interface HitBy {
 }
 
 export interface FreewayCars {
+  /** For the cars on the skyway. */
+  readonly side: Side;
   readonly meshes: readonly [solid: BatchedMesh, glass: BatchedMesh];
   readonly cost: { readonly triangles: number; readonly instances: number };
   step(
@@ -198,13 +201,14 @@ export function* freewayCars(
   }
 
   let isRoad = false;
-  const isDrawn = (car: FlowCar): boolean => isRoad || !isInCut(car);
+  const isDrawn = (car: FlowCar): boolean => !car.isAway && (isRoad || !isInCut(car));
   const blockers = new Map<FlowCar, MovingBlocker>();
   const spare: MovingBlocker[] = [];
   const theirs = { x: 0, z: 0, headingRad: 0, halfWidthM: 0, halfLengthM: 0 };
 
   const costs = KINDS.map((kind) => shapes.vehicles[kind].paint.triangles + shapes.vehicles[kind].trim.triangles); // prettier-ignore
   return {
+    side: flow.side,
     meshes: [body, glass],
     cost: { triangles: Math.max(...costs) * 20, instances },
     step(deltaS, eye, inWay, isRoadThere): void {
@@ -268,6 +272,9 @@ export function* freewayCars(
         const blocker = spare.pop() ?? createMovingBlocker();
         blockers.set(car, blocker);
         placeBlocker(blocker, { x: car.x, y: car.y, z: car.z, headingRad: car.headingRad, spec: VEHICLES[car.kind] }); // prettier-ignore
+        blocker.goes ??= { x: 0, z: 0 };
+        blocker.goes.x = Math.sin(car.headingRad) * car.mps;
+        blocker.goes.z = Math.cos(car.headingRad) * car.mps;
         out.push(blocker);
       }
     },

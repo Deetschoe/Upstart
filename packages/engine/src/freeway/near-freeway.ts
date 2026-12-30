@@ -19,6 +19,7 @@ import { isInLot, lots, solidsOf } from './lots.js';
 import { parkedPool } from './parked.js';
 import { addSolids } from './solids.js';
 import { layFreeways } from './spans.js';
+import { reportDecks } from './us-101.js';
 
 /** From farther than this nobody sees a car on them. */
 const FLOWS_M = 900;
@@ -29,6 +30,10 @@ const BODY_M = 0.42;
 const PEACE_S = 1.6;
 /** A tree or a lamp needs so much air, metres. */
 const TALL_M = 9.5;
+
+/** On US-101 just south of the decks, in front of whoever comes down from them. */
+const isPastSeam = ({ x, z }: { readonly x: number; readonly z: number }): boolean =>
+  z > 1636 && z < 1740 && Math.abs(x - 1242) < 24;
 
 export interface Now {
   readonly deltaS: number;
@@ -100,6 +105,7 @@ export function* nearFreeway(host: WorldHost): Generator<void, NearFreeway, void
   yield;
   const flow = createFlow(letOut);
   reportDeckCars(flow.cars);
+  reportDecks(flow.side);
   yield;
   addSolids(solidsOf(lots()));
   yield;
@@ -158,7 +164,7 @@ export function* nearFreeway(host: WorldHost): Generator<void, NearFreeway, void
       half: readonly [number, number],
     ): void => {
       // prettier-ignore
-      if (floorAt(at.x, at.z, at.y, deck) === null || deck.y < at.y - 2.5) return;
+      if ((floorAt(at.x, at.z, at.y, deck) === null || deck.y < at.y - 2.5) && !isPastSeam(at)) return; // prettier-ignore
       inWay.push({ x: at.x, y: at.y, z: at.z, halfLongM: half[0], halfWideM: half[1], mps });
     };
     if (now.isFlying) return;
@@ -213,6 +219,7 @@ export function* nearFreeway(host: WorldHost): Generator<void, NearFreeway, void
     dispose(): void {
       hum.stop();
       reportDeckCars([]);
+      reportDecks(null);
       for (const mesh of all) {
         budget.remove(mesh.name);
         mesh.removeFromParent();

@@ -11,10 +11,14 @@ import { VEHICLES, type VehicleKind } from '../traffic/vehicles.js';
 import { OVER_BAY } from './over-bay.js';
 import { ROADS, askSpot, decksAt, placeOn, placeOnto, type Road } from './plan.js';
 import { laneAt } from './lanes.js';
+import { BEYOND_M, HALF_AT_M, theCutting, type Beyond, type Side } from './us-101.js';
 
 /** The ones on columns, and on over the water as far as anybody sees a car. */
 const WAYS: readonly Road[] = [...ROADS, OVER_BAY.out, OVER_BAY.back];
 
+/** Where the skyway comes from the south and goes there (`./us-101.ts`). */
+const NORTH = OVER_BAY.leaves;
+const SOUTH = OVER_BAY.arrives;
 /** Of a lane, metres of road for each car. Ramps are emptier. */
 const SPACING_M = 72;
 const RAMP_SPACING_M = 95;
@@ -217,9 +221,15 @@ export type LetOut = (car: Readonly<FlowCar>) => boolean;
 export interface Flow {
   readonly cars: readonly FlowCar[];
   step(deltaS: number, viewer: Viewer, inWay: readonly InWay[]): void;
+  /** For the cars on US-101. */
+  readonly side: Side;
 }
 
-export function createFlow(letOut: LetOut = () => false, random: () => number = Math.random): Flow {
+export function createFlow(
+  letOut: LetOut = () => false,
+  random: () => number = Math.random,
+  us101: () => Side | null = theCutting,
+): Flow {
   const cars: FlowCar[] = [];
   /** Written over by every question. */
   const at = askSpot();
@@ -227,6 +237,7 @@ export function createFlow(letOut: LetOut = () => false, random: () => number = 
   const rates = sources.map(({ isMain, stations }) => (stations[0]?.lanes ?? 1) * (isMain ? COMING : COMING_RAMP)); // prettier-ignore
   const due = rates.map(() => random());
   const grid = new Map<number, FlowCar | null>();
+  let past: readonly Beyond[] = [];
   const load = new Map<Road, number>(WAYS.map((road) => [road, 0]));
 
   for (const road of WAYS) {
@@ -351,6 +362,12 @@ export function createFlow(letOut: LetOut = () => false, random: () => number = 
       if (ahead <= 0 || Math.abs(dz * hx - dx * hz) > 0.9 + one.halfWideM) continue;
       follow(ahead - half - one.halfLongM, Math.max(0, one.mps));
     }
+    const left = car.road === SOUTH ? SOUTH.longM - car.s : Infinity;
+    if (left > BEYOND_M) return pace;
+    for (const one of past) {
+      if (Math.abs(one.out - HALF_AT_M - car.u) > 0.9 + one.halfWideM) continue;
+      follow(left + one.far - half - one.halfLongM, one.mps);
+    }
     return pace;
   }
 
@@ -465,6 +482,10 @@ export function createFlow(letOut: LetOut = () => false, random: () => number = 
       moveTo(car, links.into.road, links.into.s, u);
       return;
     }
+    if (road === SOUTH && us101()?.take({ ...car, out: car.u + HALF_AT_M }) === true) {
+      goAway(car);
+      return;
+    }
     const isSeen = isWatched(car.x, car.z, viewer);
     if (!isSeen || letOut(car)) {
       goAway(car);
@@ -479,12 +500,49 @@ export function createFlow(letOut: LetOut = () => false, random: () => number = 
     load.set(car.road, (load.get(car.road) ?? 0) + 1);
   }
   let turn = 0;
+  const mine: Beyond[] = [];
+  let others: readonly InWay[] = [];
+  const side: Side = {
+    take({ kind, look, mps, spinRad, out }): boolean {
+      const car = cars.find(({ isAway }) => isAway);
+      if (car === undefined) return false;
+      const u = out - HALF_AT_M;
+      const goalU = laneAt(Math.min(3, Math.max(0, Math.round(u / 3.5 + 1.5))), 4);
+      load.set(NORTH, (load.get(NORTH) ?? 0) + 1);
+      Object.assign(car, { road: NORTH, kind, look, mps, spinRad, u, goalU, s: 0.5, drift: 0, isAway: false, mood: random(), owedS: 0 }); // prettier-ignore
+      place(car, 1);
+      return true;
+    },
+    beyond(): readonly Beyond[] {
+      mine.length = 0;
+      for (const car of cars) {
+        if (car.isAway || car.road !== NORTH || car.s > BEYOND_M) continue;
+        const { lengthM, widthM } = VEHICLES[car.kind];
+        mine.push({ far: car.s, out: car.u + HALF_AT_M, halfLongM: lengthM / 2, halfWideM: widthM / 2, mps: car.mps }); // prettier-ignore
+      }
+      const start = placeOn(NORTH, 0);
+      for (const { x, y, z, mps, halfLongM, halfWideM } of others) {
+        const [dx, dz] = [x - start.x, z - start.z];
+        const far = dx * start.hx + dz * start.hz;
+        const u = dz * start.hx - dx * start.hz;
+        if (far < 0 || far > BEYOND_M || Math.abs(u) > start.half || Math.abs(y - start.y) > 5) continue; // prettier-ignore
+        mine.push({ far, out: u + HALF_AT_M, halfLongM, halfWideM, mps });
+      }
+      return mine;
+    },
+  };
   return {
     cars,
+    side,
     step(deltaS, viewer, inWay): void {
       if (deltaS <= 0) return;
+      others = inWay;
+      const cutting = us101();
+      past = cutting?.beyond() ?? [];
       grid.clear();
       sources.forEach((road, n) => {
+        // They come up from the cutting, one by one, and need not be thought up.
+        if (road === NORTH && cutting !== null) return;
         due[n] = Math.min(2, (due[n] ?? 0) + (rates[n] ?? 0) * deltaS);
         if ((due[n] ?? 0) >= 1 && comeIn(road, viewer))
           due[n] = (due[n] ?? 0) - 0.6 - random() * 0.8;

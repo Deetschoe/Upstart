@@ -12,6 +12,7 @@ import { Mesh, type BufferGeometry } from 'three';
 import type { Mixer } from '../audio/mixer.js';
 import { Steel, type Point, type SteelWork } from '../bridge/steel.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
+import { reportCutting } from '../freeway/us-101.js';
 import type { StagedPerson, WorldHost } from '../runtime/world-layer.js';
 import type { Step } from '../sights/scene.js';
 import type { Blocker } from '../world/blockers.js';
@@ -343,6 +344,7 @@ export function* nearCrossing(host: WorldHost): Generator<unknown, NearCrossing,
       }
       isShown = true;
       for (const mesh of all) mesh.visible = true;
+      reportCutting(cars.side);
       clear();
     },
     hide(): void {
@@ -350,6 +352,7 @@ export function* nearCrossing(host: WorldHost): Generator<unknown, NearCrossing,
       squares.close();
       if (!isShown) return;
       isShown = false;
+      reportCutting(null);
       for (const mesh of all) mesh.visible = false;
       for (const index of gone.splice(0)) putBack(index);
     },

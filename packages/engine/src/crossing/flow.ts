@@ -1,16 +1,22 @@
 /**
  * The cars on the freeway: eight lanes, four each way, and everybody keeps their distance.
  *
- * Every lane is a ring. A car that comes to its end is far off by then, and starts again as another
- * at its beginning, so that there are always as many. Only numbers here, `./cars.ts` draws them.
+ * A car that comes to the end of its lane is far off by then, and starts again as another at its
+ * beginning. In the north it goes on on the skyway instead, once that has cars of its own
+ * (`../freeway/us-101.ts`), and others come from there. Only numbers here, `./cars.ts` draws them.
  */
 
+import { BEYOND_M, SEAM_S, theDecks, type Beyond, type Side } from '../freeway/us-101.js';
 import { VEHICLES, type VehicleKind } from '../traffic/vehicles.js';
 import { chance } from './road.js';
 import { LAID, ROAD, STATIONS, STEP_M, headingAt, placeAt } from './plan.js';
 
 export const FLOW_LONG_M = (STATIONS.length - 4) * STEP_M;
 const SPACING_M = 46;
+/** With the skyway there are as many as that sends and takes. */
+const LINKED_M = Object.freeze([58, 112] as const);
+/** Along its lane, for a car that has just come off the skyway. */
+const SEAM_AT_M = (SEAM_S - 1) * STEP_M;
 /** Of the lane by the barrier, and how much slower each one further out is. */
 const FAST_MPS = 27;
 const SLOWER_MPS = 1.7;
@@ -27,7 +33,7 @@ const NARROW = Object.freeze({ from: 2.5, lane: 2.9, overM: 60 });
 
 export interface FlowCar {
   readonly lane: number;
-  readonly kind: VehicleKind;
+  kind: VehicleKind;
   look: number;
   /** Metres it has come since the beginning of its lane. */
   at: number;
@@ -42,6 +48,10 @@ export interface FlowCar {
   z: number;
   headingRad: number;
   pitchRad: number;
+  /** Metres it still is beside its lane. */
+  aside: number;
+  /** On neither side, and not drawn. */
+  isAway: boolean;
 }
 
 /** Something in the way: cross sections down the road, metres east of its middle. */
@@ -92,9 +102,11 @@ export type RoadAt = (s: number, u: number) => number;
 export interface Flow {
   readonly cars: readonly FlowCar[];
   step(deltaS: number, inWay: readonly InWay[]): void;
+  /** For the cars on the skyway. */
+  readonly side: Side;
 }
 
-export function createFlow(roadAt: RoadAt): Flow {
+export function createFlow(roadAt: RoadAt, skyway: () => Side | null = theDecks): Flow {
   const lanes: FlowCar[][] = [];
   for (let lane = 0; lane < LANES; lane += 1) {
     const count = Math.floor(FLOW_LONG_M / (SPACING_M + (lane % ROAD.lanes) * 3));
@@ -109,7 +121,7 @@ export function createFlow(roadAt: RoadAt): Flow {
         mps: 22,
         accelMps2: 0,
         spinRad: 0,
-        s: 0, u: 0, x: 0, y: 0, z: 0, headingRad: 0, pitchRad: 0,
+        s: 0, u: 0, x: 0, y: 0, z: 0, headingRad: 0, pitchRad: 0, aside: 0, isAway: false,
       })),
     ); // prettier-ignore
   }
@@ -117,7 +129,7 @@ export function createFlow(roadAt: RoadAt): Flow {
   function place(car: FlowCar): void {
     const isNorth = isNorthbound(car.lane);
     const s = (isNorth ? FLOW_LONG_M - car.at : car.at) / STEP_M + 1;
-    const u = laneU(car.lane, s);
+    const u = laneU(car.lane, s) + car.aside;
     [car.x, car.z] = placeAt(s, u);
     car.s = s;
     car.u = u;
@@ -132,12 +144,24 @@ export function createFlow(roadAt: RoadAt): Flow {
   for (const cars of lanes) cars.forEach(place);
 
   /** The air in front of a car, up to whatever is in its lane. */
-  function gapAhead(car: FlowCar, next: FlowCar | undefined, inWay: readonly InWay[]): number {
+  function gapAhead(
+    car: FlowCar,
+    inLane: readonly FlowCar[],
+    inWay: readonly InWay[],
+    past: readonly Beyond[],
+  ): number {
     const half = VEHICLES[car.kind].lengthM / 2;
     let gap = Infinity;
-    if (next !== undefined && next !== car) {
-      const apart = (next.at - car.at + FLOW_LONG_M) % FLOW_LONG_M;
-      gap = apart - half - VEHICLES[next.kind].lengthM / 2;
+    for (const other of inLane) {
+      if (other === car || other.isAway || other.at < car.at) continue;
+      gap = Math.min(gap, other.at - car.at - half - VEHICLES[other.kind].lengthM / 2);
+    }
+    if (past.length > 0 && isNorthbound(car.lane)) {
+      const left = FLOW_LONG_M - SEAM_AT_M - car.at;
+      for (const one of past) {
+        if (left > BEYOND_M || Math.abs(one.out - car.u) > IN_LANE_M + one.halfWideM) continue;
+        gap = Math.min(gap, Math.max(0, left + one.far - half - one.halfLongM));
+      }
     }
     for (const one of inWay) {
       if (Math.abs(one.u - car.u) > IN_LANE_M + one.halfWideM) continue;
@@ -148,13 +172,72 @@ export function createFlow(roadAt: RoadAt): Flow {
     return gap;
   }
 
+  const cars = lanes.flat();
+  /** For each lane, how much road there has to be before the next one starts on it. */
+  const rooms = lanes.map(() => SPACING_M);
+  let isLinked = false;
+  let tick = 0;
+  const past: Beyond[] = [];
+
+  /** Another car at the far end of a lane, as soon as there is room for one. */
+  function comeIn(inLane: readonly FlowCar[], lane: number): void {
+    let [room, spare]: [number, FlowCar | null] = [Infinity, null];
+    for (const car of inLane) {
+      if (car.isAway) spare = car;
+      else room = Math.min(room, car.at);
+    }
+    if (spare === null || room < (rooms[lane] ?? 0)) return;
+    tick += 1;
+    const [least, most] = LINKED_M;
+    rooms[lane] = isLinked ? least + chance(tick, lane + 1) * (most - least) : SPACING_M;
+    spare.look = (spare.look * 7 + 13) % 1000;
+    Object.assign(spare, { at: 0, aside: 0, mps: paceOf(spare) * 0.9, isAway: false });
+    place(spare);
+  }
+
   return {
-    cars: lanes.flat(),
+    cars,
+    side: {
+      take({ kind, look, mps, spinRad, out }): boolean {
+        let lane: number = ROAD.lanes;
+        for (let n = lane + 1; n < LANES; n += 1) {
+          if (Math.abs(laneU(n, SEAM_S) + out) < Math.abs(laneU(lane, SEAM_S) + out)) lane = n;
+        }
+        const spare = lanes[lane]?.find(({ isAway }) => isAway);
+        if (spare === undefined) return false;
+        const aside = -out - laneU(lane, SEAM_S);
+        Object.assign(spare, { kind, look, mps, spinRad, aside, at: SEAM_AT_M, isAway: false });
+        place(spare);
+        return true;
+      },
+      beyond(): readonly Beyond[] {
+        past.length = 0;
+        for (const { isAway, lane, at, u, kind, mps } of cars) {
+          if (isAway || isNorthbound(lane) || at < SEAM_AT_M || at > SEAM_AT_M + BEYOND_M) continue;
+          const { lengthM, widthM } = VEHICLES[kind];
+          past.push({ far: at - SEAM_AT_M, out: -u, halfLongM: lengthM / 2, halfWideM: widthM / 2, mps }); // prettier-ignore
+        }
+        return past;
+      },
+    },
     step(deltaS, inWay): void {
       if (deltaS <= 0) return;
-      for (const cars of lanes) {
+      const over = skyway();
+      if (!isLinked && over !== null) {
+        // As many as there will be from now on, and none where the skyway's own drive.
         cars.forEach((car, n) => {
-          const gap = gapAhead(car, cars[(n + 1) % cars.length], inWay);
+          car.isAway ||= chance(n, 11) > SPACING_M / LINKED_M[0] - 0.2;
+          car.isAway ||= !isNorthbound(car.lane) && car.at < SEAM_AT_M;
+        });
+      }
+      isLinked = over !== null;
+      const ahead = over?.beyond() ?? [];
+      lanes.forEach((inLane, lane) => {
+        const isNorth = isNorthbound(lane);
+        if (isNorth || over === null) comeIn(inLane, lane);
+        for (const car of inLane) {
+          if (car.isAway) continue;
+          const gap = gapAhead(car, inLane, inWay, ahead);
           // No faster than it could still stop from, and no nearer than a moment behind.
           const free = Math.max(0, gap - GAP_M);
           const want = Math.min(paceOf(car), free / HEADWAY_S, Math.sqrt(2 * EASY_BRAKE * free));
@@ -163,13 +246,16 @@ export function createFlow(roadAt: RoadAt): Flow {
           car.mps = Math.max(0, car.mps + change * deltaS);
           car.at += car.mps * deltaS;
           car.spinRad = (car.spinRad + (car.mps / VEHICLES[car.kind].wheelRadiusM) * deltaS) % (Math.PI * 2); // prettier-ignore
-          if (car.at >= FLOW_LONG_M) {
-            car.at -= FLOW_LONG_M;
-            car.look = (car.look * 7 + 13) % 1000;
+          car.aside *= Math.max(0, 1 - deltaS * 0.8);
+          const wasAt = car.at - car.mps * deltaS;
+          const seamAt = FLOW_LONG_M - SEAM_AT_M;
+          if (isNorth && over !== null && wasAt < seamAt && car.at >= seamAt) {
+            car.isAway = over.take({ ...car, out: car.u });
           }
-          place(car);
-        });
-      }
+          if (car.at >= FLOW_LONG_M) car.isAway = true;
+          if (!car.isAway) place(car);
+        }
+      });
     },
   };
 }
