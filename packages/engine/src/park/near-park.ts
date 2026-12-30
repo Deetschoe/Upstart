@@ -194,7 +194,7 @@ export function* nearPark(host: WorldHost, moveTo: ParkTools['moveTo']): Buildin
       job = null;
       for (const lot of lots) takeDown(lot);
       budget.remove(folk.puppets.mesh.name);
-      folk.puppets.dispose();
+      folk.dispose();
       budget.remove(critters.puppets.mesh.name);
       critters.puppets.dispose();
       budget.remove(ferns.mesh.name);

@@ -2084,6 +2084,11 @@ in the city, appearing out of sight and forgotten once they are far behind.
   `localStorage`, `upstart.people`.
 - **They react.** They jump out of the way of your car or bike, fall over when hit, get up
   again and hold it against you. Punched, most of them fight back (see Fist fights). Nobody dies.
+- **Everybody else has a face too.** Parks, piers and beaches are full of simple figures, one mesh for a
+  whole place. The nearest ten within 27 m are played by full bodies in the same clothes, place and pose:
+  they blink, look round, have a line about what they are doing, and mind being bumped or hit. Afterwards
+  they go back to their blanket (`people/step-in.ts`, lines in `people/extra-lines.ts`). The bathers of
+  1896 have no such body and talk as the figures they are.
 - They walk on the Mission's own pavements (`people/mission-walks.ts`), wait at kerbs and stop to talk
   to each other. Traffic waits for them.
 

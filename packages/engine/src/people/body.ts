@@ -24,6 +24,7 @@ import { dressCharacter, type DressedCharacter, type Expression } from '../chara
 import type { LoadedCharacter } from '../character/loader.js';
 import { BONE_PREFIX, LOADED_BONE_PREFIX } from '../character/rig.js';
 import type { Mouth } from './bubbles.js';
+import { createLimbs, FIGURE_HIPS_M, limbsOf, type Limbs } from './extra-pose.js';
 import { isFighting, WINDUP_S } from './fight.js';
 import { BRUSH, CARRIED, IN_HAND, KNIFE, PHONE, STAR, WARES, WORN, type Kit } from './kit.js';
 import { createPoser, type Gesture, type Poser } from './pose.js';
@@ -31,6 +32,10 @@ import { pivotHeight } from './tumble.js';
 import { isFloored, type Doing, type Walker } from './walker.js';
 
 /** Twenty cells of the thirty-one, which leaves the party its eight. */
+/** On something that is drawn every frame, which nobody may lag behind. */
+const isRidden = ({ extra, isInPlace }: Walker): boolean =>
+  isInPlace && extra !== null && (extra.doing === 'ride' || extra.doing === 'row');
+
 export const MOST_BODIES = 22;
 
 const EVERY_FRAME_M = 18;
@@ -99,6 +104,9 @@ interface Figure extends Body {
   look: number;
   nod: number;
   fallS: number;
+  /** 0..1: how much of the pose is that of the simple figure underneath, and the angles of it. */
+  lent: number;
+  readonly limbs: Limbs;
   mood: Expression;
   dogX: number;
   dogZ: number;
@@ -184,6 +192,7 @@ function gestureOf(who: Walker, scenery: Scenery): Gesture {
   if (companion === 'suitcase') return 'tow';
   if (who.doing === 'walk') return who.distracted ? 'phone' : 'none';
   if (who.doing === 'kerb') return who.distracted ? 'phone' : 'none';
+  if (who.extra !== null) return 'none';
   if (who.idle === 'plain' || who.speedMps > 0.4) return who.spot?.seated === true ? 'lap' : 'none';
   if (who.spot?.seated === true && who.idle !== 'phone') return 'lap';
   return who.idle;
@@ -250,6 +259,8 @@ export function createCrowd(
       look: 0,
       nod: 0,
       fallS: 0,
+      lent: 0,
+      limbs: createLimbs(),
       mood: 'neutral',
       dogX: 0,
       dogZ: 0,
@@ -282,11 +293,14 @@ export function createCrowd(
     figure.nod = 0;
     figure.dressed.apply(who.look);
     if (who.person?.isChild === true) figure.root.scale.multiplyScalar(CHILD_SCALE);
+    if (who.extra !== null) figure.root.scale.multiplyScalar(who.extra.size);
+    figure.lent = -1;
     figure.mood = who.person?.mood ?? 'neutral';
     figure.dressed.setExpression(figure.mood);
     figure.animator.release();
     figure.poser.gesture = 'none';
-    figure.poser.seated = who.spot?.seated ?? false;
+    figure.poser.isSudden = true;
+    figure.poser.seated = who.extra === null && who.spot?.seated === true;
     figure.dogX = who.x + Math.sin(who.headingRad + 0.5) * 0.9;
     figure.dogZ = who.z + Math.cos(who.headingRad + 0.5) * 0.9;
     figure.dogYaw = who.headingRad;
@@ -456,6 +470,31 @@ export function createCrowd(
     }
   };
 
+  /** In the very pose of the figure, and as high and as far over: on a blanket, a saddle, a stool. */
+  const lend = (figure: Figure, deltaS: number): boolean => {
+    const { who, root, poser, limbs } = figure;
+    const { extra } = who;
+    const isAtIt =
+      extra !== null &&
+      who.isInPlace &&
+      (who.doing === 'keep' || (who.spot?.seated === true && !isFloored(who) && !isAfoot(who)));
+    poser.limbs = isAtIt ? limbsOf(extra, limbs) : null;
+    const to = isAtIt && limbs.hasLegs ? 1 : 0;
+    if (figure.lent < 0) figure.lent = to;
+    else figure.lent += (to - figure.lent) * (1 - Math.exp(-9 * deltaS));
+    if (extra === null || figure.lent < 0.01) return false;
+    root.rotation.set(extra.lean * figure.lent, who.headingRad, extra.tilt * figure.lent);
+    // Hip on hip: the two are not of the same length below it.
+    const up = extra.y - who.y;
+    pivot.set(0, FIGURE_HIPS_M * extra.size - figure.hipsM, 0).applyEuler(root.rotation);
+    root.position.set(
+      who.x + pivot.x * figure.lent,
+      who.y + (up + pivot.y) * figure.lent,
+      who.z + pivot.z * figure.lent,
+    );
+    return to === 1;
+  };
+
   const pose = (figure: Figure, deltaS: number, distance: number, scenery: Scenery): void => {
     const { who, root, animator, dressed, poser } = figure;
     react(figure);
@@ -465,7 +504,11 @@ export function createCrowd(
     }
     poser.gesture = gestureOf(who, scenery);
     poser.seated =
-      who.spot?.seated === true && !isFloored(who) && !isAfoot(who) && who.speedMps < 0.05;
+      who.extra === null &&
+      who.spot?.seated === true &&
+      !isFloored(who) &&
+      !isAfoot(who) &&
+      who.speedMps < 0.05;
     const inBox = who.doing === 'talk' && who.person !== null;
     const speaking = inBox ? scenery.talkEnergy > 0 : scenery.isSpeaking(who);
     // Somebody listening moves their hands a little, and somebody talking a lot.
@@ -490,8 +533,10 @@ export function createCrowd(
       root.rotation.set(0, who.headingRad, 0);
     }
 
+    // Rolling along is not walking, whatever the speed of it.
+    const isLent = tumble === null && lend(figure, deltaS);
     figure.frozenS -= deltaS;
-    animator.update(figure.frozenS > 0 ? 0 : deltaS, who.speedMps);
+    animator.update(figure.frozenS > 0 ? 0 : deltaS, isLent ? 0 : who.speedMps);
     poser.apply(deltaS);
 
     if (distance > FACE_M) return;
@@ -509,7 +554,8 @@ export function createCrowd(
       if (Math.hypot(dx, dz) < LOOK_M && Math.abs(off) < 1.9) {
         look = MathUtils.clamp(off, -MAX_LOOK_RAD, MAX_LOOK_RAD);
       }
-      if (poser.seated) nod = -0.18;
+      if (poser.seated && figure.lent < 0.5) nod = -0.18;
+      if (who.extra !== null && figure.lent > 0.5) nod = -(who.extra.swing[1] ?? 0);
     }
     const share = 1 - Math.exp(-6 * deltaS);
     figure.look += (look - figure.look) * share;
@@ -606,11 +652,15 @@ export function createCrowd(
         triangles += figure.dressed.triangles;
         // Taking turns, so that the odd frames are no cheaper than the even ones.
         const turns =
-          toCamera < EVERY_FRAME_M || isFloored(who) ? 1 : toCamera < EVERY_OTHER_M ? 2 : 4;
+          toCamera < EVERY_FRAME_M || isFloored(who) || isRidden(who)
+            ? 1
+            : toCamera < EVERY_OTHER_M
+              ? 2
+              : 4;
         if ((frame + index) % turns === 0) {
           pose(figure, figure.owedS, toCamera, scenery);
           figure.owedS = 0;
-        } else {
+        } else if (figure.lent < 0.01) {
           root.position.x = who.x;
           root.position.z = who.z;
         }

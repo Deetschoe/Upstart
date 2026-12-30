@@ -5,7 +5,8 @@ import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Step } from '../sights/scene.js';
 import { ball, strut } from '../sights/shapes.js';
-import { buildVisitor, JOINTS } from '../wharf/folk.js';
+import { buildVisitor, JOINTS, PARTS } from '../wharf/folk.js';
+import { createExtra, offerExtras, type Extra } from '../people/extras.js';
 import { createHelm } from './helm.js';
 import { curved } from './laid.js';
 import { holds, ISLETS, LAKE_SHORE, LAKE_Y, STRAWBERRY_HILL, type Spot2 } from './park-plan.js';
@@ -57,14 +58,23 @@ const HIM = Object.freeze({
   pack: 0xd8452a,
 });
 
-function boatBody(hex: number, riders: number, roll: () => number): Body {
-  const seats = riders === 1 ? [0.3] : [0.34, -0.34];
-  const [up, back] = [-0.33, -0.3];
+/** Where they sit: how far under the water their feet are built, and how far behind the middle. */
+const [UP, BACK] = [-0.33, -0.3] as const;
+const ABREAST = [0.34, -0.34] as const;
+/** Before the first of them come the hull and the wheel. */
+const FIRST = 2;
+
+function boatBody(
+  hex: number,
+  seats: readonly number[],
+  roll: () => number,
+  wears: Extra['clothes'][] = [],
+): Body {
   return {
     joints: [
       [0, 0, 0],
       [0, 0.18, -1.05],
-      ...seats.flatMap((x) => JOINTS.map(([jx, jy]) => [jx + x, jy + up, back] as const)),
+      ...seats.flatMap((x) => JOINTS.map(([jx, jy]) => [jx + x, jy + UP, BACK] as const)),
     ],
     build(b, mark): void {
       hull(b, hex);
@@ -73,13 +83,19 @@ function boatBody(hex: number, riders: number, roll: () => number): Body {
       for (let i = 0; i < 4; i += 1) b.at(0, 0.18, -1.05, 0, () => { const a = (i / 4) * Math.PI; strut(b, [0, -Math.cos(a) * 0.34, -Math.sin(a) * 0.34], [0, Math.cos(a) * 0.34, Math.sin(a) * 0.34], 0.3, WHITE, 3); }); // prettier-ignore
       mark();
       for (const x of seats)
-        b.at(x, up, back, 0, () => {
-          buildVisitor(
+        b.at(x, UP, BACK, 0, () => {
+          const one = buildVisitor(
             b,
             roll,
-            { size: 1, hasPhone: false, isSeated: true, ...(riders === 1 ? { wears: HIM } : {}) },
+            {
+              size: 1,
+              hasPhone: false,
+              isSeated: true,
+              ...(seats.length === 1 ? { wears: HIM } : {}),
+            },
             mark,
           );
+          wears.push(one);
         });
     },
   };
@@ -97,10 +113,34 @@ export interface Boats {
 
 export function createBoats(host: WorldHost): Boats {
   const roll = dice(1893);
+  const wears: Extra['clothes'][] = [];
   const puppets = createPuppets(host, 'boats', [
-    boatBody(0xd0342c, 1, roll),
-    ...Array.from({ length: OUT }, (_, i) => boatBody(HULLS[(i + 1) % HULLS.length]!, 2, roll)),
+    boatBody(0xd0342c, [0.3], roll),
+    ...Array.from({ length: OUT }, (_, i) =>
+      boatBody(HULLS[(i + 1) % HULLS.length]!, ABREAST, roll, wears),
+    ),
   ]);
+  const riders = wears.map((clothes, n) => {
+    const from = FIRST + (n % 2) * PARTS;
+    const { swing, out } = puppets.all[1 + Math.floor(n / 2)]!;
+    const is = {
+      clothes,
+      place: 'lake',
+      isChild: false,
+      isSeated: true,
+      doing: 'row',
+      size: 1,
+    } as const;
+    // The very limbs of the boat's puppet, so that there is nothing to copy.
+    return createExtra(is, {
+      swing: swing.subarray(from, from + PARTS),
+      out: out.subarray(from, from + PARTS),
+    });
+  });
+  // The park takes its meshes down itself, and these go with them.
+  puppets.mesh.geometry.addEventListener('dispose', offerExtras(riders));
+  /** How long each has lain still while somebody in it was talking. */
+  const lateS = new Float64Array(OUT);
   const helm = createHelm({
     isClear: isOnLake,
     topMps: 3.4,
@@ -135,6 +175,25 @@ export function createBoats(host: WorldHost): Boats {
     puppets.pose(i);
   }
 
+  /** Tells the street where the two in it are, and leaves out whoever it stands in for. */
+  function seat(i: number, isShown: boolean): void {
+    const puppet = puppets.all[i]!;
+    const [sin, cos] = [Math.sin(puppet.yaw), Math.cos(puppet.yaw)];
+    ABREAST.forEach((aside, k) => {
+      const rider = riders[(i - 1) * 2 + k]!;
+      rider.isShown = isShown;
+      rider.x = puppet.x + aside * cos + BACK * sin;
+      rider.z = puppet.z - aside * sin + BACK * cos;
+      rider.y = puppet.y + UP;
+      rider.floor = puppet.y + 0.3;
+      rider.yaw = puppet.yaw;
+      rider.lean = puppet.lean;
+      rider.tilt = puppet.tilt;
+      rider.mps = 0.85;
+      puppets.without(i, FIRST + k * PARTS, PARTS, rider.isPlayed);
+    });
+  }
+
   return {
     puppets,
     at,
@@ -149,25 +208,29 @@ export function createBoats(host: WorldHost): Boats {
       isOut = false;
     },
     step(now, towardRad): void {
-      const t = now.elapsedS;
       for (let i = 0; i < OUT; i += 1) {
+        if (riders[i * 2]!.isHeld || riders[i * 2 + 1]!.isHeld) lateS[i]! += now.deltaS;
+        const t = now.elapsedS - lateS[i]!;
         const s = (((t * 0.85 + (i / OUT) * long) % long) + long) % long;
         let k = 0;
         while (k + 2 < lengths.length && lengths[k + 1]! < s) k += 1;
         const [p, q] = [LINE[k]!, LINE[k + 1]!];
         const u = (s - lengths[k]!) / (lengths[k + 1]! - lengths[k]! || 1);
         const [x, z] = [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
-        if (now.night || Math.hypot(x - now.x, z - now.z) > 230) puppets.hide(i + 1);
-        else {
+        if (now.night || Math.hypot(x - now.x, z - now.z) > 230) {
+          puppets.hide(i + 1);
+          seat(i + 1, false);
+        } else {
           const r = LINE[(k + 2) % LINE.length]!;
           const [a, c] = [Math.atan2(q[0] - p[0], q[1] - p[1]), Math.atan2(r[0] - q[0], r[1] - q[1])]; // prettier-ignore
           pose(i + 1, x, z, a + turnBetween(a, c) * u, 0.85, t);
+          seat(i + 1, true);
         }
       }
       if (!isOut) puppets.hide(0);
       else {
         if (helm.step(now.deltaS, towardRad)) host.mixer.cue('stepWood', { strength: 0.7, rate: 0.7 }); // prettier-ignore
-        pose(0, at.x, at.z, at.yaw, at.mps, t);
+        pose(0, at.x, at.z, at.yaw, at.mps, now.elapsedS);
       }
       puppets.send();
     },

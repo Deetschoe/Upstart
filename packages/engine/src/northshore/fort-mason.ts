@@ -76,7 +76,16 @@ function* yard({ host }: SightHost, night: boolean): Building<Yard> {
     meshes.push(...pieces);
     yield;
   }
-  const crowd = yield* createCrowd(host, 'fort-mason-people', HERE, laid, PORT_ROLES);
+  const crowd = yield* createCrowd(
+    host,
+    'fort-mason-people',
+    HERE,
+    laid,
+    PORT_ROLES,
+    undefined,
+    undefined,
+    'fort',
+  );
   yield;
   const flagY = ground(MEADOW_POLE.x, MEADOW_POLE.z) + 12.9;
   const lively = createLively(host, 'fort-mason-lively', HERE, {
