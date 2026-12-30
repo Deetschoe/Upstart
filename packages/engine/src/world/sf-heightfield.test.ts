@@ -9,6 +9,7 @@ import {
   resolveSfWalk,
   withLaidGround,
 } from './sf-heightfield.js';
+import { withSfSea } from './sf-sea.js';
 
 /**
  * A flat quad at height `y`, spanning `[x0, x1] x [z0, z1]`.
@@ -182,6 +183,19 @@ describe('withLaidGround', () => {
     const pose = { x: 41.75, z: 51.63, headingRad: 0, speedMps: 3 };
     const ridden = resolveSfDrive(laid, from, pose, 0.5);
     expect(laid.heightAt(ridden.x, ridden.z)).toBeLessThan(1);
+  });
+
+  it('has a car go on over the last line of the grid where a layer goes on with the land', () => {
+    const maxZ = flat.minZ + flat.rows * flat.cellM;
+    const sea = withSfSea({ ...flat, heightAt: () => 5 }, () => false);
+    const road = withLaidGround(sea, (x, z) => (x < 40 && z >= maxZ ? 5.1 : null));
+    const over = (x: number): number => {
+      const pose = { x, z: maxZ - 1.5, headingRad: 0, speedMps: 20 };
+      return resolveSfDrive(road, { x, z: maxZ - 2.5 }, pose, 2.1).z;
+    };
+    expect(over(20)).toBe(maxZ - 1.5);
+    // Beside it there is only water.
+    expect(over(60)).toBe(maxZ - 2.5);
   });
 });
 
