@@ -1,4 +1,4 @@
-/** The boarding pass, held up to be read. It lies over the game and never stops it. */
+/** The boarding pass, held up to be read. It lies beside the player and never stops the game. */
 
 import type { WorldHost } from '../runtime/world-layer.js';
 import { INK, INK_SOFT, PAPER } from '../ui/paper.js';
@@ -9,7 +9,7 @@ import { terminalOf } from './terminals.js';
 
 const STYLE_ID = 'upstart-pass-style';
 const STYLE = `
-.upbp{position:absolute;left:50%;bottom:132px;z-index:16;width:372px;max-width:calc(100% - 24px);transform:translateX(-50%);border-radius:14px;overflow:hidden;background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK};font:600 13px/1.3 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;pointer-events:none;font-variant-numeric:tabular-nums}
+.upbp{position:absolute;right:20px;bottom:24px;z-index:16;width:372px;max-width:calc(100% - 24px);border-radius:14px;overflow:hidden;background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK};font:600 13px/1.3 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;pointer-events:none;font-variant-numeric:tabular-nums}
 .upbp-top{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;color:#fff;font-weight:700;font-size:14px}
 .upbp-main{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px 10px}
 .upbp-main b{font-size:34px;line-height:1;font-weight:800;letter-spacing:-.02em}
@@ -27,9 +27,10 @@ const STYLE = `
 .upbp[data-blank] .upbp-top{background:${INK_SOFT}}
 .upbp-need{display:flex;align-items:center;gap:14px;padding:14px;font-size:15px;font-weight:650}
 .upbp-need svg{width:58px;height:40px;flex:none}
-@media (max-height:560px){.upbp{bottom:84px}.upbp-bars{display:none}}
+@media (max-width:900px){.upbp{bottom:132px}}
+@media (max-height:560px){.upbp-bars{display:none}}
 @media (prefers-reduced-motion:no-preference){.upbp{animation:upbp-in .22s ease-out}}
-@keyframes upbp-in{from{opacity:0;transform:translate(-50%,16px)}}
+@keyframes upbp-in{from{opacity:0;transform:translateY(16px)}}
 `;
 const PLANE =
   '<svg viewBox="0 0 28 20" aria-hidden="true"><path d="M3 11.500l2.200-1L7 12h5L8 3h2.600L17 12h5.500c2 0 3.500.7 3.500 1.500S24.500 15 22.500 15H6z" fill="#1c2333"/></svg>';
