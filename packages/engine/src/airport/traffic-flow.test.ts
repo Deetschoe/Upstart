@@ -6,11 +6,22 @@ import { createLaneGraph } from '../traffic/lanes.js';
 import { createSpawner, type Watcher } from '../traffic/spawn.js';
 import { decodeStreets, withRoadLines } from '../traffic/streets.js';
 import { createGround } from './ground.js';
+import { JOINT } from './site.js';
 
 const ground = createGround();
 const graph = createLaneGraph(
   withRoadLines(decodeStreets(LANES), ground.routes.lines, (x, z) => ground.heightAt(x, z) ?? 0),
 );
+
+/** Half-way between three lanes each way and two. */
+const NARROWS = (() => {
+  const { points } = ground.routes.freeway;
+  const widest = points[Math.floor(points.length / 2)]?.half ?? 0;
+  const narrowest = points[points.length - 1]?.half ?? 0;
+  const found = [...points].reverse().find(({ half }) => half > (widest + narrowest) / 2);
+  if (found === undefined) throw new Error('The freeway never narrows.');
+  return found;
+})();
 
 function seeded(seed: number): () => number {
   let state = seed;
@@ -48,7 +59,9 @@ function longestStandS(atM: number, x: number, z: number): number {
 
 describe('traffic on the way to the airport', () => {
   it('gives each lane of the freeway one lane to go on in where it narrows', () => {
-    const at = graph.junctions.findIndex(({ x, z }) => Math.hypot(x - 2030, z - 17860) < 30);
+    const at = graph.junctions.findIndex(
+      ({ x, z }) => Math.hypot(x - NARROWS.x, z - NARROWS.z) < 30,
+    );
     const arriving = graph.junctions[at]?.arriving ?? [];
     expect(arriving.length).toBe(5);
     for (const from of arriving) {
@@ -72,10 +85,10 @@ describe('traffic on the way to the airport', () => {
   });
 
   it('never stands for ever where three lanes become two', () => {
-    expect(longestStandS(14940, 2030, 17860)).toBeLessThan(40);
+    expect(longestStandS(NARROWS.s - 190, NARROWS.x, NARROWS.z)).toBeLessThan(40);
   }, 30000);
 
   it('lets the left turn out of the airport loop go in the end', () => {
-    expect(longestStandS(15490, 2360, 18080)).toBeLessThan(80);
+    expect(longestStandS(15490, JOINT.x, JOINT.z)).toBeLessThan(80);
   }, 30000);
 });

@@ -71,7 +71,7 @@ export interface Crowd {
   /** Something funny happened over there. */
   laugh(x: number, z: number): void;
   collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
-  step(now: Readonly<Step>): void;
+  step(now: Pick<Step, 'deltaS' | 'elapsedS' | 'x' | 'z' | 'camera'>): void;
 }
 
 const lengthOf = (path: readonly Spot2[]): number =>

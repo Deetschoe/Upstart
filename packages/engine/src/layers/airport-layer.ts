@@ -1,30 +1,25 @@
 /** The peninsula south of the model, the freeway down it, and San Francisco International. */
 
 import { createGround } from '../airport/ground.js';
-import { KERB_BLOCKERS, YARD_BLOCKERS } from '../airport/hall-plan.js';
+import { SOLID, YARD_BLOCKERS } from '../airport/hall-plan.js';
 import { GRID_X0, LAND_MAX_X, LAND_MAX_Z } from '../airport/land.js';
 import { createPeninsula } from '../airport/peninsula.js';
 import { DOOR_Z, FRONT_X } from '../airport/site.js';
 import { createSkipWatch } from '../airport/skip.js';
 import { createTerminalView } from '../airport/terminal-view.js';
 import { STREET_DX, STREET_DZ, STREET_X0, STREET_Z0 } from '../airport/town.js';
-import { createVisit } from '../airport/visit.js';
+import { createVisit, KERB } from '../airport/visit.js';
 import { FOOT_Z } from '../outer/ground.js';
-import type { WorldHost, WorldKind, WorldLayer, WorldPose } from '../runtime/world-layer.js';
+import type { WorldHost, WorldKind, WorldLayer } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
 
-/** On the pavement, facing the doors, with room for the car between the road and the bollards. */
-const ARRIVAL: WorldPose = Object.freeze({
-  x: FRONT_X - 12.5,
-  z: DOOR_Z,
-  headingRad: Math.PI / 2,
-});
-const GATES = Object.freeze(['check', 'arch', 'exit'] as const);
+/** From the middle of the front to the far end of the longest pier, and round the garage. */
+const AIRPORT_M = 640;
 
 export function createAirportLayer(host: WorldHost): WorldLayer {
   const ground = createGround();
   const peninsula = createPeninsula(ground, host.budget, host.materials);
-  const terminal = createTerminalView(host.budget, host.materials, host.mixer);
+  const terminal = createTerminalView(host);
   const visit = createVisit(host);
   const { lines } = ground.routes;
   const skip = createSkipWatch(ground.routes, () => !peninsula.state.hurry);
@@ -52,8 +47,7 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
       peninsula.update(world, x, z, frame.camera, host.scene);
       visit.update(frame);
       skip.update(frame);
-      for (const id of GATES) terminal.setGate(id, visit.isShut(id));
-      terminal.update(frame.deltaS, world === 'city', x, z);
+      terminal.update(frame, visit.view);
     },
     prompt: () => visit.prompt(),
     interact: () => visit.interact(),
@@ -80,9 +74,11 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
         }
       }
       fences.collect(x, z, radiusM, out);
-      if (Math.hypot(x - FRONT_X, z - DOOR_Z) > 420) return;
+      if (Math.hypot(x - FRONT_X, z - DOOR_Z) > AIRPORT_M) return;
       collect(visit.solid, x, z, radiusM, out);
-      collect(KERB_BLOCKERS, x, z, radiusM, out);
+      for (const { terminal: each, blockers } of SOLID) {
+        if (each.id !== visit.view.terminal) collect(blockers, x, z, radiusM, out);
+      }
       collect(YARD_BLOCKERS, x, z, radiusM, out);
     },
     get room() {
@@ -91,12 +87,15 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
     get busy() {
       return visit.busy;
     },
+    get compass() {
+      return visit.marks;
+    },
     roads: () => lines,
     landBounds: Object.freeze({ minX: GRID_X0, maxX: LAND_MAX_X, minZ: FOOT_Z, maxZ: LAND_MAX_Z }),
     get shortcut() {
       return skip.offer;
     },
-    arrival: (to) => (to === 'airport' ? ARRIVAL : null),
+    arrival: (to) => (to === 'airport' ? KERB : null),
     vacate(): void {
       visit.vacate();
     },

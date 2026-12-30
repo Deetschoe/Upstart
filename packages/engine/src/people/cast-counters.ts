@@ -325,7 +325,7 @@ export const COUNTERS: readonly Person[] = Object.freeze([
   {
     id: 'ticketAgent',
     name: 'Marguerite',
-    role: 'Karl Air, tickets',
+    role: 'Airline tickets',
     colour: '#a8c8f0',
     look: dressed({
       skin: '#d9a27c',
@@ -350,11 +350,11 @@ export const COUNTERS: readonly Person[] = Object.freeze([
     serves: true,
     voice: {
       first: [
-        'Welcome to Karl Air! Where would you like to be delayed to today?',
+        'Welcome to SFO! Where are we sending you today?',
         "I'm Marguerite. I've been smiling since four this morning. It's structural now.",
       ],
       again: [
-        'Welcome back to Karl Air! Still here! Us too!',
+        'Welcome back! Still here! Us too!',
         "You've returned! Most of our flights can't say that!",
       ],
       topics: [
@@ -369,7 +369,7 @@ export const COUNTERS: readonly Person[] = Object.freeze([
           ],
         ),
         topic('fog', [
-          "We named the airline after him so that he would like us. It has not worked. He's very principled.",
+          "People ask me to do something about the fog. I've written to him. He's very principled.",
         ]),
         topic('bags', [
           'One gentleman checked a door. Just a door. He was so happy when it arrived. I think of him when it is hard.',
@@ -393,7 +393,7 @@ export const COUNTERS: readonly Person[] = Object.freeze([
       ],
       drunk: ["You're not drunk, you're pre-boarding. Have a pretzel."],
       night: ['The night flights are quiet. Everybody is going to be somebody else by morning.'],
-      fog: ['We are experiencing Karl.'],
+      fog: ['We are experiencing weather.'],
     },
   },
   {

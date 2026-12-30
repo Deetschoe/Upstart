@@ -1,6 +1,6 @@
 /**
- * Karl Air's whole fleet: three waiting at the gate, and one that comes and goes on the near
- * runway whenever somebody is around to see it. It is empty. That is how it got clearance.
+ * What stands at the gates, and the four that keep the runways busy: in over the bay on to 28L,
+ * round by the taxiways, and out to the north on 01L. One loop, so none is ever seen to vanish.
  */
 
 import { InstancedMesh, Object3D, type Mesh } from 'three';
@@ -9,26 +9,21 @@ import type { Mixer, Sound } from '../audio/mixer.js';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 
+import { AIRLINES, FLIGHTS, type Airline } from './flights.js';
 import { AIRPORT_Y } from './land.js';
 import { Shape, SKIN } from './shape.js';
 import { writeOn } from './signs.js';
-import { RUNWAYS } from './site.js';
-import { STANDS } from './yard-mesh.js';
+import { APRON_LIFT, FLOOR_LIFT, RUNWAYS } from './site.js';
+import { headingOut, planeAt, type Gate, type Terminal } from './terminals.js';
 
-const NOSE_X = 2668;
-const LENGTH = 34;
-/** Seconds between two departures, and how long one takes to vanish into the fog. */
-const EVERY_S = 50;
-const ROLL_MPS2 = 4;
-const LIFT_MPS = 72;
-const CLIMB = 0.13;
-const FLIGHT_S = 46;
+/** From the middle of a plane forward to its front door, where the bridge ends. */
+const DOOR_FORWARD_M = 10.2;
 const HEAR_M = 1500;
 
-/** Nose towards +z, wheels on the ground at the origin. About 700 triangles. */
-export function drawPlane(shape: Shape): void {
+/** Nose towards +z, wheels on the ground at the origin. About 800 triangles. */
+export function drawPlane(shape: Shape, by: Airline): void {
   const white = 0xf3f4f5;
-  const teal = 0x2f7f86;
+  const main = by.main;
   const rings: readonly (readonly [number, number, number])[] = [
     [17, 0.15, 3], [16, 1, 3.1], [14.2, 1.7, 3.3], [11.5, 2, 3.5], [-8, 2, 3.5], [-13, 1.3, 4], [-17, 0.35, 4.6],
   ]; // prettier-ignore
@@ -81,7 +76,7 @@ export function drawPlane(shape: Shape): void {
       lid(down(s), down(r), down(q), down(p), 0x9aa6ab);
       lid(down(p), down(q), q, p, 0xe9edee);
       lid(down(r), down(s), s, r, 0xb9c4c8);
-      lid(down(q), down(r), r, q, teal);
+      lid(down(q), down(r), r, q, main);
     }
     // Engines, hung ahead of the wing.
     for (let k = 0; k < 8; k += 1) {
@@ -98,7 +93,7 @@ export function drawPlane(shape: Shape): void {
         ring(to, 3.6, 0.95),
         ring(to, 0.2, 0.7),
         ring(from, 0.2, 0.7),
-        teal,
+        main,
       );
       shape.tri([x, 1.9, 3.3], ring(to, 3.6, 0.95), ring(from, 3.6, 0.95), 0x23282e);
       shape.tri([x, 1.9, 0], ring(from, 0.2, 0.7), ring(to, 0.2, 0.7), 0x23282e);
@@ -107,7 +102,7 @@ export function drawPlane(shape: Shape): void {
     shape.box(side * 2.6, 1, -1.4, 0.25, 1.6, 0.25, 0x9aa3a8);
     writeOn(
       shape,
-      'KARL AIR',
+      by.name.split(' ')[0]?.toUpperCase() ?? '',
       side * 2.04,
       4.15,
       6,
@@ -124,26 +119,223 @@ export function drawPlane(shape: Shape): void {
   const [a, b, c, d] = fin(0.16);
   const [e, f, g, h] = fin(-0.16);
   if (a && b && c && d && e && f && g && h) {
-    shape.quad(a, d, c, b, teal);
-    shape.quad(e, f, g, h, teal);
+    shape.quad(a, d, c, b, main);
+    shape.quad(e, f, g, h, main);
     shape.quad(a, b, f, e, white);
     shape.quad(c, d, h, g, white);
     shape.quad(b, c, g, f, white);
   }
+  // Every line has the same shape on its fin in its own colour, big enough to tell from the hall.
   for (const side of [-1, 1]) {
-    for (const [y, z, r] of [
-      [7.4, -15, 0.7],
-      [7.9, -15.7, 0.85],
-      [7.4, -16.5, 0.65],
-    ] as const) {
-      shape.box(side * 0.2, y - r / 2, z, 0.08, r, r * 1.3, white, SKIN.sign, 0, true);
-    }
+    shape.box(side * 0.2, 8.1, -15.2, 0.08, 1.5, 1.5, by.accent, SKIN.sign, 0, true);
+    shape.box(side * 0.2, 6.9, -14.2, 0.08, 0.9, 1.7, by.accent, SKIN.sign, 0, true);
+    shape.box(side * 1.98, 3.15, 1.5, 0.09, 0.16, 24, by.accent);
+  }
+  // The front door on the left, open, with the light on inside.
+  shape.box(1.72, 2.62, DOOR_FORWARD_M, 0.5, 1.95, 1.05, 0xffe9bf, SKIN.sign, 0, true);
+}
+
+/** Hands every corner on to another shape, turned and moved. */
+class Placed extends Shape {
+  private readonly c: number;
+  private readonly s: number;
+
+  constructor(
+    private readonly on: Shape,
+    private readonly x: number,
+    private readonly y: number,
+    private readonly z: number,
+    heading: number,
+  ) {
+    super(0, 0, 0);
+    this.c = Math.cos(heading);
+    this.s = Math.sin(heading);
+  }
+
+  override corner(x: number, y: number, z: number, hex: number, skin: number): void {
+    this.on.corner(
+      this.x + x * this.c + z * this.s,
+      this.y + y,
+      this.z - x * this.s + z * this.c,
+      hex,
+      skin,
+    );
   }
 }
 
+/** Whose plane is at a gate, or `null` when it is out flying. The booked ones never are. */
+export function planeOf(t: Terminal, g: Gate): Airline | null {
+  const booked = FLIGHTS.find((one) => one.gate === g.id);
+  if (booked !== undefined) return booked.airline;
+  const n = t.gates.indexOf(g);
+  if (n % 3 === 2) return null;
+  const own = FLIGHTS.filter((one) => one.terminal === t.id).map((one) => one.airline);
+  return own[n % own.length] ?? null;
+}
+
+/** All the planes at one terminal, in its own plan. */
+export function drawParked(shape: Shape, t: Terminal): void {
+  for (const g of t.gates) {
+    const by = planeOf(t, g);
+    if (by === null) continue;
+    const [a, b] = planeAt(g);
+    drawPlane(new Placed(shape, a, APRON_LIFT - FLOOR_LIFT, b, headingOut(g) + Math.PI), by);
+  }
+}
+
+// --- The runways at work ----------------------------------------------------------------------------
+
+interface Spot {
+  readonly x: number;
+  readonly z: number;
+}
+
+export interface OnTheWay {
+  readonly x: number;
+  /** Above the tarmac. */
+  readonly up: number;
+  readonly z: number;
+  readonly headingRad: number;
+  readonly pitchRad: number;
+  /** 0 to 1: how hard the engines are working. */
+  readonly loud: number;
+}
+
+const [, LAND_ON, LEAVE_BY] = RUNWAYS;
+if (LAND_ON === undefined || LEAVE_BY === undefined) throw new Error('The airport has no runways');
+const unit = (x: number, z: number): Spot => {
+  const long = Math.hypot(x, z);
+  return { x: x / long, z: z / long };
+};
+/** Down 28L, from its far end; and up 01L, from its near one. */
+const IN = unit(LAND_ON.ax - LAND_ON.bx, LAND_ON.az - LAND_ON.bz);
+const OUT = unit(LEAVE_BY.bx - LEAVE_BY.ax, LEAVE_BY.bz - LEAVE_BY.az);
+const LAND_LONG = Math.hypot(LAND_ON.ax - LAND_ON.bx, LAND_ON.az - LAND_ON.bz);
+
+const LAND_MPS = 70;
+const TAXI_MPS = 16;
+const APPROACH_S = 42;
+const GLIDE = 0.055;
+const TOUCH_M = 350;
+/** How far from the end of the runway it turns off, and from where the other one lines up. */
+const LEAVE_M = 80;
+const LINE_UP_M = 90;
+const ROLL_M = LAND_LONG - TOUCH_M - LEAVE_M;
+const BRAKE = (LAND_MPS ** 2 - TAXI_MPS ** 2) / (2 * ROLL_M);
+const ROLL_S = (LAND_MPS - TAXI_MPS) / BRAKE;
+
+const TOUCH: Spot = { x: LAND_ON.bx + IN.x * TOUCH_M, z: LAND_ON.bz + IN.z * TOUCH_M };
+const HOLD: Spot = { x: LEAVE_BY.ax + OUT.x * LINE_UP_M, z: LEAVE_BY.az + OUT.z * LINE_UP_M };
+/** Straight on for this much at either end of the taxiways, so that no nose swings on the spot. */
+const STRAIGHT_M = 45;
+/** Along the taxiways: off one runway, past the terminals, on to the other. */
+const TAXI: readonly Spot[] = [
+  { x: LAND_ON.ax - IN.x * LEAVE_M, z: LAND_ON.az - IN.z * LEAVE_M },
+  { x: LAND_ON.ax - IN.x * (LEAVE_M - STRAIGHT_M), z: LAND_ON.az - IN.z * (LEAVE_M - STRAIGHT_M) },
+  { x: 2211, z: 17363 },
+  { x: 3194, z: 17886 },
+  { x: 2641, z: 18926 },
+  { x: HOLD.x - OUT.x * STRAIGHT_M, z: HOLD.z - OUT.z * STRAIGHT_M },
+  HOLD,
+];
+const LEGS = TAXI.slice(1).map((to, n) => {
+  const from = TAXI[n] ?? to;
+  return { from, to, long: Math.hypot(to.x - from.x, to.z - from.z) };
+});
+const TAXI_M = LEGS.reduce((sum, leg) => sum + leg.long, 0);
+const TAXI_S = TAXI_M / TAXI_MPS;
+
+const PUSH = 3.2;
+const LIFT_MPS = 76;
+const RUN_S = LIFT_MPS / PUSH;
+const CLIMB = 0.14;
+const AWAY_S = 44;
+
+export const LOOP_S = APPROACH_S + ROLL_S + TAXI_S + RUN_S + AWAY_S;
+
+function onTaxi(along: number): Spot {
+  let left = Math.min(TAXI_M, Math.max(0, along));
+  for (const { from, to, long } of LEGS) {
+    if (left <= long) {
+      const t = left / long;
+      return { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
+    }
+    left -= long;
+  }
+  return HOLD;
+}
+
+/** Where a plane is, so many seconds into the loop. */
+export function planeAfter(seconds: number): OnTheWay {
+  let t = ((seconds % LOOP_S) + LOOP_S) % LOOP_S;
+  const inHeading = Math.atan2(IN.x, IN.z);
+  if (t < APPROACH_S) {
+    const left = (APPROACH_S - t) * LAND_MPS;
+    // The nose comes up in the last few seconds, and the sink stops with it.
+    const flare = Math.min(1, left / 420);
+    return {
+      x: TOUCH.x - IN.x * left,
+      z: TOUCH.z - IN.z * left,
+      up: left * GLIDE * (0.55 + flare * 0.45),
+      headingRad: inHeading,
+      pitchRad: 0.03 + (1 - flare) * 0.06,
+      loud: 0.55,
+    };
+  }
+  t -= APPROACH_S;
+  if (t < ROLL_S) {
+    const gone = LAND_MPS * t - (BRAKE * t * t) / 2;
+    return {
+      x: TOUCH.x + IN.x * gone,
+      z: TOUCH.z + IN.z * gone,
+      up: 0,
+      headingRad: inHeading,
+      pitchRad: Math.max(0, 0.09 - t * 0.03),
+      loud: t < 9 ? 0.8 : 0.35,
+    };
+  }
+  t -= ROLL_S;
+  if (t < TAXI_S) {
+    const along = t * TAXI_MPS;
+    // The mean of a stretch rounds the corners off, as the nose wheel does.
+    const ends = [onTaxi(along - 26), onTaxi(along - 9), onTaxi(along + 9), onTaxi(along + 26)];
+    const [first, , , last] = ends;
+    const fade = Math.min(1, Math.min(along, TAXI_M - along) / 26);
+    const here = onTaxi(along);
+    const mean = {
+      x: ends.reduce((sum, p) => sum + p.x, 0) / 4,
+      z: ends.reduce((sum, p) => sum + p.z, 0) / 4,
+    };
+    const way = unit((last?.x ?? 0) - (first?.x ?? 0), (last?.z ?? 0) - (first?.z ?? 0));
+    return {
+      x: here.x + (mean.x - here.x) * fade,
+      z: here.z + (mean.z - here.z) * fade,
+      up: 0,
+      headingRad: Math.atan2(way.x, way.z),
+      pitchRad: 0,
+      loud: 0.25,
+    };
+  }
+  t -= TAXI_S;
+  const run = Math.min(t, RUN_S);
+  const air = Math.max(0, t - RUN_S);
+  const gone = (PUSH * run * run) / 2 + air * LIFT_MPS;
+  const climb = Math.min(1, air / 5);
+  return {
+    x: HOLD.x + OUT.x * gone,
+    z: HOLD.z + OUT.z * gone,
+    up: air * LIFT_MPS * CLIMB * (0.5 + climb / 2),
+    headingRad: Math.atan2(OUT.x, OUT.z),
+    pitchRad: CLIMB * 1.35 * climb,
+    loud: 1,
+  };
+}
+
+const FLYING = 4;
+
 export interface Planes {
   readonly mesh: Mesh;
-  /** `near` is how far the listener is from the runway; the plane only flies when it matters. */
+  /** They only fly while somebody is near enough to see or hear it. */
   update(deltaS: number, x: number, z: number, mayFly: boolean): void;
   dispose(): void;
 }
@@ -154,26 +346,17 @@ export function createPlanes(
   mixer: Mixer,
 ): Planes {
   const shape = new Shape(0, 0, 0);
-  drawPlane(shape);
+  drawPlane(shape, AIRLINES.farallon);
   const geometry = shape.geometry();
-  const mesh = new InstancedMesh(geometry, materials.get('buildings'), STANDS.length + 1);
+  const mesh = new InstancedMesh(geometry, materials.get('buildings'), FLYING);
   mesh.receiveShadow = true;
   mesh.castShadow = true;
-  // One draw for all of them, and the moving one leaves any fixed bounds.
+  // They leave any fixed bounds.
   mesh.frustumCulled = false;
+  budget.addInstanced('airport-planes', mesh, 'the planes that come and go');
   const pose = new Object3D();
-  STANDS.forEach((z, n) => {
-    pose.position.set(NOSE_X + LENGTH / 2, AIRPORT_Y + 0.05, z);
-    pose.rotation.set(0, -Math.PI / 2, 0);
-    pose.updateMatrix();
-    mesh.setMatrixAt(n, pose.matrix);
-  });
-  const flying = STANDS.length;
-  mesh.count = STANDS.length;
-  budget.addInstanced('airport-planes', mesh, 'Karl Air, parked, and the one that leaves');
-
-  const runway = RUNWAYS[0] ?? { x: 0, minZ: 0, maxZ: 0 };
-  let clock = EVERY_S - 12;
+  pose.rotation.order = 'YXZ';
+  let clock = 20;
   let sound: Sound | null = null;
 
   function hush(): void {
@@ -186,39 +369,26 @@ export function createPlanes(
     update(deltaS, x, z, mayFly) {
       if (!mayFly) {
         hush();
-        mesh.count = STANDS.length;
         return;
       }
       clock += deltaS;
-      if (clock < EVERY_S) return;
-      const t = clock - EVERY_S;
-      if (t > FLIGHT_S) {
-        clock = 0;
-        mesh.count = STANDS.length;
-        hush();
-        return;
+      let loudest = 0;
+      let effort = 0;
+      for (let n = 0; n < FLYING; n += 1) {
+        const at = planeAfter(clock + (n * LOOP_S) / FLYING);
+        pose.position.set(at.x, AIRPORT_Y + 0.13 + at.up, at.z);
+        pose.rotation.set(-at.pitchRad, at.headingRad, 0);
+        pose.updateMatrix();
+        mesh.setMatrixAt(n, pose.matrix);
+        const away = Math.hypot(at.x - x, at.z - z, at.up);
+        const loud = Math.max(0, 1 - away / HEAR_M) ** 2 * at.loud * 0.5;
+        if (loud > loudest) [loudest, effort] = [loud, at.loud];
       }
-      const roll = LIFT_MPS / ROLL_MPS2;
-      const ground = (ROLL_MPS2 * Math.min(t, roll) ** 2) / 2;
-      const air = Math.max(0, t - roll);
-      const along = ground + air * LIFT_MPS;
-      const climb = Math.min(1, air / 4);
-      const up = air * LIFT_MPS * CLIMB * (0.5 + climb / 2);
-      const planeZ = runway.maxZ - 420 - along;
-      pose.position.set(runway.x, AIRPORT_Y + 0.12 + up, planeZ);
-      // Nose north, and lifted once it is flying.
-      pose.rotation.set(0, Math.PI, 0);
-      pose.rotateX(-CLIMB * 1.3 * climb);
-      pose.updateMatrix();
-      mesh.setMatrixAt(flying, pose.matrix);
       mesh.instanceMatrix.needsUpdate = true;
-      mesh.count = STANDS.length + 1;
-      const away = Math.hypot(runway.x - x, planeZ - z, up);
-      const loud = Math.max(0, 1 - away / HEAR_M) ** 2 * 0.5;
-      if (loud > 0.004) {
+      if (loudest > 0.004) {
         sound ??= mixer.cueLoop('planeRumble', { strength: 0 });
-        sound?.setGain(Math.min(1, loud * 2));
-        sound?.setRate(0.55 + Math.min(1, t / 8) * 0.35);
+        sound?.setGain(Math.min(1, loudest * 2));
+        sound?.setRate(0.5 + effort * 0.4);
       } else hush();
     },
     dispose() {

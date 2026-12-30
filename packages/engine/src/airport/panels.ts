@@ -1,17 +1,15 @@
-/** What the people behind the desks put in front of you: fares, the bag on the belt, the delay. */
+/** What the airport puts in front of you: where to fly, with whom, and your bag on the belt. */
 
 import type { WorldHost } from '../runtime/world-layer.js';
 import { createMenuPad, type MenuPad } from '../ui/menu-pad.js';
 
 import {
-  flightTo,
-  BAG,
-  createSearch,
-  FARES,
-  STANDBY,
-  type BagThing,
-  type Fare,
-} from './journey.js';
+  CITIES, clockOf, departureOf, flightsTo, type City, type Flight,
+} from './flights.js'; // prettier-ignore
+import { BAG, createSearch, type BagThing } from './journey.js';
+import { hexOf } from './pass-card.js';
+import { postcard } from './postcards.js';
+import { terminalOf } from './terminals.js';
 
 const STYLE_ID = 'upstart-airport-style';
 
@@ -30,13 +28,25 @@ const STYLE = `
 .gfa-head>div:first-child{flex:1;min-width:0}
 .gfa-soft{color:rgba(232,237,247,.8);font-size:13.5px}
 .gfa-money{font-variant-numeric:tabular-nums;font-weight:700;font-size:16px;color:#9fe0b0;white-space:nowrap}
-.gfa-list{overflow-y:auto;min-height:0;padding:4px 18px 8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;scrollbar-width:thin;scrollbar-color:rgba(232,237,247,.3) transparent}
-.gfa .gfa-fare{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:10px 14px;border-radius:10px;background:#222a3a}
-.gfa .gfa-fare:hover{background:#2c3549}
-.gfa-fare b{font-size:15.5px;font-weight:700}
-.gfa-fare em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;color:#9fe0b0}
-.gfa-fare[data-short] em{color:#ffb9a8}
-.gfa-fare span{grid-column:1/3;font-size:13px;color:rgba(232,237,247,.8)}
+.gfa-wide{width:min(940px,100%)}
+.gfa-places{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 18px 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;scrollbar-width:thin;scrollbar-color:rgba(232,237,247,.3) transparent}
+.gfa .gfa-place{position:relative;height:clamp(96px,20vh,176px);padding:0;border-radius:12px;overflow:hidden;background:#222a3a}
+.gfa-place svg,.gfa-view svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gfa-place:hover svg{filter:brightness(1.08)}
+.gfa-tag{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:30px 14px 9px;background:linear-gradient(transparent,rgba(8,11,18,.86));color:#fff;font-size:17px;font-weight:750}
+.gfa-tag em,.gfa-fly em{font-style:normal;font-variant-numeric:tabular-nums}
+.gfa-tag em{font-size:15px;font-weight:650}
+.gfa-choice{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1.05fr 1fr;gap:16px;padding:4px 18px 10px}
+.gfa-view{position:relative;min-height:min(360px,46vh);border-radius:12px;overflow:hidden}
+.gfa-flights{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;padding:4px}
+.gfa .gfa-fly{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:0 14px;align-items:center;padding:14px;border-radius:12px;background:#222a3a}
+.gfa .gfa-fly:hover{background:#2c3549}
+.gfa-fly svg{width:52px;height:44px}
+.gfa-fly b{display:block;font-size:16.5px;font-weight:750}
+.gfa-fly span{display:block;color:rgba(232,237,247,.84);font-size:14px;font-variant-numeric:tabular-nums}
+.gfa-fly em{font-size:19px;font-weight:750;color:#9fe0b0}
+.gfa-fly[data-short] em{color:#ffb9a8}
+.gfa-fly[data-yours]{box-shadow:inset 0 0 0 2px #9fe0b0}
 .gfa-foot{padding:10px 22px 16px}
 .gfa-said{min-height:42px;margin-bottom:8px;font-size:15px;font-weight:600}
 .gfa-said[data-tone=bad]{color:#ffb9a8}
@@ -53,10 +63,8 @@ const STYLE = `
 .gfa .gfa-do{padding:11px 14px;border-radius:10px;background:#2b3140;font-weight:650;font-size:15px;text-align:center}
 .gfa .gfa-do:hover{background:#394154}
 .gfa .gfa-do[data-go]{background:#5ec27a;color:#0d1119;font-weight:750}
-.gfa-delay{margin:4px 22px 10px;padding:16px 18px;border-radius:12px;background:#0b0f17;font:600 15px/1.7 ui-monospace,Menlo,Consolas,monospace;color:#ffcf70}
-.gfa-delay div{display:flex;justify-content:space-between;gap:16px}
-.gfa-delay span{color:rgba(232,237,247,.8)}
-@media (max-width:560px){.gfa-list{grid-template-columns:1fr}.gfa-thing svg{width:64px;height:42px}}
+@media (max-width:700px){.gfa-choice{grid-template-columns:1fr}.gfa-view{min-height:120px}.gfa-tag{font-size:14px;padding:24px 9px 7px}}
+@media (max-width:560px){.gfa-thing svg{width:64px;height:42px}}
 @media (max-height:560px){.gfa{padding:8px}.gfa-head{padding:12px 18px 8px}.gfa-foot{padding:6px 18px 10px}.gfa-thing svg{height:38px}}
 @media (prefers-reduced-motion:no-preference){.gfa-box{animation:gfa-in .18s ease-out}}
 @keyframes gfa-in{from{opacity:0;transform:translateY(10px)}}
@@ -128,7 +136,7 @@ function openSheet(
     };
     keys.replaceChildren(
       hint(onPad ? from.labels.south : 'Enter', 'Choose'),
-      hint(onPad ? from.labels.east : 'Esc', 'Step away'),
+      hint(onPad ? from.labels.east : 'Esc', 'Back'),
     );
   }
   const pad = createMenuPad({
@@ -164,56 +172,114 @@ function openSheet(
   };
 }
 
-export function openBooking(
-  host: WorldHost,
-  self: boolean,
-  now: string | null,
-  /** Takes the money and prints the pass. False when there is not enough. */
-  buy: (fare: Fare) => boolean,
-  close: () => void,
-): AirportPanel {
+/** The tail of whoever flies it, in their colours. */
+const tail = ({ airline }: Flight): string =>
+  `<svg viewBox="0 0 52 44" aria-hidden="true"><path d="M6 40L24 4h16l6 36z" fill="${hexOf(airline.main)}"/><path d="M15 22l4.500-9H42l1.500 9z" fill="${hexOf(airline.accent)}"/><path d="M2 40h48v3H2z" fill="#e8edf7"/></svg>`;
+
+export interface Counter {
+  readonly title: string;
+  /** What they hold already. */
+  readonly now: Flight | null;
+  readonly skyMs: number;
+  price(flight: Flight): number;
+  /** What is in their pocket, and what they would get back for the ticket they have. */
+  mayPay(flight: Flight): boolean;
+  /** Takes the money and prints the pass. */
+  buy(flight: Flight): boolean;
+}
+
+const dollarsOf = (amount: number): string => (amount === 0 ? 'Free' : `$${String(amount)}`);
+
+/** Nine pictures, and behind each whoever flies there. */
+export function openBooking(host: WorldHost, counter: Counter, close: () => void): AirportPanel {
+  let chosen: City | null = null;
+  const places = el('div', 'gfa-places');
+  const choice = el('div', 'gfa-choice');
   const sheet = openSheet(
     host,
-    self ? 'Karl Air self service' : 'Karl Air',
-    now === null
-      ? 'Where would you like to not go today?'
-      : `You are booked to ${now}. Changing is free of guilt.`,
+    counter.title,
+    counter.now === null ? 'Where to?' : `You are booked to ${counter.now.to.name}.`,
     `$${String(host.wallet.dollars)}`,
-    close,
+    () => {
+      if (chosen === null) close();
+      else back(chosen);
+    },
   );
-  const list = el('div', 'gfa-list');
-  for (const fare of [...FARES, STANDBY]) {
-    const button = el('button', 'gfa-fare');
-    button.type = 'button';
-    const short = host.wallet.dollars < fare.dollars;
-    if (short) button.dataset['short'] = '';
-    button.append(
-      el('b', '', fare.to),
-      el('em', '', fare.dollars === 0 ? 'Free' : `$${String(fare.dollars)}`),
-      el('span', '', fare.line),
-    );
-    button.addEventListener('click', () => {
-      if (buy(fare)) {
-        close();
-        return;
-      }
-      sheet.say(
-        `$${String(fare.dollars)} is more than you have. Standby is free, and exactly as fast.`,
-        'bad',
-      );
-      host.haptics.play('menuMove');
-      host.mixer.cue('refused');
-    });
-    list.append(button);
+  sheet.box.classList.add('gfa-wide');
+  const cards = new Map<City, HTMLButtonElement>();
+
+  function back(from: City): void {
+    chosen = null;
+    choice.replaceWith(places);
+    sheet.say('');
+    sheet.pad.focus(cards.get(from));
   }
-  sheet.box.append(list);
-  sheet.say(
-    self
-      ? 'Please select a language. English selected. Good choice.'
-      : 'All fares include one (1) personal item and the fog.',
-  );
+
+  function pick(flight: Flight): void {
+    if (counter.buy(flight)) {
+      close();
+      return;
+    }
+    sheet.say(
+      `That is $${String(flight.dollars)}, and you have $${String(host.wallet.dollars)}.`,
+      'bad',
+    );
+    host.haptics.play('menuMove');
+    host.mixer.cue('refused');
+  }
+
+  function look(to: City): void {
+    chosen = to;
+    const view = el('div', 'gfa-view');
+    view.innerHTML = postcard(to.id, 'view');
+    const tag = el('div', 'gfa-tag');
+    tag.append(el('span', '', to.name), el('em', '', to.code));
+    view.append(tag);
+    const list = el('div', 'gfa-flights');
+    for (const flight of flightsTo(to.id)) {
+      const button = el('button', 'gfa-fly');
+      button.type = 'button';
+      if (!counter.mayPay(flight)) button.dataset['short'] = '';
+      if (flight === counter.now) button.dataset['yours'] = '';
+      button.innerHTML = tail(flight);
+      const words = el('div');
+      const { atMin } = departureOf(flight, counter.skyMs, flight === counter.now);
+      words.append(
+        el('b', '', flight.airline.name),
+        el('span', '', clockOf(atMin)),
+        el('span', '', `${terminalOf(flight.terminal).name}, gate ${flight.gate}`),
+      );
+      button.append(words, el('em', '', dollarsOf(counter.price(flight))));
+      button.addEventListener('click', () => {
+        pick(flight);
+      });
+      list.append(button);
+    }
+    choice.replaceChildren(view, list);
+    places.replaceWith(choice);
+    sheet.say('');
+    sheet.pad.focus(list.querySelector('button'));
+  }
+
+  for (const to of CITIES) {
+    const card = el('button', 'gfa-place');
+    card.type = 'button';
+    card.innerHTML = postcard(to.id, to.id);
+    const tag = el('div', 'gfa-tag');
+    const from = Math.min(...flightsTo(to.id).map((one) => counter.price(one)));
+    tag.append(el('span', '', to.name), el('em', '', dollarsOf(from)));
+    card.append(tag);
+    card.addEventListener('click', () => {
+      look(to);
+    });
+    cards.set(to, card);
+    places.append(card);
+  }
+  sheet.box.append(places);
   sheet.foot();
-  sheet.pad.focus(list.querySelector('button'));
+  const [first] = CITIES;
+  const at = counter.now?.to ?? first;
+  sheet.pad.focus(at === undefined ? null : cards.get(at));
   return sheet;
 }
 
@@ -308,71 +374,5 @@ export function openBag(
   sheet.say('Shoes on. Actually, off. Actually, we changed it. On.');
   sheet.foot();
   sheet.pad.focus(firstLeft());
-  return sheet;
-}
-
-const EXCUSES: readonly string[] = Object.freeze([
-  'The fog has a name and it is not answering.',
-  'We asked the fog for an ETA. It said "soon", in founder.',
-  'The plane is here. The sky is not.',
-  'Visibility is one burrito. We need two.',
-  'The pilot has gone outside to check, and we have lost the pilot.',
-  'It will clear by noon. We did not say which noon.',
-]);
-
-export function openGate(
-  host: WorldHost,
-  destination: string | null,
-  home: () => void,
-  close: () => void,
-): AirportPanel {
-  const sheet = openSheet(
-    host,
-    'You made it to the gate',
-    'You did everything right. The fog did not.',
-    '',
-    close,
-  );
-  const board = el('div', 'gfa-delay');
-  const row = (name: string, value: string): HTMLElement => {
-    const line = el('div');
-    line.append(el('span', '', name), el('b', '', value));
-    return line;
-  };
-  const due = row('New time', 'WHEN IT LIFTS');
-  board.append(
-    row('Flight', flightTo(destination)),
-    row('To', (destination ?? 'Somewhere').toUpperCase()),
-    row('Status', 'DELAYED BY FOG'),
-    due,
-  );
-  const does = el('div', 'gfa-does');
-  let asked = 0;
-  const add = (name: string, run: () => void, go = false): HTMLButtonElement => {
-    const button = el('button', 'gfa-do', name);
-    button.type = 'button';
-    if (go) button.dataset['go'] = '';
-    button.addEventListener('click', run);
-    does.append(button);
-    return button;
-  };
-  add('Ask again', () => {
-    asked += 1;
-    sheet.say(EXCUSES[asked % EXCUSES.length] ?? '');
-    const minutes = asked * 45;
-    const value = due.lastElementChild;
-    if (value !== null) {
-      value.textContent =
-        asked > 7
-          ? 'FOGUST'
-          : `+${String(Math.floor(minutes / 60))} H ${String(minutes % 60).padStart(2, '0')}`;
-    }
-  });
-  add('Wait at the window', close);
-  const ride = add('Ride home', home, true);
-  sheet.box.append(board, does);
-  sheet.say(EXCUSES[0] ?? '');
-  sheet.foot();
-  sheet.pad.focus(ride);
   return sheet;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { WorldFrame } from '../runtime/world-layer.js';
 
-import { KERB_BLOCKERS } from './hall-plan.js';
+import { SOLID } from './hall-plan.js';
 import { createGround } from './ground.js';
 import { createRoutes } from './routes.js';
 import { DOOR_Z, RING, RING_HALF } from './site.js';
@@ -63,7 +63,7 @@ describe('the way past the drive to the airport', () => {
       expect(x).toBeGreaterThan(RING.maxX);
       expect(headingRad).toBe(Math.PI);
       expect(routes.near(x, z)?.route.id).toBe('ring');
-      for (const box of KERB_BLOCKERS) {
+      for (const box of SOLID.flatMap(({ blockers }) => blockers)) {
         const isClear =
           box.minX > x + 1 || box.maxX < x - 1 || box.minZ > z + 2.5 || box.maxZ < z - 2.5;
         expect(isClear).toBe(true);

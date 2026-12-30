@@ -2064,7 +2064,7 @@ decide with your co-founder, Ingrid, what happens next.
 | 9   | Culture fit               | Three interviews, one job                                          | $20M        |
 | 10  | Everything is on fire     | An outage, angry customers, and whose fault it was                 | $45M        |
 | 11  | Everybody shows up        | An office on the empty lot, and the party                          | $70M        |
-| 12  | The hundred million       | To SFO with the papers: ticket, security, gate, fog                | $100M       |
+| 12  | The hundred million       | To SFO with the papers: ticket, security, gate                     | $100M       |
 | 13  | What happens next         | The last decision, and the scene that follows from it              | $100M       |
 
 **Decisions.** Eight, saved as `choices`: `product`, `split`, `rival`, `money`, `ship`, `hire`, `blame`
@@ -2447,7 +2447,8 @@ Only in Online Mode and Story Mode, and only in the city: not in the Mission, th
 the airport or a room. The rules are `wanted/rules.ts`, `layers/police-layer.ts` joins them to the world.
 
 **What counts**: taking a car or a cyclist's bike with somebody on it, knocking somebody out, running
-somebody over, a hard crash into an occupied car, and hitting an officer or their car. A bump, one punch, your own car, a parked
+somebody over, a hard crash into an occupied car, hitting an officer or their car, and running past
+security at the airport. A bump, one punch, your own car, a parked
 one and the job in hand do not.
 
 | Rule             | Value                                                                          |
@@ -2500,16 +2501,38 @@ ever an offer: it is gone the moment the car leaves the freeway, starts from not
 or on turning round, and is not made with under 2 km to go, on a bicycle, or in a shared world, where
 cars are the server's. No money moves and no time of day passes, as on the drive itself.
 
-Inside the hall:
+**The plan** (`airport/site.ts`, `airport/terminals.ts`) is the real one, drawn closer together: a loop of
+road round the garage, and on it Terminal 1 (gates B, C), 2 (D), 3 (E, F) and the International Terminal
+(A, G), each a hall with piers and aircraft at the gates. Behind them two pairs of parallel runways cross,
+10L/28R with 10R/28L and 01L/19R with 01R/19L. Planes land, taxi and take off on them all day, and the
+AirTrain goes round. One table of floors gives the walls, the solids, the drawing and the map, so they
+cannot disagree. All five halls are walked in and out of like any room.
 
-1. **Ticket** from the Karl Air desk or a machine. $59 to $996, or standby for nothing.
-2. **Show the boarding pass** to the officer. The gate opens.
-3. **Put the bag on the belt** and take out what is not allowed.
-4. **Walk through the arch**, on to the gate. Every flight is delayed by the fog.
+**Flying** (`airport/visit.ts`, `airport/journey.ts`):
 
-Walking out of the hall starts security again. The ticket stays in your bag. In the Neighborhood story the
-airline opens for the last chapter. A Waymore or BART takes you back to the
-Mission, or in Online Mode to the city.
+1. **Ticket** from the desks or a machine in any terminal: nine pictures, then who flies there, from which
+   gate and when. Six invented airlines (`airport/flights.ts`), $49 to $780; the international ones leave
+   from the International Terminal. Whoever cannot pay for the cheapest flight gets it for nothing.
+   Another flight gives the money for the first one back. The pass is an item, and shows itself when used.
+2. **Show the pass** to the officer. Without one they show you what is missing; with one for another
+   terminal they say which.
+3. **Bag on the belt.** The first time you unpack it, after that it goes through by itself.
+4. **The arch**, then the signs to your gate. Running through it uncleared is one star, once a visit.
+5. **The gate.** The plane waits for whoever has a seat on it. Show the pass, and walk down the bridge.
+   Nobody boards with stars. The desk and the scanner by the door both take it.
+6. **The aircraft door** (`airport/escape.ts`): black, three lines and `Go home`, which puts you at your saved
+   home, or in the Mission, or in Online Mode in the city. The ticket is used up before the first line shows.
+
+**Who is there.** Seven travellers of the cast (`airport/crowd.ts`) come in, queue, go through security and
+board, over and over, at whichever gate leaves next. Everybody else (`airport/passengers.ts`), 40 to 100 to a
+terminal, is drawn like the visitors of the wharf: on the benches, at the counters and the glass, reading the
+board, up and down the piers. They sit in the same places every time, and only the terminal you are at has any.
+Staff and people in a line leave the button to the counter next to them.
+
+A bar only ever shuts on people outside it, so nobody is locked in. Walking out of the hall starts security
+again; the ticket stays, over a reload too, in the mode it was paid in. In the Neighborhood story the desks
+open for the last chapter, and there the gate takes the papers and nobody flies. A Waymore or BART at
+Terminal 2 takes you back to the Mission, or in Online Mode to the city.
 
 ## Modes
 

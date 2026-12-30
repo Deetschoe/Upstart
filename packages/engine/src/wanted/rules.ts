@@ -18,6 +18,8 @@ export type Crime =
   | 'runOver'
   /** Driven hard into a car with a driver. */
   | 'crash'
+  /** Past the arch at the airport without having shown a pass. */
+  | 'trespass'
   /** An officer, or their car. */
   | 'officer';
 

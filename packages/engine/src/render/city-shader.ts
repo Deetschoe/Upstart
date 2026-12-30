@@ -819,6 +819,10 @@ if (vSurfaceB.x > 0.5) {
     cityGround(diffuseColor.rgb);
     cityGlow = diffuseColor.rgb * LAMP_COLOUR * 0.6 * cityLamplight()
       + diffuseColor.rgb * NIGHT_AIR * 0.6 * cityNight;
+  } else if (vSurfaceB.x > 10.5) {
+    // A ceiling hangs over its own lamps. Nothing outside ever lights the underside of a roof.
+    cityGlow = diffuseColor.rgb * vec3(0.5, 0.49, 0.46);
+    diffuseColor.rgb *= 0.4;
   } else {
     // A sign is lit from the shop below it, evenly enough to read from across the street.
     cityGlow = diffuseColor.rgb * vec3(1.0, 0.86, 0.66) * 0.6 * cityNight;
