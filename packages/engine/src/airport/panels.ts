@@ -2,6 +2,9 @@
 
 import type { WorldHost } from '../runtime/world-layer.js';
 import { createMenuPad, type MenuPad } from '../ui/menu-pad.js';
+import {
+  BRIDGE, FOCUS, INK, INK_SOFT, MIST, PAPER, PAPER_SHADE, PARK, PLATE, WELL, WELL_OVER,
+} from '../ui/paper.js'; // prettier-ignore
 
 import {
   CITIES, clockOf, departureOf, flightsTo, type City, type Flight,
@@ -14,23 +17,23 @@ import { terminalOf } from './terminals.js';
 const STYLE_ID = 'upstart-airport-style';
 
 const STYLE = `
-.gfa{position:absolute;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:20px;color:#e8edf7;background:rgba(8,11,18,.34);font:500 14px/1.45 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;user-select:none;-webkit-user-select:none}
+.gfa{position:absolute;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:20px;color:${INK};background:${MIST};font:500 14px/1.45 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;user-select:none;-webkit-user-select:none}
 .gfa *{box-sizing:border-box}
 .gfa[data-menu-device=pad]{cursor:none}
 .gfa :focus{outline:0}
-.gfa :focus-visible,.gfa[data-menu-device=pad] :focus,.gfa[data-menu-device=keyboard] :focus{outline:3px solid #fff;outline-offset:2px}
+.gfa :focus-visible,.gfa[data-menu-device=pad] :focus,.gfa[data-menu-device=keyboard] :focus{outline:3px solid ${FOCUS};outline-offset:2px}
 .gfa button{border:0;font:inherit;color:inherit;cursor:inherit;text-align:left}
 .gfa[data-menu-device=mouse] button{cursor:pointer}
 .gfa h2{margin:0;font-size:22px;line-height:1.2;font-weight:750;letter-spacing:-.01em}
 .gfa p{margin:0}
-.gfa-box{display:flex;flex-direction:column;width:min(620px,100%);max-height:100%;border-radius:14px;background:#131926;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.gfa-box{display:flex;flex-direction:column;width:min(620px,100%);max-height:100%;${PLATE}}
 .gfa-head{display:flex;gap:16px;align-items:flex-start;padding:20px 22px 12px}
 .gfa-head>div:first-child{flex:1;min-width:0}
-.gfa-soft{color:rgba(232,237,247,.8);font-size:13.5px}
-.gfa-money{font-variant-numeric:tabular-nums;font-weight:700;font-size:16px;color:#9fe0b0;white-space:nowrap}
+.gfa-soft{color:${INK_SOFT};font-size:13.5px}
+.gfa-money{font-variant-numeric:tabular-nums;font-weight:700;font-size:16px;color:${PARK};white-space:nowrap}
 .gfa-wide{width:min(940px,100%)}
-.gfa-places{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 18px 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;scrollbar-width:thin;scrollbar-color:rgba(232,237,247,.3) transparent}
-.gfa .gfa-place{position:relative;height:clamp(96px,20vh,176px);padding:0;border-radius:12px;overflow:hidden;background:#222a3a}
+.gfa-places{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 18px 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;scrollbar-width:thin;scrollbar-color:${INK_SOFT} transparent}
+.gfa .gfa-place{position:relative;height:clamp(96px,20vh,176px);padding:0;border-radius:12px;overflow:hidden;background:${PAPER_SHADE}}
 .gfa-place svg,.gfa-view svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .gfa-place:hover svg{filter:brightness(1.08)}
 .gfa-tag{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:30px 14px 9px;background:linear-gradient(transparent,rgba(8,11,18,.86));color:#fff;font-size:17px;font-weight:750}
@@ -39,20 +42,20 @@ const STYLE = `
 .gfa-choice{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1.05fr 1fr;gap:16px;padding:4px 18px 10px}
 .gfa-view{position:relative;min-height:min(360px,46vh);border-radius:12px;overflow:hidden}
 .gfa-flights{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;padding:4px}
-.gfa .gfa-fly{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:0 14px;align-items:center;padding:14px;border-radius:12px;background:#222a3a}
-.gfa .gfa-fly:hover{background:#2c3549}
+.gfa .gfa-fly{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:0 14px;align-items:center;padding:14px;border-radius:12px;background:${WELL}}
+.gfa .gfa-fly:hover{background:${WELL_OVER}}
 .gfa-fly svg{width:52px;height:44px}
 .gfa-fly b{display:block;font-size:16.5px;font-weight:750}
-.gfa-fly span{display:block;color:rgba(232,237,247,.84);font-size:14px;font-variant-numeric:tabular-nums}
-.gfa-fly em{font-size:19px;font-weight:750;color:#9fe0b0}
-.gfa-fly[data-short] em{color:#ffb9a8}
-.gfa-fly[data-yours]{box-shadow:inset 0 0 0 2px #9fe0b0}
+.gfa-fly span{display:block;color:${INK_SOFT};font-size:14px;font-variant-numeric:tabular-nums}
+.gfa-fly em{font-size:19px;font-weight:750;color:${PARK}}
+.gfa-fly[data-short] em{color:${BRIDGE}}
+.gfa-fly[data-yours]{box-shadow:inset 0 0 0 2px ${PARK}}
 .gfa-foot{padding:10px 22px 16px}
 .gfa-said{min-height:42px;margin-bottom:8px;font-size:15px;font-weight:600}
-.gfa-said[data-tone=bad]{color:#ffb9a8}
-.gfa-said[data-tone=good]{color:#9fe0b0}
-.gfa-keys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:rgba(232,237,247,.82)}
-.gfa-key{display:inline-block;min-width:22px;padding:1px 6px;margin-right:6px;border-radius:6px;background:rgba(232,237,247,.14);color:#fff;font-weight:650;text-align:center}
+.gfa-said[data-tone=bad]{color:${BRIDGE}}
+.gfa-said[data-tone=good]{color:${PARK}}
+.gfa-keys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:${INK_SOFT}}
+.gfa-key{display:inline-block;min-width:22px;padding:1px 6px;margin-right:6px;border-radius:6px;background:${INK};color:#fff;font-weight:650;text-align:center}
 .gfa-ray{margin:4px 22px 6px;padding:14px;border-radius:12px;background:#dfe9ea;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .gfa .gfa-thing{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px 7px;border-radius:9px;background:rgba(24,60,80,.08);color:#12313f;text-align:center;font-weight:650;font-size:13.5px}
 .gfa .gfa-thing:hover{background:rgba(24,60,80,.18)}
@@ -60,9 +63,9 @@ const STYLE = `
 .gfa-thing svg{width:92px;height:60px;display:block}
 .gfa-thing[aria-disabled=true]{opacity:.38}
 .gfa-does{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;padding:4px 22px 6px}
-.gfa .gfa-do{padding:11px 14px;border-radius:10px;background:#2b3140;font-weight:650;font-size:15px;text-align:center}
-.gfa .gfa-do:hover{background:#394154}
-.gfa .gfa-do[data-go]{background:#5ec27a;color:#0d1119;font-weight:750}
+.gfa .gfa-do{padding:11px 14px;border-radius:10px;background:${WELL};font-weight:650;font-size:15px;text-align:center}
+.gfa .gfa-do:hover{background:${WELL_OVER}}
+.gfa .gfa-do[data-go]{background:${PARK};color:${PAPER};font-weight:750}
 @media (max-width:700px){.gfa-choice{grid-template-columns:1fr}.gfa-view{min-height:120px}.gfa-tag{font-size:14px;padding:24px 9px 7px}}
 @media (max-width:560px){.gfa-thing svg{width:64px;height:42px}}
 @media (max-height:560px){.gfa{padding:8px}.gfa-head{padding:12px 18px 8px}.gfa-foot{padding:6px 18px 10px}.gfa-thing svg{height:38px}}
@@ -174,7 +177,7 @@ function openSheet(
 
 /** The tail of whoever flies it, in their colours. */
 const tail = ({ airline }: Flight): string =>
-  `<svg viewBox="0 0 52 44" aria-hidden="true"><path d="M6 40L24 4h16l6 36z" fill="${hexOf(airline.main)}"/><path d="M15 22l4.500-9H42l1.500 9z" fill="${hexOf(airline.accent)}"/><path d="M2 40h48v3H2z" fill="#e8edf7"/></svg>`;
+  `<svg viewBox="0 0 52 44" aria-hidden="true"><path d="M6 40L24 4h16l6 36z" fill="${hexOf(airline.main)}"/><path d="M15 22l4.500-9H42l1.500 9z" fill="${hexOf(airline.accent)}"/><path d="M2 40h48v3H2z" fill="${INK}"/></svg>`;
 
 export interface Counter {
   readonly title: string;
