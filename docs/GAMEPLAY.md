@@ -169,8 +169,8 @@ speed for everybody, so there the keys do nothing and no hint names them.
 - Both ease in and out over `SLOW_EASE_S`, 0.35 s (`gameplay/slow-time.ts`). The frame hands out
   shorter steps, never fewer, so physics is finer in there and the picture as smooth as before.
 - **Two sticks are three buttons.** Both down within `CHORD_MS`, 200 ms (`input/stick-chord.ts`), slow time, and neither
-  does its own thing: no building is removed, nobody looks back, and a sprint that L3 had begun is
-  over. Nothing more happens until both are up.
+  does its own thing: no building is removed, nobody looks back, and a sprint or a horn that L3 had
+  begun is over. Nothing more happens until both are up.
 - **The picture** loses its colour, all but the reds: brake lights, signals, sirens. The edges
   close in, and a ring runs out from the middle, or back into it. It is a few lines in the step
   that finishes the picture anyway (`render/slow-look.ts`), so it costs no pass and the HUD keeps

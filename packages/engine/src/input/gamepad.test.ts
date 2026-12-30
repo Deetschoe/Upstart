@@ -609,6 +609,27 @@ describe('the horn', () => {
     expect(step({ 10: 1 }, LEFT_WAIT_MS)).toBe(true);
   });
 
+  it('is cut off by an R3 that comes after it has begun, and says why', () => {
+    let atMs = 0;
+    let buttons: Record<number, number> = {};
+    const pad = createGamepad(
+      () => [device({}, buttons)],
+      () => atMs,
+    );
+    const at = (ms: number, held: Record<number, number>) => {
+      atMs = ms;
+      buttons = held;
+      const { hornHeld, edges } = pad.sample('driving').intent;
+      return { hornHeld, slowTime: edges.slowTime };
+    };
+    at(0, {});
+    at(1000, { 10: 1 });
+    expect(at(1000 + LEFT_WAIT_MS, { 10: 1 })).toEqual({ hornHeld: true, slowTime: false });
+    const both = { 10: 1, 11: 1 };
+    expect(at(1000 + CHORD_MS, both)).toEqual({ hornHeld: false, slowTime: true });
+    expect(at(3000, both)).toEqual({ hornHeld: false, slowTime: false });
+  });
+
   it('stays quiet for a sprint that ends in the driving seat', () => {
     const step = driver();
     step({ 10: 1 }, 16, 'onFoot');

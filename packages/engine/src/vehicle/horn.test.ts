@@ -54,6 +54,16 @@ describe('createHorn', () => {
     expect(horn.isSounding).toBe(false);
   });
 
+  it('is cut off, not drawn out to a beep, by a press that was both sticks', () => {
+    const { horn, honks, said } = setUp();
+    horn.step(true, CAR, FRAME_S);
+    horn.step(false, CAR, FRAME_S, true);
+    expect(horn.isSounding).toBe(false);
+    expect(said).toMatchObject({ on: 1, off: 1 });
+    horn.step(false, CAR, FRAME_S);
+    expect(honks).toHaveLength(1);
+  });
+
   it('is news when it begins and now and then after that, not every frame', () => {
     const { honks, run } = setUp();
     run(NEWS_EVERY_S * 2.5, true);

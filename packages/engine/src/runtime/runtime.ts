@@ -5712,7 +5712,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     mapTrip.step(deltaS);
     loan?.report();
     stepLayers(worldDeltaS);
-    horn.step(intent.hornHeld && !layerFrame.held && !layersBusy(), hooter(), deltaS);
+    horn.step(
+      intent.hornHeld && !layerFrame.held && !layersBusy(),
+      hooter(),
+      deltaS,
+      merged.edges.slowTime,
+    );
     hearing.x = layerPlayer.x;
     hearing.z = layerPlayer.z;
     hearing.forwardX = layerFrame.forwardX;

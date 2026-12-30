@@ -35,8 +35,11 @@ export interface Hooter {
 export interface Horn {
   /** Lit in the panel for as long as this is true. */
   readonly isSounding: boolean;
-  /** @param from What is being driven, `null` with nobody at a wheel. */
-  step(isHeld: boolean, from: Hooter | null, deltaS: number): void;
+  /**
+   * @param from What is being driven, `null` with nobody at a wheel.
+   * @param isTakenBack The press turned out to be something else, so it is not drawn out to a beep.
+   */
+  step(isHeld: boolean, from: Hooter | null, deltaS: number, isTakenBack?: boolean): void;
 }
 
 /** The shortest there is. A tap is one frame, and one frame of horn is a click. */
@@ -69,10 +72,10 @@ export function createHorn(
     get isSounding() {
       return kind !== null;
     },
-    step(isHeld, from, deltaS): void {
+    step(isHeld, from, deltaS, isTakenBack = false): void {
       if (kind !== null) {
         forS += deltaS;
-        if (from?.kind !== kind || (!isHeld && forS >= SHORTEST_S)) letGo();
+        if (from?.kind !== kind || (!isHeld && (isTakenBack || forS >= SHORTEST_S))) letGo();
       }
       if (from === null || (kind === null && !isHeld)) return;
       const isBell = from.kind === 'cyclist';
