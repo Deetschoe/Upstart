@@ -97,7 +97,11 @@ describe('what a car is made of', () => {
   });
 
   it('is nothing at all for whoever rides along', () => {
-    for (const shape of [shapes.cabin, shapes.helm, shapes.cranks, ...shapes.legs])
+    for (const shape of [
+      ...shapes.drivers.calm,
+      ...shapes.drivers.police,
+      ...shapes.drivers.riders,
+    ])
       expect(made(shape)).toEqual(new Set([FINISH.none]));
   });
 
