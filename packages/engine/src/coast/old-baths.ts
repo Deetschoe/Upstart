@@ -284,13 +284,14 @@ export function* oldBaths(
       glass.visible = isShown && there > 0.78;
       above.visible = isShown && there === 1;
       troupe.mesh.visible = isShown && there > 0.9;
+      if (troupe.mesh.visible) troupe.step(now);
+      else troupe.rest();
       if (!iron.visible) {
         sounds.stop();
       } else {
         const eased = smooth(0, 1, there);
         iron.geometry.setDrawRange(0, Math.floor((eased * corners) / 3) * 3);
         glass.geometry.setDrawRange(0, Math.floor((smooth(0.78, 1, there) * panes) / 3) * 3);
-        if (troupe.mesh.visible) troupe.step(now);
         if (there > 0.9 && !now.held) sounds.step(deltaS, x, z, isInside);
         const lit = now.night ? now.boost : isFog ? 0.7 : 0.12;
         if (Math.abs(lit - glow) > 0.08) {
@@ -316,6 +317,7 @@ export function* oldBaths(
       isShown = want;
       if (want) return;
       for (const mesh of [iron, above, glass, troupe.mesh]) mesh.visible = false;
+      troupe.rest();
       isInside = false;
     },
     leave(): void {

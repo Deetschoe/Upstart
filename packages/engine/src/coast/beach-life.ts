@@ -5,12 +5,14 @@
  * place that repeats, and is drawn where that comes nearest to the player.
  */
 
+import type { Extra, ExtraClothes } from '../people/extras.js';
 import type { PlaceBuilder } from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { ball, strut } from '../sights/shapes.js';
 import { playSound, sound } from '../sights/sounds.js';
 import type { Spot } from '../sights/scene.js';
-import { buildVisitor } from '../wharf/folk.js';
+import { paintFace } from '../wharf/face.js';
+import { buildVisitor, PARTS } from '../wharf/folk.js';
 import { BEACH, DUNES_Z, shoreAt } from './coast-plan.js';
 import { FIRES, nearFire } from './fires.js';
 import { chance, mix, smooth, type CoastNow } from './part.js';
@@ -19,22 +21,48 @@ import { EVERY_S, LINES, waveAt, type WaveNow } from './surf.js';
 import { nearest, stride, type Member } from './troupe.js';
 
 const LONG_M = 420;
+/** Somebody who sits is built on a chair, and this much of it is under the sand. */
+const SUNK_M = 0.32;
 const wave: WaveNow = { out: 0, high: 0, broken: 0, up: 0 };
 const isOnBeach = (z: number): boolean => z > BEACH.fromZ + 55 && z < BEACH.toZ - 14;
 
 type Build = Member['build'];
 const visitor =
   (size = 1, isSeated = false): Build =>
-  (b, roll, mark) => {
+  (b, roll, mark) =>
     buildVisitor(b, roll, { size, hasPhone: false, isSeated }, mark);
-  };
 
 const SUIT = { hex: 0x1d2229 };
 const SKIN = [0xd9a57c, 0x8a5a3a, 0xc98f62] as const;
+const HAIR = 0x2a1d16;
+/** As much of it as a street has words for. */
+const dressed = (
+  skin: number,
+  top: number,
+  legs: number,
+  hat: Extra['clothes']['hat'] = 'none',
+  accent = legs,
+): Extra['clothes'] => ({
+  skin,
+  top,
+  legs,
+  hair: HAIR,
+  shoe: 0xf2efe6,
+  isBare: false,
+  isLongHaired: false,
+  hat,
+  hasPack: false,
+  accent,
+});
 const BOARDS = [0xf6efe0, 0xf0c04a, 0xe4704a, 0x7cc4c9, 0xf6efe0] as const;
 
 /** In black rubber from the neck down, on a board that is part of him. */
-function surfer(b: PlaceBuilder, n: number, isUp: boolean, mark: (part: number) => void): void {
+function surfer(
+  b: PlaceBuilder,
+  n: number,
+  isUp: boolean,
+  mark: (part: number) => void,
+): Extra['clothes'] {
   const skin = { hex: SKIN[n % SKIN.length]! };
   const board = { hex: BOARDS[n % BOARDS.length]! };
   const long = 1.15;
@@ -50,7 +78,8 @@ function surfer(b: PlaceBuilder, n: number, isUp: boolean, mark: (part: number) 
   mark(0);
   b.tin(0, 1.42, 0, 0.06, 0.06, 0.1, skin, { sides: 5, top: null });
   ball(b, 0, 1.62, 0.01, [0.105, 0.135, 0.118], skin, 6, 4);
-  ball(b, 0, 1.68, -0.02, [0.12, 0.1, 0.125], { hex: 0x2a1d16 }, 5, 3);
+  ball(b, 0, 1.68, -0.02, [0.12, 0.1, 0.125], { hex: HAIR }, 5, 3);
+  paintFace(b, { y: 1.62, z: 0.01, half: [0.105, 0.135, 0.118], skin: skin.hex, hair: HAIR });
   mark(1);
   for (const s of [1, -1]) {
     strut(b, [s * 0.2, 1.4, 0], [s * 0.26, 1.12, 0], 0.11, SUIT, 3);
@@ -68,6 +97,7 @@ function surfer(b: PlaceBuilder, n: number, isUp: boolean, mark: (part: number) 
     }
     mark(s > 0 ? 4 : 5);
   }
+  return dressed(skin.hex, SUIT.hex, SUIT.hex);
 }
 
 /** Seconds after its line has set out between which somebody stands on the wave. */
@@ -81,9 +111,9 @@ function rider(n: number, isUp: boolean): Member {
   const round = EVERY_S * LINES;
   return {
     seenM: 330,
-    build: (b, _roll, mark) => {
-      surfer(b, n, isUp, mark);
-    },
+    // On the wave he is past before anybody can say a word.
+    ...(isUp ? {} : { meets: { place: 'beach', doing: 'swim', keepsFigure: true } as const }),
+    build: (b, _roll, mark) => surfer(b, n, isUp, mark),
     move(now, pose): boolean {
       if (now.sunUp < -0.06) return false;
       const s = (((now.elapsedS + line * EVERY_S) % round) + round) % round;
@@ -144,6 +174,7 @@ function walker(host: WorldHost, n: number): Member {
   return {
     size: isChild ? 0.68 : 1,
     build: visitor(isChild ? 0.68 : 1),
+    meets: { place: 'beach', doing: isRunner ? 'jog' : 'walk', isChild, mps: Math.abs(mps) },
     move(now, pose): boolean {
       if (now.sunUp < -0.2 && n % 3 !== 1) return false;
       const walked = now.elapsedS * mps;
@@ -166,6 +197,7 @@ function stroller(host: WorldHost, n: number): Member {
   const off = (n % 2 === 0 ? 1 : -1) * (LANE_M - 1.6 + chance(n + 3) * 3.2);
   return {
     build: visitor(),
+    meets: { place: 'beach', doing: n % 4 === 1 ? 'jog' : 'walk', mps: Math.abs(mps) },
     move(now, pose): boolean {
       if (now.sunUp < -0.25) return false;
       const walked = now.elapsedS * mps;
@@ -186,6 +218,21 @@ function cyclist(host: WorldHost, n: number): Member {
   const paint = { hex: [0xd9502f, 0x2f6fa8, 0x2f7a5c][n % 3]! };
   const dark = { hex: 0x23262b };
   return {
+    meets: {
+      place: 'beach',
+      doing: 'ride',
+      mps: Math.abs(mps),
+      fit(extra): void {
+        // Hip to hip on the saddle, bent to the bars, and the legs from there.
+        extra.x -= Math.sin(extra.yaw) * 0.49;
+        extra.z -= Math.cos(extra.yaw) * 0.49;
+        extra.y += 0.14;
+        extra.lean = 0.4;
+        extra.swing[2] = extra.swing[3] = 1.08;
+        extra.swing[4]! += 0.74;
+        extra.swing[5]! += 0.74;
+      },
+    },
     joints: [
       [1, 0],
       [1.6, 0.1],
@@ -194,7 +241,7 @@ function cyclist(host: WorldHost, n: number): Member {
       [0.95, -0.15],
       [0.95, -0.15],
     ],
-    build(b, roll, mark): void {
+    build(b, roll, mark): ExtraClothes {
       for (const z of [-0.55, 0.55]) {
         for (let k = 0; k < 10; k += 1) {
           const [a, c] = [(k / 10) * Math.PI * 2, ((k + 1) / 10) * Math.PI * 2];
@@ -207,11 +254,13 @@ function cyclist(host: WorldHost, n: number): Member {
       strut(b, [0, 0.85, -0.2], [0, 0.85, 0.42], 0.05, paint, 3);
       strut(b, [0, 0.35, 0.55], [0, 1, 0.4], 0.05, paint, 3);
       strut(b, [-0.24, 1.02, 0.4], [0.24, 1.02, 0.4], 0.04, dark, 3);
+      mark(PARTS);
       const top = { hex: [0xefb23c, 0x5aa6b4, 0xe48aa0, 0xf4efe4][Math.floor(roll() * 4)]! };
       strut(b, [0, 0.95, -0.18], [0, 1.45, 0.12], 0.32, top);
       mark(0);
       ball(b, 0, 1.65, 0.18, [0.11, 0.14, 0.12], { hex: SKIN[n % 3]! }, 6, 4);
       ball(b, 0, 1.73, 0.16, [0.14, 0.1, 0.16], paint, 6, 3);
+      paintFace(b, { y: 1.65, z: 0.18, half: [0.11, 0.14, 0.12], skin: SKIN[n % 3]!, hair: HAIR });
       mark(1);
       for (const s of [1, -1]) strut(b, [s * 0.18, 1.42, 0.1], [s * 0.2, 1.05, 0.4], 0.09, top, 3);
       mark(2);
@@ -220,6 +269,7 @@ function cyclist(host: WorldHost, n: number): Member {
         strut(b, [s * 0.1, 0.64, 0.2], [s * 0.1, 0.24, 0.05], 0.1, { hex: SKIN[n % 3]! }, 3);
         mark(s > 0 ? 4 : 5);
       }
+      return dressed(SKIN[n % 3]!, top.hex, dark.hex, 'helmet', paint.hex);
     },
     move(now, pose): boolean {
       if (now.sunUp < -0.2) return false;
@@ -258,6 +308,7 @@ function dogShape(n: number): Build {
     mark(4);
     for (const s of [-1, 1]) b.box(s * 0.08, 0, -0.26, 0.07, 0.44, 0.09, coat);
     mark(5);
+    return null;
   };
 }
 
@@ -336,9 +387,10 @@ export function beachLife(host: WorldHost): BeachLife {
 
   const stick: Member = {
     joints: [[0, 0]],
-    build(b, _roll, mark): void {
+    build(b, _roll, mark): null {
       strut(b, [-0.24, 0, 0], [0.24, 0.02, 0], 0.045, { hex: 0x7a5a3a }, 3);
       mark(0);
+      return null;
     },
     move(now, pose): boolean {
       const t = now.elapsedS - game.startS;
@@ -383,6 +435,7 @@ export function beachLife(host: WorldHost): BeachLife {
       {
         size: n === 1 ? 0.7 : 1,
         build: visitor(n === 1 ? 0.7 : 1),
+        meets: { place: 'beach', doing: 'kite', isChild: n === 1 },
         move(now, pose): boolean {
           const at = hold(now);
           if (at === null) return false;
@@ -398,9 +451,10 @@ export function beachLife(host: WorldHost): BeachLife {
       {
         joints: [[0, 0]],
         seenM: 240,
-        build(b, _roll, mark): void {
+        build(b, _roll, mark): null {
           strut(b, [0, 0, 0], [0, 0, 1], 0.035, { hex: 0xf2eee4 }, 3);
           mark(0);
+          return null;
         },
         move(now, pose): boolean {
           const at = hold(now);
@@ -420,7 +474,7 @@ export function beachLife(host: WorldHost): BeachLife {
           [0, -0.9],
         ],
         seenM: 420,
-        build(b, _roll, mark): void {
+        build(b, _roll, mark): null {
           const [a, c] = [{ hex: ink[0]! }, { hex: ink[1]! }];
           for (const s of [-1, 1]) {
             // Both sides, a wing each.
@@ -435,6 +489,7 @@ export function beachLife(host: WorldHost): BeachLife {
             b.quad([w, 0, z1], [-w, 0, z1], [-w, 0, z0], [w, 0, z0], k % 2 === 0 ? a : c);
           }
           mark(1);
+          return null;
         },
         move(now, pose): boolean {
           const at = hold(now);
@@ -453,13 +508,21 @@ export function beachLife(host: WorldHost): BeachLife {
 
   const warm = (n: number): Member => ({
     build: visitor(1, true),
+    meets: {
+      place: 'beach',
+      doing: 'fire',
+      isSeated: true,
+      fit(extra): void {
+        extra.floor = extra.y + SUNK_M;
+      },
+    },
     move(now, pose): boolean {
       const fire = nearFire(now.z, Math.floor(n / 3) - 1);
       if (fire === null || now.sunUp > FIRES.litBelow) return false;
       const a = 0.9 + (n % 3) * 1.25 + fire.z;
       pose.x = fire.x + Math.sin(a) * FIRES.seatM;
       pose.z = fire.z + Math.cos(a) * FIRES.seatM;
-      pose.y = fire.y - 0.32;
+      pose.y = fire.y - SUNK_M;
       pose.yaw = a + Math.PI;
       const t = now.elapsedS * 0.7 + n * 2;
       pose.turns[0] = 0.12 + Math.sin(t) * 0.03;

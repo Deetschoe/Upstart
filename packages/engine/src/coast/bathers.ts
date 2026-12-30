@@ -3,12 +3,14 @@
  * trapeze, off the springboard and in the water; ladies and gentlemen who only look; and a band.
  */
 
+import type { Extra } from '../people/extras.js';
 import type { PlaceBuilder } from '../places/place-builder.js';
 import { ball, strut } from '../sights/shapes.js';
+import { paintFace } from '../wharf/face.js';
 import { BAND, BOARD, SLIDES, TRAPEZE, onSlide } from './baths-plan.js';
 import { BATHS } from './coast-plan.js';
 import { chance, mix, smooth } from './part.js';
-import { stride, type Member, type Pose } from './troupe.js';
+import { stride, type Meets, type Member, type Pose } from './troupe.js';
 
 const { deckY, waterY } = BATHS;
 const SKIN = [0xe8bb96, 0xd9a57c, 0xc98f62] as const;
@@ -22,6 +24,13 @@ function head(b: PlaceBuilder, n: number): void {
   b.tin(0, 1.42, 0, 0.06, 0.06, 0.1, skin, { sides: 5, top: null });
   ball(b, 0, 1.62, 0.01, [0.105, 0.135, 0.118], skin, 6, 4);
   ball(b, 0, 1.68, -0.025, [0.12, 0.105, 0.125], { hex: HAIR[n % 4]! }, 5, 3);
+  paintFace(b, {
+    y: 1.62,
+    z: 0.01,
+    half: [0.105, 0.135, 0.118],
+    skin: skin.hex,
+    hair: HAIR[n % 4]!,
+  });
 }
 
 /** Wool to the knee, with a white band at every end of it. */
@@ -138,7 +147,26 @@ function player(b: PlaceBuilder, n: number, mark: Mark): void {
 const built = (n: number, by: (b: PlaceBuilder, n: number, mark: Mark) => void): Member['build'] =>
   (b, _roll, mark) => {
     by(b, n, mark);
+    return {
+      skin: SKIN[n % 3]!,
+      top: SUITS[n % 4]!,
+      legs: SUITS[n % 4]!,
+      hair: HAIR[n % 4]!,
+      shoe: SKIN[n % 3]!,
+      isBare: true,
+      isLongHaired: by === guest ? n % 2 === 0 : by === bather && n % 3 === 1,
+      hat: 'none',
+      hasPack: false,
+      accent: SUITS[n % 4]!,
+    };
   }; // prettier-ignore
+
+/** They can all be talked to but those in the air and on a slide. No wardrobe has their clothes. */
+const meets = (doing: Extra['doing']): Meets => ({
+  place: 'baths',
+  doing,
+  keepsFigure: true,
+});
 
 const put = (pose: Pose, x: number, y: number, z: number, yaw: number): void => {
   pose.x = x;
@@ -206,6 +234,7 @@ function swimmer(n: number): Member {
 /** Stands in the water to the chest and splashes, or on the deck and looks at it. */
 function idler(n: number, x: number, z: number, yaw: number, y: number = deckY): Member {
   return {
+    meets: meets(y < deckY ? 'swim' : 'look'),
     build: built(n, bather),
     move(now, pose): boolean {
       const t = now.elapsedS;
@@ -228,6 +257,7 @@ function idler(n: number, x: number, z: number, yaw: number, y: number = deckY):
 }
 
 const sitter = (n: number, x: number, z: number, yaw: number): Member => ({
+  meets: meets('sit'),
   build: built(n, bather),
   move(now, pose): boolean {
     put(pose, x, deckY - 0.78, z, yaw);
@@ -283,6 +313,7 @@ const walker = (n: number): Member => {
   const [x0, x1, z0, z1] = [-8306.6, -8299, -171, -107];
   const [w, l] = [x1 - x0, z1 - z0];
   return {
+    meets: { ...meets('walk'), mps: 0.72 },
     build: built(n, guest),
     move(now, pose): boolean {
       const pair = Math.floor(n / 2);
@@ -304,6 +335,7 @@ const walker = (n: number): Member => {
 };
 
 const musician = (n: number): Member => ({
+  meets: meets('play'),
   build: built(n, player),
   move(now, pose): boolean {
     const a = -1.2 + n * 0.62;
