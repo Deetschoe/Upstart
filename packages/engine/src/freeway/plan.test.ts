@@ -196,19 +196,29 @@ describe('under the decks', () => {
 describe('their edges', () => {
   it('have a wall wherever there is no deck beside them', () => {
     const open: string[] = [];
-    for (const { name, stations } of ROADS) {
+    for (const road of ROADS) {
+      const { name, stations } = road;
       stations.forEach((a, i) => {
         const b = stations[i + 1];
         if (b === undefined || a.left + a.right < 0.4 || b.left + b.right < 0.4) return;
         for (const side of [-1, 1]) {
           if (edgeOf(a, b, side) !== EDGE.open) continue;
-          const reach = (at: Station): number => (side < 0 ? at.left : at.right) + 0.9;
-          const [p, q] = [reach(a) * side, reach(b) * side];
-          const x = (a.x - a.hz * p + b.x - b.hz * q) / 2;
-          const z = (a.z + a.hx * p + b.z + b.hx * q) / 2;
           const y = (a.y + b.y) / 2;
-          const on = floorAt(x, z, y, floor);
-          if (on === null || Math.abs(on.y - y) > 1.4) open.push(`${name} at ${a.s.toFixed(0)} m`);
+          const beside = (m: number): [number, number] => {
+            const reach = (at: Station): number => side * ((side < 0 ? at.left : at.right) + m);
+            const [p, q] = [reach(a), reach(b)];
+            return [(a.x - a.hz * p + b.x - b.hz * q) / 2, (a.z + a.hx * p + b.z + b.hx * q) / 2];
+          };
+          const on = floorAt(...beside(0.9), y, floor);
+          if (on !== null && Math.abs(on.y - y) <= 1.4) continue;
+          // The last of a ramp that runs out there is narrower than that, and has the wall itself.
+          let isTip = false;
+          decksAt(...beside(0.1), (deck) => {
+            const at = placeOn(deck.road, deck.s);
+            const outer = deck.u < 0 ? at.leftEdge : at.rightEdge;
+            isTip ||= deck.road !== road && Math.abs(deck.y - y) < 0.5 && outer !== EDGE.open;
+          });
+          if (!isTip) open.push(`${name} at ${a.s.toFixed(0)} m`);
         }
       });
     }

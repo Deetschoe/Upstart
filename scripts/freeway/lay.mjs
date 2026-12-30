@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 
 import { readCity } from './city.mjs';
-import { cutEdges, standColumns } from './decks.mjs';
+import { cutEdges, standColumns, tuckEnds } from './decks.mjs';
 import { solve } from './heights.mjs';
 import { layRoads, readFreeways } from './net.mjs';
 import { DROPPED } from './roads.mjs';
@@ -30,6 +30,7 @@ const city = await readCity(ROOT, roads, freeways);
 solve(roads, city);
 cutEdges(roads);
 const missing = standColumns(roads, city);
+tuckEnds(roads);
 for (const { road, from, to } of missing) console.warn(`${road}: nowhere to stand from ${from} to ${to} m`); // prettier-ignore
 
 const cm = (value) => Math.round(value * 100);

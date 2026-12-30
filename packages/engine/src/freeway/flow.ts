@@ -9,7 +9,7 @@
 
 import { VEHICLES, type VehicleKind } from '../traffic/vehicles.js';
 import { OVER_BAY } from './over-bay.js';
-import { ROADS, askSpot, decksAt, placeOn, placeOnto, type Road } from './plan.js';
+import { EDGE, ROADS, askSpot, decksAt, placeOn, placeOnto, type Road } from './plan.js';
 import { laneAt } from './lanes.js';
 import { BEYOND_M, HALF_AT_M, theCutting, type Beyond, type Side } from './us-101.js';
 
@@ -388,6 +388,13 @@ export function createFlow(
     return true;
   }
 
+  /** That far across the road `at` is on, or as far as its walls let a car. */
+  function besideWalls(u: number): number {
+    const least = at.leftEdge === EDGE.open ? -Infinity : 1.4 - at.left;
+    const most = at.rightEdge === EDGE.open ? Infinity : at.right - 1.4;
+    return least > most ? (least + most) / 2 : Math.min(most, Math.max(least, u));
+  }
+
   const ahead = askSpot();
   /** The lane for the road in front of it, or for the ramp it wants. */
   function choose(car: FlowCar, { exits, joins }: Links, isHeldUp: boolean): void {
@@ -423,7 +430,12 @@ export function createFlow(
     const u = laneAt(lane, ahead.lanes);
     // A lane that is still to come cannot be driven in yet, nor where a ramp has been cut off.
     car.goalU = !car.road.isMain
-      ? laneAt(Math.round(car.u / 3.5 + (at.lanes - 1) / 2), at.lanes)
+      ? besideWalls(
+          laneAt(
+            Math.min(at.lanes - 1, Math.max(0, Math.round(car.u / 3.5 + (at.lanes - 1) / 2))),
+            at.lanes,
+          ),
+        )
       : Math.min(at.right - 1.4, Math.max(1.4 - at.left, u));
   }
 

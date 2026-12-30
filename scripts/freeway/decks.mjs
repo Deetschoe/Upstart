@@ -15,6 +15,31 @@ const STEP_M = 0.24;
 /** Edges: a wall, a wall for both directions, open to the deck beside it, nothing left of it. */
 export const EDGE = Object.freeze({ wall: 0, median: 1, open: 2 });
 
+/**
+ * How wide the half of the other road is that lies this way, along the line square to `station`.
+ * That is more than square to itself, where the two of them part or meet at an angle.
+ */
+function reachOf(station, { other, u, half }) {
+  const [nx, nz] = [-station.hz, station.hx];
+  const away = u > 0 ? 1 : -1;
+  const edge = other.stations.map((p) => {
+    const out = (-p.hz * nx + p.hx * nz) * away > 0 ? -p.half : p.half;
+    const [x, z] = [p.x - p.hz * out - station.x, p.z + p.hx * out - station.z];
+    return { along: x * station.hx + z * station.hz, u: x * nx + z * nz };
+  });
+  let best = half;
+  let least = half * 0.6;
+  for (let i = 0; i + 1 < edge.length; i++) {
+    const [a, b] = [edge[i], edge[i + 1]];
+    if (a.along > 0 === b.along > 0) continue;
+    const reach = Math.abs(u) - (a.u + ((b.u - a.u) * a.along) / (a.along - b.along)) * away;
+    if (Math.abs(reach - half) >= least) continue;
+    least = Math.abs(reach - half);
+    best = reach;
+  }
+  return best;
+}
+
 /** What the line square to a road meets of the others: `u` metres to the right. */
 function across(road, station, others) {
   const [nx, nz] = [-station.hz, station.hx];
@@ -32,22 +57,33 @@ function across(road, station, others) {
       const [x, z] = [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t];
       const u = (x - station.x) * nx + (z - station.z) * nz;
       if (Math.abs(u) > 32 || (best !== null && Math.abs(best.u) < Math.abs(u))) continue;
-      best = { other, u, y: a.y + (b.y - a.y) * t, half: a.half + (b.half - a.half) * t };
+      const half = a.half + (b.half - a.half) * t;
+      best = { other, u, y: a.y + (b.y - a.y) * t, half };
     }
-    if (best !== null) found.push(best);
+    if (best !== null) found.push({ ...best, half: reachOf(station, best) });
   }
   return found;
 }
 
+/** So near the middle of the other road it cannot be told on which side of it a ramp begins. */
+const SAME_LINE_M = 1;
+/** So far past its edge there has to be another deck for it to be open. A lane that ends is narrow. */
+const CORNER_M = 0.2;
+
 export function cutEdges(roads) {
   const all = Object.values(roads);
   for (const road of all) {
-    for (const station of road.stations) {
+    const { stations } = road;
+    for (const [i, station] of stations.entries()) {
       const edge = { left: station.half, right: station.half };
       const kind = { left: EDGE.wall, right: EDGE.wall };
+      // Two lines that are one at the end of a ramp part a few metres on: that is the side.
+      const inner = i === 0 ? stations[1] : i === stations.length - 1 ? stations[i - 1] : null;
+      const later = inner === null ? [] : across(road, inner, all);
       for (const { other, u, y, half } of across(road, station, all)) {
-        const side = u > 0 ? 'right' : 'left';
-        const far = Math.abs(u);
+        const past = Math.abs(u) < SAME_LINE_M ? later.find((one) => one.other === other) : null;
+        const side = (past?.u ?? u) > 0 ? 'right' : 'left';
+        const far = past && past.u > 0 !== u > 0 ? -Math.abs(u) : Math.abs(u);
         const gap = far - half - station.half;
         const rise = Math.abs(y - station.y);
         if (rise > SAME_M) {
@@ -87,13 +123,93 @@ export function cutEdges(roads) {
         ['right', 1],
       ]) {
         if (station[`${key}Kind`] !== EDGE.open || station.isGone) continue;
-        const u = sign * (station[key] + 0.7);
+        const u = sign * (station[key] + CORNER_M);
         const isDeckAt = (other) => {
           const at = nearest(other, station.x - station.hz * u, station.z + station.hx * u, 14);
           return other !== road && at !== null && !at.isPast && at.off < at.half + 0.1;
         };
         if (!all.some(isDeckAt)) station[`${key}Kind`] = EDGE.wall;
       }
+    }
+  }
+  cutTapers(all);
+}
+
+/** So far past the end of a ramp a station of its road still counts as beside it, metres. */
+const END_M = 4;
+const mix = (a, b, t) => a + (b - a) * t;
+
+/**
+ * A road that grows a lane has taken the ramp in by its next station, and has a wall there again.
+ * That would stand from the station before, across the lane that is not over yet. So the road gets
+ * one more station, where the ramp runs out.
+ */
+function cutTapers(all) {
+  const added = [];
+  for (const road of all) {
+    const others = all.filter(({ name }) => rankOf(name) > rankOf(road.name));
+    const { stations } = road;
+    for (let i = 0; i + 1 < stations.length; i++) {
+      for (const [key, sign] of [
+        ['left', -1],
+        ['right', 1],
+      ]) {
+        const kind = `${key}Kind`;
+        const [a, b] = [stations[i], stations[i + 1]];
+        if ((a[kind] === EDGE.open) === (b[kind] === EDGE.open)) continue;
+        const [open, wall] = a[kind] === EDGE.open ? [a, b] : [b, a];
+        if (wall[kind] !== EDGE.wall || !others.some((other) => holds(wall, other))) continue;
+        const long = Math.hypot(b.x - a.x, b.z - a.z);
+        const at = (far) => {
+          const t = far / long;
+          const [x, z] = [mix(open.x, wall.x, t), mix(open.z, wall.z, t)];
+          const [hx, hz] = [mix(open.hx, wall.hx, t), mix(open.hz, wall.hz, t)];
+          const u = sign * (mix(open[key], wall[key], t) + CORNER_M);
+          return others.some((other) => {
+            const on = nearest(other, x - hz * u, z + hx * u, 14);
+            return on !== null && !on.isPast && on.off < on.half + 0.1;
+          });
+        };
+        let far = 0;
+        while (far + 0.25 < long && at(far + 0.25)) far += 0.25;
+        if (far < 1) continue;
+        added.push({ road, a, b, t: Math.min(long - 0.5, far) / long, from: open, kind });
+      }
+    }
+  }
+  for (const { road, a, b, t: far, from, kind } of added) {
+    const t = from === a ? far : 1 - far;
+    const near = t < 0.5 ? a : b;
+    const station = { ...near };
+    for (const key of ['x', 'z', 'y', 'g', 's', 'bank', 'half', 'left', 'right', 'hx', 'hz']) station[key] = mix(a[key], b[key], t); // prettier-ignore
+    // The other edge is as it was between the two.
+    for (const key of ['leftKind', 'rightKind']) station[key] = Math.min(a[key], b[key]);
+    station[kind] = EDGE.open;
+    road.stations.splice(road.stations.indexOf(b), 0, station);
+  }
+}
+
+/** Whether another road lies within the edges of this one there. */
+function holds(station, other) {
+  const at = nearest(other, station.x, station.z, 14);
+  if (at === null) return false;
+  const [a, b] = [other.stations[at.index], other.stations[at.index + 1]];
+  const end = at.t < 0.5 ? a : b;
+  if (at.isPast && Math.hypot(end.x - station.x, end.z - station.z) > END_M) return false;
+  const isLevel = Math.abs(mix(a.y, b.y, at.t) - station.y) <= STEP_M;
+  return isLevel && at.off + at.half <= station.half + 0.3;
+}
+
+/**
+ * Where nothing is left of a ramp its far edge would lie in the lanes of the road, and the wall on
+ * it would come out of there slantwise. It begins at the edge of the road instead.
+ */
+export function tuckEnds(roads) {
+  for (const { stations } of Object.values(roads)) {
+    for (const station of stations) {
+      if (station.left + station.right >= 0) continue;
+      if (station.leftKind === EDGE.open) station.right = -station.left;
+      else if (station.rightKind === EDGE.open) station.left = -station.right;
     }
   }
 }
