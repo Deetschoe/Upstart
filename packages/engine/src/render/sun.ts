@@ -129,7 +129,7 @@ const FILL_INTENSITY = 1.15;
  * side of a street had only blue sky to be seen by and went to navy whatever it was painted. By
  * night it is asphalt again, because the night fill is a much larger number.
  */
-const COLOUR_BOUNCE_DAY = new Color(0xb07f92);
+const COLOUR_BOUNCE_DAY = new Color(0xb5937f);
 const COLOUR_BOUNCE_NIGHT = new Color(PALETTE.asphalt);
 /**
  * Night is not black. The number is larger than the daytime one because the colour it scales is
@@ -149,10 +149,13 @@ const FILL_INTENSITY_NIGHT = 4.5;
  */
 const COLOUR_STREET_ABOVE = new Color(0.3, 0.38, 0.82);
 const COLOUR_STREET_BELOW = new Color(1.3, 0.62, 0.5);
-/** By day it is what makes shade violet and not grey: more blue than any wall has, and no green. */
-const COLOUR_SHADE_DAY = new Color(0.4, 0.24, 1.25);
+/**
+ * By day it is what makes shade cool and not grey. The sky is mint, so this puts back the blue that
+ * a real one has, and the red. With any more blue than this a cream wall in shade is lilac.
+ */
+const COLOUR_SHADE_DAY = new Color(0.5, 0.29, 0.92);
 /** At sunset the sky itself is orange, so its shade has to be put back to blue against that. */
-const COLOUR_SHADE_DUSK = new Color(0.05, 0.34, 1.35);
+const COLOUR_SHADE_DUSK = new Color(0.12, 0.38, 1.05);
 const STREET_INTENSITY_NIGHT = 0.95;
 /** By day the same light is the sunny side of the street lighting the shaded one. */
 const STREET_INTENSITY_DAY = 0.5;
