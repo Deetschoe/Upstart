@@ -23,7 +23,10 @@ export type ExtraPlace =
   | 'baths'
   | 'pier'
   | 'fort'
-  | 'shore';
+  | 'shore'
+  | 'lab'
+  | 'arena'
+  | 'creek';
 
 export type ExtraDoing =
   | 'walk'

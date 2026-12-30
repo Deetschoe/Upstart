@@ -372,6 +372,90 @@ export function wallsFacing(
   };
 }
 
+/**
+ * The land with no triangle across the edge of a square. The copy for far off is cut into other
+ * triangles than the true one, so one that lay across would belong here near by and next door from
+ * afar, and wherever two squares were at different distances there would be a hole of its shape.
+ */
+function cutAtSquares(layer: Layer): Layer {
+  const positions = [...layer.positions];
+  const local = [...layer.local];
+  const columns = [...layer.attributes].map(([name, attribute]) => ({
+    name,
+    ...attribute,
+    values: [...attribute.array],
+  }));
+  /** A new point where the edge from one to another meets the line, the same from either end. */
+  const between = (one: number, other: number, axis: 0 | 2, line: number): number => {
+    const isSwapped = positions[one * 3 + axis]! > positions[other * 3 + axis]!;
+    const [from, to] = isSwapped ? [other, one] : [one, other];
+    const start = positions[from * 3 + axis]!;
+    const share = (line - start) / (positions[to * 3 + axis]! - start);
+    for (const [values, size] of [
+      [positions, 3],
+      [local, 3],
+    ] as const) {
+      for (let part = 0; part < size; part++) {
+        const at = values[from * size + part]!;
+        values.push(at + (values[to * size + part]! - at) * share);
+      }
+    }
+    const vertex = positions.length / 3 - 1;
+    positions[vertex * 3 + axis] = line;
+    for (const { name, size, values } of columns) {
+      for (let part = 0; part < size; part++) {
+        const at = values[from * size + part]!;
+        // What a surface is made of has no half way.
+        const step = (values[to * size + part]! - at) * share;
+        values.push(name === 'surface' ? values[one * size + part]! : at + step);
+      }
+    }
+    return vertex;
+  };
+  /** Both sides of a triangle that lies across a line, as a fan each, or the triangle as it is. */
+  const parted = (corners: readonly number[], axis: 0 | 2): number[][] => {
+    const at = corners.map((vertex) => positions[vertex * 3 + axis]!);
+    const line = (Math.floor(Math.min(...at) / SF_CHUNK_M) + 1) * SF_CHUNK_M;
+    if (Math.max(...at) <= line) {
+      return [[...corners]];
+    }
+    const sides: [number[], number[]] = [[], []];
+    corners.forEach((vertex, corner) => {
+      const next = (corner + 1) % 3;
+      const [here, there] = [at[corner]! - line, at[next]! - line];
+      if (here <= 0) sides[0].push(vertex);
+      if (here >= 0) sides[1].push(vertex);
+      if (here * there < 0) {
+        const cut = between(vertex, corners[next]!, axis, line);
+        sides[0].push(cut);
+        sides[1].push(cut);
+      }
+    });
+    // One side may still reach over the next line.
+    return sides.flatMap((ring) =>
+      ring.slice(2).flatMap((vertex, step) => parted([ring[0]!, ring[step + 1]!, vertex], axis)),
+    );
+  };
+  const indices: number[] = [];
+  for (let i = 0; i < layer.indices.length; i += 3) {
+    for (const piece of parted([...layer.indices.subarray(i, i + 3)], 0)) {
+      indices.push(...parted(piece, 2).flat());
+    }
+  }
+  return {
+    ...layer,
+    positions: Float64Array.from(positions),
+    local: Float32Array.from(local),
+    indices: Uint32Array.from(indices),
+    attributes: new Map(
+      columns.map(({ name, size, normalized, array, values }) => [
+        name,
+        { size, normalized, array: likeOf(array, values) },
+      ]),
+    ),
+  };
+}
+
 /** A layer's triangles, sorted into squares. A block of houses goes whole to one of them. */
 function sortIntoSquares(
   layer: Layer,
@@ -616,7 +700,9 @@ export function cutSfChunks(
 ): SfChunk[] {
   const squares = new Map<string, Map<Layer, number[]>>();
   // The export cuts its biggest layer wherever a buffer filled up, which can be mid-house.
-  for (const layer of joinBuildings(layersOf(root))) {
+  for (const whole of joinBuildings(layersOf(root))) {
+    const isLand = whole.only !== null && !whole.name.startsWith(SF_LANDMARK_PREFIX);
+    const layer = isLand ? cutAtSquares(whole) : whole;
     sortIntoSquares(
       layer.building ? { ...layer, indices: withoutFacing(layer, close.touching) } : layer,
       squares,

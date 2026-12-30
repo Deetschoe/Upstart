@@ -30,6 +30,7 @@ export type Stuff = 'street' | 'wall' | 'ground' | 'leaves' | 'paint' | 'coast' 
 const STUFF: Readonly<Record<string, Stuff>> = Object.freeze({
   'sf-houses': 'wall',
   'sf-landmarks': 'wall',
+  'sf-labs': 'wall',
   'sf-distant': 'plain',
   'sf-streets': 'street',
   'sf-land': 'ground',

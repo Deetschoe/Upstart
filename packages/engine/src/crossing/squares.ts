@@ -8,6 +8,7 @@
 import { Mesh, Matrix4, type Box3, type BufferGeometry, type Object3D } from 'three';
 
 import type { Building } from '../sights/scene.js';
+import { isLabSurface } from '../render/sf-lab-shader.js';
 import { SF_LANDMARK_SURFACE, SF_SURFACE } from '../render/sf-shader.js';
 import { CitySquare } from '../world/sf-facing.js';
 import { isFarthest } from '../world/sf-squares.js';
@@ -39,7 +40,8 @@ export interface Squares {
 /** Houses stay, and so does whatever has been built by hand. Lawns and paving are ground. */
 export const isKeptKind = (kind: number): boolean =>
   kind < SF_SURFACE.road ||
-  (kind >= SF_LANDMARK_SURFACE.plain && kind <= SF_LANDMARK_SURFACE.seats);
+  (kind >= SF_LANDMARK_SURFACE.plain && kind <= SF_LANDMARK_SURFACE.seats) ||
+  isLabSurface(kind);
 
 export function createSquares(scene: Object3D, holes: readonly Hole[]): Squares {
   const xs = holes.flatMap((hole) => hole.filter((_, i) => i % 2 === 0));

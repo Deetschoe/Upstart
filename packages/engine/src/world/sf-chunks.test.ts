@@ -1,12 +1,5 @@
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
-import {
-  BoxGeometry,
-  BufferAttribute,
-  Group,
-  Mesh,
-  PlaneGeometry,
-  type BufferGeometry,
-} from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Group, Mesh, PlaneGeometry } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { SF_SURFACE } from '../render/sf-shader.js';
@@ -121,6 +114,49 @@ describe('cutSfChunks', () => {
   it('lifts the streets of each copy by more than its land may have risen into them', () => {
     for (const { liftM, landErrorM, roadErrorM } of SF_LODS) {
       expect(liftM).toBeGreaterThanOrEqual(landErrorM + roadErrorM);
+    }
+  });
+
+  it('cuts the land where two squares meet, so that both copies of each end there', async () => {
+    await MeshoptSimplifier.ready;
+    // One wide triangle over three squares, and another way to cut the same land for afar.
+    const flat = (corners: readonly number[]): BufferGeometry => {
+      const geometry = new BufferGeometry();
+      const count = corners.length / 2;
+      const points = corners.flatMap((_, i) => (i % 2 ? [] : [corners[i]!, corners[i + 1]!, 0]));
+      const up = Array.from({ length: count * 3 }, (_, i) => (i % 3 === 2 ? 1 : 0));
+      const surface = new Uint8Array(count * 4).fill(SF_SURFACE.grass);
+      geometry.setAttribute('position', new BufferAttribute(Float32Array.from(points), 3));
+      geometry.setAttribute('normal', new BufferAttribute(Float32Array.from(up), 3));
+      geometry.setAttribute('surface', new BufferAttribute(surface, 4));
+      return geometry;
+    };
+    const near = new Mesh(flat([0, 0, 1400, 0, 0, 400]));
+    near.name = 'EXPORT_GOOGLE_SAT_WM:topo';
+    near.userData['far'] = flat([0, 0, 700, 0, 0, 400, 700, 0, 1400, 0, 0, 400]);
+    const root = new Group();
+    root.rotation.x = -Math.PI / 2;
+    root.add(near);
+
+    const cut = cutSfChunks(root, (indices) => indices);
+
+    expect(cut.map(({ name }) => name)).toEqual(['0_-1', '1_-1', '2_-1']);
+    const half = SF_CHUNK_M / 2 / SF_GRID_M;
+    for (const { levels } of cut) {
+      const areas = levels.map(({ indices, attributes }) => {
+        const at = attributes.get('position')!.array;
+        let area = 0;
+        for (let i = 0; i < indices.length; i += 3) {
+          const [ax, az, bx, bz, cx, cz] = [0, 1, 2].flatMap((corner) => {
+            const vertex = indices[i + corner]! * 3;
+            expect(Math.abs(at[vertex]!)).toBeLessThanOrEqual(half);
+            return [at[vertex]! * SF_GRID_M, at[vertex + 2]! * SF_GRID_M];
+          }) as [number, number, number, number, number, number];
+          area += Math.abs((bx - ax) * (cz - az) - (cx - ax) * (bz - az)) / 2;
+        }
+        return Math.round(area / 100);
+      });
+      expect(new Set(areas).size).toBe(1);
     }
   });
 });

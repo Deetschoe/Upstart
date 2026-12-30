@@ -33,6 +33,7 @@ import {
 } from './landmark-model.js';
 import { ASIAN_ART_MUSEUM } from './landmarks/asian-art-museum.js';
 import { BILL_GRAHAM } from './landmarks/bill-graham.js';
+import { CHASE_CENTER } from './landmarks/chase-center.js';
 import { CITY_HALL } from './landmarks/city-hall.js';
 import { DAVIES_HALL } from './landmarks/davies-hall.js';
 import { MAIN_LIBRARY } from './landmarks/main-library.js';
@@ -727,6 +728,7 @@ const DESIGNS: readonly Design[] = Object.freeze([
   ASIAN_ART_MUSEUM,
   MAIN_LIBRARY,
   PALACE,
+  CHASE_CENTER,
 ] satisfies Design[]);
 
 /** Every landmark the city has, for a map, a door or a mission to find. */

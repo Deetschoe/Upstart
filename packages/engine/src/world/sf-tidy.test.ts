@@ -2,7 +2,7 @@ import { BoxGeometry, type BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { describe, expect, it } from 'vitest';
 
-import { tidyHouses } from './sf-tidy.js';
+import { clearHouses, tidyHouses } from './sf-tidy.js';
 
 const EACH = 30;
 /** A house as the model has them, up being `z`, on ground at 0 and with no floor to it. */
@@ -60,5 +60,16 @@ describe('tidyHouses', () => {
     expect(tidyHouses([row], 1).needles).toBe(0);
     const shed = town(house(0, 0, 1.5, 2, 3));
     expect(tidyHouses([shed], 1).needles).toBe(0);
+  });
+});
+
+describe('clearHouses', () => {
+  it('makes room for what is new, and leaves a house that only touches it', () => {
+    const block = town(house(0, 0, 20, 20, 12), house(40, 0, 20, 20, 9), house(100, 0, 20, 20, 7));
+    // All of the first one, a tenth of the second, nothing of the third.
+    const isGone = (x: number): boolean => x < 32;
+    expect(clearHouses([block], 1, isGone, 0.3)).toBe(1);
+    expect(block.getIndex()?.count).toBe(EACH * 2);
+    expect(clearHouses([block], 1, () => false, 0.3)).toBe(0);
   });
 });

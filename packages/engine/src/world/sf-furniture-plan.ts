@@ -12,6 +12,7 @@
 import { isBeforeGarage } from '../alamo/plots.js';
 import { Stoops } from '../alamo/stoops.js';
 import { inPark as inAlamoSquare, isMapped, PLANTED } from '../alamo/trees.js';
+import { lawnAt } from '../missionbay/planting.js';
 import { woodsAt } from '../park/park-plan.js';
 import { SF_SURFACE } from '../render/sf-shader.js';
 import { chanceAt, SF_FURNITURE, type FurnitureItem } from './sf-furniture.js';
@@ -604,7 +605,7 @@ function plantLand(city: DrawnCity, site: Site): readonly Planted[] {
       if (land === SF_SURFACE.wood) share = 0.86;
       else if (land === SF_SURFACE.dirt) share *= 0.3;
       // One park has woods and meadows of its own. The least, for what the map calls a wood is one.
-      const woods = woodsAt(x, z);
+      const woods = woodsAt(x, z) ?? lawnAt(x, z);
       if (woods !== null)
         share = land === SF_SURFACE.wood ? Math.max(0.6, woods.share) : woods.share;
       if (chance > share) continue;

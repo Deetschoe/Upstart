@@ -149,6 +149,7 @@ import {
   type Keyboard,
   type MoveIntent,
 } from '../input/keyboard.js';
+import { isOnTramway } from '../missionbay/tramway.js';
 import { createFriendRides } from '../net/friend-rides.js';
 import { createRemotePlayers, remotesCommand, type RemotePlayers } from '../net/remote-players.js';
 import { createRemoteVehicles, type RemoteVehicles } from '../net/remote-vehicles.js';
@@ -1804,9 +1805,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const trash: TrashField = createTrashField({
     centreX: spawnX,
     centreZ: spawnZ,
-    // Nobody wheels his cart onto the footpaths of a park, along a beach or over the bridge.
+    // Nobody wheels his cart onto the footpaths of a park, the rails of the T or over the bridge.
     surfaceAt: (x, z) =>
-      sfPreview !== null && (isInAPark(x, z) || onBridge(x, z) !== null) ? 'yard' : surfaceAt(x, z),
+      sfPreview !== null && (isInAPark(x, z) || isOnTramway(x, z) || onBridge(x, z) !== null)
+        ? 'yard'
+        : surfaceAt(x, z),
     keepFree: [...STORY_POSTS, ...stairSpots()],
   });
   // Contact is felt when the clip's fist gets there, which is when it is heard.

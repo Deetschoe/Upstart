@@ -17,6 +17,7 @@ export const SF_PARTS: readonly SfPart[] = Object.freeze([
   'land',
   'places',
   'distant',
+  'labs',
 ]);
 
 /** Sorts a square's triangles by part, each part in the order it was in, and marks the parts. */

@@ -26,6 +26,7 @@ import {
   YARDS_MARK,
 } from './sf-ground-shader.js';
 import { KEPT_DOOR_UNIFORM } from './street-art.js';
+import { SF_LAB_GLSL, isLabSurface } from './sf-lab-shader.js';
 import { SF_STONE_GLSL } from './sf-stone-shader.js';
 import { wetStreetGlsl } from './wet-street-shader.js';
 
@@ -177,8 +178,8 @@ float sfPools() {
 }
 `;
 
-/** The landmarks. `u` and `v` are metres along the wall and up it from the pavement. */
-const LANDMARK_GLSL = /* glsl */ `
+/** What the walls that are drawn here and the ones of `sf-lab-shader.ts` have in common. */
+const FRONT_GLSL = /* glsl */ `
 // What glass gives back of the sky, more of it the higher it stands over the street.
 vec3 sfSky(float v) {
 #ifdef USE_FOG
@@ -200,7 +201,11 @@ float sfProud(float x, float period, float wide, float deep, float slope, float 
   float on = min(wide + deep * abs(slope), 0.8 * period);
   return stripes(x + 0.5 * period - 0.5 * on * sign(slope), period, on, w);
 }
+`;
 
+/** The landmarks. `u` and `v` are metres along the wall and up it from the pavement. */
+const LANDMARK_GLSL = /* glsl */ `
+${FRONT_GLSL}
 // Tall panes on thin steel, a rail over the doors, and a warm hall with a back wall.
 void sfLobby(inout vec3 colour, inout vec3 glow, float u, float v, float run, float top, vec2 w) {
   float pane = run / max(1.0, floor(run / 3.0 + 0.5));
@@ -501,6 +506,9 @@ vec3 cityGlow = vec3(0.0);
   vec3 lamp = LAMP_COLOUR * cityNight;
 `;
 
+const LABS_GLSL = `${FRONT_GLSL}${SF_LAB_GLSL}`;
+const LABS_COLOUR = '  sfLabs(diffuseColor.rgb, cityGlow);\n';
+
 const HOUSES_COLOUR = /* glsl */ `
   if (vSurfaceB.x > 3.5) {
     cityRoof(diffuseColor.rgb, cityGlow);
@@ -657,10 +665,12 @@ const DISTANT_GROUND_COLOUR = /* glsl */ `
         diffuseColor.rgb = vec3(0.32, 0.31, 0.28) * (0.84 + 0.32 * broad);
       } else if (vSurfaceA.y < -2.5) {
         diffuseColor.rgb = mix(vec3(0.235, 0.245, 0.165), vec3(0.33, 0.29, 0.26), 0.4 * cityHash(floor(at / 23.0)));
-      } else if (vSurfaceA.y < -0.9) {
+      } else if (vSurfaceA.y < -0.9 && !sfCampus(at)) {
         diffuseColor.rgb = vec3(0.23, 0.205, 0.21) * (0.9 + 0.2 * cityHash(floor(at / vec2(26.0, 19.0))));
       } else if (sfPavedSquare(at)) {
         diffuseColor.rgb *= 0.96;
+      } else if (sfCampus(at)) {
+        diffuseColor.rgb = vec3(0.37, 0.355, 0.31) * (0.9 + 0.2 * broad);
       } else if (sfHasYards(at)) {
         float yard = cityNoise(at * vec2(0.038, 0.026) + 7.3);
         vec3 turf = mix(vec3(0.24, 0.27, 0.19), vec3(0.36, 0.33, 0.28), smoothstep(0.42, 0.52, yard));
@@ -698,7 +708,7 @@ const SUNK_COLOUR = /* glsl */ `
  * while a kerb or a lane line is less than a pixel.
  */
 export type SfAway = 'close' | 'middle' | 'far';
-export type SfPart = 'houses' | 'landmarks' | 'streets' | 'land' | 'places' | 'distant';
+export type SfPart = 'houses' | 'landmarks' | 'streets' | 'land' | 'places' | 'distant' | 'labs';
 
 /** Those, and what is built over the model in the same light: see `alamo/victorians.ts`. */
 type Page = SfPart | 'victorian';
@@ -718,6 +728,7 @@ const PARTS: Readonly<
   sfLandmark(diffuseColor.rgb, cityGlow, gleam);
 `,
   },
+  labs: { page: LABS_GLSL, colour: LABS_COLOUR },
   streets: { page: wetStreetGlsl('spaced'), colour: STREETS_COLOUR },
   land: { page: SF_GROUND_GLSL, colour: LAND_COLOUR },
   places: { page: SF_GROUND_GLSL, colour: PLACES_COLOUR },
@@ -727,8 +738,8 @@ const PARTS: Readonly<
     vertex: VICTORIAN_VERTEX,
   },
   distant: {
-    page: SF_YARDS_GLSL,
-    colour: `  if (vSurfaceB.x > 4.5) {\n${DISTANT_GROUND_COLOUR}  } else {\n${HOUSES_COLOUR}  }\n`,
+    page: `${SF_YARDS_GLSL}${LABS_GLSL}`,
+    colour: `  if (vSurfaceB.x > 29.5) {\n${LABS_COLOUR}  } else if (vSurfaceB.x > 4.5) {\n${DISTANT_GROUND_COLOUR}  } else {\n${HOUSES_COLOUR}  }\n`,
   },
 });
 
@@ -738,6 +749,7 @@ export function sfPartOf(surface: number, away: SfAway = 'close'): SfPart {
   if (!landmark && (away === 'far' || (away === 'middle' && surface >= SF_SURFACE.road))) {
     return 'distant';
   }
+  if (isLabSurface(surface)) return 'labs';
   if (surface < SF_SURFACE.road) return 'houses';
   if (surface < SF_SURFACE.ground) return 'streets';
   if (surface < SF_LANDMARK_SURFACE.plain) return 'land';

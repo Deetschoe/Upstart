@@ -22,7 +22,7 @@ import { layPlan, layRoads, turnOver } from './sf-roads.js';
 import { clearStations } from './sf-stations.js';
 import type { MapPoint, StreetPlan } from './sf-streets.js';
 import { paintLayer } from './sf-surface.js';
-import { tidyHouses } from './sf-tidy.js';
+import { clearHouses, tidyHouses } from './sf-tidy.js';
 import { readWays, type Way } from './sf-ways.js';
 
 /** What the fit in `content/georef/` says to do to the model. */
@@ -62,7 +62,18 @@ export type RaiseHouses = (
   readonly rim: BufferGeometry;
   readonly beside: BufferGeometry;
   readonly skirt: BufferGeometry;
+  readonly quarter?: SfQuarter;
 };
+
+/** A part of town that is built anew, see `quarter.ts`. */
+export interface SfQuarter {
+  /** Where nothing is left of what the model has, in the game's metres. */
+  readonly isGone: (x: number, z: number) => boolean;
+  /** The buildings as blocks, in the model's units, for the streets to be laid round. */
+  readonly plots: BufferGeometry;
+  /** Stands them up under the painted model. */
+  readonly raise: (root: Object3D) => void;
+}
 
 /**
  * The way up from the airport, which no map has: it leaves the freeway where the model stops. Laid
@@ -80,6 +91,9 @@ function slipRoad({ offsetX, offsetZ }: SfPlacement): Way {
 
 /** Beside the middle of a bridge, metres. Its approaches begin on the bank, which is as near. */
 const BRIDGE_REACH_M = 20;
+
+/** An old house goes when this much of it is where the quarter is. */
+const GONE_SHARE = 0.3;
 
 /**
  * The sea, less what a bridge crosses from one shore to another. One that goes out over the Bay
@@ -136,7 +150,10 @@ function flattenStreets(
   shapes: readonly LandShape[],
   placement: SfPlacement,
   raise: RaiseHouses | null,
-): Pick<SfSource, 'plan' | 'survey'> & { readonly beside: Mesh<BufferGeometry> | null } {
+): Pick<SfSource, 'plan' | 'survey'> & {
+  readonly beside: Mesh<BufferGeometry> | null;
+  readonly quarter: SfQuarter | null;
+} {
   const { horizontalScale } = placement;
   const bars: Mesh<BufferGeometry>[] = [];
   const buildings: BufferGeometry[] = [];
@@ -166,7 +183,7 @@ function flattenStreets(
   const [ground] = terrain;
   const [roads, paths, ...spare] = bars;
   if (ground === undefined || roads === undefined || paths === undefined) {
-    return { plan: null, survey: null, beside: null };
+    return { plan: null, survey: null, beside: null, quarter: null };
   }
   clearStations(buildings, ways, horizontalScale);
   tidyHouses(buildings, horizontalScale);
@@ -183,6 +200,13 @@ function flattenStreets(
     rim.name = RIM_HOUSES;
     ground.parent?.add(rim);
     buildings.push(rim.geometry);
+  }
+  const quarter = raised?.quarter ?? null;
+  if (quarter !== null) {
+    const { offsetX, offsetZ } = placement;
+    const isGone = (x: number, y: number): boolean => quarter.isGone(x + offsetX, offsetZ - y);
+    clearHouses(buildings, horizontalScale, isGone, GONE_SHARE);
+    buildings.push(quarter.plots);
   }
   const map = mapLand(survey, shapes, horizontalScale);
   const { plan, ...ribbons } = layRoads(ways, land, buildings, horizontalScale, openWater(ways, map.isSea)); // prettier-ignore
@@ -214,7 +238,8 @@ function flattenStreets(
   }
   // Turned as the model's own meshes are, wherever it is put.
   beside?.applyMatrix4(new Matrix4().copy(root.matrixWorld).invert().multiply(ground.matrixWorld));
-  return { plan, survey, beside };
+  quarter?.plots.dispose();
+  return { plan, survey, beside, quarter };
 }
 
 /**
@@ -255,7 +280,7 @@ export async function prepareSfSource(
   const { horizontalScale } = placement;
   const lines = [...readWays(ways, horizontalScale), slipRoad(placement)];
   const shapes = readLandUse(landUse, horizontalScale);
-  const { plan, survey, beside } = flattenStreets(root, lines, shapes, placement, raise);
+  const { plan, survey, beside, quarter } = flattenStreets(root, lines, shapes, placement, raise);
   const spent = new Set<Material>();
   root.traverse((node) => {
     if (node instanceof Mesh) {
@@ -273,6 +298,7 @@ export async function prepareSfSource(
   }
 
   raiseLandmarks(root);
+  quarter?.raise(root);
   // Walls that nobody sees from in here are walked into all the same.
   if (beside !== null) {
     root.add(beside);

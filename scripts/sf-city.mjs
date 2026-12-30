@@ -22,6 +22,8 @@ const LAND_USE = join(ROOT, 'content/osm/san-francisco-land.txt');
 /** Both written by `outer/houses.mjs`. */
 const RIM = join(ROOT, 'content/osm/rim-houses.txt');
 const OUTER = join(ROOT, 'content/osm/outer-houses.txt');
+/** Written by `mission-bay.mjs`. */
+const QUARTER = join(ROOT, 'content/osm/mission-bay.txt');
 /** Written by `outer/terrain.mjs`. */
 const HEIGHTS = join(ROOT, 'content/osm/outer-heights.bin');
 /** A git-lfs pointer is about 130 bytes; the real model is tens of megabytes. */
@@ -51,10 +53,18 @@ export async function withCity(use) {
     const { insideOf, readHeights, withModel } = await load('outer/bake/survey.ts');
     const { skirtOf } = await load('outer/bake/sheet.ts');
     const { MODEL_BOX, isInBox } = await load('outer/ground.ts');
-    const rim = readHouses(await readFile(RIM, 'utf8'));
-    const beside = readHouses(await readFile(OUTER, 'utf8')).filter((house) =>
-      reaches(house, (x, z) => isInBox(MODEL_BOX, x, z)),
-    );
+    const { besideQuarter, clearsAt, quarterPlots, raiseQuarter, readQuarter } =
+      await load('world/quarter.ts');
+    const { heightAt } = await load('world/sf-land.ts');
+    const buildings = readQuarter(await readFile(QUARTER, 'utf8'));
+    const isOurs = ({ centre: { x, z } }) => isInBox(MODEL_BOX, x, z);
+    const isGone = clearsAt(buildings);
+    const plots = quarterPlots(buildings);
+    const rim = besideQuarter(readHouses(await readFile(RIM, 'utf8')), isGone);
+    const beside = [
+      ...besideQuarter(readHouses(await readFile(OUTER, 'utf8')), isGone),
+      ...plots.filter((plot) => !isOurs(plot)),
+    ].filter((house) => reaches(house, (x, z) => isInBox(MODEL_BOX, x, z)));
     const heights = readHeights(
       new Int16Array(new Uint8Array(gunzipSync(await readFile(HEIGHTS))).buffer),
     );
@@ -71,6 +81,16 @@ export async function withCity(use) {
           rim: buildHouses(rim, around, placement),
           beside: buildHouses(beside, around, placement),
           skirt: skirtOf(around),
+          quarter: {
+            isGone,
+            plots: buildHouses(plots.filter(isOurs), around, placement),
+            raise: (root) => {
+              const { horizontalScale, offsetX, offsetZ } = placement;
+              raiseQuarter(root, buildings.filter(isOurs), (x, z) =>
+                heightAt(around, (x - offsetX) / horizontalScale, (offsetZ - z) / horizontalScale),
+              );
+            },
+          },
         };
       },
     );

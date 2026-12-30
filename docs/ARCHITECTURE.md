@@ -125,23 +125,24 @@ People, shops, the airport, traffic and sound are **layers** (`runtime/world-lay
 the frame, the player and the player's car; a layer owns one kind of thing in the world. A layer
 never imports the runtime, and the runtime never learns what a layer is about.
 
-| Layer      | Entry point                | The rest is in |
-| ---------- | -------------------------- | -------------- |
-| `people`   | `layers/people-layer.ts`   | `people/`      |
-| `places`   | `layers/places-layer.ts`   | `places/`      |
-| `district` | `layers/district-layer.ts` | `district/`    |
-| `valencia` | `layers/valencia-layer.ts` | `valencia/`    |
-| `airport`  | `layers/airport-layer.ts`  | `airport/`     |
-| `traffic`  | `layers/traffic-layer.ts`  | `traffic/`     |
-| `police`   | `layers/police-layer.ts`   | `wanted/`      |
-| `alamo`    | `layers/alamo-layer.ts`    | `alamo/`       |
-| `sights`   | `layers/sights-layer.ts`   | `sights/`      |
-| `bridge`   | `layers/bridge-layer.ts`   | `bridge/`      |
-| `crossing` | `layers/crossing-layer.ts` | `crossing/`    |
-| `park`     | `layers/park-layer.ts`     | `park/`        |
-| `coast`    | `layers/coast-layer.ts`    | `coast/`       |
-| `names`    | `names/names-layer.ts`     | `names/`       |
-| `sound`    | `layers/sound-layer.ts`    | `audio/`       |
+| Layer        | Entry point                  | The rest is in |
+| ------------ | ---------------------------- | -------------- |
+| `people`     | `layers/people-layer.ts`     | `people/`      |
+| `places`     | `layers/places-layer.ts`     | `places/`      |
+| `district`   | `layers/district-layer.ts`   | `district/`    |
+| `valencia`   | `layers/valencia-layer.ts`   | `valencia/`    |
+| `airport`    | `layers/airport-layer.ts`    | `airport/`     |
+| `traffic`    | `layers/traffic-layer.ts`    | `traffic/`     |
+| `police`     | `layers/police-layer.ts`     | `wanted/`      |
+| `alamo`      | `layers/alamo-layer.ts`      | `alamo/`       |
+| `sights`     | `layers/sights-layer.ts`     | `sights/`      |
+| `bridge`     | `layers/bridge-layer.ts`     | `bridge/`      |
+| `crossing`   | `layers/crossing-layer.ts`   | `crossing/`    |
+| `park`       | `layers/park-layer.ts`       | `park/`        |
+| `coast`      | `layers/coast-layer.ts`      | `coast/`       |
+| `missionbay` | `layers/missionbay-layer.ts` | `missionbay/`  |
+| `names`      | `names/names-layer.ts`       | `names/`       |
+| `sound`      | `layers/sound-layer.ts`      | `audio/`       |
 
 - `WorldHost` is what the runtime lends a layer: the scene, its budget and materials, sound,
   vibration, the bag, the wallet, ground heights, moving the player, and `travel`. `streetAt` is
@@ -220,6 +221,17 @@ the case, the menu, the icons and the cones in the street are all coloured from 
 
 A layer that puts something down in the road for a while marks it `isSetDown` in `collectMovers`. Traffic goes
 round that at once, and does not wait for it as it does for somebody on foot.
+
+**Mission Bay is baked, and dressed by `missionbay/`.** Its buildings are `content/osm/mission-bay.txt`, written by
+`scripts/mission-bay.mjs`: outlines from OpenStreetMap, and a table by hand in that script of how many floors each has,
+what it is clad in and what is at street level. `world/quarter.ts` puts them up in `optimise-sf.mjs` and in the outer
+squares, after `clearHouses` has taken away what the model had there, and `render/sf-lab-shader.ts` paints them: glass
+walls, ribbon windows, stone or brick panels, homes, garages, halls and sheds are kinds of `surface`, not geometry. A new
+building is a line in the table and a bake. What is over the pavement or moves is in the layer, because walls come
+from the baked mesh as seen from above, and a roof over a door would close it. `places.ts` lists the sites, each put up
+within sight and taken down behind the player. `rails.ts` is the T-Third as the map has it, `tram-mind.ts` when its
+trains go, `lobby-plan.ts` the names over the doors, `crowd-plan.ts` who is where, and `lot-plan.ts` the parked cars,
+which `scripts/mission-bay-lots.mjs` writes from the ground.
 
 **The world ends in haze, and nobody is turned round.** `district/edge.ts` says where. It only ever makes a step or a
 speed shorter, by how much room is left, so nobody arrives at the end and no camera is touched: it has no word for a heading.

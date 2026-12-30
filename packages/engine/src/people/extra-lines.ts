@@ -96,6 +96,24 @@ const PLACE: Readonly<Record<ExtraPlace, Lines>> = Object.freeze({
     'The dog swam. I am the one who is wet.',
     'Karl is late today. Lovely while it lasts.',
   ],
+  lab: [
+    'My cells need feeding at midnight. My cat gets less.',
+    'It works in mice. It works SO well in mice.',
+    'This badge opens nine doors. Mine is the tenth.',
+    'We are two years away. We have been since 2014.',
+  ],
+  arena: [
+    'I paid ninety-five to park. I can see the bridge I live across.',
+    'We are up by twelve. I am still not breathing.',
+    'I do not know the rules. I know the songs.',
+    'My seat is in row Z. There is weather up there.',
+  ],
+  creek: [
+    'He lives on a boat. His rent goes up with the tide.',
+    'I fell in once. I glowed until Thursday.',
+    'They raise the bridge for one mast. Three hundred cars. One mast.',
+    'All of this was a rail yard. Now it is all rowing machines.',
+  ],
 });
 
 const DOING: Readonly<Partial<Record<ExtraDoing, Lines>>> = Object.freeze({

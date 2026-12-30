@@ -159,4 +159,11 @@ export const LANDMARKS: readonly Sight[] = Object.freeze([
     stand: { x: 2463.5, z: 0.3, headingRad: 1.3 },
     sign: 'ballpark',
   },
+  {
+    id: 'chase-center',
+    name: 'Chase Center',
+    x: 2784,
+    z: 1220,
+    stand: { x: 2676, z: 1226, headingRad: 1.5 },
+  },
 ] as const);

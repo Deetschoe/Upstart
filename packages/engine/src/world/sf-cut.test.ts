@@ -185,6 +185,37 @@ describe('takeApart', () => {
       );
     expect(area).toBeCloseTo(24 * 24);
   });
+
+  it('leaves no hole where a line made plain would cross the one beside it', () => {
+    for (let seed = 1; seed <= 60; seed += 1) {
+      /** Strips a cell or two wide side by side, as a kerb runs along a car park. */
+      const strips: Square = {
+        cols: 30,
+        rows: 30,
+        at: (col, row) =>
+          Math.floor((col + 5 * Math.sin(row * 0.31 + seed) + 3 * Math.cos(col * 0.4 + seed)) / 2.2) & 3, // prettier-ignore
+      };
+      const { pieces } = takeApart(strips, () => false, FAR_SLACK);
+      const area = pieces
+        .flatMap(({ triangles }) => triangles)
+        .reduce(
+          (sum, [a, b, c]) => sum + ((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2,
+          0,
+        );
+      expect(Math.abs(area - 900)).toBeLessThan(0.1);
+      const isUnder = (x: number, y: number): boolean =>
+        pieces.some(({ triangles }) =>
+          triangles.some((corners) =>
+            corners.every((a, i) => {
+              const b = corners[(i + 1) % 3]!;
+              return (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x) > -1e-6;
+            }),
+          ),
+        );
+      for (let i = 0; i < 900; i += 1)
+        expect(isUnder((i % 30) + 0.5, Math.floor(i / 30) + 0.5)).toBe(true);
+    }
+  });
 });
 
 describe('sinkWalls', () => {
