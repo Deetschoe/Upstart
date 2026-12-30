@@ -3,6 +3,7 @@
 import { createGround } from '../airport/ground.js';
 import { SOLID, YARD_BLOCKERS } from '../airport/hall-plan.js';
 import { GRID_X0, LAND_MAX_X, LAND_MAX_Z } from '../airport/land.js';
+import { parkSolids } from '../airport/parkland.js';
 import { createPeninsula } from '../airport/peninsula.js';
 import { DOOR_Z, FRONT_X } from '../airport/site.js';
 import { createSkipWatch } from '../airport/skip.js';
@@ -23,6 +24,7 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
   const visit = createVisit(host);
   const { lines } = ground.routes;
   const skip = createSkipWatch(ground.routes, () => !peninsula.state.hurry);
+  const inParks = parkSolids(ground.land.groundAt);
   let world: WorldKind = 'mission';
 
   function collect(
@@ -74,6 +76,7 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
         }
       }
       fences.collect(x, z, radiusM, out);
+      collect(inParks, x, z, radiusM, out);
       if (Math.hypot(x - FRONT_X, z - DOOR_Z) > AIRPORT_M) return;
       collect(visit.solid, x, z, radiusM, out);
       for (const { terminal: each, blockers } of SOLID) {

@@ -67,6 +67,7 @@ const HILLS: readonly Hill[] = Object.freeze([
   { x: -2100, z: 3300, h: 170, rx: 800, rz: 1300 }, // The ridge the city's own hills run into
   { x: -500, z: 5500, h: 70, rx: 500, rz: 420 },
   { x: 100, z: 7100, h: 120, rx: 620, rz: 520 }, // McLaren
+  { x: -440, z: 6290, h: 62, rx: 230, rz: 210 }, // The knoll in it that the water tower stands on
   { x: 2680, z: 7000, h: 110, rx: 260, rz: 320 }, // Bayview
   { x: -1500, z: 10300, h: 330, rx: 1500, rz: 620 }, // San Bruno Mountain, and its two shoulders
   { x: 200, z: 9900, h: 190, rx: 620, rz: 430 },
