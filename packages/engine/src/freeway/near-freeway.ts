@@ -179,7 +179,7 @@ export function* nearFreeway(host: WorldHost): Generator<void, NearFreeway, void
       lookS -= deltaS;
       if (lookS <= 0) {
         lookS = LOOK_S;
-        spans.look(now.eye.x, now.eye.z);
+        spans.look(now.eye);
         isNear = awayFrom(x, z, FLOWS_M) < FLOWS_M;
         hum.look(x, y, z);
         clear();

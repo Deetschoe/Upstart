@@ -19,7 +19,7 @@ export interface Frame {
 
 const STEP_M = 3;
 /** Less than this between two cuts is not a road, metres. */
-const LEAST_M = 12;
+const LEAST_M = 4;
 
 /** The ways of the map as they are on the ground, without what runs above it. */
 export function onGround(ways: readonly Way[], { offsetX, offsetZ }: Frame): readonly Way[] {

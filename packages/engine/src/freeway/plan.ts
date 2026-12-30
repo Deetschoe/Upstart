@@ -348,17 +348,27 @@ function awayFromLine(points: readonly Place[], { x, z }: Place): number {
 const SAME_M = 5;
 /** Both run the same way, or one only passes under the other. */
 const ALONG = 0.8;
-/** So high above it the walls at the foot of a ramp hide whatever lies below, metres. */
-const HIDDEN_M = 2;
+/** So high above the street the foot of a ramp takes over from it, metres. */
+const HIDDEN_M = 0.4;
+
+/** From where to where a road has left the streets it begins and ends on. */
+const upOn = new Map<Road, readonly [number, number]>(
+  ROADS.map((road) => {
+    const up = road.stations.filter(({ y, ground }) => y - ground > HIDDEN_M);
+    return [road, [up[0]?.s ?? Infinity, up.at(-1)?.s ?? 0]];
+  }),
+);
 
 /**
  * Whether tarmac that the map lays on the ground here, going by `(hx, hz)`, is up on columns or gone
- * altogether. It goes on into the foot of a ramp for as long as nobody sees it in there.
+ * altogether. The city's streets are drawn over whatever lies just above them, so from high up one
+ * would come through the foot of a ramp if it went on under it.
  */
 export function isLifted(at: Place, hx: number, hz: number): boolean {
   let is = false;
-  const mark = ({ road, s, u, y, ground }: Readonly<OnDeck>): void => {
-    if (is || Math.abs(u) > SAME_M || y - ground < HIDDEN_M) return;
+  const mark = ({ road, s, u }: Readonly<OnDeck>): void => {
+    const [from, to] = upOn.get(road) ?? [0, 0];
+    if (is || Math.abs(u) > SAME_M || s < from || s > to) return;
     const along = placeOn(road, s);
     is = Math.abs(along.hx * hx + along.hz * hz) > ALONG;
   };

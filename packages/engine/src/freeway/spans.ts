@@ -18,6 +18,8 @@ export const ORIGIN: Point = Object.freeze([1650, 0, 300]);
 /** Nearer than this a stretch is whole, and stays so until it is farther than the second. */
 const WHOLE_M = 280;
 const PLAIN_M = 330;
+/** Over the ground, and so over the highest lamps. */
+const HIGH_M = 45;
 /** Those within this are built, the nearest first. */
 const BUILT_M = 620;
 /** And those farther than this make room when there is none left. */
@@ -88,7 +90,7 @@ export interface Spans {
   readonly meshes: readonly [far: BatchedMesh, near: BatchedMesh, paper: BatchedMesh];
   /** Builds on until then. Whether everything around is there. */
   work(x: number, z: number, untilMs: number): void;
-  look(x: number, z: number): void;
+  look(eye: { readonly x: number; readonly y: number; readonly z: number }): void;
   light(glow: number, night: number): void;
   dispose(): void;
 }
@@ -243,9 +245,11 @@ export function* layFreeways(paint: Material): Generator<void, Spans, void> {
         return;
       }
     },
-    look(x, z): void {
+    look({ x, y, z }): void {
+      // From high above, joints and bolts are lost sooner than from beside them.
+      const highM = Math.max(0, y - HIGH_M) * 2;
       for (const piece of pieces) {
-        const away = awayFrom(piece.span, x, z);
+        const away = Math.hypot(awayFrom(piece.span, x, z), highM);
         const isNear = piece.near !== null && away < (piece.isNear ? PLAIN_M : WHOLE_M);
         if (isNear === piece.isNear || piece.near === null) continue;
         piece.isNear = isNear;
