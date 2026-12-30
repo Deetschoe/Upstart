@@ -31,7 +31,7 @@ const INSET = 0.02;
 
 type Face = readonly [number, number, number, number, number, number];
 
-interface Roof {
+export interface Roof {
   readonly building: BufferGeometry;
   readonly top: number;
   readonly faces: Face[];
@@ -104,7 +104,7 @@ function cell(metres: number): number {
  * One entry for every run of level triangles of one height, with how far down its walls go. The
  * model has roofs and walls apart, by their paint, so a wall is looked up by the edge it hangs from.
  */
-function roofsOf(buildings: readonly BufferGeometry[], scale: number): Roof[] {
+export function roofsOf(buildings: readonly BufferGeometry[], scale: number): Roof[] {
   const roofs: Roof[] = [];
   const holding = new Map<string, Roof>();
   for (const building of buildings) {

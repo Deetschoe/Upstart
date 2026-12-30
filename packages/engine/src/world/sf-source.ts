@@ -20,6 +20,7 @@ import { mapLand } from './sf-land-map.js';
 import { readLandUse, type LandShape } from './sf-land-use.js';
 import { settleLand, surveyOf, type Survey } from './sf-land.js';
 import { raiseLandmarks } from './sf-landmarks.js';
+import { closeParkShops, isOffTheStreet } from './sf-park-walls.js';
 import { layPlan, layRoads, turnOver } from './sf-roads.js';
 import { clearStations } from './sf-stations.js';
 import type { MapPoint, StreetPlan } from './sf-streets.js';
@@ -172,6 +173,9 @@ function flattenStreets(
   }
   clearStations(buildings, ways, horizontalScale);
   tidyHouses(buildings, horizontalScale);
+  closeParkShops(buildings, horizontalScale, (x, y) =>
+    isOffTheStreet(x + placement.offsetX, placement.offsetZ - y),
+  );
   const land = ground.geometry;
   settleLand(land, buildings, LAND_FLOOR_M);
   const survey = surveyOf(land);
