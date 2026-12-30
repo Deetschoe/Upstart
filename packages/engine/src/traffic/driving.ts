@@ -279,6 +279,10 @@ const SWING_M = 12;
 const GIVE_UP_S = 32;
 /** Not all on the same second. */
 const GIVE_UP_SPREAD_S = 12;
+/** Out on the wrong side, nose to nose with somebody on their own: this long, and it backs out. */
+const MET_S = 5;
+/** Further left of its lane than this, a car is in the way of what comes. */
+const OUT_M = 0.6;
 const BACK_MPS = 1.3;
 const BACK_M = 7;
 /** Not quite zero: it has backed up as far as it wanted, and is looking for a way to turn. */
@@ -296,6 +300,8 @@ const ROUND_WIDE_M = 9;
 const BETWEEN_M = 20;
 /** Air each side of a car in motion. */
 const MARGIN_M = 0.22;
+/** And backing out from beside a parked car, which it passed closer than that. */
+const TIGHT_M = 0.04;
 /** Lanes and turns looked along. Enough to see past a street shorter than a car. */
 const HOPS = 5;
 const FRICTION_MPS2 = 7;
@@ -619,6 +625,8 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
       case 'yield':
         return toLineM < 7 && !isContested(car, turn, 3.6, elapsedS);
       case 'stop':
+        // Whoever has stood longest goes next, or a full street would never let a quiet one in.
+        if (car.stillS < ROUND_S && isOwed(car, turn, toLineM, PATIENCE_S)) return false;
         return car.hasStopped;
       case 'signal': {
         const light = lightAt(turn.junction, lane.phase, elapsedS);
@@ -724,6 +732,7 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     let blockedBy: BlockedBy = null;
     let blocking: Blocking | null = null;
     let isBarred = false;
+    let isMet = false;
 
     if (car.pauseS > 0) accel = Math.min(accel, -2.6);
     if (car.leadM < Infinity)
@@ -770,12 +779,21 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
       car.aheadM = found.gapM;
       car.aheadMps = found.speedMps;
       const isPerson = !('spec' in what) && (what.kind === 'player' || what.kind === 'person');
-      const isParked = !('spec' in what) && what.kind === 'parked' && car.passingM <= 0;
+      // Half out in the road it pulls up close, or there is no room left to come back in.
+      const isInLane = car.passingM <= 0 && !isOut(car);
+      const isParked = !('spec' in what) && what.kind === 'parked' && isInLane;
       // Somebody coming the other way round something, who needs the room to get back in.
       const isFacing =
         'spec' in what &&
         what.passingM > 0 &&
-        car.passingM <= 0 &&
+        isInLane &&
+        Math.cos(what.headingRad - car.headingRad) < -0.5;
+      isMet =
+        'spec' in what &&
+        isOut(car) &&
+        !isOut(what) &&
+        car.stillS > MET_S &&
+        found.gapM < STANDOFF_M + 4 &&
         Math.cos(what.headingRad - car.headingRad) < -0.5;
       const isMad = !('spec' in what) && isMadAt(car, what.blocking ?? null);
       const standM = isPerson
@@ -843,7 +861,9 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
 
     car.blockedS = blockedBy !== null && blockedBy === car.blockedBy ? car.blockedS + deltaS : 0;
     car.blockedBy = blockedBy;
-    if (!isOnHighway && (car.stillS > GIVE_UP_S || car.barredS > BARRED_S)) giveUp(car, obstacles);
+    if (isMet && path.kind === 'lane' && mayBack(car, 1, obstacles)) car.backM = BACK_M;
+    else if (!isOnHighway && (car.stillS > GIVE_UP_S || car.barredS > BARRED_S))
+      giveUp(car, obstacles);
     // A brake pedal is pressed over a moment, not in one frame.
     const target = clamp(accel, -PANIC_MPS2, spec.accelMps2);
     const rate = (target < car.accelMps2 ? 30 : 6) * deltaS;
@@ -1326,9 +1346,14 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     }
     const { path } = car;
     if (path.kind === 'lane') {
+      // Still in somebody's way out there: further back, to the end of the queue if it has to be.
+      if (isOut(car) && mayBack(car, 1, obstacles)) {
+        car.backM = BACK_M;
+        return;
+      }
       if (comeRound(car, path, obstacles)) return;
       // Whatever it backed away from is still there, even if it is nothing `hasExit` counts.
-      if (car.turn !== null && takeAnotherWay(car, car.turn)) {
+      if (!isOut(car) && car.turn !== null && takeAnotherWay(car, car.turn)) {
         car.backM = 0;
         car.stillS = 0;
         return;
@@ -1361,7 +1386,7 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     if (leftM < 0 || !isOurs) return false;
     const x = car.x - Math.sin(car.headingRad) * byM;
     const z = car.z - Math.cos(car.headingRad) * byM;
-    return isRoomFor(car, x, z, car.headingRad, obstacles, but);
+    return isRoomFor(car, x, z, car.headingRad, obstacles, but, isOut(car) ? TIGHT_M : MARGIN_M);
   }
 
   /** Starts it back down the street, if there is a lane for that and room to turn. */
@@ -1454,13 +1479,14 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     headingRad: number,
     obstacles: readonly Obstacle[],
     but: Blocking | null = null,
+    marginM: number = MARGIN_M,
   ): boolean {
     const fx = Math.sin(headingRad);
     const fz = Math.cos(headingRad);
     const isHit = (atX: number, atZ: number, radiusM: number): boolean => {
       const along = Math.abs((atX - x) * fx + (atZ - z) * fz) - car.spec.lengthM / 2;
       const across = Math.abs((atZ - z) * fx - (atX - x) * fz) - car.spec.widthM / 2;
-      return Math.hypot(Math.max(0, along), Math.max(0, across)) < radiusM + MARGIN_M;
+      return Math.hypot(Math.max(0, along), Math.max(0, across)) < radiusM + marginM;
     };
     for (const other of cars) {
       if (other === car || Math.hypot(other.x - x, other.z - z) > 16) continue;
@@ -1515,8 +1541,11 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
     });
   }
 
+  /** Out on the side of whoever comes the other way. */
+  const isOut = (car: Car): boolean => car.kind !== 'cyclist' && car.side < -OUT_M;
+
   function isOncoming(car: Car, side: number, withinM: number, passM: number): boolean {
-    if (side > -0.6) return false;
+    if (side > -OUT_M) return false;
     const fx = Math.sin(car.headingRad);
     const fz = Math.cos(car.headingRad);
     for (const other of cars) {
@@ -1525,6 +1554,8 @@ export function createDrive(graph: LaneGraph, random: () => number = Math.random
       const dz = other.z - car.z;
       const along = dx * fx + dz * fz;
       if (along < 0 || along > withinM) continue;
+      // Turning round into that very lane. It is about to be somebody coming the other way.
+      if (isTurningRound(other) && Math.hypot(dx, dz) < withinM) return true;
       // Stuck behind the same thing from the other end. Whoever has waited longest goes first,
       // or the two of them would be polite to each other for ever.
       if (along > passM + 4 && other.stillS > 3 && car.stillS > other.stillS) continue;
