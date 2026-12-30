@@ -21,7 +21,7 @@ const WALL_M2 = 1e-3;
 const CELL_M = 20;
 
 /** A run of triangles that all reach the same height: the roof of one building, or its walls. */
-interface Block {
+export interface Block {
   readonly top: number;
   /** One of its corners, in metres. */
   readonly x: number;
@@ -83,9 +83,15 @@ export function clearStations(
   }
 
   const stations = blocks.filter(({ area, streetM }) => streetM > MOST_STREET * Math.sqrt(area));
+  removeBlocks(blocks, stations);
+  return stations.length;
+}
+
+/** Takes buildings out of their geometry, given all blocks there are and the ones that are to go. */
+export function removeBlocks(blocks: readonly Block[], gone: readonly Block[]): void {
   // The walls are kept apart from their roof, so they are known by their height and their place.
   const spent = blocks.filter((block) =>
-    stations.some((station) => block.top === station.top && isWithin(station, block)),
+    gone.some((one) => block.top === one.top && isWithin(one, block)),
   );
   for (const building of new Set(spent.map((block) => block.building))) {
     const index = building.getIndex()!;
@@ -96,7 +102,6 @@ export function clearStations(
       ),
     );
   }
-  return stations.length;
 }
 
 function isWithin({ roof }: Block, { x, y }: Block): boolean {
@@ -110,7 +115,8 @@ function isWithin({ roof }: Block, { x, y }: Block): boolean {
   );
 }
 
-function blocksOf(building: BufferGeometry, scale: number): readonly Block[] {
+/** Every building of a geometry, in metres of the map and with its `top` as the model has it. */
+export function blocksOf(building: BufferGeometry, scale: number): readonly Block[] {
   const position = building.getAttribute('position');
   const index = building.getIndex();
   const blocks: Block[] = [];

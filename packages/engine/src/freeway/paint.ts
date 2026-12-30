@@ -1,0 +1,28 @@
+/** What the freeways on columns are painted with. */
+export const PAINT = Object.freeze({
+  /** The lanes, darker where the tyres run, and beside them. */
+  lane: 0x85847f,
+  track: 0x7b7a76,
+  shoulder: 0x97958d,
+  line: 0xefede4,
+  yellow: 0xe0ac2f,
+  joint: 0x4c4c4c,
+  drain: 0x57544d,
+  barrier: 0xb9b4a7,
+  barrierTop: 0xc6c1b4,
+  fascia: 0xb2ac9e,
+  web: 0xa39d90,
+  soffit: 0x969085,
+  overhang: 0x8d887d,
+  column: 0xaca698,
+  cap: 0xa7a193,
+  wall: 0xaaa395,
+  steel: 0x8f979c,
+  dark: 0x33363a,
+  barrel: 0xe7b52e,
+  barrelLid: 0x2c2d2f,
+  reflector: 0xffc24a,
+  lamp: 0xffdfae,
+  lamplight: 0xffc98a,
+  signBack: 0x9aa0a2,
+});

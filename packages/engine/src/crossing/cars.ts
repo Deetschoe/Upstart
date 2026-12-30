@@ -37,7 +37,7 @@ const HEAD = new Color(0xfff1cf);
 const TAIL = new Color(0xd22a20);
 
 /** A car no bigger than a thumbnail: a body in its own colour, dark glass, four lamps. */
-function dotOf(kind: VehicleKind): { readonly paint: Shape; readonly trim: Shape } {
+export function dotOf(kind: VehicleKind): { readonly paint: Shape; readonly trim: Shape } {
   const { lengthM: l, widthM: w, heightM: h } = VEHICLES[kind];
   const isTall = h > 2;
   const body = isTall ? h * 0.82 : h * 0.48;

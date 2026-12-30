@@ -11,6 +11,7 @@ import { Box3, BufferGeometry, Matrix4, Mesh, type Material, type Object3D } fro
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+import { clearDecks, onGround } from '../freeway/below.js';
 import { SLIP_ROAD } from '../traffic/streets.js';
 import { SF_CELL_M, bakeSfHeightfield, bakeSfRoads, type SfHeightfield } from './sf-heightfield.js';
 import { FAR_SLACK, LAND_FLOOR_M, cutLand, sinkWalls } from './sf-cut.js';
@@ -170,6 +171,7 @@ function flattenStreets(
   }
   clearStations(buildings, ways, horizontalScale);
   tidyHouses(buildings, horizontalScale);
+  clearDecks(buildings, horizontalScale, placement);
   const land = ground.geometry;
   settleLand(land, buildings, LAND_FLOOR_M);
   const survey = surveyOf(land);
@@ -253,7 +255,7 @@ export async function prepareSfSource(
   root.updateMatrixWorld(true);
 
   const { horizontalScale } = placement;
-  const lines = [...readWays(ways, horizontalScale), slipRoad(placement)];
+  const lines = [...onGround(readWays(ways, horizontalScale), placement), slipRoad(placement)];
   const shapes = readLandUse(landUse, horizontalScale);
   const { plan, survey, beside } = flattenStreets(root, lines, shapes, placement, raise);
   const spent = new Set<Material>();
