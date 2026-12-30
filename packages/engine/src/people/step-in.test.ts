@@ -10,6 +10,7 @@ import {
   type ExtraPlace,
 } from './extras.js';
 import { isProtected } from './fight.js';
+import type { Blocker } from '../world/blockers.js';
 import { createStepIn, MOST_PLAYED, type Onlooker } from './step-in.js';
 import { createStreetLife, type StreetView } from './street-life.js';
 import { createWalks } from './walks.js';
@@ -37,7 +38,7 @@ function figure(x: number, z: number, more: Partial<Extra> = {}): Extra {
 let withdraw: (() => void) | null = null;
 afterEach(() => withdraw?.());
 
-function setUp(company: readonly Extra[]) {
+function setUp(company: readonly Extra[], walls: readonly Blocker[] = []) {
   withdraw = offerExtras(company);
   let state = 5;
   const life = createStreetLife(
@@ -45,7 +46,7 @@ function setUp(company: readonly Extra[]) {
       streetAt: () => 0,
       groundAt: () => 0,
       isRoad: () => false,
-      footprintsNear: () => [],
+      footprintsNear: () => walls,
       cars: () => [],
       say: vi.fn(),
       struck: vi.fn(),
@@ -125,6 +126,29 @@ describe('those who step in for the simple figures', () => {
     run(6);
     expect(one!.isHeld).toBe(false);
     expect(who.isInPlace).toBe(true);
+  });
+
+  it('sits whoever was knocked off a bench back down on it, without a jump', () => {
+    const one = figure(0, 5, { isSeated: true, doing: 'sit' });
+    const bench: Blocker = { minX: -1, maxX: 1, minZ: 4.7, maxZ: 5.3, maxY: 1 };
+    const { life, view, run } = setUp([one], [bench]);
+    run(1);
+    const who = life.walkers[0]!;
+    Object.assign(view, { ride: { kind: 'car', x: 0, z: 3, headingRad: 0, speedMps: 12 } });
+    run(0.1);
+    Object.assign(view, { ride: null });
+    expect(who.doing).toBe('thrown');
+    expect(one.isHeld).toBe(true);
+    let furthest = 0;
+    run(6);
+    for (let i = 0; i < 40 * 30; i += 1) {
+      const last = { x: who.x, z: who.z };
+      run(FRAME_S / 2);
+      furthest = Math.max(furthest, Math.hypot(who.x - last.x, who.z - last.z));
+    }
+    expect(who).toMatchObject({ doing: 'keep', isInPlace: true, x: 0, z: 5 });
+    expect(one).toMatchObject({ isHeld: false, isPlayed: true });
+    expect(furthest).toBeLessThan(0.25);
   });
 
   it('lets a figure talk that no body looks like, and leaves it standing there', () => {

@@ -149,6 +149,8 @@ const LOST_S = 6;
 /** Somebody being led is put back with whoever leads them once they are this far behind. */
 const LEFT_BEHIND_M = 12;
 const LOST_IN_SIGHT_S = 15;
+/** From here it is one step and down. */
+const SEAT_IN_REACH_M = 1.3;
 /** The clip starts now and the fist arrives this much later, with the sound of it. */
 export const BLOW_LANDS_S = 0.3;
 const PUNCH_M = 1.55;
@@ -925,7 +927,15 @@ export function createStreetLife(
       (who.stuckS > LOST_IN_SIGHT_S ||
         (isHidden(who.x, who.z, view) && isHidden(spot.x, spot.z, view)));
     if (lost) who.stuckS = 0;
-    else if (off > 0.12) {
+    else if (off > 0.12 && who.extra !== null && off < SEAT_IN_REACH_M) {
+      // The bench is a wall to everybody but whoever sits down on it.
+      const step = Math.min(off, deltaS);
+      who.x += ((spot.x - who.x) / off) * step;
+      who.z += ((spot.z - who.z) / off) * step;
+      who.speedMps = 1;
+      turnTo(who, Math.atan2(spot.x - who.x, spot.z - who.z), deltaS, 8);
+      return;
+    } else if (off > 0.12) {
       walkTo(who, spot.x, spot.z, Math.min(1.5, 0.5 + off), deltaS, view);
       if (Math.hypot(spot.x - who.x, spot.z - who.z) > 0.12) return;
     }

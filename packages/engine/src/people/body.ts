@@ -31,11 +31,11 @@ import { createPoser, type Gesture, type Poser } from './pose.js';
 import { pivotHeight } from './tumble.js';
 import { isFloored, type Doing, type Walker } from './walker.js';
 
-/** Twenty cells of the thirty-one, which leaves the party its eight. */
 /** On something that is drawn every frame, which nobody may lag behind. */
 const isRidden = ({ extra, isInPlace }: Walker): boolean =>
   isInPlace && extra !== null && (extra.doing === 'ride' || extra.doing === 'row');
 
+/** Twenty cells of the thirty-one, which leaves the party its eight. */
 export const MOST_BODIES = 22;
 
 const EVERY_FRAME_M = 18;

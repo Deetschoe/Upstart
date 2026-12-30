@@ -42,7 +42,7 @@ const ELBOW: Readonly<Partial<Record<ExtraDoing, number>>> = Object.freeze({
   serve: 0.6,
 });
 
-/** Stays where he is while he talks: somebody in a chair, on a blanket, a saddle or in a boat. */
+/** Stays put while they talk: somebody in a chair, on a blanket, a saddle or in a boat. */
 export function isBound(extra: Extra): boolean {
   return extra.isSeated || extra.doing === 'ride' || extra.doing === 'row';
 }
@@ -93,7 +93,7 @@ export function limbsOf(extra: Extra, to: Limbs): Limbs {
   for (const side of [1, -1] as const) {
     const [arm, leg] = side > 0 ? [ARM_L, LEG_L] : [ARM_R, LEG_R];
     const [upper, fore] = side > 0 ? [to.leftUpper, to.leftFore] : [to.rightUpper, to.rightFore];
-    // Behind him to lean on, an arm is straight.
+    // Behind them to lean on, an arm is straight.
     const bend = swing[arm]! < -0.3 ? 0 : elbow;
     turned(upper, side * (doing === 'dance' ? 0.7 : 0.1), -1, 0, swing[arm]!, out[arm]!);
     // What is held up before the chest has the hands together.
