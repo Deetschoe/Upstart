@@ -232,7 +232,8 @@ export function createSpawner(
   ): boolean {
     const which = Math.floor(random() * near.length);
     const lane = near[which];
-    if (lane === undefined || graph.isDeadEnd(lane)) return false;
+    // The highway looks after itself.
+    if (lane === undefined || lane.isHighway || graph.isDeadEnd(lane)) return false;
     const first = from[which] ?? 0;
     const s = first + random() * Math.max(0, (until[which] ?? 0) - first);
     pointAlong(lane, s, point);

@@ -108,9 +108,11 @@ describe('how long they put up with it', () => {
     expect(standOffM(7.5, 8)).toBeLessThan(standOffM(1, 8) - 1);
   });
 
-  it('never makes a Waymore or a cyclist do it', () => {
+  it('never makes a Waymore or anybody on two wheels do it', () => {
     for (const kind of Object.keys(VEHICLES) as VehicleKind[]) {
-      expect(canRam({ kind, hurried: false })).toBe(kind !== 'waymore' && kind !== 'cyclist');
+      expect(canRam({ kind, hurried: false })).toBe(
+        !['waymore', 'cyclist', 'motorbike'].includes(kind),
+      );
     }
   });
 });

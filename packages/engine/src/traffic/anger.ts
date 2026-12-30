@@ -82,7 +82,8 @@ export function temperOf(id: number): Temper {
 }
 
 export function canRam(car: { readonly kind: VehicleKind; readonly hurried: boolean }): boolean {
-  return car.kind !== 'waymore' && car.kind !== 'cyclist' && !car.hurried;
+  const isLight = car.kind === 'cyclist' || car.kind === 'motorbike';
+  return car.kind !== 'waymore' && !isLight && !car.hurried;
 }
 
 /** How far from the thing they stand, by now. */

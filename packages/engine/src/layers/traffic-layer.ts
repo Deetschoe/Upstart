@@ -7,10 +7,12 @@ import { Frustum, Matrix4, Vector3, Sphere } from 'three';
 
 import { FRIEND_ROOM_CAPACITY } from '@upstart/shared';
 
+import { minutesOfDay } from '../career/day-dial.js';
 import { clamp } from '../core/math.js';
 import { insideM } from '../district/edge.js';
 import { besideRoads } from '../district/roads.js';
 import { pedestrians, reportCars, reportLeftCars } from '../people/presence.js';
+import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type {
   RoadLine,
   WorldFrame,
@@ -43,8 +45,12 @@ import { createRide } from '../traffic/ride.js';
 import { nearestLane } from '../traffic/routes.js';
 import type { Blocking } from '../traffic/anger.js';
 import { honkEveryS, patienceOf } from '../traffic/anger.js';
+import { createHighwayFlow, MOST_REAL, type HighwayFlow } from '../traffic/highway.js';
+import { withHighway } from '../traffic/highway-map.js';
+import { createHighwayView, type HighwayView } from '../traffic/highway-view.js';
 import { createStanding, type Standing, type StandingHooks } from '../traffic/standing.js';
 import { createTrafficSounds } from '../traffic/sounds.js';
+import { createHighwaySounds } from '../traffic/highway-sounds.js';
 import { createTaking, isOwnNearer } from '../traffic/taking.js';
 import { createSpawner, type Spawner, type Watcher } from '../traffic/spawn.js';
 import { loadStreetMap } from '../traffic/street-maps.js';
@@ -59,8 +65,8 @@ const friends = (frame: WorldFrame | null): NonNullable<WorldFrame['friendCars']
   frame?.friendCars ?? NO_FRIENDS;
 
 const CARS = 28;
-/** The five that may be after somebody are drawn with the rest. */
-const CAPACITY = 32 + MOST_POLICE_CARS + FRIEND_ROOM_CAPACITY;
+/** The highway's own come on top of {@link CARS}, and the five that may be after somebody. */
+const CAPACITY = 32 + MOST_REAL + MOST_POLICE_CARS + FRIEND_ROOM_CAPACITY;
 /** Further than anybody walks between two frames: a door, a taxi, a restart. */
 const JUMP_M = 60;
 const PEOPLE_EVERY_S = 0.15;
@@ -100,6 +106,7 @@ interface Streets {
   readonly graph: LaneGraph;
   readonly drive: Drive;
   readonly spawner: Spawner;
+  readonly highway: HighwayFlow | null;
   readonly posts: Posts;
   readonly roads: string;
 }
@@ -107,6 +114,7 @@ interface Streets {
 export function createTrafficLayer(host: WorldHost): WorldLayer {
   const { mixer, haptics } = host;
   let view: FleetView | null = null;
+  let highwayView: HighwayView | null = null;
   let streets: Streets | null = null;
   let world: WorldKind | null = null;
   let map: { readonly world: WorldKind; readonly streets: StreetMap } | null = null;
@@ -115,6 +123,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
   /** Rooms are a long way under the street at the same x and z, so distance alone cannot tell. */
   const isIndoors = (): boolean => (host.room?.() ?? null) !== null;
   const sounds = createTrafficSounds(mixer);
+  const road = createHighwaySounds(mixer);
 
   // ---- things in the way -----------------------------------------------------
 
@@ -390,6 +399,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     // Whoever was at a vehicle of the player's lets go of it, or nobody else ever could.
     were?.drive.clear();
     sounds.silence();
+    road.silence();
     view?.update(taking.cars, [], null, { x: 0, y: 0, z: 0 }, 0);
     view?.setPosts([]);
   }
@@ -405,13 +415,13 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     host.isRoad(x, z) !== false && host.footprintsNear(x, z, 1).length === 0;
 
   function build(source: StreetMap, kind: WorldKind, roads: string): Streets {
-    const graph =
-      kind === 'mission'
-        ? createLaneGraph(withRoadLines(source, besideRoads(), host.streetAt), {
-            // A street that stops at the edge of the world goes on, in the fog.
-            openAt: (x, z) => insideM(x, z) < 12,
-          })
-        : createLaneGraph(withRoadLines(source, cityRoads(), host.streetAt));
+    const roadsOf = kind === 'mission' ? besideRoads() : cityRoads();
+    const highway = withHighway(withRoadLines(source, roadsOf, host.streetAt));
+    const graph = createLaneGraph(
+      highway.map,
+      // A street that stops at the edge of the world goes on, in the fog.
+      kind === 'mission' ? { openAt: (x, z) => insideM(x, z) < 12 } : {},
+    );
     const drive = createDrive(graph);
     reportCars(drive.cars);
     if (kind === 'city') {
@@ -437,6 +447,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       world: kind,
       graph,
       drive,
+      highway: createHighwayFlow(graph, highway, drive),
       spawner: createSpawner(graph, drive, Math.random, isOpenRoad),
       posts: createPosts(
         graph,
@@ -677,7 +688,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     bumpInS = 0.9;
     // Nobody is inside a robotaxi to be hurt, and a bicycle is no match for a door.
     if (isCar && closing > CRASH_MPS && mineMps > CRASH_MPS * 0.8 && car.kind !== 'waymore') {
-      reportCrime(car.kind === 'cyclist' ? 'runOver' : 'crash');
+      reportCrime(car.spec.trackM === 0 ? 'runOver' : 'crash');
     }
     haptics.crash(Math.min(14, closing));
     mixer.play(closing > 9 ? 'impact3' : closing > 5 ? 'impact2' : 'impact1', {
@@ -830,15 +841,14 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
         taxi.update(frame);
         return;
       }
-      view ??= createFleetView(
-        host.budget,
-        host.materials.get('car-body'),
-        host.materials.get('car-glass'),
-        createTrafficShapes(),
-        CAPACITY,
-        MOST_POSTS,
-      );
-      const { drive: fleet, spawner, posts } = now;
+      if (view === null) {
+        const shapes = createTrafficShapes();
+        const paint = host.materials.get('car-body');
+        const glass = host.materials.get('car-glass');
+        view = createFleetView(host.budget, paint, glass, shapes, CAPACITY, MOST_POSTS);
+        highwayView = createHighwayView(host.budget, paint, shapes);
+      }
+      const { drive: fleet, spawner, highway, posts } = now;
       const deltaS = frame.held ? 0 : Math.min(frame.deltaS, 0.1);
       nowS += deltaS;
       watch(frame);
@@ -851,6 +861,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       gather(frame);
       if (isJump) {
         if (!taxi.busy || lastX === Infinity) {
+          highway?.recall();
           for (let i = fleet.cars.length - 1; i >= 0; i -= 1) {
             const car = fleet.cars[i];
             if (car !== undefined && !keep(car) && awayFrom(car) > 160) fleet.remove(car);
@@ -869,11 +880,19 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
         for (const car of fleet.cars) {
           if (car.loose !== null && fleet.ground === null) car.y = host.streetAt(car.x, car.z);
         }
-        spawner.step(watcher, CARS, obstacles, keep);
+        const count = CARS + (highway?.realCount ?? 0);
+        spawner.step(
+          watcher,
+          count,
+          obstacles,
+          (car) => keep(car) || highway?.isOurs(car) === true,
+        );
         bump(frame, fleet, deltaS);
         hail(frame, fleet, deltaS);
         grumble(fleet);
       }
+      const minutes = minutesOfDay(host.skyMs?.() ?? 0);
+      highway?.step(deltaS, watcher, minutes, obstacles, policeCars(), keep);
       if (deltaS > 0) {
         taking.update(frame, fleet, isOnFoot(frame) && !taxi.busy, deltaS, watcher.sees);
         if (host.mayLend === true) kerb.step(deltaS, watcher, now.graph, fleet, obstacles);
@@ -892,6 +911,8 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
 
       if (posts.update(frame.deltaS, watcher.x, watcher.z)) view.setPosts(posts.list);
       view.setLights(lightOf);
+      const night = CITY_UNIFORMS.night.value;
+      highwayView?.update(highway, frame.camera.position, watcher.sees, night);
       view.update(
         [...taking.cars, ...friends(frame).drawn, ...policeCars()],
         fleet.cars,
@@ -900,6 +921,13 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
         nowS,
       );
       sounds.update(isIndoors() ? NO_CARS : fleet.cars, watcher.x, watcher.z, taxi.aboard);
+      road.update(
+        deltaS,
+        isIndoors() ? null : highway,
+        watcher.x,
+        watcher.z,
+        frame.player.headingRad,
+      );
     },
 
     prompt: () => (near === null ? taking.prompt : 'to ride'),
@@ -977,7 +1005,9 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       taking.clear();
       taxi.dispose();
       sounds.dispose();
+      road.silence();
       view?.dispose();
+      highwayView?.dispose();
     },
   };
 }

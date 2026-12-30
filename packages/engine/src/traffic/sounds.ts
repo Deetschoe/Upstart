@@ -3,7 +3,7 @@
 import type { Mixer, Sound } from '../audio/mixer.js';
 import { createTaxiHum } from '../audio/taxi-hum.js';
 import type { Car } from './driving.js';
-import type { VehicleKind } from './vehicles.js';
+import { isLarge, type VehicleKind } from './vehicles.js';
 
 const HEARD_M = 42;
 const VOICES = 2;
@@ -20,6 +20,8 @@ const PITCH: Readonly<Record<VehicleKind, number>> = Object.freeze({
   bus: 0.56,
   cyclist: 0,
   police: 1.06,
+  tourbus: 0.58,
+  motorbike: 1.42,
 });
 const HORN_HZ: Readonly<Record<VehicleKind, number>> = Object.freeze({
   waymore: 523,
@@ -31,6 +33,8 @@ const HORN_HZ: Readonly<Record<VehicleKind, number>> = Object.freeze({
   bus: 233,
   cyclist: 1568,
   police: 415,
+  tourbus: 247,
+  motorbike: 494,
 });
 
 /** 1 beside it, 0 at the edge of earshot. */
@@ -62,7 +66,7 @@ export function createTrafficSounds(mixer: Mixer): TrafficSounds {
   const rolling = new WeakSet<Car>();
 
   function airBrake(car: Car): void {
-    if (car.kind !== 'truck' && car.kind !== 'bus') return;
+    if (!isLarge(car.kind)) return;
     if (car.speedMps > 4) rolling.add(car);
     else if (car.speedMps < 0.5 && rolling.delete(car)) mixer.cue('airBrake', { at: car });
   }
