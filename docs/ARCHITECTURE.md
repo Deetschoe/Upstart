@@ -170,7 +170,8 @@ never imports the runtime, and the runtime never learns what a layer is about.
 **Two worlds, one coordinate frame.** `mission` is the detailed bake. `city` is the San Francisco
 model and the land south of it, down to the airport, which the airport layer lays through `landAt`.
 `host.travel('mission' | 'airport' | 'city')` fades out, changes world if it has to and arrives. The Mission's
-tile streamer is frozen while the city is up.
+tile streamer is frozen while the city is up. `host.goHome()` is the way back to a saved home, and says
+`false` in a mode that has none.
 
 **The south Mission is laid by code, in both worlds.** `district/` holds Dolores Park, Valencia down to
 24th and the streets between, in the city's metres: `plan.ts` is the streets, `park-plan.ts` the park,

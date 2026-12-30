@@ -233,8 +233,13 @@ describe('a visit to the airport', () => {
     clear(AUSTIN);
     expect(visit.isShut('arch')).toBe(false);
     const gate = gateOf(AUSTIN);
-    by(gate, -4.5, -3.9);
-    expect(visit.prompt()).toBe('to show your boarding pass');
+    for (const [out, side] of [
+      [-1.6, 0.4],
+      [-4.5, -3.9],
+    ] as const) {
+      by(gate, out, side);
+      expect(visit.prompt()).toBe('to show your boarding pass');
+    }
     visit.interact();
     by(gate, -1, 0);
     expect(visit.view.openGate).toBe(gate.id);

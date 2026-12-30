@@ -17,6 +17,10 @@ const OUT = -Math.PI / 2;
 const RIGHT = 0;
 const LEFT = Math.PI;
 
+/** At work, the button is their counter's, and what they have to say comes with it. */
+const STAFF = Object.freeze({ serves: true });
+const NOTHING: readonly string[] = Object.freeze([]);
+
 type Point = readonly [a: number, b: number];
 
 const WALK_MPS = 1.25;
@@ -37,19 +41,7 @@ const KERBS: readonly Point[] = [
   [-4, -33],
 ];
 
-const LINES = Object.freeze({
-  ticketAgent: Object.freeze([
-    'Good to see you. Where are you off to?',
-    'Any desk can sell you any flight. Ours are the green ones.',
-  ]),
-  securityOfficer: Object.freeze([
-    'Boarding pass, please.',
-    'Bag on the belt, then straight through the arch.',
-  ]),
-  gateAgent: Object.freeze([
-    'We are boarding now. Have your pass ready.',
-    'Straight down the bridge when I have scanned you.',
-  ]),
+const LINES: Partial<Record<PersonId, readonly string[]>> = Object.freeze({
   tourist: Object.freeze(['We packed for sunshine. Nobody told us about July.']),
   newcomer: Object.freeze(['First trip home since I moved here.']),
   office1: Object.freeze(['Two meetings in Seattle, then straight back.']),
@@ -64,7 +56,7 @@ const LINES = Object.freeze({
   office10: Object.freeze(['Twelve hours in the air. I brought three books.']),
   office12: Object.freeze(['They are calling our row next, I think.']),
   teacher: Object.freeze(['Everybody still has their pass? Hold it up.']),
-}) satisfies Partial<Record<PersonId, readonly string[]>>;
+});
 
 /** Everybody without a job at the airport is somebody else's cast on an ordinary day. */
 const TRAVELLER = Object.freeze({ role: 'Traveller' });
@@ -91,6 +83,8 @@ const WALKERS: readonly PersonId[] = [
 type Phase =
   'arriving' | 'checkLine' | 'podium' | 'check' | 'tray' | 'pier' | 'gateLine' | 'scan' | 'aboard';
 
+/** Having the time to talk. In a line the button is for the scanner next to them. */
+const AT_LEISURE: ReadonlySet<Phase> = new Set(['arriving', 'pier'] as const);
 const BEFORE_PIER: ReadonlySet<Phase> = new Set([
   'arriving', 'checkLine', 'podium', 'check', 'tray',
 ] as const); // prettier-ignore
@@ -156,17 +150,18 @@ export function createCrowd(): Crowd {
 
   function person(
     t: Terminal,
-    id: keyof typeof LINES,
+    id: PersonId,
     [a, b]: Point,
     facing: number,
     more: Partial<StagedPerson> = {},
   ): StagedPerson {
     const name = NAMES[id];
+    const says = LINES[id];
     return Object.freeze({
       id,
       at: Object.freeze(poseOf(t, a, b, facing)),
       y: FLOOR_Y,
-      says: LINES[id],
+      ...(says === undefined ? {} : { says }),
       ...(name === undefined ? {} : { name, ...TRAVELLER }),
       ...more,
     });
@@ -218,9 +213,9 @@ export function createCrowd(): Crowd {
     const seat = (side: number, out0: number): Point => atGate(g, out0, side);
     const aside = inOf(g) + Math.PI / 2;
     staged = Object.freeze([
-      person(t, 'ticketAgent', [32.6, -13], OUT),
-      person(t, 'securityOfficer', [44.8, -3.4], OUT),
-      person(t, 'gateAgent', atGate(g, -1.7, -3.9), inOf(g)),
+      person(t, 'ticketAgent', [32.6, -13], OUT, STAFF),
+      person(t, 'securityOfficer', [44.8, -3.4], OUT, STAFF),
+      person(t, 'gateAgent', atGate(g, -1.7, -3.9), inOf(g), STAFF),
       person(t, 'investor', [8.2, 17.5], OUT, sit),
       person(t, 'doomer', [17.2, 19.5], IN, sit),
       person(t, 'office10', seat(-12.4, -3.2), aside - Math.PI, sit),
@@ -230,9 +225,20 @@ export function createCrowd(): Crowd {
       person(t, 'teacher', [20.6, 11.2], IN),
       Object.freeze({ id: 'pupil1', at: poseOf(t, 21.4, 12.3, RIGHT + 0.4), y: FLOOR_Y }),
       Object.freeze({ id: 'pupil2', at: poseOf(t, 21.9, 10.2, LEFT - 0.6), y: FLOOR_Y }),
-      ...travellers.flatMap(({ lead, a, b }, n) => {
+      ...travellers.flatMap((one, n) => {
         const id = WALKERS[n];
-        return id === undefined ? [] : [person(t, id as keyof typeof LINES, [a, b], IN, { lead })];
+        if (id === undefined) return [];
+        const words = LINES[id] ?? NOTHING;
+        const who = person(t, id, [one.a, one.b], IN, { lead: one.lead });
+        return [
+          Object.freeze({
+            ...who,
+            serves: true,
+            get says() {
+              return AT_LEISURE.has(one.phase) ? words : NOTHING;
+            },
+          }),
+        ];
       }),
     ]);
   }

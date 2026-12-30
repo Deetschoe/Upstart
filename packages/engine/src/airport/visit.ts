@@ -44,10 +44,10 @@ function spotsOf(t: Terminal): readonly Spot[] {
     spot('officer', 43.4, -1, 2.6),
     spot('tray', TRAY_SPOT.a, TRAY_SPOT.b, 2.2),
     spot('ride', RIDE_SPOT.a, RIDE_SPOT.b, 2.2),
-    ...t.gates.map((g) => {
-      const [a, b] = atGate(g, -4.5, -3.9);
-      return spot('gate', a, b, 2.4, g);
-    }),
+    // At the desk, and at the scanner by the door, which is where the line leads.
+    ...t.gates.flatMap((g) =>
+      [atGate(g, -4.5, -3.9), atGate(g, -1.6, 0.4)].map(([a, b]) => spot('gate', a, b, 2.4, g)),
+    ),
     ...(t.id === 't2'
       ? [
           spot('taxi', TAXI_STAND.a - 1, TAXI_STAND.b, 3),

@@ -416,7 +416,7 @@ export function drawBoards(t: Terminal, skyMs: number, held: string | null): Sha
     const [sa, sb] = atGate(g, -0.4, SCREEN_SIDE);
     if (one === undefined) {
       const whose = planeOf(t, g) ?? airlinesOf(t.id)[0];
-      if (whose !== undefined) label(shape, whose.name.toUpperCase(), sa, SCREEN_Y + 0.95, sb, 0.3, back);
+      if (whose !== undefined) label(shape, whose.name.toUpperCase(), sa, SCREEN_Y + 0.95, sb, 0.26, back);
       label(shape, 'NO DEPARTURES', sa, SCREEN_Y + 0.45, sb, 0.22, back, 0x7d868c);
       continue;
     }

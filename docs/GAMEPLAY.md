@@ -2433,9 +2433,15 @@ cannot disagree. All five halls are walked in and out of like any room.
 3. **Bag on the belt.** The first time you unpack it, after that it goes through by itself.
 4. **The arch**, then the signs to your gate. Running through it uncleared is one star, once a visit.
 5. **The gate.** The plane waits for whoever has a seat on it. Show the pass, and walk down the bridge.
-   Nobody boards with stars.
+   Nobody boards with stars. The desk and the scanner by the door both take it.
 6. **The aircraft door** (`airport/escape.ts`): black, three lines and `Go home`, which puts you at your saved
    home, or in the Mission, or in Online Mode in the city. The ticket is used up before the first line shows.
+
+**Who is there.** Seven travellers of the cast (`airport/crowd.ts`) come in, queue, go through security and
+board, over and over, at whichever gate leaves next. Everybody else (`airport/passengers.ts`), 40 to 100 to a
+terminal, is drawn like the visitors of the wharf: on the benches, at the counters and the glass, reading the
+board, up and down the piers. They sit in the same places every time, and only the terminal you are at has any.
+Staff and people in a line leave the button to the counter next to them.
 
 A bar only ever shuts on people outside it, so nobody is locked in. Walking out of the hall starts security
 again; the ticket stays, over a reload too, in the mode it was paid in. In the Neighborhood story the desks
