@@ -167,11 +167,12 @@ float cityArrow(vec2 p, float turn, vec2 w) {
 /*
  * One carriageway. 'across' is from its middle, 'half_' to the kerb, 'mouth' how far it is still to
  * the junction (below 0 inside it), and 'ahead' is 'across' with the lane that is driving towards
- * that junction on its positive side. 'kerb' is 0 where the kerb has turned away.
+ * that junction on its positive side. 'kerb' is 0 where the kerb has turned away, and 'beside' is
+ * what the traffic leaves free at the side: more than a row of parked cars, and somebody else paints it.
  */
 void cityCarriageway(
   inout vec3 colour, float across, float along, float half_, float mouth, float ahead,
-  float kerb, float divided, vec2 w, vec2 at, float px
+  float kerb, float divided, float beside, vec2 w, vec2 at, float px
 ) {
   colour = cityAsphalt(at, px);
   float edge = half_ - abs(across);
@@ -179,7 +180,7 @@ void cityCarriageway(
   float open = band(mouth, 0.0, 1e4, w.y);
   float worn = 0.62 + 0.38 * cityNoise(at * 4.0) * (1.0 - smoothstep(0.1, 0.5, px)) + 0.19 * smoothstep(0.1, 0.5, px);
   // Tyres polish two tracks a lane, and what they do not sweep gathers along the kerb.
-  float lane = half_ > 4.2 ? (half_ - 2.3) * 0.5 : half_ * 0.45;
+  float lane = half_ > 4.2 ? (half_ - beside) * 0.5 : half_ * 0.45;
   float track = abs(abs(abs(across) - lane) - 0.72);
   colour *= 1.0 + open * (0.13 * (1.0 - smoothstep(0.1, 0.5, track)) - 0.12 * (1.0 - smoothstep(0.2, 1.6, edge)));
 
@@ -222,7 +223,7 @@ void cityCarriageway(
     paint = max(paint, max(
       stripes(along, 6.2, 0.1, w.y) * band(abs(across), tee, tee + 0.5, w.x),
       stripes(along, 6.2, 0.7, w.y) * band(abs(across), tee - 0.05, tee + 0.05, w.x)
-    ) * band(mouth, 9.0, 1e4, w.y) * 0.8);
+    ) * band(mouth, 9.0, 1e4, w.y) * 0.8 * step(beside, 3.0));
     if (divided > 0.5) {
       paint = max(paint, clear_ * stripes(along, 12.0, 3.0, w.y) * band(across, -0.06, 0.06, w.x));
     } else {

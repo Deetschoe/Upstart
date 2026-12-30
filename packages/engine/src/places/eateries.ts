@@ -1,12 +1,12 @@
 /**
- * The two shops of Valencia Street that have a room behind them.
+ * The shops round Valencia Street that have a room behind them.
  *
  * Their fronts are drawn with the rest of the street (`valencia/shopfront.ts`), so what is known
  * here is only where the door is: in the city's own metres, checked by the test against the
  * houses the street is laid out with.
  */
 
-export type EateryId = 'arizmendi' | 'dumpling-story';
+export type EateryId = 'arizmendi' | 'dumpling-story' | 'garden-creamery';
 
 interface Foot {
   readonly x: number;
@@ -31,6 +31,11 @@ export const EATERIES: readonly {
     id: 'dumpling-story',
     name: 'Dumpling Story',
     foot: Object.freeze({ x: -227.02, z: 1888.83, headingRad: 1.648 }),
+  }),
+  Object.freeze({
+    id: 'garden-creamery',
+    name: 'Garden Creamery',
+    foot: Object.freeze({ x: -107.65, z: 2254.23, headingRad: 0.077 }),
   }),
 ]);
 

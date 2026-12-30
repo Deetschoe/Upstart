@@ -16,6 +16,8 @@ export interface Ware extends Listing {
   readonly art?: Drawing;
   /** The one that buys an afternoon at a table. See `laptop-rule.ts`. */
   readonly latte?: true;
+  /** Handed over and eaten on the spot. It is never in the bag. */
+  readonly eatenHere?: true;
 }
 
 /** On every café's menu, at the same price everywhere. */

@@ -6,8 +6,10 @@
  */
 
 import type { ItemKind } from '../gameplay/inventory.js';
+import type { Scoop } from '../places/eateries/flavours.js';
 import type { SushiKind } from '../places/sushi/kinds.js';
 import { FOOD_SHAPES, type Baked } from './food-art.js';
+import { SCOOP_SHAPES } from './scoop-art.js';
 import { SUSHI_SHAPES } from './sushi-art.js';
 
 const INK = '#1a2130';
@@ -27,10 +29,11 @@ export const ITEM_TINT: Readonly<Record<ItemKind, string>> = Object.freeze({
  * Food is one thing in the bag, but nobody sells a bun with a picture of a burrito on it. The phone
  * is on the bar and never in the bag.
  */
-export type Drawing = ItemKind | SushiKind | 'bun' | 'toast' | 'chips' | 'phone' | Baked;
+export type Drawing = ItemKind | SushiKind | 'bun' | 'toast' | 'chips' | 'phone' | Baked | Scoop;
 
 const SHAPES: Readonly<Record<Drawing, string>> = Object.freeze({
   ...SUSHI_SHAPES,
+  ...SCOOP_SHAPES,
   food:
     '<g transform="rotate(-38 24 24)"><rect x="6" y="15" width="36" height="18" rx="9" fill="#e9c48c"/>' +
     '<path d="M33 15h0a9 9 0 0 1 0 18h-3V15z" fill="#f4dcae"/><circle cx="37" cy="21" r="2" fill="#5ea24c"/>' +

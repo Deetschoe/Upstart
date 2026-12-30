@@ -11,6 +11,7 @@
 import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
 
 import { ART_UV, backUv, BLANK, hangUv, MURAL_UV, partOf, signUv } from './page.js';
+import { round } from './round.js';
 import type { Awning, Shop } from './shops.js';
 
 /** How far the windows stand out of the wall. */
@@ -74,7 +75,13 @@ function shareOf(hex: number): number {
   return 1 - 0.68 * Math.max(0, Math.min(1, (light - 90) / 140));
 }
 /** Rooms with white walls. */
-const PALE_ROOMS: ReadonlySet<Shop['goods']> = new Set(['icecream', 'bikes', 'eyewear', 'shoes']);
+const PALE_ROOMS: ReadonlySet<Shop['goods']> = new Set([
+  'icecream',
+  'bikes',
+  'eyewear',
+  'scoops',
+  'shoes',
+]);
 
 /**
  * @param isHung The door is hung by the room behind it, which also shows what is through it.
@@ -146,6 +153,7 @@ export function buildFront(
   if (shop.hangs) hanging(b, shop, wide, shine);
   if (shop.goods === 'pirate') above(b, wide, upTo);
   if (shop.goods === 'film') tiles(b, windows);
+  if (shop.goods === 'scoops') round(b, shop, wide, { paint, picture }, shine, picture(back));
   if (shop.gables === true) gables(b, wide, upTo);
   b.flush = false;
   return lit;

@@ -188,6 +188,9 @@ between them, `flat.ts` and `bathroom.ts` furnish it, and `view.ts` is what the 
 `work-hours.ts`, because the rules, the offices and the laptop all ask.
 Where the city model's last streets stop short of it, `sfMission` in `render/sf-ground-shader.ts` paints the
 missing road and pavement on the model's own land, and `BARE` in `plan.ts` lists the frontages it left empty.
+How Valencia is divided, lane, green lane, buffer and parking, is `DIVISION` in `render/bikeway.ts`, which also
+paints it: in the material of the road, not as geometry on top. The traffic, the riders, the parklets and the
+spaces in `district/bays.ts` read the same numbers, and cars left at that kerb stand in those spaces.
 `yardsOf` in `plan.ts` says what lies behind the houses: `mesh.ts` lays one patch of ground for each garden, and
 puts floors, sheds and trees on it only close by.
 
@@ -196,8 +199,15 @@ in the street, from OpenStreetMap and the city's register of businesses; `fronta
 stands on. `shopfront.ts` builds the fronts, one mesh for each two blocks, and `goods.ts` a window full of what
 is sold, only for the few that are close. No sign copies one: the lettering is `lettering.ts`. Everybody
 out there is one mesh, `folk.ts`, written piece by piece as they move; `scenes.ts` says who does what and when.
-All of it is painted with the shared `sights` material. The two rooms are in `places/eateries/`, and
+All of it is painted with the shared `sights` material. The rooms are in `places/eateries/`, and
 `valencia/indoors.ts` is who works and sits in them.
+
+**Garden Creamery is always full.** It stands at 20th and Lexington, so its front goes round the corner
+(`valencia/round.ts`). `valencia/queue.ts` is a line that never ends and may bend: only where everybody is, and
+nothing about how they look. `creamery.ts` runs it on the pavement and `scoops-room.ts` in the room. The line
+outside is a scene with `isOn: () => true`, in the crowd's own mesh, seen from Valencia. A ware with `eatenHere`
+is never in the bag: it goes to the hand (`places/eateries/cone.ts`). The flavours are one list, `flavours.ts`;
+the case, the menu, the icons and the cones in the street are all coloured from it.
 
 A layer that puts something down in the road for a while marks it `isSetDown` in `collectMovers`. Traffic goes
 round that at once, and does not wait for it as it does for somebody on foot.

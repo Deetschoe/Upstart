@@ -10,10 +10,11 @@ import type { Brush } from '../places/sheet.js';
 import { uvOf, type Picture } from '../sights/picture.js';
 import type { Uv } from '../sights/scene.js';
 
-import { BACKDROPS, backdropOf } from './backdrops.js';
+import { BACKDROPS, backdropOf, SCOOPS } from './backdrops.js';
 import { drawIcon } from './icons.js';
 import { css, letter } from './lettering.js';
-import { SHOPS, type Goods, type Shop } from './shops.js';
+import { drawPolaroids } from './polaroids.js';
+import { CREAMERY, SHOPS, type Goods, type Shop } from './shops.js';
 import { drawArtwork, drawBoard, drawCover, drawMural, drawPatch, drawPoster, drawRecord, drawSpines } from './prints.js'; // prettier-ignore
 
 /** Fine enough to read a name from the kerb. */
@@ -31,6 +32,13 @@ const MURAL = Object.freeze({ x: 608, y: 680, w: 256, h: 120 });
 const ART = Object.freeze({ x: 864, y: 680, w: 128, h: 96 });
 /** Sewn on an orange suit: nobody's space agency. */
 const PATCH = Object.freeze({ side: 64, x: 0, y: 820 });
+/** The shop round the corner has its own corner of the page: the rows above are full. */
+const CORNER = Object.freeze({
+  sign: Object.freeze({ x: 256, y: 804, w: 256, h: 32 }),
+  hang: Object.freeze({ x: 520, y: 804, w: 56, h: 56 }),
+  back: Object.freeze({ x: 256, y: 840, w: 128, h: 80 }),
+  dogs: Object.freeze({ x: 400, y: 864, w: 256, h: 96 }),
+});
 const WHITE = Object.freeze({ x: 1000, y: 1000, w: 16, h: 16 });
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -69,9 +77,14 @@ const recordBox = (n: number): Box =>
 
 /** A corner of the canvas that is left blank: for whatever is only paint. */
 export const BLANK: Uv = uvIn(WHITE);
-export const signUv = (shop: Shop): Uv => uvIn(signBox(SHOPS.indexOf(shop)));
-export const hangUv = (shop: Shop): Uv => uvIn(hangBox(SHOPS.indexOf(shop)));
-export const backUv = (goods: Goods): Uv => uvIn(backBox(backdropOf(goods)));
+export const signUv = (shop: Shop): Uv =>
+  uvIn(shop === CREAMERY ? CORNER.sign : signBox(SHOPS.indexOf(shop)));
+export const hangUv = (shop: Shop): Uv =>
+  uvIn(shop === CREAMERY ? CORNER.hang : hangBox(SHOPS.indexOf(shop)));
+export const backUv = (goods: Goods): Uv =>
+  uvIn(goods === 'scoops' ? CORNER.back : backBox(backdropOf(goods)));
+/** Everybody's dog who ever stood in that line. */
+export const DOGS_UV: Uv = uvIn(CORNER.dogs);
 export const coverUv = (n: number): Uv => uvIn(coverBox(n));
 export const recordUv = (n: number): Uv => uvIn(recordBox(n));
 export const posterUv = (n: number): Uv => uvIn(inRow(POSTER, POSTER.count, n));
@@ -112,18 +125,22 @@ export function* paintPage(picture: Picture): Generator<undefined, void> {
       paint(c, w, h);
     });
   };
-  for (const [n, shop] of SHOPS.entries()) {
-    draw(signBox(n), (c, w, tall) => {
+  const signs = SHOPS.map((shop, n) => ({ shop, sign: signBox(n), hang: hangBox(n) }));
+  for (const { shop, sign, hang } of [...signs, { shop: CREAMERY, ...CORNER }]) {
+    draw(sign, (c, w, tall) => {
       c.fillStyle = css(shop.sign.ground);
       c.fillRect(0, 0, w, tall);
       letter(c, shop.name, shop.sign.hand, css(shop.sign.ink), w, tall);
     });
     yield;
-    draw(hangBox(n), (c, side) => {
+    draw(hang, (c, side) => {
       drawIcon(c, shop.goods, css(shop.sign.ink), css(shop.sign.ground), side);
     });
     yield;
   }
+  draw(CORNER.back, SCOOPS);
+  draw(CORNER.dogs, drawPolaroids);
+  yield;
   for (const [n, paint] of BACKDROPS.entries()) {
     draw(backBox(n), paint);
     yield;

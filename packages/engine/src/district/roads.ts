@@ -6,7 +6,7 @@ import type { RoadLine } from '../runtime/world-layer.js';
 import { ALLEY, BAKE_SHIFT, CROSSINGS, STRETCHES, toWorld, type Street } from './plan.js';
 import { PATHS } from './park-plan.js';
 
-const LANE_M = 3.5;
+export const LANE_M = 3.5;
 /** A carriageway of Dolores is one wide lane, and the grass is between the two. */
 const DOLORES_LANE_M = 13;
 const SPEED_MPS = 10;

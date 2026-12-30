@@ -67,7 +67,7 @@ export interface Folk {
   dispose(): void;
 }
 
-/** Corners there is room for: some three dozen people. */
+/** Corners there is room for on the street: some two dozen people. */
 const MOST_CORNERS = 80_000;
 const NEAR_M = 14;
 const FAR_M = 34;
@@ -127,14 +127,18 @@ const root = turn();
 const chest = turn();
 const joint = turn();
 
-/** @param shift Where the city's metres are drawn, beside the baked blocks. */
+/**
+ * @param shift Where the city's metres are drawn, beside the baked blocks.
+ * @param mostCorners Room for so many: about three thousand for each of them.
+ */
 export function createFolk(
   material: Material,
   shift: { readonly x: number; readonly z: number },
+  mostCorners = MOST_CORNERS,
 ): Folk {
   const geometry = new BufferGeometry();
   const attribute = (size: number): BufferAttribute =>
-    new BufferAttribute(new Float32Array(MOST_CORNERS * size), size);
+    new BufferAttribute(new Float32Array(mostCorners * size), size);
   const position = attribute(3).setUsage(DynamicDrawUsage);
   const colour = attribute(3);
   const uv = attribute(2);
@@ -147,7 +151,7 @@ export function createFolk(
   geometry.setAttribute('normal', normal);
   // First whoever is out of the picture with a shadow that may be in it, then who has both, then
   // who is only seen. So either is one piece of this.
-  const order = new BufferAttribute(new Uint32Array(MOST_CORNERS), 1).setUsage(DynamicDrawUsage);
+  const order = new BufferAttribute(new Uint32Array(mostCorners), 1).setUsage(DynamicDrawUsage);
   geometry.setIndex(order);
   geometry.setDrawRange(0, 0);
   geometry.boundingSphere = new Sphere(new Vector3(), 1);
@@ -160,7 +164,7 @@ export function createFolk(
   mesh.onBeforeShadow = () => { geometry.setDrawRange(0, shaded); }; // prettier-ignore
   mesh.onAfterShadow = () => { geometry.setDrawRange(first, drawn - first); }; // prettier-ignore
   let tick = 0;
-  let lowest = MOST_CORNERS;
+  let lowest = mostCorners;
   let highest = 0;
   /** Where the mesh stands, in the city's metres. */
   let [ox, oy, oz] = [0, 0, 0];
@@ -315,7 +319,7 @@ export function createFolk(
         if (next === undefined || next.from - from >= need) break;
         from = next.from + next.figure.position.length / 3;
       }
-      if (from + need > MOST_CORNERS) return null;
+      if (from + need > mostCorners) return null;
       const actor: Actor = { x: 0, y: 0, z: 0, yawRad: 0, size, pose: straight(), isShown: false };
       const slot: Slot = { actor, figure, from, wasShown: false, hasShade: false, isSeen: true };
       slots.splice(at, 0, slot);
@@ -383,7 +387,7 @@ export function createFolk(
       position.clearUpdateRanges();
       position.addUpdateRange(lowest * 3, (highest - lowest) * 3);
       position.needsUpdate = true;
-      lowest = MOST_CORNERS;
+      lowest = mostCorners;
       highest = 0;
       fit();
     },

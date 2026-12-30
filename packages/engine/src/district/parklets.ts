@@ -5,6 +5,7 @@
 
 import { hash2 } from '../airport/hash.js';
 import { SKIN, type Plan, type Shape } from '../airport/shape.js';
+import { DIVISION } from '../render/bikeway.js';
 import type { Blocker } from '../world/blockers.js';
 
 import { CROSSINGS, lotsOf, toWorld, TURN_RAD, VALENCIA, VALENCIA_U } from './plan.js';
@@ -20,11 +21,13 @@ export interface Parklet {
 
 const LONG_M = 7.6;
 /** From the middle of the road. The bike lane stays open and a passing car clears the planters. */
-const INNER_M = 5.15;
+const INNER_M = DIVISION.parkM + 0.05;
 const OUTER_M = VALENCIA.half;
 const DEEP_M = OUTER_M - INNER_M;
 const PLANTER_M = 0.42;
 const HIGH_M = 0.82;
+/** The row of tables, with room to walk behind it. */
+export const PARKLET_TABLE_M = INNER_M + PLANTER_M + 0.95;
 /** The green paint of the bike lane and whoever waits at the light want this much. */
 const CORNER_M = 26;
 const APART_M = 34;
@@ -129,7 +132,7 @@ export function drawParklet(
       );
     }
   }
-  const inner = VALENCIA_U + side * (INNER_M + PLANTER_M + 0.95);
+  const inner = VALENCIA_U + side * PARKLET_TABLE_M;
   for (const off of [-1.9, 0.2, 2.1]) {
     put(inner, v + off, 0, 0.08, 0.72, 0.08, DARK);
     put(inner, v + off, 0.7, 0.68, 0.05, 0.68, WOOD, true);

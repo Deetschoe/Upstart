@@ -1,6 +1,7 @@
 /**
- * What goes on in the two rooms of the street: bakers at their bench, dumplings being folded, the
- * steam over everything, and food that is eaten where it was bought.
+ * What goes on in the rooms of the street: bakers at their bench, dumplings being folded, the
+ * steam over everything, and food that is eaten where it was bought. The ice cream shop, where
+ * it is mostly people, is `scoops-room.ts`.
  *
  * The walls, the counters and who stands at them are `places/eateries/`. This is only what moves.
  * Everything in here is in the room's own metres, with the door at nought.
@@ -23,6 +24,7 @@ import { figureOf, buildFigure, type Clothes, type Figure } from './folk-shapes.
 import { createFolk, type Actor, type Folk } from './folk.js';
 import { paint } from './shopfront.js';
 import { everySo, reach, smooth, stand } from './poses.js';
+import { scoops } from './scoops-room.js';
 import { createSteam, type Steam } from './steam.js';
 
 /** Where every room is, as in `places-layer.ts`. */
@@ -54,8 +56,8 @@ export interface Indoors {
   dispose(): void;
 }
 
-/** One of the two rooms, while somebody is in it. */
-interface Room {
+/** One of the rooms, while somebody is in it. */
+export interface Room {
   step(now: IndoorsNow, x: number, z: number): void;
   prompt(): string | null;
   interact(): boolean;
@@ -121,8 +123,11 @@ const built = (make: (b: PlaceBuilder) => void): BufferGeometry => {
 const cornersOf = (geometry: BufferGeometry): number =>
   geometry.index?.count ?? geometry.getAttribute('position').count;
 
-/** What both rooms work with. Stands at the origin of the room it is in. */
-class Kitchen {
+/** The fullest room is the ice cream shop. */
+const MOST_CORNERS = 100_000;
+
+/** What every room works with. Stands at the origin of the room it is in. */
+export class Kitchen {
   readonly steam: Steam;
   private readonly folk: Folk;
   private readonly actors: Actor[] = [];
@@ -135,7 +140,7 @@ class Kitchen {
     readonly at: { readonly x: number; readonly y: number; readonly z: number },
   ) {
     const { budget, materials } = host;
-    this.folk = createFolk(materials.get('sights'), { x: 0, z: 0 });
+    this.folk = createFolk(materials.get('sights'), { x: 0, z: 0 }, MOST_CORNERS);
     this.folk.mesh.receiveShadow = false;
     budget.addMergedStatic('eatery-folk', this.folk.mesh, 'who works in the kitchen');
     this.steam = createSteam(materials.get('tyre-smoke'), 'eatery-steam');
@@ -148,7 +153,7 @@ class Kitchen {
 
   add(figure: Figure, x: number, y: number, z: number, yawRad: number, size = 1): Actor {
     const actor = this.folk.add(figure, size);
-    if (actor === null) throw new Error('No room in a kitchen of four.');
+    if (actor === null) throw new Error('No room in the kitchen for one more.');
     this.actors.push(actor);
     actor.yawRad = yawRad;
     actor.isShown = true;
@@ -446,6 +451,12 @@ function dumplings(kitchen: Kitchen): Room {
   };
 }
 
+const ROOMS: Readonly<Record<EateryId, (kitchen: Kitchen) => Room>> = Object.freeze({
+  arizmendi: bakery,
+  'dumpling-story': dumplings,
+  'garden-creamery': scoops,
+});
+
 export function createIndoors(host: WorldHost): Indoors {
   let open: { readonly id: EateryId; readonly kitchen: Kitchen; readonly room: Room } | null = null;
 
@@ -465,7 +476,7 @@ export function createIndoors(host: WorldHost): Indoors {
         const door = DOORS.find((one) => one.id === id);
         if (door === undefined) return;
         const kitchen = new Kitchen(host, { x: door.x, y: ROOM_Y, z: door.z });
-        open = { id, kitchen, room: id === 'arizmendi' ? bakery(kitchen) : dumplings(kitchen) };
+        open = { id, kitchen, room: ROOMS[id](kitchen) };
       }
       const { kitchen } = open;
       open.room.step(now, now.x - kitchen.at.x, now.z - kitchen.at.z);

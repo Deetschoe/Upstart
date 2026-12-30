@@ -26,6 +26,8 @@ const DRESSED_M = 40;
 const UNDRESSED_M = 50;
 const MOST_DRESSED = 6;
 const RELIGHT_S = 0.5;
+/** The corner of Lexington is the farthest east that a shop of ours stands. */
+const SHOPS_TO_U = 125;
 /** Of a frame, for putting things up. */
 const BUILD_MS = 1.4;
 const HURRY_MS = 5;
@@ -151,7 +153,7 @@ export function createShopRow(
       lookS -= now.deltaS;
       if (job === null && lookS <= 0) {
         lookS = 0.3;
-        const next = Math.abs(toPlan(now.x, now.z)[0]) < 60 ? choose(now.x, now.z) : null;
+        const next = Math.abs(toPlan(now.x, now.z)[0]) < SHOPS_TO_U ? choose(now.x, now.z) : null;
         if (next !== null) job = { work: putIn(next), of: next };
       }
       const until = performance.now() + (now.held ? HURRY_MS : BUILD_MS);

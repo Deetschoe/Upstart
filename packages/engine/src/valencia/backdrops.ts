@@ -140,8 +140,37 @@ const ROOMS: readonly (readonly [readonly Goods[], Paint])[] = Object.freeze([
   [['bread', 'sandwiches', 'chocolate'], room(4, { wall: '#ecd9b2', floor: '#a7794e', lamp: WARM, shelf: '#8c6239', rows: 3, counter: '#e8dfcb',
     things: ['#b06a2c', '#c98a44', '#8f4f22', '#dca85e', '#a65f2a'],
     extra: (c, w, h) => { someone(c, w * 0.62, h * 0.43, '#a56b45', '#f4f0e6', '#2a201c'); } })],
-  [['tacos', 'burritos', 'curry', 'pizza', 'dumplings'], room(5, { wall: '#a5492f', floor: '#5a3524', lamp: '#ffd88a', shelf: '#4a2c1e', rows: 1,
+  [['tacos', 'burritos', 'biryani', 'pizza', 'dumplings'], room(5, { wall: '#a5492f', floor: '#5a3524', lamp: '#ffd88a', shelf: '#4a2c1e', rows: 1,
     things: ['#e9b63c', '#2f7f6a', '#efe6cf', '#d9713a'], extra: tables })],
+  // Green tiles and steel, with the big pan at the back.
+  [['dosa'], room(15, { wall: '#f3dfae', floor: '#6d4a34', lamp: '#ffe2a0', shelf: '#b9c0c2', rows: 1,
+    things: ['#c9ced2', '#d8a63c', '#e8ecec', '#c9ced2'],
+    extra: (c, w, h) => {
+      for (let x = 0; x < w; x += 8) for (const y of [0.47, 0.55]) fill(c, (x / 8) % 2 === 0 ? '#2f7a48' : '#3d8f57', x, h * y, 7.4, h * 0.074);
+      fill(c, '#9aa2a6', w * 0.3, h * 0.62, w * 0.4, h * 0.2);
+      fill(c, '#26282b', w * 0.32, h * 0.6, w * 0.36, h * 0.03);
+      disc(c, '#e6ab52', w * 0.44, h * 0.6, 9, 0.22);
+      someone(c, w * 0.56, h * 0.42, '#7d4a2c', '#f6f1e2', '#17120f');
+      tables(c, w, h);
+    } })],
+  // Dark plum, with brass lamps and long curtains.
+  [['curry'], room(16, { wall: '#7a2a55', floor: '#3c1c26', lamp: '#ffc86a', shelf: '#e0ae52', rows: 1,
+    things: ['#1f9aa0', '#d8a63c', '#d43f6a', '#e8dcc0'],
+    extra: (c, w, h) => {
+      for (const x of [0, w - 15]) for (let n = 0; n < 3; n += 1) fill(c, n % 2 === 0 ? '#1f7a80' : '#2b959b', x + n * 5, 0, 5, h * 0.82);
+      for (const x of [0.33, 0.67]) {
+        c.fillStyle = '#e0ae52';
+        c.beginPath();
+        c.arc(w * x, h * 0.48, 9.5, Math.PI, 0);
+        c.fill();
+        c.fillStyle = '#4a1238';
+        c.beginPath();
+        c.arc(w * x, h * 0.48, 7.8, Math.PI, 0);
+        c.fill();
+        fill(c, '#4a1238', w * x - 7.8, h * 0.48, 15.6, h * 0.12);
+      }
+      tables(c, w, h);
+    } })],
   [['clothes', 'shoes', 'bags'], room(6, { wall: '#d8d0c2', floor: '#a58f74', lamp: '#fff3d6', shelf: '#6c6258', rows: 1,
     things: ['#b8412f', '#37508c', '#e0b13c', '#efe6d3', '#7a3b5e'],
     extra: rail(['#b8412f', '#2f6f6a', '#e0b13c', '#37508c', '#7a3b5e', '#efe6d3', '#d9713a', '#33383d']) })],
@@ -170,6 +199,24 @@ const ROOMS: readonly (readonly [readonly Goods[], Paint])[] = Object.freeze([
     things: ['#d1432f', '#f0c445', '#3f7d44', '#e07a2a', '#f4f1e8', '#37508c'] })],
   [['music', 'stage'], curtain('#7c1f2c', 'rgba(255,220,150,0.55)')],
 ] as const); // prettier-ignore
+
+/** Behind the windows of the ice cream on the corner, and always somebody at the case. */
+export const SCOOPS: Paint = room(17, { wall: '#ffd9d2', floor: '#e9b9a0', lamp: '#fff6df', shelf: '#ffffff', rows: 1, counter: '#fff4e4',
+  things: ['#3f7d4b', '#f6d36b', '#8e6bbf', '#ffffff', '#e04b60'],
+  extra: (c, w, h) => {
+    ['#8e6bbf', '#f4e3b2', '#6f6a68', '#a9c97a', '#f29a4a', '#caa27a', '#ffffff', '#e77c8e'].forEach((scoop, n) => { disc(c, scoop, w * 0.24 + n * 9.4, h * 0.62, 4.4, 0.6); });
+    // The picture is drawn out over the whole front, so they are thin here to be people there.
+    const slim = (x: number, y: number, skin: string, coat: string, hair: string, size: number): void => {
+      c.save();
+      c.translate(x, 0);
+      c.scale(0.5, 1);
+      someone(c, 0, y, skin, coat, hair, size);
+      c.restore();
+    };
+    slim(w * 0.36, h * 0.44, '#c98f66', '#e04b60', '#16110f', 0.95);
+    slim(w * 0.64, h * 0.44, '#8d5636', '#e04b60', '#1c1614', 0.95);
+    [['#7a4d33', '#4d8fc7'], ['#e3b088', '#f0c445'], ['#a86f48', '#3f7d4b'], ['#e8c4a2', '#2b2f33'], ['#6e3f28', '#e9e6dc'], ['#d9a27a', '#7d5ba6'], ['#8d5636', '#e88f4a']].forEach(([skin, coat], n) => { slim(w * (0.07 + n * 0.143), h * (0.56 + (n % 3) * 0.02), skin ?? '#a86f48', coat ?? '#2b2f33', n % 2 === 0 ? '#231a16' : '#5a3a24', 1.05); });
+  } }); // prettier-ignore
 
 export const BACKDROPS: readonly Paint[] = Object.freeze(ROOMS.map(([, paint]) => paint));
 export const backdropOf = (goods: Goods): number =>

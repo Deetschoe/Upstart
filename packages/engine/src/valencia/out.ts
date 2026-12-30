@@ -7,6 +7,7 @@ import type { Blocker } from '../world/blockers.js';
 import { Onlooker } from '../world/sf-near.js';
 
 import type { Actor } from './folk.js';
+import { creamery } from './creamery.js';
 import { createFolk, type Folk } from './folk.js';
 import { createRiders } from './riders.js';
 import { scenesOf } from './scenes.js';
@@ -15,7 +16,8 @@ import { stargazerOf } from './stargazer.js';
 import { createStrings } from './strings.js';
 
 const SEEN_M = 70;
-const LOST_M = 84;
+/** Further off than where they were seen first, or they would come and go with every step. */
+const LOST_M = 14;
 /** Nobody gets up and vanishes with the player looking on. */
 const UNSEEN_M = 34;
 /** How much nearer somebody has to be to be given the room of somebody else. */
@@ -36,6 +38,11 @@ export interface Out {
   movers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   dispose(): void;
 }
+
+/** Room for the longest line there is, with everybody who already has their ice cream. */
+export const CROWD_CORNERS = 120_000;
+
+const seenOf = ({ seenM }: Scene): number => seenM ?? SEEN_M;
 
 interface Open {
   readonly stage: Stage;
@@ -67,15 +74,15 @@ export function createOut(
   const strings = createStrings(material, place, shift);
   budget.addMergedStatic('valencia-strings', strings.mesh, 'the lamps over the parklets');
 
-  const scenes = [...scenesOf(place), stargazerOf(host)].filter(({ u, v }) =>
+  const scenes = [...scenesOf(place), stargazerOf(host), creamery(shift)].filter(({ u, v }) =>
     place.isHere(...toWorld(u, v)),
   );
   const open = new Map<Scene, Open>();
   const stageOf = (): Stage => new Stage(folk, place, host);
   function crowdStage(): Stage {
     if (crowd === null) {
-      crowd = createFolk(material, shift);
-      hang('valencia-crowd', crowd, 'the line at the telescope');
+      crowd = createFolk(material, shift, CROWD_CORNERS);
+      hang('valencia-crowd', crowd, 'a whole line of people');
     }
     return new Stage(crowd, place, host);
   }
@@ -98,7 +105,7 @@ export function createOut(
     one.playing?.close?.();
     one.stage.clear();
     open.delete(scene);
-    if (scene.isCrowd === true) sendCrowdHome();
+    if (scene.isCrowd === true && ![...open.keys()].some(({ isCrowd }) => isCrowd)) sendCrowdHome();
   }
 
   /**
@@ -124,11 +131,11 @@ export function createOut(
   function choose({ u, v, minutes }: Now): void {
     const away = (scene: Scene): number => Math.hypot(scene.u - u, scene.v - v);
     for (const scene of open.keys()) {
-      if (away(scene) > (scene.isOn(minutes) ? LOST_M : UNSEEN_M)) close(scene);
+      if (away(scene) > (scene.isOn(minutes) ? seenOf(scene) + LOST_M : UNSEEN_M)) close(scene);
     }
     let best: Scene | null = null;
     for (const scene of scenes) {
-      if (open.has(scene) || away(scene) > SEEN_M || !scene.isOn(minutes)) continue;
+      if (open.has(scene) || away(scene) > seenOf(scene) || !scene.isOn(minutes)) continue;
       if (best === null || away(scene) < away(best)) best = scene;
     }
     if (best === null || !makeRoom(best, away)) return;

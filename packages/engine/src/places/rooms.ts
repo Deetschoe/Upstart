@@ -26,6 +26,9 @@ export async function loadPlan(id: PlaceId): Promise<RoomPlan | null> {
   if (id === 'dumpling-story') {
     return (await import('./eateries/dumpling-story.js')).DUMPLING_STORY;
   }
+  if (id === 'garden-creamery') {
+    return (await import('./eateries/garden-creamery.js')).GARDEN_CREAMERY;
+  }
   return loadCafePlan(id);
 }
 

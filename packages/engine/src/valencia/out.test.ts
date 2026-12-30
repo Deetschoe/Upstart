@@ -5,7 +5,8 @@ import type { Place } from '../district/place.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 
 import { createFolk } from './folk.js';
-import { createOut } from './out.js';
+import { creamery } from './creamery.js';
+import { createOut, CROWD_CORNERS } from './out.js';
 import { scenesOf } from './scenes.js';
 import { Stage, type Now } from './stage.js';
 
@@ -33,7 +34,7 @@ function street(): {
         hung.delete(id);
       },
     },
-    mixer: { cue: () => true },
+    mixer: { cue: () => true, cueLoop: () => ({ stop: () => undefined }) },
   } as unknown as WorldHost;
   const place = {
     isHere: () => true,
@@ -57,13 +58,15 @@ afterEach(() => {
 describe('everybody out on the street', () => {
   it('finds each scene as much room as it takes, and no table is left half laid', () => {
     const { host, place } = street();
-    for (const scene of scenesOf(place)) {
-      const folk = createFolk(new MeshBasicMaterial(), { x: 0, z: 0 });
+    for (const scene of [...scenesOf(place), creamery({ x: 0, z: 0 })]) {
+      const room = scene.isCrowd === true ? CROWD_CORNERS : undefined;
+      const folk = createFolk(new MeshBasicMaterial(), { x: 0, z: 0 }, room);
       const stage = new Stage(folk, place, host);
       const work = scene.open(stage);
       while (work.next().done !== true);
       expect(stage.corners).toBeGreaterThan(0);
       expect(stage.corners).toBeLessThanOrEqual(scene.corners);
+      if (room !== undefined) expect(scene.corners).toBeLessThanOrEqual(room);
       folk.dispose();
     }
   });

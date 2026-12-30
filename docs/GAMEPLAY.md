@@ -1583,7 +1583,8 @@ behind the fade until the ground is there.
 
 ### Dolores Park and the edge of the Mission
 
-South of 17th, Valencia goes on to 24th: bike lanes, parklets, painted side walls, and some forty of the shops
+South of 17th, Valencia goes on to 24th: a green lane for bicycles each way with a hatched strip to the painted
+parking spaces, parklets, painted side walls, and some forty of the shops
 that are really there, each with its own front and its window full of what it sells. They light up in the evening
 and close at their own hours. People eat in the parklets under strings of lamps, somebody plays the guitar, dogs are
 walked, and in the morning there is a line outside the bakery. After two at night it is quiet. Dolores Street has palms down its middle, and between 18th, 20th, Dolores and Church is
@@ -2176,9 +2177,15 @@ and tickets spend it. Only a fine can take it below nothing: see _Being wanted_.
 | Down Round    | 16th, near the lane       | Clothes. What you own stays, `upstart.wardrobe` |
 | Raw Data      | Under Home, on Valencia   | Sushi, on a board and eaten with chopsticks     |
 
-Two shops on Valencia Street can be gone into as well, in Online Mode and Story Mode. **Arizmendi Bakery**, a bakery
+Three shops round Valencia Street can be gone into as well, in Online Mode and Story Mode. **Arizmendi Bakery**, a bakery
 its workers own, near 23rd, sells rolls, bread and the pizza of the day by the slice. **Dumpling Story**, near 18th, folds
 dumplings behind glass and brings them in a steamer to the table: lift the lid and eat them one at a time.
+**Garden Creamery**, at 20th and Lexington, is a small pink ice cream shop that is packed at every hour of the day and
+night. The line goes out of the door and round the corner, and it moves. You do not have to stand in it: walk up to
+the door and whoever is next waves you in. Pick one of 21 flavours, in a cone or a cup, and eat it as you walk.
+From Home it is left along Valencia to 20th and then right.
+
+Three Indian restaurants are on Valencia too, for looking at: Udupi Palace, Aditi and NTR Biryani.
 
 There are more cafés, in the Mission and in the city, each with its own room, people and menu.
 All of them sell the same **$6 latte**.

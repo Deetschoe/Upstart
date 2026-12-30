@@ -37,6 +37,8 @@ export interface Scene {
   readonly v: number;
   /** So many come for it that they are drawn by themselves. */
   readonly isCrowd?: boolean;
+  /** For something that is made out from further off than a table with two at it. */
+  readonly seenM?: number;
   /** The most corners its people and their things have, for whoever has to find them room. */
   readonly corners: number;
   isOn(minutes: number): boolean;

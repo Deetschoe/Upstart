@@ -233,11 +233,12 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
         const { along, out } = fromDoor(door, player.x, player.z);
         const comes =
           trades &&
-          player.alive &&
-          player.mode === 'onFoot' &&
-          !player.flying &&
-          out > -0.6 &&
-          Math.hypot(along, out) < OPENS_M;
+          (plan.front.propped === true ||
+            (player.alive &&
+              player.mode === 'onFoot' &&
+              !player.flying &&
+              out > -0.6 &&
+              Math.hypot(along, out) < OPENS_M));
         front.swungRad = swing(front.swungRad, comes, frame.held ? 0 : frame.deltaS);
         front.leaf.rotation.y = door.headingRad - front.swungRad;
         if (Math.abs(wanted - front.boost) > Math.max(0.1, front.boost * 0.1)) {

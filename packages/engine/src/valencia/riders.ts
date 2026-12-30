@@ -1,6 +1,7 @@
 /** People on bicycles in the lane that is painted for them, both ways, all day long. */
 
 import { hash2 } from '../airport/hash.js';
+import { BIKE_LANE_U } from '../render/bikeway.js';
 
 import { bikeOf } from './beasts.js';
 import { buildFigure, somebody } from './folk-shapes.js';
@@ -9,7 +10,7 @@ import { ride } from './poses.js';
 import { yawOf, type Now, type Stage } from './stage.js';
 
 /** From the middle of the road: between the traffic and the parked cars. */
-const LANE_U = 4.25;
+const LANE_U = BIKE_LANE_U;
 const FROM_V = -30;
 const TO_V = 1125;
 const RIDERS = 15;

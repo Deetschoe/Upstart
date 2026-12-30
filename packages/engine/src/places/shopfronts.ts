@@ -25,6 +25,8 @@ export interface FrontLook {
   readonly planters: boolean;
   /** Only the view through the doorway: the rest of the front is part of its street. */
   readonly bare?: true;
+  /** The door stands open all day, for a shop with a queue through it. */
+  readonly propped?: true;
 }
 
 interface Pictures {

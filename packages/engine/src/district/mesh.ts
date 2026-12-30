@@ -11,6 +11,7 @@ import { lineWidth } from '../airport/lettering.js';
 import { Shape, SKIN, type Lay, type Plan } from '../airport/shape.js';
 import { writeOn } from '../airport/signs.js';
 import { drawHome } from '../home/facade.js';
+import { MARK } from '../render/bikeway.js';
 
 import {
   ALLEY, CROSSINGS, inPark, REGION, STRETCHES, toPlan, toWorld, TURN_RAD, VALENCIA,
@@ -21,6 +22,7 @@ import { deckOf, drawParklet, parklets } from './parklets.js';
 import { rampOf, type House, type Place } from './place.js';
 import { palmTree, planeTree, streetTree } from './planting.js';
 import { nameOver } from './shop-names.js';
+import { CORNER_HEX, isCorner } from '../valencia/corner.js';
 import { isBeforeDoor, isTaken } from '../valencia/fronts.js';
 
 export const TILE_COLS = 3;
@@ -41,8 +43,6 @@ const YARDS: readonly number[] = Object.freeze([
   0x6b5e4b,
 ]);
 const FLOORS: readonly number[] = Object.freeze([0x9d978b, 0x8b6f52, 0xa89f8c, 0x8f8a80]);
-const PAINT = 0xe6e4da;
-const BIKE_GREEN = 0x3f8f63;
 const STEEL = 0x4b5054;
 const LAMP = 0xffe2ad;
 
@@ -86,6 +86,9 @@ function layOf(street: Street, at = street.at, half = street.half): Lay {
   return { x, z, dx: ux - ox, dz: uz - oz, half };
 }
 
+/** Valencia is divided for bicycles, and painted so. */
+const paintOf = (street: Street): number => (street === VALENCIA ? MARK : 0.5);
+
 export function* buildTile(place: Place, tile: number): Generator<void, TileGeometry> {
   const [x0, z0] = tileOrigin(tile);
   const far = new Shape(x0, 0, z0);
@@ -116,11 +119,20 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
   }
 
   /** Over our own ground, and over everybody else's where a street runs out on it. */
-  const lay = (shape: Shape, plan: Plan, hex: number, skin: number, how: Lay, over = 0): void => {
+  const lay = (
+    shape: Shape,
+    plan: Plan,
+    hex: number,
+    skin: number,
+    how: Lay,
+    over = 0,
+    seed = 0.5,
+  ): void => {
     for (const piece of place.cut(plan)) {
-      shape.drape(grid, piece, (z) => place.lift(z) + over, hex, skin, how);
+      shape.drape(grid, piece, (z) => place.lift(z) + over, hex, skin, how, seed);
     }
-    if (place.ramp !== null) shape.drape(place.ramp, rampOf(plan), () => over, hex, skin, how);
+    if (place.ramp !== null)
+      shape.drape(place.ramp, rampOf(plan), () => over, hex, skin, how, seed);
   };
 
   // --- Streets -----------------------------------------------------------------------------------
@@ -145,7 +157,15 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
     const cross = crossing === null ? {} : { crossAt: crossing.at, crossHalf: crossing.half };
     const { half, pave, median } = street;
     if (median === undefined) {
-      lay(far, across(-half, half), TAR, SKIN.road, { ...layOf(street), ...cross });
+      lay(
+        far,
+        across(-half, half),
+        TAR,
+        SKIN.road,
+        { ...layOf(street), ...cross },
+        0,
+        paintOf(street),
+      );
     } else {
       const lane = (half - median) / 2;
       for (const side of [-1, 1]) {
@@ -163,7 +183,6 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
       const a = side < 0 ? -half - pave : half;
       lay(far, across(a, a + pave, from + gapA, to - gapB), PAVING, SKIN.pavement, how);
     }
-    if (street.at === VALENCIA_U && street.axis === 'ns') bikeLanes(part, across);
     furnish(part);
   }
 
@@ -182,32 +201,6 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
     lay(far, across(-median, -median + 0.3, start, end), PAVING, SKIN.plain, how, 0.1);
     lay(far, across(median - 0.3, median, start, end), PAVING, SKIN.plain, how, 0.1);
     lay(far, across(-median + 0.3, median - 0.3, start, end), GRASS, SKIN.ground, how, 0.1);
-  }
-
-  /** Between the parked cars and the traffic, green where it meets a crossing. */
-  function bikeLanes(
-    part: Part,
-    across: (a: number, b: number, start: number, end: number) => Plan,
-  ): void {
-    const { street, from, to, crossing } = part;
-    const how = layOf(street);
-    const nearIsStart = crossing !== null && crossing.at < from;
-    const start = part.starts === null ? from : from + 5;
-    const end = part.ends === null ? to : to - 5;
-    for (const side of [-1, 1]) {
-      const band = (a: number, b: number): readonly [number, number] =>
-        side < 0 ? [-b, -a] : [a, b];
-      lay(near, across(...band(3.42, 3.56), start, end), PAINT, SKIN.plain, how, 0.02);
-      if (crossing === null) continue;
-      const [a, b] = nearIsStart ? [start, start + 13] : [end - 13, end];
-      lay(near, across(...band(3.62, 5), a, b), BIKE_GREEN, SKIN.plain, how, 0.02);
-      // Its other edge, and a dash of green now and then on the way to the next crossing.
-      lay(near, across(...band(5.04, 5.14), a, b), PAINT, SKIN.plain, how, 0.02);
-      for (let k = 1; k * 9 + 13 < end - start; k += 1) {
-        const at = nearIsStart ? start + 13 + k * 9 : end - 13 - k * 9;
-        lay(near, across(...band(3.62, 5), at - 1.5, at + 1.5), BIKE_GREEN, SKIN.plain, how, 0.02);
-      }
-    }
   }
 
   /** Lamps and trees along both kerbs. */
@@ -264,7 +257,15 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
     const { half: h, pave: p } = ns;
     const { half: k, pave: q } = ew;
     const plain = layOf(ns);
-    lay(far, oblong(ns.at - h, ns.at + h, ew.at - k, ew.at + k), TAR, SKIN.tar, plain);
+    lay(
+      far,
+      oblong(ns.at - h, ns.at + h, ew.at - k, ew.at + k),
+      TAR,
+      SKIN.tar,
+      plain,
+      0,
+      paintOf(ns),
+    );
     const alongNs = { ...plain, kerb: h };
     const alongEw = { ...layOf(ew), kerb: k };
     // Where a street ends against another, that one's pavement goes on past it.
@@ -402,7 +403,8 @@ const MURAL = 9;
 
 function walls(shape: Shape, house: House): void {
   const { lot, corners, baseY, topY, floorY } = house;
-  const { colour, seed, use } = lot;
+  const { seed, use } = lot;
+  const colour = isCorner(lot) ? CORNER_HEX : lot.colour;
   const [a, b, c, d] = corners;
   if (a === undefined || b === undefined || c === undefined || d === undefined) return;
   const face = use === 'shop' ? SKIN.shop : SKIN.home;
@@ -486,7 +488,8 @@ function bays(
   { lot, topY, floorY }: House,
   at: (along: number, out: number) => readonly [number, number],
 ): void {
-  const { seed, colour } = lot;
+  const { seed } = lot;
+  const colour = isCorner(lot) ? CORNER_HEX : lot.colour;
   const run = lot.wide;
   const top = topY - floorY;
   const parapet = Math.min(0.95, top * 0.2);
