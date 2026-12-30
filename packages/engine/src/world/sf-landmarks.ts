@@ -35,11 +35,15 @@ import { ASIAN_ART_MUSEUM } from './landmarks/asian-art-museum.js';
 import { BILL_GRAHAM } from './landmarks/bill-graham.js';
 import { CITY_HALL } from './landmarks/city-hall.js';
 import { DAVIES_HALL } from './landmarks/davies-hall.js';
+import { GRACE_CATHEDRAL } from './landmarks/grace-cathedral.js';
 import { MAIN_LIBRARY } from './landmarks/main-library.js';
 import { OPERA_HOUSE, VETERANS_BUILDING } from './landmarks/war-memorial.js';
 import { BALLPARK, HOME, INFIELD_RAD, STANDS } from './landmarks/ballpark-plan.js';
 import { COIT_TOWER } from './landmarks/coit-tower.js';
+import { PACIFIC_UNION } from './landmarks/pacific-union.js';
 import { PALACE } from './landmarks/palace.js';
+import { PETER_PAUL } from './landmarks/peter-paul.js';
+import { SAINT_PATRICK } from './landmarks/saint-patrick.js';
 
 /**
  * What every landmark's mesh is called, in front of its number. Not its name: the Ferry Building's
@@ -727,6 +731,10 @@ const DESIGNS: readonly Design[] = Object.freeze([
   ASIAN_ART_MUSEUM,
   MAIN_LIBRARY,
   PALACE,
+  PETER_PAUL,
+  GRACE_CATHEDRAL,
+  PACIFIC_UNION,
+  SAINT_PATRICK,
 ] satisfies Design[]);
 
 /** Every landmark the city has, for a map, a door or a mission to find. */
