@@ -123,13 +123,16 @@ const SADDLE = Object.freeze({ y: 0.965, z: -0.24 });
 const CRANK = Object.freeze({ y: 0.34, z: -0.08, r: 0.15 });
 const BAR = Object.freeze({ y: 0.98, z: 0.31 });
 
-/** @param turn Of the pedals, in radians. */
-export function ride(pose: Pose, turn: number, t: number): void {
+/**
+ * @param turn Of the pedals, in radians.
+ * @param lean Over the bar: 0.5 to look about, and a good deal more to get somewhere.
+ */
+export function ride(pose: Pose, turn: number, t: number, lean = 0.5): void {
   rest(pose);
   pose.drop = BONES.hip - SADDLE.y;
   pose.shift = SADDLE.z;
-  pose.lean = 0.5;
-  pose.up = 0.38;
+  pose.lean = lean;
+  pose.up = lean * 0.76;
   pose.look = Math.sin(t * 0.4) * 0.2;
   for (const [leg, at] of [[pose.legLeft, turn], [pose.legRight, turn + Math.PI]] as const) {
     const [y, z] = [CRANK.y + Math.cos(at) * CRANK.r, CRANK.z + Math.sin(at) * CRANK.r];

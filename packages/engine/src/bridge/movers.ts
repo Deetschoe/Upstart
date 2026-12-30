@@ -1,19 +1,15 @@
 /**
- * What moves round the bridge: gulls and pelicans level with the road, cyclists on the west walk,
- * yachts and a container ship far below. All of them are in one buffer that is written again every
+ * What moves round the bridge: gulls and pelicans level with the road, yachts
+ * and a container ship far below. All of them are in one buffer that is written again every
  * frame, so that they are one draw, and those that are out of sight are left where they were.
  */
 
 import { type BufferAttribute, DynamicDrawUsage, Mesh, type Material } from 'three';
 
-import { SPAN, deckY, headingAt, placeAt } from './bridge-plan.js';
+import { deckY, headingAt, placeAt } from './bridge-plan.js';
 import { PAINT } from './paint.js';
 import { Steel, type Point } from './steel.js';
 
-/** What a corner does on its own. */
-const STILL = 0;
-const LEG_LEFT = 1;
-const LEG_RIGHT = 2;
 /** What of a bird is farther out than this is wing. */
 const WING_FROM_M = 0.2;
 
@@ -30,7 +26,7 @@ interface Pose {
   headingRad: number;
   /** Leans to one side, in radians, and nods. */
   roll: number;
-  /** A wing beat or a turn of the pedals. */
+  /** A wing beat. */
   beat: number;
 }
 export interface MoversNow {
@@ -45,7 +41,6 @@ export interface MoversNow {
 }
 
 const BIRD_SEEN_M = 420;
-const BIKE_SEEN_M = 170;
 
 function gull(steel: Steel, big: number, back: number, breast: number, tip: number): void {
   const p = (x: number, y: number, z: number): Point => [x * big, y * big, z * big];
@@ -145,44 +140,6 @@ function containerShip(steel: Steel): void {
   crate(steel, [0, 13, -78], [9, 25, 9], 0xc9622e);
 }
 
-function cyclist(
-  steel: Steel,
-  jacket: number,
-  mark: (kind: number, build: () => void) => void,
-): void {
-  const frame = 0xd6dadd;
-  const dark = 0x23252b;
-  for (const z of [-0.52, 0.52]) {
-    const rim = (n: number): Point => {
-      const turn = (n / 9) * Math.PI * 2;
-      return [0, 0.35 + Math.cos(turn) * 0.33, z + Math.sin(turn) * 0.33];
-    };
-    for (let n = 0; n < 9; n += 1) steel.bar(rim(n), rim(n + 1), 0.045, dark);
-  }
-  for (const [a, b] of [
-    [[0, 0.35, -0.52], [0, 0.34, 0]],
-    [[0, 0.34, 0], [0, 0.9, -0.2]],
-    [[0, 0.34, 0], [0, 0.84, 0.36]],
-    [[0, 0.8, -0.17], [0, 0.84, 0.36]],
-    [[0, 0.35, 0.52], [0, 0.98, 0.34]],
-    [[0, 0.35, -0.52], [0, 0.8, -0.17]],
-  ] as const) steel.bar(a, b, 0.045, frame, 4); // prettier-ignore
-  steel.bar([-0.24, 1, 0.38], [0.24, 1, 0.38], 0.04, dark, 4);
-  steel.bar([0, 0.98, -0.24], [0, 1.45, 0.06], 0.3, jacket, 6, 0.24);
-  steel.lid([[-0.12, 1.45, 0.14], [0.12, 1.45, 0.14], [0.12, 1.47, -0.06], [-0.12, 1.47, -0.06]], jacket); // prettier-ignore
-  crate(steel, [0, 0.88, -0.24], [0.28, 0.2, 0.26], dark);
-  for (const side of [-1, 1]) {
-    steel.bar([0.15 * side, 1.4, 0.04], [0.2 * side, 1.03, 0.37], 0.09, jacket, 4);
-    mark(side < 0 ? LEG_LEFT : LEG_RIGHT, () => {
-      steel.bar([0.1 * side, 0.95, -0.2], [0.11 * side, 0.68, 0.14], 0.13, dark, 4);
-      steel.bar([0.11 * side, 0.68, 0.14], [0.1 * side, 0.3, 0.02], 0.1, 0xc99a78, 4);
-      crate(steel, [0.1 * side, 0.22, 0.06], [0.09, 0.08, 0.24], PAINT.white);
-    });
-  }
-  crate(steel, [0, 1.5, 0.12], [0.18, 0.2, 0.19], 0xc99a78);
-  crate(steel, [0, 1.66, 0.1], [0.24, 0.1, 0.3], jacket);
-}
-
 const SAILS = Object.freeze([
   { x: -4650, z: -4080, r: 150, mps: 3.1, turn: 0.4, hull: 0xf3f1ea, sail: 0xf7f5ee },
   { x: -4400, z: -4620, r: 260, mps: 3.8, turn: 2.1, hull: 0x24405c, sail: 0xf7f5ee },
@@ -201,15 +158,6 @@ export function shipX(elapsedS: number): number {
   return SHIP.fromX + (SHIP.toX - SHIP.fromX) * t;
 }
 
-const BIKES = Object.freeze([
-  { off: -11, mps: 6.2, s: 80, jacket: 0xe3b23c },
-  { off: -11, mps: 5.4, s: 420, jacket: 0x3f7fae },
-  { off: -12.1, mps: -6.6, s: 700, jacket: 0xc8503c },
-  { off: -12.1, mps: -5.2, s: 1100, jacket: 0x5c9c64 },
-  { off: -11, mps: 7.4, s: 1300, jacket: 0xe8e4d8 },
-]);
-const BIKE_WAY = Object.freeze({ from: -640, to: 1660 });
-
 export interface Movers {
   readonly mesh: Mesh;
   readonly triangles: number;
@@ -218,24 +166,10 @@ export interface Movers {
 
 export function createMovers(material: Material, origin: Point): Movers {
   const steel = new Steel();
-  const kinds: number[] = [];
   const movers: Mover[] = [];
-  let filled = 0;
-  const fill = (kind: number): void => {
-    while (filled < steel.corners) {
-      kinds.push(kind);
-      filled += 1;
-    }
-  };
-  const mark = (kind: number, build: () => void): void => {
-    fill(STILL);
-    build();
-    fill(kind);
-  };
   const add = (build: () => void, step: Mover['step']): void => {
     const from = steel.corners;
     build();
-    fill(STILL);
     movers.push({ from, to: steel.corners, step });
   };
 
@@ -310,40 +244,6 @@ export function createMovers(material: Material, origin: Point): Movers {
       return true;
     },
   );
-  for (const bike of BIKES) {
-    let at = bike.s;
-    let pace = Math.abs(bike.mps);
-    let turned = 0;
-    add(
-      () => {
-        cyclist(steel, bike.jacket, mark);
-      },
-      ({ deltaS, s, off }, pose) => {
-        const way = Math.sign(bike.mps);
-        // Nobody rides into somebody who stands in the way.
-        const gap = (s - at) * way;
-        const isBlocked = gap > 0 && gap < 7 && Math.abs(off - bike.off) < 1.5;
-        pace += ((isBlocked ? 0 : Math.abs(bike.mps)) - pace) * Math.min(1, deltaS * 2.4);
-        at += way * pace * deltaS;
-        if (at > BIKE_WAY.to) at = BIKE_WAY.from;
-        if (at < BIKE_WAY.from) at = BIKE_WAY.to;
-        turned += (pace / 0.33) * 0.42 * deltaS;
-        // Out round the towers with the walk.
-        const fromTower = Math.min(Math.abs(at - SPAN.south), Math.abs(at - SPAN.north));
-        const round = Math.min(1, Math.max(0, (13 - fromTower) / 5));
-        const out = bike.off - 7 * round * round * (3 - 2 * round);
-        [pose.x, pose.z] = placeAt(at, out);
-        pose.y = deckY(at) + 0.16;
-        const swerve = fromTower > 8 && fromTower < 13 ? 0.7 : 0;
-        const isComing = (at < SPAN.north / 2 ? at : at - SPAN.north) * way < 0;
-        pose.headingRad =
-          headingAt(at) + (way < 0 ? Math.PI : 0) + swerve * (isComing ? 1 : -1) * way;
-        pose.roll = 0;
-        pose.beat = turned;
-        return Math.abs(at - s) < BIKE_SEEN_M;
-      },
-    );
-  }
 
   const { geometry, triangles } = steel.build();
   const position = geometry.getAttribute('position') as BufferAttribute;
@@ -379,15 +279,8 @@ export function createMovers(material: Material, origin: Point): Movers {
           }
           const x = flat[k * 3] ?? 0;
           let y = flat[k * 3 + 1] ?? 0;
-          let z = flat[k * 3 + 2] ?? 0;
-          const kind = kinds[k] ?? STILL;
-          if (kind === LEG_LEFT || kind === LEG_RIGHT) {
-            // The hip stays where it is, and the foot goes round.
-            const turn = pose.beat + (kind === LEG_LEFT ? Math.PI : 0);
-            const low = Math.min(1, Math.max(0, (0.95 - y) / 0.65));
-            y += Math.cos(turn) * 0.15 * low;
-            z += Math.sin(turn) * 0.13 * low;
-          } else if (pose.beat !== 0 && Math.abs(x) > WING_FROM_M && mover.to <= wingsEnd) {
+          const z = flat[k * 3 + 2] ?? 0;
+          if (pose.beat !== 0 && Math.abs(x) > WING_FROM_M && mover.to <= wingsEnd) {
             y += (Math.abs(x) - WING_FROM_M) * pose.beat;
           }
           const lean = y + x * pose.roll;
