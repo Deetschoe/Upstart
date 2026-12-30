@@ -55,7 +55,8 @@ struct LabPane { vec3 colour; vec3 glow; };
 LabPane labPane(vec2 p, vec2 cell, float high, float deep, vec3 tint, float v, vec2 s, vec2 w, float seed, float warm) {
   vec2 eye = clamp(s, -5.0, 5.0);
   float up = eye.y > 0.0 ? (high - p.y) / max(eye.y, 1e-3) : p.y / max(-eye.y, 1e-3);
-  float t = min(up, deep);
+  // Over the ceiling the way to it is behind the eye, and the dimming below would overflow.
+  float t = clamp(up, 0.0, deep);
   vec2 at = vec2(p.x + eye.x * t, p.y + eye.y * t);
   float isBack = step(deep, up);
   float isTop = (1.0 - isBack) * step(0.0, eye.y);
