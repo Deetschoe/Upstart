@@ -24,6 +24,7 @@ const PLACES: readonly PlaceId[] = [
   'corner-store',
   'clothes-shop',
   'raw-data',
+  'gus-market',
   ...EATERIES.map(({ id }) => id),
   ...CAFES.map(({ id }) => id as CafeId),
 ];

@@ -10,12 +10,15 @@
  * shoulder height: the player cannot walk through them, but the camera goes over the top.
  */
 
+import type { HandsAt } from '../character/hand-pose.js';
 import type { PersonId } from '../people/cast-ids.js';
 import type { Gesture } from '../people/pose.js';
+import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
 import type { Ware } from './catalogue.js';
 import { ACROSS_THE_STREET_M, DOOR_H, DOOR_W, HEAD, SILL } from './door-leaf.js';
 import type { PlaceId } from './doors.js';
+import type { PlacePanel } from './panel.js';
 import { PlaceBuilder, type Bake, type Paint, type Point } from './place-builder.js';
 import type { FrontLook } from './shopfronts.js';
 
@@ -101,9 +104,30 @@ export interface RoomPlan {
   readonly hours?: readonly [open: number, close: number];
   /** Somebody who has sat down is looked after by `valencia/indoors.ts`, not by a laptop. */
   readonly servesAtTable?: true;
+  /** Instead of the list at the counter. Made when somebody comes in. */
+  readonly selfService?: (
+    host: WorldHost,
+    origin: { readonly x: number; readonly y: number; readonly z: number },
+  ) => SelfService;
   furnish(kit: RoomKit): void;
   /** What a full room adds after that, in pieces of a millisecond or two. The floor is last. */
   readonly furnishMore?: readonly ((kit: RoomKit) => void)[];
+}
+
+/** A room where people help themselves: what is in reach, and the till at the end of it. */
+export interface SelfService {
+  /** What the button would do to whatever he is standing at, or `null` away from it all. */
+  prompt(): string | null;
+  use(): void;
+  /** Whether there is anything to take to the till. */
+  readonly canPay: boolean;
+  /** Every frame. @param at In the room. @param isBusy While something else has the screen. */
+  step(frame: WorldFrame, at: { readonly x: number; readonly z: number }, isBusy: boolean): void;
+  openTill(onClose: () => void): PlacePanel;
+  readonly hands: HandsAt | null;
+  /** Out through the door, with or without having paid. */
+  leave(): void;
+  dispose(): void;
 }
 
 /** What the kit itself needs to know, for rooms that sell nothing and have no page of art. */

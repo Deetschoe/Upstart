@@ -24,7 +24,7 @@ export type AmbientLoop = (typeof AMBIENT_LOOPS)[number];
 export type AmbientMix = Record<AmbientLoop, number>;
 
 /** Every other room but the airport's and City Hall is a café. */
-const SHOPS: ReadonlySet<string> = new Set(['corner-store', 'clothes-shop']);
+const SHOPS: ReadonlySet<string> = new Set(['corner-store', 'clothes-shop', 'gus-market']);
 
 export interface Place {
   readonly world: WorldKind;

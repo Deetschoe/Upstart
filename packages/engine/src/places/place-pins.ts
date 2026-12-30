@@ -11,6 +11,7 @@ const SHOPS: ReadonlySet<PlaceId> = new Set([
   'arizmendi',
   'dumpling-story',
   'garden-creamery',
+  'gus-market',
 ]);
 
 const pinsIn = (world: WorldKind): readonly MapPin[] =>

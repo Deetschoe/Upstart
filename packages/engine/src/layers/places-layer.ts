@@ -27,6 +27,7 @@ import {
   type MovingPart,
   type RoomPlan,
   type Seat,
+  type SelfService,
 } from '../places/room-kit.js';
 import { armInRoom, armUnderLamps } from '../places/room-camera.js';
 import { onFloor, roomWork, type BuiltRoom } from '../places/rooms.js';
@@ -86,6 +87,8 @@ interface Inside extends Prepared {
   readonly pavement: Mesh;
   readonly moving: readonly { readonly mesh: Mesh; readonly part: MovingPart }[];
   readonly floor: Room;
+  /** Where he helps himself. */
+  readonly visit: SelfService | null;
   swungRad: number;
   latteBought: boolean;
 }
@@ -101,6 +104,7 @@ type Offer =
   | { readonly kind: 'closed'; readonly door: Door }
   | { readonly kind: 'exit' }
   | { readonly kind: 'counter' }
+  | { readonly kind: 'shelf' }
   | { readonly kind: 'laptop' }
   | { readonly kind: 'eat' }
   | { readonly kind: 'seat'; readonly seat: Seat };
@@ -285,6 +289,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
             sitting === null ? 1 : armUnderLamps(room.hung, origin, from, to),
           ),
       },
+      visit: plan.selfService?.(host, origin) ?? null,
       // He has just come through it.
       swungRad: walking ? 1.6 : 0,
       latteBought: false,
@@ -313,7 +318,8 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
 
   function goOut(frame: WorldFrame): void {
     if (inside === null) return;
-    const { door, origin } = inside;
+    const { door, origin, visit } = inside;
+    visit?.leave();
     clearInside();
     const facing = walking
       ? through(frame, door.headingRad + Math.PI)
@@ -332,6 +338,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     standUp();
     closePanel();
     meal.stop();
+    inside.visit?.dispose();
     takeDown(inside);
     inside = null;
     host.stage('places', []);
@@ -470,6 +477,12 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
   });
 
   function openShop(at: Inside): void {
+    if (at.visit !== null) {
+      panel = at.visit.openTill(() => {
+        panelDone = true;
+      });
+      return;
+    }
     panel = createShopPanel({
       host,
       plan: at.plan,
@@ -649,7 +662,16 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       seatM = nearestM;
       return { kind: 'seat', seat: nearest };
     }
-    if (Math.hypot(x - counter.x, z - counter.z) < counter.reachM) return { kind: 'counter' };
+    const { visit } = inside;
+    if (visit !== null && visit.prompt() !== null) {
+      seatM = 0;
+      return { kind: 'shelf' };
+    }
+    if (Math.hypot(x - counter.x, z - counter.z) < counter.reachM && visit?.canPay !== false) {
+      // Goods in his hand come before a chat with whoever is behind the till.
+      if (visit !== null) seatM = 0;
+      return { kind: 'counter' };
+    }
     return null;
   }
 
@@ -687,6 +709,9 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       lightRoom(frame);
       meal.step(frame);
       cone.step(frame);
+      if (inside !== null && !moved) {
+        inside.visit?.step(frame, toRoom(inside, frame.player), panel !== null || fade.busy);
+      }
       if (inside !== null) {
         for (const { mesh, part } of inside.moving) mesh.rotation.set(...part.turn(frame.elapsedS));
       }
@@ -711,6 +736,8 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
           return 'to go outside';
         case 'counter':
           return inside?.plan.counterPrompt ?? null;
+        case 'shelf':
+          return inside?.visit?.prompt() ?? null;
         case 'seat':
           return inside?.latteBought === true && host.isCareer !== true
             ? 'to sit down and open your laptop'
@@ -737,6 +764,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       else if (taken.kind === 'eat') eatSushi();
       else if (inside !== null) {
         if (taken.kind === 'seat') sitDown(inside, taken.seat, frameNow);
+        else if (taken.kind === 'shelf') inside.visit?.use();
         else openShop(inside);
       }
       return true;
@@ -760,7 +788,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     },
 
     get hands() {
-      return meal.hands ?? cone.hands;
+      return meal.hands ?? cone.hands ?? inside?.visit?.hands ?? null;
     },
 
     get isSittingDown(): boolean {

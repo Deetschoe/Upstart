@@ -9,7 +9,7 @@
 import type { Blocker } from '../world/blockers.js';
 import { DOOR_H, DOOR_W, HEAD, SILL } from './door-leaf.js';
 import { beside, type PlaceId, type WallFoot } from './doors.js';
-import { PlaceBuilder, type Built, type Paint } from './place-builder.js';
+import { PlaceBuilder, type Built, type Paint, type Point } from './place-builder.js';
 
 /** What a front looks like, on the street and from behind. */
 export interface FrontLook {
@@ -27,6 +27,27 @@ export interface FrontLook {
   readonly bare?: true;
   /** The door stands open all day, for a shop with a queue through it. */
   readonly propped?: true;
+  /** For a front too wide or too odd to be like the others: drawn by the shop itself. */
+  readonly own?: OwnFront;
+}
+
+/** A front that draws itself, in the same coordinates: the foot of its door, facing +z. */
+export interface OwnFront {
+  /** @param doorway Puts the view through the door where it always is. */
+  build(b: PlaceBuilder, doorway: () => void): void;
+  /** What nobody walks through, in metres along the front and out from it. */
+  readonly standing: readonly {
+    readonly alongM: number;
+    readonly outM: number;
+    readonly halfM: number;
+    readonly tallM: number;
+  }[];
+  /** One thing hung by a point that turns about it, and knows where the player is. */
+  readonly moving?: {
+    readonly at: Point;
+    build(b: PlaceBuilder): void;
+    turn(seconds: number, who: { readonly along: number; readonly out: number }): Point;
+  };
 }
 
 interface Pictures {
@@ -208,7 +229,11 @@ export function buildFront(id: PlaceId, look: FrontLook, page: number): Built {
   // Outside there is a real sun, so nothing is baked in.
   const b = new PlaceBuilder(null, page);
   const pictures = ON_THE_SHEET[id] ?? OWN_ART;
-  if (look.bare === true) doorway(b, pictures, id);
+  if (look.own !== undefined) {
+    look.own.build(b, () => {
+      doorway(b, pictures, id);
+    });
+  } else if (look.bare === true) doorway(b, pictures, id);
   else front(b, look, pictures, id);
   return b.finish();
 }
@@ -250,6 +275,11 @@ export function frontBlockers(look: FrontLook, foot: WallFoot, y: number): Block
     const { x, z } = beside(foot, alongM, outM);
     return { minX: x - halfM, maxX: x + halfM, minZ: z - halfM, maxZ: z + halfM, maxY: y + tallM };
   };
+  if (look.own !== undefined) {
+    return look.own.standing.map(({ alongM, outM, halfM, tallM }) =>
+      stand(alongM, outM, halfM, tallM),
+    );
+  }
   return [
     stand(BOARD.along, BOARD.out, 0.32, 0.9),
     ...(look.planters

@@ -2204,6 +2204,13 @@ From Home it is left along Valencia to 20th and then right.
 
 Three Indian restaurants are on Valencia too, for looking at: Udupi Palace, Aditi and NTR Biryani.
 
+**Gus's Community Market** is at 1101 4th Street in Mission Bay, in Online Mode and Story Mode, and it is dear. You serve
+yourself: walk up to a shelf, look at the chalk sign while the price climbs, and `E` or triangle puts one in
+the basket. The same button puts it back. At the till every line can still go back, the sum climbs as it is
+rung up, and it is paid in cash or on a plan: four payments, all of them today. Whoever cannot pay is given a
+grape. Then comes the receipt, a metre of it. Going out with a full basket costs nothing, the things are back on their shelves.
+Food goes in the bag as food, juice and oat milk heal on the spot, and the ice has melted.
+
 There are more cafés, in the Mission and in the city, each with its own room, people and menu.
 All of them sell the same **$6 latte**.
 

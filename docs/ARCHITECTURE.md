@@ -219,6 +219,14 @@ outside is a scene with `isOn: () => true`, in the crowd's own mesh, seen from V
 is never in the bag: it goes to the hand (`places/eateries/cone.ts`). The flavours are one list, `flavours.ts`;
 the case, the menu, the icons and the cones in the street are all coloured from it.
 
+**Gus's Community Market is `gus/`.** It is a place like the others, with two things of its own. `FrontLook.own`
+is a front that builds itself, here fourteen metres of it with a dog whose head turns (`gus/front.ts`).
+`RoomPlan.selfService` is a visit (`gus/visit.ts`): it offers the shelf or the till near by, and
+`places-layer.ts` gives it the button before anybody who only wants to talk. Everything about where the shop
+stands follows from the two points in `gus/site.ts`; when the building moves, move those. The money is `basket.ts` and
+`bill.ts`, which draw nothing. Prices climb on the chalk card only, a basket lives as long as the visit, and
+nothing is charged but through `wallet.spend`, so there is no debt and nothing in the save.
+
 A layer that puts something down in the road for a while marks it `isSetDown` in `collectMovers`. Traffic goes
 round that at once, and does not wait for it as it does for somebody on foot.
 
