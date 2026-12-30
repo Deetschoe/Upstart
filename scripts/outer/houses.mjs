@@ -41,6 +41,8 @@ const RIM_M = 95;
 const FREE_SHARE = 0.12;
 /** Big and low, and where things are made or kept. */
 const SHED = { leastM2: 650, mostM: 15 };
+/** The Mission's yards, the docks, and what lies east of the freeway: not the schools on Bernal Heights. */
+const isInWorks = ([x, z]) => z > 1875 && x > (z < 3512 ? 150 : 1350);
 
 const vite = await createServer({
   configFile: false,
@@ -207,7 +209,7 @@ for (let page = 0; ; page += 1) {
         if (isModel(centre) || ring.filter(isModel).length * 3 >= ring.length) continue;
       }
       const noted = notedOn(ring, 5);
-      const isWorks = noted.has('shed') || (centre[1] > 1875 && centre[0] > 150);
+      const isWorks = noted.has('shed') || isInWorks(centre);
       const isShed = isWorks && area > SHED.leastM2 && high < SHED.mostM;
       const use = isShed ? 'w' : noted.has('shop') ? 's' : 'h';
       counts[use] += 1;

@@ -38,6 +38,9 @@ describe('the names of the streets', () => {
       ['Haight St', 'Ashbury St'],
       ['24th St', 'Mission St'],
       ['Dolores St', '18th St'],
+      ['Cortland Ave', 'Mission St'],
+      ['Taraval St', '28th Ave'],
+      ['3rd St', 'Palou Ave'],
     ] as const) {
       expect(corner(a, b), `${a} and ${b}`).toBeDefined();
     }
@@ -60,6 +63,7 @@ describe('the names of the streets', () => {
   it('name the park one stands in', () => {
     expect(book.placeAt(-5000, 1300)).toBe('Golden Gate Park');
     expect(book.placeAt(-1366, 281)).toBe('Alamo Square');
+    expect(book.placeAt(350, 3950)).toBe('Bernal Heights Park');
     expect(book.placeAt(-47, 1545)).toBeNull();
   });
 });

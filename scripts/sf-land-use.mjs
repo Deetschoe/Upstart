@@ -30,7 +30,7 @@ const isOuter = process.argv.includes('--outer');
 const [saved] = process.argv.slice(2).filter((word) => word !== '--outer');
 const OUTPUT = join(ROOT, `content/osm/${isOuter ? 'outer' : 'san-francisco'}-land.txt`);
 const SERVER = 'https://overpass-api.de/api/interpreter';
-const WHERE = isOuter ? '(37.735,-122.530,37.840,-122.360)' : '(37.733,-122.464,37.814,-122.370)';
+const WHERE = isOuter ? '(37.730,-122.530,37.840,-122.360)' : '(37.733,-122.464,37.814,-122.370)';
 const QUERY = `[out:json][timeout:170];(${[
   '["leisure"~"^(park|garden|pitch|playground|golf_course|dog_park|nature_reserve|recreation_ground|common|track)$"]',
   '["landuse"~"^(grass|recreation_ground|cemetery|village_green|construction|brownfield|greenfield|railway|flowerbed|meadow|forest)$"]',
@@ -50,7 +50,7 @@ const EARTH_M = 6_378_137;
 const SCALE = 0.7901985237203235;
 /** The land that is baked, with a little to spare, in the model's units. The rest is not kept. */
 const KEPT = isOuter
-  ? { minX: -12500, maxX: 5300, minY: -5400, maxY: 7000 }
+  ? { minX: -12500, maxX: 5300, minY: -6800, maxY: 7000 }
   : { minX: -4500, maxX: 4150, minY: -3000, maxY: 3250 };
 /** How far a line may move for the sake of a corner less. */
 const SLACK_M = 0.5;

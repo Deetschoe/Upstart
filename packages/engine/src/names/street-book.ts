@@ -92,8 +92,7 @@ interface Segment {
   readonly after: number;
 }
 
-function sizeOf(text: string): StreetSize | 0 {
-  const size = Number(text);
+function sizeOf(size: number): StreetSize | 0 {
   if (size === 0 || size === 1 || size === 2 || size === 3 || size === 4 || size === 5) return size;
   return 6;
 }
@@ -108,25 +107,35 @@ interface Draft {
   readonly outlines: Float32Array[];
 }
 
+/** A line as the file has it to be small, see `scripts/sf-addresses.mjs`: "d 2z-1k-4 9". */
+const PACKED = /^[a-g](?=[ -])/;
+
+/** The size and the steps of a line, in the short form of the file or in plain numbers. */
+function numbersOf(line: string): readonly number[] {
+  if (!PACKED.test(line)) return line.split(' ').map(Number);
+  const steps = line.slice(1).match(/-?[0-9a-z]+/g) ?? [];
+  return [line.charCodeAt(0) - 97, ...steps.map((step) => Number.parseInt(step, 36))];
+}
+
 function read(text: string): Draft[] {
   const drafts: Draft[] = [];
   let draft: Draft | null = null;
   for (const line of text.split('\n')) {
     if (line === '' || line.startsWith('# ')) continue;
-    if (/[A-Za-z]/.test(line) || line.startsWith('#')) {
+    if (!PACKED.test(line) && (/[A-Za-z]/.test(line) || line.startsWith('#'))) {
       const kind = line.startsWith('#') ? 'freeway' : line.startsWith('~') ? 'place' : 'street';
       draft = { name: kind === 'street' ? line : line.slice(1), kind, lines: [], outlines: [] };
       drafts.push(draft);
       continue;
     }
     if (draft === null) continue;
-    const [first = '', ...steps] = line.split(' ');
+    const [first = 0, ...steps] = numbersOf(line);
     const points = new Float32Array(steps.length - (steps.length % 2));
     let x = 0;
     let z = 0;
     for (let i = 0; i < points.length; i += 2) {
-      x += Number(steps[i]);
-      z += Number(steps[i + 1]);
+      x += steps[i] ?? 0;
+      z += steps[i + 1] ?? 0;
       points[i] = x;
       points[i + 1] = z;
     }
