@@ -42,11 +42,13 @@ export const OUTER_LODS: readonly SfLod[] = Object.freeze([
   },
   {
     ...SF_LODS[1]!,
-    errorM: 7,
-    leastAreaM2: 110,
-    roadErrorM: 2,
-    landErrorM: 3,
-    liftM: 4,
+    errorM: 9,
+    leastAreaM2: 130,
+    gapM: 14,
+    shortM: 5,
+    roadErrorM: 3,
+    landErrorM: 5,
+    liftM: 5,
     stepM: 1,
   },
 ]);

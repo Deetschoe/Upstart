@@ -23,8 +23,8 @@ const CHERT = [paint(0x9a5b45), paint(0x7d4a3c)] as const;
 const PALE_CHERT = [paint(0xb58566), paint(0x8f5f4b)] as const;
 const HEART = [paint(0xe8b23a), paint(0xd9743f)] as const;
 const GRASS = [paint(0xc9b06a), paint(0xb59b58), paint(0x9f9a58), paint(0xd6c284)] as const;
-const TUSSOCKS = 620;
-const BLADES = 6;
+const TUSSOCKS = 420;
+const BLADES = 5;
 
 /** Lattice on four legs that lean together, with the drums and the aerials of half the city on it. */
 export function mast(b: PlaceBuilder): void {

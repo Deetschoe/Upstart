@@ -367,7 +367,8 @@ places (`SfPart` in `render/sf-shader.ts`; `world/sf-parts.ts` sorts each square
 part). As one program it took about 150 ms a frame downtown at 2880x1800 on an M2 Pro, as five about
 11 ms, with the same picture. Squares from 1.5 km away are drawn in one go by a sixth, `distant`,
 and twelve of them at a time (`world/sf-skyline.ts`), because every part is a draw call for every square in
-view.
+view. From a hill the simpler copies start twice as close (`furtherFrom` in `world/sf-facing.ts`): one
+looks down on all the roofs at once there.
 
 `world/sf-files.ts` downloads them, starting from the menu when Online Mode is chosen, and
 `world/sf-preview.ts` puts them in the scene. If they are missing or were made for another
