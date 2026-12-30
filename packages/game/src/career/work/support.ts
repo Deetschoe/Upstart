@@ -8,33 +8,8 @@
  * Some shifts are one story told in order, so the tickets are to be asked in the order they have.
  */
 
-import type { SupportTicket } from '@upstart/engine';
-
+import { bad, best, fine, shift, ticket } from './ticket.js';
 import type { SupportTemplate } from './types.js';
-
-type Answer = SupportTicket['answers'][number];
-type Ticket = Omit<SupportTicket, 'id'>;
-
-const best = (say: string, after: string): Answer => Object.freeze({ say, quality: 'best', after });
-const fine = (say: string, after: string): Answer => Object.freeze({ say, quality: 'fine', after });
-const bad = (say: string, after: string): Answer => Object.freeze({ say, quality: 'bad', after });
-
-const ticket = (from: string, text: string, ...answers: readonly Answer[]): Ticket => ({
-  from,
-  text,
-  answers: Object.freeze(answers),
-});
-
-const shift = (
-  about: Omit<SupportTemplate, 'tickets'>,
-  ...tickets: readonly Ticket[]
-): SupportTemplate =>
-  Object.freeze({
-    ...about,
-    tickets: Object.freeze(
-      tickets.map((asked, i) => Object.freeze({ id: `${about.id}-${String(i + 1)}`, ...asked })),
-    ),
-  });
 
 export const supportShifts: readonly SupportTemplate[] = Object.freeze([
   shift(

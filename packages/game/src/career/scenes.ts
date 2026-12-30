@@ -17,7 +17,7 @@
 
 import type { CareerPerson } from '@upstart/engine';
 
-import { nudged, type Nudge } from './business.js';
+import { nudged, type Shove } from './business.js';
 import { DAY_SPENT, slotOf } from './calendar.js';
 import { CAST, isPersonaKey, type Persona, type PersonaKey } from './cast.js';
 import { ROLES, type RoleId } from './ladder.js';
@@ -70,7 +70,7 @@ export interface Effects {
   /** Hands in every badge there is. */
   readonly leaveAll?: boolean;
   /** For the player's own company. Nothing happens without one. */
-  readonly business?: Nudge;
+  readonly business?: Shove;
   readonly message?: { readonly who: PersonaKey; readonly text: string; readonly to?: string };
   readonly page?: { readonly title: string; readonly lines: readonly string[] };
   /** Scenes that may begin from now on, in so many days. */

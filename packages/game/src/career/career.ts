@@ -24,7 +24,7 @@ import { COLIN_CAME } from './flags.js';
 import { FOUNDER, type FounderStage } from './founder.js';
 import { deskTalk, doorOf, openingsFor, wantsInterview } from './hiring.js';
 import { newlyOpen, noWorkAt, settleShift, shiftAt, type WorkBook } from './jobs.js';
-import { ROLE_IDS, type RoleId } from './ladder.js';
+import { isLab, ROLE_IDS, type RoleId } from './ladder.js';
 import {
   ANSWER,
   MOVE_UP,
@@ -36,6 +36,7 @@ import {
   PRACTISE,
   practiceBlocked,
   type PhoneContext,
+  withDisclaimer,
 } from './phone.js';
 import { changed } from './reputation.js';
 import {
@@ -68,8 +69,15 @@ import {
 import { startupOffers } from './startups.js';
 import { DOOR_CODE, STORY } from './story.js';
 import { GIVEN_BACK, sleepOn, sleepPromptOf } from './week.js';
-import { courierShifts, reviewShifts, supportShifts } from './work/index.js';
-import { createWorld, DISCLAIMER, type World } from './world.js';
+import {
+  courierShifts,
+  labCourierShifts,
+  labReviewShifts,
+  labSupportShifts,
+  reviewShifts,
+  supportShifts,
+} from './work/index.js';
+import { createWorld, type World } from './world.js';
 
 export interface CareerOptions {
   /** Where it is kept. `null` when the browser has none: it is then played from memory. */
@@ -117,6 +125,7 @@ const NO_FOUNDER: FounderStage = Object.freeze({
 });
 
 const WORK: WorkBook = Object.freeze({
+  lab: { review: labReviewShifts, support: labSupportShifts, courier: labCourierShifts },
   review: reviewShifts,
   support: supportShifts,
   courier: courierShifts,
@@ -155,6 +164,17 @@ const INVITES: Readonly<Record<RoleId, string>> = Object.freeze({
   junior: 'You read code like somebody who has been hurt by it. Come in for an interview.',
   senior: 'Your name came up. Twice, and both times nicely. We need a senior builder.',
   lead: 'We need somebody to lead. I asked around, and it kept being you.',
+});
+
+/** Nobody in a lab has seen the player's code. They have heard about the hands. */
+const LAB_INVITES: Readonly<Record<RoleId, string>> = Object.freeze({
+  ...INVITES,
+  errands: 'The ice is here and nobody to carry it. Come by before it is gone.',
+  support: 'I hear you turn up. The lab desk needs that more than it needs a degree. $130 a shift.',
+  trial: 'I hear that nothing you carry gets shaken. We have a bench for people like that.',
+  junior:
+    'You read to the last line before you start. Come in for an interview. Wear closed shoes.',
+  senior: 'Your name came up. Twice, and both times nicely. We need a scientist.',
 });
 
 const PRACTICE: readonly string[] = Object.freeze([
@@ -593,7 +613,7 @@ function withInvites(before: CareerState, after: CareerState, world: World): Car
     const { company } = from;
     next = withMessage(next, {
       from: `${frontOf(company).name}, ${company.name}`,
-      text: company.kind === 'real' ? `${INVITES[role]} ${DISCLAIMER}` : INVITES[role],
+      text: withDisclaimer((isLab(company) ? LAB_INVITES : INVITES)[role], company),
       to: company.id,
     });
   }

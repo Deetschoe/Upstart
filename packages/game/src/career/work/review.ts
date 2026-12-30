@@ -7,19 +7,8 @@
  * at ten to five whether it can wait.
  */
 
-import type { ReviewCard } from '@upstart/engine';
-
+import { good, slop } from './card.js';
 import type { ReviewTemplate } from './types.js';
-
-const card = (
-  good: boolean,
-  [file, plus, says, why, minus]: readonly [string, string, string, string, string?],
-): ReviewCard =>
-  Object.freeze({ file, plus, says, why, good, ...(minus === undefined ? {} : { minus }) });
-const good = (...parts: readonly [string, string, string, string, string?]): ReviewCard =>
-  card(true, parts);
-const slop = (...parts: readonly [string, string, string, string, string?]): ReviewCard =>
-  card(false, parts);
 
 /** What is left when a change only takes something away. */
 const NOTHING = '(nothing)';

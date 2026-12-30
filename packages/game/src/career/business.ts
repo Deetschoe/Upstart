@@ -213,13 +213,13 @@ export function isRenting(founded: Founded | null): boolean {
 }
 
 /** What a scene does to the company. */
-export type Nudge = Partial<
+export type Shove = Partial<
   Readonly<Record<'cash' | 'product' | 'customers' | 'morale' | 'heard', number>>
 >;
 
 export function nudged(
   founded: Founded,
-  by: Nudge,
+  by: Shove,
 ): { readonly founded: Founded; readonly words: readonly string[] } {
   const before = readBusiness(founded);
   const after = settled({
