@@ -25,7 +25,8 @@ const SERVER = 'https://overpass-api.de/api/interpreter';
 /**
  * `id | name | address | look floors paint ground variant [h height]`, and then what stands on top
  * of it: `/ id look floors paint variant`. The base goes up over the whole outline, and the parts
- * from its roof.
+ * from its roof. An id is a way or a relation of the map, or `s` and the middle of a house that only
+ * the city's survey has.
  *
  * Looks: R ribbon windows, G glass wall, T stone, brick or tile panels, H homes, O open garage,
  * B brick hall, S iron shed. Ground: l lobby, s shops, g blank, h homes, n nothing of its own.
@@ -149,6 +150,9 @@ r23099785 | Building 115 | 430 20th Street | B 2 b9ad95 n 1 h12
 w224816616 | Building 36 | 480 20th Street | S 1 8c9488 n 0 h11
 r23099928 | Building 108 | 500 19th Street | S 1 7d8a86 n 1 h12
 w257338869 | Building 105 | 360 20th Street | S 1 9a9284 n 0 h13
+s2794,1829 | Building 49 | 701 Illinois Street | S 1 a9b4ae n 1 h6.6
+s2886,1817 | | 18th Street | S 1 9aa39a n 1 h4.8
+s2885,1836 | | 18th Street | S 1 8c9488 n 0 h5.1
 # Along the water
 w266673467 | Mission Rock Resort | 817 Terry A Francois Boulevard | S 2 4f7f8d n 1 h8
 w257724988 | Boat yard | 835 Terry A Francois Boulevard | S 1 c9ccc6 n 0 h7
@@ -317,6 +321,21 @@ for (const { elements } of await answers()) {
   }
 }
 
+// `rim-houses.txt` has each corner in decimetres from the one before.
+for (const line of (await readFile(join(ROOT, 'content/osm/rim-houses.txt'), 'utf8')).split('\n')) {
+  const steps = line.split(' / ')[0].split(' ').slice(2).map(Number);
+  const ring = [];
+  for (let i = 0; i + 1 < steps.length; i += 2) {
+    const [x, z] = ring.at(-1) ?? [0, 0];
+    ring.push([x + steps[i] / 10, z + steps[i + 1] / 10]);
+  }
+  const middle = [0, 1].map((k) =>
+    Math.round(ring.reduce((sum, at) => sum + at[k], 0) / ring.length),
+  );
+  const id = `s${middle.join(',')}`;
+  if (wanted.has(id)) shapes.set(id, [areaOf(ring) > 0 ? ring : ring.reverse()]);
+}
+
 const inside = ([x, z], ring) =>
   ring.reduce((is, [ax, az], i) => {
     const [bx, bz] = ring[(i + 1) % ring.length];
@@ -433,7 +452,7 @@ const written = (rings) =>
 const lines = [
   '# The buildings of Mission Bay and the new half of the Dogpatch.',
   '# Written by scripts/mission-bay.mjs. world/quarter.ts says what a line means.',
-  '# Outlines (c) OpenStreetMap contributors, ODbL.',
+  '# Outlines (c) OpenStreetMap contributors, ODbL. Those with an s are from DataSF (ynuv-fyni, PDDL).',
 ];
 for (const { id, name, address, base, heightM, upper } of rows) {
   const outline = (part) => {

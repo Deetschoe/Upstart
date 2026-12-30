@@ -168,6 +168,22 @@ function isInside(rings: readonly (readonly Spot[])[], x: number, z: number): bo
   return inside;
 }
 
+const boxAt = (x0: number, z0: number, x1: number, z1: number): readonly Spot[] => [
+  { x: x0, z: z0 },
+  { x: x1, z: z0 },
+  { x: x1, z: z1 },
+  { x: x0, z: z1 },
+];
+
+/** What the survey calls houses and are the cranes of the shipyard: `missionbay/cranes.ts` has them. */
+const CRANES = Object.freeze([
+  boxAt(2796, 1853, 2822, 1879),
+  boxAt(2844, 1853, 2870, 1879),
+  boxAt(3059, 1825, 3085, 1851),
+]);
+/** The rest of the shipyard, where it takes every shed for somebody's home. */
+const SHIPYARD = boxAt(2785, 1790, 3200, 2320);
+
 /** Whether what the model has here makes room for the quarter. */
 export function clearsAt(buildings: readonly QuarterBuilding[]): (x: number, z: number) => boolean {
   const plots = buildings.flatMap(({ volumes }) =>
@@ -192,7 +208,7 @@ export function clearsAt(buildings: readonly QuarterBuilding[]): (x: number, z: 
     [0, -SLACK_M],
   ] as const;
   return (x, z) =>
-    isInside([CLEARED], x, z) ||
+    isInside([CLEARED, ...CRANES], x, z) ||
     plots.some(
       ({ rings, minX, maxX, minZ, maxZ }) =>
         x > minX &&
@@ -203,18 +219,23 @@ export function clearsAt(buildings: readonly QuarterBuilding[]): (x: number, z: 
     );
 }
 
-/** The houses round the model that the quarter leaves standing. */
+/** The houses round the model that the quarter leaves standing, with nobody living in the shipyard. */
 export function besideQuarter(
   houses: readonly Footprint[],
   isGone: (x: number, z: number) => boolean,
 ): readonly Footprint[] {
-  return houses.filter(({ rings, centre }) => {
+  const left = houses.filter(({ rings, centre }) => {
     const spots = rings[0]!.flatMap(({ x, z }) =>
       [0.05, 0.5].map((in_) => [x + (centre.x - x) * in_, z + (centre.z - z) * in_] as const),
     );
     const gone = spots.filter(([x, z]) => isGone(x, z)).length;
     return gone / spots.length < GONE_SHARE;
   });
+  return left.map((house) =>
+    house.use === 'home' && isInside([SHIPYARD], house.centre.x, house.centre.z)
+      ? { ...house, use: 'shed' }
+      : house,
+  );
 }
 
 /** What the streets, the yards and the walkers have to know of the quarter: a block for each. */

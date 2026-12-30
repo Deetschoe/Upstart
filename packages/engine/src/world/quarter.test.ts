@@ -118,6 +118,21 @@ describe('the quarter that is built anew', () => {
     expect(besideQuarter(plots, isGone)).toHaveLength(0);
   });
 
+  it('has cranes and sheds in the shipyard, where the survey has homes', () => {
+    const [plot] = quarterPlots(quarter.slice(0, 1));
+    const home = (x: number, z: number) => ({
+      ...plot!,
+      use: 'home' as const,
+      centre: { x, z },
+      rings: [[{ x: x - 4, z: z - 4 }, { x: x + 4, z: z - 4 }, { x: x + 4, z: z + 4 }, { x: x - 4, z: z + 4 }]], // prettier-ignore
+    });
+    const left = besideQuarter(
+      [home(2809, 1866), home(2794, 1828), home(2700, 1828)],
+      clearsAt(quarter),
+    );
+    expect(left.map(({ use }) => use)).toEqual(['shed', 'home']);
+  });
+
   it('sets a coping in from the edge by its own width', () => {
     const inner = insetRing([[0, 0, 5], [10, 0, 5], [10, 6, 5], [0, 6, 5]], 0.5)!; // prettier-ignore
     expect(inner.map((corner) => corner.map((part) => Number(part.toFixed(6))))).toEqual([[0.5, 0.5, 5], [9.5, 0.5, 5], [9.5, 5.5, 5], [0.5, 5.5, 5]]); // prettier-ignore

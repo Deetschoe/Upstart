@@ -1,6 +1,6 @@
 # The buildings of Mission Bay and the new half of the Dogpatch.
 # Written by scripts/mission-bay.mjs. world/quarter.ts says what a line means.
-# Outlines (c) OpenStreetMap contributors, ODbL.
+# Outlines (c) OpenStreetMap contributors, ODbL. Those with an s are from DataSF (ynuv-fyni, PDDL).
 b w84805700 6 | Gladstone Institutes | 1650 Owens Street
 v T d8c3a0 l 2 46 0 293 21562 11997 790 793 -248 246 -789 -793
 v V b7bcbd n 0 30 284 340 21637 12170 528 531 -143 142 -528 -531
@@ -357,6 +357,12 @@ b r23099928 1 | Building 108 | 500 19th Street
 v S 7d8a86 n 1 50 0 120 28856 18732 6 56 371 -27 27 402 -556 33 -41 -451 / 29233 18761 18 249 906 -69 -21 -253
 b w257338869 1 | Building 105 | 360 20th Street
 v S 9a9284 n 0 50 0 130 29572 19865 679 -53 23 284 -680 54
+b s2794,1829 1 | Building 49 | 701 Illinois Street
+v S a9b4ae n 1 50 0 66 27935 18382 -51 -20 70 -174 51 20
+b s2886,1817 1 |  | 18th Street
+v S 9aa39a n 1 50 0 48 28821 18220 -7 -88 76 -5 7 88
+b s2885,1836 1 |  | 18th Street
+v S 8c9488 n 0 50 0 51 28790 18501 -19 -264 133 -10 19 264
 b w266673467 2 | Mission Rock Resort | 817 Terry A Francois Boulevard
 v S 4f7f8d n 1 21 0 80 28729 14735 118 71 -36 60 -39 -23 -156 261 -84 -51
 b w257724988 1 | Boat yard | 835 Terry A Francois Boulevard

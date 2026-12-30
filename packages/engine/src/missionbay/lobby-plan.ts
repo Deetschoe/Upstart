@@ -58,12 +58,12 @@ const ROWS: readonly Row[] = [
   ['PARKING', 'garage', 2198.14, 1167.24, -1.5, NAVY],
   ['PARKING', 'garage', 2728.6, 1100.49, 0.074, NAVY],
   // Where ships were built.
-  ['AMERICAN INDUSTRIAL CENTER', 'brick', 2709.98, 2097.6, -1.498, 0x57433a, 14.4],
+  ['AMERICAN INDUSTRIAL CENTER', 'brick', 2708.3, 2072.95, -1.493, 0x57433a, 14.4],
   ['AMERICAN INDUSTRIAL CENTER', 'brick', 2733.86, 2384.6, -1.463, 0x57433a, 14.4],
   ['BETHLEHEM STEEL', 'brick', 2817.18, 1984.53, -3.075, CHALK, 11],
   ['UNION IRON WORKS', 'brick', 2911.14, 1998.36, -3.069, CHALK, 11.2],
   ['BUILDING 113', 'brick', 2910.8, 2039, -3.064, CHALK, 9],
-  ['BOAT YARD', 'brick', 2837.85, 1538.4, -1.627, 0x2f5f86, 2.6],
+  ['BOAT YARD', 'brick', 2837.85, 1538.4, -1.514, 0x2f5f86, 2.6],
 ];
 
 export const LOBBIES: readonly Lobby[] = Object.freeze(
