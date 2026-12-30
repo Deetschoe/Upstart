@@ -13,11 +13,14 @@ const SHORE: Corners = Object.freeze([
   [1010, -8189], [1090, -8183], [1170, -8177], [1250, -8175], [1330, -8173], [1410, -8171],
   [1490, -8171], [1570, -8169], [1650, -8169], [1730, -8161], [1810, -8147], [1890, -8137],
   [1970, -8129], [2050, -8121], [2130, -8111], [2210, -8103], [2290, -8095], [2370, -8087],
-  [2450, -8079], [2530, -8071], [3500, -7960],
+  [2450, -8079], [2530, -8069], [2610, -8057], [2690, -8044], [2850, -8031], [2930, -8021],
+  [3010, -8012], [3090, -8002], [3250, -7985], [3410, -7969], [3570, -7953], [3730, -7939],
+  [3890, -7927], [3970, -7913], [4130, -7890], [4290, -7872], [4530, -7843], [4610, -7838],
+  [4850, -7830], [4930, -7808], [5010, -7794], [5112, -7785],
 ] as const); // prettier-ignore
 
-/** Ocean Beach, from the rocks under the Cliff House to where the city's ground ends. */
-export const BEACH = Object.freeze({ fromZ: 135, toZ: 2500 });
+/** Ocean Beach, from the rocks under the Cliff House to where the haze lies at Sloat Boulevard. */
+export const BEACH = Object.freeze({ fromZ: 135, toZ: 4700 });
 /** The sand at the water, and how far it stays nearly flat before it begins to rise. */
 export const SAND_Y = 0.15;
 export const FLAT_M = 22;
@@ -147,4 +150,4 @@ export const VIEW_M = 110;
 export const VIEWER = Object.freeze({ x: -8262, z: -42, headingRad: -2.66 });
 
 /** The road along the ocean south of Lincoln Way, which is a park now. */
-export const DUNES_Z = Object.freeze({ from: 1665, to: 2500 });
+export const DUNES_Z = Object.freeze({ from: 1665, to: 4690 });

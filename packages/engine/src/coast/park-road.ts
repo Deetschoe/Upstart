@@ -4,8 +4,8 @@ import { mix } from './part.js';
 
 /** The grass between its two carriageways, from the map. */
 const ROAD: readonly (readonly [z: number, x: number])[] = Object.freeze([
-  [1640, -8025], [1680, -8021], [1800, -8008.5], [2000, -7988], [2200, -7967.5], [2450, -7942],
-  [2700, -7916],
+  [1640, -8025], [1680, -8021], [1800, -8008.5], [2000, -7988], [2200, -7967.5], [2486, -7938.5],
+  [2900, -7896], [3728, -7811], [4142, -7768.5], [4554, -7726.5], [4720, -7709],
 ] as const); // prettier-ignore
 
 /** From the middle to each carriageway. */

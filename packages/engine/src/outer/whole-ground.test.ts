@@ -2,12 +2,14 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import { createGround } from '../airport/ground.js';
+import { STREET_ENDS } from '../airport/street-ends.js';
 import { decodeStreets } from '../traffic/streets.js';
 import { decodeSfGround } from '../world/sf-ground.js';
 import { AREAS, isInside, isKeptBare, isTreeless } from './areas/index.js';
 import { coarseHeight } from './height-tiles.js';
 import { createOuterMapLand } from './map-land.js';
-import { isOuter, MODEL_BOX, OUTER_BOX, squareAt, squareName } from './ground.js';
+import { boxOf, FOOT_Z, isOuter, MODEL_BOX, OUTER_BOX, squareAt, squareName } from './ground.js';
 import type { OuterIndex } from './city.js';
 import { wholeGround } from './whole-ground.js';
 
@@ -137,6 +139,44 @@ describe('the ground of the whole city', async () => {
     }
     expect(crossed).toBeGreaterThan(200);
     expect(steps).toEqual([]);
+  });
+
+  it('goes on from square to square without a step in any street', () => {
+    const steps: string[] = [];
+    let crossed = 0;
+    const look = (x: number, z: number, dx: number, dz: number): void => {
+      if (![-3, -0.2, 0.2, 3].every((out) => isOuter(x + dx * out, z + dz * out))) return;
+      if (![-3, -0.2, 0.2, 3].every((out) => isRoad(x + dx * out, z + dz * out))) return;
+      crossed += 1;
+      const y = (out: number): number => field.heightAt(x + dx * out, z + dz * out);
+      // A cell of the ground is two metres long. Some of these hills climb nearly one in two, so what
+      // counts is by how much more it goes up over the line than on either side of it.
+      const step = Math.abs(y(1) - y(-1) - (y(3) - y(1) + y(-1) - y(-3)) / 2);
+      if (step > 0.45) steps.push(`${String(x)}, ${String(z)}: ${step.toFixed(2)}`);
+    };
+    for (const name of Object.keys(index.squares)) {
+      const [col = 0, row = 0] = name.split('_').map(Number);
+      const { minX, maxX, minZ, maxZ } = boxOf({ col, row });
+      for (let z = minZ + 1; z < maxZ; z += 2) look(minX, z, 1, 0);
+      for (let x = minX + 1; x < maxX; x += 2) look(x, minZ, 0, 1);
+    }
+    expect(crossed).toBeGreaterThan(1000);
+    expect(steps).toEqual([]);
+  });
+
+  it('goes on into the land to the airport without a step in any street', () => {
+    const beyond = createGround();
+    // Farther west the world has ended before the line: see `district/edge.ts`.
+    const ends = STREET_ENDS.filter(({ x }) => x > MODEL_BOX.minX + 40);
+    expect(ends.length).toBeGreaterThan(40);
+    for (const { x, turn, widthM } of ends) {
+      for (const aside of [-widthM / 4, 0, widthM / 4]) {
+        const y = beyond.heightAt(x + aside, FOOT_Z + 0.2);
+        expect(y, `${String(x)}`).not.toBeNull();
+        const step = (y ?? 0) - field.heightAt(x + aside - turn * 0.2, FOOT_Z - 0.2);
+        expect(Math.abs(step), `at ${String(x)}, ${String(aside)}`).toBeLessThan(0.45);
+      }
+    }
   });
 
   const { streets } = decodeStreets(new TextDecoder().decode(read('outer/lanes.txt')));

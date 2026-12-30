@@ -133,9 +133,9 @@ export const SLIP_ROAD: RoadLine = Object.freeze({
  */
 export const FREEWAY_JOIN: RoadLine = Object.freeze({
   points: Object.freeze([
-    { x: 1330, z: 3388 },
-    { x: 1327, z: 3412 },
-    { x: 1320, z: 3440 },
+    { x: 1153, z: 4988 },
+    { x: 1164, z: 5012 },
+    { x: 1176, z: 5040 },
   ]),
   lanesEachWay: 3,
   laneWidthM: 3.8,

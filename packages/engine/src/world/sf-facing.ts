@@ -18,6 +18,7 @@ import {
   MathUtils,
   Matrix3,
   Matrix4,
+  PerspectiveCamera,
   Vector3,
   type Camera,
   type GeometryGroup,
@@ -45,6 +46,18 @@ const REST_MS = 8;
 export const KEPT = 6;
 
 const SIDE_RAD = (2 * Math.PI) / SIDES;
+
+/**
+ * From a hill one looks down on roofs, and on all of them at once: there the simpler copies do from
+ * {@link FURTHER} times closer by. From a street, or one floor up, nothing changes.
+ */
+const FURTHER = 2;
+const OVER_ROOFS_M = Object.freeze({ from: 35, to: 80 });
+
+/** How many times farther off a square is taken to be by an eye this high above the middle of it. */
+export function furtherFrom(aboveM: number): number {
+  return 1 + (FURTHER - 1) * MathUtils.smoothstep(aboveM, OVER_ROOFS_M.from, OVER_ROOFS_M.to);
+}
 
 /** Which list `eye` needs, counted ring by ring, or `null` where only the whole square will do. */
 export function viewOf(middle: Vector3, eye: Vector3): number | null {
@@ -293,8 +306,8 @@ export class CitySquare extends LOD {
   }
 
   override update(camera: Camera): void {
-    super.update(camera);
     eye.setFromMatrixPosition(camera.matrixWorld);
+    this.pick(camera);
     for (const copy of this.copies) {
       if (copy.isClose) {
         follow(copy, camera);
@@ -305,6 +318,23 @@ export class CitySquare extends LOD {
         }
       }
     }
+  }
+
+  /** Picks a copy by the distance, which three takes to be shorter through a longer lens. */
+  private pick(camera: Camera): void {
+    if (!(camera instanceof PerspectiveCamera)) {
+      super.update(camera);
+      return;
+    }
+    const { zoom } = camera;
+    camera.zoom = zoom / furtherFrom(eye.y - this.groundY());
+    super.update(camera);
+    camera.zoom = zoom;
+  }
+
+  /** The middle of the simplest copy, which is there for as long as the square is. */
+  private groundY(): number {
+    return this.copies[this.copies.length - 1]?.middle.y ?? 0;
   }
 
   /** Frees the lists. The copies themselves belong to whoever made them. */

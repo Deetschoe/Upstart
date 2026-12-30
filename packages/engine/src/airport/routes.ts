@@ -7,6 +7,7 @@
 
 import type { RoadLine } from '../runtime/world-layer.js';
 
+import { FOOT_Z } from '../outer/ground.js';
 import { smoothstep, wildHeight, type Grading } from './land.js';
 import { JOINT, RING, RING_HALF } from './site.js';
 
@@ -32,9 +33,10 @@ export interface Route {
 
 type Spot = readonly [number, number];
 
+/** One spot lies on the line where the city ends: what is drawn begins there, and not in the grass behind it. */
 const FREEWAY: readonly Spot[] = Object.freeze([
-  [1320, 3440], [1298, 3530], [1272, 3620], [1243, 3745], [1193, 3870], [1092, 4032],
-  [1012, 4190], [1000, 4380], [1080, 4700], [1320, 5260], [1660, 5880], [1930, 6500], [2060, 7250],
+  [1176, 5040], [1209.5, FOOT_Z], [1250, 5200], [1292, 5300], [1332, 5400], [1660, 5880], [1930, 6500],
+  [2060, 7250],
   [2190, 8100], [2340, 9000], [2420, 9910], [2540, 10900], [2560, 11650], [2350, 12330],
   [1980, 12930], [1690, 13560], [1430, 14350], [1330, 15200], [1370, 16000], [1490, 16700],
   [1760, 17400], [2030, 17860], [2090, 18010], [2160, 18120], [2250, 18160], [2360, 18160],

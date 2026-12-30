@@ -55,10 +55,10 @@ function drawnUnder(cx: number, cz: number): (x: number, z: number) => readonly 
 
 describe('the ground south of the city', () => {
   it.each([
-    ['where the freeway leaves the real streets', 1300, 3900],
-    ['a neighbourhood', 700, 4600],
-    ['the last streets of the city, west', -1200, 3600],
-    ['the last streets of the city, east', 600, 3600],
+    ['where the freeway leaves the real streets', 1300, 5300],
+    ['a neighbourhood', 700, 6000],
+    ['the last streets of the city, west', -1200, 5200],
+    ['the last streets of the city, east', 600, 5200],
     ['the bend by the bay', 2500, 11800],
     ['the terminal', FRONT_X - 60, DOOR_Z - 60],
   ])('is drawn exactly where it is stood on: %s', (_name, x, z) => {
@@ -232,16 +232,58 @@ describe('where the city ends', () => {
 
   it('carries them on to the first street of the next town, with no house in the way', () => {
     expect(town.ends.length).toBeGreaterThan(12);
-    const to = streetZ(FIRST_ROW + 1);
-    for (const { x, turn, outX } of town.ends) {
-      for (let z = FOOT_Z + 0.5; z <= to; z += 1) {
+    for (const { x, turn, outX, toZ, isSlip } of town.ends) {
+      if (!isSlip) expect(toZ).toBe(streetZ(FIRST_ROW + 1));
+      for (let z = FOOT_Z + 0.5; z <= toZ; z += 1) {
         const middle = x + turn * (z - FOOT_Z);
-        expect(ground.surfaceAt(middle, z)).toBe('road');
+        const surface = ground.surfaceAt(middle, z);
+        expect(isSlip && surface === 'freeway' ? 'road' : surface).toBe('road');
         for (const side of [-outX, outX]) {
           expect(lots.some(inBox(middle + side * 0.99, z))).toBe(false);
         }
       }
     }
+  });
+
+  it('lets no street beside the freeway end in the grass', () => {
+    const beside = STREET_ENDS.filter(({ x }) => {
+      const road = ground.routes.near(x, FOOT_Z);
+      return road !== null && road.distance < road.half + 60;
+    });
+    expect(beside.length).toBeGreaterThan(2);
+    for (const { x } of beside) {
+      const end = town.ends.find((each) => each.x === x);
+      expect(end, String(x)).toBeDefined();
+      if (end?.isSlip !== true) continue;
+      const middle = x + end.turn * (end.toZ - FOOT_Z);
+      expect(ground.surfaceAt(middle, end.toZ)).toBe('freeway');
+    }
+  });
+
+  it('draws the freeway from the very line on, over all of its width', () => {
+    const { points } = ground.routes.freeway;
+    const first = points.find(({ z }) => Math.abs(z - FOOT_Z) < 0.01);
+    expect(first).toBeDefined();
+    if (first === undefined) return;
+    const under = drawnUnder(
+      Math.floor((first.x - GRID_X0) / CHUNK_M),
+      Math.floor((FOOT_Z - GRID_Z0) / CHUNK_M),
+    );
+    let asked = 0;
+    for (let x = first.x - 40; x <= first.x + 40; x += 1) {
+      for (const south of [0.2, 1, 3, 6, 9, 14]) {
+        const z = FOOT_Z + south;
+        const road = ground.routes.near(x, z);
+        if (road === null || road.distance > road.half - 0.2) continue;
+        asked += 1;
+        const y = ground.heightAt(x, z) ?? Number.NaN;
+        expect(
+          under(x, z).some((each) => Math.abs(each - y) < 0.03),
+          `${x} ${z}`,
+        ).toBe(true);
+      }
+    }
+    expect(asked).toBeGreaterThan(100);
   });
 
   it('draws every house there is to walk into', () => {

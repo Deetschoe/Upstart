@@ -43,6 +43,8 @@ interface Paths {
   readonly outside: Path2D;
   /** Everywhere but in the {@link GATE}. */
   readonly ashore: Path2D;
+  /** Everywhere but on the water, which looks alike on both sides of the edge. */
+  readonly dry: readonly Path2D[];
 }
 
 function trace(path: Path2D, points: readonly number[], isClosed: boolean): void {
@@ -54,20 +56,23 @@ function trace(path: Path2D, points: readonly number[], isClosed: boolean): void
   if (isClosed) path.closePath();
 }
 
-/** Where the curls lie: behind the Sunset, the peaks, the coast to the south, Marin, over the East Bay. */
-const CURLS: readonly (readonly [number, number, number])[] = Object.freeze([
-  [-6900, 2900, 1], [-4300, 3900, 1.15], [-7000, 4700, 0.9], [-5400, 7700, 1.1],
+/** Where the curls lie: the coast to the south, Marin, over the East Bay. None on a street of the city. */
+export const CURLS: readonly (readonly [number, number, number])[] = Object.freeze([
+  [-5400, 7700, 1.1],
   [-4900, 11800, 1.2], [-5600, 15600, 1.1], [-9500, -8200, 1.3], [-12800, -10800, 1.5],
   [-6900, -12900, 1.2], [17800, -7300, 1.3], [18600, -300, 1.2], [21500, -4000, 1.6],
   [25200, 3900, 1.5], [24600, -10800, 1.7], [30200, -3300, 1.8], [28800, 8600, 1.5],
-  [31500, 17000, 1.6], [4500, 5000, 0.7],
+  [31500, 17000, 1.6], [4800, 5000, 0.7],
   // And over the south of the game's own land, which is hills in fog on both sides of the road.
-  [-1500, 4600, 1], [-1900, 8000, 1.1], [-700, 12300, 1.2], [-1500, 15600, 1],
+  [-1900, 8000, 1.1], [-700, 12300, 1.2], [-1500, 15600, 1],
 ]); // prettier-ignore
+
+/** What a curl of size one is measured in, metres: it is three of these long. */
+export const CURL_M = 520;
 
 /** One curl: a long line with a roll at its end, and a shorter one under it. */
 function curl(path: Path2D, x: number, z: number, size: number): void {
-  const m = 520 * size;
+  const m = CURL_M * size;
   path.moveTo(x - 1.5 * m, z);
   path.bezierCurveTo(x - 0.8 * m, z - 0.16 * m, x - 0.1 * m, z + 0.14 * m, x + 0.75 * m, z);
   path.bezierCurveTo(x + 1.4 * m, z - 0.12 * m, x + 1.35 * m, z - 0.75 * m, x + 0.85 * m, z - 0.68 * m);
@@ -142,7 +147,12 @@ function paths(): Paths {
   const ashore = new Path2D();
   ashore.rect(minX - 90_000, minZ - 90_000, maxX - minX + 180_000, maxZ - minZ + 180_000);
   ashore.rect(GATE.minX, GATE.minZ, GATE.wide, GATE.deep);
-  return (known = { by, reach, fades, curls, edge, outside, ashore });
+  const dry = [by.water, by.ocean].map((wet) => {
+    const path = new Path2D(wet);
+    path.rect(minX - 90_000, minZ - 90_000, maxX - minX + 180_000, maxZ - minZ + 180_000);
+    return path;
+  });
+  return (known = { by, reach, fades, curls, edge, outside, ashore, dry });
 }
 
 /** The page, with nothing on it yet of the game's own. */
@@ -195,7 +205,7 @@ export function paintRound(ctx: CanvasRenderingContext2D, view: MapView, ratio: 
 
 /** Calls `paint` with the canvas cut to where one can go. */
 export function insideReach(ctx: CanvasRenderingContext2D, view: MapView, paint: () => void): void {
-  const { reach, fades } = paths();
+  const { reach, fades, dry } = paths();
   const { scale, originX, originZ } = view;
   ctx.save();
   ctx.setTransform(scale, 0, 0, scale, -originX * scale, -originZ * scale);
@@ -204,6 +214,7 @@ export function insideReach(ctx: CanvasRenderingContext2D, view: MapView, paint:
   paint();
   // No straight cut where the town goes on: the last of it goes under a veil, a little at a time.
   ctx.setTransform(scale, 0, 0, scale, -originX * scale, -originZ * scale);
+  for (const path of dry) ctx.clip(path, 'evenodd');
   ctx.lineJoin = 'round';
   ctx.strokeStyle = VEIL;
   for (const wide of FADE_M) {

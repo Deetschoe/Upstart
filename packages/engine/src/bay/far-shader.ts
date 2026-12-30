@@ -21,14 +21,14 @@ import { BAY_DRIFT, BAY_FOG_GLSL } from './fog.js';
 const NEAR_FROM_M = 500;
 const NEAR_TO_M = 1150;
 /**
- * In the headlands of Marin and behind the Sunset there is none, and they stay up. South of the city the game's own coast
+ * In the headlands of Marin and south-west of the city there is none, and they stay up. South of the city the game's own coast
  * wanders, and the triangles beside it are so long that one with a corner a kilometre off is a slope
  * right in front of whoever stands there: those go down sooner.
  */
-const WILD = Object.freeze({ fromX: -3150, toX: -3500, southZ: 2500, northZ: -4500, overM: 300 });
+const WILD = Object.freeze({ fromX: -3150, toX: -3500, southZ: 5112, northZ: -4500, overM: 300 });
 /** The headland at the north end of the bridge, which has a shore of its own (`../bridge/site.ts`). */
 const HEADLAND = Object.freeze({ minX: -6700, maxX: -4300, minZ: -7300, maxZ: -5100, lowM: 9 });
-const COAST = Object.freeze({ fromZ: 4500, minX: -3900, maxX: -2500, nearM: 1200, toM: 2300 });
+const COAST = Object.freeze({ fromZ: 6100, minX: -3900, maxX: -2500, nearM: 1200, toM: 2300 });
 
 /**
  * How much of the camera's depth the far land takes, of what the world has at the same distance.

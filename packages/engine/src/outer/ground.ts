@@ -27,9 +27,7 @@ export const MODEL_BOX: Box = Object.freeze({
 export const DISTRICT_BOX: Box = REGION;
 
 /** South of this the land, its streets and its houses are `airport/`'s, up to the runway. */
-export const FOOT_Z = 3512;
-/** The west side of town ends in the fog that lies against Twin Peaks, a few blocks sooner. */
-export const SUNSET_FOOT_Z = 2500;
+export const FOOT_Z = 5112;
 /** Squares are the model's: 500 m, counted from the middle of the world. */
 export const SQUARE_M = 500;
 /** As fine as the ground of the model is baked. */
@@ -44,15 +42,10 @@ export function isInBox({ minX, maxX, minZ, maxZ }: Box, x: number, z: number): 
 
 /** Whether the ground here is one of our squares, rather than the model's or a hand-made place. */
 export function isOuter(x: number, z: number): boolean {
-  return (
-    isInBox(OUTER_BOX, x, z) &&
-    !isInBox(MODEL_BOX, x, z) &&
-    !isInBox(DISTRICT_BOX, x, z) &&
-    (x >= MODEL_BOX.minX || z < SUNSET_FOOT_Z)
-  );
+  return isInBox(OUTER_BOX, x, z) && !isInBox(MODEL_BOX, x, z) && !isInBox(DISTRICT_BOX, x, z);
 }
 
-/** The last row of squares is twelve metres longer than the rest, to end where `airport/` begins. */
+/** The last row of squares is a hundred and twelve metres longer than the rest, to end where `airport/` begins. */
 const LAST_ROW = Math.floor((FOOT_Z - 1) / SQUARE_M) - 1;
 
 export interface Square {

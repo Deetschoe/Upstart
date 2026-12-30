@@ -179,4 +179,25 @@ describe('the walls of a distant square', () => {
     expect(groups[1]?.start).toBe(groups[0]?.count);
     expect((groups[0]?.count ?? 0) + (groups[1]?.count ?? 0)).toBe(mesh.geometry.getIndex()?.count);
   });
+
+  it('picks a simpler copy sooner from a hill, and not from a street', () => {
+    const [close, simple] = [new Mesh(house), new Mesh(house)];
+    const lod = new CitySquare();
+    lod.addLevel(close, 0);
+    lod.addLevel(simple, 780);
+    lod.updateMatrixWorld(true);
+    lod.settle([close, simple]);
+    const camera = new PerspectiveCamera();
+    const isSimpleFrom = (y: number, z: number): boolean => {
+      camera.position.set(0, y, z);
+      camera.updateMatrixWorld(true);
+      lod.update(camera);
+      return simple.visible && !close.visible;
+    };
+    expect(isSimpleFrom(8, 650)).toBe(false);
+    expect(isSimpleFrom(120, 330)).toBe(false);
+    expect(isSimpleFrom(120, 650)).toBe(true);
+    expect(isSimpleFrom(8, 650)).toBe(false);
+    expect(camera.zoom).toBe(1);
+  });
 });

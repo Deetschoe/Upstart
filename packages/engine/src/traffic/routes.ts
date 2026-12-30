@@ -18,10 +18,11 @@ export interface Place {
 }
 
 /**
- * Lanes looked at before giving up. A ride across town needs a few hundred, and one to the
- * airport two thousand, since every street this side of the freeway seems nearer until it ends.
+ * Lanes looked at before giving up. A ride across town needs a few hundred, and one to a place on
+ * the way to the airport eight thousand, since every street this side of the freeway seems nearer
+ * until it ends.
  */
-const MOST_LOOKS = 5000;
+const MOST_LOOKS = 9000;
 /** The same for a car that is only sent past somebody a few streets away. */
 const PASSING_LOOKS = 400;
 

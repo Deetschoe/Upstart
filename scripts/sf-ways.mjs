@@ -28,7 +28,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const isOuter = process.argv.includes('--outer');
 const [saved] = process.argv.slice(2).filter((word) => word !== '--outer');
 const OUTPUT = join(ROOT, `content/osm/${isOuter ? 'outer' : 'san-francisco'}-ways.txt`);
-const WHERE = isOuter ? '37.735,-122.530,37.840,-122.360' : '37.735,-122.462,37.812,-122.372';
+const WHERE = isOuter ? '37.730,-122.530,37.840,-122.360' : '37.735,-122.462,37.812,-122.372';
 const SERVER = 'https://overpass-api.de/api/interpreter';
 const QUERY = `[out:json][timeout:150];way["highway"](${WHERE});out body geom;`;
 

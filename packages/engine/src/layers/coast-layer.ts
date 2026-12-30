@@ -21,7 +21,7 @@ const FORGOTTEN_M = 3200;
 /** The far one is seen from the Golden Gate Bridge, and from nowhere farther in. */
 const FAR_M = 4200;
 const NORTH_Z = -1500;
-const SOUTH_Z = 3500;
+const SOUTH_Z = 5112;
 const BUILD_MS = 1.6;
 const CHECK_S = 0.25;
 

@@ -23,7 +23,7 @@ const SERVER =
   'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage';
 
 /** Pixel centres lie on this lattice, in engine metres. */
-const DEM = { x: -9300, z: -6300, step: 3, wide: 1536, high: 1152, tiles: 3 };
+const DEM = { x: -9300, z: -6300, step: 3, wide: 1536, high: 1152, cols: 3, rows: 4 };
 /** Land is never lower than this, or it would lie under the sheet of the sea. */
 const FLOOR_M = 0.6;
 /** The deck of a pier, and the quay it starts from. */
@@ -33,7 +33,7 @@ const PIER_REACH_M = 45;
 const MODEL_FADE_M = 190;
 const QUARTER_FADE_M = 260;
 const FOOT_FADE_M = 170;
-const HILL = { step: 80, minX: -3040, cols: 89, minZ: 3512, rows: 8 };
+const HILL = { step: 80, minX: -3040, cols: 89, minZ: 5112, rows: 8 };
 
 const smooth = (t) => {
   const c = Math.min(1, Math.max(0, t));
@@ -79,11 +79,11 @@ function readTiff(bytes) {
 }
 
 mkdirSync(`${sources}/dem`, { recursive: true });
-const wide = DEM.wide * DEM.tiles;
-const high = DEM.high * DEM.tiles;
+const wide = DEM.wide * DEM.cols;
+const high = DEM.high * DEM.rows;
 const dem = new Float32Array(wide * high);
-for (let j = 0; j < DEM.tiles; j += 1) {
-  for (let i = 0; i < DEM.tiles; i += 1) {
+for (let j = 0; j < DEM.rows; j += 1) {
+  for (let i = 0; i < DEM.cols; i += 1) {
     const x = DEM.x + i * DEM.wide * DEM.step;
     const z = DEM.z + j * DEM.high * DEM.step;
     const query = new URLSearchParams({
@@ -258,8 +258,12 @@ for (let row = 0; row < ROWS; row += 1) {
       y += (there - y) * (toQuarter === 0 ? 1 : share);
     }
     if (!isEdge && z > FOOT_Z - FOOT_FADE_M && x > MODEL_BOX.minX) {
-      const there = land.groundAt(x, Math.min(z, FOOT_Z + 60));
-      y += (Math.max(there, FLOOR_M) - y) * smooth((z - FOOT_Z + FOOT_FADE_M) / FOOT_FADE_M);
+      // The rows on either side of the line are both as high as the line is. The slope breaks there,
+      // and halfway between two rows that break was a step in the street.
+      const isByLine = Math.abs(z - FOOT_Z) < stepZ;
+      const there = land.groundAt(x, isByLine ? FOOT_Z : Math.min(z, FOOT_Z + 60));
+      const share = isByLine ? 1 : smooth((z - FOOT_Z + FOOT_FADE_M) / FOOT_FADE_M);
+      y += (Math.max(there, FLOOR_M) - y) * share;
     }
     steps[row * COLS + col] = Math.round(Math.max(FLOOR_M, y) * 100);
   }

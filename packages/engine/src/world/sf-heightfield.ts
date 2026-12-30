@@ -89,7 +89,20 @@ export function withLaidGround(
   field: SfHeightfield,
   landAt: (x: number, z: number) => number | null,
 ): SfHeightfield {
-  return { ...field, heightAt: (x, z) => landAt(x, z) ?? field.heightAt(x, z) };
+  const { isSea } = field;
+  const maxX = field.minX + field.cols * field.cellM;
+  const maxZ = field.minZ + field.rows * field.cellM;
+  const isInGrid = (x: number, z: number): boolean =>
+    x >= field.minX && x < maxX && z >= field.minZ && z < maxZ;
+  return {
+    ...field,
+    heightAt: (x, z) => landAt(x, z) ?? field.heightAt(x, z),
+    // Past its last cell the grid takes everything for open sea, and a car whose nose was over the
+    // line would stop dead on the road that goes on there.
+    ...(isSea && {
+      isSea: (x: number, z: number) => isSea(x, z) && (isInGrid(x, z) || landAt(x, z) === null),
+    }),
+  };
 }
 
 /** A point in the XZ plane. Deliberately not `Vector3`: nothing here has a height. */

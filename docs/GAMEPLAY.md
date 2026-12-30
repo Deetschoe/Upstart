@@ -875,7 +875,7 @@ overlap become one with a number, parks and sights only when most of the city is
 one goes closer. The companies of one building share one sign and its card lists them.
 
 **The map goes on past the game** to Marin, the East Bay and the airport. The first look is as
-near as it was; zooming out shows the rest. All of the city down to Cesar Chavez can be walked, out to the ocean. Where one cannot go is paler, under drawn fog, and its names
+near as it was; zooming out shows the rest. All of the city can be walked, out to the ocean and south to Glen Park, Portola and Stern Grove. Where one cannot go is paler, under drawn fog, and its names
 are few. A press there puts the flag on the nearest place that can be reached. The phone's map has the same
 land.
 
@@ -901,7 +901,7 @@ anything is typed it offers what was found last and what is near. Everything typ
 
 **An address** needs no service on the net. `content/sf/addresses.txt` holds the house numbers of 771
 streets, downloaded when the search is first opened, and
-`addresses-outer.txt` those of the rest of the city. `world/sf-addresses.ts` puts a number on its
+`addresses-outer.txt` and `addresses-south.txt` those of the rest of the city. `world/sf-addresses.ts` puts a number on its
 side of the street, on the pavement in front of the nearest house. Half of them are within 1.3 m of the
 city's own point for that address and nine in ten within 5 m. A number
 the street does not have is "Not on this map".
@@ -1576,11 +1576,17 @@ the whole city** in the pause menu, or a Waymore, returns you; from the airport,
 ### All of San Francisco
 
 Past the model the city goes on: the piers, Fort Mason and the Marina, the Presidio, the Richmond, Golden Gate
-Park, the Sunset down to the beach, Twin Peaks, the inner Mission, Potrero Hill and Dogpatch. Streets, houses and hills are
+Park, the Sunset down to Stern Grove, Twin Peaks, Glen Canyon and Mount Davidson, the Mission, Bernal Heights, Potrero
+Hill, Dogpatch and the Bayview. Streets, houses and hills are
 where they are, from open data, and each district has its own walls: stucco over garages in the Sunset, bays and
 murals in the Mission, brick and sheds by the water in Dogpatch. It is one city, with no line to cross: cars, Waymores,
 walkers, the map and **Go here** work all over it. It is loaded as you come near, and going far at once waits
 behind the fade until the ground is there.
+
+**Bernal Heights is a hill to walk up.** Streets climb it from Precita and from Cortland, the road goes round the top behind
+its gates, and paths lead on through dry grass and red rock to the relay station with its mast. From there one sees
+downtown over the Mission, and the other way roofs that go into the fog. **Sunset Reservoir** is two roofs of concrete with a
+fence round them, solar panels on the northern one, and a path under the trees along the streets.
 
 ### Dolores Park and the edge of the Mission
 
@@ -1595,15 +1601,16 @@ Walkers get in at the gates; cars do not.
 
 It is the same place in the whole city and in the Mission. In the city it is a neighborhood like any other
 and nothing stops you there. **The Mission ends past it, in fog**, and so it does on its other sides. The
-fog thickens over about 40 m until there is nothing to see, and whoever keeps going is turned round
-gently, on foot, in the air or at the wheel. There is no wall and no message.
+fog thickens over about 40 m until there is nothing to see. **Nobody is turned round**, on foot, in the air or at
+the wheel: the camera is always the player's. One can go on in it, only that the steps get one less and
+less far. There is no wall and no message.
 
 **In the city the fog is weather.** It comes over Twin Peaks and Mount Davidson, runs down this side of
 them in slow tongues and lies in the south, white by day, apricot at sunset and lit from below at night. The
 mast on the hill and the tops of the hills stand out of it. The freeway goes through it and comes out on the
-other side before the airport. It closes past Cesar Chavez and the south of the Sunset, and turns people round as
-the Mission's does. In the west and north there is none: the city ends at the ocean and at the Golden Gate. Out over the Bay, flyers are brought round before they reach the islands or the far shores,
-which are there to be looked at. By day there is a frisbee going on the slope of the park, and a dog that never gets it.
+other side before the airport. Where the world really ends, east of Hunters Point, out over the ocean and over the
+Bay, the air gets hazy and blurry over the last half kilometre, and one can go on in that as well. The islands and
+the far shores are there to be looked at. By day there is a frisbee going on the slope of the park, and a dog that never gets it.
 
 **Street art** hangs on the bare parts of side walls, on shutters and on roller doors: posters, letters,
 tags, stencils and a few big murals. The Mission has the most, the warehouses less, the quiet hills
@@ -2265,7 +2272,7 @@ people down at the head of the east walk.
   city. Any step puts them down.
 - **Fog blows through the cables** from about six to half past nine, in the morning and in the evening. The rest of the
   day the air is clear, and the city is in sight from all of the walk.
-- **North of the north tower the fog is thick** at any hour, and whoever goes on is brought round.
+- **North of the north tower the fog is thick** at any hour. One can go on into it and look back at the tower.
 - The tyres knock on the joints of the road, a ship passes below and sounds its horn, and the foghorns answer in fog.
 
 ### The bridge over 101

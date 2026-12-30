@@ -221,14 +221,15 @@ the case, the menu, the icons and the cones in the street are all coloured from 
 A layer that puts something down in the road for a while marks it `isSetDown` in `collectMovers`. Traffic goes
 round that at once, and does not wait for it as it does for somebody on foot.
 
-**The Mission ends in fog.** `district/edge.ts` says where, and turns walkers, flyers and cars back round.
+**The world ends in haze, and nobody is turned round.** `district/edge.ts` says where. It only ever makes a step or a
+speed shorter, by how much room is left, so nobody arrives at the end and no camera is touched: it has no word for a heading.
 `render/edge-fog.ts` adds the bank to three's own fog chunks, so it is not a thing in the scene and costs
 no draw call. That bank is only in the exponential fog, the Mission's; the city's is linear and has the one in
 `bay/fog.ts`, worked out first, so that what is lost in it is not shaded. In the bank the
 low sky goes too (`SKY_INK.haze`), or the roofs it hides would stand out against the blue. The city ends the
-same way in the south (`CITY_PARTS`), and so does the road north of the Golden Gate Bridge (`bay/gate-fog.ts`);
-elsewhere in the west and north it ends at the water. Out there people are brought round too, with no fog, before
-they come near the far shores, which are only painted.
+same way on every side (`CITY_PARTS`), over land and over water: `bayEnd()` in `bay/fog.ts` thickens the air by where the
+camera is, over the last 520 m, and `endAt` is the same for the sky. North of the Golden Gate Bridge the fog
+of the bridge does it alone (`bay/gate-fog.ts`).
 
 **What is round the city is `bay/`.** `far-land.ts` is the hills, islands, bridges and lamps of the whole Bay
 Area: three draws and about 12,000 triangles, with their depth folded in behind the world's, so that the world
@@ -280,6 +281,10 @@ so that one goes over into the next. A mesh without that number is drawn as befo
 The paragliders are one mesh for the whole coast (`wings.ts`), and only the nearest has all its lines. How they fly is
 `soaring.ts`, without three.
 
+**The hills in the south are `hills/`.** `hills-plan.ts` is Sunset Reservoir and the top of Bernal Heights in numbers,
+`reservoir.ts` and `bernal.ts` build them, and `layers/hills-layer.ts` fetches `near-hills.ts` when somebody comes near one.
+The ground under them is the outer city's, levelled and paved in `outer/areas/south.ts`.
+
 **What is behind the camera is not sent.** A square is one draw however little of it is in the picture. `world/sf-near.ts`
 sorts its triangles once by where they lie and which way they look, and draws only those that can be in view, for the squares
 close by and for `district/`. What casts a shadow is drawn whole. Further off, `world/sf-facing.ts` leaves out what faces away.
@@ -291,7 +296,7 @@ there is depends on the quarter. `keepDoorsClean` keeps it off the companies' do
 
 The game does not load `san_francisco_california_usa.glb`. `scripts/optimise-sf.mjs` turns it into
 two files in `content/sf/`, `scripts/sf-furniture.mjs` adds a third and `scripts/sf-addresses.mjs` the
-last three. They belong in the repository:
+last four. They belong in the repository:
 
 | File                  | Size    | Holds                                                                                      |
 | --------------------- | ------- | ------------------------------------------------------------------------------------------ |
@@ -299,8 +304,9 @@ last three. They belong in the repository:
 | `ground.bin`          | 2.5 MB  | Heights every 2 m, and what each of those cells is                                         |
 | `furniture.bin`       | 0.2 MB  | Where the trees, lamps, benches, bins and shelters stand                                   |
 | `addresses.txt`       | 0.3 MB  | House numbers along the streets, downloaded when the map's search is opened                |
-| `addresses-outer.txt` | 0.3 MB  | The same for the rest of the city, from the ocean to the southern hills, right after it    |
-| `street-names.txt`    | 0.1 MB  | Every street of the city with its name, width and course, and the parks. 45 KB on the wire |
+| `addresses-outer.txt` | 0.3 MB  | The same for the rest of the city, from the ocean to Precita, right after it               |
+| `addresses-south.txt` | 0.2 MB  | The same from Bernal Heights and the reservoir on south                                    |
+| `street-names.txt`    | 0.1 MB  | Every street of the city with its name, width and course, and the parks. 54 KB on the wire |
 
 **The streets have one plan.** The model has no usable ones, so they come from
 `content/osm/san-francisco-ways.txt`: OpenStreetMap's streets and paths in a compact form, 1.0 MB, which
@@ -406,7 +412,8 @@ places (`SfPart` in `render/sf-shader.ts`; `world/sf-parts.ts` sorts each square
 part). As one program it took about 150 ms a frame downtown at 2880x1800 on an M2 Pro, as five about
 11 ms, with the same picture. Squares from 1.5 km away are drawn in one go by a sixth, `distant`,
 and twelve of them at a time (`world/sf-skyline.ts`), because every part is a draw call for every square in
-view.
+view. From a hill the simpler copies start twice as close (`furtherFrom` in `world/sf-facing.ts`): one
+looks down on all the roofs at once there.
 
 `world/sf-files.ts` downloads them, starting from the menu when Online Mode is chosen, and
 `world/sf-preview.ts` puts them in the scene. If they are missing or were made for another
@@ -422,8 +429,8 @@ house, and every junction reachable. It fails when one script is run without the
 
 ### The rest of the city
 
-The model ends at Fort Mason, the Panhandle and 17th Street. What lies round it, to the piers, the ocean and Cesar
-Chavez, is `outer/`: 290 more squares of 500 m, made from open data by the same code that dresses the model, so
+The model ends at Fort Mason, the Panhandle and 17th Street. What lies round it, to the piers, the ocean and
+`FOOT_Z` in the south (Glen Park, Portola, Stern Grove), is `outer/`: 390 more squares of 500 m, made from open data by the same code that dresses the model, so
 that the shaders, the walls, the lanes and the map treat them alike. `scripts/outer/` makes them:
 
 | Script                     | Does                                                                                     |

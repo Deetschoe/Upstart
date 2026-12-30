@@ -17,11 +17,11 @@
  * - "Analysis Neighborhoods", j2bu-swwd: of it only the
  *   Presidio, which is a national park and not the city's.
  *
- * Writes three files, which are committed, for the city from the ocean to the bay and from the
- * northern piers to the foot of Bernal Heights.
+ * Writes four files, which are committed, for the city from the ocean to the bay and from the
+ * northern piers to where the land to the airport begins.
  *
- * `content/sf/addresses.txt` is the numbers inside the model and `content/sf/addresses-outer.txt`
- * those round it, in one form. A line with a letter in it is a street,
+ * `content/sf/addresses.txt` is the numbers inside the model, `content/sf/addresses-outer.txt`
+ * those round it and `content/sf/addresses-south.txt` those south of Precita Avenue, in one form. A line with a letter in it is a street,
  * and the lines of nothing but numbers under it are its stretches, parts apart by a space: the left
  * side, the right side, each as `number:at` with commas between, `at` in hundredths of the stretch
  * and every number after the first as the step from the one before; then its corners in decimetres
@@ -32,8 +32,9 @@
  * with a letter in it is a street, one that starts with `~` a park or a place, and one that starts
  * with `#` and a number a freeway. Under each are its lines: first how large a street it is, as the
  * city counts it (2 major, 3 arterial, 4 collector, 5 residential, 6 anything less; 0 for an
- * outline), then its corners in metres, each as the step from the one before. Every stretch that
- * goes on into the next under the same name is one line with it. Read by `names/street-book.ts`.
+ * outline), as a letter from a for 0 to g for 6, then its corners in metres, each as the step from
+ * the one before, to the base of 36: all of it is fetched at the start. Every stretch that goes on
+ * into the next under the same name is one line with it. Read by `names/street-book.ts`.
  *
  *   node scripts/sf-addresses.mjs [streets.json addresses.csv parks.json areas.json]
  *
@@ -80,8 +81,8 @@ function toEngine([lon, lat]) {
 
 const within = ({ minX, maxX, minZ, maxZ }, [x, z]) => x > minX && x < maxX && z > minZ && z < maxZ;
 const isInside = (point) => within(engineBounds, point);
-/** What there is to walk on round the model: the ocean, the bay, the piers, and Bernal Heights. */
-const AROUND = Object.freeze({ minX: -8600, maxX: 5400, minZ: -6200, maxZ: 3700 });
+/** What there is to walk on round the model: the ocean, the bay, the piers, and the hills in the south. */
+const AROUND = Object.freeze({ minX: -8600, maxX: 5400, minZ: -6200, maxZ: 5300 });
 const isAround = (point) => within(AROUND, point);
 
 const TYPES = {
@@ -236,6 +237,11 @@ function steps(points, perM) {
   });
 }
 
+/** A letter for the size, a for 0, and the steps to the base of 36, with no space before a minus. */
+const packed = (size, list) =>
+  String.fromCharCode(97 + size) +
+  list.map((n) => (n < 0 ? n.toString(36) : ` ${n.toString(36)}`)).join('');
+
 const byName = ([a], [b]) => (a < b ? -1 : 1);
 
 async function save(file, head, lines) {
@@ -260,13 +266,16 @@ for (const row of rows) {
   housesOf.get(cnn).push({ number, at });
 }
 
-const [inside, outside] = [new Map(), new Map()];
+const [inside, outside, south] = [new Map(), new Map(), new Map()];
+/** Between Cesar Chavez and Precita, and in the Sunset below the reservoir. */
+const SOUTH_Z = 3300;
 for (const segment of segments) {
   const { active, layer = '', line } = segment;
   if (!active || LEFT_OUT.test(layer) || !isStreet(segment) || line === undefined) continue;
   const points = line.coordinates.map(toEngine);
-  const streets = points.some(isInside) ? inside : points.some(isAround) ? outside : null;
-  if (streets === null) continue;
+  if (!points.some(isAround)) continue;
+  const isSouth = points.every(([, z]) => z > SOUTH_Z);
+  const streets = points.some(isInside) ? inside : isSouth ? south : outside;
   const range = (from, to) => [Number(from) || 0, Number(to) || 0].sort((a, b) => a - b);
   const sides = [
     range(segment.lf_fadd, segment.lf_toadd),
@@ -300,6 +309,7 @@ for (const segment of segments) {
 for (const [file, streets] of [
   ['addresses.txt', inside],
   ['addresses-outer.txt', outside],
+  ['addresses-south.txt', south],
 ]) {
   await save(
     file,
@@ -324,7 +334,7 @@ const NOT_A_NAME =
 /** Lines somebody drew for a street that was never made, and the lanes of a car park. */
 const NOT_THERE = /PAPER|_TI$|_YBI$|UPROW|PARKING/;
 /** A corner this far off its street is not missed on a sign or a map. */
-const NAME_SLACK_M = 2;
+const NAME_SLACK_M = 3;
 const OUTLINE_SLACK_M = 20;
 /** Under this a park is a few benches. */
 const PARK_ACRES = 1.4;
@@ -429,7 +439,7 @@ const outlined = (name, { coordinates }) => {
     const points = thinRing(outline.map(toEngine), OUTLINE_SLACK_M);
     if (points.length < 3 || !points.some(isAround)) continue;
     if (!places.has(name)) places.set(name, []);
-    places.get(name).push(`0 ${steps(points, 1).join(' ')}`);
+    places.get(name).push(packed(0, steps(points, 1)));
   }
 };
 for (const { property_name: name, acres, shape } of parks) {
@@ -451,7 +461,7 @@ await save(
       name,
       ...joined(list)
         .sort((a, b) => lengthOf(b.points) - lengthOf(a.points))
-        .map(({ points, size }) => `${size} ${steps(thin(points, NAME_SLACK_M), 1).join(' ')}`),
+        .map(({ points, size }) => packed(size, steps(thin(points, NAME_SLACK_M), 1))),
     ]),
     ...[...places].sort(byName).flatMap(([name, list]) => [name, ...list]),
   ],

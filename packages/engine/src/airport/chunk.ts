@@ -24,6 +24,8 @@ import {
 } from './town.js'; // prettier-ignore
 
 export const CHUNK_M = 800;
+/** How finely the pavements of the city's last streets are cut where two of the streets meet. */
+const END_STEP_M = 4;
 const CELLS = CHUNK_M / CELL_M;
 export const CHUNK_COLS = 12;
 export const CHUNK_ROWS = 24;
@@ -201,11 +203,12 @@ export function* buildChunk(
           });
         };
         for (const end of isFirst ? town.ends : []) {
+          if (end.isSlip) continue;
           const middle = end.x + end.turn * (z - STREET_HALF - PAVEMENT_M / 2 - FOOT_Z);
           const reach = end.outX + (Math.abs(end.turn) * PAVEMENT_M) / 2;
           if (middle + reach < from || middle - reach > x + STREET_DX) continue;
           pave(middle - reach);
-          from = middle + reach;
+          from = Math.max(from, middle + reach);
         }
         pave(x + STREET_DX - inset);
         strip(near, x + out, x + STREET_DX - out, z + STREET_HALF, z + out, SKIN.pavement, {
@@ -222,26 +225,50 @@ export function* buildChunk(
   }
 
   // --- The city's own streets, as far as the first of these ----------------------------------------
-  for (const { x, turn, halfX, outX } of town.ends) {
+  for (const { x, turn, halfX, outX, toZ, isSlip } of town.ends) {
     if (!owns(cx, cz, x, FOOT_Z)) continue;
     const long = Math.hypot(1, turn);
-    const to = streetZ(FIRST_ROW + 1) - STREET_HALF;
+    const to = isSlip ? toZ : toZ - STREET_HALF;
     const drift = turn * (to - FOOT_Z);
     const how: Lay = { x, z: FOOT_Z, dx: turn / long, dz: 1 / long, half: halfX / long };
-    const lay = (shape: Shape, west: number, east: number, skin: number, kerb?: number): void => {
+    const lay = (
+      shape: Shape,
+      [west, east]: readonly [number, number],
+      [north, south]: readonly [number, number],
+      skin: number,
+      kerb?: number,
+    ): void => {
       const plan: Plan = [
-        [x + west + drift, to],
-        [x + east + drift, to],
-        [x + east, FOOT_Z],
-        [x + west, FOOT_Z],
+        [x + west + turn * (south - FOOT_Z), south],
+        [x + east + turn * (south - FOOT_Z), south],
+        [x + east + turn * (north - FOOT_Z), north],
+        [x + west + turn * (north - FOOT_Z), north],
       ];
       const hex = skin === SKIN.pavement ? PAVING : TAR;
       const side: Lay = kerb === undefined ? how : { ...how, kerb };
       shape.drape(land.main, plan, () => STREET_LIFT, hex, skin, side);
     };
-    lay(far, -halfX, halfX, SKIN.road);
-    lay(near, -outX, -halfX, SKIN.pavement, halfX / long);
-    lay(near, halfX, outX, SKIN.pavement, halfX / long);
+    lay(far, [-halfX, halfX], [FOOT_Z, to], SKIN.road);
+    if (isSlip) continue;
+    for (const [west, east] of [
+      [-outX, -halfX],
+      [halfX, outX],
+    ] as const) {
+      // Not over the road of a neighbour that runs into this one.
+      const isFree = (z: number): boolean =>
+        town.partAt(x + (west + east) / 2 + turn * (z - FOOT_Z), z) !== 'road';
+      let from = FOOT_Z;
+      for (let z = FOOT_Z; z < to; z += END_STEP_M) {
+        const next = Math.min(to, z + END_STEP_M);
+        if (isFree((z + next) / 2)) {
+          if (next < to) continue;
+          lay(near, [west, east], [from, to], SKIN.pavement, halfX / long);
+        } else if (z > from) {
+          lay(near, [west, east], [from, z], SKIN.pavement, halfX / long);
+        }
+        from = next;
+      }
+    }
     lampAt(x + drift / 2 - halfX - 0.6, (FOOT_Z + to) / 2, 1, 0);
   }
   yield;
@@ -251,8 +278,9 @@ export function* buildChunk(
     for (let n = 0; n + 1 < route.points.length; n += 1) {
       const a = route.points[n];
       const b = route.points[n + 1];
-      if (a === undefined || b === undefined || b.z < FOOT_Z) continue;
-      if (!owns(cx, cz, (a.x + b.x) / 2, (a.z + b.z) / 2)) continue;
+      // One end of its slanted front lies past the line where the city ends before its middle does.
+      if (a === undefined || b === undefined || b.z + Math.abs(b.dx) * b.half < FOOT_Z) continue;
+      if (!owns(cx, cz, (a.x + b.x) / 2, Math.max(FOOT_Z, (a.z + b.z) / 2))) continue;
       ribbon(route, a, b);
       if (n % 6 === 0) yield;
     }

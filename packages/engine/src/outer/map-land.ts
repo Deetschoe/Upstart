@@ -8,7 +8,7 @@
  */
 import type { LandSurface } from '../world/sf-landing.js';
 import { coarseHeight, type CoarseGround } from './height-tiles.js';
-import { MODEL_BOX, OUTER_BOX, SUNSET_FOOT_Z, isInBox } from './ground.js';
+import { MODEL_BOX, OUTER_BOX, isInBox } from './ground.js';
 
 export const MAP_CELL_M = 3;
 export const MAP_COLS = Math.ceil((OUTER_BOX.maxX - OUTER_BOX.minX) / MAP_CELL_M);
@@ -62,10 +62,7 @@ export function createOuterMapLand(cells: Uint8Array, coarse: CoarseGround): Out
   const isRoad = (x: number, z: number): boolean => share(x, z, MAP_KINDS.road) >= 0.5;
 
   return {
-    covers: (x, z) =>
-      isInBox(OUTER_BOX, x, z) &&
-      !isInBox(MODEL_BOX, x, z) &&
-      (x >= MODEL_BOX.minX || z < SUNSET_FOOT_Z),
+    covers: (x, z) => isInBox(OUTER_BOX, x, z) && !isInBox(MODEL_BOX, x, z),
     heightAt: (x, z) =>
       coarseHeight(coarse, x, z) + (kindAt(x, z) === MAP_KINDS.house ? ROOF_M : 0),
     surfaceAt(x, z): LandSurface {

@@ -138,7 +138,9 @@ describe('the addresses of San Francisco', async () => {
   it('goes on to the ocean and the southern hills with the list of the rest', () => {
     const outer = readFileSync(content('sf/addresses-outer.txt'), 'utf8');
     expect(outer.length).toBeLessThan(330_000);
-    const whole = createAddressBook(`${text}\n${outer}`);
+    const south = readFileSync(content('sf/addresses-south.txt'), 'utf8');
+    expect(south.length).toBeLessThan(330_000);
+    const whole = createAddressBook([text, outer, south].join('\n'));
     for (const [address, x, z] of [
       ['1090 Point Lobos Ave', -8339, 34],
       ['1500 Great Hwy', -7887, 2298],
@@ -147,6 +149,10 @@ describe('the addresses of San Francisco', async () => {
       ['2 Marina Blvd', -1123, -2964],
       ['2800 24th St', 947, 2883],
       ['600 Missouri St', 1997, 2244],
+      ['500 Cortland Ave', 265, 4447],
+      ['3401 Mission St', -250, 4105],
+      ['701 Portola Dr', -2997, 3868],
+      ['4705 3rd St', 2551, 4882],
       // And what was there before is where it was.
       ['710 Steiner St', -1187, 313],
     ] as const) {

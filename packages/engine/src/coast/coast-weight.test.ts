@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { Steel } from '../bridge/steel.js';
 import type { Building } from '../sights/scene.js';
 import { beachFront } from './beach-front.js';
+import { FRONT_CUTS, FRONT_REACH_M } from './beach-part.js';
 import { buildCliffHouse } from './cliff-house.js';
+import { BEACH } from './coast-plan.js';
 import { farCoast } from './far-coast.js';
 import { litHall, hallGlass } from './hall-1896.js';
 import { buildHeadland } from './headland.js';
@@ -89,9 +91,19 @@ describe('the triangles of the coast', () => {
   });
 
   it('are spread along the beach', () => {
-    const steel = new Steel([-8120, 0, 1400]);
+    const origin = [-8120, 0, 1400] as const;
+    const steel = new Steel(origin);
     run(beachFront(steel, () => 8));
-    expect(steel.triangles).toBeLessThan(21_000);
+    const front = new Mesh(steel.build().geometry);
+    front.position.set(...origin);
+    const pieces = slicesOf(front, 'z', FRONT_CUTS, FRONT_REACH_M);
+    for (let z = BEACH.fromZ; z <= BEACH.toZ; z += 40) {
+      pieces.near(z, true);
+      const shown = pieces.meshes.filter(({ visible }) => visible);
+      const drawn = shown.reduce((sum, { geometry }) => sum + (geometry.index?.count ?? 0) / 3, 0);
+      expect(drawn, `at ${String(z)}`).toBeLessThan(21_000);
+      expect(shown.length).toBeLessThan(5);
+    }
   });
 
   it('are next to nothing from the Golden Gate', () => {

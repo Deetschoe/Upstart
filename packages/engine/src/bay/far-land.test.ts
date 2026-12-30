@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { FOOT_Z } from '../outer/ground.js';
 import { drawFarLand } from './far-land.js';
-import { fogRoundAt, SOUTH_BANK, SUNSET_BANK } from './fog.js';
+import { END_M, fogRoundAt, SOUTH_BANK, SUNSET_BANK } from './fog.js';
 import { readRelief } from './relief.js';
 
 const { corners, triangles, lamps } = readRelief();
@@ -66,10 +67,10 @@ describe('the fog round a camera', () => {
     expect(fogRoundAt(2300, 10, SOUTH_BANK.to + 100)).toBe(0);
   });
 
-  it('closes behind the Sunset and nowhere else in the west, and is under whoever flies', () => {
+  it('closes behind the Sunset and nowhere else in the west, and lies under whoever flies up to it', () => {
     const behind = SOUTH_BANK.thick - SUNSET_BANK.northM + 10;
     expect(fogRoundAt(-5200, 60, behind)).toBe(1);
-    expect(fogRoundAt(-5200, 420, behind)).toBe(0);
+    expect(fogRoundAt(-5200, 420, FOOT_Z - END_M - 25)).toBe(0);
     for (const z of [-4000, -200, 1100, 1800]) expect(fogRoundAt(-5200, 20, z)).toBe(0);
     expect(fogRoundAt(1010, 300, 4500)).toBe(0);
   });
