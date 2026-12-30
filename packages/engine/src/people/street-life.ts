@@ -8,12 +8,14 @@
 import type { CharacterLook } from '../character/look.js';
 import { pushOut, wallAhead } from '../world/blockers.js';
 import type { StagedPerson, WorldKind, WorldPose } from '../runtime/world-layer.js';
+import type { Honk } from '../vehicle/horn.js';
 import type { Blocker } from '../world/blockers.js';
 import type { PersonId } from './cast-ids.js';
 import { CAST, personById } from './cast.js';
 import { OVERHEARD } from './chatter.js';
 import { dodgeSide, isStruck, type Ride } from './danger.js';
 import { createBrawl, isCommitted, isFighting, isProtected, isTimid } from './fight.js';
+import { createHeeds, type Heard } from './heed.js';
 import { leftCars, type LeftCar, type Passing } from './presence.js';
 import type { Injury } from './talk.js';
 import { startTumble, stepTumble } from './tumble.js';
@@ -95,6 +97,8 @@ export interface StreetLife {
   /** The fight is over, whoever was winning. */
   calm(): void;
   react(who: Walker, reaction: Reaction): void;
+  /** The player's horn. Tells who does something about it. See `heed.ts`. */
+  hear(honk: Honk): readonly Heard[];
   /** Whether a room, or its absence, keeps this one out of sight. */
   isAbout(who: Walker): boolean;
   /** What stands round them, looked up even for somebody who has never taken a step. */
@@ -1099,7 +1103,27 @@ export function createStreetLife(
     host.bumped?.(who);
   };
 
+  const heeds = createHeeds(
+    {
+      walkTo: (who, x, z, paceMps, deltaS) => walkTo(who, x, z, paceMps, deltaS, lastView),
+      stop,
+      turnTo,
+      isClear,
+      isRoad: (x, z) => host.isRoad(x, z) === true,
+      cornerOf: (who) =>
+        walks === null || who.to < 0 || who.spot !== null
+          ? null
+          : { x: walks.x(who.to), z: walks.z(who.to) },
+      leaveChat,
+      resume,
+      say: host.say,
+    },
+    random,
+  );
+
   const act = (who: Walker, deltaS: number, view: StreetView): void => {
+    who.noiseS -= deltaS;
+    who.alertS -= deltaS;
     who.startleCoolS -= deltaS;
     who.bumpCoolS -= deltaS;
     who.chatCoolS -= deltaS;
@@ -1163,6 +1187,9 @@ export function createStreetLife(
         break;
       case 'duty':
         serve(who, deltaS, view);
+        break;
+      case 'heed':
+        heeds.step(who, deltaS, view);
         break;
       case 'talk':
         stop(who, deltaS);
@@ -1288,6 +1315,7 @@ export function createStreetLife(
 
   const clear = (): void => {
     brawl.calm();
+    heeds.clear();
     blows.length = 0;
     walkers.length = 0;
     chats.length = 0;
@@ -1356,6 +1384,8 @@ export function createStreetLife(
       });
       return target;
     },
+
+    hear: (honk) => heeds.hear(honk, lastView, walkers, isAbout),
 
     provoke,
     calm: brawl.calm,
@@ -1432,6 +1462,7 @@ export function createStreetLife(
       }
       if (inRoom !== null) brawl.calm();
       brawl.update(deltaS, view);
+      heeds.update(deltaS);
       for (const who of walkers) {
         if (!isAbout(who)) continue;
         if (view.ride !== null) danger(who, deltaS, view.ride, view);

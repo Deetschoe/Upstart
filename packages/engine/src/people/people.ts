@@ -7,11 +7,12 @@
 
 import { MeshLambertMaterial, Vector3 } from 'three';
 
-import { createVoices } from '../audio/voices.js';
+import { createVoices, heardFrom } from '../audio/voices.js';
 import { IMPACTS } from '../audio/sfx.js';
 import type { LoadedCharacter } from '../character/loader.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { FocusTarget, WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
+import { playSound } from '../sights/sounds.js';
 import { reportCrime, reportOfficers } from '../wanted/bus.js';
 import type { Blocker } from '../world/blockers.js';
 import { createCrowd, type Crowd, type Scenery } from './body.js';
@@ -21,6 +22,7 @@ import { personById } from './cast.js';
 import { createDialoguePanel } from './dialogue-panel.js';
 import { isHidden, pickFocus } from './focus.js';
 import { fadeAnnoyance, replyTo, soundOf, type Answer, type Tone } from './greeting.js';
+import { FACE } from './honk.js';
 import { KIT_ID, createKit, type Kit } from './kit.js';
 import { createPeoplePaint, lendStreetPaint } from './people-paint.js';
 import type { Person } from './person.js';
@@ -35,6 +37,7 @@ import {
 import { createStreetLife, type StreetView } from './street-life.js';
 import { createMemory, startTalk, type Injury } from './talk.js';
 import { isFloored, type Walker } from './walker.js';
+import { woof } from './woof.js';
 
 const REACH_M = 2.3;
 /** With the car right there the button is probably meant for the car. */
@@ -655,6 +658,25 @@ export function createPeople(host: WorldHost): WorldLayer {
       resent(who, 'punch');
       if (isFloored(who)) host.playPlayerLine?.('fightWon');
       return true;
+    },
+
+    hear(honk) {
+      for (const { who, act } of life.hear(honk)) {
+        crowd?.setExpression(who, FACE[act], 3);
+        if (who.person?.with === 'dog') {
+          const ear = {
+            x: honk.x,
+            z: honk.z,
+            forwardX: Math.sin(honk.headingRad),
+            forwardZ: Math.cos(honk.headingRad),
+          };
+          const { gain, pan } = heardFrom(who, ear);
+          playSound(host.mixer, woof(), gain * 0.5, pan);
+        }
+        // It counts against the player when they next say hello.
+        if (FACE[act] !== 'angry') continue;
+        annoyance.set(who, Math.min(1, (annoyance.get(who) ?? 0) + 0.25));
+      }
     },
 
     collectMovers(x, z, radiusM, out) {

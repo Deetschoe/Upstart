@@ -23,6 +23,7 @@ export type Gesture =
   | 'lead'
   | 'tow'
   | 'explain'
+  | 'shrug'
   | 'wave'
   | 'furious'
   | 'shield'
@@ -76,6 +77,7 @@ const GESTURES: Readonly<Record<Exclude<Gesture, 'none'>, Arms>> = Object.freeze
   lead: arms([-0.22, -0.95, 0.2], [-0.1, -0.5, 0.86], null, null),
   tow: arms([-0.2, -0.95, -0.14], [-0.08, -0.99, -0.05], null, null),
   explain: arms([-0.3, -0.9, 0.25], [-0.1, 0.32, 0.9]),
+  shrug: arms([-0.5, -0.82, 0.2], [-0.72, 0.42, 0.52]),
   wave: arms([-0.72, 0.42, 0.2], [-0.12, 1, 0.12], null, null),
   furious: arms([-0.55, -0.2, 0.72], [-0.05, 0.95, 0.3]),
   shield: arms([-0.3, 0.25, 0.85], [0.35, 0.75, 0.5]),
