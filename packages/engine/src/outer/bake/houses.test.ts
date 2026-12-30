@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import type { SfPlacement } from '../../world/sf-source.js';
 import { DISTRICT_BOX, isInBox, isOuter, MODEL_BOX } from '../ground.js';
-import { readHouses } from './houses.js';
+import { buildHouses, readHouses } from './houses.js';
 
 const OSM = new URL('../../../../../content/osm/', import.meta.url);
 const housesOf = (name: string) => readHouses(readFileSync(new URL(name, OSM), 'utf8'));
@@ -31,5 +32,31 @@ describe('the surveyed houses', () => {
       expect(heightM).toBeGreaterThan(2);
       expect(isInBox(DISTRICT_BOX, x, z)).toBe(false);
     }
+  });
+});
+
+describe('a house on a hill', () => {
+  // A ridge 5 m high runs under the middle of a house whose corners are all in the hollows.
+  const survey = {
+    ...{ cols: 21, rows: 2, minX: -20, minY: -20, stepX: 2, stepY: 40 },
+    heights: Float64Array.from({ length: 42 }, (_, at) =>
+      Math.max(0, 5 - Math.abs((at % 21) - 10)),
+    ),
+  };
+  const corner = (x: number, z: number) => ({ x, z });
+  const house = {
+    use: 'home' as const,
+    heightM: 3,
+    rings: [[corner(-12, -5), corner(12, -5), corner(12, 5), corner(-12, 5)]],
+    centre: { x: 0, z: 0 },
+    square: '0_0',
+  };
+
+  it('has its roof over the ground all along its walls, and its feet in it', () => {
+    const placement = { horizontalScale: 1, offsetX: 0, offsetZ: 0 } as SfPlacement;
+    const built = buildHouses([house], survey, placement).getAttribute('position');
+    const heights = Array.from({ length: built.count }, (_, at) => built.getZ(at));
+    expect(Math.max(...heights)).toBeGreaterThan(5 + 2);
+    expect(Math.min(...heights)).toBeLessThan(0);
   });
 });

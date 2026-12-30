@@ -25,8 +25,10 @@ export interface Footprint {
 const USES: Readonly<Record<string, HouseUse>> = Object.freeze({ h: 'home', s: 'shop', w: 'shed' });
 /** How far a wall goes down past the lowest ground beside it, so that no light shows under it. */
 const FOOT_M = 0.5;
-/** Along a wall the ground is looked at this often. */
-const LOOK_M = 6;
+/** Along a wall the ground is looked at this often. The survey has a point every 2 m near a street. */
+const LOOK_M = 2;
+/** So much of a wall is over the ground wherever one stands beside it: a door with a roof on it. */
+const LEAST_WALL_M = 2.4;
 
 export function readHouses(text: string): readonly Footprint[] {
   const houses: Footprint[] = [];
@@ -107,10 +109,15 @@ export function buildHouses(
     const grounds = outline.map(groundAt);
     const mean = grounds.reduce((sum, y) => sum + y, 0) / grounds.length;
     // A long house on a slope still has to clear the uphill end of its own ground.
-    const wanted = Math.max(mean + heightM, Math.max(...grounds) + 2.4);
+    const highest = Math.max(...looks(outline, horizontalScale).map(groundAt));
+    const wanted = Math.max(mean + heightM, highest + LEAST_WALL_M);
     const pick = Math.abs(Math.round(centre.x * 7 + centre.z * 13));
-    const step = Math.round(wanted * ROOF_STEPS);
-    const top = roofStepFor(step, wanted - Math.min(...grounds), use, centre.x, centre.z, pick) / ROOF_STEPS; // prettier-ignore
+    const topFor = (roof: number): number =>
+      roofStepFor(Math.round(roof * ROOF_STEPS), roof - Math.min(...grounds), use, centre.x, centre.z, pick) / ROOF_STEPS; // prettier-ignore
+    const first = topFor(wanted);
+    // The roof that wears the right colour may lie lower than was asked for.
+    const short = highest + LEAST_WALL_M - first;
+    const top = short > 0.3 ? topFor(wanted + short) : first;
 
     const holes = local.slice(1);
     const corners = local.flat();
@@ -136,11 +143,11 @@ export function buildHouses(
         if (long === 0) {
           return;
         }
-        const looks = Math.max(1, Math.ceil((long * horizontalScale) / LOOK_M));
+        const count = Math.max(1, Math.ceil((long * horizontalScale) / LOOK_M));
         const [start, end] = [groundAt(from), groundAt(to)];
         let gap = 0;
-        for (let look = 1; look < looks; look += 1) {
-          const share = look / looks;
+        for (let look = 1; look < count; look += 1) {
+          const share = look / count;
           const ground = groundAt(from.clone().addScaledVector(run, share));
           gap = Math.max(gap, start + (end - start) * share - ground);
         }
@@ -154,6 +161,15 @@ export function buildHouses(
     }
   }
   return welded(positions, normals);
+}
+
+/** Places all along the walls, near enough together that no rise of the ground is missed. */
+function looks(ring: readonly Vector2[], scale: number): readonly Vector2[] {
+  return ring.flatMap((from, n) => {
+    const run = ring[(n + 1) % ring.length]!.clone().sub(from);
+    const count = Math.max(1, Math.ceil((run.length() * scale) / LOOK_M));
+    return Array.from({ length: count }, (_, at) => from.clone().addScaledVector(run, at / count));
+  });
 }
 
 /** Shares the corners that are alike, which is what the painter and the cutter look for. */
