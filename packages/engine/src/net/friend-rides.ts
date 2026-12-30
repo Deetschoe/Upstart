@@ -67,6 +67,13 @@ interface Rotation {
   readonly w: number;
 }
 
+/** A ride with somebody in it, and where it is. */
+export interface Seated {
+  readonly kind: FriendRide['kind'];
+  readonly x: number;
+  readonly z: number;
+}
+
 export interface FriendRides {
   /** Those the traffic draws. The same array until one comes or goes. */
   readonly drawn: readonly Car[];
@@ -74,6 +81,8 @@ export interface FriendRides {
   readonly solid: readonly Car[];
   /** What they are in from now on. `null` is on foot: what they had stays where it is. */
   setRide(playerId: PlayerId, ride: FriendRide | null): void;
+  /** What they are sitting in, `null` for whoever has not been seen in anything. */
+  rideOf(playerId: PlayerId): Seated | null;
   /** Where their seat is this frame, while they are in it. */
   follow(playerId: PlayerId, seat: LocalPosition, rotation: Rotation, deltaS: number): void;
   /** Hands on the wheel or the bars. After the clip, with the body at the seat. */
@@ -215,6 +224,12 @@ export function createFriendRides(options: FriendRidesOptions): FriendRides {
       letGo(playerId);
       scrap(playerId);
       rides.set(playerId, build(said));
+    },
+
+    rideOf(playerId): Seated | null {
+      const ride = rides.get(playerId);
+      if (ride?.isSeen !== true) return null;
+      return { kind: ride.said.kind, x: ride.car.x, z: ride.car.z };
     },
 
     follow(playerId, at, rotation, deltaS): void {

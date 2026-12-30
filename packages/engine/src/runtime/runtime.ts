@@ -253,6 +253,7 @@ import {
   WHEELSPIN_FULL_MPS,
   drunkTuning,
 } from '../vehicle/vehicle-math.js';
+import { createFriendHorns } from '../vehicle/friend-horns.js';
 import { createHorn, type Hooter } from '../vehicle/horn.js';
 import { createLoan, HOPPED_OFF_INPUT, type Loan, type LoanedRide } from '../vehicle/loaned.js';
 import { createRiderPose } from '../vehicle/rider-pose.js';
@@ -497,6 +498,8 @@ export interface Runtime {
    * @returns An unsubscribe function.
    */
   onHorn(listener: (kind: HornKind, isOn: boolean) => void): () => void;
+  /** A friend's horn starts, or is let go of. */
+  friendHorn(playerId: PlayerId, isOn: boolean): void;
   /**
    * Fires when a contact frame lands on a *remote player* — the nearest qualifying target
    * under the shared reach-and-arc rule, beating any bag standing further away. The shell
@@ -4347,6 +4350,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
   );
 
+  const hearing = { x: 0, z: 0, forwardX: 0, forwardZ: 1 };
+  const friendHorns = createFriendHorns(
+    (kind, gain, pan) => mixer.holdHorn(kind, gain, pan),
+    (playerId) => friendRides?.rideOf(playerId) ?? null,
+  );
+
   /** What the player has a horn in front of them in. After `stepLayers`, which places it. */
   function hooter(): Hooter | null {
     const { ride } = layerFrame;
@@ -5614,6 +5623,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     loan?.report();
     stepLayers(deltaS);
     horn.step(intent.hornHeld && !layerFrame.held && !layersBusy(), hooter(), deltaS);
+    hearing.x = layerPlayer.x;
+    hearing.z = layerPlayer.z;
+    hearing.forwardX = layerFrame.forwardX;
+    hearing.forwardZ = layerFrame.forwardZ;
+    friendHorns.update(deltaS, hearing);
     const shortcut = shortcutHere();
     if (skipHold.step(shortcut !== null, intent.skipHeld, deltaS) && shortcut !== null) {
       void skipDrive(shortcut);
@@ -6410,6 +6424,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       };
     },
 
+    friendHorn(playerId: PlayerId, isOn: boolean): void {
+      friendHorns.set(playerId, isOn);
+    },
+
     onSwing(listener: (clip: SwingClip) => void): () => void {
       swingListeners.add(listener);
       return () => {
@@ -6547,6 +6565,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       frameListeners.clear();
       swingListeners.clear();
       hornListeners.clear();
+      friendHorns.silence();
       playerHitListeners.clear();
       selfDamageListeners.clear();
       remotePlayers.dispose();

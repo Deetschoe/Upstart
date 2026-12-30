@@ -314,6 +314,7 @@ export type {
   ClientEventMessage,
   GameEvent,
   GameEventEnvelope,
+  HornEvent,
   SwingEvent,
   SwingEventClip,
 } from './net-events.js';
@@ -331,6 +332,7 @@ export {
   isClientEventMessage,
   isGameEvent,
   isGameEventEnvelope,
+  isHornEvent,
   isSwingEvent,
   sanitiseChatText,
 } from './net-events.js';
