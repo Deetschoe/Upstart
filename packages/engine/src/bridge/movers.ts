@@ -11,9 +11,9 @@ import { PAINT } from './paint.js';
 import { Steel, type Point } from './steel.js';
 
 /** What a corner does on its own. */
-export const STILL = 0;
-export const LEG_LEFT = 1;
-export const LEG_RIGHT = 2;
+const STILL = 0;
+const LEG_LEFT = 1;
+const LEG_RIGHT = 2;
 /** What of a bird is farther out than this is wing. */
 const WING_FROM_M = 0.2;
 
@@ -145,8 +145,7 @@ function containerShip(steel: Steel): void {
   crate(steel, [0, 13, -78], [9, 25, 9], 0xc9622e);
 }
 
-/** Somebody on a bicycle, facing south. `mark` is told which corners go round with the pedals. */
-export function cyclist(
+function cyclist(
   steel: Steel,
   jacket: number,
   mark: (kind: number, build: () => void) => void,
