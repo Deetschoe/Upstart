@@ -32,6 +32,7 @@ import {
   type MovingBlocker,
   type Touch,
 } from '../traffic/contact.js';
+import { isOnTramway } from '../missionbay/tramway.js';
 import { createDrive, type Car, type Drive, type Obstacle } from '../traffic/driving.js';
 import { createFleetView, type FleetView, type Post } from '../traffic/fleet-view.js';
 import {
@@ -455,7 +456,8 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       posts: createPosts(
         graph,
         (x, z) => host.footprintsNear(x, z, 0.3).length === 0,
-        (x, z) => host.isRoad(x, z),
+        // Nor between the rails of the T, which run up the middle of a street.
+        (x, z) => host.isRoad(x, z) === true || (world === 'city' && isOnTramway(x, z)),
       ),
       roads,
     };

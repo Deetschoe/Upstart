@@ -18,8 +18,10 @@ import type { Building } from '../sights/scene.js';
 import { layOut, strut } from '../sights/shapes.js';
 import type { Blocker } from '../world/blockers.js';
 import { CROSSOVER, PLATFORMS, PLATFORM_UP_M, type Platform } from './bay-plan.js';
+import { underLamps } from './lamplight.js';
 import { textWide, write } from './letters.js';
 import { dense, lineOf, onLine } from './line.js';
+import { layOver } from './over-street.js';
 import { LOOP, NORTHBOUND, SOUTHBOUND } from './rails.js';
 
 const BED = paint(0x9d9b95);
@@ -35,7 +37,7 @@ const STEEL = paint(0x8c979b);
 const DARK = paint(0x2b3134);
 const WHITE = paint(0xf2f1ec);
 
-const STEP_M = 7;
+const STEP_M = 4;
 const PIECE_M = 190;
 /** A foot and a half either side of the middle: it is 1435 mm, as everywhere. */
 const GAUGE_HALF = 0.57;
@@ -108,7 +110,7 @@ function* lay(host: WorldHost, name: string, pieces: readonly Piece[]): Building
         onLine(all, all.at[i]!, side, point);
         return [point.x - at.x, point.z - at.z];
       });
-      strip(b, localY, rail, 0.13, RAIL, 0.05);
+      strip(b, localY, rail, 0.13, RAIL, 0.075);
       yield;
     }
     // The wire, and it hangs a little between two poles.
@@ -165,7 +167,15 @@ function* lay(host: WorldHost, name: string, pieces: readonly Piece[]): Building
   }
   yield;
   const body = putUp(host, `rails-${name}`, b.finish(), at, false);
-  return { meshes: [body.mesh], solids };
+  layOver(body.mesh);
+  const warm = underLamps(body.mesh.geometry);
+  return {
+    meshes: [body.mesh],
+    solids,
+    step({ night }): void {
+      warm(night);
+    },
+  };
 }
 
 /** The tracks in stretches, each with whatever of the other track runs beside it. */
@@ -310,6 +320,7 @@ function* platform(
   const built = putUp(host, `platform-${id}`, b.finish(), at);
   const mesh: Mesh = built.mesh;
   mesh.rotation.y = yaw;
+  const warm = underLamps(mesh.geometry);
   yield;
   return {
     meshes: [mesh],
@@ -320,6 +331,8 @@ function* platform(
       return Math.abs(lx) <= w && Math.abs(lz) <= h ? at.y + upAt(lz) : null;
     },
     step({ night, boost }): void {
+      // Its own lamps are painted again whenever the rest has been.
+      if (warm(night)) built.light(0);
       built.light(night ? boost : 1.1);
     },
   };

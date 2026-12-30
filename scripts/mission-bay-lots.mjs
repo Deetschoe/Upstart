@@ -21,6 +21,8 @@ const BOX = { minX: 1900, maxX: 2990, minZ: 420, maxZ: 1874 };
 const [BAY_M, ROW_M, DEEP_M] = [2.6, 15, 2.75];
 /** How many of the bays are taken: scientists cycle, and there is no game on. */
 const TAKEN = 0.42;
+/** From the middle of a car to the tar of a street: half of it, and a pavement. */
+const OFF_STREET_M = 5.4;
 /** A car park is laid out again as this many metres of it, or one draw would hold too much. */
 const CLUSTER_M = 110;
 
@@ -71,6 +73,11 @@ const isFree = (x, z) => {
     const [px, pz] = [x + Math.sin(a) * 3, z + Math.cos(a) * 3];
     const other = heightfield.heightAt(px, pz);
     if (other === null || Math.abs(other - y) > 0.3) return false;
+  }
+  // Nor on the pavement of a street, which lies over the edge of many a car park.
+  for (let i = 0; i < 16; i += 1) {
+    const a = (i / 16) * Math.PI * 2;
+    if (ground.isRoad(x + Math.sin(a) * OFF_STREET_M, z + Math.cos(a) * OFF_STREET_M)) return false;
   }
   return !ground.isRoad(x, z);
 };

@@ -11,6 +11,8 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building } from '../sights/scene.js';
 import { layOut } from '../sights/shapes.js';
 import type { Blocker } from '../world/blockers.js';
+import { collectSolid } from '../world/sf-furniture-layer.js';
+import { streetFurniture } from '../world/street-standing.js';
 import { LOTS } from './lot-plan.js';
 
 const GLASS = paint(0x2f4049);
@@ -134,8 +136,18 @@ function* lot(host: WorldHost, cars: readonly Spot3[], mid: Spot3, i: number): B
   const roll = dice(4100 + i);
   const solids: Blocker[] = [];
   const floor = host.streetAt(cars[0]!.x, cars[0]!.z);
+  const furniture = streetFurniture();
+  const inWay: Blocker[] = [];
   for (const [k, { x, z, yaw }] of cars.entries()) {
     const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
+    // The trees and lamps are planted by another list, and were there before the car.
+    inWay.length = 0;
+    if (furniture !== null) collectSolid(furniture, x, z, 3, inWay);
+    const isTaken = inWay.some(({ minX, maxX, minZ, maxZ }) => {
+      const [dx, dz] = [(minX + maxX) / 2 - x, (minZ + maxZ) / 2 - z];
+      return Math.abs(dx * c - dz * s) < 1.3 && Math.abs(dx * s + dz * c) < 2.8;
+    });
+    if (isTaken) continue;
     const ends = [1.3, -1.3].map((along) => host.streetAt(x + s * along, z + c * along));
     const y = (ends[0]! + ends[1]!) / 2;
     const kind = choose(roll, DECK, KINDS[0]!);
