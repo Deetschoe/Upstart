@@ -1,6 +1,7 @@
 /** The boarding pass, held up to be read. It lies over the game and never stops it. */
 
 import type { WorldHost } from '../runtime/world-layer.js';
+import { INK, INK_SOFT, PAPER } from '../ui/paper.js';
 
 import { clockOf, departureOf, type Flight } from './flights.js';
 import { postcard } from './postcards.js';
@@ -8,22 +9,22 @@ import { terminalOf } from './terminals.js';
 
 const STYLE_ID = 'upstart-pass-style';
 const STYLE = `
-.upbp{position:absolute;left:50%;bottom:132px;z-index:16;width:372px;max-width:calc(100% - 24px);transform:translateX(-50%);border-radius:14px;overflow:hidden;background:#fbfaf6;color:#1c2333;box-shadow:0 14px 40px rgba(0,0,0,.42);font:600 13px/1.3 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;pointer-events:none;font-variant-numeric:tabular-nums}
+.upbp{position:absolute;left:50%;bottom:132px;z-index:16;width:372px;max-width:calc(100% - 24px);transform:translateX(-50%);border-radius:14px;overflow:hidden;background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK};font:600 13px/1.3 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;pointer-events:none;font-variant-numeric:tabular-nums}
 .upbp-top{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;color:#fff;font-weight:700;font-size:14px}
 .upbp-main{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px 10px}
 .upbp-main b{font-size:34px;line-height:1;font-weight:800;letter-spacing:-.02em}
-.upbp-main small{display:block;margin-top:3px;font-size:12.5px;font-weight:600;color:#5d6472}
+.upbp-main small{display:block;margin-top:3px;font-size:12.5px;font-weight:600;color:${INK_SOFT}}
 .upbp-main i{flex:1;height:0;border-top:2px dashed #b9bcc3;position:relative}
-.upbp-main i svg{position:absolute;left:50%;top:-11px;margin-left:-14px;width:28px;height:20px;background:#fbfaf6;padding:0 3px}
+.upbp-main i svg{position:absolute;left:50%;top:-11px;margin-left:-14px;width:28px;height:20px;background:${PAPER};padding:0 3px}
 .upbp-art{width:84px;height:56px;border-radius:8px;overflow:hidden;flex:none}
 .upbp-art svg{width:100%;height:100%;display:block}
 .upbp-row{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:10px;padding:0 14px 10px}
-.upbp-row span{display:block;font-size:12px;color:#5d6472}
+.upbp-row span{display:block;font-size:12px;color:${INK_SOFT}}
 .upbp-row b{font-size:19px;font-weight:800}
 .upbp-bars{height:26px;margin:0 14px 12px}
 .upbp-bars svg{width:100%;height:100%;display:block}
-.upbp[data-blank]{background:rgba(251,250,246,.93)}
-.upbp[data-blank] .upbp-top{background:#5d6472}
+.upbp[data-blank]{background:${PAPER}}
+.upbp[data-blank] .upbp-top{background:${INK_SOFT}}
 .upbp-need{display:flex;align-items:center;gap:14px;padding:14px;font-size:15px;font-weight:650}
 .upbp-need svg{width:58px;height:40px;flex:none}
 @media (max-height:560px){.upbp{bottom:84px}.upbp-bars{display:none}}
