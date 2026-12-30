@@ -12,7 +12,7 @@ import { BufferAttribute, BufferGeometry, Mesh, Vector3, type Object3D } from 't
 
 import { simplifyHouses } from './sf-houses.js';
 import { SF_LANDMARK_PREFIX } from './sf-landmarks.js';
-import { landOf, seatWalls } from './sf-seat.js';
+import { landOf, seatWalls, type SquareLand } from './sf-seat.js';
 import { paintLayer } from './sf-surface.js';
 
 /** The side of a square. Two or three blocks, so a street view holds a few dozen of them. */
@@ -594,14 +594,43 @@ function withoutFacing(layer: Layer, gap: SfGap): Uint32Array {
   return layer.indices.filter((_, corner) => !facing(Math.floor(corner / 3), gap));
 }
 
-/** With the ground floors of its houses on the pavement of that same square. */
-function seated(part: SfPart, stepCm: number): SfPart {
+/** The ground of the whole city, for the houses whose pavement lies in the square beside theirs. */
+function landOfAll(layers: readonly Layer[]): SquareLand {
+  const lands = layers.flatMap(({ building, only, indices, positions, attributes }) => {
+    const surface = attributes.get('surface')?.array;
+    return building || only === 'far' || surface === undefined
+      ? []
+      : [landOf({ indices, positions, stepM: 1, surface })];
+  });
+  return {
+    heightAt: (x, z) =>
+      lands.reduce((highest, land) => {
+        const y = land.heightAt(x, z);
+        return highest >= y || y !== y ? highest : y;
+      }, NaN),
+  };
+}
+
+/** With the ground floors of its houses on the pavement, that of the next square at the seams. */
+function seated(
+  part: SfPart,
+  stepCm: number,
+  [offX, offY, offZ]: SfChunk['centre'],
+  city: SquareLand,
+): SfPart {
   const [positions, surface, facade] = ['position', 'surface', 'facade'].map(
     (name) => part.attributes.get(name)?.array,
   );
   if (positions !== undefined && surface !== undefined && facade instanceof Uint16Array) {
     const mesh = { indices: part.indices, positions, stepM: SF_GRID_M, surface };
-    seatWalls(mesh, facade, landOf(mesh), stepCm);
+    const own = landOf(mesh);
+    const land: SquareLand = {
+      heightAt(x, z) {
+        const y = own.heightAt(x, z);
+        return y === y ? y : city.heightAt(x + offX, z + offZ) - offY;
+      },
+    };
+    seatWalls(mesh, facade, land, stepCm);
   }
   return part;
 }
@@ -616,7 +645,9 @@ export function cutSfChunks(
 ): SfChunk[] {
   const squares = new Map<string, Map<Layer, number[]>>();
   // The export cuts its biggest layer wherever a buffer filled up, which can be mid-house.
-  for (const layer of joinBuildings(layersOf(root))) {
+  const layers = joinBuildings(layersOf(root));
+  const city = landOfAll(layers);
+  for (const layer of layers) {
     sortIntoSquares(
       layer.building ? { ...layer, indices: withoutFacing(layer, close.touching) } : layer,
       squares,
@@ -647,7 +678,7 @@ export function cutSfChunks(
         exact.add(layer, indices, 0, layer.building ? close.houseStepM : SF_GRID_M);
       }
     }
-    const levels = [seated(exact.build(), 1)];
+    const levels = [seated(exact.build(), 1, centre, city)];
     for (const lod of lods) {
       const part = new PartBuilder(centre, square.keys(), lod.stepM);
       for (const [layer, indices] of square) {
@@ -664,7 +695,7 @@ export function cutSfChunks(
           part.add(layer, indices, 0, SF_GRID_M);
         }
       }
-      levels.push(seated(part.build(), lod.facadeCm));
+      levels.push(seated(part.build(), lod.facadeCm, centre, city));
     }
     chunks.push({ name, centre, levels });
   }

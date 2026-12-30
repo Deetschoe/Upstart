@@ -110,6 +110,16 @@ describe('seatWalls', () => {
     expect(high).toBeLessThan(6.6);
   });
 
+  it('keeps the shop windows of a wall up a steep street above the pavement', () => {
+    const plan = square();
+    plan.ground((x) => x / 5);
+    const [north = 0] = plan.house(10, 30, 1, 14);
+    const { mesh, facade } = plan.built();
+    seatWalls(mesh, facade);
+    // The street climbs from 2 to 6 m along it.
+    expect(floorOf(facade, north, 14)).toBeGreaterThan(4.8);
+  });
+
   it('leaves a house alone where no ground is known', () => {
     const plan = square();
     plan.house(10, 30, 0, 9);

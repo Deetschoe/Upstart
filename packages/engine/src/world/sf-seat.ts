@@ -31,12 +31,14 @@ const CELL_M = 2;
 /** How far before a wall the ground is asked for, nearest first. */
 const BEFORE_M = [1.2, 2.6, 4.2] as const;
 /** Along a wall it is asked for this often. */
-const EVERY_M = 6;
+const EVERY_M = 4;
 /** Ground this far below a house's foot, or this near its roof, is not the ground it stands on. */
 const BELOW_M = 3;
 const ROOM_M = 2.4;
 /** On more of a slope than this a house is built in steps, each this high. */
 const STEP_M = 1.6;
+/** No more of a shop window than this is ever below the pavement, however steep the street. */
+const SUNK_M = 0.6;
 /** A threshold, so that the pavement does not cut into the door. */
 const SILL_M = 0.05;
 
@@ -105,6 +107,8 @@ interface Wall {
   readonly metres: number;
   /** The mean of the ground before it, or NaN where none is known. */
   readonly ground: number;
+  /** The highest of it. */
+  readonly crest: number;
 }
 
 /** Which of a mesh's walls belong together, joined corner by corner. */
@@ -181,8 +185,8 @@ export function seatWalls(
     const metres = Math.hypot(dx, dz);
     const top = topStep * stepM;
     const foot = top - facade[a * 4 + 3]! / 100;
-    const ground = groundBefore(land, x0, z0, dx, dz, metres, foot, top);
-    const wall = { vertices: [a, b, c], top, foot, metres, ground };
+    const [ground, crest] = groundBefore(land, x0, z0, dx, dz, metres, foot, top);
+    const wall = { vertices: [a, b, c], top, foot, metres, ground, crest };
     known.set(key, wall);
     walls.push({ wall, corner: from });
   }
@@ -216,10 +220,11 @@ function groundBefore(
   metres: number,
   foot: number,
   top: number,
-): number {
+): readonly [mean: number, crest: number] {
   const looks = Math.max(1, Math.round(metres / EVERY_M));
   let sum = 0;
   let count = 0;
+  let crest = -Infinity;
   for (let look = 0; look < looks; look += 1) {
     const share = (look + 0.5) / looks;
     let found = NaN;
@@ -237,8 +242,9 @@ function groundBefore(
     if (found !== found) continue;
     sum += found;
     count += 1;
+    crest = Math.max(crest, found);
   }
-  return count === 0 ? NaN : sum / count;
+  return count === 0 ? [NaN, NaN] : [sum / count, crest];
 }
 
 function seat(house: readonly Wall[], facade: Uint16Array, stepCm: number): void {
@@ -253,10 +259,12 @@ function seat(house: readonly Wall[], facade: Uint16Array, stepCm: number): void
   const steps = isStepped ? Math.ceil((highest - lowest) / STEP_M) : 1;
   const riseM = (highest - lowest) / steps;
   const level = isStepped ? 0 : levelFor(house, highest);
-  for (const { vertices, top, ground, foot } of house) {
+  for (const { vertices, top, ground, crest, foot } of house) {
     const own = ground === ground ? ground : Math.max(lowest, Math.min(highest, foot));
-    const floor =
-      (isStepped ? lowest + riseM * Math.round((own - lowest) / riseM) : level) + SILL_M;
+    const seated = isStepped ? lowest + riseM * Math.round((own - lowest) / riseM) : level;
+    // Up a steep street a wall is as much above its middle as below: it is the base that shows at
+    // the lower end, not the awning that goes into the pavement at the upper one.
+    const floor = (crest === crest ? Math.max(seated, crest - SUNK_M) : seated) + SILL_M;
     const height = Math.round((Math.max(ROOM_M, top - floor) * 100) / stepCm) * stepCm;
     for (const vertex of vertices) facade[vertex * 4 + 3] = height;
   }
