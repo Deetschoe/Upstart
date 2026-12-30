@@ -13,7 +13,8 @@ import { MeshoptDecoder } from 'meshoptimizer/decoder';
 
 /**
  * Every triangle of the city as it is drawn up close, in the engine's metres: nine numbers of
- * `corners` each, the `facade` of each corner in `marks`, and the first number of its `surface`.
+ * `corners` each, the `facade` of each corner in `marks`, and the first number of its `surface`,
+ * with those of `sf-lab-shader.ts` as the plain walls and roofs they are to a tree.
  */
 export async function readCity(root, files = ['content/sf/city.bin']) {
   await MeshoptDecoder.ready;
@@ -21,6 +22,9 @@ export async function readCity(root, files = ['content/sf/city.bin']) {
   for (const file of files) parts.push(...(await readParts(join(root, file))));
   return joined(parts);
 }
+
+/** The kinds of `SF_LAB_SURFACE`, which begin above all the others and end with the roof. */
+export const plainKind = (kind) => (kind < 30 || kind > 40 ? kind : kind === 40 ? 4 : 3);
 
 async function readParts(path) {
   const file = gunzipSync(await readFile(path));
@@ -76,7 +80,7 @@ function joined(parts) {
         city.corners.set(at.subarray(from * 3, from * 3 + 3), triangle * 9 + corner * 3);
         city.marks.set(facade.subarray(from * 4, from * 4 + 4), triangle * 12 + corner * 4);
       }
-      city.kinds[triangle] = surface[index[i] * 4];
+      city.kinds[triangle] = plainKind(surface[index[i] * 4]);
     }
   }
   return city;

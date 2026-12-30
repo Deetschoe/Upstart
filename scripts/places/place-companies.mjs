@@ -30,6 +30,8 @@ import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { format } from 'prettier';
 import { createServer } from 'vite';
 
+import { plainKind } from '../sf-read-city.mjs';
+
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SHORTLIST = join(ROOT, 'pipeline/src/companies/shortlist.json');
 const OUT = join(ROOT, 'content/companies');
@@ -159,7 +161,7 @@ async function readCity(engine, wanted) {
       for (let i = 0; i < index.length; i += 3) {
         const p = [at[index[i]], at[index[i + 1]], at[index[i + 2]]];
         if (!wanted(p[0][0], p[0][2])) continue;
-        const [code] = surface.getElement(index[i], []);
+        const code = plainKind(surface.getElement(index[i], [])[0]);
         if (kinds[code] !== undefined) triangles.add({ p, n: normalOf(p), kind: kinds[code] });
         else if (flat.includes(code)) ground.add({ p, kind: 'land' });
       }
