@@ -24,7 +24,7 @@ export const SOUTH_BANK = Object.freeze({ from: 5300, thick: 5900, thins: 7100, 
  * Between `from` and `to`, going west, it draws up this much, and stands higher, because so do those
  * hills. The Sunset, its reservoir and Golden Gate Heights are clear of it, and so is the whole park.
  */
-export const SUNSET_BANK = Object.freeze({ from: 2750, to: 3450, northM: 850, topM: 250 });
+export const SUNSET_BANK = Object.freeze({ from: 2750, to: 3450, northM: 500, topM: 250 });
 
 /** How far one sees in the thick of it, as the way light loses two thirds on. */
 export const SOUTH_SIGHT_M = 170;

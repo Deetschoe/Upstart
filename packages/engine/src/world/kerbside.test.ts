@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { plantCivicCenter } from '../civic/plaza-plan.js';
 import { onFreeway, placeAt } from '../crossing/plan.js';
+import { ALL_PARKS, isInAPark } from '../outer/parks.js';
 import { planKerbside } from './kerbside.js';
 import {
   decodeFurniture,
@@ -52,6 +53,14 @@ describe('what stands along the kerb', () => {
     const furniture = await decodeFurniture(new Uint8Array(await encodeFurniture(planted)).buffer);
     expect(planted.some(({ kind }) => kind === SF_FURNITURE.bin)).toBe(true);
     expect(planKerbside(furniture).items).toEqual([]);
+  });
+
+  it('has no meters or newspaper boxes along the paths of a park', async () => {
+    const bins = ALL_PARKS.flatMap(({ x, z }): FurnitureItem[] =>
+      [0, 6, 12].map((east) => ({ kind: SF_FURNITURE.bin, x: x + east, y: 0, z, headingRad: 0 })),
+    );
+    const furniture = await decodeFurniture(new Uint8Array(await encodeFurniture(bins)).buffer);
+    for (const { x, z } of planKerbside(furniture).items) expect(isInAPark(x, z)).toBe(false);
   });
 
   it('has nothing on the freeway', async () => {

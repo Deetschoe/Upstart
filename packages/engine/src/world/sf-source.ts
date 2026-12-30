@@ -13,6 +13,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 import { KNOWN_HOUSES } from '../squares/squares-plan.js';
 import { clearDecks, onGround } from '../freeway/below.js';
+import { inPark as inAlamoSquare } from '../alamo/trees.js';
+import { buildStairs } from '../outer/bake/stairs.js';
 import { SLIP_ROAD } from '../traffic/streets.js';
 import { SF_CELL_M, bakeSfHeightfield, bakeSfRoads, type SfHeightfield } from './sf-heightfield.js';
 import { FAR_SLACK, LAND_FLOOR_M, cutLand, groundWalls, sinkWalls } from './sf-cut.js';
@@ -22,6 +24,7 @@ import { readLandUse, type LandShape } from './sf-land-use.js';
 import { settleParkHouses } from './sf-park-houses.js';
 import { settleLand, surveyOf, type Survey } from './sf-land.js';
 import { raiseLandmarks } from './sf-landmarks.js';
+import { closeParkShops, isOffTheStreet } from './sf-park-walls.js';
 import { layPlan, layRoads, turnOver } from './sf-roads.js';
 import { clearStations } from './sf-stations.js';
 import type { MapPoint, StreetPlan } from './sf-streets.js';
@@ -201,6 +204,9 @@ function flattenStreets(
   clearStations(buildings, ways, horizontalScale);
   tidyHouses(buildings, horizontalScale);
   clearDecks(buildings, horizontalScale, placement);
+  closeParkShops(buildings, horizontalScale, (x, y) =>
+    isOffTheStreet(x + placement.offsetX, placement.offsetZ - y),
+  );
   const land = ground.geometry;
   settleLand(land, buildings, LAND_FLOOR_M);
   const survey = surveyOf(land);
@@ -260,6 +266,29 @@ function flattenStreets(
   beside?.applyMatrix4(new Matrix4().copy(root.matrixWorld).invert().multiply(ground.matrixWorld));
   quarter?.plots.dispose();
   return { plan, survey, beside, quarter };
+}
+
+/**
+ * Steps on the ways that are stairs. Only drawn, and so put there once the ground is measured: feet
+ * go by the ribbon under them, which is a slope. Those of Alamo Square are `alamo/park-steps.ts`'s.
+ */
+function layStairs(
+  root: Object3D,
+  plan: StreetPlan | null,
+  survey: Survey | null,
+  { horizontalScale, offsetX, offsetZ }: SfPlacement,
+): void {
+  const paths = root.getObjectByName('Ways:footway');
+  if (plan === null || survey === null || paths === undefined) return;
+  const flights = plan.streets.filter(
+    ({ points }) => !points.some(({ x, y }) => inAlamoSquare(x + offsetX, offsetZ - y, 3)),
+  );
+  const steps = buildStairs(flights, survey, horizontalScale);
+  if (steps === null) return;
+  const stairs = new Mesh(steps);
+  stairs.name = 'Ways:footway:stairs';
+  paintLayer(stairs.name, steps, horizontalScale);
+  paths.parent?.add(stairs);
 }
 
 /**
@@ -339,5 +368,6 @@ export async function prepareSfSource(
   const isRoad = bakeSfRoads(root, heightfield);
   beside?.removeFromParent();
   beside?.geometry.dispose();
+  layStairs(root, plan, survey, placement);
   return { root, heightfield, isRoad, plan, survey };
 }

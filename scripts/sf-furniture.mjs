@@ -45,6 +45,8 @@ try {
     { CIVIC_CENTER },
     { BAY_PLANTING },
     { PLANTED_PARKS },
+    { decodeSfGround },
+    { wholeGround },
     city,
     companies,
   ] = await Promise.all([
@@ -56,6 +58,8 @@ try {
     load('civic/plaza-plan.ts'),
     load('missionbay/planting.ts'),
     load('squares/planted.ts'),
+    load('world/sf-ground.ts'),
+    load('outer/whole-ground.ts'),
     readCity(ROOT),
     readFile(join(ROOT, 'content/companies/companies.json'), 'utf8').then(JSON.parse),
   ]);
@@ -65,7 +69,15 @@ try {
     ...SF_LANDMARKS.flatMap((landmark) => landmark.doors),
   ];
   const known = [CIVIC_CENTER, BAY_PLANTING, ...PLANTED_PARKS];
-  const items = plan.planFurniture(city, doors, [SF_START, { x: 634, z: -2258 }], known);
+  const bufferOf = async (name) =>
+    new Uint8Array(await readFile(join(ROOT, 'content/sf', name))).buffer;
+  // With the squares outside: a street along the edge of the model is theirs.
+  const { isRoad } = await wholeGround(await decodeSfGround(await bufferOf('ground.bin')), (name) =>
+    bufferOf(`outer/${name}`),
+  );
+  const items = plan
+    .planFurniture(city, doors, [SF_START, { x: 634, z: -2258 }], known)
+    .filter(({ x, z }) => !plan.isOnTar(isRoad, x, z));
   const bytes = Buffer.from(await codec.encodeFurniture(items));
   const counts = Object.entries(codec.SF_FURNITURE).map(
     ([name, kind]) => `${items.filter((item) => item.kind === kind).length} ${name}`,

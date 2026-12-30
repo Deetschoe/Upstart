@@ -14,6 +14,7 @@ import type { Corners, CoveredGround, OuterArea } from './area.js';
 import { BRIDGE } from './bridge.js';
 import { COAST } from './coast.js';
 import { FORTMASON } from './fortmason.js';
+import { GROVE } from './grove.js';
 import { PARK } from './park.js';
 import { PIER } from './pier.js';
 import { SOUTH } from './south.js';
@@ -25,6 +26,7 @@ export const AREAS: Readonly<Record<string, OuterArea>> = Object.freeze({
   park: PARK,
   coast: COAST,
   south: SOUTH,
+  grove: GROVE,
 });
 
 export function isInside(corners: Corners, x: number, z: number): boolean {
