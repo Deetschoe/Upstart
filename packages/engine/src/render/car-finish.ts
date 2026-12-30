@@ -137,9 +137,9 @@ void carSurface(inout vec3 colour, float age) {
   const vec3 DUST = vec3(0.21, 0.175, 0.14);
   if (kind == 1.0 || kind == 7.0) {
     // Thrown up by the wheels: thick at the sill, gone at the door handles, never even.
-    float low = 1.0 - smoothstep(0.2, 0.44 + 0.34 * age, at.y);
+    float low = 1.0 - smoothstep(0.2, 0.44 + 0.2 * age, at.y);
     float cloud = carNoise(vec2(at.z + at.x, at.y * 1.6) * 4.3);
-    float dust = low * (0.2 + 0.75 * age) * (0.45 + 0.85 * cloud);
+    float dust = low * (0.2 + 0.4 * age) * (0.45 + 0.85 * cloud);
     if (kind == 1.0) {
       // Flakes in the paint, for whoever stands next to it.
       vec3 grain = floor(at * 190.0);
@@ -156,7 +156,7 @@ void carSurface(inout vec3 colour, float age) {
     } else {
       carShine = 0.32;
     }
-    colour = mix(colour, DUST, clamp(dust, 0.0, 0.85));
+    colour = mix(colour, DUST, clamp(dust, 0.0, 0.55));
     carShine *= 1.0 - 0.9 * min(dust * 1.4, 1.0);
   } else if (kind == 2.0) {
     colour *= 0.8;
