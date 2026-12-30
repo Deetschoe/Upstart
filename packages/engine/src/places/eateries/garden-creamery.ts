@@ -53,7 +53,7 @@ export const EATING: readonly { readonly x: number; readonly z: number; readonly
   ]);
 /** Behind the case, with a scoop each. */
 export const SCOOPERS: readonly { readonly x: number; readonly z: number }[] = Object.freeze([
-  { x: -1.75, z: 6.14 },
+  { x: -0.2, z: 6.14 },
   { x: 1.3, z: 6.14 },
 ]);
 /** Room for somebody to stand in, low enough to look over. */
@@ -213,9 +213,8 @@ function bench(kit: RoomKit): void {
     b.panel(0, 2.35, 0, 1.92, 1.2, { art: 'menu', glow: 1.04 });
   });
   for (const x of [-2.5, 1.5]) kit.pendant(x, 5.2, 2.4, MELON);
-  for (const [from, to] of [[1.2, 1.2], [3.3, 3.3], [4.85, 4.85]] as const) {
-    kit.bulbs([-3.9, 3.2, from], [3.9, 3.2, to], 0.28);
-  } // prettier-ignore
+  // Up under the ceiling, clear of the board from where people read it.
+  for (const z of [1.2, 3.3]) kit.bulbs([-3.9, 3.42, z], [3.9, 3.42, z], 0.18);
 }
 
 function around(kit: RoomKit): void {
@@ -227,8 +226,8 @@ function around(kit: RoomKit): void {
 const menu: ArtPainter = (c, w, h, { plan }) => {
   fill(c, '#fff8ec', 0, 0, w, h);
   fill(c, css(MELON), 0, 0, w, 29);
-  write(c, plan.name, w / 2, 16, {
-    font: `700 20px ${fontOf(plan)}`,
+  write(c, plan.name, w / 2, 17.5, {
+    font: `700 18px ${fontOf(plan)}`,
     colour: '#fff8ec',
     align: 'center',
     max: w - 24,
@@ -317,7 +316,7 @@ export const GARDEN_CREAMERY: CafePlan = Object.freeze({
   staff: Object.freeze([
     {
       id: 'muralist',
-      x: -0.25,
+      x: -2.3,
       z: 6.2,
       headingRad: Math.PI,
       says: Object.freeze([
