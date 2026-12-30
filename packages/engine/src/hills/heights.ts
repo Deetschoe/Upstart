@@ -14,6 +14,8 @@ import { DAVIDSON, isOnWay, TANK_HILL, TWIN_PEAKS, type Crag } from './heights-p
 import { crag, tussock, type GroundAt } from './rock.js';
 
 const CONCRETE = paint(0xcfc8b8);
+/** Under the arms no floor is near to light them, as `parkBuilder` takes of every ceiling. */
+const UNDER_ARM = paint(0x826c92);
 const WORN = paint(0xaea795);
 const TELESCOPE = paint(0x7f959c);
 const PLATE = paint(0xb08a4a);
@@ -79,9 +81,17 @@ export function cross(b: PlaceBuilder, solids: Blocker[]): void {
       b.quad(low[n]!, low[next]!, high[next]!, high[n]!, CONCRETE);
     }
     b.quad(high[0]!, high[1]!, high[2]!, high[3]!, PALE_STONE);
-    const armM = (ACROSS_M - ARM_M) / 2;
-    for (const side of [-1, 1])
-      b.box(0, ARMS_AT_M - ARM_M / 2, side * (ACROSS_M / 2 - armM / 2), ARM_M, ARM_M, armM + 0.1, CONCRETE); // prettier-ignore
+    const [half, lowY, highY] = [ARM_M / 2, ARMS_AT_M - ARM_M / 2, ARMS_AT_M + ARM_M / 2];
+    const arm = (end: number, up: number, side: number): Point => [side * half, up, end];
+    for (const way of [-1, 1]) {
+      const [from, to] = way < 0 ? [-ACROSS_M / 2, 0] : [0, ACROSS_M / 2];
+      b.quad(arm(to, lowY, 1), arm(from, lowY, 1), arm(from, highY, 1), arm(to, highY, 1), CONCRETE); // prettier-ignore
+      b.quad(arm(from, lowY, -1), arm(to, lowY, -1), arm(to, highY, -1), arm(from, highY, -1), CONCRETE); // prettier-ignore
+      b.quad(arm(to, highY, -1), arm(from, highY, -1), arm(from, highY, 1), arm(to, highY, 1), CONCRETE); // prettier-ignore
+      b.quad(arm(from, lowY, -1), arm(from, lowY, 1), arm(to, lowY, 1), arm(to, lowY, -1), UNDER_ARM); // prettier-ignore
+      const end = (way * ACROSS_M) / 2;
+      b.quad(arm(end, lowY, -way), arm(end, lowY, way), arm(end, highY, way), arm(end, highY, -way), CONCRETE); // prettier-ignore
+    }
     b.box(1.62, 1.3, 0, 0.1, 0.8, 1.2, PLATE);
   });
   solids.push(solid({ x, y, z }, 0, 0, 5.6, 5.6, 0.6), solid({ x, y, z }, 0, 0, 3.05, 3.05, highM));
