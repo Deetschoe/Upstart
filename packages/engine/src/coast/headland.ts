@@ -7,6 +7,7 @@
  */
 
 import { type Steel, type Point } from '../bridge/steel.js';
+import { COAST_SURFACE, coastCode } from '../render/coast-shader.js';
 import type { Room } from '../runtime/world-layer.js';
 import { armThrough, outlined } from '../sights/shapes.js';
 import type { Blocker } from '../world/blockers.js';
@@ -74,15 +75,28 @@ export const tunnelX = (z: number): number => {
 export const isInTunnel = (x: number, z: number): boolean =>
   z < TUNNEL.z0 && z > TUNNEL.z1 - 3.6 && Math.abs(x - tunnelX(z)) < TUNNEL.half + 0.4;
 
-const OCHRE = 0x9a7b56;
-const DARK = 0x54493e;
-const SCRUB = 0x6d7347;
-const WET = 0x3c3731;
+const OCHRE = 0x94826a;
+const DARK = 0x635a4f;
 
-function rockInk(y: number, steep: number, seat: number): number {
-  const stone = blend(OCHRE, DARK, chance(seat) * 0.55);
-  const grown = blend(stone, SCRUB, smooth(0.55, 0.85, steep) * smooth(5, 11, y) * 0.9);
-  return blend(WET, shade(grown, 0.9 + chance(seat + 3) * 0.2), smooth(1, 4.6, y));
+/** Its colour at a corner, which is the same for every face that meets there. */
+const rockInk = (x: number, y: number, z: number): number =>
+  blend(
+    OCHRE,
+    DARK,
+    0.25 + 0.5 * chance(Math.round(x) * 1.3 + Math.round(y) * 0.7 + Math.round(z)),
+  );
+const inksOf = (points: readonly Point[]): number[] => points.map(([x, y, z]) => rockInk(x, y, z));
+
+/** The turf of the hill goes on over the top as far as it is not too steep, and not down to the spray. */
+function grownAt(col: number, row: number): number {
+  const y = cornerY(col, row);
+  const rise = (dc: number, dr: number): number => {
+    const other = cornerY(Math.min(COLS - 1, Math.max(0, col + dc)), Math.min(ROWS - 1, Math.max(0, row + dr))); // prettier-ignore
+    return Math.abs(other - y) / CELL_M;
+  };
+  const steep = Math.max(rise(1, 0), rise(-1, 0), rise(0, 1), rise(0, -1));
+  const hill = smooth(HEADLAND.x1 - 30, HEADLAND.x1 - 6, HEADLAND.x0 + col * CELL_M);
+  return Math.max(hill, smooth(1.5, 0.45, steep) * smooth(5, 12, y) * 0.85);
 }
 
 /** The hole of one cell in the face of the rock, with the arch of the tunnel cut out of it. */
@@ -98,7 +112,8 @@ function mouth(
   // Down both sides, then over the top from corner to corner.
   const rim = arch.map(([off, up], n): Point => {
     const isWest = n < 3;
-    if (n === 3) return [TUNNEL.x, (tops[0] + tops[1]) / 2, z];
+    // The sheet over it has one edge from corner to corner, and so has this.
+    if (n === 3) return [x0, tops[0], z];
     const x = isWest ? x0 : x1;
     if (n === 0 || n === arch.length - 1) return [x, foot, z];
     return [x, Math.abs(off) > TUNNEL.half ? TUNNEL.floorY + up : tops[isWest ? 0 : 1], z];
@@ -106,9 +121,8 @@ function mouth(
   const hole = arch.map(([off, up]): Point => [TUNNEL.x + off, TUNNEL.floorY + up, z]);
   for (let n = 1; n < arch.length; n += 1) {
     const ring = [rim[n - 1]!, hole[n - 1]!, hole[n]!, rim[n]!] as const;
-    const ink = rockInk(ring[3][1], 0.2, n * 17 + z);
-    if (faces > 0) steel.quad(ring[0], ring[1], ring[2], ring[3], ink);
-    else steel.quad(ring[3], ring[2], ring[1], ring[0], ink);
+    const [a, b, c, d] = faces > 0 ? ring : ([ring[3], ring[2], ring[1], ring[0]] as const);
+    steel.quad(a, b, c, d, inksOf([a, b, c, d]));
   }
 }
 
@@ -123,34 +137,47 @@ function profile(z: number): readonly (readonly [number, number])[] {
   ]; // prettier-ignore
 }
 
-/** Rows and columns whose place is on the face of the rock are pushed about, or it would be a wall. */
+/**
+ * Up one corner of the face of the rock, from its foot to exactly where the sheet begins. Pushed
+ * about on the way, or it would be a wall. Both cells beside it go by the same line, so that there
+ * is nothing to look through between them.
+ */
+export function faceLine(col: number, row: number, faces: 1 | -1, foot: number): readonly Point[] {
+  const [x, z] = [HEADLAND.x0 + col * CELL_M, HEADLAND.z0 + row * CELL_M];
+  const top = cornerY(col, row);
+  if (top <= foot) return [[x, top, z]];
+  const steps = Math.max(1, Math.round((top - foot) / 2.6));
+  // Beside the mouth of the tunnel it is straight, as that is.
+  const isFree = Math.abs(x - TUNNEL.x) > 2.1;
+  return Array.from({ length: steps + 1 }, (_, step): Point => {
+    const wild = isFree && step < steps ? chance(col * 13 + step * 5 + row) : 0;
+    const y = step > 0 && step < steps && isFree ? (chance(col * 7 + step * 3 + row) - 0.5) * 0.9 : 0; // prettier-ignore
+    return [x, mix(foot, top, step / steps) + y, z + wild * (step === 0 ? 0.9 : 1.7) * faces];
+  });
+}
+
 function face(steel: Steel, row: number, faces: 1 | -1, foot: number): void {
   const z = HEADLAND.z0 + row * CELL_M;
   for (let col = 0; col + 1 < COLS; col += 1) {
-    const [x0, x1] = [HEADLAND.x0 + col * CELL_M, HEADLAND.x0 + (col + 1) * CELL_M];
     const tops = [cornerY(col, row), cornerY(col + 1, row)] as const;
     if (Math.max(...tops) <= foot) continue;
-    if (x0 < TUNNEL.x && x1 > TUNNEL.x) {
+    const x0 = HEADLAND.x0 + col * CELL_M;
+    if (x0 < TUNNEL.x && x0 + CELL_M > TUNNEL.x) {
       mouth(steel, z, faces, foot, tops);
       continue;
     }
-    const steps = Math.max(1, Math.round((Math.max(...tops) - foot) / 2.6));
-    const at = (c: number, step: number): Point => {
-      const top = c === col ? tops[0] : tops[1];
-      const isFree = step < steps && Math.abs(HEADLAND.x0 + c * CELL_M - TUNNEL.x) > 2.1;
-      const out = isFree ? chance(c * 13 + step * 5 + row) * (step === 0 ? 0.9 : 1.7) : 0;
-      return [c === col ? x0 : x1, mix(foot, Math.max(foot, top), step / steps), z + out * faces];
-    };
-    for (let step = 0; step < steps; step += 1) {
-      const quad = [
-        at(col, step),
-        at(col + 1, step),
-        at(col + 1, step + 1),
-        at(col, step + 1),
-      ] as const;
-      const ink = rockInk(quad[2][1], 0.1, col * 5 + step * 11 + row);
-      if (faces > 0) steel.quad(quad[0], quad[1], quad[2], quad[3], ink);
-      else steel.quad(quad[1], quad[0], quad[3], quad[2], ink);
+    // Laced up between the two lines, always from the side that is lower.
+    const [west, east] = [faceLine(col, row, faces, foot), faceLine(col + 1, row, faces, foot)];
+    let [w, e] = [0, 0];
+    while (w + 1 < west.length || e + 1 < east.length) {
+      const [a, b] = [west[w]!, east[e]!];
+      const [overA, overB] = [west[w + 1], east[e + 1]];
+      const isWest = overA !== undefined && (overB === undefined || overA[1] <= overB[1]);
+      const c = isWest ? overA : overB!;
+      if (isWest) w += 1;
+      else e += 1;
+      if (faces > 0) steel.tri(a, b, c, inksOf([a, b, c]));
+      else steel.tri(b, a, c, inksOf([b, a, c]));
     }
   }
 }
@@ -175,14 +202,13 @@ function bore(steel: Steel): void {
   const thick = ([off, up]: readonly [number, number]): readonly [number, number] => [off * 1.55, up < 0 ? up : up * 1.2]; // prettier-ignore
   stops.slice(1).forEach((z, n) => {
     const from = stops[n]!;
-    const light = daylight((from + z) / 2);
     const [here, there] = [profile(from), profile(z)];
     const isCleft = Math.abs((from + z) / 2 - TUNNEL.cleftZ) < 1.5;
     for (let k = 1; k < here.length; k += 1) {
       if (isCleft && (k === 1 || k === 2)) continue;
       steel.quad(
         place(from, here[k - 1]!), place(z, there[k - 1]!), place(z, there[k]!), place(from, here[k]!),
-        shade(blend(OCHRE, DARK, 0.5 + 0.5 * chance(n * 7 + k)), light * (0.8 + 0.3 * chance(n + k * 3))),
+        shade(blend(OCHRE, DARK, 0.5 + 0.5 * chance(n * 7 + k)), 0.9 + 0.2 * chance(n + k * 3)),
       ); // prettier-ignore
     }
     // And rock behind it, for a lens that is pressed against the wall.
@@ -190,10 +216,10 @@ function bore(steel: Steel): void {
       if (Math.abs((from + z) / 2 - TUNNEL.cleftZ) < 4 && k < 4) continue;
       steel.quad(
         place(from, thick(here[k - 1]!)), place(z, thick(there[k - 1]!)), place(z, thick(there[k]!)), place(from, thick(here[k]!)),
-        shade(DARK, light * 0.5),
+        shade(DARK, 0.5),
       ); // prettier-ignore
     }
-    const wet = shade(blend(0x5d5347, 0x6f7f86, chance(n * 3) * 0.7), light);
+    const wet = blend(0x5d5347, 0x6f7f86, chance(n * 3) * 0.7);
     const last = here.length - 1;
     // Under the rock behind the lining too, but for the side where the sea comes in.
     const [west, east] = [Math.abs((from + z) / 2 - TUNNEL.cleftZ) < 4 ? 1 : 1.55, 1.55];
@@ -224,7 +250,7 @@ function cleft(steel: Steel, place: (z: number, at: readonly [number, number]) =
   const x = tunnelX(z) - TUNNEL.half;
   const [far, half] = [x - CLEFT.far, CLEFT.half];
   const low = -0.6;
-  const [near, dim, day] = [0x4a4037, 0x71655a, 0xbfd3dc];
+  const day = 0xbfd3dc;
   // Three corners up each side of the gap, and three of the hole at the end, broken like the rock.
   const gap = (at: number): Point[] =>
     profile(at)
@@ -238,54 +264,78 @@ function cleft(steel: Steel, place: (z: number, at: readonly [number, number]) =
   ];
   const [hs, hn] = [hole(1), hole(-1)];
   for (let k = 1; k < 3; k += 1) {
-    steel.quad(hn[k - 1]!, n[k - 1]!, n[k]!, hn[k]!, shade(dim, 0.72 + 0.24 * k));
-    steel.quad(s[k - 1]!, hs[k - 1]!, hs[k]!, s[k]!, shade(near, 0.7 + 0.3 * k));
+    steel.quad(hn[k - 1]!, n[k - 1]!, n[k]!, hn[k]!, shade(OCHRE, 0.7 + 0.14 * k));
+    steel.quad(s[k - 1]!, hs[k - 1]!, hs[k]!, s[k]!, shade(DARK, 0.8 + 0.2 * k));
   }
-  steel.quad(hs[2]!, hn[2]!, n[2]!, s[2]!, near);
-  // The ground of the city goes on under the rock, so the sea stands a hand under the floor.
-  const sea = floorY - 0.07;
-  const strips = 7;
-  for (let strip = 0; strip < strips; strip += 1) {
-    const [a, b] = [strip / strips, (strip + 1) / strips];
-    const wide = (t: number): number => mix(half, half * 0.5, t);
-    const px = (t: number): number => mix(x + 0.15, far, t);
-    const isFoam = strip === 0 || strip === 3 || strip === 6;
-    const ink = shade(
-      blend(isFoam ? 0xb9ccd0 : 0x23505f, 0x3b7484, chance(strip + 60) * 0.6),
-      0.55 + 0.45 * b,
-    );
-    steel.quad([px(a), sea, z + wide(a)], [px(a), sea, z - wide(a)], [px(b), sea, z - wide(b)], [px(b), sea, z + wide(b)], ink); // prettier-ignore
-  }
-  steel.quad([x + 0.1, low, z + half], [x + 0.1, low, z - half], [x + 0.1, floorY, z - half], [x + 0.1, floorY, z + half], near); // prettier-ignore
+  steel.quad(hs[2]!, hn[2]!, n[2]!, s[2]!, DARK);
+  steel.of(COAST_SURFACE.plain, () => {
+    // The ground of the city goes on under the rock, so the sea stands a hand under the floor.
+    const sea = floorY - 0.07;
+    const strips = 7;
+    for (let strip = 0; strip < strips; strip += 1) {
+      const [a, b] = [strip / strips, (strip + 1) / strips];
+      const wide = (t: number): number => mix(half, half * 0.5, t);
+      const px = (t: number): number => mix(x + 0.15, far, t);
+      const isFoam = strip === 0 || strip === 3 || strip === 6;
+      const ink = shade(
+        blend(isFoam ? 0xb9ccd0 : 0x23505f, 0x3b7484, chance(strip + 60) * 0.6),
+        0.55 + 0.45 * b,
+      );
+      steel.quad([px(a), sea, z + wide(a)], [px(a), sea, z - wide(a)], [px(b), sea, z - wide(b)], [px(b), sea, z + wide(b)], ink); // prettier-ignore
+    }
+    steel.quad([x + 0.1, low, z + half], [x + 0.1, low, z - half], [x + 0.1, floorY, z - half], [x + 0.1, floorY, z + half], DARK); // prettier-ignore
+  });
   // The day outside, a step behind the hole.
-  steel.quad([far - 0.1, low, z + 1.4], [far - 0.1, low, z - 1.4], [far - 0.1, floorY + 2, z - 1.4], [far - 0.1, floorY + 2, z + 1.4], day); // prettier-ignore
+  steel.of(COAST_SURFACE.plain, () => {
+    steel.quad([far - 0.1, low, z + 1.4], [far - 0.1, low, z - 1.4], [far - 0.1, floorY + 2, z - 1.4], [far - 0.1, floorY + 2, z + 1.4], day); // prettier-ignore
+  });
 }
 
 export function buildHeadland(steel: Steel): Blocker[] {
-  for (let row = 0; row + 1 < ROWS; row += 1) {
-    for (let col = 0; col + 1 < COLS; col += 1) {
-      const at = (c: number, r: number): Point => [
-        HEADLAND.x0 + c * CELL_M,
-        cornerY(c, r),
-        HEADLAND.z0 + r * CELL_M,
-      ];
-      const [a, b, c, d] = [at(col, row), at(col + 1, row), at(col + 1, row + 1), at(col, row + 1)];
-      if (Math.max(a[1], b[1], c[1], d[1]) < 0) continue;
-      const half = (p: Point, q: Point, r: Point, seat: number): void => {
-        const [ux, uy, uz] = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
-        const [vx, vy, vz] = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
-        const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-        const steep = Math.abs(ny) / (Math.hypot(nx, ny, nz) || 1);
-        steel.tri(p, q, r, rockInk((p[1] + q[1] + r[1]) / 3, steep, seat));
-      };
-      const seat = col * 19 + row * 43;
-      half(a, c, b, seat);
-      half(a, d, c, seat + 7);
+  const turf = (x: number, _y: number, z: number): number =>
+    coastCode(
+      COAST_SURFACE.rock,
+      grownAt(Math.round((x - HEADLAND.x0) / CELL_M), Math.round((z - HEADLAND.z0) / CELL_M)),
+    );
+  steel.of(turf, () => {
+    for (let row = 0; row + 1 < ROWS; row += 1) {
+      for (let col = 0; col + 1 < COLS; col += 1) {
+        const at = (c: number, r: number): Point => [
+          HEADLAND.x0 + c * CELL_M,
+          cornerY(c, r),
+          HEADLAND.z0 + r * CELL_M,
+        ];
+        const [a, b, c, d] = [
+          at(col, row),
+          at(col + 1, row),
+          at(col + 1, row + 1),
+          at(col, row + 1),
+        ];
+        if (Math.max(a[1], b[1], c[1], d[1]) < 0) continue;
+        steel.tri(a, c, b, inksOf([a, c, b]));
+        steel.tri(a, d, c, inksOf([a, d, c]));
+      }
     }
-  }
-  face(steel, ROWS - 1, 1, BATHS.bottomY - 0.2);
-  face(steel, 0, -1, UNDER_SEA_Y);
-  bore(steel);
+  });
+  // On the faces only what hangs over from the top.
+  const hung = (x: number, y: number, z: number): number => {
+    const row = z > (HEADLAND.z0 + HEADLAND.z1) / 2 ? ROWS - 1 : 0;
+    const col = Math.round((x - HEADLAND.x0) / CELL_M);
+    const top = cornerY(col, row);
+    // Where the rock goes into the hill there is no bare face any more.
+    const under = Math.max(smooth(top - 6, top - 0.5, y), smooth(HEADLAND.x1 - 22, HEADLAND.x1 - 6, x)); // prettier-ignore
+    return coastCode(COAST_SURFACE.rock, grownAt(col, row) * under);
+  };
+  steel.of(hung, () => {
+    face(steel, ROWS - 1, 1, BATHS.bottomY - 0.2);
+    face(steel, 0, -1, UNDER_SEA_Y);
+  });
+  steel.of(
+    (_x, _y, z) => coastCode(COAST_SURFACE.cave, daylight(z)),
+    () => {
+      bore(steel);
+    },
+  );
   return rockSolids();
 }
 

@@ -6,6 +6,7 @@
 import { BufferAttribute, BufferGeometry, Mesh, type Object3D, type Scene } from 'three';
 
 import { Steel, type Point } from '../bridge/steel.js';
+import { COAST_SURFACE, coastCode } from '../render/coast-shader.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { createMirror } from '../sights/mirror.js';
@@ -43,7 +44,9 @@ function seaRocks(steel: Steel): void {
       const at: Point = [x + Math.cos(turn) * rx * off, -1, z + Math.sin(turn) * rz * off];
       const wide = Math.min(rx, rz) * (k === 0 ? 0.92 : 0.62);
       const hex = blend(STONE, LIME, white * (k === 0 ? 0.75 : 0.25));
-      boulder(steel, at, wide, tall + 1, hex, n * 31 + k * 5, 0.9);
+      steel.of(coastCode(COAST_SURFACE.rock), () => {
+        boulder(steel, at, wide, tall + 1, hex, n * 31 + k * 5, 0.9);
+      });
     }
     // Cormorants stand along the top with their backs to the wind, and gulls among them.
     if (n > 4) return;
@@ -116,7 +119,9 @@ function scrub(steel: Steel, groundAt: (x: number, z: number) => number): void {
     if (y < 5.4 || isWay(x, z) || Math.hypot(x - VIEWER.x, z - VIEWER.z) < 9) continue;
     const r = 0.5 + chance(n + 7) * 1.1;
     const ink = blend(0x55652f, 0x8a8148, chance(n + 11));
-    boulder(steel, [x, y - 0.3, z], r, r * 0.65 + 0.3, ink, n * 13);
+    steel.of(coastCode(COAST_SURFACE.scrub, chance(n + 17)), () => {
+      boulder(steel, [x, y - 0.3, z], r, r * 0.65 + 0.3, ink, n * 13);
+    });
   }
 }
 
@@ -134,7 +139,9 @@ export function* pointPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   scrub(steel, groundAt);
   const at = groundAt(VIEWER.x, VIEWER.z);
   eyepiece(steel, VIEWER.x, at, VIEWER.z, VIEWER.headingRad, 0xc9973a);
-  block(steel, [VIEWER.x - 0.5, at - 0.6, VIEWER.z - 0.5], [VIEWER.x + 0.5, at + 0.06, VIEWER.z + 0.5], 0x9b8e7c); // prettier-ignore
+  steel.of(coastCode(COAST_SURFACE.concrete), () => {
+    block(steel, [VIEWER.x - 0.5, at - 0.6, VIEWER.z - 0.5], [VIEWER.x + 0.5, at + 0.06, VIEWER.z + 0.5], 0xa8a294); // prettier-ignore
+  });
   solids.push(
     { minX: VIEWER.x - 0.2, maxX: VIEWER.x + 0.2, minZ: VIEWER.z - 0.2, maxZ: VIEWER.z + 0.2, maxY: at + 1.5 },
     bench(steel, VIEWER.x + 3.4, groundAt(VIEWER.x + 3.4, VIEWER.z + 2), VIEWER.z + 2, VIEWER.headingRad),

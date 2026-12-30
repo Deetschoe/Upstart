@@ -64,27 +64,37 @@ export function rod(
   steel.lid(ring(to).reverse(), ends);
 }
 
-/** A piece of wall between two places, with a top that can slope. Solid up to its lower end. */
+/** The end of a piece of wall at its first place, the one at its second, and its top. */
+export type WallFace = 'a' | 'b' | 'top';
+
+/**
+ * A piece of wall between two places, with a top that can slope. Solid up to its lower end. What
+ * is `hidden` by its neighbours is left out.
+ */
 export function wallPiece(
   steel: Steel,
   [ax, az]: Flat,
   [bx, bz]: Flat,
   thick: number,
-  foot: number,
+  foot: number | readonly [number, number],
   [topA, topB]: readonly [number, number],
   hex: number,
+  hidden: readonly WallFace[] = [],
 ): Blocker {
+  const [footA, footB] = typeof foot === 'number' ? [foot, foot] : foot;
   const long = Math.hypot(bx - ax, bz - az) || 1;
   const [nx, nz] = [(-(bz - az) / long) * thick * 0.5, ((bx - ax) / long) * thick * 0.5];
   const ring: readonly Flat[] = [[ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]]; // prettier-ignore
   const tops = [topA, topB, topB, topA];
-  const low = ring.map(([x, z]): Point => [x, foot, z]);
+  const feet = [footA, footB, footB, footA];
+  const low = ring.map(([x, z], i): Point => [x, feet[i]!, z]);
   const high = ring.map(([x, z], i): Point => [x, tops[i]!, z]);
   low.forEach((a, i) => {
+    if ((i === 1 && hidden.includes('b')) || (i === 3 && hidden.includes('a'))) return;
     const next = (i + 1) % 4;
     steel.quad(a, low[next]!, high[next]!, high[i]!, shade(hex, i % 2 === 0 ? 1 : 0.88));
   });
-  steel.quad(high[0]!, high[1]!, high[2]!, high[3]!, shade(hex, 1.12));
+  if (!hidden.includes('top')) steel.quad(high[0]!, high[1]!, high[2]!, high[3]!, shade(hex, 1.12));
   return outlined([...ring].reverse(), Math.min(topA, topB) - 0.03);
 }
 
@@ -113,12 +123,20 @@ export function brokenWall(steel: Steel, wall: BrokenWall): Blocker[] {
   ];
   const topOf = (n: number): number =>
     foot + high * (1 - worn * chance(seed + n * 1.7) * (0.55 + 0.45 * Math.sin(n * 0.9 + seed)));
+  const isThere = (n: number): boolean =>
+    n >= 0 && n < count && chance(seed * 3 + n) >= (wall.gaps ?? 0);
   const solids: Blocker[] = [];
   for (let n = 0; n < count; n += 1) {
-    if (chance(seed * 3 + n) < (wall.gaps ?? 0)) continue;
-    const ink = shade(hex, 0.84 + chance(seed + n * 5) * 0.26);
+    if (!isThere(n)) continue;
+    // Two pieces that touch are as high as each other there, and nobody sees in between.
+    const hidden: WallFace[] = [];
+    if (isThere(n - 1)) hidden.push('a');
+    if (isThere(n + 1)) hidden.push('b');
+    const ink = shade(hex, 0.94 + chance(seed + n * 5) * 0.1);
     const tops = [topOf(n), topOf(n + 1)] as const;
-    solids.push(wallPiece(steel, at(n / count), at((n + 1) / count), thick, foot, tops, ink));
+    solids.push(
+      wallPiece(steel, at(n / count), at((n + 1) / count), thick, foot, tops, ink, hidden),
+    );
   }
   return solids;
 }

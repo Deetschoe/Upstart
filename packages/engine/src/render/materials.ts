@@ -44,6 +44,7 @@ import { farFogMaterial, farMaterial } from '../bay/far-shader.js';
 
 import { withCarFinish, withCarGlass } from './car-finish.js';
 import { withCarLamps, withCityDetail, withFoliage, withStreetLight } from './city-shader.js';
+import { withCoast } from './coast-shader.js';
 import { installEdgeFog } from './edge-fog.js';
 import { withMirror } from './mirror-shader.js';
 import { withPaintedSky, withPaperClouds } from './sky-paint.js';
@@ -157,7 +158,8 @@ function build(key: MaterialKey): Material {
     case 'props':
       return withFoliage(new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     case 'landmarks':
-      return new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+      // Plain for all that bring three numbers a corner. The coast brings four.
+      return withCoast(new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     case 'car-body':
       return withCarFinish(
         withCarLamps(new MeshLambertMaterial({ vertexColors: true, flatShading: true })),

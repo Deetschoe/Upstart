@@ -256,6 +256,11 @@ same function. The ruin and the hall of 1896 (`old-baths.ts`) stand on the same 
 for the seconds in which one becomes the other. The ground there is the outer city's, levelled in `outer/areas/coast.ts`.
 The evening is the coast's own: `sun-path.ts` lays the light on the water and the long shadow on the sand, and in the realistic
 look `evening-sky.ts` paints the sky while `render/clear-air.ts` tells the renderer how much of its mist to leave out there.
+What the coast is made of is painted by `render/coast-shader.ts`, on the landmarks' own material: `Steel.of(...)` writes a
+fourth number into the colour of each corner, which says concrete, ground, rock or scrub and how much of it is wet or grown over,
+so that one goes over into the next. A mesh without that number is drawn as before.
+The paragliders are one mesh for the whole coast (`wings.ts`), and only the nearest has all its lines. How they fly is
+`soaring.ts`, without three.
 
 **What is behind the camera is not sent.** A square is one draw however little of it is in the picture. `world/sf-near.ts`
 sorts its triangles once by where they lie and which way they look, and draws only those that can be in view, for the squares

@@ -1,15 +1,18 @@
 /** Mile Rock: what is left of a lighthouse half a mile out, with a landing place for helicopters on top. */
 
 import type { Point, Steel } from '../bridge/steel.js';
+import { COAST_SURFACE, coastCode } from '../render/coast-shader.js';
 import { MILE_ROCK } from './coast-plan.js';
 import { boulder } from './masonry.js';
 
 export function buildMileRock(steel: Steel): void {
   const { x, z } = MILE_ROCK;
-  for (let n = 0; n < 6; n += 1) {
-    const turn = (n / 6) * Math.PI * 2;
-    boulder(steel, [x + Math.cos(turn) * 9, -1, z + Math.sin(turn) * 7], 7, 5 + (n % 3) * 1.4, 0x55493d, n * 17, 0.8); // prettier-ignore
-  }
+  steel.of(coastCode(COAST_SURFACE.rock), () => {
+    for (let n = 0; n < 6; n += 1) {
+      const turn = (n / 6) * Math.PI * 2;
+      boulder(steel, [x + Math.cos(turn) * 9, -1, z + Math.sin(turn) * 7], 7, 5 + (n % 3) * 1.4, 0x55493d, n * 17, 0.8); // prettier-ignore
+    }
+  });
   const ring = (r: number, y: number): Point[] =>
     Array.from({ length: 16 }, (_, n) => {
       const turn = (-n / 16) * Math.PI * 2;

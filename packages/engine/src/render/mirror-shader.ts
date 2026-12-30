@@ -26,7 +26,10 @@ uniform vec3 mirrorDeep;
 uniform float mirrorTime, mirrorRingAge, mirrorLevel;
 uniform mat4 mirrorFrom;
 uniform vec2 mirrorRing;
-varying vec3 vWater;`;
+varying vec3 vWater;
+vec3 mirrored(vec2 place) {
+  return texture2D(mirrorMap, clamp(place, 0.002, 0.998)).rgb;
+}`;
 
 const BODY = /* glsl */ `
   vec2 at = vWater.xz;
@@ -47,7 +50,12 @@ const BODY = /* glsl */ `
   vec3 onSheet = vWater - look * (vWater.y - mirrorLevel) / max(0.02, look.y);
   vec4 there = mirrorFrom * vec4(onSheet, 1.0);
   vec2 place = there.xy / there.w + lean * vec2(0.0012, 0.0024);
-  vec3 seen = texture2D(mirrorMap, clamp(place, 0.002, 0.998)).rgb;
+  // Never quite sharp, and drawn out downwards, more the farther off it is.
+  float far = clamp(length(cameraPosition - vWater) / 60.0, 0.15, 1.0);
+  vec2 soft = vec2(0.0009, 0.0034) * far;
+  vec3 seen = 0.32 * mirrored(place)
+    + 0.2 * (mirrored(place + soft) + mirrored(place - soft))
+    + 0.14 * (mirrored(place + soft * vec2(-1.0, 2.1)) + mirrored(place - soft * vec2(-1.0, 2.1)));
   float shows = (0.3 + 0.5 * flatness * flatness) * vColor.r;
   diffuseColor.rgb = mix(mirrorDeep * (1.0 + 0.1 * lean.x), seen, shows);`;
 

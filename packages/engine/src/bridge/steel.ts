@@ -13,6 +13,12 @@ export type Point = readonly [x: number, y: number, z: number];
 /** How brightly a place on the bridge is lit from below at night, `0`–`1`. */
 export type Shine = (x: number, y: number, z: number) => number;
 
+/** What a face is made of at a place, as a number for the shader. See `render/coast-shader.ts`. */
+export type Stuff = number | ((x: number, y: number, z: number) => number);
+
+/** One colour for a whole face, or one for each of its corners. */
+export type Paint = number | readonly number[];
+
 export interface SteelWork {
   readonly geometry: BufferGeometry;
   readonly triangles: number;
@@ -20,9 +26,10 @@ export interface SteelWork {
   light(glow: number): void;
 }
 
+type Ink = readonly [number, number, number];
 const scratch = new Color();
-const inks = new Map<number, readonly [number, number, number]>();
-function inkOf(hex: number): readonly [number, number, number] {
+const inks = new Map<number, Ink>();
+function inkOf(hex: number): Ink {
   const known = inks.get(hex);
   if (known !== undefined) return known;
   scratch.setHex(hex);
@@ -30,6 +37,8 @@ function inkOf(hex: number): readonly [number, number, number] {
   inks.set(hex, made);
   return made;
 }
+const inkAt = (paint: Paint, corner: number): Ink =>
+  inkOf(typeof paint === 'number' ? paint : (paint[corner] ?? 0));
 
 export class Steel {
   private readonly at: number[] = [];
@@ -37,7 +46,10 @@ export class Steel {
   private readonly night: number[] = [];
   private readonly index: number[] = [];
   private shine: Shine | null = null;
-  private shineInk: readonly [number, number, number] = [1, 1, 1];
+  private shineInk: Ink = [1, 1, 1];
+  private readonly made: number[] = [];
+  private stuff: Stuff | null = null;
+  private isPlain = true;
 
   constructor(private readonly origin: Point = [0, 0, 0]) {}
 
@@ -52,8 +64,22 @@ export class Steel {
     return made;
   }
 
-  private corner(at: Point, ink: readonly [number, number, number], glow: number): number {
+  /**
+   * Everything built in here is made of something, and that goes with each corner as a fourth
+   * number beside its colour. Without it there are three, and the paint is plain.
+   */
+  of<T>(stuff: Stuff, build: () => T): T {
+    const before = this.stuff;
+    this.stuff = stuff;
+    this.isPlain = false;
+    const made = build();
+    this.stuff = before;
+    return made;
+  }
+
+  private corner(at: Point, ink: Ink, glow: number): number {
     const [x, y, z] = at;
+    this.made.push(typeof this.stuff === 'function' ? this.stuff(x, y, z) : (this.stuff ?? 0));
     this.at.push(x - this.origin[0], y - this.origin[1], z - this.origin[2]);
     this.paint.push(ink[0], ink[1], ink[2]);
     const k = glow > 0 ? glow : (this.shine?.(x, y, z) ?? 0);
@@ -63,20 +89,18 @@ export class Steel {
   }
 
   /** Corners anticlockwise as seen from outside. `glow` over nought is a lamp. */
-  quad(a: Point, b: Point, c: Point, d: Point, hex: number, glow = 0): void {
-    const ink = inkOf(hex);
-    const first = this.corner(a, ink, glow);
-    this.corner(b, ink, glow);
-    this.corner(c, ink, glow);
-    this.corner(d, ink, glow);
+  quad(a: Point, b: Point, c: Point, d: Point, paint: Paint, glow = 0): void {
+    const first = this.corner(a, inkAt(paint, 0), glow);
+    this.corner(b, inkAt(paint, 1), glow);
+    this.corner(c, inkAt(paint, 2), glow);
+    this.corner(d, inkAt(paint, 3), glow);
     this.index.push(first, first + 1, first + 2, first, first + 2, first + 3);
   }
 
-  tri(a: Point, b: Point, c: Point, hex: number, glow = 0): void {
-    const ink = inkOf(hex);
-    const first = this.corner(a, ink, glow);
-    this.corner(b, ink, glow);
-    this.corner(c, ink, glow);
+  tri(a: Point, b: Point, c: Point, paint: Paint, glow = 0): void {
+    const first = this.corner(a, inkAt(paint, 0), glow);
+    this.corner(b, inkAt(paint, 1), glow);
+    this.corner(c, inkAt(paint, 2), glow);
     this.index.push(first, first + 1, first + 2);
   }
 
@@ -143,9 +167,16 @@ export class Steel {
 
   build(): SteelWork {
     const { triangles } = this;
-    const day = Float32Array.from(this.paint);
-    const night = Float32Array.from(this.night);
-    const shown = new BufferAttribute(Float32Array.from(day), 3).setUsage(DynamicDrawUsage);
+    const wide = this.isPlain ? 3 : 4;
+    const spread = (from: readonly number[], fourth: (n: number) => number): Float32Array =>
+      wide === 3
+        ? Float32Array.from(from)
+        : Float32Array.from({ length: (from.length / 3) * 4 }, (_, i) =>
+            i % 4 === 3 ? fourth((i - 3) / 4) : (from[i - Math.floor(i / 4)] ?? 0),
+          );
+    const day = spread(this.paint, (n) => this.made[n] ?? 0);
+    const night = spread(this.night, () => 0);
+    const shown = new BufferAttribute(Float32Array.from(day), wide).setUsage(DynamicDrawUsage);
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(Float32Array.from(this.at), 3));
     geometry.setAttribute('color', shown);

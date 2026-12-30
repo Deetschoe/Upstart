@@ -1,6 +1,7 @@
 /** Paths on the cliffs. */
 
 import type { Point, Steel } from '../bridge/steel.js';
+import { COAST_SURFACE, coastCode } from '../render/coast-shader.js';
 import type { Building } from '../sights/scene.js';
 import { rod } from './masonry.js';
 import { chance, shade } from './part.js';
@@ -34,7 +35,9 @@ export function* pathDown(
           steel.bar([x + px, l + 0.03, z + pz], [x - px, r + 0.03, z - pz], 0.2, shade(TIMBER, 0.8 + chance(s + n) * 0.4), 4); // prettier-ignore
           const [ex, ez] = [ux * 1.3, uz * 1.3];
           const [fl, fr] = [groundAt(x + px + ex, z + pz + ez), groundAt(x - px + ex, z - pz + ez)];
-          steel.quad([x + px, l + 0.06, z + pz], [x + px + ex, fl + 0.06, z + pz + ez], [x - px + ex, fr + 0.06, z - pz + ez], [x - px, r + 0.06, z - pz], shade(TREAD, 0.9 + chance(s * 3) * 0.2)); // prettier-ignore
+          steel.of(coastCode(COAST_SURFACE.ground), () => {
+            steel.quad([x + px, l + 0.06, z + pz], [x + px + ex, fl + 0.06, z + pz + ez], [x - px + ex, fr + 0.06, z - pz + ez], [x - px, r + 0.06, z - pz], shade(TREAD, 0.96 + chance(s * 3) * 0.08)); // prettier-ignore
+          });
         }
         if (Math.round(s / 1.4) % 3 !== 0) continue;
         const [qx, qz] = [x - px * 1.25, z - pz * 1.25];
