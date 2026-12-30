@@ -44,6 +44,7 @@ import { PACIFIC_UNION } from './landmarks/pacific-union.js';
 import { PALACE } from './landmarks/palace.js';
 import { PETER_PAUL } from './landmarks/peter-paul.js';
 import { SAINT_PATRICK } from './landmarks/saint-patrick.js';
+import { TRANSIT_CENTER } from './landmarks/transit-center.js';
 
 /**
  * What every landmark's mesh is called, in front of its number. Not its name: the Ferry Building's
@@ -101,6 +102,8 @@ export interface Design extends Omit<SfLandmark, 'doors'> {
    */
   readonly footing?: readonly (readonly [number, number])[];
   readonly build: (model: Model, far: boolean) => void;
+  /** Roofs over what of it stands on the ground, for one that streets go through under. */
+  readonly standing?: (model: Model) => void;
 }
 
 /** Roof lines are matched to this. Every wall of one box shares its own to the millimetre. */
@@ -735,6 +738,7 @@ const DESIGNS: readonly Design[] = Object.freeze([
   GRACE_CATHEDRAL,
   PACIFIC_UNION,
   SAINT_PATRICK,
+  TRANSIT_CENTER,
 ] satisfies Design[]);
 
 /** Every landmark the city has, for a map, a door or a mission to find. */
@@ -898,6 +902,11 @@ export function raiseLandmarks(root: Object3D): RaisedLandmark[] {
     const mesh = new Mesh(near);
     mesh.name = `${SF_LANDMARK_PREFIX}${String(at)}`;
     mesh.userData['far'] = far;
+    if (design?.standing !== undefined) {
+      const standing = new Model(design.heightM, design.turnDeg, 0);
+      design.standing(standing);
+      mesh.userData['standing'] = standing.geometry();
+    }
     new Matrix4()
       .copy(root.matrixWorld)
       .invert()

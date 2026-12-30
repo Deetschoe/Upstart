@@ -33,7 +33,7 @@
  * for the tiled bake that would not have to make it.
  */
 
-import { Box3, Mesh, Vector3, type Object3D } from 'three';
+import { Box3, Mesh, Vector3, type BufferGeometry, type Object3D } from 'three';
 
 /**
  * Grid resolution, metres.
@@ -165,8 +165,10 @@ export function bakeSfHeightfield(
     if (!(node instanceof Mesh)) {
       return;
     }
-    const position = node.geometry.getAttribute('position');
-    const index = node.geometry.getIndex();
+    // Streets go through under a landmark that says which part of it stands on the ground.
+    const { standing = node.geometry } = node.userData as { readonly standing?: BufferGeometry };
+    const position = standing.getAttribute('position');
+    const index = standing.getIndex();
     const matrix = node.matrixWorld;
     const count = index === null ? position.count : index.count;
     for (let i = 0; i + 2 < count; i += 3) {

@@ -23,6 +23,8 @@ export const KNOWN_HOUSES: readonly {
   // In Sue Bierman Park and in Sydney Walton Square nothing stands there.
   { x: 1932, z: -1925, highM: 0 },
   { x: 1769, z: -2041, highM: 0 },
+  // The bus terminal under Salesforce Park, which streets go through: `landmarks/transit-center.ts`.
+  { x: 1961.5, z: -1140, highM: 0 },
   // The two restaurants of Rincon Park are low, so that the bridge is seen over them.
   { x: 2620, z: -1327, highM: 8.4 },
   { x: 2649, z: -1288, highM: 8.4 },

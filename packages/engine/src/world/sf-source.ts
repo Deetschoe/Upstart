@@ -15,6 +15,7 @@ import { KNOWN_HOUSES } from '../squares/squares-plan.js';
 import { SLIP_ROAD } from '../traffic/streets.js';
 import { SF_CELL_M, bakeSfHeightfield, bakeSfRoads, type SfHeightfield } from './sf-heightfield.js';
 import { FAR_SLACK, LAND_FLOOR_M, cutLand, groundWalls, sinkWalls } from './sf-cut.js';
+import { isOnTerminal } from './landmarks/terminal-plan.js';
 import { mapLand } from './sf-land-map.js';
 import { readLandUse, type LandShape } from './sf-land-use.js';
 import { settleParkHouses } from './sf-park-houses.js';
@@ -249,6 +250,11 @@ export function gridFrame(root: Object3D): Box3 {
   return box;
 }
 
+/** The map has the park on top of the bus terminal with its lawns and paths, and streets go through below. */
+const isOnRoof = (points: readonly MapPoint[], { offsetX, offsetZ }: SfPlacement): boolean =>
+  isOnTerminal(points.map(({ x, y }) => [x + offsetX, offsetZ - y]));
+const ON_FOOT: ReadonlySet<Way['kind']> = new Set(['path', 'steps', 'mall']);
+
 /**
  * Parses, places, relays the streets, paints, and measures the ground. Materials are the caller's.
  *
@@ -270,8 +276,15 @@ export async function prepareSfSource(
   root.updateMatrixWorld(true);
 
   const { horizontalScale } = placement;
-  const lines = [...readWays(ways, horizontalScale), slipRoad(placement)];
-  const shapes = readLandUse(landUse, horizontalScale);
+  const lines = [
+    ...readWays(ways, horizontalScale).filter(
+      ({ kind, points }) => !ON_FOOT.has(kind) || !isOnRoof(points, placement),
+    ),
+    slipRoad(placement),
+  ];
+  const shapes = readLandUse(landUse, horizontalScale).filter(
+    ({ rings: [ring = []] }) => !isOnRoof(ring, placement),
+  );
   const { plan, survey, beside } = flattenStreets(root, lines, shapes, placement, raise);
   const spent = new Set<Material>();
   root.traverse((node) => {
