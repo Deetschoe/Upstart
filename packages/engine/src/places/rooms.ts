@@ -22,6 +22,7 @@ export async function loadPlan(id: PlaceId): Promise<RoomPlan | null> {
   if (id === 'corner-store') return (await import('./corner-store.js')).CORNER_STORE;
   if (id === 'clothes-shop') return (await import('./clothes-shop.js')).CLOTHES_SHOP;
   if (id === 'raw-data') return (await import('./sushi/raw-data.js')).RAW_DATA;
+  if (id === 'gus-market') return (await import('../gus/market.js')).GUS_MARKET;
   if (id === 'arizmendi') return (await import('./eateries/arizmendi.js')).ARIZMENDI;
   if (id === 'dumpling-story') {
     return (await import('./eateries/dumpling-story.js')).DUMPLING_STORY;

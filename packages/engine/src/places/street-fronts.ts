@@ -15,7 +15,7 @@ import { minutesOfDay } from '../career/day-dial.js';
 import type { CafePlan } from './cafe-plan.js';
 import { buildLeaf, swing } from './door-leaf.js';
 import { beside, DOORS, DOORSTEP_M, fromDoor, type Door, type PlaceId } from './doors.js';
-import type { Built } from './place-builder.js';
+import { PlaceBuilder, type Built } from './place-builder.js';
 import type { RoomPlan } from './room-kit.js';
 import { loadPlan } from './rooms.js';
 import { createShopSheet } from './sheet.js';
@@ -42,6 +42,8 @@ interface Front {
   readonly built: Built;
   readonly meshes: readonly Mesh[];
   readonly leaf: Mesh;
+  /** What moves about in front of a shop that draws its own front. */
+  readonly mover: Mesh | null;
   /** The same door with the sign in its glass, and without it for the hours it is shut. */
   readonly leaves: { readonly open: BufferGeometry; readonly shut: BufferGeometry };
   readonly blockers: readonly Blocker[];
@@ -157,6 +159,17 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
     const hinge = beside(door, HINGE.x, HINGE.z);
     leaf.position.set(hinge.x, y + 0.02, hinge.z);
     leaf.rotation.y = door.headingRad;
+    const moving = plan.front.own?.moving;
+    let mover: Mesh | null = null;
+    if (moving !== undefined) {
+      const b = new PlaceBuilder(null, page);
+      moving.build(b);
+      mover = add(`front-moving-${door.id}`, b.finish().body, false);
+      const at = beside(door, moving.at[0], moving.at[2]);
+      mover.position.set(at.x, y + moving.at[1], at.z);
+      // Turned first, and nodded and tilted about where that has it looking.
+      mover.rotation.order = 'YXZ';
+    }
     const blockers = frontBlockers(plan.front, door, y);
     if (door.world === 'city') blockers.push(wallBlocker(plan.front, door, y));
     fronts.set(door.id, {
@@ -166,6 +179,7 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
       built,
       meshes,
       leaf,
+      mover,
       leaves,
       blockers,
       swungRad: 0,
@@ -177,7 +191,8 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
 
   function takeDown(front: Front): void {
     fronts.delete(front.door.id);
-    for (const mesh of [...front.meshes, front.leaf]) {
+    const { mover } = front;
+    for (const mesh of [...front.meshes, front.leaf, ...(mover === null ? [] : [mover])]) {
       budget.remove(mesh.name);
       mesh.geometry.dispose();
     }
@@ -228,9 +243,16 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
         for (const mesh of front.meshes) mesh.visible = seen && trades;
         front.isSeen = seen;
         front.leaf.visible = seen && away < LEAF_SEEN_M;
+        if (front.mover !== null) front.mover.visible = front.leaf.visible;
         front.leaf.geometry = trades ? front.leaves.open : front.leaves.shut;
         if (!seen) continue;
         const { along, out } = fromDoor(door, player.x, player.z);
+        if (front.mover?.visible === true) {
+          const [x, y, z] = plan.front.own?.moving?.turn(frame.elapsedS, { along, out }) ?? [
+            0, 0, 0,
+          ];
+          front.mover.rotation.set(x, door.headingRad + y, z);
+        }
         const comes =
           trades &&
           (plan.front.propped === true ||

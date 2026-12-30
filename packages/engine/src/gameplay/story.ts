@@ -310,6 +310,7 @@ const SHOPS: readonly string[] = Object.freeze([
   'corner-store',
   'clothes-shop',
   'raw-data',
+  'gus-market',
   'airport',
 ]);
 
