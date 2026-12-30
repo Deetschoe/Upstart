@@ -284,8 +284,8 @@ export function* buildTile(place: Place, tile: number): Generator<void, TileGeom
   if (mine((ALLEY.minU + ALLEY.maxU) / 2, ALLEY.v)) {
     const [x, z] = toWorld(ALLEY.minU, ALLEY.v);
     const [ex, ez] = toWorld(ALLEY.minU + 1, ALLEY.v);
-    const how: Lay = { x, z, dx: ex - x, dz: ez - z, half: ALLEY.half };
-    lay(far, oblong(ALLEY.minU, ALLEY.maxU, ALLEY.v - ALLEY.half, ALLEY.v + ALLEY.half), PAVING, SKIN.pavement + 1, how); // prettier-ignore
+    const how: Lay = { x, z, dx: ex - x, dz: ez - z, half: ALLEY.half, kerb: -9 };
+    lay(far, oblong(ALLEY.minU, ALLEY.maxU, ALLEY.v - ALLEY.half, ALLEY.v + ALLEY.half), PAVING, SKIN.pavement, how); // prettier-ignore
   }
   for (const { u, v, seed } of palms(-4, 1090)) {
     const [x, z] = toWorld(u, v);

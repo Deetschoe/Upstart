@@ -31,11 +31,32 @@ function isHouse(kind: number): boolean {
   return kind !== SF_SURFACE.road && kind !== SF_SURFACE.ground && kind < SF_SURFACE.grass;
 }
 
-/** The squares of a metre that anything of a house is over the edge of. */
+/** The gardens go on under the houses, and the middle of a wide roof is far from any edge. */
+function fillUnder(city: DrawnCity, t: number, walls: Set<number>): void {
+  const c = city.corners;
+  const p = t * 9;
+  const [ax, az, bx, bz] = [c[p]!, c[p + 2]!, c[p + 3]!, c[p + 5]!];
+  const [cx, cz] = [c[p + 6]!, c[p + 8]!];
+  const area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
+  if (Math.abs(area) < 1e-2) return;
+  const toI = Math.floor(Math.max(ax, bx, cx) / WALL_CELL_M);
+  const toJ = Math.floor(Math.max(az, bz, cz) / WALL_CELL_M);
+  for (let i = Math.floor(Math.min(ax, bx, cx) / WALL_CELL_M); i <= toI; i += 1) {
+    for (let j = Math.floor(Math.min(az, bz, cz) / WALL_CELL_M); j <= toJ; j += 1) {
+      const [x, z] = [(i + 0.5) * WALL_CELL_M, (j + 0.5) * WALL_CELL_M];
+      const s = ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / area;
+      const u = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / area;
+      if (s >= 0 && u >= 0 && s + u <= 1) walls.add(cellKey(i, j));
+    }
+  }
+}
+
+/** The squares of a metre that are under a house or at the edge of one. */
 function wallsOf(city: DrawnCity): ReadonlySet<number> {
   const walls = new Set<number>();
   for (let t = 0; t < city.count; t += 1) {
     if (!isHouse(city.kinds[t]!)) continue;
+    fillUnder(city, t, walls);
     for (let n = 0; n < 3; n += 1) {
       const [p, q] = [t * 9 + n * 3, t * 9 + ((n + 1) % 3) * 3];
       const [px, pz] = [city.corners[p]!, city.corners[p + 2]!];

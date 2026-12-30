@@ -23,6 +23,7 @@ export function createRaisedLayer(host: WorldHost, places: RaisedPlaces): WorldL
   let near: Raised | null = null;
   let isFetching = false;
   let isDisposed = false;
+  let isAsking = false;
   let checkS = 0;
 
   function fetchNear(): void {
@@ -64,6 +65,19 @@ export function createRaisedLayer(host: WorldHost, places: RaisedPlaces): WorldL
     collectBlockers(x, z, radiusM, out): void {
       near?.collectBlockers(x, z, radiusM, out);
     },
+    landAt(x, z): number | null {
+      const level = near?.levelAt(x, z) ?? null;
+      if (level !== null) return level;
+      const over = isAsking ? null : (near?.floorAt(x, z) ?? null);
+      if (over === null) return null;
+      // What the lawn is there is asked of the world, which comes round to here again.
+      isAsking = true;
+      const lawn = host.groundAt(x, z);
+      isAsking = false;
+      return lawn + over;
+    },
+    surfaceAt: (x, z) =>
+      (near?.floorAt(x, z) ?? near?.levelAt(x, z) ?? null) === null ? null : 'yard',
     dispose(): void {
       isDisposed = true;
       near?.dispose();

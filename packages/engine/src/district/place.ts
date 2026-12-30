@@ -13,7 +13,8 @@ import type { Plan } from '../airport/shape.js';
 import type { Blocker } from '../world/blockers.js';
 
 import { bakeEdgeHeight, BAKE } from './bake-edge.js';
-import { parkSolids } from './park-plan.js';
+import { schoolSolids, stepHeightAt } from './mission-high.js';
+import { moundHeight, parkSolids } from './park-plan.js';
 import { parkletSolids } from './parklets.js';
 import {
   bareHeightAt, inRegion, kindAt, lotsOf, OVER_WEST_M, REGION, toPlan, toWorld, type GroundKind, type Lot,
@@ -224,6 +225,7 @@ export function createPlace(beside: boolean): Place {
     ...houses.map((house) => house.blocker),
     ...parkSolids(bare),
     ...parkletSolids(bare),
+    ...schoolSolids(),
   ]);
 
   return {
@@ -242,7 +244,12 @@ export function createPlace(beside: boolean): Place {
         const y = gridHeight(ramp, x, z);
         return x > REGION.minX && x < REGION.maxX && y > groundAt(x, z) ? y : null;
       }
-      if (kind === 'yard' || kind === 'park') return groundAt(x, z) + (kind === 'park' ? 0.04 : 0);
+      if (kind === 'yard') {
+        const step = stepHeightAt(...toPlan(x, z));
+        if (step !== null) return Math.max(step, groundAt(x, z));
+      }
+      if (kind === 'park') return groundAt(x, z) + 0.04 + moundHeight(...toPlan(x, z));
+      if (kind === 'yard') return groundAt(x, z);
       return groundAt(x, z) + lift(z);
     },
     cut(plan) {

@@ -20,10 +20,19 @@ export interface RaisedPart {
   readonly seenM: number;
   /**
    * For one that has to know the ground, which takes a moment to come: how high the land is at the
-   * least from so far west of it to so far east. A lower answer is a ground that is not there yet.
+   * least from so far west of it to so far east, and north and south too if it is round. A lower
+   * answer is a ground that is not there yet.
    */
-  readonly land?: { readonly overY: number; readonly withinM: number };
+  readonly land?: {
+    readonly overY: number;
+    readonly withinM: number;
+    readonly isRound?: boolean;
+  };
   build(host: WorldHost, b: PlaceBuilder, solids: Blocker[]): Building<void>;
+  /** How far over the ground it has a floor of its own there. */
+  floorAt?(x: number, z: number): number | null;
+  /** How high it lies where it has a floor and there is no ground at all. */
+  levelAt?(x: number, z: number): number | null;
 }
 
 const FORGET = 1.2;
@@ -40,6 +49,10 @@ export interface Raised {
   build(untilMs: number): void;
   light(boost: number): void;
   collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
+  /** How far over the ground there is a floor that has been put up, or null where there is none. */
+  floorAt(x: number, z: number): number | null;
+  /** The same as a height, for what stands out over the water. */
+  levelAt(x: number, z: number): number | null;
   dispose(): void;
 }
 
@@ -65,8 +78,20 @@ export function raiseParts(host: WorldHost, parts: readonly RaisedPart[]): Raise
     const { x, z, land } = part;
     return (
       land === undefined ||
-      [-1, 0, 1].every((side) => host.groundAt(x + side * land.withinM, z) > land.overY)
+      [-1, 0, 1].every(
+        (side) =>
+          host.groundAt(x + side * land.withinM, z) > land.overY &&
+          (land.isRound !== true || host.groundAt(x, z + side * land.withinM) > land.overY),
+      )
     );
+  };
+
+  const firstOf = (ask: (part: RaisedPart) => number | null | undefined): number | null => {
+    for (const part of up.keys()) {
+      const floor = ask(part) ?? null;
+      if (floor !== null) return floor;
+    }
+    return null;
   };
 
   return {
@@ -104,6 +129,8 @@ export function raiseParts(host: WorldHost, parts: readonly RaisedPart[]): Raise
           )
             out.push(solid);
     },
+    floorAt: (x, z) => firstOf((part) => part.floorAt?.(x, z)),
+    levelAt: (x, z) => firstOf((part) => part.levelAt?.(x, z)),
     dispose(): void {
       job = null;
       for (const [part, it] of up) down(part, it);

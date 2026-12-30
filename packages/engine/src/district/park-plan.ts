@@ -29,7 +29,7 @@ export const PATHS: readonly Path[] = Object.freeze([
   path(1.7, [-550, 120], [-537.5, 167], [-514, 184], [-492, 187.5], [-472, 216], [-475, 265], [-472.7, 301]),
   path(2, [PARK.maxU, AXIS_V - 9], [-556, AXIS_V - 9]),
   path(2, [PARK.maxU, AXIS_V + 9], [-556, AXIS_V + 9]),
-  path(1.6, [-556, AXIS_V], [PARK.minU, AXIS_V]),
+  path(1.6, [-564, AXIS_V], [PARK.minU, AXIS_V]),
   path(1.6, [PARK.maxU, 308], [-430, 346], [-453.6, 353], [-460.7, 327], [-472.7, 301]),
   path(1.6, [-460.7, 327], [-480, 335]),
   path(1.6, [-526, 335], [-564.5, 300]),
@@ -127,7 +127,42 @@ function strew(
   return Object.freeze(found);
 }
 
-const taken: Standing[] = [];
+/** The two ends of the promenade: the priest at the top of it and the bell at the bottom. */
+export const HIDALGO = Object.freeze({ u: -556, v: AXIS_V, half: 1.7 });
+export const BELL = Object.freeze({ u: -424, v: AXIS_V, half: 2.2 });
+/** On the pavement, at the corner of 20th and Church. */
+export const HYDRANT = Object.freeze({ u: -593, v: 392 });
+
+/** The hill in the playground, which people walk over like the rest of the ground. */
+export const MOUND = Object.freeze({ u: -517, v: 341, r: 8.6, high: 2.7 });
+export function moundHeight(u: number, v: number): number {
+  const out = Math.hypot(u - MOUND.u, v - MOUND.v) / MOUND.r;
+  return out >= 1 ? 0 : (MOUND.high * (1 + Math.cos(Math.PI * out))) / 2;
+}
+export const SLIDE = Object.freeze({ from: [-515.6, 341], to: [-502, 341] } as const);
+export const SWINGS: Spot = Object.freeze([-494, 327] as const);
+export const NET = Object.freeze({ u: -507.5, v: 322, r: 3.1 });
+export const BOAT = Object.freeze({ u: -492.5, v: 344 });
+/** Climbing rocks: where, and how big. */
+export const ROCKS: readonly (readonly [number, number, number])[] = Object.freeze([
+  [-521.5, 331, 1.2],
+  [-518.6, 329.6, 0.8],
+  [-511, 350.6, 1.3],
+  [-508.4, 351.8, 0.9],
+  [-485.4, 335, 1.1],
+] as const);
+
+const palmAt = (u: number, v: number): Standing =>
+  Object.freeze({ u, v, turn: 0, seed: hash2(Math.round(u * 5), Math.round(v * 11)) });
+/** The tall ones: in pairs along the promenade, and in clumps by the playground and the courts. */
+export const PARK_PALMS: readonly Standing[] = Object.freeze([
+  ...[-447, -471, -514, -532].flatMap((u) => [palmAt(u, AXIS_V - 14.6), palmAt(u, AXIS_V + 14.6)]),
+  ...([[-530, 322], [-526, 315], [-531, 313], [-479, 350], [-476, 344], [-481, 318]] as const).map(([u, v]) => palmAt(u, v)),
+  ...([[-460, 88], [-456, 82], [-463, 80], [-452, 90]] as const).map(([u, v]) => palmAt(u, v)),
+]); // prettier-ignore
+
+/** The palms were there first, and nobody lies down against one. */
+const taken: Standing[] = [...PARK_PALMS];
 /** From a sitter's own side, down the hill and towards the towers. */
 export const VIEW_TURN = Math.PI * 0.78;
 
@@ -287,15 +322,17 @@ export function parkSolids(groundAt: (x: number, z: number) => number | null): r
   for (const post of POSTS) box(post, 0, 0.24, 0.24, 0.95);
   for (const { u, v, turn } of BENCHES) box([u, v], turn, 1.8, 0.6, 0.9);
   for (const { u, v, turn } of VENDORS) box([u, v], turn, 2, 1.1, 1.2);
-  for (const { u, v } of TREES) box([u, v], 0, 0.5, 0.5, 4);
+  for (const { u, v } of [...TREES, ...PARK_PALMS]) box([u, v], 0, 0.5, 0.5, 4);
+  box([HIDALGO.u, HIDALGO.v], 0, 3.4, 3.4, 5);
+  box([BELL.u, BELL.v], 0, 3, 4.6, 4);
+  box([HYDRANT.u, HYDRANT.v], 0, 0.4, 0.4, 0.9);
+  box([BOAT.u, BOAT.v], 0, 6.4, 2.4, 1.4);
+  for (const [u, v, size] of ROCKS) box([u, v], 0, size * 1.6, size * 1.6, size * 0.8);
   for (const [u, v] of PLAY_POSTS) box([u, v], 0, 0.5, 0.5, 3);
   return found;
 }
 
-/** What stands up in the playground: the slide's tower and the feet of the swings. */
-export const SLIDE: Spot = Object.freeze([-511, 341] as const);
-export const SWINGS: Spot = Object.freeze([-494, 329] as const);
+/** What stands up in the playground: the feet of the swings, the mast, and the gate of the slide. */
 const PLAY_POSTS: readonly Spot[] = Object.freeze([
-  [SLIDE[0] - 1, SLIDE[1] - 1], [SLIDE[0] + 1, SLIDE[1] - 1], [SLIDE[0] - 1, SLIDE[1] + 1],
-  [SLIDE[0] + 1, SLIDE[1] + 1], [SWINGS[0] - 3.4, SWINGS[1]], [SWINGS[0] + 3.4, SWINGS[1]],
+  [SWINGS[0] - 3.4, SWINGS[1]], [SWINGS[0] + 3.4, SWINGS[1]], [NET.u, NET.v],
 ] as const); // prettier-ignore

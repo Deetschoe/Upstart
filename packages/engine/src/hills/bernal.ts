@@ -7,7 +7,9 @@ import type { PlaceBuilder, Point } from '../places/place-builder.js';
 import type { Building } from '../sights/scene.js';
 import { ball, outlined, facingOut, solid, strut } from '../sights/shapes.js';
 import type { Blocker } from '../world/blockers.js';
+import { TWIN_PEAKS } from './heights-plan.js';
 import { BERNAL } from './hills-plan.js';
+import { crag, tussock } from './rock.js';
 
 const { padY, pad, hut, hutHighM, mastHighM, top, crags, painted, benches } = BERNAL;
 const [MX, MZ] = BERNAL.mast;
@@ -18,26 +20,42 @@ const HUT = paint(0xb3b09f);
 const EAVES = paint(0x9d9a8a);
 const ROOF = paint(0x8d8e88);
 const DOOR = paint(0x55645c);
-/** Chert: baked red, with paler beds in it. */
-const CHERT = [paint(0x9a5b45), paint(0x7d4a3c)] as const;
-const PALE_CHERT = [paint(0xb58566), paint(0x8f5f4b)] as const;
 const HEART = [paint(0xe8b23a), paint(0xd9743f)] as const;
-const GRASS = [paint(0xc9b06a), paint(0xb59b58), paint(0x9f9a58), paint(0xd6c284)] as const;
 const TUSSOCKS = 420;
-const BLADES = 5;
+
+/** A mast: where, from what height to what height, how wide it stands, and what hangs on it. */
+export interface Mast {
+  readonly x: number;
+  readonly z: number;
+  readonly footY: number;
+  readonly highY: number;
+  readonly halfM: number;
+  readonly stages: number;
+  /** `[height, turn, radius]` */
+  readonly dishes: readonly (readonly [y: number, turn: number, radius: number])[];
+  /** Rings of six aerials. */
+  readonly rings: readonly number[];
+}
+
+const BERNAL_MAST: Mast = {
+  ...{ x: MX, z: MZ, footY: padY + hutHighM - 0.1, highY: padY + mastHighM, halfM: 1.9, stages: 9 },
+  dishes: [
+    [padY + 19, 2.7, 1.1], [padY + 23, -1.2, 0.9], [padY + 27, 0.4, 1.2], [padY + 30, 2.2, 0.8],
+    [padY + 14, 1.4, 0.9],
+  ],
+  rings: [padY + 33, padY + 36.4],
+}; // prettier-ignore
 
 /** Lattice on four legs that lean together, with the drums and the aerials of half the city on it. */
-export function mast(b: PlaceBuilder): void {
-  const [mx, mz] = [MX, MZ];
-  const footY = padY + hutHighM - 0.1;
-  const STAGES = 9;
-  const half = (n: number): number => 1.9 - (1.35 * n) / STAGES;
+export function mast(b: PlaceBuilder, it: Mast = BERNAL_MAST): void {
+  const { x: mx, z: mz, footY, highY: high, stages } = it;
+  const half = (n: number): number => it.halfM * (1 - (0.71 * n) / stages);
   const corner = (n: number, k: number): Point => [
     mx + (k === 0 || k === 3 ? -1 : 1) * half(n),
-    footY + ((mastHighM - hutHighM) * n) / STAGES,
+    footY + ((high - footY) * n) / stages,
     mz + (k < 2 ? -1 : 1) * half(n),
   ];
-  for (let n = 0; n < STAGES; n += 1)
+  for (let n = 0; n < stages; n += 1)
     for (let k = 0; k < 4; k += 1) {
       const next = (k + 1) % 4;
       strut(b, corner(n, k), corner(n + 1, k), 0.2, STEEL, 3);
@@ -45,11 +63,10 @@ export function mast(b: PlaceBuilder): void {
       strut(b, corner(n, next), corner(n + 1, k), 0.1, STEEL, 3);
       strut(b, corner(n + 1, k), corner(n + 1, next), 0.1, STEEL, 3);
     }
-  const high = padY + mastHighM;
   strut(b, [mx, high, mz], [mx, high + 5, mz], 0.14, WHITE, 4);
   strut(b, [mx + 0.5, high, mz - 0.4], [mx + 0.5, high + 3.4, mz - 0.4], 0.1, WHITE, 3);
-  for (const [up, turn, r] of [[19, 2.7, 1.1], [23, -1.2, 0.9], [27, 0.4, 1.2], [30, 2.2, 0.8], [14, 1.4, 0.9]] as const)
-    b.at(mx, padY + up, mz, turn, () => {
+  for (const [y, turn, r] of it.dishes)
+    b.at(mx, y, mz, turn, () => {
       strut(b, [0, 0, 0], [0, 0, 1.6], 0.16, STEEL, 3);
       for (let k = 0; k < 10; k += 1) {
         const [a, c] = [(k / 10) * Math.PI * 2, ((k + 1) / 10) * Math.PI * 2];
@@ -58,16 +75,35 @@ export function mast(b: PlaceBuilder): void {
         b.triangle([0, 0, 2.1], rim(a, 2.1), rim(c, 2.1), WHITE);
         b.triangle([0, 0, 1.5], rim(c, 1.5), rim(a, 1.5), STEEL);
       }
-    }); // prettier-ignore
-  for (const up of [33, 36.4])
+    });
+  for (const y of it.rings)
     for (let k = 0; k < 6; k += 1)
-      b.at(mx, padY + up, mz, (k / 6) * Math.PI * 2, () => {
+      b.at(mx, y, mz, (k / 6) * Math.PI * 2, () => {
         b.box(0, -0.9, 1.15, 0.34, 1.9, 0.16, WHITE);
       });
   b.shining(() => {
     ball(b, mx, high + 5.1, mz, [0.28, 0.3, 0.28], RED, 6, 4);
-    ball(b, mx - 0.7, padY + 20, mz - 0.7, [0.2, 0.22, 0.2], RED, 5, 3);
+    ball(b, mx - 0.7, footY + (high - footY) * 0.45, mz - 0.7, [0.2, 0.22, 0.2], RED, 5, 3);
   });
+}
+
+/** The city's own radio, by the overlook of Twin Peaks: a low house with a mast on its roof. */
+export function radioHouse(b: PlaceBuilder, solids: Blocker[]): void {
+  const { house, footY, roofY, mast: high } = TWIN_PEAKS.radio;
+  const walls = facingOut(house);
+  walls.forEach(([ax, az], n) => {
+    const [cx, cz] = walls[(n + 1) % walls.length]!;
+    const long = Math.hypot(cx - ax, cz - az);
+    b.at(ax, 0, az, Math.atan2(-(cz - az) / long, (cx - ax) / long), () => {
+      b.quad([0, footY, 0], [long, footY, 0], [long, roofY, 0], [0, roofY, 0], HUT);
+      b.box(long / 2, roofY - 0.35, 0.05, long + 0.2, 0.5, 0.24, EAVES);
+      if (long > 9) b.box(long / 2, roofY - 3.6, 0.04, 1.4, 2.3, 0.1, DOOR);
+    });
+  });
+  const roof = walls.map(([x, z]): Point => [x, roofY - 0.05, z]);
+  for (let n = 2; n < roof.length; n += 1) b.triangle(roof[0]!, roof[n - 1]!, roof[n]!, ROOF);
+  mast(b, high);
+  solids.push(outlined(walls, roofY));
 }
 
 /** The relay station under it: a concrete box as long as six houses, with nothing to look into. */
@@ -109,15 +145,8 @@ export function* slopes(
   solids: Blocker[],
 ): Building<void> {
   for (const [cx, cz, wide] of crags) {
-    for (let n = 0; n < 9; n += 1) {
-      const [turn, off] = [roll() * Math.PI * 2, n === 0 ? 0 : roll() ** 0.7 * wide];
-      const [x, z] = [cx + Math.sin(turn) * off, cz + Math.cos(turn) * off * 0.6];
-      if (isPath(x, z)) continue;
-      const size = (n === 0 ? 2.1 : 0.45 + roll() * 1.2) * (0.7 + wide / 20);
-      const y = groundAt(x, z);
-      boulder(b, x, y + size * 0.12, z, [size * 1.25, size * 0.8, size], n % 3 === 1 ? PALE_CHERT : CHERT, roll); // prettier-ignore
-      if (size > 0.9) solids.push(solid({ x, y, z }, 0, 0, size * 1.7, size * 1.4, size * 0.75));
-    }
+    const size = (n: number): number => (n === 0 ? 2.1 : 0.45 + roll() * 1.2) * (0.7 + wide / 20);
+    crag(b, groundAt, isPath, roll, solids, [cx, cz, wide], size);
     yield;
   }
   const [px, pz] = painted;
@@ -143,19 +172,6 @@ export function* slopes(
     const [x, z] = [x0 + roll() * wide, z0 + roll() * deep];
     if (!isInside(top, x, z) || isInside(pad, x, z) || isPath(x, z)) continue;
     grown += 1;
-    const y = groundAt(x, z);
-    const wears = GRASS[Math.floor(roll() * GRASS.length)] ?? GRASS[0];
-    // Bunch grass: a sheaf of blades that lean out all round, each to be seen from both sides.
-    const first = roll() * Math.PI * 2;
-    for (let blade = 0; blade < BLADES; blade += 1) {
-      const turn = first + ((blade + roll() * 0.6) / BLADES) * Math.PI * 2;
-      const [ox, oz] = [Math.sin(turn), Math.cos(turn)];
-      const [long, lean] = [0.42 + roll() * 0.34, 0.16 + roll() * 0.3];
-      const left: Point = [x + ox * 0.05 - oz * 0.06, y - 0.05, z + oz * 0.05 + ox * 0.06];
-      const right: Point = [x + ox * 0.05 + oz * 0.06, y - 0.05, z + oz * 0.05 - ox * 0.06];
-      const tip: Point = [x + ox * lean, y + long, z + oz * lean];
-      b.triangle(left, right, tip, wears);
-      b.triangle(right, left, tip, wears);
-    }
+    tussock(b, x, groundAt(x, z), z, roll);
   }
 }

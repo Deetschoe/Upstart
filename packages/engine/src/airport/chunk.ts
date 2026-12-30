@@ -16,6 +16,9 @@ import {
 import type { Ground } from './ground.js';
 import { lineWidth, strokeText } from './lettering.js';
 import { FREEWAY_HALF, LANE_M, type RoadPoint, type Route } from './routes.js';
+import {
+  DIAMONDS, GREENS, isBareAt, isPlayedOn, LOOP, LOOP_HALF, parklandAt, POOL, TRAIL_HALF, TRAILS, WATER_TOWER,
+} from './parkland.js'; // prettier-ignore
 import { Shape, SKIN, type Lay, type Plan } from './shape.js';
 import { BILLBOARDS, billboard, GANTRIES, gantry, panel, writeOn } from './signs.js';
 import { isAirport, padAt } from './site.js';
@@ -46,6 +49,14 @@ const BARRIER = 0xb4b2aa;
  * one draws a line across the ground where the model stops.
  */
 const MEADOW = 0x69976c;
+/** A park the city waters. */
+const LAWN = 0x6f9e5c;
+const INFIELD = 0xb98a5c;
+const GREEN = 0x82b865;
+const TOWER_BLUE = 0x6fa9c9;
+const TOWER_PALE = 0x9cc4d6;
+/** Trees that are tried for in one square, where there is a park in it. */
+const PARK_TREES = 900;
 const WORKS_NAMES: readonly string[] = Object.freeze([
   'SALAMI', 'BIOTECH', 'MORE BIOTECH', 'COLD STORAGE', 'PIVOT LABS', 'PRINTING', 'ROBOTS', 'YEAST CO',
 ]); // prettier-ignore
@@ -77,6 +88,13 @@ export function* buildChunk(
     const inland = inlandAt(x, z);
     if (inland < 55) return 0xbfb293;
     if (isAirport(x, z)) return MEADOW;
+    const park = parklandAt(x, z);
+    if (park !== null) {
+      // Lawns that are watered, and between them slopes that nobody waters.
+      if (isPlayedOn(x, z)) return LAWN;
+      const dry = woodedAt(x, z) + 0.3 * hash2(Math.round(x / 80), Math.round(z / 80) + 7);
+      return dry > 0.95 ? 0xb3a765 : dry > 0.7 ? 0x92a562 : LAWN;
+    }
     const slope = town.slopeAt(x, z);
     if (slope > 0.42) return 0x9c8a63;
     const dry = hash2(Math.round(x / 80), Math.round(z / 80));
@@ -485,6 +503,90 @@ export function* buildChunk(
     if (n % 16 === 0) yield;
   }
 
+  // --- The parks ---------------------------------------------------------------------------------
+  for (let n = 0; n < PARK_TREES; n += 1) {
+    const x = x0 + hash2(n * 5 + 3, cx * 29 + cz * 7) * CHUNK_M;
+    const z = z0 + hash2(n * 3 + 1, cz * 23 + cx * 11) * CHUNK_M;
+    const park = parklandAt(x, z);
+    if (park === null || isBareAt(x, z) || town.streetAt(x, z)) continue;
+    if (woodedAt(x, z) > park.wooded + 0.1 * hash2(n, 77) - 0.05) continue;
+    const road = routes.near(x, z);
+    if (road !== null && road.distance < road.half + 9) continue;
+    const size = 1.3 + hash2(n, cx + cz * 31) * 1.1;
+    (hash2(n, 311) > 0.3 ? cypress : tree)(near, x, land.groundAt(x, z), z, size);
+    if (n % 32 === 0) yield;
+  }
+  if (owns(cx, cz, WATER_TOWER.x, WATER_TOWER.z)) waterTower(far, land.groundAt);
+  const lift = (): number => 0.06;
+  for (const [line, half, hex] of [
+    ...TRAILS.map((trail) => [trail, TRAIL_HALF, 0xb7a583] as const),
+    [LOOP, LOOP_HALF, 0x8a8d8b] as const,
+  ]) {
+    for (let n = 1; n < line.length; n += 1) {
+      const [ax, az] = line[n - 1]!;
+      const [bx, bz] = line[n]!;
+      if (!owns(cx, cz, (ax + bx) / 2, (az + bz) / 2)) continue;
+      const long = Math.hypot(bx - ax, bz - az);
+      const [dx, dz] = [(bx - ax) / long, (bz - az) / long];
+      const [wx, wz] = [-dz * half, dx * half];
+      const plan: Plan = [
+        [ax + wx, az + wz], [bx + wx, bz + wz], [bx - wx, bz - wz], [ax - wx, az - wz],
+      ]; // prettier-ignore
+      const how: Lay = { x: ax, z: az, dx, dz, half };
+      const over = (): number => (half > 2 ? 0.08 : 0.05);
+      far.drape(land.main, facingUp(plan), over, hex, SKIN.ground, how);
+      // Round at the bend, or its outer side would have a notch.
+      const bend = Array.from({ length: 8 }, (_, m): readonly [number, number] => [
+        bx + Math.sin((m / 8) * Math.PI * 2) * half,
+        bz + Math.cos((m / 8) * Math.PI * 2) * half,
+      ]);
+      far.drape(land.main, facingUp(bend), over, hex, SKIN.ground, how);
+    }
+    yield;
+  }
+  if (owns(cx, cz, POOL.x, POOL.z)) poolHall(far, land.groundAt(POOL.x, POOL.z));
+  for (const { x, z, turn, longM } of DIAMONDS) {
+    if (!owns(cx, cz, x, z)) continue;
+    const how: Lay = { x, z, dx: 1, dz: 0, half: 1 };
+    const spot = (across: number, ahead: number): readonly [number, number] => [
+      x + Math.sin(turn) * ahead + Math.cos(turn) * across,
+      z + Math.cos(turn) * ahead - Math.sin(turn) * across,
+    ];
+    const fan = (radius: number): Plan => [
+      spot(0, -3),
+      ...[-0.8, -0.4, 0, 0.4, 0.8].map((at) => spot(Math.sin(at) * radius, Math.cos(at) * radius)),
+    ];
+    far.drape(land.main, facingUp(fan(longM * 0.42)), lift, INFIELD, SKIN.ground, how);
+    const square = longM * 0.27;
+    const inner = [spot(0, 3), spot(-square * 0.7, square * 0.72), spot(0, square * 1.36), spot(square * 0.7, square * 0.72)]; // prettier-ignore
+    far.drape(land.main, facingUp(inner), () => 0.1, LAWN, SKIN.ground, how);
+    // The net behind the batter.
+    const [ax, az] = spot(-6, -4);
+    const [bx, bz] = spot(6, -4);
+    for (const [px, pz] of [[ax, az], spot(0, -7), [bx, bz]] as const)
+      near.box(px, land.groundAt(px, pz) - 0.3, pz, 0.18, 6, 0.18, 0x6b7476);
+    // Lamps on masts beside first and third base, for the games after work.
+    for (const side of [-1, 1]) {
+      const [px, pz] = spot(side * longM * 0.42, longM * 0.2);
+      const y = land.groundAt(px, pz);
+      near.box(px, y - 0.4, pz, 0.36, 17, 0.36, 0x6b7476);
+      near.box(px, y + 16.4, pz, 3.4, 1.3, 0.4, 0xf6ecc9, SKIN.sign, turn, true);
+    }
+    yield;
+  }
+  for (const [x, z] of GREENS) {
+    if (!owns(cx, cz, x, z)) continue;
+    const how: Lay = { x, z, dx: 1, dz: 0, half: 1 };
+    const round = Array.from({ length: 10 }, (_, n): readonly [number, number] => {
+      const at = (n / 10) * Math.PI * 2;
+      return [x + Math.sin(at) * 13, z + Math.cos(at) * 10];
+    });
+    far.drape(land.main, facingUp(round), lift, GREEN, SKIN.ground, how);
+    const y = land.groundAt(x, z);
+    near.box(x, y, z, 0.07, 2.6, 0.07, 0xf3f1ea);
+    near.box(x + 0.4, y + 2.1, z, 0.75, 0.5, 0.05, 0xd2452f);
+  }
+
   function inLot(x: number, z: number): boolean {
     const i = Math.floor((x - STREET_X0) / STREET_DX);
     const k = Math.floor((z - STREET_Z0) / STREET_DZ);
@@ -578,6 +680,68 @@ function building(far: Shape, near: Shape, lot: Lot): void {
     0,
     true,
   );
+}
+
+/** The same corners the way round that `drape` wants them. */
+function facingUp(plan: Plan): Plan {
+  const area = plan.reduce((sum, [x, z], n) => {
+    const [nx, nz] = plan[(n + 1) % plan.length]!;
+    return sum + x * nz - nx * z;
+  }, 0);
+  return area < 0 ? plan : [...plan].reverse();
+}
+
+/** A drum of pale blue plates with a lid like a shallow hat. */
+function waterTower(shape: Shape, groundAt: (x: number, z: number) => number): void {
+  const { x, z, radius, highM } = WATER_TOWER;
+  const SIDES = 20;
+  const y = groundAt(x, z);
+  const rim = (n: number, r: number, up: number): readonly [number, number, number] => {
+    const at = (n / SIDES) * Math.PI * 2;
+    return [x + Math.sin(at) * r, y + up, z + Math.cos(at) * r];
+  };
+  for (let n = 0; n < SIDES; n += 1) {
+    const wears = n % 2 === 0 ? TOWER_BLUE : 0x679fbe;
+    const lid = highM - 1.6;
+    shape.quad(rim(n, radius, -3), rim(n + 1, radius, -3), rim(n + 1, radius, lid), rim(n, radius, lid), wears); // prettier-ignore
+    shape.quad(rim(n, radius + 0.5, lid), rim(n + 1, radius + 0.5, lid), rim(n + 1, radius + 0.5, lid + 0.5), rim(n, radius + 0.5, lid + 0.5), TOWER_PALE); // prettier-ignore
+    shape.tri(rim(n, radius + 0.5, lid + 0.5), rim(n + 1, radius + 0.5, lid + 0.5), [x, y + highM, z], TOWER_PALE); // prettier-ignore
+  }
+}
+
+/** A swimming hall of the fifties: pale walls, a band of glass under the roof, a flat lid. */
+function poolHall(shape: Shape, y: number): void {
+  const { x, z, wide, deep, highM } = POOL;
+  shape.box(x, y - 2, z, wide, highM + 1.2, deep, 0xd9d3c4);
+  shape.box(x, y + highM - 2.9, z, wide + 0.12, 1.5, deep + 0.12, 0x4f8d9c);
+  shape.box(x, y + highM - 0.8, z, wide + 1.8, 0.7, deep + 1.8, 0xf0ece0);
+  // The way in, under a small roof of its own.
+  shape.box(x, y - 1, z + deep / 2 + 0.05, 4.6, 3.8, 0.2, 0x2f5a68);
+  shape.box(x, y + 3.1, z + deep / 2 + 1.4, 7, 0.35, 3, 0x3d8fa6);
+}
+
+/** How far from the middle of a wood a point is: low in the groves, high on the open slopes. */
+function woodedAt(x: number, z: number): number {
+  const [gx, gz] = [x / 95, z / 95];
+  return 0.5 + 0.27 * (Math.sin(gx * 1.7 + Math.sin(gz)) + Math.sin(gz * 1.9 - gx * 0.8));
+}
+
+/** The dark flat-topped cypress of the coast. */
+function cypress(shape: Shape, x: number, y: number, z: number, size: number): void {
+  shape.box(x, y - 0.5, z, 0.42 * size, 2.7 * size, 0.42 * size, 0x5d4a38);
+  const SIDES = 6;
+  const ring = (n: number, up: number, wide: number): readonly [number, number, number] => {
+    const at = (n / SIDES) * Math.PI * 2 + size * 9;
+    const uneven = 0.82 + 0.36 * hash2(n % SIDES, Math.round(x));
+    return [x + Math.sin(at) * wide * uneven, y + up * size, z + Math.cos(at) * wide * uneven];
+  };
+  const green = size > 1.8 ? 0x3f5f40 : 0x4b6b45;
+  for (let n = 0; n < SIDES; n += 1) {
+    const [low, next] = [ring(n, 2.6, 2.5 * size), ring(n + 1, 2.6, 2.5 * size)];
+    shape.tri([x, y + 1.5 * size, z], next, low, 0x35503a);
+    shape.quad(low, next, ring(n + 1, 4.4, 1.9 * size), ring(n, 4.4, 1.9 * size), green);
+    shape.tri(ring(n, 4.4, 1.9 * size), ring(n + 1, 4.4, 1.9 * size), [x, y + 5.2 * size, z], 0x587a4c); // prettier-ignore
+  }
 }
 
 function tree(shape: Shape, x: number, y: number, z: number, size: number): void {

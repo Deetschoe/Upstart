@@ -33,7 +33,7 @@ export const ROUND_NAMES: readonly RoundName[] = Object.freeze([
   land('Mission', 130, 2480, 11000),
   land('Potrero Hill', 1500, 2330, 11000),
   land('Dogpatch', 2650, 2230, 11000),
-  land('Twin Peaks', -3420, 2724, 15000),
+  land('Twin Peaks', -2495, 2900, 15000),
   land('Bernal Heights', 411, 3993, 15000),
   land('Bayview', 2650, 5300, 15000),
   land('Lake Merced', -6671, 6650, 17000),

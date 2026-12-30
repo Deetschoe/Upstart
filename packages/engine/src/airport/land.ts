@@ -37,7 +37,8 @@ type Line = readonly (readonly [number, number])[];
 
 /** x of the shore against z, north to south. */
 export const EAST_COAST: Line = Object.freeze([
-  [3500, 1872], [3450, 2600], [3000, 3500], [3600, 4200], [3829, 5112], [4500, 5600], [4200, 6300],
+  [3500, 1872], [3450, 2600], [3000, 3500], [3600, 4200], [3829, 5112], [3900, 5180], [4050, 5230], [4070, 5330], [4240, 5365], [4255, 5470],
+  [4450, 5505], [4500, 5600], [4200, 6300],
   [3300, 6900], [3150, 7700], [2700, 8200], [2750, 9000], [2700, 9900], [2900, 10900],
   [3000, 11700], [3500, 12500], [3300, 13300], [2650, 13900], [2650, 14800], [3300, 15400],
   [3850, 16300], [4300, 16500], [4480, 17300], [4480, 18550], [3950, 19150], [3850, 19700],
@@ -67,6 +68,7 @@ const HILLS: readonly Hill[] = Object.freeze([
   { x: -2100, z: 3300, h: 170, rx: 800, rz: 1300 }, // The ridge the city's own hills run into
   { x: -500, z: 5500, h: 70, rx: 500, rz: 420 },
   { x: 100, z: 7100, h: 120, rx: 620, rz: 520 }, // McLaren
+  { x: -440, z: 6290, h: 62, rx: 230, rz: 210 }, // The knoll in it that the water tower stands on
   { x: 2680, z: 7000, h: 110, rx: 260, rz: 320 }, // Bayview
   { x: -1500, z: 10300, h: 330, rx: 1500, rz: 620 }, // San Bruno Mountain, and its two shoulders
   { x: 200, z: 9900, h: 190, rx: 620, rz: 430 },
@@ -148,7 +150,9 @@ export function wildHeight(x: number, z: number): number {
   h += (AIRPORT_Y - h) * levelled(x, z);
   const inland = inlandAt(x, z);
   if (inland < 90) h = SEA_FLOOR_Y + (Math.max(h, 1.4) - SEA_FLOOR_Y) * smoothstep(-25, 90, inland);
-  const real = smoothstep(4900, 5100, z) * (1 - smoothstep(5360, 5660, z));
+  // The survey of them ends in the Bay. Drawn out past its last column it was a ridge in the water.
+  const real =
+    smoothstep(4900, 5100, z) * (1 - smoothstep(5360, 5660, z)) * (1 - smoothstep(3880, 4000, x));
   return real > 0 ? h + (foothillAt(x, z) - h) * real : h;
 }
 

@@ -9,13 +9,14 @@
 import { Shape, SKIN, type Lay, type Plan } from '../airport/shape.js';
 
 import {
-  BENCHES, BLANKETS, COURTS, DOGS, PATHS, PLAYGROUND, PLAZAS, POSTS, SLIDE, SWINGS, TENTS,
+  BENCHES, BLANKETS, COURTS, DOGS, PARK_PALMS, PATHS, PLAYGROUND, PLAZAS, POSTS, SWINGS, TENTS,
   TREES, VENDORS, VIEW_TURN, WALL_HIGH_M, wallPieces, type Disc, type Standing,
 } from './park-plan.js'; // prettier-ignore
 import type { TileGeometry } from './mesh.js';
 import { CHURCH_U, PARK, toWorld, TURN_RAD } from './plan.js';
 import type { Place } from './place.js';
-import { streetTree } from './planting.js';
+import { drawSights } from './park-sights.js';
+import { palmTree, streetTree } from './planting.js';
 
 const STONE = 0xb9b2a3;
 const PATH = 0xc2bba9;
@@ -35,7 +36,9 @@ export function* buildPark(place: Place): Generator<void, TileGeometry> {
   const [x0, z0] = PARK_ORIGIN;
   const far = new Shape(x0, 0, z0);
   const near = new Shape(x0, 0, z0);
-  const flat: Lay = { x: x0, z: z0, dx: 0, dz: 1, half: 2 };
+  // Far from any kerb: the paving is a street's, and is drawn without the stone at its edge. The
+  // skin of a baked footpath is drawn behind the land from afar, and the paths were gone with it.
+  const flat: Lay = { x: x0, z: z0, dx: 0, dz: 1, half: 2, kerb: -400 };
 
   const lay = (
     shape: Shape,
@@ -66,7 +69,7 @@ export function* buildPark(place: Place): Generator<void, TileGeometry> {
   // Each a finger's breadth over the last, so that where two cross one of them is on top.
   let layer = 0.03;
   for (const { half, points } of PATHS) {
-    layer += 0.0015;
+    layer += 0.003;
     for (let n = 0; n + 1 < points.length; n += 1) {
       const a = points[n];
       const b = points[n + 1];
@@ -76,23 +79,23 @@ export function* buildPark(place: Place): Generator<void, TileGeometry> {
       const dv = ((b[1] - a[1]) / long) * half;
       const [ax, az] = toWorld(...a);
       const [bx, bz] = toWorld(...b);
-      const how: Lay = { x: ax, z: az, dx: (bx - ax) / long, dz: (bz - az) / long, half };
+      const how: Lay = { x: ax, z: az, dx: (bx - ax) / long, dz: (bz - az) / long, half, kerb: -5 };
       const plan: Plan = [
         [a[0] - dv, a[1] + du],
         [b[0] - dv, b[1] + du],
         [b[0] + dv, b[1] - du],
         [a[0] + dv, a[1] - du],
       ];
-      lay(far, plan, layer, PATH, SKIN.pavement + 1, how);
+      lay(far, plan, layer, PATH, SKIN.pavement, how);
       if (n + 2 < points.length) {
-        disc(far, { u: b[0], v: b[1], r: half }, layer + 0.004, PATH, SKIN.pavement + 1);
+        disc(far, { u: b[0], v: b[1], r: half }, layer + 0.0015, PATH, SKIN.pavement);
       }
     }
     yield;
   }
   for (const plaza of PLAZAS) {
-    disc(far, plaza, 0.055, PATH, SKIN.pavement + 1);
-    disc(near, { ...plaza, r: plaza.r * 0.36 }, 0.075, 0x8f9a6a, SKIN.ground);
+    disc(far, plaza, 0.075, PATH, SKIN.pavement);
+    disc(near, { ...plaza, r: plaza.r * 0.36 }, 0.095, 0x8f9a6a, SKIN.ground);
   }
   yield;
 
@@ -208,37 +211,10 @@ export function* buildPark(place: Place): Generator<void, TileGeometry> {
   disc(far, { u: PLAYGROUND.u + 8, v: PLAYGROUND.v - 6, r: 9 }, 0.065, 0x4c8fa8, SKIN.plain);
   disc(far, { u: PLAYGROUND.u - 9, v: PLAYGROUND.v + 7, r: 8 }, 0.065, 0xd97b4a, SKIN.plain);
   playground();
+  drawSights(far, near, place);
   yield;
 
   function playground(): void {
-    const at = spot(...SLIDE);
-    if (at !== null) {
-      const [x, y, z] = at;
-      const put = (a: number, y0: number, b: number, w: number, h: number, d: number, hex: number): void => {
-        const [ox, oz] = toWorld(SLIDE[0] + a, SLIDE[1] + b);
-        near.box(ox, y0, oz, w, h, d, hex, SKIN.plain, TURN_RAD, true);
-      }; // prettier-ignore
-      for (const a of [-1, 1])
-        for (const b of [-1, 1]) put(a, y - 0.4, b, 0.16, 3.6, 0.16, 0xe0b13c);
-      put(0, y + 1.7, 0, 2.2, 0.14, 2.2, WOOD);
-      const peak = [x, y + 4.4, z] as const;
-      const eaves = [[-1.4, -1.4], [-1.4, 1.4], [1.4, 1.4], [1.4, -1.4]].map(([a, b]) => {
-        const [px, pz] = toWorld(SLIDE[0] + (a ?? 0), SLIDE[1] + (b ?? 0));
-        return [px, y + 3.2, pz] as const;
-      }); // prettier-ignore
-      eaves.forEach((from, n) => near.tri(from, eaves[(n + 1) % 4] ?? from, peak, 0xc8493a));
-      // Down the slope towards Dolores.
-      const foot = spot(SLIDE[0] + 6, SLIDE[1]);
-      if (foot !== null) {
-        const edge = (a: number, b: number, up: number): readonly [number, number, number] => {
-          const [px, pz] = toWorld(SLIDE[0] + a, SLIDE[1] + b);
-          return [px, up, pz];
-        };
-        const [hi, lo] = [y + 1.8, foot[1] + 0.35];
-        near.quad(edge(1.1, 0.4, hi), edge(5.4, 0.4, lo), edge(5.4, -0.4, lo), edge(1.1, -0.4, hi), 0x3b6ea5); // prettier-ignore
-        near.quad(edge(1.1, -0.4, hi), edge(5.4, -0.4, lo), edge(5.4, 0.4, lo), edge(1.1, 0.4, hi), 0x2c5480); // prettier-ignore
-      }
-    }
     for (const side of [-3.4, 3.4]) {
       const post = spot(SWINGS[0] + side, SWINGS[1]);
       if (post !== null) near.box(post[0], post[1], post[2], 0.16, 3, 0.16, 0x3b6ea5);
@@ -381,6 +357,10 @@ export function* buildPark(place: Place): Generator<void, TileGeometry> {
   for (const { u, v, seed } of TREES) {
     const at = spot(u, v);
     if (at !== null) streetTree(near, at[0], at[1], at[2], 1.1 + seed * 0.6, seed);
+  }
+  for (const { u, v, seed } of PARK_PALMS) {
+    const at = spot(u, v);
+    if (at !== null) palmTree(near, at[0], at[1], at[2], seed);
   }
   yield;
   const farCount = far.vertices;

@@ -317,7 +317,11 @@ The paragliders are one mesh for the whole coast (`wings.ts`), and only the near
 
 **The hills in the south are `hills/`.** `hills-plan.ts` is Sunset Reservoir and the top of Bernal Heights in numbers,
 `reservoir.ts` and `bernal.ts` build them, and `layers/hills-layer.ts` fetches `near-hills.ts` when somebody comes near one.
-The ground under them is the outer city's, levelled and paved in `outer/areas/south.ts`.
+The ground under them is the outer city's, levelled and paved in `outer/areas/south.ts`. `heights-plan.ts` and `heights.ts` are
+what the parks there are known for (the overlook, crags and radio mast of Twin Peaks, the cross on Mount Davidson, Tank Hill's
+ring, Glen Canyon), `skatepark.ts` the bowls of Potrero del Sol, `port-edge.ts` the wharf the world ends in at Hunters Point.
+A part says how high its floor is over the lawn (`floorAt`) or, past the edge of the ground, over the sea (`levelAt`).
+McLaren and Balboa Park lie past `FOOT_Z`: `airport/parkland.ts` has their outlines, trails, tower, pool and ball fields.
 
 **What stands on the lawns of the northern and western parks is `greens/`**: the crag of Corona Heights, Pershing Square and
 the red chairs of the Main Post, the parapet of Sutro Heights, the stage and stone terraces of Stern Grove. `greens-plan.ts`

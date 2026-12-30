@@ -81,7 +81,7 @@ const SHORE = Object.freeze([
   [0, 12],
   [0, -12],
 ] as const);
-/** Longer than this it is a trail, and was worth the walk. */
+/** Longer than this it is a trail, and was worth the walk. The map draws many a one in pieces. */
 const TRAIL_M = 160;
 const STRAY_CELL_M = 32;
 
@@ -164,19 +164,39 @@ export function withoutStrays(
         }
       });
     }
-    const isMet = (at: MapPoint, own: Street): boolean =>
-      (cells.get(`${String(cellOf(at.x))},${String(cellOf(at.y))}`) ?? []).some(
-        ({ from, to, street }) =>
-          street !== own && awayFrom(at, from, to) < street.halfM + street.pavementM + MEET_M,
+    const metAt = (at: MapPoint, own: Street): ReadonlySet<Street> =>
+      new Set(
+        (cells.get(`${String(cellOf(at.x))},${String(cellOf(at.y))}`) ?? [])
+          .filter(
+            ({ from, to, street }) =>
+              street !== own && awayFrom(at, from, to) < street.halfM + street.pavementM + MEET_M,
+          )
+          .map(({ street }) => street),
       );
+    const isMet = (at: MapPoint, own: Street): boolean => metAt(at, own).size > 0;
+    /** How far one can go on from a path that goes on as another, and that as the next. */
+    const goneOnM = (street: Street): number => {
+      const walked = new Set([street]);
+      let allM = lengthM(street);
+      for (const end of endsOf(street)) {
+        let [own, at] = [street, end];
+        while (allM <= TRAIL_M) {
+          const [next, ...others] = [...metAt(at, own)].filter((it) => !walked.has(it));
+          if (next?.footpath !== true || others.length > 0) break;
+          const [first, last] = endsOf(next);
+          const [near, far] = isBy(at, first) ? [first, last] : [last, first];
+          if (!isBy(at, near)) break;
+          walked.add(next);
+          allM += lengthM(next);
+          [own, at] = [next, far];
+        }
+      }
+      return allM;
+    };
     const left = kept.filter((street) => {
       if (!street.footpath) return true;
-      const long = street.points
-        .slice(1)
-        .reduce((sum, to, n) => sum + lengthOf(to.x - street.points[n]!.x, to.y - street.points[n]!.y), 0); // prettier-ignore
       return (
-        long > TRAIL_M ||
-        [street.points[0]!, street.points.at(-1)!].every((at) => isDone(at) || isMet(at, street))
+        endsOf(street).every((at) => isDone(at) || isMet(at, street)) || goneOnM(street) > TRAIL_M
       );
     });
     if (left.length === kept.length) {
@@ -185,6 +205,12 @@ export function withoutStrays(
     kept = left;
   }
 }
+
+const endsOf = ({ points }: Street): readonly [MapPoint, MapPoint] => [points[0]!, points.at(-1)!];
+const isBy = (at: MapPoint, end: MapPoint): boolean =>
+  lengthOf(at.x - end.x, at.y - end.y) < MEET_M * 2;
+const lengthM = ({ points }: Street): number =>
+  points.slice(1).reduce((sum, to, n) => sum + lengthOf(to.x - points[n]!.x, to.y - points[n]!.y), 0); // prettier-ignore
 
 function awayFrom(at: MapPoint, from: MapPoint, to: MapPoint): number {
   const [dx, dy] = [to.x - from.x, to.y - from.y];

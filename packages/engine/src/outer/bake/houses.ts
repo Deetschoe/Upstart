@@ -25,8 +25,13 @@ export interface Footprint {
 const USES: Readonly<Record<string, HouseUse>> = Object.freeze({ h: 'home', s: 'shop', w: 'shed' });
 /** How far a wall goes down past the lowest ground beside it, so that no light shows under it. */
 const FOOT_M = 0.5;
-/** Along a wall the ground is looked at this often. */
-const LOOK_M = 6;
+/** Along a wall the ground is looked at this often. The survey has a point every 2 m near a street. */
+const LOOK_M = 2;
+/** So much of a wall is over the ground wherever one stands beside it: a door with a roof on it. */
+const LEAST_WALL_M = 2.4;
+/** What stands this near a wall leans on it, and a wall so far down has its ground floor out of sight. */
+const LEANS_M = 1.4;
+const GROUND_FLOOR_M = 3.3;
 
 export function readHouses(text: string): readonly Footprint[] {
   const houses: Footprint[] = [];
@@ -92,6 +97,7 @@ export function buildHouses(
       normals.push(...normal);
     }
   };
+  const isHouse = survey === null ? null : occupied(houses);
   for (const { use, heightM, rings, centre } of houses) {
     const local = rings.map((ring, n) =>
       turned(
@@ -107,10 +113,15 @@ export function buildHouses(
     const grounds = outline.map(groundAt);
     const mean = grounds.reduce((sum, y) => sum + y, 0) / grounds.length;
     // A long house on a slope still has to clear the uphill end of its own ground.
-    const wanted = Math.max(mean + heightM, Math.max(...grounds) + 2.4);
+    const highest = Math.max(...looks(outline, horizontalScale).map(groundAt));
+    const wanted = Math.max(mean + heightM, highest + LEAST_WALL_M);
     const pick = Math.abs(Math.round(centre.x * 7 + centre.z * 13));
-    const step = Math.round(wanted * ROOF_STEPS);
-    const top = roofStepFor(step, wanted - Math.min(...grounds), use, centre.x, centre.z, pick) / ROOF_STEPS; // prettier-ignore
+    const topFor = (roof: number): number =>
+      roofStepFor(Math.round(roof * ROOF_STEPS), roof - Math.min(...grounds), use, centre.x, centre.z, pick) / ROOF_STEPS; // prettier-ignore
+    const first = topFor(wanted);
+    // The roof that wears the right colour may lie lower than was asked for.
+    const short = highest + LEAST_WALL_M - first;
+    const top = short > 0.3 ? topFor(wanted + short) : first;
 
     const holes = local.slice(1);
     const corners = local.flat();
@@ -128,6 +139,10 @@ export function buildHouses(
     if (survey === null) {
       continue;
     }
+    const mapped = (at: Vector2): Place => ({
+      x: at.x * horizontalScale + offsetX,
+      z: offsetZ - at.y * horizontalScale,
+    });
     for (const ring of local) {
       ring.forEach((from, n) => {
         const to = ring[(n + 1) % ring.length]!;
@@ -136,17 +151,24 @@ export function buildHouses(
         if (long === 0) {
           return;
         }
-        const looks = Math.max(1, Math.ceil((long * horizontalScale) / LOOK_M));
+        const count = Math.max(1, Math.ceil((long * horizontalScale) / LOOK_M));
         const [start, end] = [groundAt(from), groundAt(to)];
         let gap = 0;
-        for (let look = 1; look < looks; look += 1) {
-          const share = look / looks;
+        for (let look = 1; look < count; look += 1) {
+          const share = look / count;
           const ground = groundAt(from.clone().addScaledVector(run, share));
           gap = Math.max(gap, start + (end - start) * share - ground);
         }
-        const low = Math.min(top - 0.1, start - gap - FOOT_M);
-        const lower = Math.min(top - 0.1, end - gap - FOOT_M);
-        const normal = [run.y / long, -run.x / long, 0];
+        const normal = [run.y / long, -run.x / long, 0] as const;
+        const beside = (share: number): boolean => {
+          const { x, z } = mapped(from.clone().addScaledVector(run, share));
+          return isHouse!(x + normal[0] * LEANS_M, z - normal[1] * LEANS_M);
+        };
+        // The painter puts a door in every wall. Uphill of a neighbour it would open on their roof.
+        const hidden = ring === outline && [0.2, 0.5, 0.8].filter(beside).length > 1;
+        const down = gap + FOOT_M + (hidden ? GROUND_FLOOR_M : 0);
+        const low = Math.min(top - 0.1, start - down);
+        const lower = Math.min(top - 0.1, end - down);
         // The painter knows a wall's foot by the corners its two triangles share.
         face([[from.x, from.y, low], [to.x, to.y, lower], [to.x, to.y, top]], normal); // prettier-ignore
         face([[from.x, from.y, low], [to.x, to.y, top], [from.x, from.y, top]], normal); // prettier-ignore
@@ -154,6 +176,44 @@ export function buildHouses(
     }
   }
   return welded(positions, normals);
+}
+
+/** Says whether a house stands somewhere. */
+function occupied(houses: readonly Footprint[]): (x: number, z: number) => boolean {
+  const CELL_M = 16;
+  const cells = new Map<string, (readonly Place[])[]>();
+  for (const { rings } of houses) {
+    const outline = rings[0]!;
+    const cellOf = (values: readonly number[]): readonly number[] =>
+      [Math.min(...values), Math.max(...values)].map((value) => Math.floor(value / CELL_M));
+    const [west, east] = cellOf(outline.map(({ x }) => x));
+    const [north, south] = cellOf(outline.map(({ z }) => z));
+    for (let col = west!; col <= east!; col += 1) {
+      for (let row = north!; row <= south!; row += 1) {
+        const key = `${col},${row}`;
+        cells.set(key, [...(cells.get(key) ?? []), outline]);
+      }
+    }
+  }
+  return (x, z) =>
+    (cells.get(`${Math.floor(x / CELL_M)},${Math.floor(z / CELL_M)}`) ?? []).some((outline) =>
+      outline.reduce((within, from, n) => {
+        const to = outline[(n + 1) % outline.length]!;
+        const crosses =
+          from.z > z !== to.z > z &&
+          x < from.x + ((z - from.z) / (to.z - from.z)) * (to.x - from.x);
+        return crosses ? !within : within;
+      }, false),
+    );
+}
+
+/** Places all along the walls, near enough together that no rise of the ground is missed. */
+function looks(ring: readonly Vector2[], scale: number): readonly Vector2[] {
+  return ring.flatMap((from, n) => {
+    const run = ring[(n + 1) % ring.length]!.clone().sub(from);
+    const count = Math.max(1, Math.ceil((run.length() * scale) / LOOK_M));
+    return Array.from({ length: count }, (_, at) => from.clone().addScaledVector(run, at / count));
+  });
 }
 
 /** Shares the corners that are alike, which is what the painter and the cutter look for. */
