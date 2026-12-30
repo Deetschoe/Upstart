@@ -1,11 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
-  CHORD_MS,
   IDLE_STATE,
   MENU_REPEAT_DELAY_MS,
   MENU_REPEAT_MS,
-  STICK_TAP_MS,
   createGamepad,
   mapPad,
   menuDirection,
@@ -17,6 +15,7 @@ import {
   type PadState,
 } from './gamepad.js';
 import { STILL_INTENT } from './keyboard.js';
+import { CHORD_MS, STICK_TAP_MS } from './stick-chord.js';
 
 function state(buttons: Record<number, number> = {}, axes: number[] = [0, 0, 0, 0]): PadState {
   return { axes, buttons: Array.from({ length: 18 }, (_, index) => buttons[index] ?? 0) };
