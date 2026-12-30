@@ -868,7 +868,7 @@ triggers stay pedals; D-pad left and right zoom.
 
 **Filters** (`ui/map-filter.ts`) are Companies, Cafes, Shops, Parks, Sights and Home, with how many
 there are of each. A kind the world has none of is not shown. None pressed is everything. Companies opens
-a second row with eight types of them, which `career/company-types.ts` sorts every `industry` in the
+a second row with nine types of them, labs among them, which `career/company-types.ts` sorts every `industry` in the
 company list into; a new one fails its test until it has a type. What was chosen is kept in
 `upstart.map`. If none of it is in view, the map goes out as far as the nearest. Signs that would
 overlap become one with a number, parks and sights only when most of the city is in view, and pressing
@@ -1990,6 +1990,10 @@ where the companies on the map come from. What the player does with it:
   and is who to ask for work. The player's own desk is where a shift begins.
 - **Three kinds of work.** Reading changes on the laptop, a support queue against its customers'
   patience, and rounds with a parcel to real doors in the city, on foot or driving.
+- **A life science company is a lab** (`career/lab-room.ts`): coats by the door, a glass wall, benches with
+  bottles and microscopes, a hood, freezers at -80 and a robot that sorts racks while anybody is there
+  (`career/lab-arm.ts`, one draw call). The jobs, the three kinds of work, the interview and what people
+  say are those of a lab, and the shift begins at a bench.
 - **The phone** (`P`, `8`, its tile on the item bar, or Create held for a moment) is held up in a hand
   and looked at through the player's own eyes, on foot, at the wheel and as a passenger. The street
   goes on around it. On foot you can stroll; a car rolls gently to a stand and can be steered and braked.
@@ -2030,7 +2034,7 @@ where the companies on the map come from. What the player does with it:
 - **Jobs** (`career/phone-jobs.ts`) is the player's work. **Your work now** is first, with what is on the
   desk and the way there, or an empty place while there is none. Under **Jobs for you** are the few that
   can be had next, those already asked for before the others. It has a card a job, with its steps as a row of pictures and how you stand
-  with them as a stamp. The plate on a card is the one the game hangs at that door, never a real logo.
+  with them as a stamp. A row of round buttons shows one kind of company only. The plate on a card is the one the game hangs at that door, never a real logo.
 - **Settings** has four wallpapers and the ring, kept with the silenced conversations in `upstart.phone`.
 - **Companies** (`career/phone-startups.ts`) is the directory of the city: every company, by what it
   does, as a list or on a map, by pay, distance or name, by kind of company and by who is hiring, with

@@ -1,4 +1,4 @@
-/** A company's floor: one of seven kinds of office, made its own by its record and its id. */
+/** A company's floor: one of six kinds of office, made its own by its record and its id. */
 
 import type { CompanyRecord } from '@upstart/shared';
 

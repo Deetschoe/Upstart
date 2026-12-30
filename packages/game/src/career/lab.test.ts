@@ -9,6 +9,7 @@ import { CITY, memoryStorage } from './fixture.js';
 import { deskTalk } from './hiring.js';
 import { settleShift, shiftAt, type WorkBook } from './jobs.js';
 import { ROLE_IDS, ROLES, rolesAt, wordsFor, type RoleId } from './ladder.js';
+import { writeCareer } from './save.js';
 import { startupOffers } from './startups.js';
 import { newCareer, type CareerState } from './state.js';
 import {
@@ -131,5 +132,17 @@ describe('a lab that is looking for somebody', () => {
     expect(labs.length).toBeGreaterThanOrEqual(3);
     expect(new Set(rows.map(({ id }) => id)).size).toBe(rows.length);
     for (const { title } of labs) expect(title).toMatch(/^Sample runner, Example lab-/);
+  });
+
+  it('keeps the work of whoever has a job there on a bench, not on a desk', () => {
+    const workAt = (company: CompanyRecord): string => {
+      const storage = memoryStorage();
+      writeCareer(storage, at('errands', company.id));
+      const rows = createCareer({ storage, catalogue: city }).phone();
+      const jobs = rows.find(({ app }) => app === 'jobs')?.rows ?? [];
+      return jobs.find(({ id }) => id === `job-${company.id}`)?.text ?? '';
+    };
+    expect(workAt(lab)).toMatch(/^On your bench: /);
+    expect(workAt(office)).toMatch(/^On your desk: /);
   });
 });

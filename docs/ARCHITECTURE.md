@@ -493,7 +493,8 @@ must not list the same ground. `content/sf/outer/` is the output of the bake: ne
 `content/companies/companies.json` holds the companies and the doors of their buildings, and is only
 downloaded by Story Mode or Online Mode. `career/career-layer.ts` in the engine puts the doors, lobbies,
 offices, phone and work on the map, and asks a `CareerDirector` for every rule. `src/career.ts` hands it
-the one from `packages/game`. See `docs/CAREER.md`.
+the one from `packages/game`. See `docs/CAREER.md`. A floor is one mesh; `CareerRoom.moving` is the one
+thing in it that may move, a second mesh in the same paint, such as the robot of a lab.
 
 A layer can ask for the player's own eyes with `WorldLayer.phoneOut`, and the runtime then owns the camera
 through `runtime/phone-in-hand.ts`; the layer gets `WorldHost.phone` for looking about, braking, the

@@ -263,7 +263,9 @@ function jobsPage(context: PhoneContext): PhonePage {
     const where = world.company(id);
     if (!where) return [];
     const shift = shiftAt(state, world, context.book, where);
-    const text = shift ? `On your desk: ${shift.title}.` : (noWorkAt(state, where) ?? '');
+    const text = shift
+      ? `On your ${isLab(where) ? 'bench' : 'desk'}: ${shift.title}.`
+      : (noWorkAt(state, where) ?? '');
     return [
       row({
         id: `job-${id}`,
