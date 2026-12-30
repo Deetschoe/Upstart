@@ -679,7 +679,7 @@ export function buildFlat(kind: BedKind, origin: Origin, hour: Hour): Flat {
 
   under(
     [
-      lamp(ROOM_X, 2, 3.4, 0.95, 1.9),
+      lamp(-1.8, 2, 3.7, 0.95, 1.9),
       lamp(BED.x + BED.w / 2 + 0.26, 0.75, 0.24, 0.6, 0.9),
       lamp(-2.6, 1.1, DESK_Z + 0.6, 0.45, 0.8),
       outside(BAY.x, 1),
@@ -695,7 +695,8 @@ export function buildFlat(kind: BedKind, origin: Origin, hour: Hour): Flat {
       else {
         addSurfboard(b);
         kit.solid(-0.78, 0, -SKIN_M, 0.46, 1.4);
-        kit.pendant(ROOM_X, 3.4, height - 0.8, COLOURS.red);
+        // Over the desk, out of the way of whoever looks at the window.
+        kit.pendant(-2.5, DESK_Z - 0.12, height - 0.74, COLOURS.red);
         kit.plant(-0.3, 5.86, 1.15, 0xb7643f);
       }
       if (kind === 'good') {

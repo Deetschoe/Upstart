@@ -31,7 +31,7 @@ export const BED_FACTS: Readonly<Record<Bed, BedFacts>> = Object.freeze({
     name: 'the whole flat',
     rentDollars: 550,
     practice: 1.5,
-    line: 'A bay window, a big bed and a table. The table is only a table.',
+    line: 'A bay window, a bath with a view and a table. The table is only a table.',
     looks: 'good',
   },
   room: {
