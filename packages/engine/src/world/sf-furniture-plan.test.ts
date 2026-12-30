@@ -147,6 +147,16 @@ describe('planFurniture', () => {
     });
   });
 
+  it('hangs nothing on a pavement that falls over the edge of a quay', () => {
+    const quay = town(4.4);
+    // The outer edge of every pavement nine metres down, with what stood on it left in the air.
+    for (let i = 0; i < quay.corners.length; i += 3) {
+      const isEdge = Math.abs(Math.abs(quay.corners[i]!) - HALF_M - 4.4) < 0.01;
+      if (isEdge && quay.kinds[Math.floor(i / 9)] === SF_SURFACE.ground) quay.corners[i + 1] = -9;
+    }
+    expect(planFurniture(quay, [], []).filter((item) => !inPark(item))).toEqual([]);
+  });
+
   it('comes to the same every time', () => {
     expect(plan(4.4)).toEqual(wide);
   });

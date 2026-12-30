@@ -38,6 +38,16 @@ function city(): Group {
 }
 
 describe('bakeSfHeightfield', () => {
+  it('keeps the street under a landmark that says which part of it stands', () => {
+    const group = city();
+    const hall = slab(10, 38, 10, 38, 20);
+    hall.userData['standing'] = slab(10, 22, 10, 38, 20).geometry;
+    group.add(hall);
+    const field = bakeSfHeightfield(group);
+    expect(field.heightAt(16, 25)).toBeCloseTo(20, 1);
+    expect(field.heightAt(32, 25)).toBeCloseTo(0, 1);
+  });
+
   it('reports the highest surface in a cell, not the lowest', () => {
     // A roof counts as ground: walk onto a building and you are on it. Sampling the lowest
     // surface would put the character inside the building he is standing on.
