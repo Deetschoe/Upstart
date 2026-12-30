@@ -95,14 +95,17 @@ export function limbsOf(extra: Extra, to: Limbs): Limbs {
     const [upper, fore] = side > 0 ? [to.leftUpper, to.leftFore] : [to.rightUpper, to.rightFore];
     // Behind him to lean on, an arm is straight.
     const bend = swing[arm]! < -0.3 ? 0 : elbow;
-    turned(upper, side * 0.1, -1, 0, swing[arm]!, out[arm]!);
+    turned(upper, side * (doing === 'dance' ? 0.7 : 0.1), -1, 0, swing[arm]!, out[arm]!);
     // What is held up before the chest has the hands together.
-    const inward = doing === 'play' || doing === 'ride' ? -side * 0.12 : side * 0.03;
+    const isTogether = doing === 'play' || doing === 'ride';
+    const inward = side * (isTogether ? -0.12 : doing === 'dance' ? 0.4 : 0.03);
     turned(fore, inward, -1, 0, swing[arm]! + bend, out[arm]!);
     const [thigh, shin] = side > 0 ? [to.leftThigh, to.leftShin] : [to.rightThigh, to.rightShin];
     if (isSeated) {
-      turned(thigh, side * 0.18, -0.16, 0.34, swing[leg]!, out[leg]!);
-      turned(shin, side * 0.009, -0.4, -0.08, swing[leg]!, out[leg]!);
+      // On a bench the feet are drawn in a little, or they would go through the floor.
+      const isOnBench = doing === 'sit' || doing === 'drum';
+      turned(thigh, side * 0.18, isOnBench ? -0.05 : -0.16, 0.34, swing[leg]!, out[leg]!);
+      turned(shin, side * 0.009, -0.4, isOnBench ? -0.17 : -0.08, swing[leg]!, out[leg]!);
     } else {
       // On the pedals the knee is high and the shin comes back under it.
       const knee = doing === 'ride' ? 0.95 : 0.14;

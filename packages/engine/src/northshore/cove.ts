@@ -500,6 +500,9 @@ export const SWIMMERS: readonly Hung[] = Object.freeze(
         const ahead = isEast ? 1 : -1;
         ball(b, 0, 0.1, 0, [0.15, 0.17, 0.15], { hex: CAPS[i % CAPS.length] ?? CAPS[0] }, 7, 5);
         ball(b, ahead * 0.09, 0.05, 0, [0.09, 0.1, 0.1], skin, 6, 4);
+        // Goggles, and a mouth that wants air.
+        for (const side of [-0.045, 0.045]) b.box(ahead * 0.165, 0.055, side, 0.05, 0.05, 0.07, { hex: 0x1f2a33 }); // prettier-ignore
+        b.box(ahead * 0.165, -0.015, 0, 0.03, 0.03, 0.07, { hex: 0x7c3a30 });
         b.box(-ahead * 0.5, -0.06, 0, 0.7, 0.1, 0.36, skin);
         strut(b, [-ahead * 0.2, 0.02, 0.2], [ahead * 0.3, 0.32, 0.34], 0.09, skin, 3);
         strut(b, [ahead * 0.3, 0.32, 0.34], [ahead * 0.62, 0.02, 0.28], 0.08, skin, 3);

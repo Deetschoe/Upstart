@@ -5,7 +5,7 @@
  * walker of the street, and with it a body, a face, a voice and a temper: they are talked to, get
  * out of the way and lose their patience by the rules of `street-life.ts` like anybody else. The
  * figure goes on underneath, undrawn, and says what they are doing. Whoever was kept from it walks
- * back and takes it up where he left off.
+ * back and takes it up where they left off.
  */
 
 import type { Body } from './body.js';
@@ -23,7 +23,7 @@ const LET_GO_M = 34;
 const GONE_M = 55;
 /** How much nearer somebody else has to be to get a body that is in use. */
 const NEARER_M = 5;
-/** Nobody in plain sight at this distance hands his body over. */
+/** Nobody in plain sight at this distance hands their body over. */
 const IN_SIGHT_M = 12;
 const LEVEL_M = 9;
 const LOOK_ROUND_S = 0.2;
@@ -105,7 +105,7 @@ export function createStepIn(stage: Stage, mostBodies: number): StepIn {
     for (const { extra, away } of wanted(view)) {
       if (roles.has(extra)) continue;
       if (roles.size >= room) {
-        // Somebody further off gives his up, if he can do it without being noticed.
+        // Somebody further off gives theirs up, if they can do it without being noticed.
         let last: Extra | null = null;
         let far = away + NEARER_M;
         for (const [other, who] of roles) {
@@ -129,7 +129,7 @@ export function createStepIn(stage: Stage, mostBodies: number): StepIn {
     },
     update(deltaS, view): void {
       for (const [extra, who] of roles) {
-        // The street was cleared, or the place was taken down with him in it.
+        // The street was cleared, or the place was taken down with them in it.
         if (!stage.walkers.includes(who) || !extra.isShown) letGo(extra, who);
         else {
           if (!isAtIt(who, extra) && !(who.doing === 'talk' || who.doing === 'keep'))

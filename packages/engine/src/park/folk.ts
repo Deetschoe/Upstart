@@ -296,12 +296,14 @@ export function* createFolk(
         }))
         .filter(({ away }) => away < SEEN_M)
         .sort((one, other) => one.rank - other.rank || one.away - other.away);
-      for (const one of free) {
-        if (one.post !== null) continue;
-        const next = wanted.shift();
-        if (next === undefined) break;
-        one.post = next.post;
-        one.sampled = false;
+      const idle = free.filter(({ post }) => post === null);
+      for (const { post } of wanted) {
+        if (idle.length === 0) break;
+        // Each place has somebody of its own, or the same shirt would be the nearest everywhere.
+        const whose = Math.abs(Math.floor(post.x * 7 + post.z * 13)) % idle.length;
+        const [one] = idle.splice(whose, 1);
+        one!.post = post;
+        one!.sampled = false;
       }
     }
   }
@@ -587,7 +589,9 @@ export function* createFolk(
             puppet.yaw += turnBetween(puppet.yaw, Math.atan2(px, pz)) * 0.8;
         }
         // Benches, chairs and boxes are all of a height.
-        if (one.post?.doing === 'sit' || one.post?.doing === 'drum') puppet.y -= 0.3;
+        if (one.post?.doing === 'sit') puppet.y -= 0.3;
+        // And the drummers' log is a little lower.
+        if (one.post?.doing === 'drum') puppet.y -= 0.38;
         puppets.pose(i);
         one.isShown = true;
         report(one, puppet);
