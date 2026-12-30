@@ -1,39 +1,15 @@
 /**
- * The terminal on paper: where its walls, desks and gates are, in metres from the middle of the
- * front doors. `a` runs into the building (east), `b` runs along its front (south).
- *
- * Drawing it, walking into it and using it all read this file, so they cannot disagree.
+ * What stands on the floors of a terminal. The hall is the same in all five, as it is when one
+ * office draws them; the lounges and the gates follow from the floors in `terminals.ts`.
  */
 
 import type { Blocker } from '../world/blockers.js';
 
-import { DOOR_Z, FLOOR_Y, FRONT_X, GARAGE, TOWER } from './site.js';
+import { FLOOR_Y, GARAGE, TOWER } from './site.js';
+import {
+  box, DOOR_HALF, gateBox, HALL, TERMINALS, toBlocker, wallsOf, BRIDGE, WALL_THICK, type Box, type Gate, type Terminal,
+} from './terminals.js'; // prettier-ignore
 
-export interface Box {
-  readonly a0: number;
-  readonly a1: number;
-  readonly b0: number;
-  readonly b1: number;
-  readonly high: number;
-}
-
-const box = (a0: number, a1: number, b0: number, b1: number, high: number): Box =>
-  Object.freeze({ a0, a1, b0, b1, high });
-
-export const HALL = Object.freeze({
-  deep: 86,
-  half: 32,
-  /** Where the check-in hall ends and where the gates begin. */
-  security: 40,
-  gates: 62,
-  eaves: 10.5,
-  crown: 14.5,
-  wingHalf: 80,
-  wingHigh: 9.5,
-  partition: 5,
-});
-
-export const DOOR_HALF = 2.5;
 /** Glass either side of the doors that never moves. */
 const FRONT_THICK = 0.3;
 
@@ -44,56 +20,47 @@ export const BACK_ROOMS: readonly Box[] = Object.freeze([
   box(40, 62, 28, 32, HALL.partition),
 ]);
 
-export const DESKS: readonly { readonly b: number; readonly sign: readonly string[] }[] =
-  Object.freeze([
-    { b: -29, sign: ['CLOSED', 'BACK IN 2019'] },
-    { b: -25, sign: ['CLOSED', 'FOG TRAINING'] },
-    { b: -21, sign: ['CLOSED', 'PIVOTED'] },
-    { b: -17, sign: ['SELF SERVICE', 'IN THEORY'] },
-    { b: -13, sign: ['OPEN', 'BRIEFLY'] },
-  ]);
+/** The desks, from the far left to the one beside security. */
+export const DESKS: readonly number[] = Object.freeze([-29, -25, -21, -17, -13]);
 export const DESK_A = 30;
-const DESK_BOXES = DESKS.map(({ b }) => box(DESK_A, DESK_A + 1, b - 1.6, b + 1.6, 1.12));
+/** The one that has somebody at it. */
+export const OPEN_DESK = 4;
 
+/** Where tickets are sold without anybody: three by the doors and three down the hall. */
 export const KIOSKS = Object.freeze([
-  Object.freeze({ a: 13, b: -7 }),
-  Object.freeze({ a: 13, b: 7 }),
-  Object.freeze({ a: 13, b: 9.4 }),
-]);
-const KIOSK_BOXES = KIOSKS.map(({ a, b }) => box(a, a + 0.55, b - 0.45, b + 0.45, 1.5));
-
-export const SHOPS: readonly {
-  readonly a0: number;
-  readonly a1: number;
-  readonly name: string;
-  readonly line: string;
-}[] = Object.freeze([
-  { a0: 3, a1: 14, name: 'SOURDOUGH', line: 'SOLD OUT SINCE 1849' },
-  { a0: 15, a1: 26, name: 'DUTY FREE-ISH', line: 'OPENS WHEN THE FOG LIFTS' },
-  { a0: 27, a1: 38, name: 'NECK PILLOWS', line: 'FROM $89. EACH SIDE' },
-]);
-const SHOP_BOXES = SHOPS.map(({ a0, a1 }) => box(a0, a1, 28.6, 32, 4.4));
-
-/** Back to back rows. `faces` is the heading of the front seats. */
-export const BENCHES: readonly Box[] = Object.freeze([
-  box(8, 9.4, 15, 22, 0.95),
-  box(16, 17.4, 15, 22, 0.95),
-  box(24, 25.4, 15, 22, 0.95),
-  box(70, 71.4, 2, 12, 0.95),
-  box(75, 76.4, 2, 12, 0.95),
-  box(80, 81.4, 2, 12, 0.95),
-  box(75, 76.4, -28, -18, 0.95),
-  box(80, 81.4, -28, -18, 0.95),
+  Object.freeze({ a: 13, b: -9 }),
+  Object.freeze({ a: 13, b: -6.6 }),
+  Object.freeze({ a: 13, b: 6.6 }),
+  Object.freeze({ a: 13, b: 9 }),
 ]);
 
-/** Rope lanes, as posts joined by a belt: each a run of points. */
-export const ROPES: readonly (readonly (readonly [number, number])[])[] = Object.freeze([
-  [[22, -11], [28.4, -11]],
-  [[22, -15], [28.4, -15]],
-  [[32, -5], [40, -5]],
-  [[32, 1], [37.4, 1]],
-  [[34.4, -2], [40, -2]],
-] as const); // prettier-ignore
+/** Behind the hall's right hand wall, open to it. */
+export const SHOP_FRONTS: readonly (readonly [a0: number, a1: number])[] = Object.freeze([
+  [3, 14],
+  [15, 26],
+  [27, 38],
+]);
+
+const BENCH_HIGH = 0.95;
+/** Back to back rows in the hall and the lounge. */
+const HALL_BENCHES: readonly Box[] = Object.freeze([
+  box(8, 9.4, 15, 22, BENCH_HIGH),
+  box(16, 17.4, 15, 22, BENCH_HIGH),
+  box(72, 73.4, 17, 28, BENCH_HIGH),
+  box(78, 79.4, 17, 28, BENCH_HIGH),
+  box(72, 73.4, -28, -17, BENCH_HIGH),
+  box(78, 79.4, -28, -17, BENCH_HIGH),
+]);
+
+/** Belts between posts: each a straight run from one point to another. */
+export type Rope = readonly [a0: number, b0: number, a1: number, b1: number];
+const HALL_ROPES: readonly Rope[] = Object.freeze([
+  [22, -11, 28.4, -11],
+  [22, -15, 28.4, -15],
+  [32, -5, 40, -5],
+  [32, 1, 37.4, 1],
+  [34.4, -2, 40, -2],
+]);
 
 /** Where the officer checks passes: a wall of glass with one way through. */
 export const CHECK = Object.freeze({ a: 45.5, b0: -1.2, b1: 1.2 });
@@ -103,33 +70,18 @@ export const PODIUM = box(43.4, 44.2, -3.6, -2.4, 1.15);
 export const BELT = box(48, 60, 4.2, 5.4, 0.85);
 export const TUNNEL = box(52.6, 55.6, 3.8, 5.8, 1.9);
 export const TRAY_SPOT = Object.freeze({ a: 49.6, b: 3 });
-const SECURITY_WALLS: readonly Box[] = Object.freeze([
+export const GLASS_WALLS: readonly Box[] = Object.freeze([
   box(CHECK.a - 0.08, CHECK.a + 0.08, -13, CHECK.b0, 2.6),
   box(CHECK.a - 0.08, CHECK.a + 0.08, CHECK.b1, 9, 2.6),
   box(ARCH.a - 0.08, ARCH.a + 0.08, -13, ARCH.b0, 2.6),
   box(ARCH.a - 0.08, ARCH.a + 0.08, ARCH.b1, 3.8, 2.6),
   box(ARCH.a - 0.08, ARCH.a + 0.08, 5.8, 9, 2.6),
 ]);
-export const GLASS_WALLS = SECURITY_WALLS;
 
-export const GATE_DESK = box(80.4, 81.4, -9.8, -6.2, 1.12);
-export const SANDWICHES = box(62.6, 66, -30, -20, 3.4);
+export const CAFE = box(62.6, 66, -30, -20, 3.4);
 /** The way home, on this side of security. */
 export const RIDE_SPOT = Object.freeze({ a: 65, b: 16 });
-const RIDE_STAND = box(63, 63.6, 14.6, 17.4, 2.4);
-export { RIDE_STAND };
-
-/** Outside, on the kerb. */
-export const COLUMNS: readonly number[] = Object.freeze([-28, -14, 14, 28]);
-export const COLUMN_A = -8;
-export const BOLLARD_A = -7;
-export const BOLLARDS: readonly number[] = Object.freeze(
-  // None in front of the doors, where everybody walks.
-  Array.from({ length: 25 }, (_, n) => (n - 12) * 1.8).filter((b) => Math.abs(b) > 2),
-);
-export const TAXI_STAND = Object.freeze({ a: -9, b: -50 });
-export const BART_BOX = box(-9, -4, 52, 62, 3.4);
-export const BART_SPOT = Object.freeze({ a: -6.5, b: 50.6 });
+export const RIDE_STAND = box(63, 63.6, 14.6, 17.4, 2.4);
 
 /** The gates that open and shut, as what stands in the way while they are shut. */
 export const SHUT = Object.freeze({
@@ -138,71 +90,114 @@ export const SHUT = Object.freeze({
   exit: box(61, 61.2, 20, 28, 1.2),
 });
 
-export const worldX = (a: number): number => FRONT_X + a;
-export const worldZ = (b: number): number => DOOR_Z + b;
+// --- Along the piers -------------------------------------------------------------------------------
 
-export function toBlocker({ a0, a1, b0, b1, high }: Box): Blocker {
-  return Object.freeze({
-    minX: worldX(a0),
-    maxX: worldX(a1),
-    minZ: worldZ(b0),
-    maxZ: worldZ(b1),
-    maxY: FLOOR_Y + high,
+/** Shops on the arms, against the wall that has no planes behind it. */
+export function pierShops(t: Terminal): readonly Box[] {
+  if (t.id === 't1' || t.id === 't3') return [box(62.2, 65.2, -52, -36, 3.6), box(62.2, 65.2, 36, 52, 3.6)];
+  if (t.id === 'intlA') return [box(62.2, 65.2, -84, -40, 3.6)];
+  if (t.id === 'intlG') return [box(62.2, 65.2, 40, 84, 3.6)];
+  return [];
+} // prettier-ignore
+
+/** Beside the door, and never in front of it. */
+export const gateDesk = (g: Gate): Box => gateBox(g, -3.5, -2.6, -5.4, -2.4, 1.12);
+/** Four rows of seats, their ends to the window. */
+export const gateBenches = (g: Gate): readonly Box[] =>
+  [-12.6, -8.4, 7, 11.2].map((side) => gateBox(g, -6.6, -1.6, side, side + 1.4, BENCH_HIGH));
+/** The queue stands between these two. The way for whoever is next is beside it. */
+export function gateRopes(g: Gate): readonly Rope[] {
+  return [1.5, 3.9].map((side) => {
+    const run = gateBox(g, -8, -2.2, side, side, 1);
+    return [run.a0, run.b0, run.a1, run.b1];
   });
 }
 
-/** Thick enough that a running jump cannot step through between two frames. */
-const SHELL: readonly Box[] = Object.freeze([
-  box(-FRONT_THICK, 0.3, -HALL.half, -DOOR_HALF, HALL.eaves),
-  box(-FRONT_THICK, 0.3, DOOR_HALF, HALL.half, HALL.eaves),
-  box(HALL.deep, HALL.deep + 1, -HALL.half, HALL.half, HALL.eaves),
-  box(0, HALL.deep, -HALL.wingHalf, -HALL.half, HALL.wingHigh),
-  box(0, HALL.deep, HALL.half, HALL.wingHalf, HALL.wingHigh),
-]);
+export const benchesOf = (t: Terminal): readonly Box[] => [
+  ...HALL_BENCHES,
+  ...t.gates.flatMap(gateBenches),
+];
+export const ropesOf = (t: Terminal): readonly Rope[] => [
+  ...HALL_ROPES,
+  ...t.gates.flatMap(gateRopes),
+];
 
-const ropeBoxes = ROPES.flatMap((run) =>
-  run.slice(1).map((to, n) => {
-    const from = run[n] ?? to;
-    return box(
-      Math.min(from[0], to[0]) - 0.1,
-      Math.max(from[0], to[0]) + 0.1,
-      Math.min(from[1], to[1]) - 0.1,
-      Math.max(from[1], to[1]) + 0.1,
-      1,
-    );
-  }),
+/** The door to a jet bridge while it is shut. */
+export const gateDoor = (g: Gate): Box => gateBox(g, 0, WALL_THICK, -BRIDGE.half, BRIDGE.half, 3);
+/** The sides and the far end of a bridge. Past the end is the aircraft. */
+const bridgeSides = (g: Gate): readonly Box[] => [
+  gateBox(g, WALL_THICK, BRIDGE.long + 1, -BRIDGE.half - 0.5, -BRIDGE.half, 6),
+  gateBox(g, WALL_THICK, BRIDGE.long + 1, BRIDGE.half, BRIDGE.half + 0.5, 6),
+  gateBox(g, BRIDGE.long, BRIDGE.long + 1, -BRIDGE.half, BRIDGE.half, 6),
+];
+
+// --- Outside, on the kerb ----------------------------------------------------------------------------
+
+export const COLUMNS: readonly number[] = Object.freeze([-28, -14, 14, 28]);
+export const COLUMN_A = -8;
+export const BOLLARD_A = -7;
+export const BOLLARDS: readonly number[] = Object.freeze(
+  // None in front of the doors, where everybody walks.
+  Array.from({ length: 25 }, (_, n) => (n - 12) * 1.8).filter((b) => Math.abs(b) > 2),
 );
+/** Along the kerb of Terminal 2, with the station beside it. */
+export const TAXI_STAND = Object.freeze({ a: -9, b: -50 });
+export const BART_BOX = box(-9, -4, 52, 62, 3.4);
+export const BART_SPOT = Object.freeze({ a: -6.5, b: 50.6 });
 
-export const HALL_BLOCKERS: readonly Blocker[] = Object.freeze(
-  [
-    ...SHELL,
+// --- What stops you ------------------------------------------------------------------------------------
+
+const post = (a: number, b: number, half: number, high: number): Box =>
+  box(a - half, a + half, b - half, b + half, high);
+
+function furniture(t: Terminal): Box[] {
+  return [
+    // Thick enough that a running jump cannot step through between two frames.
+    box(-FRONT_THICK, 0.3, -HALL.half, -DOOR_HALF, HALL.eaves),
+    box(-FRONT_THICK, 0.3, DOOR_HALF, HALL.half, HALL.eaves),
+    ...wallsOf(t),
+    ...t.wings,
     ...BACK_ROOMS,
-    ...DESK_BOXES,
-    // The wall behind the desks, and the ends that keep you out from behind them.
+    ...DESKS.map((b) => box(DESK_A, DESK_A + 1, b - 1.6, b + 1.6, 1.12)),
+    // The wall behind the desks, and the end that keeps you out from behind them.
     box(35, 35.6, -32, -10.5, 5.5),
     box(30.4, 35.6, -11.2, -10.6, 1.12),
-    ...KIOSK_BOXES,
-    ...SHOP_BOXES,
-    ...BENCHES,
-    ...ropeBoxes,
-    ...SECURITY_WALLS,
+    ...KIOSKS.map(({ a, b }) => box(a, a + 0.55, b - 0.45, b + 0.45, 1.5)),
+    ...SHOP_FRONTS.map(([a0, a1]) => box(a0, a1, 28.6, 32, 4.4)),
+    ...pierShops(t),
+    ...benchesOf(t),
+    ...ropesOf(t).map(([a0, b0, a1, b1]) => box(a0 - 0.1, a1 + 0.1, b0 - 0.1, b1 + 0.1, 1)),
+    ...GLASS_WALLS,
     PODIUM,
     BELT,
     TUNNEL,
-    GATE_DESK,
-    SANDWICHES,
+    CAFE,
     RIDE_STAND,
-  ].map(toBlocker),
-);
+    ...t.gates.map(gateDesk),
+    ...t.gates.flatMap(bridgeSides),
+  ];
+}
 
-export const KERB_BLOCKERS: readonly Blocker[] = Object.freeze(
-  [
-    ...COLUMNS.map((b) => box(COLUMN_A - 0.5, COLUMN_A + 0.5, b - 0.5, b + 0.5, 9)),
-    ...BOLLARDS.map((b) => box(BOLLARD_A - 0.16, BOLLARD_A + 0.16, b - 0.16, b + 0.16, 1)),
-    BART_BOX,
-    box(TAXI_STAND.a - 0.2, TAXI_STAND.a + 0.2, TAXI_STAND.b - 0.2, TAXI_STAND.b + 0.2, 4),
-  ].map(toBlocker),
-);
+function kerb(t: Terminal): Box[] {
+  return [
+    ...COLUMNS.map((b) => post(COLUMN_A, b, 0.5, 9)),
+    ...BOLLARDS.map((b) => post(BOLLARD_A, b, 0.16, 1)),
+    ...(t.id === 't2' ? [BART_BOX, post(TAXI_STAND.a, TAXI_STAND.b, 0.2, 4)] : []),
+  ];
+}
+
+/** Everything solid at a terminal that never moves, kept apart so that a step asks about one. */
+export const SOLID: readonly { readonly terminal: Terminal; readonly blockers: readonly Blocker[] }[] =
+  Object.freeze(
+    TERMINALS.map((terminal) =>
+      Object.freeze({
+        terminal,
+        blockers: Object.freeze(
+          [...furniture(terminal), ...kerb(terminal)].map((one) => toBlocker(terminal, one)),
+        ),
+      }),
+    ),
+  ); // prettier-ignore
 
 export const YARD_BLOCKERS: readonly Blocker[] = Object.freeze([
   Object.freeze({ ...GARAGE, maxY: FLOOR_Y + 14 }),
@@ -214,17 +209,3 @@ export const YARD_BLOCKERS: readonly Blocker[] = Object.freeze([
     maxY: 70,
   }),
 ]);
-
-export function insideHall(x: number, z: number): boolean {
-  const a = x - FRONT_X;
-  return a > 0.4 && a < HALL.deep && Math.abs(z - DOOR_Z) < HALL.half;
-}
-
-/** Height of the underside of the roof above the floor. */
-export function roofAt(a: number): number {
-  const t = (a + 9) / (HALL.deep + 13);
-  return (
-    HALL.eaves +
-    (HALL.crown - HALL.eaves) * Math.sin(Math.PI * Math.min(1, Math.max(0, t * 0.86 + 0.07)))
-  );
-}

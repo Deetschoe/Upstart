@@ -1168,7 +1168,7 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze<Chapter[]>([
       },
       {
         id: 'ticket',
-        objective: 'Get a ticket at the Karl Air desk, or they will not let you to the gates',
+        objective: 'Get a ticket at the desk, or they will not let you to the gates',
         goal: {
           kind: 'count',
           event: 'ticket',
@@ -1178,7 +1178,7 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze<Chapter[]>([
         },
         world: 'city',
         dollars: 200,
-        hint: 'Find the desk and press {interact}.',
+        hint: 'Any ticket will do. Find the desks or a machine and press {interact}.',
       },
       {
         id: 'security',
@@ -1192,7 +1192,7 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze<Chapter[]>([
         objective: 'Hand in the papers at the gate',
         goal: { kind: 'count', event: 'gate', times: 1, wholeChapter: true },
         world: 'city',
-        hint: 'Past security, follow the signs. Press {interact} at the gate.',
+        hint: 'Past security, follow the signs. Press {interact} at the desk of any gate.',
       },
     ],
   },

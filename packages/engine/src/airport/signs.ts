@@ -23,7 +23,7 @@ export const GANTRIES: readonly Gantry[] = Object.freeze([
   { z: 12100, bound: 'north', lines: ['GRAND AVE', 'SALAMI NEXT RIGHT'] },
   { z: 7600, bound: 'north', lines: ['CANDLESTICK', 'NO STADIUM. STILL WINDY'] },
   { z: 4300, bound: 'north', lines: ['ALEMANY MAZE', 'STAY IN SOME LANE'] },
-  { z: 2360, bound: 'north', lines: ['SAN FRANCISCO', 'KARL MISSED YOU'] },
+  { z: 2360, bound: 'north', lines: ['SAN FRANCISCO', 'WELCOME HOME'] },
 ]);
 
 /** Beside the road, for the people who pay to be seen from it. */
@@ -84,7 +84,7 @@ export const BILLBOARDS: readonly Billboard[] = Object.freeze([
   {
     z: 15300,
     side: 'west',
-    lines: ['KARL AIR', 'WE WAIT WITH YOU'],
+    lines: ['REDWOOD AIR', 'SEATTLE FROM $69'],
     board: 0xdfe6ec,
     ink: 0x25425c,
   },

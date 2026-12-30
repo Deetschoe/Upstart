@@ -186,7 +186,7 @@ import { isInAPark } from '../outer/parks.js';
 import { onBridge } from '../bridge/bridge-plan.js';
 import { straightRoads } from '../ui/map-streets.js';
 import { HOME_PIN } from '../home/pin.js';
-import { createSavedPlaces, placeOf, withSavedPins } from '../gameplay/saved-places.js';
+import { createSavedPlaces, placeOf, savedPin, withSavedPins } from '../gameplay/saved-places.js';
 import { createPlaceFinder } from '../world/place-search.js';
 import { frontOf, loadAddressBook } from '../world/sf-addresses.js';
 import { createWaypoint, type SentTo, type WaypointCue } from '../world/waypoint.js';
@@ -3529,7 +3529,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * behind, and the car comes along where there is a kerb for it.
    */
   function goThere(to: MapPin): void {
-    if (!mayGoThere()) return;
+    if (mayGoThere()) landBy(to);
+  }
+
+  function landBy(to: MapPin): void {
     // Out of the water first, by the map: the ground of a far shore has not been fetched yet.
     const ashore = sfPreview?.outer?.map?.ashore(to.x, to.z);
     const pin =
@@ -4219,6 +4222,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     staged: () => stage.all(),
     travel,
+    goHome(): boolean {
+      const { home } = savedPlaces;
+      if (home === null || sfPreview === null || health <= 0) return false;
+      landBy(savedPin(home));
+      return true;
+    },
     isFreeRoam: isCitySession,
     places: { saved: savedPlaces, finder, pins: pinsNow },
     isCareer: session === 'career',

@@ -23,6 +23,8 @@ export const SKIN = Object.freeze({
   ground: 9,
   /** Shines in its own colour after dark. */
   sign: 10,
+  /** A ceiling: lit from the room under it at any hour, or it is the darkest thing in there. */
+  ceiling: 11,
 });
 
 type Point = readonly [number, number, number];

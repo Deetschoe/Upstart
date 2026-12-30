@@ -460,7 +460,15 @@ const GATE_ROAD = Object.freeze({
 
 /** The freeway, the runways, and the park of the south Mission. */
 function paintSouth(ctx: CanvasRenderingContext2D, view: MapView, ratio: number): void {
-  const { areas } = mapArt();
+  const { areas, strips } = mapArt();
+  ctx.lineCap = 'butt';
+  for (const { points, wideM, colour } of strips) {
+    ctx.beginPath();
+    for (const { x, z } of points) ctx.lineTo(mapScreenX(view, x), mapScreenY(view, z));
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = Math.max(ratio, wideM * view.scale);
+    ctx.stroke();
+  }
   for (const area of areas) {
     ctx.fillStyle = area.colour;
     ctx.fillRect(

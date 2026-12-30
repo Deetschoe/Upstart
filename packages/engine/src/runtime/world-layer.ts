@@ -299,6 +299,11 @@ export interface WorldHost {
   isCovered?(): boolean;
   /** Fades out, changes world if it has to, and arrives. Resolves false if it could not. */
   travel(to: Destination): Promise<boolean>;
+  /**
+   * Puts the player down at the home they saved, in the dark and out of whatever they were in.
+   * False where there is none to go to. Unlike `travel` it works among friends.
+   */
+  goHome?(): boolean;
   /** Free roam: the whole city is home, so the Mission needs a way back to it. */
   readonly isFreeRoam?: boolean;
   /** What the player saved, and the one search for places and addresses. */
