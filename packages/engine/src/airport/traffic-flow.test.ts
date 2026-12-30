@@ -92,6 +92,6 @@ describe('traffic on the way to the airport', () => {
   }, 30000);
 
   it('lets the left turn out of the airport loop go in the end', () => {
-    expect(longestStandS({ x: 2329, z: 18080 }, JOINT.x, JOINT.z)).toBeLessThan(80);
+    expect(longestStandS({ x: 2230, z: 18156 }, JOINT.x, JOINT.z)).toBeLessThan(80);
   }, 30000);
 });

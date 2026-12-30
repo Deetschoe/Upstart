@@ -133,7 +133,7 @@ export function* freewayCars(
     mesh.sortObjects = false;
     mesh.castShadow = false;
     for (const shape of from) {
-      const geometry = shape.build();
+      const geometry = shape.build(from === solids);
       mesh.addGeometry(geometry);
       geometry.dispose();
       yield;
