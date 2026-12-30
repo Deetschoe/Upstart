@@ -1,12 +1,18 @@
+/** What stands in and round the parks of the south, held against the ground that is drawn. */
 import { existsSync, readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 
+import { Mesh, Vector3 } from 'three';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { SF_SURFACE } from '../render/sf-shader.js';
+import { SF_GROUND_SURFACE } from '../render/sf-ground-shader.js';
 import { decodeFurniture, SF_FURNITURE, type SfFurniture } from '../world/sf-furniture.js';
-import { decodeSfGround } from '../world/sf-ground.js';
 import { decodeStreets } from '../traffic/streets.js';
+import { squareAt, squareName } from './ground.js';
 import { ALL_PARKS } from './parks.js';
-import { wholeGround } from './whole-ground.js';
 
 const SF = new URL('../../../../content/sf/', import.meta.url);
 const read = (name: string): ArrayBuffer => new Uint8Array(readFileSync(new URL(name, SF))).buffer;
@@ -18,9 +24,7 @@ const SOUTH = [
 ]; // prettier-ignore
 /** The streets and the houses round a park belong to how it looks. */
 const ROUND_M = 150;
-/** Two of the steps the game keeps its heights in: beside a house the first is the roof's. */
-const ROUND = [-5, -2.5, 0, 2.5, 5];
-const SLACK_M = 0.25;
+const SLACK_M = 0.2;
 /** From the middle of a street, where a car would run into it. */
 const IN_THE_WAY_M = 2;
 const FITTINGS: ReadonlySet<number> = new Set([
@@ -32,15 +36,72 @@ interface Thing {
   readonly x: number;
   readonly y: number;
   readonly z: number;
+  /** The highest ground and the highest roof that are drawn there, or -Infinity. */
+  land: number;
+  roof: number;
+}
+
+const CELL_M = 8;
+const cellOf = (x: number, z: number): string =>
+  `${Math.floor(x / CELL_M)},${Math.floor(z / CELL_M)}`;
+
+function byCell(things: readonly Thing[]): ReadonlyMap<string, readonly Thing[]> {
+  const cells = new Map<string, Thing[]>();
+  for (const thing of things) {
+    const key = cellOf(thing.x, thing.z);
+    cells.set(key, [...(cells.get(key) ?? []), thing]);
+  }
+  return cells;
+}
+
+const LAND: ReadonlySet<number> = new Set([
+  SF_SURFACE.road, SF_SURFACE.ground, ...Object.values(SF_GROUND_SURFACE),
+]); // prettier-ignore
+
+/** Tells every thing how high the file draws the ground and the roof where it stands. */
+async function raise(file: string, cells: ReadonlyMap<string, readonly Thing[]>): Promise<void> {
+  const bytes = gunzipSync(readFileSync(new URL(file, SF)));
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const { scene } = await loader.parseAsync(new Uint8Array(bytes).buffer, '');
+  scene.updateMatrixWorld(true);
+  const corners = [new Vector3(), new Vector3(), new Vector3()] as const;
+  const [a, b, c] = corners;
+  scene.traverse((node) => {
+    if (!(node instanceof Mesh) || !node.name.endsWith('-0')) return;
+    const position = node.geometry.getAttribute('position');
+    const surface = node.geometry.getAttribute('_surface');
+    const index = node.geometry.getIndex()!;
+    for (let at = 0; at < index.count; at += 3) {
+      const kind = surface.getX(index.getX(at));
+      if (kind !== SF_SURFACE.roof && !LAND.has(kind)) continue;
+      corners.forEach((corner, k) => {
+        corner.fromBufferAttribute(position, index.getX(at + k)).applyMatrix4(node.matrixWorld);
+      });
+      const area2 = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+      if (Math.abs(area2) < 1e-3) continue;
+      const [left, right] = [Math.min(a.x, b.x, c.x), Math.max(a.x, b.x, c.x)];
+      const [top, bottom] = [Math.min(a.z, b.z, c.z), Math.max(a.z, b.z, c.z)];
+      for (let col = Math.floor(left / CELL_M); col <= right / CELL_M; col += 1) {
+        for (let row = Math.floor(top / CELL_M); row <= bottom / CELL_M; row += 1) {
+          for (const thing of cells.get(`${col},${row}`) ?? []) {
+            const u = ((thing.x - a.x) * (c.z - a.z) - (c.x - a.x) * (thing.z - a.z)) / area2;
+            const v = ((b.x - a.x) * (thing.z - a.z) - (thing.x - a.x) * (b.z - a.z)) / area2;
+            if (u < 0 || v < 0 || u + v > 1) continue;
+            const y = a.y + (b.y - a.y) * u + (c.y - a.y) * v;
+            if (kind === SF_SURFACE.roof) thing.roof = Math.max(thing.roof, y);
+            else thing.land = Math.max(thing.land, y);
+          }
+        }
+      }
+    }
+  });
 }
 
 describe.skipIf(!existsSync(new URL('outer/furniture.bin', SF)))('what stands in the parks', () => {
-  let ground: Awaited<ReturnType<typeof wholeGround>>;
   let things: readonly Thing[] = [];
 
   beforeAll(async () => {
-    const model = await decodeSfGround(read('ground.bin'));
-    ground = await wholeGround(model, (name) => read(`outer/${name}`));
     const { x, y, z, first, cols, rows }: SfFurniture = await decodeFurniture(
       read('outer/furniture.bin'),
     );
@@ -53,7 +114,7 @@ describe.skipIf(!existsSync(new URL('outer/furniture.bin', SF)))('what stands in
     for (let slot = 0; slot + 1 < first.length; slot += 1) {
       const kind = Math.floor(slot / (cols * rows));
       for (let at = first[slot]!; at < first[slot + 1]!; at += 1) {
-        const one = { kind, x: x[at]!, y: y[at]!, z: z[at]! };
+        const one = { kind, x: x[at]!, y: y[at]!, z: z[at]!, land: -Infinity, roof: -Infinity };
         const isRound = boxes.some(
           ([minX, maxX, minZ, maxZ]) =>
             one.x > minX - ROUND_M && one.x < maxX + ROUND_M && one.z > minZ - ROUND_M && one.z < maxZ + ROUND_M,
@@ -62,27 +123,21 @@ describe.skipIf(!existsSync(new URL('outer/furniture.bin', SF)))('what stands in
       }
     }
     things = all;
+    const cells = byCell(things);
+    const names = new Set(things.map((thing) => squareName(squareAt(thing.x, thing.z))));
+    for (const name of names) await raise(`outer/${name}.bin`, cells);
   }, 60_000);
 
-  it('stands on the ground, neither over it nor in it', () => {
+  it('stands on the ground that is drawn, and in no house', () => {
     const fittings = things.filter(({ kind }) => FITTINGS.has(kind));
     expect(fittings.length).toBeGreaterThan(500);
-    const off = fittings.filter(({ x, y, z }) => {
-      // The game's heights are a step every few metres, so on a slope it is one of those round it.
-      const round = ROUND.flatMap((dx) => ROUND.map((dz) => ground.field.heightAt(x + dx, z + dz)));
-      return y < Math.min(...round) - SLACK_M || y > Math.max(...round) + SLACK_M;
-    });
-    expect(off).toEqual([]);
-  });
+    expect(fittings.filter(({ y, land }) => land > -Infinity && Math.abs(y - land) > SLACK_M)).toEqual([]);
+    expect(fittings.filter(({ y, roof }) => roof > y + 1)).toEqual([]);
+  }); // prettier-ignore
 
   it('stands beside the road and not in the middle of it', () => {
     const { streets } = decodeStreets(new TextDecoder().decode(read('outer/lanes.txt')));
-    const near = new Map<string, Thing[]>();
-    const keyOf = (x: number, z: number): string => `${Math.floor(x / 8)},${Math.floor(z / 8)}`;
-    for (const thing of things) {
-      const key = keyOf(thing.x, thing.z);
-      near.set(key, [...(near.get(key) ?? []), thing]);
-    }
+    const near = byCell(things);
     const run = new Set<Thing>();
     for (const { points } of streets) {
       points.slice(1).forEach((to, n) => {
@@ -93,7 +148,7 @@ describe.skipIf(!existsSync(new URL('outer/furniture.bin', SF)))('what stands in
           const z = from.z + ((to.z - from.z) * at) / count;
           for (const dx of [-8, 0, 8])
             for (const dz of [-8, 0, 8])
-              for (const thing of near.get(keyOf(x + dx, z + dz)) ?? [])
+              for (const thing of near.get(cellOf(x + dx, z + dz)) ?? [])
                 if (Math.hypot(thing.x - x, thing.z - z) < IN_THE_WAY_M) run.add(thing);
         }
       });
