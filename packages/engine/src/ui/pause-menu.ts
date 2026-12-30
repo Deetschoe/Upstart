@@ -7,19 +7,30 @@
  * caller decides, and where it hands its own keyboard over.
  */
 
+import { uiSound } from '../audio/ui-sound.js';
 import type { IconName } from './icons.js';
+import { createInviteCard, type InviteLink } from './invite-card.js';
 import { dressMenu, type EntryLook } from './menu-dress.js';
 import type { MenuDevice, MenuFeedback } from './menu-pad.js';
 import { MODE_NAMES, type GameMode } from './main-menu.js';
-import { createMenuShell, type MenuItem, type MenuSettings, type MenuShell } from './menu-view.js';
+import {
+  createMenuShell,
+  menuButton,
+  menuElement,
+  type MenuItem,
+  type MenuSettings,
+  type MenuShell,
+} from './menu-view.js';
 
 /** An entry only one mode has: "Restart chapter", "Return to street". */
 export interface PauseEntry {
   readonly id: string;
   readonly label: string;
   readonly description: string;
-  /** Runs after the menu has closed. */
+  /** Runs after the menu has closed, or as the card with its link opens. */
   run(): void;
+  /** The entry is a link to give away: it opens a card with it instead of closing the menu. */
+  readonly invite?: InviteLink;
   /** Asked first, for anything that cannot be taken back. */
   readonly confirm?: { readonly title: string; readonly body: string; readonly accept: string };
 }
@@ -53,13 +64,10 @@ export interface PauseMenu {
 const TILES: Readonly<Record<string, readonly [icon: IconName, name: string]>> = Object.freeze({
   resume: ['play', 'Resume'],
   invite: ['people', 'Invite'],
-  'new-link': ['link', 'New link'],
   talk: ['talk', 'Talk'],
   hush: ['talk', 'Mic off'],
-  phone: ['phone', 'Phone'],
   car: ['car', 'Bring car'],
   city: ['map', 'Whole city'],
-  street: ['sign', 'To street'],
   retry: ['again', 'Try again'],
   again: ['flag', 'From the start'],
   skip: ['skip', 'Skip'],
@@ -89,6 +97,32 @@ export function createPauseMenu(options: PauseMenuOptions): PauseMenu {
     options.onOpenChange?.(false);
   };
 
+  const showInvite = (entry: PauseEntry, invite: InviteLink) => (): void => {
+    entry.run();
+    const card = createInviteCard({
+      invite,
+      onSound: (sound) => {
+        uiSound.play(
+          sound === 'denied' ? 'uiDenied' : sound === 'copied' ? 'filterPop' : 'friendPing',
+        );
+      },
+    });
+    const node = menuElement('div', 'gfm-page gfm-invite');
+    const goBack = (): void => {
+      shell?.showHome();
+    };
+    const back = menuButton('Back', 'gfm-button', goBack);
+    back.dataset['menuBack'] = '';
+    back.style.alignSelf = 'flex-start';
+    node.append(
+      menuElement('h2', '', entry.label),
+      menuElement('p', 'gfm-sub', entry.description),
+      card.root,
+      back,
+    );
+    shell?.showPage({ node, focus: card.first, onBack: goBack, dispose: card.dispose });
+  };
+
   const items = (): MenuItem[] => {
     const closeThen = (run: () => void) => (): void => {
       close();
@@ -99,9 +133,12 @@ export function createPauseMenu(options: PauseMenuOptions): PauseMenu {
       { id: 'resume', label: 'Resume', description: 'Back to the game', run: close },
       ...(options.entries?.() ?? []).map((entry) => ({
         ...entry,
-        run: closeThen(() => {
-          entry.run();
-        }),
+        run:
+          entry.invite === undefined
+            ? closeThen(() => {
+                entry.run();
+              })
+            : showInvite(entry, entry.invite),
       })),
       {
         id: 'controls',

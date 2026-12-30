@@ -36,7 +36,17 @@
  * `serverTimeMs` — never a second interpolation buffer in this file.
  */
 
-import { createMediaPanel, createVoiceChat, icon } from '@upstart/engine';
+import {
+  BRIDGE,
+  createMediaPanel,
+  createVoiceChat,
+  icon,
+  INK,
+  inkVeil,
+  PAPER,
+  paperVeil,
+  PARK,
+} from '@upstart/engine';
 import type { PlayerIdentity, Runtime, VoiceChat } from '@upstart/engine';
 import type { RelayClient } from '@upstart/net';
 import {
@@ -147,8 +157,7 @@ function createNetUi(runtime: Runtime): {
       'z-index:10',
       'pointer-events:none',
       "font:500 13px/1.4 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif",
-      'color:#e8edf7',
-      'text-shadow:0 1px 2px rgba(0,0,0,0.75)',
+      `color:${INK}`,
     ].join(';'),
   );
 
@@ -160,7 +169,7 @@ function createNetUi(runtime: Runtime): {
       'right:12px',
       'padding:8px 10px',
       'border-radius:6px',
-      'background:rgba(15,20,32,0.55)',
+      `background:${paperVeil(0.9)}`,
       'display:none',
       'min-width:120px',
     ].join(';'),
@@ -174,8 +183,8 @@ function createNetUi(runtime: Runtime): {
       'top:12px',
       'padding:6px 8px',
       'border-radius:6px',
-      'background:rgba(15,20,32,0.55)',
-      'opacity:0.7',
+      `background:${PAPER}`,
+      'opacity:0.85',
       'display:none',
     ].join(';'),
   );
@@ -211,7 +220,7 @@ function createNetUi(runtime: Runtime): {
         'white-space:nowrap',
         'padding:2px 6px',
         'border-radius:4px',
-        'background:rgba(15,20,32,0.5)',
+        `background:${paperVeil(0.88)}`,
         'text-align:center',
       ].join(';'),
     );
@@ -227,12 +236,12 @@ function createNetUi(runtime: Runtime): {
         'height:4px',
         'margin:2px auto 0',
         'border-radius:2px',
-        'background:rgba(15,20,32,0.8)',
+        `background:${inkVeil(0.25)}`,
         'display:none',
         'overflow:hidden',
       ].join(';'),
     );
-    const fill = element('div', ['height:100%', 'width:100%', 'background:#5ec27a'].join(';'));
+    const fill = element('div', ['height:100%', 'width:100%', `background:${PARK}`].join(';'));
     bar.append(fill);
     const speaking = icon('talk', 16);
     speaking.style.display = 'none';
@@ -271,9 +280,9 @@ function createNetUi(runtime: Runtime): {
       // error prose is trusted, but the rule is the rule.
       noticeLine.replaceChildren();
       noticeLine.style.display = text === '' ? 'none' : 'block';
-      noticeLine.style.opacity = tone === 'error' ? '1' : '0.7';
-      noticeLine.style.background =
-        tone === 'error' ? 'rgba(122,32,32,0.75)' : 'rgba(15,20,32,0.55)';
+      noticeLine.style.opacity = tone === 'error' ? '1' : '0.85';
+      noticeLine.style.background = tone === 'error' ? BRIDGE : PAPER;
+      noticeLine.style.color = tone === 'error' ? PAPER : INK;
       if (text === '') return;
       noticeLine.append(document.createTextNode(text));
       if (action !== undefined) {
@@ -284,9 +293,9 @@ function createNetUi(runtime: Runtime): {
           [
             'margin-left:8px',
             'padding:2px 8px',
-            'border:1px solid rgba(232,237,247,0.4)',
+            'border:1px solid currentColor',
             'border-radius:4px',
-            'background:rgba(232,237,247,0.12)',
+            'background:none',
             'color:inherit',
             'font:inherit',
             'cursor:pointer',

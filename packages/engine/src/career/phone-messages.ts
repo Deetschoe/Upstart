@@ -23,6 +23,7 @@ import { bandOf, isTyping, roundButton, type PhoneAppView } from './phone-app.js
 import { nobodyHere } from './phone-alone.js';
 import { faceOf, iconFace, letterFace } from './phone-faces.js';
 import { isCalm, popIn, shake, slidePast } from './phone-motion.js';
+import { createPhoneInvite } from './phone-invite.js';
 import type { PhonePrefs } from './phone-prefs.js';
 import {
   FRIENDS_TALK,
@@ -172,6 +173,7 @@ export function createPhoneMessages(options: PhoneMessagesOptions): PhoneAppView
   let waitS = 0;
   let unreadShown = 0;
   let stops = new Map<string, HTMLElement>();
+  const inviteCard = createPhoneInvite();
   const field = el('input');
   field.type = 'text';
   field.maxLength = MOST_LETTERS;
@@ -250,6 +252,12 @@ export function createPhoneMessages(options: PhoneMessagesOptions): PhoneAppView
     const box = nobodyHere();
     const entry = inviteNow();
     if (entry === undefined) return box;
+    if (inviteCard.isOpen && entry.invite !== undefined) {
+      const { root: opened, first: link } = inviteCard.open(entry.invite);
+      stops.set('invite', link);
+      box.append(opened);
+      return box;
+    }
     const button = el('button', 'gms-invite');
     button.type = 'button';
     button.title = entry.description;
@@ -258,7 +266,15 @@ export function createPhoneMessages(options: PhoneMessagesOptions): PhoneAppView
     button.addEventListener('click', () => {
       entry.run();
       playPhoneSound('mark');
-      popIn(picture);
+      if (entry.invite === undefined) {
+        popIn(picture);
+        return;
+      }
+      const { root: opened, first: link } = inviteCard.open(entry.invite);
+      stops.set('invite', link);
+      button.replaceWith(opened);
+      popIn(opened);
+      focus(link);
     });
     stops.set('invite', button);
     box.append(button);
@@ -676,6 +692,7 @@ export function createPhoneMessages(options: PhoneMessagesOptions): PhoneAppView
       for (const { id } of talkNow()?.lines ?? []) shown.add(id);
     },
     dispose(): void {
+      inviteCard.dispose();
       root.remove();
     },
   };

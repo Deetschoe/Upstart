@@ -13,8 +13,10 @@ import {
   addPaperStyle,
   addStyle,
   BRIDGE,
+  FOCUS,
   INK,
   INK_SOFT,
+  inkVeil,
   PAPER,
   PAPER_SHADE,
   PARK,
@@ -74,7 +76,7 @@ const STYLE = `
 .gfm .up-posters{width:min(56vw,720px);gap:18px}
 .gfm .up-posters li.up-poster{position:relative;z-index:1;flex:0 0 calc((100% - 18px)/2)}
 .gfm .up-deck .up-poster .gfm-item{position:relative;height:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;border-radius:10px;background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK};transition:transform .14s ease-out}
-.gfm .up-poster .gfm-item[data-selected]{background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},0 0 0 6px #ffb347;transform:translateY(-6px)}
+.gfm .up-poster .gfm-item[data-selected]{background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},0 0 0 6px ${FOCUS};transform:translateY(-6px)}
 .gfm .up-poster .up-scene{display:block;margin:7px 7px 0;border-radius:5px;overflow:hidden;line-height:0}
 .up-scene svg{display:block;width:100%;height:auto}
 .up-poster [data-locked] .up-scene{filter:grayscale(.85) brightness(.78)}
@@ -85,28 +87,29 @@ const STYLE = `
 .gfm .up-money{order:1;display:flex;align-items:center;gap:5px;padding:4px 10px 4px 7px;border-radius:7px;background:#f0c34e;color:${INK};box-shadow:0 0 0 1.5px ${INK};font-size:clamp(15px,1.4vw,18px);line-height:1.2;font-weight:760;font-variant-numeric:tabular-nums;overflow:visible}
 .gfm .up-posters li.up-slip{min-width:0;flex:0 0 calc((100% - 18px)/2 - 28px);margin:-18px 0 0 14px}
 .gfm .up-deck .up-slip .gfm-item{display:flex;align-items:center;gap:12px;height:62px;padding:8px 14px 6px 8px;border-radius:0 0 10px 10px;background:${PAPER_SHADE};color:${INK};box-shadow:0 0 0 1.5px ${INK}}
-.gfm .up-deck .up-slip .gfm-item[data-selected]{background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},0 0 0 6px #ffb347}
+.gfm .up-deck .up-slip .gfm-item[data-selected]{background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},0 0 0 6px ${FOCUS}}
 .gfm .up-slip .up-scene{flex:0 0 66px;border-radius:4px;overflow:hidden;line-height:0}
 .gfm .up-slip .up-words{flex:1;min-width:0;overflow:visible}
 .gfm .up-slip .up-title{font-size:15px;line-height:1.2;font-weight:700}
 .gfm .up-slip .up-foot{display:flex;margin-top:6px}
 .gfm .up-steps{display:flex;gap:2px;flex:1;min-width:0;overflow:visible}
-.gfm .up-steps i{flex:1;height:7px;border-radius:1px;background:rgba(23,35,58,.2)}
+.gfm .up-steps i{flex:1;height:7px;border-radius:1px;background:${inkVeil(0.2)}}
 .gfm .up-steps i[data-on]{background:${PARK}}
 
 .gfm .up-break{flex:0 0 100%;height:0;margin:0}
 .up-tool .gfm-item{position:relative;display:grid;place-items:center;width:52px}
-.gfm .up-deck .up-tool .gfm-item{height:52px;border-radius:10px;background:rgba(10,14,22,.62);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(247,240,223,.6)}
-.gfm .up-deck .up-tool .gfm-item[data-selected]{background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},0 0 0 5px #ffb347}
+.gfm .up-deck .up-tool .gfm-item{height:52px;border-radius:10px;background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK}}
+.gfm .up-deck .up-tool .gfm-item[data-selected]{background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},0 0 0 5px ${FOCUS}}
 .gfm .up-tool .up-tip{position:absolute;left:50%;top:calc(100% + 11px);transform:translateX(-50%);padding:3px 9px;border-radius:5px;background:${INK};color:#fff;font-size:13px;font-weight:650;opacity:0;pointer-events:none;overflow:visible}
 .gfm .up-tool:first-of-type .up-tip{left:0;transform:none}
 .up-tool [data-selected] .up-tip{opacity:1}
 .gfm .up-tool.up-first .up-tip{left:0;transform:none}
 
-.gfm .up-tiles{display:grid;grid-template-columns:repeat(auto-fill,132px);width:min(600px,100%);gap:12px}
+.gfm .up-tiles{display:grid;grid-template-columns:repeat(var(--up-columns),minmax(0,132px));gap:12px}
+.gfm .up-tiles li:first-child{grid-column:span var(--up-first)}
 .up-tile .gfm-item{position:relative}
-.gfm .up-deck .up-tile .gfm-item{height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;border-radius:9px;background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},inset 0 0 0 3px ${PAPER},inset 0 0 0 4px rgba(23,35,58,.4);transition:transform .14s ease-out}
-.gfm .up-deck .up-tile .gfm-item[data-selected]{background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},0 0 0 6px #ffb347;transform:translateY(-3px)}
+.gfm .up-deck .up-tile .gfm-item{height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;border-radius:9px;background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},inset 0 0 0 3px ${PAPER},inset 0 0 0 4px ${inkVeil(0.4)};transition:transform .14s ease-out}
+.gfm .up-deck .up-tile .gfm-item[data-selected]{background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK},0 0 0 6px ${FOCUS};transform:translateY(-3px)}
 .gfm .up-tile .up-word{display:block;font-size:15px;line-height:1.15;font-weight:700;text-align:center;white-space:normal;overflow:visible}
 .gfm-item[data-selected] .up-icon{color:${BRIDGE}}
 
@@ -156,6 +159,15 @@ function dressSmall(button: HTMLElement, look: ToolLook | TileLook): void {
   button.append(picture, words);
 }
 
+/**
+ * How many tiles stand side by side, and how many of those places the first one takes: what is
+ * left over goes to it, so that however many there are the block has four straight edges.
+ */
+export function tileGrid(count: number): { readonly columns: number; readonly first: number } {
+  const columns = count <= 4 ? 2 : count <= 6 ? 3 : 4;
+  return { columns, first: Math.ceil(count / columns) * columns - count + 1 };
+}
+
 /** Dresses the list that is up, if one is. An entry `lookOf` has nothing for keeps its words. */
 export function dressMenu(root: HTMLElement, lookOf: (id: string) => EntryLook | null): void {
   addPaperStyle();
@@ -164,6 +176,7 @@ export function dressMenu(root: HTMLElement, lookOf: (id: string) => EntryLook |
   if (list === null || list.classList.contains('up-deck')) return;
   list.classList.add('up-deck');
   let seenTool = false;
+  let tiles = 0;
   for (const entry of [...list.children]) {
     const button = entry.querySelector<HTMLElement>('.gfm-item');
     const id = button?.querySelector('.gfm-name')?.id.replace(/^gfm-name-/, '');
@@ -179,8 +192,10 @@ export function dressMenu(root: HTMLElement, lookOf: (id: string) => EntryLook |
       dressPoster(button, look);
       continue;
     }
-    if (look.kind === 'tile') list.classList.add('up-tiles');
-    else if (!seenTool) {
+    if (look.kind === 'tile') {
+      list.classList.add('up-tiles');
+      tiles += 1;
+    } else if (!seenTool) {
       seenTool = true;
       entry.classList.add('up-first');
       const gap = document.createElement('li');
@@ -190,6 +205,9 @@ export function dressMenu(root: HTMLElement, lookOf: (id: string) => EntryLook |
     }
     dressSmall(button, look);
   }
+  const { columns, first } = tileGrid(tiles);
+  list.style.setProperty('--up-columns', String(columns));
+  list.style.setProperty('--up-first', String(first));
 }
 
 /** How far along something is, as a row of little blocks. */
