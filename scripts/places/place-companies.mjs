@@ -93,6 +93,8 @@ class Triangles {
   }
 }
 
+const isWall = (kind) => kind === 'home' || kind === 'shop' || kind === 'lobby';
+
 function normalOf([a, b, c]) {
   const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -130,8 +132,14 @@ async function readCity(engine, wanted) {
     .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
     .registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
     .readBinary(file);
-  const { SF_SURFACE } = engine.shader;
-  const kinds = { [SF_SURFACE.home]: 'home', [SF_SURFACE.shop]: 'shop', [SF_SURFACE.roof]: 'roof' };
+  const { SF_SURFACE, SF_LANDMARK_SURFACE } = engine.shader;
+  const kinds = {
+    [SF_SURFACE.home]: 'home',
+    [SF_SURFACE.shop]: 'shop',
+    [SF_SURFACE.roof]: 'roof',
+    // The glass at the foot of a tower that is built in code: what stands at 415 Mission Street.
+    [SF_LANDMARK_SURFACE.lobby]: 'lobby',
+  };
   const flat = [
     SF_SURFACE.road,
     SF_SURFACE.ground,
@@ -271,7 +279,7 @@ function judge(world, { x, z, headingRad }) {
   const near = world.triangles.near(...at(0, 1), half + 3);
   const wall = near.filter(
     ({ n, p, kind }) =>
-      (kind === 'home' || kind === 'shop') &&
+      isWall(kind) &&
       n[0] * sin + n[2] * cos > 0.998 &&
       p.every(([px, , pz]) => Math.abs((px - x) * sin + (pz - z) * cos) < 0.07),
   );
@@ -357,7 +365,7 @@ function find(world, building, taken) {
   const reachM = reachOf(building);
   const walls = world.triangles
     .near(at.x, at.z, reachM)
-    .filter(({ n, kind }) => Math.abs(n[1]) < 0.02 && (kind === 'home' || kind === 'shop'));
+    .filter(({ n, kind }) => Math.abs(n[1]) < 0.02 && isWall(kind));
   if (walls.length === 0) return { fault: 'the drawn city has no building there' };
   let best = null;
   const tried = new Set();
