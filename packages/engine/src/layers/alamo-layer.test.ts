@@ -1,3 +1,4 @@
+import { MeshBasicMaterial, PerspectiveCamera } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { inWorld } from '../alamo/plots.js';
@@ -11,6 +12,8 @@ const mansion = new Stoops().all.find(({ plot }) => plot.id === MANSION_ID)!;
 const { plot, entry } = mansion;
 const door = inWorld(plot, (entry.u0 + entry.u1) / 2, entry.headW - 0.3);
 
+const paint = new MeshBasicMaterial();
+
 function town(): {
   layer: ReturnType<typeof createAlamoLayer>;
   tunes: number[];
@@ -21,6 +24,8 @@ function town(): {
   let staged: readonly StagedPerson[] = [];
   const layer = createAlamoLayer({
     streetAt: () => 70,
+    materials: { get: () => paint },
+    budget: { addMergedStatic: () => undefined },
     haptics: { play: () => undefined },
     mixer: { musicBox: (notes: readonly unknown[]) => tunes.push(notes.length) },
     stage: (_: string, people: readonly StagedPerson[]) => {
@@ -35,6 +40,8 @@ function town(): {
       layer.update({
         world: 'city',
         deltaS: 1 / 60,
+        elapsedS: 1,
+        camera: new PerspectiveCamera(),
         ride: null,
         player: { x, y, z, alive: true, flying: false },
         ...more,

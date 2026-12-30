@@ -9,7 +9,7 @@
 import { Shape, SKIN, type Lay, type Plan } from '../airport/shape.js';
 
 import {
-  BENCHES, BLANKETS, COURTS, DOGS, PATHS, PLAYGROUND, PLAZAS, POSTS, SLIDE, SWINGS, TENTS, THROWERS,
+  BENCHES, BLANKETS, COURTS, DOGS, PATHS, PLAYGROUND, PLAZAS, POSTS, SLIDE, SWINGS, TENTS,
   TREES, VENDORS, VIEW_TURN, WALL_HIGH_M, wallPieces, type Disc, type Standing,
 } from './park-plan.js'; // prettier-ignore
 import type { TileGeometry } from './mesh.js';
@@ -25,11 +25,6 @@ const WHITE = 0xf1eee4;
 const CLOTHS: readonly number[] = Object.freeze([
   0xc8493a, 0x3b6ea5, 0xe5c04f, 0x4f8f6b, 0xe9e2d0, 0x9a5b8f, 0xd98148, 0x4a4f78,
 ]);
-const SHIRTS: readonly number[] = Object.freeze([
-  0xe9e4d8, 0x31507d, 0xd8574a, 0x2f3338, 0xe2b64c, 0x5e8f7a, 0xb06fa0, 0x86a7c4,
-]);
-const SKINS: readonly number[] = Object.freeze([0xf0c9a4, 0xc98f63, 0x8c5a3b, 0xe0ab80, 0x5f3d2a]);
-const HAIR: readonly number[] = Object.freeze([0x2a2018, 0x5b3a20, 0xb98b4a, 0x151515, 0x7a3b22]);
 const FUR: readonly number[] = Object.freeze([0xb9824a, 0x3a2f28, 0xe6dcc8, 0x6f5238]);
 const pick = (list: readonly number[], n: number): number => list[n % list.length] ?? WHITE;
 
@@ -289,10 +284,6 @@ export function* buildPark(place: Place): Generator<void, TileGeometry> {
     lay(near, [corner(-1.15, 0.5), corner(1.15, 0.5), corner(1.15, 0.3), corner(-1.15, 0.3)], 0.06, pick(CLOTHS, n + 3), SKIN.plain); // prettier-ignore
     const put = kit({ ...blanket, turn: facing });
     if (put === null) continue;
-    const people = 1 + (n % 3);
-    for (let k = 0; k < people; k += 1) {
-      sitter(put, (k - (people - 1) / 2) * 0.78, -0.25, n + k * 37, (k - (people - 1) / 2) * -0.35);
-    }
     if (n % 3 === 0) {
       // A cooler: the lid is what says so.
       put(1.45, 0, 0.1, 0.62, 0.34, 0.38, pick(CLOTHS, n >> 1));
@@ -351,39 +342,9 @@ export function* buildPark(place: Place): Generator<void, TileGeometry> {
     const put = kit({ u, v, turn: turn - TURN_RAD, seed });
     if (put === null) return;
     put(0, 0, 1.2, 1.9, 0.05, 1.5, pick(CLOTHS, n + 2));
-    sitter(put, n % 2 === 0 ? 0.3 : -0.35, 0.75, n + 11, 0);
   }
   for (const each of TENTS) tent(each);
   yield;
-
-  // The two with the frisbee, each with an arm out to the other. What flies is ./park-game.ts.
-  THROWERS.forEach(([u, v], n) => {
-    const [ou, ov] = THROWERS[1 - n] ?? [u, v];
-    const put = kit({ u, v, turn: Math.atan2(ou - u, ov - v), seed: 0 });
-    if (put === null) return;
-    const skin = pick(SKINS, n * 3 + 1);
-    for (const a of [-0.13, 0.13]) put(a, 0, a * 1.6, 0.17, 0.84, 0.2, pick(SHIRTS, n * 2 + 1));
-    put(0, 0.82, 0, 0.46, 0.6, 0.27, pick(SHIRTS, n * 2 + 2));
-    put(0, 1.46, 0.02, 0.22, 0.25, 0.23, skin);
-    put(0, 1.64, -0.02, 0.26, 0.12, 0.27, pick(HAIR, n + 1));
-    put(0.29, 1.2, 0.32, 0.11, 0.12, 0.72, skin);
-    put(-0.29, 0.84, -0.04, 0.11, 0.52, 0.13, skin, -0.2);
-  });
-
-  type Put = NonNullable<ReturnType<typeof kit>>;
-  /** Legs out in front, leaning back on nothing in particular. */
-  function sitter(put: Put, a: number, b: number, n: number, twist: number): void {
-    const shirt = pick(SHIRTS, n);
-    const skin = pick(SKINS, n >> 2);
-    const legs = pick(SHIRTS, n + 3);
-    put(a, 0.06, b, 0.42, 0.52, 0.26, shirt, twist);
-    put(a, 0.62, b + 0.02, 0.22, 0.25, 0.23, skin, twist);
-    put(a, 0.8, b - 0.03, 0.26, 0.12, 0.27, pick(HAIR, n >> 1), twist);
-    put(a - 0.11, 0.06, b + 0.5, 0.15, 0.16, 0.82, legs, twist);
-    put(a + 0.11, 0.06, b + 0.5, 0.15, 0.16, 0.82, legs, twist);
-    put(a - 0.27, 0.16, b + 0.12, 0.1, 0.38, 0.12, skin, twist);
-    put(a + 0.27, 0.16, b + 0.12, 0.1, 0.38, 0.12, skin, twist);
-  }
 
   for (const dog of DOGS) {
     const put = kit(dog);
@@ -404,20 +365,7 @@ export function* buildPark(place: Place): Generator<void, TileGeometry> {
     put(0, 0.42, 0, 1.8, 0.07, 0.44, WOOD);
     put(0, 0.62, -0.24, 1.8, 0.34, 0.06, WOOD);
     for (const a of [-0.75, 0.75]) put(a, -0.1, -0.05, 0.08, 0.94, 0.42, 0x2f3338);
-    if (bench.seed < 0.45) sitterOnBench(put, Math.floor(bench.seed * 997));
   }
-  function sitterOnBench(put: Put, n: number): void {
-    const skin = pick(SKINS, n >> 2);
-    const legs = pick(SHIRTS, n + 3);
-    put(0.3, 0.49, -0.04, 0.42, 0.56, 0.26, pick(SHIRTS, n));
-    put(0.3, 1.09, -0.02, 0.22, 0.25, 0.23, skin);
-    put(0.3, 1.27, -0.06, 0.26, 0.12, 0.27, pick(HAIR, n >> 1));
-    for (const a of [0.19, 0.41]) {
-      put(a, 0.49, 0.22, 0.15, 0.15, 0.46, legs);
-      put(a, 0.02, 0.4, 0.14, 0.5, 0.15, legs);
-    }
-  }
-
   for (const [n, cart] of VENDORS.entries()) {
     const put = kit(cart);
     if (put === null) continue;
@@ -427,11 +375,6 @@ export function* buildPark(place: Place): Generator<void, TileGeometry> {
     for (const a of [-0.6, 0.6]) put(a, 0, 0, 0.1, 0.5, 1, 0x26282b);
     for (const a of [-0.8, 0.8]) put(a, 1.1, 0, 0.06, 1.1, 0.06, STEEL);
     put(0, 2.2, 0, 2, 0.1, 1.3, pick(CLOTHS, n * 2 + 1));
-    // Whoever is selling, standing behind it.
-    put(0, 0, -0.9, 0.34, 0.86, 0.24, 0x37404f);
-    put(0, 0.86, -0.9, 0.44, 0.58, 0.27, pick(SHIRTS, n + 2));
-    put(0, 1.5, -0.88, 0.22, 0.25, 0.23, pick(SKINS, n + 1));
-    put(0, 1.68, -0.9, 0.3, 0.12, 0.3, WHITE);
   }
   yield;
 

@@ -17,7 +17,7 @@ import { toWorld } from './plan.js';
 export const ROUND_S = 7.2;
 const FLIGHT_S = 1.7;
 /** How long each of them holds it, waiting for the dog to come over. */
-const HELD_S = ROUND_S / 2 - FLIGHT_S;
+export const HELD_S = ROUND_S / 2 - FLIGHT_S;
 const HAND_M = 1.28;
 const LOB_M = 1.7;
 /** It hangs to one side on its way, as they do. */
