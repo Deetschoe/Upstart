@@ -20,6 +20,7 @@ import {
 import { PAINT } from '../freeway/paint.js';
 import { mindUndersides } from '../freeway/underside.js';
 import { PlaceBuilder, type Paint } from '../places/place-builder.js';
+import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building } from './scene.js';
 import { ball, meshOf, strut } from './shapes.js';
@@ -198,18 +199,19 @@ export function* bayBridge(host: WorldHost): Building<BayBridge> {
   yield;
   const built = b.finish();
   const mesh = meshOf(host, 'sight-bay-bridge', built.body, AT);
-  const forgetLook = mindUndersides(built.body);
+  const undersides = mindUndersides(built.body);
   let shown = 0;
   return {
     mesh,
     step(x, z, boost): void {
       mesh.visible = isBayBridgeNear(x, z);
+      if (mesh.visible) undersides.night(CITY_UNIFORMS.night.value);
       if (Math.abs(shown - boost) < 0.04) return;
       shown = boost;
       built.light(boost);
     },
     dispose(): void {
-      forgetLook();
+      undersides.dispose();
       built.body.dispose();
     },
   };

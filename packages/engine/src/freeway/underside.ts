@@ -4,11 +4,18 @@ import { Vector3, type BufferGeometry } from 'three';
 
 import { pictureLook } from '../ui/picture-look.js';
 
+type Tint = readonly [r: number, g: number, b: number];
+
 /**
  * The printed look has only the violet of the shade for a ceiling, and nothing of the light that the
  * ground throws up at it. So there the paint of one is greener than it should look, as in the parks.
  */
-const FROM_BELOW = Object.freeze([1.2, 2.2, 0.95] as const);
+const BY_DAY: Tint = Object.freeze([1.2, 2.2, 0.95]);
+/** At night the shade is dark blue, and only lamps throw anything up. */
+const BY_NIGHT: Tint = Object.freeze([0.6, 0.78, 0.92]);
+const AS_IT_IS: Tint = Object.freeze([1, 1, 1]);
+/** It is painted again when the night has moved on by this much. */
+const NIGHT_STEP = 0.05;
 
 /** Corners of faces that look down, each with how much it does, `0`–`1`. No two faces share one. */
 export type Ceilings = ReadonlyMap<number, number>;
@@ -30,32 +37,57 @@ export function ceilingsOf(geometry: BufferGeometry): Ceilings {
   return found;
 }
 
+/** What the paint of a ceiling is multiplied by in this look, at this time of the day. */
+export function tintOf(isPrinted: boolean, night: number): Tint {
+  if (!isPrinted) return AS_IT_IS;
+  const mix = (n: 0 | 1 | 2): number => BY_DAY[n] + (BY_NIGHT[n] - BY_DAY[n]) * night;
+  return [mix(0), mix(1), mix(2)];
+}
+
+/** `was` is the tint that is on it already. */
 export function paintCeilings(
   colours: ReturnType<BufferGeometry['getAttribute']>,
   first: number,
   corners: Ceilings,
-  sign: 1 | -1,
+  tint: Tint,
+  was: Tint = AS_IT_IS,
 ): void {
-  const [r, g, b] = FROM_BELOW;
+  if (tint === was) return;
+  const [r, g, b] = [tint[0] / was[0], tint[1] / was[1], tint[2] / was[2]];
   for (const [corner, down] of corners) {
     const i = first + corner;
-    const by = down * sign;
-    colours.setXYZ(i, colours.getX(i) * r ** by, colours.getY(i) * g ** by, colours.getZ(i) * b ** by); // prettier-ignore
+    colours.setXYZ(i, colours.getX(i) * r ** down, colours.getY(i) * g ** down, colours.getZ(i) * b ** down); // prettier-ignore
   }
 }
 
-/** Keeps the undersides of something that is one mesh right in either look. Gives back the end of it. */
-export function mindUndersides(geometry: BufferGeometry): () => void {
+export interface Undersides {
+  /** How much of the night there is, `0`–`1`. */
+  night(night: number): void;
+  dispose(): void;
+}
+
+/** Keeps the undersides of something that is one mesh right in either look, by day and by night. */
+export function mindUndersides(geometry: BufferGeometry): Undersides {
   const look = pictureLook();
   const ceilings = ceilingsOf(geometry);
-  let isPrinted = false;
-  const obey = (): void => {
-    if (isPrinted === (look.name === 'print')) return;
-    isPrinted = !isPrinted;
+  let was = AS_IT_IS;
+  let nightNow = 0;
+  const paint = (): void => {
+    const tint = tintOf(look.name === 'print', nightNow);
+    if (tint.every((value, n) => value === was[n])) return;
     const colours = geometry.getAttribute('color');
-    paintCeilings(colours, 0, ceilings, isPrinted ? 1 : -1);
+    paintCeilings(colours, 0, ceilings, tint, was);
     colours.needsUpdate = true;
+    was = tint;
   };
-  obey();
-  return look.onChange(obey);
+  paint();
+  const forget = look.onChange(paint);
+  return {
+    night(night): void {
+      if (night === nightNow || (Math.abs(night - nightNow) < NIGHT_STEP && night > 0 && night < 1)) return; // prettier-ignore
+      nightNow = night;
+      paint();
+    },
+    dispose: forget,
+  };
 }

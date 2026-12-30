@@ -11,7 +11,7 @@ import { Steel, type Point, type SteelWork } from '../bridge/steel.js';
 import { SPANS, farSpan, nearSpan, type Span } from './deck.js';
 import { signsOf } from './signs.js';
 import { Paper, createSheet } from './sheet.js';
-import { ceilingsOf, paintCeilings, type Ceilings } from './underside.js';
+import { ceilingsOf, mindUndersides, paintCeilings, tintOf, type Ceilings } from './underside.js';
 import { underSpan } from './under.js';
 
 /** The buffers count from here, or a float would not do for a line on the deck. */
@@ -109,22 +109,15 @@ export function* layFreeways(paint: Material): Generator<void, Spans, void> {
   }
 
   const look = pictureLook();
-  const above = ceilingsOf(far.geometry);
-  let isPrinted = false;
-  const obey = (): void => {
-    if (isPrinted === (look.name === 'print')) return;
-    isPrinted = !isPrinted;
-    const colours = far.geometry.getAttribute('color');
-    paintCeilings(colours, 0, above, isPrinted ? 1 : -1);
-    colours.needsUpdate = true;
+  const above = mindUndersides(far.geometry);
+  const forget = look.onChange(() => {
     for (const piece of pieces) piece.litBy = -1;
-  };
-  obey();
-  const forget = look.onChange(obey);
+  });
 
   let job: Generator<void, Made, void> | null = null;
   let mine: Piece | null = null;
   let glowNow = 0;
+  let nightNow = 0;
   let turn = 0;
 
   function nextToBuild(x: number, z: number): Piece | null {
@@ -172,7 +165,7 @@ export function* layFreeways(paint: Material): Generator<void, Spans, void> {
     const from = work.geometry.getAttribute('color').array;
     const to = near.geometry.getAttribute('color');
     to.array.set(from, first * to.itemSize);
-    if (isPrinted) paintCeilings(to, first, piece.ceilings, 1);
+    paintCeilings(to, first, piece.ceilings, tintOf(look.name === 'print', nightNow));
     if ('addUpdateRange' in to) to.addUpdateRange(first * to.itemSize, from.length);
     to.needsUpdate = true;
   }
@@ -222,7 +215,10 @@ export function* layFreeways(paint: Material): Generator<void, Spans, void> {
     },
     light(glow, night): void {
       sheet.night(night);
-      if (Math.abs(glow - glowNow) > LIGHT_STEP || (glow === 0) !== (glowNow === 0)) glowNow = glow;
+      above.night(night);
+      if (Math.abs(glow - glowNow) > LIGHT_STEP || (glow === 0) !== (glowNow === 0)) {
+        [glowNow, nightNow] = [glow, night];
+      }
       for (const wanted of [true, false]) {
         for (let n = 0; n < pieces.length; n += 1) {
           const piece = pieces[(turn + n) % pieces.length];
@@ -236,6 +232,7 @@ export function* layFreeways(paint: Material): Generator<void, Spans, void> {
     },
     dispose(): void {
       forget();
+      above.dispose();
       sheet.dispose();
     },
   };
