@@ -15,11 +15,12 @@ import type { FocusTarget, WorldFrame, WorldHost, WorldLayer } from '../runtime/
 import { playSound } from '../sights/sounds.js';
 import { reportCrime, reportOfficers } from '../wanted/bus.js';
 import type { Blocker } from '../world/blockers.js';
-import { createCrowd, type Crowd, type Scenery } from './body.js';
-import { createBubbles } from './bubbles.js';
+import { createCrowd, MOST_BODIES, type Crowd, type Scenery } from './body.js';
+import { createBubbles, type Mouth } from './bubbles.js';
 import type { PersonId } from './cast-ids.js';
 import { personById } from './cast.js';
 import { createDialoguePanel } from './dialogue-panel.js';
+import type { Extra } from './extras.js';
 import { isHidden, pickFocus } from './focus.js';
 import { fadeAnnoyance, replyTo, soundOf, type Answer, type Tone } from './greeting.js';
 import { FACE } from './honk.js';
@@ -34,6 +35,7 @@ import {
   reportPedestrians,
   reportPunchable,
 } from './presence.js';
+import { createStepIn } from './step-in.js';
 import { createStreetLife, type StreetView } from './street-life.js';
 import { createMemory, startTalk, type Injury } from './talk.js';
 import { isFloored, type Walker } from './walker.js';
@@ -147,10 +149,28 @@ export function createPeople(host: WorldHost): WorldLayer {
   };
   window.addEventListener('resize', measure);
 
+  /** Over the head of a figure that nobody stands in for. */
+  const figures = new WeakMap<Extra, Mouth>();
+  const mouthOf = (who: Walker): Mouth | null => {
+    const { extra } = who;
+    if (extra?.keepsFigure !== true) return crowd?.bodyOf(who) ?? null;
+    let mouth = figures.get(extra);
+    if (mouth === undefined) {
+      mouth = {
+        get visible() {
+          return extra.isShown;
+        },
+        headAt: (out) => out.set(extra.x, extra.y + 1.95 * extra.size, extra.z),
+      };
+      figures.set(extra, mouth);
+    }
+    return mouth;
+  };
+
   const any = (list: readonly string[]): string => list[Math.floor(random() * list.length)] ?? '';
 
   const say = (who: Walker, text: string, loud = false): void => {
-    const mouth = crowd?.bodyOf(who);
+    const mouth = mouthOf(who);
     // Out of sight there is nobody to hang it on, and nobody shouts from behind a wall.
     if (text !== '' && mouth?.visible === true) {
       bubbles.say(mouth, text, loud);
@@ -179,7 +199,7 @@ export function createPeople(host: WorldHost): WorldLayer {
       if (speedMps > 6) mixer.cue('tumble', { at: who, delayS: 0.12 });
       haptics.crash(3 + speedMps * 0.45);
       // Whatever they were in the middle of saying, they are not any more.
-      const mouth = crowd?.bodyOf(who);
+      const mouth = mouthOf(who);
       if (mouth != null) bubbles.hush(mouth);
       voices.hush(who);
       resent(who, by);
@@ -227,6 +247,10 @@ export function createPeople(host: WorldHost): WorldLayer {
     isThere: (who) => life.walkers.includes(who),
   });
 
+  const stepIn = createStepIn(life, MOST_BODIES);
+  /** Some keep the figure they are, for what they have on: they only talk. */
+  const hasBody = (who: Walker): boolean => who.extra?.keepsFigure !== true && life.isAbout(who);
+
   const view: StreetView = {
     world: 'mission',
     x: 0,
@@ -250,7 +274,7 @@ export function createPeople(host: WorldHost): WorldLayer {
     Math.hypot(x - playerX, z - playerZ) < 40 && host.room?.()?.floorAt(x, z) !== null;
 
   const isSpeaking = (who: Walker): boolean => {
-    const mouth = crowd?.bodyOf(who);
+    const mouth = mouthOf(who);
     return mouth != null && bubbles.isTalking(mouth);
   };
   let scenery: { -readonly [Key in keyof Scenery]: Scenery[Key] } | null = null;
@@ -329,7 +353,7 @@ export function createPeople(host: WorldHost): WorldLayer {
   };
 
   const canBeSeen = (who: Walker): boolean =>
-    crowd?.bodyOf(who)?.visible === true && !isHidden(focusView, who, life.wallsRound(who));
+    mouthOf(who)?.visible === true && !isHidden(focusView, who, life.wallsRound(who));
 
   function* focusable(): Iterable<Walker> {
     for (const who of life.walkers) {
@@ -379,7 +403,7 @@ export function createPeople(host: WorldHost): WorldLayer {
     if (answering?.who === walker) answering = null;
     if (walker !== null) {
       if (stopped === walker) stopped = null;
-      const mouth = crowd?.bodyOf(walker);
+      const mouth = mouthOf(walker);
       if (mouth != null) bubbles.hush(mouth);
       life.startTalk(walker);
     }
@@ -450,7 +474,7 @@ export function createPeople(host: WorldHost): WorldLayer {
       const cross = person !== null && memory.of(person.id).grudge !== null;
       if (cross || isSpeaking(who)) continue;
       const apart = Math.hypot(who.x - playerX, who.z - playerZ);
-      if (apart > WAVE_M || crowd?.bodyOf(who)?.visible !== true) continue;
+      if (apart > WAVE_M || mouthOf(who)?.visible !== true) continue;
       if (person?.serves === true) {
         if (apart > STAFF_GREET_M || staffS > 0) continue;
         staffS = 5;
@@ -475,7 +499,7 @@ export function createPeople(host: WorldHost): WorldLayer {
       who.greetCoolS = 80;
       who.waveS = 1.7;
       waveS = 9;
-      crowd.setExpression(who, 'happy', 2.4);
+      crowd?.setExpression(who, 'happy', 2.4);
       return;
     }
   };
@@ -519,6 +543,7 @@ export function createPeople(host: WorldHost): WorldLayer {
       // Nobody is hit in the middle of a sentence. The clock on their temper runs on.
       view.held = frame.held || panel.open;
       view.inRoom = (host.room?.() ?? null) === null ? null : inRoom;
+      stepIn.update(deltaS, view);
       life.update(deltaS, view);
       standing.length = 0;
       for (const who of life.walkers) {
@@ -574,7 +599,9 @@ export function createPeople(host: WorldHost): WorldLayer {
         scenery.playerZ = playerZ;
         scenery.talkEnergy = panel.speaking ? 1 : 0;
         scenery.talkCross = panel.cross;
-        crowd.update(deltaS, frame.elapsedS, life.walkers, life.isAbout, scenery, kit);
+        crowd.update(deltaS, frame.elapsedS, life.walkers, hasBody, scenery, kit);
+        const { bodyOf } = crowd;
+        stepIn.settle(bodyOf);
       }
       bubbles.update(deltaS, camera, width, height);
       voices.update(deltaS, {
@@ -621,7 +648,7 @@ export function createPeople(host: WorldHost): WorldLayer {
       focusView.headingRad = headingRad;
       focused = pickFocus(focusView, focusable(), focused);
       if (focused === null) return null;
-      crowd?.bodyOf(focused)?.headAt(overHead);
+      mouthOf(focused)?.headAt(overHead);
       focusTarget.name = focused.staged?.name ?? focused.person?.name ?? null;
       focusTarget.x = focused.x;
       focusTarget.y = overHead.y;
@@ -685,6 +712,8 @@ export function createPeople(host: WorldHost): WorldLayer {
       for (const who of life.walkers) {
         if ((who.spot === null && !isFighting(who)) || who.tumble !== null || !life.isAbout(who))
           continue;
+        // Whoever comes along steps aside, as the figure under them does.
+        if ((who.extra?.mps ?? 0) > 0 && who.isInPlace) continue;
         if (Math.hypot(who.x - x, who.z - z) > radiusM) continue;
         let box = boxes.get(who);
         if (box === undefined) {
@@ -718,6 +747,7 @@ export function createPeople(host: WorldHost): WorldLayer {
       reportPunchable([]);
       reportGrievances(null);
       reportOfficers(null);
+      stepIn.dispose();
       life.clear();
       undress();
     },

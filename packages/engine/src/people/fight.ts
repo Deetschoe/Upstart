@@ -138,7 +138,16 @@ export function isFighting(who: Walker): boolean {
 
 /** Whoever the story, a shop or a room needs. They complain, and they stay on their feet. */
 export function isProtected(who: Walker): boolean {
-  return who.staged !== null || who.person?.serves === true || who.spot?.y !== undefined;
+  return (
+    who.staged !== null ||
+    who.person?.serves === true ||
+    who.spot?.y !== undefined ||
+    // There is nowhere to go from a pedal boat, and nobody hits a child. A bare
+    // figure cannot fall.
+    who.extra?.doing === 'row' ||
+    who.extra?.isChild === true ||
+    who.extra?.keepsFigure === true
+  );
 }
 
 export interface Prey {

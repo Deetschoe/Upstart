@@ -92,6 +92,7 @@ export function* beachPart(host: WorldHost, scene: Scene): Building<CoastPart> {
       troupe.mesh.visible = now.z > PEOPLE_Z;
       troupe.mesh.castShadow = now.z > SHADOWS_Z;
       if (troupe.mesh.visible) troupe.step(now);
+      else troupe.rest();
       grass.mesh.visible = now.z > GRASS_Z;
       if (grass.mesh.visible) grass.step(now.z);
       pieces.near(now.z, isUp);

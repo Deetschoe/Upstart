@@ -37,6 +37,8 @@ export interface Puppets {
   /** Works one out as it now stands, or takes it out of sight. */
   pose(index: number): void;
   hide(index: number): void;
+  /** Leaves some of its parts undrawn: whoever sat there is somebody else for now. */
+  without(index: number, first: number, count: number, isOut: boolean): void;
   /** After the last of a frame. */
   send(): void;
   dispose(): void;
@@ -45,6 +47,10 @@ export interface Puppets {
 interface Stretch {
   readonly from: number;
   readonly to: number;
+  /** Its triangles, by the corners in the index. */
+  readonly indexFrom: number;
+  readonly indexTo: number;
+  isOut: boolean;
   readonly joint: readonly [number, number, number];
 }
 
@@ -65,6 +71,7 @@ export function createPuppets(host: WorldHost, name: string, bodies: readonly Bo
     let corner = 0;
     ends.forEach((end, part) => {
       const from = flat.length / 3;
+      const indexFrom = index.length;
       const seen = new Map<string, number>();
       for (; corner < end; corner += 1) {
         const at = [position.getX(corner), position.getY(corner), position.getZ(corner)];
@@ -79,7 +86,14 @@ export function createPuppets(host: WorldHost, name: string, bodies: readonly Bo
         }
         index.push(slot);
       }
-      mine.push({ from, to: flat.length / 3, joint: body.joints[part] ?? [0, 0, 0] });
+      mine.push({
+        from,
+        to: flat.length / 3,
+        indexFrom,
+        indexTo: index.length,
+        isOut: false,
+        joint: body.joints[part] ?? [0, 0, 0],
+      });
     });
     made.dispose();
     stretches.push(mine);
@@ -105,7 +119,12 @@ export function createPuppets(host: WorldHost, name: string, bodies: readonly Bo
     new BufferAttribute(new Int8Array(flat.length).fill(73), 3, true),
   );
   geometry.setAttribute('color', new BufferAttribute(new Float32Array(colours), 3));
-  geometry.setIndex(index);
+  // Only those in the picture are drawn: the rest would cost as much as if they were.
+  const every = flat.length / 3 > 65535 ? new Uint32Array(index) : new Uint16Array(index);
+  const drawn = new BufferAttribute(every.slice(), 1);
+  drawn.setUsage(DynamicDrawUsage);
+  geometry.setIndex(drawn);
+  geometry.setDrawRange(0, 0);
   const mesh = new Mesh(geometry, host.materials.get('interiors'));
   mesh.name = `park-${name}`;
   mesh.frustumCulled = false;
@@ -113,8 +132,23 @@ export function createPuppets(host: WorldHost, name: string, bodies: readonly Bo
   mesh.receiveShadow = true;
   const shown = new Uint8Array(all.length);
   let isStale = true;
+  let isRecast = true;
   // Near its middle, so that no number in it is a large one.
   let [baseX, baseZ] = [0, 0];
+
+  function recast(): void {
+    let to = 0;
+    stretches.forEach((parts, i) => {
+      if (shown[i] !== 1) return;
+      for (const { indexFrom, indexTo, isOut } of parts) {
+        if (isOut) continue;
+        drawn.array.set(every.subarray(indexFrom, indexTo), to);
+        to += indexTo - indexFrom;
+      }
+    });
+    geometry.setDrawRange(0, to);
+    drawn.needsUpdate = true;
+  }
 
   return {
     mesh,
@@ -159,20 +193,25 @@ export function createPuppets(host: WorldHost, name: string, bodies: readonly Bo
           to[k + 2] = oz - x4 * sy + z3 * cy;
         }
       }
+      if (shown[i] !== 1) isRecast = true;
       shown[i] = 1;
       isStale = true;
     },
     hide(i): void {
       if (shown[i] !== 1) return;
       shown[i] = 0;
-      const parts = stretches[i];
-      if (parts === undefined) return;
-      const [first, last] = [parts[0]!.from, parts[parts.length - 1]!.to];
-      // All in one point, a long way down.
-      for (let k = first * 3; k < last * 3; k += 1) position.array[k] = k % 3 === 1 ? -400 : 0;
-      isStale = true;
+      isRecast = true;
+    },
+    without(i, first, count, isOut): void {
+      for (const part of stretches[i]?.slice(first, first + count) ?? []) {
+        if (part.isOut === isOut) continue;
+        part.isOut = isOut;
+        isRecast = true;
+      }
     },
     send(): void {
+      if (isRecast) recast();
+      isRecast = false;
       if (!isStale) return;
       isStale = false;
       position.needsUpdate = true;

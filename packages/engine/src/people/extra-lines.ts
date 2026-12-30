@@ -1,0 +1,178 @@
+/**
+ * What the people of a park, a pier or a beach say when somebody stops for them: a line about what
+ * they are doing if there is one, or about where they are doing it. One line each, in a bubble,
+ * and then back to it. The rest they share with every other stranger (`chatter.ts`).
+ */
+
+import { STRANGER_VOICE } from './chatter.js';
+import type { Extra, ExtraDoing, ExtraPlace } from './extras.js';
+import type { ReactionVoice } from './walker.js';
+
+type Lines = readonly string[];
+
+const PLACE: Readonly<Record<ExtraPlace, Lines>> = Object.freeze({
+  park: [
+    'I came to clear my head. There was more in there than I thought.',
+    'This park is bigger than the other one. We do not say which.',
+    'It was all sand once. Now it is all strollers.',
+    'I have been looking for the exit since Tuesday. No rush.',
+  ],
+  lake: [
+    'The heron is on that branch. It has been thinking since nine.',
+    'They changed the name of the lake. The ducks took it well.',
+    'Once round is a mile. Twice round is showing off.',
+    'That turtle and I have an understanding.',
+  ],
+  bison: [
+    'One of them moved. You missed it.',
+    'They have been here since 1891. Rent controlled.',
+    'I waved. He blinked. Best date this year.',
+    'That one looks like my manager. Same schedule, too.',
+  ],
+  rink: [
+    'Church of eight wheels. All are welcome, few can stop.',
+    'The trick is to fall like you meant it.',
+    'My knees filed a complaint. I skated over it.',
+    'Bring wheels. Or a helmet and a dream.',
+  ],
+  hill: [
+    'I only came for one song. That was in April.',
+    'The drums start by themselves. Nobody has ever been first.',
+    'I left my shoes here in 1998. Still looking.',
+    'You have a very corduroy energy.',
+  ],
+  garden: [
+    'That flower smells like a gym bag. People queue for it.',
+    'I whispered at a fern. It is doing better.',
+    'You are supposed to be calm in here. I am being VERY calm.',
+    'I paid for the tea. The silence was included.',
+  ],
+  museum: [
+    'I liked the gift shop. Very moving.',
+    'The tower leans on purpose. So do I.',
+    'My favourite is the bench. Nobody ever paints the bench.',
+    'I read every sign. Ask me about moss.',
+  ],
+  dolores: [
+    'We got here at nine for this square of grass. It has been appraised.',
+    'The view is free. The blanket was forty dollars.',
+    'Someone here is on a sabbatical. Everyone, I think.',
+    'Do not sit down there. That is where the sprinklers live.',
+  ],
+  alamo: [
+    'Seven sisters, one mortgage each. Several mortgages.',
+    'Everybody faces that way. The other way has a tree.',
+    'I came for one picture. This is number four hundred.',
+    'Yes, those houses. No, nobody is home. Yes, I asked.',
+  ],
+  beach: [
+    'It is a beach. Nobody said anything about warm.',
+    'I brought sunscreen. I also brought a second coat.',
+    'There is sand in my sandwich. It is called a sandwich.',
+    'The next stop that way is Japan. Pack a snack.',
+  ],
+  baths: [
+    'Seven pools and I chose the cold one.',
+    'They say it is the largest in the world. They say it on every wall.',
+    'I rented this suit. So did ten thousand others.',
+    'It is wool. It drinks more than I do.',
+    'Five cents for the train out here. Robbery.',
+    'What are you wearing? Is that a costume?',
+  ],
+  pier: [
+    'I came for the sea lions. I stayed because I cannot find the car.',
+    'The big one barks at noon. He has an agent.',
+    'I have bought four sweatshirts here. It was four times cold.',
+    'Everything is chowder now. My hat is chowder.',
+  ],
+  fort: [
+    'Soldiers left from here. Now there is a very good beet salad.',
+    'The wind is free. Take some.',
+    'I sail. Well. I stand near boats.',
+  ],
+  shore: [
+    'Is the bridge out? No? Give it ten minutes.',
+    'It is behind that cloud. Trust me, it is orange.',
+    'The dog swam. I am the one who is wet.',
+    'Karl is late today. Lovely while it lasts.',
+  ],
+});
+
+const DOING: Readonly<Partial<Record<ExtraDoing, Lines>>> = Object.freeze({
+  walk: ['Nine thousand steps. My couch does not believe me.', 'Just a walk. A walk with goals.'],
+  jog: [
+    'Cannot. Stop. My watch. Is watching.',
+    "I'm not fast, I'm consistent. Consistently not fast.",
+    'Talk. Later. Breathing. Now.',
+  ],
+  skate: [
+    'I know how to start. Ask me about stopping. No, do not.',
+    'Low knees, high hopes!',
+    'If I stop, I fall. So hi, and bye!',
+  ],
+  ride: [
+    'On your left! Sorry. Force of habit.',
+    'It has twenty-one gears. I have met two.',
+    'All downhill from here. I checked. It is not.',
+  ],
+  sit: ['This bench is taken. By joy. Sit anyway.', 'I am resting. Between two other rests.'],
+  lounge: [
+    'I would get up, but then who would be lying here?',
+    'This is the good half of the blanket.',
+    'Cheese? It has been in the sun, like us.',
+  ],
+  lie: [
+    'That cloud looks like a pitch deck.',
+    'You are standing in my vitamin D.',
+    'I am not asleep. I am reviewing the sky.',
+  ],
+  drum: [
+    'It is in seven. Or we are lost. It is one of those.',
+    'Do not clap. Every time someone claps, we speed up.',
+  ],
+  dance: ['Nobody taught me this!', 'There are no steps. That is the first step.'],
+  play: ['We take requests. We do not play them.', 'I practise at home. The neighbours moved.'],
+  juggle: [
+    'Three is a hobby. Four is a cry for help.',
+    'Do not look at me. Look at the pins. Do not look at the pins.',
+  ],
+  throw: ['Go long! No, longer. The other long.', 'It is all in the wrist. Mine is on order.'],
+  'tai-chi': [
+    'Slowly. More slowly. You are doing it already.',
+    'I am parting the wild horse. It takes a while.',
+    'Breathe in. Hold the fog. Breathe out.',
+  ],
+  row: [
+    'We have been round four times. Nobody told us how to park it.',
+    'He steers, I apologise.',
+    'It has pedals! It is a bicycle that gave up.',
+  ],
+  serve: ['Next! Oh. You are the whole line.', 'Cash, card or a good story.'],
+  kite: ['It is not stuck. It is resting up there.', 'I am not flying it. We are negotiating.'],
+  fire: ['Smoke follows whoever forgot the marshmallows.', 'Pull up some sand. Mind the hot sand.'],
+  swim: ['Water is fine! I can no longer feel it.', 'That was a wave. You should have seen it.'],
+});
+
+const CHILD: Lines = Object.freeze([
+  'I can run faster than you. Watch. No, watch.',
+  'My ice cream fell. The bird has it now. We are friends.',
+  'Are you a grown-up or just tall?',
+]);
+
+const SEATED = Object.freeze({
+  bumped: ['I am SITTING here!', 'Mind the blanket!', 'That was my sandwich hand.'],
+  missed: ['This is a PARK!', 'Not on the GRASS!', 'I was lying DOWN!'],
+});
+const ROLLING = Object.freeze({
+  bumped: ['I have no brakes, friend!', 'Wheels! These are WHEELS!'],
+});
+
+export function extraVoice({ place, doing, isChild, isSeated }: Extra): ReactionVoice {
+  const rolling = doing === 'skate' || doing === 'ride';
+  return {
+    ...STRANGER_VOICE,
+    ...(isSeated ? SEATED : rolling ? ROLLING : {}),
+    // In 1896 nobody has a couch that counts his steps.
+    again: isChild ? CHILD : [...(place === 'baths' ? [] : (DOING[doing] ?? [])), ...PLACE[place]],
+  };
+}

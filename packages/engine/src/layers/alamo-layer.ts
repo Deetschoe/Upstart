@@ -6,12 +6,15 @@
  * the ears and the button have of it.
  */
 
+import { Vector3 } from 'three';
+
 import { onPlot } from '../alamo/plots.js';
 import { Doorbell } from '../alamo/doorbell.js';
-import { FLIGHTS, parkBlockers } from '../alamo/park-plan.js';
+import { FLIGHTS, GROUPS, parkBlockers, seatsOf, seedOf, turnOf } from '../alamo/park-plan.js';
 import { type Steps, stepAt, stepsOf } from '../alamo/park-steps.js';
 import { MANSION_ID, Stoops } from '../alamo/stoops.js';
 import type { StagedPerson, WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
+import { createCompany, type Company } from '../wharf/sitters.js';
 import type { Blocker } from '../world/blockers.js';
 
 /** The top of the hill, and from how far off the neighbourhood is somebody's business. */
@@ -34,6 +37,7 @@ const REGULARS: readonly StagedPerson[] = Object.freeze([
   { id: 'optimist', at: { x: -1242, z: 317.8, headingRad: 1.9 } },
   { id: 'dogWalker', at: { x: -1397, z: 291, headingRad: -1.1 } },
 ]);
+const COMPANY = 'alamo-company';
 const NOBODY: readonly StagedPerson[] = Object.freeze([]);
 
 export function createAlamoLayer(host: WorldHost): WorldLayer {
@@ -44,7 +48,10 @@ export function createAlamoLayer(host: WorldHost): WorldLayer {
   let steps: readonly Steps[] = [];
   let furnishings: readonly Blocker[] = [];
   let isLaid = false;
+  /** Those who sit in the grass. */
+  let company: Company | null = null;
   let isHere = false;
+  const ahead = new Vector3();
   let isAtBell = false;
 
   const isNear = (x: number, z: number, radiusM: number): boolean =>
@@ -56,6 +63,19 @@ export function createAlamoLayer(host: WorldHost): WorldLayer {
     furnishings = parkBlockers(groundAt);
     steps = laid;
     isLaid = true;
+    const seats = GROUPS.flatMap((group) =>
+      seatsOf(group).map(([x, z], i) => ({
+        x,
+        z,
+        y: groundAt(x, z),
+        yaw: turnOf(group, i),
+        doing: 'lounge' as const,
+        seatM: 0.12,
+        beat: (seedOf(group) + i * 7) % 19,
+      })),
+    );
+    company = createCompany(host, COMPANY, 'alamo', seats);
+    host.budget.addMergedStatic(COMPANY, company.mesh, 'whoever sits in the grass of Alamo Square');
   }
 
   /** On the landing of the mansion, or a step below it. */
@@ -79,9 +99,15 @@ export function createAlamoLayer(host: WorldHost): WorldLayer {
         isAtBell = false;
         bell.darken();
         host.stage('alamo', NOBODY);
+        if (company !== null) company.mesh.visible = false;
         return;
       }
       if (!isLaid) lay();
+      if (company !== null) {
+        frame.camera.getWorldDirection(ahead);
+        company.mesh.visible = true;
+        company.step({ elapsedS: frame.elapsedS, eye: frame.camera.position, ahead });
+      }
       const isOut = (host.room?.() ?? null) === null;
       host.stage(
         'alamo',
@@ -137,6 +163,9 @@ export function createAlamoLayer(host: WorldHost): WorldLayer {
 
     dispose(): void {
       bell.darken();
+      if (company !== null) host.budget.remove(COMPANY);
+      company?.dispose();
+      company = null;
     },
   };
 }

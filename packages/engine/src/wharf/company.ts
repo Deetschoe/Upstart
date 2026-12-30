@@ -65,11 +65,7 @@ function onlookers(): Role[] {
     if (Math.abs(z - 268) < 2.4) continue;
     out.push({ doing: 'rail', path: [[LOOKOUT.x - 0.35, z]], yaw: WEST, isChild: i % 5 === 3 });
   }
-  for (const [dx, z] of [
-    [1.5, 251.4],
-    [1.4, 261.8],
-    [1.6, 281.2],
-  ] as const)
+  for (const [dx, z] of [[1.4, 261.8]] as const)
     out.push({ doing: 'rail', path: [[LOOKOUT.x - dx, z]], yaw: WEST - 0.1 });
   return out;
 }
@@ -92,14 +88,11 @@ function audience(): Role[] {
 const SHOPPERS: readonly (readonly [x: number, z: number, isChild?: true])[] = Object.freeze([
   [-20.8, 103.2],
   [-20.6, 104.4, true],
-  [-32.9, 109.6],
   [-20.4, 133.4],
-  [-33.1, 137.2],
   [-20.5, 157.6],
   [-20.7, 158.7],
   [-32.8, 171.4],
   [-33, 172.6, true],
-  [-33.1, 214.2],
 ] as const);
 
 const WALKS: readonly (readonly Spot2[])[] = Object.freeze([
@@ -178,13 +171,14 @@ export const PIER_ROLES: readonly Role[] = Object.freeze([
   ...audience(),
   ...WALKS.flatMap((path, i): Role[] => [
     { doing: 'stroll', path, yaw: 0 },
-    ...(i % 3 === 0
+    // One of them has a child along.
+    ...(i === 3
       ? [
           {
             doing: 'stroll',
             path: path.map(([x, z]): Spot2 => [x + 0.8, z + 0.3]),
             yaw: 0,
-            isChild: i === 3,
+            isChild: true,
           } as const,
         ]
       : []),

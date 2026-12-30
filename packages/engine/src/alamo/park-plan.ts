@@ -177,6 +177,12 @@ export function seatsOf({ x, z, turn, people }: Group): readonly Place[] {
   return spots.slice(0, people).map(([u, w]) => beside([x, z], turn, u, w));
 }
 
+export const seedOf = ({ x, z }: Group): number => Math.round(Math.abs(x * 7 + z * 13));
+
+/** No two of them look exactly the same way. */
+export const turnOf = (group: Group, i: number): number =>
+  group.turn + ((seedOf(group) + i * 5) % 7) * 0.09 - 0.27;
+
 /** What the feet, a car and the camera run into. Heights as `groundAt` has them. */
 export function parkBlockers(groundAt: (x: number, z: number) => number): readonly Blocker[] {
   const out: Blocker[] = [];

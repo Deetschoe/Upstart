@@ -166,6 +166,11 @@ never imports the runtime, and the runtime never learns what a layer is about.
   the screen. `world/waypoint.ts` draws both, so a layer never draws an arrow of its own.
 - The police need the streets of one layer and the people of another. `wanted/bus.ts` is where each says
   what it has and what was done; no layer imports another for it.
+- A place with simple figures (`park/folk.ts`, `park/boats.ts`, `wharf/crowd.ts`, `wharf/sitters.ts`,
+  `coast/troupe.ts`) puts them up in `people/extras.ts`: where each is, what it wears and how its limbs
+  are. The people layer gives the nearest a walker and a body and marks the figure `isPlayed`, and its
+  owner stops drawing it. `isHeld` stops its clock while somebody talks. A new place needs no more than
+  `createExtra` for each figure and `offerExtras` for all of them.
 - `host.stage(owner, people)` asks for people from the cast in particular places. When two owners
   want the same person, the story gets them.
   A layer may also say where the player's `hands` are this frame, for something the clips know nothing

@@ -14,6 +14,10 @@ import type { PersonId } from './cast-ids.js';
 import { CAST, personById } from './cast.js';
 import { OVERHEARD } from './chatter.js';
 import { dodgeSide, isStruck, type Ride } from './danger.js';
+import { extraVoice } from './extra-lines.js';
+import { lookOf } from './extra-look.js';
+import { isBound } from './extra-pose.js';
+import type { Extra } from './extras.js';
 import { createBrawl, isCommitted, isFighting, isProtected, isTimid } from './fight.js';
 import { createHeeds, type Heard } from './heed.js';
 import { leftCars, type LeftCar, type Passing } from './presence.js';
@@ -90,6 +94,8 @@ export interface StreetLife {
   eject(x: number, z: number, headingRad: number, look?: CharacterLook): Walker;
   /** Puts an officer on the street. They stand where they are until their duty says otherwise. */
   deploy(x: number, z: number, headingRad: number, look: CharacterLook): Walker;
+  /** Puts somebody in the place of a simple figure, to do as it does. */
+  enlist(extra: Extra): Walker;
   /** Takes one off it again. */
   recall(who: Walker): void;
   /** Who is after the player just now. */
@@ -156,6 +162,8 @@ const LOST_S = 6;
 /** Somebody being led is put back with whoever leads them once they are this far behind. */
 const LEFT_BEHIND_M = 12;
 const LOST_IN_SIGHT_S = 15;
+/** From here it is one step and down. */
+const SEAT_IN_REACH_M = 1.3;
 /** The clip starts now and the fist arrives this much later, with the sound of it. */
 export const BLOW_LANDS_S = 0.3;
 const PUNCH_M = 1.55;
@@ -628,7 +636,7 @@ export function createStreetLife(
     let ambient = countAmbient();
     for (let index = walkers.length - 1; index >= 0; index -= 1) {
       const who = walkers[index];
-      if (who === undefined || who.duty !== null) continue;
+      if (who === undefined || who.duty !== null || who.extra !== null) continue;
       const dx = who.x - view.x;
       const dz = who.z - view.z;
       const distance = Math.hypot(dx, dz, who.y - view.y);
@@ -693,6 +701,8 @@ export function createStreetLife(
 
   /** Moves them, and puts them back out of any wall that was in the way. */
   const shift = (who: Walker, dx: number, dz: number, deltaS: number): void => {
+    // In a chair or a saddle they rock, and stay in it.
+    if (who.doing === 'flinch' && who.isInPlace && who.spot?.seated === true) return;
     // Off the graph there are no footprints either: what stands up out of the street is a wall.
     if (walks === null && who.spot?.y === undefined && (dx !== 0 || dz !== 0)) {
       const y = host.groundAt(who.x, who.z);
@@ -716,6 +726,9 @@ export function createStreetLife(
   const ground = (who: Walker, deltaS: number, view: StreetView): void => {
     if (who.spot?.y !== undefined) {
       who.streetY = who.spot.y;
+    } else if (who.extra !== null && isBy(who, who.extra, 0.7)) {
+      // A pier, a floor or a rink of the place's own.
+      who.streetY = who.extra.floor;
     } else {
       who.streetS -= deltaS;
       if (who.streetS <= 0) {
@@ -995,6 +1008,17 @@ export function createStreetLife(
     turnTo(who, duty.headingRad, deltaS, 9);
   };
 
+  const isBy = (who: Walker, at: Readonly<{ x: number; z: number }>, withinM: number): boolean =>
+    Math.hypot(at.x - who.x, at.z - who.z) < withinM;
+
+  /** Goes wherever the figure under them goes. */
+  const doAs = (who: Walker, extra: Extra, deltaS: number): void => {
+    who.x = extra.x;
+    who.z = extra.z;
+    who.speedMps = extra.mps;
+    turnTo(who, extra.yaw, deltaS, 16);
+  };
+
   const keepSpot = (who: Walker, deltaS: number, view: StreetView): void => {
     const { spot } = who;
     if (who.staged?.lead !== undefined) {
@@ -1005,6 +1029,10 @@ export function createStreetLife(
       resume(who);
       return;
     }
+    if (who.extra !== null && who.isInPlace) {
+      doAs(who, who.extra, deltaS);
+      return;
+    }
     const off = Math.hypot(spot.x - who.x, spot.z - who.z);
     // Thrown over a fence, say, with no way round it. Best done while nobody is looking.
     const lostS = Math.max(who.stuckS, who.dodgeS);
@@ -1012,7 +1040,15 @@ export function createStreetLife(
       lostS > LOST_S &&
       (lostS > LOST_IN_SIGHT_S || (isHidden(who.x, who.z, view) && isHidden(spot.x, spot.z, view)));
     if (lost) who.stuckS = who.dodgeS = 0;
-    else if (off > 0.12) {
+    else if (off > 0.12 && who.extra !== null && off < SEAT_IN_REACH_M) {
+      // The bench is a wall to everybody but whoever sits down on it.
+      const step = Math.min(off, deltaS);
+      who.x += ((spot.x - who.x) / off) * step;
+      who.z += ((spot.z - who.z) / off) * step;
+      who.speedMps = 1;
+      turnTo(who, Math.atan2(spot.x - who.x, spot.z - who.z), deltaS, 8);
+      return;
+    } else if (off > 0.12) {
       walkTo(who, spot.x, spot.z, Math.min(1.5, 0.5 + off), deltaS, view);
       if (Math.hypot(spot.x - who.x, spot.z - who.z) > 0.12) return;
     }
@@ -1020,6 +1056,7 @@ export function createStreetLife(
     who.z = spot.z;
     stop(who, deltaS);
     turnTo(who, spot.headingRad, deltaS, 3);
+    who.isInPlace = Math.abs(angleTo(who.headingRad, spot.headingRad)) < 0.4;
   };
 
   // ---- each other --------------------------------------------------------------
@@ -1172,6 +1209,7 @@ export function createStreetLife(
       return;
     }
     if (who.startleCoolS > 0 || who.spot?.y !== undefined) return;
+    if (who.extra?.doing === 'row' || who.extra?.keepsFigure === true) return;
     const side = dodgeSide(ride, who.x, who.z);
     if (side === 0) return;
     who.startleCoolS = 4;
@@ -1419,7 +1457,10 @@ export function createStreetLife(
 
   function isAbout(who: Walker): boolean {
     if (inRoom === null) return true;
-    return who.staged !== null && inRoom(who.spot?.x ?? who.x, who.spot?.z ?? who.z);
+    return (
+      (who.staged !== null || who.extra !== null) &&
+      inRoom(who.spot?.x ?? who.x, who.spot?.z ?? who.z)
+    );
   }
 
   const clear = (): void => {
@@ -1473,6 +1514,7 @@ export function createStreetLife(
           isFloored(who) ||
           who.bout.out ||
           who.person?.isChild === true ||
+          who.extra?.isChild === true ||
           Math.abs(who.y - playerY) > REACH_UP_M
         )
           continue;
@@ -1523,6 +1565,28 @@ export function createStreetLife(
       return who;
     },
     recall: remove,
+    enlist(extra) {
+      const as = { look: lookOf(extra), voice: extraVoice(extra), extra };
+      const who = createWalker(as, extra.x, extra.z, extra.yaw, random);
+      const isSeated = isBound(extra);
+      who.spot = {
+        get x() {
+          return extra.x;
+        },
+        get z() {
+          return extra.z;
+        },
+        get headingRad() {
+          return extra.yaw;
+        },
+        seated: isSeated,
+      };
+      who.doing = 'keep';
+      settle(who);
+      who.streetY = extra.floor;
+      who.y = extra.floor;
+      return who;
+    },
 
     update(deltaS, view) {
       if (view.world !== world) {

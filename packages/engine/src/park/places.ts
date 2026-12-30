@@ -4,6 +4,7 @@ import { ACADEMY_POSTS, ACADEMY_SITE } from './academy.js';
 import { BISON_POSTS, BISON_SITE } from './bison.js';
 import { CONCOURSE_POSTS, CONCOURSE_SITE } from './concourse.js';
 import { DE_YOUNG_POSTS, DE_YOUNG_SITE } from './de-young.js';
+import type { ExtraPlace } from '../people/extras.js';
 import type { Post, Trail } from './folk.js';
 import { GLASSHOUSE, GLASSHOUSE_POSTS } from './glasshouse.js';
 import { LAKE_BRIDGE_SITES } from './lake-bridges.js';
@@ -30,23 +31,26 @@ export const PARK_SITES: readonly ParkSite[] = Object.freeze([
   BISON_SITE,
   PORTALS_SITE,
 ]);
+/** What those who are there have to talk about. */
+const about = (place: ExtraPlace, posts: readonly Post[]): readonly Post[] =>
+  posts.map((post) => ({ ...post, place }));
 export const PARK_POSTS: readonly Post[] = Object.freeze([
-  ...GLASSHOUSE_POSTS,
+  ...about('garden', GLASSHOUSE_POSTS),
   ...CONCOURSE_POSTS,
-  ...DE_YOUNG_POSTS,
-  ...ACADEMY_POSTS,
-  ...TEA_POSTS,
-  ...RINK_POSTS,
-  ...LAKE_POSTS,
-  ...MEADOW_POSTS,
+  ...about('museum', DE_YOUNG_POSTS),
+  ...about('museum', ACADEMY_POSTS),
+  ...about('garden', TEA_POSTS),
+  ...about('rink', RINK_POSTS),
+  ...about('lake', LAKE_POSTS),
+  ...about('hill', MEADOW_POSTS),
   ...WEST_POSTS,
-  ...BISON_POSTS,
+  ...about('bison', BISON_POSTS),
   ...PORTALS_POSTS,
 ]);
 export const PARK_TRAILS: readonly Trail[] = Object.freeze([
   { line: PROMENADE, isClosed: false, halfM: 4.6, hasWheels: true },
   TEA_TRAIL,
-  LAKE_TRAIL,
-  MEADOW_TRAIL,
+  { ...LAKE_TRAIL, place: 'lake' },
+  { ...MEADOW_TRAIL, place: 'hill' },
   POLO_TRAIL,
 ]);

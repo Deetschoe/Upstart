@@ -4,19 +4,36 @@
  * moves along with him, so the promenade is busy wherever he is on it.
  */
 
+import {
+  createExtra,
+  offerExtras,
+  type Extra,
+  type ExtraClothes,
+  type ExtraPlace,
+} from '../people/extras.js';
 import type { PlaceBuilder } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Step } from '../sights/scene.js';
 import { lathe, strut } from '../sights/shapes.js';
-import { buildVisitor, JOINTS } from '../wharf/folk.js';
+import { buildVisitor, JOINTS, PARTS } from '../wharf/folk.js';
 import type { Blocker } from '../world/blockers.js';
 import type { Ring, Spot2 } from './park-plan.js';
 import { paint, turnBetween, WOOD } from './parts.js';
 import { createPuppets, type Body, type Puppet, type Puppets } from './puppets.js';
 
 export type Doing =
-  'stand' | 'look' | 'dance' | 'throw' | 'skate' | 'play' | 'sit' | 'lounge' | 'lie' | 'drum';
+  | 'stand'
+  | 'look'
+  | 'tai-chi'
+  | 'dance'
+  | 'throw'
+  | 'skate'
+  | 'play'
+  | 'sit'
+  | 'lounge'
+  | 'lie'
+  | 'drum';
 
 /** Somewhere that somebody is to be found. */
 export interface Post {
@@ -30,6 +47,8 @@ export interface Post {
   readonly when?: 'day' | 'music';
   /** Skaters go round this, thrown things go to it. */
   readonly round?: Spot2;
+  /** What there is to talk about there, if not simply the park. */
+  readonly place?: ExtraPlace;
 }
 
 /** A way that people take, by its middle. */
@@ -40,12 +59,13 @@ export interface Trail {
   readonly halfM: number;
   /** No wheels on a footpath. */
   readonly hasWheels: boolean;
+  readonly place?: ExtraPlace;
 }
 
 type Shape = 'upright' | 'seated' | 'drummer' | 'rider';
-const COUNT: Readonly<Record<Shape, number>> = { upright: 38, seated: 18, drummer: 4, rider: 6 };
+const COUNT: Readonly<Record<Shape, number>> = { upright: 32, seated: 16, drummer: 4, rider: 4 };
 /** Of those upright, who are under way when there is a path near by. */
-const WALKERS = 16;
+const WALKERS = 14;
 const SEEN_M = 150;
 const LET_GO_M = 175;
 const LIVELY_M = 45;
@@ -55,7 +75,10 @@ const WINDOW_M = 280;
 const SORT_S = 0.6;
 
 const [HEAD, ARM_L, ARM_R, LEG_L, LEG_R] = [1, 2, 3, 4, 5] as const;
-const HIPS = JOINTS.map(([x, y]) => [x, y, 0] as const);
+/** And what he sits on or has between his knees, which stays when a full body takes his place. */
+const HIPS = [...JOINTS.map(([x, y]) => [x, y, 0] as const), [0, 0, 0] as const];
+/** How a rider sits over the ground, and behind the middle of the bicycle. */
+const SADDLE = Object.freeze({ up: 0.12, back: 0.2 });
 
 function bicycle(b: PlaceBuilder, hex: number): void {
   const frame = paint(hex);
@@ -81,22 +104,19 @@ function drum(b: PlaceBuilder): void {
   lathe(b, 0, 0, 0.42, [[0.12, 0.02], [0.09, 0.26], [0.17, 0.5], [0.17, 0.6], [0, 0.6]], (ring) => (ring === 3 ? paint(0xeadfc8) : ring === 2 ? paint(0xb4482c) : WOOD), 8); // prettier-ignore
 }
 
-function bodyOf(shape: Shape, roll: () => number): Body {
+function bodyOf(shape: Shape, roll: () => number, wears: (clothes: ExtraClothes) => void): Body {
+  const isRider = shape === 'rider';
   return {
     joints: HIPS,
     build(b, mark): void {
-      if (shape === 'rider')
-        bicycle(b, [0x2f6fa8, 0xc8372f, 0x2f7a5c, 0xe0a02c][Math.floor(roll() * 4)]!);
-      if (shape === 'drummer') drum(b);
-      const lift = shape === 'rider' ? 0.12 : 0;
-      b.at(0, lift, shape === 'rider' ? -0.2 : 0, 0, () => {
-        buildVisitor(
-          b,
-          roll,
-          { size: 1, hasPhone: false, isSeated: shape === 'seated' || shape === 'drummer' },
-          mark,
-        );
+      const hex = isRider ? [0x2f6fa8, 0xc8372f, 0x2f7a5c, 0xe0a02c][Math.floor(roll() * 4)]! : 0;
+      b.at(0, isRider ? SADDLE.up : 0, isRider ? -SADDLE.back : 0, 0, () => {
+        const isSeated = shape === 'seated' || shape === 'drummer';
+        wears(buildVisitor(b, roll, { size: 1, hasPhone: false, isSeated }, mark));
       });
+      if (isRider) bicycle(b, hex);
+      if (shape === 'drummer') drum(b);
+      mark();
     },
   };
 }
@@ -117,6 +137,9 @@ interface Somebody {
   y: number;
   sampled: boolean;
   aside: number;
+  /** How far behind the others' his clock is, for the times that he was kept talking. */
+  lateS: number;
+  readonly extra: Extra;
 }
 
 interface Measured extends Trail {
@@ -171,6 +194,7 @@ export interface Folk {
   /** Somebody with a dog, by number. `null` when he is not about. */
   walker(n: number): Readonly<Puppet> | null;
   collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
+  dispose(): void;
 }
 
 export function* createFolk(
@@ -184,16 +208,19 @@ export function* createFolk(
   const shapes = (Object.keys(COUNT) as Shape[]).flatMap((shape) =>
     Array.from({ length: COUNT[shape] }, () => shape),
   );
-  const bodies = shapes.map((shape) => bodyOf(shape, roll));
+  const clothes: ExtraClothes[] = [];
+  const bodies = shapes.map((shape) => bodyOf(shape, roll, (wears) => clothes.push(wears)));
   yield;
   const puppets = createPuppets(host, 'folk', bodies);
   yield;
   const people = shapes.map((shape, i): Somebody => {
     const gait = shape === 'rider' ? 'ride' : i % 8 < 4 ? 'walk' : i % 8 < 6 ? 'jog' : 'skate';
+    const beat = roll() * 20;
+    const size = 0.93 + roll() * 0.14;
     return {
       shape,
-      beat: roll() * 20,
-      size: 0.93 + roll() * 0.14,
+      beat,
+      size,
       post: null,
       side: roll(),
       mps: { walk: 1.25, jog: 2.9, skate: 4.1, ride: 5.4 }[gait] * (0.9 + roll() * 0.2) * (i % 2 === 0 ? 1 : -1), // prettier-ignore
@@ -204,8 +231,21 @@ export function* createFolk(
       y: 0,
       sampled: false,
       aside: 0,
+      lateS: 0,
+      extra: createExtra(
+        {
+          clothes: clothes[i]!,
+          place: 'park',
+          isChild: false,
+          isSeated: shape === 'seated' || shape === 'drummer',
+          doing: 'stand',
+          size,
+        },
+        puppets.all[i]!,
+      ),
     };
   });
+  const withdraw = offerExtras(people.map(({ extra }) => extra));
   const lines = trails.map(measured);
   const shapeOf = (doing: Doing): Shape =>
     doing === 'drum'
@@ -241,7 +281,7 @@ export function* createFolk(
       const free = people.filter((one) => one.shape === shape && !one.isWalking);
       for (const one of free) {
         const { post } = one;
-        if (post === null) continue;
+        if (post === null || one.extra.isHeld) continue;
         if (Math.hypot(post.x - now.x, post.z - now.z) > LET_GO_M || !isOpen(post, now))
           one.post = null;
       }
@@ -256,13 +296,40 @@ export function* createFolk(
         }))
         .filter(({ away }) => away < SEEN_M)
         .sort((one, other) => one.rank - other.rank || one.away - other.away);
-      for (const one of free) {
-        if (one.post !== null) continue;
-        const next = wanted.shift();
-        if (next === undefined) break;
-        one.post = next.post;
-        one.sampled = false;
+      const idle = free.filter(({ post }) => post === null);
+      for (const { post } of wanted) {
+        if (idle.length === 0) break;
+        // Each place has somebody of its own, or the same shirt would be the nearest everywhere.
+        const whose = Math.abs(Math.floor(post.x * 7 + post.z * 13)) % idle.length;
+        const [one] = idle.splice(whose, 1);
+        one!.post = post;
+        one!.sampled = false;
       }
+    }
+  }
+
+  /** Tells the street where he is now and what he is up to. */
+  function report(one: Somebody, puppet: Readonly<Puppet>): void {
+    const { extra } = one;
+    extra.isShown = one.isShown;
+    if (!one.isShown) return;
+    const isRider = one.shape === 'rider';
+    const back = isRider ? SADDLE.back * one.size : 0;
+    extra.x = puppet.x - Math.sin(puppet.yaw) * back;
+    extra.y = puppet.y + (isRider ? SADDLE.up * one.size : 0);
+    extra.z = puppet.z - Math.cos(puppet.yaw) * back;
+    extra.floor = one.y;
+    extra.yaw = puppet.yaw;
+    extra.lean = puppet.lean;
+    extra.tilt = puppet.tilt;
+    if (one.isWalking) {
+      extra.doing = one.gait;
+      extra.mps = Math.abs(one.mps);
+      extra.place = trail?.place ?? 'park';
+    } else {
+      extra.doing = one.post?.doing ?? 'stand';
+      extra.mps = extra.doing === 'skate' ? 3.6 : 0;
+      extra.place = one.post?.place ?? 'park';
     }
   }
 
@@ -379,6 +446,21 @@ export function* createFolk(
         swing[ARM_R] = 0.7 + Math.max(0, Math.sin(t * 1.7 + one.beat)) * 0.4;
         swing[HEAD] = slow * 0.1;
         return;
+      case 'tai-chi': {
+        // Very slowly from one side to the other, with the hands going round something large.
+        const p = t * 0.45 + (one.post?.yaw ?? 0);
+        const [side, push] = [Math.sin(p), Math.cos(p)];
+        puppet.tilt = side * 0.07;
+        puppet.yaw += side * 0.5;
+        puppet.y -= 0.03 + Math.abs(side) * 0.03;
+        swing[ARM_L] = 1.15 + push * 0.45;
+        swing[ARM_R] = 1.15 - push * 0.45;
+        out[ARM_L] = 0.25 + side * 0.35;
+        out[ARM_R] = -0.25 + side * 0.35;
+        out[LEG_L] = 0.22;
+        out[LEG_R] = -0.22;
+        return;
+      }
       case 'look':
       case 'stand':
         swing[ARM_L] = 0.06 + slow * 0.05;
@@ -401,7 +483,8 @@ export function* createFolk(
       people.forEach((one, i) => {
         const puppet = puppets.all[i]!;
         // Whoever comes along steps out of the way, and only those who stay are in it.
-        if (!one.isShown || one.isWalking || one.post?.doing === 'skate') return;
+        if (!one.isShown || one.extra.isPlayed || one.isWalking || one.post?.doing === 'skate')
+          return;
         if (Math.hypot(puppet.x - x, puppet.z - z) > radiusM + 0.4) return;
         const box = blockers[i]!;
         const half = one.post?.doing === 'lie' ? 0.45 : 0.24;
@@ -413,6 +496,10 @@ export function* createFolk(
         out.push(box);
       });
     },
+    dispose(): void {
+      withdraw();
+      puppets.dispose();
+    },
     step(now): void {
       sortS -= now.deltaS;
       if (sortS <= 0) {
@@ -420,13 +507,18 @@ export function* createFolk(
         sort(now);
       } else if (trail !== null) mine = nearestOn(trail, now.x, now.z).s;
       turn = (turn + 1) % TURNS;
-      const t = now.elapsedS;
-      const dance = t * (Math.PI / 0.54);
+      const clock = now.elapsedS;
+      const dance = clock * (Math.PI / 0.54);
       const look = now.camera.matrixWorld.elements;
       const eye = now.camera.position;
       const about = now.night ? 0.35 : 1;
       people.forEach((one, i) => {
         const puppet = puppets.all[i]!;
+        const { extra } = one;
+        if (extra.isHeld) one.lateS += now.deltaS;
+        // Things that are thrown keep to everybody's clock, or nobody would catch them.
+        const t = one.isWalking || one.post?.doing === 'skate' ? clock - one.lateS : clock;
+        puppets.without(i, 0, PARTS, extra.isPlayed);
         let isThere = false;
         if (one.isWalking) {
           const line: Measured | null = trail;
@@ -446,7 +538,7 @@ export function* createFolk(
               const [dx, dz] = [place.x - now.x, place.z - now.z];
               const away = Math.hypot(dx, dz);
               // A step to the side for somebody who stands in the way.
-              const wanted = away < 2.4 ? (side > 0 ? 1.3 : -1.3) : 0;
+              const wanted = away < 2.4 && !extra.isHeld ? (side > 0 ? 1.3 : -1.3) : 0;
               one.aside += (wanted - one.aside) * Math.min(1, now.deltaS * 3);
               puppet.x = place.x;
               puppet.z = place.z;
@@ -470,13 +562,14 @@ export function* createFolk(
         if (!isThere) {
           if (one.isShown) puppets.hide(i);
           one.isShown = false;
+          extra.isShown = false;
           return;
         }
         const [ex, ez] = [puppet.x - eye.x, puppet.z - eye.z];
         const away = Math.hypot(ex, ez);
         const isBehind = ex * -look[8]! + ez * -look[10]! < -6;
         const isDue = i % TURNS === turn;
-        if (one.isShown && (isBehind || away > LIVELY_M) && !isDue) return;
+        if (one.isShown && !extra.isPlayed && (isBehind || away > LIVELY_M) && !isDue) return;
         if (
           !one.sampled ||
           (one.isWalking && (isDue || away < 15)) ||
@@ -496,9 +589,12 @@ export function* createFolk(
             puppet.yaw += turnBetween(puppet.yaw, Math.atan2(px, pz)) * 0.8;
         }
         // Benches, chairs and boxes are all of a height.
-        if (one.post?.doing === 'sit' || one.post?.doing === 'drum') puppet.y -= 0.3;
+        if (one.post?.doing === 'sit') puppet.y -= 0.3;
+        // And the drummers' log is a little lower.
+        if (one.post?.doing === 'drum') puppet.y -= 0.38;
         puppets.pose(i);
         one.isShown = true;
+        report(one, puppet);
       });
       puppets.send();
     },

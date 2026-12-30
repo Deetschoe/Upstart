@@ -8,6 +8,7 @@
 
 import { type BufferAttribute, DynamicDrawUsage, type Mesh, Vector3 } from 'three';
 
+import { createExtra, offerExtras, type Extra, type ExtraPlace } from '../people/extras.js';
 import { PlaceBuilder } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
@@ -53,6 +54,9 @@ interface Visitor {
   readonly ends: readonly number[];
   readonly from: number;
   readonly piece: number;
+  /** Himself, on offer to whoever has a face for him. */
+  readonly extra: Extra;
+  wasPlayed: boolean;
   x: number;
   y: number;
   z: number;
@@ -64,6 +68,13 @@ interface Visitor {
   laughS: number;
   /** 0 arm down, 1 up at the eye. */
   raised: number;
+}
+
+/** As the street knows it. */
+function doingOf({ doing, mps, isSeated }: Role): Extra['doing'] {
+  if (doing === 'juggle' || doing === 'serve') return doing;
+  if (doing === 'stroll') return (mps ?? 1) > 2 ? 'jog' : 'walk';
+  return isSeated === true ? 'sit' : 'look';
 }
 
 export interface Crowd {
@@ -90,6 +101,8 @@ export function* createCrowd(
   pieceOf: (role: Role) => number = () => 0,
   /** How high the ground is under them, in metres of the city. Left out, all of it is level. */
   floorAt: (x: number, z: number) => number = () => laid.at.y,
+  /** Whose lines they have when somebody talks to them. */
+  place: ExtraPlace = 'pier',
 ): Building<Crowd> {
   const roll = dice(808);
   const b = new PlaceBuilder();
@@ -98,7 +111,7 @@ export function* createCrowd(
     const from = b.triangles * 3;
     const ends: number[] = [];
     const size = role.isChild === true ? 0.62 + roll() * 0.12 : 0.94 + roll() * 0.12;
-    buildVisitor(
+    const clothes = buildVisitor(
       b,
       roll,
       { size, hasPhone: role.doing === 'rail' && roll() < 0.7, isSeated: role.isSeated === true },
@@ -119,6 +132,15 @@ export function* createCrowd(
       ends,
       from,
       piece: pieceOf(role),
+      extra: createExtra({
+        clothes,
+        place,
+        isChild: role.isChild === true,
+        isSeated: role.isSeated === true,
+        doing: doingOf(role),
+        size,
+      }),
+      wasPlayed: false,
       x: x - at.x,
       y: floorAt(x, z) - at.y,
       z: z - at.z,
@@ -157,10 +179,35 @@ export function* createCrowd(
     p.set((x0 + x1) / 2, (y0 + y1) / 2 + 1, (z0 + z1) / 2);
     one.geometry.boundingSphere?.set(p, Math.hypot(x1 - x0, y1 - y0 + 2, z1 - z0) / 2 + 2);
   });
+  const extras = people.map((one) => one.extra);
+  meshes[0]?.geometry.addEventListener('dispose', offerExtras(extras));
   const turns = new Float32Array(PARTS);
   const seen = new Set<number>();
   let frame = 0;
   let laughS = 0;
+
+  /** Leaves out whoever has a full body standing in for him. */
+  function redraw(): void {
+    let isChanged = false;
+    for (const one of people) {
+      if (one.wasPlayed === one.extra.isPlayed) continue;
+      one.wasPlayed = one.extra.isPlayed;
+      isChanged = true;
+    }
+    if (!isChanged) return;
+    meshes.forEach(({ geometry: part }, i) => {
+      const index = part.getIndex();
+      if (index === null) return;
+      let n = 0;
+      for (const one of people) {
+        if (one.piece !== numbers[i] || one.wasPlayed) continue;
+        const end = one.ends.at(-1) ?? one.from;
+        for (let k = one.from; k < end; k += 1) index.array[n++] = k;
+      }
+      part.setDrawRange(0, n);
+      index.needsUpdate = true;
+    });
+  }
 
   /** Everybody's parts turned about their joints, and the whole of him put where he is. */
   function pose(one: Visitor, elapsedS: number): void {
@@ -193,6 +240,17 @@ export function* createCrowd(
     const bob = isWalking
       ? Math.abs(Math.cos((one.walkedM / (0.72 * one.size)) * Math.PI)) * 0.03
       : 0;
+    const { extra } = one;
+    extra.isShown = true;
+    extra.x = one.x + at.x;
+    extra.y = one.y + at.y;
+    extra.z = one.z + at.z;
+    extra.floor = extra.y;
+    extra.yaw = look;
+    extra.mps = isWalking && !extra.isHeld ? one.mps : 0;
+    // Here a limb is turned back by more, and there it is swung forward.
+    turns.forEach((turn, part) => (extra.swing[part] = -turn));
+    if (one.wasPlayed) return;
     const [bodySin, bodyCos] = [Math.sin(turns[0] ?? 0), Math.cos(turns[0] ?? 0)];
     const out = position.array;
     let k = one.from;
@@ -225,6 +283,8 @@ export function* createCrowd(
   }
 
   function live(one: Visitor, now: Pick<Step, 'x' | 'z'>, deltaS: number): void {
+    // Whoever is being talked to, or picks himself up off the planks, is waited for.
+    if (one.extra.isHeld) return;
     one.laughS = Math.max(0, one.laughS - deltaS);
     if (one.doing === 'rail') {
       one.shootS -= deltaS;
@@ -268,6 +328,7 @@ export function* createCrowd(
     live(one, STILL, 0.001);
     pose(one, 0);
   }
+  for (const extra of extras) extra.isShown = false;
   position.clearUpdateRanges();
 
   return {
@@ -286,6 +347,7 @@ export function* createCrowd(
     },
     collectBlockers(x, z, radiusM, out): void {
       for (const one of people) {
+        if (one.wasPlayed) continue;
         const [ox, oz] = [one.x + at.x, one.z + at.z];
         if (Math.abs(ox - x) > radiusM + 0.3 || Math.abs(oz - z) > radiusM + 0.3) continue;
         const [minX, maxX, minZ, maxZ] = [ox - 0.22, ox + 0.22, oz - 0.22, oz + 0.22];
@@ -299,8 +361,10 @@ export function* createCrowd(
       let isAny = false;
       seen.clear();
       position.clearUpdateRanges();
+      redraw();
       people.forEach((one, i) => {
         const away = Math.hypot(one.x + at.x - eye.x, one.z + at.z - eye.z);
+        one.extra.isShown = away <= SEEN_M;
         if (away > SEEN_M) return;
         seen.add(one.piece);
         const isLively = away < LIVELY_M;

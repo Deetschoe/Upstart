@@ -9,6 +9,7 @@
 import { Quaternion, Vector3, type Object3D } from 'three';
 
 import { BONE_PREFIX, LOADED_BONE_PREFIX } from '../character/rig.js';
+import type { Limbs } from './extra-pose.js';
 
 export type Gesture =
   | 'none'
@@ -103,6 +104,10 @@ interface Limb {
 }
 
 export interface Poser {
+  /** Somebody at something that no clip has: the angles of the figure they stand in for. */
+  limbs: Limbs | null;
+  /** Into it at once, for a body that was put there this moment. */
+  isSudden: boolean;
   gesture: Gesture;
   seated: boolean;
   /** 0..1: how much they have to say. Moves the hands of `explain`. */
@@ -141,6 +146,8 @@ export function createPoser(root: Object3D, phase: number): Poser {
   const now = new Vector3();
   const moved = new Vector3();
   let clock = phase * 10;
+  /** Legs that were lent a pose are eased out of it, and need no chair. */
+  let wasLent = false;
 
   const point = (
     one: Limb | null,
@@ -176,20 +183,37 @@ export function createPoser(root: Object3D, phase: number): Poser {
   };
 
   const poser: Poser = {
+    limbs: null,
+    isSudden: true,
     gesture: 'none',
     seated: false,
     energy: 0,
     apply(deltaS) {
       clock += deltaS;
-      const { gesture, energy } = poser;
+      const { gesture, energy, limbs, isSudden } = poser;
       const pose = gesture === 'none' ? null : GESTURES[gesture];
-      const share = 1 - Math.exp(-EASE * deltaS);
+      const share = isSudden ? 1 : 1 - Math.exp(-EASE * deltaS);
+      poser.isSudden = false;
       root.updateWorldMatrix(true, false);
       root.getWorldQuaternion(facing);
-      // At once: nobody is ever watched sitting down.
-      for (const { thigh, shin, side } of legs) {
-        point(thigh, poser.seated ? THIGH : null, 1, side, 0);
-        point(shin, poser.seated ? SHIN : null, 1, 0, 0);
+      // Quicker than a gesture: they are moving all the time, and must not trail behind.
+      const quick = isSudden ? 1 : 1 - Math.exp(-EASE * 2 * deltaS);
+      if (isSudden) wasLent = false;
+      if (limbs?.hasLegs === true) wasLent = true;
+      if (wasLent) {
+        // Down on the grass again, or up from it, in plain sight of whoever kept them from it.
+        const has = limbs?.hasLegs === true;
+        const [left, right] = legs;
+        point(left!.thigh, has ? limbs.leftThigh : null, quick, 0, 0);
+        point(left!.shin, has ? limbs.leftShin : null, quick, 0, 0);
+        point(right!.thigh, has ? limbs.rightThigh : null, quick, 0, 0);
+        point(right!.shin, has ? limbs.rightShin : null, quick, 0, 0);
+      } else {
+        // At once: nobody else is ever watched sitting down.
+        for (const { thigh, shin, side } of legs) {
+          point(thigh, poser.seated ? THIGH : null, 1, side, 0);
+          point(shin, poser.seated ? SHIN : null, 1, 0, 0);
+        }
       }
       let rx = 0;
       let ry = 0;
@@ -217,6 +241,13 @@ export function createPoser(root: Object3D, phase: number): Poser {
         lx = at < 2.3 ? at * 0.03 : 0;
       } else if (gesture === 'phone') {
         ry = Math.max(0, Math.sin(clock * 6.5)) * 0.03;
+      }
+      if (pose === null && limbs?.hasArms === true) {
+        point(leftUpper, limbs.leftUpper, quick, 0, 0);
+        point(rightUpper, limbs.rightUpper, quick, 0, 0);
+        point(leftFore, limbs.leftFore, quick, 0, 0);
+        point(rightFore, limbs.rightFore, quick, 0, 0);
+        return;
       }
       const left = pose !== null && pose.left > 0;
       point(leftUpper, left ? pose.leftUpper : null, share, lx * 0.3, ly * 0.12);

@@ -231,6 +231,10 @@ function rider(b: PlaceBuilder): void {
   for (const s of [-0.34, 0.34]) strut(b, [0, 0.3, s], [-0.12, 1, s * 0.4], 0.16, suit, 4);
   strut(b, [-0.1, 0.95, 0], [-0.34, 1.6, 0], 0.32, suit, 4);
   ball(b, -0.4, 1.8, 0, [0.14, 0.17, 0.14], skin, 6, 4);
+  // Hair, dark glasses and a mouth, towards the kite.
+  ball(b, -0.44, 1.86, 0, [0.145, 0.15, 0.15], { hex: 0x4a3222 }, 6, 4);
+  b.box(-0.27, 1.79, 0, 0.04, 0.05, 0.2, { hex: 0x1d1f24 });
+  b.box(-0.28, 1.7, 0, 0.03, 0.025, 0.08, { hex: 0x7c3a30 });
   for (const s of [-0.16, 0.16]) strut(b, [-0.3, 1.5, s], [0.3, 1.6, s], 0.1, suit, 3);
   b.box(0.34, 1.57, 0, 0.05, 0.05, 0.6, { hex: 0xe4574a });
 }

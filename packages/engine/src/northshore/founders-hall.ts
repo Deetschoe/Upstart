@@ -475,7 +475,16 @@ export function* foundersHall({ host }: SightHost, at: Origin, night: boolean): 
   }
   const built = b.finish();
   yield;
-  const crowd = yield* createCrowd(host, 'founders-people', at, layOut(at, 0), GUESTS);
+  const crowd = yield* createCrowd(
+    host,
+    'founders-people',
+    at,
+    layOut(at, 0),
+    GUESTS,
+    undefined,
+    undefined,
+    'fort',
+  );
   yield;
   const watched = { x: at.x, z: at.z + ROWS[0] };
   const plays = [

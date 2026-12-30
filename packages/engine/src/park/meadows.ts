@@ -54,6 +54,12 @@ const BLANKETS: readonly (readonly [x: number, z: number, yaw: number, hex: numb
   [-3440, 1098, 1.2, 0x8a5a9a], [-3414, 1108, 0.4, 0x3f78a8], [-3372, 1040, 0.2, 0xe07a4a],
   [-3380, 1096, -0.9, 0xe0b04a],
 ]);
+const SLOW: readonly Spot2[] = Object.freeze([
+  [-3402, 1046],
+  [-3399.2, 1047.6],
+  [-3396.6, 1045.4],
+  [-3399.8, 1043.6],
+]);
 const DISCS: readonly (readonly [Spot2, Spot2])[] = Object.freeze([
   [
     [-3421, 1086],
@@ -75,6 +81,8 @@ export const MEADOW_POSTS: readonly Post[] = Object.freeze([
     post([x + 0.55, z + 0.1], yaw, i % 3 === 0 ? 'lie' : 'lounge'),
     post([x - 0.5, z - 0.1], yaw + (i % 2 === 0 ? 0.6 : -0.4), 'lounge'),
   ]),
+  // Slowly, in the open between the blankets, and all the same way.
+  ...SLOW.map((at) => post(at, 0.4, 'tai-chi')),
   ...DISCS.flatMap(([p, q]) => {
     const yaw = Math.atan2(q[0] - p[0], q[1] - p[1]);
     return [post(p, yaw, 'throw'), post(q, yaw + Math.PI, 'throw')];

@@ -1,8 +1,10 @@
 /** Visitors, simple enough for sixty of them: how one is put together out of parts that turn. */
 
+import type { ExtraClothes } from '../people/extras.js';
 import { type Paint, type PlaceBuilder } from '../places/place-builder.js';
 import { choose } from '../places/sheet.js';
 import { ball, strut } from '../sights/shapes.js';
+import { paintFace } from './face.js';
 
 const SKIN = [0xe8bb96, 0xc98f62, 0xa86e44, 0x74472c, 0xf0cba6] as const;
 const TOPS = [
@@ -34,38 +36,52 @@ export interface Looks {
   readonly wears?: Readonly<Record<'skin' | 'top' | 'legs' | 'hair' | 'pack', number>>;
 }
 
-/** One visitor facing +z with his feet at nought. `mark` hears where each part ends. */
+/** Paint whose colour the street asks for as well. */
+type Ink = Paint & { readonly hex: number };
+
+/**
+ * One visitor facing +z with his feet at nought. `mark` hears where each part ends. What comes back
+ * is what he has on, for the body that takes his place up close.
+ */
 export function buildVisitor(
   b: PlaceBuilder,
   roll: () => number,
   { size, hasPhone, isSeated, wears }: Looks,
   mark: (part: number) => void,
-): void {
+): ExtraClothes {
   const s = size;
-  const skin: Paint = { hex: wears?.skin ?? choose(roll, SKIN, SKIN[0]) };
-  const top: Paint = { hex: wears?.top ?? choose(roll, TOPS, TOPS[0]) };
-  const legs: Paint = { hex: wears?.legs ?? choose(roll, LEGS, LEGS[0]) };
-  const hair: Paint = { hex: wears?.hair ?? choose(roll, HAIR, HAIR[0]) };
-  const shoe: Paint = { hex: roll() < 0.5 ? 0xf0ede6 : 0x2b2724 };
+  const skin: Ink = { hex: wears?.skin ?? choose(roll, SKIN, SKIN[0]) };
+  const top: Ink = { hex: wears?.top ?? choose(roll, TOPS, TOPS[0]) };
+  const legs: Ink = { hex: wears?.legs ?? choose(roll, LEGS, LEGS[0]) };
+  const hair: Ink = { hex: wears?.hair ?? choose(roll, HAIR, HAIR[0]) };
+  const shoe: Ink = { hex: roll() < 0.5 ? 0xf0ede6 : 0x2b2724 };
   const isBare = roll() < 0.45;
 
   b.tin(0, 0.84 * s, 0, 0.165 * s, 0.215 * s, 0.6 * s, top, { sides: 6 });
   b.tin(0, 0.8 * s, 0, 0.17 * s, 0.17 * s, 0.09 * s, legs, { sides: 6, top: null });
-  if (wears || roll() < 0.35)
-    b.box(0, 0.98 * s, -0.24 * s, 0.3 * s, 0.4 * s, 0.17 * s, {
-      hex: wears?.pack ?? choose(roll, TOPS, TOPS[1]),
-    });
+  const pack = wears || roll() < 0.35 ? (wears?.pack ?? choose(roll, TOPS, TOPS[1])) : null;
+  if (pack !== null) b.box(0, 0.98 * s, -0.24 * s, 0.3 * s, 0.4 * s, 0.17 * s, { hex: pack });
   mark(PART.body);
 
   b.tin(0, 1.42 * s, 0, 0.06 * s, 0.06 * s, 0.1 * s, skin, { sides: 5, top: null });
   ball(b, 0, 1.62 * s, 0.01, [0.105 * s, 0.135 * s, 0.118 * s], skin, 6, 4);
+  paintFace(b, {
+    y: 1.62 * s,
+    z: 0.01,
+    half: [0.105 * s, 0.135 * s, 0.118 * s],
+    skin: skin.hex,
+    hair: hair.hex,
+  });
   const style = wears ? 0.5 : roll();
   ball(b, 0, 1.68 * s, -0.025 * s, [0.12 * s, 0.105 * s, 0.125 * s], hair, 5, 3);
   if (style < 0.4)
     b.tin(0, 1.4 * s, -0.075 * s, 0.1 * s, 0.11 * s, 0.26 * s, hair, { sides: 4, top: null });
+  let accent = pack ?? top.hex;
   if (style > 0.62) {
-    // A cap or a sun hat.
-    const hat: Paint = { hex: choose(roll, TOPS, TOPS[2]) };
+    // A cap or a sun hat, and of the colour of his pack if he has one: a full body has it so.
+    const own = choose(roll, TOPS, TOPS[2]);
+    accent = pack ?? own;
+    const hat: Paint = { hex: accent };
     b.tin(0, 1.7 * s, -0.01 * s, 0.135 * s, 0.1 * s, 0.11 * s, hat, { sides: 6 });
     if (style > 0.82)
       b.tin(0, 1.69 * s, -0.01 * s, 0.24 * s, 0.13 * s, 0.03 * s, hat, { sides: 6, under: hat });
@@ -94,4 +110,16 @@ export function buildVisitor(
     }
     mark(side > 0 ? PART.legL : PART.legR);
   }
+  return {
+    skin: skin.hex,
+    top: top.hex,
+    legs: legs.hex,
+    hair: hair.hex,
+    shoe: shoe.hex,
+    isBare,
+    isLongHaired: style < 0.4,
+    hat: style > 0.82 ? 'sun' : style > 0.62 ? 'cap' : 'none',
+    hasPack: pack !== null,
+    accent,
+  };
 }

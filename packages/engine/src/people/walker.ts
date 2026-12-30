@@ -5,6 +5,7 @@ import type { Answer } from './greeting.js';
 import type { StagedPerson } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
 import { STRANGER_VOICE } from './chatter.js';
+import type { Extra } from './extras.js';
 import { createBout, type Bout } from './fight.js';
 import type { Heed } from './heed.js';
 import type { Idle, Person, Voice } from './person.js';
@@ -71,6 +72,10 @@ export interface Walker {
   spot: Spot | null;
   /** Only an officer has one. They come and go with the police, not with the crowd. */
   duty: Duty | null;
+  /** The simple figure of a park or a pier that they stand in for. See `step-in.ts`. */
+  readonly extra: Extra | null;
+  /** At whatever the figure is at, and moving as it does. Not so once anything came between. */
+  isInPlace: boolean;
 
   x: number;
   y: number;
@@ -139,13 +144,18 @@ export function createWalker(
   who:
     | { readonly person: Person }
     | { readonly strangerSeed: number }
-    | { readonly look: CharacterLook },
+    | {
+        readonly look: CharacterLook;
+        readonly voice?: ReactionVoice;
+        readonly extra?: Extra;
+      },
   x: number,
   z: number,
   headingRad: number,
   random: () => number,
 ): Walker {
   const person = 'person' in who ? who.person : null;
+  const extra = 'extra' in who ? (who.extra ?? null) : null;
   const seed = random();
   const haunt = person?.haunt;
   const strangerIdle: readonly Idle[] = ['phone', 'phone', 'hands-on-hips', 'plain', 'look-up'];
@@ -153,18 +163,22 @@ export function createWalker(
     person,
     look:
       'person' in who ? who.person.look : 'look' in who ? who.look : strangerLook(who.strangerSeed),
-    voice: person?.voice ?? STRANGER_VOICE,
+    voice: person?.voice ?? ('voice' in who ? who.voice : undefined) ?? STRANGER_VOICE,
     idle:
-      haunt === undefined
-        ? (strangerIdle[Math.floor(seed * strangerIdle.length)] ?? 'plain')
-        : haunt.kind === 'staged'
-          ? 'plain'
-          : haunt.idle,
+      extra !== null
+        ? 'plain'
+        : haunt === undefined
+          ? (strangerIdle[Math.floor(seed * strangerIdle.length)] ?? 'plain')
+          : haunt.kind === 'staged'
+            ? 'plain'
+            : haunt.idle,
     paceMps: haunt?.kind === 'stroll' ? haunt.paceMps : 1.15 + seed * 0.55,
     seed,
     staged: null,
     spot: null,
     duty: null,
+    extra,
+    isInPlace: extra !== null,
     x,
     y: 0,
     z,

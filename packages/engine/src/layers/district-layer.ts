@@ -6,7 +6,7 @@
  * `district/` works in the city's metres. This is the one place that moves it over.
  */
 
-import { FogExp2, Mesh, type BufferGeometry, type Camera, type Fog } from 'three';
+import { FogExp2, Mesh, Vector3, type BufferGeometry, type Camera, type Fog } from 'three';
 
 import { fogRoundAt } from '../bay/fog.js';
 import { bankAt } from '../district/edge.js';
@@ -20,6 +20,7 @@ import {
   type TileGeometry,
 } from '../district/mesh.js';
 import { sharedPlace, type Place } from '../district/place.js';
+import { parkSeats } from '../district/park-people.js';
 import { onParklet } from '../district/parklets.js';
 import { BAKE_SHIFT, REGION, toPlan } from '../district/plan.js';
 import { districtRoads } from '../district/roads.js';
@@ -27,6 +28,7 @@ import { CITY_UNIFORMS } from '../render/city-shader.js';
 import { keepDoorsClean } from '../render/street-art.js';
 import { SKY_INK } from '../render/sky-paint.js';
 import type { LaidSurface, WorldHost, WorldKind, WorldLayer } from '../runtime/world-layer.js';
+import { createCompany, type Company } from '../wharf/sitters.js';
 import type { Blocker } from '../world/blockers.js';
 import { doorways } from '../world/doorways.js';
 import { madeIn, mayMake } from '../world/sf-facing.js';
@@ -108,6 +110,10 @@ function moved(box: Blocker): Blocker {
   });
 }
 
+const COMPANY = 'district-company';
+/** Nobody is made out on the lawn from further off. */
+const COMPANY_M = 120;
+
 export function createDistrictLayer(host: WorldHost): WorldLayer {
   const { budget, materials, scene } = host;
   const parts = allParts();
@@ -122,6 +128,8 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
   let frame = 0;
 
   let game: ParkGame | null = null;
+  let company: Company | null = null;
+  const ahead = new Vector3();
 
   /** Nobody throws anything in the dark. */
   function play(part: Part, elapsedS: number, shiftX: number, shiftZ: number): void {
@@ -136,8 +144,29 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
     if (on) game.update(elapsedS);
   }
 
+  /** Those who sit about and those who sell them something. They come and go with the lawn. */
+  function gather(part: Part, camera: Camera, elapsedS: number, dx: number, dz: number): void {
+    if (part.build !== buildPark || part.mesh === null || world === null) return;
+    if (company === null) {
+      const seats = parkSeats(placeIn(world)).map((one) => ({
+        ...one,
+        x: one.x + dx,
+        z: one.z + dz,
+      }));
+      company = createCompany(host, COMPANY, 'dolores', seats);
+      budget.addMergedStatic(COMPANY, company.mesh, 'whoever sits in Dolores Park');
+    }
+    company.mesh.visible = part.away < COMPANY_M;
+    if (!company.mesh.visible) return;
+    camera.getWorldDirection(ahead);
+    company.step({ elapsedS, eye: camera.position, ahead });
+  }
+
   function drop(part: Part): void {
     if (part.build === buildPark) {
+      if (company !== null) budget.remove(COMPANY);
+      company?.dispose();
+      company = null;
       game?.dispose();
       game = null;
     }
@@ -260,6 +289,7 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
         const eye = reach(camera.position.x, camera.position.z);
         part.away = Math.min(eye, reach(player.x, player.z));
         play(part, elapsedS, shiftX, shiftZ);
+        gather(part, camera, elapsedS, shiftX, shiftZ);
         const { mesh, whole } = part;
         if (mesh === null || whole === null) {
           if (part.away < seen + 300 && (next === null || part.away < next.away)) next = part;

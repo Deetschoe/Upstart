@@ -89,7 +89,16 @@ export function* shoreYard(host: WorldHost, plan: ShorePlan): Building<Yard> {
   const crowds: Crowd[] = [];
   for (const [i, { laid, roles, pieceOf, floorAt }] of plan.companies.entries()) {
     crowds.push(
-      yield* createCrowd(host, `${name}-people-${String(i)}`, here, laid, roles, pieceOf, floorAt),
+      yield* createCrowd(
+        host,
+        `${name}-people-${String(i)}`,
+        here,
+        laid,
+        roles,
+        pieceOf,
+        floorAt,
+        'shore',
+      ),
     );
     yield;
   }

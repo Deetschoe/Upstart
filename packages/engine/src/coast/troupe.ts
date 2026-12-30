@@ -11,7 +11,14 @@ import { PlaceBuilder } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { meshOf } from '../sights/shapes.js';
-import { JOINTS } from '../wharf/folk.js';
+import {
+  createExtra,
+  offerExtras,
+  type Extra,
+  type ExtraDoing,
+  type ExtraPlace,
+} from '../people/extras.js';
+import { JOINTS, PARTS } from '../wharf/folk.js';
 import type { CoastNow } from './part.js';
 
 export const MOST_PARTS = 8;
@@ -36,11 +43,29 @@ export interface Pose {
   readonly turns: Float32Array;
 }
 
+export interface Meets {
+  readonly place: ExtraPlace;
+  readonly doing: ExtraDoing;
+  readonly isSeated?: boolean;
+  readonly isChild?: boolean;
+  readonly keepsFigure?: boolean;
+  readonly mps?: number;
+  /** Where he sits is not where his figure starts, on a bicycle or by a fire. */
+  readonly fit?: (extra: Extra) => void;
+}
+
 export interface Member {
   readonly size?: number;
   /** Where the parts turn: how high, and how far in front. Those of a visitor unless given. */
   readonly joints?: readonly (readonly [y: number, z: number])[];
-  readonly build: (b: PlaceBuilder, roll: () => number, mark: (part: number) => void) => void;
+  /** Says what somebody has on who can be met. */
+  readonly build: (
+    b: PlaceBuilder,
+    roll: () => number,
+    mark: (part: number) => void,
+  ) => Extra['clothes'] | null;
+  /** For somebody who can be met: what the street has to know (`people/extras.ts`). */
+  readonly meets?: Meets;
   /** Where he is now. False for somebody who is not there at all. */
   readonly move: (now: Readonly<CoastNow>, pose: Pose) => boolean;
   readonly seenM?: number;
@@ -51,6 +76,10 @@ interface Placed {
   readonly from: number;
   readonly ends: readonly number[];
   readonly parts: readonly number[];
+  readonly extra: Extra | null;
+  /** How long he has stood still to talk, and how far he has turned to whom he talks to. */
+  lateS: number;
+  heed: number;
   isHidden: boolean;
   away: number;
 }
@@ -59,6 +88,8 @@ export interface Troupe {
   readonly mesh: Mesh;
   readonly triangles: number;
   step(now: Readonly<CoastNow>): void;
+  /** Nobody of it is to be seen for now. */
+  rest(): void;
 }
 
 const VISITOR = JOINTS.map(([, y]) => [y, 0] as const);
@@ -75,13 +106,29 @@ export function createTroupe(
     const from = b.triangles * 3;
     const ends: number[] = [];
     const parts: number[] = [];
-    member.build(b, roll, (part) => {
+    const clothes = member.build(b, roll, (part) => {
       ends.push(b.triangles * 3);
       parts.push(part);
     });
-    return { member, from, ends, parts, isHidden: false, away: 0 };
+    const { meets } = member;
+    const extra =
+      clothes === null || meets === undefined
+        ? null
+        : createExtra({
+            clothes,
+            place: meets.place,
+            doing: meets.doing,
+            isChild: meets.isChild ?? false,
+            isSeated: meets.isSeated ?? false,
+            size: member.size ?? 1,
+            keepsFigure: meets.keepsFigure ?? false,
+          });
+    return { member, from, ends, parts, extra, lateS: 0, heed: 0, isHidden: false, away: 0 };
   });
+  const extras = all.flatMap(({ extra }) => (extra === null ? [] : [extra]));
   const geometry = b.build();
+  // The place takes its meshes down itself, and these go with them.
+  geometry.addEventListener('dispose', offerExtras(extras));
   const position = geometry.getAttribute('position') as BufferAttribute;
   position.setUsage(DynamicDrawUsage);
   const flat = Float32Array.from(position.array);
@@ -95,7 +142,7 @@ export function createTroupe(
   }; // prettier-ignore
   let frame = 0;
 
-  function write({ member, from, ends, parts }: Placed): void {
+  function write({ member, from, ends, parts, extra }: Placed): void {
     const size = member.size ?? 1;
     const joints = member.joints ?? VISITOR;
     const { long, pivotY, turns } = pose;
@@ -106,6 +153,12 @@ export function createTroupe(
     let k = from * 3;
     for (let n = 0; n < ends.length; n += 1) {
       const part = parts[n]!;
+      if (extra?.isPlayed === true && part < PARTS) {
+        // Somebody of the street stands there. What he rides is still here.
+        out.fill(0, k, ends[n]! * 3);
+        k = ends[n]! * 3;
+        continue;
+      }
       const [jy, jz] = joints[part] ?? [0, 0];
       const [hy, hz] = [jy * size, jz * size];
       const turn = turns[part]!;
@@ -127,9 +180,38 @@ export function createTroupe(
     }
   }
 
+  function tell({ member, extra }: Placed, isShown: boolean): void {
+    if (extra === null) return;
+    extra.isShown = isShown;
+    if (!isShown) return;
+    extra.x = pose.x;
+    extra.y = extra.floor = pose.y;
+    extra.z = pose.z;
+    extra.yaw = pose.yaw;
+    extra.lean = pose.pitch;
+    extra.mps = member.meets?.mps ?? 0;
+    // A limb is turned back here and swung forward there.
+    for (let part = 0; part < PARTS; part += 1) extra.swing[part] = -pose.turns[part]!;
+    member.meets?.fit?.(extra);
+  }
+
+  /** Whoever keeps his figure turns it to the player himself. */
+  function face(one: Placed, now: Readonly<CoastNow>): void {
+    const { extra } = one;
+    if (extra?.keepsFigure !== true) return;
+    const to = extra.isHeld ? 1 : 0;
+    one.heed += Math.max(-now.deltaS * 3, Math.min(now.deltaS * 3, to - one.heed));
+    if (one.heed <= 0) return;
+    const off = Math.atan2(now.x - pose.x, now.z - pose.z) - pose.yaw;
+    pose.yaw += Math.atan2(Math.sin(off), Math.cos(off)) * one.heed;
+  }
+
   return {
     mesh,
     triangles: b.triangles,
+    rest(): void {
+      for (const extra of extras) extra.isShown = false;
+    },
     step(now): void {
       frame = (frame + 1) % TURNS;
       const eye = now.camera.position;
@@ -139,12 +221,18 @@ export function createTroupe(
       let isAny = isMoved;
       for (let n = 0; n < all.length; n += 1) {
         const one = all[n]!;
+        if (one.extra?.isHeld === true) one.lateS += now.deltaS;
         if (!isMoved && one.away > LIVELY_M && n % TURNS !== frame) continue;
         pose.pitch = pose.roll = pose.pivotY = 0;
         pose.long = 1;
         pose.turns.fill(0);
-        const isThere = one.member.move(now, pose);
+        const isThere = one.member.move(
+          one.lateS > 0 ? { ...now, elapsedS: now.elapsedS - one.lateS } : now,
+          pose,
+        );
         one.away = Math.hypot(pose.x - eye.x, pose.z - eye.z);
+        if (isThere) face(one, now);
+        tell(one, isThere && one.away < LIVELY_M);
         if (isThere && one.away < (one.member.seenM ?? 190)) {
           write(one);
           one.isHidden = false;
