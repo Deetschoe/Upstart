@@ -447,7 +447,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
           if (!isUp || map === null) return graph;
           const { junctions, streets } = map.streets;
           // Nobody gets there until the player does, and by then most never have.
-          return (onDecks ??= createLaneGraph({ junctions, streets: streets.filter(isDeck) }, { openAt: () => true })); // prettier-ignore
+          return (onDecks ??= createLaneGraph({ junctions, streets: streets.filter(isDeck) }, { openAt: () => true, isPart: true })); // prettier-ignore
         },
         get isUp() {
           return isUp;

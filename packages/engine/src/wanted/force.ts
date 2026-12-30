@@ -15,9 +15,10 @@ import { gapBetween, type Body, type Touch } from '../traffic/contact.js';
 import { createCar, type Car } from '../traffic/driving.js';
 import { pointAlong, type Lane } from '../traffic/lanes.js';
 import { createBelief } from './belief.js';
-import { atLevel, deckCarsNow } from '../freeway/aloft.js';
+import { atLevel, deckCarsNow, isAloft } from '../freeway/aloft.js';
 import { policeOfficers, policeStreets, reportCrime, type PoliceStreets } from './bus.js';
 import { createPursuer, type Hazard, type Pursuer, type Quarry, type Terrain } from './pursuit.js';
+import { lanesOfTheRoad } from './same-road.js';
 import { MOST_POLICE_CARS, MOST_STARS, WANTED, type Phase } from './rules.js';
 import { isSightClear } from './sight.js';
 import { standOnStreet } from './stand.js';
@@ -258,12 +259,14 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
     const { suspect } = view;
     const speed = Math.hypot(known.vx, known.vz);
     // Ahead of somebody who is driving off, or it would never be anything but behind them.
-    const lead = suspect.ride === null ? 0 : Math.min(4.5, (speed / 12) * 3);
+    // Not on a freeway, where nobody comes from the front, and faster ones come from behind.
+    const lead = suspect.ride === null || streets.isUp ? 0 : Math.min(4.5, (speed / 12) * 3);
     // Round where they are believed to be: a car that started next to somebody hidden would find them.
     const x = known.x + known.vx * lead;
     const z = known.z + known.vz * lead;
     lanes.length = 0;
-    streets.graph.near(x, z, START_FAR_M, lanes);
+    if (streets.isUp) lanesOfTheRoad(streets.graph, suspect, START_NEAR_M, START_FAR_M, lanes);
+    else streets.graph.near(x, z, START_FAR_M, lanes);
     if (lanes.length === 0) return false;
     for (let i = 0; i < 7; i += 1) {
       const lane = lanes[Math.floor(random() * lanes.length)];
@@ -283,7 +286,7 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
       }
       pointAlong(lane, s + 3, point);
       const headingRad = Math.atan2(point.x - atX, point.z - atZ);
-      put(unit ?? recruit(lane), atX, atY, atZ, headingRad, 9);
+      put(unit ?? recruit(lane), atX, atY, atZ, headingRad, streets.isUp ? Math.max(9, speed) : 9);
       return true;
     }
     return false;
@@ -875,7 +878,12 @@ export function createForce({ world, mixer, haptics, random }: ForceHost): Force
         if (streets.traffic.some((car) => Math.hypot(car.x - x, car.z - z) < 10)) continue;
         const besideX = x + cos * BESIDE_STRIP_M;
         const besideZ = z - sin * BESIDE_STRIP_M;
-        const unit = streets.isOpenRoad(besideX, besideZ) ? spare(streets, view) : null;
+        const wallX = besideX + cos * 2.6;
+        const wallZ = besideZ - sin * 2.6;
+        const hasRoom = streets.isUp
+          ? isAloft(besideX, y, besideZ) && isAloft(wallX, y, wallZ)
+          : streets.isOpenRoad(besideX, besideZ);
+        const unit = hasRoom ? spare(streets, view) : null;
         if (unit !== null && !isWatched(streets, view, besideX, besideZ)) {
           put(unit, besideX, y, besideZ, headingRad + Math.PI / 2, 0);
           unit.isBarrier = true;
