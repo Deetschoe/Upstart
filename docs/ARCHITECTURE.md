@@ -285,6 +285,12 @@ The paragliders are one mesh for the whole coast (`wings.ts`), and only the near
 `reservoir.ts` and `bernal.ts` build them, and `layers/hills-layer.ts` fetches `near-hills.ts` when somebody comes near one.
 The ground under them is the outer city's, levelled and paved in `outer/areas/south.ts`.
 
+**What stands on the lawns of the northern and western parks is `greens/`**: the crag of Corona Heights, Pershing Square and
+the red chairs of the Main Post, the parapet of Sutro Heights, the stage and stone terraces of Stern Grove. `greens-plan.ts`
+is all of it in numbers. A place on open land needs no layer of its own: `park/raised.ts` builds a list of parts in steps and
+shows each within its `seenM`, and `layers/raised-layer.ts` fetches and forgets the code. The hills use the same two. The
+ground of Stern Grove is levelled in `outer/areas/grove.ts`.
+
 **What is behind the camera is not sent.** A square is one draw however little of it is in the picture. `world/sf-near.ts`
 sorts its triangles once by where they lie and which way they look, and draws only those that can be in view, for the squares
 close by and for `district/`. What casts a shadow is drawn whole. Further off, `world/sf-facing.ts` leaves out what faces away.
@@ -392,6 +398,15 @@ of City Hall itself; `scripts/sf-furniture.mjs` plants from it, and `plaza.ts` m
 
 **Trees and street furniture** are planned by `world/sf-furniture-plan.ts` and drawn by
 `world/sf-furniture-layer.ts` as instances near the camera.
+
+Four rules hold in every park. Meters and newspaper boxes stand only along streets with houses (`world/kerbside.ts`).
+Meadows and drill grounds that are bare in the real city are outlines in `world/open-lawns.ts`, and no grove is planted
+there. Nothing is planted on tar, which both furniture scripts ask of the whole city's ground at once, so also where the
+model meets the squares round it (`outer/parks.test.ts`). And a house in a park has no shopfront: the painter reads
+what a house is from the height of its roof, so `world/sf-park-walls.ts` moves that by a few centimetres.
+
+**Stairs in the model** are the `steps` of `san-francisco-ways.txt`. `layStairs` in `world/sf-source.ts` lays them on the
+finished ground with treads, side walls and rails, after the heights are baked: one walks on the slope under them.
 
 **The ground floor starts at the pavement.** The model stands a house on one flat foot, as deep as the
 lowest ground beside it, and the painter used to count storeys from there, so on a slope whole shopfronts
