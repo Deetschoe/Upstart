@@ -146,7 +146,7 @@ void carSurface(inout vec3 colour, float age) {
       float flake = carHash(grain.zy + grain.x * 17.0) - 0.5;
       // White has none: there it would only look like a bad photograph.
       float deep = 1.0 - smoothstep(0.1, 0.6, dot(colour, vec3(0.3, 0.55, 0.15)));
-      colour *= 1.0 + 0.24 * deep * flake * (1.0 - smoothstep(0.0022, 0.006, carPixel));
+      colour *= 1.0 + 0.1 * deep * flake * (1.0 - smoothstep(0.0022, 0.006, carPixel));
       // The sun takes the lacquer off roof and bonnet first, in patches.
       float top = smoothstep(0.55, 0.95, vCarFace.y);
       float bare = age * age * (0.25 + 0.75 * top) * smoothstep(0.3, 0.75, carNoise(at.xz * 2.6 + at.y));
