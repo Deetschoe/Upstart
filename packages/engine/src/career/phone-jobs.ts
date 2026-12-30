@@ -19,6 +19,8 @@ import { actionButton } from './page-panel.js';
 import { bandOf, type PhoneAppView } from './phone-app.js';
 import { companyPlate, iconFace } from './phone-faces.js';
 import { popIn } from './phone-motion.js';
+import { mapIcon } from '../ui/map-look.js';
+import { COMPANY_TYPE_IDS, COMPANY_TYPES, type CompanyType } from './company-types.js';
 import type { Startup } from './startup-list.js';
 import { ALERT, FIELD, GO, HAIR, SCREEN, TEXT_SOFT, TINT } from './phone-paint.js';
 
@@ -69,6 +71,11 @@ const STYLE = `
 .gpj-card[data-stamp=hired]{box-shadow:0 0 0 2px ${GO},0 3px 12px rgba(25,122,72,.2)}
 .gpj-idle{flex:none;display:grid;grid-template-columns:52px 1fr;align-items:center;gap:12px;min-height:76px;padding:11px;border-radius:20px;border:2px dashed rgba(86,93,109,.38);color:${TEXT_SOFT};font-size:16.5px;font-weight:650}
 .gpj-idle .up-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:rgba(86,93,109,.13);line-height:0}
+.gpj-sorts{flex:none;display:flex;gap:8px;margin:0 2px 6px;overflow-x:auto;padding:2px;scrollbar-width:none}
+.gfp .gpj-sorts button{flex:none;display:grid;place-items:center;width:40px;height:36px;border-radius:18px;background:${SCREEN};box-shadow:0 0 0 .5px ${HAIR};color:${TEXT_SOFT};scroll-margin:14px}
+.gfp .gpj-sorts button:hover{color:${TINT}}
+.gfp .gpj-sorts button[aria-pressed=true]{background:${TINT};color:#fff}
+.gpj-sorts svg{display:block}
 .gpj-none{margin:auto;color:${TEXT_SOFT};opacity:.45}
 @media (max-height:640px){.gfp .gpj-top{min-height:64px;padding-top:7px;padding-bottom:7px}.gpj-list{gap:10px;padding-top:12px}}
 @media (prefers-reduced-motion:no-preference){.gpj-list[data-new] .gpj-card{animation:gph-row .26s cubic-bezier(.2,.85,.25,1) backwards}
@@ -107,9 +114,31 @@ export function shelve(rows: readonly PhoneRow[]): JobShelves {
   };
 }
 
+type TypeOf = (companyId: string) => CompanyType | undefined;
+const typeIn = ({ job }: PhoneRow, typeOf: TypeOf): CompanyType | undefined =>
+  job === undefined ? undefined : typeOf(job.companyId);
+
+/** The sorts of company there is a job at, for the buttons. One sort alone is no choice. */
+export function sortsIn(rows: readonly PhoneRow[], typeOf: TypeOf): readonly CompanyType[] {
+  const there = new Set(rows.map((row) => typeIn(row, typeOf)));
+  const sorts = COMPANY_TYPE_IDS.filter((type) => there.has(type));
+  return sorts.length > 1 ? sorts : [];
+}
+
+/** Everything, or the jobs at one sort of company. */
+export function onlyOf(
+  rows: readonly PhoneRow[],
+  sort: CompanyType | null,
+  typeOf: TypeOf,
+): readonly PhoneRow[] {
+  return sort === null ? rows : rows.filter((row) => typeIn(row, typeOf) === sort);
+}
+
 export interface PhoneJobsOptions {
   readonly director: Pick<CareerDirector, 'revision' | 'phone' | 'act' | 'page' | 'read'>;
-  readonly signOf: (companyId: string) => Pick<Startup, 'name' | 'colour' | 'pin'> | undefined;
+  readonly signOf: (
+    companyId: string,
+  ) => Pick<Startup, 'name' | 'colour' | 'pin' | 'type'> | undefined;
   readonly distanceTo: (target: CareerTarget) => number | null;
   readonly onTarget: (target: CareerTarget) => void;
   readonly close: () => void;
@@ -130,6 +159,8 @@ export function createPhoneJobs(options: PhoneJobsOptions): PhoneAppView {
   root.append(bandOf('jobs'), list);
   let revision = NaN;
   let openId: string | null = null;
+  let sort: CompanyType | null = null;
+  const typeOf: TypeOf = (companyId) => signOf(companyId)?.type;
   let stops = new Map<string, HTMLElement>();
   let away: { readonly target: CareerTarget; readonly nodes: readonly HTMLElement[] }[] = [];
   let distanceS = 0;
@@ -266,6 +297,31 @@ export function createPhoneJobs(options: PhoneJobsOptions): PhoneAppView {
     return head;
   }
 
+  /** The same pictures as on the map, and one press shows only the jobs behind that picture. */
+  function sortButtons(sorts: readonly CompanyType[]): HTMLElement {
+    const bar = el('div', 'gpj-sorts');
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', 'Show only');
+    for (const type of sorts) {
+      const button = el('button');
+      button.type = 'button';
+      button.title = COMPANY_TYPES[type];
+      button.setAttribute('aria-label', COMPANY_TYPES[type]);
+      button.setAttribute('aria-pressed', String(sort === type));
+      button.innerHTML = mapIcon(type, 21);
+      button.addEventListener('click', () => {
+        sort = sort === type ? null : type;
+        openId = null;
+        draw();
+        const now = stops.get(`sort:${type}`);
+        if (now !== undefined) focus(now);
+      });
+      stops.set(`sort:${type}`, button);
+      bar.append(button);
+    }
+    return bar;
+  }
+
   /** The place where the player's work will be. */
   function idle(): HTMLElement {
     const slot = el('div', 'gpj-idle');
@@ -283,13 +339,16 @@ export function createPhoneJobs(options: PhoneJobsOptions): PhoneAppView {
     const { scrollTop } = list;
     const { mine, others } = shelve(rows);
     // Whoever has founded a company has their work there, and is not without any.
+    const sorts = sortsIn(others, typeOf);
+    if (sort !== null && !sorts.includes(sort)) sort = null;
     const isIdle = mine.length === 0 && !director.phone().some(({ app }) => app === 'company');
     list.replaceChildren(
       ...(mine.length > 0 || isIdle ? [headOf('check', 'Your work now', true)] : []),
       ...mine.map(cardOf),
       ...(isIdle ? [idle()] : []),
       ...(others.length > 0 ? [headOf('search', 'Jobs for you', false)] : []),
-      ...others.map(cardOf),
+      ...(sorts.length > 0 ? [sortButtons(sorts)] : []),
+      ...onlyOf(others, sort, typeOf).map(cardOf),
     );
     if (rows.length === 0) {
       const none = el('div', 'gpj-none');
