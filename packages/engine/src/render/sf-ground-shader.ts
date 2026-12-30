@@ -284,6 +284,38 @@ vec3 sfField(vec2 p, vec2 size, vec3 turf, float px) {
   return mix(turf, vec3(0.7), line);
 }
 
+// Small things lying about, one in so many squares of a size.
+float sfBits(vec2 at, float each, float share, float px) {
+  vec2 cell = floor(at / each);
+  float bit = cityHash(cell + 11.0);
+  vec2 q = at - (cell + 0.3 + 0.4 * vec2(fract(bit * 131.0), fract(bit * 257.0))) * each;
+  float wide = each * (0.05 + 0.13 * fract(bit * 17.0));
+  return step(bit, share) * (1.0 - smoothstep(wide - px, wide + px, length(q * vec2(1.0, 1.35))));
+}
+
+// What the wind has done with it, broad and in ripples, who has walked there, and what the sea left.
+void sfSand(inout vec3 colour, vec2 at, float near, float px) {
+  float broad = cityNoise(at * 0.09);
+  float some = cityNoise(at * 0.61 + 7.0);
+  colour *= 0.84 + 0.26 * broad + 0.1 * (some - 0.5) + 0.14 * near * (cityNoise(at * 6.0) - 0.5);
+  float blown = smoothstep(0.42, 0.62, cityNoise(at * 0.14 + 31.0));
+  float fine = 1.0 - smoothstep(0.02, 0.09, px);
+  float wave = sin(at.x * 17.0 + at.y * 5.0 + 4.5 * some + 2.5 * cityNoise(at * 1.7));
+  colour *= 1.0 + 0.085 * fine * blown * wave;
+  // Hollows of feet where it is not blown smooth, dark on one side and light on the other.
+  vec2 cell = floor(at / 0.46);
+  float foot = cityHash(cell + 41.0);
+  vec2 q = (at - (cell + 0.5) * 0.46) * mat2(0.6, 0.8, -0.8, 0.6) * vec2(1.0, 1.9);
+  float hollow = step(foot, 0.5) * (1.0 - blown) * (1.0 - smoothstep(0.05, 0.17, length(q)));
+  colour *= 1.0 - fine * hollow * (0.16 + 1.1 * q.x);
+  colour *= 1.0 + 0.22 * fine * (cityNoise(at * 37.0) - 0.5);
+  // Kelp in torn strands where the tide has dropped it, and shells.
+  float strand = cityNoise(mat2(0.8, 0.6, -0.6, 0.8) * at * vec2(15.0, 2.4) + 3.0 * some);
+  float kelp = smoothstep(0.78, 0.9, cityNoise(at * 0.53 + 53.0)) * smoothstep(0.66, 0.74, strand + 0.16 * (cityNoise(at * 31.0) - 0.5));
+  colour = mix(colour, vec3(0.13, 0.1, 0.045), 0.75 * near * kelp);
+  colour = mix(colour, vec3(0.66, 0.61, 0.52), 0.7 * fine * sfBits(at, 0.31, 0.07, px));
+}
+
 // The pieces the land is cut into. 'colour' comes in as the mean of the kind.
 void sfGround(inout vec3 colour, vec2 at, float px) {
   float kind = vSurfaceB.x;
@@ -342,7 +374,7 @@ void sfGround(inout vec3 colour, vec2 at, float px) {
     colour *= 1.0 + 0.3 * near * (cityHash(vec2(plank, floor(slab.x / 6.0))) - 0.5);
     colour *= 1.0 - 0.4 * max(near * stripes(slab.y, 0.28, 0.025, px), 0.4 * stripes(slab.x, 6.0, 0.06, px));
   } else if (kind < 26.5) {
-    colour *= 0.86 + 0.26 * cityNoise(at * 0.09) + 0.14 * near * (cityNoise(at * 6.0) - 0.5);
+    sfSand(colour, at, near, px);
   } else if (kind < 27.5) {
     // Rubber, poured in two colours with a soft line between.
     float pool = cityNoise(at * 0.11 + 5.0);
@@ -353,6 +385,10 @@ void sfGround(inout vec3 colour, vec2 at, float px) {
     colour *= 0.74 + 0.46 * wet + 0.3 * near * (cityNoise(at * 7.0) - 0.5);
     float tracks = stripes(slab.y + 3.0 * cityNoise(at * 0.05), 7.0, 0.5, px);
     colour *= 1.0 - 0.2 * tracks * smoothstep(0.4, 0.6, wet);
+    // Dry grass at its edges and in the middle, and stones that wheels and shoes have left over.
+    float dry = smoothstep(0.5, 0.66, cityNoise(at * 0.33 + 21.0) + 0.3 * near * (cityNoise(at * 2.7) - 0.5));
+    colour = mix(colour, vec3(0.31, 0.28, 0.13) * (0.7 + 0.6 * mix(0.5, cityNoise(at * vec2(23.0, 13.0)), near)), 0.5 * dry);
+    colour = mix(colour, vec3(0.4, 0.37, 0.31), near * 0.8 * sfBits(at, 0.34, 0.3, px));
   } else {
     colour = SF_WATER * (0.9 + 0.25 * cityNoise(at * 0.2));
   }
