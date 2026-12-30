@@ -138,6 +138,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
 | `sights`   | `layers/sights-layer.ts`   | `sights/`      |
 | `bridge`   | `layers/bridge-layer.ts`   | `bridge/`      |
 | `crossing` | `layers/crossing-layer.ts` | `crossing/`    |
+| `freeway`  | `layers/freeway-layer.ts`  | `freeway/`     |
 | `park`     | `layers/park-layer.ts`     | `park/`        |
 | `coast`    | `layers/coast-layer.ts`    | `coast/`       |
 | `names`    | `names/names-layer.ts`     | `names/`       |
@@ -265,6 +266,18 @@ freeway as a hillside. Within half a kilometre `near-crossing.ts` waits for the 
 the edges are (`ground.ts`), lays road, wall and banks between them, and takes the old skin out of the squares in the
 same frame (`squares.ts`, `cut.ts`). `solids.ts` is what stops whom at which height. The freeway's cars are its own
 (`flow.ts`): eight lanes in two draws, and the city's traffic leaves that street to them (`withoutFreeway`).
+
+**The freeways on columns are `freeway/`**: the skyway from US-101 to the Bay Bridge, I-280 to King Street, the Central
+Freeway to Octavia and their ramps. `plan.ts` is all of it in numbers, without three: 24 one-way roads by station and metres
+across, with columns, joints and signs. `scripts/freeway/lay.mjs` lays the lines (`lines.ts`) and the lots below
+(`lots-laid.ts`) from OpenStreetMap, the ground and the houses, and both are committed. `below.ts` takes the flat motorway and
+the few houses in the way out of the model when that is baked. `spans.ts` is the decks and what is seen of them from afar,
+`under.ts` the lots, fences, murals and masts, fetched and built by `near-freeway.ts`; `underside.ts` lights the ceilings by what is
+under them. **There are two floors**, so whoever asks for the ground says from where: `aloft.ts` holds the level that is asked
+(`atLevel`), the player's own is where they were a moment ago, and everybody else is on the street (`onStreet`). The decks are in the
+baked lanes with their heights (`scripts/traffic/deck-lanes.mjs`), for the map, the route finder and the police. The town's
+traffic leaves them out (`withoutDecks`), and `flow.ts` fills them, hands its cars to US-101 lane by lane (`us-101.ts`) and sends the
+rest over the bay (`over-bay.ts`).
 
 **The ocean coast is `coast/`.** `coast-plan.ts` and `baths-plan.ts` are the places in numbers, without three. From the bridge
 it is one draw (`far-coast.ts`). `near-coast.ts` is fetched within 1.9 kilometres and puts up three stretches, each only

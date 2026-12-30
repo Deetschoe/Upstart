@@ -71,7 +71,7 @@ export function lotsUnder(roads, city) {
       }
       rows.push({ s, span: best });
     }
-    for (let i = 0; i < rows.length; ) {
+    for (let i = 0; i < rows.length;) {
       const first = rows[i];
       if (first.span === null || first.span[1] - first.span[0] < LEAST.wideM) {
         i += 1;
@@ -99,7 +99,8 @@ export function lotsUnder(roads, city) {
         heights.push(Array.from({ length: wide + 1 }, (_, k) => city.heightAt(...across(at, lo + ((hi - lo) * k) / wide)))); // prettier-ignore
       }
       const steep = Math.max(
-        ...heights.flatMap((row, n) =>
+        ...heights.flatMap(
+          (row, n) =>
           row.map((y, k) => Math.max(Math.abs(y - (heights[n + 1]?.[k] ?? y)), Math.abs(y - (row[k + 1] ?? y)))), // prettier-ignore
         ),
       );

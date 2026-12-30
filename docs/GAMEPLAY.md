@@ -2284,6 +2284,17 @@ Street. It can be walked, cycled and driven with anything narrow enough.
 - People cross it on foot and by bicycle, and one stands and looks at the city.
 - **The freeway drives.** Its cars brake for whoever stands in front of them. Being hit by one costs health.
 
+### The freeways
+
+I-80 from US-101 to the Bay Bridge, I-280 to King and 6th Street and the Central Freeway to Octavia stand on columns over the
+city. Every ramp can be driven, up and down, and the streets go through below.
+
+- **The traffic up there is heavy and fast**, in both directions. Its cars brake for whoever is in front of them. A touch from
+  behind costs only the difference in speed.
+- **The Bay Bridge is not open to the player.** Whoever drives out on it finds themselves on the other deck, coming back into the city.
+- **The police come up too**, from behind on the same road.
+- Below are fenced parking lots, a skate park, a dog run and a lot full of self-driving cars. What is parked there cannot be taken.
+
 ### Golden Gate Park
 
 The park can be walked from the Panhandle to the ocean, and its great places are on the map, each with a

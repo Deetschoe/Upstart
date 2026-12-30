@@ -99,9 +99,7 @@ function badness(
     (near.street === was || (fast && along > ALONG && !isBesideStreet(near, nears)));
   const { level = null } = input;
   const isOther =
-    level === null
-      ? near.street.isFreeway && !isUp()
-      : near.street.isFreeway !== (level === 'up');
+    level === null ? near.street.isFreeway && !isUp() : near.street.isFreeway !== (level === 'up');
   if (isOther) bad += UNDER_M;
   // Driving over a crossing, the street one crosses is nearer for a moment.
   if (fast && along < ALONG) bad += 30;
