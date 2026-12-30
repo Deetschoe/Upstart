@@ -52,13 +52,25 @@ export function terminalStops(everyM: number): readonly number[] {
   return [...new Set([...even, ...(everyM < 8 ? ends : [])])].sort((a, b) => a - b);
 }
 
+/** A place of the city in the plan of the building. */
+function inPlan(x: number, z: number): readonly [along: number, across: number] {
+  const [east, south] = [x - TERMINAL.x, z - TERMINAL.z];
+  return [(east - south) * Math.SQRT1_2, -(east + south) * Math.SQRT1_2];
+}
+
 /** Whether something of the map is on that roof, although the map says nothing of its height. */
 export function isOnTerminal(points: readonly (readonly [x: number, z: number])[]): boolean {
   return points.every(([x, z]) => {
-    const [east, south] = [x - TERMINAL.x, z - TERMINAL.z];
-    const along = (east - south) * Math.SQRT1_2;
-    const across = -(east + south) * Math.SQRT1_2;
+    const [along, across] = inPlan(x, z);
     const [north, below] = terminalEdge(along);
     return Math.abs(along) < TERMINAL.half + 3 && across < north + 3 && across > below - 3;
   });
+}
+
+/** Whether this is in the open under it, where First Street and Fremont Street go through. */
+export function isUnderTerminal(x: number, z: number): boolean {
+  const [along] = inPlan(x, z);
+  return (
+    isOnTerminal([[x, z]]) && TERMINAL.passages.some(([from, to]) => along > from && along < to)
+  );
 }

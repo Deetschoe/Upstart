@@ -45,7 +45,7 @@ import {
 
 /** Things of the kerb are numbered on from here, those of the file by their place in it. */
 const KERB = 1_000_000;
-/** What stands at a kerb has a road this far in front of it. */
+/** What stands at a kerb has a road no further off than this, on one side of it. */
 const KERB_REACH_M = [1.2, 2.4, 3.6, 5];
 /** How far off the things of the kerb are drawn, and how many of them. */
 const DRAWN_M = 62;
@@ -266,10 +266,16 @@ export function createStreetKnocks(options: KnocksOptions): StreetKnocks {
     spot.headingRad = furniture!.headingRad[id]!;
   }
 
-  const facesRoad = ({ x, z, headingRad }: KerbsideItem): boolean =>
-    KERB_REACH_M.some(
-      (m) => host.isRoad(x + Math.sin(headingRad) * m, z + Math.cos(headingRad) * m) === true,
+  const isByRoad = ({ x, z, headingRad }: KerbsideItem): boolean => {
+    const [sin, cos] = [Math.sin(headingRad), Math.cos(headingRad)];
+    return KERB_REACH_M.some((m) =>
+      [m, -m].some(
+        (by) =>
+          host.isRoad(x + sin * by, z + cos * by) === true ||
+          host.isRoad(x + cos * by, z - sin * by) === true,
+      ),
     );
+  };
 
   function kerbHeight(index: number): number {
     const known = kerbY[index]!;
@@ -282,7 +288,7 @@ export function createStreetKnocks(options: KnocksOptions): StreetKnocks {
       host.isRoad(x, z) !== false ||
       host.groundAt(x, z) > y + 1 ||
       isInDoorway(x, z) ||
-      !facesRoad(kerb!.items[index]!);
+      !isByRoad(kerb!.items[index]!);
     kerbY[index] = cannot ? Infinity : y;
     return kerbY[index]!;
   }

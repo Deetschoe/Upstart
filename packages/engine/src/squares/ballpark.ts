@@ -41,11 +41,11 @@ export function* ballparkSeal(site: Site): Building<void> {
     const along = [[-1.05, 0.12, 0.1], [-0.7, 0.24, 0.24], [-0.2, 0.36, 0.36], [0.2, 0.6, 0.35], [0.38, 1.05, 0.26], [0.42, 1.45, 0.2]] as const; // prettier-ignore
     along.slice(1).forEach(([lz, ly, thick], i) => {
       const [fz, fy, thin] = along[i]!;
-      strut(b, [0, fy, fz], [0, ly, lz], (thick + thin) * 0.95, BRONZE, 8);
+      strut(b, [0, fy, fz], [0, ly, lz], (thick + thin) * 0.95, BRONZE);
       ball(b, 0, ly, lz, [thick, thick, thick], BRONZE, 8, 5);
     });
     ball(b, 0, 1.68, 0.5, [0.19, 0.2, 0.24], BRONZE, 8, 5);
-    strut(b, [0, 1.7, 0.55], [0, 1.95, 0.8], 0.13, BRONZE, 6);
+    strut(b, [0, 1.7, 0.55], [0, 1.95, 0.8], 0.13, BRONZE);
     for (const side of [-1, 1]) {
       strut(b, [side * 0.28, 0.5, 0.2], [side * 0.62, 0.04, 0.5], 0.17, BRONZE);
       strut(b, [side * 0.08, 0.12, -1], [side * 0.34, 0.06, -1.35], 0.13, BRONZE);
@@ -61,8 +61,8 @@ export function* ballparkPlaza(site: Site): Building<void> {
   const { b, ground, roll } = site;
   // He has just hit it, and looks after the ball: the bat is round behind his shoulder.
   player(site, PALM_PLAZA.batter, -1.3, { left: [0.2, 0.86, -0.05], right: [0.12, 0.8, 0.09], robed: false }, () => {
-    strut(b, [0.42, 2.26, 0.12], [0.86, 2.98, -0.75], 0.1, BRONZE, 6);
-    strut(b, [0.72, 2.75, -0.47], [0.94, 3.11, -0.91], 0.15, BRONZE, 6);
+    strut(b, [0.42, 2.26, 0.12], [0.86, 2.98, -0.75], 0.1, BRONZE);
+    strut(b, [0.72, 2.75, -0.47], [0.94, 3.11, -0.91], 0.15, BRONZE);
   }); // prettier-ignore
   yield;
   // The other has a foot higher than his head, and the arm with the ball far behind him.

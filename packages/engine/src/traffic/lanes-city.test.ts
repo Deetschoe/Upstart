@@ -15,6 +15,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { createRoutes } from '../airport/routes.js';
 import { SF_SURFACE } from '../render/sf-shader.js';
+import { isUnderTerminal } from '../world/landmarks/terminal-plan.js';
 import { decodeSfGround, type SfGround } from '../world/sf-ground.js';
 import { createLaneGraph } from './lanes.js';
 import { LANES } from './lanes-city.js';
@@ -111,6 +112,7 @@ describe('the streets of San Francisco', () => {
     let metres = 0;
     let offRoad = 0;
     let inHouses = 0;
+    let underRoof = 0;
     let offGround = 0;
     const walls: string[] = [];
     for (const { xs, zs, ys } of createLaneGraph(map).lanes) {
@@ -127,7 +129,12 @@ describe('the streets of San Francisco', () => {
           const drawn = sides.map((side) => drawnAt(side.x, side.z));
           metres += STEP_M;
           offRoad += drawn.some((kind) => (kind & TAR) === 0) ? STEP_M : 0;
-          inHouses += drawn.some((kind) => (kind & HOUSE) !== 0) ? STEP_M : 0;
+          // Seen from above, a roof with a street under it is a house like any other. There is one, and
+          // whether its walls are in the way is what `walls` tells.
+          const isHouse = drawn.some((kind) => (kind & HOUSE) !== 0);
+          if (isHouse && sides.every((side) => isUnderTerminal(side.x, side.z)))
+            underRoof += STEP_M;
+          else if (isHouse) inHouses += STEP_M;
           // A square of ground is as high as the highest thing in it, so the wall beside a lane
           // lifts one side of the car. Inside a house, both would be up.
           const over =
@@ -143,6 +150,8 @@ describe('the streets of San Francisco', () => {
     expect(metres).toBeGreaterThan(700_000);
     expect(walls).toEqual([]);
     expect(inHouses).toBe(0);
+    // Four lanes of First Street and Fremont Street, through the whole of the bus terminal.
+    expect(underRoof).toBeGreaterThan(4 * 40);
     expect(offRoad / metres).toBeLessThan(0.005);
     expect(offGround / metres).toBeLessThan(0.005);
   });
