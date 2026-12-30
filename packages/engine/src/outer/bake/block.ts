@@ -16,7 +16,7 @@ import { layPlan } from '../../world/sf-roads.js';
 import type { SfPlacement } from '../../world/sf-source.js';
 import type { MapPoint, Street } from '../../world/sf-streets.js';
 import { paintLayer } from '../../world/sf-surface.js';
-import { DISTRICT_BOX, MODEL_BOX, OUTER_BOX, SUNSET_FOOT_Z, type Box } from '../ground.js';
+import { DISTRICT_BOX, MODEL_BOX, type Box } from '../ground.js';
 import { districtAt } from '../districts.js';
 import { clipped, type Outline } from './clip.js';
 import { frameOf, grown, type Frame } from './frame.js';
@@ -149,12 +149,7 @@ export function bakeOuterBlock(source: OuterSource, box: Box): OuterBlock {
     isNear,
   );
 
-  const others = [
-    MODEL_BOX,
-    DISTRICT_BOX,
-    // West of the model the town stops sooner.
-    { minX: OUTER_BOX.minX - 1000, maxX: MODEL_BOX.minX, minZ: SUNSET_FOOT_Z, maxZ: 1e5 },
-  ].map((other) => outlineOf(other, frame, unit));
+  const others = [MODEL_BOX, DISTRICT_BOX].map((other) => outlineOf(other, frame, unit));
   const within = outlineOf(box, frame, unit);
 
   const drawn = placed(placement);

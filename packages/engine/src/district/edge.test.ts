@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { endAt, fogRoundAt } from '../bay/fog.js';
 import { gateInsideAt } from '../bay/gate-fog.js';
 import { headingAt, on, onBridge, placeAt, ROAD_S, SPAN } from '../bridge/bridge-plan.js';
-import { SUNSET_FOOT_Z } from '../outer/ground.js';
+import { FOOT_Z } from '../outer/ground.js';
 import {
   bankAt,
   BANK_M,
@@ -110,9 +110,9 @@ describe('the end of the world', () => {
   });
 
   it('thickens over hundreds of metres, and never by a step', () => {
-    let before = endAt(-6000, SUNSET_FOOT_Z - 700);
+    let before = endAt(-6000, FOOT_Z - 700);
     expect(before).toBe(0);
-    for (let z = SUNSET_FOOT_Z - 700; z < SUNSET_FOOT_Z; z += 10) {
+    for (let z = FOOT_Z - 700; z < FOOT_Z; z += 10) {
       const now = endAt(-6000, z);
       expect(now - before).toBeGreaterThanOrEqual(0);
       expect(now - before).toBeLessThan(0.03);
@@ -122,7 +122,7 @@ describe('the end of the world', () => {
 
   it('slows whatever has wheels as if in thick air, and lets it go backwards out of it', () => {
     const parts = CITY_PARTS;
-    const end = { x: -4100, z: SUNSET_FOOT_Z - 40 };
+    const end = { x: -4100, z: FOOT_Z - 40 };
     expect(easedSpeed({ ...end, headingRad: 0, speedMps: 20 }, parts)).toBeLessThan(5);
     expect(easedSpeed({ ...end, headingRad: 0, speedMps: -20 }, parts)).toBe(-20);
     expect(easedSpeed({ ...end, headingRad: Math.PI, speedMps: 20 }, parts)).toBe(20);

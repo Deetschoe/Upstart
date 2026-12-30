@@ -223,17 +223,17 @@ export function createTown(land: Land, routes: Routes): Town {
       const minX = x;
       const maxX = Math.min(east, x + (works ? 34 + pick * 30 : 13 + pick * 9));
       const minZ = maxZ - (works ? 24 + spare * 12 : 15 + spare * 6);
-      const inWay = ends.find((end) => {
-        const [a, b] = [minZ, maxZ].map((z) => end.x + end.turn * (z - FOOT_Z));
-        return (
-          maxX > Math.min(a ?? 0, b ?? 0) - end.outX && minX < Math.max(a ?? 0, b ?? 0) + end.outX
-        );
-      });
+      // Up to the pavement on this side of the first street in the way, and on from the other side.
+      const inWay = ends
+        .map((end) => {
+          const at = [minZ, maxZ].map((z) => end.x + end.turn * (z - FOOT_Z));
+          return { from: Math.min(...at) - end.outX, to: Math.max(...at) + end.outX };
+        })
+        .filter(({ from, to }) => maxX > from && minX < to)
+        .sort((one, other) => one.from - other.from)[0];
       if (inWay !== undefined) {
-        // Up to the pavement on this side of the street, and on from the one on the other.
-        const at = [minZ, maxZ].map((z) => inWay.x + inWay.turn * (z - FOOT_Z));
-        const upTo = Math.min(...at) - inWay.outX;
-        x = Math.max(...at) + inWay.outX + 0.05;
+        const upTo = inWay.from;
+        x = inWay.to + 0.05;
         if (upTo - minX < 9) continue;
         const last = lotOf({ minX, maxX: upTo, minZ, maxZ }, 'south', works, false, pick, spare);
         if (last !== null) lots.push(last);
@@ -287,10 +287,14 @@ export function createTown(land: Land, routes: Routes): Town {
     const reach = STREET_HALF + PAVEMENT_M;
     if (z < streetZ(FIRST_ROW + 1) - STREET_HALF) {
       if (z < FOOT_Z) return null;
+      let paved = false;
       for (const end of ends) {
         const off = Math.abs(x - end.x - end.turn * (z - FOOT_Z));
-        if (off <= end.outX) return off <= end.halfX ? 'road' : 'pavement';
+        // Where two of them run into each other the road of one goes through the pavement of the other.
+        if (off <= end.halfX) return 'road';
+        paved ||= off <= end.outX;
       }
+      if (paved) return 'pavement';
       return offZ <= reach && aliveEW(Math.floor(u), k) ? 'pavement' : null;
     }
     if (offX <= STREET_HALF && offZ <= STREET_HALF) return crossing(i, k) ? 'road' : null;

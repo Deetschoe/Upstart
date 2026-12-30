@@ -13,6 +13,7 @@ import type { Building, Spot, Step } from '../sights/scene.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
 import { beachPart } from './beach-part.js';
+import { BEACH } from './coast-plan.js';
 import { landsEndPart } from './lands-end.js';
 import { pointPart } from './point-part.js';
 import type { CoastNow, CoastPart } from './part.js';
@@ -53,7 +54,7 @@ export function nearCoast(host: WorldHost): NearCoast {
   const { budget, scene } = host;
   const stretches: Stretch[] = [
     { name: 'point', away: (x, z) => Math.hypot(x + 8330, Math.max(0, Math.abs(z + 100) - 120)), build: pointPart, part: null, job: null, isShown: false },
-    { name: 'beach', away: (x, z) => Math.hypot(x + 8180, Math.max(0, 90 - z, z - 2500)), build: beachPart, part: null, job: null, isShown: false },
+    { name: 'beach', away: (x, z) => Math.hypot(x + 8180, Math.max(0, 90 - z, z - BEACH.toZ)), build: beachPart, part: null, job: null, isShown: false },
     { name: 'lands-end', away: (x, z) => Math.hypot(Math.max(0, -8150 - x, x + 7360), Math.max(0, -1010 - z, z + 200)), build: landsEndPart, part: null, job: null, isShown: false },
   ]; // prettier-ignore
   let now: CoastNow | null = null;

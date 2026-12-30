@@ -32,6 +32,11 @@ const SAND_Z = 140;
 /** Behind the headland of the Cliff House nobody sees who is on the beach. */
 const PEOPLE_Z = -40;
 const ORIGIN = Object.freeze([-8120, 0, 1400] as const);
+/** The front in pieces of a few hundred metres. A piece further off than the reach is not drawn. */
+export const FRONT_CUTS: readonly number[] = Object.freeze([
+  250, 750, 1200, 1660, 2100, 2560, 3000, 3440, 3880, 4320, 4760,
+]);
+export const FRONT_REACH_M = 330;
 
 export function* beachPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   const smoke = host.materials.get('tyre-smoke');
@@ -50,7 +55,7 @@ export function* beachPart(host: WorldHost, scene: Scene): Building<CoastPart> {
   front.matrixAutoUpdate = false;
   front.castShadow = true;
   front.receiveShadow = true;
-  const pieces = slicesOf(front, 'z', [250, 750, 1200, 1660, 2100, 2560], 330);
+  const pieces = slicesOf(front, 'z', FRONT_CUTS, FRONT_REACH_M);
   yield;
   const life = beachLife(host);
   const troupe = createTroupe(host, 'coast-people', life.cast, 71);

@@ -33,7 +33,7 @@ function strip([ax, az]: Corners[number], [bx, bz]: Corners[number], wide: numbe
 
 /** Between two distances from the water, for a stretch of the beach. */
 function along(west: number, east: number, from: number, to: number): Corners {
-  const stops = Array.from({ length: 21 }, (_, n) => from + ((to - from) * n) / 20);
+  const stops = Array.from({ length: 61 }, (_, n) => from + ((to - from) * n) / 60);
   return Object.freeze([
     ...stops.map((z) => [shoreAt(z) + west, z] as const),
     ...stops.reverse().map((z) => [shoreAt(z) + east, z] as const),
@@ -42,7 +42,7 @@ function along(west: number, east: number, from: number, to: number): Corners {
 
 /** From above the reach of the sea to the edge of the road, where the dunes are. */
 function dunes(from: number, to: number): Corners {
-  const stops = Array.from({ length: 17 }, (_, n) => from + ((to - from) * n) / 16);
+  const stops = Array.from({ length: 41 }, (_, n) => from + ((to - from) * n) / 40);
   return Object.freeze([
     ...stops.map((z) => [shoreAt(z) + 10, z] as const),
     ...stops.reverse().map((z) => [roadX(z) + 12, z] as const),
@@ -77,7 +77,16 @@ export const COAST: OuterArea = Object.freeze({
     outline([-8274, -200], [-8216, -150], [-8216, -60], [-8240, -28], [-8274, -28]),
     outline([-8390, -34], [-8300, -34], [-8300, 100], [-8390, 90]),
     // The road along the ocean has dunes on both sides of it, and no wood.
-    outline([-8130, 1580], [-7905, 1580], [-7850, 2520], [-8130, 2520]),
+    outline(
+      [-8130, 1580],
+      [-7905, 1580],
+      [-7850, 2520],
+      [-7800, 2900],
+      [-7682, 4142],
+      [-7630, 4720],
+      [-7850, 4720],
+      [-8050, 2520],
+    ),
     along(-30, 95, BEACH.fromZ, 1580),
     outline([-7646, -1040], [-7580, -1040], [-7580, -972], [-7646, -972]),
     // No lamps and letter boxes on a trail over the cliffs, and nothing before its two views.
@@ -86,7 +95,7 @@ export const COAST: OuterArea = Object.freeze({
   ]),
   level: Object.freeze([
     // The survey has the sand end in a step as high as a man. The sea runs up it and back.
-    Object.freeze({ within: along(-8, 6, BEACH.fromZ, 2600), y: SAND_Y, fadeM: 40 }),
+    Object.freeze({ within: along(-8, 6, BEACH.fromZ, 5000), y: SAND_Y, fadeM: 40 }),
     // Points of the ground this far outside are still flat, so the outlines are drawn in by as much.
     Object.freeze({
       within: outline([-8400, -262], [-8330, -262], [-8330, -206], [-8306, -196], [-8306, -84], [-8360, -84]),
@@ -104,7 +113,7 @@ export const COAST: OuterArea = Object.freeze({
     Object.freeze({ within: cornersOf(wing), kind: 'paving' as const }),
     Object.freeze({ within: cornersOf(terrace), kind: 'paving' as const }),
     Object.freeze({ within: BOWL, kind: 'dirt' as const }),
-    Object.freeze({ within: dunes(1600, 2520), kind: 'sand' as const, over: 'all' as const }),
+    Object.freeze({ within: dunes(1600, 4720), kind: 'sand' as const, over: 'all' as const }),
   ]),
   places: Object.freeze([
     Object.freeze({

@@ -29,10 +29,8 @@ import { Shape, SKIN } from './shape.js';
 const HAZE_NEAR_M = 850;
 const HAZE_FAR_M = 2050;
 /** Where the change happens, going south. */
-const HAZE_FROM_Z = 500;
-const HAZE_TO_Z = 1950;
-/** On the hill of Dolores Park it stays the city's, because the towers are what one goes up for. */
-const VIEW = Object.freeze({ x: -735, z: 2200, nearM: 190, farM: 430, keep: 0.85 });
+const HAZE_FROM_Z = 4300;
+const HAZE_TO_Z = 5300;
 const KEEP_M = 2900;
 /** Closer than this a square shows its paint, signs, lamps and trees. */
 const DETAIL_M = 950;
@@ -183,7 +181,7 @@ export function createPeninsula(
     return best;
   }
 
-  function haze(scene: Scene, x: number, z: number): number {
+  function haze(scene: Scene, z: number): number {
     const now = scene.fog as Fog | null;
     if (now === null || !('far' in now)) return HAZE_FAR_M;
     if (now !== fog) {
@@ -191,8 +189,7 @@ export function createPeninsula(
       fogNear = now.near;
       fogFar = now.far;
     }
-    const view = 1 - smoothstep(VIEW.nearM, VIEW.farM, Math.hypot(x - VIEW.x, z - VIEW.z));
-    const share = smoothstep(HAZE_FROM_Z, HAZE_TO_Z, z) * (1 - VIEW.keep * view);
+    const share = smoothstep(HAZE_FROM_Z, HAZE_TO_Z, z);
     now.near = fogNear + (HAZE_NEAR_M - fogNear) * share;
     now.far = fogFar + (HAZE_FAR_M - fogFar) * share;
     return now.far;
@@ -208,7 +205,7 @@ export function createPeninsula(
         fog = null;
         return;
       }
-      const seen = haze(scene, x, z);
+      const seen = haze(scene, z);
       water ??= layWater();
       water.visible = true;
       if (z < FOOT_Z - seen - 300) {

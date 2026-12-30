@@ -42,6 +42,8 @@ type Line = readonly (readonly [x: number, z: number])[];
 
 /** The north shore, the piers and the bay, from the Golden Gate round to the old docks. */
 const WATERFRONT: Line = Object.freeze([
+  [-7785, 5112],
+  [-7907, 4012],
   [-8080, 2500],
   [-8240, 200],
   [-7590, -1040],
@@ -55,6 +57,9 @@ const WATERFRONT: Line = Object.freeze([
   [2660, 90],
   [2950, 1600],
   [3150, 3500],
+  [4300, 3950],
+  [4500, 4500],
+  [3830, 5112],
 ] as const);
 /** Up from Market Street and over the hill to the wharf. */
 const CABLE_CARS: Line = Object.freeze([

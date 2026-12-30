@@ -14,7 +14,7 @@
 import { Group, Mesh } from 'three';
 
 import type { MaterialRegistry } from '../render/materials.js';
-import { MODEL_BOX, OUTER_BOX, SUNSET_FOOT_Z } from '../outer/ground.js';
+import { OUTER_BOX } from '../outer/ground.js';
 import type { SkyState } from '../render/sky-state.js';
 
 import { drawBridges, drawDowntown, drawFarTowns, drawMast } from './far-places.js';
@@ -34,9 +34,9 @@ const SHEETS_ORDER = 900;
 
 /** The city the game has, whose own hills are better. Ours stay below them. */
 const HOME = Object.freeze({ ...OUTER_BOX, maxX: 3734 });
+/** Hunters Point, as far as it is built. North of it there is water that far out. */
+const HOME_TOO = Object.freeze({ ...OUTER_BOX, minX: 3000, minZ: 3600 });
 const HOME_DROP_M = 26;
-/** West of here it ends farther north. */
-const SUNSET_X = MODEL_BOX.minX;
 /**
  * The low shore right outside it, north and east. The model draws the real one, and this one is so
  * coarse there that single triangles of it lay out on the water.
@@ -46,7 +46,7 @@ const SHORE = Object.freeze({ reachM: 650, lowM: 8 });
  * Where Ocean Beach ends. The next hill is a kilometre inland and its slope runs out over the surf,
  * a roof over the head of whoever stands in it: its foot is laid down, the fog behind it stays.
  */
-const BEACH_END = Object.freeze({ minX: -10_000, maxX: -7000, minZ: 1500, maxZ: 2700 });
+const BEACH_END = Object.freeze({ minX: -10_000, maxX: -7000, minZ: 4100, maxZ: 5350 });
 /** What stands in the water within sight of the piers. */
 const ISLANDS = Object.freeze([
   { minX: 3950, maxX: 5450, minZ: -6100, maxZ: -3000 }, // Yerba Buena and Treasure Island
@@ -101,7 +101,7 @@ const isIn = (
 /** How high a corner of the hills is put. What the game has ground of its own for goes under it. */
 function heightAt(x: number, h: number, z: number): number {
   if (isIn(BEACH_END, x, z)) return Math.min(0, h - HOME_DROP_M);
-  if (isIn(HOME, x, z) && (x > SUNSET_X || z < SUNSET_FOOT_Z)) return h - HOME_DROP_M;
+  if (isIn(HOME, x, z) || isIn(HOME_TOO, x, z)) return h - HOME_DROP_M;
   const isBeside =
     x > HOME.minX && x < HOME.maxX + SHORE.reachM && z > HOME.minZ - SHORE.reachM && z < HOME.maxZ;
   return isBeside && h < SHORE.lowM ? Math.min(0, h - SHORE.lowM) : h;
@@ -148,34 +148,28 @@ const SHEETS: readonly { readonly line: readonly Point[]; topM: number; swellM: 
     },
     // Over the hills behind the last streets of the Sunset, down to the ocean.
     {
-      line: [[-9400, 0, 3300], [-7600, 0, 3000], [-5600, 0, 3050], [-4000, 0, 3300], [-4000, 0, 4600], [-4200, 0, 7600]], // prettier-ignore
+      line: [[-9400, 0, 5900], [-7600, 0, 5600], [-5600, 0, 5650], [-4000, 0, 5800], [-3900, 0, 6700], [-4200, 0, 8400]], // prettier-ignore
       topM: 246,
       swellM: 58,
     },
-    // The wave that breaks over them, higher than they are: what one sees of it from the lawns of
-    // Dolores Park, over the roofs, with the mast standing out.
+    // The wave that breaks over them, higher than they are: what one sees of it from Twin Peaks and
+    // Mount Sutro, over the last hills.
     {
-      line: [[-3350, 0, 2350], [-3080, 0, 2700], [-2860, 0, 3100], [-2900, 0, 3700], [-3020, 0, 4700], [-2700, 0, 5700]], // prettier-ignore
-      topM: 372,
+      line: [[-3700, 0, 5400], [-3300, 0, 5550], [-2900, 0, 5800], [-2750, 0, 6300], [-2850, 0, 7100], [-2600, 0, 7900]], // prettier-ignore
+      topM: 330,
       swellM: 50,
     },
     // Behind Bernal Heights, right across to the Bay.
     {
-      line: [[-3000, 0, 5900], [-1200, 0, 5500], [600, 0, 5300], [2100, 0, 5500], [3300, 0, 6100]], // prettier-ignore
+      line: [[-3000, 0, 7300], [-1200, 0, 7000], [600, 0, 6900], [2100, 0, 7000], [3300, 0, 7400]], // prettier-ignore
       topM: 104,
       swellM: 34,
     },
-    // And where it comes down between Mount Davidson and Bernal Heights, behind the last streets.
+    // And where it comes down past Mount Davidson, behind the last streets of the Excelsior.
     {
-      line: [[-2700, 0, 4300], [-1900, 0, 3950], [-1000, 0, 3850], [-250, 0, 3900], [350, 0, 4350]], // prettier-ignore
-      topM: 196,
+      line: [[-2700, 0, 6000], [-1900, 0, 5700], [-1000, 0, 5600], [-250, 0, 5650], [350, 0, 6050]], // prettier-ignore
+      topM: 160,
       swellM: 34,
-    },
-    // On this side of them, at the foot of the slope, behind the last streets of Noe Valley.
-    {
-      line: [[-2620, 0, 3560], [-2360, 0, 3800], [-2500, 0, 4200], [-2300, 0, 5000]], // prettier-ignore
-      topM: 118,
-      swellM: 40,
     },
   ]);
 

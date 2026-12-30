@@ -18,13 +18,13 @@ import { CITY_PARTS, type Bounds } from '../district/edge.js';
 import { GATE_FOG_GLSL, GATE_NEAR_GLSL, gateInsideAt } from './gate-fog.js';
 
 /** Where the southern bank starts, is all there, starts to thin and is gone, going south. */
-export const SOUTH_BANK = Object.freeze({ from: 3700, thick: 4300, thins: 5500, to: 6700 });
+export const SOUTH_BANK = Object.freeze({ from: 5300, thick: 5900, thins: 7100, to: 8300 });
 /**
- * West of Twin Peaks it lies farther north, over the hills behind the Sunset, where the streets of
- * the game end sooner. Between `from` and `to`, going west, it draws up this much, and stands higher,
- * because so do those hills. The streets of the Sunset and the whole of the park are clear of it.
+ * West of Mount Davidson, where there is no land beyond the last streets, it lies farther north.
+ * Between `from` and `to`, going west, it draws up this much, and stands higher, because so do those
+ * hills. The Sunset, its reservoir and Golden Gate Heights are clear of it, and so is the whole park.
  */
-export const SUNSET_BANK = Object.freeze({ from: 2750, to: 3450, northM: 1850, topM: 250 });
+export const SUNSET_BANK = Object.freeze({ from: 2750, to: 3450, northM: 850, topM: 250 });
 
 /** How far one sees in the thick of it, as the way light loses two thirds on. */
 export const SOUTH_SIGHT_M = 170;
@@ -107,11 +107,11 @@ float baySwell(vec2 at, float now) {
 float bayTongue(vec3 at, float now) {
   float reach = 0.62 * bayWave(at.z * ${per(0.0083)} + ${wave(70)}) + 0.38 * bayWave(at.z * ${per(0.019)} + at.x * ${per(0.002)} - ${wave(110)});
   // The farther south, the farther it has come: there it runs into the bank at the foot of the hills.
-  float edge = -2010.0 + 340.0 * reach + 0.24 * clamp(at.z - 2700.0, 0.0, 2200.0);
+  float edge = -2010.0 + 340.0 * reach + 0.24 * clamp(at.z - 4700.0, 0.0, 2200.0);
   // It pours over the saddles, and only the tops and the mast are clear of it.
   float top = 243.0 + 24.0 * bayWave(at.z * ${per(0.011)} + at.x * ${per(0.004)} - ${wave(190)});
   return (1.0 - smoothstep(edge - 330.0, edge + 70.0, at.x)) * (1.0 - smoothstep(top - 34.0, top + 8.0, at.y))
-    * smoothstep(1900.0, 2800.0, at.z);
+    * smoothstep(4300.0, 5200.0, at.z);
 }
 /** How near whoever looks is to the end of the world, from 0 to 1. */
 float bayEnd() {
@@ -127,7 +127,7 @@ vec4 bayVeil(vec3 at, float away, float now, vec3 air) {
   float sunset = baySunset(min(at.x, cameraPosition.x));
   float north = sunset * ${f(SUNSET_BANK.northM)};
   bool isSouth = max(at.z + 190.0, cameraPosition.z) + north > ${f(SOUTH_BANK.from)};
-  bool isUnderTongue = at.x < -950.0 && at.z > 1900.0 && at.y < 281.0;
+  bool isUnderTongue = at.x < -950.0 && at.z > 4300.0 && at.y < 281.0;
   bool isGate = ${GATE_NEAR_GLSL};
   float end = bayEnd();
   if (!isSouth && !isUnderTongue && !isGate && end <= 0.0) return vec4(0.0);

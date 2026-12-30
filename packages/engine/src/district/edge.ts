@@ -10,7 +10,7 @@
  * metres of the game, and its haze is in `bay/fog.ts`.
  */
 
-import { SUNSET_FOOT_Z } from '../outer/ground.js';
+import { FOOT_Z } from '../outer/ground.js';
 
 export interface Bounds {
   readonly minX: number;
@@ -33,7 +33,7 @@ export const WORLD_PARTS: readonly Bounds[] = Object.freeze([BLOCKS, DISTRICT]);
 export const CITY_PARTS: readonly Bounds[] = Object.freeze([
   Object.freeze({ minX: -3027, maxX: 6600, minZ: -2700, maxZ: 22_400 }),
   Object.freeze({ minX: -3027, maxX: 3800, minZ: -4800, maxZ: 22_400 }),
-  Object.freeze({ minX: -9250, maxX: 0, minZ: -4420, maxZ: SUNSET_FOOT_Z - 25 }),
+  Object.freeze({ minX: -9250, maxX: 0, minZ: -4420, maxZ: FOOT_Z - 25 }),
   // The Golden Gate: the bridge, as far as the fog on the headland, and the water round it.
   Object.freeze({ minX: -5900, maxX: -2900, minZ: -5560, maxZ: -2880 }),
 ]);

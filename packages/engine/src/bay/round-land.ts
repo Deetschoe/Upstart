@@ -5,7 +5,7 @@
  */
 
 import { EAST_COAST, SOUTH_COAST_Z, WEST_COAST } from '../airport/land.js';
-import { FOOT_Z, MODEL_BOX, OUTER_BOX, SUNSET_FOOT_Z } from '../outer/ground.js';
+import { FOOT_Z, MODEL_BOX, OUTER_BOX } from '../outer/ground.js';
 import { bytesOf } from './relief.js';
 import { ROUND_SHAPES, ROUND_STEP_M } from './map-data.js';
 
@@ -59,8 +59,8 @@ export function readRound(packed = ROUND_SHAPES): readonly RoundShape[] {
 
 /** How far in from the edge of the city there is something to stand on. */
 const INSIDE_M = 45;
-/** Behind the Sunset one is put down before the haze gets thick (`./fog.ts`). */
-const SUNSET_EDGE_Z = 2250;
+/** West of the land to the airport one is put down before the haze gets thick (`./fog.ts`). */
+const WEST_EDGE_Z = FOOT_Z - 420;
 
 type Coast = readonly (readonly [number, number])[];
 
@@ -76,12 +76,12 @@ export const REACH: readonly number[] = Object.freeze([
   coastAt(EAST_COAST, FOOT_Z), FOOT_Z, ...EAST_COAST.filter(isSouth).flat(),
   coastAt(EAST_COAST), SOUTH_COAST_Z, coastAt(WEST_COAST), SOUTH_COAST_Z,
   ...WEST_COAST.filter(isSouth).reverse().flat(),
-  MODEL_BOX.minX, FOOT_Z, MODEL_BOX.minX, SUNSET_FOOT_Z, OUTER_BOX.minX, SUNSET_FOOT_Z,
+  OUTER_BOX.minX, FOOT_Z,
 ]); // prettier-ignore
 
-/** The side of it where land goes on, behind the Sunset and along the south: there it fades out. */
+/** The side of it where land goes on, along the south: there it fades out. */
 export const REACH_FADES: readonly number[] = Object.freeze([
-  -7900, SUNSET_FOOT_Z, MODEL_BOX.minX, SUNSET_FOOT_Z, MODEL_BOX.minX, FOOT_Z,
+  -7780, FOOT_Z, coastAt(WEST_COAST, FOOT_Z), FOOT_Z,
   ...WEST_COAST.filter(isSouth).flat(),
   coastAt(WEST_COAST), SOUTH_COAST_Z, coastAt(EAST_COAST), SOUTH_COAST_Z,
 ]); // prettier-ignore
@@ -102,7 +102,7 @@ const clamp = (value: number, min: number, max: number): number =>
 export function reachableNear(x: number, z: number): { readonly x: number; readonly z: number } {
   const inCity = {
     x: clamp(x, OUTER_BOX.minX + INSIDE_M, OUTER_BOX.maxX - INSIDE_M),
-    z: clamp(z, OUTER_BOX.minZ + INSIDE_M, x < MODEL_BOX.minX ? SUNSET_EDGE_Z : FOOT_Z),
+    z: clamp(z, OUTER_BOX.minZ + INSIDE_M, x < MODEL_BOX.minX ? WEST_EDGE_Z : FOOT_Z),
   };
   if (z <= FOOT_Z) return inCity;
   const southZ = Math.min(z, SOUTH_COAST_Z - INSIDE_M);

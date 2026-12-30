@@ -24,6 +24,8 @@ import {
 } from './town.js'; // prettier-ignore
 
 export const CHUNK_M = 800;
+/** How finely the pavements of the city's last streets are cut where two of the streets meet. */
+const END_STEP_M = 4;
 const CELLS = CHUNK_M / CELL_M;
 export const CHUNK_COLS = 12;
 export const CHUNK_ROWS = 24;
@@ -205,7 +207,7 @@ export function* buildChunk(
           const reach = end.outX + (Math.abs(end.turn) * PAVEMENT_M) / 2;
           if (middle + reach < from || middle - reach > x + STREET_DX) continue;
           pave(middle - reach);
-          from = middle + reach;
+          from = Math.max(from, middle + reach);
         }
         pave(x + STREET_DX - inset);
         strip(near, x + out, x + STREET_DX - out, z + STREET_HALF, z + out, SKIN.pavement, {
@@ -228,20 +230,43 @@ export function* buildChunk(
     const to = streetZ(FIRST_ROW + 1) - STREET_HALF;
     const drift = turn * (to - FOOT_Z);
     const how: Lay = { x, z: FOOT_Z, dx: turn / long, dz: 1 / long, half: halfX / long };
-    const lay = (shape: Shape, west: number, east: number, skin: number, kerb?: number): void => {
+    const lay = (
+      shape: Shape,
+      [west, east]: readonly [number, number],
+      [north, south]: readonly [number, number],
+      skin: number,
+      kerb?: number,
+    ): void => {
       const plan: Plan = [
-        [x + west + drift, to],
-        [x + east + drift, to],
-        [x + east, FOOT_Z],
-        [x + west, FOOT_Z],
+        [x + west + turn * (south - FOOT_Z), south],
+        [x + east + turn * (south - FOOT_Z), south],
+        [x + east + turn * (north - FOOT_Z), north],
+        [x + west + turn * (north - FOOT_Z), north],
       ];
       const hex = skin === SKIN.pavement ? PAVING : TAR;
       const side: Lay = kerb === undefined ? how : { ...how, kerb };
       shape.drape(land.main, plan, () => STREET_LIFT, hex, skin, side);
     };
-    lay(far, -halfX, halfX, SKIN.road);
-    lay(near, -outX, -halfX, SKIN.pavement, halfX / long);
-    lay(near, halfX, outX, SKIN.pavement, halfX / long);
+    lay(far, [-halfX, halfX], [FOOT_Z, to], SKIN.road);
+    for (const [west, east] of [
+      [-outX, -halfX],
+      [halfX, outX],
+    ] as const) {
+      // Not over the road of a neighbour that runs into this one.
+      const isFree = (z: number): boolean =>
+        town.partAt(x + (west + east) / 2 + turn * (z - FOOT_Z), z) !== 'road';
+      let from = FOOT_Z;
+      for (let z = FOOT_Z; z < to; z += END_STEP_M) {
+        const next = Math.min(to, z + END_STEP_M);
+        if (isFree((z + next) / 2)) {
+          if (next < to) continue;
+          lay(near, [west, east], [from, to], SKIN.pavement, halfX / long);
+        } else if (z > from) {
+          lay(near, [west, east], [from, z], SKIN.pavement, halfX / long);
+        }
+        from = next;
+      }
+    }
     lampAt(x + drift / 2 - halfX - 0.6, (FOOT_Z + to) / 2, 1, 0);
   }
   yield;

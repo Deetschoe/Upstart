@@ -21,9 +21,10 @@ function seeded(seed: number): () => number {
 }
 
 /** The longest anybody stands within 40 m of a place, with traffic pouring into it. */
-function longestStandS(atM: number, x: number, z: number): number {
-  const spot = ground.routes.freeway.points.find((point) => point.s >= atM);
-  if (spot === undefined) throw new Error('No freeway there.');
+function longestStandS(from: { x: number; z: number }, x: number, z: number): number {
+  const away = (point: { x: number; z: number }): number =>
+    Math.hypot(point.x - from.x, point.z - from.z);
+  const spot = ground.routes.freeway.points.reduce((a, b) => (away(b) < away(a) ? b : a));
   const random = seeded(77);
   const drive = createDrive(graph, random);
   const spawner = createSpawner(graph, drive, random);
@@ -72,10 +73,10 @@ describe('traffic on the way to the airport', () => {
   });
 
   it('never stands for ever where three lanes become two', () => {
-    expect(longestStandS(14940, 2030, 17860)).toBeLessThan(40);
+    expect(longestStandS({ x: 1938, z: 17724 }, 2030, 17860)).toBeLessThan(40);
   }, 30000);
 
   it('lets the left turn out of the airport loop go in the end', () => {
-    expect(longestStandS(15490, 2360, 18080)).toBeLessThan(80);
+    expect(longestStandS({ x: 2329, z: 18080 }, 2360, 18080)).toBeLessThan(80);
   }, 30000);
 });

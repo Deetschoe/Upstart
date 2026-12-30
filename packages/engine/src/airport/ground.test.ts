@@ -55,10 +55,10 @@ function drawnUnder(cx: number, cz: number): (x: number, z: number) => readonly 
 
 describe('the ground south of the city', () => {
   it.each([
-    ['where the freeway leaves the real streets', 1300, 3900],
-    ['a neighbourhood', 700, 4600],
-    ['the last streets of the city, west', -1200, 3600],
-    ['the last streets of the city, east', 600, 3600],
+    ['where the freeway leaves the real streets', 1300, 5300],
+    ['a neighbourhood', 700, 6000],
+    ['the last streets of the city, west', -1200, 5200],
+    ['the last streets of the city, east', 600, 5200],
     ['the bend by the bay', 2500, 11800],
     ['the terminal', FRONT_X - 60, DOOR_Z - 60],
   ])('is drawn exactly where it is stood on: %s', (_name, x, z) => {
