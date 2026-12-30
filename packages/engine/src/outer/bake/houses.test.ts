@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { SfPlacement } from '../../world/sf-source.js';
 import { DISTRICT_BOX, isInBox, isOuter, MODEL_BOX } from '../ground.js';
-import { buildHouses, readHouses } from './houses.js';
+import { buildHouses, readHouses, type Footprint } from './houses.js';
 
 const OSM = new URL('../../../../../content/osm/', import.meta.url);
 const housesOf = (name: string) => readHouses(readFileSync(new URL(name, OSM), 'utf8'));
@@ -58,5 +58,21 @@ describe('a house on a hill', () => {
     const heights = Array.from({ length: built.count }, (_, at) => built.getZ(at));
     expect(Math.max(...heights)).toBeGreaterThan(5 + 2);
     expect(Math.min(...heights)).toBeLessThan(0);
+  });
+
+  it('opens no door on the roof of the house that leans on it', () => {
+    const placement = { horizontalScale: 1, offsetX: 0, offsetZ: 0 } as SfPlacement;
+    const rings = [[corner(-12, 5.5), corner(12, 5.5), corner(12, 15), corner(-12, 15)]];
+    const next = { ...house, rings, centre: { x: 0, z: 10 } };
+    const footAt = (houses: readonly Footprint[], x: number, z: number): number => {
+      const built = buildHouses(houses, survey, placement).getAttribute('position');
+      const feet = Array.from({ length: built.count }, (_, at) => at)
+        .filter((at) => built.getX(at) === x && built.getY(at) === -z)
+        .map((at) => built.getZ(at));
+      return Math.min(...feet);
+    };
+    const [alone, beside] = [footAt([house], 12, 5), footAt([house, next], 12, 5)];
+    expect(alone - beside).toBeGreaterThan(3);
+    expect(footAt([house, next], 12, -5)).toBe(footAt([house], 12, -5));
   });
 });

@@ -29,6 +29,9 @@ const FOOT_M = 0.5;
 const LOOK_M = 2;
 /** So much of a wall is over the ground wherever one stands beside it: a door with a roof on it. */
 const LEAST_WALL_M = 2.4;
+/** What stands this near a wall leans on it, and a wall so far down has its ground floor out of sight. */
+const LEANS_M = 1.4;
+const GROUND_FLOOR_M = 3.3;
 
 export function readHouses(text: string): readonly Footprint[] {
   const houses: Footprint[] = [];
@@ -94,6 +97,7 @@ export function buildHouses(
       normals.push(...normal);
     }
   };
+  const isHouse = survey === null ? null : occupied(houses);
   for (const { use, heightM, rings, centre } of houses) {
     const local = rings.map((ring, n) =>
       turned(
@@ -135,6 +139,10 @@ export function buildHouses(
     if (survey === null) {
       continue;
     }
+    const mapped = (at: Vector2): Place => ({
+      x: at.x * horizontalScale + offsetX,
+      z: offsetZ - at.y * horizontalScale,
+    });
     for (const ring of local) {
       ring.forEach((from, n) => {
         const to = ring[(n + 1) % ring.length]!;
@@ -151,9 +159,16 @@ export function buildHouses(
           const ground = groundAt(from.clone().addScaledVector(run, share));
           gap = Math.max(gap, start + (end - start) * share - ground);
         }
-        const low = Math.min(top - 0.1, start - gap - FOOT_M);
-        const lower = Math.min(top - 0.1, end - gap - FOOT_M);
-        const normal = [run.y / long, -run.x / long, 0];
+        const normal = [run.y / long, -run.x / long, 0] as const;
+        const beside = (share: number): boolean => {
+          const { x, z } = mapped(from.clone().addScaledVector(run, share));
+          return isHouse!(x + normal[0] * LEANS_M, z - normal[1] * LEANS_M);
+        };
+        // The painter puts a door in every wall. Uphill of a neighbour it would open on their roof.
+        const hidden = ring === outline && [0.2, 0.5, 0.8].filter(beside).length > 1;
+        const down = gap + FOOT_M + (hidden ? GROUND_FLOOR_M : 0);
+        const low = Math.min(top - 0.1, start - down);
+        const lower = Math.min(top - 0.1, end - down);
         // The painter knows a wall's foot by the corners its two triangles share.
         face([[from.x, from.y, low], [to.x, to.y, lower], [to.x, to.y, top]], normal); // prettier-ignore
         face([[from.x, from.y, low], [to.x, to.y, top], [from.x, from.y, top]], normal); // prettier-ignore
@@ -161,6 +176,35 @@ export function buildHouses(
     }
   }
   return welded(positions, normals);
+}
+
+/** Says whether a house stands somewhere. */
+function occupied(houses: readonly Footprint[]): (x: number, z: number) => boolean {
+  const CELL_M = 16;
+  const cells = new Map<string, (readonly Place[])[]>();
+  for (const { rings } of houses) {
+    const outline = rings[0]!;
+    const cellOf = (values: readonly number[]): readonly number[] =>
+      [Math.min(...values), Math.max(...values)].map((value) => Math.floor(value / CELL_M));
+    const [west, east] = cellOf(outline.map(({ x }) => x));
+    const [north, south] = cellOf(outline.map(({ z }) => z));
+    for (let col = west!; col <= east!; col += 1) {
+      for (let row = north!; row <= south!; row += 1) {
+        const key = `${col},${row}`;
+        cells.set(key, [...(cells.get(key) ?? []), outline]);
+      }
+    }
+  }
+  return (x, z) =>
+    (cells.get(`${Math.floor(x / CELL_M)},${Math.floor(z / CELL_M)}`) ?? []).some((outline) =>
+      outline.reduce((within, from, n) => {
+        const to = outline[(n + 1) % outline.length]!;
+        const crosses =
+          from.z > z !== to.z > z &&
+          x < from.x + ((z - from.z) / (to.z - from.z)) * (to.x - from.x);
+        return crosses ? !within : within;
+      }, false),
+    );
 }
 
 /** Places all along the walls, near enough together that no rise of the ground is missed. */
