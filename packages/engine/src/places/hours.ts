@@ -4,8 +4,9 @@ import type { RoomPlan } from './room-kit.js';
 
 type Hours = Pick<RoomPlan, 'hours' | 'again'>;
 
+/** Whoever shuts at 27:00 is still at it at three in the morning. */
 const within = (span: RoomPlan['hours'], now: number): boolean =>
-  span !== undefined && now >= span[0] && now < span[1];
+  span !== undefined && ((now >= span[0] && now < span[1]) || now + 24 * 60 < span[1]);
 
 /** @param now Minutes after midnight. */
 export const isTradingAt = ({ hours, again }: Hours, now: number): boolean =>

@@ -2318,6 +2318,30 @@ doors are shop doors: the same light, mat and sign, walk at them or press Triang
   Ferry Building's tower shows the game's time. The lagoon mirrors the Palace (`sights/mirror.ts`).
 - A round of bread, a chord or a hit is seen by whoever did it: friends in a room are not told.
 
+### Chinatown
+
+From the green-tiled gate at Grant and Bush to Broadway, in Online Mode and Story Mode: lanterns over Grant, dragon lamps,
+shops on both sides, crates of vegetables on Stockton. The button does one thing with whoever stands there.
+
+- **Portsmouth Square** has card players until nine in the evening, a tai chi class until six, and a lion, asleep beside its drum. It
+  dances by itself now and then, or for $2 at once. While it dances it eats: a lettuce is $3, and it comes
+  back out as leaves, which is luck.
+- **A man with an erhu** sits on Washington Street below Grant. He plays while there is somebody to hear it.
+
+Nine places have a door, a menu, seats and one thing to do:
+
+| Place              | Street             | The button                                                 |
+| ------------------ | ------------------ | ---------------------------------------------------------- |
+| Yee's Roast Duck   | Grant near Pacific | Pick a duck and chop it; half or whole comes with pancakes |
+| New Asia           | Pacific            | Lift the lids on the dim sum cart                          |
+| Sam Wo             | Clay, until late   | Ring for the noodle lift, send it back with a note         |
+| Golden Gate Bakery | Grant near Jackson | Pull out a tray of egg tarts, and nudge it                 |
+| Utopia             | Grant near Clay    | Turn the clay pot before the crust burns                   |
+| Long Noodle Room   | Waverly Place      | Pull the dough in two, eight times                         |
+| Z & Y              | Jackson            | Five dares in chilli. The room goes red; milk helps        |
+| Vital Tea Leaf     | Grant near Pine    | Pour from as high as you dare                              |
+| Fortune cookies    | Jackson, near Ross | Buy one hot, fold it, break it, read it                    |
+
 ### Salesforce Park
 
 The park on the roof of the Transit Center is open and free in the free city, day and night. A gondola goes up from the

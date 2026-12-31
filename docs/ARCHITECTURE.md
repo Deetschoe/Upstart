@@ -143,6 +143,7 @@ never imports the runtime, and the runtime never learns what a layer is about.
 | `coast`      | `layers/coast-layer.ts`      | `coast/`       |
 | `missionbay` | `layers/missionbay-layer.ts` | `missionbay/`  |
 | `squares`    | `layers/squares-layer.ts`    | `squares/`     |
+| `chinatown`  | `layers/chinatown-layer.ts`  | `chinatown/`   |
 | `names`      | `names/names-layer.ts`       | `names/`       |
 | `sound`      | `layers/sound-layer.ts`      | `audio/`       |
 
@@ -462,6 +463,16 @@ benches really stand, so none is put there at random: change it and run `scripts
 Street, the Fog Bridge, the Redwood Park, and the steps of Lyon and Filbert Street, with their measures in `north/plan.ts`.
 A place with a floor of its own (`landAt`) must know its heights from when it was built: the city's ground asks it, so
 one that asked the ground back would never end. SFMOMA and the Fairmont are landmarks (`world/landmarks/`).
+
+**Chinatown** is `chinatown/`: what is put in front of the city's own houses between Bush Street and Broadway, never a
+house. `plan.ts` has the walls that get a shop, the lanterns' strings and the lamps as numbers, and cuts the quarter into
+eight parts; `near-chinatown.ts` builds a part in steps while the player is near and takes it down behind him. A part is one
+mesh in the `sights` material, and all its signs, windows and crates are painted on one page (`page.ts`), so
+a street costs two draws. `words.ts` is every name in Chinese and English: a sign is one line there. `KEEP` is where nothing may be
+put, and the doors of the restaurants are in it by themselves. The people are one more mesh, `life.ts`: who is where and
+until when is `people.ts`, and what the lion does so many seconds after the first beat is `lion.ts`. Its drum, brass and
+strings are `tones.ts`. The nine restaurants are `chinatown/kitchens/`, one file each, listed in
+`places/eateries/slots/chinatown.ts`.
 
 **Salesforce Transit Center** (`world/landmarks/transit-center.ts`, measures in `terminal-plan.ts`) stands across
 First and Fremont Streets, which run on under it: a landmark that carries `userData.standing` answers for its roof only
