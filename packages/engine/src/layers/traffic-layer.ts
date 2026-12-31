@@ -63,6 +63,7 @@ import { createSpawner, type Spawner, type Watcher } from '../traffic/spawn.js';
 import { loadStreetMap } from '../traffic/street-maps.js';
 import { FREEWAY_JOIN, withRoadLines, type StreetMap } from '../traffic/streets.js';
 import { createTrafficShapes } from '../traffic/vehicle-shapes.js';
+import { marketFleet, MOST_MARKET_CARS, reportVehicleShapes } from '../vehicle/market-bus.js';
 import { policeCars, reportCrime, reportPoliceStreets, wantedStars } from '../wanted/bus.js';
 import { VEHICLES } from '../traffic/vehicles.js';
 import { MOST_POLICE_CARS } from '../wanted/rules.js';
@@ -74,7 +75,7 @@ const friends = (frame: WorldFrame | null): NonNullable<WorldFrame['friendCars']
 
 const CARS = 28;
 /** The highway's own come on top of {@link CARS}, and the five that may be after somebody. */
-const CAPACITY = 32 + MOST_REAL + MOST_POLICE_CARS + FRIEND_ROOM_CAPACITY;
+const CAPACITY = 32 + MOST_REAL + MOST_POLICE_CARS + FRIEND_ROOM_CAPACITY + MOST_MARKET_CARS;
 /** Further than anybody walks between two frames: a door, a taxi, a restart. */
 const JUMP_M = 60;
 const PEOPLE_EVERY_S = 0.15;
@@ -351,7 +352,12 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
         mayPush ? ownBike : null,
       );
     }
-    for (const other of [...taking.cars, ...friends(frame).solid, ...policeCars()]) {
+    for (const other of [
+      ...taking.cars,
+      ...friends(frame).solid,
+      ...policeCars(),
+      ...marketFleet().cars,
+    ]) {
       const { x, z, headingRad, spec, speedMps } = other;
       if (ride !== null && ride.loan != null && Math.hypot(ride.x - x, ride.z - z) < 0.5) continue;
       if (Math.hypot(player.x - x, player.z - z) > PEOPLE_WITHIN_M * 2) continue;
@@ -898,6 +904,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       }
       if (view === null) {
         const shapes = createTrafficShapes();
+        reportVehicleShapes(shapes);
         const paint = host.materials.get('car-body');
         const glass = host.materials.get('car-glass');
         view = createFleetView(host.budget, paint, glass, shapes, CAPACITY, MOST_POSTS);
@@ -970,7 +977,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       const night = CITY_UNIFORMS.night.value;
       highwayView?.update(highway, frame.camera.position, watcher.sees, night);
       view.update(
-        [...taking.cars, ...friends(frame).drawn, ...policeCars()],
+        [...taking.cars, ...friends(frame).drawn, ...policeCars(), ...marketFleet().cars],
         fleet.cars,
         taxi.aboard,
         frame.camera.position,
@@ -1042,10 +1049,17 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
 
     collectMovers(x, z, radiusM, out): void {
       if (streets === null || isAsking || isIndoors()) return;
-      for (const list of [streets.drive.cars, taking.cars, friends(latest).solid, policeCars()]) {
+      const lists = [
+        streets.drive.cars,
+        taking.cars,
+        friends(latest).solid,
+        policeCars(),
+        marketFleet().cars,
+      ];
+      for (const list of lists) {
         for (const car of list) {
           // Whatever the player is in cannot also be in their way.
-          if (car === taxi.aboard || car === taking.driven) continue;
+          if (car === taxi.aboard || car === taking.driven || car === marketFleet().driven) continue;
           if (Math.hypot(car.x - x, car.z - z) > radiusM + car.spec.lengthM / 2) continue;
           let solid = solids.get(car);
           if (solid === undefined) {

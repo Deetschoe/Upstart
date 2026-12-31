@@ -83,7 +83,7 @@ export interface VacantShape {
   readonly farTrim: Shape;
 }
 
-interface Profile {
+export interface Profile {
   /** Bumper to bumper. */
   readonly front: number;
   readonly rear: number;
@@ -260,7 +260,7 @@ function shutLine(shape: Shape, profile: Profile, z: number, from: number, to: n
 }
 
 /** A patch on both flanks, following them. */
-function flankPatch(
+export function flankPatch(
   shape: Shape,
   profile: Profile,
   z0: number,
@@ -279,7 +279,7 @@ function flankPatch(
 }
 
 /** A rectangle flat on a bumper. */
-function badge(
+export function badge(
   shape: Shape,
   z: number,
   x0: number,
@@ -740,7 +740,7 @@ function dome(): Shape {
 }
 
 /** One body for two cars: somebody's saloon, and the one the police bought forty of. */
-const SALOON = {
+export const SALOON = {
   profile: profileOf('sedan', {
     sill: 0.23,
     tuck: 0.16,
@@ -784,7 +784,7 @@ const sedan = (who?: 'player'): VehicleShape =>
   });
 
 /** Where the saloon's flank bends, from above the sill to under the glass. */
-const DOOR_BANDS = [
+export const DOOR_BANDS = [
   [0.34, 0.52],
   [0.52, 0.63],
   [0.63, 0.77],
@@ -835,23 +835,25 @@ function police(): VehicleShape {
   return { ...shape, blinkers: [lamp(1, BRAKE), lamp(-1, BLUE)], signs: [sign] };
 }
 
+export const HATCH_PROFILE = profileOf('hatch', {
+    sill: 0.23,
+    tuck: 0.15,
+    shoulder: 0.1,
+    deck: [
+      [-1.95, 0.88],
+      [-1.86, 0.94],
+      [0.95, 0.9],
+      [1.5, 0.82],
+      [1.84, 0.72],
+      [1.95, 0.62],
+    ],
+  });
+
 function hatch(who?: 'player'): VehicleShape {
   return car(
     {
       kind: 'hatch',
-      profile: profileOf('hatch', {
-        sill: 0.23,
-        tuck: 0.15,
-        shoulder: 0.1,
-        deck: [
-          [-1.95, 0.88],
-          [-1.86, 0.94],
-          [0.95, 0.9],
-          [1.5, 0.82],
-          [1.84, 0.72],
-          [1.95, 0.62],
-        ],
-      }),
+      profile: HATCH_PROFILE,
       house: {
         z0: -1.84,
         z1: 1.02,
@@ -875,20 +877,22 @@ function hatch(who?: 'player'): VehicleShape {
   );
 }
 
+export const PICKUP_PROFILE = profileOf('pickup', {
+  sill: 0.36,
+  tuck: 0.12,
+  shoulder: 0.07,
+  deck: [
+    [-2.65, 1.06],
+    [-2.55, 1.1],
+    [0.1, 1.1],
+    [1.3, 1.08],
+    [2.3, 1.02],
+    [2.65, 0.92],
+  ],
+});
+
 function pickup(who?: 'player'): VehicleShape {
-  const profile = profileOf('pickup', {
-    sill: 0.36,
-    tuck: 0.12,
-    shoulder: 0.07,
-    deck: [
-      [-2.65, 1.06],
-      [-2.55, 1.1],
-      [0.1, 1.1],
-      [1.3, 1.08],
-      [2.3, 1.02],
-      [2.65, 0.92],
-    ],
-  });
+  const profile = PICKUP_PROFILE;
   return car(
     {
       kind: 'pickup',
@@ -930,21 +934,23 @@ function pickup(who?: 'player'): VehicleShape {
 
 // ---- boxes on wheels ------------------------------------------------------------
 
+export const VAN_PROFILE = profileOf('van', {
+  sill: 0.3,
+  tuck: 0.09,
+  shoulder: 0.09,
+  deck: [
+    [-2.65, 2.1],
+    [-2.5, 2.2],
+    [0.95, 2.2],
+    [1.1, 2.12],
+    [1.95, 1.22],
+    [2.5, 1.04],
+    [2.65, 0.9],
+  ],
+});
+
 function van(): VehicleShape {
-  const profile = profileOf('van', {
-    sill: 0.3,
-    tuck: 0.09,
-    shoulder: 0.09,
-    deck: [
-      [-2.65, 2.1],
-      [-2.5, 2.2],
-      [0.95, 2.2],
-      [1.1, 2.12],
-      [1.95, 1.22],
-      [2.5, 1.04],
-      [2.65, 0.9],
-    ],
-  });
+  const profile = VAN_PROFILE;
   const lights: Lights = {
     headY: 0.8,
     tailY: 1.05,

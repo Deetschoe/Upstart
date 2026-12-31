@@ -10,6 +10,8 @@ import { BatchedMesh, Color, Euler, Matrix4, Vector3, Vector4, type Material } f
 
 import { wearOf, wornColour } from '../render/car-finish.js';
 import type { SceneBudget } from '../render/scene-budget.js';
+import { USED_MODELS, usedModelOf } from '../vehicle/used-models.js';
+import { usedShape } from '../vehicle/used-shapes.js';
 import { gapToPoint, type Touch } from './contact.js';
 import { JACKETS, personIn } from './driver-looks.js';
 import { SEATS } from './driver-shapes.js';
@@ -73,6 +75,8 @@ const SHADE = new Color(0x000000);
 const POLICE_BLACK = new Color(0x1b1d22);
 /** Turns of the bar a second. Under three flashes, which is where flashing begins to hurt. */
 const BAR_HZ = 1.6;
+/** A bale of hay is seen from further than the lettering of a van. */
+const EXTRAS_M = 130;
 /** Nearer than this to the camera, bodywork is cut open by the front of the view. */
 const LENS_M = 0.25;
 
@@ -113,6 +117,12 @@ export function coatOf(
   part: 'paint' | 'trim',
   into: Vector4,
 ): Vector4 {
+  const used = usedModelOf(look);
+  if (used !== null) {
+    // Of a bicycle the paint is the rider's jacket, and the frame is with everything else.
+    const isPaint = (part === 'paint') === (kind !== 'cyclist');
+    return wornColour(isPaint ? tint.set(used.paint) : WHITE, used.wear, into);
+  }
   const age = AGELESS.has(kind) ? 0.08 : wearOf(look);
   return wornColour(part === 'paint' ? tintOf(kind, look, tint) : WHITE, age, into);
 }
@@ -228,6 +238,9 @@ export function createFleetView(
   const helmId = solid(shapes.helm);
   const postId = solid(shapes.signalPost);
   const stopId = solid(shapes.stopSign);
+  const extraIds: ReadonlyMap<number, number> = new Map(
+    USED_MODELS.map(({ id, look }) => [look, solid(usedShape(id))]),
+  );
   const lensIds = shapes.lenses.map(solid);
   const numberIds = shapes.numbers.map(solid);
 
@@ -385,7 +398,9 @@ export function createFleetView(
       slot.wearing = car.id;
       body.setColorAt(slot.parts[PAINT] ?? 0, coatOf(kind, car.look, 'paint', coat));
       coatOf(kind, car.look, 'trim', coat);
-      for (const part of [TRIM, WHEELS, WHEELS + 1, WHEELS + 2, WHEELS + 3])
+      body.setColorAt(slot.parts[TRIM] ?? 0, coat);
+      if (kind === 'cyclist') coatOf('hatch', car.look, 'trim', coat);
+      for (const part of [WHEELS, WHEELS + 1, WHEELS + 2, WHEELS + 3])
         body.setColorAt(slot.parts[part] ?? 0, coat);
     }
     turn.set(car.pitchRad, car.headingRad, car.bankRad);
@@ -415,8 +430,9 @@ export function createFleetView(
     if (paint === null) body.setVisibleAt(slot.parts[PAINT] ?? 0, false);
     else show(slot.parts[PAINT] ?? 0, paint, shell);
     show(slot.parts[TRIM] ?? 0, isNear ? outside.trim : outside.farTrim, shell);
-    const sign = id.signs[car.look % Math.max(1, id.signs.length)];
-    if (isNear && sign !== undefined) show(slot.parts[SIGN] ?? 0, sign, shell);
+    const extras = extraIds.get(car.look);
+    const sign = extras ?? id.signs[car.look % Math.max(1, id.signs.length)];
+    if ((isNear || (extras !== undefined && awayM < EXTRAS_M)) && sign !== undefined) show(slot.parts[SIGN] ?? 0, sign, shell);
     else body.setVisibleAt(slot.parts[SIGN] ?? 0, false);
     const { plates } = shapes.vehicles[kind];
     if (plates !== null && awayM < READABLE_M) {
