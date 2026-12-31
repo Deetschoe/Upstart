@@ -1663,6 +1663,19 @@ something to do.
 - **Haight and Ashbury.** The clock says 4:20. `E` under it sets it right, and it stays right for four seconds. A dollar
   in the guitar case buys one of three tunes, the legs kick out of the window of the boutique, and the van stays.
 
+### Places in the south-west
+
+- **Lake Merced.** A dock with boats: `E` rows one out, `E` again brings it back from wherever one is. The old man at the end
+  lends his rod: hold it, wait for the float to go under, then pull.
+- **Fort Funston.** Wings run off the bluff, and `E` at the launch flies along under one. A dog brings the ball back.
+- **San Francisco State.** The stairs of the Student Center go up to its roof. Four clubs have a table each, and the snout of
+  the gator can be rubbed. **Stonestown** beside it has its farmers in the lot.
+- **Ocean Avenue.** The K runs down the middle and can be ridden. The El Rey sells tickets for nothing at all.
+- **The sundial of Entrada Court.** Its shadow tells the time of the game. `E` asks it, also at night.
+- **The zoo.** Little Puffer goes round for six dollars, `E` on board pulls the whistle. A giraffe takes a leaf.
+- **Eleven hundred homes** on the bed of the old reservoir, coming soon. `E` at the digger pulls a lever.
+- **Schoolyards and playgrounds** have hoops: `E` within seven metres shoots, and the nearer the likelier.
+
 ## Game modes
 
 **`/gamemode survival`** and **`/gamemode creative`**. Also `s`/`c` and `0`/`1`, which is

@@ -163,7 +163,9 @@ describe('Salesforce Park', () => {
   const { at, host, moveTo, hang } = bench();
   const square = SQUARES.find(({ name }) => name === 'salesforce-park')!;
   const site: Site = { b: parkBuilder(), ground: host.groundAt, solids: [], roll: dice(1849) };
-  const life = finish(square.build(site, { host, moveTo, hang, bring: () => undefined })) as SquareLife;
+  const life = finish(
+    square.build(site, { host, moveTo, hang, bring: () => undefined }),
+  ) as SquareLife;
   const camera = new PerspectiveCamera();
   const now = (deltaS = 0): Step => ({
     deltaS, elapsedS: 0, held: false, ...at, headingRad: 0, speedMps: 0, onFoot: true,

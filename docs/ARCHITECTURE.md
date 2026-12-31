@@ -637,6 +637,12 @@ Castro Theatre and its street tree in `outer/areas/quarters.ts`. Murals hang on 
 houses once and are kept as numbers (`ALLEYS`, `HAIGHT`, `CALLE`): after the outline of a house there changes, measure again.
 Paint on a road (`castro.ts`, crossings) waits for `isReady`, until the near mesh with its fine height is there.
 
+**The south-west is `west/`**, made the same way: `west-plan.ts` (where, and the pins), `near-west.ts` (the table),
+`layers/west-layer.ts`, people in `people.ts`. The ground is `outer/areas/west.ts`. What has rules of its own is apart from
+what is drawn and has tests: `rod.ts`, `glide.ts`, `fetch.ts`, `dial.ts`, `puffer-mind.ts`, and `line-k.ts`, which gives the K
+to the trams of `missionbay/`. `yards.ts` is one table of courts and playgrounds measured off the map: the bake paints them,
+the table puts up hoops, nets and slides.
+
 ### Companies
 
 `content/companies/companies.json` holds the companies and the doors of their buildings, and is only

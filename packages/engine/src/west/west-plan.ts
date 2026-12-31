@@ -137,6 +137,14 @@ export function stairAt(x: number, z: number): number | null {
   return ((row + Math.min(1, on / 0.22)) * high) / tiers;
 }
 
+/** Eleven hundred homes on the bed of the old reservoir, so far. */
+export const HOMES = Object.freeze({
+  crane: [-3128, 5976] as Spot2,
+  frame: [-3142, 6000] as Spot2,
+  digger: [-3112, 6006] as Spot2,
+  sign: [-3122, 6036] as Spot2,
+});
+
 /** Cuts the corners off a round, twice over. */
 const rounded = (line: readonly Spot2[]): Spot2[] =>
   [0, 1].reduce<readonly Spot2[]>(

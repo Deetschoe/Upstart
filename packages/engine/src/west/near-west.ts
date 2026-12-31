@@ -7,6 +7,7 @@ import { createFolk, type Folk } from '../park/folk.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { nearSquares, type NearSquares, type Square } from '../squares/near-squares.js';
 import { funston } from './funston.js';
+import { homes } from './homes.js';
 import { merced } from './merced.js';
 import { OCEAN_SQUARES } from './ocean.js';
 import { WEST_POSTS, WEST_TRAILS } from './people.js';
@@ -14,7 +15,8 @@ import { puffer } from './puffer.js';
 import { studentCenter } from './state.js';
 import { stonestown } from './stonestown.js';
 import { sundial } from './sundial.js';
-import { DIAL, DOCK, FUNSTON, MALL, STATE } from './west-plan.js';
+import { DIAL, DOCK, FUNSTON, HOMES, MALL, STATE } from './west-plan.js';
+import { YARD_SQUARES } from './yards.js';
 
 export const WEST: readonly Square[] = Object.freeze([
   { name: 'merced-dock', note: 'the dock and boats of Lake Merced', x: -6930, z: DOCK.z, seenM: 420, landY: 1, build: merced },
@@ -23,7 +25,9 @@ export const WEST: readonly Square[] = Object.freeze([
   { name: 'stonestown', note: 'the mall of Stonestown and its farmers', x: MALL.gate[0], z: MALL.gate[1], seenM: 420, landY: 1, build: stonestown },
   { name: 'sundial', note: 'the sundial of Ingleside Terraces', x: DIAL.at[0], z: DIAL.at[1], seenM: 260, isOnRoad: true, build: sundial },
   { name: 'zoo', note: 'the gate of the zoo and its little train', x: -7288, z: 4925, seenM: 380, landY: 1, build: puffer },
+  { name: 'reservoir-homes', note: 'the building site on the old reservoir', x: HOMES.crane[0], z: HOMES.crane[1], seenM: 480, landY: 1, build: homes },
   ...OCEAN_SQUARES,
+  ...YARD_SQUARES,
 ]); // prettier-ignore
 
 export function nearWest(host: WorldHost, moveTo: Parameters<typeof nearSquares>[1]): NearSquares {

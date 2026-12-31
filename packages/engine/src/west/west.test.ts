@@ -20,7 +20,8 @@ import { K_PLATFORMS, K_STOPS, K_TURNS, K_WAY, OCEAN_LINE } from './line-k.js';
 import { isAfloat } from './merced.js';
 import { WEST } from './near-west.js';
 import { BITE_S, createRod } from './rod.js';
-import { DOCK, FUNSTON, ROWED, WEST_PLACES } from './west-plan.js';
+import { DOCK, FUNSTON, inState, ROWED, STAIR, stairAt, STATE, WEST_PLACES } from './west-plan.js';
+import { arcM, oddsAt } from './yards.js';
 
 const BANK_Y = 6.5;
 
@@ -405,6 +406,48 @@ describe('the sundial', () => {
     expect(readDial(Date.UTC(2026, 6, 1, 20, 30))).toContain('The sun says 12:1');
     expect(readDial(Date.UTC(2026, 6, 1, 20, 30))).toContain('the phone 1:30 PM');
     expect(readDial(Date.UTC(2026, 6, 1, 7))).toContain('Any time you like');
+  });
+});
+
+describe('the stairs of the Student Center', () => {
+  /** A point of the world, from the metres of the building. */
+  const at = (along: number, out: number): readonly [number, number] => {
+    const [s, c] = [Math.sin(STATE.yaw), Math.cos(STATE.yaw)];
+    return [STATE.at[0] + along * c + out * s, STATE.at[1] - along * s + out * c];
+  };
+  const middle = (STAIR.x0 + STAIR.x1) / 2;
+
+  it('go from the plaza to the roof and nowhere else', () => {
+    expect(inState(...at(3, -2)).map((m) => Math.round(m * 1000) / 1000)).toEqual([3, -2]);
+    expect(stairAt(...at(middle, STAIR.foot - 0.01))).toBeCloseTo(0, 1);
+    expect(stairAt(...at(middle, STAIR.top - 0.01))).toBe(STAIR.high);
+    expect(stairAt(...at(middle, STAIR.foot + 1))).toBeNull();
+    expect(stairAt(...at(STAIR.x1 + 1, STAIR.top))).toBeNull();
+  });
+
+  it('never go down on the way up, on the steps or over the seats', () => {
+    for (const along of [middle, STAIR.x0 + 0.5]) {
+      let last = 0;
+      for (let out = STAIR.foot - 0.01; out > STAIR.top; out -= 0.05) {
+        const high = stairAt(...at(along, out))!;
+        expect(high).toBeGreaterThanOrEqual(last - 1e-9);
+        last = high;
+      }
+      expect(last).toBeGreaterThan(STAIR.high * 0.9);
+    }
+  });
+});
+
+describe('a basket', () => {
+  it('goes over the straight line and comes down on the ring', () => {
+    expect([arcM(0, 5), arcM(1, 5)]).toEqual([0, 0]);
+    expect(arcM(0.5, 5)).toBeGreaterThan(1);
+  });
+
+  it('is likelier from near by, and never sure', () => {
+    expect(oddsAt(1)).toBeGreaterThan(oddsAt(6));
+    expect(oddsAt(0)).toBeLessThan(1);
+    expect(oddsAt(40)).toBeGreaterThan(0);
   });
 });
 
