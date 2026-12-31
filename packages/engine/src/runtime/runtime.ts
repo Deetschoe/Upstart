@@ -2284,6 +2284,26 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     applyCameraOwner();
   }
 
+  /** As far as {@link streetInSf} looks, or nearly: the ground of all that has to have come. */
+  const STREET_REACH_M = 220;
+
+  /**
+   * Stands somebody up near a place at once, and again in the dark if the ground of that part of
+   * town was still on its way. The first search then ends at the last streets that had come, and
+   * those were seen to be 130 and even 218 m off.
+   */
+  function standNear({ x, z }: Start, stand: () => void): void {
+    stand();
+    const outer = sfPreview?.outer ?? null;
+    if (outer === null || outer.isReady(x, z, STREET_REACH_M)) return;
+    mapTrip.run(
+      () => {
+        if (sfPreview?.outer === outer && health > 0 && mode === 'onFoot') stand();
+      },
+      groundComesAt(x, z, STREET_REACH_M),
+    );
+  }
+
   /** Out of whatever it is, and out of a friend's car too. */
   function getOut(): void {
     if (mode === 'driving') exitVehicle();
@@ -2941,13 +2961,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   function respawn(at: { readonly x: number; readonly z: number } = player.position): void {
     getOut();
     health = MAX_HEALTH;
+    // Left by a relay that went away before it raised them, it would be where the next one does.
+    wakeSpot = null;
     // Or the drain that killed them carries straight on through the new life.
     drunkenness.sober();
     haptics.play('respawn');
     layers?.vacate();
     if (sfPreview !== null) {
       // The nearest street to wherever that was. Back to the first one would be an hour's walk.
-      arriveInSf(at);
+      const { x, z } = at;
+      standNear({ x, z }, () => {
+        arriveInSf({ x, z });
+      });
     } else {
       placePlayer({ x: spawnX, z: spawnZ, headingRad: MISSION_START.headingRad });
     }
@@ -2980,9 +3005,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     flight.cancel();
     animator?.hold(null);
-    const { player: spot } = streetInSf({ x, z });
-    placePlayer(spot);
-    moveTrashTo(spot.x, spot.z);
+    standNear({ x, z }, () => {
+      const { player: spot } = streetInSf({ x, z });
+      placePlayer(spot);
+      moveTrashTo(spot.x, spot.z);
+    });
     applyCameraOwner();
   }
 
@@ -6929,10 +6956,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // too, because the roof is no place to come back to life.
       const at = wakeSpot ?? { x, z };
       wakeSpot = null;
-      carBlockers.refresh(at.x, at.z);
-      const spot =
-        sfPreview === null ? streetSpot(at, carBlockers.list, surfaceAt) : streetInSf(at).player;
-      controller.teleport(spot.x, drivableHeightAt(spot.x, spot.z), spot.z);
+      standNear(at, () => {
+        carBlockers.refresh(at.x, at.z);
+        const spot =
+          sfPreview === null ? streetSpot(at, carBlockers.list, surfaceAt) : streetInSf(at).player;
+        controller.teleport(spot.x, drivableHeightAt(spot.x, spot.z), spot.z);
+      });
       // Stand up: `death` clamps and holds, and this is the moment it stops being right.
       animator?.release();
     },
