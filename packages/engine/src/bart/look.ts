@@ -10,6 +10,7 @@ import { BufferAttribute, BufferGeometry, DynamicDrawUsage } from 'three';
 import type { Brush } from '../places/sheet.js';
 import { uvOf, type Picture } from '../sights/picture.js';
 import { STATIONS, type Station } from './stations.js';
+import { abs, cosOf, floorOf, max, min, PI, sinOf, sqrt } from './numbers.js'; // prettier-ignore
 
 type Box = readonly [x: number, y: number, w: number, h: number];
 const FONT = 'Helvetica, Arial, sans-serif';
@@ -166,10 +167,10 @@ function paintWall(c: Brush, w: number, h: number, look: Palette, seed: number):
     for (let row = 0; row < h / size; row += 1) {
       for (let column = 0; column < w / size; column += 1) {
         // Whole waves, so that one end of the wall meets the other.
-        const at = (column / (w / size)) * Math.PI * 2;
-        const crown = Math.sin(at * 2 + row * 0.55) + 0.7 * Math.sin(at * 5 - row * 0.8);
+        const at = (column / (w / size)) * PI * 2;
+        const crown = sinOf(at * 2 + row * 0.55) + 0.7 * sinOf(at * 5 - row * 0.8);
         const up = 1 - row / (h / size);
-        const n = Math.floor((crown + 2) * 1.7 + up * 3.2 + (roll() < 0.18 ? 1 : 0));
+        const n = floorOf((crown + 2) * 1.7 + up * 3.2 + (roll() < 0.18 ? 1 : 0));
         c.fillStyle = css(pick(n));
         c.fillRect(column * size, row * size, size, size);
         shade();
@@ -187,18 +188,18 @@ function paintWall(c: Brush, w: number, h: number, look: Palette, seed: number):
   if (pattern === 'hex') {
     // A white relief: every six-sided cup is lit from above and dark under its lip.
     const across = 1024 / 16;
-    const r = across / Math.sqrt(3);
+    const r = across / sqrt(3);
     c.fillStyle = css(pick(0));
     c.fillRect(0, 0, w, h);
     for (let row = -1; row < h / (r * 1.5) + 1; row += 1) {
       for (let column = -1; column <= 16; column += 1) {
         const [x, y] = [column * across + (row % 2 === 0 ? 0 : across / 2), row * r * 1.5];
-        const deep = 0.35 + 0.65 * Math.abs(Math.sin(column * 1.7 + row * 2.3 + seed));
+        const deep = 0.35 + 0.65 * abs(sinOf(column * 1.7 + row * 2.3 + seed));
         const six = (size: number): void => {
           c.beginPath();
           for (let k = 0; k < 6; k += 1) {
-            const turn = (k / 6) * Math.PI * 2 + Math.PI / 6;
-            c.lineTo(x + Math.cos(turn) * size, y + Math.sin(turn) * size);
+            const turn = (k / 6) * PI * 2 + PI / 6;
+            c.lineTo(x + cosOf(turn) * size, y + sinOf(turn) * size);
           }
           c.closePath();
         };
@@ -225,7 +226,7 @@ function paintWall(c: Brush, w: number, h: number, look: Palette, seed: number):
     // One band in the station's colour, as high as a hand.
     const isBand = pattern === 'bricks' && (row === 6 || row === 7);
     for (let x = -shift; x < w; x += wide) {
-      c.fillStyle = css(isBand ? pick(tiles.length - 1) : pick(Math.floor(roll() * Math.min(4, tiles.length)))); // prettier-ignore
+      c.fillStyle = css(isBand ? pick(tiles.length - 1) : pick(floorOf(roll() * min(4, tiles.length)))); // prettier-ignore
       c.fillRect(x, row * high, wide - 1.6, high - 1.6);
       if (pattern !== 'slabs') continue;
       // Grain, so that stone is not paper.
@@ -311,8 +312,8 @@ function paintMarble(c: Brush, w: number, h: number, look: Palette, seed: number
   const stones = [0xe9e6de, 0x5c7a62, 0xa8432f, 0xd8d2c4, 0x7e8f7a, 0xc2714e, 0x39463e, look.accent, look.second]; // prettier-ignore
   const [columns, rows] = [11, 4];
   const corner = (i: number, k: number): readonly [number, number] => {
-    const turn = Math.sin(i * 12.9 + k * 78.2 + seed) * 43758.5;
-    const [a, b] = [turn - Math.floor(turn), turn * 7 - Math.floor(turn * 7)];
+    const turn = sinOf(i * 12.9 + k * 78.2 + seed) * 43758.5;
+    const [a, b] = [turn - floorOf(turn), turn * 7 - floorOf(turn * 7)];
     return [((i + (a - 0.5) * 0.7) * w) / columns, ((k + (b - 0.5) * 0.7) * h) / rows];
   };
   for (let i = -1; i <= columns; i += 1) {
@@ -322,7 +323,7 @@ function paintMarble(c: Brush, w: number, h: number, look: Palette, seed: number
         c.lineTo(...corner(i + di, k + dk));
       } // prettier-ignore
       c.closePath();
-      c.fillStyle = css(stones[Math.floor(roll() * stones.length)] ?? 0);
+      c.fillStyle = css(stones[floorOf(roll() * stones.length)] ?? 0);
       c.fill();
       c.strokeStyle = 'rgba(240,236,226,.8)';
       c.lineWidth = 2;
@@ -488,7 +489,7 @@ function paintLetters(c: Brush, w: number, h: number): void {
     c.fillStyle = '#fff';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(text, (n % PER_ROW) * CELL + CELL / 2, Math.floor(n / PER_ROW) * 42 + 21);
+    c.fillText(text, (n % PER_ROW) * CELL + CELL / 2, floorOf(n / PER_ROW) * 42 + 21);
   }
 }
 
@@ -611,8 +612,8 @@ export function createLetters(lines: readonly Line[]): Letters {
     shown[line] = now;
     const from = starts[line] ?? 0;
     for (let n = 0; n < count; n += 1) {
-      const code = Math.min(95, Math.max(0, now.charCodeAt(n) - LETTERS_FROM));
-      const [u0, v0, u1, v1] = uvOf(bx + (code % PER_ROW) * CELL + 5, by + Math.floor(code / PER_ROW) * 42 + 3, CELL - 10, 36); // prettier-ignore
+      const code = min(95, max(0, now.charCodeAt(n) - LETTERS_FROM));
+      const [u0, v0, u1, v1] = uvOf(bx + (code % PER_ROW) * CELL + 5, by + floorOf(code / PER_ROW) * 42 + 3, CELL - 10, 36); // prettier-ignore
       uv.set([u0, v0, u1, v0, u1, v1, u0, v1], (from + n) * 8);
     }
     uvs.needsUpdate = true;

@@ -15,6 +15,7 @@ import { laneZ } from './gates.js';
 import { callAt, DWELL_S, firstAt, HALF_HOP_S, HEADWAY_S, offsetAt, type Way } from './line.js'; // prettier-ignore
 import { HALL, laneX, PLATFORM_Y, STAIR, WELL, type Plan } from './plan.js';
 import { CAR_Z, outX, outZ, SEAT_Y, SEATS, trackOf } from './train-plan.js';
+import { abs, atan2, ceilOf, cosOf, hypot, max, min, PI, signOf, sinOf } from './numbers.js'; // prettier-ignore
 
 const PACE_MPS = 1.3;
 const STRIDE_M = 1.35;
@@ -54,7 +55,7 @@ export function errandOf(plan: Plan, from: Way, crossing: number, isUp: boolean)
   let atS = OUT_S;
   const go = (x: number, y: number, toZ: number, mps = PACE_MPS): void => {
     const last = marks.at(-1);
-    if (last !== undefined) atS += Math.hypot(x - last.x, y - last.y, toZ - last.z) / mps;
+    if (last !== undefined) atS += hypot(x - last.x, y - last.y, toZ - last.z) / mps;
     marks.push({ atS, x, y, z: toZ });
   };
   const wait = (forS: number): void => {
@@ -68,7 +69,7 @@ export function errandOf(plan: Plan, from: Way, crossing: number, isUp: boolean)
     const belt = (STAIR.belt.from + STAIR.belt.to) / 2;
     const foot = WELL.head + plan.well.run;
     const end = plan.machines[crossing % 2 === 0 ? 0 : 3];
-    const way = Math.sign(end?.z ?? -1);
+    const way = signOf(end?.z ?? -1);
     const [out, back] = [5, 3].map((lane) => (way < 0 ? lane : lane + 7));
     const through = (lane: number, isOut: boolean): void => {
       const x = laneX(lane % 7);
@@ -134,14 +135,14 @@ export function whereOn(errand: Errand, atS: number, to: Whereabouts): boolean {
     to.x = at.x;
     to.y = at.y;
     to.z = at.z - track * offset;
-    to.yawRad = isIn ? (track > 0 ? -Math.PI / 2 : Math.PI / 2) : track > 0 ? Math.PI : 0;
+    to.yawRad = isIn ? (track > 0 ? -PI / 2 : PI / 2) : track > 0 ? PI : 0;
     return true;
   }
   let [walked, n] = [0, 1];
   for (; n < marks.length; n += 1) {
     const [a, b] = [marks[n - 1], marks[n]];
     if (a === undefined || b === undefined) return false;
-    const long = Math.hypot(b.x - a.x, b.z - a.z);
+    const long = hypot(b.x - a.x, b.z - a.z);
     if (atS > b.atS) {
       walked += long;
       continue;
@@ -152,9 +153,9 @@ export function whereOn(errand: Errand, atS: number, to: Whereabouts): boolean {
     to.z = a.z + (b.z - a.z) * by;
     to.walkedM = walked + long * by;
     // On the escalator they let themselves be carried, and at a machine they look at it.
-    to.isWalking = long > 0.05 && Math.abs(b.y - a.y) < 0.5;
-    if (long > 0.05) to.yawRad = Math.atan2(b.x - a.x, b.z - a.z);
-    else to.yawRad = Math.sign(a.x) * (Math.PI / 2);
+    to.isWalking = long > 0.05 && abs(b.y - a.y) < 0.5;
+    if (long > 0.05) to.yawRad = atan2(b.x - a.x, b.z - a.z);
+    else to.yawRad = signOf(a.x) * (PI / 2);
     return true;
   }
   return false;
@@ -257,7 +258,7 @@ export function* createPeople(
     if (actor === null) continue;
     const errand = errandOf(plan, from, crossing, isUp);
     // Nobody can be on two errands at once.
-    const turns = Math.max(every, Math.ceil((errand.lastsS + HALF_HOP_S) / HEADWAY_S));
+    const turns = max(every, ceilOf((errand.lastsS + HALF_HOP_S) / HEADWAY_S));
     slots.push({ actor, errand, everyS: turns * HEADWAY_S, shiftS: shift * HEADWAY_S, seed });
   }
   const seated: { readonly actor: Actor; readonly way: Way; readonly n: number; readonly seed: number }[] = []; // prettier-ignore
@@ -279,8 +280,8 @@ export function* createPeople(
   const box = isBusked ? folk.add(onSheet(guitarCase())) : null;
   const busker = player === null ? null : { x: at.x - 1.05, z: at.z };
   if (player !== null && box !== null && busker !== null) {
-    Object.assign(player, { x: at.x, y: 0, z: at.z, yawRad: -Math.PI / 2, isShown: true });
-    Object.assign(box, { x: busker.x, y: 0, z: busker.z, yawRad: Math.PI / 2, isShown: true });
+    Object.assign(player, { x: at.x, y: 0, z: at.z, yawRad: -PI / 2, isShown: true });
+    Object.assign(box, { x: busker.x, y: 0, z: busker.z, yawRad: PI / 2, isShown: true });
   }
   yield;
   const opened = new Float32Array(14);
@@ -307,14 +308,14 @@ export function* createPeople(
         actor.x = now.x;
         actor.y = now.y;
         actor.z = now.z;
-        const turn = Math.atan2(Math.sin(now.yawRad - actor.yawRad), Math.cos(now.yawRad - actor.yawRad)); // prettier-ignore
+        const turn = atan2(sinOf(now.yawRad - actor.yawRad), cosOf(now.yawRad - actor.yawRad)); // prettier-ignore
         actor.yawRad += turn * 0.2;
         if (now.isWalking) walk(actor.pose, now.walkedM / STRIDE_M);
         else if (seed % 3 === 0) hold(actor.pose, nowS, seed);
         else stand(actor.pose, nowS, seed);
         for (const { lane, atS: gateS } of errand.gates) {
-          const by = Math.min(1, Math.max(0, 1.9 - Math.abs(atS - gateS) * 1.5));
-          opened[lane] = Math.max(opened[lane] ?? 0, by);
+          const by = min(1, max(0, 1.9 - abs(atS - gateS) * 1.5));
+          opened[lane] = max(opened[lane] ?? 0, by);
         }
       }
       for (const { actor, way, n, seed } of seated) {
@@ -331,12 +332,12 @@ export function* createPeople(
         actor.x = outX(track, seat.x);
         actor.y = PLATFORM_Y;
         actor.z = outZ(track, seat.z, offset);
-        actor.yawRad = track * seat.way > 0 ? Math.PI : 0;
+        actor.yawRad = track * seat.way > 0 ? PI : 0;
         sit(actor.pose, nowS, seed, SEAT_Y);
       }
       if (player !== null) {
         strum(player.pose, nowS, isPlaying);
-        const bow = Math.sin(Math.min(1, Math.max(0, (nowS - thanksS) / 1.6)) * Math.PI);
+        const bow = sinOf(min(1, max(0, (nowS - thanksS) / 1.6)) * PI);
         player.pose.lean += bow * 0.35;
         player.pose.up += bow * 0.2;
       }

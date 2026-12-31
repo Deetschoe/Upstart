@@ -7,6 +7,7 @@
  */
 
 import { PlaceBuilder, type Bake, type Built, type Paint, type Point } from '../places/place-builder.js'; // prettier-ignore
+import { flat, glow, strip } from './flats.js';
 import { BOARD, BOARDS } from './boards.js';
 import { BOXES, paletteOf, partUv, pieceUv, type Palette, type PieceName } from './look.js';
 import {
@@ -14,13 +15,12 @@ import {
   POSTS_Z, ROOM_M, SOFFIT_M, shaftFloor, STAIR, TRACK_X, TRACK_Y, TUNNEL_X, WELL,
   type Opening, type Plan, type Shaft,
 } from './plan.js'; // prettier-ignore
+import { abs, atan2, ceilOf, clamp, cosOf, hypot, max, min, PI, roundOf, signOf, sinOf } from './numbers.js'; // prettier-ignore
 
 /** How far the tunnels go on past the middle of the platform. */
 export const TUNNEL_M = 236;
 /** Twelve to half a hop, so nobody can tell one tunnel from the next. */
 export const LAMP_M = 12;
-
-const clamp = (v: number, low = 0, high = 1): number => Math.min(high, Math.max(low, v));
 
 export interface Inside {
   /** The ways down, seen from the street too. */
@@ -36,16 +36,16 @@ function lamplight(plan: Plan): Bake {
     let k: number;
     if (y < PLATFORM_Y - 0.05) {
       k = 0.3 + 0.12 * clamp(y - TRACK_Y);
-    } else if (y < PLATFORM.ceil + 0.01 && Math.abs(x) < TUNNEL_X + 0.3) {
+    } else if (y < PLATFORM.ceil + 0.01 && abs(x) < TUNNEL_X + 0.3) {
       // The lamps hang over the edges.
-      const edge = clamp(1 - Math.abs(Math.abs(x) - 4.2) / 4);
-      const wave = 0.5 + 0.5 * Math.cos((z / 4) * Math.PI);
+      const edge = clamp(1 - abs(abs(x) - 4.2) / 4);
+      const wave = 0.5 + 0.5 * cosOf((z / 4) * PI);
       k = ny > 0.5 ? 0.62 + 0.4 * edge + 0.06 * wave : ny < -0.5 ? 0.5 + 0.2 * edge : 0.7 + 0.16 * clamp((y - PLATFORM_Y) / 4); // prettier-ignore
     } else {
-      const wave = 0.5 + 0.5 * Math.cos((z / 2.8) * Math.PI);
+      const wave = 0.5 + 0.5 * cosOf((z / 2.8) * PI);
       k = ny > 0.5 ? 0.8 + 0.1 * wave : ny < -0.5 ? 0.72 : 0.72 + 0.26 * clamp(y / 3) + 0.04 * wave; // prettier-ignore
       // Two walls that meet are not one.
-      if (Math.abs(nx) > 0.7) k *= 0.95;
+      if (abs(nx) > 0.7) k *= 0.95;
     }
     out.r = k * red;
     out.g = k;
@@ -53,8 +53,6 @@ function lamplight(plan: Plan): Bake {
   };
 }
 
-const flat = (hex: number): Paint => ({ hex });
-const glow = (hex: number, by: number): Paint => ({ hex, glow: by });
 const art = (name: PieceName, by = 1): Paint => ({ uv: pieceUv(name), glow: by });
 
 /** A face between two corners on the floor, turned towards a point. */
@@ -90,7 +88,7 @@ function tiled(
 ): void {
   const isOver = -(bz - az) * (toX - ax) + (bx - ax) * (toZ - az) > 0;
   const [px, pz, qx, qz] = isOver ? [ax, az, bx, bz] : [bx, bz, ax, az];
-  const long = Math.hypot(qx - px, qz - pz);
+  const long = hypot(qx - px, qz - pz);
   if (long < 0.01 || high <= low) return;
   const [ux, uz] = [(qx - px) / long, (qz - pz) / long];
   const [v0, v1] = [clamp(1 - high / WALL_HIGH_M), clamp(1 - low / WALL_HIGH_M)];
@@ -98,7 +96,7 @@ function tiled(
   while (at < long - 1e-3) {
     // A hair before a seam counts as past it, or the next step would be no step at all.
     const run = from + at + 1e-6;
-    const next = Math.min(long, at + Math.min(3.6, WALL_WIDE_M - (run % WALL_WIDE_M) + 2e-6));
+    const next = min(long, at + min(3.6, WALL_WIDE_M - (run % WALL_WIDE_M) + 2e-6));
     const u = (run % WALL_WIDE_M) / WALL_WIDE_M;
     const paint: Paint = { uv: partUv('wall', u, v0, (next - at) / WALL_WIDE_M, v1 - v0) };
     b.quad([px + ux * at, low, pz + uz * at], [px + ux * next, low, pz + uz * next], [px + ux * next, high, pz + uz * next], [px + ux * at, high, pz + uz * at], paint); // prettier-ignore
@@ -123,7 +121,7 @@ function hanging(
   b.at(x, y, z, yaw, () => {
     b.box(0, 0, 0, wide + 0.06, high + 0.06, 0.12, flat(0x1b1c1e));
     b.panel(0, 0.03, 0.07, wide, high, art(name, 1.15));
-    b.at(0, 0, 0, Math.PI, () => {
+    b.at(0, 0, 0, PI, () => {
       if (back !== null) b.panel(0, 0.03, 0.07, wide, high, art(back, 1.15));
     });
     for (const side of [-1, 1]) b.box(side * wide * 0.4, high, 0, 0.03, roof, 0.03, flat(0x8b9094)); // prettier-ignore
@@ -137,16 +135,16 @@ function stairs(b: PlaceBuilder, at: Shaft, look: Palette): void {
   const { run, top } = at;
   const { half, belt, rail } = STAIR;
   const y = (s: number): number => shaftFloor(at, clamp(s, 0, run));
-  const count = Math.round(run / 0.42);
+  const count = roundOf(run / 0.42);
   const wide = rail * 2 - 0.12;
   for (let n = 0; n < count; n += 1) {
     const [s0, s1] = [(n / count) * run, ((n + 1) / count) * run];
     const [h0, h1] = [n === 0 ? top : y(s0), y(s1)];
     const tone = n % 2 === 0 ? 1 : 0.96;
-    b.quad([-wide / 2, h1, s1], [wide / 2, h1, s1], [wide / 2, h1, s0], [-wide / 2, h1, s0], { region: 'tile', hex: shade(look.floor, tone) }); // prettier-ignore
-    b.quad([-wide / 2, h1, s0 + 0.002], [wide / 2, h1, s0 + 0.002], [wide / 2, h0, s0 + 0.002], [-wide / 2, h0, s0 + 0.002], flat(look.floorDark)); // prettier-ignore
+    strip(b, -wide / 2, wide / 2, h1, s1, h1, s0, { region: 'tile', hex: shade(look.floor, tone) }); // prettier-ignore
+    strip(b, -wide / 2, wide / 2, h1, s0 + 0.002, h0, s0 + 0.002, flat(look.floorDark)); // prettier-ignore
     // The nose of each step, for whoever does not look.
-    b.quad([-wide / 2, h1 + 0.004, s0 + 0.09], [wide / 2, h1 + 0.004, s0 + 0.09], [wide / 2, h1 + 0.004, s0 + 0.03], [-wide / 2, h1 + 0.004, s0 + 0.03], flat(0xe6b92e)); // prettier-ignore
+    strip(b, -wide / 2, wide / 2, h1 + 0.004, s0 + 0.09, h1 + 0.004, s0 + 0.03, flat(0xe6b92e)); // prettier-ignore
   }
   /** A long face that goes down with the stairs. */
   const slope = (x0: number, up0: number, x1: number, up1: number, paint: Paint): void => {
@@ -166,10 +164,10 @@ function stairs(b: PlaceBuilder, at: Shaft, look: Palette): void {
       slope(at0 - 0.05, 0.98, at0 - 0.05, 0.9, dark);
       slope(at0 + 0.05, 0.98, at0 - 0.05, 0.98, dark);
       for (const [s, turn] of [
-        [-0.7, Math.PI],
+        [-0.7, PI],
         [run + 0.8, 0],
       ] as const) {
-        b.at(at0, y(s), s, turn, () => { b.quad([-0.05, 0, 0], [0.05, 0, 0], [0.05, 0.98, 0], [-0.05, 0.98, 0], dark); }); // prettier-ignore
+        b.at(at0, y(s), s, turn, () => { strip(b, -0.05, 0.05, 0, 0, 0.98, 0, dark); }); // prettier-ignore
       }
     }
     // The combs at both ends.
@@ -179,9 +177,9 @@ function stairs(b: PlaceBuilder, at: Shaft, look: Palette): void {
     ] as const) {
       const [x0, x1] = [side * belt.from, side * belt.to].sort((p, q) => p - q);
       const h = y(s0) + 0.012;
-      b.quad([x0 ?? 0, h, s1], [x1 ?? 0, h, s1], [x1 ?? 0, h, s0], [x0 ?? 0, h, s0], flat(0xa9adb0)); // prettier-ignore
+      strip(b, x0 ?? 0, x1 ?? 0, h, s1, h, s0, flat(0xa9adb0)); // prettier-ignore
       const s = s0 < 0 ? s1 : s0 + 0.06;
-      b.quad([x0 ?? 0, h + 0.004, s], [x1 ?? 0, h + 0.004, s], [x1 ?? 0, h + 0.004, s - 0.06], [x0 ?? 0, h + 0.004, s - 0.06], flat(0xe6b92e)); // prettier-ignore
+      strip(b, x0 ?? 0, x1 ?? 0, h + 0.004, s, h + 0.004, s - 0.06, flat(0xe6b92e)); // prettier-ignore
     }
     // Between the outer balustrade and the wall.
     slope(side > 0 ? belt.to + 0.05 : -half, 0.02, side > 0 ? half : -belt.to - 0.05, 0.02, steel);
@@ -194,7 +192,7 @@ function shaft(b: PlaceBuilder, at: Shaft, look: Palette, plan: Plan): void {
   const { half } = STAIR;
   const end = run + landing;
   const via = entrance?.via ?? 'end';
-  const roof = (s: number): number => Math.min(top - SOFFIT_M, shaftFloor(at, s) + ROOM_M + 1.2);
+  const roof = (s: number): number => min(top - SOFFIT_M, shaftFloor(at, s) + ROOM_M + 1.2);
   b.at(at.x, 0, at.z, entrance?.turn ?? 0, () => {
     stairs(b, at, look);
     // Concrete with furrows down it: a light one and a dark one in turn.
@@ -204,13 +202,13 @@ function shaft(b: PlaceBuilder, at: Shaft, look: Palette, plan: Plan): void {
       const isOpen = via === (side > 0 ? 'left' : 'right');
       const till = isOpen ? run : end;
       for (let s = 0; s < till - 1e-3; s += pitch) {
-        const to = Math.min(till, s + pitch);
-        const n = Math.round(s / pitch);
-        const high = s < HOLE_M ? top + PARAPET_M : Math.max(roof(s), ROOM_M);
+        const to = min(till, s + pitch);
+        const n = roundOf(s / pitch);
+        const high = s < HOLE_M ? top + PARAPET_M : max(roof(s), ROOM_M);
         const x = side * half;
         const paint = flat(n % 2 === 0 ? look.concrete : shade(look.concrete, 0.9));
         const [p, q] = side > 0 ? [s, to] : [to, s];
-        const low = Math.min(shaftFloor(at, to), shaftFloor(at, s)) - 0.3;
+        const low = min(shaftFloor(at, to), shaftFloor(at, s)) - 0.3;
         const cuts = s < HOLE_M ? [low, top - 1.6, high] : [low, (low + high) / 2, high];
         for (let c = 0; c < cuts.length - 1; c += 1) {
           const [l, h] = [cuts[c] ?? 0, cuts[c + 1] ?? 0];
@@ -220,12 +218,12 @@ function shaft(b: PlaceBuilder, at: Shaft, look: Palette, plan: Plan): void {
       // White shapes cast in it, as big as somebody's arms.
       if (plan.station.style === 'mission') {
         for (const [s, up, r] of [[3.2, -0.6, 0.55], [5.4, -1.9, 0.75], [7.4, -2.4, 0.5]] as const) {
-          b.at(side * (half - 0.05), top + up, s, (-side * Math.PI) / 2, () => {
+          b.at(side * (half - 0.05), top + up, s, (-side * PI) / 2, () => {
             for (const [size, hex] of [[r, 0xe9e4d6], [r * 0.62, shade(look.concrete, 0.94)], [r * 0.34, 0xe9e4d6]] as const) {
               const off = (r - size) * 0.03;
               for (let k = 0; k < 12; k += 1) {
-                const [a, c] = [(k / 12) * Math.PI * 2, ((k + 1) / 12) * Math.PI * 2];
-                b.triangle([0, 0, off], [Math.cos(a) * size, Math.sin(a) * size, off], [Math.cos(c) * size, Math.sin(c) * size, off], flat(hex));
+                const [a, c] = [(k / 12) * PI * 2, ((k + 1) / 12) * PI * 2];
+                b.triangle([0, 0, off], [cosOf(a) * size, sinOf(a) * size, off], [cosOf(c) * size, sinOf(c) * size, off], flat(hex));
               }
             }
           });
@@ -237,25 +235,25 @@ function shaft(b: PlaceBuilder, at: Shaft, look: Palette, plan: Plan): void {
     const steps = 6;
     for (let n = 0; n < steps; n += 1) {
       const [s0, s1] = [from + ((end - from) * n) / steps, from + ((end - from) * (n + 1)) / steps];
-      const [h0, h1] = [Math.max(roof(s0), ROOM_M), Math.max(roof(s1), ROOM_M)];
-      b.quad([-half, h0, s0], [half, h0, s0], [half, h1, s1], [-half, h1, s1], flat(shade(look.concrete, 0.94))); // prettier-ignore
+      const [h0, h1] = [max(roof(s0), ROOM_M), max(roof(s1), ROOM_M)];
+      strip(b, -half, half, h0, s0, h1, s1, flat(shade(look.concrete, 0.94))); // prettier-ignore
       for (const x of [-half + 0.35, half - 0.35]) {
-        b.quad([x - 0.09, h0 - 0.01, s0], [x + 0.09, h0 - 0.01, s0], [x + 0.09, h1 - 0.01, s1], [x - 0.09, h1 - 0.01, s1], glow(0xfff2d8, 1.5)); // prettier-ignore
+        strip(b, x - 0.09, x + 0.09, h0 - 0.01, s0, h1 - 0.01, s1, glow(0xfff2d8, 1.5)); // prettier-ignore
       }
     }
     // Over the opening, where everybody going down looks: a picture in tiles.
     const [low, high] = [roof(from), top + PARAPET_M];
-    b.at(0, 0, from, Math.PI, () => {
+    b.at(0, 0, from, PI, () => {
       b.panel(0, low, 0, half * 2, high - low, flat(shade(look.concrete, 0.96)));
       b.panel(0, low + 0.06, 0.012, 5.2, 1.42, { uv: pieceUv('mural') });
     });
     // The landing.
     b.tiledFloor(0, 0, run + landing / 2, half * 2, landing, 1.4, { region: 'tile', hex: look.floor }); // prettier-ignore
-    const cap = Math.max(roof(end), ROOM_M);
+    const cap = max(roof(end), ROOM_M);
     if (via === 'end') {
-      if (cap > ROOM_M) b.at(0, ROOM_M, end, Math.PI, () => { b.panel(0, 0, 0, half * 2, cap - ROOM_M, flat(look.concrete)); }); // prettier-ignore
+      if (cap > ROOM_M) b.at(0, ROOM_M, end, PI, () => { b.panel(0, 0, 0, half * 2, cap - ROOM_M, flat(look.concrete)); }); // prettier-ignore
     } else {
-      b.at(0, 0, end, Math.PI, () => {
+      b.at(0, 0, end, PI, () => {
         b.panel(0, 0, 0, half * 2, cap, flat(look.concrete));
         b.panel(0, 0.9, 0.02, 1.5, 2, art('poster2'));
         b.panel(1.75, 0.9, 0.02, 1.5, 2, art('poster0'));
@@ -264,12 +262,12 @@ function shaft(b: PlaceBuilder, at: Shaft, look: Palette, plan: Plan): void {
       if (cap > ROOM_M) board(b, [x, run], [x, end], ROOM_M, cap, 0, run, flat(look.concrete));
     }
     // An apron the pavement ends at, in dark stone with a yellow edge.
-    b.quad([-half, top + 0.012, 0], [half, top + 0.012, 0], [half, top + 0.012, -0.62], [-half, top + 0.012, -0.62], { region: 'tile', hex: 0x6d6a66 }); // prettier-ignore
+    strip(b, -half, half, top + 0.012, 0, top + 0.012, -0.62, { region: 'tile', hex: 0x6d6a66 }); // prettier-ignore
   });
 }
 
 function shade(hex: number, by: number): number {
-  const part = (at: number): number => Math.min(255, Math.round(((hex >> at) & 255) * by)) << at;
+  const part = (at: number): number => min(255, roundOf(((hex >> at) & 255) * by)) << at;
   return part(16) | part(8) | part(0);
 }
 
@@ -282,7 +280,7 @@ function corridor(
   // prettier-ignore
   const [ax = 0, az = 0, bx = 0, bz = 0, cx = 0, cz = 0, dx = 0, dz = 0] = corners;
   const [mx, mz] = [(ax + bx + cx + dx) / 4, (az + bz + cz + dz) / 4];
-  const long = Math.max(1, Math.ceil(Math.hypot(cx - bx, cz - bz) / 2));
+  const long = max(1, ceilOf(hypot(cx - bx, cz - bz) / 2));
   const mix = (n: number, p: number, q: number): number => p + ((q - p) * n) / long;
   for (let n = 0; n < long; n += 1) {
     const l0: Point = [mix(n, ax, dx), 0, mix(n, az, dz)];
@@ -302,7 +300,7 @@ function corridor(
   tiled(b, [bx, bz], [cx, cz], 0, ROOM_M, mx, mz);
   tiled(b, [ax, az], [dx, dz], 0, ROOM_M, mx, mz, 5);
   // On the way out it says where that is.
-  const yaw = Math.atan2((cx + dx - ax - bx) / 2, (cz + dz - az - bz) / 2);
+  const yaw = atan2((cx + dx - ax - bx) / 2, (cz + dz - az - bz) / 2);
   const k = 0.82;
   hanging(b, mx + ((cx + dx) / 2 - mx) * k, 2.32, mz + ((cz + dz) / 2 - mz) * k, yaw, sign, 'trains', 0.36, 0.2); // prettier-ignore
 }
@@ -334,7 +332,7 @@ function* hall(b: PlaceBuilder, plan: Plan, look: Palette): Generator<undefined,
     // The ends go up to wherever the ceiling is.
     const ends = onSide(openings, side > 0 ? 'z+' : 'z-');
     for (const [from, to] of pieces(-X, X, ends)) {
-      const steps = Math.max(1, Math.ceil((to - from) / 1.2));
+      const steps = max(1, ceilOf((to - from) / 1.2));
       for (let n = 0; n < steps; n += 1) {
         const [p, q] = [from + ((to - from) * n) / steps, from + ((to - from) * (n + 1)) / steps];
         const [hp, hq] = [hallCeil(station, p), hallCeil(station, q)];
@@ -352,29 +350,29 @@ function* hall(b: PlaceBuilder, plan: Plan, look: Palette): Generator<undefined,
   yield* ceiling(b, plan, look);
   // What is on the walls.
   const isEnd = plan.hasDoor;
-  b.at(0, 0, Z - 0.03, Math.PI, () => {
+  b.at(0, 0, Z - 0.03, PI, () => {
     if (onSide(openings, 'z+').length > 0) return;
     b.panel(0, 0.62, 0, 8.4, 2.45, { uv: pieceUv('mural'), glow: 1 });
     b.box(0, 0.5, 0.02, 8.7, 0.1, 0.08, flat(look.metal));
   });
   for (const end of [-1, 1] as const) {
-    const side = machines.find(({ z }) => Math.sign(z) === end)?.side ?? 1;
-    b.at(side * (X - 0.03), 0, end * 20.6, (-side * Math.PI) / 2, () => {
+    const side = machines.find(({ z }) => signOf(z) === end)?.side ?? 1;
+    b.at(side * (X - 0.03), 0, end * 20.6, (-side * PI) / 2, () => {
       b.box(0, 0.62, 0, 3.7, 2.24, 0.06, flat(0x2a2c2f));
       b.panel(0, 0.7, 0.045, 3.52, 2.07, art('map', 1.1));
     });
-    b.at(side * (X - 0.32), 2.02, end * 14.3, (-side * Math.PI) / 2, () => {
+    b.at(side * (X - 0.32), 2.02, end * 14.3, (-side * PI) / 2, () => {
       b.box(0, 0.12, 0, 3.7, 0.42, 0.62, flat(0x2c5f9a));
       b.panel(0, 0.14, 0.32, 2.3, 0.38, art('tickets', 1.2));
     });
     [24.6, 26.2].forEach((z, n) => {
-      b.at(side * (X - 0.03), 0, end * z, (-side * Math.PI) / 2, () => {
+      b.at(side * (X - 0.03), 0, end * z, (-side * PI) / 2, () => {
         b.panel(0, 0.75, 0.02, 1.2, 1.6, art(`poster${String((n + (end > 0 ? 2 : 0)) % 4)}` as PieceName)); // prettier-ignore
       });
     });
     gates(b, end, look);
     // Over the gates, from outside and from inside.
-    hanging(b, -4, 2.45, end * (GATES_Z + 1), end > 0 ? 0 : Math.PI, 'trains', end > 0 ? 'exitB' : 'exitA', 0.4, 0.7); // prettier-ignore
+    hanging(b, -4, 2.45, end * (GATES_Z + 1), end > 0 ? 0 : PI, 'trains', end > 0 ? 'exitB' : 'exitA', 0.4, 0.7); // prettier-ignore
   }
   for (const { side, z } of machines) machine(b, side, z);
   if (isEnd) door(b, look);
@@ -404,11 +402,11 @@ function railing(
   look: Palette,
 ): void {
   // prettier-ignore
-  const long = Math.hypot(bx - ax, bz - az);
-  b.at(ax, 0, az, Math.atan2(bx - ax, bz - az), () => {
+  const long = hypot(bx - ax, bz - az);
+  b.at(ax, 0, az, atan2(bx - ax, bz - az), () => {
     b.box(0, 0, long / 2, 0.12, 0.62, long, flat(look.concrete));
     b.box(0, 0.98, long / 2, 0.08, 0.07, long, flat(look.metal));
-    for (let z = 0; z <= long + 0.01; z += long / Math.max(1, Math.round(long / 1.6))) {
+    for (let z = 0; z <= long + 0.01; z += long / max(1, roundOf(long / 1.6))) {
       b.box(0, 0.6, z, 0.05, 0.4, 0.05, flat(look.metal));
     }
     b.box(0, 0.79, long / 2, 0.03, 0.03, long, flat(look.metal));
@@ -452,7 +450,7 @@ function* ceiling(b: PlaceBuilder, { station }: Plan, look: Palette): Generator<
       for (const x of [-3.1, 3.1]) {
         b.box(x, h(x) - 0.5, from + long / 2, 0.26, 0.1, long, flat(0x4a2b1c));
         b.box(x, h(x) - 0.42, from + long / 2, 0.2, 0.05, long, glow(0xffe9c4, 1.7));
-        b.quad([x - 0.1, h(x) - 0.51, from], [x + 0.1, h(x) - 0.51, from], [x + 0.1, h(x) - 0.51, from + long], [x - 0.1, h(x) - 0.51, from + long], glow(0xffe9c4, 1.5)); // prettier-ignore
+        strip(b, x - 0.1, x + 0.1, h(x) - 0.51, from, h(x) - 0.51, from + long, glow(0xffe9c4, 1.5)); // prettier-ignore
       }
     }
     return;
@@ -465,13 +463,13 @@ function* ceiling(b: PlaceBuilder, { station }: Plan, look: Palette): Generator<
     if (isGrid) {
       for (const x of [-6.2, -3.1, 0, 3.1, 6.2]) {
         b.box(x, HALL.high - 0.09, z, 1.7, 0.1, 1.7, flat(look.metal));
-        b.quad([x - 0.75, HALL.high - 0.1, z - 0.75], [x + 0.75, HALL.high - 0.1, z - 0.75], [x + 0.75, HALL.high - 0.1, z + 0.75], [x - 0.75, HALL.high - 0.1, z + 0.75], glow(0xfffaf0, 1.35)); // prettier-ignore
+        strip(b, x - 0.75, x + 0.75, HALL.high - 0.1, z - 0.75, HALL.high - 0.1, z + 0.75, glow(0xfffaf0, 1.35)); // prettier-ignore
       }
     } else {
       b.box(0, HALL.high - 0.34, z + 1.4, 2 * X, 0.36, 0.34, flat(shade(look.ceiling, 0.9)));
       for (const x of [-4.6, 0, 4.6]) {
         b.box(x, HALL.high - 0.12, z, 3.2, 0.1, 0.26, flat(look.metal));
-        b.quad([x - 1.5, HALL.high - 0.13, z - 0.09], [x + 1.5, HALL.high - 0.13, z - 0.09], [x + 1.5, HALL.high - 0.13, z + 0.09], [x - 1.5, HALL.high - 0.13, z + 0.09], glow(0xfff6e4, 1.6)); // prettier-ignore
+        strip(b, x - 1.5, x + 1.5, HALL.high - 0.13, z - 0.09, HALL.high - 0.13, z + 0.09, glow(0xfff6e4, 1.6)); // prettier-ignore
       }
     }
   }
@@ -487,8 +485,8 @@ function gates(b: PlaceBuilder, end: -1 | 1, look: Palette): void {
     // Where the card goes, on the right hand of whoever comes: one for each way.
     for (const way of [-1, 1] as const) {
       b.box(x, GATE.high, z + way * 0.5, 0.17, 0.03, 0.24, flat(0x2c5f9a));
-      b.quad([x - 0.06, GATE.high + 0.034, z + way * 0.5 + 0.06], [x + 0.06, GATE.high + 0.034, z + way * 0.5 + 0.06], [x + 0.06, GATE.high + 0.034, z + way * 0.5 - 0.06], [x - 0.06, GATE.high + 0.034, z + way * 0.5 - 0.06], art('round', 1.3)); // prettier-ignore
-      b.at(x, 0, z + (way * GATE.long) / 2, way > 0 ? 0 : Math.PI, () => {
+      strip(b, x - 0.06, x + 0.06, GATE.high + 0.034, z + way * 0.5 + 0.06, GATE.high + 0.034, z + way * 0.5 - 0.06, art('round', 1.3)); // prettier-ignore
+      b.at(x, 0, z + (way * GATE.long) / 2, way > 0 ? 0 : PI, () => {
         b.panel(0, 0.7, 0.025, 0.2, 0.2, art(n === GATE.lanes || n === 0 ? 'stop' : 'gate', 1.5));
       });
     }
@@ -511,10 +509,10 @@ function gates(b: PlaceBuilder, end: -1 | 1, look: Palette): void {
     for (const x of [-1, 1]) b.box(mid + (x * (wide - 0.1)) / 2, s, z + side * (half - 0.05), 0.09, high - s, 0.09, clad); // prettier-ignore
   }
   b.box(mid, high - 0.32, z, wide + 0.3, 0.34, half * 2 + 0.3, clad);
-  b.quad([mid - 1, high - 0.33, z - 0.5], [mid + 1, high - 0.33, z - 0.5], [mid + 1, high - 0.33, z + 0.5], [mid - 1, high - 0.33, z + 0.5], glow(0xfff4dd, 1.6)); // prettier-ignore
+  strip(b, mid - 1, mid + 1, high - 0.33, z - 0.5, high - 0.33, z + 0.5, glow(0xfff4dd, 1.6)); // prettier-ignore
   b.box(mid - 0.6, 1, z + end * 0.85, 0.5, 0.36, 0.06, flat(0x202225));
   for (const way of [0, 1]) {
-    b.at(mid, 0, z, way === 0 ? 0 : Math.PI, () => {
+    b.at(mid, 0, z, way === 0 ? 0 : PI, () => {
       b.panel(0, high - 0.29, half + 0.16, 1.2, 0.3, art('booth', 1.2));
       b.panel(-0.95, 0.3, half + 0.012, 1.1, 0.183, art('fine', 1));
       if (end > 0) b.panel(0.55, 1.12, half - 0.01, 1, 0.25, art('back', 1.05));
@@ -523,7 +521,7 @@ function gates(b: PlaceBuilder, end: -1 | 1, look: Palette): void {
 }
 
 function machine(b: PlaceBuilder, side: number, z: number): void {
-  b.at(side * (HALL.x - 0.32), 0, z, (-side * Math.PI) / 2, () => {
+  b.at(side * (HALL.x - 0.32), 0, z, (-side * PI) / 2, () => {
     b.box(0, 0, 0, 1, 2.02, 0.62, flat(0x274f86));
     b.panel(0, 0.42, 0.318, 0.96, 1.44, art('machine', 1.05));
     b.box(0, 0.12, 0.2, 0.7, 0.2, 0.3, flat(0x17181a));
@@ -555,7 +553,7 @@ function* platform(b: PlaceBuilder, plan: Plan, look: Palette): Generator<undefi
     b.tiledFloor((side * (inner + WELL.x)) / 2, y, (head + foot) / 2, inner - WELL.x, foot - head, 2.8, floor); // prettier-ignore
     // The knobs one feels through a shoe, and black where the doors stop.
     for (let z = -Z; z < Z; z += 2) {
-      const isDoor = [-7, 0, 7].some((d) => Math.abs((((z + 1) % 21) + 21) % 21 - 10.5 - d) < 1.4); // prettier-ignore
+      const isDoor = [-7, 0, 7].some((d) => abs((((z + 1) % 21) + 21) % 21 - 10.5 - d) < 1.4); // prettier-ignore
       b.tiledFloor(side * (X - 0.4), y + 0.003, z + 1, 0.8, 2, 1, { region: 'tile', hex: isDoor ? 0x2c2d30 : 0xf0c02c }); // prettier-ignore
       b.quad([side * X, TRACK_Y, side > 0 ? z + 2 : z], [side * X, TRACK_Y, side > 0 ? z : z + 2], [side * X, y, side > 0 ? z : z + 2], [side * X, y, side > 0 ? z + 2 : z], flat(0x8a857b)); // prettier-ignore
     }
@@ -575,14 +573,14 @@ function* platform(b: PlaceBuilder, plan: Plan, look: Palette): Generator<undefi
     for (let z = -Z + 2; z + 9 < Z + 1; z += 16) {
       board(b, [wx - side * 0.03, z], [wx - side * 0.03, z + 10], y + 1.55, y + 2.1, 0, 0, art('name', 1.15)); // prettier-ignore
       for (const n of [0, 1]) {
-        board(b, [wx - side * 0.03, z + 11.2 + n * 1.8], [wx - side * 0.03, z + 12.7 + n * 1.8], y + 0.6, y + 2.6, 0, 0, art(`poster${String((n + Math.round((z + Z) / 16)) % 4)}` as PieceName)); // prettier-ignore
+        board(b, [wx - side * 0.03, z + 11.2 + n * 1.8], [wx - side * 0.03, z + 12.7 + n * 1.8], y + 0.6, y + 2.6, 0, 0, art(`poster${String((n + roundOf((z + Z) / 16)) % 4)}` as PieceName)); // prettier-ignore
       }
     }
     yield;
   }
   // The end walls, but for the tunnels.
   for (const end of [-1, 1] as const) {
-    b.at(0, y, end * Z, end > 0 ? Math.PI : 0, () => {
+    b.at(0, y, end * Z, end > 0 ? PI : 0, () => {
       b.panel(0, 0, 0, X * 2 - 0.4, ceil - y, flat(look.concrete));
       b.panel(0, 0.5, 0.02, 6.4, 1.87, { uv: pieceUv('mural') });
       for (const side of [-1, 1]) b.panel(side * TRACK_X, 3.3, 0, TUNNEL_X - 4.4, 1.7, flat(shade(look.concrete, 0.6))); // prettier-ignore
@@ -606,16 +604,16 @@ function* platform(b: PlaceBuilder, plan: Plan, look: Palette): Generator<undefi
     b.box(side * 4.3, ceil - 0.62, 0, 0.34, 0.12, 2 * Z - 2, flat(look.metal));
     const [x, h] = [side * 4.3, ceil - 0.63];
     for (let z = -Z + 1; z < Z - 1; z += 4) {
-      b.quad([x - 0.11, h, z + 0.15], [x + 0.11, h, z + 0.15], [x + 0.11, h, z + 3.85], [x - 0.11, h, z + 3.85], glow(0xfff6e4, 1.9)); // prettier-ignore
+      strip(b, x - 0.11, x + 0.11, h, z + 0.15, h, z + 3.85, glow(0xfff6e4, 1.9)); // prettier-ignore
     }
   }
   for (const z of POSTS_Z) {
     b.box(0, y, z, 0.9, ceil - y, 0.9, flat(look.concrete));
     b.box(0, y, z, 0.96, 0.16, 0.96, flat(shade(look.floorDark, 0.8)));
     for (const way of [0, 1, 2, 3]) {
-      b.at(0, y, z, (way * Math.PI) / 2, () => {
+      b.at(0, y, z, (way * PI) / 2, () => {
         if (way % 2 === 0) b.panel(0, 1.5, 0.465, 0.84, 0.63, art('platform', 1.1));
-        else b.panel(0, 0.95, 0.465, 0.8, 1.07, art(`poster${String((way + Math.abs(z)) % 4)}` as PieceName)); // prettier-ignore
+        else b.panel(0, 0.95, 0.465, 0.8, 1.07, art(`poster${String((way + abs(z)) % 4)}` as PieceName)); // prettier-ignore
       });
     }
   }
@@ -648,7 +646,7 @@ function* platform(b: PlaceBuilder, plan: Plan, look: Palette): Generator<undefi
     );
   }
   board(b, [-WELL.x - 0.24, head], [WELL.x + 0.24, head], y, 0, 0, head - 1, flat(shade(look.concrete, 0.95))); // prettier-ignore
-  b.at(0, y, head - 0.02, Math.PI, () => {
+  b.at(0, y, head - 0.02, PI, () => {
     b.panel(-0.9, 0.7, 0, 2.6, 1.53, art('map', 1.1));
     b.panel(1.5, 0.7, 0, 1.15, 1.53, art('poster3'));
   });
@@ -667,31 +665,31 @@ export function raiseTunnels(): Built {
     for (const side of [-1, 1] as const) {
       for (const end of [-1, 1] as const) {
         for (let from = PLATFORM.z - 1; from < TUNNEL_M; from += piece) {
-          const at = Math.max(PLATFORM.z, from);
+          const at = max(PLATFORM.z, from);
           const to = from + piece;
-          const [z0, z1] = [Math.min(end * at, end * to), Math.max(end * at, end * to)];
+          const [z0, z1] = [min(end * at, end * to), max(end * at, end * to)];
           const mid = (z0 + z1) / 2;
-          const off = Math.abs((((mid % LAMP_M) + LAMP_M) % LAMP_M) - LAMP_M / 2);
+          const off = abs((((mid % LAMP_M) + LAMP_M) % LAMP_M) - LAMP_M / 2);
           const k = off < 2.2 ? 0.44 : 0.15;
-          const [l, r] = [Math.min(side * x0, side * x1), Math.max(side * x0, side * x1)];
+          const [l, r] = [min(side * x0, side * x1), max(side * x0, side * x1)];
           const wall = flat(shade(0x8d877c, k));
           board(b, [l, z0], [l, z1], TRACK_Y, top, side * TRACK_X, mid, wall);
           board(b, [r, z0], [r, z1], TRACK_Y, top, side * TRACK_X, mid, wall);
           const floor = flat(shade(0x5b5750, k));
-          b.quad([l, TRACK_Y, z1], [r, TRACK_Y, z1], [r, TRACK_Y, z0], [l, TRACK_Y, z0], floor);
-          b.quad([l, top, z0], [r, top, z0], [r, top, z1], [l, top, z1], wall);
+          strip(b, l, r, TRACK_Y, z1, TRACK_Y, z0, floor);
+          strip(b, l, r, top, z0, top, z1, wall);
         }
         // Dark at the end of it, or the sky would stand there.
-        const [near, far] = [Math.min(side * x0, side * x1), Math.max(side * x0, side * x1)];
+        const [near, far] = [min(side * x0, side * x1), max(side * x0, side * x1)];
         const [p, q] = end > 0 ? [far, near] : [near, far];
-        b.quad([p, TRACK_Y, end * TUNNEL_M], [q, TRACK_Y, end * TUNNEL_M], [q, top, end * TUNNEL_M], [p, top, end * TUNNEL_M], flat(0x050505)); // prettier-ignore
+        strip(b, p, q, TRACK_Y, end * TUNNEL_M, top, end * TUNNEL_M, flat(0x050505)); // prettier-ignore
         const reach = TUNNEL_M - PLATFORM.z;
         const middle = end * (PLATFORM.z + reach / 2);
         for (const r of [-0.84, 0.84]) b.box(side * TRACK_X + r, TRACK_Y, middle, 0.08, 0.14, reach, flat(0x55534f)); // prettier-ignore
         b.box(side * (x1 - 0.12), PLATFORM_Y + 0.6, middle, 0.14, 0.14, reach, flat(0x4a2e1d));
         for (let n = 0; n * LAMP_M + LAMP_M / 2 < TUNNEL_M; n += 1) {
           const at = end * (n * LAMP_M + LAMP_M / 2);
-          if (Math.abs(at) < PLATFORM.z + 0.6) continue;
+          if (abs(at) < PLATFORM.z + 0.6) continue;
           for (const x of [x0 + 0.05, x1 - 0.05]) b.box(side * x, PLATFORM_Y + 2.1, at, 0.08, 0.16, 1.1, glow(0xffdf9e, 1.6)); // prettier-ignore
         }
       }

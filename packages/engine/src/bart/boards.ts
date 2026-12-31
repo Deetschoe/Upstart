@@ -3,6 +3,7 @@
 import { AIRPORT, arrivals, type Way } from './line.js';
 import { LETTER_WIDE, type Line } from './look.js';
 import { PLATFORM_Y } from './plan.js';
+import { ceilOf } from './numbers.js'; // prettier-ignore
 
 const LETTERS = 24;
 const HIGH_M = 0.2;
@@ -42,7 +43,7 @@ export function boardRows(station: number, way: Way, nowS: number): readonly [st
   if (station === AIRPORT && way === 'south') return ['LAST STOP', 'NO PASSENGERS, PLEASE'];
   const rows = arrivals(station, way, nowS, ROWS).map(({ route, inS }) => {
     const when =
-      inS <= 0 ? 'BOARDING' : inS < 6 ? 'ARRIVING' : `${String(Math.ceil(inS / 5) * 5)} SEC`;
+      inS <= 0 ? 'BOARDING' : inS < 6 ? 'ARRIVING' : `${String(ceilOf(inS / 5) * 5)} SEC`;
     return between(route.name, when);
   });
   return [rows[0] ?? '', rows[1] ?? ''];

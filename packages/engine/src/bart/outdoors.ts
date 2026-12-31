@@ -7,6 +7,8 @@ import type { DirectionalLight, HemisphereLight, Light, Object3D, PerspectiveCam
 
 import type { WorldFrame } from '../runtime/world-layer.js';
 
+import { PI } from './numbers.js'; // prettier-ignore
+
 /** What is up there. Everything else is people, the player, or a part of the station. */
 const OUTDOORS =
   /^(sf-|airport-|car-|traffic|trash-|sun-disc|clouds|stars|placed-buildings|street-life|coast|water|sea|bay-|crossing|district|bridge|valencia|hills|missionbay|squares|greens|park|alamo|freeway|sights|civic|places|police|names|people-far)/;
@@ -35,7 +37,7 @@ export function createOutdoors(scene: Scene): Outdoors {
   const levelOf = (name: string): number => {
     const light = scene.getObjectByName(name) as Light | undefined;
     if (light === undefined) return 0;
-    return (light.intensity * (light.color.r + light.color.g + light.color.b)) / (3 * Math.PI);
+    return (light.intensity * (light.color.r + light.color.g + light.color.b)) / (3 * PI);
   };
 
   function show(): void {

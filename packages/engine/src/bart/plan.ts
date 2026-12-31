@@ -7,6 +7,7 @@
  */
 
 import { hallY, type Entrance, type Station } from './stations.js';
+import { abs, cosOf, hypot, max, min, PI, signOf, sinOf, sqrt } from './numbers.js'; // prettier-ignore
 
 export const HALL = Object.freeze({ x: 8.2, z: 28, high: 3.6 });
 /** The two lines of gates. */
@@ -17,7 +18,7 @@ export const PLATFORM = Object.freeze({ x: 5, z: 46, ceil: -1 });
 export const TRACK_X = 6.75;
 export const TUNNEL_X = 9.2;
 /** The stairs down to the platform. */
-export const WELL = Object.freeze({ x: 2.8, head: -6, foot: -6 - PLATFORM_Y * Math.sqrt(3) - 6 });
+export const WELL = Object.freeze({ x: 2.8, head: -6, foot: -6 - PLATFORM_Y * sqrt(3) - 6 });
 
 /** The stairs of a shaft, seen going down: `u` to the right. */
 export const STAIR = Object.freeze({
@@ -25,7 +26,7 @@ export const STAIR = Object.freeze({
   /** The escalator down is on the right, the one up on the left, the steps between. */
   belt: Object.freeze({ from: 1.5, to: 2.7 }),
   rail: 1.4,
-  slope: 1 / Math.sqrt(3),
+  slope: 1 / sqrt(3),
   mps: 0.95,
 });
 /** As much of a shaft as is open to the sky. */
@@ -131,7 +132,7 @@ export interface Plan {
 
 /** The ceiling of the hall: a barrel in the Mission, flat downtown. */
 export function hallCeil({ style }: Pick<Station, 'style'>, x: number): number {
-  if (style === 'mission') return 3.15 + 1.75 * Math.cos((Math.PI * x) / (2 * HALL.x));
+  if (style === 'mission') return 3.15 + 1.75 * cosOf((PI * x) / (2 * HALL.x));
   return HALL.high;
 }
 
@@ -148,7 +149,7 @@ export function isInside(corners: readonly number[], x: number, z: number, by = 
     const [ax = 0, az = 0] = [corners[i], corners[i + 1]];
     const [bx = 0, bz = 0] = [corners[(i + 2) % count], corners[(i + 3) % count]];
     const [dx, dz] = [bx - ax, bz - az];
-    const off = (sign * (dx * (z - az) - dz * (x - ax))) / (Math.hypot(dx, dz) || 1);
+    const off = (sign * (dx * (z - az) - dz * (x - ax))) / (hypot(dx, dz) || 1);
     if (off < -by) return false;
   }
   return true;
@@ -159,8 +160,8 @@ function shaftOf(entrance: Entrance, floorY: number): Shaft {
   return {
     x: entrance.x,
     z: entrance.z,
-    sin: Math.sin(entrance.turn),
-    cos: Math.cos(entrance.turn),
+    sin: sinOf(entrance.turn),
+    cos: cosOf(entrance.turn),
     top,
     foot: 0,
     run: top / STAIR.slope,
@@ -183,7 +184,7 @@ export function openingOf(at: Shaft): Opening | null {
   if (via === 'end') return door;
   // Beside the hall: straight across from the landing.
   const ends = [at.run, at.run + at.landing].map((s) => shaftZ(at, s, 0));
-  return { side: door.side, from: Math.min(...ends), to: Math.max(...ends) };
+  return { side: door.side, from: min(...ends), to: max(...ends) };
 }
 
 function corridorOf(at: Shaft, opening: Opening): readonly number[] {
@@ -223,7 +224,7 @@ function outer(
   inZ: number,
 ): Wall {
   const [dx, dz] = [bx - ax, bz - az];
-  const long = Math.hypot(dx, dz) || 1;
+  const long = hypot(dx, dz) || 1;
   let [nx, nz] = [dz / long, -dx / long];
   if ((inX - ax) * nx + (inZ - az) * nz > 0) [nx, nz] = [-nx, -nz];
   const by = THICK_M;
@@ -236,7 +237,7 @@ export function pieces(from: number, to: number, gaps: readonly Opening[]): [num
   let at = from;
   for (const gap of [...gaps].sort((a, b) => a.from - b.from)) {
     if (gap.from > at) out.push([at, gap.from]);
-    at = Math.max(at, gap.to);
+    at = max(at, gap.to);
   }
   if (at < to) out.push([at, to]);
   return out;
@@ -267,9 +268,7 @@ export function planOf(station: Station): Plan {
       floor: (x, z) => shaftFloor(at, alongShaft(at, x, z)),
       ceil: (x, z) => {
         const s = alongShaft(at, x, z);
-        return s < HOLE_M
-          ? Infinity
-          : Math.min(at.top - SOFFIT_M, shaftFloor(at, s) + ROOM_M + 1.2);
+        return s < HOLE_M ? Infinity : min(at.top - SOFFIT_M, shaftFloor(at, s) + ROOM_M + 1.2);
       },
       shaft: at,
     });
@@ -301,7 +300,7 @@ export function planOf(station: Station): Plan {
 
   // The hall, with the well in its floor.
   const isWell = (x: number, z: number): boolean =>
-    Math.abs(x) < WELL.x && z > WELL.head && z < WELL.head + well.run;
+    abs(x) < WELL.x && z > WELL.head && z < WELL.head + well.run;
   zones.push({
     kind: 'hall',
     corners: [-HALL.x, -HALL.z, HALL.x, -HALL.z, HALL.x, HALL.z, -HALL.x, HALL.z],
@@ -367,7 +366,7 @@ export function planOf(station: Station): Plan {
   for (const z of BENCHES_Z) walls.push(wall([0, z - 1.3, 0, z + 1.3], PLATFORM_Y, PLATFORM_Y + 0.46, 0.3)); // prettier-ignore
   const machines = ([-1, 1] as const).flatMap((end) => {
     // Across from the way in, so that they are what one sees first.
-    const side = openings.some((o) => o.side === 'x-' && Math.sign(o.from + o.to) === end) ? 1 : -1;
+    const side = openings.some((o) => o.side === 'x-' && signOf(o.from + o.to) === end) ? 1 : -1;
     return [13, 14.3, 15.6].map((z): Fitting => ({ side, z: end * z }));
   });
   for (const { side, z } of machines) {
@@ -403,9 +402,6 @@ export function isAir(plan: Plan, x: number, y: number, z: number): boolean {
     if (floor !== null && y > floor + 0.12 && y < zone.ceil(x, z) - 0.12) return true;
   }
   return plan.shafts.some(
-    (at) =>
-      y > at.top + 0.2 &&
-      Math.abs(alongShaft(at, x, z)) < 14 &&
-      Math.abs(acrossShaft(at, x, z)) < 9,
+    (at) => y > at.top + 0.2 && abs(alongShaft(at, x, z)) < 14 && abs(acrossShaft(at, x, z)) < 9,
   );
 }

@@ -4,10 +4,9 @@
  */
 
 import { PlaceBuilder, type Built, type Paint } from '../places/place-builder.js';
+import { flat, glow, strip } from './flats.js';
 import { CAR_HIGH_M, CAR_M, CAR_Z, DOOR_HIGH_M, DOOR_M, DOORS_Z, SEATS, SIDE_M } from './train-plan.js'; // prettier-ignore
-
-const flat = (hex: number): Paint => ({ hex });
-const glow = (hex: number, by: number): Paint => ({ hex, glow: by });
+import { floorOf, max, min, PI, roundOf, signOf } from './numbers.js'; // prettier-ignore
 
 const SILVER = 0xc3c8cb;
 const BAND = 0x1f6fb5;
@@ -48,11 +47,11 @@ function sideOf(b: PlaceBuilder, side: -1 | 1, car: number): void {
     piece(b, side, z0, z1, 0.32, SILL, flat(SILVER), flat(LINING));
     piece(b, side, z0, z1, HEAD, CAR_HIGH_M, flat(SILVER), flat(LINING));
     // Windows, with a black frame that makes one long one of them.
-    const count = Math.max(1, Math.round((z1 - z0) / 1.75));
+    const count = max(1, roundOf((z1 - z0) / 1.75));
     const post = 0.1;
     for (let k = 0; k <= count; k += 1) {
       const at = z0 + ((z1 - z0) * k) / count;
-      const [p, q] = [Math.max(z0, at - post), Math.min(z1, at + post)];
+      const [p, q] = [max(z0, at - post), min(z1, at + post)];
       piece(b, side, p, q, SILL, HEAD, flat(BLACK), flat(0xcfd0cc));
     }
     for (const [y0, y1] of [[SILL, SILL + 0.05], [HEAD - 0.05, HEAD]] as const) piece(b, side, z0, z1, y0, y1, flat(BLACK), null); // prettier-ignore
@@ -84,14 +83,14 @@ function carOf(b: PlaceBuilder, car: number): void {
   // Floor, ceiling and roof.
   for (let z = z0; z < z1 - 0.01; z += (z1 - z0) / 6) {
     const to = z + (z1 - z0) / 6;
-    b.quad([-w, 0, to], [w, 0, to], [w, 0, z], [-w, 0, z], { region: 'tile', hex: 0x6f7479 });
+    strip(b, -w, w, 0, to, 0, z, { region: 'tile', hex: 0x6f7479 });
   }
-  b.quad([-w, CAR_HIGH_M, z0], [w, CAR_HIGH_M, z0], [w, CAR_HIGH_M, z1], [-w, CAR_HIGH_M, z1], flat(0xf0efea)); // prettier-ignore
+  strip(b, -w, w, CAR_HIGH_M, z0, CAR_HIGH_M, z1, flat(0xf0efea)); // prettier-ignore
   for (const x of [-0.95, 0.95]) {
-    b.quad([x - 0.13, 2.285, z0 + 0.3], [x + 0.13, 2.285, z0 + 0.3], [x + 0.13, 2.285, z1 - 0.3], [x - 0.13, 2.285, z1 - 0.3], glow(0xffffff, 1.35)); // prettier-ignore
+    strip(b, x - 0.13, x + 0.13, 2.285, z0 + 0.3, 2.285, z1 - 0.3, glow(0xffffff, 1.35)); // prettier-ignore
   }
   const slope = 0.95;
-  b.quad([-slope, ROOF, z1], [slope, ROOF, z1], [slope, ROOF, z0], [-slope, ROOF, z0], flat(0x9a9fa3)); // prettier-ignore
+  strip(b, -slope, slope, ROOF, z1, ROOF, z0, flat(0x9a9fa3)); // prettier-ignore
   b.quad([w, CAR_HIGH_M, z1], [w, CAR_HIGH_M, z0], [slope, ROOF, z0], [slope, ROOF, z1], flat(0xaeb3b7)); // prettier-ignore
   b.quad([-w, CAR_HIGH_M, z0], [-w, CAR_HIGH_M, z1], [-slope, ROOF, z1], [-slope, ROOF, z0], flat(0xaeb3b7)); // prettier-ignore
   for (const z of [-6.5, 0, 6.5]) b.box(0, ROOF, car + z, 1.5, 0.12, 3, flat(0x7d8286));
@@ -101,14 +100,14 @@ function carOf(b: PlaceBuilder, car: number): void {
   }
   // The ends, with a way through to the next car.
   for (const way of [-1, 1] as const) {
-    b.at(0, 0, car + way * end, way > 0 ? Math.PI : 0, () => {
+    b.at(0, 0, car + way * end, way > 0 ? PI : 0, () => {
       for (const side of [-1, 1]) {
         b.panel(side * 1.025, 0, 0, 1.05, CAR_HIGH_M, flat(0xd8d9d5));
         b.panel(side * 1.025, 0.95, 0.01, 0.6, 0.8, flat(0x3b4046));
       }
       b.panel(0, 2.02, 0, 1, CAR_HIGH_M - 2.02, flat(0xd8d9d5));
     });
-    b.at(0, 0, car + way * end, way > 0 ? 0 : Math.PI, () => {
+    b.at(0, 0, car + way * end, way > 0 ? 0 : PI, () => {
       b.panel(0, FOOT, 0, w * 2, CAR_HIGH_M - FOOT, flat(0x3a3d40));
     });
   }
@@ -128,9 +127,9 @@ function carOf(b: PlaceBuilder, car: number): void {
 function seats(b: PlaceBuilder): void {
   SEATS.forEach(({ x, z, way }, n) => {
     // Green for whoever needs it more, next to the doors.
-    const row = Math.floor(n / 4) % 8;
+    const row = floorOf(n / 4) % 8;
     const hex = row === 2 || row === 3 ? 0x5aa648 : 0x2f6fb8;
-    b.at(x, 0, z, way > 0 ? 0 : Math.PI, () => {
+    b.at(x, 0, z, way > 0 ? 0 : PI, () => {
       b.box(0, 0.36, 0.02, 0.47, 0.1, 0.46, flat(hex));
       b.box(0, 0.44, -0.23, 0.47, 0.56, 0.08, flat(hex));
       b.box(0, 1, -0.23, 0.3, 0.14, 0.07, flat(0x24568f));
@@ -143,8 +142,8 @@ function seats(b: PlaceBuilder): void {
 function ends(b: PlaceBuilder): void {
   for (const car of CAR_Z.slice(1)) {
     const z = car - CAR_M / 2;
-    b.quad([-0.5, 0.005, z + 0.29], [0.5, 0.005, z + 0.29], [0.5, 0.005, z - 0.29], [-0.5, 0.005, z - 0.29], flat(0x3d4043)); // prettier-ignore
-    b.quad([-0.5, 2.03, z - 0.29], [0.5, 2.03, z - 0.29], [0.5, 2.03, z + 0.29], [-0.5, 2.03, z + 0.29], flat(0x4a4d50)); // prettier-ignore
+    strip(b, -0.5, 0.5, 0.005, z + 0.29, 0.005, z - 0.29, flat(0x3d4043)); // prettier-ignore
+    strip(b, -0.5, 0.5, 2.03, z - 0.29, 2.03, z + 0.29, flat(0x4a4d50)); // prettier-ignore
     for (const side of [-1, 1]) {
       const [p, q] = side > 0 ? [z - 0.29, z + 0.29] : [z + 0.29, z - 0.29];
       b.quad([side * 0.5, 0, p], [side * 0.5, 0, q], [side * 0.5, 2.03, q], [side * 0.5, 2.03, p], flat(0x55585b)); // prettier-ignore
@@ -152,11 +151,11 @@ function ends(b: PlaceBuilder): void {
   }
   const last = (CAR_Z.at(-1) ?? 0) + CAR_M / 2 - 0.27;
   for (const way of [-1, 1] as const) {
-    b.at(0, 0, way * last, way > 0 ? 0 : Math.PI, () => {
+    b.at(0, 0, way * last, way > 0 ? 0 : PI, () => {
       const nose = 0.34;
       // A black face that leans back, with a silver chin.
       const w = SIDE_M;
-      b.quad([-w, FOOT, 0.12], [w, FOOT, 0.12], [w, 0.7, nose], [-w, 0.7, nose], flat(SILVER));
+      strip(b, -w, w, FOOT, 0.12, 0.7, nose, flat(SILVER));
       b.quad([-w, 0.7, nose], [w, 0.7, nose], [w * 0.94, CAR_HIGH_M + 0.2, 0.02], [-w * 0.94, CAR_HIGH_M + 0.2, 0.02], flat(BLACK)); // prettier-ignore
       for (const side of [-1, 1]) {
         const [p, q] = side > 0 ? [nose, 0] : [0, nose];
@@ -170,7 +169,7 @@ function ends(b: PlaceBuilder): void {
   }
   // The cab, as a door that is locked.
   for (const way of [-1, 1] as const) {
-    b.at(0, 0, way * (last - 0.04), way > 0 ? Math.PI : 0, () => {
+    b.at(0, 0, way * (last - 0.04), way > 0 ? PI : 0, () => {
       b.panel(0, 0, 0, 1.02, 2.03, flat(0x9aa0a5));
       b.panel(0, 1.05, 0.012, 0.6, 0.75, flat(0x23282d));
       b.panel(0.36, 0.95, 0.014, 0.06, 0.18, flat(0xe2b93b));
@@ -210,7 +209,7 @@ export function* buildTrain(): Generator<undefined, TrainMesh> {
     sheet(HEAD, DOOR_HIGH_M, -half, half, 0xb9bec2);
     for (const z of [-half, half - 0.1]) sheet(SILL - 0.1, HEAD, z, z + 0.1, BLACK);
     for (const z of [-half, half]) {
-      const way = Math.sign(z);
+      const way = signOf(z);
       l.quad([way * x, 0, z], [-way * x, 0, z], [-way * x, DOOR_HIGH_M, z], [way * x, DOOR_HIGH_M, z], flat(BLACK)); // prettier-ignore
     }
   });

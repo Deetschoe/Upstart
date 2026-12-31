@@ -10,12 +10,14 @@ import { PlaceBuilder, type Built } from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { BOARD_LINES, boardTexts } from './boards.js';
 import { callAt, doorsAt, offsetAt, type Way } from './line.js';
+import { strip } from './flats.js';
 import { createLetters } from './look.js';
 import { GATE, GATES_Z, laneX, PLATFORM_Y, shaftFloor, shaftX, shaftZ, STAIR, TRACK_X, type Shaft } from './plan.js'; // prettier-ignore
 import { withPicture, type Site } from './site.js';
 import { raiseTunnels } from './station-mesh.js';
 import { buildTrain } from './train-mesh.js';
 import { CAR_Z, DOOR_M, DOORS_Z, SIDE_M, trackOf, TRAIN_M, type Track } from './train-plan.js';
+import { abs, floorOf, PI } from './numbers.js'; // prettier-ignore
 
 const TREAD_M = 0.4;
 const RISE_M = TREAD_M * STAIR.slope;
@@ -58,10 +60,10 @@ function treadShape(): Built {
     for (let n = 0; n < 5; n += 1) {
       const [x0, x1] = [-w + (n * 2 * w) / 5, -w + ((n + 1) * 2 * w) / 5];
       const hex = n % 2 === 0 ? 0x4b5055 : 0x5d6368;
-      b.quad([x0, 0, d], [x1, 0, d], [x1, 0, 0], [x0, 0, 0], { hex });
+      strip(b, x0, x1, 0, d, 0, 0, { hex });
     }
-    b.quad([-w, 0.002, d], [w, 0.002, d], [w, 0.002, d - 0.035], [-w, 0.002, d - 0.035], { hex: 0xe5bb2f }); // prettier-ignore
-    b.quad([-w, -RISE_M, d], [w, -RISE_M, d], [w, 0, d], [-w, 0, d], { hex: 0x33373b });
+    strip(b, -w, w, 0.002, d, 0.002, d - 0.035, { hex: 0xe5bb2f }); // prettier-ignore
+    strip(b, -w, w, -RISE_M, d, 0, d, { hex: 0x33373b });
   });
   return b.finish();
 }
@@ -155,7 +157,7 @@ export function* createKit(host: WorldHost): Generator<undefined, Kit> {
     if (now.offset === null) return from;
     const { track, offset } = now;
     mesh.position.set(track * TRACK_X, PLATFORM_Y, -track * offset);
-    mesh.rotation.y = track > 0 ? Math.PI : 0;
+    mesh.rotation.y = track > 0 ? PI : 0;
     let n = from;
     const slide = DOOR_M / 4 + (now.doors * DOOR_M) / 2;
     for (const car of CAR_Z) {
@@ -172,7 +174,7 @@ export function* createKit(host: WorldHost): Generator<undefined, Kit> {
 
   function placeSteps(at: Shaft, nowS: number, from: number): number {
     const moved = (nowS * STAIR.mps) % TREAD_M;
-    const count = Math.floor(at.run / TREAD_M) + 1;
+    const count = floorOf(at.run / TREAD_M) + 1;
     let n = from;
     for (const side of [1, -1] as const) {
       const u = (side * (STAIR.belt.from + STAIR.belt.to)) / 2;
@@ -191,7 +193,7 @@ export function* createKit(host: WorldHost): Generator<undefined, Kit> {
     let isNew = false;
     for (let lane = 0; lane < LANES; lane += 1) {
       const by = open(lane);
-      if (Math.abs(by - (shown[lane] ?? -1)) < 0.004) continue;
+      if (abs(by - (shown[lane] ?? -1)) < 0.004) continue;
       shown[lane] = by;
       isNew = true;
       const z = lane < GATE.lanes ? -GATES_Z : GATES_Z;
@@ -252,7 +254,7 @@ export function* createKit(host: WorldHost): Generator<undefined, Kit> {
       doors.visible = true;
     },
     light(boost): void {
-      if (Math.abs(boost - litBy) <= 0.03 * boost) return;
+      if (abs(boost - litBy) <= 0.03 * boost) return;
       litBy = boost;
       for (const built of [tunnels, train.body, train.leaf, tread, leaf]) built.light(boost);
       letters.shine([AMBER], boost * 1.5);

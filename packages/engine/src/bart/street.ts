@@ -11,6 +11,7 @@ import {
   BENCH_M, BENCHES, DOMES, EDGE_U, hasBenches, hasTower, HOUSE, HOUSE_PYLON, houseAt,
   PARAPET_WIDE_M, PYLON, PYLON_HIGH_M, ROOF_POSTS, TOWER, type Spot,
 } from './street-plan.js'; // prettier-ignore
+import { abs, atan2, cosOf, hypot, min, PI, roundOf, sinOf } from './numbers.js'; // prettier-ignore
 
 const BLUE = 0x1f5fa8;
 const DARK = 0x2a2d31;
@@ -60,14 +61,14 @@ export class Way {
 }
 
 const shade = (hex: number, by: number): number =>
-  [16, 8, 0].reduce((sum, k) => sum | (Math.min(255, Math.round(((hex >> k) & 255) * by)) << k), 0);
+  [16, 8, 0].reduce((sum, k) => sum | (min(255, roundOf(((hex >> k) & 255) * by)) << k), 0);
 
 function letters(way: Way, s: number, u: number, foot: number, high: number, face: -1 | 1): void {
   const k = high / 6;
   STROKES.forEach((strokes, n) => {
     const from = foot - n * high * 1.32;
     for (const [x0, y0, x1, y1] of strokes) {
-      const [long, wide] = [Math.hypot(x1 - x0, y1 - y0), 0.52];
+      const [long, wide] = [hypot(x1 - x0, y1 - y0), 0.52];
       const [nx, ny] = [(-(y1 - y0) / long) * wide, ((x1 - x0) / long) * wide];
       const [ex, ey] = [((x1 - x0) / long) * wide * 0.6, ((y1 - y0) / long) * wide * 0.6];
       // Whoever comes down the way has `u` to the right, and whoever looks back up to the left.
@@ -111,7 +112,7 @@ function parapet(way: Way, hex: number): void {
     way.steel.bar(way.p(s, u, -0.2), way.p(s, u, 1.32), 0.2, BLUE, 8);
     for (const [r0, h0, r1, h1] of [[0.13, 1.32, 0.13, 1.4], [0.13, 1.4, 0.075, 1.5], [0.075, 1.5, 0, 1.54]] as const) {
       for (let n = 0; n < 8; n += 1) {
-        const at = (k: number, r: number, h: number): Point => way.p(s + Math.cos((k / 8) * Math.PI * 2) * r, u + Math.sin((k / 8) * Math.PI * 2) * r, h);
+        const at = (k: number, r: number, h: number): Point => way.p(s + cosOf((k / 8) * PI * 2) * r, u + sinOf((k / 8) * PI * 2) * r, h);
         way.steel.quad(at(n + 1, r0, h0), at(n, r0, h0), at(n, r1, h1), at(n + 1, r1, h1), shade(BLUE, 1.25));
       }
     } // prettier-ignore
@@ -160,8 +161,8 @@ function railing(way: Way, isCut: boolean): void {
       // A dahlia in it, or a bird, by turns: here a star of the next colour, off either face.
       if (i % 2 === 0) {
         for (let j = 0; j < 6; j += 1) {
-          const a = (j / 6) * Math.PI * 2;
-          const petal = (r: number, da: number): readonly [number, number] => [0.5 + Math.cos(a + da) * r * 0.62, 0.72 + Math.sin(a + da) * r]; // prettier-ignore
+          const a = (j / 6) * PI * 2;
+          const petal = (r: number, da: number): readonly [number, number] => [0.5 + cosOf(a + da) * r * 0.62, 0.72 + sinOf(a + da) * r]; // prettier-ignore
           petals(way, [petal(0, 0), petal(0.17, -0.42), petal(0.25, 0), petal(0.17, 0.42)].map(([x, y]) => at(x, y)), other); // prettier-ignore
         }
       } else {
@@ -183,7 +184,7 @@ function petals({ steel }: Way, ring: readonly Point[], hex: number): void {
   const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
   const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx] as const;
-  const by = 0.012 / (Math.hypot(...n) || 1);
+  const by = 0.012 / (hypot(...n) || 1);
   const off = ([x, y, z]: Point, k: number): Point => [x + n[0] * by * k, y + n[1] * by * k, z + n[2] * by * k]; // prettier-ignore
   steel.quad(off(a, 1), off(b, 1), off(c, 1), off(d, 1), hex);
   steel.quad(off(d, -1), off(c, -1), off(b, -1), off(a, -1), hex);
@@ -254,7 +255,7 @@ function house(way: Way, look: Palette): void {
   const wide = (2 * (half - 0.6)) / panes;
   for (let n = 0; n < panes; n += 1) {
     const u0 = -half + 0.6 + n * wide;
-    const isDoor = Math.abs(u0 + wide / 2) < door;
+    const isDoor = abs(u0 + wide / 2) < door;
     way.box(0.36, 0.44, u0 + 0.05, u0 + wide - 0.05, isDoor ? 0.05 : 0.32, 3, isDoor ? 0x35505c : 0x6f98a6, 0x6f98a6, 0.5); // prettier-ignore
     way.box(0.36, 0.44, u0 + 0.05, u0 + wide - 0.05, 3.25, high, 0x9fc0c6, 0x9fc0c6, 0.55);
     way.steel.bar(way.p(0.4, u0, 0), way.p(0.4, u0, high), 0.1, DARK, 4);
@@ -315,21 +316,21 @@ export function raiseSigns(plan: Plan): Built {
   const [wide, high] = [4.6, 0.5];
   const board = (at: Way['at'], s: number, u: number, foot: number, turn: number): void => {
     const [x, z] = [at.x + s * at.sin - u * at.cos, at.z + s * at.cos + u * at.sin];
-    b.at(x, at.top + foot, z, Math.atan2(at.sin, at.cos) + turn, () => {
+    b.at(x, at.top + foot, z, atan2(at.sin, at.cos) + turn, () => {
       b.box(0, 0, -0.05, wide, high, 0.1, { hex: 0x17181a });
       b.panel(0, high / 2, 0.012, wide - 0.02, high - 0.02, name);
     });
   };
   b.shining(() => {
     const at = houseAt(plan);
-    if (at !== null) board(at, 0.22, 0, 3, Math.PI);
+    if (at !== null) board(at, 0.22, 0, 3, PI);
     for (const way of plan.shafts) {
       if (way.entrance?.over === 'canopy') {
-        board(way, -1.62, 0, 3.62, Math.PI);
+        board(way, -1.62, 0, 3.62, PI);
         continue;
       }
-      board(way, HOLE_M / 2, EDGE_U + 0.02, 0.3, -Math.PI / 2);
-      board(way, HOLE_M / 2, -EDGE_U - 0.02, 0.3, Math.PI / 2);
+      board(way, HOLE_M / 2, EDGE_U + 0.02, 0.3, -PI / 2);
+      board(way, HOLE_M / 2, -EDGE_U - 0.02, 0.3, PI / 2);
       board(way, HOLE_M + 0.48, 0, 0.3, 0);
     }
   });

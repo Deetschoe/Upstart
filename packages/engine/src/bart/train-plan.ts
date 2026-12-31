@@ -4,6 +4,7 @@
  */
 
 import { PLATFORM, PLATFORM_Y, TRACK_X, type Wall } from './plan.js';
+import { abs, hypot, signOf } from './numbers.js'; // prettier-ignore
 
 export const CAR_M = 21;
 export const CARS = 4;
@@ -55,7 +56,7 @@ export const inZ = (track: Track, z: number, offset: number): number => -track *
 
 /** Whether somebody stands on the floor of the train, going by its middle. */
 export const isAboard = (track: Track, x: number, z: number, offset: number): boolean =>
-  Math.abs(inX(track, x)) < SIDE_M + 0.02 && Math.abs(inZ(track, z, offset)) < TRAIN_M - 0.3;
+  abs(inX(track, x)) < SIDE_M + 0.02 && abs(inZ(track, z, offset)) < TRAIN_M - 0.3;
 
 /** The sides, with gaps where the doors stand open, the ends, and the seats. */
 export function trainWalls(track: Track, offset: number, isOpen: boolean): Wall[] {
@@ -88,7 +89,7 @@ export function trainWalls(track: Track, offset: number, isOpen: boolean): Wall[
     }
   }
   for (const { x, z } of ROWS) {
-    out.push(wall(Math.sign(x) * 0.52, z, Math.sign(x) * SIDE_M, z, 0.3, SEAT_Y));
+    out.push(wall(signOf(x) * 0.52, z, signOf(x) * SIDE_M, z, 0.3, SEAT_Y));
   }
   return out;
 }
@@ -98,7 +99,7 @@ export function seatNear(x: number, z: number, reachM: number): Seat | null {
   let best: Seat | null = null;
   let bestM = reachM;
   for (const seat of SEATS) {
-    const off = Math.hypot(seat.x - x, seat.z - z);
+    const off = hypot(seat.x - x, seat.z - z);
     if (off >= bestM) continue;
     best = seat;
     bestM = off;
@@ -107,4 +108,4 @@ export function seatNear(x: number, z: number, reachM: number): Seat | null {
 }
 
 /** Level with a platform as long as this one. */
-export const isAtPlatform = (z: number): boolean => Math.abs(z) < PLATFORM.z;
+export const isAtPlatform = (z: number): boolean => abs(z) < PLATFORM.z;

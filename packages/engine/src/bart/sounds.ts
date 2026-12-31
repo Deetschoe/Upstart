@@ -4,10 +4,12 @@ import type { Mixer } from '../audio/mixer.js';
 import type { SpeechSound } from '../audio/mixer.js';
 import { noise, sound } from '../sights/sounds.js';
 
+import { abs, exp, floorOf, max, min, PI, roundOf, signOf, sinOf } from './numbers.js'; // prettier-ignore
+
 const RATE = 22050;
-const TAU = Math.PI * 2;
+const TAU = PI * 2;
 const smooth = (t: number): number => {
-  const s = Math.min(1, Math.max(0, t));
+  const s = min(1, max(0, t));
   return s * s * (3 - 2 * s);
 };
 
@@ -28,9 +30,9 @@ const arrive = (): Float32Array =>
       const hz = 210 + 520 * slow;
       turn += hz / RATE;
       whine += (hz * 1.49) / RATE;
-      const clack = Math.exp(-((t * (1.2 + 3.4 * slow)) % 1) * 9) * grit() * 0.35 * slow;
-      const sing = (Math.sin(turn * TAU) + 0.6 * Math.sin(whine * TAU)) * 0.075 * near;
-      const hiss = t > STANDS_AT_S ? grit() * 0.3 * Math.exp(-(t - STANDS_AT_S) * 4) : 0;
+      const clack = exp(-((t * (1.2 + 3.4 * slow)) % 1) * 9) * grit() * 0.35 * slow;
+      const sing = (sinOf(turn * TAU) + 0.6 * sinOf(whine * TAU)) * 0.075 * near;
+      const hiss = t > STANDS_AT_S ? grit() * 0.3 * exp(-(t - STANDS_AT_S) * 4) : 0;
       return (low() * 7 * near + wind() * 0.34 * smooth(t / 5) + clack + sing) * gone + hiss;
     };
   });
@@ -45,7 +47,7 @@ const leave = (): Float32Array =>
       const gone = 1 - smooth((t - 4.5) / 4.5);
       turn += (170 + 640 * fast) / RATE;
       return (
-        (low() * 6.5 * fast + wind() * 0.24 * fast + Math.sin(turn * TAU) * 0.08 * smooth(t)) * gone
+        (low() * 6.5 * fast + wind() * 0.24 * fast + sinOf(turn * TAU) * 0.08 * smooth(t)) * gone
       );
     };
   });
@@ -57,19 +59,19 @@ const riding = (): Float32Array =>
     const [low, wind, grit] = [noise(0.98), noise(0.7), noise(0.2)];
     let turn = 0;
     return (t) => {
-      const ends = Math.min(smooth(t / 0.8), smooth((RIDE_S - t) / 0.8));
-      turn += (690 + 24 * Math.sin(t * 1.7)) / RATE;
-      const clack = Math.exp(-((t * 3.1) % 1) * 11) * grit() * 0.22;
-      return (low() * 5 + wind() * 0.16 + clack + Math.sin(turn * TAU) * 0.05) * ends;
+      const ends = min(smooth(t / 0.8), smooth((RIDE_S - t) / 0.8));
+      turn += (690 + 24 * sinOf(t * 1.7)) / RATE;
+      const clack = exp(-((t * 3.1) % 1) * 11) * grit() * 0.22;
+      return (low() * 5 + wind() * 0.16 + clack + sinOf(turn * TAU) * 0.05) * ends;
     };
   });
 
 const beep = (name: string, parts: readonly (readonly [hz: number, from: number, to: number])[]) =>
-  sound(`bart-${name}`, Math.max(...parts.map(([, , to]) => to)) + 0.02, () => (t) => {
+  sound(`bart-${name}`, max(...parts.map(([, , to]) => to)) + 0.02, () => (t) => {
     for (const [hz, from, to] of parts) {
       if (t < from || t > to) continue;
-      const edge = Math.min(1, (t - from) * 300, (to - t) * 300);
-      return (Math.sin(t * hz * TAU) + 0.25 * Math.sign(Math.sin(t * hz * TAU))) * 0.4 * edge;
+      const edge = min(1, (t - from) * 300, (to - t) * 300);
+      return (sinOf(t * hz * TAU) + 0.25 * signOf(sinOf(t * hz * TAU))) * 0.4 * edge;
     }
     return 0;
   });
@@ -80,13 +82,12 @@ const NO = [[392, 0, 0.13], [392, 0.19, 0.32], [294, 0.38, 0.62]] as const; // p
 const leaves = (): Float32Array =>
   sound('bart-leaves', 0.3, () => {
     const [dull, sharp] = [noise(0.9), noise(0.4)];
-    return (t) =>
-      dull() * 3 * Math.exp(-t * 22) + sharp() * 0.3 * Math.exp(-Math.abs(t - 0.1) * 60);
+    return (t) => dull() * 3 * exp(-t * 22) + sharp() * 0.3 * exp(-abs(t - 0.1) * 60);
   });
 const doors = (): Float32Array =>
   sound('bart-doors', 1.2, () => {
     const air = noise(0.45);
-    return (t) => air() * (0.4 * smooth(t / 0.15) * (1 - smooth((t - 0.3) / 0.8)) + (t > 1.05 ? Math.exp(-(t - 1.05) * 40) * 0.9 : 0)); // prettier-ignore
+    return (t) => air() * (0.4 * smooth(t / 0.15) * (1 - smooth((t - 0.3) / 0.8)) + (t > 1.05 ? exp(-(t - 1.05) * 40) * 0.9 : 0)); // prettier-ignore
   });
 
 /** Half steps over a low string, two to a beat. Nobody's song, but it wants to be one. */
@@ -96,7 +97,7 @@ const TUNE: readonly number[] = Object.freeze([
 const NOTE_S = 0.27;
 const string = (half: number): Float32Array =>
   sound(`bart-string-${String(half)}`, 1.4, () => {
-    const long = Math.round(RATE / (82.41 * 2 ** (half / 12)));
+    const long = roundOf(RATE / (82.41 * 2 ** (half / 12)));
     const hiss = noise(0.2);
     const ring = Float32Array.from({ length: long }, hiss);
     let at = 0;
@@ -105,7 +106,7 @@ const string = (half: number): Float32Array =>
       const here = ring[at] ?? 0;
       ring[at] = ((here + (ring[next] ?? 0)) / 2) * 0.996;
       at = next;
-      return here * 0.8 * Math.min(1, (1.4 - t) * 2);
+      return here * 0.8 * min(1, (1.4 - t) * 2);
     };
   });
 
@@ -176,12 +177,12 @@ export function createSounds(mixer: Mixer): StationSounds {
       if (isYes) play(leaves(), 0.5 * loud);
     },
     busk(nowS, far): boolean {
-      const note = Math.floor(nowS / NOTE_S);
+      const note = floorOf(nowS / NOTE_S);
       const at = note % (TUNE.length * 2 + 10);
       const isPlaying = at < TUNE.length * 2;
       if (note !== noteNow) {
         noteNow = note;
-        if (isPlaying) play(string(TUNE[at % TUNE.length] ?? 12), 0.34 * Math.max(0, 1 - far) ** 2);
+        if (isPlaying) play(string(TUNE[at % TUNE.length] ?? 12), 0.34 * max(0, 1 - far) ** 2);
       }
       return isPlaying;
     },

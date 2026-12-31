@@ -2,6 +2,7 @@
 
 import { HOLE_M, PARAPET_M, shaftX, shaftZ, STAIR, type Plan, type Shaft, type Wall } from './plan.js'; // prettier-ignore
 import { frameOf, localX, localZ } from './stations.js';
+import { cosOf, PI, sinOf } from './numbers.js'; // prettier-ignore
 
 /** Along the way down, and across it. */
 export type Spot = readonly [s: number, u: number];
@@ -44,12 +45,12 @@ export function houseAt({
   const { house, style, yaw } = station;
   if (house === null || style === 'airport') return null;
   const f = frameOf(station);
-  const into = house.headingRad + Math.PI - yaw;
+  const into = house.headingRad + PI - yaw;
   return {
     x: localX(f, house.x, house.z),
     z: localZ(f, house.x, house.z),
-    sin: Math.sin(into),
-    cos: Math.cos(into),
+    sin: sinOf(into),
+    cos: cosOf(into),
     top: house.y - y,
   };
 }

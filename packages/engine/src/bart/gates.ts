@@ -1,6 +1,7 @@
 /** The two lines of gates: which lane is open, for whom, and who has gone over the top. */
 
 import { GATE, GATES_Z, laneX, type Wall } from './plan.js';
+import { abs, max, min, signOf } from './numbers.js'; // prettier-ignore
 
 const LANES = GATE.lanes * 2;
 /** Near enough for the card in the pocket to be read. */
@@ -14,7 +15,7 @@ const SWING = 9;
 
 export const laneZ = (lane: number): number => (lane < GATE.lanes ? -GATES_Z : GATES_Z);
 /** Within the gates one has paid, or should have. */
-export const isPaid = (z: number): boolean => Math.abs(z) < GATES_Z;
+export const isPaid = (z: number): boolean => abs(z) < GATES_Z;
 
 export interface Gates {
   /** 0 shut, 1 out of the way. */
@@ -59,21 +60,21 @@ export function createGates(): Gates {
       let isNew = false;
       for (let lane = 0; lane < LANES; lane += 1) {
         const at = laneZ(lane);
-        untilS[lane] = Math.max(0, (untilS[lane] ?? 0) - deltaS);
-        deafS[lane] = Math.max(0, (deafS[lane] ?? 0) - deltaS);
+        untilS[lane] = max(0, (untilS[lane] ?? 0) - deltaS);
+        deafS[lane] = max(0, (deafS[lane] ?? 0) - deltaS);
         const [was, is] = [lastZ - at, z - at];
         const isIn = at < 0 ? is > was : is < was;
-        if (isKnown && Math.abs(x - laneX(lane % GATE.lanes)) < IN_LANE_M) {
+        if (isKnown && abs(x - laneX(lane % GATE.lanes)) < IN_LANE_M) {
           const isOpen = (untilS[lane] ?? 0) > 0;
-          if (was < 0 !== is < 0 && Math.abs(was - is) < 2) {
+          if (was < 0 !== is < 0 && abs(was - is) < 2) {
             if (!isOpen) jumped(lane, isIn);
             untilS[lane] = isOpen ? AFTER_S : 0;
             deafS[lane] = AGAIN_S;
           } else if (
             !isOpen &&
             deafS[lane] === 0 &&
-            Math.abs(is) < READ_M &&
-            Math.abs(is) < Math.abs(was) - 1e-4
+            abs(is) < READ_M &&
+            abs(is) < abs(was) - 1e-4
           ) {
             // prettier-ignore
             deafS[lane] = AGAIN_S;
@@ -82,13 +83,13 @@ export function createGates(): Gates {
         }
         const before = by[lane] ?? 0;
         const to = (untilS[lane] ?? 0) > 0 ? 1 : 0;
-        by[lane] = before + Math.sign(to - before) * Math.min(Math.abs(to - before), SWING * deltaS); // prettier-ignore
+        by[lane] = before + signOf(to - before) * min(abs(to - before), SWING * deltaS); // prettier-ignore
         if (before > 0.5 !== (by[lane] ?? 0) > 0.5) isNew = true;
       }
       if (isNew) walls = leaf.filter((_, lane) => (by[lane] ?? 0) <= 0.5);
       lastX = x;
       lastZ = z;
-      isKnown = Math.abs(lastX) < 9;
+      isKnown = abs(lastX) < 9;
     },
     forget(): void {
       isKnown = false;

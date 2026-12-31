@@ -3,6 +3,7 @@
 import type { Blocker } from '../world/blockers.js';
 import { worldX, worldZ, type Turned } from './stations.js';
 import type { Wall } from './plan.js';
+import { hypot, max, min } from './numbers.js'; // prettier-ignore
 
 export interface Solid {
   readonly low: number;
@@ -13,7 +14,7 @@ export interface Solid {
 /** @param top Height of its upper edge in the world. */
 export function solidOf(f: Turned, at: Wall, y: number, top = y + at.high): Solid {
   const [dx, dz] = [at.bx - at.ax, at.bz - at.az];
-  const long = Math.hypot(dx, dz) || 1;
+  const long = hypot(dx, dz) || 1;
   const [ex, ez] = [(dx / long) * at.half, (dz / long) * at.half];
   // Round it so that the outside is on the side `(dz, -dx)` of every edge.
   const corners = [
@@ -33,10 +34,10 @@ export function solidOf(f: Turned, at: Wall, y: number, top = y + at.high): Soli
     low: y + at.low,
     high: top,
     blocker: {
-      minX: Math.min(...xs),
-      maxX: Math.max(...xs),
-      minZ: Math.min(...zs),
-      maxZ: Math.max(...zs),
+      minX: min(...xs),
+      maxX: max(...xs),
+      minZ: min(...zs),
+      maxZ: max(...zs),
       maxY: top,
       outline,
     },

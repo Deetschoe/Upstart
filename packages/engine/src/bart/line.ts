@@ -5,6 +5,8 @@
  * Stations are numbered from the north: 0 is Embarcadero, 8 is the airport.
  */
 
+import { max, min, roundOf } from './numbers.js'; // prettier-ignore
+
 /** `south` goes to the airport, `north` to the tunnel under the bay. */
 export type Way = 'south' | 'north';
 
@@ -38,12 +40,12 @@ export const FULL_MPS = PULL * HALF_HOP_S;
 const mod = (value: number, by: number): number => ((value % by) + by) % by;
 
 export const hopS = (from: number, to: number): number =>
-  Math.max(from, to) === AIRPORT ? AIRPORT_HOP_S : HOP_S;
+  max(from, to) === AIRPORT ? AIRPORT_HOP_S : HOP_S;
 
 /** When the first train of a way stands at a station, after the clock's nought. */
 export function firstAt(station: number, way: Way): number {
   if (way === 'south') {
-    const inCity = Math.min(station, BALBOA_PARK) * (HOP_S + DWELL_S);
+    const inCity = min(station, BALBOA_PARK) * (HOP_S + DWELL_S);
     return inCity + (station === AIRPORT ? DWELL_S + AIRPORT_HOP_S : 0);
   }
   if (station === AIRPORT) return NORTH_OFFSET_S;
@@ -68,7 +70,7 @@ export interface Call {
 export function callAt(station: number, way: Way, nowS: number): Call {
   const at = nowS - firstAt(station, way);
   const past = mod(at, HEADWAY_S);
-  const run = Math.round((at - past) / HEADWAY_S);
+  const run = roundOf((at - past) / HEADWAY_S);
   return past < DWELL_S + HALF_HOP_S
     ? { run, sinceS: past }
     : { run: run + 1, sinceS: past - HEADWAY_S };
@@ -87,12 +89,12 @@ export function offsetAt(sinceS: number): number | null {
 }
 
 export function speedAt(sinceS: number): number {
-  if (sinceS < 0) return PULL * Math.min(-sinceS, HALF_HOP_S);
-  return PULL * Math.min(Math.max(0, sinceS - DWELL_S), HALF_HOP_S);
+  if (sinceS < 0) return PULL * min(-sinceS, HALF_HOP_S);
+  return PULL * min(max(0, sinceS - DWELL_S), HALF_HOP_S);
 }
 
 const smooth = (t: number): number => {
-  const s = Math.min(1, Math.max(0, t));
+  const s = min(1, max(0, t));
   return s * s * (3 - 2 * s);
 };
 
@@ -174,7 +176,7 @@ export const LOST_FARE = 6;
 /** In whole dollars, like everything in this town. */
 export function fareOf(from: number, to: number): number {
   if (from === to) return LEAST_FARE;
-  const [low, high] = [Math.min(from, to), Math.max(from, to)];
+  const [low, high] = [min(from, to), max(from, to)];
   if (high === AIRPORT) return low <= 3 ? 11 : low <= 5 ? 10 : low === GLEN_PARK ? 9 : 8;
   return high - low <= 3 ? 2 : 3;
 }

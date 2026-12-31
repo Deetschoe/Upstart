@@ -7,6 +7,7 @@
  */
 
 import { AIRPORT } from './line.js';
+import { cosOf, min, PI, roundOf, sinOf } from './numbers.js'; // prettier-ignore
 
 export type StationStyle =
   'mission' | 'civic' | 'powell' | 'montgomery' | 'embarcadero' | 'glen' | 'balboa' | 'airport';
@@ -59,8 +60,8 @@ export interface Station {
 
 /** From the floor of the hall to the lowest pavement over it. */
 const DEEP_M = 6.8;
-const QUARTER = Math.PI / 2;
-const MARKET = -Math.PI / 4;
+const QUARTER = PI / 2;
+const MARKET = -PI / 4;
 const MISSION = 0.0757;
 
 const door = (side: DoorIn['side'], from: number, to: number): DoorIn => ({ side, from, to });
@@ -79,7 +80,7 @@ export const STATIONS: readonly Station[] = Object.freeze([
     x: 1605.1, z: -1200.7, yaw: MARKET, house: null,
     entrances: [
       { id: 'a', street: 'Market & Montgomery', x: -11.4, z: -36, turn: 0, y: 15.4, via: 'left', door: door('x-', 0, 0), over: 'canopy' },
-      { id: 'b', street: 'Market & 2nd St', x: 11.4, z: 35.6, turn: Math.PI, y: 20.7, via: 'left', door: door('x+', 0, 0), over: 'canopy' },
+      { id: 'b', street: 'Market & 2nd St', x: 11.4, z: 35.6, turn: PI, y: 20.7, via: 'left', door: door('x+', 0, 0), over: 'canopy' },
     ],
   },
   {
@@ -87,7 +88,7 @@ export const STATIONS: readonly Station[] = Object.freeze([
     x: 985.3, z: -580.3, yaw: MARKET, house: null,
     entrances: [
       { id: 'a', street: 'Market & Powell', x: 11.4, z: -56, turn: 0, y: 24, via: 'end', door: door('z-', 2, 7.6), over: 'canopy' },
-      { id: 'b', street: 'Hallidie Plaza', x: -20.3, z: 53.4, turn: Math.PI, y: 22.1, via: 'end', door: door('z+', -7.6, -2), over: 'rail' },
+      { id: 'b', street: 'Hallidie Plaza', x: -20.3, z: 53.4, turn: PI, y: 22.1, via: 'end', door: door('z+', -7.6, -2), over: 'rail' },
     ],
   },
   {
@@ -95,7 +96,7 @@ export const STATIONS: readonly Station[] = Object.freeze([
     x: 483.4, z: -79.4, yaw: MARKET, house: null,
     entrances: [
       { id: 'a', street: 'UN Plaza', x: -47.4, z: 23.9, turn: 2.504, y: 20.6, via: 'end', door: door('x-', 12.5, 18), over: 'rail' },
-      { id: 'b', street: 'Market & 7th St', x: 14.4, z: -2.2, turn: Math.PI, y: 19.3, via: 'left', door: door('x+', 0, 0), over: 'canopy' },
+      { id: 'b', street: 'Market & 7th St', x: 14.4, z: -2.2, turn: PI, y: 19.3, via: 'left', door: door('x+', 0, 0), over: 'canopy' },
     ],
   },
   {
@@ -117,7 +118,7 @@ export const STATIONS: readonly Station[] = Object.freeze([
   {
     index: 6, name: 'Glen Park', sign: 'GLEN PARK', style: 'glen',
     x: -1294, z: 5085, yaw: -0.88, entrances: [],
-    house: { x: -1304.5, z: 5072.5, y: 53.2, headingRad: -Math.PI * 0.75 },
+    house: { x: -1304.5, z: 5072.5, y: 53.2, headingRad: -PI * 0.75 },
   },
   {
     index: 7, name: 'Balboa Park', sign: 'BALBOA PARK', style: 'balboa',
@@ -127,13 +128,13 @@ export const STATIONS: readonly Station[] = Object.freeze([
   {
     index: AIRPORT, name: 'SFO Airport', sign: 'SAN FRANCISCO INTL AIRPORT', style: 'airport',
     x: 2530, z: 18200, yaw: 0, entrances: [],
-    house: { x: 2553.5, z: 18230.6, y: 4.26, headingRad: Math.PI },
+    house: { x: 2553.5, z: 18230.6, y: 4.26, headingRad: PI },
   },
 ] satisfies readonly Station[]); // prettier-ignore
 
 /** Height of the hall's floor, in the world. */
 export const hallY = ({ entrances, house }: Station): number =>
-  Math.min(...entrances.map(({ y }) => y), house?.y ?? Infinity) - DEEP_M;
+  min(...entrances.map(({ y }) => y), house?.y ?? Infinity) - DEEP_M;
 
 /** Where one goes to go down: for the map, and for whoever is shown the way. */
 export function atStreet(station: Station): { readonly x: number; readonly z: number } {
@@ -141,8 +142,8 @@ export function atStreet(station: Station): { readonly x: number; readonly z: nu
   if (station.house !== null || first === undefined) return station.house ?? station;
   const f = frameOf(station);
   // Before the top step, and not on it.
-  const [x, z] = [first.x - 2.4 * Math.sin(first.turn), first.z - 2.4 * Math.cos(first.turn)];
-  return { x: Math.round(worldX(f, x, z)), z: Math.round(worldZ(f, x, z)) };
+  const [x, z] = [first.x - 2.4 * sinOf(first.turn), first.z - 2.4 * cosOf(first.turn)];
+  return { x: roundOf(worldX(f, x, z)), z: roundOf(worldZ(f, x, z)) };
 }
 
 export interface Turned {
@@ -155,8 +156,8 @@ export interface Turned {
 export const frameOf = ({ x, z, yaw }: Pick<Station, 'x' | 'z' | 'yaw'>): Turned => ({
   x,
   z,
-  sin: Math.sin(yaw),
-  cos: Math.cos(yaw),
+  sin: sinOf(yaw),
+  cos: cosOf(yaw),
 });
 export const worldX = (f: Turned, x: number, z: number): number => f.x + x * f.cos + z * f.sin;
 export const worldZ = (f: Turned, x: number, z: number): number => f.z - x * f.sin + z * f.cos;

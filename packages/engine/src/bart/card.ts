@@ -4,6 +4,7 @@
  */
 
 import { fareOf, LEAST_FARE, LOST_FARE } from './line.js';
+import { max, min, roundOf } from './numbers.js'; // prettier-ignore
 
 export type Purse = 'own' | 'story' | 'career';
 
@@ -62,7 +63,7 @@ export function createCard(purse: Purse, storage: CardStorage | null = browserSt
     }
     const [value, at] = (text ?? '').split('@').map(Number);
     if (text === null || value === undefined || !Number.isFinite(value)) return;
-    dollars = Math.max(-LOST_FARE * 2, Math.min(999, Math.round(value)));
+    dollars = max(-LOST_FARE * 2, min(999, roundOf(value)));
     if (at !== undefined && Number.isInteger(at) && at >= 0 && at <= 8) inAt = at;
   }
   function keep(): void {

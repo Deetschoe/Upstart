@@ -18,6 +18,7 @@ import { raiseInside } from './station-mesh.js';
 import { frameOf, localX, localZ, worldX, worldZ, type Station, type Turned } from './stations.js';
 import { raiseSigns, raiseStreet } from './street.js';
 import { houseAt, streetWalls } from './street-plan.js';
+import { abs, hypot } from './numbers.js'; // prettier-ignore
 
 const OPEN_MS = 1.6;
 const LOOK_S = 0.25;
@@ -131,11 +132,11 @@ export function* raiseSite(host: WorldHost, station: Station): Generator<undefin
     const { x, z } = furniture;
     for (let i = 0; i < x.length; i += 1) {
       const [px = 0, pz = 0] = [x[i], z[i]];
-      if (Math.hypot(px - f.x, pz - f.z) > 90) continue;
+      if (hypot(px - f.x, pz - f.z) > 90) continue;
       const [lx, lz] = [localX(f, px, pz), localZ(f, px, pz)];
       const isInWay = plan.shafts.some((at) => {
         const [s, u] = [alongShaft(at, lx, lz), acrossShaft(at, lx, lz)];
-        return s > -3 && s < HOLE_M + CLEAR_M && Math.abs(u) < HOLE_HALF_M + CLEAR_M;
+        return s > -3 && s < HOLE_M + CLEAR_M && abs(u) < HOLE_HALF_M + CLEAR_M;
       });
       if (!isInWay) continue;
       takeAway(i);
@@ -188,14 +189,14 @@ export function* raiseSite(host: WorldHost, station: Station): Generator<undefin
       show();
     },
     light(boost): void {
-      if (Math.abs(boost - litBy) <= 0.03 * boost) return;
+      if (abs(boost - litBy) <= 0.03 * boost) return;
       litBy = boost;
       inside.shafts.light(boost);
       signs?.light(boost);
       inside.deep.light(boost);
     },
     lamps(glow): void {
-      if (Math.abs(glow - glowing) <= 0.04) return;
+      if (abs(glow - glowing) <= 0.04) return;
       glowing = glow;
       steel?.light(glow);
     },
