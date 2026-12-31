@@ -131,7 +131,7 @@ describe('a room of friends', () => {
     const ana = enter('Ana');
     const bo = enter('Bo');
     const kinds = new Set(bo.heard.map((message) => message['type']));
-    expect([...kinds].sort()).toEqual(['ack', 'room', 'roster']);
+    expect([...kinds].sort()).toEqual(['ack', 'room', 'roster', 'seats']);
     const before = ana.heard.length;
     for (const kind of ['hit', 'death', 'vehicle_enter', 'world_pickup', 'anything']) {
       bo.say({ type: 'event', event: { kind, targetId: 0, damage: 100 } });
@@ -357,5 +357,148 @@ describe('whose page is asking', () => {
     [null, 'up.example', [], false],
   ] as const)('%s at %s', (origin, host, allowed, isAllowed) => {
     expect(isAllowedOrigin(origin, host, allowed)).toBe(isAllowed);
+  });
+});
+
+describe('the seats of a car in a room', () => {
+  interface Car {
+    readonly id: number;
+    readonly keeper: number;
+    readonly seats: readonly (number | null)[];
+    readonly at: { readonly x: number; readonly speedMps: number } | null;
+  }
+  const carsOf = (seat: Seat): readonly Car[] =>
+    (seat.last('seats')?.['cars'] ?? []) as readonly Car[];
+  const at = { x: 5, y: 1, z: 7, headingRad: 0.5, speedMps: 0 };
+  const bring = (kind = 'car', extra: object = {}): object => ({
+    type: 'seat',
+    do: 'bring',
+    ride: { kind, paint: 1 },
+    at,
+    seat: 0,
+    ...extra,
+  });
+  const into = (car: number): object => ({ type: 'seat', do: 'in', car });
+
+  function driving(x: number, speedMps: number): ArrayBuffer {
+    const buffer = new ArrayBuffer(NET_SNAPSHOT_BYTE_LENGTH);
+    encodeSnapshot(new DataView(buffer), 0, {
+      schemaVersion: NET_SCHEMA_VERSION,
+      playerId: 0,
+      position: { x, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      velocity: { x: 0, y: 0, z: speedMps },
+      state: 'driving',
+      drunk: false,
+      airborne: false,
+      vehicleId: null,
+      serverTimeMs: 0,
+    });
+    return buffer;
+  }
+
+  it('gives them out first come, first served, and never the wheel twice', () => {
+    const { enter } = open();
+    const [ana, bo, cy, di, eve] = ['Ana', 'Bo', 'Cy', 'Di', 'Eve'].map((name) => enter(name)) as [
+      Seat,
+      Seat,
+      Seat,
+      Seat,
+      Seat,
+    ];
+    ana.say(bring());
+    const id = carsOf(bo)[0]?.id ?? 0;
+    expect(carsOf(bo)[0]?.seats).toEqual([0, null, null, null]);
+    for (const friend of [bo, cy, di]) friend.say(into(id));
+    expect(carsOf(ana)[0]?.seats).toEqual([0, 1, 2, 3]);
+    eve.say(into(id));
+    expect(eve.last('seats')?.['refused']).toBe(true);
+    expect(ana.last('seats')?.['refused']).toBeUndefined();
+
+    // Two of them reach for the wheel at once.
+    ana.say({ type: 'seat', do: 'out', at: { ...at, speedMps: 9 } });
+    expect(carsOf(eve)[0]).toMatchObject({
+      keeper: 1,
+      seats: [null, 1, 2, 3],
+      at: { speedMps: 9 },
+    });
+    cy.say({ type: 'seat', do: 'swap', to: 0 });
+    di.say({ type: 'seat', do: 'swap', to: 0 });
+    expect(carsOf(eve)[0]?.seats).toEqual([2, 1, 3, null]);
+  });
+
+  it('leaves the car to whoever still sits in it when the driver is gone without a word', () => {
+    const { enter } = open();
+    const ana = enter('Ana');
+    const bo = enter('Bo');
+    ana.say(bring());
+    bo.say(into(carsOf(bo)[0]?.id ?? 0));
+    ana.guest.message(driving(40, 12));
+    ana.guest.closed();
+    const [car] = carsOf(bo);
+    expect(car).toMatchObject({ keeper: 1, seats: [null, 1, null, null] });
+    expect(car?.at?.x).toBeCloseTo(40);
+    expect(car?.at?.speedMps).toBeCloseTo(12);
+    // Whoever comes later sees it standing there with Bo in it.
+    expect(carsOf(enter('Cy'))).toEqual(carsOf(bo));
+    // And it goes with the last of them.
+    bo.guest.closed();
+    expect(carsOf(enter('Di'))).toEqual([]);
+  });
+
+  it('knows the seats again after a sleep', () => {
+    const { code, room, enter } = open();
+    const ana = enter('Ana');
+    const bo = enter('Bo');
+    ana.say(bring());
+    bo.say(into(carsOf(bo)[0]?.id ?? 0));
+    ana.guest.message(driving(61, 0));
+    const before = carsOf(bo);
+    expect(room.size).toBe(2);
+    const awake = createFriendRoom({ id: code.id, key: null, fill, onRolled: () => undefined });
+    if (ana.saved === null || bo.saved === null) throw new Error('nobody was written down');
+    const anaAgain = sit(awake, ana.saved);
+    const boAgain = sit(awake, bo.saved);
+    anaAgain.guest.closed();
+    expect(carsOf(boAgain)[0]).toMatchObject({ id: before[0]?.id, seats: [null, 1, null, null] });
+    expect(carsOf(boAgain)[0]?.at?.x).toBeCloseTo(61);
+  });
+
+  it('keeps the seat of a friend whose connection dropped and came back', () => {
+    const { enter } = open();
+    const session = '0123456789ab';
+    const ana = enter('Ana', { session });
+    const bo = enter('Bo');
+    ana.say(bring());
+    bo.say(into(carsOf(bo)[0]?.id ?? 0));
+    const again = enter('Ana', { session });
+    expect(ana.closedWith).toBe(ROOM_CLOSE.replaced);
+    expect(carsOf(again)[0]?.seats).toEqual([0, 1, null, null]);
+  });
+
+  it('takes no nonsense', () => {
+    const { enter } = open();
+    const ana = enter('Ana');
+    const bo = enter('Bo');
+    const before = bo.heard.length;
+    for (const wrong of [
+      bring('ufo'),
+      bring('car', { at: { ...at, x: null } }),
+      bring('car', { at: { ...at, x: 1e12 } }),
+      bring('car', { seat: 7 }),
+      bring('car', { car: -1 }),
+      { type: 'seat', do: 'in', car: 'all' },
+      { type: 'seat', do: 'fly' },
+      { type: 'seat' },
+    ])
+      ana.say(wrong);
+    expect(bo.heard).toHaveLength(before);
+    ana.say(into(77));
+    expect(ana.last('seats')?.['refused']).toBe(true);
+    // A car nobody can place must not reach anybody either.
+    ana.say(bring());
+    ana.guest.message(driving(Number.NaN, 0));
+    ana.guest.closed();
+    expect(carsOf(bo)).toEqual([]);
   });
 });

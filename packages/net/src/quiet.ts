@@ -4,7 +4,8 @@
  * In the Mission everybody is sent fifteen times a second, whatever they do. A room of friends
  * runs on somebody's free allowance, where every message that arrives is counted, and most of
  * an evening together is spent standing about. So: nobody there, nothing sent; standing still,
- * one last message that says so and then silence; far from everybody, a third as often.
+ * one last message that says so and then silence; far from everybody, a third as often; in
+ * somebody else's car, once a second.
  *
  * The other half is `restful` in `interpolation.ts`, which knows that silence after "I am
  * standing" is somebody standing and not somebody lost.
@@ -18,6 +19,8 @@ const EVERY_MS = 1000 / NET_SNAPSHOT_RATE_HZ;
 /** Nobody can tell from here. The map still has to move. */
 const FAR_M = 220;
 const EVERY_FAR_MS = EVERY_MS * 3;
+/** Whoever is along for the ride is drawn in the car, wherever its driver says it is. */
+const EVERY_ALONG_MS = 1000;
 /** Less than this is breathing, or the last of a spring. */
 const STILL_M = 0.012;
 const STILL_MPS = 0.05;
@@ -54,7 +57,8 @@ export function createQuietSender({ company, nearestM }: QuietSenderOptions): Qu
         last = null;
         return null;
       }
-      if (nowMs < dueAtMs) return null;
+      // The step out of a car, or to its wheel, does not wait for a passenger's turn to speak.
+      if (nowMs < dueAtMs && snapshot.state === last?.state) return null;
       const { position: at, velocity } = snapshot;
       const isStill =
         last !== null &&
@@ -67,9 +71,15 @@ export function createQuietSender({ company, nearestM }: QuietSenderOptions): Qu
         (snapshot.drunk ?? false) === (last.drunk ?? false);
       if (isStill && isResting) return null;
 
-      const everyMs = (nearestM() ?? 0) > FAR_M ? EVERY_FAR_MS : EVERY_MS;
+      const isAlong = snapshot.state === 'passenger';
+      const everyMs = isAlong
+        ? EVERY_ALONG_MS
+        : (nearestM() ?? 0) > FAR_M
+          ? EVERY_FAR_MS
+          : EVERY_MS;
       // From when it was due and not from now, or a caller at 60 Hz would drift down to 12.
-      dueAtMs = dueAtMs + everyMs > nowMs ? dueAtMs + everyMs : nowMs + everyMs;
+      const wasDueMs = Math.min(dueAtMs, nowMs);
+      dueAtMs = wasDueMs + everyMs > nowMs ? wasDueMs + everyMs : nowMs + everyMs;
       isResting = isStill;
       // Exactly nothing, because that is what the other side takes for standing.
       const sent = copy(snapshot, isStill);

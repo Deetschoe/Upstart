@@ -273,6 +273,21 @@ export {
   rollRoomKey,
 } from './room.js';
 
+export type { SeatAsk, SeatMessage, SeatsMessage, SharedCar, WheelPose } from './car-seats.js';
+export {
+  MOST_SEATS,
+  SEATS_IN,
+  WHEEL,
+  askSeat,
+  freeSeat,
+  isSeatMessage,
+  isSeatsMessage,
+  isSharedCar,
+  isWheelPose,
+  seatOf,
+  withoutFriend,
+} from './car-seats.js';
+
 export type { AvatarAppearance, AvatarId } from './avatar.js';
 export {
   AVATAR_IDS,

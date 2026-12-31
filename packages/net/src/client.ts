@@ -46,6 +46,7 @@ import {
   isPongMessage,
   isPresenceMessage,
   isRoomMessage,
+  isSeatsMessage,
   isRosterMessage,
   isVoiceSignalMessage,
   isWorldMessage,
@@ -66,6 +67,8 @@ import type {
   PlayerId,
   PlayerTransformSnapshot,
   PresenceMessage,
+  SeatAsk,
+  SeatsMessage,
   RoomMessage,
   RosterEntry,
   VoiceSignalMessage,
@@ -204,6 +207,10 @@ export interface RelayClient {
   onRoom(listener: (room: RoomMessage) => void): void;
   /** Takes the link back. Only the host is listened to. */
   renewRoom(): void;
+  /** In a room of friends: a seat in a car. What came of it is in {@link onSeats}. */
+  sendSeat(ask: SeatAsk): void;
+  /** Who sits in which car. Called at once with the last of it. A room without this never does. */
+  onSeats(listener: (seats: SeatsMessage) => void): void;
   /** How far the nearest friend is, for {@link maybeSend} to be quieter from afar. */
   setNearestFriend(distanceM: number | null): void;
   close(): void;
@@ -313,6 +320,8 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
   let pingTimer: ReturnType<typeof setInterval> | null = null;
 
   const { friends } = options;
+  const seatsListeners: ((seats: SeatsMessage) => void)[] = [];
+  let lastSeats: SeatsMessage | null = null;
   const presenceListeners: ((presence: PresenceMessage) => void)[] = [];
   const roomListeners: ((room: RoomMessage) => void)[] = [];
   let lastRoom: RoomMessage | null = null;
@@ -431,6 +440,11 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
       if (lastCombat !== null) listener(lastCombat);
     },
     sendPresence: (presence) => sendText({ type: 'presence', ...presence }),
+    sendSeat: (ask) => sendText({ type: 'seat', ...ask }),
+    onSeats: (listener) => {
+      seatsListeners.push(listener);
+      if (lastSeats !== null) listener(lastSeats);
+    },
     onPresence: (listener) => void presenceListeners.push(listener),
     onRoom: (listener) => {
       roomListeners.push(listener);
@@ -603,6 +617,12 @@ export function connectRelay(options: RelayConnectOptions): Promise<RelayClient>
       if (isPresenceMessage(parsed)) {
         if (parsed.playerId === localPlayerId) return;
         for (const listener of presenceListeners) listener(parsed);
+        return;
+      }
+
+      if (isSeatsMessage(parsed)) {
+        lastSeats = parsed;
+        for (const listener of seatsListeners) listener(parsed);
         return;
       }
 
