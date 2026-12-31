@@ -68,7 +68,8 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
         terminal: id,
         isInside,
         isBusy: visit.busy || visit.prompt() !== null,
-        from: held === null ? null : (findGate(flightByCode(held)?.gate ?? '')?.terminal.id ?? null),
+        from:
+          held === null ? null : (findGate(flightByCode(held)?.gate ?? '')?.terminal.id ?? null),
       });
       const hall = terminalOf(id);
       const away = isInside ? 0 : awayFrom(hall, x, z);
@@ -81,6 +82,7 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
     landAt: (x, z) => ground.heightAt(x, z),
     surfaceAt: (x, z) => ground.surfaceAt(x, z),
     collectBlockers(x, z, radiusM, out): void {
+      if (world === 'city') outings.collectBlockers(x, z, radiusM, out);
       if (world !== 'city' || z < FOOT_Z - 60) return;
       const { town, fences } = ground;
       const toI = Math.floor((x + radiusM - STREET_X0) / STREET_DX);

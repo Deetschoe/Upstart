@@ -4,12 +4,14 @@
  */
 
 import type { Room, WorldFrame, WorldHost, WorldPose } from '../runtime/world-layer.js';
+import type { Blocker } from '../world/blockers.js';
 
 import { countersOf, type Counter } from './counters.js';
 import { TRAIN_LIFT_A } from './hall-plan.js';
 import { createFigures, type Figures } from './figures.js';
 import { CONTROLLERS, HEIGHTS, SCOPES, type Height } from './heights.js';
 import { createPig, type Pig } from './pig.js';
+import { createRental, RENT_DOLLARS, type Rental } from './rental.js';
 import { DOOR_Z, FLOOR_Y, FRONT_X, type TerminalId } from './site.js';
 import {
   HALL,
@@ -22,15 +24,14 @@ import {
   worldZ,
   type Terminal,
 } from './terminals.js';
-import { GUIDE_Y, STATIONS, trackAt, type Train } from './train.js';
+import { carAt, GUIDE_Y, STATIONS, type Train } from './train.js';
 
 /** In front of the lift doors, and where somebody comes out of them. */
 export const LIFT_SPOT = Object.freeze({ a: TRAIN_LIFT_A, b: -HALL.half + 1.6, reachM: 1.8 });
 const OUT_B = -HALL.half + 2.4;
-/** From the middle of the train to the first car, over which the picture is taken. */
-const FIRST_M = 11.4;
-const BACK_M = 9.5;
-const UP_M = 3.95;
+/** The eyes of whoever stands at the front window: from the middle of the first car, and up. */
+const AHEAD_M = 4;
+const EYES_M = 2.12;
 /** The city is fetched round whoever rides, if not with every frame. */
 const ALONG_S = 0.5;
 /** Further than this from the train and somebody else has moved them. */
@@ -75,6 +76,7 @@ export interface OutingsHere {
 
 type Offer =
   | { readonly kind: 'counter'; readonly counter: Counter }
+  | { readonly kind: 'rent' }
   | { readonly kind: 'board' }
   | { readonly kind: 'alight'; readonly at: Terminal; readonly name: string }
   | { readonly kind: 'up' | 'down'; readonly height: Height }
@@ -88,6 +90,8 @@ export interface Outings {
   update(frame: Readonly<WorldFrame>, here: OutingsHere): void;
   prompt(): string | null;
   interact(): boolean;
+  /** The rented car, wherever in the city it was left. */
+  collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   vacate(): void;
   dispose(): void;
 }
@@ -97,6 +101,7 @@ export function createOutings(
   train: Train,
   pig: Pig = createPig(host),
   people: typeof createFigures = createFigures,
+  rental: Rental = createRental(host),
 ): Outings {
   const counters = new Map(TERMINALS.map((t) => [t.id, countersOf(t)]));
   /** How often each counter has been to. */
@@ -119,6 +124,7 @@ export function createOutings(
       const at = { x: FRONT_X, y: FLOOR_Y, z: DOOR_Z };
       const looks = HEADSETS.map(([skin, top, hair]) => ({
         wears: { skin, top, hair, legs: 0x35404c, pack: top },
+        isStaff: true,
       }));
       watch = people(host, 'airport-controllers', at, looks, 19);
       watch.mesh.castShadow = false;
@@ -190,6 +196,17 @@ export function createOutings(
     host.note(says[times % says.length] ?? '');
   }
 
+  function rent(): void {
+    const t = terminalOf(here.terminal);
+    if (!host.wallet.spend(RENT_DOLLARS)) {
+      host.note(`That is $${String(RENT_DOLLARS)}. The insurance is extra.`);
+      host.mixer.cue('refused', { strength: 0.5 });
+      return;
+    }
+    host.mixer.cue('till', { strength: 0.6 });
+    go(rental.rent(t), FLOOR_Y, () => undefined);
+  }
+
   function counterNear(list: readonly Counter[], a: number, b: number): Offer | null {
     let best: Counter | null = null;
     let least = Infinity;
@@ -197,7 +214,10 @@ export function createOutings(
       const away = Math.hypot(one.a - a, one.b - b);
       if (away < one.reachM && away < least) [best, least] = [one, away];
     }
-    return best === null ? null : { kind: 'counter', counter: best };
+    if (best === null) return null;
+    return best.id === 'rental' && rental.isOpen
+      ? { kind: 'rent' }
+      : { kind: 'counter', counter: best };
   }
 
   const isAt = (spot: { x: number; z: number; reachM: number }, x: number, z: number): boolean =>
@@ -221,18 +241,15 @@ export function createOutings(
   } // prettier-ignore
 
   function ride(frame: Readonly<WorldFrame>): void {
-    const at = trackAt(train.at + FIRST_M);
+    const at = carAt(train.at, 0);
     if (Math.hypot(frame.player.x - at.x, frame.player.z - at.z) > LOST_M) {
       isRiding = false;
       return;
     }
-    // Behind the first car and over it, on the side they look from.
-    const look = frame.camera.matrixWorld.elements;
-    const flat = Math.hypot(look[8] ?? 0, look[10] ?? 1) || 1;
     frame.camera.position.set(
-      at.x + ((look[8] ?? 0) / flat) * BACK_M,
-      GUIDE_Y + UP_M,
-      at.z + ((look[10] ?? 1) / flat) * BACK_M,
+      at.x + Math.sin(at.headingRad) * AHEAD_M,
+      GUIDE_Y + EYES_M,
+      at.z + Math.cos(at.headingRad) * AHEAD_M,
     );
     const next = train.bound?.name ?? '';
     if (next !== bound) {
@@ -269,6 +286,7 @@ export function createOutings(
     },
     update(frame, now) {
       here = now;
+      rental.update(frame);
       const { x, y, z, alive, mode, flying } = frame.player;
       if (frame.world !== 'city' || !alive || flying || mode !== 'onFoot') {
         vacate();
@@ -286,10 +304,12 @@ export function createOutings(
       offer = look(x, y, z);
     },
     prompt() {
-      if (offer === null) return null;
+      if (offer === null) return rental.prompt();
       switch (offer.kind) {
         case 'counter':
           return offer.counter.prompt;
+        case 'rent':
+          return `to rent a car, $${String(RENT_DOLLARS)}`;
         case 'board':
           return 'to take the AirTrain';
         case 'alight':
@@ -304,10 +324,13 @@ export function createOutings(
     },
     interact() {
       const what = offer;
-      if (what === null) return false;
+      if (what === null) return rental.interact();
       switch (what.kind) {
         case 'counter':
           buy(what.counter);
+          break;
+        case 'rent':
+          rent();
           break;
         case 'board':
           board();
@@ -330,6 +353,7 @@ export function createOutings(
       }
       return true;
     },
+    collectBlockers: rental.collectBlockers,
     vacate,
     dispose() {
       vacate();
@@ -338,6 +362,7 @@ export function createOutings(
         watch.mesh.geometry.dispose();
       }
       pig.dispose();
+      rental.dispose();
     },
   };
 }
