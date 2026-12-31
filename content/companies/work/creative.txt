@@ -1,0 +1,76 @@
+trade creative
+works | It is nearly finished. It was nearly finished on Monday. It is blue now.
+works | They moved it two pixels to the left. Everybody clapped, and I clapped as well.
+works | Somebody said "make it pop". She has gone for a walk.
+again | You again. You look good on that side of the room. Stay there.
+again | Welcome back. Something about you is different. No, it is the light.
+offer errands | We need somebody to carry things that have to stay flat. Or upright. They will tell you. At length.
+offer support | We need somebody for the mail. They are artists. They write well, and they do not hold back.
+offer build | We need somebody who sees when something is two pixels out, and can live with it.
+ask | The customer wants the logo bigger. Then bigger. What do you do? | I ask what they are afraid that people will miss. | It was the phone number. It is always the phone number. | I make it bigger. | It is the whole page now. You are inside it.
+ask | A picture has nine likes. Is it any good? | I look at the picture. | You may sit next to the window. | Nine is not a lot. | One was a dealer, one was her mum, and one was a museum.
+after review | {who} opened the page, and it did not jump. They did, a bit.
+after support | {who} has started to draw again. It is mostly of you.
+after courier | {what} arrived flat. They held it against the light and said nothing for a while.
+need figma | Six people have their hand on the same rectangle. It is a very loved rectangle.
+need webflow | It should look like the picture did. On a phone. In Safari.
+need patreon | Forty people pay so that somebody can finish a comic about an otter.
+need substack | Somebody writes a letter to two thousand strangers, every Sunday.
+need pinterest | Somebody is getting married, or doing up the bathroom. Perhaps both.
+need scribd | Page 211 is missing, and that is where he says who did it.
+need snappr | There is a photographer, a burger, and very little daylight left.
+
+review creative-page 2 | Make it pop | Paper Boat Portfolio | They build pages for artists. The artists have looked at them on a phone, and have written. | It pops. Quietly, and only when you touch it.
++ img.css | aspect-ratio: 3 / 4 | Keeps the place for a picture. | Nothing jumps. You press what you meant to press. | height: auto
+- img.css | object-fit: fill | Fills the frame. | The grandmother is wide now. She has seen it. | object-fit: contain
++ text.css | color: #333 | You can read it. | It was grey on grey. It was lovely. Nobody ever read it. | color: #eee
+- text.css | font-size: 9px | More elegant. | An elegant ant has written in to say thanks. | font-size: 17px
++ alt.html | alt="Two boats in fog" | Says what is in the picture. | He cannot see it, and he bought it. For the fog. | alt="IMG_2231"
+- play.js | video.muted = false | The music is part of it. | She was in the library. It was a trumpet. | video.muted = true
++ save.ts | save(each: '5s') | Saves while they are still drawing. | The power went. The otter has both of its ears.
+- save.ts | keep(lastVersion) | Saves space. | The last version is the one from after midnight. | keep(allVersions)
++ size.ts | send(width: screen) | Sends as much as the screen can show. | It loads on the bus. It used to load on the way home. | send(original)
+- size.ts | quality = 5 | Loads very fast. | It is a boat, or a bishop. | quality = 82
++ name.ts | show(artist.name) | The name stands beside it. | Somebody rang her. About a wall. A big one.
+- name.ts | crop(bottom: 40) | There was some scribble there. | It was the signature. | crop(bottom: 0)
++ move.css | prefers-reduced-motion | Sits still if somebody asks it to. | He gets seasick. He has read to the end. | animation: always
+- move.css | animation: wobble 9s | It pops. | It does. People hold on to the table. | transition: none
+
+support creative-mail 2 | It looked different at home | Mail from people who make things. They have slept badly, and it has to be perfect.
+? Illustrator, Lviv | My red is not my red. On your page it is a tomato. It was blood.
+= You saved it for print. Here it is for screens. Blood again. | It is so red that somebody has complained. She is delighted.
+~ Colours can look different depending on the screen, its age and its current settings. | It is a tomato on all of them.
+x People like tomatoes. | It is a book about a war.
+? Podcaster | I have 11 listeners. Ten of them are my family. Who is number eleven?
+= Somebody in Iceland. Every week, to the very end. I would say hello. | She said hello. He is a fisherman. He has theories.
+~ Data on individual listeners cannot be passed on for reasons of data protection. | She did not want an address. She wanted to believe it.
+x Your family again. | She asked them. It got very loud at dinner.
+? Agency, urgent | The client says "more joy, less yellow". The product is a lemon.
+= Try a blue table and keep the lemon. I have moved it in your file. | The client said "that is what I said". He had not.
+~ Many of our templates have been created for customers in the fruit and drinks sector. | It is a chart. There is a lemon in the chart.
+x Use a lime. | The client loved it. The lemon farmers did not.
+? Wren, comics | I missed two weeks. My supporters pay and I have drawn nothing. I had the flu.
+= Pause it, one click, nobody is charged. They sent soup emojis. | She was back in nine days. The otter had the flu as well.
+~ Creators should make sure that they publish regularly in order to keep their supporters. | She has a temperature of 102 and has drawn a very small otter.
+x Draw the flu. | She did. It is her best one. She went back to bed for two weeks.
+? Somebody's aunt | I have a picture with 40,000 views. It is of a stool. Why the stool?
+= It is a very good stool. People are asking what it costs. | She makes stools now. She made eleven today.
+~ Our algorithm recommends content on the basis of a large number of different signals. | One of them seems to be stools.
+x I do not know either. | At least that was honest. She frowned at the stool.
+? Photographer | Somebody sells my photo on mugs. The seagull. It is my seagull.
+= I have taken it down. Here is the form for the rest of the money. | The mugs are gone. She sells her own. The seagull gets nothing.
+~ Please contact a lawyer if you believe that your rights have been violated in any way. | She has contacted the seagull.
+x Is it a nice mug? | It is. That made it worse.
+? Two designers | We are both in the same file. He keeps moving my button. I keep moving it back.
+= Lock it, right click. And perhaps have lunch together. | They had lunch. It is exactly in the middle now.
+~ Several people can work on the same file at once. This is one of our main functions. | It is 4 pm and the button has travelled eleven metres.
+x Who has the better mouse? | He does. That is what it was about, from then on.
+? Writer, page 1 | How do I get rid of the blinking line? It is waiting for something.
+= It cannot be turned off. Type "I do not know how to begin". | That is how it began. It has 300 pages.
+~ The cursor shows the place at which your text will be inserted when you start typing. | She knows what it is for. That is why it hurts.
+x It is only a line. | So she thought. It has been a year.
+
+courier creative-poster 1 | Keep it flat | An exhibition opens tonight. The walls are ready. The pictures are not at the walls.
+client | a poster in a tube as long as you are | Do not bend it. Do not bend.
+client | one frame, empty, for the "last picture" | It is meant to be empty. We asked twice.
+building | nine kinds of white paint | They are different. Nod.

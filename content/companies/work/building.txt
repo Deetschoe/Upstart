@@ -1,0 +1,77 @@
+trade building
+works | The plan says there is a door. There is no door. There is a man with a hammer now.
+works | It is four inches out. Nobody has told the wall yet.
+works | It is nearly done. In building, that is a season.
+again | You again. Mind the step. There was not one last time.
+again | Welcome back. Hard hat is on the hook. The hook is new, be gentle.
+offer errands | We need somebody to bring things to people who are up a ladder.
+offer support | We need somebody for the mail. It is mostly photos of a hole, with a question mark.
+offer build | We need somebody who checks the measures. Inches, feet, and what Ron calls "a good bit".
+ask | The plan says 36 inches and the wall says 35. Who is right? | The wall. | It always is. It was here first. | The plan. | We have a very good hammer for people who think like that.
+ask | A man says that he will come on Tuesday. When does he come? | I ask which Tuesday. | You have had a kitchen done. | On Tuesday. | How lovely. Do hold on to that.
+after review | The numbers at {who} add up to a house. They used to add up to a house and a third.
+after support | {who} knows who is coming, when, and with which tiles. They have cried a little.
+after courier | {what} is on the site. They put it down, stood round it, and nodded.
+need autodesk | It is a bridge, still in a computer. It would like to stay that size.
+need thumbtack | Somebody has a leak, and somebody has a wrench. They live two streets apart.
+need snapdocs | A couple is buying a house and has to sign it 74 times.
+need agave | The site has one number, the office has another, and there is only one crane.
+need archilabs | A building is being drawn for machines that like it cold.
+need hammr | Forty people worked in the mud all week, and today is payday.
+need handle | Somebody has laid the floor and would like to be paid for the floor.
+need inspectmind-ai | It looks for the mistake in the plan, while it is still paper.
+
+review building-plan 2 | The door that was not | Level Best Plans | They check plans before anybody pours concrete. Concrete does not have an undo. | The door is a door, and it opens to the side where there is a floor.
++ unit.ts | inches(feet * 12 + rest) | Feet and inches, one after the other. | 5'11" is no longer 5.11. The door has grown. | feet + rest / 10
+- unit.ts | round(inches, 12) | Whole feet are easier to say. | The window is as wide as the wall. It is bright. | round(inches, 1 / 16)
++ door.ts | if (swing.hits(sink)) warn() | Opens the door on paper first. | They had met, the door and the sink. | if (swing.hits(sky)) warn()
+- door.ts | door.floor = 'assumed' | There is normally one. | It opens on the second floor, to the pigeons. | door.floor = plan.floor
++ stairs.ts | rise = total / steps | All of the steps are the same. | One used to be higher. It knew everybody by name. | rise = 7
+- stairs.ts | steps = steps - 1 | Then it fits. | It does. There is a small jump at the top. | rise = total / steps
++ load.ts | if (beam.load > beam.max) stop() | Asks the beam what it can carry. | It said "not a piano". There is a piano. | if (beam.load > 1e9) stop()
+- load.ts | beam.max = 'strong' | It looks strong. | It is singing. Beams should not sing. | beam.max = table[beam.type]
++ order.ts | tiles = area * 1.1 | Ten per cent more, for breakage. | Four broke and nobody shouted. | tiles = area
+- order.ts | sand = 'some' | They know what I mean. | It came in eleven trucks. | sand = '2 yards'
++ rev.ts | show(plan.version) | Says which plan this is. | There were two sites, and two very different roofs. | hide(plan.version)
+- rev.ts | print(anyPlan) | They all look alike. | They have built Tuesday's. It is Friday. | print(latestPlan)
++ power.ts | if (wire.near(shower)) stop() | Keeps the socket away from the water. | He had wanted to toast in there. No.
+- roof.ts | slope = 0 | A modern look. | It is a pond. It is quite modern. | slope = 2
+
+support building-mail 2 | A photo of a hole | Mail from people who live in a building site. They cook in the bath. Be kind.
+? Philippa, dusty | They came at seven, made a hole and left. That was nine days ago. It is a big hole.
+= Tomorrow at eight, two of them, with a door for it. I have their word. | Two of them, at eight, with a door. She has kissed the door.
+~ Changes in the schedule can occur in projects of this size and are quite normal. | She can see the neighbours. They have started to wave.
+x What is behind it? | The bathroom. She was in there.
+? Hassan | Is it normal that the tap plays a note? When I turn it off as well?
+= It is a loose washer, four dollars. I am sending somebody with ears. | It is quiet. He hums it himself now, he had got used to it.
+~ Noises in pipes can have a great number of causes and should be checked by an expert. | He thought that he was writing to one.
+x Which note? | B. The dog sings the third above.
+? Newlyweds | We have to sign page 38 "in the presence of a witness". Does the cat count?
+= No. A neighbour does. I can also see you by video at six. | They did it at six. The cat is on page 38, one paw.
+~ A witness must be of legal age, of sound mind, and not a party to the contract. | The cat is not of sound mind.
+x If it can write. | They have tried. The page is unusable.
+? Ron, on site | Who ordered 400 left doors
+= A typing mistake, 40 lefts and 40 rights. The truck turns round at noon. | He sent a thumb. It was a very dusty thumb.
+~ Orders are processed exactly as they were entered in the system by the customer. | There are 400 left doors, and Ron. Do not be left with Ron.
+x You can turn them over. | He tried one. He wants a word with you.
+? Upstairs | The builder says "it will settle". It has been settling towards my piano.
+= Please do not play it. An engineer looks at it today at two. | He put in a beam. Then he asked her for a waltz.
+~ Slight movements are normal in new buildings during the first years after completion. | It is not slight. It is in F major.
+x Move the piano. | It did that by itself.
+? Mr Kowalski, 80 | I want the same bathroom as before. The SAME. They keep showing me a stone bowl.
+= Green tiles, pink bath, and a rail this time. I have written "same" on it. | It is the same. He has thanked us for the rail, too, in the end.
+~ Our experts will be happy to advise you on all of the current trends in bathrooms. | He has seen a current trend. He knocked on it.
+x Green and pink? | His wife chose it. In 1971. He misses her.
+? Payroll, trailer 2 | Eddie worked in Oakland until lunch and in the city after. Whose money is that?
+= Four hours each. I have split it, and he still gets it today. | He got it by three. He bought everybody an ice cream, in both cities.
+~ Working hours must be assigned to a cost centre before the end of the pay period. | Eddie has been called many things, but not that.
+x Which lunch? | A sandwich. On the bridge.
+? Architect | They have built it the wrong way round. The kitchen looks at the wall. The garage has the sea.
+= Stop them at the roof. I have got both plans here, call me now. | They swapped them. The car has not been told.
+~ Please compare the current state of the work with the version of the plan approved last. | He is standing in the garage. The view is wonderful.
+x The car will like that. | It is a small car. It has never been so happy.
+
+courier building-site 1 | Bring it up the ladder | A site near the market needs three things before the concrete goes hard. It is going hard.
+client | a level with a very calm bubble | Do not shake it. It has had a day.
+client | a bag of the right screws | They have had nine bags of the wrong ones. They will hug you.
+building | a door handle for a door that is not there yet | They are being optimistic. Do not say anything.

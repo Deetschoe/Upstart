@@ -1,0 +1,72 @@
+trade food
+works | It is a quarter to twelve. Do not speak to anybody until two.
+works | Somebody has ordered one grape. We are bringing it. We are a serious business.
+works | The banana was "nearly ripe". There has been a meeting about "nearly".
+again | You again. The usual?
+again | Welcome back. You smell of outside. In a good way.
+offer errands | We need somebody who can carry soup up a hill and still be friendly at the top.
+offer support | We need somebody for the mail. They are hungry when they write it.
+offer build | We need somebody who understands that "no onions" is not a suggestion.
+ask | They ordered basil, and there is none. What do you bring? | I ring them and ask. | She wanted parsley. She had only been shy. | A cactus, then. | It was green, as you said. She wrote a letter.
+ask | There are two bags in the car. One is hot and one is ice cream. Who goes first? | The one that is nearer to being ruined. | You could run a kitchen. | The one with the bigger tip. | That was the ice cream. It was a drink.
+after review | {who} has had no onions since. She wrote it in capitals. She was happy.
+after support | {who} has eaten. It is a completely different person.
+after courier | {what} arrived the right way up. It has been known to happen.
+need doordash | It is one dinner, and they have been thinking about it since three.
+need instacart | Somebody else is choosing their avocados. That takes trust.
+need shef | A lady in Fremont has made her grandmother's rice. All forty portions.
+
+review food-menu 2 | No onions | Grandma Dot's Kitchen | You can order from grandmothers here. The app has been putting onions on everything. | There are no onions in it, and Dot has read the note herself.
++ note.ts | print(order.note, big) | The note goes to the kitchen, in big letters. | "NO ONIONS." There are none. There was a tear of joy. | print(order.items)
+- note.ts | note.slice(0, 10) | Notes can be so long. | "Allergic t". To what, asked Dot. To WHAT. | note
++ stock.ts | if (left == 0) hide(dish) | What is gone is gone. | Nobody has ordered the last pie since. Eleven had. | if (left < -9) hide(dish)
+- stock.ts | swap(milk, similar) | Something will turn up. | Tiles are white too. They got tile cleaner. | swap(milk, askFirst)
++ time.ts | if (now > cook.closes) stop() | Dot goes to bed at nine. | It rang at half past eleven. She made it. She was cross. | if (now > '23:59') stop()
+- time.ts | cookTime = 5 | It sounds quicker. | It is a stew. | cookTime = dish.minutes
++ scale.ts | sum(weight) * pricePerLb | Weighs it and then adds it up. | One grape is two cents. We have framed the bill. | round(weight) * pricePerLb
+- scale.ts | qty = Number(qty) || 100 | A sensible default. | She wanted a lime. | qty = Number(qty) || 1
++ allergy.ts | if (nuts && allergic) block() | Does not sell it to them at all. | He was cross for a minute, and is well for good. | if (nuts) emoji('peanut')
+- allergy.ts | contains = 'love' | Everything here does. | It also contains shrimp. Please write shrimp. | contains = recipe.items
++ tip.ts | tip goes to cook, all of it | All of it, and it says so. | Dot has bought a mixer. It has a name.
+- tip.ts | tip = 30 | Filled in already, to be helpful. | He noticed on the third dinner. He counts. | tip = 0
++ ripe.ts | ask('for today or Friday?') | One small question about the avocado. | It was for Friday. It was ready on Friday. On FRIDAY. | say('good luck')
+- photo.ts | photo = stock.burger | It looks better. | It is a soup. They have asked where the bun is. | photo = dish.photo
+
+support food-mail 2 | There is a fish in my order | Mail from kitchens and sofas. Everybody has the right to be difficult about dinner.
+? Florence | I ordered eggs. I got twelve light bulbs. They were well packed.
+= The next shelf, sorry. Eggs in half an hour. Keep the bulbs. | She has an omelette, and it is very bright in there.
+~ If a product is not available, our shoppers choose the most similar product in the shop. | They are the right shape. We will give them that.
+x Did any break? | Two. She tried.
+? Dot, 81 | Somebody gave my stew four stars. FOUR. Who? I only want to talk.
+= He wrote "I would like more of it". That was the missing star. | He got more of it. It is five now. Nobody dares do otherwise.
+~ Reviews reflect the personal opinions of the customers and cannot be changed by us. | She has turned off the stove. That is serious.
+x Four is good. | Not here. Not with that stew.
+? Ingrid's flat | We wrote "no cilantro". There is cilantro. For my husband it is soap.
+= New one, without, fifteen minutes. I rang the cook myself. | Without. He ate it with his eyes closed, first slowly, then not.
+~ Special wishes are passed on to the restaurant, but unfortunately without a guarantee. | He is washing his mouth out. It does not help, as you can imagine.
+x More for you. | She does like cilantro. It was still the wrong answer.
+? A cook | Twenty-one orders at once and one pan. Make it stop.
+= I have paused you for 20 minutes. Nobody can see it. Breathe. | She did all of the twenty-one. Then she did one for herself.
+~ You can set the number of orders per hour under Kitchen, Capacity, then Peak times. | Her hands are full. There is an egg in each of them.
+x Buy a pan. | She threw something. It was the lid.
+? Tolu, new here | What is "half and half"? Half of what? And what is the other half?
+= Half milk, half cream. For coffee. I wondered as well, once. | He has it in his coffee. He is suspicious, but he likes it.
+~ The description of each of our products can be found on its page in the shop. | "Half and half is half and half", it says there.
+x Nobody knows. | He has asked eleven people. You are right, in fact.
+? Student house | The driver is at our door. We are all pretending not to be in. It is about who pays.
+= It is paid already. By somebody called Mikkel. Open the door. | They opened. Mikkel does not do the washing up any more.
+~ Please make sure that somebody is present at the address at the time of delivery. | Seven people are present. They are lying on the floor.
+x I can see your feet. | They screamed. The driver did, too.
+? Mr Fontaine | The baguette was bent. A baguette is not bent. I come from there.
+= You are right. It gets its own bag now, across the back seat. | Straight. He sent one line: "Voila."
+~ The shape of baked goods may vary for reasons connected with their transport. | He has written back. It has nine paragraphs, and a drawing.
+x Bend it back. | He has shown that sentence to his mother.
+? Night nurse | It is four in the morning. Is anybody at all open? For anything warm?
+= One. Dumplings on Clement Street. He is waiting for you with a light on. | She sat there for a quarter of an hour. He gave her two more.
+~ The opening hours of all of our partners can be found in the overview on the map. | She looked. It is a dark map.
+x Everybody is asleep. | She knows. She is looking after them.
+
+courier food-lunch 1 | Do not tilt | Lunch, four floors, one bag that leaks a bit. You will be the most popular person in the house.
+client | a soup without a lid | Walk as if you were on the moon.
+client | one single grape, gift wrapped | He ordered it as a joke. Do not laugh first.
+building | forty spoons | They have all taken one home, for years.

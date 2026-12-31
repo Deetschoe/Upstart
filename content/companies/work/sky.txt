@@ -1,0 +1,72 @@
+trade sky
+works | We can see your roof from here. You have lost a frisbee.
+works | It is up there. It says so every ninety minutes, for about nine.
+works | Somebody asked it to turn. It takes a while. It is a very long way from here.
+again | You again. We had you on the picture. You were waving, or falling.
+again | Welcome back. You have come round once more. Things do that here.
+offer errands | We need somebody down here. Everybody else is looking up.
+offer support | We need somebody for the mail. They want to know what they are seeing. So do we, at times.
+offer build | We need somebody very careful. There is no going up there with a screwdriver.
+ask | There is a white patch on the picture. Cloud, snow or a sheep? | I look at the picture from the day before. | The sheep had moved. Well done. | Snow. | It was in Florida. It was a very big sheep.
+ask | You have nine minutes until it is out of sight. What do you send it first? | The thing that keeps it alive. | Good. The cheerful message can go up on the next pass. | A cheerful message. | It was glad. It had no battery, but it was glad.
+after review | {who} said "nominal" and then smiled. We had not known that he could.
+after support | {who} has found their house from above. They are going to paint the shed.
+after courier | {what} is on the roof and is pointing the right way. It is up from here.
+need planet | A picture of all of the land, every day. Somebody has to look at Tuesday.
+need farcast | The dish has to find a thing that moves at five miles a second. From a tent.
+need enhanced-radar | A pilot said something very fast, on a bad radio. It has to be the right number.
+
+review sky-pass 2 | Nine minutes of sky | Small Moon Imaging | Their satellite passes over for nine minutes. In that time it has to hear, answer, and not turn over. | It turned, took the picture, and called home. Like a good child.
++ dish.ts | angle = predict(now + lag) | Points at where it is going to be. | It used to look at where it had been. It was sad to see. | angle = lastSeen
+- dish.ts | angle = 'up' | It is up there, surely. | So is all the rest. | angle = predict(now + lag)
++ power.ts | if (battery < 30) sleep() | Goes to sleep before it is empty. | It slept over the Pacific and woke up in good spirits. | if (battery < 1) sleep()
+- power.ts | heater = false | Saves power for the camera. | It is minus ninety there. The camera has a crack. | heater = temp < -10
++ clock.ts | time = utc | One time for all of it. | It passes nineteen zones an hour. It was very tired. | time = local
+- clock.ts | leapSecond = ignore | It is only a second. | It is five miles away. That is a second, up there. | leapSecond = add
++ code.ts | verify(command.signature) | Only listens to us. | A man with a dish on his balcony has said hello. | run(command)
+- code.ts | update(all, now) | All of them on the new version. | All of them are very quiet. It is a new kind of quiet. | update(one, now)
++ image.ts | mask(clouds) | Knows clouds when it sees them. | We had sold somebody nine pictures of weather. | mask(nothing)
+- image.ts | rotate(180) | North looked wrong. | Chile has rung. | rotate(0)
++ sun.ts | shutter.closeAt(sun) | Closes its eyes when it faces the sun. | We only had to learn that once. It was a good camera.
+- log.ts | send(everything) | It is good to have it all. | It has sent nine minutes of "I am fine". | send(important, first)
++ safe.ts | if (lost) face(sun); wait() | If it is lost, it warms up and waits. | It was lost on Friday. It sat in the sun. We found it.
+- turn.ts | spin(max) | Quicker to the next target. | It has seen everything. Twice a second. | spin(slow)
+
+support sky-mail 2 | What am I looking at | Mail from people who look up, and some who look down. Some of them are frightened.
+? Farmer, two fields | Your picture says that my wheat is unwell. It looks fine from the tractor.
+= Walk to the north corner. It is dry there, and a pipe may be the reason. | It was a pipe. The wheat is well, and he waves at us now.
+~ The index is calculated from the reflected light in several different wavelengths. | He has held a wavelength up to the wheat.
+x Trust the tractor. | He did. The corner is yellow. He can see it from the tractor now.
+? Sabine, on the roof | There is a line of lights in the sky. They are in a row. Do I wake my husband?
+= Do, it is pretty. Those are satellites, gone in four minutes. | They stood there in their pyjamas. He wants to do it again.
+~ Newly launched satellites can be seen for a few days after the launch at dusk. | He woke up from the sound of her reading it.
+x Hide. | They were under the table until six.
+? Air traffic hobbyist | It wrote "nine thousand" and the pilot said "five thousand". I have ears.
+= You do. I have flagged it, a person checks it now. Thank you. | He was right. He has asked if there is a job. There might be.
+~ Speech recognition is an aid and does not replace listening to the original recording. | He has done that. That is why he wrote.
+x Meet at seven. | Aviation does not work like that. Thankfully.
+? Expedition, bad line | Tent. Snow. Dish says "searching". How long does it search?
+= Turn it 40 degrees to the left. There is a mountain in the way. | It found it. Their first message was to a mother.
+~ The connection can be affected by buildings, by trees and by other obstacles. | It is a mountain. It is quite an obstacle.
+x What do you want to say? | "Help," as it happens. It was not urgent, but still.
+? Wedding couple | We wrote MARRY ME on a field, in sheets. Can you take a picture on Sunday?
+= We pass at 10:40. Make the letters as big as a bus. She said yes? | She said yes at 10:41. You can see it. You can see her run.
+~ Single images can be ordered in our shop, with a resolution of three metres per pixel. | That is a very small MARRY.
+x There may be clouds. | There was one. It says MARRY M.
+? A lawyer | You can see into my client's garden. What can you see?
+= A green rectangle and a smaller, blue one. No people, ever. | He was a little disappointed on behalf of his client.
+~ We comply with all of the laws that apply to the recording of images from space. | He would like to see those laws. All of them.
+x The pool is leaking. | It was. That did not help.
+? Class 3B | IS IT LONELY UP THERE
+= It says hello to 200 others every day. And you can say hello on Friday. | They said hello. It beeped. Nobody will forget that.
+~ The satellite is an unmanned technical device at a height of about 500 kilometres. | They have drawn it. It is crying.
+x A bit. | They have written it 28 letters.
+? Desk, night | Two of them are going to be very close at 4:12. How close is close?
+= Three hundred metres. I am moving ours now, up by a mile. | They went past each other at 4:12, and did not say a word.
+~ Approaches of this kind take place several times a week and are usually harmless. | "Usually", said the desk, and looked at the clock.
+x They can wave. | One of them has no arms. The other had a solar panel.
+
+courier sky-dish 1 | Up on the roof | Half of the work is in space. The other half is on a roof, and wants to be carried there.
+client | a dish as wide as you are | Do not sail away. It is windy up there.
+building | a chocolate moon for the night desk | Quietly. They are counting backwards.
+client | a very small screw, in a very big box | It is the spare. The other one is in orbit.
