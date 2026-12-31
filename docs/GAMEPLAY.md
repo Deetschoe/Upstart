@@ -2202,7 +2202,14 @@ A house with bays on Valencia Street, the same place in Online Mode and Story Mo
   quick way down. Missed rent leaves less in the flat (`home/flat.ts`).
 - **The flat** is some 37 m² (400 square feet), cut up in `home/plan.ts`. Straight ahead of the front door is the
   bathroom, whose door opens by itself: a tub under a window with Twin Peaks and Sutro Tower in it, by the
-  hour. On the left is a tiny kitchen. On the right is the room with the bay window, a desk and a little bed.
+  hour. On the left is a tiny kitchen of its own under a beam. On the right is the room with the bay window, a desk
+  and a little bed, and a cat asleep on the window seat while the rent is paid.
+- **Cooking** is free. At the stove you pick curry, ramen, pancakes or pasta, then chop, stir, and take the pot off
+  while the ring is green. That earns a star; too early or too late is still dinner. One button does all of it
+  (`home/cooking.ts`, `home/stove-panel.ts`). Eating makes well.
+- **The record player** plays slow lofi, written bar by bar in code (`home/lofi.ts`). It is on when you come in, and
+  you can turn it off. It is softer through a wall and stops for the pause menu and for sleep. After missed rent
+  it is a small radio, and later there is none.
 - **Sleep** makes well and sober. In Story Mode it ends the day. In Online Mode it puts only one's own
   clock on to 8 in the morning; when the real one gets there the two are one again, without a jump
   (`home/own-clock.ts`), and a reload remembers it. Nobody sleeps while wanted, and friends in a room keep their hour.

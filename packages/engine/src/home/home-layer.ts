@@ -23,14 +23,27 @@ import type { Spot } from '../places/room-kit.js';
 import { onFloor } from '../places/rooms.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { Room, WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
+import { createSteam, type Steam } from '../valencia/steam.js';
 import { wantedStars } from '../wanted/bus.js';
 import { createFallingAsleep } from './falling-asleep.js';
 import { HINGE } from './bathroom.js';
-import { AT_WINDOW, BEDSIDE, buildFlat, PILLOW } from './flat.js';
+import {
+  AT_MUSIC,
+  AT_STOVE,
+  AT_WINDOW,
+  BEDSIDE,
+  buildFlat,
+  buildRecord,
+  PILLOW,
+  POT,
+  RECORD,
+} from './flat.js';
 import { createKeypadPanel } from './keypad-panel.js';
+import { createLofi } from './lofi.js';
 import { createOwnClock, isBedtime } from './own-clock.js';
 import { HOME_PIN } from './pin.js';
 import { ACROSS_Z, armInFlat, BATH_DOOR, DOOR_X, FLAT_SIZE, INSIDE, SKIN_M } from './plan.js';
+import { createStovePanel } from './stove-panel.js';
 import { FRONT, HOME_DOOR } from './site.js';
 import { playHomeSound } from './sounds.js';
 import {
@@ -61,6 +74,12 @@ const BATH_NEAR_M = 2.3;
 const BATH_SWING = 0.62;
 /** A second later the hinges have been heard once, whatever anybody does in the doorway. */
 const BATH_QUIET_S = 1.2;
+/** Thirty-three and a third, and it takes a moment to get there. */
+const RECORD_RADPS = (100 / 3 / 60) * Math.PI * 2;
+/** How much of the music is left in the hall and the kitchen, and behind the bathroom wall. */
+const NEXT_ROOM = 0.68;
+const BATHROOM = 0.42;
+const PUFF_S = 0.09;
 
 export interface HomeOptions {
   /** Where the days have an end. `null` in Online Mode, whose nights are real. */
@@ -78,18 +97,21 @@ interface Inside {
   readonly stairs: Stairs | null;
   /** The bathroom door, in the flat. */
   readonly door: Mesh | null;
+  /** The record on the player, where there is one. */
+  readonly record: Mesh | null;
   readonly bed: BedKind;
   readonly hour: Hour;
 }
 
-type Offer = 'keypad' | 'street' | 'up' | 'down' | 'bed' | 'window';
+type Offer = 'keypad' | 'street' | 'up' | 'down' | 'bed' | 'window' | 'stove' | 'music';
 
-const PROMPTS: Readonly<Record<Exclude<Offer, 'bed'>, string>> = Object.freeze({
+const PROMPTS: Readonly<Record<Exclude<Offer, 'bed' | 'music'>, string>> = Object.freeze({
   keypad: 'to enter Home',
   street: 'to go outside',
   up: 'to go in',
   down: 'to go to the stairs',
   window: 'to climb down the fire escape',
+  stove: 'to cook something',
 });
 
 /** Into (-pi, pi]. */
@@ -133,6 +155,13 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
   let lookedS = 0;
   let bathRad = 0;
   let bathHeardS = 0;
+  const lofi = createLofi();
+  /** Off is remembered until the game is closed: nobody has to turn it off twice. */
+  let isMusicWanted = true;
+  let spin = 0;
+  let steam: Steam | null = null;
+  let steamMuch = 0;
+  let puffS = 0;
 
   const minutesNow = (): number => utcMsToClockMinutes(host.skyMs?.() ?? Date.now());
   const hourNow = (): Hour => hourOf(minutesNow(), CITY_UNIFORMS.night.value);
@@ -143,6 +172,7 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
 
   function clear(): void {
     if (inside === null) return;
+    endSteam();
     for (const mesh of inside.meshes) {
       budget.remove(mesh.name);
       mesh.geometry.dispose();
@@ -175,6 +205,7 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
         hour,
         stairs,
         door: null,
+        record: null,
         room: stairs.room,
         meshes: [put(new Mesh(stairs.body, material), 'home-stairs', origin)],
       };
@@ -187,6 +218,14 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
       z: origin.z + HINGE.z,
     });
     door.rotation.y = -bathRad;
+    const record =
+      bed === 'good'
+        ? put(new Mesh(buildRecord(hour), material), 'home-record', {
+            x: origin.x + RECORD.x,
+            y: origin.y + RECORD.y,
+            z: origin.z + RECORD.z,
+          })
+        : null;
     inside = {
       where,
       origin,
@@ -194,10 +233,12 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
       hour,
       stairs: null,
       door,
+      record,
       meshes: [
         put(new Mesh(flat.body, material), 'home-flat', origin),
         put(new Mesh(flat.view, material), 'home-view', origin),
         door,
+        ...(record === null ? [] : [record]),
       ],
       room: {
         id: 'home',
@@ -297,6 +338,62 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
     });
   }
 
+  // -- Music and something to eat ------------------------------------------------------------------
+
+  /** Whoever does not pay the rent has sold the radio. */
+  const hasMusic = ({ where, bed }: Inside): boolean => where === 'flat' && bed !== 'bad';
+
+  function playMusic(frame: WorldFrame, deltaS: number): void {
+    const isOn = inside !== null && hasMusic(inside) && isMusicWanted && !asleep.isOn;
+    if (!isOn || inside === null) {
+      if (lofi.isOn) lofi.stop();
+      return;
+    }
+    if (!lofi.isOn) lofi.start(inside.bed !== 'good');
+    const [x, z] = [frame.player.x - inside.origin.x, frame.player.z - inside.origin.z];
+    const near = x < 0 ? 1 : z > ACROSS_Z ? BATHROOM : NEXT_ROOM;
+    lofi.update(frame.held ? 0 : near);
+    if (inside.record === null) return;
+    spin = (spin + RECORD_RADPS * deltaS) % (Math.PI * 2);
+    inside.record.rotation.y = -spin;
+  }
+
+  function endSteam(): void {
+    if (steam === null) return;
+    budget.remove(steam.mesh.name);
+    steam.dispose();
+    steam = null;
+    steamMuch = 0;
+  }
+
+  function rise({ origin }: Inside, frame: WorldFrame, deltaS: number): void {
+    if (steam === null) return;
+    puffS += deltaS * steamMuch;
+    if (puffS > PUFF_S) {
+      puffS = 0;
+      steam.puff(origin.x + POT.x, origin.y + POT.y, origin.z + POT.z, 0.07, 0.34);
+    }
+    steam.step(deltaS, frame.camera);
+  }
+
+  function openStove(at: Inside): void {
+    placeAt(at, AT_STOVE);
+    if (steam === null) {
+      steam = createSteam(materials.get('tyre-smoke'), 'home-steam');
+      budget.addMergedStatic(steam.mesh.name, steam.mesh, 'steam over the stove in the flat');
+    }
+    panel = createStovePanel({
+      host,
+      onSteam: (much) => {
+        steamMuch = much;
+      },
+      onEaten: () => host.eat?.(),
+      onClose: () => {
+        isPanelDone = true;
+      },
+    });
+  }
+
   // -- The night ---------------------------------------------------------------------------------
 
   function goToBed(): void {
@@ -382,6 +479,9 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
     const isNear = (spot: Spot, reachM: number): boolean =>
       Math.hypot(at.origin.x + spot.x - player.x, at.origin.z + spot.z - player.z) < reachM;
     if (isNear(BEDSIDE, 1.15)) return 'bed';
+    if (isNear(AT_STOVE, 0.8)) return 'stove';
+    // The wall is between it and the hall.
+    if (player.x < at.origin.x && hasMusic(at) && isNear(AT_MUSIC, 0.9)) return 'music';
     // Not through the wall beside it.
     const door = player.x - at.origin.x < -0.1 ? null : atDoor(at, frame, DOOR_X);
     if (door === 'through') take('down', true);
@@ -408,6 +508,13 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
         return;
       case 'bed':
         goToBed();
+        return;
+      case 'stove':
+        if (inside !== null) openStove(inside);
+        return;
+      case 'music':
+        playHomeSound('needle');
+        isMusicWanted = !isMusicWanted;
         return;
     }
   }
@@ -442,6 +549,8 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
       if (inside === null) isJustUp = false;
       lookOut(frame);
       swingBathDoor(frame, deltaS);
+      playMusic(frame, deltaS);
+      if (inside !== null) rise(inside, frame, deltaS);
       const up = inside === null ? 0 : frame.player.y - inside.origin.y;
       const isByTheLamp = inside?.where === 'stairs' && up > 1.4 && up < 4.6;
       indoor.light(inside === null ? null : frame, isByTheLamp ? flicker(frame.elapsedS) : 1);
@@ -451,6 +560,10 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
 
     prompt(): string | null {
       if (offer === null) return null;
+      if (offer === 'music') {
+        const what = inside?.bed === 'good' ? 'the record' : 'the radio';
+        return isMusicWanted ? `to turn ${what} off` : `to put ${what} on`;
+      }
       if (offer !== 'bed') return PROMPTS[offer];
       return director?.sleepPrompt() ?? 'to go to bed';
     },
@@ -484,6 +597,7 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
       asleep.stop();
       closePanel();
       clear();
+      lofi.stop();
       indoor.light(null);
       offer = null;
     },
@@ -492,6 +606,7 @@ function createLayer(host: WorldHost, options: HomeOptions): HomeLayer {
       asleep.dispose();
       closePanel();
       clear();
+      lofi.stop();
       indoor.light(null);
     },
   };

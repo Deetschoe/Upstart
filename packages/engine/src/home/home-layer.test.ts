@@ -9,12 +9,14 @@ import { beside } from '../places/doors.js';
 import type { PlacePanel } from '../places/panel.js';
 import type { WorldFrame, WorldHost, WorldPose } from '../runtime/world-layer.js';
 import * as bus from '../wanted/bus.js';
-import { BEDSIDE, AT_WINDOW } from './flat.js';
+import { AT_MUSIC, AT_STOVE, AT_WINDOW, BEDSIDE } from './flat.js';
 import { createHomeLayer, flicker } from './home-layer.js';
 import type { KeypadPanelOptions } from './keypad-panel.js';
+import type { Lofi } from './lofi.js';
 import { ACROSS_Z, DOOR_X } from './plan.js';
 import { HOME_DOOR } from './site.js';
 import { FLAT_DOOR, TOP_M } from './stairs.js';
+import type { StovePanelOptions } from './stove-panel.js';
 
 const pads = vi.hoisted((): { last: KeypadPanelOptions | null; open: number } => ({
   last: null,
@@ -32,6 +34,40 @@ vi.mock('./keypad-panel.js', () => ({
       },
     };
   },
+}));
+const stove = vi.hoisted((): { last: StovePanelOptions | null; open: number } => ({
+  last: null,
+  open: 0,
+}));
+// Nor can this one be looked at here. What is cooked on it is tested in `cooking.test.ts`.
+vi.mock('./stove-panel.js', () => ({
+  createStovePanel: (options: StovePanelOptions): PlacePanel => {
+    stove.last = options;
+    stove.open += 1;
+    return {
+      update: () => undefined,
+      dispose: () => {
+        stove.open -= 1;
+      },
+    };
+  },
+}));
+const music = vi.hoisted(() => ({ isOn: false, isSmall: false, near: 0 }));
+vi.mock('./lofi.js', () => ({
+  createLofi: (): Lofi => ({
+    get isOn() {
+      return music.isOn;
+    },
+    start: (isSmall) => {
+      Object.assign(music, { isOn: true, isSmall });
+    },
+    stop: () => {
+      Object.assign(music, { isOn: false, near: 0 });
+    },
+    update: (near) => {
+      music.near = near;
+    },
+  }),
 }));
 vi.mock('./sounds.js', () => ({ playHomeSound: () => undefined }));
 
@@ -63,6 +99,7 @@ function createBench(director: CareerDirector | null = null, storage = memory())
   };
   const camera = new PerspectiveCamera(60, 1, 0.1, 900);
   const restUp = vi.fn();
+  const eat = vi.fn();
   const asked: { atMs: number } = { atMs: ELEVEN };
   const host = {
     container: { append: () => undefined },
@@ -81,15 +118,16 @@ function createBench(director: CareerDirector | null = null, storage = memory())
     note: (text: string) => notes.push(text),
     skyMs: () => layer.skyMs ?? asked.atMs,
     restUp,
+    eat,
   } as unknown as WorldHost;
   const layer = createHomeLayer({ director, storage })(host);
-  const step = (count = 1): void => {
+  const step = (count = 1, held = false): void => {
     for (let i = 0; i < count; i += 1) {
       layer.update({
         deltaS: 0.05,
         elapsedS: 0,
         world: 'city',
-        held: false,
+        held,
         detached: false,
         player,
         ride: null,
@@ -132,6 +170,7 @@ function createBench(director: CareerDirector | null = null, storage = memory())
     notes,
     origin,
     restUp,
+    eat,
     asked,
     storage,
   };
@@ -140,6 +179,9 @@ function createBench(director: CareerDirector | null = null, storage = memory())
 beforeEach(() => {
   pads.last = null;
   pads.open = 0;
+  stove.last = null;
+  stove.open = 0;
+  music.isOn = false;
   vi.useFakeTimers({ now: ELEVEN });
   vi.stubGlobal('document', {
     createElement: () => ({ style: {}, remove: () => undefined, append: () => undefined }),
@@ -172,7 +214,7 @@ describe('the way home', () => {
     expect(layer.prompt?.()).toBe('to go in');
     press();
     expect(layer.room?.id).toBe('home');
-    expect([...meshes.keys()]).toEqual(['home-bath-door', 'home-flat', 'home-view']);
+    expect([...meshes.keys()]).toEqual(['home-bath-door', 'home-record', 'home-flat', 'home-view']);
 
     // And all the way down again.
     stand(DOOR_X, 0.9);
@@ -226,6 +268,81 @@ describe('the way home', () => {
     press();
     expect(layer.room).toBeNull();
     expect(Math.hypot(player.x - HOME_DOOR.x, player.z - HOME_DOOR.z)).toBeLessThan(8);
+  });
+});
+
+describe('an evening at home', () => {
+  it('has something to eat for whoever cooks it, and steam until the stove is left', () => {
+    const { layer, step, stand, press, goHome, eat, meshes } = createBench();
+    goHome();
+    stand(AT_STOVE.x, AT_STOVE.z);
+    expect(layer.prompt?.()).toBe('to cook something');
+    press();
+    expect(stove.open).toBe(1);
+    expect(layer.busy).toBe(true);
+    stove.last?.onSteam(1);
+    step(10);
+    expect(meshes.has('home-steam')).toBe(true);
+    stove.last?.onEaten();
+    expect(eat).toHaveBeenCalledTimes(1);
+    stove.last?.onClose();
+    step(2);
+    expect(stove.open).toBe(0);
+    expect(layer.busy).toBe(false);
+    // Once more, and then taken out of the flat in the middle of it.
+    press();
+    expect(stove.open).toBe(1);
+    layer.vacate?.();
+    expect(stove.open).toBe(0);
+    expect(meshes.size).toBe(0);
+  });
+
+  it('has music on when one comes in, softer in the next room and off when asked', () => {
+    const { layer, step, stand, press, goHome, meshes } = createBench();
+    expect(music.isOn).toBe(false);
+    goHome();
+    expect(music).toMatchObject({ isOn: true, isSmall: false });
+    const inHall = music.near;
+    stand(AT_MUSIC.x, AT_MUSIC.z);
+    expect(music.near).toBeGreaterThan(inHall);
+    const record = meshes.get('home-record');
+    const before = record?.rotation.y;
+    step(4);
+    expect(record?.rotation.y).not.toBe(before);
+    step(1, true);
+    expect(music.near).toBe(0);
+    step();
+    expect(layer.prompt?.()).toBe('to turn the record off');
+    press();
+    expect(music.isOn).toBe(false);
+    expect(layer.prompt?.()).toBe('to put the record on');
+    press();
+    expect(music.isOn).toBe(true);
+    layer.vacate?.();
+    expect(music.isOn).toBe(false);
+  });
+
+  it('has a radio while the rent is late, and silence when it is not paid', () => {
+    let bed: BedKind = 'plain';
+    const director = {
+      sleepPrompt: () => 'to end Monday',
+      bed: () => bed,
+      card: () => null,
+    } as unknown as CareerDirector;
+    const plain = createBench(director);
+    plain.goHome();
+    expect(music).toMatchObject({ isOn: true, isSmall: true });
+    plain.stand(AT_MUSIC.x, AT_MUSIC.z);
+    expect(plain.layer.prompt?.()).toBe('to turn the radio off');
+    plain.layer.dispose();
+    bed = 'bad';
+    const bad = createBench(director);
+    bad.goHome();
+    expect(music.isOn).toBe(false);
+    bad.stand(AT_MUSIC.x, AT_MUSIC.z);
+    expect(bad.layer.prompt?.()).toBeNull();
+    bad.stand(AT_STOVE.x, AT_STOVE.z);
+    expect(bad.layer.prompt?.()).toBe('to cook something');
   });
 });
 

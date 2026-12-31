@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Spot } from '../places/room-kit.js';
 import { resolveWalkerCollision, wallAhead, type Blocker } from '../world/blockers.js';
 import { AT_TUB } from './bathroom.js';
-import { AT_DESK, AT_STOVE, AT_WINDOW, BEDSIDE, buildFlat } from './flat.js';
+import { AT_DESK, AT_MUSIC, AT_STOVE, AT_WINDOW, BEDSIDE, buildFlat } from './flat.js';
 import {
   ACROSS_Z,
   ARCH,
@@ -77,7 +77,7 @@ describe('the plan of the flat', () => {
     const spots = walkable(buildFlat(kind, ORIGIN, 'day').blockers);
     const isNear = (to: Spot, withinM: number): boolean =>
       spots.some(({ x, z }) => Math.hypot(x - to.x, z - to.z) < withinM);
-    for (const spot of [AT_STOVE, AT_TUB, BEDSIDE, AT_WINDOW, AT_DESK]) {
+    for (const spot of [AT_STOVE, AT_MUSIC, AT_TUB, BEDSIDE, AT_WINDOW, AT_DESK]) {
       expect(isNear(spot, 0.2), JSON.stringify(spot)).toBe(true);
     }
     // And there is room to turn round in each of them.

@@ -11,6 +11,7 @@ import { createKit, finishRoom, type CareerRoom, type Origin } from '../career/o
 import { PlaceBuilder, type Paint } from '../places/place-builder.js';
 import { WARM, WHITE, type Lamp, type RoomKit, type Spot } from '../places/room-kit.js';
 import { SHELL_M } from '../places/rooms.js';
+import { ball } from '../sights/shapes.js';
 import { addBathroom, buildBathDoor } from './bathroom.js';
 import {
   ACROSS_Z,
@@ -26,6 +27,7 @@ import {
   DOOR_X,
   FLAT_SIZE,
   HALF,
+  HEAD_M,
   INNER_WALLS,
   KITCHEN_X,
   layFloor,
@@ -58,6 +60,11 @@ export const AT_WINDOW: Spot = Object.freeze({ x: BAY.x, z: 5.4, headingRad: 0 }
 /** At the desk, and at the rings in the kitchen. */
 export const AT_DESK: Spot = Object.freeze({ x: -1.85, z: DESK_Z, headingRad: -Math.PI / 2 });
 export const AT_STOVE: Spot = Object.freeze({ x: 1.95, z: 1.7, headingRad: Math.PI / 2 });
+/** In front of the record player, or of the radio where there is none. */
+export const AT_MUSIC: Spot = Object.freeze({ x: -1.25, z: 3.55, headingRad: Math.PI / 2 });
+/** The middle of the record on the player, and the top of the pot on the stove. */
+export const RECORD = Object.freeze({ x: -SKIN_M - 0.24, y: 0.75, z: MUSIC_Z - 0.4 });
+export const POT = Object.freeze({ x: 2.74, y: 1.17, z: 1.67 });
 
 interface Light {
   readonly ambient: readonly [number, number, number];
@@ -69,8 +76,8 @@ interface Light {
 const LIGHTS: Readonly<Record<Hour, Light>> = Object.freeze({
   morning: { ambient: [0.6, 0.55, 0.47], lamps: 0.12, window: 1.05, tint: [1, 0.85, 0.6] },
   day: { ambient: [0.62, 0.61, 0.58], lamps: 0.1, window: 0.9, tint: WHITE },
-  dusk: { ambient: [0.45, 0.39, 0.39], lamps: 0.72, window: 0.62, tint: [1, 0.6, 0.42] },
-  night: { ambient: [0.27, 0.27, 0.34], lamps: 1, window: 0.2, tint: [0.62, 0.75, 1] },
+  dusk: { ambient: [0.46, 0.385, 0.35], lamps: 0.8, window: 0.62, tint: [1, 0.6, 0.42] },
+  night: { ambient: [0.31, 0.265, 0.275], lamps: 1.05, window: 0.2, tint: [0.62, 0.75, 1] },
 });
 
 /** The pane in the bathroom door: the day behind it, or the lamp. */
@@ -91,7 +98,7 @@ export interface Flat extends CareerRoom {
 }
 
 /** The back wall, which has the window in it, and the window. */
-function addBay(kit: RoomKit, hour: Hour): void {
+function addBay(kit: RoomKit, kind: BedKind, hour: Hour): void {
   const { b } = kit;
   const { half, inner, out, sill, head } = BAY;
   const { height, depth } = SIZE;
@@ -169,12 +176,38 @@ function addBay(kit: RoomKit, hour: Hour): void {
     }
     b.box(0, head + 0.05, -0.11, half * 2 + 0.7, 0.035, 0.035, { hex: DARK });
   });
+  if (kind !== 'bad') b.at(BAY.x + 0.02, sill + 0.09, depth + 0.34, 0.35, () => addCat(b));
   const sun = sunOf(hour);
   if (sun === null) return;
   addSun(b, BAY.x, 0.58, sun, [
     [5.3, 4.36],
     [4.25, 3.2],
   ]);
+}
+
+/** Comes in by the fire escape, belongs to nobody, and is asleep on the window seat. */
+function addCat(b: PlaceBuilder): void {
+  const [fur, dark, pale] = [{ hex: 0xd98f4e }, { hex: 0xb86d33 }, { hex: 0xf3dcb8 }];
+  ball(b, 0, 0.085, 0, [0.2, 0.095, 0.145], fur, 10, 6);
+  for (const x of [-0.09, -0.02, 0.05]) b.box(x, 0.168, -0.01, 0.022, 0.014, 0.13, dark);
+  // Its chin is on the cushion, clear of the rest of it.
+  const [hx, hz] = [0.14, -0.15];
+  ball(b, hx, 0.078, hz, [0.082, 0.072, 0.074], fur, 10, 6);
+  ball(b, hx, 0.055, hz - 0.058, [0.04, 0.028, 0.026], pale, 8, 4);
+  b.box(hx, 0.066, hz - 0.082, 0.014, 0.009, 0.008, { hex: 0xb5574a });
+  for (const side of [-1, 1]) {
+    const x = hx + side * 0.048;
+    const tip: [number, number, number] = [x + side * 0.012, 0.205, hz + 0.004];
+    b.triangle([x + 0.032, 0.126, hz - 0.014], [x - 0.032, 0.126, hz - 0.014], tip, fur);
+    b.triangle([x + 0.018, 0.134, hz - 0.016], [x - 0.018, 0.134, hz - 0.016], [tip[0], 0.184, hz - 0.004], { hex: 0xeab09a }); // prettier-ignore
+    b.triangle([x - 0.032, 0.126, hz + 0.02], [x + 0.032, 0.126, hz + 0.02], tip, dark);
+    b.box(hx + side * 0.034, 0.088, hz - 0.071, 0.024, 0.006, 0.008, { hex: DARK });
+  }
+  // The tail comes round to the nose.
+  for (let i = 0; i < 7; i += 1) {
+    const turn = Math.PI * (1.02 + i * 0.09);
+    ball(b, Math.cos(turn) * 0.2, 0.035, Math.sin(turn) * 0.165, [0.036, 0.032, 0.03], i > 4 ? pale : fur, 6, 4); // prettier-ignore
+  }
 }
 
 const sunOf = (hour: Hour): number | null =>
@@ -299,8 +332,22 @@ function addKitchen(kit: RoomKit, kind: BedKind): void {
     const rings = -w;
     b.box(rings, 0.945, 0.02, 0.5, 0.02, 0.44, { hex: DARK });
     b.tin(rings - 0.12, 0.965, 0.08, 0.09, 0.09, 0.012, { hex: 0x5b5f63 }, { sides: 10 });
-    b.tin(rings + 0.12, 0.965, -0.02, 0.11, 0.075, 0.17, { hex: COLOURS.red }, { sides: 10 });
-    b.tin(rings + 0.12, 1.13, -0.02, 0.03, 0.02, 0.035, { hex: DARK }, { sides: 6 });
+    if (!isBare) {
+      // The kettle, on the ring that is free.
+      const enamel: Paint = { hex: COLOURS.mustard };
+      b.tin(rings - 0.12, 0.977, 0.08, 0.088, 0.062, 0.12, enamel, { sides: 12 });
+      b.tin(rings - 0.12, 1.097, 0.08, 0.016, 0.012, 0.025, { hex: DARK }, { sides: 6 });
+      b.box(rings - 0.215, 1.05, 0.08, 0.055, 0.022, 0.024, enamel);
+      for (const dx of [-0.06, 0.06]) b.box(rings - 0.12 + dx, 1.08, 0.08, 0.012, 0.09, 0.016, { hex: DARK }); // prettier-ignore
+      b.box(rings - 0.12, 1.165, 0.08, 0.132, 0.016, 0.022, { hex: DARK });
+    }
+    const pot: Paint = { hex: COLOURS.red };
+    b.tin(rings + 0.12, 0.965, -0.02, 0.105, 0.115, 0.12, pot, { sides: 14 });
+    b.tin(rings + 0.12, 1.085, -0.02, 0.122, 0.118, 0.012, { hex: 0xa9432f }, { sides: 14 });
+    b.tin(rings + 0.12, 1.097, -0.02, 0.11, 0.05, 0.028, pot, { sides: 14 });
+    b.tin(rings + 0.12, 1.125, -0.02, 0.016, 0.022, 0.026, { hex: DARK }, { sides: 8 });
+    for (const dx of [-0.135, 0.135])
+      b.box(rings + 0.12 + dx, 1.045, -0.02, 0.05, 0.018, 0.07, pot);
     const sink = w * 0.8;
     b.box(sink, 0.946, 0.03, 0.5, 0.008, 0.38, { hex: 0x9aa5aa });
     b.box(sink, 0.95, -0.2, 0.03, 0.28, 0.03, { hex: COLOURS.chrome });
@@ -329,13 +376,22 @@ function addKitchen(kit: RoomKit, kind: BedKind): void {
     for (const y of [2.035, 2.055, 2.075]) {
       b.box(0.82, y, -0.2, 0.42 - (y - 2.035) * 2, 0.018, 0.19, { hex: 0xe9dfca });
     }
+    // A warm strip under the shelf, mugs on hooks beside it, and basil that somebody waters.
+    b.box(0.1, 1.965, -0.12, 1.5, 0.014, 0.03, { hex: 0xffe3ac, glow: 1.2 });
+    for (const [i, hex] of [0xc2543f, 0xf6f1e4, 0x3b6b86].entries()) {
+      const x = 0.62 + i * 0.13;
+      b.box(x, 1.91, -0.12, 0.008, 0.06, 0.008, { hex: DARK });
+      b.tin(x, 1.81, -0.12, 0.036, 0.042, 0.09, { hex }, { sides: 8 });
+    }
+    b.tin(0.33, 0.943, -0.2, 0.05, 0.065, 0.1, { hex: 0xb7643f }, { sides: 9, top: { hex: 0x3b2a20 } }); // prettier-ignore
+    kit.leaves(0.33, 1.02, -0.2, 0.2, 9);
     if (kind !== 'good') return;
     // Pans on a rail, biggest first, and a second shelf that nobody can reach.
-    b.box(-0.1, 1.76, -0.29, 1.5, 0.02, 0.02, { hex: COLOURS.brass });
+    b.box(-0.1, 1.76, -0.29, 1.3, 0.02, 0.02, { hex: COLOURS.brass });
     for (const [dx, r] of [
-      [0.12, 0.15],
-      [0.42, 0.12],
-      [0.66, 0.09],
+      [-0.6, 0.15],
+      [-0.28, 0.12],
+      [0, 0.09],
     ] as const) {
       b.box(dx, 1.61, -0.28, 0.025, 0.16, 0.015, { hex: DARK });
       b.at(dx, 1.61 - r, -0.3, 0, () => {
@@ -416,6 +472,37 @@ function addDesk(kit: RoomKit, kind: BedKind): void {
   });
 }
 
+/** Where the reading lamp stands, by the armchair. */
+const READING = [-0.22, 4.82] as const;
+
+function addCandle(b: PlaceBuilder, x: number, y: number, z: number, tall = 0.1): void {
+  b.tin(x, y, z, 0.055, 0.06, 0.012, { hex: 0x3f8f96 }, { sides: 10 });
+  b.tin(x, y + 0.012, z, 0.026, 0.025, tall, { hex: 0xf7ecd2, glow: 0.95 }, { sides: 8 });
+  ball(b, x, y + tall + 0.034, z, [0.009, 0.02, 0.009], { hex: 0xffc45e, glow: 1.4 }, 6, 4);
+}
+
+/** What turns while music plays, as a mesh of its own around its own middle. */
+export function buildRecord(hour: Hour): BufferGeometry {
+  const { ambient, lamps } = LIGHTS[hour];
+  const b = new PlaceBuilder((_at, _normal, out) => {
+    [out.r, out.g, out.b] = ambient.map((channel, i) => channel + lamps * (WARM[i] ?? 1) * 0.4) as [
+      number,
+      number,
+      number,
+    ];
+  });
+  b.tin(0, 0, 0, 0.16, 0.16, 0.012, { hex: 0x17181a }, { sides: 24 });
+  b.tin(0, 0.012, 0, 0.055, 0.055, 0.003, { hex: 0xd96a3c }, { sides: 14 });
+  // Without these nobody would see that it turns.
+  b.box(0.03, 0.0155, 0, 0.03, 0.001, 0.014, { hex: 0xf4ead2 });
+  for (const turn of [0, Math.PI]) {
+    b.at(0, 0, 0, turn, () => {
+      b.quad([-0.012, 0.0126, 0.14], [0.03, 0.0126, 0.14], [0.012, 0.0126, 0.065], [-0.004, 0.0126, 0.065], { hex: 0x3a3c40 }); // prettier-ignore
+    });
+  }
+  return b.build();
+}
+
 /** The wall opposite the desk: records, or where they were. */
 function addMusic(kit: RoomKit, kind: BedKind): void {
   const { b } = kit;
@@ -429,8 +516,6 @@ function addMusic(kit: RoomKit, kind: BedKind): void {
       for (const x of [-0.93, 0, 0.93]) b.box(x, 0.06, 0.225, 0.04, 0.6, 0.03, { hex: 0xa8703f });
       // The player, with something on it.
       b.box(-0.35, 0.66, 0, 0.5, 0.09, 0.38, { hex: 0xb98a58 });
-      b.tin(-0.4, 0.75, 0, 0.16, 0.16, 0.012, { hex: 0x17181a }, { sides: 16 });
-      b.tin(-0.4, 0.762, 0, 0.055, 0.055, 0.003, { hex: 0xd96a3c }, { sides: 10 });
       b.box(-0.17, 0.77, 0.03, 0.018, 0.02, 0.26, { hex: 0xc9d0d4 });
       for (const x of [0.32, 0.76]) {
         b.box(x, 0.66, 0, 0.26, 0.42, 0.26, { hex: WALNUT }, { hex: DARK });
@@ -448,12 +533,39 @@ function addMusic(kit: RoomKit, kind: BedKind): void {
       b.panel(0.66, 1.72, 0.044, 0.15, 0.15, { hex: 0xfff0c4 });
     });
     kit.solid(wall - 0.48, z - 0.97, wall, z + 0.97, 1.1);
+    // The candle, between the player and the first speaker.
+    addCandle(b, wall - 0.3, 0.66, z + 0.04);
+    addCandle(b, wall - 0.2, 0.66, z + 0.12, 0.07);
     kit.armchair(-0.6, 5.24, -2.2, 0xc9824a, 0xf0dcc0);
+    // A throw over the back of it, and the lamp one reads by.
+    b.at(-0.6, 0, 5.24, -2.2, () => {
+      const wool = [0xf0dcc0, 0xc2543f, 0xf0dcc0, 0x3f6f6a, 0xf0dcc0];
+      for (const [i, hex] of wool.entries()) {
+        const x = -0.3 + i * 0.085;
+        b.box(x, 0.905, -0.28, 0.085, 0.018, 0.22, { hex });
+        b.box(x, 0.52, -0.182, 0.085, 0.39, 0.014, { hex });
+      }
+    });
+    const [lx, lz] = READING;
+    b.tin(lx, 0, lz, 0.13, 0.13, 0.025, { hex: DARK }, { sides: 12 });
+    b.tin(lx, 0.025, lz, 0.012, 0.012, 1.42, { hex: COLOURS.brass }, { sides: 6 });
+    const shade: Paint = { hex: 0xffd793, glow: 1.12 };
+    b.tin(lx, 1.38, lz, 0.18, 0.12, 0.25, shade, { sides: 14, top: shade, under: shade });
+    kit.solid(lx - 0.1, lz - 0.1, lx + 0.1, lz + 0.1, 1.6);
     return;
   }
   if (kind === 'plain') {
     kit.table(-0.56, z, { w: 0.85, d: 0.75 });
     kit.chair(-0.56, z - 0.67, 0, WALNUT);
+    // A radio with a dial that glows, and a candle in a saucer.
+    b.at(-0.34, 0.755, z + 0.06, -Math.PI / 2, () => {
+      b.box(0, 0, 0, 0.34, 0.2, 0.12, { hex: COLOURS.red });
+      b.box(0.075, 0.03, 0.062, 0.15, 0.14, 0.008, { hex: 0xe9dcc0 });
+      b.box(-0.085, 0.1, 0.062, 0.12, 0.06, 0.008, { hex: 0xffdf9c, glow: 1.1 });
+      for (const x of [-0.115, -0.055]) b.box(x, 0.035, 0.064, 0.035, 0.035, 0.02, { hex: DARK });
+      b.box(0, 0.2, 0, 0.2, 0.02, 0.03, { hex: DARK });
+    });
+    addCandle(b, -0.72, 0.755, z - 0.2);
     return;
   }
   // Not unpacked. There was no point last month and there is none now.
@@ -506,6 +618,29 @@ function addSurfboard(b: PlaceBuilder): void {
   });
 }
 
+/** The moon over the hills, in a walnut frame. */
+function addPrint(b: PlaceBuilder, x: number, y: number): void {
+  const [w, h] = [0.4, 0.52];
+  b.box(x, y, 0.015, w + 0.1, h + 0.1, 0.03, { hex: WALNUT });
+  b.panel(x, y + 0.03, 0.032, w + 0.04, h + 0.04, { hex: 0xf7f1e3 });
+  b.panel(x, y + 0.07, 0.034, w - 0.06, h - 0.04, { hex: 0xf0b98a });
+  b.at(x + 0.05, y + 0.4, 0, 0, () => addDisc(b, 0, 0, 0.036, 0.062, { hex: 0xfff1cf }, 18));
+  for (const [i, hex] of [0xd98668, 0x8f6f7c, 0x3f5f6a].entries()) {
+    const z = 0.038 + i * 0.002;
+    const top = y + 0.32 - i * 0.075;
+    const parts = 8;
+    const wide = w - 0.06;
+    for (let n = 0; n < parts; n += 1) {
+      const at = (k: number): [number, number] => [
+        x - wide / 2 + (k / parts) * wide,
+        top + Math.sin(k * 0.95 + i * 2.1) * 0.026,
+      ];
+      const [[x0, y0], [x1, y1]] = [at(n), at(n + 1)];
+      b.quad([x0, y + 0.07, z], [x1, y + 0.07, z], [x1, y1, z], [x0, y0, z], { hex });
+    }
+  }
+}
+
 /** The front door from inside, and what one takes off when one is through it. */
 function addHall(kit: RoomKit, kind: BedKind): void {
   const { b } = kit;
@@ -528,7 +663,7 @@ function addHall(kit: RoomKit, kind: BedKind): void {
   b.box(DOOR_X, 0.002, 0.52, 0.86, 0.018, 0.56, { hex: 0x6e5b41 });
   if (kind === 'bad') return;
   b.at(SKIN_M, 0, (ARCH.to + HALL_END) / 2, LOOKS.left, () => {
-    kit.poster(-0.03, 1.32, 'posterCofounder', 0.42);
+    addPrint(b, -0.03, 1.36);
   });
   if (kind !== 'good') return;
   // A runner from one door to the other.
@@ -563,7 +698,7 @@ function wallsOf(kit: RoomKit, kind: BedKind): Walls {
       across(HALL_END, LOOKS.out, SKIN_M, BATH_DOOR.from);
       across(HALL_END, LOOKS.out, BATH_DOOR.to, HALF);
       // On past the wall with the front door, as the floor does.
-      face(HALF, LOOKS.right, -APRON_M, HALL_END, wall);
+      face(HALF, LOOKS.right, -APRON_M, HALL_END, { hex: kind === 'bad' ? WALL : 0xc9d8c4 });
       face(SKIN_M, LOOKS.left, -APRON_M, ARCH.from, wall);
       face(SKIN_M, LOOKS.left, ARCH.to, HALL_END, wall);
       const bath: Paint = { hex: kind === 'bad' ? 0xe0d6c6 : 0xf1cdb6 };
@@ -653,6 +788,11 @@ export function buildFlat(kind: BedKind, origin: Origin, hour: Hour): Flat {
       else {
         kit.pendant(2.16, 1.8, height - 0.72, COLOURS.mustard);
         const globe: Paint = { hex: 0xfff0cd, glow: 1.15 };
+        // The kitchen is a room of its own under its own beam, with a string of lights along it.
+        const beam: Paint = { hex: TRIM };
+        b.box(KITCHEN_X, HEAD_M, HALL_END / 2, 0.12, height - HEAD_M, HALL_END, beam);
+        b.box(KITCHEN_X, 0, HALL_END - 0.05, 0.12, HEAD_M, 0.1, beam);
+        kit.bulbs([KITCHEN_X - 0.09, 2.6, 0.12], [KITCHEN_X - 0.09, 2.6, HALL_END - 0.1], 0.06);
         b.tin(DOOR_X, height - 0.17, 1.75, 0.09, 0.15, 0.13, globe, { sides: 12, under: globe });
       }
       layFloor(b, [0, -APRON_M, KITCHEN_X, ACROSS_Z], 1, boards);
@@ -682,11 +822,12 @@ export function buildFlat(kind: BedKind, origin: Origin, hour: Hour): Flat {
       lamp(-1.8, 2, 3.7, 0.95, 1.9),
       lamp(BED.x + BED.w / 2 + 0.26, 0.75, 0.24, 0.6, 0.9),
       lamp(-2.6, 1.1, DESK_Z + 0.6, 0.45, 0.8),
+      ...(kind === 'good' ? [lamp(READING[0] - 0.1, 1.45, READING[1], 0.6, 1.1)] : []),
       outside(BAY.x, 1),
     ],
     () => {
       walls.room();
-      addBay(kit, hour);
+      addBay(kit, kind, hour);
       addBed(kit, kind);
       addDesk(kit, kind);
       addMusic(kit, kind);
@@ -698,6 +839,9 @@ export function buildFlat(kind: BedKind, origin: Origin, hour: Hour): Flat {
         // Over the desk, out of the way of whoever looks at the window.
         kit.pendant(-2.5, DESK_Z - 0.12, height - 0.74, COLOURS.red);
         kit.plant(-0.3, 5.86, 1.15, 0xb7643f);
+        // Little lights over the bed, from corner to corner.
+        kit.bulbs([-HALF + 0.07, 2.3, 0.08], [-0.9, 2.3, 0.08], 0.2);
+        kit.bulbs([-HALF + 0.07, 2.3, 0.08], [-HALF + 0.07, 2.3, 2.9], 0.2);
       }
       if (kind === 'good') {
         const [rx, rz] = [-1.44, 3.62];

@@ -54,6 +54,33 @@ const SOUNDS = Object.freeze({
     air(0.2, 260, 520, 0.9, 0.05),
     air(1.35, 520, 230, 1.1, 0.05),
   ],
+  /** A knife through something and on to the board, and the same with less under it. */
+  chop: [air(0, 3400, 1500, 0.03, 0.05), wood(0.025, 510, 0.035, 0.2, 380)],
+  chopped: [
+    air(0, 3400, 1500, 0.03, 0.05),
+    wood(0.025, 560, 0.03, 0.18, 410),
+    wood(0.1, 760, 0.02, 0.07),
+  ],
+  /** A wooden spoon once round the pot. */
+  stir: [wood(0, 340, 0.05, 0.07, 300), air(0.03, 620, 980, 0.2, 0.05), wood(0.2, 390, 0.04, 0.05)],
+  /** Something wet goes into something hot. */
+  sizzle: [
+    air(0, 5200, 4200, 0.9, 0.05),
+    air(0.12, 3800, 5400, 0.7, 0.035),
+    air(0.5, 6100, 4600, 0.8, 0.025),
+  ],
+  /** The lid, lifted to see. */
+  lid: [bell(0, 1245, 0.12, 0.03), air(0.02, 900, 2100, 0.25, 0.05), wood(0.3, 620, 0.03, 0.09)],
+  /** Off the heat at the right moment, and at some other one. */
+  perfect: [bell(0, 784, 0.35, 0.05), bell(0.1, 988, 0.35, 0.05), bell(0.2, 1319, 0.8, 0.055)],
+  served: [wood(0, 480, 0.04, 0.12), bell(0.05, 784, 0.4, 0.04)],
+  bite: [wood(0, 900, 0.02, 0.06), wood(0.06, 240, 0.05, 0.1, 180)],
+  /** The needle goes down, or comes up. */
+  needle: [
+    wood(0, 190, 0.05, 0.12),
+    air(0.05, 1800, 2600, 0.16, 0.03),
+    wood(0.2, 1250, 0.012, 0.05),
+  ],
   /** Light on the ceiling. */
   morning: [bell(0, 784, 0.7, 0.04), bell(0.16, 1175, 1.1, 0.04)],
 });
