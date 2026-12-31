@@ -271,7 +271,7 @@ export const WEST_PLACES: readonly SouthPlace[] = Object.freeze([
     sign: 'streetcar',
     x: -3955.5,
     z: 5868.3,
-    stand: { x: -3987, z: 5874.2, headingRad: 1.75 },
+    stand: { x: -3987, z: 5886.5, headingRad: 2.08 },
   },
   {
     id: 'sf-zoo',
