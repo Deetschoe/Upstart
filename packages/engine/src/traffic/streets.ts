@@ -56,6 +56,15 @@ export interface StreetMap {
 
 const DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
+/** Slower than out on the way to the airport: it has bends, and streets that come in from the side. */
+const FREEWAY_MPS = 20;
+
+/** The lanes lie where those of any street that wide do. What is different is that nobody stops. */
+function freewayLanes(widthM: number): StreetLanes {
+  const each = widthM >= 6 ? 2 : 1;
+  return { each, widthM: widthM / each, speedMps: FREEWAY_MPS, isHighway: true };
+}
+
 /** Unpacks what `scripts/traffic/bake-lanes.mjs` wrote. See `encode` there for the format. */
 export function decodeStreets(text: string): StreetMap {
   let at = 0;
@@ -89,13 +98,14 @@ export function decodeStreets(text: string): StreetMap {
     const from = number();
     const to = number();
     const widthM = number() / 10;
-    const oneWay = number() === 1;
+    const flags = number();
     const points = list((): StreetPoint => {
       move();
       y += number();
       return { x: x / 10, z: z / 10, y: y / 20 };
     });
-    return { from, to, widthM, oneWay, points };
+    const street = { from, to, widthM, oneWay: flags % 2 === 1, points };
+    return flags < 2 ? street : { ...street, lanes: freewayLanes(widthM) };
   });
   return { junctions, streets };
 }

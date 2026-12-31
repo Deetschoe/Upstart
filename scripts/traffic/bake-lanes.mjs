@@ -35,6 +35,10 @@ const TILES = join(ROOT, 'pipeline/out/mission16th/bake/tiles');
 const MISSION_BOX = { minX: -498, maxX: 248, minZ: 1252, maxZ: 1998 };
 /** Two junctions closer than this are the two halves of one, where a road has a middle strip. */
 const JOIN_M = 15;
+/** As near as this to a freeway of the map, and as nearly along it, and for this much of its length. */
+const FREEWAY_M = 4;
+const FREEWAY_COS = 0.95;
+const FREEWAY_SHARE = 0.85;
 /** The two carriageways of a freeway are no further apart than this. */
 const HALVES_M = 40;
 /** So are two with less than this between their stop lines: a bus waiting there blocks both. */
@@ -393,7 +397,7 @@ function encode({ nodes, edges }) {
   text += letters(edges.length);
   for (const edge of edges) {
     text += letters(edge.a) + letters(edge.b) + letters(Math.round(edge.width * 10));
-    text += letters(edge.oneWay ? 1 : 0) + letters(edge.points.length);
+    text += letters((edge.oneWay ? 1 : 0) + (edge.isFreeway ? 2 : 0)) + letters(edge.points.length);
     for (const point of edge.points) {
       to(point);
       const up = Math.round(point.y * 20);
@@ -698,7 +702,41 @@ function stretches(points, isHere) {
   return runs.filter(({ points: line }) => line.length > 1);
 }
 
-/** The model's streets and those laid round it, as one: a car leaves the one by the other. */
+/**
+ * Whether a one-way street is a freeway of the map, from what the map calls the line under it. Only
+ * south of the model: north of there the freeways are on columns, and have a flow of their own.
+ */
+function freewaysOf(ways, toWorld, fromZ) {
+  const lines = ways
+    .filter(({ kind }) => kind === 'freeway')
+    .map(({ points }) => points.map(toWorld));
+  const isBeside = (x, z, dx, dz) =>
+    lines.some((line) =>
+      line.slice(1).some((b, n) => {
+        const a = line[n];
+        const [ux, uz] = [b.x - a.x, b.z - a.z];
+        const long = Math.hypot(ux, uz) || 1;
+        const share = Math.min(1, Math.max(0, ((x - a.x) * ux + (z - a.z) * uz) / long ** 2));
+        const away = Math.hypot(a.x + ux * share - x, a.z + uz * share - z);
+        return away < FREEWAY_M && (ux * dx + uz * dz) / long > FREEWAY_COS;
+      }),
+    );
+  return ({ oneWay, points }) => {
+    if (!oneWay || points.some(({ z }) => z < fromZ)) return false;
+    let [on, all] = [0, 0];
+    points.slice(1).forEach((b, n) => {
+      const a = points[n];
+      const long = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      for (let s = 0; s < long; s += 10) {
+        const [x, z] = [a.x + ((b.x - a.x) * s) / long, a.z + ((b.z - a.z) * s) / long];
+        all += 1;
+        if (isBeside(x, z, (b.x - a.x) / long, (b.z - a.z) / long)) on += 1;
+      }
+    });
+    return on / all > FREEWAY_SHARE;
+  };
+}
+
 /**
  * A freeway is two roads here, one each way, and past the foot of the city it is one again, see
  * `airport/routes.ts`. Its halves have to meet there, or each would be a road to nowhere, which
@@ -718,6 +756,7 @@ function meetings(spots, pieces, footZ) {
   });
 }
 
+/** The model's streets and those laid round it, as one: a car leaves the one by the other. */
 async function whole() {
   await withCity(async ({ source, transform, load }) => {
     const { drivenWidthM } = await load('world/sf-streets.ts');
@@ -725,7 +764,7 @@ async function whole() {
     const { FOOT_Z, MODEL_BOX, isInBox, isOuter } = await load('outer/ground.ts');
     const { wholeGround } = await load('outer/whole-ground.ts');
     const { decodeSfGround } = await load('world/sf-ground.ts');
-    const { plan, frame } = await readOuter(load);
+    const { source: outer, plan, frame } = await readOuter(load);
     const bytesOf = async (path) => new Uint8Array(await readFile(path)).buffer;
     const ground = await wholeGround(
       await decodeSfGround(await bytesOf(join(ROOT, 'content/sf/ground.bin'))),
@@ -872,6 +911,10 @@ async function whole() {
       );
       edge.points = thin(points, 0.25, 0.14);
     }
+    const isFreeway = freewaysOf(outer.ways, frame.toWorld, MODEL_BOX.maxZ);
+    for (const edge of graph.edges) edge.isFreeway = isFreeway(edge);
+    const found = graph.edges.filter((edge) => edge.isFreeway).length;
+    console.log(`whole: ${found} streets are freeways`);
     await write('whole', { file: join(OUTER, 'lanes.txt'), wrap: (text) => text }, graph);
   });
 }

@@ -556,7 +556,8 @@ OpenStreetMap) and `traffic/lanes-city.ts` (from the plan the city's streets are
 one for the world on screen is loaded. The streets round the model are in `content/sf/outer/lanes.txt` with
 the model's own, joined into one net, and take its place when the city's outer files are there. `traffic/lanes-city.test.ts` holds the lanes against `city.bin`
 itself: at least 99.5% of their length on drawn tar for the whole width of a car, none of it in a
-house, and every junction reachable. It fails when one script is run without the other.
+house, and every junction reachable. It fails when one script is run without the other. South of the model the freeways lie on
+the ground and cross streets there; `lanes.txt` marks them, and nobody on one stops: whoever comes in from the side waits.
 
 ### The rest of the city
 

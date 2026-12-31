@@ -185,6 +185,23 @@ describe('the streets of San Francisco', () => {
     expect(reached).toBeGreaterThan(0.99 * all);
   });
 
+  it('keeps the freeways of the south moving: no light and no stop, but where two of them cross', () => {
+    const whole = decodeStreets(readFileSync(WHOLE, 'utf8'));
+    const graph = createLaneGraph(whole);
+    const isUs101 = ({ points }: (typeof whole.streets)[number]): boolean =>
+      points.every(({ x, z }) => x > 1000 && z > 5300);
+    const lanes = graph.lanes.filter((lane) => lane.isHighway);
+    const long = lanes.reduce((sum, { lengthM }) => sum + lengthM, 0);
+    // The 101 down to the county line and the 280 to Daly City, both ways, two lanes each.
+    expect(long).toBeGreaterThan(40_000);
+    const waits = lanes.filter(({ control }) => control !== 'free');
+    expect(waits.length).toBeLessThan(0.3 * lanes.length);
+    // Past the hospital curve the 101 meets nothing but streets and ramps.
+    const south = lanes.filter(({ street }) => isUs101(whole.streets[street]!));
+    expect(south.length).toBeGreaterThan(10);
+    expect(south.filter(({ control }) => control !== 'free')).toHaveLength(0);
+  });
+
   it('lets every lane go on to another', () => {
     const graph = createLaneGraph(map);
     expect(graph.lanes.filter((lane) => graph.turnsFrom(lane).length === 0)).toHaveLength(0);

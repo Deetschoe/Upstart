@@ -463,11 +463,22 @@ function areHalvesOfOne(map: StreetMap, arms: readonly Arm[]): boolean {
   );
 }
 
-/** A highway goes first. Nobody on it stops, and what meets it waits for a gap. */
+/** Two roads this far from one line cross, and do not only come together. */
+const CROSSING_COS = 0.6;
+
+/**
+ * A highway goes first. Nobody on it stops, and what meets it waits for a gap. Where one crosses
+ * another that would leave nobody to wait, and they do as streets do.
+ */
 function giveWay(map: StreetMap, arms: readonly Arm[], rule: Rule): Rule {
   const isHighway = (arm: Arm): boolean => map.streets[arm.street]?.lanes?.isHighway === true;
   if (areHalvesOfOne(map, arms)) return { signal: false, control: new Map(), phase: new Map() };
-  if (!arms.some(isHighway)) return rule;
+  const highways = arms.filter(isHighway);
+  if (highways.length === 0) return rule;
+  const doCross = highways.some((a) =>
+    highways.some((b) => Math.abs(a.x * b.x + a.z * b.z) < CROSSING_COS),
+  );
+  if (doCross) return rule;
   const control = new Map(
     arms.map((arm): [number, Control] => [arm.street, isHighway(arm) ? 'free' : 'yield']),
   );
