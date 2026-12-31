@@ -19,6 +19,8 @@ import {
   type Station,
 } from './plan.js';
 import { BARREL, NOSES } from './noses.js';
+import { VISTA, toWorld, vistaAt, vistaY } from './bay-line.js';
+import { ENDS, STANDING } from './lookout.js';
 
 const CELL_M = 48;
 /** Of a parapet, thicker outwards than it is drawn, so that nobody is through it in one step. */
@@ -100,6 +102,39 @@ function columnsOf(road: Road, add: Add): void {
   }
 }
 
+/** On the lookout of the island: its two ends, which no road has a wall for, and what stands there. */
+function lookoutOf(add: Add): void {
+  const spot = (x: number, z: number): Corner => {
+    const at = toWorld(x, z);
+    return [at.x, at.z];
+  };
+  const { innerM, outerM, from } = VISTA;
+  for (const step of ENDS) {
+    const y = vistaY(step);
+    // Outwards from the lookout, and in two halves, for none may be longer than `LONGEST_M`.
+    const beyond = step === from ? 1 : -1;
+    const midM = (innerM + outerM) / 2;
+    for (const [a, b] of [
+      [innerM, midM],
+      [midM, outerM],
+    ] as const) {
+      // prettier-ignore
+      const thick = (radiusM: number): number => (beyond * THICK_M) / (radiusM * (Math.PI / 36));
+      const corner = (radiusM: number, isOut: boolean): Corner => {
+        const at = vistaAt(radiusM, step + (isOut ? thick(radiusM) : 0));
+        return spot(at.x, at.z);
+      };
+      add([corner(a, false), corner(b, false), corner(b, true), corner(a, true)], y + PARAPET.highM, y - 0.6, y + PARAPET.highM + CLEAR_M); // prettier-ignore
+    }
+  }
+  for (const { x, y, z, yawRad, wideM, deepM, highM } of STANDING) {
+    const [sin, cos] = [Math.sin(yawRad), Math.cos(yawRad)];
+    const corner = (w: number, d: number): Corner =>
+      spot(x + w * wideM * cos + d * deepM * sin, z - w * wideM * sin + d * deepM * cos);
+    add([corner(-0.5, -0.5), corner(0.5, -0.5), corner(0.5, 0.5), corner(-0.5, 0.5)], y + highM, y - 0.6, y + highM + CLEAR_M); // prettier-ignore
+  }
+}
+
 let squares: Map<number, Solid[]> | null = null;
 const keyOf = (cx: number, cz: number): number => (cx + 512) * 4096 + cz + 512;
 
@@ -121,6 +156,7 @@ function sorted(): Map<number, Solid[]> {
     wallsOf(road, add);
     columnsOf(road, add);
   }
+  lookoutOf(add);
   for (const { road, at, u } of NOSES) {
     const back = placeOn(road, at.s - BARREL.count * BARREL.everyM - 0.4);
     const { halfM, highM } = BARREL;

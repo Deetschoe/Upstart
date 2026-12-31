@@ -85,7 +85,12 @@ function middle(b: PlaceBuilder): void {
 
 /** On the island the ropes end in the rock, and the upper deck goes on to its first bend. */
 function island(b: PlaceBuilder): void {
-  cheeks(b, FAR_HOLD, 0, 69, BLOCK_M * 2);
+  // No higher than the parapet, so that they leave the lookout its view, but for what holds a rope.
+  cheeks(b, FAR_HOLD, 0, upperAt(FAR_HOLD) + 0.9, BLOCK_M * 2);
+  for (const z of [-HALF - 1.6, HALF + 1.6]) {
+    b.box(FAR_HOLD, upperAt(FAR_HOLD) + 0.9, z, 7, 1.4, 2.6, STONE);
+    b.box(FAR_HOLD, upperAt(FAR_HOLD) + 2.3, z, 4, 1.3, 2.2, STONE);
+  }
   for (const side of [-1, 1]) {
     const z = side * (HALF + 3.3);
     strut(b, [LOOP.x, 30, z], [LOOP.x, upperAt(LOOP.x) - 2, z], 2.2, STONE);

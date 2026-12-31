@@ -16,7 +16,7 @@ import { Group, Mesh } from 'three';
 import type { MaterialRegistry } from '../render/materials.js';
 import { OUTER_BOX } from '../outer/ground.js';
 import type { SkyState } from '../render/sky-state.js';
-import { isBayBridgeNear } from '../freeway/over-bay.js';
+import { isBayBridgeNear, isIslandNear } from '../freeway/over-bay.js';
 
 import { drawBayBridge, drawBridges, drawDowntown, drawFarTowns, drawMast } from './far-places.js';
 import { FAR_UNIFORMS } from './far-shader.js';
@@ -53,6 +53,9 @@ const ISLANDS = Object.freeze([
   { minX: 3950, maxX: 5450, minZ: -6100, maxZ: -3000 }, // Yerba Buena and Treasure Island
   { minX: -700, maxX: 100, minZ: -5700, maxZ: -4950 }, // Alcatraz
 ]);
+
+/** Of the first, as far as the hill of `../freeway/island.ts` goes. The town beyond it stays. */
+const YERBA_BUENA = Object.freeze({ minX: 3950, maxX: 5450, minZ: -4150, maxZ: -3000 });
 
 /** Open water west of Treasure Island, which the coarse hills run its beach out into. */
 const OPEN_WATER = Object.freeze({ minX: 2900, maxX: 3950, minZ: -6700, maxZ: -3600 });
@@ -192,6 +195,8 @@ export function drawFarLand(): {
   readonly near: FarShape;
   /** So much of `near` is always drawn, and the rest where the Bay Bridge has no model. */
   readonly withoutBridge: number;
+  /** And so much of it where the island has none either. */
+  readonly withIsland: number;
 } {
   const behind = new FarShape();
   const fog = new FarShape();
@@ -208,6 +213,7 @@ export function drawFarLand(): {
 
   const { corners, triangles, lamps } = readRelief();
   const placed = [new Map<number, number>(), new Map<number, number>()] as const;
+  const island: number[] = [];
   for (let t = 0; t < triangles.length; t += 3) {
     const at = [0, 1, 2].map((n) => {
       const i = (triangles[t + n] ?? 0) * 3;
@@ -234,7 +240,8 @@ export function drawFarLand(): {
       }
       return index;
     });
-    shape.tri(a ?? 0, b ?? 0, c ?? 0);
+    if (isIn(YERBA_BUENA, x, z)) island.push(a ?? 0, b ?? 0, c ?? 0);
+    else shape.tri(a ?? 0, b ?? 0, c ?? 0);
   }
   for (let i = 0; i < lamps.length; i += 3) {
     const tint = i % 5 === 0 ? 0xfff0d0 : i % 4 === 0 ? 0xffb066 : 0xffcf8c;
@@ -250,13 +257,15 @@ export function drawFarLand(): {
   drawBridges(near);
   drawMast(near);
   const withoutBridge = near.triangles * 3;
+  for (let n = 0; n < island.length; n += 3) near.tri(island[n] ?? 0, island[n + 1] ?? 0, island[n + 2] ?? 0); // prettier-ignore
+  const withIsland = near.triangles * 3;
   drawBayBridge(near);
-  return { behind, fog, near, withoutBridge };
+  return { behind, fog, near, withoutBridge, withIsland };
 }
 
 export function createFarLand(options: { readonly materials: MaterialRegistry }): FarLand {
   const { materials } = options;
-  const { behind, fog, near, withoutBridge } = drawFarLand();
+  const { behind, fog, near, withoutBridge, withIsland } = drawFarLand();
   const object = new Group();
   object.name = 'far-land';
 
@@ -273,7 +282,8 @@ export function createFarLand(options: { readonly materials: MaterialRegistry })
   front.name = 'far-land-bridges';
   front.onBeforeRender = (_renderer, _scene, camera): void => {
     const [, , , , , , , , , , , , x = 0, , z = 0] = camera.matrixWorld.elements;
-    front.geometry.setDrawRange(0, isBayBridgeNear(x, z) ? withoutBridge : Infinity);
+    const some = isIslandNear(x, z) ? withoutBridge : withIsland;
+    front.geometry.setDrawRange(0, isBayBridgeNear(x, z) ? some : Infinity);
   };
   const meshes = [back, sheets, front];
   meshes.forEach((mesh, n) => {

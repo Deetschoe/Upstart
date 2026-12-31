@@ -9,6 +9,8 @@ import type { Light } from 'three';
 
 import { levelAsked, reportCarHeight } from '../freeway/aloft.js';
 import { BOX, askDeck, floorAt } from '../freeway/plan.js';
+import { islandAt } from '../freeway/island.js';
+import { lookoutAt } from '../freeway/lookout.js';
 import { freewaySolids } from '../freeway/solids.js';
 import type { NearFreeway, Now } from '../freeway/near-freeway.js';
 import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
@@ -102,8 +104,12 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
   }
   const isOut = (x: number, z: number): boolean =>
     x < BOX.minX || x > BOX.maxX || z < BOX.minZ || z > BOX.maxZ;
-  const deckAt = (x: number, z: number): number | null =>
-    isOut(x, z) ? null : (floorAt(x, z, heightOf(x, z), deck)?.y ?? null);
+  const deckAt = (x: number, z: number): number | null => {
+    if (isOut(x, z)) return null;
+    // Nobody is under a road that lies on the island.
+    const y = Math.max(heightOf(x, z), lookoutAt(x, z) ?? islandAt(x, z) ?? -Infinity);
+    return floorAt(x, z, y, deck)?.y ?? null;
+  };
 
   return {
     id: 'freeway',
@@ -136,8 +142,11 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
       }
       if (isCity) near.step(nowOf(frame), until);
     },
-    landAt: deckAt,
-    surfaceAt: (x, z) => (deckAt(x, z) === null ? null : 'freeway'),
+    landAt: (x, z) => deckAt(x, z) ?? islandAt(x, z),
+    surfaceAt(x, z) {
+      if (deckAt(x, z) !== null) return 'freeway';
+      return islandAt(x, z) === null ? null : 'yard';
+    },
     collectBlockers(x, z, radiusM, out): void {
       if (isOut(x, z)) return;
       const y = heightOf(x, z);

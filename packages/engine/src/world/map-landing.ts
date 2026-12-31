@@ -1,5 +1,6 @@
 /** Where somebody comes down who asked the map to be at one of its places. */
 
+import { bayLanding } from '../freeway/bay-landing.js';
 import { beside, STAND_M } from '../places/doors.js';
 import type { MapPin } from '../ui/map-pins.js';
 import { findDoorLanding, findLanding, type Landing, type LandingGround } from './sf-landing.js';
@@ -21,6 +22,9 @@ export function landingFor(
       ? findLanding(ground, ready.x, ready.z, stand === undefined ? undefined : { x, z })
       : { x: ready.x, z: ready.z, headingRad: ready.headingRad };
   }
+  // Out there is one place to stand, and decks high over the water all round it.
+  const onIsland = bayLanding(x, z, ground.isBlocked);
+  if (onIsland !== null) return onIsland;
   // Beside a friend, and looking at them.
   if (pin.kind === 'friend') return findLanding(ground, x, z, { x, z });
   if (headingRad === undefined) return findLanding(ground, x, z);

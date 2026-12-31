@@ -3,7 +3,7 @@
  * hollow for the loop, the way in from the bridge and the view from the lookout.
  *
  * It is a net of squares in metres of the bridge (`./bay-line.ts`). What is drawn
- * (`../sights/island-hill.ts`) and what is stood on both read the same one, so nobody wades in it.
+ * (`../sights/yerba-buena.ts`) and what is stood on both read the same one, so nobody wades in it.
  */
 
 import { BRIDGE, LOOP, VISTA, loopAt, lowerAt, toBridge, vistaAt, vistaY } from './bay-line.js';
@@ -13,15 +13,22 @@ import { BAY } from './plan.js';
 export const TUNNEL = Object.freeze({
   mouthX: 2440,
   endX: 2458,
+  /** Behind its front the hill closes over it from here on. */
+  roofX: 2446,
   halfM: 12,
   /** As high as the road that passes it. */
   y: loopAt(BAY.loop.longM / 2),
 });
 
 const xs = [1990, 2020, 2050, 2100, 2150, 2200, 2250, 2300, 2350, 2400, 2450, 2500, 2550, 2600, 2650, 2700, 2750, 2800, 2900, 3000, 3150]; // prettier-ignore
-const zs = [-700, -600, -500, -400, -300, -250, -200, -150, -100, -50, 0, 50, 100, 150, 200, 250, 300, 350, 400, 460]; // prettier-ignore
+const zs = [-1040, -960, -870, -780, -700, -600, -500, -400, -300, -250, -200, -150, -100, -50, 0, 50, 100, 150, 200, 250, 300, 350, 400, 460]; // prettier-ignore
 /** Over the bay, a row for every one of `zs` and a number for every one of `xs`. */
 const HILL = [
+  // The flat neck of land over to Treasure Island, which itself is drawn by `../bay/far-land.ts`.
+  [-4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4],
+  [-4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -2, 2, 3, 3, 3, 3, 3, 3, 3, -3, -4],
+  [-4, -4, -4, -4, -4, -4, -4, -4, -3, 0, 2, 3, 3, 3, 3, 3, 3, 2, 0, -4, -4],
+  [-4, -4, -4, -4, -3, 1, 3, 3, 3, 3, 3, 3, 3, 3, 1, -2, -4, -4, -4, -4, -4],
   [-4, -4, -3, 3, 5, 6, 6, 5, 4, 3, 2, 0, -3, -4, -4, -4, -4, -4, -4, -4, -4],
   [-4, -3, 1, 9, 16, 17, 14, 11, 8, 5, 2, 0, -3, -4, -4, -4, -4, -4, -4, -4, -4],
   [-4, -1, 6, 24, 39, 41, 38, 32, 20, 6, 0, -3, -4, -4, -4, -4, -4, -4, -4, -4, -4],
@@ -95,13 +102,13 @@ function* beds(): Generator<Bed> {
   for (let step = VISTA.to; step <= VISTA.from; step += 1) {
     yield { ...vistaAt(midM, step), y: vistaY(step), half: VISTA.outerM - midM, is: 'lookout' };
   }
-  for (let x = LOOP.midX + 60; x < TUNNEL.endX - 2; x += 5) {
+  for (let x = LOOP.midX + 60; x < TUNNEL.mouthX - 8; x += 5) {
     yield { x, z: 0, y: TUNNEL.y, half: TUNNEL.halfM, is: 'tunnel' };
   }
 }
 
 /** How much a place lies in the view from the lookout, over the city and out to the Golden Gate. */
-function viewAt(x: number, z: number): number {
+export function viewAt(x: number, z: number): number {
   const turn = (Math.atan2(LOOP.x - x, VISTA.z - z) * 180) / Math.PI;
   const ease = (t: number): number => Math.min(1, Math.max(0, t));
   return ease((turn + 8) / 26) * ease((160 - turn) / 26);
@@ -111,14 +118,28 @@ function heightAt(roads: readonly Bed[], x: number, z: number): number {
   let least = reliefAt(x, z);
   const isInside = Math.hypot(x - LOOP.midX, z) < LOOP.radiusM;
   const view = viewAt(x, z);
+  let beside = Infinity;
   for (const { x: bx, z: bz, y, half, is } of roads) {
     const out = Math.max(0, Math.hypot(x - bx, z - bz) - half - VERGE_M);
-    if (out > REACH_M || (is === 'tunnel' && x > TUNNEL.endX - 3)) continue;
-    const slope = isInside ? GARDEN : is === 'lookout' ? CUT + (LOOKING - CUT) * view : CUT;
-    least = Math.min(least, y - BELOW_M + slope * (slope < 0 ? Math.min(out, VIEW_M) : out));
+    if (out > REACH_M || (is === 'tunnel' && x >= TUNNEL.roofX)) continue;
+    // Level under all of the lookout, and only beyond its rail down into the view.
+    if (is === 'lookout') beside = Math.min(beside, out);
+    else least = Math.min(least, y - BELOW_M + (isInside ? GARDEN : CUT) * out);
   }
-  return least;
+  if (beside < REACH_M) {
+    const slope = isInside ? GARDEN : CUT + (LOOKING - CUT) * view;
+    const out = slope < 0 ? Math.min(beside, VIEW_M) : beside;
+    least = Math.min(least, vistaY(0) - BELOW_M + slope * out);
+  }
+  return x < TUNNEL.roofX ? least : Math.max(least, overTunnel(x, z));
 }
+
+/** So high over the road the hill is laid on top of the bore, and falls off from there. */
+const ROOF_M = 16.5;
+const overTunnel = (x: number, z: number): number =>
+  TUNNEL.y +
+  ROOF_M -
+  0.5 * Math.hypot(Math.max(0, Math.abs(z) - 17), Math.max(0, x - TUNNEL.endX - 14));
 
 /** Numbers from one to the other, the second as well. */
 const steps = (from: number, to: number, by: number): number[] =>
@@ -127,16 +148,28 @@ const steps = (from: number, to: number, by: number): number[] =>
 /** The lines of the net: close together round the loop, and wide apart on the rest of the hill. */
 export const NET = Object.freeze({
   xs: Object.freeze([1990, 2020, 2050, 2080, 2110, 2135, 2160, 2180, ...steps(2194, 2458, 6), 2470, 2485, 2505, 2530, 2560, 2600, 2650, 2700, 2760, 2830, 2910, 3000, 3150]), // prettier-ignore
-  zs: Object.freeze([-700, -620, -550, -490, -430, -370, -320, -275, -235, -200, -170, -145, -125, ...steps(-108, 90, 6), 105, 125, 150, 180, 215, 255, 300, 350, 400, 460]), // prettier-ignore
+  zs: Object.freeze([-1040, -960, -870, -780, -700, -620, -550, -490, -430, -370, -320, -275, -235, -200, -170, -145, -125, ...steps(-108, 90, 6), 105, 125, 150, 180, 215, 255, 300, 350, 400, 460]), // prettier-ignore
 });
 
 let net: Float32Array | null = null;
-/** Heights of all corners, row after row of the ones with the same `z`. Laid once. */
-export function hillNet(): Float32Array {
+/** Lays the hill a few rows at a time, for whoever has a frame to keep. */
+export function* layHill(): Generator<void, Float32Array, void> {
   if (net !== null) return net;
   const roads = [...beds()];
-  net = Float32Array.from(NET.zs.flatMap((z) => NET.xs.map((x) => heightAt(roads, x, z))));
+  const laid = new Float32Array(NET.xs.length * NET.zs.length);
+  for (const [k, z] of NET.zs.entries()) {
+    NET.xs.forEach((x, i) => (laid[k * NET.xs.length + i] = heightAt(roads, x, z)));
+    if (k % 5 === 4) yield;
+  }
+  net ??= laid;
   return net;
+}
+/** Heights of all corners, row after row of the ones with the same `z`. Laid once. */
+export function hillNet(): Float32Array {
+  const work = layHill();
+  let piece = work.next();
+  while (piece.done !== true) piece = work.next();
+  return piece.value;
 }
 
 const FAR_X = NET.xs.at(-1) ?? 0;
@@ -145,7 +178,7 @@ const FAR_Z = NET.zs.at(-1) ?? 0;
 /** The ground of the island at a place in metres of the bridge, or `null` where there is water. */
 export function hillAt(x: number, z: number): number | null {
   if (x < (NET.xs[0] ?? 0) || x > FAR_X || z < (NET.zs[0] ?? 0) || z > FAR_Z) return null;
-  const heights = hillNet();
+  const heights = net ?? hillNet();
   const wide = NET.xs.length;
   const [i, u] = between(NET.xs, x);
   const [k, v] = between(NET.zs, z);
