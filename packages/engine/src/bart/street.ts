@@ -201,7 +201,7 @@ function canopy(way: Way): void {
   const [a, b, c, d] = ring(0.2);
   const [e, f, g, k] = ring(0);
   way.steel.quad(d, c, b, a, 0x9fb4bf);
-  way.steel.quad(e, f, g, k, 0xe9ecec, 0.5);
+  way.steel.quad(e, f, g, k, 0xe9ecec, 0.22);
   for (const [p, q, r, s] of [[e, f, b, a], [f, g, c, b], [g, k, d, c], [k, e, a, d]] as const) way.steel.quad(s, r, q, p, BLUE); // prettier-ignore
   // Bars down the sides, for the glass that is always being cleaned.
   for (const side of [-1, 1]) {
@@ -272,7 +272,7 @@ function house(way: Way, look: Palette, ahead: number, lean: number): void {
       else way.steel.quad(d, c, b, a, hex, by);
     };
     quad(at(s0, false, 0.22), at(s1, false, 0.22), at(s1, true, 0.22), at(s0, true, 0.22), 0xd6dcda, 0.1); // prettier-ignore
-    quad(at(s0, true, 0), at(s1, true, 0), at(s1, false, 0), at(s0, false, 0), 0xf0f2ea, 0.5);
+    quad(at(s0, true, 0), at(s1, true, 0), at(s1, false, 0), at(s0, false, 0), 0xf0f2ea, 0.25);
     quad(at(s0, false, 0), at(s0, false, 0.22), at(s0, true, 0.22), at(s0, true, 0), accent);
     quad(at(s0, true, 0), at(s0, true, 0.22), at(s1, true, 0.22), at(s1, true, 0), concrete);
     quad(at(s1, true, 0), at(s1, true, 0.22), at(s1, false, 0.22), at(s1, false, 0), concrete);
