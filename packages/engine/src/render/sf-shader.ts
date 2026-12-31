@@ -649,7 +649,10 @@ const DISTANT_GROUND_COLOUR = /* glsl */ `
     float air = 0.6;
     float lit = 0.04;
     float dim = 0.6;
-    if (vSurfaceB.x > 19.5) {
+    if (vSurfaceB.x > 28.5 && vSurfaceB.x < 29.5) {
+      // A lake, as blue as it is from its shore.
+      diffuseColor.rgb = SF_WATER * (0.9 + 0.25 * broad);
+    } else if (vSurfaceB.x > 19.5) {
       diffuseColor.rgb *= 0.88 + 0.24 * broad;
     } else if (vSurfaceB.x < 8.5) {
       if (vSurfaceB.x < 6.5) diffuseColor.rgb = CITY_TAR * (0.9 + 0.26 * broad);

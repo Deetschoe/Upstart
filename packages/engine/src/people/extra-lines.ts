@@ -122,6 +122,24 @@ const PLACE: Readonly<Record<ExtraPlace, Lines>> = Object.freeze({
     'You cannot stand here. I cannot stand here either, but I am paid.',
     'That one ticks. We are told it is a toothbrush.',
   ],
+  merced: [
+    'Four and a half miles round. I am on mile one. Since nine.',
+    'You hear popping? Police shooting range. The ducks have stopped flinching.',
+    'It used to touch the sea. They drifted apart.',
+    'I run here because the fog hides my form.',
+  ],
+  angler: [
+    'Sixty years I fish here. The fish and I are on first names.',
+    'Shh. They can hear rent prices.',
+    'My wife thinks I am at the dentist. Forty teeth, she thinks I have.',
+    'Yesterday I caught one THIS big. It was a boot, but this big.',
+  ],
+  funston: [
+    'That is my dog. So is that one. The other nine are work.',
+    'They run off the cliff on purpose. With paperwork.',
+    'He fetches. He does not return. It is a business model.',
+    'Hold on to your hat. That one down there was mine.',
+  ],
   creek: [
     'He lives on a boat. His rent goes up with the tide.',
     'I fell in once. I glowed until Thursday.',

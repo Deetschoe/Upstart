@@ -1,0 +1,57 @@
+/**
+ * The places of the south-west, each fetched, built and taken down as the squares of downtown are,
+ * and the people of all of them, who are one draw.
+ */
+
+import { createFolk, type Folk } from '../park/folk.js';
+import type { WorldHost } from '../runtime/world-layer.js';
+import { nearSquares, type NearSquares, type Square } from '../squares/near-squares.js';
+import { merced } from './merced.js';
+import { WEST_POSTS, WEST_TRAILS } from './people.js';
+import { DOCK } from './west-plan.js';
+
+export const WEST: readonly Square[] = Object.freeze([
+  { name: 'merced-dock', note: 'the dock and boats of Lake Merced', x: -6930, z: DOCK.z, seenM: 420, landY: 1, build: merced },
+]); // prettier-ignore
+
+export function nearWest(host: WorldHost, moveTo: Parameters<typeof nearSquares>[1]): NearSquares {
+  const near = nearSquares(host, moveTo, WEST);
+  const coming = createFolk(host, WEST_POSTS, WEST_TRAILS, () => false, 'west-folk');
+  let folk: Folk | null = null;
+  return {
+    lookRound: near.lookRound,
+    build(untilMs): void {
+      near.build(untilMs);
+      while (folk === null && performance.now() < untilMs) {
+        const piece = coming.next();
+        if (piece.done !== true) continue;
+        folk = piece.value;
+        const { mesh } = folk.puppets;
+        host.budget.addMergedStatic(mesh.name, mesh, 'the people of the south-west');
+      }
+    },
+    light: near.light,
+    collectBlockers(x, y, z, radiusM, out): void {
+      near.collectBlockers(x, y, z, radiusM, out);
+      folk?.collectBlockers(x, z, radiusM, out);
+    },
+    get inSeat() {
+      return near.inSeat;
+    },
+    landAt: near.landAt,
+    step(now): void {
+      near.step(now);
+      // Whoever is given a place before its ground is there would stand at the height of the sea.
+      if (host.groundAt(now.x, now.z) > 0.3) folk?.step(now);
+    },
+    offer: near.offer,
+    leave: near.leave,
+    dispose(): void {
+      near.dispose();
+      if (folk === null) return;
+      host.budget.remove(folk.puppets.mesh.name);
+      folk.dispose();
+      folk = null;
+    },
+  };
+}

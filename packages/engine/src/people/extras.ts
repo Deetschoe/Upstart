@@ -28,7 +28,10 @@ export type ExtraPlace =
   | 'arena'
   | 'creek'
   | 'airport'
-  | 'ramp';
+  | 'ramp'
+  | 'merced'
+  | 'angler'
+  | 'funston';
 
 export type ExtraDoing =
   | 'walk'

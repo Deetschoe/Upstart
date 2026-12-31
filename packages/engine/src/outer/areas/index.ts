@@ -20,6 +20,7 @@ import { PIER } from './pier.js';
 import { QUARTERS } from './quarters.js';
 import { SOUTH } from './south.js';
 import { STATION_YARDS } from './stations.js';
+import { WEST } from './west.js';
 
 export const AREAS: Readonly<Record<string, OuterArea>> = Object.freeze({
   pier: PIER,
@@ -31,6 +32,7 @@ export const AREAS: Readonly<Record<string, OuterArea>> = Object.freeze({
   grove: GROVE,
   quarters: QUARTERS,
   stations: STATION_YARDS,
+  west: WEST,
 });
 
 export function isInside(corners: Corners, x: number, z: number): boolean {

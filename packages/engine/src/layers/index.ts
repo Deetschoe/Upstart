@@ -28,6 +28,7 @@ import { createSquaresLayer } from './squares-layer.js';
 import { createStreetLifeLayer } from './street-life-layer.js';
 import { createTrafficLayer } from './traffic-layer.js';
 import { createValenciaLayer } from './valencia-layer.js';
+import { createWestLayer } from './west-layer.js';
 
 /** In the order they are asked. Somebody in front of you comes before the door behind them. */
 export const WORLD_LAYERS: readonly WorldLayerFactory[] = Object.freeze([
@@ -49,6 +50,7 @@ export const WORLD_LAYERS: readonly WorldLayerFactory[] = Object.freeze([
   createSquaresLayer,
   createChinatownLayer,
   createSouthLayer,
+  createWestLayer,
   createGreensLayer,
   createAirportLayer,
   createAlamoLayer,

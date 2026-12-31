@@ -75,6 +75,7 @@ function bench() {
       meshes.set(name, mesh);
       return mesh;
     },
+    bring: () => undefined,
   };
   return { at, heard, host, meshes, purse, tools };
 }

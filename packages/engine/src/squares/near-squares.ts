@@ -38,6 +38,8 @@ export interface SquareTools {
   moveTo(x: number, z: number, headingRad: number, y: number): void;
   /** A second mesh, for what moves or blinks. It is lit, and taken down, with the square. */
   hang(name: string, note: string, built: Built): Mesh;
+  /** A mesh that is made already, with paint of its own. It is taken down with the square too. */
+  bring(mesh: Mesh, note: string): void;
 }
 
 /** What a square does that has a floor of its own, high over the streets. */
@@ -148,7 +150,10 @@ export function nearSquares(
       hung.push({ mesh, note, light });
       return mesh;
     };
-    const life = (yield* square.build(site, { host, moveTo, hang })) ?? null;
+    const bring: SquareTools['bring'] = (mesh, note) => {
+      hung.push({ mesh, note, light: () => undefined });
+    };
+    const life = (yield* square.build(site, { host, moveTo, hang, bring })) ?? null;
     const { mesh, light } = putUp(host, square.name, b.finish(), HERE);
     if (square.isOnRoad) layOver(mesh);
     return { mesh, note: square.note, hung, solids, life, light };
