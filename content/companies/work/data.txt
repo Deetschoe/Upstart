@@ -1,0 +1,196 @@
+trade data
+works | The numbers are in. They do not agree with one another. They are being kept apart.
+works | Somebody counted the users twice and was promoted. We are looking for him.
+works | The chart goes up. It is upside down, but it goes up.
+works | There is a column called "final_2_new". It is the oldest thing we have.
+again | You were here before. That makes you a returning user. We are over the moon.
+again | Welcome back. You are a data point now. A pleasant one.
+again | You again. Two is a trend.
+offer errands | We need somebody to move things. Real ones. Ours only move from one table to another.
+offer support | We need somebody for the mail. They all have a number, and it is always the wrong one.
+offer build | We need somebody who looks at a number and asks where it has been.
+ask | Sales are up when people buy more ice cream. So are shark bites. What do we do? | Nothing. It is summer. | Thank you. Last year we stopped selling ice cream. | Warn the sharks. | They have been in touch.
+ask | A customer's name is Null. What happens? | He gets lost everywhere, until somebody tests for him. | He wrote us a letter once. A paper one. It was the only way. | We ask him to change it. | He did. He is called Undefined now.
+after review | {who} has one number now where there used to be three. Two teams have made peace.
+after review | {who} looked at the new chart and said "oh". It was the good "oh".
+after support | {who} has found the missing forty rows. They were in the filter all along.
+after support | {who} understands the chart. We have asked them to explain it to us.
+after courier | {what} arrived, one of one. A hundred per cent. I am making a chart.
+after courier | {what} is there. I have counted it. Twice, so now there are two in the table.
+need databricks | A lot of data lives here. Some of it since before the lift.
+need amplitude | Somebody clicked on something. They would love to know why.
+need posthog | People press a button eleven times, and it is not even a button.
+need middesk | A company says that it exists. We would like to be sure.
+need airbyte | It should flow from here to there, and nobody should get wet.
+need quilt-data | Which version was the good one? A scientist is asking, rather loudly.
+need reducto | It is a table, in a scan, of a fax. It has to become numbers again.
+need sieve | Nine thousand hours of video, and somebody wants only the bits with bicycles.
+need david-ai | People talk to each other for them. Then they listen very closely.
+need afterquery | The hard questions are written by people who know the answer. Those are hard to find.
+need eventual | It is not a table. It is pictures, sound, and one very long poem.
+
+review data-count 2 | How many people are we | Head Count Fitness | They run gyms and want to know how many members they have. They have four answers. | One number. It is smaller than hoped, and it is true.
++ count.sql | COUNT(DISTINCT member_id) | Counts everybody once. | One man had been eleven members. He is very fit. | COUNT(*)
+- count.sql | COUNT(*) * 1.1 | A few are surely missing. | The few that are missing are his. | COUNT(*)
++ empty.sql | WHERE left_on IS NULL | Leaves out those who left. | Mr Olsen left in 2017. He gets no more birthday wishes.
+- empty.sql | COALESCE(age, 0) | No more gaps in the age. | The average member is nine. | age
++ zone.sql | AT TIME ZONE gym.zone | Uses the time where the gym is. | Nobody trains at 4 am. It was Denver. | AT TIME ZONE 'UTC'
+- zone.sql | date + 1 | It was off by one. | Now it is off by one the other way. | date
++ join.sql | LEFT JOIN visits | Keeps members who never come. | It is most of them. They pay very quietly. | JOIN visits
+- join.sql | JOIN visits ON true | It gave no rows without that. | It gives forty million now. The fan has come on. | JOIN visits ON visits.member = id
++ test.sql | expect(rows > 0) | Speaks up when the table is empty. | It was empty on Sunday. It said so, on Sunday.
+- pick.sql | LIMIT 100 | Much quicker. | They have 100 members now. The landlord has read it.
++ name.sql | AS members_active | A name that says what it is. | The meeting was over in six minutes. | AS n2
+- name.sql | AS total | Short is good. | Total of what, asked nine people, one after another. | AS members_active
++ dup.sql | lower(trim(email)) | One person, however they type. | ANNA and anna have met. They get on. | email
+- chart.ts | axis.min = 9_990 | Makes the change easier to see. | It looks like a cliff. It is three people. | axis.min = 0
+
+review data-pipe 3 | Something in the pipe | Long River Water | Their meters send a number every hour. Somewhere on the way to the report it gets strange. | It comes out the way that it went in. It is all we ask of a pipe.
++ load.ts | upsert(rows, key) | A second try does not count twice. | It ran three times last night, and nobody would know. | insert(rows)
+- load.ts | catch { continue } | One bad row should not stop it all. | It has skipped a whole town. Quietly. | catch { report(row) }
++ late.ts | recount(lastDays(3)) | Waits for those who come late. | The meter on the hill is slow. It gets counted now. | recount(today)
+- late.ts | if (isLate) drop(row) | Keeps the report punctual. | There is no water on the hill, says the report. | if (isLate) recount(row.day)
++ schema.ts | if (columnsChanged) stop() | Stops when the table looks different. | Two columns had swapped. It would have been flooded.
+- schema.ts | row[7] | The level is in column seven. | It is the postcode now. We are at 94,103 metres. | row.level
++ unit.ts | toLitres(value, unit) | Asks what it is before it adds it. | Gallons and litres were being added. For years. | Number(value)
+- unit.ts | parseInt(value) | Clean numbers. | "1e6" is 1 now. The lake is a glass of water. | Number(value)
++ alarm.ts | if (rows < usual / 2) wake() | Half as much as usual is news. | It woke one person, who found a cut cable and a mole.
+- alarm.ts | mute('weekends') | They were false most of the time. | Two of three. The third one was on a Saturday. | snooze(1 * HOUR)
++ raw.ts | keep(rawCopy, 30 * DAYS) | Keeps what came in, as it came in. | We got it wrong, and could do it over.
+- raw.ts | overwrite(rawCopy) | One place for all of it. | We got it wrong. There is no over. | append(rawCopy)
++ order.ts | sort(by.readAt) | In the order it was read. | The river flows downhill once more. | sort(by.arrivedAt)
+- fill.ts | value ??= average | A line without holes. | The pump was off for a week. It looks splendid. | value ??= null
+
+review data-ask 4 | The boss asks the table | Plain Answer Reports | You type a question in plain words and get a number. Bosses love it. It needs to be right. | It said "that depends", and it told him on what.
++ ask.ts | show(query, answer) | Shows how it got there. | He read it, nodded, and understood a third of it. | show(answer)
+- ask.ts | answer = answer ?? 42 | Always gives a number. | Eleven departments are at 42. There was a small party. | answer = answer ?? 'none found'
++ word.ts | define('customer') | Asks what is meant by "customer". | There were three meanings. Two people went for a walk.
+- word.ts | 'last month' = 30 days | Close enough. | February has complained. | 'last month' = calendarMonth(-1)
++ guard.ts | user.canOnly('read') | It can look and not touch. | He typed "get rid of the losers". Nothing happened. | user.can('all')
+- guard.ts | run(aiSql) as admin | So that it never fails. | It has made room for itself. | run(aiSql) as reader
++ small.ts | if (group < 5) hide() | Does not show groups of one. | "The average pay of the team in Reno" was just Bob. | if (group < 1) hide()
+- small.ts | show(everyRow) | More transparent. | Bob knows that we know. | show(groups)
++ fresh.ts | 'as of ' + lastLoad | Says how old the number is. | It was from Tuesday. So was the panic. | 'as of now'
+- fresh.ts | cache(forever) | Fast answers. | It is still last summer in there. It is quite nice. | cache(1 * HOUR)
++ cost.ts | if (scan > 1 TB) askFirst() | Big questions ask before they start. | He wanted to know the weather. It would have cost 900.
+- cost.ts | SELECT * FROM everything | To have it all at hand. | The bill has its own chart now. It goes up. | SELECT day, total FROM sales
++ chart.ts | if (points < 3) table() | Two points are not a trend. | He had already ordered the cake. | if (points < 3) arrow('up')
+- chart.ts | hide(error bars) | Bars look nicer without whiskers. | They say "surely" now. It was "perhaps". | show(error bars)
+
+support data-export 2 | The export is empty | Mail from people with spreadsheets. They have a meeting at two, all of them.
+? Birgit, finance | The export is empty. It has headings and then nothing. Like my week.
+= Your filter is on "2004". Set it to this year and they come back. | All forty rows. She has kept the empty one, for how it felt.
+~ An export contains all entries that match the filters which were selected beforehand. | She knows what a filter is. She did not know that it was one.
+x At least it has headings. | She has put them in the presentation. All of them.
+? Omar | Everybody lives in ZIP code 2134. Boston has lost a zero.
+= The spreadsheet ate it. Open it with Import, and choose "text" for that column. | The zero is back. So is Boston.
+~ We recommend that you use a program which correctly supports our export format. | It is the program that everybody has.
+x Zeros are worth nothing. | At the front of a ZIP code they are worth a town.
+? Greta, 1:40 | The meeting is at two. The chart has every month, but in ABC order. April is first.
+= Click on the month, then "sort by date". Two clicks. Good luck. | January came first at 1:43. She had time for tea.
+~ Text columns are sorted alphabetically by default, as described in the documentation. | It is described very well. It is 1:46.
+x April is a nice month. | August was second. It got harder and harder to say that.
+? HR, blushing | I sent the sheet with the salaries to everybody. As a link. Can you eat it?
+= The link is dead since a minute ago. Two people had opened it, I can tell you who. | Two people. She has bought both of them lunch.
+~ Links can be managed by their owner at any time under Sharing and Permissions. | She is looking for it. So are forty people, in the sheet.
+x Who earns the most? | She did not answer. She earns the least.
+? Warehouse 9 | It says that we have minus six ladders. How can I have minus six ladders?
+= Seven went out before one came in. Book the delivery from Monday, then it is right. | He has one ladder now. He can see it from where he sits.
+~ Negative stock can occur if bookings are not entered in the right order. | He has been up a ladder that was not there.
+x Buy six and you have none. | He did the sum. He has done it three times.
+? Dolores | It turned my product codes into dates. "MAR1" is the first of March. It is a screw.
+= That is the spreadsheet again. I am sending you the file with the codes locked. | A screw is a screw. SEP2 has come back too, she had been missing it.
+~ Automatic formatting is a function of your spreadsheet program and not of our export. | True, and it does not hold a shelf up.
+x Happy first of March. | She has 4,000 of them. All on the same day.
+? Student | Can I have all the data? For my thesis. I do not know yet what it is on.
+= Start with one question, then I can tell you which table. Here are three small ones. | She took the smallest and found something. It is about ducks.
+~ Access to complete data sets is granted to partners under a separate agreement. | She is one person with a rucksack.
+x All of it? | It arrived. She has changed subject. She does pottery.
+? Coach of the under-tens | The average of our team is 1.4 goals. Who shot the 0.4?
+= Nobody, it is all goals shared by all games. The nearest to 0.4 hit the post, I hear. | He told the team. They have named the post.
+~ The average is the sum of all values divided by their number. | He said that to nine-year-olds. One of them cried.
+x The tall one? | The tall one is very proud and has asked for the ball.
+
+support data-match 3 | Two numbers, one truth | Mail from people whose number does not match somebody else's number. Voices have been raised.
+? Marketing | We brought 900 new customers. Sales say 340. Somebody is lying.
+= Neither of you. You count clicks, and they count people who paid. Put both on one page. | Both are on one page. They eat lunch together again, at two tables.
+~ Different definitions can lead to different results in different reports. | They have each printed that and sent it to the other.
+x Take the middle. | It is 620 now. That is nobody at all.
+? Board member | Revenue was 4.1 yesterday. Today yesterday was 3.9. How did yesterday get worse?
+= Two refunds came in late, they belong to yesterday. Here they are, with names. | He has read both. He knows one of them. He had sold it to her.
+~ Figures of the last seven days are preliminary and may still be subject to change. | So may he.
+x Yesterday is over. | He has written that down for your next review.
+? Zookeeper | The table says 13 penguins. I count 12. I have counted often. They are not helping.
+= One was entered twice, Pip and "pip". I have made them one. Twelve. | Twelve. Pip has been told that he is unique.
+~ Please make sure that names are entered in a uniform way in the future. | He has passed that on. Pip was standing on the form.
+x Look behind the big one. | He did. The big one did not like it.
+? Analyst, tired | I ran it three times and got three numbers. I have not changed a thing.
+= New rows come in while you count. Pin it to this morning at eight and run it again. | The same number, three times. She printed the third one, for the wall.
+~ Results may vary since our platform works with data in real time. | She would like one that stands still.
+x Which one do you like? | The second. It is in the report. It is wrong.
+? Mayor's office | It says that our town has 214 per cent internet.
+= It counts phones and not people. Per household it is 91, and that is still good. | They have taken down the banner and put up a more modest one.
+~ Percentages above one hundred are possible, depending on the base that was chosen. | The mayor has said that on the radio. He said it slowly.
+x Congratulations. | They have ordered a statue.
+? Shop, two cities | The report says nobody in Fresno buys hats. My cousin lives in Fresno. He has a hat.
+= The Fresno shop sends its numbers by hand, and it stopped in May. I will call them. | They found an envelope with 600 hats in it. On paper.
+~ The report is based on all the data that has been transmitted to us correctly. | His cousin has sent a photo of the hat.
+x One cousin is not data. | He is now. He bought two more to make a point.
+? Two professors | We have the same file and different results. We are no longer on first name terms.
+= One of you has version 6 and the other has 7. In 7 the broken sensor is gone. Take 7. | They wrote the paper together. The names are in alphabetical order. Both checked.
+~ Please make sure that all of those involved are using the same version of the file. | They each agree that the other should do that.
+x Who is older? | That was the wrong question to put to both of them.
+? Night editor | Your chart says the river rises by eleven. Feet? Inches? I print at midnight.
+= Inches. Eleven inches, by Friday noon. I have written it on the axis now, too. | "River to rise a little." It is the calmest headline of the year.
+~ The unit can be found in the description of the data set on the project page. | It was 23:58, and the page has sixty pages.
+x Yes. | He printed that. The town has moved up the hill.
+
+support data-late 4 | It is quiet in the table | It is half past six in the morning, and the numbers have not come. They come at six.
+? Airline desk | The table with the fuel is from yesterday. We have forty planes and one table.
+= Use the paper list for the first six. The table is back at 7:10. | It was back at 7:04. The first six flew on paper, like their grandparents.
+~ We are currently experiencing delays in the processing of data and ask for patience. | The planes are patient. The people in them are not.
+x Yesterday was a good day. | They have checked by hand. With a stick.
+? Somebody new, whispers | I ran DELETE and there was no WHERE. It is very quiet here.
+= Breathe. We go back to 6:29, I have started it. Nobody is angry. | Back in nine minutes. There is a plaque with four names on it. You all get one.
+~ Changes to the production database need to be approved by a second person in advance. | A second person is on the way. He is running.
+x All of it? | He looked. There is one row left. It is a test.
+? Hospital, stores | It says that there are 0 of everything. There are not 0 of everything. Do we order?
+= No, order nothing. The shelf scanner is offline. Use yesterday's count. | They ordered nothing, and there was plenty.
+~ An automatic order is triggered as soon as the stock falls below the minimum. | They have been sent four tons of plasters.
+x Better too much. | The corridor has gone. There are plasters there.
+? Trading floor | YOUR NUMBER IS 200 MILLISECONDS LATE
+= I see it, one feed is slow. You are on the second one now. Check, please. | He checked, and wrote "ok" in small letters. That is love.
+~ We guarantee an availability of 99.9 per cent, calculated over the entire year. | He has calculated it over the entire second.
+x Blink. | He has not blinked since 2011.
+? A lighthouse, museum | Our visitor counter shows 65,535 people. Today. It is raining.
+= That is as far as it can count. It has gone round. It is 0. | Nobody came. The keeper had begun to bake.
+~ An unusually high number of visitors may be due to an event in your area. | It is a lighthouse. The event is rain.
+x Open a second till. | They did. Both tills looked at the sea.
+? Head of data, 6:41 | Who changed the name of the column "id" to "ID" last night?
+= I found it, it was the new tool. It is "id" again, and 60 reports are running. | Sixty reports in eleven minutes. She has blocked the shift key.
+~ Please note that column names are treated differently depending on the system. | She has noted it. She noted it in capitals.
+x It looks more important. | It was. It took down four floors.
+? Weather service | One station says it is 451 degrees in there. The others say 12. Do we warn people?
+= Leave it out, it is one sensor against nine. I am asking somebody to go and look. | There was a barbecue under it. They brought back a sausage.
+~ All measured values are published automatically and without any manual change. | The phones have got warm as well.
+x It is a dry heat. | Two people have gone there on holiday.
+? Payroll, polite | It has been running for nine hours. It normally takes four minutes. Should I wait?
+= No. It is waiting for a report that is waiting for it. I have stopped it. | Four minutes. Everybody got paid, and nobody will ever know.
+~ Processing times may vary depending on the amount of data and the time of day. | It has got dark and light again.
+x What is it doing? | It is waiting, too. They have a lot in common.
+
+courier data-tape 1 | It is quicker by foot | Some data is too much for the wire. Somebody has to carry it.
+client | a suitcase that holds a whole archive | Do not run past the big magnet.
+building | a hard drive in a woolly sock | It is cold on the third floor. Keep the sock.
+client | a box of labels that say "the good version" | They will need more. Say so kindly.
+
+courier data-chart 1 | A chart you can touch | A big meeting, and nobody trusts the screen. They would like something in their hands.
+client | a pie chart made of actual pie | Peach. Do not eat "Others".
+building | eleven rulers and one honest one | The honest one is for the auditor.
+home | a globe that has one country twice | On the shelf. We are cleaning that up.
+
+courier data-count 2 | They want to count by hand | The computer says one thing. The people who were there say something else.
+client | nine clickers and a folding chair | Put the chair by the door and say nothing.
+client | a jar of beans, number unknown | It is a competition. The jar has won so far.
+building | a notebook with "do not sort" on it | As it is. Leave the slips where they are.
+home | one bean | It was left over. It worries us.
