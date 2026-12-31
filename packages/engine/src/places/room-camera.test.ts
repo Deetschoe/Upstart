@@ -12,6 +12,14 @@ const at = (x: number, z: number): { x: number; y: number; z: number } => ({
 const arm = (from: [number, number], to: [number, number]): number =>
   armInRoom(SIZE, ORIGIN, at(...from), at(...to));
 
+/** A chair, and what is on the table before it. */
+const seatAt = (x: number, z: number, headingRad: number) => ({
+  x,
+  z,
+  headingRad,
+  table: { x: x + Math.sin(headingRad) * 0.6, z: z + Math.cos(headingRad) * 0.6 },
+});
+
 describe('the camera indoors', () => {
   it('has its whole arm in the middle of the room', () => {
     expect(arm([0, 5], [0, 1])).toBe(1);
@@ -74,14 +82,25 @@ describe('the camera behind somebody who eats', () => {
 
   it('looks over the shoulder with more room behind it', () => {
     const beside = (x: number, headingRad: number): number =>
-      Math.sin(overShoulder(SIZE, { x, z: 5, headingRad }) - headingRad);
+      Math.sin(overShoulder(SIZE, seatAt(x, 5, headingRad)) - headingRad);
     // Facing the back wall, the camera swings out to the middle of the room.
     expect(beside(3.2, 0)).toBeGreaterThan(0.5);
     expect(beside(-3.2, 0)).toBeLessThan(-0.5);
   });
 
+  it('looks over the other one if a guest sits in that view, and stays if both are taken', () => {
+    const seat = seatAt(1, 5, 0);
+    const alone = overShoulder(SIZE, seat);
+    const guest = (look: number) => ({ x: 1 - Math.sin(look) * 0.9, z: 5 - Math.cos(look) * 0.9 });
+    expect(overShoulder(SIZE, seat, [guest(alone + Math.PI)])).toBe(alone);
+    const other = overShoulder(SIZE, seat, [guest(alone)]);
+    expect(Math.sin(other)).toBeCloseTo(-Math.sin(alone));
+    const all = [0.95, -0.95, 1.75, -1.75].map(guest);
+    expect(overShoulder(SIZE, seat, all)).toBe(alone);
+  });
+
   it('looks from beside him where his back is to a wall', () => {
-    const look = overShoulder(SIZE, { x: -3.45, z: 5, headingRad: Math.PI / 2 });
+    const look = overShoulder(SIZE, seatAt(-3.45, 5, Math.PI / 2));
     // The arm goes the other way, and has to go away from the wall.
     expect(-Math.sin(look)).toBeGreaterThan(0.1);
   });

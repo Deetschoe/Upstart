@@ -75,25 +75,52 @@ const BESIDE_RAD = 1.75;
 /** The least of the arm that is worth having. */
 const WORTH_IT = 0.5;
 
-/** Which way to look at somebody who sits down to eat: over the shoulder that has more room behind. */
+/** At a table. Further off, the waiter and next door's lunch are in the picture and his is not. */
+const AT_TABLE_M = 2.3;
+
+/** As wide as somebody is, with a bit of his plate on either side. */
+const BODY_M = 0.38;
+
+interface Place {
+  readonly x: number;
+  readonly z: number;
+}
+
+/** Whether somebody is between the eye and the plate. */
+const isHidden = (eye: Place, plate: Place, people: readonly Place[]): boolean =>
+  people.some(({ x, z }) => {
+    const [dx, dz] = [plate.x - eye.x, plate.z - eye.z];
+    const along = ((x - eye.x) * dx + (z - eye.z) * dz) / (dx * dx + dz * dz || 1);
+    if (along < -0.1 || along > 1) return false;
+    return Math.hypot(x - eye.x - dx * along, z - eye.z - dz * along) < BODY_M;
+  });
+
+/**
+ * Which way to look at somebody who sits down to eat: over the shoulder that has more room behind,
+ * unless one of the guests is sitting in that view and there is another without.
+ */
 export function overShoulder(
   size: RoomSize,
-  seat: { x: number; z: number; headingRad: number },
+  seat: Place & { readonly headingRad: number; readonly table: Place },
+  guests: readonly Place[] = [],
 ): number {
-  // prettier-ignore
   const at = { x: seat.x, y: 1.4, z: seat.z };
   const behind = (lookRad: number): number =>
     armInRoom(size, { x: 0, y: 0, z: 0 }, at, { x: seat.x - Math.sin(lookRad) * 3, y: 2.2, z: seat.z - Math.cos(lookRad) * 3 }, null); // prettier-ignore
+  const isClear = (lookRad: number): boolean => {
+    const arm = Math.min(AT_TABLE_M, behind(lookRad) * 3);
+    const eye = { x: seat.x - Math.sin(lookRad) * arm, z: seat.z - Math.cos(lookRad) * arm };
+    return !isHidden(eye, seat.table, guests);
+  };
   const ways = [ROUND_RAD, BESIDE_RAD].map((round) => {
     const [one, other] = [seat.headingRad + round, seat.headingRad - round];
-    return behind(one) > behind(other) ? one : other;
+    return behind(one) > behind(other) ? [one, other] : [other, one];
   });
-  const [round = seat.headingRad, beside = round] = ways;
-  return behind(round) < WORTH_IT && behind(beside) > behind(round) ? beside : round;
+  const [round = seat.headingRad, beside = round] = ways.map(([best]) => best ?? seat.headingRad);
+  const best = behind(round) < WORTH_IT && behind(beside) > behind(round) ? beside : round;
+  if (isClear(best)) return best;
+  return ways.flat().find((way) => behind(way) >= WORTH_IT && isClear(way)) ?? best;
 }
-
-/** At a table. Further off, the waiter and next door's lunch are in the picture and his is not. */
-const AT_TABLE_M = 2.3;
 
 /** The share of the way that is not too far from somebody who is eating. */
 export function armAtTable(from: Point, to: Point): number {
