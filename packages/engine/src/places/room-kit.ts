@@ -389,7 +389,15 @@ export class RoomKit {
       const far = -ACROSS_THE_STREET_M;
       // Three pictures wide, because an open door is mostly looked through from one side.
       for (const x of [-3.8, 0, 3.8]) b.panel(x, 0, far, 3.8, 2.7, outside);
-      b.panel(0, 2.7, far, 11.4, 1.6, { hex: this.night ? 0x1d2436 : 0xbfe0f0, glow: 1 });
+      const sky = { hex: this.night ? 0x1d2436 : 0xbfe0f0, glow: 1 };
+      b.panel(0, 2.7, far, 11.4, 1.6, sky);
+      // And its two ends: along the windows from beside the door, the dark was behind them.
+      for (const side of [-1, 1]) {
+        b.at(side * 5.7, 0, far / 2, (-side * Math.PI) / 2, () => {
+          b.panel(0, 0, 0, -far, 2.7, outside);
+          b.panel(0, 2.7, 0, -far, 1.6, sky);
+        });
+      }
     });
   }
 
